@@ -49,22 +49,12 @@
       {
         "data": "Mensajes que programas para más tarde",
         "accessed": "Se conservan hasta la hora de envío y luego se despachan",
-        "stored": "Sí, cifrado en reposo hasta enviarse; el contenido se borra 7 días después del envío"
+        "stored": "Sí, cifrado en reposo hasta enviarse, luego se conserva como tu historial"
       },
       {
         "data": "Envíos retenidos para tu aprobación",
-        "accessed": "Se conservan hasta que alguien los aprueba o rechaza, o caducan a las 24 horas",
-        "stored": "Sí, cifrados en reposo. El contenido se borra 7 días después de la decisión; el registro de la aprobación (destinatarios y asunto, cifrados) se conserva 90 días"
-      },
-      {
-        "data": "Seguimientos y mensajes pospuestos",
-        "accessed": "Se comprueban en segundo plano hasta que el recordatorio se completa",
-        "stored": "Asunto, remitente y destinatarios, cifrados, hasta que el recordatorio se completa. Nunca el cuerpo"
-      },
-      {
-        "data": "Registro de ejecuciones de automatizaciones",
-        "accessed": "Se escribe cuando una automatización actúa sobre un mensaje",
-        "stored": "Remitente y primeros 120 caracteres del asunto, durante 90 días. Nunca el cuerpo"
+        "accessed": "Se conservan hasta que alguien los aprueba o rechaza, o caducan: a las 24 horas si es un envío de un asistente de IA, a los 7 días si es un reenvío de una automatización",
+        "stored": "Sí, cifrados en reposo, luego se conservan como tu historial de aprobaciones"
       },
       {
         "data": "Actividad de llamadas a herramientas (metadatos)",

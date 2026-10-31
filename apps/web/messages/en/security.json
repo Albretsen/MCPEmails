@@ -49,22 +49,12 @@
       {
         "data": "Messages you schedule for later",
         "accessed": "Held until the send time, then dispatched",
-        "stored": "Yes, encrypted at rest until sent; the content is cleared 7 days after sending"
+        "stored": "Yes, encrypted at rest until sent, then kept as your history"
       },
       {
         "data": "Sends held for your approval",
-        "accessed": "Held until a reviewer approves or rejects it, or it expires after 24 hours",
-        "stored": "Yes, encrypted at rest. The content is cleared 7 days after the decision; the approval record (recipients and subject, encrypted) is kept 90 days"
-      },
-      {
-        "data": "Follow-ups and snoozes",
-        "accessed": "Checked in the background until the reminder is done",
-        "stored": "Subject, sender and recipients, encrypted, until the reminder is done. Never the body"
-      },
-      {
-        "data": "Automation run log",
-        "accessed": "Written when an automation acts on a message",
-        "stored": "Sender and the first 120 characters of the subject, for 90 days. Never the body"
+        "accessed": "Held until a reviewer approves or rejects it, or it expires: after 24 hours for an AI assistant's send, after 7 days for an automation's forward",
+        "stored": "Yes, encrypted at rest, then kept as your approval history"
       },
       {
         "data": "Tool-call activity (metadata)",

@@ -9,7 +9,7 @@ import { APPROVAL_RULE_LINK_COLUMNS, approvalDecider, withApprovalOrigin } from 
 import { readSummary } from '@/lib/approvals/payload';
 import { approvalAccess, embeddedInbox, holdReasonOf, redactApprovalRow } from '@/lib/approvals/access';
 import { canAccessInbox, visibleInboxIds } from '@/lib/inboxes/visibility';
-import { deliveryFromScheduledSend, loadScheduledSendsByApproval } from '@/lib/approvals/delivery';
+import { deliveryFromScheduledSend, loadScheduledSendsByApproval, provablyNotSent } from '@/lib/approvals/delivery';
 import { forwardAgainWindowOpen } from '@/lib/approvals/forward-again';
 
 async function context() {
@@ -128,13 +128,16 @@ export async function GET() {
   const decidedRows = shapeRows(closed, c.role, c.user.id, readable).map((shaped) => {
     const row = rawById.get(String(shaped.id)) ?? shaped;
     const expired = row.status === 'expired';
+    const marker = markers.get(String(row.id));
+    // Failed, and the record proves nothing went out. The route checks again.
+    const failedNotSent = row.status === 'approved' && provablyNotSent(marker);
     const common = {
       decider: approvalDecider(row),
       // An expired row was decided by nobody, whatever older rows have recorded.
       decided_via: expired ? null : row.decided_via ?? null,
       decided_at: row.decided_at ?? null,
       delivery: row.status === 'approved'
-        ? deliveryFromScheduledSend(markers.get(String(row.id)))
+        ? deliveryFromScheduledSend(marker)
         : null,
     };
     const { decided_by: _decidedBy, ...rest } = shaped as Record<string, unknown> & { decided_by?: unknown };
@@ -145,7 +148,7 @@ export async function GET() {
       ...rest,
       ...common,
       rule_deleted: isDeleted,
-      can_forward_again: expired
+      can_forward_again: (expired || failedNotSent)
         && origin.kind === 'rule_forward'
         && row.operation === 'email_forward'
         && !isDeleted

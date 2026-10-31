@@ -4804,6 +4804,8 @@ export type Database = {
           dispatch_scheduled_send_id: string | null
           expires_at: string | null
           hold_reason: string | null
+          failed_notice_at: string | null
+          failed_notice_id: string | null
           id: string
           inbox_id: string
           operation: string
@@ -4837,6 +4839,8 @@ export type Database = {
           dispatch_scheduled_send_id?: string | null
           expires_at?: string | null
           hold_reason?: string | null
+          failed_notice_at?: string | null
+          failed_notice_id?: string | null
           id?: string
           inbox_id: string
           operation: string
@@ -4870,6 +4874,8 @@ export type Database = {
           dispatch_scheduled_send_id?: string | null
           expires_at?: string | null
           hold_reason?: string | null
+          failed_notice_at?: string | null
+          failed_notice_id?: string | null
           id?: string
           inbox_id?: string
           operation?: string
