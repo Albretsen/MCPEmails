@@ -1105,7 +1105,11 @@
       "approvedToast": "邮件已批准，正在发送。",
       "settingsTitle": "设置",
       "settingsReadOnly": "只有所有者或管理员可以更改这些设置。",
-      "settingHelp": "说明"
+      "settingHelp": "说明",
+      "filterShowing": "正在显示 {rule} 的转发。",
+      "filterShowingUnnamed": "正在显示一个自动化的转发。",
+      "filterClear": "显示全部审批",
+      "filterEmpty": "此自动化没有待处理的内容。"
     },
     "fanoutLimit": {
       "before": "每小时发给超过",
@@ -1416,7 +1420,9 @@
       }
     },
     "toastDeletedCancelled": "{count, plural, other {自动化已删除，并已取消 # 条等待中的转发。}}",
-    "toastDeletedCancelFailed": "自动化已删除，但无法取消其等待中的转发。请在“审批”中拒绝它们。"
+    "toastDeletedCancelFailed": "自动化已删除，但无法取消其等待中的转发。请在“审批”中拒绝它们。",
+    "waitingLink": "{count} 个待处理",
+    "waitingLinkMore": "{count}+ 个待处理"
   },
   "workflows": {
     "bulkRuns": {

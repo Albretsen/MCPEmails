@@ -88,7 +88,7 @@ function ruleGroups(items) {
  * supplied by the API. The original of a forward is read live, for one row, when a
  * person opens it.
  */
-export function ApprovalsPanel({ userRole }) {
+export function ApprovalsPanel({ userRole, ruleFilter = null, onClearRuleFilter }) {
   const t = useTranslations('dashboard');
   const { toast } = useToast();
   // The queue is live: held sends arrive, expire and get decided by others
@@ -230,7 +230,12 @@ export function ApprovalsPanel({ userRole }) {
   };
 
   const visible = items.filter((item) => !isPastDeadline(item, now));
-  const groups = canDecide ? ruleGroups(visible) : [];
+  const shown = ruleFilter ? visible.filter((item) => item.rule_id === ruleFilter) : visible;
+  const shownDecided = ruleFilter ? decided.filter((row) => row.rule_id === ruleFilter) : decided;
+  const filterRuleName = ruleFilter
+    ? (shown.find((item) => item.rule_name) ?? shownDecided.find((row) => row.rule_name))?.rule_name ?? null
+    : null;
+  const groups = canDecide ? ruleGroups(shown) : [];
 
   return (
     <div className="page">
@@ -247,6 +252,15 @@ export function ApprovalsPanel({ userRole }) {
         </div>
       ) : null}
 
+      {ruleFilter ? (
+        <div className="alert" role="status" style={{ marginBottom: 16, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+          <span style={{ overflowWrap: 'anywhere' }}>
+            {filterRuleName ? t('approvals.panel.filterShowing', { rule: filterRuleName }) : t('approvals.panel.filterShowingUnnamed')}
+          </span>
+          <Btn size="sm" variant="secondary" onClick={onClearRuleFilter}>{t('approvals.panel.filterClear')}</Btn>
+        </div>
+      ) : null}
+
       {/* Everything that depends on the queue (the list, the viewer note that
           needs its rows, the decided history) sits in one block that keeps
           the height it last had while the first copy loads, so nothing pops
@@ -255,7 +269,9 @@ export function ApprovalsPanel({ userRole }) {
         {/* No copy and a failed load: only the error above, never the empty
             state, which would claim there is nothing to decide. */}
         {queue.data ? <div className="card approvals-card">
-          {visible.length === 0 ? (
+          {ruleFilter && shown.length === 0 ? (
+            <div className="empty"><p>{t('approvals.panel.filterEmpty')}</p></div>
+          ) : visible.length === 0 ? (
             <div className="approvals-empty">
               <div className="approvals-empty-icon" aria-hidden="true"><Icon name="shield" size={18} /></div>
               <div className="approvals-empty-copy">
@@ -297,7 +313,7 @@ export function ApprovalsPanel({ userRole }) {
                     <th aria-label={t('approvals.panel.colDecision')} />
                   </tr>
                 </thead>
-                <tbody>{visible.map((item) => (
+                <tbody>{shown.map((item) => (
                   <tr key={item.id}>
                     <td data-label={t('approvals.panel.colRequest')}>
                       <RequestSource item={item} t={t} />
@@ -339,7 +355,7 @@ export function ApprovalsPanel({ userRole }) {
           </div>
         ) : null}
 
-        {decided.length ? <DecidedTable rows={decided} canDecide={canDecide} onForwardAgain={setAgain} t={t} /> : null}
+        {shownDecided.length ? <DecidedTable rows={shownDecided} canDecide={canDecide} onForwardAgain={setAgain} t={t} /> : null}
       </StableBlock>
 
       <section className="approvals-settings" aria-labelledby="approvals-settings-title">

@@ -251,7 +251,9 @@
     "bundle:budget": "node scripts/bundle-budget.mjs",
     "test:client-events": "node --test --experimental-strip-types src/lib/analytics/client-events.test.ts src/lib/analytics/client-events-script.test.mjs",
     "test:authorize-inbox-scope-ui": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/auth/authorize-inbox-scope-ui.test.mjs",
-    "test:automations-routes": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs app/api/automations/routes.test.ts"
+    "test:automations-routes": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs app/api/automations/routes.test.ts",
+    "test:approvals-waiting-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/approvals-waiting-ui.test.mjs",
+    "test:forward-notices": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs src/lib/approvals/forward-notices.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
