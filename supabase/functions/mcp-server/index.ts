@@ -39546,6 +39546,10 @@ async function handleTriagePreview(req: Request): Promise<Response> {
     return json({ error: "invalid_body" }, 400);
   }
 
+  // The post-deploy check (apps/web/app/api/automations/preview/health): proves
+  // the site's key gets through, without opening any mailbox.
+  if (body["probe"] === true) return json({ ok: true }, 200);
+
   const workspaceId = typeof body["workspace_id"] === "string" ? body["workspace_id"] : "";
   const inboxId = typeof body["inbox_id"] === "string" ? body["inbox_id"] : "";
   const apiKeyId = typeof body["api_key_id"] === "string" ? body["api_key_id"] : "";
