@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.18"
   }
   graphql_public: {
     Tables: {
@@ -2514,6 +2514,13 @@ export type Database = {
             foreignKeyName: "forward_approval_notices_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "forward_approval_notices_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
             referencedRelation: "workspaces"
             referencedColumns: ["id"]
           },
@@ -2730,6 +2737,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      help_article_feedback: {
+        Row: {
+          article_id: string
+          created_at: string
+          helpful: boolean
+          id: string
+          locale: string
+          updated_at: string
+          user_id: string | null
+          voter_key: string
+        }
+        Insert: {
+          article_id: string
+          created_at?: string
+          helpful: boolean
+          id?: string
+          locale: string
+          updated_at?: string
+          user_id?: string | null
+          voter_key: string
+        }
+        Update: {
+          article_id?: string
+          created_at?: string
+          helpful?: boolean
+          id?: string
+          locale?: string
+          updated_at?: string
+          user_id?: string | null
+          voter_key?: string
+        }
+        Relationships: []
       }
       inbox_autofill_lookups: {
         Row: {
@@ -4699,6 +4739,7 @@ export type Database = {
           payload_encrypted: boolean
           requested_by: string | null
           queued_notice_at: string | null
+          reforward_of: string | null
           reminder_notice_at: string | null
           revision: number
           send_at: string | null
@@ -4726,6 +4767,7 @@ export type Database = {
           payload_encrypted?: boolean
           requested_by?: string | null
           queued_notice_at?: string | null
+          reforward_of?: string | null
           reminder_notice_at?: string | null
           revision?: number
           send_at?: string | null
@@ -4753,6 +4795,7 @@ export type Database = {
           payload_encrypted?: boolean
           requested_by?: string | null
           queued_notice_at?: string | null
+          reforward_of?: string | null
           reminder_notice_at?: string | null
           revision?: number
           send_at?: string | null
@@ -4803,6 +4846,13 @@ export type Database = {
             columns: ["requested_by"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "send_approvals_reforward_of_fkey"
+            columns: ["reforward_of"]
+            isOneToOne: false
+            referencedRelation: "send_approvals"
             referencedColumns: ["id"]
           },
           {
@@ -8007,6 +8057,7 @@ export type Database = {
         Args: { p_limit?: number; p_min_days?: number }
         Returns: number
       }
+      purge_support_history: { Args: never; Returns: Json }
       push_recipients: {
         Args: { p_inbox_id: string }
         Returns: {
@@ -8200,6 +8251,7 @@ export type Database = {
       sso_is_consumer_domain: { Args: { p_domain: string }; Returns: boolean }
       sso_provider_for_domain: { Args: { p_domain: string }; Returns: string }
       sso_sign_in_required: { Args: { p_email: string }; Returns: boolean }
+      staging_before_user_created: { Args: { event: Json }; Returns: Json }
       sync_inbox_watch_state: { Args: never; Returns: undefined }
       transfer_workspace_ownership: {
         Args: { p_new_owner_id: string; p_workspace_id: string }
