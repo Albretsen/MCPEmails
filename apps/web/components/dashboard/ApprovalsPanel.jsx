@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Btn, Icon } from '../Primitives';
+import { OriginalMessage } from '../approvals/OriginalMessage';
+import { deliveryInFlight, deliveryReasonText, formatTimeLeft, useNow } from '../approvals/approvalDisplay';
 import { useToast } from './Toast';
 import { StableBlock, useDashboardData } from './data/dashboardData';
 import {
@@ -11,22 +13,34 @@ import {
   MIN_FANOUT_RECIPIENT_LIMIT,
 } from '@/lib/approvals/fanout-limit';
 
-function approvalLabel(item) {
-  return item.inboxes?.display_name ?? item.inboxes?.email_address ?? 'Inbox';
+/** How often the page looks again while a send is on its way, and for how long. */
+const POLL_MS = 4000;
+const POLL_MAX = 45;
+
+function approvalLabel(item, t) {
+  return item.inboxes?.display_name ?? item.inboxes?.email_address ?? t('approvals.panel.unknownInbox');
 }
 
-function recipientLabel(item) {
-  const recipients = Array.isArray(item.summary?.to) ? item.summary.to.filter(Boolean) : [];
-  return recipients.length ? recipients.join(', ') : 'No recipient supplied';
+function recipientsOf(item) {
+  return Array.isArray(item.summary?.to) ? item.summary.to.filter(Boolean) : [];
 }
 
-function requestErrorMessage(error, fallback = 'Could not load approvals.') {
+function recipientLabel(item, t) {
+  const recipients = recipientsOf(item);
+  return recipients.length ? recipients.join(', ') : t('approvals.panel.noRecipient');
+}
+
+function requestErrorMessage(error, fallback) {
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
 /** The server's own words for a failed cached GET (DashboardFetchError.body). */
 function loadErrorMessage(error, fallback) {
   return typeof error?.body?.error === 'string' && error.body.error ? error.body.error : fallback;
+}
+
+function isPastDeadline(item, nowMs) {
+  return Boolean(item.expires_at) && Date.parse(item.expires_at) <= nowMs;
 }
 
 /** The approval windows a workspace can pick, in hours. Mirrors src/lib/approvals/window.ts. */
@@ -40,10 +54,39 @@ function windowLabel(t, hours) {
 
 /** A decision the server refused because the request changed after it was shown. */
 class ChangedError extends Error {}
+/** A decision the server refused because the request is over: expired or decided. */
+class ClosedError extends Error {}
 
 /**
- * Pending email send decisions. The page intentionally only shows the small
- * review summary supplied by the API, never an email body or attachment.
+ * Waiting forwards grouped by the rule that queued them, from the live list on this
+ * page. A rule qualifies for "Approve all" only when every row goes to one address,
+ * with nobody copied. The server checks the same thing again. Redacted rows carry
+ * no rule link, so they never join a group.
+ */
+function ruleGroups(items) {
+  const groups = new Map();
+  for (const item of items) {
+    if (item.redacted || item.kind !== 'rule_forward' || !item.rule_id || item.rule_deleted) continue;
+    const group = groups.get(item.rule_id) ?? { ruleId: item.rule_id, ruleName: item.rule_name, rows: [] };
+    group.rows.push(item);
+    groups.set(item.rule_id, group);
+  }
+  return [...groups.values()].filter((group) => group.rows.length > 1).map((group) => {
+    const addresses = new Set();
+    let single = true;
+    for (const row of group.rows) {
+      const to = recipientsOf(row);
+      if (to.length !== 1 || (row.summary?.cc ?? []).length > 0 || Number(row.summary?.bcc_count ?? 0) > 0) single = false;
+      to.forEach((address) => addresses.add(String(address).trim().toLowerCase()));
+    }
+    return { ...group, address: single && addresses.size === 1 ? [...addresses][0] : null };
+  });
+}
+
+/**
+ * Pending email send decisions. The list only shows the small review summary
+ * supplied by the API. The original of a forward is read live, for one row, when a
+ * person opens it.
  */
 export function ApprovalsPanel({ userRole }) {
   const t = useTranslations('dashboard');
@@ -55,11 +98,13 @@ export function ApprovalsPanel({ userRole }) {
   const items = Array.isArray(queue.data?.approvals) ? queue.data.approvals : [];
   const decided = Array.isArray(queue.data?.decided) ? queue.data.decided : [];
   const loading = queue.isLoading;
-  const loadError = queue.error ? loadErrorMessage(queue.error, 'Could not load approvals.') : '';
+  const loadError = queue.error ? loadErrorMessage(queue.error, t('approvals.panel.loadFailed')) : '';
   const [actionError, setActionError] = useState('');
   const error = actionError || loadError;
   const [decisionItem, setDecisionItem] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [again, setAgain] = useState(null);
+  const [approveAll, setApproveAll] = useState(null);
   // The role rule; each row also carries `can_decide` from the API, which adds
   // the owner of a private inbox deciding their own sends (lib/approvals/access.ts).
   const canDecide = userRole === 'owner' || userRole === 'admin';
@@ -69,6 +114,9 @@ export function ApprovalsPanel({ userRole }) {
   const settingsQuery = useDashboardData('/api/approvals/settings');
   const slackQuery = useDashboardData('/api/approvals/slack');
   const settingsLoading = settingsQuery.isLoading || slackQuery.isLoading;
+  const now = useNow();
+  const polls = useRef(0);
+  const { mutate } = queue;
 
   /** Refetch the queue; resolves to the pending rows (or null without a copy). */
   const reload = async () => {
@@ -76,6 +124,37 @@ export function ApprovalsPanel({ userRole }) {
     const fresh = await queue.mutate();
     return Array.isArray(fresh?.approvals) ? fresh.approvals : null;
   };
+
+  // A send on its way: look again until it has an outcome.
+  const inFlight = decided.some((row) => deliveryInFlight(row.delivery));
+  useEffect(() => {
+    if (!inFlight) { polls.current = 0; return undefined; }
+    if (polls.current >= POLL_MAX) return undefined;
+    const timer = window.setTimeout(() => {
+      polls.current += 1;
+      void mutate();
+    }, POLL_MS);
+    return () => window.clearTimeout(timer);
+  }, [inFlight, queue.data, mutate]);
+
+  // A row whose deadline passed while the page was open moves to the decided list.
+  const lapsed = items.some((item) => isPastDeadline(item, now));
+  useEffect(() => {
+    if (!lapsed) return undefined;
+    const timer = window.setTimeout(() => { void mutate(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [lapsed, mutate]);
+
+  // The open dialog can not stay open on a request that can no longer be approved.
+  const decisionLapsed = Boolean(decisionItem) && isPastDeadline(decisionItem.item, now);
+  useEffect(() => {
+    if (!decisionLapsed) return undefined;
+    const timer = window.setTimeout(() => {
+      setDecisionItem(null);
+      toast({ message: t('approvals.panel.expiredWhileOpen'), variant: 'error' });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [decisionLapsed, toast, t]);
 
   const decide = async (details) => {
     if (!decisionItem || submitting) return;
@@ -94,7 +173,9 @@ export function ApprovalsPanel({ userRole }) {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok && payload.code === 'changed') throw new ChangedError(payload.error);
-      if (!response.ok) throw new Error(payload.error || 'Could not record this decision.');
+      if (!response.ok && payload.code === 'expired') throw new ClosedError(t('approvals.panel.expiredWhileOpen'));
+      if (!response.ok && payload.code === 'not_pending') throw new ClosedError(t('approvals.panel.decidedElsewhere'));
+      if (!response.ok) throw new Error(payload.error || t('approvals.panel.decisionFailed'));
       // Out of the cached queue at once, so coming back never shows it
       // pending; the refetch then lists it under "Recently decided" with its
       // provenance, rather than it just vanishing.
@@ -108,11 +189,18 @@ export function ApprovalsPanel({ userRole }) {
       toast({
         message: decisionItem.decision === 'approve'
           ? t('approvals.panel.approvedToast')
-          : 'Email request rejected.',
+          : t('approvals.panel.rejectedToast'),
         variant: 'success',
       });
       setDecisionItem(null);
     } catch (decisionError) {
+      if (decisionError instanceof ClosedError) {
+        // Nothing to retry: it is over. Close, say why, and show where it went.
+        setDecisionItem(null);
+        toast({ message: decisionError.message, variant: 'error' });
+        void queue.mutate();
+        return;
+      }
       if (decisionError instanceof ChangedError) {
         // Not a failure to retry blindly: the request now says something else.
         // Reload it and keep the dialog open on the CURRENT version, so the
@@ -133,13 +221,16 @@ export function ApprovalsPanel({ userRole }) {
         }
         return;
       }
-      const message = requestErrorMessage(decisionError);
+      const message = requestErrorMessage(decisionError, t('approvals.panel.decisionFailed'));
       toast({ message, variant: 'error' });
       setActionError(message);
     } finally {
       setSubmitting(false);
     }
   };
+
+  const visible = items.filter((item) => !isPastDeadline(item, now));
+  const groups = canDecide ? ruleGroups(visible) : [];
 
   return (
     <div className="page">
@@ -152,7 +243,7 @@ export function ApprovalsPanel({ userRole }) {
       {error ? (
         <div className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>
           <span>{error}</span>
-          <Btn size="sm" variant="secondary" icon="refresh" onClick={() => { void reload(); }} disabled={loading || queue.isRefreshing}>Try again</Btn>
+          <Btn size="sm" variant="secondary" icon="refresh" onClick={() => { void reload(); }} disabled={loading || queue.isRefreshing}>{t('approvals.panel.tryAgain')}</Btn>
         </div>
       ) : null}
 
@@ -160,11 +251,11 @@ export function ApprovalsPanel({ userRole }) {
           needs its rows, the decided history) sits in one block that keeps
           the height it last had while the first copy loads, so nothing pops
           in above content already on screen. */}
-      <StableBlock id="approvals-queue" loading={loading} skeleton={<ApprovalQueueSkeleton />}>
+      <StableBlock id="approvals-queue" loading={loading} skeleton={<ApprovalQueueSkeleton t={t} />}>
         {/* No copy and a failed load: only the error above, never the empty
             state, which would claim there is nothing to decide. */}
-        {queue.data ? <div className="card approvals-card" style={{ overflowX: 'auto' }}>
-          {items.length === 0 ? (
+        {queue.data ? <div className="card approvals-card">
+          {visible.length === 0 ? (
             <div className="approvals-empty">
               <div className="approvals-empty-icon" aria-hidden="true"><Icon name="shield" size={18} /></div>
               <div className="approvals-empty-copy">
@@ -181,28 +272,62 @@ export function ApprovalsPanel({ userRole }) {
               </Link>
             </div>
           ) : (
-            <table className="data-table">
-              <thead><tr><th>Inbox</th><th>Recipients</th><th>Subject</th><th>Requested</th><th>Expires</th><th aria-label="Decision" /></tr></thead>
-              <tbody>{items.map((item) => (
-                <tr key={item.id}>
-                  <td>{approvalLabel(item)}</td>
-                  <td>{item.redacted ? <span className="sub">{t('approvals.panel.privateHidden')}</span> : recipientLabel(item)}</td>
-                  <td>{item.redacted ? <span className="sub">{t('approvals.panel.privateHidden')}</span> : item.summary?.subject || '(no subject)'}</td>
-                  <td>{item.created_at ? new Date(item.created_at).toLocaleString() : 'Unknown time'}</td>
-                  <td>{item.expires_at ? new Date(item.expires_at).toLocaleString() : '—'}</td>
-                  <td className="right">
-                    {rowCanDecide(item) ? (
-                      <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                        {/* Off until this visit's refresh lands: a cached row may
-                            already have been decided elsewhere. */}
-                        <Btn size="sm" variant="secondary" disabled={!queue.isFresh} onClick={() => setDecisionItem({ item, decision: 'reject' })}>Reject</Btn>
-                        <Btn size="sm" variant="primary" disabled={!queue.isFresh} onClick={() => setDecisionItem({ item, decision: 'approve' })}>Review & approve</Btn>
-                      </div>
-                    ) : <span className="sub">Owner or admin required</span>}
-                  </td>
-                </tr>
-              ))}</tbody>
-            </table>
+            <>
+              {groups.map((group) => (
+                <div className="approvals-rule-bar" key={group.ruleId}>
+                  <span>
+                    {group.address
+                      ? t('approvals.panel.ruleGroup', { rule: group.ruleName ?? '', count: group.rows.length, address: group.address })
+                      : t('approvals.panel.ruleGroupMixed', { rule: group.ruleName ?? '', count: group.rows.length })}
+                  </span>
+                  {group.address ? (
+                    <Btn size="sm" variant="secondary" disabled={!queue.isFresh} onClick={() => setApproveAll({ group, outcomes: null })}>
+                      {t('approvals.panel.approveAll')}
+                    </Btn>
+                  ) : null}
+                </div>
+              ))}
+              <table className="data-table approvals-table">
+                <thead>
+                  <tr>
+                    <th>{t('approvals.panel.colRequest')}</th>
+                    <th>{t('approvals.panel.colRecipient')}</th>
+                    <th>{t('approvals.panel.colSubject')}</th>
+                    <th>{t('approvals.panel.colTimeLeft')}</th>
+                    <th aria-label={t('approvals.panel.colDecision')} />
+                  </tr>
+                </thead>
+                <tbody>{visible.map((item) => (
+                  <tr key={item.id}>
+                    <td data-label={t('approvals.panel.colRequest')}>
+                      <RequestSource item={item} t={t} />
+                    </td>
+                    <td data-label={t('approvals.panel.colRecipient')} className="approvals-wrap">
+                      {item.redacted && !recipientsOf(item).length ? <span className="sub">{t('approvals.panel.privateHidden')}</span> : recipientLabel(item, t)}
+                    </td>
+                    <td data-label={t('approvals.panel.colSubject')}>
+                      <span className="approvals-wrap">
+                        {item.redacted ? <span className="sub">{t('approvals.panel.privateHidden')}</span> : item.summary?.subject || t('approvals.panel.noSubject')}
+                      </span>
+                      <span className="approvals-cell-sub">{approvalLabel(item, t)}</span>
+                    </td>
+                    <td data-label={t('approvals.panel.colTimeLeft')} className="approvals-time-left">
+                      {formatTimeLeft(t, item.expires_at, now) ?? '—'}
+                    </td>
+                    <td data-label="" className="right">
+                      {rowCanDecide(item) ? (
+                        <div className="approvals-actions">
+                          {/* Off until this visit's refresh lands: a cached row may
+                              already have been decided elsewhere. */}
+                          <Btn size="sm" variant="secondary" disabled={!queue.isFresh} onClick={() => setDecisionItem({ item, decision: 'reject' })}>{t('approvals.panel.reject')}</Btn>
+                          <Btn size="sm" variant="primary" disabled={!queue.isFresh} onClick={() => setDecisionItem({ item, decision: 'approve' })}>{t('approvals.panel.reviewApprove')}</Btn>
+                        </div>
+                      ) : <span className="sub">{t('approvals.panel.ownerRequired')}</span>}
+                    </td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </>
           )}
         </div> : null}
 
@@ -210,11 +335,11 @@ export function ApprovalsPanel({ userRole }) {
             sends), so it sits under the list rather than popping in above it. */}
         {queue.data && !canDecide && !items.some(rowCanDecide) && !error ? (
           <div className="alert approvals-viewer-note" role="status">
-            You can review pending sends, but only a workspace owner or admin can approve or reject them.
+            {t('approvals.panel.memberNotice')}
           </div>
         ) : null}
 
-        {decided.length ? <DecidedTable rows={decided} t={t} /> : null}
+        {decided.length ? <DecidedTable rows={decided} canDecide={canDecide} onForwardAgain={setAgain} t={t} /> : null}
       </StableBlock>
 
       <section className="approvals-settings" aria-labelledby="approvals-settings-title">
@@ -232,71 +357,261 @@ export function ApprovalsPanel({ userRole }) {
         </StableBlock>
       </section>
 
-      {decisionItem ? <DecisionDialog key={`${decisionItem.item.id}:${decisionItem.nonce ?? 0}`} item={decisionItem.item} decision={decisionItem.decision} changed={decisionItem.changed === true} submitting={submitting} onCancel={() => !submitting && setDecisionItem(null)} onConfirm={decide} t={t} /> : null}
+      {decisionItem ? <DecisionDialog key={`${decisionItem.item.id}:${decisionItem.nonce ?? 0}`} item={decisionItem.item} decision={decisionItem.decision} changed={decisionItem.changed === true} submitting={submitting} now={now} onCancel={() => !submitting && setDecisionItem(null)} onConfirm={decide} t={t} /> : null}
+      {again ? <ForwardAgainDialog row={again} onClose={() => setAgain(null)} onDone={() => { setAgain(null); void queue.mutate(); }} t={t} toast={toast} /> : null}
+      {approveAll ? <ApproveAllDialog state={approveAll} setState={setApproveAll} onDone={() => void queue.mutate()} t={t} /> : null}
     </div>
+  );
+}
+
+function RequestSource({ item, t }) {
+  const operationKey = `approvals.review.operations.${item.operation}`;
+  const operation = t.has(operationKey) ? t(operationKey) : item.operation;
+  // A redacted row (a mailbox the viewer cannot read) carries no rule link.
+  if (item.kind === 'rule_forward') {
+    return (
+      <span className="approvals-source">
+        {item.rule_name ?? t('approvals.panel.unnamedRule')}
+        <span className="approvals-source-kind">
+          {operation}{item.rule_deleted ? ` · ${t('approvals.panel.ruleDeleted')}` : ''}
+        </span>
+      </span>
+    );
+  }
+  if (item.redacted) {
+    return <span className="approvals-source"><span className="approvals-source-kind">{operation}</span></span>;
+  }
+  return (
+    <span className="approvals-source">
+      {t('approvals.panel.sourceAi')}
+      <span className="approvals-source-kind">{operation}</span>
+    </span>
+  );
+}
+
+/** A row's outcome: the decision, then what became of the send. */
+function Outcome({ row, t }) {
+  const statusKey = {
+    approved: 'approvals.panel.statusApproved',
+    rejected: 'approvals.panel.statusRejected',
+    expired: 'approvals.panel.statusExpired',
+    cancelled: 'approvals.panel.statusCancelled',
+  }[row.status];
+  const delivery = row.delivery;
+  const label = delivery ? t(`approvals.delivery.${delivery.state}`) : statusKey ? t(statusKey) : row.status;
+  const reason = deliveryReasonText(t, delivery);
+  return (
+    <>
+      <span className={`approvals-outcome${delivery?.state === 'failed' ? ' approvals-outcome-failed' : ''}`}>{label}</span>
+      {reason ? <span className="approvals-outcome-reason">{reason}</span> : null}
+    </>
   );
 }
 
 /**
  * Recently decided sends, with the surface each decision was made on.
  *
- * Provenance matters here because there are three places a decision can come
- * from — the review card in the AI conversation, the authenticated review link
- * that card opens, and this dashboard — and they carry different weight. A
- * reject can happen in the card; an approve can only ever have come from a
- * signed-in browser session (docs/mcp-apps/contract.md §6). Showing where each
- * decision happened makes that visible instead of merely documented.
- *
- * `decided_via` is populated by a migration that may land after this code; the
- * column simply renders as a dash until then.
+ * Provenance matters here because there are several places a decision can come
+ * from, and they carry different weight. A reject can happen in the card; an
+ * approve can only ever have come from a signed-in browser session
+ * (docs/mcp-apps/contract.md §6). `decider` says who: a person, nobody (it expired
+ * or was cancelled), or something automatic. Only a person's decision names a
+ * surface, so an expired row never reads as decided by someone.
  */
-function DecidedTable({ rows, t }) {
-  const statusKey = {
-    approved: 'approvals.panel.statusApproved',
-    rejected: 'approvals.panel.statusRejected',
-    expired: 'approvals.panel.statusExpired',
-    cancelled: 'approvals.panel.statusCancelled',
-  };
+function DecidedTable({ rows, canDecide, onForwardAgain, t }) {
   return (
     <div className="approvals-decided">
       <div className="approvals-decided-title">{t('approvals.panel.decidedTitle')}</div>
-      <div className="card" style={{ overflowX: 'auto' }}>
-        <table className="data-table">
+      <div className="card">
+        <table className="data-table approvals-table">
           <thead>
             <tr>
-              <th>Inbox</th>
-              <th>Subject</th>
+              <th>{t('approvals.panel.colRequest')}</th>
+              <th>{t('approvals.panel.colSubject')}</th>
               <th>{t('approvals.panel.colOutcome')}</th>
               <th>{t('approvals.panel.colWhere')}</th>
               <th>{t('approvals.panel.colDecided')}</th>
+              <th aria-label={t('approvals.panel.colDecision')} />
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => {
               const viaKey = row.decided_via ? `approvals.review.via.${row.decided_via}` : null;
+              const closedAt = row.decided_at ?? row.expires_at;
               return (
                 <tr key={row.id}>
-                  <td>{approvalLabel(row)}</td>
-                  <td>{row.redacted ? <span className="sub">{t('approvals.panel.privateHidden')}</span> : row.summary?.subject || '(no subject)'}</td>
-                  <td title={row.status === 'expired' ? 'Not decided within the approval window. Nothing was sent.' : undefined}>
-                    {statusKey[row.status] ? t(statusKey[row.status]) : row.status}
+                  <td data-label={t('approvals.panel.colRequest')}><RequestSource item={row} t={t} /></td>
+                  <td data-label={t('approvals.panel.colSubject')}>
+                    <span className="approvals-wrap">
+                      {row.redacted ? <span className="sub">{t('approvals.panel.privateHidden')}</span> : row.summary?.subject || t('approvals.panel.noSubject')}
+                    </span>
+                    <span className="approvals-cell-sub">{approvalLabel(row, t)}</span>
                   </td>
-                  <td>
-                    {viaKey && t.has(viaKey) ? (
+                  <td data-label={t('approvals.panel.colOutcome')}><Outcome row={row} t={t} /></td>
+                  <td data-label={t('approvals.panel.colWhere')}>
+                    {row.decider === 'automatic' ? (
+                      <span className="approvals-via"><Icon name="zap" size={12} />{t('approvals.panel.decidedAutomatically')}</span>
+                    ) : row.decider === 'person' && viaKey && t.has(viaKey) ? (
                       <span className="approvals-via">
                         <Icon name={row.decided_via === 'dashboard' ? 'activity' : 'zap'} size={12} />
                         {t(viaKey)}
                       </span>
+                    ) : row.status === 'expired' ? (
+                      <span className="sub">{t('approvals.panel.nobodyDecided')}</span>
                     ) : (
                       <span className="sub">—</span>
                     )}
                   </td>
-                  <td>{row.decided_at ? new Date(row.decided_at).toLocaleString() : '—'}</td>
+                  <td data-label={t('approvals.panel.colDecided')}>{closedAt ? new Date(closedAt).toLocaleString() : '—'}</td>
+                  <td data-label="" className="right">
+                    {canDecide && row.can_forward_again ? (
+                      <div className="approvals-actions">
+                        <Btn size="sm" variant="secondary" onClick={() => onForwardAgain(row)}>{t('approvals.panel.forwardAgain')}</Btn>
+                      </div>
+                    ) : canDecide && row.status === 'expired' && row.kind === 'rule_forward' && row.rule_deleted ? (
+                      <span className="sub">{t('approvals.panel.forwardAgainRuleDeleted')}</span>
+                    ) : null}
+                  </td>
                 </tr>
               );
             })}
           </tbody>
         </table>
+      </div>
+    </div>
+  );
+}
+
+function ForwardAgainDialog({ row, onClose, onDone, t, toast }) {
+  const [working, setWorking] = useState(false);
+  const [failure, setFailure] = useState('');
+  const address = recipientLabel(row, t);
+  const submit = async () => {
+    setWorking(true);
+    setFailure('');
+    try {
+      const response = await fetch(`/api/approvals/${row.id}/forward-again`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const key = `approvals.panel.forwardAgainErrors.${payload.code}`;
+        setFailure(t.has(key) ? t(key) : t('approvals.panel.forwardAgainErrors.generic'));
+        return;
+      }
+      toast({ message: t('approvals.panel.forwardAgainDone'), variant: 'success' });
+      onDone();
+    } catch {
+      setFailure(t('approvals.panel.forwardAgainErrors.generic'));
+    } finally {
+      setWorking(false);
+    }
+  };
+  return (
+    <div className="scrim" onClick={() => !working && onClose()}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="forward-again-title" onClick={(event) => event.stopPropagation()} style={{ width: 460 }}>
+        <div className="modal-h">
+          <h2 id="forward-again-title" style={{ margin: 0 }}>{t('approvals.panel.forwardAgainTitle')}</h2>
+          <div className="sub" style={{ marginTop: 4 }}>{t('approvals.panel.forwardAgainBody')}</div>
+        </div>
+        <div className="modal-body">
+          {failure ? <div className="alert alert-error" role="alert">{failure}</div> : null}
+          <dl style={{ margin: 0, display: 'grid', gap: 10 }}>
+            <div><dt className="sub">{t('approvals.panel.colRecipient')}</dt><dd style={{ margin: '2px 0 0', overflowWrap: 'anywhere' }}>{address}</dd></div>
+            <div><dt className="sub">{t('approvals.panel.colSubject')}</dt><dd style={{ margin: '2px 0 0', overflowWrap: 'anywhere' }}>{row.summary?.subject || t('approvals.panel.noSubject')}</dd></div>
+          </dl>
+        </div>
+        <div className="modal-foot">
+          <Btn variant="secondary" onClick={onClose} disabled={working}>{t('approvals.panel.cancel')}</Btn>
+          <Btn variant="primary" onClick={submit} disabled={working}>{working ? t('approvals.panel.saving') : t('approvals.panel.forwardAgainConfirm')}</Btn>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ApproveAllDialog({ state, setState, onDone, t }) {
+  const { group, outcomes } = state;
+  const [working, setWorking] = useState(false);
+  const [failure, setFailure] = useState('');
+  const close = () => { if (!working) setState(null); };
+  const subjectOf = (id) => group.rows.find((row) => row.id === id)?.summary?.subject || t('approvals.panel.noSubject');
+
+  const submit = async () => {
+    setWorking(true);
+    setFailure('');
+    try {
+      const response = await fetch('/api/approvals/approve-rule', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rule_id: group.ruleId,
+          address: group.address,
+          // Exactly the rows this dialog counted, at the versions the page holds.
+          items: group.rows.map((row) => ({ id: row.id, revision: row.revision })),
+        }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const key = `approvals.panel.approveAllErrors.${payload.code}`;
+        setFailure(t.has(key) ? t(key) : t('approvals.panel.approveAllErrors.generic'));
+        onDone();
+        return;
+      }
+      setState({ group, outcomes: payload.outcomes ?? [] });
+      onDone();
+    } catch {
+      setFailure(t('approvals.panel.approveAllErrors.generic'));
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  const approvedCount = (outcomes ?? []).filter((row) => row.outcome === 'approved').length;
+  return (
+    <div className="scrim" onClick={close}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="approve-all-title" onClick={(event) => event.stopPropagation()} style={{ width: 500 }}>
+        <div className="modal-h">
+          <h2 id="approve-all-title" style={{ margin: 0 }}>
+            {outcomes
+              ? t('approvals.panel.approveAllDone', { approved: approvedCount, total: outcomes.length })
+              : t('approvals.panel.approveAllTitle', { count: group.rows.length })}
+          </h2>
+          {outcomes ? null : (
+            <div className="sub" style={{ marginTop: 4, overflowWrap: 'anywhere' }}>
+              {t('approvals.panel.approveAllBody', { count: group.rows.length, rule: group.ruleName ?? '', address: group.address })}
+            </div>
+          )}
+        </div>
+        <div className="modal-body">
+          {failure ? <div className="alert alert-error" role="alert">{failure}</div> : null}
+          {outcomes ? (
+            <ul className="approvals-result-list">
+              {outcomes.map((row) => (
+                <li key={row.id}>
+                  <span>{subjectOf(row.id)}</span>
+                  <span>{t(`approvals.panel.approveAllOutcome.${row.outcome}`)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="sub" style={{ margin: 0 }}>{t('approvals.panel.approveAllPacing')}</p>
+          )}
+        </div>
+        <div className="modal-foot">
+          {outcomes ? (
+            <Btn variant="primary" onClick={close}>{t('approvals.panel.close')}</Btn>
+          ) : (
+            <>
+              <Btn variant="secondary" onClick={close} disabled={working}>{t('approvals.panel.cancel')}</Btn>
+              <Btn variant="primary" onClick={submit} disabled={working || failure !== ''}>
+                {working ? t('approvals.panel.saving') : t('approvals.panel.approveAllConfirm', { count: group.rows.length })}
+              </Btn>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -612,10 +927,10 @@ function SettingsListSkeleton() {
  * wraps the same way on a phone. A longer queue reserves its own height
  * through StableBlock's memory instead of guessing rows here.
  */
-function ApprovalQueueSkeleton() {
+function ApprovalQueueSkeleton({ t }) {
   return (
     <div className="card approvals-card">
-      <div className="approvals-empty" role="status" aria-label="Loading pending approvals">
+      <div className="approvals-empty" role="status" aria-label={t('approvals.panel.loading')}>
         <span className="sk approvals-empty-sk-icon" aria-hidden="true" />
         {/* The real heading and list elements, so each line is exactly as
             tall as the text it stands in for. */}
@@ -632,15 +947,16 @@ function ApprovalQueueSkeleton() {
   );
 }
 
+
 /**
  * The decision dialog. On open it loads this one approval's details
  * (`GET /api/approvals/[id]`): the current recipients and subject, the Bcc
  * addresses, the `revision` the decision carries, and whether it can be
- * approved at all. The queue itself decrypts nothing. Approve waits for those
- * details; Reject never does, since rejecting is safe whatever the request
- * says.
+ * approved at all. For a forward it also reads the original live. The queue
+ * itself decrypts nothing. Approve waits for those details; Reject never does,
+ * since rejecting is safe whatever the request says.
  */
-function DecisionDialog({ item, decision, changed, submitting, onCancel, onConfirm, t }) {
+function DecisionDialog({ item, decision, changed, submitting, now, onCancel, onConfirm, t }) {
   const approving = decision === 'approve';
   const [details, setDetails] = useState(null);
   const [detailsFailed, setDetailsFailed] = useState(false);
@@ -665,43 +981,47 @@ function DecisionDialog({ item, decision, changed, submitting, onCancel, onConfi
     bcc.length,
   );
   const recipients = details
-    ? (details.to?.length ? details.to.join(', ') : 'No recipient supplied')
-    : recipientLabel(item);
+    ? (details.to?.length ? details.to.join(', ') : t('approvals.panel.noRecipient'))
+    : recipientLabel(item, t);
   const subject = details ? details.subject : item.summary?.subject;
   const notApprovable = details?.approvable === false;
   const confirmDisabled = submitting || (approving && (!details || notApprovable));
+  const timeLeft = formatTimeLeft(t, item.expires_at, now);
+  // A redacted row's original is content the viewer may not read.
+  const isForward = item.operation === 'email_forward' && !item.redacted;
 
   return (
     <div className="scrim" onClick={onCancel}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="approval-decision-title" onClick={(event) => event.stopPropagation()} style={{ width: 460 }}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="approval-decision-title" onClick={(event) => event.stopPropagation()} style={{ width: 500 }}>
         <div className="modal-h">
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
             <div>
-              <h2 id="approval-decision-title" style={{ margin: 0 }}>{approving ? 'Approve email send?' : 'Reject email send?'}</h2>
-              <div className="sub" style={{ marginTop: 4 }}>{approving ? t('approvals.panel.approveSub') : 'This prepared email will not be sent.'}</div>
+              <h2 id="approval-decision-title" style={{ margin: 0 }}>{approving ? t('approvals.panel.approveTitle') : t('approvals.panel.rejectTitle')}</h2>
+              <div className="sub" style={{ marginTop: 4 }}>{approving ? t('approvals.panel.approveSub') : t('approvals.panel.rejectSub')}</div>
             </div>
-            <button type="button" onClick={onCancel} disabled={submitting} aria-label="Close" style={{ background: 'transparent', border: 0, color: 'var(--fg-3)', cursor: submitting ? 'not-allowed' : 'pointer', padding: 4 }}><Icon name="x" size={16} /></button>
+            <button type="button" onClick={onCancel} disabled={submitting} aria-label={t('approvals.panel.close')} style={{ background: 'transparent', border: 0, color: 'var(--fg-3)', cursor: submitting ? 'not-allowed' : 'pointer', padding: 4 }}><Icon name="x" size={16} /></button>
           </div>
         </div>
         <div className="modal-body">
           {changed ? (
-            <div className="alert" role="alert" style={{ marginBottom: 12 }}>
+            <div className="alert" role="alert">
               {t('approvals.panel.changedNotice')}
             </div>
           ) : null}
           {detailsFailed ? (
-            <div className="alert alert-error" role="alert" style={{ marginBottom: 12 }}>
+            <div className="alert alert-error" role="alert">
               {t('approvals.panel.detailsFailed')}
             </div>
           ) : null}
           {approving && notApprovable ? (
-            <div className="alert" role="status" style={{ marginBottom: 12 }}>
+            <div className="alert" role="status">
               {t('approvals.review.bodyStoredWithProvider')}
             </div>
           ) : null}
           <dl style={{ margin: 0, display: 'grid', gap: 10 }}>
-            <div><dt className="sub">Inbox</dt><dd style={{ margin: '2px 0 0' }}>{approvalLabel(item)}</dd></div>
-            <div><dt className="sub">Recipients</dt><dd style={{ margin: '2px 0 0', overflowWrap: 'anywhere' }}>{recipients}</dd></div>
+            <div><dt className="sub">{t('approvals.panel.fieldRequest')}</dt><dd style={{ margin: '2px 0 0' }}><RequestSource item={item} t={t} /></dd></div>
+            <div><dt className="sub">{t('approvals.panel.fieldInbox')}</dt><dd style={{ margin: '2px 0 0', overflowWrap: 'anywhere' }}>{approvalLabel(item, t)}</dd></div>
+            <div><dt className="sub">{t('approvals.panel.fieldRecipients')}</dt><dd style={{ margin: '2px 0 0', overflowWrap: 'anywhere' }}>{recipients}</dd></div>
             {bccCount > 0 ? (
               <div>
                 <dt className="sub">{t('approvals.review.bcc')}</dt>
@@ -710,16 +1030,18 @@ function DecisionDialog({ item, decision, changed, submitting, onCancel, onConfi
                 </dd>
               </div>
             ) : null}
-            <div><dt className="sub">Subject</dt><dd style={{ margin: '2px 0 0' }}>{subject || '(no subject)'}</dd></div>
+            <div><dt className="sub">{t('approvals.panel.fieldSubject')}</dt><dd style={{ margin: '2px 0 0', overflowWrap: 'anywhere' }}>{subject || t('approvals.panel.noSubject')}</dd></div>
+            {timeLeft ? <div><dt className="sub">{t('approvals.panel.colTimeLeft')}</dt><dd style={{ margin: '2px 0 0' }}>{timeLeft}</dd></div> : null}
           </dl>
-          <p className="sub" style={{ margin: '12px 0 0' }}>
+          {isForward ? <OriginalMessage approvalId={item.id} /> : null}
+          <p className="sub" style={{ margin: 0 }}>
             <Link href={`/approvals/${item.id}`}>{t('approvals.panel.openReview')}</Link>
           </p>
         </div>
         <div className="modal-foot">
-          <Btn variant="secondary" onClick={onCancel} disabled={submitting}>Cancel</Btn>
+          <Btn variant="secondary" onClick={onCancel} disabled={submitting}>{t('approvals.panel.cancel')}</Btn>
           <Btn variant={approving ? 'primary' : 'danger'} onClick={() => onConfirm(details)} disabled={confirmDisabled}>
-            {submitting ? 'Saving…' : approving && !details && !detailsFailed ? t('approvals.panel.loadingDetails') : approving ? t('approvals.panel.approveAndSend') : 'Reject request'}
+            {submitting ? t('approvals.panel.saving') : approving && !details && !detailsFailed ? t('approvals.panel.loadingDetails') : approving ? t('approvals.panel.approveAndSend') : t('approvals.panel.rejectConfirm')}
           </Btn>
         </div>
       </div>
