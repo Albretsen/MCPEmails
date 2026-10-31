@@ -239,6 +239,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
     '/api/user/profile',
     '/api/webhook-endpoints',
     '/api/automations',
+    '/api/no-approval-rules',
     '/api/approvals',
     '/api/approvals/settings',
     '/api/approvals/slack',

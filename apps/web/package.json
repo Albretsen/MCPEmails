@@ -253,7 +253,8 @@
     "test:authorize-inbox-scope-ui": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/auth/authorize-inbox-scope-ui.test.mjs",
     "test:automations-routes": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs app/api/automations/routes.test.ts",
     "test:approvals-waiting-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/approvals-waiting-ui.test.mjs",
-    "test:forward-notices": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs src/lib/approvals/forward-notices.test.ts"
+    "test:forward-notices": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs src/lib/approvals/forward-notices.test.ts",
+    "test:no-approval": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs src/lib/approvals/no-approval.test.ts app/api/no-approval-rules/routes.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
