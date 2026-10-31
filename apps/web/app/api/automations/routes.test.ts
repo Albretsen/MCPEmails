@@ -45,7 +45,14 @@ function query(table: string) {
   };
   return builder;
 }
-const db = { from: query };
+// The inbox visibility RPCs (src/lib/inboxes/visibility.ts): the owner reads every inbox here.
+const db = {
+  from: query,
+  rpc: async (name: string) => ({
+    data: name === 'visible_inbox_ids' ? (tables.inboxes ?? []).map((inbox) => inbox.id) : name === 'inbox_visible_to' || name === 'inbox_send_allowed' ? true : null,
+    error: null,
+  }),
+};
 
 nodeMock.module('@/lib/supabase/server', {
   namedExports: { createClient: async () => ({ auth: { getUser: async () => ({ data: { user: signedIn } }) } }) },
