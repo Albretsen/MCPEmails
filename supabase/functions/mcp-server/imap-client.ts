@@ -70,6 +70,7 @@ import {
   type ImapPasswordMechanism,
   parseImapCapabilities,
   redactImapAuthText,
+  saslPlainToken,
 } from "./imap-auth.ts";
 import {
   currentImapTimings,
@@ -1232,8 +1233,8 @@ export class ImapClient {
       return { resp: await this.readTagged(tag), sent: response };
     }
 
-    // SASL PLAIN: base64("\x00" + user + "\x00" + pass). Unchanged on the wire.
-    const token = btoa(`\x00${username}\x00${password}`);
+    // SASL PLAIN, UTF-8 octets (see saslPlainToken).
+    const token = saslPlainToken(username, password);
     const tag = this.nextTag();
     await this.write(`${tag} AUTHENTICATE PLAIN ${token}${CRLF}`);
     // A server without SASL-IR may ignore the inline token, answer "+" and

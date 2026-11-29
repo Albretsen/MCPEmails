@@ -9,6 +9,7 @@ import {
   cramMd5Response,
   imapLoginArgument,
   parseImapCapabilities,
+  saslPlainToken,
   shouldRetryPlainWithLogin,
 } from './imap-auth.ts';
 import { authenticateImapPassword } from './validate-imap.ts';
@@ -223,4 +224,19 @@ test('validator does not retry a PLAIN the server rejected on the credential', a
   assert.equal(result.mechanism, 'PLAIN');
   assert.equal(result.status, 'NO');
   assert.equal(received.length, 1);
+});
+
+test('SASL PLAIN carries a non-ASCII password as UTF-8, in validator and dashboard client alike', async () => {
+  const password = 'Pa\u00a3\u00e9\u20acword';
+  const expected = Buffer.from(`\x00someone@example.com\x00${password}`, 'utf8').toString('base64');
+  assert.equal(saslPlainToken('someone@example.com', password), expected);
+  const { received } = await transcript(TONLINE_GREETING, 'someone@example.com', password, (line) =>
+    line.startsWith('A0001 ') ? 'A0001 OK done\r\n' : undefined
+  );
+  assert.deepEqual(received, [`A0001 AUTHENTICATE PLAIN ${expected}`]);
+  // Every PLAIN login in the web app goes through the one builder.
+  for (const file of ['imap.ts', 'validate-imap.ts']) {
+    const source = fs.readFileSync(path.join(HERE, file), 'utf8');
+    assert.match(source, /saslPlainToken\(username, password\)/, file);
+  }
 });

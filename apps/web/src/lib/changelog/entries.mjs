@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   /* ── October 2026 ──────────────────────────────────────────── */
   {
+    date: '2026-11-29',
+    kind: 'fixed',
+    title: 'Mailbox passwords with characters like \u00a3 or accented letters keep working',
+    body:
+      "IMAP mailboxes whose password has characters such as \u00a3 or accented letters now stay connected. Before, connecting succeeded, then reading mail and Check connection reported the password as rejected.",
+  },
+  {
     date: '2026-11-26',
     kind: 'added',
     title: 'Reply in a thread whose original lives in another mailbox',

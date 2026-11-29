@@ -399,3 +399,13 @@ Deno.test("a PLAIN rejected on the credential is not retried with LOGIN", async 
   assertEquals(result.resp.status, "NO");
   assertEquals(conn.written.length, 1);
 });
+
+Deno.test("a non-ASCII password goes in SASL PLAIN as UTF-8, not Latin-1", async () => {
+  const password = "Pa\u00a3\u00e9\u20acword";
+  const conn = new ScriptedConn((chunk) => `${tagOf(chunk)} OK done\r\n`);
+  const result = await loginOn(conn, TONLINE_GREETING, "me@example.com", password);
+  assertEquals(result.resp.status, "OK");
+  const token = conn.written[0].trim().split(" ").pop()!;
+  const octets = Uint8Array.from(atob(token), (c) => c.charCodeAt(0));
+  assertEquals(new TextDecoder("utf-8", { fatal: true }).decode(octets), `\u0000me@example.com\u0000${password}`);
+});
