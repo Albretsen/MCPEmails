@@ -10,6 +10,7 @@ import {
   imapLoginArgument,
   parseImapCapabilities,
   type ImapPasswordMechanism,
+  saslPlainToken,
 } from './imap-auth.ts';
 
 export const IMAP_VALIDATION_TIMEOUT_MS = 10_000;
@@ -231,7 +232,7 @@ async function authenticatePlain(
   username: string,
   password: string
 ): Promise<TaggedResponse & { token: string }> {
-  const token = Buffer.from(`\x00${username}\x00${password}`, 'utf8').toString('base64');
+  const token = saslPlainToken(username, password);
 
   await socketWrite(socket, `A0001 AUTHENTICATE PLAIN ${token}\r\n`);
   const first = await readContinuationOrTagged(socket, 'A0001');

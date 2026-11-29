@@ -131,6 +131,16 @@ export function imapLoginArgument(value: string): ImapLoginArgument {
 }
 
 /**
+ * The SASL PLAIN token (RFC 4616): base64 of `\x00username\x00password`,
+ * with both as UTF-8 octets. Every PLAIN login must use this. Encoding the
+ * string as Latin-1 (`btoa`, Buffer 'binary') sends different bytes for any
+ * non-ASCII password, so the server refuses a password it accepted elsewhere.
+ */
+export function saslPlainToken(username: string, password: string): string {
+  return btoa(bytesToBinary(new TextEncoder().encode(`\x00${username}\x00${password}`)));
+}
+
+/**
  * The client's answer to a CRAM-MD5 challenge (RFC 2195): base64 of
  * `username SP lowercase-hex(HMAC-MD5(password, challenge))`.
  *
