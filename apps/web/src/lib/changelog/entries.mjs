@@ -45,6 +45,13 @@ export const ENTRIES = [
   /* ── October 2026 ──────────────────────────────────────────── */
   {
     date: '2026-11-30',
+    kind: 'added',
+    title: 'MCPEmails in Italian',
+    body:
+      'The site, dashboard and checkout are now available in Italian at mcpemails.com/it, with setup guides for Aruba, PEC, Libero, TIM and Tiscali.',
+  },
+  {
+    date: '2026-11-30',
     kind: 'improved',
     title: 'Account emails in your language',
     body:
