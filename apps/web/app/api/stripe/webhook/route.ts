@@ -113,8 +113,13 @@
  *   the purchaser, sent through Resend (see
  *   src/lib/email/purchase-confirmation.ts). It is scheduled with `after()` so
  *   it runs post-response, is idempotent per Checkout session, and can never
- *   fail the webhook. No other event sends mail: see the long comment at the
- *   end of handleCheckoutSessionCompleted for why.
+ *   fail the webhook. No other event sends a confirmation: see the long
+ *   comment at the end of handleCheckoutSessionCompleted for why.
+ *
+ * Invoice copy email:
+ *   `invoice.paid` mails a copy of the invoice to the addresses the owner set
+ *   under Settings > Billing > "Send invoices to", once per invoice id
+ *   (src/lib/email/invoice-copy.ts). Also in `after()`, also never throws.
  *
  * Security:
  *   Every request is verified against STRIPE_WEBHOOK_SECRET using the raw body.
@@ -240,6 +245,12 @@ import {
 } from '@/lib/billing/pass-notices';
 import { endPassFreeStart } from '@/lib/billing/pass-refund-subscription';
 import { PERSONAL_PASS_3M } from '@/lib/stripe/plans';
+import {
+  invoiceEmailFrom,
+  resendInvoiceSender,
+  sendInvoiceCopy,
+  supabaseInvoiceCopyStore,
+} from '@/lib/email/invoice-copy';
 
 // ---------------------------------------------------------------------------
 // Route config
@@ -529,7 +540,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     'invoice.payment_failed',
     'invoice.payment_action_required',
     'invoice.payment_succeeded',
-    // Only retries the idempotent founder-place insert; no plan state.
+    // Founder-place retry and the invoice copy (one per invoice id); no plan state.
     'invoice.paid',
     'charge.refunded',
   ]);
@@ -637,11 +648,23 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         retryFounderPlace(event.data.object as Stripe.Invoice);
         break;
 
-      // Only the founder-place retry listens to this one; the lifecycle
-      // handlers stay on invoice.payment_succeeded. Both are idempotent.
-      case 'invoice.paid':
-        retryFounderPlace(event.data.object as Stripe.Invoice);
+      // The founder-place retry and the invoice copy listen to this one; the
+      // lifecycle handlers stay on invoice.payment_succeeded. All idempotent.
+      case 'invoice.paid': {
+        const paid = event.data.object as Stripe.Invoice;
+        retryFounderPlace(paid);
+        // "Send invoices to": a copy to the owner's bookkeeping addresses.
+        // Post-response, never throws, one per invoice id
+        // (src/lib/email/invoice-copy.ts).
+        after(() => sendInvoiceCopy(paid, {
+          store: supabaseInvoiceCopyStore(createServiceRoleClient()),
+          send: resendInvoiceSender(),
+          from: invoiceEmailFrom(),
+        }).then((outcome) => {
+          if (outcome !== 'no_recipients') console.log(`[stripe-webhook] invoice copy ${paid.id}: ${outcome}`);
+        }));
         break;
+      }
 
       case 'charge.refunded': {
         // Two independent jobs: a full refund of a 3-month pass ends it, and a
