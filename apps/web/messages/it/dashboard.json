@@ -1010,6 +1010,19 @@
         "temporary_need": "Mi serviva solo per un periodo",
         "other": "Altro"
       }
+    },
+    "invoiceEmail": {
+      "title": "Invia le fatture a",
+      "desc": "Una copia di ogni fattura pagata va anche a questi indirizzi, per esempio alla casella della contabilità. Fino a 3, separati da virgole.",
+      "placeholder": "contabilita@azienda.it",
+      "save": "Salva",
+      "saving": "Salvataggio…",
+      "saved": "Salvato. Le prossime fatture arriveranno anche lì.",
+      "cleared": "Salvato. Le fatture vanno solo all'email di accesso.",
+      "err_too_many": "Aggiungi al massimo 3 indirizzi.",
+      "err_invalid": "\"{address}\" non è un indirizzo email valido.",
+      "errFailed": "Salvataggio non riuscito. Riprova.",
+      "companyHint": "Per avere ragione sociale, indirizzo o partita IVA sulle prossime fatture, aggiungili nel portale di fatturazione, in Gestisci fatturazione."
     }
   },
   "security": {

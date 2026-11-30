@@ -139,6 +139,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     signupCountry: await signupCountry(supabase, user.id),
   });
 
+  // Both pinned configurations let the customer edit name, address and tax
+  // ID, which is how a company name and VAT ID reach future invoices (the
+  // dashboard's "Send invoices to" hint points here). The account default
+  // belongs to the other product and does NOT offer tax ID, so an unset env
+  // var is worth a log line.
+  if (!portalConfiguration) {
+    console.error('[portal] STRIPE_PORTAL_CONFIGURATION_ID is unset: falling back to the account default, which has no tax ID field.');
+  }
+
   try {
     const session = await stripe.billingPortal.sessions.create({
       customer: customerId,

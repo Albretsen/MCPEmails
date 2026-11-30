@@ -1010,6 +1010,19 @@
         "temporary_need": "Only needed it for a while",
         "other": "Other"
       }
+    },
+    "invoiceEmail": {
+      "title": "Send invoices to",
+      "desc": "A copy of every paid invoice also goes to these addresses, for example your bookkeeping inbox. Up to 3, separated by commas.",
+      "placeholder": "accounting@company.com",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved. Future invoices will be sent there too.",
+      "cleared": "Saved. Invoices go to your login email only.",
+      "err_too_many": "Add at most 3 addresses.",
+      "err_invalid": "\"{address}\" is not a valid email address.",
+      "errFailed": "Could not save. Please try again.",
+      "companyHint": "To show your company name, address or VAT ID on future invoices, add them in the billing portal under Manage billing."
     }
   },
   "security": {

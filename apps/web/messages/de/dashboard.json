@@ -1010,6 +1010,19 @@
         "temporary_need": "Nur vorübergehend benötigt",
         "other": "Anderes"
       }
+    },
+    "invoiceEmail": {
+      "title": "Rechnungen senden an",
+      "desc": "Eine Kopie jeder bezahlten Rechnung geht auch an diese Adressen, zum Beispiel an Ihre Buchhaltung. Bis zu 3, durch Kommas getrennt.",
+      "placeholder": "buchhaltung@firma.de",
+      "save": "Speichern",
+      "saving": "Wird gespeichert…",
+      "saved": "Gespeichert. Künftige Rechnungen gehen auch dorthin.",
+      "cleared": "Gespeichert. Rechnungen gehen nur an Ihre Login-E-Mail.",
+      "err_too_many": "Höchstens 3 Adressen.",
+      "err_invalid": "„{address}\" ist keine gültige E-Mail-Adresse.",
+      "errFailed": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut.",
+      "companyHint": "Firmenname, Anschrift oder USt-IdNr. für künftige Rechnungen tragen Sie im Abrechnungsportal unter Abrechnung verwalten ein."
     }
   },
   "security": {

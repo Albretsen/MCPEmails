@@ -125,6 +125,7 @@
     "test:plan-ending-reminder": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/billing/plan-ending-reminder.test.ts",
     "test:email-locale": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/email/email-locale.test.ts src/lib/email/email-localization.test.ts",
     "test:billing-email": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/email/billing-lifecycle.test.ts src/lib/email/cap-email-arm.test.ts",
+    "test:invoice-copy": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/email/invoice-copy.test.ts src/lib/billing/invoice-recipients.test.ts",
     "test:cancel-feedback": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs src/lib/billing/feedback-token.test.ts app/api/billing/feedback/route.test.ts \"app/[[]locale[]]/billing/feedback/content.test.mjs\"",
     "test:resend-webhook": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs src/lib/email/resend-webhook.test.ts app/api/webhooks/resend/route.test.ts",
     "test:consumer-law-copy": "node --test src/lib/legal/consumer-law-copy.test.mjs",

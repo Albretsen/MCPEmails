@@ -1010,6 +1010,19 @@
         "temporary_need": "Só precisei por um tempo",
         "other": "Outro"
       }
+    },
+    "invoiceEmail": {
+      "title": "Enviar faturas para",
+      "desc": "Uma cópia de cada fatura paga também vai para estes endereços, por exemplo a caixa da contabilidade. Até 3, separados por vírgulas.",
+      "placeholder": "contabilidade@empresa.com",
+      "save": "Salvar",
+      "saving": "Salvando…",
+      "saved": "Salvo. As próximas faturas também irão para lá.",
+      "cleared": "Salvo. As faturas vão apenas para seu e-mail de login.",
+      "err_too_many": "Adicione no máximo 3 endereços.",
+      "err_invalid": "\"{address}\" não é um endereço de e-mail válido.",
+      "errFailed": "Não foi possível salvar. Tente novamente.",
+      "companyHint": "Para incluir o nome da empresa, o endereço ou o número fiscal nas próximas faturas, adicione-os no portal de cobrança, em Gerenciar cobrança."
     }
   },
   "security": {
