@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   /* ── October 2026 ──────────────────────────────────────────── */
   {
+    date: '2026-11-30',
+    kind: 'improved',
+    title: 'Mailplug mailboxes: the connect form points to app passwords',
+    body:
+      "Mailplug accepts only an app password from mail apps. When a Mailplug login is refused, the connect form now links to Mailplug's app password guide. Before, it only said the password was not accepted.",
+  },
+  {
     date: '2026-11-29',
     kind: 'fixed',
     title: 'Mailbox passwords with characters like \u00a3 or accented letters keep working',

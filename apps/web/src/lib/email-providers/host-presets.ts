@@ -558,6 +558,26 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
     appPasswordHelpUrl: 'https://www.infomaniak.com/en/support/faq/1321/add-a-device-create-a-mail-password-from-the-mail-service',
   },
   {
+    // Mailplug, Korean business mail on customers' own domains. Its help
+    // centre says external mail clients cannot use the account password, only
+    // a generated app password (FAQ "앱 비밀번호가 아닌 계정 비밀번호로는 연동할
+    // 수 없나요?"). The IMAP server answers an account password with
+    // "NO 553 sorry, that password allowed relay (#5.7.5)", which reads like
+    // nothing to do with passwords. Domains publish securemx0N.mailplug.com.
+    id: 'mailplug',
+    label: 'Mailplug',
+    hostSuffixes: ['.mailplug.co.kr'],
+    mxSuffixes: ['.mailplug.com'],
+    imapHost: 'imap.mailplug.co.kr',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.mailplug.co.kr',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+    requiresAppPassword: true,
+    appPasswordHelpUrl: 'https://www.mailplug-help.com/26f0551b-47d3-80ca-8ffc-c14e82566cc8',
+  },
+  {
     // POP/IMAP is off by default; the "mot de passe dédié" is recommended, but
     // the account password is not refused outright, so no flag.
     id: 'orange',
