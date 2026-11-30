@@ -292,6 +292,7 @@ test('custom domains are recognised from the MX the host publishes', () => {
     ['mx01.cyon.ch', 'cyon', 'mail.cyon.ch'],
     ['mx01.p.bluenet.ch', 'bluewin', 'imaps.bluewin.ch'],
     ['mx.vodafonemail.de', 'vodafone', 'imap.vodafonemail.de'],
+    ['securemx01.mailplug.com', 'mailplug', 'imap.mailplug.co.kr'],
   ];
   for (const [mx, id, imapHost] of cases) {
     const preset = findMailHostPresetByMx(mx);
@@ -388,4 +389,15 @@ test('the refusal carries the code the connect modal maps to its headline', () =
   assert.equal(body.error_code, MICROSOFT_ACCOUNT_USE_OUTLOOK);
   assert.equal(body.error_code, 'microsoft_account_use_outlook');
   assert.match(body.error, /Outlook/);
+});
+
+test('Mailplug is recognised from its host and needs an app password', () => {
+  // A Mailplug account password is refused from mail clients with
+  // "NO 553 sorry, that password allowed relay (#5.7.5)"; only an app password works.
+  const preset = findMailHostPreset({ email: 'someone@example.co.kr', host: 'imap.mailplug.co.kr' });
+  assert.equal(preset?.id, 'mailplug');
+  assert.equal(preset?.requiresAppPassword, true);
+  assert.equal(preset?.smtpHost, 'smtp.mailplug.co.kr');
+  assert.equal(preset?.smtpPort, 465);
+  assert.equal(findMailHostPreset({ host: 'smtp.mailplug.co.kr' })?.id, 'mailplug');
 });
