@@ -8,6 +8,7 @@ import type Stripe from 'stripe';
 
 import {
   composeInvoiceCopy,
+  invoiceEmailFrom,
   invoiceAmount,
   sendInvoiceCopy,
   supabaseInvoiceCopyStore,
@@ -23,6 +24,7 @@ function invoice(over: Partial<Record<string, unknown>> = {}): Stripe.Invoice {
     customer: 'cus_test_1',
     number: 'ABC-0001',
     amount_paid: 1900,
+    total: 1900,
     currency: 'eur',
     created: 1795000000,
     status_transitions: { paid_at: 1795000000 },
@@ -151,4 +153,21 @@ test('every locale composes, and the amount keeps its cents', () => {
   }
   assert.match(invoiceAmount('en', 1950, 'usd'), /^(US)?\$19\.50$/);
   assert.match(invoiceAmount('en', 1500, 'jpy'), /¥1,500$/);
+});
+
+test('the amount is the invoice total, so a credit-paid invoice does not read 0', async () => {
+  const { store } = memoryStore({ 'u-1': ['books@example.com'] });
+  const { send, calls } = recordingSender();
+  await sendInvoiceCopy(invoice({ id: 'in_credit', amount_paid: 0, total: 100, currency: 'usd' }), { store, send });
+  assert.match(calls[0].text, /1,00/);
+});
+
+test('the sender follows the lifecycle domain, with overrides and a root-domain fallback', () => {
+  assert.equal(invoiceEmailFrom({ INVOICE_EMAIL_FROM: 'X <x@a.com>' }), 'X <x@a.com>');
+  assert.equal(
+    invoiceEmailFrom({ LIFECYCLE_EMAIL_FROM: 'Asgeir <asgeir@updates.mcpemails.com>' }),
+    'MCPEmails <invoices@updates.mcpemails.com>',
+  );
+  assert.equal(invoiceEmailFrom({ LIFECYCLE_EMAIL_FROM: 'asgeir@updates.mcpemails.com' }), 'MCPEmails <invoices@updates.mcpemails.com>');
+  assert.equal(invoiceEmailFrom({}), 'MCPEmails <hello@mcpemails.com>');
 });
