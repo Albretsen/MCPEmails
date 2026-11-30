@@ -45,6 +45,13 @@ export const ENTRIES = [
   /* ── October 2026 ──────────────────────────────────────────── */
   {
     date: '2026-11-30',
+    kind: 'improved',
+    title: 'Account emails in your language',
+    body:
+      'Billing, receipt, referral, invite and monthly reset emails now arrive in the language you signed up in: German, French, Spanish, Portuguese, Japanese or Norwegian, with English for everyone else.',
+  },
+  {
+    date: '2026-11-30',
     kind: 'added',
     title: 'Setup guides for Japanese mail providers',
     body:
