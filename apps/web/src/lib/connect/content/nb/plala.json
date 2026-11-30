@@ -1,0 +1,94 @@
+{
+  "_sources": [
+    "https://www.plala.or.jp/support/manual/mail/standard/setup_imap/",
+    "https://www.plala.or.jp/support/manual/mail/win/thunderbird/imap/",
+    "https://www.plala.or.jp/support/manual/mail/other/ipad/"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "plala メールパスワード, etter at IMAP er satt til 利用する i ぷららWebメール",
+    "helpUrl": "https://www.plala.or.jp/support/manual/mail/standard/setup_imap/",
+    "usernameForm": "Hele plala-e-postadressen din, med små bokstaver, slik plalas brukerveiledninger ber om.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "plala Mail i Claude: slå på IMAP i webmailen først",
+    "description": "Koble plala-e-post (plala.or.jp) til Claude eller MCP-klienter på imap.plala.or.jp:993. Sett IMAP til 利用する i ぷららWebメール, og bruk e-postpassordet."
+  },
+  "hero": {
+    "eyebrow": "plala + AI",
+    "titleLine1": "Koble plala-e-post til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din en ekte plala-innboks. Les, søk, send, svar, planlegg og organiser e-post via IMAP, så snart IMAP er slått på i ぷららWebメール.",
+    "answer": "Claude når ikke plala-e-post på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på imap.plala.or.jp port 993 og autentiserer med hele plala-adressen din og メールパスワード, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. plala holder IMAP avslått til du slår det på selv: brukerveiledningene deres sier at bruk av IMAP krever innstillingen IMAPを利用する i ぷららWebメール. Fram til da avvises selv det riktige passordet. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "メールパスワード, IMAP slått på i webmailen",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler plala seg til: en bryter i webmailen, deretter IMAP og en egen vert for sending",
+    "body": "plalas brukerveiledninger oppgir <code>imap.plala.or.jp</code> port 993 med SSL/TLS for mottak og <code>secure.plala.or.jp</code> for sending, på port 465 med SSL eller port 587 med TLS. Brukernavnet er e-postadressen, og passordet er <b>メールパスワード</b>. Før en e-postapp kan logge inn, må IMAP aktiveres i ぷららWebメール: åpne fanen <b>設定</b>, klikk på <b>IMAP・SSL設定</b>, velg <b>利用する</b> for <b>IMAP</b> og for <b>送受信経路SSL化</b>, og klikk på <b>登録</b>. plalas iPad-veiledning legger til at ぷららライト-abonnementer ikke kan bruke IMAP eller SSL i det hele tatt."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort. La den stå åpen; plala-delen tar noen minutter."
+    },
+    {
+      "h": "Sett IMAP til 利用する i ぷららWebメール",
+      "p": "Logg inn på ぷららWebメール, åpne fanen <b>設定</b> og klikk på <b>IMAP・SSL設定</b>. Velg <b>利用する</b> for både <b>IMAP</b> og <b>送受信経路SSL化</b>, og klikk deretter på <b>登録</b>. Til dette er lagret, avvises hver eneste IMAP-innlogging."
+    },
+    {
+      "h": "Skriv inn hele adressen og e-postpassordet i MCPEmails",
+      "p": "Velg IMAP / SMTP, skriv inn hele plala-adressen din og lim inn メールパスワード. Vertene og portene er forhåndsutfylt og ble bekreftet via en direkte TLS-tilkobling."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere plala-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "En avslått IMAP-innstilling er vanskelig å skille fra et feil passord",
+      "p": "En e-postapp kan som regel ikke fortelle deg at IMAP er deaktivert: innloggingen blir bare avvist. Avvises et passord du er sikker på, åpner du <b>IMAP・SSL設定</b> i ぷららWebメール før du tilbakestiller noe, og bekrefter at både <b>IMAP</b> og <b>送受信経路SSL化</b> viser <b>利用する</b>."
+    },
+    {
+      "h": "Sending går gjennom secure.plala.or.jp, ikke IMAP-verten",
+      "p": "<code>imap.plala.or.jp</code> tar bare imot. Utgående e-post går gjennom <code>secure.plala.or.jp</code>, som plala dokumenterer på port 465 med SSL eller port 587 med TLS. En klient som kopierer den innkommende verten inn i feltet for utgående, kan lese e-post og feiler så på første sending. MCPEmails forhåndsutfyller begge vertene."
+    },
+    {
+      "h": "ぷららライト kan ikke bruke IMAP",
+      "p": "plalas brukerveiledning opplyser at kunder med et ぷららライト-abonnement ikke kan bruke IMAP eller SSL-kryptering for sending og mottak. Et e-postprogram når den postkassen bare over ukryptert POP, som MCPEmails ikke kobler til. Ligger adressen din på det abonnementet, gjelder ikke stegene på denne siden for den."
+    }
+  ],
+  "limits": [
+    "IMAP er avslått til det aktiveres i ぷららWebメール, og ぷららライト-abonnementer kan ikke aktivere det.",
+    "Det finnes ikke noe app-passord og ingen OAuth, så den lagrede påloggingen er メールパスワード. Endrer du det, kobles postkassen fra til du legger inn det nye."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med plala-e-post?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd plala-kobling og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til å lese, søke, sende, svare, videresende, planlegge og organisere, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for plala?",
+      "a": "IMAP er imap.plala.or.jp på port 993 med SSL/TLS. SMTP er secure.plala.or.jp på port 465 med SSL; plala oppgir også port 587 med TLS. Brukernavnet er hele plala-e-postadressen din, og passordet er メールパスワード. Begge vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+    },
+    {
+      "q": "Hvor slår jeg på IMAP for plala?",
+      "a": "I ぷららWebメール. Åpne fanen 設定, klikk på IMAP・SSL設定, velg 利用する for IMAP og for 送受信経路SSL化, og klikk på 登録."
+    },
+    {
+      "q": "Hvorfor avviser en e-postapp plala-passordet mitt?",
+      "a": "Oftest fordi IMAP fortsatt er av for postkassen. Aktiver det under IMAP・SSL設定 i ぷららWebメール og prøv igjen. Sjekk også at brukernavnet er hele e-postadressen med små bokstaver, og at du bruker メールパスワード."
+    },
+    {
+      "q": "Lagres plala-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra plala via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en plala-innboks",
+    "sub": "Koble til plala-e-post på minutter når IMAP er slått på i webmailen. Én innboks gratis for alltid, uten kort."
+  }
+}

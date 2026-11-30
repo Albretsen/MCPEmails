@@ -1,0 +1,92 @@
+{
+  "_sources": [
+    "https://www.xserver.ne.jp/manual/man_mail_setting.php"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "The password you set for the mail account in Xserver's server panel",
+    "helpUrl": "https://www.xserver.ne.jp/manual/man_mail_setting.php",
+    "usernameForm": "The full mail address including the domain, for example info@example.com, as Xserver's manual specifies.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Xserver Mail in Claude: IMAP on Your sv Server Host",
+    "description": "Connect Xserver mail on your own domain to Claude or any MCP client. Use your server host (sv***.xserver.jp), port 993 and the mail account password."
+  },
+  "hero": {
+    "eyebrow": "Xserver + AI",
+    "titleLine1": "Connect Xserver mail to Claude,",
+    "titleLine2": "Cursor, ChatGPT, any MCP client",
+    "lead": "Give your AI agent the mailbox you run on Xserver. Read, search, send, reply, schedule and organize mail on your own domain over IMAP, with the host name and password your server panel already holds.",
+    "answer": "Claude cannot reach an Xserver mailbox on its own. MCPEmails is a hosted MCP server that connects it over IMAP on port 993 at your server's host name, authenticating with the full mail address and the password set for that mail account, so Claude, Cursor or any MCP client can read, search, send and organize that mail. Xserver has no single mail host for everyone: each account sits on a numbered server, written sv***.xserver.jp, and that name is both the IMAP and the SMTP server. There is no app password and nothing to enable first. One inbox is free, forever.",
+    "meta0": "1 inbox free, forever",
+    "meta1": "Mail account password, your sv***.xserver.jp host",
+    "meta2": "Email fetched live, never stored"
+  },
+  "method": {
+    "title": "How Xserver mail connects: your server's host name for IMAP and SMTP",
+    "body": "Xserver's manual tells you to enter, as both the POP/IMAP server and the SMTP server, the <b>メールサーバー</b> named in your 設定完了メール. It is the same as the host name listed under <b>サーバー情報</b> in the server panel and has the form <code>sv***.xserver.jp</code>. With SSL/TLS the ports are 993 for IMAP and 465 for SMTP; with STARTTLS they are 143 and 587. The username is the mail address you created under <b>メールアカウントの追加</b>, domain included, and the password is the one you chose there. If you no longer know it, the manual points you to <b>メールアカウントのパスワード変更</b>. The settings are the same for mail accounts on your own domain."
+  },
+  "setup": [
+    {
+      "h": "Create your free MCPEmails account",
+      "p": "Sign up at mcpemails.com. The free plan connects one inbox forever and asks for no card. Leave it open; the Xserver side takes a few minutes."
+    },
+    {
+      "h": "Look up your server's host name and the mail account password",
+      "p": "Open the Xserver server panel and read the host name under <b>サーバー情報</b>. The same name is on the <b>メールサーバー</b> line of your 設定完了メール. Have the password of the mail account ready too; if you do not know it, reset it with <b>メールアカウントのパスワード変更</b>."
+    },
+    {
+      "h": "Enter the address, the password and the host name in MCPEmails",
+      "p": "Choose IMAP / SMTP and enter the full mail address and its password. Type your sv host name as both the IMAP and the SMTP server, with port 993 for IMAP and port 465 for SMTP."
+    },
+    {
+      "h": "Paste the MCP URL into your AI client",
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your Xserver mail."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "The mail server is the sv host name, not mail.yourdomain",
+      "p": "Because the address is on your own domain, it is tempting to enter the domain, or the domain with mail. in front, as the server. What Xserver's manual specifies for receiving and for sending is the server's host name, <code>sv***.xserver.jp</code>. Another name can still reach the same server, but the certificate may not match it. The manual links an FAQ for mail software that reports 「識別情報を確認できない」 or 「証明書が不正」. Use the name listed under <b>サーバー情報</b>."
+    },
+    {
+      "h": "Do not mix POP and IMAP on the same mailbox",
+      "p": "Xserver says it does not recommend using POP and IMAP together, because mail may then misbehave, and that if you use its WEBメール your mail software should be set to IMAP throughout. When a POP client on another computer downloads messages and deletes them from the server, they disappear for everything else, your agent included. Before you connect, check that no old device still collects this mailbox over POP."
+    },
+    {
+      "h": "Sending needs SMTP authentication",
+      "p": "Xserver recommends SMTP authentication (SMTP-AUTH) for sending, and notes that the older POP before SMTP method cannot be used on servers numbered sv150 and above. MCPEmails authenticates every send with the same mail address and password it uses for IMAP, so there is nothing extra to set up."
+    }
+  ],
+  "limits": [
+    "The host name differs from one server to the next, so it is not filled in automatically. Copy it from サーバー情報 in the server panel.",
+    "There is no app password and no OAuth, so the stored credential is the mail account password. Change it in the server panel and the mailbox disconnects until you enter the new one."
+  ],
+  "faq": [
+    {
+      "q": "Does Claude work with Xserver mail?",
+      "a": "Not on its own. Claude has no built-in Xserver connector and cannot open an IMAP connection by itself. Connecting an MCP server such as MCPEmails to the mailbox over IMAP gives Claude read, search, send, reply, forward, schedule and organize access to it, and the same connection works from Cursor, ChatGPT and other MCP clients."
+    },
+    {
+      "q": "What are the Xserver IMAP and SMTP settings?",
+      "a": "Both servers are the host name listed under サーバー情報 in the server panel, in the form sv***.xserver.jp. With SSL/TLS, IMAP is port 993 and SMTP is port 465; with STARTTLS they are 143 and 587. The username is the full mail address and the password is the one set for that mail account."
+    },
+    {
+      "q": "Where do I find my Xserver mail server name?",
+      "a": "In the server panel under サーバー情報, as the host name. The 設定完了メール that Xserver sent you also gives it, as メールサーバー. The same name is used for receiving and sending."
+    },
+    {
+      "q": "Can I use my own domain as the mail server name?",
+      "a": "Xserver's manual tells you to enter the server's host name, not your domain. Your mail address stays on your own domain; only the server field takes the name that starts with sv."
+    },
+    {
+      "q": "Is my Xserver mail stored on your servers?",
+      "a": "No. Messages are fetched live from Xserver over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
+    }
+  ],
+  "ctaBand": {
+    "title": "Give your AI an Xserver mailbox",
+    "sub": "Connect your Xserver mail in minutes with the host name from your server panel. One inbox free forever, no card required."
+  }
+}

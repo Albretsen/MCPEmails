@@ -1,0 +1,94 @@
+{
+  "_sources": [
+    "https://www.so-net.ne.jp/option/mail/imap/",
+    "https://support.so-net.ne.jp/supportsitedetailpage?id=000011999"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "So-net メールアドレスパスワード, on a mailbox that has the paid IMAPサービス option",
+    "helpUrl": "https://www.so-net.ne.jp/option/mail/imap/",
+    "usernameForm": "Your full So-net mail address, for example taro_s@aa2.so-net.ne.jp, as So-net's settings page shows it.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "So-net Mail in Claude: IMAP Is a Paid Option",
+    "description": "Connect So-net mail to Claude or any MCP client at imap.so-net.ne.jp:993. IMAP needs the paid IMAPサービス option; sign in with the メールアドレスパスワード."
+  },
+  "hero": {
+    "eyebrow": "So-net + AI",
+    "titleLine1": "Connect So-net mail to Claude,",
+    "titleLine2": "Cursor, ChatGPT, any MCP client",
+    "lead": "Give your AI agent a real So-net inbox. Read, search, send, reply, schedule and organize mail over IMAP, once the mailbox has So-net's IMAP option and you have its mail address password.",
+    "answer": "Claude cannot reach So-net mail on its own. MCPEmails is a hosted MCP server that connects it over IMAP at imap.so-net.ne.jp on port 993, authenticating with your full So-net address and the メールアドレスパスワード, so Claude, Cursor or any MCP client can read, search, send and organize that mail. One thing comes first: on So-net, IMAP is not part of the standard mailbox. It is a paid option called IMAPサービス, applied for per mail account, and a mailbox without it can be read by mail software over POP only. On the MCPEmails side, one inbox is free, forever.",
+    "meta0": "1 inbox free, forever",
+    "meta1": "メールアドレスパスワード, IMAPサービス option required",
+    "meta2": "Email fetched live, never stored"
+  },
+  "method": {
+    "title": "How So-net connects: the IMAP option, then separate servers for receiving and sending",
+    "body": "So-net documents IMAP at <code>imap.so-net.ne.jp</code> on port 993 with SSL, and sending at <code>mail.so-net.ne.jp</code> on port 587 with STARTTLS and SMTP authentication. The account name on both is the mail address, and the password is the <b>メールアドレスパスワード</b>, which is not the password of your So-net ユーザーID. The IMAP half comes with a condition. So-net's settings page says <b>IMAPサービス</b> has to be applied for in advance, that it is a paid option, and that each mail account needs its own application. A mailbox with the option holds 3 GB. So-net also states that the option cannot be used with メールサービス（G）."
+  },
+  "setup": [
+    {
+      "h": "Create your free MCPEmails account",
+      "p": "Sign up at mcpemails.com. The free plan connects one inbox forever and asks for no card. Leave it open; the So-net side takes a few minutes."
+    },
+    {
+      "h": "Apply for IMAPサービス and confirm the mail address password",
+      "p": "On So-net's <b>IMAPサービス</b> page, use <b>お申し込み</b> for the mail account you want to connect. Then make sure you know that account's <b>メールアドレスパスワード</b>. If you do not, So-net's support site has a page for checking or resetting it."
+    },
+    {
+      "h": "Enter the full address and the mail address password in MCPEmails",
+      "p": "Choose IMAP / SMTP, enter the complete address such as taro_s@aa2.so-net.ne.jp, and paste the メールアドレスパスワード. The hosts and ports are prefilled, including the separate sending server, and were confirmed from a live TLS connection."
+    },
+    {
+      "h": "Paste the MCP URL into your AI client",
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your So-net mail."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Without the IMAP option the mailbox is POP only",
+      "p": "What So-net documents for its standard mailbox is POP at <code>pop.so-net.ne.jp</code>. IMAP exists only as the paid IMAPサービス, and the application is per mail account, so having the option on one address does nothing for a second one. If the IMAP login is refused although the same address and password get you into So-net Webメール, check that the option is active on that exact account before you change anything else."
+    },
+    {
+      "h": "The server does not search message bodies",
+      "p": "Among the notes on its IMAP page, So-net says it does not provide server-side search of message bodies. An agent can still find mail by sender, subject or date, but a search for words that appear only in the body of a message may come back empty on this mailbox. Give the agent a sender, a subject or a date range to work from."
+    },
+    {
+      "h": "Sending uses a different host, on port 587 with STARTTLS",
+      "p": "So-net sends through <code>mail.so-net.ne.jp</code>, not through the IMAP host, and documents port 587 with STARTTLS. Port 465 did not answer when we probed it. A client that copies the incoming host into the outgoing field, or assumes SSL/TLS on port 465, can read mail and then fails on the first send. MCPEmails prefills both servers."
+    }
+  ],
+  "limits": [
+    "The IMAP mailbox holds 3 GB, and So-net notes that mail software shows no warning as the mailbox approaches that limit.",
+    "IMAPサービス is a paid option applied for per mail account, and it is not available for メールサービス（G）.",
+    "There is no app password and no OAuth, so the stored credential is the メールアドレスパスワード. Change it and the mailbox disconnects until you enter the new one."
+  ],
+  "faq": [
+    {
+      "q": "Does Claude work with So-net mail?",
+      "a": "Not on its own. Claude has no built-in So-net connector and cannot open an IMAP connection by itself. Connecting an MCP server such as MCPEmails to the mailbox over IMAP gives Claude read, search, send, reply, forward, schedule and organize access to it, and the same connection works from Cursor, ChatGPT and other MCP clients."
+    },
+    {
+      "q": "What are the So-net IMAP and SMTP settings?",
+      "a": "IMAP is imap.so-net.ne.jp on port 993 with SSL. SMTP is mail.so-net.ne.jp on port 587 with STARTTLS and SMTP authentication. The username is your full So-net mail address and the password is the メールアドレスパスワード. Both hosts were confirmed from a live TLS connection on the date shown on this page."
+    },
+    {
+      "q": "Is IMAP included with a So-net mailbox?",
+      "a": "No. So-net offers IMAP as IMAPサービス, a paid option that has to be applied for in advance for each mail account. Without it the mailbox is read over POP or in So-net Webメール, and MCPEmails supports neither."
+    },
+    {
+      "q": "Which So-net password does a mail app use?",
+      "a": "The メールアドレスパスワード that belongs to the mail address. It is separate from the password of your So-net ユーザーID, the one So-net asks for when you first open its member app. The mail servers do not accept the ユーザーID password."
+    },
+    {
+      "q": "Is my So-net mail stored on your servers?",
+      "a": "No. Messages are fetched live from So-net over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
+    }
+  ],
+  "ctaBand": {
+    "title": "Give your AI a So-net inbox",
+    "sub": "Connect So-net mail in minutes once the IMAP option is active. One inbox free forever, no card required."
+  }
+}

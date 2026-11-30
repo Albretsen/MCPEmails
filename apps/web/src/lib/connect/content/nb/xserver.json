@@ -1,0 +1,92 @@
+{
+  "_sources": [
+    "https://www.xserver.ne.jp/manual/man_mail_setting.php"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Passordet du satte for e-postkontoen i Xservers serverpanel",
+    "helpUrl": "https://www.xserver.ne.jp/manual/man_mail_setting.php",
+    "usernameForm": "Hele e-postadressen med domenet, for eksempel info@example.com, slik Xservers brukerveiledning angir.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Xserver Mail i Claude: IMAP på sv-serververten din",
+    "description": "Koble Xserver-e-post på eget domene til Claude eller MCP-klienter. Bruk serververten din (sv***.xserver.jp), port 993 og passordet til e-postkontoen."
+  },
+  "hero": {
+    "eyebrow": "Xserver + AI",
+    "titleLine1": "Koble Xserver-e-post til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din postkassen du driver på Xserver. Les, søk, send, svar, planlegg og organiser e-post på ditt eget domene via IMAP, med vertsnavnet og passordet som allerede ligger i serverpanelet ditt.",
+    "answer": "Claude når ikke en Xserver-postkasse på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på port 993 på serverens vertsnavn og autentiserer med hele e-postadressen og passordet som er satt for den e-postkontoen, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. Xserver har ingen felles e-postvert for alle: hver konto ligger på en nummerert server, skrevet sv***.xserver.jp, og det navnet er både IMAP- og SMTP-serveren. Det finnes ikke noe app-passord og ingenting som må aktiveres først. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "Passordet til e-postkontoen, din sv***.xserver.jp-vert",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler Xserver-e-post seg til: serverens vertsnavn for IMAP og SMTP",
+    "body": "Xservers brukerveiledning ber deg skrive inn, som både POP/IMAP-server og SMTP-server, den <b>メールサーバー</b> som er oppgitt i 設定完了メール. Den er den samme som vertsnavnet som står under <b>サーバー情報</b> i serverpanelet, og har formen <code>sv***.xserver.jp</code>. Med SSL/TLS er portene 993 for IMAP og 465 for SMTP; med STARTTLS er de 143 og 587. Brukernavnet er e-postadressen du opprettet under <b>メールアカウントの追加</b>, med domenet, og passordet er det du valgte der. Kjenner du det ikke lenger, viser veiledningen deg til <b>メールアカウントのパスワード変更</b>. Innstillingene er de samme for e-postkontoer på ditt eget domene."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort. La den stå åpen; Xserver-delen tar noen minutter."
+    },
+    {
+      "h": "Slå opp serverens vertsnavn og passordet til e-postkontoen",
+      "p": "Åpne Xservers serverpanel og les av vertsnavnet under <b>サーバー情報</b>. Det samme navnet står på linjen <b>メールサーバー</b> i 設定完了メール. Ha passordet til e-postkontoen klart også; kjenner du det ikke, tilbakestiller du det med <b>メールアカウントのパスワード変更</b>."
+    },
+    {
+      "h": "Skriv inn adressen, passordet og vertsnavnet i MCPEmails",
+      "p": "Velg IMAP / SMTP og skriv inn hele e-postadressen og passordet til den. Skriv inn sv-vertsnavnet ditt som både IMAP- og SMTP-server, med port 993 for IMAP og port 465 for SMTP."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere Xserver-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "E-postserveren er sv-vertsnavnet, ikke mail.dittdomene",
+      "p": "Fordi adressen ligger på ditt eget domene, er det fristende å skrive inn domenet, eller domenet med mail. foran, som server. Det Xservers brukerveiledning angir for mottak og sending, er serverens vertsnavn, <code>sv***.xserver.jp</code>. Et annet navn kan fortsatt nå den samme serveren, men sertifikatet stemmer kanskje ikke med det. Veiledningen lenker til en FAQ for e-postprogrammer som melder 「識別情報を確認できない」 eller 「証明書が不正」. Bruk navnet som står under <b>サーバー情報</b>."
+    },
+    {
+      "h": "Ikke bland POP og IMAP på samme postkasse",
+      "p": "Xserver sier at de ikke anbefaler å bruke POP og IMAP sammen, fordi e-posten da kan oppføre seg feil, og at hvis du bruker deres WEBメール, bør e-postprogrammene dine være satt til IMAP hele veien. Når en POP-klient på en annen datamaskin laster ned meldinger og sletter dem fra serveren, forsvinner de for alt annet, også for agenten din. Før du kobler til, sjekker du at ingen gammel enhet fortsatt henter denne postkassen over POP."
+    },
+    {
+      "h": "Sending krever SMTP-autentisering",
+      "p": "Xserver anbefaler SMTP-autentisering (SMTP-AUTH) for sending, og påpeker at den eldre metoden POP before SMTP ikke kan brukes på servere med nummer sv150 og høyere. MCPEmails autentiserer hver sending med samme e-postadresse og passord som brukes for IMAP, så det er ikke noe ekstra å sette opp."
+    }
+  ],
+  "limits": [
+    "Vertsnavnet varierer fra server til server, så det fylles ikke inn automatisk. Kopier det fra サーバー情報 i serverpanelet.",
+    "Det finnes ikke noe app-passord og ingen OAuth, så den lagrede påloggingen er passordet til e-postkontoen. Endrer du det i serverpanelet, kobles postkassen fra til du legger inn det nye."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med Xserver-e-post?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd Xserver-kobling og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til å lese, søke, sende, svare, videresende, planlegge og organisere, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for Xserver?",
+      "a": "Begge serverne er vertsnavnet som står under サーバー情報 i serverpanelet, på formen sv***.xserver.jp. Med SSL/TLS er IMAP port 993 og SMTP port 465; med STARTTLS er de 143 og 587. Brukernavnet er hele e-postadressen, og passordet er det som er satt for den e-postkontoen."
+    },
+    {
+      "q": "Hvor finner jeg navnet på Xserver-e-postserveren min?",
+      "a": "I serverpanelet under サーバー情報, som vertsnavnet. Den 設定完了メール som Xserver sendte deg, oppgir det også, som メールサーバー. Det samme navnet brukes for mottak og sending."
+    },
+    {
+      "q": "Kan jeg bruke mitt eget domene som navn på e-postserveren?",
+      "a": "Xservers brukerveiledning ber deg skrive inn serverens vertsnavn, ikke domenet ditt. E-postadressen din blir på ditt eget domene; bare serverfeltet skal ha navnet som begynner med sv."
+    },
+    {
+      "q": "Lagres Xserver-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra Xserver via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en Xserver-postkasse",
+    "sub": "Koble til Xserver-e-posten din på minutter med vertsnavnet fra serverpanelet. Én innboks gratis for alltid, uten kort."
+  }
+}

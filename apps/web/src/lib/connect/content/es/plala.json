@@ -1,0 +1,94 @@
+{
+  "_sources": [
+    "https://www.plala.or.jp/support/manual/mail/standard/setup_imap/",
+    "https://www.plala.or.jp/support/manual/mail/win/thunderbird/imap/",
+    "https://www.plala.or.jp/support/manual/mail/other/ipad/"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "plala メールパスワード, después de poner IMAP en 利用する en ぷららWebメール",
+    "helpUrl": "https://www.plala.or.jp/support/manual/mail/standard/setup_imap/",
+    "usernameForm": "Tu dirección de correo completa de plala, en minúsculas, como piden los manuales de plala.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Correo de plala en Claude: activa antes IMAP en el webmail",
+    "description": "Conecta plala (plala.or.jp) a Claude o clientes MCP en imap.plala.or.jp:993. Pon IMAP en 利用する en ぷららWebメール y usa la contraseña de correo."
+  },
+  "hero": {
+    "eyebrow": "plala + IA",
+    "titleLine1": "Conecta el correo de plala a Claude,",
+    "titleLine2": "Cursor, ChatGPT y cualquier cliente MCP",
+    "lead": "Dale a tu agente de IA una bandeja real de plala. Lee, busca, envía, responde, programa y organiza correo por IMAP, una vez activado IMAP en ぷららWebメール.",
+    "answer": "Claude no puede acceder por sí solo al correo de plala. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en imap.plala.or.jp en el puerto 993, autenticándose con tu dirección completa de plala y la メールパスワード, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. plala mantiene IMAP desactivado hasta que lo activas tú: sus manuales dicen que para usar IMAP hace falta el ajuste IMAPを利用する en ぷららWebメール. Hasta entonces se rechaza incluso la contraseña correcta. Una bandeja es gratis, para siempre.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "メールパスワード, IMAP activado en el webmail",
+    "meta2": "El correo se obtiene en vivo, nunca se almacena"
+  },
+  "method": {
+    "title": "Cómo se conecta plala: un interruptor en el webmail y, después, IMAP y un servidor de envío aparte",
+    "body": "Los manuales de plala dan <code>imap.plala.or.jp</code> en el puerto 993 con SSL/TLS para recibir y <code>secure.plala.or.jp</code> para enviar, en el puerto 465 con SSL o en el puerto 587 con TLS. El usuario es la dirección de correo y la contraseña es la <b>メールパスワード</b>. Antes de que una app de correo pueda iniciar sesión, hay que habilitar IMAP en ぷららWebメール: abre la pestaña <b>設定</b>, haz clic en <b>IMAP・SSL設定</b>, elige <b>利用する</b> en <b>IMAP</b> y en <b>送受信経路SSL化</b>, y haz clic en <b>登録</b>. El manual de plala para iPad añade que los contratos ぷららライト no pueden usar IMAP ni SSL en absoluto."
+  },
+  "setup": [
+    {
+      "h": "Crea tu cuenta gratis en MCPEmails",
+      "p": "Regístrate en mcpemails.com. El plan gratuito conecta una bandeja para siempre y no pide tarjeta. Deja la pestaña abierta; la parte de plala lleva unos minutos."
+    },
+    {
+      "h": "Pon IMAP en 利用する en ぷららWebメール",
+      "p": "Entra en ぷららWebメール, abre la pestaña <b>設定</b> y haz clic en <b>IMAP・SSL設定</b>. Selecciona <b>利用する</b> tanto en <b>IMAP</b> como en <b>送受信経路SSL化</b>, y luego haz clic en <b>登録</b>. Hasta que esto se guarde, todo inicio de sesión IMAP se rechaza."
+    },
+    {
+      "h": "Introduce la dirección completa y la contraseña de correo en MCPEmails",
+      "p": "Elige IMAP / SMTP, introduce tu dirección completa de plala y pega la メールパスワード. Los servidores y puertos ya vienen rellenados y se confirmaron con una conexión TLS real."
+    },
+    {
+      "h": "Pega la URL MCP en tu cliente de IA",
+      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de plala."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Un ajuste IMAP desactivado cuesta distinguirlo de una contraseña incorrecta",
+      "p": "Una app de correo normalmente no puede decirte que IMAP está deshabilitado: el inicio de sesión simplemente se rechaza. Si se rechaza una contraseña de la que estás seguro, abre <b>IMAP・SSL設定</b> en ぷららWebメール antes de restablecer nada y confirma que tanto <b>IMAP</b> como <b>送受信経路SSL化</b> muestran <b>利用する</b>."
+    },
+    {
+      "h": "El envío pasa por secure.plala.or.jp, no por el servidor IMAP",
+      "p": "<code>imap.plala.or.jp</code> solo recibe. El correo saliente pasa por <code>secure.plala.or.jp</code>, que plala documenta en el puerto 465 con SSL o en el puerto 587 con TLS. Un cliente que copia el servidor entrante en el campo del saliente puede leer correo y luego falla en el primer envío. MCPEmails rellena ambos servidores."
+    },
+    {
+      "h": "ぷららライト no puede usar IMAP",
+      "p": "El manual de plala indica que los clientes con un contrato ぷららライト no pueden usar IMAP ni el cifrado SSL para enviar y recibir. Un programa de correo solo puede acceder a ese buzón por POP sin cifrar, que MCPEmails no conecta. Si tu dirección está en ese plan, los pasos de esta página no le son aplicables."
+    }
+  ],
+  "limits": [
+    "IMAP sigue desactivado hasta que se habilita en ぷららWebメール, y los contratos ぷららライト no pueden habilitarlo.",
+    "No hay contraseña de aplicación ni OAuth, así que la credencial guardada es la メールパスワード. Si la cambias, el buzón se desconecta hasta que introduzcas la nueva."
+  ],
+  "faq": [
+    {
+      "q": "¿Funciona Claude con el correo de plala?",
+      "a": "No por sí solo. Claude no tiene un conector integrado para plala y no puede abrir una conexión IMAP por sí mismo. Conectar un servidor MCP como MCPEmails al buzón por IMAP le da a Claude acceso para leer, buscar, enviar, responder, reenviar, programar y organizar, y la misma conexión funciona desde Cursor, ChatGPT y otros clientes MCP."
+    },
+    {
+      "q": "¿Cuáles son los ajustes IMAP y SMTP de plala?",
+      "a": "IMAP es imap.plala.or.jp en el puerto 993 con SSL/TLS. SMTP es secure.plala.or.jp en el puerto 465 con SSL; plala también indica el puerto 587 con TLS. El usuario es tu dirección de correo completa de plala y la contraseña es la メールパスワード. Ambos servidores se confirmaron con una conexión TLS real en la fecha que figura en esta página."
+    },
+    {
+      "q": "¿Dónde activo IMAP en plala?",
+      "a": "En ぷららWebメール. Abre la pestaña 設定, haz clic en IMAP・SSL設定, elige 利用する en IMAP y en 送受信経路SSL化, y haz clic en 登録."
+    },
+    {
+      "q": "¿Por qué una app de correo rechaza mi contraseña de plala?",
+      "a": "Lo más habitual es que IMAP siga desactivado en el buzón. Habilítalo en IMAP・SSL設定, dentro de ぷららWebメール, y vuelve a intentarlo. Comprueba también que el usuario sea la dirección de correo completa en minúsculas y que estés usando la メールパスワード."
+    },
+    {
+      "q": "¿Se almacena mi correo de plala en sus servidores?",
+      "a": "No. Los mensajes se obtienen en vivo de plala por IMAP en cada solicitud y se pasan a tu cliente de IA. Las credenciales se cifran en reposo y el cuerpo de los mensajes no se conserva."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a tu IA una bandeja de plala",
+    "sub": "Conecta el correo de plala en minutos una vez activado IMAP en el webmail. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

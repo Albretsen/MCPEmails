@@ -170,6 +170,19 @@ test('Japanese ISP mail resolves from the address, with the documented ports', (
     ['a@nifty.com', 'nifty', 'imap.nifty.com', 465, 'smtp.nifty.com'],
     ['a@so-net.ne.jp', 'so-net', 'imap.so-net.ne.jp', 587, 'mail.so-net.ne.jp'],
     ['a@plala.or.jp', 'plala', 'imap.plala.or.jp', 465, 'secure.plala.or.jp'],
+    ['a@softbank.ne.jp', 'softbank-mms', 'imap.softbank.ne.jp', 465, 'smtp.softbank.ne.jp'],
+    ['a@au.com', 'au', 'imap.ezweb.ne.jp', 465, 'smtp.ezweb.ne.jp'],
+    ['a@ezweb.ne.jp', 'au', 'imap.ezweb.ne.jp', 465, 'smtp.ezweb.ne.jp'],
+    ['a@eonet.ne.jp', 'eonet', 'imaps.eonet.ne.jp', 465, 'smtps.eonet.ne.jp'],
+    ['a@jcom.zaq.ne.jp', 'jcom', 'imap.jcom.zaq.ne.jp', 465, 'smtpa.jcom.zaq.ne.jp'],
+    ['a@jcom.home.ne.jp', 'jcom', 'imap.jcom.zaq.ne.jp', 465, 'smtpa.jcom.zaq.ne.jp'],
+    // Most Japanese ISP addresses sit on a subdomain of the provider's own.
+    ['taro_s@aa2.so-net.ne.jp', 'so-net', 'imap.so-net.ne.jp', 587, 'mail.so-net.ne.jp'],
+    ['a@abc.ocn.ne.jp', 'ocn', 'imap.ocn.ne.jp', 465, 'smtp.ocn.ne.jp'],
+    ['a@kkk.biglobe.ne.jp', 'biglobe', 'mail.biglobe.ne.jp', 465, 'mail.biglobe.ne.jp'],
+    ['nif-taro@mba.nifty.com', 'nifty', 'imap.nifty.com', 465, 'smtp.nifty.com'],
+    ['a@sky.plala.or.jp', 'plala', 'imap.plala.or.jp', 465, 'secure.plala.or.jp'],
+    ['a@kcn.eonet.ne.jp', 'eonet', 'imaps.eonet.ne.jp', 465, 'smtps.eonet.ne.jp'],
   ];
   for (const [email, id, imapHost, smtpPort, smtpHost] of cases) {
     const preset = findMailHostPreset({ email });
@@ -179,6 +192,11 @@ test('Japanese ISP mail resolves from the address, with the documented ports', (
     assert.equal(preset?.smtpPort, smtpPort, email);
   }
   assert.equal(findMailHostPreset({ host: 'imap2.spmode.ne.jp' })?.id, 'docomo');
+  assert.equal(findMailHostPreset({ host: 'imap.lolipop.jp' })?.id, 'lolipop');
+  // A domain suffix is a suffix of the address domain, never a substring.
+  for (const email of ['a@ocn.ne.jp.example', 'a@notocn.ne.jp', 'a@nifty.com.example', 'a@mynifty.com']) {
+    assert.equal(findMailHostPreset({ email }), null, email);
+  }
 });
 
 test('Brazilian and DACH consumer domains resolve from the address', () => {

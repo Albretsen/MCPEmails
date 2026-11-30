@@ -36,6 +36,15 @@ export interface MailHostPreset {
    */
   domains?: readonly string[];
   /**
+   * Suffixes of email domains served by this provider, each starting with a
+   * dot (".ocn.ne.jp" matches name@abc.ocn.ne.jp). Japanese ISPs put most
+   * customers on a subdomain of their own (taro_s@aa2.so-net.ne.jp,
+   * nif-taro@mba.nifty.com) while documenting one mail host for all of them,
+   * so `domains` alone never matched the addresses people actually have. Only
+   * for a provider whose own help says every such address uses these servers.
+   */
+  domainSuffixes?: readonly string[];
+  /**
    * Mail hostnames this provider serves, matched as an exact host or as a
    * suffix (".mail.ovh.net" matches ex4.mail.ovh.net). This is the half that
    * catches custom-domain customers, who are most of the failures: they know
@@ -742,10 +751,42 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
     smtpSecurity: 'tls',
   },
   {
+    // SoftBank S!メール (MMS), the @softbank.ne.jp mailbox. SoftBank documents
+    // these hosts in its メールアドレス持ち運び setup guide; probed 2026-11-30.
+    id: 'softbank-mms',
+    label: 'SoftBank',
+    domains: ['softbank.ne.jp'],
+    hostSuffixes: ['imap.softbank.ne.jp', 'smtp.softbank.ne.jp'],
+    imapHost: 'imap.softbank.ne.jp',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.softbank.ne.jp',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
+    // au mail. The login is the fixed username and the generated password
+    // from au's メール設定情報 screen, not the address. au does not publish
+    // the hosts on an open page; both answered a TLS probe on 2026-11-30, and
+    // 587/STARTTLS answers too (the transport fallback finds it).
+    id: 'au',
+    label: 'au Mail',
+    domains: ['au.com', 'ezweb.ne.jp'],
+    hostSuffixes: ['imap.ezweb.ne.jp', 'smtp.ezweb.ne.jp'],
+    imapHost: 'imap.ezweb.ne.jp',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.ezweb.ne.jp',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
     // OCN: the mail password, not the OCN ID password.
     id: 'ocn',
     label: 'OCN',
     domains: ['ocn.ne.jp'],
+    // NTT gives the address form as xxxxxxxx@xxxx.ocn.ne.jp.
+    domainSuffixes: ['.ocn.ne.jp'],
     hostSuffixes: ['imap.ocn.ne.jp', 'smtp.ocn.ne.jp'],
     imapHost: 'imap.ocn.ne.jp',
     imapPort: 993,
@@ -760,6 +801,7 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
     id: 'biglobe',
     label: 'BIGLOBE',
     domains: ['biglobe.ne.jp'],
+    domainSuffixes: ['.biglobe.ne.jp'],
     hostSuffixes: ['mail.biglobe.ne.jp'],
     imapHost: 'mail.biglobe.ne.jp',
     imapPort: 993,
@@ -774,6 +816,8 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
     id: 'nifty',
     label: '@nifty',
     domains: ['nifty.com'],
+    // @nifty's own example is nif-taro@mba.nifty.com.
+    domainSuffixes: ['.nifty.com'],
     hostSuffixes: ['imap.nifty.com', 'smtp.nifty.com'],
     imapHost: 'imap.nifty.com',
     imapPort: 993,
@@ -788,6 +832,8 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
     id: 'so-net',
     label: 'So-net',
     domains: ['so-net.ne.jp'],
+    // So-net's own example is taro_s@aa2.so-net.ne.jp.
+    domainSuffixes: ['.so-net.ne.jp'],
     hostSuffixes: ['imap.so-net.ne.jp', 'mail.so-net.ne.jp'],
     imapHost: 'imap.so-net.ne.jp',
     imapPort: 993,
@@ -801,11 +847,57 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
     id: 'plala',
     label: 'plala',
     domains: ['plala.or.jp'],
+    domainSuffixes: ['.plala.or.jp'],
     hostSuffixes: ['imap.plala.or.jp', 'secure.plala.or.jp'],
     imapHost: 'imap.plala.or.jp',
     imapPort: 993,
     imapSecurity: 'tls',
     smtpHost: 'secure.plala.or.jp',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  // ── Japan, second batch (research 2026-11-30), probed live and documented
+  // on each provider's own help pages.
+  {
+    // eo (Optage): support.eonet.jp setup_imap. The mail password from the
+    // 登録証; note the s in both host names.
+    id: 'eonet',
+    label: 'eo Mail',
+    domains: ['eonet.ne.jp'],
+    domainSuffixes: ['.eonet.ne.jp'],
+    hostSuffixes: ['imaps.eonet.ne.jp', 'smtps.eonet.ne.jp'],
+    imapHost: 'imaps.eonet.ne.jp',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtps.eonet.ne.jp',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
+    // J:COM NET: one pair of servers for both address domains
+    // (cs.myjcom.jp knowledgeDetail 000477744).
+    id: 'jcom',
+    label: 'J:COM',
+    domains: ['jcom.zaq.ne.jp', 'jcom.home.ne.jp'],
+    hostSuffixes: ['imap.jcom.zaq.ne.jp', 'smtpa.jcom.zaq.ne.jp'],
+    imapHost: 'imap.jcom.zaq.ne.jp',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtpa.jcom.zaq.ne.jp',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
+    // Lolipop: every customer domain uses the same two hosts
+    // (lolipop.jp/manual/mail). Customers are on their own domains, so this
+    // is found by the host they type.
+    id: 'lolipop',
+    label: 'Lolipop',
+    hostSuffixes: ['imap.lolipop.jp', 'smtp.lolipop.jp'],
+    imapHost: 'imap.lolipop.jp',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.lolipop.jp',
     smtpPort: 465,
     smtpSecurity: 'tls',
   },
@@ -1369,7 +1461,9 @@ function matchesHost(preset: MailHostPreset, host: string): boolean {
 }
 
 function matchesDomain(preset: MailHostPreset, domain: string): boolean {
-  return Boolean(domain) && Boolean(preset.domains?.includes(domain));
+  if (!domain) return false;
+  if (preset.domains?.includes(domain)) return true;
+  return Boolean(preset.domainSuffixes?.some((suffix) => suffix.startsWith('.') && domain.endsWith(suffix)));
 }
 
 /**

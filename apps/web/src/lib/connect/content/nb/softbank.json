@@ -1,0 +1,96 @@
+{
+  "_sources": [
+    "https://www.softbank.jp/mobile/service/mail-address-portability/email-i/",
+    "https://www.softbank.jp/mobile/service/mail-address-portability/mms/",
+    "https://www.softbank.jp/mobile/support/mail/setting/iphone/email-changepass/",
+    "https://www.softbank.jp/support/faq/view/10136"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Eメール(i)-passordet fra My SoftBank, ikke innloggingspassordet til My SoftBank",
+    "helpUrl": "https://www.softbank.jp/mobile/service/mail-address-portability/email-i/",
+    "usernameForm": "Hele @i.softbank.jp-adressen din, slik SoftBanks oppsettssteg viser den.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "SoftBank Mail i Claude: Eメール(i) over IMAP",
+    "description": "Koble SoftBank Eメール(i) (i.softbank.jp) til Claude eller MCP-klienter på imap.softbank.jp:993. Logg inn med hele adressen og Eメール(i)-passordet."
+  },
+  "hero": {
+    "eyebrow": "SoftBank + AI",
+    "titleLine1": "Koble SoftBank-e-post til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din en ekte i.softbank.jp-innboks. Les, søk, send, svar, planlegg og organiser e-post via IMAP med adressen og passordet My SoftBank viser for Eメール(i).",
+    "answer": "Claude når ikke SoftBank-e-post på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på imap.softbank.jp port 993 og autentiserer med hele @i.softbank.jp-adressen din og Eメール(i)-passordet, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. Passordet er delen folk tar feil av: det er et eget passord som SoftBank tildeler postkassen, og som vises eller tilbakestilles i My SoftBank, og det er ikke passordet du logger inn i My SoftBank med. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "Eメール(i)-passord, hele adressen som brukernavn",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler SoftBank-e-post seg til: IMAP og Eメール(i)-passordet",
+    "body": "SoftBanks oppsettssteg for Eメール(i) oppgir <code>imap.softbank.jp</code> som innkommende server og <code>smtp.softbank.jp</code> som utgående, med e-postadressen som brukernavn på begge. En direkte TLS-tilkobling bekreftet dem på port 993 og 465. Adressen og passordet ligger i My SoftBank under <b>メール管理</b>: åpne <b>Eメール(i)</b> og deretter <b>設定情報</b>. SoftBank tildeler det passordet automatisk når det tegnes abonnement for en iPhone eller iPad, og sender det på SMS; startverdien er 6 til 12 tilfeldige bokstaver og sifre, og det har ingenting med innloggingen til My SoftBank å gjøre. Eメール(i) er @i.softbank.jp-postkassen. En @softbank.ne.jp-adresse er S!メール (MMS), en egen postkasse som SoftBank dokumenterer på <code>imap.softbank.ne.jp</code> og <code>smtp.softbank.ne.jp</code> i oppsettsveiledningen sin for メールアドレス持ち運び."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort. La den stå åpen; SoftBank-delen tar noen minutter."
+    },
+    {
+      "h": "Finn eller tilbakestill Eメール(i)-passordet i My SoftBank",
+      "p": "Logg inn på My SoftBank og velg <b>メール管理</b>, og skriv inn den sekssifrede 確認番号 hvis du blir bedt om det. Under <b>Eメール(i)</b> åpner du <b>設定情報</b> for å se e-postadressen og passordet. Vises ikke passordet, eller er du usikker på det du har, går du til <b>メールアカウントのパスワード変更</b>, trykker på <b>変更する</b> og deretter <b>パスワードを変更する</b>: SoftBank utsteder et nytt tilfeldig passord og viser det."
+    },
+    {
+      "h": "Skriv inn hele adressen og Eメール(i)-passordet i MCPEmails",
+      "p": "Velg IMAP / SMTP, skriv inn hele @i.softbank.jp-adressen og lim inn Eメール(i)-passordet. Vertene og portene er forhåndsutfylt og ble bekreftet via en direkte TLS-tilkobling."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere SoftBank-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Endrer du passordet, må iPhonens egen Mail-app settes opp på nytt",
+      "p": "SoftBanks egne sider er uenige om det gjeldende passordet kan vises: veiledningen for メールアドレス持ち運び leser det fra <b>設定情報</b>, mens en FAQ på støttesidene sier at det bare kan endres, ikke sjekkes. Å endre det virker alltid, og de samme stegene tilbakestiller et glemt passord, men det nye passordet erstatter det gamle på alle enheter. SoftBanks veiledning fortsetter med et avsnitt om å sette opp iPhonen på nytt etter endringen, noe som skal gjøres med Wi-Fi slått av. Ta høyde for det før du tilbakestiller et passord bare for å lese det."
+    },
+    {
+      "h": "Serveren annonserer ingen innloggingsmetoder, og noen verktøy stopper der",
+      "p": "Blir <code>imap.softbank.jp</code> spurt om funksjonene sine før innlogging, svarer den <code>IMAP4rev1 UIDPLUS NAMESPACE QUOTA ID</code>: ingen <code>AUTH=</code>-oppføring, ingen <code>SASL-IR</code> og heller ingen <code>LOGINDISABLED</code>. Den vanlige IMAP-kommandoen <code>LOGIN</code> er derfor veien inn. Biblioteker som bare autentiserer gjennom en annonsert SASL-mekanisme, gir opp før de sender påloggingsdetaljer, og derfor melder noen IMAP-verktøy at SoftBank ikke kan nås, mens iPhonen kobler til. MCPEmails bruker LOGIN-kommandoen. Den samme listen har ingen <code>IDLE</code> og ingen <code>MOVE</code>, så e-post hentes ved polling, og en flytting kjøres som kopi, flagg og expunge."
+    },
+    {
+      "h": "i.softbank.jp, softbank.ne.jp og Y!mobile er tre forskjellige postkasser",
+      "p": "Vertene på denne siden betjener Eメール(i), altså @i.softbank.jp-adressen. En @softbank.ne.jp-adresse er S!メール (MMS): SoftBanks veiledning for メールアドレス持ち運び gir den <code>imap.softbank.ne.jp</code> og <code>smtp.softbank.ne.jp</code>, med adressen og passordet fra <b>S!メール（MMS）</b> og <b>設定情報</b> i My SoftBank, og begge vertene svarte på TLS-testen vår på port 993 og 465. Y!mobile-e-post er en tredje tjeneste på egne servere, og ingenting på denne siden gjelder for den. Skriver du inn passordet til én postkasse mot serveren til en annen, feiler det som et hvilket som helst feil passord."
+    }
+  ],
+  "limits": [
+    "SMTP-serveren for i.softbank.jp annonserer en maksimal meldingsstørrelse på omtrent 4 MB, og den for softbank.ne.jp omtrent 2,7 MB. Større videresendinger avvises ved sending.",
+    "Det finnes ingen IDLE-støtte, så e-post hentes ved polling. Agenten ser en ny melding neste gang den sjekker, ikke i det øyeblikket den kommer.",
+    "Det finnes ikke noe app-passord og ingen OAuth, så den lagrede påloggingen er Eメール(i)-passordet. Endrer du det i My SoftBank, kobles postkassen fra til du legger inn det nye."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med SoftBank-e-post?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd SoftBank-kobling og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til å lese, søke, sende, svare, videresende, planlegge og organisere, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for SoftBank?",
+      "a": "For en @i.softbank.jp-adresse er IMAP imap.softbank.jp på port 993 og SMTP smtp.softbank.jp på port 465, begge over SSL. Brukernavnet er hele adressen, og passordet er Eメール(i)-passordet fra My SoftBank. Begge vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+    },
+    {
+      "q": "Hvilket SoftBank-passord bruker en e-postapp?",
+      "a": "Eメール(i)-passordet, som SoftBank tildeler postkassen, og som du ser eller tilbakestiller under メール管理 i My SoftBank. Innloggingspassordet til My SoftBank og SoftBank ID-en din godtas ikke av e-postserveren."
+    },
+    {
+      "q": "Kan jeg koble til en @softbank.ne.jp-adresse?",
+      "a": "SoftBank dokumenterer IMAP for S!メール (MMS) i oppsettsveiledningen sin for メールアドレス持ち運び, på imap.softbank.ne.jp og smtp.softbank.ne.jp, med adressen og passordet som vises under S!メール（MMS） i My SoftBank. I MCPEmails skriver du inn softbank.ne.jp-adressen og det passordet."
+    },
+    {
+      "q": "Lagres SoftBank-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra SoftBank via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en SoftBank-innboks",
+    "sub": "Koble til en i.softbank.jp-postkasse på minutter med Eメール(i)-passordet. Én innboks gratis for alltid, uten kort."
+  }
+}

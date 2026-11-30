@@ -45,6 +45,13 @@ export const ENTRIES = [
   /* ── October 2026 ──────────────────────────────────────────── */
   {
     date: '2026-11-30',
+    kind: 'added',
+    title: 'Setup guides for Japanese mail providers',
+    body:
+      'New step-by-step guides for docomo, au, SoftBank, So-net, plala, eo, J:COM, Xserver, Sakura and Lolipop mail. The connect form also fills in the server settings for addresses on Japanese ISP subdomains, such as So-net and @nifty.',
+  },
+  {
+    date: '2026-11-30',
     kind: 'improved',
     title: 'Mailplug mailboxes: the connect form points to app passwords',
     body:
