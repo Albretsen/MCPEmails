@@ -17,6 +17,12 @@
  */
 
 import { connectGuardedTcp } from "./host-guard.ts";
+import {
+  isLegacyTlsHandshakeFailure,
+  legacyTlsHost,
+  openLegacyTlsConn,
+  upgradeAfterStartTls,
+} from "./legacy-tls-bridge.ts";
 import { assertOutboundRecipientsAllowed } from "./outbound-allowlist.ts";
 import {
   connectThroughRelay,
@@ -244,9 +250,13 @@ export async function sendViaSmtp(cfg: SmtpConfig, msg: SmtpMessage): Promise<vo
     // The second attempt goes through the relay when the first one failed in a
     // way a different egress address can fix (see shouldRetrySmtpThroughRelay).
     // Otherwise it is the plain fresh-connection retry it always was.
-    const viaFallback = attempt > 1 && shouldRetrySmtpThroughRelay(cfg.host, lastErr);
+    // A listed CBC-only host (legacy-tls-bridge.ts) whose direct TLS handshake just
+    // failed is retried through the web app's TLS instead, and nothing else is.
+    const viaLegacyTls = attempt > 1 && legacyTlsHost(cfg.host) && lastErr instanceof SmtpNotSentError &&
+      isLegacyTlsHandshakeFailure(lastErr);
+    const viaFallback = !viaLegacyTls && attempt > 1 && shouldRetrySmtpThroughRelay(cfg.host, lastErr);
     try {
-      await submitOnce(cfg, msg, viaFallback ? "fallback" : "auto");
+      await submitOnce(cfg, msg, viaLegacyTls ? "legacy_tls" : viaFallback ? "fallback" : "auto");
       if (viaFallback) learnRelayHost(cfg.host, "smtp", relayReason(lastErr));
       return;
     } catch (err) {
@@ -402,8 +412,9 @@ async function submitOnce(
 
     if (cfg.security === "starttls") {
       await session.command("STARTTLS", 220);
-      // In this branch `conn` is the plain TCP connection from Deno.connect.
-      conn = await Deno.startTls(conn as Deno.TcpConn, { hostname: cfg.host });
+      // In this branch `conn` is the plain TCP connection from Deno.connect,
+      // or the legacy TLS bridge, which upgrades on its own side.
+      conn = await upgradeAfterStartTls(conn, cfg.host);
       session.upgrade(conn);
       // Re-read capabilities under TLS: servers withhold password mechanisms
       // until the session is encrypted (Exchange only adds LOGIN after STARTTLS).
@@ -869,6 +880,15 @@ class SmtpSession {
  * to either must be made to the other.
  */
 async function openGuardedSmtpConn(cfg: SmtpConfig, mode: SmtpConnectMode): Promise<OpenedSmtpConn> {
+  if (mode === "legacy_tls") {
+    const conn = await openLegacyTlsConn({
+      host: cfg.host,
+      port: cfg.port,
+      protocol: "smtp",
+      mode: cfg.security === "starttls" ? "starttls" : "tls",
+    });
+    return { conn, cfg, route: null };
+  }
   // One mailbox login carried by the relay whatever its host (MAIL_RELAY_LOGINS;
   // see relayLoginListed). Same transport as the one-off retry (465 becomes
   // 587, which the relay can carry); a relay that is down falls back to direct.
@@ -892,7 +912,7 @@ async function openGuardedSmtpConn(cfg: SmtpConfig, mode: SmtpConnectMode): Prom
  * is the one retry through the relay after a direct attempt failed (see
  * shouldRetrySmtpThroughRelay), and never dials directly.
  */
-type SmtpConnectMode = "auto" | "fallback";
+type SmtpConnectMode = "auto" | "fallback" | "legacy_tls";
 
 /** An open submission socket, the transport it speaks, and how it was reached. */
 interface OpenedSmtpConn {
