@@ -76,8 +76,8 @@ export type HelpClient = 'chatgpt' | 'claude' | 'other';
 export const PROVIDER_LINKS = {
   googleTwoStep: 'https://myaccount.google.com/signinoptions/two-step-verification',
   googleAppPasswords: 'https://myaccount.google.com/apppasswords',
-  yahooAppPasswords: 'https://login.yahoo.com/account/security/app-passwords',
-  aolAppPasswords: 'https://login.aol.com/account/security/app-passwords',
+  yahooAppPasswords: 'https://login.yahoo.com/myaccount/security/app-password',
+  aolAppPasswords: 'https://login.aol.com/myaccount/security/app-password',
   appleAccount: 'https://account.apple.com',
 } as const;
 
