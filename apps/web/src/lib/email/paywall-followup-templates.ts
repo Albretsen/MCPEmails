@@ -24,7 +24,7 @@
  * STYLE. Plain, short, first person from Asgeir, matching the win-back emails.
  * No em dashes, no fake "Re:", no urgency.
  *
- * LANGUAGES. en, nb, de, pt, ja, es, fr (zh reads English), chosen by the
+ * LANGUAGES. en, nb, de, pt, ja, es, fr, it (zh reads English), chosen by the
  * caller from the owner's workspaces.acquisition_locale
  * (src/lib/email/email-locale.ts). The sentences live in
  * paywall-followup-copy.ts and lifecycle-copy.ts; this file only supplies the

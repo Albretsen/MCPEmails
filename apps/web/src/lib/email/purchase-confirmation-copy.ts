@@ -643,7 +643,91 @@ const ja: PurchaseCopy = {
   },
 };
 
-const COPY: Record<EmailLocale, PurchaseCopy> = { en, nb, de, pt, ja, es, fr };
+const it: PurchaseCopy = {
+  lang: 'it',
+  colon: ': ',
+  subject: (plan) => `Il tuo abbonamento ${plan} a MCPEmails è attivo`,
+  title: (plan) => `Il tuo piano ${plan} è attivo`,
+  lead: (plan) => `Grazie per il tuo abbonamento. Il tuo piano ${plan} è già attivo, quindi non devi aspettare nulla.`,
+  leadProcessing: (plan) =>
+    `Grazie per il tuo abbonamento. Il tuo piano ${plan} è già attivo. Il tuo addebito diretto è in elaborazione e può richiedere qualche giorno lavorativo. Nel frattempo hai accesso completo.`,
+  htmlLead: 'Grazie per il tuo abbonamento. È già attivo sul tuo account, quindi non devi aspettare nulla.',
+  htmlLeadProcessing:
+    'Grazie per il tuo abbonamento. È già attivo sul tuo account. Il tuo addebito diretto è in elaborazione e può richiedere qualche giorno lavorativo. Nel frattempo hai accesso completo.',
+  boughtHeading: 'Che cosa hai acquistato',
+  planLabel: 'Piano',
+  priceLabel: 'Prezzo',
+  chargedToday: 'Addebitato oggi',
+  beingDebited: 'Addebito in corso',
+  pricePer: (amount, interval) => `${amount} ${interval === 'year' ? "all'anno" : 'al mese'}`,
+  localNote: (paid, base) =>
+    `Hai pagato in ${paid}. Ogni rinnovo corrisponde al prezzo in ${base} indicato sopra, convertito al tasso di cambio del giorno del rinnovo.`,
+  getHeading: 'Che cosa ottieni',
+  headline: {
+    standard: (max, free) =>
+      `${max === null ? 'Caselle collegate illimitate' : `${max} caselle collegate`}, invece di ${free} con Free.`,
+    business: (included, free, extraPrice) =>
+      `${included} caselle collegate incluse, invece di ${free} con Free. Ogni casella in più costa ${extraPrice} al mese.`,
+    seat: (minSeats, included, extraPrice) =>
+      `Si paga per ogni persona che collega una casella, con un minimo di ${minSeats} persone. Chi non ne ha una propria non paga, qualunque sia il suo ruolo. Sono incluse ${included} caselle condivise con tutta l'azienda, e ogni casella in più costa ${extraPrice} al mese.`,
+  },
+  connectHeading: 'Collega la tua prossima casella',
+  connectBody: 'Il tuo agente raggiunge solo le caselle che colleghi, quindi più caselle colleghi, più il piano ti rende.',
+  connectHere: 'Aggiungi qui la prossima:',
+  connectCta: 'Collega una casella',
+  referralHeading: 'Regala un mese, ricevi un mese',
+  referral: (qualifyDays) =>
+    `Conosci qualcuno a cui farebbe comodo MCPEmails? Condividi il tuo link. Quando paga e sono passati ${qualifyDays} giorni dal suo primo pagamento, ricevete entrambi un mese gratis.`,
+  manageHeading: 'Gestisci il tuo abbonamento',
+  manageText:
+    'Cambia piano, aggiorna la carta o disdici quando vuoi, senza bisogno di scriverci. La disdetta ha effetto alla fine del periodo che hai già pagato:',
+  manageBefore: 'Cambia piano, aggiorna la carta o disdici quando vuoi dalla',
+  manageLink: 'tua dashboard',
+  manageStop: '.',
+  manageAfter: 'La disdetta ha effetto alla fine del periodo che hai già pagato.',
+  withdraw:
+    'Puoi recedere da questo contratto entro 14 giorni senza indicare un motivo, e ti rimborsiamo per intero il primo addebito.',
+  howItWorks: 'Come funziona',
+  howWithdrawalWorks: 'Come funziona il recesso',
+  stop: '.',
+  footerText: (address) =>
+    `Hai domande o qualcosa non torna? Rispondi a questa email o scrivi a ${address}. Rispondiamo entro un giorno lavorativo.`,
+  footerBefore: 'Hai domande o qualcosa non torna? Rispondi a questa email o scrivi a',
+  footerAfter: '. Rispondiamo entro un giorno lavorativo.',
+  features: {
+    'Everything in Free': 'Tutto ciò che offre Free',
+    '3 connected inboxes': '3 caselle collegate',
+    'No monthly action cap': 'Nessun limite mensile di azioni',
+    '2x higher burst rate limit': 'Limite di picco 2 volte più alto',
+    'Priority email support': 'Assistenza prioritaria via email',
+    'Everything in Personal': 'Tutto ciò che offre Personal',
+    '10 connected inboxes': '10 caselle collegate',
+    '5x higher burst rate limit': 'Limite di picco 5 volte più alto',
+    'Longer analytics history': 'Storico delle statistiche più lungo',
+    'Follow-up reminders when nobody replies to mail you sent':
+      "Promemoria di follow-up quando nessuno risponde a un'email che hai inviato",
+    'Snooze: mail leaves the inbox and comes back when you choose':
+      "Posticipo: l'email esce dalla Posta in arrivo e torna quando decidi tu",
+    'A daily morning brief, placed straight in your inbox':
+      'Un riepilogo del mattino ogni giorno, direttamente nella tua casella',
+    'Search every connected inbox at once': 'Ricerca in tutte le caselle collegate in una volta sola',
+    'Instructions for your AI, per inbox': 'Istruzioni per la tua AI, casella per casella',
+    'Webhooks for new mail': 'Webhook per la nuova posta',
+    'Everything in Pro': 'Tutto ciò che offre Pro',
+    '10 connected inboxes included, $3 a month for each extra mailbox':
+      '10 caselle collegate incluse, $3 al mese per ogni casella in più',
+    'Unlimited members with roles, at no extra cost': 'Membri illimitati con ruoli, senza costi aggiuntivi',
+    'Admins approve held sends': 'Gli amministratori approvano gli invii in attesa di revisione',
+    'Several workspaces on one subscription': 'Più workspace con un solo abbonamento',
+    'Private mailboxes for each person, up to 10 each': 'Caselle private per ogni persona, fino a 10 ciascuna',
+    'Roles for each person: viewer, member or admin':
+      'Ruoli per ogni persona: visualizzatore, membro o amministratore',
+    'Recipient rules for outgoing mail': 'Regole sui destinatari per la posta in uscita',
+    'Audit log with CSV export': 'Registro di audit con esportazione CSV',
+  },
+};
+
+const COPY: Record<EmailLocale, PurchaseCopy> = { en, nb, de, pt, ja, es, fr, it };
 
 export function purchaseCopy(locale: EmailLocale): PurchaseCopy {
   return COPY[locale] ?? en;

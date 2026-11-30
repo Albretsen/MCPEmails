@@ -57,7 +57,7 @@ function fakeDb(rows: Array<Record<string, unknown>>, options: { fail?: boolean;
 }
 
 test('every site locale with email copy is listed, and zh is not (it reads English)', () => {
-  assert.deepEqual([...EMAIL_LOCALES].sort(), ['de', 'en', 'es', 'fr', 'ja', 'nb', 'pt']);
+  assert.deepEqual([...EMAIL_LOCALES].sort(), ['de', 'en', 'es', 'fr', 'it', 'ja', 'nb', 'pt']);
 });
 
 test('a stored locale maps to a language with copy; anything else is English', () => {
@@ -66,13 +66,15 @@ test('a stored locale maps to a language with copy; anything else is English', (
   assert.equal(emailLocale('pt_BR'), 'pt');
   assert.equal(emailLocale(' DE '), 'de');
   assert.equal(emailLocale('ja-JP'), 'ja');
+  assert.equal(emailLocale('it-IT'), 'it');
+  assert.equal(emailLocale('IT_ch'), 'it');
   // Norwegian in any spelling is Bokmal copy.
   assert.equal(emailLocale('no'), 'nb');
   assert.equal(emailLocale('nn-NO'), 'nb');
   // zh is frozen on the site and has no email copy: English.
   assert.equal(emailLocale('zh'), 'en');
   assert.equal(emailLocale('zh-CN'), 'en');
-  for (const junk of ['it', '', '   ', 'xx-YY', null, undefined, 42, {}, 'english']) {
+  for (const junk of ['sv', '', '   ', 'xx-YY', null, undefined, 42, {}, 'english']) {
     assert.equal(emailLocale(junk), 'en', `${String(junk)} must fall back to English`);
   }
 });
@@ -167,6 +169,10 @@ test('dates are written the way each language writes them', () => {
   assert.equal(dayMonthIn('pt', new Date(first)), '1º de dezembro');
   assert.equal(dayMonthIn('en', new Date(first)), '1 December');
   assert.equal(dayMonthIn('de', new Date(first)), '1. Dezember');
+  assert.equal(longDateIn('it', first), '1º dicembre 2026');
+  assert.equal(dayMonthIn('it', new Date(first)), '1º dicembre');
+  assert.equal(longDateIn('it', '2026-12-08T00:00:00Z'), '8 dicembre 2026');
+  assert.equal(longDateIn('it', '2026-12-11T00:00:00Z'), '11 dicembre 2026');
   // The 11th and 21st are not firsts.
   assert.equal(longDateIn('fr', '2026-12-11T00:00:00Z'), '11 décembre 2026');
   assert.equal(longDateIn('fr', '2026-12-21T00:00:00Z'), '21 décembre 2026');
@@ -175,6 +181,7 @@ test('dates are written the way each language writes them', () => {
 
   assert.equal(expiryMonthIn('de', '09/2026'), 'September 2026');
   assert.equal(expiryMonthIn('fr', '09/2026'), 'septembre 2026');
+  assert.equal(expiryMonthIn('it', '09/2026'), 'settembre 2026');
   assert.equal(expiryMonthIn('ja', '9/2026'), '2026年9月');
   // Anything odd is returned as it came.
   assert.equal(expiryMonthIn('de', '13/2026'), '13/2026');
@@ -189,6 +196,10 @@ test('prices follow the site copy of each language, and the Free plan its pricin
   assert.equal(priceIn('fr', 900), '9 $');
   assert.equal(priceIn('fr', 8640), '86,40 $');
   assert.equal(priceIn('ja', 8640), '$86.40');
+  // Italian writes the dollar sign first and a decimal comma, as messages/it does.
+  assert.equal(priceIn('it', 900), '$9');
+  assert.equal(priceIn('it', 8640), '$86,40');
+  assert.match(priceIn('it', 8640, 'eur'), /^86,40\s€$/);
   // EUR follows Intl for the language.
   assert.match(priceIn('de', 900, 'eur'), /^9\s€$/);
   assert.match(priceIn('fr', 8640, 'eur'), /^86,40\s€$/);
@@ -202,11 +213,27 @@ test('prices follow the site copy of each language, and the Free plan its pricin
   assert.equal(planNameIn('fr', 'free'), 'Gratuit');
   assert.equal(planNameIn('es', 'free'), 'Gratis');
   assert.equal(planNameIn('nb', null), 'Gratis');
-  for (const locale of ['en', 'de', 'pt', 'ja'] as const) assert.equal(planNameIn(locale, 'free'), 'Free');
+  for (const locale of ['en', 'de', 'pt', 'ja', 'it'] as const) assert.equal(planNameIn(locale, 'free'), 'Free');
   // Paid plans keep their names everywhere, and a slug is never printed.
   for (const locale of EMAIL_LOCALES) {
     assert.equal(planNameIn(locale, 'personal'), 'Personal');
     assert.equal(planNameIn(locale, 'solo'), 'Pro');
     assert.equal(planNameIn(locale, 'pro'), 'Business');
   }
+});
+
+test('Italian dates take the elided article in front of 8 and 11', async () => {
+  const { il, al, del, dal } = await import('@/lib/email/italian-dates');
+  assert.equal(il('3 dicembre 2026'), 'il 3 dicembre 2026');
+  assert.equal(il('8 dicembre 2026'), "l'8 dicembre 2026");
+  assert.equal(il('11 gennaio'), "l'11 gennaio");
+  assert.equal(il('1º dicembre'), 'il 1º dicembre');
+  // 18, 80 and 110 start with a consonant sound.
+  assert.equal(il('18 dicembre'), 'il 18 dicembre');
+  assert.equal(al('8 dicembre'), "all'8 dicembre");
+  assert.equal(al('28 dicembre'), 'al 28 dicembre');
+  assert.equal(del('11 dicembre'), "dell'11 dicembre");
+  assert.equal(del('12 dicembre'), 'del 12 dicembre');
+  assert.equal(dal('8 dicembre'), "dall'8 dicembre");
+  assert.equal(dal('9 dicembre'), 'dal 9 dicembre');
 });

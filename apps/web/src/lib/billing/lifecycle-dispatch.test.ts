@@ -221,7 +221,7 @@ test('an owner with no stored language, an unknown one, or a frozen locale gets 
   for (const rows of [
     [],
     [workspace({ acquisition_locale: null })],
-    [workspace({ acquisition_locale: 'it' })],
+    [workspace({ acquisition_locale: 'sv' })],
     [workspace({ acquisition_locale: 'zh' })],
   ]) {
     const { fake, db } = setup({ user_id: 'user-1' });
