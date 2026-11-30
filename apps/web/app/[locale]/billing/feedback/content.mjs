@@ -219,7 +219,33 @@ const ja = {
   },
 };
 
-export const FEEDBACK_COPY = { en, de, pt, ja, nb, fr, es, zh };
+const it = {
+  meta: { title: 'Perché hai disdetto' },
+  title: 'Perché hai disdetto',
+  lead: 'La tua disdetta è già stata completata e nulla in questa pagina la cambia. Se vuoi dirci il motivo, scegline uno e premi Invia.',
+  reasonsLegend: 'Motivo',
+  reasons: {
+    too_expensive: 'Costa troppo',
+    not_using_enough: 'Non lo uso abbastanza',
+    missing_feature: 'Manca una funzionalità',
+    reliability: 'Problemi di collegamento o di affidabilità',
+    switched_tool: 'Ora uso un altro strumento',
+    temporary_need: 'Mi serviva solo per un periodo',
+    other: 'Altro',
+  },
+  detailLabel: 'Vuoi aggiungere qualcosa? (facoltativo)',
+  send: 'Invia',
+  sending: 'Invio in corso',
+  thanks: 'Grazie, ci è utile.',
+  invalid: 'Questo link è scaduto o non è valido. La tua disdetta non ne risente.',
+  dashboard: 'Vai alla dashboard',
+  errors: {
+    rate_limited: "Troppi tentativi da questa connessione. Riprova tra un'ora.",
+    unknown: "L'invio non è riuscito. Riprova oppure rispondi all'email.",
+  },
+};
+
+export const FEEDBACK_COPY = { en, de, pt, ja, it, nb, fr, es, zh };
 
 export function feedbackCopy(locale) {
   return FEEDBACK_COPY[locale] ?? en;

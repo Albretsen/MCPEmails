@@ -4,8 +4,8 @@
 // serialised into every marketing page, and this copy is only read here
 // (apps/web/CLAUDE.md). Same pattern as docs/read-only-access/content.mjs.
 //
-// TRANSLATION: en, nb, es, fr, de, pt, ja and zh each have their own object of
-// the same shape. A copy change goes into all eight. The code samples in CODE are
+// TRANSLATION: en, nb, es, fr, de, pt, ja, it and zh each have their own object of
+// the same shape. A copy change goes into all nine. The code samples in CODE are
 // shared by every locale and are not translated.
 //
 // Every claim is traced to code. If one of these changes, change the page:
@@ -1966,6 +1966,251 @@ const ja = {
   },
 };
 
+const it = {
+  meta: {
+    title: 'API email per sviluppatori: guida HTTP di MCPEmails',
+    description:
+      'Usa MCPEmails da script, n8n e dai tuoi agenti: chiavi API, scope, chiamate JSON-RPC con curl, paginazione, idempotenza, limiti di frequenza e webhook firmati.',
+  },
+  breadcrumb: 'Guida per sviluppatori',
+  eyebrow: 'Documentazione',
+  title: 'Sviluppa con MCPEmails',
+  lead:
+    'Tutto ciò che fa un client MCP, uno script può farlo con semplici richieste HTTPS. Un endpoint, una chiave API, JSON in ingresso e JSON in uscita. Questa guida copre l\'autenticazione, le tre chiamate che ti servono, gli errori, i nuovi tentativi, i limiti e i webhook per la nuova posta.',
+  toc: 'In questa pagina',
+  codeLabels: {
+    bash: 'bash',
+    http: 'HTTP',
+    json: 'JSON',
+    js: 'JavaScript',
+  },
+  sections: [
+    {
+      id: 'endpoint',
+      h: 'L\'endpoint',
+      blocks: [
+        { p: 'Ogni richiesta è una `POST` JSON-RPC 2.0 a `https://mcpemails.com/api/mcp`. È lo stesso endpoint usato da claude.ai, ChatGPT e dagli altri client MCP, con gli stessi strumenti e gli stessi permessi: uno script e un assistente in chat vedono lo stesso prodotto.' },
+        {
+          items: [
+            'Invia `Content-Type: application/json` e `Accept: application/json`. La risposta è un singolo oggetto JSON.',
+            'Il server non mantiene sessioni. Non c\'è niente da aprire o chiudere, e ogni richiesta porta con sé la propria intestazione `Authorization`.',
+            'I risultati degli strumenti andati a buon fine contengono un oggetto tipizzato `structuredContent`, quindi non devi mai analizzare testo libero. Gli stessi dati si trovano in `content[0].text` come stringa JSON.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'auth',
+      h: 'Autenticazione',
+      blocks: [
+        { h3: 'Chiavi API' },
+        {
+          items: [
+            'Crea una chiave nella dashboard in **Chiavi API** → **Nuova chiave**. Dalle il nome dello script o del workflow che la userà.',
+            'Una chiave è `mcpe_` seguito da 64 caratteri esadecimali. Viene mostrata una sola volta, quando la crei, e ne viene salvato solo l\'hash. Copiala in quel momento: una chiave persa non si può recuperare, solo sostituire.',
+            'Inviala a ogni richiesta come `Authorization: Bearer mcpe_...`. Non mettere mai una chiave in un URL o in una query string.',
+            'Ogni piano può creare tutte le chiavi che servono. Usa una chiave per ogni script o workflow, così puoi revocarne una senza toccare le altre.',
+            'Revocare una chiave nella pagina **Chiavi API** interrompe subito l\'accesso.',
+          ],
+        },
+        { h3: 'Scope' },
+        { p: 'Ogni chiave ha solo i permessi che selezioni quando la crei. Puoi cambiarli in seguito con **Modifica accesso**, e la modifica vale dalla chiamata successiva, senza ricollegare nulla.' },
+        {
+          table: {
+            head: ['Scope', 'Consente'],
+            rows: [
+              ['`read:email`', 'Elencare, leggere e cercare messaggi, scaricare allegati, elencare caselle e cartelle.'],
+              ['`search:email`', 'Mantenuto per le chiavi meno recenti. La ricerca è coperta da `read:email`.'],
+              ['`send:email`', 'Inviare, rispondere e inoltrare.'],
+              ['`manage:drafts`', 'Creare, aggiornare ed eliminare bozze. Per inviare una bozza serve anche `send:email`.'],
+              ['`manage:folders`', 'Spostare, copiare, contrassegnare e archiviare messaggi; creare, rinominare ed eliminare cartelle.'],
+              ['`delete:email`', 'Eliminare messaggi, anche in blocco.'],
+              ['`manage:contacts`', 'Cercare contatti nella tua posta recente.'],
+              ['`schedule:email`', 'Programmare invii e gestire le email programmate.'],
+              ['`manage:automations`', 'Creare regole che vengono eseguite a orari programmati senza che nessuno le sorvegli.'],
+            ],
+          },
+        },
+        { p: 'Parti da `read:email` e aggiungi uno scope di scrittura solo quando il workflow ne ha bisogno. Una chiamata fuori dagli scope della chiave viene rifiutata prima che contattiamo il tuo server di posta. I membri del workspace con ruolo di visualizzatore possono avere solo scope di lettura.' },
+        { h3: 'Accesso alle caselle' },
+        { p: 'Per impostazione predefinita una chiave raggiunge tutte le caselle del workspace. Per limitarla ad alcune, apri **Modifica accesso** sulla chiave e scegli le caselle in **Accesso alle caselle**. Il limite viene verificato a ogni chiamata: una chiave limitata alla casella dell\'assistenza non può leggere quella dell\'amministrazione, qualunque cosa dica la richiesta.' },
+        { h3: 'OAuth per le app con connettore' },
+        { p: 'Le app che le persone collegano da sole, come claude.ai, ChatGPT e altri client MCP, accedono con OAuth invece che con una chiave: registrazione dinamica del client, authorization code con PKCE e una schermata di consenso in cui l\'utente sceglie scope e caselle. Vedi [Collegamento OAuth](/docs#oauth). Per i tuoi script, server e workflow, una chiave API è più semplice.' },
+      ],
+    },
+    {
+      id: 'calls',
+      h: 'Le tre chiamate',
+      blocks: [
+        { h3: '1. initialize (facoltativa)' },
+        { p: 'I client MCP iniziano con `initialize`. Uno script può saltarla, perché il server non mantiene sessioni, ma è un modo poco costoso per verificare che la chiave funzioni e per leggere le istruzioni del server.' },
+        { code: 'initialize', lang: 'bash' },
+        { h3: '2. tools/list' },
+        { p: '`tools/list` restituisce tutti gli strumenti che questa chiave può chiamare, ciascuno con descrizione, schema di input e schema di output. Leggila all\'avvio invece di scrivere nel codice nomi di strumenti o argomenti: l\'elenco è filtrato in base agli scope della chiave, e col tempo gli strumenti acquisiscono nuovi argomenti.' },
+        { code: 'toolsList', lang: 'bash' },
+        { h3: '3. tools/call' },
+        { p: 'Chiama uno strumento per nome con i suoi argomenti. La maggior parte degli strumenti accetta una `action` che sceglie cosa fare, come `list`, `read` o `search` su `email_read`. Indica la casella con `inbox` (il suo indirizzo) o `inbox_id`; `inbox_list` restituisce entrambi.' },
+        { code: 'toolsCall', lang: 'bash' },
+        { p: 'Un risultato andato a buon fine:' },
+        { code: 'result', lang: 'json' },
+        { p: 'Il [riferimento degli strumenti](/docs#tools) descrive ogni strumento, e la [guida a curl](/docs/curl) contiene altri esempi.' },
+      ],
+    },
+    {
+      id: 'errors',
+      h: 'Errori',
+      blocks: [
+        { p: 'Ce ne sono di due tipi. Una richiesta che non è stato possibile eseguire torna come `error` JSON-RPC con uno stato HTTP. Una richiesta che ha raggiunto uno strumento ed è stata rifiutata da quello strumento torna come un normale `result` con `isError: true`, così un modello AI può leggerne il motivo. Basa la logica su `data.error_code` o sul codice in `_meta`, non sul testo del messaggio.' },
+        {
+          table: {
+            head: ['Risposta', 'Quando', 'Cosa fare'],
+            rows: [
+              ['HTTP 401, `-32001`', 'Chiave mancante, malformata, revocata o scaduta.', 'Correggi l\'intestazione `Authorization` o crea una nuova chiave. Riprovare non serve.'],
+              ['HTTP 403, `-32004`, `insufficient_scope`', 'Alla chiave manca uno scope richiesto da questa azione dello strumento. `data.required_scopes` elenca quelli che la consentirebbero.', 'Aggiungi lo scope con **Modifica accesso** o usa un\'altra chiave.'],
+              ['HTTP 429, `-32003`, `rate_limit_exceeded`', 'Troppe richieste. `data.window` indica quale finestra si è riempita.', 'Attendi `Retry-After` secondi (presenti anche in `data.retry_after`), poi ripeti la stessa richiesta.'],
+              ['`-32602`', 'Nome di strumento sconosciuto. `data.available_tools` elenca i nomi che questa chiave può chiamare.', 'Usa un nome restituito da `tools/list`.'],
+              ['`isError: true`, `invalid_arguments`', 'Gli argomenti non rispettano lo schema dello strumento. Non è stato eseguito nulla. Il testo indica ogni argomento errato e, quando il nome di un argomento è stato tirato a indovinare, indica quello che esiste.', 'Correggi gli argomenti. Gli stessi argomenti vengono rifiutati allo stesso modo.'],
+              ['`isError: true`, `usage_limit_reached`', 'Un workspace Free ha esaurito le azioni email del mese.', 'Attendi la data di azzeramento indicata in `_meta` o passa a un piano a pagamento. I piani a pagamento hanno azioni email illimitate.'],
+              ['`isError: true`, altro', 'Lo strumento è stato eseguito ed è fallito: messaggio non trovato, rifiuto del provider, destinatario non valido e così via.', 'Leggi `content[0].text`. Dice cosa è successo e se è stato inviato qualcosa.'],
+            ],
+          },
+        },
+        { code: 'scopeError', lang: 'http' },
+        { code: 'rateError', lang: 'http' },
+        { code: 'invalidArgs', lang: 'json' },
+      ],
+    },
+    {
+      id: 'pagination',
+      h: 'Paginazione',
+      blocks: [
+        { p: 'Ogni risultato di elenco e di ricerca termina con gli stessi quattro campi:' },
+        {
+          items: [
+            '`has_more`: true quando esiste un\'altra pagina. Solo `has_more: false` significa che hai visto tutto.',
+            '`next_offset`: ripassalo come `offset`, lasciando invariati tutti gli altri argomenti, per ottenere la pagina successiva. È `null` quando `has_more` è false.',
+            '`total`: il numero di corrispondenze, oppure `null` quando il provider non è in grado di contarle. Non contraddice mai la pagina che hai in mano.',
+            '`total_is_estimate`: true quando `total` è una stima o un valore minimo e non un conteggio esatto.',
+          ],
+        },
+        { p: 'I corpi dei messaggi lunghi vengono suddivisi in finestre allo stesso modo: quando `body_truncated` è true, leggi di nuovo passando `body_next_offset` come `body_offset`.' },
+      ],
+    },
+    {
+      id: 'idempotency',
+      h: 'Nuovi tentativi e chiavi di idempotenza',
+      blocks: [
+        { p: 'Una connessione che cade dopo un invio ti lascia senza sapere se l\'email è partita. Passa una `idempotency_key` e riprova con la stessa chiave: l\'operazione viene eseguita una volta sola.' },
+        { code: 'send', lang: 'bash' },
+        {
+          items: [
+            'Accettata su invii, risposte, inoltri, invii programmati, scritture di bozze e modifiche alla casella come spostamento, contrassegno ed eliminazione. `tools/list` mostra `idempotency_key` nello schema di input di ogni strumento che la accetta.',
+            'Fino a 200 caratteri. Usa qualcosa che viene dal tuo sistema, come un numero d\'ordine e il nome di un evento.',
+            'Le chiavi valgono solo per la chiave API che le ha inviate e vengono ricordate per 24 ore.',
+            'Un nuovo tentativo con la stessa chiave e gli stessi argomenti non viene eseguito di nuovo. Restituisce `idempotent_replay: true`, lo `status` originale e l\'esito originale in `result`, compreso il `message_id` che potresti aver perso.',
+            'La stessa chiave con argomenti diversi viene rifiutata con `idempotency_key_conflict`. Usa una chiave nuova per una nuova operazione.',
+            'Un nuovo tentativo mentre la prima chiamata è ancora in corso restituisce `status: "processing"`. Riprova poco dopo.',
+            'Quando il provider di posta ha rifiutato un invio prima di accettarlo, non è stato inviato nulla e la chiave viene liberata: il nuovo tentativo identico invia davvero.',
+            'Quando l\'esito è incerto, la risposta ripetuta riporta `status: "unknown"`. Controlla la Posta inviata prima di inviare di nuovo con una chiave nuova.',
+          ],
+        },
+        { code: 'replay', lang: 'json' },
+      ],
+    },
+    {
+      id: 'approval',
+      h: 'Approvazione degli invii',
+      blocks: [
+        { p: 'Qualsiasi casella può mettere in attesa ogni invio finché una persona non lo approva. Un invio dal tuo script restituisce allora un `approval_id` con `status: "pending_approval"` invece di partire, e parte quando qualcuno lo approva nella dashboard. Funziona con ogni piano ed è una buona impostazione predefinita mentre una nuova automazione dimostra di funzionare. Un nuovo tentativo con la stessa `idempotency_key` riporta l\'approvazione esistente invece di crearne una seconda.' },
+      ],
+    },
+    {
+      id: 'rate-limits',
+      h: 'Limiti di frequenza',
+      blocks: [
+        { p: 'Ogni piano ha un tetto al minuto per l\'intero workspace. Una singola chiave può usare tutto il limite al minuto del piano; più chiavi lo condividono.' },
+        { planTable: true },
+        {
+          items: [
+            'Le risposte a `tools/call` includono `RateLimit-Limit`, `RateLimit-Remaining` e `RateLimit-Reset` (in secondi) per la finestra più vicina a riempirsi, così un client può regolare il proprio ritmo prima di raggiungere il limite.',
+            'Ogni chiave ha anche finestre orarie e giornaliere. Un 429 indica in `data.window` la finestra che si è riempita.',
+            'Un 429 include `Retry-After` in secondi. Attendi quel tempo, poi ripeti la stessa richiesta.',
+            'Free include una quota mensile di azioni email. I piani a pagamento hanno azioni email illimitate e nessun costo per chiamata.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'webhooks',
+      h: 'Webhook per la nuova posta',
+      blocks: [
+        { p: 'Con Pro e Business, MCPEmails può inviare una POST al tuo URL quando arriva posta in una casella, così un workflow parte all\'arrivo di nuova posta invece di fare polling. Crea un endpoint nella dashboard, scegli le sue caselle e copia il segreto di firma, che viene mostrato una sola volta. L\'URL deve essere HTTPS, sulla porta 443 o 8443. Usa il pulsante di test per inviare un evento `ping` firmato.' },
+        { h3: 'L\'evento' },
+        { code: 'webhookPayload', lang: 'http' },
+        {
+          items: [
+            '`type` è `message.received`. `message_ids` elenca i nuovi messaggi nella cartella `INBOX` di quella casella, fino a 10 per evento; `count` indica quanti ne sono arrivati, e possono essere di più.',
+            'Per impostazione predefinita il payload contiene solo gli ID, nessun contenuto. Un endpoint impostato per includere le intestazioni riceve anche un elenco `messages` con `id`, `from` e `subject` di ogni messaggio.',
+            'Recupera il messaggio con `email_read` (`action: "read"`, l\'`inbox_id` e un `message_id`) usando una chiave API. Gli scope e l\'accesso alle caselle di quella chiave si applicano come sempre.',
+            'La consegna avviene di solito entro due minuti circa dall\'arrivo del messaggio. Le caselle vengono controllate a intervalli programmati, quindi non è istantanea.',
+          ],
+        },
+        { h3: 'Verifica la firma' },
+        { p: 'Ogni consegna include `MCPEmails-Signature: t=<unix seconds>,v1=<hex>`, dove `v1` è l\'HMAC-SHA256 del timestamp, di un punto e del corpo grezzo della richiesta, calcolato usando come chiave il segreto dell\'endpoint. La chiave è l\'intero segreto così come viene mostrato, prefisso `whsec_` compreso. Ricalcola la firma sul corpo grezzo, confrontala in tempo costante e rifiuta un timestamp più vecchio di cinque minuti.' },
+        { code: 'webhookVerify', lang: 'js' },
+        { h3: 'Nuovi tentativi' },
+        {
+          items: [
+            'Rispondi con un qualsiasi stato 2xx entro 10 secondi. Tutto il resto conta come errore, compreso un reindirizzamento, che non viene seguito.',
+            'Una consegna fallita viene ritentata dopo 1 minuto, 5 minuti, 30 minuti, 2 ore, 6 ore e 24 ore. Ogni nuovo tentativo viene firmato di nuovo con un timestamp aggiornato.',
+            'Un endpoint che fallisce da 24 ore, o per 50 volte di fila, viene disattivato e il proprietario del workspace viene avvisato via email. Puoi riattivarlo dalla dashboard.',
+            'Usa `MCPEmails-Event-Id` per ignorare una consegna che hai già elaborato. Un nuovo tentativo porta lo stesso ID evento.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'recipes',
+      h: 'Ricette',
+      blocks: [
+        { h3: 'n8n: avvia un workflow all\'arrivo di nuova posta' },
+        {
+          items: [
+            'Aggiungi un nodo trigger **Webhook** con metodo HTTP `POST` e registra il suo URL di produzione come endpoint webhook nella dashboard di MCPEmails.',
+            'Aggiungi un nodo **HTTP Request**: metodo `POST`, URL `https://mcpemails.com/api/mcp`, autenticazione **Generic Credential Type** → **Header Auth** con nome `Authorization` e valore `Bearer mcpe_...`.',
+            'Attiva **Send Body**, scegli **JSON** e usa il corpo qui sotto per leggere il nuovo messaggio. I nodi successivi ricevono il messaggio in `result.structuredContent`.',
+            'Per verificare la firma in n8n, attiva **Raw Body** sul nodo Webhook ed esegui la verifica qui sopra in un nodo **Code**. Su n8n in self-hosting, consenti il modulo crypto con `NODE_FUNCTION_ALLOW_BUILTIN=crypto`.',
+          ],
+        },
+        { code: 'n8nBody', lang: 'json' },
+        { p: 'Per un nodo AI Agent che legge e invia posta da solo, vedi la [guida a n8n](/docs/n8n).' },
+        { h3: 'Claude Code' },
+        { p: 'Aggiungi il server con una chiave in un\'intestazione. È la soluzione adatta alle macchine headless e alla CI, dove non c\'è un browser per l\'accesso OAuth:' },
+        { code: 'claudeCode', lang: 'bash' },
+        { p: 'La [guida a Claude Code](/docs/claude-code) copre l\'accesso OAuth e la scelta degli scope.' },
+        { h3: 'Un breve script Node' },
+        { p: 'Elenca tutti i messaggi non letti di una casella, pagina per pagina, e in caso di 429 attende prima di riprovare:' },
+        { code: 'node', lang: 'js' },
+        { h3: 'OpenClaw' },
+        { p: 'OpenClaw accede con OAuth per impostazione predefinita; la [guida a OpenClaw](/docs/openclaw) spiega i passaggi. Per usare invece una chiave con scope limitati, inseriscila nella mappa `headers` della voce del server e lascia `auth` non impostato, perché OpenClaw ignora un\'intestazione `Authorization` statica su una voce impostata su OAuth.' },
+        { code: 'openclaw', lang: 'json' },
+      ],
+    },
+  ],
+  planTable: {
+    head: ['Piano', 'Richieste al minuto', 'Webhook'],
+    yes: 'Sì',
+    no: 'No',
+  },
+  cta: {
+    title: 'Inizia con una casella, gratis',
+    sub: 'Crea una chiave, chiama tools/list e guarda la tua posta tornare in formato JSON.',
+    button: 'Inizia',
+    pricing: 'Vedi i prezzi',
+    developers: 'Perché gli sviluppatori usano MCPEmails',
+  },
+};
+
 const zh = {
   meta: {
     title: '面向开发者的邮件 API：MCPEmails HTTP 指南',
@@ -2211,7 +2456,7 @@ const zh = {
   },
 };
 
-export const DEVELOPER_DOCS = { en, nb, es, fr, de, pt, ja, zh };
+export const DEVELOPER_DOCS = { en, nb, es, fr, de, pt, ja, it, zh };
 
 export function developerDocsCopy(locale) {
   return DEVELOPER_DOCS[locale] ?? en;

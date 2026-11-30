@@ -31,7 +31,7 @@ register(
 
 const { POSTS, getLocalizedPost, getPostLocales } = await import('../blog/posts.js');
 const { clientUi } = await import('../clients/ui.mjs');
-const LOCALES = ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'];
+const LOCALES = ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja', 'it'];
 
 /** "{count}" and other ICU placeholders measured as a two-digit number. */
 const measure = (text) => text.replace(/\{[a-zA-Z]+\}/g, '99');

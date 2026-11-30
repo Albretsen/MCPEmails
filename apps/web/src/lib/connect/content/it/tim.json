@@ -1,0 +1,111 @@
+{
+  "_sources": [
+    "https://www.tim.it/assistenza/assistenza-tecnica/mail/configurazione/protocolli-posta",
+    "https://www.tim.it/assistenza/assistenza-tecnica/mail/configurazione/client-pc",
+    "https://www.tim.it/assistenza/assistenza-tecnica/mail/guida/casella-posta"
+  ],
+  "auth": {
+    "method": "account-password",
+    "label": "Password di TIM Mail, su una casella associata a una linea TIM attiva",
+    "helpUrl": "https://www.tim.it/assistenza/assistenza-tecnica/mail/configurazione/protocolli-posta",
+    "usernameForm": "Il tuo indirizzo completo, dominio incluso: nome@tim.it, nome@alice.it o nome@tin.it.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Collega TIM Mail (tim.it, alice.it, tin.it) a Claude",
+    "description": "Collega TIM Mail, Alice Mail o tin.it a Claude e ai client MCP via IMAP su imap.tim.it:143 con STARTTLS. Serve una casella associata a una linea TIM attiva."
+  },
+  "hero": {
+    "eyebrow": "TIM Mail + AI",
+    "titleLine1": "Collega TIM Mail a Claude,",
+    "titleLine2": "Cursor, ChatGPT e qualsiasi client MCP",
+    "lead": "Dai al tuo agente AI una vera casella TIM, Alice o tin.it. Leggi, cerca, invia, rispondi, programma e organizza la posta via IMAP con la password che usi già, in ogni client MCP e non in uno solo.",
+    "answer": "Claude non può raggiungere da solo TIM Mail. MCPEmails è un server MCP gestito che la collega via IMAP a imap.tim.it sulla porta 143 con STARTTLS, accedendo con il tuo indirizzo completo e la tua password di TIM Mail, così Claude, Cursor o qualsiasi client MCP può leggere, cercare, inviare e organizzare quella posta. Gli indirizzi Alice usano in.alice.it e out.alice.it, gli indirizzi tin.it imaps.tin.it e smtps.tin.it, sulle stesse porte. Una condizione viene da TIM, non da noi: una casella associata a una linea TIM fissa o mobile attiva si può usare da qualsiasi programma di posta, ovunque, mentre una casella senza linea è ammessa nei programmi di posta solo dalla rete TIM, e un server gestito non ne fa parte. Una casella è gratis, per sempre.",
+    "meta0": "1 casella gratis, per sempre",
+    "meta1": "Serve una casella associata a una linea TIM attiva",
+    "meta2": "Email lette in tempo reale, mai salvate"
+  },
+  "settingsTop": {
+    "rows": [
+      { "label": "IMAP, @alice.it", "host": "in.alice.it", "port": 143, "security": "starttls" },
+      { "label": "SMTP, @alice.it", "host": "out.alice.it", "port": 587, "security": "starttls" },
+      { "label": "IMAP, @tin.it", "host": "imaps.tin.it", "port": 143, "security": "starttls" },
+      { "label": "SMTP, @tin.it", "host": "smtps.tin.it", "port": 587, "security": "starttls" }
+    ],
+    "lookup": {
+      "intro": "Le prime due righe sono @tim.it. Gli indirizzi Alice e tin.it hanno i propri nomi qui sotto, sulle stesse porte. Tutti e sei gli host sono stati verificati con una connessione reale con STARTTLS. Per qualsiasi altro indirizzo, usa la",
+      "label": "ricerca delle impostazioni email",
+      "href": "/tools/email-settings-lookup"
+    }
+  },
+  "method": {
+    "title": "Come si collega TIM Mail: IMAP con STARTTLS e la regola TIM sulla linea",
+    "body": "TIM documenta un'unica coppia di porte per tutti i suoi domini: IMAP sulla porta 143 e SMTP sulla porta 587, entrambe portate a TLS con STARTTLS, lo stile di cifratura più vecchio, che parte in chiaro e poi cambia. Gli host variano in base al dominio. Per @tim.it sono <code>imap.tim.it</code> e <code>smtp.tim.it</code>; per @alice.it <code>in.alice.it</code> e <code>out.alice.it</code>; per @tin.it <code>imaps.tin.it</code> e <code>smtps.tin.it</code>, nonostante la s in quei nomi. TIM non indica né la 993 né la 465, e nella nostra prova nessuna delle due ha risposto. Il nome utente è l'indirizzo completo di dominio, la password è la tua password di TIM Mail, e il server in uscita richiede l'autenticazione con la stessa coppia. L'assistenza TIM precisa poi chi può usare un programma di posta: una casella associata a una linea TIM fissa o mobile attiva, da qualsiasi rete, oppure una casella senza linea, purché tu sia connesso alla rete TIM. Con un altro operatore, dice TIM, si accede solo dalla webmail. MCPEmails si collega dai propri server, quindi rientra nel primo caso e non nel secondo."
+  },
+  "setup": [
+    {
+      "h": "Crea il tuo account MCPEmails gratuito",
+      "p": "Registrati su mcpemails.com. Il piano Free collega una casella, per sempre, e non chiede la carta di credito."
+    },
+    {
+      "h": "Verifica che la casella sia associata a una linea TIM attiva",
+      "p": "È il passaggio che decide se un programma di posta fuori dalla rete TIM può accedere. Se il tuo indirizzo @tim.it, @alice.it o @tin.it è arrivato con un contratto TIM di linea fissa o mobile ancora attivo, sei a posto. Se la linea è stata disdetta, o la casella non è mai stata associata a una linea, TIM ammette i programmi di posta solo da una connessione TIM, e un server gestito non può collegarla. Non c'è un'impostazione per cambiarlo: dipende dal contratto."
+    },
+    {
+      "h": "Usa la tua password di TIM Mail e l'indirizzo completo",
+      "p": "TIM non rilascia una password separata per i programmi di posta. Accedi con l'indirizzo scritto per intero, dominio incluso, e con la password che usi su mail.tim.it. Se l'hai dimenticata, la pagina <b>Recupera Username e Password</b> di TIM la reimposta, a condizione che sulla casella sia impostato un numero di cellulare di recupero; senza, TIM chiede un modulo firmato e la copia di un documento d'identità."
+    },
+    {
+      "h": "Incolla indirizzo e password in MCPEmails",
+      "p": "Scegli IMAP / SMTP, inserisci l'indirizzo completo e inserisci la password. Gli host, le porte STARTTLS e la modalità di sicurezza sono già compilati con i valori verificati di questa pagina per il tuo dominio. Poi incolla https://mcpemails.com/api/mcp in Claude, Cursor o ChatGPT, autorizza, e il tuo agente ha accesso alla casella."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "La regola sulla linea, e perché un server gestito fallisce dove il tuo telefono funziona",
+      "p": "La regola di TIM ha due metà. Una casella associata a una linea TIM attiva funziona in qualsiasi programma di posta su qualsiasi rete. Una casella non associata a una linea funziona nei programmi di posta solo finché il dispositivo è sulla rete TIM, e con qualsiasi altro operatore l'unico accesso è la webmail. Il tuo telefono con la connessione dati TIM supera la seconda verifica; un server in un data center mai. Quindi, se l'app TIM funziona e MCPEmails viene rifiutato, la prima cosa da controllare è la linea dietro la casella, non la password."
+    },
+    {
+      "h": "STARTTLS su 143 e 587, e niente su 993 o 465",
+      "p": "La maggior parte dei provider su questo sito usa il TLS implicito su 993 e 465. TIM documenta invece 143 e 587 con STARTTLS, e le porte con TLS implicito non rispondono. Un client che insiste sulla 993 va quindi in timeout invece di fallire in modo netto, e sembra un problema di rete. MCPEmails compila le porte STARTTLS e prova l'altro trasporto se il primo non risponde, quindi qui è già gestito, ma spiega un lungo silenzio da parte di altri strumenti."
+    },
+    {
+      "h": "Niente SASL-IR e solo PLAIN, quindi alcuni client ricevono un semplice rifiuto",
+      "p": "Il server IMAP annuncia <code>AUTH=PLAIN</code> e nient'altro, e non annuncia SASL-IR, quindi rifiuta l'autenticazione in un solo passaggio che invia la credenziale insieme al comando AUTHENTICATE. I client impostati su LOGIN o sulla forma in un solo passaggio falliscono all'autenticazione senza alcuna spiegazione. MCPEmails usa lo scambio PLAIN in due passaggi, ed è per questo che una casella TIM qui si collega dopo aver fallito con altri strumenti IMAP."
+    },
+    {
+      "h": "Limiti di invio giornalieri, e cartelle spostate nella migrazione",
+      "p": "TIM limita un messaggio a 50 destinatari tra A, Cc e Ccn, e un account a 200 invii al giorno; la cartella Spam viene svuotata dopo 20 giorni e il Cestino dopo 7, e TIM dichiara di non conservare alcun backup. Quando TIM ha spostato le caselle sulla nuova piattaforma, le cartelle che la nuova struttura non prevede (Junk, Trash, Sent, Posta in uscita di quella vecchia) sono finite sotto Cartelle personali, quindi una casella più vecchia può avere due cartelle di posta inviata. Indica quella che intendi quando chiedi all'agente di archiviare qualcosa."
+    }
+  ],
+  "limits": [
+    "Su una casella senza linea TIM attiva, TIM ammette i programmi di posta solo dalla propria rete. MCPEmails si collega dai propri server, quindi una casella del genere qui non può essere collegata. È una regola di TIM e nessuna impostazione la cambia.",
+    "Il server annuncia MOVE e UIDPLUS ma non IDLE né SPECIAL-USE, quindi la nuova posta viene rilevata con controlli periodici e le cartelle vengono riconosciute dal nome: su una casella in italiano Posta in arrivo, Spam, Cestino e tutto ciò che sta sotto Cartelle personali."
+  ],
+  "faq": [
+    {
+      "q": "Claude funziona con TIM Mail, Alice Mail o tin.it?",
+      "a": "Sì, su una casella associata a una linea TIM attiva. Claude non ha un connettore TIM integrato; collegando via IMAP un server MCP come MCPEmails, Claude può leggere, cercare, inviare, rispondere, programmare e organizzare la posta, e lo stesso collegamento funziona in Cursor e negli altri client MCP. Una casella senza linea TIM attiva è ammessa nei programmi di posta solo dalla rete TIM, condizione che un server gestito non può soddisfare."
+    },
+    {
+      "q": "Quali sono le impostazioni IMAP e SMTP di TIM Mail?",
+      "a": "IMAP sulla porta 143 con STARTTLS e SMTP sulla porta 587 con STARTTLS, con autenticazione obbligatoria. Gli host sono imap.tim.it e smtp.tim.it per @tim.it, in.alice.it e out.alice.it per @alice.it, imaps.tin.it e smtps.tin.it per @tin.it. Il nome utente è il tuo indirizzo completo. TIM non indica né la 993 né la 465, e quelle porte non hanno risposto quando le abbiamo provate."
+    },
+    {
+      "q": "Perché la mia password TIM funziona nella webmail ma non in un client di posta?",
+      "a": "Per la regola di TIM sulla linea, non per la password. Se la casella non è associata a una linea TIM fissa o mobile attiva, TIM ammette i programmi di posta solo dalla propria rete e, da qualsiasi altra parte, la webmail. Se la linea è attiva e l'accesso fallisce comunque, controlla l'host del tuo dominio, perché alice.it e tin.it non usano i nomi di tim.it."
+    },
+    {
+      "q": "TIM ha le password per le app?",
+      "a": "No. L'assistenza TIM non documenta alcuna password specifica per le applicazioni né la verifica in due passaggi per TIM Mail. Un programma di posta accede con la stessa password della webmail, insieme all'indirizzo completo."
+    },
+    {
+      "q": "La mia posta TIM viene salvata sui vostri server?",
+      "a": "No. I messaggi vengono letti in tempo reale da TIM via IMAP a ogni richiesta e passati al tuo client AI. Le credenziali sono cifrate a riposo e il contenuto dei messaggi non viene conservato."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dai alla tua AI una casella TIM Mail",
+    "sub": "Collega TIM Mail, Alice o tin.it in pochi minuti. Una casella gratis per sempre, senza carta di credito."
+  }
+}

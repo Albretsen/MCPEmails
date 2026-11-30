@@ -452,8 +452,8 @@ const BROWSER_LANGUAGES = [
   [['zh-Hans-CN'], 'zh'],
   [['de-DE', 'fr-FR'], 'de'],
   [['de-AT'], 'de'],
-  [['it-IT', 'fr-FR'], 'fr'],
-  [['it-IT'], 'en'],
+  [['sv-SE', 'fr-FR'], 'fr'],
+  [['sv-SE'], 'en'],
   [['en-GB', 'nb'], 'en'],
 ];
 
@@ -479,11 +479,11 @@ test('a stored choice beats the browser language', async (t) => {
 });
 
 test('a stored value that is not a supported language is ignored', async (t) => {
-  reset(t, { stored: 'it', languages: ['fr-FR'] });
+  reset(t, { stored: 'sv', languages: ['fr-FR'] });
   const seen = newSeen();
   const view = await mountWith(t, createElement(Probe, { seen }));
   await settled(view, 'fr');
-  assert.equal(window.localStorage.getItem(STORAGE_KEY), 'it', 'and it is left as it was');
+  assert.equal(window.localStorage.getItem(STORAGE_KEY), 'sv', 'and it is left as it was');
 });
 
 // ===========================================================================
@@ -525,7 +525,7 @@ test('switching: the picker marks the new language at once, and the screen never
 test('switching: setLocale ignores a language that is not supported', async (t) => {
   const view = await mountDashboard(t, { stored: 'nb' });
   await settled(view, 'nb');
-  await flush(() => { view.seen.setLocale('it'); view.seen.setLocale(undefined); view.seen.setLocale(''); });
+  await flush(() => { view.seen.setLocale('sv'); view.seen.setLocale(undefined); view.seen.setLocale(''); });
   await flush(() => new Promise((resolve) => setTimeout(resolve, 20)));
   assert.equal(view.seen.renders.at(-1).app, 'nb');
   assert.equal(window.localStorage.getItem(STORAGE_KEY), 'nb');
@@ -697,7 +697,7 @@ test('reading language from the URL: /signup?lang=nb renders Norwegian from the 
 });
 
 test('reading language from the URL: no or an invalid lang leaves the usual rules', async (t) => {
-  for (const search of ['', 'lang=it', 'lang=FR', 'lang=', 'provider=gmx']) {
+  for (const search of ['', 'lang=sv', 'lang=FR', 'lang=', 'provider=gmx']) {
     reset(t, { stored: 'es', languages: ['fr-FR'] });
     const html = renderToString(atUrl(search, createElement(Probe, { seen: newSeen() })));
     assert.equal(html, `<p id="probe">${CATALOG.en.dashboard.settings.languageHeading}</p>`, search);
@@ -709,7 +709,7 @@ test('reading language from the URL: no or an invalid lang leaves the usual rule
 });
 
 test('reading language: an unsupported value is ignored, and the usual rules apply', async (t) => {
-  for (const initialLocale of ['it', 'FR', '', ['fr']]) {
+  for (const initialLocale of ['sv', 'FR', '', ['fr']]) {
     reset(t, { languages: ['es-ES'] });
     const html = renderToString(createElement(AppLocaleProvider, { initialLocale }, createElement(Probe, { seen: newSeen() })));
     assert.equal(html, `<p id="probe">${CATALOG.en.dashboard.settings.languageHeading}</p>`, JSON.stringify(initialLocale));

@@ -30,13 +30,14 @@ const MONEY = {
   de: (n) => `$${n}`,
   pt: (n) => `$${n}`,
   ja: (n) => `$${n}`,
+  it: (n) => `$${n.replace('.', ',')}`,
   es: (n) => `$${n.replace('.', ',')}`,
   nb: (n) => `$${n.replace('.', ',')}`,
   fr: (n) => `${n.replace('.', ',')} $`,
 };
 
 /** BCP 47 tags for the date formatter: British English writes "8 December". */
-const DATE_LOCALE = { en: 'en-GB', de: 'de-DE', pt: 'pt-BR', ja: 'ja-JP', es: 'es-ES', nb: 'nb-NO', fr: 'fr-FR' };
+const DATE_LOCALE = { en: 'en-GB', de: 'de-DE', pt: 'pt-BR', ja: 'ja-JP', it: 'it-IT', es: 'es-ES', nb: 'nb-NO', fr: 'fr-FR' };
 
 const COPY = {
   en: {
@@ -92,6 +93,15 @@ const COPY = {
     faqQ: () => 'O preço do Pro vai mudar?',
     faqA: ({ next, nextYear, cur, curYear, switchDate }) =>
       `Sim. A partir de ${switchDate}, novas assinaturas do Pro custam ${next} por mês ou ${nextYear} por ano. Se você assinar o Pro antes disso, mantém ${cur} por mês (ou ${curYear} por ano) enquanto sua assinatura continuar ativa, inclusive se trocar entre cobrança mensal e anual. Se você cancelar e a assinatura terminar, ou mudar para outro plano e depois voltar ao Pro, vale o preço daquele momento. Quem já assina o Pro não precisa fazer nada.`,
+  },
+  it: {
+    pricing: ({ next, nextYear, cur, curYear, switchDate, lastDate }) =>
+      `Dal ${switchDate} Pro passa a ${next} al mese (${nextYear} all'anno) per i nuovi abbonamenti. Abbonati entro il ${lastDate} e mantieni ${cur} al mese (${curYear} all'anno) finché il tuo abbonamento resta attivo.`,
+    app: ({ next, cur, switchDate, lastDate }) =>
+      `Dal ${switchDate} i nuovi abbonamenti Pro costano ${next} al mese. Abbonati entro il ${lastDate} per mantenere ${cur} finché resti abbonato.`,
+    faqQ: () => 'Il prezzo di Pro sta per cambiare?',
+    faqA: ({ next, nextYear, cur, curYear, switchDate }) =>
+      `Sì. Dal ${switchDate} i nuovi abbonamenti Pro costano ${next} al mese o ${nextYear} all'anno. Se ti abboni a Pro prima di quella data, mantieni ${cur} al mese (o ${curYear} all'anno) finché il tuo abbonamento resta attivo, anche se passi dalla fatturazione mensile a quella annuale o viceversa. Se disdici e l'abbonamento termina, o se passi a un altro piano e più avanti torni a Pro, vale il prezzo di quel momento. Chi è già abbonato a Pro non deve fare nulla.`,
   },
   ja: {
     pricing: ({ next, nextYear, cur, curYear, switchDate, lastDate }) =>

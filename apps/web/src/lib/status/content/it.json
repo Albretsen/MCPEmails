@@ -1,0 +1,128 @@
+{
+  "meta": {
+    "title": "Stato",
+    "description": "Disponibilità in tempo reale dell'endpoint MCPEmails, misurata da un controllo automatico in produzione ogni cinque minuti. Numeri reali registrati, nessuna cifra di marketing."
+  },
+  "hero": {
+    "eyebrow": "Stato",
+    "title": "Stato del sistema",
+    "lead": "Ogni cinque minuti un client automatico si collega all'endpoint MCP pubblico, elenca gli strumenti, elenca una casella e legge un messaggio. Tutto quello che vedi qui sotto è calcolato da ciò che quei controlli hanno registrato."
+  },
+  "overall": {
+    "operational": "Tutti i sistemi funzionano",
+    "degraded": "Servizio degradato",
+    "down": "Interruzione grave",
+    "unknown": "Stato sconosciuto"
+  },
+  "overallNote": {
+    "operational": "L'ultimo controllo è riuscito.",
+    "degraded": "L'ultimo controllo è fallito una volta. Il monitor aspetta un secondo errore consecutivo prima di allertare qualcuno, quindi il problema potrebbe essere già rientrato.",
+    "down": "I controlli stanno fallendo in questo momento e qualcuno è stato allertato.",
+    "unknown": "Al momento non riusciamo a vedere l'ultimo risultato del monitor, quindi non possiamo dirti qual è lo stato attuale. È un guasto del monitoraggio, non un'indicazione sul prodotto."
+  },
+  "checked": {
+    "now": "Ultimo controllo meno di un minuto fa",
+    "minutes": "Ultimo controllo {minutes} minuti fa",
+    "one": "Ultimo controllo 1 minuto fa",
+    "never": "Nessun controllo registrato",
+    "at": "Ultimo controllo {time}"
+  },
+  "uptime": {
+    "label": "Disponibilità, ultimi {days} giorni",
+    "checks": "{checks} controlli, uno ogni {cadence} minuti",
+    "failed": "{failed} sono falliti",
+    "failedNone": "nessuno è fallito",
+    "since": "Il monitoraggio continuo è iniziato il {date}.",
+    "noFigure": "In questo periodo non ci sono abbastanza controlli registrati per pubblicare una cifra."
+  },
+  "components": {
+    "title": "Che cosa viene controllato",
+    "lead": "Un'unica esecuzione dei quattro passaggi, in questo ordine. Un'esecuzione si ferma al primo errore, quindi ogni passaggio è valutato solo sui controlli che lo hanno raggiunto.",
+    "thStep": "Passaggio",
+    "thNow": "Adesso",
+    "thWindow": "Ultimi {days} giorni",
+    "state": {
+      "operational": "Funziona",
+      "failing": "In errore",
+      "unknown": "Non raggiunto di recente"
+    },
+    "noData": "Nessun dato",
+    "attempted": "{attempted} controlli",
+    "items": {
+      "initialize": {
+        "name": "Connessione",
+        "detail": "L'handshake MCP con mcpemails.com, con una chiave API reale."
+      },
+      "tools_list": {
+        "name": "Elenco degli strumenti",
+        "detail": "Il server restituisce al client il catalogo dei suoi strumenti."
+      },
+      "inbox_list": {
+        "name": "Elenco delle caselle",
+        "detail": "Per quella chiave vengono restituite le caselle collegate."
+      },
+      "email_read": {
+        "name": "Lettura della posta",
+        "detail": "Un messaggio viene letto in tempo reale dal provider di posta, dall'inizio alla fine del percorso."
+      }
+    }
+  },
+  "history": {
+    "title": "Ultimi {days} giorni",
+    "allOk": "{date}: {checks} controlli, tutti riusciti",
+    "someFailed": "{date}: {checks} controlli, {failed} falliti",
+    "noData": "{date}: nessun controllo registrato",
+    "legendOk": "Tutti i controlli riusciti",
+    "legendBlip": "Un controllo fallito e poi riuscito",
+    "legendFailed": "Alcuni controlli falliti",
+    "legendNone": "Nessun dato",
+    "oldest": "{days} giorni fa",
+    "newest": "Oggi"
+  },
+  "incidents": {
+    "title": "Incidenti",
+    "lead": "Un singolo controllo fallito che riesce di nuovo cinque minuti dopo viene contato nella disponibilità qui sopra, ma non compare qui come incidente. È lo stesso criterio che fa scattare l'allerta: due errori consecutivi, oppure un solo errore di un tipo che non può dipendere dalla rete di qualcun altro.",
+    "none": "Nessun incidente negli ultimi {days} giorni.",
+    "blips": "{count} controlli falliti isolati in questo periodo, ognuno riuscito di nuovo all'esecuzione successiva.",
+    "blipsOne": "1 controllo fallito isolato in questo periodo, riuscito di nuovo all'esecuzione successiva.",
+    "checks": "{count} controlli consecutivi falliti",
+    "checksOne": "1 controllo fallito",
+    "recovered": "Ripristinato {time}",
+    "openStill": "Da allora nessun controllo riuscito registrato",
+    "paged": "Allerta inviata al primo errore",
+    "affected": "Interessato: {step}",
+    "class": {
+      "public_endpoint": "L'endpoint non ha risposto",
+      "authentication": "La chiave API è stata rifiutata",
+      "mcp_protocol": "Una risposta MCP non valida",
+      "database": "Il database",
+      "provider_read": "Il provider di posta a monte non ha risposto in tempo",
+      "provider_send": "Il provider di posta a monte ha rifiutato un invio",
+      "alert_delivery": "Consegna delle allerte",
+      "internal": "Un errore interno al monitor stesso"
+    }
+  },
+  "scope": {
+    "title": "Che cosa ti dice questa pagina, e che cosa no",
+    "points": [
+      "Il controllo parte da un solo punto con un cron ogni cinque minuti, quindi un'interruzione più breve di cinque minuti può passare senza essere registrata, e gli orari qui indicati hanno la precisione del controllo che l'ha rilevata, non del secondo.",
+      "Mette alla prova quattro percorsi del codice. Invio, programmazione, bozze e operazioni sulle cartelle non sono in questa pagina perché niente li misura a intervalli regolari, e una cifra che li comprendesse sarebbe una supposizione.",
+      "Legge una sola casella reale presso un solo provider. Un errore attribuito al provider di posta significa che quel provider ha avuto un minuto difficile, non necessariamente qualcosa che avresti notato sul tuo.",
+      "Niente di ciò che vedi qui deriva dal traffico dei clienti. Nessun account, workspace o messaggio viene contato, campionato o mostrato."
+    ]
+  },
+  "unavailable": {
+    "title": "In questo momento non riusciamo a leggere il nostro monitor",
+    "body": "Lo storico del monitoraggio è temporaneamente illeggibile, quindi non c'è un numero onesto da mostrarti. Questa pagina preferisce dirlo piuttosto che ripetere l'ultima cifra che conosceva. Il monitor continua a funzionare e ad allertare, che questa pagina riesca a raggiungerlo o no."
+  },
+  "footer": {
+    "source": "Ogni numero di questa pagina è calcolato al momento della lettura dalle esecuzioni registrate dal monitor. Niente viene inserito a mano.",
+    "securityLink": "Come trattiamo la tua posta e le tue credenziali",
+    "contact": "Qualcosa non va, ma questa pagina dice che è tutto a posto? Scrivi a {email}."
+  },
+  "punct": {
+    "join": ". ",
+    "end": ".",
+    "space": " "
+  }
+}

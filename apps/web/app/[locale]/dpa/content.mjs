@@ -603,7 +603,19 @@ const ja = {
   pdf: 'PDFをダウンロード',
 };
 
-export const DPA_PAGE_COPY = { en, nb, es, fr, de, zh, pt, ja };
+const it = {
+  meta: {
+    title: 'Accordo sul trattamento dei dati',
+    description:
+      "Il DPA di MCPEmails (art. 28 GDPR, con allegato POPIA): che cosa trattiamo, sub-responsabili, trasferimenti, notifica delle violazioni e conservazione.",
+  },
+  eyebrow: 'Note legali',
+  notice:
+    'Per ora questo accordo è disponibile solo in inglese. La versione inglese è quella vincolante; le traduzioni potrebbero essere pubblicate in seguito.',
+  pdf: 'Scarica il PDF',
+};
+
+export const DPA_PAGE_COPY = { en, nb, es, fr, de, zh, pt, ja, it };
 
 export function dpaPageCopy(locale) {
   return DPA_PAGE_COPY[locale] ?? en;

@@ -10,7 +10,9 @@
 // links (src/lib/support/help-links.mjs), also client-side, use the same list.
 // ---------------------------------------------------------------------------
 
-const ALL = ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'];
+const ALL = ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja', 'it'];
+// Italian (scoped) has no Fastmail or Zoho page.
+const NOT_IT = ALL.filter((l) => l !== 'it');
 
 /** Footer order. `key` is the label key in the `compare` namespace. */
 export const FOOTER_PROVIDERS = [
@@ -18,10 +20,10 @@ export const FOOTER_PROVIDERS = [
   { slug: 'gmail', key: 'links.connectGmail', locales: ALL },
   { slug: 'google-workspace', key: 'links.connectGoogleWorkspace', locales: ALL },
   { slug: 'outlook', key: 'links.connectOutlook', locales: ALL },
-  { slug: 'fastmail', key: 'links.connectFastmail', locales: ALL },
+  { slug: 'fastmail', key: 'links.connectFastmail', locales: NOT_IT },
   { slug: 'icloud', key: 'links.connectIcloud', locales: ALL },
   { slug: 'yahoo', key: 'links.connectYahoo', locales: ALL },
-  { slug: 'zoho', key: 'links.connectZoho', locales: ALL },
+  { slug: 'zoho', key: 'links.connectZoho', locales: NOT_IT },
   { slug: 'yandex', key: 'links.connectYandex', locales: ['en', 'nb', 'es', 'fr', 'zh', 'de'] },
 ];
 

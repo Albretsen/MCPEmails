@@ -1567,7 +1567,7 @@ test('the Adaptive Pricing flag defaults on and only explicit off-values disable
 
 // ---------------------------------------------------------------------------
 // Checkout language: a buyer gets Stripe's page in the language of the page
-// they came from when that language has a deck (de, fr, es, pt, ja, nb), and
+// they came from when that language has a deck (de, fr, es, pt, ja, it, nb), and
 // the English page otherwise.
 //
 // German is the one the law shaped: in subscription mode the button label
@@ -1629,6 +1629,14 @@ const LOCALE_DECKS = {
     // for online sales, so the deck never says 撤回権 or 消費者の方は.
     withdrawal: '14日間の返金について',
     pass: /^お支払いは1回のみです。\d{4}年\d{1,2}月\d{1,2}日までPersonalをご利用いただけます。/,
+    afterSubmit: /mcpemails\.com/,
+  },
+  it: {
+    stripe: 'it',
+    obligation: /^Con l'abbonamento ti impegni a pagare il prezzo indicato/,
+    reassurance: 'Addebito oggi. Disdici quando vuoi. Rimborso entro 14 giorni.',
+    withdrawal: 'diritto di recesso',
+    pass: /^Un solo pagamento\. Personal fino al \d{1,2} [a-z]+ \d{4}\./,
     afterSubmit: /mcpemails\.com/,
   },
   nb: {

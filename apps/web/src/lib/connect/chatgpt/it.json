@@ -1,0 +1,25 @@
+{
+  "eyebrow": "ChatGPT",
+  "title": "Usa {provider} in ChatGPT",
+  "sub": "ChatGPT raggiunge {provider} tramite un server MCP personalizzato, che aggiungi su chatgpt.com con un piano a pagamento.",
+  "steps": [
+    "Collega {provider} a MCPEmails con i passaggi qui sopra.",
+    "Su chatgpt.com apri Plugins, Personal (Personali), fai clic su Add (Aggiungi) e poi su Add custom MCP server (Aggiungi server MCP personalizzato).",
+    "Chiamalo MCPEmails, incolla <code>https://mcpemails.com/api/mcp</code> in Connection (Connessione), scegli OAuth, conferma, fai clic su Create as a plugin (Crea come plugin) e accedi a MCPEmails.",
+    "In una chat scrivi <b>@</b> e scegli MCPEmails. Ripeti il passaggio quando una domanda successiva riguarda la tua posta."
+  ],
+  "docsLink": "Guida completa alla configurazione di ChatGPT",
+  "blogLink": "Come collegare ChatGPT alla tua email",
+  "faqQ": "ChatGPT può leggere la mia posta {provider}?",
+  "faqQMailName": "ChatGPT può leggere la mia casella {provider}?",
+  "faqA": "Sì, una volta che {provider} è collegato a MCPEmails. Su chatgpt.com aggiungi un server MCP personalizzato con l'URL https://mcpemails.com/api/mcp e l'accesso OAuth. Serve un piano a pagamento: la pagina di assistenza di OpenAI indica Business ed Enterprise/Edu per il supporto completo e Pro per gli strumenti in sola lettura. ChatGPT riceve solo l'accesso che approvi, e la tua posta viene letta in tempo reale, mai salvata.",
+  "directorySub": "ChatGPT raggiunge {provider} tramite Any Mailbox, il plugin di MCPEmails nella directory dei plugin di ChatGPT.",
+  "directorySteps": [
+    "Collega {provider} a MCPEmails con i passaggi qui sopra.",
+    "In ChatGPT apri Plugins, trova Any Mailbox nella directory dei plugin e fai clic su Install plugin (Installa plugin), poi su Connect (Collega).",
+    "Accedi a MCPEmails e scegli quali caselle ChatGPT può raggiungere. In una chat scrivi <b>@</b> e scegli Any Mailbox."
+  ],
+  "directoryLink": "Any Mailbox nella directory dei plugin di ChatGPT",
+  "directoryFaqA": "Sì, una volta che {provider} è collegato a MCPEmails. Installa Any Mailbox dalla directory dei plugin di ChatGPT e accedi a MCPEmails. ChatGPT riceve solo l'accesso che approvi, e la tua posta viene letta in tempo reale, mai salvata.",
+  "listedLine": "MCPEmails è presente nella directory dei plugin di ChatGPT come Any Mailbox."
+}

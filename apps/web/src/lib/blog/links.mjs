@@ -17,7 +17,7 @@ import { PATH as LOOKUP_PATH, LOCALES as LOOKUP_LOCALES } from '../tools/email-s
  * and otherwise keeps the English path, which always exists.
  */
 
-const LOCALES = ['nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'];
+const LOCALES = ['nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja', 'it'];
 
 /** Paths outside the URL-localized marketing site: never prefixed. */
 const UNLOCALIZED = /^\/(?:signup|login|dashboard|authorize|auth|api|forgot-password|reset-password|\.well-known)(?:\/|$)/;

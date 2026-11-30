@@ -44,7 +44,7 @@ export const INSTALL_DISPLAY_NAME = 'MCPEmails';
 /** Server id written into client configs: lowercase, as in every snippet we publish. */
 export const INSTALL_SERVER_ID = INSTALL_DISPLAY_NAME.toLowerCase();
 
-const LOCALES = ['en', 'de', 'pt', 'ja', 'fr', 'es', 'nb', 'zh'];
+const LOCALES = ['en', 'de', 'pt', 'ja', 'it', 'fr', 'es', 'nb', 'zh'];
 
 /**
  * Button labels and notes. Product names stay untranslated. Kept here rather
@@ -79,6 +79,13 @@ const COPY = {
     command: 'ターミナルで実行',
     steps: '次の手順に従ってください',
     claudeFreeNote: 'Claude Freeで追加できるカスタムコネクタは1つです。すでに追加している場合は、先にそれを削除してください。',
+  },
+  it: {
+    addTo: (name) => `Aggiungi a ${name}`,
+    installIn: (name) => `Installa in ${name}`,
+    command: 'Esegui questo comando nel terminale',
+    steps: 'Segui questi passaggi',
+    claudeFreeNote: 'Claude Free consente un solo connettore personalizzato. Se ne hai già uno, rimuovilo prima.',
   },
   fr: {
     addTo: (name) => `Ajouter à ${name}`,

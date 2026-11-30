@@ -708,7 +708,94 @@ const JA = {
   },
 };
 
-const UI = { en: EN, nb: NB, es: ES, fr: FR, zh: ZH, de: DE, pt: PT, ja: JA };
+const IT = {
+  hub: {
+    eyebrow: 'Client MCP',
+    title: 'Collega la tua casella a qualsiasi client MCP',
+    lead: 'Un solo server MCP gestito, {count} guide alla configurazione. Scegli il client che usi davvero e segui i passaggi scritti apposta per quel client, non un modello generico.',
+    answer: 'MCPEmails è un server MCP gestito per l\'email. Colleghi una casella di posta una volta, poi incolli un URL nel client in cui lavori già. {oauth} dei {count} client di questa pagina usano il flusso OAuth nel browser e non richiedono nessuna chiave API; gli altri usano una chiave API con scope limitati in un\'intestazione Authorization.',
+    meta: {
+      title: 'Collega l\'email a Claude, ChatGPT e {count} client MCP',
+      description: 'Guide alla configurazione, client per client, del server MCP di MCPEmails: collega una casella vera a Claude, Claude Code, Cursor, VS Code, ChatGPT, n8n e altri.',
+    },
+    genericTitle: 'Il tuo client non è in elenco?',
+    genericSub: 'Funziona qualsiasi client che supporti MCP su Streamable HTTP. L\'endpoint, l\'handshake e il catalogo degli strumenti sono nella documentazione.',
+    genericCta: 'Leggi la documentazione',
+    breadcrumb: 'Client MCP',
+    authOauth: 'OAuth',
+    authKey: 'Chiave API',
+  },
+  page: {
+    // The one-click install in the hero (install-links.mjs), on pages whose client has one.
+    install: {
+      after: '{client} si apre con MCPEmails già inserito. Conferma, poi crea il tuo account e scegli la tua casella nella pagina del browser che segue.',
+      command: 'Oppure esegui questo comando nel terminale',
+      copy: 'Copia',
+      copied: 'Copiato',
+    },
+    breadcrumb: 'Client MCP',
+    ctaPrimary: 'Collega la tua casella',
+    ctaSecondary: 'Leggi la documentazione',
+    endpoint: {
+      title: 'L\'unico valore che ti serve',
+      sub: 'Tutto ciò che trovi in questa pagina serve a inserire questo URL in {client}.',
+      colField: 'Campo',
+      colValue: 'Valore',
+      fieldUrl: 'URL del server MCP',
+      fieldTransport: 'Trasporto',
+      transport: 'Streamable HTTP (MCP 2025-06-18)',
+      fieldAuth: 'Autenticazione',
+      authOauth: 'OAuth 2.1, codice di autorizzazione con PKCE. Nessuna chiave API.',
+      authKey: 'Authorization: Bearer, con una chiave API con scope limitati creata nella tua dashboard.',
+    },
+    how: {
+      eyebrow: 'Configurazione',
+      title: 'Come collegare {client} alla tua casella',
+      sub: 'Quattro passaggi. I primi due sono uguali per tutti i client, gli altri valgono solo per questo.',
+    },
+    config: {
+      title: 'Configurazione',
+      terminal: 'terminal',
+      json: 'json',
+    },
+    gotchas: {
+      eyebrow: 'Prima di iniziare',
+      title: 'Dove si inciampa di solito con {client}',
+    },
+    limits: {
+      title: 'Limiti da conoscere',
+    },
+    faq: {
+      eyebrow: 'FAQ',
+      title: '{client} e l\'email: domande e risposte',
+    },
+    related: {
+      title: 'Configura un altro client',
+      sub: 'La stessa casella, lo stesso URL. Collega tutti i client che vuoi.',
+      link: 'Collega {client}',
+      all: 'Tutte le guide alla configurazione dei client MCP',
+    },
+    guideLink: {
+      intro: 'Documentazione ufficiale di {client} sui server MCP remoti:',
+    },
+    postLink: {
+      intro: 'Preferisci una guida passo passo completa?',
+      claude: 'Come collegare Claude alla tua email',
+      chatgpt: 'Come collegare ChatGPT alla tua email',
+      editors: 'L\'email per gli agenti AI in Cursor, Cline e VS Code',
+    },
+    providers: {
+      intro: 'Non sai quale casella collegare per prima?',
+      label: 'Consulta la tabella di compatibilità dei provider',
+    },
+    connect: {
+      intro: 'Devi collegare una casella specifica?',
+      label: 'Guide alla configurazione per provider',
+    },
+  },
+};
+
+const UI = { en: EN, nb: NB, es: ES, fr: FR, zh: ZH, de: DE, pt: PT, ja: JA, it: IT };
 
 export function clientUi(locale) {
   return UI[locale] ?? EN;

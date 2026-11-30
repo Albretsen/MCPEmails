@@ -409,7 +409,56 @@ const ja = {
   termsLabel: '利用規約',
 };
 
-export const WITHDRAWAL_COPY = { en, nb, es, fr, zh, de, pt, ja };
+const it = {
+  meta: {
+    title: 'Diritto di recesso',
+    description:
+      'Come recedere da un abbonamento MCPEmails o da un pass di 3 mesi entro 14 giorni, il rimborso che ricevi e un modulo tipo di recesso.',
+  },
+  eyebrow: 'Note legali',
+  title: 'Diritto di recesso',
+  lead:
+    "Se sei un consumatore, puoi recedere da un nuovo abbonamento MCPEmails o da un pass di 3 mesi entro 14 giorni, senza indicarne le ragioni. Qui sotto trovi l'informativa formale, seguita da un modulo che puoi copiare.",
+  notice: {
+    h: 'Informativa sul recesso',
+    paras: [
+      'Hai il diritto di recedere dal presente contratto entro 14 giorni, senza indicarne le ragioni.',
+      'Il periodo di recesso scade dopo 14 giorni dal giorno della conclusione del contratto, cioè il giorno in cui hai completato il pagamento.',
+      "Per esercitare il diritto di recesso, devi informarci ({entity}, {address}, {email}) della tua decisione di recedere dal presente contratto tramite una dichiarazione esplicita, ad esempio un'email. Puoi usare il modulo online su {cancelLink} oppure il modulo tipo di recesso qui sotto, ma non è obbligatorio.",
+      'Per rispettare il termine di recesso, è sufficiente che tu invii la comunicazione prima della scadenza del periodo di recesso.',
+    ],
+  },
+  effects: {
+    h: 'Effetti del recesso',
+    paras: [
+      'Se recedi dal presente contratto, ti rimborsiamo tutti i pagamenti che abbiamo ricevuto da te senza indebito ritardo e in ogni caso non oltre 14 giorni dal giorno in cui siamo informati della tua decisione. Usiamo lo stesso mezzo di pagamento che hai usato per la transazione iniziale, salvo che tu abbia espressamente convenuto altrimenti. Il rimborso non comporta alcun costo per te.',
+      "Il tuo piano parte non appena il pagamento è completato, quindi il servizio inizia durante il periodo di recesso. Rimborsiamo comunque per intero, come promettono le sezioni 5.4 e 5.8 dei nostri {terms}: il primo addebito di un abbonamento oppure l'intero pagamento di un pass di 3 mesi. Non ti addebitiamo i giorni in cui hai usato il servizio.",
+    ],
+  },
+  form: {
+    h: 'Modulo tipo di recesso',
+    intro: 'Compila e restituisci questo modulo solo se desideri recedere dal contratto.',
+    lines: [
+      'Destinatario: {entity}, {address}, {email}',
+      'Con la presente comunico il recesso dal mio contratto per la fornitura del seguente servizio: abbonamento MCPEmails (piano: ______) oppure pass di 3 mesi MCPEmails (cancellare la dicitura inutile)',
+      'Ordinato il: ______',
+      'Nome del consumatore: ______',
+      'Indirizzo del consumatore: ______',
+      "Indirizzo email dell'account MCPEmails: ______",
+      'Firma del consumatore (solo se il presente modulo è inviato in versione cartacea): ______',
+      'Data: ______',
+    ],
+  },
+  cancelling: {
+    h: 'Disdire in qualsiasi altro momento',
+    para:
+      "Puoi disdire in qualsiasi momento, entro i 14 giorni o dopo. La disdetta blocca il prossimo rinnovo e il tuo piano resta attivo fino alla fine del periodo che hai già pagato. Disdici dalla dashboard oppure, senza accedere, su {cancelLink}. Un pass di 3 mesi non si rinnova, quindi non c'è nulla da disdire: termina alla data indicata al momento del pagamento e il tuo workspace torna al piano Free.",
+  },
+  cta: 'Recedi online',
+  termsLabel: 'Termini di servizio',
+};
+
+export const WITHDRAWAL_COPY = { en, nb, es, fr, zh, de, pt, ja, it };
 
 export function withdrawalCopy(locale) {
   return WITHDRAWAL_COPY[locale] ?? en;

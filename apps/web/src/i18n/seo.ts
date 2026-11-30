@@ -107,6 +107,7 @@ export const OG_LOCALE: Record<string, string> = {
   de: 'de_DE',
   pt: 'pt_BR',
   ja: 'ja_JP',
+  it: 'it_IT',
 };
 
 /**

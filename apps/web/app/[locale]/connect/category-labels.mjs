@@ -96,6 +96,18 @@ const LABELS = {
     regional: '地域・国際プロバイダー',
     blocked: '制限あり・非対応',
   },
+  it: {
+    generic: 'Qualsiasi casella IMAP',
+    consumer: 'Webmail per privati',
+    privacy: 'Posta attenta alla privacy',
+    business: 'Posta aziendale e gestita',
+    hosting: 'Hosting web con posta',
+    cpanel: 'cPanel e hosting condiviso',
+    selfhost: 'Server di posta in self-hosting',
+    isp: 'Operatori internet',
+    regional: 'Regionali e internazionali',
+    blocked: 'Limitati o non supportati',
+  },
   zh: {
     generic: '任意 IMAP 邮箱',
     consumer: '个人网页邮箱',

@@ -1,0 +1,39 @@
+{
+  "planSummary": {
+    "title": "Il tuo piano: Free",
+    "lead": "Free copre quello che hai appena fatto. Ecco che cosa aggiunge ogni piano quando vuoi di più.",
+    "freeName": "Free",
+    "inboxes": "{count, plural, =1 {# casella} other {Fino a # caselle}}",
+    "freeGrace": "Illimitato fino al {date}",
+    "freeCap": "{cap} azioni email al mese",
+    "noCap": "Azioni email illimitate",
+    "emailSupport": "Assistenza prioritaria via email",
+    "everythingPersonal": "Tutto ciò che offre Personal",
+    "perMonth": "{price}/mese",
+    "perYear": "{price}/anno",
+    "intervalLabel": "Periodo di fatturazione",
+    "monthly": "Mensile",
+    "annual": "Annuale",
+    "recommended": "Consigliato",
+    "choose": "Scegli {plan}",
+    "continueFree": "Continua con Free",
+    "dismiss": "Nascondi il riepilogo dei piani"
+  },
+  "graceNote": {
+    "today": "Hai usato MCPEmails per {days, plural, one {# giorno} other {# giorni}}. Da oggi Free conta le tue azioni email mensili.",
+    "since": "Hai usato MCPEmails per {days, plural, one {# giorno} other {# giorni}}. Dal {date} Free conta le tue azioni email mensili.",
+    "seeUsage": "Vedi l'utilizzo",
+    "dismiss": "Ignora"
+  },
+  "meter": {
+    "level50": "Hai usato metà delle {cap} azioni email di questo mese. Il conteggio si azzera il {date}.",
+    "level80": "{used} azioni email su {cap} usate questo mese. Il conteggio si azzera il {date}. Con Personal il limite mensile non c'è.",
+    "level100": "Tutte le {cap} azioni email sono state usate. Letture e scritture vengono rifiutate fino al {date}. Con Personal il limite mensile non c'è.",
+    "seePlans": "Vedi i piani"
+  },
+  "multiInbox": {
+    "title": "Collega l'altra tua casella",
+    "desc": "Hai anche un altro Gmail, iCloud o Outlook? Collegalo e la tua AI lavora su entrambe le caselle da un'unica chat.",
+    "descUpgrade": "Hai anche un altro Gmail, iCloud o Outlook? La tua AI può lavorare su entrambe le caselle da un'unica chat. Per una seconda casella serve un piano a pagamento."
+  }
+}

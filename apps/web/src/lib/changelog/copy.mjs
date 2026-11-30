@@ -115,6 +115,18 @@ const COPY = {
     kinds: { added: '新規', improved: '改善', fixed: '修正', changed: '変更' },
     footnote: '抜けている項目や不具合がありましたら、こちらまでご連絡ください：',
   },
+  it: {
+    meta: {
+      title: 'Novità',
+      description:
+        'Tutto ciò che è stato rilasciato in MCPEmails, dal più recente: nuove funzionalità, correzioni per i provider e modifiche a prezzi e fatturazione, con la data di rilascio di ciascuna.',
+    },
+    eyebrow: 'Novità',
+    title: 'Che cosa abbiamo rilasciato',
+    lead: 'Ogni modifica visibile agli utenti, dalla più recente, con la data in cui è andata online. Il lavoro interno resta fuori.',
+    kinds: { added: 'Nuovo', improved: 'Migliorato', fixed: 'Corretto', changed: 'Modificato' },
+    footnote: 'Manca qualcosa o qualcosa non funziona? Scrivi a',
+  },
 };
 
 /** Chrome copy for a locale, falling back to English for anything unknown. */

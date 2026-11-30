@@ -12,7 +12,8 @@ import type Stripe from 'stripe';
  * label follows `locale` and nothing else, and under 'de' Stripe renders
  * "Zahlungspflichtig abonnieren", the wording §312j BGB asks for on the
  * button that commits a consumer to pay. French, Spanish, Portuguese,
- * Japanese and Norwegian followed on 2026-11-10: French and Spanish pricing
+ * Japanese and Norwegian followed on 2026-11-10 (Italian on 2026-11-30, with
+ * the /it locale): French and Spanish pricing
  * readers started checkout far less often than English ones, and every one of
  * their sessions, shown in English and USD, had expired. A page in the
  * buyer's language next to the price beats one voice across English product
@@ -34,6 +35,7 @@ export const CHECKOUT_LOCALES = {
   es: 'es',
   pt: 'pt-BR',
   ja: 'ja',
+  it: 'it',
   nb: 'nb',
 } as const satisfies Record<string, Stripe.Checkout.SessionCreateParams.Locale>;
 
