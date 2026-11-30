@@ -1042,7 +1042,7 @@ export const PROVIDERS = [
     // the vendor pages behind this article could not be re-read on 2026-11-11,
     // and smtp.frontier.com still greets nobody on 465. IMAP re-probed fine.
     slug: "frontier",
-    wave: 14,
+    wave: 15,
     name: "Frontier",
     category: "isp",
     domain: "frontier.com",
@@ -1994,6 +1994,171 @@ export const PROVIDERS = [
     smtp: {"host": "smtp.serviciodecorreo.es", "port": 465, "security": "tls"},
     evidence: {"verifiedOn": "2026-11-11", "reachable": true, "authMechs": ["PLAIN"], "saslIr": true, "move": false, "idle": true, "uidplus": true, "specialUse": false, "banner": "* OK IMAP4 ready", "smtpAuthMechs": ["PLAIN", "LOGIN"], "smtpStarttls": false, "smtpMaxSize": "51200000"},
     locales: ["en", "nb", "es", "fr"],
+  },
+  // ---------------------------------------------------------------------------
+  // Wave 14: Japanese carriers, ISPs and web hosts researched on each vendor's
+  // own help pages (cited in the article's `_sources`) and probed on 2026-11-30
+  // the same way as the rest of the registry. docomo, SoftBank, So-net and plala
+  // already had a host preset and a fix hint (2026-11-04); this gives them pages.
+  // ---------------------------------------------------------------------------
+  {
+    // docomo mail. The login is the ID shown in My docomo, not the address, and
+    // the password is the IMAP専用パスワード. The hosts lack secure renegotiation
+    // (email/legacy-tls.ts); iPhone and iPad are documented on imap2.spmode.ne.jp.
+    slug: "docomo",
+    wave: 14,
+    name: "docomo Mail",
+    category: "isp",
+    domain: "docomo.ne.jp",
+    hostPattern: "shared",
+    status: "supported",
+    source: "vendor+probe",
+    imap: {"host": "imap.spmode.ne.jp", "port": 993, "security": "tls"},
+    smtp: {"host": "smtp.spmode.ne.jp", "port": 465, "security": "tls"},
+    evidence: {"verifiedOn": "2026-11-30", "reachable": true, "authMechs": ["LOGIN"], "saslIr": false, "move": false, "idle": true, "uidplus": true, "specialUse": false, "banner": "* OK .", "smtpAuthMechs": ["LOGIN", "PLAIN"], "smtpStarttls": false, "smtpMaxSize": "15727616"},
+    locales: ["en", "nb", "es", "fr", "ja"],
+  },
+  {
+    // au mail (@au.com, @ezweb.ne.jp). au shows the servers, a fixed username and
+    // a generated password only on the signed-in メール設定情報 screen, so the hosts
+    // here rest on the probe; 587 with STARTTLS answered as well as 465.
+    slug: "au",
+    wave: 14,
+    name: "au Mail",
+    category: "isp",
+    domain: "au.com",
+    hostPattern: "shared",
+    status: "supported",
+    source: "vendor+probe",
+    imap: {"host": "imap.ezweb.ne.jp", "port": 993, "security": "tls"},
+    smtp: {"host": "smtp.ezweb.ne.jp", "port": 465, "security": "tls"},
+    evidence: {"verifiedOn": "2026-11-30", "reachable": true, "authMechs": ["CRAM-MD5", "PLAIN"], "saslIr": true, "move": false, "idle": false, "uidplus": true, "specialUse": false, "banner": "* OK [CAPABILITY IMAP4rev1 XAPPLEPUSHSERVICE UIDPLUS SASL-IR AUTH=PLAIN AUTH=CRAM-MD5] Au_mail IMAP4rev1", "smtpAuthMechs": ["PLAIN", "LOGIN", "CRAM-MD5"], "smtpStarttls": false, "smtpMaxSize": "3145728"},
+    locales: ["en", "nb", "es", "fr", "ja"],
+  },
+  {
+    // SoftBank Eメール(i), the @i.softbank.jp mailbox. S!メール (MMS) on
+    // @softbank.ne.jp is a separate mailbox on imap/smtp.softbank.ne.jp, covered
+    // in the page copy. The IMAP server advertises no AUTH= mechanism at all.
+    slug: "softbank",
+    wave: 14,
+    name: "SoftBank",
+    category: "isp",
+    domain: "i.softbank.jp",
+    hostPattern: "shared",
+    status: "supported",
+    source: "vendor+probe",
+    imap: {"host": "imap.softbank.jp", "port": 993, "security": "tls"},
+    smtp: {"host": "smtp.softbank.jp", "port": 465, "security": "tls"},
+    evidence: {"verifiedOn": "2026-11-30", "reachable": true, "authMechs": [], "saslIr": false, "move": false, "idle": false, "uidplus": true, "specialUse": false, "banner": "* OK IMAP4", "smtpAuthMechs": ["LOGIN", "PLAIN"], "smtpStarttls": false, "smtpMaxSize": "4310016"},
+    locales: ["en", "nb", "es", "fr", "ja"],
+  },
+  {
+    // So-net. IMAP is the paid IMAPサービス option, per mail account. Sending is
+    // mail.so-net.ne.jp on 587 STARTTLS; 465 did not answer.
+    slug: "so-net",
+    wave: 14,
+    name: "So-net",
+    category: "isp",
+    domain: "so-net.ne.jp",
+    hostPattern: "shared",
+    status: "supported",
+    source: "vendor+probe",
+    imap: {"host": "imap.so-net.ne.jp", "port": 993, "security": "tls"},
+    smtp: {"host": "mail.so-net.ne.jp", "port": 587, "security": "starttls"},
+    evidence: {"verifiedOn": "2026-11-30", "reachable": true, "authMechs": ["PLAIN"], "saslIr": true, "move": false, "idle": true, "uidplus": false, "specialUse": false, "banner": "* OK [CAPABILITY IMAP4rev1 SASL-IR LOGIN-REFERRALS ID ENABLE IDLE LITERAL+ AUTH=PLAIN] IMAP Ready.", "smtpAuthMechs": ["PLAIN", "LOGIN"], "smtpStarttls": true, "smtpMaxSize": "104857600"},
+    locales: ["en", "nb", "es", "fr", "ja"],
+  },
+  {
+    // plala. IMAP has to be switched on in ぷららWebメール (IMAP・SSL設定) first.
+    slug: "plala",
+    wave: 14,
+    name: "plala",
+    category: "isp",
+    domain: "plala.or.jp",
+    hostPattern: "shared",
+    status: "supported",
+    source: "vendor+probe",
+    imap: {"host": "imap.plala.or.jp", "port": 993, "security": "tls"},
+    smtp: {"host": "secure.plala.or.jp", "port": 465, "security": "tls"},
+    evidence: {"verifiedOn": "2026-11-30", "reachable": true, "authMechs": ["PLAIN"], "saslIr": true, "move": false, "idle": true, "uidplus": false, "specialUse": false, "banner": "* OK [CAPABILITY IMAP4rev1 SASL-IR LOGIN-REFERRALS ID ENABLE IDLE LITERAL+ AUTH=PLAIN] IMAP Ready.", "smtpAuthMechs": ["PLAIN", "LOGIN"], "smtpStarttls": false, "smtpMaxSize": "104857600"},
+    locales: ["en", "nb", "es", "fr", "ja"],
+  },
+  {
+    // eo (Optage). The default 200 MB mailbox deletes mail after 60 days.
+    slug: "eonet",
+    wave: 14,
+    name: "eo Mail",
+    category: "isp",
+    domain: "eonet.ne.jp",
+    hostPattern: "shared",
+    status: "supported",
+    source: "vendor+probe",
+    imap: {"host": "imaps.eonet.ne.jp", "port": 993, "security": "tls"},
+    smtp: {"host": "smtps.eonet.ne.jp", "port": 465, "security": "tls"},
+    evidence: {"verifiedOn": "2026-11-30", "reachable": true, "authMechs": ["LOGIN"], "saslIr": false, "move": false, "idle": false, "uidplus": true, "specialUse": false, "banner": "* OK IMAP4 ready", "smtpAuthMechs": ["PLAIN", "LOGIN"], "smtpStarttls": false, "smtpMaxSize": "104857600"},
+    locales: ["en", "nb", "es", "fr", "ja"],
+  },
+  {
+    // J:COM NET. @jcom.home.ne.jp addresses use the same jcom.zaq.ne.jp servers.
+    slug: "jcom",
+    wave: 14,
+    name: "J:COM",
+    category: "isp",
+    domain: "jcom.zaq.ne.jp",
+    hostPattern: "shared",
+    status: "supported",
+    source: "vendor+probe",
+    imap: {"host": "imap.jcom.zaq.ne.jp", "port": 993, "security": "tls"},
+    smtp: {"host": "smtpa.jcom.zaq.ne.jp", "port": 465, "security": "tls"},
+    evidence: {"verifiedOn": "2026-11-30", "reachable": true, "authMechs": [], "saslIr": false, "move": true, "idle": false, "uidplus": true, "specialUse": false, "banner": "* OK IMAP4 server", "smtpAuthMechs": ["LOGIN", "PLAIN"], "smtpStarttls": false, "smtpMaxSize": "26214400"},
+    locales: ["en", "nb", "es", "fr", "ja"],
+  },
+  {
+    // Xserver. The mail host is the account's own server, sv***.xserver.jp, so
+    // there is no shared name to probe or prefill.
+    slug: "xserver",
+    wave: 14,
+    name: "Xserver",
+    category: "hosting",
+    domain: "xserver.ne.jp",
+    hostPattern: "own-domain",
+    status: "supported",
+    source: "pattern",
+    imap: null,
+    smtp: null,
+    evidence: {"verifiedOn": "2026-11-30", "reachable": false, "authMechs": [], "saslIr": null, "move": null, "idle": null, "uidplus": null, "specialUse": null, "banner": null, "smtpAuthMechs": [], "smtpStarttls": null, "smtpMaxSize": null},
+    locales: ["en", "nb", "es", "fr", "ja"],
+  },
+  {
+    // さくらのレンタルサーバ and さくらのメールボックス. The mail host is the
+    // customer's 初期ドメイン (〇〇.sakura.ne.jp), so nothing to probe or prefill.
+    slug: "sakura",
+    wave: 14,
+    name: "Sakura Internet",
+    category: "hosting",
+    domain: "sakura.ad.jp",
+    hostPattern: "own-domain",
+    status: "supported",
+    source: "pattern",
+    imap: null,
+    smtp: null,
+    evidence: {"verifiedOn": "2026-11-30", "reachable": false, "authMechs": [], "saslIr": null, "move": null, "idle": null, "uidplus": null, "specialUse": null, "banner": null, "smtpAuthMechs": [], "smtpStarttls": null, "smtpMaxSize": null},
+    locales: ["en", "nb", "es", "fr", "ja"],
+  },
+  {
+    // ロリポップ！レンタルサーバー. One host pair for every customer domain.
+    slug: "lolipop",
+    wave: 14,
+    name: "Lolipop",
+    category: "hosting",
+    domain: "lolipop.jp",
+    hostPattern: "shared",
+    status: "supported",
+    source: "vendor+probe",
+    imap: {"host": "imap.lolipop.jp", "port": 993, "security": "tls"},
+    smtp: {"host": "smtp.lolipop.jp", "port": 465, "security": "tls"},
+    evidence: {"verifiedOn": "2026-11-30", "reachable": true, "authMechs": ["CRAM-MD5", "LOGIN", "PLAIN"], "saslIr": false, "move": false, "idle": true, "uidplus": true, "specialUse": false, "banner": "* OK IMAP4 ready", "smtpAuthMechs": ["PLAIN", "LOGIN", "CRAM-MD5"], "smtpStarttls": false, "smtpMaxSize": "104857600"},
+    locales: ["en", "nb", "es", "fr", "ja"],
   },
 ];
 

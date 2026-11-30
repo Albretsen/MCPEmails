@@ -17,20 +17,20 @@
     "eyebrow": "Yahoo!メール + AI",
     "titleLine1": "Yahoo!メール（Yahoo! JAPAN）をClaudeに接続、",
     "titleLine2": "そしてCursor、ChatGPT、あらゆるMCPクライアントにも",
-    "lead": "AIエージェントに本物のyahoo.co.jpの受信トレイを渡せます。Yahoo! JAPAN公式サービス以外からのアクセスを有効にすれば、ふだんのYahoo! JAPAN IDのパスワードだけで、IMAP経由でメールの閲覧、検索、送信、返信、予約送信、整理ができます。",
-    "answer": "Claudeは自力ではYahoo!メールに届きません。MCPEmailsはホスト型のMCPサーバーで、imap.mail.yahoo.co.jpのポート993にIMAPで接続し、Yahoo! JAPAN IDのパスワードで認証するので、Claude、Cursor、どのMCPクライアントからでもそのメールの閲覧、検索、送信、整理ができます。Yahoo! JAPANは米国Yahooのyahoo.comとは別の会社で、メールの基盤も別です。アプリ パスワードはなく、yahoo.com向けの手順は当てはまりません。代わりに必要なのは、Yahoo!メールの設定ページ1つで、Yahoo! JAPAN公式サービス以外からのアクセスを許可し、IMAPとSMTPを有効にしておくことです。それまでは、正しいパスワードでも拒否されます。受信トレイ1つはずっと無料です。",
+    "lead": "AIエージェントに、ふだん使っているyahoo.co.jpの受信トレイをそのまま任せられます。Yahoo! JAPAN公式サービス以外からのアクセスを有効にすれば、ふだんのYahoo! JAPAN IDのパスワードだけで、IMAP経由でメールの閲覧、検索、送信、返信、予約送信、整理ができます。",
+    "answer": "Claude単体ではYahoo!メールにアクセスできません。MCPEmailsはホスト型のMCPサーバーで、imap.mail.yahoo.co.jpのポート993にIMAPで接続し、Yahoo! JAPAN IDのパスワードで認証するので、Claude、Cursor、その他のMCPクライアントからメールの閲覧、検索、送信、整理ができます。Yahoo! JAPANは米国Yahooのyahoo.comとは別の会社で、メールの基盤も別です。アプリ パスワードはなく、yahoo.com向けの手順は当てはまりません。代わりに必要なのは、Yahoo!メールの設定ページ1つで、Yahoo! JAPAN公式サービス以外からのアクセスを許可し、IMAPとSMTPを有効にしておくことです。それまでは、正しいパスワードでも拒否されます。受信トレイ1つはずっと無料です。",
     "meta0": "受信トレイ1つはずっと無料",
     "meta1": "Yahoo! JAPAN IDのパスワード、先にIMAPを有効化",
     "meta2": "メールはその場で取得、保存はしません"
   },
   "method": {
     "title": "Yahoo!メールの接続方法：IMAP、アクセス設定の切り替え、そしてIDのパスワード",
-    "body": "Yahoo! JAPANはIMAPを<code>imap.mail.yahoo.co.jp</code>のポート993、SMTPを<code>smtp.mail.yahoo.co.jp</code>のポート465、どちらもSSLで文書化しており、サーバー名は小文字で入力するよう案内しています。ユーザー名は使いたいメールアドレスまたはYahoo! JAPAN ID、パスワードは<b>Yahoo! JAPAN IDのパスワード</b>、つまりウェブでログインするときと同じものです。生成すべきアプリ パスワードはありません。Yahoo! JAPANが代わりに求めるのは許可です。メール設定の<b>IMAP/POP/SMTPアクセス</b>ページで、Yahoo! JAPAN公式サービス以外からのアクセスを許可し、IMAPとSMTPをそれぞれ利用する設定にしておく必要があります。Yahoo! JAPANのヘルプには、パスキーやSMSなどパスワードなしでログインしているアカウントは、外部のメールアプリを使う前にパスワードを設定する必要があるとも書かれています。このページは@yahoo.co.jpと@ymail.ne.jpのアドレス向けです。@yahoo.comのアドレスはYahoo Mailという別のサービスで、専用のページがあります。"
+    "body": "Yahoo! JAPANの案内では、IMAPは<code>imap.mail.yahoo.co.jp</code>のポート993、SMTPは<code>smtp.mail.yahoo.co.jp</code>のポート465で、どちらもSSLです。サーバー名は小文字で入力するよう案内されています。ユーザー名は使いたいメールアドレスまたはYahoo! JAPAN ID、パスワードは<b>Yahoo! JAPAN IDのパスワード</b>、つまりウェブでログインするときと同じものです。アプリ パスワードを発行する必要はありません。代わりに必要なのは、アクセスの許可です。メール設定の<b>IMAP/POP/SMTPアクセス</b>ページで、Yahoo! JAPAN公式サービス以外からのアクセスを許可し、IMAPとSMTPをそれぞれ利用する設定にしておく必要があります。Yahoo! JAPANのヘルプには、パスキーやSMSなどパスワードなしでログインしているアカウントは、外部のメールアプリを使う前にパスワードを設定する必要があるとも書かれています。このページは@yahoo.co.jpと@ymail.ne.jpのアドレス向けです。@yahoo.comのアドレスはYahoo Mailという別のサービスで、専用のページがあります。"
   },
   "setup": [
     {
       "h": "MCPEmailsの無料アカウントを作成する",
-      "p": "mcpemails.comで新規登録します。Freeプランでは受信トレイ1つをずっと接続でき、カードは不要です。そのまま開いておいてください。Yahoo! JAPAN側の作業は1分ほどです。"
+      "p": "mcpemails.comで新規登録します。Freeプランでは受信トレイ1つをずっと接続でき、カードは不要です。画面は開いたままにしておいてください。Yahoo! JAPAN側の準備は数分で終わります。"
     },
     {
       "h": "Yahoo! JAPAN以外からのアクセスを許可し、IMAPとSMTPを有効にする",
@@ -38,17 +38,17 @@
     },
     {
       "h": "MCPEmailsにメールアドレスとYahoo! JAPAN IDのパスワードを入力する",
-      "p": "IMAP / SMTPを選び、@yahoo.co.jpのアドレスとYahoo! JAPAN IDのパスワードを入力します。ホストとポートはあらかじめ入力済みで、実際のTLS接続で確認したものです。アドレスが拒否されたら、ユーザー名欄にYahoo! JAPAN IDを入れて試してください。Yahoo! JAPANが案内しているもう1つの形式です。"
+      "p": "IMAP / SMTPを選び、@yahoo.co.jpのアドレスとYahoo! JAPAN IDのパスワードを入力します。ホストとポートは入力済みで、実際のTLS接続で確認した値です。アドレスが拒否されたら、ユーザー名欄にYahoo! JAPAN IDを入れて試してください。Yahoo! JAPANが案内しているもう1つの形式です。"
     },
     {
       "h": "MCP URLをAIクライアントに貼り付ける",
-      "p": "https://mcpemails.com/api/mcpをClaude、Cursor、ChatGPTに貼り付けて認可すれば、エージェントがYahoo! JAPANのメールボックスの閲覧、検索、送信、返信、転送、予約送信、整理をできるようになります。"
+      "p": "https://mcpemails.com/api/mcpをClaude、Cursor、ChatGPTに貼り付けて認可すれば、エージェントがYahoo!メールの閲覧、検索、送信、返信、転送、予約送信、整理をできるようになります。"
     }
   ],
   "gotchas": [
     {
-      "h": "Yahoo! JAPANはYahooではなく、yahoo.comのアプリ パスワードはここでは何の役にも立ちません",
-      "p": "Yahoo! JAPANは<code>yahoo.co.jp</code>のもとで独自のサーバー上に独自のメールサービスを運営しており、yahoo.comを提供するYahoo Mailとは別物です。ホストも設定ページもメールクライアント向けのルールも異なります。Yahoo Mailはアカウントのパスワードを拒否してアプリ パスワードを要求しますが、Yahoo! JAPANにはアプリ パスワードそのものがなく、アクセスを有効にすれば通常のIDのパスワードを受け付けます。yahoo.com向けに書かれた手順は、私たちのYahoo Mailのページも含めて、Yahoo! JAPANのアカウントには存在しない設定ページへ案内してしまいます。@yahoo.co.jpと@ymail.ne.jpにはこのページを、@yahoo.comにはYahoo Mailのページを使ってください。"
+      "h": "Yahoo! JAPANはYahooではなく、yahoo.comのアプリ パスワードはここでは使えません",
+      "p": "Yahoo! JAPANは<code>yahoo.co.jp</code>のもとで独自のサーバー上に独自のメールサービスを運営しており、yahoo.comを提供するYahoo Mailとは別物です。ホストも設定ページもメールクライアント向けのルールも異なります。Yahoo Mailはアカウントのパスワードを拒否してアプリ パスワードを要求しますが、Yahoo! JAPANにはアプリ パスワードそのものがなく、アクセスを有効にすれば通常のIDのパスワードを受け付けます。yahoo.com向けに書かれた手順は、当サイトのYahoo Mailのページも含めて、Yahoo! JAPANのアカウントには存在しない設定ページへ案内してしまいます。@yahoo.co.jpと@ymail.ne.jpにはこのページを、@yahoo.comにはYahoo Mailのページを使ってください。"
     },
     {
       "h": "ログインが拒否される原因は、たいていパスワードではなくアクセス設定です",
@@ -56,7 +56,7 @@
     },
     {
       "h": "Yahoo! JAPANはこの使い方を勧めておらず、そう明言しています",
-      "p": "これらの設定を説明しているヘルプ記事には、POP、IMAP、SMTPでのパスワード認証にはアカウント乗っ取りのリスクがあること、代わりにウェブ版やアプリ版のYahoo!メールを推奨すること、不要になったらメールアプリからのアクセスを無効にすることが書かれています。それがYahoo! JAPANの立場であり、この接続に頼る前に知っておく価値があります。MCPEmails側では保存した認証情報を暗号化しており、Yahoo! JAPANで設定を無効にすれば先方の側で接続が即座に切れるので、それが取り消しの最短の方法です。"
+      "p": "これらの設定を説明しているヘルプ記事には、POP、IMAP、SMTPでのパスワード認証にはアカウント乗っ取りのリスクがあること、代わりにウェブ版やアプリ版のYahoo!メールを推奨すること、不要になったらメールアプリからのアクセスを無効にすることが書かれています。これがYahoo! JAPANの方針です。この接続を使う前に知っておいてください。MCPEmails側では保存した認証情報を暗号化しており、Yahoo! JAPANで設定を無効にすればYahoo! JAPAN側で接続がすぐに切れます。接続を止めるにはこれがいちばん早い方法です。"
     },
     {
       "h": "MOVEもIDLEもSPECIAL-USEもないため、フォルダーは名前で照合されます",
@@ -70,12 +70,12 @@
   ],
   "faq": [
     {
-      "q": "ClaudeはYahoo!メール（Yahoo! JAPAN）で使えますか？",
-      "a": "単体では使えません。Claudeに内蔵のYahoo! JAPANコネクタはなく、自力でIMAP接続を開くこともできません。MCPEmailsのようなMCPサーバーをIMAP経由でメールボックスに接続すると、Claudeがメールの閲覧、検索、送信、返信、転送、予約送信、整理をできるようになり、同じ接続がCursor、ChatGPT、その他のMCPクライアントからも使えます。"
+      "q": "ClaudeでYahoo!メールは使えますか？",
+      "a": "Claude単体では使えません。ClaudeにはYahoo! JAPAN用のコネクタが内蔵されておらず、自分でIMAP接続を開くこともできません。MCPEmailsのようなMCPサーバーをIMAPでメールボックスにつなぐと、Claudeからメールの閲覧、検索、送信、返信、転送、予約送信、整理ができるようになります。同じ接続はCursor、ChatGPT、その他のMCPクライアントからも使えます。"
     },
     {
-      "q": "Yahoo!メールのIMAPとSMTPの設定は何ですか？",
-      "a": "IMAPはimap.mail.yahoo.co.jpのポート993、SSLです。SMTPはsmtp.mail.yahoo.co.jpのポート465、SSLです。ユーザー名はyahoo.co.jpのアドレスまたはYahoo! JAPAN ID、パスワードはYahoo! JAPAN IDのパスワードです。両方のホストは、このページに表示された日付に実際のTLS接続で確認しました。"
+      "q": "Yahoo!メールのIMAP・SMTPの設定値は？",
+      "a": "IMAPはimap.mail.yahoo.co.jpのポート993、SSLです。SMTPはsmtp.mail.yahoo.co.jpのポート465、SSLです。ユーザー名はyahoo.co.jpのアドレスまたはYahoo! JAPAN ID、パスワードはYahoo! JAPAN IDのパスワードです。両方のホストは、このページに記載の日付に実際のTLS接続で確認しています。"
     },
     {
       "q": "メールアプリでYahoo! JAPANのパスワードが拒否されるのはなぜですか？",
@@ -90,13 +90,13 @@
       "a": "できます。ymail.ne.jpはYahoo! JAPANのアドレスで、yahoo.co.jpと同じサーバー、同じ設定ページ、同じYahoo! JAPAN IDのパスワードを使います。"
     },
     {
-      "q": "私のYahoo!メールはそちらのサーバーに保存されますか？",
-      "a": "保存されません。メッセージはリクエストごとにYahoo! JAPANからIMAPでその場で取得し、AIクライアントに渡します。認証情報は保存時に暗号化され、メッセージ本文は保持しません。Yahoo! JAPANの設定でメールアプリからのアクセスを無効にすれば、先方の側で接続がすぐに終了します。"
+      "q": "Yahoo!メールはMCPEmailsのサーバーに保存されますか？",
+      "a": "保存されません。メッセージはリクエストのたびにYahoo! JAPANからIMAPで取得し、AIクライアントに渡します。認証情報は暗号化して保存し、メッセージ本文は保持しません。Yahoo! JAPANの設定でメールアプリからのアクセスを無効にすれば、Yahoo! JAPAN側で接続がすぐに切れます。"
     }
   ],
   "ctaBand": {
-    "title": "AIにYahoo! JAPANの受信トレイを渡す",
-    "sub": "アクセスを有効にすれば、Yahoo!メールを数分で接続。受信トレイ1つはずっと無料、カード不要。"
+    "title": "AIにYahoo!メールの受信トレイを任せる",
+    "sub": "アクセスを有効にすれば、Yahoo!メールを数分で接続できます。受信トレイ1つはずっと無料、カード不要。"
   },
   "seeAlso": {
     "intro": "@yahoo.comのアドレスをお使いですか？",

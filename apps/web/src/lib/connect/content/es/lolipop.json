@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "https://lolipop.jp/manual/mail/w-outlook-new/",
+    "https://lolipop.jp/manual/mail/gmail/"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "La メールパスワード de la dirección, en la ユーザー専用ページ de Lolipop",
+    "helpUrl": "https://lolipop.jp/manual/mail/w-outlook-new/",
+    "usernameForm": "Tu dirección de correo. Los manuales de Lolipop te hacen introducir la dirección de correo, que su pantalla de ajustes de correo indica como メールアカウント.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Correo de Lolipop en Claude: IMAP en imap.lolipop.jp",
+    "description": "Conecta el correo de ロリポップ！レンタルサーバー a Claude o clientes MCP en imap.lolipop.jp:993. Todos los dominios usan los mismos servidores y la メールパスワード."
+  },
+  "hero": {
+    "eyebrow": "Lolipop + IA",
+    "titleLine1": "Conecta el correo de Lolipop a Claude,",
+    "titleLine2": "Cursor, ChatGPT y cualquier cliente MCP",
+    "lead": "Dale a tu agente de IA el buzón que alojas en Lolipop. Lee, busca, envía, responde, programa y organiza el correo de tu propio dominio por IMAP, con un par de servidores que comparten todos los clientes.",
+    "answer": "Claude no puede acceder por sí solo a un buzón de Lolipop. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en imap.lolipop.jp en el puerto 993, autenticándose con la dirección de correo y su メールパスワード, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. A diferencia de la mayoría de las empresas de alojamiento web, Lolipop hace que todos usen los mismos nombres de servidor, sea cual sea el dominio de la dirección de correo. La contraseña se define por dirección de correo y se puede consultar en la ユーザー専用ページ. Una bandeja es gratis, para siempre.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "メールパスワード, mismos servidores para todos los dominios",
+    "meta2": "El correo se obtiene en vivo, nunca se almacena"
+  },
+  "method": {
+    "title": "Cómo se conecta el correo de Lolipop: servidores compartidos y una contraseña por dirección",
+    "body": "Para todos los buzones, los manuales de Lolipop dan <code>imap.lolipop.jp</code> en el puerto 993 para recibir y <code>smtp.lolipop.jp</code> en el puerto 465 para enviar, ambos con SSL/TLS. El usuario es la dirección de correo y la contraseña es la <b>メールパスワード</b> definida para esa dirección. Lolipop dice que los datos que tienes que introducir se pueden consultar en la ユーザー専用ページ, en <b>メール設定／ロリポップ！webメーラー</b>, dentro de <b>メール設定</b>. Antes de iniciar sesión, el servidor IMAP anuncia <code>PLAIN</code>, <code>LOGIN</code> y <code>CRAM-MD5</code> como métodos de inicio de sesión, y también <code>IDLE</code>."
+  },
+  "setup": [
+    {
+      "h": "Crea tu cuenta gratis en MCPEmails",
+      "p": "Regístrate en mcpemails.com. El plan gratuito conecta una bandeja para siempre y no pide tarjeta. Deja la pestaña abierta; la parte de Lolipop lleva unos minutos."
+    },
+    {
+      "h": "Consulta la contraseña de correo en la página de usuario",
+      "p": "Entra en la ユーザー専用ページ de Lolipop, abre <b>メール設定／ロリポップ！webメーラー</b> y ve a <b>メール設定</b>. Ahí se pueden consultar los datos que tienes que introducir, como la <b>メールパスワード</b> y los nombres de los servidores."
+    },
+    {
+      "h": "Introduce la dirección de correo y la contraseña de correo en MCPEmails",
+      "p": "Elige IMAP / SMTP, introduce la dirección de correo completa y pega la メールパスワード. Si los servidores no se rellenan automáticamente, introduce imap.lolipop.jp y smtp.lolipop.jp. Ambos se confirmaron con una conexión TLS real."
+    },
+    {
+      "h": "Pega la URL MCP en tu cliente de IA",
+      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de Lolipop."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "El nombre del servidor no es tu propio dominio",
+      "p": "Una dirección de correo de Lolipop está en tu propio dominio, pero los servidores de correo no. Los manuales dan a todos <code>imap.lolipop.jp</code> y <code>smtp.lolipop.jp</code>. El certificado de esos servidores está emitido para nombres de lolipop.jp, así que un nombre como mail.tudominio puede no superar la verificación TLS aunque resuelva. Introduce los nombres de servidor de Lolipop tal cual."
+    },
+    {
+      "h": "La contraseña pertenece a la dirección de correo, no a tu acceso a Lolipop",
+      "p": "Cada dirección de correo tiene su propia <b>メールパスワード</b>. Es distinta de la contraseña con la que entras en la ユーザー専用ページ, y si introduces esa, el servidor de correo la rechaza con un error de autenticación corriente. Consulta la contraseña de correo en <b>メール設定</b>, o define una nueva ahí."
+    },
+    {
+      "h": "Admite IDLE, pero no MOVE",
+      "p": "Antes de iniciar sesión, <code>imap.lolipop.jp</code> anuncia <code>IDLE</code>, <code>UIDPLUS</code> y <code>QUOTA</code>, pero no <code>MOVE</code> ni <code>SPECIAL-USE</code>. Por eso mover un mensaje se ejecuta como una copia, una marca y un expunge, y las carpetas de enviados, borradores y papelera se encuentran por su nombre y no por una función que declare el servidor. Si un agente archiva algo en la carpeta equivocada, nombra la carpeta en tu instrucción."
+    }
+  ],
+  "limits": [
+    "El servidor no anuncia MOVE, así que mover un mensaje no es atómico. Si la conexión se corta a mitad de la operación, un mensaje puede estar brevemente en dos carpetas.",
+    "No hay contraseña de aplicación ni OAuth, así que la credencial guardada es la メールパスワード. Si la cambias en la página de usuario, el buzón se desconecta hasta que introduzcas la nueva."
+  ],
+  "faq": [
+    {
+      "q": "¿Funciona Claude con el correo de Lolipop?",
+      "a": "No por sí solo. Claude no tiene un conector integrado para Lolipop y no puede abrir una conexión IMAP por sí mismo. Conectar un servidor MCP como MCPEmails al buzón por IMAP le da a Claude acceso para leer, buscar, enviar, responder, reenviar, programar y organizar, y la misma conexión funciona desde Cursor, ChatGPT y otros clientes MCP."
+    },
+    {
+      "q": "¿Cuáles son los ajustes IMAP y SMTP de Lolipop?",
+      "a": "IMAP es imap.lolipop.jp en el puerto 993 con SSL/TLS. SMTP es smtp.lolipop.jp en el puerto 465 con SSL/TLS. El usuario es la dirección de correo y la contraseña es su メールパスワード. Ambos servidores se confirmaron con una conexión TLS real en la fecha que figura en esta página."
+    },
+    {
+      "q": "¿Uso mi propio dominio como nombre del servidor de correo?",
+      "a": "No. Los manuales de Lolipop dan imap.lolipop.jp y smtp.lolipop.jp para todos los buzones, sea cual sea el dominio de la dirección de correo."
+    },
+    {
+      "q": "¿Dónde encuentro la contraseña de correo de Lolipop?",
+      "a": "En la ユーザー専用ページ, en メール設定／ロリポップ！webメーラー y luego メール設定. Se define por dirección de correo y es distinta de la contraseña de la propia página de usuario."
+    },
+    {
+      "q": "¿Se almacena mi correo de Lolipop en sus servidores?",
+      "a": "No. Los mensajes se obtienen en vivo de Lolipop por IMAP en cada solicitud y se pasan a tu cliente de IA. Las credenciales se cifran en reposo y el cuerpo de los mensajes no se conserva."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a tu IA un buzón de Lolipop",
+    "sub": "Conecta tu correo de Lolipop en minutos con los servidores que comparten todos los buzones de Lolipop. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

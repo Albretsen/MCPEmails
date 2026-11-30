@@ -73,14 +73,18 @@ export const RELEASE_WAVES = {
   // TransIP, Combell, Hostpoint, Websupport, REG.RU, 20i StackMail and Arsys,
   // researched on the vendors' own help pages and probed on 2026-11-11.
   13: '2026-11-11',
+  // Japanese carriers, ISPs and web hosts, researched on the vendors' own help
+  // pages and probed on 2026-11-30: docomo, au, SoftBank, So-net, plala, eo,
+  // J:COM, Xserver, Sakura Internet and Lolipop.
+  14: '2026-11-30',
   // HELD, not scheduled. Frontier: frontier.com answers our network with a
   // 403 "Verizon Information Security Policy" page, so the two vendor sources
   // the page rests on could not be re-read, and smtp.frontier.com completes a
   // TLS handshake on 465 but never sends a greeting. Set a date once someone
   // has read the Frontier pages from a network they admit. (This was wave 12
-  // until the two 2026-11-11 cohorts were added: a dated wave may not follow a
-  // held one.)
-  14: null,
+  // until the two 2026-11-11 cohorts were added, and wave 14 until the Japanese
+  // cohort was: a dated wave may not follow a held one.)
+  15: null,
 };
 
 /**

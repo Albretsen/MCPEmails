@@ -1,0 +1,94 @@
+{
+  "_sources": [
+    "https://www.so-net.ne.jp/option/mail/imap/",
+    "https://support.so-net.ne.jp/supportsitedetailpage?id=000011999"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "So-net メールアドレスパスワード, en un buzón que tenga la opción de pago IMAPサービス",
+    "helpUrl": "https://www.so-net.ne.jp/option/mail/imap/",
+    "usernameForm": "Tu dirección de correo completa de So-net, por ejemplo taro_s@aa2.so-net.ne.jp, tal como la muestra la página de ajustes de So-net.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Correo de So-net en Claude: IMAP es una opción de pago",
+    "description": "Conecta So-net a Claude o clientes MCP en imap.so-net.ne.jp:993. IMAP requiere la opción de pago IMAPサービス; entra con la メールアドレスパスワード."
+  },
+  "hero": {
+    "eyebrow": "So-net + IA",
+    "titleLine1": "Conecta el correo de So-net a Claude,",
+    "titleLine2": "Cursor, ChatGPT y cualquier cliente MCP",
+    "lead": "Dale a tu agente de IA una bandeja real de So-net. Lee, busca, envía, responde, programa y organiza correo por IMAP, una vez que el buzón tenga la opción IMAP de So-net y con la contraseña de su dirección de correo.",
+    "answer": "Claude no puede acceder por sí solo al correo de So-net. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en imap.so-net.ne.jp en el puerto 993, autenticándose con tu dirección completa de So-net y la メールアドレスパスワード, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. Hay algo que va primero: en So-net, IMAP no forma parte del buzón estándar. Es una opción de pago llamada IMAPサービス, que se solicita por cuenta de correo, y un buzón sin ella solo puede leerse desde programas de correo por POP. Por parte de MCPEmails, una bandeja es gratis, para siempre.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "メールアドレスパスワード, opción IMAPサービス obligatoria",
+    "meta2": "El correo se obtiene en vivo, nunca se almacena"
+  },
+  "method": {
+    "title": "Cómo se conecta So-net: la opción IMAP y, después, servidores distintos para recibir y enviar",
+    "body": "So-net documenta IMAP en <code>imap.so-net.ne.jp</code> en el puerto 993 con SSL, y el envío en <code>mail.so-net.ne.jp</code> en el puerto 587 con STARTTLS y autenticación SMTP. El nombre de cuenta en ambos es la dirección de correo, y la contraseña es la <b>メールアドレスパスワード</b>, que no es la contraseña de tu ユーザーID de So-net. La parte de IMAP tiene una condición. La página de ajustes de So-net dice que <b>IMAPサービス</b> hay que solicitarlo con antelación, que es una opción de pago y que cada cuenta de correo necesita su propia solicitud. Un buzón con la opción tiene 3 GB. So-net también indica que la opción no se puede usar con メールサービス（G）."
+  },
+  "setup": [
+    {
+      "h": "Crea tu cuenta gratis en MCPEmails",
+      "p": "Regístrate en mcpemails.com. El plan gratuito conecta una bandeja para siempre y no pide tarjeta. Deja la pestaña abierta; la parte de So-net lleva unos minutos."
+    },
+    {
+      "h": "Solicita IMAPサービス y confirma la contraseña de la dirección de correo",
+      "p": "En la página <b>IMAPサービス</b> de So-net, usa <b>お申し込み</b> para la cuenta de correo que quieres conectar. Después, asegúrate de conocer la <b>メールアドレスパスワード</b> de esa cuenta. Si no la conoces, el sitio de soporte de So-net tiene una página para consultarla o restablecerla."
+    },
+    {
+      "h": "Introduce la dirección completa y la contraseña de la dirección de correo en MCPEmails",
+      "p": "Elige IMAP / SMTP, introduce la dirección completa, como taro_s@aa2.so-net.ne.jp, y pega la メールアドレスパスワード. Los servidores y puertos ya vienen rellenados, incluido el servidor de envío aparte, y se confirmaron con una conexión TLS real."
+    },
+    {
+      "h": "Pega la URL MCP en tu cliente de IA",
+      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de So-net."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Sin la opción IMAP, el buzón es solo POP",
+      "p": "Lo que So-net documenta para su buzón estándar es POP en <code>pop.so-net.ne.jp</code>. IMAP solo existe como el IMAPサービス de pago, y la solicitud es por cuenta de correo, así que tener la opción en una dirección no sirve de nada para una segunda. Si el inicio de sesión IMAP se rechaza aunque la misma dirección y contraseña te dejan entrar en So-net Webメール, comprueba que la opción esté activa en esa cuenta exacta antes de cambiar nada más."
+    },
+    {
+      "h": "El servidor no busca en el cuerpo de los mensajes",
+      "p": "Entre las notas de su página de IMAP, So-net dice que no ofrece búsqueda en el servidor dentro del cuerpo de los mensajes. Un agente puede seguir encontrando correo por remitente, asunto o fecha, pero una búsqueda de palabras que solo aparecen en el cuerpo de un mensaje puede volver vacía en este buzón. Dale al agente un remitente, un asunto o un intervalo de fechas con el que trabajar."
+    },
+    {
+      "h": "El envío usa otro servidor, en el puerto 587 con STARTTLS",
+      "p": "So-net envía a través de <code>mail.so-net.ne.jp</code>, no del servidor IMAP, y documenta el puerto 587 con STARTTLS. El puerto 465 no respondió cuando lo sondeamos. Un cliente que copia el servidor entrante en el campo del saliente, o que da por hecho SSL/TLS en el puerto 465, puede leer correo y luego falla en el primer envío. MCPEmails rellena ambos servidores."
+    }
+  ],
+  "limits": [
+    "El buzón IMAP tiene 3 GB, y So-net advierte de que los programas de correo no muestran ningún aviso cuando el buzón se acerca a ese límite.",
+    "IMAPサービス es una opción de pago que se solicita por cuenta de correo, y no está disponible para メールサービス（G）.",
+    "No hay contraseña de aplicación ni OAuth, así que la credencial guardada es la メールアドレスパスワード. Si la cambias, el buzón se desconecta hasta que introduzcas la nueva."
+  ],
+  "faq": [
+    {
+      "q": "¿Funciona Claude con el correo de So-net?",
+      "a": "No por sí solo. Claude no tiene un conector integrado para So-net y no puede abrir una conexión IMAP por sí mismo. Conectar un servidor MCP como MCPEmails al buzón por IMAP le da a Claude acceso para leer, buscar, enviar, responder, reenviar, programar y organizar, y la misma conexión funciona desde Cursor, ChatGPT y otros clientes MCP."
+    },
+    {
+      "q": "¿Cuáles son los ajustes IMAP y SMTP de So-net?",
+      "a": "IMAP es imap.so-net.ne.jp en el puerto 993 con SSL. SMTP es mail.so-net.ne.jp en el puerto 587 con STARTTLS y autenticación SMTP. El usuario es tu dirección de correo completa de So-net y la contraseña es la メールアドレスパスワード. Ambos servidores se confirmaron con una conexión TLS real en la fecha que figura en esta página."
+    },
+    {
+      "q": "¿Un buzón de So-net incluye IMAP?",
+      "a": "No. So-net ofrece IMAP como IMAPサービス, una opción de pago que hay que solicitar con antelación para cada cuenta de correo. Sin ella, el buzón se lee por POP o en So-net Webメール, y MCPEmails no admite ninguna de las dos vías."
+    },
+    {
+      "q": "¿Qué contraseña de So-net usa una app de correo?",
+      "a": "La メールアドレスパスワード que corresponde a la dirección de correo. Es distinta de la contraseña de tu ユーザーID de So-net, la que So-net te pide la primera vez que abres su app para miembros. Los servidores de correo no aceptan la contraseña del ユーザーID."
+    },
+    {
+      "q": "¿Se almacena mi correo de So-net en sus servidores?",
+      "a": "No. Los mensajes se obtienen en vivo de So-net por IMAP en cada solicitud y se pasan a tu cliente de IA. Las credenciales se cifran en reposo y el cuerpo de los mensajes no se conserva."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a tu IA una bandeja de So-net",
+    "sub": "Conecta el correo de So-net en minutos una vez activa la opción IMAP. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}
