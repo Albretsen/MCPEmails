@@ -75,18 +75,19 @@ SET LOCAL "request.jwt.claims" TO
 SELECT is(
   (SELECT count(*)::int FROM public.billing_invoice_recipients),
   0, '[other user] reads no row of another user');
-SELECT is(
-  (WITH u AS (
-     UPDATE public.billing_invoice_recipients SET emails = '{}'
-      WHERE user_id = '9e000000-0000-0000-0000-000000000001' RETURNING 1)
-   SELECT count(*)::int FROM u),
-  0, '[other user] cannot update another user''s row');
+UPDATE public.billing_invoice_recipients SET emails = '{}'
+ WHERE user_id = '9e000000-0000-0000-0000-000000000001';
 
 -- ── 3. invoice_copy_sends ───────────────────────────────────────────────────
 SELECT throws_ok(
   $$SELECT * FROM public.invoice_copy_sends$$,
   '42501', NULL, '[authenticated] cannot read invoice_copy_sends');
 RESET ROLE;
+
+SELECT is(
+  (SELECT cardinality(emails) FROM public.billing_invoice_recipients
+    WHERE user_id = '9e000000-0000-0000-0000-000000000001'),
+  2, '[other user] an update of another user''s row changed nothing');
 
 SET LOCAL ROLE service_role;
 SELECT lives_ok(
