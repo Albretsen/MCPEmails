@@ -45,6 +45,13 @@ export const ENTRIES = [
   /* ── October 2026 ──────────────────────────────────────────── */
   {
     date: '2026-11-30',
+    kind: 'improved',
+    title: 'A cleaner language picker',
+    body:
+      'The language picker in the site footer is now a compact menu, and Settings uses a single dropdown. Before, the list of nine languages overflowed and Chinese and Japanese names wrapped one character per line.',
+  },
+  {
+    date: '2026-11-30',
     kind: 'added',
     title: 'MCPEmails in Italian',
     body:
