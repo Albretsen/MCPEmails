@@ -513,7 +513,7 @@ export async function paywallEmailPassLine(
   workspaceId: string,
   now: Date = new Date(),
   options: { db?: Db; store?: ExperimentStore; base?: string; surface?: 'paywall_email_3' | 'free_reset_email' } = {},
-): Promise<{ endsOn: string; url: string } | null> {
+): Promise<{ endsOn: string; endsAt: string; url: string } | null> {
   const mode = personalPassMode();
   if (mode === 'off') return null;
   try {
@@ -542,13 +542,19 @@ export async function paywallEmailPassLine(
     const arm = await resolvePassArm(workspaceId, mode, options.store);
     if (arm !== 'pass') return null;
     const base = (options.base ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://mcpemails.com').replace(/\/+$/, '');
+    const endsAt = passEndsAt(now);
     const endsOn = new Intl.DateTimeFormat('en-GB', {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
       timeZone: 'UTC',
-    }).format(passEndsAt(now));
-    return { endsOn, url: passCheckoutHref({ base, arm, surface: options.surface ?? 'paywall_email_3' }) };
+    }).format(endsAt);
+    return {
+      endsOn,
+      // The same day for the emails that are not in English.
+      endsAt: endsAt.toISOString(),
+      url: passCheckoutHref({ base, arm, surface: options.surface ?? 'paywall_email_3' }),
+    };
   } catch (err) {
     console.error('[pass-offer] paywall email line failed', {
       error: err instanceof Error ? err.message : String(err),

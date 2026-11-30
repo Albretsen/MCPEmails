@@ -23,6 +23,12 @@
  *
  * STYLE. Plain, short, first person from Asgeir, matching the win-back emails.
  * No em dashes, no fake "Re:", no urgency.
+ *
+ * LANGUAGES. en, nb, de, pt, ja, es, fr (zh reads English), chosen by the
+ * caller from the owner's workspaces.acquisition_locale
+ * (src/lib/email/email-locale.ts). The sentences live in
+ * paywall-followup-copy.ts and lifecycle-copy.ts; this file only supplies the
+ * facts. English is what was sent before the translation, byte for byte.
  */
 
 import { PLANS, FREE_ACTION_ALLOWANCE, PERSONAL_PASS_3M, type Plan } from '@/lib/stripe/plans';
@@ -31,6 +37,9 @@ import { pricingCompareHref } from '@/lib/billing/upgrade-intent.mjs';
 import { appUrl, unsubscribeUrl } from '@/lib/email/lifecycle';
 import { POSTAL_ADDRESS_LINE } from '@/lib/email/legal';
 import { unsubscribeReasonFor, type LifecycleArm } from '@/lib/email/lifecycle-region';
+import { longDateIn, planNameIn, priceIn, type EmailLocale } from '@/lib/email/email-locale';
+import { lifecycleCopy, type LifecycleCopy } from '@/lib/email/lifecycle-copy';
+import { paywallCopy, type PlanFacts } from '@/lib/email/paywall-followup-copy';
 
 // ---------------------------------------------------------------------------
 // HTML shell
@@ -63,11 +72,14 @@ interface ShellOptions {
   footerNote: string;
   unsubscribeUrl: string;
   unsubscribeReason: string;
+  /** The footer's language: the opt-out link, its promise and the `lang` attribute. Defaults to English. */
+  copy?: LifecycleCopy;
 }
 
 function shell(o: ShellOptions): string {
+  const c = o.copy ?? lifecycleCopy('en');
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${escapeHtml(c.lang)}">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
@@ -105,8 +117,8 @@ function shell(o: ShellOptions): string {
               <p style="margin:0;font-size:13px;color:#64748b;line-height:1.6;">${escapeHtml(o.footerNote)}</p>
               <p style="margin:12px 0 0;font-size:12px;color:#94a3b8;line-height:1.6;">
                 ${escapeHtml(o.unsubscribeReason)}
-                <a href="${escapeHtml(o.unsubscribeUrl)}" style="color:#94a3b8;text-decoration:underline;">Unsubscribe from these</a>.
-                Billing and account notices are not affected.
+                <a href="${escapeHtml(o.unsubscribeUrl)}" style="color:#94a3b8;text-decoration:underline;">${escapeHtml(c.unsubscribeLabel)}</a>${escapeHtml(c.stop)}
+                ${escapeHtml(c.notAffected)}
               </p>
               <p style="margin:14px 0 0;font-size:11px;color:#94a3b8;line-height:1.6;">${escapeHtml(POSTAL_ADDRESS_LINE)}</p>
             </td>
@@ -141,19 +153,32 @@ export interface PaywallFollowupInput {
    * The service_notice arm never gets these emails (composePaywallNotice).
    */
   arm?: Exclude<LifecycleArm, 'service_notice'>;
+  /** The language to compose in. Absent composes English. */
+  locale?: EmailLocale;
 }
 
 export interface PaywallPassLine {
-  /** The end date a pass bought on the send day runs to, already formatted. */
+  /** The end date a pass bought on the send day runs to, already formatted (English). */
   endsOn: string;
+  /** The same date as an ISO timestamp, so another language can format it. */
+  endsAt?: string | null;
   /** The pass checkout start URL, absolute. */
   url: string;
 }
 
-/** The pass sentence of step 3. Exported for the test. */
-export function passSentence(pass: PaywallPassLine): string {
-  const price = formatPriceCents(PERSONAL_PASS_3M.priceCents);
-  return `If you would rather not subscribe: ${PLANS.personal.name}, 3 months, paid once, ${price}. Nothing renews. Bought today, it runs until ${pass.endsOn}, then your account goes back to Free.`;
+/** A catalogue price in the email's language. English is formatPriceCents, as before. */
+function money(cents: number, locale: EmailLocale): string {
+  return locale === 'en' ? formatPriceCents(cents) : priceIn(locale, cents);
+}
+
+/** The pass sentence of step 3. Exported for the test and the reset email. */
+export function passSentence(pass: PaywallPassLine, locale: EmailLocale = 'en'): string {
+  const endsOn = locale === 'en' ? pass.endsOn : longDateIn(locale, pass.endsAt) ?? pass.endsOn;
+  return paywallCopy(locale).step3.pass(
+    planNameIn(locale, 'personal'),
+    money(PERSONAL_PASS_3M.priceCents, locale),
+    endsOn,
+  );
 }
 
 export interface ComposedPaywallFollowup {
@@ -168,9 +193,8 @@ export interface ComposedPaywallFollowup {
 /** Suppression category. Must be one of LIFECYCLE_CATEGORIES. */
 export const PAYWALL_FOLLOWUP_CATEGORY = 'lifecycle' as const;
 
-/** Mirrors the signup checkbox (messages/en/auth.json, marketingConsent). */
-const UNSUBSCRIBE_REASON =
-  'You are getting this because you asked for product tips and offers when you signed up.';
+/** Mirrors the signup checkbox (messages/en/auth.json, marketingConsent). English: the one-off notices below use it. */
+const UNSUBSCRIBE_REASON = lifecycleCopy('en').reasonConsented;
 
 const SIGN_OFF = ['Asgeir', 'MCPEmails'];
 
@@ -180,8 +204,13 @@ const SIGN_OFF = ['Asgeir', 'MCPEmails'];
 
 // USD on purpose, also after EUR prices launch: a Free workspace has never
 // been charged, so its currency is unknown. The digits are the EUR price too.
-function monthly(plan: Plan): string {
-  return formatPriceCents(plan.monthlyPriceCents);
+function planFacts(plan: Plan, locale: EmailLocale): PlanFacts {
+  const n = plan.limits.maxInboxes;
+  return {
+    name: planNameIn(locale, plan.id),
+    price: money(plan.monthlyPriceCents, locale),
+    inboxes: Number.isFinite(n) ? n : null,
+  };
 }
 
 /** "1 connected inbox", "3 connected inboxes", "Unlimited connected inboxes". */
@@ -189,22 +218,6 @@ export function inboxLine(plan: Plan): string {
   const n = plan.limits.maxInboxes;
   if (!Number.isFinite(n)) return 'Unlimited connected inboxes';
   return `${n} connected ${n === 1 ? 'inbox' : 'inboxes'}`;
-}
-
-function lowerFirst(text: string): string {
-  return text.charAt(0).toLowerCase() + text.slice(1);
-}
-
-/** Lower-case form for use mid-sentence. */
-function inboxPhrase(plan: Plan): string {
-  return lowerFirst(inboxLine(plan));
-}
-
-/** "3 inboxes", "1 inbox", "as many inboxes as you run". */
-function coverage(plan: Plan): string {
-  const n = plan.limits.maxInboxes;
-  if (!Number.isFinite(n)) return 'as many inboxes as you run';
-  return `${n} ${n === 1 ? 'inbox' : 'inboxes'}`;
 }
 
 /**
@@ -223,40 +236,25 @@ export function catalogueFeature(plan: Plan, needle: string): string {
  * yearly Stripe price) or saves nothing. Monthly is always the default; this
  * is a secondary mention only.
  */
-export function annualSentence(): string | null {
+export function annualSentence(locale: EmailLocale = 'en'): string | null {
   const personal = annualOfferFromPlan(PLANS.personal);
   const pro = annualOfferFromPlan(PLANS.solo);
-  const parts: string[] = [];
-  if (personal) parts.push(`${PLANS.personal.name} is ${formatPriceCents(personal.yearlyPriceCents)} a year`);
-  if (pro) parts.push(`${PLANS.solo.name} is ${formatPriceCents(pro.yearlyPriceCents)} a year`);
+  const parts: Array<{ name: string; price: string }> = [];
+  if (personal) parts.push({ name: planNameIn(locale, 'personal'), price: money(personal.yearlyPriceCents, locale) });
+  if (pro) parts.push({ name: planNameIn(locale, 'solo'), price: money(pro.yearlyPriceCents, locale) });
   if (parts.length === 0) return null;
 
   const savings = [personal?.savingPercent, pro?.savingPercent].filter(
     (v): v is number => typeof v === 'number',
   );
+  // One saving for the sentence, only when every plan in it saves the same.
   const same = savings.length > 0 && savings.every((v) => v === savings[0]);
-  const saving = same ? `, which saves ${savings[0]}% against paying monthly` : '';
-  return `If you would rather pay once a year: ${parts.join(' and ')}${saving}.`;
+  return paywallCopy(locale).step3.annual(parts, same ? savings[0] : null);
 }
 
 // ---------------------------------------------------------------------------
 // Composition
 // ---------------------------------------------------------------------------
-
-function openingLine(kind: PaywallKind, step: PaywallFollowupStep): string {
-  if (step === 1) {
-    // Not "you tried to add an inbox": the inbox-cap row is written when the
-    // upgrade panel is shown, which is not proof of an attempt.
-    if (kind === 'inbox_cap') return `You recently reached the Free plan's limit of ${inboxPhrase(PLANS.free)}.`;
-    if (kind === 'action_cap') {
-      return `Your workspace recently used the Free plan's ${FREE_ACTION_ALLOWANCE} email actions for this month.`;
-    }
-    return 'You recently reached a limit on the Free plan.';
-  }
-  if (kind === 'inbox_cap') return `A few days ago you reached the Free plan's limit of ${inboxPhrase(PLANS.free)}.`;
-  if (kind === 'action_cap') return `A few days ago your workspace used the Free plan's ${FREE_ACTION_ALLOWANCE} monthly email actions.`;
-  return 'A few days ago you reached a limit on the Free plan.';
-}
 
 /**
  * Build one email of the sequence. Returns null when it must not be sent:
@@ -266,15 +264,27 @@ export function composePaywallFollowup(input: PaywallFollowupInput): ComposedPay
   const token = typeof input.unsubscribeToken === 'string' ? input.unsubscribeToken.trim() : '';
   if (!token) return null;
   if ((input.arm as LifecycleArm | undefined) === 'service_notice') return null;
-  const unsubscribeReason = unsubscribeReasonFor(input.arm ?? 'consented', 'paywall');
+  const locale = input.locale ?? 'en';
+  const lc = lifecycleCopy(locale);
+  const c = paywallCopy(locale);
+  const unsubscribeReason = unsubscribeReasonFor(input.arm ?? 'consented', 'paywall', locale);
 
   const base = appUrl();
   const unsub = unsubscribeUrl(token, PAYWALL_FOLLOWUP_CATEGORY);
   const compareUrl = `${base}${pricingCompareHref('personal', false)}`;
-  const free = PLANS.free;
-  const personal = PLANS.personal;
-  const pro = PLANS.solo;
-  const noCap = catalogueFeature(personal, 'no monthly action cap');
+  const free = planFacts(PLANS.free, locale);
+  const personal = planFacts(PLANS.personal, locale);
+  const pro = planFacts(PLANS.solo, locale);
+  // Read from the catalogue in every language: a feature that is gone throws.
+  const noCap = catalogueFeature(PLANS.personal, 'no monthly action cap');
+  // The opening sentence. Not "you tried to add an inbox": the inbox-cap row is
+  // written when the upgrade panel is shown, which is not proof of an attempt.
+  const opening = (when: 'first' | 'later'): string => {
+    const o = c.opening[when];
+    if (input.paywallKind === 'inbox_cap') return o.inbox_cap(PLANS.free.limits.maxInboxes);
+    if (input.paywallKind === 'action_cap') return o.action_cap(FREE_ACTION_ALLOWANCE);
+    return o.unknown;
+  };
 
   let subject: string;
   let title: string;
@@ -283,46 +293,33 @@ export function composePaywallFollowup(input: PaywallFollowupInput): ComposedPay
 
   switch (input.step) {
     case 1: {
-      subject = 'What a second inbox does in MCPEmails';
-      title = 'What a second inbox does';
-      paragraphs = [
-        openingLine(input.paywallKind, 1),
-        'Here is what changes with more than one. Your agent reaches every inbox you connect through the same connection, so in one conversation you can ask it to check your work and personal inboxes for anything that still needs a reply, draft answers in each, and tidy both.',
-        `${personal.name} is ${monthly(personal)} a month for ${inboxPhrase(personal)}. ${pro.name} is ${monthly(pro)} a month for ${inboxPhrase(pro)}. Both have ${lowerFirst(noCap)}.`,
-        'If something else got in the way, reply and tell me. I read every reply.',
-      ];
-      ctaLabel = 'Compare plans';
+      subject = c.step1.subject;
+      title = c.step1.title;
+      paragraphs = [opening('first'), c.step1.changes, c.step1.prices(personal, pro, noCap), c.step1.reply];
+      ctaLabel = c.step1.cta;
       break;
     }
     case 2: {
-      subject = 'One way to use two inboxes with your agent';
-      title = 'A two-inbox workflow';
-      paragraphs = [
-        openingLine(input.paywallKind, 2),
-        'Here is one concrete way people use two inboxes. Say one is your business address and the other is your own. In a single conversation you can ask your agent to:',
-        '1. Summarise what came into the business inbox since Friday and flag anything that needs you.',
-        '2. Draft replies to the quote requests, sent from the business address.',
-        '3. Schedule them for Monday at 8:00. Scheduled send is on every plan, Free included.',
-        '4. Forward the invoices to your own inbox so they are in one place.',
-        `${free.name} covers ${coverage(free)}. ${personal.name} (${monthly(personal)} a month) covers ${coverage(personal)}, and ${pro.name} (${monthly(pro)} a month) covers ${coverage(pro)}.`,
-      ];
-      ctaLabel = 'See the plans';
+      subject = c.step2.subject;
+      title = c.step2.title;
+      paragraphs = [opening('later'), c.step2.intro, ...c.step2.steps, c.step2.coverage(free, personal, pro)];
+      ctaLabel = c.step2.cta;
       break;
     }
     case 3: {
-      subject = 'MCPEmails plans, side by side';
-      title = 'The plans, side by side';
-      const annual = annualSentence();
+      subject = c.step3.subject;
+      title = c.step3.title;
+      const annual = annualSentence(locale);
       paragraphs = [
-        'This is the last email in this short series. Here is how the plans compare:',
-        `${free.name}, ${monthly(free)}: ${inboxPhrase(free)}, ${FREE_ACTION_ALLOWANCE} email actions a month.`,
-        `${personal.name}, ${monthly(personal)} a month: ${inboxPhrase(personal)}, ${lowerFirst(noCap)}, ${lowerFirst(catalogueFeature(personal, 'email support'))}.`,
-        `${pro.name}, ${monthly(pro)} a month: ${inboxPhrase(pro)}, ${lowerFirst(catalogueFeature(pro, `everything in ${personal.name}`))}.`,
+        c.step3.intro,
+        c.step3.free(free, FREE_ACTION_ALLOWANCE),
+        c.step3.personal(personal, noCap, catalogueFeature(PLANS.personal, 'email support')),
+        c.step3.pro(pro, catalogueFeature(PLANS.solo, `everything in ${PLANS.personal.name}`), personal.name),
         ...(annual ? [annual] : []),
-        ...(input.pass ? [`${passSentence(input.pass)} ${input.pass.url}`] : []),
-        'Scheduled send and the approval hold are on every plan, Free included. Your Free account stays as it is whatever you decide.',
+        ...(input.pass ? [`${passSentence(input.pass, locale)} ${input.pass.url}`] : []),
+        c.step3.everyPlan,
       ];
-      ctaLabel = 'Compare plans';
+      ctaLabel = c.step3.cta;
       break;
     }
     default:
@@ -330,7 +327,7 @@ export function composePaywallFollowup(input: PaywallFollowupInput): ComposedPay
   }
 
   const text = [
-    'Hi,',
+    lc.hi,
     '',
     ...paragraphs.flatMap((para, i) => {
       // Numbered steps sit together without blank lines between them.
@@ -338,24 +335,25 @@ export function composePaywallFollowup(input: PaywallFollowupInput): ComposedPay
       const tight = /^\d\. /.test(para) && next !== undefined && /^\d\. /.test(next);
       return tight ? [para] : [para, ''];
     }),
-    `${ctaLabel}: ${compareUrl}`,
+    `${ctaLabel}${lc.colon}${compareUrl}`,
     '',
     ...SIGN_OFF,
     '',
-    `${unsubscribeReason} Unsubscribe: ${unsub}`,
-    'Billing and account notices are separate and are not affected.',
+    `${unsubscribeReason} ${lc.textUnsubscribe}${lc.colon}${unsub}`,
+    lc.separate,
     '',
     POSTAL_ADDRESS_LINE,
   ].join('\n');
 
   const html = shell({
     title,
-    html: p('Hi,') + paragraphs.map((para) => p(para)).join('') + p(SIGN_OFF[0]),
+    html: p(lc.hi) + paragraphs.map((para) => p(para)).join('') + p(SIGN_OFF[0]),
     ctaUrl: compareUrl,
     ctaLabel,
-    footerNote: 'Replies come straight to me, not a ticket queue.',
+    footerNote: lc.repliesToMe,
     unsubscribeUrl: unsub,
     unsubscribeReason,
+    copy: lc,
   });
 
   return {
@@ -382,16 +380,21 @@ export function composePaywallFollowup(input: PaywallFollowupInput): ComposedPay
 export interface PaywallNoticeInput {
   paywallKind: PaywallKind;
   unsubscribeToken: string | null | undefined;
+  /** The language to compose in. Absent composes English. */
+  locale?: EmailLocale;
 }
 
 export function composePaywallNotice(input: PaywallNoticeInput): ComposedPaywallFollowup | null {
   const token = typeof input.unsubscribeToken === 'string' ? input.unsubscribeToken.trim() : '';
   if (!token) return null;
+  const locale = input.locale ?? 'en';
+  const lc = lifecycleCopy(locale);
+  const c = paywallCopy(locale).notice;
 
   const base = appUrl();
   const unsub = unsubscribeUrl(token, PAYWALL_FOLLOWUP_CATEGORY);
-  const unsubscribeReason = unsubscribeReasonFor('service_notice', 'paywall');
-  const free = PLANS.free;
+  const unsubscribeReason = unsubscribeReasonFor('service_notice', 'paywall', locale);
+  const freeInboxes = PLANS.free.limits.maxInboxes;
   const inboxesUrl = `${base}/dashboard/inboxes`;
   const usageUrl = `${base}/dashboard/usage`;
   const plansUrl = `${base}/pricing`;
@@ -400,54 +403,53 @@ export function composePaywallNotice(input: PaywallNoticeInput): ComposedPaywall
   let ctaUrl: string;
   let ctaLabel: string;
   if (input.paywallKind === 'action_cap') {
-    what = `Your workspace has used the ${FREE_ACTION_ALLOWANCE} email actions the Free plan includes this month. Email actions are refused until the count resets on the 1st of next month.`;
+    what = c.whatAction(FREE_ACTION_ALLOWANCE);
     ctaUrl = usageUrl;
-    ctaLabel = 'See your usage';
+    ctaLabel = c.ctaUsage;
   } else if (input.paywallKind === 'inbox_cap') {
-    what = `Your workspace reached the Free plan's limit of ${inboxPhrase(free)}, so another inbox could not be added.`;
+    what = c.whatInbox(freeInboxes);
     ctaUrl = inboxesUrl;
-    ctaLabel = 'Manage your inboxes';
+    ctaLabel = c.ctaInboxes;
   } else {
-    what = 'Your workspace reached a limit on the Free plan.';
+    what = c.whatUnknown;
     ctaUrl = usageUrl;
-    ctaLabel = 'See your usage';
+    ctaLabel = c.ctaUsage;
   }
 
   const paragraphs = [
     what,
-    `The Free plan includes ${inboxPhrase(free)} and ${FREE_ACTION_ALLOWANCE} email actions a month. Scheduled send and the approval hold are included too.`,
-    'Nothing has been deleted, and everything else in your account works as before.',
-    `Your connected inboxes: ${inboxesUrl}`,
-    `This month's usage: ${usageUrl}`,
-    `What each plan includes: ${plansUrl}`,
+    c.includes(freeInboxes, FREE_ACTION_ALLOWANCE),
+    c.nothingDeleted,
+    `${c.inboxesLabel}${lc.colon}${inboxesUrl}`,
+    `${c.usageLabel}${lc.colon}${usageUrl}`,
+    `${c.plansLabel}${lc.colon}${plansUrl}`,
   ];
-  const subject = 'Your MCPEmails workspace reached a Free plan limit';
-  const title = 'A Free plan limit was reached';
 
   const text = [
-    'Hi,',
+    lc.hi,
     '',
     ...paragraphs.flatMap((para) => [para, '']),
     'MCPEmails',
     '',
-    `${unsubscribeReason} Unsubscribe: ${unsub}`,
-    'Billing and account notices are separate and are not affected.',
+    `${unsubscribeReason} ${lc.textUnsubscribe}${lc.colon}${unsub}`,
+    lc.separate,
     '',
     POSTAL_ADDRESS_LINE,
   ].join('\n');
 
   const html = shell({
-    title,
-    html: p('Hi,') + paragraphs.map((para) => p(para)).join(''),
+    title: c.title,
+    html: p(lc.hi) + paragraphs.map((para) => p(para)).join(''),
     ctaUrl,
     ctaLabel,
-    footerNote: 'This is a one-time notice about your workspace.',
+    footerNote: c.footer,
     unsubscribeUrl: unsub,
     unsubscribeReason,
+    copy: lc,
   });
 
   return {
-    subject,
+    subject: c.subject,
     text,
     html,
     unsubscribeUrl: unsub,

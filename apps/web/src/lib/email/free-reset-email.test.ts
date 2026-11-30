@@ -248,6 +248,33 @@ test('run: live sends once per owner per month, holdout rows written, idempotent
   assert.equal(s.sent.length, 1);
 });
 
+test('run: the email is composed in the owner language, and English when the lookup rejects', async () => {
+  const french = new MemoryStore([ctx({ refusedDays: 5 })]);
+  const s = recordingSender();
+  const r = await runFreeReset({ store: french, mode: 'send', send: s.send, expansion: LIVE, now: NOW, localeFor: async () => 'fr' });
+  assert.equal(r.sent, 1);
+  assert.equal(s.sent[0].subject, 'Vos actions e-mail du forfait Gratuit ont été remises à zéro');
+  assert.match(s.sent[0].text, /pendant 5 jours/);
+  // The monthly reset is a first of the month, written the French way.
+  assert.match(s.sent[0].text, /le 1er /);
+  assert.doesNotMatch(s.sent[0].text, /refused on/);
+
+  const broken = new MemoryStore([ctx({ refusedDays: 5 })]);
+  const s2 = recordingSender();
+  await runFreeReset({
+    store: broken,
+    mode: 'send',
+    send: s2.send,
+    expansion: LIVE,
+    now: NOW,
+    localeFor: async () => {
+      throw new Error('database down');
+    },
+  });
+  assert.equal(s2.sent.length, 1);
+  assert.equal(s2.sent[0].subject, 'Your Free email actions have reset');
+});
+
 test('run: the pass line is asked for promotional arms only', async () => {
   const asked: string[] = [];
   const passOffer = async (workspaceId: string) => {

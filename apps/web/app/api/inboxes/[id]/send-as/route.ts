@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { sendSendAsCode } from '@/lib/email/send-as-code';
+import { emailLocaleForWorkspace } from '@/lib/email/email-locale';
 import { createSendAsStore } from '@/lib/inboxes/send-as-store';
 import {
   addAlias,
@@ -68,10 +69,15 @@ async function authorize(params: Params['params']): Promise<Authorized> {
   return { ok: true, inbox: inbox as SendAsInbox, userId: user.id, canWrite: canManageInboxes(role) };
 }
 
-function deps(): SendAsDeps {
+function deps(workspaceId: string): SendAsDeps {
+  const service = createServiceRoleClient();
   return {
-    store: createSendAsStore(createServiceRoleClient()),
-    mailer: { sendCode: sendSendAsCode },
+    store: createSendAsStore(service),
+    // The code goes out in the workspace's signup language; English when unknown.
+    mailer: {
+      sendCode: async (params) =>
+        sendSendAsCode({ ...params, locale: await emailLocaleForWorkspace(service, workspaceId) }),
+    },
     rateLimit: checkRateLimit,
     now: () => Date.now(),
   };
@@ -92,7 +98,7 @@ export async function GET(_request: NextRequest, { params }: Params): Promise<Ne
   const auth = await authorize(params);
   if (!auth.ok) return auth.response;
   try {
-    return NextResponse.json({ aliases: await listAliases(deps(), auth.inbox) });
+    return NextResponse.json({ aliases: await listAliases(deps(auth.inbox.workspace_id), auth.inbox) });
   } catch (err) {
     console.error('[send-as] list failed:', (err as Error).message);
     return NextResponse.json({ error: 'Failed to load Send As addresses.' }, { status: 500 });
@@ -121,7 +127,7 @@ export async function POST(request: NextRequest, { params }: Params): Promise<Ne
   if (!auth.canWrite) return viewerRefused();
 
   try {
-    const d = deps();
+    const d = deps(auth.inbox.workspace_id);
     if (action === 'add') {
       return respond(
         await addAlias(d, auth.inbox, auth.userId, {
@@ -148,7 +154,7 @@ export async function DELETE(request: NextRequest, { params }: Params): Promise<
   if (!auth.ok) return auth.response;
   if (!auth.canWrite) return viewerRefused();
   try {
-    const result = await removeAlias(deps(), auth.inbox, aliasId);
+    const result = await removeAlias(deps(auth.inbox.workspace_id), auth.inbox, aliasId);
     return result.ok ? NextResponse.json({ success: true }) : respond(result, 'alias');
   } catch (err) {
     console.error('[send-as] delete failed:', (err as Error).message);
