@@ -1103,7 +1103,7 @@
     "subMany": "{count} Mitglieder",
     "seatLimit": " · Limit {max} Plätze",
     "inviteTitle": "Person einladen",
-    "inviteSub": "Die Person erhält eine E-Mail mit einem Annahme-Link, der 7 Tage gilt. Einladungen gewähren nur Zugriff auf diesen Workspace.",
+    "inviteSub": "Die Person erhält eine E-Mail mit einem Annahme-Link, der 7 Tage gilt. Sie sieht nur firmenweite Postfächer, nie deine privaten.",
     "invitePlaceholder": "kollegin@example.com",
     "roleAdmin": "Admin",
     "roleMember": "Mitglied",

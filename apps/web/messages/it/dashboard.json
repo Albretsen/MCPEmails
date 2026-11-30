@@ -1103,7 +1103,7 @@
     "subMany": "{count} membri",
     "seatLimit": " · limite di {max} postazioni",
     "inviteTitle": "Invita un collaboratore",
-    "inviteSub": "Riceverà un'email con un link per accettare, valido 7 giorni. L'invito dà accesso solo a questo workspace.",
+    "inviteSub": "Riceverà un'email con un link per accettare, valido 7 giorni. Vedrà le caselle aziendali, mai le tue caselle private.",
     "invitePlaceholder": "collega@example.com",
     "roleAdmin": "Amministratore",
     "roleMember": "Membro",

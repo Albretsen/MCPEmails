@@ -1779,6 +1779,13 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
   // parked inbox whose "Make active" dialog is open, or null
   const [swapInbox, setSwapInbox] = useState(null);
   const viewerNote = t('inboxes.viewerActionsNote');
+  // Who can use each mailbox, at a glance (Business or a shared workspace;
+  // a one-person workspace has nobody to hide a mailbox from).
+  const visibilityBadge = (ib) => (showVisibilityControl || multiMember) && (ib.visibility === 'private' || ib.visibility === 'company') ? (
+    <span style={{ marginLeft: 8, verticalAlign: 'middle' }} data-visibility={ib.visibility}>
+      <Badge tone="neutral">{ib.visibility === 'private' ? t('inboxes.visibility.private') : t('inboxes.visibility.company')}</Badge>
+    </span>
+  ) : null;
   const checkTitle = canManage ? t('inboxes.checkConnection') : viewerNote;
 
   const handleCheck = async (inbox) => {
@@ -2140,7 +2147,10 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                   onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDetailInbox(ib); } }}
                   className={ib.parked ? 'inbox-row-parked' : undefined}
                 >
-                  <td><strong style={{ fontWeight: 600 }}>{ib.label}</strong></td>
+                  <td>
+                    <strong style={{ fontWeight: 600 }}>{ib.label}</strong>
+                    {visibilityBadge(ib)}
+                  </td>
                   <td className="mono">{ib.address}</td>
                   <td>
                     <span style={{ display:"inline-flex", alignItems:"center", gap:8 }}>
@@ -2251,7 +2261,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                 >
                   <div className="inbox-mobile-card-top">
                     <div className="inbox-mobile-identity">
-                      <strong>{ib.label}</strong>
+                      <strong>{ib.label}{visibilityBadge(ib)}</strong>
                       <span className="mono">{ib.address}</span>
                     </div>
                     {status}
@@ -2358,11 +2368,9 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
           canManageReview={userRole !== 'viewer' && userRole !== 'member'}
           historyDays={historyDays}
           visibilityEditable={
-            // Switch on: Business, or any workspace with more than one member
-            // (a downgraded team can still change it). Switch off: only to
-            // open up a private mailbox once someone else has joined, so a
-            // backfilled private inbox is never stuck out of a new member's reach.
-            (showVisibilityControl || (multiMember && detailInboxLive.visibility === 'private'))
+            // Business, or any workspace with more than one member (a
+            // downgraded team can still change it).
+            (showVisibilityControl || multiMember)
             && userRole !== 'viewer' && Boolean(currentUserId) && detailInboxLive.ownerUserId === currentUserId
           }
           onVisibilityChanged={onVisibilityChanged}

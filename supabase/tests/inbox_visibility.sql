@@ -12,7 +12,7 @@
 --   * the owner trigger: default on insert, immutable on a live row, a fresh
 --     row (never the old one) when someone else reconnects a disconnected
 --     address, reset to private when a revival with another owner slips by;
---   * the visibility default follows business_seat_pricing (off = company);
+--   * new inboxes default to private (20261130200000), switch on or off;
 --   * the backfill rule and the business_seat_pricing switch row.
 --
 -- Run with: supabase test db
@@ -94,8 +94,8 @@ SELECT has_column('public', 'inboxes', 'owner_user_id', 'inboxes.owner_user_id e
 SELECT has_column('public', 'inboxes', 'visibility', 'inboxes.visibility exists');
 SELECT col_not_null('public', 'inboxes', 'visibility', 'visibility is NOT NULL');
 SELECT col_default_is('public', 'inboxes', 'visibility', 'default_inbox_visibility()',
-  'the visibility default is the switch-driven function');
-SELECT is(public.default_inbox_visibility(), 'company', 'switch off: new inboxes default to company (today''s behaviour)');
+  'the visibility default is default_inbox_visibility()');
+SELECT is(public.default_inbox_visibility(), 'private', 'switch off: new inboxes still default to private (20261130200000)');
 SELECT throws_ok(
   $$UPDATE public.inboxes SET visibility = 'everyone' WHERE id = 'b1501111-0000-0000-0000-000000000002'$$,
   '23514', NULL, 'visibility only takes private or company');
@@ -120,8 +120,8 @@ INSERT INTO public.inboxes (id, workspace_id, provider, email_address, status) V
   ('b1501111-0000-0000-0000-000000000009', 'b150aaaa-0000-0000-0000-00000000000a', 'imap', 'noowner@vis.invalid', 'active');
 SELECT is(
   (SELECT owner_user_id::text || '|' || visibility FROM public.inboxes WHERE id = 'b1501111-0000-0000-0000-000000000009'),
-  'b1500000-0000-0000-0000-0000000000a1|company',
-  'an insert without an owner falls back to the workspace owner; switch off so company');
+  'b1500000-0000-0000-0000-0000000000a1|private',
+  'an insert without an owner falls back to the workspace owner, and starts private');
 UPDATE public.inboxes SET visibility = 'private' WHERE id = 'b1501111-0000-0000-0000-000000000009';
 
 -- Switch on: new inboxes start private.

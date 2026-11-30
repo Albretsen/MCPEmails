@@ -1103,7 +1103,7 @@
     "subMany": "{count} miembros",
     "seatLimit": " · límite de {max} puestos",
     "inviteTitle": "Invitar a un colaborador",
-    "inviteSub": "Recibirán un correo con un enlace de aceptación de 7 días. Las invitaciones otorgan acceso solo a este espacio de trabajo.",
+    "inviteSub": "Recibirán un correo con un enlace de aceptación de 7 días. Verán los buzones de toda la empresa, nunca tus buzones privados.",
     "invitePlaceholder": "colega@ejemplo.com",
     "roleAdmin": "Administrador",
     "roleMember": "Miembro",
