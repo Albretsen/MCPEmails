@@ -1010,6 +1010,19 @@
         "temporary_need": "Trengte det bare en periode",
         "other": "Annet"
       }
+    },
+    "invoiceEmail": {
+      "title": "Send fakturaer til",
+      "desc": "En kopi av hver betalte faktura sendes også til disse adressene, for eksempel regnskapsinnboksen din. Opptil 3, skilt med komma.",
+      "placeholder": "regnskap@firma.no",
+      "save": "Lagre",
+      "saving": "Lagrer…",
+      "saved": "Lagret. Fremtidige fakturaer sendes dit også.",
+      "cleared": "Lagret. Fakturaer går bare til innloggings-e-posten din.",
+      "err_too_many": "Legg til maks 3 adresser.",
+      "err_invalid": "\"{address}\" er ikke en gyldig e-postadresse.",
+      "errFailed": "Kunne ikke lagre. Prøv igjen.",
+      "companyHint": "Vil du ha firmanavn, adresse eller MVA-nummer på fremtidige fakturaer, legger du dem inn i faktureringsportalen under Administrer fakturering."
     }
   },
   "security": {
