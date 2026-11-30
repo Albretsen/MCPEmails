@@ -46,6 +46,13 @@ export const ENTRIES = [
   {
     date: '2026-11-30',
     kind: 'improved',
+    title: 'Private or company-wide, per mailbox',
+    body:
+      "On Business each mailbox now shows whether it is private or company-wide, and the person who connected it can change that in the mailbox's details. New mailboxes start private, so teammates only see the ones you share.",
+  },
+  {
+    date: '2026-11-30',
+    kind: 'improved',
     title: 'A cleaner language picker',
     body:
       'The language picker in the site footer is now a compact menu, and Settings uses a single dropdown. Before, the list of nine languages overflowed and Chinese and Japanese names wrapped one character per line.',

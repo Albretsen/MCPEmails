@@ -1103,7 +1103,7 @@
     "subMany": "メンバー{count}人",
     "seatLimit": " · 上限{max}席",
     "inviteTitle": "共同作業者を招待",
-    "inviteSub": "7日間有効な承諾リンクがメールで届きます。招待で付与されるのはこのワークスペースへのアクセスだけです。",
+    "inviteSub": "7日間有効な承諾リンクがメールで届きます。招待された人が見られるのは会社全体のメールボックスだけで、あなたのプライベートなメールボックスは見られません。",
     "invitePlaceholder": "colleague@example.com",
     "roleAdmin": "管理者",
     "roleMember": "メンバー",

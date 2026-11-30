@@ -1103,7 +1103,7 @@
     "subMany": "{count} membros",
     "seatLimit": " · limite de {max} vagas",
     "inviteTitle": "Convide um colaborador",
-    "inviteSub": "A pessoa recebe um e-mail com um link de aceite válido por 7 dias. Os convites dão acesso somente a este espaço de trabalho.",
+    "inviteSub": "A pessoa recebe um e-mail com um link de aceite válido por 7 dias. Ela vê as caixas de toda a empresa, nunca as suas caixas privadas.",
     "invitePlaceholder": "colleague@example.com",
     "roleAdmin": "Admin",
     "roleMember": "Membro",
