@@ -1103,7 +1103,7 @@
     "subMany": "{count} medlemmer",
     "seatLimit": " · {max} plassgrense",
     "inviteTitle": "Inviter en samarbeidspartner",
-    "inviteSub": "De vil motta en e-post med en akseptlenke som varer i 7 dager. Invitasjoner gir tilgang kun til dette arbeidsområdet.",
+    "inviteSub": "De vil motta en e-post med en akseptlenke som varer i 7 dager. De ser postkasser som er delt med hele firmaet, aldri dine private.",
     "invitePlaceholder": "kollega@eksempel.com",
     "roleAdmin": "Administrator",
     "roleMember": "Medlem",

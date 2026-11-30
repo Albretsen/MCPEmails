@@ -1103,7 +1103,7 @@
     "subMany": "{count} membres",
     "seatLimit": " · limite de {max} sièges",
     "inviteTitle": "Inviter un collaborateur",
-    "inviteSub": "Il recevra un e-mail avec un lien d'acceptation valable 7 jours. Les invitations donnent accès à cet espace de travail uniquement.",
+    "inviteSub": "Il recevra un e-mail avec un lien d'acceptation valable 7 jours. Il verra les boîtes partagées avec l'entreprise, jamais vos boîtes privées.",
     "invitePlaceholder": "collegue@example.com",
     "roleAdmin": "Administrateur",
     "roleMember": "Membre",

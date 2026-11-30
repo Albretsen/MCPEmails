@@ -1103,7 +1103,7 @@
     "subMany": "{count} members",
     "seatLimit": " · {max} seat limit",
     "inviteTitle": "Invite a collaborator",
-    "inviteSub": "They'll receive an email with a 7-day accept link. Invites grant access to this workspace only.",
+    "inviteSub": "They'll receive an email with a 7-day accept link. They see company-wide mailboxes, never your private ones.",
     "invitePlaceholder": "colleague@example.com",
     "roleAdmin": "Admin",
     "roleMember": "Member",
