@@ -359,9 +359,12 @@ export const config = {
      *                                    could refresh a Supabase session on
      *                                    the way out. It renders no HTML, so
      *                                    it needs no nonce either.
+     *      api/internal/legacy-tls       the edge functions' WebSocket TLS
+     *                                    bridge (HMAC in the query string,
+     *                                    no session, no cookies)
      *    None of these is a protected path in updateSession, so the dashboard
      *    guard is untouched by this list.
      */
-    '/((?!_next/static|_next/image|favicon\\.ico|api/mcp/?$|u/[^/]+/?$|api/oauth/(?:token|register|revoke|userinfo)/?$|\\.well-known/|sitemap\\.xml$|robots\\.txt$|opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff|woff2|ttf|otf|mp4|webm|mov|vtt)$).*)',
+    '/((?!_next/static|_next/image|favicon\\.ico|api/mcp/?$|api/internal/legacy-tls/?$|u/[^/]+/?$|api/oauth/(?:token|register|revoke|userinfo)/?$|\\.well-known/|sitemap\\.xml$|robots\\.txt$|opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff|woff2|ttf|otf|mp4|webm|mov|vtt)$).*)',
   ],
 };

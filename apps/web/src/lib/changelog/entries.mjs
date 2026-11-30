@@ -42,6 +42,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
+  {
+    date: '2026-12-01',
+    kind: 'fixed',
+    title: 'IONOS Hosted Exchange mailboxes read reliably',
+    body:
+      "Mailboxes on IONOS Hosted Exchange now list, search and send every time. Before, mailboxes on IONOS's US servers failed every read with 'unexpected end of file', and EU and UK mailboxes failed some of the time.",
+  },
   /* ── October 2026 ──────────────────────────────────────────── */
   {
     date: '2026-11-30',
