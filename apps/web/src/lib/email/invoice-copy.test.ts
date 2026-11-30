@@ -146,7 +146,7 @@ test('every locale composes, and the amount keeps its cents', () => {
       paidAt: new Date('2026-12-01T10:00:00Z'), hostedUrl: 'https://x.test/i', pdfUrl: null,
     });
     assert.ok(out.subject.includes('N-1'), locale);
-    assert.ok(out.html.includes('https://x.test/i'), locale);
+    assert.match(out.html, /href="https:\/\/x\.test\/i"/, locale);
     assert.ok(!out.text.includes('—'), `${locale}: no em dash`);
   }
   assert.match(invoiceAmount('en', 1950, 'usd'), /^(US)?\$19\.50$/);
