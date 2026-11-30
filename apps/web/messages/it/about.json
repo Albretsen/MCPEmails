@@ -1,0 +1,85 @@
+{
+  "meta": {
+    "title": "Chi c'è dietro MCPEmails: Asgeir Albretsen",
+    "description": "MCPEmails è creato e gestito da Asgeir Albretsen, sviluppatore software a Bergen, Norvegia: una persona, un'azienda norvegese registrata, codice open source."
+  },
+  "hero": {
+    "eyebrow": "Chi c'è dietro",
+    "title": "Chi gestisce MCPEmails",
+    "lead": "Stai dando a un agente AI l'accesso alla tua posta. Ecco chi gestisce il servizio che sta in mezzo: una persona, un'azienda registrata, codice che puoi leggere."
+  },
+  "who": {
+    "title": "Chi sono",
+    "p1": "Mi chiamo Asgeir Albretsen. Sono uno sviluppatore software di Bergen, in Norvegia, con una laurea triennale (BSc) in Tecnologie informatiche conseguita all'Università di Bergen. Sviluppo e gestisco MCPEmails da solo.",
+    "p2": "Esperienze di lavoro:",
+    "thPeriod": "Periodo",
+    "thRole": "Ruolo",
+    "rows": [
+      {
+        "period": "Da ago 2019 a feb 2022",
+        "role": "App Developer presso Chess.com"
+      },
+      {
+        "period": "Da feb 2022 a gen 2023",
+        "role": "Software QA Engineer presso GlobeTech (a contratto)"
+      },
+      {
+        "period": "Da gen 2023 a set 2024",
+        "role": "Consulenza IT presso BI Norwegian Business School"
+      },
+      {
+        "period": "Da set 2024 a oggi",
+        "role": "Sviluppatore software, a tempo pieno"
+      }
+    ],
+    "p3": "Lavoro tuttora a tempo pieno come sviluppatore software altrove. MCPEmails è indipendente, autofinanziato e realizzato nel mio tempo libero.",
+    "linksIntro": "Altrove:",
+    "linkGithubNote": "codice, compreso MCPEmails",
+    "linkSiteNote": "sito personale",
+    "linkLinkedinNote": "esperienze di lavoro"
+  },
+  "why": {
+    "title": "Perché l'ho creato",
+    "p1": "Volevo che i miei agenti lavorassero sulla mia casella. Ogni soluzione che trovavo voleva prima una copia della mia posta: sincronizzarla, indicizzarla, tenerla nel database di qualcun altro per tutta la durata dell'account. Per una casella piena di fatture, contratti e reimpostazioni di password, è tanto a cui rinunciare per qualcosa che mi serviva solo ogni tanto.",
+    "p2": "Così ho costruito la versione che ero disposto a usare. La posta viene letta in tempo reale quando il tuo agente la chiede e scartata una volta inviata la risposta, quindi non esiste una copia salvata. Per ogni casella viene conservata la credenziale, cifrata a riposo, perché la chiamata successiva ne ha bisogno, più i pochi dati necessari a una funzionalità che attivi tu, come un messaggio programmato in attesa di partire. La mia posta passa da qui ogni giorno."
+  },
+  "trusting": {
+    "title": "Di cosa ti stai fidando",
+    "intro": "Di tre cose:",
+    "points": [
+      "<b>Una persona con nome e cognome.</b> Io, non un alias dell'assistenza. Se qualcosa va storto, sai chi ne risponde.",
+      "<b>Un'azienda registrata.</b> MCPEmails è gestito da Albretsen AS, una società a responsabilità limitata norvegese (aksjeselskap) iscritta al Foretaksregisteret presso i Brønnøysundregistrene. Sono il proprietario della società e ne presiedo il consiglio di amministrazione.",
+      "<b>Codice che puoi leggere.</b> Il server è pubblico su GitHub con licenza AGPL-3.0, e il servizio gestito esegue lo stesso codice."
+    ],
+    "entityTitle": "Soggetto giuridico",
+    "entityName": "Albretsen AS (aksjeselskap)",
+    "entityOrgNo": "Numero di organizzazione 938 702 373",
+    "entityAddress": "Håsteins gate 9, 5160 Laksevåg, Norvegia",
+    "entityRegistry": "Iscritta al Foretaksregisteret, Brønnøysundregistrene",
+    "entityNote": "I dati legali completi sono nei <terms>termini di servizio</terms> e <privacy>nell'informativa sulla privacy</privacy>."
+  },
+  "busFactor": {
+    "title": "Se mi investe un autobus",
+    "p1": "Una persona sola che gestisce un servizio email è un rischio reale. Potrei ammalarmi, perdere interesse o finire sotto un autobus. Con un servizio chiuso, i tuoi agenti resterebbero agganciati a qualcosa che nessuno mantiene più.",
+    "p2": "La licenza serve a questo. MCPEmails è open source con licenza AGPL-3.0, e il servizio gestito esegue lo stesso server che puoi clonare. Se smetto, cloni il repository, avvii lo stack con un solo comando, punti il tuo agente alla tua istanza e vai avanti. I nomi degli strumenti restano gli stessi. Le tue credenziali sono tue, e la tua posta qui non è mai stata salvata.",
+    "p3": "Prova il percorso del self-hosting una volta mentre tutto va bene, così sai che funziona prima di averne bisogno.",
+    "ctaSelfHost": "Guida al self-hosting",
+    "ctaSource": "Codice sorgente"
+  },
+  "contact": {
+    "title": "Contatti",
+    "p1": "Non c'è una coda di assistenza. Il tuo messaggio arriva a me, e ti rispondo io.",
+    "points": [
+      "<hello>support@mcpemails.com</hello> per il prodotto, il tuo account, la fatturazione o un bug. Aspettati una risposta entro un giorno lavorativo.",
+      "<securityEmail>security@mcpemails.com</securityEmail> per le segnalazioni di vulnerabilità. Aspettati una conferma di ricezione entro 24 ore. La procedura di divulgazione, safe harbour compreso, è nella <security>pagina sulla sicurezza</security>.",
+      "Mi trovo a Bergen, in Norvegia. Un messaggio inviato quando in Nord America è già sera di solito riceve risposta la mattina dopo, ora europea."
+    ]
+  },
+  "cta": {
+    "title": "Stai ancora decidendo?",
+    "sub": "Leggi cosa tocca il servizio e cosa conserva, oppure gestiscilo tu in self-hosting.",
+    "primary": "Come vengono gestite le tue email",
+    "secondary": "Gestiscilo tu"
+  },
+  "portraitAlt": "Asgeir Albretsen"
+}

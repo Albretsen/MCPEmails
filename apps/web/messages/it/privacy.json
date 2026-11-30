@@ -1,0 +1,287 @@
+{
+  "meta": {
+    "title": "Informativa sulla privacy",
+    "description": "Come MCPEmails raccoglie, usa e protegge i tuoi dati. La nostra informativa sulla privacy per utenti, proprietari di workspace e agenti AI."
+  },
+  "hero": {
+    "eyebrow": "Note legali",
+    "title": "Informativa sulla privacy",
+    "lead": "Abbiamo costruito MCPEmails mettendo la privacy al primo posto. Il contenuto delle email che il tuo agente legge non viene mai salvato sui nostri server: passa al tuo agente e scompare. Alcune funzionalità che attivi tu conservano parte di un messaggio per un tempo limitato, per esempio un messaggio di cui programmi l'invio o un invio messo in attesa della tua approvazione. La sezione 2.5 le elenca una per una. Questa informativa spiega quali dati raccogliamo e perché.",
+    "dates": "Ultimo aggiornamento: {lastUpdated}  ·  In vigore dal: {effectiveDate}"
+  },
+  "whoWeAre": {
+    "title": "1. Chi siamo",
+    "p1": "Il servizio MCPEmails su <b>mcpemails.com</b> è gestito da {companyName}, società a responsabilità limitata norvegese (aksjeselskap) posseduta e gestita da {ownerName} e operante con il nome commerciale \"MCPEmails\". In questa informativa \"MCPEmails\", \"noi\", \"ci\" e \"nostro\" indicano sempre {companyName}. Il servizio comprende tutte le pagine della dashboard, gli endpoint API e il server Model Context Protocol (MCP) che gli agenti AI usano per accedere agli account email collegati.",
+    "p2": "Ai fini della normativa applicabile in materia di protezione dei dati (compreso il Regolamento generale sulla protezione dei dati dell'UE, \"GDPR\"), MCPEmails è il titolare del trattamento dei dati dell'account e dei dati di utilizzo. Per il contenuto delle email agiamo come responsabile del trattamento per tuo conto: trasmettiamo il contenuto che ci autorizzi a recuperare e non lo salviamo. Se usi MCPEmails per trattare dati personali di altre persone, per esempio la posta di un team o dei tuoi clienti, il nostro <dpa>Accordo sul trattamento dei dati</dpa> stabilisce come li trattiamo per tuo conto.",
+    "p3": "Identificazione del prestatore del servizio: {companyName} è una società a responsabilità limitata (aksjeselskap) con sede in Norvegia, di proprietà di {ownerName}, che ne presiede anche il consiglio di amministrazione. È iscritta al {register}, il registro delle imprese norvegese tenuto da Brønnøysundregistrene, con il numero di organizzazione <b>{orgNumber}</b>. La nostra sede legale è {companyAddress}.",
+    "p4": "Per le questioni di privacy puoi scriverci a <email></email>."
+  },
+  "dataWeCollect": {
+    "title": "2. Dati che raccogliamo",
+    "accountTitle": "2.1 Dati dell'account",
+    "accountP": "Quando crei un account raccogliamo il tuo indirizzo email e l'hash della tua password (non salviamo mai le password in chiaro). Se vuoi, puoi indicare un nome visualizzato. Questi dati sono necessari per creare e mantenere il tuo account. Se nel modulo di registrazione spunti la casella per ricevere via email consigli sul prodotto e offerte, registriamo anche che l'hai fatto, quando e quale testo hai visto. Al momento della registrazione annotiamo anche se hai usato un telefono, un tablet o un computer, informazione che ricaviamo dalle intestazioni della richiesta del tuo browser. Salviamo solo quella parola, mai la stringa user agent del browser né alcun identificativo del dispositivo, e la usiamo solo per capire da dove arrivano le registrazioni. Registriamo anche il paese da cui proviene la registrazione, come codice di due lettere che il nostro fornitore di hosting ricava dal tuo indirizzo IP. Salviamo solo quel codice, mai l'indirizzo IP, e lo usiamo solo per capire da dove arrivano le registrazioni. Se sei arrivato da noi per la prima volta attraverso la nostra guida alla configurazione in arabo, registriamo anche la lingua principale del tuo browser come codice breve (per esempio ar) e la usiamo solo per misurare i risultati di quella guida.",
+    "workspaceTitle": "2.2 Dati del workspace e di configurazione",
+    "workspaceP": "Salviamo il nome che scegli per il workspace e la configurazione di ogni casella collegata (tipo di provider, indirizzo email, stato OAuth e data e ora del collegamento). <b>Non</b> salviamo in chiaro i token di accesso OAuth né le password per le app. Vengono cifrati con AES-256-GCM prima di essere scritti nel database, e la chiave di cifratura è conservata come segreto del server nel nostro ambiente applicativo, mai nel database.",
+    "apiKeysTitle": "2.3 Chiavi API",
+    "apiKeysP": "Per ogni chiave API che crei salviamo un hash SHA-256, insieme al nome della chiave, agli scope, alla data e ora di creazione e alla data e ora dell'ultimo utilizzo. Il valore originale della chiave ti viene mostrato una sola volta, al momento della creazione, e non viene mai salvato in una forma recuperabile.",
+    "logsTitle": "2.4 Registri di utilizzo e di audit",
+    "logsP": "Per ogni chiamata a uno strumento MCP fatta dal tuo agente registriamo: il nome dello strumento (per esempio <c>email_read</c>), la chiave API che ha fatto la chiamata, la casella a cui si è avuto accesso, la data e l'ora, e se la chiamata è riuscita. In questi registri<b> non</b> registriamo oggetto, corpo, destinatari né alcun altro contenuto delle email.",
+    "emailContentTitle": "2.5 Contenuto delle email: non salvato",
+    "emailContentP": "Quando il tuo agente chiama <c>email_read</c> (per elencare, leggere o cercare) o un altro strumento di lettura, leggiamo in tempo reale dal tuo provider di posta il contenuto richiesto e lo restituiamo al tuo agente nella stessa risposta HTTP. Quel contenuto non viene mai scritto su disco, messo in cache o registrato nei log. Una volta inviata la risposta HTTP, non conserviamo alcuna copia del corpo, dell'oggetto, degli allegati o dei dati di contatto di nessuna email. Alcune funzionalità devono conservare parte di un messaggio, e solo quando le usi. Invii programmati: salviamo il messaggio in uscita (destinatari, oggetto, corpo e allegati), cifrato, fino all'invio, e ne cancelliamo il contenuto 7 giorni dopo l'invio. Invii in attesa di approvazione: quando una casella richiede l'approvazione, un invio, una risposta, un inoltro o l'invio di una bozza richiesto dal tuo agente viene salvato cifrato finché un membro del workspace non lo approva o lo rifiuta, oppure finché non scade dopo 24 ore. Il suo contenuto viene cancellato 7 giorni dopo quella decisione, e il registro dell'approvazione, con destinatari e oggetto cifrati, viene conservato per 90 giorni come cronologia delle tue approvazioni. Follow-up e posticipi: conserviamo oggetto, mittente e destinatari del messaggio, cifrati, finché il promemoria non viene completato o annullato. Automazioni: il registro delle esecuzioni conserva per 90 giorni il mittente e i primi 120 caratteri dell'oggetto di ogni messaggio su cui un'automazione è intervenuta, così puoi vedere che cosa ha fatto e annullarlo. La posta che il tuo agente legge, e quella che invia subito senza un'attesa di approvazione, non viene mai salvata.",
+    "emailContentAgentP": "Il contenuto delle tue email viene inviato solo al client MCP o all'agente AI che <b>tu</b> hai collegato e che stai usando (per esempio Claude, Cursor o un altro client MCP a tua scelta). Quando richiami uno strumento, MCPEmails trasmette a quel client il contenuto richiesto perché possa soddisfare la tua richiesta. MCPEmails non invia il contenuto delle tue email a nessun fornitore di AI scelto da MCPEmails. Una volta raggiunto il client che hai scelto, il contenuto è disciplinato dall'informativa sulla privacy e dai termini di quel client o di quel fornitore di AI, che spetta a te esaminare. MCPEmails agisce solo come tramite e non conserva alcuna copia del contenuto. Se configuri un webhook (Pro e Business), inviamo anche le notifiche di nuova posta all'indirizzo web che inserisci. Per impostazione predefinita una notifica contiene solo gli ID dei messaggi; se scegli di includere le intestazioni, contiene anche il mittente e l'oggetto di ogni nuovo messaggio.",
+    "technicalTitle": "2.6 Dati tecnici e operativi",
+    "technicalP": "Raccogliamo i normali dati operativi lato server: indirizzi IP (per i limiti di frequenza e la prevenzione degli abusi), data e ora delle richieste, codici di stato HTTP e tipi di errore. Quando accedi, quando colleghi un'app AI o quando un'app AI rinnova il proprio accesso, registriamo anche l'indirizzo IP e lo user agent in un log di sicurezza associato al tuo account, così tu e noi possiamo verificare eventuali accessi imprevisti. Gli indirizzi IP e gli user agent in forma integrale presenti nei nostri log di sicurezza vengono eliminati dopo 30 giorni; in seguito restano solo dati aggregati e anonimizzati.",
+    "cookiesTitle": "2.7 Cookie e archiviazione locale",
+    "cookiesP": "Impostiamo solo cookie di prima parte, mai di terze parti. Un cookie di sessione di Supabase Auth mantiene attivo il tuo accesso, e <c>mcpe_active_ws</c> ricorda quale workspace hai aperto per ultimo. Alcuni cookie di breve durata conservano una scelta durante un reindirizzamento di accesso: <c>mcpe_signup_mc</c> (la tua scelta sulle email di marketing, 15 minuti) e i cookie del collegamento a Outlook, che vengono eliminati al tuo ritorno. Se arrivi da un link di invito, <c>mcpe_ref</c> conserva il codice di invito per un massimo di 60 giorni, in modo che l'invito possa essere accreditato quando ti registri. <c>mx_subject</c> è un ID casuale, conservato per un massimo di 12 mesi, che ci permette di capire se due visite provengono dallo stesso browser, così possiamo misurare i test sul sito web. Non è ricavato da alcuna informazione su di te e non viene mai condiviso con inserzionisti o altri siti web. Se crei un account, lo associamo a quell'account per contare quale versione di una pagina ha portato alla registrazione. <c>mx_ai_client</c> ricorda da quale assistente AI sei arrivato, per un massimo di 30 giorni, così il sito ti mostra i passaggi di configurazione adatti. Nell'archiviazione locale del tuo browser conserviamo il tema (<c>mcpe-theme</c>), la lingua (<c>mcpe-locale</c>), il modo in cui sei arrivato sul sito la prima volta (<c>mcpe-acquisition</c>: una categoria generica di sorgente di traffico, come <c>reddit</c> o <c>organic_google</c>, e il tipo di pagina su cui sei arrivato, mai un termine di ricerca o un URL completo; conservato per un massimo di 30 giorni e salvato con il tuo workspace se ti registri) e alcune preferenze di visualizzazione della dashboard. Non usiamo cookie pubblicitari né cookie che ti tracciano su altri siti web.",
+    "productAnalyticsTitle": "2.8 Statistiche sul prodotto",
+    "productAnalyticsP": "Usiamo Vercel Web Analytics per statistiche sul prodotto senza cookie e rispettose della privacy. Misuriamo le visite alle pagine e un piccolo percorso di configurazione (registrazione, collegamento della casella, collegamento MCP e primo uso riuscito di uno strumento) usando solo categorie aggregate documentate, come provider, client, metodo di collegamento e profilo di accesso. Non inviamo mai contenuto delle email, indirizzi, chiavi API, token OAuth, ID di workspace o di utenti, dati delle richieste MCP, prompt o metadati della casella di posta. I dettagli su conservazione e trattamento da parte di Vercel sono disponibili su <link>vercel.com/docs/analytics</link>. Vercel Web Analytics non imposta alcun cookie. Il cookie <c>mx_subject</c> descritto nella sezione 2.7 è nostro e viene usato solo per misurare i test sul nostro sito web."
+  },
+  "howWeUseData": {
+    "title": "3. Come usiamo i tuoi dati",
+    "intro": "Usiamo i dati descritti sopra per le seguenti finalità:",
+    "providingTitle": "3.1 Fornitura del servizio",
+    "providingP": "Usiamo i dati del tuo account per autenticarti, la configurazione del tuo workspace per instradare le chiamate agli strumenti MCP verso il provider di posta corretto e le tue chiavi API per autorizzare le richieste degli agenti. Senza questi dati il servizio non può funzionare. La base giuridica ai sensi del GDPR è <b>l'esecuzione di un contratto</b>.",
+    "securityTitle": "3.2 Sicurezza e prevenzione degli abusi",
+    "securityP": "Usiamo indirizzi IP, frequenza delle richieste e schemi di errore per rilevare e bloccare le attività abusive, applicare i limiti di frequenza e proteggere la disponibilità del servizio per tutti gli utenti. La base giuridica è il nostro <b>legittimo interesse</b> a gestire un servizio sicuro.",
+    "analyticsTitle": "3.3 Statistiche di utilizzo e miglioramento del prodotto",
+    "analyticsP": "Usiamo dati di utilizzo aggregati e anonimizzati (numero di chiamate agli strumenti, tassi di errore, latenza) per capire come viene usato il servizio e stabilire le priorità dei miglioramenti. Le statistiche sul prodotto sono aggregate. Usiamo i segnali relativi al singolo account e al suo utilizzo per applicare i limiti del piano (sezione 3.4), per inviare le email di configurazione descritte nella sezione 3.10, per misurare i test sul nostro sito web (sezione 2.7), per aiutarti quando qualcosa non funziona e, se hai dato il consenso, per scegliere quale email di marketing inviarti (sezione 3.9). La base giuridica è il nostro <b>legittimo interesse</b> a migliorare il servizio.",
+    "billingTitle": "3.4 Fatturazione e applicazione dei limiti del piano",
+    "billingP": "Usiamo i conteggi di utilizzo per stabilire se il tuo workspace ha raggiunto i limiti del piano e per calcolare la tua fattura nei piani a pagamento. La base giuridica è <b>l'esecuzione di un contratto</b>.",
+    "legalTitle": "3.5 Adempimento degli obblighi di legge",
+    "legalP": "Possiamo trattare e comunicare dati quando lo richiedono la legge applicabile, un provvedimento giudiziario o un'autorità di regolamentazione. La base giuridica è <b>l'adempimento di un obbligo legale</b>.",
+    "neverTitle": "3.6 Che cosa non faremo mai",
+    "neverList": [
+      "Vendere a terzi i tuoi dati personali o i tuoi dati di utilizzo.",
+      "Usare il contenuto delle tue email per addestrare modelli di AI.",
+      "Usare i tuoi dati per mostrarti pubblicità.",
+      "Condividere i tuoi dati con terzi per le loro finalità di marketing."
+    ],
+    "googleTitle": "3.7 Servizi API di Google: uso limitato",
+    "googleP1": "L'uso da parte di MCPEmails delle informazioni ricevute dalle API di Google (compresa l'API di Gmail), e il loro trasferimento a qualsiasi altra app, rispetteranno le <link>Norme sui dati utente dei servizi API di Google</link>, compresi i requisiti di <b>uso limitato</b> (Limited Use).",
+    "googleP2": "Se colleghi un account Gmail con l'accesso Google (OAuth), concedi a MCPEmails i seguenti scope di Gmail. Se invece colleghi Gmail con una password per le app, non viene concesso alcuno scope delle API di Google e la tua casella di posta viene raggiunta tramite IMAP e SMTP. Richiediamo ogni scope al solo fine di fornire le funzionalità che richiami attraverso il tuo agente AI, e li usiamo solo per tuo conto:",
+    "googleScopeReadonly": "<c>gmail.readonly</c>: elencare i messaggi e leggerne il contenuto, perché il tuo agente possa cercare, leggere e riassumere le email su tua richiesta.",
+    "googleScopeSend": "<c>gmail.send</c>: comporre e inviare i messaggi che il tuo agente crea su tua richiesta.",
+    "googleScopeModify": "<c>gmail.modify</c>: organizzare la tua posta secondo le tue indicazioni, il che comprende applicare e rimuovere etichette, segnare i messaggi come letti o non letti, archiviare i messaggi, spostarli da una cartella all'altra e spostarli nel Cestino.",
+    "googleScopeSettings": "<c>gmail.settings.basic</c>: leggere i tuoi indirizzi \"Invia messaggio come\" di Gmail e la firma impostata per ciascuno, perché il tuo agente possa inviare da un alias che Google ha già verificato per te, con la tua firma di Gmail. Ci limitiamo a leggere queste impostazioni e non le modifichiamo mai.",
+    "googleLimitedIntro": "In linea con i requisiti di uso limitato, MCPEmails:",
+    "googleLimitedList": [
+      "usa i dati utente di Google solo per fornire e migliorare le funzionalità rivolte all'utente descritte sopra;",
+      "non trasferisce né vende i dati utente di Google a terzi, intermediari di dati (data broker) o reti pubblicitarie;",
+      "non usa i dati utente di Google per mostrare annunci pubblicitari;",
+      "non usa i dati utente di Google per sviluppare, migliorare o addestrare modelli di AI o di machine learning generalizzati o non personalizzati;",
+      "non consente a persone fisiche di leggere i dati utente di Google, a meno che (a) tu dia il consenso esplicito per messaggi specifici, (b) sia necessario per motivi di sicurezza, come le indagini sugli abusi, (c) sia richiesto per rispettare la legge applicabile, oppure (d) i dati siano stati aggregati e anonimizzati."
+    ],
+    "googleP3": "A parte i pochi dati legati alle funzionalità elencate nella sezione 2.5, il contenuto delle email recuperato dall'API di Gmail viene trasmesso direttamente al tuo agente nella stessa richiesta e non viene mai salvato, messo in cache o registrato nei log da MCPEmails.",
+    "microsoftTitle": "3.8 API di Microsoft: accesso alla casella di posta e revoca",
+    "microsoftP1": "Quando colleghi una casella di posta Outlook o Microsoft 365, Microsoft ti chiede di approvare un insieme specifico di permessi, indicati per nome: leggere e organizzare la tua posta e inviare posta per tuo conto. Usiamo questo accesso solo per eseguire le funzionalità che chiedi a un agente AI di svolgere sulla tua casella di posta, come leggere, cercare, organizzare, preparare bozze e inviare. Non lo usiamo per creare una copia della tua casella di posta e non usiamo mai il contenuto della posta, né nulla che ne derivi, per pubblicità o marketing.",
+    "microsoftRevokeP": "Puoi revocare questo accesso in qualsiasi momento, direttamente presso Microsoft e senza chiederlo a noi. Per un account Microsoft personale, usa le <personal>autorizzazioni dell'account Microsoft</personal>. Per un account aziendale o scolastico, usa <work>My Apps</work>. La revoca dell'accesso da lì ci impedisce subito di raggiungere quella casella di posta. Se il tuo amministratore IT ha approvato MCPEmails per tutta la tua organizzazione, solo un amministratore può rimuovere quell'approvazione valida per l'intera organizzazione.",
+    "microsoftDisconnectP": "Scollegare la casella dalla tua dashboard MCPEmails ha lo stesso effetto dal nostro lato e in più elimina le credenziali salvate per quella casella di posta. Puoi fare prima l'una o l'altra cosa; non è necessario farle entrambe.",
+    "marketingTitle": "3.9 Email di marketing diretto",
+    "marketingP1": "Inviamo email di marketing (consigli sul prodotto e offerte, per esempio su un piano a pagamento quando il tuo workspace raggiunge un limite del piano) solo se hai dato il tuo consenso spuntando la casella nel modulo di registrazione. La casella non è spuntata per impostazione predefinita e non deduciamo il consenso da nient'altro. La base giuridica è il tuo <b>consenso</b> (articolo 6, paragrafo 1, lettera a), del GDPR), richiesto per il marketing via email anche dal § 15 della legge norvegese sul controllo del marketing (markedsføringsloven).",
+    "marketingP2": "Per scegliere quale inviare tra un numero ristretto di messaggi, e quando, usiamo segnali relativi all'account e all'utilizzo del prodotto: per esempio il fatto che il tuo workspace ha raggiunto un limite del piano, quante caselle hai collegato, il tuo piano e quando ti sei registrato. A questo scopo non usiamo mai il contenuto della tua casella di posta, né nulla che ne derivi.",
+    "marketingP3": "Puoi revocare il consenso in qualsiasi momento con il link di annullamento dell'iscrizione presente in ogni email di marketing. La revoca ha effetto immediato e non riguarda le ricevute, gli avvisi di sicurezza o le altre email che dobbiamo inviarti per gestire il tuo account. Conserviamo traccia di quando hai dato il consenso e di quale testo hai visto, per poter dimostrare che il consenso è stato dato.",
+    "setupHelpTitle": "3.10 Email per aiutarti a completare la configurazione",
+    "setupHelpP": "Se inizi a configurare MCPEmails e ti blocchi, possiamo inviarti fino a due brevi email per aiutarti a finire: per esempio dopo un collegamento non riuscito, con la soluzione per l'errore che abbiamo rilevato, oppure dopo che hai collegato una casella ma non l'hai ancora usata dalla tua app AI. Per scegliere quale email inviare e quando, usiamo i passaggi di configurazione registrati per il tuo workspace, per esempio quale provider ha dato errore e perché, e quale app AI hai scelto. A questo scopo non usiamo mai il contenuto della tua casella di posta, e queste email non contengono offerte. La base giuridica è il nostro <b>legittimo interesse</b> ad aiutarti a usare il servizio a cui ti sei registrato. Ognuna di queste email contiene un link di annullamento dell'iscrizione, che le interrompe subito."
+  },
+  "dataRetention": {
+    "title": "4. Conservazione dei dati",
+    "intro": "Conserviamo ogni categoria di dati per i seguenti periodi:",
+    "thCategory": "Categoria di dati",
+    "thPeriod": "Periodo di conservazione",
+    "thReason": "Motivo",
+    "rows": [
+      {
+        "category": "Dati dell'account (email, nome visualizzato)",
+        "period": "Fino all'eliminazione dell'account, più 30 giorni",
+        "reason": "Funzionamento del servizio; periodo di recupero"
+      },
+      {
+        "category": "Registro del consenso alle email di marketing e dell'annullamento dell'iscrizione",
+        "period": "Fino all'eliminazione dell'account, più 30 giorni",
+        "reason": "Prova del consenso; rispetto degli annullamenti dell'iscrizione"
+      },
+      {
+        "category": "Configurazione del workspace e delle caselle",
+        "period": "Finché non la elimini, più 30 giorni",
+        "reason": "Funzionamento del servizio; periodo di recupero"
+      },
+      {
+        "category": "Token OAuth / password per le app cifrati",
+        "period": "Finché la casella non viene scollegata o l'account eliminato",
+        "reason": "Necessari per autenticare le chiamate alle API del provider"
+      },
+      {
+        "category": "Hash delle chiavi API",
+        "period": "Fino alla revoca, più 30 giorni",
+        "reason": "Traccia di audit; periodo di recupero"
+      },
+      {
+        "category": "Registro delle attività delle chiamate agli strumenti MCP",
+        "period": "Free: visibile per 30 giorni, conservato per 90. Personal: 90 giorni. Pro e Business: 2 anni",
+        "reason": "Sicurezza; cronologia di utilizzo nella tua dashboard"
+      },
+      {
+        "category": "Metriche di utilizzo aggregate",
+        "period": "2 anni",
+        "reason": "Storico della fatturazione; statistiche sul prodotto"
+      },
+      {
+        "category": "Log del server e di sicurezza (indirizzo IP, user agent, stato)",
+        "period": "30 giorni in forma integrale; i dati aggregati e anonimizzati vengono conservati",
+        "reason": "Prevenzione degli abusi; disponibilità"
+      },
+      {
+        "category": "Contenuto delle email che il tuo agente legge o invia subito",
+        "period": "Non salvato; nessuna conservazione",
+        "reason": "Protezione dei dati fin dalla progettazione"
+      },
+      {
+        "category": "Messaggi con invio programmato",
+        "period": "Fino all'invio, poi 7 giorni; a quel punto il contenuto del messaggio viene cancellato",
+        "reason": "Necessari per recapitare i messaggi che programmi"
+      },
+      {
+        "category": "Invii in attesa di approvazione",
+        "period": "Cifrati mentre attendono una decisione (al massimo 24 ore) e per 7 giorni dopo la decisione; il registro dell'approvazione (destinatari e oggetto, cifrati) viene conservato per 90 giorni",
+        "reason": "Necessari per mostrare il messaggio a chi lo rivede e inviarlo una volta approvato"
+      },
+      {
+        "category": "Follow-up e posticipi (oggetto, mittente, destinatari, cifrati)",
+        "period": "Finché il promemoria non viene completato o annullato",
+        "reason": "Necessari per verificare se è arrivata una risposta e per elencare il promemoria"
+      },
+      {
+        "category": "Registro delle esecuzioni delle automazioni (mittente, primi 120 caratteri dell'oggetto)",
+        "period": "90 giorni",
+        "reason": "Mostrare e annullare ciò che un'automazione ha fatto"
+      },
+      {
+        "category": "Messaggi che invii all'assistenza",
+        "period": "Fino all'eliminazione dell'account, più 30 giorni",
+        "reason": "Rispondere alla tua richiesta"
+      }
+    ],
+    "outro": "Quando elimini il tuo account, eliminiamo subito le password e i token salvati per ogni casella collegata, revochiamo le tue autorizzazioni Google, le chiavi API e i collegamenti alle app AI, e blocchiamo l'accesso. Entro 30 giorni cancelliamo tutto il resto associato all'account: i dati dell'account e del workspace, le impostazioni delle caselle, il registro delle attività, la cronologia degli invii programmati e approvati e i messaggi che hai inviato all'assistenza. I dati eliminati possono restare nei backup cifrati del database per un massimo di altri 7 giorni, dopodiché i backup scadono. Le statistiche aggregate e non personali possono essere conservate."
+  },
+  "thirdParties": {
+    "title": "5. Terze parti e condivisione dei dati",
+    "infraTitle": "5.1 Fornitori di infrastruttura (responsabili del trattamento)",
+    "infraP": "Per gestire il servizio ci avvaliamo dei seguenti sub-responsabili. Ciascuno tratta i dati solo secondo le nostre istruzioni e in base a un accordo sul trattamento dei dati o alle condizioni standard del fornitore sul trattamento dei dati. Per i clienti che trattano dati personali di altre persone attraverso MCPEmails, questo trattamento è disciplinato dal nostro <dpa>Accordo sul trattamento dei dati</dpa>:",
+    "thProvider": "Fornitore",
+    "thPurpose": "Finalità",
+    "thData": "Dati trattati",
+    "thLocation": "Luogo",
+    "supabasePurpose": "Database, autenticazione, edge function",
+    "supabaseData": "Dati dell'account, configurazione del workspace, registro di audit; il contenuto delle email transita in tempo reale e viene salvato solo come descritto nella sezione 2.5",
+    "supabaseLocation": "Dati salvati nell'UE (Stoccolma, Svezia). Le edge function vengono eseguite negli Stati Uniti (costa est) e trattano le email in tempo reale",
+    "vercelPurpose": "Hosting web, CDN, endpoint MCP",
+    "vercelData": "Metadati delle richieste HTTP; le richieste e le risposte MCP, compreso il contenuto delle email, passano in transito e non vengono salvate",
+    "vercelLocation": "CDN globale; funzioni server negli Stati Uniti (costa est) e nell'UE (Stoccolma, Svezia)",
+    "relayPurpose": "Relay di posta per i pochi provider che rifiutano le connessioni da indirizzi cloud",
+    "relayData": "La connessione IMAP e SMTP cifrata verso quei provider, fatta passare come un tunnel con TLS end-to-end: il relay non può leggere né la posta né le password",
+    "relayLocation": "Germania (UE)",
+    "resendPurpose": "Invio delle email relative ad account, fatturazione e assistenza, e delle email di marketing se hai dato il consenso",
+    "resendData": "Il tuo indirizzo email e il tuo nome, e il contenuto delle email che ti inviamo, comprese le conferme dell'assistenza che riportano il tuo messaggio. Mai il contenuto della tua casella di posta",
+    "resendLocation": "UE (Irlanda); Resend Inc. è una società statunitense",
+    "migaduPurpose": "Hosting delle nostre caselle di posta: la casella dell'assistenza e l'indirizzo noreply che invia le email di registrazione e quelle relative alla password",
+    "migaduData": "Il tuo indirizzo email, le email di registrazione e quelle relative alla password che ti inviamo, e ciò che scrivi all'assistenza",
+    "migaduLocation": "Svizzera / UE",
+    "stripeProvider": "(solo piani a pagamento)",
+    "stripePurpose": "Elaborazione dei pagamenti",
+    "stripeData": "Email di fatturazione, dati della carta di pagamento (conservati da Stripe, non da noi)",
+    "stripeLocation": "Stati Uniti (Stripe è certificata PCI-DSS)",
+    "emailProvidersTitle": "5.2 Provider di posta (i tuoi provider, non i nostri)",
+    "emailProvidersP": "Quando colleghi Gmail, Outlook / Microsoft 365, Fastmail o un altro account IMAP, MCPEmails si autentica presso quel provider con le credenziali che fornisci. I dati presenti nella tua casella di posta sono disciplinati dall'informativa sulla privacy del tuo provider di posta. MCPEmails raggiunge la tua casella di posta quando il tuo agente fa una chiamata a uno strumento, e in background solo per le funzionalità che attivi: invii programmati, automazioni, follow-up e posticipi, il riepilogo del mattino e i webhook per la nuova posta. Ciascuna legge solo ciò che le serve.",
+    "noBrokersTitle": "5.3 Nessun intermediario di dati né rete pubblicitaria",
+    "noBrokersP": "Non condividiamo alcun dato con intermediari di dati (data broker), reti pubblicitarie, piattaforme di social media o società di analisi che creano profili degli utenti.",
+    "legalDisclosuresTitle": "5.4 Comunicazioni per obbligo di legge",
+    "legalDisclosuresP": "Possiamo comunicare dati personali se lo richiedono la legge o un valido atto giudiziario (come un'ordinanza del tribunale o un ordine di esibizione), oppure per tutelare i diritti, i beni o la sicurezza di MCPEmails, dei nostri utenti o del pubblico. Quando la legge lo consente, avviseremo gli utenti interessati prima di comunicare i loro dati.",
+    "businessTransfersTitle": "5.5 Cessioni d'azienda",
+    "businessTransfersP": "In caso di fusione, acquisizione o vendita di beni aziendali, i dati personali possono essere trasferiti nell'ambito di tale operazione. Avviseremo gli utenti all'indirizzo email del loro account prima che il trasferimento avvenga e prima che i loro dati diventino soggetti a un'informativa sulla privacy diversa."
+  },
+  "internationalTransfers": {
+    "title": "6. Trasferimenti internazionali di dati",
+    "p1": "MCPEmails è gestito dalla Norvegia, che è soggetta alla disciplina sulla protezione dei dati dello Spazio economico europeo (SEE). Se accedi al servizio da un paese esterno al SEE, i tuoi dati possono essere trasferiti e trattati in paesi del SEE.",
+    "p2": "I nostri sub-responsabili con sede negli Stati Uniti (Supabase, Vercel e Resend) operano in base alle clausole contrattuali standard (SCC) approvate dalla Commissione europea per i trasferimenti di dati verso paesi terzi. Per Stripe, il trattamento è coperto dalla sua certificazione nell'ambito dell'EU-US Data Privacy Framework. Hetzner tratta i dati in Germania e Migadu in Svizzera, paese a cui la Commissione europea riconosce un livello di protezione adeguato.",
+    "p3": "Il nostro database, che contiene i dati dell'account e di configurazione, è ospitato nell'UE (Stoccolma, Svezia) per tutti i clienti. Non esiste un piano né un'impostazione che lo sposti in un'altra regione. Non tutti i server che gestiscono le richieste del tuo agente si trovano nell'UE: le edge function che si collegano alla tua casella di posta vengono eseguite negli Stati Uniti (US East), e lo stesso vale per la parte del nostro sito web che inoltra quelle richieste. Il contenuto delle email vi transita in tempo reale, per rispondere alla richiesta, e non viene salvato lì. Le credenziali cifrate vengono decifrate in quello stesso ambiente statunitense per la durata di una richiesta."
+  },
+  "yourRights": {
+    "title": "7. I tuoi diritti",
+    "intro": "A seconda di dove ti trovi, puoi avere i seguenti diritti sui tuoi dati personali:",
+    "rights": [
+      {
+        "term": "Accesso.",
+        "desc": " Richiedere una copia di tutti i dati personali che conserviamo su di te."
+      },
+      {
+        "term": "Rettifica.",
+        "desc": " Chiederci di correggere dati inesatti o incompleti."
+      },
+      {
+        "term": "Cancellazione (\"diritto all'oblio\").",
+        "desc": " Richiedere la cancellazione dei tuoi dati personali. Puoi farlo da solo eliminando il tuo account in Dashboard → Impostazioni → Elimina account."
+      },
+      {
+        "term": "Limitazione.",
+        "desc": " Chiederci di limitare il trattamento dei tuoi dati in determinate circostanze."
+      },
+      {
+        "term": "Portabilità dei dati.",
+        "desc": " Richiedere i tuoi dati in un formato leggibile da dispositivo automatico (JSON). Forniamo l'esportazione su richiesta; non esiste uno strumento di esportazione self-service."
+      },
+      {
+        "term": "Opposizione.",
+        "desc": " Opporti al trattamento basato sul legittimo interesse."
+      },
+      {
+        "term": "Revoca del consenso.",
+        "desc": " Quando il trattamento si basa sul consenso, revocarlo in qualsiasi momento senza pregiudicare la liceità del trattamento precedente."
+      }
+    ],
+    "exercise": "Per esercitare uno di questi diritti, scrivici a <email></email>. Risponderemo entro un mese (o entro 72 ore per le richieste urgenti legate alla sicurezza). Prima di evadere la richiesta possiamo chiederti di verificare la tua identità.",
+    "complaint": "Se ti trovi nel SEE o nel Regno Unito, hai il diritto di proporre reclamo all'autorità di controllo del tuo paese. In Norvegia è il <b>Datatilsynet</b> (datatilsynet.no)."
+  },
+  "security": {
+    "title": "8. Sicurezza",
+    "intro": "Prendiamo sul serio la sicurezza dei tuoi dati e adottiamo misure tecniche e organizzative adeguate, tra cui:",
+    "measures": [
+      "Tutti i dati in transito sono cifrati con TLS 1.2 o superiore. Le connessioni che non supportano TLS vengono rifiutate.",
+      "I token OAuth e le credenziali IMAP sono cifrati a riposo con AES-256-GCM. La chiave di cifratura è conservata come segreto del server nel nostro ambiente applicativo, separata dal database, e non viene mai salvata insieme ai dati cifrati.",
+      "Alle chiavi API viene applicato un hash SHA-256 prima del salvataggio. La chiave originale non può essere ricavata dall'hash.",
+      "L'accesso al database è protetto da policy di Row-Level Security (RLS) che impediscono a un workspace di accedere ai dati di un altro, anche in caso di errore nella logica di una query.",
+      "L'accesso amministrativo all'infrastruttura di produzione richiede l'autenticazione a più fattori e viene registrato."
+    ],
+    "reportP": "Nonostante queste misure, nessun sistema è perfettamente sicuro. Se scopri una vulnerabilità di sicurezza, segnalala in modo responsabile a <securityEmail></securityEmail>. Puntiamo a confermare la ricezione delle segnalazioni entro 24 ore e, per i problemi critici, a risolvere le vulnerabilità confermate entro 72 ore.",
+    "breachP": "Se una violazione dei dati personali è suscettibile di presentare un rischio per i tuoi diritti e le tue libertà, la notificheremo all'autorità di controllo competente entro 72 ore dal momento in cui ne veniamo a conoscenza, come richiede l'articolo 33 del GDPR. Se il rischio per te è elevato, la comunicheremo anche agli utenti interessati senza ingiustificato ritardo, come richiede l'articolo 34."
+  },
+  "children": {
+    "title": "9. Privacy dei minori",
+    "p": "MCPEmails non è rivolto ai minori di 16 anni. Non raccogliamo consapevolmente dati personali di persone di età inferiore a 16 anni. Se ritieni che abbiamo raccolto per errore dati di un minore, contattaci a <email></email> e li elimineremo tempestivamente."
+  },
+  "changes": {
+    "title": "10. Modifiche a questa informativa",
+    "intro": "Possiamo aggiornare periodicamente questa Informativa sulla privacy. Quando apportiamo modifiche sostanziali (come la raccolta di nuove categorie di dati o la condivisione di dati con nuove terze parti) provvederemo a:",
+    "list": [
+      "Aggiornare la data \"Ultimo aggiornamento\" in cima a questa pagina.",
+      "Inviare una notifica via email all'indirizzo registrato nel tuo account almeno 14 giorni prima che le modifiche entrino in vigore.",
+      "Mostrare un avviso ben visibile nella dashboard per 14 giorni dopo l'entrata in vigore della modifica."
+    ],
+    "outro": "Se continui a usare il servizio dopo l'entrata in vigore di una modifica, accetti l'informativa aggiornata. Se non sei d'accordo con una modifica sostanziale, puoi eliminare il tuo account prima della data di entrata in vigore."
+  },
+  "contact": {
+    "title": "11. Contatti",
+    "intro": "Se hai domande su questa Informativa sulla privacy, vuoi esercitare un diritto dell'interessato o vuoi segnalare un problema di privacy, contattaci:",
+    "emailLabel": "Email",
+    "securityLabel": "Problemi di sicurezza",
+    "postalLabel": "Indirizzo postale",
+    "postalValue": "{companyName} (numero di organizzazione {orgNumber}), {companyAddress}",
+    "responseLabel": "Tempi di risposta",
+    "responseValue": "Rispondiamo a tutte le richieste in materia di privacy entro un mese"
+  },
+  "cta": {
+    "title": "Domande sui tuoi dati?",
+    "sub": "Scrivici per qualsiasi punto di questa informativa e ti risponderemo entro un mese.",
+    "contactBtn": "Contattaci per la privacy",
+    "termsBtn": "Leggi i nostri Termini"
+  }
+}

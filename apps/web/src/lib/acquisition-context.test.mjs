@@ -503,12 +503,15 @@ test('the directory migration changes only the five allowlist lines of the signu
 
 const LOCALE_MIGRATION = '20261020130000_acquisition_locale_de.sql';
 
-// The newest locale migration (pt and ja, 2026-11-03). The de one above is
-// kept for its trigger-diff test below; this one pins the live list.
+// The pt and ja locale migration (2026-11-03), kept for its trigger-diff test
+// below, like the de one above.
 const LOCALE_PT_JA_MIGRATION = '20261103150000_acquisition_locale_pt_ja.sql';
 
+// The newest locale migration (it, 2026-11-30). This one pins the live list.
+const LOCALE_IT_MIGRATION = '20261130120000_acquisition_locale_it.sql';
+
 test('the SQL locale allowlists match the JS LOCALES set', () => {
-  const lists = inLists(migration(LOCALE_PT_JA_MIGRATION), 'nb');
+  const lists = inLists(migration(LOCALE_IT_MIGRATION), 'nb');
   // One CHECK constraint and one trigger guard.
   assert.equal(lists.length, 2);
   for (const members of lists) assert.deepEqual([...members].sort(), [...LOCALES].sort());
@@ -606,6 +609,31 @@ test('the pt/ja locale migration only re-pins the locale CHECK and the trigger, 
   assert.equal(/\b(UPDATE|DELETE|INSERT INTO public\.workspaces)\b/.test(code.slice(0, code.indexOf('CREATE OR REPLACE'))), false);
   // The trigger's source guards are untouched copies of the referral ones.
   assert.equal(inLists(migration(LOCALE_PT_JA_MIGRATION), 'direct').length, 3);
+});
+
+test('the it locale migration copies the pt/ja trigger and changes only its locale line', () => {
+  const body = (sql) => {
+    const from = sql.indexOf('CREATE OR REPLACE FUNCTION public.handle_new_user()');
+    return sql.slice(from, sql.indexOf('\n$$;', from) + 4).split('\n');
+  };
+  const before = body(migration(LOCALE_PT_JA_MIGRATION));
+  const after = body(migration(LOCALE_IT_MIGRATION));
+
+  assert.equal(after.length, before.length);
+  const changed = before.flatMap((line, index) => (line === after[index] ? [] : [index]));
+  assert.deepEqual(
+    changed.map((index) => before[index].match(/^ {2}IF (v_[a-z_]+) NOT IN /)?.[1]),
+    ['v_locale'],
+  );
+  for (const index of changed) {
+    assert.equal(after[index], before[index].replace("'pt', 'ja')", "'pt', 'ja', 'it')"));
+  }
+});
+
+test('the it locale migration only re-pins the locale CHECK and the trigger, and changes no row', () => {
+  const code = migration(LOCALE_IT_MIGRATION).split('\n').filter((line) => !line.trimStart().startsWith('--')).join('\n');
+  assert.equal(/\b(UPDATE|DELETE|INSERT INTO public\.workspaces)\b/.test(code.slice(0, code.indexOf('CREATE OR REPLACE'))), false);
+  assert.equal(inLists(migration(LOCALE_IT_MIGRATION), 'direct').length, 3);
 });
 
 test('acq=referral on the landing URL files the visit as a referral', () => {

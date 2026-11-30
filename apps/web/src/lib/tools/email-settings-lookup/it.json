@@ -1,0 +1,163 @@
+{
+  "meta": {
+    "title": "Impostazioni IMAP e SMTP di qualsiasi indirizzo email",
+    "description": "Scrivi un indirizzo email e ottieni server, porta e sicurezza IMAP e SMTP, e quale provider gestisce la posta di un dominio personalizzato. Gratis, nel browser."
+  },
+  "hero": {
+    "eyebrow": "Strumento gratuito",
+    "title": "Ricerca delle impostazioni IMAP e SMTP",
+    "lead": "Trova le impostazioni IMAP e SMTP di qualsiasi indirizzo email. Scrivi un indirizzo, un dominio o il nome di un server di posta e la ricerca restituisce il server della posta in arrivo (IMAP) e in uscita (SMTP), la porta e l'impostazione di sicurezza. Per un indirizzo su un dominio aziendale legge i record MX del dominio per mostrare quale provider gestisce davvero la casella.",
+    "updated": "Standard e informazioni su terze parti verificati il {date}."
+  },
+  "tool": {
+    "label": "Indirizzo email, dominio o server di posta",
+    "placeholder": "nome@latuaazienda.it",
+    "submit": "Cerca le impostazioni",
+    "checking": "Controllo dei record DNS...",
+    "privacy": "Funziona nel tuo browser. La parte prima della @ non lascia mai questa pagina. Quando un dominio non è nelle nostre tabelle, solo il dominio viene inviato al resolver DNS pubblico di Cloudflare e al database di autoconfigurazione di Mozilla Thunderbird.",
+    "invalid": "Inserisci un indirizzo email come nome@example.com, un dominio o il nome di un server.",
+    "examplesLabel": "Prova:",
+    "examples": ["you@gmx.net", "ex4.mail.ovh.net", "you@purelymail.com"],
+    "provider": "Provider",
+    "providerUnknown": "Non indicato",
+    "incoming": "Posta in arrivo (IMAP)",
+    "outgoing": "Posta in uscita (SMTP)",
+    "server": "Server",
+    "port": "Porta",
+    "security": "Sicurezza",
+    "securityTls": "SSL/TLS",
+    "securityStarttls": "STARTTLS",
+    "username": "Nome utente",
+    "usernameValue": "Di solito il tuo indirizzo email completo",
+    "mxTitle": "Record MX di {domain}",
+    "mxNote": "Questi server ricevono la posta del dominio. Non sono i server a cui accede un'app di posta.",
+    "source": {
+      "registry": "Impostazioni che MCPEmails ha verificato con una connessione TLS ai server di questo provider.",
+      "host": "Riconosciuto dal nome del server che hai scritto.",
+      "table": "Dalla tabella delle impostazioni dei provider di MCPEmails.",
+      "srv": "Pubblicate da {domain} stesso nei suoi record di servizio DNS (RFC 6186).",
+      "mx": "Ricavate dai record MX, che puntano a {provider}.",
+      "ispdb": "Dal database di autoconfigurazione di Mozilla Thunderbird."
+    },
+    "appPassword": "{provider} richiede alle app di posta una password per le app. Se la tua password normale viene rifiutata, crea una password per le app e usa quella.",
+    "appPasswordCreate": "Crea una password per le app",
+    "appPasswordGeneric": "Se con queste impostazioni il provider rifiuta la tua password normale, molto probabilmente vuole una password per le app.",
+    "appPasswordLearn": "Che cos'è una password per le app?",
+    "microsoftOutlook": "Questo è un account Microsoft personale (Outlook.com, Hotmail, Live o MSN). Dal 16 settembre 2024 Microsoft non accetta più le password dalle app di posta per questi account, quindi le impostazioni del server con una password non ti faranno entrare. Ora le app di posta e i connettori accedono con il tuo account Microsoft.",
+    "microsoftOffice365": "I record MX di {domain} puntano a Microsoft, quindi questa casella è in Microsoft 365. Exchange Online non accetta più una password via IMAP, quindi le app di posta e i connettori accedono con Microsoft.",
+    "microsoftCta": "Collega con Microsoft",
+    "limited": "{provider} non ha un server IMAP o SMTP a cui possa accedere un'app su un altro computer, quindi non ci sono impostazioni da mostrare.",
+    "limitedLink": "Perché {provider} non si può collegare",
+    "notFound": "Nessuna impostazione trovata per {domain}. Non pubblica record di servizio per la posta, il database di Mozilla non lo elenca e i suoi record MX non puntano a un provider che riconosciamo.",
+    "notFoundMx": "Chiedi a chi gestisce il dominio quale host ne gestisce le caselle, oppure guarda nel pannello di controllo di quell'host.",
+    "notFoundNoMx": "{domain} non pubblica record MX, quindi non c'è un provider di posta da cui leggere le impostazioni. Controlla di averlo scritto correttamente.",
+    "dnsFailed": "La ricerca DNS per {domain} non ha ricevuto risposta, quindi per ora non si può dire nulla sulla sua posta. Riprova tra qualche istante.",
+    "ctaTitle": "Usa questa casella da Claude, ChatGPT o Cursor",
+    "ctaBody": "MCPEmails collega {provider} al tuo assistente AI con queste impostazioni e verifica l'accesso IMAP e SMTP al momento del collegamento. Il modulo di collegamento compila i server al posto tuo.",
+    "ctaBodyGeneric": "MCPEmails collega qualsiasi casella IMAP al tuo assistente AI e verifica l'accesso IMAP e SMTP al momento del collegamento. Il modulo di collegamento compila i server al posto tuo.",
+    "ctaButton": "Collega {provider}",
+    "ctaButtonGeneric": "Collega questa casella",
+    "guideLink": "Guida alla configurazione di {provider}"
+  },
+  "explain": {
+    "title": "Cosa significano queste impostazioni",
+    "sub": "Ogni app di posta e ogni connettore chiede gli stessi sei valori. Ecco a cosa serve ciascuno.",
+    "items": [
+      {
+        "h": "IMAP serve per leggere, SMTP per inviare",
+        "p": "IMAP (Internet Message Access Protocol) permette a un'app di leggere la tua casella là dove si trova: cartelle, stato letto o non letto e spostamenti restano sincronizzati con la webmail e con il telefono. SMTP (Simple Mail Transfer Protocol) è il modo in cui un'app affida un nuovo messaggio al tuo provider per la consegna. Una casella ha bisogno di entrambi, e spesso girano su server diversi, come <code>imap.gmx.net</code> e <code>mail.gmx.net</code>."
+      },
+      {
+        "h": "Porte e sicurezza",
+        "p": "La porta e l'impostazione di sicurezza vanno insieme. <b>SSL/TLS</b> (detto anche TLS implicito) cifra la connessione fin dal primo byte, sulla porta 993 per IMAP e 465 per SMTP. <b>STARTTLS</b> si connette sulla porta 143 o 587 e poi passa alla cifratura. La RFC 8314 raccomanda il TLS implicito sia per la lettura sia per l'invio. Una porta abbinata all'impostazione di sicurezza sbagliata di solito porta a un timeout o a un vago errore TLS, non a un messaggio chiaro."
+      },
+      {
+        "h": "Nome utente e password",
+        "p": "Il nome utente è quasi sempre il tuo indirizzo email completo. La password è l'origine della maggior parte dei collegamenti falliti: Gmail, iCloud, Yahoo, AOL, Fastmail e Yandex rifiutano la normale password dell'account da un'app di posta e vogliono invece una [password per le app](appPassword), e lo stesso fa Zoho quando è attiva l'autenticazione a due fattori o il Single Sign-On. Gli account Microsoft personali non accettano né l'una né l'altra e richiedono l'accesso con Microsoft."
+      },
+      {
+        "h": "Domini personalizzati e record MX",
+        "p": "Un indirizzo sul tuo dominio non dice nulla su dove si trova la casella. Lo dicono i record MX del dominio: indicano i server che ne ricevono la posta, e chi gestisce quei server gestisce quasi sempre anche i server IMAP e SMTP. <code>aspmx.l.google.com</code> significa Google Workspace, <code>*.mail.protection.outlook.com</code> significa Microsoft 365, <code>aspmx1.migadu.com</code> significa Migadu. Quando l'MX punta a un filtro antispam, l'host della casella resta nascosto dietro il filtro e devi chiedere a chi gestisce il dominio. La [guida ai domini personalizzati](customDomain) passa in rassegna gli host più comuni."
+      },
+      {
+        "h": "Come funziona questa ricerca",
+        "p": "Controlla, nell'ordine: le [impostazioni dei provider](providers) che MCPEmails ha verificato connettendosi a ogni server; una tabella di provider di hosting costruita a partire da errori di connessione reali; i record di servizio RFC 6186 del dominio stesso; i suoi record MX, confrontati con quelle tabelle; e il database di autoconfigurazione di Mozilla Thunderbird. Mostra un risultato solo quando ha trovato sia la parte IMAP sia la parte SMTP. Le impostazioni dei provider sono pubblicate anche come [dataset](dataset) aperto."
+      }
+    ]
+  },
+  "ports": {
+    "title": "Porte standard della posta elettronica",
+    "colPort": "Porta",
+    "colProtocol": "Protocollo",
+    "colSecurity": "Sicurezza",
+    "colUse": "Uso",
+    "rows": [
+      { "port": "993", "protocol": "IMAP", "security": "SSL/TLS", "use": "Lettura della posta. Il valore predefinito quasi ovunque." },
+      { "port": "143", "protocol": "IMAP", "security": "STARTTLS", "use": "Lettura della posta sui server senza la porta 993." },
+      { "port": "465", "protocol": "SMTP", "security": "SSL/TLS", "use": "Invio da un'app di posta. Preferita dalla RFC 8314." },
+      { "port": "587", "protocol": "SMTP", "security": "STARTTLS", "use": "Invio da un'app di posta (message submission, RFC 6409)." },
+      { "port": "25", "protocol": "SMTP", "security": "STARTTLS o nessuna", "use": "Consegna tra server di posta. Alcune reti la bloccano per le connessioni in uscita." }
+    ],
+    "note": "MCPEmails si connette solo con SSL/TLS o STARTTLS, mai in chiaro."
+  },
+  "faq": {
+    "title": "Domande",
+    "items": [
+      {
+        "q": "Come trovo le impostazioni IMAP e SMTP del mio indirizzo email?",
+        "a": "Scrivi l'indirizzo nella ricerca qui sopra. Per un indirizzo di un provider come @gmx.net o @yahoo.com restituisce subito i server IMAP e SMTP del provider, le porte e la sicurezza. Per un indirizzo sul tuo dominio legge i record DNS del dominio per capire quale provider gestisce la casella e restituisce le impostazioni di quel provider. Se non trova nulla, i record MX che mostra ti dicono chi riceve la posta del dominio, ed è a loro che devi chiedere."
+      },
+      {
+        "q": "Quali sono le impostazioni SMTP di OVH Hosted Exchange (ex4.mail.ovh.net)?",
+        "a": "La posta in uscita usa lo stesso host numerato di quella in arrivo, per esempio <code>ex4.mail.ovh.net</code>, sulla porta 587 con STARTTLS. IMAP è su quello stesso host, sulla porta 993 con SSL/TLS. Su Hosted Exchange la porta 465 non risponde, quindi le impostazioni copiate dall'hosting condiviso di OVH (<code>ssl0.ovh.net</code>, porta 465) restano in sospeso fino al timeout. Il numero nel nome dell'host è specifico del tuo servizio ed è indicato nello Spazio Cliente OVHcloud. Maggiori dettagli nella [pagina su OVH](ovh)."
+      },
+      {
+        "q": "Quali sono le impostazioni IMAP e SMTP di Purelymail?",
+        "a": "IMAP è <code>imap.purelymail.com</code> sulla porta 993 con SSL/TLS, e SMTP è <code>smtp.purelymail.com</code> sulla porta 465 con SSL/TLS. Il nome utente è l'indirizzo email completo della casella. Le note di configurazione sono nella [pagina su Purelymail](purelymail)."
+      },
+      {
+        "q": "Per SMTP devo usare la porta 465 o la 587?",
+        "a": "Usa quella indicata nella documentazione del tuo provider. La porta 465 cifra fin dall'inizio ed è quella raccomandata dalla RFC 8314; la porta 587 parte in chiaro e passa alla cifratura con STARTTLS. Molti provider le offrono entrambe. Quello che conta è abbinare ogni porta alla propria impostazione di sicurezza: 465 con SSL/TLS, 587 con STARTTLS."
+      },
+      {
+        "q": "Le impostazioni sono giuste ma la password viene rifiutata. Perché?",
+        "a": "Molti provider rifiutano la normale password dell'account da un'app di posta. Gmail, iCloud, Yahoo, AOL, Fastmail e Yandex vogliono una [password per le app](appPassword), che crei nelle impostazioni di sicurezza dell'account, e lo stesso fa Zoho quando è attiva l'autenticazione a due fattori o il Single Sign-On. Dal 16 settembre 2024 gli account Microsoft personali non accettano più le password dalle app di posta e richiedono l'accesso con Microsoft."
+      },
+      {
+        "q": "Questo strumento può verificare il mio accesso?",
+        "a": "No. Una pagina web non può aprire una connessione IMAP o SMTP, e in ogni caso non dovresti scrivere la password di una casella in una pagina di ricerca. MCPEmails verifica l'accesso IMAP e SMTP quando [colleghi una casella](imap) al tuo assistente AI, e ti dice quale delle due parti non ha funzionato."
+      }
+    ]
+  },
+  "related": {
+    "title": "Guide correlate",
+    "items": {
+      "imap": "Collega qualsiasi casella IMAP a Claude o ChatGPT",
+      "customDomain": "Collega l'email del tuo dominio a un agente AI",
+      "appPassword": "Che cos'è una password per le app?",
+      "providers": "Matrice di compatibilità dei provider",
+      "dataset": "Dataset aperto dei provider IMAP e SMTP",
+      "connect": "Guide alla configurazione per ogni provider"
+    }
+  },
+  "sources": {
+    "title": "Fonti",
+    "sub": "Lette il {date}.",
+    "items": {
+      "rfc8314": "RFC 8314: uso di TLS per l'invio e l'accesso alla posta",
+      "rfc6186": "RFC 6186: uso dei record SRV per individuare i servizi di posta",
+      "rfc6409": "RFC 6409: message submission per la posta",
+      "rfc5068": "RFC 5068: operazioni di invio della posta",
+      "msBasicAuth": "Supporto Microsoft: l'autenticazione moderna è ora necessaria per Outlook.com in altre app",
+      "msExchangeOnline": "Microsoft Learn: ritiro dell'autenticazione di base in Exchange Online",
+      "ispdb": "Database di autoconfigurazione di Mozilla Thunderbird (ISPDB)",
+      "cloudflareDoh": "Cloudflare: API JSON DNS over HTTPS"
+    }
+  },
+  "ctaBand": {
+    "title": "Hai trovato le impostazioni? Affida la casella al tuo assistente AI.",
+    "sub": "MCPEmails collega Gmail, Outlook, iCloud e qualsiasi casella IMAP a Claude, ChatGPT, Cursor e altri client MCP. Email lette in tempo reale, mai salvate.",
+    "ctaPrimary": "Collega una casella",
+    "ctaSecondary": "Sfoglia i provider"
+  }
+}

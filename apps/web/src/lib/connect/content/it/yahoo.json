@@ -1,0 +1,101 @@
+{
+  "_sources": [
+    "https://help.yahoo.com/kb/SLN4075.html",
+    "https://help.yahoo.com/kb/SLN15241.html"
+  ],
+  "auth": {
+    "method": "app-password",
+    "label": "Password per le app",
+    "helpUrl": "https://help.yahoo.com/kb/SLN15241.html",
+    "usernameForm": "Il tuo indirizzo Yahoo completo, dominio compreso: name@yahoo.com, oppure la forma ymail.com o rocketmail.com con cui ti sei registrato.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "MCP per Yahoo Mail: collega Yahoo Mail a Claude e ChatGPT",
+    "description": "Collega Yahoo Mail a Claude o ChatGPT con una password per le app di Yahoo via IMAP, porta 993. La password dell'account non funziona. Una casella gratis."
+  },
+  "hero": {
+    "eyebrow": "Yahoo Mail + AI",
+    "titleLine1": "Collega Yahoo Mail a Claude,",
+    "titleLine2": "Cursor, ChatGPT e qualsiasi client MCP",
+    "lead": "Dai a Claude o ChatGPT la tua vera casella Yahoo in pochi minuti. Leggi, cerca, invia, rispondi, programma e organizza la posta con una sola password per le app, e usa la stessa casella in tutti i client MCP, non in uno solo.",
+    "meta0": "1 casella gratis, per sempre",
+    "meta1": "Password per le app, senza configurare OAuth",
+    "meta2": "Email lette in tempo reale, mai salvate",
+    "answer": "Claude non può raggiungere da solo Yahoo Mail. MCPEmails è un server MCP gestito che la collega via IMAP sulla porta 993, autenticandosi con una password per le app di Yahoo creata in External connections (Connessioni esterne), nella pagina Sicurezza dell'account, così Claude, Cursor o qualsiasi client MCP può leggere, cercare, inviare e organizzare quella posta. La tua normale password Yahoo non viene mai accettata da un client di posta. La configurazione richiede un paio di minuti e una casella è gratis, per sempre."
+  },
+  "method": {
+    "title": "Come si collega Yahoo: una password per le app",
+    "body": "Yahoo Mail si collega via IMAP/SMTP con una <b>password per le app di Yahoo</b>. Generane una nella pagina Sicurezza dell'account di Yahoo, in External connections, poi incollala in MCPEmails insieme al tuo indirizzo Yahoo. Se l'opzione non è visibile, attiva la verifica in due passaggi e controlla di nuovo. Niente trafila OAuth, niente finestre pop-up del browser."
+  },
+  "setup": [
+    {
+      "h": "Crea un account gratuito",
+      "p": "Registrati su MCPEmails, senza carta di credito. Il piano Free collega una casella, per sempre."
+    },
+    {
+      "h": "Genera una password per le app di Yahoo",
+      "p": "Nella pagina Sicurezza dell'account di Yahoo, in External connections, genera una password per le app. Se l'opzione non c'è, attiva prima la verifica in due passaggi."
+    },
+    {
+      "h": "Incollala in MCPEmails",
+      "p": "Aggiungi il tuo indirizzo Yahoo e la password per le app per collegare la casella in modo sicuro."
+    },
+    {
+      "h": "Incolla l'URL MCP nella tua AI",
+      "p": "Incolla https://mcpemails.com/api/mcp in Claude, Cursor o ChatGPT, autorizza, e il tuo agente ha accesso alla casella."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "L'host indicato da Yahoo e quello a cui ci colleghiamo sono due nomi dello stesso server",
+      "p": "L'articolo di assistenza di Yahoo riporta <code>imap.mail.yahoo.com</code>. La tabella delle impostazioni in questa pagina mostra <code>export.imap.mail.yahoo.com</code>. Nessuno dei due è sbagliato: entrambi i nomi sono alias dello stesso <code>jimap.imap.mail.yahoo.com</code>, si risolvono negli stessi indirizzi, e il certificato presentato da Yahoo è un wildcard su <code>*.imap.mail.yahoo.com</code> che li copre entrambi. Pubblichiamo il nome verso cui abbiamo aperto una connessione TLS reale. Se un tuo client di posta è già configurato con il nome documentato, lascialo com'è: parla con la stessa macchina."
+    },
+    {
+      "h": "La password per le app si trova in External connections e sopravvive al cambio della tua password",
+      "p": "Yahoo genera le password per le app nella pagina Sicurezza dell'account, in <b>External connections</b>: Create app password (crea una password per le app), dai un nome all'app, Generate password (genera la password). Yahoo la mostra una sola volta. Quello che sfugge a molti è cosa succede dopo. Una password per le app resta valida anche dopo che hai cambiato la password principale di Yahoo, quindi cambiare la password non revoca l'accesso di un client di posta. L'unico modo per interrompere un collegamento dal lato di Yahoo è eliminare quella specifica password per le app nella stessa schermata."
+    },
+    {
+      "h": "Yahoo e AOL condividono la piattaforma ma non l'account, e le credenziali dell'uno non valgono per l'altro",
+      "p": "Gli indirizzi ymail.com e rocketmail.com sono normali account Yahoo e rientrano in questa pagina. AOL Mail gira sulla stessa infrastruttura, e <code>imap.aol.com</code> si risolve tramite lo stesso servizio <code>yahoodns.net</code>, ma AOL ha i suoi hostname e una sua pagina di sicurezza dell'account. Una password per le app generata in un account Yahoo non apre una casella AOL, e viceversa. Collega un indirizzo AOL come AOL."
+    },
+    {
+      "h": "L'IMAP di Yahoo è più completo di quello della maggior parte delle caselle gratuite, e questo gioca a tuo favore",
+      "p": "Quando l'abbiamo interrogato, Yahoo annunciava <code>SASL-IR</code>, <code>MOVE</code>, <code>UIDPLUS</code>, <code>IDLE</code> e <code>SPECIAL-USE</code>. In pratica significa che uno spostamento è un unico comando atomico invece di una copia seguita da un'eliminazione, e che le cartelle Posta inviata, Bozze, Spam e Cestino vengono identificate dal <b>ruolo</b> e non dal nome, quindi una cartella di sistema rinominata o non in inglese viene comunque riconosciuta. Su IMAP non annuncia <code>AUTH=LOGIN</code>, solo PLAIN e i meccanismi OAuth, quindi gli strumenti legati in modo rigido al meccanismo LOGIN falliscono all'autenticazione anche con una password per le app corretta."
+    }
+  ],
+  "limits": [
+    "Il server di invio di Yahoo dichiara una dimensione massima dei messaggi di circa 41 MB. La lettura degli allegati tramite MCPEmails è limitata a 25 MB per richiesta, quindi tutto ciò che è più grande va scaricato direttamente in Yahoo Mail.",
+    "Le password per le app non scadono e sopravvivono al cambio della tua password Yahoo. Eliminare la password per le app in Sicurezza dell'account è l'unico modo per revocare l'accesso."
+  ],
+  "faq": [
+    {
+      "q": "Claude funziona con Yahoo Mail?",
+      "a": "Non direttamente. Claude non ha un connettore Yahoo integrato. Collegando un server MCP come MCPEmails alla tua casella Yahoo via IMAP, con una password per le app di Yahoo, Claude può leggere, cercare, inviare, rispondere, programmare e organizzare la posta. Lo stesso collegamento funziona poi senza modifiche da Cursor, ChatGPT e dagli altri client MCP."
+    },
+    {
+      "q": "ChatGPT può collegarsi a Yahoo Mail?",
+      "a": "Sì. In ChatGPT apri Plugins, cerca Any Mailbox (il plugin di MCPEmails) nella directory dei plugin, fai clic su Install plugin, poi su Connect (Collega), e accedi a MCPEmails. Poi digita @ in una chat e scegli Any Mailbox per usare la casella Yahoo che hai collegato qui. Se Any Mailbox non è disponibile nel tuo account, aggiungi invece MCPEmails come server MCP personalizzato su chatgpt.com (OpenAI indica Business ed Enterprise/Edu, con accesso in sola lettura su Pro): Plugins, Personal (Personali), Add (Aggiungi), Add custom MCP server (Aggiungi server MCP personalizzato), incolla l'URL di MCPEmails, scegli OAuth e accedi. La stessa password per le app vale anche per Claude."
+    },
+    {
+      "q": "Quali sono le impostazioni IMAP e SMTP di Yahoo Mail?",
+      "a": "IMAP è sulla porta 993 con TLS implicito, e SMTP è smtp.mail.yahoo.com sulla porta 465, anche questo con TLS implicito. Yahoo indica come host per la posta in arrivo imap.mail.yahoo.com; la tabella in questa pagina mostra export.imap.mail.yahoo.com, che è un alias dello stesso server ed è il nome che abbiamo verificato con una connessione reale. Accedi con il tuo indirizzo completo e una password per le app."
+    },
+    {
+      "q": "Perché la mia password Yahoo viene rifiutata?",
+      "a": "Perché Yahoo non accetta la password dell'account da un'applicazione di posta di terze parti. Ti serve una password per le app creata nella pagina Sicurezza dell'account di Yahoo, in External connections. Copiala quando viene mostrata, perché Yahoo non la mostra più. Se una vecchia password per le app ha smesso di funzionare, generane una nuova invece di riutilizzarla."
+    },
+    {
+      "q": "Mi serve la verifica in due passaggi per ottenere una password per le app di Yahoo?",
+      "a": "Yahoo crea le password per le app nella pagina Sicurezza dell'account, in External connections. Se l'opzione non è visibile nel tuo account, attiva la verifica in due passaggi e controlla di nuovo: negli anni Yahoo ha spostato questa schermata e ne ha cambiato i requisiti di accesso più di una volta. Genera la password in un browser da cui hai già effettuato l'accesso in passato, e non in una finestra privata."
+    },
+    {
+      "q": "La mia posta Yahoo viene salvata sui vostri server?",
+      "a": "No. I messaggi vengono letti in tempo reale da Yahoo via IMAP a ogni richiesta e passati al tuo client AI. Le credenziali sono cifrate a riposo e il contenuto dei messaggi non viene conservato. Eliminare la password per le app in Sicurezza dell'account di Yahoo interrompe subito il collegamento dal lato di Yahoo."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dai alla tua AI una casella Yahoo",
+    "sub": "Collega Yahoo Mail in pochi minuti. Una casella gratis per sempre, senza carta di credito."
+  }
+}

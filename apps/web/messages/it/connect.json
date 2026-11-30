@@ -1,0 +1,97 @@
+{
+  "cta": {
+    "primary": "Collega {provider} gratis",
+    "secondary": "Leggi la documentazione"
+  },
+  "settings": {
+    "title": "Le impostazioni IMAP e SMTP esatte di {provider}",
+    "sub": "Copiale nel modulo di collegamento. MCPEmails le precompila dove può e, se il primo non risponde, riprova con l'altro trasporto standard.",
+    "colHost": "Server",
+    "colPort": "Porta",
+    "colProtocol": "Protocollo",
+    "colSecurity": "Sicurezza",
+    "imap": "IMAP (in entrata)",
+    "smtp": "SMTP (in uscita)",
+    "security": {
+      "tls": "TLS (implicito)",
+      "starttls": "STARTTLS",
+      "plain": "Nessuna"
+    },
+    "verified": "Verificato il {date}: {host} ha risposto a una connessione TLS e si è identificato come server IMAP con quel nome.",
+    "mechs": "Annuncia l'autenticazione {mechs}.",
+    "username": "Accedi con:"
+  },
+  "caps": {
+    "eyebrow": "Che cosa può fare la tua AI",
+    "title": "Una casella {provider} che il tuo agente può usare davvero",
+    "sub": "{toolCount} strumenti MCP basati su azioni: inviare, rispondere, inoltrare, programmare e organizzare. Il tuo agente porta a termine il lavoro dentro {provider}."
+  },
+  "capabilities": [
+    {
+      "tag": "Lettura",
+      "h": "Leggere e cercare la posta",
+      "p": "Elenca, legge e cerca in tutte le cartelle per trovare quella fattura, riassumere una conversazione o recuperare gli ultimi messaggi di un mittente."
+    },
+    {
+      "tag": "Invio",
+      "h": "Inviare, rispondere e inoltrare",
+      "p": "Scrive e invia messaggi veri, risponde nella conversazione e inoltra, direttamente dalla tua casella, non come una bozza da finire a mano."
+    },
+    {
+      "tag": "Programmazione",
+      "h": "Programmare per dopo",
+      "p": "Mette in coda un messaggio perché parta al momento giusto: il tuo agente scrive adesso e invia all'ora stabilita."
+    },
+    {
+      "tag": "Organizzazione",
+      "h": "Spostare, copiare, contrassegnare, archiviare, eliminare",
+      "p": "Tiene in ordine la casella: sposta la posta nelle cartelle, contrassegna ciò che conta, archivia il resto o elimina su richiesta."
+    }
+  ],
+  "how": {
+    "eyebrow": "Configurazione",
+    "title": "Collega {provider} in quattro passaggi",
+    "sub": "Dalla registrazione alla prima email con l'AI in un paio di minuti."
+  },
+  "gotchas": {
+    "eyebrow": "Prima di iniziare",
+    "title": "Che cosa va storto davvero con {provider}"
+  },
+  "limits": {
+    "title": "Limiti noti con {provider}"
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "{provider} e AI: domande frequenti"
+  },
+  "related": {
+    "title": "Collega un'altra casella",
+    "sub": "Stesso server MCP, stessi {toolCount} strumenti, un altro provider.",
+    "link": "Collega {provider}",
+    "all": "Vedi tutti i provider di posta supportati"
+  },
+  "matrix": {
+    "intro": "Prima vuoi confrontare i provider?",
+    "label": "Vedi la tabella di compatibilità dei provider di posta"
+  },
+  "verificationNote": {
+    "title": "Google mostra la schermata di un'app non verificata",
+    "body": "Vale solo per l'accesso con Google, disponibile nei piani Pro e Business; il collegamento predefinito con password per le app non mostra nessuna schermata di Google. Google esamina le app che chiedono l'accesso a Gmail, e mcpemails.com non ha completato quell'esame, quindi l'accesso con Google mostra la schermata di <b>un'app non verificata</b>, con i passaggi per proseguire. Il collegamento in sé non ha scadenza: una volta collegata, una casella resta collegata finché non la revochi."
+  },
+  "hub": {
+    "meta": {
+      "title": "Collega qualsiasi provider email a Claude e ai client MCP",
+      "description": "Impostazioni IMAP e SMTP di {count} provider di posta, verificate con una connessione reale, e come dare a Claude, Cursor o ChatGPT l'accesso a quella casella."
+    },
+    "breadcrumb": "Provider di posta",
+    "eyebrow": "Tutti i provider",
+    "title": "Collega qualsiasi casella alla tua AI",
+    "lead": "MCPEmails parla IMAP e SMTP standard, quindi collega quasi ogni casella. Qui sotto trovi tutti i provider con una guida alla configurazione: host e porte esatti, se serve una password per le app e che cosa di solito va storto.",
+    "answer": "MCPEmails si collega a qualsiasi provider di posta che offra l'accesso IMAP e SMTP, cioè quasi tutti. Ogni guida qui sotto elenca hostname, porte e requisiti di autenticazione verificati di quel provider, e una casella è gratis per sempre.",
+    "verifiedIntro": "Ogni hostname di queste pagine è stato controllato il {date} aprendo una vera connessione TLS.",
+    "countLabel": "{count} provider",
+    "genericTitle": "Il tuo provider non è in elenco?",
+    "genericSub": "Funziona qualsiasi casella con accesso IMAP. La guida generica spiega come trovare host e porta.",
+    "genericCta": "Collega qualsiasi casella IMAP"
+  }
+}

@@ -53,7 +53,7 @@ export const PROVIDERS = [
     smtp: null,
     evidence: {"verifiedOn": "2026-08-31", "reachable": false, "authMechs": [], "saslIr": null, "move": null, "idle": null, "uidplus": null, "specialUse": null, "banner": null, "smtpAuthMechs": [], "smtpStarttls": null, "smtpMaxSize": null},
     contentUpdatedOn: "2026-09-26",
-    locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja"],
+    locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja", "it"],
   },
   {
     slug: "aol",
@@ -87,7 +87,7 @@ export const PROVIDERS = [
     imap: null,
     smtp: null,
     evidence: {"verifiedOn": "2026-08-31", "reachable": true, "authMechs": ["OAUTHBEARER", "PLAIN", "PLAIN-CLIENTTOKEN", "XOAUTH2"], "saslIr": true, "move": false, "idle": true, "uidplus": false, "specialUse": false, "banner": "* OK Gimap ready for requests from [client] 17ba6d92412a-343921bcb62mb13712213e", "smtpAuthMechs": ["LOGIN", "PLAIN", "XOAUTH2", "PLAIN-CLIENTTOKEN", "OAUTHBEARER", "XOAUTH"], "smtpStarttls": false, "smtpMaxSize": "35882577"},
-    locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja"],
+    locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja", "it"],
   },
   {
     slug: "gmx",
@@ -117,7 +117,7 @@ export const PROVIDERS = [
     smtp: {"host": "smtp.mail.me.com", "port": 587, "security": "starttls"},
     evidence: {"verifiedOn": "2026-08-31", "reachable": true, "authMechs": ["ATOKEN", "ATOKEN2", "PLAIN", "XOAUTH2"], "saslIr": true, "move": false, "idle": false, "uidplus": false, "specialUse": false, "banner": "* OK [CAPABILITY XAPPLEPUSHSERVICE IMAP4 IMAP4rev1 SASL-IR AUTH=ATOKEN AUTH=PLAIN AUTH=ATOKEN2 AUTH=XOAUTH2] (2632B238-1e86c56f9b73) p00-iscream-60-percent-84d6", "smtpAuthMechs": [], "smtpStarttls": true, "smtpMaxSize": "28319744"},
     contentUpdatedOn: "2026-11-24",
-    locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja"],
+    locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja", "it"],
   },
   {
     slug: "mail-com",
@@ -174,7 +174,7 @@ export const PROVIDERS = [
     imap: {"host": "export.imap.mail.yahoo.com", "port": 993, "security": "tls"},
     smtp: {"host": "smtp.mail.yahoo.com", "port": 465, "security": "tls"},
     evidence: {"verifiedOn": "2026-08-31", "reachable": true, "authMechs": ["OAUTHBEARER", "PLAIN", "XOAUTH2"], "saslIr": true, "move": true, "idle": true, "uidplus": true, "specialUse": true, "banner": "* OK Welcome! IMAP Server up and ready to accept your request", "smtpAuthMechs": ["PLAIN", "LOGIN", "XOAUTH2", "OAUTHBEARER"], "smtpStarttls": false, "smtpMaxSize": "41697280"},
-    locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja"],
+    locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja", "it"],
   },
   {
     slug: "yandex",
@@ -1528,7 +1528,7 @@ export const PROVIDERS = [
     smtp: null,
     evidence: {"verifiedOn": "2026-08-31", "reachable": true, "authMechs": ["PLAIN", "XOAUTH2"], "saslIr": true, "move": true, "idle": true, "uidplus": true, "specialUse": false, "banner": "* OK Microsoft Exchange IMAP4 service ready. 28e79741-268c-4463-b2b6-8ae5b453b488 (tcpproxy/15.21.0360.006 BACKENDAUTHENTICATE) [TwBMADEAUAAyADcAOQBDAEEAMAAwADI", "smtpAuthMechs": [], "smtpStarttls": true, "smtpMaxSize": "157286400"},
     contentUpdatedOn: "2026-09-26",
-    locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja"],
+    locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja", "it"],
   },
   {
     // Google Workspace on a company's own domain. Not a new host: the mailbox
@@ -1556,7 +1556,7 @@ export const PROVIDERS = [
     smtp: {"host": "smtp.gmail.com", "port": 465, "security": "tls"},
     evidence: {"verifiedOn": "2026-08-31", "reachable": true, "authMechs": ["OAUTHBEARER", "PLAIN", "PLAIN-CLIENTTOKEN", "XOAUTH2"], "saslIr": true, "move": false, "idle": true, "uidplus": false, "specialUse": false, "banner": "* OK Gimap ready for requests from [client] 17ba6d92412a-343921bcb62mb13712213e", "smtpAuthMechs": ["LOGIN", "PLAIN", "XOAUTH2", "PLAIN-CLIENTTOKEN", "OAUTHBEARER", "XOAUTH"], "smtpStarttls": false, "smtpMaxSize": "35882577"},
     contentUpdatedOn: "2026-09-29",
-    locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja"],
+    locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja", "it"],
   },
   {
     slug: "outlook",
@@ -1577,7 +1577,7 @@ export const PROVIDERS = [
     smtp: null,
     evidence: {"verifiedOn": "2026-08-31", "reachable": true, "authMechs": ["XOAUTH2"], "saslIr": true, "move": true, "idle": true, "uidplus": true, "specialUse": false, "banner": "* OK Microsoft Exchange IMAP4 service ready. f7727043-334d-49cc-8f5e-3d93fc232c38 (tcpproxy/15.21.0360.006 BACKENDAUTHENTICATE) [TwBMADEAUAAyADcAOQBDAEEAMAAwADI", "smtpAuthMechs": [], "smtpStarttls": true, "smtpMaxSize": "157286400"},
     contentUpdatedOn: "2026-09-26",
-    locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja"],
+    locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja", "it"],
   },
   {
     slug: "proton",
@@ -1748,7 +1748,7 @@ export const PROVIDERS = [
     imap: {"host": "imaps.aruba.it", "port": 993, "security": "tls"},
     smtp: {"host": "smtps.aruba.it", "port": 465, "security": "tls"},
     evidence: {"verifiedOn": "2026-11-10", "reachable": true, "authMechs": ["LOGIN", "OAUTHBEARER", "PLAIN", "XOAUTH2"], "saslIr": true, "move": false, "idle": true, "uidplus": false, "specialUse": false, "banner": "* OK [CAPABILITY IMAP4rev1 SASL-IR LOGIN-REFERRALS ID ENABLE IDLE LITERAL+ AUTH=PLAIN AUTH=LOGIN AUTH=OAUTHBEARER AUTH=XOAUTH2] Dovecot ready.", "smtpAuthMechs": ["LOGIN", "PLAIN", "XOAUTH2", "OAUTH2"], "smtpStarttls": false, "smtpMaxSize": "524288000"},
-    locales: ["en", "nb", "es", "fr"],
+    locales: ["en", "nb", "es", "fr", "it"],
   },
   {
     // Libero Mail (Italiaonline): libero.it, iol.it, blu.it, inwind.it on
@@ -1765,7 +1765,7 @@ export const PROVIDERS = [
     imap: {"host": "imapmail.libero.it", "port": 993, "security": "tls"},
     smtp: {"host": "smtp.libero.it", "port": 465, "security": "tls"},
     evidence: {"verifiedOn": "2026-11-10", "reachable": true, "authMechs": ["LOGIN", "PLAIN"], "saslIr": true, "move": false, "idle": true, "uidplus": false, "specialUse": false, "banner": "* OK [CAPABILITY IMAP4rev1 LITERAL+ SASL-IR LOGIN-REFERRALS ID ENABLE IDLE STARTTLS AUTH=PLAIN AUTH=LOGIN] Dovecot ready.", "smtpAuthMechs": ["LOGIN", "PLAIN"], "smtpStarttls": false, "smtpMaxSize": "50000000"},
-    locales: ["en", "nb", "es", "fr"],
+    locales: ["en", "nb", "es", "fr", "it"],
   },
   {
     // TIM Mail documents only 143 and 587 with STARTTLS (tim.it assistenza,
@@ -1784,7 +1784,7 @@ export const PROVIDERS = [
     imap: {"host": "imap.tim.it", "port": 143, "security": "starttls"},
     smtp: {"host": "smtp.tim.it", "port": 587, "security": "starttls"},
     evidence: {"verifiedOn": "2026-11-10", "reachable": true, "authMechs": ["PLAIN"], "saslIr": false, "move": true, "idle": false, "uidplus": true, "specialUse": false, "banner": "* OK IMAP4 Server", "smtpAuthMechs": ["LOGIN", "PLAIN"], "smtpStarttls": true, "smtpMaxSize": "41943040"},
-    locales: ["en", "nb", "es", "fr"],
+    locales: ["en", "nb", "es", "fr", "it"],
   },
   {
     // Tiscali: IMAP answers on 993. smtp.tiscali.it:465 completes a TLS
@@ -1802,7 +1802,7 @@ export const PROVIDERS = [
     imap: {"host": "imap.tiscali.it", "port": 993, "security": "tls"},
     smtp: {"host": "smtp.tiscali.it", "port": 465, "security": "tls"},
     evidence: {"verifiedOn": "2026-11-10", "reachable": true, "authMechs": ["CRAM-MD5", "DIGEST-MD5", "PLAIN"], "saslIr": false, "move": false, "idle": false, "uidplus": true, "specialUse": false, "banner": "* OK [CAPABILITY IMAP4rev1 UIDPLUS NAMESPACE QUOTA CHILDREN SORT AUTH=CRAM-MD5 AUTH=DIGEST-MD5 AUTH=PLAIN] Dovecot ready.", "smtpAuthMechs": [], "smtpStarttls": false, "smtpMaxSize": null},
-    locales: ["en", "nb", "es", "fr"],
+    locales: ["en", "nb", "es", "fr", "it"],
   },
   {
     // PEC, Italian certified email. The table shows Aruba PEC (the largest
@@ -1820,7 +1820,7 @@ export const PROVIDERS = [
     imap: {"host": "imaps.pec.aruba.it", "port": 993, "security": "tls"},
     smtp: {"host": "smtps.pec.aruba.it", "port": 465, "security": "tls"},
     evidence: {"verifiedOn": "2026-11-10", "reachable": true, "authMechs": ["LOGIN", "OAUTHBEARER", "PLAIN", "XOAUTH2"], "saslIr": true, "move": false, "idle": true, "uidplus": false, "specialUse": false, "banner": "* OK [CAPABILITY IMAP4rev1 SASL-IR LOGIN-REFERRALS ID ENABLE IDLE LITERAL+ AUTH=PLAIN AUTH=LOGIN AUTH=OAUTHBEARER AUTH=XOAUTH2] IMAP ready.", "smtpAuthMechs": ["PLAIN", "LOGIN", "OAUTHBEARER", "XOAUTH2"], "smtpStarttls": false, "smtpMaxSize": "671088640"},
-    locales: ["en", "nb", "es", "fr"],
+    locales: ["en", "nb", "es", "fr", "it"],
   },
   {
     // Centrum.cz, Atlas.cz and Volný.cz: one Economia platform

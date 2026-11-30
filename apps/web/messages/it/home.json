@@ -1,0 +1,389 @@
+{
+  "meta": {
+    "title": "Server MCP per email: Gmail, Outlook, IMAP e Claude",
+    "description": "Server MCP gestito per Claude, ChatGPT e Cursor. Collega Gmail, Outlook o qualsiasi casella IMAP, anche più di una. Posta letta in tempo reale, mai salvata."
+  },
+  "nav": {
+    "features": "Funzionalità",
+    "how": "Come funziona",
+    "pricing": "Prezzi",
+    "docs": "Documentazione",
+    "blog": "Blog",
+    "signIn": "Accedi",
+    "dashboard": "Dashboard",
+    "getStarted": "Inizia gratis",
+    "selfHost": "Self-hosting",
+    "openMenu": "Apri il menu di navigazione",
+    "closeMenu": "Chiudi il menu di navigazione",
+    "primaryNav": "Navigazione principale",
+    "mobileNav": "Navigazione mobile",
+    "menuDialog": "Menu di navigazione"
+  },
+  "hero": {
+    "eyebrow": "Server MCP gestito per email",
+    "titleLine1": "Dai al tuo",
+    "titleLine2": "agente AI una",
+    "titleAccent": "casella di posta.",
+    "lead": "Collega una volta sola Gmail, Outlook, iCloud, Fastmail o qualsiasi casella IMAP. Incolla un solo URL di endpoint MCP in Claude, Cursor, VS Code, ChatGPT, Windsurf, n8n, Make o in qualsiasi client MCP. I client OAuth si collegano con un clic, senza chiavi API da configurare. Il tuo agente legge, cerca e invia la posta in tempo reale, e la posta che legge non viene mai salvata.",
+    "ctaPrimary": "Collega la tua casella",
+    "ctaSecondary": "Leggi la documentazione",
+    "metaFreeInbox": "1 casella gratis, per sempre",
+    "metaNoCard": "Senza carta di credito",
+    "metaNeverStored": "Email lette in tempo reale",
+    "businessLine": "Gestisci info@, vendite@ e fatture@ per un'azienda? <business>Tutte le tue caselle di lavoro in un solo agente</business>.",
+    "pipe": {
+      "flow": "Il percorso di una chiamata",
+      "agent": "Agente AI",
+      "agentSub": "Claude · Cursor · VS Code · ChatGPT · qualsiasi client MCP",
+      "serverSub": "endpoint /api/mcp",
+      "provider": "Il tuo provider",
+      "providerSub": "Gmail · Outlook · iCloud · IMAP",
+      "logCalls": "l'agente chiama",
+      "logReturns": "restituisce gli ID delle caselle, senza copia e incolla dalla dashboard",
+      "logFetches": "MCPEmails legge in tempo reale dal tuo provider",
+      "logResult": "20 messaggi restituiti",
+      "logNothing": "nessun dato salvato",
+      "legendPipe": "MCPEmails (il tramite)",
+      "legendLive": "richiesta in tempo reale",
+      "legendData": "i tuoi dati, il tuo provider"
+    }
+  },
+  "trusted": {
+    "label": "Funziona con ogni agente e client compatibile con MCP"
+  },
+  "whatIs": {
+    "title": "Che cos'è un server MCP per email?",
+    "p1": "Un server MCP per email è il ponte tra un assistente AI e una casella di posta vera. Parla il Model Context Protocol, così Claude, ChatGPT, Cursor o qualsiasi altro client MCP può leggere, cercare, scrivere bozze e inviare email da un unico endpoint, senza un'integrazione separata per ogni app.",
+    "p2": "MCPEmails è un server gestito. Funziona con Gmail, Outlook e Microsoft 365, iCloud, Fastmail e qualsiasi casella che parli IMAP, e un solo agente può lavorare su più caselle insieme. La posta viene letta in tempo reale dal tuo provider a ogni chiamata e non viene mai salvata sui nostri server.",
+    "linkImap": "Configura il server MCP per IMAP",
+    "linkBusiness": "Server MCP per le caselle aziendali",
+    "linkProviders": "Tutti i provider di posta supportati",
+    "guideClaude": "Come collegare Claude alla tua email",
+    "guideChatgpt": "Come collegare ChatGPT alla tua email",
+    "guideImap": "Guida al connettore IMAP per Claude"
+  },
+  "features": {
+    "eyebrow": "Principi",
+    "titleLine1": "Sei cose in cui crediamo",
+    "titleLine2": "su email e agenti.",
+    "sub": "Le decisioni che hanno dato forma al prodotto. Se una smette di essere vera, è un bug da segnalare.",
+    "items": {
+      "0": {
+        "tag": "Ambito",
+        "h": "Ventuno strumenti mirati. L'essenziale c'è tutto.",
+        "p": "Gli strumenti coprono il lavoro di tutti i giorni: <code>inbox_list</code>, <code>email_read</code> (elenco, lettura, ricerca) ed <code>email_compose</code> (invio, risposta), più strumenti dedicati per organizzare, eliminare, gestire cartelle, bozze, invii programmati, contatti, firme e automazioni che girano da sole. Incolla l'URL dell'endpoint MCP in claude.ai, Claude Desktop, Cursor o in qualsiasi agente compatibile con MCP."
+      },
+      "1": {
+        "tag": "Archiviazione",
+        "h": "Le email sono lette in tempo reale. Mai salvate.",
+        "p": "Ogni chiamata arriva al tuo provider in tempo reale: API di Gmail, Microsoft Graph o IMAP. Testo, oggetto e allegati dei messaggi passano all'agente e vengono scartati subito. Conserviamo una sola cosa per casella, un token o una password per le app cifrati, per poter fare la chiamata successiva. Fanno eccezione i messaggi in uscita che devono aspettare: un messaggio che programmi per dopo, o un invio in attesa della tua approvazione, viene salvato cifrato e ne resta traccia nel tuo storico."
+      },
+      "2": {
+        "tag": "Invio",
+        "h": "Ogni invio resta sotto il tuo controllo.",
+        "p": "Ogni messaggio parte dal tuo provider e dal tuo indirizzo: Gmail, Outlook, Fastmail o il tuo server SMTP. Se un provider rifiuta le connessioni dagli indirizzi cloud, la connessione passa dal nostro relay, un semplice tunnel con TLS da un capo all'altro: il relay non vede mai la tua posta né la tua password. Attiva l'approvazione per casella per mettere in attesa invii, risposte, inoltri, invii di bozze e invii programmati, da rivedere nella dashboard. I tentativi automatici possono riusare una chiave di idempotenza per 24 ore, e un indirizzo From diverso funziona solo se è un indirizzo Invia come verificato per quella casella."
+      },
+      "3": {
+        "tag": "Provider",
+        "h": "Gmail, Outlook, iCloud, Fastmail e qualsiasi casella IMAP.",
+        "p": "Una password per le app di Google via IMAP per Gmail; accesso con Microsoft (OAuth 2.0) per Outlook / Microsoft 365 (per un account aziendale o scolastico può servire che l'amministratore IT approvi l'app una volta); password specifiche per le app per Fastmail, iCloud, Yahoo, Zoho e Yandex; un connettore IMAP / SMTP generico per tutto il resto. Ogni casella espone un profilo di compatibilità versionato, così un agente può usare azioni portabili e vedere dove un provider si comporta in modo diverso o non supporta un'operazione."
+      },
+      "4": {
+        "tag": "Accesso",
+        "h": "OAuth 2.0 per gli agenti. Un clic per revocare.",
+        "p": "Usiamo MCP standard (streamable-http) con OAuth 2.1, DCR e PKCE, quindi niente lock-in. Funziona con Claude, Cursor, VS Code, ChatGPT, Windsurf, n8n, Make, LibreChat, OpenWebUI e qualsiasi client compatibile con MCP. I client OAuth si collegano da soli con authorization code + PKCE; una chiave API con permessi limitati copre i client senza OAuth e gli script. Puoi revocare qualsiasi collegamento dalla dashboard con un clic."
+      },
+      "5": {
+        "tag": "Sicurezza",
+        "h": "Le credenziali sono cifrate a riposo.",
+        "p": "I token OAuth e le password per le app vengono cifrati con AES-256-GCM prima di essere scritti nel database. Vengono decifrati sui nostri server solo per la richiesta che ne ha bisogno. La chiave di cifratura è conservata come segreto d'ambiente, separata dal database."
+      }
+    }
+  },
+  "howItWorks": {
+    "eyebrow": "Come funziona",
+    "title": "Tu sei l'utente. Noi siamo il tramite.",
+    "sub": "Tre passaggi dalla registrazione al tuo agente che legge e invia la posta.",
+    "steps": {
+      "0": {
+        "h": "Collega la tua casella",
+        "p": "Accedi e fai clic su <b>Collega casella</b>. Scegli Gmail, Outlook, iCloud, Fastmail o qualsiasi casella IMAP, poi completa l'accesso OAuth o incolla una password per le app. Le credenziali sono cifrate; la posta che il tuo agente legge non viene mai salvata."
+      },
+      "1": {
+        "h": "Incolla l'URL: OAuth o chiave API",
+        "p": "Per un client MCP che supporta OAuth 2.0 (claude.ai, Claude Desktop, Cursor e altri), incolla <code>https://mcpemails.com/api/mcp</code>, fai clic su Connetti e autorizza. Non serve nessuna chiave. Per i client senza OAuth (Cline, JetBrains, script personalizzati), genera invece nella dashboard una chiave API con permessi limitati."
+      },
+      "2": {
+        "h": "Il tuo agente lavora sulla casella",
+        "p": "L'agente chiama strumenti come <code>email_read()</code> o <code>email_compose()</code>. MCPEmails legge in tempo reale dal tuo provider e restituisce il risultato. Niente resta in cache tra una chiamata e l'altra."
+      }
+    },
+    "tools": {
+      "0": "Trova tutte le caselle collegate e i loro ID. È la prima chiamata da fare: niente UUID da copiare dalla dashboard.",
+      "1": "Legge la posta: elenca i riepiloghi recenti, recupera un messaggio completo, ne legge fino a 50 in blocco, cerca su tutti i provider, estrae il testo leggibile dagli allegati o salva l'email originale come .eml.",
+      "2": "Organizza la posta: sposta, copia, elimina, contrassegna o archivia, un messaggio alla volta, in blocco o direttamente da una ricerca. Le operazioni in blocco lunghe mostrano lo stato di avanzamento e si possono annullare dalla dashboard.",
+      "3": "Scrive: invia un nuovo messaggio, risponde nella conversazione o inoltra tramite API di Gmail, Microsoft Graph o SMTP. L'approvazione per casella, facoltativa, mette in attesa la posta in uscita perché tu la riveda nella dashboard prima che parta.",
+      "4": "Gestisce le cartelle (etichette su Gmail): crea, rinomina o elimina, e le usa come destinazione degli spostamenti. folder_list legge quelle che esistono già.",
+      "5": "Bozze: crea, aggiorna e invia le bozze salvate dal provider, compresa una risposta non inviata lasciata nella conversazione di origine per la revisione. draft_list legge ciò che è salvato.",
+      "6": "Programma un messaggio per un momento futuro e lo annulla prima che parta. schedule_list mostra ciò che è in coda.",
+      "7": "Trova le persone per nome o indirizzo cercando in tempo reale nella posta recente. Niente viene salvato."
+    }
+  },
+  "examples": {
+    "eyebrow": "Prompt reali",
+    "titleLine1": "Chiedi e basta.",
+    "titleLine2": "Legge, scrive e archivia.",
+    "sub": "Nessuna dashboard da imparare. Di' al tuo assistente AI che cosa vuoi, con parole tue, e lui usa MCPEmails per farlo.",
+    "items": [
+      {
+        "prompt": "Controlla vendite@ e info@ ed elenca tutte le richieste di questa settimana a cui nessuno ha risposto",
+        "outcome": "7 richieste aperte nelle due caselle, dalla più vecchia. Due aspettano da lunedì."
+      },
+      {
+        "prompt": "Disiscrivimi da tutte le newsletter che non apro da 3 mesi",
+        "outcome": "Archiviate 14 newsletter che non toccavi da aprile."
+      },
+      {
+        "prompt": "Inoltra le fatture di questo mese da fatture@ al nostro commercialista",
+        "outcome": "Inoltrate 9 fatture da fatture@, con i PDF allegati."
+      },
+      {
+        "prompt": "Sposta tutte le ricevute di questo mese in una cartella Ricevute",
+        "outcome": "23 ricevute spostate in Ricevute/2026."
+      },
+      {
+        "prompt": "Invia questa lunedì alle 8, non adesso",
+        "outcome": "Programmata per lunedì alle 8:00. Prima di allora non parte niente."
+      },
+      {
+        "prompt": "Che cosa ha detto lo studio medico sul mio appuntamento?",
+        "outcome": "Confermato per giovedì alle 14:15."
+      }
+    ]
+  },
+  "quote": {
+    "text": "Volevo che i miei agenti lavorassero sulla mia posta, ma ogni soluzione voleva dire consegnare a terzi una copia delle mie email. Così ho costruito il tramite che avrei voluto trovare: colleghi una volta, la tua casella viene letta in tempo reale e mai salvata, e puoi tagliare fuori qualsiasi agente con un clic. È il prodotto a cui affido la mia casella.",
+    "role": "fondatore, MCPEmails"
+  },
+  "reviews": {
+    "eyebrow": "Recensioni",
+    "titleLine1": "Non lo diciamo noi.",
+    "titleLine2": "Lo dicono loro.",
+    "sub": "Recensioni vere di persone che usano MCPEmails sulla propria casella, pubblicate con il loro nome.",
+    "ratingLabel": "Valutazione {rating} su 5",
+    "count": "{count, plural, one {# recensione} other {# recensioni}}",
+    "via": "Recensione su {source}",
+    "trackLabel": "Recensioni dei clienti",
+    "prev": "Recensioni precedenti",
+    "next": "Altre recensioni",
+    "featuredLabel": "Recensione di un cliente in evidenza",
+    "readFull": "Leggi la recensione completa"
+  },
+  "pricing": {
+    "mostPopular": "Il più scelto",
+    "eyebrow": "Prezzi",
+    "title": "Il prezzo dipende dalle caselle. Nessun limite a consumo nei piani a pagamento.",
+    "sub": "Free collega una casella con 150 azioni email al mese. Personal ne collega tre. Pro ne collega fino a 10, per chi gestisce un'attività da solo. Business include 10 caselle di posta, aggiunge $3 al mese per ogni casella in più e ha spazio per tutto il tuo team.",
+    "perForever": "/per sempre",
+    "perMonth": "/mese",
+    "inclVat": "IVA inclusa",
+    "tiers": {
+      "free": {
+        "name": "Free",
+        "desc": "Collega una casella e dai al tuo agente una casella di posta vera.",
+        "features": [
+          "1 casella collegata",
+          "Leggere, cercare, organizzare, scrivere bozze, programmare e inviare",
+          "Revisione prima dell'invio e attesa di approvazione",
+          "Statistiche di utilizzo",
+          "Gmail, Outlook, iCloud, Fastmail e qualsiasi IMAP",
+          "Chiavi API illimitate",
+          "Centro assistenza e assistenza via email"
+        ],
+        "cta": "Inizia gratis"
+      },
+      "personal": {
+        "name": "Personal",
+        "desc": "Tre caselle di posta per una persona o una piccola attività: quella di lavoro, quella personale o i primi indirizzi della tua azienda.",
+        "features": [
+          "Tutto ciò che offre Free",
+          "3 caselle collegate",
+          "Limite di picco 2 volte più alto",
+          "Assistenza prioritaria via email"
+        ],
+        "cta": "Passa a Personal",
+        "ctaGrandfathered": "Hai già caselle illimitate"
+      },
+      "solo": {
+        "name": "Pro",
+        "tagline": "Lo configuri in chat. Continua a lavorare anche quando la chiudi.",
+        "desc": "Per chi gestisce un'attività da solo: fino a 10 caselle di posta su un unico agente, dall'amministrazione alle vendite, dall'assistenza alla tua casella personale.",
+        "features": [
+          "Tutto ciò che offre Personal",
+          "10 caselle collegate",
+          "Limite di picco 5 volte più alto",
+          "Storico delle statistiche più lungo",
+          "Promemoria di follow-up quando nessuno risponde a un'email che hai inviato",
+          "Posticipo: l'email esce dalla Posta in arrivo e torna quando decidi tu",
+          "Un riepilogo del mattino ogni giorno, direttamente nella tua casella",
+          "Ricerca in tutte le caselle collegate in una volta sola",
+          "Istruzioni per la tua AI, casella per casella"
+        ],
+        "cta": "Passa a Pro"
+      },
+      "business": {
+        "name": "Business",
+        "desc": "Per un'azienda con tante caselle di posta o più persone: 10 caselle incluse, le altre a un prezzo fisso ciascuna.",
+        "features": [
+          "Tutto ciò che offre Pro",
+          "10 caselle di posta incluse, $3 al mese per ogni casella in più",
+          "Membri illimitati con ruoli, senza costi aggiuntivi",
+          "Gli amministratori approvano gli invii in attesa di revisione",
+          "Più workspace con un solo abbonamento, uno per azienda o per cliente"
+        ],
+        "cta": "Passa a Business"
+      }
+    },
+    "footnote": "Tutti i piani: la posta che il tuo agente legge viene letta in tempo reale e mai salvata. Token OAuth cifrati a riposo. Ti serve qualcosa su misura? <contact>Contattaci</contact>. <comparison>Vedi il confronto completo delle funzionalità →</comparison>",
+    "businessLink": "Gestisci le caselle di un'azienda? <business>Scopri come una sola persona le collega tutte</business>."
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "Domande e risposte",
+    "sub": "Tutto quello che ti serve sapere prima di collegare la tua prima casella.",
+    "items": [
+      {
+        "q": "MCPEmails è un server MCP per IMAP?",
+        "a": "Sì. Accanto a Gmail e Outlook c'è un connettore IMAP e SMTP generico, quindi funziona qualsiasi casella con accesso IMAP: il tuo dominio, un provider di hosting, un operatore locale. Inserisci una volta i dati del server e una password per le app, e il tuo agente legge via IMAP e invia dal tuo server SMTP."
+      },
+      {
+        "q": "Un solo agente può lavorare su più caselle insieme?",
+        "a": "Sì. Collega ogni casella allo stesso account e il tuo agente le raggiunge tutte da un unico endpoint. Può elencare le caselle collegate, scegliere quella giusta per ogni richiesta e passare, per esempio, da un indirizzo di assistenza a uno personale nella stessa conversazione. Il numero di caselle che puoi collegare dipende dal tuo piano."
+      },
+      {
+        "q": "Come aggiungo il connettore MCP per email a Claude o ChatGPT?",
+        "a": "Aggiungi un connettore personalizzato nelle impostazioni del tuo client, incolla https://mcpemails.com/api/mcp come URL del server e approva l'accesso. I client che supportano OAuth non hanno bisogno di chiavi API. Lo stesso URL funziona in Cursor, VS Code e negli altri client MCP."
+      },
+      {
+        "q": "MCPEmails è nella directory dei plugin di ChatGPT?",
+        "a": "Sì. È in elenco come Any Mailbox, di MCPEmails: {listingUrl}. Lì fai clic su Install plugin, accedi a MCPEmails e scegli quali caselle ChatGPT può raggiungere. È lo stesso server del server MCP personalizzato, quindi ti basta uno dei due."
+      },
+      {
+        "q": "Usate strumenti di analisi?",
+        "a": "Usiamo analisi di prodotto senza cookie e rispettose della privacy per capire come vanno il sito e la configurazione. Non raccogliamo mai contenuti delle email, indirizzi, chiavi API, token OAuth o dati delle richieste MCP."
+      },
+      {
+        "q": "Con quali client AI funziona?",
+        "a": "Con qualsiasi client compatibile con MCP. Siamo un server MCP streamable-http standard con OAuth 2.1, DCR e PKCE, quindi la stessa casella funziona in Claude, Cursor, VS Code, ChatGPT, Windsurf, n8n, Make, LibreChat e altri. Incolli un solo URL di endpoint e sei collegato, senza rifare il lavoro per ogni app."
+      },
+      {
+        "q": "Quali provider di posta posso collegare?",
+        "a": "Gmail e Google Workspace con una password per le app di Google via IMAP, Outlook e Microsoft 365 accedendo con Microsoft (per un account aziendale o scolastico può servire che l'amministratore IT approvi l'app una volta), Fastmail, iCloud, Yahoo, Zoho e Yandex con una password specifica per le app, e qualsiasi altra casella con un collegamento IMAP/SMTP generico. Collega tutte le caselle che vuoi e dai a ciascuna un'etichetta in base all'uso."
+      },
+      {
+        "q": "Le mie email vengono salvate da qualche parte?",
+        "a": "No. La posta che il tuo agente legge viene letta in tempo reale dal tuo provider a ogni richiesta e non viene mai salvata sui nostri server. Fanno eccezione i messaggi in uscita che devono aspettare: un messaggio che programmi per dopo, o un invio in attesa della tua approvazione, viene salvato cifrato."
+      },
+      {
+        "q": "È davvero gratis?",
+        "a": "Sì. Il piano Free collega una casella, per sempre, senza carta di credito, e il tuo agente può leggere, cercare, inviare, rispondere, programmare e organizzare al suo interno. Personal costa $9 al mese per una seconda e una terza casella sullo stesso agente, Pro ne copre fino a 10 per $15, e Business è per chi ha più caselle o quando devono accedere anche altre persone."
+      },
+      {
+        "q": "Che cosa può fare davvero l'AI con la mia casella?",
+        "a": "Leggere e cercare la posta, inviare, rispondere e inoltrare messaggi veri, programmare invii per dopo e organizzare la casella: spostare, copiare, contrassegnare, archiviare ed eliminare. Ventuno strumenti basati su azioni, così l'agente porta a termine il lavoro dentro la tua casella invece di limitarsi a scrivere bozze."
+      },
+      {
+        "q": "Come collego una casella?",
+        "a": "Crea un account gratuito, collega la tua casella (una password per le app di Google per Gmail, l'accesso con Microsoft per Outlook, oppure una password per le app per le altre), poi incolla https://mcpemails.com/api/mcp nel tuo client AI e autorizza. In un paio di minuti il tuo agente ha la casella."
+      },
+      {
+        "q": "Posso usarlo in self-hosting?",
+        "a": "Sì. MCPEmails è open source con licenza AGPL-3.0, e il servizio gestito usa lo stesso server che puoi far girare tu. Con uno stack docker-compose hai il server MCP completo e tutti i suoi strumenti in funzione sul tuo database in circa cinque minuti, per qualsiasi casella IMAP o SMTP. L'accesso con Gmail e Outlook (OAuth) e la dashboard restano nel servizio gestito."
+      }
+    ]
+  },
+  "footer": {
+    "tagline": "Un server MCP gestito che dà agli agenti AI l'accesso in lettura e in invio alla tua casella, senza mai salvare le email che legge.",
+    "productHeading": "Prodotto",
+    "resourcesHeading": "Risorse",
+    "companyHeading": "Azienda",
+    "linkFeatures": "Funzionalità",
+    "linkHow": "Come funziona",
+    "linkPricing": "Prezzi",
+    "linkDocs": "Documentazione",
+    "linkToolReference": "Riferimento degli strumenti",
+    "linkQuickstart": "Guida rapida",
+    "linkOauth": "Collegamento con OAuth",
+    "linkProviders": "Provider supportati",
+    "linkReadOnly": "Accesso in sola lettura",
+    "linkApiGuide": "Guida per sviluppatori",
+    "linkClients": "Configurazione dei client MCP",
+    "linkWhatIsMcp": "Che cos'è un server MCP per email?",
+    "linkAnyEmail": "Collega qualsiasi email a Claude e ChatGPT",
+    "linkSettingsLookup": "Ricerca delle impostazioni IMAP e SMTP",
+    "linkPrivacy": "Privacy",
+    "linkTerms": "Termini",
+    "linkDpa": "DPA",
+    "linkWithdrawal": "Recedi dal contratto qui",
+    "linkCancel": "Disdici qui i contratti",
+    "linkImpressum": "Note legali",
+    "copyright": "© 2026 MCPEmails.",
+    "legal": "Email lette in tempo reale, mai salvate · Credenziali cifrate a riposo",
+    "legalEntity": "MCPEmails è un servizio di Albretsen AS, numero di organizzazione 938 702 373, Håsteins gate 9, 5160 Laksevåg, Norvegia.",
+    "contactLabel": "Contatti",
+    "mcpLabel": "Endpoint MCP",
+    "copy": "Copia",
+    "copied": "Copiato",
+    "copyAria": "Copia {label}",
+    "linkAbout": "Chi siamo",
+    "linkSecurity": "Sicurezza",
+    "linkStatus": "Stato del servizio",
+    "linkHelp": "Aiuto e assistenza",
+    "linkSelfHost": "Self-hosting",
+    "linkFounders": "Per i founder",
+    "linkBusiness": "Per le aziende",
+    "linkDevelopers": "Sviluppatori"
+  },
+  "languageSwitcher": {
+    "label": "Lingua",
+    "en": "English",
+    "nb": "Norsk",
+    "es": "Español",
+    "fr": "Français",
+    "zh": "中文",
+    "de": "Deutsch",
+    "pt": "Português (Brasil)",
+    "ja": "日本語",
+    "it": "Italiano"
+  },
+  "preview": {
+    "eyebrow": "Anteprima del prodotto",
+    "title": "Tutta la tua attività MCP a colpo d'occhio.",
+    "sub": "Una dashboard in tempo reale per ogni casella collegata, chiave API e chiamata, così sai sempre che cosa stanno facendo i tuoi agenti.",
+    "mock": {
+      "nav": {
+        "overview": "Panoramica",
+        "inboxes": "Caselle",
+        "apiKeys": "Chiavi API",
+        "usage": "Utilizzo"
+      },
+      "stats": {
+        "inboxes": "Caselle collegate",
+        "calls": "Chiamate MCP (30 gg)",
+        "avgResponse": "Risposta media",
+        "plan": "Piano"
+      },
+      "userPlan": "Piano Pro",
+      "title": "Panoramica",
+      "subtitle": "Le tue caselle collegate e il traffico MCP, in tempo reale.",
+      "recentActivity": "Attività recente",
+      "justNow": "adesso",
+      "secondsAgo": "{count} s fa",
+      "minutesAgo": "{count} min fa"
+    }
+  },
+  "referralBanner": {
+    "text": "Un amico ti ha invitato su MCPEmails. Il tuo secondo mese a pagamento è gratis.",
+    "close": "Chiudi"
+  }
+}
