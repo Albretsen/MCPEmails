@@ -18,9 +18,9 @@
  * a missed copy is recoverable from the portal, a duplicate is noise in
  * someone's books.
  *
- * SENDER. The lifecycle sending domain (updates.mcpemails.com, its own DKIM
- * key) so bookkeeping-inbox filters never touch the root domain's reputation.
- * INVOICE_EMAIL_FROM overrides; replies go to support.
+ * SENDER. invoices@ on the lifecycle sending domain (updates.mcpemails.com in
+ * production, its own DKIM key) so bookkeeping-inbox filters never touch the
+ * root domain's reputation; see invoiceEmailFrom(). Replies go to support.
  *
  * NEVER THROWS. It runs in after() from the webhook; a failed copy must never
  * fail the webhook.
@@ -51,6 +51,7 @@ async function emailLocaleForUser(_db: unknown, _userId: string): Promise<EmailL
 import { resolveUserId } from '@/lib/billing/lifecycle-queue';
 
 export const DEFAULT_INVOICE_FROM = 'MCPEmails <invoices@updates.mcpemails.com>';
+export const FALLBACK_INVOICE_FROM = 'MCPEmails <hello@mcpemails.com>';
 export const INVOICE_REPLY_TO = 'support@mcpemails.com';
 
 export type InvoiceFacts = {
@@ -77,7 +78,7 @@ const COPY: Record<EmailLocale, Copy> = {
   en: {
     subject: (n) => `MCPEmails invoice ${n}`,
     intro: (n) => `This is a copy of invoice ${n} from MCPEmails. The account owner asked for invoices to be sent to this address.`,
-    amount: 'Amount paid',
+    amount: 'Total',
     date: 'Date paid',
     view: 'View invoice',
     pdf: 'Download PDF',
@@ -86,7 +87,7 @@ const COPY: Record<EmailLocale, Copy> = {
   de: {
     subject: (n) => `MCPEmails Rechnung ${n}`,
     intro: (n) => `Dies ist eine Kopie der Rechnung ${n} von MCPEmails. Der Kontoinhaber hat festgelegt, dass Rechnungen an diese Adresse gehen.`,
-    amount: 'Bezahlter Betrag',
+    amount: 'Gesamtbetrag',
     date: 'Bezahlt am',
     view: 'Rechnung ansehen',
     pdf: 'PDF herunterladen',
@@ -95,7 +96,7 @@ const COPY: Record<EmailLocale, Copy> = {
   nb: {
     subject: (n) => `MCPEmails-faktura ${n}`,
     intro: (n) => `Dette er en kopi av faktura ${n} fra MCPEmails. Kontoeieren har bedt om at fakturaer sendes til denne adressen.`,
-    amount: 'Betalt beløp',
+    amount: 'Totalt',
     date: 'Betalt',
     view: 'Se fakturaen',
     pdf: 'Last ned PDF',
@@ -104,7 +105,7 @@ const COPY: Record<EmailLocale, Copy> = {
   es: {
     subject: (n) => `Factura de MCPEmails ${n}`,
     intro: (n) => `Esta es una copia de la factura ${n} de MCPEmails. El titular de la cuenta pidió que las facturas se enviaran a esta dirección.`,
-    amount: 'Importe pagado',
+    amount: 'Total',
     date: 'Fecha de pago',
     view: 'Ver factura',
     pdf: 'Descargar PDF',
@@ -113,7 +114,7 @@ const COPY: Record<EmailLocale, Copy> = {
   fr: {
     subject: (n) => `Facture MCPEmails ${n}`,
     intro: (n) => `Voici une copie de la facture ${n} de MCPEmails. Le titulaire du compte a demandé que les factures soient envoyées à cette adresse.`,
-    amount: 'Montant payé',
+    amount: 'Total',
     date: 'Date de paiement',
     view: 'Voir la facture',
     pdf: 'Télécharger le PDF',
@@ -122,7 +123,7 @@ const COPY: Record<EmailLocale, Copy> = {
   it: {
     subject: (n) => `Fattura MCPEmails ${n}`,
     intro: (n) => `Questa è una copia della fattura ${n} di MCPEmails. Il titolare dell'account ha chiesto di inviare le fatture a questo indirizzo.`,
-    amount: 'Importo pagato',
+    amount: 'Totale',
     date: 'Data di pagamento',
     view: 'Vedi la fattura',
     pdf: 'Scarica il PDF',
@@ -131,7 +132,7 @@ const COPY: Record<EmailLocale, Copy> = {
   pt: {
     subject: (n) => `Fatura MCPEmails ${n}`,
     intro: (n) => `Esta é uma cópia da fatura ${n} da MCPEmails. O titular da conta pediu que as faturas fossem enviadas para este endereço.`,
-    amount: 'Valor pago',
+    amount: 'Total',
     date: 'Data do pagamento',
     view: 'Ver fatura',
     pdf: 'Baixar PDF',
@@ -140,7 +141,7 @@ const COPY: Record<EmailLocale, Copy> = {
   ja: {
     subject: (n) => `MCPEmails 請求書 ${n}`,
     intro: (n) => `MCPEmails の請求書 ${n} の控えです。アカウント所有者の設定により、このアドレスに送信しています。`,
-    amount: 'お支払い金額',
+    amount: '合計',
     date: 'お支払い日',
     view: '請求書を表示',
     pdf: 'PDF をダウンロード',
@@ -207,7 +208,9 @@ export function invoiceFacts(invoice: Stripe.Invoice): InvoiceFacts | null {
   return {
     invoiceId: invoice.id,
     number: invoice.number ?? null,
-    amountCents: invoice.amount_paid ?? 0,
+    // The invoice total, not amount_paid: an invoice settled from customer
+    // credit has amount_paid 0, and the bookkeeper needs what was invoiced.
+    amountCents: invoice.total ?? invoice.amount_paid ?? 0,
     currency: invoice.currency ?? 'usd',
     paidAt: new Date((paidAtSeconds ?? Math.floor(Date.now() / 1000)) * 1000),
     hostedUrl: invoice.hosted_invoice_url,
@@ -284,7 +287,7 @@ export async function sendInvoiceCopy(
     const locale = await deps.store.localeFor(userId);
     const { subject, html, text } = composeInvoiceCopy(locale, facts);
     const result = await deps.send(
-      { from: deps.from ?? DEFAULT_INVOICE_FROM, to: recipients, replyTo: INVOICE_REPLY_TO, subject, html, text },
+      { from: deps.from ?? invoiceEmailFrom(), to: recipients, replyTo: INVOICE_REPLY_TO, subject, html, text },
       `invoice-copy-${facts.invoiceId}`.slice(0, 256),
     );
     if (result.error) {
@@ -370,6 +373,17 @@ export function resendInvoiceSender(): SendFn {
   };
 }
 
-export function invoiceEmailFrom(): string {
-  return process.env.INVOICE_EMAIL_FROM || DEFAULT_INVOICE_FROM;
+/**
+ * The sender: INVOICE_EMAIL_FROM when set; else invoices@ on the domain this
+ * environment already sends lifecycle mail from (LIFECYCLE_EMAIL_FROM,
+ * updates.mcpemails.com in production), so the Resend key is known to be
+ * allowed to use it; else the root-domain hello@ the receipts use. Staging's
+ * key is scoped and refuses updates.mcpemails.com, which is why this is not a
+ * hardcoded address.
+ */
+export function invoiceEmailFrom(env: Record<string, string | undefined> = process.env): string {
+  if (env.INVOICE_EMAIL_FROM) return env.INVOICE_EMAIL_FROM;
+  const domain = /@([^\s@<>]+)>?\s*$/.exec(env.LIFECYCLE_EMAIL_FROM ?? '')?.[1];
+  if (domain) return `MCPEmails <invoices@${domain}>`;
+  return FALLBACK_INVOICE_FROM;
 }
