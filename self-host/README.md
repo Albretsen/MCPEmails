@@ -153,6 +153,7 @@ the MCP container over Docker's private network. For an existing reverse proxy, 
 | --- | --- |
 | `make up` / `make down` | Start / stop (data is preserved) |
 | `make up SCHEDULER=1` | Also run the scheduled-send dispatcher |
+| `make up ADMIN=1` | Also run the optional web admin (see below) |
 | `make ps` / `make logs` | Status / tail logs (`make logs S=mcp-server` to scope) |
 | `make inboxes` | List connected inboxes |
 | `make keys` | List active API keys (prefixes only) |
@@ -167,6 +168,14 @@ the MCP container over Docker's private network. For an existing reverse proxy, 
 Scopes (grant the minimum your agent needs): `read:email`, `send:email`, `manage:folders`,
 `delete:email`, `manage:drafts`, `manage:contacts`, `schedule:email`. A key with no `--scopes`
 gets all of them; restrict with `INBOX=` to bind a key to specific mailboxes.
+
+## Web admin (optional)
+
+`make up ADMIN=1` starts a small web page, signed in as `admin` with `ADMIN_PASSWORD` from `.env`,
+to connect and edit inboxes, create, edit and revoke keys, and read the activity log and scheduled
+sends. It also deletes activity older than `ACTIVITY_RETENTION_DAYS` (90 by default) every hour and
+runs the schema's purge functions. It listens on `http://127.0.0.1:8788/admin`, and at `/admin` on
+the TLS proxy. Details and settings: [`admin/README.md`](admin/README.md).
 
 ## Scheduled sends
 
@@ -193,7 +202,8 @@ curl -fsS -X POST -H "X-Dispatch-Secret: $DISPATCH_SECRET" http://localhost:8787
 - **No outbound calls to us.** The only network the server makes is to your mail provider and your
   own Postgres. Verify it: `make logs S=mcp-server` and watch.
 - **Single-tenant.** One workspace, one operator, is seeded for you. Multi-user workspaces, roles and
-  the web dashboard (with its activity log) are hosted-only features.
+  the hosted web dashboard are hosted-only features; the optional self-host admin covers inboxes,
+  keys and the activity log for the single operator.
 
 ## How it maps to the hosted product
 
