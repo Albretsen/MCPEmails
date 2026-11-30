@@ -1,7 +1,7 @@
 const translation = {
-  title: 'KI-Agent mit E-Mail verbinden: die vollständige Anleitung 2026',
+  title: 'KI-Agent mit E-Mail verbinden: die Anleitung 2026',
   description:
-    'Geben Sie Ihrem KI-Agenten Lese- und Sendezugriff auf ein echtes Postfach über MCP: Gmail, Outlook, iCloud, Fastmail, GMX oder IMAP. Wie es funktioniert, die Tools, die Sicherheit und die Einrichtung.',
+    'Geben Sie Ihrem KI-Agenten Lese- und Sendezugriff auf ein echtes Postfach über MCP: Gmail, Outlook, iCloud oder IMAP. Funktionsweise, Sicherheit, Einrichtung.',
   coverAlt: 'So geben Sie Ihrem KI-Agenten Zugriff auf E-Mails über MCP, mit MCPEmails',
   content: `Um einem KI-Agenten Zugriff auf E-Mails zu geben, verbinden Sie Ihr Postfach mit einem MCP-Server und richten Ihren Agenten auf eine Endpunkt-URL. Der Agent bekommt dann einen kleinen Satz Tools zum Lesen, Suchen und Senden von E-Mails. Der schwierige Teil ist nicht der Agent, sondern das Ganze so zu tun, dass Ihr Passwort nicht in einen Prompt, ein Log oder einen Vektorspeicher gerät. Um diese letzte Meile geht es in dieser Anleitung.
 
@@ -109,7 +109,7 @@ Die Tarife bemessen sich nach verbundenen Postfächern. API-Schlüssel sind in j
 - **Free**, dauerhaft kostenlos. Keine Karte. Ein verbundenes Postfach, Nutzungsanalyse, Hilfe-Center und Support per E-Mail.
 - **Personal**: mehrere verbundene Postfächer, höhere Burst-Rate, längerer Analyseverlauf, bevorzugter Support per E-Mail.
 - **Pro**: für eine Person, die ein Unternehmen führt, mit noch mehr verbundenen Postfächern, noch höherer Burst-Rate, mehrjährigem Analyseverlauf und Webhooks für neue E-Mails.
-- **Business**: alles aus Pro, dazu ein enthaltenes Kontingent an Postfächern mit einem Preis pro weiterem Postfach, unbegrenzt viele Mitglieder mit Rollen, Admins, die angehaltene Sendungen freigeben, und ein eigener Workspace pro Kunde oder Unternehmen.
+- **Business**: alles aus Pro, für ein Team und pro Person abgerechnet. Die eigenen Postfächer jeder Person bleiben privat, gemeinsame Postfächer gelten für das ganze Unternehmen (ein Kontingent inklusive, mit einem Preis pro weiterem Postfach), dazu Rollen, Admins, die angehaltene Sendungen freigeben, ein Audit-Log mit CSV-Export und ein eigener Workspace pro Kunde oder Unternehmen.
 
 Die aktuellen Preise und Postfachzahlen stehen auf der [Preisseite](/pricing).
 

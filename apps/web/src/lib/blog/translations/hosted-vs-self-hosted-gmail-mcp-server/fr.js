@@ -1,7 +1,7 @@
 const translation = {
-  title: 'Serveur MCP Gmail hébergé ou auto-hébergé : avantages, inconvénients et coûts',
+  title: 'Serveur MCP Gmail hébergé ou auto-hébergé ?',
   description:
-    'Serveur MCP Gmail hébergé ou auto-hébergé, comparés : les dépôts DIY gratuits offrent un contrôle total mais vous gérez OAuth, chiffrement et disponibilité. Un serveur hébergé prend quelques minutes.',
+    'Serveur MCP Gmail hébergé ou auto-hébergé : le DIY gratuit donne le contrôle, mais OAuth et chiffrement sont à votre charge. L\'hébergé prend quelques minutes.',
   coverAlt: 'Comparaison entre serveur MCP Gmail hébergé et auto-hébergé, par MCPEmails',
   content: `Si vous voulez que votre agent IA lise et envoie des e-mails Gmail, vous avez deux vraies options : faire tourner un serveur MCP Gmail auto-hébergé à partir d'un dépôt open source, ou pointer votre client vers un serveur hébergé. La voie DIY ne coûte pas un centime et vous donne un contrôle total, mais vous gérez vous-même la configuration OAuth, le chiffrement des jetons, l'hébergement, les mises à jour et la sécurité. Un serveur hébergé comme MCPEmails se branche en quelques minutes et garde les identifiants chiffrés, au prix de faire confiance à un prestataire pour la connexion.
 
@@ -81,7 +81,7 @@ C'est le vrai compromis, et je ne vais pas l'enjoliver. Avec un serveur héberg�
 
 ## Ce que ça coûte en dollars
 
-MCPEmails est gratuit pour démarrer : une boîte connectée, des clés API illimitées, sans carte bancaire. L'offre Gratuit comprend des analytics d'utilisation, le centre d'aide et le support par e-mail. [Personal](/pricing) ajoute des boîtes, une limite de pointe plus élevée, un historique d'analytics plus long et le support prioritaire par e-mail ; Pro ajoute encore des boîtes, une limite de pointe plus élevée encore, des années d'historique d'analytics et les webhooks pour les nouveaux messages ; Business inclut un lot de boîtes avec un tarif par boîte au-delà, des membres avec rôles et un espace de travail distinct par client. Les tarifs à jour sont sur la [page des tarifs](/pricing). L'auto-hébergement, c'est 0 $ d'abonnement plus le coût de votre VPS et de vos heures. Comptez bien vos heures.
+MCPEmails est gratuit pour démarrer : une boîte connectée, des clés API illimitées, sans carte bancaire. L'offre Gratuit comprend des analytics d'utilisation, le centre d'aide et le support par e-mail. [Personal](/pricing) ajoute des boîtes, une limite de pointe plus élevée, un historique d'analytics plus long et le support prioritaire par e-mail ; Pro ajoute encore des boîtes, une limite de pointe plus élevée encore, des années d'historique d'analytics et les webhooks pour les nouveaux messages ; Business est pour une équipe et facturé par personne, avec des boîtes privées pour chacun, des boîtes partagées par toute l'entreprise (un lot inclus, avec un tarif par boîte au-delà), des rôles et un espace de travail distinct par client. Les tarifs à jour sont sur la [page des tarifs](/pricing). L'auto-hébergement, c'est 0 $ d'abonnement plus le coût de votre VPS et de vos heures. Comptez bien vos heures.
 
 ## Alors, lequel choisir ?
 

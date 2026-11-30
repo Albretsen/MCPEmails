@@ -1,7 +1,7 @@
 const translation = {
-  title: 'Flere e-postkontoer i Claude og ChatGPT: alle postkassene, én kobling',
+  title: 'Flere e-postkontoer i Claude og ChatGPT med én kobling',
   description:
-    'Slik får du flere e-postkontoer inn i Claude og ChatGPT samtidig, også firmapostkasser hos IONOS, Zoho, Namecheap, Google Workspace eller på din egen server, med én MCP-kobling som fungerer i begge.',
+    'Slik får du flere e-postkontoer inn i Claude og ChatGPT samtidig, også firmapostkasser hos IONOS, Zoho eller Google Workspace, med én MCP-kobling.',
   coverAlt:
     'Flere e-postkontoer for jobb og privat koblet til Claude og ChatGPT gjennom én MCP-kobling',
   content: `Du vil stille ett spørsmål og få svar på tvers av alle postkassene du har ansvar for: din egen adresse, post@, salg@, fakturainnboksen, kanskje en privat Gmail. Denne guiden viser hvordan du får flere e-postkontoer inn i Claude og ChatGPT samtidig, hva de innebygde koblingene allerede dekker, og hvor du trenger en MCP-server i stedet.
@@ -56,6 +56,8 @@ Claudes Free-abonnement tillater én egendefinert kobling, mens Pro og Max ikke 
 Alle postkassene du har koblet til, er nå tilgjengelige. [Claude-guiden](/blog/connect-claude-to-email) har detaljene.
 
 ## Legg den til i ChatGPT
+
+**Raskeste vei: pluginkatalogen.** Siden 16. november 2026 finnes MCPEmails i pluginkatalogen i ChatGPT som **Any Mailbox**. I ChatGPT åpner du **Plugins**, søker etter Any Mailbox, klikker **Install plugin** og deretter **Connect**, og logger inn hos MCPEmails. Om en plugin kan installeres, avhenger av ChatGPT-abonnement, arbeidsområde, rolle og region. Kan du ikke installere den, legger du til en egendefinert MCP-server med stegene under.
 
 Et betalt ChatGPT-abonnement kan legge til en egen MCP-server på chatgpt.com i en nettleser; mobilappen kan ikke legge til en. OpenAIs hjelpeside lister Business og Enterprise/Edu, der en administrator eller eier legger den til for arbeidsområdet, og lese- og henteverktøy bare på Pro; Go og Plus nevnes ikke.
 

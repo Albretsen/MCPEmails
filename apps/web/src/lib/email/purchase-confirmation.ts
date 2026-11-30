@@ -45,13 +45,15 @@
  *                              is wrong on a purchase confirmation.
  *   NEXT_PUBLIC_APP_URL        Base URL for the dashboard links.
  *
- * LOCALE. English only, deliberately. The customer's chosen interface language
- * is persisted to localStorage by AppLocaleProvider and never reaches the
- * server, and a Stripe webhook has no request context to read it from anyway.
- * `workspaces.acquisition_locale` is the one server-side signal that exists,
- * but it records the locale of the landing page at signup, not a language
- * choice, and it is nullable. Rather than infer a language from an attribution
- * field, this email is English and says nothing it cannot back up.
+ * LOCALE. en, nb, de, pt, ja, es, fr and it (zh reads English); the sentences live
+ * in purchase-confirmation-copy.ts. The customer's chosen interface language is
+ * persisted to localStorage by AppLocaleProvider and never reaches the server,
+ * and a Stripe webhook has no request context to read it from. So the language
+ * is the one server-side signal there is: `workspaces.acquisition_locale`, the
+ * locale of the page the buyer signed up from, read through the buyer's user
+ * id at send time (src/lib/email/email-locale.ts). It is nullable; a missing
+ * or unreadable value sends the English email, byte for byte what this file
+ * sent before it was translated.
  *
  * NEVER MENTION the monthly tool-call ceiling. It is a silent abuse ceiling,
  * not a pricing lever, and it must not appear in customer-facing copy.
@@ -70,10 +72,20 @@ import {
   type BillingInterval,
   type PlanId,
 } from '@/lib/stripe/plans';
-import { withdrawalLine, WITHDRAWAL_PATH } from '@/lib/email/legal';
+import { WITHDRAWAL_PATH } from '@/lib/email/legal';
 import { formatPriceCents } from '@/lib/stripe/annual-offer';
 import { euroizeAmounts } from '@/lib/stripe/eur-prices';
 import { QUALIFY_DAYS } from '@/lib/referrals/constants';
+import {
+  INTL_TAG,
+  amountIn,
+  emailLocale,
+  minorUnitDivisor,
+  priceIn,
+  upperIn,
+  type EmailLocale,
+} from '@/lib/email/email-locale';
+import { purchaseCopy, type PurchaseCopy } from '@/lib/email/purchase-confirmation-copy';
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -128,6 +140,12 @@ export interface PurchaseConfirmationInput {
    * "give a month, get a month" line with it; nothing else changes.
    */
   referralLink?: string | null;
+  /**
+   * The language to compose in (src/lib/email/email-locale.ts). Absent
+   * composes English. The sender looks it up from `userId` when it is not
+   * given.
+   */
+  locale?: EmailLocale;
 }
 
 /**
@@ -135,14 +153,9 @@ export interface PurchaseConfirmationInput {
  * page): both sides get a free month once the friend's first payment is
  * QUALIFY_DAYS old. Only an https /r/<CODE> link is used.
  */
-function referralLine(link: string | null | undefined): { text: string; url: string } | null {
+function referralLine(link: string | null | undefined, c: PurchaseCopy): { text: string; url: string } | null {
   if (!link || !/^https:\/\/[^\s"<>]+\/r\/[A-Z0-9]+$/.test(link)) return null;
-  return {
-    text:
-      'Know someone who would use MCPEmails? Share your link. When they pay and their first payment is ' +
-      `${QUALIFY_DAYS} days old, you both get a free month.`,
-    url: link,
-  };
+  return { text: c.referral(QUALIFY_DAYS), url: link };
 }
 
 /**
@@ -176,25 +189,6 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
-/**
- * Stripe's minor-unit exponent per currency. Most are two-decimal; these are
- * the exceptions Stripe documents (https://docs.stripe.com/currencies#zero-decimal).
- * They matter once Adaptive Pricing hands us a local amount: 1500 JPY is
- * ¥1,500, not ¥15.
- */
-const ZERO_DECIMAL = new Set([
-  'bif', 'clp', 'djf', 'gnf', 'jpy', 'kmf', 'krw', 'mga', 'pyg', 'rwf', 'ugx', 'vnd', 'vuv',
-  'xaf', 'xof', 'xpf',
-]);
-const THREE_DECIMAL = new Set(['bhd', 'jod', 'kwd', 'omr', 'tnd']);
-
-function minorUnitDivisor(currency: string): number {
-  const code = currency.toLowerCase();
-  if (ZERO_DECIMAL.has(code)) return 1;
-  if (THREE_DECIMAL.has(code)) return 1000;
-  return 100;
-}
-
 /** Format minor units as a currency string, e.g. 500 + 'usd' -> "$5.00". */
 export function formatAmount(amountCents: number, currency: string): string {
   const code = (currency || 'usd').toUpperCase();
@@ -207,6 +201,11 @@ export function formatAmount(amountCents: number, currency: string): string {
   }
 }
 
+/** The same amount in the email's language. English is formatAmount, unchanged. */
+function formatAmountIn(locale: EmailLocale, amountCents: number, currency: string): string {
+  return locale === 'en' ? formatAmount(amountCents, currency) : amountIn(locale, amountCents, currency);
+}
+
 /**
  * The local-currency charge, when there was one.
  *
@@ -216,16 +215,18 @@ export function formatAmount(amountCents: number, currency: string): string {
  * statement. Renewals are converted again on each billing date, so the note
  * says that instead of promising today's local figure forever.
  */
-function localCharge(input: PurchaseConfirmationInput): { amount: string; note: string } | null {
+function localCharge(
+  input: PurchaseConfirmationInput,
+  locale: EmailLocale,
+  c: PurchaseCopy,
+): { amount: string; note: string } | null {
   const p = input.presentment;
   if (!p || !p.currency || !Number.isFinite(p.amountCents)) return null;
   const base = (input.currency || 'usd').toLowerCase();
   if (p.currency.toLowerCase() === base) return null;
   return {
-    amount: formatAmount(p.amountCents, p.currency),
-    note:
-      `You paid in ${p.currency.toUpperCase()}. Each renewal is the ${base.toUpperCase()} price above, ` +
-      'converted at the exchange rate on the day it renews.',
+    amount: formatAmountIn(locale, p.amountCents, p.currency),
+    note: c.localNote(p.currency.toUpperCase(), base.toUpperCase()),
   };
 }
 
@@ -237,28 +238,48 @@ function localCharge(input: PurchaseConfirmationInput): { amount: string; note: 
 function inboxHeadline(
   planId: Exclude<PlanId, 'free'>,
   currency: string | null,
-  perPerson = false,
+  perPerson: boolean,
+  locale: EmailLocale,
+  c: PurchaseCopy,
 ): string {
   const max = PLANS[planId].limits.maxInboxes;
   const free = PLANS.free.limits.maxInboxes;
+  // In the currency they bought in: EUR 3 next to a EUR 39 plan, not $3.
+  const extraPrice =
+    locale === 'en'
+      ? formatPriceCents(BUSINESS_EXTRA_INBOX_MONTHLY_CENTS, 'en-US', currency ?? 'usd')
+      : priceIn(locale, BUSINESS_EXTRA_INBOX_MONTHLY_CENTS, currency ?? 'usd');
   if (planId === 'pro' && perPerson) {
-    return `Billed per person who connects a mailbox, ${BUSINESS_MIN_SEATS} people minimum; anyone without one of their own is free, whatever their role. ` +
-      `${BUSINESS_INCLUDED_INBOXES} company-wide mailboxes are included, and each extra one is ` +
-      `${formatPriceCents(BUSINESS_EXTRA_INBOX_MONTHLY_CENTS, 'en-US', currency ?? 'usd')} a month.`;
+    return c.headline.seat(BUSINESS_MIN_SEATS, BUSINESS_INCLUDED_INBOXES, extraPrice);
   }
   // Business is uncapped because it bills past the included mailboxes, not
   // because they are free. "Unlimited" here would contradict the invoice.
-  if (planId === 'pro') {
-    return `${BUSINESS_INCLUDED_INBOXES} connected inboxes included, up from ${free} on Free. ` +
-      // In the currency they bought in: EUR 3 next to a EUR 39 plan, not $3.
-      `Each extra mailbox is ${formatPriceCents(BUSINESS_EXTRA_INBOX_MONTHLY_CENTS, 'en-US', currency ?? 'usd')} a month.`;
-  }
-  const now = Number.isFinite(max) ? `${max} connected inboxes` : 'Unlimited connected inboxes';
-  return `${now}, up from ${free} on Free.`;
+  if (planId === 'pro') return c.headline.business(BUSINESS_INCLUDED_INBOXES, free, extraPrice);
+  return c.headline.standard(Number.isFinite(max) ? max : null, free);
 }
 
 /**
- * Build the confirmation email.
+ * The feature list in the email's language. plans.ts writes the lines in
+ * English; purchase-confirmation-copy.ts maps each to the language's wording
+ * (a line with no entry stays English). The per-mailbox price is written in
+ * USD; a EUR buyer reads it in EUR, same digits (src/lib/stripe/eur-prices.ts).
+ */
+export function purchaseFeatures(
+  planId: Exclude<PlanId, 'free'>,
+  options: { perPerson?: boolean; currency?: string | null; locale?: EmailLocale } = {},
+): string[] {
+  const locale = options.locale ?? 'en';
+  const translated = purchaseCopy(locale).features;
+  const lines = planId === 'pro' && options.perPerson === true ? BUSINESS_SEAT_EMAIL_FEATURES : PLANS[planId].features;
+  const tag = locale === 'en' ? 'en-US' : INTL_TAG[locale];
+  return lines.map((feature) => {
+    const line = Object.prototype.hasOwnProperty.call(translated, feature) ? translated[feature] : feature;
+    return (options.currency ?? 'usd').toLowerCase() === 'eur' ? euroizeAmounts(line, tag) : line;
+  });
+}
+
+/**
+ * Build the confirmation email, in `input.locale` (English when absent).
  *
  * Everything customer-visible about the plan comes from the catalogue:
  * `planDisplayName` because the internal ids do not match what we sell
@@ -268,69 +289,64 @@ function inboxHeadline(
  */
 export function buildPurchaseConfirmationEmail(input: PurchaseConfirmationInput): ComposedEmail {
   const { planId, interval } = input;
+  const locale = input.locale ?? 'en';
+  const c = purchaseCopy(locale);
   const plan = PLANS[planId];
   const name = planDisplayName(planId);
 
   const catalogueCents =
     interval === 'year' ? plan.yearlyPriceCents ?? plan.monthlyPriceCents : plan.monthlyPriceCents;
   const cents = input.amountTotalCents ?? catalogueCents;
-  const price = `${formatAmount(cents, input.currency ?? 'usd')} per ${interval === 'year' ? 'year' : 'month'}`;
-  const charged = localCharge(input);
+  const price = c.pricePer(formatAmountIn(locale, cents, input.currency ?? 'usd'), interval === 'year' ? 'year' : 'month');
+  const charged = localCharge(input, locale, c);
   // SEPA Direct Debit: the session completes before the money moves. The
   // plan is live either way (provisional access, see sepa-entitlement.ts), but
   // "Charged today" and "nothing to wait for" would describe a payment that
   // has not happened yet.
   const processing = input.paymentStatus === 'unpaid';
-  const lead = processing
-    ? `Thanks for subscribing. Your ${name} plan is active now. Your bank debit is processing, which can take a few business days, and you have full access in the meantime.`
-    : `Thanks for subscribing. Your ${name} plan is active now, so there is nothing to wait for.`;
-  const htmlLead = processing
-    ? 'Thanks for subscribing. It is live on your account now. Your bank debit is processing, which can take a few business days, and you have full access in the meantime.'
-    : 'Thanks for subscribing. It is live on your account now, so there is nothing to wait for.';
-  const chargedLabel = processing ? 'Being debited' : 'Charged today';
+  const lead = processing ? c.leadProcessing(name) : c.lead(name);
+  const htmlLead = processing ? c.htmlLeadProcessing : c.htmlLead;
+  const chargedLabel = processing ? c.beingDebited : c.chargedToday;
 
   const base = appUrl();
   const inboxesUrl = `${base}/dashboard/inboxes`;
   const billingUrl = `${base}/dashboard/settings`;
+  const withdrawalUrl = `${base}${WITHDRAWAL_PATH}`;
 
-  const subject = `Your MCPEmails ${name} subscription is active`;
-  const referral = referralLine(input.referralLink);
+  const subject = c.subject(name);
+  const referral = referralLine(input.referralLink, c);
 
-  // plans.ts writes the per-mailbox price in USD; a EUR buyer reads it in
-  // EUR, same digits (src/lib/stripe/eur-prices.ts).
   const perPerson = planId === 'pro' && input.perPerson === true;
-  const planFeatures = perPerson ? BUSINESS_SEAT_EMAIL_FEATURES : plan.features;
-  const features = (input.currency ?? 'usd').toLowerCase() === 'eur'
-    ? planFeatures.map((feature) => euroizeAmounts(feature, 'en-US'))
-    : planFeatures;
+  const features = purchaseFeatures(planId, { perPerson, currency: input.currency, locale });
+  const headline = inboxHeadline(planId, input.currency, perPerson, locale, c);
+  const upper = (text: string) => upperIn(locale, text);
 
   const body = [
     lead,
     '',
-    'WHAT YOU BOUGHT',
-    `Plan: ${name}`,
-    `Price: ${price}`,
-    ...(charged ? [`${chargedLabel}: ${charged.amount}`, charged.note] : []),
+    upper(c.boughtHeading),
+    `${c.planLabel}${c.colon}${name}`,
+    `${c.priceLabel}${c.colon}${price}`,
+    ...(charged ? [`${chargedLabel}${c.colon}${charged.amount}`, charged.note] : []),
     '',
-    'WHAT YOU GET',
-    inboxHeadline(planId, input.currency, perPerson),
+    upper(c.getHeading),
+    headline,
     ...features.map((feature) => `- ${feature}`),
     '',
-    'CONNECT YOUR NEXT INBOX',
-    'Your agent can only reach the mailboxes you connect, so the plan is worth',
-    'what you plug into it. Add the next one here:',
+    upper(c.connectHeading),
+    c.text?.connect ?? `${c.connectBody} ${c.connectHere}`,
     inboxesUrl,
     '',
-    ...(referral ? ['GIVE A MONTH, GET A MONTH', referral.text, referral.url, ''] : []),
-    'MANAGE YOUR SUBSCRIPTION',
-    'Change plan, update your card, or cancel at any time. No email to us needed,',
-    'and cancelling takes effect at the end of the period you have already paid for:',
+    ...(referral ? [upper(c.referralHeading), referral.text, referral.url, ''] : []),
+    upper(c.manageHeading),
+    c.text?.manage ?? c.manageText,
     billingUrl,
     '',
-    withdrawalLine(base),
+    // The contract confirmation on a durable medium carries the withdrawal
+    // information: the sentence, then the full notice and the online form.
+    `${c.withdraw} ${c.howItWorks}${c.colon}${withdrawalUrl}`,
     '',
-    `Questions, or something looks wrong? Reply to this email or write to ${SUPPORT_ADDRESS}.`,
-    'We reply within one business day.',
+    (c.text?.footer ?? c.footerText)(SUPPORT_ADDRESS),
     '',
     'MCPEmails',
     base,
@@ -344,7 +360,7 @@ export function buildPurchaseConfirmationEmail(input: PurchaseConfirmationInput)
     .join('');
 
   const htmlBody = `<!DOCTYPE html>
-<html lang="en">
+<html lang="${escapeHtml(c.lang)}">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
@@ -363,69 +379,69 @@ export function buildPurchaseConfirmationEmail(input: PurchaseConfirmationInput)
           <tr>
             <td style="padding:36px 40px 8px;">
               <p style="margin:0 0 6px;font-size:22px;font-weight:700;color:#0f172a;letter-spacing:-0.3px;">
-                Your ${escapeHtml(name)} plan is active
+                ${escapeHtml(c.title(name))}
               </p>
               <p style="margin:0 0 24px;font-size:15px;color:#64748b;line-height:1.5;">
                 ${escapeHtml(htmlLead)}
               </p>
               <table width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin:0 0 24px;">
                 <tr>
-                  <td style="padding:14px 18px;font-size:14px;color:#64748b;">Plan</td>
+                  <td style="padding:14px 18px;font-size:14px;color:#64748b;">${escapeHtml(c.planLabel)}</td>
                   <td style="padding:14px 18px;font-size:14px;color:#0f172a;font-weight:600;" align="right">${escapeHtml(name)}</td>
                 </tr>
                 <tr>
-                  <td style="padding:0 18px 14px;font-size:14px;color:#64748b;">Price</td>
+                  <td style="padding:0 18px 14px;font-size:14px;color:#64748b;">${escapeHtml(c.priceLabel)}</td>
                   <td style="padding:0 18px 14px;font-size:14px;color:#0f172a;font-weight:600;" align="right">${escapeHtml(price)}</td>
                 </tr>${charged ? `
                 <tr>
-                  <td style="padding:0 18px 14px;font-size:14px;color:#64748b;">${chargedLabel}</td>
+                  <td style="padding:0 18px 14px;font-size:14px;color:#64748b;">${escapeHtml(chargedLabel)}</td>
                   <td style="padding:0 18px 14px;font-size:14px;color:#0f172a;font-weight:600;" align="right">${escapeHtml(charged.amount)}</td>
                 </tr>
                 <tr>
                   <td colspan="2" style="padding:0 18px 14px;font-size:13px;color:#64748b;line-height:1.5;">${escapeHtml(charged.note)}</td>
                 </tr>` : ''}
               </table>
-              <p style="margin:0 0 8px;font-size:16px;font-weight:700;color:#0f172a;">What you get</p>
+              <p style="margin:0 0 8px;font-size:16px;font-weight:700;color:#0f172a;">${escapeHtml(c.getHeading)}</p>
               <p style="margin:0 0 10px;font-size:15px;color:#0f172a;line-height:1.5;font-weight:600;">
-                ${escapeHtml(inboxHeadline(planId, input.currency, perPerson))}
+                ${escapeHtml(headline)}
               </p>
               <ul style="margin:0 0 26px;padding:0 0 0 20px;">${featureItems}</ul>
-              <p style="margin:0 0 8px;font-size:16px;font-weight:700;color:#0f172a;">Connect your next inbox</p>
+              <p style="margin:0 0 8px;font-size:16px;font-weight:700;color:#0f172a;">${escapeHtml(c.connectHeading)}</p>
               <p style="margin:0 0 18px;font-size:15px;color:#64748b;line-height:1.5;">
-                Your agent can only reach the mailboxes you connect, so the plan is worth what you plug into it.
+                ${escapeHtml(c.connectBody)}
               </p>
               <table cellpadding="0" cellspacing="0" style="margin:0 0 28px;">
                 <tr>
                   <td style="background:#0f172a;border-radius:8px;">
                     <a href="${inboxesUrl}" style="display:inline-block;padding:12px 28px;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;">
-                      Connect an inbox
+                      ${escapeHtml(c.connectCta)}
                     </a>
                   </td>
                 </tr>
               </table>
 ${referral ? `
-              <p style="margin:0 0 8px;font-size:16px;font-weight:700;color:#0f172a;">Give a month, get a month</p>
+              <p style="margin:0 0 8px;font-size:16px;font-weight:700;color:#0f172a;">${escapeHtml(c.referralHeading)}</p>
               <p style="margin:0 0 28px;font-size:15px;color:#64748b;line-height:1.5;">
                 ${escapeHtml(referral.text)}
                 <a href="${escapeHtml(referral.url)}" style="color:#3b82f6;">${escapeHtml(referral.url)}</a>
               </p>` : ''}
-              <p style="margin:0 0 8px;font-size:16px;font-weight:700;color:#0f172a;">Manage your subscription</p>
+              <p style="margin:0 0 8px;font-size:16px;font-weight:700;color:#0f172a;">${escapeHtml(c.manageHeading)}</p>
               <p style="margin:0 0 28px;font-size:15px;color:#64748b;line-height:1.5;">
-                Change plan, update your card, or cancel at any time from
-                <a href="${billingUrl}" style="color:#3b82f6;">your dashboard</a>.
-                Cancelling takes effect at the end of the period you have already paid for.
+                ${escapeHtml(c.manageBefore)}
+                <a href="${billingUrl}" style="color:#3b82f6;">${escapeHtml(c.manageLink)}</a>${escapeHtml(c.manageStop)}
+                ${escapeHtml(c.manageAfter)}
               </p>
               <p style="margin:0 0 28px;font-size:14px;color:#64748b;line-height:1.5;">
-                You can withdraw from this contract within 14 days without giving a reason, and we refund the first charge in full.
-                <a href="${base}${WITHDRAWAL_PATH}" style="color:#3b82f6;">How withdrawal works</a>.
+                ${escapeHtml(c.withdraw)}
+                <a href="${withdrawalUrl}" style="color:#3b82f6;">${escapeHtml(c.howWithdrawalWorks)}</a>${escapeHtml(c.stop)}
               </p>
             </td>
           </tr>
           <tr>
             <td style="background:#f8fafc;padding:20px 40px;border-top:1px solid #e2e8f0;">
               <p style="margin:0;font-size:13px;color:#64748b;line-height:1.6;">
-                Questions, or something looks wrong? Reply to this email or write to
-                <a href="mailto:${SUPPORT_ADDRESS}" style="color:#3b82f6;">${SUPPORT_ADDRESS}</a>. We reply within one business day.
+                ${escapeHtml(c.footerBefore)}
+                <a href="mailto:${SUPPORT_ADDRESS}" style="color:#3b82f6;">${SUPPORT_ADDRESS}</a>${escapeHtml(c.footerAfter)}
               </p>
             </td>
           </tr>
@@ -471,6 +487,26 @@ export interface SendPurchaseConfirmationInput extends PurchaseConfirmationInput
    * sends the email without the line.
    */
   userId?: string | null;
+}
+
+/**
+ * The buyer's language: their workspaces' acquisition_locale. English on any
+ * failure, so a lookup problem can never cost a customer their confirmation.
+ */
+async function lookUpLocale(userId: string): Promise<EmailLocale> {
+  try {
+    // Imported here so composing (and its tests) never needs Supabase env.
+    const [{ createServiceRoleClient }, { emailLocaleForUser }] = await Promise.all([
+      import('@/lib/supabase/service'),
+      import('@/lib/email/email-locale'),
+    ]);
+    return await emailLocaleForUser(createServiceRoleClient(), userId);
+  } catch (err) {
+    console.error('[purchase-email] locale lookup failed; sending in English', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return 'en';
+  }
 }
 
 /** The buyer's referral link, or null. Never throws. */
@@ -522,7 +558,10 @@ export async function sendPurchaseConfirmationEmail(
     const referralLink = input.referralLink !== undefined
       ? input.referralLink
       : input.userId ? await lookUpReferralLink(input.userId) : null;
-    const { subject, body, htmlBody } = buildPurchaseConfirmationEmail({ ...input, referralLink });
+    const locale = input.locale !== undefined
+      ? emailLocale(input.locale)
+      : input.userId ? await lookUpLocale(input.userId) : 'en';
+    const { subject, body, htmlBody } = buildPurchaseConfirmationEmail({ ...input, referralLink, locale });
 
     const { error } = await resend.emails.send(
       {

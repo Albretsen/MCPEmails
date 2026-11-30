@@ -87,6 +87,7 @@ import {
   type PaywallKind,
   type PaywallPassLine,
 } from '@/lib/email/paywall-followup-templates';
+import type { EmailLocale } from '@/lib/email/email-locale';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -474,6 +475,12 @@ export interface RunOptions {
    * eligible render. Must not throw.
    */
   passOffer?: (workspaceId: string, now: Date) => Promise<PaywallPassLine | null>;
+  /**
+   * The language to write to this owner in (src/lib/email/email-locale.ts):
+   * the workspace's acquisition_locale, else the owner's other workspaces.
+   * Absent, or a rejected promise, composes English. Must not throw.
+   */
+  localeFor?: (workspaceId: string, ownerId: string) => Promise<EmailLocale>;
   /** Called once after a step 3 that carried the pass line was sent. */
   onPassOfferShown?: (workspaceId: string) => Promise<void>;
 }
@@ -659,15 +666,24 @@ export async function runPaywallFollowup(options: RunOptions): Promise<RunReport
         pass = null;
       }
     }
+    let locale: EmailLocale = 'en';
+    if (options.localeFor) {
+      try {
+        locale = await options.localeFor(ctx.workspaceId, owner.id);
+      } catch {
+        locale = 'en';
+      }
+    }
     const composed =
       decision.arm === 'service_notice'
-        ? composePaywallNotice({ paywallKind: ctx.paywallKind, unsubscribeToken: owner.unsubscribeToken })
+        ? composePaywallNotice({ paywallKind: ctx.paywallKind, unsubscribeToken: owner.unsubscribeToken, locale })
         : composePaywallFollowup({
             step: decision.step,
             paywallKind: ctx.paywallKind,
             unsubscribeToken: owner.unsubscribeToken,
             pass,
             arm: decision.arm,
+            locale,
           });
     entry.subject = composed?.subject ?? null;
 

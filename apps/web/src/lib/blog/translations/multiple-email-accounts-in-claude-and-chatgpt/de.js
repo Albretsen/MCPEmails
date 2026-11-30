@@ -1,7 +1,7 @@
 const translation = {
-  title: 'Mehrere E-Mail-Konten in Claude und ChatGPT: alle Postfächer, ein Konnektor',
+  title: 'Mehrere E-Mail-Konten in Claude und ChatGPT nutzen',
   description:
-    'So nutzen Sie mehrere E-Mail-Konten gleichzeitig in Claude und ChatGPT, auch Firmenpostfächer bei IONOS, Zoho, Namecheap, Google Workspace oder auf Ihrem eigenen Server, mit einem MCP-Konnektor, der in beiden funktioniert.',
+    'Mehrere E-Mail-Konten gleichzeitig in Claude und ChatGPT nutzen, auch Firmenpostfächer bei IONOS, Zoho oder Google Workspace, mit einem MCP-Konnektor für beide.',
   coverAlt:
     'Mehrere berufliche und private E-Mail-Konten über einen MCP-Konnektor mit Claude und ChatGPT verbunden',
   content: `Sie möchten eine Frage stellen und die Antwort aus allen Postfächern bekommen, die Sie betreuen: Ihre eigene Adresse, info@, vertrieb@, das Rechnungspostfach, vielleicht ein privates Gmail. Diese Anleitung zeigt, wie Sie mehrere E-Mail-Konten gleichzeitig in Claude und ChatGPT nutzen, was die integrierten Konnektoren bereits abdecken und wo Sie stattdessen einen MCP-Server brauchen.
@@ -56,6 +56,8 @@ Der Free-Tarif von Claude erlaubt einen benutzerdefinierten Konnektor, Pro und M
 Jedes verbundene Postfach ist jetzt verfügbar. Details stehen in der [Anleitung für Claude](/blog/connect-claude-to-email).
 
 ## In ChatGPT hinzufügen
+
+**Am schnellsten: das Plugin-Verzeichnis.** Seit dem 16. November 2026 ist MCPEmails im Plugin-Verzeichnis von ChatGPT als **Any Mailbox** gelistet. Öffnen Sie in ChatGPT **Plugins**, suchen Sie nach Any Mailbox, klicken Sie auf **Install plugin** und dann auf **Connect**, und melden Sie sich bei MCPEmails an. Ob sich ein Plugin installieren lässt, hängt von Ihrem ChatGPT-Tarif, Workspace, Ihrer Rolle und Region ab. Können Sie es nicht installieren, fügen Sie mit den folgenden Schritten einen benutzerdefinierten MCP-Server hinzu.
 
 Ein kostenpflichtiger ChatGPT-Tarif kann auf chatgpt.com im Browser einen benutzerdefinierten MCP-Server hinzufügen; in der Mobil-App geht das nicht. Die Hilfeseite von OpenAI führt Business und Enterprise/Edu auf, wo ein Admin oder Owner ihn für den Workspace hinzufügt, und nur Lese- und Abruf-Tools in Pro; Go und Plus werden nicht erwähnt.
 

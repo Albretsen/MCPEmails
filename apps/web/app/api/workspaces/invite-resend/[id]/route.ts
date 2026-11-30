@@ -147,7 +147,7 @@ export async function POST(
 
   const { data: workspace } = await service
     .from('workspaces')
-    .select('display_name')
+    .select('display_name, acquisition_locale')
     .eq('id', workspaceId)
     .single();
 
@@ -158,6 +158,8 @@ export async function POST(
       workspaceName: workspace?.display_name ?? 'the workspace',
       role: invite.role,
       rawToken,
+      // The inviting workspace's language, as on the first send.
+      locale: workspace?.acquisition_locale ?? null,
     });
   } catch (emailErr) {
     // Unlike the original send, a failure here IS reported as a failure: the

@@ -264,6 +264,15 @@ const nextConfig = {
         headers: [{ key: 'x-vercel-enable-rewrite-caching', value: '0' }],
       },
       {
+        // The Arabic guide is served under the English route, so the root
+        // layout's <html lang> says "en" (its nav and footer are English) and
+        // the Arabic is marked on <main lang="ar" dir="rtl">. This header is
+        // the document-level signal crawlers that read Content-Language (Bing)
+        // get instead; the sitemap and hreflang already declare it as ar.
+        source: '/docs/claude-email-arabic',
+        headers: [{ key: 'Content-Language', value: 'ar' }],
+      },
+      {
         source: '/(.*)',
         headers: [
           {
@@ -318,7 +327,7 @@ const nextConfig = {
       // Google ranks the guessed /docs/claude-desktop URL (a 404) for "MCP
       // servers for Claude Desktop email". Send it, in every locale, there.
       { source: '/docs/claude-desktop', destination: '/docs/claude', permanent: true },
-      { source: '/:locale(nb|es|fr|de|zh|pt|ja)/docs/claude-desktop', destination: '/:locale/docs/claude', permanent: true },
+      { source: '/:locale(nb|es|fr|de|zh|pt|ja|it)/docs/claude-desktop', destination: '/:locale/docs/claude', permanent: true },
     ];
   },
 };

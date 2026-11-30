@@ -1,7 +1,7 @@
 const translation = {
-  title: 'Cómo dar acceso al correo a tu agente de IA (la guía completa de 2026)',
+  title: 'Cómo dar acceso al correo a tu agente de IA (guía 2026)',
   description:
-    'Da a tu agente de IA acceso de lectura y envío a una bandeja real por MCP: Gmail, Outlook, iCloud, Fastmail o IMAP. Cómo funciona, las herramientas, la seguridad y la configuración.',
+    'Da a tu agente de IA acceso de lectura y envío a una bandeja real por MCP: Gmail, Outlook, iCloud, Fastmail o IMAP. Cómo funciona, seguridad y configuración.',
   coverAlt: 'Cómo dar a tu agente de IA acceso al correo por MCP (MCPEmails)',
   content: `Para dar a un agente de IA acceso al correo, conectas tu bandeja a un servidor MCP y apuntas tu agente a una única URL de endpoint. El agente obtiene entonces un pequeño conjunto de herramientas para leer, buscar y enviar correo. Lo difícil no es el agente: es hacer esto sin filtrar tu contraseña a un prompt, a un registro o a un almacén vectorial. Esa última milla es de lo que trata esta guía.
 
@@ -109,7 +109,7 @@ Los planes se cobran por bandejas conectadas. Las claves de API son ilimitadas e
 - **Gratis.** Sin coste para siempre y sin tarjeta. Una bandeja conectada, analíticas de uso, centro de ayuda y soporte por correo.
 - **Personal.** Más bandejas para una sola persona, un límite de ráfaga más alto, un historial de analíticas más largo y soporte prioritario por correo.
 - **Pro.** Para una persona que lleva un negocio: más bandejas todavía, un límite de ráfaga aún mayor, años de historial de analíticas y webhooks de correo nuevo.
-- **Business.** Todo lo de Pro, además de un bloque de buzones incluidos con un precio por buzón a partir de ahí, miembros ilimitados con roles, administradores que aprueban los envíos retenidos y un espacio de trabajo separado por cliente o negocio.
+- **Business.** Todo lo de Pro, para un equipo con precio por persona: los buzones propios de cada persona siguen siendo privados, los buzones compartidos son de toda la empresa (un bloque incluido, con un precio por buzón a partir de ahí), roles, administradores que aprueban los envíos retenidos, un registro de auditoría exportable a CSV y un espacio de trabajo separado por cliente o negocio.
 
 Los precios y el número de bandejas actuales están en la [página de precios](/pricing).
 

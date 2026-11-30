@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "E-Mail-MCP-Server: Gmail, Outlook, IMAP & Claude",
-    "description": "Gehosteter E-Mail-MCP-Server für Claude, ChatGPT und Cursor. Verbinden Sie Gmail, Outlook oder jedes IMAP-Postfach, auch mehrere gleichzeitig. E-Mails werden live abgerufen und nie gespeichert."
+    "description": "Gehosteter E-Mail-MCP-Server für Claude, ChatGPT und Cursor. Verbinden Sie Gmail, Outlook oder jedes IMAP-Postfach. Live abgerufen, nie gespeichert."
   },
   "nav": {
     "features": "Funktionen",
@@ -265,6 +265,10 @@
         "a": "Fügen Sie in den Einstellungen Ihres Clients einen benutzerdefinierten Konnektor hinzu, tragen Sie https://mcpemails.com/api/mcp als Server-URL ein und bestätigen Sie die Anmeldung. Clients mit OAuth brauchen keinen API-Schlüssel. Dieselbe URL funktioniert in Cursor, VS Code und anderen MCP-Clients."
       },
       {
+        "q": "Ist MCPEmails im Plugin-Verzeichnis von ChatGPT?",
+        "a": "Ja. Dort heißt es Any Mailbox, von MCPEmails: {listingUrl}. Klicken Sie dort auf Install plugin, melden Sie sich bei MCPEmails an und wählen Sie, welche Postfächer ChatGPT erreichen darf. Es ist derselbe Server wie der benutzerdefinierte MCP-Server, Sie brauchen also nur eines von beiden."
+      },
+      {
         "q": "Nutzen Sie Analytics?",
         "a": "Wir nutzen datenschutzfreundliche, cookielose Produktanalyse, um die Leistung der Website und der Einrichtung zu verstehen. E-Mail-Inhalte, Adressen, API-Schlüssel, OAuth-Tokens oder MCP-Anfragedaten erfassen wir nie."
       },
@@ -314,6 +318,8 @@
     "linkReadOnly": "Nur-Lese-Zugriff",
     "linkApiGuide": "Entwicklerhandbuch",
     "linkClients": "MCP-Clients einrichten",
+    "linkWhatIsMcp": "Was ist ein MCP-E-Mail-Server?",
+    "linkAnyEmail": "Jede E-Mail mit Claude und ChatGPT verbinden",
     "linkSettingsLookup": "IMAP- und SMTP-Server herausfinden",
     "linkPrivacy": "Datenschutz",
     "linkTerms": "Nutzungsbedingungen",
@@ -347,7 +353,8 @@
     "zh": "中文",
     "de": "Deutsch",
     "pt": "Português (Brasil)",
-    "ja": "日本語"
+    "ja": "日本語",
+    "it": "Italiano"
   },
   "preview": {
     "eyebrow": "Produktvorschau",

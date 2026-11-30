@@ -9,6 +9,7 @@ import {
   cramMd5Response,
   imapLoginArgument,
   parseImapCapabilities,
+  saslPlainToken,
   shouldRetryPlainWithLogin,
 } from './imap-auth.ts';
 import { authenticateImapPassword } from './validate-imap.ts';
@@ -155,6 +156,23 @@ test('validator keeps the PLAIN two-step retry for servers without SASL-IR', asy
   ]);
 });
 
+test('validator answers a "+" after an inline PLAIN with the token (SurgeMail, no SASL-IR)', async () => {
+  // SurgeMail 8.2 lists no AUTH= and no SASL-IR, ignores the inline token,
+  // answers "+ " and waits. Before 2026-11-24 this was a 10s timeout.
+  const token = Buffer.from('\x00me@example.lv\x00pw', 'utf8').toString('base64');
+  const { result, received } = await transcript(null, 'me@example.lv', 'pw', (line) => {
+    if (line === 'C0001 CAPABILITY') {
+      return '* CAPABILITY IMAP4 IMAP4REV1 NAMESPACE QUOTA UIDPLUS IDLE SORT SPECIAL-USE SURGEMAIL UNAUTHENTICATE\r\nC0001 OK Capability completed\r\n';
+    }
+    if (line.startsWith('A0001 ')) return '+ \r\n';
+    if (line === token) return 'A0001 NO [ALERT] me@example.lv password wrong or not a valid user \r\n';
+    return undefined;
+  });
+  assert.equal(result.mechanism, 'PLAIN');
+  assert.equal(result.status, 'NO');
+  assert.deepEqual(received, ['C0001 CAPABILITY', `A0001 AUTHENTICATE PLAIN ${token}`, token]);
+});
+
 test('validator runs the RFC 2195 CRAM-MD5 transcript when LOGIN is disabled', async () => {
   const { result, received } = await transcript(null, 'tim', 'tanstaaftanstaaf', (line) => {
     if (line === 'C0001 CAPABILITY') return '* CAPABILITY IMAP4rev1 LOGINDISABLED AUTH=CRAM-MD5\r\nC0001 OK done\r\n';
@@ -206,4 +224,19 @@ test('validator does not retry a PLAIN the server rejected on the credential', a
   assert.equal(result.mechanism, 'PLAIN');
   assert.equal(result.status, 'NO');
   assert.equal(received.length, 1);
+});
+
+test('SASL PLAIN carries a non-ASCII password as UTF-8, in validator and dashboard client alike', async () => {
+  const password = 'Pa\u00a3\u00e9\u20acword';
+  const expected = Buffer.from(`\x00someone@example.com\x00${password}`, 'utf8').toString('base64');
+  assert.equal(saslPlainToken('someone@example.com', password), expected);
+  const { received } = await transcript(TONLINE_GREETING, 'someone@example.com', password, (line) =>
+    line.startsWith('A0001 ') ? 'A0001 OK done\r\n' : undefined
+  );
+  assert.deepEqual(received, [`A0001 AUTHENTICATE PLAIN ${expected}`]);
+  // Every PLAIN login in the web app goes through the one builder.
+  for (const file of ['imap.ts', 'validate-imap.ts']) {
+    const source = fs.readFileSync(path.join(HERE, file), 'utf8');
+    assert.match(source, /saslPlainToken\(username, password\)/, file);
+  }
 });

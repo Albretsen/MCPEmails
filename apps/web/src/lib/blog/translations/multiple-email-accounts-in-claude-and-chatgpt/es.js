@@ -1,7 +1,7 @@
 const translation = {
-  title: 'Varias cuentas de correo en Claude y ChatGPT: todos los buzones, un solo conector',
+  title: 'Varias cuentas de correo en Claude y ChatGPT con un conector',
   description:
-    'Cómo tener varias cuentas de correo a la vez en Claude y ChatGPT, incluidos los buzones de empresa en IONOS, Zoho, Namecheap, Google Workspace o tu propio servidor, con un solo conector MCP que funciona en los dos.',
+    'Cómo usar varias cuentas de correo a la vez en Claude y ChatGPT, incluidos buzones de IONOS, Zoho, Google Workspace o tu servidor, con un solo conector MCP.',
   coverAlt:
     'Varias cuentas de correo de trabajo y personales conectadas a Claude y ChatGPT a través de un solo conector MCP',
   content: `Quieres hacer una sola pregunta y que se responda con todos los buzones que llevas: tu propia dirección, info@, ventas@, la bandeja de facturas y quizá un Gmail personal. Esta guía explica cómo tener varias cuentas de correo en Claude y ChatGPT al mismo tiempo, qué cubren ya los conectores integrados y en qué casos necesitas un servidor MCP.
@@ -56,6 +56,8 @@ El plan Free de Claude permite un conector personalizado, y Pro y Max no tienen 
 Todos los buzones que conectaste quedan disponibles. La [guía de Claude](/blog/connect-claude-to-email) tiene los detalles.
 
 ## Añádelo a ChatGPT
+
+**La vía más rápida: el directorio de plugins.** Desde el 16 de noviembre de 2026, MCPEmails está en el directorio de plugins de ChatGPT como **Any Mailbox**. En ChatGPT, abre **Plugins**, busca Any Mailbox, haz clic en **Install plugin** y luego en **Connect**, e inicia sesión en MCPEmails. Poder instalar un plugin depende de tu plan de ChatGPT, tu espacio de trabajo, tu rol y tu región. Si no puedes instalarlo, añade un servidor MCP personalizado con los pasos de abajo.
 
 Un plan de pago de ChatGPT puede añadir un servidor MCP personalizado en chatgpt.com desde un navegador; la app móvil no permite añadirlo. La página de ayuda de OpenAI nombra Business y Enterprise/Edu, donde un administrador o propietario lo añade para el espacio de trabajo, y herramientas de lectura y obtención solo en Pro; Go y Plus no se mencionan.
 

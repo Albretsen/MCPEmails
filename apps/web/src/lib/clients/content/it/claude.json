@@ -1,0 +1,102 @@
+{
+  "_sources": [
+    "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
+    "apps/web/messages/en/docs.json",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/app/.well-known/oauth-protected-resource/route.ts",
+    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
+  ],
+  "meta": {
+    "title": "Collega l'email a Claude: MCP per Gmail, Outlook e IMAP",
+    "description": "Aggiungi una casella vera a claude.ai e Claude Desktop come connettore personalizzato. Incolla un URL, autorizza con OAuth, poi leggi, cerca e invia la posta."
+  },
+  "hero": {
+    "eyebrow": "Claude + email",
+    "titleLine1": "Collega la tua casella a Claude",
+    "titleLine2": "come connettore personalizzato",
+    "lead": "Claude non ha un client di posta suo. MCPEmails è il server MCP gestito che gliene dà uno, per leggere, cercare, inviare, rispondere, inoltrare, programmare e organizzare la posta vera da claude.ai o da Claude Desktop.",
+    "meta0": "1 casella gratis, per sempre",
+    "meta1": "OAuth, nessuna chiave API",
+    "meta2": "Email lette in tempo reale, mai salvate",
+    "answer": "In claude.ai o in Claude Desktop apri Personalizza, Connettori, fai clic su + Aggiungi e poi su Aggiungi connettore personalizzato. Chiamalo MCPEmails, incolla https://mcpemails.com/api/mcp, fai clic su Continua, lascia le impostazioni di accesso rilevate, fai clic su Aggiungi e accedi con MCPEmails. Non c'è nessuna chiave API da creare e nessun file di configurazione da modificare."
+  },
+  "method": {
+    "title": "Come si collega Claude: OAuth, nessuna chiave API",
+    "body": "Claude esegue con questo server il flusso OAuth standard di MCP. Si registra da solo con la <b>registrazione dinamica del client (RFC 7591)</b>, quindi non c'è nessun client ID da creare, e autorizza con <b>codice di autorizzazione più PKCE</b> con S256. Nessun client secret viene mai trasmesso, e il token contiene solo gli scope che approvi nella nostra schermata di consenso. Il token di accesso che riceve dura un'ora e si rinnova da solo; lo trovi in Dashboard, Chiavi API come <code>OAuth:</code> seguito dal nome del client, ed è lì che revochi il collegamento."
+  },
+  "answerSection": {
+    "title": "Quali server MCP funzionano con Claude Desktop per l'email?",
+    "body": "Claude Desktop accetta qualsiasi server MCP remoto aggiunto come connettore personalizzato, quindi un server email gestito come MCPEmails funziona lì esattamente come in claude.ai: apri <b>Personalizza</b>, <b>Connettori</b>, aggiungi <code>https://mcpemails.com/api/mcp</code> e accedi. Quell'unico URL copre Gmail, Outlook.com, Microsoft 365, iCloud, Yahoo e qualsiasi casella IMAP. Anche i connettori Gmail e Microsoft 365 di Claude compaiono in Claude Desktop, ma ognuno copre un solo provider, e quello per Microsoft 365 accetta un account personale Outlook.com solo sui piani Free, Pro, Max e Ultra, senza allegati. Funzionano anche i server locali avviati da <code>claude_desktop_config.json</code>: girano sul tuo computer e tengono lì, in un file, le credenziali della tua posta."
+  },
+  "setup": [
+    {
+      "h": "Crea un account gratuito e collega una casella",
+      "p": "Registrati su mcpemails.com, senza carta di credito, e collega la tua casella di posta in Dashboard, Caselle. Una casella è gratis, per sempre."
+    },
+    {
+      "h": "Apri la pagina dei connettori",
+      "p": "In claude.ai o in Claude Desktop apri <b>Personalizza</b>, poi <b>Connettori</b>. Fai clic su <b>+ Aggiungi</b>, poi su <b>Aggiungi connettore personalizzato</b>."
+    },
+    {
+      "h": "Aggiungi il server",
+      "p": "Inserisci un nome, per esempio MCPEmails, incolla <code>https://mcpemails.com/api/mcp</code> come URL e fai clic su <b>Continua</b>. Controlla le impostazioni di accesso rilevate (quelle predefinite vanno bene), poi fai clic su <b>Aggiungi</b>."
+    },
+    {
+      "h": "Accedi e attivalo",
+      "p": "Accedi con MCPEmails e approva gli scope che vuoi dare a Claude. Non serve nessuna chiave API. In una chat fai clic su <b>+</b> in basso a sinistra, scegli <b>Connettori</b> e attiva MCPEmails."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Un connettore personalizzato non è la stessa cosa del connettore Gmail integrato di Claude",
+      "p": "Anthropic offre un proprio connettore Google, ed è una strada diversa: un solo provider, dentro una sola app. Un connettore personalizzato indirizza invece Claude verso un server MCP: per questo la stessa configurazione copre poi Outlook, iCloud, Fastmail, Zoho, Yandex e qualsiasi casella IMAP aziendale dietro un unico URL, e per questo lo stesso identico URL funziona in Cursor, in ChatGPT e in tutti gli altri client."
+    },
+    {
+      "h": "Approvi gli scope una volta sola, e il token non può fare nient'altro",
+      "p": "La schermata di consenso è nostra e non è una formalità. Un token emesso senza <code>send:email</code> non può inviare, e un token senza <code>delete:email</code> non può eliminare, qualunque cosa venga chiesta al modello. Se vuoi che Claude legga e prepari bozze ma non invii mai, lascia <code>send:email</code> deselezionato e concedi invece <code>manage:drafts</code>."
+    },
+    {
+      "h": "Il collegamento funziona su richiesta, quindi Claude non si accorge da solo della posta nuova",
+      "p": "Non ci sono webhook né notifiche push. Claude vede la posta nuova quando fa una chiamata, cioè quando glielo chiedi tu. Un'istruzione fissa come \"prima di iniziare controlla se è arrivato qualcosa dall'amministrazione\" è ciò che ne fa un'abitudine; niente arriva senza che tu lo chieda."
+    },
+    {
+      "h": "Free ammette un solo connettore personalizzato, e su Team ed Enterprise lo aggiunge un Owner",
+      "p": "Il piano Free consente al massimo un connettore personalizzato; su Pro e Max puoi aggiungerne quanti te ne servono. Su Team ed Enterprise un Owner (proprietario) aggiunge MCPEmails in <b>Impostazioni organizzazione</b>, <b>Connettori</b>. I membri poi aprono <b>Personalizza</b>, <b>Connettori</b>, lo trovano e fanno clic su <b>Connetti</b> per accedere."
+    }
+  ],
+  "limits": [
+    "Le richieste hanno un limite di frequenza per chiave, su finestre al minuto, all'ora e al giorno commisurate al tuo piano. Un 429 riporta l'intestazione Retry-After.",
+    "Il server funziona solo a richiesta e risposta. Non ci sono webhook né eventi avviati dal server, quindi la posta nuova non sveglia mai il tuo agente da sola. Per reagire alla posta in arrivo, fai controlli a intervalli programmati.",
+    "La posta viene letta in tempo reale dal tuo provider a ogni chiamata e non viene mai salvata. Conserviamo solo il token OAuth o la password per le app, cifrati: un token revocato o una password della casella cambiata interrompono subito l'accesso."
+  ],
+  "faq": [
+    {
+      "q": "Claude può leggere le mie email?",
+      "a": "Non da solo. Claude raggiunge una casella di posta solo tramite un connettore, e un connettore personalizzato che punta a MCPEmails è un modo per dargliene uno. Una volta collegato, Claude può elencare, leggere, cercare, inviare, rispondere, inoltrare, organizzare e programmare la posta in tutte le caselle che hai collegato, nei limiti degli scope che hai approvato."
+    },
+    {
+      "q": "Mi serve una chiave API per Claude?",
+      "a": "No. Claude esegue il flusso OAuth nel browser con questo server: si registra dinamicamente e autorizza con PKCE. Le chiavi API servono ai client che non possono farlo, come Cline e JetBrains AI Assistant, e agli script."
+    },
+    {
+      "q": "Quali caselle può raggiungere Claude in questo modo?",
+      "a": "Outlook.com e Microsoft 365 con Accedi con Microsoft, dove per un account di lavoro può servire che un amministratore IT approvi l'app una volta; Gmail, iCloud, Fastmail, Yahoo, Zoho e Yandex con una password per le app; e qualsiasi altra casella che usi IMAP e SMTP sulle porte standard. Il client le vede tutte attraverso lo stesso collegamento: il tuo agente chiama prima inbox_list per scoprire ogni casella collegata e il suo id, quindi non ci sono UUID da incollare da nessuna parte."
+    },
+    {
+      "q": "Claude può inviare email senza che io le veda?",
+      "a": "Solo se glielo permetti. L'invio dipende dallo scope send:email, quindi una chiave o un token senza quello scope non può inviare nulla. In più, il proprietario di una casella può richiedere l'approvazione umana nella dashboard: ogni invio, risposta, inoltro, invio di bozza e invio programmato resta in attesa finché una persona non lo sblocca."
+    },
+    {
+      "q": "Le mie email vengono salvate sui vostri server?",
+      "a": "No. Ogni messaggio viene letto in tempo reale dal tuo provider per la richiesta che lo ha chiesto e passato direttamente al tuo client. Conserviamo solo il token OAuth o la password per le app, cifrati, perché le chiamate successive possano autenticarsi. Eliminare la casella nella dashboard, o revocare l'accesso presso il tuo provider, interrompe subito il collegamento."
+    },
+    {
+      "q": "Funziona anche in Claude Desktop, oltre che in claude.ai?",
+      "a": "Sì. Entrambi usano i connettori personalizzati dalla stessa pagina Personalizza, Connettori ed entrambi condividono lo stesso collegamento, quindi una casella aggiunta in uno è disponibile anche nell'altro. Per il terminale, consulta la guida dedicata a Claude Code."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dai a Claude una casella vera",
+    "sub": "Collega una casella in pochi minuti. Una casella gratis per sempre, senza carta di credito."
+  }
+}

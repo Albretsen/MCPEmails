@@ -234,6 +234,22 @@ export const PRESET_SLUG: Readonly<Record<string, string>> = Object.freeze({
   'reg-ru': 'reg-ru',
   stackmail: 'stackmail',
   arsys: 'arsys',
+  // Japan. The 2026-11-04 presets (docomo, SoftBank, So-net, plala) got their
+  // pages on 2026-11-30 together with au, eo, J:COM and Lolipop; S!メール on
+  // softbank.ne.jp is covered on the SoftBank page.
+  'yahoo-jp': 'yahoo-japan',
+  docomo: 'docomo',
+  softbank: 'softbank',
+  'softbank-mms': 'softbank',
+  au: 'au',
+  ocn: 'ocn',
+  biglobe: 'biglobe',
+  nifty: 'nifty',
+  'so-net': 'so-net',
+  plala: 'plala',
+  eonet: 'eonet',
+  jcom: 'jcom',
+  lolipop: 'lolipop',
 });
 
 /**

@@ -21,7 +21,7 @@
  * STYLE. Straight quotes, no em dashes, no angle brackets.
  */
 
-export const UPGRADE_LOCALES = /** @type {const} */ (['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'zh']);
+export const UPGRADE_LOCALES = /** @type {const} */ (['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'zh']);
 
 const COPY = {
   en: {
@@ -143,6 +143,23 @@ const COPY = {
     errorBody: '当社側で問題が発生しました。プランは料金ページでご確認いただけます。ログインしてダッシュボードからアップグレードすることもできます。',
     seePlans: 'プランを見る',
   },
+  it: {
+    doneMetaTitle: 'Upgrade',
+    expiredMetaTitle: 'Link di pagamento scaduto',
+    activeTitle: 'Personal è attivo',
+    activeBody: 'Torna alla tua chat e scrivi "continua". La richiesta che era stata fermata ora viene eseguita.',
+    activatingTitle: 'Pagamento ricevuto, attivazione in corso...',
+    activatingBody: 'Di solito bastano pochi secondi. Quando Personal è attivo, torna alla tua chat e scrivi "continua".',
+    slowBody: 'Ci sta mettendo più del solito. Aggiorna la pagina tra un minuto, oppure accedi per controllare il tuo piano.',
+    signIn: 'Accedi alla dashboard',
+    expiredTitle: 'Questo link di pagamento è scaduto',
+    expiredBody: 'I link di pagamento ricevuti in chat valgono 30 minuti. Tutti i piani sono nella pagina dei prezzi, e puoi passare a un piano superiore dalla dashboard.',
+    subscribedTitle: 'Questo account ha già un piano',
+    subscribedBody: 'Accedi per gestirlo dalla dashboard.',
+    errorTitle: 'Non è stato possibile aprire il pagamento',
+    errorBody: 'Qualcosa è andato storto da parte nostra. I piani sono nella pagina dei prezzi, oppure accedi e passa a un piano superiore dalla dashboard.',
+    seePlans: 'Vedi i piani',
+  },
   zh: {
     doneMetaTitle: '升级',
     expiredMetaTitle: '付款链接已过期',
@@ -178,6 +195,7 @@ export function upgradeLocale(header) {
     if (low.startsWith('de')) return 'de';
     if (low.startsWith('pt')) return 'pt';
     if (low.startsWith('ja')) return 'ja';
+    if (low.startsWith('it')) return 'it';
     if (low.startsWith('zh')) return 'zh';
     if (low.startsWith('en')) return 'en';
   }

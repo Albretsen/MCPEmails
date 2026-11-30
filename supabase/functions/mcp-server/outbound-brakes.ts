@@ -75,7 +75,17 @@ export type BrakeRefusalCode =
 export type BrakeDecision =
   | { kind: "allow" }
   | { kind: "refuse"; code: BrakeRefusalCode; retryAt: string | null }
-  | { kind: "hold"; retryAt: string | null; newlyTripped: boolean };
+  | {
+    kind: "hold";
+    retryAt: string | null;
+    newlyTripped: boolean;
+    /**
+     * Identifies this exact send (content plus recipients) so a repeat of it
+     * reuses the pending approval instead of queueing another (heldSendKey).
+     * Set by checkOutboundBrakes; absent from a bare gate answer.
+     */
+    holdKey?: string | null;
+  };
 
 /** The slice of the Supabase client the brakes use. */
 export interface BrakeDb {
@@ -141,6 +151,23 @@ export function normalizeRecipient(value: string): string {
 export async function recipientHashes(recipients: readonly string[]): Promise<string[]> {
   const distinct = [...new Set(recipients.map(normalizeRecipient).filter((r) => r.length > 0))];
   return await Promise.all(distinct.map((r) => sha256Hex(`mcpemails-outbound-recipient-v1\n${r}`)));
+}
+
+/**
+ * The key of one held send: its content hash plus its recipient set. An agent
+ * that retries a held send (same message, same people) gets the same key, so
+ * queueSendApproval hands back the request already pending instead of queueing
+ * a second copy that a reviewer could approve alongside the first. On
+ * 2026-11-16 four hourly retries of one held send were all approved together
+ * and 57 people got the same message twice. Null when there is nothing to key.
+ */
+export async function heldSendKey(
+  hash: string | null,
+  recipientHashList: readonly string[],
+): Promise<string | null> {
+  if (hash === null || recipientHashList.length === 0) return null;
+  const recipients = [...new Set(recipientHashList)].sort().join("\n");
+  return await sha256Hex(`mcpemails-held-send-v1\n${hash}\n${recipients}`);
 }
 
 /** A string array out of an unknown argument (to/cc/bcc), ignoring anything else. */
@@ -214,6 +241,7 @@ export async function checkOutboundBrakes(
         retry_at: decision.retryAt,
       });
     }
+    if (decision.kind === "hold") return { ...decision, holdKey: await heldSendKey(hash, recipients) };
     return decision;
   } catch (err) {
     console.error("[mcp-server] outbound_brake_gate_threw", {
@@ -259,6 +287,7 @@ export function isProviderPolicyRefusal(error: unknown): boolean {
   const name = error instanceof Error ? error.name : "";
   const message = error instanceof Error ? error.message : error;
   if (name === "SmtpSenderRefusedError") return false;
+  if (name === "SmtpContentRefusedError") return true;
   if (message === "quota_exceeded") return true;
   if (name === "GraphSendRefusedError") {
     const code = (error as { code?: unknown }).code;
@@ -266,6 +295,21 @@ export function isProviderPolicyRefusal(error: unknown): boolean {
   }
   if (NOT_ABUSE_RE.test(message) || ORIGIN_REFUSAL_RE.test(message)) return false;
   return POLICY_REFUSAL_RE.test(message);
+}
+
+/**
+ * What identifies one message for the refusal count, as a SHA-256 hex digest:
+ * a draft id, a forwarded message id plus its recipients, or a subject, body
+ * and recipients. The same message refused again inside the window counts
+ * once (outbound_send_refusal with p_message_key). Null when nothing
+ * identifies it, which counts every refusal as before.
+ */
+export async function refusalMessageKey(
+  parts: readonly (string | null | undefined)[],
+): Promise<string | null> {
+  const present = parts.filter((p): p is string => typeof p === "string" && p.length > 0);
+  if (present.length === 0) return null;
+  return await sha256Hex(`mcpemails-refusal-message-v1\n${present.join("\n")}`);
 }
 
 export interface RefusalOutcome {
@@ -280,7 +324,13 @@ export interface RefusalOutcome {
  */
 export async function recordProviderRefusal(
   db: BrakeDb,
-  input: { workspaceId: string; inboxId: string; error: unknown },
+  input: {
+    workspaceId: string;
+    inboxId: string;
+    error: unknown;
+    /** What identifies the message (see refusalMessageKey). */
+    messageKeyParts?: readonly (string | null | undefined)[];
+  },
 ): Promise<RefusalOutcome | null> {
   if (!isProviderPolicyRefusal(input.error)) return null;
   try {
@@ -290,6 +340,7 @@ export async function recordProviderRefusal(
       p_threshold: REFUSAL_PAUSE_THRESHOLD,
       p_window_ms: REFUSAL_WINDOW_MS,
       p_pause_ms: REFUSAL_PAUSE_MS,
+      p_message_key: await refusalMessageKey(input.messageKeyParts ?? []),
     });
     if (error || !data || typeof data !== "object") {
       console.error("[mcp-server] outbound_refusal_record_failed", {
@@ -307,6 +358,7 @@ export async function recordProviderRefusal(
     console.warn("[mcp-server] outbound_provider_refusal", {
       workspace_id: input.workspaceId,
       inbox_id: input.inboxId,
+      duplicate: answer.duplicate === true,
       ...outcome,
     });
     return outcome;

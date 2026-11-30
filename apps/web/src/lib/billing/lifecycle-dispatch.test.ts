@@ -190,3 +190,73 @@ test('a failed claim read is reported, never thrown', async () => {
   assert.deepEqual(outcome, { ok: false, error: 'claim_failed' });
   assert.equal(sent.length, 0);
 });
+
+// ---------------------------------------------------------------------------
+// The language: the owner's signup locale (workspaces.acquisition_locale),
+// read at send time (src/lib/email/email-locale.ts).
+// ---------------------------------------------------------------------------
+
+const workspace = (overrides: Record<string, unknown> = {}) => ({
+  id: 'ws-1',
+  owner_id: 'user-1',
+  acquisition_locale: 'de',
+  acquisition_country: 'DE',
+  created_at: '2026-01-01T00:00:00Z',
+  deleted_at: null,
+  ...overrides,
+});
+
+test('the email goes out in the owner signup language', async () => {
+  const { fake, db } = setup({ user_id: 'user-1' });
+  fake.seed('workspaces', [workspace()]);
+
+  await dispatchBillingEmails({ db, stripe, ids: [Number(only(fake).id)] });
+
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].subject, 'Ihre MCPEmails-Kündigung ist bestätigt');
+  assert.ok(only(fake).sent_at);
+});
+
+test('an owner with no stored language, an unknown one, or a frozen locale gets English', async () => {
+  for (const rows of [
+    [],
+    [workspace({ acquisition_locale: null })],
+    [workspace({ acquisition_locale: 'sv' })],
+    [workspace({ acquisition_locale: 'zh' })],
+  ]) {
+    const { fake, db } = setup({ user_id: 'user-1' });
+    fake.seed('workspaces', rows);
+
+    await dispatchBillingEmails({ db, stripe, ids: [Number(only(fake).id)] });
+
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].subject, 'Your MCPEmails cancellation is confirmed');
+  }
+});
+
+test('a language lookup that fails never holds the email back: it goes out in English', async () => {
+  const { fake, db } = setup({ user_id: 'user-1' });
+  fake.seed('workspaces', [workspace({ acquisition_locale: 'fr' })]);
+  fake.failOnce('workspaces', { message: 'down' });
+
+  await dispatchBillingEmails({ db, stripe, ids: [Number(only(fake).id)] });
+
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].subject, 'Your MCPEmails cancellation is confirmed');
+  assert.ok(only(fake).sent_at);
+});
+
+test('queue_only reports the subject in the language the email would have gone out in', async () => {
+  const { fake, db } = setup({ user_id: 'user-1' });
+  fake.seed('workspaces', [workspace({ acquisition_locale: 'nb-NO' })]);
+
+  process.env.BILLING_LIFECYCLE_EMAILS = 'queue_only';
+  try {
+    const dry = await dispatchBillingEmails({ db, stripe, ids: [Number(only(fake).id)] });
+    assert.ok(dry.ok && 'wouldSend' in dry);
+    assert.equal(dry.wouldSend[0].subject, 'Oppsigelsen din av MCPEmails er bekreftet');
+    assert.equal(sent.length, 0);
+  } finally {
+    process.env.BILLING_LIFECYCLE_EMAILS = 'on';
+  }
+});

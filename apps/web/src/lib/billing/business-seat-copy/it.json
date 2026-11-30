@@ -1,0 +1,102 @@
+{
+  "card": {
+    "desc": "Per un team: ogni persona collega le proprie caselle in privato, e gli indirizzi condivisi dell'azienda sono disponibili a tutta l'azienda.",
+    "per": "/persona/mese",
+    "billedYearly": "Fatturato ${yearly}/anno a persona",
+    "minimum": "Minimo {min} persone. Paghi per ogni persona che collega una casella di posta; chi non ne ha una propria non paga, qualunque sia il suo ruolo.",
+    "features": [
+      "Tutto ciò che include Pro",
+      "Caselle private per ogni persona, fino a {private} ciascuna",
+      "{included} caselle aziendali condivise incluse, poi ${addon} al mese ciascuna",
+      "Ruoli per ogni persona: visualizzatore, membro o amministratore",
+      "Gli amministratori approvano gli invii in attesa di approvazione",
+      "Regole sui destinatari: la posta verso chiunque sia fuori dai domini consentiti attende l'approvazione",
+      "Registro di audit con esportazione CSV",
+      "Fatture intestate all'azienda con la tua partita IVA",
+      "Accordo sul trattamento dei dati (DPA)"
+    ]
+  },
+  "pricing": {
+    "metaDescription": "Free collega una casella, Personal tre e Pro fino a 10. Business costa ${price} a persona al mese per un team, con caselle private per ogni persona e caselle condivise per l'azienda.",
+    "heroLead": "Collega una casella di posta una volta e il tuo agente può leggere, cercare, organizzare, preparare bozze, programmare e inviare. Free copre una casella, Personal tre e Pro fino a 10 per una persona che gestisce un'attività. Business è per un team, a ${price} a persona al mese: ogni persona collega le proprie caselle in privato, e gli indirizzi condivisi dell'azienda sono disponibili a tutta l'azienda.",
+    "values": {
+      "inboxes": "Fino a {private} private a persona, più {included} aziendali condivise, poi ${addon} al mese ciascuna",
+      "members": "Illimitati, fatturazione per persona con una casella"
+    },
+    "rows": {
+      "privateMailboxes": "Caselle private per ogni persona",
+      "recipientRules": "Regole sui destinatari per la posta in uscita",
+      "auditExport": "Esportazione del registro di audit (CSV)"
+    },
+    "faq": {
+      "5": "Personal è una postazione con tre caselle collegate, un tetto di 120 richieste al minuto, 90 giorni di cronologia delle statistiche e assistenza prioritaria via email. Pro resta una postazione e un solo accesso, con fino a 10 caselle di posta collegate, così una persona può gestire le caselle di un'azienda (vendite, fatture, assistenza, info). Ha anche un tetto di 300 richieste al minuto, due anni di cronologia delle statistiche invece di 90 giorni e assistenza prioritaria via email, e continua a lavorare quando la chat è chiusa: promemoria di follow-up sulle email che hai inviato, posticipo dei messaggi, un riepilogo del mattino ogni giorno nella tua casella, una ricerca unica su tutte le caselle collegate e istruzioni per la tua AI casella per casella. Business è per un team, a ${price} a persona al mese con un minimo di {min} persone. Ogni persona collega fino a {private} caselle proprie, private, e gli indirizzi condivisi possono essere resi disponibili a tutta l'azienda: {included} sono inclusi, poi ${addon} al mese ciascuno. Business aggiunge i ruoli (visualizzatore, membro, amministratore), amministratori che approvano gli invii in attesa di approvazione, regole sui destinatari, un registro di audit con esportazione, più workspace con un solo abbonamento e un tetto di 1.000 richieste al minuto. Tutto ciò che include Pro è compreso.",
+      "6": "Conta prima le persone. Se una sola persona gestisce info@, vendite@, fatture@ e il resto, è Pro: un solo accesso, fino a 10 caselle di posta collegate, e ogni casella mantiene il proprio nome del mittente e la propria firma e invia tramite il proprio server di posta. Due o tre indirizzi stanno in Personal. Quando i colleghi hanno bisogno di un accesso proprio, è Business: ogni persona collega la propria casella in privato, e gli indirizzi condivisi come info@ e vendite@ sono disponibili a tutto il team. Costa ${price} a persona al mese, con un minimo di {min} persone, e paghi solo per chi collega una casella. Qualsiasi casella che parli IMAP e SMTP si collega, chiunque la ospiti, e lo stesso vale per Gmail, Google Workspace e Microsoft 365; per un account aziendale Microsoft 365 può essere necessario che l'amministratore IT approvi l'app una volta.",
+      "7": "Personal copre tre caselle collegate. Una quarta ti porta a Pro, che copre fino a 10 caselle di posta con un solo agente e un solo accesso. Oltre questa soglia, o quando un collega ha bisogno di accedere, Business costa ${price} a persona al mese con un minimo di {min} persone: ogni persona può collegare fino a {private} caselle private, e sono incluse {included} caselle aziendali condivise, poi ${addon} al mese ciascuna. Se sei appena sopra le tre e questa soluzione non fa per te, scrivici a hello@mcpemails.com.",
+      "9": "Con il pagamento annuale risparmi circa il 20% rispetto al mensile su ogni piano a pagamento, e le schede qui sopra mostrano entrambi i prezzi. Business costa ${yearly} a persona all'anno (${yearlyMonth} al mese), e ogni casella aziendale condivisa oltre le {included} incluse costa ${addonYearly} all'anno. L'addebito avviene una sola volta, in anticipo, per 12 mesi. La disdetta ferma il rinnovo e mantieni l'accesso fino alla fine dell'anno che hai pagato. A parte il rimborso entro 14 giorni sul primo addebito, non rimborsiamo i mesi rimanenti."
+    },
+    "ctaSub": "Inizia con Free: una casella, senza carta di credito. Personal ti porta a tre caselle e Pro a 10 per una sola persona. Business costa ${price} a persona al mese per un team, con un minimo di {min} persone."
+  },
+  "home": {
+    "sub": "Free collega una casella con {freeActions} azioni email al mese. Personal ne collega tre. Pro ne collega fino a 10 per una persona che gestisce un'attività. Business è per un team, con fatturazione per ogni persona che collega una casella: la posta di ciascuno resta privata, e gli indirizzi condivisi sono disponibili a tutta l'azienda."
+  },
+  "forBusiness": {
+    "hero": {
+      "eyebrow": "Per una piccola azienda e per chi ne gestisce le email",
+      "titleLine1": "La tua casella resta privata,",
+      "titleLine2": "gli indirizzi dell'azienda sono condivisi",
+      "lead": "Ogni persona collega la propria casella, che resta privata. info@, vendite@ e assistenza@ si collegano una volta e sono condivisi con tutta l'azienda. L'AI usata da ciascuno vede solo ciò che quella persona può vedere, e gli amministratori stabiliscono le regole su ciò che esce. È coperto anche il caso di una sola persona che gestisce tutti gli indirizzi."
+    },
+    "team": {
+      "eyebrow": "Per un team",
+      "title": "Ognuno lavora sulla propria posta, e tutti insieme sugli indirizzi condivisi",
+      "sub": "Business costa ${price} al mese per ogni persona che collega una casella di posta, con un minimo di {min} persone. Chi non ha una casella propria non paga, qualunque sia il suo ruolo.",
+      "items": {
+        "private": {
+          "h": "Privata per impostazione predefinita",
+          "p": "Una casella collegata da qualcuno è privata, fino a {private} per persona. Colleghi, amministratori e il proprietario del workspace vedono che è collegata, ma non possono leggerne la posta né raggiungerla dal proprio client AI."
+        },
+        "company": {
+          "h": "Indirizzi condivisi con tutta l'azienda",
+          "p": "Rendi info@, vendite@ o assistenza@ disponibile a tutta l'azienda e chiunque nel workspace può lavorarci dal proprio client AI, nei limiti del proprio ruolo. Sono incluse {included} caselle aziendali condivise, poi ${addon} al mese ciascuna."
+        },
+        "agent": {
+          "h": "L'AI vede ciò che vede la sua persona",
+          "p": "Una chiave API o un client AI collegato agisce come la persona che lo ha configurato. Raggiunge le sue caselle e quelle aziendali condivise, nient'altro, e perde l'accesso quando quella persona lascia il workspace."
+        },
+        "rules": {
+          "h": "Gli amministratori stabiliscono le regole",
+          "p": "Ruoli (visualizzatore, membro, amministratore), approvazione degli invii in attesa e regole sui destinatari: una volta elencati i domini a cui la posta può essere inviata, un messaggio verso chiunque ne sia fuori attende l'approvazione invece di partire."
+        },
+        "audit": {
+          "h": "Un registro di chi ha fatto cosa",
+          "p": "Il registro di audit elenca ciò che ha fatto ogni client AI e ogni modifica a membri, ruoli e condivisione delle caselle. Proprietari e amministratori possono esportarlo in CSV."
+        },
+        "paperwork": {
+          "h": "I documenti che servono a un'azienda",
+          "p": "Le fatture riportano la ragione sociale e la partita IVA, è pubblicato un accordo sul trattamento dei dati (DPA) e i dati sono salvati nell'UE (Stoccolma)."
+        }
+      }
+    },
+    "pricing": {
+      "sub": "Free, Personal e Pro prevedono un solo accesso ciascuno, e ciò che cambia è quante caselle collega quell'accesso. Business è per un team, con fatturazione per persona.",
+      "business": {
+        "h": "Business, ${price} a persona al mese: un team",
+        "p": "Minimo {min} persone, con fatturazione per ogni persona che collega una casella. Fino a {private} caselle private a persona, più {included} aziendali condivise, poi ${addon} al mese ciascuna."
+      },
+      "note": "Chi non ha una casella propria non paga, e puoi avere un workspace separato per ogni azienda o cliente."
+    },
+    "faq": {
+      "0": "Sì, se è una sola persona a gestire le caselle. Pro è un solo accesso con fino a 10 caselle di posta collegate, quindi un unico operatore può gestire info@, vendite@, fatture@ e assistenza@ con un solo agente. Quando i colleghi hanno bisogno di un accesso proprio, Business costa ${price} a persona al mese: la casella di ciascuno resta privata, e gli indirizzi condivisi sono disponibili a tutta l'azienda.",
+      "5": "Free, Personal e Pro sono piani con un solo accesso. Con Business ogni collega accede con il proprio account e collega la propria casella, che resta privata, mentre le caselle aziendali come info@ sono condivise. Paghi ${price} al mese per ogni persona che collega una casella, con un minimo di {min} persone. Chi non collega nessuna casella non costa nulla, qualunque sia il suo ruolo.",
+      "extra": [
+        {
+          "q": "Un amministratore può leggere la mia casella?",
+          "a": "No. Il proprietario del workspace e gli amministratori vedono che la tua casella è collegata, il suo indirizzo e il suo stato, e possono scollegarla, ma non possono leggerne la posta né creare una chiave API per accedervi. Solo tu puoi renderla disponibile a tutta l'azienda, e solo allora il resto del team può lavorarci."
+        }
+      ]
+    },
+    "ctaBand": {
+      "sub": "Collega la prima casella gratis, senza carta di credito. Aggiungi le altre quando vuoi: fino a 10 con Pro per una sola persona, oppure Business per un team a ${price} a persona al mese."
+    }
+  }
+}

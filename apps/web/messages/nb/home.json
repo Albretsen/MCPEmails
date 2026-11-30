@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "MCP-server for e-post: Gmail, Outlook og IMAP",
-    "description": "Vertsbasert MCP-server for e-post til Claude, ChatGPT og Cursor. Koble til Gmail, Outlook eller IMAP, flere postkasser samtidig. E-post hentes direkte, lagres aldri."
+    "description": "Vertsbasert MCP-server for e-post til Claude, ChatGPT og Cursor. Koble til Gmail, Outlook eller IMAP, flere postkasser samtidig. E-post lagres aldri."
   },
   "nav": {
     "features": "Funksjoner",
@@ -265,6 +265,10 @@
         "a": "Legg til en egendefinert connector i innstillingene til klienten, lim inn https://mcpemails.com/api/mcp som server-URL og godkjenn innloggingen. Klienter som støtter OAuth trenger ingen API-nøkkel. Den samme URL-en fungerer i Cursor, VS Code og andre MCP-klienter."
       },
       {
+        "q": "Finnes MCPEmails i pluginkatalogen i ChatGPT?",
+        "a": "Ja. Der heter den Any Mailbox, utgitt av MCPEmails: {listingUrl}. Klikk Install plugin der, logg inn hos MCPEmails og velg hvilke innbokser ChatGPT skal nå. Det er samme server som den egendefinerte MCP-serveren, så du trenger bare én av de to."
+      },
+      {
         "q": "Bruker dere analyseverktøy?",
         "a": "Vi bruker personvernvennlig, informasjonskapsel-fri produktanalyse for å forstå nettstedet og oppsettet. Vi samler aldri inn e-postinnhold, adresser, API-nøkler, OAuth-tokener eller MCP-forespørselsdata."
       },
@@ -314,6 +318,8 @@
     "linkReadOnly": "Skrivebeskyttet tilgang",
     "linkApiGuide": "Utviklerguide",
     "linkClients": "Oppsett av MCP-klienter",
+    "linkWhatIsMcp": "Hva er en MCP-e-postserver?",
+    "linkAnyEmail": "Koble hvilken som helst e-post til Claude og ChatGPT",
     "linkSettingsLookup": "Finn IMAP- og SMTP-innstillinger",
     "linkPrivacy": "Personvern",
     "linkTerms": "Vilkår",
@@ -347,7 +353,8 @@
     "zh": "中文",
     "de": "Deutsch",
     "pt": "Português (Brasil)",
-    "ja": "日本語"
+    "ja": "日本語",
+    "it": "Italiano"
   },
   "preview": {
     "eyebrow": "Produktforhåndsvisning",

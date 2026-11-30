@@ -1,0 +1,94 @@
+{
+  "_sources": [
+    "https://cs.myjcom.jp/knowledgeDetail?an=000477744",
+    "https://cs.myjcom.jp/articles/%E5%88%9D%E6%9C%9F%E8%A8%AD%E5%AE%9A/%E3%83%A1%E3%83%BC%E3%83%AB%E5%88%9D%E6%9C%9F%E8%A8%AD%E5%AE%9A%E6%96%B9%E6%B3%95-imapoutlook-new/67f6154550bf39797b7dcfbb"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Passordet som er satt for J:COM-e-postadressen din",
+    "helpUrl": "https://cs.myjcom.jp/knowledgeDetail?an=000477744",
+    "usernameForm": "Hele J:COM-adressen din, som slutter på @jcom.zaq.ne.jp eller @jcom.home.ne.jp.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "J:COM Mail i Claude: IMAP for begge J:COM-domenene",
+    "description": "Koble J:COM-e-post til Claude eller MCP-klienter på imap.jcom.zaq.ne.jp:993. Både @jcom.zaq.ne.jp og @jcom.home.ne.jp logger inn med adressen og passordet."
+  },
+  "hero": {
+    "eyebrow": "J:COM + AI",
+    "titleLine1": "Koble J:COM-e-post til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din en ekte J:COM-innboks. Les, søk, send, svar, planlegg og organiser e-post via IMAP med serverne J:COM publiserer for begge adressedomenene sine.",
+    "answer": "Claude når ikke J:COM-e-post på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på imap.jcom.zaq.ne.jp port 993 og autentiserer med hele J:COM-adressen din og passordet til den, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. J:COM publiserer ett sett med servere for både @jcom.zaq.ne.jp og @jcom.home.ne.jp, og IMAP-oppsettsveiledningene deres oppgir ingenting som må aktiveres på forhånd. Det du må planlegge for, er oppbevaring: e-post som blir liggende i mappene som finnes fra starten av, slettes etter 365 dager. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "Passordet til e-postadressen, hele adressen som brukernavn",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler J:COM-e-post seg til: ett serverpar for begge domenene",
+    "body": "J:COMs e-postspesifikasjon oppgir IMAP-serveren som <code>imap.jcom.zaq.ne.jp</code> og sendeserveren som <code>smtpa.jcom.zaq.ne.jp</code> på port 465, og IMAP-oppsettsveiledningene deres oppgir port 993 for mottak og SSL/TLS på begge. De samme serverne betjener adresser som slutter på @jcom.zaq.ne.jp, utstedt til registreringer fra rundt september 2013, og de eldre @jcom.home.ne.jp-adressene. Du logger inn med e-postadressen og passordet til den. J:COM har to typer adresser: for <b>連絡用メールアドレス</b> er passordet startpassordet eller det du endret det til, og for en <b>ユーザーメールアドレス</b> er det passordet du registrerte, på 8 til 16 tegn. Begge kan sjekkes eller endres på J:COMs side <b>メールアドレス確認・パスワード変更</b>."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort. La den stå åpen; J:COM-delen tar noen minutter."
+    },
+    {
+      "h": "Bekreft adressen og passordet til den",
+      "p": "Bestem deg for om du kobler til <b>連絡用メールアドレス</b> eller en <b>ユーザーメールアドレス</b>. Hver adresse har sitt eget passord. Kjenner du det ikke, viser J:COMs side <b>メールアドレス確認・パスワード変更</b> adressene på avtalen din og lar deg sette et nytt passord."
+    },
+    {
+      "h": "Skriv inn hele adressen og passordet til den i MCPEmails",
+      "p": "Velg IMAP / SMTP, skriv inn hele adressen og lim inn passordet til den. Vertene og portene er forhåndsutfylt for begge J:COM-domenene og ble bekreftet via en direkte TLS-tilkobling."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere J:COM-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "E-post i de opprinnelige mappene slettes etter 365 dager",
+      "p": "J:COMs spesifikasjon oppgir en oppbevaringstid på 365 dager for sendt og mottatt e-post. Meldinger i startmappene slettes automatisk når den perioden er over, mens e-post som er flyttet til en mappe du har opprettet, beholdes så lenge du har tjenesten. IMAP-oppsettsveiledningen gjentar advarselen for innboksen og ber deg lagre viktig e-post i en ny mappe. Dette er en jobb en agent gjør godt: be den legge det som må tas vare på, i en mappe du selv har opprettet."
+    },
+    {
+      "h": "En jcom.home.ne.jp-adresse bruker fortsatt jcom.zaq.ne.jp-serverne",
+      "p": "Servernavnene inneholder jcom.zaq.ne.jp uansett hvilket domene adressen din ligger på. En e-postklient som utleder verten fra en @jcom.home.ne.jp-adresse, leter etter et navn J:COM ikke dokumenterer. Bruk <code>imap.jcom.zaq.ne.jp</code> og <code>smtpa.jcom.zaq.ne.jp</code> for begge domenene. Sendeserveren skrives smtpa, med en a til slutt."
+    },
+    {
+      "h": "Serveren annonserer ingen innloggingsmetoder, men den støtter MOVE",
+      "p": "Blir <code>imap.jcom.zaq.ne.jp</code> spurt om funksjonene sine før innlogging, svarer den <code>IMAP4rev1 UIDPLUS NAMESPACE QUOTA MOVE ID</code>. Det er ingen <code>AUTH=</code>-oppføring og ingen <code>LOGINDISABLED</code>, så den vanlige IMAP-kommandoen <code>LOGIN</code> er veien inn, og det er den MCPEmails bruker. <code>MOVE</code> annonseres, så flytting av en melding tar én enkelt kommando. <code>IDLE</code> annonseres ikke, så ny e-post finnes ved polling."
+    }
+  ],
+  "limits": [
+    "J:COM begrenser en melding til 25 MB inkludert vedlegg, og til 100 mottakere til sammen i Til, Kopi og Blindkopi.",
+    "E-post i startmappene slettes 365 dager etter at den er sendt eller mottatt. E-post som er flyttet til mapper du har opprettet, beholdes.",
+    "Det finnes ingen IDLE-støtte, så e-post hentes ved polling. Agenten ser en ny melding neste gang den sjekker, ikke i det øyeblikket den kommer."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med J:COM-e-post?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd J:COM-kobling og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til å lese, søke, sende, svare, videresende, planlegge og organisere, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for J:COM-e-post?",
+      "a": "IMAP er imap.jcom.zaq.ne.jp på port 993 med SSL/TLS. SMTP er smtpa.jcom.zaq.ne.jp på port 465 med SSL/TLS. Brukernavnet er hele J:COM-adressen din, og passordet er det som er satt for den adressen. Begge vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+    },
+    {
+      "q": "Bruker @jcom.home.ne.jp-adresser andre servere?",
+      "a": "Nei. J:COM oppgir de samme IMAP- og SMTP-serverne for @jcom.zaq.ne.jp- og @jcom.home.ne.jp-adresser. Bare adressen du logger inn med, er forskjellig."
+    },
+    {
+      "q": "Hvor stor er en J:COM-postkasse?",
+      "a": "J:COMs spesifikasjon oppgir 15 GB per e-postadresse, med en grense på 25 MB per melding. E-post i startmappene slettes etter 365 dager uansett hvor mye plass som er igjen."
+    },
+    {
+      "q": "Lagres J:COM-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra J:COM via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en J:COM-innboks",
+    "sub": "Koble til J:COM-e-post på minutter med serverne J:COM publiserer. Én innboks gratis for alltid, uten kort."
+  }
+}

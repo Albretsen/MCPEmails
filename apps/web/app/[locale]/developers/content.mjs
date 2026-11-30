@@ -4,8 +4,8 @@
 // serialised into every marketing page, and this copy is only read here
 // (apps/web/CLAUDE.md).
 //
-// TRANSLATION: en, nb, es, fr, de, pt, ja and zh each have their own object of
-// the same shape. A copy change goes into all eight.
+// TRANSLATION: en, nb, es, fr, de, pt, ja, it and zh each have their own object of
+// the same shape. A copy change goes into all nine.
 //
 // Every claim is traced to code. If one of these changes, change the page:
 //   providers              src/lib/email-providers/*, /docs/providers;
@@ -28,7 +28,7 @@ const en = {
   meta: {
     title: 'Email API for AI agents, on the inboxes you already have',
     description:
-      'Give scripts, n8n workflows and your own AI agents a real Gmail, Outlook or IMAP mailbox over one HTTPS endpoint. MCP and signed webhooks on the same key, scoped keys, idempotent sends and a flat plan price.',
+      'Give scripts, n8n workflows and your own AI agents a real Gmail, Outlook or IMAP mailbox over one HTTPS endpoint, with MCP and signed webhooks on the same key.',
   },
   breadcrumb: 'Developers',
   hero: {
@@ -116,7 +116,7 @@ const nb = {
   meta: {
     title: 'E-post-API for AI-agenter, på innboksene du allerede har',
     description:
-      'Gi skript, n8n-arbeidsflyter og dine egne AI-agenter en ekte Gmail-, Outlook- eller IMAP-postboks over ett HTTPS-endepunkt. MCP og signerte webhooks på samme nøkkel, avgrensede nøkler, idempotente sendinger og en fast planpris.',
+      'Gi skript, n8n og egne AI-agenter en ekte Gmail-, Outlook- eller IMAP-postboks over ett HTTPS-endepunkt. MCP og signerte webhooks på samme nøkkel.',
   },
   breadcrumb: 'Utviklere',
   hero: {
@@ -202,9 +202,9 @@ const nb = {
 
 const es = {
   meta: {
-    title: 'API de correo para agentes de IA, en los buzones que ya tienes',
+    title: 'API de correo para agentes de IA en tus buzones actuales',
     description:
-      'Da a tus scripts, flujos de n8n y agentes de IA un buzón real de Gmail, Outlook o IMAP a través de un único endpoint HTTPS. MCP y webhooks firmados con la misma clave, claves con ámbitos, envíos idempotentes y un precio de plan fijo.',
+      'Da a tus scripts, flujos de n8n y agentes de IA un buzón real de Gmail, Outlook o IMAP con un único endpoint HTTPS: MCP, webhooks firmados y precio fijo.',
   },
   breadcrumb: 'Desarrolladores',
   hero: {
@@ -292,7 +292,7 @@ const fr = {
   meta: {
     title: 'API e-mail pour agents IA, sur les boîtes que vous avez déjà',
     description:
-      'Donnez à vos scripts, workflows n8n et agents IA une vraie boîte Gmail, Outlook ou IMAP via un seul endpoint HTTPS. MCP et webhooks signés sur la même clé, clés à portées limitées, envois idempotents et un tarif de formule fixe.',
+      'Donnez à vos scripts, workflows n8n et agents IA une vraie boîte Gmail, Outlook ou IMAP via un endpoint HTTPS. MCP et webhooks signés sur la même clé.',
   },
   breadcrumb: 'Développeurs',
   hero: {
@@ -378,9 +378,9 @@ const fr = {
 
 const de = {
   meta: {
-    title: 'E-Mail-API für KI-Agenten, auf den Postfächern, die Sie schon haben',
+    title: 'E-Mail-API für KI-Agenten auf Ihren eigenen Postfächern',
     description:
-      'Geben Sie Skripten, n8n-Workflows und eigenen KI-Agenten ein echtes Gmail-, Outlook- oder IMAP-Postfach über einen HTTPS-Endpunkt. MCP und signierte Webhooks mit demselben Schlüssel, eingeschränkte Schlüssel, idempotente Sendungen und ein fester Tarifpreis.',
+      'Geben Sie Skripten, n8n und eigenen KI-Agenten ein echtes Gmail-, Outlook- oder IMAP-Postfach per HTTPS. MCP und signierte Webhooks mit demselben Schlüssel.',
   },
   breadcrumb: 'Entwickler',
   hero: {
@@ -466,9 +466,9 @@ const de = {
 
 const pt = {
   meta: {
-    title: 'API de e-mail para agentes de IA, nas caixas de entrada que você já tem',
+    title: 'API de e-mail para agentes de IA nas caixas que você já tem',
     description:
-      'Dê aos seus scripts, fluxos do n8n e agentes de IA uma caixa de correio real do Gmail, Outlook ou IMAP por um único endpoint HTTPS. MCP e webhooks assinados na mesma chave, chaves com escopos, envios idempotentes e um preço de plano fixo.',
+      'Dê a scripts, fluxos do n8n e agentes de IA uma caixa real do Gmail, Outlook ou IMAP por um endpoint HTTPS. MCP e webhooks assinados na mesma chave.',
   },
   breadcrumb: 'Desenvolvedores',
   hero: {
@@ -640,6 +640,94 @@ const ja = {
   ],
 };
 
+const it = {
+  meta: {
+    title: 'API email per agenti AI, sulle caselle che hai già',
+    description:
+      'Dai a script, workflow n8n e agenti AI una vera casella Gmail, Outlook o IMAP con un solo endpoint HTTPS. MCP e webhook firmati sulla stessa chiave.',
+  },
+  breadcrumb: 'Sviluppatori',
+  hero: {
+    eyebrow: 'Sviluppatori',
+    title: 'Un\'API email per agenti AI, sulle caselle che hai già',
+    lead:
+      'Collega Gmail, Outlook o qualsiasi casella IMAP una volta sola. Da quel momento script, workflow e agenti leggono, cercano, preparano bozze e inviano da quegli indirizzi reali tramite un unico endpoint HTTPS, con MCP e webhook sulla stessa chiave.',
+    primary: 'Leggi la guida per sviluppatori',
+    secondary: 'Vedi i prezzi',
+  },
+  why: {
+    h: 'Cosa ottieni',
+    cards: [
+      {
+        h: 'Le tue caselle reali',
+        p: 'Gmail, Outlook e Microsoft 365, iCloud, Yahoo, Zoho, Fastmail con una password per le app e qualsiasi server IMAP. Gli agenti lavorano sugli indirizzi che i tuoi clienti conoscono già, con la loro cronologia e la loro reputazione di mittente. Niente da migrare.',
+      },
+      {
+        h: 'MCP e webhook con una sola chiave',
+        p: 'L\'endpoint a cui si collegano Claude e ChatGPT risponde anche alle normali richieste HTTPS del tuo codice. Con Pro e Business, un webhook avvia il tuo workflow quando arriva nuova posta, di solito entro due minuti circa.',
+      },
+      {
+        h: 'Un prezzo fisso',
+        p: 'I piani a pagamento hanno un prezzo mensile fisso e nessun costo per chiamata: un workflow molto attivo costa quanto uno tranquillo. Inizia gratis con una casella.',
+      },
+      {
+        h: 'Webhook firmati',
+        p: 'Ogni consegna è firmata con HMAC-SHA256 su un timestamp e sul corpo, include un ID evento per la deduplicazione e viene ritentata fino a sei volte quando il tuo endpoint non risponde.',
+      },
+      {
+        h: 'Invii idempotenti',
+        p: 'Passa una `idempotency_key` e riprova dopo una connessione caduta senza inviare due volte. Il nuovo tentativo restituisce l\'ID del messaggio originale.',
+      },
+      {
+        h: 'Chiavi con scope limitati',
+        p: 'Ogni chiave ha solo i permessi e le caselle che le servono: uno script di smistamento può leggere la casella dell\'assistenza e nient\'altro. Revoca una chiave senza toccare le altre.',
+      },
+      {
+        h: 'Approvazione degli invii',
+        p: 'Metti in attesa ogni invio da una casella finché una persona non lo approva. Una buona impostazione predefinita mentre una nuova automazione dimostra di funzionare.',
+      },
+      {
+        h: 'Open source',
+        p: 'Il server è open source, quindi puoi leggere come viene gestita ogni chiamata. Puoi anche [eseguirlo in self-hosting](/self-hosting).',
+      },
+    ],
+  },
+  how: {
+    h: 'Come funziona',
+    steps: [
+      'Collega una casella di posta nella dashboard. Outlook accede con Microsoft; la maggior parte degli altri provider usa una password per le app.',
+      'Crea una chiave API, seleziona gli scope che le servono e, se vuoi, limitala ad alcune caselle.',
+      'Chiama `tools/list` per vedere cosa può fare la chiave, poi `tools/call` per leggere, cercare, preparare bozze o inviare.',
+      'Con Pro o Business, aggiungi un endpoint webhook, così la nuova posta raggiunge il tuo workflow senza polling.',
+    ],
+    codeLabel: 'bash',
+  },
+  uses: {
+    h: 'Cosa costruiscono gli sviluppatori',
+    items: [
+      '**n8n e altri strumenti di workflow:** avvia un workflow all\'arrivo di nuova posta, leggila, poi spostala in una cartella, prepara una bozza o rispondi.',
+      '**Agenti di programmazione:** dai a Claude Code una vera casella via HTTP con un comando e una chiave.',
+      '**Agenti per assistenza e vendite:** smista una casella condivisa, prepara risposte che una persona approva, invia follow-up a orari programmati.',
+      '**Il tuo agente:** chiama gli stessi strumenti da qualsiasi linguaggio in grado di inviare una richiesta HTTPS.',
+    ],
+  },
+  cta: {
+    title: 'Collega una casella e fai la tua prima chiamata',
+    sub: 'Una casella è gratis, per sempre. Senza carta di credito.',
+    button: 'Inizia gratis',
+    guide: 'Guida per sviluppatori',
+    pricing: 'Vedi i prezzi',
+  },
+  featureList: [
+    'API email via HTTPS (JSON-RPC 2.0, Model Context Protocol)',
+    'Funziona con le caselle Gmail, Outlook, Microsoft 365 e IMAP che hai già',
+    'Webhook firmati per la nuova posta',
+    'Chiavi di idempotenza per riprovare in sicurezza',
+    'Chiavi API con scope limitati e accesso per singola casella',
+    'Approvazione umana prima dell\'invio',
+  ],
+};
+
 const zh = {
   meta: {
     title: '面向 AI 代理的邮件 API，用你已有的收件箱',
@@ -728,7 +816,7 @@ const zh = {
   ],
 };
 
-export const DEVELOPERS = { en, nb, es, fr, de, pt, ja, zh };
+export const DEVELOPERS = { en, nb, es, fr, de, pt, ja, it, zh };
 
 export function developersCopy(locale) {
   return DEVELOPERS[locale] ?? en;

@@ -1,7 +1,7 @@
 const translation = {
-  title: 'Plusieurs comptes e-mail dans Claude et ChatGPT : toutes vos boîtes, un seul connecteur',
+  title: 'Plusieurs comptes e-mail dans Claude et ChatGPT',
   description:
-    'Comment ajouter plusieurs comptes e-mail à Claude et ChatGPT en même temps, y compris les boîtes d\'entreprise chez IONOS, Zoho, Namecheap, Google Workspace ou sur votre propre serveur, avec un seul connecteur MCP qui fonctionne dans les deux.',
+    'Ajoutez plusieurs comptes e-mail à Claude et ChatGPT, y compris vos boîtes pro chez IONOS, Zoho ou Google Workspace, avec un seul connecteur MCP pour les deux.',
   coverAlt:
     'Plusieurs comptes e-mail professionnels et personnels connectés à Claude et ChatGPT via un seul connecteur MCP',
   content: `Vous voulez poser une seule question et obtenir la réponse sur toutes les boîtes que vous gérez : votre propre adresse, info@, ventes@, la boîte des factures, peut-être un Gmail personnel. Ce guide explique comment faire entrer plusieurs comptes e-mail dans Claude et ChatGPT en même temps, ce que couvrent déjà les connecteurs intégrés, et dans quels cas il vous faut plutôt un serveur MCP.
@@ -56,6 +56,8 @@ Le forfait Free de Claude autorise un connecteur personnalisé, Pro et Max n'ont
 Toutes les boîtes que vous avez connectées sont maintenant disponibles. Le [guide Claude](/blog/connect-claude-to-email) donne les détails.
 
 ## L'ajouter à ChatGPT
+
+**Le plus simple : l'annuaire de plugins.** Depuis le 16 novembre 2026, MCPEmails figure dans l'annuaire de plugins de ChatGPT sous le nom **Any Mailbox**. Dans ChatGPT, ouvrez **Plugins**, cherchez Any Mailbox, cliquez sur **Install plugin**, puis sur **Connect**, et connectez-vous à MCPEmails. La possibilité d'installer un plugin dépend de votre offre ChatGPT, de votre espace de travail, de votre rôle et de votre région. Si vous ne pouvez pas l'installer, ajoutez un serveur MCP personnalisé avec les étapes ci-dessous.
 
 Un abonnement ChatGPT payant peut ajouter un serveur MCP personnalisé sur chatgpt.com dans un navigateur ; l'app mobile ne le permet pas. La page d'aide d'OpenAI nomme Business et Enterprise/Edu, où un administrateur ou propriétaire l'ajoute pour l'espace de travail, et les outils de lecture et de récupération seulement sur Pro ; Go et Plus ne sont pas mentionnés.
 

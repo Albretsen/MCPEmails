@@ -11,6 +11,10 @@ import { clientUi, fill } from '@/lib/clients/ui.mjs';
 import { docsPageInstallAction } from '@/lib/clients/install-links.mjs';
 import DocsInstallCta from './DocsInstallCta';
 import ConnectFolds, { ConnectFold } from './ConnectFolds';
+import { ARABIC_GUIDE_PATH } from '@/lib/acquisition-browser-language.mjs';
+
+/** "Setup guide in Arabic", the link text for /docs/claude-email-arabic. */
+const ARABIC_GUIDE_LABEL = 'دليل إعداد Claude بالعربية';
 
 /**
  * A per-client setup page, rendered on the server.
@@ -198,6 +202,13 @@ export default function ClientSetupView({ locale, client, content, preferred = n
             ))}
           </div>
 
+          {/* The client's listing in its own directory (ChatGPT: Any Mailbox), when there is one. */}
+          {client.listingUrl && content.listingLink && (
+            <p className="how-guide-link">
+              <a href={client.listingUrl} target="_blank" rel="noopener noreferrer">{content.listingLink}</a>
+            </p>
+          )}
+
           {config && (
             <div style={{ maxWidth: 820, marginTop: 28 }}>
               <CodeBlock label={configLabel} code={config} />
@@ -220,8 +231,45 @@ export default function ClientSetupView({ locale, client, content, preferred = n
           <p className="how-guide-link">
             {ui.providers.intro} <Link href="/docs/providers">{ui.providers.label}</Link>
           </p>
+          {/*
+            The Arabic Claude guide exists under the English route only, so a
+            plain <a> to the unprefixed path. Its label is written in Arabic on
+            every locale, like a language-switcher option, because it is for
+            readers of Arabic.
+          */}
+          {client.slug === 'claude' && (
+            <p className="how-guide-link">
+              <a href={ARABIC_GUIDE_PATH} lang="ar" dir="rtl" hrefLang="ar">{ARABIC_GUIDE_LABEL}</a>
+            </p>
+          )}
         </div>
       </section>
+
+      {/*
+        A second way in, after the main one. On ChatGPT: the custom MCP server
+        on chatgpt.com, for anyone the Any Mailbox plugin does not reach.
+        Rendered only when the content carries `fallback`.
+      */}
+      {content.fallback?.steps?.length > 0 && (
+        <section className="section" id="fallback">
+          <div className="container">
+            <div className="section-head">
+              <div className="eye-label">{content.fallback.eyebrow}</div>
+              <h2>{content.fallback.title}</h2>
+              <p className="sub"><RichText>{content.fallback.sub}</RichText></p>
+            </div>
+            <div className="how-steps">
+              {content.fallback.steps.map((s, i) => (
+                <div className="step" key={i}>
+                  <span className="num">{String(i + 1).padStart(2, '0')}</span>
+                  <h3>{s.h}</h3>
+                  <p><RichText>{s.p}</RichText></p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/*
         The part only we can write: what goes wrong in this specific client.

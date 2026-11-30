@@ -46,6 +46,7 @@
  */
 
 import type { ReferralEmailInput, ReferralEmailResult } from '@/lib/email/referral-emails';
+import { emailLocaleForUser } from '@/lib/email/email-locale';
 import type { Database } from '@/types/database.types';
 import { PERSONAL_MONTH_DAYS } from './constants.ts';
 import { decideQualification, type QualificationDecision } from './qualify.ts';
@@ -291,7 +292,8 @@ async function reward(
     const { data: user } = await db.from('users').select('email').eq('id', userId).maybeSingle();
     const to = (user as { email?: string } | null)?.email;
     if (!to) continue;
-    await deps.sendEmail({ ...emails[i], to });
+    // In the recipient's signup language; English when it cannot be read.
+    await deps.sendEmail({ ...emails[i], to, locale: await emailLocaleForUser(db, userId) });
   }
   return status;
 }

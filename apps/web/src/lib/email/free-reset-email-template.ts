@@ -2,10 +2,12 @@
  * Copy for the monthly "your Free actions reset" email
  * (src/lib/email/free-reset-email.ts decides who gets it).
  *
- * English only, like the usage_warning_80 / usage_limit_reached notices in
- * billing-lifecycle.ts: the server never learns the reader's interface
- * language. The Free allowance is public and is printed from plans.ts; no paid
- * plan's ceiling is ever mentioned.
+ * LANGUAGES. en, nb, de, pt, ja, es, fr, it (zh reads English), chosen by the
+ * caller from the owner's workspaces.acquisition_locale
+ * (src/lib/email/email-locale.ts). The sentences live in
+ * paywall-followup-copy.ts (`reset`) and lifecycle-copy.ts. The Free allowance
+ * is public and is printed from plans.ts; no paid plan's ceiling is ever
+ * mentioned.
  *
  * TWO VERSIONS, picked by the arm (lifecycle-region.ts):
  *   promotional (consented, soft_opt_in)  adds the same Personal line and link
@@ -24,6 +26,9 @@ import { POSTAL_ADDRESS_LINE } from '@/lib/email/legal';
 import { personalMonthlyPrice, usageUpgradeUrl } from '@/lib/email/billing-lifecycle';
 import { lifecycleParagraph as p, lifecycleShell as shell, passSentence, type PaywallPassLine } from '@/lib/email/paywall-followup-templates';
 import { mayPromote, unsubscribeReasonFor, type LifecycleArm } from '@/lib/email/lifecycle-region';
+import { dayMonthIn, type EmailLocale } from '@/lib/email/email-locale';
+import { lifecycleCopy } from '@/lib/email/lifecycle-copy';
+import { paywallCopy } from '@/lib/email/paywall-followup-copy';
 
 export const FREE_RESET_CATEGORY = 'lifecycle' as const;
 
@@ -36,6 +41,8 @@ export interface FreeResetInput {
   unsubscribeToken: string | null | undefined;
   /** Promotional arms only; ignored for the service notice. */
   pass?: PaywallPassLine | null;
+  /** The language to compose in. Absent composes English. */
+  locale?: EmailLocale;
 }
 
 export interface ComposedFreeReset {
@@ -46,45 +53,44 @@ export interface ComposedFreeReset {
   headers: Record<string, string>;
 }
 
-function dayMonth(date: Date): string {
-  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(date);
-}
-
 export function composeFreeReset(input: FreeResetInput): ComposedFreeReset | null {
   const token = typeof input.unsubscribeToken === 'string' ? input.unsubscribeToken.trim() : '';
   if (!token) return null;
   if (!Number.isFinite(input.refusedDays) || input.refusedDays < 1) return null;
 
+  const locale = input.locale ?? 'en';
+  const lc = lifecycleCopy(locale);
+  const c = paywallCopy(locale).reset;
   const base = appUrl();
   const unsub = unsubscribeUrl(token, FREE_RESET_CATEGORY);
-  const reason = unsubscribeReasonFor(input.arm, 'reset');
+  const reason = unsubscribeReasonFor(input.arm, 'reset', locale);
   const usageUrl = `${base}/dashboard/usage`;
   const promote = mayPromote(input.arm);
 
-  const subject = 'Your Free email actions have reset';
-  const lead = `Your workspace's Free allowance of ${FREE_ACTION_ALLOWANCE} email actions started over on ${dayMonth(input.resetOn)}.`;
-  const last = `Last month the workspace reached the limit, and email actions were refused on ${input.refusedDays} ${input.refusedDays === 1 ? 'day' : 'days'}.`;
-  const usageLine = 'This month\'s count is on the usage page:';
-  const upgradeLine = `Personal removes the monthly limit for ${personalMonthlyPrice()} a month.`;
+  const subject = c.subject;
+  const lead = c.lead(FREE_ACTION_ALLOWANCE, dayMonthIn(locale, input.resetOn));
+  const last = c.lastMonth(input.refusedDays);
+  const upgradeLine = c.upgradeLine(personalMonthlyPrice(locale));
   const upgradeUrl = usageUpgradeUrl(base);
   const pass = promote && input.pass ? input.pass : null;
+  const passLine = pass ? passSentence(pass, locale) : null;
 
   const text = [
-    'Hi,',
+    lc.hi,
     '',
     lead,
     '',
     last,
     '',
-    usageLine,
+    c.usageLine,
     usageUrl,
     '',
     ...(promote ? [upgradeLine, upgradeUrl, ''] : []),
-    ...(pass ? [passSentence(pass), pass.url, ''] : []),
+    ...(pass && passLine ? [passLine, pass.url, ''] : []),
     'MCPEmails',
     '',
-    `${reason} Unsubscribe: ${unsub}`,
-    'Billing and account notices are separate and are not affected.',
+    `${reason} ${lc.textUnsubscribe}${lc.colon}${unsub}`,
+    lc.separate,
     '',
     POSTAL_ADDRESS_LINE,
   ].join('\n');
@@ -95,16 +101,17 @@ export function composeFreeReset(input: FreeResetInput): ComposedFreeReset | nul
   const html = shell({
     title: subject,
     html:
-      p('Hi,') +
+      p(lc.hi) +
       p(lead) +
       p(last) +
       (promote ? link(upgradeLine, upgradeUrl) : '') +
-      (pass ? link(passSentence(pass), pass.url) : ''),
+      (pass && passLine ? link(passLine, pass.url) : ''),
     ctaUrl: usageUrl,
-    ctaLabel: 'See the usage page',
-    footerNote: promote ? 'Replies come straight to me, not a ticket queue.' : 'This is a monthly notice about your workspace.',
+    ctaLabel: c.cta,
+    footerNote: promote ? lc.repliesToMe : c.noticeFooter,
     unsubscribeUrl: unsub,
     unsubscribeReason: reason,
+    copy: lc,
   });
 
   return {

@@ -490,7 +490,7 @@ export { checkoutLocale, type CheckoutLocale } from '@/lib/stripe/checkout-local
  * has both: app/[locale]/cancel/content.mjs and withdrawal/content.mjs) and
  * keeps the register its pricing page uses: formal Sie in German, vous in
  * French, tú in Spanish, você in Brazilian Portuguese, です/ます in Japanese,
- * du in Norwegian.
+ * tu in Italian, du in Norwegian.
  *
  * The order is fixed in every language: the payment obligation first, right
  * next to the button, then the reassurance line, then where to cancel, then
@@ -588,6 +588,20 @@ function checkoutCustomText(
         },
         after_submit: {
           message: 'mcpemails.comに戻り、受信トレイを接続します。',
+        },
+      };
+    case 'it':
+      return {
+        submit: {
+          message:
+            "Con l'abbonamento ti impegni a pagare il prezzo indicato a ogni periodo di fatturazione, finché non disdici. " +
+            `${reassurance} ` +
+            `Disdici dalla dashboard o su [${cancelLabel}](${cancelUrl}). ` +
+            `I consumatori possono recedere entro 14 giorni: [diritto di recesso](${withdrawalUrl}). ` +
+            "Domande prima dell'acquisto: hello@mcpemails.com",
+        },
+        after_submit: {
+          message: 'Ti riportiamo su mcpemails.com per collegare le tue caselle.',
         },
       };
     case 'nb':
@@ -1937,6 +1951,7 @@ const PASS_DATE_LOCALES: Record<CheckoutLocale, string> = {
   es: 'es-ES',
   pt: 'pt-BR',
   ja: 'ja-JP',
+  it: 'it-IT',
   nb: 'nb-NO',
 };
 
@@ -2022,6 +2037,18 @@ function passCustomText(
         },
         after_submit: {
           message: 'mcpemails.comに戻ります。',
+        },
+      };
+    case 'it':
+      return {
+        submit: {
+          message:
+            `Un solo pagamento. Personal fino al ${until}. Non si rinnova nulla e non c'è niente da disdire. ` +
+            `Rimborso completo entro 14 giorni: [diritto di recesso](${withdrawalUrl}). ` +
+            "Domande prima dell'acquisto: hello@mcpemails.com",
+        },
+        after_submit: {
+          message: 'Ti riportiamo su mcpemails.com.',
         },
       };
     case 'nb':

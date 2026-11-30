@@ -42,10 +42,11 @@ test('locale tags normalise; anything unknown is English', () => {
   assert.equal(reassuranceLocale('no'), 'nb');
   assert.equal(reassuranceLocale('zh-CN'), 'zh');
   assert.equal(reassuranceLocale('DE'), 'de');
-  assert.equal(reassuranceLocale('it'), 'en');
+  assert.equal(reassuranceLocale('sv'), 'en');
   assert.equal(reassuranceLocale(undefined), 'en');
   assert.equal(reassuranceLocale('pt-BR'), 'pt');
   assert.equal(reassuranceLocale('ja-JP'), 'ja');
-  assert.equal(checkoutReassurance('it', 'pass'), checkoutReassurance('en', 'pass'));
+  assert.equal(reassuranceLocale('it-IT'), 'it');
+  assert.equal(checkoutReassurance('ko', 'pass'), checkoutReassurance('en', 'pass'));
   assert.equal(checkoutReassurance('fr', 'bogus'), checkoutReassurance('fr', 'subscription'));
 });

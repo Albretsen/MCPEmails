@@ -1,0 +1,94 @@
+{
+  "_sources": [
+    "https://www.so-net.ne.jp/option/mail/imap/",
+    "https://support.so-net.ne.jp/supportsitedetailpage?id=000011999"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "So-net メールアドレスパスワード, på en postkasse som har det betalte tilvalget IMAPサービス",
+    "helpUrl": "https://www.so-net.ne.jp/option/mail/imap/",
+    "usernameForm": "Hele So-net-e-postadressen din, for eksempel taro_s@aa2.so-net.ne.jp, slik So-nets innstillingsside viser den.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "So-net Mail i Claude: IMAP er et betalt tilvalg",
+    "description": "Koble So-net-e-post til Claude eller MCP-klienter på imap.so-net.ne.jp:993. IMAP krever det betalte tilvalget IMAPサービス; logg inn med メールアドレスパスワード."
+  },
+  "hero": {
+    "eyebrow": "So-net + AI",
+    "titleLine1": "Koble So-net-e-post til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din en ekte So-net-innboks. Les, søk, send, svar, planlegg og organiser e-post via IMAP, så snart postkassen har So-nets IMAP-tilvalg og du har passordet til e-postadressen.",
+    "answer": "Claude når ikke So-net-e-post på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på imap.so-net.ne.jp port 993 og autentiserer med hele So-net-adressen din og メールアドレスパスワード, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. Én ting kommer først: hos So-net er ikke IMAP en del av standardpostkassen. Det er et betalt tilvalg som heter IMAPサービス, og som bestilles per e-postkonto, og en postkasse uten det kan bare leses av e-postprogrammer over POP. På MCPEmails-siden er én innboks gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "メールアドレスパスワード, tilvalget IMAPサービス kreves",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler So-net seg til: IMAP-tilvalget, deretter egne servere for mottak og sending",
+    "body": "So-net dokumenterer IMAP på <code>imap.so-net.ne.jp</code> port 993 med SSL, og sending på <code>mail.so-net.ne.jp</code> port 587 med STARTTLS og SMTP-autentisering. Kontonavnet på begge er e-postadressen, og passordet er <b>メールアドレスパスワード</b>, som ikke er passordet til So-net ユーザーID-en din. IMAP-delen kommer med et vilkår. So-nets innstillingsside sier at <b>IMAPサービス</b> må bestilles på forhånd, at det er et betalt tilvalg, og at hver e-postkonto trenger sin egen bestilling. En postkasse med tilvalget rommer 3 GB. So-net opplyser også at tilvalget ikke kan brukes med メールサービス（G）."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort. La den stå åpen; So-net-delen tar noen minutter."
+    },
+    {
+      "h": "Bestill IMAPサービス og bekreft passordet til e-postadressen",
+      "p": "På So-nets side for <b>IMAPサービス</b> bruker du <b>お申し込み</b> for e-postkontoen du vil koble til. Pass deretter på at du kjenner den kontoens <b>メールアドレスパスワード</b>. Gjør du ikke det, har So-nets støttesider en side for å sjekke eller tilbakestille det."
+    },
+    {
+      "h": "Skriv inn hele adressen og passordet til e-postadressen i MCPEmails",
+      "p": "Velg IMAP / SMTP, skriv inn hele adressen, for eksempel taro_s@aa2.so-net.ne.jp, og lim inn メールアドレスパスワード. Vertene og portene er forhåndsutfylt, også den separate sendeserveren, og ble bekreftet via en direkte TLS-tilkobling."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere So-net-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Uten IMAP-tilvalget har postkassen bare POP",
+      "p": "Det So-net dokumenterer for standardpostkassen, er POP på <code>pop.so-net.ne.jp</code>. IMAP finnes bare som det betalte IMAPサービス, og bestillingen gjelder per e-postkonto, så tilvalget på én adresse hjelper ikke en annen. Avvises IMAP-innloggingen selv om samme adresse og passord slipper deg inn i So-net Webメール, sjekker du at tilvalget er aktivt på akkurat den kontoen før du endrer noe annet."
+    },
+    {
+      "h": "Serveren søker ikke i meldingsinnhold",
+      "p": "Blant merknadene på IMAP-siden sin sier So-net at de ikke tilbyr søk i meldingsinnhold på serversiden. En agent kan fortsatt finne e-post etter avsender, emne eller dato, men et søk etter ord som bare står i selve meldingsteksten, kan komme tomt tilbake på denne postkassen. Gi agenten en avsender, et emne eller et datointervall å gå ut fra."
+    },
+    {
+      "h": "Sending bruker en annen vert, på port 587 med STARTTLS",
+      "p": "So-net sender gjennom <code>mail.so-net.ne.jp</code>, ikke gjennom IMAP-verten, og dokumenterer port 587 med STARTTLS. Port 465 svarte ikke da vi testet den. En klient som kopierer den innkommende verten inn i feltet for utgående, eller antar SSL/TLS på port 465, kan lese e-post og feiler så på første sending. MCPEmails forhåndsutfyller begge serverne."
+    }
+  ],
+  "limits": [
+    "IMAP-postkassen rommer 3 GB, og So-net påpeker at e-postprogrammer ikke viser noen advarsel når postkassen nærmer seg den grensen.",
+    "IMAPサービス er et betalt tilvalg som bestilles per e-postkonto, og det er ikke tilgjengelig for メールサービス（G）.",
+    "Det finnes ikke noe app-passord og ingen OAuth, så den lagrede påloggingen er メールアドレスパスワード. Endrer du det, kobles postkassen fra til du legger inn det nye."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med So-net-e-post?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd So-net-kobling og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til å lese, søke, sende, svare, videresende, planlegge og organisere, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for So-net?",
+      "a": "IMAP er imap.so-net.ne.jp på port 993 med SSL. SMTP er mail.so-net.ne.jp på port 587 med STARTTLS og SMTP-autentisering. Brukernavnet er hele So-net-e-postadressen din, og passordet er メールアドレスパスワード. Begge vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+    },
+    {
+      "q": "Er IMAP inkludert i en So-net-postkasse?",
+      "a": "Nei. So-net tilbyr IMAP som IMAPサービス, et betalt tilvalg som må bestilles på forhånd for hver e-postkonto. Uten det leses postkassen over POP eller i So-net Webメール, og MCPEmails støtter ingen av delene."
+    },
+    {
+      "q": "Hvilket So-net-passord bruker en e-postapp?",
+      "a": "Det メールアドレスパスワード som hører til e-postadressen. Det er adskilt fra passordet til So-net ユーザーID-en din, det So-net ber om første gang du åpner medlemsappen deres. E-postserverne godtar ikke ユーザーID-passordet."
+    },
+    {
+      "q": "Lagres So-net-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra So-net via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en So-net-innboks",
+    "sub": "Koble til So-net-e-post på minutter når IMAP-tilvalget er aktivt. Én innboks gratis for alltid, uten kort."
+  }
+}

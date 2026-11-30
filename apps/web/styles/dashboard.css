@@ -1472,17 +1472,8 @@ select.input:disabled {
    the column count below with the rest of the mobile stat-grid rules. */
 .usage-stat-grid { grid-template-columns: repeat(3, 1fr); }
 
-/* Native language labels stay legible by wrapping within the card on narrow
-   screens instead of widening the mobile viewport. */
-.language-selector {
-  display: flex;
-  gap: 0;
-  align-self: flex-start;
-  border-radius: 8px;
-  border: 1px solid var(--border-1);
-  overflow: hidden;
-  width: fit-content;
-}
+/* Settings > Language: one select, sized to the longest autonym. */
+.language-select { max-width: 280px; }
 
 /* === Hamburger / menu button (hidden on desktop) ======================== */
 .menu-btn {
@@ -1646,10 +1637,6 @@ select.input:disabled {
     grid-template-columns: 1fr;
   }
 
-  .language-selector {
-    flex-wrap: wrap;
-    width: 100%;
-  }
 
   /* Reduce card body padding */
   .card-body {

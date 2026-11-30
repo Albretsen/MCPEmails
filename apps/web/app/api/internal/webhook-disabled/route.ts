@@ -53,7 +53,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   const { data: workspace } = await service
     .from('workspaces')
-    .select('display_name, owner_id')
+    .select('display_name, owner_id, acquisition_locale')
     .eq('id', endpoint.workspace_id)
     .maybeSingle();
   if (!workspace?.owner_id) return NextResponse.json({ sent: false, reason: 'no_owner' });
@@ -66,6 +66,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     disabledAt: endpoint.disabled_at,
     url: endpoint.url,
     workspaceName: workspace.display_name ?? 'your workspace',
+    locale: workspace.acquisition_locale ?? null,
   });
   return NextResponse.json({ sent });
 }

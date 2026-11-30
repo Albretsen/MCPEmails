@@ -32,8 +32,8 @@ test('the reader\'s language comes from Accept-Language, in header order, Englis
   assert.equal(upgradeLocale('no'), 'nb');
   assert.equal(upgradeLocale('fr-CA, en;q=0.5'), 'fr');
   assert.equal(upgradeLocale('en-GB,de;q=0.9'), 'en');
-  assert.equal(upgradeLocale('it-IT,de;q=0.7'), 'de');
-  assert.equal(upgradeLocale('it-IT'), 'en');
+  assert.equal(upgradeLocale('sv-SE,de;q=0.7'), 'de');
+  assert.equal(upgradeLocale('sv-SE'), 'en');
   assert.equal(upgradeLocale(null), 'en');
   assert.equal(upgradeCopy('xx'), UPGRADE_COPY.en);
   assert.equal(pricingPath('en'), '/pricing');

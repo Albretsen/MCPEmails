@@ -1,5 +1,5 @@
 // Copy for /docs/microsoft-365-admin-consent. English is here; nb, es, fr, de,
-// pt and ja are in content.<locale>.mjs with the same shape. zh falls back to
+// pt, ja and it are in content.<locale>.mjs with the same shape. zh falls back to
 // English (zh is frozen, src/i18n/locale-policy.mjs).
 //
 // Kept next to the page rather than in messages/: a messages/ namespace is
@@ -37,6 +37,7 @@ import fr from './content.fr.mjs';
 import de from './content.de.mjs';
 import pt from './content.pt.mjs';
 import ja from './content.ja.mjs';
+import it from './content.it.mjs';
 
 const REPO = 'https://github.com/Albretsen/MCPEmails/blob/main';
 
@@ -48,9 +49,9 @@ export const EVIDENCE_LINKS = [
 
 const en = {
   meta: {
-    title: 'Need admin approval for Outlook or Microsoft 365? Approve MCPEmails',
+    title: 'Need Admin Approval for Microsoft 365? Approve MCPEmails',
     description:
-      'Why Microsoft shows "Need admin approval" when you connect a work Outlook or Microsoft 365 mailbox to Claude or ChatGPT, the link to send your IT admin, and exactly which permissions the admin approves.',
+      'Why Microsoft shows "Need admin approval" when you connect a work Outlook or Microsoft 365 mailbox to Claude or ChatGPT, and the link to send your IT admin.',
   },
   breadcrumb: 'Microsoft 365 admin approval',
   eyebrow: 'Docs',
@@ -150,7 +151,7 @@ const en = {
   },
 };
 
-export const ADMIN_CONSENT = { en, nb, es, fr, de, pt, ja };
+export const ADMIN_CONSENT = { en, nb, es, fr, de, pt, ja, it };
 
 export function adminConsentCopy(locale) {
   return ADMIN_CONSENT[locale] ?? en;

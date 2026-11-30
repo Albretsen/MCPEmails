@@ -1,0 +1,96 @@
+{
+  "_sources": [
+    "https://www.docomo.ne.jp/service/docomo_mail/other/",
+    "https://www.docomo.ne.jp/service/docomo_mail/other/set_up/index.html",
+    "https://www.docomo.ne.jp/service/docomo_mail/security/",
+    "https://www.docomo.ne.jp/service/docomo_mail/notice/"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "IMAP専用パスワード fra My docomo, når dアカウントの利用設定 er slått på",
+    "helpUrl": "https://www.docomo.ne.jp/service/docomo_mail/other/",
+    "usernameForm": "Ikke e-postadressen din. Bruk den ユーザID som My docomo viser under IMAP用ID・パスワードの確認 (docomos innstillingstabell kaller den dアカウントID-en din), og skriv den inn i Brukernavn (valgfritt) under Avanserte innstillinger.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "docomo Mail i Claude: IMAP med det egne IMAP-passordet",
+    "description": "Koble docomo-e-post (docomo.ne.jp) til Claude eller MCP-klienter på imap.spmode.ne.jp:993. Slå på dアカウントの利用設定 i My docomo, og logg inn med IMAP専用パスワード."
+  },
+  "hero": {
+    "eyebrow": "docomo + AI",
+    "titleLine1": "Koble docomo-e-post til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din en ekte docomo.ne.jp-innboks. Les, søk, send, svar, planlegg og organiser e-post via IMAP, så snart én innstilling i My docomo er på og du har det egne IMAP-passordet docomo utsteder for e-postapper.",
+    "answer": "Claude når ikke docomo-e-post på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på imap.spmode.ne.jp port 993, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. docomo dokumenterer dette for e-postapper de ikke lager selv, med tre vilkår: dアカウントの利用設定 må være slått på i My docomo, innloggingen er en ID som vises i My docomo og ikke adressen din, og passordet er IMAP専用パスワード, ikke passordet til d ACCOUNT. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "IMAP専用パスワード, innstillingen i My docomo slått på",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler docomo-e-post seg til: en innstilling i My docomo, en ID og et eget IMAP-passord",
+    "body": "docomo dokumenterer IMAP på <code>imap.spmode.ne.jp</code> port 993 og SMTP på <code>smtp.spmode.ne.jp</code> port 465, begge med <b>TLS 1.2</b> (iPhone og iPad får oppgitt <code>imap2.spmode.ne.jp</code> for mottak). Ingen av dem svarer på en innlogging før <b>dアカウントの利用設定</b> i My docomo er satt til <b>dアカウントでドコモメールを利用する</b>, et steg docomo ber deg gjøre over mobilnettet med Wi-Fi og internettdeling av. Når du bekrefter den innstillingen, utstedes <b>IMAP専用パスワード</b>, en tilfeldig streng som docomo genererer, og My docomo viser den deretter sammen med ユーザID under <b>IMAP用ID・パスワードの確認</b>. docomos innstillingstabell oppgir ユーザID som dアカウントID-en din, og docomo opplyser at så snart det finnes et IMAP専用パスワード, logger ikke passordet til d ACCOUNT lenger en e-postapp inn."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort. La den stå åpen; docomo-delen tar noen minutter."
+    },
+    {
+      "h": "Slå på dアカウントの利用設定 og les av ID-en og passordet",
+      "p": "På telefonen som har docomo-abonnementet, med Wi-Fi av, åpner du My docomo og går til <b>メール・各種設定</b>, <b>メール設定</b>, <b>設定を確認・変更する</b>. Logg inn med den firesifrede <b>ネットワーク暗証番号</b>, trykk på <b>dアカウントの利用設定</b>, velg <b>dアカウントでドコモメールを利用する</b>, og trykk deretter på <b>確認する</b> og <b>確定する</b>. Tilbake på skjermen for e-postinnstillinger trykker du på <b>IMAP用ID・パスワードの確認</b> og noterer ユーザID og IMAP専用パスワード."
+    },
+    {
+      "h": "Skriv inn adressen, ID-en og IMAP-passordet i MCPEmails",
+      "p": "Velg IMAP / SMTP og skriv inn docomo.ne.jp-adressen din. Åpne Avanserte innstillinger, legg ユーザID i Brukernavn (valgfritt), og lim inn IMAP専用パスワード som passord. Vertene og portene er forhåndsutfylt og ble bekreftet via en direkte TLS-tilkobling."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere docomo-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Innloggingen er en ID fra My docomo, ikke e-postadressen din",
+      "p": "De fleste leverandører logger deg inn med adressen. Det gjør ikke docomo: innstillingstabellen deres oppgir bruker-ID-en som <b>お客さまのdアカウントID</b>, Gmail-stegene på samme side kaller den IMAP専用ID, og verdien du skal stole på, er den ユーザID som My docomo viser under <b>IMAP用ID・パスワードの確認</b>. En e-postapp som sender docomo.ne.jp-adressen som brukernavn, avvises akkurat som om passordet var feil. I MCPEmails beholder adressefeltet docomo.ne.jp-adressen din, og ID-en skal i Brukernavn (valgfritt) under Avanserte innstillinger."
+    },
+    {
+      "h": "My docomo lar deg bare endre innstillingen over mobilnettet",
+      "p": "docomos veiledning sier at steget med dアカウントの利用設定 skal gjøres over mobilnettet, med Wi-Fi og internettdeling slått av, og på iOS med iCloud Private Relay av. Den begrensningen gjelder bare oppsettssteget: når innstillingen er på, svarer postkassen fra et hvilket som helst nett. Den samme skjermen kan angre den. docomo advarer om at valget <b>利用しない</b> kutter alle IMAP-e-postapper, andre telefoner, nettbrett og datamaskiner, så hvis en tilkobling som virket i går, slutter å virke, sjekker du der først."
+    },
+    {
+      "h": "Serverne krever et TLS-håndtrykk som nyere programvare avviser som standard",
+      "p": "<code>imap.spmode.ne.jp</code> og <code>smtp.spmode.ne.jp</code> snakker TLS 1.2, men støtter ikke sikker reforhandling (RFC 5746). Programvare bygget på OpenSSL 3 med standardinnstillinger avslutter håndtrykket før en eneste IMAP-kommando er sendt, og melder en TLS- eller tilkoblingsfeil som ikke ligner et passordproblem i det hele tatt. Derfor når noen skript og biblioteker ikke docomo-e-post, mens telefoner kobler til uten problemer. MCPEmails tillater dette håndtrykket for docomos egne vertsnavn og ikke for noe annet, og verifiserer fortsatt sertifikatet mot vertsnavnet."
+    }
+  ],
+  "limits": [
+    "SMTP-serveren godtar meldinger opptil omtrent 15 MB etter koding, så et vedlegg på rundt 11 MB er allerede på grensen.",
+    "docomo gir ingen garanti for e-postprogrammer de ikke leverer selv, og påpeker at e-post eller mapper opprettet i andre programmer kanskje ikke vises riktig i docomos e-postapp eller i nettleserversjonen.",
+    "Utsteder du IMAP専用パスワード på nytt i My docomo, erstatter det nye det gamle. Postkassen kobles fra til du legger inn det nye passordet."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med docomo-e-post?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd docomo-kobling og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til å lese, søke, sende, svare, videresende, planlegge og organisere, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for docomo-e-post?",
+      "a": "IMAP er imap.spmode.ne.jp på port 993, og SMTP er smtp.spmode.ne.jp på port 465, begge med TLS 1.2. Brukernavnet er den ユーザID som vises i My docomo, som docomos tabell kaller dアカウントID-en din, og passordet er IMAP専用パスワード. Begge vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+    },
+    {
+      "q": "Hvor finner jeg IMAP専用パスワード?",
+      "a": "I My docomo, under メール・各種設定, メール設定, 設定を確認・変更する, etter at du har logget inn med ネットワーク暗証番号. IMAP用ID・パスワードの確認 viser ユーザID og passordet. Er det ikke utstedt noe ennå, utstedes det når du slår på dアカウントの利用設定."
+    },
+    {
+      "q": "Kan jeg bruke passordet til d ACCOUNT i stedet?",
+      "a": "Ikke når et IMAP専用パスワード først er utstedt. docomo opplyser at e-postapper fra da av må settes opp med IMAP専用パスワード, og at passordet til d ACCOUNT ikke lenger godtas for docomo-e-post."
+    },
+    {
+      "q": "Lagres docomo-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra docomo via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en docomo-innboks",
+    "sub": "Koble til docomo-e-post på minutter når innstillingen i My docomo er på. Én innboks gratis for alltid, uten kort."
+  }
+}

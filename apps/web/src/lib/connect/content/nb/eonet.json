@@ -1,0 +1,94 @@
+{
+  "_sources": [
+    "https://support.eonet.jp/setup/mail/imap/another/setup_imap.html",
+    "https://support.eonet.jp/usqa/mail/3001262_14141.html"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "eo メールパスワード, som står trykt på 登録証",
+    "helpUrl": "https://support.eonet.jp/setup/mail/imap/another/setup_imap.html",
+    "usernameForm": "Hele eo-e-postadressen din. eos serverside oppgir kontoen som お客さまのメールアドレス.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "eo Mail i Claude: IMAP og regelen om 60 dagers oppbevaring",
+    "description": "Koble eo-e-post (eonet.ne.jp) til Claude eller MCP-klienter på imaps.eonet.ne.jp:993 med メールパスワード. Utvid postkassen for å beholde e-post utover 60 dager."
+  },
+  "hero": {
+    "eyebrow": "eo + AI",
+    "titleLine1": "Koble eo-e-post til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din en ekte eonet.ne.jp-innboks. Les, søk, send, svar, planlegg og organiser e-post via IMAP med innstillingene eo publiserer, uten noe som må slås på først.",
+    "answer": "Claude når ikke eo-e-post på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på imaps.eonet.ne.jp port 993 og autentiserer med hele eo-e-postadressen din og メールパスワード, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. eo publiserer IMAP-innstillingene sine og anbefaler IMAP til dem som bruker e-post på flere enheter. Det du bør vite før du baserer deg på det, gjelder oppbevaring: i standardpostkassen på 200 MB slettes e-post 60 dager etter at den kom. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "メールパスワード, hele adressen som brukernavn",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler eo-e-post seg til: IMAP over SSL med e-postpassordet",
+    "body": "eos serverside oppgir <code>imaps.eonet.ne.jp</code> port 993, som IMAP4 over SSL, og <code>smtps.eonet.ne.jp</code> port 465 med SSL/TLS og autentisering. Kontoen er <b>お客さまのメールアドレス</b>, altså hele adressen din, og <b>メールパスワード</b> skrives inn for både mottaks- og sendeserveren. eo sier at e-postpassordet er på 8 tegn i utgangspunktet, og at opplysningene du trenger, står på <b>登録証</b>. Det er ingen tillatelse som må gis først, og ikke noe eget app-passord. Merk bokstaven s i begge vertsnavnene: de er ikke de vanlige imap- og smtp-navnene en e-postklient gjerne gjetter på."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort. La den stå åpen; eo-delen tar noen minutter."
+    },
+    {
+      "h": "Finn e-postadressen og e-postpassordet ditt",
+      "p": "Begge står på <b>登録証</b> som eo sendte da linjen ble satt opp. Det du skal bruke, er <b>メールパスワード</b>, 8 tegn med mindre du har endret det. Har du endret det, bruker du det gjeldende."
+    },
+    {
+      "h": "Skriv inn hele adressen og e-postpassordet i MCPEmails",
+      "p": "Velg IMAP / SMTP, skriv inn hele eo-e-postadressen din og lim inn メールパスワード. Vertene og portene er forhåndsutfylt og ble bekreftet via en direkte TLS-tilkobling."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere eo-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "E-post eldre enn 60 dager slettes hvis du ikke utvider postkassen",
+      "p": "eos standardpostkasse er på 200 MB med en oppbevaringstid på 60 dager, og eo advarer IMAP-brukere direkte: med startinnstillingene forsvinner e-post når den er mer enn 60 dager gammel. Fordi IMAP beholder e-posten på serveren og ingen andre steder, finner en agent som blir spurt om en melding fra noen måneder tilbake, ingenting igjen å lese. eo tilbyr en gratis utvidelse til 5 GB, som bestilles i eoマイページ, og som gjør oppbevaringstiden ubegrenset. 迷惑メールフォルダー og ゴミ箱フォルダー beholder grensen på 60 dager også da."
+    },
+    {
+      "h": "Den eneste innloggingsmetoden serveren oppgir, er LOGIN, uten IDLE eller MOVE",
+      "p": "Før innlogging annonserer <code>imaps.eonet.ne.jp</code> <code>IMAP4 IMAP4rev1 UIDPLUS AUTH=LOGIN</code> og ingenting annet. Det er ingen <code>AUTH=PLAIN</code> og ingen <code>SASL-IR</code>, så en klient som bare støtter PLAIN, har ingen mekanisme den kan bruke. MCPEmails logger inn med den vanlige LOGIN-kommandoen. Uten <code>IDLE</code> finnes ny e-post ved polling, og uten <code>MOVE</code> kjøres flytting av en melding som kopi, flagg og expunge."
+    },
+    {
+      "h": "Når kapasiteten er overskredet, lagrer ikke postkassen ny e-post",
+      "p": "eo opplyser at når postkassen har overskredet kapasiteten, kan det ikke lagres mer e-post. Standardstørrelsen på 200 MB fylles raskt med vedlegg, så hvis du har tenkt å fortsette å bruke postkassen via IMAP, lønner det seg å bestille utvidelsen til 5 GB tidlig, like mye for plassens skyld som for oppbevaringen."
+    }
+  ],
+  "limits": [
+    "Standardpostkassen rommer 200 MB og beholder e-post i 60 dager. Den gratis utvidelsen til 5 GB gjør oppbevaringen ubegrenset, unntatt i mappene for søppelpost og papirkurv, som fortsatt har 60 dager.",
+    "Det finnes ingen IDLE-støtte, så e-post hentes ved polling. Agenten ser en ny melding neste gang den sjekker, ikke i det øyeblikket den kommer.",
+    "Det finnes ikke noe app-passord og ingen OAuth, så den lagrede påloggingen er メールパスワード. Endrer du det, kobles postkassen fra til du legger inn det nye."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med eo-e-post?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd eo-kobling og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til å lese, søke, sende, svare, videresende, planlegge og organisere, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for eo-e-post?",
+      "a": "IMAP er imaps.eonet.ne.jp på port 993 med SSL. SMTP er smtps.eonet.ne.jp på port 465 med SSL/TLS og autentisering. Brukernavnet er hele eo-e-postadressen din, og passordet er メールパスワード. Begge vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+    },
+    {
+      "q": "Hvorfor forsvant gammel e-post fra eo-postkassen min?",
+      "a": "I utgangspunktet beholder postkassen e-post i 60 dager, og med IMAP ligger den eneste kopien på serveren. Bestill den gratis utvidelsen til 5 GB i eoマイページ, så blir oppbevaringstiden ubegrenset, bortsett fra i mappene for søppelpost og papirkurv."
+    },
+    {
+      "q": "Må IMAP slås på først hos eo?",
+      "a": "eos serverside oppgir IMAP-innstillingene uten noen forutsetning og uten noe som må aktiveres. Avvises innloggingen, sjekker du at brukernavnet er hele e-postadressen, og at passordet er メールパスワード."
+    },
+    {
+      "q": "Lagres eo-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra eo via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en eo-innboks",
+    "sub": "Koble til eo-e-post på minutter med innstillingene eo publiserer. Én innboks gratis for alltid, uten kort."
+  }
+}

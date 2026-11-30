@@ -1,0 +1,183 @@
+{
+  "meta": {
+    "title": "Sicurezza dell'agente email AI: OAuth, cifratura e privacy",
+    "description": "Come MCPEmails protegge l'accesso AI alle email: lettura in tempo reale senza copie, credenziali cifrate, permessi mirati e revocabili, codice open source."
+  },
+  "hero": {
+    "eyebrow": "Sicurezza e fiducia",
+    "title": "Non devi credermi sulla parola",
+    "lead": "MCPEmails collega un agente AI alla tua casella di posta, quindi la fiducia se la deve guadagnare davvero. Questa è la versione senza giri di parole: cosa tocca il servizio, cosa conserva, cosa non può fare in nessun caso e come puoi verificare tutto di persona."
+  },
+  "tldr": {
+    "title": "1. In breve",
+    "intro": "Se di questa pagina leggi una cosa sola:",
+    "points": [
+      "Le tue email vengono lette in tempo reale a ogni richiesta e scartate nel momento in cui la risposta è inviata. Non conserviamo alcuna copia della posta che il tuo agente legge.",
+      "Per ogni casella salviamo un token di accesso o una password per le app, cifrati con AES-256-GCM, per poter eseguire la prossima chiamata che ci chiedi. Alcune funzionalità conservano una piccola parte di un messaggio finché le usi: gli invii programmati e quelli in attesa di approvazione, i follow-up e i posticipi, e il registro delle esecuzioni delle automazioni. La sezione 2 le elenca una per una.",
+      "Non addestriamo mai alcun modello AI sulle tue email e non inviamo mai le tue email a un modello scelto da noi. A leggerle è solo il tuo agente, sotto il tuo controllo.",
+      "L'accesso è limitato dalla credenziale che configuri: le chiavi API possono essere limitate a caselle selezionate oppure autorizzate a raggiungere tutte le caselle del workspace. Puoi revocare l'accesso al provider in qualsiasi momento dalle impostazioni di Google, di Microsoft o del tuo provider.",
+      "Il codice che fa funzionare il servizio è pubblico. Puoi leggerlo, verificarlo o gestire tutto in self-hosting."
+    ]
+  },
+  "access": {
+    "title": "2. A cosa accediamo e cosa salviamo",
+    "intro": "Tutto il progetto sta nella distanza tra accesso e salvataggio. Sul momento l'agente può leggere molto, in tempo reale. Quasi nulla viene mai scritto da qualche parte.",
+    "thData": "Dati",
+    "thAccessed": "Accesso",
+    "thStored": "Salvataggio",
+    "rows": [
+      {
+        "data": "Corpo, oggetto e allegati delle email",
+        "accessed": "In tempo reale, solo quando il tuo agente fa una chiamata di lettura o di ricerca",
+        "stored": "Mai scritti su disco, in cache o nei log"
+      },
+      {
+        "data": "Contatti / rubrica",
+        "accessed": "Ricavati in tempo reale dalla posta recente, su richiesta",
+        "stored": "Mai. Non esiste una rubrica salvata"
+      },
+      {
+        "data": "Token OAuth o password per le app",
+        "accessed": "Decifrati sui nostri server solo per la richiesta che ne ha bisogno",
+        "stored": "Sì, cifrati a riposo con AES-256-GCM; la chiave è custodita separatamente"
+      },
+      {
+        "data": "Chiavi API che crei",
+        "accessed": "Confrontate tramite hash a ogni richiesta",
+        "stored": "Solo un hash SHA-256; la chiave in chiaro viene mostrata una sola volta e non è mai recuperabile"
+      },
+      {
+        "data": "Messaggi che programmi per dopo",
+        "accessed": "Trattenuti fino all'ora di invio, poi spediti",
+        "stored": "Sì, cifrati a riposo fino all'invio; il contenuto viene cancellato 7 giorni dopo l'invio"
+      },
+      {
+        "data": "Invii in attesa della tua approvazione",
+        "accessed": "Trattenuti finché un revisore non li approva o li rifiuta, oppure finché non scadono dopo 24 ore",
+        "stored": "Sì, cifrati a riposo. Il contenuto viene cancellato 7 giorni dopo la decisione; il registro dell'approvazione (destinatari e oggetto, cifrati) viene conservato per 90 giorni"
+      },
+      {
+        "data": "Follow-up e posticipi",
+        "accessed": "Controllati in background finché il promemoria non è concluso",
+        "stored": "Oggetto, mittente e destinatari, cifrati, finché il promemoria non è concluso. Mai il corpo del messaggio"
+      },
+      {
+        "data": "Registro delle esecuzioni delle automazioni",
+        "accessed": "Scritto quando un'automazione agisce su un messaggio",
+        "stored": "Mittente e primi 120 caratteri dell'oggetto, per 90 giorni. Mai il corpo del messaggio"
+      },
+      {
+        "data": "Attività delle chiamate agli strumenti (metadati)",
+        "accessed": "Registrata per il tuo registro di audit",
+        "stored": "Solo nome dello strumento, casella, data e ora, stato. Nessun contenuto delle email"
+      }
+    ],
+    "outro": "Le eccezioni, volute, sono le funzionalità che devono ricordare parte di un messaggio: un invio programmato o in attesa di approvazione, un follow-up o un posticipo, e il registro delle esecuzioni delle automazioni. Ognuna conserva solo ciò che le serve, per il tempo indicato nella tabella qui sopra."
+  },
+  "verify": {
+    "title": "3. Non devi fidarti di me: puoi controllare",
+    "p1": "\"L'ha messo insieme uno qualunque con il vibe coding\" è un timore legittimo per qualsiasi strumento in hosting che tocca le tue email. La risposta giusta non è una promessa più grande. È eliminare la necessità di credermi sulla parola.",
+    "points": [
+      "<b>Leggi il codice.</b> Il server che fa funzionare MCPEmails è pubblico su GitHub. Puoi vedere esattamente cosa conserva (un token cifrato, più i dati delle funzionalità elencati sopra) e cosa no (la posta che il tuo agente legge).",
+      "<selfhost><b>Gestiscilo in self-hosting.</b></selfhost> Se preferisci non usare affatto il servizio gestito, puoi eseguire lo stesso codice sulla tua infrastruttura con le tue chiavi: in <selfhost>self-host/</selfhost> trovi uno stack Docker che parte con un solo comando.",
+      "<b>Usa un collegamento limitato e revocabile.</b> Ti colleghi con OAuth o con una password per le app che concede solo l'accesso alla posta, e puoi revocarla con un clic dal tuo provider, senza alcun intervento da parte mia.",
+      "<b>Guarda cosa fa.</b> Ogni chiamata agli strumenti fatta dal tuo agente viene registrata in un registro delle attività che puoi consultare, così vedi con precisione a cosa si è avuto accesso e quando."
+    ],
+    "outro": "E se un connettore nativo copre già il tuo provider e fa quello che ti serve, usalo. MCPEmails esiste per i provider e le combinazioni di più caselle che i connettori nativi non coprono."
+  },
+  "injection": {
+    "title": "4. Il rischio vero: la prompt injection",
+    "p1": "La minaccia concreta qui non sono io che leggo la tua posta. È un'email ostile che prova a dirottare l'agente: istruzioni nascoste in un messaggio che cercano di far inoltrare, eliminare o divulgare qualcosa alla tua AI. È un problema reale e irrisolto per ogni agente email. Non dirò che è risolto. Posso mostrarti come viene contenuto:",
+    "points": [
+      "<b>L'accesso alle caselle è configurabile.</b> Le chiavi API possono essere limitate a caselle selezionate, oppure autorizzate di proposito a raggiungere tutte le caselle di un workspace. Una chiave limitata non può raggiungere una casella per cui non ha l'autorizzazione.",
+      "<b>Le azioni distruttive sono separate e segnalate.</b> Invio ed eliminazione sono strumenti distinti con ambiti separati; l'eliminazione richiede <code>confirm: true</code>. Che un client mostri o meno una richiesta di conferma all'utente dipende dalle regole di quel client.",
+      "<b>Solo posta.</b> I collegamenti chiedono l'accesso alla posta, mai a tutto il tuo account: niente calendario, file o contatti. All'interno della posta l'accesso è ampio, perché gli strumenti ne hanno bisogno: leggere, organizzare, eliminare e inviare. Con l'accesso tramite Google, Gmail ci permette anche di leggere i tuoi indirizzi \"Invia messaggio come\". Ciò che il tuo agente può fare con questo accesso è ristretto dai permessi che concedi a ogni app AI o chiave API, e dalle restrizioni sulle caselle.",
+      "<b>Limite di frequenza.</b> Ogni chiave ha un limite di frequenza, quindi un agente fuori controllo o dirottato non può lanciare migliaia di azioni senza che nessuno se ne accorga."
+    ],
+    "outro": "Non risolto. Contenuto: le azioni irreversibili passano da un controllo, e gli ambiti delle chiavi API e le restrizioni sulle caselle possono ridurre la portata dei danni."
+  },
+  "credentials": {
+    "title": "5. Come sono protette le tue credenziali",
+    "intro": "I token e le password delle tue caselle sono la cosa più sensibile che custodiamo, quindi ricevono la protezione più forte che possiamo dare:",
+    "measures": [
+      "Tutti i dati in transito sono cifrati con TLS 1.2 o superiore. Le connessioni che non supportano TLS vengono rifiutate.",
+      "I token OAuth e le credenziali IMAP sono cifrati a riposo con AES-256-GCM. La chiave di cifratura è custodita come segreto del server, separata dal database, e non viene mai salvata insieme ai dati cifrati.",
+      "Delle chiavi API viene calcolato l'hash SHA-256 prima del salvataggio. La chiave in chiaro non può essere ricavata dall'hash.",
+      "L'accesso al database è protetto da policy di Row-Level Security che impediscono a un workspace di raggiungere i dati di un altro, anche se una query è scritta male.",
+      "L'accesso amministrativo all'infrastruttura di produzione richiede l'autenticazione a più fattori e viene registrato."
+    ]
+  },
+  "google": {
+    "title": "6. Google, Microsoft e la verifica dei provider",
+    "p1": "L'accesso a Gmail usa gli scope con restrizioni di Google, il livello che Google esamina con più attenzione.",
+    "p2": "L'uso e il trasferimento a qualsiasi altra app delle informazioni che MCPEmails riceve dalle API di Google rispettano la <link>Google API Services User Data Policy</link>, compresi i requisiti di uso limitato (Limited Use).",
+    "p3": "L'accesso a Outlook e Microsoft 365 passa da Microsoft Graph, tramite un'app il cui editore è verificato da Microsoft, e chiede solo un insieme preciso di permessi, mostrati nella schermata di consenso di Microsoft: Mail.ReadWrite, Mail.Send, offline_access, openid, profile ed email. Per Fastmail, iCloud, Yahoo, Zoho, Yandex e altri provider IMAP ti colleghi con una password per le app emessa dal provider, che puoi revocare in qualsiasi momento: non ci sono scope OAuth ampi che potremmo chiedere in eccesso."
+  },
+  "subprocessors": {
+    "title": "7. Sub-responsabili",
+    "intro": "Teniamo breve l'elenco delle aziende che toccano qualsiasi dato. Ognuna tratta i dati solo su nostre istruzioni, in base a un accordo sul trattamento dei dati o ai termini standard sul trattamento dei dati del fornitore, e il nostro <dpa>Accordo sul trattamento dei dati (DPA)</dpa> è a disposizione dei clienti che ne hanno bisogno. Nota cosa manca: in questo elenco non c'è alcun fornitore di AI. MCPEmails non invia le tue email a nessun modello proprio. Lo fa il tuo agente, sotto il tuo controllo e secondo le regole sui dati del suo fornitore.",
+    "thProvider": "Fornitore",
+    "thPurpose": "Finalità",
+    "thLocation": "Località",
+    "rows": [
+      {
+        "provider": "Supabase",
+        "purpose": "Database, autenticazione, edge function",
+        "location": "Dati salvati nell'UE (Stoccolma, Svezia); posta elaborata in tempo reale negli Stati Uniti (costa est)"
+      },
+      {
+        "provider": "Vercel",
+        "purpose": "Hosting del sito, della dashboard e dell'endpoint MCP",
+        "location": "CDN globale; server negli Stati Uniti (costa est) e nell'UE (Stoccolma)"
+      },
+      {
+        "provider": "Hetzner",
+        "purpose": "Relay di posta per i pochi provider che rifiutano le connessioni dagli indirizzi cloud (un tunnel TLS: non può leggere né la posta né le password)",
+        "location": "Germania (UE)"
+      },
+      {
+        "provider": "Resend",
+        "purpose": "Email relative ad account, fatturazione e assistenza, ed email di marketing se hai dato il consenso (mai il contenuto delle caselle)",
+        "location": "UE (Irlanda); Resend Inc. è una società statunitense"
+      },
+      {
+        "provider": "Migadu",
+        "purpose": "Le nostre caselle di assistenza e noreply (email di registrazione e di password, messaggi di assistenza)",
+        "location": "Svizzera / UE"
+      },
+      {
+        "provider": "Stripe",
+        "purpose": "Elaborazione dei pagamenti (solo fatturazione, nessun dato delle email)",
+        "location": "Stati Uniti; certificata PCI-DSS"
+      }
+    ]
+  },
+  "report": {
+    "title": "8. Segnalare una vulnerabilità",
+    "p1": "Se trovi un problema di sicurezza, segnalalo. Preferisco di gran lunga saperlo da te che leggerlo altrove più tardi.",
+    "points": [
+      "Scrivi a <securityEmail></securityEmail> con i dettagli e i passaggi per riprodurre il problema.",
+      "Un contatto leggibile dalle macchine è pubblicato in <securitytxt>/.well-known/security.txt</securitytxt>.",
+      "Punto a confermare la ricezione delle segnalazioni entro 24 ore e a correggere i problemi critici confermati entro 72 ore."
+    ],
+    "safeHarbor": "<b>Safe harbour.</b> Se ti impegni in buona fede a rispettare questa policy, non accedi ai dati di altri utenti e non li modifichi, e mi dai una ragionevole possibilità di correggere il problema prima di divulgarlo, non intraprenderò né sosterrò azioni legali contro di te per la tua ricerca."
+  },
+  "cta": {
+    "title": "Hai domande su uno di questi punti?",
+    "sub": "Chiedimi quello che vuoi. Sono Asgeir Albretsen e rispondo di persona a ogni messaggio.",
+    "contactBtn": "Scrivi a security@",
+    "privacyBtn": "Leggi l'informativa sulla privacy"
+  },
+  "selfhost": {
+    "title": "Gestiscilo tu, senza fidarti di nessuno (noi compresi)",
+    "p1": "MCPEmails è open source con licenza AGPL-3.0, e il servizio gestito esegue esattamente lo stesso server MCP che puoi gestire in self-hosting. Quindi \"le email vengono lette in tempo reale e mai salvate\" è qualcosa che puoi verificare eseguendolo e osservando il traffico di rete, non qualcosa che devi prendere per buono.",
+    "p2": "Il self-hosting punta prima di tutto su IMAP/SMTP: collega qualsiasi casella di posta con una password per le app, e le tue credenziali vengono cifrate con una chiave che hai solo tu. Un solo comando avvia l'intero stack sulla tua macchina.",
+    "cta": "Leggi la guida al self-hosting"
+  },
+  "operator": {
+    "title": "Chi gestisce il servizio",
+    "p1": "Una persona sola: io. Sono Asgeir Albretsen e gestisco MCPEmails tramite Albretsen AS, una società a responsabilità limitata norvegese (aksjeselskap) di mia proprietà, numero di organizzazione 938 702 373, con sede a Bergen, in Norvegia. Anche i commit sono miei, su <gh>github.com/Albretsen</gh>, quindi il nome su questa pagina e il nome sul codice sono lo stesso. Trovi più dettagli nella <about>pagina Chi siamo</about>, e l'identificazione legale completa è nei <terms>termini</terms>.",
+    "p2": "Che tutto dipenda da una sola persona è un rischio reale, e la risposta non è la promessa che ci sarò sempre. MCPEmails è pubblico con licenza AGPL-3.0 e il servizio gestito esegue quello stesso codice: se smetto, o se semplicemente smetti di fidarti di me, puoi clonare il repository ed eseguirlo sulla tua infrastruttura con le tue chiavi. <selfhostpage>La guida al self-hosting</selfhostpage> contiene l'intera procedura. Preferisco essere una persona con nome e cognome, che puoi contattare e che puoi lasciare, piuttosto che un fornitore anonimo di cui puoi soltanto fidarti.",
+    "p3": "La posta per l'assistenza e la sicurezza non passa da una coda. Arriva a me, e rispondo di persona a ogni messaggio."
+  }
+}

@@ -311,7 +311,9 @@ test('locale: from acquisition_locale, region tags folded, unknown and null fall
   assert.equal(loc('es'), 'es');
   assert.equal(loc('pt'), 'pt');
   assert.equal(loc('ja'), 'ja');
-  assert.equal(loc('it'), 'en');
+  assert.equal(loc('it'), 'it');
+  assert.equal(loc('it-IT'), 'it');
+  assert.equal(loc('sv'), 'en');
   assert.equal(loc(null), 'en');
 });
 

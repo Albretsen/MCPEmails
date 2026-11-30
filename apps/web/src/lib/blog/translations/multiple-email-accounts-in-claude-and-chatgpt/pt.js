@@ -1,7 +1,7 @@
 const translation = {
-  title: 'Várias contas de e-mail no Claude e no ChatGPT: todas as caixas, um só conector',
+  title: 'Várias contas de e-mail no Claude e ChatGPT, um só conector',
   description:
-    'Como usar várias contas de e-mail no Claude e no ChatGPT ao mesmo tempo, incluindo caixas da empresa na IONOS, Zoho, Namecheap, Google Workspace ou no seu próprio servidor, com um conector MCP que funciona nos dois.',
+    'Como usar várias contas de e-mail no Claude e no ChatGPT ao mesmo tempo, inclusive caixas da empresa na IONOS, Zoho ou Google Workspace, com um só conector MCP.',
   coverAlt:
     'Várias contas de e-mail pessoais e de trabalho conectadas ao Claude e ao ChatGPT por meio de um único conector MCP',
   content: `Você quer fazer uma pergunta e receber a resposta de todas as caixas de e-mail que administra: seu próprio endereço, contato@, vendas@, a caixa de notas fiscais, talvez um Gmail pessoal. Este guia mostra como colocar várias contas de e-mail no Claude e no ChatGPT ao mesmo tempo, o que os conectores integrados já cobrem e onde você precisa de um servidor MCP no lugar deles.
@@ -56,6 +56,8 @@ O plano Free do Claude permite um conector personalizado, e Pro e Max não têm 
 Todas as caixas que você conectou estão disponíveis agora. O [guia do Claude](/blog/connect-claude-to-email) tem os detalhes.
 
 ## Adicionar ao ChatGPT
+
+**Caminho mais rápido: o diretório de plugins.** Desde 16 de novembro de 2026, o MCPEmails está no diretório de plugins do ChatGPT como **Any Mailbox**. No ChatGPT, abra **Plugins**, procure Any Mailbox, clique em **Install plugin** e depois em **Connect**, e entre no MCPEmails. Poder instalar um plugin depende do seu plano do ChatGPT, espaço de trabalho, função e região. Se não conseguir instalar, adicione um servidor MCP personalizado com os passos abaixo.
 
 Um plano pago do ChatGPT pode adicionar um servidor MCP personalizado em chatgpt.com no navegador; o app para celular não consegue. A página de ajuda da OpenAI lista Business e Enterprise/Edu, em que um administrador ou proprietário o adiciona para o espaço de trabalho, e ferramentas de leitura e busca apenas no Pro; Go e Plus não são mencionados.
 

@@ -265,6 +265,10 @@
         "a": "クライアントの設定でカスタムコネクタを追加し、サーバーURLにhttps://mcpemails.com/api/mcpを貼り付けて、ログインを承認します。OAuth対応のクライアントにAPIキーは不要です。同じURLがCursor、VS Code、その他のMCPクライアントでも使えます。"
       },
       {
+        "q": "MCPEmailsはChatGPTのプラグインディレクトリにありますか？",
+        "a": "はい。MCPEmails提供のAny Mailboxという名前で掲載されています：{listingUrl}。そこで「プラグインをインストール」をクリックし、MCPEmailsにログインして、ChatGPTがアクセスできる受信トレイを選びます。カスタムMCPサーバーと同じサーバーなので、どちらか一方で十分です。"
+      },
+      {
         "q": "アナリティクスを使っていますか？",
         "a": "サイトとセットアップの状況を把握するために、プライバシーに配慮したCookie不使用のプロダクト分析を使っています。メールの内容、アドレス、APIキー、OAuthトークン、MCPリクエストのデータを収集することはありません。"
       },
@@ -314,6 +318,8 @@
     "linkReadOnly": "読み取り専用アクセス",
     "linkApiGuide": "開発者ガイド",
     "linkClients": "MCPクライアントの設定",
+    "linkWhatIsMcp": "MCPメールサーバーとは",
+    "linkAnyEmail": "あらゆるメールをClaudeとChatGPTに接続",
     "linkSettingsLookup": "IMAPとSMTPの設定検索",
     "linkPrivacy": "プライバシー",
     "linkTerms": "利用規約",
@@ -347,7 +353,8 @@
     "zh": "中文",
     "de": "Deutsch",
     "pt": "Português (Brasil)",
-    "ja": "日本語"
+    "ja": "日本語",
+    "it": "Italiano"
   },
   "preview": {
     "eyebrow": "製品プレビュー",

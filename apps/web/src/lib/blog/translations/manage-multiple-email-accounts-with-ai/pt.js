@@ -1,7 +1,7 @@
 const translation = {
-  title: 'Como gerenciar várias contas de e-mail com um único agente de IA',
+  title: 'Como gerenciar várias contas de e-mail com um agente de IA',
   description:
-    'Trabalho, pessoal e o negócio paralelo em um único agente de IA: como ele descobre as caixas, como limitar um pedido a uma conta, nomes de remetente que continuam certos e revisão de envio por caixa.',
+    'Trabalho, pessoal e o negócio paralelo em um agente de IA: como ele descobre as caixas, como limitar um pedido a uma conta e revisão de envio por caixa.',
   coverAlt:
     'Um agente de IA conectado às contas de e-mail do trabalho, pessoal e do negócio paralelo com o MCPEmails',
   content: `Quase ninguém tem uma caixa de correio só. Você tem um endereço do trabalho, um pessoal e pelo menos mais um para um negócio paralelo ou um domínio que ainda mantém. Toda pergunta que cruza duas contas vira uma busca manual em dois lugares.
@@ -93,7 +93,7 @@ Os planos são precificados por caixas conectadas:
 - **Free.** Uma caixa conectada.
 - **Personal.** Algumas caixas para uma pessoa, limite de pico maior, suporte prioritário por e-mail.
 - **Pro.** Mais caixas para uma pessoa que toca um negócio, limite de pico maior ainda, histórico de análises mais longo, webhooks de e-mail novo.
-- **Business.** Um conjunto de caixas incluídas e um valor por caixa extra, membros ilimitados com papéis sem custo adicional, administradores que aprovam envios retidos, um espaço de trabalho separado por cliente ou empresa.
+- **Business.** Para uma equipe, cobrado por pessoa: cada pessoa conecta as próprias caixas de forma privada, os endereços compartilhados valem para a empresa toda (um conjunto incluído e um valor por caixa extra), papéis, administradores que aprovam envios retidos, um espaço de trabalho separado por cliente ou empresa.
 
 Uma rotina entre caixas é uma chamada por caixa, então o número de caixas pesa no volume tanto quanto os seus hábitos. Os preços e o número de caixas atuais estão em [preços](/pricing).
 

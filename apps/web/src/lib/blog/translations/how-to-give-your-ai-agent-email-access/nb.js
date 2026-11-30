@@ -1,7 +1,7 @@
 const translation = {
-  title: 'Slik gir du AI-agenten din tilgang til e-post (den komplette 2026-guiden)',
+  title: 'Slik gir du AI-agenten din tilgang til e-post (2026-guide)',
   description:
-    'Gi AI-agenten din lese- og sendetilgang til en ekte innboks over MCP: Gmail, Outlook, iCloud, Fastmail eller IMAP. Slik fungerer det: verktøyene, sikkerheten og oppsettet.',
+    'Gi AI-agenten din lese- og sendetilgang til en ekte innboks over MCP: Gmail, Outlook, iCloud, Fastmail eller IMAP. Verktøyene, sikkerheten og oppsettet.',
   coverAlt: 'Slik gir du AI-agenten din tilgang til e-post over MCP (MCPEmails)',
   content: `For å gi en AI-agent tilgang til e-post kobler du innboksen din til en MCP-server og peker agenten mot én endepunkt-URL. Agenten får da et lite sett med verktøy for å lese, søke og sende e-post. Det vanskelige er ikke agenten, men å gjøre dette uten å lekke passordet ditt inn i en prompt, en logg eller et vektorlager. Den siste biten er det denne guiden handler om.
 
@@ -109,7 +109,7 @@ Planene prises etter antall tilkoblede innbokser. API-nøkler er ubegrenset på 
 - **Gratis.** Koster ingenting, for alltid, og uten kort. Én tilkoblet innboks, bruksanalyse, hjelpesenter og e-poststøtte.
 - **Personal.** Flere innbokser for én person, høyere burst-grense, lengre analysehistorikk, prioritert e-poststøtte.
 - **Pro.** For én person som driver en virksomhet: flere innbokser igjen, enda høyere burst-grense, flere års analysehistorikk og webhooks for ny post.
-- **Business.** Alt i Pro, pluss et antall postkasser inkludert, med en pris per postkasse utover det, ubegrenset antall medlemmer med roller, administratorer som godkjenner tilbakeholdte sendinger, og et eget arbeidsområde per kunde eller virksomhet.
+- **Business.** Alt i Pro, for et team med pris per person: hver persons egne postkasser forblir private, felles postkasser deles i hele firmaet (et antall inkludert, med en pris per postkasse utover det), roller, administratorer som godkjenner tilbakeholdte sendinger, en revisjonslogg med CSV-eksport, og et eget arbeidsområde per kunde eller virksomhet.
 
 Gjeldende priser og antall innbokser finner du på [prissiden](/pricing).
 

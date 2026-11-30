@@ -275,7 +275,7 @@ async function main() {
       contents:
         'import "./src/main";\n' +
         'export { getState, setState, disarmResultWatchdog } from "./src/store";\n' +
-        'export { keyEndsAddress, ADDR_NOTE_MS } from "./src/components/DraftEditor";\n' +
+        'export { keyEndsAddress, ADDR_NOTE_MS, setSendUndoMs } from "./src/components/DraftEditor";\n' +
         'export { SUGGEST_DEBOUNCE_MS } from "./src/components/Recipients";\n' +
         'export { localContactSource, contactSearchSource, parseNamedAddress, matchesQuery } from "./src/contacts";\n' +
         'export { humanSize, rebaseFileEdits, fileEditsPatch, CARD_UPLOAD_MAX_BYTES } from "./src/attachments";\n' +
@@ -937,6 +937,32 @@ async function main() {
     await c.done();
   }
 
+  group("F2b. a file attached and then sent shows once while the send runs");
+  {
+    // 2026-11-18: Send's own save stored the file, but the card kept it as an
+    // unsaved addition too, so the chip showed twice (solid and dashed) until
+    // the send answered.
+    const c = await editor({ attachments: [] });
+    c.mod.setSendUndoMs(50);
+    pickFiles(c, [new c.w.File(["hello"], "hi.txt", { type: "text/plain" })]);
+    await after(80);
+    expectJson("picked: one dashed chip", fileChips(c).map((f) => [f.name, f.added]), [["hi.txt", true]]);
+    let saved = null;
+    c.tools.draft_editor_save = (args) => {
+      saved = args;
+      return draftResult({ attachments: [{ filename: "hi.txt", size_bytes: 5, mime_type: "text/plain" }] });
+    };
+    let answer;
+    c.tools.draft = () => new Promise((r) => { answer = r; });
+    c.press(c.btn(/^Send$/));
+    await after(200);
+    await settle();
+    expectJson("the save carried the file", saved?.add_attachments?.map((f) => f.filename), ["hi.txt"]);
+    expect("the send is under way", typeof answer, "function");
+    expectJson("while sending: one stored chip, no dashed copy", fileChips(c).map((f) => [f.name, f.added]), [["hi.txt", false]]);
+    await c.done();
+  }
+
   group("F3. over the card's 5 MB is named and left out; the rest is attached");
   {
     const c = await editor();
@@ -979,6 +1005,37 @@ async function main() {
     expectJson("read only: the chips", fileChips(r).map((f) => f.name), ["notes.txt", "plan.pdf"]);
     expect("no remove", !!xFor(r, "Remove notes.txt"), false);
     expect("no Attach file", !!r.btn(/^Attach file$/), false);
+    await r.done();
+  }
+
+  group("F6. files the agent asked for are Attach buttons, gone as files arrive, kept through a save");
+  {
+    // 2026-11-19 (files-to-attach.ts): the agent names files the person adds
+    // in the card, instead of writing them out as base64 in the chat.
+    const wanted = (c) => [...c.root.querySelectorAll(".att-list .att-wanted .name")].map((n) => n.textContent);
+    const c = await editor({ attachments: [], files_wanted: ["signed contract", "invoice"] });
+    expectJson("both asked-for files are offered", wanted(c), ["signed contract", "invoice"]);
+    let opened = 0;
+    const input = c.root.querySelector('.att-list input[type="file"]');
+    input.click = () => { opened++; };
+    c.press(c.root.querySelector(".att-list .att-wanted"));
+    expect("a slot opens the file picker", opened, 1);
+    pickFiles(c, [new c.w.File(["pdf"], "contract.pdf", { type: "application/pdf" })]);
+    await after(80);
+    expectJson("the first slot is filled", wanted(c), ["invoice"]);
+    c.tools.draft_editor_save = () => draftResult({ attachments: [{ filename: "contract.pdf", size_bytes: 3, mime_type: "application/pdf" }] });
+    c.press(c.btn(/^Save$/));
+    await settle();
+    await settle();
+    expectJson("after Save the open slot stays", wanted(c), ["invoice"]);
+    pickFiles(c, [new c.w.File(["x"], "inv.pdf", { type: "application/pdf" })]);
+    await after(80);
+    expectJson("then none is left", wanted(c), []);
+    await c.done();
+    const r = await boot();
+    r.push({ ...draftEnvelope({ attachments: [], files_wanted: ["signed contract"] }), actor: { can_edit: false } });
+    await settle();
+    expectJson("read only: no slots", wanted(r), []);
     await r.done();
   }
 

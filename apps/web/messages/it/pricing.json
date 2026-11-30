@@ -1,0 +1,257 @@
+{
+  "meta": {
+    "title": "Prezzi server MCP per email: Free, Personal, Pro, Business",
+    "description": "Free collega una casella. Personal ne collega tre a $9 al mese. Pro fino a 10 a $15. Business include 10 caselle e un numero illimitato di persone a $39."
+  },
+  "hero": {
+    "eyebrow": "Prezzi",
+    "titleLine1": "Una casella, gratis.",
+    "titleLine2": "Tre caselle, $9.",
+    "titleLine2Yearly": "Tre caselle, $86,40 all'anno.",
+    "lead": "Collega una casella una volta e il tuo agente può leggere, cercare, organizzare, scrivere bozze, programmare e inviare. Free copre una casella. Personal ne copre tre a $9 al mese. Pro ne copre fino a 10 per chi gestisce un'attività da solo, con un unico accesso. Business include 10 caselle di posta, costa $3 al mese per ogni casella in più e fa accedere tutto il tuo team senza costi aggiuntivi."
+  },
+  "billing": {
+    "monthly": "Mensile",
+    "annual": "Annuale",
+    "save": "Risparmi circa il 20%"
+  },
+  "card": {
+    "perForever": "/per sempre",
+    "perMonth": "/mese",
+    "billedYearly": "Addebito annuale di ${total}",
+    "inclVat": "IVA inclusa"
+  },
+  "plans": {
+    "free": {
+      "name": "Free",
+      "desc": "Collega una casella e dai al tuo agente una casella di posta vera.",
+      "cta": "Inizia gratis",
+      "features": [
+        "1 casella collegata",
+        "150 azioni email al mese, i primi 3 giorni non contano",
+        "Leggere, cercare, organizzare, scrivere bozze, programmare e inviare",
+        "Revisione prima dell'invio e attesa di approvazione",
+        "Statistiche di utilizzo",
+        "Gmail, Outlook, iCloud, Fastmail e qualsiasi IMAP",
+        "Chiavi API illimitate",
+        "Centro assistenza e assistenza via email"
+      ]
+    },
+    "personal": {
+      "name": "Personal",
+      "desc": "Tre caselle di posta per una persona o una piccola attività: quella di lavoro, quella personale o i primi indirizzi della tua azienda.",
+      "cta": "Passa a Personal",
+      "ctaGrandfathered": "Hai già caselle illimitate",
+      "features": [
+        "Tutto ciò che offre Free",
+        "3 caselle collegate",
+        "Azioni email illimitate",
+        "Limite di picco 2 volte più alto",
+        "Assistenza prioritaria via email"
+      ]
+    },
+    "solo": {
+      "name": "Pro",
+      "tagline": "Lo configuri in chat. Continua a lavorare anche quando la chiudi.",
+      "desc": "Per chi gestisce un'attività da solo: fino a 10 caselle di posta su un unico agente, dall'amministrazione alle vendite, dall'assistenza alla tua casella personale.",
+      "cta": "Passa a Pro",
+      "features": [
+        "Tutto ciò che offre Personal",
+        "10 caselle collegate",
+        "Limite di picco 5 volte più alto",
+        "Storico delle statistiche più lungo",
+        "Promemoria di follow-up quando nessuno risponde a un'email che hai inviato",
+        "Posticipo: l'email esce dalla Posta in arrivo e torna quando decidi tu",
+        "Un riepilogo del mattino ogni giorno, direttamente nella tua casella",
+        "Ricerca in tutte le caselle collegate in una volta sola",
+        "Istruzioni per la tua AI, casella per casella",
+        "Webhook per la nuova posta"
+      ]
+    },
+    "pro": {
+      "name": "Business",
+      "desc": "Per un'azienda con tante caselle di posta o più persone: 10 caselle incluse, le altre a un prezzo fisso ciascuna.",
+      "cta": "Passa a Business",
+      "features": [
+        "Tutto ciò che offre Pro",
+        "10 caselle di posta incluse, $3 al mese per ogni casella in più",
+        "Membri illimitati con ruoli, senza costi aggiuntivi",
+        "Gli amministratori approvano gli invii in attesa di revisione",
+        "Più workspace con un solo abbonamento, uno per azienda o per cliente",
+        "Webhook per la nuova posta"
+      ]
+    }
+  },
+  "cardsFootnote": {
+    "all": "Tutti i piani includono: email lette in tempo reale, mai salvate · credenziali cifrate a riposo · dati conservati nell'UE (Stoccolma)",
+    "business": "Gestisci da solo più caselle aziendali? È il piano Pro, fino a 10. <business>Scopri come ogni casella di lavoro gira su un solo agente</business>."
+  },
+  "enterprise": {
+    "title": "Enterprise: parliamone",
+    "body": "Un <dpa>DPA</dpa>, pagamento con fattura e un aiuto per far approvare Microsoft 365 dal tuo amministratore IT. Scrivi a <contact>hello@mcpemails.com</contact>."
+  },
+  "comparison": {
+    "eyebrow": "Confronto completo",
+    "title": "Tutto, fianco a fianco.",
+    "featureCol": "Funzionalità",
+    "free": "Free",
+    "personal": "Personal",
+    "solo": "Pro",
+    "business": "Business",
+    "sections": {
+      "usage": {
+        "label": "Che cosa ottieni",
+        "rows": {
+          "inboxes": "Caselle collegate",
+          "actions": "Azioni email al mese",
+          "keys": "Chiavi API",
+          "webhooks": "Webhook per la nuova posta",
+          "members": "Persone che possono accedere",
+          "burst": "Limite di picco",
+          "approvals": "Revisione prima dell'invio e attesa di approvazione"
+        }
+      },
+      "providers": {
+        "label": "Provider di posta",
+        "rows": {
+          "gmail": "Gmail (password per le app di Google)",
+          "outlook": "Outlook / Microsoft 365 (Accedi con Microsoft)",
+          "fastmail": "Fastmail (password per le app)",
+          "appPassword": "iCloud, Yahoo, Zoho, Yandex (password per le app)",
+          "imap": "Qualsiasi casella IMAP / SMTP"
+        }
+      },
+      "mcpTools": {
+        "label": "Strumenti MCP"
+      },
+      "chatClosed": {
+        "label": "Quando la chat è chiusa",
+        "rows": {
+          "followUps": "Promemoria di follow-up sulle email che invii",
+          "snooze": "Posticipo delle email fino al momento che scegli",
+          "brief": "Riepilogo del mattino nella tua casella",
+          "searchAll": "Ricerca in tutte le caselle insieme",
+          "instructions": "Istruzioni per la tua AI, casella per casella"
+        }
+      },
+      "analytics": {
+        "label": "Statistiche e sicurezza",
+        "rows": {
+          "dashboard": "Dashboard con le statistiche di utilizzo",
+          "roles": "Membri con ruoli (visualizzatore, membro, amministratore)",
+          "adminApprovals": "Gli amministratori approvano gli invii in attesa di revisione",
+          "workspaces": "Più workspace con un solo abbonamento",
+          "history": "Storico delle statistiche"
+        }
+      },
+      "privacy": {
+        "label": "Privacy e sicurezza",
+        "rows": {
+          "neverStored": "Email lette in tempo reale, mai salvate",
+          "encrypted": "Credenziali cifrate a riposo"
+        }
+      },
+      "support": {
+        "label": "Assistenza",
+        "rows": {
+          "community": "Centro assistenza",
+          "email": "Assistenza via email",
+          "priority": "Assistenza prioritaria via email"
+        }
+      }
+    },
+    "values": {
+      "unlimited": "Illimitate",
+      "tenMailboxes": "Fino a 10 caselle",
+      "businessMailboxes": "10 incluse, poi $3 al mese ciascuna",
+      "actionsFree": "150 / mese, i primi 3 giorni non contano",
+      "actionsPaid": "Illimitate, uso corretto",
+      "oneInbox": "1 casella",
+      "threeInboxes": "3 caselle",
+      "oneSeat": "1 persona",
+      "unlimitedPeople": "Illimitate, senza costi aggiuntivi",
+      "burstFree": "60 / min",
+      "burstPersonal": "120 / min",
+      "burstSolo": "300 / min",
+      "burstPro": "1.000 / min",
+      "history30": "30 giorni",
+      "history90": "90 giorni",
+      "history2y": "2 anni"
+    }
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "Domande frequenti.",
+    "items": [
+      {
+        "q": "Che cosa include il piano Free?",
+        "a": "Una casella collegata, per sempre, senza carta di credito, e 150 azioni email per mese solare. I primi 3 giorni dopo la registrazione non vengono contati, così puoi collegare il tuo agente e provare tutto prima che parta il conteggio. Il tuo agente può leggere, cercare, organizzare, etichettare, scrivere bozze, programmare e inviare in quella casella, e sono incluse la revisione prima dell'invio e l'attesa di approvazione per casella. Quando vuoi una seconda o una terza casella, o azioni email illimitate, c'è Personal, a $9 al mese."
+      },
+      {
+        "q": "Che cosa aggiunge Personal rispetto a Free?",
+        "a": "Altre due caselle collegate, azioni email illimitate (nel rispetto dell'uso corretto), il doppio del limite di picco (120 richieste al minuto invece di 60), 90 giorni di storico delle statistiche invece di 30 e assistenza prioritaria via email, mentre Free ha il centro assistenza e l'assistenza standard via email. L'elenco è tutto qui. Tutto il resto che usi ogni giorno c'è anche in Free: leggere, cercare, organizzare, scrivere bozze, inviare e programmare gli invii, la revisione prima dell'invio e l'attesa di approvazione per casella, e la dashboard con le statistiche di utilizzo. Le funzionalità che continuano a lavorare a chat chiusa, come i promemoria di follow-up, il posticipo e il riepilogo del mattino, sono in Pro."
+      },
+      {
+        "q": "Che cosa conta come azione email?",
+        "a": "Una chiamata a uno strumento sul tuo endpoint /mcp che tocca una casella: una lettura, una ricerca, uno spostamento, una bozza, un invio. L'elenco delle tue caselle (inbox_list) e tutto ciò che fai nella dashboard non vengono mai contati. Siamo un server MCP standard, quindi lo stesso endpoint funziona con Claude, Cursor, VS Code, ChatGPT, Windsurf, n8n, Make e qualsiasi client compatibile con MCP. Free include 150 azioni email per mese solare; Personal, Pro e Business hanno azioni email illimitate, nel rispetto dell'uso corretto."
+      },
+      {
+        "q": "Che cosa succede quando arrivo a 150 azioni email?",
+        "a": "Ogni altra azione email in quel workspace viene rifiutata fino al 1º del mese successivo (UTC), quando il conteggio si azzera. Il tuo agente riceve un semplice risultato che dice quante azioni sono state usate e quando il contatore si azzera, così sa che riprovare non serve. Le automazioni che girano da sole si mettono in pausa e ripartono da sole il 1º. La dashboard e inbox_list continuano a funzionare, e ti scriviamo un'email all'80% e di nuovo al 100%. Personal ti dà azioni email illimitate a $9 al mese. I workspace creati prima del 12 settembre 2026 appartengono a utenti della prima ora e non sono soggetti al conteggio."
+      },
+      {
+        "q": "Il contenuto delle mie email viene salvato da qualche parte?",
+        "a": "Le email che il tuo agente legge non vengono mai salvate: testo, oggetto, allegati e contenuto delle conversazioni vengono letti in tempo reale dal tuo provider e restituiti direttamente all'agente, senza conservare nulla tra una chiamata e l'altra. Salviamo il tuo token OAuth o la tua password per le app, cifrati, per poter autenticare le richieste successive. Fanno eccezione i messaggi in uscita che devono aspettare: un messaggio che ci chiedi di programmare per dopo, o un invio in attesa della tua approvazione. Li salviamo cifrati e ne conserviamo poi una registrazione per il tuo storico."
+      },
+      {
+        "q": "Che differenza c'è tra Personal, Pro e Business?",
+        "a": "Personal è una postazione con tre caselle collegate, un tetto di 120 richieste al minuto, 90 giorni di storico delle statistiche e assistenza prioritaria via email. Pro è sempre una postazione e un solo accesso, ma con un massimo di 10 caselle di posta collegate, così una sola persona può gestire le caselle di un'azienda (vendite, fatture, assistenza, info). Ha anche un tetto di 300 richieste al minuto, due anni di storico delle statistiche invece di 90 giorni e assistenza prioritaria via email. Pro inoltre continua a lavorare a chat chiusa: promemoria di follow-up sulle email che hai inviato, posticipo, un riepilogo del mattino ogni giorno nella tua casella, un'unica ricerca in tutte le caselle collegate e istruzioni per la tua AI casella per casella. Business è per chi ha più caselle o più persone: 10 caselle di posta incluse e $3 al mese per ognuna in più, membri illimitati con ruoli (visualizzatore, membro, amministratore) senza costi aggiuntivi, amministratori che approvano gli invii in attesa di revisione, più workspace con un solo abbonamento e un tetto di 1.000 richieste al minuto. Tutto ciò che offre Pro è incluso."
+      },
+      {
+        "q": "Siamo un'azienda con più caselle di posta. Che piano ci serve?",
+        "a": "Conta prima le caselle, poi le persone che accedono. Se una sola persona gestisce info@, vendite@, fatture@ e le altre, è il piano Pro: un solo accesso, fino a 10 caselle collegate, e ogni casella mantiene il proprio nome del mittente e la propria firma e invia dal proprio server di posta. Due o tre indirizzi stanno in Personal. Business è per più di 10 caselle, o per quando a una seconda persona serve un accesso tutto suo: 10 caselle sono incluse, ognuna in più costa $3 al mese e i membri non costano nulla in più. Si collega qualsiasi casella che parli IMAP e SMTP, chiunque la ospiti, e anche Gmail, Google Workspace e Microsoft 365; per un account Microsoft 365 aziendale può servire che l'amministratore IT approvi l'app una volta."
+      },
+      {
+        "q": "E se mi serve una quarta casella?",
+        "a": "Personal copre tre caselle collegate. Con la quarta passi a Pro, a $15 al mese, che copre fino a 10 caselle di posta su un solo agente e con un solo accesso. Oltre le 10, Business ne include 10 e costa $3 al mese per ognuna in più. Se sei appena sopra le tre e questa soluzione non fa per te, scrivici a hello@mcpemails.com."
+      },
+      {
+        "q": "Posso cambiare o disdire il mio piano?",
+        "a": "Sì. Puoi passare a un piano superiore o inferiore, o disdire, in qualsiasi momento dalla sezione Fatturazione della dashboard. La disdetta blocca il rinnovo successivo e conservi tutto ciò che hai pagato fino alla fine del periodo in corso, poi torni a Free con una casella collegata. Non rimborsiamo i periodi parziali, ma per il primo addebito di un nuovo abbonamento leggi la domanda sui rimborsi qui sotto."
+      },
+      {
+        "q": "Come funziona lo sconto annuale?",
+        "a": "Pagando una volta all'anno risparmi circa il 20% rispetto al mensile: Personal costa $86,40 all'anno ($7,20 al mese), Pro $144 all'anno ($12 al mese) e Business $374,40 all'anno ($31,20 al mese), con ogni casella in più a $28,80 all'anno ($2,40 al mese). Paghi 12 mesi in anticipo, in un'unica soluzione. La disdetta blocca il rinnovo e mantieni l'accesso fino alla fine dell'anno che hai pagato. A parte il rimborso entro 14 giorni del primo addebito, non rimborsiamo i mesi rimanenti."
+      },
+      {
+        "q": "Quali provider di posta sono supportati?",
+        "a": "Gmail e Google Workspace si collegano con una password per le app di Google via IMAP. Outlook e Microsoft 365 si collegano accedendo con Microsoft (OAuth): gli account personali si collegano direttamente, mentre per un account aziendale o scolastico può servire che l'amministratore IT approvi l'app una volta. Fastmail si collega con una password per le app. iCloud, Yahoo, Zoho e Yandex si collegano con una password specifica per le app, e qualsiasi altra casella funziona con il connettore IMAP / SMTP generico."
+      },
+      {
+        "q": "Sono previsti rimborsi?",
+        "a": "Sì. Se il primo addebito di un nuovo abbonamento non è quello che ti aspettavi, scrivici entro 14 giorni e lo rimborsiamo per intero. Dopo, puoi disdire in qualsiasi momento e mantenere l'accesso fino alla fine del periodo già pagato, ma non rimborsiamo i periodi parziali. Se sei un consumatore nell'UE o nel Regno Unito, quegli stessi 14 giorni sono il tuo diritto di recesso previsto dalla legge."
+      },
+      {
+        "q": "Posso usarlo in self-hosting invece di pagare?",
+        "a": "Sì. MCPEmails è open source con licenza AGPL-3.0 e il self-hosting è gratuito. Uno stack docker-compose fa girare lo stesso server MCP, con le credenziali delle tue caselle cifrate con una chiave che possiedi solo tu. Il self-hosting copre le caselle IMAP e SMTP. L'accesso con Gmail e Outlook (OAuth) e la dashboard restano nel servizio gestito, dove funzionano in ogni piano, Free compreso; membri e ruoli sono in Business, e l'assistenza prioritaria via email è in ogni piano a pagamento."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Vuoi dare una casella di posta al tuo agente?",
+    "sub": "Inizia con Free: una casella, senza carta di credito. Personal ti porta a tre caselle di posta a $9 al mese, Pro a 10 a $15, e Business ne include 10 a $39, con $3 al mese per ognuna in più.",
+    "ctaPrimary": "Inizia gratis",
+    "ctaSecondary": "Leggi la documentazione",
+    "subFounder": "Inizia con Free: una casella, senza carta di credito. Personal ti porta a tre caselle di posta a $9 al mese, Pro a 10 a $15, e Business ne include 10 al prezzo fondatori indicato sopra, con $3 al mese per ognuna in più."
+  },
+  "seasonal": {
+    "badge": "Black Week",
+    "line": "Black Week: ${firstYear} per il primo anno, poi ${renewal} all'anno. Risparmi ${saving}.",
+    "ends": "Termina il {date} alle {time}, ora di Oslo."
+  },
+  "founder": {
+    "line": "Prezzo fondatori: ${price} al mese, bloccato finché resti abbonato. Riservato alle prime {total} aziende o fino al 31 dicembre 2026, a seconda di quale condizione si verifica per prima. Le caselle di posta in più costano ${addon} al mese ciascuna.",
+    "places": "{left} posti rimasti su {total}"
+  },
+  "mostPopular": "Il più scelto"
+}

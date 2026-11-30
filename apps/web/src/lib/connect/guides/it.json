@@ -1,0 +1,15 @@
+{
+  "intro": "Guide passo passo:",
+  "claude": "Come collegare Claude alla tua email",
+  "imap": "Guida al connettore IMAP per Claude",
+  "moreIntro": "Altre guide:",
+  "personal": "Guida passo passo per gli account personali",
+  "connectors": "Come funzionano i connettori personalizzati di Claude",
+  "schedule": "Programma un'email dalla chat",
+  "inboxZero": "Inbox zero con l'AI",
+  "agentInbox": "Dai una casella di posta al tuo agente AI",
+  "clientsIntro": "Usa questa casella nella tua app AI:",
+  "clientsAll": "Tutte le app supportate",
+  "lookupIntro": "Ti servono i nomi dei server e le porte?",
+  "lookupLabel": "Cerca le impostazioni IMAP e SMTP"
+}

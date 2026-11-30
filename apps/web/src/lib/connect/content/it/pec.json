@@ -1,0 +1,126 @@
+{
+  "_sources": [
+    "https://guide.aruba.it/pec/configurazione-programmi-di-posta/client-posta-e-dispositivi-mobili",
+    "https://guide.aruba.it/pec/account-e-sicurezza/password/generare-password-programmi-posta",
+    "https://help.infocert.it/home/guida/guida-alla-configurazione-legalmail---mozilla-thunderbird?lang=it",
+    "https://help.infocert.it/home/faq/che-cosa-e-l-application-password",
+    "https://postecert.poste.it/pec/configurazione.shtml",
+    "https://www.poste.it/assistenza/faq-posta-elettronica-certificata"
+  ],
+  "auth": {
+    "method": "account-password",
+    "label": "Password della casella PEC, oppure la password per programmi di posta rilasciata dal tuo gestore",
+    "helpUrl": "https://guide.aruba.it/pec/configurazione-programmi-di-posta/client-posta-e-dispositivi-mobili",
+    "usernameForm": "Il tuo indirizzo PEC completo: nome@pec.it o nome@pec.tuodominio.it su Aruba, la User ID o l'indirizzo PEC su Legalmail, nome@postecert.it o nome@postecertifica.it su Poste.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Collega la PEC (Aruba PEC, Legalmail, Poste) a Claude",
+    "description": "Collega la tua PEC a Claude, Cursor e qualsiasi client MCP via IMAP: Aruba PEC, Legalmail e Poste, con l'host e la password di ciascun gestore."
+  },
+  "hero": {
+    "eyebrow": "PEC + AI",
+    "titleLine1": "Collega la tua casella PEC a Claude,",
+    "titleLine2": "Cursor, ChatGPT e qualsiasi client MCP",
+    "lead": "La Posta Elettronica Certificata è dove arrivano multe, gare, fatture e raccomandate, e dove nessuno ha voglia di guardare. Dai al tuo agente AI l'accesso IMAP: può leggere, cercare, riassumere e archiviare la posta certificata, ricevute comprese, con le credenziali che il tuo gestore PEC rilascia per i programmi di posta.",
+    "answer": "Claude non può raggiungere da solo una casella PEC. MCPEmails è un server MCP gestito che la collega via IMAP, esattamente come farebbero Thunderbird o Outlook: Aruba PEC a imaps.pec.aruba.it sulla porta 993, Legalmail a mbox.cert.legalmail.it sulla 993, Poste a mail.postecert.it o mail.postecertifica.it sulla 993, ciascuno con il proprio host SMTP sulla 465. Tutti e tre i gestori documentano questo accesso per i normali client di posta. Quello che cambia è la password. Aruba accetta la password della casella finché la verifica in due passaggi non è attiva, poi una password dedicata ai programmi di posta valida sei mesi; Legalmail accetta la User ID o l'indirizzo PEC con la password della casella, oppure una Application Password di 16 cifre; la PEC Postecertifica di Poste non accetta mai la password della webmail in un client e ne rilascia una dalla sua dashboard, che scade ogni 90 giorni. La lettura via IMAP mostra all'agente la busta di trasporto con il messaggio originale in allegato; l'invio tramite l'SMTP del gestore produce un messaggio certificato, come da qualsiasi client. Una casella è gratis, per sempre.",
+    "meta0": "1 casella gratis, per sempre",
+    "meta1": "La password del gestore per i programmi di posta",
+    "meta2": "Email lette in tempo reale, mai salvate"
+  },
+  "settingsTop": {
+    "rows": [
+      { "label": "IMAP, Legalmail", "host": "mbox.cert.legalmail.it", "port": 993, "security": "tls" },
+      { "label": "SMTP, Legalmail", "host": "sendm.cert.legalmail.it", "port": 465, "security": "tls" },
+      { "label": "IMAP, Postecert", "host": "mail.postecert.it", "port": 993, "security": "tls" },
+      { "label": "SMTP, Postecert", "host": "mail.postecert.it", "port": 465, "security": "tls" },
+      { "label": "IMAP, PEC postecertifica", "host": "mail.postecertifica.it", "port": 993, "security": "tls" },
+      { "label": "SMTP, PEC postecertifica", "host": "mail.postecertifica.it", "port": 465, "security": "tls" }
+    ],
+    "lookup": {
+      "intro": "Le prime due righe sono Aruba PEC, che serve le caselle @pec.it e pec.tuodominio.it. Seguono Legalmail e Poste. Ogni host è stato verificato con una connessione TLS reale. Per una PEC di un altro gestore, usa la",
+      "label": "ricerca delle impostazioni email",
+      "href": "/tools/email-settings-lookup"
+    }
+  },
+  "persona": {
+    "intro": "Hai più caselle PEC in azienda?",
+    "label": "Scopri cosa puoi collegare con ogni piano",
+    "href": "/pricing"
+  },
+  "method": {
+    "title": "Come si collega la PEC: IMAP e SMTP standard, con la regola sulle password di ciascun gestore",
+    "body": "La PEC è normale posta elettronica avvolta in un trasporto certificato, e tutti i principali gestori la servono con i protocolli standard. Aruba documenta <code>imaps.pec.aruba.it</code> sulla 993 e <code>smtps.pec.aruba.it</code> sulla 465, entrambi SSL/TLS, con l'indirizzo PEC come nome utente e la precisazione che i protocolli sono attivi per impostazione predefinita. Il manuale operativo di InfoCert indica <code>mbox.cert.legalmail.it</code> sulla 993 per IMAP e <code>sendm.cert.legalmail.it</code> sulla 465 per l'invio, TLS 1.2 o successivo, con accesso tramite la User ID o l'indirizzo PEC e la password della casella. Le pagine di configurazione di Poste indicano <code>mail.postecert.it</code> per le caselle Postecert più vecchie e <code>mail.postecertifica.it</code> per la PEC Postecertifica, IMAP sulla 993 e SMTP sulla 465 con autenticazione attiva. Le password seguono le regole REM-Policy-IT adottate da AgID per la PEC europea: un accesso forte per la webmail e, per i client di posta, una password applicativa che il titolare crea dopo essersi autenticato in modo forte e che va cambiata periodicamente. Aruba la chiama <b>Password per programmi di posta</b>, si genera una volta attivata la verifica in due passaggi e vale sei mesi; Legalmail la chiama <b>Application Password</b>, oggi facoltativa, di 16 cifre, e si crea sotto <b>Password applicative</b> nelle impostazioni dell'account; Poste, sulla PEC Postecertifica, la chiama password per i client: si genera dalla dashboard PEC con <b>Genera password</b>, è obbligatoria e scade ogni 90 giorni. MCPEmails usa quella che ti dà il tuo gestore, con gli stessi IMAP e SMTP di qualsiasi client."
+  },
+  "setup": [
+    {
+      "h": "Crea il tuo account MCPEmails gratuito",
+      "p": "Registrati su mcpemails.com. Il piano Free collega una casella, per sempre, e non chiede la carta di credito."
+    },
+    {
+      "h": "Procurati la credenziale che il tuo gestore rilascia per i programmi di posta",
+      "p": "<b>Aruba PEC</b>: se la verifica in 2 passaggi è disattivata, la password della casella funziona così com'è. Se è attiva, come richiede una PEC adeguata allo standard europeo, apri <b>Gestione account PEC</b>, poi <b>Sicurezza</b>, poi <b>Password per programmi di posta</b>, fai clic su <b>Attiva</b> e copia la password generata; dura sei mesi e <b>Genera nuova password</b> la sostituisce. <b>Legalmail</b>: funzionano la tua User ID (o l'indirizzo PEC) e la password della casella, oppure crea una Application Password sotto <b>Password applicative</b> nelle impostazioni dell'account con <b>Crea nuova</b>. <b>Poste</b>: sulla PEC Postecertifica, apri la dashboard e scegli <b>Genera password</b>; la password della webmail non viene mai accettata da un client. Per una casella Postecert più vecchia, la pagina di configurazione di Poste indica solo host e porte."
+    },
+    {
+      "h": "Verifica che i protocolli siano abilitati sulla casella",
+      "p": "Su Aruba PEC, la webmail ha <b>Impostazioni</b> nel menu utente, poi <b>SMTP/POP/IMAP</b>, con una scheda <b>Accessi</b>. I protocolli sono attivi per impostazione predefinita, e Aruba avverte che disattivarli tutti blocca ogni programma di posta; la password per programmi di posta non si può nemmeno generare finché almeno un protocollo non è attivo. Su Legalmail, ogni Application Password ha la propria data di scadenza, mostrata accanto nell'elenco Password applicative."
+    },
+    {
+      "h": "Incolla le credenziali in MCPEmails, poi l'URL MCP nella tua AI",
+      "p": "Scegli IMAP / SMTP, inserisci l'indirizzo PEC (o la User ID su Legalmail, sotto Avanzate) e incolla la password. Host e porte sono già compilati per gli indirizzi Aruba, Legalmail e Poste. Poi incolla https://mcpemails.com/api/mcp in Claude, Cursor o ChatGPT, autorizza, e il tuo agente ha accesso alla casella PEC."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Che cosa vede l'agente: la busta di trasporto, con il vero messaggio dentro",
+      "p": "Un messaggio PEC non arriva così come l'ha scritto il mittente. Il gestore del mittente lo racchiude in una busta certificata, la <b>busta di trasporto</b>, firmata dal gestore stesso, il cui corpo dice chi ha inviato che cosa a chi e quando, con il messaggio originale allegato come <code>postacert.eml</code> e i dati di certificazione come <code>daticert.xml</code>. Via IMAP il messaggio è quella busta, quindi quando chiedi all'agente che cosa dice una PEC, legge l'originale allegato. Le ricevute funzionano allo stesso modo: la <b>ricevuta di accettazione</b> del tuo gestore e la <b>ricevuta di avvenuta consegna</b> del gestore del destinatario arrivano come messaggi separati in Posta in arrivo, ed è per questo che una casella PEC si riempie di tre elementi per ogni lettera inviata. Archiviare proprio questo è una cosa che un agente fa bene."
+    },
+    {
+      "h": "La password di ogni gestore ha la propria durata",
+      "p": "La password per programmi di posta di Aruba vale sei mesi, e nelle ultime due settimane l'area account offre <b>Posticipa scadenza</b> per prorogarla di sei mesi, oppure <b>Genera nuova password</b> per sostituirla; quando scade, il collegamento fallisce con un semplice rifiuto, e una password dimenticata non si può recuperare, solo rigenerare. La password per i client di Postecertifica scade ogni 90 giorni e si rigenera dalla dashboard. Legalmail elenca ogni Application Password con la propria data di scadenza, e l'icona del cestino sulla riga la elimina. Quando un collegamento PEC che funzionava da mesi si interrompe, la scadenza è la prima cosa da controllare. MCPEmails segnala l'accesso rifiutato sulla casella, ed è lì che incolli la nuova password."
+    },
+    {
+      "h": "L'invio deve passare dall'SMTP del gestore, e ha valore",
+      "p": "Aruba precisa che i messaggi certificati si possono inviare solo tramite il server SMTP di Aruba, e che un altro server non produce alcun messaggio certificato. MCPEmails invia sempre tramite l'host SMTP della casella collegata, quindi una PEC inviata dall'agente è certificata quanto una inviata da Outlook, con le stesse ricevute e lo stesso valore legale; la certificazione viene dal tuo gestore, non dal client. È un motivo per procedere con cautela: una PEC a una pubblica amministrazione è una raccomandata. Molti lasciano all'agente la lettura, l'archiviazione e le bozze, e premono Invia di persona. Inoltre una PEC ha pieno valore legale solo tra due indirizzi PEC: la guida di Aruba dice che il messaggio deve partire da una casella PEC e arrivare a una casella PEC, e Poste precisa che la consegna a un indirizzo di posta ordinaria dipende dal provider del destinatario."
+    },
+    {
+      "h": "100 MB per messaggio, ripartiti tra i destinatari su Aruba",
+      "p": "Tutti e tre i gestori limitano un messaggio PEC a 100 MB, allegati inclusi; Legalmail garantisce, entro quel limite, allegati fino a 70 MB, e Aruba precisa che il limite è ripartito tra i destinatari, quindi un allegato da 50 MB può andare al massimo a due. Oltre il limite Aruba emette una ricevuta di mancata accettazione invece di un messaggio di mancato recapito, e l'agente la trova in Posta in arrivo come qualsiasi altra ricevuta."
+    }
+  ],
+  "limits": [
+    "Ogni gestore PEC ha la propria regola di accesso: per Aruba la password per programmi di posta una volta attivata la verifica in due passaggi, per Legalmail la User ID o l'indirizzo PEC con la password della casella (oppure una Application Password), per Postecertifica la password per i client generata dalla dashboard, che scade ogni 90 giorni. La password della webmail non è la credenziale sulla PEC Postecertifica, e su Aruba non lo è più una volta attivata la verifica in due passaggi.",
+    "I gestori non annunciano SPECIAL-USE, quindi le cartelle vengono riconosciute dal nome e non dal ruolo: su una casella PEC in italiano di solito Posta in arrivo, Posta inviata, Bozze e Cestino. Indica il nome della cartella quando chiedi uno spostamento.",
+    "Un messaggio certificato si invia solo tramite l'SMTP del gestore, che è quello usato da MCPEmails. Un invio da MCPEmails produce una vera PEC con le relative ricevute, quindi tratta l'invio dell'agente come tratteresti il tuo."
+  ],
+  "faq": [
+    {
+      "q": "Claude funziona con una casella PEC?",
+      "a": "Non direttamente. Claude non ha un connettore PEC integrato e non può aprire da solo una connessione IMAP. Collegando via IMAP un server MCP come MCPEmails a una casella Aruba PEC, Legalmail o Poste, Claude può leggere, cercare, riassumere, archiviare e inviare la posta, e lo stesso collegamento funziona in Cursor e negli altri client MCP. La busta di trasporto, le ricevute e il valore legale forniti dal gestore restano invariati."
+    },
+    {
+      "q": "Quali sono le impostazioni IMAP e SMTP di Aruba PEC, Legalmail e Poste?",
+      "a": "Aruba PEC: imaps.pec.aruba.it sulla 993 e smtps.pec.aruba.it sulla 465. Legalmail: mbox.cert.legalmail.it sulla 993 e sendm.cert.legalmail.it sulla 465. Poste: mail.postecert.it oppure, per la PEC postecertifica, mail.postecertifica.it, sulla 993 e sulla 465. Tutti con SSL/TLS e autenticazione obbligatoria, e tutti confermati con una connessione TLS reale."
+    },
+    {
+      "q": "Quale password accetta una casella PEC in un programma di posta?",
+      "a": "Aruba: la password della casella oppure, una volta attivata la verifica in due passaggi, la Password per programmi di posta generata sotto Gestione account PEC, Sicurezza, valida sei mesi. Legalmail: la User ID o l'indirizzo PEC con la password della casella, oppure una Application Password di 16 cifre creata sotto Password applicative. Poste, sulla PEC Postecertifica: una password per i client generata nella dashboard PEC con Genera password, che scade ogni 90 giorni; lì la password della webmail non viene mai accettata."
+    },
+    {
+      "q": "Lo standard europeo della PEC (REM) ha bloccato i client di posta?",
+      "a": "No. Le regole REM-Policy-IT mantengono POP3, IMAP e SMTP: il titolare accede al pannello del gestore con autenticazione forte, abilita l'accesso dai client e crea una password applicativa che funziona solo nei client di posta e va cambiata periodicamente, con sei mesi come valore indicativo. Aruba, InfoCert e Poste applicano questa regola ciascuno a modo proprio, ed è per questo che le password qui sopra sono diverse."
+    },
+    {
+      "q": "L'agente può leggere le ricevute e l'allegato originale?",
+      "a": "Sì. La busta di trasporto arriva come un messaggio con l'originale nell'allegato postacert.eml e daticert.xml accanto, mentre la ricevuta di accettazione e la ricevuta di avvenuta consegna arrivano come messaggi a sé. MCPEmails legge messaggi e allegati via IMAP, quindi l'agente può riassumere l'originale e abbinare le ricevute a ciò che hai inviato."
+    },
+    {
+      "q": "La mia posta PEC viene salvata sui vostri server?",
+      "a": "No. I messaggi vengono letti in tempo reale dal tuo gestore PEC via IMAP a ogni richiesta e passati al tuo client AI. Le credenziali sono cifrate a riposo e il contenuto dei messaggi non viene conservato."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dai alla tua AI la tua casella PEC",
+    "sub": "Collega Aruba PEC, Legalmail o Poste in pochi minuti. Una casella gratis per sempre, senza carta di credito."
+  }
+}
