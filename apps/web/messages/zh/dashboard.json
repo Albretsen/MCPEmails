@@ -899,7 +899,7 @@
     "subMany": "{count} 名成员",
     "seatLimit": " · {max} 个席位上限",
     "inviteTitle": "邀请协作者",
-    "inviteSub": "他们将收到一封带有 7 天接受链接的电子邮件。邀请仅授予对此工作区的访问权限。",
+    "inviteSub": "他们将收到一封带有 7 天接受链接的电子邮件。他们只能看到全公司共享的邮箱，看不到你的私人邮箱。",
     "invitePlaceholder": "colleague@example.com",
     "roleAdmin": "管理员",
     "roleMember": "成员",

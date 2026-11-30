@@ -156,25 +156,25 @@ test('the Private / Company-wide control shows for my own inbox on Business with
   assert.ok(text(view).includes(V.privateHint));
 });
 
-test('switch on: a downgraded workspace with members still gets the control', async (t) => {
-  const view = await render(t, { plan: 'solo', seatSwitch: true, inboxes: [inbox('ib-1', 'ada@example.com', ME, 'company')] });
+test('a downgraded workspace with members still gets the control', async (t) => {
+  const view = await render(t, { plan: 'solo', inboxes: [inbox('ib-1', 'ada@example.com', ME, 'company')] });
   await openDetail(view, 'ada');
-  assert.ok(visibilitySelect(view), 'more than one member, switch on, not Business');
+  assert.ok(visibilitySelect(view), 'more than one member, not Business');
 });
 
-test('switch off: only a private inbox in a shared workspace gets the control', async (t) => {
+test('the seat-pricing switch does not gate the control: Business with the switch off gets it', async (t) => {
   const company = await render(t, { inboxes: [inbox('ib-1', 'ada@example.com', ME, 'company')] });
   await openDetail(company, 'ada');
-  assert.equal(visibilitySelect(company), null, 'company-wide, switch off: as today');
+  assert.ok(visibilitySelect(company), 'company-wide, switch off');
   await company.unmount();
 
-  const priv = await render(t, { plan: 'solo', inboxes: [inbox('ib-1', 'ada@example.com', ME, 'private')] });
-  await openDetail(priv, 'ada');
-  assert.ok(visibilitySelect(priv), 'private, two members, switch off: can be opened up');
+  const alone = await render(t, { members: [MEMBERS[0]], inboxes: [inbox('ib-1', 'ada@example.com', ME, 'company')] });
+  await openDetail(alone, 'ada');
+  assert.ok(visibilitySelect(alone), 'Business with one member: set it up before inviting anyone');
 });
 
-test('the control is hidden for an inbox someone else owns, single-member off Business, and on a one-member Business without the switch', async (t) => {
-  const others = await render(t, { seatSwitch: true, inboxes: [inbox('ib-1', 'bob@example.com', 'u-0002', 'company')] });
+test('the control is hidden for an inbox someone else owns, and for a one-member workspace off Business', async (t) => {
+  const others = await render(t, { inboxes: [inbox('ib-1', 'bob@example.com', 'u-0002', 'company')] });
   await openDetail(others, 'bob');
   assert.equal(visibilitySelect(others), null, 'not the owner');
   await others.unmount();
@@ -182,16 +182,20 @@ test('the control is hidden for an inbox someone else owns, single-member off Bu
   const solo = await render(t, { plan: 'solo', seatSwitch: true, members: [MEMBERS[0]], inboxes: [inbox('ib-1', 'ada@example.com', ME, 'private')] });
   await openDetail(solo, 'ada');
   assert.equal(visibilitySelect(solo), null, 'not Business, one member');
-  await solo.unmount();
+});
 
-  const single = await render(t, { members: [MEMBERS[0]], inboxes: [inbox('ib-1', 'ada@example.com', ME, 'private')] });
-  await openDetail(single, 'ada');
-  assert.equal(visibilitySelect(single), null, 'one member, switch off');
-  await single.unmount();
+test('each mailbox row says who can use it on Business, and nothing on a one-person plan', async (t) => {
+  const view = await render(t, { inboxes: [inbox('ib-1', 'ada@example.com', ME, 'private'), inbox('ib-2', 'info@example.com', ME, 'company')] });
+  const rows = [...view.container.querySelectorAll('tr[role="button"]')];
+  const badge = (label) => rows.find(r => r.textContent.includes(label)).querySelector('[data-visibility]');
+  assert.equal(badge('ada').dataset.visibility, 'private');
+  assert.ok(badge('ada').textContent.includes(V.private));
+  assert.equal(badge('info').dataset.visibility, 'company');
+  assert.ok(badge('info').textContent.includes(V.company));
+  await view.unmount();
 
-  const switched = await render(t, { members: [MEMBERS[0]], seatSwitch: true, inboxes: [inbox('ib-1', 'ada@example.com', ME, 'private')] });
-  await openDetail(switched, 'ada');
-  assert.ok(visibilitySelect(switched), 'one member, switch on');
+  const solo = await render(t, { plan: 'solo', members: [MEMBERS[0]], inboxes: [inbox('ib-1', 'ada@example.com', ME, 'private')] });
+  assert.equal(solo.container.querySelector('[data-visibility]'), null);
 });
 
 test('changing it PATCHes the visibility route; a refusal is one line and the value reverts', async (t) => {
