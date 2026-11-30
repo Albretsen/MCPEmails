@@ -1084,13 +1084,42 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
   padding: 3px 6px; border-radius: 6px; transition: color 120ms var(--ease-out), background 120ms var(--ease-out);
 }
 .footer .footer-copy-btn:hover { color: #fff; background: var(--ink-700); }
-.footer .lang-switch { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; }
-.footer .lang-switch .lang-opt {
-  display: inline; padding: 0; font-family: var(--font-sans); font-size: 13px;
-  color: var(--ink-400); text-decoration: none;
+/* Footer language menu: a <details> disclosure that opens upward. */
+.footer .lang-menu {
+  /* Fixed hexes: the footer is dark in both themes, and the --ink scale flips
+     in dark mode (theme.css), which would turn this menu white. */
+  --lm-text: #C6CBDA; --lm-line: #2F3447; --lm-line-hi: #4A5068; --lm-hover: #1B2034; --lm-panel: #0F1326;
+  position: relative; display: inline-block; margin-top: 4px;
 }
-.footer .lang-switch .lang-opt:hover { color: #fff; }
-.footer .lang-switch .lang-opt.active { color: #fff; font-weight: 600; }
+.footer .lang-menu > summary {
+  list-style: none; display: inline-flex; align-items: center; gap: 8px;
+  height: 36px; padding: 0 12px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--lm-line); background: transparent;
+  font-family: var(--font-sans); font-size: 13.5px; font-weight: 500; color: var(--lm-text);
+  white-space: nowrap; user-select: none;
+  transition: color 120ms var(--ease-out), border-color 120ms var(--ease-out), background 120ms var(--ease-out);
+}
+.footer .lang-menu > summary::-webkit-details-marker { display: none; }
+.footer .lang-menu > summary:hover,
+.footer .lang-menu[open] > summary { color: #fff; border-color: var(--lm-line-hi); background: var(--lm-hover); }
+.footer .lang-menu > summary:focus-visible { outline: 2px solid #889EFF; outline-offset: 2px; }
+.footer .lang-menu-caret { display: inline-flex; transition: transform 120ms var(--ease-out); }
+.footer .lang-menu[open] .lang-menu-caret { transform: rotate(180deg); }
+.footer .lang-menu-list {
+  position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 20;
+  min-width: 220px; margin: 0; padding: 6px; list-style: none;
+  background: var(--lm-panel); border: 1px solid var(--lm-line); border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+.footer .lang-menu-list li { margin: 0; }
+.footer .lang-menu .lang-menu-opt {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 8px 10px; border-radius: 6px; white-space: nowrap;
+  font-family: var(--font-sans); font-size: 13.5px; color: var(--lm-text); text-decoration: none;
+}
+.footer .lang-menu .lang-menu-opt:hover,
+.footer .lang-menu .lang-menu-opt:focus-visible { color: #fff; background: var(--lm-hover); outline: none; }
+.footer .lang-menu .lang-menu-opt.active { color: #fff; font-weight: 600; }
 .footer .legal {
   margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--ink-800);
   display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-300);

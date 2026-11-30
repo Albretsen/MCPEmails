@@ -6,6 +6,7 @@ import { trackProductEvent, scopeProfile } from '@/lib/analytics.mjs';
 import { Icon, Badge, Btn, Avatar, ProviderLogo } from '../Primitives';
 import { preferredAppLocale, useAppLocale } from '../i18n/AppLocaleProvider';
 import { routing } from '@/i18n/routing';
+import { languageTag } from '@/i18n/locale-policy.mjs';
 import { Link } from '@/i18n/navigation';
 import { CLIENT_LOGOS } from './clientLogos';
 import { useToast } from './Toast';
@@ -7780,29 +7781,20 @@ function LanguageSection() {
     <div className="card" style={{ maxWidth: 640, marginTop: 14 }}>
       <div className="card-h"><div className="title">{t('settings.languageHeading')}</div></div>
       <div className="card-body">
-        <div className="language-selector">
-          {options.map(opt => (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => setLocale(opt.value)}
-              aria-pressed={locale === opt.value}
-              style={{
-                padding: '6px 16px',
-                fontFamily: 'var(--font-sans)',
-                fontSize: 12.5,
-                fontWeight: 500,
-                border: 'none',
-                cursor: 'pointer',
-                background: locale === opt.value ? 'var(--brand)' : 'transparent',
-                color: locale === opt.value ? '#fff' : 'var(--fg-2)',
-                transition: 'background 120ms, color 120ms',
-              }}
-            >
+        {/* A select, not a segmented control: nine autonyms overflowed the
+            card and stacked CJK names one glyph per line. */}
+        <select
+          className="input language-select"
+          value={locale}
+          onChange={(e) => setLocale(e.target.value)}
+          aria-label={t('settings.languageHeading')}
+        >
+          {options.map((opt) => (
+            <option key={opt.value} value={opt.value} lang={languageTag(opt.value)}>
               {opt.label}
-            </button>
+            </option>
           ))}
-        </div>
+        </select>
       </div>
     </div>
   );

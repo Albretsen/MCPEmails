@@ -1420,21 +1420,52 @@ function LanguageSwitcher({ locales = routing.locales }) {
   // so the statically rendered HTML never ships an empty href.
   const pathname = usePathname() || '/';
   const links = languageSwitcherLinks(pathname, locales, routing.locales);
+  // A <details> disclosure rather than a row of links: nine autonyms in a row
+  // wrapped badly (CJK names stacked one glyph per line). The links stay in
+  // the server HTML inside the closed <details>, so crawlers still see every
+  // alternate. Outside click and Escape close it; nothing else needs JS.
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const onDown = (e) => { if (el.open && !el.contains(e.target)) el.open = false; };
+    const onKey = (e) => {
+      if (e.key === 'Escape' && el.open) {
+        el.open = false;
+        el.querySelector('summary')?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
   return (
-    <div className="lang-switch" aria-label={t('languageSwitcher.label')}>
-      <MIcon name="globe" size={13} color="var(--fg-3)" />
-      {links.map(({ code, href, samePage }) => (
-        <a
-          key={code}
-          href={href}
-          className={"lang-opt" + (locale === code ? " active" : "")}
-          aria-current={locale === code && samePage ? 'true' : undefined}
-          hrefLang={languageTag(code)}
-        >
-          {t(`languageSwitcher.${code}`)}
-        </a>
-      ))}
-    </div>
+    <details className="lang-menu" ref={ref}>
+      <summary aria-label={`${t('languageSwitcher.label')}: ${t(`languageSwitcher.${locale}`)}`}>
+        <MIcon name="globe" size={14} color="currentColor" />
+        <span lang={languageTag(locale)}>{t(`languageSwitcher.${locale}`)}</span>
+        <span className="lang-menu-caret" aria-hidden="true"><MIcon name="chevron-down" size={14} color="currentColor" /></span>
+      </summary>
+      <ul className="lang-menu-list" aria-label={t('languageSwitcher.label')}>
+        {links.map(({ code, href, samePage }) => (
+          <li key={code}>
+            <a
+              href={href}
+              className={"lang-menu-opt" + (locale === code ? " active" : "")}
+              aria-current={locale === code && samePage ? 'true' : undefined}
+              hrefLang={languageTag(code)}
+              lang={languageTag(code)}
+            >
+              <span>{t(`languageSwitcher.${code}`)}</span>
+              {locale === code && <MIcon name="check" size={14} color="currentColor" />}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

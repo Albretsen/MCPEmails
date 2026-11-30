@@ -13,6 +13,7 @@ const MI = {
   eu:       <g><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></g>,
   globe:    <g><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15 15 0 0 1 4 10 15 15 0 0 1-4 10 15 15 0 0 1-4-10 15 15 0 0 1 4-10z"/></g>,
   check:    <polyline points="20 6 9 17 4 12"/>,
+  'chevron-down': <polyline points="6 9 12 15 18 9"/>,
   arrow:    <g><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></g>,
   mail:     <g><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 6l10 7 10-7"/></g>,
   inbox:    <g><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></g>,

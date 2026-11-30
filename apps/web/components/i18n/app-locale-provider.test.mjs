@@ -244,8 +244,28 @@ async function mountDashboard(t, options) {
   return { ...view, seen, button: (locale) => languageButton(view.container, locale) };
 }
 
+/**
+ * The Settings language picker is a <select>. This returns a small handle per
+ * language so the tests read as before: click() picks that option the way a
+ * user does (native value setter + a bubbling change event, which is what
+ * React listens for), and aria-pressed reports whether it is the selected one.
+ */
 function languageButton(container, locale) {
-  return [...container.querySelectorAll('.language-selector button')].find((b) => b.textContent === AUTONYM[locale]);
+  const select = container.querySelector('select.language-select');
+  if (!select) return undefined;
+  const option = [...select.options].find((o) => o.textContent === AUTONYM[locale]);
+  if (!option) return undefined;
+  return {
+    click() {
+      const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(select), 'value').set;
+      setter.call(select, option.value);
+      select.dispatchEvent(new select.ownerDocument.defaultView.Event('change', { bubbles: true }));
+    },
+    getAttribute(name) {
+      if (name !== 'aria-pressed') return null;
+      return select.value === option.value ? 'true' : 'false';
+    },
+  };
 }
 
 /** Waits until the screen, not just the provider's state, is in `locale`. */
