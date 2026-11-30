@@ -10,11 +10,11 @@
  * value, an unknown tag and a failed read, so a lookup problem can only make
  * an email English, never stop it.
  *
- * LOCALES. en, nb, de, pt (Brazilian), ja, es, fr. zh is a frozen locale on
+ * LOCALES. en, nb, de, pt (Brazilian), ja, es, fr, it. zh is a frozen locale on
  * the site (src/i18n/locale-policy.mjs) and reads English here, as its pages
  * do for every key without a zh translation.
  *
- * REGISTER. German formal Sie, French vous, Spanish tu, as the site.
+ * REGISTER. German formal Sie, French vous, Spanish and Italian tu, as the site.
  *
  * LEGAL LINES. The postal line (legal.ts) is a legal identifier and stays as
  * registered in every language.
@@ -24,7 +24,7 @@ import { formatAmountCents, formatUsdCopy } from '@/lib/stripe/annual-offer';
 import { formatMoneyCents } from '@/lib/stripe/eur-prices';
 import { planDisplayName } from '@/lib/stripe/plans';
 
-export const EMAIL_LOCALES = ['en', 'nb', 'de', 'pt', 'ja', 'es', 'fr'] as const;
+export const EMAIL_LOCALES = ['en', 'nb', 'de', 'pt', 'ja', 'es', 'fr', 'it'] as const;
 export type EmailLocale = (typeof EMAIL_LOCALES)[number];
 
 /** Any stored locale (or junk, or a region tag like `fr-CA`) to one with copy. */
@@ -44,16 +44,18 @@ export const INTL_TAG: Record<EmailLocale, string> = {
   ja: 'ja-JP',
   es: 'es-ES',
   fr: 'fr-FR',
+  it: 'it-IT',
 };
 
 /**
  * The first of the month the way each language writes it: French "1er
- * décembre", Brazilian Portuguese "1º de dezembro". Intl prints a bare "1" for
+ * décembre", Brazilian Portuguese "1º de dezembro", Italian "1º dicembre". Intl prints a bare "1" for
  * both, and the monthly reset date is always a first.
  */
 function firstOfMonth(locale: EmailLocale, formatted: string): string {
   if (locale === 'fr') return formatted.replace(/^1 /, '1er ');
   if (locale === 'pt') return formatted.replace(/^1 de /, '1º de ');
+  if (locale === 'it') return formatted.replace(/^1 /, '1º ');
   return formatted;
 }
 
@@ -93,7 +95,7 @@ export function expiryMonthIn(locale: EmailLocale, expiry: string): string {
 
 /**
  * A catalogue price the way the site's copy in this language writes it:
- * "$9" and "$86.40" in en and ja, "$86,40" in nb, de, es and pt, "86,40 $" in
+ * "$9" and "$86.40" in en and ja, "$86,40" in nb, de, es, pt and it, "86,40 $" in
  * fr. EUR follows Intl ("9 €"). Whole amounts drop the cents.
  */
 export function priceIn(locale: EmailLocale, cents: number, currency: string | null = 'usd'): string {
@@ -149,6 +151,7 @@ const FREE_NAME: Record<EmailLocale, string> = {
   ja: 'Free',
   es: 'Gratis',
   fr: 'Gratuit',
+  it: 'Free',
 };
 
 /** The plan name a customer sees on the pricing page in this language. Never a slug. */

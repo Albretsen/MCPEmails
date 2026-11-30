@@ -143,6 +143,22 @@ const COPY: Record<EmailLocale, LifecycleCopy> = {
     reasonReset:
       'Vous recevez cet e-mail parce que votre espace de travail MCPEmails a atteint sa limite mensuelle du forfait Gratuit le mois dernier.',
   },
+  it: {
+    lang: 'it',
+    hi: 'Ciao,',
+    repliesToMe: 'Le risposte arrivano direttamente a me, non a una coda di ticket.',
+    unsubscribeLabel: "Annulla l'iscrizione a queste email",
+    stop: '.',
+    notAffected: "Gli avvisi di fatturazione e sull'account non cambiano.",
+    textUnsubscribe: "Annulla l'iscrizione",
+    colon: ': ',
+    separate: "Gli avvisi di fatturazione e sull'account sono a parte e non cambiano.",
+    reasonConsented:
+      'Ricevi questa email perché al momento della registrazione hai chiesto consigli sul prodotto e offerte.',
+    reasonPaywall: 'Ricevi questa email perché il tuo workspace MCPEmails ha raggiunto un limite del piano Free.',
+    reasonReset:
+      'Ricevi questa email perché il mese scorso il tuo workspace MCPEmails ha raggiunto il limite mensile del piano Free.',
+  },
 };
 
 export function lifecycleCopy(locale: EmailLocale): LifecycleCopy {

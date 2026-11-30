@@ -19,6 +19,7 @@
  */
 
 import type { EmailLocale } from '@/lib/email/email-locale';
+import { al, il } from '@/lib/email/italian-dates';
 
 /** One plan as a sentence needs it. `inboxes` is null when unlimited. */
 export interface PlanFacts {
@@ -780,7 +781,105 @@ const ja: PaywallCopy = {
   },
 };
 
-const COPY: Record<EmailLocale, PaywallCopy> = { en, nb, de, pt, ja, es, fr };
+// ── Italian ────────────────────────────────────────────────────────────────
+
+const itConnected = (n: number | null): string =>
+  n === null ? 'caselle collegate illimitate' : n === 1 ? '1 casella collegata' : `${n} caselle collegate`;
+const itCoverage = (n: number | null): string =>
+  n === null ? 'tutte le caselle che gestisci' : n === 1 ? '1 casella' : `${n} caselle`;
+
+const it: PaywallCopy = {
+  opening: {
+    first: {
+      inbox_cap: (n) => `Di recente hai raggiunto il limite del piano Free di ${itConnected(n)}.`,
+      action_cap: (actions) =>
+        `Di recente il tuo workspace ha usato le ${actions} azioni email del piano Free per questo mese.`,
+      unknown: 'Di recente hai raggiunto un limite del piano Free.',
+    },
+    later: {
+      inbox_cap: (n) => `Qualche giorno fa hai raggiunto il limite del piano Free di ${itConnected(n)}.`,
+      action_cap: (actions) =>
+        `Qualche giorno fa il tuo workspace ha usato le ${actions} azioni email mensili del piano Free.`,
+      unknown: 'Qualche giorno fa hai raggiunto un limite del piano Free.',
+    },
+  },
+  step1: {
+    subject: 'A cosa serve una seconda casella in MCPEmails',
+    title: 'A cosa serve una seconda casella',
+    changes:
+      "Ecco che cosa cambia con più di una. Il tuo agente raggiunge tutte le caselle che colleghi attraverso lo stesso collegamento, quindi in un'unica conversazione puoi chiedergli di controllare la casella di lavoro e quella personale per vedere che cosa aspetta ancora una risposta, di preparare le bozze di risposta in ciascuna e di mettere in ordine entrambe.",
+    prices: (personal, pro) =>
+      `${personal.name} costa ${personal.price} al mese per ${itConnected(personal.inboxes)}. ${pro.name} costa ${pro.price} al mese per ${itConnected(pro.inboxes)}. Nessuno dei due ha un limite mensile di azioni.`,
+    reply: "Se a fermarti è stato qualcos'altro, rispondi e raccontamelo. Leggo tutte le risposte.",
+    cta: 'Confronta i piani',
+  },
+  step2: {
+    subject: 'Un modo di usare due caselle con il tuo agente',
+    title: 'Un flusso di lavoro con due caselle',
+    intro:
+      "Ecco un modo concreto di usare due caselle. Mettiamo che una sia l'indirizzo della tua attività e l'altra sia la tua. In un'unica conversazione puoi chiedere al tuo agente di:",
+    steps: [
+      "1. Riassumere ciò che è arrivato nella casella dell'attività da venerdì e segnalare ciò che richiede la tua attenzione.",
+      "2. Preparare le bozze di risposta alle richieste di preventivo, da inviare dall'indirizzo dell'attività.",
+      "3. Programmarle per lunedì alle 8:00. L'invio programmato è incluso in tutti i piani, anche in Free.",
+      '4. Inoltrare le fatture alla tua casella personale, così le hai tutte in un unico posto.',
+    ],
+    coverage: (free, personal, pro) =>
+      `${free.name} copre ${itCoverage(free.inboxes)}. ${personal.name} (${personal.price} al mese) copre ${itCoverage(personal.inboxes)}, e ${pro.name} (${pro.price} al mese) copre ${itCoverage(pro.inboxes)}.`,
+    cta: 'Vedi i piani',
+  },
+  step3: {
+    subject: 'I piani di MCPEmails, fianco a fianco',
+    title: 'I piani, fianco a fianco',
+    intro: "Questa è l'ultima email di questa breve serie. Ecco i piani a confronto:",
+    free: (free, actions) =>
+      `${free.name}, ${free.price}: ${itConnected(free.inboxes)}, ${actions} azioni email al mese.`,
+    personal: (personal) =>
+      `${personal.name}, ${personal.price} al mese: ${itConnected(personal.inboxes)}, nessun limite mensile di azioni, assistenza prioritaria via email.`,
+    pro: (pro, _everythingIn, personalName) =>
+      `${pro.name}, ${pro.price} al mese: ${itConnected(pro.inboxes)}, tutto ciò che offre ${personalName}.`,
+    annual: (parts, saving) =>
+      `Se preferisci pagare una volta all'anno: ${parts.map((p) => `${p.name} costa ${p.price} all'anno`).join(' e ')}${
+        saving === null ? '' : `, cioè il ${saving}% in meno rispetto al pagamento mensile`
+      }.`,
+    pass: (personalName, price, endsOn) =>
+      `Se preferisci non abbonarti: ${personalName} per 3 mesi, un solo pagamento, ${price}. Nessun rinnovo. Se lo acquisti oggi, dura fino ${al(endsOn)}, poi il tuo account torna al piano Free.`,
+    everyPlan:
+      "L'invio programmato e l'attesa di approvazione sono inclusi in tutti i piani, anche in Free. Il tuo account Free resta com'è, qualunque cosa tu decida.",
+    cta: 'Confronta i piani',
+  },
+  notice: {
+    subject: 'Il tuo workspace MCPEmails ha raggiunto un limite del piano Free',
+    title: 'È stato raggiunto un limite del piano Free',
+    whatAction: (actions) =>
+      `Il tuo workspace ha usato le ${actions} azioni email che il piano Free include questo mese. Le azioni email vengono rifiutate finché il conteggio non si azzera il 1º del mese prossimo.`,
+    whatInbox: (n) =>
+      `Il tuo workspace ha raggiunto il limite del piano Free di ${itConnected(n)}, quindi non è stato possibile aggiungere un'altra casella.`,
+    whatUnknown: 'Il tuo workspace ha raggiunto un limite del piano Free.',
+    includes: (n, actions) =>
+      `Il piano Free include ${itConnected(n)} e ${actions} azioni email al mese. Sono inclusi anche l'invio programmato e l'attesa di approvazione.`,
+    nothingDeleted: 'Non è stato eliminato nulla, e tutto il resto del tuo account funziona come prima.',
+    inboxesLabel: 'Le tue caselle collegate',
+    usageLabel: 'Utilizzo di questo mese',
+    plansLabel: 'Che cosa include ogni piano',
+    ctaUsage: 'Vedi il tuo utilizzo',
+    ctaInboxes: 'Gestisci le tue caselle',
+    footer: 'Questo è un avviso una tantum sul tuo workspace.',
+  },
+  reset: {
+    subject: 'Le tue azioni email del piano Free si sono azzerate',
+    lead: (actions, resetOn) =>
+      `Il conteggio delle ${actions} azioni email del piano Free del tuo workspace è ripartito da zero ${il(resetOn)}.`,
+    lastMonth: (days) =>
+      `Il mese scorso il workspace ha raggiunto il limite, e le azioni email sono state rifiutate per ${days} ${days === 1 ? 'giorno' : 'giorni'}.`,
+    usageLine: 'Il conteggio di questo mese è nella pagina Utilizzo:',
+    upgradeLine: (monthly) => `Personal rimuove il limite mensile per ${monthly} al mese.`,
+    cta: 'Vedi la pagina Utilizzo',
+    noticeFooter: 'Questo è un avviso mensile sul tuo workspace.',
+  },
+};
+
+const COPY: Record<EmailLocale, PaywallCopy> = { en, nb, de, pt, ja, es, fr, it };
 
 export function paywallCopy(locale: EmailLocale): PaywallCopy {
   return COPY[locale] ?? en;

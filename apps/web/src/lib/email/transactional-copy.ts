@@ -10,7 +10,7 @@
  * The invite wording follows messages/<locale>/auth.json (`invite`), the page
  * the link in that email opens, so the email and the page say the same thing.
  *
- * RULES. Plain and short. German Sie, French vous, Spanish tu. No em dashes,
+ * RULES. Plain and short. German Sie, French vous, Spanish and Italian tu. No em dashes,
  * no angle brackets: where a composer sets a name in bold it wraps the value
  * itself, the sentence here is plain text. Plan names arrive already resolved
  * (never a slug); no amounts, no durations other than the ones the English
@@ -18,6 +18,7 @@
  */
 
 import type { EmailLocale } from '@/lib/email/email-locale';
+import { al } from '@/lib/email/italian-dates';
 
 export interface TransactionalCopy {
   lang: string;
@@ -407,7 +408,57 @@ const ja: TransactionalCopy = {
   },
 };
 
-const COPY: Record<EmailLocale, TransactionalCopy> = { en, nb, de, pt, ja, es, fr };
+const it: TransactionalCopy = {
+  lang: 'it',
+  colon: ': ',
+  stop: '.',
+  referral: {
+    subjectEarned: 'Hai ottenuto un mese gratis di MCPEmails',
+    subjectFriend: 'Il tuo secondo mese di MCPEmails lo offriamo noi',
+    friendIsCustomer: 'Un amico che hai invitato ora è cliente di MCPEmails.',
+    creditAdded: (plan) =>
+      `Abbiamo aggiunto al tuo account un mese di ${plan} come credito. Verrà usato sulla tua prossima fattura.`,
+    thanksForJoining: "Grazie per la tua iscrizione tramite l'invito di un amico.",
+    friendCredit: (plan) =>
+      `Abbiamo aggiunto un mese di ${plan} come credito, che verrà usato sulla tua prossima fattura.`,
+    personalOn: (until) => `Abbiamo attivato per te un mese di Personal, fino ${al(until)}.`,
+    cta: 'Apri la dashboard',
+    footer: (address) => `Hai domande? Rispondi a questa email o scrivi a ${address}.`,
+  },
+  invite: {
+    subject: (workspace) => `Hai ricevuto un invito a entrare in ${workspace} su MCPEmails`,
+    titleTag: (workspace) => `Hai ricevuto un invito a ${workspace}`,
+    heading: 'Hai ricevuto un invito',
+    body: (inviter, workspace, role) =>
+      `${inviter} ti ha invitato a entrare in ${workspace} su MCPEmails con il ruolo di ${role}.`,
+    textBody: (inviter, role) => `${inviter} ti ha invitato con il ruolo di ${role}.`,
+    acceptHere: "Accetta l'invito qui:",
+    cta: "Accetta l'invito →",
+    copyLink: 'Oppure copia questo link nel browser:',
+    expires: 'Questo invito scade tra 7 giorni.',
+    ignore: 'Se non ti aspettavi questa email, puoi ignorarla senza problemi.',
+    roles: { admin: 'Amministratore', member: 'Membro', viewer: 'Visualizzatore' },
+  },
+  webhook: {
+    subject: 'Un webhook di MCPEmails è stato disattivato',
+    failed: (host, workspace) =>
+      `Le consegne verso ${host}, per il tuo webhook nel workspace ${workspace}, continuavano a fallire, quindi MCPEmails ha disattivato il webhook.`,
+    check:
+      "Finché è disattivato, la nuova posta non gli viene inviata. Controlla che l'endpoint risponda con uno stato 2xx, invia un evento di prova dalla dashboard, poi riattiva il webhook",
+    link: 'Apri Chiavi API e webhook',
+    yourEndpoint: 'il tuo endpoint',
+  },
+  sendAs: {
+    subject: (code) => `${code} è il tuo codice di verifica MCPEmails`,
+    asked: (alias, mailbox) =>
+      `Qualcuno ha chiesto di inviare email come ${alias} dalla casella ${mailbox} su MCPEmails.`,
+    yourCode: 'Il tuo codice',
+    enter: 'Inseriscilo nella dashboard per completare. Scade tra 15 minuti.',
+    notYou: "Se non l'hai chiesto tu, ignora questa email. Non cambia nulla finché il codice non viene inserito.",
+  },
+};
+
+const COPY: Record<EmailLocale, TransactionalCopy> = { en, nb, de, pt, ja, es, fr, it };
 
 export function transactionalCopy(locale: EmailLocale): TransactionalCopy {
   return COPY[locale] ?? en;

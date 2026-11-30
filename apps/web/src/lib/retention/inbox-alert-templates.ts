@@ -13,7 +13,7 @@
  * and, when one exists, the provider's connect guide. Never an error string
  * from the provider and never a credential.
  *
- * LOCALES. en, nb, de, pt, ja, es, fr, zh, chosen from
+ * LOCALES. en, nb, de, pt, ja, es, fr, zh, it, chosen from
  * workspaces.acquisition_locale with en as the fallback, the same set and the
  * same resolver as the activation help emails. Every locale except en needs a
  * native read before the first live send.
@@ -23,6 +23,7 @@
  */
 
 import { helpLocale, type HelpLocale } from '@/lib/email/activation-help-templates';
+import { dal } from '@/lib/email/italian-dates';
 import { POSTAL_ADDRESS_LINE } from '@/lib/email/legal';
 import { guideUrl } from '@/lib/retention/inbox-alert';
 
@@ -42,6 +43,8 @@ interface Copy {
   help: string;
   signoff: string;
 }
+
+const capitalise = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 const COPY: Record<AlertLocale, Copy> = {
   en: {
@@ -163,6 +166,21 @@ const COPY: Record<AlertLocale, Copy> = {
     help: '如果重新连接不成功，请直接回复此邮件，我们会帮助您。',
     signoff: 'MCPEmails',
   },
+  it: {
+    subject1: (a) => `La tua casella ${a} va ricollegata`,
+    subject2: (a) => `Promemoria: ${a} è ancora scollegata`,
+    hi: 'Ciao,',
+    lead1: (a, p, d) =>
+      `MCPEmails non riesce più ad accedere a ${a} (${p}). ${capitalise(dal(d))} l'accesso viene rifiutato, quindi la tua app AI non può leggere, scrivere bozze o inviare da questa casella.`,
+    lead2: (a, p, d) =>
+      `${a} (${p}) non è ancora collegata a MCPEmails. La tua app AI non può usarla ${dal(d)}.`,
+    why: 'Di solito succede quando la password della casella è stata cambiata, una password per le app è stata revocata o il token di accesso è scaduto.',
+    action: 'Ricollegala dalla dashboard. Ci vuole circa un minuto:',
+    button: 'Ricollega la casella',
+    guide: (p) => `Guida passo passo per ${p}:`,
+    help: 'Se non riesci a ricollegarla, rispondi a questa email e ti aiutiamo.',
+    signoff: 'MCPEmails',
+  },
 };
 
 /** Exported for the tests, which check every locale for banned wording. */
@@ -171,7 +189,7 @@ export function alertCopy(locale: AlertLocale): Copy {
 }
 
 const DATE_LOCALES: Record<AlertLocale, string> = {
-  en: 'en-GB', nb: 'nb-NO', de: 'de-DE', pt: 'pt-BR', ja: 'ja-JP', es: 'es-ES', fr: 'fr-FR', zh: 'zh-CN',
+  en: 'en-GB', nb: 'nb-NO', de: 'de-DE', pt: 'pt-BR', ja: 'ja-JP', es: 'es-ES', fr: 'fr-FR', zh: 'zh-CN', it: 'it-IT',
 };
 
 /** The break date, day precision, in UTC (we do not know the reader's zone). */

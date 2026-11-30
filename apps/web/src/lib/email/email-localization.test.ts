@@ -307,17 +307,17 @@ for (const locale of EMAIL_LOCALES) {
         assert.doesNotMatch(part, /[—–]/, `${where}: em or en dash`);
         assert.doesNotMatch(part, /MCP Emails|MCPemails|Mcpemails|McpEmails|mcp emails/, `${where}: brand spelling`);
         // The refund and withdrawal window is 14 days. Nothing says 30 days, in any language.
-        assert.doesNotMatch(part, /\b30[\s-]*(days?|Tagen?|jours?|d[ií]as?|dager?)\b|30\s*日/i, `${where}: a 30-day claim`);
+        assert.doesNotMatch(part, /\b30[\s-]*(days?|Tagen?|jours?|d[ií]as?|dager?|giorni)\b|30\s*日/i, `${where}: a 30-day claim`);
       }
       // No angle bracket in any string: not in the subject, not in the text
       // body, and none escaped into the HTML.
       assert.doesNotMatch(mail.subject, /[<>]/, `${where}: angle bracket in the subject`);
       assert.doesNotMatch(mail.text, /[<>]/, `${where}: angle bracket in the text body`);
       assert.doesNotMatch(mail.html, /&lt;|&gt;/, `${where}: an escaped angle bracket in the HTML`);
-      // Never a raw plan slug. (`solo` is also the Spanish word for "only".)
+      // Never a raw plan slug. (`solo` is also the Spanish and Italian word for "only".)
       const words = wordsOf(mail.text);
       assert.doesNotMatch(words, /personal_month|pro_month|solo_month|personal_pass|billing_switch/, `${where}: raw slug`);
-      if (locale !== 'es') assert.doesNotMatch(`${mail.subject} ${words}`, /\bsolo\b/i, `${where}: the Pro plan's slug`);
+      if (locale !== 'es' && locale !== 'it') assert.doesNotMatch(`${mail.subject} ${words}`, /\bsolo\b/i, `${where}: the Pro plan's slug`);
       // The document says which language it is in. (The webhook notice is three
       // bare paragraphs, with no document around them.)
       if (!mail.id.startsWith('webhook')) {
@@ -345,8 +345,16 @@ for (const locale of TRANSLATED) {
   });
 }
 
+test('it: no article or preposition stands unelided in front of 8 or 11', () => {
+  for (const mail of renderAll('it')) {
+    for (const part of [mail.subject, mail.text, visibleHtml(mail.html)]) {
+      assert.doesNotMatch(part, /\b(il|al|del|dal|nel|sul) (8|11)\b/i, `it ${mail.id}: "il 8" must be "l'8"`);
+    }
+  }
+});
+
 test('the Free plan is called what the pricing page calls it', () => {
-  const pricingName: Record<Locale, string> = { en: 'Free', de: 'Free', pt: 'Free', ja: 'Free', fr: 'Gratuit', es: 'Gratis', nb: 'Gratis' };
+  const pricingName: Record<Locale, string> = { en: 'Free', de: 'Free', pt: 'Free', ja: 'Free', fr: 'Gratuit', es: 'Gratis', nb: 'Gratis', it: 'Free' };
   for (const locale of EMAIL_LOCALES) {
     const step3 = composePaywallFollowup({ step: 3, paywallKind: 'unknown', unsubscribeToken: 'tok', locale });
     assert.ok(step3);
@@ -363,12 +371,15 @@ test('amounts and dates are written for the reader, not for an English reader', 
   assert.ok(dunning('de').body.includes('$86,40'));
   assert.ok(dunning('fr').body.includes('86,40 $'));
   assert.ok(dunning('ja').body.includes('$86.40'));
+  assert.ok(dunning('it').body.includes('$86,40'));
 
   const ending = (locale: Locale) => composeBillingEmail('plan_ending_5d', { ...billingBase, planId: 'personal', locale })!;
   assert.ok(ending('en').subject.includes('8 December 2026'));
   assert.ok(ending('de').subject.includes('8. Dezember 2026'));
   assert.ok(ending('es').subject.includes('8 de diciembre de 2026'));
   assert.ok(ending('ja').subject.includes('2026年12月8日'));
+  // Italian elides the article in front of 8: "termina l'8 dicembre".
+  assert.ok(ending('it').subject.includes("termina l'8 dicembre 2026"));
 
   // The usage notices print the reset day. English keeps the ISO day it has
   // always printed; every other language gets a written date.
@@ -376,6 +387,7 @@ test('amounts and dates are written for the reader, not for an English reader', 
   assert.ok(limit('en').subject.includes('2026-12-01'));
   assert.ok(limit('fr').subject.includes('1er décembre 2026'));
   assert.ok(limit('nb').subject.includes('1. desember 2026'));
+  assert.ok(limit('it').subject.includes('fino al 1º dicembre 2026'));
   for (const locale of TRANSLATED) {
     assert.doesNotMatch(limit(locale).body, /2026-12-01/, `${locale}: an ISO date in a sentence`);
     // The numbers are the ones that were counted, in every language.
@@ -386,7 +398,7 @@ test('amounts and dates are written for the reader, not for an English reader', 
 test('an unknown or missing locale composes the English email, byte for byte', () => {
   const payload: Payload = { ...billingBase, planId: 'personal' };
   const english = composeBillingEmail('cancel_ask', payload)!;
-  for (const locale of [undefined, null, '', 'zh', 'zh-CN', 'it', 'xx']) {
+  for (const locale of [undefined, null, '', 'zh', 'zh-CN', 'sv', 'xx']) {
     const mail = composeBillingEmail('cancel_ask', { ...payload, locale })!;
     assert.equal(mail.subject, english.subject, `locale ${String(locale)}`);
     assert.equal(mail.body.replace(/([?&]t=)[^&\s]+/g, '$1T'), english.body.replace(/([?&]t=)[^&\s]+/g, '$1T'));

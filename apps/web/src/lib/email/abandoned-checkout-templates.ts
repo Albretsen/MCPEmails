@@ -14,7 +14,7 @@
  * checkout page the link opens shows the right one. The 14-day refund sentence
  * matches the pricing FAQ in each language.
  *
- * LOCALES. en, nb, es, fr, de, pt, ja. zh is frozen (src/i18n/locale-policy.mjs) and
+ * LOCALES. en, nb, es, fr, de, pt, ja, it. zh is frozen (src/i18n/locale-policy.mjs) and
  * renders English, as a missing zh message key would. German uses formal Sie,
  * like the German checkout text.
  *
@@ -28,7 +28,7 @@ import { POSTAL_ADDRESS_LINE } from '@/lib/email/legal';
 
 export const ABANDONED_CHECKOUT_CATEGORY = 'lifecycle' as const;
 
-export const REMINDER_LOCALES = ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'] as const;
+export const REMINDER_LOCALES = ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it'] as const;
 export type ReminderLocale = (typeof REMINDER_LOCALES)[number];
 
 /** Any app locale (or junk) to a locale this email has copy for. */
@@ -178,6 +178,23 @@ const COPY: Record<ReminderLocale, Copy> = {
     unsubscribeLink: 'このメールの配信を停止する',
     notAffected: '請求とアカウントに関するお知らせは引き続き届きます。',
     textUnsubscribe: '配信停止',
+  },
+  it: {
+    lang: 'it',
+    greeting: 'Ciao,',
+    subject: (plan) => `Il tuo acquisto di MCPEmails ${plan}`,
+    title: (plan) => `Il tuo acquisto di ${plan}`,
+    intro: (plan, interval) =>
+      `Hai iniziato ad acquistare MCPEmails ${plan}, con fatturazione ${interval === 'year' ? 'annuale' : 'mensile'}, ma non hai completato il pagamento. Se lo vuoi ancora, il pulsante qui sotto apre una nuova pagina di pagamento per lo stesso piano.`,
+    help: 'Se qualcosa ti ha fermato, per esempio un dubbio sul piano o un pagamento non andato a buon fine, rispondi e raccontamelo. Leggo tutte le risposte.',
+    refund: 'Se il primo addebito non è quello che ti aspettavi, scrivici entro 14 giorni e lo rimborsiamo per intero.',
+    cta: 'Vai al pagamento',
+    footerNote: 'Le risposte arrivano direttamente a me, non a una coda di ticket.',
+    unsubscribeReason: 'Ricevi questa email perché al momento della registrazione hai chiesto consigli sul prodotto e offerte.',
+    softOptInReason: 'Ricevi questa email perché hai iniziato un acquisto dal tuo account MCPEmails.',
+    unsubscribeLink: "Annulla l'iscrizione a queste email",
+    notAffected: "Gli avvisi di fatturazione e sull'account non cambiano.",
+    textUnsubscribe: "Annulla l'iscrizione",
   },
 };
 

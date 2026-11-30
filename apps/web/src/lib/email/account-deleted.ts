@@ -12,10 +12,10 @@
  * and no lifecycle suppression applies (the person asked for this action).
  * createResend() keeps it inside EMAIL_RECIPIENT_ALLOWLIST off production.
  *
- * LOCALES. en, nb, de, pt, ja, es, fr, zh, the set the activation help emails use.
+ * LOCALES. en, nb, de, pt, ja, es, fr, zh, it, the set the activation help emails use.
  * The dashboard sends its interface locale with the request; otherwise the
  * landing-page locale of the user's workspace is used, then en. German uses
- * formal Sie, French vous, Spanish tu, as the rest of the site does. Every
+ * formal Sie, French vous, Spanish and Italian tu, as the rest of the site does. Every
  * locale except en needs a native read.
  *
  * ENV.
@@ -25,10 +25,11 @@
  *
  * STYLE. Plain, short. No em dashes, no angle brackets in copy.
  */
+import { il } from '@/lib/email/italian-dates';
 import { createResend } from '@/lib/email/resend';
 import { SUPPORT_FROM, SUPPORT_INBOX } from '@/lib/support/emails';
 
-export const ACCOUNT_DELETED_LOCALES = ['en', 'nb', 'de', 'pt', 'ja', 'es', 'fr', 'zh'] as const;
+export const ACCOUNT_DELETED_LOCALES = ['en', 'nb', 'de', 'pt', 'ja', 'es', 'fr', 'zh', 'it'] as const;
 export type AccountDeletedLocale = (typeof ACCOUNT_DELETED_LOCALES)[number];
 
 /** Days after deletion by which the remaining records are erased. */
@@ -51,6 +52,7 @@ const DATE_LOCALE: Record<AccountDeletedLocale, string> = {
   es: 'es-ES',
   fr: 'fr-FR',
   zh: 'zh-CN',
+  it: 'it-IT',
 };
 
 interface Copy {
@@ -142,11 +144,11 @@ const COPY: Record<AccountDeletedLocale, Copy> = {
     greeting: 'Bonjour,',
     deleted: (email, date) => `Votre compte MCPEmails (${email}) a été supprimé le ${date}.`,
     immediate:
-      'Nous avons déjà supprimé les mots de passe et jetons enregistrés de vos boîtes connectées, révoqué vos clés API et les connexions aux apps d’IA, annulé les e-mails programmés en attente, résilié tout abonnement et, pour les boîtes Gmail connectées avec la connexion Google, demandé à Google de retirer notre accès.',
+      "Nous avons déjà supprimé les mots de passe et jetons enregistrés de vos boîtes connectées, révoqué vos clés API et les connexions aux apps d'IA, annulé les e-mails programmés en attente, résilié tout abonnement et, pour les boîtes Gmail connectées avec la connexion Google, demandé à Google de retirer notre accès.",
     rest: (date) =>
-      `Le reste des données de votre compte, dont les réglages des espaces de travail et des boîtes, le journal d’activité et votre historique d’envoi, sera effacé d’ici le ${date}. Il ne pourra plus être restauré ensuite.`,
-    payments: 'Les factures et les justificatifs de paiement sont conservés par notre prestataire de paiement, Stripe, comme l’exige le droit comptable.',
-    notYou: (support) => `Si vous n’êtes pas à l’origine de cette demande, répondez à cet e-mail ou écrivez à ${support}.`,
+      `Le reste des données de votre compte, dont les réglages des espaces de travail et des boîtes, le journal d'activité et votre historique d'envoi, sera effacé d'ici le ${date}. Il ne pourra plus être restauré ensuite.`,
+    payments: "Les factures et les justificatifs de paiement sont conservés par notre prestataire de paiement, Stripe, comme l'exige le droit comptable.",
+    notYou: (support) => `Si vous n'êtes pas à l'origine de cette demande, répondez à cet e-mail ou écrivez à ${support}.`,
     signoff: 'MCPEmails',
   },
   zh: {
@@ -158,6 +160,18 @@ const COPY: Record<AccountDeletedLocale, Copy> = {
     rest: (date) => `其余账户数据，包括工作区和收件箱设置、活动日志以及发送记录，将在 ${date} 之前清除，之后无法恢复。`,
     payments: '发票和付款记录由我们的支付服务商 Stripe 按会计法规要求保存。',
     notYou: (support) => `如果这不是你本人的操作，请回复此邮件或写信至 ${support}。`,
+    signoff: 'MCPEmails',
+  },
+  it: {
+    subject: 'Il tuo account MCPEmails è stato eliminato',
+    greeting: 'Ciao,',
+    deleted: (email, date) => `Il tuo account MCPEmails (${email}) è stato eliminato ${il(date)}.`,
+    immediate:
+      "Abbiamo già eliminato le password e i token salvati delle tue caselle collegate, revocato le tue chiavi API e i collegamenti con le app AI, annullato le email programmate ancora in attesa di invio, disdetto l'eventuale abbonamento e, per le caselle Gmail collegate con l'accesso Google, chiesto a Google di revocare il nostro accesso.",
+    rest: (date) =>
+      `Il resto dei dati del tuo account, comprese le impostazioni dei workspace e delle caselle, il registro delle attività e la cronologia degli invii, verrà cancellato entro ${il(date)}. Dopo quella data non potrà essere ripristinato.`,
+    payments: 'Le fatture e i dati di pagamento sono conservati dal nostro fornitore di servizi di pagamento, Stripe, come richiede la normativa contabile.',
+    notYou: (support) => `Se non l'hai richiesto tu, rispondi a questa email o scrivi a ${support}.`,
     signoff: 'MCPEmails',
   },
 };
