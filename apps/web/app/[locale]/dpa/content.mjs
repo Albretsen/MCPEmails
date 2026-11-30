@@ -22,8 +22,8 @@
 // Block types: { p }, { table: { head, rows } }, { ol: [{ label, text }] },
 // { h3 }.
 
-export const DPA_VERSION = '2026-11-01';
-export const DPA_EFFECTIVE = 'Effective 1 November 2026';
+export const DPA_VERSION = '2026-11-16';
+export const DPA_EFFECTIVE = 'Effective 16 November 2026';
 export const DPA_PDF_PATH = `/legal/mcpemails-dpa-${DPA_VERSION}.pdf`;
 
 export const DPA_DOCUMENT = {
@@ -242,6 +242,10 @@ export const DPA_DOCUMENT = {
               text: 'Each subprocessor is bound by a written data processing agreement with duties no weaker than this DPA. MCPEmails remains fully liable to the Customer for its subprocessors.',
             },
             {
+              label: 'Transfer safeguards.',
+              text: 'Supabase and Vercel receive data outside the EEA. Their data processing agreements incorporate the EU Standard Contractual Clauses and, for data subject to the UK GDPR, the UK Information Commissioner\'s International Data Transfer Addendum (version B1.0) to those clauses: Supabase in Schedule 2, paragraph 2 of its agreement, and Vercel in Schedules 3 and 5 of its agreement. Section 6 sets out the transfers in full.',
+            },
+            {
               label: 'Changes.',
               text: 'MCPEmails will email the account owner at least 30 days before adding or replacing a subprocessor, and will update this list. The Customer may object on reasonable data protection grounds within that period. If the objection cannot be resolved, the Customer may end the service before the change and get a pro-rata refund of prepaid fees for the unused period.',
             },
@@ -260,7 +264,7 @@ export const DPA_DOCUMENT = {
           ol: [
             {
               label: 'Mechanism.',
-              text: 'Transfers to Supabase Pte. Ltd. and Vercel Inc. are covered by the Standard Contractual Clauses adopted by Commission Implementing Decision (EU) 2021/914 (Module Three, processor to processor), incorporated in each subprocessor\'s data processing agreement. Where a recipient is certified under the EU-US Data Privacy Framework, that also applies.',
+              text: 'Transfers to Supabase Pte. Ltd. and Vercel Inc. are covered by the Standard Contractual Clauses adopted by Commission Implementing Decision (EU) 2021/914 (Module Three, processor to processor), incorporated in each subprocessor\'s data processing agreement. Where a recipient is certified under the EU-US Data Privacy Framework, that also applies. For data subject to the UK GDPR, the same clauses apply together with the UK Information Commissioner\'s International Data Transfer Addendum (version B1.0), which both subprocessors\' agreements incorporate. The United Kingdom treats Norway, as part of the EEA, as adequate, so these addenda cover the onward transfers outside the EEA.',
             },
             {
               label: 'Supplementary measures.',
@@ -521,7 +525,7 @@ const nb = {
   meta: {
     title: 'Databehandleravtale',
     description:
-      'Databehandleravtalen for MCPEmails (GDPR artikkel 28, med vedlegg for POPIA): hva vi behandler, underleverandører, overføringer, varsling av brudd og lagringstid.',
+      'Databehandleravtalen for MCPEmails (GDPR artikkel 28, med vedlegg for POPIA): hva vi behandler, underleverandører, overføringer, bruddvarsling og lagringstid.',
   },
   eyebrow: 'Juridisk',
   notice:
@@ -533,7 +537,7 @@ const es = {
   meta: {
     title: 'Acuerdo de tratamiento de datos',
     description:
-      'El acuerdo de tratamiento de datos de MCPEmails (artículo 28 del RGPD, con un anexo sobre POPIA): qué tratamos, subencargados, transferencias, aviso de brechas y conservación.',
+      'El acuerdo de tratamiento de datos de MCPEmails (art. 28 del RGPD, con anexo POPIA): qué tratamos, subencargados, transferencias, brechas y conservación.',
   },
   eyebrow: 'Legal',
   notice:
@@ -545,7 +549,7 @@ const fr = {
   meta: {
     title: 'Accord de traitement des données',
     description:
-      "L'accord de traitement des données de MCPEmails (article 28 du RGPD, avec une annexe POPIA) : données traitées, sous-traitants ultérieurs, transferts, notification des violations et conservation.",
+      "L'accord de traitement des données MCPEmails (article 28 du RGPD, annexe POPIA) : données traitées, sous-traitants, transferts, violations, conservation.",
   },
   eyebrow: 'Mentions légales',
   notice:
@@ -557,7 +561,7 @@ const de = {
   meta: {
     title: 'Auftragsverarbeitungsvertrag',
     description:
-      'Der Auftragsverarbeitungsvertrag von MCPEmails (Art. 28 DSGVO, mit einem Anhang zu POPIA): was wir verarbeiten, Unterauftragsverarbeiter, Übermittlungen, Meldung von Datenpannen und Speicherdauer.',
+      'Der Auftragsverarbeitungsvertrag von MCPEmails (Art. 28 DSGVO): was wir verarbeiten, Unterauftragsverarbeiter, Übermittlungen, Datenpannen und Speicherdauer.',
   },
   eyebrow: 'Rechtliches',
   notice:
@@ -580,7 +584,7 @@ const pt = {
   meta: {
     title: 'Acordo de processamento de dados',
     description:
-      'O acordo de processamento de dados da MCPEmails (artigo 28 do GDPR, com um anexo sobre a POPIA): o que processamos, suboperadores, transferências, aviso de incidentes e retenção.',
+      'O acordo de processamento de dados da MCPEmails (artigo 28 do GDPR, com anexo POPIA): o que processamos, suboperadores, transferências, incidentes e retenção.',
   },
   eyebrow: 'Jurídico',
   notice:
@@ -599,7 +603,19 @@ const ja = {
   pdf: 'PDFをダウンロード',
 };
 
-export const DPA_PAGE_COPY = { en, nb, es, fr, de, zh, pt, ja };
+const it = {
+  meta: {
+    title: 'Accordo sul trattamento dei dati',
+    description:
+      "Il DPA di MCPEmails (art. 28 GDPR, con allegato POPIA): che cosa trattiamo, sub-responsabili, trasferimenti, notifica delle violazioni e conservazione.",
+  },
+  eyebrow: 'Note legali',
+  notice:
+    'Per ora questo accordo è disponibile solo in inglese. La versione inglese è quella vincolante; le traduzioni potrebbero essere pubblicate in seguito.',
+  pdf: 'Scarica il PDF',
+};
+
+export const DPA_PAGE_COPY = { en, nb, es, fr, de, zh, pt, ja, it };
 
 export function dpaPageCopy(locale) {
   return DPA_PAGE_COPY[locale] ?? en;

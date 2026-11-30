@@ -63,7 +63,7 @@ export const SOURCES = new Set([
   'other',
 ]);
 export const LANDINGS = new Set(['home', 'blog', 'provider', 'docs', 'pricing', 'other']);
-export const LOCALES = new Set(['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja']);
+export const LOCALES = new Set(['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja', 'it']);
 export const UTM_MEDIA = new Set([
   'organic', 'paid_search', 'social', 'email', 'referral', 'affiliate', 'display', 'directory', 'other',
 ]);
@@ -136,7 +136,7 @@ export function sourceFromHost(hostname) {
 }
 
 export function localeAndPath(pathname) {
-  const match = pathname.match(/^\/(nb|es|fr|zh|de|pt|ja)(?=\/|$)/);
+  const match = pathname.match(/^\/(nb|es|fr|zh|de|pt|ja|it)(?=\/|$)/);
   const locale = match?.[1] ?? 'en';
   const path = pathname.slice(match?.[0].length ?? 0) || '/';
   return { locale, path };
@@ -175,6 +175,11 @@ export function safeLandingPath(pathname) {
   if (path === '/') return '/';
   if (/^\/blog\/[a-z0-9-]+\/?$/.test(path)) return path.replace(/\/$/, '');
   if (/^\/connect\/[a-z0-9-]+\/?$/.test(path)) return path.replace(/\/$/, '');
+  // Per-assistant guides (/connect/yahoo/claude) count toward their provider
+  // page: the stored shape stays /connect/<slug>, which the database CHECK
+  // constraint already accepts.
+  const guide = path.match(/^(\/connect\/[a-z0-9-]+)\/(?:claude|chatgpt)\/?$/);
+  if (guide) return guide[1];
   if (/^\/docs(?:\/[a-z0-9-]+)*\/?$/.test(path)) return path.replace(/\/$/, '');
   if (/^\/for\/[a-z0-9-]+\/?$/.test(path)) return path.replace(/\/$/, '');
   const bare = path.replace(/\/$/, '');

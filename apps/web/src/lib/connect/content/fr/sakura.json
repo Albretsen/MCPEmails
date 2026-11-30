@@ -1,0 +1,88 @@
+{
+  "_sources": [
+    "https://help.sakura.ad.jp/mail/2114/"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Le mot de passe défini à la création de l'adresse e-mail dans le panneau de contrôle de Sakura",
+    "helpUrl": "https://help.sakura.ad.jp/mail/2114/",
+    "usernameForm": "L'adresse e-mail elle-même. L'aide de Sakura indique que l'adresse e-mail est aussi le nom de compte pour l'envoi et la réception.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Sakura Internet Mail dans Claude : IMAP sur votre 初期ドメイン",
+    "description": "Connectez さくらのレンタルサーバ ou さくらのメールボックス à Claude ou tout client MCP. Le serveur est votre 初期ドメイン (〇〇.sakura.ne.jp), port 993."
+  },
+  "hero": {
+    "eyebrow": "Sakura Internet + IA",
+    "titleLine1": "Connectez la messagerie Sakura Internet à Claude,",
+    "titleLine2": "Cursor, ChatGPT, tout client MCP",
+    "lead": "Offrez à votre agent IA la boîte que vous hébergez chez Sakura Internet. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier en IMAP, que l'adresse soit sur votre propre domaine ou sur un nom en sakura.ne.jp.",
+    "answer": "Claude ne peut pas accéder seul à une boîte Sakura Internet. MCPEmails est un serveur MCP hébergé qui la connecte en IMAP sur le port 993, en s'authentifiant avec l'adresse e-mail et son mot de passe, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. Sakura n'a pas de serveur de messagerie commun à tout le monde. Pour la réception comme pour l'envoi, le nom du serveur est votre 初期ドメイン, le nom 〇〇.sakura.ne.jp que vous avez choisi lors de votre demande, et cela vaut que l'adresse e-mail soit sur ce nom ou sur votre propre domaine. Les réglages sont les mêmes pour さくらのレンタルサーバ et さくらのメールボックス. Une boîte est gratuite, pour toujours.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "Mot de passe de l'adresse e-mail, votre 初期ドメイン comme serveur",
+    "meta2": "E-mails récupérés en direct, jamais stockés"
+  },
+  "method": {
+    "title": "Comment la messagerie Sakura Internet se connecte : le 初期ドメイン est le serveur de messagerie",
+    "body": "La page d'aide de Sakura donne un seul nom pour le serveur de réception et le serveur d'envoi : le <b>初期ドメイン</b>, noté 〇〇.sakura.ne.jp. C'est le nom de domaine que vous avez saisi vous-même lors de votre demande, et il est indiqué dans l'e-mail <b>ログイン情報と仮登録完了のお知らせ</b> ou <b>登録完了のお知らせ</b>. L'IMAP chiffré (IMAP4S) est sur le port 993, et l'envoi sur le port 587, ou 465 quand vous utilisez SMTPS (SMTP over SSL). Le nom de compte est l'adresse e-mail et le mot de passe est celui défini à la création de l'adresse. Si vous ne le connaissez pas, Sakura vous dit de définir un nouveau mot de passe mail. L'envoi exige l'authentification SMTP. La page couvre les offres ライト, スタンダード, プレミアム, ビジネス, ビジネスプロ et マネージド, ainsi que メールボックス et ビジネスメール."
+  },
+  "setup": [
+    {
+      "h": "Créez votre compte MCPEmails gratuit",
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte pour toujours et ne demande aucune carte bancaire. Gardez la page ouverte ; le côté Sakura Internet prend quelques minutes."
+    },
+    {
+      "h": "Retrouvez votre 初期ドメイン et le mot de passe mail",
+      "p": "Ouvrez l'e-mail <b>ログイン情報と仮登録完了のお知らせ</b> ou <b>登録完了のお知らせ</b> de Sakura Internet et notez le <b>初期ドメイン</b>, le nom qui se termine par sakura.ne.jp. Ayez aussi sous la main le mot de passe de l'adresse e-mail. Si vous ne le connaissez pas, définissez-en un nouveau dans le panneau de contrôle."
+    },
+    {
+      "h": "Saisissez l'adresse, le mot de passe et le 初期ドメイン dans MCPEmails",
+      "p": "Choisissez IMAP / SMTP et saisissez l'adresse e-mail et son mot de passe. Tapez le 初期ドメイン comme serveur IMAP et comme serveur SMTP, avec le port 993 pour IMAP et le port 465 pour SMTP."
+    },
+    {
+      "h": "Collez l'URL MCP dans votre client IA",
+      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier Sakura Internet."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Avec le chiffrement, le nom du serveur doit être le 初期ドメイン",
+      "p": "Dans le tableau de réglages de Sakura, votre propre domaine n'est admis comme nom de serveur que si la connexion n'est pas chiffrée. La connexion SSL/TLS que MCPEmails utilise a besoin du <b>初期ドメイン</b>. Sakura indique aussi que lorsque le serveur d'envoi et de réception est réglé sur autre chose que le 初期ドメイン, certains logiciels de messagerie peuvent afficher un avertissement proposant d'ajouter une exception de sécurité. Votre adresse e-mail peut rester sur votre propre domaine. Seul le champ du serveur reçoit le nom en sakura.ne.jp."
+    },
+    {
+      "h": "Les dossiers sont créés sous INBOX",
+      "p": "Les réglages IMAP de Sakura donnent <code>INBOX</code> comme <b>IMAPパス接頭辞</b>, ce qui signifie que les dossiers sont stockés sous la boîte de réception sur le serveur. Sakura ajoute que si le courrier ne se synchronise pas avec INBOX saisi, il faut le retirer et réessayer. Quand vous demandez à un agent de classer du courrier, donnez-lui le nom du dossier exactement tel que votre logiciel de messagerie l'affiche."
+    }
+  ],
+  "limits": [
+    "Le nom du serveur diffère d'un contrat à l'autre, il n'est donc pas rempli automatiquement. Retrouvez le 初期ドメイン dans l'e-mail d'inscription de Sakura Internet.",
+    "Il n'y a ni mot de passe d'application ni OAuth : l'identifiant enregistré est donc le mot de passe mail. Le changer dans le panneau de contrôle déconnecte la boîte jusqu'à ce que vous saisissiez le nouveau."
+  ],
+  "faq": [
+    {
+      "q": "Claude fonctionne-t-il avec la messagerie Sakura Internet ?",
+      "a": "Pas seul. Claude n'a pas de connecteur Sakura Internet intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude un accès en lecture, recherche, envoi, réponse, transfert, planification et organisation, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+    },
+    {
+      "q": "Quels sont les réglages IMAP et SMTP de Sakura Internet ?",
+      "a": "Les deux serveurs sont votre 初期ドメイン, le nom 〇〇.sakura.ne.jp de votre e-mail d'inscription. L'IMAP chiffré est sur le port 993, et SMTP sur le port 587, ou 465 pour SMTP over SSL. Le nom d'utilisateur est l'adresse e-mail et le mot de passe est celui défini à la création de l'adresse."
+    },
+    {
+      "q": "Puis-je saisir mon propre domaine comme nom de serveur de messagerie ?",
+      "a": "Seulement sans chiffrement, d'après le tableau de réglages de Sakura. Une connexion chiffrée a besoin du 初期ドメイン comme nom de serveur : utilisez donc le nom en sakura.ne.jp."
+    },
+    {
+      "q": "Les réglages sont-ils les mêmes pour さくらのメールボックス ?",
+      "a": "Oui. La page de réglages de Sakura couvre メールボックス et ビジネスメール en plus des offres de serveur mutualisé, avec le même serveur, les mêmes ports et le même nom de compte."
+    },
+    {
+      "q": "Mon courrier Sakura Internet est-il stocké sur vos serveurs ?",
+      "a": "Non. Les messages sont récupérés en direct depuis Sakura Internet en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le corps des messages n'est pas conservé."
+    }
+  ],
+  "ctaBand": {
+    "title": "Offrez une boîte Sakura Internet à votre IA",
+    "sub": "Connectez votre messagerie Sakura Internet en quelques minutes une fois que vous connaissez votre 初期ドメイン. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

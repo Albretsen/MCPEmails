@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Héberger MCPEmails vous-même",
-    "description": "Exécutez le même serveur d'e-mails MCP qui propulse mcpemails.com sur votre propre machine. Open source sous AGPL-3.0, identifiants chiffrés avec une clé que vous seul détenez, e-mails récupérés en direct et jamais stockés."
+    "description": "Exécutez chez vous le serveur d'e-mails MCP de mcpemails.com. Open source sous AGPL-3.0, identifiants chiffrés avec votre propre clé, e-mails jamais stockés."
   },
   "hero": {
     "eyebrow": "Open source, AGPL-3.0",
@@ -28,7 +28,7 @@
       {
         "feature": "Prix",
         "self": "Gratuit, à vous de l'exécuter",
-        "hosted": "Gratuit, 9 $, 15 $ ou 39 $"
+        "hosted": "Gratuit, 9 $, 15 $ ou 29 $ par personne"
       },
       {
         "feature": "Le serveur MCP et ses outils e-mail",

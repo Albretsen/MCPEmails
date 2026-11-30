@@ -464,3 +464,11 @@ test('route context: an address-shaped or odd host and an unknown phase are drop
   assert.equal('host' in connectFailureContext({ host: 'mail example' }), false);
   assert.equal('host' in connectFailureContext({ host: '' }), false);
 });
+
+test('Mailplug: a refused login links to Mailplug app password guide', () => {
+  // Mailplug refuses account passwords from mail apps with
+  // "NO 553 sorry, that password allowed relay (#5.7.5)".
+  const value = fix({ email: 'a@firm.example', imapHost: 'imap.mailplug.co.kr' });
+  assert.equal(value?.passwordProblem, true);
+  assert.deepEqual(linkIds(value), ['mailplug_app_passwords']);
+});

@@ -1,4 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { isServiceRoleBearer } from "./service-bearer.ts";
+import { isServiceKeyForThisProject } from "./service-key-auth.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
@@ -252,13 +254,14 @@ import {
   TOOLS_LIST_CHANGED_NOTIFICATION,
 } from "./card-build-notify.ts";
 import { handleWebIngress, isWebIngress } from "./web-ingress.ts";
-import { clientLabel } from "./client-label.ts";
+import { clientLabel, firstUseClientLabel, onboardingClientFor } from "./client-label.ts";
 import {
   cardEnvelopeIn,
   stampDiagnostics,
 } from "./card-diagnostics.ts";
 import { readFlagWithOneRetry } from "./flag-read-retry.ts";
 import { stampToolSurface } from "./card-tool-surface.ts";
+import { FILES_TO_ATTACH_PROPERTY, stampFilesWanted } from "./files-to-attach.ts";
 import { REVIEW_CARD_BUILD_ID } from "./ui/review-card.html.ts";
 import {
   APPROVAL_RULE_LINK_COLUMNS,
@@ -266,6 +269,7 @@ import {
   approvalTtlMs,
   isRuleForwardApproval,
   approvalLapsedBeforeDecision,
+  approvalTtlMsForHours,
   approvalReviewUrl,
   approvalRuleLinkColumns,
   type ApprovalRuleOrigin,
@@ -394,6 +398,7 @@ import {
   type SignatureOutcome,
   textCarriesOwnSignature,
 } from "./signature-compose.ts";
+import { parseThreadHeaderArgs } from "./thread-headers.ts";
 import { attributionSender, bodyKeepingQuote } from "./quoted-reply.ts";
 import {
   createSignatureImageFetcher,
@@ -422,9 +427,8 @@ import {
   validateTriageFilter,
   TRIAGE_MAX_MESSAGES_PER_RUN,
 } from "./triage-engine.ts";
-import { isServiceKeyForThisProject } from "./service-key-auth.ts";
 import { purgedRoleFromFlags } from "./triage-forbidden-destinations.ts";
-import { sendViaSmtp, SmtpAuthError, SmtpNotSentError, SmtpSenderRefusedError } from "./smtp-client.ts";
+import { sendViaSmtp, SmtpAuthError, SmtpContentRefusedError, SmtpNotSentError, SmtpSenderRefusedError } from "./smtp-client.ts";
 import {
   attachmentFilenameFor,
   buildRelayForwardMime,
@@ -1322,6 +1326,38 @@ function senderRefusedResult(operation: string, inboxId: string, fromAddress: st
     } as ToolErrorResult["result"],
     logStatus: "error",
     logErrorCode: "sender_identity_refused",
+  };
+}
+
+const CONTENT_REFUSED_ERROR_CODE = "provider_content_refused";
+
+/**
+ * The sentence for {@link SmtpContentRefusedError}: the user's mail provider
+ * refused the message as spam. Shared by the tool results and the batch
+ * forward's per-message line.
+ *
+ * It says plainly not to resend the same message, because that is what agents
+ * did with the old "delivery status unknown" text, and each resend is another
+ * refusal towards the inbox's send pause (outbound-brakes.ts).
+ */
+function contentRefusedText(reason: string): string {
+  return `Not sent: the mail server refused this message as spam, so nothing was sent and there is ` +
+    `nothing to check in Sent. Reason given: ${reason}. Do not send the same message again: it ` +
+    `will be refused the same way, and repeated refusals pause sending from this inbox for an ` +
+    `hour. Tell the user. They can reword it (fewer links, no attachments, plainer wording), ` +
+    `send it from their mail provider's own app, or ask the provider why it was flagged.`;
+}
+
+function contentRefusedResult(operation: string, inboxId: string, reason: string): ToolErrorResult {
+  console.warn(`[mcp-server] ${operation}: ${CONTENT_REFUSED_ERROR_CODE}`, { inbox_id: inboxId, error: reason });
+  return {
+    result: {
+      content: [{ type: "text", text: contentRefusedText(reason) }],
+      isError: true,
+      delivery_status: DELIVERY_STATUS_NOT_SENT,
+    } as ToolErrorResult["result"],
+    logStatus: "error",
+    logErrorCode: CONTENT_REFUSED_ERROR_CODE,
   };
 }
 
@@ -2290,7 +2326,8 @@ async function claimOutboundIdempotency(
       idempotencyDigest(`${operation}:${stableJson(request)}`),
     ]);
     const now = new Date().toISOString();
-    // Expiry is fixed at 24h; clear an old record before claiming a key again.
+    // Expiry is 24h, or a held send's approval deadline when that is later
+    // (stretchIdempotencyToApproval); clear an old record before claiming a key again.
     await supabase.from("outbound_idempotency")
       .delete()
       .eq("api_key_id", apiKey.id)
@@ -2470,6 +2507,53 @@ async function completeOutboundIdempotency(
     return;
   }
   if (error) console.error("[mcp-server] idempotency_complete_failed", { operation, error: error.message });
+  if (approvalId && !error) {
+    await stretchIdempotencyToApproval(apiKeyId, operation, claim.keyDigest, claim.requestDigest, approvalId);
+  }
+}
+
+/**
+ * A held send's idempotency record lives as long as its approval does.
+ *
+ * The record is written with a 24h expiry. When the workspace's approval window
+ * is longer, a retry with the same key on day 2 would otherwise find no record,
+ * run the call again and queue a SECOND approval for the same message, and a
+ * reviewer approving both would send it twice. So the record's expiry is moved
+ * to the approval's deadline. Never shortened. A failure is logged and
+ * tolerated: the send is held either way, and the cost is that one duplicate
+ * request.
+ */
+async function stretchIdempotencyToApproval(
+  apiKeyId: string,
+  operation: string,
+  keyDigest: string,
+  requestDigest: string,
+  approvalId: string,
+): Promise<void> {
+  try {
+    const { data, error } = await supabase.from("send_approvals")
+      .select("expires_at")
+      .eq("id", approvalId)
+      .maybeSingle();
+    const approvalExpiry = (data as { expires_at?: string | null } | null)?.expires_at;
+    if (error || !approvalExpiry) {
+      if (error) console.error("[mcp-server] idempotency_stretch_failed", { operation, error: error.message });
+      return;
+    }
+    const { error: updateError } = await supabase.from("outbound_idempotency")
+      .update({ expires_at: approvalExpiry })
+      .eq("api_key_id", apiKeyId)
+      .eq("operation", operation)
+      .eq("key_digest", keyDigest)
+      .eq("request_digest", requestDigest)
+      .lt("expires_at", approvalExpiry);
+    if (updateError) console.error("[mcp-server] idempotency_stretch_failed", { operation, error: updateError.message });
+  } catch (err) {
+    console.error("[mcp-server] idempotency_stretch_failed", {
+      operation,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
 }
 
 /** Records the final delivery outcome of an approval-dispatched request. */
@@ -4687,7 +4771,9 @@ async function freeCapRefusalWording(
 /** Records the first server-confirmed successful MCP tool call per workspace.
  * It is an aggregate funnel marker, never analytics request data. The client
  * is a fixed label (client-label.ts), never the User-Agent itself. */
-async function markFirstProductUse(workspaceId: string, apiKeyId: string, inboxId: string | null, toolName: string, userAgent: string | null): Promise<void> {
+async function markFirstProductUse(apiKey: ApiKeyRow, inboxId: string | null, toolName: string, userAgent: string | null): Promise<void> {
+  const workspaceId = apiKey.workspace_id;
+  const apiKeyId = apiKey.id;
   // A call with no resolved inbox only counts when the workspace has a
   // mailbox at all. Without this, an `inbox_list` that answered an empty list
   // to a workspace that never connected anything wrote the activation marker
@@ -4708,11 +4794,18 @@ async function markFirstProductUse(workspaceId: string, apiKeyId: string, inboxI
   // PGRST116 on exactly the keys we are trying to detect, and the discarded error
   // left every OAuth connection recorded as analytics_first_tool_path "api_key".
   // .limit(1) keeps it to a single indexed row; this runs on every tool call.
-  const { data: oauthToken } = await supabase.from("oauth_refresh_tokens").select("id").eq("api_key_id", apiKeyId).limit(1).maybeSingle();
+  // The handshake name is read beside it: ChatGPT's User-Agent
+  // (`openai-mcp/...`) and Codex's do not say which client they are, the
+  // `initialize` clientInfo.name does (firstUseClientLabel). A failed lookup
+  // (undefined) falls back to the User-Agent label.
+  const [{ data: oauthToken }, handshakeName] = await Promise.all([
+    supabase.from("oauth_refresh_tokens").select("id").eq("api_key_id", apiKeyId).limit(1).maybeSingle(),
+    latestInitializeClientName(apiKey),
+  ]);
   const occurredAt = new Date().toISOString();
-  const client = clientLabel(userAgent);
+  const client = firstUseClientLabel(userAgent, handshakeName ?? null, apiKey.name);
   const { data: claimed, error } = await supabase.from("workspaces")
-    .update({ analytics_first_tool_name: toolName, analytics_first_tool_provider: provider, analytics_first_tool_client: client, analytics_first_tool_path: oauthToken ? "oauth" : "api_key", analytics_first_tool_used_at: occurredAt, onboarding_technical_activated_at: occurredAt, onboarding_client: client, onboarding_stage: "technical_activation" })
+    .update({ analytics_first_tool_name: toolName, analytics_first_tool_provider: provider, analytics_first_tool_client: client, analytics_first_tool_path: oauthToken ? "oauth" : "api_key", analytics_first_tool_used_at: occurredAt, onboarding_technical_activated_at: occurredAt, onboarding_client: onboardingClientFor(client), onboarding_stage: "technical_activation" })
     .eq("id", workspaceId)
     .is("analytics_first_tool_used_at", null)
     .select("id");
@@ -6551,6 +6644,22 @@ const LEGACY_TOOLS: ToolDefinition[] = [
           description:
             "Reply-To address, so replies go here instead of to the sender.",
         },
+        in_reply_to: {
+          type: "string",
+          maxLength: 260,
+          description:
+            "Message-ID of an email you are answering that is not in a connected inbox, " +
+            "e.g. \"<abc123@mail.example.com>\". Sets In-Reply-To so the send joins that " +
+            "thread. Nothing is looked up. Gmail and IMAP inboxes only.",
+        },
+        references: {
+          type: "array",
+          items: { type: "string", maxLength: 260 },
+          maxItems: 100,
+          description:
+            "That email's References chain, oldest first. in_reply_to is appended " +
+            "for you. Gmail and IMAP inboxes only.",
+        },
         include_signature: INCLUDE_SIGNATURE_PROPERTY,
         idempotency_key: IDEMPOTENCY_KEY_PROPERTY,
         confirmation: CONFIRMATION_PROPERTY,
@@ -6859,6 +6968,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
         },
         attachments: ATTACHMENTS_PROPERTY,
         files: UPLOADED_FILES_PROPERTY,
+        files_to_attach: FILES_TO_ATTACH_PROPERTY,
         include_signature: INCLUDE_SIGNATURE_PROPERTY,
         idempotency_key: IDEMPOTENCY_KEY_PROPERTY,
       },
@@ -6914,6 +7024,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
         },
         attachments: ATTACHMENTS_PROPERTY,
         files: UPLOADED_FILES_PROPERTY,
+        files_to_attach: FILES_TO_ATTACH_PROPERTY,
         include_signature: INCLUDE_SIGNATURE_PROPERTY,
         idempotency_key: IDEMPOTENCY_KEY_PROPERTY,
       },
@@ -6987,6 +7098,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
         },
         attachments: DRAFT_UPDATE_ATTACHMENTS_PROPERTY,
         files: UPLOADED_FILES_PROPERTY,
+        files_to_attach: FILES_TO_ATTACH_PROPERTY,
         include_signature: INCLUDE_SIGNATURE_PROPERTY,
         idempotency_key: IDEMPOTENCY_KEY_PROPERTY,
       },
@@ -7101,7 +7213,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
       properties: {
         filename: { type: "string", description: "Filename the recipient sees, e.g. \"contract.pdf\"." },
         mime_type: { type: "string", description: "MIME type, e.g. 'application/pdf'." },
-        size_bytes: { type: "integer", minimum: 0, description: "File size, when known; checked on arrival." },
+        size_bytes: { type: "integer", minimum: 0, description: "File size, when known. A hint for the upload page; the file is accepted at any size up to 10 MB." },
       },
       required: ["filename"],
       additionalProperties: false,
@@ -9528,6 +9640,8 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
     propertyNotes: {
       to: "Send and forward only: a reply goes to the original's Reply-To, or its From when it has none, and reply_all adds its To and Cc.",
       subject: "Send only: reply and forward reuse the original subject.",
+      in_reply_to: "Send only: reply threads from message_id instead.",
+      references: "Send only.",
       include_attachments: "Forward only: a reply never carries the original's attachments.",
     },
     // Destructive: a delivered message cannot be recalled. It was false until
@@ -9630,7 +9744,12 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
       // directly, never from code") as a Suspicious Instruction on every
       // draft, so it is a statement of fact. (SERVER_INSTRUCTIONS has no
       // bytes left for the imperative.)
-      "attachments[].data takes a file's base64 inline. The draft card " +
+      "attachments[].data takes a file's base64 inline, which suits small files. " +
+      // 2026-11-19: models warned users that attaching a file would flood the
+      // conversation, because nothing said the card can take it directly.
+      "The card has an Attach file button: a file the user adds there (up to " +
+      "5 MB) never enters this conversation, and files_to_attach names the " +
+      "files to ask for. The draft card " +
       "appears only for a direct call to this tool, not one made from code. " +
       "Any inbox signature is embedded on create and on an update that passes body " +
       "(include_signature: false to skip) and 'send' transmits the stored " +
@@ -14557,6 +14676,8 @@ async function sendImapMessage(
       })),
       replyTo: params.replyTo,
       messageId,
+      inReplyTo: params.inReplyTo,
+      references: params.references,
     });
 
     return {
@@ -17604,6 +17725,10 @@ interface SendEmailParams {
   htmlBody?: string;
   attachments: Array<{ filename: string; mime_type: string; data: string }>;
   replyTo?: string;
+  /** Caller-supplied In-Reply-To, normalised by thread-headers.ts. Gmail and IMAP only. */
+  inReplyTo?: string;
+  /** Caller-supplied References chain, space-separated msg-ids. Gmail and IMAP only. */
+  references?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -17658,6 +17783,8 @@ async function sendGmailMessage(
       })),
       replyTo: params.replyTo,
       messageId,
+      inReplyTo: params.inReplyTo,
+      references: params.references,
     });
 
     return { accessToken, messageId, rawBase64url: mimeMessageToBase64url(mimeMessage) };
@@ -18825,6 +18952,16 @@ function classifyForwardFailure(err: unknown, provider: string, fromAddress: str
     };
   }
 
+  if (err instanceof SmtpContentRefusedError) {
+    return {
+      status: "not_sent",
+      error: contentRefusedText(message),
+      ledgerCode: CONTENT_REFUSED_ERROR_CODE,
+      // Judged per message: the next one in the batch may pass the filter.
+      fatal: false,
+    };
+  }
+
   if (err instanceof SmtpNotSentError) {
     return {
       status: "not_sent",
@@ -19221,7 +19358,7 @@ async function executeForwardEmail(
     const approval = await queueSendApproval(
       rule.hold
         ? recipientRuleHeldInbox(senderInbox, rule.outside)
-        : brake.hold ? brakeHeldInbox(senderInbox, brake.retryAt) : senderInbox,
+        : brake.hold ? brakeHeldInbox(senderInbox, brake.retryAt, brake.holdKey) : senderInbox,
       apiKey,
       { ...args, inbox_id: inbox.id },
       undefined,
@@ -19273,7 +19410,9 @@ async function executeForwardEmail(
     try {
       return await forwardRelayMessage(senderInbox, id, fwdParams);
     } catch (err) {
-      await noteProviderRefusal(apiKey.workspace_id, senderInbox.id, err);
+      await noteProviderRefusal(apiKey.workspace_id, senderInbox.id, err, [
+        "forward", id, ...addressList(fwdParams.to), ...addressList(fwdParams.cc), ...addressList(fwdParams.bcc),
+      ]);
       throw err;
     }
   };
@@ -19402,6 +19541,10 @@ async function executeForwardEmail(
     // The server will not let this login send as the From address.
     if (err instanceof SmtpSenderRefusedError) {
       return senderRefusedResult("email_forward", inboxId, senderInbox.email_address, message);
+    }
+    // Refused as spam after DATA: not sent, and resending will not help.
+    if (err instanceof SmtpContentRefusedError) {
+      return contentRefusedResult("email_forward", inboxId, message);
     }
     // Provably never transmitted: say so, and let the caller retry.
     if (err instanceof SmtpNotSentError) {
@@ -19675,7 +19818,7 @@ async function executeReplyToEmail(
     const approval = await queueSendApproval(
       rule.hold
         ? recipientRuleHeldInbox(senderInbox, rule.outside)
-        : brake.hold ? brakeHeldInbox(senderInbox, brake.retryAt) : senderInbox,
+        : brake.hold ? brakeHeldInbox(senderInbox, brake.retryAt, brake.holdKey) : senderInbox,
       apiKey,
       { ...args, inbox_id: inbox.id },
       undefined,
@@ -19759,7 +19902,7 @@ async function executeReplyToEmail(
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     // Counted only when the provider refused it as spam or against policy.
-    await noteProviderRefusal(apiKey.workspace_id, senderInbox.id, err);
+    await noteProviderRefusal(apiKey.workspace_id, senderInbox.id, err, ["reply", messageId, body]);
 
     if (message === "message_not_found") {
       return {
@@ -19827,6 +19970,10 @@ async function executeReplyToEmail(
     // The server will not let this login send as the From address.
     if (err instanceof SmtpSenderRefusedError) {
       return senderRefusedResult("email_reply", inboxId, senderInbox.email_address, message);
+    }
+    // Refused as spam after DATA: not sent, and resending will not help.
+    if (err instanceof SmtpContentRefusedError) {
+      return contentRefusedResult("email_reply", inboxId, message);
     }
     // Provably never transmitted: say so, and let the caller retry.
     if (err instanceof SmtpNotSentError) {
@@ -20118,7 +20265,7 @@ function sendDecidedByHuman(apiKey: ApiKeyRow): boolean {
 type OutboundBrakeVerdict =
   | { refusal: ReturnType<typeof brakeRefusalResult> }
   | { hold: false }
-  | { hold: true; retryAt: string | null };
+  | { hold: true; retryAt: string | null; holdKey: string | null };
 
 async function outboundBrakeGate(input: {
   tool: string;
@@ -20153,7 +20300,7 @@ async function outboundBrakeGate(input: {
         retryAt: decision.retryAt,
       });
     }
-    return { hold: true, retryAt: decision.retryAt };
+    return { hold: true, retryAt: decision.retryAt, holdKey: decision.holdKey ?? null };
   }
   return { hold: false };
 }
@@ -20167,6 +20314,10 @@ type BrakeHold =
     reason: "fanout";
     /** When the same message stops being held (ISO), or null when unknown. */
     retryAt: string | null;
+    /** outbound-brakes.ts#heldSendKey: a repeat of this send reuses its approval. */
+    holdKey?: string | null;
+    /** Set when a repeat found its approval already pending: nothing new was queued. */
+    alreadyPending?: boolean;
   }
   | {
     reason: typeof RECIPIENT_RULE_HOLD_REASON;
@@ -20179,8 +20330,8 @@ type BrakeHold =
  * this send. `brakeHold` is not a column: it rides on the object so the held
  * result can say the brake held it, not the inbox's review setting.
  */
-function brakeHeldInbox(inbox: InboxRow, retryAt: string | null): InboxRow {
-  return { ...inbox, send_approval_required: true, brakeHold: { reason: "fanout", retryAt } };
+function brakeHeldInbox(inbox: InboxRow, retryAt: string | null, holdKey: string | null = null): InboxRow {
+  return { ...inbox, send_approval_required: true, brakeHold: { reason: "fanout", retryAt, holdKey } };
 }
 
 /**
@@ -20197,6 +20348,37 @@ type RecipientRuleVerdict =
   | { refusal: ChatConfirmRefusal }
   | { hold: false }
   | { hold: true; outside: number };
+
+/**
+ * How long a held send in this workspace stays decidable, in ms
+ * (`workspaces.approval_window_hours`, set on the Approvals page). Any read
+ * failure is the 24h default: an unreadable setting never lengthens a window,
+ * and it must not stop the send from being held.
+ */
+async function workspaceApprovalTtlMs(
+  workspaceId: string,
+  db: InboxQueryClient = supabase as unknown as InboxQueryClient,
+): Promise<number> {
+  try {
+    // deno-lint-ignore no-explicit-any
+    const { data, error } = await (db as any)
+      .from("workspaces")
+      .select("approval_window_hours")
+      .eq("id", workspaceId)
+      .maybeSingle();
+    if (error) {
+      console.error("[mcp-server] approval_window_read_failed", { workspace_id: workspaceId, error: error.message });
+      return approvalTtlMsForHours(null);
+    }
+    return approvalTtlMsForHours((data as Record<string, unknown> | null)?.approval_window_hours);
+  } catch (err) {
+    console.error("[mcp-server] approval_window_read_failed", {
+      workspace_id: workspaceId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return approvalTtlMsForHours(null);
+  }
+}
 
 /**
  * `workspaces.allowed_recipient_domains`, normalised (null = any recipient).
@@ -20323,9 +20505,19 @@ async function notifyBrakeTripped(input: Parameters<typeof brakeTrippedEvent>[0]
  * third within an hour pauses it). Called from every send path's failure
  * branch with the raw error; anything that is not a policy refusal is ignored.
  */
-async function noteProviderRefusal(workspaceId: string, inboxId: string, err: unknown): Promise<void> {
+async function noteProviderRefusal(
+  workspaceId: string,
+  inboxId: string,
+  err: unknown,
+  messageKeyParts: readonly (string | null | undefined)[],
+): Promise<void> {
   if (INTROSPECTION_ONLY) return;
-  const outcome = await recordProviderRefusal(supabase as unknown as BrakeDb, { workspaceId, inboxId, error: err });
+  const outcome = await recordProviderRefusal(supabase as unknown as BrakeDb, {
+    workspaceId,
+    inboxId,
+    error: err,
+    messageKeyParts,
+  });
   if (outcome?.newlyTripped) {
     await notifyBrakeTripped({ workspaceId, inboxId, brake: "provider_refusal_pause", retryAt: outcome.retryAt });
   }
@@ -20507,6 +20699,23 @@ async function queueSendApproval(
   rule?: ApprovalRuleOrigin,
 ): Promise<QueuedApproval | null> {
   if (!sendWillBeHeld(inbox, apiKey)) return null;
+  // A fan-out hold of a send that is already waiting (an agent retrying the
+  // same message to the same people) returns that request: one held copy, so
+  // a reviewer cannot approve the same mail twice. Immediate sends only.
+  const holdKey = inbox.brakeHold?.reason === "fanout" && !sendAt ? inbox.brakeHold.holdKey ?? null : null;
+  if (holdKey && inbox.brakeHold?.reason === "fanout") {
+    const pending = await findPendingHeldSend(inbox.id, operation, holdKey);
+    if (pending) {
+      console.info("[mcp-server] fanout_hold_reused", { inbox_id: inbox.id, approval_id: pending.id });
+      return {
+        id: pending.id as string,
+        row: pending,
+        reviewUrl: approvalReviewUrl(APP_URL, pending.id as string),
+        reviewMode: await readSendReviewMode(inbox.id),
+        brakeHold: { ...inbox.brakeHold, alreadyPending: true },
+      };
+    }
+  }
   const ciphertext = await encryptForStorage(JSON.stringify(payload));
   // Resolved before the insert, never after: the summary is what a reviewer
   // sees, so a row must not exist in a state where it is blank. It is also the
@@ -20519,8 +20728,9 @@ async function queueSendApproval(
   );
   // A pending request stays decidable until this deadline and is then dead: the
   // tools refuse it, the decide paths refuse it, and the dispatcher re-checks it.
-  // 24h for an AI send, 7 days for a rule forward (see approvalTtlMs).
-  const expiresAt = new Date(Date.now() + approvalTtlMs(rule)).toISOString();
+  // The workspace's approval window (24h unless an owner chose longer); a rule
+  // forward keeps at least 7 days (approvalTtlMs), since nobody is waiting on it.
+  const expiresAt = new Date(Date.now() + (rule ? Math.max(approvalTtlMs(rule), await workspaceApprovalTtlMs(apiKey.workspace_id)) : await workspaceApprovalTtlMs(apiKey.workspace_id))).toISOString();
   // `select("*")` rather than `select("id")`: the caller turns this row into the
   // review card's envelope (see `buildHeldSendEnvelope`), and returning it from
   // the statement that wrote it is both cheaper and less failure-prone than a
@@ -20561,8 +20771,11 @@ async function queueSendApproval(
       // insert fails and nothing is sent, rather than queueing a hold the
       // inbox owner could approve themselves.
       ...(inbox.brakeHold?.reason === RECIPIENT_RULE_HOLD_REASON ? { hold_reason: RECIPIENT_RULE_HOLD_REASON } : {}),
+      // Migration 20261117120000. Droppable: without it a repeat queues a
+      // second copy, as before.
+      ...(holdKey ? { dedupe_key: holdKey } : {}),
     },
-    rule ? [...APPROVAL_RULE_LINK_COLUMNS, "requested_by"] : [...PENDING_APPROVAL_COLUMNS, "requested_by"],
+    rule ? [...APPROVAL_RULE_LINK_COLUMNS, "requested_by", "dedupe_key"] : [...PENDING_APPROVAL_COLUMNS, "requested_by", "dedupe_key"],
     (row) => supabase.from("send_approvals").insert(row).select("*").maybeSingle(),
   );
   if (error || !data) {
@@ -20578,6 +20791,42 @@ async function queueSendApproval(
     reviewMode: await readSendReviewMode(inbox.id),
     ...(inbox.brakeHold ? { brakeHold: inbox.brakeHold } : {}),
   };
+}
+
+/**
+ * The pending, still-decidable approval for one held send (same inbox,
+ * operation and heldSendKey), or null. Any read failure is null: the caller
+ * then queues a new request, which is the behaviour before this existed.
+ */
+async function findPendingHeldSend(
+  inboxId: string,
+  operation: string,
+  holdKey: string,
+): Promise<Record<string, unknown> | null> {
+  try {
+    const { data, error } = await supabase
+      .from("send_approvals")
+      .select("*")
+      .eq("inbox_id", inboxId)
+      .eq("operation", operation)
+      .eq("status", "pending")
+      .eq("dedupe_key", holdKey)
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) {
+      console.error("[mcp-server] fanout_hold_lookup_failed", { inbox_id: inboxId, error: error.message });
+      return null;
+    }
+    return (data as Record<string, unknown> | null) ?? null;
+  } catch (err) {
+    console.error("[mcp-server] fanout_hold_lookup_threw", {
+      inbox_id: inboxId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return null;
+  }
 }
 
 /**
@@ -20655,7 +20904,13 @@ function brakeHeldPayload(
       message: recipientRuleHeldMessage(noun, hold.outside, approval.reviewUrl),
     };
   }
-  const when = hold.retryAt ? ` after ${hold.retryAt}` : " in an hour";
+  // Never "send it again later": a retry of the same message to the same
+  // people trips the brake again, and every retry used to queue another copy
+  // for the reviewer to approve. A repeat now returns this same request.
+  const opening = hold.alreadyPending
+    ? `This ${noun} has not been sent. The same message to the same recipients is already waiting ` +
+      `for approval, so nothing new was queued. `
+    : `This ${noun} has not been sent. `;
   return {
     status: "pending_approval",
     approval_id: approval.id,
@@ -20663,12 +20918,15 @@ function brakeHeldPayload(
     ...extra,
     hold_reason: hold.reason,
     retry_at: hold.retryAt,
+    ...(hold.alreadyPending ? { already_pending: true } : {}),
     review_url: approval.reviewUrl,
     message:
-      `This ${noun} has not been sent. MCPEmails held it because the same message already went to ` +
+      opening +
+      `MCPEmails held it because the same message already went to ` +
       `many recipients from this inbox within the last hour. This is an automatic safety hold, ` +
       `not the inbox's review setting, and it applies only to this message: other email from the ` +
-      `inbox sends normally. Approve it at ${approval.reviewUrl} (sign-in required), or send it again${when}.`,
+      `inbox sends normally. A person can approve it at ${approval.reviewUrl} (sign-in required). ` +
+      `Do not send it again: a repeat of this message returns this same request.`,
   };
 }
 
@@ -20917,6 +21175,17 @@ async function executeSendEmail(
   // reply_to (optional)
   const replyTo = typeof args["reply_to"] === "string" ? args["reply_to"] : undefined;
 
+  // in_reply_to / references (optional): threading onto a message that is not
+  // in any connected inbox. Shape-checked only; see thread-headers.ts.
+  const threadHeaders = parseThreadHeaderArgs(args, "email_send");
+  if (!threadHeaders.ok) {
+    return {
+      result: { content: [{ type: "text", text: threadHeaders.message }], isError: true },
+      logStatus: "error",
+      logErrorCode: "-32602",
+    };
+  }
+
   // ── RFC 5322 email address validation ─────────────────────────────────────
   // All recipient addresses (and reply_to) are validated before any provider
   // call. This prevents misaddressed emails caused by agent hallucination and
@@ -20971,6 +21240,26 @@ async function executeSendEmail(
     return { result: { content: [{ type: "text", text }], isError: true }, logStatus: "error", logErrorCode: senderIdentityErrorCode(message) };
   }
 
+  // Graph builds the message itself and accepts only `x-` custom headers, so
+  // In-Reply-To / References cannot be set on an Outlook send (see
+  // replyOutlookMessage). Refused here, before anything is held or sent.
+  if (threadHeaders.inReplyTo && senderInbox.provider === "outlook") {
+    return {
+      result: {
+        content: [{
+          type: "text",
+          text:
+            "email_send: in_reply_to and references are not supported on Outlook inboxes, because " +
+            "Microsoft Graph does not let a sender set those headers. Nothing was sent. Send without " +
+            "them, or use email_compose action 'reply' with a message_id from this inbox.",
+        }],
+        isError: true,
+      },
+      logStatus: "error",
+      logErrorCode: "unsupported_feature",
+    };
+  }
+
   // ── Resolve referenced attachments ────────────────────────────────────────
   // Before the approval gate, deliberately: the approval snapshot has always
   // carried the attachment bytes for an inline send, and a reviewer approving
@@ -21005,6 +21294,8 @@ async function executeSendEmail(
     htmlBody,
     attachments,
     replyTo: replyTo ?? senderReplyTo,
+    inReplyTo: threadHeaders.inReplyTo,
+    references: threadHeaders.references,
   };
 
   // Append the per-inbox signature to this new message before it is serialized
@@ -21056,7 +21347,7 @@ async function executeSendEmail(
   if ("refusal" in rule) return rule.refusal;
   const gatedSender = rule.hold
     ? recipientRuleHeldInbox(senderInbox, rule.outside)
-    : brake.hold ? brakeHeldInbox(senderInbox, brake.retryAt) : senderInbox;
+    : brake.hold ? brakeHeldInbox(senderInbox, brake.retryAt, brake.holdKey) : senderInbox;
 
   try {
     // `heldSendSnapshot` (not an object literal) because this payload carries a
@@ -21074,6 +21365,9 @@ async function executeSendEmail(
       from: senderInbox.email_address.toLowerCase() !== inbox.email_address.toLowerCase()
         ? senderInbox.email_address
         : undefined,
+      // Same for threading: the re-run reads them back off the snapshot.
+      inReplyTo: sendParams.inReplyTo,
+      references: sendParams.references,
     }));
     if (approval) return {
       result: await heldSendResult(approval, apiKey, senderInbox.id, "email"),
@@ -21113,7 +21407,10 @@ async function executeSendEmail(
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     // Counted only when the provider refused it as spam or against policy.
-    await noteProviderRefusal(apiKey.workspace_id, senderInbox.id, err);
+    await noteProviderRefusal(apiKey.workspace_id, senderInbox.id, err, [
+      "send", sendParams.subject, sendParams.textBody, sendParams.htmlBody,
+      ...addressList(sendParams.to), ...addressList(sendParams.cc), ...addressList(sendParams.bcc),
+    ]);
 
     if (message === "quota_exceeded") {
       return {
@@ -21144,6 +21441,10 @@ async function executeSendEmail(
     // The server will not let this login send as the From address.
     if (err instanceof SmtpSenderRefusedError) {
       return senderRefusedResult("email_send", inboxId, senderInbox.email_address, message);
+    }
+    // Refused as spam after DATA: not sent, and resending will not help.
+    if (err instanceof SmtpContentRefusedError) {
+      return contentRefusedResult("email_send", inboxId, message);
     }
     // Provably never transmitted: say so, and let the caller retry.
     if (err instanceof SmtpNotSentError) {
@@ -32474,7 +32775,7 @@ async function executeSendDraft(
   if ("refusal" in rule) return rule.refusal;
   const heldInbox = rule.hold
     ? recipientRuleHeldInbox(inbox, rule.outside)
-    : brake.hold ? brakeHeldInbox(inbox, brake.retryAt) : inbox;
+    : brake.hold ? brakeHeldInbox(inbox, brake.retryAt, brake.holdKey) : inbox;
 
   let approvalRecord: Record<string, unknown> = {};
   if (sendWillBeHeld(heldInbox, apiKey)) {
@@ -32544,7 +32845,7 @@ async function executeSendDraft(
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     // Counted only when the provider refused it as spam or against policy.
-    await noteProviderRefusal(apiKey.workspace_id, inbox.id, err);
+    await noteProviderRefusal(apiKey.workspace_id, inbox.id, err, ["draft", draftId]);
     if (message === "draft_not_found") {
       return {
         result: { content: [{ type: "text", text: draftNotFoundMessage(inbox.provider, draftId, "send") }], isError: true },
@@ -32600,6 +32901,10 @@ async function executeSendDraft(
     // The server will not let this login send as the From address.
     if (err instanceof SmtpSenderRefusedError) {
       return senderRefusedResult("draft_send", inbox.id, inbox.email_address, message);
+    }
+    // Refused as spam after DATA: not sent, and resending will not help.
+    if (err instanceof SmtpContentRefusedError) {
+      return contentRefusedResult("draft_send", inbox.id, message);
     }
     // Provably never transmitted: say so, and let the caller retry.
     if (err instanceof SmtpNotSentError) {
@@ -36358,7 +36663,7 @@ async function handleToolsCall(
   // read the columns that say so: skipping here is what takes the four marker
   // round trips off every call but the first few. See firstUseAlreadyRecorded.
   if ((logStatus as string) === "success" && !firstUseAlreadyRecorded(ctx.firstUse, resolvedInboxId, dispatchName)) {
-    postResponseWrites.push(["first_product_use", () => markFirstProductUse(apiKey.workspace_id, apiKey.id, resolvedInboxId, dispatchName, ctx.userAgent)]);
+    postResponseWrites.push(["first_product_use", () => markFirstProductUse(apiKey, resolvedInboxId, dispatchName, ctx.userAgent)]);
   }
   await settleAfterResponse(postResponseWrites, (write, error) => {
     console.error("[mcp-server] tools/call: post_response_write_failed", {
@@ -36453,6 +36758,13 @@ async function handleToolsCall(
       (toolResult.result as { structuredContent?: unknown } | undefined)?.structuredContent,
       toolName,
     );
+    // The files the model asked the user to add in the card (files-to-attach.ts).
+    const filesNote = stampFilesWanted(
+      toolResult.result as { structuredContent?: unknown; isError?: unknown } | undefined,
+      toolName,
+      params?.["arguments"],
+    );
+    if (filesNote) appendResultNote(toolResult, filesNote);
   }
 
   return toolResult;
@@ -36638,7 +36950,12 @@ interface ScheduledDispatchDeps {
     alreadyCounted: boolean,
   ): Promise<BrakeDecision>;
   /** Count a provider spam/policy refusal from a scheduled send. Optional, as above. */
-  noteRefusal?(workspaceId: string, inboxId: string, err: unknown): Promise<void>;
+  noteRefusal?(
+    workspaceId: string,
+    inboxId: string,
+    err: unknown,
+    messageKeyParts: readonly (string | null | undefined)[],
+  ): Promise<void>;
   /**
    * The allowance, for a rule's approved forward about to be sent. Optional, as
    * above. Queued forwards are not counted (triage-engine.ts), so this is what
@@ -36755,7 +37072,7 @@ async function reholdApprovedSendForRecipientRule(
       decided_by: null,
       decided_via: null,
       dispatch_scheduled_send_id: null,
-      expires_at: new Date(Date.now() + approvalTtlMs(ruleForward ? true : null)).toISOString(),
+      expires_at: new Date(Date.now() + (ruleForward ? Math.max(approvalTtlMs(true), await workspaceApprovalTtlMs(String(row.workspace_id), db)) : await workspaceApprovalTtlMs(String(row.workspace_id), db))).toISOString(),
     })
     .eq("id", approvalId)
     .eq("workspace_id", row.workspace_id)
@@ -36843,7 +37160,7 @@ async function holdScheduledSendForRecipientRule(
       payload: { v: 1, data: await encryptForStorage(JSON.stringify(stored)) },
       payload_encrypted: true,
       summary: await sealApprovalSummary(summary, encryptForStorage),
-      expires_at: new Date(Date.now() + approvalTtlMs(null)).toISOString(),
+      expires_at: new Date(Date.now() + await workspaceApprovalTtlMs(String(row.workspace_id), db)).toISOString(),
       send_at: typeof row.send_at === "string" ? row.send_at : new Date().toISOString(),
       requested_by: typeof row.created_by === "string" ? row.created_by : null,
       hold_reason: RECIPIENT_RULE_HOLD_REASON,
@@ -37741,7 +38058,7 @@ async function handleScheduledDispatch(
       try {
         sendResult = await deps.sendViaProvider(inbox, sendParams);
       } catch (sendErr) {
-        await deps.noteRefusal?.(String(row.workspace_id), inbox.id, sendErr);
+        await deps.noteRefusal?.(String(row.workspace_id), inbox.id, sendErr, ["scheduled", String(row.id)]);
         throw sendErr;
       }
       if (approvedScheduleId !== null) {
@@ -38673,17 +38990,12 @@ async function handleTriagePreview(req: Request): Promise<Response> {
   // ── Auth ────────────────────────────────────────────────────────────────
   const header = req.headers.get("authorization") ?? "";
   const bearer = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
-  // Constant-time for this function's own key: it is a bearer secret, and a
-  // short-circuit compare leaks its prefix to anyone who can time the response.
-  // The site can legitimately hold a different service key than this function
-  // does (legacy JWT vs sb_secret), so any other candidate is put to the project
-  // itself. See service-key-auth.ts.
-  const authorized = await isServiceKeyForThisProject(bearer, {
-    ownKey: supabaseServiceKey,
-    supabaseUrl,
-    timingSafeEqual: timingSafeStringEqual,
-  });
-  if (!authorized) return json({ error: "unauthorized" }, 401);
+  // Not a plain compare with our own SUPABASE_SERVICE_ROLE_KEY: Supabase
+  // replaced that injected value on 2026-11-24 while the web app's key stayed
+  // valid, and every preview answered 401. See service-bearer.ts.
+  if (!(await isServiceRoleBearer(bearer, { supabaseUrl, ownServiceKey: supabaseServiceKey }))) {
+    return json({ error: "unauthorized" }, 401);
+  }
 
   let body: Record<string, unknown>;
   try {

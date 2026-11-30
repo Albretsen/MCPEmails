@@ -30,24 +30,7 @@ import type Stripe from 'stripe';
 
 import type { Database } from '@/types/database.types';
 import { createResend } from '@/lib/email/resend';
-// STAGING ONLY: staging predates src/lib/email/email-locale.ts, so the three
-// helpers are inlined here and every copy reads English. Main imports them.
-// On the next "merge main into staging", take main's version of this file.
-type EmailLocale = 'en' | 'nb' | 'de' | 'pt' | 'ja' | 'es' | 'fr' | 'it';
-const INTL_TAG: Record<EmailLocale, string> = {
-  en: 'en-GB', nb: 'nb-NO', de: 'de-DE', pt: 'pt-BR', ja: 'ja-JP', es: 'es-ES', fr: 'fr-FR', it: 'it-IT',
-};
-const ZERO_DECIMAL = new Set(['bif', 'clp', 'djf', 'gnf', 'jpy', 'kmf', 'krw', 'mga', 'pyg', 'rwf', 'ugx', 'vnd', 'vuv', 'xaf', 'xof', 'xpf']);
-const THREE_DECIMAL = new Set(['bhd', 'jod', 'kwd', 'omr', 'tnd']);
-function minorUnitDivisor(currency: string): number {
-  const code = currency.toLowerCase();
-  if (ZERO_DECIMAL.has(code)) return 1;
-  if (THREE_DECIMAL.has(code)) return 1000;
-  return 100;
-}
-async function emailLocaleForUser(_db: unknown, _userId: string): Promise<EmailLocale> {
-  return 'en';
-}
+import { emailLocaleForUser, INTL_TAG, minorUnitDivisor, type EmailLocale } from '@/lib/email/email-locale';
 import { resolveUserId } from '@/lib/billing/lifecycle-queue';
 
 export const DEFAULT_INVOICE_FROM = 'MCPEmails <invoices@updates.mcpemails.com>';

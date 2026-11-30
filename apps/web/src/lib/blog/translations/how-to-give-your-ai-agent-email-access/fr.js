@@ -1,7 +1,7 @@
 const translation = {
-  title: 'Comment donner à votre agent IA un accès à la messagerie (le guide complet 2026)',
+  title: 'Donner à votre agent IA l\'accès à vos e-mails',
   description:
-    'Donnez à votre agent IA un accès en lecture et en envoi à une vraie boîte mail via MCP : Gmail, Outlook, iCloud, Fastmail ou IMAP. Fonctionnement, outils, sécurité et configuration.',
+    'Donnez à votre agent IA un accès en lecture et en envoi à une vraie boîte via MCP : Gmail, Outlook, iCloud, Fastmail ou IMAP. Sécurité et configuration.',
   coverAlt: 'Comment donner à votre agent IA un accès à la messagerie via MCP, par MCPEmails',
   content: `Pour donner à un agent IA un accès à la messagerie, vous connectez votre boîte mail à un serveur MCP et vous pointez votre agent vers une seule URL de point de terminaison. L'agent dispose alors d'un petit ensemble d'outils pour lire, rechercher et envoyer des e-mails. Le plus difficile, ce n'est pas l'agent, c'est de faire tout cela sans laisser fuiter votre mot de passe dans un prompt, un journal ou une base vectorielle. C'est ce dernier kilomètre qui fait l'objet de ce guide.
 
@@ -109,7 +109,7 @@ Les forfaits sont facturés au nombre de boîtes connectées. Les clés API sont
 - **Gratuit.** Pour toujours, sans carte. Une boîte connectée, des analyses d'utilisation, le centre d'aide et le support par e-mail.
 - **Personal.** Plus de boîtes pour une seule personne, une limite de pointe plus élevée, un historique d'analyses plus long, le support prioritaire par e-mail.
 - **Pro.** Pour une personne qui gère une activité professionnelle : encore plus de boîtes, une limite de pointe plus élevée encore, des années d'historique d'analyses et les webhooks pour les nouveaux messages.
-- **Business.** Tout ce que contient Pro, plus un lot de boîtes incluses avec un tarif par boîte au-delà, des membres illimités avec rôles, des administrateurs qui valident les envois retenus et un espace de travail distinct par client ou activité.
+- **Business.** Tout ce que contient Pro, pour une équipe facturée par personne. Les boîtes de chacun restent privées, les boîtes partagées sont communes à toute l'entreprise (un lot inclus, avec un tarif par boîte au-delà), avec des rôles, des administrateurs qui valident les envois retenus, un journal d'audit exportable en CSV et un espace de travail distinct par client ou activité.
 
 Les tarifs et le nombre de boîtes à jour sont sur la [page des tarifs](/pricing).
 

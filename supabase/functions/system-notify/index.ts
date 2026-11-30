@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { BRAKE_ALERT_REPEAT_ERROR, type BrakeAlertDb, isRepeatBrakeAlert } from "./brake-alert.ts";
 import { type CheckoutFeedbackContext, renderCheckoutFeedbackEmail } from "./checkout-feedback.ts";
 import { renderEmailSendFailedEmail } from "./email-send-failed.ts";
 import { renderEurLaunchEmail } from "./eur-launch.ts";
@@ -363,6 +364,16 @@ async function buildTemplate(eventType: string, payload: Record<string, unknown>
   // the operator email was noise (one per rule, so a dead mailbox with 48
   // rules sent 48 of them) and nobody acted on it.
   if (eventType === "outbound.brake_tripped") {
+    // The operator reads these in Norway; a bare UTC stamp next to the mail
+    // client's local time read as "paused until right now".
+    const osloTime = (value: unknown) => {
+      const ms = typeof value === "string" ? Date.parse(value) : NaN;
+      if (!Number.isFinite(ms)) return "unknown";
+      const oslo = new Intl.DateTimeFormat("sv-SE", {
+        timeZone: "Europe/Oslo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+      }).format(new Date(ms));
+      return `${oslo} Oslo (${new Date(ms).toISOString().slice(11, 16)} UTC)`;
+    };
     // An outbound abuse brake in mcp-server (outbound-brakes.ts) just tripped
     // for an inbox. Ids only: the payload never carries content or addresses.
     const text = (value: unknown) => (typeof value === "string" && value.length > 0 ? value : "unknown");
@@ -379,9 +390,10 @@ async function buildTemplate(eventType: string, payload: Record<string, unknown>
         "",
         `workspace_id: ${text(payload.workspace_id)}`,
         `inbox_id: ${text(payload.inbox_id)}`,
-        `until: ${text(payload.until)}`,
+        `until: ${osloTime(payload.until)}`,
         "",
         "To stop every send from the workspace, set workspaces.sends_frozen_at.",
+        "Further trips for this inbox in the next 24 hours are recorded in system_events but not emailed.",
       ].join("\n"),
     };
   }
@@ -617,6 +629,16 @@ Deno.serve(async (request) => {
   // written (growth analytics read it); only the notification is skipped.
   if (MUTED_EVENT_TYPES.has(eventType)) {
     await markProcessed("failed", "muted");
+    return json(200, { event_id: eventId, status: "muted" });
+  }
+
+  // One send-brake email per inbox and brake per 24 hours (brake-alert.ts).
+  // The event row stays: it is the record of every trip.
+  if (
+    eventType === "outbound.brake_tripped" &&
+    await isRepeatBrakeAlert(supabase as unknown as BrakeAlertDb, eventId, payload)
+  ) {
+    await markProcessed("failed", BRAKE_ALERT_REPEAT_ERROR);
     return json(200, { event_id: eventId, status: "muted" });
   }
 

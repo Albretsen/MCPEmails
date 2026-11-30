@@ -1,8 +1,8 @@
 const post = {
   slug: 'hosted-vs-self-hosted-gmail-mcp-server',
-  title: 'Hosted vs. Self-Hosted Gmail MCP Server: Pros, Cons, and Costs',
+  title: 'Hosted vs. Self-Hosted Gmail MCP Server',
   description:
-    'Hosted vs. self-hosted Gmail MCP server, compared: free DIY repos give you full control but you own OAuth, encryption, and uptime. A hosted server costs minutes.',
+    'Hosted vs. self-hosted Gmail MCP server: DIY repos give you full control, but you own OAuth, encryption and uptime. A hosted server takes minutes.',
   cover: '/blog/cover-hosted-vs-self-hosted-gmail-mcp-server.svg',
   coverAlt: 'Hosted versus self-hosted Gmail MCP server comparison (MCPEmails)',
   authorId: 'asgeir',
@@ -88,7 +88,7 @@ This is the real trade-off, and I won't dress it up. With a hosted server, your 
 
 ## What it costs in dollars
 
-MCPEmails is free to start: one connected inbox, unlimited API keys, and no credit card. The Free tier comes with usage analytics, the help center and email support. [Personal](/pricing) adds inboxes, a higher burst limit, longer analytics history and priority email support; Pro adds more inboxes again, a higher burst limit still, years of analytics history and webhooks for new mail; Business includes a block of mailboxes with a per-mailbox price above it, members with roles and a separate workspace per client. Current prices are on the [pricing page](/pricing). Self-hosting is $0 in subscription plus whatever your VPS and your hours cost. Count the hours properly.
+MCPEmails is free to start: one connected inbox, unlimited API keys, and no credit card. The Free tier comes with usage analytics, the help center and email support. [Personal](/pricing) adds inboxes, a higher burst limit, longer analytics history and priority email support; Pro adds more inboxes again, a higher burst limit still, years of analytics history and webhooks for new mail; Business is for a team and billed per person, with private mailboxes for each person, shared company-wide mailboxes (a block included, with a per-mailbox price above it), roles and a separate workspace per client. Current prices are on the [pricing page](/pricing). Self-hosting is $0 in subscription plus whatever your VPS and your hours cost. Count the hours properly.
 
 ## So which should you pick?
 

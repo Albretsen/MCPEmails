@@ -1,0 +1,286 @@
+{
+  "meta": {
+    "title": "Aiuto e assistenza",
+    "description": "Risposte alle domande più comuni su collegamento, client e fatturazione, e un modulo per scrivere alle persone che sviluppano MCPEmails."
+  },
+  "hero": {
+    "eyebrow": "Aiuto",
+    "title": "Come possiamo aiutarti?",
+    "lead": "Cerca nelle guide, apri uno degli argomenti qui sotto oppure scrivici."
+  },
+  "search": {
+    "label": "Cerca nell'aiuto",
+    "placeholder": "Scrivi una domanda o una parola",
+    "empty": "Nessun risultato.",
+    "emptyLink": "Scrivici qui sotto",
+    "kinds": {
+      "provider": "Provider",
+      "client": "Client",
+      "docs": "Documentazione",
+      "faq": "FAQ",
+      "article": "Articolo"
+    }
+  },
+  "nav": {
+    "label": "Argomenti di aiuto",
+    "contact": "Contattaci"
+  },
+  "feedback": {
+    "question": "Ti è stato utile?",
+    "yes": "Sì",
+    "no": "No",
+    "thanks": "Grazie per avercelo fatto sapere.",
+    "thanksNo": "Grazie. Dicci che cosa mancava e lo sistemiamo.",
+    "contactLink": "Scrivici",
+    "change": "Cambia risposta"
+  },
+  "hints": {
+    "provider": "{category} · {domain}",
+    "providerNoDomain": "{category}",
+    "clientOauth": "Guida alla configurazione · accesso con OAuth, nessuna chiave API",
+    "clientKey": "Guida alla configurazione · chiave API con scope limitati",
+    "docs": "Documentazione",
+    "docsProviders": "Impostazioni e compatibilità per ogni provider",
+    "docsClients": "Guide alla configurazione per ogni client MCP",
+    "faq": "FAQ sui prezzi"
+  },
+  "providerCategories": {
+    "generic": "Qualsiasi casella IMAP",
+    "consumer": "Webmail",
+    "privacy": "Posta attenta alla privacy",
+    "business": "Posta aziendale",
+    "hosting": "Hosting web con posta",
+    "cpanel": "cPanel e hosting condiviso",
+    "selfhost": "Server di posta self-hosted",
+    "isp": "Operatore internet",
+    "regional": "Posta regionale",
+    "blocked": "Limitato o non supportato"
+  },
+  "articlesHeading": "Soluzioni frequenti",
+  "articlesLead": "I problemi per cui ci scrivono più spesso, e come si risolvono.",
+  "articles": [
+    {
+      "id": "imap-password-rejected",
+      "title": "Il server di posta rifiuta la mia password",
+      "summary": "Quasi sempre la password o il nome utente sono sbagliati. Usa le credenziali della casella stessa.",
+      "keywords": "imap smtp password rifiutata respinta errata sbagliata accesso login nome utente cpanel plesk hosting dominio proprio autenticazione fallita errore smtp invio fallito errore password rejected wrong username auth failed",
+      "steps": [
+        "Usa la password della casella, non le credenziali dell'hosting o del pannello di controllo.",
+        "Usa l'indirizzo email completo come nome utente.",
+        "Se la casella ha l'accesso a due fattori, usa una password per le app.",
+        "Reimposta la password dove il tuo hosting elenca gli account email (in cPanel: Email Accounts).",
+        "Confronta i nomi dei server con le nostre guide ai provider."
+      ],
+      "links": [
+        {
+          "label": "Guida IMAP generica",
+          "href": "/connect/imap"
+        },
+        {
+          "label": "Compatibilità dei provider",
+          "href": "/docs/providers"
+        }
+      ]
+    },
+    {
+      "id": "app-password-required",
+      "title": "Serve una password per le app (Yahoo, iCloud, Gmail, Zoho)",
+      "summary": "Questi provider rifiutano qui la tua password normale. Crea una password per le app e incollala.",
+      "keywords": "password per le app password specifica per l'app password specifica dell'applicazione yahoo icloud apple gmail google zoho verifica in due passaggi due fattori 2fa mfa app password app-specific application-specific 2-step verification two factor two-step",
+      "steps": [
+        "Yahoo: Account Security (sicurezza dell'account), poi Generate app password (genera password per le app).",
+        "iCloud: account.apple.com, Accesso e sicurezza, poi Password specifiche per le app.",
+        "Gmail: attiva la verifica in due passaggi, poi vai su myaccount.google.com/apppasswords.",
+        "Zoho: crea una password specifica per l'applicazione e attiva IMAP nelle impostazioni di Zoho Mail.",
+        "Incollala così com'è. Gli spazi vengono ignorati."
+      ],
+      "links": [
+        {
+          "label": "Guida a Yahoo Mail",
+          "href": "/connect/yahoo"
+        },
+        {
+          "label": "Guida a iCloud Mail",
+          "href": "/connect/icloud"
+        },
+        {
+          "label": "Guida a Gmail",
+          "href": "/connect/gmail"
+        },
+        {
+          "label": "Guida a Zoho Mail",
+          "href": "/connect/zoho"
+        }
+      ]
+    },
+    {
+      "id": "yandex-imap-disabled",
+      "title": "Yandex: l'accesso IMAP è disattivato",
+      "summary": "Yandex rifiuta le app di posta finché IMAP non è attivo. Sembra una password sbagliata.",
+      "keywords": "yandex imap disattivato spento password per le app client di posta programmi di posta yandex 360 disabled off app password mail clients",
+      "steps": [
+        "In Yandex Mail apri Settings (impostazioni), poi Mail clients (client di posta).",
+        "Attiva l'accesso IMAP, insieme alle password per le app e ai token OAuth.",
+        "Su id.yandex.com crea una password per le app di tipo Mail.",
+        "Collega la casella con il tuo indirizzo completo e quella password per le app."
+      ],
+      "links": [
+        {
+          "label": "Guida a Yandex Mail",
+          "href": "/connect/yandex"
+        }
+      ]
+    },
+    {
+      "id": "assistant-sees-nothing",
+      "title": "Casella collegata, ma l'assistente non vede la posta",
+      "summary": "La casella è collegata, ma il tuo assistente dice di non avere strumenti email o non trova nulla.",
+      "keywords": "nessuno strumento niente vuoto connettore non funziona claude chatgpt cursor modalità sviluppatore scope permessi inbox_list plugin any mailbox @ no tools nothing empty connector not working developer mode",
+      "steps": [
+        "Apri Caselle nella dashboard e controlla che la casella sia in elenco senza errori. Se ne mostra uno, ricollegala.",
+        "Dopo aver aggiunto il connettore, inizia una nuova chat. In Claude, controlla che MCPEmails sia attivo in + e Connettori. In ChatGPT, digita @ e scegli Any Mailbox (o MCPEmails, per un server MCP personalizzato), e menzionalo di nuovo con @ quando una richiesta successiva ha bisogno della tua posta.",
+        "Autorizza il connettore con lo stesso account MCPEmails in cui si trova la casella.",
+        "Il tuo assistente vede solo gli strumenti compresi negli scope del tuo connettore o della tua chiave API. Se hai lasciato uno scope deselezionato, rimuovi il connettore e aggiungilo di nuovo.",
+        "Chiedi prima all'assistente di elencare le tue caselle. La posta viene letta quando l'assistente la chiede, quindi niente arriva da solo."
+      ],
+      "links": [
+        {
+          "label": "Guide alla configurazione dei client",
+          "href": "/docs/clients"
+        },
+        {
+          "label": "Codici di errore",
+          "href": "/docs#errors"
+        }
+      ]
+    },
+    {
+      "id": "usage-limit-reached",
+      "title": "Limite di utilizzo raggiunto",
+      "summary": "Free include 150 azioni email al mese. Superate quelle, le azioni restano in attesa fino al 1º del mese (UTC).",
+      "keywords": "limite di utilizzo quota tetto soglia 150 azioni piano free gratis rifiutato azzeramento usage limit allowance cap reset quota",
+      "steps": [
+        "Controlla quante azioni hai usato in Utilizzo, nella dashboard.",
+        "L'elenco delle tue caselle e tutto ciò che fai nella dashboard non vengono mai conteggiati, e nei primi 3 giorni dopo la registrazione non viene conteggiato nulla.",
+        "Riprovare non serve. La quota si azzera il 1º del mese successivo (UTC), e le automazioni in pausa ripartono da sole.",
+        "Personal, Pro e Business hanno azioni email illimitate, nel rispetto dell'uso corretto."
+      ],
+      "links": [
+        {
+          "label": "FAQ sui prezzi",
+          "href": "/pricing#faq"
+        },
+        {
+          "label": "Limiti di frequenza",
+          "href": "/docs#rate-limits"
+        }
+      ]
+    },
+    {
+      "id": "change-or-cancel-plan",
+      "title": "Cambiare piano o disdire",
+      "summary": "Puoi cambiare piano o disdire in qualsiasi momento in Impostazioni, alla voce Fatturazione e piano.",
+      "keywords": "piano upgrade downgrade cambiare disdire disdetta annullare abbonamento fatturazione fattura rimborso stripe portale pagamento carta plan cancel subscription billing invoice refund",
+      "steps": [
+        "Apri Impostazioni, poi Fatturazione e piano.",
+        "Scegli Gestisci fatturazione per disdire, cambiare carta o scaricare le fatture.",
+        "La disdetta blocca il rinnovo. Mantieni il tuo piano fino alla fine del periodo.",
+        "Un primo addebito inatteso? Scrivici entro 14 giorni per un rimborso completo."
+      ],
+      "links": [
+        {
+          "label": "Impostazioni della dashboard",
+          "href": "/dashboard/settings"
+        },
+        {
+          "label": "Piani e prezzi",
+          "href": "/pricing"
+        }
+      ]
+    },
+    {
+      "id": "disconnect-or-delete",
+      "title": "Scollegare una casella o eliminare l'account",
+      "summary": "Dalla dashboard puoi rimuovere una casella, un workspace o l'intero account.",
+      "keywords": "scollegare rimuovere casella casella di posta eliminare cancellare account workspace chiudere zona pericolosa disconnect remove inbox mailbox delete close danger zone",
+      "steps": [
+        "Casella: in Caselle, fai clic sulla casella e scegli Scollega. La credenziale salvata viene rimossa.",
+        "Workspace: in Impostazioni, alla voce Workspace, scegli Elimina workspace.",
+        "Account: in Impostazioni, alla voce Zona pericolosa, scegli Elimina account. L'operazione non si può annullare.",
+        "Ognuna di queste operazioni annulla le email programmate ancora in attesa di invio dalle caselle rimosse. Quando elimini l'account chiediamo anche a Google di revocare il nostro accesso a ogni casella Gmail collegata con l'accesso Google, e ti inviamo una conferma via email.",
+        "L'eliminazione dell'account disdice subito un piano a pagamento. Il tempo non utilizzato non viene rimborsato automaticamente: entro 14 giorni dal primo addebito, scrivici. Per usare il tempo che hai pagato, prima disdici e poi elimina l'account."
+      ],
+      "links": [
+        {
+          "label": "Caselle nella dashboard",
+          "href": "/dashboard/inboxes"
+        },
+        {
+          "label": "Impostazioni della dashboard",
+          "href": "/dashboard/settings"
+        }
+      ]
+    }
+  ],
+  "contact": {
+    "heading": "Scrivici",
+    "lead": "Rispondiamo via email entro un giorno lavorativo.",
+    "emailLine": "Scrivici a {email}, oppure invia un messaggio da qui.",
+    "openForm": "Scrivi un messaggio"
+  },
+  "categories": {
+    "connect": "Collegare una casella",
+    "client": "Configurare un client AI",
+    "billing": "Fatturazione e piani",
+    "bug": "Qualcosa non funziona",
+    "feature": "Richiesta di funzionalità",
+    "other": "Altro"
+  },
+  "form": {
+    "category": "Argomento",
+    "subject": "Oggetto",
+    "message": "Messaggio",
+    "email": "La tua email",
+    "emailSignedIn": "Rispondiamo a",
+    "submit": "Invia messaggio",
+    "sending": "Invio…",
+    "subjectConnect": "Problemi a collegare {provider}",
+    "aboutProvider": "Riguarda: {provider}"
+  },
+  "attach": {
+    "summary": "Che cosa alleghiamo al tuo messaggio",
+    "intro": "Per aiutarti senza doverti fare altre domande, insieme al tuo messaggio inviamo:",
+    "workspace": "Workspace",
+    "plan": "Piano",
+    "mailboxes": "Caselle",
+    "noMailboxes": "Nessuna casella collegata",
+    "lastError": "ultimo errore: {code}",
+    "from": "Aperto da",
+    "provider": "Provider",
+    "code": "Codice di errore",
+    "never": "Non alleghiamo mai password, token o il contenuto della tua posta.",
+    "healthConnected": "Collegata",
+    "healthPending": "In attesa",
+    "healthNeedsReconnect": "Da ricollegare",
+    "healthUnavailable": "Non utilizzabile"
+  },
+  "errors": {
+    "invalid_json": "Qualcosa è andato storto durante l'invio del modulo. Ricarica la pagina e riprova.",
+    "invalid_email": "Inserisci un indirizzo email valido, così possiamo risponderti.",
+    "invalid_category": "Scegli un argomento.",
+    "subject_required": "Aggiungi un oggetto.",
+    "subject_too_long": "L'oggetto è troppo lungo. Resta sotto i 150 caratteri.",
+    "message_required": "Scrivi un messaggio.",
+    "message_too_long": "Il messaggio è troppo lungo. Resta sotto i 5.000 caratteri.",
+    "invalid_form_token": "Questa pagina è rimasta aperta troppo a lungo. Ricaricala e invia di nuovo.",
+    "rate_limited": "Troppi messaggi in poco tempo. Aspetta un po', oppure scrivi a support@mcpemails.com.",
+    "server_error": "Non siamo riusciti a salvare il tuo messaggio. Riprova, oppure scrivi a support@mcpemails.com.",
+    "not_found": "Il modulo di contatto non è disponibile in questo momento. Scrivi a support@mcpemails.com.",
+    "network": "Non siamo raggiungibili. Controlla la connessione e riprova.",
+    "unknown": "Qualcosa è andato storto. Riprova, oppure scrivi a support@mcpemails.com."
+  },
+  "success": {
+    "withRef": "Grazie, abbiamo ricevuto il tuo messaggio. Il tuo riferimento è {ref}. Ti rispondiamo via email.",
+    "noRef": "Grazie, abbiamo ricevuto il tuo messaggio. Ti rispondiamo via email."
+  }
+}

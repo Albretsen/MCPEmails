@@ -27,6 +27,7 @@ export const AUTHORS = {
       de: 'Gründer und Entwickler, MCPEmails',
       pt: 'Fundador e engenheiro, MCPEmails',
       ja: 'MCPEmails 創業者・エンジニア',
+      it: 'Fondatore e ingegnere, MCPEmails',
       zh: 'MCPEmails 创始人兼工程师',
     },
     avatar: '/blog/author-asgeir.svg',
@@ -38,6 +39,7 @@ export const AUTHORS = {
       de: 'Asgeir entwickelt MCPEmails, die Brücke, über die KI-Agenten echte E-Mails per Model Context Protocol lesen, durchsuchen und senden. Er schreibt über Agenten, E-Mail-Infrastruktur und Developer Experience.',
       pt: 'Asgeir desenvolve o MCPEmails, a ponte que permite a agentes de IA ler, pesquisar e enviar e-mails de verdade pelo Model Context Protocol. Ele escreve sobre agentes, infraestrutura de e-mail e experiência do desenvolvedor.',
       ja: 'Asgeirは、AIエージェントがModel Context Protocolを通じて実際のメールを読み、検索し、送信できるようにする橋渡し役、MCPEmailsを開発しています。エージェント、メールインフラ、開発者体験について執筆しています。',
+      it: "Asgeir sviluppa MCPEmails, il ponte che permette agli agenti AI di leggere, cercare e inviare email vere tramite il Model Context Protocol. Scrive di agenti, infrastruttura email ed esperienza degli sviluppatori.",
       zh: 'Asgeir 开发 MCPEmails，一座让 AI 智能体通过 Model Context Protocol 读取、搜索和发送真实邮件的桥梁。他撰写关于智能体、邮件基础设施和开发者体验的文章。',
     },
     url: 'https://mcpemails.com/blog',
@@ -144,9 +146,9 @@ const MODULE_POSTS = [
 export const POSTS = [
   {
     slug: 'give-your-ai-agent-an-inbox',
-    title: 'Give your AI agent an inbox: a practical guide to email over MCP',
+    title: 'Give Your AI Agent an Inbox: Email over MCP',
     description:
-      'Why connecting email to your AI agent is harder than it looks — and how the Model Context Protocol makes Gmail, Outlook, and IMAP a single, secure endpoint your agent can actually use.',
+      'Why connecting email to your AI agent is harder than it looks, and how the Model Context Protocol makes Gmail, Outlook and IMAP one secure endpoint.',
     cover: '/blog/cover-agent-inbox.svg',
     coverAlt: 'Give your AI agent an inbox — MCPEmails',
     authorId: 'asgeir',

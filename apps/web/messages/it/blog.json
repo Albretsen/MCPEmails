@@ -1,0 +1,33 @@
+{
+  "meta": {
+    "title": "Guide su agenti AI ed email, tutorial MCP e sicurezza",
+    "description": "Guide pratiche per collegare l'email a Claude e ai client MCP, proteggere l'accesso degli agenti AI e usare in sicurezza Gmail, Outlook, IMAP e workflow email."
+  },
+  "blogName": "Blog di MCPEmails",
+  "index": {
+    "eyebrow": "Il blog di MCPEmails",
+    "title": "Appunti su agenti, email e MCP",
+    "lead": "Guide, approfondimenti e esperienze sul campo su come collegare Gmail, Outlook, Fastmail e qualsiasi casella IMAP a Claude, Cursor e ai client compatibili con MCP.",
+    "latest": "Ultime guide",
+    "filterAria": "Filtra gli articoli per argomento",
+    "all": "Tutti",
+    "empty": "Ancora nessun articolo con il tag \"{tag}\".",
+    "minRead": "{minutes} min"
+  },
+  "post": {
+    "home": "Home",
+    "blog": "Blog",
+    "toc": "In questa pagina",
+    "writtenBy": "Scritto da",
+    "back": "← Torna a tutti gli articoli",
+    "related": "Guide correlate",
+    "minRead": "{minutes} min di lettura",
+    "cta": {
+      "title": "Dai una casella di posta al tuo agente",
+      "sub": "Collega Gmail, Outlook, Fastmail o qualsiasi account IMAP al tuo agente AI in pochi minuti.",
+      "primary": "Inizia gratis",
+      "secondary": "Leggi la documentazione"
+    },
+    "breadcrumbAria": "Percorso di navigazione"
+  }
+}

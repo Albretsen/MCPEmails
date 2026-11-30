@@ -1,0 +1,92 @@
+{
+  "_sources": [
+    "https://www.xserver.ne.jp/manual/man_mail_setting.php"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Le mot de passe que vous avez défini pour le compte de messagerie dans le panneau serveur de Xserver",
+    "helpUrl": "https://www.xserver.ne.jp/manual/man_mail_setting.php",
+    "usernameForm": "L'adresse e-mail complète, domaine compris, par exemple info@example.com, comme le précise le manuel de Xserver.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Xserver Mail dans Claude : IMAP sur votre serveur sv",
+    "description": "Connectez une boîte Xserver sur votre domaine à Claude ou tout client MCP : nom d'hôte du serveur (sv***.xserver.jp), port 993 et mot de passe du compte mail."
+  },
+  "hero": {
+    "eyebrow": "Xserver + IA",
+    "titleLine1": "Connectez la messagerie Xserver à Claude,",
+    "titleLine2": "Cursor, ChatGPT, tout client MCP",
+    "lead": "Offrez à votre agent IA la boîte que vous gérez chez Xserver. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier de votre propre domaine en IMAP, avec le nom d'hôte et le mot de passe que votre panneau serveur contient déjà.",
+    "answer": "Claude ne peut pas accéder seul à une boîte Xserver. MCPEmails est un serveur MCP hébergé qui la connecte en IMAP sur le port 993, au nom d'hôte de votre serveur, en s'authentifiant avec l'adresse e-mail complète et le mot de passe défini pour ce compte de messagerie, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. Xserver n'a pas de serveur de messagerie unique pour tout le monde : chaque compte se trouve sur un serveur numéroté, noté sv***.xserver.jp, et ce nom est à la fois le serveur IMAP et le serveur SMTP. Il n'y a ni mot de passe d'application ni rien à activer d'abord. Une boîte est gratuite, pour toujours.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "Mot de passe du compte de messagerie, votre serveur sv***.xserver.jp",
+    "meta2": "E-mails récupérés en direct, jamais stockés"
+  },
+  "method": {
+    "title": "Comment la messagerie Xserver se connecte : le nom d'hôte de votre serveur pour IMAP et SMTP",
+    "body": "Le manuel de Xserver vous dit de saisir, comme serveur POP/IMAP et comme serveur SMTP, le <b>メールサーバー</b> indiqué dans votre 設定完了メール. C'est le même que le nom d'hôte affiché sous <b>サーバー情報</b> dans le panneau serveur, et il a la forme <code>sv***.xserver.jp</code>. Avec SSL/TLS, les ports sont 993 pour IMAP et 465 pour SMTP ; avec STARTTLS, ce sont 143 et 587. Le nom d'utilisateur est l'adresse e-mail que vous avez créée sous <b>メールアカウントの追加</b>, domaine compris, et le mot de passe est celui que vous y avez choisi. Si vous ne le connaissez plus, le manuel vous renvoie vers <b>メールアカウントのパスワード変更</b>. Les réglages sont les mêmes pour les comptes de messagerie sur votre propre domaine."
+  },
+  "setup": [
+    {
+      "h": "Créez votre compte MCPEmails gratuit",
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte pour toujours et ne demande aucune carte bancaire. Gardez la page ouverte ; le côté Xserver prend quelques minutes."
+    },
+    {
+      "h": "Relevez le nom d'hôte de votre serveur et le mot de passe du compte de messagerie",
+      "p": "Ouvrez le panneau serveur de Xserver et lisez le nom d'hôte sous <b>サーバー情報</b>. Le même nom figure sur la ligne <b>メールサーバー</b> de votre 設定完了メール. Ayez aussi sous la main le mot de passe du compte de messagerie ; si vous ne le connaissez pas, réinitialisez-le avec <b>メールアカウントのパスワード変更</b>."
+    },
+    {
+      "h": "Saisissez l'adresse, le mot de passe et le nom d'hôte dans MCPEmails",
+      "p": "Choisissez IMAP / SMTP et saisissez l'adresse e-mail complète et son mot de passe. Tapez votre nom d'hôte sv comme serveur IMAP et comme serveur SMTP, avec le port 993 pour IMAP et le port 465 pour SMTP."
+    },
+    {
+      "h": "Collez l'URL MCP dans votre client IA",
+      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier Xserver."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Le serveur de messagerie est le nom d'hôte sv, pas mail.votredomaine",
+      "p": "Comme l'adresse est sur votre propre domaine, il est tentant de saisir le domaine, ou le domaine précédé de mail., comme serveur. Ce que le manuel de Xserver prescrit pour la réception comme pour l'envoi, c'est le nom d'hôte du serveur, <code>sv***.xserver.jp</code>. Un autre nom peut tout de même atteindre le même serveur, mais le certificat risque de ne pas lui correspondre. Le manuel renvoie à une FAQ pour les logiciels de messagerie qui signalent 「識別情報を確認できない」 ou 「証明書が不正」. Utilisez le nom affiché sous <b>サーバー情報</b>."
+    },
+    {
+      "h": "Ne mélangez pas POP et IMAP sur la même boîte",
+      "p": "Xserver indique qu'il déconseille d'utiliser POP et IMAP ensemble, parce que le courrier peut alors mal se comporter, et que si vous utilisez son WEBメール, votre logiciel de messagerie devrait être réglé partout sur IMAP. Quand un client POP sur un autre ordinateur télécharge des messages et les supprime du serveur, ils disparaissent pour tout le reste, votre agent compris. Avant de connecter la boîte, vérifiez qu'aucun ancien appareil ne la relève encore en POP."
+    },
+    {
+      "h": "L'envoi exige l'authentification SMTP",
+      "p": "Xserver recommande l'authentification SMTP (SMTP-AUTH) pour l'envoi, et note que l'ancienne méthode POP before SMTP ne peut pas être utilisée sur les serveurs numérotés sv150 et au-delà. MCPEmails authentifie chaque envoi avec la même adresse e-mail et le même mot de passe que pour IMAP : il n'y a donc rien de plus à configurer."
+    }
+  ],
+  "limits": [
+    "Le nom d'hôte diffère d'un serveur à l'autre, il n'est donc pas rempli automatiquement. Copiez-le depuis サーバー情報 dans le panneau serveur.",
+    "Il n'y a ni mot de passe d'application ni OAuth : l'identifiant enregistré est donc le mot de passe du compte de messagerie. Le changer dans le panneau serveur déconnecte la boîte jusqu'à ce que vous saisissiez le nouveau."
+  ],
+  "faq": [
+    {
+      "q": "Claude fonctionne-t-il avec la messagerie Xserver ?",
+      "a": "Pas seul. Claude n'a pas de connecteur Xserver intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude un accès en lecture, recherche, envoi, réponse, transfert, planification et organisation, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+    },
+    {
+      "q": "Quels sont les réglages IMAP et SMTP de Xserver ?",
+      "a": "Les deux serveurs sont le nom d'hôte affiché sous サーバー情報 dans le panneau serveur, de la forme sv***.xserver.jp. Avec SSL/TLS, IMAP est sur le port 993 et SMTP sur le port 465 ; avec STARTTLS, ce sont 143 et 587. Le nom d'utilisateur est l'adresse e-mail complète et le mot de passe est celui défini pour ce compte de messagerie."
+    },
+    {
+      "q": "Où trouver le nom de mon serveur de messagerie Xserver ?",
+      "a": "Dans le panneau serveur, sous サーバー情報 : c'est le nom d'hôte. Le 設定完了メール que Xserver vous a envoyé le donne aussi, sous メールサーバー. Le même nom sert à la réception et à l'envoi."
+    },
+    {
+      "q": "Puis-je utiliser mon propre domaine comme nom de serveur de messagerie ?",
+      "a": "Le manuel de Xserver vous dit de saisir le nom d'hôte du serveur, pas votre domaine. Votre adresse e-mail reste sur votre propre domaine ; seul le champ du serveur reçoit le nom qui commence par sv."
+    },
+    {
+      "q": "Mon courrier Xserver est-il stocké sur vos serveurs ?",
+      "a": "Non. Les messages sont récupérés en direct depuis Xserver en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le corps des messages n'est pas conservé."
+    }
+  ],
+  "ctaBand": {
+    "title": "Offrez une boîte Xserver à votre IA",
+    "sub": "Connectez votre messagerie Xserver en quelques minutes avec le nom d'hôte de votre panneau serveur. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

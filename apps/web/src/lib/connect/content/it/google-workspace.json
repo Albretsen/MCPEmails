@@ -1,0 +1,113 @@
+{
+  "_sources": [
+    "https://support.google.com/accounts/answer/185833",
+    "https://knowledge.workspace.google.com/admin/sync/turn-pop-and-imap-on-or-off-for-users",
+    "https://knowledge.workspace.google.com/admin/sync/transition-from-less-secure-apps-to-oauth",
+    "https://knowledge.workspace.google.com/admin/users/add-or-delete-an-alternate-email-address-email-alias",
+    "https://support.google.com/a/answer/7281227",
+    "apps/web/src/lib/email-providers/host-presets.ts (gmail: mxSuffixes .l.google.com, smtp.google.com)",
+    "apps/web/src/lib/email-providers/imap-presets.ts (IMAP_PRESETS.gmail)",
+    "apps/web/src/lib/inboxes/send-as.ts (Send As addresses for IMAP inboxes, including Gmail and Google Workspace by app password, verified by a code emailed to the address)"
+  ],
+  "auth": {
+    "method": "app-password",
+    "label": "Password per le app",
+    "helpUrl": "https://support.google.com/accounts/answer/185833",
+    "usernameForm": "L'indirizzo completo sul tuo dominio, per esempio info@yourcompany.com. La password per le app sostituisce la password dell'account, che non funziona.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Collega la posta Google Workspace a Claude e ai client MCP",
+    "description": "Collega le caselle Google Workspace del tuo dominio a Claude, ChatGPT e ogni client MCP con una password per le app via IMAP, e le impostazioni admin."
+  },
+  "hero": {
+    "eyebrow": "Google Workspace + AI",
+    "titleLine1": "Collega Google Workspace a Claude,",
+    "titleLine2": "ChatGPT, Cursor e qualsiasi client MCP",
+    "lead": "Dai al tuo agente AI le caselle aziendali che si trovano in Google Workspace sul tuo dominio: la tua, vendite@, assistenza@ e tutte le altre. Legge, cerca, invia, risponde, programma e organizza la posta via IMAP con una password per le app, e le stesse caselle funzionano in tutti i client MCP, non in uno solo.",
+    "meta0": "1 casella gratis, per sempre",
+    "meta1": "Si collega con una password per le app di Google",
+    "meta2": "Email lette in tempo reale, mai salvate",
+    "answer": "Una casella Google Workspace sul tuo dominio è, sotto sotto, una casella Gmail, quindi si collega a MCPEmails come Gmail: con una password per le app di Google via IMAP e SMTP, su imap.gmail.com e smtp.gmail.com. MCPEmails è un server MCP gestito: una volta collegata la casella, Claude, ChatGPT, Cursor o qualsiasi client MCP può leggere, cercare, inviare e organizzare la sua posta. Le impostazioni dell'amministratore di Workspace decidono se una password per le app è disponibile e se IMAP è consentito."
+  },
+  "method": {
+    "title": "Come si collega Google Workspace: una password per le app via IMAP",
+    "body": "Digita il tuo indirizzo nel modulo IMAP e MCPEmails legge i record MX del tuo dominio: un dominio la cui posta arriva a Google (<code>aspmx.l.google.com</code> o <code>smtp.google.com</code>) viene riconosciuto come Google Workspace, e il modulo compila <b>imap.gmail.com</b> sulla porta 993 e <b>smtp.gmail.com</b> sulla 465 e ti avvisa che serve una password per le app. Scegliere la scheda Gmail ha lo stesso effetto. Nel 2025 Google ha disattivato in Workspace l'accesso delle app con la password dell'account, con la sola eccezione delle password per le app, quindi la password dell'account qui non funzionerà mai."
+  },
+  "setup": [
+    {
+      "h": "Crea un account gratuito",
+      "p": "Registrati su MCPEmails, senza carta di credito. Il piano Free collega una casella, per sempre."
+    },
+    {
+      "h": "Crea una password per le app di Google",
+      "p": "Dopo aver effettuato l'accesso con la casella che vuoi collegare, attiva la verifica in due passaggi se non è attiva, poi crea una password per le app su myaccount.google.com/apppasswords. Se l'opzione manca, il motivo più probabile sono le impostazioni del tuo amministratore (vedi sotto)."
+    },
+    {
+      "h": "Incollala in MCPEmails",
+      "p": "Scegli IMAP / SMTP oppure Gmail, digita l'indirizzo completo sul tuo dominio e incolla la password per le app di 16 caratteri. Gli host vengono compilati in base al tuo dominio."
+    },
+    {
+      "h": "Incolla l'URL MCP nella tua AI",
+      "p": "Incolla https://mcpemails.com/api/mcp in Claude, ChatGPT o Cursor, autorizza, e il tuo agente ha accesso alla casella. Ripeti il passaggio della password per le app per ogni casella aziendale che vuoi rendergli accessibile."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Su un account Workspace l'opzione delle password per le app può mancare",
+      "p": "Google offre le password per le app solo sugli account con la verifica in due passaggi attiva, e la sua stessa pagina di assistenza elenca tre motivi per cui l'opzione può non comparire comunque: verifica in due passaggi configurata <b>solo con token di sicurezza</b>, <b>Protezione avanzata</b>, oppure accesso con <b>un account di lavoro, della scuola o di un'altra organizzazione</b> le cui impostazioni non lo consentono. L'ultimo caso è una decisione del tuo amministratore, e niente all'interno della casella può cambiarla. Chiedi all'amministratore di consentire le password per le app per il tuo account."
+    },
+    {
+      "h": "IMAP lo attiva l'amministratore, non tu",
+      "p": "In Google Workspace gli utenti non possono attivare o disattivare IMAP dalle proprie impostazioni di Gmail. Lo fa un amministratore nella Console di amministrazione Google, in <b>App, Google Workspace, Gmail, Accesso utente finale</b>, nella sezione <b>Accesso POP e IMAP</b>, per tutti o per singola unità organizzativa. Lì due impostazioni decidono se una password per le app funziona: IMAP deve essere abilitato per la tua unità e l'amministratore deve aver scelto <b>Allow any mail client</b> (Consenti qualsiasi client di posta). Se ha limitato IMAP ai soli client di posta OAuth indicati per nome, un accesso con password per le app viene rifiutato anche se la password è corretta."
+    },
+    {
+      "h": "Un alias non è una casella, e nemmeno un gruppo",
+      "p": "Workspace permette a un amministratore di aggiungere fino a 30 alias a un utente, e la posta inviata a un alias arriva nella casella di quell'utente. Un alias non ha un accesso proprio, quindi colleghi l'utente a cui appartiene e la posta dell'alias è già lì. Nemmeno l'indirizzo di un gruppo Google (una mailing list o una casella di posta collaborativa) è un account con cui puoi accedere, quindi non ha una password per le app da collegare: collega la casella di un membro. Si collegano solo le vere caselle utente, ciascuna con la propria password per le app, e ognuna conta come una casella collegata."
+    },
+    {
+      "h": "Rispondere da un alias funziona una volta verificato l'alias",
+      "p": "Con una password per le app, una casella invia per impostazione predefinita dal proprio indirizzo. Per rispondere da un alias, per esempio uno configurato in Gmail come indirizzo <b>Invia messaggio come</b>, aggiungilo in <b>Indirizzi Invia come</b> nelle impostazioni della casella in MCPEmails. Inviamo all'alias un codice di 6 cifre e, una volta inserito il codice, il tuo agente può inviare da quell'indirizzo. Un indirizzo mittente che non è quello della casella né un indirizzo Invia come verificato viene rifiutato, non riscritto in silenzio."
+    }
+  ],
+  "limits": [
+    "MCPEmails accede solo alla posta: la password per le app viene usata soltanto per IMAP e SMTP. Drive, Calendar, Chat e Documenti restano fuori.",
+    "Un amministratore di Google Workspace può chiudere questa strada: le password per le app possono non essere disponibili per il tuo account, e IMAP può essere disattivato o limitato ai client OAuth indicati per nome. Solo un amministratore può cambiare queste impostazioni.",
+    "Gmail salva etichette, non cartelle: spostare un messaggio significa aggiungere un'etichetta e toglierne un'altra, ed eliminarlo significa spostarlo nel Cestino di Gmail."
+  ],
+  "faq": [
+    {
+      "q": "Claude funziona con la posta Google Workspace?",
+      "a": "Sì, una volta che un server MCP come MCPEmails collega la casella. Una casella Workspace sul tuo dominio si collega con una password per le app di Google via IMAP, esattamente come un indirizzo gmail.com, e a quel punto Claude può leggere, cercare, inviare, rispondere e organizzare la sua posta. Lo stesso collegamento funziona in ChatGPT, Cursor e in qualsiasi altro client MCP."
+    },
+    {
+      "q": "Quali sono le impostazioni IMAP e SMTP di Google Workspace?",
+      "a": "IMAP è imap.gmail.com sulla porta 993 con SSL/TLS, e SMTP è smtp.gmail.com sulla porta 465 con SSL/TLS. Il nome utente è il tuo indirizzo completo sul tuo dominio e la password è una password per le app di Google. MCPEmails compila questi valori quando i record MX del tuo dominio puntano a Google."
+    },
+    {
+      "q": "Perché non riesco a creare una password per le app sul mio account Workspace?",
+      "a": "Google elenca tre motivi: la verifica in due passaggi è configurata solo con token di sicurezza, l'account ha la Protezione avanzata, oppure è un account di lavoro, della scuola o di un'organizzazione le cui impostazioni non consentono le password per le app. I primi due puoi cambiarli tu; il terzo è una decisione dell'amministratore."
+    },
+    {
+      "q": "Perché la mia password per le app viene rifiutata anche se è corretta?",
+      "a": "Il più delle volte perché IMAP non è consentito per il tuo account. In Workspace solo l'amministratore può attivare IMAP, per unità organizzativa, e può limitarlo ai client di posta OAuth indicati per nome, il che fa rifiutare gli accessi con password per le app. Chiedigli di abilitare IMAP con Allow any mail client per la tua unità."
+    },
+    {
+      "q": "Posso collegare info@, vendite@ e assistenza@ dallo stesso Workspace?",
+      "a": "Sì, se ognuna è una vera casella utente: collega ciascuna con la propria password per le app e il tuo agente le raggiunge tutte tramite un solo URL MCP. Un alias o l'indirizzo di un gruppo Google non è una casella a sé, quindi collega la casella utente a cui viene recapitata la sua posta."
+    },
+    {
+      "q": "La mia posta Google Workspace viene salvata sui vostri server?",
+      "a": "No. I messaggi vengono letti in tempo reale da Google a ogni richiesta e passati al tuo client AI. La password per le app è cifrata a riposo e il contenuto dei messaggi non viene conservato. Revocare la password per le app nel tuo Account Google, o eliminare la casella in MCPEmails, interrompe il collegamento."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dai alla tua AI le caselle Google Workspace della tua azienda",
+    "sub": "Collega la prima in pochi minuti. Una casella gratis per sempre, senza carta di credito."
+  },
+  "seeAlso": {
+    "intro": "Hai un indirizzo personale @gmail.com?",
+    "label": "Collega Gmail",
+    "href": "/connect/gmail"
+  }
+}

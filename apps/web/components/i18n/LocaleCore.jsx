@@ -86,6 +86,14 @@ const LOADERS = {
     onboarding: () => import('../../messages/ja/onboarding.json'),
     convert: () => import('../../messages/ja/convert.json'),
   },
+  it: {
+    dashboard: () => import('../../messages/it/dashboard.json'),
+    dashboardChrome: () => import('../../messages/it/dashboardChrome.json'),
+    auth: () => import('../../messages/it/auth.json'),
+    common: () => import('../../messages/it/common.json'),
+    onboarding: () => import('../../messages/it/onboarding.json'),
+    convert: () => import('../../messages/it/convert.json'),
+  },
 };
 
 /** `${locale}/${namespace}` -> the loaded catalog file. */
@@ -168,6 +176,7 @@ function detectBrowserLocale() {
     if (low.startsWith('de')) return 'de';
     if (low.startsWith('pt')) return 'pt';
     if (low.startsWith('ja')) return 'ja';
+    if (low.startsWith('it')) return 'it';
     if (low.startsWith('en')) return 'en';
   }
   return routing.defaultLocale;

@@ -1,0 +1,117 @@
+{
+  "_sources": [
+    "https://support.microsoft.com/en-us/office/outlook-and-other-apps-are-unable-to-connect-to-outlook-com-when-using-basic-authentication-f4202ebf-89c6-4a8a-bec3-3d60cf7deaef",
+    "https://support.microsoft.com/en-us/accounts-billing/manage/how-to-get-and-use-app-passwords"
+  ],
+  "auth": {
+    "method": "oauth",
+    "label": "Accedi con Microsoft (OAuth 2.0)",
+    "helpUrl": "https://support.microsoft.com/en-us/office/outlook-and-other-apps-are-unable-to-connect-to-outlook-com-when-using-basic-authentication-f4202ebf-89c6-4a8a-bec3-3d60cf7deaef",
+    "usernameForm": "Niente da digitare. Accedi con il tuo account Microsoft sulla pagina di Microsoft e approvi l'accesso: qui non inserisci né password né password per le app. Le impostazioni IMAP e SMTP pubblicate per Outlook.com non valgono: MCPEmails si collega tramite Microsoft Graph.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Collega Outlook.com a Claude, ChatGPT e Cursor",
+    "description": "Collega Outlook.com, Hotmail, Live o MSN a Claude, ChatGPT, Cursor o altri client MCP. Accedi con Microsoft, senza password per le app. Una casella gratis."
+  },
+  "hero": {
+    "eyebrow": "Outlook.com + AI",
+    "titleLine1": "Collega Outlook.com a Claude,",
+    "titleLine2": "ChatGPT, Cursor e qualsiasi client MCP",
+    "lead": "Il connettore Microsoft 365 di Claude ora accetta un account personale nei suoi piani individuali, solo dentro Claude e senza allegati. MCPEmails collega una volta sola le caselle personali Outlook.com, Hotmail, Live e MSN per tutti i client MCP: accedi con Microsoft, approvi l'accesso e leggi, cerchi, invii, rispondi, programmi e organizzi la posta, allegati compresi, con un solo URL.",
+    "meta0": "1 casella gratis, per sempre",
+    "meta1": "Accedi con Microsoft, senza password per le app",
+    "meta2": "Email lette in tempo reale, mai salvate",
+    "answer": "Sì. MCPEmails è un server MCP gestito che collega un account Microsoft personale, cioè un indirizzo che termina con outlook.com, hotmail.com, live.com o msn.com, tramite Microsoft Graph. Fai clic su Collega con Microsoft, accedi e approvi l'accesso nella schermata di consenso di Microsoft, dove MCPEmails compare come autore verificato. Non ci sono password per le app né impostazioni IMAP da inserire, e per un account personale non serve nessun amministratore. Incolla un solo URL in Claude, ChatGPT, Cursor o in qualsiasi client MCP e l'agente può leggere, cercare, inviare, rispondere, inoltrare, programmare e smistare la tua posta. Una casella è gratis, per sempre."
+  },
+  "method": {
+    "title": "Come si collega Outlook.com: Accedi con Microsoft",
+    "body": "Outlook.com si collega tramite <b>Microsoft Graph</b> con OAuth 2.0, non via IMAP. Accedi sulla pagina di Microsoft e approvi un breve elenco di permessi: leggere e modificare la posta (<b>Mail.ReadWrite</b>), inviare posta (<b>Mail.Send</b>), restare collegato (<b>offline_access</b>) e il tuo profilo di base con l'indirizzo email. La tua password Microsoft viene digitata solo sulla pagina di Microsoft e non arriva mai a noi. Per scollegare la casella, eliminala in MCPEmails oppure rimuovi MCPEmails dalle app che hanno accesso al tuo account Microsoft."
+  },
+  "setup": [
+    {
+      "h": "Crea un account gratuito",
+      "p": "Registrati su MCPEmails, senza carta di credito. Il piano Free collega una casella, per sempre."
+    },
+    {
+      "h": "Scegli Outlook e collega con Microsoft",
+      "p": "Nella dashboard apri Collega casella, scegli Outlook e fai clic su Collega con Microsoft."
+    },
+    {
+      "h": "Accedi e approva l'accesso",
+      "p": "Accedi sulla pagina di Microsoft con il tuo indirizzo Outlook.com, Hotmail, Live o MSN e approva i permessi. Torni alla dashboard con la casella collegata."
+    },
+    {
+      "h": "Incolla l'URL MCP nella tua AI",
+      "p": "Incolla https://mcpemails.com/api/mcp in Claude, Cursor o ChatGPT, autorizza, e il tuo agente ha accesso alla casella."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Le password per le app e le password IMAP non funzionano: per questo usiamo Microsoft Graph",
+      "p": "Dal 16 settembre 2024 Microsoft ha dismesso l'autenticazione di base per gli account personali che si collegano da app non Microsoft, e il servizio IMAP di Outlook.com ora offre solo OAuth. Molte vecchie guide dicono ancora di generare una password per le app, ma questa non permette più di accedere alla posta. MCPEmails non usa affatto IMAP per Outlook.com: accede con Microsoft e dialoga con Microsoft Graph, quindi non c'è nessuna password da creare e nessuna impostazione del server da sbagliare."
+    },
+    {
+      "h": "Gli indirizzi hotmail.com, live.com e msn.com sono lo stesso servizio",
+      "p": "Dietro tutti questi domini c'è un unico servizio di posta Microsoft per utenti privati. Un vecchio indirizzo hotmail.com si collega esattamente come un indirizzo outlook.com creato ieri: scegli Outlook e accedi con quell'indirizzo."
+    },
+    {
+      "h": "Un account Microsoft senza casella Outlook viene rifiutato",
+      "p": "Se l'account Microsoft con cui accedi non ha una casella Exchange Online, Microsoft Graph non ha nulla da aprire: MCPEmails rifiuta il collegamento e te lo dice. Se la posta di quell'indirizzo è ospitata su un altro server, collegalo con IMAP."
+    },
+    {
+      "h": "Un account Outlook.com appena creato può restare bloccato nell'invio per un po'",
+      "p": "I sistemi antiabuso di Microsoft possono impedire temporaneamente l'invio a un account Outlook.com appena creato quando manda molti messaggi in poco tempo. È una restrizione sull'account Microsoft, non un problema di collegamento, quindi ricollegare la casella non cambia nulla."
+    }
+  ],
+  "limits": [
+    "Outlook organizza la posta in cartelle, comprese le sottocartelle. Gli strumenti per le etichette valgono solo per Gmail, ma l'azione etichetta di un'automazione applica al messaggio una categoria di Outlook.",
+    "Microsoft Graph non può combinare una ricerca testuale con i filtri per non lette, allegati, contrassegnate o data. Quando una ricerca include del testo, quei filtri non vengono applicati e il risultato indica quali sono stati esclusi.",
+    "In invio sono ammessi fino a 10 MB di allegati per messaggio; il download degli allegati e l'inoltro dei messaggi originali funzionano fino a 25 MB.",
+    "La versione self-hosted si collega solo via IMAP e SMTP. L'accesso con Microsoft fa parte del servizio gestito."
+  ],
+  "faq": [
+    {
+      "q": "Claude funziona con Outlook.com?",
+      "a": "Sì. Collega la tua casella Outlook.com a MCPEmails accedendo con Microsoft, incolla un solo URL MCP in Claude e Claude può leggere, cercare, inviare, rispondere, inoltrare, programmare e smistare la tua posta. Lo stesso URL funziona in ChatGPT, Cursor e negli altri client MCP."
+    },
+    {
+      "q": "Il connettore Microsoft 365 di Claude accetta il mio account Outlook.com?",
+      "a": "Nei piani Free, Pro, Max e Ultra di Claude, sì: Anthropic dice che un account Microsoft personale si collega senza amministratore, con gli strumenti di scrittura inclusi ma senza allegati. Nei piani Team ed Enterprise questa opzione non compare, e un account aziendale o scolastico richiede prima il consenso di un Amministratore globale nel suo tenant Microsoft Entra. MCPEmails collega un account personale con qualsiasi piano di Claude, con gli allegati e accanto alle tue altre caselle: accedi con Microsoft sulla pagina di Microsoft, poi aggiungi MCPEmails a Claude come connettore personalizzato con un solo URL."
+    },
+    {
+      "q": "Funziona con gli indirizzi Hotmail, Live e MSN?",
+      "a": "Sì. Sono lo stesso servizio di posta Microsoft per utenti privati di outlook.com, quindi si collegano allo stesso modo: scegli Outlook nella dashboard e accedi con quell'indirizzo."
+    },
+    {
+      "q": "Mi servono una password per le app o le impostazioni IMAP?",
+      "a": "No. MCPEmails collega Outlook.com tramite Microsoft Graph dopo l'accesso con Microsoft, quindi non c'è nessuna password per le app da creare e nessun server IMAP o SMTP da inserire. Una password per le app non funzionerebbe comunque: da settembre 2024 Microsoft non accetta più password dalle app di posta non Microsoft sugli account personali."
+    },
+    {
+      "q": "Che cosa può fare la mia AI in Outlook.com?",
+      "a": "Leggere, cercare, inviare, rispondere e inoltrare; lavorare con le bozze; creare e usare cartelle, comprese le sottocartelle; spostare, copiare e archiviare; contrassegnare; eliminare spostando nel Cestino o in modo definitivo; inviare fino a 10 MB di allegati per messaggio e scaricare allegati o inoltrare messaggi originali fino a 25 MB; programmare gli invii; eseguire regole di automazione; gestire la tua firma."
+    },
+    {
+      "q": "È lo stesso che collegare un account Microsoft 365 aziendale?",
+      "a": "L'accesso è lo stesso, l'approvazione può non esserlo. Un account personale non ha bisogno di nessun amministratore. Un account Microsoft 365 aziendale o scolastico spesso richiede che un amministratore IT approvi prima MCPEmails una volta per tutta l'organizzazione. In quel caso la dashboard ti dà un link di approvazione da inviare al tuo amministratore IT, che non ha bisogno di un account MCPEmails per usarlo."
+    },
+    {
+      "q": "La mia posta viene salvata sui vostri server?",
+      "a": "No. I messaggi vengono letti in tempo reale da Microsoft a ogni richiesta e passati al tuo client AI. Il token OAuth ottenuto con l'accesso Microsoft è cifrato a riposo e il contenuto dei messaggi non viene conservato. Eliminare la casella in MCPEmails interrompe subito il collegamento, e puoi anche rimuovere MCPEmails dalle app che hanno accesso al tuo account Microsoft."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dai alla tua AI la tua casella Outlook.com",
+    "sub": "Accedi con Microsoft e collega la casella in pochi minuti. Una casella gratis per sempre, senza carta di credito."
+  },
+  "seeAlso": {
+    "intro": "Usi un account Microsoft aziendale o scolastico?",
+    "label": "Collega la posta Microsoft 365",
+    "href": "/connect/office365"
+  },
+  "guide": {
+    "intro": "Preferisci una guida passo passo?",
+    "label": "Collegare Outlook e Microsoft 365 al tuo agente AI tramite MCP",
+    "href": "/blog/connect-outlook-microsoft-365-ai-agent-mcp"
+  }
+}

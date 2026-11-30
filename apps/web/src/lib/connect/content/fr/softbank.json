@@ -1,0 +1,96 @@
+{
+  "_sources": [
+    "https://www.softbank.jp/mobile/service/mail-address-portability/email-i/",
+    "https://www.softbank.jp/mobile/service/mail-address-portability/mms/",
+    "https://www.softbank.jp/mobile/support/mail/setting/iphone/email-changepass/",
+    "https://www.softbank.jp/support/faq/view/10136"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Le mot de passe Eメール(i) de My SoftBank, pas votre mot de passe de connexion à My SoftBank",
+    "helpUrl": "https://www.softbank.jp/mobile/service/mail-address-portability/email-i/",
+    "usernameForm": "Votre adresse @i.softbank.jp complète, telle que les étapes de configuration de SoftBank la montrent.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "SoftBank Mail dans Claude : Eメール(i) en IMAP",
+    "description": "Connectez SoftBank Eメール(i) (i.softbank.jp) à Claude ou tout client MCP sur imap.softbank.jp:993, avec l'adresse complète et le mot de passe Eメール(i)."
+  },
+  "hero": {
+    "eyebrow": "SoftBank + IA",
+    "titleLine1": "Connectez la messagerie SoftBank à Claude,",
+    "titleLine2": "Cursor, ChatGPT, tout client MCP",
+    "lead": "Offrez à votre agent IA une vraie boîte i.softbank.jp. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier en IMAP avec l'adresse et le mot de passe que My SoftBank affiche pour Eメール(i).",
+    "answer": "Claude ne peut pas accéder seul à la messagerie SoftBank. MCPEmails est un serveur MCP hébergé qui la connecte en IMAP sur imap.softbank.jp, port 993, en s'authentifiant avec votre adresse @i.softbank.jp complète et le mot de passe Eメール(i), pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. C'est sur le mot de passe que les gens se trompent : il s'agit d'un mot de passe distinct que SoftBank attribue à la boîte, affiché ou réinitialisé dans My SoftBank, et ce n'est pas celui avec lequel vous vous connectez à My SoftBank. Une boîte est gratuite, pour toujours.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "Mot de passe Eメール(i), adresse complète comme identifiant",
+    "meta2": "E-mails récupérés en direct, jamais stockés"
+  },
+  "method": {
+    "title": "Comment la messagerie SoftBank se connecte : IMAP et le mot de passe Eメール(i)",
+    "body": "Les étapes de configuration de SoftBank pour Eメール(i) donnent <code>imap.softbank.jp</code> comme serveur entrant et <code>smtp.softbank.jp</code> comme serveur sortant, avec l'adresse e-mail comme nom d'utilisateur des deux côtés. Une connexion TLS réelle les a confirmés sur les ports 993 et 465. L'adresse et le mot de passe se trouvent dans My SoftBank sous <b>メール管理</b> : ouvrez <b>Eメール(i)</b> puis <b>設定情報</b>. SoftBank attribue ce mot de passe automatiquement à la souscription d'un iPhone ou d'un iPad et l'envoie par SMS ; la valeur initiale compte 6 à 12 lettres et chiffres aléatoires, et elle n'a rien à voir avec la connexion à My SoftBank. Eメール(i) est la boîte @i.softbank.jp. Une adresse @softbank.ne.jp relève de S!メール (MMS), une boîte distincte que SoftBank documente sur <code>imap.softbank.ne.jp</code> et <code>smtp.softbank.ne.jp</code> dans son guide de configuration メールアドレス持ち運び."
+  },
+  "setup": [
+    {
+      "h": "Créez votre compte MCPEmails gratuit",
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte pour toujours et ne demande aucune carte bancaire. Gardez la page ouverte ; le côté SoftBank prend quelques minutes."
+    },
+    {
+      "h": "Retrouvez ou réinitialisez le mot de passe Eメール(i) dans My SoftBank",
+      "p": "Connectez-vous à My SoftBank et choisissez <b>メール管理</b>, en saisissant le 確認番号 à 6 chiffres s'il est demandé. Sous <b>Eメール(i)</b>, ouvrez <b>設定情報</b> pour voir l'adresse e-mail et le mot de passe. Si le mot de passe n'est pas affiché, ou si vous n'êtes pas sûr de celui que vous avez, allez dans <b>メールアカウントのパスワード変更</b>, touchez <b>変更する</b> puis <b>パスワードを変更する</b> : SoftBank délivre un nouveau mot de passe aléatoire et l'affiche."
+    },
+    {
+      "h": "Saisissez l'adresse complète et le mot de passe Eメール(i) dans MCPEmails",
+      "p": "Choisissez IMAP / SMTP, saisissez l'adresse @i.softbank.jp complète et collez le mot de passe Eメール(i). Les serveurs et les ports sont préremplis et ont été confirmés par une connexion TLS réelle."
+    },
+    {
+      "h": "Collez l'URL MCP dans votre client IA",
+      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier SoftBank."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Changer le mot de passe oblige à reconfigurer l'application Mail de l'iPhone",
+      "p": "Les pages de SoftBank elles-mêmes ne s'accordent pas sur la possibilité de consulter le mot de passe actuel : le guide メールアドレス持ち運び le lit dans <b>設定情報</b>, alors qu'une FAQ d'assistance dit qu'il peut seulement être changé, pas consulté. Le changer fonctionne toujours, et les mêmes étapes réinitialisent un mot de passe oublié, mais le nouveau remplace l'ancien sur tous les appareils. Les instructions de SoftBank se poursuivent par une section sur la reconfiguration de l'iPhone après le changement, à faire Wi-Fi coupé. Tenez-en compte avant de réinitialiser un mot de passe juste pour le lire."
+    },
+    {
+      "h": "Le serveur n'annonce aucune méthode de connexion, et certains outils s'arrêtent là",
+      "p": "Interrogé sur ses capacités avant la connexion, <code>imap.softbank.jp</code> répond <code>IMAP4rev1 UIDPLUS NAMESPACE QUOTA ID</code> : pas d'entrée <code>AUTH=</code>, pas de <code>SASL-IR</code>, et pas de <code>LOGINDISABLED</code> non plus. La commande IMAP <code>LOGIN</code> simple est donc la voie d'entrée. Les bibliothèques qui ne s'authentifient que par un mécanisme SASL annoncé abandonnent avant d'envoyer les identifiants, ce qui explique pourquoi certains outils IMAP déclarent SoftBank injoignable alors que l'iPhone se connecte. MCPEmails utilise la commande LOGIN. La même liste ne contient ni <code>IDLE</code> ni <code>MOVE</code> : le courrier est donc relevé périodiquement et un déplacement s'effectue par copie, drapeau et expunge."
+    },
+    {
+      "h": "i.softbank.jp, softbank.ne.jp et Y!mobile sont trois boîtes différentes",
+      "p": "Les serveurs de cette page desservent Eメール(i), l'adresse @i.softbank.jp. Une adresse @softbank.ne.jp relève de S!メール (MMS) : le guide メールアドレス持ち運び de SoftBank lui attribue <code>imap.softbank.ne.jp</code> et <code>smtp.softbank.ne.jp</code>, avec l'adresse et le mot de passe indiqués sous <b>S!メール（MMS）</b> et <b>設定情報</b> dans My SoftBank, et les deux serveurs ont répondu à notre sondage TLS sur les ports 993 et 465. La messagerie Y!mobile est un troisième service, sur ses propres serveurs, et rien sur cette page ne s'y applique. Saisir le mot de passe d'une boîte sur le serveur d'une autre échoue comme n'importe quel mauvais mot de passe."
+    }
+  ],
+  "limits": [
+    "Le serveur SMTP de i.softbank.jp annonce une taille maximale de message d'environ 4 Mo, et celui de softbank.ne.jp d'environ 2,7 Mo. Les transferts plus volumineux sont refusés au moment de l'envoi.",
+    "IDLE n'est pas pris en charge : le courrier est donc relevé périodiquement. Votre agent voit un nouveau message à sa prochaine vérification, pas au moment où il arrive.",
+    "Il n'y a ni mot de passe d'application ni OAuth : l'identifiant enregistré est donc le mot de passe Eメール(i). Le changer dans My SoftBank déconnecte la boîte jusqu'à ce que vous saisissiez le nouveau."
+  ],
+  "faq": [
+    {
+      "q": "Claude fonctionne-t-il avec la messagerie SoftBank ?",
+      "a": "Pas seul. Claude n'a pas de connecteur SoftBank intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude un accès en lecture, recherche, envoi, réponse, transfert, planification et organisation, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+    },
+    {
+      "q": "Quels sont les réglages IMAP et SMTP de SoftBank ?",
+      "a": "Pour une adresse @i.softbank.jp, IMAP : imap.softbank.jp sur le port 993. SMTP : smtp.softbank.jp sur le port 465. Les deux en SSL. Le nom d'utilisateur est l'adresse complète et le mot de passe est le mot de passe Eメール(i) de My SoftBank. Les deux serveurs ont été confirmés par une connexion TLS réelle à la date indiquée sur cette page."
+    },
+    {
+      "q": "Quel mot de passe SoftBank une application de messagerie utilise-t-elle ?",
+      "a": "Le mot de passe Eメール(i), que SoftBank attribue à la boîte et que vous consultez ou réinitialisez sous メール管理 dans My SoftBank. Le mot de passe de connexion à My SoftBank et votre SoftBank ID ne sont pas acceptés par le serveur de messagerie."
+    },
+    {
+      "q": "Puis-je connecter une adresse @softbank.ne.jp ?",
+      "a": "SoftBank documente IMAP pour S!メール (MMS) dans son guide de configuration メールアドレス持ち運び, sur imap.softbank.ne.jp et smtp.softbank.ne.jp, avec l'adresse et le mot de passe affichés sous S!メール（MMS） dans My SoftBank. Dans MCPEmails, saisissez l'adresse softbank.ne.jp et ce mot de passe."
+    },
+    {
+      "q": "Mon courrier SoftBank est-il stocké sur vos serveurs ?",
+      "a": "Non. Les messages sont récupérés en direct depuis SoftBank en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le corps des messages n'est pas conservé."
+    }
+  ],
+  "ctaBand": {
+    "title": "Offrez une boîte SoftBank à votre IA",
+    "sub": "Connectez une boîte i.softbank.jp en quelques minutes avec le mot de passe Eメール(i). Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

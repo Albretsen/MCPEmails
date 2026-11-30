@@ -800,7 +800,7 @@ export const CONNECT_FIX_PROVIDERS: readonly FixProvider[] = [
     // SoftBank, not the My SoftBank login.
     id: 'softbank',
     label: 'SoftBank',
-    presetIds: ['softbank'],
+    presetIds: ['softbank', 'softbank-mms'],
     credential: { steps: MAILBOX_PASSWORD_STEPS, links: [{ id: 'softbank_help', labelKey: 'connect.fix.link.providerHelp', url: SOFTBANK_HELP }] },
   },
   {

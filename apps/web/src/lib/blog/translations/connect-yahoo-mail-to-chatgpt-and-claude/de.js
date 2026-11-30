@@ -1,7 +1,7 @@
 const translation = {
   title: 'Yahoo Mail mit ChatGPT und Claude verbinden',
   description:
-    'ChatGPT und Claude haben keinen Yahoo-Mail-Konnektor. So verbinden Sie Yahoo Mail mit beiden: ein Yahoo-App-Passwort und eine MCP-URL, danach kann die KI Ihre E-Mails lesen, durchsuchen, senden und ordnen.',
+    'ChatGPT und Claude haben keinen Yahoo-Mail-Konnektor. So verbinden Sie Yahoo Mail mit beiden: App-Passwort und MCP-URL, dann lesen, suchen und senden.',
   coverAlt: 'Yahoo Mail über MCPEmails mit ChatGPT und Claude verbunden',
   content: `ChatGPT kann Yahoo Mail nicht von sich aus lesen, und Claude auch nicht. Die E-Mail-Plugins von ChatGPT decken Gmail, Outlook und iCloud Mail ab, die Konnektoren von Claude Gmail und geschäftliche Microsoft 365-Konten. Um Yahoo Mail mit einem der beiden zu verbinden, stellen Sie einen MCP-Server vor das Postfach. Mit MCPEmails brauchen Sie dafür ein Yahoo-App-Passwort und eine URL, und dasselbe Yahoo-Postfach funktioniert danach in ChatGPT, Claude und anderen KI-Apps.
 
@@ -48,6 +48,8 @@ Die Servereinstellungen werden für Sie ausgefüllt. MCPEmails prüft die Anmeld
 Eine AOL-Adresse ist ein eigenes Konto mit eigenem App-Passwort. Verbinden Sie sie als AOL, mit den [AOL-Einstellungen](/connect/aol).
 
 ## Schritt 3a: In ChatGPT hinzufügen
+
+**Am schnellsten: das Plugin-Verzeichnis.** Seit dem 16. November 2026 ist MCPEmails im Plugin-Verzeichnis von ChatGPT als **Any Mailbox** gelistet. Öffnen Sie in ChatGPT **Plugins**, suchen Sie nach Any Mailbox, klicken Sie auf **Install plugin** und dann auf **Connect**, und melden Sie sich bei MCPEmails an. Ob sich ein Plugin installieren lässt, hängt von Ihrem ChatGPT-Tarif, Workspace, Ihrer Rolle und Region ab. Können Sie es nicht installieren, fügen Sie mit den folgenden Schritten einen benutzerdefinierten MCP-Server hinzu.
 
 1. Öffnen Sie auf chatgpt.com **Plugins**, dann **Persönlich**, und klicken Sie auf **Hinzufügen**.
 2. Wählen Sie **Benutzerdefinierten MCP-Server hinzufügen** und nennen Sie ihn MCPEmails.

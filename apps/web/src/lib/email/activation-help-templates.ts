@@ -21,8 +21,8 @@
  * from a mailbox. A provider appears only by its public name (Gmail, IONOS),
  * and only when the failure row or the connect error log already named it.
  *
- * LOCALES. en, nb, de, pt, ja, es, fr, zh, chosen from workspaces.acquisition_locale
- * with en as the fallback. German uses formal Sie, French vous, Spanish tu, as
+ * LOCALES. en, nb, de, pt, ja, es, fr, zh, it, chosen from workspaces.acquisition_locale
+ * with en as the fallback. German uses formal Sie, French vous, Spanish and Italian tu, as
  * the rest of the site does. Every locale except en needs a native read before
  * the first send.
  *
@@ -37,7 +37,7 @@ import { MCP_URL } from '@/lib/clients/mcp-url.mjs';
 
 export const ACTIVATION_HELP_CATEGORY = 'lifecycle' as const;
 
-export const ACTIVATION_HELP_LOCALES = ['en', 'nb', 'de', 'pt', 'ja', 'es', 'fr', 'zh'] as const;
+export const ACTIVATION_HELP_LOCALES = ['en', 'nb', 'de', 'pt', 'ja', 'es', 'fr', 'zh', 'it'] as const;
 export type HelpLocale = (typeof ACTIVATION_HELP_LOCALES)[number];
 
 /** Any stored locale (or junk, or a region tag like `fr-CA`) to one with copy. */
@@ -76,8 +76,8 @@ export type HelpClient = 'chatgpt' | 'claude' | 'other';
 export const PROVIDER_LINKS = {
   googleTwoStep: 'https://myaccount.google.com/signinoptions/two-step-verification',
   googleAppPasswords: 'https://myaccount.google.com/apppasswords',
-  yahooAppPasswords: 'https://login.yahoo.com/account/security/app-passwords',
-  aolAppPasswords: 'https://login.aol.com/account/security/app-passwords',
+  yahooAppPasswords: 'https://login.yahoo.com/myaccount/security/app-password',
+  aolAppPasswords: 'https://login.aol.com/myaccount/security/app-password',
   appleAccount: 'https://account.apple.com',
 } as const;
 
@@ -90,6 +90,7 @@ const STARTER_PROMPT: Record<HelpLocale, string> = {
   es: 'Resume mi correo sin leer de hoy.',
   fr: "Résume mes e-mails non lus d'aujourd'hui.",
   zh: '总结一下我今天的未读邮件。',
+  it: 'Riassumi le mie email non lette di oggi.',
 };
 
 interface Copy {
@@ -840,6 +841,96 @@ const COPY: Record<HelpLocale, Copy> = {
         other: '请确认当前对话中已开启 MCPEmails。',
       },
       tryLine: (prompt) => `然后试试：“${prompt}”`,
+    },
+  },
+
+  it: {
+    lang: 'it',
+    greeting: 'Ciao, sono Asgeir.',
+    replyLine: 'Se ancora non funziona, rispondi a questa email e lo guardiamo insieme.',
+    footerNote: 'Le risposte arrivano alla nostra casella di assistenza, e le leggo io.',
+    unsubscribeReason: 'Ricevi questa email perché hai iniziato a configurare MCPEmails.',
+    unsubscribeLink: "Annulla l'iscrizione a queste email",
+    notAffected: "Gli avvisi sull'account e sulla fatturazione non cambiano.",
+    textUnsubscribe: "Annulla l'iscrizione",
+    e1: {
+      subject: (label) => (label ? `Il collegamento di ${label} a MCPEmails` : 'Il collegamento della tua casella a MCPEmails'),
+      title: 'Colleghiamo la tua casella',
+      cta: 'Apri il passaggio di collegamento',
+      ctaMicrosoft: 'Collega con Microsoft',
+      body: {
+        gmail_app_password: () => [
+          'Ho visto che prima la tua casella Gmail non si è collegata. Gmail non accetta la tua normale password di Google da app come questa. Vuole una password per le app, e per crearla deve essere attiva la verifica in due passaggi.',
+          `1. Attiva la verifica in due passaggi: ${PROVIDER_LINKS.googleTwoStep}`,
+          `2. Crea una password per le app: ${PROVIDER_LINKS.googleAppPasswords}`,
+          '3. Incolla le 16 lettere in MCPEmails. Gli spazi non danno problemi.',
+          "Con un account Google di lavoro la pagina delle password per le app può mancare perché un amministratore l'ha disattivata. In quel caso deve consentirla il tuo amministratore.",
+        ],
+        yahoo_app_password: (label, link) => [
+          `Ho visto che prima la tua casella ${label} non si è collegata. ${label} rifiuta la tua normale password da app come questa e vuole invece una password per le app.`,
+          `Puoi crearne una qui: ${link}. Chiamala MCPEmails, poi incollala nel passaggio di collegamento.`,
+        ],
+        icloud_app_password: () => [
+          "Ho visto che prima la tua casella iCloud non si è collegata. iCloud Mail non accetta la password del tuo Apple Account da altre app. Vuole una password specifica per l'app.",
+          `Vai su ${PROVIDER_LINKS.appleAccount}, apri Accesso e sicurezza, poi Password specifiche per le app, e creane una chiamata MCPEmails. Come nome utente usa il tuo indirizzo iCloud completo.`,
+        ],
+        known_host: (label) => [
+          `Ho visto che prima la tua casella ${label} non si è collegata. ${label} spesso vuole qualcosa di diverso dalla password con cui accedi: una password separata per la casella, una password per le app, oppure l'IMAP attivato nelle impostazioni.`,
+          `Il pulsante qui sotto apre il passaggio di collegamento con ${label} già selezionato, e lì trovi che cosa controllare per ${label}.`,
+        ],
+        imap_disabled: (label) => [
+          `Ho visto che prima la tua casella ${label} non si è collegata. ${label} ci ha risposto che l'accesso IMAP è disattivato per la tua casella, quindi nessuna password può funzionare finché non lo attivi.`,
+          `Attiva l'IMAP (a volte si chiama accesso da altre app di posta) nelle impostazioni di posta di ${label}, poi riprova. Con un account di lavoro o scolastico potrebbe doverlo fare un amministratore.`,
+        ],
+        consent_cancelled: (label) => [
+          `Ho visto che la pagina di accesso di ${label} è stata chiusa prima che la tua casella si collegasse.`,
+          `Quella pagina elenca gli accessi che MCPEmails richiede, così la tua app AI può leggere, organizzare e inviare la posta quando glielo chiedi. Puoi revocare l'accesso in qualsiasi momento. Quando vuoi, ricomincia e accetta nella pagina di ${label}.`,
+        ],
+        office365_basic_auth: () => [
+          'Ho visto che la tua casella Microsoft 365 non si è collegata con la password. Microsoft 365 blocca gli accessi con password da app come questa, quindi il problema non era la password.',
+          "Usa invece l'opzione Outlook. Accede direttamente con Microsoft, senza password da digitare. Se la tua azienda deve approvare le nuove app, il passaggio di collegamento ti dà un link da inviare al tuo amministratore IT.",
+        ],
+        server_unreachable: () => [
+          'Ho visto che prima MCPEmails non è riuscito a raggiungere il tuo server di posta. Non ha mai risposto.',
+          "Di solito c'è un errore di battitura nel nome del server, oppure il server accetta solo connessioni dall'interno della propria rete. I server di scuole, università e aziende spesso funzionano così.",
+          'Controlla il nome del server nelle pagine di aiuto del tuo provider e riprova. Se è un server scolastico o aziendale che non ammette app esterne, si fa prima a collegare un altro indirizzo.',
+        ],
+        smtp_rejected: () => [
+          "Ho visto che prima la tua casella si è fermata a metà: la lettura della posta funzionava, ma l'accesso per l'invio è stato rifiutato.",
+          "Alcuni provider usano credenziali diverse per l'invio. Se per ora vuoi solo leggere e organizzare la posta, apri Impostazioni avanzate nel passaggio di collegamento e scegli Solo ricezione (IMAP).",
+        ],
+        generic_password: () => [
+          "Ho visto che prima la tua casella non si è collegata: il server di posta ha rifiutato l'accesso.",
+          'Con la maggior parte dei provider i casi sono due. O vuole una password per le app (che crei nelle sue impostazioni di sicurezza) al posto della password con cui accedi, oppure il nome utente non è il tuo indirizzo email. Puoi inserire un nome utente diverso in Impostazioni avanzate, nel passaggio di collegamento.',
+        ],
+        generic: () => [
+          'Ho visto che prima la tua casella non si è collegata a MCPEmails.',
+          "Il passaggio di collegamento mostra che cosa è andato storto all'ultimo tentativo. Quasi sempre dipende dal tipo di password o da un'impostazione del provider di posta, e in entrambi i casi si risolve in fretta.",
+        ],
+      },
+    },
+    e2: {
+      clientName: { chatgpt: 'ChatGPT', claude: 'Claude', other: 'la tua app AI' },
+      subject: {
+        not_linked: (client) => `Manca un passaggio per usare la tua casella con ${client}`,
+        linked_no_call: (client) => `Prova la tua prima domanda con ${client}`,
+      },
+      title: 'La tua casella è pronta',
+      cta: 'Apri la dashboard',
+      notLinked: (client) => [
+        `La tua casella è collegata a MCPEmails, ma manca ancora il collegamento con ${client}.`,
+        `Ci vuole circa un minuto. Nella dashboard trovi i passaggi per ${client}.`,
+      ],
+      notLinkedOneClick: (client) => `Ci vuole circa un minuto. Il pulsante qui sotto apre ${client} con i dati di MCPEmails già inseriti. Aggiungilo, poi accedi a MCPEmails quando ${client} te lo chiede.`,
+      linkedNoCall: (client) => [
+        `MCPEmails è già collegato sia con la tua casella sia con ${client}, ma finora non è arrivata nessuna richiesta.`,
+      ],
+      toggle: {
+        chatgpt: 'In ChatGPT, MCPEmails deve essere attivato nella chat che stai usando. Apri una nuova chat e attiva MCPEmails dal menu +.',
+        claude: 'In Claude, MCPEmails deve essere attivato nella chat che stai usando. Apri una nuova chat e attiva MCPEmails nel menu degli strumenti della chat.',
+        other: 'Controlla che MCPEmails sia attivato nella chat che stai usando.',
+      },
+      tryLine: (prompt) => `Poi prova: «${prompt}»`,
     },
   },
 };

@@ -16,8 +16,11 @@
  * referral and side, as src/lib/email/billing-lifecycle.ts. The dispatcher
  * skips deleted accounts before calling this (accountState).
  *
- * LOCALE. English only, like every billing email: the dispatcher has no
- * request and the interface language never reaches the server.
+ * LOCALE. en, nb, de, pt, ja, es, fr and it (zh reads English), like the billing
+ * emails. The dispatcher looks up the recipient's
+ * `workspaces.acquisition_locale` and passes it in as `locale`
+ * (src/lib/email/email-locale.ts); absent or unknown sends English. The copy
+ * is in transactional-copy.ts.
  *
  * COPY. Section 8 of the referral plan. Plan names through planDisplayName,
  * never a slug; no amounts in dollars (the credit is "one month of <plan>"),
@@ -26,10 +29,11 @@
 
 import { createResend } from '@/lib/email/resend';
 
-import { planDisplayName } from '@/lib/stripe/plans';
 import { POSTAL_ADDRESS_LINE } from '@/lib/email/legal';
 import { appUrl } from '@/lib/email/lifecycle';
 import { p, shell } from '@/lib/email/billing-lifecycle';
+import { emailLocale, longDateIn, planNameIn, type EmailLocale } from '@/lib/email/email-locale';
+import { transactionalCopy } from '@/lib/email/transactional-copy';
 
 // Replies and "write to" links go to the support mailbox; the sender stays hello@.
 const SUPPORT_ADDRESS = 'support@mcpemails.com';
@@ -48,6 +52,8 @@ export interface ReferralEmailInput {
   plan?: string | null;
   /** End of the Personal month, ISO (referral_referrer_personal). */
   until?: string | null;
+  /** The recipient's language (any stored locale value). Absent or unknown sends English. */
+  locale?: EmailLocale | string | null;
 }
 
 export interface ComposedReferralEmail {
@@ -56,61 +62,52 @@ export interface ComposedReferralEmail {
   html: string;
 }
 
-function longDate(iso: string): string | null {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-}
-
-const FOOTER = `Questions? Reply to this email or write to <a href="mailto:${SUPPORT_ADDRESS}" style="color:#3b82f6;">${SUPPORT_ADDRESS}</a>.`;
-const FOOTER_TEXT = `Questions? Reply to this email or write to ${SUPPORT_ADDRESS}.`;
-
 /** Null when the input cannot make an honest email (no plan, no date). */
 export function composeReferralEmail(input: ReferralEmailInput): ComposedReferralEmail | null {
+  const locale = emailLocale(input.locale);
+  const c = transactionalCopy(locale);
+  const t = c.referral;
   let subject: string;
   let paragraphs: string[];
   if (input.template === 'referral_referrer_credit' || input.template === 'referral_friend_credit') {
     if (!input.plan || input.plan === 'free') return null;
-    const plan = planDisplayName(input.plan);
+    const plan = planNameIn(locale, input.plan);
     if (input.template === 'referral_referrer_credit') {
-      subject = 'You earned a free month of MCPEmails';
-      paragraphs = [
-        'A friend you invited is now an MCPEmails customer.',
-        `We added one month of ${plan} as credit to your account. It applies to your next invoice.`,
-      ];
+      subject = t.subjectEarned;
+      paragraphs = [t.friendIsCustomer, t.creditAdded(plan)];
     } else {
-      subject = 'Your second month of MCPEmails is on us';
-      paragraphs = [
-        "Thanks for joining through a friend's invite.",
-        `We added one month of ${plan} as credit; your next invoice uses it.`,
-      ];
+      subject = t.subjectFriend;
+      paragraphs = [t.thanksForJoining, t.friendCredit(plan)];
     }
   } else {
-    const until = input.until ? longDate(input.until) : null;
+    const until = input.until ? longDateIn(locale, input.until) : null;
     if (!until) return null;
-    subject = 'You earned a free month of MCPEmails';
-    paragraphs = [
-      'A friend you invited is now an MCPEmails customer.',
-      `We turned on a month of Personal for you, until ${until}.`,
-    ];
+    subject = t.subjectEarned;
+    paragraphs = [t.friendIsCustomer, t.personalOn(until)];
   }
 
   const dashboard = `${appUrl()}/dashboard`;
-  const ctaLabel = 'Open your dashboard';
+  const footerText = t.footer(SUPPORT_ADDRESS);
   const text = [
     ...paragraphs.flatMap((para) => [para, '']),
-    `${ctaLabel}: ${dashboard}`,
+    `${t.cta}${c.colon}${dashboard}`,
     '',
-    FOOTER_TEXT,
+    footerText,
     '',
     POSTAL_ADDRESS_LINE,
   ].join('\n');
   const html = shell({
+    lang: c.lang,
     title: subject,
     html: paragraphs.map((para) => p(para)).join(''),
     ctaUrl: dashboard,
-    ctaLabel,
-    footerNote: FOOTER,
+    ctaLabel: t.cta,
+    // The same sentence with the address as a mailto link. Nothing in the
+    // sentence needs escaping beyond what the copy rules already forbid.
+    footerNote: footerText.replace(
+      SUPPORT_ADDRESS,
+      `<a href="mailto:${SUPPORT_ADDRESS}" style="color:#3b82f6;">${SUPPORT_ADDRESS}</a>`,
+    ),
   });
   return { subject, text, html };
 }

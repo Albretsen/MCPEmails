@@ -36,6 +36,7 @@ import {
   imapLoginArgument,
   parseImapCapabilities,
   redactImapAuthText,
+  saslPlainToken,
 } from './imap-auth.ts';
 
 // ── Error codes ───────────────────────────────────────────────────────────────
@@ -447,17 +448,6 @@ async function readContinuationOrTagged(
 function buildXOAuth2Token(email: string, accessToken: string): string {
   const raw = `user=${email}\x01auth=Bearer ${accessToken}\x01\x01`;
   return Buffer.from(raw, 'utf-8').toString('base64');
-}
-
-/**
- * Build the base64-encoded PLAIN token for IMAP AUTH=PLAIN.
- *
- * Format (before encoding): "\x00<username>\x00<password>"
- * Transmitted over TLS; the PLAIN label does not imply plaintext transport.
- */
-function buildPlainAuthToken(username: string, password: string): string {
-  const raw = `\x00${username}\x00${password}`;
-  return Buffer.from(raw, 'binary').toString('base64');
 }
 
 // ── Private: FETCH response parser ───────────────────────────────────────────
@@ -991,10 +981,19 @@ export async function openImapSession(config: ImapConfig): Promise<ImapSession> 
       // (T-Online) never reached the password check, so it falls through to
       // LOGIN on the same connection; see shouldRetryPlainWithLogin.
       if (mechanism === 'PLAIN') {
-        const payload = buildPlainAuthToken(username, password);
+        const payload = saslPlainToken(username, password);
         await socketWrite(socket, `${authTag} AUTHENTICATE PLAIN ${payload}\r\n`);
 
-        let authResult = await readTaggedResponse(reader, authTag, TIMEOUT.AUTHENTICATE);
+        // A server without SASL-IR may ignore the inline token, answer "+" and
+        // wait for it on its own line (SurgeMail 8.2, 2026-11-24). Send it.
+        const firstReply = await readContinuationOrTagged(reader, authTag);
+        let authResult: TaggedResponse;
+        if ('continuation' in firstReply) {
+          await socketWrite(socket, `${payload}\r\n`);
+          authResult = await readTaggedResponse(reader, authTag, TIMEOUT.AUTHENTICATE);
+        } else {
+          authResult = firstReply;
+        }
 
         // A tagged BAD rejects the command, not the credentials: the server does
         // not implement RFC 4959 (SASL-IR) and will not accept the initial

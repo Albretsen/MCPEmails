@@ -2,12 +2,20 @@ import { MetadataRoute } from 'next';
 import { localePath, languageAlternates, languageAlternatesFor } from '@/i18n/seo';
 import { releasedProviders } from '@/lib/connect/release.mjs';
 import { CLIENTS } from '@/lib/clients/clients.mjs';
+import {
+  CLIENT_GUIDE_PROVIDERS,
+  CLIENT_GUIDE_CLIENTS,
+  CLIENT_GUIDES_UPDATED,
+  clientGuidePath,
+  clientGuideLocales,
+} from '@/lib/connect/client-guides.mjs';
 import { clientHubLocales } from '@/lib/clients/content.mjs';
 import { getAllPosts, getPostLocales } from '@/lib/blog/posts';
 import { blogPostLanguageAlternates } from '@/lib/blog/seo.mjs';
 import { PATH as COMPARE_PATH, PAGE_UPDATED as COMPARE_UPDATED } from '@/lib/compare/email-mcp-servers.mjs';
 import { DATE_MODIFIED as NATIVE_MODIFIED } from '@/lib/compare/native-connectors.mjs';
 import { PATH as ARABIC_GUIDE_PATH, DATE_MODIFIED as ARABIC_GUIDE_MODIFIED } from './[locale]/docs/claude-email-arabic/content.mjs';
+import { PATH as CUSTOM_DOMAIN_PATH, DATE_MODIFIED as CUSTOM_DOMAIN_MODIFIED, LOCALES as CUSTOM_DOMAIN_LOCALES } from './[locale]/connect/custom-domain/content.mjs';
 import { PATH as LOOKUP_PATH, DATE_MODIFIED as LOOKUP_MODIFIED, LOCALES as LOOKUP_LOCALES } from '@/lib/tools/email-settings-lookup.mjs';
 
 /**
@@ -67,11 +75,33 @@ const MARKETING_PAGES: {
   { path: '/cancel', lastModified: '2026-10-20', changeFrequency: 'yearly', priority: 0.3 },
 ];
 
+/** The later of two ISO dates (YYYY-MM-DD...); ISO strings compare as dates. */
+const later = (a: string, b: string) => (b > a ? b : a);
+
+/** A provider page's lastmod: the later of its probe and its last copy edit. */
+function providerLastModified(p: ReturnType<typeof releasedProviders>[number]): string {
+  const probed = p.evidence.verifiedOn;
+  const edited = (p as { contentUpdatedOn?: string }).contentUpdatedOn;
+  return edited && edited > probed ? edited : probed;
+}
+
 export default function sitemap(): MetadataRoute.Sitemap {
+  // The two hubs list their children, so their content changes whenever a
+  // child is added: the blog index with each post, the /connect hub with each
+  // provider wave. A hand-kept date left /blog at 2026-08-02 with posts
+  // published every week since.
+  const indexPosts = getAllPosts().filter((post) => !post.noindex);
+  const newestPost = indexPosts.reduce(
+    (acc, post) => later(acc, new Date(post.updatedAt ?? post.publishedAt).toISOString().slice(0, 10)),
+    '1970-01-01',
+  );
+  const newestProvider = releasedProviders().reduce((acc, p) => later(acc, providerLastModified(p)), '1970-01-01');
+  const derived: Record<string, string> = { '/blog': newestPost, '/connect': newestProvider };
+
   const staticEntries: MetadataRoute.Sitemap = MARKETING_PAGES.map(
     ({ path, lastModified, changeFrequency, priority }) => ({
       url: localePath('en', path),
-      lastModified: new Date(`${lastModified}T00:00:00.000Z`),
+      lastModified: new Date(`${derived[path] ? later(lastModified, derived[path]) : lastModified}T00:00:00.000Z`),
       changeFrequency,
       priority,
       alternates: { languages: languageAlternates(path) },
@@ -97,12 +127,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
   };
   const providerEntries: MetadataRoute.Sitemap = releasedProviders().map((p) => {
     const path = `/connect/${p.slug}`;
-    // The later of the probe date and the last substantive copy change. ISO
-    // dates compare correctly as strings. Outlook and Microsoft 365 were
-    // rewritten for the Graph connector launch long after their IMAP probe.
-    const probed = p.evidence.verifiedOn;
-    const edited = (p as { contentUpdatedOn?: string }).contentUpdatedOn;
-    const lastModified = edited && edited > probed ? edited : probed;
+    // The later of the probe date and the last substantive copy change.
+    // Outlook and Microsoft 365 were rewritten for the Graph connector launch
+    // long after their IMAP probe.
+    const lastModified = providerLastModified(p);
     return {
       url: localePath('en', path),
       lastModified: new Date(`${lastModified}T00:00:00.000Z`),
@@ -168,6 +196,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '/docs/providers/data', lastModified: '2026-10-20', priority: 0.7, locales: ['en'] },
     // The free IMAP/SMTP settings lookup. No zh content file (zh is frozen).
     { path: LOOKUP_PATH, lastModified: LOOKUP_MODIFIED, priority: 0.7, locales: LOOKUP_LOCALES },
+    // One guide per assistant under the top provider pages
+    // (/connect/yahoo/claude ...), in the locales each one exists in.
+    ...CLIENT_GUIDE_PROVIDERS.flatMap((provider) =>
+      CLIENT_GUIDE_CLIENTS.map((client) => ({
+        path: clientGuidePath(provider, client),
+        lastModified: CLIENT_GUIDES_UPDATED,
+        priority: 0.8,
+        locales: clientGuideLocales(provider, client),
+      })),
+    ).filter((e) => e.locales.length > 0),
+    // The own-domain email hub, English only (see its content.mjs).
+    { path: CUSTOM_DOMAIN_PATH, lastModified: CUSTOM_DOMAIN_MODIFIED, priority: 0.8, locales: CUSTOM_DOMAIN_LOCALES },
   ].map(({ path, lastModified, priority, locales }) => ({
     url: localePath('en', path),
     lastModified: new Date(`${lastModified}T00:00:00.000Z`),

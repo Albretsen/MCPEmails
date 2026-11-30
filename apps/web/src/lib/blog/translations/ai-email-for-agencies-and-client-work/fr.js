@@ -1,7 +1,7 @@
 const translation = {
-  title: 'E-mail et IA pour les agences : un agent sur toutes les boîtes de vos clients',
+  title: 'E-mail et IA pour les agences : toutes vos boîtes clients',
   description:
-    "Comment une agence ou un indépendant donne à un agent IA l'accès à plusieurs boîtes clients sans les mélanger : un espace de travail par client, des clés limitées, la lecture seule d'abord et une validation humaine avant chaque envoi.",
+    "Donnez à un agent IA l'accès aux boîtes de vos clients sans les mélanger : un espace par client, des clés limitées et une validation avant envoi.",
   coverAlt:
     'Un agent IA travaillant sur des boîtes clients séparées avec un accès limité, MCPEmails',
   content: `Si vous gérez le courrier de plusieurs clients, vous vivez avec une règle : rien du client A ne doit apparaître dans un fil du client B. Un agent IA ne change pas la règle, il rend simplement plus facile de l'enfreindre. Un seul agent avec un seul identifiant qui atteint toutes les boîtes que vous gérez est à une consigne maladroite de citer la mauvaise facture à la mauvaise personne.
@@ -14,7 +14,7 @@ Trois échecs méritent qu'on s'en protège dès la conception : la **fuite entr
 
 L'espace de travail est l'unité de séparation. Les boîtes, les membres, les clés API et l'activité vivent à l'intérieur d'un seul, et la frontière est appliquée dans la base de données par la sécurité au niveau des lignes, pas par un filtrage soigneux dans le code applicatif. Une clé émise dans l'espace Acme ne peut pas lire une boîte de Bolt, quoi que dise la consigne.
 
-Avoir plusieurs espaces de travail est une fonction **Business**, qui apporte aussi des membres illimités avec des rôles sans surcoût, et un lot de boîtes incluses, avec un tarif par boîte au-delà. L'abonnement est rattaché à votre compte et non à un espace, donc un seul abonnement Business couvre tous les espaces clients que vous créez. Nommez chacun d'après le client, n'y connectez que les boîtes de ce client, et passez de l'un à l'autre depuis la barre latérale du tableau de bord.
+Avoir plusieurs espaces de travail est une fonction **Business**. Business est facturé pour chaque personne qui connecte une boîte, et quelqu'un qui travaille dans plusieurs de vos espaces ne compte qu'une fois. Une personne sans boîte à elle ne coûte rien, et les boîtes partagées avec l'équipe viennent en lot inclus, avec un tarif par boîte au-delà. L'abonnement est rattaché à votre compte et non à un espace, donc un seul abonnement Business couvre tous les espaces clients que vous créez. Nommez chacun d'après le client, n'y connectez que les boîtes de ce client, et passez de l'un à l'autre depuis la barre latérale du tableau de bord.
 
 En dessous de Business, les formules sont pour une personne dans un seul espace : **Pro** pour qui gère une activité professionnelle sur plusieurs boîtes, **Personal** pour quelques-unes, **Free** pour une seule. C'est moins cher, et toutes les boîtes partagent le même rayon d'impact. Les tarifs et le nombre de boîtes à jour sont sur la page des [tarifs](/pricing), et la [matrice des fournisseurs](/docs/providers) détaille chaque fournisseur.
 

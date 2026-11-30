@@ -1,0 +1,118 @@
+{
+  "meta": {
+    "title": "Email AI per founder: gestisci la posta clienti con Claude",
+    "description": "Smista le email dei clienti e rispondi con Claude o un altro client MCP. Leggi, scrivi bozze, invia, programma e organizza caselle Gmail, Outlook o IMAP."
+  },
+  "hero": {
+    "eyebrow": "Pensato per i founder",
+    "titleLine1": "Rispondi a ogni cliente",
+    "titleLine2": "direttamente dalla tua AI",
+    "lead": "Sei tu l'assistenza, il commerciale e il founder. MCPEmails collega la tua casella a Claude, così puoi smistare la posta, preparare risposte con la tua voce, inviare e programmare i follow-up senza uscire dalla conversazione. Il nostro utente più attivo fa esattamente questo, ogni singolo giorno.",
+    "ctaPrimary": "Collega gratis la tua casella",
+    "ctaSecondary": "Scopri come funziona"
+  },
+  "pains": {
+    "eyebrow": "Perché i founder lo scelgono",
+    "title": "L'assistenza non dovrebbe mangiarti la giornata",
+    "sub": "Le email dei clienti sono il lavoro che non puoi trascurare e quello che ti spezza la concentrazione. Affida la casella alla tua AI e riprenditi quelle ore.",
+    "items": {
+      "speed": {
+        "tag": "Velocità",
+        "h": "Rispondi in pochi minuti, non a mezzanotte",
+        "p": "Chiedi a Claude di <b>leggere le conversazioni dei clienti rimaste senza risposta e preparare le bozze</b>. Tu rivedi e invii. Una mattinata di assistenza diventa un giro di cinque minuti, così potenziali clienti e clienti paganti ricevono risposta in giornata."
+      },
+      "voice": {
+        "tag": "La tua voce",
+        "h": "Sembra scritto da te, non da un bot",
+        "p": "Indica a Claude una tua risposta passata e digli <b>usa il mio tono</b>. Scrive come scrivi tu: cordiale, diretto, in linea con il tuo brand. Smetti di copiare e incollare risposte preconfezionate e di sembrare un help desk."
+      },
+      "context": {
+        "tag": "Contesto",
+        "h": "Non perdere mai il filo",
+        "p": "Prima di rispondere, Claude può <b>cercare in tutte le conversazioni passate con un cliente</b>: la risposta sa già cosa ha comprato, cosa è andato storto l'ultima volta e cosa gli hai promesso. Basta scavare nella posta per ricordartelo."
+      }
+    }
+  },
+  "day": {
+    "eyebrow": "Una giornata nella tua casella",
+    "title": "Prompt veri, scritti dai founder",
+    "sub": "Nessuna nuova app da imparare. Parli con Claude, e lui agisce dentro la tua casella reale.",
+    "prompts": [
+      "Mostrami le email dei clienti degli ultimi 3 giorni rimaste senza risposta, dalla più recente.",
+      "Prepara una bozza di risposta alla richiesta di rimborso di Maria. Usa lo stesso tono dell'ultima risposta che le ho mandato.",
+      "Questa è una richiesta di funzionalità. Rispondi ringraziando, poi assegnale l'etichetta Feedback.",
+      "Cerca nella mia casella tutto quello che arriva da acme.com, poi riassumi a che punto è la trattativa.",
+      "Programma l'invio di questo follow-up per lunedì alle 8, così arriva a inizio giornata.",
+      "Archivia tutte le newsletter e le notifiche, così nella mia casella restano solo le persone vere."
+    ]
+  },
+  "does": {
+    "eyebrow": "Cosa fa davvero",
+    "title": "Una casella vera, non una sbirciata in sola lettura",
+    "sub": "Ventuno strumenti basati su azioni che il tuo agente può usare dall'inizio alla fine.",
+    "items": {
+      "read": {
+        "h": "Leggere e cercare",
+        "p": "Elenca, leggi e cerca in tutte le cartelle e in ogni casella collegata, in tempo reale."
+      },
+      "send": {
+        "h": "Inviare e rispondere",
+        "p": "Invia, rispondi e inoltra direttamente. L'agente porta a termine l'email, non si ferma alla bozza."
+      },
+      "schedule": {
+        "h": "Programmare",
+        "p": "Metti in coda un invio per dopo, così i follow-up partono al momento giusto della giornata del cliente."
+      },
+      "organize": {
+        "h": "Organizzare",
+        "p": "Sposta, copia, contrassegna, archivia ed etichetta: lo smistamento avviene mentre leggi, non dopo."
+      }
+    }
+  },
+  "proof": {
+    "quote": "Il founder che usa di più MCPEmails apre Claude ogni mattina, smaltisce la coda dei clienti e ha finito prima del caffè. La proposta è tutta qui.",
+    "label": "Il nostro workflow più usato, in una riga"
+  },
+  "providers": {
+    "eyebrow": "Qualsiasi casella, qualsiasi AI",
+    "title": "Collega la casella da cui fai già assistenza",
+    "sub": "Outlook con l'accesso Microsoft, Gmail con una password per le app di Google, tutti gli altri con una password per le app. La stessa casella funziona poi in Claude, Cursor, VS Code, ChatGPT e in qualsiasi client MCP, così non resti mai legato a una sola app.",
+    "ctaGmail": "Collega Gmail",
+    "ctaOutlook": "Collega Outlook",
+    "ctaFastmail": "Collega Fastmail",
+    "ctaIcloud": "Collega iCloud"
+  },
+  "faq": {
+    "eyebrow": "Le domande dei founder",
+    "title": "Cosa chiedono i founder prima di collegare la casella",
+    "sub": "Le obiezioni pratiche, con risposte dirette.",
+    "items": [
+      {
+        "q": "Sono l'unico founder e l'assistenza la faccio io. Non è eccessivo?",
+        "a": "È il contrario. Meno persone siete, più pesa un arretrato di assistenza. Con MCPEmails rispondere ai clienti diventa un rapido giro quotidiano in Claude invece di un'ora passata a saltare da un contesto all'altro, e inizi gratis, senza carta di credito."
+      },
+      {
+        "q": "Le risposte suoneranno generiche?",
+        "a": "Solo se glielo permetti. Di' a Claude di riprendere il tono di una risposta passata, o incolla qualche tua email, e scriverà con la tua voce. Rivedi sempre tutto prima dell'invio, quindi non parte nulla che non sembri scritto da te."
+      },
+      {
+        "q": "Invia davvero, o prepara solo bozze?",
+        "a": "Invia, risponde, inoltra e programma davvero. Puoi limitarlo alle sole bozze finché non ti fidi, e lasciarlo inviare quando ti senti a tuo agio. In ogni caso l'agente lavora dentro la tua casella reale."
+      },
+      {
+        "q": "Le email dei miei clienti vengono salvate da qualche parte?",
+        "a": "No. La posta viene letta ogni volta in tempo reale dal tuo provider e non viene mai salvata sui nostri server. Conserviamo solo un token o una password per le app, cifrati, per autenticare le richieste successive, e puoi revocare l'accesso con un clic."
+      },
+      {
+        "q": "Quanto costa finché l'attività è ancora piccola?",
+        "a": "È gratis, con una casella collegata e senza carta di credito. Personal a $9 al mese collega tre caselle, Pro a $15 al mese ne collega fino a 10, e Business aggiunge membri, ruoli e un workspace separato per ogni cliente, con 10 caselle incluse."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Riprenditi le tue serate",
+    "sub": "Collega la tua casella in pochi minuti e lascia che Claude smaltisca con te la coda dei clienti. Una casella gratis per iniziare, senza carta di credito.",
+    "ctaPrimary": "Collega gratis la tua casella",
+    "ctaSecondary": "Leggi la documentazione"
+  }
+}

@@ -27,6 +27,7 @@ import fr from './business-seat-copy/fr.json' with { type: 'json' };
 import de from './business-seat-copy/de.json' with { type: 'json' };
 import pt from './business-seat-copy/pt.json' with { type: 'json' };
 import ja from './business-seat-copy/ja.json' with { type: 'json' };
+import it from './business-seat-copy/it.json' with { type: 'json' };
 import {
   BUSINESS_EXTRA_INBOX_MONTHLY_CENTS,
   BUSINESS_EXTRA_INBOX_YEARLY_CENTS,
@@ -42,9 +43,9 @@ import type { StripePricesMap } from '@/lib/stripe/getPrices';
 
 export type BusinessSeatCopy = typeof en;
 
-export const BUSINESS_SEAT_COPY_LOCALES = ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'] as const;
+export const BUSINESS_SEAT_COPY_LOCALES = ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it'] as const;
 
-const RAW: Record<string, BusinessSeatCopy> = { en, nb, es, fr, de, pt, ja };
+const RAW: Record<string, BusinessSeatCopy> = { en, nb, es, fr, de, pt, ja, it };
 
 /** The raw (unfilled) copy for a locale; English for zh and anything unknown. */
 export function rawBusinessSeatCopy(locale: string): BusinessSeatCopy {

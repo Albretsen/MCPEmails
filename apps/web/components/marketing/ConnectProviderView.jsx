@@ -55,7 +55,7 @@ export function nameGrammar(name) {
  * src/lib/connect/content, where only this page loads it. Nav and Footer are
  * still client components; they are the only things on the page that hydrate.
  */
-export default async function ConnectProviderView({ locale, provider, content, multiMailbox = null, guides = null, moreGuides = [], chatgpt = null }) {
+export default async function ConnectProviderView({ locale, provider, content, multiMailbox = null, guides = null, moreGuides = [], chatgpt = null, clientGuides = null, hubLink = null }) {
   const t = await getTranslations({ locale, namespace: 'connect' });
   // Only providers whose page exists in this locale: next-intl's Link adds the
   // locale prefix, so a provider missing here would be a link to a 404.
@@ -136,7 +136,9 @@ export default async function ConnectProviderView({ locale, provider, content, m
         {settingsTop?.lookup?.href && (
           <p className="how-guide-link" style={{ marginTop: 12 }}>
             {settingsTop.lookup.intro}{' '}
-            <Link href={settingsTop.lookup.href}>{settingsTop.lookup.label}</Link>
+            {settingsTop.lookup.englishOnly
+              ? <a href={settingsTop.lookup.href}>{settingsTop.lookup.label}</a>
+              : <Link href={settingsTop.lookup.href}>{settingsTop.lookup.label}</Link>}
           </p>
         )}
       </div>
@@ -196,6 +198,26 @@ export default async function ConnectProviderView({ locale, provider, content, m
           {content.hero.answer && (
             <p className="providers-sub">{content.hero.answer}</p>
           )}
+          {gpt?.listed && (
+            <p className="how-guide-link connect-chatgpt-listed">
+              <a href={gpt.listed.href} rel="noopener">{gpt.listed.label}</a>
+            </p>
+          )}
+          {/*
+            One page per assistant for the providers that earn the most
+            (lib/connect/client-guides). Anchors are those pages' H1s.
+          */}
+          {clientGuides?.links?.length > 0 && (
+            <p className="how-guide-link connect-client-guides">
+              {clientGuides.intro}{' '}
+              {clientGuides.links.map((g, i) => (
+                <span key={g.client}>
+                  {i > 0 && ' · '}
+                  <Link href={g.href}>{g.label}</Link>
+                </span>
+              ))}
+            </p>
+          )}
           <div className="connect-callout">
             <MIcon name="lock" size={20} color="var(--cobalt-600)" />
             <div>
@@ -217,6 +239,17 @@ export default async function ConnectProviderView({ locale, provider, content, m
             <p className="how-guide-link" style={{ marginTop: 16 }}>
               {content.seeAlso.intro}{' '}
               <Link href={content.seeAlso.href}>{content.seeAlso.label}</Link>
+            </p>
+          )}
+          {/*
+            Web host, cPanel and generic IMAP pages point at the own-domain
+            hub, /connect/custom-domain, which links back to each of them.
+            English only, like the hub (see its content.mjs).
+          */}
+          {hubLink && (
+            <p className="how-guide-link" style={{ marginTop: 16 }}>
+              {hubLink.intro}{' '}
+              <Link href={hubLink.href}>{hubLink.label}</Link>
             </p>
           )}
 
@@ -290,7 +323,9 @@ export default async function ConnectProviderView({ locale, provider, content, m
           {content.guide?.href && (
             <p className="how-guide-link">
               {content.guide.intro}{' '}
-              <Link href={content.guide.href}>{content.guide.label}</Link>
+              {content.guide.englishOnly
+                ? <a href={content.guide.href}>{content.guide.label}</a>
+                : <Link href={content.guide.href}>{content.guide.label}</Link>}
             </p>
           )}
           {/*

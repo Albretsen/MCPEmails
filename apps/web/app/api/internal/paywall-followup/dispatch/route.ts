@@ -46,6 +46,7 @@ import {
 import { SupabasePaywallFollowupStore } from '@/lib/email/paywall-followup-store';
 import { expansionConfig } from '@/lib/email/lifecycle-region';
 import { paywallEmailPassLine, recordPassOfferShownOnce } from '@/lib/billing/pass-offer';
+import { resolveEmailLocale } from '@/lib/email/email-locale';
 
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -110,7 +111,8 @@ export async function POST(request: Request): Promise<Response> {
   const mode = forceDry ? 'dry_run' : configured;
 
   const started = Date.now();
-  const store = new SupabasePaywallFollowupStore(createServiceRoleClient());
+  const service = createServiceRoleClient();
+  const store = new SupabasePaywallFollowupStore(service);
   const expansion = expansionConfig();
 
   try {
@@ -123,6 +125,8 @@ export async function POST(request: Request): Promise<Response> {
       outOfTime: () => budgetExhausted(started, Date.now()),
       // The 3-month pass line on step 3, for the pass arm only (pass-offer.ts).
       passOffer: (workspaceId, now) => paywallEmailPassLine(workspaceId, now),
+      // The owner's signup language (workspaces.acquisition_locale); English when unknown.
+      localeFor: (workspaceId, ownerId) => resolveEmailLocale(service, { workspaceId, userId: ownerId }),
       onPassOfferShown: async (workspaceId) => {
         await recordPassOfferShownOnce(createServiceRoleClient(), workspaceId, 'paywall_email_3');
       },

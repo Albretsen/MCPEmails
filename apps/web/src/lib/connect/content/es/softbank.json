@@ -1,0 +1,96 @@
+{
+  "_sources": [
+    "https://www.softbank.jp/mobile/service/mail-address-portability/email-i/",
+    "https://www.softbank.jp/mobile/service/mail-address-portability/mms/",
+    "https://www.softbank.jp/mobile/support/mail/setting/iphone/email-changepass/",
+    "https://www.softbank.jp/support/faq/view/10136"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "La contraseña de Eメール(i) de My SoftBank, no la contraseña con la que entras en My SoftBank",
+    "helpUrl": "https://www.softbank.jp/mobile/service/mail-address-portability/email-i/",
+    "usernameForm": "Tu dirección completa de @i.softbank.jp, tal como la muestran los pasos de configuración de SoftBank.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Correo de SoftBank en Claude: Eメール(i) por IMAP",
+    "description": "Conecta SoftBank Eメール(i) (i.softbank.jp) a Claude o clientes MCP en imap.softbank.jp:993. Entra con la dirección completa y la contraseña de Eメール(i)."
+  },
+  "hero": {
+    "eyebrow": "SoftBank + IA",
+    "titleLine1": "Conecta el correo de SoftBank a Claude,",
+    "titleLine2": "Cursor, ChatGPT y cualquier cliente MCP",
+    "lead": "Dale a tu agente de IA una bandeja real de i.softbank.jp. Lee, busca, envía, responde, programa y organiza correo por IMAP con la dirección y la contraseña que My SoftBank muestra para Eメール(i).",
+    "answer": "Claude no puede acceder por sí solo al correo de SoftBank. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en imap.softbank.jp en el puerto 993, autenticándose con tu dirección completa de @i.softbank.jp y la contraseña de Eメール(i), para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. La contraseña es lo que la gente confunde: es una contraseña aparte que SoftBank asigna al buzón, que se consulta o se restablece en My SoftBank, y no es la contraseña con la que entras en My SoftBank. Una bandeja es gratis, para siempre.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "Contraseña de Eメール(i), dirección completa como usuario",
+    "meta2": "El correo se obtiene en vivo, nunca se almacena"
+  },
+  "method": {
+    "title": "Cómo se conecta el correo de SoftBank: IMAP y la contraseña de Eメール(i)",
+    "body": "Los pasos de configuración de SoftBank para Eメール(i) dan <code>imap.softbank.jp</code> como servidor entrante y <code>smtp.softbank.jp</code> como saliente, con la dirección de correo como usuario en ambos. Una conexión TLS real los confirmó en los puertos 993 y 465. La dirección y la contraseña están en My SoftBank, en <b>メール管理</b>: abre <b>Eメール(i)</b> y luego <b>設定情報</b>. SoftBank asigna esa contraseña automáticamente al contratar un iPhone o un iPad y la envía por SMS; el valor inicial son de 6 a 12 letras y dígitos aleatorios, y no tiene nada que ver con el acceso a My SoftBank. Eメール(i) es el buzón @i.softbank.jp. Una dirección @softbank.ne.jp es S!メール (MMS), un buzón distinto que SoftBank documenta en <code>imap.softbank.ne.jp</code> y <code>smtp.softbank.ne.jp</code> en su guía de configuración de メールアドレス持ち運び."
+  },
+  "setup": [
+    {
+      "h": "Crea tu cuenta gratis en MCPEmails",
+      "p": "Regístrate en mcpemails.com. El plan gratuito conecta una bandeja para siempre y no pide tarjeta. Deja la pestaña abierta; la parte de SoftBank lleva unos minutos."
+    },
+    {
+      "h": "Consulta o restablece la contraseña de Eメール(i) en My SoftBank",
+      "p": "Entra en My SoftBank y elige <b>メール管理</b>; introduce el 確認番号 de 6 dígitos si te lo pide. En <b>Eメール(i)</b>, abre <b>設定情報</b> para ver la dirección de correo y la contraseña. Si la contraseña no aparece, o no estás seguro de la que tienes, ve a <b>メールアカウントのパスワード変更</b>, toca <b>変更する</b> y luego <b>パスワードを変更する</b>: SoftBank emite una nueva contraseña aleatoria y la muestra."
+    },
+    {
+      "h": "Introduce la dirección completa y la contraseña de Eメール(i) en MCPEmails",
+      "p": "Elige IMAP / SMTP, introduce la dirección completa de @i.softbank.jp y pega la contraseña de Eメール(i). Los servidores y puertos ya vienen rellenados y se confirmaron con una conexión TLS real."
+    },
+    {
+      "h": "Pega la URL MCP en tu cliente de IA",
+      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de SoftBank."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Cambiar la contraseña obliga a configurar otra vez la app Mail del iPhone",
+      "p": "Las propias páginas de SoftBank no coinciden en si la contraseña actual se puede ver: la guía de メールアドレス持ち運び la lee en <b>設定情報</b>, mientras que una pregunta frecuente de soporte dice que solo se puede cambiar, no consultar. Cambiarla funciona siempre, y los mismos pasos restablecen una olvidada, pero la nueva contraseña sustituye a la anterior en todos los dispositivos. Las instrucciones de SoftBank continúan con un apartado sobre cómo volver a configurar el iPhone tras el cambio, que hay que hacer con el Wi-Fi desactivado. Tenlo en cuenta antes de restablecer una contraseña solo para poder leerla."
+    },
+    {
+      "h": "El servidor no anuncia ningún método de inicio de sesión, y algunas herramientas se quedan ahí",
+      "p": "Cuando se le piden sus capacidades antes de iniciar sesión, <code>imap.softbank.jp</code> responde <code>IMAP4rev1 UIDPLUS NAMESPACE QUOTA ID</code>: ninguna entrada <code>AUTH=</code>, ningún <code>SASL-IR</code> y tampoco <code>LOGINDISABLED</code>. El comando IMAP <code>LOGIN</code> simple es, por tanto, la vía de entrada. Las bibliotecas que solo autentican mediante un mecanismo SASL anunciado desisten antes de enviar credenciales, por eso algunas herramientas IMAP dicen que SoftBank es inaccesible mientras el iPhone se conecta. MCPEmails usa el comando LOGIN. En la misma lista no hay <code>IDLE</code> ni <code>MOVE</code>, así que el correo se consulta periódicamente y mover un mensaje se ejecuta como una copia, una marca y un expunge."
+    },
+    {
+      "h": "i.softbank.jp, softbank.ne.jp y Y!mobile son tres buzones distintos",
+      "p": "Los servidores de esta página dan servicio a Eメール(i), la dirección @i.softbank.jp. Una dirección @softbank.ne.jp es S!メール (MMS): la guía de メールアドレス持ち運び de SoftBank le asigna <code>imap.softbank.ne.jp</code> y <code>smtp.softbank.ne.jp</code>, con la dirección y la contraseña de <b>S!メール（MMS）</b> y <b>設定情報</b> en My SoftBank, y ambos servidores respondieron a nuestro sondeo TLS en los puertos 993 y 465. El correo de Y!mobile es un tercer servicio con servidores propios, y nada de esta página se le aplica. Introducir la contraseña de un buzón en el servidor de otro falla como cualquier contraseña incorrecta."
+    }
+  ],
+  "limits": [
+    "El servidor SMTP de i.softbank.jp anuncia un tamaño máximo de mensaje de unos 4 MB, y el de softbank.ne.jp de unos 2,7 MB. Los reenvíos más grandes se rechazan al enviarlos.",
+    "No hay soporte de IDLE, así que el correo se consulta periódicamente. Tu agente ve un mensaje nuevo la próxima vez que revisa, no en el momento en que llega.",
+    "No hay contraseña de aplicación ni OAuth, así que la credencial guardada es la contraseña de Eメール(i). Si la cambias en My SoftBank, el buzón se desconecta hasta que introduzcas la nueva."
+  ],
+  "faq": [
+    {
+      "q": "¿Funciona Claude con el correo de SoftBank?",
+      "a": "No por sí solo. Claude no tiene un conector integrado para SoftBank y no puede abrir una conexión IMAP por sí mismo. Conectar un servidor MCP como MCPEmails al buzón por IMAP le da a Claude acceso para leer, buscar, enviar, responder, reenviar, programar y organizar, y la misma conexión funciona desde Cursor, ChatGPT y otros clientes MCP."
+    },
+    {
+      "q": "¿Cuáles son los ajustes IMAP y SMTP de SoftBank?",
+      "a": "Para una dirección @i.softbank.jp, IMAP es imap.softbank.jp en el puerto 993 y SMTP es smtp.softbank.jp en el puerto 465, ambos sobre SSL. El usuario es la dirección completa y la contraseña es la de Eメール(i) de My SoftBank. Ambos servidores se confirmaron con una conexión TLS real en la fecha que figura en esta página."
+    },
+    {
+      "q": "¿Qué contraseña de SoftBank usa una app de correo?",
+      "a": "La contraseña de Eメール(i), que SoftBank asigna al buzón y que consultas o restableces en メール管理, dentro de My SoftBank. El servidor de correo no acepta la contraseña de acceso a My SoftBank ni tu SoftBank ID."
+    },
+    {
+      "q": "¿Puedo conectar una dirección @softbank.ne.jp?",
+      "a": "SoftBank documenta IMAP para S!メール (MMS) en su guía de configuración de メールアドレス持ち運び, en imap.softbank.ne.jp y smtp.softbank.ne.jp, con la dirección y la contraseña que aparecen en S!メール（MMS） dentro de My SoftBank. En MCPEmails, introduce la dirección de softbank.ne.jp y esa contraseña."
+    },
+    {
+      "q": "¿Se almacena mi correo de SoftBank en sus servidores?",
+      "a": "No. Los mensajes se obtienen en vivo de SoftBank por IMAP en cada solicitud y se pasan a tu cliente de IA. Las credenciales se cifran en reposo y el cuerpo de los mensajes no se conserva."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a tu IA una bandeja de correo de SoftBank",
+    "sub": "Conecta un buzón de i.softbank.jp en minutos con la contraseña de Eメール(i). Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

@@ -44,11 +44,88 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   /* ── October 2026 ──────────────────────────────────────────── */
   {
+    date: '2026-11-30',
+    kind: 'improved',
+    title: 'A cleaner language picker',
+    body:
+      'The language picker in the site footer is now a compact menu, and Settings uses a single dropdown. Before, the list of nine languages overflowed and Chinese and Japanese names wrapped one character per line.',
+  },
+  {
+    date: '2026-11-30',
+    kind: 'added',
+    title: 'MCPEmails in Italian',
+    body:
+      'The site, dashboard and checkout are now available in Italian at mcpemails.com/it, with setup guides for Aruba, PEC, Libero, TIM and Tiscali.',
+  },
+  {
+    date: '2026-11-30',
+    kind: 'improved',
+    title: 'Account emails in your language',
+    body:
+      'Receipts, team invites, referral notes and other account emails now arrive in the language you signed up in: German, French, Spanish, Portuguese, Japanese or Norwegian, with English for everyone else.',
+  },
+  {
+    date: '2026-11-30',
+    kind: 'added',
+    title: 'Setup guides for Japanese mail providers',
+    body:
+      'New step-by-step guides for docomo, au, SoftBank, So-net, plala, eo, J:COM, Xserver, Sakura and Lolipop mail. The connect form also fills in the server settings for addresses on Japanese ISP subdomains, such as So-net and @nifty.',
+  },
+  {
+    date: '2026-11-30',
+    kind: 'improved',
+    title: 'Mailplug mailboxes: the connect form points to app passwords',
+    body:
+      "Mailplug accepts only an app password from mail apps. When a Mailplug login is refused, the connect form now links to Mailplug's app password guide. Before, it only said the password was not accepted.",
+  },
+  {
+    date: '2026-11-29',
+    kind: 'fixed',
+    title: 'Mailbox passwords with characters like \u00a3 or accented letters keep working',
+    body:
+      "IMAP mailboxes whose password has characters such as \u00a3 or accented letters now stay connected. Before, connecting succeeded, then reading mail and Check connection reported the password as rejected.",
+  },
+  {
+    date: '2026-11-26',
+    kind: 'added',
+    title: 'Reply in a thread whose original lives in another mailbox',
+    body:
+      "Sending a new email can now take in_reply_to and references, the Message-ID and reference chain of the email you are answering, so the send joins that thread even when the original is not in a connected inbox. Works on Gmail and IMAP inboxes.",
+  },
+  {
+    date: '2026-11-26',
+    kind: 'fixed',
+    title: 'Show matches works again when you set up an automation',
+    body:
+      "Show matches in the new automation dialog lists the emails your filter finds in the mailbox. Since November 24 it answered 'unauthorized' instead, whichever API key you picked.",
+  },
+  {
+    date: '2026-11-25',
+    kind: 'fixed',
+    title: 'Changing the access of a ChatGPT connection now saves',
+    body:
+      "Edit access on a ChatGPT connection in the API keys page now saves the inboxes and permissions you pick. Before, saving showed the error 'Unknown scope: openid' and nothing changed.",
+  },
+  {
+    date: '2026-11-24',
+    kind: 'fixed',
+    title: 'Mail servers that ask for your sign-in in two steps now connect',
+    body:
+      'Some mail servers, such as SurgeMail, ask for the username and password again after the sign-in starts. Connecting these mailboxes now works. Before, the connection timed out with a message that the server never answered.',
+  },
+  {
     date: '2026-11-23',
     kind: 'fixed',
     title: 'Approved emails keep your chosen sender address',
     body:
       "When review before sending is on, an email your AI writes from one of your other sender addresses now goes out from that address once you approve it, and the review card and page show it. Before, it was sent from the mailbox's main address.",
+  },
+  {
+    date: '2026-11-19',
+    kind: 'added',
+    title: 'Upload links for large or local files',
+    body:
+      "When the draft card is not available, or a file is larger than the card takes, your AI can now give you a link to upload the file in your browser. It goes straight onto your email without being copied into the chat.",
   },
   {
     date: '2026-11-19',
@@ -63,6 +140,48 @@ export const ENTRIES = [
     title: 'The dashboard works while your browser translates it',
     body:
       'The dashboard now keeps working when Chrome or Edge translates the page. Before, a failed inbox connection on a translated page could show an error page.',
+  },
+  {
+    date: '2026-11-19',
+    kind: 'improved',
+    title: 'Add files to a draft straight from the draft card',
+    body:
+      "When you want a file on a draft, your AI can now ask for it in the draft card, where it shows as a button that opens your file picker. The file goes straight onto the draft, so your AI no longer has to copy it into the chat first.",
+  },
+  {
+    date: '2026-11-17',
+    kind: 'fixed',
+    title: 'Next step after your first inbox',
+    body:
+      'After you connect your first inbox, the dashboard now shows how to connect your AI app. Before, that step was sometimes replaced by an offer to add another inbox.',
+  },
+  {
+    date: '2026-11-16',
+    kind: 'added',
+    title: 'MCPEmails in the ChatGPT plugin directory',
+    body:
+      'MCPEmails is now in the ChatGPT plugin directory as Any Mailbox, so ChatGPT and Codex users can add it from Plugins without setting up a custom connector.',
+  },
+  {
+    date: '2026-11-14',
+    kind: 'added',
+    title: 'Choose how long held sends wait for approval',
+    body:
+      "On the Approvals page, an owner or admin can now give held sends 1, 3, 7 or 14 days to be approved, and each pending send shows when it expires.",
+  },
+  {
+    date: '2026-11-12',
+    kind: 'fixed',
+    title: 'Clear answer when your mail provider flags a message as spam',
+    body:
+      "When your mail provider refuses a message as spam, your AI is now told it was not sent and to reword it rather than send it again, and the sent card says so. Before, it could read the refusal as an unclear delivery and retry the same message.",
+  },
+  {
+    date: '2026-11-11',
+    kind: 'added',
+    title: 'Private and company-wide mailboxes for teams',
+    body:
+      "In a team workspace each person's mailboxes are now private to them and their AI, and an owner or admin can make a mailbox company-wide for everyone. Admins can export a per-person audit log as CSV and hold sends to recipients outside the company's domains for approval.",
   },
   {
     date: '2026-11-11',

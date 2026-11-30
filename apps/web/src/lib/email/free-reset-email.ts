@@ -45,6 +45,7 @@
 import { createHash } from 'node:crypto';
 
 import { composeFreeReset } from '@/lib/email/free-reset-email-template';
+import type { EmailLocale } from '@/lib/email/email-locale';
 import type { PaywallPassLine } from '@/lib/email/paywall-followup-templates';
 import {
   expansionCovers,
@@ -245,6 +246,11 @@ export interface RunOptions {
   /** Promotional arms, live sends only: the pass line, or null. Must not throw. */
   passOffer?: (workspaceId: string, now: Date) => Promise<PaywallPassLine | null>;
   onPassOfferShown?: (workspaceId: string) => Promise<void>;
+  /**
+   * The language to write to this owner in (src/lib/email/email-locale.ts).
+   * Absent, or a rejected promise, composes English. Must not throw.
+   */
+  localeFor?: (workspaceId: string, ownerId: string) => Promise<EmailLocale>;
 }
 
 export interface RunEntry {
@@ -369,12 +375,21 @@ export async function runFreeReset(options: RunOptions): Promise<RunReport> {
         pass = null;
       }
     }
+    let locale: EmailLocale = 'en';
+    if (options.localeFor) {
+      try {
+        locale = await options.localeFor(ctx.workspaceId, owner.id);
+      } catch {
+        locale = 'en';
+      }
+    }
     const composed = composeFreeReset({
       arm: decision.arm,
       refusedDays: ctx.refusedDays,
       resetOn: month.end,
       unsubscribeToken: owner.unsubscribeToken,
       pass,
+      locale,
     });
     if (!composed) {
       report.skipped.not_composable = (report.skipped.not_composable ?? 0) + 1;

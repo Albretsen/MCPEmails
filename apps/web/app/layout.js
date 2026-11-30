@@ -92,12 +92,20 @@ export default async function RootLayout({ children }) {
         */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
         {/*
+          Client events (public/ce.js): script errors, failed script loads and
+          buy/contact clicks on the buy pages, sent with sendBeacon to
+          /api/analytics/client-event. A plain same-origin file on purpose: it
+          must keep reporting when the React bundle fails, and `script-src
+          'self'` covers it without a nonce. async, so it never blocks paint.
+        */}
+        {/*
           Keeps React working when Chrome or Edge translates the page (see
           public/dom-guard.js). Synchronous on purpose: it must patch the DOM
           before React's first insert. About 1 KB, same origin, cached.
         */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script src="/dom-guard.js" />
+        <script src="/ce.js" async />
       </head>
       <body>
         {/*

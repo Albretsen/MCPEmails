@@ -1,7 +1,7 @@
 const translation = {
-  title: 'Servidor MCP de Gmail alojado vs. autoalojado: ventajas, inconvenientes y costes',
+  title: 'Servidor MCP de Gmail alojado o autoalojado: pros y costes',
   description:
-    'Servidor MCP de Gmail alojado vs. autoalojado, comparados: los repos DIY gratis te dan control total, pero asumes OAuth, cifrado y disponibilidad. Uno alojado cuesta minutos.',
+    'Servidor MCP de Gmail alojado o autoalojado: los repos gratis dan control total, pero asumes OAuth, cifrado y disponibilidad. Uno alojado se activa en minutos.',
   coverAlt: 'Comparativa de servidor MCP de Gmail alojado frente a autoalojado (MCPEmails)',
   content: `Si quieres que tu agente de IA lea y envíe correo de Gmail, tienes dos opciones reales: ejecutar un servidor MCP de Gmail autoalojado a partir de un repo de código abierto, o apuntar tu cliente a uno alojado. La vía DIY cuesta cero dólares y te da control total, pero asumes personalmente la configuración de OAuth, el cifrado de tokens, el alojamiento, las actualizaciones y la seguridad. Un servidor alojado como MCPEmails cuesta minutos de configuración y mantiene las credenciales cifradas, a cambio de confiar la conexión a un proveedor.
 
@@ -81,7 +81,7 @@ Este es el verdadero compromiso, y no voy a maquillarlo. Con un servidor alojado
 
 ## Cuánto cuesta en dólares
 
-MCPEmails es gratis para empezar: una bandeja conectada, claves de API ilimitadas y sin tarjeta de crédito. El plan Gratis incluye analíticas de uso, el centro de ayuda y soporte por correo. [Personal](/pricing) añade bandejas, un límite de ráfaga más alto, un historial de analíticas más largo y soporte prioritario por correo; Pro añade más bandejas todavía, un límite de ráfaga aún mayor, años de historial de analíticas y webhooks de correo nuevo; Business incluye un bloque de buzones con un precio por buzón a partir de ahí, miembros con roles y un espacio de trabajo separado por cliente. Los precios actuales están en la [página de precios](/pricing). El autoalojamiento no tiene suscripción: cuesta lo que cuesten tu VPS y tus horas. Cuenta bien las horas.
+MCPEmails es gratis para empezar: una bandeja conectada, claves de API ilimitadas y sin tarjeta de crédito. El plan Gratis incluye analíticas de uso, el centro de ayuda y soporte por correo. [Personal](/pricing) añade bandejas, un límite de ráfaga más alto, un historial de analíticas más largo y soporte prioritario por correo; Pro añade más bandejas todavía, un límite de ráfaga aún mayor, años de historial de analíticas y webhooks de correo nuevo; Business es para un equipo y se cobra por persona, con buzones privados para cada persona, buzones compartidos por toda la empresa (un bloque incluido, con un precio por buzón a partir de ahí), roles y un espacio de trabajo separado por cliente. Los precios actuales están en la [página de precios](/pricing). El autoalojamiento no tiene suscripción: cuesta lo que cuesten tu VPS y tus horas. Cuenta bien las horas.
 
 ## ¿Cuál deberías elegir?
 

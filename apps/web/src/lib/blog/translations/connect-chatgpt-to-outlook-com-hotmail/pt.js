@@ -1,7 +1,7 @@
 const translation = {
-  title: 'Como conectar o ChatGPT ao Hotmail e ao Outlook.com (contas pessoais)',
+  title: 'Como conectar o ChatGPT ao Hotmail e ao Outlook.com pessoal',
   description:
-    'O plugin do Outlook no ChatGPT foi feito para contas corporativas e de estudante. Conecte uma caixa pessoal do Hotmail, Outlook.com, Live ou MSN ao ChatGPT com Entrar com a Microsoft e uma URL de servidor MCP personalizado.',
+    'O plugin do Outlook no ChatGPT é para contas corporativas e de estudante. Conecte Hotmail, Outlook.com, Live ou MSN ao ChatGPT com uma URL de servidor MCP.',
   coverAlt: 'ChatGPT conectado a uma caixa de entrada pessoal do Outlook.com ou Hotmail pelo MCPEmails',
   content: `Para conectar o ChatGPT a um endereço pessoal do Outlook.com, Hotmail, Live ou MSN, adicione a caixa ao MCPEmails com **Conectar com a Microsoft** e depois adicione uma URL ao ChatGPT como servidor MCP personalizado. O plugin do Outlook do próprio ChatGPT foi construído em torno de contas Microsoft corporativas e de estudante, e quem tenta usá-lo com um endereço pessoal relata receber a mensagem de que só contas de empresa ou de instituição de ensino podem se conectar. Um servidor MCP personalizado não tem esse limite.
 
@@ -37,6 +37,8 @@ Você volta ao painel com a caixa conectada. Nenhum administrador participa no c
 Guias antigos mandam criar uma senha de app e informar as configurações IMAP do Outlook. A Microsoft [encerrou o login com senha para contas do Outlook em apps de e-mail que não são da Microsoft](https://support.microsoft.com/en-us/office/modern-authentication-methods-now-needed-to-continue-syncing-outlook-email-in-non-microsoft-email-apps-c5d65390-9676-4763-b41f-d7986499a90d) em 16 de setembro de 2024, então esse caminho não entra mais. Se você escolher **IMAP / SMTP** e digitar um endereço do Hotmail ou do Outlook.com, o painel aponta de volta para **Usar Entrar com a Microsoft**. A [página de configurações do Outlook.com](/connect/outlook) reúne os detalhes em um só lugar.
 
 ## Passo 2: adicionar o MCPEmails ao ChatGPT
+
+**Caminho mais rápido: o diretório de plugins.** Desde 16 de novembro de 2026, o MCPEmails está no diretório de plugins do ChatGPT como **Any Mailbox**. No ChatGPT, abra **Plugins**, procure Any Mailbox, clique em **Install plugin** e depois em **Connect**, e entre no MCPEmails. Poder instalar um plugin depende do seu plano do ChatGPT, espaço de trabalho, função e região. Se não conseguir instalar, adicione um servidor MCP personalizado com os passos abaixo.
 
 1. No chatgpt.com, abra **Plugins**, depois **Personal** (Pessoais), e clique em **Add** (Adicionar) no canto superior direito.
 2. Escolha **Adicionar servidor MCP personalizado** e dê o nome MCPEmails.

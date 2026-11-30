@@ -1,0 +1,97 @@
+{
+  "_sources": [
+    "https://assistenza.tiscali.it/servizi/guida/parametri-mail/",
+    "https://assistenza.tiscali.it/servizi/tiscali-mail/guida/tiscali-mail-abilita-autenticazione-due-fattori/"
+  ],
+  "auth": {
+    "method": "account-password",
+    "label": "Password di Tiscali Mail, per la lettura",
+    "helpUrl": "https://assistenza.tiscali.it/servizi/guida/parametri-mail/",
+    "usernameForm": "Il tuo indirizzo completo: userid@tiscali.it.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Collega Tiscali Mail a Claude e a qualsiasi client MCP",
+    "description": "Collega Tiscali Mail a Claude e ai client MCP via IMAP su imap.tiscali.it:993. Lettura, ricerca e organizzazione funzionano, l'invio no."
+  },
+  "hero": {
+    "eyebrow": "Tiscali Mail + AI",
+    "titleLine1": "Collega Tiscali Mail a Claude,",
+    "titleLine2": "Cursor, ChatGPT e qualsiasi client MCP",
+    "lead": "Dai al tuo agente AI una vera casella Tiscali da leggere, cercare, riassumere e organizzare via IMAP con la password che usi già, in ogni client MCP e non in uno solo. L'invio è l'unica cosa che Tiscali riserva alla propria rete.",
+    "answer": "Claude non può raggiungere da solo Tiscali Mail. MCPEmails è un server MCP gestito che la collega via IMAP a imap.tiscali.it sulla porta 993, accedendo con il tuo indirizzo completo e la tua password Tiscali, così Claude, Cursor o qualsiasi client MCP può leggere, cercare e organizzare quella posta. Per l'invio è diverso: Tiscali documenta smtp.tiscali.it sulla porta 465, e quel server risponde a una connessione proveniente dall'esterno della rete Tiscali con un rifiuto, ESMTP server not available from your IP. MCPEmails si collega dai propri server, quindi collega una casella Tiscali in sola lettura, e l'agente prepara le bozze delle risposte che invii tu dalla webmail o dall'app di Tiscali. Una casella è gratis, per sempre.",
+    "meta0": "1 casella gratis, per sempre",
+    "meta1": "Lettura e organizzazione; l'invio resta a Tiscali",
+    "meta2": "Email lette in tempo reale, mai salvate"
+  },
+  "method": {
+    "title": "Come si collega Tiscali Mail: IMAP per la lettura, e perché l'invio si ferma",
+    "body": "Tiscali serve IMAP a <code>imap.tiscali.it</code> sulla porta 993 con SSL e SMTP a <code>smtp.tiscali.it</code> sulla porta 465 con SSL, e la sua guida insiste sul fatto che l'invio da un client richiede l'autenticazione SMTP con le stesse credenziali della casella. Il nome utente è l'indirizzo completo, userid@tiscali.it, e la password è la tua password di Tiscali Mail. La metà IMAP si comporta come documentato: il server risponde a una connessione TLS con quel nome e annuncia <code>AUTH=PLAIN</code>, <code>CRAM-MD5</code> e <code>DIGEST-MD5</code>. La metà SMTP no, dall'esterno. Quando ci siamo collegati a smtp.tiscali.it sulla 465 dai nostri server, l'handshake TLS si è completato solo con una chiave Diffie-Hellman a 1024 bit, che le librerie TLS attuali rifiutano per impostazione predefinita, e il server ci ha poi accolti con <code>554 ESMTP server not available from your IP</code>. La porta 587 non ha risposto affatto. Per questo MCPEmails propone Tiscali come collegamento in sola lettura: sceglilo quando il controllo dell'invio fallisce, e tutto ciò che legge, cerca, riassume, archivia e prepara bozze funziona."
+  },
+  "setup": [
+    {
+      "h": "Crea il tuo account MCPEmails gratuito",
+      "p": "Registrati su mcpemails.com. Il piano Free collega una casella, per sempre, e non chiede la carta di credito."
+    },
+    {
+      "h": "Controlla l'autenticazione a due fattori nell'Area Personale",
+      "p": "Tiscali offre l'autenticazione a due fattori nell'<b>Area Personale</b> di Tiscali Mail, con un'app di autenticazione come Microsoft Authenticator o Google Authenticator e codici di backup monouso. La sua guida la descrive per l'accesso alla webmail e non dice come accede un programma di posta una volta attivata, quindi se è abilitata e il tuo accesso viene rifiutato, è la prima cosa da controllare. Se è disattivata, la credenziale è la tua password di Tiscali Mail."
+    },
+    {
+      "h": "Inserisci indirizzo e password, e scegli la sola lettura quando ti viene proposta",
+      "p": "Scegli IMAP / SMTP, inserisci l'indirizzo completo, per esempio nome@tiscali.it, e inserisci la tua password Tiscali. Host e porte sono già compilati con i valori verificati di questa pagina. Il controllo dell'accesso passa; il controllo dell'invio viene rifiutato da Tiscali, e a quel punto MCPEmails propone di collegare la casella in sola lettura. Scegli questa opzione."
+    },
+    {
+      "h": "Incolla l'URL MCP nella tua AI",
+      "p": "Incolla https://mcpemails.com/api/mcp in Claude, Cursor o ChatGPT, autorizza, e il tuo agente può leggere, cercare, riassumere e organizzare la casella, e scrivere bozze che invii tu da Tiscali."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Il server SMTP di Tiscali rifiuta gli indirizzi esterni alla sua rete",
+      "p": "Per l'invio, la questione è tutta qui. La guida di Tiscali dice di inviare da un client con autenticazione SMTP su SSL sulla porta 465, e da una connessione Tiscali funziona. Da un server che sta altrove, smtp.tiscali.it accoglie la connessione con <code>554 ESMTP server not available from your IP</code> prima ancora di qualsiasi tentativo di accesso, quindi nessuna password può superarlo. È una politica di rete di Tiscali, non un'impostazione della casella, e nessun servizio gestito può inviare da lì. La lettura via IMAP non ha questa restrizione."
+    },
+    {
+      "h": "Il TLS del server SMTP usa una chiave DH a 1024 bit che gli stack moderni rifiutano",
+      "p": "Ancora prima del rifiuto, l'handshake TLS su smtp.tiscali.it offre soltanto uno scambio Diffie-Hellman con una chiave a 1024 bit. OpenSSL, al livello di sicurezza predefinito, si ferma con dh key too small, e le librerie TLS che hanno abbandonato del tutto il DH a campo finito non riescono proprio a negoziare. I client desktop con impostazioni più vecchie passano; un server aggiornato no. Insieme alla regola sull'IP, significa che l'invio da MCPEmails è escluso per due motivi, ed è per questo che la pagina lo dice chiaramente invece di proporre un espediente."
+    },
+    {
+      "h": "L'autenticazione a due fattori è documentata per l'account, non per i programmi di posta",
+      "p": "L'assistenza di Tiscali spiega come abilitare l'autenticazione a due fattori con un'app di autenticazione e i codici di backup, e come accedere alla webmail quando è attiva. Non dice se, una volta attivata, un programma di posta continua a funzionare con la password dell'account, e non documenta alcuna password specifica per le app. Se la attivi e l'accesso IMAP comincia a fallire, è all'assistenza Tiscali che va chiesto, e questa pagina verrà aggiornata quando la sua guida risponderà alla domanda."
+    },
+    {
+      "h": "Niente SASL-IR, e POP ammette un dispositivo alla volta",
+      "p": "Il banner IMAP annuncia <code>AUTH=PLAIN</code> senza SASL-IR, quindi un client che invia la credenziale in un solo passaggio con AUTHENTICATE riceve un semplice rifiuto che sembra una password sbagliata. MCPEmails usa lo scambio in due passaggi. Tiscali precisa inoltre che il suo server POP non ammette lo stesso account da più dispositivi contemporaneamente; IMAP, che è quello usato da MCPEmails, non ha questa regola."
+    }
+  ],
+  "limits": [
+    "L'invio tramite smtp.tiscali.it viene rifiutato dall'esterno della rete Tiscali, quindi una casella Tiscali si collega solo per lettura, ricerca e organizzazione. L'agente può preparare le bozze; le invii tu dalla webmail o dall'app di Tiscali.",
+    "Tiscali non annuncia SPECIAL-USE, quindi le cartelle vengono riconosciute dal nome e non dal ruolo. Su una casella in italiano di solito sono Posta in arrivo, Inviati, Bozze e Cestino."
+  ],
+  "faq": [
+    {
+      "q": "Claude funziona con Tiscali Mail?",
+      "a": "Per leggere, cercare e organizzare, sì. Claude non ha un connettore Tiscali integrato; collegando via IMAP un server MCP come MCPEmails, Claude può leggere, cercare, riassumere e organizzare la posta della casella, e lo stesso collegamento funziona in Cursor e negli altri client MCP. L'invio non è possibile, perché il server SMTP di Tiscali rifiuta le connessioni dall'esterno della propria rete."
+    },
+    {
+      "q": "Quali sono le impostazioni IMAP e SMTP di Tiscali?",
+      "a": "IMAP è imap.tiscali.it sulla porta 993 con SSL. SMTP è smtp.tiscali.it sulla porta 465 con SSL e autenticazione obbligatoria. Il nome utente è il tuo indirizzo completo, userid@tiscali.it, e la password è la tua password di Tiscali Mail. L'host IMAP è stato confermato con una connessione TLS reale; l'host SMTP ha rifiutato la nostra connessione con 554 ESMTP server not available from your IP."
+    },
+    {
+      "q": "Perché MCPEmails può leggere la mia posta Tiscali ma non inviare?",
+      "a": "Perché smtp.tiscali.it serve solo i client sulla rete Tiscali. Dai nostri server risponde 554 ESMTP server not available from your IP prima di qualsiasi accesso, e il suo handshake TLS usa una chiave DH a 1024 bit che le librerie attuali rifiutano. Il server IMAP non ha nessuna delle due restrizioni, quindi la lettura funziona e il collegamento viene creato in sola lettura."
+    },
+    {
+      "q": "Tiscali ha le password per le app?",
+      "a": "Tiscali documenta l'autenticazione a due fattori nell'Area Personale ma nessuna password specifica per le applicazioni, e non dice come accedono i programmi di posta quando è attiva. Quando è disattivata, la credenziale per IMAP è la password dell'account."
+    },
+    {
+      "q": "La mia posta Tiscali viene salvata sui vostri server?",
+      "a": "No. I messaggi vengono letti in tempo reale da Tiscali via IMAP a ogni richiesta e passati al tuo client AI. Le credenziali sono cifrate a riposo e il contenuto dei messaggi non viene conservato."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dai alla tua AI una casella Tiscali da leggere",
+    "sub": "Collega Tiscali Mail in lettura in pochi minuti. Una casella gratis per sempre, senza carta di credito."
+  }
+}

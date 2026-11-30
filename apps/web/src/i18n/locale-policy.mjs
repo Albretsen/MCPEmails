@@ -27,7 +27,7 @@ export const FULL_LOCALES = /** @type {const} */ (['en', 'nb', 'es', 'fr']);
  * list or translations folder says so, and a missing page is not generated,
  * not advertised in hreflang, and the switcher sends that option home.
  */
-export const SCOPED_LOCALES = /** @type {const} */ (['de', 'pt', 'ja']);
+export const SCOPED_LOCALES = /** @type {const} */ (['de', 'pt', 'ja', 'it']);
 
 /** Still served, no longer required. Missing strings fall back to English. */
 export const FROZEN_LOCALES = /** @type {const} */ (['zh']);

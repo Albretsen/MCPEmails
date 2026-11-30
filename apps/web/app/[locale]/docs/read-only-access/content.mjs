@@ -46,7 +46,7 @@ const en = {
   meta: {
     title: 'Read-only email access for AI agents',
     description:
-      'What a read-only MCPEmails connection can and cannot do, how writes are refused by both our server and your mail provider, why reading never marks mail as read, and what happens when you connect.',
+      'What a read-only MCPEmails connection can and cannot do, how both our server and your provider refuse writes, and why reading never marks mail as read.',
   },
   breadcrumb: 'Read-only access',
   eyebrow: 'Docs',
@@ -121,7 +121,7 @@ const nb = {
   meta: {
     title: 'Skrivebeskyttet e-posttilgang for AI-agenter',
     description:
-      'Hva en skrivebeskyttet MCPEmails-tilkobling kan og ikke kan gjøre, hvordan endringer avvises både av vår server og av e-postleverandøren din, hvorfor lesing aldri markerer e-post som lest, og hva som skjer når du kobler til.',
+      'Hva en skrivebeskyttet MCPEmails-tilkobling kan og ikke kan gjøre, hvordan endringer avvises av oss og leverandøren, og hvorfor lesing aldri markerer som lest.',
   },
   breadcrumb: 'Skrivebeskyttet tilgang',
   eyebrow: 'Dokumentasjon',
@@ -196,7 +196,7 @@ const es = {
   meta: {
     title: 'Acceso de solo lectura al correo para agentes de IA',
     description:
-      'Qué puede y qué no puede hacer una conexión de solo lectura de MCPEmails, cómo nuestro servidor y tu proveedor de correo rechazan los cambios, por qué leer nunca marca el correo como leído y qué ocurre al conectarte.',
+      'Qué puede y qué no puede hacer una conexión de solo lectura de MCPEmails, cómo se rechazan los cambios y por qué leer nunca marca el correo como leído.',
   },
   breadcrumb: 'Acceso de solo lectura',
   eyebrow: 'Documentación',
@@ -271,7 +271,7 @@ const fr = {
   meta: {
     title: 'Accès en lecture seule aux e-mails pour les agents IA',
     description:
-      'Ce qu\'une connexion MCPEmails en lecture seule peut et ne peut pas faire, comment notre serveur et votre fournisseur de messagerie refusent les modifications, pourquoi la lecture ne marque jamais un e-mail comme lu, et ce qui se passe à la connexion.',
+      'Ce qu\'une connexion MCPEmails en lecture seule peut faire ou non, comment les modifications sont refusées et pourquoi la lecture ne marque rien comme lu.',
   },
   breadcrumb: 'Accès en lecture seule',
   eyebrow: 'Documentation',
@@ -420,7 +420,7 @@ const de = {
   meta: {
     title: 'Nur-Lese-Zugriff auf E-Mails für KI-Agenten',
     description:
-      'Was eine MCPEmails Verbindung mit Nur-Lese-Zugriff kann und was nicht, wie unser Server und Ihr E-Mail-Anbieter Schreibzugriffe ablehnen, warum Lesen E-Mails nie als gelesen markiert und was beim Verbinden passiert.',
+      'Was eine MCPEmails Verbindung mit Nur-Lese-Zugriff kann, wie Server und Anbieter Schreibzugriffe ablehnen und warum Lesen E-Mails nie als gelesen markiert.',
   },
   breadcrumb: 'Nur-Lese-Zugriff',
   eyebrow: 'Dokumentation',
@@ -495,7 +495,7 @@ const pt = {
   meta: {
     title: 'Acesso somente leitura ao e-mail para agentes de IA',
     description:
-      'O que uma conexão somente leitura do MCPEmails pode e não pode fazer, como alterações são recusadas pelo nosso servidor e pelo seu provedor de e-mail, por que ler nunca marca o e-mail como lido e o que acontece quando você conecta.',
+      'O que uma conexão somente leitura do MCPEmails pode e não pode fazer, como alterações são recusadas e por que ler nunca marca o e-mail como lido.',
   },
   breadcrumb: 'Acesso somente leitura',
   eyebrow: 'Documentação',
@@ -641,7 +641,82 @@ const ja = {
   cta: { title: 'メールボックスを読み取り専用で接続', sub: '受信トレイ1つは、ずっと無料です。', button: '始める', providers: '対応プロバイダー' },
 };
 
-export const READ_ONLY_ACCESS = { en, nb, es, fr, zh, de, pt, ja };
+const it = {
+  meta: {
+    title: 'Accesso in sola lettura alle email per gli agenti AI',
+    description:
+      'Che cosa può fare un collegamento MCPEmails in sola lettura, come server e provider rifiutano le modifiche e perché leggere non segna la posta come letta.',
+  },
+  breadcrumb: 'Accesso in sola lettura',
+  eyebrow: 'Documentazione',
+  title: 'Accesso in sola lettura',
+  lead:
+    'Un collegamento in sola lettura permette a un\'AI di leggere la tua posta e di fare ricerche al suo interno, e nient\'altro. Questa pagina elenca che cosa può fare, che cosa non può fare e come viene applicato ogni limite.',
+  sections: [
+    {
+      id: 'what',
+      h: 'Che cosa può fare un collegamento in sola lettura',
+      items: [
+        'Ha il permesso `read:email` e, facoltativamente, `search:email`, che non aggiunge nulla.',
+        'Può elencare, leggere e cercare i messaggi, scaricare gli allegati ed elencare caselle e cartelle.',
+        'Non può inviare, rispondere, creare bozze, spostare, contrassegnare, segnare come letto, eliminare, programmare invii né creare automazioni.',
+      ],
+    },
+    {
+      id: 'choose',
+      h: 'Come sceglierlo',
+      items: [
+        'Quando colleghi un client AI, la schermata di consenso propone diversi livelli di accesso. Scegli **Sola lettura** ("Legge e cerca nella tua posta. Non può inviare, modificare o eliminare nulla.") oppure apri **Personalizza i permessi** e concedi solo la lettura. Puoi anche limitare il collegamento ad alcune delle tue caselle.',
+        'ChatGPT apre questa schermata su **Accesso completo**, perché non può tornare a chiederti altri permessi in un secondo momento. Seleziona **Sola lettura** prima di fare clic su **Consenti l\'accesso**.',
+        'Le chiavi API create nella dashboard possono essere limitate agli stessi permessi.',
+      ],
+    },
+    {
+      id: 'enforced',
+      h: 'Come vengono applicati i limiti',
+      items: [
+        'Ogni chiamata a uno strumento viene verificata rispetto ai permessi del collegamento prima che contattiamo il tuo server di posta. Una chiamata che va oltre l\'autorizzazione viene rifiutata con `insufficient_scope`.',
+        'Sulle caselle IMAP, un collegamento in sola lettura apre ogni cartella con `EXAMINE`, la variante in sola lettura di `SELECT`. A quel punto è il tuo provider di posta a rifiutare qualsiasi modifica dei contrassegni, spostamento o eliminazione in quella sessione, qualunque cosa faccia il nostro codice.',
+        'I messaggi vengono letti con `BODY.PEEK`, quindi leggere un messaggio non lo segna mai come letto. Vale per tutti i collegamenti, non solo per quelli in sola lettura.',
+        'Lo strumento di lettura non modifica mai la tua casella. La sua vecchia opzione `mark_as_read` è stata rimossa: segnare come letto è un\'azione separata che richiede il permesso `manage:folders`.',
+        'I client AI che accedono con OAuth vedono l\'elenco completo degli strumenti, così possono chiederti altri permessi. Quelle chiamate continuano a fallire finché non li concedi.',
+      ],
+    },
+    {
+      id: 'connect',
+      h: 'Che cosa succede quando colleghi una casella',
+      items: [
+        'Apriamo una connessione TLS, verifichiamo il certificato del server, accediamo una sola volta per controllare la tua password o la tua password per le app, poi usciamo.',
+        'Non viene scaricato, copiato né indicizzato nulla. I messaggi vengono letti dal tuo provider solo quando uno strumento li richiede.',
+        'Le attività in background girano solo per le funzionalità che attivi. Automazioni, invii programmati, follow-up e posticipi richiedono permessi di scrittura che un collegamento in sola lettura non ha. Il riepilogo del mattino e i webhook per la nuova posta sono impostazioni della dashboard, non permessi del collegamento: il riepilogo legge la tua casella e vi aggiunge un messaggio, mentre i webhook controllano se è arrivata nuova posta. Entrambi restano disattivati finché non li attivi tu.',
+        'Se non vuoi mai inviare da quell\'indirizzo, scegli **Impostazioni avanzate** → **Tipo di collegamento** → **Solo ricezione (IMAP)** quando lo colleghi. Nessun server SMTP viene configurato né contattato.',
+      ],
+    },
+    {
+      id: 'search',
+      h: 'Cercare in caselle molto grandi',
+      items: [
+        'Sulle caselle IMAP, la ricerca viene eseguita sul server del tuo provider con il comando IMAP `SEARCH`. Scarichiamo solo la pagina di risultati richiesta, fino a 100 messaggi, e l\'AI scorre il resto una pagina alla volta.',
+        'La ricerca riguarda la Posta in arrivo, a meno che non venga indicata una cartella, perché cercare in tutte le cartelle di un account grande è lento.',
+        'Ogni ricerca ha un limite di 30 secondi. In una casella con decine di migliaia di messaggi, restringi una ricerca ampia per mittente, oggetto o data.',
+      ],
+    },
+  ],
+  evidence: {
+    h: 'Verificalo di persona',
+    intro: 'MCPEmails è open source. Questi file implementano e testano ciò che questa pagina descrive:',
+    labels: {
+      examine: 'EXAMINE per i collegamenti in sola lettura',
+      examineTests: 'I test di EXAMINE, compreso il rifiuto di una modifica dei contrassegni da parte del provider',
+      scopes: 'L\'elenco dei permessi',
+      markAsRead: 'La rimozione di mark_as_read dallo strumento di lettura',
+      peek: 'Il client IMAP: ogni lettura del corpo dei messaggi usa BODY.PEEK',
+    },
+  },
+  cta: { title: 'Collega una casella in sola lettura', sub: 'Una casella è gratis, per sempre.', button: 'Inizia', providers: 'Provider supportati' },
+};
+
+export const READ_ONLY_ACCESS = { en, nb, es, fr, zh, de, pt, ja, it };
 
 export function readOnlyAccessCopy(locale) {
   return READ_ONLY_ACCESS[locale] ?? en;

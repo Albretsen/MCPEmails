@@ -1,7 +1,7 @@
 const translation = {
-  title: 'Hostet vs. selvhostet Gmail MCP-server: fordeler, ulemper og kostnader',
+  title: 'Hostet eller selvhostet Gmail MCP-server: fordeler og pris',
   description:
-    'Hostet vs. selvhostet Gmail MCP-server sammenlignet: gratis gjør-det-selv-repoer gir full kontroll, men du eier OAuth, kryptering og oppetid. En hostet server tar minutter.',
+    'Hostet vs. selvhostet Gmail MCP-server: gratis gjør-det-selv-repoer gir full kontroll, men du eier OAuth, kryptering og oppetid. En hostet server tar minutter.',
   coverAlt: 'Sammenligning av hostet og selvhostet Gmail MCP-server (MCPEmails)',
   content: `Hvis du vil at AI-agenten din skal lese og sende Gmail, har du to reelle valg: kjøre en selvhostet Gmail MCP-server fra et åpen kildekode-repo, eller peke klienten din mot en hostet en. Gjør-det-selv-veien koster null kroner og gir deg total kontroll, men du eier personlig OAuth-oppsettet, token-krypteringen, hostingen, oppdateringene og sikkerheten. En hostet server som MCPEmails tar minutter å sette opp og holder legitimasjonen kryptert, mot at du stoler på at en leverandør håndterer tilkoblingen.
 
@@ -81,7 +81,7 @@ Dette er den reelle byttehandelen, og jeg skal ikke pynte på den. Med en hostet
 
 ## Hva det koster i kroner
 
-MCPEmails er gratis å komme i gang med: én tilkoblet innboks, ubegrenset antall API-nøkler, uten kredittkort. Gratisnivået kommer med bruksanalyse, hjelpesenter og e-poststøtte. [Personal](/pricing) legger til innbokser, en høyere burst-grense, lengre analysehistorikk og prioritert e-poststøtte; Pro legger til flere innbokser igjen, en enda høyere burst-grense, flere års analysehistorikk og webhooks for ny post; Business har et antall postkasser inkludert, med en pris per postkasse utover det, medlemmer med roller og et eget arbeidsområde per kunde. Gjeldende priser står på [prissiden](/pricing). Selvhosting har ingen abonnementskostnad, bare det VPS-en din og timene dine koster. Tell timene skikkelig.
+MCPEmails er gratis å komme i gang med: én tilkoblet innboks, ubegrenset antall API-nøkler, uten kredittkort. Gratisnivået kommer med bruksanalyse, hjelpesenter og e-poststøtte. [Personal](/pricing) legger til innbokser, en høyere burst-grense, lengre analysehistorikk og prioritert e-poststøtte; Pro legger til flere innbokser igjen, en enda høyere burst-grense, flere års analysehistorikk og webhooks for ny post; Business er for et team med pris per person, med private postkasser for hver person, felles postkasser for hele firmaet (et antall inkludert, med en pris per postkasse utover det), roller og et eget arbeidsområde per kunde. Gjeldende priser står på [prissiden](/pricing). Selvhosting har ingen abonnementskostnad, bare det VPS-en din og timene dine koster. Tell timene skikkelig.
 
 ## Så hva bør du velge?
 

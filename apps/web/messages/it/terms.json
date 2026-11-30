@@ -1,0 +1,201 @@
+{
+  "meta": {
+    "title": "Termini di servizio",
+    "description": "I termini che regolano il tuo uso di MCPEmails: uso consentito, responsabilità, chiusura dell'account e legge applicabile."
+  },
+  "hero": {
+    "eyebrow": "Note legali",
+    "title": "Termini di servizio",
+    "lead": "Questi termini regolano il tuo accesso a MCPEmails e il tuo uso del servizio. Creando un account o usando il servizio accetti di esserne vincolato. Leggili con attenzione.",
+    "dates": "Ultimo aggiornamento: {lastUpdated}  ·  In vigore dal: {effective}"
+  },
+  "agreement": {
+    "title": "1. Accettazione dei presenti Termini",
+    "p1": "I presenti Termini di servizio (\"Termini\") costituiscono un accordo giuridicamente vincolante tra te (\"tu\" o \"Utente\") e {company}, società a responsabilità limitata norvegese (aksjeselskap) con numero di organizzazione <b>{orgNumber}</b>, posseduta e gestita da {owner} e operante con il nome commerciale \"MCPEmails\" (\"MCPEmails\", \"noi\", \"ci\" o \"nostro\"). Regolano il tuo accesso al servizio MCPEmails e il tuo uso dello stesso, compresi il sito web <b>mcpemails.com</b>, la dashboard, l'endpoint API Model Context Protocol (MCP) e tutto il software e la documentazione correlati (nel loro insieme, il \"Servizio\"). Il tuo contratto è con {company}; \"MCPEmails\" è un nome commerciale, non un soggetto giuridico distinto.",
+    "p1b": "Identificazione del prestatore del servizio: {company}, numero di organizzazione {orgNumber}, iscritta al {register} (il registro delle imprese norvegese, tenuto da Brønnøysundregistrene). Sede legale: {companyAddress}. Richieste di natura legale: <email></email>.",
+    "p2": "Creando un account, accettando i presenti Termini o usando qualsiasi parte del Servizio, confermi di avere almeno 16 anni (o l'età minima per il consenso digitale nella tua giurisdizione, se superiore), di avere la capacità giuridica di concludere un accordo vincolante e di accettare di essere vincolato dai presenti Termini e dalla nostra <privacy>Informativa sulla privacy</privacy>, che costituisce parte integrante dei presenti Termini mediante rinvio. Se usi il Servizio per trattare dati personali di altre persone, anche il nostro <dpa>Accordo sul trattamento dei dati</dpa> fa parte dei presenti Termini.",
+    "p3": "Se accetti i presenti Termini per conto di una società o di un altro soggetto giuridico, dichiari e garantisci di avere il potere di vincolare tale soggetto; in tal caso \"tu\" indica quel soggetto.",
+    "p4": "Se non accetti i presenti Termini, non creare un account e non usare il Servizio."
+  },
+  "serviceDescription": {
+    "title": "2. Descrizione del Servizio",
+    "p1": "MCPEmails fornisce una piattaforma software-as-a-service che ti permette di collegare account email (Gmail, Microsoft Outlook / Microsoft 365, Fastmail e account IMAP compatibili) e di renderli accessibili agli agenti AI tramite il Model Context Protocol (MCP). Il Servizio comprende:",
+    "list": [
+      "Una dashboard web per gestire gli account email collegati e le chiavi API e per monitorare l'utilizzo.",
+      "Un endpoint HTTP conforme a MCP presso cui gli agenti AI si autenticano con le chiavi API che generi.",
+      "L'integrazione OAuth con i provider di posta supportati, per ottenere e gestire l'accesso delegato alle tue caselle di posta.",
+      "Un registro di utilizzo e di audit che mostra quali strumenti hanno chiamato i tuoi agenti e quando."
+    ],
+    "p2": "MCPEmails funziona da ponte di protocollo. Non salviamo sui nostri server il contenuto delle email che il tuo agente legge: lo recuperiamo in tempo reale dal tuo provider di posta nel momento in cui un agente lo richiede e lo restituiamo nella stessa risposta HTTP. Fanno eccezione i messaggi in uscita che devono attendere (un messaggio di cui programmi l'invio per un momento successivo, o un invio in attesa di approvazione) e i pochi dati che alcune funzionalità conservano, come l'oggetto di un promemoria. Li conserviamo solo per i periodi indicati nella nostra <privacy>Informativa sulla privacy</privacy>, che descrive in modo completo quali dati conserviamo e quali no.",
+    "p2b": "Il contenuto delle email viene consegnato solo al client MCP o all'agente AI che hai collegato, e a un indirizzo webhook che configuri tu. Una volta raggiunto quel client, il contenuto è disciplinato dall'informativa sulla privacy e dai termini di quel client o di quel fornitore di AI, che spetta a te esaminare. MCPEmails non sceglie un fornitore di AI per tuo conto e non conserva alcuna copia del contenuto delle tue email.",
+    "p3": "Ci riserviamo il diritto di modificare, sospendere o interrompere qualsiasi parte del Servizio in qualsiasi momento. Ove possibile, comunicheremo le modifiche sostanziali agli utenti a pagamento con un preavviso di almeno 30 giorni."
+  },
+  "accountRegistration": {
+    "title": "3. Registrazione e sicurezza dell'account",
+    "h31": "3.1 Registrazione",
+    "p31": "Per usare la maggior parte delle funzionalità del Servizio devi registrare un account. Ti impegni a fornire informazioni esatte, aggiornate e complete durante la registrazione e a mantenerle aggiornate. Gli account registrati con informazioni false, inesatte o fuorvianti possono essere sospesi o chiusi senza preavviso.",
+    "h32": "3.2 Un account per persona",
+    "p32": "Ogni account è destinato all'uso di una sola persona fisica o di un solo soggetto giuridico. Non puoi condividere le credenziali di accesso con altre persone né creare più account per aggirare i limiti del piano o altre restrizioni.",
+    "h33": "3.3 Sicurezza dell'account",
+    "p33": "Sei responsabile della sicurezza delle credenziali del tuo account, compresa la password e le chiavi API che generi. Se sospetti un accesso non autorizzato al tuo account devi avvisarci subito a <email></email>. MCPEmails non risponde di perdite o danni derivanti dal fatto che non hai mantenuto al sicuro le tue credenziali.",
+    "h34": "3.4 Chiavi API",
+    "p34": "Le chiavi API che generi danno accesso all'endpoint MCP per tuo conto. Sei l'unico responsabile di tutte le azioni compiute con le chiavi che hai generato, comprese le azioni compiute dagli agenti AI a cui hai fornito quelle chiavi. Tratta le chiavi API come segreti. Revoca qualsiasi chiave che sospetti sia stata compromessa."
+  },
+  "acceptableUse": {
+    "title": "4. Uso consentito",
+    "h41": "4.1 Usi permessi",
+    "p41": "Puoi usare il Servizio per qualsiasi scopo lecito e compatibile con i presenti Termini. Gli usi permessi tipici comprendono collegare i tuoi account email, generare chiavi API per gli agenti AI che gestisci e creare applicazioni o workflow per te o per la tua organizzazione.",
+    "h42": "4.2 Condotte vietate",
+    "p42": "Non devi usare il Servizio, direttamente o indirettamente, per nessuna delle seguenti attività:",
+    "list": [
+      "<b>Accesso non autorizzato.</b> Collegare account email che non ti appartengono o a cui non sei autorizzato ad accedere per conto del titolare dell'account.",
+      "<b>Spam e invii massivi.</b> Inviare email commerciali indesiderate, email massive o qualsiasi messaggio che violi il CAN-SPAM Act, la CASL, la direttiva ePrivacy dell'UE o leggi equivalenti nella tua giurisdizione.",
+      "<b>Phishing e frode.</b> Inviare messaggi che si spacciano per un'altra persona o organizzazione, o concepiti per indurre con l'inganno i destinatari a rivelare credenziali, dati finanziari o altre informazioni sensibili.",
+      "<b>Distribuzione di malware.</b> Inviare email contenenti codice dannoso, ransomware, spyware o qualsiasi altro software progettato per danneggiare il dispositivo o i dati di un destinatario o per accedervi senza autorizzazione.",
+      "<b>Molestie e abusi.</b> Usare il Servizio per minacciare, molestare, intimidire, perseguitare o danneggiare qualsiasi persona.",
+      "<b>Contenuti illegali.</b> Trasmettere o salvare contenuti illegali secondo la legge applicabile, o accedervi, compresi i contenuti che violano diritti di proprietà intellettuale, che violano le leggi sulla privacy o che costituiscono materiale pedopornografico (CSAM).",
+      "<b>Elusione.</b> Tentare di eludere l'autenticazione, i limiti di frequenza, i controlli di accesso o qualsiasi altra misura di sicurezza del Servizio o di un servizio di terzi (compresi i provider di posta).",
+      "<b>Reverse engineering.</b> Tentare di decompilare, disassemblare, sottoporre a reverse engineering o ricavare in altro modo il codice sorgente del Servizio.",
+      "<b>Interferenza.</b> Introdurre virus, attacchi denial-of-service o qualsiasi altro codice o azione che interferisca con il funzionamento del Servizio o della sua infrastruttura.",
+      "<b>Rivendita senza autorizzazione.</b> Rivendere o concedere in sublicenza a terzi l'accesso al Servizio senza il nostro previo consenso scritto.",
+      "<b>Scraping automatizzato.</b> Usare il Servizio per estrarre o raccogliere dati email su larga scala per scopi diversi dal tuo legittimo workflow basato su agenti."
+    ],
+    "h43": "4.3 Responsabilità per gli agenti",
+    "p43": "Sei responsabile delle azioni di qualsiasi agente AI o sistema automatizzato che accede al Servizio con una chiave API che hai generato. Sono comprese le azioni che l'agente compie in autonomia. Devi assicurarti che gli agenti che operano con le tue chiavi API rispettino i presenti Termini e la legge applicabile.",
+    "h44": "4.4 Rispetto dei termini dei provider di posta",
+    "p44": "Devi rispettare i termini di servizio e le norme sulle API di ogni provider di posta di cui colleghi un account a MCPEmails (compresi Google, Microsoft e Fastmail). MCPEmails non è responsabile di alcuna sospensione o restrizione del tuo account email da parte di un provider terzo.",
+    "h45": "4.5 Applicazione",
+    "p45": "Ci riserviamo il diritto di indagare sulle sospette violazioni di queste regole. Se stabiliamo, a nostra esclusiva discrezione, che hai violato questa sezione, possiamo sospendere o chiudere il tuo account, rimuovere o disabilitare l'accesso a specifiche chiavi API o caselle collegate e segnalare le violazioni alle forze dell'ordine quando lo richiede la legge o quando lo riteniamo opportuno per proteggere altre persone."
+  },
+  "plansAndPayment": {
+    "title": "5. Piani, tariffe e pagamento",
+    "h51": "5.1 Piano Free",
+    "p51": "Il piano Free è fornito gratuitamente ed è soggetto ai limiti di utilizzo descritti nella nostra <pricing>pagina Prezzi</pricing>. Ci riserviamo il diritto di modificare o interrompere il piano Free con un preavviso di 30 giorni.",
+    "h52": "5.2 Piani a pagamento",
+    "p52": "I piani a pagamento sono fatturati in anticipo, con cadenza mensile o annuale. Sottoscrivendo un piano a pagamento ci autorizzi ad addebitare il metodo di pagamento registrato all'inizio di ogni periodo di fatturazione. Tutte le tariffe si intendono al netto delle imposte applicabili, che verranno aggiunte quando la legge lo richiede.",
+    "h53": "5.3 Upgrade e downgrade",
+    "p53": "Puoi passare a un piano superiore in qualsiasi momento; la nuova tariffa ha effetto immediato ed è calcolata in proporzione per il resto del periodo di fatturazione in corso. Il passaggio a un piano inferiore ha effetto dall'inizio del periodo di fatturazione successivo, e fino ad allora mantieni il piano che hai già pagato. Se il nuovo piano include meno caselle di quelle che hai collegato, le caselle oltre il limite vengono sospese alla data del downgrade: non vengono eliminate, il tuo assistente AI non può raggiungerle finché sono sospese, e tornano attive quando passi a un piano che le include. Scegli tu quali caselle restano attive.",
+    "h54": "5.4 Rimborsi",
+    "p54a": "<b>Disdici quando vuoi e mantieni ciò che hai pagato.</b> La disdetta blocca il rinnovo successivo, e il tuo piano a pagamento resta attivo fino alla fine del periodo che hai già pagato. Non rimborsiamo i periodi parziali e non rimborsiamo in proporzione la parte non utilizzata di un periodo mensile o annuale.",
+    "p54b": "<b>Rimborso entro 14 giorni sul primo addebito.</b> Se il primo addebito di un nuovo abbonamento non è quello che ti aspettavi, contattaci a <email></email> entro 14 giorni da quell'addebito e lo rimborseremo per intero. Con questo unico termine di 14 giorni diamo attuazione anche al diritto di recesso previsto dalla legge per i consumatori nell'UE e nel Regno Unito, così non devi mai capire quale dei due si applica al tuo caso. Nessuna disposizione di questa sezione limita i diritti irrinunciabili che ti spettano in base alla normativa applicabile a tutela dei consumatori.",
+    "h55": "5.5 Ritardo nei pagamenti e sospensione",
+    "p55": "Se un pagamento non va a buon fine, ritenteremo l'addebito e ti avviseremo via email. Se dopo 7 giorni il pagamento risulta ancora insoluto, possiamo sospendere l'accesso alle funzionalità a pagamento fino al saldo dell'importo dovuto. Se dopo 30 giorni il pagamento risulta ancora insoluto, possiamo chiudere l'account in conformità alla sezione 8.",
+    "h56": "5.6 Variazioni di prezzo",
+    "p56": "Possiamo modificare i prezzi dei piani a pagamento con un preavviso scritto di almeno 30 giorni inviato al tuo indirizzo email registrato. Le variazioni di prezzo non si applicano prima della tua successiva data di rinnovo. Se non vuoi pagare il nuovo prezzo, puoi disdire prima che entri in vigore e non ti verrà addebitato.",
+    "h57": "5.7 Uso corretto e limiti del servizio",
+    "p57a": "Per proteggere la stabilità della piattaforma e garantire un accesso equo a tutti i clienti, il Servizio applica a ogni piano un limite di frequenza delle richieste al minuto (un \"limite di uso corretto\"), come descritto nella nostra <pricing>pagina Prezzi</pricing>. Possiamo inoltre applicare misure tecniche ragionevoli per prevenire abusi, scraping automatizzato o un utilizzo che peggiori in modo sostanziale il Servizio per gli altri.",
+    "p57b": "Il numero di caselle collegate incluse in ciascun piano è pubblicato nella nostra pagina Prezzi. Ogni workspace è inoltre soggetto a un tetto di uso corretto sull'attività automatizzata e alla sezione 4 (Uso consentito). Quel tetto esiste per fermare un agente fuori controllo o usato in modo abusivo, è fissato molto al di sopra dell'uso ordinario e non è una quota acquistabile. Possiamo modificare le soglie di uso corretto con effetto per il futuro; qualsiasi modifica sostanziale verrà comunicata prima che abbia effetto per il tuo workspace.",
+    "h58": "5.8 Pass Personal di 3 mesi",
+    "p58": "<b>Si paga una volta e non si rinnova.</b> Il pass Personal di 3 mesi è un pagamento unico per il piano Personal fino a una data di scadenza fissa, indicata nella pagina di pagamento e sulla tua ricevuta. Non è un abbonamento: non si rinnova e non ti verrà mai addebitato di nuovo. Quando il pass termina, il tuo workspace torna al piano Free e ai suoi limiti; non viene eliminato nulla. Se cambi idea, contattaci a <email></email> o usa il nostro <cancel>modulo di recesso online</cancel> entro 14 giorni dal pagamento e rimborseremo il pass per intero. Come nella sezione 5.4, con questo rimborso entro 14 giorni diamo attuazione anche al diritto di recesso previsto dalla legge, descritto nella nostra pagina sul <withdrawal>diritto di recesso</withdrawal>.",
+    "h59": "5.9 Pausa",
+    "p59": "Se la tua pagina di fatturazione lo prevede, puoi mettere in pausa un piano a pagamento mensile per un periodo da 1 a 3 mesi, con un massimo di 3 mesi di pausa in un qualsiasi periodo di 12 mesi. La pausa inizia quando termina il periodo in corso che hai già pagato. Durante la pausa il tuo workspace è sul piano Free, con i suoi limiti: una casella resta attiva e le altre vengono sospese come descritto nella sezione 5.3, le azioni email incluse nel piano Free si contano dal giorno in cui inizia la pausa, e gli invii programmati che avevi impostato prima della pausa vengono comunque recapitati. La fatturazione riprende automaticamente alla data indicata al momento della pausa, al prezzo che pagavi prima, e ti scriviamo via email 3 giorni prima di quella data. Durante la pausa puoi in qualsiasi momento riprendere in anticipo, prolungare la pausa entro il limite oppure disdire.",
+    "h510": "5.10 Prezzo fondatori del piano Business",
+    "p510": "Il prezzo fondatori è riservato ai nuovi abbonamenti Business avviati tra il 25 ottobre e il 31 dicembre 2026, ore 23:59 (ora di Oslo), ed è limitato ai primi 20. I posti vengono conteggiati al completamento del pagamento; un pagamento avviato quando c'erano ancora posti disponibili viene onorato. Il prezzo si applica al piano Business in sé e resta invariato ai rinnovi e quando passi dalla fatturazione mensile a quella annuale o viceversa. Termina se il tuo abbonamento termina o se passi a un altro piano. Ogni cliente può avere un solo abbonamento fondatori. Le caselle di posta aggiuntive sono fatturate alla tariffa normale. Dal 1º gennaio 2027 i nuovi abbonamenti Business costano $39 al mese.",
+    "h511": "5.11 Programma di inviti",
+    "p511a": "Puoi invitare altre persone su MCPEmails con il tuo link o codice di invito. Un invito è valido quando la persona che hai invitato apre un nuovo account tramite quel link o codice, non ha mai pagato MCPEmails in precedenza, e sono trascorsi 14 giorni dal suo primo pagamento senza che sia stato rimborsato o contestato. Non puoi invitare te stesso, un altro account che controlli o un membro del tuo stesso workspace.",
+    "p511b": "Quando un invito è valido, la persona che hai invitato riceve come credito sul proprio account un mese del piano che ha acquistato. Tu ricevi come credito un mese del tuo piano, oppure un mese di {personal} se sei sul piano {free}. Puoi ottenere fino a {cap} mesi gratuiti in un qualsiasi periodo di 12 mesi. Il credito si applica alle tue fatture future, non ha valore in denaro, non scade e non può essere trasferito né venduto.",
+    "p511c": "Possiamo trattenere o annullare un premio che deriva da un abuso, come account falsi o duplicati, inviti a se stessi o pagamenti rimborsati o contestati. Possiamo modificare o chiudere il programma dandone preavviso. I premi che hai già maturato restano sul tuo account."
+  },
+  "intellectualProperty": {
+    "title": "6. Proprietà intellettuale",
+    "h61": "6.1 Proprietà intellettuale di MCPEmails",
+    "p61": "Tutti i diritti di proprietà intellettuale sul Servizio, compresi software, design, loghi, marchi e documentazione, appartengono a MCPEmails o ai suoi licenzianti. Nessuna disposizione dei presenti Termini ti attribuisce alcun diritto, titolo o interesse sulla proprietà intellettuale di MCPEmails, fatta eccezione per la licenza limitata a usare il Servizio come descritto nei presenti Termini.",
+    "h62": "6.2 I tuoi dati e contenuti",
+    "p62": "Mantieni tutti i diritti sul contenuto delle tue email e sui dati del tuo account. Usando il Servizio concedi a MCPEmails una licenza limitata, non esclusiva e gratuita per trattare e trasmettere i tuoi dati esclusivamente nella misura necessaria a fornire il Servizio. Non acquisiamo la proprietà dei tuoi dati e non useremo mai il contenuto delle tue email per scopi diversi dall'esecuzione della chiamata a uno strumento fatta dal tuo agente.",
+    "h63": "6.3 Feedback",
+    "p63": "Se ci fornisci feedback, suggerimenti o idee sul Servizio, ci concedi una licenza illimitata, perpetua, irrevocabile e gratuita per usare quel feedback e integrarlo nel Servizio, senza compenso e senza obbligo di citarti."
+  },
+  "liability": {
+    "title": "7. Esclusioni di garanzia e limitazione di responsabilità",
+    "h71": "7.1 Servizio fornito \"così com'è\"",
+    "p71": "Il Servizio è fornito \"così com'è\" e \"secondo disponibilità\", senza garanzie di alcun tipo, espresse o implicite, comprese (a titolo esemplificativo) le garanzie implicite di commerciabilità, idoneità a uno scopo particolare, non violazione di diritti altrui e funzionamento ininterrotto o privo di errori. Non garantiamo che il Servizio soddisferà le tue esigenze, che il recapito delle email sarà affidabile o completo, né che i difetti verranno corretti.",
+    "h72": "7.2 Servizi di terzi",
+    "p72": "Il Servizio si integra con provider di posta terzi (Google Gmail, Microsoft Outlook / Microsoft 365, Fastmail, server IMAP). Non siamo responsabili della disponibilità, dell'affidabilità o delle prestazioni di tali servizi, delle modifiche alle loro API o alle loro norme OAuth, né di alcuna perdita dell'accesso alle email dovuta alle azioni di un provider terzo.",
+    "h73": "7.3 Azioni degli agenti AI",
+    "p73": "MCPEmails è un ponte di protocollo. Trasmettiamo le istruzioni degli agenti AI ai tuoi provider di posta e restituiamo i risultati. Non siamo responsabili del contenuto delle email che gli agenti AI che operano con le tue chiavi API inviano, inoltrano o a cui rispondono, né di alcuna conseguenza delle azioni autonome degli agenti, comprese l'eliminazione accidentale di email, i messaggi inviati al destinatario sbagliato o la fuga di dati dovuta a errori nella logica dell'agente.",
+    "h74": "7.4 Limitazione di responsabilità",
+    "p74a": "Nella misura massima consentita dalla legge applicabile, in nessun caso MCPEmails, i suoi amministratori, dipendenti, rappresentanti o fornitori saranno responsabili di danni indiretti, incidentali, speciali, consequenziali, punitivi o esemplari, compresi la perdita di profitti, la perdita di dati, la perdita di avviamento o l'interruzione dell'attività, derivanti dal tuo uso del Servizio o dall'impossibilità di usarlo, o a essi connessi, anche se MCPEmails è stato informato della possibilità di tali danni.",
+    "p74b": "Nella misura massima consentita dalla legge applicabile, la responsabilità complessiva di MCPEmails nei tuoi confronti per tutte le pretese derivanti dai presenti Termini o dal Servizio, o a essi relative, a titolo contrattuale, extracontrattuale (compresa la colpa), per legge o ad altro titolo, è limitata al maggiore tra: (a) l'importo che hai pagato a MCPEmails nei 12 mesi precedenti l'evento che ha dato origine alla pretesa; oppure (b) USD 100.",
+    "p74c": "Alcune giurisdizioni non consentono l'esclusione o la limitazione di determinati danni. In tali giurisdizioni le limitazioni di cui sopra si applicano nella misura massima consentita dalla legge.",
+    "h75": "7.5 Manleva",
+    "p75": "Accetti di manlevare, difendere e tenere indenni MCPEmails e i suoi dirigenti, amministratori, dipendenti e rappresentanti da qualsiasi pretesa, responsabilità, danno, perdita, costo e spesa (comprese le ragionevoli spese legali) derivanti da o relativi a: (a) il tuo uso del Servizio in violazione dei presenti Termini o della legge applicabile; (b) qualsiasi email inviata da te o dai tuoi agenti tramite il Servizio; (c) la tua violazione di diritti di terzi, compresi i diritti di proprietà intellettuale o i diritti alla privacy; oppure (d) qualsiasi controversia tra te e un terzo (compresi i destinatari delle tue email)."
+  },
+  "accountTermination": {
+    "title": "8. Chiusura dell'account",
+    "h81": "8.1 Chiusura da parte tua",
+    "p81a": "Puoi chiudere il tuo account in qualsiasi momento andando su <b>Dashboard → Impostazioni → Elimina account</b> e seguendo i passaggi di conferma. L'eliminazione dell'account è definitiva. Tutte le configurazioni delle caselle collegate, le chiavi API, i registri delle attività e i messaggi che hai inviato all'assistenza associati al tuo account verranno eliminati entro 30 giorni dalla richiesta di eliminazione. I dati eliminati possono restare nei backup cifrati del database per un massimo di altri 7 giorni, dopodiché i backup scadono.",
+    "p81b": "Se hai un piano a pagamento, la chiusura dell'account interrompe la fatturazione futura ma non ti dà diritto al rimborso degli importi già addebitati, salvo quanto descritto nella sezione 5.4.",
+    "h82": "8.2 Chiusura da parte di MCPEmails per giusta causa",
+    "p82": "Possiamo sospendere o chiudere il tuo account con effetto immediato, senza preavviso e senza alcuna responsabilità, se:",
+    "list82": [
+      "Violi la sezione 4 (Uso consentito) o qualsiasi altra disposizione sostanziale dei presenti Termini.",
+      "Siamo tenuti a farlo per legge, per provvedimento giudiziario o per disposizione di un'autorità di regolamentazione.",
+      "Il tuo uso del Servizio rappresenta un rischio per la sicurezza, l'integrità o la disponibilità del Servizio o per altri utenti.",
+      "Fornisci informazioni false, inesatte o fraudolente durante la registrazione o in qualsiasi momento successivo.",
+      "Il pagamento di un piano a pagamento resta insoluto per più di 30 giorni dopo la data di scadenza."
+    ],
+    "p82after": "Se la chiusura per giusta causa comporta l'eliminazione del tuo account, non rimborseremo la parte non utilizzata di un abbonamento a pagamento.",
+    "h83": "8.3 Chiusura da parte di MCPEmails senza giusta causa",
+    "p83": "Possiamo chiudere il tuo account per qualsiasi motivo non previsto dalla sezione 8.2 con un preavviso scritto di almeno 30 giorni inviato al tuo indirizzo email registrato. In tal caso rimborseremo in proporzione la parte non utilizzata di un abbonamento annuale prepagato.",
+    "h84": "8.4 Sospensione",
+    "p84": "In alternativa alla chiusura immediata possiamo, a nostra discrezione, sospendere temporaneamente il tuo accesso al Servizio mentre indaghiamo su una sospetta violazione. Cercheremo di comunicarti la sospensione, a meno che ciò non pregiudichi un'indagine in corso o sia vietato dalla legge.",
+    "h85": "8.5 Effetti della chiusura",
+    "p85": "Alla chiusura del tuo account, per qualsiasi motivo:",
+    "list85": [
+      "Il tuo diritto di accedere al Servizio e di usarlo cessa immediatamente.",
+      "Tutte le chiavi API associate al tuo account vengono revocate immediatamente.",
+      "Le credenziali delle caselle salvate vengono eliminate e le autorizzazioni Google vengono revocate. Microsoft non ci offre alcun modo per revocare un'autorizzazione, quindi i suoi token di accesso smettono di funzionare da soli entro circa un'ora; puoi anche rimuovere MCPEmails dal tuo account Microsoft. Le password per le app possono essere revocate presso il tuo provider di posta.",
+      "I tuoi dati verranno eliminati secondo i tempi di conservazione descritti nell'Informativa sulla privacy."
+    ],
+    "p85after": "Le seguenti disposizioni restano in vigore dopo la chiusura: sezione 6 (Proprietà intellettuale), sezione 7 (Esclusioni di garanzia e limitazione di responsabilità), sezione 8.5 (Effetti della chiusura), sezione 9 (Legge applicabile e controversie) e qualsiasi altra disposizione che per sua natura debba restare in vigore."
+  },
+  "governingLaw": {
+    "title": "9. Legge applicabile e risoluzione delle controversie",
+    "h91": "9.1 Legge applicabile",
+    "p91": "I presenti Termini e qualsiasi controversia derivante da essi o dal Servizio, o a essi connessa, sono regolati e interpretati secondo le leggi della <b>Norvegia</b>, senza tenere conto delle sue norme sul conflitto di leggi. La Convenzione delle Nazioni Unite sui contratti di vendita internazionale di merci non si applica.",
+    "h92": "9.2 Foro competente",
+    "p92": "Se usi il Servizio nell'ambito di un'attività professionale o d'impresa, qualsiasi azione o procedimento legale relativo ai presenti Termini o al Servizio deve essere promosso esclusivamente davanti ai tribunali di <b>Bergen, Norvegia</b>, e accetti la giurisdizione di tali tribunali. Se sei un consumatore, puoi agire davanti ai tribunali della Norvegia o davanti ai tribunali del tuo paese di residenza, e noi possiamo agire contro di te solo davanti ai tribunali del tuo paese di residenza.",
+    "h93": "9.3 Diritti dei consumatori (SEE/Regno Unito)",
+    "p93": "Nessuna disposizione dei presenti Termini pregiudica i diritti che la legge del tuo paese di residenza ti riconosce come consumatore e che non possono essere esclusi o limitati per contratto. Come esercitare il diritto di recesso è descritto nella pagina sul <withdrawal>diritto di recesso</withdrawal>, e puoi disdire l'abbonamento o recedere senza accedere all'account su <cancel>mcpemails.com/cancel</cancel>.",
+    "h94": "9.4 Risoluzione informale",
+    "p94": "Prima di avviare un procedimento legale formale, ti invitiamo a contattarci a <email></email> per provare a risolvere la controversia in via informale. Risponderemo entro 14 giorni lavorativi e ci adopereremo in buona fede per trovare una soluzione.",
+    "h95": "9.5 Rinuncia alle azioni collettive (clienti aziendali)",
+    "p95": "Se usi il Servizio nell'ambito di un'attività professionale o d'impresa, nella misura consentita dalla legge applicabile accetti che qualsiasi procedimento di risoluzione delle controversie si svolga esclusivamente su base individuale, e rinunci a qualsiasi diritto di promuovere un'azione di classe, collettiva o rappresentativa contro MCPEmails o di parteciparvi. Questa sezione non si applica ai consumatori."
+  },
+  "general": {
+    "title": "10. Disposizioni generali",
+    "h101": "10.1 Intero accordo",
+    "p101": "I presenti Termini, insieme all'Informativa sulla privacy e a eventuali condizioni aggiuntive applicabili a funzionalità o piani specifici, costituiscono l'intero accordo tra te e MCPEmails in relazione al Servizio e sostituiscono tutti gli accordi, le dichiarazioni e le intese precedenti.",
+    "h102": "10.2 Modifiche",
+    "p102": "Possiamo aggiornare periodicamente i presenti Termini. In caso di modifiche sostanziali aggiorneremo la data \"Ultimo aggiornamento\" in cima a questa pagina e invieremo una notifica via email al tuo indirizzo registrato almeno 14 giorni prima che le modifiche entrino in vigore. Se continui a usare il Servizio dopo la data di entrata in vigore, accetti i Termini modificati. Se non sei d'accordo con una modifica sostanziale, puoi chiudere il tuo account prima della data di entrata in vigore.",
+    "h103": "10.3 Separabilità delle clausole",
+    "p103": "Se un tribunale competente ritiene che una disposizione dei presenti Termini sia invalida, illegale o inapplicabile, tale disposizione sarà modificata nella misura minima necessaria a renderla applicabile, e le restanti disposizioni resteranno pienamente valide ed efficaci.",
+    "h104": "10.4 Rinuncia",
+    "p104": "Il fatto che non facciamo valere un diritto o una disposizione dei presenti Termini non costituisce una rinuncia a tale diritto o disposizione. Qualsiasi rinuncia deve essere fatta per iscritto e firmata da un rappresentante autorizzato di MCPEmails.",
+    "h105": "10.5 Cessione",
+    "p105": "Non puoi cedere o trasferire i presenti Termini, né alcun diritto od obbligo che ne deriva, senza il nostro previo consenso scritto. Noi possiamo cedere i presenti Termini a una società affiliata o nell'ambito di una fusione, acquisizione o vendita di beni aziendali, a condizione che il cessionario assuma tutti gli obblighi previsti dai presenti Termini.",
+    "h106": "10.6 Forza maggiore",
+    "p106": "MCPEmails non è responsabile di alcun ritardo o inadempimento dei propri obblighi previsti dai presenti Termini quando tale ritardo o inadempimento deriva da circostanze al di fuori del nostro ragionevole controllo, compresi disastri naturali, provvedimenti governativi, guasti dell'infrastruttura di internet o interruzioni di servizi di terzi.",
+    "h107": "10.7 Comunicazioni",
+    "p107": "Le comunicazioni di MCPEmails a te saranno inviate all'indirizzo email registrato nel tuo account. Le tue comunicazioni a MCPEmails vanno inviate a <email></email>. Le comunicazioni si considerano ricevute 24 ore dopo l'invio, a meno che il mittente non riceva una notifica di mancato recapito.",
+    "h108": "10.8 Nessun rapporto associativo",
+    "p108": "Nessuna disposizione dei presenti Termini crea tra te e MCPEmails un rapporto di società, joint venture, agenzia, franchising o lavoro subordinato."
+  },
+  "contact": {
+    "title": "11. Contatti",
+    "intro": "Se hai domande sui presenti Termini o hai bisogno di contattarci al riguardo:",
+    "legalLabel": "Richieste di natura legale",
+    "privacyLabel": "Domande sulla privacy",
+    "securityLabel": "Segnalazioni di sicurezza",
+    "postalLabel": "Indirizzo postale",
+    "postalValue": "{companyName} (numero di organizzazione {orgNumber}), {companyAddress}",
+    "responseLabel": "Tempi di risposta",
+    "responseValue": "Rispondiamo a tutte le richieste di natura legale entro 14 giorni lavorativi"
+  },
+  "cta": {
+    "title": "Domande sui presenti Termini?",
+    "sub": "Scrivici per qualsiasi punto dei presenti Termini e ti risponderemo entro 14 giorni lavorativi.",
+    "contactBtn": "Contattaci per i Termini",
+    "privacyBtn": "Leggi la nostra Informativa sulla privacy"
+  }
+}

@@ -1,7 +1,7 @@
 const translation = {
-  title: 'Cómo gestionar varias cuentas de correo con un solo agente de IA',
+  title: 'Gestiona varias cuentas de correo con un solo agente de IA',
   description:
-    'Gestiona los buzones de trabajo, personales y de tu negocio paralelo con un solo agente de IA: cómo descubre los buzones, cómo acotar una solicitud, nombres de remitente que siguen siendo correctos y revisión de envíos por buzón.',
+    'Gestiona tus buzones de trabajo, personales y de negocio con un agente de IA: cómo los descubre, cómo acotar cada solicitud y la revisión de envíos por buzón.',
   coverAlt:
     'Un agente de IA conectado a cuentas de correo de trabajo, personales y de negocio paralelo con MCPEmails',
   content: `Casi nadie tiene un solo buzón. Tienes una dirección de trabajo, una personal y al menos una más para un negocio paralelo o para un dominio que todavía conservas. Cada pregunta que cruza dos cuentas se convierte en una búsqueda manual en dos sitios.
@@ -93,7 +93,7 @@ Los buzones conectados son lo que marca el precio de los planes:
 - **Gratis.** Un buzón conectado.
 - **Personal.** Unos cuantos buzones para una sola persona, un límite de ráfaga más alto y soporte prioritario por correo.
 - **Pro.** Más buzones para una persona que lleva un negocio, un límite de ráfaga aún mayor, un historial de analíticas más largo y webhooks de correo nuevo.
-- **Business.** Un bloque de buzones incluidos con un precio por buzón a partir de ahí, miembros ilimitados con roles sin coste adicional, administradores que aprueban los envíos retenidos y un espacio de trabajo separado por cliente o negocio.
+- **Business.** Para un equipo, con precio por persona: cada persona conecta sus propios buzones en privado, las direcciones compartidas son de toda la empresa (un bloque incluido, con un precio por buzón a partir de ahí), roles, administradores que aprueban los envíos retenidos y un espacio de trabajo separado por cliente o negocio.
 
 Una rutina entre buzones es una llamada por buzón, así que tu número de buzones marca el volumen tanto como tus hábitos. Los precios y el número de buzones actuales están en [precios](/pricing).
 

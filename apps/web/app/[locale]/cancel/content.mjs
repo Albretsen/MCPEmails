@@ -186,7 +186,7 @@ const es = {
   meta: {
     title: 'Cancelar contratos aquí',
     description:
-      'Cancela tu suscripción a MCPEmails, o desiste de una suscripción o de un pase de 3 meses en un plazo de 14 días, sin iniciar sesión. Recibirás una confirmación por correo electrónico.',
+      'Cancela tu suscripción a MCPEmails, o desiste de ella o de un pase de 3 meses en 14 días, sin iniciar sesión. Recibirás una confirmación por correo.',
   },
   eyebrow: 'Legal',
   title: 'Cancelar contratos aquí',
@@ -264,7 +264,7 @@ const fr = {
   meta: {
     title: 'Résilier des contrats ici',
     description:
-      "Résiliez votre abonnement MCPEmails, ou rétractez-vous d'un abonnement ou d'un pass de 3 mois sous 14 jours, sans vous connecter. Vous recevez une confirmation par e-mail.",
+      "Résiliez votre abonnement MCPEmails, ou rétractez-vous d'un abonnement ou d'un pass de 3 mois sous 14 jours, sans connexion. Confirmation par e-mail.",
   },
   eyebrow: 'Juridique',
   title: 'Résilier des contrats ici',
@@ -418,7 +418,7 @@ const de = {
   meta: {
     title: 'Verträge hier kündigen',
     description:
-      'Kündigen Sie Ihr Abonnement für MCPEmails oder widerrufen Sie ein Abonnement oder einen 3-Monats-Pass innerhalb von 14 Tagen, ohne Anmeldung. Sie erhalten eine Bestätigung per E-Mail.',
+      'Kündigen Sie Ihr MCPEmails Abonnement oder widerrufen Sie ein Abo oder einen 3-Monats-Pass innerhalb von 14 Tagen, ohne Anmeldung. Bestätigung per E-Mail.',
   },
   eyebrow: 'Rechtliches',
   title: 'Verträge hier kündigen',
@@ -496,7 +496,7 @@ const pt = {
   meta: {
     title: 'Cancele contratos aqui',
     description:
-      'Cancele sua assinatura do MCPEmails ou exerça o direito de arrependimento de uma assinatura ou de um passe de 3 meses em até 14 dias, sem fazer login. Você recebe uma confirmação por e-mail.',
+      'Cancele sua assinatura do MCPEmails ou desista de uma assinatura ou passe de 3 meses em até 14 dias, sem fazer login. Você recebe confirmação por e-mail.',
   },
   eyebrow: 'Jurídico',
   title: 'Cancele contratos aqui',
@@ -648,7 +648,85 @@ const ja = {
   },
 };
 
-export const CANCEL_COPY = { en, nb, es, fr, zh, de, pt, ja };
+const it = {
+  meta: {
+    title: 'Disdici qui i contratti',
+    description:
+      'Disdici il tuo abbonamento MCPEmails, oppure recedi da un abbonamento o da un pass di 3 mesi entro 14 giorni, senza accedere. Ricevi una conferma via email.',
+  },
+  eyebrow: 'Note legali',
+  title: 'Disdici qui i contratti',
+  lead:
+    "Disdici il tuo abbonamento MCPEmails, oppure recedi da un abbonamento o da un pass di 3 mesi entro 14 giorni dall'acquisto. Non serve accedere e ricevi una conferma via email. Hai già effettuato l'accesso? Puoi disdire anche dalla dashboard.",
+  withdrawalLink: 'Come funziona il diritto di recesso',
+  form: {
+    kindLegend: 'Che cosa vuoi fare?',
+    kindCancel: 'Disdire il mio abbonamento',
+    kindCancelHint: 'Blocca il prossimo rinnovo. Il tuo piano resta attivo fino alla fine del periodo che hai già pagato.',
+    kindWithdraw: 'Recedere dal mio abbonamento',
+    kindWithdrawHint: "Entro 14 giorni dall'acquisto. Rimborsiamo per intero il primo addebito.",
+    kindWithdrawPass: 'Recedere dal mio pass di 3 mesi',
+    kindWithdrawPassHint: "Entro 14 giorni dall'acquisto. Rimborsiamo il pass per intero. Non si rinnova, quindi non c'è altro da disdire.",
+    name: 'Il tuo nome',
+    email: 'Indirizzo email del tuo account MCPEmails',
+    contract: 'Piano o numero di fattura (facoltativo)',
+    contractHint: "Ci aiuta a trovare l'abbonamento giusto se ne hai più di uno.",
+    typeLegend: 'Tipo di disdetta',
+    typeOrdinary: 'Disdetta ordinaria',
+    typeExtraordinary: 'Straordinaria, con effetto immediato per giusta causa',
+    whenLegend: 'Da quando deve avere effetto la disdetta?',
+    whenEarliest: 'Dalla prima data possibile',
+    whenLater: 'Da una data successiva',
+    whenDate: 'Data',
+    reason: 'Motivo della disdetta straordinaria',
+    labels: {
+      kind: 'Richiesta',
+      name: 'Nome',
+      email: "Email dell'account",
+      contract: 'Piano o numero di fattura',
+      type: 'Tipo',
+      effective: 'Decorrenza',
+      reason: 'Motivo',
+    },
+    kindValueCancel: 'Disdetta',
+    kindValueWithdraw: 'Recesso',
+    kindValueWithdrawPass: 'Recesso dal pass di 3 mesi',
+    typeValueOrdinary: 'Disdetta ordinaria',
+    typeValueExtraordinary: 'Disdetta straordinaria',
+    effectiveOrdinary: 'Dalla prima data possibile: la fine del periodo che hai già pagato',
+    effectiveOnDate: '{date}, oppure la fine del periodo che hai già pagato, se è successiva',
+    effectiveImmediate: 'Con effetto immediato',
+    none: 'Non indicato',
+    submitCancel: 'Disdici ora',
+    submitWithdraw: 'Conferma il recesso',
+    sending: 'Invio in corso…',
+    doneCancel: 'Abbiamo ricevuto la tua disdetta',
+    doneWithdraw: 'Abbiamo ricevuto la tua dichiarazione di recesso',
+    doneRef: 'Riferimento {ref}, ricezione: {time}.',
+    doneEmail: "Abbiamo inviato una copia di questa conferma a {email}. Se non arriva entro un'ora, scrivi a {support}.",
+    doneNextCancel: 'Fermiamo il tuo abbonamento nel nostro sistema di fatturazione entro due giorni lavorativi e ti avvisiamo via email quando è fatto.',
+    doneNextWithdraw: 'Rimborsiamo per intero il primo addebito entro 14 giorni, sulla carta con cui hai pagato, e ti avvisiamo via email quando è fatto.',
+    doneNextWithdrawPass: 'Rimborsiamo per intero il pagamento del tuo pass entro 14 giorni, sulla carta con cui hai pagato, e ti avvisiamo via email quando è fatto.',
+    doneNoRef: 'Abbiamo ricevuto la tua richiesta.',
+    print: 'Stampa o salva questa conferma',
+  },
+  errors: {
+    invalid_email: "Inserisci l'indirizzo email del tuo account MCPEmails.",
+    name_required: 'Inserisci il tuo nome.',
+    name_too_long: 'Il nome può avere al massimo 100 caratteri.',
+    contract_too_long: 'Il piano o il numero di fattura può avere al massimo 100 caratteri.',
+    reason_required: 'Indica un motivo per la disdetta straordinaria.',
+    reason_too_long: 'Il motivo può avere al massimo 2000 caratteri.',
+    invalid_effective_date: 'Scegli una data da oggi in poi, al massimo cinque anni in avanti.',
+    invalid_form_token: 'Questa pagina è scaduta. Ricaricala e riprova.',
+    rate_limited: "Troppe richieste da qui. Riprova tra un'ora oppure scrivi a {support}.",
+    server_error: 'Qualcosa è andato storto da parte nostra. Riprova oppure scrivi a {support}.',
+    network: 'Nessuna connessione. Controlla la rete e riprova.',
+    unknown: 'Qualcosa è andato storto. Riprova oppure scrivi a {support}.',
+  },
+};
+
+export const CANCEL_COPY = { en, nb, es, fr, zh, de, pt, ja, it };
 
 export function cancelCopy(locale) {
   return CANCEL_COPY[locale] ?? en;

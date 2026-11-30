@@ -58,8 +58,10 @@
  *    processed live in US East. There is no region picker.
  */
 
+import { CHATGPT_DIRECTORY_LISTING_URL } from '../connect/chatgpt.mjs';
+
 /** Date of the last substantive edit to this page. Feeds the visible "Updated" line, JSON-LD dateModified and the sitemap. */
-export const PAGE_UPDATED = '2026-10-20';
+export const PAGE_UPDATED = '2026-11-16';
 
 /** First published (under the old slug, /email-mcp-servers-compared). */
 export const DATE_PUBLISHED = '2026-09-08';
@@ -88,6 +90,7 @@ export function formatDate(iso) {
  * a comment: a comparison a reader cannot check is an advertisement.
  */
 const SOURCE_ITEMS = [
+  { label: 'MCPEmails in the ChatGPT plugin directory, as Any Mailbox', url: CHATGPT_DIRECTORY_LISTING_URL, checkedOn: '2026-11-16' },
   { label: 'Mailbox MCP pricing, plan limits and directory listings', url: 'https://mailbox-mcp.com/pricing/', checkedOn: '2026-10-20' },
   { label: 'Mailbox MCP security: storage, permission levels, send confirmation', url: 'https://mailbox-mcp.com/security/', checkedOn: '2026-10-20' },
   { label: 'Mailbox MCP privacy policy: server location', url: 'https://mailbox-mcp.com/privacy/', checkedOn: '2026-10-20' },
@@ -134,7 +137,7 @@ export const SOURCES = {
 export const meta = {
   title: 'Best email MCP servers in 2026',
   description:
-    'Every hosted email MCP server AI assistants recommend, compared on price, providers, permissions, storage and ChatGPT app directory listing: MCPEmails, Mailbox MCP, anymailmcp, MailMCP, Mailopoly, Composio, provider-run servers, open source and built-in connectors.',
+    'The best email MCP servers compared on price, providers, permissions and storage: MCPEmails, Mailbox MCP, anymailmcp, Composio, open source and more.',
 };
 
 export const hero = {
@@ -185,7 +188,7 @@ export const entries = [
     href: '/signup',
     verdict:
       'Puts several mailboxes from different providers behind a single MCP URL, authorises the connection with scoped OAuth rather than a mailbox credential, and can hold outbound mail on our server until a person approves it.',
-    price: 'Free: 1 inbox, 150 email actions a month, first 3 days uncounted. Personal is $9 a month for 3 inboxes ($86.40 a year), Pro is $15 a month for up to 10 ($144 a year), and Business is $39 a month with 10 included and $3 a month for each extra. Paid plans bill monthly or yearly.',
+    price: 'Free: 1 inbox, 150 email actions a month, first 3 days uncounted. Personal is $9 a month for 3 inboxes ($86.40 a year), Pro is $15 a month for up to 10 ($144 a year), and Business is $29 per person a month for a team (2 people minimum), with up to 10 private mailboxes per person and 10 company-wide ones included, then $3 a month for each extra. Paid plans bill monthly or yearly.',
     pros: [
       'Outlook and Microsoft 365 over Microsoft Graph with Sign in with Microsoft; Gmail with a Google app password; Fastmail, iCloud, Yahoo, Zoho, Yandex and any IMAP mailbox with an app password. Several at once, one URL.',
       'OAuth 2.1 with dynamic client registration, S256 PKCE and 9 permission scopes: a connection without the send scope cannot be talked into sending, by you or by a hostile email.',
@@ -194,7 +197,7 @@ export const entries = [
     ],
     cons: [
       'No calendar, and no stored address book: contacts are scanned live out of recent mail. Mailbox MCP, anymailmcp and MailMCP all do calendars or contacts.',
-      'Not yet in the ChatGPT app directory. Our app is in review, so for now you add us as a custom connector. Mailbox MCP and Mailopoly are already listed.',
+      'In the ChatGPT plugin directory our listing is called Any Mailbox, not MCPEmails, so search for that name.',
       'For three to five mailboxes, anymailmcp is cheaper, and for one mailbox on a long term, MailMCP is.',
       'One region: data stored in Stockholm, mail processed live in US East. No security certification of our own.',
     ],
@@ -398,7 +401,7 @@ export const tableSub = 'The five hosted services, and running it yourself. Comp
 export const rows = [
   {
     label: 'Billed per',
-    us: 'Plan, with inboxes included. Business adds $3/mo per mailbox past 10.',
+    us: 'Plan, with inboxes included. Business is per person, and adds $3/mo per company-wide mailbox past 10.',
     mailboxmcp: 'Mailbox, plus optional Team Access per account.',
     anymailmcp: 'Account (up to 5 mailboxes), or company domain on Team.',
     mailmcp: 'Mailbox, with discounts from the 5th.',
@@ -488,7 +491,7 @@ export const rows = [
   },
   {
     label: 'In the ChatGPT app directory',
-    us: 'Not yet. In review.',
+    us: 'Listed, as Any Mailbox.',
     mailboxmcp: 'Listed.',
     anymailmcp: 'Not found.',
     mailmcp: 'Not found. Added in Developer mode.',
@@ -521,11 +524,11 @@ export const faq = {
     },
     {
       q: 'How do I connect iCloud or Yahoo mail to ChatGPT or Claude?',
-      a: 'The built-in connectors in ChatGPT and Claude are built around Gmail and Microsoft 365, and we found no official MCP server from Apple or Yahoo, so you need a third-party server. Create an app password at your provider, connect the mailbox to a hosted server such as MCPEmails, Mailbox MCP, anymailmcp, MailMCP or Mailopoly, then add that server to ChatGPT or Claude. Mailbox MCP and Mailopoly can be installed from the ChatGPT app directory; MCPEmails, for now, is added as a custom connector while our directory app is in review.',
+      a: 'The built-in connectors in ChatGPT and Claude are built around Gmail and Microsoft 365, and we found no official MCP server from Apple or Yahoo, so you need a third-party server. Create an app password at your provider, connect the mailbox to a hosted server such as MCPEmails, Mailbox MCP, anymailmcp, MailMCP or Mailopoly, then add that server to ChatGPT or Claude. MCPEmails (as Any Mailbox), Mailbox MCP and Mailopoly can be installed from the ChatGPT plugin directory.',
     },
     {
       q: 'Which of these are in the ChatGPT app directory?',
-      a: `On ${CHECKED_ON} we found Mailbox MCP and Mailopoly (as Mailopoly Inbox) listed, and Composio's own guide installs it from the plugin marketplace. MCPEmails has an app in review and is not listed yet. We did not find anymailmcp or MailMCP; MailMCP's guide adds it as a custom connector in Developer mode. A directory listing means OpenAI reviewed the app; it is not a security certification.`,
+      a: `On ${CHECKED_ON} we found Mailbox MCP and Mailopoly (as Mailopoly Inbox) listed, and Composio's own guide installs it from the plugin marketplace. MCPEmails has been listed as Any Mailbox since 17 November 2026. We did not find anymailmcp or MailMCP; MailMCP's guide adds it as a custom connector in Developer mode. A directory listing means OpenAI reviewed the app; it is not a security certification.`,
     },
     {
       q: 'anymailmcp and MailMCP are cheaper. Why would I pay more?',

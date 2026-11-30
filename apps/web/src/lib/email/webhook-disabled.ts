@@ -1,4 +1,6 @@
 import { createResend } from '@/lib/email/resend';
+import { emailLocale, type EmailLocale } from '@/lib/email/email-locale';
+import { boldValues, transactionalCopy } from '@/lib/email/transactional-copy';
 
 /**
  * "We turned off your webhook": sent once to the workspace owner when the
@@ -9,6 +11,10 @@ import { createResend } from '@/lib/email/resend';
  * The email names the endpoint's HOST only. A webhook path often carries a
  * token of the receiver's own, and an email is the wrong place to repeat it.
  *
+ * LANGUAGE. The workspace's `acquisition_locale`, read by the route that
+ * calls this (src/lib/email/email-locale.ts); English when unknown. The copy
+ * is in transactional-copy.ts.
+ *
  *   RESEND_API_KEY            Missing = no send, logged, not thrown.
  *   WEBHOOK_EMAIL_FROM        Optional sender override.
  */
@@ -18,12 +24,17 @@ const SUPPORT_ADDRESS = 'support@mcpemails.com';
 const DEFAULT_FROM = `MCPEmails <hello@mcpemails.com>`;
 const DEFAULT_APP_URL = 'https://mcpemails.com';
 
+/** What webhookHost answers for a URL it cannot parse. */
+const UNKNOWN_HOST = 'your endpoint';
+
 export interface WebhookDisabledEmailInput {
   endpointId: string;
   /** When the endpoint was disabled; part of the idempotency key, so a later disable mails again. */
   disabledAt: string;
   url: string;
   workspaceName: string;
+  /** The workspace's language (any stored locale value). Absent or unknown sends English. */
+  locale?: EmailLocale | string | null;
 }
 
 function escapeHtml(text: string): string {
@@ -34,24 +45,26 @@ export function webhookHost(url: string): string {
   try {
     return new URL(url).host;
   } catch {
-    return 'your endpoint';
+    return UNKNOWN_HOST;
   }
 }
 
 export function buildWebhookDisabledEmail(input: WebhookDisabledEmailInput): { subject: string; text: string; html: string } {
-  const host = webhookHost(input.url);
+  const c = transactionalCopy(emailLocale(input.locale));
+  const t = c.webhook;
+  const parsed = webhookHost(input.url);
+  const host = parsed === UNKNOWN_HOST ? t.yourEndpoint : parsed;
   const link = `${(process.env.NEXT_PUBLIC_APP_URL ?? DEFAULT_APP_URL).replace(/\/$/, '')}/dashboard/keys`;
-  const subject = 'A webhook in MCPEmails was turned off';
   const lines = [
-    `Deliveries to your webhook at ${host} in the workspace ${input.workspaceName} kept failing, so MCPEmails turned the webhook off.`,
+    t.failed(host, input.workspaceName),
     '',
-    'New mail is not sent to it while it is off. Check that the endpoint answers with a 2xx status, send a test event from the dashboard, then turn the webhook back on:',
+    `${t.check}${c.colon.trimEnd()}`,
     link,
   ];
-  const html = `<p>Deliveries to your webhook at <strong>${escapeHtml(host)}</strong> in the workspace <strong>${escapeHtml(input.workspaceName)}</strong> kept failing, so MCPEmails turned the webhook off.</p>
-<p>New mail is not sent to it while it is off. Check that the endpoint answers with a 2xx status, send a test event from the dashboard, then turn the webhook back on.</p>
-<p><a href="${escapeHtml(link)}">Open API keys and webhooks</a></p>`;
-  return { subject, text: lines.join('\n'), html };
+  const html = `<p>${boldValues([host, input.workspaceName], t.failed, { escape: escapeHtml })}</p>
+<p>${escapeHtml(`${t.check}${c.stop}`)}</p>
+<p><a href="${escapeHtml(link)}">${escapeHtml(t.link)}</a></p>`;
+  return { subject: t.subject, text: lines.join('\n'), html };
 }
 
 export async function sendWebhookDisabledEmail(to: string, input: WebhookDisabledEmailInput): Promise<boolean> {

@@ -1,7 +1,7 @@
 const translation = {
   title: 'Mehrere E-Mail-Konten mit einem KI-Agenten verwalten',
   description:
-    'Arbeits-, Privat- und Nebengeschäfts-Postfächer über einen KI-Agenten: wie er die Postfächer findet, wie Sie eine Anfrage eingrenzen, Absendernamen, die korrekt bleiben, und die Prüfung vor dem Senden pro Postfach.',
+    'Arbeits-, Privat- und Nebenpostfächer über einen KI-Agenten: wie Sie eine Anfrage eingrenzen, korrekte Absendernamen und die Prüfung vor dem Senden.',
   coverAlt:
     'Ein KI-Agent, der mit MCPEmails mit Arbeits-, Privat- und Nebengeschäfts-E-Mail-Konten verbunden ist',
   content: `Fast niemand hat nur ein Postfach. Sie haben eine Arbeitsadresse, eine private Adresse und mindestens eine weitere für ein Nebengeschäft oder eine Domain, die Sie noch besitzen. Jede Frage, die zwei Konten berührt, wird zur manuellen Suche an zwei Orten.
@@ -93,7 +93,7 @@ Verbundene Postfächer sind das, wonach die Tarife bemessen sind:
 - **Free** verbindet ein Postfach.
 - **Personal** verbindet mehrere Postfächer für eine Person, mit höherem Burst-Ratenlimit und bevorzugtem Support per E-Mail.
 - **Pro** verbindet noch mehr Postfächer für eine Person, die ein Unternehmen führt, mit noch höherem Burst-Ratenlimit, längerem Analyseverlauf und Webhooks für neue E-Mails.
-- **Business** enthält ein Kontingent an Postfächern mit einem Preis pro weiterem Postfach, unbegrenzt viele Mitglieder mit Rollen ohne Mehrkosten, Admins, die angehaltene Sendungen freigeben, und einen eigenen Workspace pro Kunde oder Unternehmen.
+- **Business** ist für ein Team und wird pro Person abgerechnet: Jede Person verbindet ihre eigenen Postfächer privat, gemeinsame Adressen gelten für das ganze Unternehmen (ein Kontingent inklusive, mit einem Preis pro weiterem Postfach), dazu Rollen, Admins, die angehaltene Sendungen freigeben, und ein eigener Workspace pro Kunde oder Unternehmen.
 
 Eine kontoübergreifende Routine ist ein Aufruf pro Postfach, die Zahl Ihrer Postfächer bestimmt das Volumen also genauso wie Ihre Gewohnheiten. Die aktuellen Zahlen und Preise stehen auf der [Preisseite](/pricing).
 

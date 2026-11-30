@@ -26,7 +26,7 @@ function postLocales(slug) {
   const dir = join(translationsDir, slug);
   if (existsSync(dir)) for (const f of readdirSync(dir)) locales.add(f.replace(/\.js$/, ''));
   const src = readFileSync(join(postsDir, `${slug}.js`), 'utf8');
-  for (const m of src.matchAll(/^\s+(nb|es|fr|zh|de|pt|ja):\s/gm)) locales.add(m[1]);
+  for (const m of src.matchAll(/^\s+(nb|es|fr|zh|de|pt|ja|it):\s/gm)) locales.add(m[1]);
   return [...locales];
 }
 
@@ -112,9 +112,11 @@ test('every internal blog link resolves to a page that exists in its locale', ()
     if (!locales.includes(locale)) return false;
     const blog = path.match(/^\/blog\/([^/]+)$/);
     if (blog) return slugs.includes(blog[1]);
+    // A static page beside /connect/[provider] (/connect/custom-domain) wins
+    // over the dynamic segment, so it is checked first.
+    if (routes.has(path)) return true;
     const provider = path.match(/^\/connect\/([^/]+)$/);
     if (provider) return Boolean(getProvider(provider[1]));
-    if (routes.has(path)) return true;
     const client = path.match(/^\/docs\/([^/]+)$/);
     return Boolean(client && getClient(client[1]));
   };
@@ -135,7 +137,7 @@ test('every internal blog link resolves to a page that exists in its locale', ()
     for (const [, href] of src.matchAll(/\]\((\/[^)\s]*)\)/g)) {
       for (const locale of locales) {
         const out = localizeHref(href, locale, opts);
-        const m = out.match(/^\/(nb|es|fr|zh|de|pt|ja)(\/[^?#]*)?/);
+        const m = out.match(/^\/(nb|es|fr|zh|de|pt|ja|it)(\/[^?#]*)?/);
         const target = m ? m[2] || '/' : out.replace(/[?#].*$/, '');
         const targetLocale = m ? m[1] : 'en';
         if (!exists(target, targetLocale)) broken.push(`${file}: ${href} -> ${out}`);

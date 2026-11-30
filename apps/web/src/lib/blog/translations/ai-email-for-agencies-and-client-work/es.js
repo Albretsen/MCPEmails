@@ -1,7 +1,7 @@
 const translation = {
-  title: 'Correo con IA para agencias: un agente en todos los buzones de tus clientes',
+  title: 'Correo con IA para agencias: un agente para tus clientes',
   description:
-    'Cómo una agencia o un profesional independiente da a un agente de IA acceso a varios buzones de clientes sin mezclarlos: un espacio de trabajo por cliente, claves acotadas, solo lectura primero y una aprobación humana en cada envío.',
+    'Cómo una agencia da a un agente de IA acceso a varios buzones de clientes sin mezclarlos: un espacio por cliente, claves acotadas y aprobación en cada envío.',
   coverAlt:
     'Un agente de IA trabajando sobre buzones de clientes separados con acceso acotado, MCPEmails',
   content: `Si gestionas el correo de más de un cliente, vives con una regla: nada del cliente A puede aparecer en un hilo del cliente B. Un agente de IA no cambia la regla, solo hace que sea más fácil romperla. Un único agente con una única credencial que alcanza todos los buzones que administras está a un descuido de citar la factura equivocada a la persona equivocada.
@@ -14,7 +14,7 @@ Hay tres fallos contra los que conviene diseñar: la **fuga entre clientes**, cu
 
 El espacio de trabajo es la unidad de separación. Las bandejas, los miembros, las claves de API y la actividad viven dentro de uno, y la frontera se aplica en la base de datos con seguridad a nivel de fila, no filtrando con cuidado en el código de la aplicación. Una clave emitida en el espacio de Acme no puede leer un buzón de Bolt, diga lo que diga la instrucción.
 
-Tener más de un espacio de trabajo es una función de **Business**, que además incluye miembros ilimitados con roles sin coste adicional, y un bloque de buzones incluidos con un precio por buzón para cada uno adicional. La suscripción va asociada a tu cuenta y no a un espacio concreto, así que una sola suscripción Business cubre todos los espacios de cliente que crees. Ponle a cada uno el nombre del cliente, conecta dentro solo los buzones de ese cliente y cambia entre ellos desde la barra lateral del panel.
+Tener más de un espacio de trabajo es una función de **Business**. Business se cobra por cada persona que conecta un buzón, y quien trabaja en varios de tus espacios cuenta una sola vez. Quien no tiene un buzón propio no cuesta nada, y los buzones compartidos con el equipo vienen en un bloque incluido, con un precio por buzón para cada uno adicional. La suscripción va asociada a tu cuenta y no a un espacio concreto, así que una sola suscripción Business cubre todos los espacios de cliente que crees. Ponle a cada uno el nombre del cliente, conecta dentro solo los buzones de ese cliente y cambia entre ellos desde la barra lateral del panel.
 
 Por debajo de Business, los planes son de una persona en un espacio: **Pro** para quien lleva un negocio con varias bandejas, **Personal** para unas pocas y **Gratis** para una. Sale más barato, y todos los buzones comparten el mismo radio de impacto. Los precios y el número de bandejas actuales están en [precios](/pricing), y la [matriz de proveedores](/docs/providers) cubre cada proveedor.
 

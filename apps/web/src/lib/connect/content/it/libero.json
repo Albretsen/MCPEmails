@@ -1,0 +1,114 @@
+{
+  "_sources": [
+    "https://aiuto.libero.it/articolo/mail/configurare-libero-mail-con-client-di-posta-imap-e-smtp/",
+    "https://aiuto.virgilio.it/articolo/mail/configurare-virgilio-mail-con-client-di-posta-imap-e-smtp/",
+    "https://aiuto.libero.it/articolo/sicurezza/password-sicura-specifica-applicazioni-client/",
+    "https://aiuto.libero.it/articolo/mail/casella-libero-mail-disattivata-per-inutilizzo-come-riattivarla/"
+  ],
+  "auth": {
+    "method": "account-password",
+    "label": "Password di Libero Mail, oppure la Password Specifica per Applicazioni se Password Sicura è attiva",
+    "helpUrl": "https://aiuto.libero.it/articolo/sicurezza/password-sicura-specifica-applicazioni-client/",
+    "usernameForm": "Il tuo indirizzo completo, dominio incluso: nome@libero.it, nome@iol.it, nome@blu.it, nome@inwind.it o nome@virgilio.it.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Collega Libero Mail e Virgilio Mail a Claude e ai client MCP",
+    "description": "Collega Libero o Virgilio Mail a Claude e ai client MCP su imapmail.libero.it:993 o in.virgilio.it:993. Con Password Sicura serve la password per le app."
+  },
+  "hero": {
+    "eyebrow": "Libero Mail + AI",
+    "titleLine1": "Collega Libero Mail a Claude,",
+    "titleLine2": "Cursor, ChatGPT e qualsiasi client MCP",
+    "lead": "Dai al tuo agente AI una vera casella Libero o Virgilio. Leggi, cerca, invia, rispondi, programma e organizza la posta via IMAP con la password che usi già, in ogni client MCP e non in uno solo.",
+    "answer": "Claude non può raggiungere da solo Libero Mail. MCPEmails è un server MCP gestito che la collega via IMAP a imapmail.libero.it sulla porta 993, accedendo con il tuo indirizzo completo e la tua password di Libero Mail, così Claude, Cursor o qualsiasi client MCP può leggere, cercare, inviare e organizzare quella posta. La stessa piattaforma Italiaonline serve gli indirizzi iol.it, blu.it e inwind.it sugli host di Libero, e Virgilio Mail su in.virgilio.it e out.virgilio.it. Se hai attivato Password Sicura, la password dell'account smette di funzionare nei programmi di posta e al suo posto serve una Password Specifica per Applicazioni di 16 caratteri. Una casella è gratis, per sempre.",
+    "meta0": "1 casella gratis, per sempre",
+    "meta1": "Password dell'account, se Password Sicura non è attiva",
+    "meta2": "Email lette in tempo reale, mai salvate"
+  },
+  "settingsTop": {
+    "rows": [
+      { "label": "IMAP, Virgilio Mail", "host": "in.virgilio.it", "port": 993, "security": "tls" },
+      { "label": "SMTP, Virgilio Mail", "host": "out.virgilio.it", "port": 465, "security": "tls" }
+    ],
+    "lookup": {
+      "intro": "Le prime due righe sono Libero Mail, che copre anche @iol.it, @blu.it e @inwind.it. Le due sotto sono Virgilio Mail. Tutti e quattro gli host sono stati verificati con una connessione TLS reale. Per qualsiasi altro indirizzo, usa la",
+      "label": "ricerca delle impostazioni email",
+      "href": "/tools/email-settings-lookup"
+    }
+  },
+  "method": {
+    "title": "Come si collega Libero Mail: IMAP e la tua password Libero",
+    "body": "Libero serve IMAP a <code>imapmail.libero.it</code> sulla porta 993 e SMTP a <code>smtp.libero.it</code> sulla porta 465, entrambi con SSL/TLS e con autenticazione obbligatoria su SMTP. L'assistenza di Libero è precisa sul nome utente: sempre l'indirizzo completo di dominio, che sia @libero.it, @iol.it, @blu.it o @inwind.it, e la password del tuo account Libero Mail. Virgilio Mail, gestita dalla stessa società, pubblica i propri nomi, <code>in.virgilio.it</code> sulla 993 e <code>out.virgilio.it</code> sulla 465, con le stesse regole. Non c'è un interruttore IMAP da cercare nella webmail e non c'è nessuna condizione legata al piano: IMAP è documentato per tutte le caselle. A cambiare la password è <b>Password Sicura</b>, l'accesso in due passaggi di Libero. Una volta attiva, Libero precisa che la password normale continua a funzionare nel browser, mentre app e programmi di posta richiedono la <b>Password Specifica per Applicazioni</b> di 16 caratteri, che si trova nella sezione <b>Password per App</b> dell'area account."
+  },
+  "setup": [
+    {
+      "h": "Crea il tuo account MCPEmails gratuito",
+      "p": "Registrati su mcpemails.com. Il piano Free collega una casella, per sempre, e non chiede la carta di credito."
+    },
+    {
+      "h": "Controlla se Password Sicura è attiva",
+      "p": "Accedi a Libero Mail da un browser e apri l'icona a forma di ingranaggio (<b>Impostazioni</b>) in alto a destra. Se il menu propone <b>Attiva Password Sicura</b>, non è attiva e la password da usare è la tua normale password Libero. Se è già attiva, lo stesso menu apre le impostazioni di Password Sicura, dove <b>Vedi Password per App</b> mostra la password per i programmi di posta. Virgilio tiene le stesse impostazioni sotto <b>Impostazioni Password Sicura</b> nell'area account su account.virgilio.it."
+    },
+    {
+      "h": "Con Password Sicura attiva, usa la password per le app",
+      "p": "Sotto <b>Password per App</b>, fai clic su <b>Genera Password</b>. Libero rilascia una sola Password Specifica per Applicazioni di 16 caratteri, la stessa per tutte le app e i programmi di posta che colleghi, e sostituisce la tua password normale soltanto lì; con la password normale continui ad accedere alla webmail."
+    },
+    {
+      "h": "Incolla indirizzo e password in MCPEmails",
+      "p": "Scegli IMAP / SMTP, inserisci l'indirizzo completo di dominio e incolla la password che vale nel tuo caso. Host e porte sono già compilati con i valori verificati di questa pagina. Poi incolla https://mcpemails.com/api/mcp in Claude, Cursor o ChatGPT, autorizza, e il tuo agente ha accesso alla casella."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Password Sicura manda in pensione, senza avvisare, la tua password nei programmi di posta",
+      "p": "L'assistenza di Libero è esplicita: con Password Sicura attiva, un'app o un programma di posta che viene rifiutato è quasi sempre uno che usa ancora la password dell'account invece della Password Specifica per Applicazioni. L'errore sembra un refuso, perché il server risponde con un semplice rifiuto. La soluzione è la sezione <b>Password per App</b> dell'area account, con il valore di 16 caratteri che mostra. Disattivando Password Sicura, torna a valere la password dell'account."
+    },
+    {
+      "h": "Quattro mesi senza accessi e la casella viene disattivata",
+      "p": "Libero disattiva una casella gratuita a cui non si accede da più di quattro mesi (120 giorni), e una casella disattivata non riceve e non invia. Accedendo da login.libero.it entro nove mesi la riattivi gratuitamente; dopo nove mesi (270 giorni) la casella e il suo contenuto vengono eliminati. Un agente che legge via IMAP conta come utilizzo, ma se stai rimettendo in uso un vecchio indirizzo, accedi prima alla webmail e verifica che sia attivo, poi collegalo."
+    },
+    {
+      "h": "Virgilio è la stessa piattaforma con host diversi",
+      "p": "Un indirizzo Virgilio non riesce ad accedere sugli host di Libero, e viceversa, anche se entrambi rispondono con lo stesso banner Dovecot e inviano tramite lo stesso cluster iol.local. Virgilio documenta <code>in.virgilio.it</code> per IMAP e <code>out.virgilio.it</code> per SMTP, e le sue pagine su Password Sicura ricalcano quelle di Libero. MCPEmails compila la coppia giusta in base all'indirizzo che scrivi."
+    },
+    {
+      "h": "I messaggi in uscita si fermano a 25 MB",
+      "p": "Libero documenta un limite di 25 MB per un messaggio in uscita, sia dal sito sia dall'app; oltre quella soglia, la webmail converte il messaggio in un link DriveMail, che arriva fino a 2 GB. Il server SMTP annuncia 50 MB, ma la regola su cui fare affidamento è quella della casella, quindi un allegato grande conviene mandarlo come link invece di forzarlo attraverso un client."
+    }
+  ],
+  "limits": [
+    "Libero non annuncia SPECIAL-USE, quindi le cartelle vengono riconosciute dal nome e non dal ruolo. Su una casella in italiano di solito sono Posta in arrivo, Posta inviata, Bozze e Cestino. Se hai rinominato una cartella, indicane il nome quando chiedi uno spostamento.",
+    "Una casella Libero standard non può inoltrare tutta la posta a un indirizzo esterno: è una funzione di Mail Plus. Questo non incide su un collegamento IMAP, che legge la casella dove si trova."
+  ],
+  "faq": [
+    {
+      "q": "Claude funziona con Libero Mail?",
+      "a": "Non direttamente. Claude non ha un connettore Libero integrato e non può aprire da solo una connessione IMAP. Collegando un server MCP come MCPEmails alla tua casella libero.it, iol.it, blu.it, inwind.it o virgilio.it, Claude può leggere, cercare, inviare, rispondere, programmare e organizzare la posta, e lo stesso collegamento funziona in Cursor e negli altri client MCP."
+    },
+    {
+      "q": "Quali sono le impostazioni IMAP e SMTP di Libero Mail?",
+      "a": "IMAP è imapmail.libero.it sulla porta 993 con SSL/TLS. SMTP è smtp.libero.it sulla porta 465, anche questo con SSL/TLS, con autenticazione obbligatoria. Il nome utente è il tuo indirizzo completo, dominio incluso. Virgilio Mail usa in.virgilio.it sulla 993 e out.virgilio.it sulla 465. Tutti e quattro gli host sono stati confermati con una connessione TLS reale."
+    },
+    {
+      "q": "Perché la mia password Libero viene rifiutata in un client di posta?",
+      "a": "Quasi sempre perché Password Sicura è attiva. In quel caso Libero accetta la password dell'account solo nel browser, mentre app e programmi di posta richiedono la Password Specifica per Applicazioni di 16 caratteri mostrata sotto Password per App nell'area account. L'altra causa è una casella disattivata dopo quattro mesi senza accessi, che riattivi accedendo alla webmail."
+    },
+    {
+      "q": "Mi serve Libero Mail Plus per IMAP?",
+      "a": "No. La guida alla configurazione di Libero indica IMAP senza alcuna condizione legata al piano, e le pagine di Mail Plus descrivono come vantaggi a pagamento l'assenza di pubblicità, l'inoltro verso indirizzi esterni, gli alias usa e getta, più spazio, l'assistenza prioritaria e l'esenzione dalla regola sull'inattività. IMAP non è tra questi."
+    },
+    {
+      "q": "Funziona anche con Virgilio Mail?",
+      "a": "Sì. Virgilio è gestita dalla stessa società e documenta la stessa configurazione con i propri host, in.virgilio.it e out.virgilio.it, e la propria Password Sicura con una password per le app di 16 caratteri. Inserisci l'indirizzo con il dominio virgilio.it e MCPEmails compila gli host di Virgilio."
+    },
+    {
+      "q": "La mia posta Libero viene salvata sui vostri server?",
+      "a": "No. I messaggi vengono letti in tempo reale da Libero via IMAP a ogni richiesta e passati al tuo client AI. Le credenziali sono cifrate a riposo e il contenuto dei messaggi non viene conservato."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dai alla tua AI una casella Libero",
+    "sub": "Collega Libero Mail o Virgilio Mail in pochi minuti. Una casella gratis per sempre, senza carta di credito."
+  }
+}

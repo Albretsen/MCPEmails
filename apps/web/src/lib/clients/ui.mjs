@@ -19,8 +19,8 @@ const EN = {
     lead: 'One hosted MCP server, {count} setup guides. Pick the client you actually use and follow the steps written for it, not a generic template.',
     answer: 'MCPEmails is a hosted MCP server for email. You connect a mailbox once, then paste one URL into the client you already work in. {oauth} of the {count} clients here run the OAuth browser flow and need no API key at all; the rest take a scoped API key in an Authorization header.',
     meta: {
-      title: 'Connect Email to Claude, Cursor, ChatGPT and {count} MCP Clients',
-      description: 'Per-client setup guides for the MCPEmails MCP server. Connect a real inbox to Claude, Claude Code, Cursor, VS Code, ChatGPT, Cline, Windsurf, Gemini CLI, Zed, JetBrains, Raycast, Warp, n8n or curl.',
+      title: 'Connect Email to Claude, ChatGPT and {count} MCP Clients',
+      description: 'Per-client setup guides for the MCPEmails MCP server: connect a real inbox to Claude, Claude Code, Cursor, VS Code, ChatGPT, Windsurf, Zed, n8n and more.',
     },
     genericTitle: 'Client not listed?',
     genericSub: 'Any client that speaks Streamable HTTP MCP works. The endpoint, the handshake and the tool catalogue are in the docs.',
@@ -106,8 +106,8 @@ const NB = {
     lead: 'Én hostet MCP-server, {count} oppsettsguider. Velg klienten du faktisk bruker og følg stegene som er skrevet for den, ikke en generell mal.',
     answer: 'MCPEmails er en hostet MCP-server for e-post. Du kobler til en postkasse én gang, og limer så inn én URL i klienten du allerede jobber i. {oauth} av de {count} klientene her bruker OAuth-flyten i nettleseren og trenger ingen API-nøkkel i det hele tatt; resten bruker en avgrenset API-nøkkel i en Authorization-header.',
     meta: {
-      title: 'Koble e-post til Claude, Cursor, ChatGPT og {count} MCP-klienter',
-      description: 'Oppsettsguider per klient for MCP-serveren til MCPEmails. Koble en ekte innboks til Claude, Claude Code, Cursor, VS Code, ChatGPT, Cline, Windsurf, Gemini CLI, Zed, JetBrains, Raycast, Warp, n8n eller curl.',
+      title: 'Koble e-post til Claude, ChatGPT og {count} MCP-klienter',
+      description: 'Oppsettsguider per klient for MCPEmails sin MCP-server. Koble en ekte innboks til Claude, Claude Code, Cursor, VS Code, ChatGPT, Cline, Windsurf, n8n og flere.',
     },
     genericTitle: 'Står ikke klienten din på listen?',
     genericSub: 'Alle klienter som snakker Streamable HTTP MCP fungerer. Endepunktet, håndtrykket og verktøykatalogen står i dokumentasjonen.',
@@ -193,8 +193,8 @@ const ES = {
     lead: 'Un servidor MCP alojado, {count} guías de configuración. Elige el cliente que de verdad usas y sigue los pasos escritos para él, no una plantilla genérica.',
     answer: 'MCPEmails es un servidor MCP alojado para el correo. Conectas un buzón una vez y luego pegas una URL en el cliente con el que ya trabajas. {oauth} de los {count} clientes de aquí usan el flujo OAuth en el navegador y no necesitan ninguna clave de API; el resto usa una clave de API con permisos limitados en un encabezado Authorization.',
     meta: {
-      title: 'Conecta el correo a Claude, Cursor, ChatGPT y {count} clientes MCP',
-      description: 'Guías por cliente para el servidor MCP de MCPEmails. Conecta una bandeja real a Claude, Claude Code, Cursor, VS Code, ChatGPT, Cline, Windsurf, Gemini CLI, Zed, JetBrains, Raycast, Warp, n8n o curl.',
+      title: 'Conecta el correo a Claude, ChatGPT y {count} clientes MCP',
+      description: 'Guías por cliente para el servidor MCP de MCPEmails: conecta una bandeja real a Claude, Claude Code, Cursor, VS Code, ChatGPT, Cline, Windsurf, Zed y más.',
     },
     genericTitle: '¿Tu cliente no aparece?',
     genericSub: 'Funciona cualquier cliente que hable MCP sobre Streamable HTTP. El endpoint, el handshake y el catálogo de herramientas están en la documentación.',
@@ -280,8 +280,8 @@ const FR = {
     lead: 'Un serveur MCP hébergé, {count} guides de configuration. Choisissez le client que vous utilisez vraiment et suivez les étapes écrites pour lui, pas un modèle générique.',
     answer: 'MCPEmails est un serveur MCP hébergé pour l’e-mail. Vous connectez une boîte une seule fois, puis vous collez une URL dans le client où vous travaillez déjà. {oauth} des {count} clients présentés ici utilisent le flux OAuth dans le navigateur et n’ont besoin d’aucune clé API ; les autres utilisent une clé API à portée limitée dans un en-tête Authorization.',
     meta: {
-      title: 'Connecter l’e-mail à Claude, Cursor, ChatGPT et {count} clients MCP',
-      description: 'Guides par client pour le serveur MCP de MCPEmails. Connectez une vraie boîte à Claude, Claude Code, Cursor, VS Code, ChatGPT, Cline, Windsurf, Gemini CLI, Zed, JetBrains, Raycast, Warp, n8n ou curl.',
+      title: 'Connecter l’e-mail à Claude, ChatGPT et {count} clients MCP',
+      description: 'Guides par client pour le serveur MCP de MCPEmails : connectez une vraie boîte à Claude, Claude Code, Cursor, VS Code, ChatGPT, Gemini CLI, n8n et d\'autres.',
     },
     genericTitle: 'Votre client n’est pas dans la liste ?',
     genericSub: 'Tout client compatible MCP en Streamable HTTP fonctionne. Le point de terminaison, la poignée de main et le catalogue d’outils sont dans la documentation.',
@@ -454,8 +454,8 @@ const DE = {
     lead: 'Ein gehosteter MCP-Server, {count} Setup-Anleitungen. Wählen Sie den Client, den Sie wirklich nutzen, und folgen Sie den Schritten, die für ihn geschrieben sind, nicht einer allgemeinen Vorlage.',
     answer: 'MCPEmails ist ein gehosteter MCP-Server für E-Mail. Sie verbinden ein Postfach einmal und fügen dann eine URL in den Client ein, in dem Sie ohnehin arbeiten. {oauth} der {count} Clients hier nutzen den OAuth-Ablauf im Browser und brauchen gar keinen API-Schlüssel; die übrigen verwenden einen API-Schlüssel mit Scopes in einem Authorization-Header.',
     meta: {
-      title: 'E-Mail mit Claude, Cursor, ChatGPT und {count} MCP-Clients verbinden',
-      description: 'Setup-Anleitungen pro Client für den MCP-Server von MCPEmails. Verbinden Sie ein echtes Postfach mit Claude, Claude Code, Cursor, VS Code, ChatGPT, Cline, Windsurf, Gemini CLI, Zed, JetBrains, Raycast, Warp, n8n oder curl.',
+      title: 'E-Mail für Claude, ChatGPT und {count} MCP-Clients',
+      description: 'Setup-Anleitungen pro Client für den MCP-Server von MCPEmails: Claude, Claude Code, Cursor, VS Code, ChatGPT, Cline, Windsurf, Gemini CLI, Zed, n8n und mehr.',
     },
     genericTitle: 'Ihr Client fehlt?',
     genericSub: 'Jeder Client, der MCP über Streamable HTTP spricht, funktioniert. Endpunkt, Handshake und Tool-Katalog finden Sie in der Dokumentation.',
@@ -541,8 +541,8 @@ const PT = {
     lead: 'Um servidor MCP hospedado, {count} guias de configuração. Escolha o cliente que você realmente usa e siga os passos escritos para ele, não um modelo genérico.',
     answer: 'O MCPEmails é um servidor MCP hospedado para e-mail. Você conecta uma caixa de correio uma vez e depois cola uma URL no cliente em que já trabalha. {oauth} dos {count} clientes daqui usam o fluxo OAuth no navegador e não precisam de chave de API nenhuma; os demais usam uma chave de API com permissões limitadas em um cabeçalho Authorization.',
     meta: {
-      title: 'Conecte o e-mail ao Claude, Cursor, ChatGPT e {count} clientes MCP',
-      description: 'Guias de configuração por cliente para o servidor MCP do MCPEmails. Conecte uma caixa de entrada real ao Claude, Claude Code, Cursor, VS Code, ChatGPT, Cline, Windsurf, Gemini CLI, Zed, JetBrains, Raycast, Warp, n8n ou curl.',
+      title: 'Conecte o e-mail ao Claude, ChatGPT e {count} clientes MCP',
+      description: 'Guias de configuração por cliente para o servidor MCP do MCPEmails. Conecte uma caixa real ao Claude, Claude Code, Cursor, VS Code, ChatGPT, n8n e outros.',
     },
     genericTitle: 'Seu cliente não está na lista?',
     genericSub: 'Qualquer cliente que fale MCP via Streamable HTTP funciona. O endpoint, o handshake e o catálogo de ferramentas estão na documentação.',
@@ -708,7 +708,94 @@ const JA = {
   },
 };
 
-const UI = { en: EN, nb: NB, es: ES, fr: FR, zh: ZH, de: DE, pt: PT, ja: JA };
+const IT = {
+  hub: {
+    eyebrow: 'Client MCP',
+    title: 'Collega la tua casella a qualsiasi client MCP',
+    lead: 'Un solo server MCP gestito, {count} guide alla configurazione. Scegli il client che usi davvero e segui i passaggi scritti apposta per quel client, non un modello generico.',
+    answer: 'MCPEmails è un server MCP gestito per l\'email. Colleghi una casella di posta una volta, poi incolli un URL nel client in cui lavori già. {oauth} dei {count} client di questa pagina usano il flusso OAuth nel browser e non richiedono nessuna chiave API; gli altri usano una chiave API con scope limitati in un\'intestazione Authorization.',
+    meta: {
+      title: 'Collega l\'email a Claude, ChatGPT e {count} client MCP',
+      description: 'Guide alla configurazione, client per client, del server MCP di MCPEmails: collega una casella vera a Claude, Claude Code, Cursor, VS Code, ChatGPT, n8n e altri.',
+    },
+    genericTitle: 'Il tuo client non è in elenco?',
+    genericSub: 'Funziona qualsiasi client che supporti MCP su Streamable HTTP. L\'endpoint, l\'handshake e il catalogo degli strumenti sono nella documentazione.',
+    genericCta: 'Leggi la documentazione',
+    breadcrumb: 'Client MCP',
+    authOauth: 'OAuth',
+    authKey: 'Chiave API',
+  },
+  page: {
+    // The one-click install in the hero (install-links.mjs), on pages whose client has one.
+    install: {
+      after: '{client} si apre con MCPEmails già inserito. Conferma, poi crea il tuo account e scegli la tua casella nella pagina del browser che segue.',
+      command: 'Oppure esegui questo comando nel terminale',
+      copy: 'Copia',
+      copied: 'Copiato',
+    },
+    breadcrumb: 'Client MCP',
+    ctaPrimary: 'Collega la tua casella',
+    ctaSecondary: 'Leggi la documentazione',
+    endpoint: {
+      title: 'L\'unico valore che ti serve',
+      sub: 'Tutto ciò che trovi in questa pagina serve a inserire questo URL in {client}.',
+      colField: 'Campo',
+      colValue: 'Valore',
+      fieldUrl: 'URL del server MCP',
+      fieldTransport: 'Trasporto',
+      transport: 'Streamable HTTP (MCP 2025-06-18)',
+      fieldAuth: 'Autenticazione',
+      authOauth: 'OAuth 2.1, codice di autorizzazione con PKCE. Nessuna chiave API.',
+      authKey: 'Authorization: Bearer, con una chiave API con scope limitati creata nella tua dashboard.',
+    },
+    how: {
+      eyebrow: 'Configurazione',
+      title: 'Come collegare {client} alla tua casella',
+      sub: 'Quattro passaggi. I primi due sono uguali per tutti i client, gli altri valgono solo per questo.',
+    },
+    config: {
+      title: 'Configurazione',
+      terminal: 'terminal',
+      json: 'json',
+    },
+    gotchas: {
+      eyebrow: 'Prima di iniziare',
+      title: 'Dove si inciampa di solito con {client}',
+    },
+    limits: {
+      title: 'Limiti da conoscere',
+    },
+    faq: {
+      eyebrow: 'FAQ',
+      title: '{client} e l\'email: domande e risposte',
+    },
+    related: {
+      title: 'Configura un altro client',
+      sub: 'La stessa casella, lo stesso URL. Collega tutti i client che vuoi.',
+      link: 'Collega {client}',
+      all: 'Tutte le guide alla configurazione dei client MCP',
+    },
+    guideLink: {
+      intro: 'Documentazione ufficiale di {client} sui server MCP remoti:',
+    },
+    postLink: {
+      intro: 'Preferisci una guida passo passo completa?',
+      claude: 'Come collegare Claude alla tua email',
+      chatgpt: 'Come collegare ChatGPT alla tua email',
+      editors: 'L\'email per gli agenti AI in Cursor, Cline e VS Code',
+    },
+    providers: {
+      intro: 'Non sai quale casella collegare per prima?',
+      label: 'Consulta la tabella di compatibilità dei provider',
+    },
+    connect: {
+      intro: 'Devi collegare una casella specifica?',
+      label: 'Guide alla configurazione per provider',
+    },
+  },
+};
+
+const UI = { en: EN, nb: NB, es: ES, fr: FR, zh: ZH, de: DE, pt: PT, ja: JA, it: IT };
 
 export function clientUi(locale) {
   return UI[locale] ?? EN;

@@ -20,6 +20,8 @@ import { AI_CLIENT_NAMES, orderClients, signupClientParam } from '@/lib/clients/
 import { usePreferredClient } from './PreferredClient';
 import { languageSwitcherLinks } from '@/i18n/language-switcher.mjs';
 import { languageTag } from '@/i18n/locale-policy.mjs';
+import { CHATGPT_DIRECTORY_LISTING_URL, splitOnListingUrl } from '@/lib/connect/chatgpt.mjs';
+import { footerProviders, footerGuides } from '@/lib/connect/footer-providers.mjs';
 
 // Rich-text tag handlers shared across sections (inline code + bold).
 const RICH = {
@@ -1326,9 +1328,28 @@ function FaqItem({ q, a }) {
       {/* Always in the DOM, hidden until opened: the answers are emitted as
           FAQPage JSON-LD, and markup may only describe text the page actually
           serves. Rendering on click left them out of the HTML entirely. */}
-      <div className="faq-a" hidden={!open}>{a}</div>
+      <div className="faq-a" hidden={!open}><FaqAnswer text={a} /></div>
     </div>
   );
+}
+
+/**
+ * An answer, with any {listingUrl} token turned into a link to the Any Mailbox
+ * listing in the ChatGPT plugin directory (CHATGPT_DIRECTORY_LISTING_URL). The
+ * JSON-LD in app/[locale]/page.tsx writes the same URL out as text, so the
+ * markup and the page say the same thing.
+ */
+function FaqAnswer({ text }) {
+  const parts = splitOnListingUrl(text);
+  if (parts.length === 1 || !CHATGPT_DIRECTORY_LISTING_URL) return parts.join('');
+  return parts.flatMap((part, i) => (i === 0
+    ? [part]
+    : [
+        <a key={i} href={CHATGPT_DIRECTORY_LISTING_URL} target="_blank" rel="noopener noreferrer">
+          {CHATGPT_DIRECTORY_LISTING_URL}
+        </a>,
+        part,
+      ]));
 }
 
 /**
@@ -1399,21 +1420,52 @@ function LanguageSwitcher({ locales = routing.locales }) {
   // so the statically rendered HTML never ships an empty href.
   const pathname = usePathname() || '/';
   const links = languageSwitcherLinks(pathname, locales, routing.locales);
+  // A <details> disclosure rather than a row of links: nine autonyms in a row
+  // wrapped badly (CJK names stacked one glyph per line). The links stay in
+  // the server HTML inside the closed <details>, so crawlers still see every
+  // alternate. Outside click and Escape close it; nothing else needs JS.
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const onDown = (e) => { if (el.open && !el.contains(e.target)) el.open = false; };
+    const onKey = (e) => {
+      if (e.key === 'Escape' && el.open) {
+        el.open = false;
+        el.querySelector('summary')?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
   return (
-    <div className="lang-switch" aria-label={t('languageSwitcher.label')}>
-      <MIcon name="globe" size={13} color="var(--fg-3)" />
-      {links.map(({ code, href, samePage }) => (
-        <a
-          key={code}
-          href={href}
-          className={"lang-opt" + (locale === code ? " active" : "")}
-          aria-current={locale === code && samePage ? 'true' : undefined}
-          hrefLang={languageTag(code)}
-        >
-          {t(`languageSwitcher.${code}`)}
-        </a>
-      ))}
-    </div>
+    <details className="lang-menu" ref={ref}>
+      <summary aria-label={`${t('languageSwitcher.label')}: ${t(`languageSwitcher.${locale}`)}`}>
+        <MIcon name="globe" size={14} color="currentColor" />
+        <span lang={languageTag(locale)}>{t(`languageSwitcher.${locale}`)}</span>
+        <span className="lang-menu-caret" aria-hidden="true"><MIcon name="chevron-down" size={14} color="currentColor" /></span>
+      </summary>
+      <ul className="lang-menu-list" aria-label={t('languageSwitcher.label')}>
+        {links.map(({ code, href, samePage }) => (
+          <li key={code}>
+            <a
+              href={href}
+              className={"lang-menu-opt" + (locale === code ? " active" : "")}
+              aria-current={locale === code && samePage ? 'true' : undefined}
+              hrefLang={languageTag(code)}
+              lang={languageTag(code)}
+            >
+              <span>{t(`languageSwitcher.${code}`)}</span>
+              {locale === code && <MIcon name="check" size={14} color="currentColor" />}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -1508,6 +1560,9 @@ export function Footer({ locales } = {}) {
             {locale !== 'zh' && (
               <Link href="/tools/email-settings-lookup">{t('footer.linkSettingsLookup')}</Link>
             )}
+            {footerGuides(locale).map((g) => (g.localized
+              ? <Link key={g.slug} href={g.href}>{t(g.key)}</Link>
+              : <a key={g.slug} href={g.href}>{t(g.key)}</a>))}
             <Link href="/blog">Blog</Link>
             <Link href="/changelog">Changelog</Link>
           </div>
@@ -1522,14 +1577,11 @@ export function Footer({ locales } = {}) {
               name.
             */}
             <Link href="/connect">{tc('links.connectAll')}</Link>
-            <Link href="/connect/imap">{tc('links.connectImap')}</Link>
-            <Link href="/connect/gmail">{tc('links.connectGmail')}</Link>
-            <Link href="/connect/outlook">{tc('links.connectOutlook')}</Link>
-            <Link href="/connect/fastmail">{tc('links.connectFastmail')}</Link>
-            <Link href="/connect/icloud">{tc('links.connectIcloud')}</Link>
-            <Link href="/connect/yahoo">{tc('links.connectYahoo')}</Link>
-            <Link href="/connect/zoho">{tc('links.connectZoho')}</Link>
-            <Link href="/connect/yandex">{tc('links.connectYandex')}</Link>
+            {/* Only providers whose page exists in this locale (Yandex has no
+                pt or ja page). See src/lib/connect/footer-providers.mjs. */}
+            {footerProviders(locale).map((p) => (
+              <Link key={p.slug} href={`/connect/${p.slug}`}>{tc(p.key)}</Link>
+            ))}
             <Link href="/native-connectors-vs-mcp">{tc('links.vsNative')}</Link>
             {isEnglish && (
               <Link href="/best-email-mcp-servers">Best email MCP servers</Link>

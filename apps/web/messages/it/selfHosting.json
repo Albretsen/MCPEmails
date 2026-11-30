@@ -1,0 +1,111 @@
+{
+  "meta": {
+    "title": "Server MCP per email open source in self-hosting",
+    "description": "Esegui il server open source MCPEmails per IMAP e SMTP sui tuoi server. La chiave di cifratura resta a te, le email sono lette in tempo reale e mai salvate."
+  },
+  "hero": {
+    "eyebrow": "Open source, AGPL-3.0",
+    "title": "Gestisci MCPEmails in autonomia.",
+    "lead": "Lo stesso server MCP che fa funzionare mcpemails.com, sulla tua macchina e con il tuo database. Le credenziali delle tue caselle non escono mai dall'infrastruttura che controlli. Vengono cifrate con una chiave che hai solo tu e decifrate solo nel tuo container, nel momento in cui una chiamata a uno strumento ne ha bisogno."
+  },
+  "proof": {
+    "title": "Tutto quanto in un solo comando",
+    "caption": "Quattro piccoli container (Postgres, PostgREST, nginx, il server Deno). Nessun account, nessuna chiave in mano nostra, nessuna telemetria. Esegue <c>supabase/functions/mcp-server</c> senza modifiche: esattamente il codice che sta dietro al prodotto in hosting gestito.",
+    "ctaGuide": "Leggi la guida al self-hosting",
+    "ctaSource": "Vedi il codice sorgente"
+  },
+  "sovereignty": {
+    "title": "La tua posta non esce mai dalla tua macchina.",
+    "body": "Collega Fastmail, iCloud, Yahoo, Zoho, Yandex o qualsiasi casella IMAP/SMTP con una password per le app. Le email vengono lette in tempo reale e mai salvate. Le credenziali sono cifrate a riposo con AES-256-GCM, con una chiave che generi e conservi tu. Non c'è nessun server esterno a cui inviare dati."
+  },
+  "compare": {
+    "title": "Self-hosting e hosting gestito a confronto",
+    "intro": "Il server MCP completo e i suoi strumenti email ci sono in entrambi. Con il self-hosting rinunci alla comodità del servizio gestito in cambio del controllo totale.",
+    "thFeature": "",
+    "thSelf": "Self-hosting",
+    "thHosted": "Hosting gestito",
+    "rows": [
+      {
+        "feature": "Prezzo",
+        "self": "Gratis, lo gestisci tu",
+        "hosted": "Gratis, $9, $15 o $29 a persona"
+      },
+      {
+        "feature": "Il server MCP e i suoi strumenti email",
+        "self": "Sì",
+        "hosted": "Sì"
+      },
+      {
+        "feature": "Caselle IMAP / SMTP (password per le app)",
+        "self": "Sì",
+        "hosted": "Sì"
+      },
+      {
+        "feature": "Email lette in tempo reale, mai salvate",
+        "self": "Sì",
+        "hosted": "Sì"
+      },
+      {
+        "feature": "Credenziali cifrate a riposo",
+        "self": "Sì, con la tua chiave",
+        "hosted": "Sì"
+      },
+      {
+        "feature": "Accesso con Outlook (OAuth)",
+        "self": "Non incluso",
+        "hosted": "Sì (per gli account di lavoro può servire l'approvazione dell'amministratore IT)"
+      },
+      {
+        "feature": "Dashboard web (collegamento, chiavi, attività)",
+        "self": "Al suo posto c'è la CLI",
+        "hosted": "Sì"
+      },
+      {
+        "feature": "Dispatcher degli invii programmati",
+        "self": "Usi il tuo cron",
+        "hosted": "Gestito da noi"
+      },
+      {
+        "feature": "Aggiornamenti automatici, backup, uptime",
+        "self": "Ci pensi tu",
+        "hosted": "Gestiti da noi"
+      },
+      {
+        "feature": "Membri, ruoli e più workspace",
+        "self": "Non inclusi",
+        "hosted": "Piano Business"
+      },
+      {
+        "feature": "Assistenza",
+        "self": "Community e GitHub",
+        "hosted": "Via email nei piani a pagamento"
+      },
+      {
+        "feature": "Configurazione",
+        "self": "Circa 5 minuti",
+        "hosted": "Circa 2 minuti"
+      }
+    ]
+  },
+  "security": {
+    "title": "Affidare la tua casella a un'AI, in sicurezza",
+    "intro": "La preoccupazione è legittima. Ecco come il progetto la circoscrive, in self-hosting o no.",
+    "points": [
+      "<b>Privilegio minimo fin dalla progettazione.</b> Ogni chiave API ha ambiti definiti: concedi la sola lettura, oppure l'invio senza l'eliminazione. Le azioni distruttive richiedono un ambito di eliminazione esplicito.",
+      "<b>La prompt injection viene circoscritta, non liquidata a parole.</b> Un'email ostile può provare a dare istruzioni all'agente. Gli ambiti di ogni chiave limitano la portata dei danni: una chiave che non può inviare non può essere indotta con l'inganno a inviare.",
+      "<b>Le credenziali sono cifrate a riposo</b> con AES-256-GCM. In self-hosting la chiave di cifratura è tua e di nessun altro.",
+      "<b>Verifica, non fidarti.</b> Il codice è pubblico con licenza AGPL-3.0, e la versione in hosting gestito lo esegue senza modifiche. Leggilo, poi decidi."
+    ]
+  },
+  "commitment": {
+    "title": "Il self-hosting è un impegno vero.",
+    "body": "Configurazione IMAP/SMTP, aggiornamenti e sicurezza sono a carico tuo, e l'assistenza arriva solo dalla community. L'accesso con Gmail e Outlook (OAuth) e la dashboard web restano nel prodotto in hosting gestito. Queste funzionalità richiedono segreti OAuth e un livello di sessione che un'installazione con un solo operatore non ha; per Outlook ti servirebbe anche una tua registrazione dell'app in Microsoft Entra. Se preferisci non gestire un'infrastruttura, la versione in hosting gestito richiede due minuti e si inizia gratis.",
+    "cta": "Usa la versione in hosting gestito"
+  },
+  "cta": {
+    "title": "Gestiscilo tu, oppure lascialo gestire a noi.",
+    "sub": "Il server è lo stesso in entrambi i casi. Decidi tu chi tiene le chiavi.",
+    "primary": "Leggi la guida al self-hosting",
+    "secondary": "Usa la versione in hosting gestito"
+  }
+}

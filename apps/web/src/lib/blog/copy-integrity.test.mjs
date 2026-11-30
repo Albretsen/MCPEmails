@@ -56,6 +56,7 @@ const IN_PROGRESS = {
   de: /in Entwicklung|in Arbeit|demn[aä]chst verf[uü]gbar|kommt bald|noch nicht allgemein verf[uü]gbar|(?:k[oö]nnen|l[aä]sst sich) (?:noch )?nicht verbunden|noch nicht verbindbar/i,
   pt: /em desenvolvimento|em breve|ainda n[aã]o (?:est[aá] )?dispon[ií]vel para todos|ainda n[aã]o (?:[eé] poss[ií]vel|pode) conectar|ainda n[aã]o conect[aá]vel/i,
   ja: /開発中|近日(?:公開|提供)|まだ一般提供されていません|まだ接続できません|まだ接続できない/,
+  it: /in (?:fase di )?sviluppo|prossimamente|(?<!posta )in arrivo|non (?:[eè] )?ancora disponibile|non (?:si pu[oò]|puoi) ancora collegare|non ancora collegabile/i,
 };
 
 /**
@@ -75,6 +76,7 @@ const ADMIN_CAVEAT = {
   de: /IT-Administrator|IT-Admin|Administrator-?(?:genehmigung|freigabe)|Freigabe durch (?:einen|Ihren|die) (?:IT-)?Admin/i,
   pt: /administrador de TI/i,
   ja: /IT管理者/,
+  it: /amministratore IT|approvazione dell.amministratore/i,
 };
 
 const localeFiles = (slug) =>
@@ -155,6 +157,7 @@ const GMAIL_ONE_CLICK = {
   de: /OAuth mit einem Klick|Ein-Klick-OAuth|Gmail (?:nutzt|verwendet) OAuth|Gmail \(OAuth\)|Gmail-Verbindung (?:nutzt|verwendet) Google OAuth/i,
   pt: /OAuth (?:com|em) um clique|Gmail usa OAuth|Gmail \(OAuth\)|conex[aã]o (?:com o|do) Gmail usa (?:o )?Google OAuth/i,
   ja: /ワンクリック(?:で)?(?:の)? ?OAuth|GmailはOAuthを使用|Gmail ?[（(]OAuth[）)]|Gmailの接続はGoogle OAuthを使用/,
+  it: /OAuth (?:con|in) un clic|Gmail usa OAuth|Gmail \(OAuth\)|collegamento (?:con|a|di) Gmail usa (?:il )?Google OAuth/i,
 };
 
 for (const slug of allPostSlugs) {

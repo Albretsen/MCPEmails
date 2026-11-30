@@ -1,0 +1,363 @@
+{
+  "shell": {
+    "title": "Configura MCPEmails",
+    "progress": "Passaggio {current} di {total}",
+    "exit": "Chiudi la configurazione",
+    "loading": "Caricamento della configurazione",
+    "statusError": "Impossibile caricare la configurazione. Ricarica la pagina per riprovare.",
+    "skip": "Salta la configurazione"
+  },
+  "chip": {
+    "using": "Stai usando {client}",
+    "change": "Cambia",
+    "label": "L'app AI che usi con MCPEmails",
+    "more": "Altre app"
+  },
+  "steps": {
+    "inbox": {
+      "title": "Collega la tua casella",
+      "reuseTitle": "C'è già una casella collegata",
+      "reuse": "Usa {address}",
+      "connectAnother": "Collega un'altra casella",
+      "lead": "Quella che la tua AI deve leggere e a cui deve rispondere.",
+      "emailLabel": "Indirizzo email",
+      "useSignup": "Usa {address}",
+      "detecting": "Stiamo cercando il tuo provider",
+      "detected": "{provider}",
+      "notRight": "Cambia",
+      "chooseLead": "Qual è il tuo provider?",
+      "kinds": {
+        "gmail": "Gmail",
+        "google_workspace": "Google Workspace",
+        "icloud": "iCloud",
+        "yahoo": "Yahoo",
+        "aol": "AOL",
+        "gmx": "GMX",
+        "web_de": "WEB.DE",
+        "outlook": "Outlook.com",
+        "microsoft365": "Microsoft 365",
+        "fastmail": "Fastmail",
+        "zoho": "Zoho",
+        "yandex": "Yandex",
+        "proton": "Proton Mail",
+        "imap": "Altro (IMAP)"
+      },
+      "gmail": {
+        "step1Title": "Attiva la verifica in due passaggi.",
+        "step1Body": "È già attiva? Salta questo passaggio.",
+        "step1Link": "Apri la verifica in due passaggi",
+        "step2Title": "Crea una password per le app.",
+        "step2Body": "Scrivi MCPEmails come nome e premi Crea. Google mostra le 16 lettere una sola volta: copiale prima di chiudere la pagina.",
+        "step2Link": "Crea password per le app",
+        "step3Title": "Incollala qui sotto.",
+        "missingTitle": "Non trovi la pagina Password per le app?",
+        "missingBody": "I motivi possibili sono tre: la verifica in due passaggi è disattivata (passaggio 1), un amministratore del lavoro o della scuola ha disattivato le password per le app, oppure l'account usa la Protezione avanzata o solo token di sicurezza.",
+        "workspace": "Questo account è gestito dalla tua azienda. Se al passaggio 2 l'impostazione risulta non disponibile, il tuo amministratore deve consentire la verifica in due passaggi e le password per le app."
+      },
+      "icloud": {
+        "step1Title": "Apri il tuo Account Apple.",
+        "step1Link": "Apri account.apple.com",
+        "step2Title": "Scegli Accesso e sicurezza, poi Password specifiche per le app.",
+        "step2Body": "Generane una nuova e chiamala MCPEmails.",
+        "step3Title": "Incollala qui sotto.",
+        "step3Body": "Apple la mostra una sola volta, nel formato xxxx-xxxx-xxxx-xxxx.",
+        "missingTitle": "Manca l'opzione?",
+        "missingBody": "L'autenticazione a due fattori deve essere attiva. Se hai reimpostato da poco la password del tuo Account Apple, le vecchie password specifiche per le app hanno smesso di funzionare: creane una nuova."
+      },
+      "yahoo": {
+        "step1Title": "Apri Account Security (Sicurezza dell'account) di {provider}.",
+        "step1Link": "Crea password per le app",
+        "step2Title": "Sotto External connections (Connessioni esterne), scegli Create app password (Crea password per l'app).",
+        "step2Body": "Scrivi MCPEmails, poi scegli Generate password (Genera password).",
+        "step3Title": "Incolla le 16 lettere qui sotto.",
+        "missingTitle": "Non c'è, o dice che al momento non è disponibile?",
+        "missingBody": "Attiva la verifica in due passaggi e ricarica la pagina. Per gli account nuovi l'attesa può arrivare a due settimane. Usa un browser con cui accedi di solito, non una finestra privata."
+      },
+      "gmx": {
+        "step1Title": "Attiva IMAP in {provider}.",
+        "step1Body": "Nella webmail, apri E-Mail-Einstellungen, poi POP3/IMAP, e attiva POP3- und IMAP-Zugriff erlauben (consenti l'accesso POP3 e IMAP).",
+        "step1Link": "Come attivare IMAP",
+        "step2Title": "Hai l'autenticazione a due fattori attiva?",
+        "step2Body": "Crea una password specifica per l'applicazione in Sicherheit (sicurezza). Viene mostrata una sola volta. Se l'autenticazione a due fattori è disattivata, usa la tua normale password di {provider}.",
+        "step3Title": "Incollala qui sotto.",
+        "missingTitle": "Prima funzionava e ora non più?",
+        "missingBody": "{provider} può disattivare di nuovo IMAP. Controlla il passaggio 1."
+      },
+      "microsoft": {
+        "step1Title": "Premi Collega con Microsoft e accedi nella pagina di Microsoft.",
+        "step2Title": "Accetta la schermata dei permessi.",
+        "note": "Qui non serve nessuna password. Accedi direttamente nella pagina di Microsoft.",
+        "connect": "Collega con Microsoft",
+        "adminTitle": "Account di lavoro o della scuola?",
+        "adminBody": "In molte organizzazioni un amministratore deve approvare le nuove app prima che tu possa accedere. Se Microsoft chiede l'approvazione dell'amministratore, invia questo link al tuo amministratore. Non gli serve un account MCPEmails.",
+        "adminLink": "Ottieni il link per il tuo amministratore",
+        "adminCopy": "Copia link",
+        "adminCopied": "Copiato",
+        "adminError": "Impossibile creare il link. Riprova."
+      },
+      "proton": {
+        "title": "Proton Mail richiede Proton Bridge",
+        "body": "Proton Mail funziona con le app di posta solo tramite Proton Bridge, che gira sul tuo computer. MCPEmails gira nel cloud e non può raggiungerlo, quindi una casella Proton non si può collegare."
+      },
+      "imap": {
+        "step1": "Usa il tuo indirizzo email completo e la password della casella stessa, non le credenziali dell'hosting o del pannello di controllo.",
+        "step2": "Se la casella ha l'autenticazione a due fattori, crea una password per le app nelle impostazioni di sicurezza del tuo provider e usa quella.",
+        "appPasswordLink": "Crea una password per le app di {provider}",
+        "servers": "Server: {host}",
+        "manualLead": "Non siamo riusciti a trovare i tuoi server di posta. Il tuo provider li indica nelle sue pagine di assistenza.",
+        "imapHost": "Server in entrata (IMAP)",
+        "smtpHost": "Server in uscita (SMTP)",
+        "port": "Porta",
+        "username": "Nome utente, se non è il tuo indirizzo email",
+        "advanced": "Avanzate",
+        "noteTOnline": "Qui T-Online accetta solo la Passwort für E-Mail-Programme, non la password del tuo Telekom Login. La imposti nell'E-Mail Center, in Einstellungen, poi Passwörter.",
+        "noteYahooJapan": "Yahoo! JAPAN non ha password per le app. Nelle impostazioni di posta di Yahoo! JAPAN, consenti le altre app di posta e attiva IMAP e SMTP, poi usa la password del tuo Yahoo! JAPAN ID."
+      },
+      "password": {
+        "labelApp": "Password per le app",
+        "labelMailbox": "Password",
+        "spaces": "Gli spazi non sono un problema.",
+        "show": "Mostra",
+        "hide": "Nascondi",
+        "warnAccount": "Sembra una password normale. Qui {provider} richiede una password per le app: 16 lettere.",
+        "warnLength": "Una password per le app ha 16 lettere. Controlla di averla copiata tutta.",
+        "warnNote": "Puoi provarla comunque."
+      },
+      "trust": {
+        "appPassword": "Una password per le app dà accesso solo alla tua posta. Viene salvata cifrata a Stoccolma e puoi revocarla quando vuoi.",
+        "mailboxPassword": "Salvata cifrata a Stoccolma. Scollega quando vuoi."
+      },
+      "connect": "Collega",
+      "progress": {
+        "title": "Collegamento di {address}",
+        "server": "Server di posta trovato",
+        "signedIn": "Accesso effettuato",
+        "read": "Casella letta"
+      },
+      "proof": {
+        "title": "Collegata",
+        "count": "{count, plural, one {# messaggio} other {# messaggi}} nella tua Posta in arrivo",
+        "newest": "Più recente",
+        "noSubject": "(nessun oggetto)",
+        "private": "Visibile solo a te, letto in tempo reale dalla tua casella.",
+        "ready": "La tua casella è collegata e pronta.",
+        "continue": "Continua"
+      },
+      "fail": {
+        "reason": {
+          "imap_disabled": "{provider} ha l'accesso IMAP disattivato per questa casella. Attivalo, poi riprova.",
+          "app_password_required": "Qui {provider} richiede una password per le app, non la tua password normale.",
+          "account_password_used": "Sembra la tua normale password di {provider}. Usa invece una password per le app.",
+          "app_password_length": "Questa password per le app sembra incompleta. Dovrebbe avere 16 lettere.",
+          "provider_refused_signin": "{provider} ha rifiutato l'accesso in sé, non la password. Accedi a {provider} dal browser, risolvi eventuali richieste di sicurezza, poi riprova.",
+          "login_username_required": "Questo server vuole un nome utente diverso dal tuo indirizzo email. Cercalo nelle impostazioni del tuo provider e inseriscilo in Avanzate.",
+          "password_rejected": "{provider} non ha accettato questa password. Controllala e incollala di nuovo."
+        },
+        "network": "Non siamo riusciti a raggiungere MCPEmails. Controlla la connessione e riprova.",
+        "limit": "Questo workspace ha già tutte le caselle incluse nel suo piano.",
+        "sessionExpired": "La sessione è stata chiusa. Accedi di nuovo, poi torna su questa pagina.",
+        "notAllowed": "Solo i proprietari e gli amministratori del workspace possono collegare una casella.",
+        "alreadyConnected": "Questa casella è già collegata in questo workspace.",
+        "useMicrosoft": "Questa è una casella Microsoft. Si collega con l'accesso con Microsoft, non con una password.",
+        "smtpRejected": "La lettura funziona, ma il server ha rifiutato le credenziali per l'invio.",
+        "blocked": "Il server di posta ha rifiutato la nostra connessione. Alcuni provider bloccano i server cloud.",
+        "hostNotFound": "Non siamo riusciti a trovare questo server di posta. Controlla il nome del server.",
+        "unreachable": "Il server di posta non ha risposto. Controlla il nome del server e la porta.",
+        "tls": "La connessione sicura al server di posta non è riuscita. Prova con l'altra porta.",
+        "hostRefused": "Non possiamo collegarci a questo nome di server o a questa porta. Controlla le impostazioni del server.",
+        "saveFailed": "Accesso riuscito, ma il salvataggio no. Riprova tra un attimo.",
+        "generic": "Non ha funzionato. Riprova o collega un'altra casella.",
+        "link": {
+          "twoStep": "Apri la verifica in due passaggi",
+          "appPasswords": "Apri la pagina delle password per le app di {provider}",
+          "imapSetting": "Come attivare IMAP su {provider}",
+          "providerHelp": "Pagina di assistenza di {provider}",
+          "adminGuide": "Guida di Google per il tuo amministratore"
+        },
+        "kept": "Il tuo indirizzo resta salvato: per riprovare basta incollare di nuovo.",
+        "readOnly": "Collega in sola lettura",
+        "readOnlyNote": "La tua AI può leggere e cercare, ma non inviare.",
+        "different": "Collega un'altra casella",
+        "support": "Invia questo errore all'assistenza",
+        "supportNote": "Riceviamo l'errore e il tuo provider, mai la tua password.",
+        "signIn": "Accedi di nuovo",
+        "seePlans": "Vedi i piani"
+      },
+      "outlookError": {
+        "admin_consent_required": "Nella tua organizzazione un amministratore deve approvare MCPEmails prima che tu possa accedere. Invia al tuo amministratore il link qui sotto.",
+        "outlook_cancelled": "Hai annullato nella pagina di Microsoft. Premi Collega con Microsoft per riprovare.",
+        "generic": "L'accesso con Microsoft non è stato completato. Riprova."
+      },
+      "emailPlaceholder": "tu@esempio.com"
+    },
+    "add_to_ai": {
+      "title": "Aggiungi MCPEmails a {client}",
+      "lead": "Appena {client} si collega, passiamo avanti in automatico.",
+      "urlLabel": "URL del server MCPEmails",
+      "linkAfter": "Conferma in {client}, poi accedi a MCPEmails.",
+      "claudeAfter": "In Claude, fai clic su Continua, poi su Aggiungi, poi su Connetti.",
+      "commandAfter": "Poi avvia {client} e accedi a MCPEmails quando te lo chiede.",
+      "configLead": "Aggiungi questo a {file}, poi ricarica {client} e accedi a MCPEmails quando te lo chiede.",
+      "genericOauth": "In {client}, aggiungi un server MCP di tipo HTTP, incolla l'URL qui sotto e accedi a MCPEmails quando te lo chiede.",
+      "manual": "Configura a mano",
+      "continue": "L'ho aggiunto",
+      "chatgpt": {
+        "step1": "In ChatGPT, apri Plugins nella barra laterale e cerca Any Mailbox, di MCPEmails.",
+        "step2": "Fai clic su Install plugin (Installa plugin), poi su Connect (Collega).",
+        "step3": "Accedi a MCPEmails e consenti l'accesso.",
+        "step4": "In una chat, scrivi @ e scegli Any Mailbox per usarlo.",
+        "note": "Non trovi Any Mailbox nel tuo account o nel tuo workspace? Aggiungi un server MCP personalizzato: su chatgpt.com, apri Plugins, fai clic su Add (Aggiungi), scegli Add custom MCP server (Aggiungi server MCP personalizzato), incolla l'URL qui sopra come Server URL e scegli OAuth. OpenAI prevede i server MCP personalizzati per Business ed Enterprise/Edu, con accesso in sola lettura su Pro."
+      },
+      "key": {
+        "creating": "Creazione di una chiave API per {client}",
+        "ready": "Abbiamo creato una chiave API per {client} con accesso Standard (lettura, bozze, invio). Copiala subito: viene mostrata una sola volta.",
+        "failed": "Impossibile creare una chiave API. Creane una nella dashboard, in Chiavi API.",
+        "limit": "Questo piano non ha spazio per un'altra chiave API. Rimuovine una nella dashboard, poi ricarica questa pagina.",
+        "retry": "Riprova",
+        "header": "Intestazione",
+        "label": "Chiave API"
+      },
+      "cline": {
+        "step1": "In Cline, apri MCP Servers, poi la scheda Remote Servers.",
+        "step2": "Chiamalo MCPEmails, incolla l'URL e imposta Transport Type su Streamable HTTP.",
+        "step3": "Aggiungi l'intestazione qui sotto, poi fai clic su Add Server."
+      },
+      "jetbrains": {
+        "step1": "Apri Settings, poi Tools, AI Assistant, Model Context Protocol (MCP).",
+        "step2": "Fai clic su Add, scegli Streamable HTTP e incolla l'URL.",
+        "step3": "Aggiungi l'intestazione qui sotto e salva."
+      },
+      "curl": "Chiama il server con questa chiave. Al passaggio successivo trovi una prima richiesta da inviare.",
+      "phone": {
+        "claudeTitle": "Da telefono, aggiungilo dal browser",
+        "claudeBody": "Copia questo link e incollalo in Safari o Chrome. Se lo tocchi, potrebbe aprirsi l'app Claude, che non può aggiungere connettori. Una volta aggiunto, MCPEmails funziona anche nell'app.",
+        "copyLink": "Copia link",
+        "otherBody": "{client} si configura da computer. Possiamo inviarti questo passaggio via email, così lo apri da lì.",
+        "showHere": "Mostra comunque i passaggi qui"
+      }
+    },
+    "first_prompt": {
+      "title": "Provalo in {client}",
+      "lead": "Incolla questo testo in una nuova chat.",
+      "leadCode": "Incolla questo testo in {client}.",
+      "leadApi": "Invia la tua prima richiesta:",
+      "open": "Apri {client}"
+    },
+    "wait": {
+      "title": "In attesa di {client}"
+    },
+    "it_works": {
+      "title": "Funziona",
+      "success": {
+        "read": "{client} ha appena letto la tua casella.",
+        "search": "{client} ha appena cercato nella tua casella.",
+        "draft": "{client} ha appena salvato una bozza nella tua casella.",
+        "organize": "{client} ha appena organizzato la tua casella.",
+        "generic": "{client} ha appena usato la tua casella.",
+        "connected": "{client} è collegato alla tua casella."
+      },
+      "finish": "Fatto",
+      "secondInbox": {
+        "title": "Collega l'altra tua casella",
+        "lead": "Quasi tutti collegano una seconda casella: lavoro e personale in un'unica chat.",
+        "cta": "Collega un'altra casella",
+        "paidNote": "Free include una sola casella. Per la successiva si aprono le opzioni dei piani, con Continua con Free proprio lì accanto."
+      }
+    }
+  },
+  "nav": {
+    "continue": "Continua",
+    "back": "Indietro",
+    "done": "Fatto"
+  },
+  "placeholder": "Questo passaggio è ancora in costruzione.",
+  "actions": {
+    "copy": "Copia",
+    "copied": "Copiato",
+    "emailMe": "Inviami questo link via email",
+    "emailSent": "Inviato a {email}.",
+    "emailFailed": "Impossibile inviare l'email. Riprova tra un minuto."
+  },
+  "ladder": {
+    "waiting": "In attesa di {client}",
+    "connected": "{client} collegato",
+    "ask": "Chiedigli qualcosa",
+    "works": "Funziona",
+    "listening": "In ascolto di {client}",
+    "stopped": "Ascolto interrotto. Ricarica questa pagina dopo aver provato il prompt."
+  },
+  "help": {
+    "noHandshake": {
+      "title": "{client} non si è ancora collegato",
+      "claude": "Ricarica claude.ai e inizia una nuova chat. In Claude Desktop, chiudi del tutto l'app e riaprila.",
+      "chatgpt": "Apri una nuova chat in ChatGPT, scrivi @ e scegli Any Mailbox (o MCPEmails, se l'hai aggiunto come server MCP personalizzato).",
+      "editor": "Ricarica la finestra di {client} e controlla che MCPEmails risulti collegato nel suo elenco MCP. Se non lo è, incolla di nuovo l'URL.",
+      "cli": "Chiudi e riavvia {client}, poi controlla che MCPEmails sia in elenco e collegato.",
+      "api": "Invia di nuovo la richiesta e controlla che l'intestazione Authorization contenga la tua chiave."
+    },
+    "noCall": {
+      "title": "{client} è collegato ma non ha ancora usato MCPEmails",
+      "claude": "Attiva MCPEmails in questa chat (+, poi Connettori) o inizia una nuova chat, poi incolla di nuovo il prompt.",
+      "chatgpt": "Nella chat, scrivi @ e scegli Any Mailbox (o MCPEmails, per un server MCP personalizzato), poi incolla di nuovo il prompt.",
+      "other": "Inizia una nuova chat e incolla di nuovo il prompt. Nomina MCPEmails, così {client} sa di doverlo usare."
+    },
+    "reconnect": {
+      "title": "Ancora niente?",
+      "body": "Rimuovi MCPEmails da {client}, aggiungilo di nuovo, poi inizia una nuova chat.",
+      "docs": "Guida alla configurazione di {client}",
+      "back": "Mostra di nuovo il passaggio di configurazione",
+      "email": "Inviami i passaggi via email"
+    }
+  },
+  "failure": {
+    "auth": "Il tuo provider di posta ha rifiutato la password della casella. Ricollega la casella dalla dashboard.",
+    "timeout": "Il tuo server di posta ha impiegato troppo tempo a rispondere. Chiedi di nuovo, con un intervallo di tempo più breve.",
+    "provider": "Il tuo provider di posta ha restituito un errore. Riprova tra un minuto.",
+    "scope": "L'accesso che hai dato a {client} non lo consente. Chiedi qualcos'altro, oppure ricollega con un accesso più ampio.",
+    "inbox": "{client} non ha trovato una casella collegata. Controlla le tue caselle nella dashboard.",
+    "params": "{client} ha inviato una richiesta che MCPEmails non è riuscito a leggere. Di solito riprova da solo.",
+    "generic": "L'ultima richiesta di {client} non è riuscita. Chiedi di nuovo."
+  },
+  "prompts": {
+    "replyRadar": {
+      "chat": "Con MCPEmails, guarda la mia Posta in arrivo degli ultimi 2 giorni e dimmi a quali email devo rispondere oggi. Una riga per ciascuna: chi scrive, cosa vuole ed entro quando. Non inviare, non creare bozze, non spostare e non eliminare nulla.",
+      "code": "Usa gli strumenti di MCPEmails per guardare la mia Posta in arrivo degli ultimi 2 giorni e dimmi a quali email devo rispondere oggi. Una riga per ciascuna: chi scrive, cosa vuole ed entro quando. Non inviare, non creare bozze, non spostare e non eliminare nulla."
+    },
+    "draftReplies": {
+      "drafts": "Scegli da quell'elenco le 3 email a cui è più urgente rispondere e salva per ciascuna una bozza di risposta nella mia cartella Bozze, scritta nel mio tono abituale. Non inviare nulla.",
+      "readOnly": "Scegli da quell'elenco le 3 email a cui è più urgente rispondere e scrivi per ciascuna una breve risposta qui in chat. Non inviare e non salvare nulla."
+    },
+    "morningBrief": {
+      "chat": "Con MCPEmails, fammi il riepilogo del mattino: cosa è arrivato da ieri, a cosa devo rispondere oggi e tutto ciò che ha una scadenza questa settimana. Non più di 10 righe. Non modificare nulla.",
+      "code": "Usa gli strumenti di MCPEmails per farmi il riepilogo del mattino: cosa è arrivato da ieri, a cosa devo rispondere oggi e tutto ciò che ha una scadenza questa settimana. Non più di 10 righe. Non modificare nulla."
+    }
+  },
+  "emails": {
+    "setupLink": {
+      "subject": "Il tuo link di configurazione di MCPEmails",
+      "intro": "Apri questo link dal computer per aggiungere MCPEmails a {client}:"
+    },
+    "helpSteps": {
+      "subject": "Come collegare MCPEmails a {client}",
+      "intro": "Ecco come far funzionare {client} con MCPEmails:",
+      "prompt": "Poi incolla questo prompt nella nuova chat:",
+      "guide": "Guida alla configurazione:",
+      "resume": "Riprendi da dove avevi lasciato:"
+    },
+    "morning": {
+      "subject": "Il tuo prompt per il riepilogo del mattino",
+      "intro": "Buongiorno. Incolla questo testo in {client} per ricevere il tuo riepilogo del mattino:"
+    },
+    "footer": "Hai richiesto questa email durante la configurazione di MCPEmails. Viene inviata una sola volta."
+  },
+  "chatReturn": {
+    "title": "Collegata. Torna su {client} e chiedi di nuovo.",
+    "lead": "La tua casella è pronta. Fai di nuovo la stessa domanda a {client}, oppure inizia da qui:",
+    "prompt": "Guarda la mia Posta in arrivo delle ultime 24 ore e dimmi a quali email devo rispondere.",
+    "copy": "Copia prompt",
+    "copied": "Copiato",
+    "open": "Apri {client}",
+    "yourApp": "la tua app AI",
+    "dashboard": "Vai alla dashboard"
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "https://www.au.com/mobile/service/email/other/"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "La contraseña de la pantalla メール設定情報 de au, generada por au cada vez que la obtienes",
+    "helpUrl": "https://www.au.com/mobile/service/email/other/",
+    "usernameForm": "No es tu dirección. Usa el ユーザー名 fijo que au muestra en la pantalla メール設定情報 e introdúcelo en Usuario (opcional), dentro de Configuración avanzada.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Correo de au en Claude: IMAP con el acceso que genera au",
+    "description": "Conecta au (au.com, ezweb.ne.jp) a Claude o clientes MCP en imap.ezweb.ne.jp:993, con el usuario y la contraseña de la pantalla メール設定情報 de au."
+  },
+  "hero": {
+    "eyebrow": "au + IA",
+    "titleLine1": "Conecta el correo de au a Claude,",
+    "titleLine2": "Cursor, ChatGPT y cualquier cliente MCP",
+    "lead": "Dale a tu agente de IA una bandeja real de correo de au. Lee, busca, envía, responde, programa y organiza correo por IMAP con los ajustes que au facilita para otras apps de correo.",
+    "answer": "Claude no puede acceder por sí solo al correo de au. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en imap.ezweb.ne.jp en el puerto 993, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. au lo admite en los smartphones de au: inicias sesión con tu au ID, tocas メール設定情報を取得する y au te muestra los ajustes de servidor junto con un usuario fijo y una contraseña que genera para ti. Ninguno de los dos es tu dirección ni la contraseña de tu au ID. Una bandeja es gratis, para siempre.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "Usuario y contraseña de la メール設定情報 de au",
+    "meta2": "El correo se obtiene en vivo, nunca se almacena"
+  },
+  "method": {
+    "title": "Cómo se conecta el correo de au: ajustes, un usuario y una contraseña que genera au",
+    "body": "au no publica sus servidores de correo en una página de ayuda pública. Su guía para otras apps de correo te lleva a <b>メール設定情報を取得する</b>, donde inicias sesión con tu au ID y recibes tus propios ajustes IMAP, y te indica que los guardes con una captura de pantalla o una nota. El <b>ユーザー名</b> de esa pantalla es un valor fijo que no puedes cambiar, y la <b>パスワード</b> la genera el sistema de au cada vez que se obtienen los ajustes. Los servidores de correo de au responden en <code>imap.ezweb.ne.jp</code> en el puerto 993 y <code>smtp.ezweb.ne.jp</code> en el puerto 465, ambos sobre SSL/TLS, y ambos se confirmaron con una conexión TLS real; el puerto 587 con STARTTLS también respondió. Si tu pantalla de ajustes muestra valores distintos, usa los tuyos. au lo limita a los smartphones de au en 5G o 4G LTE: quedan excluidos iPad, ケータイ y las tabletas Android."
+  },
+  "setup": [
+    {
+      "h": "Crea tu cuenta gratis en MCPEmails",
+      "p": "Regístrate en mcpemails.com. El plan gratuito conecta una bandeja para siempre y no pide tarjeta. Deja la pestaña abierta; la parte de au lleva unos minutos."
+    },
+    {
+      "h": "Obtén tu メール設定情報 de au",
+      "p": "Abre la guía de au para usar el correo de au en otras apps, toca <b>メール設定情報を取得する</b> e inicia sesión con tu au ID. Guarda la pantalla, como aconseja au: necesitas el <b>ユーザー名</b>, la <b>パスワード</b> y los nombres de los servidores. Cada vez que obtienes los ajustes se genera una contraseña, así que usa la de tu última visita."
+    },
+    {
+      "h": "Introduce la dirección, el usuario y la contraseña en MCPEmails",
+      "p": "Elige IMAP / SMTP e introduce tu dirección de correo de au. Abre Configuración avanzada, pon el ユーザー名 de au en Usuario (opcional) y pega la contraseña generada. Los servidores y puertos ya vienen rellenados y se confirmaron con una conexión TLS real."
+    },
+    {
+      "h": "Pega la URL MCP en tu cliente de IA",
+      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de au."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Ni el usuario ni la contraseña los elegiste tú",
+      "p": "au afirma que el <b>ユーザー名</b> es un valor fijo y que la <b>パスワード</b> la genera su sistema cada vez que se obtiene la メール設定情報, y que ninguno de los dos puede cambiarse por una cadena propia. Tu dirección de correo, tu au ID y la contraseña de tu au ID fallan aquí con un error de autenticación corriente. au también dice que, después de cambiar de dirección de correo, tienes que volver a obtener los ajustes y configurar de nuevo la otra app, así que un cambio de dirección desconecta el buzón hasta que repitas los pasos."
+    },
+    {
+      "h": "Los mensajes salientes se quedan en unos 3 MB",
+      "p": "<code>smtp.ezweb.ne.jp</code> anuncia un tamaño máximo de mensaje de 3.145.728 bytes, uno de los más bajos de este sitio. El límite se aplica al mensaje codificado, y base64 hace que un adjunto ocupe aproximadamente un tercio más que el archivo en disco, así que un adjunto de 2 MB roza el tope. Un agente al que se pida reenviar algo mayor recibe un rechazo al enviarlo. Comparte un enlace en su lugar."
+    },
+    {
+      "h": "El servidor conserva una ventana limitada de correo",
+      "p": "Las notas de au indican que el almacenamiento en el servidor es de 400 MB o 5.000 mensajes, que el correo más antiguo se borra automáticamente al superarlo, y que el correo de la papelera se borra del servidor 45 días después de recibirse. Al completar la configuración por primera vez, las demás apps solo ven el correo que ya estaba en el servidor, hasta los últimos 30 días, 200 MB o 500 mensajes. El correo que antes solo estaba guardado en el teléfono se queda en una carpeta 過去メール dentro de la app de correo de au y no es accesible por IMAP."
+    }
+  ],
+  "limits": [
+    "El paso a IMAP sincronizado con el servidor es solo de ida: au dice que después no puedes volver a guardar el correo en el dispositivo.",
+    "au solo lo admite en smartphones de au (5G y 4G LTE) y no garantiza el funcionamiento de las apps de correo que no proporciona.",
+    "El servidor no anuncia IDLE, así que el correo se consulta periódicamente. Tu agente ve un mensaje nuevo la próxima vez que revisa, no en el momento en que llega."
+  ],
+  "faq": [
+    {
+      "q": "¿Funciona Claude con el correo de au?",
+      "a": "No por sí solo. Claude no tiene un conector integrado para au y no puede abrir una conexión IMAP por sí mismo. Conectar un servidor MCP como MCPEmails al buzón por IMAP le da a Claude acceso para leer, buscar, enviar, responder, reenviar, programar y organizar, y la misma conexión funciona desde Cursor, ChatGPT y otros clientes MCP."
+    },
+    {
+      "q": "¿Cuáles son los ajustes IMAP y SMTP del correo de au?",
+      "a": "IMAP es imap.ezweb.ne.jp en el puerto 993 con SSL/TLS, y SMTP es smtp.ezweb.ne.jp en el puerto 465 con SSL/TLS. El usuario y la contraseña son los de la pantalla メール設定情報 de au. au también muestra en esa pantalla los valores de servidor, así que compara los tuyos con estos. Ambos servidores se confirmaron con una conexión TLS real en la fecha que figura en esta página."
+    },
+    {
+      "q": "¿Puedo iniciar sesión con la contraseña de mi au ID?",
+      "a": "No. El au ID solo te da acceso a la pantalla メール設定情報. Los servidores de correo aceptan el ユーザー名 fijo y la パスワード generada que aparecen ahí, y nada más."
+    },
+    {
+      "q": "¿Funciona en un iPad o en un móvil básico?",
+      "a": "Según au, no. Su guía indica como dispositivos compatibles los smartphones de au en 5G o 4G LTE y dice que iPad, ケータイ (4G LTE) y las tabletas Android no pueden usarlo."
+    },
+    {
+      "q": "¿Se almacena mi correo de au en sus servidores?",
+      "a": "No. Los mensajes se obtienen en vivo de au por IMAP en cada solicitud y se pasan a tu cliente de IA. Las credenciales se cifran en reposo y el cuerpo de los mensajes no se conserva."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a tu IA una bandeja de correo de au",
+    "sub": "Conecta el correo de au en minutos con los ajustes que au genera para otras apps. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}
