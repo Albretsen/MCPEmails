@@ -35,6 +35,7 @@ import PlanChangeBlock from './PlanChangeBlock';
 import { AnnualSwitchCard } from './AnnualSwitch';
 import { AutomationsPanel } from './AutomationsPanel';
 import { InvitePanel, OverviewReferral, BillingReferralCredit, BillingReferralCode, referralTileEligible } from './InvitePanel';
+import { InvoiceEmailSection } from './InvoiceEmailSection';
 import { WebhooksPanel } from './WebhooksPanel';
 import { FirstWeekChecklist } from './FirstWeekChecklist';
 import { HeardAboutCard } from './HeardAboutCard';
@@ -7161,6 +7162,10 @@ function BillingSection({
                 </div>
               ))}
             </div>
+
+            {/* "Send invoices to": a copy of every paid invoice to a
+                bookkeeping address (InvoiceEmailSection.jsx). */}
+            <InvoiceEmailSection />
           </div>
         )}
 

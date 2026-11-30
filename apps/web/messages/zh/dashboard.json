@@ -830,6 +830,19 @@
         "temporary_need": "只是暂时需要",
         "other": "其他"
       }
+    },
+    "invoiceEmail": {
+      "title": "发票发送至",
+      "desc": "每张已付款发票的副本也会发送到这些地址，例如你的财务邮箱。最多 3 个，用逗号分隔。",
+      "placeholder": "accounting@company.com",
+      "save": "保存",
+      "saving": "正在保存…",
+      "saved": "已保存。今后的发票也会发送到这里。",
+      "cleared": "已保存。发票只发送到你的登录邮箱。",
+      "err_too_many": "最多添加 3 个地址。",
+      "err_invalid": "“{address}”不是有效的邮箱地址。",
+      "errFailed": "保存失败，请重试。",
+      "companyHint": "如需在今后的发票上显示公司名称、地址或税号，请在“管理账单”中的账单门户添加。"
     }
   },
   "security": {

@@ -1010,7 +1010,20 @@
       }
     },
     "perPersonPerMonth": "/personne/mois",
-    "businessPerPersonNote": "{price} $ par personne et par mois, {min} personnes minimum. Vous payez pour chaque personne qui connecte une boîte mail."
+    "businessPerPersonNote": "{price} $ par personne et par mois, {min} personnes minimum. Vous payez pour chaque personne qui connecte une boîte mail.",
+    "invoiceEmail": {
+      "title": "Envoyer les factures à",
+      "desc": "Une copie de chaque facture payée est aussi envoyée à ces adresses, par exemple à votre comptabilité. Jusqu'à 3, séparées par des virgules.",
+      "placeholder": "compta@entreprise.fr",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "saved": "Enregistré. Les prochaines factures y seront aussi envoyées.",
+      "cleared": "Enregistré. Les factures ne vont qu'à votre e-mail de connexion.",
+      "err_too_many": "Ajoutez 3 adresses au maximum.",
+      "err_invalid": "« {address} » n'est pas une adresse e-mail valide.",
+      "errFailed": "Échec de l'enregistrement. Réessayez.",
+      "companyHint": "Pour faire figurer le nom de votre société, son adresse ou votre numéro de TVA sur les prochaines factures, ajoutez-les dans le portail de facturation, sous Gérer la facturation."
+    }
   },
   "security": {
     "title": "Sécurité",

@@ -1622,6 +1622,24 @@ export type Database = {
           },
         ]
       }
+      billing_invoice_recipients: {
+        Row: {
+          emails: string[]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          emails?: string[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          emails?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       bulk_plans: {
         Row: {
           action: string
@@ -3123,6 +3141,42 @@ export type Database = {
           added_at?: string
           email?: string
           note?: string | null
+        }
+        Relationships: []
+      }
+      invoice_copy_sends: {
+        Row: {
+          created_at: string
+          error: string | null
+          invoice_id: string
+          recipient_count: number
+          resend_id: string | null
+          sent_at: string | null
+          status: string
+          stripe_customer_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          error?: string | null
+          invoice_id: string
+          recipient_count?: number
+          resend_id?: string | null
+          sent_at?: string | null
+          status?: string
+          stripe_customer_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          invoice_id?: string
+          recipient_count?: number
+          resend_id?: string | null
+          sent_at?: string | null
+          status?: string
+          stripe_customer_id?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -7922,6 +7976,10 @@ export type Database = {
       invoke_synthetic_monitor: {
         Args: { controlled_failure?: boolean; mode: string }
         Returns: undefined
+      }
+      is_invoice_recipient_list: {
+        Args: { emails: string[] }
+        Returns: boolean
       }
       learn_mail_relay_host: {
         Args: {

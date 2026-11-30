@@ -243,6 +243,7 @@ export const ROUTES = [
   ['app/api/automations/route.ts', 'arn1', '6', '-'],
   ['app/api/billing/pass-offer/route.ts', 'arn1', '~8', '-'],
   ['app/api/billing/annual-switch/route.ts', 'arn1', '3-4', '-'],
+  ['app/api/billing/invoice-recipients/route.ts', 'arn1', '2', '-'],
   ['app/api/email/unsubscribe/route.ts', 'arn1', '3', '-'],
   // Reads one request header and the EUR switch. From the launch date that
   // switch includes the launch flag, one pricing_switches read cached 60 s
