@@ -48,6 +48,7 @@ import { checkPassNoticeFreshness } from '@/lib/billing/pass-notice-freshness';
 import { primaryWorkspaceId, recordPassEvent } from '@/lib/analytics/billing-funnel';
 import { recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
 import { isSuppressed } from '@/lib/email/lifecycle';
+import { resolveEmailLocale } from '@/lib/email/email-locale';
 import { capEmailArm, capEmailArmsEnabled, type CapEmailArm } from '@/lib/email/cap-email-arm';
 import { lifecycleMode, type LifecycleMode } from '@/lib/billing/lifecycle-mode';
 import {
@@ -325,6 +326,16 @@ async function dispatchOne(
       console.error(`[lifecycle-dispatch] row ${row.id}: could not record cap_arm:`, { error: armError.message });
     }
   }
+
+  // The language: the workspace's (usage notices) or the owner's signup
+  // locale, read here at send time and injected into the in-memory payload
+  // only, like the unsubscribe token. Never stored: a queued row keeps
+  // composing in whatever the owner's language is on the day it goes out. Any
+  // failed read composes English, so it can never hold an email back.
+  row.payload = {
+    ...(row.payload ?? {}),
+    locale: await resolveEmailLocale(db, { workspaceId: row.workspace_id, userId: ownerId }),
+  };
 
   if (lifecycle !== 'on') {
     // queue_only: everything above ran for real against real Stripe data, and

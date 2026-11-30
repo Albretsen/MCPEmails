@@ -30,7 +30,7 @@ export function isCancelReason(value: unknown): value is CancelReason {
   return typeof value === 'string' && (CANCEL_REASONS as readonly string[]).includes(value);
 }
 
-/** English labels for the email (the billing emails are English only). */
+/** English labels for the cancellation email. The other languages are in src/lib/email/billing-copy. */
 export const CANCEL_REASON_EMAIL_LABELS: Record<CancelReason, string> = {
   too_expensive: 'Too expensive',
   not_using_enough: 'Not using it enough',

@@ -217,10 +217,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   const inviterName = inviter?.display_name || inviter?.email || 'A teammate';
 
-  // 9. Fetch workspace display_name for the email.
+  // 9. Fetch workspace display_name for the email, and its signup language:
+  //    the invited person has no account yet, so the invite is written in the
+  //    language of the workspace they are joining.
   const { data: workspace } = await service
     .from('workspaces')
-    .select('display_name')
+    .select('display_name, acquisition_locale')
     .eq('id', workspaceId)
     .single();
 
@@ -285,6 +287,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       workspaceName,
       role,
       rawToken,
+      locale: workspace?.acquisition_locale ?? null,
     });
   } catch (emailErr) {
     emailDelivered = false;

@@ -1,8 +1,16 @@
 import type { Resend } from 'resend';
 import { createResend } from '@/lib/email/resend';
+import { emailLocale, type EmailLocale } from '@/lib/email/email-locale';
+import { boldValues, transactionalCopy } from '@/lib/email/transactional-copy';
 
 /**
  * Thin wrapper around Resend for sending workspace invite emails.
+ *
+ * LANGUAGE. The person being invited has no account yet, so there is no
+ * signup language of their own to read. The email goes out in the language of
+ * the workspace they are invited to (its `acquisition_locale`, passed in by
+ * the two invite routes), English when that is unknown. The copy is in
+ * transactional-copy.ts and follows the invite page the link opens.
  *
  * Requires:
  *   RESEND_API_KEY       : API key from resend.com
@@ -29,21 +37,46 @@ export interface SendInviteEmailParams {
   role: string;
   /** Raw 64-char hex token, appended to the accept URL. */
   rawToken: string;
+  /** The inviting workspace's language (any stored locale value). Absent or unknown sends English. */
+  locale?: EmailLocale | string | null;
 }
 
-export async function sendInviteEmail(params: SendInviteEmailParams): Promise<void> {
-  const { to, inviterName, workspaceName, role, rawToken } = params;
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+export interface InviteEmail {
+  subject: string;
+  text: string;
+  html: string;
+}
+
+/** Pure: the invite email in the workspace's language. */
+export function buildInviteEmail(params: Omit<SendInviteEmailParams, 'to'>): InviteEmail {
+  const { inviterName, workspaceName, role, rawToken } = params;
+  const c = transactionalCopy(emailLocale(params.locale));
+  const t = c.invite;
   const acceptUrl = `${APP_URL}/invite/${rawToken}`;
 
-  const roleLabel =
-    role === 'admin' ? 'Admin' : role === 'viewer' ? 'Viewer' : 'Member';
+  const roleLabel = role === 'admin' ? t.roles.admin : role === 'viewer' ? t.roles.viewer : t.roles.member;
+  const subject = t.subject(workspaceName);
+  // The names come from user input (a display name, a workspace name): they
+  // are escaped here, and set in bold without any markup in the copy itself.
+  const sentence = boldValues([inviterName, workspaceName, roleLabel], t.body, {
+    escape: escapeHtml,
+    strongStyle: 'color:#0f172a;',
+  });
 
   const html = `<!DOCTYPE html>
-<html lang="en">
+<html lang="${escapeHtml(c.lang)}">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>You've been invited to ${workspaceName}</title>
+  <title>${escapeHtml(t.titleTag(workspaceName))}</title>
 </head>
 <body style="margin:0;padding:0;background:#f9fafb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#f9fafb;padding:40px 0;">
@@ -62,12 +95,10 @@ export async function sendInviteEmail(params: SendInviteEmailParams): Promise<vo
           <tr>
             <td style="padding:36px 40px 32px;">
               <p style="margin:0 0 6px;font-size:22px;font-weight:700;color:#0f172a;letter-spacing:-0.3px;">
-                You've been invited
+                ${escapeHtml(t.heading)}
               </p>
               <p style="margin:0 0 24px;font-size:15px;color:#64748b;line-height:1.5;">
-                <strong style="color:#0f172a;">${inviterName}</strong> has invited you to join
-                <strong style="color:#0f172a;">${workspaceName}</strong>
-                on MCPEmails as a <strong style="color:#0f172a;">${roleLabel}</strong>.
+                ${sentence}
               </p>
 
               <!-- CTA button -->
@@ -76,14 +107,14 @@ export async function sendInviteEmail(params: SendInviteEmailParams): Promise<vo
                   <td style="background:#0f172a;border-radius:8px;">
                     <a href="${acceptUrl}"
                        style="display:inline-block;padding:12px 28px;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;letter-spacing:-0.1px;">
-                      Accept invitation →
+                      ${escapeHtml(t.cta)}
                     </a>
                   </td>
                 </tr>
               </table>
 
               <p style="margin:24px 0 0;font-size:13px;color:#94a3b8;line-height:1.5;">
-                Or copy this link into your browser:<br/>
+                ${escapeHtml(t.copyLink)}<br/>
                 <a href="${acceptUrl}" style="color:#3b82f6;word-break:break-all;">${acceptUrl}</a>
               </p>
             </td>
@@ -93,7 +124,7 @@ export async function sendInviteEmail(params: SendInviteEmailParams): Promise<vo
           <tr>
             <td style="background:#f8fafc;padding:20px 40px;border-top:1px solid #e2e8f0;">
               <p style="margin:0;font-size:12px;color:#94a3b8;line-height:1.6;">
-                This invite expires in 7 days. If you weren't expecting this email, you can safely ignore it.
+                ${escapeHtml(t.expires)} ${escapeHtml(t.ignore)}
               </p>
             </td>
           </tr>
@@ -106,23 +137,29 @@ export async function sendInviteEmail(params: SendInviteEmailParams): Promise<vo
 </html>`;
 
   const text = [
-    `You've been invited to join ${workspaceName} on MCPEmails`,
+    subject,
     '',
-    `${inviterName} has invited you as a ${roleLabel}.`,
+    t.textBody(inviterName, roleLabel),
     '',
-    `Accept the invitation here:`,
+    t.acceptHere,
     acceptUrl,
     '',
-    'This invite expires in 7 days.',
+    t.expires,
   ].join('\n');
+
+  return { subject, text, html };
+}
+
+export async function sendInviteEmail(params: SendInviteEmailParams): Promise<void> {
+  const { subject, text, html } = buildInviteEmail(params);
 
   const resend = getResend();
   const { error } = await resend.emails.send({
     from: FROM,
-    to,
+    to: params.to,
     // A reply is usually someone stuck, so it goes to the support mailbox.
     replyTo: 'support@mcpemails.com',
-    subject: `You've been invited to join ${workspaceName} on MCPEmails`,
+    subject,
     html,
     text,
   });

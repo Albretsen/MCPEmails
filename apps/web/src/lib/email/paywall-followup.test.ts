@@ -349,6 +349,51 @@ test('send: claim, send, record sent with the provider id and the idempotency ke
   assert.equal(sent.length, 1);
 });
 
+test('send: the email is composed in the language the run is told for that owner', async () => {
+  const asked: Array<[string, string]> = [];
+  const store = new MemoryStore([ctx()]);
+  const { sent, send } = recordingSender({ ok: true, id: 'em_de' });
+  await runPaywallFollowup({
+    store,
+    mode: 'send',
+    send,
+    now: at(2 * HOUR),
+    localeFor: async (workspaceId, ownerId) => {
+      asked.push([workspaceId, ownerId]);
+      return 'de';
+    },
+  });
+  assert.equal(sent.length, 1);
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0][0], WS);
+  const german = templates.composePaywallFollowup({ step: 1, paywallKind: 'inbox_cap', unsubscribeToken: TOKEN, locale: 'de' })!;
+  assert.equal(sent[0].subject, german.subject);
+  assert.equal(sent[0].text, german.text);
+  assert.notEqual(
+    sent[0].subject,
+    templates.composePaywallFollowup({ step: 1, paywallKind: 'inbox_cap', unsubscribeToken: TOKEN })!.subject,
+  );
+});
+
+test('send: a language lookup that rejects sends the English email', async () => {
+  const store = new MemoryStore([ctx()]);
+  const { sent, send } = recordingSender({ ok: true, id: 'em_en' });
+  const report = await runPaywallFollowup({
+    store,
+    mode: 'send',
+    send,
+    now: at(2 * HOUR),
+    localeFor: async () => {
+      throw new Error('database down');
+    },
+  });
+  assert.equal(report.sent, 1);
+  assert.equal(
+    sent[0].subject,
+    templates.composePaywallFollowup({ step: 1, paywallKind: 'inbox_cap', unsubscribeToken: TOKEN })!.subject,
+  );
+});
+
 test('concurrent runs: exactly one wins the claim and one email goes out', async () => {
   const store = new MemoryStore([ctx()]);
   const { sent, send } = recordingSender({ ok: true, id: 'em_1' }, 20);

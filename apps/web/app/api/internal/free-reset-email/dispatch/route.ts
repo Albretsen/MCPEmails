@@ -35,6 +35,7 @@ import { isProduction } from '@/lib/env/app-env';
 import { freeResetMaxPerRun, runFreeReset, type Sender } from '@/lib/email/free-reset-email';
 import { SupabaseFreeResetStore } from '@/lib/email/free-reset-email-store';
 import { paywallEmailPassLine, recordPassOfferShownOnce } from '@/lib/billing/pass-offer';
+import { resolveEmailLocale } from '@/lib/email/email-locale';
 
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -98,8 +99,9 @@ export async function POST(request: Request): Promise<Response> {
   const started = Date.now();
 
   try {
+    const service = createServiceRoleClient();
     const report = await runFreeReset({
-      store: new SupabaseFreeResetStore(createServiceRoleClient()),
+      store: new SupabaseFreeResetStore(service),
       mode,
       expansion,
       now,
@@ -107,6 +109,8 @@ export async function POST(request: Request): Promise<Response> {
       maxSends: freeResetMaxPerRun(),
       outOfTime: () => budgetExhausted(started, Date.now()),
       passOffer: (workspaceId, at) => paywallEmailPassLine(workspaceId, at, { surface: 'free_reset_email' }),
+      // The owner's signup language (workspaces.acquisition_locale); English when unknown.
+      localeFor: (workspaceId, ownerId) => resolveEmailLocale(service, { workspaceId, userId: ownerId }),
       onPassOfferShown: async (workspaceId) => {
         await recordPassOfferShownOnce(createServiceRoleClient(), workspaceId, 'free_reset_email');
       },

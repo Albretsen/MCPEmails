@@ -30,6 +30,8 @@
 
 import { isEuropeanCountry } from '@/lib/stripe/portal-configuration';
 import { sanitizedCountry } from '@/lib/acquisition-country.mjs';
+import type { EmailLocale } from '@/lib/email/email-locale';
+import { lifecycleReason } from '@/lib/email/lifecycle-copy';
 
 export type OwnerRegion = 'non_european' | 'european' | 'unknown';
 export type LifecycleArm = 'consented' | 'soft_opt_in' | 'service_notice';
@@ -83,12 +85,11 @@ export function expansionCovers(config: ExpansionConfig, atMs: number): boolean 
   return Number.isFinite(start) && Number.isFinite(atMs) && atMs >= start;
 }
 
-/** The unsubscribe footer reason per arm, English. */
-export function unsubscribeReasonFor(arm: LifecycleArm, trigger: 'paywall' | 'reset'): string {
-  if (arm === 'consented') {
-    return 'You are getting this because you asked for product tips and offers when you signed up.';
-  }
-  return trigger === 'paywall'
-    ? 'You are getting this because your MCPEmails workspace reached a Free plan limit.'
-    : 'You are getting this because your MCPEmails workspace reached its Free monthly limit last month.';
+/** The unsubscribe footer reason per arm, in the email's language (English by default). */
+export function unsubscribeReasonFor(
+  arm: LifecycleArm,
+  trigger: 'paywall' | 'reset',
+  locale: EmailLocale = 'en',
+): string {
+  return lifecycleReason(locale, arm, trigger);
 }

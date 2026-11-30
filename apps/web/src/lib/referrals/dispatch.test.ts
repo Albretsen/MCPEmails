@@ -179,11 +179,27 @@ test('a Free referrer gets a Personal month through the RPC, and the email names
   const row = w.db.table('referral_rewards').find((r) => r.side === 'referrer');
   assert.equal(row?.kind, 'personal_month');
   assert.equal(row?.entitlement_until, UNTIL);
-  assert.deepEqual(w.outbox[0], { template: 'referral_referrer_personal', to: 'referrer@example.com', referralId: 'ref-1', until: UNTIL });
+  // `locale` is the referrer's signup language; no workspace here has one stored, so English.
+  assert.deepEqual(w.outbox[0], { template: 'referral_referrer_personal', to: 'referrer@example.com', referralId: 'ref-1', until: UNTIL, locale: 'en' });
   // Never twice, even if the row is picked up again.
   ref(w).status = 'charged';
   await run(w);
   assert.equal(w.db.rpcCalls.length, 1);
+});
+
+test('each reward email goes out in its own recipient signup language', async () => {
+  const w = world();
+  const workspaces = w.db.table('workspaces');
+  (workspaces.find((r) => r.id === 'ws-referrer') as Record<string, unknown>).acquisition_locale = 'fr-FR';
+  (workspaces.find((r) => r.id === 'ws-friend') as Record<string, unknown>).acquisition_locale = 'ja';
+  await run(w);
+  assert.deepEqual(
+    w.outbox.map((mail) => [mail.template, mail.to, mail.locale]),
+    [
+      ['referral_referrer_credit', 'referrer@example.com', 'fr'],
+      ['referral_friend_credit', 'friend@example.org', 'ja'],
+    ],
+  );
 });
 
 test('a failed grant leaves no claim and the row charged for the next run', async () => {
