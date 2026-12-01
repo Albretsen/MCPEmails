@@ -1183,7 +1183,6 @@
     "resendInviteAria": "Reenviar o convite para {email}",
     "resending": "Reenviando…",
     "errResendFailed": "Não foi possível reenviar o convite.",
-    "inviteNotDelivered": "E-mail não entregue. Reenvie.",
     "roles": {
       "title": "O que cada função pode fazer",
       "sub": "Ninguém, nem o proprietário nem os administradores, pode abrir a caixa pessoal de outra pessoa.",
@@ -1237,7 +1236,20 @@
       "confirm": "Tornar {name} proprietário",
       "working": "Transferindo…",
       "failed": "Não foi possível transferir a propriedade."
-    }
+    },
+    "inviteEmailFailed": "O e-mail não foi enviado. Copie o link e envie você mesmo, ou tente Reenviar.",
+    "inviteEmailSkipped": "O e-mail não foi enviado: este site de teste só envia para endereços liberados. Copie o link em vez disso.",
+    "inviteEmailBounced": "O e-mail voltou. Confira o endereço ou copie o link e envie de outra forma.",
+    "inviteEmailInvalid": "O e-mail não foi enviado: o endereço parece inválido. Cancele este convite e convide o endereço certo.",
+    "inviteSharedByLink": "Compartilhado por link. Nenhum e-mail tem o link atual.",
+    "copyInviteLink": "Copiar link",
+    "copyInviteLinkAria": "Copiar o link de convite de {email}",
+    "copyInviteLinkTitle": "Copie o link de convite para enviar você mesmo",
+    "inviteLinkLabel": "Link de convite de {email}",
+    "inviteLinkCopied": "Link de convite copiado.",
+    "inviteNewLinkCopied": "Novo link de convite copiado. Links de e-mails anteriores não funcionam mais.",
+    "inviteLinkShown": "Copie o link de convite do campo abaixo do endereço.",
+    "inviteLinkFailed": "Não foi possível criar um link de convite."
   },
   "approvals": {
     "review": {

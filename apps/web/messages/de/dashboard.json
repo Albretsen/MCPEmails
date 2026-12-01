@@ -1183,7 +1183,6 @@
     "resendInviteAria": "Einladung an {email} erneut senden",
     "resending": "Wird erneut gesendet…",
     "errResendFailed": "Einladung konnte nicht erneut gesendet werden.",
-    "inviteNotDelivered": "E-Mail nicht zugestellt. Erneut senden.",
     "roles": {
       "title": "Was jede Rolle darf",
       "sub": "Niemand, auch nicht Inhaber und Admins, kann das persönliche Postfach einer anderen Person öffnen.",
@@ -1237,7 +1236,20 @@
       "confirm": "{name} zum Inhaber machen",
       "working": "Wird übergeben…",
       "failed": "Inhaberschaft konnte nicht übergeben werden."
-    }
+    },
+    "inviteEmailFailed": "E-Mail nicht gesendet. Kopieren Sie den Link und senden Sie ihn selbst, oder versuchen Sie Erneut senden.",
+    "inviteEmailSkipped": "E-Mail nicht gesendet: Diese Testseite sendet nur an freigegebene Adressen. Kopieren Sie stattdessen den Link.",
+    "inviteEmailBounced": "E-Mail kam zurück. Prüfen Sie die Adresse, oder kopieren Sie den Link und senden Sie ihn auf anderem Weg.",
+    "inviteEmailInvalid": "E-Mail nicht gesendet: Die Adresse scheint ungültig. Brechen Sie diese Einladung ab und laden Sie die richtige Adresse ein.",
+    "inviteSharedByLink": "Per Link geteilt. Keine E-Mail enthält den aktuellen Link.",
+    "copyInviteLink": "Link kopieren",
+    "copyInviteLinkAria": "Einladungslink für {email} kopieren",
+    "copyInviteLinkTitle": "Einladungslink kopieren, um ihn selbst zu senden",
+    "inviteLinkLabel": "Einladungslink für {email}",
+    "inviteLinkCopied": "Einladungslink kopiert.",
+    "inviteNewLinkCopied": "Neuer Einladungslink kopiert. Links in früheren E-Mails funktionieren nicht mehr.",
+    "inviteLinkShown": "Kopieren Sie den Einladungslink aus dem Feld unter der Adresse.",
+    "inviteLinkFailed": "Einladungslink konnte nicht erstellt werden."
   },
   "approvals": {
     "review": {

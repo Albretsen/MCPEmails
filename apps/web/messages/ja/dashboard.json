@@ -1183,7 +1183,6 @@
     "resendInviteAria": "{email}に招待を再送信",
     "resending": "再送信中…",
     "errResendFailed": "招待を再送信できませんでした。",
-    "inviteNotDelivered": "メールが届きませんでした。再送信してください。",
     "roles": {
       "title": "各ロールができること",
       "sub": "オーナーや管理者を含め、他人の個人メールボックスは誰も開けません。",
@@ -1237,7 +1236,20 @@
       "confirm": "{name}をオーナーにする",
       "working": "譲渡中…",
       "failed": "オーナー権限を譲れませんでした。"
-    }
+    },
+    "inviteEmailFailed": "メールを送信できませんでした。リンクをコピーしてご自身で送るか、再送信をお試しください。",
+    "inviteEmailSkipped": "メールは送信されていません。このテストサイトは許可されたアドレスにのみ送信します。代わりにリンクをコピーしてください。",
+    "inviteEmailBounced": "メールが返送されました。アドレスを確認するか、リンクをコピーして別の方法で送ってください。",
+    "inviteEmailInvalid": "メールは送信されていません。アドレスが無効のようです。この招待を取り消し、正しいアドレスを招待してください。",
+    "inviteSharedByLink": "リンクで共有済み。現在のリンクを含むメールはありません。",
+    "copyInviteLink": "リンクをコピー",
+    "copyInviteLinkAria": "{email}の招待リンクをコピー",
+    "copyInviteLinkTitle": "招待リンクをコピーしてご自身で送る",
+    "inviteLinkLabel": "{email}の招待リンク",
+    "inviteLinkCopied": "招待リンクをコピーしました。",
+    "inviteNewLinkCopied": "新しい招待リンクをコピーしました。以前のメールのリンクは使えなくなりました。",
+    "inviteLinkShown": "アドレスの下の欄から招待リンクをコピーしてください。",
+    "inviteLinkFailed": "招待リンクを作成できませんでした。"
   },
   "approvals": {
     "review": {

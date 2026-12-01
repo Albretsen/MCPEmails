@@ -6,7 +6,8 @@
  * non-transactional email) for the recipient, so the paywall follow-up and
  * the billing win-backs stop, while receipts, dunning, invites and auth mail
  * keep sending. Every rule and the reasoning live in
- * src/lib/email/resend-webhook.ts.
+ * src/lib/email/resend-webhook.ts. A permanent bounce of a workspace invite
+ * also flags that invite (src/lib/workspace/invite-bounce.ts).
  *
  * AUTH. Svix signature over the RAW body (svix-id / svix-timestamp /
  * svix-signature), checked against RESEND_WEBHOOK_SECRET (the endpoint's
@@ -26,6 +27,7 @@ import { NextResponse } from 'next/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { applySuppression, classifyResendEvent, verifySvixSignature } from '@/lib/email/resend-webhook';
 import { SupabaseSuppressionStore } from '@/lib/email/resend-webhook-store';
+import { markInviteBounced } from '@/lib/workspace/invite-bounce';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -62,6 +64,13 @@ export async function POST(request: Request): Promise<NextResponse> {
   const classified = classifyResendEvent(payload);
   if (classified.action === 'ignore') {
     return NextResponse.json({ ignored: classified.reason }, { status: 200 });
+  }
+
+  // A hard-bounced workspace invite is flagged on the Members page (MCPE-8).
+  // Independent of the suppression below and never throws.
+  if (classified.reason === 'hard_bounce' && classified.emailId) {
+    const flagged = await markInviteBounced(createServiceRoleClient(), classified.emailId);
+    if (flagged > 0) console.log(`[resend-webhook] flagged ${flagged} bounced invite(s)`);
   }
 
   try {

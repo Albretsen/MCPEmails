@@ -1183,7 +1183,6 @@
     "resendInviteAria": "Renvoyer l'invitation à {email}",
     "resending": "Envoi…",
     "errResendFailed": "Impossible de renvoyer l'invitation.",
-    "inviteNotDelivered": "E-mail non remis. Renvoyez-le.",
     "roles": {
       "title": "Ce que chaque rôle peut faire",
       "sub": "Personne, ni le propriétaire ni les administrateurs, ne peut ouvrir la boîte personnelle de quelqu'un d'autre.",
@@ -1237,7 +1236,20 @@
       "confirm": "Nommer {name} propriétaire",
       "working": "Transfert…",
       "failed": "Impossible de transférer la propriété."
-    }
+    },
+    "inviteEmailFailed": "E-mail non envoyé. Copiez le lien et envoyez-le vous-même, ou essayez Renvoyer.",
+    "inviteEmailSkipped": "E-mail non envoyé : ce site de test n'envoie qu'aux adresses autorisées. Copiez plutôt le lien.",
+    "inviteEmailBounced": "L'e-mail a été rejeté. Vérifiez l'adresse, ou copiez le lien et envoyez-le autrement.",
+    "inviteEmailInvalid": "E-mail non envoyé : l'adresse semble invalide. Annulez cette invitation et invitez la bonne adresse.",
+    "inviteSharedByLink": "Partagée par lien. Aucun e-mail ne contient le lien actuel.",
+    "copyInviteLink": "Copier le lien",
+    "copyInviteLinkAria": "Copier le lien d'invitation pour {email}",
+    "copyInviteLinkTitle": "Copiez le lien d'invitation pour l'envoyer vous-même",
+    "inviteLinkLabel": "Lien d'invitation pour {email}",
+    "inviteLinkCopied": "Lien d'invitation copié.",
+    "inviteNewLinkCopied": "Nouveau lien d'invitation copié. Les liens des e-mails précédents ne fonctionnent plus.",
+    "inviteLinkShown": "Copiez le lien d'invitation dans le champ sous l'adresse.",
+    "inviteLinkFailed": "Impossible de créer un lien d'invitation."
   },
   "approvals": {
     "review": {
