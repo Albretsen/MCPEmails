@@ -1011,8 +1011,6 @@
         "other": "Otro"
       }
     },
-    "perPersonPerMonth": "/persona/mes",
-    "businessPerPersonNote": "${price} por persona al mes, mínimo {min} personas. Pagas por cada persona que conecta un buzón.",
     "invoiceEmail": {
       "title": "Enviar facturas a",
       "desc": "Una copia de cada factura pagada se envía también a estas direcciones, por ejemplo a tu buzón de contabilidad. Hasta 3, separadas por comas.",
@@ -1160,9 +1158,9 @@
     },
     "access": {
       "canSend": "Puede enviar",
-      "canRead": "Puede leer",
+      "canRead": "Puede leer y redactar",
       "colReach": "Acceso a",
-      "reachSummary": "{company, plural, one {# buzón de empresa} other {# buzones de empresa}}, {personal, plural, one {# personal} other {# personales}}",
+      "reachSummary": "{company, plural, one {# buzón de empresa} other {# buzones de empresa}}{personal, plural, =0 {} one {, # personal} other {, # personales}}",
       "reachOfAria": "A qué tiene acceso {name}",
       "memberTitle": "A qué tiene acceso {name}",
       "companyHeading": "Buzones de empresa",
@@ -1173,7 +1171,7 @@
       "close": "Cerrar",
       "mailboxTitle": "Quién puede usar {mailbox}",
       "canSendHeading": "Puede enviar ({count})",
-      "canReadHeading": "Solo puede leer ({count})",
+      "canReadHeading": "Solo puede leer y redactar ({count})",
       "nobody": "Nadie.",
       "companyNote": "Todos los miembros del espacio de trabajo pueden usar un buzón de empresa. Los lectores pueden leer y redactar borradores, pero no enviar.",
       "companyTitle": "Buzones de empresa",
@@ -1188,7 +1186,8 @@
       "sharedHeading": "Compartido contigo",
       "noShared": "Todavía no se ha compartido nada contigo.",
       "ownHeading": "Tus buzones personales",
-      "noOwn": "No has conectado ningún buzón aquí. Solo tú podrías abrir uno que conectes."
+      "noOwn": "No has conectado ningún buzón aquí. Solo tú podrías abrir uno que conectes.",
+      "personalCountSelf": "{count, plural, =0 {No tienes buzones personales aquí.} one {Tienes 1 buzón personal. Solo tú puedes abrirlo.} other {Tienes # buzones personales. Solo tú puedes abrirlos.}}"
     },
     "ownership": {
       "title": "Transferir la propiedad",

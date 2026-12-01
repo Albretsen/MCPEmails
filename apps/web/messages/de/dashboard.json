@@ -1011,8 +1011,6 @@
         "other": "Anderes"
       }
     },
-    "perPersonPerMonth": "/Person/Monat",
-    "businessPerPersonNote": "${price} pro Person und Monat, mindestens {min} Personen. Sie zahlen für jede Person, die ein Postfach verbindet.",
     "invoiceEmail": {
       "title": "Rechnungen senden an",
       "desc": "Eine Kopie jeder bezahlten Rechnung geht auch an diese Adressen, zum Beispiel an Ihre Buchhaltung. Bis zu 3, durch Kommas getrennt.",
@@ -1160,9 +1158,9 @@
     },
     "access": {
       "canSend": "Kann senden",
-      "canRead": "Kann lesen",
+      "canRead": "Kann lesen und entwerfen",
       "colReach": "Zugriff auf",
-      "reachSummary": "{company, plural, one {# Firmenpostfach} other {# Firmenpostfächer}}, {personal, plural, one {# persönliches} other {# persönliche}}",
+      "reachSummary": "{company, plural, one {# Firmenpostfach} other {# Firmenpostfächer}}{personal, plural, =0 {} one {, # persönliches} other {, # persönliche}}",
       "reachOfAria": "Worauf {name} zugreifen kann",
       "memberTitle": "Worauf {name} zugreifen kann",
       "companyHeading": "Firmenpostfächer",
@@ -1173,7 +1171,7 @@
       "close": "Schließen",
       "mailboxTitle": "Wer {mailbox} nutzen kann",
       "canSendHeading": "Kann senden ({count})",
-      "canReadHeading": "Kann nur lesen ({count})",
+      "canReadHeading": "Kann nur lesen und entwerfen ({count})",
       "nobody": "Niemand.",
       "companyNote": "Jedes Mitglied des Workspace kann ein Firmenpostfach nutzen. Betrachter können lesen und entwerfen, aber nicht senden.",
       "companyTitle": "Firmenpostfächer",
@@ -1188,7 +1186,8 @@
       "sharedHeading": "Mit Ihnen geteilt",
       "noShared": "Noch nichts mit Ihnen geteilt.",
       "ownHeading": "Ihre persönlichen Postfächer",
-      "noOwn": "Sie haben hier kein Postfach verbunden. Nur Sie könnten eines öffnen, das Sie verbinden."
+      "noOwn": "Sie haben hier kein Postfach verbunden. Nur Sie könnten eines öffnen, das Sie verbinden.",
+      "personalCountSelf": "{count, plural, =0 {Sie haben hier keine persönlichen Postfächer.} one {Sie haben 1 persönliches Postfach. Nur Sie können es öffnen.} other {Sie haben # persönliche Postfächer. Nur Sie können sie öffnen.}}"
     },
     "ownership": {
       "title": "Inhaberschaft übergeben",

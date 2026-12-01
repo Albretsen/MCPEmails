@@ -160,7 +160,7 @@ test('owner: one click answers "who can send from support@?"', async (t) => {
   const d = dialog(view);
   assert.ok(d.textContent.includes(A.mailboxTitle.replace('{mailbox}', 'support@example.com')));
   assert.ok(d.textContent.includes('Can send (2)'));
-  assert.ok(d.textContent.includes('Can read only (1)'));
+  assert.ok(d.textContent.includes('Can read and draft only (1)'));
   assert.ok(d.textContent.includes('Vic'));
 });
 
@@ -174,6 +174,22 @@ test('owner: one click answers "what can Kari reach?", with personal mailboxes a
   assert.ok(d.textContent.includes('Kari has 2 personal mailboxes. Only Kari can open them.'));
   assert.equal(d.textContent.includes('kari.private@example.com'), false);
   assert.equal(d.querySelectorAll('[data-access="send"]').length, 2);
+});
+
+test('dialogs take focus and close on Escape', async (t) => {
+  const view = await render(t);
+  byAria(view, A.whoAria.replace('{mailbox}', 'support@example.com')).click();
+  await flush();
+  assert.ok(dialog(view).contains(document.activeElement), 'focus moved into the dialog');
+  await flush(() => { document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+  assert.equal(dialog(view), null);
+});
+
+test('my own reach says "you"', async (t) => {
+  const view = await render(t);
+  byAria(view, A.reachOfAria.replace('{name}', 'Ada')).click();
+  await flush();
+  assert.ok(dialog(view).textContent.includes('You have 1 personal mailbox. Only you can open it.'));
 });
 
 test('a viewer\'s reach reads "Can read"', async (t) => {

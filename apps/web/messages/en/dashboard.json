@@ -1011,8 +1011,6 @@
         "other": "Other"
       }
     },
-    "perPersonPerMonth": "/person/month",
-    "businessPerPersonNote": "${price} per person per month, {min} people minimum. You pay for each person who connects a mailbox.",
     "invoiceEmail": {
       "title": "Send invoices to",
       "desc": "A copy of every paid invoice also goes to these addresses, for example your bookkeeping inbox. Up to 3, separated by commas.",
@@ -1106,7 +1104,7 @@
     "subMany": "{count} members",
     "seatLimit": " · {max} seat limit",
     "inviteTitle": "Invite a collaborator",
-    "inviteSub": "They'll receive an email with a 7-day accept link. They see company-wide mailboxes, never your private ones.",
+    "inviteSub": "They'll receive an email with a 7-day accept link. They see company mailboxes, never anyone's personal ones.",
     "invitePlaceholder": "colleague@example.com",
     "roleAdmin": "Admin",
     "roleMember": "Member",
@@ -1160,9 +1158,9 @@
     },
     "access": {
       "canSend": "Can send",
-      "canRead": "Can read",
+      "canRead": "Can read and draft",
       "colReach": "Can reach",
-      "reachSummary": "{company, plural, one {# company mailbox} other {# company mailboxes}}, {personal, plural, one {# personal} other {# personal}}",
+      "reachSummary": "{company, plural, one {# company mailbox} other {# company mailboxes}}{personal, plural, =0 {} one {, # personal} other {, # personal}}",
       "reachOfAria": "What {name} can reach",
       "memberTitle": "What {name} can reach",
       "companyHeading": "Company mailboxes",
@@ -1173,7 +1171,7 @@
       "close": "Close",
       "mailboxTitle": "Who can use {mailbox}",
       "canSendHeading": "Can send ({count})",
-      "canReadHeading": "Can read only ({count})",
+      "canReadHeading": "Can read and draft only ({count})",
       "nobody": "Nobody.",
       "companyNote": "Every member of the workspace can use a company mailbox. Viewers can read and draft but not send.",
       "companyTitle": "Company mailboxes",
@@ -1188,7 +1186,8 @@
       "sharedHeading": "Shared with you",
       "noShared": "Nothing is shared with you yet.",
       "ownHeading": "Your personal mailboxes",
-      "noOwn": "You have not connected a mailbox here. Only you could open one you connect."
+      "noOwn": "You have not connected a mailbox here. Only you can open a mailbox you connect.",
+      "personalCountSelf": "{count, plural, =0 {You have no personal mailboxes here.} one {You have 1 personal mailbox. Only you can open it.} other {You have # personal mailboxes. Only you can open them.}}"
     },
     "ownership": {
       "title": "Hand over ownership",

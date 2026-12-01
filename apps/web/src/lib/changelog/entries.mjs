@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-01',
+    kind: 'added',
+    title: 'See who can reach each mailbox, and hand over a workspace',
+    body:
+      "The Members page now shows which company mailboxes each person can read or send from, and who can use each mailbox. When someone leaves a team, their personal mailboxes go with them to their own workspace, and an owner can make another member the owner.",
+  },
+  {
+    date: '2026-12-01',
     kind: 'fixed',
     title: 'Scheduled replies stay in the original thread',
     body:
