@@ -62,6 +62,15 @@ export function eventTargetLabel(event, t) {
   if (event?.kind === 'slack_approvals_changed') {
     return t(d.connected ? 'security.events.slackConnected' : 'security.events.slackDisconnected');
   }
+  if (event?.kind === 'mail_settings_changed') {
+    // details { instructions?: 'set'|'cleared', signature?: 'set'|'cleared' }: which field, never its text.
+    const instructions = typeof d.instructions === 'string';
+    const signature = typeof d.signature === 'string';
+    if (instructions && signature) return t('security.events.mailSettings.both');
+    if (instructions) return t('security.events.mailSettings.instructions');
+    if (signature) return t('security.events.mailSettings.signature');
+    return '';
+  }
   if (event?.targetPerson) return personLabel(event.targetPerson, t);
   return typeof event?.target === 'string' ? event.target : '';
 }

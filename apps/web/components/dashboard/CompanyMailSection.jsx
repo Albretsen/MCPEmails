@@ -21,6 +21,16 @@ export function companyMailVisible({ userRole, plan }) {
 // Passed as values so the literal braces reach the page (ICU would read them as arguments).
 const PLACEHOLDERS = { name: '{name}', title: '{title}', phone: '{phone}', email: '{email}' };
 
+/**
+ * Rows for a textarea: enough for every line of `value` plus one to type on,
+ * never fewer than `min`, never more than `max` (it scrolls past that).
+ * Long lines that wrap are not counted; the field still scrolls for those.
+ */
+export function textareaRows(value, { min, max }) {
+  const lines = typeof value === 'string' && value !== '' ? value.split('\n').length + 1 : 0;
+  return Math.min(max, Math.max(min, lines));
+}
+
 const KNOWN_ERRORS = new Set(['too_long', 'signature_too_long', 'unavailable', 'business_required']);
 
 export function CompanyMailSection({ workspace, userRole }) {
@@ -98,8 +108,8 @@ export function CompanyMailSection({ workspace, userRole }) {
         <div style={help}>{t('settings.companyMail.instructionsHelp')}</div>
         <textarea
           id="company-mail-instructions"
-          className="input"
-          rows={4}
+          className="input company-mail-text"
+          rows={textareaRows(instructions, { min: 4, max: 12 })}
           value={instructions}
           placeholder={loaded === null ? t('settings.companyMail.loading') : t('settings.companyMail.instructionsPlaceholder')}
           disabled={busy}
@@ -114,8 +124,8 @@ export function CompanyMailSection({ workspace, userRole }) {
         <div style={help}>{t('settings.companyMail.signatureHelp', PLACEHOLDERS)}</div>
         <textarea
           id="company-mail-signature"
-          className="input"
-          rows={5}
+          className="input company-mail-text"
+          rows={textareaRows(signature, { min: 6, max: 14 })}
           value={signature}
           placeholder={loaded === null ? t('settings.companyMail.loading') : t('settings.companyMail.signaturePlaceholder', PLACEHOLDERS)}
           disabled={busy}
