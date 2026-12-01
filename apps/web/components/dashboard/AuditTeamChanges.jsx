@@ -20,6 +20,7 @@ export const AUDIT_EVENT_KINDS = [
   'inbox_visibility_changed',
   'recipient_rule_changed',
   'ownership_transferred',
+  'mail_settings_changed',
 ];
 
 /** "Name (email)", the email alone, or a former member. */

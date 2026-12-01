@@ -455,7 +455,8 @@
       "ownedBy": "Owned by {name}",
       "saveError": "Could not change who can use this mailbox. Try again.",
       "othersTitle": "Other people's private mailboxes",
-      "othersNote": "You can disconnect these, but only their owners can open them."
+      "othersNote": "You can disconnect these, but only their owners can open them.",
+      "workspaceInstructionsOptIn": "Follow the workspace AI instructions"
     }
   },
   "apiKeys": {
@@ -697,7 +698,10 @@
       "updated": "Profile updated.",
       "networkError": "Network error. Please try again.",
       "errEmailInvalid": "Enter a valid email address.",
-      "errEmailFailed": "Failed to start email change."
+      "errEmailFailed": "Failed to start email change.",
+      "signatureTitle": "Job title",
+      "signaturePhone": "Phone",
+      "signatureHint": "Filled into your company signature when you send from a company mailbox."
     },
     "password": {
       "title": "Change password",
@@ -808,6 +812,29 @@
       "loading": "Loading…",
       "loadFailed": "Could not load the recipient rule.",
       "saveFailed": "Could not save the recipient rule."
+    },
+    "companyMail": {
+      "title": "Company mailboxes",
+      "sub": "Applies to every company-wide mailbox, for every member and every AI. Private mailboxes keep their owner's settings.",
+      "instructionsLabel": "Instructions for every AI",
+      "instructionsHelp": "Tone, sign-off, required disclaimers and standard answers. Each mailbox's own instructions add to these.",
+      "instructionsPlaceholder": "Example: Always sign off with 'Best regards, the Acme team' and never promise delivery dates.",
+      "count": "{count} / {max}",
+      "signatureLabel": "Company signature",
+      "signatureHelp": "Used on company-wide mailboxes that have no signature of their own. {name}, {title}, {phone} and {email} become the sender's details. Plain text, or paste HTML.",
+      "signaturePlaceholder": "Best regards,\n{name}\n{title}\n{phone}\nAcme",
+      "loading": "Loading…",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved.",
+      "errors": {
+        "too_long": "Instructions can be at most {max} characters.",
+        "signature_too_long": "The signature is too long.",
+        "unavailable": "Not available yet. Try again shortly.",
+        "business_required": "This needs the Business plan.",
+        "load": "Could not load these settings.",
+        "save": "Could not save. Try again."
+      }
     }
   },
   "billing": {
@@ -1094,7 +1121,8 @@
         "role_changed": "Role changed",
         "inbox_visibility_changed": "Mailbox visibility changed",
         "recipient_rule_changed": "Recipient rule changed",
-        "ownership_transferred": "Ownership handed over"
+        "ownership_transferred": "Ownership handed over",
+        "mail_settings_changed": "Company mailbox settings changed"
       }
     }
   },
