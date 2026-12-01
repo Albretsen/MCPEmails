@@ -1172,7 +1172,7 @@
     },
     "access": {
       "canSend": "Can send",
-      "canRead": "Can read and draft",
+      "canRead": "Can read",
       "colReach": "Can reach",
       "reachSummary": "{company, plural, one {# company mailbox} other {# company mailboxes}}{personal, plural, =0 {} one {, # personal} other {, # personal}}",
       "reachOfAria": "What {name} can reach",
@@ -1185,7 +1185,7 @@
       "close": "Close",
       "mailboxTitle": "Who can use {mailbox}",
       "canSendHeading": "Can send ({count})",
-      "canReadHeading": "Can read and draft only ({count})",
+      "canReadHeading": "Can read only ({count})",
       "nobody": "Nobody.",
       "companyNote": "Can read includes drafting. Sending, replying and deleting need Can send.",
       "companyTitle": "Company mailboxes",

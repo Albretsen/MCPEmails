@@ -5,7 +5,8 @@ import { issueSupportFormToken } from '@/lib/support/form-token';
 import { getTicketContextPreview } from '@/lib/support/context';
 import { getHelpContent, SUPPORT_CATEGORIES } from '@/lib/support/help-content.mjs';
 import { getHelpCenterData, seedContactForm } from '@/lib/support/help-center-data.mjs';
-import { Nav, Footer } from '../../../components/marketing/Sections';
+import { Footer } from '../../../components/marketing/Sections';
+import SignedInNav from '../../../components/marketing/SignedInNav';
 import HelpCenter from '../../../components/support/HelpCenter';
 import { requireLocale } from '@/i18n/require-locale';
 import '../../../styles/help.css';
@@ -67,7 +68,8 @@ export default async function HelpPage({ params, searchParams }) {
 
   return (
     <div>
-      <Nav />
+      {/* Same signed-in header as /pricing: Dashboard, not Sign in. */}
+      <SignedInNav initialUser={viewer.user ? { email: viewer.user.email } : null} />
       <section className="pricing-page-hero" style={{ paddingBottom: 48 }}>
         <div className="help-wrap">
           <HelpCenter

@@ -3654,9 +3654,11 @@ function DraftEditorInboxPreference({
           {t('inboxes.detail.draftEditor.workspaceOff')}
         </div>
       )}
-      {control.lockedBy === 'role' && (
+      {/* A per-mailbox reason (lockedNote) is already stated once above the
+          modal's buttons, so it is not repeated here. */}
+      {control.lockedBy === 'role' && !lockedNote && (
         <div style={{ ...label, marginTop: 7, color: 'var(--fg-2)', lineHeight: 1.5 }}>
-          {lockedNote || t('inboxes.detail.draftEditor.viewerNote')}
+          {t('inboxes.detail.draftEditor.viewerNote')}
         </div>
       )}
     </div>
