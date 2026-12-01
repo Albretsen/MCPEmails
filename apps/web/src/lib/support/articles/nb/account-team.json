@@ -44,12 +44,12 @@
       "id": "invite-member",
       "title": "Inviter noen til arbeidsområdet ditt",
       "summary": "Eiere og administratorer inviterer folk fra Medlemmer. Invitasjoner krever Business-planen.",
-      "keywords": "inviter medlem kollega samarbeidspartner team legg til bruker plass e-post send på nytt avbryt invitasjon kopier lenke",
+      "keywords": "inviter medlem kollega samarbeidspartner team legg til bruker plass e-post send på nytt avbryt invitasjon",
       "steps": [
         "Åpne Medlemmer.",
         "Under Inviter en samarbeidspartner skriver du inn e-postadressen deres og velger en rolle.",
         "Velg Send invitasjon. Godtakelseslenken gjelder i 7 dager.",
-        "Kom ikke e-posten frem? Velg Send på nytt, eller Kopier lenke og send lenken selv.",
+        "Kom ikke e-posten frem, velg Send på nytt på den ventende invitasjonen.",
         "For å trekke den tilbake, velg Avbryt invitasjon."
       ],
       "body": [
