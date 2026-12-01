@@ -134,7 +134,10 @@ COMMENT ON COLUMN public.users.signature_phone IS
 -- ------------------------------------------------------------
 -- 4. Audit: changes to these settings show in the Security view.
 --    Built from the live constraint so a kind another migration added is kept
---    whatever order the two land in (as 20261201190000_approval_request_links).
+--    whatever order the two land in. The live definition is either
+--    `kind = ANY (ARRAY['a'::text, ...])` (written as IN (...)) or, once
+--    20261201190000_approval_request_links rebuilt it from an array value,
+--    `kind = ANY ('{a,b}'::text[])`; both forms are read.
 -- ------------------------------------------------------------
 DO $$
 DECLARE
@@ -144,6 +147,12 @@ BEGIN
   FROM (
     SELECT (regexp_matches(pg_get_constraintdef(c.oid), '''([a-z_]+)''', 'g'))[1] AS v
     FROM   pg_constraint c
+    WHERE  c.conrelid = 'public.workspace_audit_events'::regclass
+      AND  c.conname = 'workspace_audit_events_kind_check'
+    UNION
+    SELECT btrim(unnest(string_to_array(m[1], ',')), ' "') AS v
+    FROM   pg_constraint c,
+           regexp_matches(pg_get_constraintdef(c.oid), '''\{([^}]*)\}''', 'g') AS m
     WHERE  c.conrelid = 'public.workspace_audit_events'::regclass
       AND  c.conname = 'workspace_audit_events_kind_check'
     UNION
