@@ -1,7 +1,7 @@
 -- ============================================================
 -- Reply collision check: shared mailboxes, recent replies by others, access
 -- ============================================================
--- Covers 20261201160000_reply_thread_sends.sql (mcp-server/reply-collision.ts).
+-- Covers 20261201170000_reply_thread_sends.sql (mcp-server/reply-collision.ts).
 --
 --   - a company-wide mailbox in a two-member workspace is shared; a private
 --     one, or one in a one-member workspace, is not
