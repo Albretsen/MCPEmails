@@ -891,6 +891,12 @@ import {
   readOnlyRefusalText,
   sendLevelInboxIds,
 } from "./mailbox-access.ts";
+import {
+  decideMailboxManage,
+  MAILBOX_MANAGE_REFUSED_CODE,
+  type MailboxManageDeps,
+  mailboxManageRefusalText,
+} from "./mailbox-manage.ts";
 
 // ---------------------------------------------------------------------------
 // Supabase service-role client
@@ -30673,6 +30679,36 @@ async function readInboxDraftEditorHidden(inboxId: string): Promise<boolean> {
  * to that path, or give this function a user-scoped client; do not assume the
  * present safety carries over.
  */
+/**
+ * The lookups behind mailbox-manage.ts. Same service-role caveat as
+ * `workspaceRoleForUser` below: every id comes from the authenticated key row
+ * or from an inbox already resolved through the key's allow-list. Errors
+ * throw, and decideMailboxManage turns a throw into a refusal.
+ */
+const mailboxManageDeps: MailboxManageDeps = {
+  mailbox: async (workspaceId, inboxId) => {
+    const { data, error } = await supabase
+      .from("inboxes")
+      .select("visibility, owner_user_id")
+      .eq("id", inboxId)
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return data as { visibility?: string | null; owner_user_id?: string | null } | null;
+  },
+  workspaceOwner: async (workspaceId) => {
+    const { data, error } = await supabase
+      .from("workspaces")
+      .select("owner_id")
+      .eq("id", workspaceId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    const owner = (data as { owner_id?: unknown } | null)?.owner_id;
+    return typeof owner === "string" ? owner : null;
+  },
+  role: (workspaceId, userId) => workspaceRoleForUser(workspaceId, userId),
+};
+
 async function workspaceRoleForUser(
   workspaceId: string,
   userId: string,
@@ -31096,6 +31132,8 @@ function draftEditorDepsFor(apiKey: ApiKeyRow): DraftEditorDeps {
             : Promise.resolve(),
         ]).then(() => undefined),
     },
+    mailboxSettingsGate: (inboxId) =>
+      decideMailboxManage(mailboxManageDeps, apiKey.workspace_id, apiKey.created_by, inboxId),
     setDraftEditorHidden: async (scope, ids, hidden) => {
       // Scoped by workspace on BOTH branches, not just by id. The inbox id
       // already came through `resolveInbox` (which applies the workspace filter
@@ -34827,6 +34865,23 @@ async function executeSetSignature(
   const resolved = await resolveInboxArg(args, apiKey);
   if (!resolved.ok) return inboxResolutionError(resolved, "signature_set");
   const inbox = resolved.inbox;
+
+  // Signature and sender name are mailbox settings: owner/admin on a company
+  // mailbox, the connecting person on a personal one (mailbox-manage.ts).
+  const manage = await decideMailboxManage(mailboxManageDeps, apiKey.workspace_id, apiKey.created_by, inbox.id);
+  if (!manage.ok) {
+    return {
+      result: {
+        content: [{
+          type: "text",
+          text: mailboxManageRefusalText(inbox.email_address, manage.personal, "signature or sender name"),
+        }],
+        isError: true,
+        _meta: { error_code: MAILBOX_MANAGE_REFUSED_CODE },
+      } as { content: { type: string; text: string }[]; isError?: boolean },
+      logStatus: "error", logErrorCode: MAILBOX_MANAGE_REFUSED_CODE,
+    };
+  }
 
   // Any manual signature write pins the signature as user-owned so Gmail
   // auto-import (maybeImportGmailSignature) never overwrites it on a later
