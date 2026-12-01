@@ -1108,7 +1108,7 @@
     "exportCsv": "Eksporter CSV",
     "events": {
       "title": "Endringer i teamet",
-      "sub": "Invitasjoner, medlemmer, roller, synlighet for innbokser og mottakerregelen.",
+      "sub": "Invitasjoner, medlemmer, roller, synlighet for innbokser, mottakerregelen og innstillinger for felles postbokser.",
       "loading": "Laster…",
       "empty": "Ingen endringer i teamet ennå.",
       "colWhen": "Når",
@@ -1138,7 +1138,12 @@
         "reject": "Avvist"
       },
       "slackConnected": "Koblet til",
-      "slackDisconnected": "Koblet fra"
+      "slackDisconnected": "Koblet fra",
+      "mailSettings": {
+        "instructions": "KI-instruksjoner",
+        "signature": "Firmasignatur",
+        "both": "KI-instruksjoner og firmasignatur"
+      }
     }
   },
   "members": {

@@ -1304,6 +1304,9 @@ body { background: var(--bg-page); }
 .inbox-advanced-details [data-connection-type] { padding: 0 0 14px; }
 .inbox-advanced-details [data-inbox-instructions] { padding: 0 0 14px; }
 .inbox-instructions-text { font: 13px/1.5 var(--font-sans); min-height: 96px; padding: 8px; resize: vertical; }
+/* Settings > Workspace > Company mailboxes. .input fixes height at 36px, which
+   held these to two lines whatever `rows` said; the rows attribute sizes them. */
+.company-mail-text { height: auto; line-height: 1.5; padding: 8px 12px; resize: vertical; }
 .inbox-instructions-actions { align-items: center; display: flex; gap: 10px; justify-content: space-between; margin-top: 6px; }
 .inbox-instructions-count { font: 12px var(--font-sans); }
 .inbox-instructions-upsell a { color: var(--fg-1); text-decoration: underline; }

@@ -1108,7 +1108,7 @@
     "exportCsv": "CSV をエクスポート",
     "events": {
       "title": "チームの変更",
-      "sub": "招待、メンバー、ロール、メールボックスの公開範囲、宛先ルールの変更。",
+      "sub": "招待、メンバー、ロール、メールボックスの公開範囲、宛先ルール、会社のメールボックス設定の変更。",
       "loading": "読み込み中…",
       "empty": "チームの変更はまだありません。",
       "colWhen": "日時",
@@ -1138,7 +1138,12 @@
         "reject": "却下"
       },
       "slackConnected": "接続",
-      "slackDisconnected": "接続解除"
+      "slackDisconnected": "接続解除",
+      "mailSettings": {
+        "instructions": "AIへの指示",
+        "signature": "会社の署名",
+        "both": "AIへの指示と会社の署名"
+      }
     }
   },
   "members": {
