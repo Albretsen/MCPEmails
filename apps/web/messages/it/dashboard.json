@@ -1385,7 +1385,8 @@
       "guide1": "Una regola di automazione o un assistente AI prepara un'email.",
       "guide2": "Resta in attesa qui e non viene ancora inviato nulla.",
       "guide3": "Un proprietario o un amministratore la approva, altrimenti scade.",
-      "configureInbox": "Configura una casella"
+      "configureInbox": "Configura una casella",
+      "cancel": "Annulla"
     },
     "window": {
       "label": "Gli invii trattenuti scadono dopo",

@@ -1385,7 +1385,8 @@
       "guide1": "An automation rule or an AI assistant prepares an email.",
       "guide2": "It waits here, and nothing is sent yet.",
       "guide3": "An owner or admin approves it, or it expires.",
-      "configureInbox": "Configure an inbox"
+      "configureInbox": "Configure an inbox",
+      "cancel": "Cancel"
     },
     "window": {
       "label": "Held sends expire after",

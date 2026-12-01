@@ -1385,7 +1385,8 @@
       "guide1": "Eine Automatisierungsregel oder ein KI-Assistent bereitet eine E-Mail vor.",
       "guide2": "Sie wartet hier, und noch wird nichts gesendet.",
       "guide3": "Ein Inhaber oder Admin gibt sie frei, sonst läuft sie ab.",
-      "configureInbox": "Postfach einrichten"
+      "configureInbox": "Postfach einrichten",
+      "cancel": "Abbrechen"
     },
     "window": {
       "label": "Zurückgehaltene Sendungen laufen ab nach",

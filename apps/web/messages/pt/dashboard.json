@@ -1385,7 +1385,8 @@
       "guide1": "Uma regra de automação ou um assistente de IA prepara um e-mail.",
       "guide2": "Ele aguarda aqui, e nada é enviado ainda.",
       "guide3": "Um proprietário ou admin aprova, ou ele expira.",
-      "configureInbox": "Configurar uma caixa de entrada"
+      "configureInbox": "Configurar uma caixa de entrada",
+      "cancel": "Cancelar"
     },
     "window": {
       "label": "Envios retidos expiram após",

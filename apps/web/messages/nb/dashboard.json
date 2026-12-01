@@ -1385,7 +1385,8 @@
       "guide1": "En automatiseringsregel eller en KI-assistent forbereder en e-post.",
       "guide2": "Den venter her, og ingenting er sendt ennå.",
       "guide3": "En eier eller administrator godkjenner den, ellers utløper den.",
-      "configureInbox": "Sett opp en innboks"
+      "configureInbox": "Sett opp en innboks",
+      "cancel": "Avbryt"
     },
     "window": {
       "label": "Ventende sendinger utløper etter",

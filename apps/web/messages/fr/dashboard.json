@@ -1385,7 +1385,8 @@
       "guide1": "Une règle d'automatisation ou un assistant IA prépare un e-mail.",
       "guide2": "Il attend ici, et rien n'est encore envoyé.",
       "guide3": "Un propriétaire ou un administrateur l'approuve, sinon il expire.",
-      "configureInbox": "Configurer une boîte"
+      "configureInbox": "Configurer une boîte",
+      "cancel": "Annuler"
     },
     "window": {
       "label": "Les envois retenus expirent après",

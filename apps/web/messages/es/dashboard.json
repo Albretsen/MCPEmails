@@ -1385,7 +1385,8 @@
       "guide1": "Una regla de automatización o un asistente de IA prepara un correo.",
       "guide2": "Espera aquí y todavía no se envía nada.",
       "guide3": "Un propietario o administrador lo aprueba, o caduca.",
-      "configureInbox": "Configurar una bandeja"
+      "configureInbox": "Configurar una bandeja",
+      "cancel": "Cancelar"
     },
     "window": {
       "label": "Los envíos retenidos caducan tras",
