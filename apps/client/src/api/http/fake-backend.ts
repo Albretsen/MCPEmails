@@ -38,6 +38,7 @@ interface WireError {
   code: string;
   message: string;
   retryable: boolean;
+  tool_code?: string;
 }
 
 interface Failure {
