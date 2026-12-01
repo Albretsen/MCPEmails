@@ -14,7 +14,7 @@
         "Choose Save signature. This saves the review setting too."
       ],
       "body": [
-        "In both review modes nothing is delivered until a workspace owner or admin approves it in a signed-in browser. Send immediately turns review off."
+        "In both review modes nothing is delivered until it is approved in a signed-in browser: by an owner or admin for a company mailbox, or by you for your own private one. Send immediately turns review off."
       ],
       "links": [
         {
@@ -26,7 +26,7 @@
     {
       "id": "approve-held-send",
       "title": "Approve or reject a held send",
-      "summary": "Held sends wait under Approvals. An owner or admin approves or rejects them there.",
+      "summary": "Held sends wait under Approvals. An owner or admin decides company mailboxes; you decide your own private ones.",
       "keywords": "approvals pending send approve reject held email waiting review expired 24 hours owner admin",
       "steps": [
         "Go to Approvals.",
@@ -34,7 +34,50 @@
         "Or select Reject, then Reject request. Nothing is sent."
       ],
       "body": [
-        "A request nobody decides within 24 hours expires and is never sent. Ask your assistant to prepare it again if you still want it."
+        "A request nobody decides within 24 hours expires and is never sent. Ask your assistant to prepare it again if you still want it.",
+        "A send held on a private mailbox goes only to the person who connected it."
+      ],
+      "links": [
+        {
+          "label": "Approvals",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "approve-from-email-or-slack",
+      "title": "Approve held sends from email or Slack",
+      "summary": "The people who can decide a held send get an email with Approve and Reject. Deciding still needs a sign-in.",
+      "keywords": "approve email slack link button held send notification webhook channel phone reject",
+      "steps": [
+        "About a minute after a send is held, you get an email with Approve and Reject.",
+        "Press one. MCPEmails opens the send. Sign in if asked.",
+        "Check it, then press Approve & send or Reject to confirm.",
+        "For Slack: on Approvals, under Slack, paste the Slack incoming webhook URL and choose Connect.",
+        "How to get a webhook URL, on the same card, shows how to make one."
+      ],
+      "body": [
+        "Each link works once and expires with the send. Sends from private mailboxes are never posted to Slack."
+      ],
+      "links": [
+        {
+          "label": "Approvals",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "recipient-hold",
+      "title": "Hold one message sent to many recipients",
+      "summary": "Owners and admins choose when copies of one identical message wait for approval.",
+      "keywords": "recipients hold many recipients bcc mass send newsletter approval fan-out identical message raise",
+      "steps": [
+        "Open Approvals.",
+        "Find Hold identical messages sent to more than N recipients in an hour.",
+        "Enter a new number and choose Save. Only an owner or admin can change it."
+      ],
+      "body": [
+        "Copies past that number wait under Approvals. Other email sends normally."
       ],
       "links": [
         {

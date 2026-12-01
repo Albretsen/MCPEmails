@@ -14,7 +14,7 @@
         "Velg Lagre signatur. Det lagrer også gjennomgangsinnstillingen."
       ],
       "body": [
-        "I begge gjennomgangsmodusene leveres ingenting før en eier eller administrator av arbeidsområdet godkjenner i en innlogget nettleser. Send umiddelbart slår gjennomgang av."
+        "I begge gjennomgangsmodusene leveres ingenting før det er godkjent i en innlogget nettleser: av en eier eller administrator for en firmapostkasse, eller av deg for din egen private. Send umiddelbart slår gjennomgang av."
       ],
       "links": [
         {
@@ -26,15 +26,58 @@
     {
       "id": "approve-held-send",
       "title": "Godkjenn eller avvis en tilbakeholdt sending",
-      "summary": "Tilbakeholdte sendinger venter under Godkjenninger. En eier eller administrator godkjenner eller avviser dem der.",
+      "summary": "Tilbakeholdte sendinger venter under Godkjenninger. En eier eller administrator avgjør firmapostkasser; du avgjør dine egne private.",
       "keywords": "godkjenninger ventende sending godkjenn avvis tilbakeholdt e-post venter gjennomgang utløpt 24 timer eier administrator approvals",
       "steps": [
         "Gå til Godkjenninger.",
-        "Velg Review & approve, så Godkjenn og send.",
-        "Eller velg Reject, så Reject request. Ingenting sendes."
+        "Velg Se over og godkjenn, så Godkjenn og send.",
+        "Eller velg Avvis, så Avvis forespørselen. Ingenting sendes."
       ],
       "body": [
-        "En forespørsel ingen tar stilling til innen 24 timer, utløper og sendes aldri. Be assistenten forberede den på nytt hvis du fortsatt vil sende den."
+        "En forespørsel ingen tar stilling til innen 24 timer, utløper og sendes aldri. Be assistenten forberede den på nytt hvis du fortsatt vil sende den.",
+        "En sending som holdes tilbake fra en privat postkasse, går bare til den som koblet den til."
+      ],
+      "links": [
+        {
+          "label": "Godkjenninger",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "approve-from-email-or-slack",
+      "title": "Godkjenn tilbakeholdte sendinger fra e-post eller Slack",
+      "summary": "De som kan avgjøre en tilbakeholdt sending, får en e-post med Approve og Reject. Å avgjøre krever fortsatt innlogging.",
+      "keywords": "godkjenn e-post slack lenke knapp tilbakeholdt sending varsel webhook kanal mobil avvis",
+      "steps": [
+        "Omtrent et minutt etter at en sending holdes tilbake, får du en e-post med Approve og Reject.",
+        "Trykk på en av dem. MCPEmails åpner sendingen. Logg inn hvis du blir bedt om det.",
+        "Sjekk den, og trykk Godkjenn og send eller Avvis for å bekrefte.",
+        "For Slack: på Godkjenninger, under Slack, limer du inn URL for innkommende Slack-webhook og velger Koble til.",
+        "Slik får du en webhook-URL, på samme kort, viser hvordan du lager en."
+      ],
+      "body": [
+        "Hver lenke virker én gang og utløper med sendingen. Sendinger fra private postkasser legges aldri ut i Slack."
+      ],
+      "links": [
+        {
+          "label": "Godkjenninger",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "recipient-hold",
+      "title": "Stopp én melding sendt til mange mottakere",
+      "summary": "Eiere og administratorer velger når kopier av én lik melding skal vente på godkjenning.",
+      "keywords": "mottakere stopp mange mottakere bcc massesending nyhetsbrev godkjenning like meldinger øk",
+      "steps": [
+        "Åpne Godkjenninger.",
+        "Finn Stopp like meldinger sendt til flere enn N mottakere i løpet av en time.",
+        "Skriv inn et nytt tall og velg Lagre. Bare en eier eller administrator kan endre det."
+      ],
+      "body": [
+        "Kopier utover det tallet venter under Godkjenninger. All annen e-post sendes som vanlig."
       ],
       "links": [
         {

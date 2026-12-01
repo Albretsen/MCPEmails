@@ -9,6 +9,10 @@
 //                          authorize.customize, authorize.allowAccess,
 //                          authorize.preset.full); ChatGPT opening on Full access
 //                          is src/lib/oauth/consent-presets.ts
+//   can read / can     supabase/functions/mcp-server/mailbox-access.ts
+//     send on company  (READ_LEVEL_OPERATIONS, mailbox_read_only); labels
+//     mailboxes        messages/<locale>/dashboard.json members.access.*;
+//                      "Read only" is apps/client/src/state/permissions.ts
 //   scope check            supabase/functions/mcp-server/index.ts (tools/call,
 //                          before dispatchExecutor)
 //   EXAMINE                supabase/functions/mcp-server/imap-read-only.ts
@@ -81,6 +85,17 @@ const en = {
         'Messages are fetched with `BODY.PEEK`, so reading a message never marks it as read. This holds for every connection, not only read-only ones.',
         'The reading tool never changes your mailbox. Its old `mark_as_read` option was removed; marking as read is a separate action that needs the `manage:folders` permission.',
         'AI clients that sign in with OAuth see the full tool list, so they can ask you for more access. Those calls still fail until you grant it.',
+      ],
+    },
+    {
+      id: 'team',
+      h: 'Read-only access to a company mailbox',
+      items: [
+        'On Business, an owner or admin gives each person **Can read** or **Can send** on a company mailbox, on the Members page. It applies to everything that person uses: their AI clients, their API keys and the web client.',
+        '**Can read** covers reading, searching, downloading attachments and writing drafts. A draft sends nothing, so unlike a read-only connection, drafting is allowed. Sending, replying, forwarding, moving, flagging, deleting, folders, scheduling and automations need **Can send**.',
+        'A call that needs more is refused before we contact the mail server, with `mailbox_read_only`, and nothing is sent or changed. The web client marks the mailbox **Read only**.',
+        'A connection\'s own permissions can narrow this further, never widen it.',
+        'A personal mailbox is private to the person who connected it. The workspace owner and admins cannot open it or give anyone access to it.',
       ],
     },
     {
@@ -159,6 +174,17 @@ const nb = {
       ],
     },
     {
+      id: 'team',
+      h: 'Lesetilgang til en firmapostkasse',
+      items: [
+        'På Business gir en eier eller administrator hver person **Kan lese** eller **Kan sende** på en firmapostkasse, på Medlemmer-siden. Det gjelder alt personen bruker: AI-klientene, API-nøklene og webklienten.',
+        '**Kan lese** dekker lesing, søk, nedlasting av vedlegg og utkast. Et utkast sender ingenting, så i motsetning til en skrivebeskyttet tilkobling er utkast tillatt. Sending, svar, videresending, flytting, flagging, sletting, mapper, planlegging og automatiseringer krever **Kan sende**.',
+        'Et kall som krever mer, avvises før vi kontakter e-postserveren, med `mailbox_read_only`, og ingenting sendes eller endres. Webklienten merker postkassen **Read only**.',
+        'Tilkoblingens egne tillatelser kan begrense dette ytterligere, aldri utvide det.',
+        'En personlig postkasse er privat for den som koblet den til. Eieren av arbeidsområdet og administratorene kan ikke åpne den eller gi noen tilgang til den.',
+      ],
+    },
+    {
       id: 'connect',
       h: 'Hva som skjer når du kobler til',
       items: [
@@ -231,6 +257,17 @@ const es = {
         'Los mensajes se obtienen con `BODY.PEEK`, así que leer un mensaje nunca lo marca como leído. Esto vale para todas las conexiones, no solo las de solo lectura.',
         'La herramienta de lectura nunca cambia tu buzón. Su antigua opción `mark_as_read` se eliminó; marcar como leído es una acción aparte que requiere el permiso `manage:folders`.',
         'Los clientes de IA que inician sesión con OAuth ven la lista completa de herramientas, para poder pedirte más acceso. Esas llamadas siguen fallando hasta que lo concedas.',
+      ],
+    },
+    {
+      id: 'team',
+      h: 'Acceso de solo lectura a un buzón de empresa',
+      items: [
+        'En Business, un propietario o administrador da a cada persona **Puede leer** o **Puede enviar** en un buzón de empresa, en la página Miembros. Se aplica a todo lo que esa persona usa: sus clientes de IA, sus claves de API y el cliente web.',
+        '**Puede leer** cubre leer, buscar, descargar adjuntos y escribir borradores. Un borrador no envía nada, así que, a diferencia de una conexión de solo lectura, los borradores están permitidos. Enviar, responder, reenviar, mover, marcar, eliminar, carpetas, programar y automatizaciones requieren **Puede enviar**.',
+        'Una llamada que necesita más se rechaza antes de contactar con el servidor de correo, con `mailbox_read_only`, y no se envía ni se cambia nada. El cliente web marca el buzón como **Read only**.',
+        'Los permisos propios de una conexión pueden reducir esto, nunca ampliarlo.',
+        'Un buzón personal es privado para quien lo conectó. El propietario del espacio de trabajo y los administradores no pueden abrirlo ni dar acceso a nadie.',
       ],
     },
     {
@@ -309,6 +346,17 @@ const fr = {
       ],
     },
     {
+      id: 'team',
+      h: 'Accès en lecture à une boîte d\'entreprise',
+      items: [
+        'Avec Business, un propriétaire ou un administrateur donne à chaque personne **Peut lire** ou **Peut envoyer** sur une boîte d\'entreprise, depuis la page Membres. Cela s\'applique à tout ce que la personne utilise : ses clients IA, ses clés API et le client web.',
+        '**Peut lire** couvre la lecture, la recherche, le téléchargement des pièces jointes et les brouillons. Un brouillon n\'envoie rien : contrairement à une connexion en lecture seule, les brouillons sont donc permis. Envoyer, répondre, transférer, déplacer, marquer, supprimer, gérer les dossiers, programmer et automatiser demandent **Peut envoyer**.',
+        'Un appel qui demande plus est refusé avant que nous contactions le serveur de messagerie, avec `mailbox_read_only`, et rien n\'est envoyé ni modifié. Le client web affiche la boîte comme **Read only**.',
+        'Les autorisations propres à une connexion peuvent restreindre cet accès, jamais l\'élargir.',
+        'Une boîte personnelle reste privée pour la personne qui l\'a connectée. Le propriétaire de l\'espace de travail et les administrateurs ne peuvent ni l\'ouvrir ni y donner accès.',
+      ],
+    },
+    {
       id: 'connect',
       h: 'Ce qui se passe à la connexion',
       items: [
@@ -380,6 +428,17 @@ const zh = {
         '邮件内容通过 `BODY.PEEK` 获取，因此读取邮件永远不会把它标为已读。这适用于所有连接，而不仅是只读连接。',
         '读取工具从不更改您的邮箱。它旧的 `mark_as_read` 选项已被移除；标为已读是单独的操作，需要 `manage:folders` 权限。',
         '通过 OAuth 登录的 AI 客户端会看到完整的工具列表，以便向您申请更多权限。在您授予之前，这些调用仍会失败。',
+      ],
+    },
+    {
+      id: 'team',
+      h: '公司邮箱的只读访问',
+      items: [
+        '在 Business 套餐中，所有者或管理员可以在“成员”页面为每个人设置公司邮箱的 **Can read** 或 **Can send**。这适用于此人使用的一切：其 AI 客户端、API 密钥和网页客户端。',
+        '**Can read** 包括阅读、搜索、下载附件和撰写草稿。草稿不会发送任何内容，因此与只读连接不同，可以写草稿。发送、回复、转发、移动、标记、删除、文件夹、定时发送和自动化都需要 **Can send**。',
+        '需要更高权限的调用会在我们联系邮件服务器之前被拒绝，返回 `mailbox_read_only`，不会发送或更改任何内容。网页客户端会将该邮箱标为 **Read only**。',
+        '连接自身的权限只能进一步缩小此访问，不能扩大。',
+        '个人邮箱仅对连接它的人可见。工作区所有者和管理员无法打开它，也无法让任何人访问它。',
       ],
     },
     {
@@ -458,6 +517,17 @@ const de = {
       ],
     },
     {
+      id: 'team',
+      h: 'Lesezugriff auf ein Firmenpostfach',
+      items: [
+        'Bei Business gibt ein Inhaber oder Admin jeder Person auf der Seite Mitglieder **Kann lesen** oder **Kann senden** für ein Firmenpostfach. Das gilt für alles, was diese Person nutzt: ihre KI-Clients, ihre API-Schlüssel und den Web-Client.',
+        '**Kann lesen** umfasst Lesen, Suchen, das Herunterladen von Anhängen und Entwürfe. Ein Entwurf sendet nichts, deshalb sind Entwürfe anders als bei einer schreibgeschützten Verbindung erlaubt. Senden, Antworten, Weiterleiten, Verschieben, Markieren, Löschen, Ordner, geplantes Senden und Automatisierungen brauchen **Kann senden**.',
+        'Ein Aufruf, der mehr braucht, wird abgelehnt, bevor wir den Mailserver kontaktieren, mit `mailbox_read_only`, und nichts wird gesendet oder geändert. Der Web-Client kennzeichnet das Postfach mit **Read only**.',
+        'Die eigenen Berechtigungen einer Verbindung können das weiter einschränken, nie erweitern.',
+        'Ein persönliches Postfach ist privat für die Person, die es verbunden hat. Inhaber und Admins des Workspace können es nicht öffnen und niemandem Zugriff darauf geben.',
+      ],
+    },
+    {
       id: 'connect',
       h: 'Was beim Verbinden passiert',
       items: [
@@ -530,6 +600,17 @@ const pt = {
         'As mensagens são buscadas com `BODY.PEEK`, então ler uma mensagem nunca a marca como lida. Isso vale para todas as conexões, não só as somente leitura.',
         'A ferramenta de leitura nunca altera sua caixa de correio. A antiga opção `mark_as_read` foi removida; marcar como lido é uma ação separada que exige a permissão `manage:folders`.',
         'Clientes de IA que entram com OAuth veem a lista completa de ferramentas, para poderem pedir mais acesso a você. Essas chamadas continuam falhando até você conceder o acesso.',
+      ],
+    },
+    {
+      id: 'team',
+      h: 'Acesso somente leitura a uma caixa da empresa',
+      items: [
+        'No Business, um proprietário ou administrador dá a cada pessoa **Pode ler** ou **Pode enviar** em uma caixa da empresa, na página Membros. Isso vale para tudo o que essa pessoa usa: seus clientes de IA, suas chaves de API e o cliente web.',
+        '**Pode ler** cobre ler, pesquisar, baixar anexos e escrever rascunhos. Um rascunho não envia nada, então, ao contrário de uma conexão somente leitura, rascunhos são permitidos. Enviar, responder, encaminhar, mover, sinalizar, excluir, pastas, agendamento e automações exigem **Pode enviar**.',
+        'Uma chamada que precisa de mais é recusada antes de contatarmos o servidor de e-mail, com `mailbox_read_only`, e nada é enviado ou alterado. O cliente web marca a caixa como **Read only**.',
+        'As permissões próprias de uma conexão podem restringir isso, nunca ampliar.',
+        'Uma caixa pessoal é privada para quem a conectou. O proprietário do espaço de trabalho e os administradores não podem abri-la nem dar acesso a ninguém.',
       ],
     },
     {
@@ -608,6 +689,17 @@ const ja = {
       ],
     },
     {
+      id: 'team',
+      h: '会社のメールボックスへの閲覧のみのアクセス',
+      items: [
+        'Business では、オーナーまたは管理者が「メンバー」ページで、会社のメールボックスごとに各メンバーへ **閲覧可** または **送信可** を設定します。これはその人が使うすべてに適用されます。AI クライアント、API キー、Web クライアントです。',
+        '**閲覧可** でできるのは、閲覧、検索、添付ファイルのダウンロード、下書きの作成です。下書きは何も送信しないため、閲覧のみの接続とは違い、下書きは許可されます。送信、返信、転送、移動、フラグ、削除、フォルダー、予約送信、自動化には **送信可** が必要です。',
+        'それ以上の権限が必要な呼び出しは、メールサーバーに接続する前に `mailbox_read_only` で拒否され、何も送信も変更もされません。Web クライアントではそのメールボックスに **Read only** と表示されます。',
+        '接続自体の権限でさらに絞ることはできますが、広げることはできません。',
+        '個人のメールボックスは、接続した本人だけのものです。ワークスペースのオーナーや管理者も開けず、誰かにアクセスを与えることもできません。',
+      ],
+    },
+    {
       id: 'connect',
       h: '接続時に行われること',
       items: [
@@ -680,6 +772,17 @@ const it = {
         'I messaggi vengono letti con `BODY.PEEK`, quindi leggere un messaggio non lo segna mai come letto. Vale per tutti i collegamenti, non solo per quelli in sola lettura.',
         'Lo strumento di lettura non modifica mai la tua casella. La sua vecchia opzione `mark_as_read` è stata rimossa: segnare come letto è un\'azione separata che richiede il permesso `manage:folders`.',
         'I client AI che accedono con OAuth vedono l\'elenco completo degli strumenti, così possono chiederti altri permessi. Quelle chiamate continuano a fallire finché non li concedi.',
+      ],
+    },
+    {
+      id: 'team',
+      h: 'Accesso in sola lettura a una casella aziendale',
+      items: [
+        'Con Business, un proprietario o un amministratore assegna a ogni persona **Può leggere** o **Può inviare** su una casella aziendale, dalla pagina Membri. Vale per tutto ciò che quella persona usa: i suoi client AI, le sue chiavi API e il client web.',
+        '**Può leggere** comprende lettura, ricerca, download degli allegati e bozze. Una bozza non invia nulla, quindi, a differenza di una connessione in sola lettura, le bozze sono consentite. Inviare, rispondere, inoltrare, spostare, contrassegnare, eliminare, cartelle, invii programmati e automazioni richiedono **Può inviare**.',
+        'Una chiamata che richiede di più viene rifiutata prima di contattare il server di posta, con `mailbox_read_only`, e nulla viene inviato o modificato. Il client web segna la casella come **Read only**.',
+        'I permessi della connessione possono restringere questo accesso, mai ampliarlo.',
+        'Una casella personale è privata per chi l\'ha collegata. Il proprietario del workspace e gli amministratori non possono aprirla né dare accesso a nessuno.',
       ],
     },
     {

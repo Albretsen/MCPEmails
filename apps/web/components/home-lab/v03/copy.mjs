@@ -215,7 +215,7 @@ export const teams = {
     h: 'One workspace for the company',
     p: [
       'Connect each shared address once and the whole team reaches all of them through the same connector. An assistant can list the mailboxes, pick the right one for each request, and move between support@ and a personal address in one conversation.',
-      'Everyone gets a role, viewer, member or admin, and several workspaces can sit on one subscription, one per company or client.',
+      'Everyone keeps their own mailboxes private, you choose who can read or send from each company mailbox, and several workspaces can sit on one subscription, one per company or client.',
     ],
     seat:
       'Business is billed per person who connects a mailbox. Each person keeps their own mailboxes private, the shared addresses belong to the company, and anyone without a mailbox of their own is free, whatever their role.',

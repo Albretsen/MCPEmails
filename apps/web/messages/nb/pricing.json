@@ -75,7 +75,7 @@
       "features": [
         "Alt i Pro",
         "10 postkasser inkludert, $3 i måneden for hver ekstra",
-        "Ubegrenset antall medlemmer med roller, uten ekstra kostnad",
+        "Ubegrenset antall medlemmer uten ekstra kostnad, hver med private postkasser",
         "Administratorer godkjenner sendinger som venter",
         "Flere arbeidsområder på ett abonnement, ett per firma eller kunde",
         "Webhooks for ny e-post"
@@ -138,7 +138,7 @@
         "label": "Analyse og sikkerhet",
         "rows": {
           "dashboard": "Dashbord for bruksanalyse",
-          "roles": "Medlemmer med roller (leser, medlem, administrator)",
+          "roles": "Del en postkasse med utvalgte personer: kan lese eller kan sende",
           "adminApprovals": "Administratorer godkjenner sendinger som venter",
           "workspaces": "Flere arbeidsområder på ett abonnement",
           "history": "Analysehistorikk"
@@ -205,7 +205,7 @@
       },
       {
         "q": "Hva er forskjellen mellom Personal, Pro og Business?",
-        "a": "Personal er én bruker med tre tilkoblede innbokser, et tak på 120 forespørsler per minutt, 90 dager analysehistorikk og prioritert e-poststøtte. Pro er fortsatt én bruker og én innlogging, med opptil 10 tilkoblede postkasser, så én person kan håndtere postkassene et firma har (salg, faktura, support, post@). I tillegg kommer et tak på 300 forespørsler per minutt, to års analysehistorikk i stedet for 90 dager, og prioritert e-poststøtte. Pro jobber også videre når chatten er lukket: oppfølgingspåminnelser på e-post du har sendt, utsettelse, en daglig morgenoppsummering i innboksen, ett søk i alle tilkoblede innbokser og instruksjoner til AI-en per innboks. Business er for flere postkasser eller flere folk: 10 postkasser inkludert og $3 i måneden for hver ekstra, ubegrenset antall medlemmer med roller (leser, medlem, administrator) uten ekstra kostnad, administratorer som godkjenner sendinger som venter, flere arbeidsområder på ett abonnement og et tak på 1 000 forespørsler per minutt. Alt i Pro er inkludert."
+        "a": "Personal er én bruker med tre tilkoblede innbokser, et tak på 120 forespørsler per minutt, 90 dager analysehistorikk og prioritert e-poststøtte. Pro er fortsatt én bruker og én innlogging, med opptil 10 tilkoblede postkasser, så én person kan håndtere postkassene et firma har (salg, faktura, support, post@). I tillegg kommer et tak på 300 forespørsler per minutt, to års analysehistorikk i stedet for 90 dager, og prioritert e-poststøtte. Pro jobber også videre når chatten er lukket: oppfølgingspåminnelser på e-post du har sendt, utsettelse, en daglig morgenoppsummering i innboksen, ett søk i alle tilkoblede innbokser og instruksjoner til AI-en per innboks. Business er for flere postkasser eller flere folk: 10 postkasser inkludert og $3 i måneden for hver ekstra, ubegrenset antall medlemmer uten ekstra kostnad, private postkasser for hver person og firmapostkasser delt med utvalgte personer som kan lese eller kan sende, administratorer som godkjenner sendinger som venter, flere arbeidsområder på ett abonnement og et tak på 1 000 forespørsler per minutt. Alt i Pro er inkludert."
       },
       {
         "q": "Vi er et firma med flere postkasser. Hvilken plan trenger vi?",
