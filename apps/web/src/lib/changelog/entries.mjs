@@ -45,6 +45,13 @@ export const ENTRIES = [
   {
     date: '2026-12-01',
     kind: 'fixed',
+    title: 'Scheduled replies stay in the original thread',
+    body:
+      "A reply scheduled for later now lands in the same conversation as the message it answers, on Gmail and IMAP mailboxes. Before, a scheduled reply arrived as a new thread in the recipient's inbox.",
+  },
+  {
+    date: '2026-12-01',
+    kind: 'fixed',
     title: 'IONOS Hosted Exchange mailboxes read reliably',
     body:
       "Mailboxes on IONOS Hosted Exchange now list, search and send every time. Before, mailboxes on IONOS's US servers failed every read with 'unexpected end of file', and EU and UK mailboxes failed some of the time.",
