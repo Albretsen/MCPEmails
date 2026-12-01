@@ -14,7 +14,9 @@ const {
   composeRequestEmail,
   dispatchApprovalRequests,
   slackAllowed,
+  withholdContent,
 } = await import('./request-notices.ts');
+const { approvalAccess } = await import('./access.ts');
 const { checkLink, hashLinkToken, isLinkTokenShape, linkPath, newLinkToken } = await import('./request-links.ts');
 const { isSlackWebhookUrl, maskSlackWebhook, slackRequestMessage } = await import('./slack.ts');
 
@@ -63,7 +65,7 @@ test('a private mailbox: its owner alone, never the admins', () => {
 });
 
 test('a private mailbox with no owner asks nobody', () => {
-  assert.equal(approverFilter({ id: 'a', workspace_id: 'w', status: 'pending', expires_at: null, hold_reason: null, inbox: { visibility: 'private', owner_user_id: null } }), null);
+  assert.equal(approverFilter({ id: 'a', workspace_id: 'w', status: 'pending', expires_at: null, hold_reason: null, inbox_id: 'i', inbox: { visibility: 'private', owner_user_id: null, everyone_access: null } }), null);
 });
 
 test('a recipient-rule hold on a personal mailbox still goes to its owner alone (MCPE-4)', () => {
@@ -72,10 +74,31 @@ test('a recipient-rule hold on a personal mailbox still goes to its owner alone 
   assert.equal(slackAllowed(held), false);
 });
 
-test('a company mailbox: owners and admins, and Slack', () => {
-  const held: any = { id: 'a', workspace_id: 'w', status: 'pending', expires_at: null, hold_reason: null, inbox: { visibility: 'company', owner_user_id: 'x' } };
+test('a company mailbox shared with everyone: owners and admins, and Slack', () => {
+  const held: any = { id: 'a', workspace_id: 'w', status: 'pending', expires_at: null, hold_reason: null, inbox: { visibility: 'company', owner_user_id: 'x', everyone_access: 'send' } };
   assert.deepEqual(approverFilter(held), { roles: ['owner', 'admin'] });
   assert.equal(slackAllowed(held), true);
+  assert.equal(slackAllowed({ ...held, inbox: { ...held.inbox, everyone_access: 'read' } }), true, 'everyone can read: the channel may see it');
+});
+
+test('a company mailbox shared with chosen people never goes to Slack', () => {
+  const held: any = { id: 'a', workspace_id: 'w', status: 'pending', expires_at: null, hold_reason: null, inbox: { visibility: 'company', owner_user_id: 'x', everyone_access: null } };
+  assert.deepEqual(approverFilter(held), { roles: ['owner', 'admin'] });
+  assert.equal(slackAllowed(held), false);
+  assert.equal(slackAllowed({ ...held, inbox: { visibility: 'company', owner_user_id: 'x' } }), false, 'an unknown level fails closed');
+});
+
+test('a send with no mailbox may go to Slack (role rule only)', () => {
+  assert.equal(slackAllowed({ id: 'a', workspace_id: 'w', status: 'pending', expires_at: null, hold_reason: null, inbox_id: null, inbox: null }), true);
+});
+
+test('the Slack link page shows an owner or admin outside a chosen-people mailbox metadata only', () => {
+  const chosen = { visibility: 'company', owner_user_id: 'u-x', everyone_access: null } as any;
+  for (const role of ['owner', 'admin']) {
+    assert.deepEqual(approvalAccess(role, 'u-o', chosen, null, false), { hidden: false, redacted: true, canDecide: true });
+  }
+  assert.deepEqual(approvalAccess('member', 'u-m', chosen, null, false), { hidden: true, redacted: false, canDecide: false });
+  assert.deepEqual(approvalAccess('admin', 'u-a', chosen, null, true), { hidden: false, redacted: false, canDecide: true });
 });
 
 // --- links -----------------------------------------------------------------
@@ -132,7 +155,7 @@ test('a redacted view stays redacted in the email', () => {
     'u',
   );
   assert.equal(/Subject:/.test(email.text), false);
-  assert.match(email.text, /private mailbox/);
+  assert.match(email.text, /only to people who can send from this mailbox/);
 });
 
 test('a long body is clipped and says so', () => {
@@ -183,6 +206,8 @@ function fakeStore(opts: {
   members: Array<{ userId: string; role: string }>;
   reviews?: Record<string, any>;
   webhook?: string | null;
+  /** Who can send from the mailbox; everyone when absent. */
+  senders?: string[];
 }) {
   const minted: any[] = [];
   const events: any[] = [];
@@ -194,6 +219,7 @@ function fakeStore(opts: {
         .filter((m) => (!filter.userIds || filter.userIds.includes(m.userId)) && (!filter.roles || filter.roles.includes(m.role)))
         .map((m) => ({ userId: m.userId, email: `${m.userId}@example.com`, unsubscribeToken: `t-${m.userId}` })),
     review: async (_a: string, userId: string) => opts.reviews?.[userId] ?? model(),
+    canSend: async (_i: string, userId: string) => !opts.senders || opts.senders.includes(userId),
     mintLink: async (args: any) => {
       minted.push(args);
       return `${'A'.repeat(40)}${String(minted.length).padStart(3, '0')}`;
@@ -205,7 +231,7 @@ function fakeStore(opts: {
 }
 
 test('dispatch: a company mailbox emails each owner and admin with their own link, and posts once to Slack', async () => {
-  const held = { id: 'a-1', workspace_id: 'w', status: 'pending', expires_at: '2026-12-02T10:00:00.000Z', hold_reason: null, inbox: { visibility: 'company', owner_user_id: 'u-m' } };
+  const held = { id: 'a-1', workspace_id: 'w', status: 'pending', expires_at: '2026-12-02T10:00:00.000Z', hold_reason: null, inbox_id: 'inbox-1', inbox: { visibility: 'company', owner_user_id: 'u-m', everyone_access: 'send' } };
   const { store, minted, events } = fakeStore({
     held,
     members: [{ userId: 'u-o', role: 'owner' }, { userId: 'u-a', role: 'admin' }, { userId: 'u-m', role: 'member' }],
@@ -232,7 +258,7 @@ test('dispatch: a company mailbox emails each owner and admin with their own lin
 });
 
 test('dispatch: a private mailbox emails its owner only and posts nothing to Slack', async () => {
-  const held = { id: 'a-2', workspace_id: 'w', status: 'pending', expires_at: null, hold_reason: null, inbox: { visibility: 'private', owner_user_id: 'u-m' } };
+  const held = { id: 'a-2', workspace_id: 'w', status: 'pending', expires_at: null, hold_reason: null, inbox_id: 'inbox-2', inbox: { visibility: 'private', owner_user_id: 'u-m', everyone_access: null } };
   const { store, minted } = fakeStore({
     held,
     members: [{ userId: 'u-o', role: 'owner' }, { userId: 'u-m', role: 'member' }],
@@ -250,8 +276,56 @@ test('dispatch: a private mailbox emails its owner only and posts nothing to Sla
   assert.deepEqual(minted.map((m) => m.channel), ['email']);
 });
 
+test('dispatch: a chosen-people mailbox posts nothing to Slack; only people who can send get content', async () => {
+  const held = { id: 'a-5', workspace_id: 'w', status: 'pending', expires_at: null, hold_reason: null, inbox_id: 'inbox-5', inbox: { visibility: 'company', owner_user_id: 'x', everyone_access: null } };
+  const redacted = model({ subject: '', recipients: { to: [], cc: [], bcc: [], bcc_count: 0 }, body: { text: null, html: null, truncated: false, unavailable: 'withheld_private' } });
+  const { store, minted, events } = fakeStore({
+    held,
+    // u-o can send; u-r is an admin with read access (the page shows content,
+    // the email must not); u-n is an admin outside the mailbox (redacted page).
+    members: [{ userId: 'u-o', role: 'owner' }, { userId: 'u-r', role: 'admin' }, { userId: 'u-n', role: 'admin' }, { userId: 'u-m', role: 'member' }],
+    reviews: { 'u-n': redacted },
+    senders: ['u-o'],
+    webhook: 'https://hooks.slack.com/services/T000/B000/XXXXXXXXXXXX',
+  });
+  const sent: any[] = [];
+  let posted = 0;
+  const summary = await dispatchApprovalRequests(
+    store,
+    async (email) => { sent.push(email); return { ok: true, id: 'id' }; },
+    async () => { posted += 1; return { ok: true }; },
+  );
+  assert.equal(posted, 0, 'nothing reaches the channel');
+  assert.deepEqual(minted.map((m) => m.channel), ['email', 'email', 'email'], 'no Slack link is minted');
+  assert.equal(summary.slacked, 0);
+  assert.equal(events[0].payload.slack, 'none');
+  const byTo = Object.fromEntries(sent.map((s) => [s.to, s]));
+  assert.deepEqual(Object.keys(byTo).sort(), ['u-n@example.com', 'u-o@example.com', 'u-r@example.com']);
+  assert.match(byTo['u-o@example.com'].text, /buyer@example\.org/);
+  assert.match(byTo['u-o@example.com'].text, /Subject: Quote/);
+  for (const who of ['u-r@example.com', 'u-n@example.com']) {
+    const email = byTo[who];
+    assert.equal(email.text.includes('buyer@example.org'), false, `${who}: no recipients`);
+    assert.equal(/Subject:/.test(email.text), false, `${who}: no subject`);
+    assert.equal(email.text.includes('price is'), false, `${who}: no body`);
+    assert.equal(email.html.includes('price is'), false, `${who}: no body in the HTML`);
+    assert.match(email.text, /Approve: /, `${who}: may still decide`);
+  }
+});
+
+test('withholdContent keeps the decision, drops everything else', () => {
+  const out = withholdContent(model({ attachment_count: 2, attachments: [{ filename: 'a.pdf', mime_type: null, size_bytes: 1 }], reply_to: ['r@example.org'] }));
+  assert.deepEqual(out.recipients, { to: [], cc: [], bcc: [], bcc_count: 0 });
+  assert.equal(out.subject, '');
+  assert.equal(out.attachment_count, 0);
+  assert.deepEqual(out.attachments, []);
+  assert.deepEqual(out.reply_to, []);
+  assert.equal(out.body.unavailable, 'withheld_private');
+  assert.equal(out.canDecide, true);
+});
+
 test('dispatch: someone the review page would not let decide gets nothing', async () => {
-  const held = { id: 'a-3', workspace_id: 'w', status: 'pending', expires_at: null, hold_reason: null, inbox: { visibility: 'company', owner_user_id: 'x' } };
+  const held = { id: 'a-3', workspace_id: 'w', status: 'pending', expires_at: null, hold_reason: null, inbox_id: 'inbox-3', inbox: { visibility: 'company', owner_user_id: 'x', everyone_access: 'send' } };
   const { store } = fakeStore({
     held,
     members: [{ userId: 'u-o', role: 'owner' }, { userId: 'u-a', role: 'admin' }],
@@ -263,7 +337,7 @@ test('dispatch: someone the review page would not let decide gets nothing', asyn
 });
 
 test('dispatch: a send decided before the email went is skipped', async () => {
-  const held = { id: 'a-4', workspace_id: 'w', status: 'approved', expires_at: null, hold_reason: null, inbox: null };
+  const held = { id: 'a-4', workspace_id: 'w', status: 'approved', expires_at: null, hold_reason: null, inbox_id: null, inbox: null };
   const { store } = fakeStore({ held, members: [{ userId: 'u-o', role: 'owner' }] });
   const sent: any[] = [];
   const summary = await dispatchApprovalRequests(store, async (email) => { sent.push(email); return { ok: true, id: 'id' }; }, async () => ({ ok: true }));
