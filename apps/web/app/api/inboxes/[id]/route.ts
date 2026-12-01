@@ -16,10 +16,11 @@ import {
 import { normalizeSenderName } from '@/lib/inboxes/sender-name';
 import { CARD_LISTING_STALE } from '@/lib/mcp/card-listing';
 import {
-  canManageInboxes,
+  canManageMailbox,
   canManageWorkspace,
   fetchWorkspaceRole,
   insufficientRoleBody,
+  mailboxManageRefusal,
 } from '@/lib/workspace/roles';
 import type { Database } from '@/types/database.types';
 
@@ -89,26 +90,30 @@ export async function DELETE(
   //    (20261016160200); step 3 reads them with the service-role client.
   const { data: visibleInbox } = await supabase
     .from('inboxes')
-    .select('id, workspace_id, provider, imap_host')
+    .select('id, workspace_id, provider, imap_host, visibility, owner_user_id')
     .eq('id', inboxId)
     .is('deleted_at', null)
     .single();
 
-  // 2a. Someone else's private inbox is hidden from the RLS read above, but a
-  //     workspace owner or admin may still disconnect it (they manage seats;
-  //     they never read its settings). The row is read with the service role
-  //     and the caller's role is checked in ITS workspace; anyone else gets
-  //     the same 404 as a missing id.
+  // 2a. A COMPANY mailbox shared with chosen people the caller is not one of
+  //     is hidden from the RLS read above, but a workspace owner or admin
+  //     controls it and may still disconnect it (the Inboxes page lists it
+  //     for them). The row is read with the service role and the caller's
+  //     role is checked in ITS workspace. Someone else's PERSONAL mailbox is
+  //     never reachable this way: only the person who connected it may
+  //     disconnect it. Anyone else gets the same 404 as a missing id.
   let inbox = visibleInbox;
   if (!inbox) {
     const { data: hidden } = await createServiceRoleClient()
       .from('inboxes')
-      .select('id, workspace_id, provider, imap_host')
+      .select('id, workspace_id, provider, imap_host, visibility, owner_user_id')
       .eq('id', inboxId)
       .is('deleted_at', null)
       .maybeSingle();
-    const hiddenRole = hidden ? await fetchWorkspaceRole(supabase, hidden.workspace_id, user.id) : null;
-    if (hidden && canManageWorkspace(hiddenRole)) inbox = hidden;
+    const hiddenRole = hidden && hidden.visibility === 'company'
+      ? await fetchWorkspaceRole(supabase, hidden.workspace_id, user.id)
+      : null;
+    if (hidden && hidden.visibility === 'company' && canManageWorkspace(hiddenRole)) inbox = hidden;
   }
 
   if (!inbox) {
@@ -125,12 +130,12 @@ export async function DELETE(
   //     found", which is the answer of a route that never consulted role; a
   //     real id would have destroyed the connection). Viewers are read-only.
   //     See lib/workspace/roles.ts for where the inbox line is drawn and why.
+  //     Since per-mailbox access (20261201220000) the role alone is not
+  //     enough either: a company mailbox is disconnected by owner/admin only,
+  //     a personal one by the person who connected it (canManageMailbox).
   const callerRole = await fetchWorkspaceRole(supabase, workspaceId, user.id);
-  if (!canManageInboxes(callerRole)) {
-    return NextResponse.json(
-      insufficientRoleBody('Workspace viewers cannot disconnect an inbox.'),
-      { status: 403 },
-    );
+  if (!canManageMailbox(callerRole, inbox, user.id)) {
+    return NextResponse.json(mailboxManageRefusal(inbox), { status: 403 });
   }
 
   const service = createServiceRoleClient();
@@ -450,7 +455,7 @@ export async function PATCH(
   //    to the owner/admin-only review gate below.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: inbox, error: fetchError } = await selectTolerantly<any>(
-    ['id', 'workspace_id', 'send_approval_required', 'send_review_mode'],
+    ['id', 'workspace_id', 'visibility', 'owner_user_id', 'send_approval_required', 'send_review_mode'],
     PENDING_INBOX_COLUMNS,
     (columns) =>
       supabase
@@ -470,21 +475,19 @@ export async function PATCH(
   // 2b. Role gate. Two levels, because this handler writes two very different
   //     kinds of setting through one body:
   //
-  //     - Signature fields are operational, so any operator (owner, admin or
-  //       member) may edit them. A viewer may not: it is a write, and the
-  //       signature is appended to every message the workspace sends.
+  //     - Signature fields: whoever manages the mailbox (canManageMailbox:
+  //       owner/admin on a company mailbox, the owner of a personal one).
   //     - `send_review_mode` / `send_approval_required` govern the outbound
   //       APPROVAL GATE. Switching review off removes the human check on every
   //       send from this mailbox, and deciding an approval is owner/admin-only
   //       by design (see the SECURITY note in lib/approvals/decide.ts). A
   //       member who could turn review off could approve their own sends by
   //       abolishing approval, so that pair requires canManageWorkspace.
+  //     Per mailbox (canManageMailbox): a company mailbox's settings are
+  //     owner/admin only, a personal mailbox's are its owner's only.
   const callerRole = await fetchWorkspaceRole(supabase, workspaceId, user.id);
-  if (!canManageInboxes(callerRole)) {
-    return NextResponse.json(
-      insufficientRoleBody('Workspace viewers cannot change inbox settings.'),
-      { status: 403 },
-    );
+  if (!canManageMailbox(callerRole, inbox, user.id)) {
+    return NextResponse.json(mailboxManageRefusal(inbox), { status: 403 });
   }
   //
   //     "Touches" means CHANGES. The dashboard's signature form sends the

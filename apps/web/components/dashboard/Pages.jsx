@@ -47,7 +47,7 @@ import {
   ReachCell,
   RolesGuide,
 } from './MemberAccess';
-import { companyMailboxes } from './member-access.mjs';
+import { companyMailboxes, managesMailbox } from './member-access.mjs';
 import { WebhooksPanel } from './WebhooksPanel';
 import { FirstWeekChecklist } from './FirstWeekChecklist';
 import { HeardAboutCard } from './HeardAboutCard';
@@ -1790,6 +1790,18 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
   // callbacks; lib/workspace/roles.ts). The buttons are shown disabled with
   // the reason instead of failing on click.
   const canManage = userRole !== 'viewer';
+  // Disconnect, reconnect and settings are per mailbox (managesMailbox):
+  // owner and admin on a company mailbox, the person who connected it on a
+  // personal one. A member with "Can send" uses a company mailbox, but does
+  // not run it. Checking the connection stays open to every operator.
+  const canManageIb = (ib) => managesMailbox(ib, userRole, currentUserId);
+  const manageNoteFor = (ib) => (canManageIb(ib)
+    ? undefined
+    : !canManage
+      ? viewerNote
+      : ib?.visibility === 'private'
+        ? t('inboxes.personalOwnerOnlyNote')
+        : t('inboxes.companyAdminOnlyNote'));
   // Swapping which inbox is parked changes what the workspace can reach, so
   // it is owner/admin only, as the server's /api/inboxes/swap-parked checks.
   const canSwap = Boolean(onSwapParked) && (userRole === 'owner' || userRole === 'admin');
@@ -1820,7 +1832,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
   };
 
   const handleDisconnectRequest = (inbox) => {
-    if (!canManage) return;
+    if (!canManage || (!inbox.hiddenFromViewer && !canManageIb(inbox))) return;
     setConfirmInbox(inbox);
   };
 
@@ -2220,8 +2232,8 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                         variant="secondary"
                         size="sm"
                         icon="refresh"
-                        disabled={!canManage}
-                        title={canManage ? undefined : viewerNote}
+                        disabled={!canManageIb(ib)}
+                        title={manageNoteFor(ib)}
                         onClick={() => onReconnect(ib)}
                       >
                         {t('inboxes.reconnect')}
@@ -2240,17 +2252,17 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                         {""}
                       </Btn>
                     )}
-                    <Btn
-                      variant="ghost"
-                      size="sm"
-                      icon="trash"
-                      aria-label={t('inboxes.disconnectInbox')}
-                      disabled={!canManage}
-                      title={canManage ? undefined : viewerNote}
-                      onClick={() => handleDisconnectRequest(ib)}
-                    >
-                      {""}
-                    </Btn>
+                    {canManageIb(ib) ? (
+                      <Btn
+                        variant="ghost"
+                        size="sm"
+                        icon="trash"
+                        aria-label={t('inboxes.disconnectInbox')}
+                        onClick={() => handleDisconnectRequest(ib)}
+                      >
+                        {""}
+                      </Btn>
+                    ) : null}
                   </td>
                 </tr>
               ))}
@@ -2299,11 +2311,13 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                       <Btn variant="secondary" size="sm" onClick={() => setSwapInbox(ib)}>{t('inboxes.makeActive')}</Btn>
                     ) : null}
                     {canReconnect ? (
-                      <Btn variant="secondary" size="sm" icon="refresh" disabled={!canManage} title={canManage ? undefined : viewerNote} onClick={() => onReconnect(ib)}>{t('inboxes.reconnect')}</Btn>
+                      <Btn variant="secondary" size="sm" icon="refresh" disabled={!canManageIb(ib)} title={manageNoteFor(ib)} onClick={() => onReconnect(ib)}>{t('inboxes.reconnect')}</Btn>
                     ) : (
                       <Btn variant="ghost" size="sm" icon="refresh" className={checkingId === ib.id ? 'is-checking' : ''} disabled={!canManage || checkingId === ib.id} title={checkTitle} onClick={() => handleCheck(ib)}>{t('inboxes.checkConnection')}</Btn>
                     )}
-                    <Btn variant="ghost" size="sm" icon="trash" aria-label={t('inboxes.disconnectInbox')} disabled={!canManage} title={canManage ? undefined : viewerNote} onClick={() => handleDisconnectRequest(ib)}>{t('inboxes.detail.disconnect')}</Btn>
+                    {canManageIb(ib) ? (
+                      <Btn variant="ghost" size="sm" icon="trash" aria-label={t('inboxes.disconnectInbox')} onClick={() => handleDisconnectRequest(ib)}>{t('inboxes.detail.disconnect')}</Btn>
+                    ) : null}
                   </div>
                 </article>
               );
@@ -2384,7 +2398,9 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
           chatConfirmRolledOut={chatConfirmRolledOut}
           draftEditorWorkspaceHidden={draftEditorWorkspaceHidden}
           proFeatures={proFeatures}
-          canManageInbox={userRole !== 'viewer'}
+          canManageInbox={canManageIb(detailInboxLive)}
+          canCheck={canManage}
+          manageNote={canManage ? manageNoteFor(detailInboxLive) : null}
           // The review gate is owner/admin-only (lib/workspace/roles.ts).
           canManageReview={userRole !== 'viewer' && userRole !== 'member'}
           historyDays={historyDays}
@@ -3576,7 +3592,7 @@ function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageReview =
  *   - otherwise                         -> an editable checkbox
  */
 function DraftEditorInboxPreference({
-  inbox, rolledOut, workspaceHidden, canManage, onSave, t,
+  inbox, rolledOut, workspaceHidden, canManage, onSave, t, lockedNote = null,
 }) {
   const [saving, setSaving] = useState(false);
   const control = inboxDraftEditorControl({
@@ -3647,7 +3663,7 @@ function DraftEditorInboxPreference({
       )}
       {control.lockedBy === 'role' && (
         <div style={{ ...label, marginTop: 7, color: 'var(--fg-2)', lineHeight: 1.5 }}>
-          {t('inboxes.detail.draftEditor.viewerNote')}
+          {lockedNote || t('inboxes.detail.draftEditor.viewerNote')}
         </div>
       )}
     </div>
@@ -3870,7 +3886,7 @@ export function InboxAdvancedSection({ inbox, t, onConnectionChanged, proFeature
   );
 }
 
-function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDisconnect, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, canManageInbox = true, canManageReview = true, historyDays = 30, visibilityEditable = false, onVisibilityChanged = null }) {
+function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDisconnect, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, canManageInbox = true, canCheck = true, manageNote = null, canManageReview = true, historyDays = 30, visibilityEditable = false, onVisibilityChanged = null }) {
   const t = useTranslations('dashboard');
   if (!inbox) return null;
 
@@ -3996,6 +4012,7 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
             rolledOut={draftEditorRolledOut}
             workspaceHidden={draftEditorWorkspaceHidden}
             canManage={canManageInbox}
+            lockedNote={manageNote}
             onSave={onSaveDraftEditorHidden}
             t={t}
           />
@@ -4008,7 +4025,7 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
               </summary>
               <p>Set the sender name and signature, and choose where a prepared send waits for a human decision.</p>
               {!canManageInbox ? (
-                <p className="review-mode-note" role="note">{t('inboxes.viewerActionsNote')}</p>
+                <p className="review-mode-note" role="note">{manageNote || t('inboxes.viewerActionsNote')}</p>
               ) : null}
               {onSaveSenderName && <SenderNameEditor inbox={inbox} onSave={onSaveSenderName} t={t} readOnly={!canManageInbox} />}
               {/* IMAP inboxes that can send. Gmail's own Send As list comes
@@ -4021,25 +4038,25 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
           {canManageInbox && inboxAdvancedAvailable(inbox, proFeatures) && <InboxAdvancedSection inbox={inbox} t={t} onConnectionChanged={onConnectionChanged} proFeatures={proFeatures} />}
 
           {!canManageInbox ? (
-            <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-3)', textAlign: 'right' }}>
-              {t('inboxes.viewerActionsNote')}
+            <p data-testid="inbox-manage-note" style={{ margin: 0, fontSize: 12, color: 'var(--fg-3)', textAlign: 'right' }}>
+              {manageNote || t('inboxes.viewerActionsNote')}
             </p>
           ) : null}
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-            <Btn
-              variant="ghost"
-              icon="trash"
-              disabled={!canManageInbox}
-              title={canManageInbox ? undefined : t('inboxes.viewerActionsNote')}
-              onClick={() => onDisconnect(inbox)}
-            >
-              {t('inboxes.detail.disconnect')}
-            </Btn>
+            {canManageInbox ? (
+              <Btn
+                variant="ghost"
+                icon="trash"
+                onClick={() => onDisconnect(inbox)}
+              >
+                {t('inboxes.detail.disconnect')}
+              </Btn>
+            ) : null}
             <Btn
               variant="secondary"
               icon="refresh"
-              disabled={checking || !canManageInbox}
-              title={canManageInbox ? undefined : t('inboxes.viewerActionsNote')}
+              disabled={checking || !canCheck}
+              title={canCheck ? undefined : t('inboxes.viewerActionsNote')}
               onClick={() => onCheck(inbox)}
             >
               {t('inboxes.checkConnection')}
@@ -4048,7 +4065,7 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
               variant="primary"
               icon="refresh"
               disabled={!canManageInbox}
-              title={canManageInbox ? undefined : t('inboxes.viewerActionsNote')}
+              title={canManageInbox ? undefined : (manageNote || t('inboxes.viewerActionsNote'))}
               onClick={() => onReconnect(inbox)}
             >
               {t('inboxes.reconnect')}

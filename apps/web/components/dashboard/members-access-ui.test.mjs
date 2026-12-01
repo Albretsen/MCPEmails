@@ -29,7 +29,9 @@ import {
   accessPayload,
   companyMailboxes,
   effectiveAccess,
+  exceptionCount,
   isUsable,
+  managesMailbox,
   myReach,
   ownershipCandidates,
   personalTotal,
@@ -118,7 +120,7 @@ test('rules: my own view never lists someone else\'s personal mailbox, and shows
   assert.deepEqual(mine.shared.map((m) => [m.email, m.access]), [['support@example.com', 'read']]);
 });
 
-test('rules: only mailboxes someone can use are listed (not pending, not parked)', () => {
+test('rules: a pending company mailbox is listed and marked pending; a parked one is not listed', () => {
   const pending = { ...SUPPORT, id: 'ib-new', email: 'new@example.com', status: 'pending' };
   const parked = { ...SUPPORT, id: 'ib-park', email: 'parked@example.com', parked: true };
   const failing = { ...SUPPORT, id: 'ib-err', email: 'failing@example.com', status: 'error' };
@@ -127,10 +129,39 @@ test('rules: only mailboxes someone can use are listed (not pending, not parked)
   assert.equal(isUsable(failing), true, 'a failing login is still a connected mailbox');
   assert.equal(isUsable(null), false);
   const all = [...ACCESS, pending, parked, failing];
-  assert.deepEqual(companyMailboxes(all).map((m) => m.email), ['failing@example.com', 'info@example.com', 'support@example.com']);
-  assert.deepEqual(reachForMember(MEMBERS[1], all, COUNTS).company.map((m) => m.email), ['failing@example.com', 'info@example.com', 'support@example.com']);
-  const mine = myReach(KARI, [...INBOXES, { ...inbox('ib-kp', 'kari.pending@example.com', KARI, 'private'), status: 'pending' }], {});
+  const listed = companyMailboxes(all);
+  assert.deepEqual(listed.map((m) => m.email), ['failing@example.com', 'info@example.com', 'new@example.com', 'support@example.com']);
+  assert.deepEqual(listed.filter((m) => m.pending).map((m) => m.email), ['new@example.com']);
+  const kari = reachForMember(MEMBERS[1], all, COUNTS).company;
+  assert.deepEqual(kari.map((m) => [m.email, m.pending]), [['failing@example.com', false], ['info@example.com', false], ['new@example.com', true], ['support@example.com', false]]);
+  // The member's own view: a pending company mailbox they can read is listed
+  // (as on the Inboxes page); their own pending personal one is not yet.
+  const mine = myReach(KARI, [
+    ...INBOXES,
+    { ...inbox('ib-kp', 'kari.pending@example.com', KARI, 'private'), status: 'pending' },
+    { ...inbox('ib-sp', 'support2@example.com', ME, 'company'), status: 'pending' },
+  ], { 'ib-sp': 'read' });
   assert.deepEqual(mine.own, []);
+  assert.deepEqual(mine.shared.map((m) => [m.email, m.access, m.pending]), [['support@example.com', 'send', false], ['support2@example.com', 'read', true]]);
+});
+
+test('rules: exceptions are members whose own level differs from the everyone level', () => {
+  assert.equal(exceptionCount(SUPPORT, MEMBERS), 1, 'Vic only reads');
+  assert.equal(exceptionCount({ ...SUPPORT, grants: [{ userId: VIC, access: 'send' }] }, MEMBERS), 0, 'a row equal to everyone is no exception');
+  assert.equal(exceptionCount({ ...SUPPORT, grants: [{ userId: 'u-gone', access: 'read' }] }, MEMBERS), 0, 'only current members count');
+  assert.equal(exceptionCount(INFO, MEMBERS), 0, 'chosen people only has no exceptions');
+});
+
+test('rules: who manages a mailbox: company is owner/admin only, personal is its owner only', () => {
+  const company = { visibility: 'company', ownerUserId: KARI };
+  const kariOwn = { visibility: 'private', ownerUserId: KARI };
+  assert.equal(managesMailbox(company, 'owner', ME), true);
+  assert.equal(managesMailbox(company, 'admin', VIC), true);
+  assert.equal(managesMailbox(company, 'member', KARI), false, 'even the member who connected it');
+  assert.equal(managesMailbox(kariOwn, 'member', KARI), true);
+  assert.equal(managesMailbox(kariOwn, 'owner', ME), false);
+  assert.equal(managesMailbox(kariOwn, 'viewer', KARI), false);
+  assert.equal(managesMailbox(null, 'owner', ME), false);
 });
 
 test('rules: anyone but the owner can be made owner', () => {
@@ -158,12 +189,12 @@ test('rules: the save payload holds only what changed, and no row where the ever
 
 // ---------------------------------------------------------------- the page
 
-async function render(t, { userRole = 'owner', me = ME, inboxes = INBOXES, hiddenInboxes = HIDDEN, mailboxAccess = ACCESS, personalCounts = COUNTS, myInboxAccess = { 'ib-support': 'send', 'ib-ada': 'send' }, fetchImpl = null } = {}) {
+async function render(t, { route = 'members', userRole = 'owner', me = ME, inboxes = INBOXES, hiddenInboxes = HIDDEN, mailboxAccess = ACCESS, personalCounts = COUNTS, myInboxAccess = { 'ib-support': 'send', 'ib-ada': 'send' }, fetchImpl = null } = {}) {
   const previousFetch = globalThis.fetch;
   globalThis.fetch = fetchImpl ?? (async () => ({ ok: true, status: 200, json: async () => ({}) }));
   const view = await mount(createElement(AppLocaleProvider, null,
     createElement(DashboardApp, {
-      initialRoute: 'members',
+      initialRoute: route,
       user: { displayName: 'Me', email: 'me@example.com', initials: 'M', id: me },
       workspace: { id: WS, slug: 'acme', plan: 'pro', compedScale: null, displayName: 'Acme', isOwner: userRole === 'owner', draftEditorEnabled: false, draftEditorHidden: false, hiddenInboxes, mailboxAccess, personalCounts, myInboxAccess },
       workspaces: [],
@@ -219,12 +250,29 @@ test('owner: every company mailbox with how it is shared, never a personal one',
   const card = view.container.querySelector('[data-testid="company-mailboxes"]');
   assert.ok(card, 'company mailboxes card shown');
   const row = (id) => card.querySelector(`[data-mailbox="${id}"]`).textContent;
-  assert.ok(row('ib-support').includes(A.sharedSend));
+  assert.ok(row('ib-support').includes(`${A.sharedSend}, 1 exception`), 'Vic has his own level');
   assert.ok(row('ib-support').includes('2 can send, 1 can read only'));
   assert.ok(row('ib-info').includes(A.sharedChosen));
   assert.ok(row('ib-info').includes('1 can send, 0 can read only'));
   assert.equal(card.textContent.includes('ada@example.com'), false, 'personal mailboxes are never listed');
   assert.ok(card.querySelector('.sub').textContent.includes('3 personal mailboxes are not listed'));
+});
+
+test('owner: a pending company mailbox is in the card with a pending label, and in Kari\'s reach', async (t) => {
+  const PENDING = { id: 'ib-pend', email: 'pending@example.com', name: null, ownerUserId: ME, status: 'pending', parked: false, myAccess: 'send', everyoneAccess: 'read', grants: [] };
+  const view = await render(t, { mailboxAccess: [...ACCESS, PENDING] });
+  const card = view.container.querySelector('[data-testid="company-mailboxes"]');
+  const row = card.querySelector('[data-mailbox="ib-pend"]');
+  assert.ok(row, 'the pending mailbox is listed');
+  assert.equal(row.querySelector('[data-pending]').textContent, dashboard.inboxes.statusPending);
+  assert.ok(row.textContent.includes(A.sharedRead));
+  assert.equal(card.querySelector('[data-mailbox="ib-support"] [data-pending]'), null);
+  byAria(view, A.reachOfAria.replace('{name}', 'Kari')).click();
+  await flush();
+  const li = [...dialog(view).querySelectorAll('li')].find((x) => x.textContent.includes('pending@example.com'));
+  assert.ok(li, 'in what Kari can reach');
+  assert.equal(li.querySelector('[data-access]').dataset.access, 'read');
+  assert.ok(li.querySelector('[data-pending]'));
 });
 
 test('owner says "Kari can read support@ but cannot send": Save PUTs only that row', async (t) => {
@@ -406,4 +454,29 @@ test('removing a member updates the personal-mailbox count and the access rows w
   [...dialog(view).querySelectorAll('button')].find((b) => b.textContent.includes(dashboard.members.removeMemberBtn)).click();
   await waitFor(() => sub().includes('1 personal mailbox is not listed'));
   assert.ok(view.container.querySelector('[data-mailbox="ib-info"]').textContent.includes('0 can send, 0 can read only'));
+});
+
+// ------------------------------------------------- Inboxes page: who manages
+
+test('inboxes page: a member gets no Disconnect on a company mailbox (even one they can send from), only on their own', async (t) => {
+  const view = await render(t, {
+    route: 'inboxes',
+    userRole: 'member',
+    me: KARI,
+    hiddenInboxes: [],
+    myInboxAccess: { 'ib-support': 'send', 'ib-kari': 'send' },
+    inboxes: [INBOXES[0], inbox('ib-kari', 'kari.private@example.com', KARI, 'private')],
+  });
+  const disconnects = () => [...view.container.querySelectorAll(`[aria-label="${dashboard.inboxes.disconnectInbox}"]`)];
+  const rowOf = (node) => node.closest('tr, article');
+  const owners = disconnects().map((b) => rowOf(b)?.textContent ?? '');
+  assert.ok(owners.length > 0, 'Disconnect is there for her own mailbox');
+  assert.ok(owners.every((txt) => txt.includes('kari.private@example.com')), 'and only there');
+  assert.equal(owners.some((txt) => txt.includes('support@example.com')), false);
+});
+
+test('inboxes page: the owner can disconnect the company mailbox', async (t) => {
+  const view = await render(t, { route: 'inboxes', hiddenInboxes: [] });
+  const rows = [...view.container.querySelectorAll(`[aria-label="${dashboard.inboxes.disconnectInbox}"]`)].map((b) => b.closest('tr, article')?.textContent ?? '');
+  assert.ok(rows.some((txt) => txt.includes('support@example.com')));
 });

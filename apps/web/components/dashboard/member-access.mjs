@@ -16,8 +16,10 @@
  *      grants: [{ userId, access }] | null }]   (company mailboxes only;
  *   grants are null for anyone but owner/admin).
  * `personalCounts` is { userId: number }.
- * Only mailboxes someone can use are listed (isUsable): a pending or parked
- * mailbox is on the Inboxes page, not in anyone's reach.
+ * A parked mailbox is in nobody's reach and is not listed. A company mailbox
+ * still being connected ('pending') IS listed, marked `pending: true`, so
+ * owners and admins can set who gets it before it connects, and the Members
+ * page agrees with the Inboxes page, which lists it too (isListed).
  */
 
 export const ACCESS_LEVELS = ['read', 'send'];
@@ -36,6 +38,33 @@ export function isCompany(inbox) {
  */
 export function isUsable(inbox) {
   return Boolean(inbox) && inbox.parked !== true && inbox.status !== 'pending';
+}
+
+/**
+ * May this person disconnect, reconnect or change the settings of this
+ * mailbox? The server's rule (canManageMailbox, lib/workspace/roles.ts):
+ * a company mailbox is managed by owner and admin only, whatever access a
+ * member has; a personal mailbox only by the person who connected it.
+ */
+export function managesMailbox(inbox, userRole, currentUserId) {
+  if (!inbox || !(userRole === 'owner' || userRole === 'admin' || userRole === 'member')) return false;
+  if (inbox.visibility === 'private') {
+    const owner = inbox.ownerUserId ?? inbox.owner_user_id ?? null;
+    return Boolean(currentUserId) && owner === currentUserId;
+  }
+  return userRole === 'owner' || userRole === 'admin';
+}
+
+/**
+ * Is this company mailbox listed on the Members page? Everything but a parked
+ * one: a pending mailbox is listed with a pending label (isPending).
+ */
+export function isListed(inbox) {
+  return Boolean(inbox) && inbox.parked !== true;
+}
+
+export function isPending(inbox) {
+  return inbox?.status === 'pending';
 }
 
 /** The person's own row on a mailbox, or null. */
@@ -68,7 +97,10 @@ export function companyMailboxes(mailboxAccess, inboxes = []) {
         everyoneAccess: 'send',
         grants: [],
       }));
-  return list.filter(isUsable).sort((a, b) => (a.email ?? '').localeCompare(b.email ?? ''));
+  return list
+    .filter(isListed)
+    .map((m) => ({ ...m, pending: isPending(m) }))
+    .sort((a, b) => (a.email ?? '').localeCompare(b.email ?? ''));
 }
 
 /** userId -> personal mailbox count, as a Map. */
@@ -86,13 +118,30 @@ export function personalTotal(personalCounts) {
 /** Everything one person can reach: company mailboxes at their level, and a count of personal ones. */
 export function reachForMember(member, mailboxAccess, personalCounts) {
   const company = companyMailboxes(mailboxAccess)
-    .map((m) => ({ id: m.id, email: m.email, access: effectiveAccess(m, member?.userId) }))
+    .map((m) => ({ id: m.id, email: m.email, pending: m.pending === true, access: effectiveAccess(m, member?.userId) }))
     .filter((m) => m.access);
   const personalCount = personalCountMap(personalCounts).get(member?.userId) ?? 0;
   return { company, personalCount };
 }
 
 const byName = (a, b) => (a.displayName || a.email || '').localeCompare(b.displayName || b.email || '');
+
+/**
+ * How many members a company mailbox shared with everyone treats differently
+ * from everyone: their own row gives another level than the everyone level
+ * ("Everyone can send, 1 exception"). Zero when it is shared with chosen
+ * people, where every row is the rule rather than an exception.
+ */
+export function exceptionCount(mailbox, members) {
+  const everyone = isLevel(mailbox?.everyoneAccess) ? mailbox.everyoneAccess : null;
+  if (!everyone) return 0;
+  let n = 0;
+  for (const m of members ?? []) {
+    const own = grantFor(mailbox, m.userId);
+    if (own && own !== everyone) n += 1;
+  }
+  return n;
+}
 
 /** For one company mailbox: who can send from it and who can only read it. */
 export function whoCanReach(mailbox, members) {
@@ -117,8 +166,8 @@ export function myReach(currentUserId, inboxes, myInboxAccess) {
     .map((i) => ({ id: i.id, email: i.address ?? i.email_address ?? '', access: 'send' }))
     .sort((a, b) => a.email.localeCompare(b.email));
   const shared = (inboxes ?? [])
-    .filter((i) => isCompany(i) && isUsable(i))
-    .map((i) => ({ id: i.id, email: i.address ?? i.email_address ?? '', access: levelOf(i.id) }))
+    .filter((i) => isCompany(i) && isListed(i))
+    .map((i) => ({ id: i.id, email: i.address ?? i.email_address ?? '', pending: isPending(i), access: levelOf(i.id) }))
     .sort((a, b) => a.email.localeCompare(b.email));
   return { own, shared };
 }

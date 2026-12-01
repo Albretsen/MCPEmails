@@ -66,22 +66,29 @@ function inboxDb(row: Record<string, unknown> | null, error: unknown = null) {
   return { from: () => chain };
 }
 
-test("checkConnectTarget: a new address, one's own and a company inbox connect; someone else's private one does not", async () => {
-  assert.deepEqual(await checkConnectTarget(inboxDb(null), 'ws', 'a@x.test', ME), { ok: true, exists: false });
+test("checkConnectTarget: a new address and one's own connect; a company mailbox only for owner/admin; someone else's private one never", async () => {
+  assert.deepEqual(await checkConnectTarget(inboxDb(null), 'ws', 'a@x.test', ME, 'member'), { ok: true, exists: false });
   assert.deepEqual(
-    await checkConnectTarget(inboxDb({ id: 'i', owner_user_id: ME, visibility: 'private' }), 'ws', 'a@x.test', ME),
+    await checkConnectTarget(inboxDb({ id: 'i', owner_user_id: ME, visibility: 'private' }), 'ws', 'a@x.test', ME, 'member'),
     { ok: true, exists: true },
   );
+  for (const role of ['owner', 'admin']) {
+    assert.deepEqual(
+      await checkConnectTarget(inboxDb({ id: 'i', owner_user_id: OTHER, visibility: 'company' }), 'ws', 'a@x.test', ME, role),
+      { ok: true, exists: true },
+    );
+  }
+  // Reconnecting a company mailbox replaces its login for everyone.
   assert.deepEqual(
-    await checkConnectTarget(inboxDb({ id: 'i', owner_user_id: OTHER, visibility: 'company' }), 'ws', 'a@x.test', ME),
-    { ok: true, exists: true },
+    await checkConnectTarget(inboxDb({ id: 'i', owner_user_id: ME, visibility: 'company' }), 'ws', 'a@x.test', ME, 'member'),
+    { ok: false, reason: 'not_admin' },
   );
   assert.deepEqual(
-    await checkConnectTarget(inboxDb({ id: 'i', owner_user_id: OTHER, visibility: 'private' }), 'ws', 'a@x.test', ME),
+    await checkConnectTarget(inboxDb({ id: 'i', owner_user_id: OTHER, visibility: 'private' }), 'ws', 'a@x.test', ME, 'owner'),
     { ok: false, reason: 'owned_by_other' },
   );
   assert.deepEqual(
-    await checkConnectTarget(inboxDb(null, { message: 'boom' }), 'ws', 'a@x.test', ME),
+    await checkConnectTarget(inboxDb(null, { message: 'boom' }), 'ws', 'a@x.test', ME, 'owner'),
     { ok: false, reason: 'unavailable' },
   );
 });
