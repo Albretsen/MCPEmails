@@ -82,6 +82,8 @@ export function executorError(toolCode: string | null, message: string): ApiErro
     case "inbox_mismatch":
     case "attachment_too_large":
       return make(400, "invalid_request");
+    case "mailbox_read_only":
+      return make(403, "forbidden");
     case "inbox_not_found":
     case "no_inbox_connected":
     case "inbox_ambiguous":

@@ -105,9 +105,12 @@ Deno.test("status (gmail): counters per folder and a fingerprint that follows th
 
 const SIGNATURE = "Kind regards from the signature block";
 
-async function approvalInbox() {
+async function approvalInbox(extra: Record<string, unknown> = {}) {
   return await harness.inboxRow("gmail", {
     send_approval_required: true,
+    // A company mailbox: an owner or admin decides its held sends (MCPE-3).
+    visibility: "company",
+    ...extra,
     signature_enabled: true,
     signature_text: SIGNATURE,
     signature_html: `<p>${SIGNATURE}</p>`,
@@ -151,11 +154,25 @@ Deno.test("send: internalApprovalDispatch still skips the signature; the human m
   assertEquals(w.sent.length, 1);
   assert(!decodeRaw(w.sent[0].raw).includes(SIGNATURE), "the approval dispatcher's marker suppresses the signature");
 
-  const humanKey = { ...harness.API_KEY, scopes: ["send:email"], firstPartyHuman: true as const };
+  const humanKey = { ...harness.API_KEY, scopes: ["send:email"], firstPartyHuman: true as const, firstPartyApprover: true as const };
   await harness.runTool(await approvalInbox(), gmailHandler(w), () =>
     mcp.dispatchExecutor("email_send", { inbox_id: INBOX_ID, to: sendArgs.to, subject: "s", body: "Human body." }, humanKey));
   assertEquals(w.sent.length, 2);
   assertStringIncludes(decodeRaw(w.sent[1].raw), SIGNATURE);
+});
+
+Deno.test("send: a human who cannot approve is held like an agent (MCPE-3); a personal mailbox's owner is not", async () => {
+  const w = world();
+  const member = { ...harness.API_KEY, created_by: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", scopes: ["send:email", "read:email"], firstPartyHuman: true as const };
+  const { world: held } = await harness.runTool(await approvalInbox(), gmailHandler(w), () =>
+    mcp.dispatchExecutor("email_send", { inbox_id: INBOX_ID, to: sendArgs.to, subject: "s", body: "Member body." }, member));
+  assertEquals(w.sent.length, 0, "a member's send on a company mailbox with review on is held");
+  assert(held.db.some((c) => c.target === "send_approvals" && c.method === "POST"), "an approval was queued");
+
+  const own = await approvalInbox({ visibility: "private", owner_user_id: member.created_by });
+  await harness.runTool(own, gmailHandler(w), () =>
+    mcp.dispatchExecutor("email_send", { inbox_id: INBOX_ID, to: sendArgs.to, subject: "s", body: "Own body." }, member));
+  assertEquals(w.sent.length, 1, "the owner of a personal mailbox decides their own send");
 });
 
 Deno.test("send: a viewer cannot send, and nothing reaches the provider or the ledger", async () => {
@@ -233,4 +250,35 @@ Deno.test("list (outlook): is_flagged from flag.flagStatus, and `flag` is select
   assertEquals(mcpSelects, ["id,conversationId,from,toRecipients,subject,receivedDateTime,bodyPreview,isRead,hasAttachments"],
     "the MCP request URL is exactly what it was");
   assert(!JSON.stringify(viaMcp.value).includes("is_flagged"));
+});
+
+// ── "can read" vs "can send" (MCPE-3) ───────────────────────────────────────
+
+Deno.test("can read: a send from a read-only mailbox is refused with the reason; reading and drafting still work", async () => {
+  const w = world();
+  const NONE = "00000000-0000-0000-0000-000000000000";
+  const kari = {
+    ...harness.API_KEY,
+    scopes: ["send:email", "read:email", "manage:drafts"],
+    inbox_ids: [INBOX_ID],
+    send_inbox_ids: [NONE],
+  };
+  const inbox = await harness.inboxRow("gmail", { visibility: "company" });
+  const { value: refused } = await harness.runTool(inbox, gmailHandler(w), () =>
+    mcp.dispatchExecutor("email_send", { inbox_id: INBOX_ID, to: sendArgs.to, subject: "s", body: "b" }, kari));
+  assertEquals(w.sent.length, 0, "nothing reached the provider");
+  assertEquals(refused?.logErrorCode, "mailbox_read_only");
+  const text = JSON.stringify(refused?.result);
+  assertStringIncludes(text, "cannot send");
+  assertStringIncludes(text, "owner or admin");
+
+  // No inbox named and nothing to send from: the same answer, not "no mailbox".
+  const { value: unnamed } = await harness.runTool(inbox, gmailHandler(w), () =>
+    mcp.dispatchExecutor("email_send", { to: sendArgs.to, subject: "s", body: "b" }, kari));
+  assertEquals(unnamed?.logErrorCode, "mailbox_read_only");
+
+  // Read-level operations are untouched by the send list.
+  const { value: listed } = await harness.runTool(inbox, gmailHandler(w), () =>
+    mcp.dispatchExecutor("inbox_list", {}, kari));
+  assertEquals(listed?.logStatus, "success");
 });

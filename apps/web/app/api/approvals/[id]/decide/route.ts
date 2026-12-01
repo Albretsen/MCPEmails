@@ -5,6 +5,7 @@ import { validateCsrfToken } from '@/lib/oauth/csrf';
 import { isJsonRequest, isSameOrigin } from '@/lib/http/same-origin';
 import { decideApproval, parseRenderedRevision } from '@/lib/approvals/decide';
 import { approvalAccess, embeddedInbox, holdReasonOf } from '@/lib/approvals/access';
+import { canAccessInbox } from '@/lib/inboxes/visibility';
 import { checkLink, loadApprovalLink, spendApprovalLinks } from '@/lib/approvals/request-links';
 
 /**
@@ -91,8 +92,14 @@ export async function POST(
   // Privacy model (src/lib/approvals/access.ts): owner/admin decide any send;
   // the owner of a private inbox decides that inbox's sends; a send from
   // someone else's private inbox is the same 404 for everyone else.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const access = approvalAccess(membership.role, user.id, embeddedInbox(approval as any), holdReasonOf(approval as any));
+  const row = approval as unknown as Record<string, unknown>;
+  const access = approvalAccess(
+    membership.role,
+    user.id,
+    embeddedInbox(row),
+    holdReasonOf(row),
+    approval.inbox_id ? await canAccessInbox(db, approval.inbox_id, user.id) : undefined,
+  );
   if (access.hidden) {
     return NextResponse.json({ error: 'Not found.', code: 'not_found' }, { status: 404 });
   }

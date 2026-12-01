@@ -138,6 +138,12 @@ export function visibleRecipients(
   return rows.filter((row) => String(row.user_id).toLowerCase() === owner);
 }
 
+/** Keep only the recipients `inbox_reader_ids` lists. An empty list keeps nobody. */
+export function recipientsAmong(rows: Recipient[], readerIds: readonly unknown[]): Recipient[] {
+  const readers = new Set(readerIds.filter((id): id is string => typeof id === "string").map((id) => id.toLowerCase()));
+  return rows.filter((row) => readers.has(String(row.user_id).toLowerCase()));
+}
+
 const SUBSCRIPTION_COLUMNS = "id, user_id, workspace_id, endpoint, p256dh, auth, disabled_at";
 
 /** Error CODES only: a Postgres message can quote a row. */
@@ -294,13 +300,11 @@ export function supabasePushStore(db: Db): PushStore {
       if (error) fail("push_recipients_failed", error);
       const rows = (data ?? []) as Recipient[];
       if (rows.length === 0) return rows;
-      const acl = await db
-        .from("inboxes")
-        .select("visibility, owner_user_id")
-        .eq("id", inboxId)
-        .maybeSingle();
-      if (acl.error) fail("push_recipients_visibility_failed", acl.error);
-      return visibleRecipients(rows, acl.data ?? null);
+      // Who may read this mailbox (inbox_reader_ids, 20261201220000): the
+      // owner of a personal one; on a company one, everyone it is shared with.
+      const readers = await db.rpc("inbox_reader_ids", { p_inbox_id: inboxId });
+      if (readers.error) fail("push_recipients_visibility_failed", readers.error);
+      return recipientsAmong(rows, Array.isArray(readers.data) ? readers.data as unknown[] : []);
     },
 
     async recordPushResults(results) {

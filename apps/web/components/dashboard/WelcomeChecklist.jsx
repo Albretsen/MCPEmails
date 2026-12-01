@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Icon, Btn, Badge } from '../Primitives';
 import { AccessBadge } from './MemberAccess';
-import { accessForRole, companyMailboxes } from './member-access.mjs';
+import { myReach } from './member-access.mjs';
 import { ClientGuideModal, ClientLogo, FirstCallPrompt, MCP_CLIENTS } from './Pages';
 import { startVisiblePoll } from '@/lib/polling/visible-poll';
 import {
@@ -175,6 +175,7 @@ function OwnMailboxRow({ inbox, workspaceName, onVisibilityChanged, t }) {
 
 export function WelcomeChecklist({
   workspaceId,
+  myInboxAccess = {},
   workspaceName,
   userRole,
   currentUserId,
@@ -210,8 +211,11 @@ export function WelcomeChecklist({
   const name = facts?.workspaceName || workspaceName || '';
   const role = facts?.role ?? userRole;
   const own = (inboxes ?? []).filter((i) => (i.ownerUserId ?? i.owner_user_id) === currentUserId);
-  const shared = companyMailboxes((inboxes ?? []).filter((i) => (i.ownerUserId ?? i.owner_user_id) !== currentUserId));
-  const access = accessForRole(role);
+  // Company mailboxes this person can open, each at their own level (MCPE-3).
+  // Their own company mailbox is step 2, not "shared with you".
+  const ownIds = new Set(own.map((i) => i.id));
+  const shared = myReach(currentUserId, inboxes, myInboxAccess).shared.filter((m) => !ownIds.has(m.id));
+  const access = shared.length === 0 || shared.some((m) => m.access === 'send') ? 'send' : 'read';
 
   const state = facts
     ? welcomeSteps({ flags, role, ownInboxCount: own.length, aiConnected: facts.aiConnected === true, firstCallAt: facts.firstCallAt ?? null })
@@ -377,7 +381,7 @@ export function WelcomeChecklist({
                         {shared.map((m) => (
                           <li key={m.id} style={mailboxRow}>
                             <span>{m.email}</span>
-                            <AccessBadge access={access} />
+                            <AccessBadge access={m.access} />
                           </li>
                         ))}
                       </ul>

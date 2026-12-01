@@ -43,7 +43,17 @@ function query(table: string) {
   };
   return builder;
 }
-const db = { from: query };
+// inbox_visible_to (20261201220000): a company mailbox shared with everyone
+// reads for every member; a personal one for its owner only.
+const db = {
+  from: query,
+  rpc: async (name: string, args: Record<string, unknown>) => {
+    if (name !== 'inbox_visible_to') return { data: null, error: { message: `unexpected rpc ${name}` } };
+    const inbox = (tables.inboxes ?? []).find((i) => i.id === args.p_inbox_id);
+    const ok = !!inbox && (inbox.visibility === 'private' ? inbox.owner_user_id === args.p_user_id : inbox.everyone_access !== null);
+    return { data: ok, error: null };
+  },
+};
 
 nodeMock.module('@/lib/supabase/server', {
   namedExports: { createClient: async () => ({ auth: { getUser: async () => ({ data: { user: signedIn } }) } }) },

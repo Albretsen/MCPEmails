@@ -280,7 +280,7 @@ Deno.test("teammate private message: says private, owned by teammates, both ways
   assert(many.includes("3 private mailboxes, owned by teammates"));
   for (const text of [one, many]) {
     assert(text.includes("connect their own mailbox"));
-    assert(text.includes("company-wide"));
+    assert(text.includes("company mailbox"));
     assert(!/no mailbox is connected/i.test(text), "never the first-run sentence");
     assert(!text.includes("\u2014"), "no em dash");
   }

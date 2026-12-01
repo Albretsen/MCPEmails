@@ -13,7 +13,10 @@ import {
   revokeApiKeysBeyondViewerScopes,
 } from '@/lib/workspace/membership';
 
-const VALID_ASSIGNABLE_ROLES = new Set(['admin', 'member', 'viewer']);
+// The Viewer role is retired (20261201220000): "can read" is set per mailbox.
+// An old client sending 'viewer' is mapped to 'member' (the DB trigger would
+// do the same, adding read rows; here the per-mailbox access is left alone).
+const VALID_ASSIGNABLE_ROLES = new Set(['admin', 'member']);
 
 /**
  * DELETE /api/workspaces/members/[userId]
@@ -161,7 +164,7 @@ export async function DELETE(
  * Changes a member's role. Caller must be the workspace owner.
  * (Only the owner may promote/demote; admins cannot change roles.)
  *
- * Body: { workspaceId: string, role: 'admin' | 'member' | 'viewer' }
+ * Body: { workspaceId: string, role: 'admin' | 'member' } ('viewer' is read as 'member')
  *
  * Guards:
  *  - Cannot change the owner's role.
@@ -191,7 +194,8 @@ export async function PATCH(
     return NextResponse.json({ error: 'Request body must be a JSON object.' }, { status: 400 });
   }
 
-  const { workspaceId, role: newRole } = body as Record<string, unknown>;
+  const { workspaceId, role: rawRole } = body as Record<string, unknown>;
+  const newRole = rawRole === 'viewer' ? 'member' : rawRole;
 
   if (typeof workspaceId !== 'string' || !workspaceId) {
     return NextResponse.json({ error: 'workspaceId is required.' }, { status: 400 });
@@ -241,7 +245,7 @@ export async function PATCH(
   if (!memberLimit.teamRolesEnabled && newRole !== 'member') {
     return NextResponse.json(
       {
-        error: 'The Admin and Viewer roles need the Business plan. On this plan everyone is a Member.',
+        error: 'The Admin role needs the Business plan. On this plan everyone is a Member.',
         error_code: 'team_roles_not_available',
         upgrade_url: '/pricing',
       },

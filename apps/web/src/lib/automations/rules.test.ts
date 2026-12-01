@@ -288,9 +288,11 @@ test("privacy: an automation cannot be pointed at someone else's private inbox (
     api_keys: [{ id: 'key-plain', workspace_id: 'ws-1', kind: null, scopes: [], inbox_ids: null, deleted_at: null }],
   };
   let visible: boolean | 'error' = false;
+  let canSend = true;
   const rpcCalls: Array<Record<string, unknown>> = [];
   const db = {
     rpc: async (name: string, args: Record<string, unknown>) => {
+      if (name === 'inbox_send_allowed') return { data: canSend, error: null };
       assert.equal(name, 'inbox_visible_to');
       rpcCalls.push(args);
       return visible === 'error' ? { data: null, error: { message: 'boom' } } : { data: visible, error: null };
@@ -319,4 +321,7 @@ test("privacy: an automation cannot be pointed at someone else's private inbox (
   assert.deepEqual(await assertWorkspaceResources(db, 'ws-1', 'inbox-1', 'key-plain', 'user-1'), refused);
   visible = true;
   assert.equal(await assertWorkspaceResources(db, 'ws-1', 'inbox-1', 'key-plain', 'user-1'), null);
+  // "Can read" only (MCPE-3): no automation, which acts with nobody watching.
+  canSend = false;
+  assert.equal((await assertWorkspaceResources(db, 'ws-1', 'inbox-1', 'key-plain', 'user-1'))?.status, 403);
 });

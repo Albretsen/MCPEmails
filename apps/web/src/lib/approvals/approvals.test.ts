@@ -80,13 +80,40 @@ class FakeDb {
     this.tables = tables;
   }
   from(table: string) { return new FakeQuery(this, table); }
+  /** The inboxes table, plus the inboxes embedded in held sends (the rows most tests set up). */
+  inboxRows(): Row[] {
+    const rows = [...(this.tables.inboxes ?? [])];
+    for (const a of this.tables.send_approvals ?? []) {
+      const rel = a.inboxes;
+      if (rel && a.inbox_id && !rows.some((r) => r.id === a.inbox_id)) rows.push({ ...rel, id: a.inbox_id });
+    }
+    return rows;
+  }
   rpcCalls: string[] = [];
   rpcError: { message: string } | null = null;
-  async rpc(name: string) {
+  async rpc(name: string, args: Row = {}) {
+    if (name === 'inbox_visible_to' || name === 'visible_inbox_ids') return visibilityRpc(this.inboxRows(), name, args);
     this.rpcCalls.push(name);
     return { data: null, error: this.rpcError };
   }
 }
+
+/** inbox_visible_to / visible_inbox_ids over the fake inboxes table (20261201220000 rule, membership assumed). */
+function readableBy(inbox: Row | undefined, userId: unknown): boolean {
+  if (!inbox) return false;
+  if (inbox.visibility === 'private') return inbox.owner_user_id === userId;
+  return inbox.everyone_access === undefined || inbox.everyone_access === 'read' || inbox.everyone_access === 'send';
+}
+function visibilityRpc(inboxes: Row[], name: string, args: Row): { data: unknown; error: null } {
+  if (name === 'inbox_visible_to') {
+    return { data: readableBy(inboxes.find((i) => i.id === args.p_inbox_id), args.p_user_id), error: null };
+  }
+  if (name === 'visible_inbox_ids') {
+    return { data: inboxes.filter((i) => readableBy(i, args.p_user_id)).map((i) => i.id), error: null };
+  }
+  return { data: null, error: null };
+}
+
 
 const WS = 'ws-0001';
 const ID = '11111111-1111-4111-8111-111111111111';
@@ -449,9 +476,21 @@ test("privacy review: someone else's private inbox is not_found for a member or 
   }
 });
 
-test("privacy review: owner/admin may decide someone else's private send but see no content", async () => {
+test("privacy review: someone else's personal mailbox is not_found for the workspace owner and admins too (MCPE-4)", async () => {
   for (const role of ['owner', 'admin']) {
-    const review = await loadApprovalForReview(db(approval(privateInbox('someone-else')), role), ID, USER);
+    assert.equal(await loadApprovalForReview(db(approval(privateInbox('someone-else')), role), ID, USER), 'not_found', role);
+  }
+});
+
+// A company mailbox shared with chosen people (everyone_access null, 20261201220000)
+// that the caller is not one of.
+const chosenPeopleInbox = () => ({
+  inboxes: { id: 'inbox-1', email_address: 'box@example.com', owner_user_id: 'someone-else', visibility: 'company', everyone_access: null },
+});
+
+test('privacy review: owner/admin may decide a send on a company mailbox they cannot read, but see no content', async () => {
+  for (const role of ['owner', 'admin']) {
+    const review = await loadApprovalForReview(db(approval(chosenPeopleInbox()), role), ID, USER);
     assert.notEqual(review, 'not_found');
     if (review === 'not_found') return;
     assert.equal(review.canDecide, true, role);
@@ -466,6 +505,7 @@ test("privacy review: owner/admin may decide someone else's private send but see
     assert.equal(JSON.stringify(review).includes('Harmless words'), false);
     assert.equal(JSON.stringify(review).includes('drop@evil.example'), false);
   }
+  assert.equal(await loadApprovalForReview(db(approval(chosenPeopleInbox()), 'member'), ID, USER), 'not_found', 'member');
 });
 
 test('privacy review: the owner of a private inbox decides its sends with role member', async () => {
