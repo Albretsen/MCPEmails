@@ -31,7 +31,7 @@ const sends: Array<{ payload: Record<string, unknown>; opts: Record<string, unkn
 
 const contextTables: Record<string, Array<Record<string, unknown>>> = {
   workspace_members: [{ user_id: 'u-internal', workspace_id: 'w1', joined_at: '2026-01-01' }],
-  workspaces: [{ id: 'w1', plan: 'solo', deleted_at: null }],
+  workspaces: [{ id: 'w1', plan: 'solo', deleted_at: null, created_at: '2026-01-01' }],
   inboxes: [
     { workspace_id: 'w1', email_address: 'staff-box@example.com', provider: 'imap', service: 'yahoo', imap_host: 'imap.mail.yahoo.com', status: 'error', last_error: 'AUTHENTICATIONFAILED', deleted_at: null, imap_password: 'SECRETPW' },
   ],
@@ -53,6 +53,7 @@ function fakeServiceClient() {
       b.eq = (c: string, v: unknown) => (filters.push((r) => r[c] === v), b);
       b.is = (c: string, v: unknown) => (filters.push((r) => (r[c] ?? null) === v), b);
       b.gte = (c: string, v: string) => (filters.push((r) => String(r[c]) >= v), b);
+      b.in = (c: string, vs: unknown[]) => (filters.push((r) => vs.includes(r[c])), b);
       b.order = () => b;
       b.limit = () => b;
       const rows = () =>

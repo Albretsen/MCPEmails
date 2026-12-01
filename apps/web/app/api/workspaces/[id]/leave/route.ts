@@ -6,6 +6,7 @@ import { fetchWorkspaceRole } from '@/lib/workspace/roles';
 import { removeWorkspaceMember } from '@/lib/workspace/membership';
 import { syncBusinessSeatsForWorkspace } from '@/lib/stripe/business-seats';
 import { syncMailboxAddonForWorkspace } from '@/lib/stripe/mailbox-addon';
+import { parkMovedMailboxes } from '@/lib/workspace/park-moved-mailboxes';
 import { recordWorkspaceAuditEvent } from '@/lib/workspace/audit-events';
 
 /**
@@ -92,6 +93,12 @@ export async function POST(
 
   // Business billed per person: someone who leaves stops being billed
   // (business-seats.ts). After the response; never throws.
+  // Moved mailboxes count against the plan of the workspace they landed in:
+  // above its inbox cap they are parked, as on a downgrade (never deleted).
+  const parkedInboxIds = mailboxes?.movedInboxIds.length
+    ? await parkMovedMailboxes(service, mailboxes.targetWorkspaceId, mailboxes.movedInboxIds)
+    : [];
+
   // Moved mailboxes change the mailbox count on both sides.
   after(async () => {
     await syncBusinessSeatsForWorkspace(workspaceId);
@@ -110,6 +117,7 @@ export async function POST(
     details: {
       role: callerRole,
       mailboxes_moved: mailboxes?.movedInboxIds.length ?? 0,
+      mailboxes_parked: parkedInboxIds.length,
       company_mailboxes_handed_over: mailboxes?.companyInboxesHandedOver ?? 0,
     },
   });
@@ -118,6 +126,7 @@ export async function POST(
     left: true,
     workspaceId,
     mailboxesMoved: mailboxes?.movedInboxIds.length ?? 0,
+    mailboxesParked: parkedInboxIds.length,
     movedToWorkspaceId: mailboxes?.movedInboxIds.length ? mailboxes.targetWorkspaceId : null,
   });
   if (request.cookies.get(ACTIVE_WORKSPACE_COOKIE)?.value === workspaceId) {

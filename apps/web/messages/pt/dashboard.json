@@ -1140,7 +1140,7 @@
     "leaveSub": "Saia deste espaço de trabalho. Suas chaves de API para ele são revogadas, e suas caixas pessoais vão com você.",
     "leaveWorkspace": "Sair do espaço de trabalho",
     "leaveDialogTitle": "Sair deste espaço de trabalho?",
-    "leaveDialogBody": "Você perderá o acesso a <b>{workspace}</b>, e suas chaves de API para ele serão revogadas imediatamente. Suas caixas pessoais vão para o seu próprio espaço de trabalho com as mesmas configurações. As caixas da empresa ficam aqui. Um proprietário ou administrador teria que convidar você de novo.",
+    "leaveDialogBody": "Você perderá o acesso a <b>{workspace}</b>, e suas chaves de API para ele serão revogadas imediatamente. Suas caixas pessoais vão para o seu próprio espaço de trabalho com as mesmas configurações. As caixas da empresa ficam aqui. Um proprietário ou administrador teria que convidar você de novo. Se o seu próprio plano incluir menos caixas, as que sobrarem ficam estacionadas até você fazer upgrade. Nada é apagado.",
     "leaving": "Saindo…",
     "errLeaveFailed": "Não foi possível sair do espaço de trabalho.",
     "resendInvite": "Reenviar",

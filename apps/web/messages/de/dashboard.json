@@ -1140,7 +1140,7 @@
     "leaveSub": "Verlassen Sie diesen Workspace. Ihre API-Schlüssel dafür werden widerrufen, und Ihre persönlichen Postfächer kommen mit.",
     "leaveWorkspace": "Workspace verlassen",
     "leaveDialogTitle": "Diesen Workspace verlassen?",
-    "leaveDialogBody": "Sie verlieren den Zugriff auf <b>{workspace}</b>, und Ihre API-Schlüssel dafür werden sofort widerrufen. Ihre persönlichen Postfächer ziehen mit denselben Einstellungen in Ihren eigenen Workspace um. Firmenpostfächer bleiben hier. Ein Inhaber oder Admin müsste Sie erneut einladen.",
+    "leaveDialogBody": "Sie verlieren den Zugriff auf <b>{workspace}</b>, und Ihre API-Schlüssel dafür werden sofort widerrufen. Ihre persönlichen Postfächer ziehen mit denselben Einstellungen in Ihren eigenen Workspace um. Firmenpostfächer bleiben hier. Ein Inhaber oder Admin müsste Sie erneut einladen. Wenn Ihr eigener Tarif weniger Postfächer enthält, werden die übrigen geparkt, bis Sie upgraden. Nichts wird gelöscht.",
     "leaving": "Wird verlassen…",
     "errLeaveFailed": "Workspace konnte nicht verlassen werden.",
     "resendInvite": "Erneut senden",
