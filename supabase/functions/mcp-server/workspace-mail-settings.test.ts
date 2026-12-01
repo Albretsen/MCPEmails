@@ -135,3 +135,15 @@ Deno.test("looksLikeHtml", () => {
   assert(!looksLikeHtml("Best regards,\n{name}"));
   assert(!looksLikeHtml("a < b > c"));
 });
+
+Deno.test("hasOwnSignature: tags never count as content, nested or left open", () => {
+  assert(!hasOwnSignature({ signature_html: "<p><br></p><div>&nbsp;</div>", signature_text: null }));
+  assert(!hasOwnSignature({ signature_html: "<p></p><span", signature_text: null }));
+  assert(hasOwnSignature({ signature_html: '<p><img src="https://x.test/l.png"></p>', signature_text: null }));
+  assert(hasOwnSignature({ signature_html: "<p>Kari</p>", signature_text: null }));
+});
+
+Deno.test("renderSignatureHtml drops a block whose only content is empty placeholders, with nested tags", () => {
+  const out = renderSignatureHtml("<p>{name}</p><p><b>{phone}</b></p>", { name: "Kari" });
+  assertEquals(out, "<p>Kari</p>");
+});
