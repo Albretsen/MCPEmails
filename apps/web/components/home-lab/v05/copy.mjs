@@ -197,7 +197,7 @@ export const team = {
     },
     {
       q: 'and the paperwork?',
-      a: 'invoices carry your company name and VAT ID, a data processing agreement is published, roles come in viewer, member and admin, and the audit log of what each AI client did can be exported as CSV.',
+      a: 'invoices carry your company name and VAT ID, a data processing agreement is published, you choose who can read or send from each company mailbox, and the audit log of what each AI client did can be exported as CSV.',
     },
   ],
   links: [

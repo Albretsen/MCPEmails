@@ -161,13 +161,14 @@ function referralLine(link: string | null | undefined, c: PurchaseCopy): { text:
 /**
  * What per-person Business includes, in the email's own words. Only what the
  * code does: private mailboxes per person (inboxes.visibility), company-wide
- * mailboxes with the add-on past the included ten, roles, admin approval of
- * held sends, recipient rules, the audit log and its export.
+ * mailboxes with the add-on past the included ten, can read / can send per
+ * company mailbox, admin approval of held sends, recipient rules, the audit
+ * log and its export.
  */
 export const BUSINESS_SEAT_EMAIL_FEATURES: readonly string[] = [
   'Everything in Pro',
   `Private mailboxes for each person, up to ${BUSINESS_PRIVATE_INBOXES_PER_PERSON} each`,
-  'Roles for each person: viewer, member or admin',
+  'Choose who can read or send from each company mailbox',
   'Admins approve held sends',
   'Recipient rules for outgoing mail',
   'Audit log with CSV export',

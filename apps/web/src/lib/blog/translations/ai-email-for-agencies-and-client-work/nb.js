@@ -20,9 +20,9 @@ Under Business er planene for én person i ett arbeidsområde: **Pro** for den s
 
 ## Medlemmer og roller
 
-Fire roller: **owner** (eier), **admin**, **member** og **viewer**. Bare eieren kan endre roller. Admins kan invitere og fjerne medlemmer, men ikke fjerne en annen admin. Viewers har kun lesetilgang, og det håndheves også i legitimasjonslaget: en nøkkel som holdes av en viewer kan bare bære \`read:email\` og \`search:email\`.
+Tre roller: **owner** (eier), **admin** og **member**. Bare eieren kan endre roller. Admins kan invitere og fjerne medlemmer, men ikke fjerne en annen admin. Tilgang settes per postkasse: hver persons egne postkasser er private for dem, og en eier eller admin deler en firmapostkasse med utvalgte personer som **kan lese** eller **kan sende**. Det sjekkes ved hvert kall, så en nøkkel eller AI-klient når aldri lenger enn eierens tilgang: med kan lese leser, søker og lager den utkast, men kan ikke sende, flytte eller slette.
 
-Å legge til folk i det hele tatt er en Business-funksjon, siden Free, Personal og Pro er planer for én person. Oppsettet som fungerer: kundeansvarlig for en kunde er admin i den kundens arbeidsområde og medlem i ingen andre, en junior som gjør triagering er viewer i det ene arbeidsområdet vedkommende jobber i, og ingen andre enn du har en innlogging som spenner over hele kundeporteføljen.
+Å legge til folk i det hele tatt er en Business-funksjon, siden Free, Personal og Pro er planer for én person. Oppsettet som fungerer: kundeansvarlig for en kunde er admin i den kundens arbeidsområde og medlem i ingen andre, en junior som gjør triagering har kan lese på kundepostkassene vedkommende sorterer, og ingen andre enn du har en innlogging som spenner over hele kundeporteføljen.
 
 ## Avgrensede API-nøkler per oppdrag
 
@@ -72,7 +72,7 @@ Sett én forventning tidlig: MCPEmails spør, den blir ikke varslet. Agenten sje
 
 - **Trekk tilbake en nøkkel.** Den slutter å virke umiddelbart, overalt der den var limt inn.
 - **Fjern et medlem.** Det trekker også tilbake API-nøklene vedkommende opprettet i arbeidsområdet, og den samme opprydningen skjer når noen forlater det selv.
-- **Degrader til viewer.** Degraderingen trekker tilbake nøkler som bærer mer enn lesetilgang, i stedet for stille å svekke en legitimasjon noen fortsatt stoler på.
+- **Sett vedkommende til kan lese.** På en firmapostkasse tar kan lese bort sending, flytting og sletting med en gang, for alle nøkler og AI-klienter vedkommende bruker, mens lesing virker som før.
 - **Koble fra postkassen.** Den lagrede legitimasjonen er den eneste postkassedataen som noen gang beholdes, og frakobling fjerner den.
 - **Trekk tilbake hos leverandøren også.** Be kunden slette apppassordet eller trekke tilbake Microsoft-tilgangen. Den veien går ikke via deg, og det er nettopp derfor den beroliger.
 
@@ -99,7 +99,7 @@ Nei. Én konto, ett Business-abonnement og ett arbeidsområde per kunde. Abonnem
 Ikke hvis hver kundes postkasser lever i sitt eget arbeidsområde. Skillet håndheves med sikkerhet på radnivå, og en nøkkel utstedt i ett arbeidsområde kan ikke lese postkassene i et annet.
 
 **Hva skjer den dagen en konsulent slutter?**  
-Fjern vedkommende fra arbeidsområdet, noe som i samme handling trekker tilbake nøklene som ble opprettet der. Skal personen bli, men slutte å skrive, degraderer du til viewer.
+Fjern vedkommende fra arbeidsområdet, noe som i samme handling trekker tilbake nøklene som ble opprettet der. Skal personen bli, men slutte å sende, setter du vedkommende til kan lese på kundens postkasser.
 
 **Fungerer dette for en kunde på Microsoft 365?**  
 Ja. En Microsoft 365-postkasse kobles til med Logg inn med Microsoft, uten app-passord. Mange organisasjoner krever at en IT-ansvarlig godkjenner appen én gang for hele organisasjonen før noen kan koble til; dashbordet gir deg en lenke du sender til kundens IT-ansvarlig, og deretter kobles hver postkasse til som vanlig.

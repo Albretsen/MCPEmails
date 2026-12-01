@@ -20,9 +20,9 @@ Por debajo de Business, los planes son de una persona en un espacio: **Pro** par
 
 ## Miembros y roles
 
-Cuatro roles: **owner** (propietario), **admin**, **member** y **viewer**. Solo el propietario puede cambiar roles. Los admins pueden invitar y quitar miembros, pero no pueden quitar a otro admin. Los viewers son de solo lectura, y eso se aplica también en la capa de credenciales: una clave en manos de un viewer solo puede llevar \`read:email\` y \`search:email\`.
+Tres roles: **owner** (propietario), **admin** y **member**. Solo el propietario puede cambiar roles. Los admins pueden invitar y quitar miembros, pero no pueden quitar a otro admin. El acceso se define por buzón: los buzones propios de cada persona son privados, y un propietario o admin comparte un buzón de empresa con personas elegidas como **puede leer** o **puede enviar**. Se comprueba en cada llamada, así que una clave o un cliente de IA nunca va más allá del acceso de su dueño: con puede leer, lee, busca y redacta borradores, pero no puede enviar, mover ni eliminar.
 
-Añadir personas es en sí una función de Business, porque Gratis, Personal y Pro son planes de una sola persona. El montaje que funciona: quien lleva la cuenta de un cliente es admin en el espacio de ese cliente y no es miembro de ningún otro, quien hace triaje es viewer en el único espacio donde trabaja, y nadie salvo tú tiene un acceso que abarque toda tu cartera.
+Añadir personas es en sí una función de Business, porque Gratis, Personal y Pro son planes de una sola persona. El montaje que funciona: quien lleva la cuenta de un cliente es admin en el espacio de ese cliente y no es miembro de ningún otro, quien hace triaje tiene puede leer en los buzones del cliente que clasifica, y nadie salvo tú tiene un acceso que abarque toda tu cartera.
 
 ## Claves de API acotadas por encargo
 
@@ -72,7 +72,7 @@ Ensáyalo antes de necesitarlo. Cada punto es una acción en el panel.
 
 - **Revocar una clave.** Deja de funcionar al instante, en todos los sitios donde estuviera pegada.
 - **Quitar a un miembro.** Eso revoca también las claves de API que esa persona creó en el espacio, y el mismo desmontaje ocurre cuando alguien se va por su cuenta.
-- **Bajar a viewer.** La bajada de rol revoca sus claves con permisos más allá de la lectura, en vez de debilitar en silencio una credencial de la que alguien todavía depende.
+- **Pasarlo a puede leer.** En un buzón de empresa, puede leer retira al momento enviar, mover y eliminar, para todas sus claves y clientes de IA, y deja la lectura como estaba.
 - **Desconectar el buzón.** La credencial guardada es el único dato del buzón que se conserva, y desconectarlo la elimina.
 - **Revocar también en el proveedor.** Pide al cliente que borre la contraseña de aplicación o retire la concesión de Microsoft. Ese camino no pasa por ti, y por eso tranquiliza.
 
@@ -99,7 +99,7 @@ No. Una cuenta, una suscripción Business y un espacio de trabajo por cliente. L
 No, si los buzones de cada cliente viven en su propio espacio. La separación se aplica con seguridad a nivel de fila, y una clave emitida en un espacio no puede leer los buzones de otro.
 
 **¿Qué pasa el día que se va un colaborador?**  
-Quítalo del espacio de trabajo, lo que revoca en la misma acción las claves que creó allí. Si se queda pero debe dejar de escribir, bájalo a viewer.
+Quítalo del espacio de trabajo, lo que revoca en la misma acción las claves que creó allí. Si se queda pero debe dejar de enviar, ponlo en puede leer en los buzones del cliente.
 
 **¿Funciona con un cliente que usa Microsoft 365?**  
 Sí. Un buzón de Microsoft 365 se conecta con Iniciar sesión con Microsoft, sin contraseña de aplicación. Muchas organizaciones exigen que un administrador de TI apruebe la aplicación una sola vez para toda la organización antes de que nadie pueda conectarse; el panel te da un enlace para enviar al administrador de TI de tu cliente, y después cada buzón se conecta con normalidad.

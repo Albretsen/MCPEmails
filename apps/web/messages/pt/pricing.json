@@ -75,7 +75,7 @@
       "features": [
         "Tudo do Pro",
         "10 caixas de correio incluídas, $3 por mês por cada extra",
-        "Membros ilimitados com funções, sem custo extra",
+        "Membros ilimitados sem custo extra, cada um com suas caixas privadas",
         "Administradores aprovam envios retidos para revisão",
         "Vários espaços de trabalho em uma assinatura, um por empresa ou cliente",
         "Webhooks para e-mails novos"
@@ -138,7 +138,7 @@
         "label": "Análise e segurança",
         "rows": {
           "dashboard": "Painel de análise de uso",
-          "roles": "Membros com funções (visualizador, membro, administrador)",
+          "roles": "Compartilhar uma caixa com pessoas escolhidas: pode ler ou pode enviar",
           "adminApprovals": "Administradores aprovam envios retidos para revisão",
           "workspaces": "Vários espaços de trabalho em uma assinatura",
           "history": "Histórico de análise"
@@ -205,7 +205,7 @@
       },
       {
         "q": "Qual é a diferença entre Personal, Pro e Business?",
-        "a": "O Personal é um assento com três caixas de entrada conectadas, limite de 120 requisições por minuto, 90 dias de histórico de análise e suporte prioritário por e-mail. O Pro continua sendo um assento e um login, com até 10 caixas de correio conectadas, para que uma pessoa cuide das caixas que uma empresa tem (vendas, faturas, suporte, info). Ele também tem limite de 300 requisições por minuto, dois anos de histórico de análise em vez de 90 dias e suporte prioritário por e-mail. O Pro também continua trabalhando com o chat fechado: lembretes de acompanhamento para e-mails que você enviou, adiamento de e-mails, um resumo matinal diário colocado na sua caixa de entrada, uma pesquisa em todas as caixas de entrada conectadas e instruções para a sua IA por caixa de entrada. O Business é para mais caixas de correio ou mais pessoas: 10 caixas incluídas e $3 por mês por cada uma além disso, membros ilimitados com funções (visualizador, membro, administrador) sem custo extra, administradores que aprovam envios retidos para revisão, vários espaços de trabalho em uma assinatura e limite de 1.000 requisições por minuto. Tudo do Pro está incluído."
+        "a": "O Personal é um assento com três caixas de entrada conectadas, limite de 120 requisições por minuto, 90 dias de histórico de análise e suporte prioritário por e-mail. O Pro continua sendo um assento e um login, com até 10 caixas de correio conectadas, para que uma pessoa cuide das caixas que uma empresa tem (vendas, faturas, suporte, info). Ele também tem limite de 300 requisições por minuto, dois anos de histórico de análise em vez de 90 dias e suporte prioritário por e-mail. O Pro também continua trabalhando com o chat fechado: lembretes de acompanhamento para e-mails que você enviou, adiamento de e-mails, um resumo matinal diário colocado na sua caixa de entrada, uma pesquisa em todas as caixas de entrada conectadas e instruções para a sua IA por caixa de entrada. O Business é para mais caixas de correio ou mais pessoas: 10 caixas incluídas e $3 por mês por cada uma além disso, membros ilimitados sem custo extra, caixas privadas para cada pessoa e caixas da empresa compartilhadas com pessoas escolhidas, para ler ou enviar, administradores que aprovam envios retidos para revisão, vários espaços de trabalho em uma assinatura e limite de 1.000 requisições por minuto. Tudo do Pro está incluído."
       },
       {
         "q": "Somos uma empresa com várias caixas de correio. De qual plano precisamos?",

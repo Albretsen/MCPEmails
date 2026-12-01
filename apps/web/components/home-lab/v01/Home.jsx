@@ -669,7 +669,7 @@ function Plans({ stripePrices, eurEnabled, businessSeat, locale }) {
     ['A daily morning brief in your inbox', [N, N, Y, Y]],
     ['Search every connected inbox at once', [N, N, Y, Y]],
     ['Instructions for your AI, per inbox', [N, N, Y, Y]],
-    ['Roles: viewer, member, admin', [N, N, N, Y]],
+    ['Share a mailbox as can read or can send', [N, N, N, Y]],
     ['Admins approve sends held for review', [N, N, N, Y]],
     ['Several workspaces on one subscription', [N, N, N, Y]],
     ...(seat
