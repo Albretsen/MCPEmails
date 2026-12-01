@@ -44,6 +44,27 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-01',
+    kind: 'added',
+    title: 'Choose who can read or send from each company mailbox',
+    body:
+      "Owners and admins can now share a company mailbox with everyone or with chosen people, each as Can read or Can send, from the Members page. Personal mailboxes stay private to the person who connected them, owners and admins included.",
+  },
+  {
+    date: '2026-12-01',
+    kind: 'added',
+    title: 'Approve held sends from email or Slack',
+    body:
+      "When a send waits for approval, the people who can decide it now get an email with the message and Approve and Reject buttons, and a workspace can post held sends to a Slack channel. The decision is still made signed in to MCPEmails.",
+  },
+  {
+    date: '2026-12-01',
+    kind: 'improved',
+    title: 'Help articles for team mailboxes',
+    body:
+      "New help articles explain what owners, admins and members can do, personal and company mailboxes, Can read and Can send, setting up a support team on one mailbox, and approving held sends from email or Slack.",
+  },
+  {
+    date: '2026-12-01',
     kind: 'fixed',
     title: 'Connecting an AI app works after time on the approval screen',
     body:
