@@ -1094,8 +1094,16 @@
         "role_changed": "Rolle geändert",
         "inbox_visibility_changed": "Sichtbarkeit des Postfachs geändert",
         "recipient_rule_changed": "Empfängerregel geändert",
-        "ownership_transferred": "Inhaberschaft übergeben"
-      }
+        "ownership_transferred": "Inhaberschaft übergeben",
+        "approval_decided": "Versand entschieden",
+        "slack_approvals_changed": "Slack für Freigaben geändert"
+      },
+      "decision": {
+        "approve": "Freigegeben",
+        "reject": "Abgelehnt"
+      },
+      "slackConnected": "Verbunden",
+      "slackDisconnected": "Getrennt"
     }
   },
   "members": {
@@ -1270,7 +1278,9 @@
         "dashboard": "Im Dashboard entschieden",
         "review_page": "Über den Prüflink entschieden",
         "mcp_app": "In der Prüfkarte des Assistenten entschieden",
-        "no_approval_rule": "Von einer Regel ohne Freigabe gesendet"
+        "no_approval_rule": "Von einer Regel ohne Freigabe gesendet",
+        "email": "Aus der Freigabe-E-Mail entschieden",
+        "slack": "Aus Slack entschieden"
       },
       "states": {
         "approvedTitle": "Bereits freigegeben",
@@ -1297,7 +1307,8 @@
       "errors": {
         "csrf": "Diese Seite war zu lange geöffnet. Laden Sie sie neu und entscheiden Sie erneut.",
         "role": "Nur ein Inhaber oder Admin des Workspace kann über diese Sendung entscheiden.",
-        "generic": "Diese Entscheidung konnte nicht gespeichert werden. Es wurde nichts gesendet. Bitte versuchen Sie es erneut."
+        "generic": "Diese Entscheidung konnte nicht gespeichert werden. Es wurde nichts gesendet. Bitte versuchen Sie es erneut.",
+        "link_used": "Dieser Link wurde schon benutzt oder ist abgelaufen. Öffne den Versand unter Freigaben."
       },
       "details": "Details",
       "titleRule": "Diese E-Mail weiterleiten?",
@@ -1315,7 +1326,13 @@
         "failedTitle": "Nicht gesendet",
         "failedBody": "Der Versand ist nicht durchgegangen."
       },
-      "bodyWithheldPrivate": "Dieser Versand stammt aus dem privaten Postfach einer anderen Person, daher ist der Inhalt ausgeblendet. Sie können ihn trotzdem freigeben oder ablehnen."
+      "bodyWithheldPrivate": "Dieser Versand stammt aus dem privaten Postfach einer anderen Person, daher ist der Inhalt ausgeblendet. Sie können ihn trotzdem freigeben oder ablehnen.",
+      "link": {
+        "dead": "Dieser Link funktioniert nicht mehr. Öffne den Versand, um ihn zu entscheiden.",
+        "intentApprove": "Du hast Freigeben gewählt. Prüfe den Versand unten und drücke zur Bestätigung Freigeben.",
+        "intentReject": "Du hast Ablehnen gewählt. Prüfe den Versand unten und drücke zur Bestätigung Ablehnen.",
+        "openSend": "Versand öffnen"
+      }
     },
     "mode": {
       "label": "Vor dem Senden prüfen",
@@ -1494,6 +1511,26 @@
       "title": "Prüfen Sie den Absender vor der Freigabe",
       "sender_failed": "Der Absender hat DKIM oder DMARC nicht bestanden. Diese E-Mail stammt also womöglich nicht von der angegebenen Person. Prüfen Sie sie vor der Freigabe sorgfältig.",
       "sender_unverified": "Der Absender konnte nicht bestätigt werden. Diese E-Mail stammt also womöglich nicht von der angegebenen Person. Prüfen Sie sie vor der Freigabe."
+    },
+    "slack": {
+      "title": "Slack",
+      "sub": "Jeden zurückgehaltenen Versand in einem Slack-Kanal posten, mit den Schaltflächen Freigeben und Ablehnen. Die Schaltflächen öffnen MCPEmails, wo ein Inhaber oder Admin bestätigt. Sendungen aus privaten Postfächern werden nie gepostet.",
+      "loadFailed": "Die Slack-Einstellung konnte nicht geladen werden.",
+      "invalid": "Füge die URL eines eingehenden Slack-Webhooks ein. Sie beginnt mit https://hooks.slack.com/services/",
+      "rejected": "Slack hat unter dieser URL keine Testnachricht angenommen. Prüfe sie und versuche es erneut.",
+      "saveFailed": "Die Slack-Einstellung konnte nicht gespeichert werden. Versuche es erneut.",
+      "connectedToast": "Slack ist verbunden. Eine Testnachricht wurde im Kanal gepostet.",
+      "disconnectedToast": "Slack ist getrennt.",
+      "connected": "Verbunden:",
+      "disconnect": "Trennen",
+      "urlLabel": "URL des eingehenden Slack-Webhooks",
+      "connecting": "Verbinde …",
+      "connect": "Verbinden",
+      "notConnectedReadOnly": "Nicht verbunden. Ein Inhaber oder Admin kann Slack verbinden.",
+      "howTitle": "So bekommst du eine Webhook-URL",
+      "how1": "Erstelle in Slack unter api.slack.com/apps eine App (From scratch) in deinem Workspace.",
+      "how2": "Öffne Incoming Webhooks, schalte es ein und wähle Add New Webhook to Workspace. Wähle den Kanal.",
+      "how3": "Kopiere die Webhook-URL und füge sie hier ein."
     }
   },
   "automations": {
