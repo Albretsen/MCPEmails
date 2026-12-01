@@ -3344,7 +3344,7 @@ BEGIN
 END;
 $fn$;
 
--- Reply collision check (hosted migration 20261201160000, mcp-server/reply-collision.ts).
+-- Reply collision check (hosted migration 20261201170000, mcp-server/reply-collision.ts).
 CREATE TABLE IF NOT EXISTS public.reply_thread_sends (
   id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   workspace_id uuid NOT NULL REFERENCES public.workspaces(id) ON DELETE CASCADE,
