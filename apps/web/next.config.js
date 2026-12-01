@@ -211,7 +211,11 @@ const nextConfig = {
   // module (src/lib/sanitizeSignatureHtml.js) is only imported by client
   // components, where it uses the native browser DOM. Do not re-import it in
   // any Node route handler; it cannot load under the Vercel runtime.
-  serverExternalPackages: [],
+  //
+  // `ws` stays external: @vercel/functions' upgradeWebSocket imports it at
+  // runtime for the legacy TLS bridge (app/api/internal/legacy-tls), and its
+  // optional native add-ons must not be bundled.
+  serverExternalPackages: ['ws'],
 
   // ---------------------------------------------------------------------------
   // Image optimisation

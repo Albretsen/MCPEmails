@@ -1009,8 +1009,6 @@
         "other": "Autre"
       }
     },
-    "perPersonPerMonth": "/personne/mois",
-    "businessPerPersonNote": "{price} $ par personne et par mois, {min} personnes minimum. Vous payez pour chaque personne qui connecte une boîte mail.",
     "invoiceEmail": {
       "title": "Envoyer les factures à",
       "desc": "Une copie de chaque facture payée est aussi envoyée à ces adresses, par exemple à votre comptabilité. Jusqu'à 3, séparées par des virgules.",

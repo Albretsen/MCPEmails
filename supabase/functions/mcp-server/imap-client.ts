@@ -28,6 +28,12 @@ import {
 } from "./text-extract.ts";
 import { connectGuardedTcp, MailHostBlockedError } from "./host-guard.ts";
 import {
+  isLegacyTlsHandshakeFailure,
+  legacyTlsHost,
+  openLegacyTlsConn,
+  upgradeAfterStartTls,
+} from "./legacy-tls-bridge.ts";
+import {
   connectThroughRelay,
   guardRelayTarget,
   imapRelayFor,
@@ -820,6 +826,12 @@ export class ImapClient {
     try {
       return await ImapClient.connectOnce(cfg, timing, "auto");
     } catch (err) {
+      // A listed CBC-only host (legacy-tls-bridge.ts) whose direct handshake just
+      // failed is carried by the web app's TLS instead. Never for any other
+      // host, and never before the normal attempt above.
+      if (legacyTlsHost(cfg.host) && isLegacyTlsHandshakeFailure(err)) {
+        return await ImapClient.connectViaLegacyTls(cfg, timing);
+      }
       if (!shouldRetryImapThroughRelay(cfg.host, err)) throw err;
       try {
         const client = await ImapClient.connectOnce(cfg, timing, "fallback");
@@ -834,6 +846,30 @@ export class ImapClient {
         });
         throw err;
       }
+    }
+  }
+
+  /**
+   * The session through the legacy TLS bridge (legacy-tls-bridge.ts): the bridge
+   * speaks TLS to the mail host, this side speaks plain IMAP to the bridge.
+   */
+  private static async connectViaLegacyTls(
+    cfg: ImapConnectConfig,
+    timing: ImapCallTimings | null,
+  ): Promise<ImapClient> {
+    const conn = await openLegacyTlsConn({
+      host: cfg.host,
+      port: cfg.port,
+      protocol: "imap",
+      mode: cfg.security === "starttls" ? "starttls" : "tls",
+    });
+    const client = new ImapClient(conn);
+    try {
+      return await ImapClient.greetAndLogin(client, conn as Deno.TcpConn, cfg, timing, imapClockMs());
+    } catch (err) {
+      client.close();
+      if (client.passwordSent) markAfterPassword(err);
+      throw err;
     }
   }
 
@@ -1056,7 +1092,7 @@ export class ImapClient {
         client.close();
         throw new Error("IMAP server refused STARTTLS");
       }
-      conn = await Deno.startTls(conn as Deno.TcpConn, { hostname: cfg.host });
+      conn = await upgradeAfterStartTls(conn, cfg.host) as Deno.TlsConn;
       client.conn = conn;
     }
 

@@ -1009,8 +1009,6 @@
         "other": "Other"
       }
     },
-    "perPersonPerMonth": "/person/month",
-    "businessPerPersonNote": "${price} per person per month, {min} people minimum. You pay for each person who connects a mailbox.",
     "invoiceEmail": {
       "title": "Send invoices to",
       "desc": "A copy of every paid invoice also goes to these addresses, for example your bookkeeping inbox. Up to 3, separated by commas.",
