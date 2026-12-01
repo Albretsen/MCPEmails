@@ -79,6 +79,10 @@ function stubFetch(t, respond) {
     if (String(url) === '/api/approvals/settings' && (init.method ?? 'GET') === 'GET' && !respond.handlesSettings) {
       return { ok: true, status: 200, json: async () => ({ windowHours: 24, canEdit: true }) };
     }
+    // The Slack card (MCPE-12) loads on its own too: not connected.
+    if (String(url) === '/api/approvals/slack' && (init.method ?? 'GET') === 'GET' && !respond.handlesSlack) {
+      return { ok: true, status: 200, json: async () => ({ connected: false, webhook: null, canEdit: true }) };
+    }
     calls.push({ url: String(url), method: init.method ?? 'GET', body: init.body ? JSON.parse(init.body) : null });
     const { status = 200, body = {} } = respond(String(url), init, calls.length);
     return { ok: status >= 200 && status < 300, status, json: async () => body };
@@ -428,4 +432,34 @@ test('dashboard: a member sees the recipient hold limit but cannot change it', a
   assert.equal(shown.tagName, 'DIV');
   assert.match(shown.textContent, /150/);
   assert.match(shown.textContent, /owner or admin/);
+});
+
+test('dashboard: an owner connects Slack; the URL is sent once and never shown back', async (t) => {
+  let connected = false;
+  const respond = (url, init) => {
+    if (url === '/api/approvals/slack') {
+      if ((init.method ?? 'GET') === 'PUT') {
+        connected = true;
+        return { body: { connected: true, webhook: 'hooks.slack.com/services/T000/…', canEdit: true } };
+      }
+      return { body: { connected, webhook: null, canEdit: true } };
+    }
+    return { body: { approvals: [], decided: [] } };
+  };
+  respond.handlesSlack = true;
+  const calls = stubFetch(t, respond);
+  const view = await mount(panel());
+  t.after(() => view.unmount());
+
+  const input = await waitFor(() => view.container.querySelector('#approvals-slack-url'), { message: 'the Slack field' });
+  await flush(() => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, 'https://hooks.slack.com/services/T000/B000/SECRETSECRET');
+    input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  await flush(() => { input.closest('form').querySelector('button[type="submit"]').click(); });
+  await waitFor(() => calls.some((c) => c.url === '/api/approvals/slack' && c.method === 'PUT'), { message: 'the PUT' });
+  await waitFor(() => view.container.textContent.includes('hooks.slack.com/services/T000/'), { message: 'the masked URL' });
+  const put = calls.find((c) => c.url === '/api/approvals/slack' && c.method === 'PUT');
+  assert.equal(put.body.webhookUrl, 'https://hooks.slack.com/services/T000/B000/SECRETSECRET');
+  assert.equal(view.container.textContent.includes('SECRETSECRET'), false);
 });

@@ -1096,8 +1096,16 @@
         "recipient_rule_changed": "Règle des destinataires modifiée",
         "ownership_transferred": "Propriété transférée",
         "approval_window_changed": "Délai d'approbation modifié",
-        "fanout_limit_changed": "Limite de retenue par destinataires modifiée"
-      }
+        "fanout_limit_changed": "Limite de retenue par destinataires modifiée",
+        "approval_decided": "Envoi décidé",
+        "slack_approvals_changed": "Slack pour les approbations modifié"
+      },
+      "decision": {
+        "approve": "Approuvé",
+        "reject": "Refusé"
+      },
+      "slackConnected": "Connecté",
+      "slackDisconnected": "Déconnecté"
     }
   },
   "members": {
@@ -1236,6 +1244,12 @@
       "bodyTruncated": "Ce message dépasse 64 Ko et a été tronqué ici. Ouvrez-le dans le tableau de bord pour tout lire.",
       "bodyWithheldRole": "Le texte du message est visible par les propriétaires, administrateurs et membres de l'espace. Votre rôle ne peut consulter que les détails de remise.",
       "bodyWithheldPrivate": "Cet envoi provient de la boîte privée d'une autre personne, son contenu est donc masqué. Vous pouvez quand même l'approuver ou le refuser.",
+      "link": {
+        "dead": "Ce lien ne fonctionne plus. Ouvrez l'envoi pour en décider.",
+        "intentApprove": "Vous avez choisi Approuver. Vérifiez l'envoi ci-dessous, puis appuyez sur Approuver pour confirmer.",
+        "intentReject": "Vous avez choisi Refuser. Vérifiez l'envoi ci-dessous, puis appuyez sur Refuser pour confirmer.",
+        "openSend": "Ouvrir l'envoi"
+      },
       "bodyStoredWithProvider": "Cette demande a été préparée avant que MCPEmails n’enregistre une copie du brouillon : son texte ne peut pas être affiché ici et, même approuvée, elle ne sera pas envoyée. Rejetez-la et demandez à votre assistant de renvoyer le brouillon.",
       "bodyDecryptFailed": "Le message stocké n'a pas pu être déchiffré et ne peut donc pas être affiché. Rejetez cette demande et demandez à votre assistant de la refaire.",
       "bodyAbsent": "Cette demande ne contient aucun texte de message.",
@@ -1272,7 +1286,9 @@
       "via": {
         "dashboard": "Décidé dans le tableau de bord",
         "review_page": "Décidé via le lien de revue",
-        "mcp_app": "Décidé dans la carte de revue de l'assistant"
+        "mcp_app": "Décidé dans la carte de revue de l'assistant",
+        "email": "Décidé depuis l'e-mail d'approbation",
+        "slack": "Décidé depuis Slack"
       },
       "states": {
         "approvedTitle": "Déjà approuvé",
@@ -1298,7 +1314,8 @@
       "errors": {
         "csrf": "Cette page est ouverte depuis trop longtemps. Rechargez-la et décidez à nouveau.",
         "role": "Seul un propriétaire ou un administrateur de l'espace peut trancher cet envoi.",
-        "generic": "Cette décision n'a pas pu être enregistrée. Rien n'a été envoyé. Réessayez."
+        "generic": "Cette décision n'a pas pu être enregistrée. Rien n'a été envoyé. Réessayez.",
+        "link_used": "Ce lien a déjà servi ou a expiré. Ouvrez l'envoi depuis Approbations."
       },
       "details": "Détails"
     },
@@ -1346,6 +1363,26 @@
       "invalid": "Saisissez un nombre entier de {min} à {max}.",
       "saveFailed": "Impossible d'enregistrer la limite.",
       "readOnly": "Seul un propriétaire ou un administrateur peut modifier ce réglage."
+    },
+    "slack": {
+      "title": "Slack",
+      "sub": "Publiez chaque envoi retenu dans un canal Slack, avec les boutons Approuver et Refuser. Les boutons ouvrent MCPEmails, où un propriétaire ou un administrateur confirme. Les envois des boîtes privées ne sont jamais publiés.",
+      "loadFailed": "Impossible de charger le réglage Slack.",
+      "invalid": "Collez l'URL d'un webhook entrant Slack. Elle commence par https://hooks.slack.com/services/",
+      "rejected": "Slack n'a pas accepté de message de test sur cette URL. Vérifiez-la et réessayez.",
+      "saveFailed": "Impossible d'enregistrer le réglage Slack. Réessayez.",
+      "connectedToast": "Slack est connecté. Un message de test a été publié dans le canal.",
+      "disconnectedToast": "Slack est déconnecté.",
+      "connected": "Connecté :",
+      "disconnect": "Déconnecter",
+      "urlLabel": "URL du webhook entrant Slack",
+      "connecting": "Connexion…",
+      "connect": "Connecter",
+      "notConnectedReadOnly": "Non connecté. Un propriétaire ou un administrateur peut connecter Slack.",
+      "howTitle": "Obtenir une URL de webhook",
+      "how1": "Dans Slack, créez une app sur api.slack.com/apps (From scratch) dans votre espace de travail.",
+      "how2": "Ouvrez Incoming Webhooks, activez-le et choisissez Add New Webhook to Workspace. Choisissez le canal.",
+      "how3": "Copiez l'URL du webhook et collez-la ici."
     }
   },
   "automations": {
