@@ -1130,8 +1130,16 @@
         "recipient_rule_changed": "Mottakerregel endret",
         "ownership_transferred": "Eierskap overført",
         "approval_window_changed": "Godkjenningsvindu endret",
-        "fanout_limit_changed": "Grense for mottakerstopp endret"
-      }
+        "fanout_limit_changed": "Grense for mottakerstopp endret",
+        "approval_decided": "Sending avgjort",
+        "slack_approvals_changed": "Slack for godkjenninger endret"
+      },
+      "decision": {
+        "approve": "Godkjent",
+        "reject": "Avvist"
+      },
+      "slackConnected": "Koblet til",
+      "slackDisconnected": "Koblet fra"
     }
   },
   "members": {
@@ -1318,7 +1326,9 @@
         "dashboard": "Avgjort i dashbordet",
         "review_page": "Avgjort via gjennomgangslenken",
         "mcp_app": "Avgjort i assistentens gjennomgangskort",
-        "no_approval_rule": "Sendt av en regel uten godkjenning"
+        "no_approval_rule": "Sendt av en regel uten godkjenning",
+        "email": "Avgjort fra godkjenningse-posten",
+        "slack": "Avgjort fra Slack"
       },
       "states": {
         "approvedTitle": "Allerede godkjent",
@@ -1345,7 +1355,8 @@
       "errors": {
         "csrf": "Denne siden har vært åpen for lenge. Last den inn på nytt og bestem deg igjen.",
         "role": "Bare en eier eller administrator av arbeidsområdet kan avgjøre denne utsendingen.",
-        "generic": "Avgjørelsen kunne ikke registreres. Ingenting ble sendt. Prøv igjen."
+        "generic": "Avgjørelsen kunne ikke registreres. Ingenting ble sendt. Prøv igjen.",
+        "link_used": "Denne lenken er allerede brukt eller har utløpt. Åpne sendingen fra Godkjenninger."
       },
       "details": "Detaljer",
       "titleRule": "Videresende denne e-posten?",
@@ -1363,7 +1374,13 @@
         "failedTitle": "Ikke sendt",
         "failedBody": "Sendingen gikk ikke gjennom."
       },
-      "bodyWithheldPrivate": "Denne sendingen kommer fra en annens private innboks, så innholdet er skjult. Du kan fortsatt godkjenne eller avvise den."
+      "bodyWithheldPrivate": "Denne sendingen kommer fra en annens private innboks, så innholdet er skjult. Du kan fortsatt godkjenne eller avvise den.",
+      "link": {
+        "dead": "Denne lenken virker ikke lenger. Åpne sendingen for å avgjøre den.",
+        "intentApprove": "Du valgte Godkjenn. Se over sendingen nedenfor, og trykk Godkjenn for å bekrefte.",
+        "intentReject": "Du valgte Avvis. Se over sendingen nedenfor, og trykk Avvis for å bekrefte.",
+        "openSend": "Åpne sendingen"
+      }
     },
     "mode": {
       "label": "Gjennomgang før sending",
@@ -1554,6 +1571,26 @@
       "invalid": "Skriv inn et heltall fra {min} til {max}.",
       "saveFailed": "Kunne ikke lagre grensen.",
       "readOnly": "Bare en eier eller administrator kan endre dette."
+    },
+    "slack": {
+      "title": "Slack",
+      "sub": "Legg hver tilbakeholdte sending i en Slack-kanal, med knappene Godkjenn og Avvis. Knappene åpner MCPEmails, der en eier eller administrator bekrefter. Sendinger fra private postbokser legges aldri ut.",
+      "loadFailed": "Kunne ikke laste Slack-innstillingen.",
+      "invalid": "Lim inn en URL for en innkommende Slack-webhook. Den begynner med https://hooks.slack.com/services/",
+      "rejected": "Slack godtok ikke en testmelding på den URL-en. Sjekk den og prøv igjen.",
+      "saveFailed": "Kunne ikke lagre Slack-innstillingen. Prøv igjen.",
+      "connectedToast": "Slack er koblet til. En testmelding ble lagt i kanalen.",
+      "disconnectedToast": "Slack er koblet fra.",
+      "connected": "Koblet til:",
+      "disconnect": "Koble fra",
+      "urlLabel": "URL for innkommende Slack-webhook",
+      "connecting": "Kobler til …",
+      "connect": "Koble til",
+      "notConnectedReadOnly": "Ikke koblet til. En eier eller administrator kan koble til Slack.",
+      "howTitle": "Slik får du en webhook-URL",
+      "how1": "Opprett en app på api.slack.com/apps (From scratch) i Slack-arbeidsområdet ditt.",
+      "how2": "Åpne Incoming Webhooks, slå det på og velg Add New Webhook to Workspace. Velg kanalen.",
+      "how3": "Kopier webhook-URL-en og lim den inn her."
     }
   },
   "automations": {

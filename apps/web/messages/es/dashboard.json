@@ -1130,8 +1130,16 @@
         "recipient_rule_changed": "Regla de destinatarios cambiada",
         "ownership_transferred": "Propiedad transferida",
         "approval_window_changed": "Plazo de aprobación cambiado",
-        "fanout_limit_changed": "Límite de retención por destinatarios cambiado"
-      }
+        "fanout_limit_changed": "Límite de retención por destinatarios cambiado",
+        "approval_decided": "Envío decidido",
+        "slack_approvals_changed": "Slack para aprobaciones cambiado"
+      },
+      "decision": {
+        "approve": "Aprobado",
+        "reject": "Rechazado"
+      },
+      "slackConnected": "Conectado",
+      "slackDisconnected": "Desconectado"
     }
   },
   "members": {
@@ -1318,7 +1326,9 @@
         "dashboard": "Decidido en el panel",
         "review_page": "Decidido desde el enlace de revisión",
         "mcp_app": "Decidido en la tarjeta de revisión del asistente",
-        "no_approval_rule": "Enviado por una regla sin aprobación"
+        "no_approval_rule": "Enviado por una regla sin aprobación",
+        "email": "Decidido desde el correo de aprobación",
+        "slack": "Decidido desde Slack"
       },
       "states": {
         "approvedTitle": "Ya aprobado",
@@ -1345,7 +1355,8 @@
       "errors": {
         "csrf": "Esta página lleva demasiado tiempo abierta. Recarga y vuelve a decidir.",
         "role": "Solo un propietario o administrador del espacio puede decidir este envío.",
-        "generic": "No se ha podido registrar esa decisión. No se envió nada: inténtalo de nuevo."
+        "generic": "No se ha podido registrar esa decisión. No se envió nada: inténtalo de nuevo.",
+        "link_used": "Este enlace ya se usó o ha caducado. Abre el envío desde Aprobaciones."
       },
       "details": "Detalles",
       "titleRule": "¿Reenviar este correo?",
@@ -1363,7 +1374,13 @@
         "failedTitle": "No enviado",
         "failedBody": "El envío no se completó."
       },
-      "bodyWithheldPrivate": "Este envío sale del buzón privado de otra persona, así que su contenido está oculto. Aun así puedes aprobarlo o rechazarlo."
+      "bodyWithheldPrivate": "Este envío sale del buzón privado de otra persona, así que su contenido está oculto. Aun así puedes aprobarlo o rechazarlo.",
+      "link": {
+        "dead": "Este enlace ya no funciona. Abre el envío para decidirlo.",
+        "intentApprove": "Elegiste Aprobar. Revisa el envío y pulsa Aprobar para confirmar.",
+        "intentReject": "Elegiste Rechazar. Revisa el envío y pulsa Rechazar para confirmar.",
+        "openSend": "Abrir el envío"
+      }
     },
     "mode": {
       "label": "Revisión antes de enviar",
@@ -1554,6 +1571,26 @@
       "invalid": "Introduce un número entero de {min} a {max}.",
       "saveFailed": "No se pudo guardar el límite.",
       "readOnly": "Solo un propietario o administrador puede cambiar esto."
+    },
+    "slack": {
+      "title": "Slack",
+      "sub": "Publica cada envío retenido en un canal de Slack, con botones Aprobar y Rechazar. Los botones abren MCPEmails, donde un propietario o administrador confirma. Los envíos de buzones privados nunca se publican.",
+      "loadFailed": "No se pudo cargar el ajuste de Slack.",
+      "invalid": "Pega la URL de un webhook entrante de Slack. Empieza por https://hooks.slack.com/services/",
+      "rejected": "Slack no aceptó un mensaje de prueba en esa URL. Revísala y vuelve a intentarlo.",
+      "saveFailed": "No se pudo guardar el ajuste de Slack. Vuelve a intentarlo.",
+      "connectedToast": "Slack está conectado. Se publicó un mensaje de prueba en el canal.",
+      "disconnectedToast": "Slack está desconectado.",
+      "connected": "Conectado:",
+      "disconnect": "Desconectar",
+      "urlLabel": "URL del webhook entrante de Slack",
+      "connecting": "Conectando…",
+      "connect": "Conectar",
+      "notConnectedReadOnly": "No conectado. Un propietario o administrador puede conectar Slack.",
+      "howTitle": "Cómo obtener una URL de webhook",
+      "how1": "En Slack, crea una app en api.slack.com/apps (From scratch) en tu espacio de trabajo.",
+      "how2": "Abre Incoming Webhooks, actívalo y elige Add New Webhook to Workspace. Elige el canal.",
+      "how3": "Copia la URL del webhook y pégala aquí."
     }
   },
   "automations": {

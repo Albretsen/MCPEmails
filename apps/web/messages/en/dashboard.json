@@ -1130,8 +1130,16 @@
         "recipient_rule_changed": "Recipient rule changed",
         "ownership_transferred": "Ownership handed over",
         "approval_window_changed": "Approval window changed",
-        "fanout_limit_changed": "Recipient hold limit changed"
-      }
+        "fanout_limit_changed": "Recipient hold limit changed",
+        "approval_decided": "Send decided",
+        "slack_approvals_changed": "Slack for approvals changed"
+      },
+      "decision": {
+        "approve": "Approved",
+        "reject": "Rejected"
+      },
+      "slackConnected": "Connected",
+      "slackDisconnected": "Disconnected"
     }
   },
   "members": {
@@ -1318,7 +1326,9 @@
         "dashboard": "Decided in the dashboard",
         "review_page": "Decided from the review link",
         "mcp_app": "Decided in the assistant's review card",
-        "no_approval_rule": "Sent by a no-approval rule"
+        "no_approval_rule": "Sent by a no-approval rule",
+        "email": "Decided from the approval email",
+        "slack": "Decided from Slack"
       },
       "states": {
         "approvedTitle": "Already approved",
@@ -1345,7 +1355,8 @@
       "errors": {
         "csrf": "This page has been open too long. Reload it and decide again.",
         "role": "Only a workspace owner or admin can decide this send.",
-        "generic": "That decision could not be recorded. Nothing was sent. Please try again."
+        "generic": "That decision could not be recorded. Nothing was sent. Please try again.",
+        "link_used": "This link was already used or has expired. Open the send from Approvals."
       },
       "details": "Details",
       "titleRule": "Forward this email?",
@@ -1363,7 +1374,13 @@
         "failedTitle": "Not sent",
         "failedBody": "The send did not go through."
       },
-      "bodyWithheldPrivate": "This send is from someone else's private mailbox, so its content is hidden. You can still approve or reject it."
+      "bodyWithheldPrivate": "This send is from someone else's private mailbox, so its content is hidden. You can still approve or reject it.",
+      "link": {
+        "dead": "This link no longer works. Open the send to decide it.",
+        "intentApprove": "You chose Approve. Check the send below, then press Approve to confirm.",
+        "intentReject": "You chose Reject. Check the send below, then press Reject to confirm.",
+        "openSend": "Open the send"
+      }
     },
     "mode": {
       "label": "Review before sending",
@@ -1554,6 +1571,26 @@
       "invalid": "Enter a whole number from {min} to {max}.",
       "saveFailed": "Could not save the limit.",
       "readOnly": "Only an owner or admin can change this."
+    },
+    "slack": {
+      "title": "Slack",
+      "sub": "Post each held send to a Slack channel, with Approve and Reject buttons. The buttons open MCPEmails, where an owner or admin confirms. Sends from private mailboxes are never posted.",
+      "loadFailed": "Could not load the Slack setting.",
+      "invalid": "Paste a Slack incoming webhook URL. It starts with https://hooks.slack.com/services/",
+      "rejected": "Slack did not accept a test message on that URL. Check it and try again.",
+      "saveFailed": "Could not save the Slack setting. Try again.",
+      "connectedToast": "Slack is connected. A test message was posted to the channel.",
+      "disconnectedToast": "Slack is disconnected.",
+      "connected": "Connected:",
+      "disconnect": "Disconnect",
+      "urlLabel": "Slack incoming webhook URL",
+      "connecting": "Connecting…",
+      "connect": "Connect",
+      "notConnectedReadOnly": "Not connected. An owner or admin can connect Slack.",
+      "howTitle": "How to get a webhook URL",
+      "how1": "In Slack, create an app at api.slack.com/apps (From scratch) in your workspace.",
+      "how2": "Open Incoming Webhooks, switch it on, and choose Add New Webhook to Workspace. Pick the channel.",
+      "how3": "Copy the webhook URL and paste it here."
     }
   },
   "automations": {
