@@ -97,7 +97,7 @@ function mailOnly(target: MessageKey[]): MessageKey[] {
 
 async function relocate(all: MessageKey[], o: RelocateOptions): Promise<void> {
   const target = mailOnly(all);
-  if (!target.length || refuseWrite()) return;
+  if (!target.length || refuseWrite(target)) return;
   const rows = findRows(target);
   const rowByKey = new Map(rows.map((r) => [r.key, r]));
   const snap = snapshotMail();
@@ -225,7 +225,8 @@ export interface FlagOptions {
 export async function markRead(all: MessageKey[], read: boolean, opts: FlagOptions = {}): Promise<void> {
   const target = mailOnly(all);
   if (!target.length) return;
-  if (opts.silent ? !canWrite() : refuseWrite()) return;
+  // Flags are a send-level op: a mailbox shared as "can read" keeps them as they are.
+  if (opts.silent ? !canWrite(target) : refuseWrite(target)) return;
   const rows = findRows(target).filter((r) => r.is_read !== read);
   const changing = rows.length ? rows.map((r) => r.key) : target;
   if (!changing.length) return;
@@ -257,7 +258,7 @@ export async function markRead(all: MessageKey[], read: boolean, opts: FlagOptio
 
 export async function star(all: MessageKey[], starred: boolean): Promise<void> {
   const target = mailOnly(all);
-  if (!target.length || refuseWrite()) return;
+  if (!target.length || refuseWrite(target)) return;
   // Unstarring drops rows from the Starred list, so that case needs the snapshot.
   const snap = starred ? null : snapshotMail();
   applyFlags(target, { starred });
@@ -315,7 +316,7 @@ export function forwardNote(body: string): string {
 
 /** Opens a reply / reply-all / forward for a message, from whatever is cached. */
 export function startReply(key: MessageKey, mode: Exclude<ComposeMode, "new">): void {
-  if (refuseWrite()) return;
+  if (refuseWrite(key)) return;
   const detail = queryClient.getQueryData<MessageDetail>(keys.message(key));
   const row: MessageRow | MessageDetail | undefined = findRow(key) ?? detail;
   if (!row || row.folder_role === "drafts" || row.folder_role === "scheduled") return;
@@ -572,7 +573,7 @@ export function isReplyCollision(err: unknown): err is ApiError {
  *  API call is delayed client-side, and Undo reopens the form untouched.
  *  Returns false (with a toast) when it cannot be sent as is. */
 export function send(draft: ComposeState, opts: SendOptions = {}): boolean {
-  if (draft.streaming || refuseWrite()) return false;
+  if (draft.streaming || refuseWrite(draft.inbox_id)) return false;
   if (!parseAddressList(draft.to).length) {
     showToast("Add a recipient before sending.");
     return false;
@@ -660,7 +661,7 @@ export function flushPendingSends(): Promise<void> {
 
 /** Queues the compose for later. `sendAt` is an ISO timestamp with timezone. */
 export async function schedule(draft: ComposeState, sendAt: string, label?: string): Promise<boolean> {
-  if (refuseWrite()) return false;
+  if (refuseWrite(draft.inbox_id)) return false;
   const to = parseAddressList(draft.to);
   if (!to.length) {
     showToast("Add a recipient before scheduling.");
@@ -708,12 +709,12 @@ export async function schedule(draft: ComposeState, sendAt: string, label?: stri
 }
 
 export async function cancelScheduled(inbox_id: string, id: string): Promise<void> {
-  if (refuseWrite()) return;
+  if (refuseWrite(inbox_id)) return;
   try {
     await getMailApi().cancelScheduled(inbox_id, id);
     showToast("Scheduled send cancelled");
-  } catch {
-    showToast({ text: "Could not cancel that send.", kind: "error" });
+  } catch (err) {
+    showToast({ text: describeError(err, "Could not cancel that send."), kind: "error" });
   }
   void queryClient.invalidateQueries({ queryKey: keys.scheduled });
   refreshLists((meta) => meta.folder === "scheduled");

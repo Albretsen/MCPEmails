@@ -14,7 +14,7 @@
         "Choisissez Enregistrer la signature. Cela enregistre aussi le réglage de revue."
       ],
       "body": [
-        "Dans les deux modes de revue, rien n’est envoyé tant qu’un propriétaire ou un administrateur de l’espace de travail ne l’a pas approuvé dans un navigateur connecté. Envoyer immédiatement désactive la revue."
+        "Dans les deux modes de revue, rien n’est envoyé avant d’être approuvé dans un navigateur connecté : par un propriétaire ou un administrateur pour une boîte d’entreprise, ou par vous pour votre propre boîte privée. Envoyer immédiatement désactive la revue."
       ],
       "links": [
         {
@@ -26,15 +26,58 @@
     {
       "id": "approve-held-send",
       "title": "Approuver ou rejeter un envoi en attente",
-      "summary": "Les envois retenus attendent dans Approbations. Un propriétaire ou un administrateur les y approuve ou rejette.",
+      "summary": "Les envois retenus attendent dans Approbations. Un propriétaire ou un administrateur décide pour les boîtes d’entreprise ; vous décidez pour vos boîtes privées.",
       "keywords": "approbations en attente envoi approuver rejeter e-mail retenu revue expiré 24 heures propriétaire administrateur approvals",
       "steps": [
         "Allez dans Approbations.",
-        "Sélectionnez Review & approve, puis Approuver et envoyer.",
-        "Ou sélectionnez Reject, puis Reject request. Rien n’est envoyé."
+        "Sélectionnez Vérifier et approuver, puis Approuver et envoyer.",
+        "Ou sélectionnez Refuser, puis Refuser la demande. Rien n’est envoyé."
       ],
       "body": [
-        "Une demande sans décision dans les 24 heures expire et n’est jamais envoyée. Demandez à votre assistant de la préparer de nouveau si vous la voulez toujours."
+        "Une demande sans décision dans les 24 heures expire et n’est jamais envoyée. Demandez à votre assistant de la préparer de nouveau si vous la voulez toujours.",
+        "Un envoi retenu sur une boîte privée n’est présenté qu’à la personne qui l’a connectée."
+      ],
+      "links": [
+        {
+          "label": "Approbations",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "approve-from-email-or-slack",
+      "title": "Approuver les envois retenus depuis un e-mail ou Slack",
+      "summary": "Les personnes qui peuvent décider d’un envoi retenu reçoivent un e-mail avec Approve et Reject. Décider demande toujours d’être connecté.",
+      "keywords": "approuver e-mail slack lien bouton envoi retenu notification webhook canal téléphone rejeter",
+      "steps": [
+        "Environ une minute après qu’un envoi est retenu, vous recevez un e-mail avec Approve et Reject.",
+        "Appuyez sur l’un des deux. MCPEmails ouvre l’envoi. Connectez-vous si on vous le demande.",
+        "Vérifiez-le, puis appuyez sur Approuver et envoyer ou Rejeter pour confirmer.",
+        "Pour Slack : dans Approbations, sous Réglages, choisissez Connecter à côté de Canal Slack. Collez l’URL du webhook entrant Slack et choisissez Connecter.",
+        "Obtenir une URL de webhook, sous le champ, explique comment en créer une."
+      ],
+      "body": [
+        "Chaque lien ne sert qu’une fois et expire avec l’envoi. Seuls les envois des boîtes d’entreprise partagées avec tout le monde sont publiés dans Slack, jamais ceux des boîtes privées ou partagées avec des personnes choisies."
+      ],
+      "links": [
+        {
+          "label": "Approbations",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "recipient-hold",
+      "title": "Retenir un message envoyé à de nombreux destinataires",
+      "summary": "Propriétaires et administrateurs choisissent quand les copies d’un même message attendent une approbation.",
+      "keywords": "destinataires retenue nombreux destinataires cci envoi en masse newsletter approbation messages identiques augmenter",
+      "steps": [
+        "Ouvrez Approbations.",
+        "Sous Réglages, repérez Retenir un message envoyé à plus de N destinataires par heure.",
+        "Saisissez un nouveau nombre et choisissez Enregistrer. Seul un propriétaire ou un administrateur peut le modifier."
+      ],
+      "body": [
+        "Les copies au-delà de ce nombre attendent dans Approbations. Les autres e-mails partent normalement."
       ],
       "links": [
         {

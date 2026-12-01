@@ -132,6 +132,8 @@ function fakeDeps(options: {
   throwOnRead?: boolean;
   throwOnWrite?: string;
   throwOnHide?: string;
+  /** mailbox-manage.ts refuses: a company mailbox, or someone else's personal one. */
+  manageDenied?: "company" | "personal";
 } = {}) {
   const writes: { draftId: string; params: ProviderDraftParams }[] = [];
   // Every provider read, so "refused before anything was fetched" is testable.
@@ -194,6 +196,12 @@ function fakeDeps(options: {
       hides.push({ scope, workspaceId: ids.workspaceId, inboxId: ids.inboxId, hidden });
       return Promise.resolve();
     },
+    mailboxSettingsGate: () =>
+      Promise.resolve(
+        options.manageDenied
+          ? { ok: false as const, personal: options.manageDenied === "personal" }
+          : { ok: true as const },
+      ),
     now: () => Date.parse("2026-09-16T10:04:00Z"),
   };
   return { deps, writes, reads, hides, gateReads };
@@ -1588,6 +1596,22 @@ const USER_VISIBLE_OUTCOMES: OutcomeCase[] = [
     args: { scope: "workspace" },
   },
   {
+    at: "hide: inbox scope on a company mailbox the caller cannot manage",
+    tool: "draft_editor_hide",
+    expect: "insufficient_role",
+    caller: HIDE_CALLER,
+    options: { manageDenied: "company" },
+    args: { scope: "inbox" },
+  },
+  {
+    at: "hide: inbox scope on someone else's personal mailbox",
+    tool: "draft_editor_hide",
+    expect: "insufficient_role",
+    caller: HIDE_CALLER,
+    options: { manageDenied: "personal" },
+    args: { scope: "inbox", hidden: false },
+  },
+  {
     at: "hide: the write failed",
     tool: "draft_editor_hide",
     expect: "provider_error",
@@ -1692,7 +1716,11 @@ Deno.test("the enumeration above covers every refusal site in the module", () =>
   // origins: the read and the write both come back from `applyDraftPatch` as
   // `kind: "not_found"`. Both are still driven ("no such draft on the read",
   // "the write said the draft is gone").
-  const EXTRA_DETAIL_BRANCHES = 2;
+  //
+  // And since 2026-12-01 the hide's inbox-scope `insufficient_role` is ONE call
+  // site with TWO branches (company mailbox vs someone else's personal one),
+  // both driven.
+  const EXTRA_DETAIL_BRANCHES = 3;
   const refusalSites = calls.length - FUNNEL_INTERNAL_CALLS;
   const refusalScenarios = USER_VISIBLE_OUTCOMES.filter((c) => c.expect !== null).length;
   assertEquals(

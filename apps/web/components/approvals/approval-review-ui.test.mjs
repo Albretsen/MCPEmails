@@ -79,6 +79,10 @@ function stubFetch(t, respond) {
     if (String(url) === '/api/approvals/settings' && (init.method ?? 'GET') === 'GET' && !respond.handlesSettings) {
       return { ok: true, status: 200, json: async () => ({ windowHours: 24, canEdit: true }) };
     }
+    // The Slack card (MCPE-12) loads on its own too: not connected.
+    if (String(url) === '/api/approvals/slack' && (init.method ?? 'GET') === 'GET' && !respond.handlesSlack) {
+      return { ok: true, status: 200, json: async () => ({ connected: false, webhook: null, canEdit: true }) };
+    }
     calls.push({ url: String(url), method: init.method ?? 'GET', body: init.body ? JSON.parse(init.body) : null });
     const { status = 200, body = {} } = respond(String(url), init, calls.length);
     return { ok: status >= 200 && status < 300, status, json: async () => body };
@@ -353,7 +357,112 @@ test('dashboard: a member sees the approval window but cannot change it', async 
   t.after(() => view.unmount());
 
   const shown = await waitFor(() => view.container.querySelector('#approval-window'), { message: 'the window' });
-  assert.equal(shown.tagName, 'DIV');
+  assert.equal(shown.tagName, 'SPAN');
   assert.match(shown.textContent, /3 days/);
-  assert.match(shown.textContent, /owner or admin/);
+  assert.match(shown.title, /owner or admin/);
+});
+
+// ---------------------------------------------------------------------------
+// Fan-out limit setting (MCPE-17)
+// ---------------------------------------------------------------------------
+
+test('dashboard: an owner raises the recipient hold limit to 100', async (t) => {
+  let saved = 25;
+  const respond = (url, init) => {
+    if (url === '/api/approvals/settings') {
+      if ((init.method ?? 'GET') === 'PUT') {
+        saved = JSON.parse(init.body).fanoutRecipientLimit;
+        return { body: { windowHours: 24, fanoutRecipientLimit: saved } };
+      }
+      return { body: { windowHours: 24, fanoutRecipientLimit: saved, canEdit: true } };
+    }
+    return { body: { approvals: [], decided: [] } };
+  };
+  respond.handlesSettings = true;
+  const calls = stubFetch(t, respond);
+  const view = await mount(panel());
+  t.after(() => view.unmount());
+
+  const input = await waitFor(() => view.container.querySelector('input#fanout-limit'), { message: 'the limit input' });
+  assert.equal(input.value, '25');
+  assert.match(input.closest('.approvals-setting').textContent, /Hold one message to more than\s*recipients an hour/);
+  const save = button(view.container, dashboard.approvals.fanoutLimit.save);
+  assert.equal(save.disabled, true, 'nothing to save before a change');
+
+  await flush(() => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, '100');
+    input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  assert.equal(save.disabled, false);
+  await flush(() => { save.click(); });
+  await waitFor(() => calls.some((c) => c.method === 'PUT'), { message: 'the PUT' });
+  assert.deepEqual(calls.find((c) => c.method === 'PUT').body, { fanoutRecipientLimit: 100 });
+  await waitFor(() => view.container.textContent.includes('more than 100 recipients in an hour'), { message: 'the new limit' });
+  assert.equal(saved, 100);
+});
+
+test('dashboard: an out-of-range limit cannot be saved', async (t) => {
+  const respond = (url) => url === '/api/approvals/settings'
+    ? { body: { windowHours: 24, fanoutRecipientLimit: 25, canEdit: true } }
+    : { body: { approvals: [], decided: [] } };
+  respond.handlesSettings = true;
+  const calls = stubFetch(t, respond);
+  const view = await mount(panel());
+  t.after(() => view.unmount());
+
+  const input = await waitFor(() => view.container.querySelector('input#fanout-limit'), { message: 'the limit input' });
+  await flush(() => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, '5000');
+    input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  assert.equal(button(view.container, dashboard.approvals.fanoutLimit.save).disabled, true);
+  assert.equal(calls.some((c) => c.method === 'PUT'), false);
+});
+
+test('dashboard: a member sees the recipient hold limit but cannot change it', async (t) => {
+  const respond = (url) => url === '/api/approvals/settings'
+    ? { body: { windowHours: 24, fanoutRecipientLimit: 150, canEdit: false } }
+    : { body: { approvals: [], decided: [] } };
+  respond.handlesSettings = true;
+  stubFetch(t, respond);
+  const view = await mount(panel());
+  t.after(() => view.unmount());
+
+  const shown = await waitFor(() => view.container.querySelector('#fanout-limit'), { message: 'the limit' });
+  assert.equal(shown.tagName, 'STRONG');
+  assert.match(shown.textContent, /150/);
+  assert.match(shown.title, /owner or admin/);
+});
+
+test('dashboard: an owner connects Slack; the URL is sent once and never shown back', async (t) => {
+  let connected = false;
+  const respond = (url, init) => {
+    if (url === '/api/approvals/slack') {
+      if ((init.method ?? 'GET') === 'PUT') {
+        connected = true;
+        return { body: { connected: true, webhook: 'hooks.slack.com/services/T000/…', canEdit: true } };
+      }
+      return { body: { connected, webhook: null, canEdit: true } };
+    }
+    return { body: { approvals: [], decided: [] } };
+  };
+  respond.handlesSlack = true;
+  const calls = stubFetch(t, respond);
+  const view = await mount(panel());
+  t.after(() => view.unmount());
+
+  const open = await waitFor(() => button(view.container, dashboard.approvals.slack.connect), { message: 'the Connect button' });
+  assert.equal(view.container.querySelector('#approvals-slack-url'), null, 'the field waits for Connect');
+  await flush(() => { open.click(); });
+  const input = await waitFor(() => view.container.querySelector('#approvals-slack-url'), { message: 'the Slack field' });
+  await flush(() => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, 'https://hooks.slack.com/services/T000/B000/SECRETSECRET');
+    input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  await flush(() => { input.closest('form').querySelector('button[type="submit"]').click(); });
+  await waitFor(() => calls.some((c) => c.url === '/api/approvals/slack' && c.method === 'PUT'), { message: 'the PUT' });
+  await waitFor(() => view.container.textContent.includes('hooks.slack.com/services/T000/'), { message: 'the masked URL' });
+  const put = calls.find((c) => c.url === '/api/approvals/slack' && c.method === 'PUT');
+  assert.equal(put.body.webhookUrl, 'https://hooks.slack.com/services/T000/B000/SECRETSECRET');
+  assert.equal(view.container.textContent.includes('SECRETSECRET'), false);
 });

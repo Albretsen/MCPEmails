@@ -116,7 +116,11 @@
     "workspaceLeaveFailed": "Kunne ikke forlate arbeidsområdet.",
     "insufficientRole": "Du har ikke tillatelse til å koble til en innboks i dette arbeidsområdet.",
     "ownershipTransferFailed": "Kunne ikke overføre eierskapet.",
-    "memberRemovedWithMailboxes": "Medlemmet er fjernet. {count, plural, one {Den personlige postkassen deres ble} other {De # personlige postkassene deres ble}} med dem."
+    "memberRemovedWithMailboxes": "Medlemmet er fjernet. {count, plural, one {Den personlige postkassen deres ble} other {De # personlige postkassene deres ble}} med dem.",
+    "accessSaved": "Tilgang lagret.",
+    "accessSaveFailed": "Kunne ikke lagre tilgangen.",
+    "madePersonal": "Postkassen er nå personlig.",
+    "makePersonalFailed": "Kunne ikke gjøre denne postkassen personlig."
   },
   "sidebar": {
     "planSuffix": "{plan}-abonnement",
@@ -367,7 +371,7 @@
     "businessCapBody": "Pro kobler til 10 postkasser. Business inkluderer 10 for $39 i måneden og legger til hver ekstra postkasse for $3 i måneden, med ubegrenset antall medlemmer uten ekstra kostnad.",
     "businessCapCta": "Oppgrader til Business, $39/md",
     "businessFeatureInboxes": "10 postkasser inkludert, $3 i måneden for hver ekstra",
-    "businessFeatureMembers": "Ubegrenset antall medlemmer med roller, uten ekstra kostnad",
+    "businessFeatureMembers": "Ubegrenset antall medlemmer uten ekstra kostnad, hver med private postkasser",
     "businessFeatureApprovals": "Administratorer godkjenner tilbakeholdte sendinger",
     "businessFeatureWorkspaces": "Flere arbeidsområder på ett abonnement",
     "fix": {

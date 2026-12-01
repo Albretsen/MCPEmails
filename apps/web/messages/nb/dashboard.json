@@ -248,6 +248,8 @@
     "reconnect": "Koble til på nytt",
     "checkConnection": "Sjekk tilkobling",
     "viewerActionsNote": "Lesere i arbeidsområdet kan se denne innboksen, men ikke sjekke, koble til på nytt, koble fra eller redigere den.",
+    "companyAdminOnlyNote": "Bare eiere og administratorer kan endre, koble til på nytt eller koble fra en firmapostkasse.",
+    "personalOwnerOnlyNote": "Bare personen som koblet til denne postkassen, kan endre eller koble den fra.",
     "disconnectInbox": "Koble fra innboks",
     "emptyTitle": "Ingen postkasser tilkoblet",
     "emptyDesc": "Koble til en hvilken som helst IMAP-postkasse, Gmail eller Outlook for å gi agentene dine tilgang.",
@@ -451,12 +453,13 @@
       "private": "Privat",
       "company": "Hele bedriften",
       "privateHint": "Bare du kan bruke denne innboksen.",
-      "companyHint": "Alle i arbeidsområdet kan bruke denne innboksen.",
+      "companyHint": "Delt med bedriften. Eier og administratorer velger hvem som kan lese eller sende, under Medlemmer.",
       "ownedBy": "Eies av {name}",
       "saveError": "Kunne ikke endre hvem som kan bruke denne innboksen. Prøv igjen.",
-      "othersTitle": "Andres private innbokser",
-      "othersNote": "Du kan koble dem fra, men bare eierne kan åpne dem.",
-      "workspaceInstructionsOptIn": "Følg KI-instruksjonene for arbeidsområdet"
+      "othersTitle": "Firmapostkasser du ikke er med på",
+      "othersNote": "Delt med utvalgte personer. Du kan koble dem fra, eller legge deg selv til under Medlemmer.",
+      "workspaceInstructionsOptIn": "Følg KI-instruksjonene for arbeidsområdet",
+      "readOnly": "Kan lese"
     }
   },
   "apiKeys": {
@@ -900,12 +903,12 @@
       "soloFeature4": "Prioritert e-poststøtte",
       "businessFeature1": "Alt i Pro",
       "businessFeature2": "10 postkasser inkludert, 3 dollar i måneden for hver ekstra",
-      "businessFeature3": "Ubegrenset antall medlemmer med roller, uten ekstra kostnad",
+      "businessFeature3": "Ubegrenset antall medlemmer uten ekstra kostnad, hver med private postkasser",
       "businessFeature4": "Administratorer godkjenner tilbakeholdte sendinger",
       "businessFeature5": "Flere arbeidsområder på ett abonnement",
       "businessSeatFeaturePrivate": "Private postkasser for hver person, opptil 10 hver",
       "businessSeatFeatureCompany": "10 felles postkasser for hele firmaet inkludert, $3 i måneden for hver ekstra",
-      "businessSeatFeatureRoles": "Roller for hver person: leser, medlem eller administrator",
+      "businessSeatFeatureRoles": "Velg hvem som kan lese eller sende fra hver firmapostkasse",
       "businessSeatFeatureRules": "Mottakerregler for utgående e-post",
       "businessSeatFeatureAudit": "Revisjonslogg med CSV-eksport"
     },
@@ -1122,8 +1125,20 @@
         "inbox_visibility_changed": "Synlighet for innboks endret",
         "recipient_rule_changed": "Mottakerregel endret",
         "ownership_transferred": "Eierskap overført",
-        "mail_settings_changed": "Innstillinger for felles postbokser endret"
-      }
+        "mail_settings_changed": "Innstillinger for felles postbokser endret",
+        "inbox_access_changed": "Tilgang til postkasse endret",
+        "inbox_made_personal": "Postkasse gjort personlig",
+        "approval_window_changed": "Godkjenningsvindu endret",
+        "fanout_limit_changed": "Grense for mottakerstopp endret",
+        "approval_decided": "Sending avgjort",
+        "slack_approvals_changed": "Slack for godkjenninger endret"
+      },
+      "decision": {
+        "approve": "Godkjent",
+        "reject": "Avvist"
+      },
+      "slackConnected": "Koblet til",
+      "slackDisconnected": "Koblet fra"
     }
   },
   "members": {
@@ -1140,7 +1155,7 @@
     "roleOwner": "Eier",
     "sending": "Sender…",
     "sendInvite": "Send invitasjon",
-    "rolesLockedHint": "Inviterte blir med som Medlem. Oppgrader til Business for å tildele Administrator- og Visningsroller.",
+    "rolesLockedHint": "Inviterte blir med som Medlem. Oppgrader til Business for å gi rollen Administrator.",
     "inviteUpgradeHint": "Å invitere samarbeidspartnere krever Business-planen. Oppgrader til Business for å legge til medlemmer i dette arbeidsområdet.",
     "errInviteFailed": "Kunne ikke sende invitasjon.",
     "errRemoveFailed": "Kunne ikke fjerne medlem.",
@@ -1179,14 +1194,13 @@
     "roles": {
       "title": "Hva hver rolle kan gjøre",
       "sub": "Ingen, heller ikke eier og administratorer, kan åpne andres personlige postkasser.",
-      "owner": "Styrer personer, firmapostkasser og fakturering. Kan sende fra firmapostkasser. Én per arbeidsområde.",
-      "admin": "Styrer personer og firmapostkasser. Kan sende fra firmapostkasser.",
-      "member": "Leser, skriver utkast og sender fra firmapostkasser og sine egne.",
-      "viewer": "Leser og skriver utkast i firmapostkasser og sine egne, men kan ikke sende."
+      "owner": "Styrer personer, firmapostkasser og fakturering. Én per arbeidsområde.",
+      "admin": "Styrer personer og firmapostkasser, og bestemmer hvem som kan lese eller sende fra hver av dem.",
+      "member": "Bruker firmapostkassene som er delt med dem, med tilgangen de har fått, og sine egne."
     },
     "access": {
       "canSend": "Kan sende",
-      "canRead": "Kan lese og skrive utkast",
+      "canRead": "Kan lese",
       "colReach": "Har tilgang til",
       "reachSummary": "{company, plural, one {# firmapostkasse} other {# firmapostkasser}}{personal, plural, =0 {} one {, # personlig} other {, # personlige}}",
       "reachOfAria": "Hva {name} har tilgang til",
@@ -1199,11 +1213,11 @@
       "close": "Lukk",
       "mailboxTitle": "Hvem kan bruke {mailbox}",
       "canSendHeading": "Kan sende ({count})",
-      "canReadHeading": "Kan bare lese og skrive utkast ({count})",
+      "canReadHeading": "Kan bare lese ({count})",
       "nobody": "Ingen.",
-      "companyNote": "Alle medlemmer av arbeidsområdet kan bruke en firmapostkasse. Lesere kan lese og skrive utkast, men ikke sende.",
+      "companyNote": "Kan lese omfatter å skrive utkast. Å sende, svare og slette krever Kan sende.",
       "companyTitle": "Firmapostkasser",
-      "companySub": "{personal, plural, =0 {Delt med alle i arbeidsområdet. Ingen personlige postkasser.} one {Delt med alle i arbeidsområdet. 1 personlig postkasse vises ikke: bare den som koblet den til, kan bruke den.} other {Delt med alle i arbeidsområdet. # personlige postkasser vises ikke: bare den som koblet til hver av dem, kan bruke den.}}",
+      "companySub": "{personal, plural, =0 {Ingen personlige postkasser.} one {1 personlig postkasse vises ikke: bare den som koblet den til, kan bruke den.} other {# personlige postkasser vises ikke: bare den som koblet til hver av dem, kan bruke den.}}",
       "noCompanyAdmin": "Ingen firmapostkasser ennå. Man kan dele en postkasse med arbeidsområdet fra Innbokser.",
       "colMailbox": "Postkasse",
       "colWho": "Hvem kan bruke den",
@@ -1215,12 +1229,33 @@
       "noShared": "Ingenting er delt med deg ennå.",
       "ownHeading": "Dine personlige postkasser",
       "noOwn": "Du har ikke koblet til en postkasse her. Bare du kan åpne en du kobler til.",
-      "personalCountSelf": "{count, plural, =0 {Du har ingen personlige postkasser her.} one {Du har 1 personlig postkasse. Bare du kan åpne den.} other {Du har # personlige postkasser. Bare du kan åpne dem.}}"
+      "personalCountSelf": "{count, plural, =0 {Du har ingen personlige postkasser her.} one {Du har 1 personlig postkasse. Bare du kan åpne den.} other {Du har # personlige postkasser. Bare du kan åpne dem.}}",
+      "sharedWith": "Delt med",
+      "sharedChosen": "Bare utvalgte personer",
+      "sharedRead": "Alle kan lese",
+      "sharedSend": "Alle kan sende",
+      "sharedWithExceptions": "{shared}, {count, plural, one {# unntak} other {# unntak}}",
+      "peopleHeading": "Personer",
+      "levelFor": "Tilgang for {name}",
+      "levelNone": "Ingen tilgang",
+      "levelRead": "Kan lese",
+      "levelSend": "Kan sende",
+      "addMe": "Legg til meg",
+      "addMeNote": "Når du legger til deg selv, føres det i revisjonsloggen.",
+      "save": "Lagre",
+      "saving": "Lagrer…",
+      "saveFailed": "Kunne ikke lagre. Prøv igjen.",
+      "advanced": "Avansert",
+      "makePersonalTitle": "Gjør personlig",
+      "makePersonalNote": "Gi denne postkassen til én person. Etter det er det bare den personen som kan bruke den.",
+      "makePersonalSelect": "Hvem beholder den",
+      "makePersonalPlaceholder": "Velg et medlem",
+      "makePersonalButton": "Gjør personlig"
     },
     "ownership": {
       "title": "Overfør eierskap",
       "sub": "Gjør et annet medlem til eier. Du blir administrator og kan deretter forlate arbeidsområdet. Faktureringen blir værende i arbeidsområdet.",
-      "noCandidates": "Inviter noen, eller gjør en leser til medlem først. Bare medlemmer og administratorer kan bli eier.",
+      "noCandidates": "Inviter noen først. Alle medlemmer og administratorer kan bli eier.",
       "selectLabel": "Ny eier",
       "selectPlaceholder": "Velg et medlem",
       "button": "Gjør til eier",
@@ -1262,6 +1297,12 @@
       "bodyTruncated": "Denne meldingen er lengre enn 64 KB og er avkortet her. Åpne den i dashbordet for å lese alt.",
       "bodyWithheldRole": "Meldingsteksten vises til eiere, administratorer og medlemmer av arbeidsområdet. Din rolle kan bare se leveringsdetaljene.",
       "bodyWithheldPrivate": "Denne sendingen kommer fra en annens private innboks, så innholdet er skjult. Du kan fortsatt godkjenne eller avvise den.",
+      "link": {
+        "dead": "Denne lenken virker ikke lenger. Åpne sendingen for å avgjøre den.",
+        "intentApprove": "Du valgte Godkjenn. Se over sendingen nedenfor, og trykk Godkjenn for å bekrefte.",
+        "intentReject": "Du valgte Avvis. Se over sendingen nedenfor, og trykk Avvis for å bekrefte.",
+        "openSend": "Åpne sendingen"
+      },
       "bodyStoredWithProvider": "Denne forespørselen ble laget før MCPEmails tok vare på en kopi av utkastet, så teksten kan ikke vises her, og den blir ikke sendt selv om du godkjenner den. Avvis den og be assistenten sende utkastet på nytt.",
       "bodyDecryptFailed": "Den lagrede meldingen kunne ikke dekrypteres og kan derfor ikke vises. Avvis denne forespørselen og be assistenten forberede den på nytt.",
       "bodyAbsent": "Denne forespørselen har ingen meldingstekst.",
@@ -1298,7 +1339,9 @@
       "via": {
         "dashboard": "Avgjort i dashbordet",
         "review_page": "Avgjort via gjennomgangslenken",
-        "mcp_app": "Avgjort i assistentens gjennomgangskort"
+        "mcp_app": "Avgjort i assistentens gjennomgangskort",
+        "email": "Avgjort fra godkjenningse-posten",
+        "slack": "Avgjort fra Slack"
       },
       "states": {
         "approvedTitle": "Allerede godkjent",
@@ -1324,7 +1367,8 @@
       "errors": {
         "csrf": "Denne siden har vært åpen for lenge. Last den inn på nytt og bestem deg igjen.",
         "role": "Bare en eier eller administrator av arbeidsområdet kan avgjøre denne utsendingen.",
-        "generic": "Avgjørelsen kunne ikke registreres. Ingenting ble sendt. Prøv igjen."
+        "generic": "Avgjørelsen kunne ikke registreres. Ingenting ble sendt. Prøv igjen.",
+        "link_used": "Denne lenken er allerede brukt eller har utløpt. Åpne sendingen fra Godkjenninger."
       },
       "details": "Detaljer"
     },
@@ -1340,7 +1384,7 @@
       "dashboardHint": "Ingen kort i samtalen. Assistenten får beskjed om at utsendingen venter, og du bestemmer her.",
       "guarantee": "I begge gjennomgangsmodusene forberedes e-posten uten å bli levert. Godkjenning skjer bare i en innlogget nettleserøkt hos en eier eller administrator av arbeidsområdet, noe assistenten ikke har. Gjennomgangskortet er en bekvemmelighet, ikke en tilgangsgrense.",
       "ownerAdminOnly": "Bare eiere og administratorer i arbeidsområdet kan endre gjennomgangsinnstillingen.",
-      "fanoutHold": "Automatisk sikkerhetsstopp: én melding fra denne innboksen gikk til mange mottakere i løpet av en time, så flere kopier av den meldingen venter på godkjenning til {time}. Annen e-post sendes som vanlig, uansett innstillingen nedenfor."
+      "fanoutHold": "Automatisk sikkerhetsstopp: én melding fra denne innboksen gikk til mange mottakere i løpet av en time, så flere kopier av den meldingen venter på godkjenning til {time}. Annen e-post sendes som vanlig, uansett innstillingen nedenfor. En eier eller administrator kan øke denne grensen på siden Godkjenninger."
     },
     "panel": {
       "decidedTitle": "Nylig avgjort",
@@ -1359,7 +1403,54 @@
       "approveAndSend": "Godkjenn og send",
       "approveSub": "Dette sender den forberedte e-posten nå.",
       "approvedToast": "E-posten er godkjent. Sendes nå.",
-      "privateHidden": "Skjult (privat innboks)"
+      "privateHidden": "Skjult (privat innboks)",
+      "settingsTitle": "Innstillinger",
+      "settingsReadOnly": "Bare en eier eller administrator kan endre disse.",
+      "settingHelp": "Slik fungerer det",
+      "title": "Godkjenninger",
+      "emptyTitle": "Ingenting venter på godkjenning",
+      "guideTitle": "Slik fungerer godkjenninger",
+      "guide1": "En automatiseringsregel eller en KI-assistent forbereder en e-post.",
+      "guide2": "Den venter her, og ingenting er sendt ennå.",
+      "guide3": "En eier eller administrator godkjenner den, ellers utløper den.",
+      "configureInbox": "Sett opp en innboks",
+      "cancel": "Avbryt"
+    },
+    "window": {
+      "label": "Ventende sendinger utløper etter",
+      "days": "{count, plural, one {# dag} other {# dager}}",
+      "hours": "{count, plural, one {# time} other {# timer}}",
+      "saved": "Ventende sendinger utløper nå etter {window}.",
+      "saveFailed": "Kunne ikke lagre godkjenningsfristen."
+    },
+    "fanoutLimit": {
+      "before": "Stopp én melding til flere enn",
+      "after": "mottakere i timen",
+      "label": "Mottakere før stopp",
+      "save": "Lagre",
+      "saving": "Lagrer…",
+      "saved": "Like meldinger til flere enn {count} mottakere i løpet av en time venter nå på godkjenning.",
+      "invalid": "Skriv inn et heltall fra {min} til {max}.",
+      "saveFailed": "Kunne ikke lagre grensen."
+    },
+    "slack": {
+      "title": "Slack-kanal",
+      "loadFailed": "Kunne ikke laste Slack-innstillingen.",
+      "invalid": "Lim inn en URL for en innkommende Slack-webhook. Den begynner med https://hooks.slack.com/services/",
+      "rejected": "Slack godtok ikke en testmelding på den URL-en. Sjekk den og prøv igjen.",
+      "saveFailed": "Kunne ikke lagre Slack-innstillingen. Prøv igjen.",
+      "connectedToast": "Slack er koblet til. En testmelding ble lagt i kanalen.",
+      "disconnectedToast": "Slack er koblet fra.",
+      "connected": "Koblet til:",
+      "disconnect": "Koble fra",
+      "urlLabel": "URL for innkommende Slack-webhook",
+      "connecting": "Kobler til …",
+      "connect": "Koble til",
+      "notConnected": "Ikke koblet til",
+      "howTitle": "Slik får du en webhook-URL",
+      "how1": "Opprett en app på api.slack.com/apps (From scratch) i Slack-arbeidsområdet ditt.",
+      "how2": "Åpne Incoming Webhooks, slå det på og velg Add New Webhook to Workspace. Velg kanalen.",
+      "how3": "Kopier webhook-URL-en og lim den inn her."
     }
   },
   "automations": {

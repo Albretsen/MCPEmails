@@ -116,7 +116,11 @@
     "workspaceLeaveFailed": "ワークスペースから退出できませんでした。",
     "insufficientRole": "このワークスペースで受信トレイを接続する権限がありません。",
     "ownershipTransferFailed": "オーナー権限を譲れませんでした。",
-    "memberRemovedWithMailboxes": "メンバーを削除しました。個人のメールボックス{count}件は本人と一緒に移りました。"
+    "memberRemovedWithMailboxes": "メンバーを削除しました。個人のメールボックス{count}件は本人と一緒に移りました。",
+    "accessSaved": "アクセスを保存しました。",
+    "accessSaveFailed": "アクセスを保存できませんでした。",
+    "madePersonal": "メールボックスを個人用にしました。",
+    "makePersonalFailed": "このメールボックスを個人用にできませんでした。"
   },
   "sidebar": {
     "planSuffix": "{plan}プラン",
@@ -367,7 +371,7 @@
     "businessCapBody": "Proで接続できるメールボックスは10個です。Businessには月額$39で10個が含まれ、追加のメールボックスは1個につき月額$3で追加できます。メンバーは追加費用なしで無制限です。",
     "businessCapCta": "Businessにアップグレード（月額$39）",
     "businessFeatureInboxes": "メールボックス10個込み、追加は1個につき月額$3",
-    "businessFeatureMembers": "役割付きのメンバーを追加費用なしで無制限に",
+    "businessFeatureMembers": "メンバー無制限、追加料金なし。各自のメールボックスは非公開",
     "businessFeatureApprovals": "保留中の送信を管理者が承認",
     "businessFeatureWorkspaces": "1つのサブスクリプションで複数のワークスペース",
     "fix": {

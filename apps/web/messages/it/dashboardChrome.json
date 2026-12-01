@@ -116,7 +116,11 @@
     "workspaceLeaveFailed": "Impossibile lasciare il workspace.",
     "insufficientRole": "Non hai i permessi per collegare una casella in questo workspace.",
     "ownershipTransferFailed": "Impossibile cedere la proprietà.",
-    "memberRemovedWithMailboxes": "Membro rimosso. {count, plural, one {La sua casella personale è andata} other {Le sue # caselle personali sono andate}} con questa persona."
+    "memberRemovedWithMailboxes": "Membro rimosso. {count, plural, one {La sua casella personale è andata} other {Le sue # caselle personali sono andate}} con questa persona.",
+    "accessSaved": "Accesso salvato.",
+    "accessSaveFailed": "Impossibile salvare l'accesso.",
+    "madePersonal": "La casella ora è personale.",
+    "makePersonalFailed": "Impossibile rendere personale questa casella."
   },
   "sidebar": {
     "planSuffix": "Piano {plan}",
@@ -367,7 +371,7 @@
     "businessCapBody": "Pro collega 10 caselle. Business ne include 10 per $39 al mese e aggiunge ogni casella in più per $3 al mese, con membri illimitati senza costi aggiuntivi.",
     "businessCapCta": "Passa a Business, $39/mese",
     "businessFeatureInboxes": "10 caselle incluse, $3 al mese per ogni casella in più",
-    "businessFeatureMembers": "Membri illimitati con ruoli, senza costi aggiuntivi",
+    "businessFeatureMembers": "Membri illimitati senza costi aggiuntivi, ognuno con le sue caselle private",
     "businessFeatureApprovals": "Gli amministratori approvano gli invii in attesa",
     "businessFeatureWorkspaces": "Più workspace con un solo abbonamento",
     "fix": {

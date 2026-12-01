@@ -75,7 +75,7 @@
       "features": [
         "Todo lo de Pro",
         "10 buzones incluidos, $3 al mes por cada buzón extra",
-        "Miembros ilimitados con roles, sin coste adicional",
+        "Miembros ilimitados sin coste extra, cada uno con sus buzones privados",
         "Los administradores aprueban los envíos en espera",
         "Varios espacios de trabajo en una sola suscripción, uno por empresa o cliente",
         "Webhooks para el correo nuevo"
@@ -138,7 +138,7 @@
         "label": "Analíticas y seguridad",
         "rows": {
           "dashboard": "Panel de analíticas de uso",
-          "roles": "Miembros con roles (lector, miembro, administrador)",
+          "roles": "Compartir un buzón con personas elegidas: puede leer o puede enviar",
           "adminApprovals": "Los administradores aprueban los envíos en espera",
           "workspaces": "Varios espacios de trabajo en una suscripción",
           "history": "Historial de analíticas"
@@ -205,7 +205,7 @@
       },
       {
         "q": "¿Cuál es la diferencia entre Personal, Pro y Business?",
-        "a": "Personal es un solo usuario con tres bandejas conectadas, un techo de 120 peticiones por minuto, 90 días de historial de analíticas y soporte prioritario por correo. Pro sigue siendo un solo usuario y un solo inicio de sesión, con hasta 10 buzones conectados, así que una persona puede llevar los buzones de una empresa (ventas, facturas, soporte, info). Además tiene un techo de 300 peticiones por minuto, dos años de historial de analíticas en lugar de 90 días y soporte prioritario por correo. Pro además sigue trabajando con el chat cerrado: recordatorios de seguimiento de correos enviados, posponer, un resumen cada mañana en tu bandeja de entrada, una sola búsqueda en todas tus bandejas conectadas e instrucciones para tu IA por bandeja. Business es para más buzones o más personas: 10 buzones incluidos y $3 al mes por cada uno adicional, miembros ilimitados con roles (lector, miembro, administrador) sin coste extra, administradores que aprueban los envíos en espera, varios espacios de trabajo en una sola suscripción y un techo de 1.000 peticiones por minuto. Incluye todo lo de Pro."
+        "a": "Personal es un solo usuario con tres bandejas conectadas, un techo de 120 peticiones por minuto, 90 días de historial de analíticas y soporte prioritario por correo. Pro sigue siendo un solo usuario y un solo inicio de sesión, con hasta 10 buzones conectados, así que una persona puede llevar los buzones de una empresa (ventas, facturas, soporte, info). Además tiene un techo de 300 peticiones por minuto, dos años de historial de analíticas en lugar de 90 días y soporte prioritario por correo. Pro además sigue trabajando con el chat cerrado: recordatorios de seguimiento de correos enviados, posponer, un resumen cada mañana en tu bandeja de entrada, una sola búsqueda en todas tus bandejas conectadas e instrucciones para tu IA por bandeja. Business es para más buzones o más personas: 10 buzones incluidos y $3 al mes por cada uno adicional, miembros ilimitados sin coste extra, buzones privados para cada persona y buzones de empresa compartidos con personas elegidas para leer o enviar, administradores que aprueban los envíos en espera, varios espacios de trabajo en una sola suscripción y un techo de 1.000 peticiones por minuto. Incluye todo lo de Pro."
       },
       {
         "q": "Somos una empresa con varios buzones. ¿Qué plan necesitamos?",

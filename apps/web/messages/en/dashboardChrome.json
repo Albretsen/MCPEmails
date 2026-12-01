@@ -116,7 +116,11 @@
     "workspaceLeaveFailed": "Failed to leave the workspace.",
     "insufficientRole": "You do not have permission to connect an inbox in this workspace.",
     "ownershipTransferFailed": "Failed to hand over ownership.",
-    "memberRemovedWithMailboxes": "Member removed. {count, plural, one {Their personal mailbox went} other {Their # personal mailboxes went}} with them."
+    "memberRemovedWithMailboxes": "Member removed. {count, plural, one {Their personal mailbox went} other {Their # personal mailboxes went}} with them.",
+    "accessSaved": "Access saved.",
+    "accessSaveFailed": "Could not save access.",
+    "madePersonal": "Mailbox is now personal.",
+    "makePersonalFailed": "Could not make this mailbox personal."
   },
   "sidebar": {
     "planSuffix": "{plan} plan",
@@ -367,7 +371,7 @@
     "businessCapBody": "Pro connects 10 mailboxes. Business includes 10 for $39 a month and adds each extra mailbox for $3 a month, with unlimited members at no extra cost.",
     "businessCapCta": "Upgrade to Business, $39/mo",
     "businessFeatureInboxes": "10 mailboxes included, $3 a month for each extra",
-    "businessFeatureMembers": "Unlimited members with roles, at no extra cost",
+    "businessFeatureMembers": "Unlimited members at no extra cost, each with private mailboxes",
     "businessFeatureApprovals": "Admins approve held sends",
     "businessFeatureWorkspaces": "Several workspaces on one subscription",
     "fix": {

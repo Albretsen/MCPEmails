@@ -75,7 +75,7 @@
       "features": [
         "Tout ce que contient Pro",
         "10 boîtes incluses, 3 $ par mois pour chaque boîte en plus",
-        "Membres illimités avec rôles, sans surcoût",
+        "Membres illimités sans surcoût, chacun avec ses boîtes privées",
         "Les administrateurs valident les envois en attente",
         "Plusieurs espaces de travail sur un seul abonnement, un par entreprise ou client",
         "Webhooks pour les nouveaux e-mails"
@@ -138,7 +138,7 @@
         "label": "Analytique et sécurité",
         "rows": {
           "dashboard": "Tableau de bord d'analytique d'usage",
-          "roles": "Membres avec rôles (observateur, membre, administrateur)",
+          "roles": "Partager une boîte avec des personnes choisies : peut lire ou peut envoyer",
           "adminApprovals": "Les administrateurs valident les envois en attente",
           "workspaces": "Plusieurs espaces de travail sur un abonnement",
           "history": "Historique d'analytique"
@@ -205,7 +205,7 @@
       },
       {
         "q": "Quelle est la différence entre Personal, Pro et Business ?",
-        "a": "Personal, c'est un seul utilisateur avec trois boîtes connectées, un plafond de 120 requêtes par minute, 90 jours d'historique d'analytique et le support prioritaire par e-mail. Pro, c'est toujours un seul utilisateur et une seule connexion, avec jusqu'à 10 boîtes connectées : une personne peut donc gérer les boîtes d'une entreprise (ventes, factures, support, info). S'y ajoutent un plafond de 300 requêtes par minute, deux ans d'historique d'analytique au lieu de 90 jours, et le support prioritaire par e-mail. Pro continue aussi de travailler quand la conversation est fermée : relances sur les e-mails envoyés, mise en attente, un récapitulatif chaque matin déposé dans votre boîte, une seule recherche dans toutes vos boîtes connectées et des instructions pour votre IA, boîte par boîte. Business, c'est pour plus de boîtes ou plus de personnes : 10 boîtes incluses et 3 $ par mois pour chaque boîte en plus, des membres illimités avec rôles (observateur, membre, administrateur) sans surcoût, des administrateurs qui valident les envois en attente, plusieurs espaces de travail sur un seul abonnement et un plafond de 1 000 requêtes par minute. Tout ce qui est dans Pro est inclus."
+        "a": "Personal, c'est un seul utilisateur avec trois boîtes connectées, un plafond de 120 requêtes par minute, 90 jours d'historique d'analytique et le support prioritaire par e-mail. Pro, c'est toujours un seul utilisateur et une seule connexion, avec jusqu'à 10 boîtes connectées : une personne peut donc gérer les boîtes d'une entreprise (ventes, factures, support, info). S'y ajoutent un plafond de 300 requêtes par minute, deux ans d'historique d'analytique au lieu de 90 jours, et le support prioritaire par e-mail. Pro continue aussi de travailler quand la conversation est fermée : relances sur les e-mails envoyés, mise en attente, un récapitulatif chaque matin déposé dans votre boîte, une seule recherche dans toutes vos boîtes connectées et des instructions pour votre IA, boîte par boîte. Business, c'est pour plus de boîtes ou plus de personnes : 10 boîtes incluses et 3 $ par mois pour chaque boîte en plus, des membres illimités sans surcoût, des boîtes privées pour chaque personne et des boîtes d'entreprise partagées avec des personnes choisies, en lecture ou en envoi, des administrateurs qui valident les envois en attente, plusieurs espaces de travail sur un seul abonnement et un plafond de 1 000 requêtes par minute. Tout ce qui est dans Pro est inclus."
       },
       {
         "q": "Nous sommes une entreprise avec plusieurs boîtes. Quelle formule nous faut-il ?",

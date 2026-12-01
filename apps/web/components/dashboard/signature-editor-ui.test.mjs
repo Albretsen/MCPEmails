@@ -50,6 +50,9 @@ const INBOX_ID = 'ib-0001';
 function inbox(overrides = {}) {
   return {
     id: INBOX_ID,
+    // Ada's own personal mailbox: she manages it whatever her role.
+    visibility: 'private',
+    ownerUserId: 'u-0001',
     label: 'work',
     address: 'work@acme.com',
     provider: 'imap',
@@ -446,7 +449,7 @@ test('formatting: an uploaded image is inserted by its returned URL', async (t) 
   await pick(new window.File(['x'], 'notes.txt', { type: 'text/plain' }));
   assert.equal(view.container.querySelector('.sig-editor-error').textContent,
     'Unsupported image type. Use PNG, JPEG, GIF or WebP.');
-  assert.equal(view.requests.length, 0, 'an unsupported file is never uploaded');
+  assert.equal(view.requests.filter((r) => r.url.endsWith('/signature/image')).length, 0, 'an unsupported file is never uploaded');
 
   await pick(new window.File(['x'], 'logo.png', { type: 'image/png' }));
   await waitFor(() => view.pm().querySelector('img'), { message: 'the uploaded image' });

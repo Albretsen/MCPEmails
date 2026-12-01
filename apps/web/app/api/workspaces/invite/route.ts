@@ -12,12 +12,15 @@ import { recordWorkspaceAuditEvent } from '@/lib/workspace/audit-events';
  *
  * Sends a workspace invite email and stores the pending invite.
  *
- * Body: { workspaceId: string, email: string, role: 'admin' | 'member' | 'viewer' }
+ * Body: { workspaceId: string, email: string, role: 'admin' | 'member' }
+ *
+ * The Viewer role is retired (20261201220000): "can read" is set per mailbox
+ * instead. An old client sending 'viewer' gets a member invite.
  *
  * Caller must be the workspace owner or an admin.
  */
 
-const VALID_INVITE_ROLES = new Set(['admin', 'member', 'viewer']);
+const VALID_INVITE_ROLES = new Set(['admin', 'member']);
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -63,7 +66,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Request body must be a JSON object.' }, { status: 400 });
   }
 
-  const { workspaceId, email, role } = body as Record<string, unknown>;
+  const { workspaceId, email, role: rawRole } = body as Record<string, unknown>;
+  const role = rawRole === 'viewer' ? 'member' : rawRole;
 
   if (typeof workspaceId !== 'string' || !workspaceId) {
     return NextResponse.json({ error: 'workspaceId is required.' }, { status: 400 });
@@ -154,7 +158,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!memberLimit.teamRolesEnabled && role !== 'member') {
     return NextResponse.json(
       {
-        error: 'Assigning the Admin and Viewer roles needs the Business plan. On this plan collaborators join as Member.',
+        error: 'Assigning the Admin role needs the Business plan. On this plan collaborators join as Member.',
         error_code: 'team_roles_not_available',
         upgrade_url: '/pricing',
       },

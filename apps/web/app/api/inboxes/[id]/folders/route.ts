@@ -11,7 +11,7 @@ import {
   type FolderDeps,
   type FolderResult,
 } from '@/lib/inboxes/folder-overrides';
-import { canManageInboxes, fetchWorkspaceRole, insufficientRoleBody } from '@/lib/workspace/roles';
+import { canManageMailbox, fetchWorkspaceRole, mailboxManageRefusal } from '@/lib/workspace/roles';
 
 /**
  * /api/inboxes/[id]/folders: which IMAP folder MCPEmails uses per role.
@@ -68,18 +68,17 @@ async function authorize(params: Params['params']): Promise<Authorized> {
 
   const { data: visible, error } = await supabase
     .from('inboxes')
-    .select('id, workspace_id')
+    .select('id, workspace_id, visibility, owner_user_id')
     .eq('id', inboxId)
     .is('deleted_at', null)
     .single();
   if (error || !visible) return fail('Inbox not found.', 404);
 
   const role = await fetchWorkspaceRole(supabase, visible.workspace_id, user.id);
-  if (!canManageInboxes(role)) {
-    return {
-      ok: false,
-      response: NextResponse.json(insufficientRoleBody('Workspace viewers cannot change folder settings.'), { status: 403 }),
-    };
+  // Folder choices are a mailbox setting: owner/admin on a company mailbox,
+  // the owner of a personal one (canManageMailbox).
+  if (!canManageMailbox(role, visible, user.id)) {
+    return { ok: false, response: NextResponse.json(mailboxManageRefusal(visible), { status: 403 }) };
   }
 
   const service = createServiceRoleClient();

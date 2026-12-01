@@ -49,7 +49,23 @@ function query(table: string) {
   };
   return builder;
 }
-const db = { from: query };
+
+/** inbox_visible_to / visible_inbox_ids over the fake inboxes table (20261201220000 rule, membership assumed). */
+function readableBy(inbox: Row | undefined, userId: unknown): boolean {
+  if (!inbox) return false;
+  if (inbox.visibility === 'private') return inbox.owner_user_id === userId;
+  return inbox.everyone_access === undefined || inbox.everyone_access === 'read' || inbox.everyone_access === 'send';
+}
+function visibilityRpc(inboxes: Row[], name: string, args: Row): { data: unknown; error: null } {
+  if (name === 'inbox_visible_to') {
+    return { data: readableBy(inboxes.find((i) => i.id === args.p_inbox_id), args.p_user_id), error: null };
+  }
+  if (name === 'visible_inbox_ids') {
+    return { data: inboxes.filter((i) => readableBy(i, args.p_user_id)).map((i) => i.id), error: null };
+  }
+  return { data: null, error: null };
+}
+const db = { from: query, rpc: async (name: string, args: Row = {}) => visibilityRpc(tables.inboxes ?? [], name, args) };
 
 nodeMock.module('@/lib/supabase/server', {
   namedExports: { createClient: async () => ({ auth: { getUser: async () => ({ data: { user: signedIn } }) } }) },
@@ -185,6 +201,16 @@ function seedPrivate(role: string, inboxOwner = 'owner-of-inbox') {
   tables.inboxes = [{ id: 'inbox-1', email_address: 'box@example.com', display_name: 'Box', owner_user_id: inboxOwner, visibility: 'private' }];
 }
 
+/**
+ * A company mailbox shared with chosen people (everyone_access null, no
+ * per-person row for the caller; 20261201220000): the only case left where an
+ * owner or admin decides a send they cannot read.
+ */
+function seedChosenPeople(role: string) {
+  seed(role, { to: ['colleague@example.com'], bcc: ['drop@evil.example'], body: 'secret words' });
+  tables.inboxes = [{ id: 'inbox-1', email_address: 'box@example.com', display_name: 'Box', owner_user_id: 'owner-of-inbox', visibility: 'company', everyone_access: null }];
+}
+
 const patch = (body: unknown) =>
   list.PATCH(new Request('https://mcpemails.test/api/approvals', {
     method: 'PATCH',
@@ -199,9 +225,20 @@ test('privacy queue: a member never sees a held send of someone else\'s private 
   assert.equal(JSON.stringify(body).includes('Notes'), false);
 });
 
-test('privacy queue: owner and admin get metadata only, and may still decide', async () => {
+test('privacy queue: someone else\'s personal mailbox is left out for the workspace owner and admins too (MCPE-4)', async () => {
   for (const role of ['owner', 'admin']) {
     seedPrivate(role);
+    const body = await (await list.GET()).json();
+    assert.equal(body.approvals.length, 0, role);
+    for (const secret of ['Notes', 'colleague@example.com', 'box@example.com', 'owner-of-inbox']) {
+      assert.equal(JSON.stringify(body).includes(secret), false, `${role}: ${secret}`);
+    }
+  }
+});
+
+test('privacy queue: on a company mailbox they cannot read, owner and admin get metadata only, and may still decide', async () => {
+  for (const role of ['owner', 'admin']) {
+    seedChosenPeople(role);
     const body = await (await list.GET()).json();
     assert.equal(body.approvals.length, 1, role);
     const row = body.approvals[0];
@@ -231,11 +268,20 @@ test('privacy queue: a member on a company inbox sees it but cannot decide (unch
   assert.equal(body.approvals[0].can_decide, false);
 });
 
-test('privacy details: a member gets 404; owner/admin get no subject, recipients or Bcc', async () => {
-  seedPrivate('member');
+test('privacy details: someone else\'s personal mailbox is 404 for member, owner and admin alike', async () => {
+  for (const role of ['member', 'owner', 'admin']) {
+    seedPrivate(role);
+    const res = await get();
+    assert.equal(res.status, 404, role);
+    assert.equal(JSON.stringify(await res.json()).includes('drop@evil.example'), false, role);
+  }
+});
+
+test('privacy details: on a company mailbox they cannot read, a member gets 404; owner/admin get no subject, recipients or Bcc', async () => {
+  seedChosenPeople('member');
   assert.equal((await get()).status, 404);
   for (const role of ['owner', 'admin']) {
-    seedPrivate(role);
+    seedChosenPeople(role);
     const res = await get();
     assert.equal(res.status, 200);
     const body = await res.json();
@@ -250,9 +296,20 @@ test('privacy details: a member gets 404; owner/admin get no subject, recipients
   }
 });
 
-test('privacy: a recipient-rule hold on someone else\'s private inbox shows owner/admin the recipients, never the subject', async () => {
+test('privacy: a recipient-rule hold on someone else\'s personal mailbox is hidden from owner and admin too', async () => {
   for (const role of ['owner', 'admin']) {
     seedPrivate(role);
+    tables.send_approvals[0].hold_reason = 'recipient_rule';
+    const queue = await (await list.GET()).json();
+    assert.equal(queue.approvals.length, 0, role);
+    assert.equal(JSON.stringify(queue).includes('colleague@example.com'), false, role);
+    assert.equal((await get()).status, 404, role);
+  }
+});
+
+test('privacy: a recipient-rule hold on a company mailbox they cannot read shows owner/admin the recipients, never the subject', async () => {
+  for (const role of ['owner', 'admin']) {
+    seedChosenPeople(role);
     tables.send_approvals[0].hold_reason = 'recipient_rule';
     const queue = await (await list.GET()).json();
     const row = queue.approvals[0];
@@ -270,7 +327,7 @@ test('privacy: a recipient-rule hold on someone else\'s private inbox shows owne
     assert.equal(JSON.stringify(body).includes('secret words'), false, 'no body');
   }
   // A member still gets nothing.
-  seedPrivate('member');
+  seedChosenPeople('member');
   tables.send_approvals[0].hold_reason = 'recipient_rule';
   assert.equal((await get()).status, 404);
 });
@@ -292,8 +349,18 @@ test('privacy decide (PATCH): a member cannot decide someone else\'s private sen
   assert.deepEqual(decisions, []);
 });
 
-test('privacy decide (PATCH): an owner may still decide a private send they cannot read', async () => {
-  seedPrivate('owner');
+test('privacy decide (PATCH): owner and admin cannot decide a send on someone else\'s personal mailbox (404)', async () => {
+  for (const role of ['owner', 'admin']) {
+    seedPrivate(role);
+    decisions.length = 0;
+    assert.equal((await patch({ id: ID, decision: 'reject' })).status, 404, role);
+    assert.equal((await patch({ id: ID, decision: 'approve', revision: 3 })).status, 404, role);
+    assert.deepEqual(decisions, [], role);
+  }
+});
+
+test('privacy decide (PATCH): an owner may still decide a company-mailbox send they cannot read', async () => {
+  seedChosenPeople('owner');
   decisions.length = 0;
   assert.equal((await patch({ id: ID, decision: 'reject' })).status, 200);
   assert.equal(decisions.length, 1);

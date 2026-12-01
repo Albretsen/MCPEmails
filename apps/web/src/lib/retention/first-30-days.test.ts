@@ -764,8 +764,10 @@ test('topCodes and activeDayCount', () => {
 test('activity_summary is a lifecycle category and the migration lets the database store it', () => {
   assert.ok((LIFECYCLE_CATEGORIES as readonly string[]).includes('activity_summary'));
   assert.equal(tpl.ACTIVITY_SUMMARY_CATEGORY, 'activity_summary');
-  const sql = readMigration();
-  const m = /CHECK \(unsubscribed_categories <@ ARRAY\[([^\]]+)\]/.exec(sql);
+  // The newest migration to redefine the constraint. Move this when another does.
+  // It rebuilds the CHECK from the live one plus this list.
+  const sql = readMigration('20261201185000_approval_notices_opt_out.sql');
+  const m = /unnest\(ARRAY\[([^\]]+)\]/.exec(sql);
   assert.ok(m);
   const inSql = m![1].split(',').map((s) => s.trim().replace(/'/g, ''));
   assert.deepEqual([...inSql].sort(), [...LIFECYCLE_CATEGORIES].sort());
@@ -778,9 +780,9 @@ test('the migration schedules the dispatcher the same way as the paywall one', (
   assert.ok(/cron\.schedule\(\s*'dispatch-first-30-days'/.test(sql));
 });
 
-function readMigration(): string {
+function readMigration(file = '20261024170000_first_30_days.sql'): string {
   const here = path.dirname(fileURLToPath(import.meta.url));
-  return readFileSync(path.resolve(here, '../../../../../supabase/migrations/20261024170000_first_30_days.sql'), 'utf8');
+  return readFileSync(path.resolve(here, '../../../../../supabase/migrations', file), 'utf8');
 }
 
 // ---------------------------------------------------------------------------

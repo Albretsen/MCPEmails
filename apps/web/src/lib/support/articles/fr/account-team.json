@@ -52,6 +52,9 @@
         "Si l’e-mail n’est pas arrivé, choisissez Renvoyer sur l’invitation en attente.",
         "Pour la retirer, choisissez Annuler l'invitation."
       ],
+      "body": [
+        "Un nouveau membre voit les boîtes d’entreprise partagées avec lui, jamais les boîtes personnelles des autres."
+      ],
       "links": [
         {
           "label": "Membres",
@@ -72,33 +75,15 @@
     },
     {
       "id": "member-roles",
-      "title": "Ce que chaque rôle peut faire",
-      "summary": "Propriétaire, Administrateur, Membre et Observateur. Les observateurs peuvent seulement lire.",
-      "keywords": "rôle rôles autorisations propriétaire administrateur membre observateur lecture seule droits d’accès owner admin viewer",
+      "title": "Ce que peuvent faire propriétaires, administrateurs et membres",
+      "summary": "Trois rôles : Propriétaire, Administrateur et Membre. L’accès à chaque boîte d’entreprise se règle par personne.",
+      "keywords": "rôle rôles autorisations propriétaire administrateur membre accès droits que peut faire chaque rôle owner admin",
       "steps": [
-        "Propriétaire : contrôle total, y compris la facturation, la suppression de l’espace et le changement des rôles.",
-        "Administrateur : invite et retire des membres et renomme l’espace de travail.",
-        "Membre : connecte des boîtes, modifie les signatures, crée des clés API et lance des automatisations.",
-        "Observateur : lecture seule. Ses clés API ne peuvent utiliser que les outils de lecture."
-      ],
-      "links": [
-        {
-          "label": "Membres",
-          "href": "/dashboard/members"
-        }
-      ]
-    },
-    {
-      "id": "manage-members",
-      "title": "Changer un rôle, retirer un membre ou partir",
-      "summary": "Les changements s’appliquent tout de suite. Un membre retiré ou qui part perd ses clés API de l’espace.",
-      "keywords": "changer de rôle retirer un membre exclure quitter l’espace de travail révoquer l’accès promouvoir rétrograder",
-      "steps": [
-        "Dans Membres, le propriétaire change les rôles dans la colonne Rôle.",
-        "Retirez quelqu’un avec le bouton de sa ligne, puis confirmez Supprimer le membre.",
-        "Les administrateurs peuvent retirer membres et observateurs, mais pas d’autres administrateurs.",
-        "Pour quitter un espace où vous avez été invité, choisissez Quitter l'espace de travail.",
-        "Le propriétaire ne peut pas partir. Supprimez plutôt l’espace de travail dans Paramètres."
+        "Propriétaire : gère les personnes, les boîtes d’entreprise et la facturation. Un seul par espace, et lui seul change les rôles.",
+        "Administrateur : gère les personnes et les boîtes d’entreprise, et décide qui peut lire ou envoyer depuis chacune.",
+        "Membre : utilise ses propres boîtes et les boîtes d’entreprise partagées avec lui.",
+        "Personne, ni le propriétaire ni les administrateurs, ne peut ouvrir la boîte personnelle de quelqu’un d’autre.",
+        "Les membres voient leur accès sous Ce à quoi vous avez accès, dans Membres."
       ],
       "links": [
         {
@@ -106,8 +91,155 @@
           "href": "/dashboard/members"
         },
         {
+          "label": "Choisir qui peut lire ou envoyer",
+          "href": "/help#article-mailbox-access-levels"
+        }
+      ]
+    },
+    {
+      "id": "share-mailbox-with-company",
+      "title": "Rendre une boîte personnelle ou commune à toute l’entreprise",
+      "summary": "Les nouvelles boîtes sont privées. La personne qui a connecté une boîte peut la partager avec l’espace de travail.",
+      "keywords": "personnelle privée toute l’entreprise boîte d’entreprise partagée partager équipe visibilité qui peut l’utiliser rendre personnelle",
+      "steps": [
+        "Dans Boîtes, cliquez sur la boîte pour ouvrir ses détails.",
+        "Sous Qui peut l'utiliser, choisissez Toute l'entreprise. Tout l’espace de travail peut alors envoyer depuis cette boîte.",
+        "Un propriétaire ou un administrateur peut restreindre cet accès dans Membres, sous Boîtes d'entreprise.",
+        "Pour rendre une boîte d’entreprise à une seule personne, un propriétaire ou un administrateur l’ouvre là, puis Avancé, Rendre personnelle."
+      ],
+      "body": [
+        "Une boîte Privée ne peut être utilisée que par la personne qui l’a connectée. Propriétaires et administrateurs voient combien chacun en a, jamais les adresses ni les e-mails."
+      ],
+      "links": [
+        {
+          "label": "Boîtes",
+          "href": "/dashboard/inboxes"
+        },
+        {
+          "label": "Membres",
+          "href": "/dashboard/members"
+        }
+      ]
+    },
+    {
+      "id": "mailbox-access-levels",
+      "title": "Choisir qui peut lire ou envoyer depuis une boîte d’entreprise",
+      "summary": "Propriétaires et administrateurs donnent Peut lire ou Peut envoyer à chaque personne, dans Membres.",
+      "keywords": "peut lire peut envoyer lecture seule accès partagée avec personnes choisies tout le monde boîte d’entreprise autorisations m’ajouter",
+      "steps": [
+        "Ouvrez Membres. Sous Boîtes d'entreprise, cliquez sur l’entrée de la boîte dans la colonne Qui peut l'utiliser.",
+        "Réglez Partagée avec sur Personnes choisies uniquement, Tout le monde peut lire ou Tout le monde peut envoyer.",
+        "Sous Personnes, choisissez un niveau pour chacun : Aucun accès, Peut lire ou Peut envoyer.",
+        "Choisissez Enregistrer. Cela s’applique tout de suite à leurs clients IA, à leurs clés API et au client web."
+      ],
+      "body": [
+        "Peut lire couvre la lecture, la recherche, les pièces jointes et les brouillons. Envoyer, répondre, déplacer, supprimer et le reste demandent Peut envoyer. Le client web affiche une telle boîte comme Read only.",
+        "Propriétaires et administrateurs ne sont pas ajoutés d’office à une boîte en Personnes choisies uniquement. M'ajouter vous ajoute, et le journal d’audit l’enregistre."
+      ],
+      "links": [
+        {
+          "label": "Membres",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "L’accès en lecture en détail",
+          "href": "/docs/read-only-access"
+        }
+      ]
+    },
+    {
+      "id": "setup-two-people-shared-mailbox",
+      "title": "Deux personnes qui partagent une boîte",
+      "summary": "Chacun garde ses propres boîtes privées, et vous envoyez tous les deux depuis la boîte partagée.",
+      "keywords": "deux personnes associés entreprises séparées partager une boîte boîte partagée configuration exemple collègue",
+      "steps": [
+        "Le propriétaire invite l’autre personne depuis Membres, en tant que Membre.",
+        "Chacun connecte ses propres boîtes. Elles sont Privée au départ : vous seul pouvez utiliser les vôtres.",
+        "La personne qui a connecté la boîte partagée l’ouvre dans Boîtes et règle Qui peut l'utiliser sur Toute l'entreprise.",
+        "Vous pouvez maintenant envoyer tous les deux depuis cette boîte. Rien d’autre n’est partagé."
+      ],
+      "links": [
+        {
+          "label": "Membres",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Boîtes",
+          "href": "/dashboard/inboxes"
+        }
+      ]
+    },
+    {
+      "id": "setup-support-team",
+      "title": "Mettre en place une équipe support sur une boîte",
+      "summary": "Partagez support@ avec les personnes qui y répondent, et choisissez qui peut envoyer.",
+      "keywords": "équipe support service client boîte partagée support@ agents configuration exemple qui peut envoyer lecture seule",
+      "steps": [
+        "Connectez support@, ouvrez-la dans Boîtes et réglez Qui peut l'utiliser sur Toute l'entreprise.",
+        "Invitez chaque personne depuis Membres, en tant que Membre.",
+        "Sous Boîtes d'entreprise, ouvrez support@ et réglez Partagée avec sur Personnes choisies uniquement.",
+        "Donnez Peut envoyer à ceux qui répondent, et Peut lire à ceux qui lisent ou rédigent seulement. Choisissez Enregistrer.",
+        "Pour relire les réponses avant leur départ, activez la revue sur support@."
+      ],
+      "links": [
+        {
+          "label": "Membres",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Relire les e-mails avant leur envoi",
+          "href": "/help#article-turn-on-send-review"
+        }
+      ]
+    },
+    {
+      "id": "manage-members",
+      "title": "Changer un rôle, retirer un membre ou partir",
+      "summary": "Les changements s’appliquent tout de suite. Les boîtes personnelles suivent la personne, les boîtes d’entreprise restent.",
+      "keywords": "changer de rôle retirer un membre exclure quitter l’espace de travail révoquer l’accès promouvoir rétrograder boîtes personnelles déplacer",
+      "steps": [
+        "Dans Membres, le propriétaire change les rôles dans la colonne Rôle.",
+        "Retirez quelqu’un avec le bouton de sa ligne, puis confirmez Supprimer le membre. Les administrateurs ne peuvent pas retirer d’autres administrateurs.",
+        "Pour partir, choisissez Quitter l'espace de travail. Vos clés API pour cet espace sont révoquées.",
+        "Vos boîtes personnelles passent dans votre propre espace de travail. Les boîtes d’entreprise restent et reviennent au propriétaire.",
+        "Le propriétaire transfère d’abord la propriété, ou supprime l’espace de travail dans Paramètres."
+      ],
+      "body": [
+        "Si votre propre formule comprend moins de boîtes, les boîtes en trop sont mises en attente jusqu’à ce que vous passiez à une formule supérieure. Rien n’est supprimé."
+      ],
+      "links": [
+        {
+          "label": "Membres",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Transférer la propriété",
+          "href": "/help#article-transfer-ownership"
+        },
+        {
           "label": "Supprimer un espace de travail",
           "href": "/help#article-disconnect-or-delete"
+        }
+      ]
+    },
+    {
+      "id": "transfer-ownership",
+      "title": "Confier un espace de travail à quelqu’un d’autre",
+      "summary": "Le propriétaire nomme un autre membre propriétaire et devient administrateur.",
+      "keywords": "transférer la propriété propriétaire céder nouveau propriétaire nommer propriétaire partir passation",
+      "steps": [
+        "Ouvrez Membres en tant que propriétaire.",
+        "Sous Transférer la propriété, choisissez le Nouveau propriétaire.",
+        "Choisissez Nommer propriétaire, puis confirmez.",
+        "Vous devenez administrateur et pouvez ensuite partir. La facturation reste attachée à l’espace de travail."
+      ],
+      "body": [
+        "Seul le nouveau propriétaire peut annuler ce changement."
+      ],
+      "links": [
+        {
+          "label": "Membres",
+          "href": "/dashboard/members"
         }
       ]
     },
@@ -194,7 +326,7 @@
         "Free : une boîte et 150 actions e-mail par mois.",
         "Personal : jusqu’à 3 boîtes et des actions e-mail illimitées.",
         "Pro : jusqu’à 10 boîtes pour une personne.",
-        "Business : 10 boîtes ou plus, des membres avec des rôles et un espace de travail par client.",
+        "Business : 10 boîtes ou plus, plusieurs personnes qui gardent chacune leurs boîtes privées, et un espace de travail par client.",
         "Consultez Tarifs pour les prix et la comparaison complète."
       ],
       "links": [

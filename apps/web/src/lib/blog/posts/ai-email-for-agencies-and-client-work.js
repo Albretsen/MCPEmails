@@ -27,9 +27,9 @@ Below Business the plans are one person in one workspace: **Pro** for someone ru
 
 ## Members and roles
 
-Four roles: **owner**, **admin**, **member**, **viewer**. Only the owner can change roles. Admins can invite and remove members but cannot remove another admin. Viewers are read-only, and that is enforced in the credential layer too: a key held by a viewer may carry only \`read:email\` and \`search:email\`.
+Three roles: **owner**, **admin**, **member**. Only the owner can change roles. Admins can invite and remove members but cannot remove another admin. Access is set per mailbox: each person's own mailboxes are private to them, and an owner or admin shares a company mailbox with chosen people as **can read** or **can send**. That is checked on every call, so a key or AI client never reaches past its owner's access: with can read it reads, searches and drafts, but cannot send, move or delete.
 
-Adding people at all is a Business feature, since Free, Personal, and Pro are single-person plans. The arrangement that works: a client's account manager is an admin in that client's workspace and a member of no other, a junior doing triage is a viewer in the one workspace they work in, and nobody but you holds a login spanning your whole book of business.
+Adding people at all is a Business feature, since Free, Personal, and Pro are single-person plans. The arrangement that works: a client's account manager is an admin in that client's workspace and a member of no other, a junior doing triage has can read on the client mailboxes they triage, and nobody but you holds a login spanning your whole book of business.
 
 ## Scoped API keys per engagement
 
@@ -79,7 +79,7 @@ Rehearse this before you need it. Each is one action in the dashboard.
 
 - **Revoke a key.** It stops working immediately, everywhere it was pasted.
 - **Remove a member.** That also revokes the API keys they created in the workspace, and the same teardown runs when someone leaves on their own.
-- **Demote to viewer.** Demotion revokes their keys holding scopes beyond read-only, rather than silently weakening a credential someone still relies on.
+- **Switch them to can read.** On a company mailbox, can read takes away sending, moving and deleting at once, for every key and AI client they use, and leaves reading as it was.
 - **Disconnect the inbox.** The stored credential is the only inbox data ever retained, and disconnecting removes it.
 - **Revoke at the provider.** Have the client delete the app password or revoke the Microsoft grant. That path does not involve you, which is why it reassures them.
 
@@ -106,7 +106,7 @@ No. One account, one Business subscription, a separate workspace per client. The
 Not if each client's inboxes live in their own workspace. Separation is enforced with row-level security, and a key issued in one workspace cannot read another's inboxes.
 
 **What happens the day a contractor leaves?**  
-Remove them from the workspace, which revokes the keys they created there in the same action. If they stay but should stop writing, demote them to viewer.
+Remove them from the workspace, which revokes the keys they created there in the same action. If they stay but should stop sending, set them to can read on the client's mailboxes.
 
 **Does this work for a client on Microsoft 365?**  
 Yes. A Microsoft 365 mailbox connects with Sign in with Microsoft, no app password. Many organisations require an IT admin to approve the app once for the whole organisation before anyone can connect; the dashboard gives you a link to send to your client's IT admin, and after that each mailbox connects normally.

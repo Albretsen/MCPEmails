@@ -41,6 +41,9 @@ interface World {
   signedIn: boolean;
   visible: boolean;
   role: string | null;
+  /** The mailbox kind the RLS read returns: the member's own personal one by default. */
+  visibility?: 'private' | 'company';
+  ownerUserId?: string;
   row: Record<string, unknown>;
   overrides: unknown;
   columnMissing: boolean;
@@ -91,8 +94,8 @@ function resolve(call: Call): { data: unknown; error: unknown } {
   if (call.table === 'workspace_members') return { data: world.role ? { role: world.role } : null, error: null };
   if (call.table !== 'inboxes') return { data: null, error: null };
   if (call.client === 'user') {
-    if (call.columns !== 'id, workspace_id') return { data: null, error: { code: '42501', message: 'permission denied' } };
-    return world.visible ? { data: { id: INBOX, workspace_id: WS }, error: null } : { data: null, error: { message: 'no rows' } };
+    if (call.columns !== 'id, workspace_id, visibility, owner_user_id') return { data: null, error: { code: '42501', message: 'permission denied' } };
+    return world.visible ? { data: { id: INBOX, workspace_id: WS, visibility: world.visibility ?? 'private', owner_user_id: world.ownerUserId ?? USER.id }, error: null } : { data: null, error: { message: 'no rows' } };
   }
   if (call.op === 'update') {
     if (world.columnMissing) return { data: null, error: { code: '42703', message: 'column does not exist' } };
@@ -171,7 +174,7 @@ const put = (body: unknown) =>
 
 function assertScoped(): void {
   for (const c of world.calls.filter((c) => c.client === 'user' && c.table === 'inboxes')) {
-    assert.equal(c.columns, 'id, workspace_id', 'the user client never reads credentials or folder_overrides');
+    assert.equal(c.columns, 'id, workspace_id, visibility, owner_user_id', 'the user client never reads credentials or folder_overrides');
     assert.equal(c.op, 'select');
   }
   for (const c of world.calls.filter((c) => c.client === 'service' && c.table === 'inboxes')) {
@@ -237,6 +240,16 @@ test('Gmail, Outlook and STARTTLS inboxes are unsupported', async () => {
     }
   }
   assert.equal(world.lists, 0);
+});
+
+test('a company mailbox: a member is 403 on every method, nothing dialled or written; an admin gets through', async () => {
+  reset({ visibility: 'company' });
+  for (const res of [await get(), await put({ role: 'sent', folder: null })]) {
+    assert.equal(res.status, 403);
+    assert.equal((await res.json()).error_code, 'insufficient_role');
+  }
+  reset({ visibility: 'company', role: 'admin' });
+  assert.equal((await get()).status, 200);
 });
 
 test('member: GET lists folders and the automatic pick per role', async () => {

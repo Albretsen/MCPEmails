@@ -61,6 +61,10 @@ nodeMock.module('@/lib/workspace/roles', {
     fetchWorkspaceRole: async () => 'owner',
     canManageInboxes: () => true,
     insufficientRoleBody: (error: string) => ({ error, error_code: 'insufficient_role' }),
+    canManageMailbox: (role: string | null, mailbox: { visibility?: string | null; owner_user_id?: string | null } | null, userId: string) =>
+      Boolean(mailbox) && (role === 'owner' || role === 'admin' || role === 'member') &&
+      (mailbox!.visibility === 'private' ? mailbox!.owner_user_id === userId : role === 'owner' || role === 'admin'),
+    mailboxManageRefusal: () => ({ error: 'Only workspace owners and admins can change or disconnect a company mailbox.', error_code: 'insufficient_role' }),
   },
 });
 nodeMock.module('@/lib/crypto', { namedExports: { encryptToken: (v: string) => `enc:${v}` } });

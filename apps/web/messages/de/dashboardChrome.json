@@ -116,7 +116,11 @@
     "workspaceLeaveFailed": "Sie konnten den Workspace nicht verlassen.",
     "insufficientRole": "Sie haben keine Berechtigung, in diesem Workspace ein Postfach zu verbinden.",
     "ownershipTransferFailed": "Inhaberschaft konnte nicht übergeben werden.",
-    "memberRemovedWithMailboxes": "Mitglied entfernt. {count, plural, one {Das persönliche Postfach ist} other {Die # persönlichen Postfächer sind}} mitgegangen."
+    "memberRemovedWithMailboxes": "Mitglied entfernt. {count, plural, one {Das persönliche Postfach ist} other {Die # persönlichen Postfächer sind}} mitgegangen.",
+    "accessSaved": "Zugriff gespeichert.",
+    "accessSaveFailed": "Zugriff konnte nicht gespeichert werden.",
+    "madePersonal": "Das Postfach ist jetzt persönlich.",
+    "makePersonalFailed": "Das Postfach konnte nicht persönlich gemacht werden."
   },
   "sidebar": {
     "planSuffix": "Tarif {plan}",
@@ -367,7 +371,7 @@
     "businessCapBody": "Pro verbindet 10 Postfächer. Business enthält 10 für $39 pro Monat, jedes weitere Postfach kostet $3 pro Monat, und Mitglieder sind ohne Aufpreis unbegrenzt.",
     "businessCapCta": "Auf Business upgraden, $39/Monat",
     "businessFeatureInboxes": "10 Postfächer inklusive, $3 pro Monat für jedes weitere",
-    "businessFeatureMembers": "Unbegrenzt viele Mitglieder mit Rollen, ohne Aufpreis",
+    "businessFeatureMembers": "Unbegrenzt viele Mitglieder ohne Aufpreis, jedes mit privaten Postfächern",
     "businessFeatureApprovals": "Admins geben zurückgehaltene Sendungen frei",
     "businessFeatureWorkspaces": "Mehrere Workspaces in einem Abonnement",
     "fix": {

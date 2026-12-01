@@ -6,6 +6,7 @@ import { canManageWorkspace, fetchWorkspaceRole } from '@/lib/workspace/roles';
 import {
   auditCsvStream,
   fetchAuditCallsPage,
+  othersPersonalInboxIds,
   fetchAuditEventsPage,
   parseAuditDate,
   parseAuditPaging,
@@ -104,12 +105,23 @@ export async function GET(request: NextRequest): Promise<Response> {
     );
   }
   const service = createServiceRoleClient();
+  // Personal mailboxes are private from owner and admins too (MCPE-4): their
+  // calls are left out of everything the service role reads below.
+  let excludeInboxIds: string[] = [];
+  if (source === 'calls') {
+    try {
+      excludeInboxIds = await othersPersonalInboxIds(service, workspaceId, user.id);
+    } catch (err) {
+      console.error('[audit-log] personal inbox lookup failed:', err instanceof Error ? err.message : String(err));
+      return NextResponse.json({ error: 'Failed to fetch audit log.' }, { status: 500 });
+    }
+  }
 
   // 5. CSV export: streamed, one page of rows in memory at a time.
   if (format === 'csv') {
     const day = new Date().toISOString().slice(0, 10);
     const name = source === 'calls' ? 'tool-calls' : 'team-changes';
-    return new Response(auditCsvStream(service, workspaceId, source, filters), {
+    return new Response(auditCsvStream(service, workspaceId, source, filters, undefined, undefined, excludeInboxIds), {
       status: 200,
       headers: {
         'content-type': 'text/csv; charset=utf-8',
@@ -137,6 +149,7 @@ export async function GET(request: NextRequest): Promise<Response> {
     filters,
     // A member never sees someone else's call that named no inbox.
     memberUserId: manager ? null : user.id,
+    excludeInboxIds,
   });
   if (!result.ok) {
     console.error('[audit-log] calls query failed:', result.error);

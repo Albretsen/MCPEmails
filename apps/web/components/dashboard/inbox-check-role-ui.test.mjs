@@ -37,8 +37,12 @@ const DISCONNECT_TITLE = en.inboxes.disconnectDialog.title;
 const WORKSPACE_ID = 'ws-0001';
 const INBOX_ID = 'ib-0001';
 
-function inbox(status = 'active') {
+// Ada's own personal mailbox by default: whoever connected a personal mailbox
+// manages it. A company mailbox is owner/admin only (canManageMailbox).
+function inbox(status = 'active', kind = 'private') {
   return {
+    visibility: kind,
+    ownerUserId: 'u-0001',
     id: INBOX_ID,
     label: 'work',
     address: 'work@acme.com',
@@ -56,7 +60,7 @@ function inbox(status = 'active') {
   };
 }
 
-async function renderInboxes(t, userRole, status = 'active') {
+async function renderInboxes(t, userRole, status = 'active', kind = 'private') {
   const requests = [];
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
@@ -80,7 +84,7 @@ async function renderInboxes(t, userRole, status = 'active') {
       stripePrices: {},
       overviewStats: {},
       activityFeed: [],
-      inboxes: [inbox(status)],
+      inboxes: [inbox(status, kind)],
       apiKeys: [],
       usageData: {},
       auditLog: [],
@@ -169,7 +173,7 @@ for (const role of ['owner', 'admin', 'member']) {
   });
 }
 
-test('viewer: Reconnect and Disconnect are disabled everywhere, explain why, and open nothing', async (t) => {
+test('viewer: Reconnect is disabled everywhere and explains why, Disconnect is not offered, nothing opens', async (t) => {
   // status 'error' so the row and mobile card show Reconnect instead of Check.
   const view = await renderInboxes(t, 'viewer', 'error');
   await openDetail(view);
@@ -177,10 +181,10 @@ test('viewer: Reconnect and Disconnect are disabled everywhere, explain why, and
   const reconnect = reconnectButtons(view);
   const disconnect = disconnectButtons(view);
   assert.ok(reconnect.length >= 3, `row, mobile card and detail Reconnect, found ${reconnect.length}`);
-  assert.ok(disconnect.length >= 3, `row, mobile card and detail Disconnect, found ${disconnect.length}`);
+  assert.equal(disconnect.length, 0, 'Disconnect is hidden from someone who cannot use it');
 
   const dialogsBefore = dialogCount(view);
-  for (const b of [...reconnect, ...disconnect]) {
+  for (const b of reconnect) {
     assert.equal(b.disabled, true, `a viewer cannot use "${b.textContent.trim() || b.getAttribute('aria-label')}"`);
     assert.equal(b.getAttribute('title'), VIEWER_NOTE, 'the disabled button carries the reason');
     await flush(async () => { b.click(); });
@@ -219,5 +223,33 @@ for (const role of ['owner', 'admin', 'member']) {
     assert.ok(rowReconnect, 'the table row has Reconnect');
     await flush(async () => { rowReconnect.click(); });
     assert.ok(dialogCount(view) > before, 'Reconnect opened the connect form');
+  });
+}
+
+test('member on a company mailbox: no Disconnect, Reconnect disabled with the owner/admin reason, Check still works', async (t) => {
+  const NOTE = en.inboxes.companyAdminOnlyNote;
+  const view = await renderInboxes(t, 'member', 'error', 'company');
+  await openDetail(view);
+  assert.equal(disconnectButtons(view).length, 0, 'no Disconnect anywhere');
+  const reconnect = reconnectButtons(view);
+  assert.ok(reconnect.length >= 3);
+  for (const b of reconnect) {
+    assert.equal(b.disabled, true);
+    assert.equal(b.getAttribute('title'), NOTE);
+  }
+  assert.ok(view.container.textContent.includes(NOTE), 'the reason is visible in the detail modal');
+  const check = checkButtons(view).find((b) => !b.disabled);
+  assert.ok(check, 'a member can still check the connection');
+  assert.equal(view.requests.filter(r => r.method === 'DELETE' || r.method === 'PATCH').length, 0, 'nothing was changed');
+  assert.ok(!view.container.textContent.includes(DISCONNECT_TITLE), 'no disconnect confirmation');
+});
+
+for (const role of ['owner', 'admin']) {
+  test(`${role} on a company mailbox: Reconnect and Disconnect work`, async (t) => {
+    const view = await renderInboxes(t, role, 'error', 'company');
+    await openDetail(view);
+    const buttons = [...reconnectButtons(view), ...disconnectButtons(view)];
+    assert.ok(buttons.length >= 6);
+    for (const b of buttons) assert.equal(b.disabled, false);
   });
 }

@@ -248,6 +248,8 @@
     "reconnect": "Reconectar",
     "checkConnection": "Verificar conexão",
     "viewerActionsNote": "Leitores do espaço de trabalho podem ver esta caixa de entrada, mas não podem verificá-la, reconectá-la, desconectá-la nem editá-la.",
+    "companyAdminOnlyNote": "Só proprietários e administradores podem alterar, reconectar ou desconectar uma caixa da empresa.",
+    "personalOwnerOnlyNote": "Só a pessoa que conectou esta caixa pode alterá-la ou desconectá-la.",
     "disconnectInbox": "Desconectar caixa de entrada",
     "emptyTitle": "Nenhuma caixa de entrada conectada",
     "emptyDesc": "Conecte qualquer caixa de correio IMAP, Gmail ou Outlook para dar acesso aos seus agentes.",
@@ -451,12 +453,13 @@
       "private": "Privada",
       "company": "Toda a empresa",
       "privateHint": "Só você pode usar esta caixa de entrada.",
-      "companyHint": "Todos no espaço de trabalho podem usar esta caixa de entrada.",
+      "companyHint": "Partilhada com a empresa. O proprietário e os administradores escolhem quem pode ler ou enviar em Membros.",
       "ownedBy": "De {name}",
       "saveError": "Não foi possível alterar quem pode usar esta caixa de entrada. Tente de novo.",
-      "othersTitle": "Caixas de entrada privadas de outras pessoas",
-      "othersNote": "Você pode desconectá-las, mas só os donos podem abri-las.",
-      "workspaceInstructionsOptIn": "Seguir as instruções de IA do workspace"
+      "othersTitle": "Caixas da empresa a que não tem acesso",
+      "othersNote": "Partilhadas com pessoas escolhidas. Pode desligá-las ou adicionar-se em Membros.",
+      "workspaceInstructionsOptIn": "Seguir as instruções de IA do workspace",
+      "readOnly": "Pode ler"
     }
   },
   "apiKeys": {
@@ -900,12 +903,12 @@
       "soloFeature4": "Suporte prioritário por e-mail",
       "businessFeature1": "Tudo do Pro",
       "businessFeature2": "10 caixas de correio incluídas, $3 por mês por caixa extra",
-      "businessFeature3": "Membros ilimitados com funções, sem custo adicional",
+      "businessFeature3": "Membros ilimitados sem custo extra, cada um com suas caixas privadas",
       "businessFeature4": "Admins aprovam envios retidos",
       "businessFeature5": "Vários espaços de trabalho em uma só assinatura",
       "businessSeatFeaturePrivate": "Caixas de correio privadas para cada pessoa, até 10 cada",
       "businessSeatFeatureCompany": "10 caixas compartilhadas com toda a empresa incluídas, $3 por mês por caixa extra",
-      "businessSeatFeatureRoles": "Funções para cada pessoa: visualizador, membro ou administrador",
+      "businessSeatFeatureRoles": "Escolha quem pode ler ou enviar de cada caixa da empresa",
       "businessSeatFeatureRules": "Regras de destinatários para e-mails enviados",
       "businessSeatFeatureAudit": "Log de auditoria com exportação em CSV"
     },
@@ -1122,8 +1125,20 @@
         "inbox_visibility_changed": "Visibilidade da caixa alterada",
         "recipient_rule_changed": "Regra de destinatários alterada",
         "ownership_transferred": "Propriedade transferida",
-        "mail_settings_changed": "Configurações das caixas da empresa alteradas"
-      }
+        "mail_settings_changed": "Configurações das caixas da empresa alteradas",
+        "inbox_access_changed": "Acesso à caixa alterado",
+        "inbox_made_personal": "Caixa tornada pessoal",
+        "approval_window_changed": "Prazo de aprovação alterado",
+        "fanout_limit_changed": "Limite de retenção por destinatários alterado",
+        "approval_decided": "Envio decidido",
+        "slack_approvals_changed": "Slack para aprovações alterado"
+      },
+      "decision": {
+        "approve": "Aprovado",
+        "reject": "Rejeitado"
+      },
+      "slackConnected": "Conectado",
+      "slackDisconnected": "Desconectado"
     }
   },
   "members": {
@@ -1140,7 +1155,7 @@
     "roleOwner": "Proprietário",
     "sending": "Enviando…",
     "sendInvite": "Enviar convite",
-    "rolesLockedHint": "Os convidados entram como Membro. Faça upgrade para o Business para atribuir as funções Admin e Leitor.",
+    "rolesLockedHint": "Os convidados entram como Membro. Mude para Business para atribuir a função de Administrador.",
     "inviteUpgradeHint": "Convidar colaboradores exige o plano Business. Faça upgrade para adicionar membros a este espaço de trabalho.",
     "errInviteFailed": "Não foi possível enviar o convite.",
     "errRemoveFailed": "Não foi possível remover o membro.",
@@ -1179,10 +1194,9 @@
     "roles": {
       "title": "O que cada função pode fazer",
       "sub": "Ninguém, nem o proprietário nem os administradores, pode abrir a caixa pessoal de outra pessoa.",
-      "owner": "Gerencia pessoas, caixas da empresa e cobrança. Pode enviar das caixas da empresa. Um por espaço de trabalho.",
-      "admin": "Gerencia pessoas e caixas da empresa. Pode enviar das caixas da empresa.",
-      "member": "Lê, escreve rascunhos e envia das caixas da empresa e das próprias.",
-      "viewer": "Lê e escreve rascunhos nas caixas da empresa e nas próprias, mas não pode enviar."
+      "owner": "Gere pessoas, caixas da empresa e faturação. Um por espaço de trabalho.",
+      "admin": "Gere pessoas e caixas da empresa, e decide quem pode ler ou enviar de cada uma.",
+      "member": "Usa as caixas da empresa partilhadas consigo, com o acesso atribuído, e as suas."
     },
     "access": {
       "canSend": "Pode enviar",
@@ -1201,9 +1215,9 @@
       "canSendHeading": "Pode enviar ({count})",
       "canReadHeading": "Só pode ler e rascunhar ({count})",
       "nobody": "Ninguém.",
-      "companyNote": "Todos os membros do espaço de trabalho podem usar uma caixa da empresa. Leitores podem ler e escrever rascunhos, mas não enviar.",
+      "companyNote": "Pode ler inclui escrever rascunhos. Enviar, responder e eliminar exigem Pode enviar.",
       "companyTitle": "Caixas da empresa",
-      "companySub": "{personal, plural, =0 {Compartilhadas com todo o espaço de trabalho. Nenhuma caixa pessoal.} one {Compartilhadas com todo o espaço de trabalho. 1 caixa pessoal não aparece: só quem a conectou pode usá-la.} other {Compartilhadas com todo o espaço de trabalho. # caixas pessoais não aparecem: só quem conectou cada uma pode usá-la.}}",
+      "companySub": "{personal, plural, =0 {Nenhuma caixa pessoal.} one {1 caixa pessoal não é listada: só quem a ligou a pode usar.} other {# caixas pessoais não são listadas: só quem ligou cada uma a pode usar.}}",
       "noCompanyAdmin": "Ainda não há caixas da empresa. Qualquer pessoa pode compartilhar uma caixa com o espaço de trabalho em Caixas de entrada.",
       "colMailbox": "Caixa",
       "colWho": "Quem pode usar",
@@ -1215,12 +1229,33 @@
       "noShared": "Nada foi compartilhado com você ainda.",
       "ownHeading": "Suas caixas pessoais",
       "noOwn": "Você não conectou nenhuma caixa aqui. Só você poderia abrir uma que conectar.",
-      "personalCountSelf": "{count, plural, =0 {Você não tem caixas pessoais aqui.} one {Você tem 1 caixa pessoal. Só você pode abri-la.} other {Você tem # caixas pessoais. Só você pode abri-las.}}"
+      "personalCountSelf": "{count, plural, =0 {Você não tem caixas pessoais aqui.} one {Você tem 1 caixa pessoal. Só você pode abri-la.} other {Você tem # caixas pessoais. Só você pode abri-las.}}",
+      "sharedWith": "Partilhada com",
+      "sharedChosen": "Só pessoas escolhidas",
+      "sharedRead": "Todos podem ler",
+      "sharedSend": "Todos podem enviar",
+      "sharedWithExceptions": "{shared}, {count, plural, one {# exceção} other {# exceções}}",
+      "peopleHeading": "Pessoas",
+      "levelFor": "Acesso de {name}",
+      "levelNone": "Sem acesso",
+      "levelRead": "Pode ler",
+      "levelSend": "Pode enviar",
+      "addMe": "Adicionar-me",
+      "addMeNote": "Adicionar-se fica registado no registo de auditoria.",
+      "save": "Guardar",
+      "saving": "A guardar…",
+      "saveFailed": "Não foi possível guardar. Tente novamente.",
+      "advanced": "Avançado",
+      "makePersonalTitle": "Tornar pessoal",
+      "makePersonalNote": "Entregue esta caixa a uma pessoa. Depois disso, só ela a pode usar.",
+      "makePersonalSelect": "Quem fica com ela",
+      "makePersonalPlaceholder": "Escolha um membro",
+      "makePersonalButton": "Tornar pessoal"
     },
     "ownership": {
       "title": "Transferir a propriedade",
       "sub": "Torne outro membro o proprietário. Você vira administrador e depois pode sair. A cobrança continua no espaço de trabalho.",
-      "noCandidates": "Convide alguém ou transforme primeiro um leitor em membro. Só membros e administradores podem virar proprietário.",
+      "noCandidates": "Convide alguém primeiro. Qualquer membro ou administrador pode tornar-se proprietário.",
       "selectLabel": "Novo proprietário",
       "selectPlaceholder": "Escolha um membro",
       "button": "Tornar proprietário",
@@ -1262,6 +1297,12 @@
       "bodyTruncated": "Esta mensagem tem mais de 64 KB e foi cortada aqui. Abra-a no painel para ler tudo.",
       "bodyWithheldRole": "O texto da mensagem é mostrado a proprietários, admins e membros do espaço de trabalho. Com a sua função, você só pode revisar os detalhes de entrega.",
       "bodyWithheldPrivate": "Este envio vem da caixa de entrada privada de outra pessoa, por isso o conteúdo está oculto. Você ainda pode aprovar ou rejeitar.",
+      "link": {
+        "dead": "Este link já não funciona. Abra o envio para decidir.",
+        "intentApprove": "Você escolheu Aprovar. Confira o envio abaixo e toque em Aprovar para confirmar.",
+        "intentReject": "Você escolheu Rejeitar. Confira o envio abaixo e toque em Rejeitar para confirmar.",
+        "openSend": "Abrir o envio"
+      },
       "bodyStoredWithProvider": "Esta solicitação foi preparada antes de o MCPEmails guardar uma cópia do rascunho, então o texto não pode ser mostrado aqui, e um envio aprovado dela não vai sair. Rejeite e peça ao seu assistente para enviar o rascunho de novo.",
       "bodyDecryptFailed": "Não foi possível descriptografar a mensagem armazenada, então ela não pode ser mostrada. Rejeite esta solicitação e peça ao seu assistente para prepará-la de novo.",
       "bodyAbsent": "Esta solicitação não tem texto de mensagem.",
@@ -1298,7 +1339,9 @@
       "via": {
         "dashboard": "Decidido no painel",
         "review_page": "Decidido pelo link de revisão",
-        "mcp_app": "Decidido no cartão de revisão do assistente"
+        "mcp_app": "Decidido no cartão de revisão do assistente",
+        "email": "Decidido pelo e-mail de aprovação",
+        "slack": "Decidido pelo Slack"
       },
       "states": {
         "approvedTitle": "Já aprovado",
@@ -1324,7 +1367,8 @@
       "errors": {
         "csrf": "Esta página ficou aberta por tempo demais. Recarregue e decida de novo.",
         "role": "Só um proprietário ou admin do espaço de trabalho pode decidir este envio.",
-        "generic": "Não foi possível registrar essa decisão. Nada foi enviado. Tente de novo."
+        "generic": "Não foi possível registrar essa decisão. Nada foi enviado. Tente de novo.",
+        "link_used": "Este link já foi usado ou expirou. Abra o envio em Aprovações."
       },
       "details": "Detalhes"
     },
@@ -1340,7 +1384,7 @@
       "dashboardHint": "Nenhum cartão na conversa. O assistente é avisado de que o envio está aguardando, e você decide aqui.",
       "guarantee": "Nos dois modos de revisão, o e-mail é preparado, mas não entregue. A aprovação só acontece em uma sessão de navegador com login de um proprietário ou admin do espaço de trabalho, que o assistente não tem. O cartão de revisão é uma conveniência, não um limite de permissão.",
       "ownerAdminOnly": "Só proprietários e admins do espaço de trabalho podem alterar a configuração de revisão.",
-      "fanoutHold": "Retenção automática de segurança: uma mensagem desta caixa de entrada chegou a muitos destinatários em uma hora, então as próximas cópias dessa mensagem aguardam aprovação até {time}. Os outros e-mails são enviados normalmente, seja qual for a configuração abaixo."
+      "fanoutHold": "Retenção automática de segurança: uma mensagem desta caixa de entrada chegou a muitos destinatários em uma hora, então as próximas cópias dessa mensagem aguardam aprovação até {time}. Os outros e-mails são enviados normalmente, seja qual for a configuração abaixo. Um proprietário ou administrador pode aumentar este limite na página Aprovações."
     },
     "panel": {
       "decidedTitle": "Decididos recentemente",
@@ -1359,7 +1403,54 @@
       "approveAndSend": "Aprovar e enviar",
       "approveSub": "Isto envia agora o e-mail preparado.",
       "approvedToast": "E-mail aprovado. Enviando agora.",
-      "privateHidden": "Oculto (caixa de entrada privada)"
+      "privateHidden": "Oculto (caixa de entrada privada)",
+      "settingsTitle": "Configurações",
+      "settingsReadOnly": "Somente um proprietário ou administrador pode alterar isso.",
+      "settingHelp": "Como funciona",
+      "title": "Aprovações",
+      "emptyTitle": "Nada aguardando aprovação",
+      "guideTitle": "Como as aprovações funcionam",
+      "guide1": "Uma regra de automação ou um assistente de IA prepara um e-mail.",
+      "guide2": "Ele aguarda aqui, e nada é enviado ainda.",
+      "guide3": "Um proprietário ou admin aprova, ou ele expira.",
+      "configureInbox": "Configurar uma caixa de entrada",
+      "cancel": "Cancelar"
+    },
+    "window": {
+      "label": "Envios retidos expiram após",
+      "days": "{count, plural, one {# dia} other {# dias}}",
+      "hours": "{count, plural, one {# hora} other {# horas}}",
+      "saved": "Envios retidos agora expiram após {window}.",
+      "saveFailed": "Não foi possível salvar o prazo de aprovação."
+    },
+    "fanoutLimit": {
+      "before": "Reter uma mensagem para mais de",
+      "after": "destinatários por hora",
+      "label": "Destinatários antes de reter",
+      "save": "Salvar",
+      "saving": "Salvando…",
+      "saved": "Mensagens idênticas para mais de {count} destinatários em uma hora agora aguardam aprovação.",
+      "invalid": "Digite um número inteiro de {min} a {max}.",
+      "saveFailed": "Não foi possível salvar o limite."
+    },
+    "slack": {
+      "title": "Canal do Slack",
+      "loadFailed": "Não foi possível carregar a configuração do Slack.",
+      "invalid": "Cole a URL de um webhook de entrada do Slack. Ela começa com https://hooks.slack.com/services/",
+      "rejected": "O Slack não aceitou uma mensagem de teste nessa URL. Verifique-a e tente de novo.",
+      "saveFailed": "Não foi possível guardar a configuração do Slack. Tente de novo.",
+      "connectedToast": "O Slack está conectado. Uma mensagem de teste foi publicada no canal.",
+      "disconnectedToast": "O Slack está desconectado.",
+      "connected": "Conectado:",
+      "disconnect": "Desconectar",
+      "urlLabel": "URL do webhook de entrada do Slack",
+      "connecting": "Conectando…",
+      "connect": "Conectar",
+      "notConnected": "Não conectado",
+      "howTitle": "Como obter uma URL de webhook",
+      "how1": "No Slack, crie um app em api.slack.com/apps (From scratch) no seu workspace.",
+      "how2": "Abra Incoming Webhooks, ative e escolha Add New Webhook to Workspace. Escolha o canal.",
+      "how3": "Copie a URL do webhook e cole aqui."
     }
   },
   "automations": {

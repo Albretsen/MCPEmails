@@ -14,8 +14,8 @@ import { countryFromHeaders } from '@/lib/acquisition-country.mjs';
 import { stampAcquisitionCountry } from '@/lib/acquisition-country-stamp';
 import { stampArabicGuideBrowserLanguage } from '@/lib/acquisition-browser-language';
 import { PENDING_INBOX_COLUMNS, selectTolerantly } from '@/lib/approvals/columns';
-import { hiddenInboxDirectory } from '@/lib/inboxes/visibility';
-import { AUDIT_DEFAULT_PAGE_SIZE, fetchAuditCallsPage } from '@/lib/security/audit-log';
+import { inboxDirectory, personalMailboxCounts } from '@/lib/inboxes/visibility';
+import { AUDIT_DEFAULT_PAGE_SIZE, fetchAuditCallsPage, othersPersonalInboxIds } from '@/lib/security/audit-log';
 import { DashboardApp } from '../../../components/dashboard/App';
 import { pathSegmentToSection } from '../../../components/dashboard/routes';
 import { resolvePlanLimits } from '../../../src/lib/stripe/plans';
@@ -344,8 +344,8 @@ async function fetchInboxes(supabase, workspaceId, historyDays = USAGE_WINDOW_DA
  * they can manage seats and disconnect. Never the row itself. Empty for
  * everyone else and on any error.
  */
-async function fetchHiddenInboxes(supabase, workspaceId) {
-  const rows = await hiddenInboxDirectory(supabase, workspaceId);
+async function fetchHiddenInboxes(supabase, workspaceId, directory) {
+  const rows = (directory ?? (await inboxDirectory(supabase, workspaceId))).filter((row) => row.can_access === false);
   return rows.map((row) => ({
     id: row.id,
     address: row.email_address,
@@ -627,7 +627,7 @@ async function fetchUsageData(supabase, workspaceId, billingWindow, historyDays 
  *   pageSize: number,
  * }>}
  */
-async function fetchAuditLog(supabase, workspaceId) {
+async function fetchAuditLog(supabase, workspaceId, userId) {
   const pageSize = AUDIT_DEFAULT_PAGE_SIZE;
   // DELIBERATELY UNBOUNDED, unlike the usage analytics above.
   //
@@ -649,10 +649,20 @@ async function fetchAuditLog(supabase, workspaceId) {
     console.error('[fetchAuditLog]', err instanceof Error ? err.message : String(err));
     return { entries: [], total: 0, page: 0, pageSize };
   }
+  // Calls on someone else's personal mailbox never show, not even to the
+  // owner or an admin (MCPE-4). A failed lookup shows nothing rather than all.
+  let excludeInboxIds;
+  try {
+    excludeInboxIds = await othersPersonalInboxIds(service, workspaceId, userId);
+  } catch (err) {
+    console.error('[fetchAuditLog]', err instanceof Error ? err.message : String(err));
+    return { entries: [], total: 0, page: 0, pageSize };
+  }
   const result = await fetchAuditCallsPage(supabase, service, workspaceId, {
     page: 0,
     pageSize,
     filters: { since: null, until: null },
+    excludeInboxIds,
   });
   if (!result.ok) {
     console.error('[fetchAuditLog]', result.error);
@@ -1002,7 +1012,7 @@ export default async function DashboardPage({ params, searchParams }) {
         fetchUsageData(supabase, workspace.id, billingWindow, historyDays),
         // Owners and admins keep the rows of other people's private inboxes
         // (metadata only), exactly as GET /api/security/audit-log pages them.
-        fetchAuditLog(userRole === 'owner' || userRole === 'admin' ? createServiceRoleClient() : supabase, workspace.id),
+        fetchAuditLog(userRole === 'owner' || userRole === 'admin' ? createServiceRoleClient() : supabase, workspace.id, user.id),
         fetchMembers(supabase, workspace.id),
         fetchPendingInvites(supabase, workspace.id),
       ])
@@ -1020,13 +1030,43 @@ export default async function DashboardPage({ params, searchParams }) {
   // Business privacy model: other people's private inboxes (metadata only, for
   // owners and admins) and the seat-pricing switch that, with the member
   // count, decides whether the Private / Company-wide control is offered.
-  const [hiddenInboxes, seatPricingSwitch] = workspace
+  //
+  // Per-mailbox access (MCPE-3, 20261201220000): the directory carries each
+  // company mailbox's sharing (everyone level and, for owner/admin, every
+  // per-person row) and the caller's own level; personal mailboxes of other
+  // people are only ever a count per person (MCPE-4).
+  const [directory, personalCounts, seatPricingSwitch] = workspace
     ? await Promise.all([
-        userRole === 'owner' || userRole === 'admin' ? fetchHiddenInboxes(supabase, workspace.id) : [],
+        inboxDirectory(supabase, workspace.id),
+        personalMailboxCounts(supabase, workspace.id),
         // Server-owned switch (no grant to authenticated), so the service role.
         createServiceRoleClient().from('pricing_switches').select('enabled').eq('key', 'business_seat_pricing').maybeSingle(),
       ])
-    : [[], null];
+    : [[], {}, null];
+  const hiddenInboxes = workspace && (userRole === 'owner' || userRole === 'admin')
+    ? await fetchHiddenInboxes(supabase, workspace.id, directory)
+    : [];
+  const mailboxAccess = directory
+    .filter((row) => row.visibility === 'company')
+    .map((row) => ({
+      id: row.id,
+      email: row.email_address,
+      name: row.display_name ?? null,
+      ownerUserId: row.owner_user_id ?? null,
+      // Pending or parked mailboxes are in nobody's reach (member-access.mjs isUsable).
+      status: row.status ?? null,
+      parked: !!row.parked_at,
+      myAccess: row.my_access ?? null,
+      everyoneAccess: row.everyone_access ?? null,
+      // Owner/admin only (null for everyone else).
+      grants: Array.isArray(row.grants)
+        ? row.grants.map((g) => ({ userId: g.user_id, access: g.access }))
+        : null,
+    }));
+  // The caller's own level on every mailbox they can open, personal included.
+  const myInboxAccess = Object.fromEntries(
+    directory.filter((row) => row.my_access).map((row) => [row.id, row.my_access]),
+  );
   const businessSeatPricing = !seatPricingSwitch?.error && seatPricingSwitch?.data?.enabled === true;
 
   // The action allowance travels beside planLimits as `actionAllowance`, not
@@ -1220,6 +1260,12 @@ export default async function DashboardPage({ params, searchParams }) {
         // Inboxes the viewer cannot open (owner/admin only) and the switch
         // behind the Private / Company-wide control (20261111190000).
         hiddenInboxes,
+        // Company mailboxes and who can read or send (Members page), the
+        // caller's own level per mailbox, and personal mailboxes as a count
+        // per person (MCPE-3, MCPE-4).
+        mailboxAccess,
+        myInboxAccess,
+        personalCounts,
         businessSeatPricing,
         // The /onboarding flow for this workspace (components/dashboard/
         // OnboardingEntry.jsx): `flow`/`convert` are the arms; `finishSetup`

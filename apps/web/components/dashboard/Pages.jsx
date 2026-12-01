@@ -39,13 +39,14 @@ import { InvitePanel, OverviewReferral, BillingReferralCredit, BillingReferralCo
 import { InvoiceEmailSection } from './InvoiceEmailSection';
 import {
   CompanyMailboxesCard,
-  MailboxReachDialog,
+  MailboxAccessDialog,
   MemberReachDialog,
   MyAccessCard,
   OwnershipCard,
   ReachCell,
   RolesGuide,
 } from './MemberAccess';
+import { companyMailboxes, managesMailbox } from './member-access.mjs';
 import { WebhooksPanel } from './WebhooksPanel';
 import { FirstWeekChecklist } from './FirstWeekChecklist';
 import { HeardAboutCard } from './HeardAboutCard';
@@ -1729,7 +1730,7 @@ export function reconnectSupportHref(erroredInboxes) {
   return supportContactHref(providers.length === 1 ? providers[0] : null, null);
 }
 
-export function InboxesPage({ inboxes, planLimits, stripePrices = null, businessShaped = false, onConnect, onRemove, onSwapParked, onReconnect, onCheck, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, userRole, onGoToKeys, onContactSupport = null, hiddenInboxes = [], currentUserId = null, showVisibilityControl = false, multiMember = false, onVisibilityChanged = null }) {
+export function InboxesPage({ inboxes, planLimits, stripePrices = null, businessShaped = false, onConnect, onRemove, onSwapParked, onReconnect, onCheck, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, userRole, onGoToKeys, onContactSupport = null, hiddenInboxes = [], currentUserId = null, myInboxAccess = {}, showVisibilityControl = false, multiMember = false, onVisibilityChanged = null }) {
   // The analytics window this plan buys. Every per-inbox call count on this
   // page is scoped to it server-side, so the label has to quote the same
   // number or the column silently means something different per plan.
@@ -1783,6 +1784,18 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
   // callbacks; lib/workspace/roles.ts). The buttons are shown disabled with
   // the reason instead of failing on click.
   const canManage = userRole !== 'viewer';
+  // Disconnect, reconnect and settings are per mailbox (managesMailbox):
+  // owner and admin on a company mailbox, the person who connected it on a
+  // personal one. A member with "Can send" uses a company mailbox, but does
+  // not run it. Checking the connection stays open to every operator.
+  const canManageIb = (ib) => managesMailbox(ib, userRole, currentUserId);
+  const manageNoteFor = (ib) => (canManageIb(ib)
+    ? undefined
+    : !canManage
+      ? viewerNote
+      : ib?.visibility === 'private'
+        ? t('inboxes.personalOwnerOnlyNote')
+        : t('inboxes.companyAdminOnlyNote'));
   // Swapping which inbox is parked changes what the workspace can reach, so
   // it is owner/admin only, as the server's /api/inboxes/swap-parked checks.
   const canSwap = Boolean(onSwapParked) && (userRole === 'owner' || userRole === 'admin');
@@ -1791,9 +1804,13 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
   const viewerNote = t('inboxes.viewerActionsNote');
   // Who can use each mailbox, at a glance (Business or a shared workspace;
   // a one-person workspace has nobody to hide a mailbox from).
+  // A company mailbox you can only read (and draft in) says so (MCPE-3).
   const visibilityBadge = (ib) => (showVisibilityControl || multiMember) && (ib.visibility === 'private' || ib.visibility === 'company') ? (
     <span style={{ marginLeft: 8, verticalAlign: 'middle' }} data-visibility={ib.visibility}>
       <Badge tone="neutral">{ib.visibility === 'private' ? t('inboxes.visibility.private') : t('inboxes.visibility.company')}</Badge>
+      {ib.visibility === 'company' && myInboxAccess?.[ib.id] === 'read' ? (
+        <> <span data-access="read"><Badge tone="neutral">{t('inboxes.visibility.readOnly')}</Badge></span></>
+      ) : null}
     </span>
   ) : null;
   const checkTitle = canManage ? t('inboxes.checkConnection') : viewerNote;
@@ -1809,7 +1826,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
   };
 
   const handleDisconnectRequest = (inbox) => {
-    if (!canManage) return;
+    if (!canManage || (!inbox.hiddenFromViewer && !canManageIb(inbox))) return;
     setConfirmInbox(inbox);
   };
 
@@ -2209,8 +2226,8 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                         variant="secondary"
                         size="sm"
                         icon="refresh"
-                        disabled={!canManage}
-                        title={canManage ? undefined : viewerNote}
+                        disabled={!canManageIb(ib)}
+                        title={manageNoteFor(ib)}
                         onClick={() => onReconnect(ib)}
                       >
                         {t('inboxes.reconnect')}
@@ -2229,17 +2246,17 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                         {""}
                       </Btn>
                     )}
-                    <Btn
-                      variant="ghost"
-                      size="sm"
-                      icon="trash"
-                      aria-label={t('inboxes.disconnectInbox')}
-                      disabled={!canManage}
-                      title={canManage ? undefined : viewerNote}
-                      onClick={() => handleDisconnectRequest(ib)}
-                    >
-                      {""}
-                    </Btn>
+                    {canManageIb(ib) ? (
+                      <Btn
+                        variant="ghost"
+                        size="sm"
+                        icon="trash"
+                        aria-label={t('inboxes.disconnectInbox')}
+                        onClick={() => handleDisconnectRequest(ib)}
+                      >
+                        {""}
+                      </Btn>
+                    ) : null}
                   </td>
                 </tr>
               ))}
@@ -2288,11 +2305,13 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                       <Btn variant="secondary" size="sm" onClick={() => setSwapInbox(ib)}>{t('inboxes.makeActive')}</Btn>
                     ) : null}
                     {canReconnect ? (
-                      <Btn variant="secondary" size="sm" icon="refresh" disabled={!canManage} title={canManage ? undefined : viewerNote} onClick={() => onReconnect(ib)}>{t('inboxes.reconnect')}</Btn>
+                      <Btn variant="secondary" size="sm" icon="refresh" disabled={!canManageIb(ib)} title={manageNoteFor(ib)} onClick={() => onReconnect(ib)}>{t('inboxes.reconnect')}</Btn>
                     ) : (
                       <Btn variant="ghost" size="sm" icon="refresh" className={checkingId === ib.id ? 'is-checking' : ''} disabled={!canManage || checkingId === ib.id} title={checkTitle} onClick={() => handleCheck(ib)}>{t('inboxes.checkConnection')}</Btn>
                     )}
-                    <Btn variant="ghost" size="sm" icon="trash" aria-label={t('inboxes.disconnectInbox')} disabled={!canManage} title={canManage ? undefined : viewerNote} onClick={() => handleDisconnectRequest(ib)}>{t('inboxes.detail.disconnect')}</Btn>
+                    {canManageIb(ib) ? (
+                      <Btn variant="ghost" size="sm" icon="trash" aria-label={t('inboxes.disconnectInbox')} onClick={() => handleDisconnectRequest(ib)}>{t('inboxes.detail.disconnect')}</Btn>
+                    ) : null}
                   </div>
                 </article>
               );
@@ -2373,7 +2392,9 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
           chatConfirmRolledOut={chatConfirmRolledOut}
           draftEditorWorkspaceHidden={draftEditorWorkspaceHidden}
           proFeatures={proFeatures}
-          canManageInbox={userRole !== 'viewer'}
+          canManageInbox={canManageIb(detailInboxLive)}
+          canCheck={canManage}
+          manageNote={canManage ? manageNoteFor(detailInboxLive) : null}
           // The review gate is owner/admin-only (lib/workspace/roles.ts).
           canManageReview={userRole !== 'viewer' && userRole !== 'member'}
           historyDays={historyDays}
@@ -2382,6 +2403,10 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
             // downgraded team can still change it).
             (showVisibilityControl || multiMember)
             && userRole !== 'viewer' && Boolean(currentUserId) && detailInboxLive.ownerUserId === currentUserId
+            // Only owner and admins turn a company mailbox back into a
+            // personal one (MCPE-4); the person who connected it can always
+            // hand a personal one to the company.
+            && (detailInboxLive.visibility !== 'company' || userRole === 'owner' || userRole === 'admin')
           }
           onVisibilityChanged={onVisibilityChanged}
         />
@@ -3561,7 +3586,7 @@ function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageReview =
  *   - otherwise                         -> an editable checkbox
  */
 function DraftEditorInboxPreference({
-  inbox, rolledOut, workspaceHidden, canManage, onSave, t,
+  inbox, rolledOut, workspaceHidden, canManage, onSave, t, lockedNote = null,
 }) {
   const [saving, setSaving] = useState(false);
   const control = inboxDraftEditorControl({
@@ -3630,7 +3655,9 @@ function DraftEditorInboxPreference({
           {t('inboxes.detail.draftEditor.workspaceOff')}
         </div>
       )}
-      {control.lockedBy === 'role' && (
+      {/* A per-mailbox reason (lockedNote) is already stated once above the
+          modal's buttons, so it is not repeated here. */}
+      {control.lockedBy === 'role' && !lockedNote && (
         <div style={{ ...label, marginTop: 7, color: 'var(--fg-2)', lineHeight: 1.5 }}>
           {t('inboxes.detail.draftEditor.viewerNote')}
         </div>
@@ -3756,9 +3783,10 @@ export function WorkspaceInstructionsOptIn({ inbox, t }) {
 }
 
 /**
- * Other people's private inboxes, for a workspace owner or admin: address,
- * owner and status from workspace_inbox_directory, and Disconnect as the only
- * action. Opening one is not possible (the server answers 404).
+ * Company mailboxes shared with chosen people the owner or admin is not one
+ * of: address, who connected it and status from workspace_inbox_directory,
+ * and Disconnect as the only action here (they can add themselves on the
+ * Members page). Never anyone's personal mailbox (MCPE-4).
  */
 export function HiddenInboxesSection({ inboxes, canManage, onDisconnect, t }) {
   return (
@@ -3775,7 +3803,7 @@ export function HiddenInboxesSection({ inboxes, canManage, onDisconnect, t }) {
                   {ib.ownerName ? t('inboxes.visibility.ownedBy', { name: ib.ownerName }) : null}
                 </td>
                 <td>
-                  <Badge tone="neutral">{t('inboxes.visibility.private')}</Badge>
+                  <Badge tone="neutral">{t('inboxes.visibility.company')}</Badge>
                   {ib.parked ? <> <Badge tone="neutral">{t('inboxes.statusParked')}</Badge></> : null}
                   {!ib.parked && ib.status === 'error' ? <> <Badge tone="red" dot="red">{t('inboxes.statusError')}</Badge></> : null}
                 </td>
@@ -3854,7 +3882,7 @@ export function InboxAdvancedSection({ inbox, t, onConnectionChanged, proFeature
   );
 }
 
-function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDisconnect, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, canManageInbox = true, canManageReview = true, historyDays = 30, visibilityEditable = false, onVisibilityChanged = null }) {
+function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDisconnect, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, canManageInbox = true, canCheck = true, manageNote = null, canManageReview = true, historyDays = 30, visibilityEditable = false, onVisibilityChanged = null }) {
   const t = useTranslations('dashboard');
   if (!inbox) return null;
 
@@ -3980,6 +4008,7 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
             rolledOut={draftEditorRolledOut}
             workspaceHidden={draftEditorWorkspaceHidden}
             canManage={canManageInbox}
+            lockedNote={manageNote}
             onSave={onSaveDraftEditorHidden}
             t={t}
           />
@@ -3992,7 +4021,7 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
               </summary>
               <p>Set the sender name and signature, and choose where a prepared send waits for a human decision.</p>
               {!canManageInbox ? (
-                <p className="review-mode-note" role="note">{t('inboxes.viewerActionsNote')}</p>
+                <p className="review-mode-note" role="note">{manageNote || t('inboxes.viewerActionsNote')}</p>
               ) : null}
               {onSaveSenderName && <SenderNameEditor inbox={inbox} onSave={onSaveSenderName} t={t} readOnly={!canManageInbox} />}
               {/* IMAP inboxes that can send. Gmail's own Send As list comes
@@ -4005,25 +4034,25 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
           {canManageInbox && inboxAdvancedAvailable(inbox, proFeatures) && <InboxAdvancedSection inbox={inbox} t={t} onConnectionChanged={onConnectionChanged} proFeatures={proFeatures} />}
 
           {!canManageInbox ? (
-            <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-3)', textAlign: 'right' }}>
-              {t('inboxes.viewerActionsNote')}
+            <p data-testid="inbox-manage-note" style={{ margin: 0, fontSize: 12, color: 'var(--fg-3)', textAlign: 'right' }}>
+              {manageNote || t('inboxes.viewerActionsNote')}
             </p>
           ) : null}
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-            <Btn
-              variant="ghost"
-              icon="trash"
-              disabled={!canManageInbox}
-              title={canManageInbox ? undefined : t('inboxes.viewerActionsNote')}
-              onClick={() => onDisconnect(inbox)}
-            >
-              {t('inboxes.detail.disconnect')}
-            </Btn>
+            {canManageInbox ? (
+              <Btn
+                variant="ghost"
+                icon="trash"
+                onClick={() => onDisconnect(inbox)}
+              >
+                {t('inboxes.detail.disconnect')}
+              </Btn>
+            ) : null}
             <Btn
               variant="secondary"
               icon="refresh"
-              disabled={checking || !canManageInbox}
-              title={canManageInbox ? undefined : t('inboxes.viewerActionsNote')}
+              disabled={checking || !canCheck}
+              title={canCheck ? undefined : t('inboxes.viewerActionsNote')}
               onClick={() => onCheck(inbox)}
             >
               {t('inboxes.checkConnection')}
@@ -4032,7 +4061,7 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
               variant="primary"
               icon="refresh"
               disabled={!canManageInbox}
-              title={canManageInbox ? undefined : t('inboxes.viewerActionsNote')}
+              title={canManageInbox ? undefined : (manageNote || t('inboxes.viewerActionsNote'))}
               onClick={() => onReconnect(inbox)}
             >
               {t('inboxes.reconnect')}
@@ -9294,12 +9323,17 @@ export function MembersPage({
   onLeave,
   onTransferOwnership,
   inboxes = [],
-  hiddenInboxes = [],
+  mailboxAccess = null,
+  personalCounts = {},
+  myInboxAccess = {},
+  onSaveMailboxAccess = null,
+  onMakeMailboxPersonal = null,
 }) {
   const t = useTranslations('dashboard');
   const { toast } = useToast();
 
-  // Who-can-reach-what dialogs (MCPE-5): a member, or a company mailbox.
+  // Who-can-reach-what dialogs (MCPE-5): a member, or a company mailbox
+  // (editable for owner/admin, MCPE-3).
   const [reachMember,  setReachMember]  = useState(null);
   const [reachMailbox, setReachMailbox] = useState(null);
 
@@ -9324,13 +9358,16 @@ export function MembersPage({
   const [leaving,      setLeaving]      = useState(false);
 
   const canManage = userRole === 'owner' || userRole === 'admin';
+  // Company mailboxes and who can use them; built from the inbox list when the
+  // page did not load the access list (member-access.mjs).
+  const companyAccess = companyMailboxes(mailboxAccess, inboxes);
   // Inviting members is a paid capability: Free is single-user (maxMembers: 1),
   // so once the owner fills the only seat there are no invites. Paid plans are
   // unlimited (maxMembers === null). Backend enforces this too (checkMemberLimit).
   const seatLimit = planLimits?.maxMembers ?? null; // null = unlimited
   const atSeatLimit = seatLimit !== null && members.length >= seatLimit;
   const canInvite = canManage && !atSeatLimit;
-  // Team roles (Admin/Viewer) are a separate paid capability. When invites ARE
+  // Team roles (Admin) are a separate paid capability. When invites ARE
   // allowed but roles aren't (e.g. Agent), everyone joins as a plain Member.
   const teamRolesEnabled = planLimits?.teamRolesEnabled ?? false;
   const canChangeRoles = userRole === 'owner' && teamRolesEnabled;
@@ -9419,8 +9456,8 @@ export function MembersPage({
         sub={`${members.length === 1 ? t('members.subOne') : t('members.subMany', { count: members.length })}${planLimits?.maxMembers ? t('members.seatLimit', { max: planLimits.maxMembers }) : ''}`}
       />
 
-      {/* ── What I can reach (members and viewers) ─────────────────────────── */}
-      {!canManage && <MyAccessCard currentUserId={currentUserId} role={userRole} inboxes={inboxes} />}
+      {/* ── What I can reach (members) ─────────────────────────────────────── */}
+      {!canManage && <MyAccessCard currentUserId={currentUserId} inboxes={inboxes} myInboxAccess={myInboxAccess} />}
 
       {/* ── Invite form (owner/admin only) ─────────────────────────────────── */}
       {canManage && (
@@ -9479,7 +9516,6 @@ export function MembersPage({
                   >
                     {canChangeRoles && <option value="admin">{t('members.roleAdmin')}</option>}
                     <option value="member">{t('members.roleMember')}</option>
-                    <option value="viewer">{t('members.roleViewer')}</option>
                   </select>
                 )}
                 <Btn variant="primary" type="submit" disabled={inviting || !inviteEmail.trim()}>
@@ -9563,7 +9599,6 @@ export function MembersPage({
                         >
                           <option value="admin">{t('members.roleAdmin')}</option>
                           <option value="member">{t('members.roleMember')}</option>
-                          <option value="viewer">{t('members.roleViewer')}</option>
                         </select>
                       ) : (
                         <RoleBadge role={m.role} />
@@ -9571,7 +9606,7 @@ export function MembersPage({
                     </td>
                     {canManage && (
                       <td>
-                        <ReachCell member={m} inboxes={inboxes} hiddenInboxes={hiddenInboxes} onOpen={setReachMember} />
+                        <ReachCell member={m} mailboxAccess={companyAccess} personalCounts={personalCounts} onOpen={setReachMember} />
                       </td>
                     )}
                     <td style={{ color: 'var(--fg-3)', fontSize: 13 }}>
@@ -9601,7 +9636,7 @@ export function MembersPage({
 
       {/* ── Company mailboxes and who can use them (owner/admin) ───────────── */}
       {canManage && (
-        <CompanyMailboxesCard inboxes={inboxes} hiddenInboxes={hiddenInboxes} members={members} onOpenMailbox={setReachMailbox} />
+        <CompanyMailboxesCard mailboxAccess={companyAccess} personalCounts={personalCounts} members={members} onOpenMailbox={setReachMailbox} />
       )}
 
       {/* ── Pending invites ──────────────────────────────────────────────────── */}
@@ -9732,10 +9767,18 @@ export function MembersPage({
       )}
 
       {reachMember && (
-        <MemberReachDialog member={reachMember} inboxes={inboxes} hiddenInboxes={hiddenInboxes} currentUserId={currentUserId} onClose={() => setReachMember(null)} />
+        <MemberReachDialog member={reachMember} mailboxAccess={companyAccess} personalCounts={personalCounts} currentUserId={currentUserId} onClose={() => setReachMember(null)} />
       )}
-      {reachMailbox && (
-        <MailboxReachDialog mailbox={reachMailbox} members={members} onClose={() => setReachMailbox(null)} />
+      {reachMailbox && onSaveMailboxAccess && (
+        <MailboxAccessDialog
+          key={reachMailbox.id}
+          mailbox={reachMailbox}
+          members={members}
+          currentUserId={currentUserId}
+          onSave={onSaveMailboxAccess}
+          onMakePersonal={onMakeMailboxPersonal}
+          onClose={() => setReachMailbox(null)}
+        />
       )}
 
       {/* ── Confirm-remove dialog ────────────────────────────────────────────── */}

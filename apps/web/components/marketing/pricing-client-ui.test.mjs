@@ -498,3 +498,32 @@ test('per person off: no seat line anywhere, the page as before', () => {
   assert.equal(host.querySelectorAll('[data-business-seat-minimum]').length, 0);
   assert.doesNotMatch(host.textContent, /per person|Recipient rules/);
 });
+
+// /help renders the same signed-in header through SignedInNav.
+const { default: SignedInNav } = await import('./SignedInNav.jsx');
+
+async function renderHelpNav(t, { user = null, initialUser = null } = {}) {
+  session = { user };
+  calls = [];
+  listeners = [];
+  getUserGate = null;
+  const view = await mount(createElement(NextIntlClientProvider, { locale: 'en', messages }, createElement(SignedInNav, { initialUser })));
+  t.after(() => view.unmount());
+  const hasDashboard = () => [...view.container.querySelectorAll('a')].some((a) => a.getAttribute('href') === '/dashboard');
+  return { ...view, hasDashboard };
+}
+
+test('help header: a signed-in visitor sees Dashboard, as on /pricing', async (t) => {
+  const view = await renderHelpNav(t, { user: USER });
+  await waitFor(() => view.hasDashboard());
+  assert.equal(view.hasDashboard(), true);
+  assert.equal(view.container.textContent.includes(home.nav.getStarted), false);
+});
+
+test('help header: the server-read session paints Dashboard first; a signed-out browser corrects it', async (t) => {
+  const markup = renderToString(createElement(NextIntlClientProvider, { locale: 'en', messages }, createElement(SignedInNav, { initialUser: { email: USER.email } })));
+  assert.equal(markup.includes('href="/dashboard"'), true, 'no Sign in flash for a known session');
+  const view = await renderHelpNav(t, { user: null, initialUser: { email: USER.email } });
+  await waitFor(() => !view.hasDashboard());
+  assert.equal(view.container.textContent.includes(home.nav.getStarted), true);
+});

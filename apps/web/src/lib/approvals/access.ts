@@ -19,6 +19,14 @@ import { isInboxVisibleTo, type VisibilityRow } from '@/lib/inboxes/visibility';
  *
  * A held send with no inbox (inbox_id null) follows the role rule alone.
  *
+ * PERSONAL MEANS PRIVATE (MCPE-4, 20261201220000). A held send on a personal
+ * mailbox goes to its owner alone: they see it and decide it, whatever their
+ * role, recipient-rule holds included. Everyone else, the workspace owner and
+ * admins included, gets the same "hidden" as a missing id. The rows above
+ * ("not visible, owner/admin") now only happen on a COMPANY mailbox shared
+ * with chosen people the owner or admin is not one of: they control company
+ * mailboxes, so they still decide, from metadata.
+ *
  * A send the workspace recipient rule held (`hold_reason = 'recipient_rule'`,
  * migration 20261111190100) is decided by an owner or admin only: the rule is
  * the company's, so the inbox owner's own right to decide does not apply.
@@ -39,20 +47,29 @@ export function approvalAccess(
   userId: string,
   inbox: (VisibilityRow & { id?: string | null }) | null | undefined,
   holdReason?: string | null,
+  /**
+   * Whether this person can read the mailbox (inbox_visible_to /
+   * visible_inbox_ids, which know per-person access). Absent: judged from the
+   * row, which cannot see per-person rows on a chosen-people mailbox.
+   */
+  canRead?: boolean,
 ): ApprovalAccess {
   const roleDecides = canDecide(role);
   if (!inbox) return { hidden: false, redacted: false, canDecide: roleDecides };
-  const visible = isInboxVisibleTo(inbox, userId);
+  if (inbox.visibility === 'private') {
+    const mine = inbox.owner_user_id != null && inbox.owner_user_id === userId && role != null;
+    return mine
+      ? { hidden: false, redacted: false, canDecide: true }
+      : { hidden: true, redacted: false, canDecide: false };
+  }
+  const visible = inbox.visibility === 'company' && (canRead ?? isInboxVisibleTo(inbox, userId));
   if (!visible) {
     if (!roleDecides) return { hidden: true, redacted: false, canDecide: false };
     return holdReason === RECIPIENT_RULE_HOLD_REASON
       ? { hidden: false, redacted: true, canDecide: true, showRecipients: true }
       : { hidden: false, redacted: true, canDecide: true };
   }
-  const ownsPrivate =
-    holdReason !== RECIPIENT_RULE_HOLD_REASON &&
-    inbox.visibility === 'private' && inbox.owner_user_id === userId && role != null && role !== 'viewer';
-  return { hidden: false, redacted: false, canDecide: roleDecides || ownsPrivate };
+  return { hidden: false, redacted: false, canDecide: roleDecides };
 }
 
 /**

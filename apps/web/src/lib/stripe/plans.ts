@@ -584,7 +584,7 @@ export const PLANS: Record<PlanId, Plan> = {
     features: [
       'Everything in Pro',
       `${BUSINESS_INCLUDED_INBOXES} connected inboxes included, $${BUSINESS_EXTRA_INBOX_MONTHLY_CENTS / 100} a month for each extra mailbox`,
-      'Unlimited members with roles, at no extra cost',
+      'Unlimited members at no extra cost, each with private mailboxes',
       'Admins approve held sends',
       'Several workspaces on one subscription',
       'Webhooks for new mail',

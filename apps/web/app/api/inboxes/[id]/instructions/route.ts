@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { loadProFeatureAccess } from '@/lib/plans/pro-features';
 import { INBOX_INSTRUCTIONS_MAX_CHARS, normalizeInboxInstructionsInput } from '@/lib/inboxes/inbox-instructions';
-import { canManageInboxes, fetchWorkspaceRole, insufficientRoleBody } from '@/lib/workspace/roles';
+import { canManageMailbox, fetchWorkspaceRole, mailboxManageRefusal, type ManagedMailbox } from '@/lib/workspace/roles';
 
 /**
  * /api/inboxes/[id]/instructions: the owner's standing instructions for AI
@@ -33,6 +33,7 @@ interface Scope {
   workspaceId: string;
   allowed: boolean;
   canManage: boolean;
+  mailbox: ManagedMailbox;
 }
 
 type Authorized = { ok: true; scope: Scope } | { ok: false; response: NextResponse };
@@ -54,7 +55,7 @@ async function authorize(params: Params['params']): Promise<Authorized> {
 
   const { data: visible, error } = await supabase
     .from('inboxes')
-    .select('id, workspace_id')
+    .select('id, workspace_id, visibility, owner_user_id')
     .eq('id', inboxId)
     .is('deleted_at', null)
     .single();
@@ -69,7 +70,7 @@ async function authorize(params: Params['params']): Promise<Authorized> {
 
   return {
     ok: true,
-    scope: { inboxId, workspaceId: visible.workspace_id, allowed: access.allowed, canManage: canManageInboxes(role) },
+    scope: { inboxId, workspaceId: visible.workspace_id, allowed: access.allowed, canManage: canManageMailbox(role, visible, user.id), mailbox: visible },
   };
 }
 
@@ -124,7 +125,7 @@ export async function PUT(request: NextRequest, { params }: Params): Promise<Nex
   if (!auth.ok) return auth.response;
   const { scope } = auth;
   if (!scope.canManage) {
-    return NextResponse.json(insufficientRoleBody('Workspace viewers cannot change inbox instructions.'), { status: 403 });
+    return NextResponse.json(mailboxManageRefusal(scope.mailbox), { status: 403 });
   }
   if (!scope.allowed) {
     return NextResponse.json({ error: 'pro_feature_required', feature: 'inbox_instructions' }, { status: 403 });

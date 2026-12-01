@@ -29,7 +29,7 @@ import {
   type NormalizedSearch,
 } from '../../../../../supabase/functions/mcp-server/search-translate.ts';
 import { isForbiddenMoveDestination } from '../../../../../supabase/functions/mcp-server/triage-forbidden-destinations.ts';
-import { canAccessInbox } from '../inboxes/visibility.ts';
+import { canAccessInbox, canSendFromInbox } from '../inboxes/visibility.ts';
 
 /** Cadences the dispatcher understands. Mirrors the interval_minutes CHECK. */
 export const ALLOWED_INTERVALS = [15, 30, 60, 180, 360, 720, 1440] as const;
@@ -422,6 +422,11 @@ export async function assertWorkspaceResources(
   if (!inbox || inbox.deleted_at) return { error: 'That inbox is not available in this workspace.', status: 400 };
   if (userId !== undefined && !(await canAccessInbox(db, inboxId, userId))) {
     return { error: 'That inbox is not available in this workspace.', status: 400 };
+  }
+  // An automation acts on the mailbox with nobody watching: "can send" only
+  // (MCPE-3). A person who can only read it cannot set one up.
+  if (userId !== undefined && !(await canSendFromInbox(db, inboxId, userId))) {
+    return { error: 'You can read this mailbox but not change it, so you cannot add an automation to it.', status: 403 };
   }
 
   const { data: key } = await db.from('api_keys')

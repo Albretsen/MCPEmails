@@ -4,6 +4,7 @@ import { createServiceRoleClient } from '@/lib/supabase/service';
 import { isUnsendableLegacyDraft, readPayload, readSummary, reviewerBccFor } from '@/lib/approvals/payload';
 import { neutralizeList, neutralizeText } from '@/lib/textSafety';
 import { approvalAccess, embeddedInbox, holdReasonOf } from '@/lib/approvals/access';
+import { canAccessInbox } from '@/lib/inboxes/visibility';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -55,8 +56,14 @@ export async function GET(
   // Privacy model (src/lib/approvals/access.ts): someone else's private inbox
   // is a 404 for a member, and metadata only for an owner or admin, who may
   // still decide but never sees the recipients, subject or Bcc.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const access = approvalAccess(membership.role, user.id, embeddedInbox(approval as any), holdReasonOf(approval as any));
+  const row = approval as unknown as Record<string, unknown>;
+  const access = approvalAccess(
+    membership.role,
+    user.id,
+    embeddedInbox(row),
+    holdReasonOf(row),
+    approval.inbox_id ? await canAccessInbox(db, approval.inbox_id, user.id) : undefined,
+  );
   if (access.hidden) return NextResponse.json({ error: 'Not found.' }, { status: 404 });
   if (access.redacted) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

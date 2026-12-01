@@ -40,7 +40,7 @@ import { selectConversationView, useUiStore } from "../../state/ui-store";
 import { Button, EmptyState, IconButton, Kbd, Skeleton, Spinner } from "../../ui";
 import { SEARCH_INPUT_ATTR, SHELL_MENU, useShell } from "../shell";
 import s from "./List.module.css";
-import { READ_ONLY_EXPLANATION, useCanWrite } from "../../state/permissions";
+import { READ_ONLY_EXPLANATION, refusalIn, useCanWrite, usePermissionSession } from "../../state/permissions";
 import { openRow } from "./open-row";
 import { Row, rowDomId } from "./Row";
 import {
@@ -86,6 +86,8 @@ export function ListPane() {
   const selectedKey = useSelectionStore((x) => x.selectedKey);
   const multi = useSelectionStore(selectHasMulti);
   const mayWrite = useCanWrite();
+  // Each row's mailbox may be shared with this person as "can read" only.
+  const permissions = usePermissionSession();
   // Search as you type: the field stays instant; the list (and the server:
   // one search per mailbox, which cannot be cancelled there) follows once the
   // typing pauses. Clearing the field restores the folder at once.
@@ -446,7 +448,7 @@ export function ListPane() {
                       unread={conv.unread}
                       starred={conv.starred}
                       canStar={view.canStar}
-                      readOnly={!mayWrite}
+                      readOnly={refusalIn(permissions, row.inbox_id) ?? undefined}
                       attachable={!view.outgoing}
                       hasAttachment={conv.hasAttachment}
                       boxName={boxNames[row.inbox_id] ?? ""}

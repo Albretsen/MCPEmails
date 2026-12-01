@@ -52,6 +52,9 @@
         "如果对方没收到邮件，请在待处理的邀请上点击“重新发送”。",
         "要撤回邀请，请点击“取消邀请”。"
       ],
+      "body": [
+        "新成员能看到与其共享的公司邮箱，永远看不到他人的个人邮箱。"
+      ],
       "links": [
         {
           "label": "成员",
@@ -72,33 +75,15 @@
     },
     {
       "id": "member-roles",
-      "title": "各成员角色的权限",
-      "summary": "所有者、管理员、成员和查看者。查看者只能读取。",
-      "keywords": "角色 权限 所有者 管理员 成员 查看者 只读 访问权限 owner admin member viewer role",
+      "title": "所有者、管理员和成员能做什么",
+      "summary": "三种角色：所有者、管理员和成员。每个公司邮箱的访问权限按人设置。",
+      "keywords": "角色 权限 所有者 管理员 成员 访问权限 每个角色能做什么 owner admin member role",
       "steps": [
-        "所有者：完全控制，包括账单、删除工作区和更改角色。",
-        "管理员：邀请和移除成员，重命名工作区。",
-        "成员：连接邮箱、编辑签名、创建 API 密钥和运行自动化。",
-        "查看者：只读。其 API 密钥只能使用读取类工具。"
-      ],
-      "links": [
-        {
-          "label": "成员",
-          "href": "/dashboard/members"
-        }
-      ]
-    },
-    {
-      "id": "manage-members",
-      "title": "更改角色、移除成员或退出",
-      "summary": "更改立即生效。被移除或退出的成员会失去他们在该工作区的 API 密钥。",
-      "keywords": "更改角色 移除成员 踢出 退出工作区 撤销访问 升级 降级 remove leave",
-      "steps": [
-        "在“成员”中，所有者在“角色”列中更改角色。",
-        "点击某人那一行上的按钮，然后确认“移除成员”。",
-        "管理员可以移除成员和查看者，但不能移除其他管理员。",
-        "要退出你受邀加入的工作区，请点击“退出工作区”。",
-        "所有者无法退出，请改为在“设置”中删除工作区。"
+        "所有者：管理人员、公司邮箱和账单。每个工作区只有一位，且只有所有者能更改角色。",
+        "管理员：管理人员和公司邮箱，并决定谁能读取或从每个邮箱发送。",
+        "成员：使用自己的邮箱以及与其共享的公司邮箱。",
+        "任何人，包括所有者和管理员，都无法打开他人的个人邮箱。",
+        "成员可以在“成员”页面的 What you can reach 中查看自己的访问权限。"
       ],
       "links": [
         {
@@ -106,8 +91,155 @@
           "href": "/dashboard/members"
         },
         {
+          "label": "选择谁能读取或发送",
+          "href": "/help#article-mailbox-access-levels"
+        }
+      ]
+    },
+    {
+      "id": "share-mailbox-with-company",
+      "title": "将邮箱设为个人或全公司",
+      "summary": "新邮箱默认是私有的。连接邮箱的人可以把它共享给工作区。",
+      "keywords": "个人 私有 全公司 公司邮箱 共享 团队 可见性 谁能使用 设为个人 company-wide private",
+      "steps": [
+        "在“收件箱”中，点击该邮箱打开详情。",
+        "在 Who can use it 下选择 Company-wide。之后工作区里的每个人都能从它发送。",
+        "所有者或管理员可以在“成员”页面的 Company mailboxes 中缩小范围。",
+        "要把公司邮箱交还给某一个人，所有者或管理员在那里打开它，选择 Advanced，再点 Make personal。"
+      ],
+      "body": [
+        "Private 邮箱只能由连接它的人使用。所有者和管理员只能看到每个人有几个，永远看不到地址或邮件。"
+      ],
+      "links": [
+        {
+          "label": "收件箱",
+          "href": "/dashboard/inboxes"
+        },
+        {
+          "label": "成员",
+          "href": "/dashboard/members"
+        }
+      ]
+    },
+    {
+      "id": "mailbox-access-levels",
+      "title": "选择谁能读取或从公司邮箱发送",
+      "summary": "所有者和管理员在“成员”页面为每个人设置 Can read 或 Can send。",
+      "keywords": "can read can send 只读 访问 共享 指定人员 所有人 公司邮箱 权限 add me",
+      "steps": [
+        "打开“成员”。在 Company mailboxes 下，点击该邮箱在 Who can use it 列中的条目。",
+        "将 Shared with 设为 Chosen people only、Everyone can read 或 Everyone can send。",
+        "在 People 下为每个人选择级别：No access、Can read 或 Can send。",
+        "点击 Save。更改会立即作用于其 AI 客户端、API 密钥和网页客户端。"
+      ],
+      "body": [
+        "Can read 包括阅读、搜索、附件和草稿。发送、回复、移动、删除等其他操作需要 Can send。网页客户端会把这样的邮箱显示为 Read only。",
+        "所有者和管理员默认不在 Chosen people only 的邮箱中。点击 Add me 可以加入，审计日志会记录此操作。"
+      ],
+      "links": [
+        {
+          "label": "成员",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "只读访问详情",
+          "href": "/docs/read-only-access"
+        }
+      ]
+    },
+    {
+      "id": "setup-two-people-shared-mailbox",
+      "title": "两个人共用一个邮箱",
+      "summary": "各自的邮箱保持私有，两人都能从共享邮箱发送。",
+      "keywords": "两个人 合伙人 不同公司 共用一个邮箱 共享收件箱 设置 示例 同事",
+      "steps": [
+        "所有者在“成员”中以成员身份邀请另一个人。",
+        "你们各自连接自己的邮箱。邮箱默认是 Private，只有你能使用自己的邮箱。",
+        "连接共享邮箱的人在“收件箱”中打开它，把 Who can use it 设为 Company-wide。",
+        "现在你们两人都能从它发送。其他内容都不会共享。"
+      ],
+      "links": [
+        {
+          "label": "成员",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "收件箱",
+          "href": "/dashboard/inboxes"
+        }
+      ]
+    },
+    {
+      "id": "setup-support-team",
+      "title": "为一个邮箱设置客服团队",
+      "summary": "把 support@ 共享给负责回复的人，并选择谁可以发送。",
+      "keywords": "客服团队 支持 共享邮箱 support@ 客服人员 设置 示例 谁能发送 只读",
+      "steps": [
+        "连接 support@，在“收件箱”中打开它，把 Who can use it 设为 Company-wide。",
+        "在“成员”中以成员身份邀请每个人。",
+        "在 Company mailboxes 下打开 support@，把 Shared with 设为 Chosen people only。",
+        "给负责回复的人 Can send，只阅读或写草稿的人 Can read。点击 Save。",
+        "如果想在回复发出前检查，请为 support@ 开启发送前审核。"
+      ],
+      "links": [
+        {
+          "label": "成员",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "发送前审核邮件",
+          "href": "/help#article-turn-on-send-review"
+        }
+      ]
+    },
+    {
+      "id": "manage-members",
+      "title": "更改角色、移除成员或退出",
+      "summary": "更改立即生效。个人邮箱随人一起走，公司邮箱留下。",
+      "keywords": "更改角色 移除成员 踢出 退出工作区 撤销访问 升级 降级 个人邮箱 移动 remove leave",
+      "steps": [
+        "在“成员”中，所有者在“角色”列中更改角色。",
+        "点击某人那一行上的按钮，然后确认“移除成员”。管理员不能移除其他管理员。",
+        "要退出，请点击“退出工作区”。你在该工作区的 API 密钥会被撤销。",
+        "你的个人邮箱会移到你自己的工作区。公司邮箱留在原处，并交给所有者。",
+        "所有者需先转让所有权，或在“设置”中删除工作区。"
+      ],
+      "body": [
+        "如果你自己的套餐包含的邮箱更少，多出的邮箱会被暂停，直到你升级。不会删除任何内容。"
+      ],
+      "links": [
+        {
+          "label": "成员",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "转让所有权",
+          "href": "/help#article-transfer-ownership"
+        },
+        {
           "label": "删除工作区",
           "href": "/help#article-disconnect-or-delete"
+        }
+      ]
+    },
+    {
+      "id": "transfer-ownership",
+      "title": "把工作区转交给他人",
+      "summary": "所有者将另一位成员设为所有者，自己成为管理员。",
+      "keywords": "转让所有权 所有者 移交 新所有者 设为所有者 退出 交接 transfer ownership",
+      "steps": [
+        "以所有者身份打开“成员”。",
+        "在 Hand over ownership 下选择 New owner。",
+        "点击 Make owner，然后确认。",
+        "你会成为管理员，之后可以退出。账单留在工作区。"
+      ],
+      "body": [
+        "只有新的所有者才能撤销此操作。"
+      ],
+      "links": [
+        {
+          "label": "成员",
+          "href": "/dashboard/members"
         }
       ]
     },
@@ -194,7 +326,7 @@
         "Free：一个收件箱，每月 150 次邮件操作。",
         "Personal：最多 3 个收件箱，邮件操作不限量。",
         "Pro：一人使用，最多 10 个收件箱。",
-        "Business：10 个或更多收件箱，带角色的成员，每个客户一个工作区。",
+        "Business：10 个或更多收件箱，多人使用且各自的邮箱保持私有，每个客户一个工作区。",
         "价格和完整对比请见价格页面。"
       ],
       "links": [

@@ -248,6 +248,8 @@
     "reconnect": "Ricollega",
     "checkConnection": "Verifica collegamento",
     "viewerActionsNote": "I visualizzatori del workspace possono vedere questa casella, ma non possono verificarla, ricollegarla, scollegarla o modificarla.",
+    "companyAdminOnlyNote": "Solo proprietari e amministratori possono modificare, ricollegare o scollegare una casella aziendale.",
+    "personalOwnerOnlyNote": "Solo la persona che ha collegato questa casella può modificarla o scollegarla.",
     "disconnectInbox": "Scollega casella",
     "emptyTitle": "Nessuna casella collegata",
     "emptyDesc": "Collega qualsiasi casella IMAP, Gmail o Outlook per dare accesso ai tuoi agenti.",
@@ -451,12 +453,13 @@
       "private": "Privata",
       "company": "Aziendale",
       "privateHint": "Solo tu puoi usare questa casella.",
-      "companyHint": "Tutti i membri del workspace possono usare questa casella.",
+      "companyHint": "Condivisa con l'azienda. Proprietario e amministratori scelgono chi può leggere o inviare in Membri.",
       "ownedBy": "Di {name}",
       "saveError": "Impossibile cambiare chi può usare questa casella. Riprova.",
-      "othersTitle": "Caselle private di altre persone",
-      "othersNote": "Puoi scollegarle, ma solo chi le possiede può aprirle.",
-      "workspaceInstructionsOptIn": "Segui le istruzioni IA dell'area di lavoro"
+      "othersTitle": "Caselle aziendali a cui non hai accesso",
+      "othersNote": "Condivise con persone scelte. Puoi scollegarle o aggiungerti in Membri.",
+      "workspaceInstructionsOptIn": "Segui le istruzioni IA dell'area di lavoro",
+      "readOnly": "Può leggere"
     }
   },
   "apiKeys": {
@@ -900,12 +903,12 @@
       "soloFeature4": "Assistenza prioritaria via email",
       "businessFeature1": "Tutto ciò che include Pro",
       "businessFeature2": "10 caselle incluse, $3 al mese per ogni casella in più",
-      "businessFeature3": "Membri illimitati con ruoli, senza costi aggiuntivi",
+      "businessFeature3": "Membri illimitati senza costi aggiuntivi, ognuno con le sue caselle private",
       "businessFeature4": "Gli amministratori approvano gli invii in attesa",
       "businessFeature5": "Più workspace con un solo abbonamento",
       "businessSeatFeaturePrivate": "Caselle private per ogni persona, fino a 10 ciascuna",
       "businessSeatFeatureCompany": "10 caselle condivise con tutta l'azienda incluse, $3 al mese per ogni casella in più",
-      "businessSeatFeatureRoles": "Un ruolo per ogni persona: visualizzatore, membro o amministratore",
+      "businessSeatFeatureRoles": "Scegli chi può leggere o inviare da ogni casella aziendale",
       "businessSeatFeatureRules": "Regole sui destinatari per la posta in uscita",
       "businessSeatFeatureAudit": "Registro di audit con esportazione CSV"
     },
@@ -1122,8 +1125,20 @@
         "inbox_visibility_changed": "Visibilità della casella modificata",
         "recipient_rule_changed": "Regola sui destinatari modificata",
         "ownership_transferred": "Proprietà ceduta",
-        "mail_settings_changed": "Impostazioni delle caselle dell'azienda modificate"
-      }
+        "mail_settings_changed": "Impostazioni delle caselle dell'azienda modificate",
+        "inbox_access_changed": "Accesso alla casella modificato",
+        "inbox_made_personal": "Casella resa personale",
+        "approval_window_changed": "Finestra di approvazione modificata",
+        "fanout_limit_changed": "Limite di blocco per destinatari modificato",
+        "approval_decided": "Invio deciso",
+        "slack_approvals_changed": "Slack per le approvazioni modificato"
+      },
+      "decision": {
+        "approve": "Approvato",
+        "reject": "Rifiutato"
+      },
+      "slackConnected": "Collegato",
+      "slackDisconnected": "Scollegato"
     }
   },
   "members": {
@@ -1140,7 +1155,7 @@
     "roleOwner": "Proprietario",
     "sending": "Invio…",
     "sendInvite": "Invia invito",
-    "rolesLockedHint": "Chi viene invitato entra come Membro. Passa a Business per assegnare i ruoli Amministratore e Visualizzatore.",
+    "rolesLockedHint": "Gli invitati entrano come Membro. Passa a Business per assegnare il ruolo Amministratore.",
     "inviteUpgradeHint": "Per invitare collaboratori serve il piano Business. Passa a Business per aggiungere membri a questo workspace.",
     "errInviteFailed": "Impossibile inviare l'invito.",
     "errRemoveFailed": "Impossibile rimuovere il membro.",
@@ -1179,10 +1194,9 @@
     "roles": {
       "title": "Cosa può fare ogni ruolo",
       "sub": "Nessuno, nemmeno il proprietario o gli amministratori, può aprire la casella personale di un'altra persona.",
-      "owner": "Gestisce persone, caselle aziendali e fatturazione. Può inviare dalle caselle aziendali. Uno per workspace.",
-      "admin": "Gestisce persone e caselle aziendali. Può inviare dalle caselle aziendali.",
-      "member": "Legge, scrive bozze e invia dalle caselle aziendali e dalle proprie.",
-      "viewer": "Legge e scrive bozze nelle caselle aziendali e nelle proprie, ma non può inviare."
+      "owner": "Gestisce persone, caselle aziendali e fatturazione. Uno per workspace.",
+      "admin": "Gestisce persone e caselle aziendali, e decide chi può leggere o inviare da ciascuna.",
+      "member": "Usa le caselle aziendali condivise con lui, con l'accesso ricevuto, e le proprie."
     },
     "access": {
       "canSend": "Può inviare",
@@ -1201,9 +1215,9 @@
       "canSendHeading": "Può inviare ({count})",
       "canReadHeading": "Solo lettura e bozze ({count})",
       "nobody": "Nessuno.",
-      "companyNote": "Ogni membro del workspace può usare una casella aziendale. I visualizzatori possono leggere e scrivere bozze, ma non inviare.",
+      "companyNote": "Può leggere include scrivere bozze. Inviare, rispondere ed eliminare richiedono Può inviare.",
       "companyTitle": "Caselle aziendali",
-      "companySub": "{personal, plural, =0 {Condivise con tutto il workspace. Nessuna casella personale.} one {Condivise con tutto il workspace. 1 casella personale non è elencata: solo chi l'ha collegata può usarla.} other {Condivise con tutto il workspace. # caselle personali non sono elencate: solo chi ha collegato ciascuna può usarla.}}",
+      "companySub": "{personal, plural, =0 {Nessuna casella personale.} one {1 casella personale non è elencata: solo chi l'ha collegata può usarla.} other {# caselle personali non sono elencate: solo chi ha collegato ciascuna può usarla.}}",
       "noCompanyAdmin": "Ancora nessuna casella aziendale. Chiunque può condividere una casella con il workspace da Caselle.",
       "colMailbox": "Casella",
       "colWho": "Chi può usarla",
@@ -1215,12 +1229,33 @@
       "noShared": "Ancora niente è condiviso con te.",
       "ownHeading": "Le tue caselle personali",
       "noOwn": "Non hai collegato nessuna casella qui. Solo tu potresti aprirne una che colleghi.",
-      "personalCountSelf": "{count, plural, =0 {Non hai caselle personali qui.} one {Hai 1 casella personale. Solo tu puoi aprirla.} other {Hai # caselle personali. Solo tu puoi aprirle.}}"
+      "personalCountSelf": "{count, plural, =0 {Non hai caselle personali qui.} one {Hai 1 casella personale. Solo tu puoi aprirla.} other {Hai # caselle personali. Solo tu puoi aprirle.}}",
+      "sharedWith": "Condivisa con",
+      "sharedChosen": "Solo persone scelte",
+      "sharedRead": "Tutti possono leggere",
+      "sharedSend": "Tutti possono inviare",
+      "sharedWithExceptions": "{shared}, {count, plural, one {# eccezione} other {# eccezioni}}",
+      "peopleHeading": "Persone",
+      "levelFor": "Accesso di {name}",
+      "levelNone": "Nessun accesso",
+      "levelRead": "Può leggere",
+      "levelSend": "Può inviare",
+      "addMe": "Aggiungimi",
+      "addMeNote": "Aggiungerti viene registrato nel registro di audit.",
+      "save": "Salva",
+      "saving": "Salvataggio…",
+      "saveFailed": "Impossibile salvare. Riprova.",
+      "advanced": "Avanzate",
+      "makePersonalTitle": "Rendi personale",
+      "makePersonalNote": "Affida questa casella a una sola persona. Dopo, solo lei potrà usarla.",
+      "makePersonalSelect": "Chi la tiene",
+      "makePersonalPlaceholder": "Scegli un membro",
+      "makePersonalButton": "Rendi personale"
     },
     "ownership": {
       "title": "Cedi la proprietà",
       "sub": "Rendi proprietario un altro membro. Tu diventi amministratore e poi puoi uscire. La fatturazione resta al workspace.",
-      "noCandidates": "Invita qualcuno o rendi prima membro un visualizzatore. Solo membri e amministratori possono diventare proprietari.",
+      "noCandidates": "Invita prima qualcuno. Qualsiasi membro o amministratore può diventare proprietario.",
       "selectLabel": "Nuovo proprietario",
       "selectPlaceholder": "Scegli un membro",
       "button": "Rendi proprietario",
@@ -1262,6 +1297,12 @@
       "bodyTruncated": "Questo messaggio supera i 64 KB e qui è stato troncato. Aprilo nella dashboard per leggerlo tutto.",
       "bodyWithheldRole": "Il testo del messaggio è visibile a proprietari, amministratori e membri del workspace. Con il tuo ruolo puoi rivedere solo i dettagli dell'invio.",
       "bodyWithheldPrivate": "Questo invio parte dalla casella privata di un'altra persona, quindi il contenuto è nascosto. Puoi comunque approvarlo o rifiutarlo.",
+      "link": {
+        "dead": "Questo link non funziona più. Apri l'invio per decidere.",
+        "intentApprove": "Hai scelto Approva. Controlla l'invio qui sotto, poi premi Approva per confermare.",
+        "intentReject": "Hai scelto Rifiuta. Controlla l'invio qui sotto, poi premi Rifiuta per confermare.",
+        "openSend": "Apri l'invio"
+      },
       "bodyStoredWithProvider": "Questa richiesta è stata preparata prima che MCPEmails salvasse una copia della bozza, quindi il testo non può essere mostrato qui e l'invio, anche se approvato, non partirà. Rifiutala e chiedi al tuo assistente di inviare di nuovo la bozza.",
       "bodyDecryptFailed": "Non è stato possibile decifrare il messaggio salvato, quindi non può essere mostrato. Rifiuta questa richiesta e chiedi al tuo assistente di prepararla di nuovo.",
       "bodyAbsent": "Questa richiesta non ha testo del messaggio.",
@@ -1298,7 +1339,9 @@
       "via": {
         "dashboard": "Decisione presa nella dashboard",
         "review_page": "Decisione presa dal link di revisione",
-        "mcp_app": "Decisione presa nella scheda di revisione dell'assistente"
+        "mcp_app": "Decisione presa nella scheda di revisione dell'assistente",
+        "email": "Deciso dall'email di approvazione",
+        "slack": "Deciso da Slack"
       },
       "states": {
         "approvedTitle": "Già approvata",
@@ -1324,7 +1367,8 @@
       "errors": {
         "csrf": "Questa pagina è rimasta aperta troppo a lungo. Ricaricala e decidi di nuovo.",
         "role": "Solo un proprietario o un amministratore del workspace può decidere su questo invio.",
-        "generic": "Non è stato possibile registrare la decisione. Non è stato inviato nulla. Riprova."
+        "generic": "Non è stato possibile registrare la decisione. Non è stato inviato nulla. Riprova.",
+        "link_used": "Questo link è già stato usato o è scaduto. Apri l'invio da Approvazioni."
       },
       "details": "Dettagli"
     },
@@ -1340,7 +1384,7 @@
       "dashboardHint": "Nessuna scheda nella conversazione. L'assistente viene avvisato che l'invio è in attesa, e tu decidi qui.",
       "guarantee": "In entrambe le modalità di revisione l'email viene preparata ma non recapitata. L'approvazione avviene solo in una sessione del browser con accesso effettuato da un proprietario o un amministratore del workspace, e l'assistente non ne ha una. La scheda di revisione è una comodità, non una barriera di autorizzazione.",
       "ownerAdminOnly": "Solo i proprietari e gli amministratori del workspace possono cambiare l'impostazione di revisione.",
-      "fanoutHold": "Blocco di sicurezza automatico: un messaggio di questa casella ha raggiunto molti destinatari in un'ora, quindi le altre copie di quel messaggio restano in attesa di approvazione fino a {time}. Le altre email partono normalmente, qualunque sia l'impostazione qui sotto."
+      "fanoutHold": "Blocco di sicurezza automatico: un messaggio di questa casella ha raggiunto molti destinatari in un'ora, quindi le altre copie di quel messaggio restano in attesa di approvazione fino a {time}. Le altre email partono normalmente, qualunque sia l'impostazione qui sotto. Un proprietario o un amministratore può alzare questo limite nella pagina Approvazioni."
     },
     "panel": {
       "decidedTitle": "Decise di recente",
@@ -1359,7 +1403,54 @@
       "approveAndSend": "Approva e invia",
       "approveSub": "L'email preparata viene inviata subito.",
       "approvedToast": "Email approvata. Invio in corso.",
-      "privateHidden": "Nascosto (casella privata)"
+      "privateHidden": "Nascosto (casella privata)",
+      "settingsTitle": "Impostazioni",
+      "settingsReadOnly": "Solo un proprietario o un amministratore può modificarle.",
+      "settingHelp": "Come funziona",
+      "title": "Approvazioni",
+      "emptyTitle": "Niente in attesa di approvazione",
+      "guideTitle": "Come funzionano le approvazioni",
+      "guide1": "Una regola di automazione o un assistente AI prepara un'email.",
+      "guide2": "Resta in attesa qui e non viene ancora inviato nulla.",
+      "guide3": "Un proprietario o un amministratore la approva, altrimenti scade.",
+      "configureInbox": "Configura una casella",
+      "cancel": "Annulla"
+    },
+    "window": {
+      "label": "Gli invii trattenuti scadono dopo",
+      "days": "{count, plural, one {# giorno} other {# giorni}}",
+      "hours": "{count, plural, one {# ora} other {# ore}}",
+      "saved": "Gli invii trattenuti ora scadono dopo {window}.",
+      "saveFailed": "Impossibile salvare il periodo di approvazione."
+    },
+    "fanoutLimit": {
+      "before": "Trattieni un messaggio inviato a più di",
+      "after": "destinatari in un'ora",
+      "label": "Destinatari prima del blocco",
+      "save": "Salva",
+      "saving": "Salvataggio…",
+      "saved": "I messaggi identici a più di {count} destinatari in un'ora ora attendono l'approvazione.",
+      "invalid": "Inserisci un numero intero da {min} a {max}.",
+      "saveFailed": "Impossibile salvare il limite."
+    },
+    "slack": {
+      "title": "Canale Slack",
+      "loadFailed": "Impossibile caricare l'impostazione Slack.",
+      "invalid": "Incolla l'URL di un webhook in entrata di Slack. Inizia con https://hooks.slack.com/services/",
+      "rejected": "Slack non ha accettato un messaggio di prova su quell'URL. Controllalo e riprova.",
+      "saveFailed": "Impossibile salvare l'impostazione Slack. Riprova.",
+      "connectedToast": "Slack è collegato. Un messaggio di prova è stato pubblicato nel canale.",
+      "disconnectedToast": "Slack è scollegato.",
+      "connected": "Collegato:",
+      "disconnect": "Scollega",
+      "urlLabel": "URL del webhook in entrata di Slack",
+      "connecting": "Collegamento…",
+      "connect": "Collega",
+      "notConnected": "Non collegato",
+      "howTitle": "Come ottenere un URL webhook",
+      "how1": "In Slack, crea un'app su api.slack.com/apps (From scratch) nel tuo workspace.",
+      "how2": "Apri Incoming Webhooks, attivalo e scegli Add New Webhook to Workspace. Scegli il canale.",
+      "how3": "Copia l'URL del webhook e incollalo qui."
     }
   },
   "automations": {

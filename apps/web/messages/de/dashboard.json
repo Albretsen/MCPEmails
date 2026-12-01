@@ -248,6 +248,8 @@
     "reconnect": "Neu verbinden",
     "checkConnection": "Verbindung prüfen",
     "viewerActionsNote": "Betrachter des Workspace sehen dieses Postfach, können es aber nicht prüfen, neu verbinden, trennen oder bearbeiten.",
+    "companyAdminOnlyNote": "Nur Inhaber und Admins können ein Firmenpostfach ändern, neu verbinden oder trennen.",
+    "personalOwnerOnlyNote": "Nur die Person, die dieses Postfach verbunden hat, kann es ändern oder trennen.",
     "disconnectInbox": "Postfach trennen",
     "emptyTitle": "Keine Postfächer verbunden",
     "emptyDesc": "Verbinden Sie ein beliebiges IMAP-Postfach, Gmail oder Outlook, um Ihren Agenten Zugriff zu geben.",
@@ -451,12 +453,13 @@
       "private": "Privat",
       "company": "Ganzes Unternehmen",
       "privateHint": "Nur Sie können dieses Postfach nutzen.",
-      "companyHint": "Alle im Workspace können dieses Postfach nutzen.",
+      "companyHint": "Mit dem Unternehmen geteilt. Inhaber und Admins legen unter Mitglieder fest, wer lesen oder senden kann.",
       "ownedBy": "Gehört {name}",
       "saveError": "Konnte nicht ändern, wer dieses Postfach nutzen kann. Bitte erneut versuchen.",
-      "othersTitle": "Private Postfächer anderer Personen",
-      "othersNote": "Sie können diese trennen, öffnen können sie nur ihre Inhaber.",
-      "workspaceInstructionsOptIn": "KI-Anweisungen des Workspace befolgen"
+      "othersTitle": "Firmenpostfächer, auf die Sie keinen Zugriff haben",
+      "othersNote": "Mit ausgewählten Personen geteilt. Sie können diese trennen oder sich unter Mitglieder selbst hinzufügen.",
+      "workspaceInstructionsOptIn": "KI-Anweisungen des Workspace befolgen",
+      "readOnly": "Kann lesen"
     }
   },
   "apiKeys": {
@@ -900,12 +903,12 @@
       "soloFeature4": "Bevorzugter E-Mail-Support",
       "businessFeature1": "Alles aus Pro",
       "businessFeature2": "10 Postfächer inklusive, $3 pro Monat für jedes weitere",
-      "businessFeature3": "Unbegrenzt viele Mitglieder mit Rollen, ohne Aufpreis",
+      "businessFeature3": "Unbegrenzt viele Mitglieder ohne Aufpreis, jedes mit privaten Postfächern",
       "businessFeature4": "Admins geben zurückgehaltene Sendungen frei",
       "businessFeature5": "Mehrere Workspaces in einem Abonnement",
       "businessSeatFeaturePrivate": "Private Postfächer für jede Person, bis zu 10 pro Person",
       "businessSeatFeatureCompany": "10 unternehmensweite Postfächer inklusive, je $3 pro Monat für jedes weitere",
-      "businessSeatFeatureRoles": "Rollen für jede Person: Betrachter, Mitglied oder Admin",
+      "businessSeatFeatureRoles": "Für jedes Firmenpostfach wählen, wer lesen oder senden kann",
       "businessSeatFeatureRules": "Empfängerregeln für ausgehende E-Mails",
       "businessSeatFeatureAudit": "Audit-Log mit CSV-Export"
     },
@@ -1122,8 +1125,20 @@
         "inbox_visibility_changed": "Sichtbarkeit des Postfachs geändert",
         "recipient_rule_changed": "Empfängerregel geändert",
         "ownership_transferred": "Inhaberschaft übergeben",
-        "mail_settings_changed": "Einstellungen der Firmenpostfächer geändert"
-      }
+        "mail_settings_changed": "Einstellungen der Firmenpostfächer geändert",
+        "inbox_access_changed": "Postfachzugriff geändert",
+        "inbox_made_personal": "Postfach persönlich gemacht",
+        "approval_window_changed": "Freigabefrist geändert",
+        "fanout_limit_changed": "Empfängerlimit für Sperre geändert",
+        "approval_decided": "Versand entschieden",
+        "slack_approvals_changed": "Slack für Freigaben geändert"
+      },
+      "decision": {
+        "approve": "Freigegeben",
+        "reject": "Abgelehnt"
+      },
+      "slackConnected": "Verbunden",
+      "slackDisconnected": "Getrennt"
     }
   },
   "members": {
@@ -1140,7 +1155,7 @@
     "roleOwner": "Inhaber",
     "sending": "Wird gesendet…",
     "sendInvite": "Einladung senden",
-    "rolesLockedHint": "Eingeladene treten als Mitglied bei. Mit Business können Sie die Rollen Admin und Betrachter vergeben.",
+    "rolesLockedHint": "Eingeladene treten als Mitglied bei. Upgraden Sie auf Business, um die Admin-Rolle zu vergeben.",
     "inviteUpgradeHint": "Für Einladungen brauchen Sie den Tarif Business. Führen Sie ein Upgrade durch, um diesem Workspace Mitglieder hinzuzufügen.",
     "errInviteFailed": "Einladung konnte nicht gesendet werden.",
     "errRemoveFailed": "Mitglied konnte nicht entfernt werden.",
@@ -1179,14 +1194,13 @@
     "roles": {
       "title": "Was jede Rolle darf",
       "sub": "Niemand, auch nicht Inhaber und Admins, kann das persönliche Postfach einer anderen Person öffnen.",
-      "owner": "Verwaltet Personen, Firmenpostfächer und Abrechnung. Kann aus Firmenpostfächern senden. Einer pro Workspace.",
-      "admin": "Verwaltet Personen und Firmenpostfächer. Kann aus Firmenpostfächern senden.",
-      "member": "Liest, entwirft und sendet aus Firmenpostfächern und den eigenen.",
-      "viewer": "Liest und entwirft in Firmenpostfächern und den eigenen, kann aber nicht senden."
+      "owner": "Verwaltet Personen, Firmenpostfächer und Abrechnung. Einer pro Workspace.",
+      "admin": "Verwaltet Personen und Firmenpostfächer und legt fest, wer aus jedem lesen oder senden kann.",
+      "member": "Nutzt die mit ihm geteilten Firmenpostfächer mit dem erteilten Zugriff sowie die eigenen."
     },
     "access": {
       "canSend": "Kann senden",
-      "canRead": "Kann lesen und entwerfen",
+      "canRead": "Kann lesen",
       "colReach": "Zugriff auf",
       "reachSummary": "{company, plural, one {# Firmenpostfach} other {# Firmenpostfächer}}{personal, plural, =0 {} one {, # persönliches} other {, # persönliche}}",
       "reachOfAria": "Worauf {name} zugreifen kann",
@@ -1199,11 +1213,11 @@
       "close": "Schließen",
       "mailboxTitle": "Wer {mailbox} nutzen kann",
       "canSendHeading": "Kann senden ({count})",
-      "canReadHeading": "Kann nur lesen und entwerfen ({count})",
+      "canReadHeading": "Kann nur lesen ({count})",
       "nobody": "Niemand.",
-      "companyNote": "Jedes Mitglied des Workspace kann ein Firmenpostfach nutzen. Betrachter können lesen und entwerfen, aber nicht senden.",
+      "companyNote": "Kann lesen umfasst Entwürfe. Senden, Antworten und Löschen erfordern Kann senden.",
       "companyTitle": "Firmenpostfächer",
-      "companySub": "{personal, plural, =0 {Mit allen im Workspace geteilt. Keine persönlichen Postfächer.} one {Mit allen im Workspace geteilt. 1 persönliches Postfach wird nicht aufgeführt: Nur wer es verbunden hat, kann es nutzen.} other {Mit allen im Workspace geteilt. # persönliche Postfächer werden nicht aufgeführt: Nur wer ein Postfach verbunden hat, kann es nutzen.}}",
+      "companySub": "{personal, plural, =0 {Keine persönlichen Postfächer.} one {1 persönliches Postfach wird nicht aufgeführt: Nur wer es verbunden hat, kann es nutzen.} other {# persönliche Postfächer werden nicht aufgeführt: Nur wer ein Postfach verbunden hat, kann es nutzen.}}",
       "noCompanyAdmin": "Noch keine Firmenpostfächer. Jede Person kann ein Postfach unter Postfächer mit dem Workspace teilen.",
       "colMailbox": "Postfach",
       "colWho": "Wer es nutzen kann",
@@ -1215,12 +1229,33 @@
       "noShared": "Noch nichts mit Ihnen geteilt.",
       "ownHeading": "Ihre persönlichen Postfächer",
       "noOwn": "Sie haben hier kein Postfach verbunden. Nur Sie könnten eines öffnen, das Sie verbinden.",
-      "personalCountSelf": "{count, plural, =0 {Sie haben hier keine persönlichen Postfächer.} one {Sie haben 1 persönliches Postfach. Nur Sie können es öffnen.} other {Sie haben # persönliche Postfächer. Nur Sie können sie öffnen.}}"
+      "personalCountSelf": "{count, plural, =0 {Sie haben hier keine persönlichen Postfächer.} one {Sie haben 1 persönliches Postfach. Nur Sie können es öffnen.} other {Sie haben # persönliche Postfächer. Nur Sie können sie öffnen.}}",
+      "sharedWith": "Geteilt mit",
+      "sharedChosen": "Nur ausgewählte Personen",
+      "sharedRead": "Alle können lesen",
+      "sharedSend": "Alle können senden",
+      "sharedWithExceptions": "{shared}, {count, plural, one {# Ausnahme} other {# Ausnahmen}}",
+      "peopleHeading": "Personen",
+      "levelFor": "Zugriff für {name}",
+      "levelNone": "Kein Zugriff",
+      "levelRead": "Kann lesen",
+      "levelSend": "Kann senden",
+      "addMe": "Mich hinzufügen",
+      "addMeNote": "Wenn Sie sich selbst hinzufügen, wird das im Audit-Log festgehalten.",
+      "save": "Speichern",
+      "saving": "Wird gespeichert…",
+      "saveFailed": "Konnte nicht speichern. Bitte erneut versuchen.",
+      "advanced": "Erweitert",
+      "makePersonalTitle": "Persönlich machen",
+      "makePersonalNote": "Übergeben Sie dieses Postfach an eine Person. Danach kann nur sie es nutzen.",
+      "makePersonalSelect": "Wer es behält",
+      "makePersonalPlaceholder": "Mitglied wählen",
+      "makePersonalButton": "Persönlich machen"
     },
     "ownership": {
       "title": "Inhaberschaft übergeben",
       "sub": "Machen Sie ein anderes Mitglied zum Inhaber. Sie werden Admin und können den Workspace danach verlassen. Die Abrechnung bleibt beim Workspace.",
-      "noCandidates": "Laden Sie jemanden ein oder machen Sie zuerst einen Betrachter zum Mitglied. Nur Mitglieder und Admins können Inhaber werden.",
+      "noCandidates": "Laden Sie zuerst jemanden ein. Jedes Mitglied und jeder Admin kann Inhaber werden.",
       "selectLabel": "Neuer Inhaber",
       "selectPlaceholder": "Mitglied wählen",
       "button": "Zum Inhaber machen",
@@ -1262,6 +1297,12 @@
       "bodyTruncated": "Diese Nachricht ist länger als 64 KB und wird hier gekürzt. Öffnen Sie sie im Dashboard, um sie vollständig zu lesen.",
       "bodyWithheldRole": "Der Nachrichtentext ist für Inhaber, Admins und Mitglieder des Workspace sichtbar. Mit Ihrer Rolle können Sie nur die Zustelldetails prüfen.",
       "bodyWithheldPrivate": "Dieser Versand stammt aus dem privaten Postfach einer anderen Person, daher ist der Inhalt ausgeblendet. Sie können ihn trotzdem freigeben oder ablehnen.",
+      "link": {
+        "dead": "Dieser Link funktioniert nicht mehr. Öffne den Versand, um ihn zu entscheiden.",
+        "intentApprove": "Du hast Freigeben gewählt. Prüfe den Versand unten und drücke zur Bestätigung Freigeben.",
+        "intentReject": "Du hast Ablehnen gewählt. Prüfe den Versand unten und drücke zur Bestätigung Ablehnen.",
+        "openSend": "Versand öffnen"
+      },
       "bodyStoredWithProvider": "Diese Anfrage wurde vorbereitet, bevor MCPEmails eine Kopie des Entwurfs gespeichert hat. Der Text kann hier nicht angezeigt werden, und eine freigegebene Sendung würde nicht verschickt. Lehnen Sie sie ab und bitten Sie Ihren Assistenten, den Entwurf erneut zu senden.",
       "bodyDecryptFailed": "Die gespeicherte Nachricht konnte nicht entschlüsselt werden und kann daher nicht angezeigt werden. Lehnen Sie diese Anfrage ab und bitten Sie Ihren Assistenten, sie neu vorzubereiten.",
       "bodyAbsent": "Diese Anfrage enthält keinen Nachrichtentext.",
@@ -1298,7 +1339,9 @@
       "via": {
         "dashboard": "Im Dashboard entschieden",
         "review_page": "Über den Prüflink entschieden",
-        "mcp_app": "In der Prüfkarte des Assistenten entschieden"
+        "mcp_app": "In der Prüfkarte des Assistenten entschieden",
+        "email": "Aus der Freigabe-E-Mail entschieden",
+        "slack": "Aus Slack entschieden"
       },
       "states": {
         "approvedTitle": "Bereits freigegeben",
@@ -1324,7 +1367,8 @@
       "errors": {
         "csrf": "Diese Seite war zu lange geöffnet. Laden Sie sie neu und entscheiden Sie erneut.",
         "role": "Nur ein Inhaber oder Admin des Workspace kann über diese Sendung entscheiden.",
-        "generic": "Diese Entscheidung konnte nicht gespeichert werden. Es wurde nichts gesendet. Bitte versuchen Sie es erneut."
+        "generic": "Diese Entscheidung konnte nicht gespeichert werden. Es wurde nichts gesendet. Bitte versuchen Sie es erneut.",
+        "link_used": "Dieser Link wurde schon benutzt oder ist abgelaufen. Öffne den Versand unter Freigaben."
       },
       "details": "Details"
     },
@@ -1340,7 +1384,7 @@
       "dashboardHint": "Keine Karte in der Unterhaltung. Der Assistent erfährt, dass die Sendung wartet, und Sie entscheiden hier.",
       "guarantee": "In beiden Prüfmodi wird die E-Mail vorbereitet, aber nicht zugestellt. Freigeben ist nur in einer angemeldeten Browsersitzung eines Inhabers oder Admins des Workspace möglich, die der Assistent nicht hat. Die Prüfkarte dient der Bequemlichkeit und ist keine Berechtigungsgrenze.",
       "ownerAdminOnly": "Nur Inhaber und Admins des Workspace können die Prüfeinstellung ändern.",
-      "fanoutHold": "Automatische Sicherheitssperre: Eine Nachricht aus diesem Postfach ging innerhalb einer Stunde an viele Empfänger. Weitere Kopien dieser Nachricht warten bis {time} auf Freigabe. Andere E-Mails werden normal gesendet, unabhängig von der Einstellung unten."
+      "fanoutHold": "Automatische Sicherheitssperre: Eine Nachricht aus diesem Postfach ging innerhalb einer Stunde an viele Empfänger. Weitere Kopien dieser Nachricht warten bis {time} auf Freigabe. Andere E-Mails werden normal gesendet, unabhängig von der Einstellung unten. Inhaber oder Admins können dieses Limit auf der Seite Freigaben erhöhen."
     },
     "panel": {
       "decidedTitle": "Zuletzt entschieden",
@@ -1359,7 +1403,54 @@
       "approveAndSend": "Freigeben und senden",
       "approveSub": "Damit wird die vorbereitete E-Mail jetzt gesendet.",
       "approvedToast": "E-Mail freigegeben. Wird jetzt gesendet.",
-      "privateHidden": "Ausgeblendet (privates Postfach)"
+      "privateHidden": "Ausgeblendet (privates Postfach)",
+      "settingsTitle": "Einstellungen",
+      "settingsReadOnly": "Nur Inhaber oder Admins können das ändern.",
+      "settingHelp": "So funktioniert es",
+      "title": "Freigaben",
+      "emptyTitle": "Nichts wartet auf Freigabe",
+      "guideTitle": "So funktionieren Freigaben",
+      "guide1": "Eine Automatisierungsregel oder ein KI-Assistent bereitet eine E-Mail vor.",
+      "guide2": "Sie wartet hier, und noch wird nichts gesendet.",
+      "guide3": "Ein Inhaber oder Admin gibt sie frei, sonst läuft sie ab.",
+      "configureInbox": "Postfach einrichten",
+      "cancel": "Abbrechen"
+    },
+    "window": {
+      "label": "Zurückgehaltene Sendungen laufen ab nach",
+      "days": "{count, plural, one {# Tag} other {# Tagen}}",
+      "hours": "{count, plural, one {# Stunde} other {# Stunden}}",
+      "saved": "Zurückgehaltene Sendungen laufen jetzt nach {window} ab.",
+      "saveFailed": "Die Freigabefrist konnte nicht gespeichert werden."
+    },
+    "fanoutLimit": {
+      "before": "Eine Nachricht an mehr als",
+      "after": "Empfänger pro Stunde zurückhalten",
+      "label": "Empfänger bis zur Sperre",
+      "save": "Speichern",
+      "saving": "Wird gespeichert…",
+      "saved": "Identische Nachrichten an mehr als {count} Empfänger pro Stunde warten jetzt auf Freigabe.",
+      "invalid": "Geben Sie eine ganze Zahl von {min} bis {max} ein.",
+      "saveFailed": "Das Limit konnte nicht gespeichert werden."
+    },
+    "slack": {
+      "title": "Slack-Kanal",
+      "loadFailed": "Die Slack-Einstellung konnte nicht geladen werden.",
+      "invalid": "Füge die URL eines eingehenden Slack-Webhooks ein. Sie beginnt mit https://hooks.slack.com/services/",
+      "rejected": "Slack hat unter dieser URL keine Testnachricht angenommen. Prüfe sie und versuche es erneut.",
+      "saveFailed": "Die Slack-Einstellung konnte nicht gespeichert werden. Versuche es erneut.",
+      "connectedToast": "Slack ist verbunden. Eine Testnachricht wurde im Kanal gepostet.",
+      "disconnectedToast": "Slack ist getrennt.",
+      "connected": "Verbunden:",
+      "disconnect": "Trennen",
+      "urlLabel": "URL des eingehenden Slack-Webhooks",
+      "connecting": "Verbinde …",
+      "connect": "Verbinden",
+      "notConnected": "Nicht verbunden",
+      "howTitle": "So bekommst du eine Webhook-URL",
+      "how1": "Erstelle in Slack unter api.slack.com/apps eine App (From scratch) in deinem Workspace.",
+      "how2": "Öffne Incoming Webhooks, schalte es ein und wähle Add New Webhook to Workspace. Wähle den Kanal.",
+      "how3": "Kopiere die Webhook-URL und füge sie hier ein."
     }
   },
   "automations": {
