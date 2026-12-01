@@ -45,6 +45,20 @@ export const ENTRIES = [
   {
     date: '2026-12-01',
     kind: 'added',
+    title: 'A heads-up before two people answer the same email',
+    body:
+      "In a shared company mailbox, MCPEmails now warns you when a teammate has already replied to the conversation you are answering, and shows who replied and when. You can still send if both replies are needed.",
+  },
+  {
+    date: '2026-12-01',
+    kind: 'added',
+    title: 'Workspace AI instructions and a company signature',
+    body:
+      "Owners and admins can now write instructions every AI follows on company mailboxes, such as tone, sign-off and standard answers. A company signature fills in each sender's name, job title and phone, which everyone sets in their profile.",
+  },
+  {
+    date: '2026-12-01',
+    kind: 'added',
     title: 'Choose who can read or send from each company mailbox',
     body:
       "Owners and admins can now share a company mailbox with everyone or with chosen people, each as Can read or Can send, from the Members page. Personal mailboxes stay private to the person who connected them, owners and admins included.",

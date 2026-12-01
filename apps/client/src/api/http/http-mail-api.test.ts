@@ -556,6 +556,21 @@ describe("HttpMailApi: sending", () => {
     expect(backend.delivered).toHaveLength(2);
   });
 
+  it("a reply a teammate already answered: reply_collision, then Send anyway carries send_anyway", async () => {
+    const { backend, api } = setup();
+    backend.failNext(
+      { op: "reply" },
+      { code: "conflict", message: "Ola replied to this conversation 4 minutes ago. Send anyway?", retryable: false, tool_code: "reply_collision" },
+    );
+    const err = await api.replyToMessage({ key: "a:m1", body_text: "ok", to }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err).toMatchObject({ code: "conflict", toolCode: "reply_collision", message: "Ola replied to this conversation 4 minutes ago. Send anyway?" });
+    expect(backend.calls("reply")[0]?.args.send_anyway).toBeUndefined();
+    await api.replyToMessage({ key: "a:m1", body_text: "ok", to, send_anyway: true });
+    expect(backend.calls("reply")[1]?.args.send_anyway).toBe(true);
+    expect(backend.delivered).toHaveLength(1);
+  });
+
   it("files cannot be added to a forward: said before any request", async () => {
     const { backend, api } = setup();
     const err = await api

@@ -540,10 +540,22 @@ import { attachResultNote, attachResultNotes, withResultNotesProperty } from "./
 import { enrichNoInboxResult, type ConnectFailure } from "./no-inbox-answer.ts";
 import {
   carriesInboxInstructionsNote,
-  inboxInstructionsNote,
+  INBOX_INSTRUCTIONS_NOTE_LABEL,
   instructionsByInbox,
   withOwnerInstructions,
 } from "./inbox-instructions.ts";
+import {
+  combinedInstructionsNote,
+  type CompanySignatureTemplate,
+  companySignatureApplies,
+  companySignatureTool,
+  hasOwnSignature,
+  type InboxReach,
+  type SignaturePerson,
+  withCompanySignatureApplied,
+  withWorkspaceInstructions,
+  workspaceInstructionsByInbox,
+} from "./workspace-mail-settings.ts";
 import { maybeAttachPaymentNotice, type PaymentIssueMarkers } from "./payment-notice.ts";
 import { maybeAttachOnboardingWelcome } from "./onboarding-welcome.ts";
 import {
@@ -900,6 +912,17 @@ import {
   type MailboxManageDeps,
   mailboxManageRefusalText,
 } from "./mailbox-manage.ts";
+import {
+  type CollisionPass,
+  type CollisionRefusal,
+  isCollisionRefusal,
+  REPLY_COLLISION_ERROR_CODE,
+  messageIdsIn,
+  recordThreadReply,
+  replyCollisionCheck,
+  threadKey,
+  wantsSendAnyway,
+} from "./reply-collision.ts";
 
 // ---------------------------------------------------------------------------
 // Supabase service-role client
@@ -2453,9 +2476,11 @@ async function completeOutboundIdempotency(
   // A "Confirm in chat" refusal is the same certainty (nothing was sent), and
   // its repeat with the user's yes must be able to send under the same key.
   // So is an outbound brake refusal (outbound-brakes.ts): the same request
-  // must be able to go through under the same key once the limit lifts.
+  // must be able to go through under the same key once the limit lifts. And
+  // so is a reply collision (reply-collision.ts): its repeat with send_anyway.
   if (
     logErrorCode === PROVIDER_NOT_SENT_ERROR_CODE || logErrorCode === CHAT_CONFIRM_ERROR_CODE ||
+    logErrorCode === REPLY_COLLISION_ERROR_CODE ||
     (logErrorCode !== null && OUTBOUND_BRAKE_ERROR_CODES.has(logErrorCode))
   ) {
     const { error: releaseError } = await supabase.from("outbound_idempotency")
@@ -5549,6 +5574,16 @@ const CONFIRMATION_PROPERTY = {
 } as const;
 
 /**
+ * The user's yes after a `reply_collision` refusal (reply-collision.ts): on a
+ * shared mailbox, someone else replied in the conversation since the message
+ * being answered.
+ */
+const SEND_ANYWAY_PROPERTY = {
+  type: "boolean",
+  description: "Only after a reply_collision refusal and the user's yes: true sends anyway.",
+} as const;
+
+/**
  * Pro (reminders): track the sent message and list it as due when nobody has
  * replied within this many days.
  *
@@ -6665,6 +6700,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
         include_signature: INCLUDE_SIGNATURE_PROPERTY,
         idempotency_key: IDEMPOTENCY_KEY_PROPERTY,
         confirmation: CONFIRMATION_PROPERTY,
+        send_anyway: SEND_ANYWAY_PROPERTY,
       },
       required: ["to", "subject", "body"],
       additionalProperties: false,
@@ -6733,6 +6769,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
         include_signature: INCLUDE_SIGNATURE_PROPERTY,
         idempotency_key: IDEMPOTENCY_KEY_PROPERTY,
         confirmation: CONFIRMATION_PROPERTY,
+        send_anyway: SEND_ANYWAY_PROPERTY,
       },
       required: ["message_id", "body"],
       additionalProperties: false,
@@ -7159,6 +7196,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
         },
         idempotency_key: IDEMPOTENCY_KEY_PROPERTY,
         confirmation: CONFIRMATION_PROPERTY,
+        send_anyway: SEND_ANYWAY_PROPERTY,
       },
       required: ["draft_id"],
       additionalProperties: false,
@@ -11961,10 +11999,19 @@ async function executeListInboxes(
       : null
   );
 
-  const [{ data, error }, imapAliases, ownerInstructions] = await Promise.all([
+  // Workspace instructions (MCPE-13), on company-wide mailboxes and private
+  // ones whose owner opted in. Not behind the Pro gate: set by an owner or
+  // admin for the whole team. Never fails the call.
+  const workspaceInstructionsPromise: Promise<Map<string, string> | null> = readWorkspaceInstructions(
+    apiKey.workspace_id,
+    apiKey.inbox_ids !== null && apiKey.inbox_ids.length > 0 ? apiKey.inbox_ids : null,
+  );
+
+  const [{ data, error }, imapAliases, ownerInstructions, workspaceInstructions] = await Promise.all([
     query,
     aliasesPromise,
     instructionsPromise,
+    workspaceInstructionsPromise,
   ]);
 
   if (error) {
@@ -12190,7 +12237,9 @@ async function executeListInboxes(
   }
 
   return {
-    result: jsonOk({ inboxes: withOwnerInstructions(inboxes, ownerInstructions) }),
+    result: jsonOk({
+      inboxes: withOwnerInstructions(withWorkspaceInstructions(inboxes, workspaceInstructions), ownerInstructions),
+    }),
     logStatus: "success",
     logErrorCode: null,
   };
@@ -12230,9 +12279,55 @@ async function readInboxInstructions(
 }
 
 /**
- * Append "Inbox instructions from the owner:" to a successful drafting or
- * sending result, when the Pro gate allows inbox_instructions and the inbox
- * has instructions. Anything else (not visible, not allowed, no inbox, no
+ * workspace_mail_settings.ai_instructions (MCPE-13) for the mailboxes they
+ * apply to (workspace-mail-settings.ts), as a map of inbox id to the served
+ * text. Its own queries, so before the migration lands or on any error this
+ * answers null and only the feature is off. The inbox rows are read only when
+ * the workspace has instructions, so a workspace without any pays one small
+ * primary-key lookup.
+ */
+async function readWorkspaceInstructions(
+  workspaceId: string,
+  inboxIds: string[] | null,
+): Promise<Map<string, string> | null> {
+  try {
+    const { data: settings, error: settingsError } = await supabase
+      .from("workspace_mail_settings")
+      .select("ai_instructions")
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+    if (settingsError) {
+      console.warn("[mcp-server] workspace_instructions_read_failed", { workspace_id: workspaceId, error: settingsError.message });
+      return null;
+    }
+    const stored = (settings as { ai_instructions?: unknown } | null)?.ai_instructions;
+    if (typeof stored !== "string" || stored.trim() === "") return null;
+    let query = supabase
+      .from("inboxes")
+      .select("id, visibility, workspace_instructions_opt_in")
+      .eq("workspace_id", workspaceId)
+      .is("deleted_at", null);
+    if (inboxIds) query = query.in("id", inboxIds);
+    const { data, error } = await query;
+    if (error) {
+      console.warn("[mcp-server] workspace_instructions_read_failed", { workspace_id: workspaceId, error: error.message });
+      return null;
+    }
+    return workspaceInstructionsByInbox(stored, data as Array<{ id?: unknown } & InboxReach> | null);
+  } catch (err) {
+    console.warn("[mcp-server] workspace_instructions_read_failed", {
+      workspace_id: workspaceId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return null;
+  }
+}
+
+/**
+ * Append the standing instructions to a successful drafting or sending
+ * result: the workspace's (MCPE-13, on company-wide mailboxes and opted-in
+ * private ones) first, then the inbox's own (Pro feature inbox_instructions,
+ * only when the Pro gate allows it), in one note. Anything else (no inbox, no
  * text, a failed read) leaves the result exactly as it was. Never throws.
  */
 async function attachInboxInstructionsNote(
@@ -12244,11 +12339,87 @@ async function attachInboxInstructionsNote(
   if (!inboxId || !carriesInboxInstructionsNote(dispatchName)) return;
   if (!("result" in response) || !response.result || typeof response.result !== "object") return;
   if ((response.result as { isError?: unknown }).isError === true) return;
-  const access = await proFeatureAccess(apiKey);
-  if (!access.allowed) return;
-  const instructions = await readInboxInstructions(apiKey.workspace_id, [inboxId]);
-  const text = instructions?.get(inboxId);
-  if (text) appendResultNote(response, inboxInstructionsNote(text));
+  const [workspaceInstructions, inboxInstructions] = await Promise.all([
+    readWorkspaceInstructions(apiKey.workspace_id, [inboxId]),
+    proFeatureAccess(apiKey).then((access) =>
+      access.allowed ? readInboxInstructions(apiKey.workspace_id, [inboxId]) : null
+    ),
+  ]);
+  const note = combinedInstructionsNote(
+    workspaceInstructions?.get(inboxId) ?? null,
+    inboxInstructions?.get(inboxId) ?? null,
+    INBOX_INSTRUCTIONS_NOTE_LABEL,
+  );
+  if (note) appendResultNote(response, note);
+}
+
+/**
+ * The inbox as it signs for `userId` (MCPE-15): on a company-wide mailbox with
+ * no signature of its own (and signing on), the workspace's company signature
+ * with {name} {title} {phone} {email} filled in for that person. Anything else,
+ * or any failed read, returns the inbox unchanged: never throws, never fails a
+ * send. A null user (a key with no recorded creator) signs as the workspace
+ * owner, as credential_inbox_scope treats it.
+ */
+async function withCompanySignature<T extends InboxRow>(inbox: T, userId: string | null | undefined): Promise<T> {
+  if (inbox.signature_enabled === false || hasOwnSignature(inbox)) return inbox;
+  try {
+    const [settingsRes, reachRes] = await Promise.all([
+      supabase
+        .from("workspace_mail_settings")
+        .select("signature_html, signature_text")
+        .eq("workspace_id", inbox.workspace_id)
+        .maybeSingle(),
+      supabase
+        .from("inboxes")
+        .select("visibility")
+        .eq("id", inbox.id)
+        .eq("workspace_id", inbox.workspace_id)
+        .maybeSingle(),
+    ]);
+    if (settingsRes.error || reachRes.error) {
+      console.warn("[mcp-server] company_signature_read_failed", {
+        inbox_id: inbox.id,
+        error: settingsRes.error?.message ?? reachRes.error?.message,
+      });
+      return inbox;
+    }
+    const template = settingsRes.data as CompanySignatureTemplate | null;
+    const reach = reachRes.data as InboxReach | null;
+    if (!template || !reach || !companySignatureApplies(reach)) return inbox;
+    if (!(template.signature_html ?? "").trim() && !(template.signature_text ?? "").trim()) return inbox;
+
+    let personId = userId ?? null;
+    if (!personId) {
+      const { data: ws } = await supabase.from("workspaces").select("owner_id").eq("id", inbox.workspace_id).maybeSingle();
+      personId = (ws as { owner_id?: string } | null)?.owner_id ?? null;
+    }
+    let person: SignaturePerson = {};
+    if (personId) {
+      const { data: user, error: userError } = await supabase
+        .from("users")
+        .select("display_name, email, signature_title, signature_phone")
+        .eq("id", personId)
+        .maybeSingle();
+      if (userError) {
+        console.warn("[mcp-server] company_signature_person_failed", { inbox_id: inbox.id, error: userError.message });
+      }
+      const u = (user ?? {}) as {
+        display_name?: string | null;
+        email?: string | null;
+        signature_title?: string | null;
+        signature_phone?: string | null;
+      };
+      person = { name: u.display_name, email: u.email, title: u.signature_title, phone: u.signature_phone };
+    }
+    return withCompanySignatureApplied(inbox, reach, template, person);
+  } catch (err) {
+    console.warn("[mcp-server] company_signature_read_failed", {
+      inbox_id: inbox.id,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return inbox;
+  }
 }
 
 /**
@@ -12412,6 +12583,13 @@ async function resolveInboxArg(
     // DEFERRED (signatures Phase 2): Gmail signature auto-import is disabled until
     // the gmail.settings.basic scope is verified. See Documents/signatures-dev-plan.md.
     // await maybeImportGmailSignature(resolved.inbox);
+
+    // The company signature (MCPE-15), for the tools that sign and
+    // signature_get only, so reads never pay for the lookup. A new object: the
+    // resolved row may be client-api's cached copy, shared across people.
+    if (companySignatureTool(store?.dispatchName)) {
+      return { ok: true, inbox: await withCompanySignature(resolved.inbox, apiKey.created_by ?? null) };
+    }
   }
   return resolved;
 }
@@ -19786,6 +19964,16 @@ async function executeReplyToEmail(
   });
   if (chatRefusal) return chatRefusal;
 
+  // Someone else on a shared mailbox may already have answered (reply-collision.ts).
+  const collision = await replyCollisionGate({
+    tool: "email_reply",
+    apiKey,
+    inbox,
+    args,
+    facts: () => replyTargetFacts(inbox, String(messageId)),
+  });
+  if (isCollisionRefusal(collision)) return collision;
+
   // Abuse brakes (outbound-brakes.ts). A reply's recipients come from the
   // original and are not known yet, so the thread being replied to stands in
   // for its recipient: one body replied into many threads is the fan-out.
@@ -20029,6 +20217,8 @@ async function executeReplyToEmail(
       resultExtra: { delivery_status: DELIVERY_STATUS_UNKNOWN },
     });
   }
+
+  await recordCollisionPass(collision, apiKey);
 
   // Re: <the original sender's subject>, plus recipient display names lifted
   // from their headers — mailbox-derived text echoed back at the caller.
@@ -20285,6 +20475,161 @@ function humanMayApproveOwnSend(apiKey: ApiKeyRow, inbox: InboxRow): boolean {
  */
 function sendDecidedByHuman(apiKey: ApiKeyRow): boolean {
   return apiKey.internalApprovalDispatch === true || apiKey.firstPartyHuman === true;
+}
+
+// ── Reply collision check (reply-collision.ts, Linear MCPE-11) ─────────────
+// On a shared mailbox, a reply is stopped when someone else replied in the
+// same conversation after the message being answered; `send_anyway: true`
+// sends. Wired into email_reply, email_send (with in_reply_to/references) and
+// draft_send (a reply draft), after the chat-confirm gate and before the
+// brakes, so a stopped send has counted and queued nothing.
+
+/**
+ * A reply that answers a teammate's reply (a message FROM this mailbox) would
+ * otherwise collide with that very reply: its ledger row is written a few
+ * seconds after the message's Date. So when the answered message came from the
+ * mailbox itself, replies this close after it are not counted. An answered
+ * customer message gets no grace: a teammate may have replied seconds later.
+ */
+const REPLY_COLLISION_GRACE_MS = 2 * 60 * 1000;
+
+function collisionSinceIso(inbox: InboxRow, answeredAt: string | null | undefined, from: string | null | undefined): string | null {
+  const ms = answeredAt ? Date.parse(answeredAt) : NaN;
+  if (!Number.isFinite(ms)) return null;
+  const own = new Set([...inboxOwnAddresses(inbox)].map((a) => a.toLowerCase()));
+  const fromOwn = !!from && own.has(from.trim().toLowerCase());
+  return new Date(ms + (fromOwn ? REPLY_COLLISION_GRACE_MS : 0)).toISOString();
+}
+
+/** The bare address of a From header value, or null. */
+function fromAddressOf(value: string | null | undefined): string | null {
+  return value ? parseAddressHeader(value)[0]?.email ?? null : null;
+}
+
+/** The value of one header in a raw header block (unfolded), or null. */
+function headerValueIn(block: string, name: string): string | null {
+  const unfolded = block.replace(/\r?\n[ \t]+/g, " ");
+  const re = new RegExp(`^${name}:[ \\t]*(.*)$`, "im");
+  const m = re.exec(unfolded);
+  return m ? m[1].trim() : null;
+}
+
+/**
+ * The conversation key and time of the message a reply answers, read by its
+ * server id: one metadata request (Gmail format=metadata, one Graph $select,
+ * one IMAP header fetch). Never a body, never marks it read.
+ */
+async function replyTargetFacts(
+  inbox: InboxRow,
+  messageId: string,
+): Promise<{ key: string | null; sinceIso: string | null } | null> {
+  if (inbox.provider === "gmail") {
+    const token = await withFreshGmailToken(inbox);
+    const params = new URLSearchParams({ format: "metadata" });
+    for (const h of ["Message-ID", "References", "From"]) params.append("metadataHeaders", h);
+    const resp = await fetch(
+      `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(messageId)}?${params}`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    if (!resp.ok) {
+      await resp.body?.cancel().catch(() => {});
+      return null;
+    }
+    const msg = (await resp.json()) as { internalDate?: string; payload?: { headers?: { name: string; value: string }[] } };
+    const header = (name: string) =>
+      msg.payload?.headers?.find((h) => h.name.toLowerCase() === name.toLowerCase())?.value ?? null;
+    const ms = Number(msg.internalDate);
+    return {
+      key: threadKey({ provider: "gmail", references: header("References"), messageId: header("Message-ID") }),
+      sinceIso: collisionSinceIso(inbox, Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString() : null, fromAddressOf(header("From"))),
+    };
+  }
+  if (inbox.provider === "outlook") {
+    const token = await withFreshOutlookToken(inbox);
+    const resp = await graphFetch(
+      token,
+      `/me/messages/${encodeURIComponent(messageId)}?$select=conversationId,sentDateTime,receivedDateTime,from`,
+    );
+    if (!resp.ok) {
+      await resp.body?.cancel().catch(() => {});
+      return null;
+    }
+    const msg = (await resp.json()) as {
+      conversationId?: string;
+      sentDateTime?: string;
+      receivedDateTime?: string;
+      from?: { emailAddress?: { address?: string } };
+    };
+    return {
+      key: threadKey({ provider: "outlook", conversationId: msg.conversationId ?? null }),
+      sinceIso: collisionSinceIso(inbox, msg.receivedDateTime ?? msg.sentDateTime ?? null, msg.from?.emailAddress?.address ?? null),
+    };
+  }
+  // IMAP: an RFC Message-ID passed as the id names the message itself.
+  if (looksLikeRfcMessageId(messageId)) {
+    return { key: threadKey({ provider: inbox.provider, messageId }), sinceIso: null };
+  }
+  const { folder, uid } = decodeImapId(messageId);
+  if (!Number.isFinite(uid) || uid <= 0) return null;
+  const session = imapSessionFor(inbox);
+  if (!session) return null;
+  try {
+    const client = await session.select(imapMailboxForServerFolder(folder));
+    const rows = await client.fetchHeaderFields([uid], ["Message-ID", "References", "Date", "From"]);
+    const block = rows[0]?.headers ?? "";
+    if (!block) return null;
+    const date = headerValueIn(block, "Date");
+    const dateMs = date ? Date.parse(date) : NaN;
+    return {
+      key: threadKey({
+        provider: inbox.provider,
+        references: headerValueIn(block, "References"),
+        messageId: headerValueIn(block, "Message-ID"),
+      }),
+      sinceIso: collisionSinceIso(
+        inbox,
+        Number.isFinite(dateMs) ? new Date(dateMs).toISOString() : null,
+        fromAddressOf(headerValueIn(block, "From")),
+      ),
+    };
+  } finally {
+    await session.close().catch(() => {});
+  }
+}
+
+/**
+ * The check for one send. `facts` is only called on a shared mailbox. An
+ * approved send being dispatched was already a human's decision, so it is
+ * recorded but never stopped.
+ */
+async function replyCollisionGate(input: {
+  tool: string;
+  apiKey: ApiKeyRow;
+  inbox: InboxRow;
+  args: Record<string, unknown>;
+  facts: () => Promise<{ key: string | null; sinceIso: string | null } | null>;
+}): Promise<CollisionRefusal | CollisionPass> {
+  if (INTROSPECTION_ONLY) return { record: null };
+  return await replyCollisionCheck(supabase, {
+    tool: input.tool,
+    inboxId: input.inbox.id,
+    userId: input.apiKey.created_by ?? null,
+    apiKeyId: input.apiKey.id ?? null,
+    sendAnyway: wantsSendAnyway(input.args) || input.apiKey.internalApprovalDispatch === true,
+    facts: input.facts,
+  });
+}
+
+/** Record a sent reply for the collision check. Never throws. */
+async function recordCollisionPass(pass: CollisionPass, apiKey: ApiKeyRow): Promise<void> {
+  if (!pass.record) return;
+  await recordThreadReply(supabase, {
+    workspaceId: apiKey.workspace_id,
+    inboxId: pass.record.inboxId,
+    threadHash: pass.record.threadHash,
+    userId: apiKey.created_by ?? null,
+    apiKeyId: apiKey.id ?? null,
+  });
 }
 
 // ── Outbound abuse brakes ──────────────────────────────────────────────────
@@ -21368,6 +21713,24 @@ async function executeSendEmail(
   });
   if (chatRefusal) return chatRefusal;
 
+  // A send threaded onto a conversation (in_reply_to / references) is a reply
+  // too (reply-collision.ts). The answered message is not read, so any reply
+  // by someone else in the last 24 hours counts.
+  const collision: CollisionPass | CollisionRefusal = threadHeaders.inReplyTo || threadHeaders.references
+    ? await replyCollisionGate({
+      tool: "email_send",
+      apiKey,
+      inbox,
+      args,
+      facts: () =>
+        Promise.resolve({
+          key: threadKey({ provider: inbox.provider, references: threadHeaders.references, inReplyTo: threadHeaders.inReplyTo }),
+          sinceIso: null,
+        }),
+    })
+    : { record: null };
+  if (isCollisionRefusal(collision)) return collision;
+
   // Abuse brakes (outbound-brakes.ts): freeze, provider-refusal pause, daily
   // ceiling, and the fan-out hold, which reuses the approval queue below.
   const brake = await outboundBrakeGate({
@@ -21533,6 +21896,7 @@ async function executeSendEmail(
   if (!apiKey.internalApprovalDispatch) {
     sendResult.signature = signatureOutcome(senderInbox, { include_signature: includeSignature });
   }
+  await recordCollisionPass(collision, apiKey);
   return {
     result: { ...jsonOk(sendResult as unknown as Record<string, unknown>), isError: false },
     logStatus: "success",
@@ -32867,6 +33231,32 @@ async function executeSendDraft(
   });
   if (chatRefusal) return chatRefusal;
 
+  // A reply draft on a shared mailbox: has someone else replied in that
+  // conversation (reply-collision.ts)? The draft is read only on a shared
+  // mailbox. The answered message is not read, so any reply by someone else
+  // in the last 24 hours counts. The card's Send carries send_anyway after the
+  // person pressed "Send anyway".
+  const collision = await replyCollisionGate({
+    tool: "draft_send",
+    apiKey,
+    inbox,
+    args,
+    facts: async () => {
+      const read = await readDraftForApproval(inbox, sendingDraftId);
+      if (!read || !(read.inReplyTo || read.references || read.nativeReply)) return null;
+      return {
+        key: threadKey({
+          provider: inbox.provider,
+          conversationId: inbox.provider === "outlook" ? read.threadId ?? null : null,
+          references: read.references ?? null,
+          inReplyTo: read.inReplyTo ?? null,
+        }),
+        sinceIso: null,
+      };
+    },
+  });
+  if (isCollisionRefusal(collision)) return collision;
+
   // Abuse brakes (outbound-brakes.ts): freeze, provider-refusal pause and the
   // daily ceiling. No content is passed, so the fan-out brake does not apply
   // here: the draft's content is held by the provider and is not read on this
@@ -33120,6 +33510,7 @@ async function executeSendDraft(
         bccCount: null,
       })
       : Promise.resolve(),
+    recordCollisionPass(collision, apiKey),
   ]);
   return {
     result: draftCardToolResult(sentPayload as unknown as Record<string, unknown>, sentCard),
@@ -38091,8 +38482,12 @@ async function handleScheduledDispatch(
 
       // Apply the signature at SEND/DRAIN time (not enqueue time) so signature
       // edits made after scheduling take effect. Same single helper as the
-      // interactive send path.
-      applySignature(sendParams, inbox);
+      // interactive send path, with the company signature (MCPE-15) for the
+      // person who scheduled it.
+      applySignature(
+        sendParams,
+        await withCompanySignature(inbox, typeof row.created_by === "string" ? row.created_by : null),
+      );
 
       // ── The workspace recipient rule (recipient-domain-rule.ts) ─────────
       // Asked at send time for a send nobody has approved: the rule may have

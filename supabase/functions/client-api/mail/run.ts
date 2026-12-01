@@ -19,6 +19,7 @@
 
 import { firstPartyContext, type FirstPartyContext } from "../../mcp-server/first-party.ts";
 import { buildReplayEnvelope } from "../../mcp-server/idempotency-replay.ts";
+import { collisionMetaOf, REPLY_COLLISION_ERROR_CODE } from "../../mcp-server/reply-collision.ts";
 import { settleAfterResponse } from "../../mcp-server/request-pipeline.ts";
 import { ApiError, executorError, forbidden, invalidRequest } from "../errors.ts";
 import { MAILBOX_READ_ONLY_CODE, operationAccess } from "../../mcp-server/mailbox-access.ts";
@@ -212,6 +213,16 @@ export function mailError(env: MailEnv, inboxId: string | null, outcome: Executo
     });
   }
   if (outcome.logErrorCode === "transport_not_configured") return partialConnectionError(outcome.result);
+  if (outcome.logErrorCode === REPLY_COLLISION_ERROR_CODE) {
+    // A shared mailbox where someone else already replied in this conversation
+    // (mcp-server/reply-collision.ts). The person's sentence, not the agent's;
+    // the client offers "Send anyway", which repeats with `send_anyway: true`.
+    const meta = collisionMetaOf(outcome.result);
+    return new ApiError(409, "conflict", `${meta?.message ?? "Someone else replied to this conversation."} Send anyway?`, {
+      toolCode: REPLY_COLLISION_ERROR_CODE,
+      extra: { reply_collision: { replied_by: meta?.replied_by ?? null, replied_at: meta?.replied_at ?? null } },
+    });
+  }
   if (outcome.logErrorCode !== "auth_failed") return executorError(outcome.logErrorCode, resultText(outcome.result));
   let provider = inboxId ? env.health?.provider(inboxId, env.apiKey.workspace_id) ?? null : null;
   // The row was never seen by this isolate's health map: the tool layer's own

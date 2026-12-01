@@ -31,6 +31,8 @@ export const WORKSPACE_AUDIT_KINDS = [
   // (migration 20261201190000): details { decision, via, operation, inbox_id }.
   'approval_decided',
   'slack_approvals_changed',
+  // Workspace AI instructions and the company signature (20261201210000, MCPE-13/15).
+  'mail_settings_changed',
 ] as const;
 
 export type WorkspaceAuditKind = (typeof WORKSPACE_AUDIT_KINDS)[number];

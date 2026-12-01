@@ -95,8 +95,8 @@ test('workspaceAuditRow: column names, target capped, details default', () => {
     workspace_id: 'w', actor_user_id: 'u', kind: 'member_left', target: null, details: {},
   });
   assert.equal((workspaceAuditRow({ workspaceId: 'w', actorUserId: null, kind: 'invite_sent', target: 'x'.repeat(400) }).target as string).length, 320);
-  assert.equal(WORKSPACE_AUDIT_KINDS.length, 15, 'mirrors the workspace_audit_events kind CHECK (migrations 20261201150000, 20261201190000, 20261201220000)');
-  for (const kind of ['ownership_transferred', 'inbox_access_changed', 'inbox_made_personal', 'approval_decided'] as const) {
+  assert.equal(WORKSPACE_AUDIT_KINDS.length, 16, 'mirrors the workspace_audit_events kind CHECK (migrations 20261201150000, 20261201190000, 20261201210000, 20261201220000, 20261201235000)');
+  for (const kind of ['ownership_transferred', 'inbox_access_changed', 'inbox_made_personal', 'approval_decided', 'mail_settings_changed'] as const) {
     assert.ok(WORKSPACE_AUDIT_KINDS.includes(kind), kind);
   }
 });

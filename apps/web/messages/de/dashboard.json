@@ -458,6 +458,7 @@
       "saveError": "Konnte nicht ändern, wer dieses Postfach nutzen kann. Bitte erneut versuchen.",
       "othersTitle": "Firmenpostfächer, auf die Sie keinen Zugriff haben",
       "othersNote": "Mit ausgewählten Personen geteilt. Sie können diese trennen oder sich unter Mitglieder selbst hinzufügen.",
+      "workspaceInstructionsOptIn": "KI-Anweisungen des Workspace befolgen",
       "readOnly": "Kann lesen"
     }
   },
@@ -700,7 +701,10 @@
       "updated": "Profil aktualisiert.",
       "networkError": "Netzwerkfehler. Bitte versuchen Sie es erneut.",
       "errEmailInvalid": "Geben Sie eine gültige E-Mail-Adresse ein.",
-      "errEmailFailed": "Änderung der E-Mail-Adresse konnte nicht gestartet werden."
+      "errEmailFailed": "Änderung der E-Mail-Adresse konnte nicht gestartet werden.",
+      "signatureTitle": "Position",
+      "signaturePhone": "Telefon",
+      "signatureHint": "Wird in die Firmensignatur eingesetzt, wenn du aus einem Firmenpostfach sendest."
     },
     "password": {
       "title": "Passwort ändern",
@@ -811,6 +815,29 @@
       "loading": "Wird geladen…",
       "loadFailed": "Die Empfängerregel konnte nicht geladen werden.",
       "saveFailed": "Die Empfängerregel konnte nicht gespeichert werden."
+    },
+    "companyMail": {
+      "title": "Firmenpostfächer",
+      "sub": "Gilt für alle firmenweiten Postfächer, für jedes Mitglied und jede KI. Private Postfächer behalten die Einstellungen ihres Inhabers.",
+      "instructionsLabel": "Anweisungen für jede KI",
+      "instructionsHelp": "Ton, Grußformel, Pflichthinweise und Standardantworten. Die eigenen Anweisungen eines Postfachs kommen hinzu.",
+      "instructionsPlaceholder": "Beispiel: Schließe immer mit 'Viele Grüße, das Acme-Team' und versprich nie Liefertermine.",
+      "count": "{count} / {max}",
+      "signatureLabel": "Firmensignatur",
+      "signatureHelp": "Wird in firmenweiten Postfächern ohne eigene Signatur verwendet. {name}, {title}, {phone} und {email} werden durch die Angaben des Absenders ersetzt. Reiner Text, oder HTML einfügen.",
+      "signaturePlaceholder": "Viele Grüße\n{name}\n{title}\n{phone}\nAcme",
+      "loading": "Wird geladen…",
+      "save": "Speichern",
+      "saving": "Wird gespeichert…",
+      "saved": "Gespeichert.",
+      "errors": {
+        "too_long": "Die Anweisungen dürfen höchstens {max} Zeichen lang sein.",
+        "signature_too_long": "Die Signatur ist zu lang.",
+        "unavailable": "Noch nicht verfügbar. Versuche es gleich noch einmal.",
+        "business_required": "Dafür ist der Business-Tarif nötig.",
+        "load": "Die Einstellungen konnten nicht geladen werden.",
+        "save": "Speichern fehlgeschlagen. Bitte erneut versuchen."
+      }
     }
   },
   "billing": {
@@ -1098,6 +1125,7 @@
         "inbox_visibility_changed": "Sichtbarkeit des Postfachs geändert",
         "recipient_rule_changed": "Empfängerregel geändert",
         "ownership_transferred": "Inhaberschaft übergeben",
+        "mail_settings_changed": "Einstellungen der Firmenpostfächer geändert",
         "inbox_access_changed": "Postfachzugriff geändert",
         "inbox_made_personal": "Postfach persönlich gemacht",
         "approval_window_changed": "Freigabefrist geändert",
