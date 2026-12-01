@@ -234,3 +234,17 @@ test('owner hands over ownership through a confirm dialog', async (t) => {
   assert.deepEqual(JSON.parse(call.body), { userId: KARI });
   await waitFor(() => dialog(view).textContent.includes('Stopped in test.'));
 });
+
+test('removing a member updates the personal-mailbox count without a reload', async (t) => {
+  const view = await render(t, {
+    fetchImpl: async (url, init) => (init?.method === 'DELETE'
+      ? { ok: true, status: 200, json: async () => ({ removed: true, mailboxesMoved: 2 }) }
+      : { ok: true, status: 200, json: async () => ({}) }),
+  });
+  const sub = () => view.container.querySelector('[data-testid="company-mailboxes"] .sub').textContent;
+  assert.ok(sub().includes('3 personal mailboxes'));
+  byAria(view, dashboard.members.removeMember.replace('{name}', 'Kari')).click();
+  await flush();
+  [...dialog(view).querySelectorAll('button')].find((b) => b.textContent.includes(dashboard.members.removeMemberBtn)).click();
+  await waitFor(() => sub().includes('1 personal mailbox is not listed'));
+});
