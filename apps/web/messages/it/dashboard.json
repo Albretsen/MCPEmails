@@ -1108,7 +1108,7 @@
     "exportCsv": "Esporta CSV",
     "events": {
       "title": "Modifiche al team",
-      "sub": "Inviti, membri, ruoli, visibilità delle caselle e regola sui destinatari.",
+      "sub": "Inviti, membri, ruoli, visibilità delle caselle, regola sui destinatari e impostazioni delle caselle dell'azienda.",
       "loading": "Caricamento…",
       "empty": "Ancora nessuna modifica al team.",
       "colWhen": "Quando",
@@ -1138,7 +1138,12 @@
         "reject": "Rifiutato"
       },
       "slackConnected": "Collegato",
-      "slackDisconnected": "Scollegato"
+      "slackDisconnected": "Scollegato",
+      "mailSettings": {
+        "instructions": "Istruzioni per l'IA",
+        "signature": "Firma dell'azienda",
+        "both": "Istruzioni per l'IA e firma dell'azienda"
+      }
     }
   },
   "members": {

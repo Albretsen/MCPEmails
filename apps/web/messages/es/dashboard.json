@@ -1108,7 +1108,7 @@
     "exportCsv": "Exportar CSV",
     "events": {
       "title": "Cambios en el equipo",
-      "sub": "Invitaciones, miembros, roles, visibilidad de los buzones y la regla de destinatarios.",
+      "sub": "Invitaciones, miembros, roles, visibilidad de los buzones, la regla de destinatarios y la configuración de los buzones de la empresa.",
       "loading": "Cargando…",
       "empty": "Todavía no hay cambios en el equipo.",
       "colWhen": "Cuándo",
@@ -1138,7 +1138,12 @@
         "reject": "Rechazado"
       },
       "slackConnected": "Conectado",
-      "slackDisconnected": "Desconectado"
+      "slackDisconnected": "Desconectado",
+      "mailSettings": {
+        "instructions": "Instrucciones para la IA",
+        "signature": "Firma de la empresa",
+        "both": "Instrucciones para la IA y firma de la empresa"
+      }
     }
   },
   "members": {
