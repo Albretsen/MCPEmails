@@ -1261,7 +1261,7 @@
     },
     "access": {
       "canSend": "Kan sende",
-      "canRead": "Kan lese og skrive utkast",
+      "canRead": "Kan lese",
       "colReach": "Har tilgang til",
       "reachSummary": "{company, plural, one {# firmapostkasse} other {# firmapostkasser}}{personal, plural, =0 {} one {, # personlig} other {, # personlige}}",
       "reachOfAria": "Hva {name} har tilgang til",
@@ -1274,7 +1274,7 @@
       "close": "Lukk",
       "mailboxTitle": "Hvem kan bruke {mailbox}",
       "canSendHeading": "Kan sende ({count})",
-      "canReadHeading": "Kan bare lese og skrive utkast ({count})",
+      "canReadHeading": "Kan bare lese ({count})",
       "nobody": "Ingen.",
       "companyNote": "Kan lese omfatter å skrive utkast. Å sende, svare og slette krever Kan sende.",
       "companyTitle": "Firmapostkasser",

@@ -1261,7 +1261,7 @@
     },
     "access": {
       "canSend": "Kann senden",
-      "canRead": "Kann lesen und entwerfen",
+      "canRead": "Kann lesen",
       "colReach": "Zugriff auf",
       "reachSummary": "{company, plural, one {# Firmenpostfach} other {# Firmenpostfächer}}{personal, plural, =0 {} one {, # persönliches} other {, # persönliche}}",
       "reachOfAria": "Worauf {name} zugreifen kann",
@@ -1274,7 +1274,7 @@
       "close": "Schließen",
       "mailboxTitle": "Wer {mailbox} nutzen kann",
       "canSendHeading": "Kann senden ({count})",
-      "canReadHeading": "Kann nur lesen und entwerfen ({count})",
+      "canReadHeading": "Kann nur lesen ({count})",
       "nobody": "Niemand.",
       "companyNote": "Kann lesen umfasst Entwürfe. Senden, Antworten und Löschen erfordern Kann senden.",
       "companyTitle": "Firmenpostfächer",

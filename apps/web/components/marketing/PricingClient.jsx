@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { Nav, Footer } from './Sections';
+import { useSignedInUser } from './useSignedInUser';
 import { MIcon } from '../MarketingPrimitives';
 import { parseUpgradeIntent, pricingUpgradeHref } from '@/lib/billing/upgrade-intent.mjs';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
@@ -435,7 +436,13 @@ function PlanCards({ annual, stripePrices, user, highlightPlan, currency = 'usd'
           >
             <div>
               <h4>{t(`plans.${plan.key}.name`)}</h4>
-              <div className="num">
+              {/* Price and unit stay on one line. The lengths feed the CSS
+                  that shrinks the figure only when a card is too narrow for
+                  both (Business: "/person/month"), so it never wraps. */}
+              <div
+                className="num"
+                style={{ '--price-ch': String(priceDisplay).length, '--unit-ch': perDisplay ? perDisplay.length : 0 }}
+              >
                 {priceDisplay}
                 {perDisplay && <small> {perDisplay}</small>}
               </div>
@@ -644,7 +651,8 @@ export default function PricingClient({ stripePrices, eurEnabled = false, busine
   // one, and this page undoing that decision one click later showed the same
   // person two prices for the same plan minutes apart.
   const [annual, setAnnual] = useState(true);
-  const [user, setUser] = useState(null);
+  // Signed-in visitors see Dashboard in the Nav (resolved in the browser).
+  const user = useSignedInUser();
   // The plan an inbound paywall link named, or null for ordinary traffic.
   const [highlightPlan, setHighlightPlan] = useState(null);
   // Stable identity so the reader's effect runs on a URL change and nothing
@@ -685,32 +693,6 @@ export default function PricingClient({ stripePrices, eurEnabled = false, busine
 
   // Black Week 2026, fetched after mount (see useSeasonalOffers).
   const seasonalOffers = useSeasonalOffers();
-
-  // Marketing pages are CDN-cached and therefore cannot render session state
-  // on the server. Resolve it client-side so signed-in visitors still see a
-  // clear account affordance without making the public page private.
-  //
-  // The Supabase browser client is loaded on demand, not imported at the top:
-  // it is only needed for this one check, and a static import put supabase-js
-  // (about 67 KB gzipped) on the page's first load for every visitor.
-  useEffect(() => {
-    let cancelled = false;
-    let subscription = null;
-    import('@/lib/supabase/client').then(({ createClient }) => {
-      if (cancelled) return;
-      const supabase = createClient();
-      supabase.auth.getUser().then(({ data }) => {
-        if (!cancelled) setUser(data.user ?? null);
-      });
-      ({ data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-        setUser(session?.user ?? null);
-      }));
-    });
-    return () => {
-      cancelled = true;
-      subscription?.unsubscribe();
-    };
-  }, []);
 
   return (
     <div>
