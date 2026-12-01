@@ -1128,7 +1128,9 @@
         "role_changed": "Rolle endret",
         "inbox_visibility_changed": "Synlighet for innboks endret",
         "recipient_rule_changed": "Mottakerregel endret",
-        "ownership_transferred": "Eierskap overført"
+        "ownership_transferred": "Eierskap overført",
+        "approval_window_changed": "Godkjenningsvindu endret",
+        "fanout_limit_changed": "Grense for mottakerstopp endret"
       }
     }
   },
@@ -1363,7 +1365,7 @@
       "dashboardHint": "Ingen kort i samtalen. Assistenten får beskjed om at utsendingen venter, og du bestemmer her.",
       "guarantee": "I begge gjennomgangsmodusene forberedes e-posten uten å bli levert. Godkjenning skjer bare i en innlogget nettleserøkt hos en eier eller administrator av arbeidsområdet, noe assistenten ikke har. Gjennomgangskortet er en bekvemmelighet, ikke en tilgangsgrense.",
       "ownerAdminOnly": "Bare eiere og administratorer i arbeidsområdet kan endre gjennomgangsinnstillingen.",
-      "fanoutHold": "Automatisk sikkerhetsstopp: én melding fra denne innboksen gikk til mange mottakere i løpet av en time, så flere kopier av den meldingen venter på godkjenning til {time}. Annen e-post sendes som vanlig, uansett innstillingen nedenfor."
+      "fanoutHold": "Automatisk sikkerhetsstopp: én melding fra denne innboksen gikk til mange mottakere i løpet av en time, så flere kopier av den meldingen venter på godkjenning til {time}. Annen e-post sendes som vanlig, uansett innstillingen nedenfor. En eier eller administrator kan øke denne grensen på siden Godkjenninger."
     },
     "panel": {
       "decidedTitle": "Nylig avgjort",
@@ -1528,6 +1530,18 @@
       "title": "Sjekk avsenderen før du godkjenner",
       "sender_failed": "Avsenderen besto ikke DKIM eller DMARC, så denne e-posten er kanskje ikke fra den den utgir seg for å være. Sjekk den nøye før du godkjenner.",
       "sender_unverified": "Avsenderen kunne ikke bekreftes, så denne e-posten er kanskje ikke fra den den utgir seg for å være. Sjekk den før du godkjenner."
+    },
+    "fanoutLimit": {
+      "title": "Stopp for én melding til mange mottakere",
+      "label": "Mottakere før stopp",
+      "summary": "Stopp like meldinger sendt til flere enn {count} mottakere i løpet av en time",
+      "help": "Når én lik melding fra en innboks når flere enn så mange mottakere i løpet av en time, venter flere kopier på godkjenning. Dette beskytter innboksen og omdømmet dens hvis en KI-agent eller automatisering sender den samme e-posten om og om igjen. Øk grensen for utsendelser du sender med vilje. Standard {default}, fra {min} til {max}.",
+      "save": "Lagre",
+      "saving": "Lagrer…",
+      "saved": "Like meldinger til flere enn {count} mottakere i løpet av en time venter nå på godkjenning.",
+      "invalid": "Skriv inn et heltall fra {min} til {max}.",
+      "saveFailed": "Kunne ikke lagre grensen.",
+      "readOnly": "Bare en eier eller administrator kan endre dette."
     }
   },
   "automations": {
@@ -1905,7 +1919,7 @@
         "recipients_changed": "Venter på godkjenning: adressene til automatiseringen er endret.",
         "rule_gone": "Venter på godkjenning: automatiseringen finnes ikke lenger.",
         "usage_limit": "Venter på godkjenning: arbeidsområdet har brukt opp det som er inkludert for denne perioden.",
-        "fanout_hold": "Venter på godkjenning: denne innboksen sendte én melding til mange mottakere i løpet av en time.",
+        "fanout_hold": "Venter på godkjenning: denne innboksen sendte én melding til mange mottakere i løpet av en time. En eier eller administrator kan øke denne grensen på siden Godkjenninger.",
         "daily_send_limit": "Venter på godkjenning: denne innboksen har nådd den daglige sendegrensen.",
         "sends_paused_provider_refusals": "Venter på godkjenning: e-postleverandøren avviste nylige meldinger fra denne innboksen.",
         "sends_frozen": "Venter på godkjenning: sending er stanset for dette arbeidsområdet.",

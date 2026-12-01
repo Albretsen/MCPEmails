@@ -1128,7 +1128,9 @@
         "role_changed": "Rolle geändert",
         "inbox_visibility_changed": "Sichtbarkeit des Postfachs geändert",
         "recipient_rule_changed": "Empfängerregel geändert",
-        "ownership_transferred": "Inhaberschaft übergeben"
+        "ownership_transferred": "Inhaberschaft übergeben",
+        "approval_window_changed": "Freigabefrist geändert",
+        "fanout_limit_changed": "Empfängerlimit für Sperre geändert"
       }
     }
   },
@@ -1363,7 +1365,7 @@
       "dashboardHint": "Keine Karte in der Unterhaltung. Der Assistent erfährt, dass die Sendung wartet, und Sie entscheiden hier.",
       "guarantee": "In beiden Prüfmodi wird die E-Mail vorbereitet, aber nicht zugestellt. Freigeben ist nur in einer angemeldeten Browsersitzung eines Inhabers oder Admins des Workspace möglich, die der Assistent nicht hat. Die Prüfkarte dient der Bequemlichkeit und ist keine Berechtigungsgrenze.",
       "ownerAdminOnly": "Nur Inhaber und Admins des Workspace können die Prüfeinstellung ändern.",
-      "fanoutHold": "Automatische Sicherheitssperre: Eine Nachricht aus diesem Postfach ging innerhalb einer Stunde an viele Empfänger. Weitere Kopien dieser Nachricht warten bis {time} auf Freigabe. Andere E-Mails werden normal gesendet, unabhängig von der Einstellung unten."
+      "fanoutHold": "Automatische Sicherheitssperre: Eine Nachricht aus diesem Postfach ging innerhalb einer Stunde an viele Empfänger. Weitere Kopien dieser Nachricht warten bis {time} auf Freigabe. Andere E-Mails werden normal gesendet, unabhängig von der Einstellung unten. Inhaber oder Admins können dieses Limit auf der Seite Freigaben erhöhen."
     },
     "panel": {
       "decidedTitle": "Zuletzt entschieden",
@@ -1528,6 +1530,18 @@
       "title": "Prüfen Sie den Absender vor der Freigabe",
       "sender_failed": "Der Absender hat DKIM oder DMARC nicht bestanden. Diese E-Mail stammt also womöglich nicht von der angegebenen Person. Prüfen Sie sie vor der Freigabe sorgfältig.",
       "sender_unverified": "Der Absender konnte nicht bestätigt werden. Diese E-Mail stammt also womöglich nicht von der angegebenen Person. Prüfen Sie sie vor der Freigabe."
+    },
+    "fanoutLimit": {
+      "title": "Sperre für eine Nachricht an viele Empfänger",
+      "label": "Empfänger bis zur Sperre",
+      "summary": "Identische Nachrichten an mehr als {count} Empfänger pro Stunde zurückhalten",
+      "help": "Erreicht eine identische Nachricht aus einem Postfach innerhalb einer Stunde mehr Empfänger als diese Zahl, warten weitere Kopien auf Freigabe. Das schützt Ihr Postfach und seinen Ruf, wenn ein KI-Agent oder eine Automatisierung dieselbe E-Mail immer wieder sendet. Erhöhen Sie den Wert für Aussendungen, die Sie bewusst verschicken. Standard {default}, von {min} bis {max}.",
+      "save": "Speichern",
+      "saving": "Wird gespeichert…",
+      "saved": "Identische Nachrichten an mehr als {count} Empfänger pro Stunde warten jetzt auf Freigabe.",
+      "invalid": "Geben Sie eine ganze Zahl von {min} bis {max} ein.",
+      "saveFailed": "Das Limit konnte nicht gespeichert werden.",
+      "readOnly": "Nur Inhaber oder Admins können das ändern."
     }
   },
   "automations": {
@@ -1905,7 +1919,7 @@
         "recipients_changed": "Wartet auf Freigabe: Die Adressen der Automatisierung wurden geändert.",
         "rule_gone": "Wartet auf Freigabe: Die Automatisierung gibt es nicht mehr.",
         "usage_limit": "Wartet auf Freigabe: Dieser Workspace hat das Enthaltene für diesen Zeitraum aufgebraucht.",
-        "fanout_hold": "Wartet auf Freigabe: Dieses Postfach hat innerhalb einer Stunde eine Nachricht an viele Personen gesendet.",
+        "fanout_hold": "Wartet auf Freigabe: Dieses Postfach hat innerhalb einer Stunde eine Nachricht an viele Personen gesendet. Inhaber oder Admins können dieses Limit auf der Seite Freigaben erhöhen.",
         "daily_send_limit": "Wartet auf Freigabe: Dieses Postfach hat sein tägliches Sendelimit erreicht.",
         "sends_paused_provider_refusals": "Wartet auf Freigabe: Der E-Mail-Anbieter hat neue Nachrichten dieses Postfachs abgelehnt.",
         "sends_frozen": "Wartet auf Freigabe: Das Senden ist für diesen Workspace ausgesetzt.",

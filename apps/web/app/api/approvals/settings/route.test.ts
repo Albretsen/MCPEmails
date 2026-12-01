@@ -1,9 +1,10 @@
 // ---------------------------------------------------------------------------
-// /api/approvals/settings: the active workspace's approval window.
+// /api/approvals/settings: the active workspace's approval window and
+// fan-out limit (MCPE-17).
 //
-//   GET  any member reads it, plus canEdit
-//   PUT  owner/admin, same origin, JSON, one of 24/72/168/336; every change is
-//        a workspace_audit_events row
+//   GET  any member reads both, plus canEdit
+//   PUT  owner/admin, same origin, JSON: windowHours one of 24/72/168/336,
+//        fanoutRecipientLimit 5..500; every change is a workspace_audit_events row
 //
 // Run: npm run test:approvals
 // ---------------------------------------------------------------------------
@@ -20,6 +21,7 @@ const nodeMock = mock as unknown as {
 let signedIn = true;
 let role: string | null = 'owner';
 let stored: unknown = 24;
+let storedLimit: unknown = null;
 let writes: Array<Record<string, unknown>> = [];
 let audits: Array<Record<string, unknown>> = [];
 
@@ -52,8 +54,12 @@ nodeMock.module('@/lib/supabase/service', {
           is: chain,
           update: (p: Record<string, unknown>) => { patch = p; return b; },
           maybeSingle: async () => {
-            if (patch) { writes.push(patch); stored = patch.approval_window_hours; }
-            return { data: { approval_window_hours: stored }, error: null };
+            if (patch) {
+              writes.push(patch);
+              if ('approval_window_hours' in patch) stored = patch.approval_window_hours;
+              if ('fanout_recipient_limit' in patch) storedLimit = patch.fanout_recipient_limit;
+            }
+            return { data: { approval_window_hours: stored, fanout_recipient_limit: storedLimit }, error: null };
           },
         });
         return b;
@@ -73,13 +79,13 @@ function put(body: unknown, headers: Record<string, string> = {}) {
 }
 
 function reset() {
-  signedIn = true; role = 'owner'; stored = 24; writes = []; audits = [];
+  signedIn = true; role = 'owner'; stored = 24; storedLimit = null; writes = []; audits = [];
 }
 
 test('GET: a member reads the window and may not edit it', async () => {
   reset(); role = 'member'; stored = 168;
   const body = await (await route.GET()).json();
-  assert.deepEqual(body, { windowHours: 168, canEdit: false });
+  assert.deepEqual(body, { windowHours: 168, fanoutRecipientLimit: 25, canEdit: false });
 });
 
 test('GET: an unknown stored value reads as the 24h default', async () => {
@@ -96,7 +102,7 @@ test('PUT: an owner sets 7 days, and the change is audited', async () => {
   reset();
   const res = await put({ windowHours: 168 });
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { windowHours: 168 });
+  assert.deepEqual(await res.json(), { windowHours: 168, fanoutRecipientLimit: 25 });
   assert.deepEqual(writes, [{ approval_window_hours: 168 }]);
   assert.equal(audits.length, 1);
   assert.equal(audits[0].kind, 'approval_window_changed');
@@ -129,5 +135,60 @@ test('PUT: a cross-origin request is refused', async () => {
   reset();
   const res = await put({ windowHours: 168 }, { origin: 'https://evil.example' });
   assert.equal(res.status, 403);
+  assert.equal(writes.length, 0);
+});
+
+// ── Fan-out limit (MCPE-17) ─────────────────────────────────────────────────
+
+test('GET: a limit support set by hand is shown as stored', async () => {
+  reset(); storedLimit = 1000;
+  assert.equal((await (await route.GET()).json()).fanoutRecipientLimit, 1000);
+});
+
+test('PUT: an admin raises the limit to 100; only that column is written, and it is audited', async () => {
+  reset(); role = 'admin';
+  const res = await put({ fanoutRecipientLimit: 100 });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { windowHours: 24, fanoutRecipientLimit: 100 });
+  assert.deepEqual(writes, [{ fanout_recipient_limit: 100 }]);
+  assert.equal(audits.length, 1);
+  assert.equal(audits[0].kind, 'fanout_limit_changed');
+  assert.deepEqual(audits[0].details, { from: 25, to: 100 });
+});
+
+test('PUT: choosing the default stores NULL so the server default applies', async () => {
+  reset(); storedLimit = 100;
+  const res = await put({ fanoutRecipientLimit: 25 });
+  assert.equal(res.status, 200);
+  assert.deepEqual(writes, [{ fanout_recipient_limit: null }]);
+  assert.deepEqual(audits[0].details, { from: 100, to: 25 });
+});
+
+test('PUT: saving the same limit writes no audit row', async () => {
+  reset(); storedLimit = 100;
+  assert.equal((await put({ fanoutRecipientLimit: 100 })).status, 200);
+  assert.equal(audits.length, 0);
+});
+
+test('PUT: a limit outside 5..500 or not a whole number is 400', async () => {
+  for (const fanoutRecipientLimit of [0, 4, 501, 10000, 50.5, '100', null]) {
+    reset();
+    const res = await put({ fanoutRecipientLimit });
+    assert.equal(res.status, 400, String(fanoutRecipientLimit));
+    assert.equal((await res.json()).error_code, 'invalid_fanout_limit');
+    assert.equal(writes.length, 0);
+  }
+});
+
+test('PUT: a member cannot change the limit', async () => {
+  reset(); role = 'member';
+  assert.equal((await put({ fanoutRecipientLimit: 100 })).status, 403);
+  assert.equal(writes.length, 0);
+});
+
+test('PUT: an empty body is 400', async () => {
+  reset();
+  const res = await put({});
+  assert.equal(res.status, 400);
   assert.equal(writes.length, 0);
 });
