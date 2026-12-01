@@ -1170,7 +1170,7 @@
     "exportCsv": "Export CSV",
     "events": {
       "title": "Team changes",
-      "sub": "Invites, members, roles, mailbox visibility and the recipient rule.",
+      "sub": "Invites, members, roles, mailbox visibility, the recipient rule and company mailbox settings.",
       "loading": "Loading…",
       "empty": "No team changes yet.",
       "colWhen": "When",
@@ -1200,7 +1200,12 @@
         "reject": "Rejected"
       },
       "slackConnected": "Connected",
-      "slackDisconnected": "Disconnected"
+      "slackDisconnected": "Disconnected",
+      "mailSettings": {
+        "instructions": "AI instructions",
+        "signature": "Company signature",
+        "both": "AI instructions and company signature"
+      }
     }
   },
   "members": {

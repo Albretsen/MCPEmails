@@ -1170,7 +1170,7 @@
     "exportCsv": "Als CSV exportieren",
     "events": {
       "title": "Änderungen im Team",
-      "sub": "Einladungen, Mitglieder, Rollen, Sichtbarkeit der Postfächer und die Empfängerregel.",
+      "sub": "Einladungen, Mitglieder, Rollen, Sichtbarkeit der Postfächer, die Empfängerregel und Einstellungen der Firmenpostfächer.",
       "loading": "Wird geladen…",
       "empty": "Noch keine Änderungen im Team.",
       "colWhen": "Wann",
@@ -1200,7 +1200,12 @@
         "reject": "Abgelehnt"
       },
       "slackConnected": "Verbunden",
-      "slackDisconnected": "Getrennt"
+      "slackDisconnected": "Getrennt",
+      "mailSettings": {
+        "instructions": "KI-Anweisungen",
+        "signature": "Firmensignatur",
+        "both": "KI-Anweisungen und Firmensignatur"
+      }
     }
   },
   "members": {
