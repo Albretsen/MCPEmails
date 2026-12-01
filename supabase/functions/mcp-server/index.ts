@@ -549,10 +549,22 @@ import { attachResultNote, attachResultNotes, withResultNotesProperty } from "./
 import { enrichNoInboxResult, type ConnectFailure } from "./no-inbox-answer.ts";
 import {
   carriesInboxInstructionsNote,
-  inboxInstructionsNote,
+  INBOX_INSTRUCTIONS_NOTE_LABEL,
   instructionsByInbox,
   withOwnerInstructions,
 } from "./inbox-instructions.ts";
+import {
+  combinedInstructionsNote,
+  type CompanySignatureTemplate,
+  companySignatureApplies,
+  companySignatureTool,
+  hasOwnSignature,
+  type InboxReach,
+  type SignaturePerson,
+  withCompanySignatureApplied,
+  withWorkspaceInstructions,
+  workspaceInstructionsByInbox,
+} from "./workspace-mail-settings.ts";
 import { maybeAttachPaymentNotice, type PaymentIssueMarkers } from "./payment-notice.ts";
 import { maybeAttachOnboardingWelcome } from "./onboarding-welcome.ts";
 import {
@@ -11976,10 +11988,19 @@ async function executeListInboxes(
       : null
   );
 
-  const [{ data, error }, imapAliases, ownerInstructions] = await Promise.all([
+  // Workspace instructions (MCPE-13), on company-wide mailboxes and private
+  // ones whose owner opted in. Not behind the Pro gate: set by an owner or
+  // admin for the whole team. Never fails the call.
+  const workspaceInstructionsPromise: Promise<Map<string, string> | null> = readWorkspaceInstructions(
+    apiKey.workspace_id,
+    apiKey.inbox_ids !== null && apiKey.inbox_ids.length > 0 ? apiKey.inbox_ids : null,
+  );
+
+  const [{ data, error }, imapAliases, ownerInstructions, workspaceInstructions] = await Promise.all([
     query,
     aliasesPromise,
     instructionsPromise,
+    workspaceInstructionsPromise,
   ]);
 
   if (error) {
@@ -12205,7 +12226,9 @@ async function executeListInboxes(
   }
 
   return {
-    result: jsonOk({ inboxes: withOwnerInstructions(inboxes, ownerInstructions) }),
+    result: jsonOk({
+      inboxes: withOwnerInstructions(withWorkspaceInstructions(inboxes, workspaceInstructions), ownerInstructions),
+    }),
     logStatus: "success",
     logErrorCode: null,
   };
@@ -12245,9 +12268,55 @@ async function readInboxInstructions(
 }
 
 /**
- * Append "Inbox instructions from the owner:" to a successful drafting or
- * sending result, when the Pro gate allows inbox_instructions and the inbox
- * has instructions. Anything else (not visible, not allowed, no inbox, no
+ * workspace_mail_settings.ai_instructions (MCPE-13) for the mailboxes they
+ * apply to (workspace-mail-settings.ts), as a map of inbox id to the served
+ * text. Its own queries, so before the migration lands or on any error this
+ * answers null and only the feature is off. The inbox rows are read only when
+ * the workspace has instructions, so a workspace without any pays one small
+ * primary-key lookup.
+ */
+async function readWorkspaceInstructions(
+  workspaceId: string,
+  inboxIds: string[] | null,
+): Promise<Map<string, string> | null> {
+  try {
+    const { data: settings, error: settingsError } = await supabase
+      .from("workspace_mail_settings")
+      .select("ai_instructions")
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+    if (settingsError) {
+      console.warn("[mcp-server] workspace_instructions_read_failed", { workspace_id: workspaceId, error: settingsError.message });
+      return null;
+    }
+    const stored = (settings as { ai_instructions?: unknown } | null)?.ai_instructions;
+    if (typeof stored !== "string" || stored.trim() === "") return null;
+    let query = supabase
+      .from("inboxes")
+      .select("id, visibility, workspace_instructions_opt_in")
+      .eq("workspace_id", workspaceId)
+      .is("deleted_at", null);
+    if (inboxIds) query = query.in("id", inboxIds);
+    const { data, error } = await query;
+    if (error) {
+      console.warn("[mcp-server] workspace_instructions_read_failed", { workspace_id: workspaceId, error: error.message });
+      return null;
+    }
+    return workspaceInstructionsByInbox(stored, data as Array<{ id?: unknown } & InboxReach> | null);
+  } catch (err) {
+    console.warn("[mcp-server] workspace_instructions_read_failed", {
+      workspace_id: workspaceId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return null;
+  }
+}
+
+/**
+ * Append the standing instructions to a successful drafting or sending
+ * result: the workspace's (MCPE-13, on company-wide mailboxes and opted-in
+ * private ones) first, then the inbox's own (Pro feature inbox_instructions,
+ * only when the Pro gate allows it), in one note. Anything else (no inbox, no
  * text, a failed read) leaves the result exactly as it was. Never throws.
  */
 async function attachInboxInstructionsNote(
@@ -12259,11 +12328,87 @@ async function attachInboxInstructionsNote(
   if (!inboxId || !carriesInboxInstructionsNote(dispatchName)) return;
   if (!("result" in response) || !response.result || typeof response.result !== "object") return;
   if ((response.result as { isError?: unknown }).isError === true) return;
-  const access = await proFeatureAccess(apiKey);
-  if (!access.allowed) return;
-  const instructions = await readInboxInstructions(apiKey.workspace_id, [inboxId]);
-  const text = instructions?.get(inboxId);
-  if (text) appendResultNote(response, inboxInstructionsNote(text));
+  const [workspaceInstructions, inboxInstructions] = await Promise.all([
+    readWorkspaceInstructions(apiKey.workspace_id, [inboxId]),
+    proFeatureAccess(apiKey).then((access) =>
+      access.allowed ? readInboxInstructions(apiKey.workspace_id, [inboxId]) : null
+    ),
+  ]);
+  const note = combinedInstructionsNote(
+    workspaceInstructions?.get(inboxId) ?? null,
+    inboxInstructions?.get(inboxId) ?? null,
+    INBOX_INSTRUCTIONS_NOTE_LABEL,
+  );
+  if (note) appendResultNote(response, note);
+}
+
+/**
+ * The inbox as it signs for `userId` (MCPE-15): on a company-wide mailbox with
+ * no signature of its own (and signing on), the workspace's company signature
+ * with {name} {title} {phone} {email} filled in for that person. Anything else,
+ * or any failed read, returns the inbox unchanged: never throws, never fails a
+ * send. A null user (a key with no recorded creator) signs as the workspace
+ * owner, as credential_inbox_scope treats it.
+ */
+async function withCompanySignature<T extends InboxRow>(inbox: T, userId: string | null | undefined): Promise<T> {
+  if (inbox.signature_enabled === false || hasOwnSignature(inbox)) return inbox;
+  try {
+    const [settingsRes, reachRes] = await Promise.all([
+      supabase
+        .from("workspace_mail_settings")
+        .select("signature_html, signature_text")
+        .eq("workspace_id", inbox.workspace_id)
+        .maybeSingle(),
+      supabase
+        .from("inboxes")
+        .select("visibility")
+        .eq("id", inbox.id)
+        .eq("workspace_id", inbox.workspace_id)
+        .maybeSingle(),
+    ]);
+    if (settingsRes.error || reachRes.error) {
+      console.warn("[mcp-server] company_signature_read_failed", {
+        inbox_id: inbox.id,
+        error: settingsRes.error?.message ?? reachRes.error?.message,
+      });
+      return inbox;
+    }
+    const template = settingsRes.data as CompanySignatureTemplate | null;
+    const reach = reachRes.data as InboxReach | null;
+    if (!template || !reach || !companySignatureApplies(reach)) return inbox;
+    if (!(template.signature_html ?? "").trim() && !(template.signature_text ?? "").trim()) return inbox;
+
+    let personId = userId ?? null;
+    if (!personId) {
+      const { data: ws } = await supabase.from("workspaces").select("owner_id").eq("id", inbox.workspace_id).maybeSingle();
+      personId = (ws as { owner_id?: string } | null)?.owner_id ?? null;
+    }
+    let person: SignaturePerson = {};
+    if (personId) {
+      const { data: user, error: userError } = await supabase
+        .from("users")
+        .select("display_name, email, signature_title, signature_phone")
+        .eq("id", personId)
+        .maybeSingle();
+      if (userError) {
+        console.warn("[mcp-server] company_signature_person_failed", { inbox_id: inbox.id, error: userError.message });
+      }
+      const u = (user ?? {}) as {
+        display_name?: string | null;
+        email?: string | null;
+        signature_title?: string | null;
+        signature_phone?: string | null;
+      };
+      person = { name: u.display_name, email: u.email, title: u.signature_title, phone: u.signature_phone };
+    }
+    return withCompanySignatureApplied(inbox, reach, template, person);
+  } catch (err) {
+    console.warn("[mcp-server] company_signature_read_failed", {
+      inbox_id: inbox.id,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return inbox;
+  }
 }
 
 /**
@@ -12427,6 +12572,13 @@ async function resolveInboxArg(
     // DEFERRED (signatures Phase 2): Gmail signature auto-import is disabled until
     // the gmail.settings.basic scope is verified. See Documents/signatures-dev-plan.md.
     // await maybeImportGmailSignature(resolved.inbox);
+
+    // The company signature (MCPE-15), for the tools that sign and
+    // signature_get only, so reads never pay for the lookup. A new object: the
+    // resolved row may be client-api's cached copy, shared across people.
+    if (companySignatureTool(store?.dispatchName)) {
+      return { ok: true, inbox: await withCompanySignature(resolved.inbox, apiKey.created_by ?? null) };
+    }
   }
   return resolved;
 }
@@ -38234,8 +38386,12 @@ async function handleScheduledDispatch(
 
       // Apply the signature at SEND/DRAIN time (not enqueue time) so signature
       // edits made after scheduling take effect. Same single helper as the
-      // interactive send path.
-      applySignature(sendParams, inbox);
+      // interactive send path, with the company signature (MCPE-15) for the
+      // person who scheduled it.
+      applySignature(
+        sendParams,
+        await withCompanySignature(inbox, typeof row.created_by === "string" ? row.created_by : null),
+      );
 
       // ── The workspace recipient rule (recipient-domain-rule.ts) ─────────
       // Asked at send time for a send nobody has approved: the rule may have

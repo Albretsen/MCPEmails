@@ -455,7 +455,8 @@
       "ownedBy": "De {name}",
       "saveError": "No se pudo cambiar quién puede usar este buzón. Inténtalo de nuevo.",
       "othersTitle": "Buzones privados de otras personas",
-      "othersNote": "Puedes desconectarlos, pero solo sus propietarios pueden abrirlos."
+      "othersNote": "Puedes desconectarlos, pero solo sus propietarios pueden abrirlos.",
+      "workspaceInstructionsOptIn": "Seguir las instrucciones de IA del espacio de trabajo"
     }
   },
   "apiKeys": {
@@ -697,7 +698,10 @@
       "updated": "Perfil actualizado.",
       "networkError": "Error de red. Inténtalo de nuevo.",
       "errEmailInvalid": "Introduce una dirección de correo válida.",
-      "errEmailFailed": "No se pudo iniciar el cambio de correo."
+      "errEmailFailed": "No se pudo iniciar el cambio de correo.",
+      "signatureTitle": "Cargo",
+      "signaturePhone": "Teléfono",
+      "signatureHint": "Se incluye en la firma de la empresa cuando envías desde un buzón de la empresa."
     },
     "password": {
       "title": "Cambiar contraseña",
@@ -808,6 +812,29 @@
       "loading": "Cargando…",
       "loadFailed": "No se pudo cargar la regla de destinatarios.",
       "saveFailed": "No se pudo guardar la regla de destinatarios."
+    },
+    "companyMail": {
+      "title": "Buzones de la empresa",
+      "sub": "Se aplica a todos los buzones compartidos con la empresa, para cada miembro y cada IA. Los buzones privados conservan la configuración de su propietario.",
+      "instructionsLabel": "Instrucciones para todas las IA",
+      "instructionsHelp": "Tono, despedida, avisos obligatorios y respuestas estándar. Las instrucciones propias de cada buzón se suman a estas.",
+      "instructionsPlaceholder": "Ejemplo: Despídete siempre con 'Un saludo, el equipo de Acme' y nunca prometas fechas de entrega.",
+      "count": "{count} / {max}",
+      "signatureLabel": "Firma de la empresa",
+      "signatureHelp": "Se usa en los buzones de la empresa que no tienen firma propia. {name}, {title}, {phone} y {email} se sustituyen por los datos del remitente. Texto sin formato, o pega HTML.",
+      "signaturePlaceholder": "Un saludo,\n{name}\n{title}\n{phone}\nAcme",
+      "loading": "Cargando…",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "saved": "Guardado.",
+      "errors": {
+        "too_long": "Las instrucciones pueden tener como máximo {max} caracteres.",
+        "signature_too_long": "La firma es demasiado larga.",
+        "unavailable": "Aún no está disponible. Inténtalo de nuevo en un momento.",
+        "business_required": "Esto requiere el plan Business.",
+        "load": "No se pudo cargar esta configuración.",
+        "save": "No se pudo guardar. Inténtalo de nuevo."
+      }
     }
   },
   "billing": {
@@ -1096,7 +1123,8 @@
         "recipient_rule_changed": "Regla de destinatarios cambiada",
         "ownership_transferred": "Propiedad transferida",
         "approval_window_changed": "Plazo de aprobación cambiado",
-        "fanout_limit_changed": "Límite de retención por destinatarios cambiado"
+        "fanout_limit_changed": "Límite de retención por destinatarios cambiado",
+        "mail_settings_changed": "Configuración de buzones de la empresa cambiada"
       }
     }
   },

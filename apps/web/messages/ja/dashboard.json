@@ -455,7 +455,8 @@
       "ownedBy": "所有者: {name}",
       "saveError": "この受信トレイを使える人を変更できませんでした。もう一度お試しください。",
       "othersTitle": "他のメンバーの非公開受信トレイ",
-      "othersNote": "接続を解除することはできますが、開けるのは所有者だけです。"
+      "othersNote": "接続を解除することはできますが、開けるのは所有者だけです。",
+      "workspaceInstructionsOptIn": "ワークスペースのAI指示に従う"
     }
   },
   "apiKeys": {
@@ -697,7 +698,10 @@
       "updated": "プロフィールを更新しました。",
       "networkError": "ネットワークエラーです。もう一度お試しください。",
       "errEmailInvalid": "有効なメールアドレスを入力してください。",
-      "errEmailFailed": "メールアドレスの変更を開始できませんでした。"
+      "errEmailFailed": "メールアドレスの変更を開始できませんでした。",
+      "signatureTitle": "役職",
+      "signaturePhone": "電話番号",
+      "signatureHint": "会社のメールボックスから送信するとき、会社の署名に入ります。"
     },
     "password": {
       "title": "パスワードを変更",
@@ -808,6 +812,29 @@
       "loading": "読み込み中…",
       "loadFailed": "宛先ルールを読み込めませんでした。",
       "saveFailed": "宛先ルールを保存できませんでした。"
+    },
+    "companyMail": {
+      "title": "会社のメールボックス",
+      "sub": "会社全体で共有するすべてのメールボックスに、すべてのメンバーとすべてのAIで適用されます。個人用メールボックスは所有者の設定のままです。",
+      "instructionsLabel": "すべてのAIへの指示",
+      "instructionsHelp": "口調、結びの言葉、必須の注意書き、定型の回答。各メールボックス独自の指示はこれに追加されます。",
+      "instructionsPlaceholder": "例: 結びは必ず「Acmeチーム一同」とし、納期は決して約束しないこと。",
+      "count": "{count} / {max}",
+      "signatureLabel": "会社の署名",
+      "signatureHelp": "独自の署名がない会社のメールボックスで使われます。{name}、{title}、{phone}、{email} は送信者の情報に置き換わります。プレーンテキスト、またはHTMLを貼り付けてください。",
+      "signaturePlaceholder": "よろしくお願いいたします。\n{name}\n{title}\n{phone}\nAcme",
+      "loading": "読み込み中…",
+      "save": "保存",
+      "saving": "保存中…",
+      "saved": "保存しました。",
+      "errors": {
+        "too_long": "指示は最大{max}文字です。",
+        "signature_too_long": "署名が長すぎます。",
+        "unavailable": "まだ利用できません。しばらくしてからもう一度お試しください。",
+        "business_required": "Businessプランが必要です。",
+        "load": "設定を読み込めませんでした。",
+        "save": "保存できませんでした。もう一度お試しください。"
+      }
     }
   },
   "billing": {
@@ -1096,7 +1123,8 @@
         "recipient_rule_changed": "宛先ルールを変更",
         "ownership_transferred": "オーナー権限の譲渡",
         "approval_window_changed": "承認期間を変更",
-        "fanout_limit_changed": "宛先数による保留の上限を変更"
+        "fanout_limit_changed": "宛先数による保留の上限を変更",
+        "mail_settings_changed": "会社のメールボックス設定を変更"
       }
     }
   },

@@ -24,6 +24,7 @@ export const WORKSPACE_AUDIT_KINDS = [
   'approval_window_changed',
   'ownership_transferred',
   'fanout_limit_changed',
+  'mail_settings_changed',
 ] as const;
 
 export type WorkspaceAuditKind = (typeof WORKSPACE_AUDIT_KINDS)[number];

@@ -455,7 +455,8 @@
       "ownedBy": "Eies av {name}",
       "saveError": "Kunne ikke endre hvem som kan bruke denne innboksen. Prøv igjen.",
       "othersTitle": "Andres private innbokser",
-      "othersNote": "Du kan koble dem fra, men bare eierne kan åpne dem."
+      "othersNote": "Du kan koble dem fra, men bare eierne kan åpne dem.",
+      "workspaceInstructionsOptIn": "Følg KI-instruksjonene for arbeidsområdet"
     }
   },
   "apiKeys": {
@@ -697,7 +698,10 @@
       "updated": "Profil oppdatert.",
       "networkError": "Nettverksfeil. Prøv igjen.",
       "errEmailInvalid": "Skriv inn en gyldig e-postadresse.",
-      "errEmailFailed": "Kunne ikke starte e-postendring."
+      "errEmailFailed": "Kunne ikke starte e-postendring.",
+      "signatureTitle": "Stilling",
+      "signaturePhone": "Telefon",
+      "signatureHint": "Fylles inn i firmasignaturen når du sender fra en felles postboks."
     },
     "password": {
       "title": "Endre passord",
@@ -808,6 +812,29 @@
       "loading": "Laster…",
       "loadFailed": "Kunne ikke laste mottakerregelen.",
       "saveFailed": "Kunne ikke lagre mottakerregelen."
+    },
+    "companyMail": {
+      "title": "Felles postbokser",
+      "sub": "Gjelder alle felles postbokser, for alle medlemmer og all KI. Private postbokser beholder eierens innstillinger.",
+      "instructionsLabel": "Instruksjoner for all KI",
+      "instructionsHelp": "Tone, avslutning, påkrevde forbehold og standardsvar. Instruksjonene til hver postboks kommer i tillegg.",
+      "instructionsPlaceholder": "Eksempel: Avslutt alltid med 'Vennlig hilsen, Acme-teamet' og lov aldri leveringsdatoer.",
+      "count": "{count} / {max}",
+      "signatureLabel": "Firmasignatur",
+      "signatureHelp": "Brukes på felles postbokser som ikke har en egen signatur. {name}, {title}, {phone} og {email} fylles ut med avsenderens opplysninger. Ren tekst, eller lim inn HTML.",
+      "signaturePlaceholder": "Vennlig hilsen\n{name}\n{title}\n{phone}\nAcme",
+      "loading": "Laster…",
+      "save": "Lagre",
+      "saving": "Lagrer…",
+      "saved": "Lagret.",
+      "errors": {
+        "too_long": "Instruksjonene kan være på høyst {max} tegn.",
+        "signature_too_long": "Signaturen er for lang.",
+        "unavailable": "Ikke tilgjengelig ennå. Prøv igjen om litt.",
+        "business_required": "Dette krever Business-planen.",
+        "load": "Kunne ikke laste innstillingene.",
+        "save": "Kunne ikke lagre. Prøv igjen."
+      }
     }
   },
   "billing": {
@@ -1096,7 +1123,8 @@
         "recipient_rule_changed": "Mottakerregel endret",
         "ownership_transferred": "Eierskap overført",
         "approval_window_changed": "Godkjenningsvindu endret",
-        "fanout_limit_changed": "Grense for mottakerstopp endret"
+        "fanout_limit_changed": "Grense for mottakerstopp endret",
+        "mail_settings_changed": "Innstillinger for felles postbokser endret"
       }
     }
   },
