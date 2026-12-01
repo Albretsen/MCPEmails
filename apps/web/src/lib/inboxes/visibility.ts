@@ -10,7 +10,7 @@
  * asks these helpers instead. Every helper fails CLOSED: an RPC error reads
  * as "not visible".
  *
- * Since 20261201170000 (MCPE-3, MCPE-4) a company mailbox is shared with
+ * Since 20261201210000 (MCPE-3, MCPE-4) a company mailbox is shared with
  * everyone (`everyone_access` 'read' | 'send') or with chosen people
  * (`everyone_access` null plus `inbox_access` rows), and per-person rows
  * override the everyone level. The SQL helpers below (inbox_visible_to,
@@ -216,7 +216,7 @@ export interface DirectoryRow {
   parked_at: string | null;
   created_at: string;
   can_access: boolean;
-  /** The caller's own level, null when they cannot open it (20261201170000). */
+  /** The caller's own level, null when they cannot open it (20261201210000). */
   my_access?: MailboxAccess | null;
   /** Company mailboxes: the everyone level, null = chosen people only. */
   everyone_access?: MailboxAccess | null;

@@ -1,6 +1,6 @@
 -- ============================================================
 -- MCPEmails: per-mailbox "can read" / "can send"; personal stays private
--- 20261201170000_mailbox_access_read_send
+-- 20261201210000_mailbox_access_read_send
 --
 -- Linear MCPE-3 and MCPE-4 (Access controls milestone).
 --
@@ -99,7 +99,7 @@ CREATE INDEX IF NOT EXISTS inbox_access_user_idx ON public.inbox_access (user_id
 
 COMMENT ON TABLE public.inbox_access IS
   'Per-person access on a COMPANY mailbox (MCPE-3). Overrides inboxes.everyone_access for that '
-  'person. Written only by set_inbox_access() and the triggers in 20261201170000. Rows on a '
+  'person. Written only by set_inbox_access() and the triggers in 20261201210000. Rows on a '
   'personal mailbox are deleted when it becomes personal and ignored by inbox_access_level().';
 
 ALTER TABLE public.inbox_access ENABLE ROW LEVEL SECURITY;
@@ -776,22 +776,26 @@ REVOKE EXECUTE ON FUNCTION public.make_inbox_personal(uuid, uuid, uuid) FROM PUB
 GRANT  EXECUTE ON FUNCTION public.make_inbox_personal(uuid, uuid, uuid) TO service_role;
 
 -- ------------------------------------------------------------
--- 10. Audit kinds
+-- 10. Audit kinds. Built from the live constraint (as 20261201190000 does)
+--     so kinds other migrations added are kept whatever order they land in.
 -- ------------------------------------------------------------
-ALTER TABLE public.workspace_audit_events
-  DROP CONSTRAINT IF EXISTS workspace_audit_events_kind_check;
-ALTER TABLE public.workspace_audit_events
-  ADD CONSTRAINT workspace_audit_events_kind_check CHECK (kind IN (
-    'invite_sent',
-    'invite_cancelled',
-    'invite_accepted',
-    'member_removed',
-    'member_left',
-    'role_changed',
-    'inbox_visibility_changed',
-    'recipient_rule_changed',
-    'approval_window_changed',
-    'ownership_transferred',
-    'inbox_access_changed',
-    'inbox_made_personal'
-  ));
+DO $$
+DECLARE
+  v_values text[];
+BEGIN
+  SELECT array_agg(DISTINCT v ORDER BY v) INTO v_values
+  FROM (
+    SELECT (regexp_matches(pg_get_constraintdef(c.oid), '''([a-z_]+)''', 'g'))[1] AS v
+    FROM   pg_constraint c
+    WHERE  c.conrelid = 'public.workspace_audit_events'::regclass
+      AND  c.conname = 'workspace_audit_events_kind_check'
+    UNION
+    SELECT unnest(ARRAY['inbox_access_changed', 'inbox_made_personal'])
+  ) s;
+  ALTER TABLE public.workspace_audit_events DROP CONSTRAINT IF EXISTS workspace_audit_events_kind_check;
+  EXECUTE format(
+    'ALTER TABLE public.workspace_audit_events ADD CONSTRAINT workspace_audit_events_kind_check CHECK (kind = ANY (%L::text[]))',
+    v_values
+  );
+END
+$$;

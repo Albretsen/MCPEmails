@@ -9,6 +9,11 @@ import { deliveryInFlight, deliveryReasonText, formatTimeLeft, useNow } from '..
 import { hasSenderWarning } from '@/lib/approvals/no-approval';
 import { useEscapeKey } from './useEscapeKey';
 import { useToast } from './Toast';
+import {
+  DEFAULT_FANOUT_RECIPIENT_LIMIT,
+  MAX_FANOUT_RECIPIENT_LIMIT,
+  MIN_FANOUT_RECIPIENT_LIMIT,
+} from '@/lib/approvals/fanout-limit';
 
 /** How often the page looks again while a send is on its way, and for how long. */
 const POLL_MS = 4000;
@@ -252,6 +257,8 @@ export function ApprovalsPanel({ userRole, onItemsChange, ruleFilter = null, onC
       ) : null}
 
       <ApprovalWindowSetting />
+      <FanoutLimitSetting />
+      <SlackApprovalsSetting />
 
       {error ? (
         <div className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>
@@ -563,6 +570,227 @@ function ApprovalWindowSetting() {
           <div className="sub" style={{ fontWeight: 400 }}>Only an owner or admin can change this.</div>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * The fan-out limit of this workspace (GET/PUT /api/approvals/settings,
+ * fanoutRecipientLimit): how many recipients one identical message may reach
+ * from one inbox in an hour before further copies wait for approval
+ * (mcp-server/outbound-brakes.ts). Owners and admins change it; everyone else
+ * sees it. Every change is in the Security page's team changes.
+ */
+function FanoutLimitSetting() {
+  const t = useTranslations('dashboard');
+  const { toast } = useToast();
+  const [state, setState] = useState({ loading: true, limit: null, canEdit: false, failed: false });
+  const [draft, setDraft] = useState('');
+  const [saving, setSaving] = useState(false);
+  const bounds = { min: MIN_FANOUT_RECIPIENT_LIMIT, max: MAX_FANOUT_RECIPIENT_LIMIT };
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/approvals/settings', { cache: 'no-store' })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || typeof payload.fanoutRecipientLimit !== 'number') throw new Error('load');
+        if (cancelled) return;
+        setState({ loading: false, limit: payload.fanoutRecipientLimit, canEdit: payload.canEdit === true, failed: false });
+        setDraft(String(payload.fanoutRecipientLimit));
+      })
+      .catch(() => { if (!cancelled) setState((current) => ({ ...current, loading: false, failed: true })); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const value = Number(draft);
+  const valid = /^\d+$/.test(draft.trim()) && value >= bounds.min && value <= bounds.max;
+  const dirty = valid && value !== state.limit;
+
+  const save = async (event) => {
+    event.preventDefault();
+    if (!valid) {
+      toast({ message: t('approvals.fanoutLimit.invalid', bounds), variant: 'error' });
+      return;
+    }
+    if (!dirty) return;
+    setSaving(true);
+    try {
+      const response = await fetch('/api/approvals/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fanoutRecipientLimit: value }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || typeof payload.fanoutRecipientLimit !== 'number') throw new Error('save');
+      setState((current) => ({ ...current, limit: payload.fanoutRecipientLimit }));
+      setDraft(String(payload.fanoutRecipientLimit));
+      toast({ message: t('approvals.fanoutLimit.saved', { count: payload.fanoutRecipientLimit }), variant: 'success' });
+    } catch {
+      toast({ message: t('approvals.fanoutLimit.saveFailed'), variant: 'error' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (state.loading || state.failed) return null;
+  return (
+    <form
+      className="card approvals-fanout"
+      onSubmit={save}
+      style={{ padding: 16, marginBottom: 16, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}
+    >
+      <div style={{ minWidth: 0, flex: '1 1 280px' }}>
+        <label htmlFor="fanout-limit" style={{ fontWeight: 600, display: 'block' }}>
+          {t('approvals.fanoutLimit.summary', { count: state.limit })}
+        </label>
+        <div className="sub" style={{ marginTop: 4 }}>
+          {t('approvals.fanoutLimit.help', { default: DEFAULT_FANOUT_RECIPIENT_LIMIT, ...bounds })}
+        </div>
+      </div>
+      {state.canEdit ? (
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input
+            id="fanout-limit"
+            className="input"
+            type="number"
+            inputMode="numeric"
+            min={bounds.min}
+            max={bounds.max}
+            step={1}
+            aria-label={t('approvals.fanoutLimit.label')}
+            style={{ width: 96 }}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            disabled={saving}
+          />
+          <Btn size="sm" type="submit" disabled={saving || !dirty}>
+            {saving ? t('approvals.fanoutLimit.saving') : t('approvals.fanoutLimit.save')}
+          </Btn>
+        </div>
+      ) : (
+        <div id="fanout-limit" style={{ fontWeight: 600 }}>
+          {state.limit}
+          <div className="sub" style={{ fontWeight: 400 }}>{t('approvals.fanoutLimit.readOnly')}</div>
+        </div>
+      )}
+    </form>
+  );
+}
+
+/**
+ * Post held sends to a Slack channel (GET/PUT/DELETE /api/approvals/slack,
+ * MCPE-12). Owners and admins paste an incoming webhook URL; everyone else sees
+ * whether one is connected. The buttons in Slack open MCPEmails, where the
+ * decision is made signed in. Sends from private mailboxes never go to Slack.
+ */
+function SlackApprovalsSetting() {
+  const t = useTranslations('dashboard');
+  const { toast } = useToast();
+  const [state, setState] = useState({ loading: true, connected: false, webhook: null, canEdit: false, failed: false });
+  const [url, setUrl] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/approvals/slack', { cache: 'no-store' })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || t('approvals.slack.loadFailed'));
+        if (!cancelled) setState({ loading: false, connected: payload.connected === true, webhook: payload.webhook ?? null, canEdit: payload.canEdit === true, failed: false });
+      })
+      .catch(() => { if (!cancelled) setState((current) => ({ ...current, loading: false, failed: true })); });
+    return () => { cancelled = true; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const connect = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      const response = await fetch('/api/approvals/slack', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ webhookUrl: url.trim() }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setError(payload.error_code === 'invalid_webhook'
+          ? t('approvals.slack.invalid')
+          : payload.error_code === 'slack_rejected' ? t('approvals.slack.rejected') : t('approvals.slack.saveFailed'));
+        return;
+      }
+      setState((current) => ({ ...current, connected: true, webhook: payload.webhook ?? null }));
+      setUrl('');
+      toast({ message: t('approvals.slack.connectedToast'), variant: 'success' });
+    } catch {
+      setError(t('approvals.slack.saveFailed'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const disconnect = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      const response = await fetch('/api/approvals/slack', { method: 'DELETE' });
+      if (!response.ok) throw new Error('failed');
+      setState((current) => ({ ...current, connected: false, webhook: null }));
+      toast({ message: t('approvals.slack.disconnectedToast'), variant: 'success' });
+    } catch {
+      setError(t('approvals.slack.saveFailed'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (state.loading || state.failed) return null;
+  return (
+    <div className="card approvals-slack" style={{ padding: 16, marginBottom: 16 }}>
+      <div style={{ fontWeight: 600 }}>{t('approvals.slack.title')}</div>
+      <div className="sub" style={{ marginTop: 4 }}>{t('approvals.slack.sub')}</div>
+      {state.connected ? (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginTop: 12 }}>
+          <span>{t('approvals.slack.connected')}{state.webhook ? <span className="sub"> {state.webhook}</span> : null}</span>
+          {state.canEdit ? (
+            <Btn size="sm" variant="secondary" onClick={disconnect} disabled={saving}>{t('approvals.slack.disconnect')}</Btn>
+          ) : null}
+        </div>
+      ) : state.canEdit ? (
+        <form onSubmit={connect} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginTop: 12 }}>
+          <input
+            id="approvals-slack-url"
+            aria-label={t('approvals.slack.urlLabel')}
+            className="input"
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="https://hooks.slack.com/services/..."
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+            style={{ flex: '1 1 320px', minWidth: 0 }}
+          />
+          <Btn size="sm" type="submit" disabled={saving || !url.trim()}>
+            {saving ? t('approvals.slack.connecting') : t('approvals.slack.connect')}
+          </Btn>
+        </form>
+      ) : (
+        <div className="sub" style={{ marginTop: 8 }}>{t('approvals.slack.notConnectedReadOnly')}</div>
+      )}
+      {!state.connected && state.canEdit ? (
+        <details style={{ marginTop: 8 }}>
+          <summary className="sub" style={{ cursor: 'pointer' }}>{t('approvals.slack.howTitle')}</summary>
+          <ol className="sub" style={{ margin: '8px 0 0', paddingLeft: 18 }}>
+            <li>{t('approvals.slack.how1')}</li>
+            <li>{t('approvals.slack.how2')}</li>
+            <li>{t('approvals.slack.how3')}</li>
+          </ol>
+        </details>
+      ) : null}
+      {error ? <div role="alert" className="sub" style={{ marginTop: 8, color: 'var(--red-700)' }}>{error}</div> : null}
     </div>
   );
 }

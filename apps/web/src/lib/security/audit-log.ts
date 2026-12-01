@@ -11,7 +11,7 @@
  *                 role, metadata only (tool, inbox address, key name, person,
  *                 status, timing; never message content), every team change,
  *                 and the CSV export of either. EXCEPT calls on someone
- *                 else's personal mailbox (MCPE-4, 20261201170000): personal
+ *                 else's personal mailbox (MCPE-4, 20261201210000): personal
  *                 means private from owner and admins too, so those rows are
  *                 left out (`excludeInboxIds`, othersPersonalInboxIds).
  *

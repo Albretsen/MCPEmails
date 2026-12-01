@@ -167,6 +167,40 @@
     "inboxDesc": "Opcional.",
     "connectInbox": "Conectar caixa de entrada"
   },
+  "welcome": {
+    "title": "Boas-vindas a {workspace}",
+    "progress": "{done} de {total} concluídos",
+    "allDone": "Tudo pronto. Seu app de IA pode usar suas próprias caixas de e-mail e as compartilhadas com você.",
+    "dismiss": "Dispensar",
+    "close": "Fechar",
+    "accessTitle": "Veja o que está compartilhado com você",
+    "accessSummary": "{count, plural, =0 {Nada compartilhado ainda} one {# caixa compartilhada} other {# caixas compartilhadas}}",
+    "accessDescSend": "Todos em {workspace} podem usar estas caixas de e-mail. Você pode lê-las e enviar a partir delas.",
+    "accessDescRead": "Todos em {workspace} podem usar estas caixas de e-mail. Como leitor, você pode lê-las e escrever rascunhos.",
+    "accessNone": "Nada foi compartilhado com você ainda. Quando alguém conectar uma caixa de e-mail para o espaço de trabalho, ela aparece aqui.",
+    "accessPrivateNote": "Caixas que cada pessoa mantém só para si não aparecem aqui, e ninguém mais pode abrir uma que você mantém só para você.",
+    "accessGotIt": "Entendi",
+    "mailboxTitle": "Conecte sua própria caixa de e-mail",
+    "mailboxDesc": "Opcional. Escolha quem pode usá-la e conecte.",
+    "mailboxChoiceLabel": "Quem pode usar esta caixa de e-mail",
+    "mailboxJustMe": "Só para mim",
+    "mailboxJustMeDesc": "Só você e seu app de IA podem abri-la. Proprietários e administradores veem o endereço, nunca os e-mails.",
+    "mailboxWorkspace": "Para o espaço de trabalho",
+    "mailboxWorkspaceDesc": "Todos em {workspace} podem lê-la, e membros e administradores podem enviar a partir dela.",
+    "mailboxConnect": "Conectar minha caixa",
+    "mailboxSkip": "Só preciso das caixas compartilhadas",
+    "mailboxSkipped": "Pulado. Você pode conectar sua própria caixa quando quiser.",
+    "mailboxDone": "Conectada. Você pode mudar quem pode usá-la aqui ou na página Caixas de entrada.",
+    "mailboxSaveError": "Não foi possível mudar quem pode usar esta caixa. Tente de novo.",
+    "aiTitle": "Conecte o Claude ou o ChatGPT",
+    "aiDesc": "Escolha seu app e siga os passos. Quando ele pedir para aprovar o acesso, confira se aparece {workspace}.",
+    "aiOtherApps": "Outros apps",
+    "aiFewerApps": "Menos apps",
+    "aiWaitingConnect": "Aguardando seu app de IA se conectar. Isto se atualiza sozinho.",
+    "aiConnected": "Conectado. Pergunte algo para ver a primeira chamada chegar:",
+    "aiStopped": "Verificação parada. Recarregue a página para verificar de novo.",
+    "aiDone": "Seu app de IA fez a primeira chamada. Ele acessa suas próprias caixas e as compartilhadas com você, nada mais."
+  },
   "overview": {
     "title": "Visão geral",
     "sub": "Visão em tempo real das suas caixas de entrada conectadas e do tráfego MCP.",
@@ -809,6 +843,34 @@
       "loading": "Carregando…",
       "loadFailed": "Não foi possível carregar a regra de destinatários.",
       "saveFailed": "Não foi possível salvar a regra de destinatários."
+    },
+    "signIn": {
+      "title": "Métodos de login",
+      "sub": "Vincule a esta conta todas as formas como você entra, para cair sempre no mesmo lugar.",
+      "google": "Google",
+      "github": "GitHub",
+      "microsoft": "Microsoft",
+      "emailPassword": "E-mail e senha",
+      "emailLink": "Link de login por e-mail para {email}",
+      "passwordSet": "Senha: definida",
+      "passwordNotSet": "Senha: não definida. Defina uma abaixo para entrar também com seu e-mail e uma senha.",
+      "loading": "Carregando…",
+      "loadFailed": "Não foi possível carregar seus métodos de login.",
+      "linkedAs": "{provider}: {email}",
+      "link": "Vincular {provider}",
+      "linking": "Abrindo…",
+      "unlink": "Desvincular",
+      "unlinked": "{provider} desvinculado.",
+      "unlinkFailed": "Não foi possível desvincular. Mantenha pelo menos outra forma de entrar.",
+      "linkedNow": "{provider} está vinculado. Agora você pode entrar com ele.",
+      "linkElsewhere": "Esse login já pertence a outra conta MCPEmails. Entre com ele para usar aquela conta.",
+      "signInThere": "Entrar nela",
+      "linkFailed": "A vinculação não foi concluída. Tente novamente.",
+      "linkUnavailable": "Ainda não é possível vincular métodos de login.",
+      "setPasswordTitle": "Definir uma senha",
+      "setPasswordSub": "Você entra com Google ou GitHub. Adicione uma senha para entrar também com seu endereço de e-mail.",
+      "setPasswordBtn": "Definir senha",
+      "passwordSaved": "Senha definida. Agora você pode entrar com seu e-mail e senha."
     }
   },
   "billing": {
@@ -1097,8 +1159,18 @@
         "recipient_rule_changed": "Regra de destinatários alterada",
         "ownership_transferred": "Propriedade transferida",
         "inbox_access_changed": "Acesso à caixa alterado",
-        "inbox_made_personal": "Caixa tornada pessoal"
-      }
+        "inbox_made_personal": "Caixa tornada pessoal",
+        "approval_window_changed": "Prazo de aprovação alterado",
+        "fanout_limit_changed": "Limite de retenção por destinatários alterado",
+        "approval_decided": "Envio decidido",
+        "slack_approvals_changed": "Slack para aprovações alterado"
+      },
+      "decision": {
+        "approve": "Aprovado",
+        "reject": "Rejeitado"
+      },
+      "slackConnected": "Conectado",
+      "slackDisconnected": "Desconectado"
     }
   },
   "members": {
@@ -1150,7 +1222,6 @@
     "resendInviteAria": "Reenviar o convite para {email}",
     "resending": "Reenviando…",
     "errResendFailed": "Não foi possível reenviar o convite.",
-    "inviteNotDelivered": "E-mail não entregue. Reenvie.",
     "roles": {
       "title": "O que cada função pode fazer",
       "sub": "Ninguém, nem o proprietário nem os administradores, pode abrir a caixa pessoal de outra pessoa.",
@@ -1223,7 +1294,20 @@
       "confirm": "Tornar {name} proprietário",
       "working": "Transferindo…",
       "failed": "Não foi possível transferir a propriedade."
-    }
+    },
+    "inviteEmailFailed": "O e-mail não foi enviado. Copie o link e envie você mesmo, ou tente Reenviar.",
+    "inviteEmailSkipped": "O e-mail não foi enviado: este site de teste só envia para endereços liberados. Copie o link em vez disso.",
+    "inviteEmailBounced": "O e-mail voltou. Confira o endereço ou copie o link e envie de outra forma.",
+    "inviteEmailInvalid": "O e-mail não foi enviado: o endereço parece inválido. Cancele este convite e convide o endereço certo.",
+    "inviteSharedByLink": "Compartilhado por link. Nenhum e-mail tem o link atual.",
+    "copyInviteLink": "Copiar link",
+    "copyInviteLinkAria": "Copiar o link de convite de {email}",
+    "copyInviteLinkTitle": "Copie o link de convite para enviar você mesmo",
+    "inviteLinkLabel": "Link de convite de {email}",
+    "inviteLinkCopied": "Link de convite copiado.",
+    "inviteNewLinkCopied": "Novo link de convite copiado. Links de e-mails anteriores não funcionam mais.",
+    "inviteLinkShown": "Copie o link de convite do campo abaixo do endereço.",
+    "inviteLinkFailed": "Não foi possível criar um link de convite."
   },
   "approvals": {
     "review": {
@@ -1292,7 +1376,9 @@
         "dashboard": "Decidido no painel",
         "review_page": "Decidido pelo link de revisão",
         "mcp_app": "Decidido no cartão de revisão do assistente",
-        "no_approval_rule": "Enviado por uma regra sem aprovação"
+        "no_approval_rule": "Enviado por uma regra sem aprovação",
+        "email": "Decidido pelo e-mail de aprovação",
+        "slack": "Decidido pelo Slack"
       },
       "states": {
         "approvedTitle": "Já aprovado",
@@ -1319,7 +1405,8 @@
       "errors": {
         "csrf": "Esta página ficou aberta por tempo demais. Recarregue e decida de novo.",
         "role": "Só um proprietário ou admin do espaço de trabalho pode decidir este envio.",
-        "generic": "Não foi possível registrar essa decisão. Nada foi enviado. Tente de novo."
+        "generic": "Não foi possível registrar essa decisão. Nada foi enviado. Tente de novo.",
+        "link_used": "Este link já foi usado ou expirou. Abra o envio em Aprovações."
       },
       "details": "Detalhes",
       "titleRule": "Encaminhar este e-mail?",
@@ -1337,7 +1424,13 @@
         "failedTitle": "Não enviado",
         "failedBody": "O envio não foi concluído."
       },
-      "bodyWithheldPrivate": "Este envio vem da caixa de entrada privada de outra pessoa, por isso o conteúdo está oculto. Você ainda pode aprovar ou rejeitar."
+      "bodyWithheldPrivate": "Este envio vem da caixa de entrada privada de outra pessoa, por isso o conteúdo está oculto. Você ainda pode aprovar ou rejeitar.",
+      "link": {
+        "dead": "Este link já não funciona. Abra o envio para decidir.",
+        "intentApprove": "Você escolheu Aprovar. Confira o envio abaixo e toque em Aprovar para confirmar.",
+        "intentReject": "Você escolheu Rejeitar. Confira o envio abaixo e toque em Rejeitar para confirmar.",
+        "openSend": "Abrir o envio"
+      }
     },
     "mode": {
       "label": "Revisar antes de enviar",
@@ -1351,7 +1444,7 @@
       "dashboardHint": "Nenhum cartão na conversa. O assistente é avisado de que o envio está aguardando, e você decide aqui.",
       "guarantee": "Nos dois modos de revisão, o e-mail é preparado, mas não entregue. A aprovação só acontece em uma sessão de navegador com login de um proprietário ou admin do espaço de trabalho, que o assistente não tem. O cartão de revisão é uma conveniência, não um limite de permissão.",
       "ownerAdminOnly": "Só proprietários e admins do espaço de trabalho podem alterar a configuração de revisão.",
-      "fanoutHold": "Retenção automática de segurança: uma mensagem desta caixa de entrada chegou a muitos destinatários em uma hora, então as próximas cópias dessa mensagem aguardam aprovação até {time}. Os outros e-mails são enviados normalmente, seja qual for a configuração abaixo."
+      "fanoutHold": "Retenção automática de segurança: uma mensagem desta caixa de entrada chegou a muitos destinatários em uma hora, então as próximas cópias dessa mensagem aguardam aprovação até {time}. Os outros e-mails são enviados normalmente, seja qual for a configuração abaixo. Um proprietário ou administrador pode aumentar este limite na página Aprovações."
     },
     "panel": {
       "decidedTitle": "Decididos recentemente",
@@ -1516,6 +1609,38 @@
       "title": "Confira o remetente antes de aprovar",
       "sender_failed": "O remetente falhou no DKIM ou DMARC, então este e-mail pode não ser de quem diz ser. Confira com cuidado antes de aprovar.",
       "sender_unverified": "Não foi possível verificar o remetente, então este e-mail pode não ser de quem diz ser. Confira antes de aprovar."
+    },
+    "fanoutLimit": {
+      "title": "Retenção de uma mesma mensagem para muitos destinatários",
+      "label": "Destinatários antes de reter",
+      "summary": "Reter mensagens idênticas enviadas a mais de {count} destinatários em uma hora",
+      "help": "Quando uma mesma mensagem de uma caixa chega a mais destinatários do que este número em uma hora, as cópias seguintes aguardam aprovação. Isso protege sua caixa e a reputação dela se um agente de IA ou uma automação enviar o mesmo e-mail repetidamente. Aumente o valor para envios que você faz de propósito. Padrão {default}, de {min} a {max}.",
+      "save": "Salvar",
+      "saving": "Salvando…",
+      "saved": "Mensagens idênticas para mais de {count} destinatários em uma hora agora aguardam aprovação.",
+      "invalid": "Digite um número inteiro de {min} a {max}.",
+      "saveFailed": "Não foi possível salvar o limite.",
+      "readOnly": "Somente um proprietário ou administrador pode alterar isso."
+    },
+    "slack": {
+      "title": "Slack",
+      "sub": "Publique cada envio retido num canal do Slack, com os botões Aprovar e Rejeitar. Os botões abrem o MCPEmails, onde um proprietário ou administrador confirma. Envios de caixas privadas nunca são publicados.",
+      "loadFailed": "Não foi possível carregar a configuração do Slack.",
+      "invalid": "Cole a URL de um webhook de entrada do Slack. Ela começa com https://hooks.slack.com/services/",
+      "rejected": "O Slack não aceitou uma mensagem de teste nessa URL. Verifique-a e tente de novo.",
+      "saveFailed": "Não foi possível guardar a configuração do Slack. Tente de novo.",
+      "connectedToast": "O Slack está conectado. Uma mensagem de teste foi publicada no canal.",
+      "disconnectedToast": "O Slack está desconectado.",
+      "connected": "Conectado:",
+      "disconnect": "Desconectar",
+      "urlLabel": "URL do webhook de entrada do Slack",
+      "connecting": "Conectando…",
+      "connect": "Conectar",
+      "notConnectedReadOnly": "Não conectado. Um proprietário ou administrador pode conectar o Slack.",
+      "howTitle": "Como obter uma URL de webhook",
+      "how1": "No Slack, crie um app em api.slack.com/apps (From scratch) no seu workspace.",
+      "how2": "Abra Incoming Webhooks, ative e escolha Add New Webhook to Workspace. Escolha o canal.",
+      "how3": "Copie a URL do webhook e cole aqui."
     }
   },
   "automations": {
@@ -1893,7 +2018,7 @@
         "recipients_changed": "Aguardando aprovação: os endereços da automação mudaram.",
         "rule_gone": "Aguardando aprovação: a automação não existe mais.",
         "usage_limit": "Aguardando aprovação: este espaço de trabalho já usou as ações incluídas deste período.",
-        "fanout_hold": "Aguardando aprovação: esta caixa de entrada enviou uma mensagem para muitas pessoas em uma hora.",
+        "fanout_hold": "Aguardando aprovação: esta caixa de entrada enviou uma mensagem para muitas pessoas em uma hora. Um proprietário ou administrador pode aumentar este limite na página Aprovações.",
         "daily_send_limit": "Aguardando aprovação: esta caixa de entrada atingiu o limite diário de envio.",
         "sends_paused_provider_refusals": "Aguardando aprovação: o provedor de e-mail recusou mensagens recentes desta caixa de entrada.",
         "sends_frozen": "Aguardando aprovação: os envios estão suspensos para este espaço de trabalho.",

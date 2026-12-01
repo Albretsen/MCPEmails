@@ -102,6 +102,14 @@ test('the other five sentinels keep the statuses the client already handles', ()
   );
 });
 
+test('every state the invite page has a screen for carries its sentinel as error_code', () => {
+  // InviteAcceptUI refreshes the page on these codes, so the server renders
+  // the expired / used / wrong-account screen instead of a one-line error.
+  for (const sentinel of ['invite_not_found', 'invite_already_accepted', 'invite_expired', 'invite_email_mismatch', 'already_a_member']) {
+    assert.equal(mapInviteAcceptError(wrapped(sentinel))!.body.error_code, sentinel);
+  }
+});
+
 test('matching survives the PostgREST envelope', () => {
   // Same sentinel, bare and wrapped, must produce the identical response.
   for (const sentinel of INVITE_ACCEPT_SENTINELS) {

@@ -4,7 +4,7 @@
 //   a user U may see and use inbox I  <=>  U is a member of I's (live)
 //   workspace AND (I.visibility = 'company' OR I.owner_user_id = U)
 //
-// Since 20261201170000 (MCPE-3) a company mailbox is shared with everyone or
+// Since 20261201210000 (MCPE-3) a company mailbox is shared with everyone or
 // with chosen people, each at "can read" or "can send": the level is
 // inbox_level_of() in SQL, mirrored by `levelOf` below. `send` lists what the
 // person may send from when something they read is read-only for them; the
@@ -80,13 +80,13 @@ export interface InboxAclRow {
   workspace_id?: string;
   visibility?: unknown;
   owner_user_id?: unknown;
-  /** 'read' | 'send' | null (20261201170000). */
+  /** 'read' | 'send' | null (20261201210000). */
   everyone_access?: unknown;
   /** This user's per-person row(s), embedded (`inbox_access(user_id, access)`). */
   inbox_access?: unknown;
 }
 
-/** inbox_level_of() from 20261201170000, for one row and one user. */
+/** inbox_level_of() from 20261201210000, for one row and one user. */
 function levelOf(row: InboxAclRow, user: string): "read" | "send" | null | undefined {
   const owner = typeof row.owner_user_id === "string" ? row.owner_user_id.toLowerCase() : null;
   if (row.visibility === "private") return owner === user ? "send" : null;

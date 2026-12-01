@@ -62,7 +62,7 @@ function query(table: string) {
   return builder;
 }
 
-/** inbox_visible_to / visible_inbox_ids over the fake inboxes table (20261201170000 rule, membership assumed). */
+/** inbox_visible_to / visible_inbox_ids over the fake inboxes table (20261201210000 rule, membership assumed). */
 function readableBy(inbox: Row | undefined, userId: unknown): boolean {
   if (!inbox) return false;
   if (inbox.visibility === 'private') return inbox.owner_user_id === userId;
@@ -285,7 +285,7 @@ function seedPrivate(role: string, inboxOwner = 'owner-of-inbox') {
 
 /**
  * A company mailbox shared with chosen people (everyone_access null, no
- * per-person row for the caller; 20261201170000): the only case left where an
+ * per-person row for the caller; 20261201210000): the only case left where an
  * owner or admin decides a send they cannot read.
  */
 function seedChosenPeople(role: string) {

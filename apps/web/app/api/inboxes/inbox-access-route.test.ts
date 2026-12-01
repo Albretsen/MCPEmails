@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // PUT /api/inboxes/[id]/access: who can read and who can send from a company
-// mailbox (MCPE-3, migration 20261201170000_mailbox_access_read_send).
+// mailbox (MCPE-3, migration 20261201210000_mailbox_access_read_send).
 //
 //   - owner and admin only; a member gets 403 on a company mailbox;
 //   - a personal mailbox, a missing one and one outside the caller's

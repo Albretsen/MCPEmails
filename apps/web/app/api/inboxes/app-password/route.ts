@@ -29,6 +29,7 @@ import {
 } from '@/lib/email-providers/imap-presets';
 import { isMicrosoftConsumerAddress, microsoftAccountErrorBody } from '@/lib/email-providers/microsoft-accounts';
 import { isYahooJapanAddress, YAHOO_JAPAN_USE_GENERIC } from '@/lib/email-providers/host-presets';
+import { connectedInAnotherAccount } from '@/lib/accounts/other-accounts';
 
 // ---------------------------------------------------------------------------
 // Route config
@@ -515,8 +516,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // network that blocks 993 falls through to 143/STARTTLS), and what is stored
   // is what worked. One shape across all three connect routes is what lets the
   // dashboard say so with one code path instead of three.
+  // MCPE-16: the same address is also live in an account this person is not
+  // a member of, usually their own second account. A warning, never a block.
+  const connectedElsewhere = await connectedInAnotherAccount(db, user.id, email);
   return NextResponse.json({
     success: true,
+    connected_elsewhere: connectedElsewhere,
     transport_adjusted: imapDetection.adjusted || smtpDetection.adjusted,
     imap_port: resolvedImapPort,
     imap_security: resolvedImapSecurity,

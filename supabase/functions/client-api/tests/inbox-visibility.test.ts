@@ -275,7 +275,7 @@ Deno.test("scopeFromAcl: company for all, private for its owner, ownerless priva
   assertEquals(
     scopeFromAcl([{ id: COMPANY, visibility: "company", owner_user_id: USER_ID }], USER_ID),
     null,
-    "a company row without the access columns (20261201170000): no guess",
+    "a company row without the access columns (20261201210000): no guess",
   );
   // "Kari can read support@ but cannot send" (MCPE-3).
   const kari = [

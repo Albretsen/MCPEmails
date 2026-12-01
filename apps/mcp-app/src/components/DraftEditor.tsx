@@ -88,7 +88,7 @@ export interface DraftActions {
    * `onSaved` runs once that save is stored, before the send itself: the
    * files it carried are on the draft from then on (see `dropCarriedFiles`).
    */
-  send: (patch: DraftPatch | null, onSaved?: () => void) => void | Promise<void>;
+  send: (patch: DraftPatch | null, onSaved?: () => void, opts?: { sendAnyway?: boolean }) => void | Promise<void>;
   /**
    * The person checked their Sent folder after a send whose answer was lost and
    * wants Send back. See `sendDoubt`. Optional so a host of this component that
@@ -1763,16 +1763,28 @@ export function DraftEditor(props: Props) {
       setSendNote("Not sent. The draft is unchanged.");
       return;
     }
+    sendNow();
+  };
+  /** Save what is on screen if needed, then send. `sendAnyway`: see onSendAnyway. */
+  const sendNow = (sendAnyway?: boolean) => {
     const next = readyToWrite();
     if (!next) return;
     const sentFiles = filesRef.current;
     const p = { ...patchFrom(next), ...fileEditsPatch(sentFiles) };
     sent.current = { version, edit: next };
     void Promise.resolve(
-      actions.send(Object.keys(p).length > 0 ? p : null, () => dropCarriedFiles(sentFiles)),
+      actions.send(Object.keys(p).length > 0 ? p : null, () => dropCarriedFiles(sentFiles), sendAnyway ? { sendAnyway } : undefined),
     ).finally(() => {
       if (sent.current?.edit === next) sent.current = null;
     });
+  };
+  /**
+   * "Send anyway" on a `reply_collision` notice: someone else on this shared
+   * mailbox already replied in the conversation, the notice said who and when,
+   * and the person chose to send. Sent at once (the notice was the pause).
+   */
+  const onSendAnyway = () => {
+    if (!pendingNow.current && canSend && busy === null && confirmNow.current === null) sendNow(true);
   };
   const onSendSlot = () => {
     if (pendingNow.current) {
@@ -2775,6 +2787,14 @@ export function DraftEditor(props: Props) {
             <>
               {" "}
               <TextLink onClick={copyText}>{copyLabel(copied)}</TextLink>
+            </>
+          )}
+          {err.sendAnyway && canSend && (
+            <>
+              {" "}
+              <TextLink disabled={busy !== null} onClick={onSendAnyway}>
+                Send anyway
+              </TextLink>
             </>
           )}
         </Notice>

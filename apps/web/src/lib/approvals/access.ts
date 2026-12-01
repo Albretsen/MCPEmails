@@ -19,7 +19,7 @@ import { canAccessInbox, isInboxVisibleTo, type VisibilityRow } from '@/lib/inbo
  *
  * A held send with no inbox (inbox_id null) follows the role rule alone.
  *
- * PERSONAL MEANS PRIVATE (MCPE-4, 20261201170000). A held send on a personal
+ * PERSONAL MEANS PRIVATE (MCPE-4, 20261201210000). A held send on a personal
  * mailbox goes to its owner alone: they see it and decide it, whatever their
  * role, recipient-rule holds included. Everyone else, the workspace owner and
  * admins included, gets the same "hidden" as a missing id. The rows above

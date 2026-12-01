@@ -917,6 +917,17 @@ import {
   readOnlyRefusalText,
   sendLevelInboxIds,
 } from "./mailbox-access.ts";
+import {
+  type CollisionPass,
+  type CollisionRefusal,
+  isCollisionRefusal,
+  REPLY_COLLISION_ERROR_CODE,
+  messageIdsIn,
+  recordThreadReply,
+  replyCollisionCheck,
+  threadKey,
+  wantsSendAnyway,
+} from "./reply-collision.ts";
 
 // ---------------------------------------------------------------------------
 // Supabase service-role client
@@ -1606,7 +1617,7 @@ interface ApiKeyRow {
   /**
    * What this request may SEND from (and otherwise change), when the person
    * the key acts as can only READ some mailbox in `inbox_ids` (MCPE-3,
-   * credential_inbox_scope in 20261201170000). Absent or null: nothing is
+   * credential_inbox_scope in 20261201210000). Absent or null: nothing is
    * read-only and `inbox_ids` is the send list too. Never read from the
    * api_keys table: set per request from the scope, like `inbox_ids`'
    * narrowing. Applied in runExecutor (mailbox-access.ts).
@@ -2478,9 +2489,11 @@ async function completeOutboundIdempotency(
   // A "Confirm in chat" refusal is the same certainty (nothing was sent), and
   // its repeat with the user's yes must be able to send under the same key.
   // So is an outbound brake refusal (outbound-brakes.ts): the same request
-  // must be able to go through under the same key once the limit lifts.
+  // must be able to go through under the same key once the limit lifts. And
+  // so is a reply collision (reply-collision.ts): its repeat with send_anyway.
   if (
     logErrorCode === PROVIDER_NOT_SENT_ERROR_CODE || logErrorCode === CHAT_CONFIRM_ERROR_CODE ||
+    logErrorCode === REPLY_COLLISION_ERROR_CODE ||
     (logErrorCode !== null && OUTBOUND_BRAKE_ERROR_CODES.has(logErrorCode))
   ) {
     const { error: releaseError } = await supabase.from("outbound_idempotency")
@@ -5574,6 +5587,16 @@ const CONFIRMATION_PROPERTY = {
 } as const;
 
 /**
+ * The user's yes after a `reply_collision` refusal (reply-collision.ts): on a
+ * shared mailbox, someone else replied in the conversation since the message
+ * being answered.
+ */
+const SEND_ANYWAY_PROPERTY = {
+  type: "boolean",
+  description: "Only after a reply_collision refusal and the user's yes: true sends anyway.",
+} as const;
+
+/**
  * Pro (reminders): track the sent message and list it as due when nobody has
  * replied within this many days.
  *
@@ -6690,6 +6713,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
         include_signature: INCLUDE_SIGNATURE_PROPERTY,
         idempotency_key: IDEMPOTENCY_KEY_PROPERTY,
         confirmation: CONFIRMATION_PROPERTY,
+        send_anyway: SEND_ANYWAY_PROPERTY,
       },
       required: ["to", "subject", "body"],
       additionalProperties: false,
@@ -6758,6 +6782,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
         include_signature: INCLUDE_SIGNATURE_PROPERTY,
         idempotency_key: IDEMPOTENCY_KEY_PROPERTY,
         confirmation: CONFIRMATION_PROPERTY,
+        send_anyway: SEND_ANYWAY_PROPERTY,
       },
       required: ["message_id", "body"],
       additionalProperties: false,
@@ -7184,6 +7209,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
         },
         idempotency_key: IDEMPOTENCY_KEY_PROPERTY,
         confirmation: CONFIRMATION_PROPERTY,
+        send_anyway: SEND_ANYWAY_PROPERTY,
       },
       required: ["draft_id"],
       additionalProperties: false,
@@ -19842,6 +19868,16 @@ async function executeReplyToEmail(
   });
   if (chatRefusal) return chatRefusal;
 
+  // Someone else on a shared mailbox may already have answered (reply-collision.ts).
+  const collision = await replyCollisionGate({
+    tool: "email_reply",
+    apiKey,
+    inbox,
+    args,
+    facts: () => replyTargetFacts(inbox, String(messageId)),
+  });
+  if (isCollisionRefusal(collision)) return collision;
+
   // Abuse brakes (outbound-brakes.ts). A reply's recipients come from the
   // original and are not known yet, so the thread being replied to stands in
   // for its recipient: one body replied into many threads is the fan-out.
@@ -20085,6 +20121,8 @@ async function executeReplyToEmail(
       resultExtra: { delivery_status: DELIVERY_STATUS_UNKNOWN },
     });
   }
+
+  await recordCollisionPass(collision, apiKey);
 
   // Re: <the original sender's subject>, plus recipient display names lifted
   // from their headers — mailbox-derived text echoed back at the caller.
@@ -20343,6 +20381,161 @@ function sendDecidedByHuman(apiKey: ApiKeyRow): boolean {
   return apiKey.internalApprovalDispatch === true || apiKey.firstPartyHuman === true;
 }
 
+// ── Reply collision check (reply-collision.ts, Linear MCPE-11) ─────────────
+// On a shared mailbox, a reply is stopped when someone else replied in the
+// same conversation after the message being answered; `send_anyway: true`
+// sends. Wired into email_reply, email_send (with in_reply_to/references) and
+// draft_send (a reply draft), after the chat-confirm gate and before the
+// brakes, so a stopped send has counted and queued nothing.
+
+/**
+ * A reply that answers a teammate's reply (a message FROM this mailbox) would
+ * otherwise collide with that very reply: its ledger row is written a few
+ * seconds after the message's Date. So when the answered message came from the
+ * mailbox itself, replies this close after it are not counted. An answered
+ * customer message gets no grace: a teammate may have replied seconds later.
+ */
+const REPLY_COLLISION_GRACE_MS = 2 * 60 * 1000;
+
+function collisionSinceIso(inbox: InboxRow, answeredAt: string | null | undefined, from: string | null | undefined): string | null {
+  const ms = answeredAt ? Date.parse(answeredAt) : NaN;
+  if (!Number.isFinite(ms)) return null;
+  const own = new Set([...inboxOwnAddresses(inbox)].map((a) => a.toLowerCase()));
+  const fromOwn = !!from && own.has(from.trim().toLowerCase());
+  return new Date(ms + (fromOwn ? REPLY_COLLISION_GRACE_MS : 0)).toISOString();
+}
+
+/** The bare address of a From header value, or null. */
+function fromAddressOf(value: string | null | undefined): string | null {
+  return value ? parseAddressHeader(value)[0]?.email ?? null : null;
+}
+
+/** The value of one header in a raw header block (unfolded), or null. */
+function headerValueIn(block: string, name: string): string | null {
+  const unfolded = block.replace(/\r?\n[ \t]+/g, " ");
+  const re = new RegExp(`^${name}:[ \\t]*(.*)$`, "im");
+  const m = re.exec(unfolded);
+  return m ? m[1].trim() : null;
+}
+
+/**
+ * The conversation key and time of the message a reply answers, read by its
+ * server id: one metadata request (Gmail format=metadata, one Graph $select,
+ * one IMAP header fetch). Never a body, never marks it read.
+ */
+async function replyTargetFacts(
+  inbox: InboxRow,
+  messageId: string,
+): Promise<{ key: string | null; sinceIso: string | null } | null> {
+  if (inbox.provider === "gmail") {
+    const token = await withFreshGmailToken(inbox);
+    const params = new URLSearchParams({ format: "metadata" });
+    for (const h of ["Message-ID", "References", "From"]) params.append("metadataHeaders", h);
+    const resp = await fetch(
+      `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(messageId)}?${params}`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    if (!resp.ok) {
+      await resp.body?.cancel().catch(() => {});
+      return null;
+    }
+    const msg = (await resp.json()) as { internalDate?: string; payload?: { headers?: { name: string; value: string }[] } };
+    const header = (name: string) =>
+      msg.payload?.headers?.find((h) => h.name.toLowerCase() === name.toLowerCase())?.value ?? null;
+    const ms = Number(msg.internalDate);
+    return {
+      key: threadKey({ provider: "gmail", references: header("References"), messageId: header("Message-ID") }),
+      sinceIso: collisionSinceIso(inbox, Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString() : null, fromAddressOf(header("From"))),
+    };
+  }
+  if (inbox.provider === "outlook") {
+    const token = await withFreshOutlookToken(inbox);
+    const resp = await graphFetch(
+      token,
+      `/me/messages/${encodeURIComponent(messageId)}?$select=conversationId,sentDateTime,receivedDateTime,from`,
+    );
+    if (!resp.ok) {
+      await resp.body?.cancel().catch(() => {});
+      return null;
+    }
+    const msg = (await resp.json()) as {
+      conversationId?: string;
+      sentDateTime?: string;
+      receivedDateTime?: string;
+      from?: { emailAddress?: { address?: string } };
+    };
+    return {
+      key: threadKey({ provider: "outlook", conversationId: msg.conversationId ?? null }),
+      sinceIso: collisionSinceIso(inbox, msg.receivedDateTime ?? msg.sentDateTime ?? null, msg.from?.emailAddress?.address ?? null),
+    };
+  }
+  // IMAP: an RFC Message-ID passed as the id names the message itself.
+  if (looksLikeRfcMessageId(messageId)) {
+    return { key: threadKey({ provider: inbox.provider, messageId }), sinceIso: null };
+  }
+  const { folder, uid } = decodeImapId(messageId);
+  if (!Number.isFinite(uid) || uid <= 0) return null;
+  const session = imapSessionFor(inbox);
+  if (!session) return null;
+  try {
+    const client = await session.select(imapMailboxForServerFolder(folder));
+    const rows = await client.fetchHeaderFields([uid], ["Message-ID", "References", "Date", "From"]);
+    const block = rows[0]?.headers ?? "";
+    if (!block) return null;
+    const date = headerValueIn(block, "Date");
+    const dateMs = date ? Date.parse(date) : NaN;
+    return {
+      key: threadKey({
+        provider: inbox.provider,
+        references: headerValueIn(block, "References"),
+        messageId: headerValueIn(block, "Message-ID"),
+      }),
+      sinceIso: collisionSinceIso(
+        inbox,
+        Number.isFinite(dateMs) ? new Date(dateMs).toISOString() : null,
+        fromAddressOf(headerValueIn(block, "From")),
+      ),
+    };
+  } finally {
+    await session.close().catch(() => {});
+  }
+}
+
+/**
+ * The check for one send. `facts` is only called on a shared mailbox. An
+ * approved send being dispatched was already a human's decision, so it is
+ * recorded but never stopped.
+ */
+async function replyCollisionGate(input: {
+  tool: string;
+  apiKey: ApiKeyRow;
+  inbox: InboxRow;
+  args: Record<string, unknown>;
+  facts: () => Promise<{ key: string | null; sinceIso: string | null } | null>;
+}): Promise<CollisionRefusal | CollisionPass> {
+  if (INTROSPECTION_ONLY) return { record: null };
+  return await replyCollisionCheck(supabase, {
+    tool: input.tool,
+    inboxId: input.inbox.id,
+    userId: input.apiKey.created_by ?? null,
+    apiKeyId: input.apiKey.id ?? null,
+    sendAnyway: wantsSendAnyway(input.args) || input.apiKey.internalApprovalDispatch === true,
+    facts: input.facts,
+  });
+}
+
+/** Record a sent reply for the collision check. Never throws. */
+async function recordCollisionPass(pass: CollisionPass, apiKey: ApiKeyRow): Promise<void> {
+  if (!pass.record) return;
+  await recordThreadReply(supabase, {
+    workspaceId: apiKey.workspace_id,
+    inboxId: pass.record.inboxId,
+    threadHash: pass.record.threadHash,
+    userId: apiKey.created_by ?? null,
+    apiKeyId: apiKey.id ?? null,
+  });
+}
+
 // ── Outbound abuse brakes ──────────────────────────────────────────────────
 // outbound-brakes.ts owns the limits, the hashing and the wording; these are
 // the wiring into this server's send handlers. Every tool-initiated send
@@ -20353,6 +20546,14 @@ function sendDecidedByHuman(apiKey: ApiKeyRow): boolean {
 // the dispatcher at send time (handleScheduledDispatch).
 
 /** What the brakes decided for one tool-initiated send. */
+/**
+ * How a workspace stops the fan-out brake from holding its deliberate
+ * mailings (MCPE-17): the limit is a workspace setting on the Approvals page.
+ */
+const FANOUT_LIMIT_HINT =
+  `If this message is meant for this many people, a workspace owner or admin can raise the limit ` +
+  `for one message to many recipients on the Approvals page: ${APP_URL}/dashboard/approvals`;
+
 type OutboundBrakeVerdict =
   | { refusal: ReturnType<typeof brakeRefusalResult> }
   | { hold: false }
@@ -21017,7 +21218,8 @@ function brakeHeldPayload(
       `many recipients from this inbox within the last hour. This is an automatic safety hold, ` +
       `not the inbox's review setting, and it applies only to this message: other email from the ` +
       `inbox sends normally. A person can approve it at ${approval.reviewUrl} (sign-in required). ` +
-      `Do not send it again: a repeat of this message returns this same request.`,
+      `Do not send it again: a repeat of this message returns this same request. ` +
+      FANOUT_LIMIT_HINT,
   };
 }
 
@@ -21416,6 +21618,24 @@ async function executeSendEmail(
   });
   if (chatRefusal) return chatRefusal;
 
+  // A send threaded onto a conversation (in_reply_to / references) is a reply
+  // too (reply-collision.ts). The answered message is not read, so any reply
+  // by someone else in the last 24 hours counts.
+  const collision: CollisionPass | CollisionRefusal = threadHeaders.inReplyTo || threadHeaders.references
+    ? await replyCollisionGate({
+      tool: "email_send",
+      apiKey,
+      inbox,
+      args,
+      facts: () =>
+        Promise.resolve({
+          key: threadKey({ provider: inbox.provider, references: threadHeaders.references, inReplyTo: threadHeaders.inReplyTo }),
+          sinceIso: null,
+        }),
+    })
+    : { record: null };
+  if (isCollisionRefusal(collision)) return collision;
+
   // Abuse brakes (outbound-brakes.ts): freeze, provider-refusal pause, daily
   // ceiling, and the fan-out hold, which reuses the approval queue below.
   const brake = await outboundBrakeGate({
@@ -21581,6 +21801,7 @@ async function executeSendEmail(
   if (!apiKey.internalApprovalDispatch) {
     sendResult.signature = signatureOutcome(senderInbox, { include_signature: includeSignature });
   }
+  await recordCollisionPass(collision, apiKey);
   return {
     result: { ...jsonOk(sendResult as unknown as Record<string, unknown>), isError: false },
     logStatus: "success",
@@ -32883,6 +33104,32 @@ async function executeSendDraft(
   });
   if (chatRefusal) return chatRefusal;
 
+  // A reply draft on a shared mailbox: has someone else replied in that
+  // conversation (reply-collision.ts)? The draft is read only on a shared
+  // mailbox. The answered message is not read, so any reply by someone else
+  // in the last 24 hours counts. The card's Send carries send_anyway after the
+  // person pressed "Send anyway".
+  const collision = await replyCollisionGate({
+    tool: "draft_send",
+    apiKey,
+    inbox,
+    args,
+    facts: async () => {
+      const read = await readDraftForApproval(inbox, sendingDraftId);
+      if (!read || !(read.inReplyTo || read.references || read.nativeReply)) return null;
+      return {
+        key: threadKey({
+          provider: inbox.provider,
+          conversationId: inbox.provider === "outlook" ? read.threadId ?? null : null,
+          references: read.references ?? null,
+          inReplyTo: read.inReplyTo ?? null,
+        }),
+        sinceIso: null,
+      };
+    },
+  });
+  if (isCollisionRefusal(collision)) return collision;
+
   // Abuse brakes (outbound-brakes.ts): freeze, provider-refusal pause and the
   // daily ceiling. No content is passed, so the fan-out brake does not apply
   // here: the draft's content is held by the provider and is not read on this
@@ -33136,6 +33383,7 @@ async function executeSendDraft(
         bccCount: null,
       })
       : Promise.resolve(),
+    recordCollisionPass(collision, apiKey),
   ]);
   return {
     result: draftCardToolResult(sentPayload as unknown as Record<string, unknown>, sentCard),
@@ -37617,7 +37865,7 @@ const RULE_FORWARD_LIMIT_REFUSAL =
 
 const DEFAULT_SCHEDULED_DISPATCH_DEPS: ScheduledDispatchDeps = {
   // Both ask the dispatcher's own client (credential_inbox_scope).
-  // Sending needs "can send" (20261201170000), not only read access.
+  // Sending needs "can send" (20261201210000), not only read access.
   scheduledByCanReach: (db, workspaceId, userId, inboxId) => userCanReachInbox(db, workspaceId, userId, inboxId, "send"),
   narrowKey: (db, key) => narrowKeyToVisibleInboxes(key, db),
   recipientRule: (db, workspaceId) => readAllowedRecipientDomains(workspaceId, db),
@@ -38420,7 +38668,7 @@ async function handleScheduledDispatch(
         if (brake.kind === "hold") {
           throw new ScheduledDispatchHeld(
             "scheduled send held: this inbox sent one message to many recipients within an hour, " +
-              "so its sends are paused until the end of the UTC day. Nothing was sent.",
+              "so further copies of it wait for approval for an hour. Nothing was sent. " + FANOUT_LIMIT_HINT,
           );
         }
       }
@@ -41481,7 +41729,7 @@ function remindersDeps(): RemindersDeps {
   return {
     store: remindersStore,
     // A reminder acts on the mailbox (moves a snoozed message back, writes a
-    // follow-up): "can send" (20261201170000).
+    // follow-up): "can send" (20261201210000).
     keyCanReach: (apiKeyId, workspaceId, inboxId, createdBy) =>
       credentialCanReachInbox(supabase, apiKeyId, workspaceId, inboxId, createdBy, "send"),
     async access(workspaceId) {

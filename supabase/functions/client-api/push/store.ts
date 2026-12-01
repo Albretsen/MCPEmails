@@ -300,7 +300,7 @@ export function supabasePushStore(db: Db): PushStore {
       if (error) fail("push_recipients_failed", error);
       const rows = (data ?? []) as Recipient[];
       if (rows.length === 0) return rows;
-      // Who may read this mailbox (inbox_reader_ids, 20261201170000): the
+      // Who may read this mailbox (inbox_reader_ids, 20261201210000): the
       // owner of a personal one; on a company one, everyone it is shared with.
       const readers = await db.rpc("inbox_reader_ids", { p_inbox_id: inboxId });
       if (readers.error) fail("push_recipients_visibility_failed", readers.error);

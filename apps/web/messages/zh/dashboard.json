@@ -167,6 +167,40 @@
     "inboxDesc": "可选。",
     "connectInbox": "连接收件箱"
   },
+  "welcome": {
+    "title": "欢迎加入 {workspace}",
+    "progress": "已完成 {done}/{total}",
+    "allDone": "一切就绪。你的 AI 应用可以使用你自己的邮箱和共享给你的邮箱。",
+    "dismiss": "关闭",
+    "close": "关闭",
+    "accessTitle": "查看共享给你的内容",
+    "accessSummary": "{count, plural, =0 {暂无共享} other {# 个共享邮箱}}",
+    "accessDescSend": "{workspace} 的所有人都可以使用这些邮箱。你可以阅读并从中发送邮件。",
+    "accessDescRead": "{workspace} 的所有人都可以使用这些邮箱。作为查看者,你可以阅读并撰写草稿。",
+    "accessNone": "目前还没有共享给你的内容。有人为工作区连接邮箱后,会显示在这里。",
+    "accessPrivateNote": "别人仅自己使用的邮箱不会列在这里,你仅自己使用的邮箱别人也无法打开。",
+    "accessGotIt": "知道了",
+    "mailboxTitle": "连接你自己的邮箱",
+    "mailboxDesc": "可选。先选择谁可以使用,再连接。",
+    "mailboxChoiceLabel": "谁可以使用这个邮箱",
+    "mailboxJustMe": "仅我自己",
+    "mailboxJustMeDesc": "只有你和你的 AI 应用可以打开。所有者和管理员只能看到地址,看不到邮件。",
+    "mailboxWorkspace": "整个工作区",
+    "mailboxWorkspaceDesc": "{workspace} 的所有人都可以阅读,成员和管理员可以从中发送。",
+    "mailboxConnect": "连接我的邮箱",
+    "mailboxSkip": "我只需要共享邮箱",
+    "mailboxSkipped": "已跳过。你可以随时连接自己的邮箱。",
+    "mailboxDone": "已连接。你可以在这里或收件箱页面更改谁可以使用。",
+    "mailboxSaveError": "无法更改谁可以使用这个邮箱。请重试。",
+    "aiTitle": "连接 Claude 或 ChatGPT",
+    "aiDesc": "选择你的应用并按步骤操作。当它请求你批准访问时,确认上面写着 {workspace}。",
+    "aiOtherApps": "其他应用",
+    "aiFewerApps": "收起",
+    "aiWaitingConnect": "正在等待你的 AI 应用连接。此处会自动更新。",
+    "aiConnected": "已连接。问它一个问题,看看第一次调用:",
+    "aiStopped": "已停止检查。重新加载页面以再次检查。",
+    "aiDone": "你的 AI 应用已完成第一次调用。它只能访问你自己的邮箱和共享给你的邮箱。"
+  },
   "overview": {
     "title": "概览",
     "sub": "实时查看你已连接的收件箱和 MCP 流量。",
@@ -941,8 +975,7 @@
     "resendInvite": "重新发送",
     "resendInviteAria": "向 {email} 重新发送邀请",
     "resending": "正在发送…",
-    "errResendFailed": "重新发送邀请失败。",
-    "inviteNotDelivered": "邮件未送达，请重新发送。"
+    "errResendFailed": "重新发送邀请失败。"
   },
   "approvals": {
     "review": {
@@ -1053,7 +1086,7 @@
       "dashboardHint": "对话中不显示卡片。助手会被告知发送正在等待，而你在此处决定。",
       "guarantee": "在两种审核模式下，邮件都只会被起草而不会投递。批准只发生在工作区所有者或管理员已登录的浏览器会话中，而助手并不拥有这种会话。审核卡片只是便利工具，不是权限边界。",
       "ownerAdminOnly": "只有工作区所有者和管理员可以更改审核设置。",
-      "fanoutHold": "自动安全暂停：此收件箱的一封邮件在一小时内发给了许多收件人，因此该邮件的后续副本需等待批准，直到 {time}。其他邮件不受下方设置影响，照常发送。"
+      "fanoutHold": "自动安全暂停：此收件箱的一封邮件在一小时内发给了许多收件人，因此该邮件的后续副本需等待批准，直到 {time}。其他邮件不受下方设置影响，照常发送。 所有者或管理员可以在“审批”页面调高此上限。"
     },
     "panel": {
       "decidedTitle": "最近已处理",
@@ -1078,6 +1111,18 @@
       "filterEmpty": "此自动化没有待处理的内容。",
       "sentWithoutApproval": "无需审批已发送({rule})",
       "sentWithoutApprovalUnnamed": "无需审批已发送"
+    },
+    "fanoutLimit": {
+      "title": "同一邮件发给多位收件人时的暂停",
+      "label": "暂停前的收件人数",
+      "summary": "一小时内发给超过 {count} 位收件人的相同邮件将被暂停",
+      "help": "当收件箱中的同一封邮件在一小时内发给超过此数量的收件人时，后续副本需等待批准。这样可以在 AI 代理或自动化反复发送同一封邮件时保护你的邮箱及其信誉。对于你有意发送的群发邮件，可以调高此值。默认 {default}，范围 {min} 到 {max}。",
+      "save": "保存",
+      "saving": "正在保存…",
+      "saved": "一小时内发给超过 {count} 位收件人的相同邮件现在需等待批准。",
+      "invalid": "请输入 {min} 到 {max} 之间的整数。",
+      "saveFailed": "无法保存此上限。",
+      "readOnly": "只有所有者或管理员可以更改此设置。"
     }
   },
   "automations": {
@@ -1455,7 +1500,7 @@
         "recipients_changed": "等待审批:自动化的地址已更改。",
         "rule_gone": "等待审批:自动化已不存在。",
         "usage_limit": "等待审批:此工作区已用完本期包含的额度。",
-        "fanout_hold": "等待审批:此收件箱在一小时内将一封邮件发给了许多人。",
+        "fanout_hold": "等待审批:此收件箱在一小时内将一封邮件发给了许多人。 所有者或管理员可以在“审批”页面调高此上限。",
         "daily_send_limit": "等待审批:此收件箱已达到每日发送上限。",
         "sends_paused_provider_refusals": "等待审批:邮件服务商拒绝了此收件箱最近的邮件。",
         "sends_frozen": "等待审批:此工作区已暂停发送。"

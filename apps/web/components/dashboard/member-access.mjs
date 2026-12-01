@@ -2,7 +2,7 @@
  * Who can reach which mailbox, and how (MCPE-3, MCPE-4, MCPE-5).
  *
  * Built from what the dashboard page already loads, so it shows exactly what
- * the server enforces (migration 20261201170000_mailbox_access_read_send):
+ * the server enforces (migration 20261201210000_mailbox_access_read_send):
  *   - a company mailbox is shared with everyone (`everyoneAccess` 'read' or
  *     'send') or with chosen people (`everyoneAccess` null), and a person's
  *     own row (`grants`) overrides the everyone level both ways;

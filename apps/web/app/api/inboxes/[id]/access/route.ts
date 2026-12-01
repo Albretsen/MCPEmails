@@ -11,7 +11,7 @@ import { recordWorkspaceAuditEvent } from '@/lib/workspace/audit-events';
  *     grants?: [{ user_id, access: 'read' | 'send' | null }] }
  *
  * Who can read and who can send from a COMPANY mailbox (MCPE-3, migration
- * 20261201170000_mailbox_access_read_send). Owner and admins only.
+ * 20261201210000_mailbox_access_read_send). Owner and admins only.
  *
  *   everyone_access  what every member gets; null = only the chosen people.
  *                    Left out = unchanged.

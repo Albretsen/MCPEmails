@@ -1,6 +1,6 @@
 // A send the workspace recipient rule held (send_approvals.hold_reason =
 // 'recipient_rule', migration 20261111190100) on a company mailbox is decided
-// by an owner or admin only. Since 20261201170000 (MCPE-4) a personal mailbox
+// by an owner or admin only. Since 20261201210000 (MCPE-4) a personal mailbox
 // is its owner's alone: they decide every hold on it, recipient-rule holds
 // included, and nobody else (owner and admins included) sees it. Plus the
 // never-throwing audit writer.
@@ -95,8 +95,8 @@ test('workspaceAuditRow: column names, target capped, details default', () => {
     workspace_id: 'w', actor_user_id: 'u', kind: 'member_left', target: null, details: {},
   });
   assert.equal((workspaceAuditRow({ workspaceId: 'w', actorUserId: null, kind: 'invite_sent', target: 'x'.repeat(400) }).target as string).length, 320);
-  assert.equal(WORKSPACE_AUDIT_KINDS.length, 12, 'mirrors the workspace_audit_events kind CHECK (migration 20261201170000)');
-  for (const kind of ['ownership_transferred', 'inbox_access_changed', 'inbox_made_personal'] as const) {
+  assert.equal(WORKSPACE_AUDIT_KINDS.length, 15, 'mirrors the workspace_audit_events kind CHECK (migrations 20261201150000, 20261201190000, 20261201210000)');
+  for (const kind of ['ownership_transferred', 'inbox_access_changed', 'inbox_made_personal', 'approval_decided'] as const) {
     assert.ok(WORKSPACE_AUDIT_KINDS.includes(kind), kind);
   }
 });

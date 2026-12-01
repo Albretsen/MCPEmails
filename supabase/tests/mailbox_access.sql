@@ -1,7 +1,7 @@
 -- ============================================================
 -- Per-mailbox "can read" / "can send"; personal stays private
 -- ============================================================
--- Covers 20261201170000_mailbox_access_read_send.sql (MCPE-3, MCPE-4):
+-- Covers 20261201210000_mailbox_access_read_send.sql (MCPE-3, MCPE-4):
 --   * company mailboxes shared with everyone or with chosen people, each
 --     person at read or send, per-person rows overriding the everyone level;
 --   * credential_inbox_scope() carries the send list only when something is

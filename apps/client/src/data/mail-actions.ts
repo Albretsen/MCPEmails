@@ -521,7 +521,7 @@ function withSendKey(c: ComposeState): Keyed {
   return { ...c, sendKey };
 }
 
-async function deliver(c: ComposeState): Promise<void> {
+async function deliver(c: ComposeState, sendAnyway = false): Promise<void> {
   const api = getMailApi();
   const to = parseAddressList(c.to);
   const cc = parseAddressList(c.cc);
@@ -539,6 +539,7 @@ async function deliver(c: ComposeState): Promise<void> {
       subject: c.subject,
       body_text: c.body,
       ...extras,
+      ...(sendAnyway ? { send_anyway: true } : {}),
     });
   } else if (c.mode === "forward" && c.replyTo) {
     await api.forwardMessage({ key: c.replyTo, to, cc, bcc, body_text: forwardNote(c.body), ...extras });
@@ -558,6 +559,14 @@ function reopen(c: ComposeState): void {
 export interface SendOptions {
   /** How long Undo stays available before the message really goes out. */
   undoWindowMs?: number;
+  /** Send a reply although someone else already replied in the conversation. */
+  sendAnyway?: boolean;
+}
+
+/** On a shared mailbox the server stops a reply when someone else already
+ *  replied in the conversation. Its message reads "Ola replied ... Send anyway?". */
+export function isReplyCollision(err: unknown): err is ApiError {
+  return err instanceof ApiError && err.toolCode === "reply_collision";
 }
 
 /** Sends the given compose after an undo window. The form closes at once; the
@@ -584,7 +593,7 @@ export function send(draft: ComposeState, opts: SendOptions = {}): boolean {
     pendingSends.delete(entry.id);
     dropUndo(entry.id);
     try {
-      await deliver(c);
+      await deliver(c, opts.sendAnyway === true);
       useAssistantStore.getState().bumpFolder({ role: "sent" });
       refreshLists((meta) => meta.folder === "sent" || meta.folder === "drafts");
       // A reply belongs to a conversation: the open thread shows it.
@@ -597,6 +606,22 @@ export function send(draft: ComposeState, opts: SendOptions = {}): boolean {
       // Never lost: the message goes back into the editor exactly as it was,
       // with the same idempotency key for the next attempt.
       reopen(c);
+      if (isReplyCollision(err)) {
+        // A teammate answered first. Nothing was sent; the person decides.
+        showToast({
+          text: err.message,
+          kind: "error",
+          durationMs: 15_000,
+          action: {
+            label: "Send anyway",
+            run: () => {
+              const now = useComposeStore.getState().compose;
+              if (now) send(now, { undoWindowMs: 0, sendAnyway: true });
+            },
+          },
+        });
+        return;
+      }
       const offline = err instanceof ApiError && err.code === "offline";
       showToast({
         text: offline

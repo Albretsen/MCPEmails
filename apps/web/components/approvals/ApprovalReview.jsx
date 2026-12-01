@@ -86,7 +86,15 @@ function StatusBanner({ tone, icon, title, children }) {
   );
 }
 
-export function ApprovalReview({ review, csrfToken }) {
+/**
+ * `linkToken`, `intent` and `linkDead` are set only on /approvals/link/<token>,
+ * the page behind the buttons of the "a send waits for your approval" email and
+ * Slack message (MCPE-12). The token rides along with the decision so the
+ * server records where it came from and uses the link up; `intent` is the
+ * button pressed in the email, which this page only points at: the decision is
+ * still this page's POST.
+ */
+export function ApprovalReview({ review, csrfToken, linkToken = null, intent = null, linkDead = false }) {
   const t = useTranslations('dashboard');
   const router = useRouter();
   const [submitting, setSubmitting] = useState(null);
@@ -110,7 +118,12 @@ export function ApprovalReview({ review, csrfToken }) {
       const response = await fetch(`/api/approvals/${review.id}/decide`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ decision, csrf_token: csrfToken, revision: review.revision }),
+        body: JSON.stringify({
+          decision,
+          csrf_token: csrfToken,
+          revision: review.revision,
+          ...(linkToken ? { link_token: linkToken } : {}),
+        }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -394,7 +407,7 @@ export function ApprovalReview({ review, csrfToken }) {
 
         {failure && !raced && failure !== 'changed' ? (
           <div className="alert alert-error" role="alert">
-            {t(`approvals.review.errors.${failure === 'role' || failure === 'csrf' ? failure : 'generic'}`)}
+            {t(`approvals.review.errors.${failure === 'role' || failure === 'csrf' || failure === 'link_used' ? failure : 'generic'}`)}
           </div>
         ) : null}
 
@@ -402,7 +415,23 @@ export function ApprovalReview({ review, csrfToken }) {
           <div className="alert" role="status">{t('approvals.review.readOnly')}</div>
         ) : null}
 
-        {live && review.canDecide ? (
+        {live && review.canDecide && linkDead ? (
+          <div className="alert" role="status">{t('approvals.review.link.dead')}</div>
+        ) : null}
+
+        {live && review.canDecide && !linkDead && intent ? (
+          <div className="alert" role="status">
+            {t(intent === 'approve' ? 'approvals.review.link.intentApprove' : 'approvals.review.link.intentReject')}
+          </div>
+        ) : null}
+
+        {live && review.canDecide && linkDead ? (
+          <div className="review-actions">
+            <Link className="btn btn-primary" href={`/approvals/${review.id}`}>
+              {t('approvals.review.link.openSend')}
+            </Link>
+          </div>
+        ) : live && review.canDecide ? (
           <div className="review-actions">
             <Btn
               variant="secondary"

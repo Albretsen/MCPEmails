@@ -16,7 +16,9 @@
 //   hold (fan-out)                  one normalized subject+body went to more
 //                                   than 25 distinct recipients within an hour
 //                                   (workspaces.fanout_recipient_limit overrides
-//                                   the 25); further sends of THAT content from
+//                                   the 25; owners and admins set it on the
+//                                   dashboard's Approvals page, MCPE-17);
+//                                   further sends of THAT content from
 //                                   the inbox are held for a human in
 //                                   send_approvals for an hour. Other mail goes
 //                                   out. Held, never dropped (migration

@@ -13,7 +13,7 @@ import { recordWorkspaceAuditEvent } from '@/lib/workspace/audit-events';
  *   { visibility: 'private' | 'company', owner_user_id?: string }
  *
  * Personal ('private') or company mailbox (migrations 20261111190000 and
- * 20261201170000_mailbox_access_read_send, MCPE-3/MCPE-4):
+ * 20261201210000_mailbox_access_read_send, MCPE-3/MCPE-4):
  *
  *   personal -> company  only the person who connected it hands it to the
  *                        company (everyone can send until owner/admins change
