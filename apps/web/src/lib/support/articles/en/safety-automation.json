@@ -53,8 +53,8 @@
         "About a minute after a send is held, you get an email with Approve and Reject.",
         "Press one. MCPEmails opens the send. Sign in if asked.",
         "Check it, then press Approve & send or Reject to confirm.",
-        "For Slack: on Approvals, under Slack, paste the Slack incoming webhook URL and choose Connect.",
-        "How to get a webhook URL, on the same card, shows how to make one."
+        "For Slack: on Approvals, under Settings, choose Connect next to Slack channel. Paste the Slack incoming webhook URL and choose Connect.",
+        "How to get a webhook URL, under the field, shows how to make one."
       ],
       "body": [
         "Each link works once and expires with the send. Only sends from company mailboxes shared with everyone are posted to Slack, never from private ones or ones shared with chosen people."
@@ -73,7 +73,7 @@
       "keywords": "recipients hold many recipients bcc mass send newsletter approval fan-out identical message raise",
       "steps": [
         "Open Approvals.",
-        "Find Hold identical messages sent to more than N recipients in an hour.",
+        "Under Settings, find Hold one message to more than N recipients an hour.",
         "Enter a new number and choose Save. Only an owner or admin can change it."
       ],
       "body": [

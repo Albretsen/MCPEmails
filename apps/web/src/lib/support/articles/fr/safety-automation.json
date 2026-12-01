@@ -53,8 +53,8 @@
         "Environ une minute après qu’un envoi est retenu, vous recevez un e-mail avec Approve et Reject.",
         "Appuyez sur l’un des deux. MCPEmails ouvre l’envoi. Connectez-vous si on vous le demande.",
         "Vérifiez-le, puis appuyez sur Approuver et envoyer ou Rejeter pour confirmer.",
-        "Pour Slack : dans Approbations, sous Slack, collez l’URL du webhook entrant Slack et choisissez Connecter.",
-        "Obtenir une URL de webhook, sur la même carte, explique comment en créer une."
+        "Pour Slack : dans Approbations, sous Réglages, choisissez Connecter à côté de Canal Slack. Collez l’URL du webhook entrant Slack et choisissez Connecter.",
+        "Obtenir une URL de webhook, sous le champ, explique comment en créer une."
       ],
       "body": [
         "Chaque lien ne sert qu’une fois et expire avec l’envoi. Seuls les envois des boîtes d’entreprise partagées avec tout le monde sont publiés dans Slack, jamais ceux des boîtes privées ou partagées avec des personnes choisies."
@@ -73,7 +73,7 @@
       "keywords": "destinataires retenue nombreux destinataires cci envoi en masse newsletter approbation messages identiques augmenter",
       "steps": [
         "Ouvrez Approbations.",
-        "Repérez Retenir les messages identiques envoyés à plus de N destinataires en une heure.",
+        "Sous Réglages, repérez Retenir un message envoyé à plus de N destinataires par heure.",
         "Saisissez un nouveau nombre et choisissez Enregistrer. Seul un propriétaire ou un administrateur peut le modifier."
       ],
       "body": [
