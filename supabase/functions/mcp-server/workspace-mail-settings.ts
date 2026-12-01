@@ -165,6 +165,31 @@ function escapeHtml(text: string): string {
     .replace(/'/g, "&#39;");
 }
 
+/**
+ * The text of an HTML fragment with every tag left out, for "is anything
+ * visible here?" checks only (never for output). One pass over the
+ * characters: from a `<` to the next `>` is skipped, and a `<` with no `>`
+ * skips to the end, so no tag can survive by being split across a removal.
+ * With `keepImg`, an `<img` tag counts as content and is kept as a marker.
+ */
+function textWithoutTags(html: string, keepImg = false): string {
+  let out = "";
+  let i = 0;
+  while (i < html.length) {
+    const ch = html[i];
+    if (ch !== "<") {
+      out += ch;
+      i++;
+      continue;
+    }
+    const end = html.indexOf(">", i + 1);
+    if (keepImg && /^<img[\s>/]/i.test(html.slice(i, i + 5))) out += "\uFFFC";
+    if (end === -1) break;
+    i = end + 1;
+  }
+  return out.replace(/&nbsp;/g, " ");
+}
+
 const PLACEHOLDER_RE = /\{(name|title|phone|email)\}/gi;
 
 function personValue(person: SignaturePerson, key: string): string {
@@ -178,7 +203,7 @@ function personValue(person: SignaturePerson, key: string): string {
  * A line that also has literal text keeps it.
  */
 function lineOnlyPlaceholders(line: string, isHtml: boolean): boolean {
-  const stripped = (isHtml ? line.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ") : line)
+  const stripped = (isHtml ? textWithoutTags(line) : line)
     .replace(PLACEHOLDER_RE, "").trim();
   PLACEHOLDER_RE.lastIndex = 0;
   return stripped === "" && /\{(?:name|title|phone|email)\}/i.test(line);
@@ -240,7 +265,7 @@ export function hasOwnSignature(inbox: { signature_html?: string | null; signatu
   const html = (inbox.signature_html ?? "").trim();
   if (!html) return false;
   // The dashboard editor stores `<p></p>` for an untouched field.
-  return html.replace(/<(?!img\b)[^>]*>/gi, "").replace(/&nbsp;/g, " ").trim() !== "" || /<img[\s>]/i.test(html);
+  return textWithoutTags(html, true).trim() !== "";
 }
 
 /**
