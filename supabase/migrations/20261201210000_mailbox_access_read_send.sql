@@ -781,17 +781,23 @@ GRANT  EXECUTE ON FUNCTION public.make_inbox_personal(uuid, uuid, uuid) TO servi
 -- ------------------------------------------------------------
 DO $$
 DECLARE
+  v_def    text;
   v_values text[];
 BEGIN
+  SELECT pg_get_constraintdef(c.oid) INTO v_def
+    FROM pg_constraint c
+   WHERE c.conrelid = 'public.workspace_audit_events'::regclass
+     AND c.conname = 'workspace_audit_events_kind_check';
+  -- Two shapes exist: an IN list, (kind = ANY (ARRAY['a'::text, ...])), and
+  -- the array literal 20261201190000 writes, (kind = ANY ('{a,b}'::text[])).
+  IF v_def ~ '''\{' THEN
+    v_values := string_to_array(substring(v_def from '''\{([^}]*)\}'''), ',');
+  ELSE
+    v_values := ARRAY(SELECT (regexp_matches(COALESCE(v_def, ''), '''([a-z_]+)''', 'g'))[1]);
+  END IF;
   SELECT array_agg(DISTINCT v ORDER BY v) INTO v_values
-  FROM (
-    SELECT (regexp_matches(pg_get_constraintdef(c.oid), '''([a-z_]+)''', 'g'))[1] AS v
-    FROM   pg_constraint c
-    WHERE  c.conrelid = 'public.workspace_audit_events'::regclass
-      AND  c.conname = 'workspace_audit_events_kind_check'
-    UNION
-    SELECT unnest(ARRAY['inbox_access_changed', 'inbox_made_personal'])
-  ) s;
+    FROM unnest(v_values || ARRAY['inbox_access_changed', 'inbox_made_personal']) AS v
+   WHERE v ~ '^[a-z_]+$';
   ALTER TABLE public.workspace_audit_events DROP CONSTRAINT IF EXISTS workspace_audit_events_kind_check;
   EXECUTE format(
     'ALTER TABLE public.workspace_audit_events ADD CONSTRAINT workspace_audit_events_kind_check CHECK (kind = ANY (%L::text[]))',
