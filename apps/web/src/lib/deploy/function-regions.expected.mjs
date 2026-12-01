@@ -244,6 +244,7 @@ export const ROUTES = [
   ['app/api/inboxes/[id]/route.ts', 'iad1', '8', 'Google / Microsoft token revoke on delete'],
   ['app/api/inboxes/[id]/send-as/route.ts', 'arn1', '4-8', 'Resend (one verification mail on add / resend)'],
   ['app/api/inboxes/[id]/signature/image/route.ts', 'arn1', '4', '-'],
+  ['app/api/inboxes/[id]/access/route.ts', 'arn1', '6', '-'],
   ['app/api/inboxes/[id]/visibility/route.ts', 'arn1', '4', '-'],
   ['app/api/inboxes/app-password/route.ts', 'iad1', '~12', 'IMAP + SMTP login probes to the mail host'],
   ['app/api/inboxes/swap-parked/route.ts', 'arn1', '~15', '-'],

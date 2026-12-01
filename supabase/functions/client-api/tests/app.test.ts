@@ -597,7 +597,7 @@ Deno.test("GET /session: everything the app needs to boot, in one response", asy
     { id: WORKSPACE_ID, display_name: "Test Workspace", role: "owner", plan: "solo", web_client_enabled: true },
     { id: SECOND_WORKSPACE_ID, display_name: "Test Workspace", role: "viewer", plan: "free", web_client_enabled: false },
   ]);
-  assertEquals(body.inboxes, [{ ...inbox, status: "ok", status_reason: null }]);
+  assertEquals(body.inboxes, [{ ...inbox, status: "ok", status_reason: null, access: "send" }]);
   assertEquals(body.allowance, {
     plan: "free",
     used: 3,

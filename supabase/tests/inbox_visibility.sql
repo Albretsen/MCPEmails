@@ -263,7 +263,7 @@ SELECT is((SELECT count(*)::int FROM public.inboxes WHERE id = 'b1501111-0000-00
   0, '[M] cannot see the workspace owner''s private inbox');
 
 -- ------------------------------------------------------------
--- 6. Admin A and owner O: metadata of everything, rows only of what they can see
+-- 6. Admin A and owner O: company inboxes and their own, never another person's private one
 -- ------------------------------------------------------------
 SET LOCAL "request.jwt.claims" TO '{"sub":"b1500000-0000-0000-0000-0000000000a2","role":"authenticated"}';
 
@@ -272,12 +272,12 @@ SELECT is((SELECT array_agg(email_address ORDER BY email_address) FROM public.in
 SELECT is(
   (SELECT array_agg(email_address || ':' || visibility || ':' || can_access::text ORDER BY email_address)
      FROM public.workspace_inbox_directory('b150aaaa-0000-0000-0000-00000000000a')),
-  ARRAY['m@vis.invalid:private:false', 'o@vis.invalid:private:false', 'team@vis.invalid:company:true'],
-  '[admin] the directory lists every live inbox with visibility and access');
+  ARRAY['team@vis.invalid:company:true'],
+  '[admin] the directory lists company inboxes, never anyone''s private one (20261201220000)');
 SELECT is(
-  (SELECT owner_email FROM public.workspace_inbox_directory('b150aaaa-0000-0000-0000-00000000000a')
+  (SELECT count(*)::int FROM public.workspace_inbox_directory('b150aaaa-0000-0000-0000-00000000000a')
     WHERE email_address = 'm@vis.invalid'),
-  'vis-member@rls-test.invalid', '[admin] the directory names the owner person');
+  0, '[admin] not even the address of a member''s private inbox');
 SELECT is((SELECT count(*)::int FROM public.reminders), 1, '[admin] no reminders of a private inbox they cannot see');
 
 SET LOCAL "request.jwt.claims" TO '{"sub":"b1500000-0000-0000-0000-0000000000a1","role":"authenticated"}';
@@ -286,7 +286,7 @@ SELECT is((SELECT array_agg(email_address ORDER BY email_address) FROM public.in
 SELECT is((SELECT count(*)::int FROM public.inboxes WHERE id = 'b1501111-0000-0000-0000-000000000001'),
   0, '[owner] cannot read the member''s private inbox row (signature)');
 SELECT is((SELECT count(*)::int FROM public.workspace_inbox_directory('b150aaaa-0000-0000-0000-00000000000a')),
-  3, '[owner] the directory lists all three');
+  2, '[owner] the directory lists the company inbox and the owner''s own');
 
 -- ------------------------------------------------------------
 -- 7. Outsider X: nothing

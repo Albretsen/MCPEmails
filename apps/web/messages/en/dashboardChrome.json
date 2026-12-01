@@ -116,7 +116,11 @@
     "workspaceLeaveFailed": "Failed to leave the workspace.",
     "insufficientRole": "You do not have permission to connect an inbox in this workspace.",
     "ownershipTransferFailed": "Failed to hand over ownership.",
-    "memberRemovedWithMailboxes": "Member removed. {count, plural, one {Their personal mailbox went} other {Their # personal mailboxes went}} with them."
+    "memberRemovedWithMailboxes": "Member removed. {count, plural, one {Their personal mailbox went} other {Their # personal mailboxes went}} with them.",
+    "accessSaved": "Access saved.",
+    "accessSaveFailed": "Could not save access.",
+    "madePersonal": "Mailbox is now personal.",
+    "makePersonalFailed": "Could not make this mailbox personal."
   },
   "sidebar": {
     "planSuffix": "{plan} plan",

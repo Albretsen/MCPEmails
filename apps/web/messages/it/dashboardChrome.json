@@ -116,7 +116,11 @@
     "workspaceLeaveFailed": "Impossibile lasciare il workspace.",
     "insufficientRole": "Non hai i permessi per collegare una casella in questo workspace.",
     "ownershipTransferFailed": "Impossibile cedere la proprietà.",
-    "memberRemovedWithMailboxes": "Membro rimosso. {count, plural, one {La sua casella personale è andata} other {Le sue # caselle personali sono andate}} con questa persona."
+    "memberRemovedWithMailboxes": "Membro rimosso. {count, plural, one {La sua casella personale è andata} other {Le sue # caselle personali sono andate}} con questa persona.",
+    "accessSaved": "Accesso salvato.",
+    "accessSaveFailed": "Impossibile salvare l'accesso.",
+    "madePersonal": "La casella ora è personale.",
+    "makePersonalFailed": "Impossibile rendere personale questa casella."
   },
   "sidebar": {
     "planSuffix": "Piano {plan}",

@@ -246,6 +246,20 @@ ALTER TABLE public.inboxes
   ADD COLUMN IF NOT EXISTS owner_user_id          uuid REFERENCES public.users(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS visibility             text NOT NULL DEFAULT 'company'
                                                     CHECK (visibility IN ('private', 'company'));
+-- Per-mailbox access (20261201220000). Self-host keeps every mailbox open to
+-- every key: company-wide, everyone can send, no per-person rows.
+ALTER TABLE public.inboxes
+  ADD COLUMN IF NOT EXISTS everyone_access        text DEFAULT 'send'
+                                                    CHECK (everyone_access IS NULL OR everyone_access IN ('read', 'send'));
+CREATE TABLE IF NOT EXISTS public.inbox_access (
+  inbox_id    uuid NOT NULL REFERENCES public.inboxes(id) ON DELETE CASCADE,
+  user_id     uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  access      text NOT NULL CHECK (access IN ('read', 'send')),
+  granted_by  uuid REFERENCES public.users(id) ON DELETE SET NULL,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (inbox_id, user_id)
+);
 -- The rules for folder_overrides, as in the hosted migration 20261020230000:
 -- keys sent/drafts/trash/spam/archive, string values of 1 to 512 characters,
 -- never INBOX, never one folder for two roles.
@@ -2674,6 +2688,29 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO service_
 -- as p_user_id may reach; see the hosted migration for the contract. NULL user
 -- acts as the workspace owner.
 -- ============================================================
+CREATE OR REPLACE FUNCTION public.inbox_level_of(
+  p_visibility text,
+  p_owner_user_id uuid,
+  p_everyone_access text,
+  p_grant text,
+  p_user_id uuid
+)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+SET search_path = public
+AS $$
+  SELECT CASE
+           WHEN p_user_id IS NULL THEN NULL
+           WHEN p_visibility = 'private' THEN
+             CASE WHEN p_owner_user_id = p_user_id THEN 'send' END
+           WHEN p_visibility = 'company' THEN
+             COALESCE(p_grant, p_everyone_access)
+         END;
+$$;
+
+-- Hosted 20261201220000: adds send_restricted / send_inbox_ids when the user
+-- can only read some mailbox the key reaches.
 CREATE OR REPLACE FUNCTION public.credential_inbox_scope(
   p_workspace_id uuid,
   p_user_id uuid,
@@ -2685,9 +2722,12 @@ STABLE
 SET search_path = public
 AS $$
 DECLARE
-  v_user   uuid;
-  v_hidden uuid[];
-  v_ids    uuid[];
+  v_user      uuid;
+  v_hidden    uuid[];
+  v_readonly  uuid[];
+  v_ids       uuid[];
+  v_send      uuid[];
+  v_out       jsonb;
 BEGIN
   SELECT COALESCE(p_user_id, w.owner_id) INTO v_user
     FROM public.workspaces w WHERE w.id = p_workspace_id;
@@ -2697,23 +2737,35 @@ BEGIN
   ) THEN
     RETURN jsonb_build_object('restricted', true, 'inbox_ids', '[]'::jsonb);
   END IF;
-  v_hidden := ARRAY(
-    SELECT i.id FROM public.inboxes i
-     WHERE i.workspace_id = p_workspace_id
-       AND i.visibility = 'private'
-       AND i.owner_user_id IS DISTINCT FROM v_user
-  );
+  SELECT
+    COALESCE(array_agg(i.id) FILTER (WHERE public.inbox_level_of(i.visibility, i.owner_user_id, i.everyone_access, a.access, v_user) IS NULL), '{}'),
+    COALESCE(array_agg(i.id) FILTER (WHERE public.inbox_level_of(i.visibility, i.owner_user_id, i.everyone_access, a.access, v_user) = 'read'), '{}')
+    INTO v_hidden, v_readonly
+    FROM public.inboxes i
+    LEFT JOIN public.inbox_access a ON a.inbox_id = i.id AND a.user_id = v_user
+   WHERE i.workspace_id = p_workspace_id;
   IF cardinality(v_hidden) = 0 THEN
-    RETURN jsonb_build_object('restricted', false, 'inbox_ids', to_jsonb(p_inbox_ids));
-  END IF;
-  IF p_inbox_ids IS NOT NULL AND cardinality(p_inbox_ids) > 0 THEN
-    v_ids := ARRAY(SELECT x FROM unnest(p_inbox_ids) AS x WHERE NOT (x = ANY (v_hidden)));
+    v_out := jsonb_build_object('restricted', false, 'inbox_ids', to_jsonb(p_inbox_ids));
+    IF p_inbox_ids IS NOT NULL AND cardinality(p_inbox_ids) > 0 THEN
+      v_ids := p_inbox_ids;
+    ELSE
+      v_ids := ARRAY(SELECT i.id FROM public.inboxes i WHERE i.workspace_id = p_workspace_id ORDER BY i.id);
+    END IF;
   ELSE
-    v_ids := ARRAY(SELECT i.id FROM public.inboxes i
-                    WHERE i.workspace_id = p_workspace_id AND NOT (i.id = ANY (v_hidden))
-                    ORDER BY i.id);
+    IF p_inbox_ids IS NOT NULL AND cardinality(p_inbox_ids) > 0 THEN
+      v_ids := ARRAY(SELECT x FROM unnest(p_inbox_ids) AS x WHERE NOT (x = ANY (v_hidden)));
+    ELSE
+      v_ids := ARRAY(SELECT i.id FROM public.inboxes i
+                      WHERE i.workspace_id = p_workspace_id AND NOT (i.id = ANY (v_hidden))
+                      ORDER BY i.id);
+    END IF;
+    v_out := jsonb_build_object('restricted', true, 'inbox_ids', to_jsonb(v_ids));
   END IF;
-  RETURN jsonb_build_object('restricted', true, 'inbox_ids', to_jsonb(v_ids));
+  IF cardinality(v_readonly) > 0 THEN
+    v_send := ARRAY(SELECT x FROM unnest(v_ids) AS x WHERE NOT (x = ANY (v_readonly)));
+    v_out := v_out || jsonb_build_object('send_restricted', true, 'send_inbox_ids', to_jsonb(v_send));
+  END IF;
+  RETURN v_out;
 END;
 $$;
 

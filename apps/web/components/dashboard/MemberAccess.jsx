@@ -4,16 +4,20 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Btn } from '../Primitives';
 import {
+  accessDraft,
+  accessPayload,
   companyMailboxes,
   myReach,
   ownershipCandidates,
+  personalTotal,
   reachForMember,
   whoCanReach,
+  withEveryone,
 } from './member-access.mjs';
 
 /**
- * Members page: who can reach which mailbox (MCPE-5) and handing over
- * ownership (MCPE-6). Pure presentation over member-access.mjs.
+ * Members page: who can reach which mailbox and how (MCPE-3, MCPE-5), and
+ * handing over ownership (MCPE-6). Presentation over member-access.mjs.
  */
 
 const RICH = { b: (chunks) => <strong>{chunks}</strong> };
@@ -96,8 +100,8 @@ const note = { margin: '10px 0 0', fontSize: 12.5, color: 'var(--fg-3)', lineHei
 /** Plain words for each role, shown where roles are picked. */
 export function RolesGuide() {
   const t = useTranslations('dashboard');
-  const roles = ['owner', 'admin', 'member', 'viewer'];
-  const label = { owner: 'roleOwner', admin: 'roleAdmin', member: 'roleMember', viewer: 'roleViewer' };
+  const roles = ['owner', 'admin', 'member'];
+  const label = { owner: 'roleOwner', admin: 'roleAdmin', member: 'roleMember' };
   return (
     <div className="card" style={{ marginBottom: 16 }} data-testid="roles-guide">
       <div className="card-h">
@@ -119,29 +123,28 @@ export function RolesGuide() {
 }
 
 /** The "Can reach" cell in the member table (owners and admins). */
-export function ReachCell({ member, inboxes, hiddenInboxes, onOpen }) {
+export function ReachCell({ member, mailboxAccess, personalCounts, onOpen }) {
   const t = useTranslations('dashboard');
-  const reach = reachForMember(member, inboxes, hiddenInboxes);
+  const reach = reachForMember(member, mailboxAccess, personalCounts);
   return (
     <button
       type="button"
       className="link-btn"
       onClick={() => onOpen(member)}
       aria-label={t('members.access.reachOfAria', { name: nameOf(member) })}
-      style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', textAlign: 'left', color: 'var(--fg-1)', font: 'inherit', display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, minWidth: 150 }}
+      style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', textAlign: 'left', color: 'var(--fg-1)', font: 'inherit', minWidth: 150 }}
     >
       <span style={{ fontSize: 13, textDecoration: 'underline', textDecorationColor: 'var(--border-2, var(--border-1))', textUnderlineOffset: 3 }}>
         {t('members.access.reachSummary', { company: reach.company.length, personal: reach.personalCount })}
       </span>
-      <AccessBadge access={reach.access} />
     </button>
   );
 }
 
 /** "What can Kari reach?" */
-export function MemberReachDialog({ member, inboxes, hiddenInboxes, currentUserId, onClose }) {
+export function MemberReachDialog({ member, mailboxAccess, personalCounts, currentUserId, onClose }) {
   const t = useTranslations('dashboard');
-  const reach = reachForMember(member, inboxes, hiddenInboxes);
+  const reach = reachForMember(member, mailboxAccess, personalCounts);
   const name = nameOf(member);
   const isMe = Boolean(currentUserId) && member?.userId === currentUserId;
   return (
@@ -173,49 +176,161 @@ export function MemberReachDialog({ member, inboxes, hiddenInboxes, currentUserI
   );
 }
 
-/** "Who can send from support@?" */
-export function MailboxReachDialog({ mailbox, members, onClose }) {
+const selectStyle = {
+  width: 'auto',
+  height: 'auto',
+  padding: '6px 28px 6px 10px',
+  border: '1px solid var(--border-1)',
+  borderRadius: 8,
+  fontSize: 13,
+  background: 'var(--bg-input, var(--bg-card))',
+  color: 'var(--fg-1)',
+};
+const errorStyle = { marginTop: 10, fontSize: 13, color: 'var(--red-600, #dc2626)' };
+
+const SHARED_OPTIONS = [
+  { value: '', key: 'sharedChosen' },
+  { value: 'read', key: 'sharedRead' },
+  { value: 'send', key: 'sharedSend' },
+];
+
+/**
+ * Owner/admin: who can read and who can send from one company mailbox
+ * (MCPE-3). Save sends only the changed rows to PUT /api/inboxes/[id]/access
+ * through `onSave(mailbox, body)`. Advanced: hand it to one member as a
+ * personal mailbox (`onMakePersonal(mailbox, userId)`).
+ */
+export function MailboxAccessDialog({ mailbox, members, currentUserId, onSave, onMakePersonal, onClose }) {
   const t = useTranslations('dashboard');
-  const who = whoCanReach(members);
-  const people = (list) => (
-    <ul style={listStyle}>
-      {list.map((m) => (
-        <li key={m.userId} style={rowStyle}>
-          <span>
-            {nameOf(m)}
-            {m.displayName && <span style={{ marginLeft: 6, fontSize: 12, color: 'var(--fg-3)' }}>{m.email}</span>}
-          </span>
-          <span style={{ fontSize: 12, color: 'var(--fg-3)' }}>{t(`members.role${m.role[0].toUpperCase()}${m.role.slice(1)}`)}</span>
-        </li>
-      ))}
-    </ul>
-  );
+  const [draft, setDraft] = useState(() => accessDraft(mailbox, members));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [newOwner, setNewOwner] = useState('');
+  const body = accessPayload(mailbox, draft);
+  const people = [...(members ?? [])].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  const meLacksAccess = Boolean(currentUserId) && people.some((m) => m.userId === currentUserId) && !draft.levels[currentUserId];
+
+  const setLevel = (userId, level) => setDraft((d) => ({ ...d, levels: { ...d.levels, [userId]: level || null } }));
+
+  const run = async (fn) => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+      onClose();
+    } catch (err) {
+      setError(err?.message || t('members.access.saveFailed'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
-    <Dialog id="mailbox-reach-title" title={t('members.access.mailboxTitle', { mailbox: mailbox.email })} onClose={onClose}>
-      <div style={subHeading}>{t('members.access.canSendHeading', { count: who.send.length })}</div>
-      {who.send.length ? people(who.send) : <p style={{ margin: 0, fontSize: 13.5, color: 'var(--fg-3)' }}>{t('members.access.nobody')}</p>}
-      <div style={{ ...subHeading, marginTop: 14 }}>{t('members.access.canReadHeading', { count: who.read.length })}</div>
-      {who.read.length ? people(who.read) : <p style={{ margin: 0, fontSize: 13.5, color: 'var(--fg-3)' }}>{t('members.access.nobody')}</p>}
+    <Dialog id="mailbox-access-title" title={t('members.access.mailboxTitle', { mailbox: mailbox.email })} onClose={() => { if (!busy) onClose(); }} width={520}>
+      <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, fontSize: 13.5, color: 'var(--fg-1)' }}>
+        <span style={{ fontWeight: 600 }}>{t('members.access.sharedWith')}</span>
+        <select
+          className="input"
+          aria-label={t('members.access.sharedWith')}
+          value={draft.everyone ?? ''}
+          disabled={busy}
+          onChange={(e) => setDraft((d) => withEveryone(d, e.target.value || null))}
+          style={selectStyle}
+        >
+          {SHARED_OPTIONS.map((o) => (
+            <option key={o.key} value={o.value}>{t(`members.access.${o.key}`)}</option>
+          ))}
+        </select>
+      </label>
+
+      <div style={{ ...subHeading, marginTop: 14 }}>{t('members.access.peopleHeading')}</div>
+      <ul style={listStyle}>
+        {people.map((m) => (
+          <li key={m.userId} style={rowStyle}>
+            <span>
+              {nameOf(m)}
+              {m.displayName && <span style={{ marginLeft: 6, fontSize: 12, color: 'var(--fg-3)' }}>{m.email}</span>}
+            </span>
+            <select
+              className="input"
+              aria-label={t('members.access.levelFor', { name: nameOf(m) })}
+              value={draft.levels[m.userId] ?? ''}
+              disabled={busy}
+              onChange={(e) => setLevel(m.userId, e.target.value)}
+              style={selectStyle}
+            >
+              {draft.everyone === null && <option value="">{t('members.access.levelNone')}</option>}
+              <option value="read">{t('members.access.levelRead')}</option>
+              <option value="send">{t('members.access.levelSend')}</option>
+            </select>
+          </li>
+        ))}
+      </ul>
+      {meLacksAccess && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10, flexWrap: 'wrap' }}>
+          <Btn variant="secondary" size="sm" disabled={busy} onClick={() => setLevel(currentUserId, 'send')}>
+            {t('members.access.addMe')}
+          </Btn>
+          <span style={{ fontSize: 12.5, color: 'var(--fg-3)' }}>{t('members.access.addMeNote')}</span>
+        </div>
+      )}
       <p style={note}>{t('members.access.companyNote')}</p>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}>
-        <Btn variant="secondary" onClick={onClose}>{t('members.access.close')}</Btn>
+      {error && <div role="alert" style={errorStyle}>{error}</div>}
+      <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
+        <Btn variant="secondary" onClick={onClose} disabled={busy}>{t('members.cancel')}</Btn>
+        <Btn variant="primary" disabled={busy || !body} onClick={() => run(() => onSave(mailbox, body))}>
+          {busy ? t('members.access.saving') : t('members.access.save')}
+        </Btn>
       </div>
+
+      {onMakePersonal && (
+        <details style={{ marginTop: 14, fontSize: 13.5 }}>
+          <summary style={{ cursor: 'pointer', color: 'var(--fg-2)' }}>{t('members.access.advanced')}</summary>
+          <div style={{ marginTop: 10 }}>
+            <div style={{ fontWeight: 600, color: 'var(--fg-1)' }}>{t('members.access.makePersonalTitle')}</div>
+            <p style={{ margin: '4px 0 8px', fontSize: 12.5, color: 'var(--fg-3)', lineHeight: 1.55 }}>{t('members.access.makePersonalNote')}</p>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+              <select
+                className="input"
+                aria-label={t('members.access.makePersonalSelect')}
+                value={newOwner}
+                disabled={busy}
+                onChange={(e) => setNewOwner(e.target.value)}
+                style={{ ...selectStyle, minWidth: 200 }}
+              >
+                <option value="">{t('members.access.makePersonalPlaceholder')}</option>
+                {people.map((m) => (
+                  <option key={m.userId} value={m.userId}>{nameOf(m)}</option>
+                ))}
+              </select>
+              <Btn variant="secondary" disabled={busy || !newOwner} onClick={() => run(() => onMakePersonal(mailbox, newOwner))}>
+                {t('members.access.makePersonalButton')}
+              </Btn>
+            </div>
+          </div>
+        </details>
+      )}
     </Dialog>
   );
 }
 
+function sharedLabel(mailbox, t) {
+  if (mailbox.everyoneAccess === 'send') return t('members.access.sharedSend');
+  if (mailbox.everyoneAccess === 'read') return t('members.access.sharedRead');
+  return t('members.access.sharedChosen');
+}
+
 /** Owners and admins: every company mailbox and who can use it. */
-export function CompanyMailboxesCard({ inboxes, hiddenInboxes, members, onOpenMailbox }) {
+export function CompanyMailboxesCard({ mailboxAccess, personalCounts, members, onOpenMailbox }) {
   const t = useTranslations('dashboard');
-  const mailboxes = companyMailboxes(inboxes);
-  const who = whoCanReach(members);
-  const personalTotal = (inboxes ?? []).filter((i) => i.visibility === 'private').length + (hiddenInboxes ?? []).length;
+  const mailboxes = companyMailboxes(mailboxAccess);
   return (
     <div className="card" style={{ marginBottom: 16 }} data-testid="company-mailboxes">
       <div className="card-h">
         <div>
           <div className="title">{t('members.access.companyTitle')}</div>
-          <div className="sub">{t('members.access.companySub', { personal: personalTotal })}</div>
+          <div className="sub">{t('members.access.companySub', { personal: personalTotal(personalCounts) })}</div>
         </div>
       </div>
       {mailboxes.length === 0 ? (
@@ -226,25 +341,30 @@ export function CompanyMailboxesCard({ inboxes, hiddenInboxes, members, onOpenMa
             <thead>
               <tr>
                 <th>{t('members.access.colMailbox')}</th>
+                <th>{t('members.access.sharedWith')}</th>
                 <th>{t('members.access.colWho')}</th>
               </tr>
             </thead>
             <tbody>
-              {mailboxes.map((m) => (
-                <tr key={m.id}>
-                  <td style={{ fontWeight: 500, color: 'var(--fg-1)' }}>{m.email}</td>
-                  <td>
-                    <button
-                      type="button"
-                      onClick={() => onOpenMailbox(m)}
-                      aria-label={t('members.access.whoAria', { mailbox: m.email })}
-                      style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit', color: 'var(--fg-1)', textDecoration: 'underline', textDecorationColor: 'var(--border-2, var(--border-1))', textUnderlineOffset: 3, fontSize: 13 }}
-                    >
-                      {t('members.access.whoSummary', { send: who.send.length, read: who.read.length })}
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {mailboxes.map((m) => {
+                const who = whoCanReach(m, members);
+                return (
+                  <tr key={m.id} data-mailbox={m.id}>
+                    <td style={{ fontWeight: 500, color: 'var(--fg-1)' }}>{m.email}</td>
+                    <td style={{ fontSize: 13, color: 'var(--fg-2)' }}>{sharedLabel(m, t)}</td>
+                    <td>
+                      <button
+                        type="button"
+                        onClick={() => onOpenMailbox(m)}
+                        aria-label={t('members.access.whoAria', { mailbox: m.email })}
+                        style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit', color: 'var(--fg-1)', textDecoration: 'underline', textDecorationColor: 'var(--border-2, var(--border-1))', textUnderlineOffset: 3, fontSize: 13 }}
+                      >
+                        {t('members.access.whoSummary', { send: who.send.length, read: who.read.length })}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -253,10 +373,10 @@ export function CompanyMailboxesCard({ inboxes, hiddenInboxes, members, onOpenMa
   );
 }
 
-/** Members and viewers: exactly what is theirs and what is shared with them. */
-export function MyAccessCard({ currentUserId, role, inboxes }) {
+/** Members: exactly what is theirs and what is shared with them, at their level. */
+export function MyAccessCard({ currentUserId, inboxes, myInboxAccess }) {
   const t = useTranslations('dashboard');
-  const mine = myReach(currentUserId, role, inboxes);
+  const mine = myReach(currentUserId, inboxes, myInboxAccess);
   const section = (heading, list, empty) => (
     <>
       <div style={subHeading}>{heading}</div>

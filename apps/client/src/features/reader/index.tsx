@@ -51,7 +51,7 @@ import { sanitizeEmailHtml } from "../../lib/sanitize-email-html";
 import { useAssistantStore } from "../../state/assistant-store";
 import { useComposeStore } from "../../state/compose-store";
 import { conversationOf, selectExpanded, selectFocused, useThreadStore } from "../../state/conversation-store";
-import { READ_ONLY_EXPLANATION, canWrite, useCanWrite } from "../../state/permissions";
+import { READ_ONLY_EXPLANATION, READ_ONLY_LABEL, canWrite, useRefusal } from "../../state/permissions";
 import { getVisibleKeys, useSelectionStore } from "../../state/selection-store";
 import { showToast } from "../../state/toast-store";
 import { useUiStore } from "../../state/ui-store";
@@ -111,8 +111,9 @@ export function ReaderPane() {
   const handled = useRef<{ key: MessageKey | null; seen: Set<MessageKey> }>({ key: null, seen: new Set() });
   useEffect(() => {
     if (handled.current.key !== key) handled.current = { key, seen: new Set() };
-    // A read-only member reads without changing the flag: the server would refuse it.
-    if (!key || !canWrite()) return;
+    // Read-only access (the workspace, or this mailbox) reads without changing
+    // the flag: the server would refuse it.
+    if (!key || !canWrite(key)) return;
     const seen = handled.current.seen;
     const unread: MessageKey[] = [];
     for (const m of messages) {
@@ -250,23 +251,24 @@ interface ToolProps {
   text?: boolean;
   onClick: () => void;
   expanded?: boolean;
-  /** Read-only workspace member: shown, disabled, with the explanation. */
-  readOnly?: boolean;
+  /** Why it is not allowed (read-only workspace, or a mailbox shared as "can
+   *  read"): shown, disabled, with this explanation. */
+  refusal?: string;
 }
 
-function Tool({ label, hint, shortcut, icon, text, onClick, expanded, readOnly }: ToolProps) {
-  if (readOnly) {
+function Tool({ label, hint, shortcut, icon, text, onClick, expanded, refusal }: ToolProps) {
+  if (refusal) {
     // Disabled rather than hidden, so the toolbar keeps its shape and says why.
     if (text) {
       return (
-        <Button variant="ghost" className={s.barButton} title={READ_ONLY_EXPLANATION} disabled>
+        <Button variant="ghost" className={s.barButton} title={refusal} disabled>
           {icon}
           {label}
         </Button>
       );
     }
     return (
-      <IconButton label={label} title={READ_ONLY_EXPLANATION} className={s.tool} disabled>
+      <IconButton label={label} title={refusal} className={s.tool} disabled>
         {icon}
       </IconButton>
     );
@@ -310,7 +312,11 @@ function Toolbar({ messageKey, replyKey, labels, phone }: ToolbarProps) {
   const currentFolder = useSelectionStore((x) => folderRefId(x.folder));
   const { folders } = useFolders(scope);
   const actions = useMailActions();
-  const readOnly = !useCanWrite();
+  // Everything here is a send-level op on the open message's mailbox.
+  const refusal = useRefusal(messageKey);
+  const readOnly = refusal != null;
+  // A mailbox shared as "can read" (not the whole workspace) says so here.
+  const mailboxReadOnly = readOnly && refusal !== READ_ONLY_EXPLANATION;
   // Read when an action runs, not when the toolbar renders: the conversation
   // may have grown since.
   const all = () => conversationKeys(messageKey);
@@ -332,15 +338,20 @@ function Toolbar({ messageKey, replyKey, labels, phone }: ToolbarProps) {
     <div
       className={cx(s.bar, phone && s.actions)}
       role="toolbar"
-      aria-label={readOnly ? `Email actions. ${READ_ONLY_EXPLANATION}` : "Email actions"}
+      aria-label={readOnly ? `Email actions. ${refusal}` : "Email actions"}
     >
-      <Tool readOnly={readOnly} label="Reply" hint="R" shortcut="R" text={labels} icon={<Reply size={15} aria-hidden="true" />} onClick={() => actions.startReply(replyKey, "reply")} />
-      <Tool readOnly={readOnly} label="Reply all" hint="A" shortcut="A" icon={<ReplyAll size={15} aria-hidden="true" />} onClick={() => actions.startReply(replyKey, "reply_all")} />
-      <Tool readOnly={readOnly} label="Forward" hint="F" shortcut="F" text={labels} icon={<Forward size={15} aria-hidden="true" />} onClick={() => actions.startReply(replyKey, "forward")} />
+      {mailboxReadOnly ? (
+        <span className={s.readOnlyBadge} title={refusal} data-mailbox-read-only="">
+          {READ_ONLY_LABEL}
+        </span>
+      ) : null}
+      <Tool refusal={refusal} label="Reply" hint="R" shortcut="R" text={labels} icon={<Reply size={15} aria-hidden="true" />} onClick={() => actions.startReply(replyKey, "reply")} />
+      <Tool refusal={refusal} label="Reply all" hint="A" shortcut="A" icon={<ReplyAll size={15} aria-hidden="true" />} onClick={() => actions.startReply(replyKey, "reply_all")} />
+      <Tool refusal={refusal} label="Forward" hint="F" shortcut="F" text={labels} icon={<Forward size={15} aria-hidden="true" />} onClick={() => actions.startReply(replyKey, "forward")} />
       {phone ? null : <span className={s.divider} aria-hidden="true" />}
-      <Tool readOnly={readOnly} label="Archive" hint="E" shortcut="E" icon={<Archive size={15} aria-hidden="true" />} onClick={() => void actions.archive(all())} />
+      <Tool refusal={refusal} label="Archive" hint="E" shortcut="E" icon={<Archive size={15} aria-hidden="true" />} onClick={() => void actions.archive(all())} />
       <Tool
-        readOnly={readOnly}
+        refusal={refusal}
         label="Move to folder"
         hint="V"
         shortcut="V"
@@ -348,8 +359,8 @@ function Toolbar({ messageKey, replyKey, labels, phone }: ToolbarProps) {
         expanded={moveOpen}
         onClick={() => useUiStore.getState().toggleMenu("move")}
       />
-      <Tool readOnly={readOnly} label="Delete" hint="#" shortcut="#" icon={<Trash2 size={15} aria-hidden="true" />} onClick={() => void actions.trash(all())} />
-      <Tool readOnly={readOnly} label="Mark unread" hint="U" shortcut="U" icon={<MailOpen size={15} aria-hidden="true" />} onClick={() => void actions.markRead(all(), false)} />
+      <Tool refusal={refusal} label="Delete" hint="#" shortcut="#" icon={<Trash2 size={15} aria-hidden="true" />} onClick={() => void actions.trash(all())} />
+      <Tool refusal={refusal} label="Mark unread" hint="U" shortcut="U" icon={<MailOpen size={15} aria-hidden="true" />} onClick={() => void actions.markRead(all(), false)} />
       <Menu open={moveOpen && !readOnly} onClose={closeMenu} label="Move to" className={s.moveMenu}>
         <MenuLabel>Move to</MenuLabel>
         {targets.map((t) => (
@@ -373,7 +384,7 @@ function Toolbar({ messageKey, replyKey, labels, phone }: ToolbarProps) {
 
 function ScheduledToolbar({ messageKey, phone }: { messageKey: MessageKey; phone: boolean }) {
   const actions = useMailActions();
-  const readOnly = !useCanWrite();
+  const refusal = useRefusal(messageKey);
   const cancel = () => {
     const { inbox_id, id } = parseKey(messageKey);
     useSelectionStore.getState().select(null);
@@ -381,7 +392,7 @@ function ScheduledToolbar({ messageKey, phone }: { messageKey: MessageKey; phone
   };
   return (
     <div className={cx(s.bar, phone && s.actions)} role="toolbar" aria-label="Scheduled send actions">
-      <Button variant="ghost" className={s.barButton} title={readOnly ? READ_ONLY_EXPLANATION : undefined} disabled={readOnly} onClick={cancel}>
+      <Button variant="ghost" className={s.barButton} title={refusal} disabled={refusal != null} onClick={cancel}>
         <CalendarX size={15} aria-hidden="true" />
         Cancel send
       </Button>

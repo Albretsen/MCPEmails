@@ -21,10 +21,14 @@ export const AUDIT_EVENT_KINDS = [
   'recipient_rule_changed',
   'approval_window_changed',
   'ownership_transferred',
+  'inbox_access_changed',
+  'inbox_made_personal',
   'fanout_limit_changed',
   'approval_decided',
   'slack_approvals_changed',
 ];
+
+const INBOX_KINDS = ['inbox_visibility_changed', 'inbox_access_changed', 'inbox_made_personal'];
 
 /** "Name (email)", the email alone, or a former member. */
 export function personLabel(person, t) {
@@ -36,7 +40,7 @@ export function personLabel(person, t) {
 /** The target of an event, in words. */
 export function eventTargetLabel(event, t) {
   const d = event?.details ?? {};
-  if (event?.kind === 'inbox_visibility_changed') return typeof d.inbox === 'string' ? d.inbox : '';
+  if (INBOX_KINDS.includes(event?.kind)) return typeof d.inbox === 'string' ? d.inbox : '';
   if (event?.kind === 'recipient_rule_changed') {
     if (!Array.isArray(d.to) || d.to.length === 0) return t('security.events.anyRecipient');
     const more = typeof d.to_more === 'number' && d.to_more > 0 ? ` +${d.to_more}` : '';

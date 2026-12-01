@@ -165,7 +165,13 @@ export interface Inbox {
   /** null when `status` is "ok". "sender_identity": mail WORKS, only the
    *  send-as list needs a reconnect. */
   status_reason?: InboxStatusReason | null;
+  /** `/session` only. "read": read, search and drafts, but every send-level
+   *  op answers 403 `mailbox_read_only`. Absent from an older server: treat
+   *  as "send". Read it through state/permissions, never directly. */
+  access?: InboxAccess;
 }
+
+export type InboxAccess = "read" | "send";
 
 export type InboxHealthStatus = "ok" | "reconnect_required" | "error";
 export type InboxStatusReason = "password_refused" | "access_revoked" | "sender_identity" | "no_mailbox" | "unavailable";

@@ -116,7 +116,11 @@
     "workspaceLeaveFailed": "Impossible de quitter l'espace de travail.",
     "insufficientRole": "Vous n'avez pas l'autorisation de connecter une boîte mail dans cet espace de travail.",
     "ownershipTransferFailed": "Impossible de transférer la propriété.",
-    "memberRemovedWithMailboxes": "Membre retiré. {count, plural, one {Sa boîte personnelle est partie} other {Ses # boîtes personnelles sont parties}} avec cette personne."
+    "memberRemovedWithMailboxes": "Membre retiré. {count, plural, one {Sa boîte personnelle est partie} other {Ses # boîtes personnelles sont parties}} avec cette personne.",
+    "accessSaved": "Accès enregistré.",
+    "accessSaveFailed": "Impossible d'enregistrer l'accès.",
+    "madePersonal": "La boîte est maintenant personnelle.",
+    "makePersonalFailed": "Impossible de rendre cette boîte personnelle."
   },
   "sidebar": {
     "planSuffix": "formule {plan}",

@@ -16,7 +16,15 @@ import { supabaseStore } from "../store.ts";
 import { HOST_CONCURRENCY, PROVIDER_CONCURRENCY } from "../push/dispatch.ts";
 import { runSends, type WebhookDeps } from "../webhooks/deliver.ts";
 import { supabaseWebhookStore } from "../webhooks/store.ts";
-import { keyInboxIds, NO_INBOX_ID, parseCredentialScope, scopeAllows, scopeFromAcl } from "../visibility.ts";
+import {
+  keyInboxIds,
+  keySendInboxIds,
+  NO_INBOX_ID,
+  parseCredentialScope,
+  scopeAccess,
+  scopeAllows,
+  scopeFromAcl,
+} from "../visibility.ts";
 import {
   fakeSeam,
   fakeStore,
@@ -256,20 +264,50 @@ Deno.test("an assistant tool call naming a hidden inbox never reaches the execut
 
 Deno.test("scopeFromAcl: company for all, private for its owner, ownerless private for nobody", () => {
   const acl = [
-    { id: PRIVATE_A, visibility: "private", owner_user_id: USER_ID },
-    { id: PRIVATE_B, visibility: "private", owner_user_id: OTHER_USER_ID },
-    { id: COMPANY, visibility: "company", owner_user_id: USER_ID },
-    { id: "d0000000-0000-4000-8000-00000000000d", visibility: "private", owner_user_id: null },
+    { id: PRIVATE_A, visibility: "private", owner_user_id: USER_ID, everyone_access: null, inbox_access: [] },
+    { id: PRIVATE_B, visibility: "private", owner_user_id: OTHER_USER_ID, everyone_access: null, inbox_access: [] },
+    { id: COMPANY, visibility: "company", owner_user_id: USER_ID, everyone_access: "send", inbox_access: [] },
+    { id: "d0000000-0000-4000-8000-00000000000d", visibility: "private", owner_user_id: null, everyone_access: null, inbox_access: [] },
   ];
   assertEquals(scopeFromAcl(acl, OTHER_USER_ID), { restricted: true, ids: [PRIVATE_B, COMPANY] });
   assertEquals(scopeFromAcl(acl.slice(0, 1).concat(acl[2]), USER_ID), { restricted: false });
   assertEquals(scopeFromAcl([{ id: COMPANY }], USER_ID), null, "no ACL columns: no guess");
+  assertEquals(
+    scopeFromAcl([{ id: COMPANY, visibility: "company", owner_user_id: USER_ID }], USER_ID),
+    null,
+    "a company row without the access columns (20261201220000): no guess",
+  );
+  // "Kari can read support@ but cannot send" (MCPE-3).
+  const kari = [
+    { id: COMPANY, visibility: "company", owner_user_id: USER_ID, everyone_access: "send", inbox_access: [{ user_id: OTHER_USER_ID, access: "read" }] },
+    { id: PRIVATE_B, visibility: "private", owner_user_id: OTHER_USER_ID, everyone_access: null, inbox_access: [] },
+  ];
+  const scope = scopeFromAcl(kari, OTHER_USER_ID)!;
+  assertEquals(scope, { restricted: false, send: [PRIVATE_B] });
+  assertEquals(keySendInboxIds(scope), [PRIVATE_B]);
+  assertEquals(scopeAccess(scope, COMPANY), "read");
+  assertEquals(scopeAccess(scope, PRIVATE_B), "send");
+  assertEquals(scopeFromAcl(kari, USER_ID), { restricted: true, ids: [COMPANY] }, "the everyone level for others");
+  // Chosen people: no everyone level, no row = no access.
+  const chosen = [{ id: COMPANY, visibility: "company", owner_user_id: USER_ID, everyone_access: null, inbox_access: [] }];
+  assertEquals(scopeFromAcl(chosen, OTHER_USER_ID), { restricted: true, ids: [] });
+  assertEquals(keySendInboxIds({ restricted: false }), null);
+  assertEquals(keySendInboxIds({ restricted: true, ids: [COMPANY], send: [] }), [NO_INBOX_ID]);
   assertEquals(keyInboxIds({ restricted: false }), null);
   assertEquals(keyInboxIds({ restricted: true, ids: [] }), [NO_INBOX_ID]);
 });
 
 Deno.test("parseCredentialScope: anything unexpected reaches nothing", () => {
   assertEquals(parseCredentialScope({ restricted: false, inbox_ids: null }), { restricted: false });
+  assertEquals(
+    parseCredentialScope({ restricted: true, inbox_ids: [COMPANY], send_restricted: true, send_inbox_ids: [] }),
+    { restricted: true, ids: [COMPANY], send: [] },
+  );
+  assertEquals(
+    parseCredentialScope({ restricted: false, inbox_ids: null, send_restricted: true, send_inbox_ids: "x" }),
+    { restricted: false, send: [] },
+    "a promised but unreadable send list sends from nothing",
+  );
   assertEquals(parseCredentialScope({ restricted: true, inbox_ids: [COMPANY.toUpperCase(), "nope"] }), {
     restricted: true,
     ids: [COMPANY],
@@ -326,9 +364,9 @@ Deno.test("store.memberships: B's load keeps only B's inboxes and carries B's sc
         api_keys: [keyRow()],
         inboxes: ALL.map((id) => row(id)),
         inbox_acl: [
-          { id: PRIVATE_A, workspace_id: WORKSPACE_ID, visibility: "private", owner_user_id: USER_ID },
-          { id: PRIVATE_B, workspace_id: WORKSPACE_ID, visibility: "private", owner_user_id: OTHER_USER_ID },
-          { id: COMPANY, workspace_id: WORKSPACE_ID, visibility: "company", owner_user_id: USER_ID },
+          { id: PRIVATE_A, workspace_id: WORKSPACE_ID, visibility: "private", owner_user_id: USER_ID, everyone_access: null, inbox_access: [] },
+          { id: PRIVATE_B, workspace_id: WORKSPACE_ID, visibility: "private", owner_user_id: OTHER_USER_ID, everyone_access: null, inbox_access: [] },
+          { id: COMPANY, workspace_id: WORKSPACE_ID, visibility: "company", owner_user_id: USER_ID, everyone_access: "send", inbox_access: [] },
         ],
       },
     }],
@@ -390,7 +428,7 @@ Deno.test("push store: recipients are cut to who may see the inbox; a failed rea
   const both = [recipient(USER_ID), recipient(OTHER_USER_ID)];
   const db = fakeDb([
     { data: both, error: null },
-    { data: { visibility: "private", owner_user_id: OTHER_USER_ID }, error: null },
+    { data: [OTHER_USER_ID], error: null },
     { data: both, error: null },
     { data: null, error: { code: "42703" } },
   ]);

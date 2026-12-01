@@ -39,13 +39,14 @@ import { InvitePanel, OverviewReferral, BillingReferralCredit, BillingReferralCo
 import { InvoiceEmailSection } from './InvoiceEmailSection';
 import {
   CompanyMailboxesCard,
-  MailboxReachDialog,
+  MailboxAccessDialog,
   MemberReachDialog,
   MyAccessCard,
   OwnershipCard,
   ReachCell,
   RolesGuide,
 } from './MemberAccess';
+import { companyMailboxes } from './member-access.mjs';
 import { WebhooksPanel } from './WebhooksPanel';
 import { FirstWeekChecklist } from './FirstWeekChecklist';
 import { HeardAboutCard } from './HeardAboutCard';
@@ -1728,7 +1729,7 @@ export function reconnectSupportHref(erroredInboxes) {
   return supportContactHref(providers.length === 1 ? providers[0] : null, null);
 }
 
-export function InboxesPage({ inboxes, planLimits, stripePrices = null, businessShaped = false, onConnect, onRemove, onSwapParked, onReconnect, onCheck, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, userRole, onGoToKeys, onContactSupport = null, hiddenInboxes = [], currentUserId = null, showVisibilityControl = false, multiMember = false, onVisibilityChanged = null }) {
+export function InboxesPage({ inboxes, planLimits, stripePrices = null, businessShaped = false, onConnect, onRemove, onSwapParked, onReconnect, onCheck, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, userRole, onGoToKeys, onContactSupport = null, hiddenInboxes = [], currentUserId = null, myInboxAccess = {}, showVisibilityControl = false, multiMember = false, onVisibilityChanged = null }) {
   // The analytics window this plan buys. Every per-inbox call count on this
   // page is scoped to it server-side, so the label has to quote the same
   // number or the column silently means something different per plan.
@@ -1790,9 +1791,13 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
   const viewerNote = t('inboxes.viewerActionsNote');
   // Who can use each mailbox, at a glance (Business or a shared workspace;
   // a one-person workspace has nobody to hide a mailbox from).
+  // A company mailbox you can only read (and draft in) says so (MCPE-3).
   const visibilityBadge = (ib) => (showVisibilityControl || multiMember) && (ib.visibility === 'private' || ib.visibility === 'company') ? (
     <span style={{ marginLeft: 8, verticalAlign: 'middle' }} data-visibility={ib.visibility}>
       <Badge tone="neutral">{ib.visibility === 'private' ? t('inboxes.visibility.private') : t('inboxes.visibility.company')}</Badge>
+      {ib.visibility === 'company' && myInboxAccess?.[ib.id] === 'read' ? (
+        <> <span data-access="read"><Badge tone="neutral">{t('inboxes.visibility.readOnly')}</Badge></span></>
+      ) : null}
     </span>
   ) : null;
   const checkTitle = canManage ? t('inboxes.checkConnection') : viewerNote;
@@ -2381,6 +2386,10 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
             // downgraded team can still change it).
             (showVisibilityControl || multiMember)
             && userRole !== 'viewer' && Boolean(currentUserId) && detailInboxLive.ownerUserId === currentUserId
+            // Only owner and admins turn a company mailbox back into a
+            // personal one (MCPE-4); the person who connected it can always
+            // hand a personal one to the company.
+            && (detailInboxLive.visibility !== 'company' || userRole === 'owner' || userRole === 'admin')
           }
           onVisibilityChanged={onVisibilityChanged}
         />
@@ -3700,9 +3709,10 @@ export function InboxVisibilityControl({ inbox, onChanged, t }) {
 }
 
 /**
- * Other people's private inboxes, for a workspace owner or admin: address,
- * owner and status from workspace_inbox_directory, and Disconnect as the only
- * action. Opening one is not possible (the server answers 404).
+ * Company mailboxes shared with chosen people the owner or admin is not one
+ * of: address, who connected it and status from workspace_inbox_directory,
+ * and Disconnect as the only action here (they can add themselves on the
+ * Members page). Never anyone's personal mailbox (MCPE-4).
  */
 export function HiddenInboxesSection({ inboxes, canManage, onDisconnect, t }) {
   return (
@@ -3719,7 +3729,7 @@ export function HiddenInboxesSection({ inboxes, canManage, onDisconnect, t }) {
                   {ib.ownerName ? t('inboxes.visibility.ownedBy', { name: ib.ownerName }) : null}
                 </td>
                 <td>
-                  <Badge tone="neutral">{t('inboxes.visibility.private')}</Badge>
+                  <Badge tone="neutral">{t('inboxes.visibility.company')}</Badge>
                   {ib.parked ? <> <Badge tone="neutral">{t('inboxes.statusParked')}</Badge></> : null}
                   {!ib.parked && ib.status === 'error' ? <> <Badge tone="red" dot="red">{t('inboxes.statusError')}</Badge></> : null}
                 </td>
@@ -9161,12 +9171,17 @@ export function MembersPage({
   onLeave,
   onTransferOwnership,
   inboxes = [],
-  hiddenInboxes = [],
+  mailboxAccess = null,
+  personalCounts = {},
+  myInboxAccess = {},
+  onSaveMailboxAccess = null,
+  onMakeMailboxPersonal = null,
 }) {
   const t = useTranslations('dashboard');
   const { toast } = useToast();
 
-  // Who-can-reach-what dialogs (MCPE-5): a member, or a company mailbox.
+  // Who-can-reach-what dialogs (MCPE-5): a member, or a company mailbox
+  // (editable for owner/admin, MCPE-3).
   const [reachMember,  setReachMember]  = useState(null);
   const [reachMailbox, setReachMailbox] = useState(null);
 
@@ -9191,13 +9206,16 @@ export function MembersPage({
   const [leaving,      setLeaving]      = useState(false);
 
   const canManage = userRole === 'owner' || userRole === 'admin';
+  // Company mailboxes and who can use them; built from the inbox list when the
+  // page did not load the access list (member-access.mjs).
+  const companyAccess = companyMailboxes(mailboxAccess, inboxes);
   // Inviting members is a paid capability: Free is single-user (maxMembers: 1),
   // so once the owner fills the only seat there are no invites. Paid plans are
   // unlimited (maxMembers === null). Backend enforces this too (checkMemberLimit).
   const seatLimit = planLimits?.maxMembers ?? null; // null = unlimited
   const atSeatLimit = seatLimit !== null && members.length >= seatLimit;
   const canInvite = canManage && !atSeatLimit;
-  // Team roles (Admin/Viewer) are a separate paid capability. When invites ARE
+  // Team roles (Admin) are a separate paid capability. When invites ARE
   // allowed but roles aren't (e.g. Agent), everyone joins as a plain Member.
   const teamRolesEnabled = planLimits?.teamRolesEnabled ?? false;
   const canChangeRoles = userRole === 'owner' && teamRolesEnabled;
@@ -9286,8 +9304,8 @@ export function MembersPage({
         sub={`${members.length === 1 ? t('members.subOne') : t('members.subMany', { count: members.length })}${planLimits?.maxMembers ? t('members.seatLimit', { max: planLimits.maxMembers }) : ''}`}
       />
 
-      {/* ── What I can reach (members and viewers) ─────────────────────────── */}
-      {!canManage && <MyAccessCard currentUserId={currentUserId} role={userRole} inboxes={inboxes} />}
+      {/* ── What I can reach (members) ─────────────────────────────────────── */}
+      {!canManage && <MyAccessCard currentUserId={currentUserId} inboxes={inboxes} myInboxAccess={myInboxAccess} />}
 
       {/* ── Invite form (owner/admin only) ─────────────────────────────────── */}
       {canManage && (
@@ -9346,7 +9364,6 @@ export function MembersPage({
                   >
                     {canChangeRoles && <option value="admin">{t('members.roleAdmin')}</option>}
                     <option value="member">{t('members.roleMember')}</option>
-                    <option value="viewer">{t('members.roleViewer')}</option>
                   </select>
                 )}
                 <Btn variant="primary" type="submit" disabled={inviting || !inviteEmail.trim()}>
@@ -9430,7 +9447,6 @@ export function MembersPage({
                         >
                           <option value="admin">{t('members.roleAdmin')}</option>
                           <option value="member">{t('members.roleMember')}</option>
-                          <option value="viewer">{t('members.roleViewer')}</option>
                         </select>
                       ) : (
                         <RoleBadge role={m.role} />
@@ -9438,7 +9454,7 @@ export function MembersPage({
                     </td>
                     {canManage && (
                       <td>
-                        <ReachCell member={m} inboxes={inboxes} hiddenInboxes={hiddenInboxes} onOpen={setReachMember} />
+                        <ReachCell member={m} mailboxAccess={companyAccess} personalCounts={personalCounts} onOpen={setReachMember} />
                       </td>
                     )}
                     <td style={{ color: 'var(--fg-3)', fontSize: 13 }}>
@@ -9468,7 +9484,7 @@ export function MembersPage({
 
       {/* ── Company mailboxes and who can use them (owner/admin) ───────────── */}
       {canManage && (
-        <CompanyMailboxesCard inboxes={inboxes} hiddenInboxes={hiddenInboxes} members={members} onOpenMailbox={setReachMailbox} />
+        <CompanyMailboxesCard mailboxAccess={companyAccess} personalCounts={personalCounts} members={members} onOpenMailbox={setReachMailbox} />
       )}
 
       {/* ── Pending invites ──────────────────────────────────────────────────── */}
@@ -9599,10 +9615,18 @@ export function MembersPage({
       )}
 
       {reachMember && (
-        <MemberReachDialog member={reachMember} inboxes={inboxes} hiddenInboxes={hiddenInboxes} currentUserId={currentUserId} onClose={() => setReachMember(null)} />
+        <MemberReachDialog member={reachMember} mailboxAccess={companyAccess} personalCounts={personalCounts} currentUserId={currentUserId} onClose={() => setReachMember(null)} />
       )}
-      {reachMailbox && (
-        <MailboxReachDialog mailbox={reachMailbox} members={members} onClose={() => setReachMailbox(null)} />
+      {reachMailbox && onSaveMailboxAccess && (
+        <MailboxAccessDialog
+          key={reachMailbox.id}
+          mailbox={reachMailbox}
+          members={members}
+          currentUserId={currentUserId}
+          onSave={onSaveMailboxAccess}
+          onMakePersonal={onMakeMailboxPersonal}
+          onClose={() => setReachMailbox(null)}
+        />
       )}
 
       {/* ── Confirm-remove dialog ────────────────────────────────────────────── */}

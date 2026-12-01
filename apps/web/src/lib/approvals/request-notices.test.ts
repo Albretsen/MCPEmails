@@ -66,9 +66,9 @@ test('a private mailbox with no owner asks nobody', () => {
   assert.equal(approverFilter({ id: 'a', workspace_id: 'w', status: 'pending', expires_at: null, hold_reason: null, inbox: { visibility: 'private', owner_user_id: null } }), null);
 });
 
-test('a recipient-rule hold is the company question: owners and admins', () => {
+test('a recipient-rule hold on a personal mailbox still goes to its owner alone (MCPE-4)', () => {
   const held: any = { id: 'a', workspace_id: 'w', status: 'pending', expires_at: null, hold_reason: 'recipient_rule', inbox: { visibility: 'private', owner_user_id: 'u-owner' } };
-  assert.deepEqual(approverFilter(held), { roles: ['owner', 'admin'] });
+  assert.deepEqual(approverFilter(held), { userIds: ['u-owner'] });
   assert.equal(slackAllowed(held), false);
 });
 

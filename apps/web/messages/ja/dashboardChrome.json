@@ -116,7 +116,11 @@
     "workspaceLeaveFailed": "ワークスペースから退出できませんでした。",
     "insufficientRole": "このワークスペースで受信トレイを接続する権限がありません。",
     "ownershipTransferFailed": "オーナー権限を譲れませんでした。",
-    "memberRemovedWithMailboxes": "メンバーを削除しました。個人のメールボックス{count}件は本人と一緒に移りました。"
+    "memberRemovedWithMailboxes": "メンバーを削除しました。個人のメールボックス{count}件は本人と一緒に移りました。",
+    "accessSaved": "アクセスを保存しました。",
+    "accessSaveFailed": "アクセスを保存できませんでした。",
+    "madePersonal": "メールボックスを個人用にしました。",
+    "makePersonalFailed": "このメールボックスを個人用にできませんでした。"
   },
   "sidebar": {
     "planSuffix": "{plan}プラン",

@@ -1,13 +1,17 @@
 // ---------------------------------------------------------------------------
-// Members page: who can reach what (MCPE-5) and handing over ownership (MCPE-6).
+// Members page: who can read or send from which mailbox (MCPE-3, MCPE-4,
+// MCPE-5) and handing over ownership (MCPE-6).
 //
 // Run with: npm run test:members-access-ui
 //
-//   - The pure rules in member-access.mjs: company mailboxes are open to every
-//     member at their role's access (viewer reads, everyone else sends);
-//     personal ones only ever show as a count.
-//   - An owner answers "who can send from support@?" and "what can Kari
-//     reach?" in one click each.
+//   - The pure rules in member-access.mjs: a company mailbox is shared with
+//     everyone at a level or with chosen people, a person's own row overrides
+//     the everyone level both ways; personal ones only ever show as a count.
+//   - An owner says "Kari can read support@ but cannot send" in the mailbox
+//     dialog; Save sends only the changed rows to PUT /api/inboxes/[id]/access.
+//   - An admin who is not on a mailbox can add themselves (audit-logged
+//     server side), and can hand a company mailbox to one member (Advanced).
+//   - The Viewer role is gone from every picker.
 //   - A member sees exactly what is shared with them and what is theirs.
 //   - The owner hands over ownership through a confirm dialog that POSTs to
 //     /api/workspaces/[id]/transfer-ownership.
@@ -21,12 +25,17 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { installDom, mount, flush, waitFor } from '../../scripts/test-dom.mjs';
 import {
-  accessForRole,
+  accessDraft,
+  accessPayload,
+  companyMailboxes,
+  effectiveAccess,
+  isUsable,
   myReach,
   ownershipCandidates,
-  personalCounts,
+  personalTotal,
   reachForMember,
   whoCanReach,
+  withEveryone,
 } from './member-access.mjs';
 
 installDom();
@@ -46,12 +55,12 @@ const O = dashboard.members.ownership;
 const WS = 'ws-0001';
 const ME = 'u-owner';
 const KARI = 'u-kari';
-const VIC = 'u-viewer';
+const VIC = 'u-vic';
 
 const MEMBERS = [
   { userId: ME, role: 'owner', email: 'ada@example.com', displayName: 'Ada', joinedAt: '2026-09-01T00:00:00.000Z' },
   { userId: KARI, role: 'member', email: 'kari@example.com', displayName: 'Kari', joinedAt: '2026-09-02T00:00:00.000Z' },
-  { userId: VIC, role: 'viewer', email: 'vic@example.com', displayName: 'Vic', joinedAt: '2026-09-03T00:00:00.000Z' },
+  { userId: VIC, role: 'member', email: 'vic@example.com', displayName: 'Vic', joinedAt: '2026-09-03T00:00:00.000Z' },
 ];
 
 function inbox(id, address, ownerUserId, visibility) {
@@ -65,64 +74,98 @@ function inbox(id, address, ownerUserId, visibility) {
 
 const INBOXES = [
   inbox('ib-support', 'support@example.com', ME, 'company'),
-  inbox('ib-info', 'info@example.com', KARI, 'company'),
   inbox('ib-ada', 'ada@example.com', ME, 'private'),
 ];
-// Kari's two personal mailboxes, as the owner sees them: metadata only.
-const HIDDEN = [
-  { id: 'ib-k1', address: 'kari.private@example.com', label: 'k1', provider: 'imap', status: 'active', parked: false, ownerName: 'Kari', ownerUserId: KARI },
-  { id: 'ib-k2', address: 'kari.side@example.com', label: 'k2', provider: 'imap', status: 'active', parked: false, ownerName: 'Kari', ownerUserId: KARI },
-];
+// support@: everyone can send, Vic can only read (a former viewer).
+// info@: chosen people only, Kari can send; the owner is not on it.
+const SUPPORT = { id: 'ib-support', email: 'support@example.com', name: null, ownerUserId: ME, myAccess: 'send', everyoneAccess: 'send', grants: [{ userId: VIC, access: 'read' }] };
+const INFO = { id: 'ib-info', email: 'info@example.com', name: null, ownerUserId: KARI, myAccess: null, everyoneAccess: null, grants: [{ userId: KARI, access: 'send' }] };
+const ACCESS = [SUPPORT, INFO];
+const COUNTS = { [ME]: 1, [KARI]: 2 };
+// What the owner gets for info@ on the Inboxes page: metadata only.
+const HIDDEN = [{ id: 'ib-info', address: 'info@example.com', label: 'info', provider: 'imap', status: 'active', parked: false, ownerName: 'Kari', ownerUserId: KARI }];
 
 // ---------------------------------------------------------------- pure rules
 
-test('rules: viewers read, everyone else sends', () => {
-  assert.equal(accessForRole('viewer'), 'read');
-  for (const r of ['owner', 'admin', 'member']) assert.equal(accessForRole(r), 'send');
+test('rules: a person\'s own row overrides the everyone level both ways', () => {
+  assert.equal(effectiveAccess(SUPPORT, KARI), 'send', 'everyone can send');
+  assert.equal(effectiveAccess(SUPPORT, VIC), 'read', 'Vic only reads');
+  assert.equal(effectiveAccess({ ...SUPPORT, everyoneAccess: 'read', grants: [{ userId: KARI, access: 'send' }] }, KARI), 'send');
+  assert.equal(effectiveAccess(INFO, ME), null, 'chosen people only, not chosen');
+  assert.equal(effectiveAccess(INFO, KARI), 'send');
 });
 
-test('rules: personal mailboxes are counted per owner, hidden ones included', () => {
-  const counts = personalCounts(INBOXES, HIDDEN);
-  assert.equal(counts.get(ME), 1);
-  assert.equal(counts.get(KARI), 2);
-  assert.equal(counts.get(VIC), undefined);
-});
-
-test('rules: what Kari can reach', () => {
-  const reach = reachForMember(MEMBERS[1], INBOXES, HIDDEN);
-  assert.deepEqual(reach.company.map((m) => [m.email, m.access]), [
-    ['info@example.com', 'send'],
-    ['support@example.com', 'send'],
-  ]);
-  assert.equal(reach.personalCount, 2);
+test('rules: what Kari and Vic can reach; personal mailboxes are a count only', () => {
+  const kari = reachForMember(MEMBERS[1], ACCESS, COUNTS);
+  assert.deepEqual(kari.company.map((m) => [m.email, m.access]), [['info@example.com', 'send'], ['support@example.com', 'send']]);
+  assert.equal(kari.personalCount, 2);
+  const vic = reachForMember(MEMBERS[2], ACCESS, COUNTS);
+  assert.deepEqual(vic.company.map((m) => [m.email, m.access]), [['support@example.com', 'read']]);
+  assert.equal(vic.personalCount, 0);
+  assert.equal(personalTotal(COUNTS), 3);
 });
 
 test('rules: who can reach a company mailbox', () => {
-  const who = whoCanReach(MEMBERS);
+  const who = whoCanReach(SUPPORT, MEMBERS);
   assert.deepEqual(who.send.map((m) => m.userId), [ME, KARI]);
   assert.deepEqual(who.read.map((m) => m.userId), [VIC]);
+  assert.deepEqual(whoCanReach(INFO, MEMBERS).send.map((m) => m.userId), [KARI]);
 });
 
-test('rules: my own view never lists someone else\'s personal mailbox', () => {
-  const mine = myReach(KARI, 'member', [...INBOXES, inbox('ib-kari', 'kari@example.com', KARI, 'private')]);
+test('rules: my own view never lists someone else\'s personal mailbox, and shows my level', () => {
+  const mine = myReach(KARI, [...INBOXES, inbox('ib-kari', 'kari@example.com', KARI, 'private')], { 'ib-support': 'read', 'ib-kari': 'send' });
   assert.deepEqual(mine.own.map((m) => m.email), ['kari@example.com']);
-  assert.deepEqual(mine.shared.map((m) => m.email), ['info@example.com', 'support@example.com']);
+  assert.deepEqual(mine.shared.map((m) => [m.email, m.access]), [['support@example.com', 'read']]);
 });
 
-test('rules: owner candidates exclude the owner and viewers', () => {
-  assert.deepEqual(ownershipCandidates(MEMBERS, ME).map((m) => m.userId), [KARI]);
+test('rules: only mailboxes someone can use are listed (not pending, not parked)', () => {
+  const pending = { ...SUPPORT, id: 'ib-new', email: 'new@example.com', status: 'pending' };
+  const parked = { ...SUPPORT, id: 'ib-park', email: 'parked@example.com', parked: true };
+  const failing = { ...SUPPORT, id: 'ib-err', email: 'failing@example.com', status: 'error' };
+  assert.equal(isUsable(pending), false);
+  assert.equal(isUsable(parked), false);
+  assert.equal(isUsable(failing), true, 'a failing login is still a connected mailbox');
+  assert.equal(isUsable(null), false);
+  const all = [...ACCESS, pending, parked, failing];
+  assert.deepEqual(companyMailboxes(all).map((m) => m.email), ['failing@example.com', 'info@example.com', 'support@example.com']);
+  assert.deepEqual(reachForMember(MEMBERS[1], all, COUNTS).company.map((m) => m.email), ['failing@example.com', 'info@example.com', 'support@example.com']);
+  const mine = myReach(KARI, [...INBOXES, { ...inbox('ib-kp', 'kari.pending@example.com', KARI, 'private'), status: 'pending' }], {});
+  assert.deepEqual(mine.own, []);
+});
+
+test('rules: anyone but the owner can be made owner', () => {
+  assert.deepEqual(ownershipCandidates(MEMBERS, ME).map((m) => m.userId), [KARI, VIC]);
+});
+
+test('rules: the save payload holds only what changed, and no row where the everyone level says it', () => {
+  const draft = accessDraft(SUPPORT, MEMBERS);
+  assert.deepEqual(draft, { everyone: 'send', levels: { [ME]: 'send', [KARI]: 'send', [VIC]: 'read' } });
+  assert.equal(accessPayload(SUPPORT, draft), null, 'nothing changed');
+  assert.deepEqual(accessPayload(SUPPORT, { ...draft, levels: { ...draft.levels, [KARI]: 'read' } }), { grants: [{ user_id: KARI, access: 'read' }] });
+  // Vic back to the everyone level: his row goes.
+  assert.deepEqual(accessPayload(SUPPORT, { ...draft, levels: { ...draft.levels, [VIC]: 'send' } }), { grants: [{ user_id: VIC, access: null }] });
+  // Everyone can read: Vic's row is no longer needed; the senders keep sending.
+  const readAll = withEveryone(draft, 'read');
+  assert.deepEqual(readAll.levels, { [ME]: 'read', [KARI]: 'read', [VIC]: 'read' });
+  assert.deepEqual(accessPayload(SUPPORT, readAll), { everyone_access: 'read', grants: [{ user_id: VIC, access: null }] });
+  // Chosen people only: nobody loses access by the switch alone.
+  const chosen = withEveryone(draft, null);
+  assert.deepEqual(accessPayload(SUPPORT, chosen), {
+    everyone_access: null,
+    grants: [{ user_id: ME, access: 'send' }, { user_id: KARI, access: 'send' }],
+  });
 });
 
 // ---------------------------------------------------------------- the page
 
-async function render(t, { userRole = 'owner', me = ME, inboxes = INBOXES, hiddenInboxes = HIDDEN, fetchImpl = null } = {}) {
+async function render(t, { userRole = 'owner', me = ME, inboxes = INBOXES, hiddenInboxes = HIDDEN, mailboxAccess = ACCESS, personalCounts = COUNTS, myInboxAccess = { 'ib-support': 'send', 'ib-ada': 'send' }, fetchImpl = null } = {}) {
   const previousFetch = globalThis.fetch;
   globalThis.fetch = fetchImpl ?? (async () => ({ ok: true, status: 200, json: async () => ({}) }));
   const view = await mount(createElement(AppLocaleProvider, null,
     createElement(DashboardApp, {
       initialRoute: 'members',
       user: { displayName: 'Me', email: 'me@example.com', initials: 'M', id: me },
-      workspace: { id: WS, slug: 'acme', plan: 'pro', compedScale: null, displayName: 'Acme', isOwner: userRole === 'owner', draftEditorEnabled: false, draftEditorHidden: false, hiddenInboxes },
+      workspace: { id: WS, slug: 'acme', plan: 'pro', compedScale: null, displayName: 'Acme', isOwner: userRole === 'owner', draftEditorEnabled: false, draftEditorHidden: false, hiddenInboxes, mailboxAccess, personalCounts, myInboxAccess },
       workspaces: [],
       activeWorkspaceId: WS,
       mcpUrl: 'https://mcpemails.com/api/mcp',
@@ -148,20 +191,114 @@ async function render(t, { userRole = 'owner', me = ME, inboxes = INBOXES, hidde
 const text = (view) => view.container.textContent;
 const byAria = (view, label) => view.container.querySelector(`[aria-label="${label}"]`);
 const dialog = (view) => view.container.querySelector('[role="dialog"]');
+const setSelect = async (select, value) => {
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set;
+  await flush(() => {
+    setter.call(select, value);
+    select.dispatchEvent(new window.Event('change', { bubbles: true }));
+  });
+};
+const buttonIn = (node, label) => [...node.querySelectorAll('button')].find((b) => b.textContent === label);
+const openMailbox = async (view, address) => {
+  byAria(view, A.whoAria.replace('{mailbox}', address)).click();
+  await flush();
+  return dialog(view);
+};
+const recorder = (answer) => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, method: init?.method, body: init?.body ? JSON.parse(init.body) : null });
+    const a = answer(url, init);
+    return { ok: a.ok ?? true, status: a.status ?? 200, json: async () => a.body ?? {} };
+  };
+  return { calls, fetchImpl };
+};
 
-test('owner: one click answers "who can send from support@?"', async (t) => {
+test('owner: every company mailbox with how it is shared, never a personal one', async (t) => {
   const view = await render(t);
   const card = view.container.querySelector('[data-testid="company-mailboxes"]');
   assert.ok(card, 'company mailboxes card shown');
-  assert.ok(card.textContent.includes('support@example.com'));
-  assert.equal(card.textContent.includes('kari.private@example.com'), false, 'personal mailboxes are never listed');
-  byAria(view, A.whoAria.replace('{mailbox}', 'support@example.com')).click();
-  await flush();
-  const d = dialog(view);
+  const row = (id) => card.querySelector(`[data-mailbox="${id}"]`).textContent;
+  assert.ok(row('ib-support').includes(A.sharedSend));
+  assert.ok(row('ib-support').includes('2 can send, 1 can read only'));
+  assert.ok(row('ib-info').includes(A.sharedChosen));
+  assert.ok(row('ib-info').includes('1 can send, 0 can read only'));
+  assert.equal(card.textContent.includes('ada@example.com'), false, 'personal mailboxes are never listed');
+  assert.ok(card.querySelector('.sub').textContent.includes('3 personal mailboxes are not listed'));
+});
+
+test('owner says "Kari can read support@ but cannot send": Save PUTs only that row', async (t) => {
+  const { calls, fetchImpl } = recorder(() => ({ body: { everyone_access: 'send', grants: [{ user_id: VIC, access: 'read' }, { user_id: KARI, access: 'read' }] } }));
+  const view = await render(t, { fetchImpl });
+  const d = await openMailbox(view, 'support@example.com');
   assert.ok(d.textContent.includes(A.mailboxTitle.replace('{mailbox}', 'support@example.com')));
-  assert.ok(d.textContent.includes('Can send (2)'));
-  assert.ok(d.textContent.includes('Can read and draft only (1)'));
-  assert.ok(d.textContent.includes('Vic'));
+  const kari = d.querySelector(`select[aria-label="${A.levelFor.replace('{name}', 'Kari')}"]`);
+  assert.equal(kari.value, 'send', 'defaults to what Kari has now');
+  assert.equal(d.querySelector(`select[aria-label="${A.levelFor.replace('{name}', 'Vic')}"]`).value, 'read');
+  assert.equal([...kari.options].some((o) => o.value === ''), false, 'no "No access" while everyone can send');
+  assert.ok(buttonIn(d, A.save).disabled, 'nothing to save yet');
+  await setSelect(kari, 'read');
+  buttonIn(dialog(view), A.save).click();
+  await waitFor(() => calls.some((c) => c.method === 'PUT'));
+  const put = calls.find((c) => c.method === 'PUT');
+  assert.equal(put.url, '/api/inboxes/ib-support/access');
+  assert.deepEqual(put.body, { grants: [{ user_id: KARI, access: 'read' }] });
+  await waitFor(() => dialog(view) === null);
+  const row = view.container.querySelector('[data-mailbox="ib-support"]').textContent;
+  assert.ok(row.includes('1 can send, 2 can read only'), 'the table follows without a reload');
+});
+
+test('chosen people only: "No access" is offered and the switch is sent', async (t) => {
+  const { calls, fetchImpl } = recorder(() => ({ body: { everyone_access: null, grants: [] } }));
+  const view = await render(t, { fetchImpl });
+  const d = await openMailbox(view, 'support@example.com');
+  await setSelect(d.querySelector(`select[aria-label="${A.sharedWith}"]`), '');
+  const vic = dialog(view).querySelector(`select[aria-label="${A.levelFor.replace('{name}', 'Vic')}"]`);
+  assert.ok([...vic.options].some((o) => o.value === ''), '"No access" offered');
+  await setSelect(vic, '');
+  buttonIn(dialog(view), A.save).click();
+  await waitFor(() => calls.some((c) => c.method === 'PUT'));
+  assert.deepEqual(calls.find((c) => c.method === 'PUT').body, {
+    everyone_access: null,
+    grants: [{ user_id: ME, access: 'send' }, { user_id: KARI, access: 'send' }, { user_id: VIC, access: null }],
+  });
+});
+
+test('an admin who is not on a mailbox adds themselves; the note says it is audit-logged', async (t) => {
+  const { calls, fetchImpl } = recorder(() => ({ body: { everyone_access: null, grants: [{ user_id: KARI, access: 'send' }, { user_id: ME, access: 'send' }] } }));
+  const view = await render(t, { fetchImpl });
+  const d = await openMailbox(view, 'info@example.com');
+  assert.ok(d.textContent.includes(A.addMeNote));
+  buttonIn(d, A.addMe).click();
+  await flush();
+  assert.equal(buttonIn(dialog(view), A.addMe), undefined, 'gone once added');
+  buttonIn(dialog(view), A.save).click();
+  await waitFor(() => calls.some((c) => c.method === 'PUT'));
+  assert.deepEqual(calls.find((c) => c.method === 'PUT').body, { grants: [{ user_id: ME, access: 'send' }] });
+});
+
+test('a refused save is one line in the dialog, which stays open', async (t) => {
+  const { fetchImpl } = recorder(() => ({ ok: false, status: 400, body: { error: 'Everyone listed must be a member of this workspace.' } }));
+  const view = await render(t, { fetchImpl });
+  const d = await openMailbox(view, 'support@example.com');
+  await setSelect(d.querySelector(`select[aria-label="${A.levelFor.replace('{name}', 'Kari')}"]`), 'read');
+  buttonIn(dialog(view), A.save).click();
+  await waitFor(() => dialog(view)?.querySelector('[role="alert"]')?.textContent === 'Everyone listed must be a member of this workspace.');
+});
+
+test('Advanced: make a company mailbox personal for one member', async (t) => {
+  const { calls, fetchImpl } = recorder(() => ({ body: { visibility: 'private', owner_user_id: KARI } }));
+  const view = await render(t, { fetchImpl });
+  const d = await openMailbox(view, 'support@example.com');
+  assert.ok(d.querySelector('details summary').textContent.includes(A.advanced));
+  await setSelect(d.querySelector(`select[aria-label="${A.makePersonalSelect}"]`), KARI);
+  buttonIn(dialog(view), A.makePersonalButton).click();
+  await waitFor(() => calls.some((c) => c.method === 'PATCH'));
+  const patch = calls.find((c) => c.method === 'PATCH');
+  assert.equal(patch.url, '/api/inboxes/ib-support/visibility');
+  assert.deepEqual(patch.body, { visibility: 'private', owner_user_id: KARI });
+  await waitFor(() => view.container.querySelector('[data-mailbox="ib-support"]') === null);
+  assert.ok(view.container.querySelector('[data-testid="company-mailboxes"] .sub').textContent.includes('4 personal mailboxes'));
 });
 
 test('owner: one click answers "what can Kari reach?", with personal mailboxes as a count only', async (t) => {
@@ -172,14 +309,22 @@ test('owner: one click answers "what can Kari reach?", with personal mailboxes a
   assert.ok(d.textContent.includes('What Kari can reach'));
   assert.ok(d.textContent.includes('info@example.com'));
   assert.ok(d.textContent.includes('Kari has 2 personal mailboxes. Only Kari can open them.'));
-  assert.equal(d.textContent.includes('kari.private@example.com'), false);
   assert.equal(d.querySelectorAll('[data-access="send"]').length, 2);
+});
+
+test('Vic reads support@ only', async (t) => {
+  const view = await render(t);
+  byAria(view, A.reachOfAria.replace('{name}', 'Vic')).click();
+  await flush();
+  const d = dialog(view);
+  assert.equal(d.querySelectorAll('[data-access="read"]').length, 1);
+  assert.equal(d.querySelectorAll('[data-access="send"]').length, 0);
+  assert.equal(d.textContent.includes('info@example.com'), false);
 });
 
 test('dialogs take focus and close on Escape', async (t) => {
   const view = await render(t);
-  byAria(view, A.whoAria.replace('{mailbox}', 'support@example.com')).click();
-  await flush();
+  await openMailbox(view, 'support@example.com');
   assert.ok(dialog(view).contains(document.activeElement), 'focus moved into the dialog');
   await flush(() => { document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
   assert.equal(dialog(view), null);
@@ -192,34 +337,35 @@ test('my own reach says "you"', async (t) => {
   assert.ok(dialog(view).textContent.includes('You have 1 personal mailbox. Only you can open it.'));
 });
 
-test('a viewer\'s reach reads "Can read"', async (t) => {
-  const view = await render(t);
-  byAria(view, A.reachOfAria.replace('{name}', 'Vic')).click();
-  await flush();
-  assert.equal(dialog(view).querySelectorAll('[data-access="read"]').length, 2);
-});
-
-test('member: sees what is shared with them and their own, no company admin card, no reach column', async (t) => {
+test('member: sees what is shared with them at their level and their own, no admin card, no reach column', async (t) => {
   const view = await render(t, {
     userRole: 'member',
-    me: KARI,
+    me: VIC,
     hiddenInboxes: [],
-    inboxes: [INBOXES[0], INBOXES[1], inbox('ib-kari', 'kari@example.com', KARI, 'private')],
+    mailboxAccess: [{ ...SUPPORT, myAccess: 'read', grants: null }],
+    personalCounts: { [VIC]: 1 },
+    myInboxAccess: { 'ib-support': 'read', 'ib-vic': 'send' },
+    inboxes: [INBOXES[0], inbox('ib-vic', 'vic.private@example.com', VIC, 'private')],
   });
   const card = view.container.querySelector('[data-testid="my-access"]');
   assert.ok(card);
   assert.ok(card.textContent.includes(A.sharedHeading));
-  assert.ok(card.textContent.includes('support@example.com'));
-  assert.ok(card.textContent.includes('kari@example.com'));
+  const shared = [...card.querySelectorAll('li')].find((li) => li.textContent.includes('support@example.com'));
+  assert.equal(shared.querySelector('[data-access]').dataset.access, 'read');
+  assert.ok(card.textContent.includes('vic.private@example.com'));
   assert.equal(view.container.querySelector('[data-testid="company-mailboxes"]'), null);
   assert.equal(text(view).includes(A.colReach), false);
   assert.equal(view.container.querySelector('[data-testid="ownership-card"]'), null);
 });
 
-test('roles are explained in plain words on the page and under the invite role picker', async (t) => {
+test('the Viewer role is gone: not in the roles guide, the invite picker or the role picker', async (t) => {
   const view = await render(t);
-  assert.ok(view.container.querySelector('[data-testid="roles-guide"]').textContent.includes(dashboard.members.roles.viewer));
+  const guide = view.container.querySelector('[data-testid="roles-guide"]').textContent;
+  assert.equal(guide.includes(dashboard.members.roleViewer), false);
   assert.equal(view.container.querySelector('[data-testid="invite-role-hint"]').textContent, dashboard.members.roles.member);
+  const values = [...view.container.querySelectorAll('select option')].map((o) => o.value);
+  assert.equal(values.includes('viewer'), false);
+  assert.ok(values.includes('member'));
 });
 
 test('owner hands over ownership through a confirm dialog', async (t) => {
@@ -233,12 +379,8 @@ test('owner hands over ownership through a confirm dialog', async (t) => {
   const card = view.container.querySelector('[data-testid="ownership-card"]');
   assert.ok(card);
   const select = card.querySelector(`select[aria-label="${O.selectLabel}"]`);
-  assert.deepEqual([...select.options].map((o) => o.value), ['', KARI], 'only members and admins are offered');
-  const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set;
-  await flush(() => {
-    setter.call(select, KARI);
-    select.dispatchEvent(new window.Event('change', { bubbles: true }));
-  });
+  assert.deepEqual([...select.options].map((o) => o.value), ['', KARI, VIC], 'every member but the owner');
+  await setSelect(select, KARI);
   [...card.querySelectorAll('button')].find((b) => b.textContent === O.button).click();
   await flush();
   assert.ok(dialog(view).textContent.includes('Kari becomes the owner'));
@@ -251,7 +393,7 @@ test('owner hands over ownership through a confirm dialog', async (t) => {
   await waitFor(() => dialog(view).textContent.includes('Stopped in test.'));
 });
 
-test('removing a member updates the personal-mailbox count without a reload', async (t) => {
+test('removing a member updates the personal-mailbox count and the access rows without a reload', async (t) => {
   const view = await render(t, {
     fetchImpl: async (url, init) => (init?.method === 'DELETE'
       ? { ok: true, status: 200, json: async () => ({ removed: true, mailboxesMoved: 2 }) }
@@ -263,4 +405,5 @@ test('removing a member updates the personal-mailbox count without a reload', as
   await flush();
   [...dialog(view).querySelectorAll('button')].find((b) => b.textContent.includes(dashboard.members.removeMemberBtn)).click();
   await waitFor(() => sub().includes('1 personal mailbox is not listed'));
+  assert.ok(view.container.querySelector('[data-mailbox="ib-info"]').textContent.includes('0 can send, 0 can read only'));
 });

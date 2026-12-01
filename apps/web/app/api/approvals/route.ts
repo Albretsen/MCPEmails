@@ -3,10 +3,11 @@ import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { isJsonRequest, isSameOrigin } from '@/lib/http/same-origin';
-import { canDecide, decideApproval, parseRenderedRevision } from '@/lib/approvals/decide';
+import { decideApproval, parseRenderedRevision } from '@/lib/approvals/decide';
 import { PENDING_APPROVAL_COLUMNS, selectTolerantly } from '@/lib/approvals/columns';
 import { readSummary } from '@/lib/approvals/payload';
 import { approvalAccess, embeddedInbox, holdReasonOf, redactApprovalRow } from '@/lib/approvals/access';
+import { canAccessInbox, visibleInboxIds } from '@/lib/inboxes/visibility';
 
 async function context() {
   const auth = await createClient();
@@ -37,7 +38,9 @@ export async function GET() {
   // else's private inbox is left out for a member and reduced to metadata for
   // an owner or admin. `can_decide` is per row, because the owner of a private
   // inbox decides their own sends whatever their role.
-  const approvals = shapeRows(data ?? [], c.role, c.user.id);
+  // Which mailboxes this person can read (per-person access, 20261201220000).
+  const readable = await visibleInboxIds(c.db, c.workspaceId, c.user.id);
+  const approvals = shapeRows(data ?? [], c.role, c.user.id, readable);
 
   // Recently decided sends, so the panel can show WHERE each decision was made
   // (`decided_via`: the review card in Claude vs. this dashboard). A failure
@@ -51,15 +54,16 @@ export async function GET() {
       .order('decided_at', { ascending: false, nullsFirst: false }).limit(20),
   );
 
-  const decidedRows = shapeRows((decided ?? []) as Record<string, unknown>[], c.role, c.user.id);
+  const decidedRows = shapeRows((decided ?? []) as Record<string, unknown>[], c.role, c.user.id, readable);
   return NextResponse.json({ approvals, decided: decidedRows });
 }
 
 /** Drops hidden rows, redacts content the caller may not see, strips the embed's owner columns. */
-function shapeRows(rows: Record<string, unknown>[], role: string, userId: string): Record<string, unknown>[] {
+function shapeRows(rows: Record<string, unknown>[], role: string, userId: string, readable: Set<string>): Record<string, unknown>[] {
   const out: Record<string, unknown>[] = [];
   for (const row of rows) {
-    const access = approvalAccess(role, userId, embeddedInbox(row), holdReasonOf(row));
+    const inboxId = typeof row.inbox_id === 'string' ? row.inbox_id.toLowerCase() : null;
+    const access = approvalAccess(role, userId, embeddedInbox(row), holdReasonOf(row), inboxId ? readable.has(inboxId) : undefined);
     if (access.hidden) continue;
     if (access.redacted) {
       out.push({
@@ -103,14 +107,22 @@ export async function PATCH(request: NextRequest) {
   if (typeof id !== 'string' || !['approve', 'reject'].includes(decision)) return NextResponse.json({ error: 'An approval id and decision are required.' }, { status: 400 });
 
   // Who may decide depends on the send's inbox as well as the role: the owner
-  // of a private inbox decides their own sends (src/lib/approvals/access.ts).
+  // of a private inbox decides their own sends, and nobody else, owner and
+  // admins included, may decide them (src/lib/approvals/access.ts, MCPE-4).
   // A send the caller may not see is the same 404 as a missing id.
-  if (!canDecide(c.role)) {
+  {
     const { data: held } = await c.db.from('send_approvals')
       .select('id, inbox_id, hold_reason, inboxes(owner_user_id, visibility)')
       .eq('id', id).eq('workspace_id', c.workspaceId).maybeSingle();
     if (!held) return NextResponse.json({ error: 'Not found.', code: 'not_found' }, { status: 404 });
-    const access = approvalAccess(c.role, c.user.id, embeddedInbox(held as Record<string, unknown>), holdReasonOf(held as Record<string, unknown>));
+    const heldInboxId = (held as { inbox_id?: string | null } | null)?.inbox_id ?? null;
+    const access = approvalAccess(
+      c.role,
+      c.user.id,
+      embeddedInbox(held as Record<string, unknown>),
+      holdReasonOf(held as Record<string, unknown>),
+      heldInboxId ? await canAccessInbox(c.db, heldInboxId, c.user.id) : undefined,
+    );
     if (access.hidden) return NextResponse.json({ error: 'Not found.', code: 'not_found' }, { status: 404 });
     if (!access.canDecide) return NextResponse.json({ error: 'Only workspace owners and admins can decide sends.' }, { status: 403 });
   }

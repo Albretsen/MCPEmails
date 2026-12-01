@@ -110,11 +110,12 @@ function isPrivateInbox(held: HeldSend): boolean {
 }
 
 /**
- * Who is asked, before the per-person access check. A private mailbox's own
- * holds go to its owner alone; a recipient-rule hold is the company's question.
+ * Who is asked, before the per-person access check. A personal mailbox's
+ * holds go to its owner alone, recipient-rule holds included: personal means
+ * private from owner and admins too (MCPE-4, lib/approvals/access.ts).
  */
 export function approverFilter(held: HeldSend): { userIds?: string[]; roles?: string[] } | null {
-  if (isPrivateInbox(held) && held.hold_reason !== 'recipient_rule') {
+  if (isPrivateInbox(held)) {
     const owner = held.inbox?.owner_user_id ?? null;
     return owner ? { userIds: [owner] } : null;
   }

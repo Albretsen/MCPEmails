@@ -2,6 +2,7 @@ import { neutralizeList, neutralizeNullable, neutralizeText } from '@/lib/textSa
 import { isExpired } from './decide';
 import { bccFromPayload, draftSnapshotFrom, isUnsendableLegacyDraft, readPayload, readSummary } from './payload';
 import { approvalAccess, embeddedInbox, holdReasonOf } from './access';
+import { canAccessInbox } from '@/lib/inboxes/visibility';
 
 export { reviewerBccFor } from './payload';
 
@@ -278,7 +279,13 @@ export async function loadApprovalForReview(
   // Privacy model (./access.ts): someone else's private inbox is the same
   // not_found for a member; an owner or admin may decide it but sees only the
   // delivery metadata, never recipients, subject, attachments or body.
-  const access = approvalAccess(role, userId, embeddedInbox(approval), holdReasonOf(approval));
+  const access = approvalAccess(
+    role,
+    userId,
+    embeddedInbox(approval),
+    holdReasonOf(approval),
+    approval.inbox_id ? await canAccessInbox(db, approval.inbox_id, userId) : undefined,
+  );
   if (access.hidden) return 'not_found';
   const privateHidden = access.redacted;
   const withhold = role === 'viewer' || privateHidden;

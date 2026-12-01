@@ -7,7 +7,7 @@ import { isMac, isTypingTarget } from "../../lib/platform";
 import { useAssistantStore } from "../../state/assistant-store";
 import { useComposeStore } from "../../state/compose-store";
 import { replyTargetOf } from "../../state/conversation-store";
-import { canWrite, guardWrite } from "../../state/permissions";
+import { type InboxTarget, canWrite, guardWrite } from "../../state/permissions";
 import { getVisibleKeys, useSelectionStore } from "../../state/selection-store";
 import { selectAssistantVisible, useUiStore } from "../../state/ui-store";
 import {
@@ -253,7 +253,23 @@ const REGISTRY: readonly Shortcut[] = [
   { id: "escape", keys: ["Escape"], label: "Close, stop the assistant, or leave a field", group: "App", modal: true, passive: true, palette: false, run: () => escape(eventTarget) },
 ];
 
-export const SHORTCUTS: readonly Shortcut[] = REGISTRY.map((s) => (s.write ? { ...s, run: guardWrite(s.run) } : s));
+/** The mailboxes a write shortcut acts on, so a mailbox shared as "can read"
+ *  refuses it. Compose has none: drafts are allowed on every mailbox. */
+const composeInbox = (): InboxTarget => useComposeStore.getState().compose?.inbox_id;
+const WRITE_TARGET: Record<string, () => InboxTarget> = {
+  archive: selectedRows,
+  trash: selectedRows,
+  move: selectedRows,
+  star: selectedRows,
+  "mark-unread": selectedRows,
+  "mark-read": selectedRows,
+  reply: openKey,
+  "reply-all": openKey,
+  forward: openKey,
+  send: composeInbox,
+};
+
+export const SHORTCUTS: readonly Shortcut[] = REGISTRY.map((s) => (s.write ? { ...s, run: guardWrite(s.run, WRITE_TARGET[s.id]) } : s));
 
 const byId = new Map(SHORTCUTS.map((s) => [s.id, s]));
 

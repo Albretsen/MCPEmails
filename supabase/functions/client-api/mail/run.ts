@@ -21,6 +21,7 @@ import { firstPartyContext, type FirstPartyContext } from "../../mcp-server/firs
 import { buildReplayEnvelope } from "../../mcp-server/idempotency-replay.ts";
 import { settleAfterResponse } from "../../mcp-server/request-pipeline.ts";
 import { ApiError, executorError, forbidden, invalidRequest } from "../errors.ts";
+import { MAILBOX_READ_ONLY_CODE, operationAccess } from "../../mcp-server/mailbox-access.ts";
 import { type ImapPool, isLoginRefusal, isSearchThrottle, poolKey, type PoolableClient } from "../imap-pool.ts";
 import type { ApiKeyRow, ExecutorOutcome, InboxRow, McpSeam } from "../seam.ts";
 import { type HealthRow, type InboxHealth, reconnectMessage } from "./health.ts";
@@ -68,8 +69,15 @@ export interface MailEnv {
   inboxes: InboxRowCache;
   /** The workspace's hidden key, marked `firstPartyHuman`. */
   apiKey: ApiKeyRow;
-  /** May this caller run write and send ops. */
+  /** May this caller run write and send ops (their workspace role). */
   canWrite: boolean;
+  /**
+   * May this caller send from, and otherwise change, this inbox ("can send",
+   * MCPE-3). Absent: no per-mailbox rule (tests, the watcher). The executors
+   * enforce the same rule through the key's `send_inbox_ids`; this answers
+   * first, with the reason.
+   */
+  canSend?: (inboxId: string) => boolean;
   /**
    * May this caller see this inbox (the visibility rule, ../visibility.ts).
    * Checked before anything else touches an inbox id, the shared row and
@@ -147,6 +155,23 @@ export function assertVisible(env: MailEnv, inboxId: string | null): void {
   if (!inboxId || !env.canSee) return;
   if (!env.canSee(inboxId.toLowerCase())) throw executorError("inbox_not_found", INBOX_NOT_FOUND_TEXT);
 }
+
+/**
+ * "Can read" vs "can send" (mcp-server/mailbox-access.ts, the same table the
+ * MCP server uses): an op is send-level when any executor it runs is. Drafts
+ * are read-level. Refused with 403 `forbidden`, tool_code
+ * `mailbox_read_only`, before anything touches the mailbox.
+ */
+export function assertCanSend(env: MailEnv, spec: OpSpec, calls: ExecutorCall[], inboxId: string | null): void {
+  if (!inboxId || !env.canSend || spec.special) return;
+  const sendLevel = calls.some((call) => operationAccess(call.tool) === "send");
+  if (!sendLevel || env.canSend(inboxId.toLowerCase())) return;
+  throw new ApiError(403, "forbidden", READ_ONLY_TEXT, { toolCode: MAILBOX_READ_ONLY_CODE });
+}
+
+const READ_ONLY_TEXT =
+  "You can read this mailbox but not send from it or change it. Reading, searching and saving drafts work. " +
+  "A workspace owner or admin can give you \"can send\" in the dashboard under Members.";
 
 /**
  * Refuse, without contacting the mail host, an inbox that is already known to
@@ -633,6 +658,7 @@ export async function runMailOp(
   if (spec.kind !== "read" && !env.canWrite) {
     throw forbidden("Your role in this workspace is read-only.");
   }
+  assertCanSend(env, spec, calls, inboxId);
 
   const work = (async (): Promise<MailOutcome> => {
     if (spec.special === "status") {
