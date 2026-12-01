@@ -132,6 +132,35 @@ export function welcomeSteps(input: {
 }
 
 /**
+ * Whether the card shows when the page loads, from the facts the server read
+ * for the page (lib/onboarding/welcome-facts.ts) and the mailboxes the page
+ * holds. The dashboard decides this before the first paint, so the card and
+ * the getting-started guide it replaces never swap places after load. Not
+ * eligible, another workspace, or every step already done: false.
+ */
+export function welcomeShowsAtLoad(
+  facts: {
+    eligible?: boolean;
+    workspaceId?: string;
+    role?: string | null;
+    flags?: WelcomeFlags | null;
+    aiConnected?: boolean;
+    firstCallAt?: string | null;
+  } | null | undefined,
+  input: { workspaceId: string; ownInboxCount: number },
+): boolean {
+  if (!facts || facts.eligible !== true || facts.workspaceId !== input.workspaceId) return false;
+  const { allDone } = welcomeSteps({
+    flags: facts.flags ?? {},
+    role: facts.role,
+    ownInboxCount: input.ownInboxCount,
+    aiConnected: facts.aiConnected === true,
+    firstCallAt: facts.firstCallAt ?? null,
+  });
+  return !allDone;
+}
+
+/**
  * Which "Just for me / For the workspace" choice is still to be applied after
  * a connect. The choice is saved before the connect modal opens (an OAuth
  * connect leaves the page), with the ids of the mailboxes this person already
