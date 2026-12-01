@@ -347,7 +347,8 @@ export function WelcomeChecklist({
     background: 'var(--bg-sunken)', borderRadius: 10, border: '1px solid var(--border-1)',
     opacity: step.done && current !== step.id ? 0.7 : 1,
   });
-  const body = { display: 'flex', flexDirection: 'column', gap: 10, paddingLeft: 34 };
+  // Step bodies line up under the step title (.welcome-step-body in
+  // dashboard.css; flush on phones, where the indent squeezed the rows).
 
   return (
     <div className="card" style={{ marginBottom: 14 }} data-welcome-checklist data-all-done={String(state.allDone)}>
@@ -362,7 +363,7 @@ export function WelcomeChecklist({
         {state.allDone ? <Badge tone="live" dot="live">{t('guide.ready')}</Badge> : null}
         <Btn variant="ghost" size="sm" onClick={dismiss}>{state.allDone ? t('welcome.close') : t('welcome.dismiss')}</Btn>
       </div>
-      <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div className="welcome-steps">
         {state.steps.map((step, index) => {
           const isOpen = current === step.id;
           if (step.id === 'access') {
@@ -370,7 +371,7 @@ export function WelcomeChecklist({
               <div key={step.id} data-step="access" data-done={String(step.done)} style={rowStyle(step)}>
                 {header(step, index, t('welcome.accessTitle'), t('welcome.accessSummary', { count: shared.length }))}
                 {isOpen && (
-                  <div style={body}>
+                  <div className="welcome-step-body">
                     <div style={descStyle}>
                       {access === 'send' ? t('welcome.accessDescSend', { workspace: name }) : t('welcome.accessDescRead', { workspace: name })}
                     </div>
@@ -380,7 +381,7 @@ export function WelcomeChecklist({
                       <ul style={listStyle} data-shared-mailboxes>
                         {shared.map((m) => (
                           <li key={m.id} style={mailboxRow}>
-                            <span>{m.email}</span>
+                            <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{m.email}</span>
                             <AccessBadge access={m.access} />
                           </li>
                         ))}
@@ -405,7 +406,7 @@ export function WelcomeChecklist({
               <div key={step.id} data-step="mailbox" data-done={String(step.done)} data-state={step.state} style={rowStyle(step)}>
                 {header(step, index, t('welcome.mailboxTitle'), summary)}
                 {isOpen && (
-                  <div style={body}>
+                  <div className="welcome-step-body">
                     {own.length > 0 ? (
                       <>
                         <div style={descStyle}>{t('welcome.mailboxDone')}</div>
@@ -445,7 +446,7 @@ export function WelcomeChecklist({
             <div key={step.id} data-step="ai" data-done={String(step.done)} data-state={step.state} style={rowStyle(step)}>
               {header(step, index, t('welcome.aiTitle'), step.done ? t('welcome.aiDone') : t('welcome.aiDesc', { workspace: name }))}
               {isOpen && (
-                <div style={body}>
+                <div className="welcome-step-body">
                   {!step.done && <div style={descStyle}>{t('welcome.aiDesc', { workspace: name })}</div>}
                   {!step.done && (
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 8 }}>
