@@ -398,7 +398,7 @@ import {
   type SignatureOutcome,
   textCarriesOwnSignature,
 } from "./signature-compose.ts";
-import { parseThreadHeaderArgs } from "./thread-headers.ts";
+import { parseThreadHeaderArgs, scheduledThreadParams } from "./thread-headers.ts";
 import { attributionSender, bodyKeepingQuote } from "./quoted-reply.ts";
 import {
   createSignatureImageFetcher,
@@ -7607,7 +7607,10 @@ const LEGACY_TOOLS: ToolDefinition[] = [
       "The message is stored in a pending queue and dispatched automatically " +
       "by the server when send_at is reached. All recipient addresses and the " +
       "message body are validated immediately at schedule time — if validation " +
-      "fails the message will not be queued. schedule_list shows pending sends and schedule_cancel stops one before it is sent.",
+      "fails the message will not be queued. To schedule a reply that stays in " +
+      "its thread, pass message_id (to and subject then default to the sender " +
+      "and 'Re: <subject>'), or in_reply_to for a message outside this inbox. " +
+      "schedule_list shows pending sends and schedule_cancel stops one before it is sent.",
     requiredScope: "schedule:email",
     inputSchema: {
       type: "object",
@@ -7677,6 +7680,32 @@ const LEGACY_TOOLS: ToolDefinition[] = [
           format: "email",
           description: "Reply-To address.",
         },
+        message_id: {
+          type: "string",
+          description:
+            "Schedule a REPLY to this message (an id from inbox_list or email_read, " +
+            "in this inbox). In-Reply-To and References are set from it so the reply " +
+            "stays in the thread. to defaults to the sender and subject to " +
+            "'Re: <subject>'. The body is sent as written, without a quote of the " +
+            "original. Needs read:email. Gmail and IMAP inboxes only.",
+        },
+        in_reply_to: {
+          type: "string",
+          maxLength: 260,
+          description:
+            "Message-ID of an email you are answering that is not in a connected inbox, " +
+            "e.g. \"<abc123@mail.example.com>\". Sets In-Reply-To so the scheduled send " +
+            "joins that thread. Nothing is looked up. Use message_id instead for a " +
+            "message in this inbox. Gmail and IMAP inboxes only.",
+        },
+        references: {
+          type: "array",
+          items: { type: "string", maxLength: 260 },
+          maxItems: 100,
+          description:
+            "That email's References chain, oldest first. in_reply_to is appended " +
+            "for you. Gmail and IMAP inboxes only.",
+        },
         send_at: {
           type: "string",
           format: "date-time",
@@ -7688,7 +7717,9 @@ const LEGACY_TOOLS: ToolDefinition[] = [
         idempotency_key: IDEMPOTENCY_KEY_PROPERTY,
         confirmation: CONFIRMATION_PROPERTY,
       },
-      required: ["to", "subject", "body", "send_at"],
+      // to and subject are optional only alongside message_id; the handler
+      // enforces that and says so. Listed shape is unchanged otherwise.
+      required: ["body", "send_at"],
       additionalProperties: false,
     },
   },
@@ -9849,7 +9880,10 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
       "create time and an invalid message is never queued. Attachments here " +
       "are inline base64 { filename, mime_type, data } only, 10 MB total; the " +
       "{ source_message_id, attachment_index } reference form belongs to " +
-      "email_compose. Only a send still 'pending' can be cancelled; use " +
+      "email_compose. A scheduled reply keeps its thread: pass message_id " +
+      "(to and subject then default from the original) or, for a message " +
+      "outside the inbox, in_reply_to. Not on Outlook inboxes. " +
+      "Only a send still 'pending' can be cancelled; use " +
       "schedule_list to see what is queued and to get the `id` that 'cancel' " +
       "takes. Every action needs the schedule:email scope. A cancel result is " +
       "your own queued data, not mailbox content, so it carries no " +
@@ -9868,7 +9902,7 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
       create: {
         legacy: "schedule_create",
         scope: "schedule:email",
-        hint: "queue to, subject and body for send_at",
+        hint: "queue to, subject and body for send_at; message_id makes it a threaded reply",
       },
       // Accepted, not advertised. See the note on folder's 'list'; the read
       // half ships as `schedule_list`.
@@ -17729,6 +17763,12 @@ interface SendEmailParams {
   inReplyTo?: string;
   /** Caller-supplied References chain, space-separated msg-ids. Gmail and IMAP only. */
   references?: string;
+  /**
+   * Gmail only: the thread the original sits in, so the sent copy files into
+   * the same conversation in the sender's own Gmail. Set by a scheduled reply
+   * (`schedule` create with message_id); recipients thread on the headers.
+   */
+  threadId?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -17798,7 +17838,7 @@ async function sendGmailMessage(
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ raw: rawBase64url }),
+      body: JSON.stringify({ raw: rawBase64url, ...(params.threadId ? { threadId: params.threadId } : {}) }),
     },
   );
 
@@ -31455,6 +31495,123 @@ async function resolveNewDraftAttachments(
   return { ok: true, attachments };
 }
 
+/**
+ * What a reply to `messageId` needs from the original, read from a Gmail or
+ * IMAP inbox: the reply recipients, the `Re:` subject, and the threading
+ * headers (In-Reply-To = the original's Message-ID, References = its chain
+ * plus that id). One reader for `draft` action 'reply' and for `schedule`
+ * create with a message_id, so a scheduled reply threads exactly like a reply
+ * draft does. Outlook is not handled here: Graph threads its own replies and
+ * does not let a sender set these headers.
+ *
+ * Throws the same errors the reply paths already map: message_not_found,
+ * reply_recipients_not_found, gmail_auth_failed, imap_auth_failed.
+ */
+interface ReplySource {
+  /** Formatted "Name <addr>" entries, as a reply draft stores them. */
+  to: string[];
+  /** The same recipients as bare addresses, as a send payload takes them. */
+  toAddresses: string[];
+  subject: string;
+  originalSubject: string;
+  inReplyTo: string;
+  references: string;
+  threadId?: string;
+  originalFrom: string;
+  originalDate: string;
+  originalBody: string;
+}
+
+async function readReplySource(
+  inbox: InboxRow,
+  messageId: string,
+  replyAll: boolean,
+  opts: { withBody: boolean },
+): Promise<ReplySource> {
+  let subject = "";
+  let to: string[] = [];
+  let toAddresses: string[] = [];
+  let inReplyTo = "";
+  let references = "";
+  let threadId: string | undefined;
+  let originalFrom = "";
+  let originalDate = "";
+  let originalBody = "";
+  let originalSubjectForCard = "";
+
+  if (inbox.provider === "gmail") {
+    const token = await withFreshGmailToken(inbox);
+    const p = new URLSearchParams({ format: "metadata" });
+    for (const header of ["From", "Reply-To", "To", "Cc", "Subject", "Date", "Message-ID", "References"]) p.append("metadataHeaders", header);
+    const response = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(messageId)}?${p}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!response.ok) {
+      if (response.status === 401) throw new Error("gmail_auth_failed");
+      if (response.status === 404) throw new Error("message_not_found");
+      throw new Error(`Gmail reply draft source error: ${response.statusText}`);
+    }
+    const original = await response.json() as GmailMessageMeta & { threadId?: string };
+    const headers: Record<string, string> = {};
+    for (const h of original.payload?.headers ?? []) headers[h.name.toLowerCase()] = h.value;
+    // As on email_reply: reply-all and Reply-To read the raw headers, since
+    // Gmail's values are decoded and a decoded comma would split a mailbox.
+    const structural = replyAll || headers["reply-to"] ? await gmailReplyAddressHeaders(token, messageId, replyAll) : null;
+    const resolvedReply = computeReplyRecipients({
+      from: structural?.from.length ? structural.from : [parseEmailAddress(headers.from ?? "")],
+      replyTo: structural?.replyTo,
+      to: structural ? structural.to : parseAddressList(headers.to ?? ""),
+      cc: structural ? structural.cc : parseAddressList(headers.cc ?? ""),
+      ownAddresses: inboxOwnAddresses(inbox),
+      replyAll,
+    });
+    if (!resolvedReply.ok) throw new Error("reply_recipients_not_found");
+    to = resolvedReply.recipients.map(toEmailAddressEntry).map(formatAddressEntry);
+    toAddresses = resolvedReply.recipients.map((r) => r.email);
+    subject = /^re:/i.test((headers.subject ?? "").trim()) ? headers.subject : `Re: ${headers.subject ?? "(no subject)"}`;
+    originalSubjectForCard = headers.subject ?? "";
+    inReplyTo = headers["message-id"] ?? "";
+    references = [headers.references, inReplyTo].filter(Boolean).join(" ");
+    threadId = original.threadId;
+    originalFrom = headers.from ?? "";
+    originalDate = headers.date ?? "";
+    if (opts.withBody) {
+      try { originalBody = (await readGmailMessage(inbox, messageId, false, false, false)).body_text ?? ""; } catch { /* quote is best effort */ }
+    }
+  } else {
+    const { folder, uid } = decodeImapId(messageId);
+    if (!Number.isFinite(uid) || uid <= 0) throw new Error("message_not_found");
+    if (!imapConfigured(inbox)) throw new Error("imap_auth_failed");
+    const client = await ImapClient.connect({ host: inbox.imap_host, port: inbox.imap_port, email: imapAuthUser(inbox), password: await decryptStoredToken(inbox.imap_password) });
+    try {
+      await client.selectMailbox(imapMailboxForServerFolder(folder));
+      const source = await client.fetchMessageRaw(uid);
+      if (!source) throw new Error("message_not_found");
+      const parsed = parseEmail(source.raw);
+      const headers = parsed.headers;
+      const resolvedReply = computeReplyRecipients({
+        from: parseAddressHeader(getHeader(headers, "from")),
+        replyTo: parseAddressHeader(getHeader(headers, "reply-to")),
+        to: parseAddressHeader(getHeader(headers, "to")),
+        cc: parseAddressHeader(getHeader(headers, "cc")),
+        ownAddresses: inboxOwnAddresses(inbox),
+        replyAll,
+      });
+      if (!resolvedReply.ok) throw new Error("reply_recipients_not_found");
+      to = resolvedReply.recipients.map(toEmailAddressEntry).map(formatAddressEntry);
+      toAddresses = resolvedReply.recipients.map((r) => r.email);
+      const rawSubject = decodeEncodedWords(getHeader(headers, "subject") ?? "(no subject)");
+      subject = /^re:/i.test(rawSubject.trim()) ? rawSubject : `Re: ${rawSubject}`;
+      originalSubjectForCard = rawSubject;
+      inReplyTo = getHeader(headers, "message-id") ?? "";
+      references = [getHeader(headers, "references"), inReplyTo].filter(Boolean).join(" ");
+      originalFrom = decodeEncodedWords(getHeader(headers, "from") ?? "");
+      originalDate = getHeader(headers, "date") ?? "";
+      if (opts.withBody) originalBody = preferredBodyText(parsed.text, parsed.html, { keepLinks: false }) ?? "";
+    } finally { await client.logout().catch(() => {}); }
+  }
+  if (!to.length) throw new Error("reply_recipients_not_found");
+  return { to, toAddresses, subject, originalSubject: originalSubjectForCard, inReplyTo, references, threadId, originalFrom, originalDate, originalBody };
+}
+
 /** Create a provider-native, unsent reply draft.  Keep this separate from the
  * send path: draft-only credentials must never acquire send capability. */
 async function executeCreateReplyDraft(
@@ -31559,85 +31716,12 @@ async function executeCreateReplyDraft(
       return { result: draftCardToolResult(outlookPayload, outlookCard, false, keyListedDraftCard(apiKey)), logStatus: "success", logErrorCode: null };
     }
 
-    let subject = "";
-    let to: string[] = [];
-    let inReplyTo = "";
-    let references = "";
-    let threadId: string | undefined;
-    let originalFrom = "";
-    let originalDate = "";
-    let originalBody = "";
+    const source = await readReplySource(inbox, messageId, replyAll, { withBody: true });
+    const { subject, to, inReplyTo, references, threadId, originalFrom, originalDate, originalBody } = source;
     // The ORIGINAL subject, before the `Re:` prefix — the card shows it as the
     // message being answered, and "Re: Re: X" there would read as a second
     // message rather than as the one this draft replies to.
-    let originalSubjectForCard = "";
-
-    if (inbox.provider === "gmail") {
-      const token = await withFreshGmailToken(inbox);
-      const p = new URLSearchParams({ format: "metadata" });
-      for (const header of ["From", "Reply-To", "To", "Cc", "Subject", "Date", "Message-ID", "References"]) p.append("metadataHeaders", header);
-      const response = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(messageId)}?${p}`, { headers: { Authorization: `Bearer ${token}` } });
-      if (!response.ok) {
-        if (response.status === 401) throw new Error("gmail_auth_failed");
-        if (response.status === 404) throw new Error("message_not_found");
-        throw new Error(`Gmail reply draft source error: ${response.statusText}`);
-      }
-      const original = await response.json() as GmailMessageMeta & { threadId?: string };
-      const headers: Record<string, string> = {};
-      for (const h of original.payload?.headers ?? []) headers[h.name.toLowerCase()] = h.value;
-      // As on email_reply: reply-all and Reply-To read the raw headers, since
-      // Gmail's values are decoded and a decoded comma would split a mailbox.
-      const structural = replyAll || headers["reply-to"] ? await gmailReplyAddressHeaders(token, messageId, replyAll) : null;
-      const resolvedReply = computeReplyRecipients({
-        from: structural?.from.length ? structural.from : [parseEmailAddress(headers.from ?? "")],
-        replyTo: structural?.replyTo,
-        to: structural ? structural.to : parseAddressList(headers.to ?? ""),
-        cc: structural ? structural.cc : parseAddressList(headers.cc ?? ""),
-        ownAddresses: inboxOwnAddresses(inbox),
-        replyAll,
-      });
-      if (!resolvedReply.ok) throw new Error("reply_recipients_not_found");
-      to = resolvedReply.recipients.map(toEmailAddressEntry).map(formatAddressEntry);
-      subject = /^re:/i.test((headers.subject ?? "").trim()) ? headers.subject : `Re: ${headers.subject ?? "(no subject)"}`;
-      originalSubjectForCard = headers.subject ?? "";
-      inReplyTo = headers["message-id"] ?? "";
-      references = [headers.references, inReplyTo].filter(Boolean).join(" ");
-      threadId = original.threadId;
-      originalFrom = headers.from ?? "";
-      originalDate = headers.date ?? "";
-      try { originalBody = (await readGmailMessage(inbox, messageId, false, false, false)).body_text ?? ""; } catch { /* quote is best effort */ }
-    } else {
-      const { folder, uid } = decodeImapId(messageId);
-      if (!Number.isFinite(uid) || uid <= 0) throw new Error("message_not_found");
-      if (!imapConfigured(inbox)) throw new Error("imap_auth_failed");
-      const client = await ImapClient.connect({ host: inbox.imap_host, port: inbox.imap_port, email: imapAuthUser(inbox), password: await decryptStoredToken(inbox.imap_password) });
-      try {
-        await client.selectMailbox(imapMailboxForServerFolder(folder));
-        const source = await client.fetchMessageRaw(uid);
-        if (!source) throw new Error("message_not_found");
-        const parsed = parseEmail(source.raw);
-        const headers = parsed.headers;
-        const resolvedReply = computeReplyRecipients({
-          from: parseAddressHeader(getHeader(headers, "from")),
-          replyTo: parseAddressHeader(getHeader(headers, "reply-to")),
-          to: parseAddressHeader(getHeader(headers, "to")),
-          cc: parseAddressHeader(getHeader(headers, "cc")),
-          ownAddresses: inboxOwnAddresses(inbox),
-          replyAll,
-        });
-        if (!resolvedReply.ok) throw new Error("reply_recipients_not_found");
-        to = resolvedReply.recipients.map(toEmailAddressEntry).map(formatAddressEntry);
-        const rawSubject = decodeEncodedWords(getHeader(headers, "subject") ?? "(no subject)");
-        subject = /^re:/i.test(rawSubject.trim()) ? rawSubject : `Re: ${rawSubject}`;
-        originalSubjectForCard = rawSubject;
-        inReplyTo = getHeader(headers, "message-id") ?? "";
-        references = [getHeader(headers, "references"), inReplyTo].filter(Boolean).join(" ");
-        originalFrom = decodeEncodedWords(getHeader(headers, "from") ?? "");
-        originalDate = getHeader(headers, "date") ?? "";
-        originalBody = preferredBodyText(parsed.text, parsed.html, { keepLinks: false }) ?? "";
-      } finally { await client.logout().catch(() => {}); }
-    }
-    if (!to.length) throw new Error("reply_recipients_not_found");
+    const originalSubjectForCard = source.originalSubject;
     const signed = applySignatureOnce({ textBody, htmlBody }, inbox, { include_signature: includeSignature });
     // Extra Cc/Bcc (2026-09-23) are added to the derived recipients, exactly as
     // on email_compose reply.
@@ -33904,6 +33988,10 @@ async function executeCrossInbox(
  * Scope: schedule:email
  * Required params: inbox_id (UUID), to (string[]), subject, body, send_at (ISO 8601)
  * Optional params: cc, bcc, html_body, attachments, reply_to
+ * Threading (optional): message_id (a message in this inbox; also needs
+ *   read:email, and makes to/subject optional), or in_reply_to + references
+ *   (a message elsewhere, as on email_compose send). Stored in the encrypted
+ *   payload; the dispatcher sets In-Reply-To / References from it.
  *
  * Validates all inputs using the same rules as email_send, then inserts a
  * scheduled_sends row with the full email_send payload stored as JSONB.
@@ -33927,21 +34015,63 @@ async function executeScheduleSend(
   }
   const args = rawArgs as Record<string, unknown>;
 
-  // to (required, non-empty array, max 50)
+  // ── Threading (optional) ───────────────────────────────────────────────────
+  // A scheduled reply must land in the original's thread, which needs
+  // In-Reply-To / References on the message the dispatcher sends later. Two
+  // ways in, the same two the send paths have: message_id names a message in
+  // this inbox (read now, like draft action 'reply'), or in_reply_to /
+  // references carry the ids of a message kept elsewhere (thread-headers.ts,
+  // as on email_compose send). Not both.
+  const rawReplyMessageId = args["message_id"];
+  const replyMessageId = typeof rawReplyMessageId === "string" && rawReplyMessageId.trim()
+    ? rawReplyMessageId.trim()
+    : undefined;
+  if (rawReplyMessageId !== undefined && rawReplyMessageId !== null && replyMessageId === undefined) {
+    return {
+      result: { content: [{ type: "text", text: "schedule_create: message_id must be the id of a message in this inbox, as email_read or inbox_list returns it." }], isError: true },
+      logStatus: "error", logErrorCode: "-32602",
+    };
+  }
+  const threadHeaderArgs = parseThreadHeaderArgs(args, "schedule_create");
+  if (!threadHeaderArgs.ok) {
+    return {
+      result: { content: [{ type: "text", text: threadHeaderArgs.message }], isError: true },
+      logStatus: "error", logErrorCode: "-32602",
+    };
+  }
+  if (replyMessageId && threadHeaderArgs.inReplyTo) {
+    return {
+      result: {
+        content: [{
+          type: "text",
+          text: "schedule_create: pass message_id (a message in this inbox) or in_reply_to/references " +
+            "(a message elsewhere), not both. Nothing was scheduled.",
+        }],
+        isError: true,
+      },
+      logStatus: "error", logErrorCode: "-32602",
+    };
+  }
+
+  // to (required unless message_id supplies the reply recipients; max 50)
   const toRaw = args["to"];
-  if (!Array.isArray(toRaw) || toRaw.length === 0) {
-    return {
-      result: { content: [{ type: "text", text: "schedule_create: to is required and must be a non-empty array of email address strings." }], isError: true },
-      logStatus: "error", logErrorCode: "-32602",
-    };
+  const toGiven = toRaw !== undefined && toRaw !== null &&
+    !(Array.isArray(toRaw) && toRaw.length === 0 && replyMessageId);
+  if (toGiven || !replyMessageId) {
+    if (!Array.isArray(toRaw) || toRaw.length === 0) {
+      return {
+        result: { content: [{ type: "text", text: "schedule_create: to is required and must be a non-empty array of email address strings (or pass message_id to reply to its sender)." }], isError: true },
+        logStatus: "error", logErrorCode: "-32602",
+      };
+    }
+    if (toRaw.length > 50) {
+      return {
+        result: { content: [{ type: "text", text: "schedule_create: to must not exceed 50 recipients." }], isError: true },
+        logStatus: "error", logErrorCode: "-32602",
+      };
+    }
   }
-  if (toRaw.length > 50) {
-    return {
-      result: { content: [{ type: "text", text: "schedule_create: to must not exceed 50 recipients." }], isError: true },
-      logStatus: "error", logErrorCode: "-32602",
-    };
-  }
-  const to = toRaw as string[];
+  let to = toGiven ? toRaw as string[] : [];
 
   // cc / bcc (optional)
   const cc: string[] = Array.isArray(args["cc"]) ? (args["cc"] as string[]) : [];
@@ -33950,15 +34080,19 @@ async function executeScheduleSend(
   // subject (required, and its ENCODED header line must fit 998 octets — the
   // same check as email_send, because this is the same message sent later. See
   // subject-header.ts.)
+  // A reply (message_id) may leave it out and take "Re: <original subject>".
   const subjectRaw = args["subject"];
-  const subjectError = subjectHeaderLineError("schedule_create", subjectRaw);
-  if (subjectError !== null) {
-    return {
-      result: { content: [{ type: "text", text: subjectError }], isError: true },
-      logStatus: "error", logErrorCode: "-32602",
-    };
+  const subjectGiven = !(replyMessageId && (subjectRaw === undefined || subjectRaw === null || subjectRaw === ""));
+  if (subjectGiven) {
+    const subjectError = subjectHeaderLineError("schedule_create", subjectRaw);
+    if (subjectError !== null) {
+      return {
+        result: { content: [{ type: "text", text: subjectError }], isError: true },
+        logStatus: "error", logErrorCode: "-32602",
+      };
+    }
   }
-  const subject = subjectRaw as string;
+  let subject = subjectGiven ? subjectRaw as string : "";
 
   // body (required)
   const bodyRaw = args["body"];
@@ -34084,11 +34218,112 @@ async function executeScheduleSend(
     return unsupportedFeatureError("scheduling", inbox.provider);
   }
 
+  // ── Threading headers ──────────────────────────────────────────────────────
+  let inReplyTo = threadHeaderArgs.inReplyTo;
+  let references = threadHeaderArgs.references;
+  let threadId: string | undefined;
+  // Graph builds the message itself and accepts only `x-` custom headers, so
+  // the dispatcher could not set In-Reply-To / References on an Outlook send.
+  // Refused now, before anything is queued, as email_compose send refuses it.
+  if ((replyMessageId || inReplyTo) && inbox.provider === "outlook") {
+    return {
+      result: {
+        content: [{
+          type: "text",
+          text:
+            "schedule_create: a scheduled reply cannot keep its thread on an Outlook inbox, because " +
+            "Microsoft Graph does not let a sender set In-Reply-To or References. Nothing was scheduled. " +
+            "Create a reply draft with the draft tool (action 'reply') instead and send it at the time you want.",
+        }],
+        isError: true,
+      },
+      logStatus: "error", logErrorCode: "unsupported_feature",
+    };
+  }
+  if (replyMessageId) {
+    // The same rule as draft action 'reply': reading the original is a read.
+    if (!apiKey.scopes.includes("read:email")) {
+      return {
+        result: { content: [{ type: "text", text: "schedule_create: the 'read:email' scope is also required to read the message named by message_id. Pass in_reply_to instead if you hold its Message-ID." }], isError: true },
+        logStatus: "error", logErrorCode: "scope_denied",
+      };
+    }
+    let source: ReplySource;
+    try {
+      source = await readReplySource(inbox, replyMessageId, false, { withBody: false });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (message === "gmail_auth_failed" || message === "imap_auth_failed") return authFailedResult(inbox.provider, inbox.id, "access");
+      if (message === "message_not_found") {
+        return {
+          result: { content: [{ type: "text", text: "schedule_create: the message named by message_id was not found in this inbox. Nothing was scheduled." }], isError: true },
+          logStatus: "error", logErrorCode: "message_not_found",
+        };
+      }
+      if (message === "reply_recipients_not_found" && toGiven) {
+        source = { to: [], toAddresses: [], subject: "", originalSubject: "", inReplyTo: "", references: "", originalFrom: "", originalDate: "", originalBody: "" };
+      } else if (message === "reply_recipients_not_found") {
+        return {
+          result: { content: [{ type: "text", text: replyNoRecipientsMessage("schedule_create") }], isError: true },
+          logStatus: "error", logErrorCode: "invalid_recipient",
+        };
+      } else {
+        throw err;
+      }
+    }
+    // Normalised and trimmed to one header line by the same parser the
+    // caller-supplied ids go through.
+    const fromSource = parseThreadHeaderArgs(
+      { in_reply_to: source.inReplyTo || undefined, references: source.references || undefined },
+      "schedule_create",
+    );
+    if (!fromSource.ok || !fromSource.inReplyTo) {
+      return {
+        result: {
+          content: [{
+            type: "text",
+            text: "schedule_create: the message named by message_id carries no usable Message-ID header, so a " +
+              "scheduled reply could not join its thread. Nothing was scheduled.",
+          }],
+          isError: true,
+        },
+        logStatus: "error", logErrorCode: "-32602",
+      };
+    }
+    inReplyTo = fromSource.inReplyTo;
+    references = fromSource.references;
+    threadId = source.threadId;
+    if (!toGiven) {
+      to = source.toAddresses.filter((addr) => isValidEmailAddress(addr));
+      if (to.length === 0) {
+        return {
+          result: { content: [{ type: "text", text: replyNoRecipientsMessage("schedule_create") }], isError: true },
+          logStatus: "error", logErrorCode: "invalid_recipient",
+        };
+      }
+    }
+    if (!subjectGiven) {
+      subject = source.subject;
+      const derivedSubjectError = subjectHeaderLineError("schedule_create", subject);
+      if (derivedSubjectError !== null) {
+        return {
+          result: { content: [{ type: "text", text: derivedSubjectError }], isError: true },
+          logStatus: "error", logErrorCode: "-32602",
+        };
+      }
+    }
+  }
+
   // ── Build payload (mirrors email_send args, stored as JSONB for dispatcher) ─
   const payload: Record<string, unknown> = { to, cc, bcc, subject, body };
   if (htmlBody !== undefined) payload["html_body"] = htmlBody;
   if (attachments.length > 0) payload["attachments"] = attachments;
   if (replyTo !== undefined) payload["reply_to"] = replyTo;
+  // Inside the encrypted payload, with the rest of the message: a Message-ID
+  // names the sender's domain and the conversation, so it is message content.
+  if (inReplyTo) payload["in_reply_to"] = inReplyTo;
+  if (references) payload["references"] = references;
+  if (threadId) payload["thread_id"] = threadId;
 
   const chatRefusal = await chatConfirmGate({
     apiKey, operation: "schedule_create", inboxes: [inbox], args,
@@ -34168,6 +34403,9 @@ async function executeScheduleSend(
       send_at: created.send_at,
       status: created.status,
       created_at: created.created_at,
+      // The Message-ID this reply answers, when it is one. Its In-Reply-To and
+      // References headers are set when it is sent.
+      ...(inReplyTo ? { in_reply_to: inReplyTo } : {}),
     }),
     logStatus: "success", logErrorCode: null,
   };
@@ -37980,6 +38218,9 @@ async function handleScheduledDispatch(
           typeof payload["reply_to"] === "string"
             ? payload["reply_to"]
             : undefined,
+        // A scheduled reply (schedule create with message_id or in_reply_to)
+        // keeps its thread. Normalised at create time; read back as stored.
+        ...scheduledThreadParams(payload),
       };
 
       // Apply the signature at SEND/DRAIN time (not enqueue time) so signature

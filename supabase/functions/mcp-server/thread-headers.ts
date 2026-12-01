@@ -136,3 +136,32 @@ export function fitReferences(chain: string[]): string[] {
   }
   return [root, ...tail];
 }
+
+/**
+ * The threading half of a scheduled send's stored payload, as SendEmailParams
+ * fields. `schedule` create writes `in_reply_to`, `references` (one
+ * space-separated header value) and, on Gmail, `thread_id` into the encrypted
+ * payload; the dispatcher reads them back here when the row is due.
+ *
+ * The ids were normalised at create time. They go through the same parser
+ * again so nothing malformed can reach a header line; a value that no longer
+ * parses is left off rather than failing a send someone is waiting for.
+ * Payloads written before threading existed carry none of these keys and get
+ * an empty object, so they send exactly as before.
+ */
+export function scheduledThreadParams(
+  payload: Record<string, unknown>,
+): { inReplyTo?: string; references?: string; threadId?: string } {
+  const out: { inReplyTo?: string; references?: string; threadId?: string } = {};
+  const parsed = parseThreadHeaderArgs({
+    in_reply_to: typeof payload["in_reply_to"] === "string" ? payload["in_reply_to"] : undefined,
+    references: typeof payload["references"] === "string" ? payload["references"] : undefined,
+  }, "schedule_dispatch");
+  if (parsed.ok) {
+    if (parsed.inReplyTo) out.inReplyTo = parsed.inReplyTo;
+    if (parsed.references) out.references = parsed.references;
+  }
+  const threadId = payload["thread_id"];
+  if (typeof threadId === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(threadId)) out.threadId = threadId;
+  return out;
+}

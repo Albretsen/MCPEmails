@@ -9599,7 +9599,7 @@ export function MembersPage({
       )}
 
       {reachMember && (
-        <MemberReachDialog member={reachMember} inboxes={inboxes} hiddenInboxes={hiddenInboxes} onClose={() => setReachMember(null)} />
+        <MemberReachDialog member={reachMember} inboxes={inboxes} hiddenInboxes={hiddenInboxes} currentUserId={currentUserId} onClose={() => setReachMember(null)} />
       )}
       {reachMailbox && (
         <MailboxReachDialog mailbox={reachMailbox} members={members} onClose={() => setReachMailbox(null)} />

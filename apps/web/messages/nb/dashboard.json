@@ -1158,9 +1158,9 @@
     },
     "access": {
       "canSend": "Kan sende",
-      "canRead": "Kan lese",
+      "canRead": "Kan lese og skrive utkast",
       "colReach": "Har tilgang til",
-      "reachSummary": "{company, plural, one {# firmapostkasse} other {# firmapostkasser}}, {personal, plural, one {# personlig} other {# personlige}}",
+      "reachSummary": "{company, plural, one {# firmapostkasse} other {# firmapostkasser}}{personal, plural, =0 {} one {, # personlig} other {, # personlige}}",
       "reachOfAria": "Hva {name} har tilgang til",
       "memberTitle": "Hva {name} har tilgang til",
       "companyHeading": "Firmapostkasser",
@@ -1171,7 +1171,7 @@
       "close": "Lukk",
       "mailboxTitle": "Hvem kan bruke {mailbox}",
       "canSendHeading": "Kan sende ({count})",
-      "canReadHeading": "Kan bare lese ({count})",
+      "canReadHeading": "Kan bare lese og skrive utkast ({count})",
       "nobody": "Ingen.",
       "companyNote": "Alle medlemmer av arbeidsområdet kan bruke en firmapostkasse. Lesere kan lese og skrive utkast, men ikke sende.",
       "companyTitle": "Firmapostkasser",
@@ -1186,7 +1186,8 @@
       "sharedHeading": "Delt med deg",
       "noShared": "Ingenting er delt med deg ennå.",
       "ownHeading": "Dine personlige postkasser",
-      "noOwn": "Du har ikke koblet til en postkasse her. Bare du kan åpne en du kobler til."
+      "noOwn": "Du har ikke koblet til en postkasse her. Bare du kan åpne en du kobler til.",
+      "personalCountSelf": "{count, plural, =0 {Du har ingen personlige postkasser her.} one {Du har 1 personlig postkasse. Bare du kan åpne den.} other {Du har # personlige postkasser. Bare du kan åpne dem.}}"
     },
     "ownership": {
       "title": "Overfør eierskap",

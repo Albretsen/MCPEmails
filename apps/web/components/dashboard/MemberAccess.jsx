@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Btn } from '../Primitives';
 import {
@@ -43,9 +43,25 @@ export function AccessBadge({ access }) {
 }
 
 function Dialog({ id, title, onClose, children, width = 460 }) {
+  const ref = useRef(null);
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; }, [onClose]);
+  // Escape closes; focus moves into the dialog on open and back to the
+  // control that opened it on close. Runs once per dialog, not per render.
+  useEffect(() => {
+    const opener = document.activeElement;
+    ref.current?.querySelector('button, select, [href], input')?.focus();
+    const onKey = (e) => { if (e.key === 'Escape') closeRef.current?.(); };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      if (opener && typeof opener.focus === 'function' && opener.isConnected) opener.focus();
+    };
+  }, []);
   return (
     <div className="scrim" onClick={onClose}>
       <div
+        ref={ref}
         className="modal"
         onClick={(e) => e.stopPropagation()}
         style={{ width }}
@@ -112,22 +128,22 @@ export function ReachCell({ member, inboxes, hiddenInboxes, onOpen }) {
       className="link-btn"
       onClick={() => onOpen(member)}
       aria-label={t('members.access.reachOfAria', { name: nameOf(member) })}
-      style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', textAlign: 'left', color: 'var(--fg-1)', font: 'inherit' }}
+      style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', textAlign: 'left', color: 'var(--fg-1)', font: 'inherit', display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, minWidth: 150 }}
     >
       <span style={{ fontSize: 13, textDecoration: 'underline', textDecorationColor: 'var(--border-2, var(--border-1))', textUnderlineOffset: 3 }}>
         {t('members.access.reachSummary', { company: reach.company.length, personal: reach.personalCount })}
       </span>
-      {' '}
       <AccessBadge access={reach.access} />
     </button>
   );
 }
 
 /** "What can Kari reach?" */
-export function MemberReachDialog({ member, inboxes, hiddenInboxes, onClose }) {
+export function MemberReachDialog({ member, inboxes, hiddenInboxes, currentUserId, onClose }) {
   const t = useTranslations('dashboard');
   const reach = reachForMember(member, inboxes, hiddenInboxes);
   const name = nameOf(member);
+  const isMe = Boolean(currentUserId) && member?.userId === currentUserId;
   return (
     <Dialog id="member-reach-title" title={t('members.access.memberTitle', { name })} onClose={onClose}>
       <div style={subHeading}>{t('members.access.companyHeading')}</div>
@@ -145,7 +161,9 @@ export function MemberReachDialog({ member, inboxes, hiddenInboxes, onClose }) {
       )}
       <div style={{ ...subHeading, marginTop: 14 }}>{t('members.access.personalHeading')}</div>
       <p style={{ margin: 0, fontSize: 13.5, color: 'var(--fg-2)', lineHeight: 1.55 }}>
-        {t('members.access.personalCount', { count: reach.personalCount, name })}
+        {isMe
+          ? t('members.access.personalCountSelf', { count: reach.personalCount })
+          : t('members.access.personalCount', { count: reach.personalCount, name })}
       </p>
       <p style={note}>{t('members.access.narrowNote')}</p>
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}>

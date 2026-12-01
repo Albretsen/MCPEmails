@@ -267,7 +267,8 @@ const SELECT_SITES = [
   "imapCopyEmail",
   "imapDeleteEmail",
   "imapGetDraft",
-  "executeCreateReplyDraft",
+  // draft reply (and schedule create with message_id) read the original here.
+  "readReplySource",
 ];
 
 Deno.test("no IMAP SELECT re-maps a folder name through the alias table", () => {
