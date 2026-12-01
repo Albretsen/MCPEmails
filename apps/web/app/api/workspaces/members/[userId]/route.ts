@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { checkMemberLimit } from '@/lib/plans/check-member-limit';
 import { syncBusinessSeatsForWorkspace } from '@/lib/stripe/business-seats';
+import { syncMailboxAddonForWorkspace } from '@/lib/stripe/mailbox-addon';
 import { canManageWorkspace, fetchWorkspaceRole } from '@/lib/workspace/roles';
 import { recordWorkspaceAuditEvent } from '@/lib/workspace/audit-events';
 import {
@@ -17,7 +18,9 @@ const VALID_ASSIGNABLE_ROLES = new Set(['admin', 'member', 'viewer']);
  * DELETE /api/workspaces/members/[userId]
  *
  * Removes a member from a workspace. Caller must be owner or admin.
- * Soft-revokes all of the removed member's API keys in the workspace.
+ * Soft-revokes all of the removed member's API keys in the workspace. Their
+ * private mailboxes move to a workspace they own (same ids); company
+ * mailboxes they connected stay and pass to the workspace owner.
  *
  * Query params: workspaceId
  *
@@ -104,7 +107,7 @@ export async function DELETE(
   //      membership row. Shared with the leave flow so the two cannot drift:
   //      an ex-member holding a live MCP credential is the same hole whichever
   //      side ended the membership.
-  const { error: removeError } = await removeWorkspaceMember(service, workspaceId, targetUserId);
+  const { error: removeError, mailboxes } = await removeWorkspaceMember(service, workspaceId, targetUserId);
 
   if (removeError) {
     console.error('[members/remove] Delete failed:', removeError.message);
@@ -113,7 +116,14 @@ export async function DELETE(
 
   // Business billed per person: a removed member with a mailbox stops being
   // billed (business-seats.ts). After the response; never throws.
-  after(() => syncBusinessSeatsForWorkspace(workspaceId).then(() => undefined));
+  // Moved mailboxes change the mailbox count on both sides.
+  after(async () => {
+    await syncBusinessSeatsForWorkspace(workspaceId);
+    if (mailboxes?.movedInboxIds.length) {
+      await syncMailboxAddonForWorkspace(workspaceId);
+      if (mailboxes.targetWorkspaceId) await syncMailboxAddonForWorkspace(mailboxes.targetWorkspaceId);
+    }
+  });
 
   // Security audit view (never throws).
   await recordWorkspaceAuditEvent(service, {
@@ -121,10 +131,19 @@ export async function DELETE(
     actorUserId: user.id,
     kind: 'member_removed',
     target: targetUserId,
-    details: { role: targetMember.role },
+    details: {
+      role: targetMember.role,
+      mailboxes_moved: mailboxes?.movedInboxIds.length ?? 0,
+      company_mailboxes_handed_over: mailboxes?.companyInboxesHandedOver ?? 0,
+    },
   });
 
-  return NextResponse.json({ removed: true, userId: targetUserId });
+  return NextResponse.json({
+    removed: true,
+    userId: targetUserId,
+    mailboxesMoved: mailboxes?.movedInboxIds.length ?? 0,
+    companyMailboxesHandedOver: mailboxes?.companyInboxesHandedOver ?? 0,
+  });
 }
 
 /**

@@ -37,6 +37,15 @@ import { AnnualSwitchCard } from './AnnualSwitch';
 import { AutomationsPanel } from './AutomationsPanel';
 import { InvitePanel, OverviewReferral, BillingReferralCredit, BillingReferralCode, referralTileEligible } from './InvitePanel';
 import { InvoiceEmailSection } from './InvoiceEmailSection';
+import {
+  CompanyMailboxesCard,
+  MailboxReachDialog,
+  MemberReachDialog,
+  MyAccessCard,
+  OwnershipCard,
+  ReachCell,
+  RolesGuide,
+} from './MemberAccess';
 import { WebhooksPanel } from './WebhooksPanel';
 import { FirstWeekChecklist } from './FirstWeekChecklist';
 import { HeardAboutCard } from './HeardAboutCard';
@@ -9150,9 +9159,16 @@ export function MembersPage({
   onRemove,
   onChangeRole,
   onLeave,
+  onTransferOwnership,
+  inboxes = [],
+  hiddenInboxes = [],
 }) {
   const t = useTranslations('dashboard');
   const { toast } = useToast();
+
+  // Who-can-reach-what dialogs (MCPE-5): a member, or a company mailbox.
+  const [reachMember,  setReachMember]  = useState(null);
+  const [reachMailbox, setReachMailbox] = useState(null);
 
   // Invite form state
   const [inviteEmail, setInviteEmail] = useState('');
@@ -9185,12 +9201,11 @@ export function MembersPage({
   // allowed but roles aren't (e.g. Agent), everyone joins as a plain Member.
   const teamRolesEnabled = planLimits?.teamRolesEnabled ?? false;
   const canChangeRoles = userRole === 'owner' && teamRolesEnabled;
-  // Anyone but the owner can walk out. The owner cannot: ownership transfer
-  // does not exist, so a workspace whose owner left would have nobody who can
-  // delete it, manage its billing or change its roles. The server enforces the
-  // same rule (POST /api/workspaces/[id]/leave); this only hides a control that
-  // would always fail.
+  // Anyone but the owner can walk out. The owner hands the workspace to
+  // another member first (OwnershipCard), then leaves as an admin. The server
+  // enforces the same rule (POST /api/workspaces/[id]/leave).
   const canLeave = Boolean(onLeave) && userRole !== 'owner';
+  const canTransfer = Boolean(onTransferOwnership) && userRole === 'owner' && members.length > 1;
 
   const handleInviteSubmit = async (e) => {
     e.preventDefault();
@@ -9271,6 +9286,9 @@ export function MembersPage({
         sub={`${members.length === 1 ? t('members.subOne') : t('members.subMany', { count: members.length })}${planLimits?.maxMembers ? t('members.seatLimit', { max: planLimits.maxMembers }) : ''}`}
       />
 
+      {/* ── What I can reach (members and viewers) ─────────────────────────── */}
+      {!canManage && <MyAccessCard currentUserId={currentUserId} role={userRole} inboxes={inboxes} />}
+
       {/* ── Invite form (owner/admin only) ─────────────────────────────────── */}
       {canManage && (
         <div className="card" style={{ marginBottom: 16 }}>
@@ -9336,6 +9354,11 @@ export function MembersPage({
                 </Btn>
               </form>
             )}
+            {canInvite && teamRolesEnabled && (
+              <div style={{ marginTop: 8, fontSize: 12.5, color: 'var(--fg-3)' }} data-testid="invite-role-hint">
+                {t(`members.roles.${inviteRole}`)}
+              </div>
+            )}
             {canInvite && !teamRolesEnabled && (
               <div style={{ marginTop: 8, fontSize: 12.5, color: 'var(--fg-3)' }}>
                 {t('members.rolesLockedHint')}
@@ -9358,6 +9381,7 @@ export function MembersPage({
               <tr>
                 <th>{t('members.colMember')}</th>
                 <th>{t('members.colRole')}</th>
+                {canManage && <th>{t('members.access.colReach')}</th>}
                 <th>{t('members.colJoined')}</th>
                 {canManage && <th className="right">{''}</th>}
               </tr>
@@ -9412,6 +9436,11 @@ export function MembersPage({
                         <RoleBadge role={m.role} />
                       )}
                     </td>
+                    {canManage && (
+                      <td>
+                        <ReachCell member={m} inboxes={inboxes} hiddenInboxes={hiddenInboxes} onOpen={setReachMember} />
+                      </td>
+                    )}
                     <td style={{ color: 'var(--fg-3)', fontSize: 13 }}>
                       {new Date(m.joinedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                     </td>
@@ -9436,6 +9465,11 @@ export function MembersPage({
           </table>
         </div>
       </div>
+
+      {/* ── Company mailboxes and who can use them (owner/admin) ───────────── */}
+      {canManage && (
+        <CompanyMailboxesCard inboxes={inboxes} hiddenInboxes={hiddenInboxes} members={members} onOpenMailbox={setReachMailbox} />
+      )}
 
       {/* ── Pending invites ──────────────────────────────────────────────────── */}
       {canManage && pendingInvites.length > 0 && (
@@ -9511,6 +9545,13 @@ export function MembersPage({
         </div>
       )}
 
+      <div style={{ marginTop: 16 }}><RolesGuide /></div>
+
+      {/* ── Hand over ownership (owner only) ─────────────────────────────────── */}
+      {canTransfer && (
+        <OwnershipCard members={members} currentUserId={currentUserId} onTransfer={onTransferOwnership} />
+      )}
+
       {/* ── Leave workspace (everyone except the owner) ──────────────────────── */}
       {canLeave && (
         <div className="card" style={{ marginTop: 16 }}>
@@ -9555,6 +9596,13 @@ export function MembersPage({
             </div>
           </div>
         </div>
+      )}
+
+      {reachMember && (
+        <MemberReachDialog member={reachMember} inboxes={inboxes} hiddenInboxes={hiddenInboxes} onClose={() => setReachMember(null)} />
+      )}
+      {reachMailbox && (
+        <MailboxReachDialog mailbox={reachMailbox} members={members} onClose={() => setReachMailbox(null)} />
       )}
 
       {/* ── Confirm-remove dialog ────────────────────────────────────────────── */}

@@ -55,6 +55,20 @@ function world(): FakeSupabase {
     { code: 'colleague', workspace_id: WS, user_id: COLLEAGUE, scopes: ['send:email'] },
     { code: 'own-ws', workspace_id: OTHER_WS, user_id: USER, scopes: ['send:email'] },
   ]);
+  // The SQL itself is covered by supabase/tests/member_leave_and_ownership.sql.
+  db.rpcs.set('move_member_mailboxes_on_leave', (_args, store) => {
+    const stillMember = store.table('workspace_members').some((r) => r.workspace_id === WS && r.user_id === USER);
+    return {
+      data: {
+        target_workspace_id: OTHER_WS,
+        target_created: false,
+        moved_inbox_ids: stillMember ? ['inbox-private'] : [],
+        disconnected_duplicate_ids: [],
+        company_inboxes_handed_over: 1,
+      },
+      error: null,
+    };
+  });
   return db;
 }
 
@@ -76,6 +90,29 @@ test('removal revokes keys, refresh chains (legacy too) and pending codes in tha
     db.table('workspace_members').map((r: Row) => `${r.workspace_id}:${r.user_id}`).sort(),
     [`${OTHER_WS}:${USER}`, `${WS}:${COLLEAGUE}`],
   );
+});
+
+test('removal moves mailboxes while the person is still a member, and reports it', async () => {
+  const db = world();
+  const { error, mailboxes } = await removeWorkspaceMember(asClient(db), WS, USER);
+  assert.equal(error, null);
+  assert.deepEqual(db.rpcCalls.map((c) => c.fn), ['move_member_mailboxes_on_leave']);
+  assert.deepEqual(db.rpcCalls[0].args, { p_workspace_id: WS, p_user_id: USER });
+  assert.deepEqual(mailboxes, {
+    targetWorkspaceId: OTHER_WS,
+    targetCreated: false,
+    movedInboxIds: ['inbox-private'],
+    disconnectedDuplicateIds: [],
+    companyInboxesHandedOver: 1,
+  });
+});
+
+test('removal keeps the membership when the mailbox move fails', async () => {
+  const db = world();
+  db.rpcs.set('move_member_mailboxes_on_leave', () => ({ data: null, error: { message: 'boom' } }));
+  const { error } = await removeWorkspaceMember(asClient(db), WS, USER);
+  assert.ok(error);
+  assert.ok(db.table('workspace_members').some((r: Row) => r.workspace_id === WS && r.user_id === USER));
 });
 
 test('removal stops before dropping the membership if the OAuth revocation fails', async () => {

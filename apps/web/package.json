@@ -163,6 +163,7 @@
     "test:inbox-check-role-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/inbox-check-role-ui.test.mjs",
     "test:inbox-parked-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/inbox-parked-ui.test.mjs",
     "test:inbox-visibility-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/inbox-visibility-ui.test.mjs",
+    "test:members-access-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/members-access-ui.test.mjs",
     "test:inbox-health-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/inbox-health-ui.test.mjs",
     "test:inbox-cap-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/inbox-cap-offer-ui.test.mjs",
     "test:payment-restart": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/billing/payment-restart.test.ts",
