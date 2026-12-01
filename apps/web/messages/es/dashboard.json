@@ -1261,7 +1261,7 @@
     },
     "access": {
       "canSend": "Puede enviar",
-      "canRead": "Puede leer y redactar",
+      "canRead": "Puede leer",
       "colReach": "Acceso a",
       "reachSummary": "{company, plural, one {# buzón de empresa} other {# buzones de empresa}}{personal, plural, =0 {} one {, # personal} other {, # personales}}",
       "reachOfAria": "A qué tiene acceso {name}",
@@ -1274,7 +1274,7 @@
       "close": "Cerrar",
       "mailboxTitle": "Quién puede usar {mailbox}",
       "canSendHeading": "Puede enviar ({count})",
-      "canReadHeading": "Solo puede leer y redactar ({count})",
+      "canReadHeading": "Solo puede leer ({count})",
       "nobody": "Nadie.",
       "companyNote": "Puede leer incluye redactar borradores. Enviar, responder y eliminar requieren Puede enviar.",
       "companyTitle": "Buzones de empresa",

@@ -393,6 +393,30 @@ test('inbox: a member may hide one mailbox even though the workspace switch is n
   assert.deepEqual(view.patches()[0].body, { draft_editor_hidden: true });
 });
 
+test('inbox: a member on a company mailbox sees the owner/admin reason once, not again in the draft editor box', async (t) => {
+  const NOTE = en.inboxes.companyAdminOnlyNote;
+  const view = await renderDashboard(t, {
+    route: 'inboxes',
+    userRole: 'member',
+    ws: workspace({ isOwner: false }),
+    inboxes: [inbox({ visibility: 'company', ownerUserId: 'u-0002' })],
+  });
+  await openInboxModal(view);
+  const box = inboxBox(view);
+
+  assert.equal(box.disabled, true, 'the per-mailbox setting belongs to whoever runs the mailbox');
+  // Text outside the collapsed "Signature & sending" panel, which repeats it
+  // only once opened.
+  const visible = [...view.container.querySelectorAll('[role="dialog"], .modal')]
+    .map((el) => {
+      const copy = el.cloneNode(true);
+      copy.querySelectorAll('details').forEach((d) => d.remove());
+      return copy.textContent;
+    })
+    .join('');
+  assert.equal(visible.split(NOTE).length - 1, 1, 'the reason is stated exactly once');
+});
+
 test('inbox: a mailbox outside the rollout gets no control at all', async (t) => {
   const view = await renderDashboard(t, {
     route: 'inboxes',
