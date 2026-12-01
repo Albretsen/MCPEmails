@@ -27,7 +27,9 @@ import { installDom, mount, flush, waitFor } from '../../scripts/test-dom.mjs';
 import {
   accessDraft,
   accessPayload,
+  companyMailboxes,
   effectiveAccess,
+  isUsable,
   myReach,
   ownershipCandidates,
   personalTotal,
@@ -114,6 +116,21 @@ test('rules: my own view never lists someone else\'s personal mailbox, and shows
   const mine = myReach(KARI, [...INBOXES, inbox('ib-kari', 'kari@example.com', KARI, 'private')], { 'ib-support': 'read', 'ib-kari': 'send' });
   assert.deepEqual(mine.own.map((m) => m.email), ['kari@example.com']);
   assert.deepEqual(mine.shared.map((m) => [m.email, m.access]), [['support@example.com', 'read']]);
+});
+
+test('rules: only mailboxes someone can use are listed (not pending, not parked)', () => {
+  const pending = { ...SUPPORT, id: 'ib-new', email: 'new@example.com', status: 'pending' };
+  const parked = { ...SUPPORT, id: 'ib-park', email: 'parked@example.com', parked: true };
+  const failing = { ...SUPPORT, id: 'ib-err', email: 'failing@example.com', status: 'error' };
+  assert.equal(isUsable(pending), false);
+  assert.equal(isUsable(parked), false);
+  assert.equal(isUsable(failing), true, 'a failing login is still a connected mailbox');
+  assert.equal(isUsable(null), false);
+  const all = [...ACCESS, pending, parked, failing];
+  assert.deepEqual(companyMailboxes(all).map((m) => m.email), ['failing@example.com', 'info@example.com', 'support@example.com']);
+  assert.deepEqual(reachForMember(MEMBERS[1], all, COUNTS).company.map((m) => m.email), ['failing@example.com', 'info@example.com', 'support@example.com']);
+  const mine = myReach(KARI, [...INBOXES, { ...inbox('ib-kp', 'kari.pending@example.com', KARI, 'private'), status: 'pending' }], {});
+  assert.deepEqual(mine.own, []);
 });
 
 test('rules: anyone but the owner can be made owner', () => {

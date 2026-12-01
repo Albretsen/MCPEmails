@@ -45,6 +45,7 @@ import { buildFlowBProp } from '@/lib/onboarding/flow-b-server';
 import { onboardingEntryPath } from '@/lib/onboarding/entry';
 import { verifyChatConnectLink, withChatLinkParams } from '@/lib/onboarding/chat-connect-link';
 import { loadHasPassword, loadInboxesConnectedElsewhere, loadOtherAccountNotice } from '@/lib/accounts/other-accounts';
+import { dismissedNoticeList } from '@/lib/notices/dismissed-notices';
 import '../../../styles/dashboard.css';
 import '../../../styles/theme.css';
 import '../../../styles/help.css';
@@ -1057,6 +1058,9 @@ export default async function DashboardPage({ params, searchParams }) {
       email: row.email_address,
       name: row.display_name ?? null,
       ownerUserId: row.owner_user_id ?? null,
+      // Pending or parked mailboxes are in nobody's reach (member-access.mjs isUsable).
+      status: row.status ?? null,
+      parked: !!row.parked_at,
       myAccess: row.my_access ?? null,
       everyoneAccess: row.everyone_access ?? null,
       // Owner/admin only (null for everyone else).
@@ -1264,7 +1268,7 @@ export default async function DashboardPage({ params, searchParams }) {
   return (
     <DashboardApp
       initialRoute={initialRoute}
-      user={{ displayName, email, initials, id: user.id, hasPassword }}
+      user={{ displayName, email, initials, id: user.id, hasPassword, dismissedNotices: dismissedNoticeList(user.user_metadata) }}
       workspace={{
         id: workspace?.id ?? '',
         slug: workspaceSlug,

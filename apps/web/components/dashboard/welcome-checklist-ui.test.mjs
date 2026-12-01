@@ -190,7 +190,8 @@ test('skipping the own mailbox saves and ticks the step', async (t) => {
 test('step 3 ticks by itself when the polled route reports the first call', async (t) => {
   let body = facts({ flags: { accessSeen: true, mailboxSkipped: true }, aiConnected: true });
   stubFetch(t, () => body);
-  const view = await render(t, { pollMs: 10, pollMaxMs: 60_000 });
+  let firstCalls = 0;
+  const view = await render(t, { pollMs: 10, pollMaxMs: 60_000, onFirstCall: () => { firstCalls += 1; } });
   await waitFor(() => card(view), { message: 'card shown' });
   assert.equal(step(view, 'ai').getAttribute('data-state'), 'waiting');
   assert.equal(view.container.querySelectorAll('[data-first-call-prompt]').length, 3, 'starter prompts while waiting');
@@ -199,6 +200,19 @@ test('step 3 ticks by itself when the polled route reports the first call', asyn
   await waitFor(() => step(view, 'ai')?.getAttribute('data-done') === 'true', { message: 'first call landed' });
   assert.equal(card(view).getAttribute('data-all-done'), 'true');
   assert.equal(view.container.querySelector('[data-welcome-progress]').textContent, W.allDone);
+  // The page is told, so the Overview's call counts are read again.
+  assert.equal(firstCalls >= 1, true, 'onFirstCall fired');
+});
+
+test('step 1 lists only shared mailboxes a member can use: not pending, not parked', async (t) => {
+  stubFetch(t, () => facts());
+  const pending = { id: 'ib-pending', address: 'support@example.com', ownerUserId: 'user-boss', visibility: 'company', status: 'pending' };
+  const parked = { id: 'ib-parked', address: 'old@example.com', ownerUserId: 'user-boss', visibility: 'company', status: 'active', parked: true };
+  const view = await render(t, { inboxes: [SHARED, pending, parked] });
+  await waitFor(() => card(view), { message: 'card shown' });
+  const shared = [...view.container.querySelectorAll('[data-shared-mailboxes] li')].map((n) => n.textContent);
+  assert.equal(shared.length, 1);
+  assert.equal(shared[0].startsWith('info@example.com'), true);
 });
 
 test('"For the workspace" chosen before connecting is applied to the new mailbox', async (t) => {

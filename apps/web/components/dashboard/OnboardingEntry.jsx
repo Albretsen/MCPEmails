@@ -20,7 +20,7 @@ export function FinishSetupLink({ onboarding }) {
   const t = useTranslations('dashboardChrome');
   if (!onboarding?.finishSetup) return null;
   return (
-    <div style={{ padding: '12px 32px 0' }}>
+    <div className="dash-banner-slot" style={{ paddingTop: 12 }}>
       <a href="/dashboard?setup=1" data-testid="finish-setup-link" style={{ fontSize: 13.5, color: 'var(--brand)' }}>
         {t('onboardingEntry.finishSetup')}
       </a>

@@ -39,7 +39,7 @@ export function PaymentIssueBanner(props) {
   const cta = variant === 'confirm' ? tr('app.paymentIssueConfirmCta') : tr('app.paymentIssueDeclinedCta');
 
   return (
-    <div style={{ padding: '16px 32px 0' }}>
+    <div className="dash-banner-slot">
       <div
         role="status"
         data-payment-issue={variant}

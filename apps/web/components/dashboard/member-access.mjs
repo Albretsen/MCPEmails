@@ -16,6 +16,8 @@
  *      grants: [{ userId, access }] | null }]   (company mailboxes only;
  *   grants are null for anyone but owner/admin).
  * `personalCounts` is { userId: number }.
+ * Only mailboxes someone can use are listed (isUsable): a pending or parked
+ * mailbox is on the Inboxes page, not in anyone's reach.
  */
 
 export const ACCESS_LEVELS = ['read', 'send'];
@@ -24,6 +26,16 @@ const isLevel = (v) => v === 'read' || v === 'send';
 
 export function isCompany(inbox) {
   return inbox?.visibility !== 'private';
+}
+
+/**
+ * Can anyone use this mailbox right now? Not one still being connected
+ * ('pending': no working login yet) and not one parked over the plan's inbox
+ * cap. A mailbox whose login is failing ('error') is still listed: it is
+ * connected and the Inboxes page asks for a reconnect.
+ */
+export function isUsable(inbox) {
+  return Boolean(inbox) && inbox.parked !== true && inbox.status !== 'pending';
 }
 
 /** The person's own row on a mailbox, or null. */
@@ -50,11 +62,13 @@ export function companyMailboxes(mailboxAccess, inboxes = []) {
         email: i.address ?? i.email_address ?? '',
         name: i.displayName ?? i.display_name ?? null,
         ownerUserId: i.ownerUserId ?? null,
+        status: i.status,
+        parked: i.parked,
         myAccess: 'send',
         everyoneAccess: 'send',
         grants: [],
       }));
-  return [...list].sort((a, b) => (a.email ?? '').localeCompare(b.email ?? ''));
+  return list.filter(isUsable).sort((a, b) => (a.email ?? '').localeCompare(b.email ?? ''));
 }
 
 /** userId -> personal mailbox count, as a Map. */
@@ -99,11 +113,11 @@ export function whoCanReach(mailbox, members) {
 export function myReach(currentUserId, inboxes, myInboxAccess) {
   const levelOf = (id) => (isLevel(myInboxAccess?.[id]) ? myInboxAccess[id] : 'send');
   const own = (inboxes ?? [])
-    .filter((i) => !isCompany(i) && (i.ownerUserId ?? i.owner_user_id) === currentUserId)
+    .filter((i) => !isCompany(i) && isUsable(i) && (i.ownerUserId ?? i.owner_user_id) === currentUserId)
     .map((i) => ({ id: i.id, email: i.address ?? i.email_address ?? '', access: 'send' }))
     .sort((a, b) => a.email.localeCompare(b.email));
   const shared = (inboxes ?? [])
-    .filter(isCompany)
+    .filter((i) => isCompany(i) && isUsable(i))
     .map((i) => ({ id: i.id, email: i.address ?? i.email_address ?? '', access: levelOf(i.id) }))
     .sort((a, b) => a.email.localeCompare(b.email));
   return { own, shared };
