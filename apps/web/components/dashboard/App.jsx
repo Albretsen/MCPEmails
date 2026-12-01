@@ -356,6 +356,22 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
   // screen (the Overview then hides its getting-started guide), and how it
   // reports a mailbox's Just for me / For the workspace choice.
   const [welcomeVisible, setWelcomeVisible] = useState(false);
+  // Dismissed notices (src/lib/notices/dismissed-notices.ts), read on the
+  // server so a dismissed banner is never painted. A dismissal hides at once
+  // and is saved to the person's account, so it holds on every device.
+  const [dismissedNotices, setDismissedNotices] = useState(() => user?.dismissedNotices ?? []);
+  const dismissNotices = useCallback((keys) => {
+    if (!Array.isArray(keys) || keys.length === 0) return;
+    setDismissedNotices((xs) => [...new Set([...xs, ...keys])]);
+    fetch('/api/user/dismissed-notices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ keys }),
+    }).catch(() => { /* hidden for this visit; saved again next time it is dismissed */ });
+  }, []);
+  // The welcome checklist saw the first call land: re-read the server data so
+  // the Overview's call counts and activity show it without a reload.
+  const onWelcomeFirstCall = useCallback(() => { router.refresh(); }, [router]);
   const onInboxVisibilityChanged = useCallback((id, visibility) => {
     setInboxes(xs => xs.map(x => (x.id === id ? { ...x, visibility } : x)));
   }, []);
@@ -1587,8 +1603,8 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
           lastDeclineCode={serverWorkspace?.lastDeclineCode ?? null}
         />
         {/* MCPE-16: another account this person provably owns (OtherAccountBanner.jsx). */}
-        <OtherAccountBanner notice={serverWorkspace?.otherAccount ?? null} />
-        {route === "inboxes" && <ConnectedElsewhereNotice inboxes={inboxes} />}
+        <OtherAccountBanner notice={serverWorkspace?.otherAccount ?? null} dismissed={dismissedNotices} onDismiss={dismissNotices} />
+        {route === "inboxes" && <ConnectedElsewhereNotice inboxes={inboxes} dismissed={dismissedNotices} onDismiss={dismissNotices} />}
         {/* Broken-inbox alert arm only (src/lib/retention/inbox-alert.ts): every page but Inboxes. */}
         <BrokenInboxBanner
           enabled={serverWorkspace?.inboxAlertBanner === true}
@@ -1624,7 +1640,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
           <FirstRunBanner onConnect={() => openConnect('first_run')} />
         )}
 
-        {route === "overview" && <OverviewPage key={guideResumeKey} userRole={userRole} inboxes={inboxes} apiKeys={keys} activity={activityFeed ?? SEED_ACTIVITY} stats={overviewStats} usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} plan={workspace?.plan ?? 'free'} mcpUrl={mcpUrl} memberCount={members.length} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onGoToMembers={() => setRoute("members")} onboardingClient={onboardingClient} onClientSelected={selectOnboardingClient} businessShaped={businessShaped} onReconnect={onReconnectInbox} onGoToInboxes={() => setRoute("inboxes")} onGoToAutomations={() => setRoute("automations")} firstToolUsed={workspace?.firstToolUsed === true} referralEnabled={workspace?.referralEnabled === true} referralTileFacts={referralTileFacts} heardAboutPending={serverWorkspace?.heardAboutPending === true} isOwner={serverWorkspace?.isOwner === true} onGoToInvite={() => setRoute("invite")} flowB={serverWorkspace?.flowB ?? null} onGoToUsage={() => setRoute("usage")} welcomeActive={welcomeVisible} welcome={<WelcomeChecklist workspaceId={workspace?.id ?? ''} workspaceName={workspace?.displayName ?? ''} userRole={userRole} currentUserId={user?.id ?? null} inboxes={inboxes} mcpUrl={mcpUrl} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onVisibilityChanged={onInboxVisibilityChanged} onVisibleChange={setWelcomeVisible} />} />}
+        {route === "overview" && <OverviewPage key={guideResumeKey} userRole={userRole} inboxes={inboxes} apiKeys={keys} activity={activityFeed ?? SEED_ACTIVITY} stats={overviewStats} usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} plan={workspace?.plan ?? 'free'} mcpUrl={mcpUrl} memberCount={members.length} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onGoToMembers={() => setRoute("members")} onboardingClient={onboardingClient} onClientSelected={selectOnboardingClient} businessShaped={businessShaped} onReconnect={onReconnectInbox} onGoToInboxes={() => setRoute("inboxes")} onGoToAutomations={() => setRoute("automations")} firstToolUsed={workspace?.firstToolUsed === true} referralEnabled={workspace?.referralEnabled === true} referralTileFacts={referralTileFacts} heardAboutPending={serverWorkspace?.heardAboutPending === true} isOwner={serverWorkspace?.isOwner === true} onGoToInvite={() => setRoute("invite")} flowB={serverWorkspace?.flowB ?? null} onGoToUsage={() => setRoute("usage")} welcomeActive={welcomeVisible} welcome={<WelcomeChecklist workspaceId={workspace?.id ?? ''} workspaceName={workspace?.displayName ?? ''} userRole={userRole} currentUserId={user?.id ?? null} inboxes={inboxes} mcpUrl={mcpUrl} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onVisibilityChanged={onInboxVisibilityChanged} onVisibleChange={setWelcomeVisible} onFirstCall={onWelcomeFirstCall} />} />}
         {route === "inboxes"  && <InboxesPage  inboxes={inboxes} planLimits={planLimits} stripePrices={stripePrices} businessShaped={businessShaped} onConnect={openConnect} onRemove={onRemoveInbox} onSwapParked={onSwapParkedInbox} onReconnect={onReconnectInbox} onCheck={onCheckInbox} onSaveSignature={onSaveSignature} onSaveSenderName={onSaveSenderName} onSaveDraftEditorHidden={onSaveDraftEditorHidden} onConnectionChanged={onInboxConnectionChanged} draftEditorRolledOut={workspace?.draftEditorEnabled === true} draftEditorWorkspaceHidden={workspace?.draftEditorHidden === true} chatConfirmRolledOut={workspace?.chatConfirmEnabled === true} proFeatures={workspace?.proFeatures ?? null} userRole={userRole} onGoToKeys={() => setRoute("keys")} onContactSupport={openHelpFromConnect} hiddenInboxes={serverWorkspace?.hiddenInboxes ?? []} currentUserId={user?.id ?? null} showVisibilityControl={workspace?.plan === 'pro' || members.length > 1} multiMember={members.length > 1} onVisibilityChanged={(id, visibility) => setInboxes(xs => xs.map(x => (x.id === id ? { ...x, visibility } : x)))} />}
         {route === "keys"     && <KeysPage     keys={keys} inboxes={inboxes} mcpUrl={mcpUrl} onCreate={onCreateKey} onKeyCreated={onKeyCreated} onRevoke={onRevokeKey} onUpdate={onUpdateKey} userRole={userRole} currentUserId={user?.id} members={members} />}
         {route === "members"  && <MembersPage  members={members} pendingInvites={pendingInvites} planLimits={planLimits} userRole={userRole} currentUserId={user?.id} workspaceName={workspace?.displayName ?? workspace?.display_name ?? workspace?.slug ?? ''} onInvite={onInviteMember} onCancelInvite={onCancelInvite} onResendInvite={onResendInvite} onCopyInviteLink={onCopyInviteLink} onRemove={onRemoveMember} onChangeRole={onChangeRole} onLeave={onLeaveWorkspace} onTransferOwnership={onTransferOwnership} inboxes={inboxes} hiddenInboxes={hiddenInboxes} />}
@@ -1738,7 +1754,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
 function FirstRunBanner({ onConnect }) {
   const tr = useTranslations('dashboardChrome');
   return (
-    <div style={{ padding: "16px 32px 0" }}>
+    <div className="dash-banner-slot">
       <div style={{
         background: "linear-gradient(180deg, var(--cobalt-50) 0%, transparent 100%)",
         border: "1px solid rgba(37,71,229,0.18)", borderRadius: 12, padding: "20px 24px",

@@ -13,6 +13,8 @@
  * `ownerUserId` and `visibility`); `hiddenInboxes` are the directory rows an
  * owner or admin gets for other people's personal mailboxes (snake_case, from
  * workspace_inbox_directory). Hidden rows only ever contribute counts.
+ * Only mailboxes someone can use are listed (isUsable): a pending or parked
+ * mailbox is on the Inboxes page, not in anyone's reach.
  */
 
 /** 'read' or 'send' for a workspace role. */
@@ -24,10 +26,20 @@ export function isCompany(inbox) {
   return inbox?.visibility !== 'private';
 }
 
-/** Company mailboxes, sorted by address. */
+/**
+ * Can anyone use this mailbox right now? Not one still being connected
+ * ('pending': no working login yet) and not one parked over the plan's inbox
+ * cap. A mailbox whose login is failing ('error') is still listed: it is
+ * connected and the Inboxes page asks for a reconnect.
+ */
+export function isUsable(inbox) {
+  return Boolean(inbox) && inbox.parked !== true && inbox.status !== 'pending';
+}
+
+/** Company mailboxes a member can use, sorted by address. */
 export function companyMailboxes(inboxes) {
   return (inboxes ?? [])
-    .filter(isCompany)
+    .filter((i) => isCompany(i) && isUsable(i))
     .map((i) => ({ id: i.id, email: i.address ?? i.email_address ?? '', name: i.displayName ?? i.display_name ?? null }))
     .sort((a, b) => a.email.localeCompare(b.email));
 }
@@ -69,7 +81,7 @@ export function whoCanReach(members) {
 export function myReach(currentUserId, role, inboxes) {
   const access = accessForRole(role);
   const own = (inboxes ?? [])
-    .filter((i) => !isCompany(i) && (i.ownerUserId ?? i.owner_user_id) === currentUserId)
+    .filter((i) => !isCompany(i) && isUsable(i) && (i.ownerUserId ?? i.owner_user_id) === currentUserId)
     .map((i) => ({ id: i.id, email: i.address ?? i.email_address ?? '', access }))
     .sort((a, b) => a.email.localeCompare(b.email));
   const shared = companyMailboxes(inboxes).map((m) => ({ ...m, access }));

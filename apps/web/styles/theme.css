@@ -381,6 +381,15 @@ html[data-theme="dark"] .auth-consent input { color-scheme: dark; }
   width: 28px; height: 28px; border-radius: 999px;
   background: var(--mint-500); opacity: 0.18;
 }
+/* Which account and workspace a consent connects (MCPE-16): a strip under
+   the header, on the same 32px gutter as the body. */
+.az-account {
+  display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap;
+  padding: 12px 32px; background: var(--ink-25); border-bottom: 1px solid var(--border-1);
+  font-family: var(--font-sans); font-size: 13px; line-height: 1.5; color: var(--fg-3);
+}
+.az-account-who { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.az-account .btn { margin-left: auto; }
 .az-body { padding: 24px 32px; }
 .az-body h1 {
   margin: 0 0 8px; font-family: var(--font-sans); font-size: 22px;
@@ -558,6 +567,10 @@ html[data-theme="dark"] .auth-consent input { color-scheme: dark; }
   /* Body: reduced side padding */
   .az-body {
     padding: 18px 20px;
+  }
+
+  .az-account {
+    padding: 10px 20px;
   }
 
   /* Footer: reduced side padding; let grow text wrap */

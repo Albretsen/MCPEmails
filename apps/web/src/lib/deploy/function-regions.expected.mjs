@@ -331,6 +331,7 @@ export const ROUTES = [
   ['app/api/usage/route.ts', 'arn1', '2', '-'],
   ['app/api/upgrade/status/route.ts', 'arn1', '2', 'Stripe API x1'],
   ['app/api/user/delete-account/route.ts', 'arn1', '11', '-'],
+  ['app/api/user/dismissed-notices/route.ts', 'arn1', '2 (auth, metadata write)', '-'],
   ['app/api/user/email/route.ts', 'arn1', '3', '-'],
   ['app/api/user/password/route.ts', 'arn1', '5', '-'],
   ['app/api/user/profile/route.ts', 'arn1', '3', '-'],

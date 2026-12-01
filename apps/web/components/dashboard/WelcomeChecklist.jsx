@@ -26,11 +26,13 @@ import { inboxesAwaitingCompanyChoice, welcomeSteps } from '@/lib/onboarding/wel
  *   3 ai       Claude or ChatGPT, through the same per-client guide as the
  *              getting-started guide, then the first call. GET
  *              /api/onboarding/welcome is polled while this step is open and
- *              waiting, so it ticks by itself when the call lands.
+ *              waiting, so it ticks by itself when the call lands, and
+ *              onFirstCall() then lets the page re-read its call counts.
  *
  * Who sees it and the saved state are decided by the route
  * (lib/onboarding/welcome-checklist.ts). Mailboxes come from the live array
- * the page holds. Renders nothing for an owner, while loading, on any error,
+ * the page holds; step 1 lists only company mailboxes a member can use now
+ * (member-access.mjs: not pending, not parked). Renders nothing for an owner, while loading, on any error,
  * and when everything was already done before the page loaded.
  *
  * The Just for me / For the workspace choice is made before connecting, but
@@ -182,6 +184,7 @@ export function WelcomeChecklist({
   onGoToKeys,
   onVisibilityChanged,
   onVisibleChange,
+  onFirstCall,
   pollMs = FIRST_CALL_POLL_MS,
   pollMaxMs = FIRST_CALL_POLL_MAX_MS,
 }) {
@@ -201,6 +204,8 @@ export function WelcomeChecklist({
   // The latest mailboxes, for the fetch callback below.
   const inboxesRef = useRef(inboxes);
   useEffect(() => { inboxesRef.current = inboxes; }, [inboxes]);
+  const onFirstCallRef = useRef(onFirstCall);
+  useEffect(() => { onFirstCallRef.current = onFirstCall; }, [onFirstCall]);
 
   const name = facts?.workspaceName || workspaceName || '';
   const role = facts?.role ?? userRole;
@@ -257,6 +262,9 @@ export function WelcomeChecklist({
         const body = await res.json();
         if (body?.eligible === true && body.workspaceId === workspaceId) {
           setFacts((prev) => ({ ...prev, aiConnected: body.aiConnected, firstCallAt: body.firstCallAt }));
+          // The first call just landed: the Overview's call counts were read
+          // before it, so ask the page to read them again.
+          if (body.firstCallAt) onFirstCallRef.current?.();
         }
       } catch {
         /* try again next tick */

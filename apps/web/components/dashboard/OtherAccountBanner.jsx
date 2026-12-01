@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { switchAccount } from '@/lib/auth/switch-account';
+import { otherAccountDismissKey, undismissedElsewhere, elsewhereDismissKey } from '@/lib/notices/dismissed-notices';
+
+export { otherAccountDismissKey };
 
 /**
  * One person, one account (Linear MCPE-16). Two notices, both one amber line.
@@ -19,25 +21,12 @@ import { switchAccount } from '@/lib/auth/switch-account';
  * that are also connected in an account they are not a member of. Whose is
  * never said.
  *
- * Both can be dismissed in this browser; a new fact (another address, another
- * count) shows again.
+ * Dismissing either is saved server-side (src/lib/notices/dismissed-notices.ts,
+ * which also holds the rule for when one may come back). The dashboard page
+ * reads the saved keys on the server and passes them in as `dismissed`, so a
+ * dismissed line is never rendered, not even for a frame. `onDismiss(keys)`
+ * hides it at once and saves it (App.jsx).
  */
-
-const DISMISS_PREFIX = 'mcpe.otherAccount.dismissed:';
-
-function readDismissed(key) {
-  try { return window.localStorage.getItem(DISMISS_PREFIX + key) === '1'; } catch { return false; }
-}
-function writeDismissed(key) {
-  try { window.localStorage.setItem(DISMISS_PREFIX + key, '1'); } catch { /* private mode */ }
-}
-
-/** The key a dismissal is remembered under: changes when what is said changes. */
-export function otherAccountDismissKey(notice) {
-  if (!notice) return null;
-  if (notice.kind === 'login_connected') return 'login_connected';
-  return `owned:${notice.maskedEmail}:${notice.mailboxes}:${notice.paid ? 1 : 0}:${notice.held}`;
-}
 
 /**
  * The message key and values for a notice. Pure, for the test.
@@ -54,54 +43,39 @@ export function otherAccountMessage(notice) {
 
 function AmberLine({ testId, text, children, onDismiss, dismissLabel }) {
   return (
-    <div style={{ padding: '16px 32px 0' }}>
-      <div
-        role="status"
-        data-testid={testId}
-        style={{
-          background: 'var(--amber-50)',
-          border: '1px solid var(--amber-200)',
-          borderRadius: 10,
-          padding: '10px 16px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          flexWrap: 'wrap',
-        }}
-      >
-        <div style={{ flex: 1, minWidth: 200, fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--amber-800)' }}>
-          {text}
+    <div className="dash-banner-slot">
+      <div role="status" data-testid={testId} className="dash-banner dash-banner-amber">
+        <div className="dash-banner-text">{text}</div>
+        <div className="dash-banner-actions">
+          {children}
+          <button type="button" className="dash-banner-close" onClick={onDismiss} aria-label={dismissLabel} title={dismissLabel}>
+            <span aria-hidden="true">×</span>
+          </button>
         </div>
-        {children}
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onDismiss} aria-label={dismissLabel} title={dismissLabel}>
-          ×
-        </button>
       </div>
     </div>
   );
 }
 
-/** @param {{ notice: import('@/lib/accounts/other-accounts').OtherAccountNotice | null }} props */
-export function OtherAccountBanner({ notice }) {
+/**
+ * @param {{
+ *   notice: import('@/lib/accounts/other-accounts').OtherAccountNotice | null,
+ *   dismissed?: string[],
+ *   onDismiss?: (keys: string[]) => void,
+ * }} props
+ */
+export function OtherAccountBanner({ notice, dismissed = [], onDismiss }) {
   const tr = useTranslations('dashboardChrome');
   const dismissKey = otherAccountDismissKey(notice);
-  // Hidden until the browser says it was not dismissed, so a dismissed line
-  // never flashes on load.
-  const [hidden, setHidden] = useState(true);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setHidden(dismissKey ? readDismissed(dismissKey) : true);
-  }, [dismissKey]);
-
   const message = otherAccountMessage(notice);
-  if (!message || hidden) return null;
+  if (!message || !dismissKey || dismissed.includes(dismissKey)) return null;
 
   return (
     <AmberLine
       testId="other-account-banner"
       text={tr(message.key, message.values)}
       dismissLabel={tr('app.otherAccountDismiss')}
-      onDismiss={() => { writeDismissed(dismissKey); setHidden(true); }}
+      onDismiss={() => onDismiss?.([dismissKey])}
     >
       <button type="button" className="btn btn-secondary btn-sm" onClick={() => { switchAccount('/dashboard'); }}>
         {tr('app.otherAccountSignInThere')}
@@ -114,19 +88,16 @@ export function OtherAccountBanner({ notice }) {
 }
 
 /**
- * @param {{ inboxes: Array<{ id: string, address?: string, connectedElsewhere?: boolean }> }} props
+ * @param {{
+ *   inboxes: Array<{ id: string, address?: string, connectedElsewhere?: boolean }>,
+ *   dismissed?: string[],
+ *   onDismiss?: (keys: string[]) => void,
+ * }} props
  */
-export function ConnectedElsewhereNotice({ inboxes }) {
+export function ConnectedElsewhereNotice({ inboxes, dismissed = [], onDismiss }) {
   const tr = useTranslations('dashboardChrome');
-  const flagged = (inboxes ?? []).filter((ib) => ib?.connectedElsewhere === true && typeof ib.address === 'string');
-  const dismissKey = flagged.length ? `elsewhere:${flagged.map((ib) => ib.id).sort().join(',')}` : null;
-  const [hidden, setHidden] = useState(true);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setHidden(dismissKey ? readDismissed(dismissKey) : true);
-  }, [dismissKey]);
-
-  if (!dismissKey || hidden) return null;
+  const flagged = undismissedElsewhere(inboxes, dismissed);
+  if (flagged.length === 0) return null;
   const text = flagged.length === 1
     ? tr('app.inboxConnectedElsewhere', { address: flagged[0].address })
     : tr('app.inboxesConnectedElsewhere', { count: flagged.length });
@@ -136,7 +107,7 @@ export function ConnectedElsewhereNotice({ inboxes }) {
       testId="inbox-elsewhere-notice"
       text={text}
       dismissLabel={tr('app.otherAccountDismiss')}
-      onDismiss={() => { writeDismissed(dismissKey); setHidden(true); }}
+      onDismiss={() => onDismiss?.(flagged.map((ib) => elsewhereDismissKey(ib.id)))}
     >
       <button type="button" className="btn btn-secondary btn-sm" onClick={() => { switchAccount('/dashboard/inboxes'); }}>
         {tr('app.switchAccount')}
