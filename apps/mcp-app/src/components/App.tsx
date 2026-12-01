@@ -18,6 +18,7 @@ import {
 import {
   changesDraft,
   patchLanded,
+  refusalDetail,
   textRefusalCode,
   type DraftAction,
   type DraftFailure,
@@ -490,7 +491,7 @@ export function App(props: { bridge: HostBridge }) {
         // the server may have acted (review 2 of 2026-10-13).
         const refused = isDraftActionTool(tool) ? textRefusalCode(result) : null;
         if (refused === null) return lose("unreadable");
-        setFailure({ action, code: refused, at: Date.now() });
+        setFailure({ action, code: refused, detail: refusalDetail(result), at: Date.now() });
         if (refused === "draft_not_found") setState({ draftCheck: "unverified" });
         return told({ env: null, lost: null, refused });
       }
@@ -1614,7 +1615,7 @@ export function App(props: { bridge: HostBridge }) {
           actions={{
             save,
             allowSend: () => setSendDoubt(false),
-            send: async (patch, onSaved) => {
+            send: async (patch, onSaved, sendOpts) => {
               // Unsaved changes are written first and the send is abandoned if
               // that write fails, so a send never puts the stored draft on the
               // wire when the user is looking at a newer one.
@@ -1643,7 +1644,11 @@ export function App(props: { bridge: HostBridge }) {
                 // so a stored save never carries `resolved_from`.
               }
               const aimedAt = getState().envelope?.draft ?? d;
-              const [sendCall, sendOther] = draftActionCalls("send", writeTarget());
+              // "Send anyway" after a reply_collision notice (draft-failure.ts).
+              const [sendCall, sendOther] = draftActionCalls(
+                "send",
+                sendOpts?.sendAnyway ? { ...writeTarget(), send_anyway: true } : writeTarget(),
+              );
               const sent = await callDraft("send", sendCall.tool, sendCall.args, { otherName: sendOther });
               // Said for a lost answer too: "the card does not know whether it
               // was sent" is true, and silence would leave the last line (a

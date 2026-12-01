@@ -38,6 +38,7 @@ interface WireError {
   code: string;
   message: string;
   retryable: boolean;
+  tool_code?: string;
 }
 
 interface Failure {
@@ -60,14 +61,14 @@ const ALLOWED: Record<string, readonly string[]> = {
   archive: ["message_ids", "idempotency_key"],
   delete: ["message_ids", "permanent", "idempotency_key"],
   send: ["to", "cc", "bcc", "subject", "body", "html_body", "reply_to", "from", "include_signature", "attachments", "idempotency_key"],
-  reply: ["message_id", "to", "body", "html_body", "reply_all", "cc", "bcc", "from", "include_signature", "attachments", "idempotency_key"],
+  reply: ["message_id", "to", "body", "html_body", "reply_all", "cc", "bcc", "from", "include_signature", "attachments", "send_anyway", "idempotency_key"],
   forward: ["message_id", "to", "cc", "bcc", "body", "html_body", "include_attachments", "as_attachment", "from", "include_signature", "idempotency_key"],
   draft_list: ["limit"],
   draft_read: ["draft_id", "include_html"],
   draft_create: ["to", "cc", "bcc", "subject", "body", "html_body", "include_signature", "message_id", "reply_all", "idempotency_key"],
   draft_update: ["draft_id", "to", "cc", "bcc", "subject", "body", "html_body", "include_signature", "idempotency_key"],
   draft_delete: ["draft_id", "idempotency_key"],
-  draft_send: ["draft_id", "to", "cc", "bcc", "idempotency_key"],
+  draft_send: ["draft_id", "to", "cc", "bcc", "send_anyway", "idempotency_key"],
   schedule_list: ["limit"],
   schedule_create: ["to", "cc", "bcc", "subject", "body", "html_body", "reply_to", "send_at", "attachments", "idempotency_key"],
   schedule_cancel: ["id"],
