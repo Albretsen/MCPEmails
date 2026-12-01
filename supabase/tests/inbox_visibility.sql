@@ -273,7 +273,7 @@ SELECT is(
   (SELECT array_agg(email_address || ':' || visibility || ':' || can_access::text ORDER BY email_address)
      FROM public.workspace_inbox_directory('b150aaaa-0000-0000-0000-00000000000a')),
   ARRAY['team@vis.invalid:company:true'],
-  '[admin] the directory lists company inboxes, never anyone''s private one (20261201210000)');
+  '[admin] the directory lists company inboxes, never anyone''s private one (20261201220000)');
 SELECT is(
   (SELECT count(*)::int FROM public.workspace_inbox_directory('b150aaaa-0000-0000-0000-00000000000a')
     WHERE email_address = 'm@vis.invalid'),

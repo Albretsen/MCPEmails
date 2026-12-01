@@ -74,7 +74,7 @@ ON CONFLICT DO NOTHING;
 -- inbox of a workspace with more than one member (inbox_visibility.sql covers
 -- private inboxes).
 UPDATE public.inboxes SET visibility = 'company' WHERE workspace_id IN ('a5a00000-0000-0000-0000-000000000001', 'b5b00000-0000-0000-0000-000000000001');
--- The Viewer role is retired (20261201210000): "read-only" is now can-read
+-- The Viewer role is retired (20261201220000): "read-only" is now can-read
 -- access on the mailbox. The former viewer joined before the inboxes existed,
 -- so give them the read rows the conversion gives on existing mailboxes.
 INSERT INTO public.inbox_access (inbox_id, user_id, access)

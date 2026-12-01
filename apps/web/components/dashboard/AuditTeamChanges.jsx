@@ -26,6 +26,7 @@ export const AUDIT_EVENT_KINDS = [
   'fanout_limit_changed',
   'approval_decided',
   'slack_approvals_changed',
+  'mail_settings_changed',
 ];
 
 const INBOX_KINDS = ['inbox_visibility_changed', 'inbox_access_changed', 'inbox_made_personal'];

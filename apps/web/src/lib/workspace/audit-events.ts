@@ -23,7 +23,7 @@ export const WORKSPACE_AUDIT_KINDS = [
   'recipient_rule_changed',
   'approval_window_changed',
   'ownership_transferred',
-  // Per-mailbox access (20261201210000, MCPE-3/MCPE-4).
+  // Per-mailbox access (20261201220000, MCPE-3/MCPE-4).
   'inbox_access_changed',
   'inbox_made_personal',
   'fanout_limit_changed',
@@ -31,6 +31,7 @@ export const WORKSPACE_AUDIT_KINDS = [
   // (migration 20261201190000): details { decision, via, operation, inbox_id }.
   'approval_decided',
   'slack_approvals_changed',
+  'mail_settings_changed',
 ] as const;
 
 export type WorkspaceAuditKind = (typeof WORKSPACE_AUDIT_KINDS)[number];

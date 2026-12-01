@@ -1,6 +1,6 @@
 -- ============================================================
 -- MCPEmails: per-mailbox "can read" / "can send"; personal stays private
--- 20261201210000_mailbox_access_read_send
+-- 20261201220000_mailbox_access_read_send
 --
 -- Linear MCPE-3 and MCPE-4 (Access controls milestone).
 --
@@ -99,7 +99,7 @@ CREATE INDEX IF NOT EXISTS inbox_access_user_idx ON public.inbox_access (user_id
 
 COMMENT ON TABLE public.inbox_access IS
   'Per-person access on a COMPANY mailbox (MCPE-3). Overrides inboxes.everyone_access for that '
-  'person. Written only by set_inbox_access() and the triggers in 20261201210000. Rows on a '
+  'person. Written only by set_inbox_access() and the triggers in 20261201220000. Rows on a '
   'personal mailbox are deleted when it becomes personal and ignored by inbox_access_level().';
 
 ALTER TABLE public.inbox_access ENABLE ROW LEVEL SECURITY;

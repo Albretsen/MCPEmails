@@ -13,6 +13,7 @@
     "test:site-feed": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/site-feed/figure.test.ts src/lib/site-feed/events.test.ts src/lib/site-feed/run.test.ts",
     "test:invite-accept-route": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs \"app/api/workspaces/invite/[[]token[]]/accept/route.test.ts\"",
     "test:audit-log": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs app/api/security/audit-log/route.test.ts",
+    "test:mail-settings": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs \"app/api/workspaces/[[]id[]]/mail-settings/route.test.ts\"",
     "test:recipient-rule": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs src/lib/workspace/recipient-rule.test.ts \"app/api/workspaces/[[]id[]]/recipient-rule/route.test.ts\"",
     "test:workspace-audit-events": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs app/api/workspaces/audit-events.routes.test.ts",
     "test:member-seat-sync": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs \"app/api/workspaces/members/[[]userId[]]/seat-sync.routes.test.ts\"",

@@ -13,7 +13,7 @@ import {
   revokeApiKeysBeyondViewerScopes,
 } from '@/lib/workspace/membership';
 
-// The Viewer role is retired (20261201210000): "can read" is set per mailbox.
+// The Viewer role is retired (20261201220000): "can read" is set per mailbox.
 // An old client sending 'viewer' is mapped to 'member' (the DB trigger would
 // do the same, adding read rows; here the per-mailbox access is left alone).
 const VALID_ASSIGNABLE_ROLES = new Set(['admin', 'member']);

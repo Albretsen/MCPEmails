@@ -1035,7 +1035,7 @@ export default async function DashboardPage({ params, searchParams }) {
   // owners and admins) and the seat-pricing switch that, with the member
   // count, decides whether the Private / Company-wide control is offered.
   //
-  // Per-mailbox access (MCPE-3, 20261201210000): the directory carries each
+  // Per-mailbox access (MCPE-3, 20261201220000): the directory carries each
   // company mailbox's sharing (everyone level and, for owner/admin, every
   // per-person row) and the caller's own level; personal mailboxes of other
   // people are only ever a count per person (MCPE-4).

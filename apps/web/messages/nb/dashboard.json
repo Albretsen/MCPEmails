@@ -490,7 +490,8 @@
       "saveError": "Kunne ikke endre hvem som kan bruke denne innboksen. Prøv igjen.",
       "othersTitle": "Firmapostkasser du ikke er med på",
       "othersNote": "Delt med utvalgte personer. Du kan koble dem fra, eller legge deg selv til under Medlemmer.",
-      "readOnly": "Kan lese"
+      "readOnly": "Kan lese",
+      "workspaceInstructionsOptIn": "Følg KI-instruksjonene for arbeidsområdet"
     }
   },
   "apiKeys": {
@@ -732,7 +733,10 @@
       "updated": "Profil oppdatert.",
       "networkError": "Nettverksfeil. Prøv igjen.",
       "errEmailInvalid": "Skriv inn en gyldig e-postadresse.",
-      "errEmailFailed": "Kunne ikke starte e-postendring."
+      "errEmailFailed": "Kunne ikke starte e-postendring.",
+      "signatureTitle": "Stilling",
+      "signaturePhone": "Telefon",
+      "signatureHint": "Fylles inn i firmasignaturen når du sender fra en felles postboks."
     },
     "password": {
       "title": "Endre passord",
@@ -871,6 +875,29 @@
       "setPasswordSub": "Du logger inn med Google eller GitHub. Legg til et passord for også å kunne logge inn med e-postadressen din.",
       "setPasswordBtn": "Sett passord",
       "passwordSaved": "Passordet er satt. Nå kan du logge inn med e-post og passord."
+    },
+    "companyMail": {
+      "title": "Felles postbokser",
+      "sub": "Gjelder alle felles postbokser, for alle medlemmer og all KI. Private postbokser beholder eierens innstillinger.",
+      "instructionsLabel": "Instruksjoner for all KI",
+      "instructionsHelp": "Tone, avslutning, påkrevde forbehold og standardsvar. Instruksjonene til hver postboks kommer i tillegg.",
+      "instructionsPlaceholder": "Eksempel: Avslutt alltid med 'Vennlig hilsen, Acme-teamet' og lov aldri leveringsdatoer.",
+      "count": "{count} / {max}",
+      "signatureLabel": "Firmasignatur",
+      "signatureHelp": "Brukes på felles postbokser som ikke har en egen signatur. {name}, {title}, {phone} og {email} fylles ut med avsenderens opplysninger. Ren tekst, eller lim inn HTML.",
+      "signaturePlaceholder": "Vennlig hilsen\n{name}\n{title}\n{phone}\nAcme",
+      "loading": "Laster…",
+      "save": "Lagre",
+      "saving": "Lagrer…",
+      "saved": "Lagret.",
+      "errors": {
+        "too_long": "Instruksjonene kan være på høyst {max} tegn.",
+        "signature_too_long": "Signaturen er for lang.",
+        "unavailable": "Ikke tilgjengelig ennå. Prøv igjen om litt.",
+        "business_required": "Dette krever Business-planen.",
+        "load": "Kunne ikke laste innstillingene.",
+        "save": "Kunne ikke lagre. Prøv igjen."
+      }
     }
   },
   "billing": {
@@ -1163,7 +1190,8 @@
         "approval_window_changed": "Godkjenningsvindu endret",
         "fanout_limit_changed": "Grense for mottakerstopp endret",
         "approval_decided": "Sending avgjort",
-        "slack_approvals_changed": "Slack for godkjenninger endret"
+        "slack_approvals_changed": "Slack for godkjenninger endret",
+        "mail_settings_changed": "Innstillinger for felles postbokser endret"
       },
       "decision": {
         "approve": "Godkjent",

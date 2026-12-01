@@ -490,7 +490,8 @@
       "saveError": "Konnte nicht ändern, wer dieses Postfach nutzen kann. Bitte erneut versuchen.",
       "othersTitle": "Firmenpostfächer, auf die Sie keinen Zugriff haben",
       "othersNote": "Mit ausgewählten Personen geteilt. Sie können diese trennen oder sich unter Mitglieder selbst hinzufügen.",
-      "readOnly": "Kann lesen"
+      "readOnly": "Kann lesen",
+      "workspaceInstructionsOptIn": "KI-Anweisungen des Workspace befolgen"
     }
   },
   "apiKeys": {
@@ -732,7 +733,10 @@
       "updated": "Profil aktualisiert.",
       "networkError": "Netzwerkfehler. Bitte versuchen Sie es erneut.",
       "errEmailInvalid": "Geben Sie eine gültige E-Mail-Adresse ein.",
-      "errEmailFailed": "Änderung der E-Mail-Adresse konnte nicht gestartet werden."
+      "errEmailFailed": "Änderung der E-Mail-Adresse konnte nicht gestartet werden.",
+      "signatureTitle": "Position",
+      "signaturePhone": "Telefon",
+      "signatureHint": "Wird in die Firmensignatur eingesetzt, wenn du aus einem Firmenpostfach sendest."
     },
     "password": {
       "title": "Passwort ändern",
@@ -871,6 +875,29 @@
       "setPasswordSub": "Sie melden sich mit Google oder GitHub an. Fügen Sie ein Passwort hinzu, um sich auch mit Ihrer E-Mail-Adresse anzumelden.",
       "setPasswordBtn": "Passwort festlegen",
       "passwordSaved": "Passwort festgelegt. Sie können sich jetzt mit E-Mail und Passwort anmelden."
+    },
+    "companyMail": {
+      "title": "Firmenpostfächer",
+      "sub": "Gilt für alle firmenweiten Postfächer, für jedes Mitglied und jede KI. Private Postfächer behalten die Einstellungen ihres Inhabers.",
+      "instructionsLabel": "Anweisungen für jede KI",
+      "instructionsHelp": "Ton, Grußformel, Pflichthinweise und Standardantworten. Die eigenen Anweisungen eines Postfachs kommen hinzu.",
+      "instructionsPlaceholder": "Beispiel: Schließe immer mit 'Viele Grüße, das Acme-Team' und versprich nie Liefertermine.",
+      "count": "{count} / {max}",
+      "signatureLabel": "Firmensignatur",
+      "signatureHelp": "Wird in firmenweiten Postfächern ohne eigene Signatur verwendet. {name}, {title}, {phone} und {email} werden durch die Angaben des Absenders ersetzt. Reiner Text, oder HTML einfügen.",
+      "signaturePlaceholder": "Viele Grüße\n{name}\n{title}\n{phone}\nAcme",
+      "loading": "Wird geladen…",
+      "save": "Speichern",
+      "saving": "Wird gespeichert…",
+      "saved": "Gespeichert.",
+      "errors": {
+        "too_long": "Die Anweisungen dürfen höchstens {max} Zeichen lang sein.",
+        "signature_too_long": "Die Signatur ist zu lang.",
+        "unavailable": "Noch nicht verfügbar. Versuche es gleich noch einmal.",
+        "business_required": "Dafür ist der Business-Tarif nötig.",
+        "load": "Die Einstellungen konnten nicht geladen werden.",
+        "save": "Speichern fehlgeschlagen. Bitte erneut versuchen."
+      }
     }
   },
   "billing": {
@@ -1163,7 +1190,8 @@
         "approval_window_changed": "Freigabefrist geändert",
         "fanout_limit_changed": "Empfängerlimit für Sperre geändert",
         "approval_decided": "Versand entschieden",
-        "slack_approvals_changed": "Slack für Freigaben geändert"
+        "slack_approvals_changed": "Slack für Freigaben geändert",
+        "mail_settings_changed": "Einstellungen der Firmenpostfächer geändert"
       },
       "decision": {
         "approve": "Freigegeben",

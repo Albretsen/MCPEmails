@@ -490,7 +490,8 @@
       "saveError": "Não foi possível alterar quem pode usar esta caixa de entrada. Tente de novo.",
       "othersTitle": "Caixas da empresa a que não tem acesso",
       "othersNote": "Partilhadas com pessoas escolhidas. Pode desligá-las ou adicionar-se em Membros.",
-      "readOnly": "Pode ler"
+      "readOnly": "Pode ler",
+      "workspaceInstructionsOptIn": "Seguir as instruções de IA do workspace"
     }
   },
   "apiKeys": {
@@ -732,7 +733,10 @@
       "updated": "Perfil atualizado.",
       "networkError": "Erro de rede. Tente de novo.",
       "errEmailInvalid": "Informe um endereço de e-mail válido.",
-      "errEmailFailed": "Não foi possível iniciar a mudança de e-mail."
+      "errEmailFailed": "Não foi possível iniciar a mudança de e-mail.",
+      "signatureTitle": "Cargo",
+      "signaturePhone": "Telefone",
+      "signatureHint": "Entra na assinatura da empresa quando você envia de uma caixa da empresa."
     },
     "password": {
       "title": "Alterar senha",
@@ -871,6 +875,29 @@
       "setPasswordSub": "Você entra com Google ou GitHub. Adicione uma senha para entrar também com seu endereço de e-mail.",
       "setPasswordBtn": "Definir senha",
       "passwordSaved": "Senha definida. Agora você pode entrar com seu e-mail e senha."
+    },
+    "companyMail": {
+      "title": "Caixas da empresa",
+      "sub": "Vale para todas as caixas compartilhadas com a empresa, para cada membro e cada IA. Caixas privadas mantêm as configurações do dono.",
+      "instructionsLabel": "Instruções para todas as IAs",
+      "instructionsHelp": "Tom, despedida, avisos obrigatórios e respostas padrão. As instruções de cada caixa se somam a estas.",
+      "instructionsPlaceholder": "Exemplo: Sempre termine com 'Atenciosamente, equipe Acme' e nunca prometa prazos de entrega.",
+      "count": "{count} / {max}",
+      "signatureLabel": "Assinatura da empresa",
+      "signatureHelp": "Usada nas caixas da empresa que não têm assinatura própria. {name}, {title}, {phone} e {email} viram os dados de quem envia. Texto simples, ou cole HTML.",
+      "signaturePlaceholder": "Atenciosamente,\n{name}\n{title}\n{phone}\nAcme",
+      "loading": "Carregando…",
+      "save": "Salvar",
+      "saving": "Salvando…",
+      "saved": "Salvo.",
+      "errors": {
+        "too_long": "As instruções podem ter no máximo {max} caracteres.",
+        "signature_too_long": "A assinatura é longa demais.",
+        "unavailable": "Ainda não disponível. Tente de novo daqui a pouco.",
+        "business_required": "Isso exige o plano Business.",
+        "load": "Não foi possível carregar estas configurações.",
+        "save": "Não foi possível salvar. Tente de novo."
+      }
     }
   },
   "billing": {
@@ -1163,7 +1190,8 @@
         "approval_window_changed": "Prazo de aprovação alterado",
         "fanout_limit_changed": "Limite de retenção por destinatários alterado",
         "approval_decided": "Envio decidido",
-        "slack_approvals_changed": "Slack para aprovações alterado"
+        "slack_approvals_changed": "Slack para aprovações alterado",
+        "mail_settings_changed": "Configurações das caixas da empresa alteradas"
       },
       "decision": {
         "approve": "Aprovado",

@@ -157,7 +157,7 @@ SELECT is((SELECT workspace_id FROM public.inboxes WHERE id = 'c6001111-0000-000
 -- ------------------------------------------------------------
 -- 5. Ownership transfer
 -- ------------------------------------------------------------
--- The Viewer role is retired (20261201210000): V joined as a viewer and is a
+-- The Viewer role is retired (20261201220000): V joined as a viewer and is a
 -- member now, with read access on the company mailboxes.
 SELECT is((SELECT role FROM public.workspace_members WHERE workspace_id = 'c600aaaa-0000-0000-0000-00000000000a'
             AND user_id = 'c6000000-0000-0000-0000-0000000000a4'), 'member', 'a viewer joins as a member');

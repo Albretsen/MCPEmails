@@ -58,7 +58,7 @@ const db = {
       return { data: Boolean(row && visibleTo(row)), error: null };
     }
     if (name === 'inbox_send_allowed') {
-      // "Can send" (20261201210000): a row may say `access: 'read'` for the signed-in person.
+      // "Can send" (20261201220000): a row may say `access: 'read'` for the signed-in person.
       const row = (tables.inboxes ?? []).find((inbox) => inbox.id === args.p_inbox_id);
       return { data: Boolean(row && visibleTo(row) && row.access !== 'read'), error: null };
     }

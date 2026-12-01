@@ -55,7 +55,7 @@ export async function GET() {
   // else's private inbox is left out for a member and reduced to metadata for
   // an owner or admin. `can_decide` is per row, because the owner of a private
   // inbox decides their own sends whatever their role.
-  // Which mailboxes this person can read (per-person access, 20261201210000).
+  // Which mailboxes this person can read (per-person access, 20261201220000).
   const readable = await visibleInboxIds(c.db, c.workspaceId, c.user.id);
   const pendingRaw = withAccess((data ?? []) as Record<string, unknown>[], c.role, c.user.id, readable);
   const pendingRows = pendingRaw.map(({ row, access }) => ({

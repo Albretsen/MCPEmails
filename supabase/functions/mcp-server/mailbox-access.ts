@@ -1,6 +1,6 @@
 /**
  * The one access decision for a mailbox operation: "can read" or "can send"
- * (Linear MCPE-3, migration 20261201210000_mailbox_access_read_send).
+ * (Linear MCPE-3, migration 20261201220000_mailbox_access_read_send).
  *
  *   can read   read, search, list, download, and DRAFT (create, reply, edit,
  *              delete a draft; drafts are the reader's own work and send

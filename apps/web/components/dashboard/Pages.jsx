@@ -53,6 +53,7 @@ import { FirstWeekChecklist } from './FirstWeekChecklist';
 import { HeardAboutCard } from './HeardAboutCard';
 import { SsoSettingsSection } from './SsoSettingsSection';
 import { RecipientRuleSection } from './RecipientRuleSection';
+import { CompanyMailSection } from './CompanyMailSection';
 import { AuditExportLink, AuditTeamChanges, personLabel } from './AuditTeamChanges';
 import { FolderOverridesEditor } from './FolderOverridesEditor';
 import { MorningBriefSection } from './MorningBriefSection';
@@ -3710,7 +3711,62 @@ export function InboxVisibilityControl({ inbox, onChanged, t }) {
       <span style={{ fontSize: 11.5, color: error ? 'var(--red-700)' : 'var(--fg-3)' }} role={error ? 'alert' : undefined}>
         {error || (value === 'company' ? t('inboxes.visibility.companyHint') : t('inboxes.visibility.privateHint'))}
       </span>
+      {value === 'private' && <WorkspaceInstructionsOptIn inbox={inbox} t={t} />}
     </div>
+  );
+}
+
+/**
+ * A private mailbox follows the workspace AI instructions only when its owner
+ * says so (MCPE-13). Company-wide mailboxes always do, so the box shows for a
+ * private one only. Read from GET /api/inboxes/[id]/visibility; hidden until
+ * that answers, and when the setting does not exist yet.
+ */
+export function WorkspaceInstructionsOptIn({ inbox, t }) {
+  const [checked, setChecked] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    fetch(`/api/inboxes/${inbox.id}/visibility`)
+      .then(res => (res.ok ? res.json() : null))
+      .then(body => {
+        if (live && body && typeof body.workspace_instructions_opt_in === 'boolean') setChecked(body.workspace_instructions_opt_in);
+      })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [inbox.id]);
+
+  if (checked === null) return null;
+
+  const toggle = async (next) => {
+    if (saving) return;
+    setSaving(true);
+    setError(false);
+    setChecked(next);
+    try {
+      const res = await fetch(`/api/inboxes/${inbox.id}/visibility`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ workspace_instructions_opt_in: next }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || typeof data.workspace_instructions_opt_in !== 'boolean') throw new Error('save');
+      setChecked(data.workspace_instructions_opt_in);
+    } catch {
+      setChecked(!next);
+      setError(true);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: error ? 'var(--red-700)' : 'var(--fg-2)' }} data-workspace-instructions-opt-in>
+      <input type="checkbox" checked={checked} disabled={saving} onChange={e => toggle(e.target.checked)} />
+      {error ? t('inboxes.visibility.saveError') : t('inboxes.visibility.workspaceInstructionsOptIn')}
+    </label>
   );
 }
 
@@ -5762,6 +5818,28 @@ function ProfileSection({ displayName: initialDisplayName, email }) {
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
 
+  // Title and phone for the company signature ({title}, {phone}; MCPE-15).
+  // Read from GET /api/user/profile; the fields stay hidden until it answers,
+  // so before the migration lands nothing changes here.
+  const [sigSaved, setSigSaved] = useState(null);
+  const [sigTitle, setSigTitle] = useState('');
+  const [sigPhone, setSigPhone] = useState('');
+  useEffect(() => {
+    let live = true;
+    fetch('/api/user/profile')
+      .then(res => (res.ok ? res.json() : null))
+      .then(body => {
+        if (!live || !body) return;
+        const saved = { title: body.signatureTitle ?? '', phone: body.signaturePhone ?? '' };
+        setSigSaved(saved);
+        setSigTitle(saved.title);
+        setSigPhone(saved.phone);
+      })
+      .catch(() => {});
+    return () => { live = false; };
+  }, []);
+  const sigDirty = sigSaved !== null && (sigTitle.trim() !== sigSaved.title || sigPhone.trim() !== sigSaved.phone);
+
   // Email change is its own self-contained flow: it does not write the users
   // table directly — POST /api/user/email starts a confirmation flow and the
   // address only changes once the user clicks the link sent to the new inbox.
@@ -5806,7 +5884,7 @@ function ProfileSection({ displayName: initialDisplayName, email }) {
   };
 
   // True when there is a pending unsaved change
-  const isDirty = name.trim() !== (initialDisplayName ?? '').trim();
+  const isDirty = name.trim() !== (initialDisplayName ?? '').trim() || sigDirty;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -5828,7 +5906,10 @@ function ProfileSection({ displayName: initialDisplayName, email }) {
       const res = await fetch('/api/user/profile', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ displayName: trimmed }),
+        body: JSON.stringify({
+          displayName: trimmed,
+          ...(sigSaved !== null ? { signatureTitle: sigTitle, signaturePhone: sigPhone } : {}),
+        }),
       });
 
       if (!res.ok) {
@@ -5841,6 +5922,7 @@ function ProfileSection({ displayName: initialDisplayName, email }) {
         return;
       }
 
+      if (sigSaved !== null) setSigSaved({ title: sigTitle.trim(), phone: sigPhone.trim() });
       toast({ message: t('settings.profile.updated'), variant: 'success' });
     } catch {
       toast({ message: t('settings.profile.networkError'), variant: 'error' });
@@ -5851,6 +5933,10 @@ function ProfileSection({ displayName: initialDisplayName, email }) {
 
   const handleCancel = () => {
     setName(initialDisplayName ?? '');
+    if (sigSaved !== null) {
+      setSigTitle(sigSaved.title);
+      setSigPhone(sigSaved.phone);
+    }
   };
 
   return (
@@ -5892,6 +5978,49 @@ function ProfileSection({ displayName: initialDisplayName, email }) {
               autoComplete="name"
             />
           </div>
+
+          {/* Title and phone: what {title} and {phone} become in a company signature */}
+          {sigSaved !== null && (
+            <div className="field" data-profile-signature-fields>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+                  <label htmlFor="profile-signature-title" style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500, color: 'var(--fg-2)', marginBottom: 6 }}>
+                    {t('settings.profile.signatureTitle')}
+                  </label>
+                  <input
+                    id="profile-signature-title"
+                    className="input"
+                    type="text"
+                    value={sigTitle}
+                    onChange={e => setSigTitle(e.target.value)}
+                    disabled={saving}
+                    maxLength={100}
+                    autoComplete="organization-title"
+                    style={{ width: '100%', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div style={{ flex: '1 1 160px', minWidth: 0 }}>
+                  <label htmlFor="profile-signature-phone" style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500, color: 'var(--fg-2)', marginBottom: 6 }}>
+                    {t('settings.profile.signaturePhone')}
+                  </label>
+                  <input
+                    id="profile-signature-phone"
+                    className="input"
+                    type="tel"
+                    value={sigPhone}
+                    onChange={e => setSigPhone(e.target.value)}
+                    disabled={saving}
+                    maxLength={40}
+                    autoComplete="tel"
+                    style={{ width: '100%', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+              <span style={{ display: 'block', marginTop: 4, fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+                {t('settings.profile.signatureHint')}
+              </span>
+            </div>
+          )}
 
           {/* Email: editable via a confirmation flow */}
           <div className="field">
@@ -8444,6 +8573,10 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
         userRole={userRole}
         onWorkspaceUpdate={onWorkspaceUpdate}
       />
+
+      {/* Company mailboxes: workspace AI instructions and the company signature
+          (owner/admin on Business only). */}
+      <CompanyMailSection workspace={workspace} userRole={userRole} />
 
       {/* Advanced: the Business recipient rule (owner/admin on Business only). */}
       <RecipientRuleSection workspace={workspace} userRole={userRole} />

@@ -15,7 +15,7 @@ import { recordWorkspaceAuditEvent } from '@/lib/workspace/audit-events';
  *
  * Body: { workspaceId: string, email: string, role: 'admin' | 'member' }
  *
- * The Viewer role is retired (20261201210000): "can read" is set per mailbox
+ * The Viewer role is retired (20261201220000): "can read" is set per mailbox
  * instead. An old client sending 'viewer' gets a member invite.
  *
  * Caller must be the workspace owner or an admin.

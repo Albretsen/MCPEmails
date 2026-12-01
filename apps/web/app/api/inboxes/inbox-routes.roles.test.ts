@@ -774,8 +774,8 @@ function ownedRow(owner: string, visibility: 'private' | 'company'): Record<stri
   return { ...appPasswordRow(), owner_user_id: owner, visibility };
 }
 
-test('visibility: PATCH is the only exported method (any other is 405 from Next.js)', () => {
-  assert.deepEqual(Object.keys(visibilityRoute).filter((k) => /^[A-Z]+$/.test(k)).sort(), ['PATCH']);
+test('visibility: GET and PATCH are the only exported methods (any other is 405 from Next.js)', () => {
+  assert.deepEqual(Object.keys(visibilityRoute).filter((k) => /^[A-Z]+$/.test(k)).sort(), ['GET', 'PATCH']);
 });
 
 test('visibility: the inbox owner hands a personal mailbox to the company, as a member', async () => {
@@ -854,6 +854,41 @@ test('visibility: a viewer is refused, an unchanged value writes nothing', async
   reset({ role: 'member', row: ownedRow(USER.id, 'private') });
   assert.deepEqual(await (await setVisibility({ visibility: 'private' })).json(), { visibility: 'private' });
   assert.equal(updates().length, 0);
+});
+
+test('visibility: the owner of a private mailbox opts in to the workspace instructions; nobody else can', async () => {
+  reset({ role: 'member', row: ownedRow(USER.id, 'private') });
+  const res = await setVisibility({ workspace_instructions_opt_in: true });
+  assert.equal(res.status, 200);
+  const [update] = updates();
+  assert.equal(update.client, 'service');
+  assert.equal((update.payload as Record<string, unknown>).workspace_instructions_opt_in, true);
+  assert.equal((update.payload as Record<string, unknown>).visibility, undefined, 'visibility untouched');
+  assertScopedToAuthorizedInbox(update);
+  assert.ok(update.filters.some(([f, col, v]) => f === 'eq' && col === 'owner_user_id' && v === USER.id), 'pinned to the owner');
+
+  reset({ role: 'member', row: ownedRow(USER.id, 'private') });
+  assert.equal((await setVisibility({ workspace_instructions_opt_in: 'yes' })).status, 400);
+  for (const role of ['owner', 'admin']) {
+    reset({ role, row: ownedRow(OTHER, 'company') });
+    assert.equal((await setVisibility({ workspace_instructions_opt_in: true })).status, 403, role);
+  }
+  reset({ role: 'viewer', row: ownedRow(USER.id, 'private') });
+  assert.equal((await setVisibility({ workspace_instructions_opt_in: true })).status, 403);
+  reset({ role: 'member', row: ownedRow(USER.id, 'private') });
+  assert.equal((await setVisibility({ workspace_instructions_opt_in: true }, { origin: 'https://evil.example' })).status, 403);
+  assert.equal(updates().length, 0);
+});
+
+test('visibility: GET answers the owner only', async () => {
+  const getVisibility = () =>
+    visibilityRoute.GET(new Request(`https://mcpemails.test/api/inboxes/${INBOX}/visibility`) as never, params);
+  reset({ role: 'member', row: ownedRow(USER.id, 'private') });
+  const res = await getVisibility();
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).visibility, 'private');
+  reset({ role: 'admin', row: ownedRow(OTHER, 'company') });
+  assert.equal((await getVisibility()).status, 403);
 });
 
 test('visibility: cross-site, non-JSON and bad bodies are refused before any read', async () => {

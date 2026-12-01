@@ -98,7 +98,7 @@ class FakeDb {
   }
 }
 
-/** inbox_visible_to / visible_inbox_ids over the fake inboxes table (20261201210000 rule, membership assumed). */
+/** inbox_visible_to / visible_inbox_ids over the fake inboxes table (20261201220000 rule, membership assumed). */
 function readableBy(inbox: Row | undefined, userId: unknown): boolean {
   if (!inbox) return false;
   if (inbox.visibility === 'private') return inbox.owner_user_id === userId;
@@ -482,7 +482,7 @@ test("privacy review: someone else's personal mailbox is not_found for the works
   }
 });
 
-// A company mailbox shared with chosen people (everyone_access null, 20261201210000)
+// A company mailbox shared with chosen people (everyone_access null, 20261201220000)
 // that the caller is not one of.
 const chosenPeopleInbox = () => ({
   inboxes: { id: 'inbox-1', email_address: 'box@example.com', owner_user_id: 'someone-else', visibility: 'company', everyone_access: null },

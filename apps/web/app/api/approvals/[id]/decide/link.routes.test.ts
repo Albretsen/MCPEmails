@@ -43,7 +43,7 @@ function query(table: string) {
   };
   return builder;
 }
-// inbox_visible_to (20261201210000): a company mailbox shared with everyone
+// inbox_visible_to (20261201220000): a company mailbox shared with everyone
 // reads for every member; a personal one for its owner only.
 const db = {
   from: query,

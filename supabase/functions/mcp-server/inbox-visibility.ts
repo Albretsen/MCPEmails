@@ -26,7 +26,7 @@ export interface CredentialScope {
   inbox_ids: string[] | null;
   /**
    * What the credential may SEND from (and otherwise change), when the user
-   * can only read some mailbox it reaches (migration 20261201210000). Absent
+   * can only read some mailbox it reaches (migration 20261201220000). Absent
    * or null: the read list is also the send list.
    */
   send_inbox_ids?: string[] | null;
@@ -38,7 +38,7 @@ export function parseCredentialScope(raw: unknown): CredentialScope | null {
   const r = raw as Record<string, unknown>;
   if (typeof r.restricted !== "boolean") return null;
   const ids = r.inbox_ids;
-  // The send list (20261201210000). `send_restricted: true` must name its
+  // The send list (20261201220000). `send_restricted: true` must name its
   // list; anything malformed fails closed (sends from nothing).
   let send: string[] | null = null;
   if (r.send_restricted === true) {
@@ -135,7 +135,7 @@ export async function credentialCanReachInbox(
   actingUserId?: string | null,
   /**
    * "send" (scheduled sends, automations that act): the inbox must also be
-   * one the person can send from, not only read (20261201210000).
+   * one the person can send from, not only read (20261201220000).
    */
   level: "read" | "send" = "read",
 ): Promise<boolean> {
@@ -181,7 +181,7 @@ export interface InboxAudienceRow {
   id: string;
   visibility?: string | null;
   owner_user_id?: string | null;
-  /** 'read' | 'send' | null (20261201210000). Absent on rows read before it. */
+  /** 'read' | 'send' | null (20261201220000). Absent on rows read before it. */
   everyone_access?: string | null;
 }
 
