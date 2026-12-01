@@ -592,6 +592,15 @@ export interface DraftEditorDeps {
     hidden: boolean,
   ): Promise<void>;
   /**
+   * May the person behind the key change this inbox's settings
+   * (mailbox-manage.ts: owner/admin on a company mailbox, the connecting
+   * person on a personal one)? Consulted by `draft_editor_hide{scope:"inbox"}`,
+   * because `inboxes.draft_editor_hidden` is a mailbox setting every sender
+   * from it shares. index.ts always wires it; optional only so the test
+   * fixtures that do not exercise it stay valid.
+   */
+  mailboxSettingsGate?(inboxId: string): Promise<{ ok: true } | { ok: false; personal: boolean }>;
+  /**
    * Stale-id resolution. Optional so a caller without it behaves exactly as
    * before lineage existed: every id resolves to itself.
    */
@@ -3528,6 +3537,36 @@ export async function runDraftEditorHide(
         {
           headline: "Only workspace owners and admins can change this for the whole workspace.",
           detail: "Nothing was changed. You can change it for this inbox only, or ask an owner or admin.",
+        },
+      );
+    }
+  }
+
+  // ── INBOX GRAIN IS A MAILBOX SETTING ─────────────────────────────────────
+  // The column is shared by everyone who drafts from the mailbox, so it
+  // follows the web app's canManageMailbox (PR #601): owner/admin on a company
+  // mailbox, the connecting person on a personal one.
+  if (scope === "inbox" && deps.mailboxSettingsGate) {
+    const manage = await deps.mailboxSettingsGate(gate.inbox.id);
+    if (!manage.ok) {
+      const headline = manage.personal
+        ? "Only the person who connected this personal mailbox can change this setting."
+        : "Only workspace owners and admins can change this setting for a company mailbox.";
+      return draftFailure(
+        deps.appUrl,
+        "failed",
+        headline,
+        manage.personal
+          ? "Nothing was changed. Only the person who connected this mailbox can change it."
+          : "Nothing was changed. An owner or admin can change it for this mailbox.",
+        "insufficient_role",
+        "insufficient_role",
+        "viewer_role",
+        {
+          headline,
+          detail: manage.personal
+            ? "Nothing was changed."
+            : "Nothing was changed. Ask an owner or admin to change it.",
         },
       );
     }
