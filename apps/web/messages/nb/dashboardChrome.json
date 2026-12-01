@@ -114,7 +114,9 @@
     "inviteResent": "Invitasjonen ble sendt på nytt til {email}.",
     "inviteResendFailed": "Kunne ikke sende invitasjonen på nytt.",
     "workspaceLeaveFailed": "Kunne ikke forlate arbeidsområdet.",
-    "insufficientRole": "Du har ikke tillatelse til å koble til en innboks i dette arbeidsområdet."
+    "insufficientRole": "Du har ikke tillatelse til å koble til en innboks i dette arbeidsområdet.",
+    "ownershipTransferFailed": "Kunne ikke overføre eierskapet.",
+    "memberRemovedWithMailboxes": "Medlemmet er fjernet. {count, plural, one {Den personlige postkassen deres ble} other {De # personlige postkassene deres ble}} med dem."
   },
   "sidebar": {
     "planSuffix": "{plan}-abonnement",

@@ -114,7 +114,9 @@
     "inviteResent": "Invitation renvoyée à {email}.",
     "inviteResendFailed": "Impossible de renvoyer l'invitation.",
     "workspaceLeaveFailed": "Impossible de quitter l'espace de travail.",
-    "insufficientRole": "Vous n'avez pas l'autorisation de connecter une boîte mail dans cet espace de travail."
+    "insufficientRole": "Vous n'avez pas l'autorisation de connecter une boîte mail dans cet espace de travail.",
+    "ownershipTransferFailed": "Impossible de transférer la propriété.",
+    "memberRemovedWithMailboxes": "Membre retiré. {count, plural, one {Sa boîte personnelle est partie} other {Ses # boîtes personnelles sont parties}} avec cette personne."
   },
   "sidebar": {
     "planSuffix": "formule {plan}",

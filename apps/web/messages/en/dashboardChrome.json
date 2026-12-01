@@ -114,7 +114,9 @@
     "inviteResent": "Invite resent to {email}.",
     "inviteResendFailed": "Failed to resend the invite.",
     "workspaceLeaveFailed": "Failed to leave the workspace.",
-    "insufficientRole": "You do not have permission to connect an inbox in this workspace."
+    "insufficientRole": "You do not have permission to connect an inbox in this workspace.",
+    "ownershipTransferFailed": "Failed to hand over ownership.",
+    "memberRemovedWithMailboxes": "Member removed. {count, plural, one {Their personal mailbox went} other {Their # personal mailboxes went}} with them."
   },
   "sidebar": {
     "planSuffix": "{plan} plan",

@@ -355,6 +355,8 @@ async function fetchHiddenInboxes(supabase, workspaceId) {
     status: row.status,
     parked: !!row.parked_at,
     ownerName: row.owner_display_name || row.owner_email || null,
+    // Only ever used to COUNT a member's personal mailboxes (Members page).
+    ownerUserId: row.owner_user_id ?? null,
   }));
 }
 
