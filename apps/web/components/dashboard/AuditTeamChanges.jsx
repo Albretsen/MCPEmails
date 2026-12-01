@@ -19,7 +19,9 @@ export const AUDIT_EVENT_KINDS = [
   'role_changed',
   'inbox_visibility_changed',
   'recipient_rule_changed',
+  'approval_window_changed',
   'ownership_transferred',
+  'fanout_limit_changed',
 ];
 
 /** "Name (email)", the email alone, or a former member. */
@@ -37,6 +39,12 @@ export function eventTargetLabel(event, t) {
     if (!Array.isArray(d.to) || d.to.length === 0) return t('security.events.anyRecipient');
     const more = typeof d.to_more === 'number' && d.to_more > 0 ? ` +${d.to_more}` : '';
     return d.to.join(', ') + more;
+  }
+  if (event?.kind === 'fanout_limit_changed' && typeof d.from === 'number' && typeof d.to === 'number') {
+    return `${d.from} → ${d.to}`;
+  }
+  if (event?.kind === 'approval_window_changed' && typeof d.from_hours === 'number' && typeof d.to_hours === 'number') {
+    return `${d.from_hours} h → ${d.to_hours} h`;
   }
   if (event?.targetPerson) return personLabel(event.targetPerson, t);
   return typeof event?.target === 'string' ? event.target : '';

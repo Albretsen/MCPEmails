@@ -6504,11 +6504,39 @@ export type Database = {
           },
         ]
       }
+      workspace_invite_tombstones: {
+        Row: {
+          created_at: string
+          invited_by: string | null
+          reason: string
+          token_hash: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          invited_by?: string | null
+          reason: string
+          token_hash: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          invited_by?: string | null
+          reason?: string
+          token_hash?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
       workspace_invites: {
         Row: {
           accepted_at: string | null
           created_at: string
           email: string
+          email_attempted_at: string | null
+          email_error: string | null
+          email_message_id: string | null
+          email_status: string | null
           expires_at: string
           id: string
           invited_by: string
@@ -6520,6 +6548,10 @@ export type Database = {
           accepted_at?: string | null
           created_at?: string
           email: string
+          email_attempted_at?: string | null
+          email_error?: string | null
+          email_message_id?: string | null
+          email_status?: string | null
           expires_at?: string
           id?: string
           invited_by: string
@@ -6531,6 +6563,10 @@ export type Database = {
           accepted_at?: string | null
           created_at?: string
           email?: string
+          email_attempted_at?: string | null
+          email_error?: string | null
+          email_message_id?: string | null
+          email_status?: string | null
           expires_at?: string
           id?: string
           invited_by?: string

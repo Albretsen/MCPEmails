@@ -167,6 +167,40 @@
     "inboxDesc": "Opcional.",
     "connectInbox": "Conectar bandeja"
   },
+  "welcome": {
+    "title": "Te damos la bienvenida a {workspace}",
+    "progress": "{done} de {total} completados",
+    "allDone": "Todo listo. Tu app de IA puede usar tus propios buzones y los que se comparten contigo.",
+    "dismiss": "Descartar",
+    "close": "Cerrar",
+    "accessTitle": "Mira qué se comparte contigo",
+    "accessSummary": "{count, plural, =0 {Aún no hay nada compartido} one {# buzón compartido} other {# buzones compartidos}}",
+    "accessDescSend": "Todo el mundo en {workspace} puede usar estos buzones. Puedes leerlos y enviar desde ellos.",
+    "accessDescRead": "Todo el mundo en {workspace} puede usar estos buzones. Como lector, puedes leerlos y escribir borradores.",
+    "accessNone": "Aún no se comparte nada contigo. Cuando alguien conecte un buzón para el espacio de trabajo, aparecerá aquí.",
+    "accessPrivateNote": "Los buzones que cada persona reserva para sí no aparecen aquí, y nadie más puede abrir uno que reserves solo para ti.",
+    "accessGotIt": "Entendido",
+    "mailboxTitle": "Conecta tu propio buzón",
+    "mailboxDesc": "Opcional. Elige quién puede usarlo y conéctalo.",
+    "mailboxChoiceLabel": "Quién puede usar este buzón",
+    "mailboxJustMe": "Solo para mí",
+    "mailboxJustMeDesc": "Solo tú y tu app de IA pueden abrirlo. Propietarios y administradores ven la dirección, nunca el correo.",
+    "mailboxWorkspace": "Para el espacio de trabajo",
+    "mailboxWorkspaceDesc": "Todo el mundo en {workspace} puede leerlo, y los miembros y administradores pueden enviar desde él.",
+    "mailboxConnect": "Conectar mi buzón",
+    "mailboxSkip": "Solo necesito los buzones compartidos",
+    "mailboxSkipped": "Omitido. Puedes conectar tu propio buzón cuando quieras.",
+    "mailboxDone": "Conectado. Puedes cambiar quién puede usarlo aquí o en la página de Bandejas.",
+    "mailboxSaveError": "No se pudo cambiar quién puede usar este buzón. Inténtalo de nuevo.",
+    "aiTitle": "Conecta Claude o ChatGPT",
+    "aiDesc": "Elige tu app y sigue los pasos. Cuando te pida aprobar el acceso, comprueba que menciona {workspace}.",
+    "aiOtherApps": "Otras apps",
+    "aiFewerApps": "Menos apps",
+    "aiWaitingConnect": "Esperando a que tu app de IA se conecte. Se actualiza solo.",
+    "aiConnected": "Conectado. Pregúntale algo para ver llegar la primera llamada:",
+    "aiStopped": "Ya no se comprueba. Recarga la página para comprobarlo de nuevo.",
+    "aiDone": "Tu app de IA ha hecho su primera llamada. Llega a tus propios buzones y a los compartidos contigo, nada más."
+  },
   "overview": {
     "title": "Resumen",
     "sub": "Vista en tiempo real de tus bandejas conectadas y tu tráfico MCP.",
@@ -1122,7 +1156,9 @@
         "role_changed": "Rol cambiado",
         "inbox_visibility_changed": "Visibilidad del buzón cambiada",
         "recipient_rule_changed": "Regla de destinatarios cambiada",
-        "ownership_transferred": "Propiedad transferida"
+        "ownership_transferred": "Propiedad transferida",
+        "approval_window_changed": "Plazo de aprobación cambiado",
+        "fanout_limit_changed": "Límite de retención por destinatarios cambiado"
       }
     }
   },
@@ -1175,7 +1211,6 @@
     "resendInviteAria": "Reenviar la invitación a {email}",
     "resending": "Reenviando…",
     "errResendFailed": "No se pudo reenviar la invitación.",
-    "inviteNotDelivered": "Correo no entregado. Reenvíalo.",
     "roles": {
       "title": "Qué puede hacer cada rol",
       "sub": "Nadie, ni el propietario ni los administradores, puede abrir el buzón personal de otra persona.",
@@ -1229,7 +1264,20 @@
       "confirm": "Hacer propietario a {name}",
       "working": "Transfiriendo…",
       "failed": "No se pudo transferir la propiedad."
-    }
+    },
+    "inviteEmailFailed": "El correo no se envió. Copia el enlace y envíalo tú, o prueba Reenviar.",
+    "inviteEmailSkipped": "El correo no se envió: este sitio de pruebas solo envía a direcciones permitidas. Copia el enlace en su lugar.",
+    "inviteEmailBounced": "El correo rebotó. Revisa la dirección o copia el enlace y envíalo de otra forma.",
+    "inviteEmailInvalid": "El correo no se envió: la dirección no parece válida. Cancela esta invitación e invita a la dirección correcta.",
+    "inviteSharedByLink": "Compartida por enlace. Ningún correo tiene el enlace actual.",
+    "copyInviteLink": "Copiar enlace",
+    "copyInviteLinkAria": "Copiar el enlace de invitación de {email}",
+    "copyInviteLinkTitle": "Copia el enlace de invitación para enviarlo tú",
+    "inviteLinkLabel": "Enlace de invitación de {email}",
+    "inviteLinkCopied": "Enlace de invitación copiado.",
+    "inviteNewLinkCopied": "Nuevo enlace de invitación copiado. Los enlaces de correos anteriores ya no funcionan.",
+    "inviteLinkShown": "Copia el enlace de invitación del cuadro bajo la dirección.",
+    "inviteLinkFailed": "No se pudo crear un enlace de invitación."
   },
   "approvals": {
     "review": {
@@ -1357,7 +1405,7 @@
       "dashboardHint": "Sin tarjeta en la conversación. Se informa al asistente de que el envío está esperando y tú decides aquí.",
       "guarantee": "En ambos modos de revisión el correo se prepara pero no se entrega. La aprobación solo ocurre en una sesión de navegador iniciada por un propietario o administrador del espacio, algo que el asistente no tiene. La tarjeta de revisión es una comodidad, no un límite de permisos.",
       "ownerAdminOnly": "Solo los propietarios y administradores del espacio de trabajo pueden cambiar el ajuste de revisión.",
-      "fanoutHold": "Retención automática de seguridad: un mensaje de este buzón llegó a muchos destinatarios en una hora, así que las demás copias de ese mensaje esperan aprobación hasta las {time}. El resto del correo se envía con normalidad, sea cual sea el ajuste de abajo."
+      "fanoutHold": "Retención automática de seguridad: un mensaje de este buzón llegó a muchos destinatarios en una hora, así que las demás copias de ese mensaje esperan aprobación hasta las {time}. El resto del correo se envía con normalidad, sea cual sea el ajuste de abajo. Un propietario o administrador puede subir este límite en la página Aprobaciones."
     },
     "panel": {
       "decidedTitle": "Decididos recientemente",
@@ -1522,6 +1570,18 @@
       "title": "Comprueba el remitente antes de aprobar",
       "sender_failed": "El remitente no superó DKIM o DMARC, así que este correo puede no ser de quien dice. Revísalo con cuidado antes de aprobar.",
       "sender_unverified": "No se pudo verificar el remitente, así que este correo puede no ser de quien dice. Revísalo antes de aprobar."
+    },
+    "fanoutLimit": {
+      "title": "Retención de un mismo mensaje a muchos destinatarios",
+      "label": "Destinatarios antes de retener",
+      "summary": "Retener mensajes idénticos enviados a más de {count} destinatarios en una hora",
+      "help": "Cuando un mismo mensaje de una bandeja llega a más de este número de destinatarios en una hora, las copias siguientes esperan aprobación. Así se protegen tu buzón y su reputación si un agente de IA o una automatización envía el mismo correo una y otra vez. Súbelo para los envíos que haces a propósito. Por defecto {default}, de {min} a {max}.",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "saved": "Los mensajes idénticos a más de {count} destinatarios en una hora ahora esperan aprobación.",
+      "invalid": "Introduce un número entero de {min} a {max}.",
+      "saveFailed": "No se pudo guardar el límite.",
+      "readOnly": "Solo un propietario o administrador puede cambiar esto."
     }
   },
   "automations": {
@@ -1899,7 +1959,7 @@
         "recipients_changed": "Espera aprobación: cambiaron las direcciones de la automatización.",
         "rule_gone": "Espera aprobación: la automatización ya no existe.",
         "usage_limit": "Espera aprobación: este espacio de trabajo ha usado lo incluido en este periodo.",
-        "fanout_hold": "Espera aprobación: esta bandeja envió un mensaje a muchas personas en una hora.",
+        "fanout_hold": "Espera aprobación: esta bandeja envió un mensaje a muchas personas en una hora. Un propietario o administrador puede subir este límite en la página Aprobaciones.",
         "daily_send_limit": "Espera aprobación: esta bandeja alcanzó su límite diario de envío.",
         "sends_paused_provider_refusals": "Espera aprobación: el proveedor de correo rechazó mensajes recientes de esta bandeja.",
         "sends_frozen": "Espera aprobación: el envío está suspendido para este espacio de trabajo.",

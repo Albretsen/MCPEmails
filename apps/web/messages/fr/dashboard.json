@@ -167,6 +167,40 @@
     "inboxDesc": "Facultatif.",
     "connectInbox": "Connecter une boîte"
   },
+  "welcome": {
+    "title": "Bienvenue dans {workspace}",
+    "progress": "{done} sur {total} terminées",
+    "allDone": "Tout est prêt. Votre app d'IA peut utiliser vos propres boîtes mail et celles partagées avec vous.",
+    "dismiss": "Ignorer",
+    "close": "Fermer",
+    "accessTitle": "Voir ce qui est partagé avec vous",
+    "accessSummary": "{count, plural, =0 {Rien de partagé pour l'instant} one {# boîte mail partagée} other {# boîtes mail partagées}}",
+    "accessDescSend": "Tout le monde dans {workspace} peut utiliser ces boîtes mail. Vous pouvez les lire et envoyer depuis elles.",
+    "accessDescRead": "Tout le monde dans {workspace} peut utiliser ces boîtes mail. En tant que lecteur, vous pouvez les lire et rédiger des brouillons.",
+    "accessNone": "Rien n'est encore partagé avec vous. Quand quelqu'un connecte une boîte mail pour l'espace de travail, elle apparaît ici.",
+    "accessPrivateNote": "Les boîtes mail que chacun garde pour soi ne sont pas listées ici, et personne d'autre ne peut ouvrir celle que vous gardez pour vous.",
+    "accessGotIt": "Compris",
+    "mailboxTitle": "Connecter votre propre boîte mail",
+    "mailboxDesc": "Facultatif. Choisissez qui peut l'utiliser, puis connectez-la.",
+    "mailboxChoiceLabel": "Qui peut utiliser cette boîte mail",
+    "mailboxJustMe": "Rien que pour moi",
+    "mailboxJustMeDesc": "Seuls vous et votre app d'IA pouvez l'ouvrir. Les propriétaires et administrateurs voient l'adresse, jamais les messages.",
+    "mailboxWorkspace": "Pour l'espace de travail",
+    "mailboxWorkspaceDesc": "Tout le monde dans {workspace} peut la lire, et les membres et administrateurs peuvent envoyer depuis elle.",
+    "mailboxConnect": "Connecter ma boîte mail",
+    "mailboxSkip": "J'ai seulement besoin des boîtes partagées",
+    "mailboxSkipped": "Ignoré. Vous pouvez connecter votre propre boîte mail à tout moment.",
+    "mailboxDone": "Connectée. Vous pouvez changer qui peut l'utiliser ici ou sur la page Boîtes de réception.",
+    "mailboxSaveError": "Impossible de changer qui peut utiliser cette boîte mail. Réessayez.",
+    "aiTitle": "Connecter Claude ou ChatGPT",
+    "aiDesc": "Choisissez votre app et suivez les étapes. Quand elle vous demande d'autoriser l'accès, vérifiez qu'elle mentionne {workspace}.",
+    "aiOtherApps": "Autres apps",
+    "aiFewerApps": "Moins d'apps",
+    "aiWaitingConnect": "En attente de la connexion de votre app d'IA. Mise à jour automatique.",
+    "aiConnected": "Connectée. Posez-lui une question pour voir arriver le premier appel :",
+    "aiStopped": "Vérification arrêtée. Rechargez la page pour vérifier à nouveau.",
+    "aiDone": "Votre app d'IA a fait son premier appel. Elle accède à vos propres boîtes mail et à celles partagées avec vous, rien d'autre."
+  },
   "overview": {
     "title": "Aperçu",
     "sub": "Vue en temps réel de vos boîtes connectées et du trafic MCP.",
@@ -1122,7 +1156,9 @@
         "role_changed": "Rôle modifié",
         "inbox_visibility_changed": "Visibilité de la boîte modifiée",
         "recipient_rule_changed": "Règle des destinataires modifiée",
-        "ownership_transferred": "Propriété transférée"
+        "ownership_transferred": "Propriété transférée",
+        "approval_window_changed": "Délai d'approbation modifié",
+        "fanout_limit_changed": "Limite de retenue par destinataires modifiée"
       }
     }
   },
@@ -1175,7 +1211,6 @@
     "resendInviteAria": "Renvoyer l'invitation à {email}",
     "resending": "Envoi…",
     "errResendFailed": "Impossible de renvoyer l'invitation.",
-    "inviteNotDelivered": "E-mail non remis. Renvoyez-le.",
     "roles": {
       "title": "Ce que chaque rôle peut faire",
       "sub": "Personne, ni le propriétaire ni les administrateurs, ne peut ouvrir la boîte personnelle de quelqu'un d'autre.",
@@ -1229,7 +1264,20 @@
       "confirm": "Nommer {name} propriétaire",
       "working": "Transfert…",
       "failed": "Impossible de transférer la propriété."
-    }
+    },
+    "inviteEmailFailed": "E-mail non envoyé. Copiez le lien et envoyez-le vous-même, ou essayez Renvoyer.",
+    "inviteEmailSkipped": "E-mail non envoyé : ce site de test n'envoie qu'aux adresses autorisées. Copiez plutôt le lien.",
+    "inviteEmailBounced": "L'e-mail a été rejeté. Vérifiez l'adresse, ou copiez le lien et envoyez-le autrement.",
+    "inviteEmailInvalid": "E-mail non envoyé : l'adresse semble invalide. Annulez cette invitation et invitez la bonne adresse.",
+    "inviteSharedByLink": "Partagée par lien. Aucun e-mail ne contient le lien actuel.",
+    "copyInviteLink": "Copier le lien",
+    "copyInviteLinkAria": "Copier le lien d'invitation pour {email}",
+    "copyInviteLinkTitle": "Copiez le lien d'invitation pour l'envoyer vous-même",
+    "inviteLinkLabel": "Lien d'invitation pour {email}",
+    "inviteLinkCopied": "Lien d'invitation copié.",
+    "inviteNewLinkCopied": "Nouveau lien d'invitation copié. Les liens des e-mails précédents ne fonctionnent plus.",
+    "inviteLinkShown": "Copiez le lien d'invitation dans le champ sous l'adresse.",
+    "inviteLinkFailed": "Impossible de créer un lien d'invitation."
   },
   "approvals": {
     "review": {
@@ -1357,7 +1405,7 @@
       "dashboardHint": "Aucune carte dans la conversation. L'assistant est informé que l'envoi attend, et vous décidez ici.",
       "guarantee": "Dans les deux modes de revue, l'e-mail est préparé mais pas remis. L'approbation n'a lieu que dans une session de navigateur connectée d'un propriétaire ou d'un administrateur de l'espace, ce dont l'assistant ne dispose pas. La carte de revue est un confort, pas une frontière de permissions.",
       "ownerAdminOnly": "Seuls les propriétaires et administrateurs de l’espace de travail peuvent modifier le réglage de revue.",
-      "fanoutHold": "Blocage de sécurité automatique : un message de cette boîte a atteint de nombreux destinataires en une heure, donc les autres copies de ce message attendent une approbation jusqu'à {time}. Les autres e-mails partent normalement, quel que soit le réglage ci-dessous."
+      "fanoutHold": "Blocage de sécurité automatique : un message de cette boîte a atteint de nombreux destinataires en une heure, donc les autres copies de ce message attendent une approbation jusqu'à {time}. Les autres e-mails partent normalement, quel que soit le réglage ci-dessous. Un propriétaire ou un administrateur peut relever cette limite sur la page Approbations."
     },
     "panel": {
       "decidedTitle": "Décidés récemment",
@@ -1522,6 +1570,18 @@
       "title": "Vérifiez l'expéditeur avant d'approuver",
       "sender_failed": "L'expéditeur a échoué à DKIM ou DMARC : ce message ne vient peut-être pas de la personne indiquée. Vérifiez-le avec soin avant d'approuver.",
       "sender_unverified": "L'expéditeur n'a pas pu être vérifié : ce message ne vient peut-être pas de la personne indiquée. Vérifiez-le avant d'approuver."
+    },
+    "fanoutLimit": {
+      "title": "Retenue d'un même message envoyé à de nombreux destinataires",
+      "label": "Destinataires avant retenue",
+      "summary": "Retenir les messages identiques envoyés à plus de {count} destinataires en une heure",
+      "help": "Quand un même message d'une boîte atteint plus de ce nombre de destinataires en une heure, les copies suivantes attendent une approbation. Cela protège votre boîte et sa réputation si un agent IA ou une automatisation envoie le même e-mail encore et encore. Augmentez la valeur pour les envois que vous faites exprès. Par défaut {default}, de {min} à {max}.",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "saved": "Les messages identiques envoyés à plus de {count} destinataires en une heure attendent désormais une approbation.",
+      "invalid": "Saisissez un nombre entier de {min} à {max}.",
+      "saveFailed": "Impossible d'enregistrer la limite.",
+      "readOnly": "Seul un propriétaire ou un administrateur peut modifier ce réglage."
     }
   },
   "automations": {
@@ -1899,7 +1959,7 @@
         "recipients_changed": "Attend une approbation : les adresses de l’automatisation ont changé.",
         "rule_gone": "Attend une approbation : l’automatisation n’existe plus.",
         "usage_limit": "Attend une approbation : cet espace de travail a utilisé ce qui est inclus pour cette période.",
-        "fanout_hold": "Attend une approbation : cette boîte a envoyé un message à de nombreuses personnes en une heure.",
+        "fanout_hold": "Attend une approbation : cette boîte a envoyé un message à de nombreuses personnes en une heure. Un propriétaire ou un administrateur peut relever cette limite sur la page Approbations.",
         "daily_send_limit": "Attend une approbation : cette boîte a atteint sa limite d’envoi quotidienne.",
         "sends_paused_provider_refusals": "Attend une approbation : le fournisseur de messagerie a refusé des messages récents de cette boîte.",
         "sends_frozen": "Attend une approbation : l’envoi est suspendu pour cet espace de travail.",

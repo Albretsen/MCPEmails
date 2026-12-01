@@ -6,17 +6,32 @@ import { isJsonRequest, isSameOrigin } from '@/lib/http/same-origin';
 import { canManageWorkspace, fetchWorkspaceRole } from '@/lib/workspace/roles';
 import { recordWorkspaceAuditEvent } from '@/lib/workspace/audit-events';
 import { isApprovalWindowHours, storedApprovalWindowHours } from '@/lib/approvals/window';
+import {
+  fanoutLimitColumnValue,
+  isFanoutRecipientLimit,
+  MAX_FANOUT_RECIPIENT_LIMIT,
+  MIN_FANOUT_RECIPIENT_LIMIT,
+  storedFanoutRecipientLimit,
+} from '@/lib/approvals/fanout-limit';
 
 /**
- * The active workspace's approval window (workspaces.approval_window_hours,
- * migration 20261114110000): how long a held send stays decidable.
+ * The active workspace's approval settings:
  *
- *   GET  any member: { windowHours, canEdit }
- *   PUT  owner or admin, same origin, JSON: { windowHours: 24 | 72 | 168 | 336 }
- *        Applies to sends held after the change; pending ones keep their
- *        deadline. Written with the service role (workspaces has no user write
+ *   windowHours           workspaces.approval_window_hours (migration
+ *                         20261114110000): how long a held send stays decidable.
+ *   fanoutRecipientLimit  workspaces.fanout_recipient_limit (migrations
+ *                         20261103120000, 20261201150000): distinct recipients
+ *                         one identical message may reach from one inbox in an
+ *                         hour before further copies are held for approval.
+ *
+ *   GET  any member: { windowHours, fanoutRecipientLimit, canEdit }
+ *   PUT  owner or admin, same origin, JSON, either or both of
+ *        { windowHours: 24 | 72 | 168 | 336, fanoutRecipientLimit: 5..500 }.
+ *        Written with the service role (workspaces has no user write
  *        privilege); every change lands in workspace_audit_events.
  */
+
+type SettingsRow = { approval_window_hours?: unknown; fanout_recipient_limit?: unknown } | null;
 
 async function caller() {
   const supabase = await createClient();
@@ -28,28 +43,32 @@ async function caller() {
   return role ? { user, workspaceId, role } : null;
 }
 
-async function readWindow(workspaceId: string) {
+async function readSettings(workspaceId: string) {
   return createServiceRoleClient()
     .from('workspaces')
-    .select('approval_window_hours')
+    .select('approval_window_hours, fanout_recipient_limit')
     .eq('id', workspaceId)
     .is('deleted_at', null)
     .maybeSingle();
 }
 
+function settingsOf(row: SettingsRow) {
+  return {
+    windowHours: storedApprovalWindowHours(row?.approval_window_hours),
+    fanoutRecipientLimit: storedFanoutRecipientLimit(row?.fanout_recipient_limit),
+  };
+}
+
 export async function GET(): Promise<NextResponse> {
   const c = await caller();
   if (!c) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
-  const { data, error } = await readWindow(c.workspaceId);
+  const { data, error } = await readSettings(c.workspaceId);
   if (error) {
     console.error('[approvals/settings] read failed:', error.message);
-    return NextResponse.json({ error: 'Could not load the approval window.' }, { status: 500 });
+    return NextResponse.json({ error: 'Could not load the approval settings.' }, { status: 500 });
   }
   if (!data) return NextResponse.json({ error: 'Workspace not found.' }, { status: 404 });
-  return NextResponse.json({
-    windowHours: storedApprovalWindowHours((data as { approval_window_hours?: unknown }).approval_window_hours),
-    canEdit: canManageWorkspace(c.role),
-  });
+  return NextResponse.json({ ...settingsOf(data as SettingsRow), canEdit: canManageWorkspace(c.role) });
 }
 
 export async function PUT(request: NextRequest): Promise<NextResponse> {
@@ -60,53 +79,79 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
   if (!c) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
   if (!canManageWorkspace(c.role)) {
     return NextResponse.json(
-      { error: 'Only workspace owners and admins can change the approval window.', error_code: 'insufficient_role' },
+      { error: 'Only workspace owners and admins can change approval settings.', error_code: 'insufficient_role' },
       { status: 403 },
     );
   }
 
-  const body = await request.json().catch(() => null);
-  const windowHours = body && typeof body === 'object' ? (body as Record<string, unknown>).windowHours : undefined;
-  if (!isApprovalWindowHours(windowHours)) {
+  const raw = await request.json().catch(() => null);
+  const body = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
+  const hasWindow = 'windowHours' in body;
+  const hasLimit = 'fanoutRecipientLimit' in body;
+  if (!hasWindow && !hasLimit) {
+    return NextResponse.json(
+      { error: 'Send windowHours or fanoutRecipientLimit.', error_code: 'nothing_to_change' },
+      { status: 400 },
+    );
+  }
+  if (hasWindow && !isApprovalWindowHours(body.windowHours)) {
     return NextResponse.json(
       { error: 'windowHours must be 24, 72, 168 or 336.', error_code: 'invalid_window' },
       { status: 400 },
     );
   }
+  if (hasLimit && !isFanoutRecipientLimit(body.fanoutRecipientLimit)) {
+    return NextResponse.json(
+      {
+        error: `fanoutRecipientLimit must be a whole number from ${MIN_FANOUT_RECIPIENT_LIMIT} to ${MAX_FANOUT_RECIPIENT_LIMIT}.`,
+        error_code: 'invalid_fanout_limit',
+      },
+      { status: 400 },
+    );
+  }
+
+  const patch: { approval_window_hours?: number; fanout_recipient_limit?: number | null } = {};
+  if (hasWindow) patch.approval_window_hours = body.windowHours as number;
+  if (hasLimit) patch.fanout_recipient_limit = fanoutLimitColumnValue(body.fanoutRecipientLimit as number);
 
   const service = createServiceRoleClient();
-  const { data: before } = await readWindow(c.workspaceId);
-  const previous = storedApprovalWindowHours((before as { approval_window_hours?: unknown } | null)?.approval_window_hours);
+  const { data: before } = await readSettings(c.workspaceId);
+  const previous = settingsOf(before as SettingsRow);
 
   const { data: saved, error } = await service
     .from('workspaces')
-    .update({ approval_window_hours: windowHours })
+    .update(patch)
     .eq('id', c.workspaceId)
     .is('deleted_at', null)
-    .select('approval_window_hours')
+    .select('approval_window_hours, fanout_recipient_limit')
     .maybeSingle();
   if (error || !saved) {
     console.error('[approvals/settings] update failed:', error?.message ?? 'no row');
-    return NextResponse.json({ error: 'Could not save the approval window.' }, { status: 500 });
+    return NextResponse.json({ error: 'Could not save the approval settings.' }, { status: 500 });
   }
+  const now = settingsOf(saved as SettingsRow);
 
-  if (previous !== windowHours) {
+  const audit = async (kind: 'approval_window_changed' | 'fanout_limit_changed', details: Record<string, unknown>) => {
     const logged = await recordWorkspaceAuditEvent(service, {
       workspaceId: c.workspaceId,
       actorUserId: c.user.id,
-      kind: 'approval_window_changed',
+      kind,
       target: null,
-      details: { from_hours: previous, to_hours: windowHours },
+      details,
     });
     if (!logged) {
-      console.error('[approvals/settings] AUDIT ROW LOST for a saved approval window change', {
+      console.error(`[approvals/settings] AUDIT ROW LOST for a saved ${kind}`, {
         workspace_id: c.workspaceId,
         actor_user_id: c.user.id,
       });
     }
+  };
+  if (hasWindow && previous.windowHours !== now.windowHours) {
+    await audit('approval_window_changed', { from_hours: previous.windowHours, to_hours: now.windowHours });
+  }
+  if (hasLimit && previous.fanoutRecipientLimit !== now.fanoutRecipientLimit) {
+    await audit('fanout_limit_changed', { from: previous.fanoutRecipientLimit, to: now.fanoutRecipientLimit });
   }
 
-  return NextResponse.json({
-    windowHours: storedApprovalWindowHours((saved as { approval_window_hours?: unknown }).approval_window_hours),
-  });
+  return NextResponse.json(now);
 }
