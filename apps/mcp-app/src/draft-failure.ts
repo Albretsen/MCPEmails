@@ -43,6 +43,11 @@ export interface DraftFailure {
   /** Set once a re-read after a lost answer has settled what happened. */
   settled?: Settled | null;
   /**
+   * The one server sentence the card does print: who replied and when, on a
+   * `reply_collision` (refusalDetail). Null for every other code.
+   */
+  detail?: string | null;
+  /**
    * When the failed call was answered (ms epoch). Shown beside a failed check,
    * so checking again and getting the same answer still changes the screen.
    */
@@ -64,6 +69,11 @@ export interface FailureNotice {
    * unsaved edits on top (DraftEditor#rebaseEdit), so nothing typed is lost.
    */
   load?: boolean;
+  /**
+   * Offer "Send anyway": someone else on this shared mailbox already replied
+   * in the conversation (`reply_collision`), and the person may still send.
+   */
+  sendAnyway?: boolean;
 }
 
 /**
@@ -101,6 +111,8 @@ export function textRefusalCode(
   const sc = result.structuredContent as Record<string, unknown> | undefined;
   const delivery = result.delivery_status ?? sc?.delivery_status;
   if (delivery === "unknown" || /may or may not have been delivered/i.test(text)) return null;
+  // A shared mailbox where someone else already replied (reply-collision.ts).
+  if (refusalDetail(result) !== null || / replied to this conversation /.test(text)) return REPLY_COLLISION;
   if (/\bnot found\b|no longer exists/i.test(text)) return "draft_not_found";
   if (/quota/i.test(text)) return "quota_exceeded";
   if (/reconnect|token has been revoked|oauth/i.test(text)) return "auth_failed";
@@ -111,6 +123,26 @@ export function textRefusalCode(
   // host can also report a failed call as a bare error sentence, and then the
   // server may well have acted: a lost answer, re-read and reconciled.
   return null;
+}
+
+/** The server's code for a reply stopped because someone else replied first. */
+export const REPLY_COLLISION = "reply_collision";
+const REPLY_COLLISION_META = "com.mcpemails/reply_collision";
+
+/**
+ * The person-facing sentence of a `reply_collision` refusal ("Ola replied to
+ * this conversation 4 minutes ago."), from its `_meta`. Null otherwise; a
+ * host that drops `_meta` gets the generic sentence (textRefusalCode still
+ * reads the code from the text).
+ */
+export function refusalDetail(
+  result: { isError?: unknown; content?: unknown; _meta?: unknown; [k: string]: unknown } | null | undefined,
+): string | null {
+  if (!result || result.isError !== true) return null;
+  const meta = (result._meta as Record<string, unknown> | undefined)?.[REPLY_COLLISION_META] as
+    | Record<string, unknown>
+    | undefined;
+  return meta?.error_code === REPLY_COLLISION && typeof meta.message === "string" ? meta.message : null;
 }
 
 /** A failure the card could not get an answer for: the server may have acted. */
@@ -196,6 +228,15 @@ export function failureNotice(f: DraftFailure): FailureNotice {
         text: f.action === "send"
           ? `Not sent. This draft was changed somewhere else after you opened it, so it was not sent. ${KEEP} Load the newer version and check it before sending.`
           : `Not saved. This draft was changed somewhere else after you opened it, so saving here would replace that version. ${KEEP} Load the newer version to see what changed; your edits stay on top.`,
+      };
+    case REPLY_COLLISION:
+      // A teammate answered this conversation from the same shared mailbox.
+      // Nothing was sent; the person decides.
+      return {
+        ...base,
+        tone: "warning",
+        sendAnyway: true,
+        text: `Not sent. ${f.detail ?? "Someone else replied to this conversation."} ${KEEP}`,
       };
     // Refusals that arrive as a bare error sentence (`textRefusalCode`). The
     // server did not act, so these say so and leave Send where it was.
