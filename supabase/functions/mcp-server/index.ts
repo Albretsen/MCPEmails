@@ -263,10 +263,13 @@ import { stampToolSurface } from "./card-tool-surface.ts";
 import { FILES_TO_ATTACH_PROPERTY, stampFilesWanted } from "./files-to-attach.ts";
 import { REVIEW_CARD_BUILD_ID } from "./ui/review-card.html.ts";
 import {
+  APPROVAL_RULE_LINK_COLUMNS,
   APPROVAL_TOOL_DEFINITIONS,
   approvalLapsedBeforeDecision,
   approvalTtlMsForHours,
   approvalReviewUrl,
+  approvalRuleLinkColumns,
+  type ApprovalRuleOrigin,
   buildApprovalSummary,
   buildHeldSendEnvelope,
   heldSendToolResult,
@@ -20734,6 +20737,9 @@ async function queueSendApproval(
   payload: Record<string, unknown>,
   sendAt?: string,
   operation = "email_send",
+  // A label for the row, stored and shown. It is not an input to the gate below
+  // and must never become one: this is not a way to skip the hold.
+  rule?: ApprovalRuleOrigin,
 ): Promise<QueuedApproval | null> {
   if (!sendWillBeHeld(inbox, apiKey)) return null;
   // A fan-out hold of a send that is already waiting (an agent retrying the
@@ -20799,6 +20805,7 @@ async function queueSendApproval(
       summary: await sealApprovalSummary(summary, encryptForStorage),
       expires_at: expiresAt,
       ...(sendAt ? { send_at: sendAt } : {}),
+      ...approvalRuleLinkColumns(rule),
       // The person whose send this is (migration 20261111190100).
       requested_by: apiKey.created_by ?? null,
       // Only an owner or admin may decide a send the recipient rule held. Not
@@ -20810,7 +20817,7 @@ async function queueSendApproval(
       // second copy, as before.
       ...(holdKey ? { dedupe_key: holdKey } : {}),
     },
-    [...PENDING_APPROVAL_COLUMNS, "requested_by", "dedupe_key"],
+    rule ? [...APPROVAL_RULE_LINK_COLUMNS, "requested_by", "dedupe_key"] : [...PENDING_APPROVAL_COLUMNS, "requested_by", "dedupe_key"],
     (row) => supabase.from("send_approvals").insert(row).select("*").maybeSingle(),
   );
   if (error || !data) {
@@ -38634,6 +38641,8 @@ async function applyTriageAction(input: {
   inbox: TriageInbox;
   apiKey: TriageApiKey;
   action: TriageAction;
+  /** The rule this run belongs to. Only a queued forward records it. */
+  rule: ApprovalRuleOrigin;
   match: TriageMatch;
   destinationId: string | null;
   // NOT `destinationVerified`, which the engine also passes: what that bit
@@ -38792,6 +38801,7 @@ async function applyTriageAction(input: {
         payload,
         undefined,
         "email_forward",
+        input.rule,
       );
       if (!approval) return { ok: false, error_code: "approval_unavailable" };
       return { ok: true, approval_id: approval.id, detail: { recipients: action.to.length } };

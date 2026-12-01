@@ -14,7 +14,7 @@
  */
 import { timingSafeEqual } from 'node:crypto';
 
-import { NOTICE_LOOP_GUARD_HEADER } from '@/lib/approvals/forward-notices';
+import { NOTICE_LOOP_GUARD_HEADER } from '@/lib/approvals/notice-shared';
 import { dispatchApprovalRequests, type RequestSender } from '@/lib/approvals/request-notices';
 import { SupabaseRequestStore } from '@/lib/approvals/request-notices-store';
 import { postToSlack } from '@/lib/approvals/slack';

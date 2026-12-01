@@ -1,6 +1,6 @@
 import { loadApprovalForReview, type ApprovalReviewModel } from './review';
 import { mintApprovalLink } from './request-links';
-import { APPROVAL_NOTICES_CATEGORY } from './forward-notices';
+import { APPROVAL_NOTICES_CATEGORY } from './notice-shared';
 import { readSlackWebhook } from './slack';
 import type { Approver, ClaimedRequest, HeldSend, RequestStore } from './request-notices';
 
