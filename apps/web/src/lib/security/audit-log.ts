@@ -10,7 +10,10 @@
  *   owner, admin  every tool call in the workspace, read with the service
  *                 role, metadata only (tool, inbox address, key name, person,
  *                 status, timing; never message content), every team change,
- *                 and the CSV export of either.
+ *                 and the CSV export of either. EXCEPT calls on someone
+ *                 else's personal mailbox (MCPE-4, 20261201220000): personal
+ *                 means private from owner and admins too, so those rows are
+ *                 left out (`excludeInboxIds`, othersPersonalInboxIds).
  *
  * Both lists say WHO acted: activity_log.user_id (the key's or grant's
  * creator) and workspace_audit_events.actor_user_id, resolved to an email and
@@ -166,6 +169,37 @@ function shapeEvent(row: any, people: Map<string, AuditPerson>): AuditEventEntry
 }
 
 /**
+ * Every inbox id in the workspace that is someone else's personal mailbox
+ * (or a personal mailbox whose owner is gone), deleted ones included: their
+ * tool calls stay out of an owner's or admin's audit view (MCPE-4). Throws on
+ * a read error, so a caller fails closed instead of showing everything.
+ */
+export async function othersPersonalInboxIds(service: any, workspaceId: string, userId: string): Promise<string[]> {
+  const ids: string[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await service
+      .from('inboxes')
+      .select('id, owner_user_id')
+      .eq('workspace_id', workspaceId)
+      .eq('visibility', 'private')
+      .order('id', { ascending: true })
+      .range(from, from + 999);
+    if (error) throw new Error(error.message);
+    const rows = (data ?? []) as Array<{ id: string; owner_user_id: string | null }>;
+    for (const r of rows) if (r.owner_user_id !== userId) ids.push(r.id);
+    if (rows.length < 1000) break;
+  }
+  return ids;
+}
+
+/** Leave out rows on these inboxes; keeps rows that named no inbox. */
+function excluding(query: any, inboxIds: readonly string[] | undefined): any {
+  const ids = (inboxIds ?? []).filter((id) => UUID_RE.test(id));
+  if (ids.length === 0) return query;
+  return query.or(`inbox_id.is.null,inbox_id.not.in.(${ids.join(',')})`);
+}
+
+/**
  * One page of tool calls. `reader` is the user client for a member (RLS
  * narrows to visible inboxes) or the service role for an owner or admin;
  * `service` resolves people.
@@ -184,12 +218,14 @@ export async function fetchAuditCallsPage(
      * the API honest on its own.
      */
     memberUserId?: string | null;
+    /** Inboxes whose calls never show (othersPersonalInboxIds). */
+    excludeInboxIds?: readonly string[];
   },
 ): Promise<{ ok: true; entries: AuditCallEntry[]; total: number } | { ok: false; error: string }> {
   const from = opts.page * opts.pageSize;
-  const scope = (q: any) => (opts.memberUserId && UUID_RE.test(opts.memberUserId)
+  const scope = (q: any) => excluding(opts.memberUserId && UUID_RE.test(opts.memberUserId)
     ? q.or(`inbox_id.not.is.null,user_id.eq.${opts.memberUserId}`)
-    : q);
+    : q, opts.excludeInboxIds);
   const [countResult, rowsResult] = await Promise.all([
     applyFilters(scope(reader.from('activity_log').select('id', { count: 'exact', head: true }).eq('workspace_id', workspaceId)), opts.filters),
     applyFilters(scope(reader.from('activity_log').select(CALL_COLUMNS).eq('workspace_id', workspaceId)), opts.filters)
@@ -277,6 +313,8 @@ export function auditCsvStream(
   filters: AuditFilters,
   maxRows: number = AUDIT_EXPORT_MAX_ROWS,
   now: Date = new Date(),
+  /** Inboxes whose calls never show (othersPersonalInboxIds). */
+  excludeInboxIds: readonly string[] = [],
 ): ReadableStream<Uint8Array> {
   const enc = new TextEncoder();
   let sent = 0;
@@ -301,7 +339,7 @@ export function auditCsvStream(
       }
       const size = Math.min(AUDIT_EXPORT_PAGE, maxRows - sent);
       const result = source === 'calls'
-        ? await fetchCallsAfter(service, workspaceId, cursor, size, pinned)
+        ? await fetchCallsAfter(service, workspaceId, cursor, size, pinned, excludeInboxIds)
         : await fetchEventsAfter(service, workspaceId, cursor, size, pinned);
       if (!result.ok) {
         console.error('[audit-log] export page failed:', result.error);
@@ -339,9 +377,16 @@ function lastCursor(rows: any[]): AuditCursor | null {
     : null;
 }
 
-async function fetchCallsAfter(service: any, workspaceId: string, cursor: AuditCursor | null, size: number, filters: AuditFilters) {
+async function fetchCallsAfter(
+  service: any,
+  workspaceId: string,
+  cursor: AuditCursor | null,
+  size: number,
+  filters: AuditFilters,
+  excludeInboxIds: readonly string[] = [],
+) {
   const { data, error } = await afterCursor(
-    applyFilters(service.from('activity_log').select(CALL_COLUMNS).eq('workspace_id', workspaceId), filters),
+    applyFilters(excluding(service.from('activity_log').select(CALL_COLUMNS).eq('workspace_id', workspaceId), excludeInboxIds), filters),
     cursor,
   )
     .order('created_at', { ascending: false })

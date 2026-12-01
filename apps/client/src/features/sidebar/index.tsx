@@ -15,7 +15,7 @@ import {
 import { cx } from "../../lib/cx";
 import { SCENES_ENABLED } from "../../dev";
 import { useAssistantStore } from "../../state/assistant-store";
-import { READ_ONLY_EXPLANATION, READ_ONLY_LABEL, useCanWrite } from "../../state/permissions";
+import { MAILBOX_READ_ONLY_EXPLANATION, READ_ONLY_EXPLANATION, READ_ONLY_LABEL, useCanWrite, useInboxReadOnly } from "../../state/permissions";
 import { useSelectionStore } from "../../state/selection-store";
 import { showToast } from "../../state/toast-store";
 import { selectLayoutCustom, useUiStore } from "../../state/ui-store";
@@ -80,6 +80,7 @@ export function SidebarPane() {
           <MailboxItem
             key={inbox.inbox_id}
             id={multi ? inbox.inbox_id : "all"}
+            inboxId={inbox.inbox_id}
             name={inbox.display_name || inbox.email_address}
             address={inbox.email_address}
             problem={mailboxProblem(inbox)}
@@ -154,6 +155,8 @@ function NavSkeleton({ rows, rail }: { rows: number; rail: boolean }) {
 
 interface MailboxItemProps {
   id: MailboxScope;
+  /** The mailbox itself (absent for "All mailboxes"): `id` is "all" when there is only one. */
+  inboxId?: string;
   name: string;
   /** Empty for "All mailboxes". */
   address: string;
@@ -164,14 +167,16 @@ interface MailboxItemProps {
   rail: boolean;
 }
 
-const MailboxItem = memo(function MailboxItem({ id, name, address, problem, count, active, rail }: MailboxItemProps) {
+const MailboxItem = memo(function MailboxItem({ id, inboxId, name, address, problem, count, active, rail }: MailboxItemProps) {
   const isBox = address !== "";
+  // Shared with this person as "can read": reading and drafts only.
+  const readOnly = useInboxReadOnly(inboxId);
   return (
     <li>
       <button
         type="button"
         className={cx(s.item, active && s.active)}
-        title={isBox ? (problem ? `${address}. ${problem}` : address) : name}
+        title={isBox ? [address, readOnly ? MAILBOX_READ_ONLY_EXPLANATION : null, problem].filter(Boolean).join(". ") : name}
         aria-current={active ? "page" : undefined}
         onClick={() => openScope(id)}
       >
@@ -184,6 +189,11 @@ const MailboxItem = memo(function MailboxItem({ id, name, address, problem, coun
               <span className={s.itemName}>{name}</span>
               {isBox ? <span className={s.itemAddr}>{address}</span> : null}
             </span>
+            {readOnly ? (
+              <span className={s.readOnlyTag} aria-hidden="true" data-mailbox-read-only="">
+                {READ_ONLY_LABEL}
+              </span>
+            ) : null}
             {count > 0 ? (
               <span className={s.count} aria-hidden="true">
                 {count}
@@ -194,6 +204,7 @@ const MailboxItem = memo(function MailboxItem({ id, name, address, problem, coun
           <span className="sr-only">{name}</span>
         )}
         <span className="sr-only">{countSuffix(count, "unread")}</span>
+        {readOnly ? <span className="sr-only">. {MAILBOX_READ_ONLY_EXPLANATION}</span> : null}
         {problem ? <span className="sr-only">. {problem}</span> : null}
       </button>
     </li>

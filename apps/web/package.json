@@ -37,6 +37,7 @@
     "test:upload": "node --test app/upload/copy.test.mjs",
     "test:checkout-link": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs src/lib/stripe/checkout-link.test.ts app/u/token-route.test.ts app/api/upgrade/status/route.test.ts app/upgrade/copy.test.mjs",
     "test:inbox-reconnect-mode": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs app/api/inboxes/imap-reconnect-mode.test.ts",
+    "test:inbox-access-route": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs app/api/inboxes/inbox-access-route.test.ts",
     "test:inbox-connection": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs app/api/inboxes/inbox-connection-route.test.ts",
     "test:connection-type-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/connection-type-ui.test.mjs",
     "test:inbox-route-roles": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs app/api/inboxes/inbox-routes.roles.test.ts src/lib/inboxes/visibility.test.ts",

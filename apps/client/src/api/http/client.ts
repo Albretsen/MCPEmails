@@ -52,6 +52,9 @@ export class ApiError extends Error {
  *  sent again: the server refused it before executing anything. */
 export const SOCKET_RECYCLING = "socket_recycling";
 
+/** `tool_code` of a send-level op on a mailbox shared as "can read" (403). */
+export const MAILBOX_READ_ONLY = "mailbox_read_only";
+
 export function isSocketRecycling(e: unknown): boolean {
   return e instanceof ApiError && e.toolCode === SOCKET_RECYCLING;
 }
@@ -84,6 +87,8 @@ export function describeError(e: unknown, fallback: string): string {
     case "reconnect_required":
       return "This mailbox needs reconnecting in the dashboard.";
     case "forbidden":
+      // A mailbox shared as "can read": the server says so in one line.
+      if (e.toolCode === MAILBOX_READ_ONLY) return e.message;
       return "You do not have permission to do that in this workspace.";
     case "attachments_too_large":
       return e.message;

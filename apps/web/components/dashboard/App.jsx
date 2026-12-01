@@ -32,6 +32,7 @@ import { parseUpgradeIntent } from '@/lib/billing/upgrade-intent.mjs';
 import { pricesWithFounder } from '@/lib/stripe/founder-offer';
 import { useAppLocale } from '../i18n/AppLocaleProvider';
 import { isBusinessShapedWorkspace } from '@/lib/segment/consumer-domains.mjs';
+import { applySavedAccess } from './member-access.mjs';
 import {
   connectIntentStorage,
   takeConnectIntent,
@@ -331,6 +332,23 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
   // state so a removal that moves someone's mailboxes out updates the
   // Members page counts without a reload.
   const [hiddenInboxes, setHiddenInboxes] = useState(serverWorkspace?.hiddenInboxes ?? []);
+  // Company mailboxes with who can read or send (MCPE-3) and personal
+  // mailboxes as a count per person (MCPE-4), from the page. State, so a save
+  // on the Members page shows without a reload; adopted again when a
+  // router.refresh() hands down new ones.
+  const [mailboxAccess, setMailboxAccess] = useState(serverWorkspace?.mailboxAccess ?? null);
+  const [personalCounts, setPersonalCounts] = useState(serverWorkspace?.personalCounts ?? {});
+  const [accessSyncedFrom, setAccessSyncedFrom] = useState({ access: serverWorkspace?.mailboxAccess, counts: serverWorkspace?.personalCounts, hidden: serverWorkspace?.hiddenInboxes });
+  if (
+    accessSyncedFrom.access !== serverWorkspace?.mailboxAccess ||
+    accessSyncedFrom.counts !== serverWorkspace?.personalCounts ||
+    accessSyncedFrom.hidden !== serverWorkspace?.hiddenInboxes
+  ) {
+    setAccessSyncedFrom({ access: serverWorkspace?.mailboxAccess, counts: serverWorkspace?.personalCounts, hidden: serverWorkspace?.hiddenInboxes });
+    setMailboxAccess(serverWorkspace?.mailboxAccess ?? null);
+    setPersonalCounts(serverWorkspace?.personalCounts ?? {});
+    setHiddenInboxes(serverWorkspace?.hiddenInboxes ?? []);
+  }
 
   /**
    * The workspace as displayed: locally edited fields, but the plan always as
@@ -1516,7 +1534,16 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error ?? tr('app.memberRemoveFailed'));
     setMembers(xs => xs.filter(x => x.userId !== userId));
-    // Their personal mailboxes left with them; company ones they connected stay.
+    // Their personal mailboxes left with them; company ones they connected
+    // stay, and their own access rows go (the DB drops them on leaving).
+    setPersonalCounts(counts => {
+      const next = { ...counts };
+      delete next[userId];
+      return next;
+    });
+    setMailboxAccess(list => (Array.isArray(list)
+      ? list.map(m => (Array.isArray(m.grants) ? { ...m, grants: m.grants.filter(g => g.userId !== userId) } : m))
+      : list));
     if (data.mailboxesMoved > 0) {
       setInboxes(xs => xs.filter(x => !(x.ownerUserId === userId && x.visibility === 'private')));
       setHiddenInboxes(xs => xs.filter(x => x.ownerUserId !== userId));
@@ -1527,6 +1554,47 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
         : tr('app.memberRemoved'),
       variant: 'info',
     });
+  };
+
+  /**
+   * Who can read and who can send from a company mailbox, via
+   * PUT /api/inboxes/[id]/access with only the changed rows (owner/admin).
+   * When the caller's own access flips (an admin adding themselves), the
+   * page is refreshed so the Inboxes list follows.
+   */
+  const onSaveMailboxAccess = async (mailbox, body) => {
+    const res = await fetch(`/api/inboxes/${mailbox.id}/access`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(typeof data.error === 'string' ? data.error : tr('app.accessSaveFailed'));
+    const saved = applySavedAccess(mailbox, data, user?.id ?? null);
+    setMailboxAccess(list => (Array.isArray(list) ? list.map(m => (m.id === mailbox.id ? saved : m)) : list));
+    toast({ message: tr('app.accessSaved'), variant: 'success' });
+    if (Boolean(saved.myAccess) !== Boolean(mailbox.myAccess)) router.refresh();
+  };
+
+  /**
+   * Hand a company mailbox to one member as their personal mailbox (owner/
+   * admin) via PATCH /api/inboxes/[id]/visibility.
+   */
+  const onMakeMailboxPersonal = async (mailbox, newOwnerId) => {
+    const res = await fetch(`/api/inboxes/${mailbox.id}/visibility`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ visibility: 'private', owner_user_id: newOwnerId }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(typeof data.error === 'string' ? data.error : tr('app.makePersonalFailed'));
+    setMailboxAccess(list => (Array.isArray(list) ? list.filter(m => m.id !== mailbox.id) : list));
+    setPersonalCounts(counts => ({ ...counts, [newOwnerId]: (counts[newOwnerId] ?? 0) + 1 }));
+    setHiddenInboxes(xs => xs.filter(x => x.id !== mailbox.id));
+    setInboxes(xs => (newOwnerId === user?.id
+      ? xs.map(x => (x.id === mailbox.id ? { ...x, visibility: 'private', ownerUserId: newOwnerId } : x))
+      : xs.filter(x => x.id !== mailbox.id)));
+    toast({ message: tr('app.madePersonal'), variant: 'success' });
   };
 
   /** Change a member's role via PATCH /api/workspaces/members/[userId]. */
@@ -1640,10 +1708,10 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
           <FirstRunBanner onConnect={() => openConnect('first_run')} />
         )}
 
-        {route === "overview" && <OverviewPage key={guideResumeKey} userRole={userRole} inboxes={inboxes} apiKeys={keys} activity={activityFeed ?? SEED_ACTIVITY} stats={overviewStats} usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} plan={workspace?.plan ?? 'free'} mcpUrl={mcpUrl} memberCount={members.length} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onGoToMembers={() => setRoute("members")} onboardingClient={onboardingClient} onClientSelected={selectOnboardingClient} businessShaped={businessShaped} onReconnect={onReconnectInbox} onGoToInboxes={() => setRoute("inboxes")} onGoToAutomations={() => setRoute("automations")} firstToolUsed={workspace?.firstToolUsed === true} referralEnabled={workspace?.referralEnabled === true} referralTileFacts={referralTileFacts} heardAboutPending={serverWorkspace?.heardAboutPending === true} isOwner={serverWorkspace?.isOwner === true} onGoToInvite={() => setRoute("invite")} flowB={serverWorkspace?.flowB ?? null} onGoToUsage={() => setRoute("usage")} welcomeActive={welcomeVisible} welcome={<WelcomeChecklist workspaceId={workspace?.id ?? ''} workspaceName={workspace?.displayName ?? ''} userRole={userRole} currentUserId={user?.id ?? null} inboxes={inboxes} mcpUrl={mcpUrl} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onVisibilityChanged={onInboxVisibilityChanged} onVisibleChange={setWelcomeVisible} onFirstCall={onWelcomeFirstCall} />} />}
-        {route === "inboxes"  && <InboxesPage  inboxes={inboxes} planLimits={planLimits} stripePrices={stripePrices} businessShaped={businessShaped} onConnect={openConnect} onRemove={onRemoveInbox} onSwapParked={onSwapParkedInbox} onReconnect={onReconnectInbox} onCheck={onCheckInbox} onSaveSignature={onSaveSignature} onSaveSenderName={onSaveSenderName} onSaveDraftEditorHidden={onSaveDraftEditorHidden} onConnectionChanged={onInboxConnectionChanged} draftEditorRolledOut={workspace?.draftEditorEnabled === true} draftEditorWorkspaceHidden={workspace?.draftEditorHidden === true} chatConfirmRolledOut={workspace?.chatConfirmEnabled === true} proFeatures={workspace?.proFeatures ?? null} userRole={userRole} onGoToKeys={() => setRoute("keys")} onContactSupport={openHelpFromConnect} hiddenInboxes={serverWorkspace?.hiddenInboxes ?? []} currentUserId={user?.id ?? null} showVisibilityControl={workspace?.plan === 'pro' || members.length > 1} multiMember={members.length > 1} onVisibilityChanged={(id, visibility) => setInboxes(xs => xs.map(x => (x.id === id ? { ...x, visibility } : x)))} />}
+        {route === "overview" && <OverviewPage key={guideResumeKey} userRole={userRole} inboxes={inboxes} apiKeys={keys} activity={activityFeed ?? SEED_ACTIVITY} stats={overviewStats} usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} plan={workspace?.plan ?? 'free'} mcpUrl={mcpUrl} memberCount={members.length} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onGoToMembers={() => setRoute("members")} onboardingClient={onboardingClient} onClientSelected={selectOnboardingClient} businessShaped={businessShaped} onReconnect={onReconnectInbox} onGoToInboxes={() => setRoute("inboxes")} onGoToAutomations={() => setRoute("automations")} firstToolUsed={workspace?.firstToolUsed === true} referralEnabled={workspace?.referralEnabled === true} referralTileFacts={referralTileFacts} heardAboutPending={serverWorkspace?.heardAboutPending === true} isOwner={serverWorkspace?.isOwner === true} onGoToInvite={() => setRoute("invite")} flowB={serverWorkspace?.flowB ?? null} onGoToUsage={() => setRoute("usage")} welcomeActive={welcomeVisible} welcome={<WelcomeChecklist workspaceId={workspace?.id ?? ''} myInboxAccess={serverWorkspace?.myInboxAccess ?? {}} workspaceName={workspace?.displayName ?? ''} userRole={userRole} currentUserId={user?.id ?? null} inboxes={inboxes} mcpUrl={mcpUrl} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onVisibilityChanged={onInboxVisibilityChanged} onVisibleChange={setWelcomeVisible} onFirstCall={onWelcomeFirstCall} />} />}
+        {route === "inboxes"  && <InboxesPage  inboxes={inboxes} planLimits={planLimits} stripePrices={stripePrices} businessShaped={businessShaped} onConnect={openConnect} onRemove={onRemoveInbox} onSwapParked={onSwapParkedInbox} onReconnect={onReconnectInbox} onCheck={onCheckInbox} onSaveSignature={onSaveSignature} onSaveSenderName={onSaveSenderName} onSaveDraftEditorHidden={onSaveDraftEditorHidden} onConnectionChanged={onInboxConnectionChanged} draftEditorRolledOut={workspace?.draftEditorEnabled === true} draftEditorWorkspaceHidden={workspace?.draftEditorHidden === true} chatConfirmRolledOut={workspace?.chatConfirmEnabled === true} proFeatures={workspace?.proFeatures ?? null} userRole={userRole} onGoToKeys={() => setRoute("keys")} onContactSupport={openHelpFromConnect} hiddenInboxes={hiddenInboxes} currentUserId={user?.id ?? null} myInboxAccess={serverWorkspace?.myInboxAccess ?? {}} showVisibilityControl={workspace?.plan === 'pro' || members.length > 1} multiMember={members.length > 1} onVisibilityChanged={(id, visibility) => setInboxes(xs => xs.map(x => (x.id === id ? { ...x, visibility } : x)))} />}
         {route === "keys"     && <KeysPage     keys={keys} inboxes={inboxes} mcpUrl={mcpUrl} onCreate={onCreateKey} onKeyCreated={onKeyCreated} onRevoke={onRevokeKey} onUpdate={onUpdateKey} userRole={userRole} currentUserId={user?.id} members={members} />}
-        {route === "members"  && <MembersPage  members={members} pendingInvites={pendingInvites} planLimits={planLimits} userRole={userRole} currentUserId={user?.id} workspaceName={workspace?.displayName ?? workspace?.display_name ?? workspace?.slug ?? ''} onInvite={onInviteMember} onCancelInvite={onCancelInvite} onResendInvite={onResendInvite} onCopyInviteLink={onCopyInviteLink} onRemove={onRemoveMember} onChangeRole={onChangeRole} onLeave={onLeaveWorkspace} onTransferOwnership={onTransferOwnership} inboxes={inboxes} hiddenInboxes={hiddenInboxes} />}
+        {route === "members"  && <MembersPage  members={members} pendingInvites={pendingInvites} planLimits={planLimits} userRole={userRole} currentUserId={user?.id} workspaceName={workspace?.displayName ?? workspace?.display_name ?? workspace?.slug ?? ''} onInvite={onInviteMember} onCancelInvite={onCancelInvite} onResendInvite={onResendInvite} onCopyInviteLink={onCopyInviteLink} onRemove={onRemoveMember} onChangeRole={onChangeRole} onLeave={onLeaveWorkspace} onTransferOwnership={onTransferOwnership} inboxes={inboxes} mailboxAccess={mailboxAccess} personalCounts={personalCounts} myInboxAccess={serverWorkspace?.myInboxAccess ?? {}} onSaveMailboxAccess={onSaveMailboxAccess} onMakeMailboxPersonal={onMakeMailboxPersonal} />}
         {route === "usage"    && <UsagePage usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} stripePrices={stripePrices} workspaceId={workspace?.id} onConnect={() => openConnect('other')} onGoToKeys={() => setRoute("keys")} />}
         {route === "workflows" && <WorkflowsPage mcpUrl={mcpUrl} userRole={userRole} />}
         {route === "approvals" && <ApprovalsPage userRole={userRole} onItemsChange={setPendingApprovals} ruleFilter={approvalsRule} onClearRuleFilter={() => setRoute('approvals')} />}

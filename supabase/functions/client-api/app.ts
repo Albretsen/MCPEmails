@@ -48,7 +48,7 @@ import {
 import type { LimitClass, RateLimiter } from "./rate-limit.ts";
 import type { ApiKeyRow, McpSeam } from "./seam.ts";
 import { planSlug, type Store, toAssistantAllowance } from "./store.ts";
-import { type InboxScope, keyInboxIds, scopeAllows } from "./visibility.ts";
+import { type InboxScope, keyInboxIds, keySendInboxIds, scopeAccess, scopeAllows, scopeAllowsSend } from "./visibility.ts";
 
 export interface AppDeps {
   mcp: McpSeam;
@@ -292,7 +292,14 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
     created_by: userId,
     scopes: canWrite(membership.role) ? row.scopes : row.scopes.filter((s) => VIEWER_SCOPES.includes(s)),
     inbox_ids: keyInboxIds(scope),
+    // "Can read" mailboxes (MCPE-3): the executors refuse every send-level
+    // operation outside this list (mcp-server/mailbox-access.ts).
+    send_inbox_ids: keySendInboxIds(scope),
     ...(human ? { firstPartyHuman: true as const } : {}),
+    // Owners and admins decide held sends on company mailboxes, so their own
+    // Send press is that decision; everyone else's send is held like an
+    // agent's (mcp-server sendWillBeHeld).
+    ...(human && (membership.role === "owner" || membership.role === "admin") ? { firstPartyApprover: true as const } : {}),
   });
 
   const mailEnvFor = (
@@ -312,6 +319,7 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
     apiKey: callerKey(row, membership, scope, userId, true),
     canSee: (inboxId) => scopeAllows(scope, inboxId),
     canWrite: canWrite(membership.role),
+    canSend: (inboxId) => scopeAllowsSend(scope, inboxId),
     health,
     // Both writes happen after the response (EdgeRuntime.waitUntil when the
     // runtime has it), and neither can fail the request that noticed.
@@ -406,12 +414,19 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
    * `sender_identity_status: "unavailable"` and its primary address as the
    * only sender identity.
    */
-  type SessionInbox = Inbox & InboxState;
+  /**
+   * `access`: "send" or "read" (MCPE-3). With "read" the person can read,
+   * search and save drafts, and every send-level op on the inbox answers 403
+   * with `tool_code: "mailbox_read_only"`: hide Send, Reply, Forward, Schedule
+   * and the move/delete/flag actions instead of offering them.
+   */
+  type SessionInbox = Inbox & InboxState & { access: "read" | "send" };
   const sessionInboxList = (listed: Inbox[], membership: Membership, scope: InboxScope): SessionInbox[] => {
     const workspaceId = membership.workspace_id;
     const out: SessionInbox[] = listed.map((inbox) => ({
       ...inbox,
       ...health.state(inbox.inbox_id, workspaceId, inbox.sender_identity_status),
+      access: scopeAccess(scope, inbox.inbox_id) ?? "read",
     }));
     const seen = new Set(listed.map((inbox) => inbox.inbox_id));
     for (const raw of membership.inbox_rows ?? []) {
@@ -429,6 +444,7 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
         sender_identities: [{ email_address: address, display_name: name, is_default: true }],
         sender_identity_status: "unavailable",
         ...health.state(row.id, workspaceId),
+        access: scopeAccess(scope, row.id) ?? "read",
       });
     }
     return out;

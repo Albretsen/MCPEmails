@@ -12,7 +12,8 @@
 //   PATCH  /api/workspaces/members/[userId]        role_changed
 //   POST   /api/workspaces/[id]/leave              member_left
 //   POST   /api/workspaces/[id]/transfer-ownership ownership_transferred
-//   PATCH  /api/inboxes/[id]/visibility            inbox_visibility_changed
+//   PATCH  /api/inboxes/[id]/visibility            inbox_visibility_changed,
+//                                                  inbox_made_personal
 //
 // (recipient_rule_changed: app/api/workspaces/[id]/recipient-rule/route.test.ts)
 // A refused or failed change writes nothing. The writer itself never throws.
@@ -361,8 +362,8 @@ test('inbox visibility changed: which inbox, from and to', async () => {
   }]);
 });
 
-test('a visibility change refused (not the owner) or failed writes nothing', async () => {
-  reset();
+test('a visibility change refused (a member making a company mailbox personal) or failed writes nothing', async () => {
+  reset({ caller: 'member' });
   inboxRow = { ...inboxRow!, owner_user_id: TARGET, visibility: 'company' };
   const refused = await visibility.PATCH(req(`/api/inboxes/${INBOX}/visibility`, json('PATCH', { visibility: 'private' })), { params: Promise.resolve({ id: INBOX }) });
   assert.equal(refused.status, 403);
@@ -370,6 +371,48 @@ test('a visibility change refused (not the owner) or failed writes nothing', asy
   const failed = await quiet(() => visibility.PATCH(req(`/api/inboxes/${INBOX}/visibility`, json('PATCH', { visibility: 'company' })), { params: Promise.resolve({ id: INBOX }) }));
   assert.equal(failed.status, 500);
   assert.equal(events.length, 0);
+});
+
+test('inbox made personal: which mailbox, from and to whom', async () => {
+  reset({ caller: 'admin' });
+  inboxRow = { ...inboxRow!, owner_user_id: CALLER, visibility: 'company' };
+  rpcResult = { data: { inbox_id: INBOX, email_address: 'me@example.test', from_owner: CALLER, to_owner: TARGET }, error: null };
+  const res = await visibility.PATCH(
+    req(`/api/inboxes/${INBOX}/visibility`, json('PATCH', { visibility: 'private', owner_user_id: TARGET })),
+    { params: Promise.resolve({ id: INBOX }) },
+  );
+  assert.equal(res.status, 200);
+  assert.deepEqual(events, [{
+    workspaceId: WS,
+    actorUserId: CALLER,
+    kind: 'inbox_made_personal',
+    target: INBOX,
+    details: { inbox: 'me@example.test', from_owner: CALLER, to_owner: TARGET },
+  }]);
+});
+
+test('a refused make-personal writes nothing', async () => {
+  reset({ caller: 'admin' });
+  inboxRow = { ...inboxRow!, owner_user_id: CALLER, visibility: 'company' };
+  rpcResult = { data: null, error: { message: 'not_member' } };
+  const res = await visibility.PATCH(
+    req(`/api/inboxes/${INBOX}/visibility`, json('PATCH', { visibility: 'private', owner_user_id: TARGET })),
+    { params: Promise.resolve({ id: INBOX }) },
+  );
+  assert.equal(res.status, 400);
+  assert.equal(events.length, 0);
+});
+
+test('the retired Viewer role: an invite or role change naming it becomes Member', async () => {
+  reset();
+  const invited = await quiet(() => invite.POST(req('/api/workspaces/invite', json('POST', { workspaceId: WS, email: 'v@example.test', role: 'viewer' }))));
+  assert.equal(invited.status, 201);
+  assert.deepEqual(events.map((e) => e.details), [{ role: 'member' }]);
+  reset({ target: 'admin' });
+  const changed = await members.PATCH(req(`/api/workspaces/members/${TARGET}`, json('PATCH', { workspaceId: WS, role: 'viewer' })), { params: Promise.resolve({ userId: TARGET }) });
+  assert.equal(changed.status, 200);
+  assert.equal((await changed.json()).role, 'member');
+  assert.deepEqual(events.map((e) => e.details), [{ from: 'admin', to: 'member' }]);
 });
 
 test('ownership transferred: who handed it to whom, and their previous role', async () => {

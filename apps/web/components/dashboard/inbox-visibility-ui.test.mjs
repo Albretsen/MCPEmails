@@ -3,8 +3,12 @@
 //
 // Run with: npm run test:inbox-visibility-ui
 //
-//   - An owner/admin sees other people's private inboxes as metadata rows
-//     (address, owner, "Private") whose only action is Disconnect.
+//   - An owner/admin sees company mailboxes shared with chosen people they
+//     are not on as metadata rows (address, who connected it, "Company-wide")
+//     whose only action is Disconnect. Never anyone's personal mailbox.
+//   - A company mailbox you can only read says "Can read" (MCPE-3).
+//   - A member who connected a company mailbox cannot make it personal: only
+//     owner and admins can (MCPE-4), so the control is not offered.
 //   - The Private / Company-wide control appears in the inbox detail only for
 //     an inbox the viewer connected. Switch on: on Business, or on any plan
 //     when the workspace has more than one member. Switch off: only for a
@@ -62,7 +66,7 @@ const MEMBERS = [
   { userId: 'u-0002', role: 'member', email: 'bob@example.com' },
 ];
 
-async function render(t, { plan = 'pro', userRole = 'owner', members = MEMBERS, seatSwitch = false, hiddenInboxes = [], inboxes = [], fetchImpl = null }) {
+async function render(t, { plan = 'pro', userRole = 'owner', members = MEMBERS, seatSwitch = false, hiddenInboxes = [], inboxes = [], myInboxAccess = {}, fetchImpl = null }) {
   const previousFetch = globalThis.fetch;
   globalThis.fetch = fetchImpl ?? (async () => ({ ok: true, status: 200, json: async () => ({}) }));
   const view = await mount(createElement(AppLocaleProvider, null,
@@ -79,6 +83,7 @@ async function render(t, { plan = 'pro', userRole = 'owner', members = MEMBERS, 
         draftEditorEnabled: false,
         draftEditorHidden: false,
         hiddenInboxes,
+        myInboxAccess,
         businessSeatPricing: seatSwitch,
       },
       workspaces: [],
@@ -106,15 +111,42 @@ async function render(t, { plan = 'pro', userRole = 'owner', members = MEMBERS, 
 const text = view => view.container.textContent;
 const HIDDEN = [{ id: 'ib-hidden', address: 'bob@example.com', label: 'bob', provider: 'imap', status: 'active', parked: false, ownerName: 'Bob' }];
 
-test("owner/admin: someone else's private inbox is a metadata row with only Disconnect", async (t) => {
+test("owner/admin: a company mailbox they are not on is a metadata row with only Disconnect", async (t) => {
   const view = await render(t, { hiddenInboxes: HIDDEN, inboxes: [inbox('ib-1', 'ada@example.com', ME, 'private')] });
   assert.ok(text(view).includes(V.othersTitle));
+  assert.ok(text(view).includes(V.othersNote));
+  assert.equal(V.othersTitle.toLowerCase().includes('private'), false, 'never called someone\'s private mailbox');
   assert.ok(text(view).includes('bob@example.com'));
   assert.ok(text(view).includes(V.ownedBy.replace('{name}', 'Bob')));
   const section = [...view.container.querySelectorAll('.approvals-decided')].find(n => n.textContent.includes(V.othersTitle));
   const buttons = [...section.querySelectorAll('button')];
   assert.equal(buttons.length, 1, 'Disconnect is the only action');
   assert.equal(buttons[0].getAttribute('aria-label'), dashboard.inboxes.disconnectInbox);
+  assert.ok(section.textContent.includes(V.company));
+  assert.equal(section.textContent.includes(V.private), false);
+});
+
+test('a company mailbox I can only read says "Can read"; one I can send from does not', async (t) => {
+  const view = await render(t, {
+    userRole: 'member',
+    inboxes: [inbox('ib-1', 'support@example.com', 'u-0002', 'company'), inbox('ib-2', 'info@example.com', 'u-0002', 'company')],
+    myInboxAccess: { 'ib-1': 'read', 'ib-2': 'send' },
+  });
+  const rows = [...view.container.querySelectorAll('tr[role="button"]')];
+  const row = (label) => rows.find(r => r.textContent.includes(label));
+  assert.ok(row('support').querySelector('[data-access="read"]').textContent.includes(V.readOnly));
+  assert.equal(row('info').querySelector('[data-access="read"]'), null);
+});
+
+test('a member who connected a company mailbox gets no control to make it personal', async (t) => {
+  const view = await render(t, { userRole: 'member', inboxes: [inbox('ib-1', 'ada@example.com', ME, 'company')] });
+  await openDetail(view, 'ada');
+  assert.equal(visibilitySelect(view), null);
+  await view.unmount();
+
+  const mine = await render(t, { userRole: 'member', inboxes: [inbox('ib-1', 'ada@example.com', ME, 'private')] });
+  await openDetail(mine, 'ada');
+  assert.ok(visibilitySelect(mine), 'a personal one can still be handed to the company');
 });
 
 test('disconnecting a hidden inbox calls DELETE and drops the row', async (t) => {

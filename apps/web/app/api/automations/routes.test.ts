@@ -57,6 +57,11 @@ const db = {
       const row = (tables.inboxes ?? []).find((inbox) => inbox.id === args.p_inbox_id);
       return { data: Boolean(row && visibleTo(row)), error: null };
     }
+    if (name === 'inbox_send_allowed') {
+      // "Can send" (20261201220000): a row may say `access: 'read'` for the signed-in person.
+      const row = (tables.inboxes ?? []).find((inbox) => inbox.id === args.p_inbox_id);
+      return { data: Boolean(row && visibleTo(row) && row.access !== 'read'), error: null };
+    }
     if (name === 'visible_inbox_ids') {
       return { data: (tables.inboxes ?? []).filter((inbox) => inbox.workspace_id === args.p_workspace_id && visibleTo(inbox)).map((inbox) => inbox.id), error: null };
     }
