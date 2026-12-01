@@ -13,9 +13,15 @@
  * them:
  *   - a send from someone's PRIVATE mailbox: that mailbox's owner alone
  *     (MCPE-4), never the admins, even though an admin may decide it blind;
- *   - a send the RECIPIENT RULE held, or one from a company-wide mailbox:
+ *   - a send the RECIPIENT RULE held, or one from a company mailbox:
  *     owners and admins.
  * Someone who opted out of approval_notices is skipped.
+ *
+ * CONTENT ONLY FOR "CAN SEND". On a company mailbox, an approver gets the
+ * recipients, subject and body only when they can send from that mailbox
+ * (inbox_send_allowed, 20261201220000). An owner or admin outside a
+ * chosen-people mailbox, or with read access only, still decides, from the
+ * metadata alone (mailbox, attachments count, deadline).
  *
  * WHAT IT SAYS. What the review page would show that person: recipients,
  * subject and the plain-text body (clipped), from loadApprovalForReview, so a
@@ -27,8 +33,15 @@
  * where the decision is confirmed with one more tap. Nothing acts on GET, so a
  * mail scanner that opens links decides nothing. See request-links.ts.
  *
- * SLACK. Company-wide mailboxes only, one message per held send, with its own
- * link that any signed-in decider may use. See slack.ts.
+ * SLACK. Only sends every workspace member could read anyway: no mailbox, or a
+ * company mailbox shared with everyone. Personal and chosen-people mailboxes
+ * get no Slack message at all, not even one without content: the mailbox and
+ * the fact that a send waits are not the channel's business
+ * (20261201230000_approval_slack_chosen_people, whose trigger also refuses to
+ * mint a Slack link for them). One message per held send, with its own link
+ * that any signed-in decider may use; the link page shows each person only
+ * what the review page would (redacted for an owner or admin without access).
+ * See slack.ts.
  *
  * LOCALE. English only, like the other server-sent account notices.
  *
@@ -59,8 +72,10 @@ export interface HeldSend {
   status: string;
   expires_at: string | null;
   hold_reason: string | null;
+  /** The held send's mailbox id; null when it has none. */
+  inbox_id: string | null;
   /** null: the send has no inbox (role rule only). */
-  inbox: { visibility: string | null; owner_user_id: string | null } | null;
+  inbox: { visibility: string | null; owner_user_id: string | null; everyone_access: string | null } | null;
 }
 
 export interface Approver {
@@ -76,6 +91,8 @@ export interface RequestStore {
   approvers(workspaceId: string, filter: { userIds?: string[]; roles?: string[] }): Promise<Approver[]>;
   /** The review page's model for this person, or 'not_found'. */
   review(approvalId: string, userId: string): Promise<ApprovalReviewModel | 'not_found'>;
+  /** Whether this person can send from this mailbox (inbox_send_allowed). Fails closed. */
+  canSend(inboxId: string, userId: string): Promise<boolean>;
   mintLink(args: { approvalId: string; workspaceId: string; userId: string | null; channel: 'email' | 'slack'; expiresAt: string }): Promise<string>;
   slackWebhook(workspaceId: string): Promise<string | null>;
   logEvent(payload: Record<string, unknown>, status: 'sent' | 'failed', error: string | null): Promise<void>;
@@ -122,9 +139,30 @@ export function approverFilter(held: HeldSend): { userIds?: string[]; roles?: st
   return { roles: ['owner', 'admin'] };
 }
 
-/** Slack is a channel, so only sends from company-wide mailboxes (or none). */
+/**
+ * Slack is a channel: only sends with no mailbox, or from a company mailbox
+ * shared with everyone (everyone_access set). A chosen-people mailbox
+ * (everyone_access NULL) never posts. Mirrors approval_slack_shareable().
+ */
 export function slackAllowed(held: HeldSend): boolean {
-  return !isPrivateInbox(held);
+  if (held.inbox === null) return true;
+  return held.inbox.visibility === 'company' && typeof held.inbox.everyone_access === 'string' && held.inbox.everyone_access !== '';
+}
+
+/**
+ * The review as metadata only: no recipients, subject, attachments or body.
+ * What an approver who cannot send from the mailbox gets in the email.
+ */
+export function withholdContent(review: ApprovalReviewModel): ApprovalReviewModel {
+  return {
+    ...review,
+    recipients: { to: [], cc: [], bcc: [], bcc_count: 0 },
+    subject: '',
+    attachment_count: 0,
+    attachments: [],
+    reply_to: [],
+    body: { text: null, html: null, truncated: false, unavailable: 'withheld_private' },
+  };
 }
 
 function escapeHtml(value: string): string {
@@ -194,7 +232,7 @@ export function composeRequestEmail(
   if (deadline) rows.push(['Decide by', deadline]);
 
   const lead = redacted
-    ? `A send from ${inbox} is waiting for an owner or admin. It is from a private mailbox, so its content is not shown here.`
+    ? `A send from ${inbox} is waiting for an owner or admin. Its content is shown only to people who can send from this mailbox, so it is not shown here.`
     : `An AI assistant prepared this send from ${inbox}. It is held until you decide.`;
   const when = deadline ? `If nobody decides by ${deadline}, it expires and is not sent.` : null;
   const clippedNote = excerpt.clipped ? 'The message is longer than this. The page shows all of it.' : null;
@@ -265,9 +303,15 @@ async function dispatchOne(
   let lastReason = '';
   let slackReview: ApprovalReviewModel | null = null;
 
+  const companyInboxId = held.inbox?.visibility === 'company' ? (held.inbox_id ?? null) : null;
+
   for (const person of candidates) {
-    const review = await store.review(held.id, person.userId);
-    if (review === 'not_found' || !review.canDecide || review.state !== 'pending') continue;
+    const loaded = await store.review(held.id, person.userId);
+    if (loaded === 'not_found' || !loaded.canDecide || loaded.state !== 'pending') continue;
+    // Content only for people who can send from a company mailbox.
+    const review = companyInboxId && !(await store.canSend(companyInboxId, person.userId))
+      ? withholdContent(loaded)
+      : loaded;
     const withheld = review.body.unavailable === 'withheld_private' || review.body.unavailable === 'withheld_role';
     if (!slackReview && !withheld) slackReview = review;
     const token = await store.mintLink({
@@ -303,8 +347,8 @@ async function dispatchOne(
   if (slackAllowed(held)) {
     const webhook = await store.slackWebhook(held.workspace_id);
     if (webhook) {
-      // The content any owner or admin sees for a company-wide mailbox. With no
-      // approver to read it as, nothing goes to the channel.
+      // The content an approver who can send from this everyone-shared
+      // mailbox sees. With no such approver, nothing goes to the channel.
       if (slackReview) {
         const token = await store.mintLink({
           approvalId: held.id,
