@@ -19,9 +19,11 @@ INSERT INTO public.workspace_members (workspace_id, user_id, role)
 VALUES ('e1200000-0000-4000-8000-000000000002', 'e1200000-0000-4000-8000-000000000009', 'member')
 ON CONFLICT DO NOTHING;
 
-INSERT INTO public.inboxes (id, workspace_id, provider, email_address, status, imap_host)
+-- A company mailbox shared with everyone: the only kind (with no mailbox)
+-- that may get a Slack link (20261201230000).
+INSERT INTO public.inboxes (id, workspace_id, provider, email_address, status, imap_host, visibility)
 VALUES ('e1200000-0000-4000-8000-000000000003', 'e1200000-0000-4000-8000-000000000002', 'imap',
-        'l@links-test.invalid', 'active', 'imap.links-test.invalid');
+        'l@links-test.invalid', 'active', 'imap.links-test.invalid', 'company');
 
 INSERT INTO public.api_keys (id, workspace_id, created_by, name, key_prefix, key_hash, scopes)
 VALUES ('e1200000-0000-4000-8000-000000000005', 'e1200000-0000-4000-8000-000000000002',

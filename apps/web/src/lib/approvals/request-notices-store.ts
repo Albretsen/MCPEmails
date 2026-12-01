@@ -22,7 +22,7 @@ export class SupabaseRequestStore implements RequestStore {
   async heldSend(approvalId: string): Promise<HeldSend | null> {
     const { data, error } = await this.db
       .from('send_approvals')
-      .select('id, workspace_id, inbox_id, status, expires_at, hold_reason, inboxes(visibility, owner_user_id)')
+      .select('id, workspace_id, inbox_id, status, expires_at, hold_reason, inboxes(visibility, owner_user_id, everyone_access)')
       .eq('id', approvalId)
       .maybeSingle();
     if (error) throw new Error(error.message);
@@ -30,7 +30,7 @@ export class SupabaseRequestStore implements RequestStore {
     // An inbox id whose row did not embed (hard-deleted) is nobody's to see:
     // treated as a private mailbox with no owner, so nobody is mailed.
     const inbox = data.inbox_id
-      ? (data.inboxes ?? { visibility: 'private', owner_user_id: null })
+      ? (data.inboxes ?? { visibility: 'private', owner_user_id: null, everyone_access: null })
       : null;
     return {
       id: data.id,
@@ -38,7 +38,10 @@ export class SupabaseRequestStore implements RequestStore {
       status: data.status,
       expires_at: data.expires_at ?? null,
       hold_reason: typeof data.hold_reason === 'string' ? data.hold_reason : null,
-      inbox: inbox ? { visibility: inbox.visibility ?? null, owner_user_id: inbox.owner_user_id ?? null } : null,
+      inbox_id: data.inbox_id ?? null,
+      inbox: inbox
+        ? { visibility: inbox.visibility ?? null, owner_user_id: inbox.owner_user_id ?? null, everyone_access: inbox.everyone_access ?? null }
+        : null,
     };
   }
 
@@ -75,6 +78,20 @@ export class SupabaseRequestStore implements RequestStore {
 
   review(approvalId: string, userId: string): Promise<ApprovalReviewModel | 'not_found'> {
     return loadApprovalForReview(this.db, approvalId, userId);
+  }
+
+  async canSend(inboxId: string, userId: string): Promise<boolean> {
+    try {
+      const { data, error } = await this.db.rpc('inbox_send_allowed', { p_inbox_id: inboxId, p_user_id: userId });
+      if (error) {
+        console.error('[approval-requests] inbox_send_allowed failed:', error.message);
+        return false;
+      }
+      return data === true;
+    } catch (error) {
+      console.error('[approval-requests] inbox_send_allowed threw:', error instanceof Error ? error.message : 'unknown');
+      return false;
+    }
   }
 
   mintLink(args: { approvalId: string; workspaceId: string; userId: string | null; channel: 'email' | 'slack'; expiresAt: string }): Promise<string> {
