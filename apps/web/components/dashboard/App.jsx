@@ -19,6 +19,8 @@ import { CheckoutReturnPassCard, PassEndingBanner } from './PersonalPass';
 import { FinishSetupLink, ResetOnboardingCard } from './OnboardingEntry';
 import { PaymentIssueBanner } from './PaymentIssueBanner';
 import { BrokenInboxBanner } from './BrokenInboxBanner';
+import { OtherAccountBanner, ConnectedElsewhereNotice } from './OtherAccountBanner';
+import { switchAccount } from '@/lib/auth/switch-account';
 import { AnnualSwitchNotice } from './AnnualSwitch';
 import { AdminConsentLinkDialog } from './AdminConsentLinkDialog';
 import { CommandPalette } from './CommandPalette';
@@ -591,6 +593,15 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
     },
   });
 
+  // MCPE-16: the mailbox just connected is also connected in another
+  // MCPEmails account (whose is never said). A warning; the connect stands.
+  const connectedElsewhereToast = () => toast({
+    message: tr('app.connectedElsewhere'),
+    variant: 'warning',
+    duration: 0,
+    action: { label: tr('app.switchAccount'), onClick: () => { switchAccount('/dashboard'); } },
+  });
+
   useEffect(() => {
     const connectedParam = readQuery(searchParams, 'connected');
     const errorParam = readQuery(searchParams, 'error');
@@ -610,6 +621,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       });
       const label = connectedParam.charAt(0).toUpperCase() + connectedParam.slice(1);
       toast({ message: tr('app.connectedSuccess', { provider: label }), variant: 'success' });
+      if (readQuery(searchParams, 'elsewhere') === '1') connectedElsewhereToast();
       // Routes once off the ?connected= param the OAuth callback redirects back with.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setRouteState(returnedOnboardingClient ? 'overview' : 'inboxes');
@@ -760,6 +772,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
         const url = new URL(window.location.href);
         url.searchParams.delete('connect');
         url.searchParams.delete('connected');
+        url.searchParams.delete('elsewhere');
         url.searchParams.delete('error');
         url.searchParams.delete('admin_consent');
         url.searchParams.delete('signup_method');
@@ -1228,7 +1241,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
    * @param {object|null} [transport] - Present only when the route reports that
    *   the settings it connected on are not the ones that were submitted.
    */
-  const onConnect = ({ label, provider, address, connectionMethod, transport, savedHost = null, keepOpen = false }) => {
+  const onConnect = ({ label, provider, address, connectionMethod, transport, savedHost = null, keepOpen = false, connectedElsewhere = false }) => {
     // This used to say 'app_password' unconditionally, which is wrong for the
     // generic IMAP connector: 'imap' is the largest provider bucket on this
     // event, so the connection-method split was wrong for most of the rows it
@@ -1305,6 +1318,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
     } else {
       toast({ message: tr('app.inboxConnectedSuccess', { label }), variant: 'success' });
     }
+    if (connectedElsewhere) connectedElsewhereToast();
     if (!keepOpen && (firstrun || onboardingClient)) {
       // Continue the chosen-client guide instead of dropping every provider
       // into a generic API-key screen.
@@ -1522,6 +1536,9 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
           subscriptionStatus={serverWorkspace?.subscriptionStatus ?? null}
           lastDeclineCode={serverWorkspace?.lastDeclineCode ?? null}
         />
+        {/* MCPE-16: another account this person provably owns (OtherAccountBanner.jsx). */}
+        <OtherAccountBanner notice={serverWorkspace?.otherAccount ?? null} />
+        {route === "inboxes" && <ConnectedElsewhereNotice inboxes={inboxes} />}
         {/* Broken-inbox alert arm only (src/lib/retention/inbox-alert.ts): every page but Inboxes. */}
         <BrokenInboxBanner
           enabled={serverWorkspace?.inboxAlertBanner === true}

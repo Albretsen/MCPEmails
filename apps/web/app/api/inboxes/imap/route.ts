@@ -23,6 +23,7 @@ import { captureError } from '@/lib/errors/capture';
 import { recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
 import { canManageInboxes, fetchWorkspaceRole, insufficientRoleBody } from '@/lib/workspace/roles';
 import { isMicrosoftConsumerAddress, microsoftAccountErrorBody } from '@/lib/email-providers/microsoft-accounts';
+import { connectedInAnotherAccount } from '@/lib/accounts/other-accounts';
 
 // ---------------------------------------------------------------------------
 // Route config
@@ -661,8 +662,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // Tell the client when the settings it submitted are not the ones now stored,
   // so the dashboard can say so rather than silently disagreeing with the form
   // the user is still looking at.
+  // MCPE-16: the same address is also live in an account this person is not
+  // a member of, usually their own second account. A warning, never a block.
+  const connectedElsewhere = await connectedInAnotherAccount(db, user.id, email);
   return NextResponse.json({
     success: true,
+    connected_elsewhere: connectedElsewhere,
     transport_adjusted: imapAdjusted || smtpAdjusted,
     mode,
     imap_port: resolvedImapPort,

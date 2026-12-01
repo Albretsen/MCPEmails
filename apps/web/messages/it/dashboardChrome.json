@@ -116,7 +116,19 @@
     "workspaceLeaveFailed": "Impossibile lasciare il workspace.",
     "insufficientRole": "Non hai i permessi per collegare una casella in questo workspace.",
     "ownershipTransferFailed": "Impossibile cedere la proprietà.",
-    "memberRemovedWithMailboxes": "Membro rimosso. {count, plural, one {La sua casella personale è andata} other {Le sue # caselle personali sono andate}} con questa persona."
+    "memberRemovedWithMailboxes": "Membro rimosso. {count, plural, one {La sua casella personale è andata} other {Le sue # caselle personali sono andate}} con questa persona.",
+    "connectedElsewhere": "Questa casella è collegata a un altro account MCPEmails. Vuoi accedere a quell'account?",
+    "switchAccount": "Cambia account",
+    "inboxConnectedElsewhere": "{address} è collegata anche a un altro account MCPEmails. Vuoi accedere a quell'account?",
+    "inboxesConnectedElsewhere": "{count} delle tue caselle sono collegate anche a un altro account MCPEmails. Vuoi accedere a quell'account?",
+    "otherAccountMailboxes": "Hai un altro account MCPEmails ({email}) con {mailboxes, plural, one {# casella} other {# caselle}}. Accedi a quell'account, oppure collega i tuoi metodi di accesso per entrare sempre nello stesso account.",
+    "otherAccountPaid": "Hai un altro account MCPEmails ({email}) con un piano a pagamento e {mailboxes, plural, =0 {nessuna casella} one {# casella} other {# caselle}}. Accedi a quell'account, oppure collega i tuoi metodi di accesso per entrare sempre nello stesso account.",
+    "otherAccountHeld": "Hai un altro account MCPEmails ({email}) con {held, plural, one {# invio} other {# invii}} in attesa della tua approvazione. Accedi lì per controllarli, oppure collega i tuoi metodi di accesso.",
+    "otherAccountHeldPaid": "Hai un altro account MCPEmails ({email}) con un piano a pagamento e {held, plural, one {# invio} other {# invii}} in attesa della tua approvazione. Accedi lì per controllarli, oppure collega i tuoi metodi di accesso.",
+    "otherAccountLoginConnected": "Il tuo indirizzo di accesso è collegato come casella in un altro account MCPEmails. Se quell'account è tuo, accedi lì e collega i tuoi metodi di accesso.",
+    "otherAccountSignInThere": "Accedi lì",
+    "otherAccountLink": "Collega metodi di accesso",
+    "otherAccountDismiss": "Chiudi"
   },
   "sidebar": {
     "planSuffix": "Piano {plan}",
