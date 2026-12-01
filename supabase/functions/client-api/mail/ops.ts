@@ -559,6 +559,7 @@ export const OPS: Record<string, OpSpec> = {
         "from",
         "include_signature",
         "attachments",
+        "send_anyway",
         "idempotency_key",
       ], "reply");
       // Recipients. The reply is threaded under `message_id` either way
@@ -578,6 +579,8 @@ export const OPS: Record<string, OpSpec> = {
           body: str(args, "body", "reply", { required: true, max: MAX_BODY_CHARS, allowEmpty: true }),
           reply_all: bool(args, "reply_all", "reply"),
           attachments: attachments(args, "reply"),
+          // After a `reply_collision` refusal and the person's "Send anyway".
+          send_anyway: bool(args, "send_anyway", "reply"),
           ...composeFields(args, "reply"),
         }),
       }];
@@ -742,7 +745,7 @@ export const OPS: Record<string, OpSpec> = {
     needsInbox: true,
     idempotency: "required",
     build(args) {
-      only(args, ["draft_id", "to", "cc", "bcc", "idempotency_key"], "draft_send");
+      only(args, ["draft_id", "to", "cc", "bcc", "send_anyway", "idempotency_key"], "draft_send");
       return [{
         tool: "draft_send",
         args: defined({
@@ -750,6 +753,7 @@ export const OPS: Record<string, OpSpec> = {
           to: recipients(args, "to", "draft_send"),
           cc: recipients(args, "cc", "draft_send"),
           bcc: recipients(args, "bcc", "draft_send"),
+          send_anyway: bool(args, "send_anyway", "draft_send"),
         }),
       }];
     },

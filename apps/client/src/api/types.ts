@@ -466,6 +466,9 @@ export interface ReplyMessageInput extends SendExtras {
   bcc?: EmailAddressEntry[];
   body_text: string;
   body_html?: string;
+  /** On a shared mailbox the server stops a reply when someone else already
+   *  replied in the conversation (tool code `reply_collision`). True sends anyway. */
+  send_anyway?: boolean;
 }
 
 export interface ForwardMessageInput extends SendExtras {

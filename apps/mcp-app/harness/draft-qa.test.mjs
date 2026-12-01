@@ -332,7 +332,7 @@ async function main() {
       "provider_error", "insufficient_scope", "insufficient_role", "inbox_not_found",
       "draft_editor_hidden", "draft_editor_disabled", "invalid_arguments", "", "something_new",
       "draft_changed", "draft_already_sent", "quota_exceeded", "auth_failed",
-      "approval_unavailable", "draft_has_no_recipients", "not_sent",
+      "approval_unavailable", "draft_has_no_recipients", "not_sent", "reply_collision",
     ];
     const bad = [];
     for (const code of codes) {
@@ -624,6 +624,56 @@ async function main() {
       expect(`${code}: nothing retried`, c.calls.length, 1);
       await c.done();
     }
+  }
+
+  group("1k2. a reply a teammate already answered: who and when, then Send anyway");
+  {
+    const refusal = {
+      isError: true,
+      content: [{
+        type: "text",
+        text: "draft_send: not sent. Ola replied to this conversation 4 minutes ago. This mailbox is shared, so a teammate may already have answered. Tell the user who replied and when, and ask whether to send anyway (read the conversation first if you have not seen that reply). If they say yes, repeat the same call with send_anyway: true.",
+      }],
+      _meta: {
+        "com.mcpemails/reply_collision": {
+          error_code: "reply_collision",
+          message: "Ola replied to this conversation 4 minutes ago.",
+          replied_by: "Ola",
+          replied_at: "2026-12-01T11:56:00Z",
+          replies: 1,
+          retry_argument: "send_anyway",
+        },
+      },
+    };
+    const c = await editor();
+    let sends = 0;
+    c.tools.draft = (args) => {
+      sends += 1;
+      return args?.send_anyway === true ? draftResult({ origin: "read" }) : refusal;
+    };
+    c.tools.draft_read = () => draftResult({ origin: "read" });
+    c.press(c.btn(/^Send$/));
+    await settle();
+    await settle();
+    expect("collision: names who and when", /Not sent\. Ola replied to this conversation 4 minutes ago\./.test(c.text()), true);
+    expectJson("collision: no model wording", forbiddenIn(c.text()), []);
+    expect("collision: not a lost answer, no re-read", c.calls.some((x) => x.name === "draft_read"), false);
+    expect("collision: the editor is kept", c.value("d-subject"), "Quarterly numbers");
+    c.press(c.btn(/^Send anyway$/));
+    await settle();
+    await settle();
+    expect("collision: Send anyway repeats the send", sends, 2);
+    expect("collision: with send_anyway", c.calls.filter((x) => x.name === "draft").at(-1)?.args?.send_anyway, true);
+    // The rule alone, and a host that drops _meta.
+    expect("textRefusalCode: reply_collision from _meta", c.mod.textRefusalCode(refusal), "reply_collision");
+    expect(
+      "textRefusalCode: reply_collision from the text alone",
+      c.mod.textRefusalCode({ isError: true, content: refusal.content }),
+      "reply_collision",
+    );
+    const n = c.mod.failureNotice({ action: "send", code: "reply_collision", detail: "Ola replied to this conversation 4 minutes ago." });
+    expect("failureNotice: offers Send anyway", n.sendAnyway, true);
+    await c.done();
   }
 
   group("1l. a send refused with a bare error sentence says so, and only a lost one keeps Send off");
