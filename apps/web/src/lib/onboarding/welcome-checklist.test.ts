@@ -12,6 +12,7 @@ import {
   isWelcomeAction,
   welcomeEligible,
   welcomeFlags,
+  welcomeShowsAtLoad,
   welcomeSteps,
   withWelcomeAction,
 } from './welcome-checklist.ts';
@@ -118,4 +119,21 @@ test('the company choice applies only to mailboxes connected after it was made, 
   assert.deepEqual(inboxesAwaitingCompanyChoice({ choice: 'private', before: [] }, own), []);
   assert.deepEqual(inboxesAwaitingCompanyChoice(null, own), []);
   assert.deepEqual(inboxesAwaitingCompanyChoice({ choice: 'company', before: 'x' as unknown as string[] }, own), []);
+});
+
+test('shows at load: decided from the server facts, before any client fetch', () => {
+  const facts = { eligible: true, workspaceId: 'ws-a', role: 'member', flags: {}, aiConnected: false, firstCallAt: null };
+  const at = { workspaceId: 'ws-a', ownInboxCount: 0 };
+  assert.equal(welcomeShowsAtLoad(facts, at), true);
+  // Dismissed, owner, or out of the window: the server says not eligible.
+  assert.equal(welcomeShowsAtLoad({ eligible: false }, at), false);
+  assert.equal(welcomeShowsAtLoad(null, at), false);
+  assert.equal(welcomeShowsAtLoad(undefined, at), false);
+  // Facts for another workspace never show here.
+  assert.equal(welcomeShowsAtLoad(facts, { ...at, workspaceId: 'ws-b' }), false);
+  // Every step already done: nothing to show.
+  const done = { ...facts, flags: { accessSeen: true }, aiConnected: true, firstCallAt: '2026-12-01T10:00:00Z' };
+  assert.equal(welcomeShowsAtLoad(done, { ...at, ownInboxCount: 1 }), false);
+  assert.equal(welcomeShowsAtLoad(done, at), true, 'the mailbox step is still open');
+  assert.equal(welcomeShowsAtLoad({ ...done, role: 'viewer' }, at), false, 'a viewer has no mailbox step');
 });
