@@ -489,7 +489,8 @@
       "ownedBy": "Appartient à {name}",
       "saveError": "Impossible de modifier qui peut utiliser cette boîte. Réessayez.",
       "othersTitle": "Boîtes privées des autres membres",
-      "othersNote": "Vous pouvez les déconnecter, mais seuls leurs propriétaires peuvent les ouvrir."
+      "othersNote": "Vous pouvez les déconnecter, mais seuls leurs propriétaires peuvent les ouvrir.",
+      "workspaceInstructionsOptIn": "Suivre les instructions IA de l'espace de travail"
     }
   },
   "apiKeys": {
@@ -731,7 +732,10 @@
       "updated": "Profil mis à jour.",
       "networkError": "Erreur réseau. Veuillez réessayer.",
       "errEmailInvalid": "Saisissez une adresse e-mail valide.",
-      "errEmailFailed": "Impossible de lancer le changement d'e-mail."
+      "errEmailFailed": "Impossible de lancer le changement d'e-mail.",
+      "signatureTitle": "Fonction",
+      "signaturePhone": "Téléphone",
+      "signatureHint": "Ajouté à la signature de l'entreprise quand vous envoyez depuis une boîte de l'entreprise."
     },
     "password": {
       "title": "Changer le mot de passe",
@@ -870,6 +874,29 @@
       "setPasswordSub": "Vous vous connectez avec Google ou GitHub. Ajoutez un mot de passe pour vous connecter aussi avec votre adresse e-mail.",
       "setPasswordBtn": "Définir le mot de passe",
       "passwordSaved": "Mot de passe défini. Vous pouvez maintenant vous connecter avec votre e-mail et votre mot de passe."
+    },
+    "companyMail": {
+      "title": "Boîtes de l'entreprise",
+      "sub": "S'applique à toutes les boîtes partagées avec l'entreprise, pour chaque membre et chaque IA. Les boîtes privées gardent les réglages de leur propriétaire.",
+      "instructionsLabel": "Instructions pour toutes les IA",
+      "instructionsHelp": "Ton, formule de politesse, mentions obligatoires et réponses types. Les instructions propres à chaque boîte viennent s’y ajouter.",
+      "instructionsPlaceholder": "Exemple : Termine toujours par 'Cordialement, l'équipe Acme' et ne promets jamais de date de livraison.",
+      "count": "{count} / {max}",
+      "signatureLabel": "Signature de l'entreprise",
+      "signatureHelp": "Utilisée sur les boîtes de l'entreprise qui n'ont pas leur propre signature. {name}, {title}, {phone} et {email} sont remplacés par les coordonnées de l'expéditeur. Texte brut, ou collez du HTML.",
+      "signaturePlaceholder": "Cordialement,\n{name}\n{title}\n{phone}\nAcme",
+      "loading": "Chargement…",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "saved": "Enregistré.",
+      "errors": {
+        "too_long": "Les instructions ne peuvent pas dépasser {max} caractères.",
+        "signature_too_long": "La signature est trop longue.",
+        "unavailable": "Pas encore disponible. Réessayez dans un instant.",
+        "business_required": "Cela nécessite l'offre Business.",
+        "load": "Impossible de charger ces réglages.",
+        "save": "Impossible d'enregistrer. Réessayez."
+      }
     }
   },
   "billing": {
@@ -1160,7 +1187,8 @@
         "approval_window_changed": "Délai d'approbation modifié",
         "fanout_limit_changed": "Limite de retenue par destinataires modifiée",
         "approval_decided": "Envoi décidé",
-        "slack_approvals_changed": "Slack pour les approbations modifié"
+        "slack_approvals_changed": "Slack pour les approbations modifié",
+        "mail_settings_changed": "Réglages des boîtes de l'entreprise modifiés"
       },
       "decision": {
         "approve": "Approuvé",

@@ -24,6 +24,7 @@ export const AUDIT_EVENT_KINDS = [
   'fanout_limit_changed',
   'approval_decided',
   'slack_approvals_changed',
+  'mail_settings_changed',
 ];
 
 /** "Name (email)", the email alone, or a former member. */
