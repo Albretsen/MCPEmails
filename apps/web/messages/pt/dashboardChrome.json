@@ -114,7 +114,9 @@
     "inviteResent": "Convite reenviado para {email}.",
     "inviteResendFailed": "Não foi possível reenviar o convite.",
     "workspaceLeaveFailed": "Não foi possível sair do espaço de trabalho.",
-    "insufficientRole": "Você não tem permissão para conectar uma caixa de entrada neste espaço de trabalho."
+    "insufficientRole": "Você não tem permissão para conectar uma caixa de entrada neste espaço de trabalho.",
+    "ownershipTransferFailed": "Não foi possível transferir a propriedade.",
+    "memberRemovedWithMailboxes": "Membro removido. {count, plural, one {A caixa pessoal dessa pessoa foi} other {As # caixas pessoais dessa pessoa foram}} junto."
   },
   "sidebar": {
     "planSuffix": "Plano {plan}",

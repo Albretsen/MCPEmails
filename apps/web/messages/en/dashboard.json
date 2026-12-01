@@ -1011,6 +1011,8 @@
         "other": "Other"
       }
     },
+    "perPersonPerMonth": "/person/month",
+    "businessPerPersonNote": "${price} per person per month, {min} people minimum. You pay for each person who connects a mailbox.",
     "invoiceEmail": {
       "title": "Send invoices to",
       "desc": "A copy of every paid invoice also goes to these addresses, for example your bookkeeping inbox. Up to 3, separated by commas.",
@@ -1093,7 +1095,8 @@
         "member_left": "Member left",
         "role_changed": "Role changed",
         "inbox_visibility_changed": "Mailbox visibility changed",
-        "recipient_rule_changed": "Recipient rule changed"
+        "recipient_rule_changed": "Recipient rule changed",
+        "ownership_transferred": "Ownership handed over"
       }
     }
   },
@@ -1131,22 +1134,75 @@
     "cancelInviteAria": "Cancel invite to {email}",
     "cancelInvite": "Cancel invite",
     "removeDialogTitle": "Remove member?",
-    "removeDialogBody": "<b>{name}</b> will lose access to this workspace and their API keys will be revoked immediately.",
+    "removeDialogBody": "<b>{name}</b> will lose access to this workspace and their API keys will be revoked immediately. Their personal mailboxes go with them to their own workspace. Company mailboxes they connected stay here and pass to the owner.",
     "cancel": "Cancel",
     "removing": "Removing…",
     "removeMemberBtn": "Remove member",
     "leaveTitle": "Leave workspace",
-    "leaveSub": "Remove yourself from this workspace. Your API keys for it are revoked.",
+    "leaveSub": "Remove yourself from this workspace. Your API keys for it are revoked, and your personal mailboxes come with you.",
     "leaveWorkspace": "Leave workspace",
     "leaveDialogTitle": "Leave this workspace?",
-    "leaveDialogBody": "You will lose access to <b>{workspace}</b>, and your API keys for it will be revoked immediately. An owner or admin would have to invite you back.",
+    "leaveDialogBody": "You will lose access to <b>{workspace}</b>, and your API keys for it will be revoked immediately. Your personal mailboxes move to your own workspace with the same settings. Company mailboxes stay here. An owner or admin would have to invite you back.",
     "leaving": "Leaving…",
     "errLeaveFailed": "Failed to leave the workspace.",
     "resendInvite": "Resend",
     "resendInviteAria": "Resend the invite to {email}",
     "resending": "Resending…",
     "errResendFailed": "Failed to resend the invite.",
-    "inviteNotDelivered": "Email not delivered. Resend it."
+    "inviteNotDelivered": "Email not delivered. Resend it.",
+    "roles": {
+      "title": "What each role can do",
+      "sub": "Nobody, owner and admins included, can open someone else's personal mailbox.",
+      "owner": "Manages people, company mailboxes and billing. Can send from company mailboxes. One per workspace.",
+      "admin": "Manages people and company mailboxes. Can send from company mailboxes.",
+      "member": "Reads, drafts and sends from company mailboxes and their own.",
+      "viewer": "Reads and drafts in company mailboxes and their own, but cannot send."
+    },
+    "access": {
+      "canSend": "Can send",
+      "canRead": "Can read",
+      "colReach": "Can reach",
+      "reachSummary": "{company, plural, one {# company mailbox} other {# company mailboxes}}, {personal, plural, one {# personal} other {# personal}}",
+      "reachOfAria": "What {name} can reach",
+      "memberTitle": "What {name} can reach",
+      "companyHeading": "Company mailboxes",
+      "noCompany": "No company mailboxes yet.",
+      "personalHeading": "Personal mailboxes",
+      "personalCount": "{count, plural, =0 {{name} has no personal mailboxes here.} one {{name} has 1 personal mailbox. Only {name} can open it.} other {{name} has # personal mailboxes. Only {name} can open them.}}",
+      "narrowNote": "An API key or AI connection can be limited to fewer mailboxes or to reading only. It never reaches more than this.",
+      "close": "Close",
+      "mailboxTitle": "Who can use {mailbox}",
+      "canSendHeading": "Can send ({count})",
+      "canReadHeading": "Can read only ({count})",
+      "nobody": "Nobody.",
+      "companyNote": "Every member of the workspace can use a company mailbox. Viewers can read and draft but not send.",
+      "companyTitle": "Company mailboxes",
+      "companySub": "{personal, plural, =0 {Shared with everyone in the workspace. No personal mailboxes.} one {Shared with everyone in the workspace. 1 personal mailbox is not listed: only the person who connected it can use it.} other {Shared with everyone in the workspace. # personal mailboxes are not listed: only the person who connected each one can use it.}}",
+      "noCompanyAdmin": "No company mailboxes yet. A person can share a mailbox with the workspace from Inboxes.",
+      "colMailbox": "Mailbox",
+      "colWho": "Who can use it",
+      "whoSummary": "{send} can send, {read} can read only",
+      "whoAria": "Who can use {mailbox}",
+      "myTitle": "What you can reach",
+      "mySub": "Mailboxes your AI and the web client can use in this workspace.",
+      "sharedHeading": "Shared with you",
+      "noShared": "Nothing is shared with you yet.",
+      "ownHeading": "Your personal mailboxes",
+      "noOwn": "You have not connected a mailbox here. Only you could open one you connect."
+    },
+    "ownership": {
+      "title": "Hand over ownership",
+      "sub": "Make another member the owner. You become an admin and can then leave. Billing stays with the workspace.",
+      "noCandidates": "Invite someone or make a viewer a member first. Only members and admins can become owner.",
+      "selectLabel": "New owner",
+      "selectPlaceholder": "Choose a member",
+      "button": "Make owner",
+      "dialogTitle": "Hand over ownership?",
+      "dialogBody": "<b>{name}</b> becomes the owner of this workspace and manages its people and billing. You become an admin. Only the new owner can undo this.",
+      "confirm": "Make {name} owner",
+      "working": "Handing over…",
+      "failed": "Failed to hand over ownership."
+    }
   },
   "approvals": {
     "review": {

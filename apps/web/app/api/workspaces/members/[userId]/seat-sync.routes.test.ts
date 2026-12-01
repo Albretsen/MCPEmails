@@ -75,6 +75,10 @@ nodeMock.module('@/lib/workspace/roles', {
   },
 });
 
+nodeMock.module('@/lib/stripe/mailbox-addon', {
+  namedExports: { syncMailboxAddonForWorkspace: async () => ({ status: 'unchanged' }) },
+});
+
 nodeMock.module('@/lib/workspace/membership', {
   namedExports: {
     removeWorkspaceMember: async () => ({ error: writeError }),
