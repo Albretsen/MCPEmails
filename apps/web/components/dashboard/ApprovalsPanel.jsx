@@ -9,6 +9,11 @@ import { deliveryInFlight, deliveryReasonText, formatTimeLeft, useNow } from '..
 import { hasSenderWarning } from '@/lib/approvals/no-approval';
 import { useEscapeKey } from './useEscapeKey';
 import { useToast } from './Toast';
+import {
+  DEFAULT_FANOUT_RECIPIENT_LIMIT,
+  MAX_FANOUT_RECIPIENT_LIMIT,
+  MIN_FANOUT_RECIPIENT_LIMIT,
+} from '@/lib/approvals/fanout-limit';
 
 /** How often the page looks again while a send is on its way, and for how long. */
 const POLL_MS = 4000;
@@ -252,6 +257,7 @@ export function ApprovalsPanel({ userRole, onItemsChange, ruleFilter = null, onC
       ) : null}
 
       <ApprovalWindowSetting />
+      <FanoutLimitSetting />
 
       {error ? (
         <div className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>
@@ -564,6 +570,110 @@ function ApprovalWindowSetting() {
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * The fan-out limit of this workspace (GET/PUT /api/approvals/settings,
+ * fanoutRecipientLimit): how many recipients one identical message may reach
+ * from one inbox in an hour before further copies wait for approval
+ * (mcp-server/outbound-brakes.ts). Owners and admins change it; everyone else
+ * sees it. Every change is in the Security page's team changes.
+ */
+function FanoutLimitSetting() {
+  const t = useTranslations('dashboard');
+  const { toast } = useToast();
+  const [state, setState] = useState({ loading: true, limit: null, canEdit: false, failed: false });
+  const [draft, setDraft] = useState('');
+  const [saving, setSaving] = useState(false);
+  const bounds = { min: MIN_FANOUT_RECIPIENT_LIMIT, max: MAX_FANOUT_RECIPIENT_LIMIT };
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/approvals/settings', { cache: 'no-store' })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || typeof payload.fanoutRecipientLimit !== 'number') throw new Error('load');
+        if (cancelled) return;
+        setState({ loading: false, limit: payload.fanoutRecipientLimit, canEdit: payload.canEdit === true, failed: false });
+        setDraft(String(payload.fanoutRecipientLimit));
+      })
+      .catch(() => { if (!cancelled) setState((current) => ({ ...current, loading: false, failed: true })); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const value = Number(draft);
+  const valid = /^\d+$/.test(draft.trim()) && value >= bounds.min && value <= bounds.max;
+  const dirty = valid && value !== state.limit;
+
+  const save = async (event) => {
+    event.preventDefault();
+    if (!valid) {
+      toast({ message: t('approvals.fanoutLimit.invalid', bounds), variant: 'error' });
+      return;
+    }
+    if (!dirty) return;
+    setSaving(true);
+    try {
+      const response = await fetch('/api/approvals/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fanoutRecipientLimit: value }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || typeof payload.fanoutRecipientLimit !== 'number') throw new Error('save');
+      setState((current) => ({ ...current, limit: payload.fanoutRecipientLimit }));
+      setDraft(String(payload.fanoutRecipientLimit));
+      toast({ message: t('approvals.fanoutLimit.saved', { count: payload.fanoutRecipientLimit }), variant: 'success' });
+    } catch {
+      toast({ message: t('approvals.fanoutLimit.saveFailed'), variant: 'error' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (state.loading || state.failed) return null;
+  return (
+    <form
+      className="card approvals-fanout"
+      onSubmit={save}
+      style={{ padding: 16, marginBottom: 16, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}
+    >
+      <div style={{ minWidth: 0, flex: '1 1 280px' }}>
+        <label htmlFor="fanout-limit" style={{ fontWeight: 600, display: 'block' }}>
+          {t('approvals.fanoutLimit.summary', { count: state.limit })}
+        </label>
+        <div className="sub" style={{ marginTop: 4 }}>
+          {t('approvals.fanoutLimit.help', { default: DEFAULT_FANOUT_RECIPIENT_LIMIT, ...bounds })}
+        </div>
+      </div>
+      {state.canEdit ? (
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input
+            id="fanout-limit"
+            className="input"
+            type="number"
+            inputMode="numeric"
+            min={bounds.min}
+            max={bounds.max}
+            step={1}
+            aria-label={t('approvals.fanoutLimit.label')}
+            style={{ width: 96 }}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            disabled={saving}
+          />
+          <Btn size="sm" type="submit" disabled={saving || !dirty}>
+            {saving ? t('approvals.fanoutLimit.saving') : t('approvals.fanoutLimit.save')}
+          </Btn>
+        </div>
+      ) : (
+        <div id="fanout-limit" style={{ fontWeight: 600 }}>
+          {state.limit}
+          <div className="sub" style={{ fontWeight: 400 }}>{t('approvals.fanoutLimit.readOnly')}</div>
+        </div>
+      )}
+    </form>
   );
 }
 
