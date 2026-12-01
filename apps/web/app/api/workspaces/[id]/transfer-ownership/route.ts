@@ -44,7 +44,7 @@ export async function POST(
   }
   const newOwnerId = typeof body.userId === 'string' ? body.userId : '';
   if (!workspaceId || !newOwnerId) {
-    return NextResponse.json({ error: 'userId is required.' }, { status: 400 });
+    return NextResponse.json({ error: 'userId is required.', error_code: 'user_required' }, { status: 400 });
   }
 
   const callerRole = await fetchWorkspaceRole(supabase, workspaceId, user.id);
@@ -58,7 +58,7 @@ export async function POST(
     );
   }
   if (newOwnerId === user.id) {
-    return NextResponse.json({ error: 'You already own this workspace.' }, { status: 400 });
+    return NextResponse.json({ error: 'You already own this workspace.', error_code: 'already_owner' }, { status: 400 });
   }
 
   const service = createServiceRoleClient();

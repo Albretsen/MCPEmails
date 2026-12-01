@@ -1158,9 +1158,9 @@
     },
     "access": {
       "canSend": "Può inviare",
-      "canRead": "Può leggere",
+      "canRead": "Può leggere e scrivere bozze",
       "colReach": "Accesso a",
-      "reachSummary": "{company, plural, one {# casella aziendale} other {# caselle aziendali}}, {personal, plural, one {# personale} other {# personali}}",
+      "reachSummary": "{company, plural, one {# casella aziendale} other {# caselle aziendali}}{personal, plural, =0 {} one {, # personale} other {, # personali}}",
       "reachOfAria": "A cosa può accedere {name}",
       "memberTitle": "A cosa può accedere {name}",
       "companyHeading": "Caselle aziendali",
@@ -1171,7 +1171,7 @@
       "close": "Chiudi",
       "mailboxTitle": "Chi può usare {mailbox}",
       "canSendHeading": "Può inviare ({count})",
-      "canReadHeading": "Solo lettura ({count})",
+      "canReadHeading": "Solo lettura e bozze ({count})",
       "nobody": "Nessuno.",
       "companyNote": "Ogni membro del workspace può usare una casella aziendale. I visualizzatori possono leggere e scrivere bozze, ma non inviare.",
       "companyTitle": "Caselle aziendali",
@@ -1186,7 +1186,8 @@
       "sharedHeading": "Condiviso con te",
       "noShared": "Ancora niente è condiviso con te.",
       "ownHeading": "Le tue caselle personali",
-      "noOwn": "Non hai collegato nessuna casella qui. Solo tu potresti aprirne una che colleghi."
+      "noOwn": "Non hai collegato nessuna casella qui. Solo tu potresti aprirne una che colleghi.",
+      "personalCountSelf": "{count, plural, =0 {Non hai caselle personali qui.} one {Hai 1 casella personale. Solo tu puoi aprirla.} other {Hai # caselle personali. Solo tu puoi aprirle.}}"
     },
     "ownership": {
       "title": "Cedi la proprietà",

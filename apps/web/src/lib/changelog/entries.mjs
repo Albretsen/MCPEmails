@@ -44,6 +44,20 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-01',
+    kind: 'added',
+    title: 'See who can reach each mailbox, and hand over a workspace',
+    body:
+      "The Members page now shows which company mailboxes each person can read or send from, and who can use each mailbox. When someone leaves a team, their personal mailboxes go with them to their own workspace, and an owner can make another member the owner.",
+  },
+  {
+    date: '2026-12-01',
+    kind: 'fixed',
+    title: 'Scheduled replies stay in the original thread',
+    body:
+      "A reply scheduled for later now lands in the same conversation as the message it answers, on Gmail and IMAP mailboxes. Before, a scheduled reply arrived as a new thread in the recipient's inbox.",
+  },
+  {
+    date: '2026-12-01',
     kind: 'fixed',
     title: 'IONOS Hosted Exchange mailboxes read reliably',
     body:

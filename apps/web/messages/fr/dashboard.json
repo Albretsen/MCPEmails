@@ -1158,9 +1158,9 @@
     },
     "access": {
       "canSend": "Peut envoyer",
-      "canRead": "Peut lire",
+      "canRead": "Peut lire et rédiger",
       "colReach": "Accès",
-      "reachSummary": "{company, plural, one {# boîte d'entreprise} other {# boîtes d'entreprise}}, {personal, plural, one {# personnelle} other {# personnelles}}",
+      "reachSummary": "{company, plural, one {# boîte d'entreprise} other {# boîtes d'entreprise}}{personal, plural, =0 {} one {, # personnelle} other {, # personnelles}}",
       "reachOfAria": "Ce à quoi {name} a accès",
       "memberTitle": "Ce à quoi {name} a accès",
       "companyHeading": "Boîtes d'entreprise",
@@ -1171,7 +1171,7 @@
       "close": "Fermer",
       "mailboxTitle": "Qui peut utiliser {mailbox}",
       "canSendHeading": "Peut envoyer ({count})",
-      "canReadHeading": "Lecture seule ({count})",
+      "canReadHeading": "Lecture et brouillons seulement ({count})",
       "nobody": "Personne.",
       "companyNote": "Tous les membres de l'espace de travail peuvent utiliser une boîte d'entreprise. Les observateurs peuvent lire et rédiger des brouillons, mais pas envoyer.",
       "companyTitle": "Boîtes d'entreprise",
@@ -1186,7 +1186,8 @@
       "sharedHeading": "Partagé avec vous",
       "noShared": "Rien n'est encore partagé avec vous.",
       "ownHeading": "Vos boîtes personnelles",
-      "noOwn": "Vous n'avez connecté aucune boîte ici. Vous seul pourriez ouvrir celle que vous connectez."
+      "noOwn": "Vous n'avez connecté aucune boîte ici. Vous seul pourriez ouvrir celle que vous connectez.",
+      "personalCountSelf": "{count, plural, =0 {Vous n'avez aucune boîte personnelle ici.} one {Vous avez 1 boîte personnelle. Vous seul pouvez l'ouvrir.} other {Vous avez # boîtes personnelles. Vous seul pouvez les ouvrir.}}"
     },
     "ownership": {
       "title": "Transférer la propriété",
