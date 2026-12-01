@@ -26,6 +26,7 @@ import {
   isAdminConsentState,
   OUTLOOK_SCOPES,
 } from '@/lib/email-providers/outlook-oauth';
+import { connectedInAnotherAccount, CONNECTED_ELSEWHERE_PARAM } from '@/lib/accounts/other-accounts';
 
 // ---------------------------------------------------------------------------
 // Route config
@@ -448,5 +449,10 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
   const { data: onboarding } = await serviceClient.from('workspaces').select('onboarding_client').eq('id', oauthState.workspace_id).maybeSingle();
   const guide = new URL(clientGuidePath(onboarding?.onboarding_client), DASHBOARD_INBOXES);
   guide.searchParams.set('connected', 'outlook');
+  // MCPE-16: also live in an account this person is not a member of (usually
+  // their own second account). The dashboard warns; the connect stands.
+  if (await connectedInAnotherAccount(serviceClient, user.id, tokens.email)) {
+    guide.searchParams.set(CONNECTED_ELSEWHERE_PARAM, '1');
+  }
   return NextResponse.redirect(guide.toString());
 }

@@ -462,6 +462,7 @@ export default async function AuthorizePage({ searchParams }) {
         impersonates:       identity.impersonates,
       }}
       workspaceName={workspace?.display_name ?? ''}
+      accountEmail={user.email ?? ''}
       requestedScopes={scopesWithMeta}
       clientRequestedScopes={clientRequestedScopes}
       clientCannotStepUp={clientCannotStepUp}

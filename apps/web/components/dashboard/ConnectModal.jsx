@@ -2215,6 +2215,7 @@ export function ConnectModal({
         transport,
         savedHost,
         keepOpen,
+        connectedElsewhere: data?.connected_elsewhere === true,
       });
       if (keepOpen) {
         showError(null);

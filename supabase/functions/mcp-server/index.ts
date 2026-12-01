@@ -20490,15 +20490,25 @@ function sendDecidedByHuman(apiKey: ApiKeyRow): boolean {
 // brakes, so a stopped send has counted and queued nothing.
 
 /**
- * A reply that answers its own teammate's reply would otherwise collide with
- * that very reply: the ledger row is written a few seconds after the message's
- * Date. Replies this close after the answered message are not counted.
+ * A reply that answers a teammate's reply (a message FROM this mailbox) would
+ * otherwise collide with that very reply: its ledger row is written a few
+ * seconds after the message's Date. So when the answered message came from the
+ * mailbox itself, replies this close after it are not counted. An answered
+ * customer message gets no grace: a teammate may have replied seconds later.
  */
 const REPLY_COLLISION_GRACE_MS = 2 * 60 * 1000;
 
-function collisionSinceIso(answeredAt: string | null | undefined): string | null {
+function collisionSinceIso(inbox: InboxRow, answeredAt: string | null | undefined, from: string | null | undefined): string | null {
   const ms = answeredAt ? Date.parse(answeredAt) : NaN;
-  return Number.isFinite(ms) ? new Date(ms + REPLY_COLLISION_GRACE_MS).toISOString() : null;
+  if (!Number.isFinite(ms)) return null;
+  const own = new Set([...inboxOwnAddresses(inbox)].map((a) => a.toLowerCase()));
+  const fromOwn = !!from && own.has(from.trim().toLowerCase());
+  return new Date(ms + (fromOwn ? REPLY_COLLISION_GRACE_MS : 0)).toISOString();
+}
+
+/** The bare address of a From header value, or null. */
+function fromAddressOf(value: string | null | undefined): string | null {
+  return value ? parseAddressHeader(value)[0]?.email ?? null : null;
 }
 
 /** The value of one header in a raw header block (unfolded), or null. */
@@ -20521,7 +20531,7 @@ async function replyTargetFacts(
   if (inbox.provider === "gmail") {
     const token = await withFreshGmailToken(inbox);
     const params = new URLSearchParams({ format: "metadata" });
-    for (const h of ["Message-ID", "References"]) params.append("metadataHeaders", h);
+    for (const h of ["Message-ID", "References", "From"]) params.append("metadataHeaders", h);
     const resp = await fetch(
       `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(messageId)}?${params}`,
       { headers: { Authorization: `Bearer ${token}` } },
@@ -20536,23 +20546,28 @@ async function replyTargetFacts(
     const ms = Number(msg.internalDate);
     return {
       key: threadKey({ provider: "gmail", references: header("References"), messageId: header("Message-ID") }),
-      sinceIso: collisionSinceIso(Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString() : null),
+      sinceIso: collisionSinceIso(inbox, Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString() : null, fromAddressOf(header("From"))),
     };
   }
   if (inbox.provider === "outlook") {
     const token = await withFreshOutlookToken(inbox);
     const resp = await graphFetch(
       token,
-      `/me/messages/${encodeURIComponent(messageId)}?$select=conversationId,sentDateTime,receivedDateTime`,
+      `/me/messages/${encodeURIComponent(messageId)}?$select=conversationId,sentDateTime,receivedDateTime,from`,
     );
     if (!resp.ok) {
       await resp.body?.cancel().catch(() => {});
       return null;
     }
-    const msg = (await resp.json()) as { conversationId?: string; sentDateTime?: string; receivedDateTime?: string };
+    const msg = (await resp.json()) as {
+      conversationId?: string;
+      sentDateTime?: string;
+      receivedDateTime?: string;
+      from?: { emailAddress?: { address?: string } };
+    };
     return {
       key: threadKey({ provider: "outlook", conversationId: msg.conversationId ?? null }),
-      sinceIso: collisionSinceIso(msg.receivedDateTime ?? msg.sentDateTime ?? null),
+      sinceIso: collisionSinceIso(inbox, msg.receivedDateTime ?? msg.sentDateTime ?? null, msg.from?.emailAddress?.address ?? null),
     };
   }
   // IMAP: an RFC Message-ID passed as the id names the message itself.
@@ -20565,7 +20580,7 @@ async function replyTargetFacts(
   if (!session) return null;
   try {
     const client = await session.select(imapMailboxForServerFolder(folder));
-    const rows = await client.fetchHeaderFields([uid], ["Message-ID", "References", "Date"]);
+    const rows = await client.fetchHeaderFields([uid], ["Message-ID", "References", "Date", "From"]);
     const block = rows[0]?.headers ?? "";
     if (!block) return null;
     const date = headerValueIn(block, "Date");
@@ -20576,7 +20591,11 @@ async function replyTargetFacts(
         references: headerValueIn(block, "References"),
         messageId: headerValueIn(block, "Message-ID"),
       }),
-      sinceIso: collisionSinceIso(Number.isFinite(dateMs) ? new Date(dateMs).toISOString() : null),
+      sinceIso: collisionSinceIso(
+        inbox,
+        Number.isFinite(dateMs) ? new Date(dateMs).toISOString() : null,
+        fromAddressOf(headerValueIn(block, "From")),
+      ),
     };
   } finally {
     await session.close().catch(() => {});
