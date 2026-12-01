@@ -861,6 +861,7 @@ export class HttpMailApi implements MailApi {
       ...(input.cc?.length ? { cc: emails(input.cc) } : {}),
       ...(input.bcc?.length ? { bcc: emails(input.bcc) } : {}),
       ...(attachments ? { attachments } : {}),
+      ...(input.send_anyway ? { send_anyway: true } : {}),
       idempotency_key,
     });
   }
