@@ -2,6 +2,11 @@ import type { Resend } from 'resend';
 import { createResend } from '@/lib/email/resend';
 import { emailLocale, type EmailLocale } from '@/lib/email/email-locale';
 import { boldValues, transactionalCopy } from '@/lib/email/transactional-copy';
+import {
+  outcomeFromSendAnswer,
+  outcomeFromThrow,
+  type InviteDeliveryOutcome,
+} from '@/lib/workspace/invite-delivery';
 
 /**
  * Thin wrapper around Resend for sending workspace invite emails.
@@ -55,12 +60,21 @@ export interface InviteEmail {
   html: string;
 }
 
+/**
+ * The accept link for a raw token. The invite routes also hand it to the admin
+ * (never to anyone else), so an invite whose email did not go out can be
+ * shared by hand.
+ */
+export function inviteAcceptUrl(rawToken: string): string {
+  return `${APP_URL}/invite/${rawToken}`;
+}
+
 /** Pure: the invite email in the workspace's language. */
 export function buildInviteEmail(params: Omit<SendInviteEmailParams, 'to'>): InviteEmail {
   const { inviterName, workspaceName, role, rawToken } = params;
   const c = transactionalCopy(emailLocale(params.locale));
   const t = c.invite;
-  const acceptUrl = `${APP_URL}/invite/${rawToken}`;
+  const acceptUrl = inviteAcceptUrl(rawToken);
 
   const roleLabel = role === 'admin' ? t.roles.admin : role === 'viewer' ? t.roles.viewer : t.roles.member;
   const subject = t.subject(workspaceName);
@@ -150,21 +164,32 @@ export function buildInviteEmail(params: Omit<SendInviteEmailParams, 'to'>): Inv
   return { subject, text, html };
 }
 
-export async function sendInviteEmail(params: SendInviteEmailParams): Promise<void> {
+/**
+ * Sends the invite and says what happened. Never throws: a refused, skipped
+ * (non-production allowlist) or thrown send comes back as an outcome the
+ * routes store on the invite row and show the admin.
+ */
+export async function sendInviteEmail(params: SendInviteEmailParams): Promise<InviteDeliveryOutcome> {
   const { subject, text, html } = buildInviteEmail(params);
 
-  const resend = getResend();
-  const { error } = await resend.emails.send({
-    from: FROM,
-    to: params.to,
-    // A reply is usually someone stuck, so it goes to the support mailbox.
-    replyTo: 'support@mcpemails.com',
-    subject,
-    html,
-    text,
-  });
-
-  if (error) {
-    throw new Error(`Resend error: ${error.message}`);
+  try {
+    const resend = getResend();
+    const answer = await resend.emails.send({
+      from: FROM,
+      to: params.to,
+      // A reply is usually someone stuck, so it goes to the support mailbox.
+      replyTo: 'support@mcpemails.com',
+      subject,
+      html,
+      text,
+    });
+    const outcome = outcomeFromSendAnswer(answer);
+    if (outcome.status !== 'sent') {
+      console.warn(`[send-invite] invite email ${outcome.status}: ${outcome.error}`);
+    }
+    return outcome;
+  } catch (err) {
+    console.error('[send-invite] invite email threw:', err instanceof Error ? err.message : String(err));
+    return outcomeFromThrow(err);
   }
 }

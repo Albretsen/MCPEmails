@@ -22,6 +22,8 @@ export const AUDIT_EVENT_KINDS = [
   'approval_window_changed',
   'ownership_transferred',
   'fanout_limit_changed',
+  'approval_decided',
+  'slack_approvals_changed',
   'mail_settings_changed',
 ];
 
@@ -46,6 +48,15 @@ export function eventTargetLabel(event, t) {
   }
   if (event?.kind === 'approval_window_changed' && typeof d.from_hours === 'number' && typeof d.to_hours === 'number') {
     return `${d.from_hours} h → ${d.to_hours} h`;
+  }
+  if (event?.kind === 'approval_decided') {
+    const decision = d.decision === 'approve' || d.decision === 'reject' ? t(`security.events.decision.${d.decision}`) : '';
+    const viaKey = typeof d.via === 'string' ? `approvals.review.via.${d.via}` : null;
+    const via = viaKey && t.has(viaKey) ? t(viaKey) : '';
+    return [decision, via].filter(Boolean).join(' · ');
+  }
+  if (event?.kind === 'slack_approvals_changed') {
+    return t(d.connected ? 'security.events.slackConnected' : 'security.events.slackDisconnected');
   }
   if (event?.targetPerson) return personLabel(event.targetPerson, t);
   return typeof event?.target === 'string' ? event.target : '';

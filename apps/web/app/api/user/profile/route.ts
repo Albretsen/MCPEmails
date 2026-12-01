@@ -12,7 +12,7 @@ import { withMailSettingsSchema } from '@/lib/workspace/mail-settings-db';
  * displayName is 1-100 characters and is synced to the Supabase Auth
  * metadata (full_name) so sidebar initials stay consistent. signatureTitle
  * (at most 100) and signaturePhone (at most 40) are what {title} and {phone}
- * become in a company signature (MCPE-15, migration 20261201190000); empty
+ * become in a company signature (MCPE-15, migration 20261201210000); empty
  * clears them. A key left out is not changed; at least one must be given.
  *
  * Security: only the caller's own row is written (eq user.id), on the user's

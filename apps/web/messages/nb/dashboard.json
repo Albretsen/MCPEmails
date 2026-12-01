@@ -167,6 +167,40 @@
     "inboxDesc": "Valgfritt.",
     "connectInbox": "Koble til innboks"
   },
+  "welcome": {
+    "title": "Velkommen til {workspace}",
+    "progress": "{done} av {total} ferdig",
+    "allDone": "Alt klart. AI-appen din kan bruke dine egne innbokser og de som er delt med deg.",
+    "dismiss": "Lukk",
+    "close": "Lukk",
+    "accessTitle": "Se hva som er delt med deg",
+    "accessSummary": "{count, plural, =0 {Ingenting delt ennå} one {# delt innboks} other {# delte innbokser}}",
+    "accessDescSend": "Alle i {workspace} kan bruke disse innboksene. Du kan lese dem og sende fra dem.",
+    "accessDescRead": "Alle i {workspace} kan bruke disse innboksene. Som leser kan du lese dem og skrive utkast.",
+    "accessNone": "Ingenting er delt med deg ennå. Når noen kobler til en innboks for arbeidsområdet, dukker den opp her.",
+    "accessPrivateNote": "Innbokser som folk holder for seg selv vises ikke her, og ingen andre kan åpne en innboks du holder for deg selv.",
+    "accessGotIt": "Skjønner",
+    "mailboxTitle": "Koble til din egen innboks",
+    "mailboxDesc": "Valgfritt. Velg hvem som kan bruke den, og koble til.",
+    "mailboxChoiceLabel": "Hvem kan bruke denne innboksen",
+    "mailboxJustMe": "Bare for meg",
+    "mailboxJustMeDesc": "Bare du og AI-appen din kan åpne den. Eiere og administratorer ser adressen, aldri e-postene.",
+    "mailboxWorkspace": "For arbeidsområdet",
+    "mailboxWorkspaceDesc": "Alle i {workspace} kan lese den, og medlemmer og administratorer kan sende fra den.",
+    "mailboxConnect": "Koble til innboksen min",
+    "mailboxSkip": "Jeg trenger bare de delte innboksene",
+    "mailboxSkipped": "Hoppet over. Du kan koble til din egen innboks når som helst.",
+    "mailboxDone": "Tilkoblet. Du kan endre hvem som kan bruke den her eller på Innbokser-siden.",
+    "mailboxSaveError": "Kunne ikke endre hvem som kan bruke denne innboksen. Prøv igjen.",
+    "aiTitle": "Koble til Claude eller ChatGPT",
+    "aiDesc": "Velg appen din og følg stegene. Når den ber deg godkjenne tilgang, sjekk at den nevner {workspace}.",
+    "aiOtherApps": "Andre apper",
+    "aiFewerApps": "Færre apper",
+    "aiWaitingConnect": "Venter på at AI-appen din kobler til. Dette oppdateres av seg selv.",
+    "aiConnected": "Tilkoblet. Spør den om noe for å se det første kallet komme inn:",
+    "aiStopped": "Sluttet å sjekke. Last inn siden på nytt for å sjekke igjen.",
+    "aiDone": "AI-appen din har gjort sitt første kall. Den når dine egne innbokser og de som er delt med deg, ingenting annet."
+  },
   "overview": {
     "title": "Oversikt",
     "sub": "Sanntidsvisning av tilkoblede innbokser og MCP-trafikk.",
@@ -1124,8 +1158,16 @@
         "ownership_transferred": "Eierskap overført",
         "approval_window_changed": "Godkjenningsvindu endret",
         "fanout_limit_changed": "Grense for mottakerstopp endret",
+        "approval_decided": "Sending avgjort",
+        "slack_approvals_changed": "Slack for godkjenninger endret",
         "mail_settings_changed": "Innstillinger for felles postbokser endret"
-      }
+      },
+      "decision": {
+        "approve": "Godkjent",
+        "reject": "Avvist"
+      },
+      "slackConnected": "Koblet til",
+      "slackDisconnected": "Koblet fra"
     }
   },
   "members": {
@@ -1177,7 +1219,6 @@
     "resendInviteAria": "Send invitasjonen til {email} på nytt",
     "resending": "Sender…",
     "errResendFailed": "Kunne ikke sende invitasjonen på nytt.",
-    "inviteNotDelivered": "E-posten kom ikke fram. Send den på nytt.",
     "roles": {
       "title": "Hva hver rolle kan gjøre",
       "sub": "Ingen, heller ikke eier og administratorer, kan åpne andres personlige postkasser.",
@@ -1231,7 +1272,20 @@
       "confirm": "Gjør {name} til eier",
       "working": "Overfører…",
       "failed": "Kunne ikke overføre eierskapet."
-    }
+    },
+    "inviteEmailFailed": "E-posten ble ikke sendt. Kopier lenken og send den selv, eller prøv Send på nytt.",
+    "inviteEmailSkipped": "E-posten ble ikke sendt: dette testnettstedet sender bare til godkjente adresser. Kopier lenken i stedet.",
+    "inviteEmailBounced": "E-posten kom i retur. Sjekk adressen, eller kopier lenken og send den på en annen måte.",
+    "inviteEmailInvalid": "E-posten ble ikke sendt: adressen ser ugyldig ut. Avbryt denne invitasjonen og inviter riktig adresse.",
+    "inviteSharedByLink": "Delt med lenke. Ingen e-post har den gjeldende lenken.",
+    "copyInviteLink": "Kopier lenke",
+    "copyInviteLinkAria": "Kopier invitasjonslenken for {email}",
+    "copyInviteLinkTitle": "Kopier invitasjonslenken for å sende den selv",
+    "inviteLinkLabel": "Invitasjonslenke for {email}",
+    "inviteLinkCopied": "Invitasjonslenken er kopiert.",
+    "inviteNewLinkCopied": "Ny invitasjonslenke er kopiert. Lenker i tidligere e-poster virker ikke lenger.",
+    "inviteLinkShown": "Kopier invitasjonslenken fra feltet under adressen.",
+    "inviteLinkFailed": "Kunne ikke lage en invitasjonslenke."
   },
   "approvals": {
     "review": {
@@ -1300,7 +1354,9 @@
         "dashboard": "Avgjort i dashbordet",
         "review_page": "Avgjort via gjennomgangslenken",
         "mcp_app": "Avgjort i assistentens gjennomgangskort",
-        "no_approval_rule": "Sendt av en regel uten godkjenning"
+        "no_approval_rule": "Sendt av en regel uten godkjenning",
+        "email": "Avgjort fra godkjenningse-posten",
+        "slack": "Avgjort fra Slack"
       },
       "states": {
         "approvedTitle": "Allerede godkjent",
@@ -1327,7 +1383,8 @@
       "errors": {
         "csrf": "Denne siden har vært åpen for lenge. Last den inn på nytt og bestem deg igjen.",
         "role": "Bare en eier eller administrator av arbeidsområdet kan avgjøre denne utsendingen.",
-        "generic": "Avgjørelsen kunne ikke registreres. Ingenting ble sendt. Prøv igjen."
+        "generic": "Avgjørelsen kunne ikke registreres. Ingenting ble sendt. Prøv igjen.",
+        "link_used": "Denne lenken er allerede brukt eller har utløpt. Åpne sendingen fra Godkjenninger."
       },
       "details": "Detaljer",
       "titleRule": "Videresende denne e-posten?",
@@ -1345,7 +1402,13 @@
         "failedTitle": "Ikke sendt",
         "failedBody": "Sendingen gikk ikke gjennom."
       },
-      "bodyWithheldPrivate": "Denne sendingen kommer fra en annens private innboks, så innholdet er skjult. Du kan fortsatt godkjenne eller avvise den."
+      "bodyWithheldPrivate": "Denne sendingen kommer fra en annens private innboks, så innholdet er skjult. Du kan fortsatt godkjenne eller avvise den.",
+      "link": {
+        "dead": "Denne lenken virker ikke lenger. Åpne sendingen for å avgjøre den.",
+        "intentApprove": "Du valgte Godkjenn. Se over sendingen nedenfor, og trykk Godkjenn for å bekrefte.",
+        "intentReject": "Du valgte Avvis. Se over sendingen nedenfor, og trykk Avvis for å bekrefte.",
+        "openSend": "Åpne sendingen"
+      }
     },
     "mode": {
       "label": "Gjennomgang før sending",
@@ -1536,6 +1599,26 @@
       "invalid": "Skriv inn et heltall fra {min} til {max}.",
       "saveFailed": "Kunne ikke lagre grensen.",
       "readOnly": "Bare en eier eller administrator kan endre dette."
+    },
+    "slack": {
+      "title": "Slack",
+      "sub": "Legg hver tilbakeholdte sending i en Slack-kanal, med knappene Godkjenn og Avvis. Knappene åpner MCPEmails, der en eier eller administrator bekrefter. Sendinger fra private postbokser legges aldri ut.",
+      "loadFailed": "Kunne ikke laste Slack-innstillingen.",
+      "invalid": "Lim inn en URL for en innkommende Slack-webhook. Den begynner med https://hooks.slack.com/services/",
+      "rejected": "Slack godtok ikke en testmelding på den URL-en. Sjekk den og prøv igjen.",
+      "saveFailed": "Kunne ikke lagre Slack-innstillingen. Prøv igjen.",
+      "connectedToast": "Slack er koblet til. En testmelding ble lagt i kanalen.",
+      "disconnectedToast": "Slack er koblet fra.",
+      "connected": "Koblet til:",
+      "disconnect": "Koble fra",
+      "urlLabel": "URL for innkommende Slack-webhook",
+      "connecting": "Kobler til …",
+      "connect": "Koble til",
+      "notConnectedReadOnly": "Ikke koblet til. En eier eller administrator kan koble til Slack.",
+      "howTitle": "Slik får du en webhook-URL",
+      "how1": "Opprett en app på api.slack.com/apps (From scratch) i Slack-arbeidsområdet ditt.",
+      "how2": "Åpne Incoming Webhooks, slå det på og velg Add New Webhook to Workspace. Velg kanalen.",
+      "how3": "Kopier webhook-URL-en og lim den inn her."
     }
   },
   "automations": {

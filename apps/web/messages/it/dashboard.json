@@ -167,6 +167,40 @@
     "inboxDesc": "Facoltativo.",
     "connectInbox": "Collega casella"
   },
+  "welcome": {
+    "title": "Benvenuto in {workspace}",
+    "progress": "{done} di {total} completati",
+    "allDone": "Tutto pronto. La tua app di IA può usare le tue caselle e quelle condivise con te.",
+    "dismiss": "Ignora",
+    "close": "Chiudi",
+    "accessTitle": "Guarda cosa è condiviso con te",
+    "accessSummary": "{count, plural, =0 {Ancora niente di condiviso} one {# casella condivisa} other {# caselle condivise}}",
+    "accessDescSend": "Tutti in {workspace} possono usare queste caselle. Puoi leggerle e inviare da esse.",
+    "accessDescRead": "Tutti in {workspace} possono usare queste caselle. Come lettore puoi leggerle e scrivere bozze.",
+    "accessNone": "Ancora niente è condiviso con te. Quando qualcuno collega una casella per lo spazio di lavoro, compare qui.",
+    "accessPrivateNote": "Le caselle che qualcuno tiene solo per sé non sono elencate qui, e nessun altro può aprire una casella che tieni solo per te.",
+    "accessGotIt": "Ho capito",
+    "mailboxTitle": "Collega la tua casella",
+    "mailboxDesc": "Facoltativo. Scegli chi può usarla, poi collegala.",
+    "mailboxChoiceLabel": "Chi può usare questa casella",
+    "mailboxJustMe": "Solo per me",
+    "mailboxJustMeDesc": "Solo tu e la tua app di IA potete aprirla. Proprietari e amministratori vedono l'indirizzo, mai la posta.",
+    "mailboxWorkspace": "Per lo spazio di lavoro",
+    "mailboxWorkspaceDesc": "Tutti in {workspace} possono leggerla, e membri e amministratori possono inviare da essa.",
+    "mailboxConnect": "Collega la mia casella",
+    "mailboxSkip": "Mi servono solo le caselle condivise",
+    "mailboxSkipped": "Saltato. Puoi collegare la tua casella in qualsiasi momento.",
+    "mailboxDone": "Collegata. Puoi cambiare chi può usarla qui o nella pagina Caselle.",
+    "mailboxSaveError": "Impossibile cambiare chi può usare questa casella. Riprova.",
+    "aiTitle": "Collega Claude o ChatGPT",
+    "aiDesc": "Scegli la tua app e segui i passaggi. Quando chiede di approvare l'accesso, controlla che indichi {workspace}.",
+    "aiOtherApps": "Altre app",
+    "aiFewerApps": "Meno app",
+    "aiWaitingConnect": "In attesa che la tua app di IA si colleghi. Si aggiorna da sola.",
+    "aiConnected": "Collegata. Chiedile qualcosa per vedere arrivare la prima chiamata:",
+    "aiStopped": "Controllo interrotto. Ricarica la pagina per controllare di nuovo.",
+    "aiDone": "La tua app di IA ha fatto la prima chiamata. Raggiunge le tue caselle e quelle condivise con te, nient'altro."
+  },
   "overview": {
     "title": "Panoramica",
     "sub": "Le tue caselle collegate e il traffico MCP in tempo reale.",
@@ -1124,8 +1158,16 @@
         "ownership_transferred": "Proprietà ceduta",
         "approval_window_changed": "Finestra di approvazione modificata",
         "fanout_limit_changed": "Limite di blocco per destinatari modificato",
+        "approval_decided": "Invio deciso",
+        "slack_approvals_changed": "Slack per le approvazioni modificato",
         "mail_settings_changed": "Impostazioni delle caselle dell'azienda modificate"
-      }
+      },
+      "decision": {
+        "approve": "Approvato",
+        "reject": "Rifiutato"
+      },
+      "slackConnected": "Collegato",
+      "slackDisconnected": "Scollegato"
     }
   },
   "members": {
@@ -1177,7 +1219,6 @@
     "resendInviteAria": "Invia di nuovo l'invito a {email}",
     "resending": "Nuovo invio…",
     "errResendFailed": "Impossibile inviare di nuovo l'invito.",
-    "inviteNotDelivered": "Email non recapitata. Inviala di nuovo.",
     "roles": {
       "title": "Cosa può fare ogni ruolo",
       "sub": "Nessuno, nemmeno il proprietario o gli amministratori, può aprire la casella personale di un'altra persona.",
@@ -1231,7 +1272,20 @@
       "confirm": "Rendi {name} proprietario",
       "working": "Cessione in corso…",
       "failed": "Impossibile cedere la proprietà."
-    }
+    },
+    "inviteEmailFailed": "Email non inviata. Copia il link e invialo tu, oppure prova Invia di nuovo.",
+    "inviteEmailSkipped": "Email non inviata: questo sito di test invia solo agli indirizzi autorizzati. Copia invece il link.",
+    "inviteEmailBounced": "L'email è tornata indietro. Controlla l'indirizzo, oppure copia il link e invialo in un altro modo.",
+    "inviteEmailInvalid": "Email non inviata: l'indirizzo non sembra valido. Annulla questo invito e invita l'indirizzo giusto.",
+    "inviteSharedByLink": "Condiviso tramite link. Nessuna email contiene il link attuale.",
+    "copyInviteLink": "Copia link",
+    "copyInviteLinkAria": "Copia il link di invito per {email}",
+    "copyInviteLinkTitle": "Copia il link di invito per inviarlo tu",
+    "inviteLinkLabel": "Link di invito per {email}",
+    "inviteLinkCopied": "Link di invito copiato.",
+    "inviteNewLinkCopied": "Nuovo link di invito copiato. I link nelle email precedenti non funzionano più.",
+    "inviteLinkShown": "Copia il link di invito dal campo sotto l'indirizzo.",
+    "inviteLinkFailed": "Impossibile creare un link di invito."
   },
   "approvals": {
     "review": {
@@ -1300,7 +1354,9 @@
         "dashboard": "Decisione presa nella dashboard",
         "review_page": "Decisione presa dal link di revisione",
         "mcp_app": "Decisione presa nella scheda di revisione dell'assistente",
-        "no_approval_rule": "Inviata da una regola senza approvazione"
+        "no_approval_rule": "Inviata da una regola senza approvazione",
+        "email": "Deciso dall'email di approvazione",
+        "slack": "Deciso da Slack"
       },
       "states": {
         "approvedTitle": "Già approvata",
@@ -1327,7 +1383,8 @@
       "errors": {
         "csrf": "Questa pagina è rimasta aperta troppo a lungo. Ricaricala e decidi di nuovo.",
         "role": "Solo un proprietario o un amministratore del workspace può decidere su questo invio.",
-        "generic": "Non è stato possibile registrare la decisione. Non è stato inviato nulla. Riprova."
+        "generic": "Non è stato possibile registrare la decisione. Non è stato inviato nulla. Riprova.",
+        "link_used": "Questo link è già stato usato o è scaduto. Apri l'invio da Approvazioni."
       },
       "details": "Dettagli",
       "titleRule": "Inoltrare questa email?",
@@ -1345,7 +1402,13 @@
         "failedTitle": "Non inviata",
         "failedBody": "L'invio non è andato a buon fine."
       },
-      "bodyWithheldPrivate": "Questo invio parte dalla casella privata di un'altra persona, quindi il contenuto è nascosto. Puoi comunque approvarlo o rifiutarlo."
+      "bodyWithheldPrivate": "Questo invio parte dalla casella privata di un'altra persona, quindi il contenuto è nascosto. Puoi comunque approvarlo o rifiutarlo.",
+      "link": {
+        "dead": "Questo link non funziona più. Apri l'invio per decidere.",
+        "intentApprove": "Hai scelto Approva. Controlla l'invio qui sotto, poi premi Approva per confermare.",
+        "intentReject": "Hai scelto Rifiuta. Controlla l'invio qui sotto, poi premi Rifiuta per confermare.",
+        "openSend": "Apri l'invio"
+      }
     },
     "mode": {
       "label": "Revisione prima dell'invio",
@@ -1536,6 +1599,26 @@
       "invalid": "Inserisci un numero intero da {min} a {max}.",
       "saveFailed": "Impossibile salvare il limite.",
       "readOnly": "Solo un proprietario o un amministratore può modificarlo."
+    },
+    "slack": {
+      "title": "Slack",
+      "sub": "Pubblica ogni invio trattenuto in un canale Slack, con i pulsanti Approva e Rifiuta. I pulsanti aprono MCPEmails, dove un proprietario o un amministratore conferma. Gli invii dalle caselle private non vengono mai pubblicati.",
+      "loadFailed": "Impossibile caricare l'impostazione Slack.",
+      "invalid": "Incolla l'URL di un webhook in entrata di Slack. Inizia con https://hooks.slack.com/services/",
+      "rejected": "Slack non ha accettato un messaggio di prova su quell'URL. Controllalo e riprova.",
+      "saveFailed": "Impossibile salvare l'impostazione Slack. Riprova.",
+      "connectedToast": "Slack è collegato. Un messaggio di prova è stato pubblicato nel canale.",
+      "disconnectedToast": "Slack è scollegato.",
+      "connected": "Collegato:",
+      "disconnect": "Scollega",
+      "urlLabel": "URL del webhook in entrata di Slack",
+      "connecting": "Collegamento…",
+      "connect": "Collega",
+      "notConnectedReadOnly": "Non collegato. Un proprietario o un amministratore può collegare Slack.",
+      "howTitle": "Come ottenere un URL webhook",
+      "how1": "In Slack, crea un'app su api.slack.com/apps (From scratch) nel tuo workspace.",
+      "how2": "Apri Incoming Webhooks, attivalo e scegli Add New Webhook to Workspace. Scegli il canale.",
+      "how3": "Copia l'URL del webhook e incollalo qui."
     }
   },
   "automations": {

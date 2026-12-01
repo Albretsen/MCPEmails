@@ -1,6 +1,6 @@
 -- ============================================================
 -- MCPEmails - workspace AI instructions and the company signature
--- 20261201190000_workspace_instructions_and_company_signature
+-- 20261201210000_workspace_instructions_and_company_signature
 -- ============================================================
 --
 -- WHAT THIS ADDS
@@ -132,22 +132,27 @@ COMMENT ON COLUMN public.users.signature_phone IS
   'Phone number for the company signature ({phone}). Set by the user in Settings > Profile.';
 
 -- ------------------------------------------------------------
--- 4. Audit: changes to these settings show in the Security view
+-- 4. Audit: changes to these settings show in the Security view.
+--    Built from the live constraint so a kind another migration added is kept
+--    whatever order the two land in (as 20261201190000_approval_request_links).
 -- ------------------------------------------------------------
-ALTER TABLE public.workspace_audit_events
-  DROP CONSTRAINT IF EXISTS workspace_audit_events_kind_check;
-ALTER TABLE public.workspace_audit_events
-  ADD CONSTRAINT workspace_audit_events_kind_check CHECK (kind IN (
-    'invite_sent',
-    'invite_cancelled',
-    'invite_accepted',
-    'member_removed',
-    'member_left',
-    'role_changed',
-    'inbox_visibility_changed',
-    'recipient_rule_changed',
-    'approval_window_changed',
-    'ownership_transferred',
-    'fanout_limit_changed',
-    'mail_settings_changed'
-  ));
+DO $$
+DECLARE
+  v_values text[];
+BEGIN
+  SELECT array_agg(DISTINCT v ORDER BY v) INTO v_values
+  FROM (
+    SELECT (regexp_matches(pg_get_constraintdef(c.oid), '''([a-z_]+)''', 'g'))[1] AS v
+    FROM   pg_constraint c
+    WHERE  c.conrelid = 'public.workspace_audit_events'::regclass
+      AND  c.conname = 'workspace_audit_events_kind_check'
+    UNION
+    SELECT 'mail_settings_changed'
+  ) s;
+  ALTER TABLE public.workspace_audit_events DROP CONSTRAINT IF EXISTS workspace_audit_events_kind_check;
+  EXECUTE format(
+    'ALTER TABLE public.workspace_audit_events ADD CONSTRAINT workspace_audit_events_kind_check CHECK (kind = ANY (%L::text[]))',
+    v_values
+  );
+END
+$$;

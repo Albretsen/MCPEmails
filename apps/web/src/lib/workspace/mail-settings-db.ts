@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database.types';
 
 // ---------------------------------------------------------------------------
-// TYPING. Migration 20261201190000_workspace_instructions_and_company_signature
+// TYPING. Migration 20261201210000_workspace_instructions_and_company_signature
 // adds public.workspace_mail_settings, users.signature_title/signature_phone
 // and inboxes.workspace_instructions_opt_in. `npm run gen:types` reads the
 // linked production project, which does not have them until the migration is

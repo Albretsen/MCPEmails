@@ -110,13 +110,14 @@
     "inboxAlertMany": "{count} boîtes doivent être reconnectées. Leur connexion ne fonctionne plus : votre application d'IA ne peut plus les utiliser.",
     "inboxAlertReconnect": "Reconnecter",
     "inboxAlertOpenInboxes": "Ouvrir les boîtes",
-    "inviteSentNotDelivered": "Invitation créée pour {email}, mais l'e-mail n'a pas pu être envoyé. Utilisez Renvoyer sur l'invitation en attente.",
     "inviteResent": "Invitation renvoyée à {email}.",
     "inviteResendFailed": "Impossible de renvoyer l'invitation.",
     "workspaceLeaveFailed": "Impossible de quitter l'espace de travail.",
     "insufficientRole": "Vous n'avez pas l'autorisation de connecter une boîte mail dans cet espace de travail.",
     "ownershipTransferFailed": "Impossible de transférer la propriété.",
-    "memberRemovedWithMailboxes": "Membre retiré. {count, plural, one {Sa boîte personnelle est partie} other {Ses # boîtes personnelles sont parties}} avec cette personne."
+    "memberRemovedWithMailboxes": "Membre retiré. {count, plural, one {Sa boîte personnelle est partie} other {Ses # boîtes personnelles sont parties}} avec cette personne.",
+    "inviteNotEmailed": "Invitation créée pour {email}, mais l'e-mail n'a pas été envoyé. L'invitation en attente indique pourquoi et contient le lien à copier.",
+    "inviteLinkFailed": "Impossible de créer un lien d'invitation."
   },
   "sidebar": {
     "planSuffix": "formule {plan}",

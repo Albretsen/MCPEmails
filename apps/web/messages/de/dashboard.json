@@ -167,6 +167,40 @@
     "inboxDesc": "Optional.",
     "connectInbox": "Postfach verbinden"
   },
+  "welcome": {
+    "title": "Willkommen bei {workspace}",
+    "progress": "{done} von {total} erledigt",
+    "allDone": "Alles bereit. Deine KI-App kann deine eigenen Postfächer und die mit dir geteilten nutzen.",
+    "dismiss": "Ausblenden",
+    "close": "Schließen",
+    "accessTitle": "Sieh dir an, was mit dir geteilt ist",
+    "accessSummary": "{count, plural, =0 {Noch nichts geteilt} one {# geteiltes Postfach} other {# geteilte Postfächer}}",
+    "accessDescSend": "Alle in {workspace} können diese Postfächer nutzen. Du kannst sie lesen und von ihnen senden.",
+    "accessDescRead": "Alle in {workspace} können diese Postfächer nutzen. Als Betrachter kannst du sie lesen und Entwürfe schreiben.",
+    "accessNone": "Noch ist nichts mit dir geteilt. Sobald jemand ein Postfach für den Workspace verbindet, erscheint es hier.",
+    "accessPrivateNote": "Postfächer, die jemand nur für sich behält, stehen nicht hier, und niemand sonst kann eines öffnen, das du nur für dich behältst.",
+    "accessGotIt": "Verstanden",
+    "mailboxTitle": "Eigenes Postfach verbinden",
+    "mailboxDesc": "Optional. Wähle, wer es nutzen darf, und verbinde es.",
+    "mailboxChoiceLabel": "Wer dieses Postfach nutzen darf",
+    "mailboxJustMe": "Nur für mich",
+    "mailboxJustMeDesc": "Nur du und deine KI-App können es öffnen. Inhaber und Admins sehen die Adresse, nie die E-Mails.",
+    "mailboxWorkspace": "Für den Workspace",
+    "mailboxWorkspaceDesc": "Alle in {workspace} können es lesen, und Mitglieder und Admins können davon senden.",
+    "mailboxConnect": "Mein Postfach verbinden",
+    "mailboxSkip": "Ich brauche nur die geteilten Postfächer",
+    "mailboxSkipped": "Übersprungen. Du kannst dein eigenes Postfach jederzeit verbinden.",
+    "mailboxDone": "Verbunden. Wer es nutzen darf, kannst du hier oder auf der Seite Postfächer ändern.",
+    "mailboxSaveError": "Konnte nicht ändern, wer dieses Postfach nutzen darf. Versuch es noch einmal.",
+    "aiTitle": "Claude oder ChatGPT verbinden",
+    "aiDesc": "Wähle deine App und folge den Schritten. Wenn sie dich um Zugriff bittet, prüfe, dass dort {workspace} steht.",
+    "aiOtherApps": "Weitere Apps",
+    "aiFewerApps": "Weniger Apps",
+    "aiWaitingConnect": "Warte darauf, dass sich deine KI-App verbindet. Das aktualisiert sich von selbst.",
+    "aiConnected": "Verbunden. Frag sie etwas, um den ersten Aufruf ankommen zu sehen:",
+    "aiStopped": "Prüfung beendet. Lade die Seite neu, um erneut zu prüfen.",
+    "aiDone": "Deine KI-App hat ihren ersten Aufruf gemacht. Sie erreicht deine eigenen Postfächer und die mit dir geteilten, sonst nichts."
+  },
   "overview": {
     "title": "Übersicht",
     "sub": "Echtzeitansicht Ihrer verbundenen Postfächer und Ihres MCP-Traffics.",
@@ -1124,8 +1158,16 @@
         "ownership_transferred": "Inhaberschaft übergeben",
         "approval_window_changed": "Freigabefrist geändert",
         "fanout_limit_changed": "Empfängerlimit für Sperre geändert",
+        "approval_decided": "Versand entschieden",
+        "slack_approvals_changed": "Slack für Freigaben geändert",
         "mail_settings_changed": "Einstellungen der Firmenpostfächer geändert"
-      }
+      },
+      "decision": {
+        "approve": "Freigegeben",
+        "reject": "Abgelehnt"
+      },
+      "slackConnected": "Verbunden",
+      "slackDisconnected": "Getrennt"
     }
   },
   "members": {
@@ -1177,7 +1219,6 @@
     "resendInviteAria": "Einladung an {email} erneut senden",
     "resending": "Wird erneut gesendet…",
     "errResendFailed": "Einladung konnte nicht erneut gesendet werden.",
-    "inviteNotDelivered": "E-Mail nicht zugestellt. Erneut senden.",
     "roles": {
       "title": "Was jede Rolle darf",
       "sub": "Niemand, auch nicht Inhaber und Admins, kann das persönliche Postfach einer anderen Person öffnen.",
@@ -1231,7 +1272,20 @@
       "confirm": "{name} zum Inhaber machen",
       "working": "Wird übergeben…",
       "failed": "Inhaberschaft konnte nicht übergeben werden."
-    }
+    },
+    "inviteEmailFailed": "E-Mail nicht gesendet. Kopieren Sie den Link und senden Sie ihn selbst, oder versuchen Sie Erneut senden.",
+    "inviteEmailSkipped": "E-Mail nicht gesendet: Diese Testseite sendet nur an freigegebene Adressen. Kopieren Sie stattdessen den Link.",
+    "inviteEmailBounced": "E-Mail kam zurück. Prüfen Sie die Adresse, oder kopieren Sie den Link und senden Sie ihn auf anderem Weg.",
+    "inviteEmailInvalid": "E-Mail nicht gesendet: Die Adresse scheint ungültig. Brechen Sie diese Einladung ab und laden Sie die richtige Adresse ein.",
+    "inviteSharedByLink": "Per Link geteilt. Keine E-Mail enthält den aktuellen Link.",
+    "copyInviteLink": "Link kopieren",
+    "copyInviteLinkAria": "Einladungslink für {email} kopieren",
+    "copyInviteLinkTitle": "Einladungslink kopieren, um ihn selbst zu senden",
+    "inviteLinkLabel": "Einladungslink für {email}",
+    "inviteLinkCopied": "Einladungslink kopiert.",
+    "inviteNewLinkCopied": "Neuer Einladungslink kopiert. Links in früheren E-Mails funktionieren nicht mehr.",
+    "inviteLinkShown": "Kopieren Sie den Einladungslink aus dem Feld unter der Adresse.",
+    "inviteLinkFailed": "Einladungslink konnte nicht erstellt werden."
   },
   "approvals": {
     "review": {
@@ -1300,7 +1354,9 @@
         "dashboard": "Im Dashboard entschieden",
         "review_page": "Über den Prüflink entschieden",
         "mcp_app": "In der Prüfkarte des Assistenten entschieden",
-        "no_approval_rule": "Von einer Regel ohne Freigabe gesendet"
+        "no_approval_rule": "Von einer Regel ohne Freigabe gesendet",
+        "email": "Aus der Freigabe-E-Mail entschieden",
+        "slack": "Aus Slack entschieden"
       },
       "states": {
         "approvedTitle": "Bereits freigegeben",
@@ -1327,7 +1383,8 @@
       "errors": {
         "csrf": "Diese Seite war zu lange geöffnet. Laden Sie sie neu und entscheiden Sie erneut.",
         "role": "Nur ein Inhaber oder Admin des Workspace kann über diese Sendung entscheiden.",
-        "generic": "Diese Entscheidung konnte nicht gespeichert werden. Es wurde nichts gesendet. Bitte versuchen Sie es erneut."
+        "generic": "Diese Entscheidung konnte nicht gespeichert werden. Es wurde nichts gesendet. Bitte versuchen Sie es erneut.",
+        "link_used": "Dieser Link wurde schon benutzt oder ist abgelaufen. Öffne den Versand unter Freigaben."
       },
       "details": "Details",
       "titleRule": "Diese E-Mail weiterleiten?",
@@ -1345,7 +1402,13 @@
         "failedTitle": "Nicht gesendet",
         "failedBody": "Der Versand ist nicht durchgegangen."
       },
-      "bodyWithheldPrivate": "Dieser Versand stammt aus dem privaten Postfach einer anderen Person, daher ist der Inhalt ausgeblendet. Sie können ihn trotzdem freigeben oder ablehnen."
+      "bodyWithheldPrivate": "Dieser Versand stammt aus dem privaten Postfach einer anderen Person, daher ist der Inhalt ausgeblendet. Sie können ihn trotzdem freigeben oder ablehnen.",
+      "link": {
+        "dead": "Dieser Link funktioniert nicht mehr. Öffne den Versand, um ihn zu entscheiden.",
+        "intentApprove": "Du hast Freigeben gewählt. Prüfe den Versand unten und drücke zur Bestätigung Freigeben.",
+        "intentReject": "Du hast Ablehnen gewählt. Prüfe den Versand unten und drücke zur Bestätigung Ablehnen.",
+        "openSend": "Versand öffnen"
+      }
     },
     "mode": {
       "label": "Vor dem Senden prüfen",
@@ -1536,6 +1599,26 @@
       "invalid": "Geben Sie eine ganze Zahl von {min} bis {max} ein.",
       "saveFailed": "Das Limit konnte nicht gespeichert werden.",
       "readOnly": "Nur Inhaber oder Admins können das ändern."
+    },
+    "slack": {
+      "title": "Slack",
+      "sub": "Jeden zurückgehaltenen Versand in einem Slack-Kanal posten, mit den Schaltflächen Freigeben und Ablehnen. Die Schaltflächen öffnen MCPEmails, wo ein Inhaber oder Admin bestätigt. Sendungen aus privaten Postfächern werden nie gepostet.",
+      "loadFailed": "Die Slack-Einstellung konnte nicht geladen werden.",
+      "invalid": "Füge die URL eines eingehenden Slack-Webhooks ein. Sie beginnt mit https://hooks.slack.com/services/",
+      "rejected": "Slack hat unter dieser URL keine Testnachricht angenommen. Prüfe sie und versuche es erneut.",
+      "saveFailed": "Die Slack-Einstellung konnte nicht gespeichert werden. Versuche es erneut.",
+      "connectedToast": "Slack ist verbunden. Eine Testnachricht wurde im Kanal gepostet.",
+      "disconnectedToast": "Slack ist getrennt.",
+      "connected": "Verbunden:",
+      "disconnect": "Trennen",
+      "urlLabel": "URL des eingehenden Slack-Webhooks",
+      "connecting": "Verbinde …",
+      "connect": "Verbinden",
+      "notConnectedReadOnly": "Nicht verbunden. Ein Inhaber oder Admin kann Slack verbinden.",
+      "howTitle": "So bekommst du eine Webhook-URL",
+      "how1": "Erstelle in Slack unter api.slack.com/apps eine App (From scratch) in deinem Workspace.",
+      "how2": "Öffne Incoming Webhooks, schalte es ein und wähle Add New Webhook to Workspace. Wähle den Kanal.",
+      "how3": "Kopiere die Webhook-URL und füge sie hier ein."
     }
   },
   "automations": {

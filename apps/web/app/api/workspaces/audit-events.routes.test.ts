@@ -39,6 +39,8 @@ let deleteCount = 1;
 let events: Array<Record<string, unknown>> = [];
 let rpcResult: { data: unknown; error: { message: string } | null } = { data: null, error: null };
 let inboxRow: Record<string, unknown> | null = null;
+let inviteUpdates: Array<Record<string, unknown>> = [];
+let sendOutcome: Record<string, unknown> = { status: 'sent', error: null, messageId: 'msg_test' };
 
 const realNextServer = await import('next/server');
 nodeMock.module('next/server', {
@@ -94,7 +96,11 @@ function fake(kind: 'user' | 'service') {
         gt: chain,
         ilike: chain,
         limit: chain,
-        update: () => { op = 'update'; return b; },
+        update: (values?: Record<string, unknown>) => {
+          op = 'update';
+          if (table === 'workspace_invites' && values) inviteUpdates.push(values);
+          return b;
+        },
         delete: () => { op = 'delete'; return b; },
         insert: () => { op = 'insert'; return b; },
         single: terminal,
@@ -144,7 +150,7 @@ nodeMock.module('@/lib/stripe/mailbox-addon', {
   namedExports: { syncMailboxAddonForWorkspace: async () => ({ status: 'unchanged' }) },
 });
 let emailsSent = 0;
-nodeMock.module('@/lib/email/send-invite', { namedExports: { sendInviteEmail: async () => { emailsSent++; } } });
+nodeMock.module('@/lib/email/send-invite', { namedExports: { sendInviteEmail: async () => { emailsSent++; return sendOutcome; }, inviteAcceptUrl: (t: string) => `https://example.test/invite/${t}` } });
 
 const members = await import('./members/[userId]/route.ts');
 const leave = await import('./[id]/leave/route.ts');
@@ -165,6 +171,8 @@ function reset(opts: { caller?: string | null; target?: string; fail?: boolean; 
   rpcResult = { data: [{ workspace_id: WS, workspace_slug: 'team', role: 'member' }], error: null };
   inboxRow = { id: INBOX, workspace_id: WS, owner_user_id: CALLER, visibility: 'private', email_address: 'me@example.test' };
   emailsSent = 0;
+  inviteUpdates = [];
+  sendOutcome = { status: 'sent', error: null, messageId: 'msg_test' };
 }
 
 const req = (url: string, init?: { method: string; body?: string; headers?: Record<string, string> }) =>
@@ -187,6 +195,62 @@ test('invite sent: who sent it, to which address, with what role', async () => {
   assert.equal(res.status, 201);
   assert.equal(emailsSent, 1);
   assert.deepEqual(events, [{ workspaceId: WS, actorUserId: CALLER, kind: 'invite_sent', target: 'new@example.test', details: { role: 'admin' } }]);
+});
+
+test('MCPE-8: an allowlist-skipped invite email is reported and stored as not delivered, with the link', async () => {
+  reset();
+  sendOutcome = { status: 'skipped', error: 'not_allowlisted', messageId: null };
+  const res = await quiet(() => invite.POST(req('/api/workspaces/invite', json('POST', { workspaceId: WS, email: 'x@example.test', role: 'member' }))));
+  assert.equal(res.status, 201);
+  const body = await res.json();
+  assert.equal(body.emailDelivered, false);
+  assert.equal(body.emailStatus, 'skipped');
+  assert.equal(body.emailError, 'not_allowlisted');
+  assert.match(body.inviteUrl, /^https:\/\/example\.test\/invite\/[0-9a-f]{64}$/);
+  assert.equal(inviteUpdates.length, 1);
+  assert.equal(inviteUpdates[0].email_status, 'skipped');
+  assert.equal(inviteUpdates[0].email_error, 'not_allowlisted');
+});
+
+test('MCPE-8: a sent invite stores sent with the Resend id', async () => {
+  reset();
+  const res = await quiet(() => invite.POST(req('/api/workspaces/invite', json('POST', { workspaceId: WS, email: 'x@example.test', role: 'member' }))));
+  const body = await res.json();
+  assert.equal(body.emailDelivered, true);
+  assert.equal(inviteUpdates[0].email_status, 'sent');
+  assert.equal(inviteUpdates[0].email_message_id, 'msg_test');
+});
+
+test('MCPE-8: a failed resend answers 502 with the new link and stores the failure', async () => {
+  reset();
+  sendOutcome = { status: 'failed', error: 'provider_error', messageId: null };
+  const res = await quiet(() => resend.POST(req(`/api/workspaces/invite-resend/${INVITE}`, json('POST', { workspaceId: WS })), { params: Promise.resolve({ id: INVITE }) }));
+  assert.equal(res.status, 502);
+  const body = await res.json();
+  assert.equal(body.error_code, 'invite_email_failed');
+  assert.equal(body.emailStatus, 'failed');
+  assert.ok(body.inviteUrl);
+  assert.equal(inviteUpdates.at(-1)!.email_status, 'failed');
+});
+
+test('MCPE-8: copy link (sendEmail false) rotates the token, sends nothing, marks the row as shared by link', async () => {
+  reset();
+  const res = await quiet(() => resend.POST(req(`/api/workspaces/invite-resend/${INVITE}`, json('POST', { workspaceId: WS, sendEmail: false })), { params: Promise.resolve({ id: INVITE }) }));
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(emailsSent, 0);
+  assert.equal(body.emailStatus, 'link');
+  assert.match(body.inviteUrl, /\/invite\/[0-9a-f]{64}$/);
+  assert.equal(inviteUpdates.length, 1);
+  assert.equal(inviteUpdates[0].email_status, 'link');
+  assert.ok(inviteUpdates[0].token_hash);
+  assert.deepEqual(events[0].details, { role: 'admin', resend: true, link: true });
+});
+
+test('MCPE-8: sendEmail must be a boolean', async () => {
+  reset();
+  const res = await resend.POST(req(`/api/workspaces/invite-resend/${INVITE}`, json('POST', { workspaceId: WS, sendEmail: 'no' })), { params: Promise.resolve({ id: INVITE }) });
+  assert.equal(res.status, 400);
 });
 
 test('invite refused for a member: no event', async () => {

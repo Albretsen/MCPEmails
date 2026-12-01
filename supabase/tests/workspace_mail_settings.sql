@@ -1,6 +1,6 @@
 -- ============================================================
 -- Workspace AI instructions and company signature
--- (20261201190000_workspace_instructions_and_company_signature.sql)
+-- (20261201210000_workspace_instructions_and_company_signature.sql)
 -- ============================================================
 -- Proves:
 --   1. Every member of the workspace reads its row; an outsider reads nothing.

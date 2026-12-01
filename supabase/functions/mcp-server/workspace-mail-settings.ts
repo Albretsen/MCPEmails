@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Workspace AI instructions (MCPE-13) and the company signature (MCPE-15):
 // the rules. Stored in public.workspace_mail_settings
-// (migration 20261201190000), set by a workspace owner or admin.
+// (migration 20261201210000), set by a workspace owner or admin.
 //
 // WHERE THEY APPLY
 //   Company-wide mailboxes (inboxes.visibility = 'company'), for every member,

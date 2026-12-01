@@ -18,7 +18,7 @@ import {
 /**
  * /api/workspaces/[id]/mail-settings: workspace AI instructions (MCPE-13) and
  * the company signature (MCPE-15), in public.workspace_mail_settings
- * (migration 20261201190000). Settings > Workspace > Company mailboxes.
+ * (migration 20261201210000). Settings > Workspace > Company mailboxes.
  *
  *   GET  any member: { instructions, signature, canEdit, available, max_chars }
  *        signature   the template as written (HTML or plain text), or null
