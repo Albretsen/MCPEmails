@@ -32,7 +32,7 @@ INSERT INTO public.users (id, email, display_name) VALUES
   ('c0110000-0000-0000-0000-0000000000a1', 'collide-a@rls-test.invalid', 'Ola'),
   ('c0110000-0000-0000-0000-0000000000b1', 'collide-b@rls-test.invalid', 'Kari'),
   ('c0110000-0000-0000-0000-0000000000c1', 'collide-c@rls-test.invalid', 'Solo')
-ON CONFLICT DO NOTHING;
+ON CONFLICT (id) DO UPDATE SET display_name = EXCLUDED.display_name;
 
 INSERT INTO public.workspaces (id, slug, display_name, owner_id, plan) VALUES
   ('c011aaaa-0000-0000-0000-00000000000a', 'collide-ws-team', 'Team', 'c0110000-0000-0000-0000-0000000000a1', 'pro'),
