@@ -95,11 +95,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   // ── CSRF token validation ─────────────────────────────────────────────────
   if (!csrf_token || typeof csrf_token !== 'string') {
-    return NextResponse.json({ error: 'Missing CSRF token.' }, { status: 403 });
+    return NextResponse.json({ error: 'Missing CSRF token.', code: 'consent_expired' }, { status: 403 });
   }
   const csrfValid = await validateCsrfToken(csrf_token, user.id);
   if (!csrfValid) {
-    return NextResponse.json({ error: 'Invalid or expired CSRF token.' }, { status: 403 });
+    // `consent_expired` tells the consent page to offer a reload: the token is
+    // expired or already spent, so resubmitting the same page can never pass.
+    return NextResponse.json({ error: 'Invalid or expired CSRF token.', code: 'consent_expired' }, { status: 403 });
   }
 
   // ── Required field validation ─────────────────────────────────────────────

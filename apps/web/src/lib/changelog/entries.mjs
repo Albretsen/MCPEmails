@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-01',
+    kind: 'fixed',
+    title: 'Connecting an AI app works after time on the approval screen',
+    body:
+      "The screen where you allow ChatGPT, Claude or another app to use your mailboxes now stays valid for an hour, and Try again reloads it. Before, allowing access more than 10 minutes after the screen opened failed every time.",
+  },
+  {
+    date: '2026-12-01',
     kind: 'added',
     title: 'See who can reach each mailbox, and hand over a workspace',
     body:
