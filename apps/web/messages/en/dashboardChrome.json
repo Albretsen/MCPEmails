@@ -110,13 +110,14 @@
     "inboxAlertMany": "{count} inboxes need to be reconnected. Their sign-in stopped working, so your AI app cannot use them.",
     "inboxAlertReconnect": "Reconnect",
     "inboxAlertOpenInboxes": "Open Inboxes",
-    "inviteSentNotDelivered": "Invite created for {email}, but the email could not be sent. Use Resend on the pending invite.",
     "inviteResent": "Invite resent to {email}.",
     "inviteResendFailed": "Failed to resend the invite.",
     "workspaceLeaveFailed": "Failed to leave the workspace.",
     "insufficientRole": "You do not have permission to connect an inbox in this workspace.",
     "ownershipTransferFailed": "Failed to hand over ownership.",
-    "memberRemovedWithMailboxes": "Member removed. {count, plural, one {Their personal mailbox went} other {Their # personal mailboxes went}} with them."
+    "memberRemovedWithMailboxes": "Member removed. {count, plural, one {Their personal mailbox went} other {Their # personal mailboxes went}} with them.",
+    "inviteNotEmailed": "Invite created for {email}, but the email was not sent. The pending invite says why and has the link to copy.",
+    "inviteLinkFailed": "Could not create an invite link."
   },
   "sidebar": {
     "planSuffix": "{plan} plan",

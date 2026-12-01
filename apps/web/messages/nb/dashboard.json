@@ -1147,7 +1147,6 @@
     "resendInviteAria": "Send invitasjonen til {email} på nytt",
     "resending": "Sender…",
     "errResendFailed": "Kunne ikke sende invitasjonen på nytt.",
-    "inviteNotDelivered": "E-posten kom ikke fram. Send den på nytt.",
     "roles": {
       "title": "Hva hver rolle kan gjøre",
       "sub": "Ingen, heller ikke eier og administratorer, kan åpne andres personlige postkasser.",
@@ -1201,7 +1200,20 @@
       "confirm": "Gjør {name} til eier",
       "working": "Overfører…",
       "failed": "Kunne ikke overføre eierskapet."
-    }
+    },
+    "inviteEmailFailed": "E-posten ble ikke sendt. Kopier lenken og send den selv, eller prøv Send på nytt.",
+    "inviteEmailSkipped": "E-posten ble ikke sendt: dette testnettstedet sender bare til godkjente adresser. Kopier lenken i stedet.",
+    "inviteEmailBounced": "E-posten kom i retur. Sjekk adressen, eller kopier lenken og send den på en annen måte.",
+    "inviteEmailInvalid": "E-posten ble ikke sendt: adressen ser ugyldig ut. Avbryt denne invitasjonen og inviter riktig adresse.",
+    "inviteSharedByLink": "Delt med lenke. Ingen e-post har den gjeldende lenken.",
+    "copyInviteLink": "Kopier lenke",
+    "copyInviteLinkAria": "Kopier invitasjonslenken for {email}",
+    "copyInviteLinkTitle": "Kopier invitasjonslenken for å sende den selv",
+    "inviteLinkLabel": "Invitasjonslenke for {email}",
+    "inviteLinkCopied": "Invitasjonslenken er kopiert.",
+    "inviteNewLinkCopied": "Ny invitasjonslenke er kopiert. Lenker i tidligere e-poster virker ikke lenger.",
+    "inviteLinkShown": "Kopier invitasjonslenken fra feltet under adressen.",
+    "inviteLinkFailed": "Kunne ikke lage en invitasjonslenke."
   },
   "approvals": {
     "review": {

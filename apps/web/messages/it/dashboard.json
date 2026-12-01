@@ -1147,7 +1147,6 @@
     "resendInviteAria": "Invia di nuovo l'invito a {email}",
     "resending": "Nuovo invio…",
     "errResendFailed": "Impossibile inviare di nuovo l'invito.",
-    "inviteNotDelivered": "Email non recapitata. Inviala di nuovo.",
     "roles": {
       "title": "Cosa può fare ogni ruolo",
       "sub": "Nessuno, nemmeno il proprietario o gli amministratori, può aprire la casella personale di un'altra persona.",
@@ -1201,7 +1200,20 @@
       "confirm": "Rendi {name} proprietario",
       "working": "Cessione in corso…",
       "failed": "Impossibile cedere la proprietà."
-    }
+    },
+    "inviteEmailFailed": "Email non inviata. Copia il link e invialo tu, oppure prova Invia di nuovo.",
+    "inviteEmailSkipped": "Email non inviata: questo sito di test invia solo agli indirizzi autorizzati. Copia invece il link.",
+    "inviteEmailBounced": "L'email è tornata indietro. Controlla l'indirizzo, oppure copia il link e invialo in un altro modo.",
+    "inviteEmailInvalid": "Email non inviata: l'indirizzo non sembra valido. Annulla questo invito e invita l'indirizzo giusto.",
+    "inviteSharedByLink": "Condiviso tramite link. Nessuna email contiene il link attuale.",
+    "copyInviteLink": "Copia link",
+    "copyInviteLinkAria": "Copia il link di invito per {email}",
+    "copyInviteLinkTitle": "Copia il link di invito per inviarlo tu",
+    "inviteLinkLabel": "Link di invito per {email}",
+    "inviteLinkCopied": "Link di invito copiato.",
+    "inviteNewLinkCopied": "Nuovo link di invito copiato. I link nelle email precedenti non funzionano più.",
+    "inviteLinkShown": "Copia il link di invito dal campo sotto l'indirizzo.",
+    "inviteLinkFailed": "Impossibile creare un link di invito."
   },
   "approvals": {
     "review": {

@@ -1377,14 +1377,17 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       role:      data.role,
       expiresAt: data.expiresAt,
       createdAt: data.createdAt,
-      // The invite row is stored even when Resend refuses the send, so a 201
-      // is not proof the person was told. Carry the server's verdict onto the
-      // row so MembersPage can flag it and put Resend in front of the admin
-      // now, rather than after seven days of silence.
-      emailDelivered: data.emailDelivered !== false,
+      // The invite row is stored even when the email did not go out (refused
+      // by Resend, or skipped by a test environment's allowlist), so a 201 is
+      // not proof the person was told. The server's verdict rides on the row,
+      // and so does the accept link, so MembersPage can say why and let the
+      // admin copy the link instead of waiting seven days for an accept.
+      emailStatus: data.emailStatus ?? (data.emailDelivered === false ? 'failed' : 'sent'),
+      emailError:  data.emailError ?? null,
+      inviteUrl:   data.inviteUrl ?? null,
     }, ...xs]);
     if (data.emailDelivered === false) {
-      toast({ message: tr('app.inviteSentNotDelivered', { email }), variant: 'warning' });
+      toast({ message: tr('app.inviteNotEmailed', { email }), variant: 'warning' });
     } else {
       toast({ message: tr('app.inviteSent', { email }), variant: 'success' });
     }
@@ -1398,13 +1401,52 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       body: JSON.stringify({ workspaceId: workspace.id }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error ?? tr('app.inviteResendFailed'));
+    // A resend whose email did not go out still minted a new link: keep it on
+    // the row with the reason, so the admin can copy it.
+    if (!res.ok && data.error_code !== 'invite_email_failed') {
+      throw new Error(data.error ?? tr('app.inviteResendFailed'));
+    }
     // The resend mints a NEW token and a fresh 7-day window, so the row's
-    // expiry moves and its delivery flag is cleared.
+    // expiry moves and its delivery state is replaced.
     setPendingInvites(xs => xs.map(x => (
-      x.id === inviteId ? { ...x, expiresAt: data.expiresAt ?? x.expiresAt, emailDelivered: true } : x
+      x.id === inviteId ? {
+        ...x,
+        expiresAt:   data.expiresAt ?? x.expiresAt,
+        emailStatus: data.emailStatus ?? (res.ok ? 'sent' : 'failed'),
+        emailError:  data.emailError ?? null,
+        inviteUrl:   data.inviteUrl ?? null,
+      } : x
     )));
-    toast({ message: tr('app.inviteResent', { email: data.email ?? '' }), variant: 'success' });
+    if (res.ok) {
+      toast({ message: tr('app.inviteResent', { email: data.email ?? '' }), variant: 'success' });
+    } else {
+      toast({ message: tr('app.inviteNotEmailed', { email: data.email ?? '' }), variant: 'warning' });
+    }
+  };
+
+  /**
+   * A fresh accept link for the admin to share by hand, no email (the resend
+   * route with sendEmail: false). Only the token's hash is stored, so an old
+   * link cannot be shown again; links in earlier emails stop working.
+   */
+  const onCopyInviteLink = async (inviteId) => {
+    const res = await fetch(`/api/workspaces/invite-resend/${inviteId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ workspaceId: workspace.id, sendEmail: false }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.inviteUrl) throw new Error(data.error ?? tr('app.inviteLinkFailed'));
+    setPendingInvites(xs => xs.map(x => (
+      x.id === inviteId ? {
+        ...x,
+        expiresAt:   data.expiresAt ?? x.expiresAt,
+        emailStatus: 'link',
+        emailError:  null,
+        inviteUrl:   data.inviteUrl,
+      } : x
+    )));
+    return data.inviteUrl;
   };
 
   /** Cancel a pending invite via DELETE /api/workspaces/invite/[token]. */
@@ -1560,7 +1602,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
         {route === "overview" && <OverviewPage key={guideResumeKey} userRole={userRole} inboxes={inboxes} apiKeys={keys} activity={activityFeed ?? SEED_ACTIVITY} stats={overviewStats} usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} plan={workspace?.plan ?? 'free'} mcpUrl={mcpUrl} memberCount={members.length} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onGoToMembers={() => setRoute("members")} onboardingClient={onboardingClient} onClientSelected={selectOnboardingClient} businessShaped={businessShaped} onReconnect={onReconnectInbox} onGoToInboxes={() => setRoute("inboxes")} onGoToAutomations={() => setRoute("automations")} firstToolUsed={workspace?.firstToolUsed === true} referralEnabled={workspace?.referralEnabled === true} referralTileFacts={referralTileFacts} heardAboutPending={serverWorkspace?.heardAboutPending === true} isOwner={serverWorkspace?.isOwner === true} onGoToInvite={() => setRoute("invite")} flowB={serverWorkspace?.flowB ?? null} onGoToUsage={() => setRoute("usage")} />}
         {route === "inboxes"  && <InboxesPage  inboxes={inboxes} planLimits={planLimits} stripePrices={stripePrices} businessShaped={businessShaped} onConnect={openConnect} onRemove={onRemoveInbox} onSwapParked={onSwapParkedInbox} onReconnect={onReconnectInbox} onCheck={onCheckInbox} onSaveSignature={onSaveSignature} onSaveSenderName={onSaveSenderName} onSaveDraftEditorHidden={onSaveDraftEditorHidden} onConnectionChanged={onInboxConnectionChanged} draftEditorRolledOut={workspace?.draftEditorEnabled === true} draftEditorWorkspaceHidden={workspace?.draftEditorHidden === true} chatConfirmRolledOut={workspace?.chatConfirmEnabled === true} proFeatures={workspace?.proFeatures ?? null} userRole={userRole} onGoToKeys={() => setRoute("keys")} onContactSupport={openHelpFromConnect} hiddenInboxes={serverWorkspace?.hiddenInboxes ?? []} currentUserId={user?.id ?? null} showVisibilityControl={workspace?.plan === 'pro' || members.length > 1} multiMember={members.length > 1} onVisibilityChanged={(id, visibility) => setInboxes(xs => xs.map(x => (x.id === id ? { ...x, visibility } : x)))} />}
         {route === "keys"     && <KeysPage     keys={keys} inboxes={inboxes} mcpUrl={mcpUrl} onCreate={onCreateKey} onKeyCreated={onKeyCreated} onRevoke={onRevokeKey} onUpdate={onUpdateKey} userRole={userRole} currentUserId={user?.id} members={members} />}
-        {route === "members"  && <MembersPage  members={members} pendingInvites={pendingInvites} planLimits={planLimits} userRole={userRole} currentUserId={user?.id} workspaceName={workspace?.displayName ?? workspace?.display_name ?? workspace?.slug ?? ''} onInvite={onInviteMember} onCancelInvite={onCancelInvite} onResendInvite={onResendInvite} onRemove={onRemoveMember} onChangeRole={onChangeRole} onLeave={onLeaveWorkspace} onTransferOwnership={onTransferOwnership} inboxes={inboxes} hiddenInboxes={hiddenInboxes} />}
+        {route === "members"  && <MembersPage  members={members} pendingInvites={pendingInvites} planLimits={planLimits} userRole={userRole} currentUserId={user?.id} workspaceName={workspace?.displayName ?? workspace?.display_name ?? workspace?.slug ?? ''} onInvite={onInviteMember} onCancelInvite={onCancelInvite} onResendInvite={onResendInvite} onCopyInviteLink={onCopyInviteLink} onRemove={onRemoveMember} onChangeRole={onChangeRole} onLeave={onLeaveWorkspace} onTransferOwnership={onTransferOwnership} inboxes={inboxes} hiddenInboxes={hiddenInboxes} />}
         {route === "usage"    && <UsagePage usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} stripePrices={stripePrices} workspaceId={workspace?.id} onConnect={() => openConnect('other')} onGoToKeys={() => setRoute("keys")} />}
         {route === "workflows" && <WorkflowsPage mcpUrl={mcpUrl} userRole={userRole} />}
         {route === "approvals" && <ApprovalsPage userRole={userRole} onItemsChange={setPendingApprovals} ruleFilter={approvalsRule} onClearRuleFilter={() => setRoute('approvals')} />}

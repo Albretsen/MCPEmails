@@ -941,8 +941,7 @@
     "resendInvite": "重新发送",
     "resendInviteAria": "向 {email} 重新发送邀请",
     "resending": "正在发送…",
-    "errResendFailed": "重新发送邀请失败。",
-    "inviteNotDelivered": "邮件未送达，请重新发送。"
+    "errResendFailed": "重新发送邀请失败。"
   },
   "approvals": {
     "review": {

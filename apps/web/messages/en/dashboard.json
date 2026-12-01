@@ -1147,7 +1147,6 @@
     "resendInviteAria": "Resend the invite to {email}",
     "resending": "Resending…",
     "errResendFailed": "Failed to resend the invite.",
-    "inviteNotDelivered": "Email not delivered. Resend it.",
     "roles": {
       "title": "What each role can do",
       "sub": "Nobody, owner and admins included, can open someone else's personal mailbox.",
@@ -1201,7 +1200,20 @@
       "confirm": "Make {name} owner",
       "working": "Handing over…",
       "failed": "Failed to hand over ownership."
-    }
+    },
+    "inviteEmailFailed": "Email not sent. Copy the link and send it yourself, or try Resend.",
+    "inviteEmailSkipped": "Email not sent: this test site only emails allowlisted addresses. Copy the link instead.",
+    "inviteEmailBounced": "Email bounced. Check the address, or copy the link and send it another way.",
+    "inviteEmailInvalid": "Email not sent: the address looks invalid. Cancel this invite and invite the right address.",
+    "inviteSharedByLink": "Shared by link. No email has the current link.",
+    "copyInviteLink": "Copy link",
+    "copyInviteLinkAria": "Copy the invite link for {email}",
+    "copyInviteLinkTitle": "Copy the invite link to send it yourself",
+    "inviteLinkLabel": "Invite link for {email}",
+    "inviteLinkCopied": "Invite link copied.",
+    "inviteNewLinkCopied": "New invite link copied. Links in earlier emails no longer work.",
+    "inviteLinkShown": "Copy the invite link from the box under the address.",
+    "inviteLinkFailed": "Could not create an invite link."
   },
   "approvals": {
     "review": {

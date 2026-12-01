@@ -110,13 +110,14 @@
     "inboxAlertMany": "{count} Postfächer müssen neu verbunden werden. Die Anmeldung funktioniert nicht mehr, daher kann Ihre KI-App sie nicht nutzen.",
     "inboxAlertReconnect": "Neu verbinden",
     "inboxAlertOpenInboxes": "Postfächer öffnen",
-    "inviteSentNotDelivered": "Einladung für {email} erstellt, aber die E-Mail konnte nicht gesendet werden. Nutzen Sie bei der offenen Einladung „Erneut senden“.",
     "inviteResent": "Einladung erneut an {email} gesendet.",
     "inviteResendFailed": "Die Einladung konnte nicht erneut gesendet werden.",
     "workspaceLeaveFailed": "Sie konnten den Workspace nicht verlassen.",
     "insufficientRole": "Sie haben keine Berechtigung, in diesem Workspace ein Postfach zu verbinden.",
     "ownershipTransferFailed": "Inhaberschaft konnte nicht übergeben werden.",
-    "memberRemovedWithMailboxes": "Mitglied entfernt. {count, plural, one {Das persönliche Postfach ist} other {Die # persönlichen Postfächer sind}} mitgegangen."
+    "memberRemovedWithMailboxes": "Mitglied entfernt. {count, plural, one {Das persönliche Postfach ist} other {Die # persönlichen Postfächer sind}} mitgegangen.",
+    "inviteNotEmailed": "Einladung für {email} erstellt, aber die E-Mail wurde nicht gesendet. Die ausstehende Einladung zeigt den Grund und den Link zum Kopieren.",
+    "inviteLinkFailed": "Einladungslink konnte nicht erstellt werden."
   },
   "sidebar": {
     "planSuffix": "Tarif {plan}",
