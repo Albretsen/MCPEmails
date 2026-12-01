@@ -1140,7 +1140,7 @@
     "leaveSub": "Fjern deg selv fra dette arbeidsområdet. API-nøklene dine for det trekkes tilbake, og de personlige postkassene dine blir med deg.",
     "leaveWorkspace": "Forlat arbeidsområdet",
     "leaveDialogTitle": "Forlate dette arbeidsområdet?",
-    "leaveDialogBody": "Du mister tilgangen til <b>{workspace}</b>, og API-nøklene dine for det trekkes tilbake med en gang. De personlige postkassene dine flyttes til ditt eget arbeidsområde med de samme innstillingene. Firmapostkasser blir her. En eier eller administrator må invitere deg på nytt.",
+    "leaveDialogBody": "Du mister tilgangen til <b>{workspace}</b>, og API-nøklene dine for det trekkes tilbake med en gang. De personlige postkassene dine flyttes til ditt eget arbeidsområde med de samme innstillingene. Firmapostkasser blir her. En eier eller administrator må invitere deg på nytt. Hvis din egen plan har færre postkasser, parkeres de ekstra til du oppgraderer. Ingenting slettes.",
     "leaving": "Forlater…",
     "errLeaveFailed": "Kunne ikke forlate arbeidsområdet.",
     "resendInvite": "Send på nytt",

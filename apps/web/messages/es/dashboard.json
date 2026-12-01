@@ -1140,7 +1140,7 @@
     "leaveSub": "Sal de este espacio de trabajo. Tus claves de API para él se revocan y tus buzones personales se vienen contigo.",
     "leaveWorkspace": "Salir del espacio de trabajo",
     "leaveDialogTitle": "¿Salir de este espacio de trabajo?",
-    "leaveDialogBody": "Perderás el acceso a <b>{workspace}</b> y tus claves de API para él se revocarán de inmediato. Tus buzones personales se mueven a tu propio espacio de trabajo con la misma configuración. Los buzones de empresa se quedan aquí. Un propietario o administrador tendría que volver a invitarte.",
+    "leaveDialogBody": "Perderás el acceso a <b>{workspace}</b> y tus claves de API para él se revocarán de inmediato. Tus buzones personales se mueven a tu propio espacio de trabajo con la misma configuración. Los buzones de empresa se quedan aquí. Un propietario o administrador tendría que volver a invitarte. Si tu propio plan incluye menos buzones, los que sobran quedan en espera hasta que mejores el plan. No se borra nada.",
     "leaving": "Saliendo…",
     "errLeaveFailed": "No se pudo salir del espacio de trabajo.",
     "resendInvite": "Reenviar",

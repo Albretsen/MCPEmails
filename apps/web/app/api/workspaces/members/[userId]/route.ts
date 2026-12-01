@@ -4,6 +4,7 @@ import { createServiceRoleClient } from '@/lib/supabase/service';
 import { checkMemberLimit } from '@/lib/plans/check-member-limit';
 import { syncBusinessSeatsForWorkspace } from '@/lib/stripe/business-seats';
 import { syncMailboxAddonForWorkspace } from '@/lib/stripe/mailbox-addon';
+import { parkMovedMailboxes } from '@/lib/workspace/park-moved-mailboxes';
 import { canManageWorkspace, fetchWorkspaceRole } from '@/lib/workspace/roles';
 import { recordWorkspaceAuditEvent } from '@/lib/workspace/audit-events';
 import {
@@ -116,6 +117,12 @@ export async function DELETE(
 
   // Business billed per person: a removed member with a mailbox stops being
   // billed (business-seats.ts). After the response; never throws.
+  // Moved mailboxes count against the plan of the workspace they landed in:
+  // above its inbox cap they are parked, as on a downgrade (never deleted).
+  const parkedInboxIds = mailboxes?.movedInboxIds.length
+    ? await parkMovedMailboxes(service, mailboxes.targetWorkspaceId, mailboxes.movedInboxIds)
+    : [];
+
   // Moved mailboxes change the mailbox count on both sides.
   after(async () => {
     await syncBusinessSeatsForWorkspace(workspaceId);
@@ -134,6 +141,7 @@ export async function DELETE(
     details: {
       role: targetMember.role,
       mailboxes_moved: mailboxes?.movedInboxIds.length ?? 0,
+      mailboxes_parked: parkedInboxIds.length,
       company_mailboxes_handed_over: mailboxes?.companyInboxesHandedOver ?? 0,
     },
   });
@@ -142,6 +150,7 @@ export async function DELETE(
     removed: true,
     userId: targetUserId,
     mailboxesMoved: mailboxes?.movedInboxIds.length ?? 0,
+    mailboxesParked: parkedInboxIds.length,
     companyMailboxesHandedOver: mailboxes?.companyInboxesHandedOver ?? 0,
   });
 }

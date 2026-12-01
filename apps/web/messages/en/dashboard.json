@@ -1140,7 +1140,7 @@
     "leaveSub": "Remove yourself from this workspace. Your API keys for it are revoked, and your personal mailboxes come with you.",
     "leaveWorkspace": "Leave workspace",
     "leaveDialogTitle": "Leave this workspace?",
-    "leaveDialogBody": "You will lose access to <b>{workspace}</b>, and your API keys for it will be revoked immediately. Your personal mailboxes move to your own workspace with the same settings. Company mailboxes stay here. An owner or admin would have to invite you back.",
+    "leaveDialogBody": "You will lose access to <b>{workspace}</b>, and your API keys for it will be revoked immediately. Your personal mailboxes move to your own workspace with the same settings. Company mailboxes stay here. An owner or admin would have to invite you back. If your own plan includes fewer mailboxes, the extra ones are parked until you upgrade. Nothing is deleted.",
     "leaving": "Leaving…",
     "errLeaveFailed": "Failed to leave the workspace.",
     "resendInvite": "Resend",

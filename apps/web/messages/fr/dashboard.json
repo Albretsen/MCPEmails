@@ -1140,7 +1140,7 @@
     "leaveSub": "Quittez cet espace de travail. Vos clés API pour celui-ci sont révoquées et vos boîtes personnelles vous suivent.",
     "leaveWorkspace": "Quitter l'espace de travail",
     "leaveDialogTitle": "Quitter cet espace de travail ?",
-    "leaveDialogBody": "Vous perdrez l'accès à <b>{workspace}</b> et vos clés API pour celui-ci seront révoquées immédiatement. Vos boîtes personnelles sont déplacées vers votre propre espace de travail avec les mêmes réglages. Les boîtes d'entreprise restent ici. Un propriétaire ou un administrateur devra vous réinviter.",
+    "leaveDialogBody": "Vous perdrez l'accès à <b>{workspace}</b> et vos clés API pour celui-ci seront révoquées immédiatement. Vos boîtes personnelles sont déplacées vers votre propre espace de travail avec les mêmes réglages. Les boîtes d'entreprise restent ici. Un propriétaire ou un administrateur devra vous réinviter. Si votre propre offre inclut moins de boîtes, celles en trop sont mises en attente jusqu'à ce que vous passiez à une offre supérieure. Rien n'est supprimé.",
     "leaving": "Sortie…",
     "errLeaveFailed": "Impossible de quitter l'espace de travail.",
     "resendInvite": "Renvoyer",

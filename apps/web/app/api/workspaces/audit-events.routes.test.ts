@@ -243,7 +243,7 @@ test('member removed: by whom, which member, their role', async () => {
   reset({ target: 'admin' });
   const res = await members.DELETE(req(`/api/workspaces/members/${TARGET}?workspaceId=${WS}`, { method: 'DELETE' }), { params: Promise.resolve({ userId: TARGET }) });
   assert.equal(res.status, 200);
-  assert.deepEqual(events, [{ workspaceId: WS, actorUserId: CALLER, kind: 'member_removed', target: TARGET, details: { role: 'admin', mailboxes_moved: 0, company_mailboxes_handed_over: 0 } }]);
+  assert.deepEqual(events, [{ workspaceId: WS, actorUserId: CALLER, kind: 'member_removed', target: TARGET, details: { role: 'admin', mailboxes_moved: 0, mailboxes_parked: 0, company_mailboxes_handed_over: 0 } }]);
 });
 
 test('a removal that failed writes nothing', async () => {
@@ -274,7 +274,7 @@ test('member left: the leaver is actor and target', async () => {
   reset({ caller: 'member' });
   const res = await leave.POST(req(`/api/workspaces/${WS}/leave`, { method: 'POST' }), { params: Promise.resolve({ id: WS }) });
   assert.equal(res.status, 200);
-  assert.deepEqual(events, [{ workspaceId: WS, actorUserId: CALLER, kind: 'member_left', target: CALLER, details: { role: 'member', mailboxes_moved: 0, company_mailboxes_handed_over: 0 } }]);
+  assert.deepEqual(events, [{ workspaceId: WS, actorUserId: CALLER, kind: 'member_left', target: CALLER, details: { role: 'member', mailboxes_moved: 0, mailboxes_parked: 0, company_mailboxes_handed_over: 0 } }]);
 });
 
 test('the owner cannot leave, so nothing is written', async () => {

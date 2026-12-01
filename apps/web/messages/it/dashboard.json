@@ -1140,7 +1140,7 @@
     "leaveSub": "Esci da questo workspace. Le tue chiavi API per questo workspace vengono revocate e le tue caselle personali vengono con te.",
     "leaveWorkspace": "Lascia il workspace",
     "leaveDialogTitle": "Lasciare questo workspace?",
-    "leaveDialogBody": "Perderai l'accesso a <b>{workspace}</b> e le tue chiavi API per questo workspace saranno revocate subito. Le tue caselle personali passano al tuo workspace con le stesse impostazioni. Le caselle aziendali restano qui. Un proprietario o un amministratore dovrebbe invitarti di nuovo.",
+    "leaveDialogBody": "Perderai l'accesso a <b>{workspace}</b> e le tue chiavi API per questo workspace saranno revocate subito. Le tue caselle personali passano al tuo workspace con le stesse impostazioni. Le caselle aziendali restano qui. Un proprietario o un amministratore dovrebbe invitarti di nuovo. Se il tuo piano include meno caselle, quelle in più vengono parcheggiate finché non passi a un piano superiore. Non viene eliminato nulla.",
     "leaving": "Uscita…",
     "errLeaveFailed": "Impossibile lasciare il workspace.",
     "resendInvite": "Invia di nuovo",
