@@ -53,8 +53,8 @@
         "Omtrent et minutt etter at en sending holdes tilbake, får du en e-post med Approve og Reject.",
         "Trykk på en av dem. MCPEmails åpner sendingen. Logg inn hvis du blir bedt om det.",
         "Sjekk den, og trykk Godkjenn og send eller Avvis for å bekrefte.",
-        "For Slack: på Godkjenninger, under Slack, limer du inn URL for innkommende Slack-webhook og velger Koble til.",
-        "Slik får du en webhook-URL, på samme kort, viser hvordan du lager en."
+        "For Slack: på Godkjenninger, under Innstillinger, velger du Koble til ved Slack-kanal. Lim inn URL for innkommende Slack-webhook og velg Koble til.",
+        "Slik får du en webhook-URL, under feltet, viser hvordan du lager en."
       ],
       "body": [
         "Hver lenke virker én gang og utløper med sendingen. Bare sendinger fra firmapostkasser som er delt med alle, legges ut i Slack, aldri fra private eller de som er delt med utvalgte personer."
@@ -73,7 +73,7 @@
       "keywords": "mottakere stopp mange mottakere bcc massesending nyhetsbrev godkjenning like meldinger øk",
       "steps": [
         "Åpne Godkjenninger.",
-        "Finn Stopp like meldinger sendt til flere enn N mottakere i løpet av en time.",
+        "Under Innstillinger finner du Stopp én melding til flere enn N mottakere i timen.",
         "Skriv inn et nytt tall og velg Lagre. Bare en eier eller administrator kan endre det."
       ],
       "body": [

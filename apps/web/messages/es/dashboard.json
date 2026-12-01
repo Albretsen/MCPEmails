@@ -1495,14 +1495,11 @@
       "approveSub": "Esto envía ahora el correo preparado.",
       "approvedToast": "Correo aprobado. Enviando ahora.",
       "title": "Aprobaciones",
-      "sub": "Revisa los envíos preparados antes de que salgan de una bandeja.",
       "memberNotice": "Puedes ver los envíos pendientes, pero solo un propietario o administrador puede aprobarlos o rechazarlos.",
       "loadFailed": "No se pudieron cargar las aprobaciones.",
       "decisionFailed": "No se pudo guardar esta decisión.",
       "tryAgain": "Reintentar",
-      "emptyKicker": "Todo en orden",
       "emptyTitle": "Nada espera aprobación",
-      "emptyBody": "Los envíos que necesiten una decisión aparecerán aquí. Puedes volver cuando haya algo que revisar.",
       "configureInbox": "Configurar una bandeja",
       "guideTitle": "Cómo funcionan las aprobaciones",
       "guide1": "Una regla de automatización o un asistente de IA prepara un correo.",
@@ -1589,7 +1586,10 @@
       "ruleGroupHeld": "{count, plural, =1 {1 más necesita revisión individual por su remitente.} other {# más necesitan revisión una a una por sus remitentes.}}",
       "ruleGroupAllHeld": "{rule}: {count, plural, =1 {1 reenvío necesita revisión individual} other {# reenvíos necesitan revisión uno a uno}} por el remitente.",
       "forwardAgainBodyFailed": "La última vez no salió nada. Esto crea una nueva solicitud para el mismo mensaje y la misma dirección. Espera hasta 7 días y no se envía nada hasta que un propietario o administrador la apruebe. Si la causa sigue ahí, volverá a fallar.",
-      "privateHidden": "Oculto (buzón privado)"
+      "privateHidden": "Oculto (buzón privado)",
+      "settingsTitle": "Ajustes",
+      "settingsReadOnly": "Solo un propietario o administrador puede cambiar esto.",
+      "settingHelp": "Cómo funciona"
     },
     "timeLeft": {
       "days": "{count, plural, one {Queda # día} other {Quedan # días}}",
@@ -1641,21 +1641,25 @@
       "sender_failed": "El remitente no superó DKIM o DMARC, así que este correo puede no ser de quien dice. Revísalo con cuidado antes de aprobar.",
       "sender_unverified": "No se pudo verificar el remitente, así que este correo puede no ser de quien dice. Revísalo antes de aprobar."
     },
+    "window": {
+      "label": "Los envíos retenidos caducan tras",
+      "days": "{count, plural, one {# día} other {# días}}",
+      "hours": "{count, plural, one {# hora} other {# horas}}",
+      "saved": "Los envíos retenidos ahora caducan tras {window}.",
+      "saveFailed": "No se pudo guardar el plazo de aprobación."
+    },
     "fanoutLimit": {
-      "title": "Retención de un mismo mensaje a muchos destinatarios",
+      "before": "Retener un mensaje a más de",
+      "after": "destinatarios por hora",
       "label": "Destinatarios antes de retener",
-      "summary": "Retener mensajes idénticos enviados a más de {count} destinatarios en una hora",
-      "help": "Cuando un mismo mensaje de una bandeja llega a más de este número de destinatarios en una hora, las copias siguientes esperan aprobación. Así se protegen tu buzón y su reputación si un agente de IA o una automatización envía el mismo correo una y otra vez. Súbelo para los envíos que haces a propósito. Por defecto {default}, de {min} a {max}.",
       "save": "Guardar",
       "saving": "Guardando…",
       "saved": "Los mensajes idénticos a más de {count} destinatarios en una hora ahora esperan aprobación.",
       "invalid": "Introduce un número entero de {min} a {max}.",
-      "saveFailed": "No se pudo guardar el límite.",
-      "readOnly": "Solo un propietario o administrador puede cambiar esto."
+      "saveFailed": "No se pudo guardar el límite."
     },
     "slack": {
-      "title": "Slack",
-      "sub": "Publica cada envío retenido en un canal de Slack, con botones Aprobar y Rechazar. Los botones abren MCPEmails, donde un propietario o administrador confirma. Los envíos de buzones privados nunca se publican.",
+      "title": "Canal de Slack",
       "loadFailed": "No se pudo cargar el ajuste de Slack.",
       "invalid": "Pega la URL de un webhook entrante de Slack. Empieza por https://hooks.slack.com/services/",
       "rejected": "Slack no aceptó un mensaje de prueba en esa URL. Revísala y vuelve a intentarlo.",
@@ -1667,7 +1671,7 @@
       "urlLabel": "URL del webhook entrante de Slack",
       "connecting": "Conectando…",
       "connect": "Conectar",
-      "notConnectedReadOnly": "No conectado. Un propietario o administrador puede conectar Slack.",
+      "notConnected": "No conectado",
       "howTitle": "Cómo obtener una URL de webhook",
       "how1": "En Slack, crea una app en api.slack.com/apps (From scratch) en tu espacio de trabajo.",
       "how2": "Abre Incoming Webhooks, actívalo y elige Add New Webhook to Workspace. Elige el canal.",

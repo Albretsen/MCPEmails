@@ -53,8 +53,8 @@
         "发送被暂缓大约一分钟后，你会收到一封带有 Approve 和 Reject 的邮件。",
         "点击其中一个。MCPEmails 会打开该发送。如有提示请登录。",
         "检查后，点击“批准并发送”或“拒绝”确认。",
-        "Slack：在“审批”的 Slack 下，粘贴 Slack incoming webhook URL，然后点击 Connect。",
-        "同一卡片上的 How to get a webhook URL 说明了如何创建。"
+        "Slack：在“审批”的“设置”下，点击 Slack channel 旁的 Connect，粘贴 Slack incoming webhook URL，然后点击 Connect。",
+        "输入框下方的 How to get a webhook URL 说明了如何创建。"
       ],
       "body": [
         "每个链接只能使用一次，并随该发送一起过期。只有与所有人共享的公司邮箱的发送才会发到 Slack，私有邮箱或仅与指定人员共享的邮箱永远不会。"
@@ -73,7 +73,7 @@
       "keywords": "收件人 暂停 大量收件人 密送 群发 通讯 审批 相同邮件 提高",
       "steps": [
         "打开“审批”。",
-        "找到“一小时内发给超过 N 位收件人的相同邮件将被暂停”。",
+        "在“设置”下，找到“每小时发给超过 N 位收件人的同一封邮件将被暂停”。",
         "输入新的数字并点击“保存”。只有所有者或管理员可以更改。"
       ],
       "body": [

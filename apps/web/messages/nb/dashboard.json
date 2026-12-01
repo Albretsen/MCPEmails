@@ -1495,14 +1495,11 @@
       "approveSub": "Dette sender den forberedte e-posten nå.",
       "approvedToast": "E-posten er godkjent. Sendes nå.",
       "title": "Godkjenninger",
-      "sub": "Se over forberedte e-poster før de forlater en innboks.",
       "memberNotice": "Du kan se ventende sendinger, men bare en eier eller administrator kan godkjenne eller avvise dem.",
       "loadFailed": "Kunne ikke laste inn godkjenninger.",
       "decisionFailed": "Kunne ikke lagre denne avgjørelsen.",
       "tryAgain": "Prøv igjen",
-      "emptyKicker": "Alt klart",
       "emptyTitle": "Ingenting venter på godkjenning",
-      "emptyBody": "Sendinger som trenger en avgjørelse, dukker opp her. Du kan trygt komme tilbake når det er noe å se over.",
       "configureInbox": "Sett opp en innboks",
       "guideTitle": "Slik fungerer godkjenninger",
       "guide1": "En automatiseringsregel eller en KI-assistent forbereder en e-post.",
@@ -1589,7 +1586,10 @@
       "ruleGroupHeld": "{count, plural, =1 {1 til må gjennomgås for seg på grunn av avsenderen.} other {# til må gjennomgås én etter én på grunn av avsenderne.}}",
       "ruleGroupAllHeld": "{rule}: {count, plural, =1 {1 videresending må gjennomgås for seg} other {# videresendinger må gjennomgås én etter én}} på grunn av avsenderen.",
       "forwardAgainBodyFailed": "Ingenting ble sendt forrige gang. Dette lager en ny forespørsel for samme melding og samme adresse. Den venter i opptil 7 dager, og ingenting sendes før en eier eller administrator godkjenner den. Hvis årsaken fortsatt er der, feiler den igjen.",
-      "privateHidden": "Skjult (privat innboks)"
+      "privateHidden": "Skjult (privat innboks)",
+      "settingsTitle": "Innstillinger",
+      "settingsReadOnly": "Bare en eier eller administrator kan endre disse.",
+      "settingHelp": "Slik fungerer det"
     },
     "timeLeft": {
       "days": "{count, plural, one {# dag igjen} other {# dager igjen}}",
@@ -1641,21 +1641,25 @@
       "sender_failed": "Avsenderen besto ikke DKIM eller DMARC, så denne e-posten er kanskje ikke fra den den utgir seg for å være. Sjekk den nøye før du godkjenner.",
       "sender_unverified": "Avsenderen kunne ikke bekreftes, så denne e-posten er kanskje ikke fra den den utgir seg for å være. Sjekk den før du godkjenner."
     },
+    "window": {
+      "label": "Ventende sendinger utløper etter",
+      "days": "{count, plural, one {# dag} other {# dager}}",
+      "hours": "{count, plural, one {# time} other {# timer}}",
+      "saved": "Ventende sendinger utløper nå etter {window}.",
+      "saveFailed": "Kunne ikke lagre godkjenningsfristen."
+    },
     "fanoutLimit": {
-      "title": "Stopp for én melding til mange mottakere",
+      "before": "Stopp én melding til flere enn",
+      "after": "mottakere i timen",
       "label": "Mottakere før stopp",
-      "summary": "Stopp like meldinger sendt til flere enn {count} mottakere i løpet av en time",
-      "help": "Når én lik melding fra en innboks når flere enn så mange mottakere i løpet av en time, venter flere kopier på godkjenning. Dette beskytter innboksen og omdømmet dens hvis en KI-agent eller automatisering sender den samme e-posten om og om igjen. Øk grensen for utsendelser du sender med vilje. Standard {default}, fra {min} til {max}.",
       "save": "Lagre",
       "saving": "Lagrer…",
       "saved": "Like meldinger til flere enn {count} mottakere i løpet av en time venter nå på godkjenning.",
       "invalid": "Skriv inn et heltall fra {min} til {max}.",
-      "saveFailed": "Kunne ikke lagre grensen.",
-      "readOnly": "Bare en eier eller administrator kan endre dette."
+      "saveFailed": "Kunne ikke lagre grensen."
     },
     "slack": {
-      "title": "Slack",
-      "sub": "Legg hver tilbakeholdte sending i en Slack-kanal, med knappene Godkjenn og Avvis. Knappene åpner MCPEmails, der en eier eller administrator bekrefter. Sendinger fra private postbokser legges aldri ut.",
+      "title": "Slack-kanal",
       "loadFailed": "Kunne ikke laste Slack-innstillingen.",
       "invalid": "Lim inn en URL for en innkommende Slack-webhook. Den begynner med https://hooks.slack.com/services/",
       "rejected": "Slack godtok ikke en testmelding på den URL-en. Sjekk den og prøv igjen.",
@@ -1667,7 +1671,7 @@
       "urlLabel": "URL for innkommende Slack-webhook",
       "connecting": "Kobler til …",
       "connect": "Koble til",
-      "notConnectedReadOnly": "Ikke koblet til. En eier eller administrator kan koble til Slack.",
+      "notConnected": "Ikke koblet til",
       "howTitle": "Slik får du en webhook-URL",
       "how1": "Opprett en app på api.slack.com/apps (From scratch) i Slack-arbeidsområdet ditt.",
       "how2": "Åpne Incoming Webhooks, slå det på og velg Add New Webhook to Workspace. Velg kanalen.",

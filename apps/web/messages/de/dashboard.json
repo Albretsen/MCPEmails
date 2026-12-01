@@ -1495,14 +1495,11 @@
       "approveSub": "Damit wird die vorbereitete E-Mail jetzt gesendet.",
       "approvedToast": "E-Mail freigegeben. Wird jetzt gesendet.",
       "title": "Freigaben",
-      "sub": "Prüfe vorbereitete E-Mails, bevor sie ein Postfach verlassen.",
       "memberNotice": "Du kannst ausstehende Sendungen ansehen, aber nur Inhaber oder Admins können sie freigeben oder ablehnen.",
       "loadFailed": "Freigaben konnten nicht geladen werden.",
       "decisionFailed": "Diese Entscheidung konnte nicht gespeichert werden.",
       "tryAgain": "Erneut versuchen",
-      "emptyKicker": "Alles erledigt",
       "emptyTitle": "Nichts wartet auf Freigabe",
-      "emptyBody": "Sendungen, die eine Entscheidung brauchen, erscheinen hier. Du kannst zurückkommen, wenn es etwas zu prüfen gibt.",
       "configureInbox": "Postfach einrichten",
       "guideTitle": "So funktionieren Freigaben",
       "guide1": "Eine Automatisierungsregel oder ein KI-Assistent bereitet eine E-Mail vor.",
@@ -1589,7 +1586,10 @@
       "ruleGroupHeld": "{count, plural, =1 {1 weitere muss wegen des Absenders einzeln geprüft werden.} other {# weitere müssen wegen der Absender einzeln geprüft werden.}}",
       "ruleGroupAllHeld": "{rule}: {count, plural, =1 {1 Weiterleitung muss} other {# Weiterleitungen müssen}} wegen des Absenders einzeln geprüft werden.",
       "forwardAgainBodyFailed": "Beim letzten Mal wurde nichts gesendet. Dies erstellt eine neue Anfrage für dieselbe Nachricht und dieselbe Adresse. Sie wartet bis zu 7 Tage, und nichts wird gesendet, bis ein Inhaber oder Admin sie freigibt. Besteht die Ursache noch, schlägt sie erneut fehl.",
-      "privateHidden": "Ausgeblendet (privates Postfach)"
+      "privateHidden": "Ausgeblendet (privates Postfach)",
+      "settingsTitle": "Einstellungen",
+      "settingsReadOnly": "Nur Inhaber oder Admins können das ändern.",
+      "settingHelp": "So funktioniert es"
     },
     "timeLeft": {
       "days": "{count, plural, one {noch # Tag} other {noch # Tage}}",
@@ -1641,21 +1641,25 @@
       "sender_failed": "Der Absender hat DKIM oder DMARC nicht bestanden. Diese E-Mail stammt also womöglich nicht von der angegebenen Person. Prüfen Sie sie vor der Freigabe sorgfältig.",
       "sender_unverified": "Der Absender konnte nicht bestätigt werden. Diese E-Mail stammt also womöglich nicht von der angegebenen Person. Prüfen Sie sie vor der Freigabe."
     },
+    "window": {
+      "label": "Zurückgehaltene Sendungen laufen ab nach",
+      "days": "{count, plural, one {# Tag} other {# Tagen}}",
+      "hours": "{count, plural, one {# Stunde} other {# Stunden}}",
+      "saved": "Zurückgehaltene Sendungen laufen jetzt nach {window} ab.",
+      "saveFailed": "Die Freigabefrist konnte nicht gespeichert werden."
+    },
     "fanoutLimit": {
-      "title": "Sperre für eine Nachricht an viele Empfänger",
+      "before": "Eine Nachricht an mehr als",
+      "after": "Empfänger pro Stunde zurückhalten",
       "label": "Empfänger bis zur Sperre",
-      "summary": "Identische Nachrichten an mehr als {count} Empfänger pro Stunde zurückhalten",
-      "help": "Erreicht eine identische Nachricht aus einem Postfach innerhalb einer Stunde mehr Empfänger als diese Zahl, warten weitere Kopien auf Freigabe. Das schützt Ihr Postfach und seinen Ruf, wenn ein KI-Agent oder eine Automatisierung dieselbe E-Mail immer wieder sendet. Erhöhen Sie den Wert für Aussendungen, die Sie bewusst verschicken. Standard {default}, von {min} bis {max}.",
       "save": "Speichern",
       "saving": "Wird gespeichert…",
       "saved": "Identische Nachrichten an mehr als {count} Empfänger pro Stunde warten jetzt auf Freigabe.",
       "invalid": "Geben Sie eine ganze Zahl von {min} bis {max} ein.",
-      "saveFailed": "Das Limit konnte nicht gespeichert werden.",
-      "readOnly": "Nur Inhaber oder Admins können das ändern."
+      "saveFailed": "Das Limit konnte nicht gespeichert werden."
     },
     "slack": {
-      "title": "Slack",
-      "sub": "Jeden zurückgehaltenen Versand in einem Slack-Kanal posten, mit den Schaltflächen Freigeben und Ablehnen. Die Schaltflächen öffnen MCPEmails, wo ein Inhaber oder Admin bestätigt. Sendungen aus privaten Postfächern werden nie gepostet.",
+      "title": "Slack-Kanal",
       "loadFailed": "Die Slack-Einstellung konnte nicht geladen werden.",
       "invalid": "Füge die URL eines eingehenden Slack-Webhooks ein. Sie beginnt mit https://hooks.slack.com/services/",
       "rejected": "Slack hat unter dieser URL keine Testnachricht angenommen. Prüfe sie und versuche es erneut.",
@@ -1667,7 +1671,7 @@
       "urlLabel": "URL des eingehenden Slack-Webhooks",
       "connecting": "Verbinde …",
       "connect": "Verbinden",
-      "notConnectedReadOnly": "Nicht verbunden. Ein Inhaber oder Admin kann Slack verbinden.",
+      "notConnected": "Nicht verbunden",
       "howTitle": "So bekommst du eine Webhook-URL",
       "how1": "Erstelle in Slack unter api.slack.com/apps eine App (From scratch) in deinem Workspace.",
       "how2": "Öffne Incoming Webhooks, schalte es ein und wähle Add New Webhook to Workspace. Wähle den Kanal.",

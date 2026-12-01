@@ -1495,14 +1495,11 @@
       "approveSub": "L'email preparata viene inviata subito.",
       "approvedToast": "Email approvata. Invio in corso.",
       "title": "Approvazioni",
-      "sub": "Controlla gli invii preparati prima che lascino una casella.",
       "memberNotice": "Puoi vedere gli invii in attesa, ma solo un proprietario o un amministratore del workspace può approvarli o rifiutarli.",
       "loadFailed": "Impossibile caricare le approvazioni.",
       "decisionFailed": "Impossibile registrare questa decisione.",
       "tryAgain": "Riprova",
-      "emptyKicker": "Tutto a posto",
       "emptyTitle": "Niente in attesa di approvazione",
-      "emptyBody": "Gli invii che richiedono una decisione compariranno qui. Torna quando c'è qualcosa da controllare.",
       "configureInbox": "Configura una casella",
       "guideTitle": "Come funzionano le approvazioni",
       "guide1": "Una regola di automazione o un assistente AI prepara un'email.",
@@ -1589,7 +1586,10 @@
       "ruleGroupHeld": "{count, plural, =1 {Un altro va controllato da solo a causa del mittente.} other {Altri # vanno controllati uno alla volta a causa dei mittenti.}}",
       "ruleGroupAllHeld": "{rule}: {count, plural, =1 {1 inoltro va controllato} other {# inoltri vanno controllati}} uno alla volta a causa del mittente.",
       "forwardAgainBodyFailed": "L'ultima volta non è partito nulla. Viene creata una nuova richiesta per lo stesso messaggio e lo stesso indirizzo. Resta in attesa fino a 7 giorni e non viene inviato nulla finché un proprietario o un amministratore non la approva. Se la causa è ancora presente, fallirà di nuovo.",
-      "privateHidden": "Nascosto (casella privata)"
+      "privateHidden": "Nascosto (casella privata)",
+      "settingsTitle": "Impostazioni",
+      "settingsReadOnly": "Solo un proprietario o un amministratore può modificarle.",
+      "settingHelp": "Come funziona"
     },
     "timeLeft": {
       "days": "{count, plural, one {# giorno rimasto} other {# giorni rimasti}}",
@@ -1641,21 +1641,25 @@
       "sender_failed": "Il mittente non ha superato DKIM o DMARC, quindi questa email potrebbe non venire da chi dice. Controllala con attenzione prima di approvare.",
       "sender_unverified": "Non è stato possibile verificare il mittente, quindi questa email potrebbe non venire da chi dice. Controllala prima di approvare."
     },
+    "window": {
+      "label": "Gli invii trattenuti scadono dopo",
+      "days": "{count, plural, one {# giorno} other {# giorni}}",
+      "hours": "{count, plural, one {# ora} other {# ore}}",
+      "saved": "Gli invii trattenuti ora scadono dopo {window}.",
+      "saveFailed": "Impossibile salvare il periodo di approvazione."
+    },
     "fanoutLimit": {
-      "title": "Blocco di uno stesso messaggio a molti destinatari",
+      "before": "Trattieni un messaggio inviato a più di",
+      "after": "destinatari in un'ora",
       "label": "Destinatari prima del blocco",
-      "summary": "Trattieni i messaggi identici inviati a più di {count} destinatari in un'ora",
-      "help": "Quando uno stesso messaggio di una casella raggiunge più di questo numero di destinatari in un'ora, le copie successive attendono l'approvazione. Così la casella e la sua reputazione sono protette se un agente IA o un'automazione invia la stessa email più volte. Aumentalo per gli invii che fai di proposito. Predefinito {default}, da {min} a {max}.",
       "save": "Salva",
       "saving": "Salvataggio…",
       "saved": "I messaggi identici a più di {count} destinatari in un'ora ora attendono l'approvazione.",
       "invalid": "Inserisci un numero intero da {min} a {max}.",
-      "saveFailed": "Impossibile salvare il limite.",
-      "readOnly": "Solo un proprietario o un amministratore può modificarlo."
+      "saveFailed": "Impossibile salvare il limite."
     },
     "slack": {
-      "title": "Slack",
-      "sub": "Pubblica ogni invio trattenuto in un canale Slack, con i pulsanti Approva e Rifiuta. I pulsanti aprono MCPEmails, dove un proprietario o un amministratore conferma. Gli invii dalle caselle private non vengono mai pubblicati.",
+      "title": "Canale Slack",
       "loadFailed": "Impossibile caricare l'impostazione Slack.",
       "invalid": "Incolla l'URL di un webhook in entrata di Slack. Inizia con https://hooks.slack.com/services/",
       "rejected": "Slack non ha accettato un messaggio di prova su quell'URL. Controllalo e riprova.",
@@ -1667,7 +1671,7 @@
       "urlLabel": "URL del webhook in entrata di Slack",
       "connecting": "Collegamento…",
       "connect": "Collega",
-      "notConnectedReadOnly": "Non collegato. Un proprietario o un amministratore può collegare Slack.",
+      "notConnected": "Non collegato",
       "howTitle": "Come ottenere un URL webhook",
       "how1": "In Slack, crea un'app su api.slack.com/apps (From scratch) nel tuo workspace.",
       "how2": "Apri Incoming Webhooks, attivalo e scegli Add New Webhook to Workspace. Scegli il canale.",

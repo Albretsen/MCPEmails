@@ -1495,14 +1495,11 @@
       "approveSub": "This sends the prepared email now.",
       "approvedToast": "Email approved. Sending now.",
       "title": "Approvals",
-      "sub": "Review prepared email sends before they leave an inbox.",
       "memberNotice": "You can review pending sends, but only a workspace owner or admin can approve or reject them.",
       "loadFailed": "Could not load approvals.",
       "decisionFailed": "Could not record this decision.",
       "tryAgain": "Try again",
-      "emptyKicker": "All clear",
       "emptyTitle": "Nothing is waiting for approval",
-      "emptyBody": "Sends that need a decision will appear here. You can safely return when there is something to review.",
       "configureInbox": "Configure an inbox",
       "guideTitle": "How approvals work",
       "guide1": "An automation rule or an AI assistant prepares an email.",
@@ -1589,7 +1586,10 @@
       "ruleGroupHeld": "{count, plural, =1 {1 more needs review one by one because of its sender.} other {# more need review one by one because of their senders.}}",
       "ruleGroupAllHeld": "{rule}: {count, plural, =1 {1 forward needs} other {# forwards need}} review one by one because of the sender.",
       "forwardAgainBodyFailed": "Nothing went out last time. This creates a new request for the same message and the same address. It waits up to 7 days, and nothing is sent until an owner or admin approves it. If the cause is still there, it fails again.",
-      "privateHidden": "Hidden (private mailbox)"
+      "privateHidden": "Hidden (private mailbox)",
+      "settingsTitle": "Settings",
+      "settingsReadOnly": "Only an owner or admin can change these.",
+      "settingHelp": "How this works"
     },
     "timeLeft": {
       "days": "{count, plural, one {# day left} other {# days left}}",
@@ -1641,21 +1641,25 @@
       "sender_failed": "The sender failed DKIM or DMARC, so this mail may not be from who it says. Check it carefully before you approve.",
       "sender_unverified": "The sender could not be verified, so this mail may not be from who it says. Check it before you approve."
     },
+    "window": {
+      "label": "Held sends expire after",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "hours": "{count, plural, one {# hour} other {# hours}}",
+      "saved": "Held sends now expire after {window}.",
+      "saveFailed": "Could not save the approval window."
+    },
     "fanoutLimit": {
-      "title": "Hold for one message to many recipients",
+      "before": "Hold one message to more than",
+      "after": "recipients an hour",
       "label": "Recipients before a hold",
-      "summary": "Hold identical messages sent to more than {count} recipients in an hour",
-      "help": "When one identical message from an inbox reaches more than this many recipients within an hour, further copies wait for approval. This protects your mailbox and its reputation if an AI agent or automation sends the same email over and over. Raise it for mailings you send on purpose. Default {default}, from {min} to {max}.",
       "save": "Save",
       "saving": "Saving…",
       "saved": "Identical messages to more than {count} recipients in an hour now wait for approval.",
       "invalid": "Enter a whole number from {min} to {max}.",
-      "saveFailed": "Could not save the limit.",
-      "readOnly": "Only an owner or admin can change this."
+      "saveFailed": "Could not save the limit."
     },
     "slack": {
-      "title": "Slack",
-      "sub": "Post each held send to a Slack channel, with Approve and Reject buttons. The buttons open MCPEmails, where an owner or admin confirms. Sends from private mailboxes are never posted.",
+      "title": "Slack channel",
       "loadFailed": "Could not load the Slack setting.",
       "invalid": "Paste a Slack incoming webhook URL. It starts with https://hooks.slack.com/services/",
       "rejected": "Slack did not accept a test message on that URL. Check it and try again.",
@@ -1667,7 +1671,7 @@
       "urlLabel": "Slack incoming webhook URL",
       "connecting": "Connecting…",
       "connect": "Connect",
-      "notConnectedReadOnly": "Not connected. An owner or admin can connect Slack.",
+      "notConnected": "Not connected",
       "howTitle": "How to get a webhook URL",
       "how1": "In Slack, create an app at api.slack.com/apps (From scratch) in your workspace.",
       "how2": "Open Incoming Webhooks, switch it on, and choose Add New Webhook to Workspace. Pick the channel.",

@@ -1495,14 +1495,11 @@
       "approveSub": "Cela envoie l'e-mail préparé maintenant.",
       "approvedToast": "E-mail approuvé. Envoi en cours.",
       "title": "Approbations",
-      "sub": "Vérifiez les envois préparés avant qu'ils ne quittent une boîte.",
       "memberNotice": "Vous pouvez consulter les envois en attente, mais seul un propriétaire ou un administrateur peut les approuver ou les refuser.",
       "loadFailed": "Impossible de charger les approbations.",
       "decisionFailed": "Impossible d'enregistrer cette décision.",
       "tryAgain": "Réessayer",
-      "emptyKicker": "Rien à signaler",
       "emptyTitle": "Rien n'attend d'approbation",
-      "emptyBody": "Les envois qui demandent une décision apparaîtront ici. Revenez quand il y aura quelque chose à vérifier.",
       "configureInbox": "Configurer une boîte",
       "guideTitle": "Comment fonctionnent les approbations",
       "guide1": "Une règle d'automatisation ou un assistant IA prépare un e-mail.",
@@ -1589,7 +1586,10 @@
       "ruleGroupHeld": "{count, plural, =1 {1 autre doit être examiné à part à cause de son expéditeur.} other {# autres doivent être examinés un par un à cause de leurs expéditeurs.}}",
       "ruleGroupAllHeld": "{rule} : {count, plural, =1 {1 transfert doit être examiné à part} other {# transferts doivent être examinés un par un}} à cause de l'expéditeur.",
       "forwardAgainBodyFailed": "Rien n'est parti la dernière fois. Cela crée une nouvelle demande pour le même message et la même adresse. Elle attend jusqu'à 7 jours, et rien n'est envoyé tant qu'un propriétaire ou un administrateur ne l'a pas approuvée. Si la cause est toujours là, l'envoi échouera de nouveau.",
-      "privateHidden": "Masqué (boîte privée)"
+      "privateHidden": "Masqué (boîte privée)",
+      "settingsTitle": "Réglages",
+      "settingsReadOnly": "Seul un propriétaire ou un administrateur peut modifier ces réglages.",
+      "settingHelp": "Comment ça marche"
     },
     "timeLeft": {
       "days": "{count, plural, one {# jour restant} other {# jours restants}}",
@@ -1641,21 +1641,25 @@
       "sender_failed": "L'expéditeur a échoué à DKIM ou DMARC : ce message ne vient peut-être pas de la personne indiquée. Vérifiez-le avec soin avant d'approuver.",
       "sender_unverified": "L'expéditeur n'a pas pu être vérifié : ce message ne vient peut-être pas de la personne indiquée. Vérifiez-le avant d'approuver."
     },
+    "window": {
+      "label": "Les envois retenus expirent après",
+      "days": "{count, plural, one {# jour} other {# jours}}",
+      "hours": "{count, plural, one {# heure} other {# heures}}",
+      "saved": "Les envois retenus expirent désormais après {window}.",
+      "saveFailed": "Impossible d'enregistrer le délai d'approbation."
+    },
     "fanoutLimit": {
-      "title": "Retenue d'un même message envoyé à de nombreux destinataires",
+      "before": "Retenir un message envoyé à plus de",
+      "after": "destinataires par heure",
       "label": "Destinataires avant retenue",
-      "summary": "Retenir les messages identiques envoyés à plus de {count} destinataires en une heure",
-      "help": "Quand un même message d'une boîte atteint plus de ce nombre de destinataires en une heure, les copies suivantes attendent une approbation. Cela protège votre boîte et sa réputation si un agent IA ou une automatisation envoie le même e-mail encore et encore. Augmentez la valeur pour les envois que vous faites exprès. Par défaut {default}, de {min} à {max}.",
       "save": "Enregistrer",
       "saving": "Enregistrement…",
       "saved": "Les messages identiques envoyés à plus de {count} destinataires en une heure attendent désormais une approbation.",
       "invalid": "Saisissez un nombre entier de {min} à {max}.",
-      "saveFailed": "Impossible d'enregistrer la limite.",
-      "readOnly": "Seul un propriétaire ou un administrateur peut modifier ce réglage."
+      "saveFailed": "Impossible d'enregistrer la limite."
     },
     "slack": {
-      "title": "Slack",
-      "sub": "Publiez chaque envoi retenu dans un canal Slack, avec les boutons Approuver et Refuser. Les boutons ouvrent MCPEmails, où un propriétaire ou un administrateur confirme. Les envois des boîtes privées ne sont jamais publiés.",
+      "title": "Canal Slack",
       "loadFailed": "Impossible de charger le réglage Slack.",
       "invalid": "Collez l'URL d'un webhook entrant Slack. Elle commence par https://hooks.slack.com/services/",
       "rejected": "Slack n'a pas accepté de message de test sur cette URL. Vérifiez-la et réessayez.",
@@ -1667,7 +1671,7 @@
       "urlLabel": "URL du webhook entrant Slack",
       "connecting": "Connexion…",
       "connect": "Connecter",
-      "notConnectedReadOnly": "Non connecté. Un propriétaire ou un administrateur peut connecter Slack.",
+      "notConnected": "Non connecté",
       "howTitle": "Obtenir une URL de webhook",
       "how1": "Dans Slack, créez une app sur api.slack.com/apps (From scratch) dans votre espace de travail.",
       "how2": "Ouvrez Incoming Webhooks, activez-le et choisissez Add New Webhook to Workspace. Choisissez le canal.",

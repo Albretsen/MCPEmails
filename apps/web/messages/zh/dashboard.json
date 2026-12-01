@@ -1110,19 +1110,27 @@
       "filterClear": "显示全部审批",
       "filterEmpty": "此自动化没有待处理的内容。",
       "sentWithoutApproval": "无需审批已发送({rule})",
-      "sentWithoutApprovalUnnamed": "无需审批已发送"
+      "sentWithoutApprovalUnnamed": "无需审批已发送",
+      "settingsTitle": "设置",
+      "settingsReadOnly": "只有所有者或管理员可以更改这些设置。",
+      "settingHelp": "说明"
     },
     "fanoutLimit": {
-      "title": "同一邮件发给多位收件人时的暂停",
+      "before": "每小时发给超过",
+      "after": "位收件人的同一封邮件将被暂停",
       "label": "暂停前的收件人数",
-      "summary": "一小时内发给超过 {count} 位收件人的相同邮件将被暂停",
-      "help": "当收件箱中的同一封邮件在一小时内发给超过此数量的收件人时，后续副本需等待批准。这样可以在 AI 代理或自动化反复发送同一封邮件时保护你的邮箱及其信誉。对于你有意发送的群发邮件，可以调高此值。默认 {default}，范围 {min} 到 {max}。",
       "save": "保存",
       "saving": "正在保存…",
       "saved": "一小时内发给超过 {count} 位收件人的相同邮件现在需等待批准。",
       "invalid": "请输入 {min} 到 {max} 之间的整数。",
-      "saveFailed": "无法保存此上限。",
-      "readOnly": "只有所有者或管理员可以更改此设置。"
+      "saveFailed": "无法保存此上限。"
+    },
+    "window": {
+      "label": "暂停的发送在此时间后过期",
+      "days": "{count} 天",
+      "hours": "{count} 小时",
+      "saved": "暂停的发送现在会在 {window} 后过期。",
+      "saveFailed": "无法保存审批期限。"
     }
   },
   "automations": {

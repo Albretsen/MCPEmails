@@ -537,9 +537,8 @@ body { background: var(--bg-page); }
 .empty h3 { margin: 0; font-family: var(--font-sans); font-size: 16px; font-weight: 600; }
 .empty p  { margin: 0; font-family: var(--font-sans); font-size: 13.5px; color: var(--fg-3); max-width: 360px; }
 
-/* Approval is an infrequent, high-trust workflow. Its empty state gives the
-   all-clear a clear home, while keeping the one-time setup instructions close
-   to the action that starts them. */
+/* The queue is the page: a compact all-clear when nothing waits, settings
+   below as one line each. */
 .approvals-card { min-height: 0; }
 .approval-list-skeleton { min-width: 0; }
 .approval-skeleton-row {
@@ -552,51 +551,65 @@ body { background: var(--bg-page); }
 }
 .approval-skeleton-row:last-child { border-bottom: 0; }
 .approvals-empty {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.62fr);
-  align-items: stretch;
-}
-.approvals-empty-summary {
-  display: flex; align-items: flex-start; gap: 18px;
-  padding: 40px;
+  display: flex; align-items: center; gap: 14px;
+  padding: 18px 20px;
 }
 .approvals-empty-icon {
-  width: 48px; height: 48px; flex: 0 0 48px;
+  width: 36px; height: 36px; flex: 0 0 36px;
   display: flex; align-items: center; justify-content: center;
   color: var(--brand); background: var(--cobalt-50);
-  border: 1px solid rgba(37,71,229,0.16); border-radius: 14px;
+  border: 1px solid rgba(37,71,229,0.16); border-radius: 10px;
 }
-.approvals-empty-copy { max-width: 490px; }
-.approvals-empty-kicker {
-  display: block; margin-bottom: 6px;
-  color: var(--mint-700); font-family: var(--font-sans); font-size: 12px;
-  font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
-}
+.approvals-empty-copy { flex: 1; min-width: 0; }
 .approvals-empty-copy h2 {
-  margin: 0; font-family: var(--font-sans); font-size: 20px;
-  font-weight: 600; letter-spacing: -0.015em;
+  margin: 0; font-family: var(--font-sans); font-size: 15px;
+  font-weight: 600; letter-spacing: -0.01em;
 }
-.approvals-empty-copy p {
-  margin: 8px 0 20px; color: var(--fg-3); font-family: var(--font-sans);
-  font-size: 14px; line-height: 1.55;
+.approvals-empty-steps {
+  display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 6px 0 0; padding: 0; list-style: none;
+  color: var(--fg-3); font-family: var(--font-sans); font-size: 12.5px;
 }
-.approvals-empty-guide {
-  padding: 32px 36px; background: var(--ink-25);
-  border-left: 1px solid var(--border-1);
-}
-.approvals-empty-guide-title {
-  font-family: var(--font-sans); font-size: 13px; font-weight: 600;
-}
-.approvals-empty-guide ol {
-  display: grid; gap: 13px; margin: 18px 0 0; padding: 0; list-style: none;
-  color: var(--fg-2); font-family: var(--font-sans); font-size: 13px;
-}
-.approvals-empty-guide li { display: flex; align-items: center; gap: 10px; }
-.approvals-empty-guide li span {
-  display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center;
+.approvals-empty-steps li { display: flex; align-items: center; gap: 6px; }
+.approvals-empty-steps li span {
+  display: inline-flex; width: 16px; height: 16px; flex: 0 0 16px; align-items: center; justify-content: center;
   border: 1px solid var(--border-1); border-radius: 999px; background: var(--bg-surface);
-  color: var(--fg-3); font-family: var(--font-mono); font-size: 10px;
+  color: var(--fg-3); font-family: var(--font-mono); font-size: 9px;
 }
+.approvals-empty-action { flex: 0 0 auto; text-decoration: none; }
+
+/* Settings: one row each, label left, control right. */
+.approvals-settings { margin-top: 24px; }
+.approvals-settings-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.approvals-settings-head h2 { margin-top: 0; }
+.approvals-settings-note { font-family: var(--font-sans); font-size: 12px; color: var(--fg-3); margin-bottom: 8px; }
+.approvals-settings-list:empty { display: none; }
+.approvals-setting {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+  min-height: 52px; padding: 8px 16px;
+  border-bottom: 1px solid var(--border-1);
+  font-family: var(--font-sans); font-size: 13.5px; color: var(--fg-1);
+}
+.approvals-setting:last-child { border-bottom: 0; }
+.approvals-setting-label { flex: 1 1 260px; min-width: 0; font-weight: 500; }
+.approvals-setting-control { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 0; }
+.approvals-setting-control select.input { width: auto; min-width: 120px; height: 32px; }
+.approvals-setting-number.input { width: 72px; height: 30px; padding: 0 8px; margin: 0 2px; }
+.approvals-setting-value { font-weight: 600; }
+.approvals-setting-muted { color: var(--fg-3); font-weight: 400; }
+.approvals-setting-webhook { min-width: 0; overflow-wrap: anywhere; }
+.approvals-setting-help {
+  display: inline-flex; width: 18px; height: 18px; flex: 0 0 18px; align-items: center; justify-content: center;
+  border: 1px solid var(--border-1); border-radius: 999px;
+  color: var(--fg-3); font-size: 11px; font-weight: 600; text-decoration: none;
+}
+.approvals-setting-help:hover { color: var(--brand); border-color: var(--brand); }
+.approvals-setting-more { flex: 1 1 100%; display: grid; gap: 8px; padding-bottom: 6px; }
+.approvals-slack-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.approvals-slack-form .input { flex: 1 1 280px; min-width: 0; height: 32px; }
+.approvals-slack-how { font-size: 12.5px; color: var(--fg-3); }
+.approvals-slack-how summary { cursor: pointer; }
+.approvals-slack-how ol { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.approvals-setting-error { flex: 1 1 100%; font-size: 12.5px; color: var(--red-700); }
 
 /* Subtle dot grid backdrop for the hero / empty illustrations */
 .dotgrid {
@@ -1636,13 +1649,10 @@ select.input:disabled {
     gap: 12px;
   }
 
-  .approvals-empty {
-    grid-template-columns: 1fr;
-  }
-  .approvals-empty-guide {
-    border-top: 1px solid var(--border-1);
-    border-left: 0;
-  }
+  .approvals-empty { flex-wrap: wrap; align-items: flex-start; }
+  .approvals-empty-copy { flex-basis: calc(100% - 50px); }
+  .approvals-empty-steps { flex-direction: column; }
+  .approvals-empty-action { margin-left: 50px; }
 
   /* Stat grid: two columns on mobile */
   .stat-grid {
