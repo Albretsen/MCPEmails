@@ -11,6 +11,7 @@
 //   DELETE /api/workspaces/members/[userId]        member_removed
 //   PATCH  /api/workspaces/members/[userId]        role_changed
 //   POST   /api/workspaces/[id]/leave              member_left
+//   POST   /api/workspaces/[id]/transfer-ownership ownership_transferred
 //   PATCH  /api/inboxes/[id]/visibility            inbox_visibility_changed
 //
 // (recipient_rule_changed: app/api/workspaces/[id]/recipient-rule/route.test.ts)
@@ -153,6 +154,7 @@ const cancelById = await import('./invite-cancel/[id]/route.ts');
 const cancelByToken = await import('./invite/[token]/route.ts');
 const accept = await import('./invite/[token]/accept/route.ts');
 const visibility = await import('../inboxes/[id]/visibility/route.ts');
+const transfer = await import('./[id]/transfer-ownership/route.ts');
 
 function reset(opts: { caller?: string | null; target?: string; fail?: boolean; deleted?: number } = {}) {
   callerRole = opts.caller === undefined ? 'owner' : opts.caller;
@@ -241,7 +243,7 @@ test('member removed: by whom, which member, their role', async () => {
   reset({ target: 'admin' });
   const res = await members.DELETE(req(`/api/workspaces/members/${TARGET}?workspaceId=${WS}`, { method: 'DELETE' }), { params: Promise.resolve({ userId: TARGET }) });
   assert.equal(res.status, 200);
-  assert.deepEqual(events, [{ workspaceId: WS, actorUserId: CALLER, kind: 'member_removed', target: TARGET, details: { role: 'admin' } }]);
+  assert.deepEqual(events, [{ workspaceId: WS, actorUserId: CALLER, kind: 'member_removed', target: TARGET, details: { role: 'admin', mailboxes_moved: 0, company_mailboxes_handed_over: 0 } }]);
 });
 
 test('a removal that failed writes nothing', async () => {
@@ -272,7 +274,7 @@ test('member left: the leaver is actor and target', async () => {
   reset({ caller: 'member' });
   const res = await leave.POST(req(`/api/workspaces/${WS}/leave`, { method: 'POST' }), { params: Promise.resolve({ id: WS }) });
   assert.equal(res.status, 200);
-  assert.deepEqual(events, [{ workspaceId: WS, actorUserId: CALLER, kind: 'member_left', target: CALLER, details: { role: 'member' } }]);
+  assert.deepEqual(events, [{ workspaceId: WS, actorUserId: CALLER, kind: 'member_left', target: CALLER, details: { role: 'member', mailboxes_moved: 0, company_mailboxes_handed_over: 0 } }]);
 });
 
 test('the owner cannot leave, so nothing is written', async () => {
@@ -303,5 +305,27 @@ test('a visibility change refused (not the owner) or failed writes nothing', asy
   reset({ fail: true });
   const failed = await quiet(() => visibility.PATCH(req(`/api/inboxes/${INBOX}/visibility`, json('PATCH', { visibility: 'company' })), { params: Promise.resolve({ id: INBOX }) }));
   assert.equal(failed.status, 500);
+  assert.equal(events.length, 0);
+});
+
+test('ownership transferred: who handed it to whom, and their previous role', async () => {
+  reset({ caller: 'owner' });
+  rpcResult = { data: { previous_owner_id: CALLER, new_owner_id: TARGET, previous_role_of_new_owner: 'admin' }, error: null };
+  const res = await transfer.POST(req(`/api/workspaces/${WS}/transfer-ownership`, json('POST', { userId: TARGET })), { params: Promise.resolve({ id: WS }) });
+  assert.equal(res.status, 200);
+  assert.deepEqual(events, [{ workspaceId: WS, actorUserId: CALLER, kind: 'ownership_transferred', target: TARGET, details: { from_role: 'admin' } }]);
+});
+
+test('only the owner can transfer, and a refused transfer writes nothing', async () => {
+  reset({ caller: 'admin' });
+  const byAdmin = await transfer.POST(req(`/api/workspaces/${WS}/transfer-ownership`, json('POST', { userId: TARGET })), { params: Promise.resolve({ id: WS }) });
+  assert.equal(byAdmin.status, 403);
+  reset({ caller: 'owner' });
+  rpcResult = { data: null, error: { message: 'viewer_cannot_own' } };
+  const toViewer = await transfer.POST(req(`/api/workspaces/${WS}/transfer-ownership`, json('POST', { userId: TARGET })), { params: Promise.resolve({ id: WS }) });
+  assert.equal(toViewer.status, 400);
+  assert.equal((await toViewer.json()).error_code, 'viewer_cannot_own');
+  const toSelf = await transfer.POST(req(`/api/workspaces/${WS}/transfer-ownership`, json('POST', { userId: CALLER })), { params: Promise.resolve({ id: WS }) });
+  assert.equal(toSelf.status, 400);
   assert.equal(events.length, 0);
 });

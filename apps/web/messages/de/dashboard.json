@@ -1009,6 +1009,8 @@
         "other": "Anderes"
       }
     },
+    "perPersonPerMonth": "/Person/Monat",
+    "businessPerPersonNote": "${price} pro Person und Monat, mindestens {min} Personen. Sie zahlen für jede Person, die ein Postfach verbindet.",
     "invoiceEmail": {
       "title": "Rechnungen senden an",
       "desc": "Eine Kopie jeder bezahlten Rechnung geht auch an diese Adressen, zum Beispiel an Ihre Buchhaltung. Bis zu 3, durch Kommas getrennt.",
@@ -1091,7 +1093,8 @@
         "member_left": "Mitglied ausgetreten",
         "role_changed": "Rolle geändert",
         "inbox_visibility_changed": "Sichtbarkeit des Postfachs geändert",
-        "recipient_rule_changed": "Empfängerregel geändert"
+        "recipient_rule_changed": "Empfängerregel geändert",
+        "ownership_transferred": "Inhaberschaft übergeben"
       }
     }
   },
@@ -1129,22 +1132,75 @@
     "cancelInviteAria": "Einladung an {email} zurückziehen",
     "cancelInvite": "Einladung zurückziehen",
     "removeDialogTitle": "Mitglied entfernen?",
-    "removeDialogBody": "<b>{name}</b> verliert den Zugriff auf diesen Workspace, und die zugehörigen API-Schlüssel werden sofort widerrufen.",
+    "removeDialogBody": "<b>{name}</b> verliert den Zugriff auf diesen Workspace, und die API-Schlüssel dieser Person werden sofort widerrufen. Ihre persönlichen Postfächer gehen mit in ihren eigenen Workspace. Firmenpostfächer, die sie verbunden hat, bleiben hier und gehen an den Inhaber.",
     "cancel": "Abbrechen",
     "removing": "Wird entfernt…",
     "removeMemberBtn": "Mitglied entfernen",
     "leaveTitle": "Workspace verlassen",
-    "leaveSub": "Entfernen Sie sich selbst aus diesem Workspace. Ihre API-Schlüssel dafür werden widerrufen.",
+    "leaveSub": "Verlassen Sie diesen Workspace. Ihre API-Schlüssel dafür werden widerrufen, und Ihre persönlichen Postfächer kommen mit.",
     "leaveWorkspace": "Workspace verlassen",
     "leaveDialogTitle": "Diesen Workspace verlassen?",
-    "leaveDialogBody": "Sie verlieren den Zugriff auf <b>{workspace}</b>, und Ihre API-Schlüssel dafür werden sofort widerrufen. Ein Inhaber oder Admin müsste Sie erneut einladen.",
+    "leaveDialogBody": "Sie verlieren den Zugriff auf <b>{workspace}</b>, und Ihre API-Schlüssel dafür werden sofort widerrufen. Ihre persönlichen Postfächer ziehen mit denselben Einstellungen in Ihren eigenen Workspace um. Firmenpostfächer bleiben hier. Ein Inhaber oder Admin müsste Sie erneut einladen.",
     "leaving": "Wird verlassen…",
     "errLeaveFailed": "Workspace konnte nicht verlassen werden.",
     "resendInvite": "Erneut senden",
     "resendInviteAria": "Einladung an {email} erneut senden",
     "resending": "Wird erneut gesendet…",
     "errResendFailed": "Einladung konnte nicht erneut gesendet werden.",
-    "inviteNotDelivered": "E-Mail nicht zugestellt. Erneut senden."
+    "inviteNotDelivered": "E-Mail nicht zugestellt. Erneut senden.",
+    "roles": {
+      "title": "Was jede Rolle darf",
+      "sub": "Niemand, auch nicht Inhaber und Admins, kann das persönliche Postfach einer anderen Person öffnen.",
+      "owner": "Verwaltet Personen, Firmenpostfächer und Abrechnung. Kann aus Firmenpostfächern senden. Einer pro Workspace.",
+      "admin": "Verwaltet Personen und Firmenpostfächer. Kann aus Firmenpostfächern senden.",
+      "member": "Liest, entwirft und sendet aus Firmenpostfächern und den eigenen.",
+      "viewer": "Liest und entwirft in Firmenpostfächern und den eigenen, kann aber nicht senden."
+    },
+    "access": {
+      "canSend": "Kann senden",
+      "canRead": "Kann lesen",
+      "colReach": "Zugriff auf",
+      "reachSummary": "{company, plural, one {# Firmenpostfach} other {# Firmenpostfächer}}, {personal, plural, one {# persönliches} other {# persönliche}}",
+      "reachOfAria": "Worauf {name} zugreifen kann",
+      "memberTitle": "Worauf {name} zugreifen kann",
+      "companyHeading": "Firmenpostfächer",
+      "noCompany": "Noch keine Firmenpostfächer.",
+      "personalHeading": "Persönliche Postfächer",
+      "personalCount": "{count, plural, =0 {{name} hat hier keine persönlichen Postfächer.} one {{name} hat 1 persönliches Postfach. Nur {name} kann es öffnen.} other {{name} hat # persönliche Postfächer. Nur {name} kann sie öffnen.}}",
+      "narrowNote": "Ein API-Schlüssel oder eine KI-Verbindung kann auf weniger Postfächer oder nur Lesen beschränkt werden. Er reicht nie weiter als das.",
+      "close": "Schließen",
+      "mailboxTitle": "Wer {mailbox} nutzen kann",
+      "canSendHeading": "Kann senden ({count})",
+      "canReadHeading": "Kann nur lesen ({count})",
+      "nobody": "Niemand.",
+      "companyNote": "Jedes Mitglied des Workspace kann ein Firmenpostfach nutzen. Betrachter können lesen und entwerfen, aber nicht senden.",
+      "companyTitle": "Firmenpostfächer",
+      "companySub": "{personal, plural, =0 {Mit allen im Workspace geteilt. Keine persönlichen Postfächer.} one {Mit allen im Workspace geteilt. 1 persönliches Postfach wird nicht aufgeführt: Nur wer es verbunden hat, kann es nutzen.} other {Mit allen im Workspace geteilt. # persönliche Postfächer werden nicht aufgeführt: Nur wer ein Postfach verbunden hat, kann es nutzen.}}",
+      "noCompanyAdmin": "Noch keine Firmenpostfächer. Jede Person kann ein Postfach unter Postfächer mit dem Workspace teilen.",
+      "colMailbox": "Postfach",
+      "colWho": "Wer es nutzen kann",
+      "whoSummary": "{send} können senden, {read} nur lesen",
+      "whoAria": "Wer {mailbox} nutzen kann",
+      "myTitle": "Worauf Sie zugreifen können",
+      "mySub": "Postfächer, die Ihre KI und der Web-Client in diesem Workspace nutzen können.",
+      "sharedHeading": "Mit Ihnen geteilt",
+      "noShared": "Noch nichts mit Ihnen geteilt.",
+      "ownHeading": "Ihre persönlichen Postfächer",
+      "noOwn": "Sie haben hier kein Postfach verbunden. Nur Sie könnten eines öffnen, das Sie verbinden."
+    },
+    "ownership": {
+      "title": "Inhaberschaft übergeben",
+      "sub": "Machen Sie ein anderes Mitglied zum Inhaber. Sie werden Admin und können den Workspace danach verlassen. Die Abrechnung bleibt beim Workspace.",
+      "noCandidates": "Laden Sie jemanden ein oder machen Sie zuerst einen Betrachter zum Mitglied. Nur Mitglieder und Admins können Inhaber werden.",
+      "selectLabel": "Neuer Inhaber",
+      "selectPlaceholder": "Mitglied wählen",
+      "button": "Zum Inhaber machen",
+      "dialogTitle": "Inhaberschaft übergeben?",
+      "dialogBody": "<b>{name}</b> wird Inhaber dieses Workspace und verwaltet Personen und Abrechnung. Sie werden Admin. Nur der neue Inhaber kann das rückgängig machen.",
+      "confirm": "{name} zum Inhaber machen",
+      "working": "Wird übergeben…",
+      "failed": "Inhaberschaft konnte nicht übergeben werden."
+    }
   },
   "approvals": {
     "review": {

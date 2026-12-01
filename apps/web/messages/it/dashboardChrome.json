@@ -114,7 +114,9 @@
     "inviteResent": "Invito inviato di nuovo a {email}.",
     "inviteResendFailed": "Impossibile inviare di nuovo l'invito.",
     "workspaceLeaveFailed": "Impossibile lasciare il workspace.",
-    "insufficientRole": "Non hai i permessi per collegare una casella in questo workspace."
+    "insufficientRole": "Non hai i permessi per collegare una casella in questo workspace.",
+    "ownershipTransferFailed": "Impossibile cedere la proprietà.",
+    "memberRemovedWithMailboxes": "Membro rimosso. {count, plural, one {La sua casella personale è andata} other {Le sue # caselle personali sono andate}} con questa persona."
   },
   "sidebar": {
     "planSuffix": "Piano {plan}",

@@ -114,7 +114,9 @@
     "inviteResent": "Einladung erneut an {email} gesendet.",
     "inviteResendFailed": "Die Einladung konnte nicht erneut gesendet werden.",
     "workspaceLeaveFailed": "Sie konnten den Workspace nicht verlassen.",
-    "insufficientRole": "Sie haben keine Berechtigung, in diesem Workspace ein Postfach zu verbinden."
+    "insufficientRole": "Sie haben keine Berechtigung, in diesem Workspace ein Postfach zu verbinden.",
+    "ownershipTransferFailed": "Inhaberschaft konnte nicht übergeben werden.",
+    "memberRemovedWithMailboxes": "Mitglied entfernt. {count, plural, one {Das persönliche Postfach ist} other {Die # persönlichen Postfächer sind}} mitgegangen."
   },
   "sidebar": {
     "planSuffix": "Tarif {plan}",

@@ -8089,6 +8089,10 @@ export type Database = {
         }
         Returns: Json
       }
+      move_member_mailboxes_on_leave: {
+        Args: { p_user_id: string; p_workspace_id: string }
+        Returns: Json
+      }
       my_referral_summary: {
         Args: never
         Returns: {
@@ -8448,6 +8452,10 @@ export type Database = {
       sso_provider_for_domain: { Args: { p_domain: string }; Returns: string }
       sso_sign_in_required: { Args: { p_email: string }; Returns: boolean }
       sync_inbox_watch_state: { Args: never; Returns: undefined }
+      transfer_workspace_ownership: {
+        Args: { p_new_owner_id: string; p_workspace_id: string }
+        Returns: Json
+      }
       triage_rule_fingerprint: {
         Args: {
           p_action: Json

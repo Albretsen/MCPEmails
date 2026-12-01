@@ -340,6 +340,7 @@ export const ROUTES = [
   ['app/api/workspaces/[id]/morning-brief/route.ts', 'arn1', '6', '-'],
   ['app/api/workspaces/[id]/recipient-rule/route.ts', 'arn1', '4', '-'],
   ['app/api/workspaces/[id]/route.ts', 'arn1', '15', '-'],
+  ['app/api/workspaces/[id]/transfer-ownership/route.ts', 'arn1', '1', '-'],
   ['app/api/workspaces/active/route.ts', 'arn1', '2', '-'],
   ['app/api/workspaces/invite-cancel/[id]/route.ts', 'arn1', '3', '-'],
   ['app/api/workspaces/invite-resend/[id]/route.ts', 'arn1', '5', 'Resend x1'],

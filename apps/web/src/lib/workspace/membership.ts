@@ -87,28 +87,64 @@ export async function revokeMemberOAuthGrants(
     .is('revoked_at', null);
 }
 
+/** What happened to the leaving person's mailboxes (MCPE-6). */
+export interface MailboxHandover {
+  /** The workspace their private mailboxes moved to (theirs), if any moved. */
+  targetWorkspaceId: string | null;
+  /** True when that workspace had to be created for them. */
+  targetCreated: boolean;
+  movedInboxIds: string[];
+  /** Private copies of an address they already had at home, disconnected. */
+  disconnectedDuplicateIds: string[];
+  /** Company mailboxes they connected, now owned by the workspace owner. */
+  companyInboxesHandedOver: number;
+}
+
+export function parseMailboxHandover(raw: unknown): MailboxHandover {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+  return {
+    targetWorkspaceId: typeof r.target_workspace_id === 'string' ? r.target_workspace_id : null,
+    targetCreated: r.target_created === true,
+    movedInboxIds: ids(r.moved_inbox_ids),
+    disconnectedDuplicateIds: ids(r.disconnected_duplicate_ids),
+    companyInboxesHandedOver: typeof r.company_inboxes_handed_over === 'number' ? r.company_inboxes_handed_over : 0,
+  };
+}
+
 /**
- * Remove a member from a workspace: revoke their keys and OAuth grants, then
- * drop the membership row. The order matters. Revoking first means a failure
- * part-way through leaves an over-revoked member rather than an ex-member
- * holding live credentials.
+ * Remove a member from a workspace: revoke their keys and OAuth grants, move
+ * their mailboxes out (private ones go with them, company ones stay and pass
+ * to the owner), then drop the membership row. The order matters. Revoking
+ * first means a failure part-way through leaves an over-revoked member rather
+ * than an ex-member holding live credentials, and the mailbox move runs while
+ * they are still a member so no mailbox is ever left with an owner outside
+ * the workspace.
  */
 export async function removeWorkspaceMember(
   service: SupabaseClient<Database>,
   workspaceId: string,
   userId: string,
-): Promise<WriteFailure> {
+): Promise<WriteFailure & { mailboxes?: MailboxHandover }> {
   const revoked = await revokeMemberApiKeys(service, workspaceId, userId);
   if (revoked.error) return revoked;
 
   const grants = await revokeMemberOAuthGrants(service, workspaceId, userId);
   if (grants.error) return grants;
 
-  return service
+  const moved = await service.rpc('move_member_mailboxes_on_leave', {
+    p_workspace_id: workspaceId,
+    p_user_id: userId,
+  });
+  if (moved.error) return { error: moved.error };
+  const mailboxes = parseMailboxHandover(moved.data);
+
+  const removed = await service
     .from('workspace_members')
     .delete()
     .eq('workspace_id', workspaceId)
     .eq('user_id', userId);
+  return { error: removed.error, mailboxes };
 }
 
 export interface DemotionKeyRevocation {

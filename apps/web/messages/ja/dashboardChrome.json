@@ -114,7 +114,9 @@
     "inviteResent": "{email}に招待を再送信しました。",
     "inviteResendFailed": "招待を再送信できませんでした。",
     "workspaceLeaveFailed": "ワークスペースから退出できませんでした。",
-    "insufficientRole": "このワークスペースで受信トレイを接続する権限がありません。"
+    "insufficientRole": "このワークスペースで受信トレイを接続する権限がありません。",
+    "ownershipTransferFailed": "オーナー権限を譲れませんでした。",
+    "memberRemovedWithMailboxes": "メンバーを削除しました。個人のメールボックス{count}件は本人と一緒に移りました。"
   },
   "sidebar": {
     "planSuffix": "{plan}プラン",
