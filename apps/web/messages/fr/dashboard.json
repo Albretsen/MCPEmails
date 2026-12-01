@@ -1094,7 +1094,9 @@
         "role_changed": "Rôle modifié",
         "inbox_visibility_changed": "Visibilité de la boîte modifiée",
         "recipient_rule_changed": "Règle des destinataires modifiée",
-        "ownership_transferred": "Propriété transférée"
+        "ownership_transferred": "Propriété transférée",
+        "approval_window_changed": "Délai d'approbation modifié",
+        "fanout_limit_changed": "Limite de retenue par destinataires modifiée"
       }
     }
   },
@@ -1312,7 +1314,7 @@
       "dashboardHint": "Aucune carte dans la conversation. L'assistant est informé que l'envoi attend, et vous décidez ici.",
       "guarantee": "Dans les deux modes de revue, l'e-mail est préparé mais pas remis. L'approbation n'a lieu que dans une session de navigateur connectée d'un propriétaire ou d'un administrateur de l'espace, ce dont l'assistant ne dispose pas. La carte de revue est un confort, pas une frontière de permissions.",
       "ownerAdminOnly": "Seuls les propriétaires et administrateurs de l’espace de travail peuvent modifier le réglage de revue.",
-      "fanoutHold": "Blocage de sécurité automatique : un message de cette boîte a atteint de nombreux destinataires en une heure, donc les autres copies de ce message attendent une approbation jusqu'à {time}. Les autres e-mails partent normalement, quel que soit le réglage ci-dessous."
+      "fanoutHold": "Blocage de sécurité automatique : un message de cette boîte a atteint de nombreux destinataires en une heure, donc les autres copies de ce message attendent une approbation jusqu'à {time}. Les autres e-mails partent normalement, quel que soit le réglage ci-dessous. Un propriétaire ou un administrateur peut relever cette limite sur la page Approbations."
     },
     "panel": {
       "decidedTitle": "Décidés récemment",
@@ -1332,6 +1334,18 @@
       "approveSub": "Cela envoie l'e-mail préparé maintenant.",
       "approvedToast": "E-mail approuvé. Envoi en cours.",
       "privateHidden": "Masqué (boîte privée)"
+    },
+    "fanoutLimit": {
+      "title": "Retenue d'un même message envoyé à de nombreux destinataires",
+      "label": "Destinataires avant retenue",
+      "summary": "Retenir les messages identiques envoyés à plus de {count} destinataires en une heure",
+      "help": "Quand un même message d'une boîte atteint plus de ce nombre de destinataires en une heure, les copies suivantes attendent une approbation. Cela protège votre boîte et sa réputation si un agent IA ou une automatisation envoie le même e-mail encore et encore. Augmentez la valeur pour les envois que vous faites exprès. Par défaut {default}, de {min} à {max}.",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "saved": "Les messages identiques envoyés à plus de {count} destinataires en une heure attendent désormais une approbation.",
+      "invalid": "Saisissez un nombre entier de {min} à {max}.",
+      "saveFailed": "Impossible d'enregistrer la limite.",
+      "readOnly": "Seul un propriétaire ou un administrateur peut modifier ce réglage."
     }
   },
   "automations": {

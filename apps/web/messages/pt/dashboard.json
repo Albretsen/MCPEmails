@@ -1094,7 +1094,9 @@
         "role_changed": "Função alterada",
         "inbox_visibility_changed": "Visibilidade da caixa alterada",
         "recipient_rule_changed": "Regra de destinatários alterada",
-        "ownership_transferred": "Propriedade transferida"
+        "ownership_transferred": "Propriedade transferida",
+        "approval_window_changed": "Prazo de aprovação alterado",
+        "fanout_limit_changed": "Limite de retenção por destinatários alterado"
       }
     }
   },
@@ -1312,7 +1314,7 @@
       "dashboardHint": "Nenhum cartão na conversa. O assistente é avisado de que o envio está aguardando, e você decide aqui.",
       "guarantee": "Nos dois modos de revisão, o e-mail é preparado, mas não entregue. A aprovação só acontece em uma sessão de navegador com login de um proprietário ou admin do espaço de trabalho, que o assistente não tem. O cartão de revisão é uma conveniência, não um limite de permissão.",
       "ownerAdminOnly": "Só proprietários e admins do espaço de trabalho podem alterar a configuração de revisão.",
-      "fanoutHold": "Retenção automática de segurança: uma mensagem desta caixa de entrada chegou a muitos destinatários em uma hora, então as próximas cópias dessa mensagem aguardam aprovação até {time}. Os outros e-mails são enviados normalmente, seja qual for a configuração abaixo."
+      "fanoutHold": "Retenção automática de segurança: uma mensagem desta caixa de entrada chegou a muitos destinatários em uma hora, então as próximas cópias dessa mensagem aguardam aprovação até {time}. Os outros e-mails são enviados normalmente, seja qual for a configuração abaixo. Um proprietário ou administrador pode aumentar este limite na página Aprovações."
     },
     "panel": {
       "decidedTitle": "Decididos recentemente",
@@ -1332,6 +1334,18 @@
       "approveSub": "Isto envia agora o e-mail preparado.",
       "approvedToast": "E-mail aprovado. Enviando agora.",
       "privateHidden": "Oculto (caixa de entrada privada)"
+    },
+    "fanoutLimit": {
+      "title": "Retenção de uma mesma mensagem para muitos destinatários",
+      "label": "Destinatários antes de reter",
+      "summary": "Reter mensagens idênticas enviadas a mais de {count} destinatários em uma hora",
+      "help": "Quando uma mesma mensagem de uma caixa chega a mais destinatários do que este número em uma hora, as cópias seguintes aguardam aprovação. Isso protege sua caixa e a reputação dela se um agente de IA ou uma automação enviar o mesmo e-mail repetidamente. Aumente o valor para envios que você faz de propósito. Padrão {default}, de {min} a {max}.",
+      "save": "Salvar",
+      "saving": "Salvando…",
+      "saved": "Mensagens idênticas para mais de {count} destinatários em uma hora agora aguardam aprovação.",
+      "invalid": "Digite um número inteiro de {min} a {max}.",
+      "saveFailed": "Não foi possível salvar o limite.",
+      "readOnly": "Somente um proprietário ou administrador pode alterar isso."
     }
   },
   "automations": {

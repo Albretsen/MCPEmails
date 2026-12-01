@@ -1094,7 +1094,9 @@
         "role_changed": "Rol cambiado",
         "inbox_visibility_changed": "Visibilidad del buzón cambiada",
         "recipient_rule_changed": "Regla de destinatarios cambiada",
-        "ownership_transferred": "Propiedad transferida"
+        "ownership_transferred": "Propiedad transferida",
+        "approval_window_changed": "Plazo de aprobación cambiado",
+        "fanout_limit_changed": "Límite de retención por destinatarios cambiado"
       }
     }
   },
@@ -1312,7 +1314,7 @@
       "dashboardHint": "Sin tarjeta en la conversación. Se informa al asistente de que el envío está esperando y tú decides aquí.",
       "guarantee": "En ambos modos de revisión el correo se prepara pero no se entrega. La aprobación solo ocurre en una sesión de navegador iniciada por un propietario o administrador del espacio, algo que el asistente no tiene. La tarjeta de revisión es una comodidad, no un límite de permisos.",
       "ownerAdminOnly": "Solo los propietarios y administradores del espacio de trabajo pueden cambiar el ajuste de revisión.",
-      "fanoutHold": "Retención automática de seguridad: un mensaje de este buzón llegó a muchos destinatarios en una hora, así que las demás copias de ese mensaje esperan aprobación hasta las {time}. El resto del correo se envía con normalidad, sea cual sea el ajuste de abajo."
+      "fanoutHold": "Retención automática de seguridad: un mensaje de este buzón llegó a muchos destinatarios en una hora, así que las demás copias de ese mensaje esperan aprobación hasta las {time}. El resto del correo se envía con normalidad, sea cual sea el ajuste de abajo. Un propietario o administrador puede subir este límite en la página Aprobaciones."
     },
     "panel": {
       "decidedTitle": "Decididos recientemente",
@@ -1332,6 +1334,18 @@
       "approveSub": "Esto envía ahora el correo preparado.",
       "approvedToast": "Correo aprobado. Enviando ahora.",
       "privateHidden": "Oculto (buzón privado)"
+    },
+    "fanoutLimit": {
+      "title": "Retención de un mismo mensaje a muchos destinatarios",
+      "label": "Destinatarios antes de retener",
+      "summary": "Retener mensajes idénticos enviados a más de {count} destinatarios en una hora",
+      "help": "Cuando un mismo mensaje de una bandeja llega a más de este número de destinatarios en una hora, las copias siguientes esperan aprobación. Así se protegen tu buzón y su reputación si un agente de IA o una automatización envía el mismo correo una y otra vez. Súbelo para los envíos que haces a propósito. Por defecto {default}, de {min} a {max}.",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "saved": "Los mensajes idénticos a más de {count} destinatarios en una hora ahora esperan aprobación.",
+      "invalid": "Introduce un número entero de {min} a {max}.",
+      "saveFailed": "No se pudo guardar el límite.",
+      "readOnly": "Solo un propietario o administrador puede cambiar esto."
     }
   },
   "automations": {

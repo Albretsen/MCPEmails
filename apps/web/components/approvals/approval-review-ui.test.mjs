@@ -357,3 +357,75 @@ test('dashboard: a member sees the approval window but cannot change it', async 
   assert.match(shown.textContent, /3 days/);
   assert.match(shown.textContent, /owner or admin/);
 });
+
+// ---------------------------------------------------------------------------
+// Fan-out limit setting (MCPE-17)
+// ---------------------------------------------------------------------------
+
+test('dashboard: an owner raises the recipient hold limit to 100', async (t) => {
+  let saved = 25;
+  const respond = (url, init) => {
+    if (url === '/api/approvals/settings') {
+      if ((init.method ?? 'GET') === 'PUT') {
+        saved = JSON.parse(init.body).fanoutRecipientLimit;
+        return { body: { windowHours: 24, fanoutRecipientLimit: saved } };
+      }
+      return { body: { windowHours: 24, fanoutRecipientLimit: saved, canEdit: true } };
+    }
+    return { body: { approvals: [], decided: [] } };
+  };
+  respond.handlesSettings = true;
+  const calls = stubFetch(t, respond);
+  const view = await mount(panel());
+  t.after(() => view.unmount());
+
+  const input = await waitFor(() => view.container.querySelector('input#fanout-limit'), { message: 'the limit input' });
+  assert.equal(input.value, '25');
+  assert.match(view.container.textContent, /more than 25 recipients in an hour/);
+  const save = button(view.container, dashboard.approvals.fanoutLimit.save);
+  assert.equal(save.disabled, true, 'nothing to save before a change');
+
+  await flush(() => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, '100');
+    input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  assert.equal(save.disabled, false);
+  await flush(() => { save.click(); });
+  await waitFor(() => calls.some((c) => c.method === 'PUT'), { message: 'the PUT' });
+  assert.deepEqual(calls.find((c) => c.method === 'PUT').body, { fanoutRecipientLimit: 100 });
+  await waitFor(() => view.container.textContent.includes('more than 100 recipients in an hour'), { message: 'the new limit' });
+  assert.equal(saved, 100);
+});
+
+test('dashboard: an out-of-range limit cannot be saved', async (t) => {
+  const respond = (url) => url === '/api/approvals/settings'
+    ? { body: { windowHours: 24, fanoutRecipientLimit: 25, canEdit: true } }
+    : { body: { approvals: [], decided: [] } };
+  respond.handlesSettings = true;
+  const calls = stubFetch(t, respond);
+  const view = await mount(panel());
+  t.after(() => view.unmount());
+
+  const input = await waitFor(() => view.container.querySelector('input#fanout-limit'), { message: 'the limit input' });
+  await flush(() => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, '5000');
+    input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  assert.equal(button(view.container, dashboard.approvals.fanoutLimit.save).disabled, true);
+  assert.equal(calls.some((c) => c.method === 'PUT'), false);
+});
+
+test('dashboard: a member sees the recipient hold limit but cannot change it', async (t) => {
+  const respond = (url) => url === '/api/approvals/settings'
+    ? { body: { windowHours: 24, fanoutRecipientLimit: 150, canEdit: false } }
+    : { body: { approvals: [], decided: [] } };
+  respond.handlesSettings = true;
+  stubFetch(t, respond);
+  const view = await mount(panel());
+  t.after(() => view.unmount());
+
+  const shown = await waitFor(() => view.container.querySelector('#fanout-limit'), { message: 'the limit' });
+  assert.equal(shown.tagName, 'DIV');
+  assert.match(shown.textContent, /150/);
+  assert.match(shown.textContent, /owner or admin/);
+});
