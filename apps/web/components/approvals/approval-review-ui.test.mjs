@@ -357,9 +357,9 @@ test('dashboard: a member sees the approval window but cannot change it', async 
   t.after(() => view.unmount());
 
   const shown = await waitFor(() => view.container.querySelector('#approval-window'), { message: 'the window' });
-  assert.equal(shown.tagName, 'DIV');
+  assert.equal(shown.tagName, 'SPAN');
   assert.match(shown.textContent, /3 days/);
-  assert.match(shown.textContent, /owner or admin/);
+  assert.match(shown.title, /owner or admin/);
 });
 
 // ---------------------------------------------------------------------------
@@ -385,7 +385,7 @@ test('dashboard: an owner raises the recipient hold limit to 100', async (t) => 
 
   const input = await waitFor(() => view.container.querySelector('input#fanout-limit'), { message: 'the limit input' });
   assert.equal(input.value, '25');
-  assert.match(view.container.textContent, /more than 25 recipients in an hour/);
+  assert.match(input.closest('.approvals-setting').textContent, /Hold one message to more than\s*recipients an hour/);
   const save = button(view.container, dashboard.approvals.fanoutLimit.save);
   assert.equal(save.disabled, true, 'nothing to save before a change');
 
@@ -429,9 +429,9 @@ test('dashboard: a member sees the recipient hold limit but cannot change it', a
   t.after(() => view.unmount());
 
   const shown = await waitFor(() => view.container.querySelector('#fanout-limit'), { message: 'the limit' });
-  assert.equal(shown.tagName, 'DIV');
+  assert.equal(shown.tagName, 'STRONG');
   assert.match(shown.textContent, /150/);
-  assert.match(shown.textContent, /owner or admin/);
+  assert.match(shown.title, /owner or admin/);
 });
 
 test('dashboard: an owner connects Slack; the URL is sent once and never shown back', async (t) => {
@@ -451,6 +451,9 @@ test('dashboard: an owner connects Slack; the URL is sent once and never shown b
   const view = await mount(panel());
   t.after(() => view.unmount());
 
+  const open = await waitFor(() => button(view.container, dashboard.approvals.slack.connect), { message: 'the Connect button' });
+  assert.equal(view.container.querySelector('#approvals-slack-url'), null, 'the field waits for Connect');
+  await flush(() => { open.click(); });
   const input = await waitFor(() => view.container.querySelector('#approvals-slack-url'), { message: 'the Slack field' });
   await flush(() => {
     Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, 'https://hooks.slack.com/services/T000/B000/SECRETSECRET');

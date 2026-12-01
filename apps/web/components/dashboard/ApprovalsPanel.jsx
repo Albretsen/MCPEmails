@@ -6,7 +6,6 @@ import { useTranslations } from 'next-intl';
 import { Btn, Icon } from '../Primitives';
 import { useToast } from './Toast';
 import {
-  DEFAULT_FANOUT_RECIPIENT_LIMIT,
   MAX_FANOUT_RECIPIENT_LIMIT,
   MIN_FANOUT_RECIPIENT_LIMIT,
 } from '@/lib/approvals/fanout-limit';
@@ -20,20 +19,17 @@ function recipientLabel(item) {
   return recipients.length ? recipients.join(', ') : 'No recipient supplied';
 }
 
-function requestErrorMessage(error) {
-  return error instanceof Error && error.message ? error.message : 'Could not load approvals.';
+function requestErrorMessage(error, fallback = 'Could not load approvals.') {
+  return error instanceof Error && error.message ? error.message : fallback;
 }
 
-/** The approval windows a workspace can pick. Mirrors src/lib/approvals/window.ts. */
-const WINDOW_OPTIONS = [
-  { hours: 24, label: '1 day' },
-  { hours: 72, label: '3 days' },
-  { hours: 168, label: '7 days' },
-  { hours: 336, label: '14 days' },
-];
+/** The approval windows a workspace can pick, in hours. Mirrors src/lib/approvals/window.ts. */
+const WINDOW_HOURS = [24, 72, 168, 336];
 
-function windowLabel(hours) {
-  return WINDOW_OPTIONS.find((option) => option.hours === hours)?.label ?? `${hours} hours`;
+function windowLabel(t, hours) {
+  return hours % 24 === 0
+    ? t('approvals.window.days', { count: hours / 24 })
+    : t('approvals.window.hours', { count: hours });
 }
 
 /** A decision the server refused because the request changed after it was shown. */
@@ -143,8 +139,7 @@ export function ApprovalsPanel({ userRole }) {
     <div className="page">
       <div className="page-header">
         <div className="grow">
-          <div className="page-title">Approvals</div>
-          <div className="page-sub">Review prepared email sends before they leave an inbox.</div>
+          <div className="page-title">{t('approvals.panel.title')}</div>
         </div>
       </div>
 
@@ -153,10 +148,6 @@ export function ApprovalsPanel({ userRole }) {
           You can review pending sends, but only a workspace owner or admin can approve or reject them.
         </div>
       ) : null}
-
-      <ApprovalWindowSetting />
-      <FanoutLimitSetting />
-      <SlackApprovalsSetting />
 
       {error ? (
         <div className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>
@@ -168,26 +159,19 @@ export function ApprovalsPanel({ userRole }) {
       <div className="card approvals-card" style={{ overflowX: 'auto' }}>
         {loading ? <ApprovalListSkeleton /> : items.length === 0 ? (
           <div className="approvals-empty">
-            <div className="approvals-empty-summary">
-              <div className="approvals-empty-icon" aria-hidden="true"><Icon name="shield" size={26} /></div>
-              <div className="approvals-empty-copy">
-                <span className="approvals-empty-kicker">All clear</span>
-                <h2>Nothing is waiting for approval</h2>
-                <p>Prepared sends that need a decision will appear here. You can safely return when there’s something to review.</p>
-                <Link className="btn btn-primary" href="/dashboard/inboxes">
-                  <Icon name="settings" size={14} className="btn-ico" />
-                  Configure an inbox
-                </Link>
-              </div>
-            </div>
-            <aside className="approvals-empty-guide" aria-label="How email approvals work">
-              <div className="approvals-empty-guide-title">How approvals work</div>
-              <ol>
-                <li><span>1</span> Enable approval for an inbox.</li>
-                <li><span>2</span> An agent prepares an email send.</li>
-                <li><span>3</span> An owner or admin approves it here.</li>
+            <div className="approvals-empty-icon" aria-hidden="true"><Icon name="shield" size={18} /></div>
+            <div className="approvals-empty-copy">
+              <h2>{t('approvals.panel.emptyTitle')}</h2>
+              <ol className="approvals-empty-steps" aria-label={t('approvals.panel.guideTitle')}>
+                <li><span>1</span>{t('approvals.panel.guide1')}</li>
+                <li><span>2</span>{t('approvals.panel.guide2')}</li>
+                <li><span>3</span>{t('approvals.panel.guide3')}</li>
               </ol>
-            </aside>
+            </div>
+            <Link className="btn btn-secondary btn-sm approvals-empty-action" href="/dashboard/inboxes">
+              <Icon name="settings" size={13} className="btn-ico" />
+              {t('approvals.panel.configureInbox')}
+            </Link>
           </div>
         ) : (
           <table className="data-table">
@@ -214,6 +198,18 @@ export function ApprovalsPanel({ userRole }) {
       </div>
 
       {!loading && decided.length ? <DecidedTable rows={decided} t={t} /> : null}
+
+      <section className="approvals-settings" aria-labelledby="approvals-settings-title">
+        <div className="approvals-settings-head">
+          <h2 id="approvals-settings-title" className="approvals-decided-title">{t('approvals.panel.settingsTitle')}</h2>
+          {!canDecide ? <span className="approvals-settings-note">{t('approvals.panel.settingsReadOnly')}</span> : null}
+        </div>
+        <div className="card approvals-settings-list">
+          <ApprovalWindowSetting />
+          <FanoutLimitSetting />
+          <SlackApprovalsSetting />
+        </div>
+      </section>
 
       {decisionItem ? <DecisionDialog key={`${decisionItem.item.id}:${decisionItem.nonce ?? 0}`} item={decisionItem.item} decision={decisionItem.decision} changed={decisionItem.changed === true} submitting={submitting} onCancel={() => !submitting && setDecisionItem(null)} onConfirm={decide} t={t} /> : null}
     </div>
@@ -285,12 +281,25 @@ function DecidedTable({ rows, t }) {
   );
 }
 
+/** The "?" next to a setting: its help article, where the longer explanation lives. */
+function SettingHelp({ article, t }) {
+  return (
+    <Link
+      className="approvals-setting-help"
+      href={`/dashboard/help#article-${article}`}
+      aria-label={t('approvals.panel.settingHelp')}
+      title={t('approvals.panel.settingHelp')}
+    >?</Link>
+  );
+}
+
 /**
  * How long a held send stays decidable in this workspace
  * (GET/PUT /api/approvals/settings). Owners and admins change it; everyone
  * else sees it. A new window applies to sends held after the change.
  */
 function ApprovalWindowSetting() {
+  const t = useTranslations('dashboard');
   const { toast } = useToast();
   const [state, setState] = useState({ loading: true, windowHours: 24, canEdit: false, failed: false });
   const [saving, setSaving] = useState(false);
@@ -300,7 +309,7 @@ function ApprovalWindowSetting() {
     fetch('/api/approvals/settings', { cache: 'no-store' })
       .then(async (response) => {
         const payload = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(payload.error || 'Could not load the approval window.');
+        if (!response.ok) throw new Error(payload.error || 'load');
         if (!cancelled) setState({ loading: false, windowHours: payload.windowHours, canEdit: payload.canEdit === true, failed: false });
       })
       .catch(() => { if (!cancelled) setState((current) => ({ ...current, loading: false, failed: true })); });
@@ -319,12 +328,12 @@ function ApprovalWindowSetting() {
         body: JSON.stringify({ windowHours }),
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error || 'Could not save the approval window.');
+      if (!response.ok) throw new Error(payload.error || t('approvals.window.saveFailed'));
       setState((current) => ({ ...current, windowHours: payload.windowHours }));
-      toast({ message: `Held sends now wait ${windowLabel(payload.windowHours)} for a decision.`, variant: 'success' });
+      toast({ message: t('approvals.window.saved', { window: windowLabel(t, payload.windowHours) }), variant: 'success' });
     } catch (saveError) {
       setState((current) => ({ ...current, windowHours: previous }));
-      toast({ message: requestErrorMessage(saveError), variant: 'error' });
+      toast({ message: requestErrorMessage(saveError, t('approvals.window.saveFailed')), variant: 'error' });
     } finally {
       setSaving(false);
     }
@@ -332,33 +341,22 @@ function ApprovalWindowSetting() {
 
   if (state.loading || state.failed) return null;
   return (
-    <div className="card approvals-window" style={{ padding: 16, marginBottom: 16, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
-      <div style={{ minWidth: 0, flex: '1 1 280px' }}>
-        <label htmlFor="approval-window" style={{ fontWeight: 600, display: 'block' }}>Approval window</label>
-        <div className="sub" style={{ marginTop: 4 }}>
-          How long a held send waits for a decision. After that it expires and nothing is sent.
-          A change applies to sends held from now on.
-        </div>
+    <div className="approvals-setting">
+      <label htmlFor="approval-window" className="approvals-setting-label">{t('approvals.window.label')}</label>
+      <div className="approvals-setting-control">
+        {state.canEdit ? (
+          <select id="approval-window" className="input" value={state.windowHours} onChange={change} disabled={saving}>
+            {WINDOW_HOURS.map((hours) => (
+              <option key={hours} value={hours}>{windowLabel(t, hours)}</option>
+            ))}
+          </select>
+        ) : (
+          <span id="approval-window" className="approvals-setting-value" title={t('approvals.panel.settingsReadOnly')}>
+            {windowLabel(t, state.windowHours)}
+          </span>
+        )}
+        <SettingHelp article="approve-held-send" t={t} />
       </div>
-      {state.canEdit ? (
-        <select
-          id="approval-window"
-          className="input"
-          style={{ width: 'auto', minWidth: 140 }}
-          value={state.windowHours}
-          onChange={change}
-          disabled={saving}
-        >
-          {WINDOW_OPTIONS.map((option) => (
-            <option key={option.hours} value={option.hours}>{option.label}</option>
-          ))}
-        </select>
-      ) : (
-        <div id="approval-window" style={{ fontWeight: 600 }}>
-          {windowLabel(state.windowHours)}
-          <div className="sub" style={{ fontWeight: 400 }}>Only an owner or admin can change this.</div>
-        </div>
-      )}
     </div>
   );
 }
@@ -424,45 +422,36 @@ function FanoutLimitSetting() {
 
   if (state.loading || state.failed) return null;
   return (
-    <form
-      className="card approvals-fanout"
-      onSubmit={save}
-      style={{ padding: 16, marginBottom: 16, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}
-    >
-      <div style={{ minWidth: 0, flex: '1 1 280px' }}>
-        <label htmlFor="fanout-limit" style={{ fontWeight: 600, display: 'block' }}>
-          {t('approvals.fanoutLimit.summary', { count: state.limit })}
-        </label>
-        <div className="sub" style={{ marginTop: 4 }}>
-          {t('approvals.fanoutLimit.help', { default: DEFAULT_FANOUT_RECIPIENT_LIMIT, ...bounds })}
-        </div>
-      </div>
-      {state.canEdit ? (
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+    <form className="approvals-setting" onSubmit={save}>
+      <div className="approvals-setting-label">
+        {t('approvals.fanoutLimit.before')}{' '}
+        {state.canEdit ? (
           <input
             id="fanout-limit"
-            className="input"
+            className="input approvals-setting-number"
             type="number"
             inputMode="numeric"
             min={bounds.min}
             max={bounds.max}
             step={1}
             aria-label={t('approvals.fanoutLimit.label')}
-            style={{ width: 96 }}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             disabled={saving}
           />
-          <Btn size="sm" type="submit" disabled={saving || !dirty}>
+        ) : (
+          <strong id="fanout-limit" title={t('approvals.panel.settingsReadOnly')}>{state.limit}</strong>
+        )}
+        {' '}{t('approvals.fanoutLimit.after')}
+      </div>
+      <div className="approvals-setting-control">
+        {state.canEdit ? (
+          <Btn size="sm" variant="secondary" type="submit" disabled={saving || !dirty}>
             {saving ? t('approvals.fanoutLimit.saving') : t('approvals.fanoutLimit.save')}
           </Btn>
-        </div>
-      ) : (
-        <div id="fanout-limit" style={{ fontWeight: 600 }}>
-          {state.limit}
-          <div className="sub" style={{ fontWeight: 400 }}>{t('approvals.fanoutLimit.readOnly')}</div>
-        </div>
-      )}
+        ) : null}
+        <SettingHelp article="recipient-hold" t={t} />
+      </div>
     </form>
   );
 }
@@ -478,6 +467,7 @@ function SlackApprovalsSetting() {
   const { toast } = useToast();
   const [state, setState] = useState({ loading: true, connected: false, webhook: null, canEdit: false, failed: false });
   const [url, setUrl] = useState('');
+  const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -512,6 +502,7 @@ function SlackApprovalsSetting() {
       }
       setState((current) => ({ ...current, connected: true, webhook: payload.webhook ?? null }));
       setUrl('');
+      setOpen(false);
       toast({ message: t('approvals.slack.connectedToast'), variant: 'success' });
     } catch {
       setError(t('approvals.slack.saveFailed'));
@@ -535,51 +526,61 @@ function SlackApprovalsSetting() {
     }
   };
 
+  const cancel = () => { setOpen(false); setUrl(''); setError(''); };
+
   if (state.loading || state.failed) return null;
   return (
-    <div className="card approvals-slack" style={{ padding: 16, marginBottom: 16 }}>
-      <div style={{ fontWeight: 600 }}>{t('approvals.slack.title')}</div>
-      <div className="sub" style={{ marginTop: 4 }}>{t('approvals.slack.sub')}</div>
-      {state.connected ? (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginTop: 12 }}>
-          <span>{t('approvals.slack.connected')}{state.webhook ? <span className="sub"> {state.webhook}</span> : null}</span>
-          {state.canEdit ? (
-            <Btn size="sm" variant="secondary" onClick={disconnect} disabled={saving}>{t('approvals.slack.disconnect')}</Btn>
-          ) : null}
+    <div className="approvals-setting approvals-setting-slack">
+      <span className="approvals-setting-label">{t('approvals.slack.title')}</span>
+      <div className="approvals-setting-control">
+        {state.connected ? (
+          <>
+            <span className="approvals-setting-value approvals-setting-webhook">
+              {t('approvals.slack.connected')}{state.webhook ? <span className="approvals-setting-muted"> {state.webhook}</span> : null}
+            </span>
+            {state.canEdit ? (
+              <Btn size="sm" variant="secondary" onClick={disconnect} disabled={saving}>{t('approvals.slack.disconnect')}</Btn>
+            ) : null}
+          </>
+        ) : state.canEdit ? (
+          open ? null : <Btn size="sm" variant="secondary" onClick={() => setOpen(true)}>{t('approvals.slack.connect')}</Btn>
+        ) : (
+          <span className="approvals-setting-muted">{t('approvals.slack.notConnected')}</span>
+        )}
+        <SettingHelp article="approve-from-email-or-slack" t={t} />
+      </div>
+      {!state.connected && state.canEdit && open ? (
+        <div className="approvals-setting-more">
+          <form onSubmit={connect} className="approvals-slack-form">
+            <input
+              id="approvals-slack-url"
+              aria-label={t('approvals.slack.urlLabel')}
+              className="input"
+              type="url"
+              inputMode="url"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="https://hooks.slack.com/services/..."
+              value={url}
+              onChange={(event) => setUrl(event.target.value)}
+              autoFocus
+            />
+            <Btn size="sm" type="submit" disabled={saving || !url.trim()}>
+              {saving ? t('approvals.slack.connecting') : t('approvals.slack.connect')}
+            </Btn>
+            <Btn size="sm" variant="secondary" onClick={cancel} disabled={saving}>{t('approvals.panel.cancel')}</Btn>
+          </form>
+          <details className="approvals-slack-how">
+            <summary>{t('approvals.slack.howTitle')}</summary>
+            <ol>
+              <li>{t('approvals.slack.how1')}</li>
+              <li>{t('approvals.slack.how2')}</li>
+              <li>{t('approvals.slack.how3')}</li>
+            </ol>
+          </details>
         </div>
-      ) : state.canEdit ? (
-        <form onSubmit={connect} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginTop: 12 }}>
-          <input
-            id="approvals-slack-url"
-            aria-label={t('approvals.slack.urlLabel')}
-            className="input"
-            type="url"
-            inputMode="url"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="https://hooks.slack.com/services/..."
-            value={url}
-            onChange={(event) => setUrl(event.target.value)}
-            style={{ flex: '1 1 320px', minWidth: 0 }}
-          />
-          <Btn size="sm" type="submit" disabled={saving || !url.trim()}>
-            {saving ? t('approvals.slack.connecting') : t('approvals.slack.connect')}
-          </Btn>
-        </form>
-      ) : (
-        <div className="sub" style={{ marginTop: 8 }}>{t('approvals.slack.notConnectedReadOnly')}</div>
-      )}
-      {!state.connected && state.canEdit ? (
-        <details style={{ marginTop: 8 }}>
-          <summary className="sub" style={{ cursor: 'pointer' }}>{t('approvals.slack.howTitle')}</summary>
-          <ol className="sub" style={{ margin: '8px 0 0', paddingLeft: 18 }}>
-            <li>{t('approvals.slack.how1')}</li>
-            <li>{t('approvals.slack.how2')}</li>
-            <li>{t('approvals.slack.how3')}</li>
-          </ol>
-        </details>
       ) : null}
-      {error ? <div role="alert" className="sub" style={{ marginTop: 8, color: 'var(--red-700)' }}>{error}</div> : null}
+      {error ? <div role="alert" className="approvals-setting-error">{error}</div> : null}
     </div>
   );
 }

@@ -53,8 +53,8 @@
         "Más o menos un minuto después de retener un envío, recibes un correo con Approve y Reject.",
         "Pulsa uno. MCPEmails abre el envío. Inicia sesión si te lo pide.",
         "Revísalo y pulsa Aprobar y enviar o Rechazar para confirmar.",
-        "Para Slack: en Aprobaciones, en Slack, pega la URL del webhook entrante de Slack y elige Conectar.",
-        "Cómo obtener una URL de webhook, en la misma tarjeta, explica cómo crear una."
+        "Para Slack: en Aprobaciones, en Ajustes, elige Conectar junto a Canal de Slack. Pega la URL del webhook entrante de Slack y elige Conectar.",
+        "Cómo obtener una URL de webhook, debajo del campo, explica cómo crear una."
       ],
       "body": [
         "Cada enlace funciona una vez y caduca con el envío. Solo se publican en Slack los envíos de buzones de empresa compartidos con todos, nunca de buzones privados ni de los compartidos con personas elegidas."
@@ -73,7 +73,7 @@
       "keywords": "destinatarios retener muchos destinatarios cco envío masivo boletín aprobación mensajes idénticos subir",
       "steps": [
         "Abre Aprobaciones.",
-        "Busca Retener mensajes idénticos enviados a más de N destinatarios en una hora.",
+        "En Ajustes, busca Retener un mensaje a más de N destinatarios por hora.",
         "Escribe un número nuevo y elige Guardar. Solo un propietario o administrador puede cambiarlo."
       ],
       "body": [
