@@ -13,7 +13,7 @@ import { installDom, mount, flush } from '../../scripts/test-dom.mjs';
 installDom();
 
 const { NextIntlClientProvider } = await import('next-intl');
-const { OtherAccountBanner, ConnectedElsewhereNotice, otherAccountMessage } = await import('./OtherAccountBanner.jsx');
+const { OtherAccountBanner, ConnectedElsewhereNotice, otherAccountMessage, otherAccountDismissKey } = await import('./OtherAccountBanner.jsx');
 const { signInMethodRows, linkReturnStatus } = await import('./SignInMethods.jsx');
 const en = (await import('../../messages/en/dashboardChrome.json', { with: { type: 'json' } })).default;
 const nb = (await import('../../messages/nb/dashboardChrome.json', { with: { type: 'json' } })).default;
@@ -56,14 +56,49 @@ test('no notice renders nothing', async (t) => {
   assert.equal(view.container.textContent, '');
 });
 
-test('a dismissed notice stays hidden; dismissing writes it down', async (t) => {
-  window.localStorage.clear();
-  const view = await render(t, createElement(OtherAccountBanner, { notice: owned }));
+test('a dismissed notice is never rendered; dismissing hands its key up to be saved', async (t) => {
+  const saved = [];
+  const view = await render(t, createElement(OtherAccountBanner, { notice: owned, dismissed: [], onDismiss: (keys) => saved.push(...keys) }));
   const close = [...view.container.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === en.app.otherAccountDismiss);
   await flush(() => close.click());
-  assert.equal(view.container.querySelector('[data-testid="other-account-banner"]'), null);
-  const again = await render(t, createElement(OtherAccountBanner, { notice: owned }));
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0], otherAccountDismissKey(owned));
+  // What the server hands back after a reload, a new tab or another device.
+  const again = await render(t, createElement(OtherAccountBanner, { notice: owned, dismissed: saved }));
   assert.equal(again.container.textContent, '');
+  // More mailboxes or a held send in the same account do not bring it back.
+  const grown = await render(t, createElement(OtherAccountBanner, { notice: { ...owned, mailboxes: 5, held: 2 }, dismissed: saved }));
+  assert.equal(grown.container.textContent, '');
+  // A different other account does.
+  const other = await render(t, createElement(OtherAccountBanner, { notice: { ...owned, maskedEmail: 'b***@corp.com' }, dismissed: saved }));
+  assert.equal(other.container.textContent.includes('b***@corp.com'), true);
+});
+
+test('login_connected: dismissed once, gone for good', async (t) => {
+  const view = await render(t, createElement(OtherAccountBanner, { notice: { kind: 'login_connected' }, dismissed: ['oa:login'] }));
+  assert.equal(view.container.textContent, '');
+});
+
+test('ConnectedElsewhereNotice: a dismissed mailbox stays quiet; only a newly flagged one comes back', async (t) => {
+  const saved = [];
+  const inboxes = [
+    { id: 'i1', address: 'kari@corp.com', connectedElsewhere: true },
+    { id: 'i2', address: 'ola@corp.com', connectedElsewhere: true },
+  ];
+  const view = await render(t, createElement(ConnectedElsewhereNotice, { inboxes, onDismiss: (keys) => saved.push(...keys) }));
+  const close = [...view.container.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === en.app.otherAccountDismiss);
+  await flush(() => close.click());
+  assert.deepEqual([...saved].sort(), ['elsewhere:i1', 'elsewhere:i2']);
+  const after = await render(t, createElement(ConnectedElsewhereNotice, { inboxes, dismissed: saved }));
+  assert.equal(after.container.textContent, '');
+  // One of the two no longer flagged: still quiet (no new fact).
+  const fewer = await render(t, createElement(ConnectedElsewhereNotice, { inboxes: [inboxes[0]], dismissed: saved }));
+  assert.equal(fewer.container.textContent, '');
+  // A third mailbox gets flagged: the line is back, naming only that one.
+  const more = [...inboxes, { id: 'i3', address: 'new@corp.com', connectedElsewhere: true }];
+  const back = await render(t, createElement(ConnectedElsewhereNotice, { inboxes: more, dismissed: saved }));
+  assert.equal(back.container.textContent.includes('new@corp.com is also connected'), true);
+  assert.equal(back.container.textContent.includes('kari@corp.com'), false);
 });
 
 test('Norwegian copy renders from messages/nb', async (t) => {

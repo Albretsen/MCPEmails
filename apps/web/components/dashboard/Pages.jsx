@@ -9221,6 +9221,19 @@ export function MembersPage({
   // admin asked to see (it is always shown when the email did not go out).
   const [copyingLink, setCopyingLink] = useState(null);
   const [shownLinks, setShownLinks] = useState(() => new Set());
+  // The address just invited: its pending row is brought to the middle of the
+  // screen, clear of the toast in the bottom corner, so its link and actions
+  // can be used at once.
+  const justInvitedRef = useRef(null);
+  useEffect(() => {
+    const email = justInvitedRef.current;
+    if (!email) return;
+    const inv = pendingInvites.find((x) => x.email === email);
+    if (!inv) return;
+    justInvitedRef.current = null;
+    const row = typeof document !== 'undefined' ? document.querySelector(`[data-invite-row="${inv.id}"]`) : null;
+    row?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  }, [pendingInvites]);
 
   // Confirm-leave dialog state.
   const [confirmLeave, setConfirmLeave] = useState(false);
@@ -9249,9 +9262,12 @@ export function MembersPage({
     setInviting(true);
     setInviteError(null);
     try {
-      await onInvite(inviteEmail.trim().toLowerCase(), inviteRole);
+      const invitedEmail = inviteEmail.trim().toLowerCase();
+      justInvitedRef.current = invitedEmail;
+      await onInvite(invitedEmail, inviteRole);
       setInviteEmail('');
     } catch (err) {
+      justInvitedRef.current = null;
       setInviteError(err.message ?? t('members.errInviteFailed'));
     } finally {
       setInviting(false);
@@ -9560,7 +9576,7 @@ export function MembersPage({
               </thead>
               <tbody>
                 {pendingInvites.map(inv => (
-                  <tr key={inv.id}>
+                  <tr key={inv.id} data-invite-row={inv.id} className="invite-row">
                     <td style={{ color: 'var(--fg-1)', fontWeight: 500 }}>
                       {inv.email}
                       {/* What happened to the invite email (MCPE-8), stored on
@@ -9568,19 +9584,33 @@ export function MembersPage({
                           did not go out shows its link to copy and send by
                           hand; so does any row whose link the admin asked for. */}
                       {inviteEmailNote(inv) && (
-                        <div style={{ marginTop: 2, fontSize: 12, fontWeight: 400, color: inviteEmailNote(inv).warn ? 'var(--amber-600, #d97706)' : 'var(--fg-3)' }}>
+                        <div style={{ marginTop: 4, fontSize: 12, fontWeight: 400, lineHeight: 1.5, maxWidth: 520, color: inviteEmailNote(inv).warn ? 'var(--amber-800)' : 'var(--fg-3)' }}>
                           {t(inviteEmailNote(inv).key)}
                         </div>
                       )}
                       {inv.inviteUrl && (!emailReachedInvitee(inv.emailStatus) || shownLinks.has(inv.id)) && (
-                        <input
-                          type="text"
-                          readOnly
-                          value={inv.inviteUrl}
-                          aria-label={t('members.inviteLinkLabel', { email: inv.email })}
-                          onFocus={(e) => e.currentTarget.select()}
-                          style={{ marginTop: 6, width: '100%', maxWidth: 360, fontSize: 12, padding: '4px 6px', fontFamily: 'var(--font-mono, monospace)', color: 'var(--fg-2)', background: 'var(--bg-subtle)', border: '1px solid var(--border-1)', borderRadius: 6 }}
-                        />
+                        <div className="invite-link-box" data-invite-link={inv.id}>
+                          {/* The whole link, wrapped, never cut off: it is what
+                              the admin sends by hand. One click selects it. */}
+                          <span
+                            className="invite-link-url"
+                            role="textbox"
+                            aria-readonly="true"
+                            aria-label={t('members.inviteLinkLabel', { email: inv.email })}
+                            tabIndex={0}
+                          >
+                            {inv.inviteUrl}
+                          </span>
+                          <Btn
+                            variant="secondary"
+                            size="sm"
+                            icon="copy"
+                            onClick={() => handleCopyInviteLink(inv)}
+                            aria-label={t('members.copyInviteLinkAria', { email: inv.email })}
+                          >
+                            {t('members.copyInviteLink')}
+                          </Btn>
+                        </div>
                       )}
                     </td>
                     <td><RoleBadge role={inv.role} /></td>
@@ -9590,7 +9620,7 @@ export function MembersPage({
                     <td style={{ color: 'var(--fg-3)', fontSize: 13 }}>
                       {new Date(inv.expiresAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     </td>
-                    <td className="right">
+                    <td className="right" style={{ whiteSpace: 'nowrap' }}>
                       {onCopyInviteLink && (
                         <Btn
                           variant="ghost"

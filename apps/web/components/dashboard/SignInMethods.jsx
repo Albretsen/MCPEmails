@@ -83,6 +83,16 @@ export function SignInMethodsSection({ email, hasPassword }) {
     let live = true;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setStatus(linkReturnStatus(window.location.search));
+    // Said once: drop ?linked / ?link_error from the address, so a reload or a
+    // bookmark does not bring the line back.
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('linked') || url.searchParams.has('link_error')) {
+        url.searchParams.delete('linked');
+        url.searchParams.delete('link_error');
+        window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+      }
+    } catch { /* keep the address as it is */ }
     // Never let this card break Settings: a client without the call (a test
     // stub, an old SDK) reads as "could not load".
     let pending;
@@ -128,31 +138,38 @@ export function SignInMethodsSection({ email, hasPassword }) {
 
   const rows = identities ? signInMethodRows(identities) : null;
   const lineStyle = { display: 'flex', alignItems: 'center', gap: 12, fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-2)', minHeight: 32 };
+  // A result line (linked, already elsewhere, failed): an inset box, set off
+  // from the rows below it.
+  const noticeStyle = {
+    display: 'flex', alignItems: 'center', gap: '8px 12px', flexWrap: 'wrap',
+    padding: '10px 12px', marginBottom: 4, border: '1px solid', borderRadius: 8,
+    fontFamily: 'var(--font-sans)', fontSize: 13, lineHeight: 1.5,
+  };
 
   return (
-    <div className="card" id="sign-in-methods" data-testid="sign-in-methods" style={{ maxWidth: 640, marginTop: 14 }}>
+    <div className="card" id="sign-in-methods" data-testid="sign-in-methods" style={{ maxWidth: 640, marginTop: 14, scrollMarginTop: 28 }}>
       <div className="card-h">
         <div>
           <div className="title">{t('settings.signIn.title')}</div>
           <div className="sub">{t('settings.signIn.sub')}</div>
         </div>
       </div>
-      <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         {status?.kind === 'linked' && (
-          <div role="status" style={{ ...lineStyle, color: 'var(--mint-700, #15803d)' }}>
+          <div role="status" style={{ ...noticeStyle, background: 'var(--mint-50, #ecfdf5)', borderColor: 'var(--mint-200, #a7f3d0)', color: 'var(--mint-700, #15803d)' }}>
             {t('settings.signIn.linkedNow', { provider: providerLabel(t, status.provider) })}
           </div>
         )}
         {status?.kind === 'elsewhere' && (
-          <div role="alert" data-testid="link-elsewhere" style={{ ...lineStyle, color: 'var(--amber-800)', flexWrap: 'wrap' }}>
-            <span style={{ flex: 1, minWidth: 200 }}>{t('settings.signIn.linkElsewhere')}</span>
+          <div role="alert" data-testid="link-elsewhere" style={{ ...noticeStyle, background: 'var(--amber-50)', borderColor: 'var(--amber-200)', color: 'var(--amber-800)' }}>
+            <span style={{ flex: '1 1 240px', minWidth: 0 }}>{t('settings.signIn.linkElsewhere')}</span>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => { switchAccount('/dashboard'); }}>
               {t('settings.signIn.signInThere')}
             </button>
           </div>
         )}
         {status?.kind === 'failed' && (
-          <div role="alert" style={{ ...lineStyle, color: 'var(--red-700)' }}>{t('settings.signIn.linkFailed')}</div>
+          <div role="alert" style={{ ...noticeStyle, background: 'var(--red-50)', borderColor: 'var(--red-200, var(--red-500))', color: 'var(--red-700)' }}>{t('settings.signIn.linkFailed')}</div>
         )}
 
         {/* Always there: the account address takes a sign-in link. */}
@@ -183,7 +200,7 @@ export function SignInMethodsSection({ email, hasPassword }) {
         ))}
         {rows && rows.linkable.map((provider) => (
           <div key={provider} style={lineStyle}>
-            <span style={{ flex: 1, color: 'var(--fg-3)' }}>{providerLabel(t, provider)}</span>
+            <span style={{ flex: 1 }}>{providerLabel(t, provider)}</span>
             <Btn variant="secondary" size="sm" disabled={busy !== null} onClick={() => link(provider)}>
               {busy === provider ? t('settings.signIn.linking') : t('settings.signIn.link', { provider: providerLabel(t, provider) })}
             </Btn>
