@@ -1009,8 +1009,6 @@
         "other": "Annet"
       }
     },
-    "perPersonPerMonth": "/person/måned",
-    "businessPerPersonNote": "${price} per person per måned, minst {min} personer. Du betaler for hver person som kobler til en innboks.",
     "invoiceEmail": {
       "title": "Send fakturaer til",
       "desc": "En kopi av hver betalte faktura sendes også til disse adressene, for eksempel regnskapsinnboksen din. Opptil 3, skilt med komma.",

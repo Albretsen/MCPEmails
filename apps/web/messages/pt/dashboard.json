@@ -1009,8 +1009,6 @@
         "other": "Outro"
       }
     },
-    "perPersonPerMonth": "/pessoa/mês",
-    "businessPerPersonNote": "${price} por pessoa por mês, mínimo de {min} pessoas. Você paga por cada pessoa que conecta uma caixa de entrada.",
     "invoiceEmail": {
       "title": "Enviar faturas para",
       "desc": "Uma cópia de cada fatura paga também vai para estes endereços, por exemplo a caixa da contabilidade. Até 3, separados por vírgulas.",

@@ -1009,8 +1009,6 @@
         "other": "Anderes"
       }
     },
-    "perPersonPerMonth": "/Person/Monat",
-    "businessPerPersonNote": "${price} pro Person und Monat, mindestens {min} Personen. Sie zahlen für jede Person, die ein Postfach verbindet.",
     "invoiceEmail": {
       "title": "Rechnungen senden an",
       "desc": "Eine Kopie jeder bezahlten Rechnung geht auch an diese Adressen, zum Beispiel an Ihre Buchhaltung. Bis zu 3, durch Kommas getrennt.",

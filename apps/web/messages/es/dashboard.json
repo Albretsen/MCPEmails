@@ -1009,8 +1009,6 @@
         "other": "Otro"
       }
     },
-    "perPersonPerMonth": "/persona/mes",
-    "businessPerPersonNote": "${price} por persona al mes, mínimo {min} personas. Pagas por cada persona que conecta un buzón.",
     "invoiceEmail": {
       "title": "Enviar facturas a",
       "desc": "Una copia de cada factura pagada se envía también a estas direcciones, por ejemplo a tu buzón de contabilidad. Hasta 3, separadas por comas.",

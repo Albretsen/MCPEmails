@@ -1009,8 +1009,6 @@
         "other": "その他"
       }
     },
-    "perPersonPerMonth": "/人/月",
-    "businessPerPersonNote": "1人あたり月額${price}、最低{min}人から。メールボックスを接続した人ごとに課金されます。",
     "invoiceEmail": {
       "title": "請求書の送信先",
       "desc": "支払い済みの請求書の控えを、経理用の受信箱などこれらのアドレスにも送信します。カンマ区切りで最大3件。",
