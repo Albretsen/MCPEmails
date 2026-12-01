@@ -75,7 +75,7 @@
       "features": [
         "Tutto ciò che offre Pro",
         "10 caselle di posta incluse, $3 al mese per ogni casella in più",
-        "Membri illimitati con ruoli, senza costi aggiuntivi",
+        "Membri illimitati senza costi aggiuntivi, ognuno con le sue caselle private",
         "Gli amministratori approvano gli invii in attesa di revisione",
         "Più workspace con un solo abbonamento, uno per azienda o per cliente",
         "Webhook per la nuova posta"
@@ -138,7 +138,7 @@
         "label": "Statistiche e sicurezza",
         "rows": {
           "dashboard": "Dashboard con le statistiche di utilizzo",
-          "roles": "Membri con ruoli (visualizzatore, membro, amministratore)",
+          "roles": "Condividere una casella con persone scelte: può leggere o può inviare",
           "adminApprovals": "Gli amministratori approvano gli invii in attesa di revisione",
           "workspaces": "Più workspace con un solo abbonamento",
           "history": "Storico delle statistiche"
@@ -205,7 +205,7 @@
       },
       {
         "q": "Che differenza c'è tra Personal, Pro e Business?",
-        "a": "Personal è una postazione con tre caselle collegate, un tetto di 120 richieste al minuto, 90 giorni di storico delle statistiche e assistenza prioritaria via email. Pro è sempre una postazione e un solo accesso, ma con un massimo di 10 caselle di posta collegate, così una sola persona può gestire le caselle di un'azienda (vendite, fatture, assistenza, info). Ha anche un tetto di 300 richieste al minuto, due anni di storico delle statistiche invece di 90 giorni e assistenza prioritaria via email. Pro inoltre continua a lavorare a chat chiusa: promemoria di follow-up sulle email che hai inviato, posticipo, un riepilogo del mattino ogni giorno nella tua casella, un'unica ricerca in tutte le caselle collegate e istruzioni per la tua AI casella per casella. Business è per chi ha più caselle o più persone: 10 caselle di posta incluse e $3 al mese per ognuna in più, membri illimitati con ruoli (visualizzatore, membro, amministratore) senza costi aggiuntivi, amministratori che approvano gli invii in attesa di revisione, più workspace con un solo abbonamento e un tetto di 1.000 richieste al minuto. Tutto ciò che offre Pro è incluso."
+        "a": "Personal è una postazione con tre caselle collegate, un tetto di 120 richieste al minuto, 90 giorni di storico delle statistiche e assistenza prioritaria via email. Pro è sempre una postazione e un solo accesso, ma con un massimo di 10 caselle di posta collegate, così una sola persona può gestire le caselle di un'azienda (vendite, fatture, assistenza, info). Ha anche un tetto di 300 richieste al minuto, due anni di storico delle statistiche invece di 90 giorni e assistenza prioritaria via email. Pro inoltre continua a lavorare a chat chiusa: promemoria di follow-up sulle email che hai inviato, posticipo, un riepilogo del mattino ogni giorno nella tua casella, un'unica ricerca in tutte le caselle collegate e istruzioni per la tua AI casella per casella. Business è per chi ha più caselle o più persone: 10 caselle di posta incluse e $3 al mese per ognuna in più, membri illimitati senza costi aggiuntivi, caselle private per ogni persona e caselle aziendali condivise con persone scelte, in lettura o con invio, amministratori che approvano gli invii in attesa di revisione, più workspace con un solo abbonamento e un tetto di 1.000 richieste al minuto. Tutto ciò che offre Pro è incluso."
       },
       {
         "q": "Siamo un'azienda con più caselle di posta. Che piano ci serve?",

@@ -14,7 +14,7 @@
         "Elige Guardar firma. Esto también guarda el ajuste de revisión."
       ],
       "body": [
-        "En los dos modos de revisión no se entrega nada hasta que un propietario o administrador del espacio lo aprueba en un navegador con sesión iniciada. Enviar de inmediato desactiva la revisión."
+        "En los dos modos de revisión no se entrega nada hasta que se aprueba en un navegador con sesión iniciada: un propietario o administrador en un buzón de empresa, o tú en tu propio buzón privado. Enviar de inmediato desactiva la revisión."
       ],
       "links": [
         {
@@ -26,15 +26,58 @@
     {
       "id": "approve-held-send",
       "title": "Aprobar o rechazar un envío retenido",
-      "summary": "Los envíos retenidos esperan en Aprobaciones. Un propietario o administrador los aprueba o rechaza ahí.",
+      "summary": "Los envíos retenidos esperan en Aprobaciones. Un propietario o administrador decide los buzones de empresa; tú decides los tuyos privados.",
       "keywords": "aprobaciones pendiente envío aprobar rechazar correo retenido en espera revisión caducado 24 horas propietario administrador approvals",
       "steps": [
         "Ve a Aprobaciones.",
-        "Elige Review & approve y luego Aprobar y enviar.",
-        "O elige Rechazar y luego Reject request. No se envía nada."
+        "Elige Revisar y aprobar y luego Aprobar y enviar.",
+        "O elige Rechazar y luego Rechazar solicitud. No se envía nada."
       ],
       "body": [
-        "Una solicitud que nadie decide en 24 horas caduca y nunca se envía. Si aún la quieres, pide a tu asistente que la prepare de nuevo."
+        "Una solicitud que nadie decide en 24 horas caduca y nunca se envía. Si aún la quieres, pide a tu asistente que la prepare de nuevo.",
+        "Un envío retenido de un buzón privado solo le llega a quien lo conectó."
+      ],
+      "links": [
+        {
+          "label": "Aprobaciones",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "approve-from-email-or-slack",
+      "title": "Aprobar envíos retenidos desde el correo o Slack",
+      "summary": "Quienes pueden decidir un envío retenido reciben un correo con Approve y Reject. Decidir sigue requiriendo iniciar sesión.",
+      "keywords": "aprobar correo slack enlace botón envío retenido aviso webhook canal móvil rechazar",
+      "steps": [
+        "Más o menos un minuto después de retener un envío, recibes un correo con Approve y Reject.",
+        "Pulsa uno. MCPEmails abre el envío. Inicia sesión si te lo pide.",
+        "Revísalo y pulsa Aprobar y enviar o Rechazar para confirmar.",
+        "Para Slack: en Aprobaciones, en Slack, pega la URL del webhook entrante de Slack y elige Conectar.",
+        "Cómo obtener una URL de webhook, en la misma tarjeta, explica cómo crear una."
+      ],
+      "body": [
+        "Cada enlace funciona una vez y caduca con el envío. Solo se publican en Slack los envíos de buzones de empresa compartidos con todos, nunca de buzones privados ni de los compartidos con personas elegidas."
+      ],
+      "links": [
+        {
+          "label": "Aprobaciones",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "recipient-hold",
+      "title": "Retener un mensaje enviado a muchos destinatarios",
+      "summary": "Los propietarios y administradores eligen cuándo las copias de un mismo mensaje esperan aprobación.",
+      "keywords": "destinatarios retener muchos destinatarios cco envío masivo boletín aprobación mensajes idénticos subir",
+      "steps": [
+        "Abre Aprobaciones.",
+        "Busca Retener mensajes idénticos enviados a más de N destinatarios en una hora.",
+        "Escribe un número nuevo y elige Guardar. Solo un propietario o administrador puede cambiarlo."
+      ],
+      "body": [
+        "Las copias que pasen de ese número esperan en Aprobaciones. El resto del correo se envía con normalidad."
       ],
       "links": [
         {

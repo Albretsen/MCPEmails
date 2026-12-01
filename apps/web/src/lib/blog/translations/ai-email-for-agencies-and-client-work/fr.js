@@ -20,9 +20,9 @@ En dessous de Business, les formules sont pour une personne dans un seul espace 
 
 ## Membres et rôles
 
-Quatre rôles : **owner** (propriétaire), **admin**, **member** et **viewer**. Seul le propriétaire peut changer les rôles. Les admins peuvent inviter et retirer des membres, mais pas retirer un autre admin. Les viewers sont en lecture seule, et cela est appliqué jusque dans la couche des identifiants : une clé détenue par un viewer ne peut porter que \`read:email\` et \`search:email\`.
+Trois rôles : **owner** (propriétaire), **admin** et **member**. Seul le propriétaire peut changer les rôles. Les admins peuvent inviter et retirer des membres, mais pas retirer un autre admin. L'accès se règle par boîte : les boîtes de chacun lui restent privées, et un propriétaire ou un admin partage une boîte d'entreprise avec des personnes choisies, en **peut lire** ou **peut envoyer**. C'est vérifié à chaque appel : une clé ou un client IA ne va jamais au-delà de l'accès de son propriétaire. Avec peut lire, il lit, cherche et rédige des brouillons, mais ne peut ni envoyer, ni déplacer, ni supprimer.
 
-Ajouter des personnes est en soi une fonction Business, puisque Free, Personal et Pro sont des formules mono-utilisateur. Le montage qui fonctionne : le responsable d'un client est admin dans l'espace de ce client et membre d'aucun autre, un junior qui fait du tri est viewer dans le seul espace où il travaille, et personne d'autre que vous ne détient un accès qui couvre tout votre portefeuille.
+Ajouter des personnes est en soi une fonction Business, puisque Free, Personal et Pro sont des formules mono-utilisateur. Le montage qui fonctionne : le responsable d'un client est admin dans l'espace de ce client et membre d'aucun autre, un junior qui fait du tri a peut lire sur les boîtes clientes qu'il trie, et personne d'autre que vous ne détient un accès qui couvre tout votre portefeuille.
 
 ## Des clés API limitées par mission
 
@@ -72,7 +72,7 @@ Répétez-le avant d'en avoir besoin. Chaque point est une action dans le tablea
 
 - **Révoquer une clé.** Elle cesse de fonctionner immédiatement, partout où elle avait été collée.
 - **Retirer un membre.** Cela révoque aussi les clés API que cette personne avait créées dans l'espace, et le même démontage a lieu quand quelqu'un part de lui-même.
-- **Rétrograder en viewer.** La rétrogradation révoque ses clés qui portent plus que la lecture, plutôt que d'affaiblir en silence un identifiant sur lequel quelqu'un compte encore.
+- **Le passer en peut lire.** Sur une boîte d'entreprise, peut lire retire tout de suite l'envoi, le déplacement et la suppression, pour toutes ses clés et tous ses clients IA, et laisse la lecture intacte.
 - **Déconnecter la boîte.** L'identifiant stocké est la seule donnée de boîte jamais conservée, et la déconnexion le supprime.
 - **Révoquer aussi chez le fournisseur.** Demandez au client de supprimer le mot de passe d'application ou de retirer l'autorisation Microsoft. Ce chemin ne passe pas par vous, et c'est précisément ce qui rassure.
 
@@ -99,7 +99,7 @@ Non. Un compte, un abonnement Business, un espace de travail par client. L'abonn
 Non, si les boîtes de chaque client vivent dans leur propre espace. La séparation est appliquée par la sécurité au niveau des lignes, et une clé émise dans un espace ne peut pas lire les boîtes d'un autre.
 
 **Que se passe-t-il le jour où un prestataire s'en va ?**  
-Retirez-le de l'espace de travail, ce qui révoque dans la même action les clés qu'il y avait créées. S'il reste mais ne doit plus écrire, rétrogradez-le en viewer.
+Retirez-le de l'espace de travail, ce qui révoque dans la même action les clés qu'il y avait créées. S'il reste mais ne doit plus envoyer, passez-le en peut lire sur les boîtes du client.
 
 **Cela fonctionne-t-il pour un client sous Microsoft 365 ?**  
 Oui. Une boîte Microsoft 365 se connecte avec la connexion Microsoft, sans mot de passe d'application. Beaucoup d'organisations exigent qu'un administrateur informatique approuve l'application une seule fois pour toute l'organisation avant que quiconque puisse se connecter ; le tableau de bord vous donne un lien à envoyer à l'administrateur informatique de votre client, et ensuite chaque boîte se connecte normalement.

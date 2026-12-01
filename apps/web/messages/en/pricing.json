@@ -75,7 +75,7 @@
       "features": [
         "Everything in Pro",
         "10 mailboxes included, $3 a month for each extra",
-        "Unlimited members with roles, at no extra cost",
+        "Unlimited members at no extra cost, each with private mailboxes",
         "Admins approve sends held for review",
         "Several workspaces on one subscription, one per company or client",
         "Webhooks for new mail"
@@ -138,7 +138,7 @@
         "label": "Analytics & security",
         "rows": {
           "dashboard": "Usage analytics dashboard",
-          "roles": "Members with roles (viewer, member, admin)",
+          "roles": "Share a mailbox with chosen people: can read or can send",
           "adminApprovals": "Admins approve sends held for review",
           "workspaces": "Several workspaces on one subscription",
           "history": "Analytics history"
@@ -205,7 +205,7 @@
       },
       {
         "q": "What's the difference between Personal, Pro and Business?",
-        "a": "Personal is one seat with three connected inboxes, a 120 requests/minute ceiling, 90 days of analytics history, and priority email support. Pro is still one seat and one login, with up to 10 connected mailboxes, so one person can run the mailboxes a company has (sales, invoices, support, info). It also has a 300 requests/minute ceiling, two years of analytics history instead of 90 days, and priority email support. Pro also keeps working when the chat is closed: follow-up reminders on mail you sent, snooze, a daily morning brief placed in your inbox, one search across every connected inbox, and instructions for your AI per inbox. Business is for more mailboxes or more people: 10 mailboxes included and $3 a month for each one after that, unlimited members with roles (viewer, member, admin) at no extra cost, admins who approve sends held for review, several workspaces on one subscription, and a 1,000 requests/minute ceiling. Everything in Pro is included."
+        "a": "Personal is one seat with three connected inboxes, a 120 requests/minute ceiling, 90 days of analytics history, and priority email support. Pro is still one seat and one login, with up to 10 connected mailboxes, so one person can run the mailboxes a company has (sales, invoices, support, info). It also has a 300 requests/minute ceiling, two years of analytics history instead of 90 days, and priority email support. Pro also keeps working when the chat is closed: follow-up reminders on mail you sent, snooze, a daily morning brief placed in your inbox, one search across every connected inbox, and instructions for your AI per inbox. Business is for more mailboxes or more people: 10 mailboxes included and $3 a month for each one after that, unlimited members at no extra cost, private mailboxes for each person and company mailboxes shared with chosen people as can read or can send, admins who approve sends held for review, several workspaces on one subscription, and a 1,000 requests/minute ceiling. Everything in Pro is included."
       },
       {
         "q": "We are a company with several mailboxes. Which plan do we need?",

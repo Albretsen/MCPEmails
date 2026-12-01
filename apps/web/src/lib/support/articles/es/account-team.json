@@ -44,13 +44,16 @@
       "id": "invite-member",
       "title": "Invitar a alguien a tu espacio de trabajo",
       "summary": "Los propietarios y administradores invitan desde Miembros. Invitar requiere el plan Business.",
-      "keywords": "invitar miembro colega colaborador equipo añadir usuario puesto correo reenviar cancelar invitación invite",
+      "keywords": "invitar miembro colega colaborador equipo añadir usuario puesto correo reenviar cancelar invitación copiar enlace invite",
       "steps": [
         "Abre Miembros.",
         "En Invitar a un colaborador, escribe su dirección de correo y elige un rol.",
         "Elige Enviar invitación. El enlace para aceptar es válido 7 días.",
-        "Si el correo no llegó, elige Reenviar en la invitación pendiente.",
+        "¿No llegó el correo? Elige Reenviar, o Copiar enlace y envía el enlace tú mismo.",
         "Para retirarla, elige Cancelar invitación."
+      ],
+      "body": [
+        "Un miembro nuevo ve los buzones de empresa compartidos con él, nunca los buzones personales de otros."
       ],
       "links": [
         {
@@ -72,33 +75,15 @@
     },
     {
       "id": "member-roles",
-      "title": "Qué puede hacer cada rol",
-      "summary": "Propietario, Administrador, Miembro y Lector. Los lectores solo pueden leer.",
-      "keywords": "rol roles permisos propietario administrador miembro lector visor solo lectura derechos de acceso owner admin viewer",
+      "title": "Qué pueden hacer propietarios, administradores y miembros",
+      "summary": "Tres roles: Propietario, Administrador y Miembro. El acceso a cada buzón de empresa se define por persona.",
+      "keywords": "rol roles permisos propietario administrador miembro acceso derechos qué puede hacer cada rol owner admin",
       "steps": [
-        "Propietario: control total, incluida la facturación, eliminar el espacio de trabajo y cambiar roles.",
-        "Administrador: invita y elimina miembros y renombra el espacio de trabajo.",
-        "Miembro: conecta buzones, edita firmas, crea claves de API y ejecuta automatizaciones.",
-        "Lector: solo lectura. Sus claves de API solo pueden usar herramientas de lectura."
-      ],
-      "links": [
-        {
-          "label": "Miembros",
-          "href": "/dashboard/members"
-        }
-      ]
-    },
-    {
-      "id": "manage-members",
-      "title": "Cambiar un rol, eliminar a un miembro o salir",
-      "summary": "Los cambios son inmediatos. Quien sale o es eliminado pierde sus claves de API de ese espacio.",
-      "keywords": "cambiar rol eliminar miembro expulsar salir del espacio de trabajo revocar acceso ascender degradar",
-      "steps": [
-        "En Miembros, el propietario cambia los roles en la columna Rol.",
-        "Elimina a alguien con el botón de su fila y confirma con Eliminar miembro.",
-        "Los administradores pueden eliminar miembros y lectores, pero no a otros administradores.",
-        "Para salir de un espacio de trabajo al que te invitaron, elige Salir del espacio de trabajo.",
-        "El propietario no puede salir. En su lugar, elimina el espacio de trabajo en Ajustes."
+        "Propietario: gestiona personas, buzones de empresa y facturación. Hay uno por espacio de trabajo y solo él cambia roles.",
+        "Administrador: gestiona personas y buzones de empresa, y decide quién puede leer o enviar desde cada uno.",
+        "Miembro: usa sus propios buzones y los buzones de empresa compartidos con él.",
+        "Nadie, ni el propietario ni los administradores, puede abrir el buzón personal de otra persona.",
+        "Los miembros ven su acceso en A qué tienes acceso, en Miembros."
       ],
       "links": [
         {
@@ -106,8 +91,155 @@
           "href": "/dashboard/members"
         },
         {
+          "label": "Elegir quién puede leer o enviar",
+          "href": "/help#article-mailbox-access-levels"
+        }
+      ]
+    },
+    {
+      "id": "share-mailbox-with-company",
+      "title": "Hacer un buzón personal o de toda la empresa",
+      "summary": "Los buzones nuevos empiezan privados. Quien conectó un buzón puede compartirlo con el espacio de trabajo.",
+      "keywords": "personal privado toda la empresa buzón de empresa compartido compartir equipo visibilidad quién puede usarlo hacer personal",
+      "steps": [
+        "En Bandejas de entrada, haz clic en el buzón para abrir sus detalles.",
+        "En Quién puede usarlo, elige Toda la empresa. Así todos en el espacio de trabajo pueden enviar desde él.",
+        "Un propietario o administrador puede limitarlo en Miembros, en Buzones de empresa.",
+        "Para devolver un buzón de empresa a una persona, un propietario o administrador lo abre ahí y elige Avanzado, Hacer personal."
+      ],
+      "body": [
+        "Un buzón Privado solo lo puede usar quien lo conectó. Los propietarios y administradores ven cuántos tiene cada persona, nunca las direcciones ni el correo."
+      ],
+      "links": [
+        {
+          "label": "Bandejas de entrada",
+          "href": "/dashboard/inboxes"
+        },
+        {
+          "label": "Miembros",
+          "href": "/dashboard/members"
+        }
+      ]
+    },
+    {
+      "id": "mailbox-access-levels",
+      "title": "Elegir quién puede leer o enviar desde un buzón de empresa",
+      "summary": "Los propietarios y administradores asignan Puede leer o Puede enviar a cada persona, en Miembros.",
+      "keywords": "puede leer puede enviar solo lectura acceso compartido con personas elegidas todos buzón de empresa permisos añadirme",
+      "steps": [
+        "Abre Miembros. En Buzones de empresa, haz clic en la entrada del buzón en la columna Quién puede usarlo.",
+        "Pon Compartido con en Solo personas elegidas, Todos pueden leer o Todos pueden enviar.",
+        "En Personas, elige un nivel para cada una: Sin acceso, Puede leer o Puede enviar.",
+        "Elige Guardar. Se aplica al momento a sus clientes de IA, claves de API y al cliente web."
+      ],
+      "body": [
+        "Puede leer cubre leer, buscar, adjuntos y borradores. Enviar, responder, mover, eliminar y lo demás requieren Puede enviar. El cliente web muestra ese buzón como Read only.",
+        "Los propietarios y administradores no están en un buzón con Solo personas elegidas por defecto. Añadirme te añade, y el registro de auditoría lo anota."
+      ],
+      "links": [
+        {
+          "label": "Miembros",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "El acceso de solo lectura en detalle",
+          "href": "/docs/read-only-access"
+        }
+      ]
+    },
+    {
+      "id": "setup-two-people-shared-mailbox",
+      "title": "Dos personas que comparten un buzón",
+      "summary": "Cada uno mantiene sus buzones privados y los dos envían desde el compartido.",
+      "keywords": "dos personas socios negocios separados compartir un buzón bandeja compartida configuración ejemplo colega",
+      "steps": [
+        "El propietario invita a la otra persona desde Miembros, como Miembro.",
+        "Cada uno conecta sus propios buzones. Empiezan como Privado, así que solo tú puedes usar los tuyos.",
+        "Quien conectó el buzón compartido lo abre en Bandejas de entrada y pone Quién puede usarlo en Toda la empresa.",
+        "Ya podéis enviar los dos desde él. No se comparte nada más."
+      ],
+      "links": [
+        {
+          "label": "Miembros",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Bandejas de entrada",
+          "href": "/dashboard/inboxes"
+        }
+      ]
+    },
+    {
+      "id": "setup-support-team",
+      "title": "Configurar un equipo de soporte en un buzón",
+      "summary": "Comparte support@ con quienes lo atienden y elige quién puede enviar.",
+      "keywords": "equipo de soporte atención al cliente buzón compartido support@ agentes configuración ejemplo quién puede enviar solo lectura",
+      "steps": [
+        "Conecta support@, ábrelo en Bandejas de entrada y pon Quién puede usarlo en Toda la empresa.",
+        "Invita a cada persona desde Miembros, como Miembro.",
+        "En Buzones de empresa, abre support@ y pon Compartido con en Solo personas elegidas.",
+        "Da Puede enviar a quienes responden, y Puede leer a quien solo lee o redacta borradores. Elige Guardar.",
+        "Para revisar las respuestas antes de que salgan, activa la revisión en support@."
+      ],
+      "links": [
+        {
+          "label": "Miembros",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Revisar los correos antes de enviarlos",
+          "href": "/help#article-turn-on-send-review"
+        }
+      ]
+    },
+    {
+      "id": "manage-members",
+      "title": "Cambiar un rol, eliminar a un miembro o salir",
+      "summary": "Los cambios son inmediatos. Los buzones personales se van con la persona; los de empresa se quedan.",
+      "keywords": "cambiar rol eliminar miembro expulsar salir del espacio de trabajo revocar acceso ascender degradar buzones personales mover",
+      "steps": [
+        "En Miembros, el propietario cambia los roles en la columna Rol.",
+        "Elimina a alguien con el botón de su fila y confirma con Eliminar miembro. Los administradores no pueden eliminar a otros administradores.",
+        "Para salir, elige Salir del espacio de trabajo. Se revocan tus claves de API de ese espacio.",
+        "Tus buzones personales pasan a tu propio espacio de trabajo. Los buzones de empresa se quedan y pasan al propietario.",
+        "El propietario transfiere antes la propiedad, o elimina el espacio de trabajo en Ajustes."
+      ],
+      "body": [
+        "Si tu propio plan incluye menos buzones, los que sobran quedan aparcados hasta que mejores el plan. No se elimina nada."
+      ],
+      "links": [
+        {
+          "label": "Miembros",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Transferir la propiedad",
+          "href": "/help#article-transfer-ownership"
+        },
+        {
           "label": "Eliminar un espacio de trabajo",
           "href": "/help#article-disconnect-or-delete"
+        }
+      ]
+    },
+    {
+      "id": "transfer-ownership",
+      "title": "Pasar un espacio de trabajo a otra persona",
+      "summary": "El propietario hace propietario a otro miembro y pasa a ser administrador.",
+      "keywords": "transferir propiedad propietario ceder nuevo propietario hacer propietario salir traspaso",
+      "steps": [
+        "Abre Miembros como propietario.",
+        "En Transferir la propiedad, elige el Nuevo propietario.",
+        "Elige Hacer propietario y confirma.",
+        "Pasas a ser administrador y después puedes salir. La facturación se queda en el espacio de trabajo."
+      ],
+      "body": [
+        "Solo el nuevo propietario puede deshacerlo."
+      ],
+      "links": [
+        {
+          "label": "Miembros",
+          "href": "/dashboard/members"
         }
       ]
     },
@@ -194,7 +326,7 @@
         "Free: una bandeja y 150 acciones de correo al mes.",
         "Personal: hasta 3 bandejas y acciones de correo ilimitadas.",
         "Pro: hasta 10 bandejas para una persona.",
-        "Business: 10 bandejas o más, miembros con roles y un espacio de trabajo por cliente.",
+        "Business: 10 bandejas o más, varias personas que mantienen privados sus propios buzones y un espacio de trabajo por cliente.",
         "Consulta Precios para ver los precios y la comparación completa."
       ],
       "links": [

@@ -75,7 +75,7 @@
       "features": [
         "Alles aus Pro",
         "10 Postfächer inklusive, $3 pro Monat für jedes weitere",
-        "Unbegrenzt viele Mitglieder mit Rollen, ohne Aufpreis",
+        "Unbegrenzt viele Mitglieder ohne Aufpreis, jedes mit privaten Postfächern",
         "Admins geben zurückgehaltene Sendungen frei",
         "Mehrere Workspaces in einem Abonnement, einer pro Firma oder Kunde",
         "Webhooks für neue E-Mails"
@@ -138,7 +138,7 @@
         "label": "Analyse & Sicherheit",
         "rows": {
           "dashboard": "Dashboard zur Nutzungsanalyse",
-          "roles": "Mitglieder mit Rollen (Betrachter, Mitglied, Admin)",
+          "roles": "Postfach mit ausgewählten Personen teilen: kann lesen oder kann senden",
           "adminApprovals": "Admins geben zurückgehaltene Sendungen frei",
           "workspaces": "Mehrere Workspaces in einem Abonnement",
           "history": "Analyseverlauf"
@@ -205,7 +205,7 @@
       },
       {
         "q": "Was ist der Unterschied zwischen Personal, Pro und Business?",
-        "a": "Personal ist ein Platz mit drei verbundenen Postfächern, einer Grenze von 120 Anfragen pro Minute, 90 Tagen Analyseverlauf und bevorzugtem E-Mail-Support. Pro ist weiterhin ein Platz und ein Login, mit bis zu 10 verbundenen Postfächern, sodass eine Person alle Postfächer eines Unternehmens betreuen kann (Vertrieb, Rechnungen, Support, Info). Dazu kommen eine Grenze von 300 Anfragen pro Minute, zwei Jahre statt 90 Tage Analyseverlauf und bevorzugter E-Mail-Support. Pro arbeitet außerdem weiter, wenn der Chat geschlossen ist: Nachfass-Erinnerungen für gesendete E-Mails, Zurückstellen, ein tägliches Morgen-Briefing im Posteingang, eine Suche über alle verbundenen Postfächer und Anweisungen für Ihre KI pro Postfach. Business ist für mehr Postfächer oder mehr Personen: 10 Postfächer inklusive und $3 pro Monat für jedes weitere, unbegrenzt viele Mitglieder mit Rollen (Betrachter, Mitglied, Admin) ohne Aufpreis, Admins, die zurückgehaltene Sendungen freigeben, mehrere Workspaces in einem Abonnement und eine Grenze von 1.000 Anfragen pro Minute. Alles aus Pro ist enthalten."
+        "a": "Personal ist ein Platz mit drei verbundenen Postfächern, einer Grenze von 120 Anfragen pro Minute, 90 Tagen Analyseverlauf und bevorzugtem E-Mail-Support. Pro ist weiterhin ein Platz und ein Login, mit bis zu 10 verbundenen Postfächern, sodass eine Person alle Postfächer eines Unternehmens betreuen kann (Vertrieb, Rechnungen, Support, Info). Dazu kommen eine Grenze von 300 Anfragen pro Minute, zwei Jahre statt 90 Tage Analyseverlauf und bevorzugter E-Mail-Support. Pro arbeitet außerdem weiter, wenn der Chat geschlossen ist: Nachfass-Erinnerungen für gesendete E-Mails, Zurückstellen, ein tägliches Morgen-Briefing im Posteingang, eine Suche über alle verbundenen Postfächer und Anweisungen für Ihre KI pro Postfach. Business ist für mehr Postfächer oder mehr Personen: 10 Postfächer inklusive und $3 pro Monat für jedes weitere, unbegrenzt viele Mitglieder ohne Aufpreis, private Postfächer für jede Person und Firmenpostfächer, die Sie mit ausgewählten Personen zum Lesen oder Senden teilen, Admins, die zurückgehaltene Sendungen freigeben, mehrere Workspaces in einem Abonnement und eine Grenze von 1.000 Anfragen pro Minute. Alles aus Pro ist enthalten."
       },
       {
         "q": "Wir sind ein Unternehmen mit mehreren Postfächern. Welchen Tarif brauchen wir?",

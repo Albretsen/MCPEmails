@@ -155,17 +155,20 @@ test('shipped: article links point at paths that exist', () => {
   const providers = new Set(releasedProviders().map((p) => p.slug));
   const docs = new Set([...CLIENTS.map((c) => c.slug), 'providers', 'clients']);
   const ids = new Set(flattenArticles(realEn.categories).map((a) => a.id));
+  const hasPage = (path) => {
+    const dir = new URL(`../../../app/[locale]${path}/`, import.meta.url);
+    return ['page.js', 'page.tsx', 'page.jsx', 'page.ts'].some((f) => existsSync(new URL(f, dir)));
+  };
   const exists = (href) => {
     const [path, anchor = ''] = href.split('#');
     let m;
     if ((m = /^\/connect\/([a-z0-9-]+)$/.exec(path))) return providers.has(m[1]);
-    if ((m = /^\/docs(?:\/([a-z0-9-]+))?$/.exec(path))) return !m[1] || docs.has(m[1]);
+    if ((m = /^\/docs(?:\/([a-z0-9-]+))?$/.exec(path))) return !m[1] || docs.has(m[1]) || hasPage(path);
     if ((m = /^\/dashboard(?:\/([a-z-]+))?$/.exec(path))) return !m[1] || DASHBOARD_SECTIONS.includes(m[1]);
     if (path === '/help') return anchor === 'contact' || (anchor.startsWith('article-') && ids.has(anchor.slice(8)));
     // Any other marketing page: a page file under app/[locale].
     if (!/^\/[a-z0-9-]+$/.test(path)) return false;
-    const dir = new URL(`../../../app/[locale]${path}/`, import.meta.url);
-    return ['page.js', 'page.tsx', 'page.jsx', 'page.ts'].some((f) => existsSync(new URL(f, dir)));
+    return hasPage(path);
   };
   for (const a of flattenArticles(realEn.categories)) {
     for (const l of a.links) assert.equal(exists(l.href), true, `${a.id}: ${l.href}`);
