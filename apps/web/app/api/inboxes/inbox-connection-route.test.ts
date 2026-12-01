@@ -54,6 +54,9 @@ interface World {
   signedIn: boolean;
   visible: boolean;
   role: string;
+  /** What the RLS read says about the mailbox: the member's own personal one by default. */
+  visibility: 'private' | 'company';
+  ownerUserId: string;
   row: Record<string, unknown>;
   dials: Dial[];
   /** Per protocol: what the server answers. */
@@ -88,6 +91,8 @@ function reset(mode: Mode = 'both', overrides: Partial<World> = {}): void {
     signedIn: true,
     visible: true,
     role: 'member',
+    visibility: 'private',
+    ownerUserId: USER.id,
     row: storedRow(mode),
     dials: [],
     answer: { imap: 'ok', smtp: 'ok' },
@@ -104,7 +109,7 @@ function client(kind: 'user' | 'service') {
       const run = () => {
         world.calls.push(call);
         if (kind === 'user') {
-          return world.visible ? { data: { id: INBOX, workspace_id: WS }, error: null } : { data: null, error: { message: 'no rows' } };
+          return world.visible ? { data: { id: INBOX, workspace_id: WS, visibility: world.visibility, owner_user_id: world.ownerUserId }, error: null } : { data: null, error: { message: 'no rows' } };
         }
         if (call.op === 'update') {
           world.row = { ...world.row, ...call.payload };
@@ -159,6 +164,10 @@ nodeMock.module('@/lib/workspace/roles', {
     fetchWorkspaceRole: async () => world.role,
     canManageInboxes: (role: string) => role === 'owner' || role === 'admin' || role === 'member',
     insufficientRoleBody: (error: string) => ({ error, error_code: 'insufficient_role' }),
+    canManageMailbox: (role: string | null, mailbox: { visibility?: string | null; owner_user_id?: string | null } | null, userId: string) =>
+      Boolean(mailbox) && (role === 'owner' || role === 'admin' || role === 'member') &&
+      (mailbox!.visibility === 'private' ? mailbox!.owner_user_id === userId : role === 'owner' || role === 'admin'),
+    mailboxManageRefusal: () => ({ error: 'Only workspace owners and admins can change or disconnect a company mailbox.', error_code: 'insufficient_role' }),
   },
 });
 nodeMock.module('@/lib/crypto', {
@@ -234,6 +243,17 @@ test('signed out 401, invisible 404, viewer 403: nothing dialled or written', as
   assert.equal((await res.json()).error_code, 'insufficient_role');
   assert.equal(world.dials.length, 0);
   assert.equal(writes().length, 0);
+});
+
+test('a company mailbox: a member is refused (owner/admin only), nothing dialled or written; an admin may change it', async () => {
+  reset('imap', { visibility: 'company', ownerUserId: USER.id });
+  const res = await patch({ mode: 'both', smtpHost: 'smtp.example.test', smtpPort: 465 });
+  assert.equal(res.status, 403);
+  assert.equal((await res.json()).error_code, 'insufficient_role');
+  assert.equal(world.dials.length, 0);
+  assert.equal(writes().length, 0);
+  reset('imap', { visibility: 'company', ownerUserId: 'someone-else', role: 'admin' });
+  assert.equal((await patch({ mode: 'both', smtpHost: 'smtp.example.test', smtpPort: 465 })).status, 200);
 });
 
 test('a malformed body or mode is 400 before any lookup', async () => {

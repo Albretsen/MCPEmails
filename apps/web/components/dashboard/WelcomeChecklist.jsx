@@ -214,7 +214,8 @@ export function WelcomeChecklist({
   // Company mailboxes this person can open, each at their own level (MCPE-3).
   // Their own company mailbox is step 2, not "shared with you".
   const ownIds = new Set(own.map((i) => i.id));
-  const shared = myReach(currentUserId, inboxes, myInboxAccess).shared.filter((m) => !ownIds.has(m.id));
+  // Only what works now: a company mailbox still being connected is not a step.
+  const shared = myReach(currentUserId, inboxes, myInboxAccess).shared.filter((m) => !ownIds.has(m.id) && !m.pending);
   const access = shared.length === 0 || shared.some((m) => m.access === 'send') ? 'send' : 'read';
 
   const state = facts

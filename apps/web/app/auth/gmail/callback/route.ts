@@ -204,8 +204,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   // as somebody else's PRIVATE inbox is refused, never overwritten (the upsert
   // below would replace that person's tokens). Service role: the RLS read
   // cannot see that row at all.
-  const target = await checkConnectTarget(serviceClient, oauthState.workspace_id, tokens.email, user.id);
+  const target = await checkConnectTarget(serviceClient, oauthState.workspace_id, tokens.email, user.id, callerRole);
   if (!target.ok) {
+    // 'not_admin': the address is a company mailbox, and only owners and
+    // admins may reconnect one (it replaces the login for everyone).
+    if (target.reason === 'not_admin') return redirectWithError(INSUFFICIENT_ROLE_REDIRECT_CODE);
     return redirectWithError(target.reason === 'owned_by_other' ? INBOX_OWNED_BY_OTHER_CODE : 'save_failed');
   }
 

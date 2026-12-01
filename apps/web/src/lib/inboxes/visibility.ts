@@ -141,13 +141,20 @@ export function allVisible(ids: readonly string[], visible: Set<string>): boolea
  */
 export type ConnectTarget =
   | { ok: true; exists: boolean }
-  | { ok: false; reason: 'owned_by_other' | 'unavailable' };
+  | { ok: false; reason: 'owned_by_other' | 'not_admin' | 'unavailable' };
 
+/**
+ * `role` is the caller's workspace role. Connecting an address that is
+ * already a live COMPANY mailbox replaces its login for everyone, so it is a
+ * reconnect, and reconnecting a company mailbox is owner/admin only
+ * (canManageMailbox in lib/workspace/roles.ts): anyone else gets 'not_admin'.
+ */
 export async function checkConnectTarget(
   db: Db,
   workspaceId: string,
   email: string,
   userId: string,
+  role: string | null | undefined,
 ): Promise<ConnectTarget> {
   try {
     const { data, error } = await db
@@ -162,6 +169,11 @@ export async function checkConnectTarget(
       return { ok: false, reason: 'unavailable' };
     }
     if (!data) return { ok: true, exists: false };
+    // canManageMailbox (lib/workspace/roles.ts) for a company mailbox, kept
+    // inline: this module is imported by tests that run without the @/ alias.
+    if (data.visibility === 'company') {
+      return role === 'owner' || role === 'admin' ? { ok: true, exists: true } : { ok: false, reason: 'not_admin' };
+    }
     if (!isInboxVisibleTo(data, userId)) return { ok: false, reason: 'owned_by_other' };
     return { ok: true, exists: true };
   } catch (err) {
