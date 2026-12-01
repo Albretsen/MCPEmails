@@ -451,11 +451,12 @@
       "private": "Privado",
       "company": "Toda la empresa",
       "privateHint": "Solo tú puedes usar este buzón.",
-      "companyHint": "Todos en el espacio de trabajo pueden usar este buzón.",
+      "companyHint": "Compartido con la empresa. Propietarios y administradores eligen quién puede leer o enviar en Miembros.",
       "ownedBy": "De {name}",
       "saveError": "No se pudo cambiar quién puede usar este buzón. Inténtalo de nuevo.",
-      "othersTitle": "Buzones privados de otras personas",
-      "othersNote": "Puedes desconectarlos, pero solo sus propietarios pueden abrirlos."
+      "othersTitle": "Buzones de empresa a los que no tienes acceso",
+      "othersNote": "Compartidos con personas elegidas. Puedes desconectarlos o añadirte en Miembros.",
+      "readOnly": "Puede leer"
     }
   },
   "apiKeys": {
@@ -1094,7 +1095,9 @@
         "role_changed": "Rol cambiado",
         "inbox_visibility_changed": "Visibilidad del buzón cambiada",
         "recipient_rule_changed": "Regla de destinatarios cambiada",
-        "ownership_transferred": "Propiedad transferida"
+        "ownership_transferred": "Propiedad transferida",
+        "inbox_access_changed": "Acceso al buzón cambiado",
+        "inbox_made_personal": "Buzón hecho personal"
       }
     }
   },
@@ -1112,7 +1115,7 @@
     "roleOwner": "Propietario",
     "sending": "Enviando…",
     "sendInvite": "Enviar invitación",
-    "rolesLockedHint": "Las invitaciones se unen como Miembro. Mejora a Business para asignar roles de Administrador y Visor.",
+    "rolesLockedHint": "Las invitaciones entran como Miembro. Pasa a Business para asignar el rol de Administrador.",
     "inviteUpgradeHint": "Invitar colaboradores requiere el plan Business. Mejora tu plan para añadir miembros a este espacio de trabajo.",
     "errInviteFailed": "No se pudo enviar la invitación.",
     "errRemoveFailed": "No se pudo eliminar al miembro.",
@@ -1151,10 +1154,9 @@
     "roles": {
       "title": "Qué puede hacer cada rol",
       "sub": "Nadie, ni el propietario ni los administradores, puede abrir el buzón personal de otra persona.",
-      "owner": "Gestiona personas, buzones de empresa y facturación. Puede enviar desde buzones de empresa. Uno por espacio de trabajo.",
-      "admin": "Gestiona personas y buzones de empresa. Puede enviar desde buzones de empresa.",
-      "member": "Lee, redacta borradores y envía desde buzones de empresa y los suyos.",
-      "viewer": "Lee y redacta borradores en buzones de empresa y los suyos, pero no puede enviar."
+      "owner": "Gestiona personas, buzones de empresa y facturación. Uno por espacio de trabajo.",
+      "admin": "Gestiona personas y buzones de empresa, y decide quién puede leer o enviar desde cada uno.",
+      "member": "Usa los buzones de empresa compartidos con él, con el acceso que se le da, y los suyos propios."
     },
     "access": {
       "canSend": "Puede enviar",
@@ -1173,9 +1175,9 @@
       "canSendHeading": "Puede enviar ({count})",
       "canReadHeading": "Solo puede leer y redactar ({count})",
       "nobody": "Nadie.",
-      "companyNote": "Todos los miembros del espacio de trabajo pueden usar un buzón de empresa. Los lectores pueden leer y redactar borradores, pero no enviar.",
+      "companyNote": "Puede leer incluye redactar borradores. Enviar, responder y eliminar requieren Puede enviar.",
       "companyTitle": "Buzones de empresa",
-      "companySub": "{personal, plural, =0 {Compartidos con todo el espacio de trabajo. No hay buzones personales.} one {Compartidos con todo el espacio de trabajo. 1 buzón personal no aparece: solo quien lo conectó puede usarlo.} other {Compartidos con todo el espacio de trabajo. # buzones personales no aparecen: solo quien conectó cada uno puede usarlo.}}",
+      "companySub": "{personal, plural, =0 {Ningún buzón personal.} one {1 buzón personal no aparece: solo quien lo conectó puede usarlo.} other {# buzones personales no aparecen: solo quien conectó cada uno puede usarlo.}}",
       "noCompanyAdmin": "Todavía no hay buzones de empresa. Cualquiera puede compartir un buzón con el espacio de trabajo desde Bandejas.",
       "colMailbox": "Buzón",
       "colWho": "Quién puede usarlo",
@@ -1187,12 +1189,32 @@
       "noShared": "Todavía no se ha compartido nada contigo.",
       "ownHeading": "Tus buzones personales",
       "noOwn": "No has conectado ningún buzón aquí. Solo tú podrías abrir uno que conectes.",
-      "personalCountSelf": "{count, plural, =0 {No tienes buzones personales aquí.} one {Tienes 1 buzón personal. Solo tú puedes abrirlo.} other {Tienes # buzones personales. Solo tú puedes abrirlos.}}"
+      "personalCountSelf": "{count, plural, =0 {No tienes buzones personales aquí.} one {Tienes 1 buzón personal. Solo tú puedes abrirlo.} other {Tienes # buzones personales. Solo tú puedes abrirlos.}}",
+      "sharedWith": "Compartido con",
+      "sharedChosen": "Solo personas elegidas",
+      "sharedRead": "Todos pueden leer",
+      "sharedSend": "Todos pueden enviar",
+      "peopleHeading": "Personas",
+      "levelFor": "Acceso de {name}",
+      "levelNone": "Sin acceso",
+      "levelRead": "Puede leer",
+      "levelSend": "Puede enviar",
+      "addMe": "Añadirme",
+      "addMeNote": "Añadirte queda registrado en el registro de auditoría.",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
+      "advanced": "Avanzado",
+      "makePersonalTitle": "Hacer personal",
+      "makePersonalNote": "Entrega este buzón a una persona. Después, solo ella podrá usarlo.",
+      "makePersonalSelect": "Quién se lo queda",
+      "makePersonalPlaceholder": "Elige un miembro",
+      "makePersonalButton": "Hacer personal"
     },
     "ownership": {
       "title": "Transferir la propiedad",
       "sub": "Haz propietario a otro miembro. Pasarás a ser administrador y después podrás salir. La facturación se queda en el espacio de trabajo.",
-      "noCandidates": "Invita a alguien o convierte primero a un lector en miembro. Solo miembros y administradores pueden ser propietarios.",
+      "noCandidates": "Invita a alguien primero. Cualquier miembro o administrador puede ser propietario.",
       "selectLabel": "Nuevo propietario",
       "selectPlaceholder": "Elige un miembro",
       "button": "Hacer propietario",

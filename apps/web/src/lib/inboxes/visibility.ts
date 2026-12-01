@@ -10,9 +10,19 @@
  * asks these helpers instead. Every helper fails CLOSED: an RPC error reads
  * as "not visible".
  *
- * Workspace owners and admins may still see the METADATA of every inbox (the
- * `workspace_inbox_directory` RPC) and may disconnect any of them, but they do
- * not get the row itself for someone else's private inbox.
+ * Since 20261201170000 (MCPE-3, MCPE-4) a company mailbox is shared with
+ * everyone (`everyone_access` 'read' | 'send') or with chosen people
+ * (`everyone_access` null plus `inbox_access` rows), and per-person rows
+ * override the everyone level. The SQL helpers below (inbox_visible_to,
+ * visible_inbox_ids) know all of it; a row alone cannot see per-person rows,
+ * so `isInboxVisibleTo` is only exact for personal mailboxes and for company
+ * mailboxes shared with everyone.
+ *
+ * Personal means private from everyone, owner and admins included: the
+ * directory (`workspace_inbox_directory`) lists company mailboxes (all of
+ * them for owner/admin, who control them) and your own personal ones, never
+ * anyone else's; owners and admins get a per-person count instead
+ * (`workspace_personal_mailbox_counts`).
  */
 
 export type InboxVisibility = 'private' | 'company';
@@ -20,6 +30,14 @@ export type InboxVisibility = 'private' | 'company';
 export interface VisibilityRow {
   visibility?: string | null;
   owner_user_id?: string | null;
+  /** Company mailboxes: 'read' | 'send' for everyone, null = chosen people only. */
+  everyone_access?: string | null;
+}
+
+export type MailboxAccess = 'read' | 'send';
+
+export function isMailboxAccess(value: unknown): value is MailboxAccess {
+  return value === 'read' || value === 'send';
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -37,7 +55,11 @@ export function isInboxVisibility(value: unknown): value is InboxVisibility {
  */
 export function isInboxVisibleTo(row: VisibilityRow | null | undefined, userId: string | null | undefined): boolean {
   if (!row || !userId) return false;
-  return row.visibility === 'company' || (row.owner_user_id != null && row.owner_user_id === userId);
+  if (row.visibility === 'company') {
+    // A row read without the column keeps the old meaning (every member).
+    return row.everyone_access === undefined || isMailboxAccess(row.everyone_access);
+  }
+  return row.visibility === 'private' && row.owner_user_id != null && row.owner_user_id === userId;
 }
 
 /** Does `userId` own this inbox (and so may change its visibility)? */
@@ -57,6 +79,25 @@ export async function canAccessInbox(db: Db, inboxId: string, userId: string): P
     return data === true;
   } catch (err) {
     console.error('[inbox-visibility] inbox_visible_to threw:', (err as Error).message);
+    return false;
+  }
+}
+
+/**
+ * inbox_send_allowed(): "can send" on this mailbox (MCPE-3): its personal
+ * owner, or a company mailbox shared with them at send. False on any error.
+ */
+export async function canSendFromInbox(db: Db, inboxId: string, userId: string): Promise<boolean> {
+  if (!inboxId || !userId) return false;
+  try {
+    const { data, error } = await db.rpc('inbox_send_allowed', { p_inbox_id: inboxId, p_user_id: userId });
+    if (error) {
+      console.error('[inbox-visibility] inbox_send_allowed failed:', error.message);
+      return false;
+    }
+    return data === true;
+  } catch (err) {
+    console.error('[inbox-visibility] inbox_send_allowed threw:', (err as Error).message);
     return false;
   }
 }
@@ -175,12 +216,48 @@ export interface DirectoryRow {
   parked_at: string | null;
   created_at: string;
   can_access: boolean;
+  /** The caller's own level, null when they cannot open it (20261201170000). */
+  my_access?: MailboxAccess | null;
+  /** Company mailboxes: the everyone level, null = chosen people only. */
+  everyone_access?: MailboxAccess | null;
+  /** Owner/admin only, company mailboxes: every per-person row. Null otherwise. */
+  grants?: Array<{ user_id: string; access: MailboxAccess }> | null;
+}
+
+/** Every directory row the caller may see. Empty on any error. */
+export async function inboxDirectory(supabase: Db, workspaceId: string): Promise<DirectoryRow[]> {
+  try {
+    const { data, error } = await supabase.rpc('workspace_inbox_directory', { p_workspace_id: workspaceId });
+    if (error || !Array.isArray(data)) return [];
+    return data as DirectoryRow[];
+  } catch {
+    return [];
+  }
 }
 
 /**
- * The metadata rows an owner/admin sees for inboxes they cannot open. Empty
- * for anyone else, and on any error (the RPC itself returns hidden rows only
- * to owners and admins).
+ * userId -> number of personal mailboxes they keep (owner/admin: everyone;
+ * anyone else: only themselves). The only thing anyone learns about another
+ * person's personal mailboxes (MCPE-4). Empty on any error.
+ */
+export async function personalMailboxCounts(supabase: Db, workspaceId: string): Promise<Record<string, number>> {
+  try {
+    const { data, error } = await supabase.rpc('workspace_personal_mailbox_counts', { p_workspace_id: workspaceId });
+    if (error || !Array.isArray(data)) return {};
+    const out: Record<string, number> = {};
+    for (const row of data as Array<{ user_id?: unknown; personal_count?: unknown }>) {
+      if (typeof row.user_id === 'string' && typeof row.personal_count === 'number') out[row.user_id] = row.personal_count;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * The metadata rows an owner/admin sees for COMPANY mailboxes they cannot
+ * open (shared with chosen people they are not one of). Never anyone's
+ * personal mailbox. Empty for anyone else, and on any error.
  */
 export async function hiddenInboxDirectory(supabase: Db, workspaceId: string): Promise<DirectoryRow[]> {
   try {

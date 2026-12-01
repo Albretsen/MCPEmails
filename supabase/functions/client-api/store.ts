@@ -103,7 +103,7 @@ export function unusableKeyHash(): string {
 // The review-card build column is deliberately not selected: it tracks what an
 // MCP client's tools/list was told, and this key never serves a tools/list.
 /** The inbox ACL: enough to apply the visibility rule, nothing else. */
-const ACL_COLUMNS = "id, workspace_id, visibility, owner_user_id";
+const ACL_COLUMNS = "id, workspace_id, visibility, owner_user_id, everyone_access, inbox_access(user_id, access)";
 
 const KEY_COLUMNS =
   "id, workspace_id, created_by, name, key_prefix, key_hash, scopes, inbox_ids, expires_at, last_used_at, deleted_at, created_at";
@@ -164,7 +164,9 @@ export function supabaseStore(db: Db, options: SupabaseStoreOptions = {}): Store
       .is("workspaces.inboxes.parked_at", null)
       // The ACL covers parked inboxes too: one somebody else keeps private is
       // still "hidden", whatever the plan's cap did to it.
-      .is("workspaces.inbox_acl.deleted_at", null);
+      .is("workspaces.inbox_acl.deleted_at", null)
+      // Only this person's per-person access rows (20261201170000).
+      .eq("workspaces.inbox_acl.inbox_access.user_id", userId);
     // Any refusal (an ambiguous relationship after a schema change, a column
     // a migration has not landed) falls back to the plain query below.
     if (error || !Array.isArray(data)) return null;

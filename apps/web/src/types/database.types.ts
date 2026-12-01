@@ -2940,6 +2940,55 @@ export type Database = {
           },
         ]
       }
+      inbox_access: {
+        Row: {
+          access: string
+          created_at: string
+          granted_by: string | null
+          inbox_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          access: string
+          created_at?: string
+          granted_by?: string | null
+          inbox_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          access?: string
+          created_at?: string
+          granted_by?: string | null
+          inbox_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inbox_access_inbox_id_fkey"
+            columns: ["inbox_id"]
+            isOneToOne: false
+            referencedRelation: "inboxes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inbox_access_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inbox_access_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inbox_watch_state: {
         Row: {
           backoff_until: string | null
@@ -3003,6 +3052,7 @@ export type Database = {
           display_name: string | null
           draft_editor_hidden: boolean
           email_address: string
+          everyone_access: string | null
           folder_overrides: Json | null
           id: string
           imap_host: string | null
@@ -3049,6 +3099,7 @@ export type Database = {
           display_name?: string | null
           draft_editor_hidden?: boolean
           email_address: string
+          everyone_access?: string | null
           folder_overrides?: Json | null
           id?: string
           imap_host?: string | null
@@ -3095,6 +3146,7 @@ export type Database = {
           display_name?: string | null
           draft_editor_hidden?: boolean
           email_address?: string
+          everyone_access?: string | null
           folder_overrides?: Json | null
           id?: string
           imap_host?: string | null
@@ -8089,6 +8141,17 @@ export type Database = {
         }
         Returns: Json
       }
+      make_inbox_personal: {
+        Args: { p_actor: string; p_inbox_id: string; p_new_owner: string }
+        Returns: Json
+      }
+      my_inbox_access: {
+        Args: never
+        Returns: {
+          access: string
+          inbox_id: string
+        }[]
+      }
       move_member_mailboxes_on_leave: {
         Args: { p_user_id: string; p_workspace_id: string }
         Returns: Json
@@ -8421,6 +8484,16 @@ export type Database = {
         Returns: Json
       }
       signup_method_category: { Args: { p_provider: string }; Returns: string }
+      set_inbox_access: {
+        Args: {
+          p_actor: string
+          p_everyone: string
+          p_grants: Json
+          p_inbox_id: string
+          p_set_everyone: boolean
+        }
+        Returns: Json
+      }
       signup_scoreboard: {
         Args: never
         Returns: {
@@ -8567,7 +8640,10 @@ export type Database = {
           created_at: string
           display_name: string
           email_address: string
+          everyone_access: string
+          grants: Json
           id: string
+          my_access: string
           owner_display_name: string
           owner_email: string
           owner_user_id: string
@@ -8576,6 +8652,13 @@ export type Database = {
           service: string
           status: string
           visibility: string
+        }[]
+      }
+      workspace_personal_mailbox_counts: {
+        Args: { p_workspace_id: string }
+        Returns: {
+          personal_count: number
+          user_id: string
         }[]
       }
       workspace_pro_features: {

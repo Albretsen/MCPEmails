@@ -116,7 +116,11 @@
     "workspaceLeaveFailed": "Não foi possível sair do espaço de trabalho.",
     "insufficientRole": "Você não tem permissão para conectar uma caixa de entrada neste espaço de trabalho.",
     "ownershipTransferFailed": "Não foi possível transferir a propriedade.",
-    "memberRemovedWithMailboxes": "Membro removido. {count, plural, one {A caixa pessoal dessa pessoa foi} other {As # caixas pessoais dessa pessoa foram}} junto."
+    "memberRemovedWithMailboxes": "Membro removido. {count, plural, one {A caixa pessoal dessa pessoa foi} other {As # caixas pessoais dessa pessoa foram}} junto.",
+    "accessSaved": "Acesso guardado.",
+    "accessSaveFailed": "Não foi possível guardar o acesso.",
+    "madePersonal": "A caixa agora é pessoal.",
+    "makePersonalFailed": "Não foi possível tornar esta caixa pessoal."
   },
   "sidebar": {
     "planSuffix": "Plano {plan}",

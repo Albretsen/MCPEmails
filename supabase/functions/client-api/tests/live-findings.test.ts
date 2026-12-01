@@ -142,6 +142,8 @@ Deno.test("memberships: with the tool layer's inbox projection, the key row and 
           workspace_id: WORKSPACE_ID,
           visibility: "private",
           owner_user_id: USER_ID,
+          everyone_access: null,
+          inbox_access: [],
         }],
       },
     }],
@@ -156,7 +158,14 @@ Deno.test("memberships: with the tool layer's inbox projection, the key row and 
   const ops = db.recorded[0].ops;
   const select = String(ops.find(([op]) => op === "select")![1][0]);
   assert(select.includes(`inboxes(${INBOX_COLUMNS})`), "the tool layer's own projection, not a narrower one");
-  assert(select.includes("inbox_acl:inboxes(id, workspace_id, visibility, owner_user_id)"), "the ACL in the same request");
+  assert(
+    select.includes("inbox_acl:inboxes(id, workspace_id, visibility, owner_user_id, everyone_access, inbox_access(user_id, access))"),
+    "the ACL in the same request",
+  );
+  assert(
+    ops.some(([op, a]) => op === "eq" && a[0] === "workspaces.inbox_acl.inbox_access.user_id" && a[1] === USER_ID),
+    "only this person's access rows",
+  );
   assert(ops.some(([op, a]) => op === "is" && a[0] === "workspaces.inbox_acl.deleted_at" && a[1] === null));
   assert(ops.some(([op, a]) => op === "eq" && a[0] === "workspaces.api_keys.kind" && a[1] === WEB_CLIENT_KEY_KIND));
   assert(ops.some(([op, a]) => op === "is" && a[0] === "workspaces.api_keys.deleted_at" && a[1] === null));

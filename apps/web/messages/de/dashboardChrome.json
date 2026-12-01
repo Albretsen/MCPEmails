@@ -116,7 +116,11 @@
     "workspaceLeaveFailed": "Sie konnten den Workspace nicht verlassen.",
     "insufficientRole": "Sie haben keine Berechtigung, in diesem Workspace ein Postfach zu verbinden.",
     "ownershipTransferFailed": "Inhaberschaft konnte nicht übergeben werden.",
-    "memberRemovedWithMailboxes": "Mitglied entfernt. {count, plural, one {Das persönliche Postfach ist} other {Die # persönlichen Postfächer sind}} mitgegangen."
+    "memberRemovedWithMailboxes": "Mitglied entfernt. {count, plural, one {Das persönliche Postfach ist} other {Die # persönlichen Postfächer sind}} mitgegangen.",
+    "accessSaved": "Zugriff gespeichert.",
+    "accessSaveFailed": "Zugriff konnte nicht gespeichert werden.",
+    "madePersonal": "Das Postfach ist jetzt persönlich.",
+    "makePersonalFailed": "Das Postfach konnte nicht persönlich gemacht werden."
   },
   "sidebar": {
     "planSuffix": "Tarif {plan}",

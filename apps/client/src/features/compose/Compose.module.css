@@ -466,6 +466,11 @@ select.fieldInput:disabled {
   width: 30px;
   height: 30px;
 }
+/* In place of Send: the From mailbox is shared as "can read". */
+.readOnlyNote {
+  font-size: 13px;
+  color: var(--fg-2);
+}
 .status {
   min-width: 58px;
   text-align: right;

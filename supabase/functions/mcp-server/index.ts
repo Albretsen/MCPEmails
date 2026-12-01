@@ -900,13 +900,23 @@ import {
   countTeammatePrivateInboxes,
   credentialCanReachInbox,
   effectiveInboxIds,
+  effectiveSendInboxIds,
   inboxesVisibleToAudienceOf,
+  NO_INBOX_ID,
   readCredentialScope,
   readCredentialScopeForKey,
   scopeForKey,
   teammatePrivateInboxesMessage,
   userCanReachInbox,
 } from "./inbox-visibility.ts";
+import {
+  isReadOnlyFor,
+  MAILBOX_READ_ONLY_CODE,
+  namedInbox,
+  operationAccess,
+  readOnlyRefusalText,
+  sendLevelInboxIds,
+} from "./mailbox-access.ts";
 
 // ---------------------------------------------------------------------------
 // Supabase service-role client
@@ -1593,6 +1603,15 @@ interface ApiKeyRow {
   key_hash: string;
   scopes: string[];
   inbox_ids: string[] | null;
+  /**
+   * What this request may SEND from (and otherwise change), when the person
+   * the key acts as can only READ some mailbox in `inbox_ids` (MCPE-3,
+   * credential_inbox_scope in 20261201170000). Absent or null: nothing is
+   * read-only and `inbox_ids` is the send list too. Never read from the
+   * api_keys table: set per request from the scope, like `inbox_ids`'
+   * narrowing. Applied in runExecutor (mailbox-access.ts).
+   */
+  send_inbox_ids?: string[] | null;
   expires_at: string | null;
   last_used_at: string | null;
   deleted_at: string | null;
@@ -1667,6 +1686,14 @@ interface ApiKeyRow {
    * pinned by `client-api/tests/mcp-neutral.test.ts`.
    */
   firstPartyHuman?: true;
+  /**
+   * Set by client-api beside `firstPartyHuman` when the signed-in person is a
+   * workspace owner or admin, the people who decide held sends on a company
+   * mailbox (lib/approvals/access.ts). Read only in `humanMayApproveOwnSend`.
+   * Like the marker above, no MCP request can set it: no column, never
+   * assigned in this server.
+   */
+  firstPartyApprover?: true;
 }
 
 /**
@@ -2746,7 +2773,7 @@ async function narrowKeyToVisibleInboxes<K extends { workspace_id: string; creat
   db: unknown = supabase,
 ): Promise<K> {
   const scope = await readCredentialScope(db, key.workspace_id, key.created_by ?? null, key.inbox_ids);
-  return { ...key, inbox_ids: effectiveInboxIds(key.inbox_ids, scope) };
+  return { ...key, inbox_ids: effectiveInboxIds(key.inbox_ids, scope), send_inbox_ids: effectiveSendInboxIds(scope) };
 }
 
 /**
@@ -11729,6 +11756,14 @@ interface InboxRow {
   signature_updated_at: string | null;
   /** Opt-in server-side human gate for outbound delivery. */
   send_approval_required: boolean;
+  /**
+   * 'private' | 'company' and the person who connected it (20261111190000).
+   * Read for one decision: whether the web client's human may approve their
+   * own held send on this mailbox (sendWillBeHeld). Optional: an older cached
+   * row may lack them, which reads as "may not approve" (the send is held).
+   */
+  visibility?: string | null;
+  owner_user_id?: string | null;
   /** Not a column: set only by `brakeHeldInbox`, so a held send can say why. */
   brakeHold?: BrakeHold;
 }
@@ -11771,7 +11806,8 @@ const INBOX_SELECT_COLUMNS =
   "imap_host, imap_port, imap_tls, imap_security, imap_username, imap_password, " +
   "smtp_host, smtp_port, smtp_tls, smtp_security, status, last_error, " +
   "signature_html, signature_text, signature_enabled, " +
-  "signature_reply_mode, signature_source, signature_updated_at, send_approval_required, deleted_at";
+  "signature_reply_mode, signature_source, signature_updated_at, send_approval_required, deleted_at, " +
+  "visibility, owner_user_id";
 
 /**
  * The SASL login username for IMAP/SMTP auth. Most providers authenticate with
@@ -20278,7 +20314,22 @@ async function resolveApprovalSummaryFields(
 /** True when `queueSendApproval` will hold this caller's send for a human. */
 function sendWillBeHeld(inbox: InboxRow, apiKey: ApiKeyRow): boolean {
   if (!inbox.send_approval_required) return false;
-  return !sendDecidedByHuman(apiKey);
+  if (!sendDecidedByHuman(apiKey)) return true;
+  if (apiKey.internalApprovalDispatch === true) return false;
+  // The web client's own Send skips the hold only for a person who could
+  // approve the held send themselves (MCPE-3): the owner of a personal
+  // mailbox, or an owner/admin on a company one. Anyone else's send is held
+  // for them like an agent's.
+  return !humanMayApproveOwnSend(apiKey, inbox);
+}
+
+/** Who decides a held send on this mailbox, as lib/approvals/access.ts. */
+function humanMayApproveOwnSend(apiKey: ApiKeyRow, inbox: InboxRow): boolean {
+  if (inbox.visibility === "private") {
+    return Boolean(apiKey.created_by) && inbox.owner_user_id === apiKey.created_by;
+  }
+  if (inbox.visibility === "company") return apiKey.firstPartyApprover === true;
+  return false;
 }
 
 /**
@@ -35559,11 +35610,91 @@ async function dispatchExecutor(
   });
 }
 
-async function runExecutor(
+/**
+ * "Can read" / "can send" (mailbox-access.ts), for every executor call from
+ * the MCP server and from client-api. A read-level call runs as before. A
+ * send-level call runs with `inbox_ids` narrowed to what the person may send
+ * from, and is refused here, with a message saying why, when it names a
+ * mailbox they can only read or they can send from none at all.
+ */
+async function mailboxAccessGate(
   dispatchName: string,
   rawArgs: unknown,
   apiKey: ApiKeyRow,
+): Promise<{ apiKey: ApiKeyRow } | { refusal: ExecutorOutcome }> {
+  const send = apiKey.send_inbox_ids;
+  if (send === null || send === undefined || operationAccess(dispatchName) === "read") return { apiKey };
+  const readIds = apiKey.inbox_ids;
+  const narrowed = sendLevelInboxIds(readIds, send, NO_INBOX_ID) ?? [NO_INBOX_ID];
+
+  // `ids` null: every inbox of the workspace the key reads (an unrestricted
+  // read list) that is not in the send list.
+  const refuse = async (ids: string[] | null, named: boolean): Promise<{ refusal: ExecutorOutcome }> => {
+    let addresses: string[] = [];
+    try {
+      let q = supabase
+        .from("inboxes")
+        .select("id, email_address")
+        .eq("workspace_id", apiKey.workspace_id)
+        .is("deleted_at", null)
+        .order("email_address")
+        .limit(50);
+      if (ids) q = q.in("id", ids.slice(0, 20));
+      const { data } = await q;
+      addresses = ((data ?? []) as { id: string; email_address: string }[])
+        .filter((r) => ids !== null || isReadOnlyFor(r.id, readIds, send))
+        .slice(0, 20)
+        .map((r) => r.email_address);
+    } catch {
+      // The refusal stands without the addresses.
+    }
+    const store = activityInboxStore.getStore();
+    if (store && named && ids?.[0]) store.inboxId = ids[0];
+    return {
+      refusal: {
+        result: {
+          content: [{ type: "text", text: readOnlyRefusalText(addresses, named) }],
+          isError: true,
+          _meta: { error_code: MAILBOX_READ_ONLY_CODE },
+        },
+        logStatus: "error",
+        logErrorCode: MAILBOX_READ_ONLY_CODE,
+      },
+    };
+  };
+
+  const named = namedInbox(rawArgs);
+  if (named) {
+    let id: string | null = "id" in named ? named.id : null;
+    if (!id && "address" in named) {
+      const { data } = await supabase
+        .from("inboxes")
+        .select("id")
+        .eq("workspace_id", apiKey.workspace_id)
+        .ilike("email_address", named.address.replace(/[%_\\]/g, (c) => `\\${c}`))
+        .is("deleted_at", null)
+        .maybeSingle();
+      id = (data as { id?: string } | null)?.id ?? null;
+    }
+    if (id && isReadOnlyFor(id, readIds, send)) return await refuse([id], true);
+  } else if (narrowed.length === 1 && narrowed[0] === NO_INBOX_ID) {
+    // Nothing to send from, but something to read: say so rather than
+    // "no mailbox is connected".
+    if (readIds === null || readIds.length === 0) return await refuse(null, false);
+    const readable = readIds.filter((id) => id !== NO_INBOX_ID);
+    if (readable.length > 0) return await refuse(readable, false);
+  }
+  return { apiKey: { ...apiKey, inbox_ids: narrowed } };
+}
+
+async function runExecutor(
+  dispatchName: string,
+  rawArgs: unknown,
+  apiKeyIn: ApiKeyRow,
 ): Promise<ExecutorOutcome | null> {
+  const gate = await mailboxAccessGate(dispatchName, rawArgs, apiKeyIn);
+  if ("refusal" in gate) return gate.refusal;
+  const apiKey = gate.apiKey;
   // follow_up_days (Pro reminders) wraps the send: the send handlers never see it.
   const pendingFollowUp = activityInboxStore.getStore()?.proArguments?.["follow_up_days"];
   if (pendingFollowUp !== undefined && pendingFollowUp !== null && !FOLLOW_UP_SEND_TOOLS.has(dispatchName)) {
@@ -37486,7 +37617,8 @@ const RULE_FORWARD_LIMIT_REFUSAL =
 
 const DEFAULT_SCHEDULED_DISPATCH_DEPS: ScheduledDispatchDeps = {
   // Both ask the dispatcher's own client (credential_inbox_scope).
-  scheduledByCanReach: (db, workspaceId, userId, inboxId) => userCanReachInbox(db, workspaceId, userId, inboxId),
+  // Sending needs "can send" (20261201170000), not only read access.
+  scheduledByCanReach: (db, workspaceId, userId, inboxId) => userCanReachInbox(db, workspaceId, userId, inboxId, "send"),
   narrowKey: (db, key) => narrowKeyToVisibleInboxes(key, db),
   recipientRule: (db, workspaceId) => readAllowedRecipientDomains(workspaceId, db),
   holdForRecipientRule: holdScheduledSendForRecipientRule,
@@ -41348,8 +41480,10 @@ const remindersStore: RemindersStore = {
 function remindersDeps(): RemindersDeps {
   return {
     store: remindersStore,
+    // A reminder acts on the mailbox (moves a snoozed message back, writes a
+    // follow-up): "can send" (20261201170000).
     keyCanReach: (apiKeyId, workspaceId, inboxId, createdBy) =>
-      credentialCanReachInbox(supabase, apiKeyId, workspaceId, inboxId, createdBy),
+      credentialCanReachInbox(supabase, apiKeyId, workspaceId, inboxId, createdBy, "send"),
     async access(workspaceId) {
       // No ApiKeyRow here: the gate's RPC directly, failing closed.
       const { data, error } = await supabase.rpc("workspace_pro_features", { p_workspace_id: workspaceId });
@@ -41523,13 +41657,19 @@ async function briefCollect(row: MorningBriefRow, w: CollectWindow): Promise<Bri
   if (!row.inbox_id) throw new BriefSkip("target_inbox_missing");
   const { data: inboxRows, error } = await supabase
     .from("inboxes")
-    .select("id, email_address, visibility, owner_user_id")
+    .select("id, email_address, visibility, owner_user_id, everyone_access")
     .eq("workspace_id", row.workspace_id)
     .is("deleted_at", null)
     .order("created_at", { ascending: true })
     .limit(BRIEF_MAX_INBOXES);
   if (error) throw new Error("db_error");
-  const all = (inboxRows ?? []) as { id: string; email_address: string; visibility: string; owner_user_id: string | null }[];
+  const all = (inboxRows ?? []) as {
+    id: string;
+    email_address: string;
+    visibility: string;
+    owner_user_id: string | null;
+    everyone_access: string | null;
+  }[];
   const target = all.find((i) => i.id === row.inbox_id);
   if (!target) throw new BriefSkip("target_inbox_unavailable");
   const list = inboxesVisibleToAudienceOf(target, all);
@@ -42406,7 +42546,8 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
   // `inbox_ids`, which every resolver below honours. Fails closed.
   if (!INTROSPECTION_ONLY && rpcRequest.method === "tools/call") {
     const answer = credentialScopePending === null ? null : await credentialScopePending;
-    apiKey = { ...apiKey, inbox_ids: effectiveInboxIds(apiKey.inbox_ids, scopeForKey(answer, apiKey.id)) };
+    const scope = scopeForKey(answer, apiKey.id);
+    apiKey = { ...apiKey, inbox_ids: effectiveInboxIds(apiKey.inbox_ids, scope), send_inbox_ids: effectiveSendInboxIds(scope) };
   }
 
   const response = normalizeResponseContentMeta(

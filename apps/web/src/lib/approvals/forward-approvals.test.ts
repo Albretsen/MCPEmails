@@ -71,6 +71,8 @@ class FakeDb {
     if (name === 'dispatch_scheduled_sends') this.rpcs += 1;
     const answer = name === 'inbox_visible_to'
       ? { data: !this.hiddenInboxes.has(args.p_inbox_id), error: null }
+      : name === 'visible_inbox_ids'
+      ? { data: (this.tables.inboxes ?? []).map((i) => i.id).filter((id) => !this.hiddenInboxes.has(id)), error: null }
       : { data: null, error: null };
     return { maybeSingle: async () => answer, then: (resolve: (v: any) => unknown) => Promise.resolve(answer).then(resolve) };
   }

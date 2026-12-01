@@ -116,7 +116,11 @@
     "workspaceLeaveFailed": "No se pudo salir del espacio de trabajo.",
     "insufficientRole": "No tienes permiso para conectar un buzón en este espacio de trabajo.",
     "ownershipTransferFailed": "No se pudo transferir la propiedad.",
-    "memberRemovedWithMailboxes": "Miembro eliminado. {count, plural, one {Su buzón personal se fue} other {Sus # buzones personales se fueron}} con esa persona."
+    "memberRemovedWithMailboxes": "Miembro eliminado. {count, plural, one {Su buzón personal se fue} other {Sus # buzones personales se fueron}} con esa persona.",
+    "accessSaved": "Acceso guardado.",
+    "accessSaveFailed": "No se pudo guardar el acceso.",
+    "madePersonal": "El buzón ahora es personal.",
+    "makePersonalFailed": "No se pudo hacer personal este buzón."
   },
   "sidebar": {
     "planSuffix": "plan {plan}",

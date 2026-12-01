@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAX_ATTACHMENT_BYTES, type MessageKey, makeKey } from "../types";
-import { ApiClient, type ApiClientOptions, ApiError, REFUSED_RECHECK_MS, isAbortError } from "./client";
+import { ApiClient, type ApiClientOptions, ApiError, MAILBOX_READ_ONLY, REFUSED_RECHECK_MS, describeError, isAbortError } from "./client";
 import { FakeBackend, fakeInbox, fakeMessage, fakeThreadMessage } from "./fake-backend";
 import { HttpMailApi, base64Bytes, filenameFromDisposition, parseMoveResult } from "./http-mail-api";
 
@@ -608,6 +608,32 @@ describe("HttpMailApi: sending", () => {
         });
     expect(text).toBe("PDF!");
     expect(backend.calls("attachment")[0]?.args).toEqual({ message_id: "m1", attachment_index: 0 });
+  });
+});
+
+describe("HttpMailApi: a mailbox shared as can read", () => {
+  const to = [{ name: "", email: "x@example.com" }];
+
+  it("/session carries access; send-level ops answer 403 with the server's one line; drafts work", async () => {
+    const { backend, api } = setup({ inboxes: ["a", "b"] });
+    backend.setInboxAccess("b", "read");
+    const session = await api.getSession();
+    expect(session.inboxes.map((i) => [i.inbox_id, i.access])).toEqual([
+      ["a", "send"],
+      ["b", "read"],
+    ]);
+    const err = await api.sendMessage({ inbox_id: "b", to, subject: "s", body_text: "b" }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err).toMatchObject({ code: "forbidden", status: 403, toolCode: MAILBOX_READ_ONLY });
+    expect(describeError(err, "Could not send.")).toBe("You can read this mailbox but not send from it.");
+    // Batched (flag goes out in a batch with the other inbox): same error.
+    await expect(api.setFlags([makeKey("a", "x"), makeKey("b", "y")], { read: true })).rejects.toMatchObject({ toolCode: MAILBOX_READ_ONLY });
+    await expect(api.createDraft({ inbox_id: "b", to, subject: "s", body_text: "b" })).resolves.toMatchObject({ draft_id: expect.any(String) });
+    await expect(api.sendMessage({ inbox_id: "a", to, subject: "s", body_text: "b" })).resolves.toMatchObject({ inbox_id: "a" });
+  });
+
+  it("a plain forbidden keeps the generic text", () => {
+    expect(describeError(new ApiError("forbidden", "raw server text", { status: 403 }), "x")).toBe("You do not have permission to do that in this workspace.");
   });
 });
 

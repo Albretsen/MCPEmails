@@ -24,6 +24,12 @@ export const NO_INBOX_ID = "00000000-0000-0000-0000-000000000000";
 export interface CredentialScope {
   restricted: boolean;
   inbox_ids: string[] | null;
+  /**
+   * What the credential may SEND from (and otherwise change), when the user
+   * can only read some mailbox it reaches (migration 20261201170000). Absent
+   * or null: the read list is also the send list.
+   */
+  send_inbox_ids?: string[] | null;
 }
 
 /** Parse the jsonb answer of `credential_inbox_scope`; null when malformed. */
@@ -32,13 +38,32 @@ export function parseCredentialScope(raw: unknown): CredentialScope | null {
   const r = raw as Record<string, unknown>;
   if (typeof r.restricted !== "boolean") return null;
   const ids = r.inbox_ids;
+  // The send list (20261201170000). `send_restricted: true` must name its
+  // list; anything malformed fails closed (sends from nothing).
+  let send: string[] | null = null;
+  if (r.send_restricted === true) {
+    const s = r.send_inbox_ids;
+    send = Array.isArray(s) && s.every((x) => typeof x === "string") ? s as string[] : [];
+  }
   if (ids === null || ids === undefined) {
     // An unrestricted scope may carry the key's own null allow-list. A
     // restricted one must always name its list.
-    return r.restricted ? null : { restricted: false, inbox_ids: null };
+    return r.restricted ? null : { restricted: false, inbox_ids: null, ...(send ? { send_inbox_ids: send } : {}) };
   }
   if (!Array.isArray(ids) || !ids.every((x) => typeof x === "string")) return null;
-  return { restricted: r.restricted, inbox_ids: ids as string[] };
+  return { restricted: r.restricted, inbox_ids: ids as string[], ...(send ? { send_inbox_ids: send } : {}) };
+}
+
+/**
+ * The `send_inbox_ids` the request must carry: null when nothing is read-only
+ * (the read list is the send list), else the send list ([NO_INBOX_ID] for
+ * none). A failed scope read sends from nothing.
+ */
+export function effectiveSendInboxIds(scope: CredentialScope | null): string[] | null {
+  if (!scope) return [NO_INBOX_ID];
+  const send = scope.send_inbox_ids;
+  if (send === null || send === undefined) return null;
+  return send.length > 0 ? send : [NO_INBOX_ID];
 }
 
 /**
@@ -108,6 +133,11 @@ export async function credentialCanReachInbox(
    * inbox allow-list still applies.
    */
   actingUserId?: string | null,
+  /**
+   * "send" (scheduled sends, automations that act): the inbox must also be
+   * one the person can send from, not only read (20261201170000).
+   */
+  level: "read" | "send" = "read",
 ): Promise<boolean> {
   if (!apiKeyId) return false;
   try {
@@ -118,7 +148,8 @@ export async function credentialCanReachInbox(
       .maybeSingle();
     if (error || !key || key.workspace_id !== workspaceId) return false;
     const scope = await readCredentialScope(db, workspaceId, actingUserId ?? key.created_by ?? null, key.inbox_ids ?? null);
-    return inboxAllowed(effectiveInboxIds(key.inbox_ids ?? null, scope), inboxId);
+    if (!inboxAllowed(effectiveInboxIds(key.inbox_ids ?? null, scope), inboxId)) return false;
+    return level === "read" || inboxAllowed(effectiveSendInboxIds(scope), inboxId);
   } catch {
     return false;
   }
@@ -133,9 +164,11 @@ export async function userCanReachInbox(
   workspaceId: string,
   userId: string | null | undefined,
   inboxId: string,
+  level: "read" | "send" = "read",
 ): Promise<boolean> {
   const scope = await readCredentialScope(db, workspaceId, userId ?? null, null);
-  return inboxAllowed(effectiveInboxIds(null, scope), inboxId);
+  if (!inboxAllowed(effectiveInboxIds(null, scope), inboxId)) return false;
+  return level === "read" || inboxAllowed(effectiveSendInboxIds(scope), inboxId);
 }
 
 /** Does an effective allow-list admit `inboxId`? null = every inbox. */
@@ -148,19 +181,30 @@ export interface InboxAudienceRow {
   id: string;
   visibility?: string | null;
   owner_user_id?: string | null;
+  /** 'read' | 'send' | null (20261201170000). Absent on rows read before it. */
+  everyone_access?: string | null;
+}
+
+/** A company mailbox every member can read (shared with everyone). */
+function openToEveryone(r: InboxAudienceRow): boolean {
+  if (r.visibility !== "company") return false;
+  // A row read without the column (older select) keeps the old meaning.
+  return r.everyone_access === undefined || r.everyone_access === "read" || r.everyone_access === "send";
 }
 
 /**
  * Which inboxes may a digest delivered INTO `target` describe? Whoever can read
  * the target must already be able to see every inbox it summarises:
- *   - a company-wide target is read by every member: company-wide inboxes only;
- *   - a private target is read by its owner: company-wide plus their own.
- * A target with no owner, or an unknown visibility, describes only itself.
+ *   - a company target shared with everyone is read by every member: only
+ *     company mailboxes shared with everyone;
+ *   - a private target is read by its owner: those plus their own;
+ *   - a company target shared with chosen people, a target with no owner, or
+ *     an unknown visibility, describes only itself.
  */
 export function inboxesVisibleToAudienceOf<T extends InboxAudienceRow>(target: InboxAudienceRow, rows: T[]): T[] {
-  if (target.visibility === "company") return rows.filter((r) => r.visibility === "company");
+  if (openToEveryone(target)) return rows.filter(openToEveryone);
   if (target.visibility === "private" && target.owner_user_id) {
-    return rows.filter((r) => r.visibility === "company" || r.owner_user_id === target.owner_user_id);
+    return rows.filter((r) => openToEveryone(r) || (r.visibility === "private" && r.owner_user_id === target.owner_user_id));
   }
   return rows.filter((r) => r.id === target.id);
 }
@@ -256,8 +300,8 @@ export function teammatePrivateInboxesMessage(count: number, setupUrl: string): 
   return (
     `${what}, so there is no mailbox you can read or send from yet. Tell the user this ` +
     "and give them two options: connect their own mailbox at the setup_url (render it " +
-    "as a clickable link), or ask the teammate who owns a mailbox, or a workspace admin, " +
-    "to make it company-wide in the dashboard under Inboxes. Once either is done, call " +
-    "inbox_list again."
+    "as a clickable link), or ask the teammate who owns a mailbox to make it a company " +
+    "mailbox, or a workspace owner or admin to give them access to a company mailbox in " +
+    "the dashboard under Members. Once either is done, call inbox_list again."
   );
 }

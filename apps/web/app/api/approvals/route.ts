@@ -3,13 +3,14 @@ import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { isJsonRequest, isSameOrigin } from '@/lib/http/same-origin';
-import { canDecide, decideApproval, parseRenderedRevision } from '@/lib/approvals/decide';
+import { decideApproval, parseRenderedRevision } from '@/lib/approvals/decide';
 import { PENDING_APPROVAL_COLUMNS, selectTolerantly } from '@/lib/approvals/columns';
 import { APPROVAL_RULE_LINK_COLUMNS, approvalDecider, withApprovalOrigin } from '@/lib/approvals/origin';
 import { readSummary } from '@/lib/approvals/payload';
 import { deliveryFromScheduledSend, loadScheduledSendsByApproval, provablyNotSent } from '@/lib/approvals/delivery';
 import { forwardAgainWindowOpen } from '@/lib/approvals/forward-again';
 import { approvalAccess, embeddedInbox, holdReasonOf, redactApprovalRow, type ApprovalAccess } from '@/lib/approvals/access';
+import { canAccessInbox, visibleInboxIds } from '@/lib/inboxes/visibility';
 
 async function context() {
   const auth = await createClient();
@@ -54,7 +55,9 @@ export async function GET() {
   // else's private inbox is left out for a member and reduced to metadata for
   // an owner or admin. `can_decide` is per row, because the owner of a private
   // inbox decides their own sends whatever their role.
-  const pendingRaw = withAccess((data ?? []) as Record<string, unknown>[], c.role, c.user.id);
+  // Which mailboxes this person can read (per-person access, 20261201170000).
+  const readable = await visibleInboxIds(c.db, c.workspaceId, c.user.id);
+  const pendingRaw = withAccess((data ?? []) as Record<string, unknown>[], c.role, c.user.id, readable);
   const pendingRows = pendingRaw.map(({ row, access }) => ({
     raw: row,
     access,
@@ -88,7 +91,7 @@ export async function GET() {
   const closedWithAccess = withAccess([
     ...((lapsed ?? []) as Record<string, unknown>[]).map((row) => ({ ...row, status: 'expired' })),
     ...((decided ?? []) as Record<string, unknown>[]),
-  ], c.role, c.user.id)
+  ], c.role, c.user.id, readable)
     // Both lists are kept whole. Cutting the merge to 20 would let a busy day push
     // out a row that expired just now, and with it the Forward again button.
     .sort((a, b) => closedAt(b.row).localeCompare(closedAt(a.row)));
@@ -158,10 +161,11 @@ export async function GET() {
 }
 
 /** Drops the rows the caller may not see (privacy model, src/lib/approvals/access.ts). */
-function withAccess(rows: Record<string, unknown>[], role: string, userId: string) {
+function withAccess(rows: Record<string, unknown>[], role: string, userId: string, readable: Set<string>) {
   const out: { row: Record<string, unknown>; access: ApprovalAccess }[] = [];
   for (const row of rows) {
-    const access = approvalAccess(role, userId, embeddedInbox(row), holdReasonOf(row));
+    const inboxId = typeof row.inbox_id === 'string' ? row.inbox_id.toLowerCase() : null;
+    const access = approvalAccess(role, userId, embeddedInbox(row), holdReasonOf(row), inboxId ? readable.has(inboxId) : undefined);
     if (!access.hidden) out.push({ row, access });
   }
   return out;
@@ -227,14 +231,22 @@ export async function PATCH(request: NextRequest) {
   if (typeof id !== 'string' || !['approve', 'reject'].includes(decision)) return NextResponse.json({ error: 'An approval id and decision are required.' }, { status: 400 });
 
   // Who may decide depends on the send's inbox as well as the role: the owner
-  // of a private inbox decides their own sends (src/lib/approvals/access.ts).
+  // of a private inbox decides their own sends, and nobody else, owner and
+  // admins included, may decide them (src/lib/approvals/access.ts, MCPE-4).
   // A send the caller may not see is the same 404 as a missing id.
-  if (!canDecide(c.role)) {
+  {
     const { data: held } = await c.db.from('send_approvals')
       .select('id, inbox_id, hold_reason, inboxes(owner_user_id, visibility)')
       .eq('id', id).eq('workspace_id', c.workspaceId).maybeSingle();
     if (!held) return NextResponse.json({ error: 'Not found.', code: 'not_found' }, { status: 404 });
-    const access = approvalAccess(c.role, c.user.id, embeddedInbox(held as Record<string, unknown>), holdReasonOf(held as Record<string, unknown>));
+    const heldInboxId = (held as { inbox_id?: string | null } | null)?.inbox_id ?? null;
+    const access = approvalAccess(
+      c.role,
+      c.user.id,
+      embeddedInbox(held as Record<string, unknown>),
+      holdReasonOf(held as Record<string, unknown>),
+      heldInboxId ? await canAccessInbox(c.db, heldInboxId, c.user.id) : undefined,
+    );
     if (access.hidden) return NextResponse.json({ error: 'Not found.', code: 'not_found' }, { status: 404 });
     if (!access.canDecide) return NextResponse.json({ error: 'Only workspace owners and admins can decide sends.' }, { status: 403 });
   }
