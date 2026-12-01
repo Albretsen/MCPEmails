@@ -57,7 +57,7 @@
         "Cómo obtener una URL de webhook, en la misma tarjeta, explica cómo crear una."
       ],
       "body": [
-        "Cada enlace funciona una vez y caduca con el envío. Los envíos de buzones privados nunca se publican en Slack."
+        "Cada enlace funciona una vez y caduca con el envío. Solo se publican en Slack los envíos de buzones de empresa compartidos con todos, nunca de buzones privados ni de los compartidos con personas elegidas."
       ],
       "links": [
         {

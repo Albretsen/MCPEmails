@@ -57,7 +57,7 @@
         "Slik får du en webhook-URL, på samme kort, viser hvordan du lager en."
       ],
       "body": [
-        "Hver lenke virker én gang og utløper med sendingen. Sendinger fra private postkasser legges aldri ut i Slack."
+        "Hver lenke virker én gang og utløper med sendingen. Bare sendinger fra firmapostkasser som er delt med alle, legges ut i Slack, aldri fra private eller de som er delt med utvalgte personer."
       ],
       "links": [
         {

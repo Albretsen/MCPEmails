@@ -57,7 +57,7 @@
         "How to get a webhook URL, on the same card, shows how to make one."
       ],
       "body": [
-        "Each link works once and expires with the send. Sends from private mailboxes are never posted to Slack."
+        "Each link works once and expires with the send. Only sends from company mailboxes shared with everyone are posted to Slack, never from private ones or ones shared with chosen people."
       ],
       "links": [
         {

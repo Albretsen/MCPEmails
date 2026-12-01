@@ -57,7 +57,7 @@
         "Obtenir une URL de webhook, sur la même carte, explique comment en créer une."
       ],
       "body": [
-        "Chaque lien ne sert qu’une fois et expire avec l’envoi. Les envois depuis des boîtes privées ne sont jamais publiés dans Slack."
+        "Chaque lien ne sert qu’une fois et expire avec l’envoi. Seuls les envois des boîtes d’entreprise partagées avec tout le monde sont publiés dans Slack, jamais ceux des boîtes privées ou partagées avec des personnes choisies."
       ],
       "links": [
         {
