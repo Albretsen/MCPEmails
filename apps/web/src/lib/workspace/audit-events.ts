@@ -23,6 +23,7 @@ export const WORKSPACE_AUDIT_KINDS = [
   'recipient_rule_changed',
   'approval_window_changed',
   'ownership_transferred',
+  'fanout_limit_changed',
   // Written by a trigger on send_approvals for every decision a person makes
   // (migration 20261201190000): details { decision, via, operation, inbox_id }.
   'approval_decided',

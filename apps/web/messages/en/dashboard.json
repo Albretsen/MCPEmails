@@ -1095,6 +1095,8 @@
         "inbox_visibility_changed": "Mailbox visibility changed",
         "recipient_rule_changed": "Recipient rule changed",
         "ownership_transferred": "Ownership handed over",
+        "approval_window_changed": "Approval window changed",
+        "fanout_limit_changed": "Recipient hold limit changed",
         "approval_decided": "Send decided",
         "slack_approvals_changed": "Slack for approvals changed"
       },
@@ -1346,7 +1348,7 @@
       "dashboardHint": "No card in the conversation. The assistant is told the send is waiting, and you decide here.",
       "guarantee": "In both review modes the email is prepared but not delivered. Approving happens only in a signed-in browser session held by a workspace owner or admin, which the assistant does not have. The review card is a convenience, not a permission boundary.",
       "ownerAdminOnly": "Only workspace owners and admins can change the review setting.",
-      "fanoutHold": "Automatic safety hold: one message from this inbox reached many recipients within an hour, so further copies of that message wait for approval until {time}. Other email sends normally, whatever the setting below."
+      "fanoutHold": "Automatic safety hold: one message from this inbox reached many recipients within an hour, so further copies of that message wait for approval until {time}. Other email sends normally, whatever the setting below. An owner or admin can raise this limit on the Approvals page."
     },
     "panel": {
       "decidedTitle": "Recently decided",
@@ -1511,6 +1513,18 @@
       "title": "Check the sender before you approve",
       "sender_failed": "The sender failed DKIM or DMARC, so this mail may not be from who it says. Check it carefully before you approve.",
       "sender_unverified": "The sender could not be verified, so this mail may not be from who it says. Check it before you approve."
+    },
+    "fanoutLimit": {
+      "title": "Hold for one message to many recipients",
+      "label": "Recipients before a hold",
+      "summary": "Hold identical messages sent to more than {count} recipients in an hour",
+      "help": "When one identical message from an inbox reaches more than this many recipients within an hour, further copies wait for approval. This protects your mailbox and its reputation if an AI agent or automation sends the same email over and over. Raise it for mailings you send on purpose. Default {default}, from {min} to {max}.",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Identical messages to more than {count} recipients in an hour now wait for approval.",
+      "invalid": "Enter a whole number from {min} to {max}.",
+      "saveFailed": "Could not save the limit.",
+      "readOnly": "Only an owner or admin can change this."
     },
     "slack": {
       "title": "Slack",
@@ -1908,7 +1922,7 @@
         "recipients_changed": "Waiting for approval: the automation's addresses changed.",
         "rule_gone": "Waiting for approval: the automation is gone.",
         "usage_limit": "Waiting for approval: this workspace has used its included actions for this period.",
-        "fanout_hold": "Waiting for approval: this inbox sent one message to many people within an hour.",
+        "fanout_hold": "Waiting for approval: this inbox sent one message to many people within an hour. An owner or admin can raise this limit on the Approvals page.",
         "daily_send_limit": "Waiting for approval: this inbox reached its daily sending limit.",
         "sends_paused_provider_refusals": "Waiting for approval: the mail provider refused recent messages from this inbox.",
         "sends_frozen": "Waiting for approval: sending is suspended for this workspace.",

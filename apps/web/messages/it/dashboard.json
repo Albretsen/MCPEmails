@@ -1095,6 +1095,8 @@
         "inbox_visibility_changed": "Visibilità della casella modificata",
         "recipient_rule_changed": "Regola sui destinatari modificata",
         "ownership_transferred": "Proprietà ceduta",
+        "approval_window_changed": "Finestra di approvazione modificata",
+        "fanout_limit_changed": "Limite di blocco per destinatari modificato",
         "approval_decided": "Invio deciso",
         "slack_approvals_changed": "Slack per le approvazioni modificato"
       },
@@ -1346,7 +1348,7 @@
       "dashboardHint": "Nessuna scheda nella conversazione. L'assistente viene avvisato che l'invio è in attesa, e tu decidi qui.",
       "guarantee": "In entrambe le modalità di revisione l'email viene preparata ma non recapitata. L'approvazione avviene solo in una sessione del browser con accesso effettuato da un proprietario o un amministratore del workspace, e l'assistente non ne ha una. La scheda di revisione è una comodità, non una barriera di autorizzazione.",
       "ownerAdminOnly": "Solo i proprietari e gli amministratori del workspace possono cambiare l'impostazione di revisione.",
-      "fanoutHold": "Blocco di sicurezza automatico: un messaggio di questa casella ha raggiunto molti destinatari in un'ora, quindi le altre copie di quel messaggio restano in attesa di approvazione fino a {time}. Le altre email partono normalmente, qualunque sia l'impostazione qui sotto."
+      "fanoutHold": "Blocco di sicurezza automatico: un messaggio di questa casella ha raggiunto molti destinatari in un'ora, quindi le altre copie di quel messaggio restano in attesa di approvazione fino a {time}. Le altre email partono normalmente, qualunque sia l'impostazione qui sotto. Un proprietario o un amministratore può alzare questo limite nella pagina Approvazioni."
     },
     "panel": {
       "decidedTitle": "Decise di recente",
@@ -1511,6 +1513,18 @@
       "title": "Controlla il mittente prima di approvare",
       "sender_failed": "Il mittente non ha superato DKIM o DMARC, quindi questa email potrebbe non venire da chi dice. Controllala con attenzione prima di approvare.",
       "sender_unverified": "Non è stato possibile verificare il mittente, quindi questa email potrebbe non venire da chi dice. Controllala prima di approvare."
+    },
+    "fanoutLimit": {
+      "title": "Blocco di uno stesso messaggio a molti destinatari",
+      "label": "Destinatari prima del blocco",
+      "summary": "Trattieni i messaggi identici inviati a più di {count} destinatari in un'ora",
+      "help": "Quando uno stesso messaggio di una casella raggiunge più di questo numero di destinatari in un'ora, le copie successive attendono l'approvazione. Così la casella e la sua reputazione sono protette se un agente IA o un'automazione invia la stessa email più volte. Aumentalo per gli invii che fai di proposito. Predefinito {default}, da {min} a {max}.",
+      "save": "Salva",
+      "saving": "Salvataggio…",
+      "saved": "I messaggi identici a più di {count} destinatari in un'ora ora attendono l'approvazione.",
+      "invalid": "Inserisci un numero intero da {min} a {max}.",
+      "saveFailed": "Impossibile salvare il limite.",
+      "readOnly": "Solo un proprietario o un amministratore può modificarlo."
     },
     "slack": {
       "title": "Slack",
@@ -1908,7 +1922,7 @@
         "recipients_changed": "In attesa di approvazione: gli indirizzi dell'automazione sono cambiati.",
         "rule_gone": "In attesa di approvazione: l'automazione non esiste più.",
         "usage_limit": "In attesa di approvazione: questo workspace ha esaurito le azioni incluse per questo periodo.",
-        "fanout_hold": "In attesa di approvazione: questa casella ha inviato un messaggio a molte persone nel giro di un'ora.",
+        "fanout_hold": "In attesa di approvazione: questa casella ha inviato un messaggio a molte persone nel giro di un'ora. Un proprietario o un amministratore può alzare questo limite nella pagina Approvazioni.",
         "daily_send_limit": "In attesa di approvazione: questa casella ha raggiunto il limite di invio giornaliero.",
         "sends_paused_provider_refusals": "In attesa di approvazione: il provider di posta ha rifiutato messaggi recenti di questa casella.",
         "sends_frozen": "In attesa di approvazione: l'invio è sospeso per questo workspace.",

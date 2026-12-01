@@ -20302,6 +20302,14 @@ function sendDecidedByHuman(apiKey: ApiKeyRow): boolean {
 // the dispatcher at send time (handleScheduledDispatch).
 
 /** What the brakes decided for one tool-initiated send. */
+/**
+ * How a workspace stops the fan-out brake from holding its deliberate
+ * mailings (MCPE-17): the limit is a workspace setting on the Approvals page.
+ */
+const FANOUT_LIMIT_HINT =
+  `If this message is meant for this many people, a workspace owner or admin can raise the limit ` +
+  `for one message to many recipients on the Approvals page: ${APP_URL}/dashboard/approvals`;
+
 type OutboundBrakeVerdict =
   | { refusal: ReturnType<typeof brakeRefusalResult> }
   | { hold: false }
@@ -20966,7 +20974,8 @@ function brakeHeldPayload(
       `many recipients from this inbox within the last hour. This is an automatic safety hold, ` +
       `not the inbox's review setting, and it applies only to this message: other email from the ` +
       `inbox sends normally. A person can approve it at ${approval.reviewUrl} (sign-in required). ` +
-      `Do not send it again: a repeat of this message returns this same request.`,
+      `Do not send it again: a repeat of this message returns this same request. ` +
+      FANOUT_LIMIT_HINT,
   };
 }
 
@@ -38288,7 +38297,7 @@ async function handleScheduledDispatch(
         if (brake.kind === "hold") {
           throw new ScheduledDispatchHeld(
             "scheduled send held: this inbox sent one message to many recipients within an hour, " +
-              "so its sends are paused until the end of the UTC day. Nothing was sent.",
+              "so further copies of it wait for approval for an hour. Nothing was sent. " + FANOUT_LIMIT_HINT,
           );
         }
       }
