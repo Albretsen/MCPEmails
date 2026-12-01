@@ -44,13 +44,16 @@
       "id": "invite-member",
       "title": "Inviter noen til arbeidsområdet ditt",
       "summary": "Eiere og administratorer inviterer folk fra Medlemmer. Invitasjoner krever Business-planen.",
-      "keywords": "inviter medlem kollega samarbeidspartner team legg til bruker plass e-post send på nytt avbryt invitasjon",
+      "keywords": "inviter medlem kollega samarbeidspartner team legg til bruker plass e-post send på nytt avbryt invitasjon kopier lenke",
       "steps": [
         "Åpne Medlemmer.",
         "Under Inviter en samarbeidspartner skriver du inn e-postadressen deres og velger en rolle.",
         "Velg Send invitasjon. Godtakelseslenken gjelder i 7 dager.",
-        "Kom ikke e-posten frem, velg Send på nytt på den ventende invitasjonen.",
+        "Kom ikke e-posten frem? Velg Send på nytt, eller Kopier lenke og send lenken selv.",
         "For å trekke den tilbake, velg Avbryt invitasjon."
+      ],
+      "body": [
+        "Et nytt medlem ser firmapostkassene som er delt med dem, aldri andres personlige postkasser."
       ],
       "links": [
         {
@@ -72,33 +75,15 @@
     },
     {
       "id": "member-roles",
-      "title": "Hva hver medlemsrolle kan gjøre",
-      "summary": "Eier, Administrator, Medlem og Leser. Lesere kan bare lese.",
-      "keywords": "rolle roller tillatelser eier administrator medlem leser skrivebeskyttet tilgang rettigheter",
+      "title": "Hva eiere, administratorer og medlemmer kan gjøre",
+      "summary": "Tre roller: Eier, Administrator og Medlem. Tilgang til hver firmapostkasse settes per person.",
+      "keywords": "rolle roller tillatelser eier administrator medlem tilgang rettigheter hva kan hver rolle",
       "steps": [
-        "Eier: full kontroll, inkludert fakturering, sletting av arbeidsområdet og endring av roller.",
-        "Administrator: inviterer og fjerner medlemmer og gir arbeidsområdet nytt navn.",
-        "Medlem: kobler til postkasser, redigerer signaturer, lager API-nøkler og kjører automatiseringer.",
-        "Leser: bare lesetilgang. API-nøklene deres kan bare bruke leseverktøy."
-      ],
-      "links": [
-        {
-          "label": "Medlemmer",
-          "href": "/dashboard/members"
-        }
-      ]
-    },
-    {
-      "id": "manage-members",
-      "title": "Endre en rolle, fjern et medlem eller forlat",
-      "summary": "Endringer gjelder med en gang. Fjernede eller avgåtte medlemmer mister API-nøklene sine for arbeidsområdet.",
-      "keywords": "endre rolle fjern medlem kast ut forlat arbeidsområde opphev tilgang forfrem degrader",
-      "steps": [
-        "I Medlemmer endrer eieren roller i Rolle-kolonnen.",
-        "Fjern noen med knappen på raden deres, og bekreft med Fjern medlem.",
-        "Administratorer kan fjerne medlemmer og lesere, men ikke andre administratorer.",
-        "For å forlate et arbeidsområde du ble invitert til, velg Forlat arbeidsområdet.",
-        "Eieren kan ikke forlate. Slett arbeidsområdet i Innstillinger i stedet."
+        "Eier: styrer personer, firmapostkasser og fakturering. Én per arbeidsområde, og bare eieren endrer roller.",
+        "Administrator: styrer personer og firmapostkasser, og bestemmer hvem som kan lese eller sende fra hver.",
+        "Medlem: bruker sine egne postkasser og firmapostkassene som er delt med dem.",
+        "Ingen, heller ikke eier og administratorer, kan åpne andres personlige postkasse.",
+        "Medlemmer ser sin egen tilgang under Hva du har tilgang til, på Medlemmer."
       ],
       "links": [
         {
@@ -106,8 +91,155 @@
           "href": "/dashboard/members"
         },
         {
+          "label": "Velg hvem som kan lese eller sende",
+          "href": "/help#article-mailbox-access-levels"
+        }
+      ]
+    },
+    {
+      "id": "share-mailbox-with-company",
+      "title": "Gjør en postkasse personlig eller felles for hele bedriften",
+      "summary": "Nye postkasser starter private. Den som koblet til en postkasse, kan dele den med arbeidsområdet.",
+      "keywords": "personlig privat hele bedriften firmapostkasse delt dele team synlighet hvem kan bruke den gjør personlig",
+      "steps": [
+        "I Innbokser klikker du på postkassen for å åpne detaljene.",
+        "Under Hvem kan bruke den velger du Hele bedriften. Da kan alle i arbeidsområdet sende fra den.",
+        "En eier eller administrator kan begrense det på Medlemmer, under Firmapostkasser.",
+        "For å gi en firmapostkasse tilbake til én person åpner en eier eller administrator den der, og velger Avansert, Gjør personlig."
+      ],
+      "body": [
+        "En Privat postkasse kan bare brukes av den som koblet den til. Eiere og administratorer ser hvor mange hver person har, aldri adressene eller e-posten."
+      ],
+      "links": [
+        {
+          "label": "Innbokser",
+          "href": "/dashboard/inboxes"
+        },
+        {
+          "label": "Medlemmer",
+          "href": "/dashboard/members"
+        }
+      ]
+    },
+    {
+      "id": "mailbox-access-levels",
+      "title": "Velg hvem som kan lese eller sende fra en firmapostkasse",
+      "summary": "Eiere og administratorer setter Kan lese eller Kan sende for hver person, på Medlemmer.",
+      "keywords": "kan lese kan sende skrivebeskyttet tilgang delt med utvalgte personer alle firmapostkasse tillatelser legg til meg",
+      "steps": [
+        "Åpne Medlemmer. Under Firmapostkasser klikker du på postkassens oppføring i kolonnen Hvem kan bruke den.",
+        "Sett Delt med til Bare utvalgte personer, Alle kan lese eller Alle kan sende.",
+        "Under Personer velger du nivå for hver person: Ingen tilgang, Kan lese eller Kan sende.",
+        "Velg Lagre. Det gjelder med en gang for AI-klientene, API-nøklene og webklienten deres."
+      ],
+      "body": [
+        "Kan lese dekker lesing, søk, vedlegg og utkast. Sending, svar, flytting, sletting og resten krever Kan sende. Webklienten viser en slik postkasse som Read only.",
+        "Eiere og administratorer er ikke med på en postkasse med Bare utvalgte personer automatisk. Legg til meg legger deg til, og revisjonsloggen registrerer det."
+      ],
+      "links": [
+        {
+          "label": "Medlemmer",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Lesetilgang i detalj",
+          "href": "/docs/read-only-access"
+        }
+      ]
+    },
+    {
+      "id": "setup-two-people-shared-mailbox",
+      "title": "To personer som deler én postkasse",
+      "summary": "Dere holder hver deres egne postkasser private, og begge sender fra den delte.",
+      "keywords": "to personer partnere separate firmaer dele én postkasse delt innboks oppsett eksempel kollega",
+      "steps": [
+        "Eieren inviterer den andre fra Medlemmer, som Medlem.",
+        "Dere kobler hver til deres egne postkasser. De starter som Privat, så bare du kan bruke dine.",
+        "Den som koblet til den delte postkassen, åpner den i Innbokser og setter Hvem kan bruke den til Hele bedriften.",
+        "Nå kan dere begge sende fra den. Ingenting annet deles."
+      ],
+      "links": [
+        {
+          "label": "Medlemmer",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Innbokser",
+          "href": "/dashboard/inboxes"
+        }
+      ]
+    },
+    {
+      "id": "setup-support-team",
+      "title": "Sett opp et supportteam på én postkasse",
+      "summary": "Del support@ med de som svarer på den, og velg hvem som får sende.",
+      "keywords": "supportteam kundeservice delt postkasse support@ agenter oppsett eksempel hvem kan sende skrivebeskyttet",
+      "steps": [
+        "Koble til support@, åpne den i Innbokser og sett Hvem kan bruke den til Hele bedriften.",
+        "Inviter hver person fra Medlemmer, som Medlem.",
+        "Under Firmapostkasser åpner du support@ og setter Delt med til Bare utvalgte personer.",
+        "Gi de som svarer Kan sende, og de som bare leser eller lager utkast Kan lese. Velg Lagre.",
+        "Vil du se over svar før de sendes, slår du på gjennomgang for support@."
+      ],
+      "links": [
+        {
+          "label": "Medlemmer",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Gå gjennom e-post før den sendes",
+          "href": "/help#article-turn-on-send-review"
+        }
+      ]
+    },
+    {
+      "id": "manage-members",
+      "title": "Endre en rolle, fjern et medlem eller forlat",
+      "summary": "Endringer gjelder med en gang. Personlige postkasser følger personen, firmapostkasser blir værende.",
+      "keywords": "endre rolle fjern medlem kast ut forlat arbeidsområde opphev tilgang forfrem degrader personlige postkasser flytt",
+      "steps": [
+        "I Medlemmer endrer eieren roller i Rolle-kolonnen.",
+        "Fjern noen med knappen på raden deres, og bekreft med Fjern medlem. Administratorer kan ikke fjerne andre administratorer.",
+        "For å forlate, velg Forlat arbeidsområdet. API-nøklene dine for det oppheves.",
+        "Dine personlige postkasser flyttes til ditt eget arbeidsområde. Firmapostkasser blir værende og går til eieren.",
+        "Eieren overfører eierskapet først, eller sletter arbeidsområdet i Innstillinger."
+      ],
+      "body": [
+        "Hvis din egen plan har plass til færre postkasser, settes de ekstra på vent til du oppgraderer. Ingenting slettes."
+      ],
+      "links": [
+        {
+          "label": "Medlemmer",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Overfør eierskap",
+          "href": "/help#article-transfer-ownership"
+        },
+        {
           "label": "Slett et arbeidsområde",
           "href": "/help#article-disconnect-or-delete"
+        }
+      ]
+    },
+    {
+      "id": "transfer-ownership",
+      "title": "Overfør et arbeidsområde til en annen",
+      "summary": "Eieren gjør et annet medlem til eier og blir selv administrator.",
+      "keywords": "overfør eierskap eier gi fra seg ny eier gjør til eier forlat overlevering",
+      "steps": [
+        "Åpne Medlemmer som eier.",
+        "Under Overfør eierskap velger du Ny eier.",
+        "Velg Gjør til eier, og bekreft.",
+        "Du blir administrator og kan deretter forlate. Faktureringen blir værende i arbeidsområdet."
+      ],
+      "body": [
+        "Bare den nye eieren kan angre dette."
+      ],
+      "links": [
+        {
+          "label": "Medlemmer",
+          "href": "/dashboard/members"
         }
       ]
     },
@@ -194,7 +326,7 @@
         "Free: én innboks og 150 e-posthandlinger i måneden.",
         "Personal: opptil 3 innbokser og ubegrensede e-posthandlinger.",
         "Pro: opptil 10 innbokser for én person.",
-        "Business: 10 innbokser eller flere, medlemmer med roller og et arbeidsområde per kunde.",
+        "Business: 10 innbokser eller flere, flere personer som hver holder sine egne postkasser private, og et arbeidsområde per kunde.",
         "Se Priser for priser og full sammenligning."
       ],
       "links": [

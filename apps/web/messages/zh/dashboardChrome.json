@@ -361,7 +361,7 @@
     "businessCapBody": "Pro 可连接 10 个邮箱。Business 每月 $39，包含 10 个邮箱，每增加一个邮箱每月 $3，成员数量不限且不额外收费。",
     "businessCapCta": "升级到 Business，$39/月",
     "businessFeatureInboxes": "包含 10 个邮箱，每多一个每月 $3",
-    "businessFeatureMembers": "成员数量不限，可分配角色，不额外收费",
+    "businessFeatureMembers": "成员数量不限，不额外收费，每人的邮箱保持私有",
     "businessFeatureApprovals": "由管理员审批暂缓发送的邮件",
     "businessFeatureWorkspaces": "一个订阅即可使用多个工作区",
     "fix": {
