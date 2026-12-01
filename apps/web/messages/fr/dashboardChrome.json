@@ -117,7 +117,19 @@
     "ownershipTransferFailed": "Impossible de transférer la propriété.",
     "memberRemovedWithMailboxes": "Membre retiré. {count, plural, one {Sa boîte personnelle est partie} other {Ses # boîtes personnelles sont parties}} avec cette personne.",
     "inviteNotEmailed": "Invitation créée pour {email}, mais l'e-mail n'a pas été envoyé. L'invitation en attente indique pourquoi et contient le lien à copier.",
-    "inviteLinkFailed": "Impossible de créer un lien d'invitation."
+    "inviteLinkFailed": "Impossible de créer un lien d'invitation.",
+    "connectedElsewhere": "Cette boîte mail est connectée dans un autre compte MCPEmails. Vous connecter plutôt à ce compte ?",
+    "switchAccount": "Changer de compte",
+    "inboxConnectedElsewhere": "{address} est aussi connectée dans un autre compte MCPEmails. Vous connecter plutôt à ce compte ?",
+    "inboxesConnectedElsewhere": "{count} de vos boîtes mail sont aussi connectées dans un autre compte MCPEmails. Vous connecter plutôt à ce compte ?",
+    "otherAccountMailboxes": "Vous avez un autre compte MCPEmails ({email}) avec {mailboxes, plural, one {# boîte mail} other {# boîtes mail}}. Connectez-vous à ce compte, ou liez vos méthodes de connexion pour toujours arriver dans le même compte.",
+    "otherAccountPaid": "Vous avez un autre compte MCPEmails ({email}) avec une offre payante et {mailboxes, plural, =0 {aucune boîte mail} one {# boîte mail} other {# boîtes mail}}. Connectez-vous à ce compte, ou liez vos méthodes de connexion pour toujours arriver dans le même compte.",
+    "otherAccountHeld": "Vous avez un autre compte MCPEmails ({email}) avec {held, plural, one {# envoi} other {# envois}} en attente de votre validation. Connectez-vous à ce compte pour les examiner, ou liez vos méthodes de connexion.",
+    "otherAccountHeldPaid": "Vous avez un autre compte MCPEmails ({email}) avec une offre payante et {held, plural, one {# envoi} other {# envois}} en attente de votre validation. Connectez-vous à ce compte pour les examiner, ou liez vos méthodes de connexion.",
+    "otherAccountLoginConnected": "Votre adresse de connexion est connectée comme boîte mail dans un autre compte MCPEmails. Si ce compte est le vôtre, connectez-vous-y et liez vos méthodes de connexion.",
+    "otherAccountSignInThere": "Me connecter à ce compte",
+    "otherAccountLink": "Lier mes méthodes de connexion",
+    "otherAccountDismiss": "Fermer"
   },
   "sidebar": {
     "planSuffix": "formule {plan}",
