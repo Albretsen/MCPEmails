@@ -6,7 +6,7 @@
  * account. Their mailbox, plan or a held send was then in the account they
  * were not looking at. Row level security hides other accounts, so nothing
  * noticed. This module is the web side of the lookups in
- * supabase/migrations/20261201190000_one_account_lookups.sql.
+ * supabase/migrations/20261201200000_one_account_lookups.sql.
  *
  * Privacy rule, enforced in SQL and kept here: another account is only ever
  * described to someone who provably owns it (see the migration header for the

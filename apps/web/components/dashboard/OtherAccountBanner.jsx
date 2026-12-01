@@ -9,7 +9,7 @@ import { switchAccount } from '@/lib/auth/switch-account';
  *
  * OtherAccountBanner: another MCPEmails account this person provably owns
  * (src/lib/accounts/other-accounts.ts and the migration
- * 20261201190000_one_account_lookups.sql hold the matching rule). It names the
+ * 20261201200000_one_account_lookups.sql hold the matching rule). It names the
  * other account only by a masked sign-in address and says what it holds, so a
  * held send, a paid plan or a mailbox in "the other account" can be found from
  * this one. Two ways out: sign in there, or link sign-in methods in Settings so
