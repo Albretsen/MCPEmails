@@ -7,6 +7,7 @@ import {
   accessDraft,
   accessPayload,
   companyMailboxes,
+  exceptionCount,
   myReach,
   ownershipCandidates,
   personalTotal,
@@ -23,6 +24,16 @@ import {
 const RICH = { b: (chunks) => <strong>{chunks}</strong> };
 
 const nameOf = (m) => m?.displayName || m?.email || '';
+
+/** "Pending" beside a company mailbox that is still being connected. */
+function PendingTag() {
+  const t = useTranslations('dashboard');
+  return (
+    <span data-pending="true" style={{ marginLeft: 8, fontSize: 12, color: 'var(--fg-3)', whiteSpace: 'nowrap' }}>
+      {t('inboxes.statusPending')}
+    </span>
+  );
+}
 
 export function AccessBadge({ access }) {
   const t = useTranslations('dashboard');
@@ -156,7 +167,7 @@ export function MemberReachDialog({ member, mailboxAccess, personalCounts, curre
         <ul style={listStyle}>
           {reach.company.map((m) => (
             <li key={m.id} style={rowStyle}>
-              <span>{m.email}</span>
+              <span>{m.email}{m.pending && <PendingTag />}</span>
               <AccessBadge access={m.access} />
             </li>
           ))}
@@ -315,10 +326,15 @@ export function MailboxAccessDialog({ mailbox, members, currentUserId, onSave, o
   );
 }
 
-function sharedLabel(mailbox, t) {
-  if (mailbox.everyoneAccess === 'send') return t('members.access.sharedSend');
-  if (mailbox.everyoneAccess === 'read') return t('members.access.sharedRead');
-  return t('members.access.sharedChosen');
+/** "Everyone can send", or "Everyone can send, 1 exception" when someone has their own level. */
+export function sharedLabel(mailbox, members, t) {
+  const base = mailbox.everyoneAccess === 'send'
+    ? t('members.access.sharedSend')
+    : mailbox.everyoneAccess === 'read'
+      ? t('members.access.sharedRead')
+      : t('members.access.sharedChosen');
+  const count = exceptionCount(mailbox, members);
+  return count > 0 ? t('members.access.sharedWithExceptions', { shared: base, count }) : base;
 }
 
 /** Owners and admins: every company mailbox and who can use it. */
@@ -350,8 +366,8 @@ export function CompanyMailboxesCard({ mailboxAccess, personalCounts, members, o
                 const who = whoCanReach(m, members);
                 return (
                   <tr key={m.id} data-mailbox={m.id}>
-                    <td style={{ fontWeight: 500, color: 'var(--fg-1)' }}>{m.email}</td>
-                    <td style={{ fontSize: 13, color: 'var(--fg-2)' }}>{sharedLabel(m, t)}</td>
+                    <td style={{ fontWeight: 500, color: 'var(--fg-1)' }}>{m.email}{m.pending && <PendingTag />}</td>
+                    <td style={{ fontSize: 13, color: 'var(--fg-2)' }}>{sharedLabel(m, members, t)}</td>
                     <td>
                       <button
                         type="button"
@@ -386,7 +402,7 @@ export function MyAccessCard({ currentUserId, inboxes, myInboxAccess }) {
         <ul style={{ ...listStyle, marginBottom: 12 }}>
           {list.map((m) => (
             <li key={m.id} style={rowStyle}>
-              <span>{m.email}</span>
+              <span>{m.email}{m.pending && <PendingTag />}</span>
               <AccessBadge access={m.access} />
             </li>
           ))}

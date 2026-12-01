@@ -19,7 +19,7 @@ import { findConflictingInbox } from '@/lib/email/imap-login-collision';
 import { explainAuthFailure } from '@/lib/email/auth-failure';
 import { captureError } from '@/lib/errors/capture';
 import { recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
-import { canManageInboxes, fetchWorkspaceRole, insufficientRoleBody } from '@/lib/workspace/roles';
+import { canManageInboxes, fetchWorkspaceRole, insufficientRoleBody, mailboxManageRefusal } from '@/lib/workspace/roles';
 import {
   IMAP_PRESETS,
   isBrandedImapService,
@@ -238,8 +238,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // as somebody else's PRIVATE inbox is refused, never overwritten (the
   // upsert below would replace that person's credentials). Read with the
   // service role, because the RLS read cannot see that row at all.
-  const target = await checkConnectTarget(db, workspaceId, email, user.id);
+  const target = await checkConnectTarget(db, workspaceId, email, user.id, callerRole);
   if (!target.ok) {
+    // An address that is already a company mailbox: reconnecting it replaces
+    // its login for everyone, which only owners and admins may do.
+    if (target.reason === 'not_admin') {
+      return NextResponse.json(mailboxManageRefusal({ visibility: 'company' }), { status: 403 });
+    }
     return target.reason === 'owned_by_other'
       ? NextResponse.json(inboxOwnedByOtherBody(), { status: 409 })
       : NextResponse.json({ error: 'Failed to save inbox. Please try again.', error_code: 'save_failed' }, { status: 500 });

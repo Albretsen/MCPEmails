@@ -65,6 +65,9 @@ function workspace(overrides = {}) {
 function inbox(overrides = {}) {
   return {
     id: INBOX_ID,
+    // Ada's own personal mailbox: she manages it whatever her role.
+    visibility: 'private',
+    ownerUserId: 'u-0001',
     label: 'work',
     address: 'work@acme.com',
     provider: 'imap',

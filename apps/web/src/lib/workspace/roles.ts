@@ -22,8 +22,9 @@ import type { Database } from '@/types/database.types';
  *   admin   manages the workspace day to day: invites, member removal,
  *           approvals decisions, renaming. Mirrors `canDecide` in
  *           lib/approvals/decide.ts.
- *   member  operates the workspace: connects and disconnects mailboxes, edits
- *           signatures, creates keys, runs automations.
+ *   member  operates the workspace: connects mailboxes, manages their own
+ *           personal mailboxes, creates keys, runs automations. A company
+ *           mailbox is managed by owner and admin only (canManageMailbox).
  *   viewer  READ ONLY. May hold keys carrying the read-only scope allow-list
  *           (see lib/api-keys/scopes.ts) and nothing else, and may not change
  *           workspace state.
@@ -33,9 +34,10 @@ import type { Database } from '@/types/database.types';
  * owner/admin one. `member` is the default invite role, and connecting your own
  * mailbox to the team workspace is the thing a person is invited in order to
  * do; restricting it to owner/admin would refuse the product's main team flow
- * in the name of closing a viewer hole. Disconnecting is kept on the same side
- * of the line as connecting deliberately: an operator who can add a mailbox and
- * cannot remove it can only ever add.
+ * in the name of closing a viewer hole. Once connected, a mailbox is managed
+ * per mailbox (canManageMailbox, since 2026-12-01): the person who connected a
+ * personal mailbox manages it; a company mailbox is managed by owner and admin
+ * only, so a member can still remove what they added by keeping it personal.
  *
  * The one inbox setting that is NOT operator-level is the outbound review gate
  * (`send_review_mode` / `send_approval_required`). Turning review off removes
@@ -77,6 +79,51 @@ export function canOperateWorkspace(role: string | null | undefined): boolean {
  */
 export function canManageInboxes(role: string | null | undefined): boolean {
   return canOperateWorkspace(role);
+}
+
+/** The two columns that decide who manages a mailbox. */
+export interface ManagedMailbox {
+  visibility?: string | null;
+  owner_user_id?: string | null;
+}
+
+/**
+ * Whether this person may disconnect, reconnect or change the settings of ONE
+ * mailbox (signature, sender name, instructions, folders, Send As, connection).
+ *
+ * Since per-mailbox access (20261201220000) a workspace role alone is not
+ * enough. Decided 2026-12-01 (PR "company mailbox manage access"):
+ *
+ *   company mailbox   owner and admin only, whatever level a member was given.
+ *                     "Can send" lets a member use the mailbox, not run it: a
+ *                     member could otherwise disconnect it for the whole
+ *                     workspace or rewrite the signature everyone sends with.
+ *                     This matches the role table on the Members page.
+ *   personal mailbox  only the person who connected it. Owners and admins
+ *                     never act on someone else's personal mailbox.
+ *
+ * A row read without `visibility` is treated as a company mailbox, the
+ * stricter side. Callers still prove the caller can see the row first.
+ */
+export function canManageMailbox(
+  role: string | null | undefined,
+  mailbox: ManagedMailbox | null | undefined,
+  userId: string | null | undefined,
+): boolean {
+  if (!mailbox || !userId || !canOperateWorkspace(role)) return false;
+  if (mailbox.visibility === 'private') {
+    return mailbox.owner_user_id != null && mailbox.owner_user_id === userId;
+  }
+  return canManageWorkspace(role);
+}
+
+/** The 403 every per-mailbox refusal returns (see canManageMailbox). */
+export function mailboxManageRefusal(mailbox: ManagedMailbox | null | undefined): InsufficientRoleBody {
+  return insufficientRoleBody(
+    mailbox?.visibility === 'private'
+      ? 'Only the person who connected a personal mailbox can change or disconnect it.'
+      : 'Only workspace owners and admins can change or disconnect a company mailbox.',
+  );
 }
 
 /** Read-only: exists so `role === 'viewer'` checks stop being written by hand. */

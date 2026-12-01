@@ -38,6 +38,9 @@ interface World {
   signedIn: boolean;
   visibleInbox: boolean;
   role: string | null;
+  /** The mailbox kind the RLS read returns: the member's own personal one by default. */
+  visibility?: 'private' | 'company';
+  ownerUserId?: string;
   gate: { visible: boolean; allowed: boolean };
   stored: string | null;
   columnMissing: boolean;
@@ -65,8 +68,8 @@ function resolve(call: Call): { data: unknown; error: unknown } {
   if (call.table === 'workspace_members') return { data: world.role ? { role: world.role } : null, error: null };
   if (call.table !== 'inboxes') return { data: null, error: null };
   if (call.client === 'user') {
-    if (call.columns !== 'id, workspace_id') return { data: null, error: { code: '42501', message: 'permission denied' } };
-    return world.visibleInbox ? { data: { id: INBOX, workspace_id: WS }, error: null } : { data: null, error: { message: 'no rows' } };
+    if (call.columns !== 'id, workspace_id, visibility, owner_user_id') return { data: null, error: { code: '42501', message: 'permission denied' } };
+    return world.visibleInbox ? { data: { id: INBOX, workspace_id: WS, visibility: world.visibility ?? 'private', owner_user_id: world.ownerUserId ?? USER.id }, error: null } : { data: null, error: { message: 'no rows' } };
   }
   if (world.columnMissing) return { data: null, error: { code: '42703', message: 'column does not exist' } };
   if (call.op === 'update') {
@@ -142,7 +145,7 @@ const writes = () => columnCalls().filter((c) => c.op === 'update');
 
 function assertScoped(): void {
   for (const c of world.calls.filter((c) => c.client === 'user' && c.table === 'inboxes')) {
-    assert.equal(c.columns, 'id, workspace_id', 'the user client never reads the column');
+    assert.equal(c.columns, 'id, workspace_id, visibility, owner_user_id', 'the user client never reads the column');
     assert.equal(c.op, 'select');
   }
   for (const c of columnCalls()) {
@@ -249,6 +252,19 @@ test('a viewer may read but not write', async () => {
   assert.equal(p.status, 403);
   assert.equal((await p.json()).error_code, 'insufficient_role');
   assert.equal(writes().length, 0);
+});
+
+test('a company mailbox: a member may read but not write; an admin may write', async () => {
+  reset({ visibility: 'company', stored: 'rules' });
+  const g = await get();
+  assert.equal(g.status, 200);
+  assert.equal((await g.json()).can_manage, false);
+  const p = await put({ instructions: 'x' });
+  assert.equal(p.status, 403);
+  assert.equal((await p.json()).error_code, 'insufficient_role');
+  assert.equal(writes().length, 0);
+  reset({ visibility: 'company', role: 'admin', stored: 'rules' });
+  assert.equal((await put({ instructions: 'x' })).status, 200);
 });
 
 test('missing column: 503 unavailable on both methods', async () => {
