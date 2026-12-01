@@ -246,6 +246,21 @@ ALTER TABLE public.inboxes
   ADD COLUMN IF NOT EXISTS owner_user_id          uuid REFERENCES public.users(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS visibility             text NOT NULL DEFAULT 'company'
                                                     CHECK (visibility IN ('private', 'company'));
+-- Workspace AI instructions and the company signature
+-- (20261201210000_workspace_instructions_and_company_signature).
+ALTER TABLE public.inboxes
+  ADD COLUMN IF NOT EXISTS workspace_instructions_opt_in boolean NOT NULL DEFAULT false;
+ALTER TABLE public.users
+  ADD COLUMN IF NOT EXISTS signature_title        text,  -- {title} in the company signature
+  ADD COLUMN IF NOT EXISTS signature_phone        text;  -- {phone} in the company signature
+CREATE TABLE IF NOT EXISTS public.workspace_mail_settings (
+  workspace_id     uuid PRIMARY KEY REFERENCES public.workspaces(id) ON DELETE CASCADE,
+  ai_instructions  text CHECK (ai_instructions IS NULL OR char_length(ai_instructions) BETWEEN 1 AND 2000),
+  signature_html   text,
+  signature_text   text,
+  updated_at       timestamptz NOT NULL DEFAULT now(),
+  updated_by       uuid REFERENCES public.users(id) ON DELETE SET NULL
+);
 -- The rules for folder_overrides, as in the hosted migration 20261020230000:
 -- keys sent/drafts/trash/spam/archive, string values of 1 to 512 characters,
 -- never INBOX, never one folder for two roles.

@@ -455,7 +455,8 @@
       "ownedBy": "Di {name}",
       "saveError": "Impossibile cambiare chi può usare questa casella. Riprova.",
       "othersTitle": "Caselle private di altre persone",
-      "othersNote": "Puoi scollegarle, ma solo chi le possiede può aprirle."
+      "othersNote": "Puoi scollegarle, ma solo chi le possiede può aprirle.",
+      "workspaceInstructionsOptIn": "Segui le istruzioni IA dell'area di lavoro"
     }
   },
   "apiKeys": {
@@ -697,7 +698,10 @@
       "updated": "Profilo aggiornato.",
       "networkError": "Errore di rete. Riprova.",
       "errEmailInvalid": "Inserisci un indirizzo email valido.",
-      "errEmailFailed": "Impossibile avviare il cambio di email."
+      "errEmailFailed": "Impossibile avviare il cambio di email.",
+      "signatureTitle": "Ruolo",
+      "signaturePhone": "Telefono",
+      "signatureHint": "Inserito nella firma dell'azienda quando invii da una casella dell'azienda."
     },
     "password": {
       "title": "Cambia password",
@@ -808,6 +812,29 @@
       "loading": "Caricamento…",
       "loadFailed": "Impossibile caricare la regola sui destinatari.",
       "saveFailed": "Impossibile salvare la regola sui destinatari."
+    },
+    "companyMail": {
+      "title": "Caselle dell'azienda",
+      "sub": "Vale per tutte le caselle condivise con l'azienda, per ogni membro e ogni IA. Le caselle private mantengono le impostazioni del proprietario.",
+      "instructionsLabel": "Istruzioni per ogni IA",
+      "instructionsHelp": "Tono, chiusura, avvertenze obbligatorie e risposte standard. Le istruzioni di ogni casella si aggiungono a queste.",
+      "instructionsPlaceholder": "Esempio: Chiudi sempre con 'Cordiali saluti, il team Acme' e non promettere mai date di consegna.",
+      "count": "{count} / {max}",
+      "signatureLabel": "Firma dell'azienda",
+      "signatureHelp": "Usata nelle caselle dell'azienda che non hanno una firma propria. {name}, {title}, {phone} e {email} diventano i dati di chi invia. Testo semplice, oppure incolla HTML.",
+      "signaturePlaceholder": "Cordiali saluti,\n{name}\n{title}\n{phone}\nAcme",
+      "loading": "Caricamento…",
+      "save": "Salva",
+      "saving": "Salvataggio…",
+      "saved": "Salvato.",
+      "errors": {
+        "too_long": "Le istruzioni possono avere al massimo {max} caratteri.",
+        "signature_too_long": "La firma è troppo lunga.",
+        "unavailable": "Non ancora disponibile. Riprova tra poco.",
+        "business_required": "Serve il piano Business.",
+        "load": "Impossibile caricare queste impostazioni.",
+        "save": "Impossibile salvare. Riprova."
+      }
     }
   },
   "billing": {
@@ -1094,7 +1121,8 @@
         "role_changed": "Ruolo modificato",
         "inbox_visibility_changed": "Visibilità della casella modificata",
         "recipient_rule_changed": "Regola sui destinatari modificata",
-        "ownership_transferred": "Proprietà ceduta"
+        "ownership_transferred": "Proprietà ceduta",
+        "mail_settings_changed": "Impostazioni delle caselle dell'azienda modificate"
       }
     }
   },
