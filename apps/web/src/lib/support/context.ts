@@ -16,8 +16,9 @@
  *
  * Reads with the service-role client, so membership is enforced here, not by
  * RLS: the workspace is one the user is a member of (the active-workspace
- * cookie when it is still theirs, else the earliest joined), the same rule as
- * resolveActiveWorkspaceId() in src/lib/workspace/active.ts.
+ * cookie when it is still theirs, else their oldest live workspace), through
+ * loadActiveWorkspaceId() in src/lib/workspace/active.ts, the rule every API
+ * and the dashboard page use.
  *
  * The server-only modules (next/headers, the service client) are imported
  * inside getTicketContextPreview() so the pure half of this file loads in a
@@ -149,14 +150,8 @@ export async function loadTicketContext(
   userId: string,
   preferred: string | null,
 ): Promise<TicketContext> {
-  const { data: memberships } = await service
-    .from('workspace_members')
-    .select('workspace_id, joined_at')
-    .eq('user_id', userId)
-    .order('joined_at', { ascending: true })
-    .limit(50);
-  const ids = (memberships ?? []).map((m) => m.workspace_id);
-  const workspaceId = (preferred && ids.includes(preferred) ? preferred : ids[0]) ?? null;
+  const { loadActiveWorkspaceId } = await import('@/lib/workspace/active');
+  const workspaceId = await loadActiveWorkspaceId(service, userId, preferred);
   if (!workspaceId) return { ...EMPTY_TICKET_CONTEXT };
 
   const [{ data: workspace }, { data: inboxes }] = await Promise.all([
