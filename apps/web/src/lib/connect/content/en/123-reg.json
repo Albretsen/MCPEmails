@@ -1,0 +1,96 @@
+{
+  "_sources": [
+    "https://www.123-reg.co.uk/help/use-imap-settings-to-add-my-professional-email-to-a-client-32204",
+    "https://www.123-reg.co.uk/support/email/how-do-i-set-up-an-email-client-with-123-mail/",
+    "https://www.123-reg.co.uk/support/email/pop3-vs-imap-which-one-should-you-choose/",
+    "https://www.123-reg.co.uk/terms/professional-email-drive/"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Your mailbox password",
+    "helpUrl": "https://www.123-reg.co.uk/help/use-imap-settings-to-add-my-professional-email-to-a-client-32204",
+    "usernameForm": "Your full email address on your own domain, for example hello@example.co.uk.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "123 Reg Email in Claude: IMAP for Your Own Domain",
+    "description": "Connect 123 Reg Professional Email to Claude or any MCP client at imap.secureserver.net:993. Sign in with your email address and mailbox password."
+  },
+  "hero": {
+    "eyebrow": "123 Reg + AI",
+    "titleLine1": "Connect 123 Reg email to Claude,",
+    "titleLine2": "Cursor, ChatGPT, any MCP client",
+    "lead": "Give your AI agent the mailbox you run on 123 Reg. Read, search, send, reply, schedule and organize mail on your own domain over IMAP with the servers 123 Reg publishes.",
+    "answer": "Claude cannot reach a 123 Reg mailbox on its own. MCPEmails is a hosted MCP server that connects it over IMAP at imap.secureserver.net on port 993, authenticating with your email address and mailbox password, so Claude, Cursor or any MCP client can read, search, send and organize that mail. 123 Reg calls mailboxes on these servers Generation 2. Older Generation 1 mailboxes were set up with imap.123-reg.co.uk, a name that answered our probe as the same server. One inbox is free, forever.",
+    "meta0": "1 inbox free, forever",
+    "meta1": "Mailbox password, full address as username",
+    "meta2": "Email fetched live, never stored"
+  },
+  "method": {
+    "title": "How 123 Reg email connects: the secureserver.net servers",
+    "body": "123 Reg's Professional Email guide gives the incoming server as <code>imap.secureserver.net</code> on port 993 with SSL/TLS, and the outgoing server as <code>smtpout.secureserver.net</code> on port 465, or 587 for STARTTLS. The username is your email address and the password is your email password. These are the mail servers GoDaddy, 123 Reg's parent company, runs for its own customers too. 123 Reg's POP and IMAP article tells the two platforms apart by server name: Generation 2 mailboxes use <code>imap.secureserver.net</code> and Generation 1 mailboxes use <code>imap.123-reg.co.uk</code>."
+  },
+  "setup": [
+    {
+      "h": "Create your free MCPEmails account",
+      "p": "Sign up at mcpemails.com. The free plan connects one inbox forever and asks for no card."
+    },
+    {
+      "h": "Know the mailbox password, not the 123 Reg account login",
+      "p": "Each mailbox has its own password, separate from the one you use to sign in to your 123 Reg control panel. If you do not know it, reset it where your mailboxes are listed in the control panel before you start."
+    },
+    {
+      "h": "Enter the address and its password in MCPEmails",
+      "p": "Choose IMAP / SMTP and enter the full email address and the mailbox password. If the servers are not filled in for you, enter <code>imap.secureserver.net</code> on port 993 and <code>smtpout.secureserver.net</code> on port 465."
+    },
+    {
+      "h": "Paste the MCP URL into your AI client",
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your 123 Reg email mail."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Two generations, told apart by the server name",
+      "p": "The only test 123 Reg gives for which platform a mailbox is on is the incoming server an existing mail app uses: <code>imap.secureserver.net</code> means Generation 2, <code>imap.123-reg.co.uk</code> means Generation 1. When we connected to both names they returned the same server greeting, so start with the secureserver.net settings."
+    },
+    {
+      "h": "With two-factor sign-in you may need an app-specific password",
+      "p": "123 Reg's setup article says that if your account uses two-factor authentication, you may need an app-specific password. It gives no steps for creating one. If the mailbox password is refused and two-factor is on, look for the app password option in the mailbox's own security settings."
+    },
+    {
+      "h": "Accounts still on POP lose mail for every other reader",
+      "p": "123 Reg calls POP an out-of-date service and asks customers to add the account again as IMAP. It matters here: a POP client that downloads and deletes messages removes them from the server, so your agent never sees them. Check that no old device still collects the mailbox over POP."
+    }
+  ],
+  "limits": [
+    "123 Reg's Professional Email terms give 30 MB as the size of an email and under 25 MB for attachments. The sending server announced 30,000,000 bytes when probed, which agrees.",
+    "The same terms allow 30 concurrent IMAP connections per mailbox from one source IP address.",
+    "The server announces IDLE before login but not MOVE, so a move is carried out as copy, then delete."
+  ],
+  "faq": [
+    {
+      "q": "Does Claude work with 123 Reg email?",
+      "a": "Not on its own. Claude has no built-in 123 Reg email connector and cannot open an IMAP connection by itself. Connecting an MCP server such as MCPEmails to the mailbox over IMAP gives Claude access to that mail, and the same connection works from Cursor, ChatGPT and other MCP clients."
+    },
+    {
+      "q": "What are the 123 Reg IMAP and SMTP settings?",
+      "a": "IMAP is imap.secureserver.net on port 993 with SSL/TLS. SMTP is smtpout.secureserver.net on port 465 with SSL/TLS, or 587 with STARTTLS. The username is your email address and the password is the mailbox password. Both hosts were confirmed from a live TLS connection on the date shown on this page."
+    },
+    {
+      "q": "My mail app uses imap.123-reg.co.uk. Is that wrong?",
+      "a": "No. 123 Reg lists that name for Generation 1 mailboxes. It answered our probe with the same greeting as imap.secureserver.net, so either reaches the service. The secureserver.net names are the ones in 123 Reg's current guides."
+    },
+    {
+      "q": "Is this the same as GoDaddy email?",
+      "a": "The servers are. 123 Reg is part of GoDaddy and its Professional Email runs on the secureserver.net mail platform. You still manage the mailbox and its password in your 123 Reg account."
+    },
+    {
+      "q": "Is my 123 Reg email mail stored on your servers?",
+      "a": "No. Messages are fetched live from 123 Reg over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
+    }
+  ],
+  "ctaBand": {
+    "title": "Give your AI a 123 Reg email inbox",
+    "sub": "Connect 123 Reg email in minutes with the settings 123 Reg publishes. One inbox free forever, no card required."
+  }
+}

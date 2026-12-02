@@ -1,0 +1,99 @@
+{
+  "_sources": [
+    "https://open.work.weixin.qq.com/help2/pc/19886",
+    "https://open.work.weixin.qq.com/help2/pc/19902",
+    "https://open.work.weixin.qq.com/help2/pc/19855"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Your mailbox password, or a client-specific password (客户端专用密码) when Secure Login is on",
+    "helpUrl": "https://open.work.weixin.qq.com/help2/pc/19886",
+    "usernameForm": "Your complete Exmail address, for example name@yourcompany.com.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Tencent Exmail in Claude: IMAP at imap.exmail.qq.com",
+    "description": "Connect Tencent Exmail to Claude or any MCP client at imap.exmail.qq.com:993. With Secure Login on, sign in with a client-specific password."
+  },
+  "hero": {
+    "eyebrow": "Tencent Exmail + AI",
+    "titleLine1": "Connect Tencent Exmail to Claude,",
+    "titleLine2": "Cursor, ChatGPT, any MCP client",
+    "lead": "Give your AI agent your company's Tencent Exmail inbox. Read, search, send, reply, schedule and organize mail over IMAP with the servers Tencent publishes for 腾讯企业邮箱.",
+    "answer": "Claude cannot reach Tencent Exmail on its own. MCPEmails is a hosted MCP server that connects it over IMAP at imap.exmail.qq.com on port 993, authenticating with your full mailbox address, so Claude, Cursor or any MCP client can read, search, send and organize that mail. Which password works depends on one setting. If Secure Login (安全登录) is on, mail programs need a client-specific password generated in the web mailbox. If it is off, the mailbox password works. Your administrator must also allow the IMAP service. One inbox is free, forever.",
+    "meta0": "1 inbox free, forever",
+    "meta1": "Mailbox or client-specific password",
+    "meta2": "Email fetched live, never stored"
+  },
+  "method": {
+    "title": "How Tencent Exmail connects: IMAP, with a client password under Secure Login",
+    "body": "Tencent's help for mail clients gives the receiving server as <code>imap.exmail.qq.com</code> with SSL on port 993 and the sending server as <code>smtp.exmail.qq.com</code> with SSL on port 465. The username is the complete mailbox address. The password is the mailbox password, unless the mailbox has Secure Login switched on, in which case you obtain a client password in the web mailbox under <b>设置</b>, <b>邮箱绑定</b>. Tencent's FAQ adds that mailboxes used outside mainland China need no special host names: the standard servers apply."
+  },
+  "setup": [
+    {
+      "h": "Create your free MCPEmails account",
+      "p": "Sign up at mcpemails.com. The free plan connects one inbox forever and asks for no card."
+    },
+    {
+      "h": "Make sure IMAP is allowed and switched on",
+      "p": "Two switches exist. The administrator sets who may use IMAP/SMTP in the WeCom admin console under <b>协作</b>, <b>邮件</b>, <b>安全管理</b>, <b>客户端访问权限</b>. Each member then turns the service on in the web mailbox under <b>设置</b>, <b>收发信设置</b>, <b>开启服务</b>. If the administrator has not allowed it, the member cannot turn it on."
+    },
+    {
+      "h": "Get the right password",
+      "p": "If Secure Login is off, use your mailbox password. If it is on, sign in to the web mailbox, open <b>设置</b>, <b>邮箱绑定</b> and choose <b>生成新密码</b> under <b>客户端专用密码</b>. Copy the password it shows."
+    },
+    {
+      "h": "Enter the address and the password in MCPEmails",
+      "p": "Choose IMAP / SMTP and enter the full mailbox address and the password from the previous step. If the servers are not filled in for you, enter <code>imap.exmail.qq.com</code> on port 993 and <code>smtp.exmail.qq.com</code> on port 465."
+    },
+    {
+      "h": "Paste the MCP URL into your AI client",
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your Tencent Exmail mail."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "A password error usually means Secure Login is on",
+      "p": "With Secure Login on, Tencent says the web mailbox can only be entered by scanning with WeChat and mail clients must sign in with a client-specific password. The ordinary mailbox password is then refused and the client reports a wrong password. Generate a client password under <b>邮箱绑定</b>."
+    },
+    {
+      "h": "Turning Secure Login off cancels every client password",
+      "p": "Tencent's help states that when Secure Login is switched off, all client-specific passwords generated for the mailbox stop working. After that change, reconnect the inbox in MCPEmails with the mailbox password."
+    },
+    {
+      "h": "Only recent mail is offered until you widen the range",
+      "p": "Tencent's client help explains that mail programs receive only about the most recent month of mail unless the receiving range under <b>设置</b>, <b>收发信设置</b> is set to <b>全部</b>. If your agent cannot find older messages that you can see on the web, change that setting."
+    }
+  ],
+  "limits": [
+    "Tencent limits a single message to 50 MB including ordinary attachments.",
+    "External sending is capped per organization: 500 messages a day on the basic edition, and 200 a day multiplied by the number of purchased accounts on the professional edition. The quota is shared by all members.",
+    "The server announces MOVE and IDLE, so moving a message takes one command."
+  ],
+  "faq": [
+    {
+      "q": "Does Claude work with Tencent Exmail?",
+      "a": "Not on its own. Claude has no built-in Tencent Exmail connector and cannot open an IMAP connection by itself. Connecting an MCP server such as MCPEmails to the mailbox over IMAP gives Claude access to that mail, and the same connection works from Cursor, ChatGPT and other MCP clients."
+    },
+    {
+      "q": "What are the Tencent Exmail IMAP and SMTP settings?",
+      "a": "IMAP is imap.exmail.qq.com on port 993 with SSL. SMTP is smtp.exmail.qq.com on port 465 with SSL. The username is the complete mailbox address. Both hosts were confirmed from a live TLS connection on the date shown on this page."
+    },
+    {
+      "q": "Which password does Tencent Exmail need?",
+      "a": "The mailbox password when Secure Login is off. When it is on, a client-specific password generated in the web mailbox under 设置, 邮箱绑定. Tencent's help lists a wrong-password error as the usual sign that Secure Login is on."
+    },
+    {
+      "q": "Do I need different servers outside China?",
+      "a": "No. Tencent's FAQ answers that overseas use needs no hw prefix on the server names: the standard imap.exmail.qq.com and smtp.exmail.qq.com apply."
+    },
+    {
+      "q": "Is my Tencent Exmail mail stored on your servers?",
+      "a": "No. Messages are fetched live from Tencent over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
+    }
+  ],
+  "ctaBand": {
+    "title": "Give your AI a Tencent Exmail inbox",
+    "sub": "Connect Tencent Exmail in minutes with the settings Tencent publishes. One inbox free forever, no card required."
+  }
+}

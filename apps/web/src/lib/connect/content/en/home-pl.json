@@ -1,0 +1,97 @@
+{
+  "_sources": [
+    "https://pomoc.home.pl/baza-wiedzy/gdzie-znajde-adresy-serwerow-pocztowych-dla-skrzynki-email",
+    "https://pomoc.home.pl/baza-wiedzy/co-to-jest-nazwa-poczta-imap",
+    "https://pomoc.home.pl/baza-wiedzy/numery-portow-uzywane-w-konfiguracji-serwera-home-pl",
+    "https://pomoc.home.pl/baza-wiedzy/jak-zmienic-haslo-dostepu-do-skrzynki-email/",
+    "https://pomoc.home.pl/baza-wiedzy/parametry-bezpieczenstwa-serwerow-home-pl"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "The mailbox password set in Panel Klienta home.pl",
+    "helpUrl": "https://pomoc.home.pl/baza-wiedzy/gdzie-znajde-adresy-serwerow-pocztowych-dla-skrzynki-email",
+    "usernameForm": "The full address of the mailbox, for example biuro@example.pl.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "home.pl Mail in Claude: IMAP on Your serwer Host",
+    "description": "Connect a home.pl mailbox to Claude or any MCP client. Use your server address (serwer123456.home.pl), port 993 and the mailbox password."
+  },
+  "hero": {
+    "eyebrow": "home.pl + AI",
+    "titleLine1": "Connect home.pl mail to Claude,",
+    "titleLine2": "Cursor, ChatGPT, any MCP client",
+    "lead": "Give your AI agent the mailbox you host at home.pl. Read, search, send, reply, schedule and organize mail on your own domain over IMAP, with the server address your Panel Klienta shows.",
+    "answer": "Claude cannot reach a home.pl mailbox on its own. MCPEmails is a hosted MCP server that connects it over IMAP on port 993, authenticating with the full mailbox address and its password, so Claude, Cursor or any MCP client can read, search, send and organize that mail. home.pl has no single mail host for everyone. The server is the address of your own home.pl server, written like serwer123456.home.pl, and Panel Klienta lists it for each mailbox under Serwery pocztowe. There is no app password. One inbox is free, forever.",
+    "meta0": "1 inbox free, forever",
+    "meta1": "Mailbox password, your serwer host",
+    "meta2": "Email fetched live, never stored"
+  },
+  "method": {
+    "title": "How home.pl mail connects: your server's address for IMAP and SMTP",
+    "body": "home.pl's help explains that in the basic setup the IMAP name is the address of your server registered at home.pl, for example <code>serwer123456.home.pl</code>, and the same address is the SMTP server. With SSL the ports are 993 for IMAP and 465 for SMTP. The username is the full mailbox address, and home.pl asks for SMTP authorization to be switched on for sending, which MCPEmails always does. To read the exact names, sign in to Panel Klienta home.pl, click <b>Poczta</b>, open the options of the mailbox and choose <b>Serwery pocztowe</b>."
+  },
+  "setup": [
+    {
+      "h": "Create your free MCPEmails account",
+      "p": "Sign up at mcpemails.com. The free plan connects one inbox forever and asks for no card."
+    },
+    {
+      "h": "Look up the server address and check the password",
+      "p": "In Panel Klienta home.pl click <b>Poczta</b>, open the mailbox options and choose <b>Serwery pocztowe</b>. Note <b>Serwer IMAP</b> and <b>Serwer SMTP</b>. The current password cannot be displayed. To set a new one, click the mailbox name or choose <b>Opcje</b>, <b>Edytuj konto pocztowe</b>, type it in <b>Zmień hasło</b> and click <b>Zapisz</b>."
+    },
+    {
+      "h": "Enter the address, the password and the server in MCPEmails",
+      "p": "Choose IMAP / SMTP and enter the full mailbox address and its password. Type your server address as the IMAP host on port 993 and as the SMTP host on port 465."
+    },
+    {
+      "h": "Paste the MCP URL into your AI client",
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your home.pl mail mail."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Your own domain as the server needs your own certificate",
+      "p": "home.pl says the IMAP name can also take the form of your domain. For an encrypted connection that requires an SSL certificate for the domain. The certificate home.pl provides covers the serwer name, so unless you have installed your own, enter the serwer address."
+    },
+    {
+      "h": "Port 587 at home.pl is the unencrypted one",
+      "p": "home.pl's port table lists SMTP on 587 in the column without SSL and on 465 in the column with SSL. Many guides elsewhere treat 587 as the secure choice. For home.pl use 465 for sending and 993 for IMAP."
+    },
+    {
+      "h": "No Polish letters in the password",
+      "p": "When you set a mailbox password, home.pl warns not to type Polish diacritic characters. A password containing them is a common reason for a refused sign-in from mail programs. Reset it to one made of plain letters, digits and symbols."
+    }
+  ],
+  "limits": [
+    "home.pl's hosting parameters give a single mailbox between 69 GB and 100 GB depending on the plan, and at most 500,000 messages.",
+    "Messages sent from home.pl webmail are limited to 100 MB. home.pl says that limit does not apply when you use a mail program.",
+    "The host name is different for every customer, so this page lists no server capabilities. MCPEmails reads them when it connects."
+  ],
+  "faq": [
+    {
+      "q": "Does Claude work with home.pl mail?",
+      "a": "Not on its own. Claude has no built-in home.pl mail connector and cannot open an IMAP connection by itself. Connecting an MCP server such as MCPEmails to the mailbox over IMAP gives Claude access to that mail, and the same connection works from Cursor, ChatGPT and other MCP clients."
+    },
+    {
+      "q": "What are the home.pl IMAP and SMTP settings?",
+      "a": "Both servers are your home.pl server address, for example serwer123456.home.pl. IMAP uses port 993 with SSL and SMTP uses port 465 with SSL. The username is the full mailbox address and the password is the mailbox password."
+    },
+    {
+      "q": "Where do I find my home.pl server address?",
+      "a": "In Panel Klienta home.pl, under Poczta. Open the options of the mailbox and choose Serwery pocztowe. The panel then shows the IMAP, SMTP and POP3 servers for that mailbox."
+    },
+    {
+      "q": "Can I see my current mailbox password?",
+      "a": "No. home.pl says the current password cannot be previewed. Set a new one in Panel Klienta, then update it on every device that uses the mailbox."
+    },
+    {
+      "q": "Is my home.pl mail mail stored on your servers?",
+      "a": "No. Messages are fetched live from home.pl over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
+    }
+  ],
+  "ctaBand": {
+    "title": "Give your AI a home.pl mail inbox",
+    "sub": "Connect home.pl mail in minutes with the settings home.pl publishes. One inbox free forever, no card required."
+  }
+}
