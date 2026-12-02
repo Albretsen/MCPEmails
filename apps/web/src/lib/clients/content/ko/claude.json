@@ -1,0 +1,102 @@
+{
+  "_sources": [
+    "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
+    "apps/web/messages/en/docs.json",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/app/.well-known/oauth-protected-resource/route.ts",
+    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
+  ],
+  "meta": {
+    "title": "Claude에 이메일 연결: Gmail, Outlook, IMAP 설정",
+    "description": "claude.ai와 Claude Desktop에 실제 메일함을 커스텀 커넥터로 추가하세요. URL 하나를 붙여넣고 OAuth로 승인하면 메일을 읽고, 검색하고, 보내고, 예약할 수 있습니다."
+  },
+  "hero": {
+    "eyebrow": "Claude + 이메일",
+    "titleLine1": "Claude에 메일함 연결",
+    "titleLine2": "커스텀 커넥터로 간단하게",
+    "lead": "Claude에는 자체 메일 클라이언트가 없습니다. MCPEmails는 그 역할을 하는 호스팅형 MCP 서버입니다. claude.ai나 Claude Desktop에서 실제 메일을 읽고, 검색하고, 보내고, 답장하고, 전달하고, 예약 발송하고, 정리할 수 있습니다.",
+    "meta0": "메일함 1개 계속 무료",
+    "meta1": "OAuth 방식, API 키 불필요",
+    "meta2": "이메일은 실시간으로 가져오며 저장하지 않습니다",
+    "answer": "claude.ai 또는 Claude Desktop에서 Customize(사용자 지정), Connectors(커넥터)를 열고 + Add를 클릭한 다음 Add custom connector(커스텀 커넥터 추가)를 선택하세요. 이름을 MCPEmails로 입력하고 https://mcpemails.com/api/mcp 주소를 붙여넣은 뒤 Continue를 클릭하고, 감지된 로그인 설정은 그대로 둔 채 Add를 클릭해 MCPEmails로 로그인하세요. API 키를 만들거나 설정 파일을 수정할 필요가 없습니다."
+  },
+  "method": {
+    "title": "Claude의 연결 방식: OAuth, API 키 불필요",
+    "body": "Claude는 이 서버를 상대로 표준 MCP OAuth 흐름을 실행합니다. <b>RFC 7591 동적 클라이언트 등록</b>으로 스스로 등록하므로 클라이언트 ID를 만들 필요가 없고, S256을 사용하는 <b>인가 코드 + PKCE</b> 방식으로 인가를 받습니다. 클라이언트 시크릿은 전송되지 않으며, 토큰에는 MCPEmails 접근 허용 화면에서 승인한 권한만 담깁니다. 발급된 액세스 토큰은 1시간 동안 유효하고 자동으로 갱신됩니다. 이 토큰은 대시보드의 API 키에 <code>OAuth:</code> 뒤에 클라이언트 이름이 붙은 형태로 표시되며, 연결을 폐기할 때도 여기에서 합니다."
+  },
+  "answerSection": {
+    "title": "Claude Desktop에서 이메일에 쓸 수 있는 MCP 서버는?",
+    "body": "Claude Desktop은 커스텀 커넥터로 추가한 원격 MCP 서버라면 무엇이든 사용할 수 있습니다. 따라서 MCPEmails 같은 호스팅형 이메일 서버는 claude.ai에서와 똑같이 작동합니다. <b>Customize</b>, <b>Connectors</b>를 열고 <code>https://mcpemails.com/api/mcp</code>를 추가한 뒤 로그인하세요. 이 URL 하나로 Gmail, Outlook.com, Microsoft 365, iCloud, Yahoo와 모든 IMAP 메일함을 사용할 수 있습니다. Claude 자체의 Gmail 커넥터와 Microsoft 365 커넥터도 Claude Desktop에 표시되지만, 각각 한 가지 서비스만 지원합니다. 또한 Microsoft 365 커넥터는 Free, Pro, Max, Ultra 요금제에서만 개인 Outlook.com 계정을 지원하며 첨부 파일은 다루지 못합니다. <code>claude_desktop_config.json</code>으로 실행하는 로컬 서버도 사용할 수 있습니다. 이 경우 서버는 사용자의 컴퓨터에서 실행되고 메일 로그인 정보는 그 컴퓨터의 파일에 보관됩니다."
+  },
+  "setup": [
+    {
+      "h": "무료 계정을 만들고 메일함 연결",
+      "p": "mcpemails.com에서 카드 등록 없이 가입하고, 대시보드의 메일함에서 메일함을 연결하세요. 메일함 1개는 계속 무료입니다."
+    },
+    {
+      "h": "커넥터 페이지 열기",
+      "p": "claude.ai 또는 Claude Desktop에서 <b>Customize</b>를 열고 <b>Connectors</b>로 이동하세요. <b>+ Add</b>를 클릭한 다음 <b>Add custom connector</b>를 선택하세요."
+    },
+    {
+      "h": "서버 추가",
+      "p": "MCPEmails 같은 이름을 입력하고, URL에 <code>https://mcpemails.com/api/mcp</code>를 붙여넣은 뒤 <b>Continue</b>를 클릭하세요. 감지된 로그인 설정을 확인하고(기본값 그대로 두면 됩니다) <b>Add</b>를 클릭하세요."
+    },
+    {
+      "h": "로그인하고 커넥터 켜기",
+      "p": "MCPEmails로 로그인하고 Claude에 부여할 권한을 승인하세요. API 키는 필요 없습니다. 채팅 화면 왼쪽 아래의 <b>+</b>를 클릭하고 <b>Connectors</b>를 선택한 다음 MCPEmails를 켜세요."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "커스텀 커넥터는 Claude의 기본 Gmail 커넥터와 다릅니다",
+      "p": "Anthropic은 자체 Google 커넥터를 제공하지만, 이는 한 가지 서비스를 한 가지 앱 안에서만 쓰는 별개의 방식입니다. 커스텀 커넥터는 Claude를 MCP 서버에 연결합니다. 그래서 같은 설정으로 Outlook, iCloud, Fastmail, Zoho, Yandex와 회사 IMAP 메일함까지 URL 하나로 사용할 수 있고, 똑같은 URL이 Cursor, ChatGPT를 비롯한 다른 클라이언트에서도 작동합니다."
+    },
+    {
+      "h": "권한은 한 번 승인하며, 토큰은 승인된 권한 안에서만 작동합니다",
+      "p": "접근 허용 화면은 MCPEmails가 제공하며, 형식적인 절차가 아닙니다. <code>send:email</code> 없이 발급된 토큰은 메일을 보낼 수 없고, <code>delete:email</code>이 없는 토큰은 삭제할 수 없습니다. 모델이 어떤 요청을 받더라도 마찬가지입니다. Claude가 메일을 읽고 초안만 작성하되 발송은 하지 않게 하려면 <code>send:email</code>을 선택하지 말고 <code>manage:drafts</code>를 부여하세요."
+    },
+    {
+      "h": "연결은 폴링 방식이라 Claude가 새 메일을 스스로 알아채지 못합니다",
+      "p": "웹훅도 푸시도 없습니다. Claude는 호출할 때, 즉 사용자가 요청할 때 새 메일을 확인합니다. \"시작하기 전에 재무팀에서 온 메일이 있는지 확인해 줘\" 같은 상시 지시를 해 두면 이것이 루틴이 됩니다. 요청 없이 도착하는 것은 없습니다."
+    },
+    {
+      "h": "Free는 커스텀 커넥터 1개, Team과 Enterprise는 Owner가 추가합니다",
+      "p": "Free 요금제에서는 커스텀 커넥터를 최대 1개까지 추가할 수 있고, Pro와 Max에서는 필요한 만큼 추가할 수 있습니다. Team과 Enterprise에서는 Owner가 <b>Organization settings</b>, <b>Connectors</b>에서 MCPEmails를 추가합니다. 그런 다음 멤버가 <b>Customize</b>, <b>Connectors</b>에서 해당 커넥터를 찾아 <b>Connect</b>를 클릭해 로그인합니다."
+    }
+  ],
+  "limits": [
+    "키별로 분, 시간, 일 단위의 요청 한도가 적용되며, 한도는 요금제에 따라 다릅니다. 429 응답에는 Retry-After가 포함됩니다.",
+    "서버는 요청과 응답 방식으로만 작동합니다. 웹훅이나 서버가 먼저 보내는 이벤트가 없으므로, 새 메일이 와도 에이전트가 저절로 깨어나지 않습니다. 도착하는 메일에 대응하려면 일정한 주기로 폴링하세요.",
+    "메일은 호출할 때마다 이메일 서비스에서 실시간으로 가져오며 저장하지 않습니다. 암호화된 OAuth 토큰이나 앱 비밀번호만 보관하므로, 토큰을 폐기하거나 메일함 비밀번호를 바꾸면 접근 권한이 즉시 사라집니다."
+  ],
+  "faq": [
+    {
+      "q": "Claude가 내 이메일을 읽을 수 있나요?",
+      "a": "Claude 혼자서는 읽을 수 없습니다. Claude는 커넥터를 통해서만 메일함에 접근할 수 있으며, MCPEmails에 연결한 커스텀 커넥터가 그 방법 중 하나입니다. 연결하고 나면 Claude는 연결된 모든 메일함에서 메일을 나열하고, 읽고, 검색하고, 보내고, 답장하고, 전달하고, 정리하고, 예약 발송할 수 있습니다. 단, 승인한 권한 범위 안에서만 가능합니다."
+    },
+    {
+      "q": "Claude에 API 키가 필요한가요?",
+      "a": "아니요. Claude는 이 서버와 브라우저 기반 OAuth 흐름을 진행하며, 동적으로 스스로 등록하고 PKCE로 인가를 받습니다. API 키는 Cline이나 JetBrains AI Assistant처럼 이 방식을 지원하지 않는 클라이언트와 스크립트를 위한 것입니다."
+    },
+    {
+      "q": "이 방식으로 Claude가 접근할 수 있는 메일함은 무엇인가요?",
+      "a": "Outlook.com과 Microsoft 365는 Microsoft로 로그인해 연결하며, 회사 계정은 IT 관리자가 앱을 한 번 승인해야 할 수 있습니다. Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex는 앱 비밀번호로 연결합니다. 그 밖에 표준 포트에서 IMAP과 SMTP를 지원하는 메일함도 모두 연결할 수 있습니다. 클라이언트는 하나의 연결로 이 메일함을 모두 봅니다. 에이전트가 먼저 inbox_list를 호출해 연결된 메일함과 각 id를 알아내므로, UUID를 어디에도 붙여넣을 필요가 없습니다."
+    },
+    {
+      "q": "Claude가 나 모르게 이메일을 보낼 수 있나요?",
+      "a": "허용한 경우에만 가능합니다. 발송은 send:email 권한으로 제한되므로, 이 권한이 없는 키나 토큰으로는 메일을 전혀 보낼 수 없습니다. 여기에 더해 메일함 소유자가 대시보드에서 사람의 승인을 필수로 설정할 수 있습니다. 그러면 보내기, 답장, 전달, 초안 발송, 예약 발송이 모두 사람이 승인할 때까지 대기합니다."
+    },
+    {
+      "q": "내 이메일이 MCPEmails 서버에 저장되나요?",
+      "a": "아니요. 모든 메일은 요청이 있을 때 이메일 서비스에서 실시간으로 가져와 클라이언트에 바로 전달합니다. 이후 호출을 인증할 수 있도록 암호화된 OAuth 토큰이나 앱 비밀번호만 보관합니다. 대시보드에서 메일함을 삭제하거나 이메일 서비스에서 접근 권한을 폐기하면 연결이 즉시 끊어집니다."
+    },
+    {
+      "q": "claude.ai뿐 아니라 Claude Desktop에서도 작동하나요?",
+      "a": "네. 두 곳 모두 같은 Customize, Connectors 페이지에서 커스텀 커넥터를 사용하고 같은 연결을 공유하므로, 한쪽에서 추가한 메일함을 다른 쪽에서도 쓸 수 있습니다. 터미널에서 쓰려면 별도의 Claude Code 가이드를 참고하세요."
+    }
+  ],
+  "ctaBand": {
+    "title": "Claude에 실제 메일함을 연결하세요",
+    "sub": "몇 분이면 메일함을 연결할 수 있습니다. 메일함 1개 계속 무료, 카드 등록 불필요."
+  }
+}

@@ -31,13 +31,14 @@ const MONEY = {
   pt: (n) => `$${n}`,
   ja: (n) => `$${n}`,
   it: (n) => `$${n.replace('.', ',')}`,
+  ko: (n) => `$${n}`,
   es: (n) => `$${n.replace('.', ',')}`,
   nb: (n) => `$${n.replace('.', ',')}`,
   fr: (n) => `${n.replace('.', ',')} $`,
 };
 
 /** BCP 47 tags for the date formatter: British English writes "8 December". */
-const DATE_LOCALE = { en: 'en-GB', de: 'de-DE', pt: 'pt-BR', ja: 'ja-JP', it: 'it-IT', es: 'es-ES', nb: 'nb-NO', fr: 'fr-FR' };
+const DATE_LOCALE = { en: 'en-GB', de: 'de-DE', pt: 'pt-BR', ja: 'ja-JP', it: 'it-IT', ko: 'ko-KR', es: 'es-ES', nb: 'nb-NO', fr: 'fr-FR' };
 
 const COPY = {
   en: {
@@ -102,6 +103,15 @@ const COPY = {
     faqQ: () => 'Il prezzo di Pro sta per cambiare?',
     faqA: ({ next, nextYear, cur, curYear, switchDate }) =>
       `Sì. Dal ${switchDate} i nuovi abbonamenti Pro costano ${next} al mese o ${nextYear} all'anno. Se ti abboni a Pro prima di quella data, mantieni ${cur} al mese (o ${curYear} all'anno) finché il tuo abbonamento resta attivo, anche se passi dalla fatturazione mensile a quella annuale o viceversa. Se disdici e l'abbonamento termina, o se passi a un altro piano e più avanti torni a Pro, vale il prezzo di quel momento. Chi è già abbonato a Pro non deve fare nulla.`,
+  },
+  ko: {
+    pricing: ({ next, nextYear, cur, curYear, switchDate, lastDate }) =>
+      `${switchDate}부터 Pro 신규 구독 요금이 월 ${next}(연 ${nextYear})로 바뀝니다. ${lastDate}까지 구독하면 구독을 유지하는 동안 월 ${cur}(연 ${curYear})가 그대로 적용됩니다.`,
+    app: ({ next, cur, switchDate, lastDate }) =>
+      `${switchDate}부터 Pro 신규 구독은 월 ${next}입니다. ${lastDate}까지 구독하면 구독을 유지하는 동안 ${cur}가 그대로 적용됩니다.`,
+    faqQ: () => 'Pro 요금이 바뀌나요?',
+    faqA: ({ next, nextYear, cur, curYear, switchDate }) =>
+      `네. ${switchDate}부터 Pro 신규 구독은 월 ${next} 또는 연 ${nextYear}입니다. 그 전에 Pro를 구독하면 구독을 유지하는 동안 월 ${cur}(또는 연 ${curYear})가 그대로 적용되며, 월간 결제와 연간 결제를 서로 바꿔도 마찬가지입니다. 해지해서 구독이 끝나거나 다른 요금제로 옮겼다가 나중에 Pro로 돌아오면 그 시점의 요금이 적용됩니다. 이미 Pro를 구독 중이라면 따로 할 일이 없습니다.`,
   },
   ja: {
     pricing: ({ next, nextYear, cur, curYear, switchDate, lastDate }) =>

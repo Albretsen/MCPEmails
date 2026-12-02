@@ -1,0 +1,364 @@
+{
+  "shell": {
+    "title": "MCPEmails 설정",
+    "progress": "{total}단계 중 {current}단계",
+    "exit": "설정 닫기",
+    "loading": "설정을 불러오는 중",
+    "statusError": "설정을 불러오지 못했습니다. 페이지를 새로 고쳐 다시 시도하세요.",
+    "skip": "설정 건너뛰기"
+  },
+  "chip": {
+    "using": "{client} 사용 중",
+    "change": "변경",
+    "label": "MCPEmails와 함께 쓰는 AI 앱",
+    "more": "다른 앱"
+  },
+  "steps": {
+    "inbox": {
+      "title": "메일함 연결",
+      "reuseTitle": "이미 연결된 메일함이 있습니다",
+      "reuse": "{address} 사용",
+      "connectAnother": "다른 메일함 연결",
+      "lead": "AI가 읽고 답장할 메일함입니다.",
+      "emailLabel": "이메일 주소",
+      "useSignup": "{address} 사용",
+      "detecting": "이메일 서비스를 확인하는 중",
+      "detected": "{provider}",
+      "notRight": "변경",
+      "chooseLead": "어떤 이메일 서비스인가요?",
+      "kinds": {
+        "gmail": "Gmail",
+        "google_workspace": "Google Workspace",
+        "icloud": "iCloud",
+        "yahoo": "Yahoo",
+        "aol": "AOL",
+        "gmx": "GMX",
+        "web_de": "WEB.DE",
+        "outlook": "Outlook.com",
+        "microsoft365": "Microsoft 365",
+        "fastmail": "Fastmail",
+        "zoho": "Zoho",
+        "yandex": "Yandex",
+        "proton": "Proton Mail",
+        "imap": "기타(IMAP)"
+      },
+      "gmail": {
+        "step1Title": "2단계 인증을 켜세요.",
+        "step1Body": "이미 켜져 있으면 건너뛰세요.",
+        "step1Link": "2단계 인증 열기",
+        "step2Title": "앱 비밀번호를 만드세요.",
+        "step2Body": "이름에 MCPEmails를 입력하고 Create(만들기)를 누르세요. Google은 16자리 글자를 한 번만 보여 주므로 페이지를 닫기 전에 복사하세요.",
+        "step2Link": "앱 비밀번호 만들기",
+        "step3Title": "아래에 붙여넣으세요.",
+        "missingTitle": "앱 비밀번호 페이지가 없나요?",
+        "missingBody": "다음 세 가지 중 하나입니다. 2단계 인증이 꺼져 있거나(1단계), 회사 또는 학교 관리자가 앱 비밀번호를 꺼 두었거나, 계정이 고급 보호 프로그램 또는 보안 키만 사용합니다.",
+        "workspace": "회사에서 관리하는 계정입니다. 2단계에서 설정을 사용할 수 없다고 나오면 관리자가 2단계 인증과 앱 비밀번호를 허용해야 합니다."
+      },
+      "icloud": {
+        "step1Title": "Apple 계정을 여세요.",
+        "step1Link": "account.apple.com 열기",
+        "step2Title": "Sign-In and Security(로그인 및 보안)에서 App-Specific Passwords(앱 암호)를 선택하세요.",
+        "step2Body": "새 암호를 생성하고 이름을 MCPEmails로 지정하세요.",
+        "step3Title": "아래에 붙여넣으세요.",
+        "step3Body": "Apple은 xxxx-xxxx-xxxx-xxxx 형식으로 한 번만 보여 줍니다.",
+        "missingTitle": "메뉴가 보이지 않나요?",
+        "missingBody": "이중 인증이 켜져 있어야 합니다. 최근에 Apple 계정 비밀번호를 재설정했다면 이전 앱 암호는 더 이상 작동하지 않으니 새로 만드세요."
+      },
+      "yahoo": {
+        "step1Title": "{provider} Account Security(계정 보안)를 여세요.",
+        "step1Link": "앱 비밀번호 만들기",
+        "step2Title": "External connections에서 Create app password를 선택하세요.",
+        "step2Body": "MCPEmails를 입력하고 Generate password를 누르세요.",
+        "step3Title": "16자리 글자를 아래에 붙여넣으세요.",
+        "missingTitle": "메뉴가 없거나 지금은 사용할 수 없다고 나오나요?",
+        "missingBody": "2단계 인증을 켜고 새로 고치세요. 새 계정은 최대 2주를 기다려야 할 수 있습니다. 시크릿 창이 아니라 평소 로그인하던 브라우저를 사용하세요."
+      },
+      "gmx": {
+        "step1Title": "{provider}에서 IMAP을 켜세요.",
+        "step1Body": "웹메일에서 E-Mail-Einstellungen, POP3/IMAP 순서로 열고 POP3- und IMAP-Zugriff erlauben(POP3 및 IMAP 접근 허용)을 켜세요.",
+        "step1Link": "IMAP 켜는 방법",
+        "step2Title": "2단계 인증을 사용 중인가요?",
+        "step2Body": "Sicherheit(보안)에서 애플리케이션 전용 비밀번호를 만드세요. 한 번만 표시됩니다. 2단계 인증이 꺼져 있으면 평소 쓰는 {provider} 비밀번호를 사용하세요.",
+        "step3Title": "아래에 붙여넣으세요.",
+        "missingTitle": "잘 되다가 멈췄나요?",
+        "missingBody": "{provider}에서 IMAP이 다시 꺼질 수 있습니다. 1단계를 확인하세요."
+      },
+      "microsoft": {
+        "step1Title": "Microsoft로 연결을 누르고 Microsoft 페이지에서 로그인하세요.",
+        "step2Title": "권한 화면에서 동의하세요.",
+        "note": "여기서는 비밀번호가 필요 없습니다. Microsoft의 자체 페이지에서 로그인합니다.",
+        "connect": "Microsoft로 연결",
+        "adminTitle": "회사 또는 학교 계정인가요?",
+        "adminBody": "많은 조직에서는 관리자가 새 앱을 승인해야 로그인할 수 있습니다. Microsoft에서 관리자 승인을 요구하면 관리자에게 이 링크를 보내세요. 관리자에게 MCPEmails 계정은 필요 없습니다.",
+        "adminLink": "관리자용 링크 받기",
+        "adminCopy": "링크 복사",
+        "adminCopied": "복사됨",
+        "adminError": "링크를 만들지 못했습니다. 다시 시도하세요."
+      },
+      "proton": {
+        "title": "Proton Mail에는 Proton Bridge가 필요합니다",
+        "body": "Proton Mail은 사용자 컴퓨터에서 실행되는 Proton Bridge를 통해서만 메일 앱과 연동됩니다. MCPEmails는 클라우드에서 실행되어 Proton Bridge에 접속할 수 없으므로 Proton 메일함은 연결할 수 없습니다."
+      },
+      "imap": {
+        "step1": "전체 이메일 주소와 메일함 자체의 비밀번호를 사용하세요. 호스팅이나 제어판 로그인 정보가 아닙니다.",
+        "step2": "메일함에 2단계 인증이 설정되어 있으면 이메일 서비스의 보안 설정에서 앱 비밀번호를 만들어 사용하세요.",
+        "appPasswordLink": "{provider} 앱 비밀번호 만들기",
+        "servers": "서버: {host}",
+        "manualLead": "메일 서버를 찾지 못했습니다. 이메일 서비스의 도움말 페이지에서 확인할 수 있습니다.",
+        "imapHost": "받는 메일 서버(IMAP)",
+        "smtpHost": "보내는 메일 서버(SMTP)",
+        "port": "포트",
+        "username": "로그인 이름(이메일 주소와 다른 경우)",
+        "advanced": "고급",
+        "noteTOnline": "T-Online은 여기서 Telekom Login 비밀번호가 아닌 Passwort für E-Mail-Programme만 받습니다. E-Mail Center의 Einstellungen, Passwörter 순서로 들어가 설정하세요.",
+        "noteYahooJapan": "Yahoo! JAPAN에는 앱 비밀번호가 없습니다. Yahoo! JAPAN 메일 설정에서 다른 메일 앱을 허용하고 IMAP과 SMTP를 켠 다음 Yahoo! JAPAN ID 비밀번호를 사용하세요."
+      },
+      "password": {
+        "labelApp": "앱 비밀번호",
+        "labelMailbox": "비밀번호",
+        "spaces": "공백이 있어도 됩니다.",
+        "show": "표시",
+        "hide": "숨기기",
+        "warnAccount": "일반 비밀번호로 보입니다. {provider}에는 16자리 글자로 된 앱 비밀번호가 필요합니다.",
+        "warnLength": "앱 비밀번호는 16자리 글자입니다. 전부 복사했는지 확인하세요.",
+        "warnNote": "그대로 시도해 볼 수는 있습니다.",
+        "yahooNotice": "일부 Yahoo 계정에서는 더 이상 앱 비밀번호를 만들 수 없습니다. 계정에 Generate app password 옵션이 없으면 아직 연결할 수 없습니다."
+      },
+      "trust": {
+        "appPassword": "앱 비밀번호로는 메일에만 접근할 수 있습니다. 암호화해 스톡홀름에 저장하며 언제든지 폐기할 수 있습니다.",
+        "mailboxPassword": "암호화해 스톡홀름에 저장합니다. 언제든지 연결을 해제할 수 있습니다."
+      },
+      "connect": "연결",
+      "progress": {
+        "title": "{address} 연결 중",
+        "server": "메일 서버 확인",
+        "signedIn": "로그인 완료",
+        "read": "메일함 읽기 완료"
+      },
+      "proof": {
+        "title": "연결 완료",
+        "count": "받은편지함에 {count, plural, one {메일 #통} other {메일 #통}}",
+        "newest": "최신 메일",
+        "noSubject": "(제목 없음)",
+        "private": "본인에게만 표시되며 메일함에서 실시간으로 읽어 옵니다.",
+        "ready": "메일함이 연결되어 사용할 준비가 되었습니다.",
+        "continue": "계속"
+      },
+      "fail": {
+        "reason": {
+          "imap_disabled": "이 메일함은 {provider}에서 IMAP 접근이 꺼져 있습니다. 켠 다음 다시 시도하세요.",
+          "app_password_required": "{provider}에는 일반 비밀번호가 아닌 앱 비밀번호가 필요합니다.",
+          "account_password_used": "평소 쓰는 {provider} 비밀번호로 보입니다. 앱 비밀번호를 사용하세요.",
+          "app_password_length": "앱 비밀번호가 일부만 입력된 것 같습니다. 16자리 글자여야 합니다.",
+          "provider_refused_signin": "{provider}에서 비밀번호가 아니라 로그인 자체를 거부했습니다. 브라우저에서 {provider}에 로그인해 보안 확인을 마친 다음 다시 시도하세요.",
+          "login_username_required": "이 서버는 이메일 주소가 아닌 로그인 이름을 요구합니다. 이메일 서비스 설정에서 확인해 고급에 입력하세요.",
+          "password_rejected": "{provider}에서 비밀번호를 받아들이지 않았습니다. 확인한 뒤 다시 붙여넣으세요."
+        },
+        "network": "MCPEmails에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요.",
+        "limit": "이 워크스페이스는 요금제에 포함된 메일함을 이미 모두 사용하고 있습니다.",
+        "sessionExpired": "로그아웃되었습니다. 다시 로그인한 뒤 이 페이지로 돌아오세요.",
+        "notAllowed": "워크스페이스 소유자와 관리자만 메일함을 연결할 수 있습니다.",
+        "alreadyConnected": "이 메일함은 이미 이 워크스페이스에 연결되어 있습니다.",
+        "useMicrosoft": "Microsoft 메일함입니다. 비밀번호가 아닌 Microsoft 로그인으로 연결합니다.",
+        "smtpRejected": "읽기는 되지만 서버에서 발송용 로그인을 거부했습니다.",
+        "blocked": "메일 서버에서 연결을 거부했습니다. 일부 이메일 서비스는 클라우드 서버를 차단합니다.",
+        "hostNotFound": "해당 메일 서버를 찾지 못했습니다. 서버 이름을 확인하세요.",
+        "unreachable": "메일 서버가 응답하지 않았습니다. 서버 이름과 포트를 확인하세요.",
+        "tls": "메일 서버와의 보안 연결에 실패했습니다. 다른 포트로 시도하세요.",
+        "hostRefused": "해당 서버 이름 또는 포트로는 연결할 수 없습니다. 서버 설정을 확인하세요.",
+        "saveFailed": "로그인은 됐지만 저장에 실패했습니다. 잠시 후 다시 시도하세요.",
+        "generic": "연결하지 못했습니다. 다시 시도하거나 다른 메일함을 연결하세요.",
+        "link": {
+          "twoStep": "2단계 인증 열기",
+          "appPasswords": "{provider} 앱 비밀번호 페이지 열기",
+          "imapSetting": "{provider}에서 IMAP 켜는 방법",
+          "providerHelp": "{provider} 도움말 페이지",
+          "adminGuide": "관리자용 Google 안내"
+        },
+        "kept": "주소는 그대로 남아 있어 붙여넣기 한 번으로 다시 시도할 수 있습니다.",
+        "readOnly": "읽기 전용으로 연결",
+        "readOnlyNote": "AI가 읽고 검색할 수는 있지만 보낼 수는 없습니다.",
+        "different": "다른 메일함 연결",
+        "support": "고객 지원에 이 오류 보내기",
+        "supportNote": "오류 내용과 이메일 서비스 정보만 전달되며 비밀번호는 전달되지 않습니다.",
+        "signIn": "다시 로그인",
+        "seePlans": "요금제 보기"
+      },
+      "outlookError": {
+        "admin_consent_required": "로그인하려면 소속 조직의 관리자가 먼저 MCPEmails를 승인해야 합니다. 관리자에게 아래 링크를 보내세요.",
+        "outlook_cancelled": "Microsoft 페이지에서 취소했습니다. Microsoft로 연결을 눌러 다시 시도하세요.",
+        "generic": "Microsoft 로그인이 완료되지 않았습니다. 다시 시도하세요."
+      },
+      "emailPlaceholder": "you@example.com"
+    },
+    "add_to_ai": {
+      "title": "{client}에 MCPEmails 추가",
+      "lead": "{client} 연결이 확인되면 자동으로 다음 단계로 넘어갑니다.",
+      "urlLabel": "MCPEmails 서버 URL",
+      "linkAfter": "{client}에서 확인한 다음 MCPEmails에 로그인하세요.",
+      "claudeAfter": "Claude에서 Continue, Add, Connect를 차례로 클릭하세요.",
+      "commandAfter": "그런 다음 {client} 앱을 실행하고, 요청이 나오면 MCPEmails에 로그인하세요.",
+      "configLead": "{file}에 아래 내용을 추가한 다음 {client} 앱을 다시 불러오고, 요청이 나오면 MCPEmails에 로그인하세요.",
+      "genericOauth": "{client}에서 HTTP 유형의 MCP 서버를 추가하고 아래 URL을 붙여넣은 다음, 요청이 나오면 MCPEmails에 로그인하세요.",
+      "manual": "직접 설정하기",
+      "continue": "추가했습니다",
+      "chatgpt": {
+        "step1": "ChatGPT 사이드바에서 Plugins를 열고 MCPEmails의 Any Mailbox를 검색하세요.",
+        "step2": "Install plugin을 클릭한 다음 Connect를 클릭하세요.",
+        "step3": "MCPEmails에 로그인하고 접근을 허용하세요.",
+        "step4": "채팅에서 @를 입력하고 Any Mailbox를 선택해 사용하세요.",
+        "note": "계정이나 워크스페이스에 Any Mailbox가 없나요? 대신 커스텀 MCP 서버를 추가하세요. chatgpt.com에서 Plugins를 열고 Add를 클릭한 뒤 Add custom MCP server를 선택하고, 위 URL을 Server URL에 붙여넣은 다음 OAuth를 선택하세요. OpenAI는 커스텀 MCP 서버를 Business와 Enterprise/Edu에 제공하며, Pro에서는 읽기 전용으로 제공합니다."
+      },
+      "key": {
+        "creating": "{client}용 API 키를 만드는 중",
+        "ready": "{client}용 API 키를 표준 접근 권한(읽기, 초안, 보내기)으로 만들었습니다. 한 번만 표시되니 지금 복사하세요.",
+        "failed": "API 키를 만들지 못했습니다. 대시보드의 API 키에서 직접 만드세요.",
+        "limit": "이 요금제에서는 API 키를 더 만들 수 없습니다. 대시보드에서 하나를 제거한 뒤 이 페이지를 새로 고치세요.",
+        "retry": "다시 시도",
+        "header": "헤더",
+        "label": "API 키"
+      },
+      "cline": {
+        "step1": "Cline에서 MCP Servers를 열고 Remote Servers 탭으로 이동하세요.",
+        "step2": "이름을 MCPEmails로 지정하고 URL을 붙여넣은 다음 Transport Type을 Streamable HTTP로 설정하세요.",
+        "step3": "아래 헤더를 추가하고 Add Server를 클릭하세요."
+      },
+      "jetbrains": {
+        "step1": "Settings, Tools, AI Assistant, Model Context Protocol (MCP) 순서로 여세요.",
+        "step2": "Add를 클릭하고 Streamable HTTP를 선택한 다음 URL을 붙여넣으세요.",
+        "step3": "아래 헤더를 추가하고 저장하세요."
+      },
+      "curl": "이 키로 서버를 호출하세요. 다음 단계에서 처음 보낼 요청을 안내합니다.",
+      "phone": {
+        "claudeTitle": "휴대폰에서는 브라우저에서 추가하세요",
+        "claudeBody": "이 링크를 복사해 Safari나 Chrome에 붙여넣으세요. 링크를 탭하면 커넥터를 추가할 수 없는 Claude 앱이 열릴 수 있습니다. 한 번 추가하면 MCPEmails는 앱에서도 작동합니다.",
+        "copyLink": "링크 복사",
+        "otherBody": "{client} 설정은 컴퓨터에서 진행합니다. 컴퓨터에서 열 수 있도록 이 단계를 이메일로 보내 드릴 수 있습니다.",
+        "showHere": "그래도 여기서 단계 보기"
+      }
+    },
+    "first_prompt": {
+      "title": "{client}에서 사용해 보기",
+      "lead": "새 채팅에 붙여넣으세요.",
+      "leadCode": "{client}에 붙여넣으세요.",
+      "leadApi": "첫 요청을 보내 보세요:",
+      "open": "{client} 열기"
+    },
+    "wait": {
+      "title": "{client} 응답 대기 중"
+    },
+    "it_works": {
+      "title": "잘 작동합니다",
+      "success": {
+        "read": "방금 {client}에서 메일함을 읽었습니다.",
+        "search": "방금 {client}에서 메일함을 검색했습니다.",
+        "draft": "방금 {client}에서 메일함에 초안을 저장했습니다.",
+        "organize": "방금 {client}에서 메일함을 정리했습니다.",
+        "generic": "방금 {client}에서 메일함을 사용했습니다.",
+        "connected": "{client} 앱이 메일함에 연결되었습니다."
+      },
+      "finish": "완료",
+      "secondInbox": {
+        "title": "다른 메일함도 연결하기",
+        "lead": "대부분의 사용자가 두 번째 메일함도 연결해 업무용과 개인용을 한 채팅에서 함께 씁니다.",
+        "cta": "다른 메일함 연결",
+        "paidNote": "Free에는 메일함 1개가 포함됩니다. 다음 메일함을 연결하면 요금제 선택 화면이 열리며, 바로 옆에 Free로 계속하기가 있습니다."
+      }
+    }
+  },
+  "nav": {
+    "continue": "계속",
+    "back": "뒤로",
+    "done": "완료"
+  },
+  "placeholder": "이 단계는 아직 준비 중입니다.",
+  "actions": {
+    "copy": "복사",
+    "copied": "복사됨",
+    "emailMe": "이 링크를 이메일로 받기",
+    "emailSent": "{email} 주소로 보냈습니다.",
+    "emailFailed": "이메일을 보내지 못했습니다. 잠시 후 다시 시도하세요."
+  },
+  "ladder": {
+    "waiting": "{client} 응답 대기 중",
+    "connected": "{client} 연결됨",
+    "ask": "무엇이든 물어보세요",
+    "works": "잘 작동합니다",
+    "listening": "{client} 요청을 기다리는 중",
+    "stopped": "대기를 멈췄습니다. 프롬프트를 사용해 본 뒤 이 페이지를 새로 고치세요."
+  },
+  "help": {
+    "noHandshake": {
+      "title": "{client} 연결이 아직 확인되지 않았습니다",
+      "claude": "claude.ai를 새로 고치고 새 채팅을 시작하세요. Claude Desktop에서는 앱을 완전히 종료한 뒤 다시 여세요.",
+      "chatgpt": "ChatGPT에서 새 채팅을 열고 @를 입력한 다음 Any Mailbox를 선택하세요(커스텀 MCP 서버로 추가했다면 MCPEmails).",
+      "editor": "{client} 창을 다시 불러오고 MCP 목록에 MCPEmails가 연결된 상태로 표시되는지 확인하세요. 그렇지 않으면 URL을 다시 붙여넣으세요.",
+      "cli": "{client} 앱을 종료하고 다시 시작한 다음 MCPEmails가 목록에 있고 연결되어 있는지 확인하세요.",
+      "api": "요청을 다시 보내고 Authorization 헤더에 키가 들어 있는지 확인하세요."
+    },
+    "noCall": {
+      "title": "{client} 연결은 됐지만 아직 MCPEmails를 사용하지 않았습니다",
+      "claude": "이 채팅에서 MCPEmails를 켜거나(+ 메뉴의 Connectors) 새 채팅을 시작한 다음 프롬프트를 다시 붙여넣으세요.",
+      "chatgpt": "채팅에서 @를 입력하고 Any Mailbox를 선택한 다음(커스텀 MCP 서버라면 MCPEmails) 프롬프트를 다시 붙여넣으세요.",
+      "other": "새 채팅을 시작하고 프롬프트를 다시 붙여넣으세요. 프롬프트에 MCPEmails가 명시되어 있어 {client}에서 이를 사용합니다."
+    },
+    "reconnect": {
+      "title": "여전히 반응이 없나요?",
+      "body": "{client}에서 MCPEmails를 제거하고 다시 추가한 다음 새 채팅을 시작하세요.",
+      "docs": "{client} 설정 가이드",
+      "back": "설정 단계 다시 보기",
+      "email": "단계를 이메일로 받기"
+    }
+  },
+  "failure": {
+    "auth": "이메일 서비스에서 메일함 비밀번호를 거부했습니다. 대시보드에서 메일함을 다시 연결하세요.",
+    "timeout": "메일 서버의 응답이 너무 오래 걸렸습니다. 기간을 더 짧게 잡아 다시 요청하세요.",
+    "provider": "이메일 서비스에서 오류를 반환했습니다. 잠시 후 다시 시도하세요.",
+    "scope": "{client}에 부여한 접근 권한으로는 할 수 없는 작업입니다. 다른 작업을 요청하거나 더 넓은 권한으로 다시 연결하세요.",
+    "inbox": "{client}에서 연결된 메일함을 찾지 못했습니다. 대시보드에서 메일함을 확인하세요.",
+    "params": "{client}에서 MCPEmails가 해석할 수 없는 요청을 보냈습니다. 보통은 자동으로 다시 시도합니다.",
+    "generic": "{client}의 마지막 요청이 실패했습니다. 다시 요청하세요."
+  },
+  "prompts": {
+    "replyRadar": {
+      "chat": "MCPEmails를 사용해서 최근 2일간 받은편지함을 살펴보고, 오늘 내가 답장해야 하는 이메일을 알려 줘. 한 줄씩, 누가 무엇을 언제까지 원하는지 적어 줘. 보내기, 초안 작성, 이동, 삭제는 하지 마.",
+      "code": "MCPEmails 도구를 사용해서 최근 2일간 받은편지함을 살펴보고, 오늘 내가 답장해야 하는 이메일을 알려 줘. 한 줄씩, 누가 무엇을 언제까지 원하는지 적어 줘. 보내기, 초안 작성, 이동, 삭제는 하지 마."
+    },
+    "draftReplies": {
+      "drafts": "그 목록에서 답장이 가장 급한 이메일 3통을 골라, 평소 내 말투로 각각 답장 초안을 써서 임시보관함에 저장해 줘. 아무것도 보내지는 마.",
+      "readOnly": "그 목록에서 답장이 가장 급한 이메일 3통을 골라, 각각에 대한 짧은 답장을 여기 채팅에 써 줘. 아무것도 보내거나 저장하지 마."
+    },
+    "morningBrief": {
+      "chat": "MCPEmails를 사용해서 모닝 브리핑을 해 줘. 어제 이후 들어온 메일, 오늘 답장해야 하는 메일, 이번 주에 마감이 있는 메일을 알려 줘. 10줄 이내로 정리하고, 아무것도 변경하지 마.",
+      "code": "MCPEmails 도구를 사용해서 모닝 브리핑을 해 줘. 어제 이후 들어온 메일, 오늘 답장해야 하는 메일, 이번 주에 마감이 있는 메일을 알려 줘. 10줄 이내로 정리하고, 아무것도 변경하지 마."
+    }
+  },
+  "emails": {
+    "setupLink": {
+      "subject": "MCPEmails 설정 링크",
+      "intro": "컴퓨터에서 이 링크를 열어 {client}에 MCPEmails를 추가하세요:"
+    },
+    "helpSteps": {
+      "subject": "{client}에 MCPEmails 연결하는 방법",
+      "intro": "{client}에서 MCPEmails를 사용하는 방법은 다음과 같습니다:",
+      "prompt": "그런 다음 새 채팅에 이 프롬프트를 붙여넣으세요:",
+      "guide": "설정 가이드:",
+      "resume": "하던 곳에서 이어서 진행하기:"
+    },
+    "morning": {
+      "subject": "모닝 브리핑 프롬프트",
+      "intro": "좋은 아침입니다. 이 프롬프트를 {client}에 붙여넣으면 모닝 브리핑을 받을 수 있습니다:"
+    },
+    "footer": "MCPEmails를 설정하는 중에 요청하신 이메일입니다. 한 번만 발송됩니다."
+  },
+  "chatReturn": {
+    "title": "연결되었습니다. {client}(으)로 돌아가 다시 요청하세요.",
+    "lead": "메일함이 준비되었습니다. {client}에 같은 질문을 다시 하거나 이렇게 시작해 보세요:",
+    "prompt": "최근 24시간 동안 받은편지함을 살펴보고, 내가 답장해야 하는 이메일을 알려 줘.",
+    "copy": "프롬프트 복사",
+    "copied": "복사됨",
+    "open": "{client} 열기",
+    "yourApp": "사용 중인 AI 앱",
+    "dashboard": "대시보드로 이동"
+  }
+}

@@ -1,0 +1,286 @@
+{
+  "meta": {
+    "title": "도움말 및 고객 지원",
+    "description": "연결, 클라이언트, 결제에 관해 가장 자주 묻는 질문의 답변과 MCPEmails를 만드는 사람들에게 직접 문의할 수 있는 양식을 제공합니다."
+  },
+  "hero": {
+    "eyebrow": "도움말",
+    "title": "무엇을 도와드릴까요?",
+    "lead": "가이드를 검색하거나, 아래 주제를 열어 보거나, 문의를 남겨 주세요."
+  },
+  "search": {
+    "label": "도움말 검색",
+    "placeholder": "질문이나 단어를 입력하세요",
+    "empty": "검색 결과가 없습니다.",
+    "emptyLink": "아래에서 문의하기",
+    "kinds": {
+      "provider": "메일 서비스",
+      "client": "클라이언트",
+      "docs": "문서",
+      "faq": "FAQ",
+      "article": "도움말"
+    }
+  },
+  "nav": {
+    "label": "도움말 주제",
+    "contact": "문의하기"
+  },
+  "feedback": {
+    "question": "도움이 되었나요?",
+    "yes": "예",
+    "no": "아니요",
+    "thanks": "알려 주셔서 감사합니다.",
+    "thanksNo": "감사합니다. 부족했던 점을 알려 주시면 보완하겠습니다.",
+    "contactLink": "문의하기",
+    "change": "답변 변경"
+  },
+  "hints": {
+    "provider": "{category} · {domain}",
+    "providerNoDomain": "{category}",
+    "clientOauth": "설정 가이드 · OAuth 로그인, API 키 불필요",
+    "clientKey": "설정 가이드 · 권한이 제한된 API 키",
+    "docs": "문서",
+    "docsProviders": "모든 메일 서비스의 설정과 지원 현황",
+    "docsClients": "모든 MCP 클라이언트의 설정 가이드",
+    "faq": "요금 FAQ"
+  },
+  "providerCategories": {
+    "generic": "모든 IMAP 메일함",
+    "consumer": "웹메일",
+    "privacy": "프라이버시 중심 메일",
+    "business": "업무용 메일",
+    "hosting": "웹 호스팅 메일",
+    "cpanel": "cPanel·공유 호스팅",
+    "selfhost": "자체 메일 서버",
+    "isp": "ISP 메일",
+    "regional": "지역 메일",
+    "blocked": "제한적이거나 지원되지 않음"
+  },
+  "articlesHeading": "자주 찾는 해결 방법",
+  "articlesLead": "가장 많이 문의하시는 문제와 그 해결 방법입니다.",
+  "articles": [
+    {
+      "id": "imap-password-rejected",
+      "title": "메일 서버가 비밀번호를 거부합니다",
+      "summary": "대부분 비밀번호나 사용자 이름이 잘못된 경우입니다. 메일함 자체의 로그인 정보를 사용하세요.",
+      "keywords": "이메일 비밀번호 오류 비밀번호 거부 로그인 실패 인증 실패 사용자 이름",
+      "steps": [
+        "호스팅이나 제어판 로그인 정보가 아니라 메일함 비밀번호를 사용하세요.",
+        "사용자 이름에는 이메일 주소 전체를 입력하세요.",
+        "메일함에 2단계 인증이 켜져 있으면 앱 비밀번호를 사용하세요.",
+        "호스팅 업체의 이메일 계정 목록 화면에서 비밀번호를 재설정하세요(cPanel: Email Accounts).",
+        "서버 이름이 메일 서비스별 가이드와 일치하는지 확인하세요."
+      ],
+      "links": [
+        {
+          "label": "일반 IMAP 가이드",
+          "href": "/connect/imap"
+        },
+        {
+          "label": "메일 서비스 호환성",
+          "href": "/docs/providers"
+        }
+      ]
+    },
+    {
+      "id": "app-password-required",
+      "title": "앱 비밀번호가 필요합니다(Yahoo, iCloud, Gmail, Zoho)",
+      "summary": "이 서비스들은 여기에서 일반 비밀번호를 받지 않습니다. 앱 비밀번호를 만들어 붙여 넣으세요.",
+      "keywords": "앱 비밀번호 앱 암호 애플리케이션 비밀번호 2단계 인증 이중 인증 로그인 실패",
+      "steps": [
+        "Yahoo: Account Security(계정 보안)에서 Generate app password를 선택하세요.",
+        "iCloud: account.apple.com에서 Sign-In and Security(로그인 및 보안), App-Specific Passwords(앱 암호) 순으로 여세요.",
+        "Gmail: 2-Step Verification(2단계 인증)을 켠 다음 myaccount.google.com/apppasswords로 이동하세요.",
+        "Zoho: 애플리케이션 전용 비밀번호를 만들고 Zoho Mail 설정에서 IMAP을 켜세요.",
+        "표시된 그대로 붙여 넣으세요. 공백은 무시됩니다."
+      ],
+      "links": [
+        {
+          "label": "Yahoo Mail 가이드",
+          "href": "/connect/yahoo"
+        },
+        {
+          "label": "iCloud Mail 가이드",
+          "href": "/connect/icloud"
+        },
+        {
+          "label": "Gmail 가이드",
+          "href": "/connect/gmail"
+        },
+        {
+          "label": "Zoho Mail 가이드",
+          "href": "/connect/zoho"
+        }
+      ]
+    },
+    {
+      "id": "yandex-imap-disabled",
+      "title": "Yandex: IMAP 접근이 꺼져 있습니다",
+      "summary": "Yandex는 IMAP을 켜기 전까지 메일 앱을 거부합니다. 비밀번호가 틀린 것처럼 보입니다.",
+      "keywords": "얀덱스 imap 사용 안 함 꺼짐 앱 비밀번호 메일 클라이언트 로그인 실패",
+      "steps": [
+        "Yandex Mail에서 Settings(설정), Mail clients 순으로 여세요.",
+        "IMAP 접근과 함께 앱 비밀번호 및 OAuth 토큰 사용을 켜세요.",
+        "id.yandex.com에서 Mail 유형의 앱 비밀번호를 만드세요.",
+        "이메일 주소 전체와 그 앱 비밀번호로 연결하세요."
+      ],
+      "links": [
+        {
+          "label": "Yandex Mail 가이드",
+          "href": "/connect/yandex"
+        }
+      ]
+    },
+    {
+      "id": "assistant-sees-nothing",
+      "title": "연결했는데 어시스턴트에 메일이 보이지 않습니다",
+      "summary": "메일함은 연결되어 있는데 어시스턴트가 이메일 도구가 없다고 하거나 아무것도 찾지 못합니다.",
+      "keywords": "도구 없음 메일 안 보임 빈 결과 커넥터 작동 안 함 연결 안 됨 플러그인 권한",
+      "steps": [
+        "대시보드에서 메일함을 열어 해당 메일함이 오류 없이 표시되는지 확인하세요. 오류가 표시되면 다시 연결하세요.",
+        "커넥터를 추가한 뒤에는 새 채팅을 시작하세요. Claude에서는 +와 Connectors(커넥터)에서 MCPEmails가 켜져 있는지 확인하세요. ChatGPT에서는 @를 입력해 Any Mailbox(커스텀 MCP 서버라면 MCPEmails)를 선택하고, 후속 질문에 메일이 필요하면 다시 @로 지정하세요.",
+        "메일함이 있는 바로 그 MCPEmails 계정으로 커넥터를 승인하세요.",
+        "어시스턴트에는 커넥터나 API 키에 허용된 권한의 도구만 보입니다. 선택하지 않은 권한이 있다면 커넥터를 제거하고 다시 추가하세요.",
+        "먼저 어시스턴트에게 메일함 목록을 보여 달라고 요청하세요. 메일은 어시스턴트가 요청할 때 가져오므로 저절로 도착하지 않습니다."
+      ],
+      "links": [
+        {
+          "label": "클라이언트 설정 가이드",
+          "href": "/docs/clients"
+        },
+        {
+          "label": "오류 코드",
+          "href": "/docs#errors"
+        }
+      ]
+    },
+    {
+      "id": "usage-limit-reached",
+      "title": "사용량 한도에 도달했습니다",
+      "summary": "Free에는 월 150회의 이메일 작업이 포함됩니다. 그 이후의 작업은 다음 달 1일(UTC)까지 대기합니다.",
+      "keywords": "사용량 한도 제한 초과 무료 요금제 이메일 작업 거부 초기화 재설정 할당량 150",
+      "steps": [
+        "대시보드의 사용량에서 지금까지 사용한 작업 수를 확인하세요.",
+        "메일함 목록 조회와 대시보드에서 하는 작업은 집계되지 않으며, 가입 후 첫 3일 동안은 아무것도 집계되지 않습니다.",
+        "다시 시도해도 해결되지 않습니다. 사용량은 다음 달 1일(UTC)에 초기화되고, 일시 중지된 자동화는 자동으로 다시 실행됩니다.",
+        "Personal, Pro, Business는 공정 사용 범위 안에서 이메일 작업이 무제한입니다."
+      ],
+      "links": [
+        {
+          "label": "요금 FAQ",
+          "href": "/pricing#faq"
+        },
+        {
+          "label": "요청 한도",
+          "href": "/docs#rate-limits"
+        }
+      ]
+    },
+    {
+      "id": "change-or-cancel-plan",
+      "title": "요금제 변경 또는 해지",
+      "summary": "설정의 결제 및 요금제에서 언제든지 변경하거나 해지할 수 있습니다.",
+      "keywords": "요금제 변경 업그레이드 다운그레이드 해지 구독 취소 결제 청구서 영수증",
+      "steps": [
+        "설정을 열고 결제 및 요금제로 이동하세요.",
+        "결제 관리를 선택하면 해지, 카드 변경, 청구서 확인을 할 수 있습니다.",
+        "해지하면 갱신이 중단됩니다. 요금제는 결제 기간이 끝날 때까지 유지됩니다.",
+        "예상하지 못한 첫 결제가 있었나요? 14일 이내에 문의하시면 전액 환불해 드립니다."
+      ],
+      "links": [
+        {
+          "label": "대시보드 설정",
+          "href": "/dashboard/settings"
+        },
+        {
+          "label": "요금제 및 요금",
+          "href": "/pricing"
+        }
+      ]
+    },
+    {
+      "id": "disconnect-or-delete",
+      "title": "메일함 연결 해제 또는 계정 삭제",
+      "summary": "대시보드에서 메일함 하나, 워크스페이스 하나 또는 계정 전체를 삭제할 수 있습니다.",
+      "keywords": "연결 해제 메일함 제거 삭제 계정 삭제 탈퇴 워크스페이스 삭제 위험 구역",
+      "steps": [
+        "메일함: 메일함에서 해당 메일함을 클릭하고 연결 해제를 선택하세요. 저장된 인증 정보가 삭제됩니다.",
+        "워크스페이스: 설정의 워크스페이스에서 워크스페이스 삭제를 선택하세요.",
+        "계정: 설정의 위험 구역에서 계정 삭제를 선택하세요. 이 작업은 되돌릴 수 없습니다.",
+        "어느 경우든 삭제되는 메일함에서 발송 대기 중이던 예약 메일은 취소됩니다. 계정을 삭제하면 Google 로그인으로 연결한 Gmail 메일함에 대한 MCPEmails의 접근 권한을 종료하도록 Google에 요청하고, 확인 이메일을 보내 드립니다.",
+        "계정을 삭제하면 유료 요금제가 즉시 해지됩니다. 사용하지 않은 기간은 자동으로 환불되지 않으므로, 첫 결제 후 14일 이내라면 문의해 주세요. 결제한 기간을 모두 사용하려면 먼저 해지하고 나중에 삭제하세요."
+      ],
+      "links": [
+        {
+          "label": "대시보드 메일함",
+          "href": "/dashboard/inboxes"
+        },
+        {
+          "label": "대시보드 설정",
+          "href": "/dashboard/settings"
+        }
+      ]
+    }
+  ],
+  "contact": {
+    "heading": "문의하기",
+    "lead": "영업일 기준 하루 안에 이메일로 답변드립니다.",
+    "emailLine": "{email}로 이메일을 보내거나 여기에서 메시지를 남겨 주세요.",
+    "openForm": "메시지 작성"
+  },
+  "categories": {
+    "connect": "메일함 연결",
+    "client": "AI 클라이언트 설정",
+    "billing": "결제 및 요금제",
+    "bug": "오류 신고",
+    "feature": "기능 요청",
+    "other": "기타"
+  },
+  "form": {
+    "category": "주제",
+    "subject": "제목",
+    "message": "메시지",
+    "email": "이메일 주소",
+    "emailSignedIn": "답변받을 주소",
+    "submit": "메시지 보내기",
+    "sending": "보내는 중…",
+    "subjectConnect": "{provider} 연결 문제",
+    "aboutProvider": "관련 서비스: {provider}"
+  },
+  "attach": {
+    "summary": "메시지에 함께 첨부되는 정보",
+    "intro": "여러 번 되묻지 않고 도와드릴 수 있도록 다음 정보가 메시지와 함께 전송됩니다.",
+    "workspace": "워크스페이스",
+    "plan": "요금제",
+    "mailboxes": "메일함",
+    "noMailboxes": "연결된 메일함 없음",
+    "lastError": "마지막 오류: {code}",
+    "from": "문의를 연 위치",
+    "provider": "메일 서비스",
+    "code": "오류 코드",
+    "never": "비밀번호, 토큰, 메일 내용은 절대 첨부되지 않습니다.",
+    "healthConnected": "연결됨",
+    "healthPending": "대기 중",
+    "healthNeedsReconnect": "다시 연결 필요",
+    "healthUnavailable": "사용할 수 없음"
+  },
+  "errors": {
+    "invalid_json": "양식을 보내는 중 문제가 발생했습니다. 페이지를 새로 고친 뒤 다시 시도하세요.",
+    "invalid_email": "답변을 받을 수 있도록 올바른 이메일 주소를 입력하세요.",
+    "invalid_category": "주제를 선택하세요.",
+    "subject_required": "제목을 입력하세요.",
+    "subject_too_long": "제목이 너무 깁니다. 150자 미만으로 줄여 주세요.",
+    "message_required": "메시지를 입력하세요.",
+    "message_too_long": "메시지가 너무 깁니다. 5,000자 미만으로 줄여 주세요.",
+    "invalid_form_token": "페이지를 너무 오래 열어 두었습니다. 새로 고친 뒤 다시 보내 주세요.",
+    "rate_limited": "짧은 시간에 너무 많은 메시지를 보냈습니다. 잠시 기다리거나 support@mcpemails.com으로 문의하세요.",
+    "server_error": "메시지를 저장하지 못했습니다. 다시 시도하거나 support@mcpemails.com으로 문의하세요.",
+    "not_found": "지금은 문의 양식을 사용할 수 없습니다. support@mcpemails.com으로 문의하세요.",
+    "network": "서버에 연결할 수 없습니다. 인터넷 연결을 확인한 뒤 다시 시도하세요.",
+    "unknown": "문제가 발생했습니다. 다시 시도하거나 support@mcpemails.com으로 문의하세요."
+  },
+  "success": {
+    "withRef": "감사합니다. 메시지를 잘 받았습니다. 접수 번호는 {ref}입니다. 이메일로 답변드리겠습니다.",
+    "noRef": "감사합니다. 메시지를 잘 받았습니다. 이메일로 답변드리겠습니다."
+  }
+}

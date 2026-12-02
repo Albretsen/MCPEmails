@@ -127,6 +127,18 @@ const COPY = {
     kinds: { added: 'Nuovo', improved: 'Migliorato', fixed: 'Corretto', changed: 'Modificato' },
     footnote: 'Manca qualcosa o qualcosa non funziona? Scrivi a',
   },
+  ko: {
+    meta: {
+      title: '변경 내역',
+      description:
+        'MCPEmails에 출시된 모든 변경 사항을 최신순으로 정리했습니다. 새 기능, 이메일 서비스별 수정, 결제 및 요금 변경을 적용된 날짜와 함께 확인하세요.',
+    },
+    eyebrow: '변경 내역',
+    title: '출시된 변경 사항',
+    lead: '사용자에게 보이는 모든 변경 사항을 최신순으로, 적용된 날짜와 함께 정리했습니다. 내부 작업은 포함하지 않습니다.',
+    kinds: { added: '신규', improved: '개선', fixed: '수정', changed: '변경' },
+    footnote: '빠진 내용이 있거나 문제가 있나요? 다음 주소로 알려 주세요:',
+  },
 };
 
 /** Chrome copy for a locale, falling back to English for anything unknown. */

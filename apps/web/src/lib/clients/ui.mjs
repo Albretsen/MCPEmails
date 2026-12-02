@@ -795,7 +795,94 @@ const IT = {
   },
 };
 
-const UI = { en: EN, nb: NB, es: ES, fr: FR, zh: ZH, de: DE, pt: PT, ja: JA, it: IT };
+const KO = {
+  hub: {
+    eyebrow: 'MCP 클라이언트',
+    title: '어떤 MCP 클라이언트에든 메일함 연결',
+    lead: '호스팅형 MCP 서버 하나, 설정 가이드 {count}개. 실제로 쓰는 클라이언트를 골라, 일반적인 템플릿이 아니라 그 클라이언트에 맞춰 쓴 단계를 따라 하세요.',
+    answer: 'MCPEmails는 이메일용 호스팅형 MCP 서버입니다. 메일함을 한 번 연결한 다음, 이미 쓰고 있는 클라이언트에 URL 하나만 붙여넣으면 됩니다. 여기 있는 클라이언트 {count}개 중 {oauth}개는 브라우저에서 OAuth 절차로 연결하므로 API 키가 전혀 필요 없고, 나머지는 권한이 제한된 API 키를 Authorization 헤더에 넣어 사용합니다.',
+    meta: {
+      title: 'Claude, ChatGPT 등 MCP 클라이언트 {count}개에 이메일 연결',
+      description: 'MCPEmails MCP 서버의 클라이언트별 설정 가이드: 실제 메일함을 Claude, Claude Code, Cursor, VS Code, ChatGPT, Windsurf, Zed, n8n 등에 연결하세요.',
+    },
+    genericTitle: '사용하는 클라이언트가 목록에 없나요?',
+    genericSub: 'Streamable HTTP MCP를 지원하는 클라이언트라면 모두 사용할 수 있습니다. 엔드포인트, 핸드셰이크, 도구 목록은 문서에 있습니다.',
+    genericCta: '문서 보기',
+    breadcrumb: 'MCP 클라이언트',
+    authOauth: 'OAuth',
+    authKey: 'API 키',
+  },
+  page: {
+    // The one-click install in the hero (install-links.mjs), on pages whose client has one.
+    install: {
+      after: 'MCPEmails가 입력된 상태로 {client}이(가) 열립니다. 확인한 다음, 이어서 열리는 브라우저 페이지에서 계정을 만들고 메일함을 선택하세요.',
+      command: '또는 터미널에서 다음 명령을 실행하세요',
+      copy: '복사',
+      copied: '복사됨',
+    },
+    breadcrumb: 'MCP 클라이언트',
+    ctaPrimary: '메일함 연결',
+    ctaSecondary: '문서 보기',
+    endpoint: {
+      title: '필요한 값은 이것 하나',
+      sub: '이 페이지의 모든 내용은 이 URL을 {client}에 넣는 방법입니다.',
+      colField: '항목',
+      colValue: '값',
+      fieldUrl: 'MCP 서버 URL',
+      fieldTransport: '전송 방식',
+      transport: 'Streamable HTTP (MCP 2025-06-18)',
+      fieldAuth: '인증',
+      authOauth: 'OAuth 2.1, PKCE를 사용하는 인증 코드 방식. API 키가 필요 없습니다.',
+      authKey: 'Authorization: Bearer, 대시보드에서 만든 권한이 제한된 API 키를 사용합니다.',
+    },
+    how: {
+      eyebrow: '설정',
+      title: '{client}을(를) 메일함에 연결하는 방법',
+      sub: '네 단계입니다. 처음 두 단계는 모든 클라이언트에서 같고, 나머지는 이 클라이언트에만 해당합니다.',
+    },
+    config: {
+      title: '구성',
+      terminal: 'terminal',
+      json: 'json',
+    },
+    gotchas: {
+      eyebrow: '시작하기 전에',
+      title: '{client}에서 자주 막히는 부분',
+    },
+    limits: {
+      title: '알아 두면 좋은 제한 사항',
+    },
+    faq: {
+      eyebrow: 'FAQ',
+      title: '{client} 이메일 연결, 자주 묻는 질문',
+    },
+    related: {
+      title: '다른 클라이언트 설정',
+      sub: '같은 메일함, 같은 URL. 클라이언트는 원하는 만큼 연결할 수 있습니다.',
+      link: '{client} 연결',
+      all: 'MCP 클라이언트 설정 가이드 전체 보기',
+    },
+    guideLink: {
+      intro: '원격 MCP 서버에 관한 {client} 공식 문서:',
+    },
+    postLink: {
+      intro: '처음부터 끝까지 따라 하는 안내가 필요하신가요?',
+      claude: 'Claude를 이메일에 연결하는 방법',
+      chatgpt: 'ChatGPT를 이메일에 연결하는 방법',
+      editors: 'Cursor, Cline, VS Code의 AI 에이전트를 위한 이메일',
+    },
+    providers: {
+      intro: '어떤 메일함부터 연결할지 고민되시나요?',
+      label: '이메일 서비스별 호환성 표 보기',
+    },
+    connect: {
+      intro: '특정 메일함을 연결하려고 하시나요?',
+      label: '이메일 서비스별 설정 가이드',
+    },
+  },
+};
+
+const UI = { en: EN, nb: NB, es: ES, fr: FR, zh: ZH, de: DE, pt: PT, ja: JA, it: IT, ko: KO };
 
 export function clientUi(locale) {
   return UI[locale] ?? EN;

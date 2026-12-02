@@ -1,0 +1,390 @@
+{
+  "meta": {
+    "title": "AI 이메일 MCP 서버: Gmail·Outlook·IMAP",
+    "description": "Claude, ChatGPT, Cursor용 호스팅형 이메일 MCP 서버. Gmail, Outlook, IMAP 메일함을 여러 개 연결하고, 메일은 실시간으로 가져와 저장하지 않습니다."
+  },
+  "nav": {
+    "features": "기능",
+    "how": "작동 방식",
+    "pricing": "요금",
+    "docs": "문서",
+    "blog": "블로그",
+    "signIn": "로그인",
+    "dashboard": "대시보드",
+    "getStarted": "무료로 시작하기",
+    "selfHost": "셀프 호스팅",
+    "openMenu": "탐색 메뉴 열기",
+    "closeMenu": "탐색 메뉴 닫기",
+    "primaryNav": "기본 탐색",
+    "mobileNav": "모바일 탐색",
+    "menuDialog": "탐색 메뉴"
+  },
+  "hero": {
+    "eyebrow": "호스팅형 이메일 MCP 서버",
+    "titleLine1": "AI 에이전트에게",
+    "titleLine2": "맡기는",
+    "titleAccent": "내 메일함.",
+    "lead": "Gmail, Outlook, iCloud, Fastmail 또는 IMAP 메일함을 한 번만 연결하세요. MCP 엔드포인트 URL 하나를 Claude, Cursor, VS Code, ChatGPT, Windsurf, n8n, Make 등 원하는 MCP 클라이언트에 붙여넣으면 됩니다. OAuth를 지원하는 클라이언트는 API 키 설정 없이 클릭 한 번으로 연결됩니다. 에이전트는 메일을 실시간으로 읽고, 검색하고, 보내며, 읽은 메일은 저장하지 않습니다.",
+    "ctaPrimary": "메일함 연결하기",
+    "ctaSecondary": "문서 보기",
+    "metaFreeInbox": "메일함 1개 계속 무료",
+    "metaNoCard": "카드 등록 불필요",
+    "metaNeverStored": "메일은 실시간으로 가져옵니다",
+    "businessLine": "회사의 info@, sales@, invoices@를 관리하고 계신가요? <business>업무용 메일함을 에이전트 하나로 모으세요</business>.",
+    "pipe": {
+      "flow": "호출이 처리되는 과정",
+      "agent": "AI 에이전트",
+      "agentSub": "Claude · Cursor · VS Code · ChatGPT · 모든 MCP 클라이언트",
+      "serverSub": "/api/mcp 엔드포인트",
+      "provider": "사용 중인 이메일 서비스",
+      "providerSub": "Gmail · Outlook · iCloud · IMAP",
+      "logCalls": "에이전트 호출",
+      "logReturns": "메일함 ID 반환, 대시보드에서 복사해 올 필요 없음",
+      "logFetches": "MCPEmails가 이메일 서비스에서 실시간으로 가져옴",
+      "logResult": "메일 20개 반환",
+      "logNothing": "저장된 내용 없음",
+      "legendPipe": "MCPEmails(파이프)",
+      "legendLive": "실시간 요청",
+      "legendData": "내 데이터, 내 이메일 서비스"
+    }
+  },
+  "trusted": {
+    "label": "MCP를 지원하는 모든 에이전트와 클라이언트에서 작동합니다"
+  },
+  "whatIs": {
+    "title": "이메일 MCP 서버란?",
+    "p1": "이메일 MCP 서버는 AI 어시스턴트와 실제 메일함을 이어 주는 다리입니다. Model Context Protocol을 따르기 때문에 Claude, ChatGPT, Cursor를 비롯한 어떤 MCP 클라이언트든 엔드포인트 하나로 이메일을 읽고, 검색하고, 초안을 쓰고, 보낼 수 있습니다. 앱마다 따로 연동할 필요가 없습니다.",
+    "p2": "MCPEmails는 호스팅형 이메일 MCP 서버입니다. Gmail, Outlook과 Microsoft 365, iCloud, Fastmail은 물론 IMAP을 지원하는 모든 메일함에서 작동하며, 에이전트 하나가 여러 메일함을 동시에 다룰 수 있습니다. 메일은 호출할 때마다 이메일 서비스에서 실시간으로 가져오며 저희 서버에 저장하지 않습니다.",
+    "linkImap": "IMAP MCP 서버 설정하기",
+    "linkBusiness": "회사 메일함을 위한 이메일 MCP",
+    "linkProviders": "지원하는 이메일 서비스 전체 보기",
+    "guideClaude": "Claude에 이메일 연결하는 방법",
+    "guideChatgpt": "ChatGPT에 메일 연결하는 방법",
+    "guideImap": "Claude IMAP 커넥터 가이드"
+  },
+  "features": {
+    "eyebrow": "원칙",
+    "titleLine1": "이메일과 에이전트에 대해",
+    "titleLine2": "저희가 믿는 여섯 가지.",
+    "sub": "제품의 방향을 정한 결정들입니다. 이 중 하나라도 지켜지지 않는다면, 그것은 신고해 주셔야 할 버그입니다.",
+    "items": {
+      "0": {
+        "tag": "범위",
+        "h": "핵심에 집중한 도구 21개, 필요한 기능은 모두 있습니다",
+        "p": "매일 하는 일을 도구로 처리합니다. <code>inbox_list</code>, <code>email_read</code>(목록, 읽기, 검색), <code>email_compose</code>(보내기, 답장)를 기본으로 정리, 삭제, 폴더, 초안, 예약 발송, 연락처, 서명, 무인 자동화를 위한 전용 도구를 갖췄습니다. MCP 엔드포인트 URL을 claude.ai, Claude Desktop, Cursor 등 MCP를 지원하는 에이전트에 붙여넣으세요."
+      },
+      "1": {
+        "tag": "저장",
+        "h": "이메일은 실시간으로 가져오며 저장하지 않습니다",
+        "p": "모든 도구 호출은 Gmail API, Microsoft Graph, IMAP을 통해 이메일 서비스에 실시간으로 전달됩니다. 메일 본문, 제목, 첨부 파일은 에이전트에 전달된 뒤 즉시 폐기됩니다. 메일함마다 보관하는 것은 다음 호출에 필요한 암호화된 토큰 또는 앱 비밀번호 하나뿐입니다. 예외는 대기해야 하는 발신 메일입니다. 나중에 보내도록 예약한 메일이나 승인 대기 중인 발송은 암호화해 저장하며, 그 기록은 내역으로 남습니다."
+      },
+      "2": {
+        "tag": "발송",
+        "h": "모든 발송은 내가 통제합니다",
+        "p": "모든 메일은 내 주소로, 내가 쓰는 서비스에서 발송됩니다. Gmail, Outlook, Fastmail, 자체 SMTP 서버 모두 해당합니다. 이메일 서비스가 클라우드 주소의 연결을 거부하면 저희 릴레이를 거쳐 연결합니다. 릴레이는 처음부터 끝까지 TLS가 적용되는 단순한 터널이어서 메일이나 비밀번호를 볼 수 없습니다. 메일함별 승인을 켜면 보내기, 답장, 전달, 초안 발송, 예약 발송이 대시보드에서 검토를 기다립니다. 자동 재시도는 24시간 동안 같은 멱등성 키를 다시 쓸 수 있고, 다른 보낸 사람 주소는 해당 메일함에서 인증된 다른 발신 주소(Send As)일 때만 사용할 수 있습니다."
+      },
+      "3": {
+        "tag": "이메일 서비스",
+        "h": "Gmail, Outlook, iCloud, Fastmail, 그리고 모든 IMAP 메일함",
+        "p": "Gmail은 Google 앱 비밀번호와 IMAP으로, Outlook / Microsoft 365는 Microsoft 로그인(OAuth 2.0)으로 연결합니다(회사 또는 학교 계정은 IT 관리자가 앱을 한 번 승인해야 할 수 있습니다). Fastmail, iCloud, Yahoo, Zoho, Yandex는 앱 비밀번호로, 그 밖의 메일함은 범용 IMAP / SMTP 커넥터로 연결합니다. 모든 메일함은 버전이 표시된 호환성 프로필을 제공하므로, 에이전트는 어디서나 통하는 작업을 쓰면서 서비스마다 다르게 동작하거나 지원하지 않는 기능을 미리 알 수 있습니다."
+      },
+      "4": {
+        "tag": "접근 권한",
+        "h": "에이전트를 위한 OAuth 2.0, 클릭 한 번으로 폐기",
+        "p": "MCPEmails는 OAuth 2.1, DCR, PKCE를 갖춘 표준 MCP(streamable-http) 서버여서 특정 업체에 묶이지 않습니다. Claude, Cursor, VS Code, ChatGPT, Windsurf, n8n, Make, LibreChat, OpenWebUI 등 MCP를 지원하는 모든 클라이언트에서 작동합니다. OAuth 클라이언트는 인가 코드 + PKCE 방식으로 자동 연결되고, OAuth가 없는 클라이언트와 스크립트는 권한을 제한한 API 키로 접근합니다. 모든 연결은 대시보드에서 클릭 한 번으로 폐기할 수 있습니다."
+      },
+      "5": {
+        "tag": "보안",
+        "h": "인증 정보는 저장 시 암호화됩니다",
+        "p": "OAuth 토큰과 앱 비밀번호는 데이터베이스에 기록되기 전에 AES-256-GCM으로 암호화됩니다. 복호화는 필요한 요청을 처리할 때에만 저희 서버에서 이루어집니다. 암호화 키는 데이터베이스와 분리된 환경 시크릿으로 보관합니다."
+      }
+    }
+  },
+  "howItWorks": {
+    "eyebrow": "작동 방식",
+    "title": "사용자는 여러분, 저희는 파이프입니다",
+    "sub": "가입부터 에이전트가 메일을 읽고 보내기까지 세 단계면 됩니다.",
+    "steps": {
+      "0": {
+        "h": "메일함 연결",
+        "p": "로그인한 뒤 <b>메일함 연결</b>을 클릭하세요. Gmail, Outlook, iCloud, Fastmail 또는 IMAP 메일함을 선택하고 OAuth를 완료하거나 앱 비밀번호를 붙여넣습니다. 인증 정보는 암호화되며, 에이전트가 읽는 메일은 저장하지 않습니다."
+      },
+      "1": {
+        "h": "URL 붙여넣기: OAuth 또는 API 키",
+        "p": "OAuth 2.0을 지원하는 MCP 클라이언트(claude.ai, Claude Desktop, Cursor 등)에서는 <code>https://mcpemails.com/api/mcp</code>를 붙여넣고 Connect(연결)를 클릭한 다음 접근을 허용하세요. 키가 필요 없습니다. OAuth가 없는 클라이언트(Cline, JetBrains, 직접 만든 스크립트)는 대시보드에서 권한을 제한한 API 키를 발급해 사용하세요."
+      },
+      "2": {
+        "h": "에이전트가 메일함에서 일합니다",
+        "p": "에이전트가 <code>email_read()</code>, <code>email_compose()</code> 같은 도구를 호출합니다. MCPEmails는 이메일 서비스에서 실시간으로 가져와 결과를 돌려줍니다. 호출 사이에 캐시되는 것은 없습니다."
+      }
+    },
+    "tools": {
+      "0": "연결된 모든 메일함과 ID를 확인합니다. 가장 먼저 호출하세요. 대시보드에서 UUID를 복사해 올 필요가 없습니다.",
+      "1": "메일 읽기: 최근 메일 요약 목록, 메일 전문 가져오기, 최대 50개 일괄 읽기, 서비스 구분 없는 검색, 첨부 파일의 텍스트 추출, 원본 메일을 .eml로 저장.",
+      "2": "메일 정리: 이동, 복사, 삭제, 플래그, 보관을 한 개씩, 일괄로, 또는 검색 결과에서 바로 처리합니다. 오래 걸리는 일괄 작업은 진행 상태를 알려 주며 대시보드에서 취소할 수 있습니다.",
+      "3": "작성: 새 메일 보내기, 스레드 안에서 답장, 전달을 Gmail API, Microsoft Graph 또는 SMTP로 처리합니다. 메일함 승인을 켜 두면 발신 메일이 나가기 전에 대시보드에서 검토를 기다립니다.",
+      "4": "폴더(Gmail에서는 라벨) 관리: 만들기, 이름 바꾸기, 삭제, 그리고 이동할 위치로 지정. 이미 있는 폴더는 folder_list로 읽습니다.",
+      "5": "초안: 이메일 서비스에 저장되는 초안을 만들고, 수정하고, 보냅니다. 원래 대화에 검토용으로 남겨 둔 미발송 답장도 포함됩니다. 저장된 초안은 draft_list로 읽습니다.",
+      "6": "메일을 원하는 시각에 보내도록 예약하고, 나가기 전에 취소합니다. 대기 중인 예약은 schedule_list로 확인합니다.",
+      "7": "최근 메일을 실시간으로 살펴 이름이나 이메일 주소로 사람을 찾습니다. 저장되는 것은 없습니다."
+    }
+  },
+  "examples": {
+    "eyebrow": "실제 프롬프트",
+    "titleLine1": "말만 하세요.",
+    "titleLine2": "읽고, 쓰고, 정리합니다.",
+    "sub": "익혀야 할 대시보드가 없습니다. AI 어시스턴트에게 원하는 일을 평소 말투로 이야기하면 MCPEmails로 처리합니다.",
+    "items": [
+      {
+        "prompt": "sales@와 info@를 살펴보고 이번 주에 들어온 문의 중 아직 아무도 답하지 않은 것을 모두 정리해 주세요",
+        "outcome": "두 메일함에 미답변 문의가 7건 있습니다. 오래된 순으로 정리했고, 2건은 월요일부터 기다리고 있습니다."
+      },
+      {
+        "prompt": "3개월 동안 열어 보지 않은 뉴스레터는 모두 구독 해지해 주세요",
+        "outcome": "4월 이후 손대지 않은 뉴스레터 14개를 보관했습니다."
+      },
+      {
+        "prompt": "invoices@에 있는 이번 달 청구서를 회계사에게 전달해 주세요",
+        "outcome": "invoices@의 청구서 9건을 PDF 첨부와 함께 전달했습니다."
+      },
+      {
+        "prompt": "이번 달 영수증을 모두 영수증 폴더로 옮겨 주세요",
+        "outcome": "영수증 23건을 영수증/2026으로 옮겼습니다."
+      },
+      {
+        "prompt": "이 메일은 지금 말고 월요일 오전 8시에 보내 주세요",
+        "outcome": "월요일 오전 8:00로 예약했습니다. 그 전에는 발송되지 않습니다."
+      },
+      {
+        "prompt": "병원에서 제 예약에 대해 뭐라고 했나요?",
+        "outcome": "목요일 오후 2:15로 확정되었습니다."
+      }
+    ]
+  },
+  "quote": {
+    "text": "제 에이전트에게 메일함을 맡기고 싶었지만, 어떤 방법을 쓰든 제 이메일 사본을 제3자에게 넘겨야 했습니다. 그래서 제가 바라던 파이프를 직접 만들었습니다. 한 번만 연결하면 메일은 실시간으로 가져올 뿐 저장하지 않고, 어떤 에이전트든 클릭 한 번으로 끊을 수 있습니다. 제 메일함을 믿고 맡기는 제품입니다.",
+    "role": "MCPEmails 창업자"
+  },
+  "reviews": {
+    "eyebrow": "리뷰",
+    "titleLine1": "저희가 아니라",
+    "titleLine2": "고객이 직접 한 말.",
+    "sub": "자신의 메일함에서 MCPEmails를 쓰는 분들이 실명으로 남긴 실제 리뷰입니다.",
+    "ratingLabel": "5점 만점에 {rating}점",
+    "count": "{count, plural, one {리뷰 #개} other {리뷰 #개}}",
+    "via": "{source}에 남긴 리뷰",
+    "trackLabel": "고객 리뷰",
+    "prev": "이전 리뷰",
+    "next": "리뷰 더 보기",
+    "featuredLabel": "추천 고객 리뷰",
+    "readFull": "리뷰 전문 보기"
+  },
+  "pricing": {
+    "mostPopular": "가장 인기",
+    "eyebrow": "요금",
+    "title": "메일함 수로 정하는 요금, 유료 요금제는 사용량 과금 없음",
+    "sub": "Free는 메일함 1개를 연결하고 월 150회의 이메일 작업을 제공합니다. Personal은 3개를 연결합니다. Pro는 혼자 사업을 운영하는 분을 위해 최대 10개까지 연결합니다. Business는 메일함 10개가 포함되고 추가 메일함은 개당 월 $3이며, 팀 전체가 함께 쓸 수 있습니다.",
+    "perForever": "/계속 무료",
+    "perMonth": "/월",
+    "inclVat": "부가세 포함",
+    "tiers": {
+      "free": {
+        "name": "Free",
+        "desc": "메일함 하나를 연결해 에이전트에게 실제 메일함을 맡겨 보세요.",
+        "features": [
+          "연결 메일함 1개",
+          "읽기, 검색, 정리, 초안, 예약 발송, 보내기",
+          "발송 검토 및 승인 대기",
+          "사용량 분석",
+          "Gmail, Outlook, iCloud, Fastmail 및 모든 IMAP",
+          "API 키 무제한",
+          "도움말 센터 및 이메일 지원"
+        ],
+        "cta": "무료로 시작하기"
+      },
+      "personal": {
+        "name": "Personal",
+        "desc": "개인 또는 소규모 사업자를 위한 메일함 3개: 업무용, 개인용, 또는 회사의 첫 주소들.",
+        "features": [
+          "Free의 모든 기능",
+          "연결 메일함 3개",
+          "버스트 요청 한도 2배",
+          "우선 이메일 지원"
+        ],
+        "cta": "Personal 시작하기",
+        "ctaGrandfathered": "이미 메일함을 무제한으로 사용 중입니다"
+      },
+      "solo": {
+        "name": "Pro",
+        "tagline": "채팅에서 설정하면, 창을 닫아도 계속 실행됩니다.",
+        "desc": "혼자 사업을 운영하는 분을 위한 요금제: 재무, 영업, 고객 지원, 개인 메일까지 최대 10개 메일함을 에이전트 하나로.",
+        "features": [
+          "Personal의 모든 기능",
+          "연결 메일함 10개",
+          "버스트 요청 한도 5배",
+          "더 긴 분석 기록 보관",
+          "보낸 메일에 답이 없으면 알려 주는 후속 확인 리마인더",
+          "다시 알림: 메일이 받은편지함에서 사라졌다가 지정한 때에 돌아옵니다",
+          "매일 아침 받은편지함으로 도착하는 모닝 브리핑",
+          "연결된 모든 메일함 한 번에 검색",
+          "메일함별 AI 지침"
+        ],
+        "cta": "Pro 시작하기"
+      },
+      "business": {
+        "name": "Business",
+        "desc": "메일함이 많거나 여러 명이 함께 쓰는 회사를 위한 요금제: 메일함 10개 포함, 추가분은 개당 정액.",
+        "features": [
+          "Pro의 모든 기능",
+          "메일함 10개 포함, 추가 메일함은 개당 월 $3",
+          "추가 비용 없는 무제한 멤버, 멤버별 비공개 메일함",
+          "검토 대기 중인 발송을 관리자가 승인",
+          "구독 하나로 여러 워크스페이스, 회사 또는 고객사별로 하나씩"
+        ],
+        "cta": "Business 시작하기"
+      }
+    },
+    "footnote": "모든 요금제 공통: 에이전트가 읽는 메일은 실시간으로 가져오며 저장하지 않습니다. OAuth 토큰은 저장 시 암호화됩니다. 맞춤 구성이 필요하신가요? <contact>문의하기</contact>. <comparison>전체 기능 비교 보기 →</comparison>",
+    "businessLink": "회사 메일함을 관리하고 계신가요? <business>한 사람이 모든 메일함을 연결하는 방법 보기</business>."
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "자주 묻는 질문",
+    "sub": "첫 메일함을 연결하기 전에 알아 둘 모든 것.",
+    "items": [
+      {
+        "q": "MCPEmails는 IMAP MCP 서버인가요?",
+        "a": "네. Gmail과 Outlook 외에 범용 IMAP 및 SMTP 커넥터가 있어 IMAP 접속이 가능한 메일함이면 모두 연결됩니다. 자체 도메인, 호스팅 업체, 지역 통신사 메일 모두 가능합니다. 서버 정보와 앱 비밀번호를 한 번만 입력하면 에이전트가 IMAP으로 읽고 사용 중인 SMTP 서버로 보냅니다."
+      },
+      {
+        "q": "에이전트 하나로 여러 메일함을 동시에 다룰 수 있나요?",
+        "a": "네. 메일함을 같은 계정에 연결하면 에이전트가 엔드포인트 하나로 모든 메일함에 접근합니다. 연결된 메일함 목록을 확인하고, 요청마다 알맞은 메일함을 고르며, 한 대화 안에서 고객 지원 주소와 개인 주소를 오갈 수 있습니다. 연결할 수 있는 메일함 수는 요금제에 따라 다릅니다."
+      },
+      {
+        "q": "Claude나 ChatGPT에 이메일 MCP 커넥터를 추가하려면 어떻게 하나요?",
+        "a": "클라이언트 설정에서 커스텀 커넥터를 추가하고, 서버 URL에 https://mcpemails.com/api/mcp 를 붙여넣은 뒤 로그인을 승인하세요. OAuth를 지원하는 클라이언트는 API 키가 필요 없습니다. 같은 URL을 Cursor, VS Code 등 다른 MCP 클라이언트에서도 사용할 수 있습니다."
+      },
+      {
+        "q": "MCPEmails가 ChatGPT 플러그인 디렉터리에 있나요?",
+        "a": "네. Any Mailbox, by MCPEmails라는 이름으로 등록되어 있습니다: {listingUrl}. 해당 페이지에서 Install plugin(플러그인 설치)을 클릭하고 MCPEmails에 로그인한 다음 ChatGPT가 접근할 메일함을 선택하세요. 커스텀 MCP 서버와 같은 서버이므로 둘 중 하나만 있으면 됩니다."
+      },
+      {
+        "q": "분석 도구를 사용하나요?",
+        "a": "사이트와 설정 과정의 성능을 파악하기 위해 개인정보를 보호하는 쿠키 없는 제품 분석을 사용합니다. 이메일 내용, 주소, API 키, OAuth 토큰, MCP 요청 데이터는 절대 수집하지 않습니다."
+      },
+      {
+        "q": "어떤 AI 클라이언트에서 작동하나요?",
+        "a": "MCP를 지원하는 모든 클라이언트에서 작동합니다. MCPEmails는 OAuth 2.1, DCR, PKCE를 갖춘 표준 streamable-http MCP 서버여서 같은 메일함을 Claude, Cursor, VS Code, ChatGPT, Windsurf, n8n, Make, LibreChat 등에서 그대로 쓸 수 있습니다. 엔드포인트 URL 하나만 붙여넣으면 연결되며, 앱마다 다시 구축할 필요가 없습니다."
+      },
+      {
+        "q": "어떤 이메일 서비스를 연결할 수 있나요?",
+        "a": "Gmail과 Google Workspace는 Google 앱 비밀번호와 IMAP으로, Outlook과 Microsoft 365는 Microsoft 로그인으로 연결합니다(회사 또는 학교 계정은 IT 관리자가 앱을 한 번 승인해야 할 수 있습니다). Fastmail, iCloud, Yahoo, Zoho, Yandex는 앱 비밀번호로, 그 밖의 메일함은 범용 IMAP/SMTP 연결로 연결합니다. 메일함은 원하는 만큼 연결하고 용도별로 이름을 붙일 수 있습니다."
+      },
+      {
+        "q": "제 이메일이 어딘가에 저장되나요?",
+        "a": "아니요. 에이전트가 읽는 메일은 요청할 때마다 이메일 서비스에서 실시간으로 가져오며 저희 서버에 저장하지 않습니다. 예외는 대기해야 하는 발신 메일입니다. 나중에 보내도록 예약한 메일이나 승인 대기 중인 발송은 암호화해 저장합니다."
+      },
+      {
+        "q": "정말 무료인가요?",
+        "a": "네. Free 요금제는 카드 등록 없이 메일함 1개를 계속 무료로 연결하며, 에이전트가 그 안에서 읽기, 검색, 보내기, 답장, 예약 발송, 정리를 할 수 있습니다. Personal은 월 $9로 같은 에이전트에 두 번째와 세 번째 메일함을 추가하고, Pro는 월 $15로 최대 10개까지 지원하며, Business는 메일함이 더 많거나 다른 사람도 함께 써야 할 때를 위한 요금제입니다."
+      },
+      {
+        "q": "AI가 제 메일함에서 실제로 무엇을 할 수 있나요?",
+        "a": "메일을 읽고 검색하고, 실제 메일을 보내고 답장하고 전달하며, 나중에 보내도록 예약하고, 메일함을 정리합니다. 이동, 복사, 플래그, 보관, 삭제가 모두 가능합니다. 작업 중심의 도구 21개로, 에이전트가 초안만 쓰고 끝내지 않고 메일함 안에서 일을 마무리합니다."
+      },
+      {
+        "q": "메일함은 어떻게 연결하나요?",
+        "a": "무료 계정을 만들고 메일함을 연결하세요(Gmail은 Google 앱 비밀번호, Outlook은 Microsoft 로그인, 그 밖의 서비스는 앱 비밀번호 붙여넣기). 그런 다음 AI 클라이언트에 https://mcpemails.com/api/mcp 를 입력하고 접근을 허용하면 됩니다. 몇 분이면 에이전트가 메일함을 쓸 수 있습니다."
+      },
+      {
+        "q": "셀프 호스팅할 수 있나요?",
+        "a": "네. MCPEmails는 AGPL-3.0 라이선스의 오픈 소스이며, 호스팅 서비스도 직접 실행할 수 있는 것과 같은 서버로 운영됩니다. docker-compose 스택을 쓰면 약 5분 만에 전체 MCP 서버와 모든 도구를 자체 데이터베이스에서 실행할 수 있고, 모든 IMAP 및 SMTP 메일함을 지원합니다. Gmail과 Outlook 로그인(OAuth)과 대시보드는 호스팅 요금제에서만 제공됩니다."
+      }
+    ]
+  },
+  "footer": {
+    "tagline": "AI 에이전트가 내 메일함을 읽고 보낼 수 있게 해 주는 호스팅형 MCP 서버. 읽은 이메일은 저장하지 않습니다.",
+    "productHeading": "제품",
+    "resourcesHeading": "리소스",
+    "companyHeading": "회사",
+    "linkFeatures": "기능",
+    "linkHow": "작동 방식",
+    "linkPricing": "요금",
+    "linkDocs": "문서",
+    "linkToolReference": "도구 레퍼런스",
+    "linkQuickstart": "빠른 시작",
+    "linkOauth": "OAuth 연결",
+    "linkProviders": "지원 이메일 서비스",
+    "linkReadOnly": "읽기 전용 접근",
+    "linkApiGuide": "개발자 가이드",
+    "linkClients": "MCP 클라이언트 설정",
+    "linkWhatIsMcp": "MCP 이메일 서버란?",
+    "linkAnyEmail": "Claude와 ChatGPT에 이메일 연결하기",
+    "linkSettingsLookup": "IMAP 및 SMTP 설정 조회",
+    "linkPrivacy": "개인정보 처리방침",
+    "linkTerms": "이용약관",
+    "linkDpa": "DPA",
+    "linkWithdrawal": "청약 철회하기",
+    "linkCancel": "계약 해지하기",
+    "linkImpressum": "사업자 정보",
+    "copyright": "© 2026 MCPEmails.",
+    "legal": "이메일은 실시간으로 가져오며 저장하지 않습니다 · 인증 정보는 저장 시 암호화",
+    "legalEntity": "MCPEmails는 Albretsen AS(법인 등록번호 938 702 373, Håsteins gate 9, 5160 Laksevåg, 노르웨이)가 제공하는 서비스입니다.",
+    "contactLabel": "문의",
+    "mcpLabel": "MCP 엔드포인트",
+    "copy": "복사",
+    "copied": "복사됨",
+    "copyAria": "{label} 복사",
+    "linkAbout": "소개",
+    "linkSecurity": "보안",
+    "linkStatus": "상태",
+    "linkHelp": "도움말 및 지원",
+    "linkSelfHost": "셀프 호스팅",
+    "linkFounders": "창업자용",
+    "linkBusiness": "기업용",
+    "linkDevelopers": "개발자"
+  },
+  "languageSwitcher": {
+    "label": "언어",
+    "en": "English",
+    "nb": "Norsk",
+    "es": "Español",
+    "fr": "Français",
+    "zh": "中文",
+    "de": "Deutsch",
+    "pt": "Português (Brasil)",
+    "ja": "日本語",
+    "it": "Italiano",
+    "ko": "한국어"
+  },
+  "preview": {
+    "eyebrow": "제품 미리보기",
+    "title": "MCP 운영 현황을 한눈에",
+    "sub": "연결된 모든 메일함, API 키, 도구 호출을 실시간 대시보드로 확인하세요. 에이전트가 무엇을 하고 있는지 언제나 알 수 있습니다.",
+    "mock": {
+      "nav": {
+        "overview": "개요",
+        "inboxes": "메일함",
+        "apiKeys": "API 키",
+        "usage": "사용량"
+      },
+      "stats": {
+        "inboxes": "연결된 메일함",
+        "calls": "MCP 호출(최근 30일)",
+        "avgResponse": "평균 응답 시간",
+        "plan": "요금제"
+      },
+      "userPlan": "Pro 요금제",
+      "title": "개요",
+      "subtitle": "연결된 메일함과 MCP 트래픽을 실시간으로 확인합니다.",
+      "recentActivity": "최근 활동",
+      "justNow": "방금 전",
+      "secondsAgo": "{count}초 전",
+      "minutesAgo": "{count}분 전"
+    }
+  },
+  "referralBanner": {
+    "text": "친구가 MCPEmails에 초대했습니다. 두 번째 유료 결제 월이 무료입니다.",
+    "close": "닫기"
+  }
+}

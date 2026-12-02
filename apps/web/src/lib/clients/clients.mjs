@@ -60,7 +60,7 @@ export const ALL_CLIENTS = [
     config: null,
     guide: 'https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp',
     post: { key: 'claude', href: '/blog/connect-claude-to-email' },
-    locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja', 'it'],
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja', 'it', 'ko'],
   },
   {
     slug: 'claude-code',
@@ -104,7 +104,7 @@ export const ALL_CLIENTS = [
     // link and the page's directory steps; src/lib/connect/chatgpt.mjs).
     listingUrl: CHATGPT_DIRECTORY_LISTING_URL,
     post: { key: 'chatgpt', href: '/blog/connect-chatgpt-to-email' },
-    locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja', 'it'],
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja', 'it', 'ko'],
   },
   {
     slug: 'cowork',
@@ -117,7 +117,7 @@ export const ALL_CLIENTS = [
     configFile: null,
     config: null,
     guide: 'https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp',
-    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it'],
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko'],
   },
   {
     slug: 'gemini',

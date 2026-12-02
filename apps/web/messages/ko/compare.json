@@ -1,0 +1,17 @@
+{
+  "links": {
+    "compare": "비교",
+    "connectHeading": "연결",
+    "connectAll": "모든 이메일 서비스",
+    "connectImap": "IMAP 메일함 연결",
+    "connectGmail": "Gmail 연결",
+    "connectOutlook": "Outlook 연결",
+    "connectFastmail": "Fastmail 연결",
+    "connectIcloud": "iCloud 연결",
+    "connectYahoo": "Yahoo 연결",
+    "connectZoho": "Zoho 연결",
+    "connectYandex": "Yandex 연결",
+    "connectGoogleWorkspace": "Google Workspace 연결",
+    "vsNative": "기본 커넥터와 비교"
+  }
+}

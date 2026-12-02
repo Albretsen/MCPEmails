@@ -21,7 +21,7 @@
  * STYLE. Straight quotes, no em dashes, no angle brackets.
  */
 
-export const UPGRADE_LOCALES = /** @type {const} */ (['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'zh']);
+export const UPGRADE_LOCALES = /** @type {const} */ (['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko', 'zh']);
 
 const COPY = {
   en: {
@@ -160,6 +160,23 @@ const COPY = {
     errorBody: 'Qualcosa è andato storto da parte nostra. I piani sono nella pagina dei prezzi, oppure accedi e passa a un piano superiore dalla dashboard.',
     seePlans: 'Vedi i piani',
   },
+  ko: {
+    doneMetaTitle: '업그레이드',
+    expiredMetaTitle: '결제 링크 만료',
+    activeTitle: 'Personal이 활성화되었습니다',
+    activeBody: '채팅으로 돌아가 "계속"이라고 입력하세요. 중단되었던 요청이 이제 실행됩니다.',
+    activatingTitle: '결제 완료, 활성화하는 중...',
+    activatingBody: '보통 몇 초면 끝납니다. Personal이 활성화되면 채팅으로 돌아가 "계속"이라고 입력하세요.',
+    slowBody: '평소보다 시간이 오래 걸리고 있습니다. 1분 뒤에 페이지를 새로 고치거나, 로그인해서 요금제를 확인하세요.',
+    signIn: '대시보드에 로그인',
+    expiredTitle: '이 결제 링크는 만료되었습니다',
+    expiredBody: '채팅에서 받은 결제 링크는 30분 동안 사용할 수 있습니다. 모든 요금제는 요금 페이지에 있으며, 대시보드에서 업그레이드할 수 있습니다.',
+    subscribedTitle: '이 계정에는 이미 요금제가 있습니다',
+    subscribedBody: '로그인해서 대시보드에서 관리하세요.',
+    errorTitle: '결제 페이지를 열 수 없습니다',
+    errorBody: '저희 쪽에서 문제가 발생했습니다. 요금제는 요금 페이지에서 확인하거나, 로그인해서 대시보드에서 업그레이드하세요.',
+    seePlans: '요금제 보기',
+  },
   zh: {
     doneMetaTitle: '升级',
     expiredMetaTitle: '付款链接已过期',
@@ -196,6 +213,7 @@ export function upgradeLocale(header) {
     if (low.startsWith('pt')) return 'pt';
     if (low.startsWith('ja')) return 'ja';
     if (low.startsWith('it')) return 'it';
+    if (low.startsWith('ko')) return 'ko';
     if (low.startsWith('zh')) return 'zh';
     if (low.startsWith('en')) return 'en';
   }

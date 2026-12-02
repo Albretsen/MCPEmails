@@ -615,7 +615,18 @@ const it = {
   pdf: 'Scarica il PDF',
 };
 
-export const DPA_PAGE_COPY = { en, nb, es, fr, de, zh, pt, ja, it };
+const ko = {
+  meta: {
+    title: '데이터 처리 계약(DPA)',
+    description:
+      'MCPEmails 데이터 처리 계약(GDPR 제28조, POPIA 부속서 포함): 처리하는 데이터, 하위 처리자, 국외 이전, 침해 통지, 보관 기간을 다룹니다.',
+  },
+  eyebrow: '법적 고지',
+  notice: '이 계약은 현재 영어로만 제공됩니다. 영어 버전이 구속력을 가지며, 번역본은 추후 제공될 수 있습니다.',
+  pdf: 'PDF 다운로드',
+};
+
+export const DPA_PAGE_COPY = { en, nb, es, fr, de, zh, pt, ja, it, ko };
 
 export function dpaPageCopy(locale) {
   return DPA_PAGE_COPY[locale] ?? en;
