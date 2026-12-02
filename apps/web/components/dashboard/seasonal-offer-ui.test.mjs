@@ -16,10 +16,14 @@
 // Only reserved example domains appear below.
 // ---------------------------------------------------------------------------
 
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { installDom, mount, flush } from '../../scripts/test-dom.mjs';
+
+// Black Week ended 2026-12-02 07:00 Oslo and the UI hides an ended offer, so
+// these tests run on a clock frozen inside the week (Date only; timers stay real).
+mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-30T12:00:00.000Z') });
 
 installDom();
 globalThis.self ??= globalThis.window;
