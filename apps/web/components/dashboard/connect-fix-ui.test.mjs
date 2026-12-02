@@ -150,15 +150,15 @@ test('AOL typed as Other: the AOL fix, password cleared, Test again re-sends wha
   assert.equal(requests[1].appPassword, 'abcdefghijklmnop', 'spaces stripped from a generated token');
 });
 
-test('Office 365 host on the generic form: the panel switches to Microsoft sign-in', async (t) => {
-  stubFetch(t, () => ({ status: 422, body: { error: 'x', error_code: 'auth_failed', auth_reason: 'password_rejected', host: 'outlook.office365.com', phase: 'authentication' } }));
+test('Office 365 host on the generic form: the notice switches to Microsoft sign-in before anything is sent', async (t) => {
+  // The fix row office365_use_outlook still answers a server refusal (see
+  // connect-fix.test.ts); the form now stops the attempt before it is sent.
+  stubFetch(t, () => ({ status: 200, body: { found: false } }));
   const { view } = await render(t);
   await openGenericForm(view);
   await fill(view, { email: 'me@firm.example', imapHost: 'outlook.office365.com', smtpHost: 'smtp.office365.com', password: 'Password1!' });
-  await submit(view);
-  const panel = await waitFor(() => q(view, '.cm-fix'), { message: 'the fix panel' });
-  assert.equal(panel.getAttribute('data-fix-row'), 'office365_use_outlook');
-  await flush(async () => { buttonNamed(view, fixCopy.useOutlook).click(); });
+  const notice = await waitFor(() => q(view, '[data-testid="cm-microsoft365-notice"]'), { message: 'the Microsoft 365 notice' });
+  await flush(async () => { notice.querySelector('button').click(); });
   await waitFor(() => q(view, '.cm-outlook-consent'), { message: 'the Outlook card with its consent explainer' });
   assert.equal(q(view, '.cm-outlook-consent').textContent.includes(fixCopy.outlookConsent.line1), true);
 });
@@ -314,4 +314,75 @@ test('back from Microsoft with outlook_cancelled: a clear panel on the Outlook c
   const panel = await waitFor(() => q(view, '.cm-outlook-cancelled'), { message: 'the cancelled panel' });
   assert.equal(panel.textContent.includes(fixCopy.outlookCancelled.title), true);
   assert.equal(q(view, '.cm-outlook-try-again') === null, false);
+});
+
+test('outlook_cancelled: a work account is told what to send IT, and the button opens the approval link', async (t) => {
+  stubFetch(t, () => ({ status: 200, body: {} }));
+  let opened = 0;
+  const { view } = await render(t, { preselect: null, returnNotice: 'outlook_cancelled', onAdminConsentLink: () => { opened += 1; } });
+  const followUp = await waitFor(() => q(view, '[data-testid="cm-outlook-admin-followup"]'), { message: 'the admin follow-up' });
+  assert.equal(followUp.textContent.includes(fixCopy.outlookCancelled.adminBody), true);
+  await flush(async () => { q(view, '.cm-outlook-admin-link').click(); });
+  assert.equal(opened, 1);
+});
+
+// ── Before anything is sent: step zero and the Microsoft 365 notice ─────────
+
+test('step zero: an AOL address shows the app password step and one link to AOL', async (t) => {
+  stubFetch(t, () => ({ status: 200, body: { found: false } }));
+  const { view } = await render(t);
+  await openGenericForm(view);
+  assert.equal(q(view, '[data-testid="cm-step-zero"]'), null);
+  await type(q(view, '#cm-email'), 'me@aol.com');
+  const block = await waitFor(() => q(view, '[data-testid="cm-step-zero"]'), { message: 'step zero' });
+  assert.equal(block.getAttribute('data-guide'), 'aol');
+  assert.equal(block.textContent.includes(chrome.connect.step0.title), true);
+  assert.equal(q(view, '[data-testid="cm-step-zero-link"]').getAttribute('href'), 'https://login.aol.com/myaccount/security/app-password');
+  // The old "Open the app password page" button would repeat the same link.
+  const repeated = [...view.container.querySelectorAll('a')].filter((a) => a.getAttribute('href') === 'https://login.aol.com/myaccount/security/app-password');
+  assert.equal(repeated.length, 1);
+});
+
+test('step zero: the Gmail card says 2-step verification first', async (t) => {
+  stubFetch(t, () => ({ status: 200, body: {} }));
+  const { view } = await render(t, { preselect: { card: 'gmail' } });
+  await flush(async () => { buttonNamed(view, chrome.connect.enterCredentials).click(); });
+  const block = await waitFor(() => q(view, '[data-testid="cm-step-zero"]'), { message: 'step zero on the Gmail card' });
+  assert.equal(block.getAttribute('data-guide'), 'gmail');
+  assert.equal(block.querySelectorAll('li').length, 2);
+  assert.equal(block.querySelector('li').textContent, chrome.connect.step0.twoStep.replace('{provider}', 'Google'));
+});
+
+test('a Microsoft 365 host typed into the form: the notice shows and nothing is sent', async (t) => {
+  const { requests } = stubFetch(t, () => ({ status: 200, body: { found: false } }));
+  const { view } = await render(t);
+  await openGenericForm(view);
+  await fill(view, { email: 'me@firm.example', imapHost: 'outlook.office365.com', smtpHost: 'smtp.office365.com', password: 'Password1!' });
+  await waitFor(() => q(view, '[data-testid="cm-microsoft365-notice"]'), { message: 'the Microsoft 365 notice' });
+  await submit(view);
+  await waitFor(() => view.container.textContent.includes(chrome.connect.errorMicrosoft365HostShort), { message: 'the refusal' });
+  assert.equal(requests.filter((body) => 'imapHost' in body).length, 0);
+});
+
+test('a custom domain whose MX is Microsoft 365: the notice offers Microsoft sign-in', async (t) => {
+  stubFetch(t, (body) => (body.domain === 'firm.example'
+    ? { status: 200, body: { found: false, hint: { kind: 'microsoft365' } } }
+    : { status: 200, body: { found: false } }));
+  const { view } = await render(t);
+  await openGenericForm(view);
+  await type(q(view, '#cm-email'), 'me@firm.example');
+  const notice = await waitFor(() => q(view, '[data-testid="cm-microsoft365-notice"]'), { message: 'the MX notice' });
+  assert.equal(notice.textContent.includes(chrome.connect.microsoft365Notice), true);
+  // A different domain drops it.
+  await type(q(view, '#cm-email'), 'me@other.example');
+  await waitFor(() => q(view, '[data-testid="cm-microsoft365-notice"]') === null, { message: 'the notice to go' });
+});
+
+test('a domain behind a security gateway: one line saying to ask IT', async (t) => {
+  stubFetch(t, () => ({ status: 200, body: { found: false, hint: { kind: 'gateway', id: 'proofpoint', label: 'Proofpoint' } } }));
+  const { view } = await render(t);
+  await openGenericForm(view);
+  await type(q(view, '#cm-email'), 'me@bigcorp.example');
+  const line = await waitFor(() => q(view, '[data-testid="cm-mx-hint"]'), { message: 'the gateway line' });
+  assert.equal(line.textContent, chrome.connect.mxHint.gateway.replace('{provider}', 'Proofpoint'));
 });

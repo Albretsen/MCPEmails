@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-02',
+    kind: 'improved',
+    title: 'Clearer setup help for more email providers',
+    body:
+      "The connect form now shows what to switch on and which password works before you type it, for Gmail, Yahoo, iCloud, GMX, WEB.DE, T-Online, QQ, Naver and many more. It also fills in server settings for over 25 more providers, and a Microsoft 365 address is sent straight to Sign in with Microsoft.",
+  },
+  {
     date: '2026-12-01',
     kind: 'added',
     title: 'A heads-up before two people answer the same email',
