@@ -45,6 +45,13 @@ export const ENTRIES = [
   {
     date: '2026-12-02',
     kind: 'added',
+    title: 'MCPEmails in Korean',
+    body:
+      'The site, dashboard, help center and checkout are now available in Korean at mcpemails.com/ko, with setup guides for Naver Mail and Daum Mail and a help article on switching on IMAP, 2-step verification and app passwords.',
+  },
+  {
+    date: '2026-12-02',
+    kind: 'added',
     title: 'Setup guides for 17 more mail providers',
     body:
       "New connection guides cover BT, Sky, Virgin Media, TalkTalk, Spectrum, Bouygues, Movistar, Fastweb, XS4ALL, UKR.NET, Kakao Mail, Tencent Exmail and the hosts 123 Reg, Fasthosts, ALL-INKL.COM, home.pl and nazwa.pl. The help center has a new section on which password each provider wants and what to switch on first.",

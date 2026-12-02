@@ -32,7 +32,7 @@
  */
 
 export const REASSURANCE_KINDS = /** @type {const} */ (['subscription', 'pass', 'deferred']);
-export const REASSURANCE_LOCALES = /** @type {const} */ (['en', 'de', 'pt', 'ja', 'it', 'fr', 'es', 'nb', 'zh']);
+export const REASSURANCE_LOCALES = /** @type {const} */ (['en', 'de', 'pt', 'ja', 'it', 'ko', 'fr', 'es', 'nb', 'zh']);
 
 const COPY = {
   en: {
@@ -59,6 +59,11 @@ const COPY = {
     subscription: 'Addebito oggi. Disdici quando vuoi. Rimborso entro 14 giorni.',
     pass: 'Un solo addebito, oggi. Niente da disdire. Rimborso entro 14 giorni.',
     deferred: 'Nessun addebito oggi. Disdici quando vuoi. Rimborso entro 14 giorni.',
+  },
+  ko: {
+    subscription: '오늘 결제됩니다. 언제든지 해지할 수 있습니다. 14일 이내 환불 가능합니다.',
+    pass: '오늘 한 번만 결제됩니다. 해지할 것이 없습니다. 14일 이내 환불 가능합니다.',
+    deferred: '오늘은 결제되지 않습니다. 언제든지 해지할 수 있습니다. 14일 이내 환불 가능합니다.',
   },
   fr: {
     subscription: "Débité aujourd'hui. Résiliable à tout moment. Remboursable pendant 14 jours.",

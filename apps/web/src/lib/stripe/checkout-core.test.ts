@@ -1639,6 +1639,15 @@ const LOCALE_DECKS = {
     pass: /^Un solo pagamento\. Personal fino al \d{1,2} [a-z]+ \d{4}\./,
     afterSubmit: /mcpemails\.com/,
   },
+  ko: {
+    stripe: 'ko',
+    obligation: /^구독하면 해지하기 전까지 결제 주기마다 표시된 요금을 결제하게 됩니다\. /,
+    reassurance: '오늘 결제됩니다. 언제든지 해지할 수 있습니다. 14일 이내 환불 가능합니다.',
+    // Our refund promise, as in Japanese: not worded as a statutory right.
+    withdrawal: '14일 환불 안내',
+    pass: /^한 번만 결제합니다\. \d{4}년 \d{1,2}월 \d{1,2}일까지 Personal을 이용할 수 있습니다\./,
+    afterSubmit: /mcpemails\.com/,
+  },
   nb: {
     stripe: 'nb',
     obligation: /^Når du abonnerer, forplikter du deg til å betale prisen som vises/,

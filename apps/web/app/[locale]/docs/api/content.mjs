@@ -4,8 +4,8 @@
 // serialised into every marketing page, and this copy is only read here
 // (apps/web/CLAUDE.md). Same pattern as docs/read-only-access/content.mjs.
 //
-// TRANSLATION: en, nb, es, fr, de, pt, ja, it and zh each have their own object of
-// the same shape. A copy change goes into all nine. The code samples in CODE are
+// TRANSLATION: en, nb, es, fr, de, pt, ja, it, ko and zh each have their own object of
+// the same shape. A copy change goes into all ten. The code samples in CODE are
 // shared by every locale and are not translated.
 //
 // Every claim is traced to code. If one of these changes, change the page:
@@ -2211,6 +2211,251 @@ const it = {
   },
 };
 
+const ko = {
+  meta: {
+    title: '개발자를 위한 이메일 API: MCPEmails HTTP 가이드',
+    description:
+      '스크립트, n8n, 직접 만든 에이전트에서 MCPEmails를 호출하세요. API 키와 권한, curl로 보내는 JSON-RPC 호출, 페이지네이션, 멱등성, 요청 한도, 서명된 웹훅을 다룹니다.',
+  },
+  breadcrumb: '개발자 가이드',
+  eyebrow: '문서',
+  title: 'MCPEmails로 개발하기',
+  lead:
+    'MCP 클라이언트가 하는 모든 일을 스크립트는 일반 HTTPS로 할 수 있습니다. 엔드포인트 하나, API 키 하나, 요청도 응답도 JSON입니다. 이 가이드는 인증, 꼭 필요한 세 가지 호출, 오류, 재시도, 한도, 새 메일 웹훅을 다룹니다.',
+  toc: '이 페이지의 내용',
+  codeLabels: {
+    bash: 'bash',
+    http: 'HTTP',
+    json: 'JSON',
+    js: 'JavaScript',
+  },
+  sections: [
+    {
+      id: 'endpoint',
+      h: '엔드포인트',
+      blocks: [
+        { p: '모든 요청은 `https://mcpemails.com/api/mcp`로 보내는 JSON-RPC 2.0 `POST`입니다. claude.ai, ChatGPT를 비롯한 MCP 클라이언트가 쓰는 것과 같은 엔드포인트이고 도구와 권한도 같으므로, 스크립트와 채팅 어시스턴트가 하나의 제품을 봅니다.' },
+        {
+          items: [
+            '`Content-Type: application/json`과 `Accept: application/json`을 보내세요. 응답은 JSON 객체 하나입니다.',
+            '서버는 세션을 유지하지 않습니다. 열거나 닫을 것이 없고, 모든 요청에 `Authorization` 헤더를 직접 담아 보냅니다.',
+            '성공한 도구 결과에는 타입이 정해진 `structuredContent` 객체가 들어 있어 문장을 파싱할 필요가 없습니다. 같은 데이터가 `content[0].text`에 JSON 문자열로도 들어 있습니다.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'auth',
+      h: '인증',
+      blocks: [
+        { h3: 'API 키' },
+        {
+          items: [
+            '대시보드의 **API 키** → **새 키**에서 키를 만드세요. 키를 사용할 스크립트나 워크플로의 이름을 붙이세요.',
+            '키는 `mcpe_` 뒤에 16진수 64자가 붙은 형태입니다. 만들 때 한 번만 표시되며 해시만 저장됩니다. 그때 복사해 두세요. 분실한 키는 복구할 수 없고 새 키로 교체해야 합니다.',
+            '모든 요청에 `Authorization: Bearer mcpe_...`로 보내세요. 키를 URL이나 쿼리 문자열에 넣지 마세요.',
+            '모든 요금제에서 필요한 만큼 키를 만들 수 있습니다. 스크립트나 워크플로마다 키를 하나씩 쓰면 다른 키에 영향을 주지 않고 하나만 폐기할 수 있습니다.',
+            '**API 키** 페이지에서 키를 폐기하면 접근 권한이 즉시 사라집니다.',
+          ],
+        },
+        { h3: '권한' },
+        { p: '각 키에는 만들 때 선택한 권한만 부여됩니다. 나중에 **접근 권한 편집**에서 바꿀 수 있고, 변경 내용은 다시 연결하지 않아도 다음 호출부터 적용됩니다.' },
+        {
+          table: {
+            head: ['권한', '허용하는 작업'],
+            rows: [
+              ['`read:email`', '메일 목록 조회, 읽기, 검색, 첨부 파일 다운로드, 메일함과 폴더 목록 조회.'],
+              ['`search:email`', '이전에 만든 키를 위해 남아 있습니다. 검색은 `read:email`에 포함됩니다.'],
+              ['`send:email`', '보내기, 답장, 전달.'],
+              ['`manage:drafts`', '초안 만들기, 수정, 삭제. 초안을 보내려면 `send:email`도 필요합니다.'],
+              ['`manage:folders`', '메일 이동, 복사, 표시, 보관. 폴더 만들기, 이름 변경, 삭제.'],
+              ['`delete:email`', '메일 삭제와 일괄 삭제.'],
+              ['`manage:contacts`', '최근 메일에서 연락처 검색.'],
+              ['`schedule:email`', '예약 발송과 예약 메일 관리.'],
+              ['`manage:automations`', '지켜보는 사람 없이 일정에 따라 실행되는 규칙 만들기.'],
+            ],
+          },
+        },
+        { p: '`read:email`로 시작하고, 쓰기 권한은 워크플로에 필요할 때만 추가하세요. 키의 권한을 벗어난 호출은 메일 서버에 연결하기 전에 거부됩니다. 키는 소유자의 접근 권한을 넘어서지 못합니다. 소유자가 읽기 가능 권한만 가진 회사 메일함에서는 키로 메일을 보낼 수 없습니다.' },
+        { h3: '메일함 접근 권한' },
+        { p: '키는 기본적으로 워크스페이스의 모든 메일함에 접근합니다. 일부 메일함으로 제한하려면 키에서 **접근 권한 편집**을 열고 **메일함 접근 권한**에서 메일함을 선택하세요. 이 제한은 호출할 때마다 확인하므로, 고객 지원 메일함으로 제한한 키는 요청에 무엇이 담겨 있든 재무 메일함을 읽을 수 없습니다.' },
+        { h3: '커넥터 앱을 위한 OAuth' },
+        { p: 'claude.ai, ChatGPT를 비롯한 MCP 클라이언트처럼 사용자가 직접 연결하는 앱은 키 대신 OAuth로 로그인합니다. 동적 클라이언트 등록, PKCE를 사용하는 인증 코드 방식, 그리고 사용자가 권한과 메일함을 고르는 접근 허용 화면을 거칩니다. [OAuth 연결](/docs#oauth)을 참고하세요. 직접 만든 스크립트, 서버, 워크플로에는 API 키가 더 간단합니다.' },
+      ],
+    },
+    {
+      id: 'calls',
+      h: '세 가지 호출',
+      blocks: [
+        { h3: '1. initialize(선택)' },
+        { p: 'MCP 클라이언트는 `initialize`로 시작합니다. 서버가 세션을 유지하지 않으므로 스크립트는 건너뛰어도 되지만, 키가 작동하는지 확인하고 서버의 안내문을 읽는 손쉬운 방법입니다.' },
+        { code: 'initialize', lang: 'bash' },
+        { h3: '2. tools/list' },
+        { p: '`tools/list`는 이 키로 호출할 수 있는 모든 도구를 설명, 입력 스키마, 출력 스키마와 함께 반환합니다. 도구 이름이나 인수를 하드코딩하지 말고 시작할 때 이 목록을 읽으세요. 목록은 키의 권한에 따라 걸러지고, 도구에는 시간이 지나면서 인수가 추가됩니다.' },
+        { code: 'toolsList', lang: 'bash' },
+        { h3: '3. tools/call' },
+        { p: '도구를 이름과 인수로 호출합니다. 대부분의 도구는 할 일을 고르는 `action`을 받습니다. 예를 들어 `email_read`에는 `list`, `read`, `search`가 있습니다. 메일함은 `inbox`(주소) 또는 `inbox_id`로 지정하세요. `inbox_list`가 둘 다 반환합니다.' },
+        { code: 'toolsCall', lang: 'bash' },
+        { p: '성공한 결과:' },
+        { code: 'result', lang: 'json' },
+        { p: '[도구 레퍼런스](/docs#tools)에 각 도구의 설명이 있고, [curl 가이드](/docs/curl)에 더 많은 예시가 있습니다.' },
+      ],
+    },
+    {
+      id: 'errors',
+      h: '오류',
+      blocks: [
+        { p: '오류는 두 종류입니다. 아예 실행되지 못한 요청은 HTTP 상태 코드와 함께 JSON-RPC `error`로 돌아옵니다. 도구까지 도달했지만 도구가 거부한 요청은 `isError: true`가 담긴 일반 `result`로 돌아오므로 AI 모델이 이유를 읽을 수 있습니다. 메시지 문구가 아니라 `data.error_code` 또는 `_meta` 코드로 분기하세요.' },
+        {
+          table: {
+            head: ['응답', '발생하는 경우', '해결 방법'],
+            rows: [
+              ['HTTP 401, `-32001`', '키가 없거나, 형식이 잘못되었거나, 폐기 또는 만료되었습니다.', '`Authorization` 헤더를 고치거나 새 키를 만드세요. 다시 시도해도 해결되지 않습니다.'],
+              ['HTTP 403, `-32004`, `insufficient_scope`', '이 도구 작업에 필요한 권한이 키에 없습니다. `data.required_scopes`에 필요한 권한이 나열됩니다.', '**접근 권한 편집**에서 권한을 추가하거나 다른 키를 사용하세요.'],
+              ['HTTP 429, `-32003`, `rate_limit_exceeded`', '요청이 너무 많습니다. `data.window`가 어느 구간이 찼는지 알려 줍니다.', '`Retry-After`초(`data.retry_after`에도 있음) 동안 기다린 뒤 같은 요청을 다시 보내세요.'],
+              ['`-32602`', '알 수 없는 도구 이름입니다. `data.available_tools`에 이 키로 호출할 수 있는 이름이 나열됩니다.', '`tools/list`에 있는 이름을 사용하세요.'],
+              ['`isError: true`, `invalid_arguments`', '인수가 도구의 스키마를 통과하지 못했습니다. 아무것도 실행되지 않았습니다. 응답 텍스트가 잘못된 인수를 하나씩 알려 주고, 인수 이름을 추측해서 쓴 경우에는 실제로 있는 이름을 알려 줍니다.', '인수를 고치세요. 같은 인수는 같은 방식으로 거부됩니다.'],
+              ['`isError: true`, `usage_limit_reached`', 'Free 워크스페이스가 이번 달 이메일 작업을 모두 사용했습니다.', '`_meta`에 있는 초기화 날짜까지 기다리거나 업그레이드하세요. 유료 요금제는 이메일 작업이 무제한입니다.'],
+              ['`isError: true`, 기타', '도구가 실행되었지만 실패했습니다. 메일을 찾을 수 없음, 메일 서비스의 거부, 잘못된 수신자 등입니다.', '`content[0].text`를 읽으세요. 무슨 일이 있었는지, 발송된 것이 있는지 알려 줍니다.'],
+            ],
+          },
+        },
+        { code: 'scopeError', lang: 'http' },
+        { code: 'rateError', lang: 'http' },
+        { code: 'invalidArgs', lang: 'json' },
+      ],
+    },
+    {
+      id: 'pagination',
+      h: '페이지네이션',
+      blocks: [
+        { p: '모든 목록과 검색 결과는 같은 네 개의 필드로 끝납니다.' },
+        {
+          items: [
+            '`has_more`: 다음 페이지가 있으면 true입니다. `has_more: false`일 때만 전부 본 것입니다.',
+            '`next_offset`: 다른 인수는 그대로 두고 이 값을 `offset`으로 넘기면 다음 페이지를 받습니다. `has_more`가 false이면 `null`입니다.',
+            '`total`: 일치하는 항목 수입니다. 메일 서비스가 셀 수 없으면 `null`입니다. 지금 받은 페이지와 어긋나는 일은 없습니다.',
+            '`total_is_estimate`: `total`이 정확한 수가 아니라 추정치이거나 최솟값이면 true입니다.',
+          ],
+        },
+        { p: '긴 메일 본문도 같은 방식으로 나누어 받습니다. `body_truncated`가 true이면 `body_next_offset` 값을 `body_offset`으로 넣어 다시 읽으세요.' },
+      ],
+    },
+    {
+      id: 'idempotency',
+      h: '재시도와 멱등성 키',
+      blocks: [
+        { p: '발송 직후 연결이 끊기면 메일이 나갔는지 알 수 없습니다. `idempotency_key`를 넘기고 같은 키로 재시도하세요. 작업은 한 번만 실행됩니다.' },
+        { code: 'send', lang: 'bash' },
+        {
+          items: [
+            '보내기, 답장, 전달, 예약 발송, 초안 쓰기, 그리고 이동, 표시, 삭제 같은 메일함 변경에 사용할 수 있습니다. `tools/list`는 이 키를 받는 모든 도구의 입력 스키마에 `idempotency_key`를 표시합니다.',
+            '최대 200자입니다. 주문 번호와 이벤트 이름처럼 자체 시스템에 있는 값을 사용하세요.',
+            '키는 그 키를 보낸 API 키 범위 안에서만 유효하며 24시간 동안 기억됩니다.',
+            '같은 키와 같은 인수로 재시도하면 다시 실행되지 않습니다. `idempotent_replay: true`, 원래의 `status`, 그리고 `result`에 원래 결과를 반환하며, 놓쳤을 수 있는 `message_id`도 포함됩니다.',
+            '같은 키에 다른 인수를 쓰면 `idempotency_key_conflict`로 거부됩니다. 새 작업에는 새 키를 사용하세요.',
+            '첫 호출이 아직 실행 중일 때 재시도하면 `status: "processing"`을 반환합니다. 잠시 후 다시 시도하세요.',
+            '메일 서비스가 발송을 접수하기 전에 거부한 경우에는 아무것도 발송되지 않았고 키가 해제되므로, 똑같은 재시도가 실제로 발송됩니다.',
+            '결과가 불확실하면 재실행 응답에 `status: "unknown"`이 표시됩니다. 새 키로 다시 보내기 전에 보낸편지함을 확인하세요.',
+          ],
+        },
+        { code: 'replay', lang: 'json' },
+      ],
+    },
+    {
+      id: 'approval',
+      h: '발송 승인',
+      blocks: [
+        { p: '어느 메일함이든 모든 발송을 사람이 승인할 때까지 보류하도록 설정할 수 있습니다. 그러면 스크립트에서 보낸 메일은 바로 나가지 않고 `status: "pending_approval"`과 함께 `approval_id`를 반환하며, 누군가 대시보드에서 승인하면 발송됩니다. 모든 요금제에서 사용할 수 있고, 새 자동화가 검증되는 동안 기본값으로 두기 좋습니다. 같은 `idempotency_key`로 재시도하면 두 번째 승인을 만들지 않고 기존 승인을 알려 줍니다.' },
+      ],
+    },
+    {
+      id: 'rate-limits',
+      h: '요청 한도',
+      blocks: [
+        { p: '요금제마다 워크스페이스 전체에 적용되는 분당 한도가 있습니다. 키 하나가 요금제의 분당 한도를 전부 쓸 수 있고, 키가 여러 개면 한도를 나누어 씁니다.' },
+        { planTable: true },
+        {
+          items: [
+            '`tools/call` 응답에는 한도에 더 가까운 구간을 기준으로 `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`(초 단위)이 담기므로, 클라이언트가 한도에 닿기 전에 속도를 조절할 수 있습니다.',
+            '키마다 시간당, 일일 구간도 있습니다. 429 응답은 어느 구간이 찼는지 `data.window`로 알려 줍니다.',
+            '429 응답에는 초 단위 `Retry-After`가 담깁니다. 그만큼 기다린 뒤 같은 요청을 다시 보내세요.',
+            'Free에는 매월 일정량의 이메일 작업이 포함됩니다. 유료 요금제는 이메일 작업이 무제한이며 호출당 요금이 없습니다.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'webhooks',
+      h: '새 메일 웹훅',
+      blocks: [
+        { p: 'Pro와 Business에서는 메일함에 메일이 도착하면 MCPEmails가 지정한 URL로 POST 요청을 보내므로, 워크플로가 폴링 없이 새 메일에 맞춰 시작됩니다. 대시보드에서 엔드포인트를 만들고, 메일함을 선택하고, 한 번만 표시되는 서명 시크릿을 복사하세요. URL은 HTTPS여야 하며 포트는 443 또는 8443이어야 합니다. 테스트 버튼으로 서명된 `ping` 이벤트를 보낼 수 있습니다.' },
+        { h3: '이벤트' },
+        { code: 'webhookPayload', lang: 'http' },
+        {
+          items: [
+            '`type`은 `message.received`입니다. `message_ids`는 해당 메일함의 `INBOX` 폴더에 새로 온 메일을 이벤트당 최대 10개까지 나열하고, `count`는 도착한 메일 수이며 그보다 많을 수 있습니다.',
+            '기본적으로 페이로드에는 id만 담기고 내용은 없습니다. 헤더를 포함하도록 설정한 엔드포인트는 각 메일의 `id`, `from`, `subject`가 담긴 `messages` 목록도 받습니다.',
+            'API 키를 사용해 `email_read`(`action: "read"`, `inbox_id`, `message_id`)로 메일을 가져오세요. 그 키의 권한과 메일함 접근 권한이 평소처럼 적용됩니다.',
+            '전달은 보통 메일이 도착한 뒤 약 2분 안에 이루어집니다. 메일함은 일정에 따라 확인하므로 즉시 전달되지는 않습니다.',
+          ],
+        },
+        { h3: '서명 검증' },
+        { p: '모든 전달에는 `MCPEmails-Signature: t=<unix seconds>,v1=<hex>`가 담깁니다. `v1`은 타임스탬프, 점, 원본 요청 본문을 이어 붙인 값을 엔드포인트의 시크릿으로 계산한 HMAC-SHA256입니다. 키는 표시된 시크릿 전체이며 `whsec_` 접두사도 포함합니다. 원본 본문으로 서명을 다시 계산해 상수 시간으로 비교하고, 타임스탬프가 5분 넘게 지났으면 거부하세요.' },
+        { code: 'webhookVerify', lang: 'js' },
+        { h3: '재시도' },
+        {
+          items: [
+            '10초 안에 2xx 상태 코드로 응답하세요. 그 밖의 응답은 모두 실패로 처리합니다. 리디렉션도 실패이며 따라가지 않습니다.',
+            '실패한 전달은 1분, 5분, 30분, 2시간, 6시간, 24시간 뒤에 재시도합니다. 재시도할 때마다 새 타임스탬프로 다시 서명합니다.',
+            '24시간 동안 또는 50회 연속으로 실패한 엔드포인트는 비활성화되고, 워크스페이스 소유자에게 이메일로 알립니다. 대시보드에서 다시 켤 수 있습니다.',
+            '`MCPEmails-Event-Id`를 사용해 이미 처리한 전달을 무시하세요. 재시도에는 같은 이벤트 id가 담깁니다.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'recipes',
+      h: '활용 예시',
+      blocks: [
+        { h3: 'n8n: 새 메일이 오면 워크플로 실행' },
+        {
+          items: [
+            'HTTP 메서드가 `POST`인 **Webhook** 트리거 노드를 추가하고, 그 프로덕션 URL을 MCPEmails 대시보드에 웹훅 엔드포인트로 등록하세요.',
+            '**HTTP Request** 노드를 추가하세요. 메서드는 `POST`, URL은 `https://mcpemails.com/api/mcp`, 인증은 **Generic Credential Type** → **Header Auth**이며 이름은 `Authorization`, 값은 `Bearer mcpe_...`입니다.',
+            '**Send Body**를 켜고 **JSON**을 선택한 뒤 아래 본문으로 새 메일을 읽으세요. 다음 노드는 `result.structuredContent`에서 메일을 받습니다.',
+            'n8n에서 서명을 확인하려면 Webhook 노드에서 **Raw Body**를 켜고 위의 검증 코드를 **Code** 노드에서 실행하세요. 셀프 호스팅 n8n에서는 `NODE_FUNCTION_ALLOW_BUILTIN=crypto`로 crypto 모듈을 허용하세요.',
+          ],
+        },
+        { code: 'n8nBody', lang: 'json' },
+        { p: '메일을 직접 읽고 보내는 AI Agent 노드는 [n8n 가이드](/docs/n8n)를 참고하세요.' },
+        { h3: 'Claude Code' },
+        { p: '헤더에 키를 담아 서버를 추가하세요. OAuth 로그인에 쓸 브라우저가 없는 헤드리스 머신과 CI에 적합합니다.' },
+        { code: 'claudeCode', lang: 'bash' },
+        { p: '[Claude Code 가이드](/docs/claude-code)에서 OAuth 로그인과 권한 선택을 다룹니다.' },
+        { h3: '짧은 Node 스크립트' },
+        { p: '메일함 하나의 읽지 않은 메일을 페이지 단위로 모두 나열하고, 429가 오면 기다렸다가 계속합니다.' },
+        { code: 'node', lang: 'js' },
+        { h3: 'OpenClaw' },
+        { p: 'OpenClaw는 기본적으로 OAuth로 로그인하며, [OpenClaw 가이드](/docs/openclaw)에서 그 과정을 안내합니다. 권한이 제한된 키를 대신 쓰려면 서버 항목의 `headers` 맵에 키를 넣고 `auth`는 설정하지 마세요. OpenClaw는 OAuth로 설정된 항목의 고정 `Authorization` 헤더를 무시하기 때문입니다.' },
+        { code: 'openclaw', lang: 'json' },
+      ],
+    },
+  ],
+  planTable: {
+    head: ['요금제', '분당 요청 수', '웹훅'],
+    yes: '지원',
+    no: '미지원',
+  },
+  cta: {
+    title: '메일함 하나로 무료로 시작하세요',
+    sub: '키를 만들고 tools/list를 호출해, 내 메일이 JSON으로 돌아오는 것을 확인하세요.',
+    button: '시작하기',
+    pricing: '요금 보기',
+    developers: '개발자가 MCPEmails를 쓰는 이유',
+  },
+};
+
 const zh = {
   meta: {
     title: '面向开发者的邮件 API：MCPEmails HTTP 指南',
@@ -2456,7 +2701,7 @@ const zh = {
   },
 };
 
-export const DEVELOPER_DOCS = { en, nb, es, fr, de, pt, ja, it, zh };
+export const DEVELOPER_DOCS = { en, nb, es, fr, de, pt, ja, it, ko, zh };
 
 export function developerDocsCopy(locale) {
   return DEVELOPER_DOCS[locale] ?? en;

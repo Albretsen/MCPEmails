@@ -55,7 +55,7 @@ function keysOf(obj, prefix = '') {
 
 test('every locale has every heardAbout key, without < or an em dash', async () => {
   const want = keysOf(H);
-  for (const locale of ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'zh']) {
+  for (const locale of ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko', 'zh']) {
     const messages = (await import(`../../messages/${locale}/dashboard.json`, { with: { type: 'json' } })).default;
     assert.deepEqual(keysOf(messages.heardAbout ?? {}), want, `${locale} has the same keys`);
     const text = JSON.stringify(messages.heardAbout);
