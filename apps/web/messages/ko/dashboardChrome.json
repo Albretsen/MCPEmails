@@ -524,7 +524,9 @@
       "outlookCancelled": {
         "title": "Microsoft 페이지에서 취소했습니다",
         "body": "연결된 것은 없습니다. Outlook 메일함을 연결하려면 Microsoft가 동의 화면을 표시할 때 동의하세요.",
-        "tryAgain": "다시 시도"
+        "tryAgain": "다시 시도",
+        "adminBody": "회사나 학교 계정을 사용 중인가요? Microsoft에서 관리자 승인이 필요하다고 했다면 IT 관리자가 MCPEmails를 한 번 승인해야 합니다. 관리자에게 승인 링크를 보내세요.",
+        "adminAction": "IT 관리자용 링크 받기"
       },
       "done": {
         "title": "메일함 연결 완료",
@@ -567,7 +569,30 @@
     "businessSeatFeaturePrivate": "멤버마다 비공개 메일함 최대 10개",
     "businessSeatFeatureCompany": "회사 공용 메일함 10개 포함, 추가 메일함은 개당 월 $3",
     "businessSeatFeatureRules": "발신 메일의 수신자 규칙",
-    "errorYahooJapanShort": "Yahoo! JAPAN 메일은 Yahoo Mail과 별개의 서비스이며 앱 비밀번호가 없습니다. 뒤로 돌아가 IMAP / SMTP를 선택하세요."
+    "errorYahooJapanShort": "Yahoo! JAPAN 메일은 Yahoo Mail과 별개의 서비스이며 앱 비밀번호가 없습니다. 뒤로 돌아가 IMAP / SMTP를 선택하세요.",
+    "errorMicrosoft365HostShort": "Microsoft 365 메일함은 여기에서 비밀번호를 받지 않습니다. Microsoft로 로그인을 사용하세요.",
+    "microsoft365Notice": "이 주소는 Microsoft 365를 사용하며, Microsoft 365는 메일 앱의 비밀번호 로그인을 받지 않습니다. Microsoft로 로그인으로 연결하세요.",
+    "mxHint": {
+      "gateway": "이 도메인의 메일은 보안 게이트웨이({provider})를 거치기 때문에 실제 메일 서버가 보이지 않습니다. IT 팀에 IMAP 및 SMTP 서버 이름을 문의하세요. 회사에서 Microsoft 365를 쓴다면 Microsoft로 로그인을 사용하세요.",
+      "whereSiteground": "이 도메인의 메일은 {provider}에서 호스팅합니다. Site Tools의 Email, Accounts, Mail Configuration에서 서버 이름을 복사하세요. 비밀번호는 메일함 비밀번호를 사용합니다.",
+      "whereKrystal": "이 도메인의 메일은 {provider}에서 호스팅합니다. 서버는 mail.yourdomain 또는 cPanel에 표시된 서버 이름입니다. 비밀번호는 메일함 비밀번호를 사용합니다."
+    },
+    "step0": {
+      "title": "연결하기 전에",
+      "openSettings": "{provider} 설정 열기",
+      "twoStep": "{provider} 계정에서 2단계 인증을 켜세요.",
+      "imap": "{provider} 메일 설정에서 메일 앱용 IMAP 사용을 켜세요.",
+      "appPassword": "앱 비밀번호를 만들어 아래에 붙여넣으세요. 평소 쓰는 {provider} 비밀번호로는 연결되지 않습니다.",
+      "appPasswordIfTwoStep": "{provider} 비밀번호를 사용하세요. 2단계 인증이 켜져 있다면 앱 비밀번호를 만들어 대신 사용하세요.",
+      "code": "{provider}에 표시되는 인증 코드를 붙여넣으세요. 로그인 비밀번호로는 연결되지 않습니다.",
+      "mailboxPassword": "{provider} 계정의 Email 메뉴에서 설정한, 이 이메일 주소의 비밀번호를 사용하세요. {provider}에 로그인할 때 쓰는 비밀번호가 아닙니다.",
+      "tOnline": "Telekom E-Mail Center에서 만든 이메일 프로그램용 별도 비밀번호를 사용하세요. Telekom 로그인 비밀번호로는 연결되지 않습니다.",
+      "virginMedia": "My Virgin Media 앱(Account details, 이어서 Virgin Media Mail)에서 앱 비밀번호를 만들어 아래에 붙여넣으세요. 평소 쓰는 비밀번호로는 연결되지 않습니다.",
+      "accountPassword": "그런 다음 평소 쓰는 {provider} 비밀번호를 사용하세요.",
+      "domeneshopUsername": "이메일 주소가 아니라 Domeneshop 메일함 사용자 이름(예: name1)을 사용하세요. 고급 설정의 사용자 이름에 입력합니다.",
+      "attKey": "AT&T 프로필(Settings, 이어서 Add secure mail key)에서 보안 메일 키를 만들어 아래에 붙여넣으세요. AT&T 비밀번호로는 연결되지 않습니다.",
+      "yahooHosted": "이 주소의 메일은 Yahoo 서버에서 운영됩니다. 비밀번호가 거부되면 이메일 계정의 보안 설정에서 앱 비밀번호나 메일 키를 만들어 사용하세요."
+    }
   },
   "commandPalette": {
     "pageOverview": "개요",

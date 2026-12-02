@@ -6,7 +6,7 @@
       "id": "what-is-mcp-emails",
       "title": "MCPEmails가 하는 일",
       "summary": "URL 하나로 메일함을 Claude, ChatGPT, Cursor 같은 AI 어시스턴트에 연결합니다.",
-      "keywords": "mcpemails 소개 개요 무엇인가요 작동 방식 사용법 mcp 서버 ai 어시스턴트 에이전트 저장 개인정보 보안 mcp emails what is overview how it works privacy",
+      "keywords": "mcpemails 소개 개요 무엇인가요 작동 방식 사용법 mcp 서버 ai 어시스턴트",
       "body": [
         "메일은 요청할 때마다 실시간으로 가져오며 저장하지 않습니다. 예약 발송이나 승인 대기 중인 메일은 예외로, 발송될 때까지 저장됩니다. 그 밖에는 암호화된 메일함 비밀번호나 액세스 토큰만 보관합니다."
       ],
@@ -25,7 +25,7 @@
       "id": "first-steps",
       "title": "설정 시작하기",
       "summary": "메일함을 연결한 다음 MCP 서버 URL을 AI 어시스턴트에 추가하세요.",
-      "keywords": "시작하기 설정 첫 단계 가입 회원가입 계정 만들기 온보딩 빠른 시작 처음 get started setup first steps sign up onboarding quick start",
+      "keywords": "시작하기 설정 첫 단계 가입 회원가입 계정 만들기 온보딩 빠른 시작 처음 get",
       "steps": [
         "개요의 시작하기 카드에서 메일함 연결을 선택하세요.",
         "같은 카드에서 MCP 서버 URL을 복사하세요.",
@@ -47,7 +47,7 @@
       "id": "choose-connection-method",
       "title": "메일함 연결 방식 선택",
       "summary": "Outlook은 Microsoft 로그인, Gmail과 몇몇 서비스는 앱 비밀번호, 나머지는 IMAP으로 연결합니다.",
-      "keywords": "메일함 연결 이메일 서비스 선택 연결 방법 앱 비밀번호 메일함 개수 제한 아웃룩 지메일 아이클라우드 야후 imap smtp outlook gmail icloud yahoo zoho yandex fastmail provider method limit",
+      "keywords": "메일함 연결 이메일 서비스 선택 연결 방법 앱 비밀번호 메일함 개수 제한",
       "steps": [
         "Outlook.com 또는 Microsoft 365: Outlook을 선택하고 Microsoft로 로그인하세요.",
         "Gmail, iCloud, Yahoo, Zoho, Yandex, Fastmail: 해당 카드를 선택하고 앱 비밀번호를 붙여 넣으세요.",
@@ -71,7 +71,7 @@
       "id": "connect-gmail",
       "title": "Gmail 연결",
       "summary": "Google 앱 비밀번호를 붙여 넣거나, 대신 Google로 로그인하세요.",
-      "keywords": "지메일 구글 연결 앱 비밀번호 2단계 인증 이중 인증 구글 로그인 확인되지 않은 앱 경고 안전하지 않음 고급 gmail google app password 2-step verification oauth unverified advanced unsafe 2fa mfa",
+      "keywords": "지메일 구글 연결 앱 비밀번호 2단계 인증 이중 인증 구글 로그인 확인되지",
       "steps": [
         "Google 계정에서 2-Step Verification(2단계 인증)을 켜세요.",
         "myaccount.google.com/apppasswords에서 앱 비밀번호를 만드세요.",
@@ -94,7 +94,7 @@
       "id": "connect-outlook-microsoft-365",
       "title": "Outlook 또는 Microsoft 365 연결",
       "summary": "Microsoft로 로그인하세요. 회사나 학교 계정은 IT 관리자의 승인이 한 번 필요할 수 있습니다.",
-      "keywords": "아웃룩 핫메일 마이크로소프트 365 오피스 365 익스체인지 회사 학교 계정 관리자 승인 동의 outlook hotmail live msn microsoft 365 office 365 exchange work school admin approval consent",
+      "keywords": "아웃룩 핫메일 마이크로소프트 365 오피스 365 익스체인지 회사 학교 계정",
       "steps": [
         "메일함 연결, Outlook, Microsoft로 연결 순으로 선택하세요.",
         "조직에서 관리자 승인이 필요하면 관리자용 승인 링크 받기를 선택하세요.",
@@ -119,7 +119,7 @@
       "id": "connect-imap-mailbox",
       "title": "IMAP으로 모든 메일함 연결",
       "summary": "IMAP / SMTP를 선택하고 이메일 주소, 서버 이름, 메일함 비밀번호를 입력하세요.",
-      "keywords": "자체 도메인 회사 메일 호스팅 메일 서버 설정 호스트 포트 받기 전용 보내기 전용 2단계 인증 발송 실패 보내기 오류 imap smtp custom domain cpanel plesk host port ssl tls starttls 2fa mfa smtp error send failed",
+      "keywords": "자체 도메인 회사 메일 호스팅 메일 서버 설정 호스트 포트 받기 전용 보내기",
       "steps": [
         "메일함 연결, IMAP / SMTP 순으로 선택하세요.",
         "이메일 주소를 입력하세요. 알려진 서비스는 서버 설정이 자동으로 채워집니다.",
@@ -145,7 +145,7 @@
       "id": "reconnect-inbox",
       "title": "접근 권한을 잃은 메일함 다시 연결",
       "summary": "메일함에서 오류로 표시된 메일함 옆의 다시 연결을 선택하세요.",
-      "keywords": "다시 연결 재연결 접근 권한 상실 오류 상태 만료 비밀번호 변경 메일함 작동 안 함 연결 끊김 reconnect inbox lost access error expired password changed revoked",
+      "keywords": "다시 연결 재연결 접근 권한 상실 오류 상태 만료 비밀번호 변경 메일함 작동",
       "steps": [
         "메일함을 열고 상태가 오류인 메일함을 찾으세요.",
         "다시 연결을 선택하세요.",
@@ -166,7 +166,7 @@
       "id": "connect-claude",
       "title": "Claude 연결",
       "summary": "claude.ai 또는 Claude Desktop에서 https://mcpemails.com/api/mcp를 커스텀 커넥터로 추가하세요.",
-      "keywords": "클로드 커스텀 커넥터 커넥터 추가 연결 설정 claude claude.ai claude desktop anthropic custom connector add connector oauth setup",
+      "keywords": "클로드 커스텀 커넥터 커넥터 추가 연결 설정 claude claude.ai claude desktop anthropic",
       "steps": [
         "Claude에서 Customize(사용자 지정), Connectors(커넥터) 순으로 여세요.",
         "Add를 선택한 다음 Add custom connector(커스텀 커넥터 추가)를 선택하세요.",
@@ -189,7 +189,7 @@
       "id": "connect-chatgpt",
       "title": "ChatGPT 연결",
       "summary": "ChatGPT 플러그인 디렉터리에서 MCPEmails 플러그인인 Any Mailbox를 설치하고 로그인하세요. 설치할 수 없으면 커스텀 MCP 서버를 사용하세요.",
-      "keywords": "챗지피티 플러그인 설치 플러그인 디렉터리 커넥터 앱 커스텀 mcp 서버 개발자 모드 연결 설정 chatgpt openai developer mode connector plugin apps custom mcp server oauth any mailbox install",
+      "keywords": "챗지피티 플러그인 설치 플러그인 디렉터리 커넥터 앱 커스텀 mcp 서버 개발자",
       "steps": [
         "ChatGPT 사이드바에서 Plugins(플러그인)를 열고 MCPEmails의 Any Mailbox를 검색하세요.",
         "Install plugin을 클릭한 다음 Connect를 클릭하세요.",
@@ -215,7 +215,7 @@
       "id": "connect-cursor",
       "title": "Cursor 연결",
       "summary": "Cursor의 mcp.json에 서버 URL을 추가한 다음 Cursor가 요청하면 로그인하세요.",
-      "keywords": "커서 에디터 코딩 에이전트 연결 설정 cursor editor ide mcp.json mcpServers url oauth coding agent setup",
+      "keywords": "커서 에디터 코딩 에이전트 연결 설정 cursor editor ide mcp.json mcpServers url oauth coding",
       "steps": [
         "~/.cursor/mcp.json(모든 프로젝트) 또는 .cursor/mcp.json(프로젝트 하나)을 편집하세요.",
         "mcpServers 아래에 url이 https://mcpemails.com/api/mcp인 서버를 추가하세요.",
@@ -232,7 +232,7 @@
       "id": "connect-other-clients",
       "title": "다른 AI 클라이언트 연결",
       "summary": "모든 클라이언트가 https://mcpemails.com/api/mcp를 사용합니다. 대부분 OAuth로 로그인하고, 일부는 API 키가 필요합니다.",
-      "keywords": "다른 클라이언트 기타 클라이언트 mcp 클라이언트 연결 설정 api 키 vs code vscode copilot windsurf cascade gemini cli zed raycast warp cline jetbrains claude code curl",
+      "keywords": "다른 클라이언트 기타 클라이언트 mcp 클라이언트 연결 설정 api 키 vs code vscode",
       "steps": [
         "Claude Code, VS Code, Windsurf, Gemini CLI, Zed, Raycast, Warp: URL을 붙여 넣고 승인하세요.",
         "Cline, JetBrains AI Assistant: API 키를 Authorization: Bearer 헤더로 추가하세요."
@@ -248,7 +248,7 @@
       "id": "choose-assistant-permissions",
       "title": "어시스턴트가 할 수 있는 일 제한",
       "summary": "승인할 때 접근 수준과 메일함을 선택하세요. 나중에 접근 권한 편집에서 바꿀 수 있습니다.",
-      "keywords": "권한 접근 수준 읽기 전용 표준 전체 접근 사용자 지정 승인 동의 접근 허용 메일함 제한 접근 권한 편집 수정 permissions scopes access level read-only standard full access custom authorize consent restrict edit access",
+      "keywords": "권한 접근 수준 읽기 전용 표준 전체 접근 사용자 지정 승인 동의 접근 허용",
       "steps": [
         "접근 허용 화면에서 읽기 전용, 표준, 전체 접근, 사용자 지정 중 하나를 선택하세요.",
         "모든 메일함을 선택하거나, 특정 메일함을 선택하고 사용할 메일함에 체크하세요.",
@@ -269,7 +269,7 @@
       "id": "api-keys-and-revoking",
       "title": "API 키 만들기 또는 접근 권한 폐기",
       "summary": "대시보드의 API 키에서 API 키와 연결된 어시스턴트를 관리합니다.",
-      "keywords": "api 키 토큰 키 만들기 새 키 발급 취소 폐기 연결 해제 접근 권한 제거 권한 헤더 api key bearer token oauth connection revoke disconnect scopes header authorization",
+      "keywords": "api 키 토큰 키 만들기 새 키 발급 취소 폐기 연결 해제 접근 권한 제거 권한",
       "steps": [
         "새 키를 선택하고 키 이름을 입력한 뒤 권한에 체크하고 키 만들기를 선택하세요.",
         "키를 바로 복사하세요. 한 번만 표시됩니다.",
@@ -290,7 +290,7 @@
       "id": "naver-kakao-imap-app-password",
       "title": "네이버·카카오 메일: IMAP 사용, 2단계 인증, 앱 비밀번호",
       "summary": "네이버 메일과 다음·카카오 메일은 IMAP 사용을 켜고 2단계 인증을 설정한 뒤 앱 비밀번호를 붙여 넣어야 연결됩니다. 일반 계정 비밀번호를 넣으면 인증 오류가 납니다.",
-      "keywords": "네이버 메일 다음 메일 카카오 카카오메일 한메일 앱 비밀번호 애플리케이션 비밀번호 2단계 인증 로그인 실패 인증 실패 비밀번호 오류 연결 안 됨 연결 실패 환경설정 imap 사용 imap smtp pop3 535 naver daum kakao hanmail naver.com daum.net hanmail.net kakao.com app password",
+      "keywords": "네이버 다음 카카오 한메일 naver daum kakao imap smtp 앱 비밀번호 애플리케이션 비밀번호 2단계 인증 535 로그인 실패 연결 안 됨",
       "steps": [
         "네이버 메일: 환경설정의 POP3/IMAP 설정에서 IMAP/SMTP 설정 탭을 열고 IMAP/SMTP 사용을 사용함으로 바꾼 뒤 확인을 누르세요.",
         "네이버: nid.naver.com의 보안설정에서 2단계 인증을 켠 다음 관리, 애플리케이션 비밀번호 관리, 생성하기 순으로 눌러 비밀번호를 복사하세요.",

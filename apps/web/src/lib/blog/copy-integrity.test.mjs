@@ -57,6 +57,7 @@ const IN_PROGRESS = {
   pt: /em desenvolvimento|em breve|ainda n[aã]o (?:est[aá] )?dispon[ií]vel para todos|ainda n[aã]o (?:[eé] poss[ií]vel|pode) conectar|ainda n[aã]o conect[aá]vel/i,
   ja: /開発中|近日(?:公開|提供)|まだ一般提供されていません|まだ接続できません|まだ接続できない/,
   it: /in (?:fase di )?sviluppo|prossimamente|(?<!posta )in arrivo|non (?:[eè] )?ancora disponibile|non (?:si pu[oò]|puoi) ancora collegare|non ancora collegabile/i,
+  ko: /개발 중|준비 중|출시 예정|곧 (?:출시|제공|지원)|아직 정식(?:으로)? (?:제공|출시)되지 않|아직 연결할 수 없|아직 연결이 불가능/,
 };
 
 /**
@@ -77,6 +78,7 @@ const ADMIN_CAVEAT = {
   pt: /administrador de TI/i,
   ja: /IT管理者/,
   it: /amministratore IT|approvazione dell.amministratore/i,
+  ko: /IT 관리자|관리자 승인/,
 };
 
 const localeFiles = (slug) =>
@@ -158,6 +160,7 @@ const GMAIL_ONE_CLICK = {
   pt: /OAuth (?:com|em) um clique|Gmail usa OAuth|Gmail \(OAuth\)|conex[aã]o (?:com o|do) Gmail usa (?:o )?Google OAuth/i,
   ja: /ワンクリック(?:で)?(?:の)? ?OAuth|GmailはOAuthを使用|Gmail ?[（(]OAuth[）)]|Gmailの接続はGoogle OAuthを使用/,
   it: /OAuth (?:con|in) un clic|Gmail usa OAuth|Gmail \(OAuth\)|collegamento (?:con|a|di) Gmail usa (?:il )?Google OAuth/i,
+  ko: /원클릭 ?OAuth|클릭 한 번(?:으로|의|만으로)? ?(?:하는 )?OAuth|Gmail은 OAuth를 사용|Gmail ?[（(]OAuth[）)]|Gmail 연결은 Google OAuth를 사용/,
 };
 
 for (const slug of allPostSlugs) {

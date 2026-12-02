@@ -6,7 +6,7 @@
       "id": "turn-on-send-review",
       "title": "발송 전에 이메일 검토하기",
       "summary": "메일함에 발송 전 검토를 설정하면 준비된 모든 발송이 승인을 기다립니다.",
-      "keywords": "발송 검토 발송 승인 보류 보내기 전 승인 검토 카드 대시보드 전용 바로 발송 바로 보내기 안전 send review approval hold approve before sending review card dashboard only send immediately safety",
+      "keywords": "발송 검토 발송 승인 보류 보내기 전 승인 검토 카드 대시보드 전용 바로 발송",
       "steps": [
         "메일함에서 해당 메일함을 클릭해 세부 정보를 여세요.",
         "서명 및 발송을 여세요.",
@@ -27,7 +27,7 @@
       "id": "approve-held-send",
       "title": "승인 대기 중인 발송 승인 또는 거부",
       "summary": "보류된 발송은 승인에서 대기합니다. 회사 메일함은 소유자나 관리자가, 본인의 비공개 메일함은 본인이 결정합니다.",
-      "keywords": "승인 승인 대기 발송 대기 거부 거절 보류된 메일 검토 만료 24시간 소유자 관리자 approvals pending send approve reject held email waiting review expired 24 hours owner admin",
+      "keywords": "승인 승인 대기 발송 대기 거부 거절 보류된 메일 검토 만료 24시간 소유자",
       "steps": [
         "승인으로 이동하세요.",
         "검토 및 승인을 선택한 다음 승인 후 발송을 선택하세요.",
@@ -48,7 +48,7 @@
       "id": "approve-from-email-or-slack",
       "title": "이메일이나 Slack에서 보류된 발송 승인하기",
       "summary": "보류된 발송을 결정할 수 있는 사람은 승인과 거부 버튼이 든 이메일을 받습니다. 결정하려면 로그인이 필요합니다.",
-      "keywords": "이메일 승인 슬랙 승인 링크 버튼 보류된 발송 알림 웹훅 채널 휴대폰 거절 approve email slack link button held send notification webhook channel phone reject",
+      "keywords": "이메일 승인 슬랙 승인 링크 버튼 보류된 발송 알림 웹훅 채널 휴대폰 거절",
       "steps": [
         "발송이 보류되고 약 1분 뒤에 승인과 거부 버튼이 든 이메일을 받습니다.",
         "둘 중 하나를 누르세요. MCPEmails에서 해당 발송이 열립니다. 요청이 나오면 로그인하세요.",
@@ -70,7 +70,7 @@
       "id": "recipient-hold",
       "title": "많은 수신자에게 보내는 동일한 메일 보류하기",
       "summary": "소유자와 관리자가 동일한 메일의 사본이 승인을 기다리게 되는 기준을 정합니다.",
-      "keywords": "수신자 보류 다수 수신자 숨은 참조 대량 발송 단체 메일 뉴스레터 승인 동일한 메일 기준 올리기 recipients hold many recipients bcc mass send newsletter approval fan-out identical message raise",
+      "keywords": "수신자 보류 다수 수신자 숨은 참조 대량 발송 단체 메일 뉴스레터 승인 동일한",
       "steps": [
         "승인을 여세요.",
         "설정에서 같은 메일의 수신자가 1시간에 N명을 넘으면 보류를 찾으세요.",
@@ -90,7 +90,7 @@
       "id": "use-workflow-prompts",
       "title": "미리 준비된 워크플로 실행하기",
       "summary": "워크플로에서 아침 받은편지함 분류 같은 루틴을 복사해 어시스턴트에 붙여 넣으세요.",
-      "keywords": "워크플로 프롬프트 루틴 템플릿 아침 분류 후속 확인 레이더 후속 조치 결정 추적 정리 프롬프트 복사 workflows prompts routines templates morning triage follow-up radar decision tracker clean up copy prompt",
+      "keywords": "워크플로 프롬프트 루틴 템플릿 아침 분류 후속 확인 레이더 후속 조치 결정",
       "steps": [
         "워크플로로 이동하세요.",
         "루틴에서 프롬프트 복사를 선택하세요.",
@@ -110,7 +110,7 @@
       "id": "stop-bulk-run",
       "title": "진행 중인 대량 작업 중지하기",
       "summary": "워크플로에 실행 중인 대량 이동과 표시 작업이 나열됩니다. 중지를 누르면 아직 시작하지 않은 작업이 멈춥니다.",
-      "keywords": "대량 작업 일괄 작업 중지 취소 대량 작업 제어 진행 상황 대량 이동 표시 bulk run stop cancel large-work controls progress bulk move flag",
+      "keywords": "대량 작업 일괄 작업 중지 취소 대량 작업 제어 진행 상황 대량 이동 표시 bulk",
       "steps": [
         "워크플로로 이동해 대량 작업 제어까지 스크롤하세요.",
         "실행 중인 행에서 중지를 선택하세요."
@@ -129,7 +129,7 @@
       "id": "create-automation",
       "title": "자동화 만들기",
       "summary": "자동화는 저장된 검색을 일정에 따라 실행하고 일치하는 메일에 정해진 작업 하나를 적용합니다.",
-      "keywords": "자동화 규칙 일정 예약 필터 분류 받은편지함 정리 자동 실행 새 자동화 일치 항목 미리 보기 automation rule schedule filter sort inbox triage unattended new automation preview matches",
+      "keywords": "자동화 규칙 일정 예약 필터 분류 받은편지함 정리 자동 실행 새 자동화 일치",
       "steps": [
         "자동화로 이동해 새 자동화를 선택하세요.",
         "메일함, API 키, 실행 주기, 실행당 메일 수를 선택하세요.",
@@ -151,7 +151,7 @@
       "id": "automation-safety",
       "title": "자동화가 할 수 있는 일과 할 수 없는 일",
       "summary": "자동화는 메일을 이동하거나, 라벨을 붙이거나, 읽음으로 표시하거나, 전달하거나, 답장 초안을 만듭니다. 이메일을 삭제하는 일은 없습니다.",
-      "keywords": "자동화 안전 삭제 전달 승인 답장 초안 템플릿 영향 범위 한도 실행 주체 api 키 automation safety delete forward approval draft reply template blast radius limits runs as api key",
+      "keywords": "자동화 안전 삭제 전달 승인 답장 초안 템플릿 영향 범위 한도 실행 주체 api 키",
       "steps": [
         "전달은 사람이 승인할 때까지 항상 승인에서 대기합니다.",
         "답장 초안 작성은 초안만 저장합니다. 아무것도 발송되지 않습니다.",
@@ -169,7 +169,7 @@
       "id": "automation-run-log",
       "title": "자동화가 한 일 확인하기",
       "summary": "실행 로그에서 모든 실행과 메일별 처리 결과를 볼 수 있습니다.",
-      "keywords": "실행 기록 로그 내역 자동화 메일 적용됨 실패 건너뜀 승인 대기 run log history automation messages applied failed skipped waiting for approval",
+      "keywords": "실행 기록 로그 내역 자동화 메일 적용됨 실패 건너뜀 승인 대기 run log history",
       "steps": [
         "자동화로 이동해 해당 자동화의 실행 로그를 선택하세요.",
         "실행에서 메일을 선택하면 메일별 결과를 볼 수 있습니다."
@@ -188,7 +188,7 @@
       "id": "automation-switched-off",
       "title": "자동화가 저절로 꺼졌습니다",
       "summary": "자동화는 5번 연속으로 실패하면 꺼집니다. 원인을 해결한 다음 다시 켜세요.",
-      "keywords": "자동화 실패 오류 비활성화 꺼짐 반복 실패 다시 연결 키 취소 automation failing failed disabled switched off repeated failures error reconnect key revoked",
+      "keywords": "자동화 실패 오류 비활성화 꺼짐 반복 실패 다시 연결 키 취소 automation failing",
       "steps": [
         "자동화로 이동해 해당 행에 표시된 사유를 확인하세요.",
         "원인을 해결하세요. 예를 들어 메일함을 다시 연결하거나 유효한 API 키를 지정합니다.",
@@ -205,7 +205,7 @@
       "id": "read-usage-page",
       "title": "사용량 페이지 보는 법",
       "summary": "사용량에는 일별, 도구별, 메일함별 도구 호출 수와 Free 워크스페이스의 월간 사용 한도가 표시됩니다.",
-      "keywords": "사용량 통계 분석 일별 호출 수 도구별 메일함별 기록 내역 한도 대시보드 usage analytics calls per day by tool by inbox history allowance meter dashboard",
+      "keywords": "사용량 통계 분석 일별 호출 수 도구별 메일함별 기록 내역 한도 대시보드 usage",
       "body": [
         "기록 보관 기간은 Free 한 달, Personal 90일, Pro와 Business 2년입니다. Free 워크스페이스에서는 월 150회의 이메일 작업 중 얼마나 썼는지와 집계가 초기화되는 날짜도 볼 수 있습니다."
       ],
@@ -224,7 +224,7 @@
       "id": "rate-limited",
       "title": "어시스턴트가 요청 한도에 걸렸습니다",
       "summary": "짧은 시간에 요청이 너무 많았습니다. 오류에 표시된 초만큼 기다린 뒤 다시 시도하세요.",
-      "keywords": "요청 한도 요청 제한 속도 제한 요청이 너무 많음 재시도 분당 한도 느려짐 rate limit 429 too many requests retry_after per minute burst throttled slow down",
+      "keywords": "요청 한도 요청 제한 속도 제한 요청이 너무 많음 재시도 분당 한도 느려짐 rate",
       "body": [
         "API 키마다 요금제에 맞춘 분당, 시간당, 일일 한도가 있습니다. 워크스페이스에도 분당 상한이 있습니다: Free 60, Personal 120, Pro 300, Business 1,000."
       ],
@@ -239,7 +239,7 @@
       "id": "usage-notification-emails",
       "title": "사용량 안내 이메일",
       "summary": "Free에서는 월간 사용 한도의 80%와 100%에 도달하면 워크스페이스 소유자에게 이메일을 보냅니다.",
-      "keywords": "알림 이메일 사용량 경고 80 퍼센트 한도 도달 자동화 일시 중지 안내 notification email usage warning 80 percent limit reached automation paused alert",
+      "keywords": "알림 이메일 사용량 경고 80 퍼센트 한도 도달 자동화 일시 중지 안내 notification",
       "body": [
         "한도를 모두 쓰면 자동화가 일시 중지되고, 다시 실행되는 날짜를 알리는 이메일을 받습니다. Personal, Pro, Business는 이메일 작업이 무제한이므로 이 이메일이 해당되지 않습니다."
       ],
@@ -254,7 +254,7 @@
       "id": "new-mail-alerts",
       "title": "새 메일에 어시스턴트가 반응하게 하기",
       "summary": "MCPEmails가 어시스턴트를 먼저 실행하는 일은 없습니다. 읽지 않은 메일을 확인해 달라고 요청하거나 자동화를 사용하세요.",
-      "keywords": "알림 새 메일 푸시 웹훅 알림 트리거 주기적 확인 수신 메일 실시간 notifications new mail push webhook alert trigger poll incoming email real time",
+      "keywords": "알림 새 메일 푸시 웹훅 알림 트리거 주기적 확인 수신 메일 실시간 notifications",
       "body": [
         "수신 이메일이 저절로 어시스턴트 호출을 시작하는 일은 없습니다. 어시스턴트가 일정에 따라 읽지 않은 메일을 확인하게 하거나, 자동화로 메일을 분류하세요. Pro와 Business에서는 API 키의 웹훅으로 직접 지정한 URL에 알림을 보낼 수 있습니다."
       ],

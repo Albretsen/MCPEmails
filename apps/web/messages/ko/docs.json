@@ -202,7 +202,7 @@
         "query": "서비스 고유 문법의 원시 쿼리 문자열입니다(우회 수단). 위의 구조화된 필드를 우선 사용하세요. Fastmail에서는 무시됩니다.",
         "include_folders": "검색을 이 폴더 이름들로 제한합니다. 일반 IMAP에서는 생략하면 INBOX만 검색하므로, 범위를 넓히려면 보관 폴더나 보낸 메일 폴더의 이름을 지정하세요. Gmail과 Outlook은 휴지통(Outlook에서는 Deleted Items, Gmail은 Spam도 제외)을 뺀 모든 폴더를 검색합니다. 휴지통을 포함하려면 이름을 지정하세요.",
         "limit": "옮길 일치 메일의 최대 개수입니다. 기본값 500, 최대 500. 검색 결과가 한도를 채우면 결과의 has_more가 일치하는 메일이 남아 있는지 알려 줍니다.",
-        "idempotency_key": "하나의 논리적 정리 작업에 쓰는 선택적 불투명 키(1–200자)입니다. 완전히 같은 호출을 24시간 안에 재시도할 때만 다시 사용하세요. 다른 인수와 함께 다시 사용하면 거부됩니다."
+        "idempotency_key": "하나의 논리적 정리 작업에 쓰는 선택적 불투명 키(1~200자)입니다. 완전히 같은 호출을 24시간 안에 재시도할 때만 다시 사용하세요. 다른 인수와 함께 다시 사용하면 거부됩니다."
       }
     },
     "email_delete": {
@@ -252,7 +252,7 @@
         "as_attachment": "원본의 본문을 인라인으로 옮기는 대신, 헤더를 포함한 원본 전체를 message/rfc822(.eml) 파트 하나로 전달합니다(action 'forward'). 기본값 false.",
         "include_signature": "메일함에 설정된 서명을 이 메일에 덧붙일지 여부입니다. 기본값은 true이며, false로 설정하면 이 메일 하나만 서명 없이 보냅니다.",
         "attachments": "첨부 파일입니다. 각 항목은 인라인 바이트 '{' filename, mime_type, data (base64) '}' 이거나 이 메일함에 이미 있는 파일에 대한 참조 '{' source_message_id, attachment_index '}' 입니다. 참조한 파일은 바이트가 모델을 거치지 않고 서버에서 바로 복사됩니다. 최대 20개 항목, 합계 10 MB.",
-        "idempotency_key": "하나의 논리적 발송 요청에 쓰는 선택적 불투명 키(1–200자)입니다. 완전히 같은 action과 인수를 24시간 안에 재시도할 때만 다시 사용하세요. 다른 인수와 함께 다시 사용하면 거부됩니다."
+        "idempotency_key": "하나의 논리적 발송 요청에 쓰는 선택적 불투명 키(1~200자)입니다. 완전히 같은 action과 인수를 24시간 안에 재시도할 때만 다시 사용하세요. 다른 인수와 함께 다시 사용하면 거부됩니다."
       }
     },
     "folder_list": {
@@ -270,9 +270,9 @@
         "action": "수행할 작업: \"create\", \"rename\", \"delete\". 이 값에 따라 적용되는 나머지 인수가 정해집니다. 폴더 나열은 별도의 folder_list 도구가 담당합니다.",
         "inbox_id": "폴더를 관리할 메일함의 UUID입니다. 선택 사항: 키에 메일함이 하나뿐이면 자동으로 선택됩니다. 그렇지 않으면 이 값이나 inbox를 전달하세요. 사용 가능한 메일함 ID는 inbox_list를 호출해 확인하세요.",
         "inbox": "사용할 메일함의 이메일 주소입니다. inbox_id 대신 쓸 수 있는 간편한 방법입니다. 선택 사항이며, inbox_id를 지정하면 무시됩니다.",
-        "name": "새 폴더 또는 라벨의 이름입니다(action 'create'). 1–255자.",
+        "name": "새 폴더 또는 라벨의 이름입니다(action 'create'). 1~255자.",
         "folder_id": "서비스 고유 폴더/라벨 ID입니다(action 'rename' 또는 'delete'). folder_list에서 얻습니다.",
-        "new_name": "새 표시 이름입니다(action 'rename'). 1–255자."
+        "new_name": "새 표시 이름입니다(action 'rename'). 1~255자."
       }
     },
     "draft_list": {
@@ -302,7 +302,7 @@
         "html_body": "선택적 HTML 본문입니다(action 'create'/'update').",
         "attachments": "초안에 넣을 파일입니다(action 'create'/'reply'/'update'). 각 항목은 인라인 바이트 '{' filename, mime_type, data (base64) '}' 이거나 이 메일함에 이미 있는 파일에 대한 참조 '{' source_message_id, attachment_index '}' 이며, 참조한 파일은 바이트가 모델을 거치지 않고 복사됩니다. 'update'에서는 파일이 추가되고 초안의 기존 첨부 파일은 유지됩니다. 호출당 최대 20개 항목, 합계 10 MB.",
         "include_signature": "메일함에 설정된 서명을 초안에 포함할지 여부입니다(action 'create'/'update'). 기본값은 true이며, false로 설정하면 서명 없이 초안을 저장합니다.",
-        "idempotency_key": "초안 발송 한 건에 쓰는 선택적 불투명 키(1–200자)입니다. 완전히 같은 발송을 24시간 안에 재시도할 때만 다시 사용하세요. 다른 인수와 함께 다시 사용하면 거부됩니다."
+        "idempotency_key": "초안 발송 한 건에 쓰는 선택적 불투명 키(1~200자)입니다. 완전히 같은 발송을 24시간 안에 재시도할 때만 다시 사용하세요. 다른 인수와 함께 다시 사용하면 거부됩니다."
       }
     },
     "schedule_list": {

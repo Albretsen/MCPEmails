@@ -6,7 +6,7 @@
       "id": "switch-workspace",
       "title": "워크스페이스 전환 또는 이름 변경",
       "summary": "워크스페이스마다 메일함, API 키, 멤버가 따로 있습니다. 사이드바 맨 위에서 전환하세요.",
-      "keywords": "워크스페이스 전환 변경 이름 바꾸기 이름 변경 사이드바 메뉴 고객사 회사 workspace switch change rename name sidebar menu workspaces client business",
+      "keywords": "워크스페이스 전환 변경 이름 바꾸기 이름 변경 사이드바 메뉴 고객사 회사",
       "steps": [
         "사이드바 맨 위의 워크스페이스 이름을 클릭하세요.",
         "워크스페이스 아래에서 다른 워크스페이스를 선택하세요.",
@@ -24,7 +24,7 @@
       "id": "create-workspace",
       "title": "워크스페이스 추가로 만들기",
       "summary": "추가 워크스페이스는 Business 기능입니다. 새 워크스페이스에는 기존 요금제가 그대로 적용됩니다.",
-      "keywords": "새 워크스페이스 만들기 추가 두 번째 고객사 팀 요금제 여러 워크스페이스 new workspace create add second client business team plan multiple workspaces",
+      "keywords": "새 워크스페이스 만들기 추가 두 번째 고객사 팀 요금제 여러 워크스페이스 new",
       "steps": [
         "사이드바 맨 위의 워크스페이스 이름을 클릭하세요.",
         "새 워크스페이스를 선택하세요.",
@@ -44,7 +44,7 @@
       "id": "invite-member",
       "title": "워크스페이스에 사람 초대하기",
       "summary": "소유자와 관리자가 멤버에서 사람을 초대합니다. 초대하려면 Business 요금제가 필요합니다.",
-      "keywords": "초대 멤버 팀원 동료 공동 작업자 사용자 추가 시트 초대 메일 다시 보내기 초대 취소 invite member colleague collaborator team add user seat email resend cancel invite",
+      "keywords": "초대 멤버 팀원 동료 공동 작업자 사용자 추가 시트 초대 메일 다시 보내기",
       "steps": [
         "멤버를 여세요.",
         "공동 작업자 초대에서 이메일 주소를 입력하고 역할을 선택하세요.",
@@ -66,7 +66,7 @@
       "id": "accept-invite",
       "title": "워크스페이스 초대 수락하기",
       "summary": "초대 이메일의 링크를 열고 초대받은 주소로 로그인하세요.",
-      "keywords": "초대 수락 워크스페이스 참여 가입 초대 링크 만료 다른 이메일 잘못된 계정 accept invite join workspace invitation link expired different email wrong account",
+      "keywords": "초대 수락 워크스페이스 참여 가입 초대 링크 만료 다른 이메일 잘못된 계정",
       "steps": [
         "7일 안에 초대 이메일의 수락 링크를 여세요.",
         "초대받은 바로 그 주소로 로그인하거나 가입하세요.",
@@ -77,7 +77,7 @@
       "id": "member-roles",
       "title": "소유자, 관리자, 멤버가 할 수 있는 일",
       "summary": "역할은 소유자, 관리자, 멤버 세 가지입니다. 회사 메일함별 접근 권한은 사람마다 따로 정합니다.",
-      "keywords": "역할 권한 소유자 관리자 멤버 접근 권한 역할별 권한 할 수 있는 일 role roles permissions owner admin member access rights",
+      "keywords": "역할 권한 소유자 관리자 멤버 접근 권한 역할별 권한 할 수 있는 일 role roles",
       "steps": [
         "소유자: 사람, 회사 메일함, 결제를 관리합니다. 워크스페이스마다 한 명이며, 역할은 소유자만 변경합니다.",
         "관리자: 사람과 회사 메일함을 관리하고, 메일함마다 누가 읽거나 보낼 수 있는지 정합니다.",
@@ -100,7 +100,7 @@
       "id": "share-mailbox-with-company",
       "title": "메일함을 개인용 또는 회사 공용으로 설정",
       "summary": "새 메일함은 비공개로 시작합니다. 메일함을 연결한 사람이 워크스페이스에 공유할 수 있습니다.",
-      "keywords": "개인 비공개 회사 공용 회사 전체 회사 메일함 공유 메일함 공유 팀 공개 범위 사용 가능한 사람 개인용으로 전환 personal private company-wide company mailbox shared share team visibility who can use it make personal",
+      "keywords": "개인 비공개 회사 공용 회사 전체 회사 메일함 공유 메일함 공유 팀 공개 범위",
       "steps": [
         "메일함에서 해당 메일함을 클릭해 세부 정보를 여세요.",
         "사용 가능한 사람에서 회사 공용을 선택하세요. 그러면 워크스페이스의 모든 사람이 이 메일함에서 보낼 수 있습니다.",
@@ -125,7 +125,7 @@
       "id": "mailbox-access-levels",
       "title": "회사 메일함을 읽거나 보낼 수 있는 사람 정하기",
       "summary": "소유자와 관리자가 멤버에서 사람마다 읽기 가능 또는 발송 가능을 설정합니다.",
-      "keywords": "읽기 가능 발송 가능 읽기 전용 접근 권한 선택한 사람에게 공유 모두 회사 메일함 권한 나 추가 can read can send read only access shared with chosen people everyone company mailbox permissions add me",
+      "keywords": "읽기 가능 발송 가능 읽기 전용 접근 권한 선택한 사람에게 공유 모두 회사",
       "steps": [
         "멤버를 여세요. 회사 메일함의 사용 가능한 사람 열에서 해당 메일함의 항목을 클릭하세요.",
         "공유 대상을 선택한 사람만, 모두 읽기 가능, 모두 발송 가능 중 하나로 설정하세요.",
@@ -151,7 +151,7 @@
       "id": "setup-two-people-shared-mailbox",
       "title": "두 사람이 메일함 하나를 함께 쓰기",
       "summary": "각자의 메일함은 비공개로 유지하고, 공유 메일함에서는 두 사람 모두 보낼 수 있습니다.",
-      "keywords": "두 사람 파트너 동업자 별도 사업 메일함 하나 공유 공유 메일함 설정 예시 동료 two people partners separate businesses share one mailbox shared inbox setup example colleague",
+      "keywords": "두 사람 파트너 동업자 별도 사업 메일함 하나 공유 공유 메일함 설정 예시",
       "steps": [
         "소유자가 멤버에서 상대방을 멤버 역할로 초대합니다.",
         "각자 본인의 메일함을 연결합니다. 비공개로 시작하므로 본인만 사용할 수 있습니다.",
@@ -173,7 +173,7 @@
       "id": "setup-support-team",
       "title": "메일함 하나로 고객 지원 팀 구성하기",
       "summary": "support@를 답변 담당자들과 공유하고 누가 보낼 수 있는지 정하세요.",
-      "keywords": "고객 지원 팀 헬프데스크 공유 메일함 상담원 담당자 설정 예시 발송 권한 읽기 전용 support team helpdesk shared mailbox support@ agents setup example who can send read only",
+      "keywords": "고객 지원 팀 헬프데스크 공유 메일함 상담원 담당자 설정 예시 발송 권한 읽기",
       "steps": [
         "support@를 연결하고 메일함에서 열어 사용 가능한 사람을 회사 공용으로 설정하세요.",
         "멤버에서 각 사람을 멤버 역할로 초대하세요.",
@@ -196,7 +196,7 @@
       "id": "manage-members",
       "title": "역할 변경, 멤버 제거, 워크스페이스 나가기",
       "summary": "변경은 즉시 적용됩니다. 개인 메일함은 그 사람과 함께 이동하고 회사 메일함은 남습니다.",
-      "keywords": "역할 변경 멤버 제거 내보내기 워크스페이스 나가기 탈퇴 접근 권한 취소 승격 강등 개인 메일함 이동 change role remove member kick leave workspace revoke access promote demote personal mailboxes move",
+      "keywords": "역할 변경 멤버 제거 내보내기 워크스페이스 나가기 탈퇴 접근 권한 취소 승격",
       "steps": [
         "멤버의 역할 열에서 소유자가 역할을 변경합니다.",
         "제거할 사람의 행에 있는 버튼을 누른 다음 멤버 제거로 확정하세요. 관리자는 다른 관리자를 제거할 수 없습니다.",
@@ -226,7 +226,7 @@
       "id": "transfer-ownership",
       "title": "워크스페이스를 다른 사람에게 넘기기",
       "summary": "소유자가 다른 멤버를 소유자로 지정하고 본인은 관리자가 됩니다.",
-      "keywords": "소유권 이전 소유자 변경 넘기기 인계 새 소유자 소유자로 지정 퇴사 transfer ownership owner hand over new owner make owner leave company handover",
+      "keywords": "소유권 이전 소유자 변경 넘기기 인계 새 소유자 소유자로 지정 퇴사 transfer",
       "steps": [
         "소유자로 로그인해 멤버를 여세요.",
         "소유권 이전에서 새 소유자를 선택하세요.",
@@ -247,7 +247,7 @@
       "id": "profile-email-language",
       "title": "이름, 이메일, 언어 변경",
       "summary": "설정의 계정에서 프로필과 대시보드 언어를 수정하세요.",
-      "keywords": "프로필 표시 이름 이메일 주소 변경 언어 한국어 설정 계정 profile display name email address change language locale norsk settings account",
+      "keywords": "프로필 표시 이름 이메일 주소 변경 언어 한국어 설정 계정 profile display name email",
       "steps": [
         "설정을 여세요.",
         "표시 이름을 수정하고 변경 사항 저장을 선택하세요.",
@@ -266,7 +266,7 @@
       "id": "password-and-sign-in",
       "title": "비밀번호 변경 또는 재설정",
       "summary": "설정에서 변경하거나, 로그인 페이지의 비밀번호를 잊으셨나요?에서 재설정하세요.",
-      "keywords": "비밀번호 변경 재설정 초기화 비밀번호 찾기 분실 로그인 매직 링크 구글 깃허브 password change reset forgot sign in login magic link google github",
+      "keywords": "비밀번호 변경 재설정 초기화 비밀번호 찾기 분실 로그인 매직 링크 구글",
       "steps": [
         "설정에서 현재 비밀번호와 새 비밀번호를 입력한 다음 비밀번호 업데이트를 선택하세요.",
         "8자 이상으로 입력하세요.",
@@ -284,7 +284,7 @@
       "id": "active-sessions",
       "title": "다른 기기에서 로그아웃하기",
       "summary": "보안에 내 계정으로 로그인된 모든 기기가 표시됩니다. 지금 쓰는 기기는 로그인 상태로 유지됩니다.",
-      "keywords": "세션 기기 로그아웃 다른 기기 브라우저 보안 노트북 분실 도난 sessions devices sign out log out other devices browsers security stolen laptop",
+      "keywords": "세션 기기 로그아웃 다른 기기 브라우저 보안 노트북 분실 도난 sessions devices",
       "steps": [
         "보안을 여세요.",
         "활성 세션의 목록을 확인하세요.",
@@ -301,7 +301,7 @@
       "id": "audit-log",
       "title": "실행된 도구 호출 확인하기",
       "summary": "보안의 감사 로그에 모든 MCP 도구 호출이 메일함, API 키, 상태와 함께 표시됩니다.",
-      "keywords": "감사 로그 활동 기록 내역 도구 호출 누가 무엇을 언제 api 키 보안 추적 audit log activity history tool calls who what when api key security trail",
+      "keywords": "감사 로그 활동 기록 내역 도구 호출 누가 무엇을 언제 api 키 보안 추적 audit log",
       "steps": [
         "보안을 여세요.",
         "감사 로그까지 스크롤하세요.",
@@ -321,7 +321,7 @@
       "id": "choose-a-plan",
       "title": "알맞은 요금제 고르기",
       "summary": "먼저 메일함 수를 세고, 그다음 로그인할 사람 수를 세어 보세요.",
-      "keywords": "요금제 요금 가격 무료 비교 어떤 요금제 메일함 수 시트 업그레이드 팀 plan plans free personal pro business team compare which plan inboxes seats upgrade price",
+      "keywords": "요금제 요금 가격 무료 비교 어떤 요금제 메일함 수 시트 업그레이드 팀 plan",
       "steps": [
         "Free: 메일함 1개와 월 150회의 이메일 작업.",
         "Personal: 메일함 최대 3개와 무제한 이메일 작업.",
@@ -340,7 +340,7 @@
       "id": "change-plan-or-interval",
       "title": "요금제나 결제 주기 변경 시 비용",
       "summary": "무엇이든 변경되기 전에 정확한 청구 금액을 확인하고 직접 승인합니다.",
-      "keywords": "업그레이드 다운그레이드 요금제 변경 연간 월간 결제 주기 일할 계산 크레딧 청구 금액 결제 미완료 결제 실패 카드 거절 청구서 upgrade downgrade switch plan annual monthly yearly interval proration credit charge payment not completed declined invoice",
+      "keywords": "업그레이드 다운그레이드 요금제 변경 연간 월간 결제 주기 일할 계산 크레딧",
       "steps": [
         "설정의 결제 및 요금제에서 월간 또는 연간을 선택한 다음 원하는 요금제의 시작하기 버튼을 누르세요.",
         "신규 구독자는 Stripe에서 결제합니다. 기존 구독자는 청구 금액을 먼저 확인한 뒤 승인합니다.",
@@ -363,7 +363,7 @@
       "id": "data-and-privacy",
       "title": "이메일과 관련해 저장하는 정보",
       "summary": "예약 발송이나 승인 대기 중인 메일을 제외하고 이메일 내용은 저장하지 않습니다. 메일함 비밀번호는 암호화됩니다.",
-      "keywords": "개인정보 데이터 저장 보관 암호화 유럽 학습 인증 정보 비밀번호 토큰 삭제 내보내기 privacy data stored storage encryption encrypted gdpr eu training credentials password token delete export",
+      "keywords": "개인정보 데이터 저장 보관 암호화 유럽 학습 인증 정보 비밀번호 토큰 삭제",
       "steps": [
         "어시스턴트가 지금 읽거나 보내는 메일은 실시간으로 가져오며 저장하지 않습니다.",
         "예약 메일이나 승인 대기 중인 메일은 발송되거나 결정될 때까지 저장됩니다. 그 내용은 7일 뒤에 지워지고, 승인 대기 요청은 90일 뒤에 삭제됩니다.",
@@ -390,7 +390,7 @@
       "id": "self-hosting",
       "title": "MCPEmails 셀프 호스팅",
       "summary": "오픈 소스(AGPL-3.0)이며 docker-compose로 실행합니다. IMAP 및 SMTP 메일함을 지원합니다.",
-      "keywords": "셀프 호스팅 자체 호스팅 직접 설치 오픈 소스 도커 자체 서버 온프레미스 self host self-host open source agpl docker docker-compose own server on premise",
+      "keywords": "셀프 호스팅 자체 호스팅 직접 설치 오픈 소스 도커 자체 서버 온프레미스 self",
       "body": [
         "인증 정보는 본인만 보유한 키로 암호화됩니다. Gmail 및 Outlook 로그인과 대시보드는 호스팅 서비스에서만 제공됩니다."
       ],

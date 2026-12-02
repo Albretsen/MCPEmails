@@ -6,7 +6,7 @@
       "id": "read-and-search-email",
       "title": "이메일 읽기와 검색",
       "summary": "보낸 사람, 제목, 날짜를 들어 평소 말하듯 요청하세요. 읽기만으로는 메일함이 바뀌지 않습니다.",
-      "keywords": "메일 읽기 검색 찾기 목록 읽지 않은 메일 안 읽은 메일 받은편지함 요약 보낸 사람 제목 날짜 첨부 파일 별표 중요 폴더 read search find list unread inbox summarize from subject date attachment flagged starred folder",
+      "keywords": "메일 읽기 검색 찾기 목록 읽지 않은 메일 안 읽은 메일 받은편지함 요약 보낸",
       "steps": [
         "새로 온 메일을 물어보세요. 예: \"오늘 온 읽지 않은 이메일을 보여 줘.\"",
         "보낸 사람, 받는 사람, 제목에 든 단어, 날짜, 첨부 파일로 메일을 설명하세요.",
@@ -25,7 +25,7 @@
       "id": "search-misses-messages",
       "title": "검색에서 빠진 메일 찾기",
       "summary": "폴더 이름을 지정하고 단어를 온전히 입력하세요. Outlook에서는 단어와 필터를 따로 검색하세요.",
-      "keywords": "검색 안 됨 메일 못 찾음 누락 폴더 보관함 보낸편지함 보낸 메일 휴지통 스팸함 필터 단어 전체 search missing not found folder archive sent imap gmail outlook whole word trash spam filter sent items",
+      "keywords": "검색 안 됨 메일 못 찾음 누락 폴더 보관함 보낸편지함 보낸 메일 휴지통",
       "steps": [
         "IMAP 메일함에서는 보관 폴더나 보낸편지함의 이름을 지정하세요. 기본으로는 받은편지함만 검색합니다.",
         "Gmail과 Outlook에서 휴지통을 검색하려면 휴지통을 지정하세요. Gmail은 스팸함도 건너뜁니다.",
@@ -44,7 +44,7 @@
       "id": "send-new-email",
       "title": "새 이메일 보내기",
       "summary": "누구에게 무슨 내용을 보낼지 말하세요. 보낸 이메일은 되돌릴 수 없습니다.",
-      "keywords": "메일 보내기 발송 쓰기 작성 새 메일 받는 사람 수신자 참조 숨은 참조 회신 주소 연락처 주소 찾기 승인 send write compose new email recipient to cc bcc reply-to contact address approval",
+      "keywords": "메일 보내기 발송 쓰기 작성 새 메일 받는 사람 수신자 참조 숨은 참조 회신",
       "steps": [
         "이렇게 요청하세요. 예: \"ola@example.com에게 목요일 10시가 괜찮은지 묻는 이메일을 보내 줘.\"",
         "\"Anna의 이메일 주소가 뭐야?\"라고 물으면 최근 메일에서 찾아 줍니다.",
@@ -63,7 +63,7 @@
       "id": "reply-and-forward",
       "title": "이메일 답장과 전달",
       "summary": "답장은 같은 대화에 이어집니다. 전달은 첨부 파일을 포함해 원본 그대로 도착합니다.",
-      "keywords": "답장 전체 답장 회신 응답 전달 포워드 스레드 대화 첨부 파일 메모 reply reply all respond answer forward fwd thread conversation attachments note eml",
+      "keywords": "답장 전체 답장 회신 응답 전달 포워드 스레드 대화 첨부 파일 메모 reply reply all",
       "steps": [
         "이렇게 요청하세요. 예: \"Ola에게 목요일 괜찮다고 답장해 줘.\"",
         "모두에게 보내려면 \"전체 답장\"이라고 말하세요. 그렇지 않으면 보낸 사람만 받습니다.",
@@ -77,7 +77,7 @@
       "id": "save-as-draft",
       "title": "이메일을 초안으로 저장",
       "summary": "이메일을 먼저 확인하려면 초안을 요청하세요. 메일함의 임시보관함에 저장됩니다.",
-      "keywords": "초안 임시 저장 임시보관함 저장 미발송 나중에 검토 수정 답장 초안 draft save unsent review later edit update reply draft drafts folder",
+      "keywords": "초안 임시 저장 임시보관함 저장 미발송 나중에 검토 수정 답장 초안 draft save",
       "steps": [
         "이렇게 요청하세요. 예: \"Ola에게 보낼 답장 초안을 만들되 보내지는 마.\"",
         "원하면 평소 쓰는 메일 앱의 임시보관함에서 열어 보세요.",
@@ -96,7 +96,7 @@
       "id": "draft-editor-card",
       "title": "채팅에서 초안 편집 및 발송",
       "summary": "AI 클라이언트가 지원하는 경우, 준비된 초안이 편집하고 보낼 수 있는 카드로 표시됩니다.",
-      "keywords": "초안 편집 카드 채팅 카드 수정 보내기 실행 취소 삭제 저장 카드 숨기기 끄기 표시 draft editor card in-chat edit send undo discard save hide turn off show",
+      "keywords": "초안 편집 카드 채팅 카드 수정 보내기 실행 취소 삭제 저장 카드 숨기기 끄기",
       "body": [
         "메일함 하나에서만 카드를 숨기려면 메일함의 해당 메일함 세부 정보에서, 워크스페이스 전체에서 숨기려면 설정의 초안 편집 카드에서 설정하세요."
       ],
@@ -122,7 +122,7 @@
       "id": "email-attachments",
       "title": "첨부 파일 보내기, 읽기, 저장",
       "summary": "파일을 최대 20개(합계 10 MB)까지 첨부하고, 파일의 텍스트를 읽고, 25 MB 이하의 파일을 내려받을 수 있습니다.",
-      "keywords": "첨부 파일 첨부 파일 보내기 다운로드 내려받기 저장 텍스트 추출 읽기 용량 제한 크기 원본 attachment attach file pdf csv download extract read size limit 10 MB 25 MB eml original",
+      "keywords": "첨부 파일 첨부 파일 보내기 다운로드 내려받기 저장 텍스트 추출 읽기 용량",
       "steps": [
         "어시스턴트에게 이메일이나 초안에 파일을 첨부해 달라고 요청하세요.",
         "이미 메일함에 있는 파일은 이름만 말하면 다시 업로드하지 않고 보낼 수 있습니다.",
@@ -136,7 +136,7 @@
       "id": "organize-email",
       "title": "메일 이동, 보관, 중요 표시",
       "summary": "메일을 이동, 복사, 보관하거나 중요 표시, 읽음 표시를 하고 폴더를 관리합니다. 대부분 되돌릴 수 있습니다.",
-      "keywords": "이동 보관 폴더 라벨 중요 표시 별표 읽음 읽지 않음 표시 복사 정리 분류 폴더 만들기 이름 바꾸기 폴더 삭제 일괄 대량 move archive folder label flag star mark read unread copy organize sort create rename delete gmail labels bulk",
+      "keywords": "이동 보관 폴더 라벨 중요 표시 별표 읽음 읽지 않음 표시 복사 정리 분류 폴더",
       "body": [
         "Gmail은 라벨을 사용합니다. 이동하면 라벨이 추가되고 메일이 받은편지함에서 빠집니다."
       ],
@@ -158,7 +158,7 @@
       "id": "delete-email",
       "title": "이메일 삭제",
       "summary": "삭제한 메일은 휴지통으로 이동합니다. 영구 삭제는 휴지통을 거치지 않으며 되돌릴 수 없습니다.",
-      "keywords": "삭제 지우기 제거 휴지통 영구 삭제 완전 삭제 일괄 삭제 대량 정리 delete remove trash bin permanent erase expunge bulk clean up",
+      "keywords": "삭제 지우기 제거 휴지통 영구 삭제 완전 삭제 일괄 삭제 대량 정리 delete remove",
       "steps": [
         "메일 하나, 메일 목록, 또는 검색에 일치하는 모든 메일을 삭제해 달라고 요청하세요.",
         "요청당 최대 500개의 메일이 삭제됩니다.",
@@ -177,7 +177,7 @@
       "id": "schedule-email",
       "title": "이메일 예약 발송",
       "summary": "보낼 시각과 시간대를 지정하세요. 발송은 최대 1분 늦어질 수 있습니다.",
-      "keywords": "예약 발송 예약 메일 나중에 보내기 지연 발송 시간 지정 대기 예약 취소 내일 아침 시간대 schedule send later delay timed future queue cancel scheduled tomorrow morning time zone",
+      "keywords": "예약 발송 예약 메일 나중에 보내기 지연 발송 시간 지정 대기 예약 취소 내일",
       "steps": [
         "이렇게 요청하세요. 예: \"이 메일을 내일 오슬로 시간 09:00에 Ola에게 보내 줘.\"",
         "\"예약된 이메일이 뭐가 있어?\"라고 물으면 대기 중인 메일을 볼 수 있습니다.",
@@ -196,7 +196,7 @@
       "id": "signature-and-sender-name",
       "title": "서명과 보낸 사람 이름 설정",
       "summary": "메일함마다 서명과 보낸 사람 이름이 따로 있습니다. 메일함에서 설정하거나 어시스턴트에게 요청하세요.",
-      "keywords": "서명 맺음말 바닥글 로고 이미지 보낸 사람 이름 발신자 이름 표시 이름 답장 전달 signature sign-off footer logo image sender name display name from name reply forward html",
+      "keywords": "서명 맺음말 바닥글 로고 이미지 보낸 사람 이름 발신자 이름 표시 이름 답장",
       "steps": [
         "메일함에서 해당 메일함을 클릭한 다음 서명 및 발송을 여세요.",
         "보낸 사람 이름을 입력하고 이름 저장을 선택하세요.",
@@ -215,7 +215,7 @@
       "id": "multiple-inboxes",
       "title": "여러 메일함 함께 사용하기",
       "summary": "어느 주소를 쓸지 말하세요. \"내 메일함이 뭐가 있어?\"라고 물으면 모두 볼 수 있습니다.",
-      "keywords": "여러 메일함 메일함 여러 개 복수 계정 어느 메일함 보내는 주소 발신 주소 전환 별칭 multiple inboxes several mailboxes accounts which inbox from address switch send as alias",
+      "keywords": "여러 메일함 메일함 여러 개 복수 계정 어느 메일함 보내는 주소 발신 주소",
       "steps": [
         "주소를 지정하세요. 예: \"Anna의 마지막 이메일에 sales@ 주소로 답장해 줘.\"",
         "Gmail에서 확인된 별칭이나 다른 발신 주소에 추가한 주소로 보낼 수 있습니다.",
@@ -237,7 +237,7 @@
       "id": "built-in-email-routines",
       "title": "기본 제공 이메일 루틴 사용하기",
       "summary": "일부 AI 클라이언트에는 미리 준비된 MCPEmails 루틴이 표시됩니다. 직접 시작할 때만 실행됩니다.",
-      "keywords": "루틴 프롬프트 메일 분류 후속 확인 후속 조치 팔로업 아침 브리핑 결정 정리 답장 초안 예약 발송 routines prompts triage follow-up morning brief decisions clean up reply drafts scheduled sends",
+      "keywords": "루틴 프롬프트 메일 분류 후속 확인 후속 조치 팔로업 아침 브리핑 결정 정리",
       "steps": [
         "AI 클라이언트의 프롬프트 메뉴나 명령 메뉴를 확인하세요. 모든 클라이언트에 표시되지는 않습니다.",
         "아침 받은편지함 분류는 아무것도 바꾸지 않고 최근의 읽지 않은 메일에 우선순위를 매깁니다.",

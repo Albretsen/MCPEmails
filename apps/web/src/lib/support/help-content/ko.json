@@ -47,13 +47,13 @@
   "providerCategories": {
     "generic": "모든 IMAP 메일함",
     "consumer": "웹메일",
-    "privacy": "개인정보 보호 중심 메일",
+    "privacy": "프라이버시 중심 메일",
     "business": "업무용 메일",
-    "hosting": "메일을 제공하는 웹 호스팅",
-    "cpanel": "cPanel 및 공유 호스팅",
-    "selfhost": "직접 운영하는 메일 서버",
-    "isp": "인터넷 서비스 제공업체",
-    "regional": "지역 메일 서비스",
+    "hosting": "웹 호스팅 메일",
+    "cpanel": "cPanel·공유 호스팅",
+    "selfhost": "자체 메일 서버",
+    "isp": "ISP 메일",
+    "regional": "지역 메일",
     "blocked": "제한적이거나 지원되지 않음"
   },
   "articlesHeading": "자주 찾는 해결 방법",
@@ -63,7 +63,7 @@
       "id": "imap-password-rejected",
       "title": "메일 서버가 비밀번호를 거부합니다",
       "summary": "대부분 비밀번호나 사용자 이름이 잘못된 경우입니다. 메일함 자체의 로그인 정보를 사용하세요.",
-      "keywords": "이메일 비밀번호 오류 비밀번호 거부 로그인 실패 인증 실패 사용자 이름 아이디 호스팅 자체 도메인 메일 발송 실패 보내기 오류 imap smtp cpanel plesk auth failed smtp error",
+      "keywords": "이메일 비밀번호 오류 비밀번호 거부 로그인 실패 인증 실패 사용자 이름",
       "steps": [
         "호스팅이나 제어판 로그인 정보가 아니라 메일함 비밀번호를 사용하세요.",
         "사용자 이름에는 이메일 주소 전체를 입력하세요.",
@@ -86,7 +86,7 @@
       "id": "app-password-required",
       "title": "앱 비밀번호가 필요합니다(Yahoo, iCloud, Gmail, Zoho)",
       "summary": "이 서비스들은 여기에서 일반 비밀번호를 받지 않습니다. 앱 비밀번호를 만들어 붙여 넣으세요.",
-      "keywords": "앱 비밀번호 앱 암호 애플리케이션 비밀번호 2단계 인증 이중 인증 로그인 실패 비밀번호 오류 야후 아이클라우드 애플 지메일 구글 조호 app password app-specific yahoo icloud apple gmail google zoho 2fa mfa",
+      "keywords": "앱 비밀번호 앱 암호 애플리케이션 비밀번호 2단계 인증 이중 인증 로그인 실패",
       "steps": [
         "Yahoo: Account Security(계정 보안)에서 Generate app password를 선택하세요.",
         "iCloud: account.apple.com에서 Sign-In and Security(로그인 및 보안), App-Specific Passwords(앱 암호) 순으로 여세요.",
@@ -117,7 +117,7 @@
       "id": "yandex-imap-disabled",
       "title": "Yandex: IMAP 접근이 꺼져 있습니다",
       "summary": "Yandex는 IMAP을 켜기 전까지 메일 앱을 거부합니다. 비밀번호가 틀린 것처럼 보입니다.",
-      "keywords": "얀덱스 imap 사용 안 함 꺼짐 앱 비밀번호 메일 클라이언트 로그인 실패 비밀번호 오류 yandex imap disabled app password mail clients yandex 360",
+      "keywords": "얀덱스 imap 사용 안 함 꺼짐 앱 비밀번호 메일 클라이언트 로그인 실패",
       "steps": [
         "Yandex Mail에서 Settings(설정), Mail clients 순으로 여세요.",
         "IMAP 접근과 함께 앱 비밀번호 및 OAuth 토큰 사용을 켜세요.",
@@ -135,7 +135,7 @@
       "id": "assistant-sees-nothing",
       "title": "연결했는데 어시스턴트에 메일이 보이지 않습니다",
       "summary": "메일함은 연결되어 있는데 어시스턴트가 이메일 도구가 없다고 하거나 아무것도 찾지 못합니다.",
-      "keywords": "도구 없음 메일 안 보임 빈 결과 커넥터 작동 안 함 연결 안 됨 플러그인 권한 claude chatgpt cursor developer mode scope inbox_list plugin any mailbox @",
+      "keywords": "도구 없음 메일 안 보임 빈 결과 커넥터 작동 안 함 연결 안 됨 플러그인 권한",
       "steps": [
         "대시보드에서 메일함을 열어 해당 메일함이 오류 없이 표시되는지 확인하세요. 오류가 표시되면 다시 연결하세요.",
         "커넥터를 추가한 뒤에는 새 채팅을 시작하세요. Claude에서는 +와 Connectors(커넥터)에서 MCPEmails가 켜져 있는지 확인하세요. ChatGPT에서는 @를 입력해 Any Mailbox(커스텀 MCP 서버라면 MCPEmails)를 선택하고, 후속 질문에 메일이 필요하면 다시 @로 지정하세요.",
@@ -158,7 +158,7 @@
       "id": "usage-limit-reached",
       "title": "사용량 한도에 도달했습니다",
       "summary": "Free에는 월 150회의 이메일 작업이 포함됩니다. 그 이후의 작업은 다음 달 1일(UTC)까지 대기합니다.",
-      "keywords": "사용량 한도 제한 초과 무료 요금제 이메일 작업 거부 초기화 재설정 할당량 150 usage limit allowance cap actions free plan reset quota",
+      "keywords": "사용량 한도 제한 초과 무료 요금제 이메일 작업 거부 초기화 재설정 할당량 150",
       "steps": [
         "대시보드의 사용량에서 지금까지 사용한 작업 수를 확인하세요.",
         "메일함 목록 조회와 대시보드에서 하는 작업은 집계되지 않으며, 가입 후 첫 3일 동안은 아무것도 집계되지 않습니다.",
@@ -180,7 +180,7 @@
       "id": "change-or-cancel-plan",
       "title": "요금제 변경 또는 해지",
       "summary": "설정의 결제 및 요금제에서 언제든지 변경하거나 해지할 수 있습니다.",
-      "keywords": "요금제 변경 업그레이드 다운그레이드 해지 구독 취소 결제 청구서 영수증 환불 카드 변경 plan upgrade downgrade cancel subscription billing invoice refund stripe portal payment card",
+      "keywords": "요금제 변경 업그레이드 다운그레이드 해지 구독 취소 결제 청구서 영수증",
       "steps": [
         "설정을 열고 결제 및 요금제로 이동하세요.",
         "결제 관리를 선택하면 해지, 카드 변경, 청구서 확인을 할 수 있습니다.",
@@ -202,7 +202,7 @@
       "id": "disconnect-or-delete",
       "title": "메일함 연결 해제 또는 계정 삭제",
       "summary": "대시보드에서 메일함 하나, 워크스페이스 하나 또는 계정 전체를 삭제할 수 있습니다.",
-      "keywords": "연결 해제 메일함 제거 삭제 계정 삭제 탈퇴 워크스페이스 삭제 위험 구역 disconnect remove inbox mailbox delete account workspace close danger zone",
+      "keywords": "연결 해제 메일함 제거 삭제 계정 삭제 탈퇴 워크스페이스 삭제 위험 구역",
       "steps": [
         "메일함: 메일함에서 해당 메일함을 클릭하고 연결 해제를 선택하세요. 저장된 인증 정보가 삭제됩니다.",
         "워크스페이스: 설정의 워크스페이스에서 워크스페이스 삭제를 선택하세요.",

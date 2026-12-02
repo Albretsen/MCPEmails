@@ -4,7 +4,7 @@
   "sub": "ChatGPT는 커스텀 MCP 서버를 통해 {provider}에 접근합니다. 커스텀 MCP 서버는 유료 요금제에서 chatgpt.com을 통해 추가합니다.",
   "steps": [
     "위의 단계에 따라 {provider}을(를) MCPEmails에 연결하세요.",
-    "chatgpt.com에서 Plugins(플러그인), Personal을 열고 Add를 클릭한 다음 Add custom MCP server를 선택하세요.",
+    "chatgpt.com에서 Plugins, Personal을 열고 Add를 클릭한 다음 Add custom MCP server를 선택하세요.",
     "이름을 MCPEmails로 입력하고 Connection에 <code>https://mcpemails.com/api/mcp</code>를 붙여넣은 뒤, OAuth를 선택하고 확인한 다음 Create as a plugin을 클릭해 MCPEmails에 로그인하세요.",
     "채팅에서 <b>@</b>를 입력하고 MCPEmails를 선택하세요. 이어지는 질문에 메일이 필요하면 다시 선택하세요."
   ],
@@ -16,7 +16,7 @@
   "directorySub": "ChatGPT는 ChatGPT 플러그인 디렉터리에 있는 MCPEmails 플러그인 Any Mailbox를 통해 {provider}에 접근합니다.",
   "directorySteps": [
     "위의 단계에 따라 {provider}을(를) MCPEmails에 연결하세요.",
-    "ChatGPT에서 Plugins(플러그인)를 열고 플러그인 디렉터리에서 Any Mailbox를 찾아 Install plugin을 클릭한 다음 Connect를 클릭하세요.",
+    "ChatGPT에서 Plugins를 열고 플러그인 디렉터리에서 Any Mailbox를 찾아 Install plugin을 클릭한 다음 Connect를 클릭하세요.",
     "MCPEmails에 로그인하고 ChatGPT가 접근할 메일함을 선택하세요. 채팅에서 <b>@</b>를 입력하고 Any Mailbox를 선택하세요."
   ],
   "directoryLink": "ChatGPT 플러그인 디렉터리의 Any Mailbox",

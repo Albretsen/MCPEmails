@@ -23,7 +23,7 @@
   },
   "caps": {
     "eyebrow": "AI가 할 수 있는 일",
-    "title": "{article, select, an {에이전트가 실제로 쓸 수 있는 {provider} 메일함} other {에이전트가 실제로 쓸 수 있는 {provider} 메일함}}",
+    "title": "에이전트가 실제로 쓸 수 있는 {provider} 메일함",
     "sub": "작업 중심의 MCP 도구 {toolCount}개로 보내기, 답장, 전달, 예약 발송, 정리까지 합니다. 에이전트가 {provider} 안에서 일을 끝까지 마칩니다."
   },
   "capabilities": [
