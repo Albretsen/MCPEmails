@@ -1,0 +1,94 @@
+{
+  "_sources": [
+    "https://www.fastweb.it/fastmail/guida/mail_POPeIMAP",
+    "https://www.fastweb.it/fastmail/guida/?version=2021"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Passordet til FASTMail-kontoen din",
+    "helpUrl": "https://www.fastweb.it/fastmail/guida/mail_POPeIMAP",
+    "usernameForm": "Brukernavnet til FASTMail-kontoen din, som ifølge Fastweb vanligvis er komplett med suffikset @fastwebnet.it.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Fastweb-e-post i Claude: IMAP på imap.fastwebnet.it",
+    "description": "Koble en fastwebnet.it-postkasse til Claude eller MCP-klienter på imap.fastwebnet.it:993. Logg inn med FASTMail-brukernavnet og -passordet ditt."
+  },
+  "hero": {
+    "eyebrow": "Fastweb + AI",
+    "titleLine1": "Koble Fastweb-e-post til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din en ekte Fastweb-innboks. Les, søk, send, svar, planlegg og organiser fastwebnet.it-e-posten din via IMAP med serverne Fastweb publiserer for FASTMail.",
+    "answer": "Claude når ikke Fastweb-e-post på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på imap.fastwebnet.it port 993 og autentiserer med FASTMail-brukernavnet og -passordet ditt, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. Fastweb kaller e-posttjenesten sin for privatkunder FASTMail. Den har ingenting med den australske leverandøren Fastmail å gjøre, og den krever verken app-passord eller at en innstilling slås på. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "FASTMail-passord, @fastwebnet.it-brukernavn",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler Fastweb-e-post seg til: FASTMail via IMAP og autentisert SMTP",
+    "body": "Fastwebs veiledning for tilgang til FASTMail oppgir IMAP-serveren som <code>imap.fastwebnet.it</code> på port 993 med SSL på, og utgående server som <code>smtp.fastwebnet.it</code> med autentisering aktivert, på port 465 med SSL eller på port 587 med TLS. Kontonavnet er brukernavnet til FASTMail-kontoen din, vanligvis komplett med suffikset @fastwebnet.it, og passordet er det du bruker for å komme inn i FASTMail."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort."
+    },
+    {
+      "h": "Sjekk FASTMail-brukernavnet og -passordet i webmail",
+      "p": "Logg inn i FASTMail på nettet. Brukernavnet og passordet som virker der, er de du skal bruke her. Trenger du et nytt passord, bytter du det i innstillingene i FASTMail-webmail før du kobler til."
+    },
+    {
+      "h": "Skriv inn adressen og passordet til den i MCPEmails",
+      "p": "Velg IMAP / SMTP og skriv inn hele @fastwebnet.it-adressen din og passordet. Er ikke serverne fylt ut for deg, skriver du inn <code>imap.fastwebnet.it</code> på port 993 og <code>smtp.fastwebnet.it</code> på port 465."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere Fastweb-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Brukernavnet er som regel hele adressen, men ikke alltid",
+      "p": "Fastwebs veiledning sier at brukernavnet vanligvis er komplett med suffikset @fastwebnet.it. Noen av de eldre oppsettsveiledningene deres bruker bare delen før krøllalfaen. Blir hele adressen avvist med et passord du vet er riktig, åpner du Avanserte innstillinger i MCPEmails og skriver inn kortformen som et eget brukernavn."
+    },
+    {
+      "h": "FASTMail er ikke Fastmail",
+      "p": "Veiledninger for Fastmail, leverandøren på fastmail.com, beskriver app-passord og andre servere. Ingenting av det gjelder en fastwebnet.it-postkasse. Fastwebs FASTMail bruker fastwebnet.it-serverne og det vanlige FASTMail-passordet ditt."
+    },
+    {
+      "h": "Fastwebs bedrifts-e-post bruker andre servere",
+      "p": "Innstillingene på denne siden gjelder @fastwebnet.it-adresser for privatkunder. Fastwebs e-postprodukter for bedrifter er dokumentert for seg, med egne vertsnavn. Ligger adressen din på et firmadomene som Fastweb administrerer, henter du serverne fra hjelpesidene for bedrifter."
+    }
+  ],
+  "limits": [
+    "Sendeserveren annonserte en maksimal meldingsstørrelse på 30 000 000 byte (30 MB) da vi testet den. Veiledningen for tilgang til FASTMail oppgir ingen egen grense.",
+    "Serveren annonserer MOVE og IDLE, så flytting av en melding tar én kommando.",
+    "Sending krever autentisering på begge de dokumenterte portene. MCPEmails autentiserer hver sending med samme brukernavn og passord som for IMAP."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med Fastweb-e-post?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd kobling for Fastweb-e-post og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til den e-posten, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for Fastweb?",
+      "a": "IMAP er imap.fastwebnet.it på port 993 med SSL. SMTP er smtp.fastwebnet.it på port 465 med SSL, eller 587 med TLS, med autentisering. Brukernavnet er FASTMail-brukernavnet ditt, og passordet er FASTMail-passordet ditt. Begge vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+    },
+    {
+      "q": "Trenger jeg et app-passord for Fastweb-e-post?",
+      "a": "Nei. Fastwebs veiledning ber om passordet du bruker for å komme inn i FASTMail-kontoen din, og nevner ikke noe app-passord."
+    },
+    {
+      "q": "Er Fastweb FASTMail det samme som Fastmail?",
+      "a": "Nei. FASTMail er navnet Fastweb bruker på e-posttjenesten for sine italienske kunder, på fastwebnet.it. Fastmail er et annet selskap med andre servere og innloggingsregler."
+    },
+    {
+      "q": "Lagres Fastweb-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra Fastweb via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en Fastweb-innboks",
+    "sub": "Koble til Fastweb-e-post på minutter med innstillingene Fastweb publiserer. Én innboks gratis for alltid, uten kort."
+  }
+}

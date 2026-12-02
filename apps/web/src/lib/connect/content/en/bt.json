@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://www.bt.com/help/email/manage-email-account/manual-settings/what-are-the-settings-for-outgoing-and-incoming-bt-email-servers",
+    "https://www.bt.com/help/email/bt-email-products",
+    "https://www.bt.com/help/email/what-is-the-usage-policy-for-bt-email-"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Your BT email password",
+    "helpUrl": "https://www.bt.com/help/email/manage-email-account/manual-settings/what-are-the-settings-for-outgoing-and-incoming-bt-email-servers",
+    "usernameForm": "Your full BT email address, including the part after the at sign, for example name@btinternet.com.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "BT Mail in Claude: IMAP at mail.btinternet.com",
+    "description": "Connect BT Mail to Claude or any MCP client at mail.btinternet.com:993 with your full address and BT email password. Basic BT Email is webmail only."
+  },
+  "hero": {
+    "eyebrow": "BT Mail + AI",
+    "titleLine1": "Connect BT Mail to Claude,",
+    "titleLine2": "Cursor, ChatGPT, any MCP client",
+    "lead": "Give your AI agent a real BT Mail inbox. Read, search, send, reply, schedule and organize mail over IMAP with the one server BT publishes for btinternet.com, btopenworld.com and talk21.com addresses.",
+    "answer": "Claude cannot reach BT Mail on its own. MCPEmails is a hosted MCP server that connects it over IMAP at mail.btinternet.com on port 993, authenticating with your full BT email address and its password, so Claude, Cursor or any MCP client can read, search, send and organize that mail. BT asks for no app password. What decides whether it works is your BT Email tier: Standard and Premium allow email apps, while the free Basic tier is webmail only. One inbox is free, forever.",
+    "meta0": "1 inbox free, forever",
+    "meta1": "BT email password, full address as username",
+    "meta2": "Email fetched live, never stored"
+  },
+  "method": {
+    "title": "How BT Mail connects: one server for receiving and sending",
+    "body": "BT's settings page gives <code>mail.btinternet.com</code> as both the incoming and the outgoing server: IMAP on port 993 and SMTP on port 465, each with SSL enabled and not STARTTLS. The username is your full email address and the password is your BT email password. BT says addresses ending in @btinternet.com, @btopenworld.com and @talk21.com are all BT email addresses. It also says to leave secure password authentication off, because it does not work with SSL, and to tick <b>My server requires authentication</b> for sending. MCPEmails signs in with the password over TLS and authenticates every send, which is what BT asks for."
+  },
+  "setup": [
+    {
+      "h": "Create your free MCPEmails account",
+      "p": "Sign up at mcpemails.com. The free plan connects one inbox forever and asks for no card."
+    },
+    {
+      "h": "Check that your BT Email tier allows email apps",
+      "p": "BT has three tiers. <b>Standard</b>, for broadband customers who registered for BT Email before 26 October 2022, and <b>Premium</b>, which BT prices at £7.50 a month, both work with email apps. <b>Basic</b> does not: BT describes it as access via www.bt.com only. A mailbox drops to Basic when you leave BT Broadband unless you take Premium."
+    },
+    {
+      "h": "Enter the full address and its password in MCPEmails",
+      "p": "Choose IMAP / SMTP and enter your complete address and BT email password. If the servers are not filled in for you, enter <code>mail.btinternet.com</code> as the IMAP host on port 993 and as the SMTP host on port 465."
+    },
+    {
+      "h": "Paste the MCP URL into your AI client",
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your BT Mail."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Basic BT Email cannot be used with an email app",
+      "p": "BT's product page says of Basic: you can't use this email with an email client or on your device. If the connection is refused although the password is right, check which tier the address is on in My BT before trying anything else."
+    },
+    {
+      "h": "App access switches off after 12 months of webmail only",
+      "p": "BT says that if you have only used webmail and have not signed in through an app or email client for 12 months, app access may be turned off automatically. Resetting your email password turns it back on."
+    },
+    {
+      "h": "Standard and Basic mailboxes are deleted after 150 days without a login",
+      "p": "BT's usage policy sends a reminder after 60 days and another after 90. If you have not logged in for 150 days, at bt.com or through an email app, BT deletes the address and everything in the mailbox. Premium mailboxes are not covered by this rule."
+    }
+  ],
+  "limits": [
+    "The sending server announced a maximum message size of 41,943,040 bytes (40 MB) when probed. BT's help pages state no attachment limit of their own.",
+    "The server announces MOVE, so moving a message takes one command. It does not announce IDLE, so new mail is found by polling.",
+    "BT allows up to 11 email addresses on Standard and Premium, and one on Basic. Each address is connected as its own inbox."
+  ],
+  "faq": [
+    {
+      "q": "Does Claude work with BT Mail?",
+      "a": "Not on its own. Claude has no built-in BT Mail connector and cannot open an IMAP connection by itself. Connecting an MCP server such as MCPEmails to the mailbox over IMAP gives Claude access to that mail, and the same connection works from Cursor, ChatGPT and other MCP clients."
+    },
+    {
+      "q": "What are the BT Mail IMAP and SMTP settings?",
+      "a": "IMAP is mail.btinternet.com on port 993 with SSL. SMTP is mail.btinternet.com on port 465 with SSL. The username is your full BT email address and the password is your BT email password. Both were confirmed from a live TLS connection on the date shown on this page."
+    },
+    {
+      "q": "Do I need an app password for BT Mail?",
+      "a": "No. BT's settings page asks for your btinternet or btopenworld password and mentions no app password. It is the same password you use for BT Email on the web."
+    },
+    {
+      "q": "Do btopenworld.com and talk21.com addresses use the same server?",
+      "a": "BT says an address ending in @btinternet.com, @btopenworld.com or @talk21.com is a BT email address, and it publishes one set of server settings. Sign in with the address exactly as it is written, including its own domain."
+    },
+    {
+      "q": "Is my BT Mail stored on your servers?",
+      "a": "No. Messages are fetched live from BT over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
+    }
+  ],
+  "ctaBand": {
+    "title": "Give your AI a BT inbox",
+    "sub": "Connect BT Mail in minutes with the settings BT publishes. One inbox free forever, no card required."
+  }
+}

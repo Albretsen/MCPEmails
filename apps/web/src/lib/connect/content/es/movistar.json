@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://comunidad.movistar.es/kb/correo_movistar/c%C3%B3mo-puedo-acceder-a-mi-cuenta-de-correo-movistar-es-o-telefonica-net/3904425",
+    "https://ayuda.e.telefonica.net/preguntas-frecuentes/",
+    "https://comunidad.movistar.es/kb/correo_movistar/c%C3%B3mo-crear-una-cuenta-de-correo-en-movistar-o-telef%C3%B3nica/3946772"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "La contraseña de tu correo Movistar",
+    "helpUrl": "https://comunidad.movistar.es/kb/correo_movistar/c%C3%B3mo-puedo-acceder-a-mi-cuenta-de-correo-movistar-es-o-telefonica-net/3904425",
+    "usernameForm": "Tu dirección completa, terminada en @telefonica.net o @movistar.es.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Correo Movistar en Claude: telefonica.net por IMAP",
+    "description": "Conecta tu buzón de telefonica.net o movistar.es a Claude o a otro cliente MCP en imap.telefonica.net:993. El envío usa el puerto 25 con TLS, dentro de la UE."
+  },
+  "hero": {
+    "eyebrow": "Movistar + IA",
+    "titleLine1": "Conecta el correo de Movistar a Claude,",
+    "titleLine2": "Cursor, ChatGPT y cualquier cliente MCP",
+    "lead": "Dale a tu agente de IA una bandeja real de Movistar. Lee, busca y organiza tu correo de telefonica.net o movistar.es por IMAP con los servidores que Movistar publica para cada dominio.",
+    "answer": "Claude no puede acceder por sí solo al correo de Movistar. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en el puerto 993, autenticándose con tu dirección de correo y su contraseña, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar y organizar ese correo. Una dirección @telefonica.net usa imap.telefonica.net y una @movistar.es usa imap.movistar.es. Lo que conviene comprobar es el envío: Movistar solo documenta sus servidores SMTP en el puerto 25 con TLS y bloquea los envíos desde fuera de la UE. No hace falta ninguna contraseña de aplicación. Una bandeja es gratis, para siempre.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "Contraseña del correo, servidor según el dominio de la dirección",
+    "meta2": "El correo se obtiene en vivo, nunca se almacena"
+  },
+  "method": {
+    "title": "Cómo se conecta el correo de Movistar: un par de servidores por dominio",
+    "body": "La base de conocimiento de la Comunidad Movistar, actualizada el 7 de mayo de 2026, da la configuración por dominio. Para las cuentas @telefonica.net, el servidor de entrada es <code>imap.telefonica.net</code> en el puerto 993 con SSL y el de salida es <code>smtp.telefonica.net</code> en el puerto 25 con TLS. Para las cuentas @movistar.es son <code>imap.movistar.es</code> y <code>smtp.movistar.es</code>, con los mismos puertos. Inicias sesión con tu dirección de correo y tu contraseña, que debe tener mayúsculas, minúsculas, números y al menos 8 caracteres."
+  },
+  "setup": [
+    {
+      "h": "Crea tu cuenta gratis en MCPEmails",
+      "p": "Regístrate en mcpemails.com. El plan gratuito conecta una bandeja para siempre y no pide tarjeta."
+    },
+    {
+      "h": "Comprueba la contraseña en el webmail de Movistar",
+      "p": "Entra en correo.movistar.es con la dirección y la contraseña. Si necesitas una contraseña nueva, ve a <b>Configuración</b> y luego a <b>Cambiar contraseña</b>. Si no consigues entrar de ninguna manera, usa <b>No puedo acceder a mi cuenta</b> en la página de inicio de sesión."
+    },
+    {
+      "h": "Introduce la dirección, la contraseña y los servidores de tu dominio en MCPEmails",
+      "p": "Elige IMAP / SMTP e introduce tu dirección completa y tu contraseña. Si los servidores no aparecen ya rellenados, introduce el servidor IMAP de tu dominio en el puerto 993 y el servidor SMTP en el puerto 25 con STARTTLS. Si falla la comprobación de envío, abre Configuración avanzada y pon el tipo de conexión en Solo recibir."
+    },
+    {
+      "h": "Pega la URL MCP en tu cliente de IA",
+      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar y organizar tu correo de Movistar, y enviarlo cuando el servidor de Movistar acepte la conexión."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "El envío va por el puerto 25 y solo desde dentro de la UE",
+      "p": "Movistar no indica ningún otro puerto de envío que el 25, y sus preguntas frecuentes dicen que los envíos desde países de fuera de la UE están bloqueados por seguridad, en algunos casos por rango de IP. Muchas redes ni siquiera dejan pasar el puerto 25, y desde la nuestra no pudimos probarlo. La lectura por IMAP no se ve afectada. Si al conectar no se puede verificar el envío, elige Solo recibir: tu agente sigue pudiendo leer, buscar, redactar borradores y archivar."
+    },
+    {
+      "h": "Una cuenta bloqueada para enviar sigue recibiendo",
+      "p": "Tras un envío masivo o si la contraseña se ha visto comprometida, Movistar bloquea la cuenta solo para el envío. Sus preguntas frecuentes dicen que el buzón sigue recibiendo y que cambiar la contraseña en <b>Configuración</b>, <b>Cambiar contraseña</b> levanta el bloqueo. Después, vuelve a conectar la bandeja en MCPEmails con la contraseña nueva."
+    },
+    {
+      "h": "Movistar ya no crea estas direcciones",
+      "p": "La base de conocimiento de Movistar dice que las cuentas de correo ya no se pueden crear, modificar ni eliminar desde ningún panel. Los buzones @telefonica.net y @movistar.es que ya existen siguen funcionando, y esta página se refiere a ellos."
+    }
+  ],
+  "limits": [
+    "Las preguntas frecuentes de Movistar dan una cuota de buzón de 2 GB y dicen que no se puede ampliar.",
+    "Las mismas preguntas frecuentes fijan en 145 MB el límite de un mensaje y advierten de que los adjuntos aumentan de tamaño al codificarse para el envío. La guía de errores de Movistar sitúa el máximo en 50 destinatarios.",
+    "El servidor anuncia IDLE antes de iniciar sesión, pero no MOVE, así que mover un mensaje se hace copiándolo y borrando después el original."
+  ],
+  "faq": [
+    {
+      "q": "¿Funciona Claude con el correo de Movistar?",
+      "a": "No por sí solo. Claude no tiene un conector integrado para el correo de Movistar y no puede abrir una conexión IMAP por sí mismo. Conectar un servidor MCP como MCPEmails al buzón por IMAP le da a Claude acceso a ese correo, y la misma conexión funciona desde Cursor, ChatGPT y otros clientes MCP."
+    },
+    {
+      "q": "¿Cuál es la configuración IMAP y SMTP de Movistar?",
+      "a": "Para @telefonica.net: imap.telefonica.net en el puerto 993 con SSL y smtp.telefonica.net en el puerto 25 con TLS. Para @movistar.es: imap.movistar.es y smtp.movistar.es, con los mismos puertos. Los servidores IMAP se confirmaron con una conexión TLS real en la fecha que figura en esta página."
+    },
+    {
+      "q": "¿Puede mi agente enviar desde una dirección de Movistar?",
+      "a": "Depende de si el servidor de envío de Movistar acepta la conexión. Movistar solo documenta el puerto 25 con TLS y bloquea los envíos desde fuera de la UE. Si falla la comprobación de envío, conecta la bandeja como Solo recibir y tu agente podrá seguir leyendo, buscando, redactando borradores y organizando."
+    },
+    {
+      "q": "¿Necesito una contraseña de aplicación para el correo de Movistar?",
+      "a": "No. Las páginas de Movistar no mencionan ninguna. Inicias sesión con tu dirección de correo y su contraseña, igual que en el webmail."
+    },
+    {
+      "q": "¿Se almacena mi correo de Movistar en sus servidores?",
+      "a": "No. Los mensajes se obtienen en vivo de Movistar por IMAP en cada solicitud y se pasan a tu cliente de IA. Las credenciales se cifran en reposo y el cuerpo de los mensajes no se conserva."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a tu IA una bandeja de correo de Movistar",
+    "sub": "Conecta el correo de Movistar en minutos con la configuración que publica Movistar. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}
