@@ -44,7 +44,7 @@
     },
     {
       "h": "Paste the MCP URL into your AI client",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your UKR.NET mail mail."
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your UKR.NET mail."
     }
   ],
   "gotchas": [
@@ -84,12 +84,12 @@
       "a": "Yes. UKR.NET's page describes creating a further password with the same Створити пароль control once access is on, each with its own program name, so MCPEmails can have one of its own."
     },
     {
-      "q": "Is my UKR.NET mail mail stored on your servers?",
+      "q": "Is my UKR.NET mail stored on your servers?",
       "a": "No. Messages are fetched live from UKR.NET over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
     }
   ],
   "ctaBand": {
-    "title": "Give your AI a UKR.NET mail inbox",
+    "title": "Give your AI a UKR.NET inbox",
     "sub": "Connect UKR.NET mail in minutes with the settings UKR.NET publishes. One inbox free forever, no card required."
   }
 }

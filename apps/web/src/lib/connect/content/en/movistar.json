@@ -84,12 +84,12 @@
       "a": "No. Movistar's pages mention none. You sign in with your email address and its password, the same as in webmail."
     },
     {
-      "q": "Is my Movistar mail mail stored on your servers?",
+      "q": "Is my Movistar mail stored on your servers?",
       "a": "No. Messages are fetched live from Movistar over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
     }
   ],
   "ctaBand": {
-    "title": "Give your AI a Movistar mail inbox",
+    "title": "Give your AI a Movistar inbox",
     "sub": "Connect Movistar mail in minutes with the settings Movistar publishes. One inbox free forever, no card required."
   }
 }

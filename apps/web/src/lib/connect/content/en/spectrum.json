@@ -44,7 +44,7 @@
     },
     {
       "h": "Paste the MCP URL into your AI client",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your Spectrum email mail."
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your Spectrum email."
     }
   ],
   "gotchas": [
@@ -84,12 +84,12 @@
       "a": "No. Spectrum's setup page asks for your Spectrum-provided email password and mentions no app password or setting to switch on."
     },
     {
-      "q": "Is my Spectrum email mail stored on your servers?",
+      "q": "Is my Spectrum email stored on your servers?",
       "a": "No. Messages are fetched live from Spectrum over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
     }
   ],
   "ctaBand": {
-    "title": "Give your AI a Spectrum email inbox",
+    "title": "Give your AI a Spectrum inbox",
     "sub": "Connect Spectrum email in minutes with the settings Spectrum publishes. One inbox free forever, no card required."
   }
 }

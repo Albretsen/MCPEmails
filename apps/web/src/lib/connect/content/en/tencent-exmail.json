@@ -48,7 +48,7 @@
     },
     {
       "h": "Paste the MCP URL into your AI client",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your Tencent Exmail mail."
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your Tencent Exmail."
     }
   ],
   "gotchas": [
@@ -88,7 +88,7 @@
       "a": "No. Tencent's FAQ answers that overseas use needs no hw prefix on the server names: the standard imap.exmail.qq.com and smtp.exmail.qq.com apply."
     },
     {
-      "q": "Is my Tencent Exmail mail stored on your servers?",
+      "q": "Is my Tencent Exmail stored on your servers?",
       "a": "No. Messages are fetched live from Tencent over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
     }
   ],

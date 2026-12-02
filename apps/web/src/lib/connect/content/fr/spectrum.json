@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://www.spectrum.net/support/internet/mobile-email-setup",
+    "https://www.spectrum.net/support/internet/spectrum-email-quota-and-settings-bhn-and-twc",
+    "https://www.spectrum.net/support/internet/create-spectrum-email-account"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Le mot de passe de votre adresse e-mail fournie par Spectrum",
+    "helpUrl": "https://www.spectrum.net/support/internet/mobile-email-setup",
+    "usernameForm": "Votre adresse e-mail fournie par Spectrum, en entier, par exemple name@twc.com, name@charter.net ou name@tampabay.rr.com.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "E-mail Spectrum dans Claude : rr.com, twc.com, charter.net",
+    "description": "Connectez l'e-mail Spectrum à Claude ou tout client MCP en IMAP, port 993. Le serveur dépend du domaine : mail.twc.com, mobile.charter.net ou Brighthouse."
+  },
+  "hero": {
+    "eyebrow": "Spectrum + IA",
+    "titleLine1": "Connectez votre messagerie Spectrum à Claude,",
+    "titleLine2": "Cursor, ChatGPT, tout client MCP",
+    "lead": "Offrez à votre agent IA une vraie boîte Spectrum. Lisez, recherchez et organisez le courrier Roadrunner, TWC, Charter et Bright House en IMAP, avec le serveur que Spectrum attribue au domaine de votre adresse.",
+    "answer": "Claude ne peut pas accéder seul à la messagerie Spectrum. MCPEmails est un serveur MCP hébergé qui la connecte en IMAP sur le port 993, en s'authentifiant avec votre adresse e-mail fournie par Spectrum, en entier, et son mot de passe, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher et organiser ce courrier, et envoyer par le serveur de Spectrum sur le port 587. Spectrum a trois serveurs de messagerie, et c'est le domaine de votre adresse qui détermine le vôtre : mail.twc.com, mobile.charter.net ou mail.brighthouse.com. Aucun mot de passe d'application n'entre en jeu. Une boîte est gratuite, pour toujours.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "Mot de passe de messagerie, serveur selon votre domaine",
+    "meta2": "E-mails récupérés en direct, jamais stockés"
+  },
+  "method": {
+    "title": "Comment la messagerie Spectrum se connecte : trois serveurs, selon le domaine",
+    "body": "La page de configuration de Spectrum donne les mêmes réglages pour tout le monde, IMAP avec SSL activé, port entrant 993, port sortant 587 et authentification requise, ainsi qu'un seul nom de serveur pour les deux sens, qui dépend du domaine. Les adresses en charter.net, spectrum.net et bresnan.net utilisent <code>mobile.charter.net</code>. Les adresses en brighthouse.com et en bak.rr.com, bham.rr.com, cfl.rr.com, emore.rr.com, eufala.rr.com, indy.rr.com, mi.rr.com, panhandle.rr.com et tampabay.rr.com utilisent <code>mail.brighthouse.com</code>. Spectrum attribue <code>mail.twc.com</code> à twc.com et à tout domaine en .rr.com absent de cette liste. Le nom d'utilisateur est l'adresse complète et le mot de passe est celui de la messagerie."
+  },
+  "setup": [
+    {
+      "h": "Créez votre compte MCPEmails gratuit",
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte pour toujours et ne demande aucune carte bancaire."
+    },
+    {
+      "h": "Trouvez le serveur du domaine de votre adresse",
+      "p": "Regardez ce qui suit l'arobase dans votre adresse et reportez-vous à la liste ci-dessus. La plupart des adresses Roadrunner, comme celles en nc.rr.com, relèvent de <code>mail.twc.com</code>. Si vous ne vous êtes pas connecté depuis longtemps, connectez-vous d'abord sur Spectrum.net, car Spectrum verrouille les boîtes après 180 jours d'inactivité."
+    },
+    {
+      "h": "Saisissez l'adresse, le mot de passe et votre serveur dans MCPEmails",
+      "p": "Choisissez IMAP / SMTP, puis saisissez votre adresse complète et le mot de passe de la messagerie. Indiquez votre serveur comme hôte IMAP sur le port 993 et le même nom comme hôte SMTP sur le port 587, sauf s'ils sont déjà renseignés correctement pour votre domaine."
+    },
+    {
+      "h": "Collez l'URL MCP dans votre client IA",
+      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier Spectrum."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Le mauvais des trois serveurs refuse un mot de passe pourtant correct",
+      "p": "Chaque serveur ne connaît que ses propres domaines. Une adresse charter.net sur <code>mail.twc.com</code> échoue comme si le mot de passe était faux. Avant de réinitialiser un mot de passe, vérifiez le serveur dans la liste de Spectrum. Les trois noms ont répondu à notre test IMAP sur le port 993."
+    },
+    {
+      "h": "Les boîtes sont verrouillées après 180 jours et peuvent être vidées après 400",
+      "p": "Spectrum indique qu'après 180 jours d'inactivité la boîte est verrouillée et les messages entrants sont rejetés, et qu'après 400 jours son contenu peut être définitivement supprimé. Se connecter sur Spectrum.net la déverrouille. Le courrier qui vous a été envoyé pendant le verrouillage est irrécupérable."
+    },
+    {
+      "h": "Spectrum ne crée plus d'adresses e-mail",
+      "p": "La page de Spectrum indique que son service de webmail n'est plus proposé aux nouveaux clients, et que sans adresse fournie par Spectrum déjà existante vous ne pouvez pas en créer. Les adresses existantes continuent de fonctionner. Si le service Internet est résilié, Spectrum précise que toutes les boîtes et leur contenu peuvent être supprimés."
+    }
+  ],
+  "limits": [
+    "Spectrum accorde 5 Go de stockage à chaque adresse et limite les messages entrants et sortants à 30 Mo.",
+    "Spectrum supprime les messages de la corbeille au bout de 3 jours et ceux du dossier de spam au bout de 14 jours. Demandez à votre agent de déplacer le courrier à garder dans un autre dossier, pas dans la corbeille.",
+    "Les serveurs annoncent MOVE mais pas IDLE : un déplacement ne prend qu'une commande et le nouveau courrier est détecté par relève périodique. Ils n'annoncent aucun mécanisme de connexion, c'est donc la commande LOGIN simple qui est utilisée, à l'intérieur de la connexion TLS."
+  ],
+  "faq": [
+    {
+      "q": "Claude fonctionne-t-il avec la messagerie Spectrum ?",
+      "a": "Pas seul. Claude n'a pas de connecteur Spectrum intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude accès à ce courrier, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+    },
+    {
+      "q": "Quels sont les réglages IMAP et SMTP de la messagerie Spectrum ?",
+      "a": "IMAP sur le port 993 en SSL et SMTP sur le port 587 avec authentification, sur le même nom de serveur : mail.twc.com, mobile.charter.net ou mail.brighthouse.com, selon le domaine de votre adresse. Le nom d'utilisateur est l'adresse complète. Les trois hôtes IMAP ont été confirmés par une connexion TLS réelle à la date indiquée sur cette page."
+    },
+    {
+      "q": "Quel serveur mon adresse rr.com utilise-t-elle ?",
+      "a": "Spectrum rattache neuf domaines rr.com régionaux à mail.brighthouse.com : bak, bham, cfl, emore, eufala, indy, mi, panhandle et tampabay. Tous les autres domaines en .rr.com utilisent mail.twc.com."
+    },
+    {
+      "q": "Faut-il un mot de passe d'application pour la messagerie Spectrum ?",
+      "a": "Non. La page de configuration de Spectrum demande le mot de passe de votre adresse fournie par Spectrum et ne mentionne ni mot de passe d'application ni réglage à activer."
+    },
+    {
+      "q": "Mon courrier Spectrum est-il stocké sur vos serveurs ?",
+      "a": "Non. Les messages sont récupérés en direct chez Spectrum en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le corps des messages n'est pas conservé."
+    }
+  ],
+  "ctaBand": {
+    "title": "Offrez une boîte Spectrum à votre IA",
+    "sub": "Connectez votre messagerie Spectrum en quelques minutes avec les réglages que Spectrum publie. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

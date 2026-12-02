@@ -44,7 +44,7 @@
     },
     {
       "h": "Paste the MCP URL into your AI client",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your BT Mail mail."
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your BT Mail."
     }
   ],
   "gotchas": [
@@ -84,12 +84,12 @@
       "a": "BT says an address ending in @btinternet.com, @btopenworld.com or @talk21.com is a BT email address, and it publishes one set of server settings. Sign in with the address exactly as it is written, including its own domain."
     },
     {
-      "q": "Is my BT Mail mail stored on your servers?",
+      "q": "Is my BT Mail stored on your servers?",
       "a": "No. Messages are fetched live from BT over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
     }
   ],
   "ctaBand": {
-    "title": "Give your AI a BT Mail inbox",
+    "title": "Give your AI a BT inbox",
     "sub": "Connect BT Mail in minutes with the settings BT publishes. One inbox free forever, no card required."
   }
 }

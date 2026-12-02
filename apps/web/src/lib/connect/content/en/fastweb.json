@@ -43,7 +43,7 @@
     },
     {
       "h": "Paste the MCP URL into your AI client",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your Fastweb mail mail."
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your Fastweb mail."
     }
   ],
   "gotchas": [
@@ -83,12 +83,12 @@
       "a": "No. FASTMail is the name Fastweb gives the mail service for its Italian customers, at fastwebnet.it. Fastmail is a separate company with different servers and sign-in rules."
     },
     {
-      "q": "Is my Fastweb mail mail stored on your servers?",
+      "q": "Is my Fastweb mail stored on your servers?",
       "a": "No. Messages are fetched live from Fastweb over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
     }
   ],
   "ctaBand": {
-    "title": "Give your AI a Fastweb mail inbox",
+    "title": "Give your AI a Fastweb inbox",
     "sub": "Connect Fastweb mail in minutes with the settings Fastweb publishes. One inbox free forever, no card required."
   }
 }

@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://comunidad.movistar.es/kb/correo_movistar/c%C3%B3mo-puedo-acceder-a-mi-cuenta-de-correo-movistar-es-o-telefonica-net/3904425",
+    "https://ayuda.e.telefonica.net/preguntas-frecuentes/",
+    "https://comunidad.movistar.es/kb/correo_movistar/c%C3%B3mo-crear-una-cuenta-de-correo-en-movistar-o-telef%C3%B3nica/3946772"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Passordet til Movistar-e-posten din",
+    "helpUrl": "https://comunidad.movistar.es/kb/correo_movistar/c%C3%B3mo-puedo-acceder-a-mi-cuenta-de-correo-movistar-es-o-telefonica-net/3904425",
+    "usernameForm": "Hele adressen din, som slutter på @telefonica.net eller @movistar.es.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Movistar-e-post i Claude: telefonica.net via IMAP",
+    "description": "Koble en telefonica.net- eller movistar.es-postkasse til Claude eller MCP-klienter på imap.telefonica.net:993. Sending bruker port 25 med TLS, innenfor EU."
+  },
+  "hero": {
+    "eyebrow": "Movistar + AI",
+    "titleLine1": "Koble Movistar-e-post til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din en ekte Movistar-innboks. Les, søk i og organiser e-posten din på telefonica.net eller movistar.es via IMAP med serverne Movistar publiserer for hvert domene.",
+    "answer": "Claude når ikke Movistar-e-post på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på port 993 og autentiserer med e-postadressen din og passordet til den, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke i og organisere den e-posten. En @telefonica.net-adresse bruker imap.telefonica.net, og en @movistar.es-adresse bruker imap.movistar.es. Sending er det du bør sjekke: Movistar dokumenterer SMTP-serverne sine bare på port 25 med TLS, og blokkerer sending fra land utenfor EU. Du trenger ikke app-passord. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "E-postpassord, server etter adressedomene",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler Movistar-e-post seg til: ett serverpar per domene",
+    "body": "Movistars kunnskapsbase i brukerforumet, oppdatert 7. mai 2026, lister innstillingene etter domene. For @telefonica.net-kontoer er innkommende server <code>imap.telefonica.net</code> på port 993 med SSL, og utgående server er <code>smtp.telefonica.net</code> på port 25 med TLS. For @movistar.es-kontoer er de <code>imap.movistar.es</code> og <code>smtp.movistar.es</code> med de samme portene. Du logger inn med e-postadressen og passordet, og passordet må ha store og små bokstaver, sifre og minst 8 tegn."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort."
+    },
+    {
+      "h": "Bekreft passordet i Movistars webmail",
+      "p": "Logg inn på correo.movistar.es med adressen og passordet. Trenger du et nytt passord, går du til <b>Configuración</b> og deretter <b>Cambiar contraseña</b>. Kommer du ikke inn i det hele tatt, bruker du <b>No puedo acceder a mi cuenta</b> på innloggingssiden."
+    },
+    {
+      "h": "Skriv inn adressen, passordet og serverne for domenet ditt i MCPEmails",
+      "p": "Velg IMAP / SMTP og skriv inn hele adressen og passordet. Er ikke serverne fylt ut for deg, skriver du inn IMAP-verten for domenet ditt på port 993 og SMTP-verten på port 25 med STARTTLS. Feiler sjekken av sending, åpner du Avanserte innstillinger og setter Tilkoblingstype til Kun motta."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke i og organisere Movistar-e-posten din, og sende der Movistars server godtar tilkoblingen."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Sending går på port 25 og bare innenfor EU",
+      "p": "Movistar oppgir ingen annen sendeport enn 25, og spørsmål og svar-siden deres sier at sending fra land utenfor EU blokkeres av sikkerhetsgrunner, i noen tilfeller etter IP-område. Mange nettverk slipper ikke gjennom port 25 i det hele tatt, og vi kunne ikke teste den fra vårt. Lesing via IMAP påvirkes ikke. Kan ikke sending verifiseres når du kobler til, velger du Kun motta: agenten kan fortsatt lese, søke, skrive utkast og sortere."
+    },
+    {
+      "h": "En konto som er blokkert for sending, mottar fortsatt",
+      "p": "Etter masseutsending eller et kompromittert passord blokkerer Movistar kontoen bare for sending. Spørsmål og svar-siden sier at postkassen fortsetter å motta, og at blokkeringen oppheves når du bytter passord under <b>Configuración</b>, <b>Cambiar contraseña</b>. Koble deretter innboksen til på nytt i MCPEmails med det nye passordet."
+    },
+    {
+      "h": "Movistar oppretter ikke lenger disse adressene",
+      "p": "Movistars kunnskapsbase sier at e-postkontoer ikke lenger kan opprettes, endres eller slettes fra noe panel. Eksisterende postkasser på @telefonica.net og @movistar.es virker som før, og denne siden gjelder for dem."
+    }
+  ],
+  "limits": [
+    "Movistars spørsmål og svar oppgir postkassekvoten som 2 GB og sier at den ikke kan økes.",
+    "Samme side oppgir 145 MB som grensen for en melding, og nevner at vedlegg vokser når de kodes for sending. Movistars feilveiledning setter maksimum til 50 mottakere.",
+    "Serveren annonserer IDLE før innlogging, men ikke MOVE, så en flytting utføres som kopiering og deretter sletting."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med Movistar-e-post?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd kobling for Movistar-e-post og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til den e-posten, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for Movistar?",
+      "a": "For @telefonica.net: imap.telefonica.net på port 993 med SSL, og smtp.telefonica.net på port 25 med TLS. For @movistar.es: imap.movistar.es og smtp.movistar.es med de samme portene. IMAP-vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+    },
+    {
+      "q": "Kan agenten min sende fra en Movistar-adresse?",
+      "a": "Det kommer an på om Movistars sendeserver godtar tilkoblingen. Movistar dokumenterer bare port 25 med TLS og blokkerer sending fra land utenfor EU. Feiler sjekken av sending, kobler du til innboksen som Kun motta, så kan agenten fortsatt lese, søke, skrive utkast og organisere."
+    },
+    {
+      "q": "Trenger jeg et app-passord for Movistar-e-post?",
+      "a": "Nei. Movistars sider nevner ikke noe slikt. Du logger inn med e-postadressen din og passordet til den, akkurat som i webmail."
+    },
+    {
+      "q": "Lagres Movistar-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra Movistar via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en Movistar-innboks",
+    "sub": "Koble til Movistar-e-post på minutter med innstillingene Movistar publiserer. Én innboks gratis for alltid, uten kort."
+  }
+}

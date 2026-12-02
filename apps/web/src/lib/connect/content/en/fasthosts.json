@@ -45,7 +45,7 @@
     },
     {
       "h": "Paste the MCP URL into your AI client",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your Fasthosts email mail."
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your Fasthosts email."
     }
   ],
   "gotchas": [
@@ -85,12 +85,12 @@
       "a": "The mailbox password. Fasthosts' guide says it is not your Fasthosts control panel password. You set it per mailbox in the control panel, under Mailbox password."
     },
     {
-      "q": "Is my Fasthosts email mail stored on your servers?",
+      "q": "Is my Fasthosts email stored on your servers?",
       "a": "No. Messages are fetched live from Fasthosts over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
     }
   ],
   "ctaBand": {
-    "title": "Give your AI a Fasthosts email inbox",
+    "title": "Give your AI a Fasthosts inbox",
     "sub": "Connect Fasthosts email in minutes with the settings Fasthosts publishes. One inbox free forever, no card required."
   }
 }

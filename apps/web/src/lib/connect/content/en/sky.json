@@ -42,7 +42,7 @@
     },
     {
       "h": "Paste the MCP URL into your AI client",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your Sky Yahoo Mail mail."
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your Sky Yahoo Mail."
     }
   ],
   "gotchas": [
@@ -82,12 +82,12 @@
       "a": "It runs on Yahoo's platform, and Sky's sending server introduced itself with a Yahoo name when we connected. The account is a Sky one all the same: you sign in with your Sky iD password and Sky's host names, not with a Yahoo account."
     },
     {
-      "q": "Is my Sky Yahoo Mail mail stored on your servers?",
+      "q": "Is my Sky Yahoo Mail stored on your servers?",
       "a": "No. Messages are fetched live from Sky over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
     }
   ],
   "ctaBand": {
-    "title": "Give your AI a Sky Yahoo Mail inbox",
+    "title": "Give your AI a Sky inbox",
     "sub": "Connect Sky Yahoo Mail in minutes with the settings Sky publishes. One inbox free forever, no card required."
   }
 }

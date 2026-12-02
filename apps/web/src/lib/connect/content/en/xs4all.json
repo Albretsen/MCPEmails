@@ -43,7 +43,7 @@
     },
     {
       "h": "Paste the MCP URL into your AI client",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your XS4ALL mail mail."
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your XS4ALL mail."
     }
   ],
   "gotchas": [
@@ -83,12 +83,12 @@
       "a": "No. KPN's page gives the XS4ALL email address as the username and the XS4ALL email password as the password."
     },
     {
-      "q": "Is my XS4ALL mail mail stored on your servers?",
+      "q": "Is my XS4ALL mail stored on your servers?",
       "a": "No. Messages are fetched live from KPN over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
     }
   ],
   "ctaBand": {
-    "title": "Give your AI a XS4ALL mail inbox",
+    "title": "Give your AI an XS4ALL inbox",
     "sub": "Connect XS4ALL mail in minutes with the settings KPN publishes. One inbox free forever, no card required."
   }
 }

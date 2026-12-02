@@ -44,7 +44,7 @@
     },
     {
       "h": "Paste the MCP URL into your AI client",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your nazwa.pl mail mail."
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your nazwa.pl mail."
     }
   ],
   "gotchas": [
@@ -84,12 +84,12 @@
       "a": "In the CloudHosting Panel open the POCZTA tab, choose Wykaz kont e‑mail, click the address, enter the new password in Hasło and Powtórz hasło, and click Zapisz."
     },
     {
-      "q": "Is my nazwa.pl mail mail stored on your servers?",
+      "q": "Is my nazwa.pl mail stored on your servers?",
       "a": "No. Messages are fetched live from nazwa.pl over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
     }
   ],
   "ctaBand": {
-    "title": "Give your AI a nazwa.pl mail inbox",
+    "title": "Give your AI a nazwa.pl inbox",
     "sub": "Connect nazwa.pl mail in minutes with the settings nazwa.pl publishes. One inbox free forever, no card required."
   }
 }

@@ -51,7 +51,7 @@
     },
     {
       "h": "Paste the MCP URL into your AI client",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your Kakao Mail mail."
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your Kakao Mail."
     }
   ],
   "gotchas": [
@@ -91,12 +91,12 @@
       "a": "No. Kakao's help says Daum Mail app passwords are managed separately since Daum became its own company on 1 December 2025. A kakao.com mailbox uses an app password from your Kakao account."
     },
     {
-      "q": "Is my Kakao Mail mail stored on your servers?",
+      "q": "Is my Kakao Mail stored on your servers?",
       "a": "No. Messages are fetched live from Kakao over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
     }
   ],
   "ctaBand": {
-    "title": "Give your AI a Kakao Mail inbox",
+    "title": "Give your AI a Kakao inbox",
     "sub": "Connect Kakao Mail in minutes with the settings Kakao publishes. One inbox free forever, no card required."
   }
 }

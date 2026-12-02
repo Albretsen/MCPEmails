@@ -1,0 +1,96 @@
+{
+  "_sources": [
+    "https://www.fasthosts.co.uk/guides#/articles/how-to-set-up-your-email-pop3-and-imap-settings----49fec748-e569-4714-aa44-6192d804cd85",
+    "https://www.fasthosts.co.uk/guides#/articles/how-to-change-your-fasthosts-mailbox-password----206db0f4-8e6b-4de7-b50c-1667fe0391e9",
+    "https://www.fasthosts.co.uk/blog/introducing-our-brand-new-mail-platform/",
+    "https://www.fasthosts.co.uk/email-hosting"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Le mot de passe de votre boîte mail, pas celui du panneau de contrôle Fasthosts",
+    "helpUrl": "https://www.fasthosts.co.uk/guides#/articles/how-to-set-up-your-email-pop3-and-imap-settings----49fec748-e569-4714-aa44-6192d804cd85",
+    "usernameForm": "L'adresse de votre boîte mail, en entier.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "E-mail Fasthosts dans Claude : IMAP mail.livemail.co.uk",
+    "description": "Connectez une boîte Fasthosts à Claude ou tout client MCP sur mail.livemail.co.uk:993, avec l'adresse de la boîte et son propre mot de passe."
+  },
+  "hero": {
+    "eyebrow": "Fasthosts + IA",
+    "titleLine1": "Connectez votre messagerie Fasthosts à Claude,",
+    "titleLine2": "Cursor, ChatGPT, tout client MCP",
+    "lead": "Offrez à votre agent IA la boîte que vous hébergez chez Fasthosts. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier de votre propre domaine en IMAP avec les serveurs livemail que Fasthosts publie.",
+    "answer": "Claude ne peut pas accéder seul à une boîte Fasthosts. MCPEmails est un serveur MCP hébergé qui la connecte en IMAP sur mail.livemail.co.uk, port 993, en s'authentifiant avec l'adresse de la boîte et son mot de passe, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. Le mot de passe est celui défini pour cette boîte, et Fasthosts insiste : ce n'est pas celui de votre panneau de contrôle. Toutes les boîtes Fasthosts utilisent les deux mêmes noms de serveur, quel que soit votre domaine. Une boîte est gratuite, pour toujours.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "Mot de passe de la boîte, adresse de la boîte comme identifiant",
+    "meta2": "E-mails récupérés en direct, jamais stockés"
+  },
+  "method": {
+    "title": "Comment la messagerie Fasthosts se connecte : les serveurs livemail pour tous les domaines",
+    "body": "Le guide de réglages de Fasthosts donne <code>mail.livemail.co.uk</code> sur le port 993 en SSL/TLS pour IMAP et <code>smtp.livemail.co.uk</code> sur le port 465 en SSL/TLS pour l'envoi, et exige TLS 1.2 ou supérieur. Les ports 143 et 587 en STARTTLS sont l'autre possibilité. Le nom d'utilisateur est l'adresse de votre boîte et le mot de passe est celui de la boîte. Quand Fasthosts a déplacé les boîtes vers sa nouvelle plateforme de messagerie, il a indiqué que les réglages des serveurs IMAP, POP et SMTP ne changeaient pas : ces noms valent donc pour les anciennes boîtes comme pour les nouvelles."
+  },
+  "setup": [
+    {
+      "h": "Créez votre compte MCPEmails gratuit",
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte pour toujours et ne demande aucune carte bancaire."
+    },
+    {
+      "h": "Définissez ou réinitialisez le mot de passe de la boîte dans le panneau de contrôle",
+      "p": "Dans le panneau de contrôle Fasthosts, allez dans <b>Hosting & Domains</b>. Pour une offre d'hébergement, choisissez <b>Web Hosting</b>, ouvrez l'offre et sélectionnez l'onglet <b>Email</b>. Pour une offre e-mail seule, choisissez <b>Email & Microsoft 365</b>. Cliquez sur la boîte puis, sous <b>Mailbox password</b>, sur <b>Change</b> et <b>Save</b>. Passez cette étape si vous connaissez déjà le mot de passe."
+    },
+    {
+      "h": "Saisissez l'adresse de la boîte et son mot de passe dans MCPEmails",
+      "p": "Choisissez IMAP / SMTP, puis saisissez l'adresse de la boîte et son mot de passe. Si les serveurs ne sont pas renseignés automatiquement, indiquez <code>mail.livemail.co.uk</code> sur le port 993 et <code>smtp.livemail.co.uk</code> sur le port 465."
+    },
+    {
+      "h": "Collez l'URL MCP dans votre client IA",
+      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier Fasthosts."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Un nouveau mot de passe peut mettre jusqu'à 30 minutes à fonctionner",
+      "p": "Fasthosts indique qu'un changement de mot de passe peut prendre jusqu'à 30 minutes pour être effectif. Si vous venez de réinitialiser le mot de passe de la boîte et que la connexion est refusée, patientez et réessayez avant de le réinitialiser une seconde fois."
+    },
+    {
+      "h": "Un ancien appareil resté sur l'ancien mot de passe peut verrouiller la boîte",
+      "p": "Après un changement de mot de passe, Fasthosts prévient qu'un appareil qui utilise encore l'ancien provoque des échecs de connexion répétés, susceptibles de verrouiller votre boîte. Mettez à jour ou supprimez la boîte sur chaque téléphone et ordinateur où elle est configurée avant de la connecter ici."
+    },
+    {
+      "h": "Les boîtes Exchange et Microsoft 365 sont un autre produit",
+      "p": "Fasthosts vend aussi des boîtes Microsoft Exchange et Microsoft 365. Pour Exchange, il indique qu'IMAP est pris en charge mais n'offre pas toutes les fonctionnalités. Une boîte Microsoft 365 achetée chez Fasthosts est un compte Microsoft : connectez-la avec l'option Outlook de MCPEmails et identifiez-vous auprès de Microsoft."
+    }
+  ],
+  "limits": [
+    "Les offres de Fasthosts donnent 2 Go par boîte avec Mail Basic et 50 Go avec Mail Business.",
+    "Lors de notre test, le serveur a annoncé une limite de 104 857 600 octets (100 Mo) par message, pour l'ajout dans un dossier comme pour l'envoi. Les guides de Fasthosts ne donnent pas de limite propre pour les pièces jointes.",
+    "Le serveur annonce MOVE, IDLE et SPECIAL-USE : un déplacement ne prend qu'une commande, et les dossiers Envoyés, Brouillons et Corbeille sont identifiés par le serveur."
+  ],
+  "faq": [
+    {
+      "q": "Claude fonctionne-t-il avec la messagerie Fasthosts ?",
+      "a": "Pas seul. Claude n'a pas de connecteur Fasthosts intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude accès à ce courrier, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+    },
+    {
+      "q": "Quels sont les réglages IMAP et SMTP de Fasthosts ?",
+      "a": "IMAP : mail.livemail.co.uk sur le port 993 en SSL/TLS. SMTP : smtp.livemail.co.uk sur le port 465 en SSL/TLS. Le nom d'utilisateur est l'adresse de la boîte et le mot de passe est celui de la boîte. Les deux serveurs ont été confirmés par une connexion TLS réelle à la date indiquée sur cette page."
+    },
+    {
+      "q": "Dois-je utiliser mon propre domaine comme serveur de messagerie ?",
+      "a": "Non. Fasthosts donne mail.livemail.co.uk et smtp.livemail.co.uk pour toutes les boîtes. Seule l'adresse de la boîte porte votre domaine."
+    },
+    {
+      "q": "Quel mot de passe la messagerie Fasthosts utilise-t-elle ?",
+      "a": "Celui de la boîte. Le guide de Fasthosts précise que ce n'est pas le mot de passe de votre panneau de contrôle Fasthosts. Vous le définissez boîte par boîte dans le panneau de contrôle, sous Mailbox password."
+    },
+    {
+      "q": "Mon courrier Fasthosts est-il stocké sur vos serveurs ?",
+      "a": "Non. Les messages sont récupérés en direct chez Fasthosts en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le corps des messages n'est pas conservé."
+    }
+  ],
+  "ctaBand": {
+    "title": "Offrez une boîte Fasthosts à votre IA",
+    "sub": "Connectez votre messagerie Fasthosts en quelques minutes avec les réglages que Fasthosts publie. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

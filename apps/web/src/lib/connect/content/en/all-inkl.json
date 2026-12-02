@@ -46,7 +46,7 @@
     },
     {
       "h": "Paste the MCP URL into your AI client",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your ALL-INKL.COM mail mail."
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your ALL-INKL.COM mail."
     }
   ],
   "gotchas": [
@@ -86,12 +86,12 @@
       "a": "Not with encryption. ALL-INKL says the certificate is not issued to your domain, so a mail program reports a certificate error. Use the kasserver.com name."
     },
     {
-      "q": "Is my ALL-INKL.COM mail mail stored on your servers?",
+      "q": "Is my ALL-INKL.COM mail stored on your servers?",
       "a": "No. Messages are fetched live from ALL-INKL.COM over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
     }
   ],
   "ctaBand": {
-    "title": "Give your AI a ALL-INKL.COM mail inbox",
+    "title": "Give your AI an ALL-INKL.COM inbox",
     "sub": "Connect ALL-INKL.COM mail in minutes with the settings ALL-INKL.COM publishes. One inbox free forever, no card required."
   }
 }

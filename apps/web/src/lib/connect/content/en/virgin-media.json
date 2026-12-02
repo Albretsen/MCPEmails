@@ -45,7 +45,7 @@
     },
     {
       "h": "Paste the MCP URL into your AI client",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your Virgin Media Mail mail."
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your Virgin Media Mail."
     }
   ],
   "gotchas": [
@@ -85,12 +85,12 @@
       "a": "Yes. Virgin Media lists @virginmedia.com, @blueyonder.co.uk, @virgin.net and @ntlworld.com as its email addresses and publishes one set of servers. Sign in with the address as it is written."
     },
     {
-      "q": "Is my Virgin Media Mail mail stored on your servers?",
+      "q": "Is my Virgin Media Mail stored on your servers?",
       "a": "No. Messages are fetched live from Virgin Media over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
     }
   ],
   "ctaBand": {
-    "title": "Give your AI a Virgin Media Mail inbox",
+    "title": "Give your AI a Virgin Media inbox",
     "sub": "Connect Virgin Media Mail in minutes with the settings Virgin Media publishes. One inbox free forever, no card required."
   }
 }

@@ -44,7 +44,7 @@
     },
     {
       "h": "Paste the MCP URL into your AI client",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your Bouygues Telecom mail mail."
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your Bouygues Telecom mail."
     }
   ],
   "gotchas": [
@@ -84,12 +84,12 @@
       "a": "Yes. Bouygues allows up to 9 additional addresses, each with a password of its own that the holder of the main address sets. Connect each one as a separate inbox."
     },
     {
-      "q": "Is my Bouygues Telecom mail mail stored on your servers?",
+      "q": "Is my Bouygues Telecom mail stored on your servers?",
       "a": "No. Messages are fetched live from Bouygues Telecom over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
     }
   ],
   "ctaBand": {
-    "title": "Give your AI a Bouygues Telecom mail inbox",
+    "title": "Give your AI a Bbox inbox",
     "sub": "Connect Bouygues Telecom mail in minutes with the settings Bouygues Telecom publishes. One inbox free forever, no card required."
   }
 }

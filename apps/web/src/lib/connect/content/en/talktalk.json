@@ -45,7 +45,7 @@
     },
     {
       "h": "Paste the MCP URL into your AI client",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your TalkTalk Mail mail."
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your TalkTalk Mail."
     }
   ],
   "gotchas": [
@@ -85,12 +85,12 @@
       "a": "Only if it was moved to Everymail, the paid service that replaced Mail Plus. TalkTalk's FAQ says mailboxes that were not subscribed were closed for good on 7 July 2026. If webmail still signs you in, the mailbox is active and can be connected."
     },
     {
-      "q": "Is my TalkTalk Mail mail stored on your servers?",
+      "q": "Is my TalkTalk Mail stored on your servers?",
       "a": "No. Messages are fetched live from TalkTalk over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
     }
   ],
   "ctaBand": {
-    "title": "Give your AI a TalkTalk Mail inbox",
+    "title": "Give your AI a TalkTalk inbox",
     "sub": "Connect TalkTalk Mail in minutes with the settings TalkTalk publishes. One inbox free forever, no card required."
   }
 }

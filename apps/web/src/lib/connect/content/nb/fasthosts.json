@@ -1,0 +1,96 @@
+{
+  "_sources": [
+    "https://www.fasthosts.co.uk/guides#/articles/how-to-set-up-your-email-pop3-and-imap-settings----49fec748-e569-4714-aa44-6192d804cd85",
+    "https://www.fasthosts.co.uk/guides#/articles/how-to-change-your-fasthosts-mailbox-password----206db0f4-8e6b-4de7-b50c-1667fe0391e9",
+    "https://www.fasthosts.co.uk/blog/introducing-our-brand-new-mail-platform/",
+    "https://www.fasthosts.co.uk/email-hosting"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Passordet til postkassen, ikke passordet til Fasthosts-kontrollpanelet",
+    "helpUrl": "https://www.fasthosts.co.uk/guides#/articles/how-to-set-up-your-email-pop3-and-imap-settings----49fec748-e569-4714-aa44-6192d804cd85",
+    "usernameForm": "Hele adressen til postkassen.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Fasthosts-e-post i Claude: IMAP på mail.livemail.co.uk",
+    "description": "Koble en Fasthosts-postkasse til Claude eller MCP-klienter på mail.livemail.co.uk:993. Logg inn med postkassens adresse og dens eget postkassepassord."
+  },
+  "hero": {
+    "eyebrow": "Fasthosts + AI",
+    "titleLine1": "Koble Fasthosts-e-post til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din postkassen du har hos Fasthosts. Les, søk, send, svar, planlegg og organiser e-post på ditt eget domene via IMAP med livemail-serverne Fasthosts publiserer.",
+    "answer": "Claude når ikke en Fasthosts-postkasse på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på mail.livemail.co.uk port 993 og autentiserer med postkassens adresse og postkassepassordet, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. Passordet er det som er satt for den postkassen, og Fasthosts understreker at det ikke er passordet til kontrollpanelet. Alle Fasthosts-postkasser bruker de samme to servernavnene, uansett hvilket domene du har. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "Postkassepassord, postkassens adresse som brukernavn",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler Fasthosts-e-post seg til: livemail-serverne for alle domener",
+    "body": "Fasthosts' innstillingsveiledning oppgir <code>mail.livemail.co.uk</code> på port 993 med SSL/TLS for IMAP og <code>smtp.livemail.co.uk</code> på port 465 med SSL/TLS for sending, og krever TLS 1.2 eller nyere. Portene 143 og 587 med STARTTLS er alternativet. Brukernavnet er adressen til postkassen, og passordet er postkassepassordet. Da Fasthosts flyttet postkasser til den nye e-postplattformen sin, sa de at serverinnstillingene for IMAP, POP og SMTP ikke ble endret, så disse navnene gjelder både gamle og nye postkasser."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort."
+    },
+    {
+      "h": "Sett eller tilbakestill postkassepassordet i kontrollpanelet",
+      "p": "I Fasthosts-kontrollpanelet går du til <b>Hosting & Domains</b>. For en hostingpakke velger du <b>Web Hosting</b>, åpner pakken og velger fanen <b>Email</b>. For en pakke med bare e-post velger du <b>Email & Microsoft 365</b>. Klikk på postkassen, og klikk så <b>Change</b> under <b>Mailbox password</b> og deretter <b>Save</b>. Hopp over dette hvis du allerede kan passordet."
+    },
+    {
+      "h": "Skriv inn postkassens adresse og passord i MCPEmails",
+      "p": "Velg IMAP / SMTP og skriv inn adressen til postkassen og postkassepassordet. Er ikke serverne fylt ut for deg, skriver du inn <code>mail.livemail.co.uk</code> på port 993 og <code>smtp.livemail.co.uk</code> på port 465."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere Fasthosts-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Et nytt passord kan bruke opptil 30 minutter på å virke",
+      "p": "Fasthosts sier at passordendringer kan ta opptil 30 minutter før de trer i kraft. Har du nettopp tilbakestilt postkassepassordet og tilkoblingen blir avvist, venter du og prøver igjen før du tilbakestiller det en gang til."
+    },
+    {
+      "h": "En gammel enhet med det gamle passordet kan låse postkassen",
+      "p": "Fasthosts advarer om at en enhet som fortsatt bruker det gamle passordet etter et bytte, gir gjentatte mislykkede innloggingsforsøk som kan låse postkassen din. Oppdater eller fjern postkassen på alle telefoner og datamaskiner som har den, før du kobler den til her."
+    },
+    {
+      "h": "Exchange- og Microsoft 365-postkasser er et annet produkt",
+      "p": "Fasthosts selger også postkasser med Microsoft Exchange og Microsoft 365. For Exchange sier de at IMAP støttes, men ikke gir alle funksjonene. En Microsoft 365-postkasse kjøpt gjennom Fasthosts er en Microsoft-konto: koble den til med Outlook-valget i MCPEmails og logg inn med Microsoft."
+    }
+  ],
+  "limits": [
+    "Fasthosts' planer gir 2 GB per postkasse på Mail Basic og 50 GB på Mail Business.",
+    "Serveren annonserte en grense på 104 857 600 byte (100 MB) for en melding, både for lagring i en mappe og for sending, da vi testet den. Fasthosts' veiledninger oppgir ingen egen grense for vedlegg.",
+    "Serveren annonserer MOVE, IDLE og SPECIAL-USE, så en flytting tar én kommando, og serveren peker selv ut mappene for sendt e-post, utkast og papirkurv."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med Fasthosts-e-post?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd kobling for Fasthosts-e-post og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til den e-posten, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for Fasthosts?",
+      "a": "IMAP er mail.livemail.co.uk på port 993 med SSL/TLS. SMTP er smtp.livemail.co.uk på port 465 med SSL/TLS. Brukernavnet er adressen til postkassen, og passordet er postkassepassordet. Begge vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+    },
+    {
+      "q": "Bruker jeg mitt eget domene som e-postserver?",
+      "a": "Nei. Fasthosts oppgir mail.livemail.co.uk og smtp.livemail.co.uk for alle postkasser. Bare adressen til postkassen inneholder domenet ditt."
+    },
+    {
+      "q": "Hvilket passord bruker Fasthosts-e-post?",
+      "a": "Postkassepassordet. Fasthosts' veiledning sier at det ikke er passordet til Fasthosts-kontrollpanelet. Du setter det per postkasse i kontrollpanelet, under Mailbox password."
+    },
+    {
+      "q": "Lagres Fasthosts-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra Fasthosts via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en Fasthosts-innboks",
+    "sub": "Koble til Fasthosts-e-post på minutter med innstillingene Fasthosts publiserer. Én innboks gratis for alltid, uten kort."
+  }
+}
