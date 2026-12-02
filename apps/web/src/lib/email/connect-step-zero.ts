@@ -39,6 +39,12 @@ export interface StepZeroGuide {
   presetIds: readonly string[];
   /** Address domains for providers with no host preset. */
   domains?: readonly string[];
+  /**
+   * Reached only when autodiscovery named this preset id from the domain's
+   * DNS and the address is not on the provider's own domain (see
+   * findStepZeroGuide): a custom or ISP domain hosted on Yahoo's platform.
+   */
+  hostedOn?: string;
   /** Keys under dashboardChrome, in the order to do them. */
   steps: readonly string[];
   /** The provider's own page for the switch or the password, when it has one. */
@@ -77,6 +83,29 @@ export const STEP_ZERO_GUIDES: readonly StepZeroGuide[] = [
     presetIds: ['icloud'],
     steps: [TWO_STEP, APP_PASSWORD],
     url: 'https://account.apple.com/account/manage',
+  },
+  {
+    // att.com support KM1240308: mail apps need a 16-character secure mail
+    // key, created in the AT&T profile under Settings, Add secure mail key.
+    // AT&T mail runs on Yahoo's platform but this is not a Yahoo app password.
+    id: 'att',
+    label: 'AT&T',
+    presetIds: ['att'],
+    steps: ['connect.step0.attKey'],
+    url: 'https://www.att.com/acctmgmt/myprofile/overview',
+  },
+  {
+    // A domain whose MX is Yahoo's but whose address is not a Yahoo address:
+    // a Yahoo Small Business custom domain, or an ISP that moved its mail to
+    // Yahoo (frontier.com). The servers are Yahoo's, but where the password
+    // is made depends on who sold the mailbox, so the line names no company
+    // and links nowhere.
+    id: 'yahoo_hosted',
+    label: 'Yahoo',
+    presetIds: [],
+    hostedOn: 'yahoo',
+    steps: ['connect.step0.yahooHosted'],
+    url: null,
   },
   {
     id: 'aol',
@@ -260,7 +289,12 @@ export function findStepZeroGuide(input: {
   const domain = domainOf(input.email);
   const fromDomain = domain ? STEP_ZERO_GUIDES.find((guide) => guide.domains?.includes(domain)) ?? null : null;
   if (fromDomain) return fromDomain;
-  return byPreset(input.detectedProvider);
+  // Named only by DNS, on a domain that is not the provider's own: a hosted
+  // guide when there is one (the Yahoo platform hosts other companies' mail),
+  // otherwise the provider's own.
+  const detected = String(input.detectedProvider ?? '');
+  if (!detected) return null;
+  return STEP_ZERO_GUIDES.find((guide) => guide.hostedOn === detected) ?? byPreset(detected);
 }
 
 /** The lines to render, with the provider name filled in. */

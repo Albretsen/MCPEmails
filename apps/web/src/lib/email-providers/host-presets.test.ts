@@ -418,7 +418,9 @@ test('a Microsoft 365 host is refused with a code the modal and the IMAP route b
   const modal = readFileSync(new URL('../../../components/dashboard/ConnectModal.jsx', import.meta.url), 'utf8');
   assert.ok(modal.includes(`${MICROSOFT365_USE_OUTLOOK}: 'connect.errorMicrosoft365HostShort'`));
   const route = readFileSync(new URL('../../../app/api/inboxes/imap/route.ts', import.meta.url), 'utf8');
-  assert.ok(route.includes('isMicrosoftMailHost(imapHost) || isMicrosoftMailHost(smtpHost)'));
+  assert.ok(route.includes('if (isMicrosoftMailHost(imapHost)) {'));
+  // Only the IMAP host is refused: SMTP AUTH can still be enabled per tenant.
+  assert.ok(!route.includes('isMicrosoftMailHost(smtpHost)'));
 });
 
 test('Mailplug is recognised from its host and needs an app password', () => {
@@ -451,6 +453,9 @@ test('the 2026-12-02 presets resolve from the address or the typed host', () => 
     ['me@xs4all.nl', 'xs4all', 'imap.xs4all.nl'],
     ['me@ukr.net', 'ukr-net', 'imap.ukr.net'],
     ['me@msa.hinet.net', 'hinet', 'msa.hinet.net'],
+    ['me@att.net', 'att', 'imap.mail.att.net'],
+    ['me@sbcglobal.net', 'att', 'imap.mail.att.net'],
+    ['me@bellsouth.net', 'att', 'imap.mail.att.net'],
   ];
   for (const [email, id, imapHost] of byEmail) {
     const preset = findMailHostPreset({ email });
@@ -493,6 +498,11 @@ test('MX names for Yahoo, AOL and Infomaniak custom domains find their provider'
   assert.equal(findMailHostPresetByMx('mta6.am0.yahoodns.net')?.id, 'yahoo');
   assert.equal(findMailHostPresetByMx('mx-biz.mail.am0.yahoodns.net')?.id, 'yahoo');
   assert.equal(findMailHostPresetByMx('mx-aol.mail.gm0.yahoodns.net')?.id, 'aol');
+  assert.equal(findMailHostPresetByMx('mx-eu.mail.am0.yahoodns.net')?.id, 'yahoo');
+  // AT&T and Rogers are hosted on Yahoo's platform under am0 but are not Yahoo.
+  assert.equal(findMailHostPresetByMx('mx-att.mail.am0.yahoodns.net')?.id, 'att');
+  assert.equal(findMailHostPresetByMx('mx-rogers.mail.am0.yahoodns.net'), null);
+  assert.equal(findMailHostPresetByMx('fwd1.porkbun.com'), null);
   assert.equal(findMailHostPresetByMx('mta-gw.infomaniak.ch')?.id, 'infomaniak');
   assert.equal(findMailHostPresetByMx('mail.register.it')?.id, 'register-it');
 });

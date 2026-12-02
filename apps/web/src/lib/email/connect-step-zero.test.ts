@@ -36,8 +36,13 @@ test('the providers the build spec names each have a guide', () => {
     [{ email: 'me@virginmedia.com' }, 'virgin_media'],
     [{ email: 'me@yahoo.co.jp' }, 'yahoo_jp'],
     [{ email: 'me@gmail.com' }, 'gmail'],
-    // A custom domain autodiscovery found on Yahoo's MX.
-    [{ email: 'me@family.example.org', detectedProvider: 'yahoo' }, 'yahoo'],
+    // A custom or ISP domain autodiscovery found on Yahoo's MX gets the
+    // neutral hosted line, not Yahoo's own app-password page.
+    [{ email: 'me@family.example.org', detectedProvider: 'yahoo' }, 'yahoo_hosted'],
+    [{ email: 'me@frontier.com', detectedProvider: 'yahoo' }, 'yahoo_hosted'],
+    [{ email: 'me@att.net' }, 'att'],
+    [{ email: 'me@sbcglobal.net' }, 'att'],
+    [{ email: 'me@kunde.example.org', detectedProvider: 'att' }, 'att'],
     [{ email: 'me@example.org', detectedProvider: 'domeneshop' }, 'domeneshop'],
   ];
   for (const [input, id] of cases) {
@@ -59,7 +64,8 @@ test('every preset id a guide names exists, and every link is https', () => {
   const ids = new Set(MAIL_HOST_PRESETS.map((preset) => preset.id));
   for (const guide of STEP_ZERO_GUIDES) {
     for (const id of guide.presetIds) assert.ok(ids.has(id), `${guide.id}: unknown preset ${id}`);
-    assert.ok(guide.presetIds.length > 0 || (guide.domains?.length ?? 0) > 0, `${guide.id} is unreachable`);
+    assert.ok(guide.presetIds.length > 0 || (guide.domains?.length ?? 0) > 0 || Boolean(guide.hostedOn), `${guide.id} is unreachable`);
+    if (guide.hostedOn) assert.ok(ids.has(guide.hostedOn), `${guide.id}: unknown preset ${guide.hostedOn}`);
     assert.ok(guide.steps.length > 0 && guide.steps.length <= 3, `${guide.id} has 1 to 3 steps`);
     if (guide.url !== null) assert.match(guide.url, /^https:\/\//, guide.id);
   }

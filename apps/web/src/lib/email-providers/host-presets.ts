@@ -450,6 +450,31 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
     appPasswordHelpUrl: 'https://account.apple.com/account/manage',
   },
   {
+    // AT&T (att.com support KM1010523, "POP3 and IMAP email settings"):
+    // imap.mail.att.net 993 SSL, smtp.mail.att.net 465. Mail clients sign in
+    // with a 16-character secure mail key from the AT&T profile, not the
+    // account password (KM1240308). The legacy SBC and BellSouth domains are
+    // on the same service; every one of them publishes
+    // mx-att.mail.am0.yahoodns.net, which is how a custom AT&T domain is
+    // found. Listed ahead of Yahoo, whose platform hosts it.
+    id: 'att',
+    label: 'AT&T Mail',
+    domains: [
+      'att.net', 'sbcglobal.net', 'bellsouth.net', 'ameritech.net', 'pacbell.net', 'swbell.net', 'flash.net',
+      'prodigy.net',
+    ],
+    hostSuffixes: ['imap.mail.att.net', 'smtp.mail.att.net'],
+    mxSuffixes: ['mx-att.mail.am0.yahoodns.net'],
+    imapHost: 'imap.mail.att.net',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.mail.att.net',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+    requiresAppPassword: true,
+    appPasswordHelpUrl: 'https://www.att.com/acctmgmt/myprofile/overview',
+  },
+  {
     id: 'yahoo',
     label: 'Yahoo Mail',
     // Yahoo's country domains all live on the same platform. yahoo.com.br is
@@ -460,12 +485,16 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
       'yahoo.es', 'yahoo.it', 'yahoo.ca', 'ymail.com', 'rocketmail.com',
     ],
     hostSuffixes: ['.mail.yahoo.com'],
-    // Yahoo receives for its own domains and for custom domains on Yahoo
-    // (Yahoo Small Business) through *.am0.yahoodns.net: mta5/6/7.am0 for
-    // consumer mail, mx-biz.mail.am0 for business. A custom domain on Yahoo
-    // still signs in with a Yahoo app password. AOL's MX sits under gm0 and
-    // is matched by the AOL entry below.
-    mxSuffixes: ['.am0.yahoodns.net'],
+    // Yahoo's OWN MX names, listed one by one (dig MX on 2026-12-02):
+    // mta5/6/7.am0 for yahoo.com, mx-eu.mail.am0 for yahoo.co.uk and the
+    // other EU domains, mx-biz.mail.am0 for Yahoo Small Business custom
+    // domains. Not a .am0.yahoodns.net suffix: AT&T (mx-att.mail.am0) and
+    // Rogers (mx-rogers.mail.am0) are hosted there too but sign in to their
+    // own servers with their own credentials. AT&T has its own entry below.
+    mxSuffixes: [
+      'mta5.am0.yahoodns.net', 'mta6.am0.yahoodns.net', 'mta7.am0.yahoodns.net',
+      'mx-eu.mail.am0.yahoodns.net', 'mx-biz.mail.am0.yahoodns.net',
+    ],
     imapHost: 'imap.mail.yahoo.com',
     imapPort: 993,
     imapSecurity: 'tls',
@@ -501,7 +530,7 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
     domains: ['aol.com', 'aim.com'],
     hostSuffixes: ['imap.aol.com', 'smtp.aol.com'],
     // dig MX aol.com -> mx-aol.mail.gm0.yahoodns.net.
-    mxSuffixes: ['.gm0.yahoodns.net'],
+    mxSuffixes: ['mx-aol.mail.gm0.yahoodns.net'],
     imapHost: 'imap.aol.com',
     imapPort: 993,
     imapSecurity: 'tls',
@@ -1752,12 +1781,13 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
   },
   {
     // kb.porkbun.com article 146: imap.porkbun.com 993, smtp.porkbun.com 587
-    // STARTTLS (465 also). Domains publish fwd1/fwd2.porkbun.com (article 47),
-    // covered by the host suffix. The password is the one set for the address,
-    // not the Porkbun account login.
+    // STARTTLS (465 also). The password is the one set for the address, not
+    // the Porkbun account login. Exact hosts only: Porkbun's MX
+    // (fwd1/fwd2.porkbun.com) also serves plain email forwarding, where the
+    // mailbox lives somewhere else, so it is no evidence of a Porkbun mailbox.
     id: 'porkbun',
     label: 'Porkbun',
-    hostSuffixes: ['.porkbun.com'],
+    hostSuffixes: ['imap.porkbun.com', 'smtp.porkbun.com'],
     imapHost: 'imap.porkbun.com',
     imapPort: 993,
     imapSecurity: 'tls',

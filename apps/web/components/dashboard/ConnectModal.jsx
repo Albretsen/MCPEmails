@@ -1884,15 +1884,12 @@ export function ConnectModal({
         );
         return;
       }
-      // Microsoft 365 refuses a password whatever the port, so there is
-      // nothing to check: the notice under the host fields has the way in.
-      const imapMicrosoft = withImap && isMicrosoftMailHost(imapHost);
-      const smtpMicrosoft = withSmtp && isMicrosoftMailHost(smtpHost);
-      if (imapMicrosoft || smtpMicrosoft) {
-        failValidation(
-          tr('connect.errorMicrosoft365HostShort'),
-          [imapMicrosoft ? 'imapHost' : null, smtpMicrosoft ? 'smtpHost' : null].filter(Boolean)
-        );
+      // Microsoft 365 refuses a password over IMAP whatever the port, so
+      // there is nothing to check: the notice under the address has the way
+      // in. Only the IMAP host decides: SMTP AUTH can still be on for a
+      // tenant, so an Office 365 SMTP host next to another IMAP host is sent.
+      if (withImap && isMicrosoftMailHost(imapHost)) {
+        failValidation(tr('connect.errorMicrosoft365HostShort'), ['imapHost']);
         return;
       }
       if ((withImap && !imapPort) || (withSmtp && !smtpPort)) {
@@ -2343,7 +2340,7 @@ export function ConnectModal({
       ? mxHint
       : null;
   const microsoftHostTyped =
-    step === 2 && isGeneric && !isReconnect && (isMicrosoftMailHost(form.imapHost) || isMicrosoftMailHost(form.smtpHost));
+    step === 2 && isGeneric && !isReconnect && connectionMode !== 'smtp' && isMicrosoftMailHost(form.imapHost);
   const microsoft365Notice = !microsoftAddress && (microsoftHostTyped || currentMxHint?.kind === 'microsoft365');
   /** One line for a gateway or per-account-host MX, or null. */
   const mxHintNote = (() => {

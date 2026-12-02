@@ -403,6 +403,24 @@ test('a custom domain on Yahoo is filled with Yahoo servers and asks for an app 
   assert.equal(found?.requiresAppPassword, true);
 });
 
+test('AT&T domains on the Yahoo platform get AT&T servers, never the Yahoo ones', async () => {
+  for (const domain of ['att.net', 'sbcglobal.net', 'bellsouth.net']) {
+    const found = await autodiscoverMailSettings(domain, resolverFor({ [`MX:${domain}`]: [{ exchange: 'mx-att.mail.am0.yahoodns.net', priority: 10 }] }));
+    assert.equal(found?.imapHost, 'imap.mail.att.net', domain);
+    assert.equal(found?.provider, 'att', domain);
+  }
+  const custom = await autodiscoverMailSettings('family-att.example.org', resolverFor({
+    'MX:family-att.example.org': [{ exchange: 'mx-att.mail.am0.yahoodns.net', priority: 10 }],
+  }));
+  assert.equal(custom?.provider, 'att');
+  // Rogers is hosted under am0 too, and is not Yahoo's to claim.
+  assert.equal(presetFromMxRecords([{ exchange: 'mx-rogers.mail.am0.yahoodns.net', priority: 10 }]), null);
+});
+
+test('Porkbun forwarding MX is no evidence of a Porkbun mailbox', () => {
+  assert.equal(presetFromMxRecords([{ exchange: 'fwd1.porkbun.com', priority: 10 }]), null);
+});
+
 test('ALL-INKL: the per-account MX name is the mail server', async () => {
   const found = await autodiscoverMailSettings('kunde.example.de', resolverFor({
     'MX:kunde.example.de': [{ exchange: 'w0123456.kasserver.com', priority: 10 }],
@@ -427,7 +445,6 @@ test('MX names the table used to miss now resolve: Infomaniak, Alibaba, Domenesh
     ['mx.domeneshop.no', 'imap.domeneshop.no'],
     ['mailserver.purelymail.com', 'imap.purelymail.com'],
     ['mxbiz1.qq.com', 'imap.exmail.qq.com'],
-    ['fwd1.porkbun.com', 'imap.porkbun.com'],
     ['mxlb.ispgateway.de', 'sslin.df.eu'],
   ];
   for (const [exchange, imapHost] of cases) {

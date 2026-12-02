@@ -183,11 +183,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (isMicrosoftConsumerAddress(email)) {
     return NextResponse.json(microsoftAccountErrorBody(), { status: 422 });
   }
-  // A Microsoft 365 host typed into this form (outlook.office365.com and
-  // friends). Exchange Online refuses password sign-in, so dialling it only
-  // spends 40 seconds and a failed sign-in on the customer's account before
-  // saying what is known now: this mailbox connects with Microsoft sign-in.
-  if (isMicrosoftMailHost(imapHost) || isMicrosoftMailHost(smtpHost)) {
+  // A Microsoft 365 IMAP host typed into this form (outlook.office365.com
+  // and friends). Exchange Online refuses password sign-in over IMAP, so
+  // dialling it only spends 40 seconds and a failed sign-in on the customer's
+  // account before saying what is known now: this mailbox connects with
+  // Microsoft sign-in. The SMTP host alone is not refused: SMTP AUTH can
+  // still be enabled per tenant, so a send-only or mixed setup may work.
+  if (isMicrosoftMailHost(imapHost)) {
     return NextResponse.json(microsoft365HostErrorBody(), { status: 422 });
   }
   if (!appPassword) {
