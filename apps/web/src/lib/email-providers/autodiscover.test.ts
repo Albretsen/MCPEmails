@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  autodiscoverMail,
   autodiscoverMailSettings,
   isPublicMailDomain,
   normalizeDomain,
@@ -348,4 +349,105 @@ test('a resolver that throws is the same as a resolver that found nothing', asyn
     fetchIspdb: async () => { throw new Error('network'); },
   });
   assert.equal(found, null);
+});
+
+/* ── What the MX says when it is not an answer (mx-hints.ts) ─────────────── */
+
+const OUTLOOK_ISPDB = `<clientConfig><emailProvider id="outlook.com"><displayName>Microsoft</displayName>
+  <incomingServer type="imap"><hostname>outlook.office365.com</hostname><port>993</port><socketType>SSL</socketType></incomingServer>
+  <outgoingServer type="smtp"><hostname>smtp.office365.com</hostname><port>587</port><socketType>STARTTLS</socketType></outgoingServer>
+</emailProvider></clientConfig>`;
+
+test('a Microsoft 365 domain gets the Microsoft hint and never the ISPDB answer for outlook.com', async () => {
+  let ispdbAsked = false;
+  const result = await autodiscoverMail('contoso.example.org', {
+    ...resolverFor({ 'MX:contoso.example.org': [{ exchange: 'contoso-example-org.mail.protection.outlook.com', priority: 0 }] }),
+    fetchIspdb: async () => { ispdbAsked = true; return OUTLOOK_ISPDB; },
+  });
+  assert.equal(result.settings, null);
+  assert.deepEqual(result.hint, { kind: 'microsoft365' });
+  assert.equal(ispdbAsked, false);
+});
+
+test('SRV pointing at outlook.office365.com is turned into the Microsoft hint too', async () => {
+  const result = await autodiscoverMail('fabrikam.org', resolverFor({
+    '_imaps._tcp.fabrikam.org': [srv('outlook.office365.com', 993)],
+    '_submission._tcp.fabrikam.org': [srv('smtp.office365.com', 587)],
+  }));
+  assert.equal(result.settings, null);
+  assert.equal(result.hint?.kind, 'microsoft365');
+});
+
+test('a domain behind a security gateway gets the gateway hint and no settings', async () => {
+  const result = await autodiscoverMail('bigcorp.org', resolverFor({
+    'MX:bigcorp.org': [{ exchange: 'mx0a-001234.pphosted.com', priority: 10 }, { exchange: 'mx0b-001234.pphosted.com', priority: 10 }],
+  }));
+  assert.equal(result.settings, null);
+  assert.deepEqual(result.hint, { kind: 'gateway', id: 'proofpoint', label: 'Proofpoint' });
+});
+
+test('a SiteGround domain says where its server name is instead of guessing one', async () => {
+  const result = await autodiscoverMail('smallshop.org', resolverFor({
+    'MX:smallshop.org': [{ exchange: 'mx10.antispam.mailspamprotection.com', priority: 10 }],
+  }));
+  assert.equal(result.settings, null);
+  assert.deepEqual(result.hint, { kind: 'own_host', id: 'siteground', label: 'SiteGround' });
+});
+
+test('a custom domain on Yahoo is filled with Yahoo servers and asks for an app password', async () => {
+  const found = await autodiscoverMailSettings('family.example.org', resolverFor({
+    'MX:family.example.org': [{ exchange: 'mx-biz.mail.am0.yahoodns.net', priority: 1 }],
+  }));
+  assert.equal(found?.imapHost, 'imap.mail.yahoo.com');
+  assert.equal(found?.provider, 'yahoo');
+  assert.equal(found?.requiresAppPassword, true);
+});
+
+test('AT&T domains on the Yahoo platform get AT&T servers, never the Yahoo ones', async () => {
+  for (const domain of ['att.net', 'sbcglobal.net', 'bellsouth.net']) {
+    const found = await autodiscoverMailSettings(domain, resolverFor({ [`MX:${domain}`]: [{ exchange: 'mx-att.mail.am0.yahoodns.net', priority: 10 }] }));
+    assert.equal(found?.imapHost, 'imap.mail.att.net', domain);
+    assert.equal(found?.provider, 'att', domain);
+  }
+  const custom = await autodiscoverMailSettings('family-att.example.org', resolverFor({
+    'MX:family-att.example.org': [{ exchange: 'mx-att.mail.am0.yahoodns.net', priority: 10 }],
+  }));
+  assert.equal(custom?.provider, 'att');
+  // Rogers is hosted under am0 too, and is not Yahoo's to claim.
+  assert.equal(presetFromMxRecords([{ exchange: 'mx-rogers.mail.am0.yahoodns.net', priority: 10 }]), null);
+});
+
+test('Porkbun forwarding MX is no evidence of a Porkbun mailbox', () => {
+  assert.equal(presetFromMxRecords([{ exchange: 'fwd1.porkbun.com', priority: 10 }]), null);
+});
+
+test('ALL-INKL: the per-account MX name is the mail server', async () => {
+  const found = await autodiscoverMailSettings('kunde.example.de', resolverFor({
+    'MX:kunde.example.de': [{ exchange: 'w0123456.kasserver.com', priority: 10 }],
+  }));
+  assert.equal(found?.imapHost, 'w0123456.kasserver.com');
+  assert.equal(found?.smtpHost, 'w0123456.kasserver.com');
+  assert.equal(found?.imapPort, 993);
+  assert.equal(found?.smtpPort, 465);
+  assert.equal(found?.label, 'ALL-INKL');
+  assert.equal(found?.provider, 'all-inkl');
+  // ALL-INKL's own shared MX is not an account host and fills nothing in.
+  assert.equal(await autodiscoverMailSettings('other.example.de', resolverFor({
+    'MX:other.example.de': [{ exchange: 'allinkl.kasserver.com', priority: 10 }],
+  })), null);
+});
+
+test('MX names the table used to miss now resolve: Infomaniak, Alibaba, Domeneshop, Purelymail', () => {
+  const cases: [string, string][] = [
+    ['mta-gw.infomaniak.ch', 'mail.infomaniak.com'],
+    ['mxw.mxhichina.com', 'imap.qiye.aliyun.com'],
+    ['mx1.qiye.aliyun.com', 'imap.qiye.aliyun.com'],
+    ['mx.domeneshop.no', 'imap.domeneshop.no'],
+    ['mailserver.purelymail.com', 'imap.purelymail.com'],
+    ['mxbiz1.qq.com', 'imap.exmail.qq.com'],
+    ['mxlb.ispgateway.de', 'sslin.df.eu'],
+  ];
+  for (const [exchange, imapHost] of cases) {
+    assert.equal(presetFromMxRecords([{ exchange, priority: 10 }])?.imapHost, imapHost, exchange);
+  }
 });
