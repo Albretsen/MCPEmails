@@ -341,6 +341,7 @@
     "hintGmail": "Die Bestätigung in zwei Schritten muss eingeschaltet sein. Ihr normales Google-Passwort funktioniert nicht.",
     "hintIcloud": "iCloud braucht die Zwei-Faktor-Authentifizierung und ein app-spezifisches Passwort. Das Passwort Ihres Apple Accounts wird abgelehnt.",
     "hintYahoo": "Yahoo braucht ein erzeugtes App-Passwort. Ihr normales Yahoo-Passwort wird abgelehnt. Schalten Sie zuerst die Bestätigung in zwei Schritten ein und erstellen Sie dann das App-Passwort.",
+    "yahooNotice": "Manche Yahoo-Konten bieten keine App-Passwörter mehr an. Fehlt bei Ihnen die Option „App-Passwort erzeugen“, lässt sich das Konto noch nicht verbinden.",
     "hintZoho": "Schalten Sie zuerst den IMAP-Zugriff in Zoho ein: Unter Einstellungen → Mail-Konten → IMAP-Zugriff ist er standardmäßig aus. Bei aktiver Zwei-Faktor-Authentifizierung erzeugen Sie außerdem ein anwendungsspezifisches Passwort.",
     "hintYandex": "Aktivieren Sie in Yandex Mail → Einstellungen den IMAP-Zugriff sowie App-Passwörter und OAuth-Tokens. Beides ist erforderlich. Erzeugen Sie dann in Yandex ID ein App-Passwort.",
     "hintFastmail": "Fastmail wird mit einem erzeugten App-Passwort verbunden. Ihr normales Fastmail-Passwort wird abgelehnt.",

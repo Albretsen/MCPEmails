@@ -331,6 +331,7 @@
     "hintGmail": "需要开启两步验证。你的常用 Google 密码将无法使用。",
     "hintIcloud": "iCloud 需要开启双重认证并生成 App 专用密码。你的 Apple 账户密码会被拒绝。",
     "hintYahoo": "Yahoo 需要生成的应用密码。你平常的 Yahoo 密码会被拒绝。请先开启两步验证，然后创建应用密码。",
+    "yahooNotice": "部分 Yahoo 账户已不再提供应用密码。如果你的账户没有“生成应用密码”选项，目前还无法连接。",
     "hintZoho": "请先在 Zoho 中开启 IMAP 访问：设置 → 邮件账户 → IMAP 访问默认为关闭。若已开启双重认证，还需生成应用专用密码。",
     "hintYandex": "在 Yandex Mail → 设置中开启 IMAP，并启用应用密码和 OAuth 令牌，两者缺一不可。然后在 Yandex ID 中生成应用密码。",
     "hintFastmail": "Fastmail 使用生成的应用密码连接。你平常的 Fastmail 密码会被拒绝。",

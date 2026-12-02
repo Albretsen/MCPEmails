@@ -121,7 +121,8 @@
         "hide": "Ocultar",
         "warnAccount": "Isso parece uma senha comum. O {provider} precisa de uma senha de app aqui: 16 letras.",
         "warnLength": "Uma senha de app tem 16 letras. Confira se você copiou tudo.",
-        "warnNote": "Mesmo assim, você pode tentar."
+        "warnNote": "Mesmo assim, você pode tentar.",
+        "yahooNotice": "Algumas contas do Yahoo não oferecem mais senha de app. Se a sua não tem a opção Generate app password (gerar senha de app), ela ainda não pode ser conectada."
       },
       "trust": {
         "appPassword": "Uma senha de app abre apenas seus e-mails. Guardada criptografada em Estocolmo, e você pode revogá-la quando quiser.",

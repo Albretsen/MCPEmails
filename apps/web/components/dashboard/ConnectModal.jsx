@@ -2922,6 +2922,22 @@ export function ConnectModal({
                 ))}
               </div>
 
+              {/* Yahoo no longer shows "Generate app password" on some
+                  accounts (help.yahoo.com SLN15241), and there is no OAuth path
+                  until Yahoo approves our mail-r/mail-w access (MCPE-20). One
+                  muted line, only while Yahoo is the chosen provider. */}
+              {provider === 'yahoo' && (
+                <p data-testid="cm-yahoo-notice" style={{
+                  margin: '12px 0 0',
+                  fontFamily: 'var(--font-sans)',
+                  fontSize: 12,
+                  color: 'var(--fg-3)',
+                  lineHeight: 1.5,
+                }}>
+                  {tr('connect.yahooNotice')}
+                </p>
+              )}
+
               {/* Gmail: Google sign-in, kept and demoted.
 
                   The app password above is the default because OAuth here has
@@ -3197,6 +3213,22 @@ export function ConnectModal({
                   >
                     {tr('connect.howToGenerate')}
                   </a>.
+                </p>
+              )}
+
+              {/* Yahoo no longer shows "Generate app password" on some
+                  accounts (help.yahoo.com SLN15241), and there is no OAuth path
+                  until Yahoo approves our mail-r/mail-w access (MCPE-20). One
+                  muted line, only while Yahoo is the chosen provider. */}
+              {provider === 'yahoo' && (
+                <p data-testid="cm-yahoo-notice-form" style={{
+                  margin: '12px 0 0',
+                  fontFamily: 'var(--font-sans)',
+                  fontSize: 12,
+                  color: 'var(--fg-3)',
+                  lineHeight: 1.5,
+                }}>
+                  {tr('connect.yahooNotice')}
                 </p>
               )}
             </>

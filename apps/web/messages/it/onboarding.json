@@ -121,7 +121,8 @@
         "hide": "Nascondi",
         "warnAccount": "Sembra una password normale. Qui {provider} richiede una password per le app: 16 lettere.",
         "warnLength": "Una password per le app ha 16 lettere. Controlla di averla copiata tutta.",
-        "warnNote": "Puoi provarla comunque."
+        "warnNote": "Puoi provarla comunque.",
+        "yahooNotice": "Alcuni account Yahoo non offrono più le password per le app. Se nel tuo manca l'opzione Genera password per le app, non è ancora possibile collegarlo."
       },
       "trust": {
         "appPassword": "Una password per le app dà accesso solo alla tua posta. Viene salvata cifrata a Stoccolma e puoi revocarla quando vuoi.",

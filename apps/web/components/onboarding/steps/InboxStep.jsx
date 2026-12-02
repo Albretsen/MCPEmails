@@ -444,6 +444,9 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
               </button>
             </div>
             <p id="onb-secret-hint" className="onb-hint">{t('password.spaces')}</p>
+            {kind === 'yahoo' && (
+              <p className="onb-hint" data-testid="onb-yahoo-notice">{t('password.yahooNotice')}</p>
+            )}
             {formatWarning && (
               <p className="onb-warn" data-testid="onb-format-warning">
                 {formatWarning === 'account_password' ? t('password.warnAccount', { provider: label }) : t('password.warnLength')}{' '}
