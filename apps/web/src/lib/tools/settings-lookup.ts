@@ -198,6 +198,9 @@ export const PRESET_SLUG: Readonly<Record<string, string>> = Object.freeze({
   terra: 'terra',
   strato: 'strato',
   hetzner: 'hetzner',
+  // 2026-12-02: presets added for hosts that already had a /connect page.
+  purelymail: 'purelymail',
+  domeneshop: 'domeneshop',
   freenet: 'freenet',
   bluewin: 'bluewin',
   // Italy, Czechia and Poland (2026-11-10). One page per platform: Virgilio

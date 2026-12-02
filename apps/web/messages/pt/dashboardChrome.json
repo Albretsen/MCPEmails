@@ -524,7 +524,9 @@
       "outlookCancelled": {
         "title": "Você cancelou na página da Microsoft",
         "body": "Nada foi conectado. Para conectar sua caixa de entrada do Outlook, aceite a tela de consentimento quando a Microsoft mostrá-la.",
-        "tryAgain": "Tentar de novo"
+        "tryAgain": "Tentar de novo",
+        "adminBody": "Using a work or school account? If Microsoft said you need admin approval, your IT admin has to approve MCPEmails once. Send them the approval link.",
+        "adminAction": "Get the link for IT"
       },
       "done": {
         "title": "Caixa de entrada conectada",
@@ -567,7 +569,28 @@
     "businessSeatFeaturePrivate": "Caixas de correio privadas para cada pessoa, até 10 cada",
     "businessSeatFeatureCompany": "10 caixas compartilhadas com toda a empresa incluídas, $3 por mês por caixa extra",
     "businessSeatFeatureRules": "Regras de destinatários para e-mails enviados",
-    "errorYahooJapanShort": "O e-mail do Yahoo! JAPAN é um serviço diferente do Yahoo Mail e não tem senhas de app. Volte e escolha IMAP / SMTP."
+    "errorYahooJapanShort": "O e-mail do Yahoo! JAPAN é um serviço diferente do Yahoo Mail e não tem senhas de app. Volte e escolha IMAP / SMTP.",
+    "errorMicrosoft365HostShort": "Microsoft 365 mailboxes do not accept a password here. Use Sign in with Microsoft.",
+    "microsoft365Notice": "This address uses Microsoft 365, which does not accept passwords from mail apps. Connect it with Sign in with Microsoft.",
+    "mxHint": {
+      "gateway": "Mail for this domain passes through a security gateway ({provider}) that hides the real mail server. Ask your IT team for the IMAP and SMTP server names. If your company uses Microsoft 365, use Sign in with Microsoft instead.",
+      "whereSiteground": "{provider} hosts this domain's mail. Copy the server name from Site Tools: Email, Accounts, Mail Configuration. Use the mailbox password.",
+      "whereKrystal": "{provider} hosts this domain's mail. The server is mail.yourdomain, or the server name shown in cPanel. Use the mailbox password."
+    },
+    "step0": {
+      "title": "Before you connect",
+      "openSettings": "Open {provider} settings",
+      "twoStep": "Turn on 2-step verification for your {provider} account.",
+      "imap": "In your {provider} mail settings, turn on IMAP access for mail apps.",
+      "appPassword": "Create an app password and paste it below. Your normal {provider} password will not work.",
+      "appPasswordIfTwoStep": "Use your {provider} password. If 2-step verification is on, create an app password and use that instead.",
+      "code": "Paste the authorization code {provider} shows you. Your login password will not work.",
+      "mailboxPassword": "Use the password of this email address, set under Email in your {provider} account. It is not the password you sign in to {provider} with.",
+      "tOnline": "Use the separate password for email programs from the Telekom E-Mail Center. Your Telekom login password will not work.",
+      "virginMedia": "Create an app password in the My Virgin Media app (Account details, then Virgin Media Mail) and paste it below. Your normal password will not work.",
+      "accountPassword": "Then use your normal {provider} password.",
+      "domeneshopUsername": "Use your Domeneshop mailbox username (like name1), not your email address. Enter it in Username under Advanced settings."
+    }
   },
   "commandPalette": {
     "pageOverview": "Visão geral",

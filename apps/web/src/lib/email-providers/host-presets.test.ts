@@ -5,6 +5,7 @@ import {
   emailDomain,
   findMailHostPreset,
   findMailHostPresetByMx,
+  findMxAccountHost,
   isYahooJapanAddress,
   prefillFromEmail,
 } from './host-presets.ts';
@@ -409,6 +410,17 @@ test('the refusal carries the code the connect modal maps to its headline', () =
   assert.match(body.error, /Outlook/);
 });
 
+test('a Microsoft 365 host is refused with a code the modal and the IMAP route both know', async () => {
+  const { microsoft365HostErrorBody, MICROSOFT365_USE_OUTLOOK } = await import('./microsoft-accounts.ts');
+  const { readFileSync } = await import('node:fs');
+  const body = microsoft365HostErrorBody();
+  assert.equal(body.error_code, MICROSOFT365_USE_OUTLOOK);
+  const modal = readFileSync(new URL('../../../components/dashboard/ConnectModal.jsx', import.meta.url), 'utf8');
+  assert.ok(modal.includes(`${MICROSOFT365_USE_OUTLOOK}: 'connect.errorMicrosoft365HostShort'`));
+  const route = readFileSync(new URL('../../../app/api/inboxes/imap/route.ts', import.meta.url), 'utf8');
+  assert.ok(route.includes('isMicrosoftMailHost(imapHost) || isMicrosoftMailHost(smtpHost)'));
+});
+
 test('Mailplug is recognised from its host and needs an app password', () => {
   // A Mailplug account password is refused from mail clients with
   // "NO 553 sorry, that password allowed relay (#5.7.5)"; only an app password works.
@@ -418,4 +430,76 @@ test('Mailplug is recognised from its host and needs an app password', () => {
   assert.equal(preset?.smtpHost, 'smtp.mailplug.co.kr');
   assert.equal(preset?.smtpPort, 465);
   assert.equal(findMailHostPreset({ host: 'smtp.mailplug.co.kr' })?.id, 'mailplug');
+});
+
+test('the 2026-12-02 presets resolve from the address or the typed host', () => {
+  const byEmail: [string, string, string][] = [
+    ['me@btinternet.com', 'bt', 'mail.btinternet.com'],
+    ['me@sky.com', 'sky', 'imap.tools.sky.com'],
+    ['me@talktalk.net', 'talktalk', 'mail.talktalk.net'],
+    ['me@ntlworld.com', 'virgin-media', 'imap.virginmedia.com'],
+    ['me@blueyonder.co.uk', 'virgin-media', 'imap.virginmedia.com'],
+    ['me@telefonica.net', 'movistar', 'imap.telefonica.net'],
+    ['me@bbox.fr', 'bouygues', 'imap.bbox.fr'],
+    ['me@fastwebnet.it', 'fastweb', 'imap.fastwebnet.it'],
+    ['me@proximus.be', 'proximus', 'imap.proximus.be'],
+    ['me@sympatico.ca', 'bell', 'imap.bell.net'],
+    ['me@charter.net', 'spectrum-charter', 'mobile.charter.net'],
+    ['me@tampabay.rr.com', 'spectrum-brighthouse', 'mail.brighthouse.com'],
+    ['me@nc.rr.com', 'spectrum-twc', 'mail.twc.com'],
+    ['me@twc.com', 'spectrum-twc', 'mail.twc.com'],
+    ['me@xs4all.nl', 'xs4all', 'imap.xs4all.nl'],
+    ['me@ukr.net', 'ukr-net', 'imap.ukr.net'],
+    ['me@msa.hinet.net', 'hinet', 'msa.hinet.net'],
+  ];
+  for (const [email, id, imapHost] of byEmail) {
+    const preset = findMailHostPreset({ email });
+    assert.equal(preset?.id, id, email);
+    assert.equal(preset?.imapHost, imapHost, email);
+  }
+  const byHost: [string, string][] = [
+    ['imap.purelymail.com', 'purelymail'],
+    ['imap.domeneshop.no', 'domeneshop'],
+    ['imap.qiye.aliyun.com', 'alibaba-mail'],
+    ['imap.exmail.qq.com', 'tencent-exmail'],
+    ['imap.123-reg.co.uk', '123-reg'],
+    ['mail.livemail.co.uk', 'fasthosts'],
+    ['imap.porkbun.com', 'porkbun'],
+    ['wes1-imap2.wedos.net', 'wedos'],
+    ['mail.simply.com', 'simply'],
+    ['sslin.df.eu', 'domainfactory'],
+    ['imap.hostnet.nl', 'hostnet'],
+    ['mail.antagonist.nl', 'antagonist'],
+    ['pop.securemail.pro', 'register-it'],
+  ];
+  for (const [host, id] of byHost) {
+    assert.equal(findMailHostPreset({ email: 'me@example.org', host })?.id, id, host);
+  }
+  // Exmail's hosts must not be read as consumer QQ Mail, nor the reverse.
+  assert.equal(findMailHostPreset({ host: 'imap.qq.com' })?.id, 'qq');
+  // GoDaddy's secureserver.net is not labelled 123 Reg.
+  assert.equal(findMailHostPreset({ host: 'imap.secureserver.net' }), null);
+});
+
+test('Virgin Media and ukr.net refuse the account password, so both carry the flag and a link', () => {
+  for (const email of ['me@virginmedia.com', 'me@ukr.net']) {
+    const prefill = prefillFromEmail(email);
+    assert.equal(prefill?.requiresAppPassword, true, email);
+    assert.match(String(prefill?.appPasswordHelpUrl), /^https:\/\//, email);
+  }
+});
+
+test('MX names for Yahoo, AOL and Infomaniak custom domains find their provider', () => {
+  assert.equal(findMailHostPresetByMx('mta6.am0.yahoodns.net')?.id, 'yahoo');
+  assert.equal(findMailHostPresetByMx('mx-biz.mail.am0.yahoodns.net')?.id, 'yahoo');
+  assert.equal(findMailHostPresetByMx('mx-aol.mail.gm0.yahoodns.net')?.id, 'aol');
+  assert.equal(findMailHostPresetByMx('mta-gw.infomaniak.ch')?.id, 'infomaniak');
+  assert.equal(findMailHostPresetByMx('mail.register.it')?.id, 'register-it');
+});
+
+test('findMxAccountHost only accepts a per-account ALL-INKL name', () => {
+  assert.equal(findMxAccountHost('w0123456.kasserver.com')?.id, 'all-inkl');
+  assert.equal(findMxAccountHost('W01A2B3C.kasserver.com.')?.id, 'all-inkl');
+  assert.equal(findMxAccountHost('allinkl.kasserver.com'), null);
+  assert.equal(findMxAccountHost('w0123456.kasserver.com.evil.example'), null);
 });

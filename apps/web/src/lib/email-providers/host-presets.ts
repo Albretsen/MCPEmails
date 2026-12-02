@@ -460,6 +460,12 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
       'yahoo.es', 'yahoo.it', 'yahoo.ca', 'ymail.com', 'rocketmail.com',
     ],
     hostSuffixes: ['.mail.yahoo.com'],
+    // Yahoo receives for its own domains and for custom domains on Yahoo
+    // (Yahoo Small Business) through *.am0.yahoodns.net: mta5/6/7.am0 for
+    // consumer mail, mx-biz.mail.am0 for business. A custom domain on Yahoo
+    // still signs in with a Yahoo app password. AOL's MX sits under gm0 and
+    // is matched by the AOL entry below.
+    mxSuffixes: ['.am0.yahoodns.net'],
     imapHost: 'imap.mail.yahoo.com',
     imapPort: 993,
     imapSecurity: 'tls',
@@ -494,6 +500,8 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
     label: 'AOL Mail',
     domains: ['aol.com', 'aim.com'],
     hostSuffixes: ['imap.aol.com', 'smtp.aol.com'],
+    // dig MX aol.com -> mx-aol.mail.gm0.yahoodns.net.
+    mxSuffixes: ['.gm0.yahoodns.net'],
     imapHost: 'imap.aol.com',
     imapPort: 993,
     imapSecurity: 'tls',
@@ -557,6 +565,10 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
     label: 'Infomaniak',
     domains: ['ik.me'],
     hostSuffixes: ['mail.infomaniak.com'],
+    // Customer domains publish mta-gw.infomaniak.ch (infomaniak.com FAQ 2110,
+    // "manage MX records"), which shares nothing with the IMAP host, so MX
+    // lookup missed every Infomaniak custom domain until this was added.
+    mxSuffixes: ['.infomaniak.ch'],
     imapHost: 'mail.infomaniak.com',
     imapPort: 993,
     imapSecurity: 'tls',
@@ -1440,7 +1452,476 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
     smtpPort: 465,
     smtpSecurity: 'tls',
   },
+  // ── Added 2026-12-02 from the autofill-miss and failure data. Each entry was
+  // read off the provider's own help page (named in its comment) and its IMAP
+  // host answered TLS on the listed port the same day (openssl s_client).
+  // Providers whose settings could not be confirmed that way were left out
+  // rather than guessed; the PR that added this block lists them.
+  {
+    // purelymail.com/docs/setup/technical: imap.purelymail.com 993,
+    // smtp.purelymail.com 465. Custom domains publish
+    // mailserver.purelymail.com (purelymail.com/docs/domainDocs), which the
+    // host suffix already covers: there was simply no entry before.
+    id: 'purelymail',
+    label: 'Purelymail',
+    hostSuffixes: ['.purelymail.com'],
+    imapHost: 'imap.purelymail.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.purelymail.com',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
+    // help.domeneshop.no "Oppsett av e-post": imap.domeneshop.no 993;
+    // smtp.domeneshop.no on 587 STARTTLS or 465 SSL. 465 is used, as on the
+    // /connect/domeneshop page, whose probe confirmed it. Customer
+    // domains publish mx.domeneshop.no, covered by the host suffix. The
+    // username is the Domeneshop mailbox name (for example mittnavn1), not
+    // the address; the guidance above the password field says so.
+    id: 'domeneshop',
+    label: 'Domeneshop',
+    hostSuffixes: ['.domeneshop.no'],
+    imapHost: 'imap.domeneshop.no',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.domeneshop.no',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
+    // Alibaba Mail (Aliyun enterprise mail, China site): help.aliyun.com
+    // document 36576 lists imap.qiye.aliyun.com 993 and smtp.qiye.aliyun.com
+    // 465 (no 587). Customer domains publish the legacy mxn/mxw.mxhichina.com
+    // or mx1-3.qiye.aliyun.com (help.aliyun.com document 446248). The
+    // international sites (sg, hk, de, us) use other hosts and are not assumed.
+    id: 'alibaba-mail',
+    label: 'Alibaba Mail',
+    hostSuffixes: ['.qiye.aliyun.com', '.mxhichina.com'],
+    mxSuffixes: ['.mxhichina.com', '.qiye.aliyun.com'],
+    imapHost: 'imap.qiye.aliyun.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.qiye.aliyun.com',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
+    // Tencent Exmail (enterprise QQ mail on a custom domain):
+    // open.work.weixin.qq.com/help2/pc/19886 lists imap.exmail.qq.com 993 and
+    // smtp.exmail.qq.com 465; domains publish mxbiz1/mxbiz2.qq.com
+    // (help2/pc/14447). A client-specific password is needed only when
+    // "security login" is on, so there is no flag.
+    id: 'tencent-exmail',
+    label: 'Tencent Exmail',
+    hostSuffixes: ['imap.exmail.qq.com', 'smtp.exmail.qq.com'],
+    mxSuffixes: ['mxbiz1.qq.com', 'mxbiz2.qq.com'],
+    imapHost: 'imap.exmail.qq.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.exmail.qq.com',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
+    // bt.com help, "What are the settings for outgoing and incoming BT email
+    // servers": mail.btinternet.com, 993 SSL (not STARTTLS) and 465 SSL.
+    id: 'bt',
+    label: 'BT Mail',
+    domains: ['btinternet.com', 'btopenworld.com'],
+    hostSuffixes: ['mail.btinternet.com'],
+    imapHost: 'mail.btinternet.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'mail.btinternet.com',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
+    // sky.com help, "Getting started with Sky Yahoo Mail": imap.tools.sky.com
+    // 993 and smtp.tools.sky.com 465. Sky no longer issues app passwords and
+    // the Sky iD password works, so no flag.
+    id: 'sky',
+    label: 'Sky Mail',
+    domains: ['sky.com'],
+    hostSuffixes: ['.tools.sky.com'],
+    imapHost: 'imap.tools.sky.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.tools.sky.com',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
+    // help-centre.talktalk.co.uk, "Email settings to access TalkTalk emails":
+    // mail.talktalk.net 993, smtp.talktalk.net 587.
+    id: 'talktalk',
+    label: 'TalkTalk',
+    domains: ['talktalk.net'],
+    hostSuffixes: ['mail.talktalk.net', 'smtp.talktalk.net'],
+    imapHost: 'mail.talktalk.net',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.talktalk.net',
+    smtpPort: 587,
+    smtpSecurity: 'starttls',
+  },
+  {
+    // virginmedia.com help, "Virgin Media Mail: how to use email with mail
+    // clients": imap.virginmedia.com 993, smtp.virginmedia.com 465, and an app
+    // password made in the My Virgin Media app (Account details, Virgin Media
+    // Mail, Manage). No web page generates one, so the link is that help page.
+    id: 'virgin-media',
+    label: 'Virgin Media',
+    domains: ['virginmedia.com', 'ntlworld.com', 'blueyonder.co.uk', 'virgin.net'],
+    hostSuffixes: ['imap.virginmedia.com', 'smtp.virginmedia.com'],
+    imapHost: 'imap.virginmedia.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.virginmedia.com',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+    requiresAppPassword: true,
+    appPasswordHelpUrl: 'https://www.virginmedia.com/help/virgin-media-mail-how-to-use-email-with-mail-clients',
+  },
+  {
+    // 123-reg.co.uk help, "Use IMAP settings to add my Professional Email to a
+    // client": imap.secureserver.net 993, smtpout.secureserver.net 465.
+    // imap.123-reg.co.uk is a CNAME to the same server. Matched only on the
+    // 123 Reg names: secureserver.net is GoDaddy's, whose customers would be
+    // mislabelled.
+    id: '123-reg',
+    label: '123 Reg',
+    hostSuffixes: ['imap.123-reg.co.uk', 'smtp.123-reg.co.uk'],
+    imapHost: 'imap.secureserver.net',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtpout.secureserver.net',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
+    // fasthosts.co.uk guides: mail.livemail.co.uk 993, smtp.livemail.co.uk 465.
+    id: 'fasthosts',
+    label: 'Fasthosts',
+    hostSuffixes: ['.livemail.co.uk'],
+    imapHost: 'mail.livemail.co.uk',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.livemail.co.uk',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
+    // comunidad.movistar.es knowledge base (updated 2026-05-07): IMAP
+    // imap.telefonica.net 993; SMTP smtp.telefonica.net on 25 with TLS, the
+    // only port documented. The transport fallback tries 465 and 587 when 25
+    // does not answer.
+    id: 'movistar',
+    label: 'Movistar',
+    domains: ['telefonica.net', 'movistar.es'],
+    hostSuffixes: ['imap.telefonica.net', 'smtp.telefonica.net', 'imap.movistar.es', 'smtp.movistar.es'],
+    imapHost: 'imap.telefonica.net',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.telefonica.net',
+    smtpPort: 25,
+    smtpSecurity: 'starttls',
+  },
+  {
+    // assistance.bouyguestelecom.fr "logiciel messagerie emails bbox":
+    // imap.bbox.fr 993 (imap4.bbox.fr is an alias they say to drop) and
+    // smtp.bbox.fr 465.
+    id: 'bouygues',
+    label: 'Bouygues Telecom',
+    domains: ['bbox.fr'],
+    hostSuffixes: ['.bbox.fr'],
+    imapHost: 'imap.bbox.fr',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.bbox.fr',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
+    // fastweb.it "Configura Outlook": imap.fastwebnet.it and
+    // smtp.fastwebnet.it on 465 with authentication; 993 answers with TLS.
+    id: 'fastweb',
+    label: 'Fastweb',
+    domains: ['fastwebnet.it'],
+    hostSuffixes: ['imap.fastwebnet.it', 'smtp.fastwebnet.it'],
+    imapHost: 'imap.fastwebnet.it',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.fastwebnet.it',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
+    // proximus.be help centre, mail configuration: imap.proximus.be 993 and
+    // relay.proximus.be 587 STARTTLS. skynet.be shares the MX
+    // (mx.gtm-tc2.proximus.be), so it is found through the MX rather than
+    // listed here on a forum's word.
+    id: 'proximus',
+    label: 'Proximus',
+    domains: ['proximus.be'],
+    hostSuffixes: ['.proximus.be'],
+    imapHost: 'imap.proximus.be',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'relay.proximus.be',
+    smtpPort: 587,
+    smtpSecurity: 'starttls',
+  },
+  {
+    // support.bell.ca "Manually update Bell Mail program settings":
+    // imap.bell.net 993; smtphm.sympatico.ca on 25, or 587 when 25 fails.
+    id: 'bell',
+    label: 'Bell',
+    domains: ['bell.net', 'sympatico.ca'],
+    hostSuffixes: ['imap.bell.net', 'smtphm.sympatico.ca'],
+    imapHost: 'imap.bell.net',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtphm.sympatico.ca',
+    smtpPort: 587,
+    smtpSecurity: 'starttls',
+  },
+  // Spectrum (spectrum.net support, "mobile email setup", article 110781)
+  // serves its legacy domains from three hosts: IMAP 993 and outgoing 587 on
+  // one name. Bright House first: its rr.com subdomains are listed one by one
+  // and would otherwise fall into the Time Warner suffix below.
+  {
+    id: 'spectrum-brighthouse',
+    label: 'Spectrum',
+    domains: [
+      'brighthouse.com', 'bak.rr.com', 'bham.rr.com', 'cfl.rr.com', 'emore.rr.com', 'eufala.rr.com',
+      'indy.rr.com', 'mi.rr.com', 'panhandle.rr.com', 'tampabay.rr.com',
+    ],
+    hostSuffixes: ['mail.brighthouse.com'],
+    imapHost: 'mail.brighthouse.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'mail.brighthouse.com',
+    smtpPort: 587,
+    smtpSecurity: 'starttls',
+  },
+  {
+    // Spectrum documents 587 with "SSL on", and mobile.charter.net does speak
+    // implicit TLS there, not STARTTLS. The connect routes pair 587 with
+    // STARTTLS, so the entry uses 465, where the same server answers implicit
+    // TLS with a certificate valid for this name (checked 2026-12-02).
+    id: 'spectrum-charter',
+    label: 'Spectrum',
+    domains: ['charter.net', 'spectrum.net', 'bresnan.net'],
+    hostSuffixes: ['mobile.charter.net'],
+    imapHost: 'mobile.charter.net',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'mobile.charter.net',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
+    id: 'spectrum-twc',
+    label: 'Spectrum',
+    domains: ['twc.com', 'rr.com'],
+    domainSuffixes: ['.rr.com'],
+    hostSuffixes: ['mail.twc.com'],
+    imapHost: 'mail.twc.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'mail.twc.com',
+    smtpPort: 587,
+    smtpSecurity: 'starttls',
+  },
+  {
+    // kpn.com "Instellen e-mail laptop/pc": imap.xs4all.nl 993 and
+    // smtp.xs4all.nl 587 STARTTLS. KPN Mail en Cloud mailboxes (moved, or new
+    // since 2026-10-26) use other servers and a separate IMAP password.
+    id: 'xs4all',
+    label: 'XS4ALL',
+    domains: ['xs4all.nl'],
+    hostSuffixes: ['imap.xs4all.nl', 'smtp.xs4all.nl'],
+    imapHost: 'imap.xs4all.nl',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.xs4all.nl',
+    smtpPort: 587,
+    smtpSecurity: 'starttls',
+  },
+  {
+    // kb.porkbun.com article 146: imap.porkbun.com 993, smtp.porkbun.com 587
+    // STARTTLS (465 also). Domains publish fwd1/fwd2.porkbun.com (article 47),
+    // covered by the host suffix. The password is the one set for the address,
+    // not the Porkbun account login.
+    id: 'porkbun',
+    label: 'Porkbun',
+    hostSuffixes: ['.porkbun.com'],
+    imapHost: 'imap.porkbun.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.porkbun.com',
+    smtpPort: 587,
+    smtpSecurity: 'starttls',
+  },
+  {
+    // help.wedos.cz (WEDOS support answer): wes1-imap2.wedos.net 993 and
+    // wes1-smtp2.wedos.net 465. Webhosting domains publish wes1-mx1/mx2.wedos.net.
+    id: 'wedos',
+    label: 'WEDOS',
+    hostSuffixes: ['.wedos.net'],
+    imapHost: 'wes1-imap2.wedos.net',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'wes1-smtp2.wedos.net',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
+    // simply.com FAQ 849 and 355: mail.simply.com 993, smtp.simply.com 587
+    // STARTTLS. Domains publish mx.simply.com.
+    id: 'simply',
+    label: 'Simply.com',
+    hostSuffixes: ['.simply.com'],
+    imapHost: 'mail.simply.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.simply.com',
+    smtpPort: 587,
+    smtpSecurity: 'starttls',
+  },
+  {
+    // df.eu blog "sslin.df.eu / sslout.df.eu" and the df.eu FAQ: 993 and 465.
+    // Domains publish mxlb.ispgateway.de (or mxlbpu without spam checks).
+    id: 'domainfactory',
+    label: 'domainfactory',
+    hostSuffixes: ['sslin.df.eu', 'sslout.df.eu'],
+    mxSuffixes: ['.ispgateway.de'],
+    imapHost: 'sslin.df.eu',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'sslout.df.eu',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
+    // helpdesk.hostnet.nl "E-mailinstellingen": imap.hostnet.nl 993,
+    // smtp.hostnet.nl 587 STARTTLS. Domains publish mailfilter.hostnet.nl.
+    id: 'hostnet',
+    label: 'Hostnet',
+    hostSuffixes: ['.hostnet.nl'],
+    imapHost: 'imap.hostnet.nl',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.hostnet.nl',
+    smtpPort: 587,
+    smtpSecurity: 'starttls',
+  },
+  {
+    // help.antagonist.nl "Wat zijn mijn inloggegevens": mail.antagonist.nl on
+    // 993 and 465, both implicit TLS ("no STARTTLS").
+    id: 'antagonist',
+    label: 'Antagonist',
+    hostSuffixes: ['mail.antagonist.nl'],
+    imapHost: 'mail.antagonist.nl',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'mail.antagonist.nl',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
+    // register.it "Parametri email": pop.securemail.pro 993 and
+    // authsmtp.securemail.pro 465. imap.register.it resolves but serves a
+    // certificate for another name, so it is not used. Domains publish
+    // mail.register.it.
+    id: 'register-it',
+    label: 'Register.it',
+    hostSuffixes: ['.securemail.pro'],
+    mxSuffixes: ['mail.register.it'],
+    imapHost: 'pop.securemail.pro',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'authsmtp.securemail.pro',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
+    // wiki.ukr.net/ManageIMAPAccess: imap.ukr.net 993, smtp.ukr.net 465. Since
+    // 2020-02-18 the main password is refused; a separate IMAP password is
+    // created under Security settings, "Manage IMAP access".
+    id: 'ukr-net',
+    label: 'ukr.net',
+    domains: ['ukr.net'],
+    hostSuffixes: ['imap.ukr.net', 'smtp.ukr.net'],
+    imapHost: 'imap.ukr.net',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.ukr.net',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+    requiresAppPassword: true,
+    appPasswordHelpUrl: 'https://wiki.ukr.net/ManageIMAPAccess',
+  },
+  {
+    // lib.webmail.hinet.net statement F-soft-1 and the 2025 SMTP update: the
+    // IMAP host is the address's own domain, SMTP is msr.hinet.net 465. Only
+    // msa.hinet.net is listed; the msNN.hinet.net hosts were not checked.
+    id: 'hinet',
+    label: 'HiNet',
+    domains: ['msa.hinet.net'],
+    hostSuffixes: ['msa.hinet.net', 'msr.hinet.net'],
+    imapHost: 'msa.hinet.net',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'msr.hinet.net',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
 ];
+
+/**
+ * Hosting providers that give every account its OWN mail server and publish
+ * that same server as the domain's MX. No fixed host can be prefilled for
+ * them, but the MX name is the answer: an ALL-INKL domain whose MX is
+ * w0123456.kasserver.com reads its mail from w0123456.kasserver.com.
+ *
+ * Only providers whose own help says both halves (the per-account host, and
+ * that it is the default MX) are listed. Checked 2026-12-02:
+ *   ALL-INKL: all-inkl.com Outlook guide (host <KAS login>.kasserver.com,
+ *   993 SSL, 465 SSL) and its MX-change guide (the default MX is the same
+ *   name). allinkl.kasserver.com answered 993 and 465 with *.kasserver.com.
+ */
+export interface MxAccountHost {
+  id: string;
+  label: string;
+  /** The per-account MX name, which is also the IMAP and SMTP host. */
+  pattern: RegExp;
+  imapPort: number;
+  imapSecurity: MailSecurity;
+  smtpPort: number;
+  smtpSecurity: MailSecurity;
+}
+
+export const MX_ACCOUNT_HOSTS: readonly MxAccountHost[] = [
+  {
+    id: 'all-inkl',
+    label: 'ALL-INKL',
+    pattern: /^w[0-9a-f]{5,8}\.kasserver\.com$/,
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+];
+
+/** The per-account host an MX name names, or null. */
+export function findMxAccountHost(exchange: string): MxAccountHost | null {
+  const host = normalizeHostname(String(exchange ?? ''));
+  if (!host) return null;
+  return MX_ACCOUNT_HOSTS.find((entry) => entry.pattern.test(host)) ?? null;
+}
 
 /** Lower-cased, trimmed, and with a trailing dot (a valid FQDN) removed. */
 function normalizeHostname(value: string): string {
