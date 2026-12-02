@@ -138,6 +138,7 @@ export const ROUTE_MAX_DURATIONS = {
   'app/auth/callback/route.ts': 15,
   'app/auth/gmail/callback/route.ts': 15,
   'app/auth/outlook/callback/route.ts': 15,
+  'app/auth/zoho/callback/route.ts': 20, // code exchange + Zoho account lookup + one IMAP sign-in
 };
 
 export const ROUTES = [
@@ -349,6 +350,8 @@ export const ROUTES = [
   ['app/auth/outlook/admin-consent/route.ts', 'iad1', '3', 'Microsoft Graph (global)'],
   ['app/auth/outlook/callback/route.ts', 'iad1', '11', 'Microsoft token endpoint + Graph (global)'],
   ['app/auth/outlook/route.ts', 'arn1', '3', '-'],
+  ['app/auth/zoho/callback/route.ts', 'iad1', '11', 'Zoho token endpoint + Zoho Mail API + Zoho IMAP (per data center)'],
+  ['app/auth/zoho/route.ts', 'arn1', '3', '-'],
   ['app/auth/sso/route.ts', 'arn1', '2', '-'],
   ['app/authorize/page.js', 'arn1', '8', 'CIMD fetch (client-hosted, memoised)'],
   ['app/dashboard/[[...section]]/page.js', 'arn1', '5 serial stages', '-'],

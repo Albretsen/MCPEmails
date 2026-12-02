@@ -27,6 +27,11 @@
  */
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import {
+  isZohoOAuthInbox,
+  refreshZohoAccessToken,
+  zohoDataCenterForImapHost,
+} from '../mcp-server/zoho-oauth.ts';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -256,6 +261,107 @@ async function callOutlookRefreshEndpoint(
   };
 }
 
+// ─── Zoho token refresh ───────────────────────────────────────────────────────
+
+/**
+ * Zoho Mail inboxes connected with "Sign in with Zoho" (mcp-server/zoho-oauth.ts):
+ * provider 'imap', a Zoho IMAP host, a refresh token and no password. Same
+ * window as Outlook, so a tool call rarely has to refresh on the spot.
+ *
+ * Zoho refresh tokens do not expire with disuse and are not rotated, so this
+ * is not what keeps them alive (unlike Outlook). What it buys is that a
+ * revoked grant shows up on the dashboard as an error within minutes, and that
+ * the MCP server finds a fresh access token. A refresh that is rate limited or
+ * fails for any other reason leaves the row alone.
+ */
+async function refreshZohoTokens(
+  // deno-lint-ignore no-explicit-any
+  supabase: any,
+  aesKey: CryptoKey,
+  windowTimestamp: string,
+): Promise<{ refreshed: number; errored: number; total: number; skipped?: string }> {
+  const clientId = Deno.env.get('ZOHO_CLIENT_ID');
+  const clientSecret = Deno.env.get('ZOHO_CLIENT_SECRET');
+  // Not configured yet: there can be no Zoho OAuth inboxes to refresh.
+  if (!clientId || !clientSecret) return { refreshed: 0, errored: 0, total: 0, skipped: 'not_configured' };
+
+  const rows: {
+    id: string;
+    provider: string;
+    email_address: string;
+    imap_host: string | null;
+    imap_password: string | null;
+    oauth_access_token: string | null;
+    oauth_refresh_token: string | null;
+    oauth_token_expires_at: string | null;
+  }[] = [];
+  for (let from = 0; ; from += QUERY_PAGE_SIZE) {
+    const { data: page, error } = await supabase
+      .from('inboxes')
+      .select('id, provider, email_address, imap_host, imap_password, oauth_access_token, oauth_refresh_token, oauth_token_expires_at')
+      .eq('status', 'active')
+      .eq('provider', 'imap')
+      .is('imap_password', null)
+      .not('oauth_refresh_token', 'is', null)
+      .lt('oauth_token_expires_at', windowTimestamp)
+      .is('deleted_at', null)
+      .order('oauth_token_expires_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, from + QUERY_PAGE_SIZE - 1);
+    if (error) throw new Error(`Zoho query failed: ${error.message}`);
+    const batch = page ?? [];
+    rows.push(...batch);
+    if (batch.length < QUERY_PAGE_SIZE) break;
+  }
+
+  let refreshed = 0;
+  let errored = 0;
+  const zohoRows = rows.filter((row) => isZohoOAuthInbox(row));
+  for (const row of zohoRows) {
+    try {
+      const outcome = await refreshZohoAccessToken({
+        dataCenter: zohoDataCenterForImapHost(row.imap_host)!,
+        clientId,
+        clientSecret,
+        refreshToken: await decryptToken(row.oauth_refresh_token!, aesKey),
+      });
+      if (!outcome.ok) {
+        errored++;
+        if (outcome.reason === 'revoked') {
+          await supabase
+            .from('inboxes')
+            .update({
+              status: 'error',
+              last_error: 'Zoho sign-in expired or was revoked. Reconnect this inbox with Sign in with Zoho.',
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', row.id);
+        }
+        console.warn(`[outlook-token-refresh] Zoho inbox ${row.id}: ${outcome.reason}.`);
+        continue;
+      }
+      const { error: updateError } = await supabase
+        .from('inboxes')
+        .update({
+          oauth_access_token: await encryptToken(outcome.accessToken, aesKey),
+          oauth_token_expires_at: new Date(Date.now() + outcome.expiresIn * 1000).toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', row.id);
+      if (updateError) {
+        errored++;
+        console.error(`[outlook-token-refresh] Zoho inbox ${row.id}: update failed:`, updateError.message);
+        continue;
+      }
+      refreshed++;
+    } catch (err) {
+      errored++;
+      console.error(`[outlook-token-refresh] Zoho inbox ${row.id}: unexpected error:`, err instanceof Error ? err.message : String(err));
+    }
+  }
+  return { refreshed, errored, total: zohoRows.length };
+}
+
 // ─── Caller auth ──────────────────────────────────────────────────────────────
 
 /**
@@ -375,10 +481,20 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (batch.length < QUERY_PAGE_SIZE) break;
   }
 
+  // Zoho first: it is independent of the Outlook queue, and a failure there
+  // must not stop Outlook's refresh (or the other way round).
+  let zoho: Awaited<ReturnType<typeof refreshZohoTokens>> | { error: string };
+  try {
+    zoho = await refreshZohoTokens(supabase, aesKey, windowTimestamp);
+  } catch (err) {
+    zoho = { error: err instanceof Error ? err.message : String(err) };
+    console.error('[outlook-token-refresh] Zoho pass failed:', zoho.error);
+  }
+
   if (inboxes.length === 0) {
     console.log('[outlook-token-refresh] No Outlook tokens require refresh.');
     return new Response(
-      JSON.stringify({ refreshed: 0, errored: 0 }),
+      JSON.stringify({ refreshed: 0, errored: 0, zoho }),
       { status: 200, headers: { 'Content-Type': 'application/json' } }
     );
   }
@@ -475,7 +591,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   return new Response(
-    JSON.stringify({ refreshed, errored, total: inboxes.length }),
+    JSON.stringify({ refreshed, errored, total: inboxes.length, zoho }),
     { status: 200, headers: { 'Content-Type': 'application/json' } }
   );
 });

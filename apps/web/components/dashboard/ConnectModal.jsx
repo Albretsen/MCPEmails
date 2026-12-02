@@ -596,6 +596,7 @@ const FOCUSABLE_SELECTOR =
 const OAUTH_ROUTES = {
   gmail: '/auth/gmail',
   outlook: '/auth/outlook',
+  zoho: '/auth/zoho',
 };
 
 /**
@@ -653,6 +654,10 @@ export function ConnectModal({
   // lifetime slots left (src/lib/oauth/gmail-oauth-gate.ts, decided by the
   // dashboard page). /auth/gmail enforces the same rule server-side.
   gmailOauthAllowed = false,
+  // Whether "Sign in with Zoho" is offered on the Zoho card: only once the
+  // Zoho OAuth client is configured (zohoOAuthConfigured, decided by the
+  // dashboard page). /auth/zoho answers 404 on the same check.
+  zohoOauthAllowed = false,
   onAdminConsentLink = null,
   preselect = null,
   // Which control opened this modal: one name from the closed list in
@@ -1579,6 +1584,13 @@ export function ConnectModal({
     // OAuth paths (Outlook, Fastmail OAuth) navigate to the server-side
     // initiation route. The page reloads after the provider redirects back.
     window.location.href = OAUTH_ROUTES[provider];
+  };
+
+  /** Zoho sign-in: OAuth over IMAP, no app password (lib/email-providers/zoho-oauth.ts). */
+  const handleZohoOauth = () => {
+    recordProviderSelected('zoho');
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = OAUTH_ROUTES.zoho;
   };
 
   /** The secondary Gmail route: Google sign-in, unchanged, one click down. */
@@ -3147,6 +3159,22 @@ export function ConnectModal({
                       </Btn>
                     </div>
                   )}
+                </div>
+              )}
+
+              {/* Zoho: sign in with Zoho instead of an app password, once the
+                  Zoho OAuth client is configured. It still needs IMAP on the
+                  Zoho side, which Zoho Mail Free does not have, so the one
+                  line under the button says so. The app password path below
+                  stays as it was. */}
+              {provider === 'zoho' && zohoOauthAllowed && (
+                <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--border-1)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <Btn variant="secondary" onClick={handleZohoOauth}>
+                    {tr('connect.connectWithZoho')}
+                  </Btn>
+                  <p style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 12, lineHeight: 1.5, color: 'var(--fg-3)' }}>
+                    {tr('connect.zohoOauthNote')}
+                  </p>
                 </div>
               )}
 
