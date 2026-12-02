@@ -121,7 +121,8 @@
         "hide": "Skjul",
         "warnAccount": "Dette ser ut som et vanlig passord. {provider} trenger et app-passord her: 16 bokstaver.",
         "warnLength": "Et app-passord har 16 bokstaver. Sjekk at du kopierte alt.",
-        "warnNote": "Du kan likevel prøve."
+        "warnNote": "Du kan likevel prøve.",
+        "yahooNotice": "Noen Yahoo-kontoer tilbyr ikke lenger app-passord. Hvis din mangler valget Generer app-passord, kan den ikke kobles til ennå."
       },
       "trust": {
         "appPassword": "Et app-passord gir bare tilgang til e-posten. Lagres kryptert i Stockholm, og du kan trekke det tilbake når som helst.",

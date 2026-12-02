@@ -341,6 +341,7 @@
     "hintGmail": "2 段階認証プロセスをオンにする必要があります。通常のGoogleのパスワードは使えません。",
     "hintIcloud": "iCloudでは、2ファクタ認証とアプリ用パスワードが必要です。Appleアカウントのパスワードは拒否されます。",
     "hintYahoo": "Yahooでは、生成したアプリ パスワードが必要です。通常のYahooのパスワードは拒否されます。まず2段階認証をオンにしてから、アプリ パスワードを作成してください。",
+    "yahooNotice": "一部のYahooアカウントでは、アプリ パスワードが提供されなくなりました。Generate app password（アプリ パスワードを生成）の項目がない場合、現在は接続できません。",
     "hintZoho": "まずZohoでIMAPアクセスをオンにしてください。Settings → Mail Accounts → IMAP Access は初期設定でオフです。2要素認証がオンの場合は、application-specific password（アプリケーション固有のパスワード）も生成してください。",
     "hintYandex": "Yandex Mail → Settings で、IMAPを有効にし、app passwords and OAuth tokens（アプリ パスワードとOAuthトークン）をオンにしてください。両方とも必要です。その後、Yandex IDでアプリ パスワードを生成します。",
     "hintFastmail": "Fastmailは、生成したアプリ パスワードで接続します。通常のFastmailのパスワードは拒否されます。",

@@ -341,6 +341,7 @@
     "hintGmail": "Richiede la verifica in due passaggi attiva. La tua normale password di Google non funziona.",
     "hintIcloud": "iCloud richiede l'autenticazione a due fattori e una password specifica per l'app. La password del tuo Account Apple verrà rifiutata.",
     "hintYahoo": "Yahoo richiede una password per le app generata. La tua normale password di Yahoo verrà rifiutata. Attiva prima la verifica in due passaggi, poi crea la password per le app.",
+    "yahooNotice": "Alcuni account Yahoo non offrono più le password per le app. Se nel tuo manca l'opzione Genera password per le app, non è ancora possibile collegarlo.",
     "hintZoho": "Attiva prima l'accesso IMAP in Zoho: Settings → Mail Accounts → IMAP Access, che di default è disattivato. Se hai l'autenticazione a due fattori attiva, genera anche una password specifica per l'applicazione.",
     "hintYandex": "In Yandex Mail → Settings, attiva IMAP e abilita le password per le app e i token OAuth. Servono entrambi. Poi genera una password per le app in Yandex ID.",
     "hintFastmail": "Fastmail si collega con una password per le app generata. La tua normale password di Fastmail verrà rifiutata.",

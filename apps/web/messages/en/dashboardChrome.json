@@ -341,6 +341,7 @@
     "hintGmail": "Needs 2-Step Verification switched on. Your normal Google password will not work.",
     "hintIcloud": "iCloud needs two-factor authentication and an app-specific password. Your Apple Account password will be rejected.",
     "hintYahoo": "Yahoo needs a generated app password. Your normal Yahoo password will be rejected. Turn on two-step verification first, then create the app password.",
+    "yahooNotice": "Some Yahoo accounts no longer offer app passwords. If yours has no Generate app password option, it can't connect yet.",
     "hintZoho": "Turn on IMAP access in Zoho first: Settings → Mail Accounts → IMAP Access is off by default. With two-factor on, also generate an application-specific password.",
     "hintYandex": "In Yandex Mail → Settings, enable IMAP and turn on app passwords and OAuth tokens. Both are required. Then generate an app password in Yandex ID.",
     "hintFastmail": "Fastmail connects with a generated app password. Your normal Fastmail password will be rejected.",

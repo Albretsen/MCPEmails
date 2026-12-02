@@ -121,7 +121,8 @@
         "hide": "Verbergen",
         "warnAccount": "Das sieht wie ein normales Passwort aus. {provider} braucht hier ein App-Passwort: 16 Buchstaben.",
         "warnLength": "Ein App-Passwort hat 16 Buchstaben. Prüfen Sie, ob Sie alles kopiert haben.",
-        "warnNote": "Sie können es trotzdem versuchen."
+        "warnNote": "Sie können es trotzdem versuchen.",
+        "yahooNotice": "Manche Yahoo-Konten bieten keine App-Passwörter mehr an. Fehlt bei Ihnen die Option „App-Passwort erzeugen“, lässt sich das Konto noch nicht verbinden."
       },
       "trust": {
         "appPassword": "Ein App-Passwort öffnet nur Ihre Mail. Verschlüsselt in Stockholm gespeichert und jederzeit widerrufbar.",

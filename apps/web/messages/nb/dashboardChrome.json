@@ -341,6 +341,7 @@
     "hintGmail": "Krever at totrinnsbekreftelse er slått på. Det vanlige Google-passordet ditt vil ikke fungere.",
     "hintIcloud": "iCloud krever tofaktorautentisering og et apspesifikt passord. Passordet til Apple-kontoen din blir avvist.",
     "hintYahoo": "Yahoo krever et generert apppassord. Det vanlige Yahoo-passordet ditt blir avvist. Slå på totrinnsbekreftelse først, og lag så apppassordet.",
+    "yahooNotice": "Noen Yahoo-kontoer tilbyr ikke lenger app-passord. Hvis din mangler valget Generer app-passord, kan den ikke kobles til ennå.",
     "hintZoho": "Slå på IMAP-tilgang i Zoho først: Innstillinger → E-postkontoer → IMAP-tilgang er av som standard. Med tofaktor på må du også lage et appspesifikt passord.",
     "hintYandex": "I Yandex Mail → Innstillinger, slå på IMAP og aktiver apppassord og OAuth-tokener. Begge kreves. Lag så et apppassord i Yandex ID.",
     "hintFastmail": "Fastmail kobles til med et generert apppassord. Det vanlige Fastmail-passordet ditt blir avvist.",

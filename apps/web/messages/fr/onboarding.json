@@ -121,7 +121,8 @@
         "hide": "Masquer",
         "warnAccount": "On dirait un mot de passe habituel. {provider} demande ici un mot de passe d'application : 16 lettres.",
         "warnLength": "Un mot de passe d'application compte 16 lettres. Vérifiez que vous avez tout copié.",
-        "warnNote": "Vous pouvez quand même essayer."
+        "warnNote": "Vous pouvez quand même essayer.",
+        "yahooNotice": "Certains comptes Yahoo ne proposent plus de mot de passe d’application. Si le vôtre n’a pas l’option Générer un mot de passe d’application, il ne peut pas encore être connecté."
       },
       "trust": {
         "appPassword": "Un mot de passe d'application n'ouvre que votre messagerie. Stocké chiffré à Stockholm, révocable à tout moment.",

@@ -341,6 +341,7 @@
     "hintGmail": "Requiere la verificación en dos pasos activada. Tu contraseña habitual de Google no funcionará.",
     "hintIcloud": "iCloud requiere verificación en dos pasos y una contraseña específica de aplicación. Tu contraseña de la cuenta de Apple será rechazada.",
     "hintYahoo": "Yahoo requiere una contraseña de aplicación generada. Tu contraseña habitual de Yahoo será rechazada. Activa primero la verificación en dos pasos y luego crea la contraseña de aplicación.",
+    "yahooNotice": "Algunas cuentas de Yahoo ya no ofrecen contraseñas de aplicación. Si la tuya no tiene la opción Generar contraseña de aplicación, todavía no se puede conectar.",
     "hintZoho": "Activa primero el acceso IMAP en Zoho: Configuración → Cuentas de correo → Acceso IMAP está desactivado por defecto. Con la verificación en dos pasos activada, genera además una contraseña específica de aplicación.",
     "hintYandex": "En Yandex Mail → Configuración, activa IMAP y habilita las contraseñas de aplicación y los tokens OAuth. Ambos son necesarios. Después genera una contraseña de aplicación en Yandex ID.",
     "hintFastmail": "Fastmail se conecta con una contraseña de aplicación generada. Tu contraseña habitual de Fastmail será rechazada.",

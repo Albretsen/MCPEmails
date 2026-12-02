@@ -341,6 +341,7 @@
     "hintGmail": "Exige a verificação em duas etapas ativada. Sua senha normal do Google não vai funcionar.",
     "hintIcloud": "O iCloud exige autenticação de dois fatores e uma senha específica de app. A senha da sua Conta Apple será recusada.",
     "hintYahoo": "O Yahoo exige uma senha de app gerada. Sua senha normal do Yahoo será recusada. Ative a verificação em duas etapas primeiro e depois crie a senha de app.",
+    "yahooNotice": "Algumas contas do Yahoo não oferecem mais senha de app. Se a sua não tem a opção Generate app password (gerar senha de app), ela ainda não pode ser conectada.",
     "hintZoho": "Ative o acesso IMAP no Zoho primeiro: Settings → Mail Accounts → IMAP Access vem desativado por padrão. Com a autenticação de dois fatores ativada, gere também uma senha específica de aplicativo.",
     "hintYandex": "No Yandex Mail → Settings, ative o IMAP e as senhas de app e tokens OAuth. Os dois são obrigatórios. Depois gere uma senha de app no Yandex ID.",
     "hintFastmail": "O Fastmail conecta com uma senha de app gerada. Sua senha normal do Fastmail será recusada.",
