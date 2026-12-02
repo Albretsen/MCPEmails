@@ -53,7 +53,7 @@ export const PROVIDERS = [
     smtp: null,
     evidence: {"verifiedOn": "2026-08-31", "reachable": false, "authMechs": [], "saslIr": null, "move": null, "idle": null, "uidplus": null, "specialUse": null, "banner": null, "smtpAuthMechs": [], "smtpStarttls": null, "smtpMaxSize": null},
     contentUpdatedOn: "2026-09-26",
-    locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja", "it"],
+    locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja", "it", "ko"],
   },
   {
     slug: "aol",
@@ -87,7 +87,7 @@ export const PROVIDERS = [
     imap: null,
     smtp: null,
     evidence: {"verifiedOn": "2026-08-31", "reachable": true, "authMechs": ["OAUTHBEARER", "PLAIN", "PLAIN-CLIENTTOKEN", "XOAUTH2"], "saslIr": true, "move": false, "idle": true, "uidplus": false, "specialUse": false, "banner": "* OK Gimap ready for requests from [client] 17ba6d92412a-343921bcb62mb13712213e", "smtpAuthMechs": ["LOGIN", "PLAIN", "XOAUTH2", "PLAIN-CLIENTTOKEN", "OAUTHBEARER", "XOAUTH"], "smtpStarttls": false, "smtpMaxSize": "35882577"},
-    locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja", "it"],
+    locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja", "it", "ko"],
   },
   {
     slug: "gmx",
@@ -1389,7 +1389,7 @@ export const PROVIDERS = [
     imap: {"host": "imap.daum.net", "port": 993, "security": "tls"},
     smtp: {"host": "smtp.daum.net", "port": 465, "security": "tls"},
     evidence: {"verifiedOn": "2026-08-31", "reachable": true, "authMechs": ["PLAIN"], "saslIr": true, "move": true, "idle": false, "uidplus": true, "specialUse": false, "banner": "* OK IMAP4 ready XSX6wDpSJ4c", "smtpAuthMechs": ["LOGIN", "PLAIN"], "smtpStarttls": false, "smtpMaxSize": "73400320"},
-    locales: ["en", "nb", "es", "fr", "zh"],
+    locales: ["en", "nb", "es", "fr", "zh", "ko"],
   },
   {
     slug: "naver",
@@ -1403,7 +1403,7 @@ export const PROVIDERS = [
     imap: {"host": "imap.naver.com", "port": 993, "security": "tls"},
     smtp: {"host": "smtp.naver.com", "port": 465, "security": "tls"},
     evidence: {"verifiedOn": "2026-08-31", "reachable": true, "authMechs": ["PLAIN"], "saslIr": true, "move": true, "idle": false, "uidplus": true, "specialUse": true, "banner": "* OK [CAPABILITY IMAP4rev1 LITERAL+ SASL-IR ID CHILDREN UIDPLUS LIST-EXTENDED SPECIAL-USE UNSELECT QUOTA MOVE AUTH=PLAIN APPENDLIMIT=41943040] Naver Imap Server", "smtpAuthMechs": ["PLAIN", "LOGIN"], "smtpStarttls": false, "smtpMaxSize": "39845888"},
-    locales: ["en", "nb", "es", "fr", "zh"],
+    locales: ["en", "nb", "es", "fr", "zh", "ko"],
   },
   {
     slug: "netease-126",
@@ -1577,7 +1577,7 @@ export const PROVIDERS = [
     smtp: null,
     evidence: {"verifiedOn": "2026-08-31", "reachable": true, "authMechs": ["XOAUTH2"], "saslIr": true, "move": true, "idle": true, "uidplus": true, "specialUse": false, "banner": "* OK Microsoft Exchange IMAP4 service ready. f7727043-334d-49cc-8f5e-3d93fc232c38 (tcpproxy/15.21.0360.006 BACKENDAUTHENTICATE) [TwBMADEAUAAyADcAOQBDAEEAMAAwADI", "smtpAuthMechs": [], "smtpStarttls": true, "smtpMaxSize": "157286400"},
     contentUpdatedOn: "2026-09-26",
-    locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja", "it"],
+    locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja", "it", "ko"],
   },
   {
     slug: "proton",

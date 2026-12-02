@@ -16,7 +16,7 @@ import { WITHDRAWAL_COPY } from '../../../app/[locale]/withdrawal/content.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const messagesDir = join(here, '../../../messages');
-const LOCALES = ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja', 'it'];
+const LOCALES = ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja', 'it', 'ko'];
 
 function leaves(value, path = '', out = new Map()) {
   if (Array.isArray(value)) value.forEach((v, i) => leaves(v, `${path}[${i}]`, out));

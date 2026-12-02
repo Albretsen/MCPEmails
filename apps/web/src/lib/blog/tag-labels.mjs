@@ -14,7 +14,8 @@
  *
  * Terms follow the glossary already used in messages/<locale>: "Konnektor",
  * "App-Passwort" (de); "conector", "senha de app" (pt); "コネクタ",
- * "アプリパスワード" (ja); "kobling", "app-passord" (nb).
+ * "アプリパスワード" (ja); "kobling", "app-passord" (nb); "커넥터",
+ * "앱 비밀번호" (ko).
  */
 
 const LABELS = {
@@ -256,6 +257,40 @@ const LABELS = {
     'Agencies': 'Agenzie',
     'AI workflows': 'Workflow con AI',
     'AI email safety': 'Sicurezza delle email con AI',
+  },
+  ko: {
+    'Tutorial': '튜토리얼',
+    'Email': '이메일',
+    'AI agents': 'AI 에이전트',
+    'Security': '보안',
+    'Workflows': '워크플로',
+    'Workflow': '워크플로',
+    'Multiple inboxes': '여러 메일함',
+    'Privacy': '개인정보 보호',
+    'Inbox triage': '받은편지함 정리',
+    'Email automation': '이메일 자동화',
+    'Comparison': '비교',
+    'Teams': '팀',
+    'Scheduled send': '예약 발송',
+    'Prompts': '프롬프트',
+    'Productivity': '생산성',
+    'PDF extraction': 'PDF 추출',
+    'Idempotency': '멱등성',
+    'IMAP folders': 'IMAP 폴더',
+    'Human approval': '사람의 승인',
+    'Gmail labels': 'Gmail 라벨',
+    'Feature': '기능',
+    'Email reliability': '이메일 안정성',
+    'Email providers': '이메일 서비스',
+    'Email attachments': '이메일 첨부 파일',
+    'Connectors': '커넥터',
+    'Business email': '비즈니스 이메일',
+    'Automations': '자동화',
+    'Automation': '자동화',
+    'App passwords': '앱 비밀번호',
+    'Agencies': '에이전시',
+    'AI workflows': 'AI 워크플로',
+    'AI email safety': 'AI 이메일 안전',
   },
   zh: {
     'Tutorial': '教程',

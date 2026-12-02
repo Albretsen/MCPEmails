@@ -78,7 +78,7 @@ test('program off: no Invite entry', async (t) => {
 });
 
 test('every locale has the promo line, without < or an em dash', async () => {
-  for (const l of ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'zh']) {
+  for (const l of ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko', 'zh']) {
     const m = (await import(`../../messages/${l}/dashboardChrome.json`, { with: { type: 'json' } })).default;
     const v = m.sidebar.invitePromo;
     assert.equal(typeof v === 'string' && v.trim().length > 0, true, `${l} present`);

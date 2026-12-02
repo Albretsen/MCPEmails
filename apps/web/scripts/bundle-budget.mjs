@@ -89,6 +89,7 @@ export const FINGERPRINTS = {
   'catalog-pt': () => catalogSentence('pt'),
   'catalog-ja': () => catalogSentence('ja'),
   'catalog-it': () => catalogSentence('it'),
+  'catalog-ko': () => catalogSentence('ko'),
 };
 
 /** True when `source` holds `needle`, as written or as a JS string escape of it. */

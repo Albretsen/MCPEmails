@@ -21,6 +21,7 @@ const GENERIC_IMAP_NAMES = {
   pt: 'IMAP genérico',
   ja: '汎用IMAP',
   it: 'IMAP generico',
+  ko: '일반 IMAP',
   zh: '通用 IMAP',
 };
 
