@@ -20,6 +20,7 @@ import {
   normalizeRecipient,
   parseGateAnswer,
   recipientHashes,
+  scheduledFanoutHoldText,
 } from "./outbound-brakes.ts";
 
 const SOURCE = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
@@ -161,4 +162,19 @@ Deno.test("a held send goes to the approval queue (held, never dropped)", () => 
 Deno.test("the forward and reply wiring hash something stable when content is not read", () => {
   assert(SOURCE.includes("subject: `forward\\n${[...messageIds].sort().join(\"\\n\")}`"), "forward hashes the ids");
   assert(SOURCE.includes("recipients: [`thread:${String(messageId)}`, ...extraCc, ...extraBcc]"), "reply uses the thread");
+});
+
+Deno.test("a held scheduled send says it goes out by itself, not that it waits for approval", () => {
+  const text = scheduledFanoutHoldText("2026-12-03T07:38:34.960Z", "HINT.");
+  assert(!/wait(s)? for approval/i.test(text), text);
+  assert(text.includes("go out by themselves from 2026-12-03 07:38 UTC"), text);
+  assert(text.includes("not added to Approvals"), text);
+  assert(text.includes("Nothing was sent."), text);
+  assert(text.includes("HINT. A new limit applies once the current hold ends."), text);
+  assert(scheduledFanoutHoldText(null, "HINT.").includes("go out by themselves within an hour"));
+});
+
+Deno.test("the dispatcher's fan-out hold uses scheduledFanoutHoldText", () => {
+  assert(SOURCE.includes("new ScheduledDispatchHeld(scheduledFanoutHoldText(brake.retryAt, FANOUT_LIMIT_HINT))"));
+  assert(!SOURCE.includes("further copies of it wait for approval"));
 });
