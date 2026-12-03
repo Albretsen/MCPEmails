@@ -496,7 +496,6 @@
       "workspaceInstructionsOptIn": "Segui le istruzioni IA dell'area di lavoro"
     },
     "settings": {
-      "back": "Tutte le caselle",
       "tabOverview": "Panoramica",
       "tabSending": "Invio",
       "tabReview": "Revisione",
@@ -514,7 +513,6 @@
       "aiTitle": "Assistente IA",
       "aiDesc": "Come appaiono le bozze nella chat IA e cosa deve sapere la tua IA su questa casella.",
       "advancedDesc": "Raramente necessario. Modificalo solo se le cartelle o la connessione non funzionano come previsto.",
-      "showAdvanced": "Mostra impostazioni avanzate",
       "dangerDesc": "Dopo la disconnessione nessuna app di IA può più usare questa casella.",
       "compatTitle": "Come funziona {provider} con MCPEmails",
       "details": "Dettagli"

@@ -496,7 +496,6 @@
       "workspaceInstructionsOptIn": "Seguir las instrucciones de IA del espacio de trabajo"
     },
     "settings": {
-      "back": "Todas las bandejas",
       "tabOverview": "Resumen",
       "tabSending": "Envío",
       "tabReview": "Revisión",
@@ -514,7 +513,6 @@
       "aiTitle": "Asistente de IA",
       "aiDesc": "Cómo aparecen los borradores en el chat de IA y qué debe saber tu IA sobre esta bandeja.",
       "advancedDesc": "Rara vez necesario. Cámbialo solo si las carpetas o la conexión no funcionan como esperas.",
-      "showAdvanced": "Mostrar ajustes avanzados",
       "dangerDesc": "Al desconectarla, ninguna app de IA podrá usar esta bandeja.",
       "compatTitle": "Cómo funciona {provider} con MCPEmails",
       "details": "Detalles"

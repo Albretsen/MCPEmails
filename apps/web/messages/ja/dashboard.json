@@ -496,7 +496,6 @@
       "workspaceInstructionsOptIn": "ワークスペースのAI指示に従う"
     },
     "settings": {
-      "back": "すべての受信箱",
       "tabOverview": "概要",
       "tabSending": "送信",
       "tabReview": "確認",
@@ -514,7 +513,6 @@
       "aiTitle": "AIアシスタント",
       "aiDesc": "AIチャットでの下書きの表示方法と、この受信箱についてAIに伝えておくことです。",
       "advancedDesc": "通常は不要です。フォルダーや接続が期待どおりに動かない場合にのみ変更してください。",
-      "showAdvanced": "詳細設定を表示",
       "dangerDesc": "接続を解除すると、どのAIアプリもこの受信箱を使えなくなります。",
       "compatTitle": "{provider} と MCPEmails の連携",
       "details": "詳細"
