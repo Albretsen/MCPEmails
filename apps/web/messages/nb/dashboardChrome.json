@@ -525,8 +525,8 @@
         "title": "Du avbrøt på Microsofts side",
         "body": "Ingenting ble koblet til. For å koble til Outlook-innboksen godtar du samtykkesiden når Microsoft viser den.",
         "tryAgain": "Prøv igjen",
-        "adminBody": "Using a work or school account? If Microsoft said you need admin approval, your IT admin has to approve MCPEmails once. Send them the approval link.",
-        "adminAction": "Get the link for IT"
+        "adminBody": "Bruker du en jobb- eller skolekonto? Hvis Microsoft sa at du trenger godkjenning fra en administrator, må IT-administratoren godkjenne MCPEmails én gang. Send dem godkjenningslenken.",
+        "adminAction": "Hent lenken til IT"
       },
       "done": {
         "title": "Innboksen er koblet til",
@@ -570,28 +570,28 @@
     "businessSeatFeatureCompany": "10 felles postkasser for hele firmaet inkludert, $3 i måneden for hver ekstra",
     "businessSeatFeatureRules": "Mottakerregler for utgående e-post",
     "errorYahooJapanShort": "Yahoo! JAPAN-e-post er en annen tjeneste enn Yahoo Mail og har ikke apppassord. Gå tilbake og velg IMAP / SMTP i stedet.",
-    "errorMicrosoft365HostShort": "Microsoft 365 mailboxes do not accept a password here. Use Sign in with Microsoft.",
-    "microsoft365Notice": "This address uses Microsoft 365, which does not accept passwords from mail apps. Connect it with Sign in with Microsoft.",
+    "errorMicrosoft365HostShort": "Microsoft 365-postkasser godtar ikke passord her. Bruk Logg på med Microsoft.",
+    "microsoft365Notice": "Denne adressen bruker Microsoft 365, som ikke godtar passord fra e-postapper. Koble den til med Logg på med Microsoft.",
     "mxHint": {
-      "gateway": "Mail for this domain passes through a security gateway ({provider}) that hides the real mail server. Ask your IT team for the IMAP and SMTP server names. If your company uses Microsoft 365, use Sign in with Microsoft instead.",
-      "whereSiteground": "{provider} hosts this domain's mail. Copy the server name from Site Tools: Email, Accounts, Mail Configuration. Use the mailbox password.",
-      "whereKrystal": "{provider} hosts this domain's mail. The server is mail.yourdomain, or the server name shown in cPanel. Use the mailbox password."
+      "gateway": "E-post til dette domenet går gjennom en sikkerhetsgateway ({provider}) som skjuler den egentlige e-postserveren. Spør IT-avdelingen om navnene på IMAP- og SMTP-serveren. Hvis bedriften bruker Microsoft 365, bruker du Logg på med Microsoft i stedet.",
+      "whereSiteground": "{provider} er vert for e-posten til dette domenet. Kopier servernavnet fra Site Tools: Email, Accounts, Mail Configuration. Bruk passordet til postkassen.",
+      "whereKrystal": "{provider} er vert for e-posten til dette domenet. Serveren er mail.yourdomain, eller servernavnet som vises i cPanel. Bruk passordet til postkassen."
     },
     "step0": {
-      "title": "Before you connect",
-      "openSettings": "Open {provider} settings",
-      "twoStep": "Turn on 2-step verification for your {provider} account.",
-      "imap": "In your {provider} mail settings, turn on IMAP access for mail apps.",
-      "appPassword": "Create an app password and paste it below. Your normal {provider} password will not work.",
-      "appPasswordIfTwoStep": "Use your {provider} password. If 2-step verification is on, create an app password and use that instead.",
-      "code": "Paste the authorization code {provider} shows you. Your login password will not work.",
-      "mailboxPassword": "Use the password of this email address, set under Email in your {provider} account. It is not the password you sign in to {provider} with.",
-      "tOnline": "Use the separate password for email programs from the Telekom E-Mail Center. Your Telekom login password will not work.",
-      "virginMedia": "Create an app password in the My Virgin Media app (Account details, then Virgin Media Mail) and paste it below. Your normal password will not work.",
-      "accountPassword": "Then use your normal {provider} password.",
-      "domeneshopUsername": "Use your Domeneshop mailbox username (like name1), not your email address. Enter it in Username under Advanced settings.",
-      "attKey": "Create a secure mail key in your AT&T profile (Settings, then Add secure mail key) and paste it below. Your AT&T password will not work.",
-      "yahooHosted": "Mail for this address runs on Yahoo's servers. If your password is refused, create an app password or mail key in your email account's security settings and use that."
+      "title": "Før du kobler til",
+      "openSettings": "Åpne innstillingene hos {provider}",
+      "twoStep": "Slå på totrinnsbekreftelse for {provider}-kontoen din.",
+      "imap": "Slå på IMAP-tilgang for e-postapper i e-postinnstillingene hos {provider}.",
+      "appPassword": "Lag et app-passord og lim det inn nedenfor. Det vanlige {provider}-passordet ditt virker ikke.",
+      "appPasswordIfTwoStep": "Bruk {provider}-passordet ditt. Hvis totrinnsbekreftelse er slått på, lager du et app-passord og bruker det i stedet.",
+      "code": "Lim inn autorisasjonskoden {provider} viser deg. Innloggingspassordet ditt virker ikke.",
+      "mailboxPassword": "Bruk passordet til denne e-postadressen, som settes under Email i {provider}-kontoen din. Det er ikke passordet du logger inn hos {provider} med.",
+      "tOnline": "Bruk det egne passordet for e-postprogrammer fra Telekom E-Mail Center. Innloggingspassordet ditt hos Telekom virker ikke.",
+      "virginMedia": "Lag et app-passord i appen My Virgin Media (Account details, deretter Virgin Media Mail) og lim det inn nedenfor. Det vanlige passordet ditt virker ikke.",
+      "accountPassword": "Bruk deretter det vanlige {provider}-passordet ditt.",
+      "domeneshopUsername": "Bruk brukernavnet til Domeneshop-postkassen (for eksempel name1), ikke e-postadressen. Skriv det inn i Brukernavn under Avanserte innstillinger.",
+      "attKey": "Lag en secure mail key i AT&T-profilen din (Settings, deretter Add secure mail key) og lim den inn nedenfor. AT&T-passordet ditt virker ikke.",
+      "yahooHosted": "E-posten til denne adressen ligger på Yahoos servere. Hvis passordet blir avvist, lager du et app-passord eller en mail key i sikkerhetsinnstillingene til e-postkontoen og bruker det."
     }
   },
   "commandPalette": {

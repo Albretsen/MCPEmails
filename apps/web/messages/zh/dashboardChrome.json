@@ -261,7 +261,7 @@
     "businessPersonalPitch": "每月 $9 连接三个邮箱，足够覆盖 info@、sales@ 和你自己的邮箱。",
     "businessProPitch": "每月 $15，最多 10 个公司邮箱归入同一个智能体：财务、销售、客服、info，还有你自己的邮箱。",
     "recommendedBadge": "推荐",
-    "fastmailTabAppPassword": "App Password",
+    "fastmailTabAppPassword": "应用密码",
     "howToGenerate": "如何生成",
     "zohoRegionLabel": "数据中心区域",
     "zohoRegionHint": "如果不确定，请在 Zoho → Settings → Mail Accounts 中查找。",
@@ -515,8 +515,8 @@
         "title": "你在 Microsoft 页面上取消了",
         "body": "没有连接任何内容。要连接 Outlook 收件箱，请在 Microsoft 显示授权页面时选择接受。",
         "tryAgain": "重试",
-        "adminBody": "Using a work or school account? If Microsoft said you need admin approval, your IT admin has to approve MCPEmails once. Send them the approval link.",
-        "adminAction": "Get the link for IT"
+        "adminBody": "使用的是工作或学校帐户？如果 Microsoft 提示需要管理员批准，则需要 IT 管理员批准 MCPEmails 一次。请把批准链接发给管理员。",
+        "adminAction": "获取给 IT 的链接"
       },
       "done": {
         "title": "收件箱已连接",
@@ -553,28 +553,28 @@
       }
     },
     "errorYahooJapanShort": "Yahoo! JAPAN 邮箱是与 Yahoo Mail 不同的服务，没有应用专用密码。请返回并选择 IMAP / SMTP。",
-    "errorMicrosoft365HostShort": "Microsoft 365 mailboxes do not accept a password here. Use Sign in with Microsoft.",
-    "microsoft365Notice": "This address uses Microsoft 365, which does not accept passwords from mail apps. Connect it with Sign in with Microsoft.",
+    "errorMicrosoft365HostShort": "Microsoft 365 邮箱不接受在此处输入密码。请使用“使用 Microsoft 登录”。",
+    "microsoft365Notice": "此地址使用 Microsoft 365，它不接受邮件应用的密码登录。请通过“使用 Microsoft 登录”连接。",
     "mxHint": {
-      "gateway": "Mail for this domain passes through a security gateway ({provider}) that hides the real mail server. Ask your IT team for the IMAP and SMTP server names. If your company uses Microsoft 365, use Sign in with Microsoft instead.",
-      "whereSiteground": "{provider} hosts this domain's mail. Copy the server name from Site Tools: Email, Accounts, Mail Configuration. Use the mailbox password.",
-      "whereKrystal": "{provider} hosts this domain's mail. The server is mail.yourdomain, or the server name shown in cPanel. Use the mailbox password."
+      "gateway": "此域名的邮件会经过安全网关（{provider}），因此看不到真正的邮件服务器。请向 IT 团队询问 IMAP 和 SMTP 服务器名称。如果你的公司使用 Microsoft 365，请改用“使用 Microsoft 登录”。",
+      "whereSiteground": "此域名的邮件由 {provider} 托管。请在 Site Tools 的 Email、Accounts、Mail Configuration 中复制服务器名称。密码使用邮箱密码。",
+      "whereKrystal": "此域名的邮件由 {provider} 托管。服务器是 mail.yourdomain，或 cPanel 中显示的服务器名称。密码使用邮箱密码。"
     },
     "step0": {
-      "title": "Before you connect",
-      "openSettings": "Open {provider} settings",
-      "twoStep": "Turn on 2-step verification for your {provider} account.",
-      "imap": "In your {provider} mail settings, turn on IMAP access for mail apps.",
-      "appPassword": "Create an app password and paste it below. Your normal {provider} password will not work.",
-      "appPasswordIfTwoStep": "Use your {provider} password. If 2-step verification is on, create an app password and use that instead.",
-      "code": "Paste the authorization code {provider} shows you. Your login password will not work.",
-      "mailboxPassword": "Use the password of this email address, set under Email in your {provider} account. It is not the password you sign in to {provider} with.",
-      "tOnline": "Use the separate password for email programs from the Telekom E-Mail Center. Your Telekom login password will not work.",
-      "virginMedia": "Create an app password in the My Virgin Media app (Account details, then Virgin Media Mail) and paste it below. Your normal password will not work.",
-      "accountPassword": "Then use your normal {provider} password.",
-      "domeneshopUsername": "Use your Domeneshop mailbox username (like name1), not your email address. Enter it in Username under Advanced settings.",
-      "attKey": "Create a secure mail key in your AT&T profile (Settings, then Add secure mail key) and paste it below. Your AT&T password will not work.",
-      "yahooHosted": "Mail for this address runs on Yahoo's servers. If your password is refused, create an app password or mail key in your email account's security settings and use that."
+      "title": "连接之前",
+      "openSettings": "打开 {provider} 设置",
+      "twoStep": "为你的 {provider} 账户开启两步验证。",
+      "imap": "在 {provider} 邮箱设置中，为邮件应用开启 IMAP 访问。",
+      "appPassword": "创建一个应用密码并粘贴到下方。你平时用的 {provider} 密码无法使用。",
+      "appPasswordIfTwoStep": "使用你的 {provider} 密码。如果已开启两步验证，请创建一个应用密码并改用它。",
+      "code": "粘贴 {provider} 显示给你的授权码。你的登录密码无法使用。",
+      "mailboxPassword": "请使用此邮箱地址的密码，它在 {provider} 账户的 Email 下设置，不是你登录 {provider} 时用的密码。",
+      "tOnline": "请使用在 Telekom E-Mail Center 中为邮件程序单独设置的密码。你的 Telekom 登录密码无法使用。",
+      "virginMedia": "在 My Virgin Media 应用中（Account details，然后 Virgin Media Mail）创建一个应用密码并粘贴到下方。你平时用的密码无法使用。",
+      "accountPassword": "然后使用你平时用的 {provider} 密码。",
+      "domeneshopUsername": "请使用 Domeneshop 邮箱用户名（例如 name1），而不是邮箱地址。在高级设置的用户名中填写。",
+      "attKey": "在 AT&T 个人资料中（Settings，然后 Add secure mail key）创建一个 secure mail key 并粘贴到下方。你的 AT&T 密码无法使用。",
+      "yahooHosted": "此地址的邮件运行在 Yahoo 的服务器上。如果密码被拒绝，请在邮箱账户的安全设置中创建应用密码或 mail key，并改用它。"
     }
   },
   "commandPalette": {

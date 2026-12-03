@@ -2,6 +2,7 @@
   "_sources": [
     "https://cs.kakao.com/helps_html/1073209983",
     "https://cs.daum.net/faq/service/43/category/9234/detail/24081",
+    "https://cs.daum.net/faq/service/43/category/9234/detail/31143",
     "https://cs.daum.net/faq/43/9234.html",
     "https://hanmail-notice.daum.net/list/907?index=1"
   ],
@@ -41,7 +42,7 @@
     },
     {
       "h": "Lag et app-passord i Kakao-kontoen din",
-      "p": "Gå til accounts.kakao.com og åpne 계정 보안 (Kontosikkerhet), deretter 2단계 인증 (totrinnsbekreftelse), deretter 앱 비밀번호 (app-passord). Det samme skjermbildet finnes i KakaoTalk under 설정, 카카오계정, 2단계 인증, 앱 비밀번호. Totrinnsbekreftelse må være slått på før et app-passord kan opprettes. Lag ett, velg deretter IMAP / SMTP i MCPEmails, skriv inn hele Daum- eller Hanmail-adressen din, og lim inn app-passordet i stedet for Kakao-passordet."
+      "p": "Gå til accounts.kakao.com og åpne 계정 보안 (Kontosikkerhet), deretter 2단계 인증 (totrinnsbekreftelse), deretter 앱 비밀번호 (app-passord). Det samme skjermbildet finnes i KakaoTalk under 설정, 카카오계정, 2단계 인증, 앱 비밀번호. Totrinnsbekreftelse må være slått på før et app-passord kan opprettes. Lag ett, velg deretter IMAP / SMTP i MCPEmails, skriv inn hele Daum- eller Hanmail-adressen din, og lim inn app-passordet i stedet for Kakao-passordet. Etter at Daum-tjenesten ble skilt ut 1. desember 2025, sier Kakaos hjelpesider at innstillingen for app-passord til Daum Mail ligger i Daums medlemsadministrasjon (다음 회원 관리). Se der hvis valget ikke finnes i Kakao-kontoen din."
     },
     {
       "h": "Lim MCP-URL-en inn i AI-klienten din",
@@ -51,7 +52,7 @@
   "gotchas": [
     {
       "h": "Påloggingsopplysningen flyttet til Kakao, og Daums egne innstillinger nevner det aldri",
-      "p": "Siden for IMAP-innstillinger i Daum Mail forteller deg verten, porten og hvordan du slår på protokollen. Det er ikke der passordet kommer fra. Etter at Daum-kontoer ble Kakao-kontoer, opprettes app-passordet på accounts.kakao.com under 계정 보안, og Kakaos hjelpesider er det eneste stedet som sier det. Folk slår på IMAP i Daum, prøver Kakao-passordet, blir avvist, og går tilbake til Daums innstillingsside for å lete etter en feil som ikke finnes. Leter du etter et skjermbilde for Daum-app-passord, er du på feil nettsted."
+      "p": "Siden for IMAP-innstillinger i Daum Mail forteller deg verten, porten og hvordan du slår på protokollen. Det er ikke der passordet kommer fra. Etter at Daum-kontoer ble Kakao-kontoer, opprettes app-passordet på accounts.kakao.com under 계정 보안, og Kakaos hjelpesider er det eneste stedet som sier det. Folk slår på IMAP i Daum, prøver Kakao-passordet, blir avvist, og går tilbake til Daums innstillingsside for å lete etter en feil som ikke finnes. Én ting er endret siden: etter at Daum-tjenesten ble skilt ut 1. desember 2025, viser Kakaos hjelpesider Daum Mail-brukere til Daums medlemsadministrasjon (다음 회원 관리) for innstillingen for app-passord."
     },
     {
       "h": "Totrinnsbekreftelse har vært obligatorisk siden 2. januar 2025, ikke valgfritt",
@@ -86,7 +87,7 @@
     },
     {
       "q": "Hvor lager jeg Daum-app-passordet?",
-      "a": "Ikke i Daum. Logg inn på accounts.kakao.com, åpne 계정 보안, deretter 2단계 인증, deretter 앱 비밀번호. I KakaoTalk er veien 설정, 카카오계정, 2단계 인증, 앱 비밀번호. Totrinnsbekreftelse må allerede være slått på, ellers dukker ikke valget for app-passord opp. Kopier det genererte passordet inn i passordfeltet i klienten."
+      "a": "Daums hjelpesider oppgir veien i Kakao-kontoen. Logg inn på accounts.kakao.com, åpne 계정 보안, deretter 2단계 인증, deretter 앱 비밀번호. I KakaoTalk er veien 설정, 카카오계정, 2단계 인증, 앱 비밀번호. Totrinnsbekreftelse må allerede være slått på, ellers dukker ikke valget for app-passord opp. Kopier det genererte passordet inn i passordfeltet i klienten. Etter at Daum-tjenesten ble skilt ut 1. desember 2025, sier Kakaos hjelpesider at du skal se etter innstillingen for app-passord til Daum Mail i Daums medlemsadministrasjon (다음 회원 관리)."
     },
     {
       "q": "Bruker hanmail.net-adresser de samme innstillingene?",
