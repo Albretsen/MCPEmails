@@ -496,26 +496,53 @@
       "workspaceInstructionsOptIn": "Segui le istruzioni IA dell'area di lavoro"
     },
     "settings": {
-      "tabOverview": "Panoramica",
       "tabSending": "Invio",
       "tabReview": "Revisione",
       "tabAccess": "Accesso e IA",
       "tabAdvanced": "Avanzate",
       "sendingTitle": "Identità di invio",
-      "sendingDesc": "Il nome, gli indirizzi e la firma che i destinatari vedono nelle email inviate da questa casella.",
-      "reviewDesc": "Scegli dove un invio preparato attende una decisione umana.",
       "saveReview": "Salva impostazione di revisione",
       "reviewSaved": "Impostazione di revisione salvata",
       "saving": "Salvataggio…",
       "cancel": "Annulla",
       "unsaved": "Non ancora salvato",
-      "accessDesc": "Chi nello spazio di lavoro può usare questa casella dalle proprie app di IA.",
       "aiTitle": "Assistente IA",
-      "aiDesc": "Come appaiono le bozze nella chat IA e cosa deve sapere la tua IA su questa casella.",
-      "advancedDesc": "Raramente necessario. Modificalo solo se le cartelle o la connessione non funzionano come previsto.",
-      "dangerDesc": "Dopo la disconnessione nessuna app di IA può più usare questa casella.",
       "compatTitle": "Come funziona {provider} con MCPEmails",
-      "details": "Dettagli"
+      "short": {
+        "sendAs": "Altri indirizzi da cui invii. Ognuno si conferma con un codice.",
+        "imported": "Importata da Gmail.",
+        "embedImages": "Mostra il tuo logo nelle app che bloccano le immagini.",
+        "guarantee": "Con l'approvazione attiva, nulla viene inviato finché un proprietario o un admin non approva dopo aver effettuato l'accesso.",
+        "company": "Condivisa con lo spazio di lavoro. Imposta l'accesso nella pagina Membri.",
+        "draftCard": "Mostra le bozze come scheda modificabile nella chat IA.",
+        "instructions": "Tutte le app di IA che usano questa casella le vedono.",
+        "folders": "Trovate in automatico. Cambiale solo se una è sbagliata.",
+        "connection": "Cosa può fare MCPEmails con questo indirizzo.",
+        "mode": {
+          "off": "Invia senza chiedere.",
+          "chat": "Ti mostra l'email nella chat e attende il tuo sì.",
+          "inline": "Attende l'approvazione su mcpemails.com. Una scheda nella chat mostra l'email.",
+          "dashboard": "Attende l'approvazione su mcpemails.com. Nessuna scheda nella chat."
+        }
+      },
+      "compatSupported": "Supportato",
+      "compat": {
+        "gmail": {
+          "1": "Usa etichette invece di cartelle.",
+          "2": "Spostare aggiunge un'etichetta e rimuove Posta in arrivo.",
+          "3": "La ricerca copre l'intero messaggio."
+        },
+        "outlook": {
+          "1": "Usa cartelle, non etichette.",
+          "2": "La ricerca di testo non si combina con i filtri non letto, allegato, contrassegnato o data.",
+          "3": "La ricerca segue le regole di Microsoft."
+        },
+        "imap": {
+          "1": "I server di posta possono differire leggermente.",
+          "2": "Nessuna ricerca solo per allegati.",
+          "3": "Alcuni server spostano copiando ed eliminando."
+        }
+      }
     }
   },
   "apiKeys": {

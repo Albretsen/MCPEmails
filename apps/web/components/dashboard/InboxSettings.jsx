@@ -2,8 +2,9 @@
 
 /**
  * Inbox settings: the side panel that replaced the cramped InboxDetailModal
- * (Dec 2026). A wide panel over the inbox list, with tabs: Overview, Sending,
- * Review, Access and AI, Advanced.
+ * (Dec 2026). A wide panel over the inbox list, with tabs: Sending, Review,
+ * Access and AI, Advanced. It opens on the first editable tab; status and
+ * connection actions sit in the header above the tabs.
  *
  * It renders the same editors the modal used, so no behaviour is lost. Two
  * deliberate changes:
@@ -33,6 +34,7 @@ import { FolderOverridesEditor } from './FolderOverridesEditor';
 import { InboxInstructionsEditor } from './InboxInstructionsEditor';
 import { ConnectionTypeEditor, connectionTypeAvailable } from './ConnectionTypeEditor';
 import { useEscapeKey } from './useEscapeKey';
+import { ShortCopyContext } from './ShortCopy';
 import { inboxSettingsUrls, prefetchSettings } from './inbox-settings-cache.mjs';
 import { recordInboxSettingsEvent } from './inbox-settings-events.mjs';
 import {
@@ -77,7 +79,7 @@ function statusOf(inbox, t) {
  * Identity, status, the facts the modal listed, the last error and the
  * connection actions. Everything about "is this inbox working" in one place.
  */
-function InboxHealthHeader({ inbox, checking, onCheck, onReconnect, canCheck, canManageInbox, manageNote, historyDays, t, headingId, extra = null }) {
+function InboxHealthHeader({ inbox, checking, onCheck, onReconnect, canCheck, canManageInbox, manageNote, historyDays, t, headingId, closeButton = null }) {
   const status = statusOf(inbox, t);
   const usesOauth = !inbox.hasImap;
   const facts = [
@@ -125,6 +127,7 @@ function InboxHealthHeader({ inbox, checking, onCheck, onReconnect, canCheck, ca
             {t('inboxes.reconnect')}
           </Btn>
         </div>
+        {closeButton}
       </div>
 
       {(inbox.status === 'error' || status.refused) && inbox.lastError && (
@@ -145,7 +148,6 @@ function InboxHealthHeader({ inbox, checking, onCheck, onReconnect, canCheck, ca
       {!canManageInbox && (
         <p className="inbox-manage-note" data-testid="inbox-manage-note">{manageNote || t('inboxes.viewerActionsNote')}</p>
       )}
-      {extra}
     </div>
   );
 }
@@ -158,10 +160,10 @@ function CompatibilityNote({ inbox, t }) {
     <details className="inbox-compat">
       <summary>
         <span>{t('inboxes.settings.compatTitle', { provider })}</span>
-        <Badge tone={compatibility.tone}>{compatibility.status}</Badge>
+        <Badge tone={compatibility.tone}>{t('inboxes.settings.compatSupported')}</Badge>
       </summary>
       <ul>
-        {compatibility.notes.map(note => <li key={note}>{note}</li>)}
+        {compatibility.noteKeys.map(n => <li key={n}>{t(`inboxes.settings.compat.${compatibility.key}.${n}`)}</li>)}
       </ul>
       <div className="inbox-compat-profile">{compatibility.profile} · connector semantics</div>
     </details>
@@ -306,7 +308,7 @@ function DangerBody({ inbox, onDisconnect, t }) {
   return (
     <div className="inbox-danger-row">
       <p>
-        {t('inboxes.settings.dangerDesc')} {t('inboxes.disconnectDialog.sub')}
+        {t('inboxes.disconnectDialog.sub')}
       </p>
       <Btn variant="danger" icon="trash" onClick={() => onDisconnect(inbox)}>
         {t('inboxes.detail.disconnect')}
@@ -347,13 +349,13 @@ export function InboxSettingsPanel(rawProps) {
   const { inbox, onClose } = props;
   const has = sectionsFor(props);
   const tabs = [
-    ['overview', t('inboxes.settings.tabOverview')],
     ...(has.sending ? [['sending', t('inboxes.settings.tabSending')]] : []),
     ...(has.review ? [['review', t('inboxes.settings.tabReview')]] : []),
     ...((has.access || has.ai) ? [['access', t('inboxes.settings.tabAccess')]] : []),
     ...((has.advanced || has.danger) ? [['advanced', t('inboxes.settings.tabAdvanced')]] : []),
   ];
-  const [tab, setTabState] = useState('overview');
+  const firstTab = tabs[0]?.[0] ?? null;
+  const [tab, setTabState] = useState(firstTab);
   const setTab = (next) => {
     if (next !== tab) recordInboxSettingsEvent('tab_viewed', next);
     setTabState(next);
@@ -364,7 +366,7 @@ export function InboxSettingsPanel(rawProps) {
   const canManage = props.canManageInbox;
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTabState('overview');
+    setTabState(firstTab);
     recordInboxSettingsEvent('panel_opened');
     const urls = inboxSettingsUrls(inbox.id);
     if (canManage && folderChoiceAvailable(inbox)) prefetchSettings(urls.folders);
@@ -373,7 +375,7 @@ export function InboxSettingsPanel(rawProps) {
     if (has.access && inbox.visibility === 'private') prefetchSettings(urls.visibility);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inbox.id]);
-  const active = tabs.some(([key]) => key === tab) ? tab : 'overview';
+  const active = tabs.some(([key]) => key === tab) ? tab : firstTab;
 
   useEscapeKey(onClose);
   const panelRef = useRef(null);
@@ -381,6 +383,7 @@ export function InboxSettingsPanel(rawProps) {
 
   const onTabKey = (e) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    if (tabs.length === 0) return;
     const i = tabs.findIndex(([key]) => key === active);
     const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length][0];
     setTab(next);
@@ -388,6 +391,7 @@ export function InboxSettingsPanel(rawProps) {
   };
 
   return (
+    <ShortCopyContext.Provider value>
     <div className="scrim inbox-panel-scrim" onClick={onClose}>
       <aside
         className="inbox-panel"
@@ -399,10 +403,17 @@ export function InboxSettingsPanel(rawProps) {
         onClick={e => e.stopPropagation()}
       >
         <div className="inbox-panel-head">
-          <button type="button" className="inbox-panel-close" onClick={onClose} aria-label={t('inboxes.detail.close')}>
-            <Icon name="x" size={16} />
-          </button>
-          <InboxHealthHeader {...props} t={t} headingId="inbox-panel-title" />
+          <InboxHealthHeader
+            {...props}
+            t={t}
+            headingId="inbox-panel-title"
+            closeButton={(
+              <button type="button" className="inbox-panel-close" onClick={onClose} aria-label={t('inboxes.detail.close')}>
+                <Icon name="x" size={16} />
+              </button>
+            )}
+          />
+          {tabs.length > 0 && (
           <div className="inbox-tabs" role="tablist" aria-label={inbox.label} onKeyDown={onTabKey}>
             {tabs.map(([key, label]) => (
               <button
@@ -420,30 +431,29 @@ export function InboxSettingsPanel(rawProps) {
               </button>
             ))}
           </div>
+          )}
         </div>
 
         <div className="inbox-panel-body" role="tabpanel" id={`inbox-tabpanel-${active}`} aria-labelledby={`inbox-tab-${active}`}>
-          {active === 'overview' && <PanelOverview {...props} has={has} onGo={setTab} t={t} />}
           {active === 'sending' && (
-            <PanelSection title={t('inboxes.settings.sendingTitle')} description={t('inboxes.settings.sendingDesc')}>
+            <PanelSection>
               <SendingBody {...props} t={t} />
             </PanelSection>
           )}
           {active === 'review' && (
-            <PanelSection title={t('approvals.mode.label')} description={t('inboxes.settings.reviewDesc')}>
+            <PanelSection>
               <ReviewSection {...props} t={t} />
-              <p className="review-mode-note">{t('approvals.mode.guarantee')}</p>
             </PanelSection>
           )}
           {active === 'access' && (
             <>
               {has.access && (
-                <PanelSection title={t('inboxes.visibility.label')} description={t('inboxes.settings.accessDesc')}>
+                <PanelSection title={t('inboxes.visibility.label')}>
                   <AccessBody {...props} t={t} />
                 </PanelSection>
               )}
               {has.ai && (
-                <PanelSection title={t('inboxes.settings.aiTitle')} description={t('inboxes.settings.aiDesc')}>
+                <PanelSection title={t('inboxes.settings.aiTitle')}>
                   <AiBody p={props} has={has} t={t} />
                 </PanelSection>
               )}
@@ -452,7 +462,7 @@ export function InboxSettingsPanel(rawProps) {
           {active === 'advanced' && (
             <>
               {has.advanced && (
-                <PanelSection title={t('inboxes.detail.advanced')} description={t('inboxes.settings.advancedDesc')}>
+                <PanelSection>
                   <AdvancedBody inbox={inbox} t={t} onConnectionChanged={props.onConnectionChanged} onTrack={props.onTrack} />
                 </PanelSection>
               )}
@@ -466,42 +476,16 @@ export function InboxSettingsPanel(rawProps) {
         </div>
       </aside>
     </div>
+    </ShortCopyContext.Provider>
   );
 }
 
 function PanelSection({ title, description, tone, children }) {
   return (
     <section className={`inbox-panel-section${tone === 'danger' ? ' is-danger' : ''}`}>
-      <h3>{title}</h3>
+      {title ? <h3>{title}</h3> : null}
       {description ? <p className="inbox-panel-desc">{description}</p> : null}
       {children}
     </section>
-  );
-}
-
-/**
- * The first tab: a summary of every setting with a link to its tab, so the
- * state of the inbox reads at a glance without opening each tab.
- */
-function PanelOverview({ inbox, has, onGo, t }) {
-  const rows = [
-    has.sending && ['sending', t('inboxes.detail.senderName.title'), inbox.displayName || inbox.address],
-    has.sending && ['sending', t('inboxes.detail.signature.title'), inbox.signatureEnabled === false ? '—' : t('inboxes.detail.signature.enabled')],
-    has.review && ['review', t('approvals.mode.label'), t(`approvals.mode.${resolveReviewMode(inbox)}`)],
-    has.access && ['access', t('inboxes.visibility.label'), t(`inboxes.visibility.${inbox.visibility}`)],
-  ].filter(Boolean);
-  if (rows.length === 0) return null;
-  return (
-    <PanelSection title={t('inboxes.settings.details')}>
-      <div className="inbox-summary">
-        {rows.map(([tab, label, value]) => (
-          <button key={label} type="button" className="inbox-summary-row" onClick={() => onGo(tab)}>
-            <span>{label}</span>
-            <span>{value}</span>
-            <Icon name="chevron" size={14} />
-          </button>
-        ))}
-      </div>
-    </PanelSection>
   );
 }

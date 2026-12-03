@@ -496,26 +496,53 @@
       "workspaceInstructionsOptIn": "Seguir las instrucciones de IA del espacio de trabajo"
     },
     "settings": {
-      "tabOverview": "Resumen",
       "tabSending": "Envío",
       "tabReview": "Revisión",
       "tabAccess": "Acceso e IA",
       "tabAdvanced": "Avanzado",
       "sendingTitle": "Identidad de envío",
-      "sendingDesc": "El nombre, las direcciones y la firma que ven los destinatarios en los correos enviados desde esta bandeja.",
-      "reviewDesc": "Elige dónde espera un envío preparado a que una persona decida.",
       "saveReview": "Guardar ajuste de revisión",
       "reviewSaved": "Ajuste de revisión guardado",
       "saving": "Guardando…",
       "cancel": "Cancelar",
       "unsaved": "Aún no guardado",
-      "accessDesc": "Quién del espacio de trabajo puede usar esta bandeja desde sus apps de IA.",
       "aiTitle": "Asistente de IA",
-      "aiDesc": "Cómo aparecen los borradores en el chat de IA y qué debe saber tu IA sobre esta bandeja.",
-      "advancedDesc": "Rara vez necesario. Cámbialo solo si las carpetas o la conexión no funcionan como esperas.",
-      "dangerDesc": "Al desconectarla, ninguna app de IA podrá usar esta bandeja.",
       "compatTitle": "Cómo funciona {provider} con MCPEmails",
-      "details": "Detalles"
+      "short": {
+        "sendAs": "Otras direcciones desde las que envías. Cada una se confirma con un código.",
+        "imported": "Importada de Gmail.",
+        "embedImages": "Muestra tu logo en apps que bloquean imágenes.",
+        "guarantee": "Con aprobación activa, no se envía nada hasta que un propietario o administrador lo apruebe con sesión iniciada.",
+        "company": "Compartida con el espacio de trabajo. Define el acceso en la página Miembros.",
+        "draftCard": "Mostrar borradores como tarjeta editable en el chat de IA.",
+        "instructions": "Todas las apps de IA que usan esta bandeja las ven.",
+        "folders": "Se detectan solas. Cámbialas solo si alguna está mal.",
+        "connection": "Qué puede hacer MCPEmails con esta dirección.",
+        "mode": {
+          "off": "Envía sin preguntar.",
+          "chat": "Te muestra el correo en el chat y espera tu sí.",
+          "inline": "Espera aprobación en mcpemails.com. Una tarjeta en el chat muestra el correo.",
+          "dashboard": "Espera aprobación en mcpemails.com. Sin tarjeta en el chat."
+        }
+      },
+      "compatSupported": "Compatible",
+      "compat": {
+        "gmail": {
+          "1": "Usa etiquetas en lugar de carpetas.",
+          "2": "Mover añade una etiqueta y quita Recibidos.",
+          "3": "La búsqueda cubre todo el mensaje."
+        },
+        "outlook": {
+          "1": "Usa carpetas, no etiquetas.",
+          "2": "La búsqueda de texto no se combina con los filtros de no leído, adjunto, marcado o fecha.",
+          "3": "La búsqueda sigue las reglas de Microsoft."
+        },
+        "imap": {
+          "1": "Los servidores de correo pueden variar un poco.",
+          "2": "No hay búsqueda solo por adjuntos.",
+          "3": "Algunos servidores mueven copiando y borrando."
+        }
+      }
     }
   },
   "apiKeys": {
