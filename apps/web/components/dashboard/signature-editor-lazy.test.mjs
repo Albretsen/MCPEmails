@@ -29,6 +29,11 @@ import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { installDom, mount, flush, waitFor } from '../../scripts/test-dom.mjs';
 
+// These cases cover the legacy inbox detail modal, which stays as the rollback
+// path (NEXT_PUBLIC_INBOX_SETTINGS_LEGACY=1) until the side panel release is
+// settled. The panel has its own suite: inbox-settings-panel-ui.test.mjs.
+process.env.NEXT_PUBLIC_INBOX_SETTINGS_LEGACY = '1';
+
 const window = installDom();
 
 // The dashboard also asks for the editor when it goes idle. Here idle never

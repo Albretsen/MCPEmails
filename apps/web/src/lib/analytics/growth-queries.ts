@@ -66,6 +66,8 @@ import type {
   GrowthDraftCardReachRow,
   GrowthOnboardingArmRow,
   GrowthOnboardingDayRow,
+  GrowthInboxSettingsDayRow,
+  GrowthInboxSettingsBreakdownRow,
   GrowthOnboardingStepRow,
 } from '@/lib/analytics/growth-types';
 import { PLANS, resolvePlanLimits } from '@/lib/stripe/plans';
@@ -95,6 +97,7 @@ export const GROWTH_TAGS = {
   relay: 'growth:relay',
   draftCard: 'growth:draft-card',
   onboarding: 'growth:onboarding',
+  inboxSettings: 'growth:inbox-settings',
 } as const;
 
 /**
@@ -185,12 +188,20 @@ type RpcArgs = Record<string, number | string | string[] | Record<string, number
 /** Every RPC the generated schema knows about. A typo is a compile error. */
 type RpcName = keyof Database['public']['Functions'];
 
-async function callRpc<T>(fn: RpcName, args: RpcArgs): Promise<T[]> {
+/**
+ * RPCs a staging migration added that the generated schema (read from
+ * production) does not have yet. Remove a name here once its migration is on
+ * production and database.types.ts has been regenerated.
+ *   20261203120000_inbox_settings_events.sql
+ */
+type PendingRpcName = 'growth_inbox_settings_daily' | 'growth_inbox_settings_breakdown';
+
+async function callRpc<T>(fn: RpcName | PendingRpcName, args: RpcArgs): Promise<T[]> {
   const service = createServiceRoleClient();
   // The NAME is checked against the schema; the ARGUMENTS cannot be, because
   // this helper dispatches ~45 different functions through one signature and
   // PostgrestClient.rpc wants the arg type of one named function.
-  const { data, error } = await service.rpc(fn, args as never);
+  const { data, error } = await service.rpc(fn as RpcName, args as never);
   if (error) throw new Error(error.message);
   // A `RETURNS TABLE` function comes back as an array. Tolerate a scalar/record
   // shape too, so a harmless change on the SQL side cannot blank a section.
@@ -199,7 +210,7 @@ async function callRpc<T>(fn: RpcName, args: RpcArgs): Promise<T[]> {
 }
 
 function rpcRows<T>(
-  fn: RpcName,
+  fn: RpcName | PendingRpcName,
   tag: string,
   args: RpcArgs = {},
 ): Promise<GrowthResult<T[]>> {
@@ -714,5 +725,25 @@ export async function fetchOnboardingExperiments(): Promise<GrowthResult<Onboard
       .in('key', ['onb_flow', 'onb_convert']);
     if (error) throw new Error(error.message);
     return data ?? [];
+  });
+}
+
+/** Inbox settings panel release health, one row per UTC day. */
+export async function fetchInboxSettingsDaily(days: number): Promise<GrowthResult<GrowthInboxSettingsDayRow[]>> {
+  const internal = internalAccountMatchers();
+  return rpcRows<GrowthInboxSettingsDayRow>('growth_inbox_settings_daily', GROWTH_TAGS.inboxSettings, {
+    p_days: clampDays(days),
+    p_internal_emails: internal.emails,
+    p_internal_domains: internal.domains,
+  });
+}
+
+/** Inbox settings panel events by (event, setting, outcome) over the window. */
+export async function fetchInboxSettingsBreakdown(days: number): Promise<GrowthResult<GrowthInboxSettingsBreakdownRow[]>> {
+  const internal = internalAccountMatchers();
+  return rpcRows<GrowthInboxSettingsBreakdownRow>('growth_inbox_settings_breakdown', GROWTH_TAGS.inboxSettings, {
+    p_days: clampDays(days),
+    p_internal_emails: internal.emails,
+    p_internal_domains: internal.domains,
   });
 }

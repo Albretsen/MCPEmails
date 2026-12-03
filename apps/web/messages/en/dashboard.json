@@ -496,7 +496,6 @@
       "workspaceInstructionsOptIn": "Follow the workspace AI instructions"
     },
     "settings": {
-      "back": "All inboxes",
       "tabOverview": "Overview",
       "tabSending": "Sending",
       "tabReview": "Review",
@@ -514,7 +513,6 @@
       "aiTitle": "AI assistant",
       "aiDesc": "How drafts show up in the AI chat, and what your AI should know about this inbox.",
       "advancedDesc": "Rarely needed. Change these only if folders or the connection are not working as expected.",
-      "showAdvanced": "Show advanced settings",
       "dangerDesc": "Disconnecting stops every AI app from using this inbox.",
       "compatTitle": "How {provider} works with MCPEmails",
       "details": "Details"

@@ -496,7 +496,6 @@
       "workspaceInstructionsOptIn": "Seguir as instruções de IA do workspace"
     },
     "settings": {
-      "back": "Todas as caixas",
       "tabOverview": "Visão geral",
       "tabSending": "Envio",
       "tabReview": "Revisão",
@@ -514,7 +513,6 @@
       "aiTitle": "Assistente de IA",
       "aiDesc": "Como os rascunhos aparecem no chat de IA e o que sua IA deve saber sobre esta caixa.",
       "advancedDesc": "Raramente necessário. Altere apenas se as pastas ou a conexão não funcionarem como esperado.",
-      "showAdvanced": "Mostrar ajustes avançados",
       "dangerDesc": "Depois de desconectar, nenhum app de IA pode usar esta caixa.",
       "compatTitle": "Como o {provider} funciona com o MCPEmails",
       "details": "Detalhes"

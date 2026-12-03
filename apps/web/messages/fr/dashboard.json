@@ -496,7 +496,6 @@
       "workspaceInstructionsOptIn": "Suivre les instructions IA de l'espace de travail"
     },
     "settings": {
-      "back": "Toutes les boîtes",
       "tabOverview": "Aperçu",
       "tabSending": "Envoi",
       "tabReview": "Validation",
@@ -514,7 +513,6 @@
       "aiTitle": "Assistant IA",
       "aiDesc": "Comment les brouillons s'affichent dans le chat IA, et ce que votre IA doit savoir sur cette boîte.",
       "advancedDesc": "Rarement utile. Ne modifiez ceci que si les dossiers ou la connexion ne fonctionnent pas comme prévu.",
-      "showAdvanced": "Afficher les réglages avancés",
       "dangerDesc": "Une fois déconnectée, aucune app d'IA ne peut plus utiliser cette boîte.",
       "compatTitle": "Fonctionnement de {provider} avec MCPEmails",
       "details": "Détails"

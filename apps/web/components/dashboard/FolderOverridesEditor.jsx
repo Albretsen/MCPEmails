@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { loadSettings, peekSettings, storeSettings } from './inbox-settings-cache.mjs';
 
 /**
  * Inboxes > inbox > Advanced > Folders: which IMAP folder MCPEmails uses for
@@ -26,8 +27,10 @@ const KNOWN_ERRORS = new Set([
   'inbox_not_allowed', 'not_listed', 'used_by_other_role', 'folders_unreachable', 'unavailable', 'unsupported_inbox',
 ]);
 
-export function FolderOverridesEditor({ inbox, t }) {
-  const [settings, setSettings] = useState(null);
+export function FolderOverridesEditor({ inbox, t, cache = false, onTrack = null }) {
+  const endpointFor = `/api/inboxes/${encodeURIComponent(inbox.id)}/folders`;
+  // `cache`: the settings panel prefetched this; show it now, refresh quietly.
+  const [settings, setSettings] = useState(() => (cache ? peekSettings(endpointFor) ?? null : null));
   const [loadError, setLoadError] = useState(null);
   const [saving, setSaving] = useState(null);
   const [status, setStatus] = useState(null);
@@ -35,20 +38,33 @@ export function FolderOverridesEditor({ inbox, t }) {
 
   useEffect(() => {
     let live = true;
+    const cached = cache ? peekSettings(endpoint) : undefined;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSettings(null);
+    setSettings(cached ?? null);
     setLoadError(null);
     setStatus(null);
-    fetch(endpoint)
-      .then(async res => {
+    const load = cache
+      ? loadSettings(endpoint)
+      : fetch(endpoint).then(async res => {
         const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(KNOWN_ERRORS.has(body.error) ? body.error : 'load');
         return body;
-      })
+      });
+    load
       .then(body => { if (live) setSettings(body); })
-      .catch(err => { if (live) setLoadError(KNOWN_ERRORS.has(err.message) ? err.message : 'load'); });
+      // A failed background refresh keeps the cached folders on screen.
+      .catch(err => {
+        if (live && !cached) setLoadError(KNOWN_ERRORS.has(err.message) ? err.message : 'load');
+        onTrack?.('load_failed', 'folders');
+      });
     return () => { live = false; };
-  }, [endpoint]);
+    // onTrack is a module-level function (or null); it never changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [endpoint, cache]);
+
+  useEffect(() => {
+    if (cache && settings) storeSettings(endpoint, settings);
+  }, [cache, endpoint, settings]);
 
   const save = async (role, folder) => {
     if (saving) return;
@@ -63,6 +79,7 @@ export function FolderOverridesEditor({ inbox, t }) {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         setStatus({ kind: 'error', key: KNOWN_ERRORS.has(body.error) ? body.error : 'save' });
+        onTrack?.('setting_saved', 'folders', 'failure');
         return;
       }
       setSettings(current => ({
@@ -70,10 +87,12 @@ export function FolderOverridesEditor({ inbox, t }) {
         roles: current.roles.map(r => (r.role === role ? { ...r, override: folder } : r)),
       }));
       const roleName = t(`inboxes.detail.folders.roles.${role}`);
+      onTrack?.('setting_saved', 'folders', 'success');
       setStatus(folder === null
         ? { kind: 'ok', text: t('inboxes.detail.folders.resetDone', { role: roleName }) }
         : { kind: 'ok', text: t('inboxes.detail.folders.saved', { role: roleName, folder }) });
     } catch {
+      onTrack?.('setting_saved', 'folders', 'failure');
       setStatus({ kind: 'error', key: 'save' });
     } finally {
       setSaving(null);

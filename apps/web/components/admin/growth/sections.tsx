@@ -57,6 +57,8 @@ import {
   fetchDraftCardStats,
   fetchOnboardingArms,
   fetchOnboardingDaily,
+  fetchInboxSettingsDaily,
+  fetchInboxSettingsBreakdown,
   fetchOnboardingExperiments,
   fetchOnboardingSteps,
   gmailCapProjection,
@@ -1273,6 +1275,171 @@ export async function UptimeSection({ days }: { days: number }) {
             emptyLabel="No incident has ever been recorded."
           />
         </Tile>
+      </Cell>
+    </>
+  );
+}
+
+/* ========================================================= inbox settings */
+
+const INBOX_SETTING_LABELS: Record<string, string> = {
+  sender_name: 'Sender name',
+  signature: 'Signature',
+  review_mode: 'Review before sending',
+  visibility: 'Who can use it',
+  workspace_instructions: 'Workspace AI instructions opt-in',
+  draft_card: 'Draft card',
+  instructions: 'AI instructions',
+  folders: 'Folders',
+  send_as: 'Send As',
+  connection_type: 'Connection type',
+  overview: 'Overview',
+  sending: 'Sending',
+  review: 'Review',
+  access: 'Access and AI',
+  advanced: 'Advanced',
+};
+
+/**
+ * Release health for the inbox settings side panel (Dec 2026), replacing the
+ * cramped detail modal. Customers only. Saves and loads are what the browser
+ * saw, network failures included, which is the experience that matters here.
+ */
+export async function InboxSettingsSection({ days }: { days: number }) {
+  const [daily, breakdown] = await Promise.all([
+    fetchInboxSettingsDaily(days),
+    fetchInboxSettingsBreakdown(days),
+  ]);
+
+  const rows = daily.ok ? daily.data : [];
+  const opens = sum(rows, 'opens');
+  const savesOk = sum(rows, 'saves_ok');
+  const savesFailed = sum(rows, 'saves_failed');
+  const loadsFailed = sum(rows, 'loads_failed');
+  const saves = savesOk + savesFailed;
+  const rate = saves > 0 ? savesOk / saves : null;
+  const groups = breakdown.ok ? breakdown.data : [];
+  const openWorkspaces = groups.find((g) => g.event === 'panel_opened')?.workspaces ?? 0;
+
+  const label = (key: string | null) => (key ? INBOX_SETTING_LABELS[key] ?? key : 'unknown');
+  const savesBySetting = new Map<string, { ok: number; failed: number }>();
+  for (const g of groups) {
+    if (g.event !== 'setting_saved' || !g.setting) continue;
+    const entry = savesBySetting.get(g.setting) ?? { ok: 0, failed: 0 };
+    if (g.outcome === 'failure') entry.failed += g.events;
+    else entry.ok += g.events;
+    savesBySetting.set(g.setting, entry);
+  }
+  const failing = [
+    ...[...savesBySetting.entries()]
+      .filter(([, v]) => v.failed > 0)
+      .map(([key, v]) => ({ name: `Save · ${label(key)}`, count: v.failed, color: 'var(--red-500)' })),
+    ...groups
+      .filter((g) => g.event === 'load_failed')
+      .map((g) => ({ name: `Load · ${label(g.setting)}`, count: g.events, color: 'var(--amber-500)' })),
+  ].sort((a, b) => b.count - a.count);
+  const tabs = groups
+    .filter((g) => g.event === 'tab_viewed')
+    .map((g) => ({ name: label(g.setting), count: g.events }))
+    .sort((a, b) => b.count - a.count);
+  const settingsUsed = [...savesBySetting.entries()]
+    .map(([key, v]) => ({ name: label(key), count: v.ok + v.failed }))
+    .sort((a, b) => b.count - a.count);
+
+  return (
+    <>
+      <Cell span={4}>
+        {daily.ok ? (
+          <Tile
+            label="Save success rate"
+            aside={`${days}d`}
+            tone={rate === null ? 'default' : rate >= 0.98 ? 'good' : rate >= 0.9 ? 'warn' : 'bad'}
+          >
+            <BigNumber
+              value={rate === null ? '—' : formatPercent(rate, 1)}
+              caption={<><strong>{formatCount(savesFailed)}</strong> failed of {formatCount(saves)} saves</>}
+            />
+          </Tile>
+        ) : (
+          <TileError label="Save success rate" message={daily.error} />
+        )}
+      </Cell>
+
+      <Cell span={4}>
+        {daily.ok ? (
+          <Tile label="Panel opens" aside={`${days}d`}>
+            <BigNumber
+              value={opens}
+              caption={<><strong>{formatCount(openWorkspaces)}</strong> workspaces opened it</>}
+              spark={rows.map((row) => row.opens)}
+            />
+          </Tile>
+        ) : (
+          <TileError label="Panel opens" message={daily.error} />
+        )}
+      </Cell>
+
+      <Cell span={4}>
+        {daily.ok ? (
+          <Tile label="Failed loads" aside={`${days}d`} tone={loadsFailed > 0 ? 'warn' : 'good'}>
+            <BigNumber
+              value={loadsFailed}
+              caption="Folders, Send As or AI instructions that did not load"
+              spark={rows.map((row) => row.loads_failed)}
+            />
+          </Tile>
+        ) : (
+          <TileError label="Failed loads" message={daily.error} />
+        )}
+      </Cell>
+
+      <Cell span={4} tall={2}>
+        {breakdown.ok ? (
+          <Tile label="What is failing" aside={`${days}d`}>
+            <BarList rows={failing.slice(0, 7)} emptyLabel="No save or load failed in this window." />
+          </Tile>
+        ) : (
+          <TileError label="What is failing" message={breakdown.error} />
+        )}
+      </Cell>
+
+      <Cell span={4} tall={2}>
+        {breakdown.ok ? (
+          <Tile label="Settings changed" aside={`${days}d, saves`}>
+            <BarList rows={settingsUsed.slice(0, 8)} emptyLabel="No setting saved in this window." />
+          </Tile>
+        ) : (
+          <TileError label="Settings changed" message={breakdown.error} />
+        )}
+      </Cell>
+
+      <Cell span={4} tall={2}>
+        {breakdown.ok ? (
+          <Tile label="Tabs viewed" aside={`${days}d`}>
+            <BarList rows={tabs} emptyLabel="No tab viewed in this window." />
+          </Tile>
+        ) : (
+          <TileError label="Tabs viewed" message={breakdown.error} />
+        )}
+      </Cell>
+
+      <Cell span={12} tall={2}>
+        {daily.ok ? (
+          <BarSeries
+            title="Saves by outcome"
+            subtitle="Customers only. Every save made in the inbox settings panel."
+            labels={rows.map((row) => row.day.slice(5))}
+            series={[
+              { key: 'ok', name: 'Saved', values: rows.map((row) => row.saves_ok) },
+              { key: 'err', name: 'Failed', values: rows.map((row) => row.saves_failed) },
+            ]}
+            stacked
+            height={190}
+            tickEvery={Math.max(1, Math.round(rows.length / 8))}
+          />
+        ) : (
+          <FailedCard title="Saves by outcome" error={daily.error} />
+        )}
       </Cell>
     </>
   );

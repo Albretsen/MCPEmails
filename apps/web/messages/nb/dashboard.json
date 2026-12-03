@@ -496,7 +496,6 @@
       "workspaceInstructionsOptIn": "Følg KI-instruksjonene for arbeidsområdet"
     },
     "settings": {
-      "back": "Alle innbokser",
       "tabOverview": "Oversikt",
       "tabSending": "Sending",
       "tabReview": "Gjennomgang",
@@ -514,7 +513,6 @@
       "aiTitle": "KI-assistent",
       "aiDesc": "Hvordan utkast vises i KI-samtalen, og hva KI-en din bør vite om denne innboksen.",
       "advancedDesc": "Sjelden nødvendig. Endre dette bare hvis mapper eller tilkoblingen ikke fungerer som forventet.",
-      "showAdvanced": "Vis avanserte innstillinger",
       "dangerDesc": "Når du kobler fra, kan ingen KI-app bruke denne innboksen lenger.",
       "compatTitle": "Slik fungerer {provider} med MCPEmails",
       "details": "Detaljer"
