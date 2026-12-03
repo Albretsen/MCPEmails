@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Btn } from '../Primitives';
+import { useDashboardData } from './data/dashboardData';
 
 /**
  * Settings > Workspace > Company mailboxes: workspace AI instructions
@@ -36,30 +37,23 @@ const KNOWN_ERRORS = new Set(['too_long', 'signature_too_long', 'unavailable', '
 export function CompanyMailSection({ workspace, userRole }) {
   const t = useTranslations('dashboard');
   const visible = Boolean(workspace?.id) && companyMailVisible({ userRole, plan: workspace?.plan });
-  const [loaded, setLoaded] = useState(null);
-  const [instructions, setInstructions] = useState('');
-  const [signature, setSignature] = useState('');
-  const [status, setStatus] = useState(null); // null | 'saving' | 'saved' | { error }
   const endpoint = workspace?.id ? `/api/workspaces/${workspace.id}/mail-settings` : null;
-
-  useEffect(() => {
-    if (!visible || !endpoint) return undefined;
-    let live = true;
-    fetch(endpoint)
-      .then(async (res) => {
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(KNOWN_ERRORS.has(body.error) ? body.error : 'load');
-        return body;
-      })
-      .then((body) => {
-        if (!live) return;
-        setLoaded(body);
-        setInstructions(body.instructions ?? '');
-        setSignature(body.signature ?? '');
-      })
-      .catch((err) => { if (live) setStatus({ error: KNOWN_ERRORS.has(err.message) ? err.message : 'load' }); });
-    return () => { live = false; };
-  }, [visible, endpoint]);
+  // Through the dashboard cache ('settled': only owners and admins here change
+  // it), so a return visit shows the saved text at once.
+  const settings = useDashboardData(visible ? endpoint : null, { tier: 'settled' });
+  const loaded = settings.data ?? null;
+  const loadError = settings.error
+    ? { error: KNOWN_ERRORS.has(settings.error?.body?.error) ? settings.error.body.error : 'load' }
+    : null;
+  // What the user typed. null until they type: each field follows the saved
+  // text, so a background refresh never overwrites typing.
+  const [draft, setDraft] = useState({ instructions: null, signature: null });
+  const instructions = draft.instructions ?? loaded?.instructions ?? '';
+  const signature = draft.signature ?? loaded?.signature ?? '';
+  const setInstructions = (value) => setDraft((d) => ({ ...d, instructions: value }));
+  const setSignature = (value) => setDraft((d) => ({ ...d, signature: value }));
+  const [saveStatus, setStatus] = useState(null); // null | 'saving' | 'saved' | { error }
+  const status = saveStatus ?? loadError;
 
   if (!visible) return null;
 
@@ -82,9 +76,9 @@ export function CompanyMailSection({ workspace, userRole }) {
         setStatus({ error: KNOWN_ERRORS.has(body.error) ? body.error : 'save' });
         return;
       }
-      setLoaded((current) => ({ ...current, instructions: body.instructions, signature: body.signature }));
-      setInstructions(body.instructions ?? '');
-      setSignature(body.signature ?? '');
+      // Write through, then let both fields follow the saved text.
+      await settings.mutate((current) => ({ ...current, instructions: body.instructions, signature: body.signature }), { revalidate: false });
+      setDraft({ instructions: null, signature: null });
       setStatus('saved');
     } catch {
       setStatus({ error: 'save' });

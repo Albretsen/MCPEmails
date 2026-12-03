@@ -29,6 +29,7 @@ globalThis.IntersectionObserver = class {
 
 const { default: AppLocaleProvider } = await import('../i18n/AppLocaleProvider.jsx');
 const { MorningBriefSection, morningBriefAvailable, browserTimeZone } = await import('./MorningBriefSection.jsx');
+const { DashboardDataProvider } = await import('./data/dashboardData.jsx');
 const en = (await import('../../messages/en/dashboard.json', { with: { type: 'json' } })).default;
 const B = en.settings.morningBrief;
 
@@ -69,7 +70,8 @@ function stubFetch(t, state) {
 
 async function render(t, proFeatures) {
   const view = await mount(
-    createElement(AppLocaleProvider, null, createElement(MorningBriefSection, { workspace: WS, inboxes: INBOXES, proFeatures })),
+    createElement(AppLocaleProvider, null, createElement(DashboardDataProvider, { workspaceId: WS.id },
+      createElement(MorningBriefSection, { workspace: WS, inboxes: INBOXES, proFeatures }))),
   );
   t.after(() => view.unmount());
   return view;

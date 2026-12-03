@@ -27,6 +27,7 @@ process.env.NEXT_PUBLIC_SSO_ENABLED = 'true';
 const { default: AppLocaleProvider } = await import('../i18n/AppLocaleProvider.jsx');
 const { ToastProvider } = await import('./Toast.jsx');
 const { SsoSettingsSection } = await import('./SsoSettingsSection.jsx');
+const { DashboardDataProvider } = await import('./data/dashboardData.jsx');
 const en = (await import('../../messages/en/dashboard.json', { with: { type: 'json' } })).default;
 const S = en.sso;
 
@@ -68,7 +69,8 @@ function stubFetch(t, { getStatus = 200, state = baseState() } = {}) {
 async function render(t, userRole) {
   const view = await mount(
     createElement(AppLocaleProvider, null,
-      createElement(ToastProvider, null, createElement(SsoSettingsSection, { userRole }))),
+      createElement(ToastProvider, null,
+        createElement(DashboardDataProvider, { workspaceId: 'ws-0001' }, createElement(SsoSettingsSection, { userRole })))),
   );
   t.after(() => view.unmount());
   return view;

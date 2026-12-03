@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Icon, Btn } from '../Primitives';
 import { useAppLocale } from '../i18n/AppLocaleProvider';
 import { Link } from '@/i18n/navigation';
 import { planDisplayName } from '@/lib/stripe/plans';
+import { useDashboardData } from './data/dashboardData';
 
 /*
  * The referral program in the dashboard (referral_v1): the Invite page, the
@@ -115,27 +116,16 @@ export function sendReferralBeacon(action) {
 }
 
 /**
- * GET /api/referrals, once per mount while `active`. `status` is 'loading',
- * 'ready' or 'error'; `data` is the response body once ready.
+ * GET /api/referrals through the dashboard cache while `active` ('settled':
+ * referral facts change through this user's own link and code; a refresh on
+ * every mount picks up a friend joining). Every surface here shares one
+ * request and one copy. `status` is 'idle', 'loading', 'ready' or 'error';
+ * `data` is the response body once ready; a failed refresh keeps the copy.
  */
 export function useReferralSummary(active = true) {
-  const [state, setState] = useState({ status: active ? 'loading' : 'idle', data: null });
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch('/api/referrals', { cache: 'no-store' });
-      if (!res.ok) throw new Error(String(res.status));
-      setState({ status: 'ready', data: await res.json() });
-    } catch {
-      setState({ status: 'error', data: null });
-    }
-  }, []);
-  useEffect(() => {
-    if (!active) return;
-    // A fetch on mount; the setState lands after it resolves.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
-  }, [active, load]);
-  return { ...state, reload: load };
+  const summary = useDashboardData(active ? '/api/referrals' : null, { tier: 'settled' });
+  const status = !active ? 'idle' : summary.data !== undefined ? 'ready' : summary.error ? 'error' : 'loading';
+  return { status, data: summary.data ?? null, reload: () => summary.mutate() };
 }
 
 /* ---------------- Invite page ---------------- */
@@ -178,6 +168,7 @@ export function InvitePanel() {
   );
 
   if (status === 'loading') {
+    // First visit only: a return visit renders the cached copy at once.
     return <div className="page">{header}<div className="page-sub" role="status">{t('referral.loading')}</div></div>;
   }
   if (status === 'error') {
@@ -431,12 +422,12 @@ export function ReferralCodeEntry({ onApplied, autoFocus = false }) {
  */
 export function BillingReferralCode() {
   const t = useTranslations('dashboard');
-  const { status, data } = useReferralSummary(true);
+  const { status, data, reload } = useReferralSummary(true);
   const [open, setOpen] = useState(false);
-  // No refetch after a code is applied: canEnterCode would turn false and
-  // take the confirmation line away with the field.
+  // Once opened, the field (and its confirmation line) stays for this visit,
+  // even when a refresh turns canEnterCode false after a code is applied.
+  if (open) return <ReferralCodeEntry autoFocus onApplied={reload} />;
   if (status !== 'ready' || !data?.enabled || !data.canEnterCode) return null;
-  if (open) return <ReferralCodeEntry autoFocus />;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 2px', margin: '0 0 16px' }}>
       <Icon name="gift" size={14} color="var(--fg-3)" />
