@@ -493,6 +493,7 @@ import {
   type BrakeDecision,
   brakeRefusalResult,
   brakeRefusalText,
+  scheduledFanoutHoldText,
   brakeTrippedEvent,
   checkOutboundBrakes,
   OUTBOUND_BRAKE_ERROR_CODES,
@@ -38547,10 +38548,7 @@ async function handleScheduledDispatch(
           throw new ScheduledDispatchHeld(brakeRefusalText("scheduled send", brake.code, brake.retryAt));
         }
         if (brake.kind === "hold") {
-          throw new ScheduledDispatchHeld(
-            "scheduled send held: this inbox sent one message to many recipients within an hour, " +
-              "so further copies of it wait for approval for an hour. Nothing was sent. " + FANOUT_LIMIT_HINT,
-          );
+          throw new ScheduledDispatchHeld(scheduledFanoutHoldText(brake.retryAt, FANOUT_LIMIT_HINT));
         }
       }
 

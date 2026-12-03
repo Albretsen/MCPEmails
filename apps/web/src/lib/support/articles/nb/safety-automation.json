@@ -77,7 +77,7 @@
         "Skriv inn et nytt tall og velg Lagre. Bare en eier eller administrator kan endre det."
       ],
       "body": [
-        "Kopier utover det tallet venter under Godkjenninger. All annen e-post sendes som vanlig."
+        "Kopier utover det tallet som en assistent sender nå, venter under Godkjenninger. Planlagte kopier legges ikke dit: de blir liggende i planen og sendes av seg selv etter en time. Et nytt tall gjelder når en pågående stopp er over. All annen e-post sendes som vanlig."
       ],
       "links": [
         {

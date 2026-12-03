@@ -402,6 +402,27 @@ export function brakeRefusalText(tool: string, code: BrakeRefusalCode, retryAt: 
   }
 }
 
+/**
+ * The `error_detail` of a scheduled send held by the fan-out brake.
+ *
+ * Unlike a tool-initiated send, a held scheduled send is NOT put in
+ * send_approvals: the row stays pending and the dispatcher retries it each
+ * minute, so it goes out by itself once the hold ends. Until 2026-12-03 this
+ * said the copies "wait for approval", and a customer with 276 held rows found
+ * nothing under Approvals. A raised limit does not end a running hold
+ * (outbound_send_gate checks the hold before the limit), so the text says when
+ * the limit takes effect.
+ */
+export function scheduledFanoutHoldText(retryAt: string | null, limitHint: string): string {
+  const when = formatRetryAt(retryAt);
+  return "scheduled send held: one identical message from this inbox reached many recipients within an hour, " +
+    "so further copies of it stay scheduled and go out by themselves " +
+    (when ? `from ${when}` : "within an hour") +
+    ". They are not added to Approvals and need no action. Nothing was sent. " +
+    limitHint +
+    " A new limit applies once the current hold ends.";
+}
+
 /** The isError tool result for a brake refusal. */
 export function brakeRefusalResult(
   tool: string,
