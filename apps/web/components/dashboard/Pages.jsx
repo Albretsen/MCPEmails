@@ -55,6 +55,7 @@ import { RecipientRuleSection } from './RecipientRuleSection';
 import { CompanyMailSection } from './CompanyMailSection';
 import { AuditExportLink, AuditTeamChanges, personLabel } from './AuditTeamChanges';
 import { FolderOverridesEditor } from './FolderOverridesEditor';
+import { InboxSettingsPage, InboxSettingsPanel, InboxLayoutSwitch, useInboxDetailLayout } from './InboxSettings';
 import { MorningBriefSection } from './MorningBriefSection';
 import { ResetOnboardingCard } from './OnboardingEntry';
 import { InboxInstructionsEditor } from './InboxInstructionsEditor';
@@ -101,7 +102,7 @@ import { liveSeasonalOffer, seasonalOfferValues } from '@/lib/billing/seasonal-o
 // Display names for the inbox Provider column, keyed by the provider/brand
 // value (generic IMAP is 'imap'; branded IMAP surfaces its service). Avoids the
 // naive CSS capitalize that would render "Imap" / "ICloud".
-const PROVIDER_LABELS = {
+export const PROVIDER_LABELS = {
   gmail: 'Gmail',
   outlook: 'Outlook',
   fastmail: 'Fastmail',
@@ -162,7 +163,7 @@ export function planRank(planId) {
 // Mirrors the server-side Compatibility Profile contract. The dashboard does
 // not run mailbox probes: these are safe connector semantics, not customer
 // email data. Branded app-password providers all use the IMAP baseline.
-function compatibilityForInbox(provider) {
+export function compatibilityForInbox(provider) {
   if (provider === 'gmail') {
     return {
       status: 'Compatible with differences',
@@ -1712,7 +1713,7 @@ function inboxRowHealth(ib) {
 }
 
 /** 'active' on the row, but the server refused its password. */
-function loginRefused(ib) {
+export function loginRefused(ib) {
   return ib.status === 'active' && inboxRowHealth(ib) === 'reconnect_required';
 }
 
@@ -1778,6 +1779,46 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
   const detailInboxLive = detailInbox
     ? (inboxes.find(ib => ib.id === detailInbox.id) ?? detailInbox)
     : null;
+  // Staging previews two replacements for the detail modal (InboxSettings.jsx);
+  // production always gets 'modal'.
+  const { layout: detailLayout, choose: chooseDetailLayout, enabled: detailLayoutPreview } = useInboxDetailLayout();
+  // The full-page layout is a place, so it gets a URL (?inbox=<id>) and the
+  // browser's Back closes it.
+  useEffect(() => {
+    if (detailLayout !== 'page') return undefined;
+    const fromUrl = () => {
+      const id = new URLSearchParams(window.location.search).get('inbox');
+      setDetailInbox(id ? (inboxes.find(ib => ib.id === id) ?? null) : null);
+    };
+    fromUrl();
+    window.addEventListener('popstate', fromUrl);
+    return () => window.removeEventListener('popstate', fromUrl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detailLayout]);
+  const openDetail = (ib) => {
+    setDetailInbox(ib);
+    if (detailLayout !== 'page') return;
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('inbox', ib.id);
+      window.history.pushState({ ...(window.history.state ?? {}), inboxDetail: ib.id }, '', url.toString());
+    } catch { /* cosmetic */ }
+  };
+  const closeDetail = () => {
+    // Opened from the list in page mode: step back, so Back after this does
+    // not land on the inbox again. The popstate listener clears the state.
+    if (detailLayout === 'page' && window.history.state?.inboxDetail) {
+      window.history.back();
+      return;
+    }
+    setDetailInbox(null);
+    try {
+      const url = new URL(window.location.href);
+      if (!url.searchParams.has('inbox')) return;
+      url.searchParams.delete('inbox');
+      window.history.replaceState(window.history.state, '', url.toString());
+    } catch { /* cosmetic */ }
+  };
 
   // Viewers are read-only: checking, reconnecting and disconnecting an inbox
   // are operator actions the server refuses them (403 from /check and DELETE
@@ -1869,8 +1910,43 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
   // Never for a viewer, who cannot connect one.
   const multiInbox = canManage ? multiInboxPromptVariant({ businessShaped, inboxCount: activeCount, atInboxLimit }) : null;
 
+  // The same props the modal takes, for the staging layouts A and B.
+  const detailProps = detailInboxLive ? {
+    inbox: detailInboxLive,
+    checking: checkingId === detailInboxLive.id,
+    onClose: closeDetail,
+    onReconnect: (ib) => { closeDetail(); onReconnect(ib); },
+    onCheck: (ib) => handleCheck(ib),
+    onDisconnect: (ib) => { closeDetail(); handleDisconnectRequest(ib); },
+    onSaveSignature,
+    onSaveSenderName,
+    onSaveDraftEditorHidden,
+    onConnectionChanged,
+    draftEditorRolledOut,
+    chatConfirmRolledOut,
+    draftEditorWorkspaceHidden,
+    proFeatures,
+    canManageInbox: canManageIb(detailInboxLive),
+    canCheck: canManage,
+    manageNote: canManage ? manageNoteFor(detailInboxLive) : null,
+    canManageReview: userRole !== 'viewer' && userRole !== 'member',
+    historyDays,
+    visibilityEditable: (showVisibilityControl || multiMember)
+      && userRole !== 'viewer' && Boolean(currentUserId) && detailInboxLive.ownerUserId === currentUserId
+      && (detailInboxLive.visibility !== 'company' || userRole === 'owner' || userRole === 'admin'),
+    onVisibilityChanged,
+  } : null;
+  const layoutSwitch = detailLayoutPreview
+    ? <InboxLayoutSwitch layout={detailLayout} onChoose={chooseDetailLayout} />
+    : null;
+
+  if (detailProps && detailLayout === 'page') {
+    return <InboxSettingsPage {...detailProps} layoutSwitch={layoutSwitch} />;
+  }
+
   return (
     <div className="page">
+      {layoutSwitch}
       <PageHeader
         title={t('inboxes.title')}
         sub={
@@ -2161,7 +2237,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
               {inboxes.map(ib => (
                 <tr
                   key={ib.id}
-                  onClick={() => setDetailInbox(ib)}
+                  onClick={() => openDetail(ib)}
                   // The modal this opens holds the signature editor, which is
                   // fetched on demand. Pointing at or tabbing to the row is
                   // the earliest sign it is wanted, so start the fetch here
@@ -2172,7 +2248,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                   tabIndex={0}
                   role="button"
                   aria-label={t('inboxes.detail.openAria', { label: ib.label })}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDetailInbox(ib); } }}
+                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(ib); } }}
                   className={ib.parked ? 'inbox-row-parked' : undefined}
                 >
                   <td>
@@ -2279,13 +2355,13 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                 <article
                   className={ib.parked ? 'inbox-mobile-card inbox-row-parked' : 'inbox-mobile-card'}
                   key={ib.id}
-                  onClick={() => setDetailInbox(ib)}
+                  onClick={() => openDetail(ib)}
                   onMouseEnter={warmSignatureEditor}
                   onFocus={warmSignatureEditor}
                   tabIndex={0}
                   role="button"
                   aria-label={t('inboxes.detail.openAria', { label: ib.label })}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDetailInbox(ib); } }}
+                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(ib); } }}
                 >
                   <div className="inbox-mobile-card-top">
                     <div className="inbox-mobile-identity">
@@ -2301,7 +2377,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                   {ib.parked ? <p className="inbox-mobile-parked">{t('inboxes.parkedNote')}</p> : null}
                   {!ib.parked && isError && ib.lastError ? <p className="inbox-mobile-error">{lastErrorForDisplay(ib.lastError)}</p> : null}
                   <div className="inbox-mobile-actions" onClick={e => e.stopPropagation()}>
-                    <Btn variant="secondary" size="sm" onClick={() => setDetailInbox(ib)}>View details</Btn>
+                    <Btn variant="secondary" size="sm" onClick={() => openDetail(ib)}>View details</Btn>
                     {ib.parked && canSwap ? (
                       <Btn variant="secondary" size="sm" onClick={() => setSwapInbox(ib)}>{t('inboxes.makeActive')}</Btn>
                     ) : null}
@@ -2376,8 +2452,11 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
 
       {multiInbox && <MultiInboxInvite variant={multiInbox} placement="inboxes" onConnect={onConnect} />}
 
-      {/* Inbox detail / diagnostics modal */}
-      {detailInboxLive && (
+      {/* Inbox detail / diagnostics modal (the side panel on staging B) */}
+      {detailInboxLive && detailLayout === 'panel' && (
+        <InboxSettingsPanel {...detailProps} layoutSwitch={layoutSwitch} />
+      )}
+      {detailInboxLive && detailLayout === 'modal' && (
         <InboxDetailModal
           inbox={detailInboxLive}
           checking={checkingId === detailInboxLive.id}
@@ -2822,7 +2901,7 @@ export function resolveReviewMode(inbox) {
  * (mcp-server/outbound-brakes.ts). Without it a held send looks like the
  * review setting failed. The limit itself is deliberately not named.
  */
-function FanoutHoldNotice({ until }) {
+export function FanoutHoldNotice({ until }) {
   const t = useTranslations('dashboard');
   if (!until) return null;
   const end = new Date(until);
@@ -2842,17 +2921,19 @@ function FanoutHoldNotice({ until }) {
   );
 }
 
-function ReviewModeSelector({ value, onChange, disabled, lockedNote = null, chatRolledOut = false }) {
+export function ReviewModeSelector({ value, onChange, disabled, lockedNote = null, chatRolledOut = false, showLabel = true }) {
   const t = useTranslations('dashboard');
   // 'chat' follows workspaces.chat_send_confirm_enabled, on for every workspace
   // since 2026-10-27 and kept as a kill switch.
   // Still shown when it is the stored value, so the radio never lies.
   const modes = REVIEW_MODES.filter(mode => mode !== 'chat' || chatRolledOut || value === 'chat');
   return (
-    <div className="review-mode">
-      <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--fg-1)' }}>
-        {t('approvals.mode.label')}
-      </div>
+    <div className="review-mode" role="radiogroup" aria-label={t('approvals.mode.label')}>
+      {showLabel && (
+        <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--fg-1)' }}>
+          {t('approvals.mode.label')}
+        </div>
+      )}
       {modes.map(mode => (
         <label key={mode} className={`review-mode-option${value === mode ? ' is-active' : ''}`}>
           <input
@@ -2883,7 +2964,7 @@ function ReviewModeSelector({ value, onChange, disabled, lockedNote = null, chat
    it. Normalisation (control chars and angle brackets stripped, whitespace
    collapsed, 100-char cap) is shared with the PATCH route so the preview and
    the stored value never disagree. */
-function SenderNameEditor({ inbox, onSave, t, readOnly = false }) {
+export function SenderNameEditor({ inbox, onSave, t, readOnly = false }) {
   const [value, setValue] = useState(inbox.displayName ?? '');
   const [saving, setSaving] = useState(false);
 
@@ -3142,7 +3223,7 @@ export function SendAsEditor({ inbox, t, readOnly = false }) {
  * review gate is theirs alone, so for a member the selector is disabled with
  * the reason, and the save only sends the review fields when they changed.
  */
-function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageReview = true, chatConfirmRolledOut = false }) {
+export function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageReview = true, chatConfirmRolledOut = false, includeReview = true }) {
   const wasImported = inbox.signatureSource === 'gmail_import';
 
   const [enabled, setEnabled] = useState(inbox.signatureEnabled ?? true);
@@ -3392,7 +3473,11 @@ function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageReview =
         // `send_review_mode` is the setting, `send_approval_required` the
         // boolean the edge function holds sends on ('chat' holds nothing).
         // The API keeps them consistent.
-        ...(reviewMode !== resolveReviewMode(inbox)
+        // With includeReview off the review choice lives in its own section
+        // with its own save, and this form must never restate it: its
+        // reviewMode state is seeded once per inbox and would revert a newer
+        // choice saved there.
+        ...(includeReview && reviewMode !== resolveReviewMode(inbox)
           ? { send_review_mode: reviewMode, send_approval_required: HOLDING_REVIEW_MODES.includes(reviewMode) }
           : {}),
       });
@@ -3433,15 +3518,17 @@ function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageReview =
         </label>
       </div>
 
-      <FanoutHoldNotice until={inbox.fanoutHoldUntil} />
+      {includeReview && <FanoutHoldNotice until={inbox.fanoutHoldUntil} />}
 
-      <ReviewModeSelector
-        value={reviewMode}
-        onChange={setReviewMode}
-        chatRolledOut={chatConfirmRolledOut}
-        disabled={locked || !canManageReview}
-        lockedNote={!readOnly && !canManageReview ? t('approvals.mode.ownerAdminOnly') : null}
-      />
+      {includeReview && (
+        <ReviewModeSelector
+          value={reviewMode}
+          onChange={setReviewMode}
+          chatRolledOut={chatConfirmRolledOut}
+          disabled={locked || !canManageReview}
+          lockedNote={!readOnly && !canManageReview ? t('approvals.mode.ownerAdminOnly') : null}
+        />
+      )}
 
       {wasImported && (
         <div style={{ ...label, marginBottom: 8, color: 'var(--fg-2)' }}>
@@ -3586,8 +3673,8 @@ function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageReview =
  *     workspace "off" beats an inbox "on"
  *   - otherwise                         -> an editable checkbox
  */
-function DraftEditorInboxPreference({
-  inbox, rolledOut, workspaceHidden, canManage, onSave, t, lockedNote = null,
+export function DraftEditorInboxPreference({
+  inbox, rolledOut, workspaceHidden, canManage, onSave, t, lockedNote = null, bare = false,
 }) {
   const [saving, setSaving] = useState(false);
   const control = inboxDraftEditorControl({
@@ -3616,7 +3703,8 @@ function DraftEditorInboxPreference({
 
   return (
     <div
-      style={{
+      data-draft-editor-pref
+      style={bare ? undefined : {
         padding: '12px',
         marginBottom: 16,
         border: '1px solid var(--border-1)',
@@ -3672,7 +3760,7 @@ function DraftEditorInboxPreference({
  * privacy model, migration 20261111190000). Only the inbox's owner sees it;
  * PATCH /api/inboxes/[id]/visibility refuses everyone else as well.
  */
-export function InboxVisibilityControl({ inbox, onChanged, t }) {
+export function InboxVisibilityControl({ inbox, onChanged, t, variant = 'select' }) {
   const [value, setValue] = useState(inbox.visibility);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -3700,6 +3788,33 @@ export function InboxVisibilityControl({ inbox, onChanged, t }) {
       setSaving(false);
     }
   };
+
+  // The inbox settings page and panel: the same two choices as radio cards,
+  // each with its consequence, since the hint is the part people need.
+  if (variant === 'radios') {
+    return (
+      <div className="inbox-choice-list" role="radiogroup" aria-label={t('inboxes.visibility.label')}>
+        {['private', 'company'].map(option => (
+          <label key={option} className={`review-mode-option${value === option ? ' is-active' : ''}`}>
+            <input
+              type="radio"
+              name={`inbox-visibility-${inbox.id}`}
+              value={option}
+              checked={value === option}
+              disabled={saving}
+              onChange={() => change(option)}
+            />
+            <span>
+              <strong>{t(`inboxes.visibility.${option}`)}</strong>
+              <span>{t(`inboxes.visibility.${option}Hint`)}</span>
+            </span>
+          </label>
+        ))}
+        {error ? <p className="inbox-save-status is-error" role="alert">{error}</p> : null}
+        {value === 'private' && <WorkspaceInstructionsOptIn inbox={inbox} t={t} />}
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: 'grid', gap: 4, justifyItems: 'end' }}>
@@ -4080,7 +4195,7 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
  * Formats a UTC ISO timestamp as a short absolute date, e.g. "24 May 2026".
  * Returns "–" for null/undefined values (e.g. last_used_at before first use).
  */
-function formatDate(iso) {
+export function formatDate(iso) {
   if (!iso) return '–';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '–';
@@ -4114,7 +4229,7 @@ function formatUtcDate(iso) {
  * Formats last_used_at as a relative time when recent, falling back to
  * absolute date for older entries. Returns "Never" when null.
  */
-function formatLastUsed(iso, t) {
+export function formatLastUsed(iso, t) {
   if (!iso) return t('apiKeys.never');
   const diffMs = Date.now() - new Date(iso).getTime();
   const diffSec = Math.floor(diffMs / 1000);
