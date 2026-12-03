@@ -546,13 +546,13 @@
       "title": "API 키 복사",
       "sub": "키는 지금 한 번만 표시됩니다. 지금 복사하세요.",
       "createdJustNow": "· 방금 생성됨",
+      "keyLabel": "API 키",
       "urlLabel": "MCP 클라이언트 구성(Authorization 헤더 사용)",
       "nextTitle": "다음 단계: Claude에서 연결",
       "nextStep1": "claude.ai 또는 Claude Desktop에서 Customize → Connectors를 열고 \"+ Add\"를 클릭한 다음 \"Add custom connector\"(커스텀 커넥터 추가)를 클릭하세요.",
       "nextStep2": "위의 URL을 붙여넣으세요. OAuth 클라이언트는 클릭 한 번으로 연결됩니다.",
       "nextStep3": "그런 다음 Claude에게 이렇게 물어보세요.",
       "nextGuide": "단계별 가이드",
-      "warning": "이 키를 안전한 곳에 보관하세요. 다시 표시할 수 없습니다. 분실한 경우 이 키를 폐기하고 새 키를 만드세요.",
       "acknowledge": "API 키를 복사했으며 다시 표시할 수 없다는 점을 이해했습니다.",
       "done": "완료"
     },
@@ -838,6 +838,14 @@
         "load": "설정을 불러오지 못했습니다.",
         "save": "저장하지 못했습니다. 다시 시도하세요."
       }
+    },
+    "nav": {
+      "label": "설정 섹션",
+      "profile": "프로필",
+      "signIn": "로그인",
+      "language": "언어",
+      "billing": "결제",
+      "internal": "내부"
     }
   },
   "billing": {
