@@ -494,6 +494,7 @@ import {
   brakeRefusalResult,
   brakeRefusalText,
   scheduledFanoutHoldText,
+  scheduledRetryAfter,
   brakeTrippedEvent,
   checkOutboundBrakes,
   OUTBOUND_BRAKE_ERROR_CODES,
@@ -37772,11 +37773,19 @@ function scheduledApprovalMarkerId(row: {
  * limit, because failing it would destroy a send a human approved.
  */
 class ScheduledDispatchHeld extends Error {
-  constructor(message: string) {
+  /**
+   * When the brake that held the row lifts (ISO). The deferral writes it to
+   * scheduled_sends.retry_after so the row is not picked up, decrypted and
+   * gated again every minute until then (see scheduledRetryAfter).
+   */
+  readonly retryAt: string | null;
+  constructor(message: string, retryAt: string | null = null) {
     super(message);
     this.name = "ScheduledDispatchHeld";
+    this.retryAt = retryAt;
   }
 }
+
 
 /** Outcome of re-running an approved operation, as the execute* handlers report it. */
 type ApprovedDispatchOutcome = { logStatus: "success" | "error"; logErrorCode: string | null };
@@ -38113,6 +38122,10 @@ async function handleScheduledDispatch(
     .select("id, workspace_id, inbox_id, created_by, payload, payload_encrypted, send_at, created_at, error_detail")
     .eq("status", "pending")
     .lte("send_at", now)
+    // A row an outbound brake deferred waits until the brake lifts, so held
+    // rows neither fill the batch nor cost a decrypt and a gate call each
+    // minute (scheduledRetryAfter, migration 20261203140000).
+    .or(`retry_after.is.null,retry_after.lte.${now}`)
     .order("send_at", { ascending: true })
     .limit(MAX_DISPATCH_BATCH);
 
@@ -38645,10 +38658,10 @@ async function handleScheduledDispatch(
         );
         if (brake.kind === "allow") brakeCounted = true;
         if (brake.kind === "refuse") {
-          throw new ScheduledDispatchHeld(brakeRefusalText("scheduled send", brake.code, brake.retryAt));
+          throw new ScheduledDispatchHeld(brakeRefusalText("scheduled send", brake.code, brake.retryAt), brake.retryAt);
         }
         if (brake.kind === "hold") {
-          throw new ScheduledDispatchHeld(scheduledFanoutHoldText(brake.retryAt, FANOUT_LIMIT_HINT));
+          throw new ScheduledDispatchHeld(scheduledFanoutHoldText(brake.retryAt, FANOUT_LIMIT_HINT), brake.retryAt);
         }
       }
 
@@ -38704,6 +38717,7 @@ async function handleScheduledDispatch(
           .update({
             status: "pending",
             error_detail: `${prefix}${detail}`.slice(0, 1000),
+            retry_after: scheduledRetryAfter(err instanceof ScheduledDispatchHeld ? err.retryAt : null, Date.now()),
             updated_at: new Date().toISOString(),
           })
           .eq("id", row.id);

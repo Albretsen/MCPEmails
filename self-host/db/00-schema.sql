@@ -440,6 +440,9 @@ CREATE TABLE IF NOT EXISTS public.scheduled_sends (
 );
 -- Who the send acts as at dispatch time (20261111190000). NULL = the workspace owner.
 ALTER TABLE public.scheduled_sends ADD COLUMN IF NOT EXISTS created_by uuid REFERENCES public.users(id) ON DELETE SET NULL;
+-- When a row an outbound brake deferred may be tried again (20261203140000).
+ALTER TABLE public.scheduled_sends
+  ADD COLUMN IF NOT EXISTS retry_after timestamptz;
 CREATE INDEX IF NOT EXISTS scheduled_sends_pending_idx   ON public.scheduled_sends (send_at ASC) WHERE status = 'pending';
 CREATE INDEX IF NOT EXISTS scheduled_sends_workspace_idx ON public.scheduled_sends (workspace_id, send_at ASC) WHERE status IN ('pending', 'sending');
 CREATE INDEX IF NOT EXISTS scheduled_sends_inbox_idx     ON public.scheduled_sends (inbox_id, created_at DESC);

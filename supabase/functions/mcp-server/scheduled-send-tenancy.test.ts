@@ -129,6 +129,7 @@ function recordingClient(tables: Record<string, Row[]>) {
       is(c: string, v: unknown) { q.is.push([c, v]); return builder; },
       lt(c: string, v: unknown) { lt.push([c, v]); return builder; },
       lte(c: string, v: unknown) { lte.push([c, v]); return builder; },
+      or() { return builder; },
       order() { return builder; },
       limit() { return builder; },
       single() {

@@ -423,6 +423,24 @@ export function scheduledFanoutHoldText(retryAt: string | null, limitHint: strin
     " A new limit applies once the current hold ends.";
 }
 
+/**
+ * scheduled_sends.retry_after for a row an outbound brake deferred: the
+ * brake's retry time when it is a valid future instant, capped at a day out,
+ * else null (due at send_at, as before migration 20261203140000).
+ *
+ * A held row keeps its send_at, so without this the dispatcher's oldest-first
+ * batch filled with the same held rows every minute. On 2026-12-03 ~150 held
+ * rows from one inbox delayed other workspaces' scheduled mail by up to three
+ * hours, and re-gating them each minute used up the worker's CPU, which killed
+ * it mid-row 27 times ("dispatch interrupted").
+ */
+export function scheduledRetryAfter(retryAt: string | null, nowMs: number): string | null {
+  if (!retryAt) return null;
+  const ms = Date.parse(retryAt);
+  if (!Number.isFinite(ms) || ms <= nowMs) return null;
+  return new Date(Math.min(ms, nowMs + 24 * 60 * 60 * 1000)).toISOString();
+}
+
 /** The isError tool result for a brake refusal. */
 export function brakeRefusalResult(
   tool: string,
