@@ -494,6 +494,30 @@
       "othersNote": "Compartidos con personas elegidas. Puedes desconectarlos o añadirte en Miembros.",
       "readOnly": "Puede leer",
       "workspaceInstructionsOptIn": "Seguir las instrucciones de IA del espacio de trabajo"
+    },
+    "settings": {
+      "back": "Todas las bandejas",
+      "tabOverview": "Resumen",
+      "tabSending": "Envío",
+      "tabReview": "Revisión",
+      "tabAccess": "Acceso e IA",
+      "tabAdvanced": "Avanzado",
+      "sendingTitle": "Identidad de envío",
+      "sendingDesc": "El nombre, las direcciones y la firma que ven los destinatarios en los correos enviados desde esta bandeja.",
+      "reviewDesc": "Elige dónde espera un envío preparado a que una persona decida.",
+      "saveReview": "Guardar ajuste de revisión",
+      "reviewSaved": "Ajuste de revisión guardado",
+      "saving": "Guardando…",
+      "cancel": "Cancelar",
+      "unsaved": "Aún no guardado",
+      "accessDesc": "Quién del espacio de trabajo puede usar esta bandeja desde sus apps de IA.",
+      "aiTitle": "Asistente de IA",
+      "aiDesc": "Cómo aparecen los borradores en el chat de IA y qué debe saber tu IA sobre esta bandeja.",
+      "advancedDesc": "Rara vez necesario. Cámbialo solo si las carpetas o la conexión no funcionan como esperas.",
+      "showAdvanced": "Mostrar ajustes avanzados",
+      "dangerDesc": "Al desconectarla, ninguna app de IA podrá usar esta bandeja.",
+      "compatTitle": "Cómo funciona {provider} con MCPEmails",
+      "details": "Detalles"
     }
   },
   "apiKeys": {

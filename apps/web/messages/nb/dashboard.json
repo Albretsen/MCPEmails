@@ -494,6 +494,30 @@
       "othersNote": "Delt med utvalgte personer. Du kan koble dem fra, eller legge deg selv til under Medlemmer.",
       "readOnly": "Kan lese",
       "workspaceInstructionsOptIn": "Følg KI-instruksjonene for arbeidsområdet"
+    },
+    "settings": {
+      "back": "Alle innbokser",
+      "tabOverview": "Oversikt",
+      "tabSending": "Sending",
+      "tabReview": "Gjennomgang",
+      "tabAccess": "Tilgang og KI",
+      "tabAdvanced": "Avansert",
+      "sendingTitle": "Avsenderidentitet",
+      "sendingDesc": "Navnet, adressene og signaturen mottakerne ser på e-post sendt fra denne innboksen.",
+      "reviewDesc": "Velg hvor en forberedt sending venter på en menneskelig avgjørelse.",
+      "saveReview": "Lagre gjennomgangsvalg",
+      "reviewSaved": "Gjennomgangsvalget er lagret",
+      "saving": "Lagrer…",
+      "cancel": "Avbryt",
+      "unsaved": "Ikke lagret ennå",
+      "accessDesc": "Hvem i arbeidsområdet som kan bruke denne innboksen gjennom KI-appene sine.",
+      "aiTitle": "KI-assistent",
+      "aiDesc": "Hvordan utkast vises i KI-samtalen, og hva KI-en din bør vite om denne innboksen.",
+      "advancedDesc": "Sjelden nødvendig. Endre dette bare hvis mapper eller tilkoblingen ikke fungerer som forventet.",
+      "showAdvanced": "Vis avanserte innstillinger",
+      "dangerDesc": "Når du kobler fra, kan ingen KI-app bruke denne innboksen lenger.",
+      "compatTitle": "Slik fungerer {provider} med MCPEmails",
+      "details": "Detaljer"
     }
   },
   "apiKeys": {

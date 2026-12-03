@@ -1065,7 +1065,9 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
    * (so the modal reflects source = 'manual' and the saved values) and shows a
    * success toast. On failure: shows an error toast and re-throws.
    */
-  const onSaveSignature = async (id, patch) => {
+  // `options.successMessage`: the review setting saves through this same PATCH
+  // on its own (inbox settings page), and "Signature saved" would misreport it.
+  const onSaveSignature = async (id, patch, options = {}) => {
     let data = {};
     try {
       const res = await fetch(`/api/inboxes/${id}`, {
@@ -1101,7 +1103,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
           }
         : x
     )));
-    toast({ message: tr('app.signatureSaved'), variant: 'success' });
+    toast({ message: options.successMessage ?? tr('app.signatureSaved'), variant: 'success' });
   };
 
   /**

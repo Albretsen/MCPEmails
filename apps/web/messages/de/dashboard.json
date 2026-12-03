@@ -494,6 +494,30 @@
       "othersNote": "Mit ausgewählten Personen geteilt. Sie können diese trennen oder sich unter Mitglieder selbst hinzufügen.",
       "readOnly": "Kann lesen",
       "workspaceInstructionsOptIn": "KI-Anweisungen des Workspace befolgen"
+    },
+    "settings": {
+      "back": "Alle Postfächer",
+      "tabOverview": "Übersicht",
+      "tabSending": "Senden",
+      "tabReview": "Prüfung",
+      "tabAccess": "Zugriff und KI",
+      "tabAdvanced": "Erweitert",
+      "sendingTitle": "Absenderidentität",
+      "sendingDesc": "Name, Adressen und Signatur, die Empfänger bei E-Mails aus diesem Postfach sehen.",
+      "reviewDesc": "Legen Sie fest, wo ein vorbereiteter Versand auf eine Entscheidung wartet.",
+      "saveReview": "Prüfeinstellung speichern",
+      "reviewSaved": "Prüfeinstellung gespeichert",
+      "saving": "Wird gespeichert…",
+      "cancel": "Abbrechen",
+      "unsaved": "Noch nicht gespeichert",
+      "accessDesc": "Wer im Arbeitsbereich dieses Postfach über seine KI-Apps nutzen kann.",
+      "aiTitle": "KI-Assistent",
+      "aiDesc": "Wie Entwürfe im KI-Chat erscheinen und was Ihre KI über dieses Postfach wissen sollte.",
+      "advancedDesc": "Selten nötig. Ändern Sie dies nur, wenn Ordner oder die Verbindung nicht wie erwartet funktionieren.",
+      "showAdvanced": "Erweiterte Einstellungen anzeigen",
+      "dangerDesc": "Nach dem Trennen kann keine KI-App dieses Postfach mehr nutzen.",
+      "compatTitle": "So funktioniert {provider} mit MCPEmails",
+      "details": "Details"
     }
   },
   "apiKeys": {

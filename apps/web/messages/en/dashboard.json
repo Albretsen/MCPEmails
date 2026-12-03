@@ -494,6 +494,30 @@
       "othersNote": "Shared with chosen people. You can disconnect these, or add yourself on the Members page.",
       "readOnly": "Can read",
       "workspaceInstructionsOptIn": "Follow the workspace AI instructions"
+    },
+    "settings": {
+      "back": "All inboxes",
+      "tabOverview": "Overview",
+      "tabSending": "Sending",
+      "tabReview": "Review",
+      "tabAccess": "Access and AI",
+      "tabAdvanced": "Advanced",
+      "sendingTitle": "Sending identity",
+      "sendingDesc": "The name, addresses and signature people see on email sent from this inbox.",
+      "reviewDesc": "Choose where a prepared send waits for a human decision.",
+      "saveReview": "Save review setting",
+      "reviewSaved": "Review setting saved",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "unsaved": "Not saved yet",
+      "accessDesc": "Who in the workspace can use this mailbox through their AI apps.",
+      "aiTitle": "AI assistant",
+      "aiDesc": "How drafts show up in the AI chat, and what your AI should know about this inbox.",
+      "advancedDesc": "Rarely needed. Change these only if folders or the connection are not working as expected.",
+      "showAdvanced": "Show advanced settings",
+      "dangerDesc": "Disconnecting stops every AI app from using this inbox.",
+      "compatTitle": "How {provider} works with MCPEmails",
+      "details": "Details"
     }
   },
   "apiKeys": {

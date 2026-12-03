@@ -494,6 +494,30 @@
       "othersNote": "Condivise con persone scelte. Puoi scollegarle o aggiungerti in Membri.",
       "readOnly": "Può leggere",
       "workspaceInstructionsOptIn": "Segui le istruzioni IA dell'area di lavoro"
+    },
+    "settings": {
+      "back": "Tutte le caselle",
+      "tabOverview": "Panoramica",
+      "tabSending": "Invio",
+      "tabReview": "Revisione",
+      "tabAccess": "Accesso e IA",
+      "tabAdvanced": "Avanzate",
+      "sendingTitle": "Identità di invio",
+      "sendingDesc": "Il nome, gli indirizzi e la firma che i destinatari vedono nelle email inviate da questa casella.",
+      "reviewDesc": "Scegli dove un invio preparato attende una decisione umana.",
+      "saveReview": "Salva impostazione di revisione",
+      "reviewSaved": "Impostazione di revisione salvata",
+      "saving": "Salvataggio…",
+      "cancel": "Annulla",
+      "unsaved": "Non ancora salvato",
+      "accessDesc": "Chi nello spazio di lavoro può usare questa casella dalle proprie app di IA.",
+      "aiTitle": "Assistente IA",
+      "aiDesc": "Come appaiono le bozze nella chat IA e cosa deve sapere la tua IA su questa casella.",
+      "advancedDesc": "Raramente necessario. Modificalo solo se le cartelle o la connessione non funzionano come previsto.",
+      "showAdvanced": "Mostra impostazioni avanzate",
+      "dangerDesc": "Dopo la disconnessione nessuna app di IA può più usare questa casella.",
+      "compatTitle": "Come funziona {provider} con MCPEmails",
+      "details": "Dettagli"
     }
   },
   "apiKeys": {
