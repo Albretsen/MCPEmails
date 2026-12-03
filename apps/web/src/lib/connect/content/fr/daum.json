@@ -2,6 +2,7 @@
   "_sources": [
     "https://cs.kakao.com/helps_html/1073209983",
     "https://cs.daum.net/faq/service/43/category/9234/detail/24081",
+    "https://cs.daum.net/faq/service/43/category/9234/detail/31143",
     "https://cs.daum.net/faq/43/9234.html",
     "https://hanmail-notice.daum.net/list/907?index=1"
   ],
@@ -41,7 +42,7 @@
     },
     {
       "h": "Générez un mot de passe d'application dans votre compte Kakao",
-      "p": "Allez sur accounts.kakao.com et ouvrez 계정 보안 (sécurité du compte), puis 2단계 인증 (validation en deux étapes), puis 앱 비밀번호 (mot de passe d'application). Le même écran est accessible dans KakaoTalk sous 설정, 카카오계정, 2단계 인증, 앱 비밀번호. La validation en deux étapes doit être activée avant de pouvoir créer un mot de passe d'application. Générez-en un, puis dans MCPEmails choisissez IMAP / SMTP, saisissez votre adresse Daum ou Hanmail complète et collez le mot de passe d'application plutôt que votre mot de passe Kakao."
+      "p": "Allez sur accounts.kakao.com et ouvrez 계정 보안 (sécurité du compte), puis 2단계 인증 (validation en deux étapes), puis 앱 비밀번호 (mot de passe d'application). Le même écran est accessible dans KakaoTalk sous 설정, 카카오계정, 2단계 인증, 앱 비밀번호. La validation en deux étapes doit être activée avant de pouvoir créer un mot de passe d'application. Générez-en un, puis dans MCPEmails choisissez IMAP / SMTP, saisissez votre adresse Daum ou Hanmail complète et collez le mot de passe d'application plutôt que votre mot de passe Kakao. Depuis la scission du service Daum le 1er décembre 2025, l'aide de Kakao indique que le réglage du mot de passe d'application de Daum Mail se trouve dans la gestion des membres Daum (다음 회원 관리) : regardez là si l'option n'apparaît pas dans votre compte Kakao."
     },
     {
       "h": "Collez l'URL MCP dans votre client IA",
@@ -51,7 +52,7 @@
   "gotchas": [
     {
       "h": "L'identifiant est passé chez Kakao, et les réglages de Daum n'en parlent jamais",
-      "p": "La page des réglages IMAP de Daum Mail vous donne le serveur, le port et la façon d'activer le protocole. Ce n'est pas là que se trouve le mot de passe. Depuis que les comptes Daum sont devenus des comptes Kakao, le mot de passe d'application se crée sur accounts.kakao.com sous 계정 보안, et seule l'aide de Kakao le dit. Beaucoup activent IMAP dans Daum, essaient leur mot de passe Kakao, se font refuser et retournent sur la page des réglages Daum chercher une erreur qui n'existe pas. Si vous cherchez un écran de mot de passe d'application Daum, vous êtes sur le mauvais site."
+      "p": "La page des réglages IMAP de Daum Mail vous donne le serveur, le port et la façon d'activer le protocole. Ce n'est pas là que se trouve le mot de passe. Depuis que les comptes Daum sont devenus des comptes Kakao, le mot de passe d'application se crée sur accounts.kakao.com sous 계정 보안, et seule l'aide de Kakao le dit. Beaucoup activent IMAP dans Daum, essaient leur mot de passe Kakao, se font refuser et retournent sur la page des réglages Daum chercher une erreur qui n'existe pas. Un point a changé depuis : depuis la scission du service Daum le 1er décembre 2025, l'aide de Kakao renvoie les utilisateurs de Daum Mail vers la gestion des membres Daum (다음 회원 관리) pour le réglage du mot de passe d'application."
     },
     {
       "h": "La validation en deux étapes est obligatoire depuis le 2 janvier 2025, pas facultative",
@@ -86,7 +87,7 @@
     },
     {
       "q": "Où créer le mot de passe d'application Daum ?",
-      "a": "Pas dans Daum. Connectez-vous sur accounts.kakao.com, ouvrez 계정 보안, puis 2단계 인증, puis 앱 비밀번호. Dans KakaoTalk, le chemin est 설정, 카카오계정, 2단계 인증, 앱 비밀번호. La validation en deux étapes doit déjà être activée, sinon l'option de mot de passe d'application n'apparaît pas. Copiez le mot de passe généré dans le champ mot de passe du client."
+      "a": "L'aide de Daum donne le chemin du compte Kakao. Connectez-vous sur accounts.kakao.com, ouvrez 계정 보안, puis 2단계 인증, puis 앱 비밀번호. Dans KakaoTalk, le chemin est 설정, 카카오계정, 2단계 인증, 앱 비밀번호. La validation en deux étapes doit déjà être activée, sinon l'option de mot de passe d'application n'apparaît pas. Copiez le mot de passe généré dans le champ mot de passe du client. Depuis la scission du service Daum le 1er décembre 2025, l'aide de Kakao indique de vérifier le réglage du mot de passe d'application de Daum Mail dans la gestion des membres Daum (다음 회원 관리)."
     },
     {
       "q": "Les adresses hanmail.net utilisent-elles les mêmes réglages ?",

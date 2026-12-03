@@ -358,7 +358,7 @@
     "yandexLoginHint": "特殊なアカウント構成向けの、任意の手動上書きです。",
     "imapSecurityLabel": "IMAPのセキュリティ",
     "smtpSecurityLabel": "SMTPのセキュリティ",
-    "securityTls": "Implicit TLS",
+    "securityTls": "暗黙的 TLS",
     "securityStarttls": "STARTTLS",
     "securityPortNote": "変更すると、対応する標準ポートが設定されます。",
     "appPasswordHint": "通常の{provider}のパスワードではありません。保存前に暗号化されます。",
@@ -525,8 +525,8 @@
         "title": "Microsoftのページでキャンセルされました",
         "body": "何も接続されていません。Outlookの受信トレイを接続するには、Microsoftの同意画面が表示されたら同意してください。",
         "tryAgain": "もう一度試す",
-        "adminBody": "Using a work or school account? If Microsoft said you need admin approval, your IT admin has to approve MCPEmails once. Send them the approval link.",
-        "adminAction": "Get the link for IT"
+        "adminBody": "職場または学校のアカウントをお使いですか？Microsoftから管理者の承認が必要と表示された場合は、IT管理者がMCPEmailsを1回承認する必要があります。承認用リンクを管理者に送ってください。",
+        "adminAction": "IT管理者用のリンクを取得"
       },
       "done": {
         "title": "受信トレイを接続しました",
@@ -570,28 +570,28 @@
     "businessSeatFeatureCompany": "全社共有のメールボックス10件込み、追加は1件につき月$3",
     "businessSeatFeatureRules": "送信メールの宛先ルール",
     "errorYahooJapanShort": "Yahoo!メール（Yahoo! JAPAN）はYahoo Mailとは別のサービスで、アプリ パスワードはありません。戻って IMAP / SMTP を選んでください。",
-    "errorMicrosoft365HostShort": "Microsoft 365 mailboxes do not accept a password here. Use Sign in with Microsoft.",
-    "microsoft365Notice": "This address uses Microsoft 365, which does not accept passwords from mail apps. Connect it with Sign in with Microsoft.",
+    "errorMicrosoft365HostShort": "Microsoft 365のメールボックスは、ここではパスワードを受け付けません。Microsoftでログインを使ってください。",
+    "microsoft365Notice": "このアドレスはMicrosoft 365を使っています。Microsoft 365はメールアプリからのパスワードを受け付けません。Microsoftでログインで接続してください。",
     "mxHint": {
-      "gateway": "Mail for this domain passes through a security gateway ({provider}) that hides the real mail server. Ask your IT team for the IMAP and SMTP server names. If your company uses Microsoft 365, use Sign in with Microsoft instead.",
-      "whereSiteground": "{provider} hosts this domain's mail. Copy the server name from Site Tools: Email, Accounts, Mail Configuration. Use the mailbox password.",
-      "whereKrystal": "{provider} hosts this domain's mail. The server is mail.yourdomain, or the server name shown in cPanel. Use the mailbox password."
+      "gateway": "このドメインのメールはセキュリティゲートウェイ（{provider}）を経由しているため、実際のメールサーバーが見えません。IMAPとSMTPのサーバー名をIT部門に確認してください。会社でMicrosoft 365を使っている場合は、Microsoftでログインを使ってください。",
+      "whereSiteground": "このドメインのメールは{provider}でホストされています。Site Tools の Email、Accounts、Mail Configuration からサーバー名をコピーしてください。パスワードはメールボックスのパスワードを使います。",
+      "whereKrystal": "このドメインのメールは{provider}でホストされています。サーバーは mail.yourdomain、または cPanel に表示されるサーバー名です。パスワードはメールボックスのパスワードを使います。"
     },
     "step0": {
-      "title": "Before you connect",
-      "openSettings": "Open {provider} settings",
-      "twoStep": "Turn on 2-step verification for your {provider} account.",
-      "imap": "In your {provider} mail settings, turn on IMAP access for mail apps.",
-      "appPassword": "Create an app password and paste it below. Your normal {provider} password will not work.",
-      "appPasswordIfTwoStep": "Use your {provider} password. If 2-step verification is on, create an app password and use that instead.",
-      "code": "Paste the authorization code {provider} shows you. Your login password will not work.",
-      "mailboxPassword": "Use the password of this email address, set under Email in your {provider} account. It is not the password you sign in to {provider} with.",
-      "tOnline": "Use the separate password for email programs from the Telekom E-Mail Center. Your Telekom login password will not work.",
-      "virginMedia": "Create an app password in the My Virgin Media app (Account details, then Virgin Media Mail) and paste it below. Your normal password will not work.",
-      "accountPassword": "Then use your normal {provider} password.",
-      "domeneshopUsername": "Use your Domeneshop mailbox username (like name1), not your email address. Enter it in Username under Advanced settings.",
-      "attKey": "Create a secure mail key in your AT&T profile (Settings, then Add secure mail key) and paste it below. Your AT&T password will not work.",
-      "yahooHosted": "Mail for this address runs on Yahoo's servers. If your password is refused, create an app password or mail key in your email account's security settings and use that."
+      "title": "接続する前に",
+      "openSettings": "{provider}の設定を開く",
+      "twoStep": "{provider}アカウントで2要素認証をオンにしてください。",
+      "imap": "{provider}のメール設定で、メールアプリ用のIMAPアクセスをオンにしてください。",
+      "appPassword": "アプリ パスワードを作成して、下に貼り付けてください。通常の{provider}のパスワードは使えません。",
+      "appPasswordIfTwoStep": "{provider}のパスワードを使ってください。2要素認証がオンの場合は、アプリ パスワードを作成してそちらを使ってください。",
+      "code": "{provider}に表示される認証コードを貼り付けてください。ログイン用のパスワードは使えません。",
+      "mailboxPassword": "{provider}アカウントの Email で設定した、このメールアドレスのパスワードを使ってください。{provider}へのログインに使うパスワードではありません。",
+      "tOnline": "Telekom E-Mail Center で設定する、メールソフト用の専用パスワードを使ってください。Telekomのログインパスワードは使えません。",
+      "virginMedia": "My Virgin Media アプリ（Account details、次に Virgin Media Mail）でアプリ パスワードを作成して、下に貼り付けてください。通常のパスワードは使えません。",
+      "accountPassword": "そのあと、通常の{provider}のパスワードを使ってください。",
+      "domeneshopUsername": "メールアドレスではなく、Domeneshopのメールボックスのユーザー名（例: name1）を使ってください。「詳細設定」のユーザー名に入力します。",
+      "attKey": "AT&Tのプロフィール（Settings、次に Add secure mail key）で secure mail key を作成して、下に貼り付けてください。AT&Tのパスワードは使えません。",
+      "yahooHosted": "このアドレスのメールはYahooのサーバーで運用されています。パスワードが拒否された場合は、メールアカウントのセキュリティ設定でアプリ パスワードまたは mail key を作成して、そちらを使ってください。"
     }
   },
   "commandPalette": {

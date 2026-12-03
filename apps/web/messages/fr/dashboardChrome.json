@@ -525,8 +525,8 @@
         "title": "Vous avez annulé sur la page de Microsoft",
         "body": "Rien n’a été connecté. Pour connecter votre boîte Outlook, acceptez l’écran de consentement quand Microsoft l’affiche.",
         "tryAgain": "Réessayer",
-        "adminBody": "Using a work or school account? If Microsoft said you need admin approval, your IT admin has to approve MCPEmails once. Send them the approval link.",
-        "adminAction": "Get the link for IT"
+        "adminBody": "Vous utilisez un compte professionnel ou scolaire ? Si Microsoft a indiqué qu'une approbation de l'administrateur est nécessaire, votre administrateur informatique doit approuver MCPEmails une fois. Envoyez-lui le lien d'approbation.",
+        "adminAction": "Obtenir le lien pour l'informatique"
       },
       "done": {
         "title": "Boîte connectée",
@@ -570,28 +570,28 @@
     "businessSeatFeatureCompany": "10 boîtes partagées avec toute l'entreprise incluses, 3 $ par mois pour chaque boîte en plus",
     "businessSeatFeatureRules": "Règles de destinataires pour le courrier sortant",
     "errorYahooJapanShort": "La messagerie Yahoo! JAPAN est un service distinct de Yahoo Mail, sans mots de passe d'application. Revenez en arrière et choisissez IMAP / SMTP.",
-    "errorMicrosoft365HostShort": "Microsoft 365 mailboxes do not accept a password here. Use Sign in with Microsoft.",
-    "microsoft365Notice": "This address uses Microsoft 365, which does not accept passwords from mail apps. Connect it with Sign in with Microsoft.",
+    "errorMicrosoft365HostShort": "Les boîtes Microsoft 365 n'acceptent pas de mot de passe ici. Utilisez Se connecter avec Microsoft.",
+    "microsoft365Notice": "Cette adresse utilise Microsoft 365, qui n'accepte pas les mots de passe des applications de messagerie. Connectez-la avec Se connecter avec Microsoft.",
     "mxHint": {
-      "gateway": "Mail for this domain passes through a security gateway ({provider}) that hides the real mail server. Ask your IT team for the IMAP and SMTP server names. If your company uses Microsoft 365, use Sign in with Microsoft instead.",
-      "whereSiteground": "{provider} hosts this domain's mail. Copy the server name from Site Tools: Email, Accounts, Mail Configuration. Use the mailbox password.",
-      "whereKrystal": "{provider} hosts this domain's mail. The server is mail.yourdomain, or the server name shown in cPanel. Use the mailbox password."
+      "gateway": "Le courrier de ce domaine passe par une passerelle de sécurité ({provider}) qui masque le véritable serveur de messagerie. Demandez à votre équipe informatique les noms des serveurs IMAP et SMTP. Si votre entreprise utilise Microsoft 365, utilisez plutôt Se connecter avec Microsoft.",
+      "whereSiteground": "{provider} héberge le courrier de ce domaine. Copiez le nom du serveur depuis Site Tools : Email, Accounts, Mail Configuration. Utilisez le mot de passe de la boîte mail.",
+      "whereKrystal": "{provider} héberge le courrier de ce domaine. Le serveur est mail.yourdomain, ou le nom de serveur affiché dans cPanel. Utilisez le mot de passe de la boîte mail."
     },
     "step0": {
-      "title": "Before you connect",
-      "openSettings": "Open {provider} settings",
-      "twoStep": "Turn on 2-step verification for your {provider} account.",
-      "imap": "In your {provider} mail settings, turn on IMAP access for mail apps.",
-      "appPassword": "Create an app password and paste it below. Your normal {provider} password will not work.",
-      "appPasswordIfTwoStep": "Use your {provider} password. If 2-step verification is on, create an app password and use that instead.",
-      "code": "Paste the authorization code {provider} shows you. Your login password will not work.",
-      "mailboxPassword": "Use the password of this email address, set under Email in your {provider} account. It is not the password you sign in to {provider} with.",
-      "tOnline": "Use the separate password for email programs from the Telekom E-Mail Center. Your Telekom login password will not work.",
-      "virginMedia": "Create an app password in the My Virgin Media app (Account details, then Virgin Media Mail) and paste it below. Your normal password will not work.",
-      "accountPassword": "Then use your normal {provider} password.",
-      "domeneshopUsername": "Use your Domeneshop mailbox username (like name1), not your email address. Enter it in Username under Advanced settings.",
-      "attKey": "Create a secure mail key in your AT&T profile (Settings, then Add secure mail key) and paste it below. Your AT&T password will not work.",
-      "yahooHosted": "Mail for this address runs on Yahoo's servers. If your password is refused, create an app password or mail key in your email account's security settings and use that."
+      "title": "Avant de connecter",
+      "openSettings": "Ouvrir les réglages {provider}",
+      "twoStep": "Activez la validation en deux étapes sur votre compte {provider}.",
+      "imap": "Dans les réglages de messagerie {provider}, activez l'accès IMAP pour les applications de messagerie.",
+      "appPassword": "Créez un mot de passe d'application et collez-le ci-dessous. Votre mot de passe {provider} habituel ne fonctionnera pas.",
+      "appPasswordIfTwoStep": "Utilisez votre mot de passe {provider}. Si la validation en deux étapes est activée, créez un mot de passe d'application et utilisez-le à la place.",
+      "code": "Collez le code d'autorisation que {provider} vous affiche. Votre mot de passe de connexion ne fonctionnera pas.",
+      "mailboxPassword": "Utilisez le mot de passe de cette adresse e-mail, défini sous Email dans votre compte {provider}. Ce n'est pas le mot de passe avec lequel vous vous connectez à {provider}.",
+      "tOnline": "Utilisez le mot de passe distinct pour les logiciels de messagerie, créé dans le Telekom E-Mail Center. Votre mot de passe de connexion Telekom ne fonctionnera pas.",
+      "virginMedia": "Créez un mot de passe d'application dans l'application My Virgin Media (Account details, puis Virgin Media Mail) et collez-le ci-dessous. Votre mot de passe habituel ne fonctionnera pas.",
+      "accountPassword": "Utilisez ensuite votre mot de passe {provider} habituel.",
+      "domeneshopUsername": "Utilisez le nom d'utilisateur de votre boîte Domeneshop (par exemple name1), pas votre adresse e-mail. Saisissez-le dans Nom d'utilisateur, sous Paramètres avancés.",
+      "attKey": "Créez une secure mail key dans votre profil AT&T (Settings, puis Add secure mail key) et collez-la ci-dessous. Votre mot de passe AT&T ne fonctionnera pas.",
+      "yahooHosted": "Le courrier de cette adresse est géré par les serveurs de Yahoo. Si votre mot de passe est refusé, créez un mot de passe d'application ou une mail key dans les réglages de sécurité de votre compte e-mail et utilisez-le."
     }
   },
   "commandPalette": {

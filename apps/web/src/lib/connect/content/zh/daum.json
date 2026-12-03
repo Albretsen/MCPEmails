@@ -2,6 +2,7 @@
   "_sources": [
     "https://cs.kakao.com/helps_html/1073209983",
     "https://cs.daum.net/faq/service/43/category/9234/detail/24081",
+    "https://cs.daum.net/faq/service/43/category/9234/detail/31143",
     "https://cs.daum.net/faq/43/9234.html",
     "https://hanmail-notice.daum.net/list/907?index=1"
   ],
@@ -41,7 +42,7 @@
     },
     {
       "h": "在 Kakao 账户中生成应用专用密码",
-      "p": "前往 accounts.kakao.com，依次打开 계정 보안（账户安全）、2단계 인증（两步验证）、앱 비밀번호（应用专用密码）。在 KakaoTalk 中也可以通过 설정、카카오계정、2단계 인증、앱 비밀번호 进入同一页面。必须先开启两步验证，才能创建应用专用密码。生成一个密码，然后在 MCPEmails 中选择 IMAP / SMTP，输入完整的 Daum 或 Hanmail 地址，并粘贴应用专用密码，而不是你的 Kakao 密码。"
+      "p": "前往 accounts.kakao.com，依次打开 계정 보안（账户安全）、2단계 인증（两步验证）、앱 비밀번호（应用专用密码）。在 KakaoTalk 中也可以通过 설정、카카오계정、2단계 인증、앱 비밀번호 进入同一页面。必须先开启两步验证，才能创建应用专用密码。生成一个密码，然后在 MCPEmails 中选择 IMAP / SMTP，输入完整的 Daum 或 Hanmail 地址，并粘贴应用专用密码，而不是你的 Kakao 密码。自 2025 年 12 月 1 日 Daum 服务分拆后，Kakao 的帮助文档说明 Daum Mail 的应用专用密码设置需在 Daum 会员管理（다음 회원 관리）中查看；如果在 Kakao 账户中找不到该选项，请到那里查看。"
     },
     {
       "h": "将 MCP URL 粘贴到你的 AI 客户端",
@@ -51,7 +52,7 @@
   "gotchas": [
     {
       "h": "凭据已移到 Kakao，而 Daum 自己的设置页对此只字未提",
-      "p": "Daum Mail 的 IMAP 设置页告诉你服务器、端口以及如何开启协议，但密码并不从那里来。自从 Daum 账户变成 Kakao 账户后，应用专用密码要在 accounts.kakao.com 的 계정 보안 下创建，而只有 Kakao 的帮助文档提到这一点。人们在 Daum 中启用 IMAP，试了 Kakao 密码，被拒绝后又回到 Daum 设置页去找一个根本不存在的错误。如果你正在寻找 Daum 的应用专用密码页面，那你就找错网站了。"
+      "p": "Daum Mail 的 IMAP 设置页告诉你服务器、端口以及如何开启协议，但密码并不从那里来。自从 Daum 账户变成 Kakao 账户后，应用专用密码要在 accounts.kakao.com 的 계정 보안 下创建，而只有 Kakao 的帮助文档提到这一点。人们在 Daum 中启用 IMAP，试了 Kakao 密码，被拒绝后又回到 Daum 设置页去找一个根本不存在的错误。此后有一点变化：自 2025 年 12 月 1 日 Daum 服务分拆后，Kakao 的帮助文档让 Daum Mail 用户到 Daum 会员管理（다음 회원 관리）中查看应用专用密码设置。"
     },
     {
       "h": "自 2025 年 1 月 2 日起，两步验证是强制的，而非可选",
@@ -86,7 +87,7 @@
     },
     {
       "q": "在哪里创建 Daum 应用专用密码？",
-      "a": "不在 Daum。登录 accounts.kakao.com，依次打开 계정 보안、2단계 인증、앱 비밀번호。在 KakaoTalk 中的路径是 설정、카카오계정、2단계 인증、앱 비밀번호。必须先开启两步验证，否则不会出现应用专用密码选项。把生成的密码复制到客户端的密码字段中。"
+      "a": "Daum 的帮助文档给出的是 Kakao 账户中的路径。登录 accounts.kakao.com，依次打开 계정 보안、2단계 인증、앱 비밀번호。在 KakaoTalk 中的路径是 설정、카카오계정、2단계 인증、앱 비밀번호。必须先开启两步验证，否则不会出现应用专用密码选项。把生成的密码复制到客户端的密码字段中。自 2025 年 12 月 1 日 Daum 服务分拆后，Kakao 的帮助文档说明 Daum Mail 的应用专用密码设置需在 Daum 会员管理（다음 회원 관리）中查看。"
     },
     {
       "q": "hanmail.net 地址使用相同的设置吗？",
