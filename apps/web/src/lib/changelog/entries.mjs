@@ -50,6 +50,13 @@ export const ENTRIES = [
       "Zoho Mail accounts can now connect with Sign in with Zoho instead of an app password, in every Zoho region. Reading, sending and replies in the same thread all work, on Zoho Mail plans that include IMAP.",
   },
   {
+    date: '2026-12-03',
+    kind: 'improved',
+    title: 'Easier to find your way around Settings',
+    body:
+      "Settings now has a section list on the left that jumps to Profile, Language, Billing, Workspace and more, and the whole page scrolls as one. A new API key is shown in full with a Copy button, and copying it is all it takes to finish.",
+  },
+  {
     date: '2026-12-02',
     kind: 'added',
     title: 'MCPEmails in Korean',

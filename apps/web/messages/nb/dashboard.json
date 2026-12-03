@@ -546,13 +546,13 @@
       "title": "Kopier API-nøkkelen din",
       "sub": "Dette er eneste gang nøkkelen din vises. Kopier den nå.",
       "createdJustNow": "· opprettet akkurat nå",
+      "keyLabel": "API-nøkkel",
       "urlLabel": "MCP-klientkonfigurasjon (bruker en Authorization-header)",
       "nextTitle": "Neste: koble den til i Claude",
       "nextStep1": "I claude.ai eller Claude Desktop åpner du Customize → Connectors, klikker «+ Add» og så «Add custom connector».",
       "nextStep2": "Lim inn URL-en over. OAuth-klienter kobler til med ett klikk.",
       "nextStep3": "Spør deretter Claude:",
       "nextGuide": "Trinn-for-trinn-guide",
-      "warning": "Lagre denne nøkkelen et trygt sted. Den kan ikke vises igjen. Hvis du mister den, opphev denne nøkkelen og opprett en ny.",
       "acknowledge": "Jeg har kopiert API-nøkkelen min og forstår at den ikke kan vises igjen.",
       "done": "Ferdig"
     },
@@ -838,6 +838,14 @@
         "load": "Kunne ikke laste innstillingene.",
         "save": "Kunne ikke lagre. Prøv igjen."
       }
+    },
+    "nav": {
+      "label": "Innstillingsseksjoner",
+      "profile": "Profil",
+      "signIn": "Innlogging",
+      "language": "Språk",
+      "billing": "Abonnement",
+      "internal": "Internt"
     }
   },
   "billing": {

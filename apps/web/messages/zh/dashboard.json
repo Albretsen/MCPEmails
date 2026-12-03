@@ -444,7 +444,6 @@
       "nextStep2": "粘贴上面的 URL。OAuth 客户端一键连接。",
       "nextStep3": "然后直接问 Claude：",
       "nextGuide": "分步指南",
-      "warning": "请将此密钥妥善保存。它无法再次显示。如果丢失，请撤销此密钥并创建一个新的。",
       "acknowledge": "我已复制我的 API 密钥，并了解它无法再次显示。",
       "done": "完成"
     },
