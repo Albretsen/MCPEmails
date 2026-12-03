@@ -19,7 +19,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createElement } from 'react';
+import { createElement, useState } from 'react';
 import { installDom, mount, flush, waitFor } from '../../scripts/test-dom.mjs';
 
 installDom();
@@ -31,6 +31,7 @@ const {
   InvitePanel, ReferralTile, ReferralCodeEntry, BillingReferralCredit, BillingReferralCode, OverviewReferral,
   referralTileEligible, TILE_DISMISSED_KEY,
 } = await import('./InvitePanel.jsx');
+const { DashboardDataProvider } = await import('./data/dashboardData.jsx');
 const en = (await import('../../messages/en/dashboard.json', { with: { type: 'json' } })).default;
 const R = en.referral;
 
@@ -52,7 +53,7 @@ function summary(overrides = {}) {
 }
 
 /** Stubs fetch for the two referral endpoints; records every call. */
-function stubFetch(t, { get = summary(), postStatus = 200, postThrows = false } = {}) {
+function stubFetch(t, { get = summary(), postStatus = 200, postThrows = false, control = {} } = {}) {
   const requests = [];
   const previous = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
@@ -62,7 +63,8 @@ function stubFetch(t, { get = summary(), postStatus = 200, postThrows = false } 
     const json = (status, payload) => ({ ok: status < 400, status, json: async () => payload });
     if (String(url) === '/api/analytics/referral') return json(204, null);
     if (String(url) !== '/api/referrals') return json(404, {});
-    if (method === 'GET') return json(200, get);
+    if (method === 'GET' && control.pending) return new Promise(() => {});
+    if (method === 'GET') return json(200, control.get ?? get);
     if (postThrows) throw new TypeError('network down');
     return json(postStatus, postStatus === 200 ? { ok: true } : { error: 'refused' });
   };
@@ -82,7 +84,8 @@ function stubClipboard(t) {
 }
 
 async function render(t, element) {
-  const view = await mount(createElement(AppLocaleProvider, null, element));
+  const view = await mount(createElement(AppLocaleProvider, null,
+    createElement(DashboardDataProvider, { workspaceId: 'ws-0001' }, element)));
   t.after(() => view.unmount());
   return view;
 }
@@ -295,4 +298,47 @@ test('Billing credit line: a EUR credit reads in EUR', async (t) => {
   const view = await render(t, createElement(BillingReferralCredit));
   await waitFor(() => view.container.querySelector('[data-billing-referral-credit]'), { message: 'credit line' });
   assert.ok(view.container.textContent.includes('€9.00'), view.container.textContent);
+});
+
+test('coming back to the Invite page shows the last summary at once while it refreshes', async (t) => {
+  const control = {};
+  const requests = stubFetch(t, { control });
+  const host = {};
+  function Host() {
+    const [shown, setShown] = useState(true);
+    host.show = setShown;
+    return shown ? createElement(InvitePanel) : null;
+  }
+  const view = await render(t, createElement(Host));
+  await waitFor(() => view.container.querySelector('[data-referral-link]'), { message: 'summary loaded' });
+  await flush(() => host.show(false));
+  // Past the cache's two-second dedupe window, so coming back really refetches.
+  await new Promise((resolve) => { setTimeout(resolve, 2_100); });
+  control.pending = true;
+  const before = requests.filter((r) => r.method === 'GET' && r.url === '/api/referrals').length;
+  await flush(() => host.show(true));
+  assert.equal(view.container.querySelector('[data-referral-link]')?.textContent, LINK, 'the cached link shows without waiting');
+  assert.equal(view.container.textContent.includes(R.loading), false, 'no loading line over cached data');
+  await waitFor(() => requests.filter((r) => r.method === 'GET' && r.url === '/api/referrals').length > before, { message: 'it refetches' });
+});
+
+test('Billing code link: the confirmation stays after the refresh turns canEnterCode off', async (t) => {
+  const control = {};
+  const requests = stubFetch(t, { get: summary({ canEnterCode: true }), control });
+  const view = await render(t, createElement(BillingReferralCode));
+  await waitFor(() => view.container.querySelector('[data-billing-referral-code]'), { message: 'link shown' });
+  await flush(async () => { view.container.querySelector('[data-billing-referral-code]').click(); });
+  // The server's answer after a code is applied.
+  control.get = summary({ canEnterCode: false });
+  const input = view.container.querySelector('[data-referral-code-entry] input');
+  await flush(async () => {
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    setter.call(input, 'abcd2345');
+    input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  await flush(async () => { view.container.querySelector('button[type="submit"]').click(); });
+  await waitFor(() => view.container.textContent.includes(R.codeEntryApplied), { message: 'applied' });
+  await waitFor(() => requests.filter((r) => r.method === 'GET' && r.url === '/api/referrals').length >= 2, { message: 'summary refreshed after apply' });
+  await flush();
+  assert.ok(view.container.textContent.includes(R.codeEntryApplied), 'confirmation still shown');
 });

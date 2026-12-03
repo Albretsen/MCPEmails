@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Icon, Btn } from '../Primitives';
+import { useDashboardData } from './data/dashboardData';
 import { firstWeekChecklist, TARGET_ACTIVE_DAYS } from '@/lib/onboarding/first-week-checklist';
 
 /**
@@ -17,7 +18,11 @@ import { firstWeekChecklist, TARGET_ACTIVE_DAYS } from '@/lib/onboarding/first-w
  * on every device.
  *
  * Renders nothing while loading, on any error, for anyone but the owner, and
- * once every required item is done.
+ * once every required item is done. Most owners are not eligible, so a
+ * placeholder would only flash and vanish: the first visit shows nothing until
+ * the counts arrive. The counts go through the dashboard cache as 'live' (they
+ * move as the owner's AI client works), so a return to the Overview shows the
+ * last card at once and refreshes it.
  *
  * Props:
  *   inboxes            live inbox array (for the count and the Reconnect target)
@@ -79,24 +84,12 @@ function PromptRow({ text, t }) {
 export function FirstWeekChecklist({ inboxes = [], maxInboxes = null, userRole, onReconnect, onGoToInboxes, onGoToAutomations, onConnect }) {
   const t = useTranslations('dashboard');
   const isOwner = userRole === 'owner';
-  const [counts, setCounts] = useState(null);
+  // Owners only: no request at all for anyone else. A failed read shows no
+  // card (the card is optional); a failed refresh keeps the last one.
+  const firstWeek = useDashboardData(isOwner ? '/api/onboarding/first-week' : null, { tier: 'live' });
+  const body = firstWeek.data;
+  const counts = body?.eligible === true && body.counts ? body.counts : null;
   const [dismissed, setDismissed] = useState(false);
-
-  useEffect(() => {
-    if (!isOwner) return undefined;
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch('/api/onboarding/first-week', { cache: 'no-store' });
-        if (!res.ok) return;
-        const body = await res.json();
-        if (!cancelled && body?.eligible === true && body.counts) setCounts(body.counts);
-      } catch {
-        /* the card is optional: no data, no card */
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [isOwner]);
 
   const state = firstWeekChecklist({
     counts: dismissed ? null : counts,
@@ -109,6 +102,9 @@ export function FirstWeekChecklist({ inboxes = [], maxInboxes = null, userRole, 
 
   const dismiss = () => {
     setDismissed(true);
+    // Write through: the route answers { eligible: false } once dismissed, so
+    // coming back to the Overview never shows the card again.
+    firstWeek.mutate({ eligible: false }, { revalidate: false });
     fetch('/api/onboarding/first-week', { method: 'POST' }).catch(() => {});
   };
 
@@ -163,8 +159,9 @@ export function FirstWeekChecklist({ inboxes = [], maxInboxes = null, userRole, 
                     <div style={titleStyle(false)}>{t('firstWeek.attentionTitle')}</div>
                     <div style={descStyle}>{t('firstWeek.attentionDesc')}</div>
                   </div>
+                  {/* Which inbox needs it is live data: wait for this visit's copy. */}
                   <div style={{ flexShrink: 0 }}>
-                    <Btn variant="primary" size="sm" icon="refresh" onClick={() => reconnect(item.inboxId)}>{t('firstWeek.reconnect')}</Btn>
+                    <Btn variant="primary" size="sm" icon="refresh" onClick={() => reconnect(item.inboxId)} disabled={!firstWeek.isFresh}>{t('firstWeek.reconnect')}</Btn>
                   </div>
                 </div>
               </div>

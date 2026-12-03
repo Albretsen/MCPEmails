@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Btn, Icon } from '../Primitives';
 import { useToast } from './Toast';
+import { useDashboardData } from './data/dashboardData';
 import {
   MAX_FANOUT_RECIPIENT_LIMIT,
   MIN_FANOUT_RECIPIENT_LIMIT,
@@ -21,6 +22,11 @@ function recipientLabel(item) {
 
 function requestErrorMessage(error, fallback = 'Could not load approvals.') {
   return error instanceof Error && error.message ? error.message : fallback;
+}
+
+/** The server's own words for a failed cached GET (DashboardFetchError.body). */
+function loadErrorMessage(error, fallback) {
+  return typeof error?.body?.error === 'string' && error.body.error ? error.body.error : fallback;
 }
 
 /** The approval windows a workspace can pick, in hours. Mirrors src/lib/approvals/window.ts. */
@@ -42,10 +48,16 @@ class ChangedError extends Error {}
 export function ApprovalsPanel({ userRole }) {
   const t = useTranslations('dashboard');
   const { toast } = useToast();
-  const [items, setItems] = useState([]);
-  const [decided, setDecided] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  // The queue is live: held sends arrive, expire and get decided by others
+  // (the review card, the review link, a colleague). The cached copy shows at
+  // once; its buttons wait for this visit's refresh (`isFresh`).
+  const queue = useDashboardData('/api/approvals', { tier: 'live' });
+  const items = Array.isArray(queue.data?.approvals) ? queue.data.approvals : [];
+  const decided = Array.isArray(queue.data?.decided) ? queue.data.decided : [];
+  const loading = queue.isLoading;
+  const loadError = queue.error ? loadErrorMessage(queue.error, 'Could not load approvals.') : '';
+  const [actionError, setActionError] = useState('');
+  const error = actionError || loadError;
   const [decisionItem, setDecisionItem] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   // The role rule; each row also carries `can_decide` from the API, which adds
@@ -53,29 +65,12 @@ export function ApprovalsPanel({ userRole }) {
   const canDecide = userRole === 'owner' || userRole === 'admin';
   const rowCanDecide = (item) => (typeof item.can_decide === 'boolean' ? item.can_decide : canDecide);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const response = await fetch('/api/approvals', { cache: 'no-store' });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error || 'Could not load approvals.');
-      const pending = Array.isArray(payload.approvals) ? payload.approvals : [];
-      setItems(pending);
-      setDecided(Array.isArray(payload.decided) ? payload.decided : []);
-      setError('');
-      return pending;
-    } catch (loadError) {
-      setError(requestErrorMessage(loadError));
-      return null;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => { void load(); }, 0);
-    return () => window.clearTimeout(timer);
-  }, [load]);
+  /** Refetch the queue; resolves to the pending rows (or null without a copy). */
+  const reload = async () => {
+    setActionError('');
+    const fresh = await queue.mutate();
+    return Array.isArray(fresh?.approvals) ? fresh.approvals : null;
+  };
 
   const decide = async (details) => {
     if (!decisionItem || submitting) return;
@@ -95,10 +90,16 @@ export function ApprovalsPanel({ userRole }) {
       const payload = await response.json().catch(() => ({}));
       if (!response.ok && payload.code === 'changed') throw new ChangedError(payload.error);
       if (!response.ok) throw new Error(payload.error || 'Could not record this decision.');
-      setItems(current => current.filter(item => item.id !== decisionItem.item.id));
-      // Refresh so the row reappears under "Recently decided" with its
-      // provenance, rather than just vanishing from the queue.
-      void load();
+      // Out of the cached queue at once, so coming back never shows it
+      // pending; the refetch then lists it under "Recently decided" with its
+      // provenance, rather than it just vanishing.
+      const decidedId = decisionItem.item.id;
+      void queue.mutate(
+        (current) => (current && Array.isArray(current.approvals)
+          ? { ...current, approvals: current.approvals.filter((item) => item.id !== decidedId) }
+          : current),
+        { revalidate: true },
+      );
       toast({
         message: decisionItem.decision === 'approve'
           ? t('approvals.panel.approvedToast')
@@ -111,7 +112,7 @@ export function ApprovalsPanel({ userRole }) {
         // Not a failure to retry blindly: the request now says something else.
         // Reload it and keep the dialog open on the CURRENT version, so the
         // person confirms what will actually be sent.
-        const fresh = await load();
+        const fresh = await reload();
         const current = fresh?.find((item) => item.id === decisionItem.item.id) ?? null;
         if (current) {
           // A new `nonce` remounts the dialog, which reloads its details.
@@ -129,7 +130,7 @@ export function ApprovalsPanel({ userRole }) {
       }
       const message = requestErrorMessage(decisionError);
       toast({ message, variant: 'error' });
-      setError(message);
+      setActionError(message);
     } finally {
       setSubmitting(false);
     }
@@ -152,11 +153,13 @@ export function ApprovalsPanel({ userRole }) {
       {error ? (
         <div className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>
           <span>{error}</span>
-          <Btn size="sm" variant="secondary" icon="refresh" onClick={load} disabled={loading}>Try again</Btn>
+          <Btn size="sm" variant="secondary" icon="refresh" onClick={() => { void reload(); }} disabled={loading || queue.isRefreshing}>Try again</Btn>
         </div>
       ) : null}
 
-      <div className="card approvals-card" style={{ overflowX: 'auto' }}>
+      {/* No copy and a failed load: only the error above, never the empty
+          state, which would claim there is nothing to decide. */}
+      {loading || queue.data ? <div className="card approvals-card" style={{ overflowX: 'auto' }}>
         {loading ? <ApprovalListSkeleton /> : items.length === 0 ? (
           <div className="approvals-empty">
             <div className="approvals-empty-icon" aria-hidden="true"><Icon name="shield" size={18} /></div>
@@ -186,8 +189,10 @@ export function ApprovalsPanel({ userRole }) {
                 <td className="right">
                   {rowCanDecide(item) ? (
                     <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                      <Btn size="sm" variant="secondary" onClick={() => setDecisionItem({ item, decision: 'reject' })}>Reject</Btn>
-                      <Btn size="sm" variant="primary" onClick={() => setDecisionItem({ item, decision: 'approve' })}>Review & approve</Btn>
+                      {/* Off until this visit's refresh lands: a cached row may
+                          already have been decided elsewhere. */}
+                      <Btn size="sm" variant="secondary" disabled={!queue.isFresh} onClick={() => setDecisionItem({ item, decision: 'reject' })}>Reject</Btn>
+                      <Btn size="sm" variant="primary" disabled={!queue.isFresh} onClick={() => setDecisionItem({ item, decision: 'approve' })}>Review & approve</Btn>
                     </div>
                   ) : <span className="sub">Owner or admin required</span>}
                 </td>
@@ -195,7 +200,7 @@ export function ApprovalsPanel({ userRole }) {
             ))}</tbody>
           </table>
         )}
-      </div>
+      </div> : null}
 
       {!loading && decided.length ? <DecidedTable rows={decided} t={t} /> : null}
 
@@ -301,25 +306,18 @@ function SettingHelp({ article, t }) {
 function ApprovalWindowSetting() {
   const t = useTranslations('dashboard');
   const { toast } = useToast();
-  const [state, setState] = useState({ loading: true, windowHours: 24, canEdit: false, failed: false });
+  const settings = useDashboardData('/api/approvals/settings');
+  // The value being saved, shown over the cached one until the PUT answers.
+  const [pending, setPending] = useState(null);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/approvals/settings', { cache: 'no-store' })
-      .then(async (response) => {
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(payload.error || 'load');
-        if (!cancelled) setState({ loading: false, windowHours: payload.windowHours, canEdit: payload.canEdit === true, failed: false });
-      })
-      .catch(() => { if (!cancelled) setState((current) => ({ ...current, loading: false, failed: true })); });
-    return () => { cancelled = true; };
-  }, []);
+  const state = {
+    windowHours: pending ?? settings.data?.windowHours ?? 24,
+    canEdit: settings.data?.canEdit === true,
+  };
 
   const change = async (event) => {
     const windowHours = Number(event.target.value);
-    const previous = state.windowHours;
-    setState((current) => ({ ...current, windowHours }));
+    setPending(windowHours);
     setSaving(true);
     try {
       const response = await fetch('/api/approvals/settings', {
@@ -329,17 +327,18 @@ function ApprovalWindowSetting() {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || t('approvals.window.saveFailed'));
-      setState((current) => ({ ...current, windowHours: payload.windowHours }));
+      await settings.mutate((current) => ({ ...current, windowHours: payload.windowHours }), { revalidate: false });
       toast({ message: t('approvals.window.saved', { window: windowLabel(t, payload.windowHours) }), variant: 'success' });
     } catch (saveError) {
-      setState((current) => ({ ...current, windowHours: previous }));
       toast({ message: requestErrorMessage(saveError, t('approvals.window.saveFailed')), variant: 'error' });
     } finally {
+      setPending(null);
       setSaving(false);
     }
   };
 
-  if (state.loading || state.failed) return null;
+  if (settings.isLoading) return <SettingRowPlaceholder />;
+  if (!settings.data) return null;
   return (
     <div className="approvals-setting">
       <label htmlFor="approval-window" className="approvals-setting-label">{t('approvals.window.label')}</label>
@@ -371,24 +370,15 @@ function ApprovalWindowSetting() {
 function FanoutLimitSetting() {
   const t = useTranslations('dashboard');
   const { toast } = useToast();
-  const [state, setState] = useState({ loading: true, limit: null, canEdit: false, failed: false });
-  const [draft, setDraft] = useState('');
+  const settings = useDashboardData('/api/approvals/settings');
+  const limit = typeof settings.data?.fanoutRecipientLimit === 'number' ? settings.data.fanoutRecipientLimit : null;
+  const state = { limit, canEdit: settings.data?.canEdit === true };
+  // null until the person types: the field shows the server's value (and a
+  // background refresh may update it); once edited, only they change it.
+  const [edited, setEdited] = useState(null);
+  const draft = edited ?? (limit === null ? '' : String(limit));
   const [saving, setSaving] = useState(false);
   const bounds = { min: MIN_FANOUT_RECIPIENT_LIMIT, max: MAX_FANOUT_RECIPIENT_LIMIT };
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/approvals/settings', { cache: 'no-store' })
-      .then(async (response) => {
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok || typeof payload.fanoutRecipientLimit !== 'number') throw new Error('load');
-        if (cancelled) return;
-        setState({ loading: false, limit: payload.fanoutRecipientLimit, canEdit: payload.canEdit === true, failed: false });
-        setDraft(String(payload.fanoutRecipientLimit));
-      })
-      .catch(() => { if (!cancelled) setState((current) => ({ ...current, loading: false, failed: true })); });
-    return () => { cancelled = true; };
-  }, []);
 
   const value = Number(draft);
   const valid = /^\d+$/.test(draft.trim()) && value >= bounds.min && value <= bounds.max;
@@ -410,8 +400,8 @@ function FanoutLimitSetting() {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || typeof payload.fanoutRecipientLimit !== 'number') throw new Error('save');
-      setState((current) => ({ ...current, limit: payload.fanoutRecipientLimit }));
-      setDraft(String(payload.fanoutRecipientLimit));
+      await settings.mutate((current) => ({ ...current, fanoutRecipientLimit: payload.fanoutRecipientLimit }), { revalidate: false });
+      setEdited(null);
       toast({ message: t('approvals.fanoutLimit.saved', { count: payload.fanoutRecipientLimit }), variant: 'success' });
     } catch {
       toast({ message: t('approvals.fanoutLimit.saveFailed'), variant: 'error' });
@@ -420,7 +410,8 @@ function FanoutLimitSetting() {
     }
   };
 
-  if (state.loading || state.failed) return null;
+  if (settings.isLoading) return <SettingRowPlaceholder />;
+  if (limit === null) return null;
   return (
     <form className="approvals-setting" onSubmit={save}>
       <div className="approvals-setting-label">
@@ -436,7 +427,7 @@ function FanoutLimitSetting() {
             step={1}
             aria-label={t('approvals.fanoutLimit.label')}
             value={draft}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={(event) => setEdited(event.target.value)}
             disabled={saving}
           />
         ) : (
@@ -465,23 +456,16 @@ function FanoutLimitSetting() {
 function SlackApprovalsSetting() {
   const t = useTranslations('dashboard');
   const { toast } = useToast();
-  const [state, setState] = useState({ loading: true, connected: false, webhook: null, canEdit: false, failed: false });
+  const slack = useDashboardData('/api/approvals/slack');
+  const state = {
+    connected: slack.data?.connected === true,
+    webhook: slack.data?.webhook ?? null,
+    canEdit: slack.data?.canEdit === true,
+  };
   const [url, setUrl] = useState('');
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/approvals/slack', { cache: 'no-store' })
-      .then(async (response) => {
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(payload.error || t('approvals.slack.loadFailed'));
-        if (!cancelled) setState({ loading: false, connected: payload.connected === true, webhook: payload.webhook ?? null, canEdit: payload.canEdit === true, failed: false });
-      })
-      .catch(() => { if (!cancelled) setState((current) => ({ ...current, loading: false, failed: true })); });
-    return () => { cancelled = true; };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const connect = async (event) => {
     event.preventDefault();
@@ -500,7 +484,7 @@ function SlackApprovalsSetting() {
           : payload.error_code === 'slack_rejected' ? t('approvals.slack.rejected') : t('approvals.slack.saveFailed'));
         return;
       }
-      setState((current) => ({ ...current, connected: true, webhook: payload.webhook ?? null }));
+      await slack.mutate((current) => ({ ...current, connected: true, webhook: payload.webhook ?? null }), { revalidate: false });
       setUrl('');
       setOpen(false);
       toast({ message: t('approvals.slack.connectedToast'), variant: 'success' });
@@ -517,7 +501,7 @@ function SlackApprovalsSetting() {
     try {
       const response = await fetch('/api/approvals/slack', { method: 'DELETE' });
       if (!response.ok) throw new Error('failed');
-      setState((current) => ({ ...current, connected: false, webhook: null }));
+      await slack.mutate((current) => ({ ...current, connected: false, webhook: null }), { revalidate: false });
       toast({ message: t('approvals.slack.disconnectedToast'), variant: 'success' });
     } catch {
       setError(t('approvals.slack.saveFailed'));
@@ -528,7 +512,8 @@ function SlackApprovalsSetting() {
 
   const cancel = () => { setOpen(false); setUrl(''); setError(''); };
 
-  if (state.loading || state.failed) return null;
+  if (slack.isLoading) return <SettingRowPlaceholder />;
+  if (!slack.data) return null;
   return (
     <div className="approvals-setting approvals-setting-slack">
       <span className="approvals-setting-label">{t('approvals.slack.title')}</span>
@@ -581,6 +566,15 @@ function SlackApprovalsSetting() {
         </div>
       ) : null}
       {error ? <div role="alert" className="approvals-setting-error">{error}</div> : null}
+    </div>
+  );
+}
+
+/** One settings row's height while its first copy loads, so the list does not grow. */
+function SettingRowPlaceholder() {
+  return (
+    <div className="approvals-setting" aria-busy="true" aria-hidden="true">
+      <span className="sk" style={{ width: '42%', height: 14 }} />
     </div>
   );
 }

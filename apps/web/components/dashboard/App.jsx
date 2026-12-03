@@ -1,5 +1,6 @@
 'use client';
 
+import { DashboardDataProvider, usePrefetchDashboardData } from './data/dashboardData';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -140,7 +141,9 @@ function rememberCheckoutAcknowledged(planId) {
 export function DashboardApp(props) {
   return (
     <ToastProvider>
-      <DashboardInner {...props} />
+      <DashboardDataProvider workspaceId={props.workspace?.id ?? null}>
+        <DashboardInner {...props} />
+      </DashboardDataProvider>
     </ToastProvider>
   );
 }
@@ -215,6 +218,20 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
   // Initial section comes from the URL (resolved server-side by the catch-all
   // route); firstrun still forces the inboxes section for the connect flow.
   const [route, setRouteState] = useState(firstrun ? "inboxes" : initialRoute);
+  // Once the browser is idle, fill the cache for the pages people open next,
+  // so even their first visit renders at once. Only cheap reads this role may
+  // make. Not here: live lists (refetched on every visit anyway), per-inbox
+  // reads, and anything that talks to a mail server.
+  usePrefetchDashboardData([
+    '/api/user/profile',
+    '/api/webhook-endpoints',
+    '/api/automations',
+    '/api/approvals',
+    '/api/approvals/settings',
+    '/api/approvals/slack',
+    serverWorkspace?.isOwner === true ? '/api/billing/invoice-recipients' : null,
+    serverWorkspace?.referralEnabled === true ? '/api/referrals' : null,
+  ]);
   // Mobile sidebar drawer state
   const [sidebarOpen, setSidebarOpen] = useState(false);
 

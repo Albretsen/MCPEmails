@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useDashboardData } from './data/dashboardData';
 
 /**
  * Inboxes > inbox > Advanced > Folders: which IMAP folder MCPEmails uses for
@@ -27,28 +28,19 @@ const KNOWN_ERRORS = new Set([
 ]);
 
 export function FolderOverridesEditor({ inbox, t }) {
-  const [settings, setSettings] = useState(null);
-  const [loadError, setLoadError] = useState(null);
-  const [saving, setSaving] = useState(null);
-  const [status, setStatus] = useState(null);
   const endpoint = `/api/inboxes/${encodeURIComponent(inbox.id)}/folders`;
-
-  useEffect(() => {
-    let live = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSettings(null);
-    setLoadError(null);
-    setStatus(null);
-    fetch(endpoint)
-      .then(async res => {
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(KNOWN_ERRORS.has(body.error) ? body.error : 'load');
-        return body;
-      })
-      .then(body => { if (live) setSettings(body); })
-      .catch(err => { if (live) setLoadError(KNOWN_ERRORS.has(err.message) ? err.message : 'load'); });
-    return () => { live = false; };
-  }, [endpoint]);
+  // Through the dashboard cache ('settled': only this page changes the
+  // overrides), so reopening an inbox shows its folders at once.
+  const folders = useDashboardData(endpoint, { tier: 'settled' });
+  const settings = folders.data ?? null;
+  const loadError = folders.error
+    ? (KNOWN_ERRORS.has(folders.error?.body?.error) ? folders.error.body.error : 'load')
+    : null;
+  const [saving, setSaving] = useState(null);
+  // A status line belongs to the inbox it was made on.
+  const [statusState, setStatusState] = useState(null);
+  const status = statusState?.endpoint === endpoint ? statusState.value : null;
+  const setStatus = (value) => setStatusState(value ? { endpoint, value } : null);
 
   const save = async (role, folder) => {
     if (saving) return;
@@ -65,10 +57,11 @@ export function FolderOverridesEditor({ inbox, t }) {
         setStatus({ kind: 'error', key: KNOWN_ERRORS.has(body.error) ? body.error : 'save' });
         return;
       }
-      setSettings(current => ({
+      // Write through, so going back never shows the old override.
+      await folders.mutate(current => (current ? {
         ...current,
         roles: current.roles.map(r => (r.role === role ? { ...r, override: folder } : r)),
-      }));
+      } : current), { revalidate: false });
       const roleName = t(`inboxes.detail.folders.roles.${role}`);
       setStatus(folder === null
         ? { kind: 'ok', text: t('inboxes.detail.folders.resetDone', { role: roleName }) }

@@ -47,6 +47,7 @@
     "test:workspace-roles": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/workspace/roles.test.ts",
     "test:api-keys": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs src/lib/api-keys/key-authority.test.ts app/api/api-keys/routes.test.ts",
     "test:webhooks": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs src/lib/webhooks/webhooks.test.ts app/api/webhook-endpoints/routes.test.ts app/api/internal/webhook-disabled/route.test.ts",
+    "test:dashboard-data": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/data/dashboard-data.test.mjs",
     "test:webhooks-ui": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/dashboard/webhooks-ui.test.mjs",
     "test:api-keys-ui": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/dashboard/api-keys-ui.test.mjs",
     "test:workflow-runs": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs app/api/workflows/runs/route.test.ts",
@@ -263,6 +264,7 @@
     "react-dom": "^19.3.1",
     "resend": "^6.34.1",
     "stripe": "~23.0.0",
+    "swr": "^2.5.1",
     "ws": "^8.23.1"
   },
   "devDependencies": {

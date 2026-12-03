@@ -7,6 +7,7 @@
 // not, run or no run. Now: 5 s while a run is running or cancelling, 60 s
 // while idle, nothing while the tab is hidden, and one GET the moment it is
 // shown again. Fake timers drive the real DashboardApp; `fetch` is the stub.
+// The panel reads through the dashboard cache, which keeps this cadence.
 // ---------------------------------------------------------------------------
 
 import test from 'node:test';
@@ -46,7 +47,14 @@ async function advance(t, ms) {
 
 async function renderPanel(t, statuses) {
   visibility = 'visible';
-  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  // Date too: the dashboard cache throttles focus refetches by the clock.
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+  // The cache (SWR) refetches on visibilitychange via setTimeout(fn, event).
+  // A browser reads that non-numeric delay as 0; node's mock timers never
+  // fire it. Give the mock the browser's reading. The mock's reset at the end
+  // of the test puts the real setTimeout back.
+  const mockedSetTimeout = globalThis.setTimeout;
+  globalThis.setTimeout = (fn, delay, ...args) => mockedSetTimeout(fn, typeof delay === 'number' ? delay : 0, ...args);
   let gets = 0;
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
@@ -122,7 +130,8 @@ test('hidden: no GETs at all; shown again: one GET at once, then the cadence', a
   await advance(t, 10 * 60_000);
   assert.equal(gets(), 1, 'a hidden tab must not poll');
   await flush(() => setVisibility('visible'));
-  await settle();
+  // The cache refetches on the next task (a zero-delay timer), not later.
+  await advance(t, 0);
   assert.equal(gets(), 2, 'becoming visible refetches immediately');
   await advance(t, 5_000);
   assert.equal(gets(), 3);

@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Btn } from '../Primitives';
 import { Link } from '@/i18n/navigation';
 import { pricingCompareHref } from '@/lib/billing/upgrade-intent.mjs';
+import { useDashboardData } from './data/dashboardData';
 
 /**
  * Inboxes > inbox > Advanced > Instructions for your AI (Pro feature
@@ -24,33 +25,24 @@ const DEFAULT_MAX = 2000;
 const KNOWN_ERRORS = new Set(['too_long', 'unavailable', 'pro_feature_required']);
 
 export function InboxInstructionsEditor({ inbox, t, allowed = false }) {
-  const [loaded, setLoaded] = useState(null);
-  const [text, setText] = useState('');
-  const [loadError, setLoadError] = useState(null);
-  const [saving, setSaving] = useState(false);
-  const [status, setStatus] = useState(null);
   const endpoint = `/api/inboxes/${encodeURIComponent(inbox.id)}/instructions`;
-
-  useEffect(() => {
-    let live = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLoaded(null);
-    setLoadError(null);
-    setStatus(null);
-    fetch(endpoint)
-      .then(async res => {
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(KNOWN_ERRORS.has(body.error) ? body.error : 'load');
-        return body;
-      })
-      .then(body => {
-        if (!live) return;
-        setLoaded(body);
-        setText(body.instructions ?? '');
-      })
-      .catch(err => { if (live) setLoadError(KNOWN_ERRORS.has(err.message) ? err.message : 'load'); });
-    return () => { live = false; };
-  }, [endpoint]);
+  // Through the dashboard cache ('settled': only this page changes them), so
+  // reopening an inbox shows its instructions at once.
+  const instructions = useDashboardData(endpoint, { tier: 'settled' });
+  const loaded = instructions.data ?? null;
+  const loadError = instructions.error
+    ? (KNOWN_ERRORS.has(instructions.error?.body?.error) ? instructions.error.body.error : 'load')
+    : null;
+  // What the user typed on this inbox. Until they type, the field follows the
+  // saved text, so a background refresh never overwrites typing.
+  const [draft, setDraft] = useState(null);
+  const text = draft?.endpoint === endpoint ? draft.text : (loaded?.instructions ?? '');
+  const setText = (value) => setDraft(value === null ? null : { endpoint, text: value });
+  const [saving, setSaving] = useState(false);
+  // A status line belongs to the inbox it was made on.
+  const [statusState, setStatusState] = useState(null);
+  const status = statusState?.endpoint === endpoint ? statusState.value : null;
+  const setStatus = (value) => setStatusState(value ? { endpoint, value } : null);
 
   const max = loaded?.max_chars ?? DEFAULT_MAX;
   const canEdit = allowed && loaded?.allowed === true && loaded?.can_manage !== false;
@@ -72,8 +64,9 @@ export function InboxInstructionsEditor({ inbox, t, allowed = false }) {
         setStatus({ kind: 'error', key: KNOWN_ERRORS.has(body.error) ? body.error : 'save' });
         return;
       }
-      setLoaded(current => ({ ...current, instructions: body.instructions, updated_at: body.updated_at }));
-      setText(body.instructions ?? '');
+      // Write through, then let the field follow the saved text.
+      await instructions.mutate(current => ({ ...current, instructions: body.instructions, updated_at: body.updated_at }), { revalidate: false });
+      setText(null);
       setStatus({ kind: 'ok', text: body.instructions ? t('inboxes.detail.instructions.saved') : t('inboxes.detail.instructions.cleared') });
     } catch {
       setStatus({ kind: 'error', key: 'save' });
