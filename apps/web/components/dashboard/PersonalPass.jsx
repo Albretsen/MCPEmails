@@ -64,8 +64,15 @@ const PASS_PRICE = formatPriceCents(PERSONAL_PASS_3M.priceCents);
  * asks nothing (the surface is not on screen), so no assignment is made for a
  * render that never happened.
  */
+// The answer per surface and workspace, for the life of the tab. It is a
+// stable assignment, so a return visit shows the line at once instead of
+// popping it in after the POST; the POST still runs (it is cheap and keeps
+// the server's record of the render).
+const passOfferAnswers = new Map();
+
 export function usePassOffer(surface, workspaceId, enabled = true) {
-  const [answer, setAnswer] = useState(null);
+  const memoKey = `${surface}|${workspaceId}`;
+  const [answer, setAnswer] = useState(() => (enabled && workspaceId ? passOfferAnswers.get(memoKey) ?? null : null));
   useEffect(() => {
     if (!enabled || !workspaceId) return undefined;
     let live = true;
@@ -76,13 +83,20 @@ export function usePassOffer(surface, workspaceId, enabled = true) {
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (live && data && data.show === true) setAnswer(data);
+        if (!live) return;
+        if (data && data.show === true) {
+          passOfferAnswers.set(memoKey, data);
+          setAnswer(data);
+        } else if (data) {
+          passOfferAnswers.delete(memoKey);
+          setAnswer(null);
+        }
       })
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, [surface, workspaceId, enabled]);
+  }, [surface, workspaceId, enabled, memoKey]);
   return answer;
 }
 

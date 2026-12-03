@@ -11,7 +11,10 @@ import { Sidebar, Topbar } from './Sidebar';
 import { sectionToPath, pathSegmentToSection } from './routes';
 import { OverviewPage, InboxesPage, KeysPage, UsagePage, SettingsPage, SecurityPage, MembersPage, WorkflowsPage, ApprovalsPage, AutomationsPage, InvitePage, planDisplayName, PLAN_LADDER } from './Pages';
 import { ConnectModal, supportContactHref } from './ConnectModal';
-import { HelpSection, prefetchHelpData } from './HelpSection';
+import { HelpSection, helpDataUrl } from './HelpSection';
+import { companyMailVisible } from './CompanyMailSection';
+import { morningBriefAvailable } from './MorningBriefSection';
+import { ssoUiEnabled } from '@/lib/sso/ui-flag.mjs';
 import { parseConnectEntryPoint } from '@/lib/analytics/connect-entry-point.mjs';
 import { CheckoutSuccessPanel } from './CheckoutSuccessPanel';
 import { CheckoutCancelFeedback } from './CheckoutCancelFeedback';
@@ -218,11 +221,15 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
   // Initial section comes from the URL (resolved server-side by the catch-all
   // route); firstrun still forces the inboxes section for the connect flow.
   const [route, setRouteState] = useState(firstrun ? "inboxes" : initialRoute);
-  // Once the browser is idle, fill the cache for the pages people open next,
-  // so even their first visit renders at once. Only cheap reads this role may
-  // make. The approvals queue is live: it is here for the instant first
-  // paint, and its buttons still wait for the page's own refresh. Not here:
-  // per-inbox reads and anything that talks to a mail server.
+  // Right after the first paint, fill the cache for every page in the
+  // sidebar, so a click renders the page from memory instead of a loading
+  // state. Live lists are included for the instant paint: their pages still
+  // refresh on open, and their actions wait for that refresh. Only reads this
+  // role and plan may make; nothing per-inbox and nothing that talks to a
+  // mail server.
+  const prefetchLocale = useLocale();
+  const isAdmin = userRole === 'owner' || userRole === 'admin';
+  const wsId = serverWorkspace?.id ? encodeURIComponent(serverWorkspace.id) : null;
   usePrefetchDashboardData([
     '/api/user/profile',
     '/api/webhook-endpoints',
@@ -230,8 +237,15 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
     '/api/approvals',
     '/api/approvals/settings',
     '/api/approvals/slack',
+    '/api/workflows/runs',
+    '/api/security/sessions',
+    helpDataUrl(prefetchLocale, ''),
+    isAdmin ? '/api/security/audit-log?source=events&pageSize=25' : null,
+    isAdmin && ssoUiEnabled() ? '/api/sso' : null,
     serverWorkspace?.isOwner === true ? '/api/billing/invoice-recipients' : null,
     serverWorkspace?.referralEnabled === true ? '/api/referrals' : null,
+    wsId && companyMailVisible({ userRole, plan: serverWorkspace?.plan }) ? `/api/workspaces/${wsId}/mail-settings` : null,
+    wsId && morningBriefAvailable(serverWorkspace?.proFeatures) ? `/api/workspaces/${wsId}/morning-brief` : null,
   ]);
   // Mobile sidebar drawer state
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -275,18 +289,6 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
     const timer = setTimeout(() => warmSignatureEditor(), 200);
     return () => clearTimeout(timer);
   }, []);
-
-  // Same idea for Help & support: fetch its data once the page is idle, so
-  // opening the section from the sidebar or ⌘K shows it at once.
-  const locale = useLocale();
-  useEffect(() => {
-    if (typeof window.requestIdleCallback === 'function') {
-      const handle = window.requestIdleCallback(() => prefetchHelpData(locale), { timeout: 4000 });
-      return () => window.cancelIdleCallback(handle);
-    }
-    const timer = setTimeout(() => prefetchHelpData(locale), 1500);
-    return () => clearTimeout(timer);
-  }, [locale]);
 
   // Keep the active section in sync with browser back/forward navigation.
   useEffect(() => {

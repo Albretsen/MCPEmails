@@ -183,3 +183,33 @@ test('idle prefetch never discards a request the page already started', async (t
   await waitFor(() => text(view).startsWith('data'));
   assert.match(text(view), /"from":"page"/);
 });
+
+const { StableBlock } = await import('./dashboardData.jsx');
+
+test('StableBlock reserves the height the content last had while it loads again', async (t) => {
+  window.localStorage.clear();
+  const realRect = window.HTMLElement.prototype.getBoundingClientRect;
+  window.HTMLElement.prototype.getBoundingClientRect = function rect() {
+    return this.dataset?.stableBlock ? { height: 137, width: 300, top: 0, left: 0, bottom: 137, right: 300 } : realRect.call(this);
+  };
+  t.after(() => { window.HTMLElement.prototype.getBoundingClientRect = realRect; });
+  const block = (loading) => createElement(DashboardDataProvider, { workspaceId: 'ws-h' },
+    createElement(StableBlock, { id: 'list', loading, skeleton: createElement('i', { 'data-testid': 'sk' }) },
+      createElement('p', { 'data-testid': 'content' }, 'rows')));
+
+  const view = await mount(block(true));
+  t.after(() => view.unmount());
+  const first = view.container.querySelector('[data-stable-block="list"]');
+  assert.equal(first.style.height, '', 'first load ever: the skeleton sets the height');
+  await view.update(block(false));
+  await flush();
+  assert.equal(window.localStorage.getItem('mcpe.h.ws-h.list'), '137', 'the loaded height is remembered');
+
+  await view.unmount();
+  const again = await mount(block(true));
+  t.after(() => again.unmount());
+  const reserved = again.container.querySelector('[data-stable-block="list"]');
+  assert.equal(reserved.style.height, '137px', 'the next load reserves exactly that height');
+  assert.equal(reserved.style.overflow, 'hidden');
+  assert.ok(again.container.querySelector('[data-testid="sk"]'));
+});

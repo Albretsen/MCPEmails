@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Btn, Icon } from '../Primitives';
 import { useToast } from './Toast';
-import { useDashboardData } from './data/dashboardData';
+import { StableBlock, useDashboardData } from './data/dashboardData';
 import {
   MAX_FANOUT_RECIPIENT_LIMIT,
   MIN_FANOUT_RECIPIENT_LIMIT,
@@ -64,6 +64,11 @@ export function ApprovalsPanel({ userRole }) {
   // the owner of a private inbox deciding their own sends (lib/approvals/access.ts).
   const canDecide = userRole === 'owner' || userRole === 'admin';
   const rowCanDecide = (item) => (typeof item.can_decide === 'boolean' ? item.can_decide : canDecide);
+  // The settings rows read these too (SWR shares the request); the panel only
+  // needs to know when both have a first copy.
+  const settingsQuery = useDashboardData('/api/approvals/settings');
+  const slackQuery = useDashboardData('/api/approvals/slack');
+  const settingsLoading = settingsQuery.isLoading || slackQuery.isLoading;
 
   /** Refetch the queue; resolves to the pending rows (or null without a copy). */
   const reload = async () => {
@@ -144,12 +149,6 @@ export function ApprovalsPanel({ userRole }) {
         </div>
       </div>
 
-      {!canDecide && !items.some(rowCanDecide) && !loading && !error ? (
-        <div className="alert" role="status" style={{ marginBottom: 16 }}>
-          You can review pending sends, but only a workspace owner or admin can approve or reject them.
-        </div>
-      ) : null}
-
       {error ? (
         <div className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>
           <span>{error}</span>
@@ -157,63 +156,80 @@ export function ApprovalsPanel({ userRole }) {
         </div>
       ) : null}
 
-      {/* No copy and a failed load: only the error above, never the empty
-          state, which would claim there is nothing to decide. */}
-      {loading || queue.data ? <div className="card approvals-card" style={{ overflowX: 'auto' }}>
-        {loading ? <ApprovalListSkeleton /> : items.length === 0 ? (
-          <div className="approvals-empty">
-            <div className="approvals-empty-icon" aria-hidden="true"><Icon name="shield" size={18} /></div>
-            <div className="approvals-empty-copy">
-              <h2>{t('approvals.panel.emptyTitle')}</h2>
-              <ol className="approvals-empty-steps" aria-label={t('approvals.panel.guideTitle')}>
-                <li><span>1</span>{t('approvals.panel.guide1')}</li>
-                <li><span>2</span>{t('approvals.panel.guide2')}</li>
-                <li><span>3</span>{t('approvals.panel.guide3')}</li>
-              </ol>
+      {/* Everything that depends on the queue (the list, the viewer note that
+          needs its rows, the decided history) sits in one block that keeps
+          the height it last had while the first copy loads, so nothing pops
+          in above content already on screen. */}
+      <StableBlock id="approvals-queue" loading={loading} skeleton={<ApprovalQueueSkeleton />}>
+        {/* No copy and a failed load: only the error above, never the empty
+            state, which would claim there is nothing to decide. */}
+        {queue.data ? <div className="card approvals-card" style={{ overflowX: 'auto' }}>
+          {items.length === 0 ? (
+            <div className="approvals-empty">
+              <div className="approvals-empty-icon" aria-hidden="true"><Icon name="shield" size={18} /></div>
+              <div className="approvals-empty-copy">
+                <h2>{t('approvals.panel.emptyTitle')}</h2>
+                <ol className="approvals-empty-steps" aria-label={t('approvals.panel.guideTitle')}>
+                  <li><span>1</span>{t('approvals.panel.guide1')}</li>
+                  <li><span>2</span>{t('approvals.panel.guide2')}</li>
+                  <li><span>3</span>{t('approvals.panel.guide3')}</li>
+                </ol>
+              </div>
+              <Link className="btn btn-secondary btn-sm approvals-empty-action" href="/dashboard/inboxes">
+                <Icon name="settings" size={13} className="btn-ico" />
+                {t('approvals.panel.configureInbox')}
+              </Link>
             </div>
-            <Link className="btn btn-secondary btn-sm approvals-empty-action" href="/dashboard/inboxes">
-              <Icon name="settings" size={13} className="btn-ico" />
-              {t('approvals.panel.configureInbox')}
-            </Link>
-          </div>
-        ) : (
-          <table className="data-table">
-            <thead><tr><th>Inbox</th><th>Recipients</th><th>Subject</th><th>Requested</th><th>Expires</th><th aria-label="Decision" /></tr></thead>
-            <tbody>{items.map((item) => (
-              <tr key={item.id}>
-                <td>{approvalLabel(item)}</td>
-                <td>{item.redacted ? <span className="sub">{t('approvals.panel.privateHidden')}</span> : recipientLabel(item)}</td>
-                <td>{item.redacted ? <span className="sub">{t('approvals.panel.privateHidden')}</span> : item.summary?.subject || '(no subject)'}</td>
-                <td>{item.created_at ? new Date(item.created_at).toLocaleString() : 'Unknown time'}</td>
-                <td>{item.expires_at ? new Date(item.expires_at).toLocaleString() : '—'}</td>
-                <td className="right">
-                  {rowCanDecide(item) ? (
-                    <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                      {/* Off until this visit's refresh lands: a cached row may
-                          already have been decided elsewhere. */}
-                      <Btn size="sm" variant="secondary" disabled={!queue.isFresh} onClick={() => setDecisionItem({ item, decision: 'reject' })}>Reject</Btn>
-                      <Btn size="sm" variant="primary" disabled={!queue.isFresh} onClick={() => setDecisionItem({ item, decision: 'approve' })}>Review & approve</Btn>
-                    </div>
-                  ) : <span className="sub">Owner or admin required</span>}
-                </td>
-              </tr>
-            ))}</tbody>
-          </table>
-        )}
-      </div> : null}
+          ) : (
+            <table className="data-table">
+              <thead><tr><th>Inbox</th><th>Recipients</th><th>Subject</th><th>Requested</th><th>Expires</th><th aria-label="Decision" /></tr></thead>
+              <tbody>{items.map((item) => (
+                <tr key={item.id}>
+                  <td>{approvalLabel(item)}</td>
+                  <td>{item.redacted ? <span className="sub">{t('approvals.panel.privateHidden')}</span> : recipientLabel(item)}</td>
+                  <td>{item.redacted ? <span className="sub">{t('approvals.panel.privateHidden')}</span> : item.summary?.subject || '(no subject)'}</td>
+                  <td>{item.created_at ? new Date(item.created_at).toLocaleString() : 'Unknown time'}</td>
+                  <td>{item.expires_at ? new Date(item.expires_at).toLocaleString() : '—'}</td>
+                  <td className="right">
+                    {rowCanDecide(item) ? (
+                      <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                        {/* Off until this visit's refresh lands: a cached row may
+                            already have been decided elsewhere. */}
+                        <Btn size="sm" variant="secondary" disabled={!queue.isFresh} onClick={() => setDecisionItem({ item, decision: 'reject' })}>Reject</Btn>
+                        <Btn size="sm" variant="primary" disabled={!queue.isFresh} onClick={() => setDecisionItem({ item, decision: 'approve' })}>Review & approve</Btn>
+                      </div>
+                    ) : <span className="sub">Owner or admin required</span>}
+                  </td>
+                </tr>
+              ))}</tbody>
+            </table>
+          )}
+        </div> : null}
 
-      {!loading && decided.length ? <DecidedTable rows={decided} t={t} /> : null}
+        {/* Needs the rows (an inbox's private owner may decide their own
+            sends), so it sits under the list rather than popping in above it. */}
+        {queue.data && !canDecide && !items.some(rowCanDecide) && !error ? (
+          <div className="alert approvals-viewer-note" role="status">
+            You can review pending sends, but only a workspace owner or admin can approve or reject them.
+          </div>
+        ) : null}
+
+        {decided.length ? <DecidedTable rows={decided} t={t} /> : null}
+      </StableBlock>
 
       <section className="approvals-settings" aria-labelledby="approvals-settings-title">
         <div className="approvals-settings-head">
           <h2 id="approvals-settings-title" className="approvals-decided-title">{t('approvals.panel.settingsTitle')}</h2>
           {!canDecide ? <span className="approvals-settings-note">{t('approvals.panel.settingsReadOnly')}</span> : null}
         </div>
-        <div className="card approvals-settings-list">
-          <ApprovalWindowSetting />
-          <FanoutLimitSetting />
-          <SlackApprovalsSetting />
-        </div>
+        {/* The three rows fill in together, at the height they last had. */}
+        <StableBlock id="approvals-settings" loading={settingsLoading} skeleton={<SettingsListSkeleton />}>
+          <div className="card approvals-settings-list">
+            <ApprovalWindowSetting />
+            <FanoutLimitSetting />
+            <SlackApprovalsSetting />
+          </div>
+        </StableBlock>
       </section>
 
       {decisionItem ? <DecisionDialog key={`${decisionItem.item.id}:${decisionItem.nonce ?? 0}`} item={decisionItem.item} decision={decisionItem.decision} changed={decisionItem.changed === true} submitting={submitting} onCancel={() => !submitting && setDecisionItem(null)} onConfirm={decide} t={t} /> : null}
@@ -579,25 +595,39 @@ function SettingRowPlaceholder() {
   );
 }
 
-function ApprovalListSkeleton() {
+/** The settings card while its first copies load: three rows of the real height. */
+function SettingsListSkeleton() {
   return (
-    <div className="approval-list-skeleton" role="status" aria-label="Loading pending approvals">
-      <div className="approval-skeleton-row approval-skeleton-heading" aria-hidden="true">
-        <span className="sk" style={{ width: 52, height: 11 }} />
-        <span className="sk" style={{ width: 72, height: 11 }} />
-        <span className="sk" style={{ width: 50, height: 11 }} />
-        <span className="sk" style={{ width: 64, height: 11 }} />
-        <span className="sk" style={{ width: 44, height: 11 }} />
-      </div>
-      {[0, 1, 2].map((row) => (
-        <div className="approval-skeleton-row" key={row} aria-hidden="true">
-          <span className="sk" style={{ width: row === 1 ? '74%' : '62%', height: 14 }} />
-          <span className="sk" style={{ width: row === 2 ? '88%' : '72%', height: 14 }} />
-          <span className="sk" style={{ width: row === 0 ? '82%' : '66%', height: 14 }} />
-          <span className="sk" style={{ width: '68%', height: 14 }} />
-          <span className="sk sk-pill" style={{ width: 104, height: 28, justifySelf: 'end' }} />
+    <div className="card approvals-settings-list">
+      <SettingRowPlaceholder />
+      <SettingRowPlaceholder />
+      <SettingRowPlaceholder />
+    </div>
+  );
+}
+
+/**
+ * The queue while its first copy loads. Shaped like the compact all-clear
+ * (the usual answer), with the same classes so it has the same height and
+ * wraps the same way on a phone. A longer queue reserves its own height
+ * through StableBlock's memory instead of guessing rows here.
+ */
+function ApprovalQueueSkeleton() {
+  return (
+    <div className="card approvals-card">
+      <div className="approvals-empty" role="status" aria-label="Loading pending approvals">
+        <span className="sk approvals-empty-sk-icon" aria-hidden="true" />
+        {/* The real heading and list elements, so each line is exactly as
+            tall as the text it stands in for. */}
+        <div className="approvals-empty-copy" aria-hidden="true">
+          <h2><i className="sk approvals-empty-sk-bar" style={{ width: '38%', height: 13 }} />{'\u00a0'}</h2>
+          <ol className="approvals-empty-steps">
+            <li><i className="sk approvals-empty-sk-bar" style={{ width: 132 }} />{'\u00a0'}</li>
+            <li><i className="sk approvals-empty-sk-bar" style={{ width: 108 }} />{'\u00a0'}</li>
+          </ol>
         </div>
-      ))}
+        <span className="sk approvals-empty-action approvals-empty-sk-action" aria-hidden="true" />
+      </div>
     </div>
   );
 }

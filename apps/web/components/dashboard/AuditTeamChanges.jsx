@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useDashboardData } from './data/dashboardData';
+import { SkeletonTableRows, StableBlock, useDashboardData } from './data/dashboardData';
 
 /**
  * Security page, owners and admins only: team changes
@@ -111,26 +111,31 @@ export function AuditTeamChanges() {
         </div>
         <AuditExportLink source="events" />
       </div>
-      {events === null && !error && (
-        <div style={{ padding: '12px 20px', font: '13px var(--font-sans)', color: 'var(--fg-3)' }}>{t('security.events.loading')}</div>
-      )}
       {error && (
         <div role="alert" style={{ padding: '12px 20px', font: '13px var(--font-sans)', color: 'var(--red-700)' }}>{error}</div>
       )}
+      {/* The card, its title and export link never wait; while the first copy
+          loads, the table head shows over shimmer rows in a block that keeps
+          the height the list last had. Never the empty line before data. */}
+      <StableBlock
+        id="security-team-audit"
+        loading={events === null && !error}
+        skeleton={(
+          <div className="tbl-wrap" data-testid="security-team-audit-skeleton">
+            <table className="tbl">
+              <TeamChangesHead t={t} />
+              <SkeletonTableRows columns={[120, '70%', '60%', '50%']} rows={3} />
+            </table>
+          </div>
+        )}
+      >
       {events && events.length === 0 && (
         <div style={{ padding: '12px 20px', font: '13px var(--font-sans)', color: 'var(--fg-3)' }}>{t('security.events.empty')}</div>
       )}
       {events && events.length > 0 && (
         <div className="tbl-wrap">
           <table className="tbl">
-            <thead>
-              <tr>
-                <th>{t('security.events.colWhen')}</th>
-                <th>{t('security.colPerson')}</th>
-                <th>{t('security.events.colEvent')}</th>
-                <th>{t('security.events.colTarget')}</th>
-              </tr>
-            </thead>
+            <TeamChangesHead t={t} />
             <tbody>
               {events.map((e) => (
                 <tr key={e.id}>
@@ -148,6 +153,20 @@ export function AuditTeamChanges() {
           </table>
         </div>
       )}
+      </StableBlock>
     </div>
+  );
+}
+
+function TeamChangesHead({ t }) {
+  return (
+    <thead>
+      <tr>
+        <th>{t('security.events.colWhen')}</th>
+        <th>{t('security.colPerson')}</th>
+        <th>{t('security.events.colEvent')}</th>
+        <th>{t('security.events.colTarget')}</th>
+      </tr>
+    </thead>
   );
 }

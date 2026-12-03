@@ -236,6 +236,34 @@ test('the first load shows a placeholder, never the empty line, until the list a
   assert.equal(button(p, W.add), null);
 });
 
+test('while loading, the card header is final: title, subtitle, and the Add button\'s place held invisibly', async (t) => {
+  const view = await render(t, { list: PRO([]), listPending: true });
+  const p = panel(view);
+  const header = p.querySelector('.card-h');
+  assert.ok(header.querySelector('.title').textContent.includes(W.title), 'the title');
+  assert.ok(header.querySelector('.sub').textContent.includes(W.sub), 'the subtitle');
+  const reserve = header.querySelector('[data-testid="webhooks-add-reserve"]');
+  assert.ok(reserve, 'the Add button\'s place is held');
+  assert.equal(reserve.tagName, 'SPAN', 'not a button: nothing to click or tab to');
+  assert.equal(reserve.getAttribute('aria-hidden'), 'true');
+  const block = p.querySelector('[data-stable-block="webhooks-list"]');
+  assert.equal(block?.getAttribute('aria-busy'), 'true', 'only the list region is loading');
+  for (const id of ['webhooks-upgrade', 'webhooks-inbox-cap', 'webhooks-table', 'webhooks-load-error']) {
+    assert.equal(p.querySelectorAll(`[data-testid="${id}"]`).length, 0, `no ${id} before the data`);
+  }
+});
+
+test('once loaded, the reserved place gives way: the real Add button for an owner, nothing for a member', async (t) => {
+  const owner = await render(t, { list: PRO([]) });
+  await waitFor(() => button(panel(owner), W.add), { message: 'the Add button' });
+  assert.equal(panel(owner).querySelectorAll('[data-testid="webhooks-add-reserve"]').length, 0);
+  assert.ok(panel(owner).textContent.includes(W.empty), 'the empty line once the data says so');
+
+  const member = await render(t, { userRole: 'member', list: { ...PRO([]), canManage: false } });
+  assert.equal(button(panel(member), W.add), null);
+  assert.equal(panel(member).querySelectorAll('[data-testid="webhooks-add-reserve"]').length, 0);
+});
+
 test('coming back to the page shows the last list at once while it refreshes in the background', async (t) => {
   const view = await render(t, { list: PRO([endpoint('ep-1')]) });
   assert.ok(view.container.querySelector('[data-testid="webhook-row-ep-1"]'));

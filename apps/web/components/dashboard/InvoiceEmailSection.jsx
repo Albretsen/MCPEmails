@@ -85,29 +85,35 @@ export function InvoiceEmailSection() {
         {t('billing.invoiceEmail.desc')}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <input
-          id="invoice-email-input"
-          className="input"
-          type="text"
-          inputMode="email"
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={800}
-          placeholder={t('billing.invoiceEmail.placeholder')}
-          value={value}
-          onChange={(e) => {
-            setDraft(e.target.value);
-            setMessage(null);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              handleSave();
-            }
-          }}
-          disabled={saved === null || saving}
-          style={{ flex: 1, minWidth: 0, height: 32, padding: '0 10px' }}
-        />
+        {/* Before the first copy: the field in place, empty and disabled, with
+            a shimmer instead of the example text (which would read as data). */}
+        <span className="input-sk-wrap" style={{ flex: 1, minWidth: 0 }}>
+          <input
+            id="invoice-email-input"
+            className="input"
+            type="text"
+            inputMode="email"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={800}
+            placeholder={saved === null ? '' : t('billing.invoiceEmail.placeholder')}
+            value={value}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              setMessage(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleSave();
+              }
+            }}
+            disabled={saved === null || saving}
+            aria-busy={saved === null || undefined}
+            style={{ width: '100%', minWidth: 0, height: 32, padding: '0 10px', boxSizing: 'border-box' }}
+          />
+          {saved === null && <span className="sk input-sk" aria-hidden="true" style={{ width: '40%', left: 10 }} />}
+        </span>
         <Btn variant="primary" size="sm" disabled={!dirty || saving} onClick={handleSave}>
           {saving ? t('billing.invoiceEmail.saving') : t('billing.invoiceEmail.save')}
         </Btn>

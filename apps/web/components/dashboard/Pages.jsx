@@ -95,7 +95,7 @@ import UpgradeIntervalChoice, {
   upgradeCtaLabel,
 } from './UpgradeIntervalChoice';
 import { liveSeasonalOffer, seasonalOfferValues } from '@/lib/billing/seasonal-offer-view.mjs';
-import { DashboardFetchError, DataPlaceholder, useDashboardData, useDashboardLoadedAt, useDashboardMutate } from './data/dashboardData';
+import { DashboardFetchError, DataPlaceholder, SkeletonTableRows, StableBlock, useDashboardData, useDashboardLoadedAt, useDashboardMutate } from './data/dashboardData';
 
 /* Pages.jsx: Overview, Inboxes, Keys, Usage, Settings, Security. */
 
@@ -5275,6 +5275,8 @@ export const BULK_RUNS_ACTIVE_POLL_MS = 5_000;
 export const BULK_RUNS_IDLE_POLL_MS = 60_000;
 const isActiveBulkRun = (run) => run.status === 'running' || run.status === 'cancelling';
 
+const BULK_RUNS_HEAD = <thead><tr><th>Action</th><th>Inbox</th><th>Progress</th><th>Status</th><th>Started</th><th /></tr></thead>;
+
 function BulkRunsPanel({ userRole }) {
   const t = useTranslations('dashboard');
   const canStop = canOperateWorkspace(userRole);
@@ -5326,15 +5328,23 @@ function BulkRunsPanel({ userRole }) {
           <div className="sub">See bulk inbox work as it happens. Stop prevents work that has not started; it does not undo messages already changed.</div>
         </div>
       </div>
-      <div className="tbl-wrap">
-      {loading ? <p className="sub" style={{ padding: '18px 20px', margin: 0 }}>Loading runs…</p> : data === undefined ? null : runs.length === 0 ? <div className="empty"><div className="ico"><Icon name="activity" size={20} /></div><h3>No large-work runs yet</h3><p>Bulk move and flag actions will appear here while they run.</p></div> :
-        <table className="tbl"><thead><tr><th>Action</th><th>Inbox</th><th>Progress</th><th>Status</th><th>Started</th><th /></tr></thead><tbody>{runs.map((run) => {
+      {/* The card and its title never wait; only the rows do. While the
+          first copy loads, the table head shows over shimmer rows inside a
+          block that keeps the height the list last had. */}
+      <StableBlock
+        id="workflows-runs"
+        className="tbl-wrap"
+        loading={loading}
+        skeleton={<table className="tbl" data-testid="bulk-runs-skeleton">{BULK_RUNS_HEAD}<SkeletonTableRows columns={['55%', '70%', '60%', '45%', '65%', null]} rows={3} cellHeight={20} /></table>}
+      >
+      {data === undefined ? null : runs.length === 0 ? <div className="empty"><div className="ico"><Icon name="activity" size={20} /></div><h3>No large-work runs yet</h3><p>Bulk move and flag actions will appear here while they run.</p></div> :
+        <table className="tbl">{BULK_RUNS_HEAD}<tbody>{runs.map((run) => {
           const active = isActiveBulkRun(run);
           const label = run.operation.replaceAll('_', ' ');
           const status = run.status.replaceAll('_', ' ');
           return <tr key={run.id}><td style={{ fontWeight: 500 }}>{label.charAt(0).toUpperCase() + label.slice(1).toLowerCase()}</td><td>{run.inbox}</td><td><span style={{ fontVariantNumeric: 'tabular-nums' }}>{run.processed} / {run.total}</span> <span className="sub">processed · {run.succeeded} changed{run.failed ? ` · ${run.failed} failed` : ''}</span></td><td><Badge tone={run.status === 'completed' ? 'live' : run.status === 'cancelled_partial' ? 'amber' : active ? 'brand' : 'red'}>{status.charAt(0).toUpperCase() + status.slice(1)}</Badge></td><td className="sub" style={{ whiteSpace: 'nowrap' }}>{new Date(run.createdAt).toLocaleString()}</td><td className="right">{active && <Btn variant="secondary" size="sm" disabled={!canStop || !isFresh || run.status === 'cancelling' || cancelling === run.id} title={canStop ? undefined : t('workflows.bulkRuns.stopViewerTitle')} onClick={canStop ? () => cancel(run.id) : undefined}>{run.status === 'cancelling' ? 'Stopping…' : 'Stop'}</Btn>}</td></tr>;
         })}</tbody></table>}
-      </div>
+      </StableBlock>
     </div>
   </section>;
 }
@@ -5779,8 +5789,9 @@ function ProfileSection({ displayName: initialDisplayName, email }) {
 
   // Title and phone for the company signature ({title}, {phone}; MCPE-15).
   // Read from GET /api/user/profile through the dashboard cache ('settled':
-  // only this person changes it); the fields stay hidden until it answers,
-  // so before the migration lands nothing changes here.
+  // only this person changes it). The two fields are in the layout from the
+  // first frame, disabled and empty with a shimmer until it answers, so the
+  // card never grows when the answer lands.
   const { data: profile, isLoading: profileLoading, mutate: mutateProfile } = useDashboardData('/api/user/profile');
   const sigSaved = profile
     ? { title: profile.signatureTitle ?? '', phone: profile.signaturePhone ?? '' }
@@ -5953,48 +5964,51 @@ function ProfileSection({ displayName: initialDisplayName, email }) {
           </div>
 
           {/* Title and phone: what {title} and {phone} become in a company signature */}
-          {profileLoading && <DataPlaceholder height={80} />}
-          {sigSaved !== null && (
-            <div className="field" data-profile-signature-fields>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-                  <label htmlFor="profile-signature-title" style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500, color: 'var(--fg-2)', marginBottom: 6 }}>
-                    {t('settings.profile.signatureTitle')}
-                  </label>
+          <div className="field" data-profile-signature-fields aria-busy={profileLoading || undefined}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+                <label htmlFor="profile-signature-title" style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500, color: 'var(--fg-2)', marginBottom: 6 }}>
+                  {t('settings.profile.signatureTitle')}
+                </label>
+                <div className="input-sk-wrap">
                   <input
                     id="profile-signature-title"
                     className="input"
                     type="text"
                     value={sigTitle}
                     onChange={e => setSigTitle(e.target.value)}
-                    disabled={saving}
+                    disabled={saving || sigSaved === null}
                     maxLength={100}
                     autoComplete="organization-title"
                     style={{ width: '100%', boxSizing: 'border-box' }}
                   />
+                  {profileLoading && <span className="sk input-sk" aria-hidden="true" style={{ width: '45%' }} />}
                 </div>
-                <div style={{ flex: '1 1 160px', minWidth: 0 }}>
-                  <label htmlFor="profile-signature-phone" style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500, color: 'var(--fg-2)', marginBottom: 6 }}>
-                    {t('settings.profile.signaturePhone')}
-                  </label>
+              </div>
+              <div style={{ flex: '1 1 160px', minWidth: 0 }}>
+                <label htmlFor="profile-signature-phone" style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500, color: 'var(--fg-2)', marginBottom: 6 }}>
+                  {t('settings.profile.signaturePhone')}
+                </label>
+                <div className="input-sk-wrap">
                   <input
                     id="profile-signature-phone"
                     className="input"
                     type="tel"
                     value={sigPhone}
                     onChange={e => setSigPhone(e.target.value)}
-                    disabled={saving}
+                    disabled={saving || sigSaved === null}
                     maxLength={40}
                     autoComplete="tel"
                     style={{ width: '100%', boxSizing: 'border-box' }}
                   />
+                  {profileLoading && <span className="sk input-sk" aria-hidden="true" style={{ width: '55%' }} />}
                 </div>
               </div>
-              <span style={{ display: 'block', marginTop: 4, fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-                {t('settings.profile.signatureHint')}
-              </span>
             </div>
-          )}
+            <span style={{ display: 'block', marginTop: 4, fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+              {t('settings.profile.signatureHint')}
+            </span>
+          </div>
 
           {/* Email: editable via a confirmation flow */}
           <div className="field">
@@ -8595,7 +8609,7 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
             {/* The Business recipient rule (owner/admin on Business only). */}
             <RecipientRuleSection workspace={workspace} userRole={userRole} />
             {/* Morning brief (Pro): renders nothing unless the feature is visible. */}
-            <MorningBriefSection workspace={workspace} inboxes={inboxes} proFeatures={proFeatures} />
+            <MorningBriefSection workspace={workspace} inboxes={inboxes} proFeatures={proFeatures} userRole={userRole} />
           </section>
 
           {/* ── Danger zone: this workspace, then the whole account ───────── */}
@@ -8664,6 +8678,50 @@ function deviceIcon(os) {
  * The DELETE /api/security/sessions endpoint revokes all refresh tokens except
  * the current session, so the user stays logged in on this device.
  */
+function SessionsHead({ t }) {
+  return (
+    <thead>
+      <tr>
+        <th>{t('security.colDevice')}</th>
+        <th>{t('security.colIp')}</th>
+        <th>{t('security.colSignedIn')}</th>
+        <th>{t('security.colLastActive')}</th>
+        <th style={{ minWidth: 80 }}>{t('security.colStatus')}</th>
+      </tr>
+    </thead>
+  );
+}
+
+/** The sessions table at its real size: same head, rows shaped like a session. */
+function SessionsSkeleton({ t }) {
+  return (
+    <div className="tbl-wrap" data-testid="security-sessions-skeleton">
+      <table className="tbl">
+        <SessionsHead t={t} />
+        <tbody aria-hidden="true">
+          {[0, 1].map(i => (
+            <tr key={i}>
+              <td>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span className="sk" style={{ width: 32, height: 32, borderRadius: 8 }} />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <span className="sk" style={{ width: 72, height: 13 }} />
+                    <span className="sk" style={{ width: 52, height: 11 }} />
+                  </div>
+                </div>
+              </td>
+              <td><span className="sk" style={{ width: 88, height: 12 }} /></td>
+              <td><span className="sk" style={{ width: 64, height: 12 }} /></td>
+              <td><span className="sk" style={{ width: 64, height: 12 }} /></td>
+              <td><span className="sk sk-pill" style={{ width: 76, height: 20 }} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function ActiveSessionsSection() {
   const t = useTranslations('dashboard');
   const [signingOut, setSigningOut] = useState(false);
@@ -8767,21 +8825,6 @@ function ActiveSessionsSection() {
         )}
       </div>
 
-      {/* Loading skeleton */}
-      {sessions === null && !fetchErr && (
-        <div style={{ padding: '20px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {[1, 2].map(i => (
-            <div key={i} style={{
-              height: 48, borderRadius: 8,
-              background: 'var(--ink-100)',
-              animation: 'pulse 1.4s ease-in-out infinite',
-              opacity: 0.6,
-            }} />
-          ))}
-          <style>{`@keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:.9} }`}</style>
-        </div>
-      )}
-
       {/* Fetch error */}
       {fetchErr && (
         <div style={{
@@ -8803,7 +8846,14 @@ function ActiveSessionsSection() {
         </div>
       )}
 
-      {/* Sessions list */}
+      {/* Sessions list. The card and its header never wait; while the first
+          copy loads, the table head shows over shimmer rows in a block that
+          keeps the height the list last had. */}
+      <StableBlock
+        id="security-sessions"
+        loading={sessions === null && !fetchErr}
+        skeleton={<SessionsSkeleton t={t} />}
+      >
       {sessions !== null && sessions.length === 0 && (
         <div className="empty">
           <div className="ico"><Icon name="shield" size={20} /></div>
@@ -8815,15 +8865,7 @@ function ActiveSessionsSection() {
       {sessions !== null && sessions.length > 0 && (
         <div className="tbl-wrap">
         <table className="tbl">
-          <thead>
-            <tr>
-              <th>{t('security.colDevice')}</th>
-              <th>{t('security.colIp')}</th>
-              <th>{t('security.colSignedIn')}</th>
-              <th>{t('security.colLastActive')}</th>
-              <th style={{ minWidth: 80 }}>{t('security.colStatus')}</th>
-            </tr>
-          </thead>
+          <SessionsHead t={t} />
           <tbody>
             {sessions.map(session => (
               <tr key={session.id}>
@@ -8909,6 +8951,7 @@ function ActiveSessionsSection() {
         </table>
         </div>
       )}
+      </StableBlock>
     </div>
   );
 }
@@ -9156,9 +9199,6 @@ export function SecurityPage({ auditLog, userRole }) {
       {/* Active sessions: loaded client-side */}
       <ActiveSessionsSection />
 
-      {/* SAML single sign-on: owner/admin on the enterprise plan only */}
-      <SsoSettingsSection userRole={userRole} />
-
       {/* Team changes and the CSV export: owners and admins only. */}
       {canManageAudit && <AuditTeamChanges />}
 
@@ -9267,6 +9307,11 @@ export function SecurityPage({ auditLog, userRole }) {
           </div>
         )}
       </div>
+
+      {/* SAML single sign-on: owner/admin on the enterprise plan only. Last on
+          the page: whether it shows is known only once GET /api/sso answers,
+          so it must never appear above content already on screen. */}
+      <SsoSettingsSection userRole={userRole} />
     </div>
   );
 }
