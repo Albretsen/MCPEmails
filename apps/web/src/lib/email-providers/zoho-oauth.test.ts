@@ -10,7 +10,10 @@ const {
   isPersonalZohoAddress,
   selectZohoMailbox,
   zohoAuthorizeUrl,
+  zohoDataCenterByLocation,
   zohoDataCenterForImapHost,
+  zohoDefaultDataCenter,
+  zohoStartDataCenter,
   zohoDataCenterFromCallback,
   zohoHostsFor,
   zohoOAuthConfigured,
@@ -78,6 +81,43 @@ test('the authorize URL asks for offline access, forced consent and the IMAP + s
   assert.equal(url.searchParams.get('state'), 's1');
   assert.equal(url.searchParams.get('scope'), 'ZOHOMAIL.PROTOCOL.IMAP,ZohoMail.messages.CREATE,ZohoMail.accounts.READ');
   assert.deepEqual([...ZOHO_SCOPES].length, 3);
+});
+
+test('the authorize URL starts at the chosen data center accounts server', () => {
+  const eu = zohoDataCenterByLocation('eu')!;
+  const url = new URL(zohoAuthorizeUrl({ clientId: 'cid', redirectUri: 'https://mcpemails.com/auth/zoho/callback', state: 's1', dataCenter: eu }));
+  assert.equal(url.origin + url.pathname, 'https://accounts.zoho.eu/oauth/v2/auth');
+  assert.equal(url.searchParams.get('client_id'), 'cid');
+  const ca = new URL(zohoAuthorizeUrl({ clientId: 'cid', redirectUri: 'r', state: 's', dataCenter: zohoDataCenterByLocation('ca')! }));
+  assert.equal(ca.origin, 'https://accounts.zohocloud.ca');
+  for (const dc of ZOHO_DATA_CENTERS) {
+    assert.equal(new URL(zohoAuthorizeUrl({ clientId: 'c', redirectUri: 'r', state: 's', dataCenter: dc })).origin, dc.accounts);
+  }
+});
+
+test('the default data center follows the country: Europe to eu, IN/AU/NZ/JP/CA/SA to their own, else us', () => {
+  for (const c of ['NO', 'DE', 'FR', 'SE', 'IS', 'CH', 'GB', 'ie']) assert.equal(zohoDefaultDataCenter(c).location, 'eu', c);
+  assert.equal(zohoDefaultDataCenter('IN').location, 'in');
+  assert.equal(zohoDefaultDataCenter('AU').location, 'au');
+  assert.equal(zohoDefaultDataCenter('NZ').location, 'au');
+  assert.equal(zohoDefaultDataCenter('JP').location, 'jp');
+  assert.equal(zohoDefaultDataCenter('CA').location, 'ca');
+  assert.equal(zohoDefaultDataCenter('SA').location, 'sa');
+  assert.equal(zohoDefaultDataCenter('US').location, 'us');
+  assert.equal(zohoDefaultDataCenter('BR').location, 'us');
+  assert.equal(zohoDefaultDataCenter(null).location, 'us');
+  assert.equal(zohoDefaultDataCenter('').location, 'us');
+});
+
+test('a picked dc wins when it is on the allow-list; anything else falls back to the country default', () => {
+  assert.equal(zohoStartDataCenter('uk', 'US').location, 'uk');
+  assert.equal(zohoStartDataCenter('EU', null).location, 'eu');
+  assert.equal(zohoStartDataCenter('jp', 'NO').location, 'jp');
+  assert.equal(zohoStartDataCenter(null, 'NO').location, 'eu');
+  assert.equal(zohoStartDataCenter('', 'IN').location, 'in');
+  for (const forged of ['evil.example', 'https://accounts.zoho.eu', 'eu.evil', 'xx', '../eu']) {
+    assert.equal(zohoStartDataCenter(forged, 'US').location, 'us', forged);
+  }
 });
 
 test('the button is hidden until both credentials are set', () => {
@@ -166,6 +206,16 @@ test('the mailbox lookup calls the data center mail API with the Zoho-oauthtoken
   assert.equal(calls[0].url, 'https://mail.zoho.jp/api/accounts');
   assert.equal((calls[0].init.headers as Record<string, string>).Authorization, 'Zoho-oauthtoken 1000.a');
   assert.equal(mailbox?.email, 'me@example.jp');
+});
+
+test('a Zoho account without a Zoho Mail mailbox reads as no mailbox, not a failure', async () => {
+  const eu = zohoDataCenterByLocation('eu')!;
+  // Zoho answers HTTP 500 for an account that never set up Zoho Mail.
+  assert.equal(await fetchZohoMailbox('1000.a', eu, fakeFetch(() => Response.json({ status: { code: 500 } }, { status: 500 }), [])), null);
+  assert.equal(await fetchZohoMailbox('1000.a', eu, fakeFetch(() => Response.json({ data: [] }), [])), null);
+  assert.equal(await fetchZohoMailbox('1000.a', eu, fakeFetch(() => Response.json({ data: [{ accountId: '1', type: 'IMAP_ACCOUNT', incomingUserName: 'x@gmail.com' }] }), [])), null);
+  await assert.rejects(fetchZohoMailbox('1000.a', eu, fakeFetch(() => new Response('', { status: 401 }), [])), ZohoAuthError);
+  await assert.rejects(fetchZohoMailbox('1000.a', eu, fakeFetch(() => new Response('', { status: 503 }), [])), /HTTP 503/);
 });
 
 test('refresh: a token with time left is reused; an expiring one is refreshed at the row data center', async () => {

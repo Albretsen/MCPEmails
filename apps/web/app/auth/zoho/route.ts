@@ -4,15 +4,22 @@ import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
-import { zohoAuthorizeUrl, zohoOAuthConfigured } from '@/lib/email-providers/zoho-oauth';
+import { countryFromHeaders } from '@/lib/acquisition-country.mjs';
+import { zohoAuthorizeUrl, zohoOAuthConfigured, zohoStartDataCenter } from '@/lib/email-providers/zoho-oauth';
 
 /**
  * GET /auth/zoho
  *
  * Starts "Sign in with Zoho". Same shape as /auth/outlook: a 32-byte state
  * nonce in oauth_states (10 minutes, single use), then a redirect to Zoho's
- * accounts server. Every sign-in starts at accounts.zoho.com; Zoho sends the
- * person on to their own data center and names it on the callback.
+ * accounts server.
+ *
+ * Which accounts server: `?dc=<location>` when the person picked their Zoho
+ * region in the connect modal (only values in ZOHO_DATA_CENTERS count), else a
+ * guess from the request's country. Starting at the wrong one broke Google
+ * sign-in for an EU account (zoho-oauth.ts, zohoDefaultDataCenter). The
+ * callback still reads the real data center from Zoho's `accounts-server`, so
+ * the token exchange does not depend on this choice.
  *
  * Answers 404 while ZOHO_CLIENT_ID / ZOHO_CLIENT_SECRET are unset, so the
  * route is inert until the Zoho client is registered (the dashboard hides the
@@ -20,7 +27,7 @@ import { zohoAuthorizeUrl, zohoOAuthConfigured } from '@/lib/email-providers/zoh
  *
  * Scopes and the IMAP-plus-REST design: src/lib/email-providers/zoho-oauth.ts.
  */
-export async function GET(): Promise<NextResponse> {
+export async function GET(request: Request): Promise<NextResponse> {
   if (!zohoOAuthConfigured()) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
@@ -58,7 +65,11 @@ export async function GET(): Promise<NextResponse> {
     phase: 'authorization',
   });
 
+  const dataCenter = zohoStartDataCenter(
+    new URL(request.url).searchParams.get('dc'),
+    countryFromHeaders(request.headers),
+  );
   return NextResponse.redirect(
-    zohoAuthorizeUrl({ clientId: process.env.ZOHO_CLIENT_ID!.trim(), redirectUri, state }),
+    zohoAuthorizeUrl({ clientId: process.env.ZOHO_CLIENT_ID!.trim(), redirectUri, state, dataCenter }),
   );
 }
