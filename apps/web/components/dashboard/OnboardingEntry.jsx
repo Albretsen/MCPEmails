@@ -12,7 +12,7 @@ import { useTranslations } from 'next-intl';
  * in the new flow has not finished it (closing the dialog leaves the flow; this
  * is how they get back).
  *
- * ResetOnboardingCard: Settings, internal owners only. POST /api/onboarding
+ * ResetOnboardingCard: the Internal section at the end of Settings, internal owners only. POST /api/onboarding
  * {reset} clears the onboarding and first-call markers
  * (src/lib/onboarding/reset.ts), then opens /onboarding.
  */
@@ -53,13 +53,17 @@ export function ResetOnboardingCard({ onboarding, fetchImpl = globalThis.fetch, 
   }
 
   return (
-    <div className="card" data-testid="reset-onboarding-card" style={{ marginTop: 16, padding: 16 }}>
-      <div style={{ fontWeight: 600, marginBottom: 4 }}>{t('onboardingEntry.resetTitle')}</div>
-      <p style={{ margin: '0 0 12px', color: 'var(--fg-3)', fontSize: 13.5 }}>{t('onboardingEntry.resetBody')}</p>
-      <button type="button" className="btn btn-secondary" disabled={busy} onClick={reset}>
-        {t('onboardingEntry.resetButton')}
-      </button>
-      {failed && <p role="alert" style={{ margin: '8px 0 0', color: 'var(--red-700)', fontSize: 13 }}>{t('onboardingEntry.resetFailed')}</p>}
+    <div className="card" data-testid="reset-onboarding-card" style={{ maxWidth: 640 }}>
+      <div className="card-h">
+        <div className="grow">
+          <div className="title">{t('onboardingEntry.resetTitle')}</div>
+          <div className="sub">{t('onboardingEntry.resetBody')}</div>
+        </div>
+        <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={reset} style={{ flexShrink: 0 }}>
+          {t('onboardingEntry.resetButton')}
+        </button>
+      </div>
+      {failed && <p role="alert" style={{ margin: 0, padding: '10px 20px', color: 'var(--red-700)', fontSize: 13 }}>{t('onboardingEntry.resetFailed')}</p>}
     </div>
   );
 }

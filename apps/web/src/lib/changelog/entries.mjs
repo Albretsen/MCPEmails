@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-03',
+    kind: 'improved',
+    title: 'Easier to find your way around Settings',
+    body:
+      "Settings now has a section list on the left that jumps to Profile, Language, Billing, Workspace and more, and the whole page scrolls as one. A new API key is shown in full with a Copy button, and copying it is all it takes to finish.",
+  },
+  {
     date: '2026-12-02',
     kind: 'added',
     title: 'MCPEmails in Korean',
