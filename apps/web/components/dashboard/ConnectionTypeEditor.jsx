@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Btn } from '../Primitives';
+import { useShortCopy } from './ShortCopy';
 import { emailDomain, prefillFromDomain } from '@/lib/email-providers/host-presets';
 
 /**
@@ -49,6 +50,7 @@ function initialServers(inbox) {
 }
 
 export function ConnectionTypeEditor({ inbox, t, onChanged, onTrack = null }) {
+  const short = useShortCopy();
   const current = inbox.connectionMode;
   const [target, setTarget] = useState(current);
   const [servers, setServers] = useState(() => initialServers(inbox));
@@ -155,7 +157,7 @@ export function ConnectionTypeEditor({ inbox, t, onChanged, onTrack = null }) {
   return (
     <div data-connection-type>
       <h3 className="folder-overrides-title">{t(k('title'))}</h3>
-      <p className="folder-overrides-help">{t(k('help'))}</p>
+      <p className="folder-overrides-help">{short ? t('inboxes.settings.short.connection') : t(k('help'))}</p>
       <div className="folder-override-row">
         <label htmlFor={id('mode')}>{t(k('typeLabel'))}</label>
         <div className="folder-override-control">

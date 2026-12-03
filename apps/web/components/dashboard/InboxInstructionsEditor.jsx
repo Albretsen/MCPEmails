@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { loadSettings, peekSettings, storeSettings } from './inbox-settings-cache.mjs';
+import { useShortCopy } from './ShortCopy';
 import { Btn } from '../Primitives';
 import { Link } from '@/i18n/navigation';
 import { pricingCompareHref } from '@/lib/billing/upgrade-intent.mjs';
@@ -25,6 +26,7 @@ const DEFAULT_MAX = 2000;
 const KNOWN_ERRORS = new Set(['too_long', 'unavailable', 'pro_feature_required']);
 
 export function InboxInstructionsEditor({ inbox, t, allowed = false, cache = false, onTrack = null }) {
+  const short = useShortCopy();
   // `cache`: the settings panel prefetched this; show it now, refresh quietly.
   const seeded = cache ? peekSettings(`/api/inboxes/${encodeURIComponent(inbox.id)}/instructions`) : undefined;
   const [loaded, setLoaded] = useState(seeded ?? null);
@@ -108,7 +110,7 @@ export function InboxInstructionsEditor({ inbox, t, allowed = false, cache = fal
   return (
     <div data-inbox-instructions>
       <h3 className="folder-overrides-title"><label htmlFor={id}>{t('inboxes.detail.instructions.title')}</label></h3>
-      <p className="folder-overrides-help">{t('inboxes.detail.instructions.help')}</p>
+      <p className="folder-overrides-help">{short ? t('inboxes.settings.short.instructions') : t('inboxes.detail.instructions.help')}</p>
 
       {!allowed && (
         <p className="inbox-instructions-upsell" data-pro-upsell style={{ ...line, margin: '0 0 8px', color: 'var(--fg-2)' }}>
