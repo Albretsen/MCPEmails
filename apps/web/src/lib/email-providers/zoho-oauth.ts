@@ -38,11 +38,22 @@
  *  - ZOHOMAIL.PROTOCOL.IMAP:    sign in to IMAP with the access token (XOAUTH2).
  *  - ZohoMail.messages.CREATE:  send mail and upload its attachments (REST).
  *  - ZohoMail.accounts.READ:    the mailbox address, accountId and IMAP switch.
+ *  - ZohoMail.messages.READ:    search and read headers, to find the original
+ *                               of a reply so it goes out through Zoho's reply
+ *                               endpoint with In-Reply-To and References.
+ *  - ZohoMail.folders.READ:     the Sent folder id, when a send answer lacks the
+ *                               real Message-ID and it is read back from Sent.
+ *
+ * Without the two READ scopes every search, header and folder call answers
+ * 401 INVALID_OAUTHSCOPE (staging test, 2026-12-03), and every reply went out
+ * unthreaded.
  */
 export const ZOHO_SCOPES = [
   'ZOHOMAIL.PROTOCOL.IMAP',
   'ZohoMail.messages.CREATE',
   'ZohoMail.accounts.READ',
+  'ZohoMail.messages.READ',
+  'ZohoMail.folders.READ',
 ] as const;
 
 export interface ZohoDataCenter {
