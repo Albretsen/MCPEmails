@@ -12,7 +12,7 @@
  * and no lifecycle suppression applies (the person asked for this action).
  * createResend() keeps it inside EMAIL_RECIPIENT_ALLOWLIST off production.
  *
- * LOCALES. en, nb, de, pt, ja, es, fr, zh, it, the set the activation help emails use.
+ * LOCALES. en, nb, de, pt, ja, es, fr, zh, it, ko, the set the activation help emails use.
  * The dashboard sends its interface locale with the request; otherwise the
  * landing-page locale of the user's workspace is used, then en. German uses
  * formal Sie, French vous, Spanish and Italian tu, as the rest of the site does. Every
@@ -29,7 +29,7 @@ import { il } from '@/lib/email/italian-dates';
 import { createResend } from '@/lib/email/resend';
 import { SUPPORT_FROM, SUPPORT_INBOX } from '@/lib/support/emails';
 
-export const ACCOUNT_DELETED_LOCALES = ['en', 'nb', 'de', 'pt', 'ja', 'es', 'fr', 'zh', 'it'] as const;
+export const ACCOUNT_DELETED_LOCALES = ['en', 'nb', 'de', 'pt', 'ja', 'es', 'fr', 'zh', 'it', 'ko'] as const;
 export type AccountDeletedLocale = (typeof ACCOUNT_DELETED_LOCALES)[number];
 
 /** Days after deletion by which the remaining records are erased. */
@@ -53,6 +53,7 @@ const DATE_LOCALE: Record<AccountDeletedLocale, string> = {
   fr: 'fr-FR',
   zh: 'zh-CN',
   it: 'it-IT',
+  ko: 'ko-KR',
 };
 
 interface Copy {
@@ -172,6 +173,18 @@ const COPY: Record<AccountDeletedLocale, Copy> = {
       `Il resto dei dati del tuo account, comprese le impostazioni dei workspace e delle caselle, il registro delle attività e la cronologia degli invii, verrà cancellato entro ${il(date)}. Dopo quella data non potrà essere ripristinato.`,
     payments: 'Le fatture e i dati di pagamento sono conservati dal nostro fornitore di servizi di pagamento, Stripe, come richiede la normativa contabile.',
     notYou: (support) => `Se non l'hai richiesto tu, rispondi a questa email o scrivi a ${support}.`,
+    signoff: 'MCPEmails',
+  },
+  ko: {
+    subject: 'MCPEmails 계정이 삭제되었습니다',
+    greeting: '안녕하세요,',
+    deleted: (email, date) => `MCPEmails 계정(${email})이 ${date}에 삭제되었습니다.`,
+    immediate:
+      '연결된 메일함의 저장된 비밀번호와 토큰은 이미 삭제했습니다. API 키와 AI 앱 연결을 폐기했고, 발송 대기 중이던 예약 메일을 취소했으며, 구독이 있었다면 해지했습니다. Google 로그인으로 연결한 Gmail 메일함은 Google에 저희의 접근 권한을 철회하도록 요청했습니다.',
+    rest: (date) =>
+      `워크스페이스와 메일함 설정, 활동 기록, 발송 기록을 포함한 나머지 계정 데이터는 ${date}까지 삭제됩니다. 그 이후에는 복구할 수 없습니다.`,
+    payments: '청구서와 결제 기록은 회계 관련 법령에 따라 결제 대행사인 Stripe에 보관됩니다.',
+    notYou: (support) => `본인이 요청하지 않으셨다면 이 메일에 답장하시거나 ${support} 주소로 연락해 주세요.`,
     signoff: 'MCPEmails',
   },
 };

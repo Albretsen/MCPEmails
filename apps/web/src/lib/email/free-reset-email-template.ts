@@ -2,7 +2,7 @@
  * Copy for the monthly "your Free actions reset" email
  * (src/lib/email/free-reset-email.ts decides who gets it).
  *
- * LANGUAGES. en, nb, de, pt, ja, es, fr, it (zh reads English), chosen by the
+ * LANGUAGES. en, nb, de, pt, ja, es, fr, it, ko (zh reads English), chosen by the
  * caller from the owner's workspaces.acquisition_locale
  * (src/lib/email/email-locale.ts). The sentences live in
  * paywall-followup-copy.ts (`reset`) and lifecycle-copy.ts. The Free allowance

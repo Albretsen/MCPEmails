@@ -14,7 +14,7 @@
  * checkout page the link opens shows the right one. The 14-day refund sentence
  * matches the pricing FAQ in each language.
  *
- * LOCALES. en, nb, es, fr, de, pt, ja, it. zh is frozen (src/i18n/locale-policy.mjs) and
+ * LOCALES. en, nb, es, fr, de, pt, ja, it, ko. zh is frozen (src/i18n/locale-policy.mjs) and
  * renders English, as a missing zh message key would. German uses formal Sie,
  * like the German checkout text.
  *
@@ -28,7 +28,7 @@ import { POSTAL_ADDRESS_LINE } from '@/lib/email/legal';
 
 export const ABANDONED_CHECKOUT_CATEGORY = 'lifecycle' as const;
 
-export const REMINDER_LOCALES = ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it'] as const;
+export const REMINDER_LOCALES = ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko'] as const;
 export type ReminderLocale = (typeof REMINDER_LOCALES)[number];
 
 /** Any app locale (or junk) to a locale this email has copy for. */
@@ -195,6 +195,23 @@ const COPY: Record<ReminderLocale, Copy> = {
     unsubscribeLink: "Annulla l'iscrizione a queste email",
     notAffected: "Gli avvisi di fatturazione e sull'account non cambiano.",
     textUnsubscribe: "Annulla l'iscrizione",
+  },
+  ko: {
+    lang: 'ko',
+    greeting: '안녕하세요,',
+    subject: (plan) => `MCPEmails ${plan} 결제 안내`,
+    title: (plan) => `${plan} 결제 안내`,
+    intro: (plan, interval) =>
+      `MCPEmails ${plan} 요금제(${interval === 'year' ? '연간' : '월간'} 결제) 구매를 시작하셨지만 결제가 완료되지 않았습니다. 여전히 이용을 원하시면 아래 버튼에서 같은 요금제의 새 결제 페이지를 여실 수 있습니다.`,
+    help: '요금제에 대해 궁금한 점이 있었거나 결제가 실패하는 등 막히는 부분이 있었다면 답장으로 알려 주세요. 답장은 제가 모두 읽습니다.',
+    refund: '첫 결제가 기대와 다르다면 14일 이내에 메일로 알려 주세요. 전액 환불해 드립니다.',
+    cta: '결제 페이지로 이동',
+    footerNote: '답장은 티켓 시스템이 아니라 저에게 바로 전달됩니다.',
+    unsubscribeReason: '가입하실 때 제품 팁과 혜택 안내를 받겠다고 선택하셔서 이 메일을 보내드립니다.',
+    softOptInReason: 'MCPEmails 계정에서 결제를 시작하셔서 이 메일을 보내드립니다.',
+    unsubscribeLink: '이 메일 수신 거부',
+    notAffected: '결제 및 계정 관련 안내에는 영향이 없습니다.',
+    textUnsubscribe: '수신 거부',
   },
 };
 
