@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "[ \"$VERCEL_ENV\" = production ] || exit 0; [ -n \"$VERCEL_GIT_PREVIOUS_SHA\" ] && [ \"$VERCEL_GIT_PREVIOUS_SHA\" = \"$VERCEL_GIT_COMMIT_SHA\" ] && exit 1; B=${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}; git merge-base --is-ancestor $B HEAD || B=HEAD^; git diff --quiet $B HEAD -- . ../../packages ../../package*.json ../../supabase/functions/mcp-server/search-translate.ts",
+  "ignoreCommand": "bash scripts/vercel-ignore.sh",
   "functions": {
     "app/api/automations/preview/route.ts": { "regions": ["iad1"] },
     "app/api/inboxes/imap/route.ts": { "regions": ["iad1"] },
