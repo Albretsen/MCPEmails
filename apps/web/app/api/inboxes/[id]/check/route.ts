@@ -4,6 +4,8 @@ import { decryptToken } from '@/lib/crypto';
 import { withFreshGmailToken, verifyGmailAccess, InboxAuthError } from '@/lib/email-providers/gmail';
 import { checkOutlookMailbox, OutlookAuthError } from '@/lib/email-providers/outlook';
 import { OUTLOOK_NO_MAILBOX_REASON } from '@/lib/email-providers/outlook-oauth';
+import { freshZohoAccessToken, ZohoAuthError } from '@/lib/email-providers/zoho';
+import { zohoDataCenterForImapHost } from '@/lib/email-providers/zoho-oauth';
 import { openImapSession, McpEmailsError, ImapAuthError } from '@/lib/email/imap';
 import { guardMailHost } from '@/lib/email/host-guard';
 import { validateSmtpCredential } from '@/lib/email/validate-smtp';
@@ -145,8 +147,30 @@ export async function POST(
     await refreshLearnedRelayHosts(service);
   }
 
+  // Sign in with Zoho: an IMAP row with OAuth tokens and no password
+  // (lib/email-providers/zoho-oauth.ts).
+  const isZohoOAuth =
+    inbox.provider === 'imap' &&
+    !inbox.imap_password &&
+    !!inbox.oauth_refresh_token &&
+    zohoDataCenterForImapHost(inbox.imap_host) !== null;
+
   try {
-    if (isAppPassword) {
+    if (isZohoOAuth) {
+      const { accessToken, patch } = await freshZohoAccessToken(inbox);
+      if (patch) {
+        await service.from('inboxes').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', inboxId).eq('workspace_id', workspaceId);
+      }
+      const session = await openImapSession({
+        host: inbox.imap_host!,
+        port: inbox.imap_port ?? 993,
+        email: inbox.email_address,
+        authMethod: 'XOAUTH2',
+        accessToken,
+      });
+      await session.logout();
+      healthy = true;
+    } else if (isAppPassword) {
       // SSRF guard on a STORED host. The row was written by a request body, and
       // rows predating the guard were never checked at all; a name that was a
       // real mail host when it was saved can also be repointed at 127.0.0.1 or
@@ -302,6 +326,7 @@ export async function POST(
     if (
       err instanceof InboxAuthError ||
       err instanceof OutlookAuthError ||
+      err instanceof ZohoAuthError ||
       err instanceof ImapAuthError ||
       (err instanceof McpEmailsError &&
         (err.code === 'AUTH_FAILED' ||

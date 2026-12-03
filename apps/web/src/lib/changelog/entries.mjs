@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-03',
+    kind: 'added',
+    title: 'Sign in with Zoho',
+    body:
+      "Zoho Mail accounts can now connect with Sign in with Zoho instead of an app password, in every Zoho region. Reading, sending and replies in the same thread all work, on Zoho Mail plans that include IMAP.",
+  },
+  {
+    date: '2026-12-03',
     kind: 'improved',
     title: 'Easier to find your way around Settings',
     body:
