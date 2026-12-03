@@ -57,6 +57,7 @@ import { CompanyMailSection } from './CompanyMailSection';
 import { AuditExportLink, AuditTeamChanges, personLabel } from './AuditTeamChanges';
 import { FolderOverridesEditor } from './FolderOverridesEditor';
 import { MorningBriefSection } from './MorningBriefSection';
+import { ResetOnboardingCard } from './OnboardingEntry';
 import { InboxInstructionsEditor } from './InboxInstructionsEditor';
 import { ConnectionTypeEditor, connectionTypeAvailable } from './ConnectionTypeEditor';
 import { supportContactHref } from './ConnectModal';
@@ -4784,7 +4785,6 @@ function KeyRevealModal({ rawKey, keyName, mcpUrl, scopes, onDone }) {
   const t = useTranslations('dashboard');
   const [copied, setCopied] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
-  const [visible, setVisible] = useState(false);
 
   // Activation funnel: an API key was just created and shown. This is the
   // step immediately before "connect it in Claude", so it pinpoints where
@@ -4793,10 +4793,18 @@ function KeyRevealModal({ rawKey, keyName, mcpUrl, scopes, onDone }) {
     trackProductEvent('api_key_revealed', { scope_profile: scopeProfile(scopes) });
   }, [scopes]);
 
+  // Copying the key (or the config that contains it) is the acknowledgement:
+  // it ticks the box, so the usual path is copy, then Done.
   const handleCopy = () => {
     navigator.clipboard?.writeText(rawKey).catch(() => {});
     setCopied(true);
+    setAcknowledged(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const label = {
+    fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600,
+    color: 'var(--fg-3)', marginBottom: 6, letterSpacing: '0.01em',
   };
 
   return (
@@ -4804,125 +4812,70 @@ function KeyRevealModal({ rawKey, keyName, mcpUrl, scopes, onDone }) {
       <div
         className="modal"
         onClick={e => e.stopPropagation()}
-        style={{ width: 520 }}
+        style={{ width: 560 }}
         role="dialog"
         aria-modal="true"
         aria-labelledby="reveal-key-dialog-title"
       >
-        {/* Header */}
         <div className="modal-h">
-          <div>
-            <h2 id="reveal-key-dialog-title" style={{ margin: 0 }}>
-              {t('apiKeys.revealModal.title')}
-            </h2>
-            <div className="sub" style={{ marginTop: 4 }}>
-              {t('apiKeys.revealModal.sub')}
-            </div>
+          <h2 id="reveal-key-dialog-title">{t('apiKeys.revealModal.title')}</h2>
+          <div className="sub">
+            <span style={{ fontWeight: 600, color: 'var(--fg-1)' }}>{keyName}</span>
+            {' '}{t('apiKeys.revealModal.createdJustNow')}
           </div>
         </div>
 
-        <div className="modal-body">
-          {/* Key name context */}
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: 10,
-            padding: '10px 12px', marginBottom: 16,
-            background: 'var(--brand-soft)',
-            border: '1px solid rgba(37,71,229,0.15)', borderRadius: 8,
-          }}>
-            <Icon name="key" size={16} color="var(--brand)" />
-            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13.5, fontWeight: 600, color: 'var(--fg-1)' }}>
-              {keyName}
-            </span>
-            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)', marginLeft: 2 }}>
-              {t('apiKeys.revealModal.createdJustNow')}
-            </span>
-          </div>
-
-          {/* Key value */}
-          <div style={{
-            position: 'relative', marginBottom: 16,
-            background: 'var(--bg-inverse)', borderRadius: 10,
-            padding: '14px 50px 14px 16px',
-          }}>
-            <code style={{
-              fontFamily: 'var(--font-mono)', fontSize: 13,
-              color: '#E6EAFB', lineHeight: 1.5, wordBreak: 'break-all',
-              filter: visible ? 'none' : 'blur(5px)',
-              userSelect: visible ? 'text' : 'none',
-              transition: 'filter 200ms',
-              display: 'block',
+        <div className="modal-body" style={{ gap: 18 }}>
+          {/* The key itself: shown in full, the copy button is the main action. */}
+          <div>
+            <div style={label}>{t('apiKeys.revealModal.keyLabel')}</div>
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 10,
+              padding: '8px 8px 8px 14px',
+              background: 'var(--bg-sunken)', border: '1px solid var(--border-1)', borderRadius: 10,
             }}>
-              {rawKey}
-            </code>
-            {/* Show/hide toggle */}
-            <button
-              onClick={() => setVisible(v => !v)}
-              title={visible ? t('copy.hideKey') : t('copy.showKey')}
-              style={{
-                position: 'absolute', right: 44, top: '50%', transform: 'translateY(-50%)',
-                background: 'transparent', border: 'none', cursor: 'pointer',
-                color: 'rgba(230,234,251,0.55)', padding: '4px',
-                display: 'flex', alignItems: 'center',
-              }}
-            >
-              <Icon name={visible ? 'eyeoff' : 'eye'} size={15} color="rgba(230,234,251,0.55)" />
-            </button>
-            {/* Copy button */}
-            <button
-              onClick={handleCopy}
-              title={t('copy.copyKey')}
-              style={{
-                position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
-                background: 'transparent', border: 'none', cursor: 'pointer',
-                color: copied ? 'var(--mint-500)' : 'rgba(230,234,251,0.55)', padding: '4px',
-                display: 'flex', alignItems: 'center',
-              }}
-            >
-              <Icon name={copied ? 'check' : 'copy'} size={15} color={copied ? 'var(--mint-500)' : 'rgba(230,234,251,0.55)'} />
-            </button>
+              <code data-testid="reveal-key-value" style={{
+                flex: 1, minWidth: 0,
+                fontFamily: 'var(--font-mono)', fontSize: 13, lineHeight: 1.5,
+                color: 'var(--fg-1)', wordBreak: 'break-all',
+              }}>
+                {rawKey}
+              </code>
+              <Btn variant={copied ? 'secondary' : 'primary'} size="sm" icon={copied ? 'check' : 'copy'} onClick={handleCopy}>
+                {copied ? t('copy.copied') : t('copy.copy')}
+              </Btn>
+            </div>
+            <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-3)', lineHeight: 1.5 }}>
+              {t('apiKeys.revealModal.sub')}
+            </div>
           </div>
 
           {/* Keep credentials in the Authorization header, never in a URL. */}
           {mcpUrl ? (
-            <div style={{ marginBottom: 16 }}>
-              <CopyField
-                value={JSON.stringify({
-                  url: mcpUrl,
-                  headers: { Authorization: `Bearer ${rawKey}` },
-                }, null, 2)}
-                label={t('apiKeys.revealModal.urlLabel')}
-                multiline
-              />
-            </div>
+            <CopyField
+              value={JSON.stringify({
+                url: mcpUrl,
+                headers: { Authorization: `Bearer ${rawKey}` },
+              }, null, 2)}
+              label={t('apiKeys.revealModal.urlLabel')}
+              multiline
+              onCopy={() => setAcknowledged(true)}
+            />
           ) : null}
 
-          {/* Next-step payoff: the moment of highest intent. Tell the user
-              exactly how to connect in Claude and what to ask first, so the key
-              they just created turns into a real tool call instead of a dead
-              copy. */}
-          <div style={{
-            marginBottom: 20, padding: '12px 14px',
-            background: 'var(--mint-50)', border: '1px solid rgba(48,164,108,0.22)',
-            borderRadius: 10,
-          }}>
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8,
-              fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--fg-1)',
-            }}>
-              <Icon name="zap" size={14} color="var(--mint-600)" />
-              {t('apiKeys.revealModal.nextTitle')}
-            </div>
+          {/* Next step: how to connect it in Claude and what to ask first, so
+              the key turns into a real tool call instead of a dead copy. */}
+          <div>
+            <div style={label}>{t('apiKeys.revealModal.nextTitle')}</div>
             <ol style={{
-              margin: '0 0 10px', paddingLeft: 18,
-              fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-2)', lineHeight: 1.6,
+              margin: '0 0 8px', paddingLeft: 18,
+              fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-2)', lineHeight: 1.6,
             }}>
               <li>{t('apiKeys.revealModal.nextStep1')}</li>
               <li>{t('apiKeys.revealModal.nextStep2')}</li>
               <li>
                 {t('apiKeys.revealModal.nextStep3')}{' '}
-                <span style={{
-                  fontStyle: 'italic', color: 'var(--fg-1)',
-                }}>&ldquo;{t(FIRST_CALL_PROMPT_KEYS[0])}&rdquo;</span>
+                <span style={{ fontStyle: 'italic', color: 'var(--fg-1)' }}>&ldquo;{t(FIRST_CALL_PROMPT_KEYS[0])}&rdquo;</span>
               </li>
             </ol>
             <a
@@ -4931,7 +4884,7 @@ function KeyRevealModal({ rawKey, keyName, mcpUrl, scopes, onDone }) {
               rel="noopener noreferrer"
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 5,
-                fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600,
+                fontFamily: 'var(--font-sans)', fontSize: 12.5, fontWeight: 600,
                 color: 'var(--brand)', textDecoration: 'none',
               }}
             >
@@ -4939,42 +4892,23 @@ function KeyRevealModal({ rawKey, keyName, mcpUrl, scopes, onDone }) {
               <Icon name="chevron" size={12} color="var(--brand)" />
             </a>
           </div>
+        </div>
 
-          {/* Warning */}
-          <div style={{
-            display: 'flex', gap: 8, alignItems: 'flex-start',
-            padding: '10px 12px', marginBottom: 20,
-            background: 'var(--amber-100)', border: '1px solid rgba(240,165,62,0.25)',
-            borderRadius: 8,
-          }}>
-            <Icon name="zap" size={14} color="var(--amber-700)" style={{ flexShrink: 0, marginTop: 1 }} />
-            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--amber-700)', lineHeight: 1.5 }}>
-              {t('apiKeys.revealModal.warning')}
-            </span>
-          </div>
-
-          {/* Acknowledge checkbox */}
-          <label style={{
-            display: 'flex', alignItems: 'flex-start', gap: 10,
-            marginBottom: 20, cursor: 'pointer',
-          }}>
+        <div className="modal-foot" style={{ alignItems: 'center', gap: 16 }}>
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginRight: 'auto', cursor: 'pointer' }}>
             <input
               type="checkbox"
               checked={acknowledged}
               onChange={e => setAcknowledged(e.target.checked)}
-              style={{ marginTop: 2, accentColor: 'var(--brand)', flexShrink: 0 }}
+              style={{ marginTop: 3, accentColor: 'var(--brand)', flexShrink: 0 }}
             />
-            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-2)', lineHeight: 1.5 }}>
+            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-2)', lineHeight: 1.5 }}>
               {t('apiKeys.revealModal.acknowledge')}
             </span>
           </label>
-
-          {/* Done button: only enabled after acknowledge */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <Btn variant="primary" onClick={onDone} disabled={!acknowledged}>
-              {t('apiKeys.revealModal.done')}
-            </Btn>
-          </div>
+          <Btn variant="primary" onClick={onDone} disabled={!acknowledged}>
+            {t('apiKeys.revealModal.done')}
+          </Btn>
         </div>
       </div>
     </div>
@@ -5230,7 +5164,7 @@ export function KeysPage({ keys, inboxes = [], mcpUrl, onCreate, onKeyCreated, o
             clients do not always do it, so the row above can still be a live
             credential. This page is where access actually ends.
           */}
-          <p style={{ margin: "12px 2px 0", fontFamily: "var(--font-sans)", fontSize: 12.5, color: "var(--fg-3)", lineHeight: 1.6 }}>
+          <p data-testid="revoke-reality" style={{ margin: 0, padding: "12px 20px 14px", borderTop: "1px solid var(--border-1)", fontFamily: "var(--font-sans)", fontSize: 12.5, color: "var(--fg-3)", lineHeight: 1.6 }}>
             {t('apiKeys.revokeReality')}
           </p>
           </>
@@ -8505,26 +8439,29 @@ function DeleteWorkspaceSection({ workspace, isOwner, isOnlyWorkspace }) {
  * the whole account and which affect only the current workspace.
  */
 function SettingsSectionLabel({ children }) {
-  return (
-    <div
-      style={{
-        fontFamily: 'var(--font-sans)',
-        fontSize: 12,
-        fontWeight: 600,
-        letterSpacing: '0.04em',
-        textTransform: 'uppercase',
-        color: 'var(--fg-3, var(--fg-2))',
-        margin: '28px 0 2px',
-        maxWidth: 640,
-      }}
-    >
-      {children}
-    </div>
-  );
+  return <div className="settings-group-label">{children}</div>;
 }
 
-export function SettingsPage({ user, workspace, workspaces = [], userRole, inboxes = [], proFeatures = null, stripePrices, passState = null, upgradeIntent, planLimits, actionAllowance = null, inboxCount = 0, grandfathered = false, businessShaped = false, onWorkspaceUpdate, onGoToInvite }) {
+/**
+ * The settings page is one scrolling page with a sticky section list on the
+ * left (stacked chips on narrow screens). Every card keeps its own save
+ * button; the list only jumps and shows where you are. Destructive actions
+ * sit together at the end, and the internal-only reset comes last.
+ */
+const SETTINGS_SECTIONS = [
+  { id: 'profile', label: 'settings.nav.profile' },
+  { id: 'sign-in', label: 'settings.nav.signIn' },
+  { id: 'language', label: 'settings.nav.language' },
+  { id: 'billing', label: 'settings.nav.billing' },
+  { id: 'workspace', label: 'settings.sections.workspace' },
+  { id: 'danger', label: 'settings.sections.dangerZone', danger: true },
+  { id: 'internal', label: 'settings.nav.internal', internalOnly: true },
+];
+
+export function SettingsPage({ user, workspace, workspaces = [], userRole, inboxes = [], proFeatures = null, stripePrices, passState = null, upgradeIntent, planLimits, actionAllowance = null, inboxCount = 0, grandfathered = false, businessShaped = false, onboarding = null, onWorkspaceUpdate, onGoToInvite }) {
   const t = useTranslations('dashboard');
+  const pageRef = useRef(null);
+  const [active, setActive] = useState('profile');
 
   // The active workspace is owned by the user when either the server-resolved
   // role is "owner" or the workspace's owner flag is set.
@@ -8532,89 +8469,137 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
   // A user always keeps at least one workspace; deleting the only one is blocked
   // (they delete their account instead).
   const isOnlyWorkspace = (workspaces?.length ?? 0) <= 1;
+  const showInternal = onboarding?.canReset === true;
+  const sections = SETTINGS_SECTIONS.filter(s => !s.internalOnly || showInternal);
+
+  // Scroll spy: the active entry is the last section whose top has passed the
+  // top of the scrolling page (or the last one, once the page hits bottom).
+  useEffect(() => {
+    const page = pageRef.current;
+    if (!page) return undefined;
+    const onScroll = () => {
+      const top = page.getBoundingClientRect().top + 48;
+      let current = sections[0].id;
+      for (const s of sections) {
+        const el = page.querySelector(`#settings-${s.id}`);
+        if (el && el.getBoundingClientRect().top <= top) current = s.id;
+      }
+      if (page.scrollTop + page.clientHeight >= page.scrollHeight - 2) current = sections[sections.length - 1].id;
+      setActive(current);
+    };
+    page.addEventListener('scroll', onScroll, { passive: true });
+    return () => page.removeEventListener('scroll', onScroll);
+  }, [showInternal]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const jump = (id) => {
+    setActive(id);
+    pageRef.current?.querySelector(`#settings-${id}`)?.scrollIntoView({ block: 'start' });
+  };
 
   return (
-    <div className="page">
+    <div className="page" ref={pageRef}>
       <PageHeader title={t('settings.title')} sub={t('settings.sub')} />
 
-      {/* ── Account: settings that affect your whole account ─────────────── */}
-      <SettingsSectionLabel>{t('settings.sections.account')}</SettingsSectionLabel>
+      <div className="settings-layout">
+        <nav className="settings-nav" aria-label={t('settings.nav.label')}>
+          {sections.map(s => (
+            <button
+              key={s.id}
+              type="button"
+              className={s.danger ? 'settings-nav-danger' : undefined}
+              aria-current={active === s.id ? 'true' : undefined}
+              onClick={() => jump(s.id)}
+            >
+              {t(s.label)}
+            </button>
+          ))}
+        </nav>
 
-      {/* Profile section: display name + read-only email */}
-      <ProfileSection
-        displayName={user?.displayName ?? ''}
-        email={user?.email ?? ''}
-      />
+        <div className="settings-main">
+          {/* ── Account: settings that affect your whole account ─────────── */}
+          <SettingsSectionLabel>{t('settings.sections.account')}</SettingsSectionLabel>
 
-      {/* Sign-in methods (MCPE-16): link Google/GitHub to this account. */}
-      <SignInMethodsSection email={user?.email ?? ''} hasPassword={user?.hasPassword ?? null} />
+          <section id="settings-profile" className="settings-section">
+            <ProfileSection
+              displayName={user?.displayName ?? ''}
+              email={user?.email ?? ''}
+            />
+          </section>
 
-      {/* Password: change it, or set one when the account has none (a Google
-          or GitHub signup). */}
-      {user?.hasPassword === false ? <SetPasswordSection /> : <PasswordSection />}
+          {/* Sign-in methods (MCPE-16) and the password: change it, or set one
+              when the account has none (a Google or GitHub signup). */}
+          <section id="settings-sign-in" className="settings-section">
+            <SignInMethodsSection email={user?.email ?? ''} hasPassword={user?.hasPassword ?? null} />
+            {user?.hasPassword === false ? <SetPasswordSection /> : <PasswordSection />}
+          </section>
 
-      {/* Language selector */}
-      <LanguageSection />
+          <section id="settings-language" className="settings-section">
+            <LanguageSection />
+          </section>
 
-      {/* Billing section: current plan + upgrade (account-level subscription) */}
-      <BillingSection
-        currentPlan={workspace?.plan ?? 'free'}
-        compedScale={workspace?.compedScale ?? false}
-        stripePrices={stripePrices}
-        upgradeIntent={upgradeIntent}
-        maxInboxes={planLimits?.maxInboxes ?? null}
-        inboxCount={inboxCount}
-        grandfathered={grandfathered}
-        proInboxesKept={planLimits?.proInboxesKept ?? false}
-        actionAllowance={actionAllowance}
-        businessShaped={businessShaped}
-        passState={passState}
-        workspaceId={workspace?.id ?? null}
-        seasonalSwitch={isOwner ? (workspace?.seasonalSwitch ?? null) : null}
-        annualSwitch={isOwner ? (workspace?.annualSwitch ?? null) : null}
-      />
-      {/* Referral credit waiting for the next invoice, and the code field
-          for a new account, while workspaces.referral_enabled is on
-          (InvitePanel.jsx). */}
-      {workspace?.referralEnabled === true && <BillingReferralCredit onOpenInvite={onGoToInvite} />}
-      {workspace?.referralEnabled === true && <BillingReferralCode />}
+          {/* Billing: current plan + upgrade (account-level subscription), then
+              referral credit and the code field while workspaces.referral_enabled
+              is on (InvitePanel.jsx). */}
+          <section id="settings-billing" className="settings-section">
+            <BillingSection
+              currentPlan={workspace?.plan ?? 'free'}
+              compedScale={workspace?.compedScale ?? false}
+              stripePrices={stripePrices}
+              upgradeIntent={upgradeIntent}
+              maxInboxes={planLimits?.maxInboxes ?? null}
+              inboxCount={inboxCount}
+              grandfathered={grandfathered}
+              proInboxesKept={planLimits?.proInboxesKept ?? false}
+              actionAllowance={actionAllowance}
+              businessShaped={businessShaped}
+              passState={passState}
+              workspaceId={workspace?.id ?? null}
+              seasonalSwitch={isOwner ? (workspace?.seasonalSwitch ?? null) : null}
+              annualSwitch={isOwner ? (workspace?.annualSwitch ?? null) : null}
+            />
+            {workspace?.referralEnabled === true && <BillingReferralCredit onOpenInvite={onGoToInvite} />}
+            {workspace?.referralEnabled === true && <BillingReferralCode />}
+          </section>
 
-      {/* ── Workspace: settings that affect only the current workspace ───── */}
-      <SettingsSectionLabel>{t('settings.sections.workspace')}</SettingsSectionLabel>
+          {/* ── Workspace: settings that affect only the current workspace ─ */}
+          <section id="settings-workspace" className="settings-section">
+            <SettingsSectionLabel>{t('settings.sections.workspace')}</SettingsSectionLabel>
+            <WorkspaceSection workspace={workspace} onWorkspaceUpdate={onWorkspaceUpdate} />
+            {/* Draft editor card: renders nothing unless gated into the rollout. */}
+            <DraftEditorSection
+              workspace={workspace}
+              userRole={userRole}
+              onWorkspaceUpdate={onWorkspaceUpdate}
+            />
+            {/* Company mailboxes: AI instructions and the company signature
+                (owner/admin on Business only). */}
+            <CompanyMailSection workspace={workspace} userRole={userRole} />
+            {/* The Business recipient rule (owner/admin on Business only). */}
+            <RecipientRuleSection workspace={workspace} userRole={userRole} />
+            {/* Morning brief (Pro): renders nothing unless the feature is visible. */}
+            <MorningBriefSection workspace={workspace} inboxes={inboxes} proFeatures={proFeatures} />
+          </section>
 
-      {/* Workspace section: rename the workspace display name */}
-      <WorkspaceSection workspace={workspace} onWorkspaceUpdate={onWorkspaceUpdate} />
+          {/* ── Danger zone: this workspace, then the whole account ───────── */}
+          <section id="settings-danger" className="settings-section">
+            <SettingsSectionLabel>{t('settings.sections.dangerZone')}</SettingsSectionLabel>
+            <DeleteWorkspaceSection
+              workspace={workspace}
+              isOwner={isOwner}
+              isOnlyWorkspace={isOnlyWorkspace}
+            />
+            <DeleteAccountSection email={user?.email ?? ''} />
+          </section>
 
-      {/* Draft editor card: workspace-wide opt-out. Renders nothing unless this
-          workspace is gated into the rollout. */}
-      <DraftEditorSection
-        workspace={workspace}
-        userRole={userRole}
-        onWorkspaceUpdate={onWorkspaceUpdate}
-      />
-
-      {/* Company mailboxes: workspace AI instructions and the company signature
-          (owner/admin on Business only). */}
-      <CompanyMailSection workspace={workspace} userRole={userRole} />
-
-      {/* Advanced: the Business recipient rule (owner/admin on Business only). */}
-      <RecipientRuleSection workspace={workspace} userRole={userRole} />
-
-      {/* Morning brief (Pro): renders nothing unless the feature is visible. */}
-      <MorningBriefSection workspace={workspace} inboxes={inboxes} proFeatures={proFeatures} />
-
-      {/* Delete THIS workspace only (owner-only) */}
-      <DeleteWorkspaceSection
-        workspace={workspace}
-        isOwner={isOwner}
-        isOnlyWorkspace={isOnlyWorkspace}
-      />
-
-      {/* ── Danger zone: deletes your entire account ─────────────────────── */}
-      <SettingsSectionLabel>{t('settings.sections.dangerZone')}</SettingsSectionLabel>
-
-      {/* Delete account: removes the account and every workspace you own */}
-      <DeleteAccountSection email={user?.email ?? ''} />
+          {/* Internal accounts only: rerun the setup flow (OnboardingEntry.jsx). */}
+          {showInternal && (
+            <section id="settings-internal" className="settings-section">
+              <SettingsSectionLabel>{t('settings.nav.internal')}</SettingsSectionLabel>
+              <ResetOnboardingCard onboarding={onboarding} />
+            </section>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

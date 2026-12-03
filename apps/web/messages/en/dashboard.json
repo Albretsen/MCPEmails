@@ -580,13 +580,13 @@
       "title": "Copy your API key",
       "sub": "This is the only time your key will be shown. Copy it now.",
       "createdJustNow": "· created just now",
+      "keyLabel": "API key",
       "urlLabel": "MCP client configuration (uses an Authorization header)",
       "nextTitle": "Next: connect it in Claude",
       "nextStep1": "In claude.ai or Claude Desktop, open Customize → Connectors, click \"+ Add\", then \"Add custom connector\".",
       "nextStep2": "Paste the URL above. OAuth clients connect in one click.",
       "nextStep3": "Then just ask Claude:",
       "nextGuide": "Step-by-step guide",
-      "warning": "Store this key somewhere safe. It cannot be shown again. If you lose it, revoke this key and create a new one.",
       "acknowledge": "I have copied my API key and understand it cannot be shown again.",
       "done": "Done"
     },
@@ -900,6 +900,14 @@
         "load": "Could not load these settings.",
         "save": "Could not save. Try again."
       }
+    },
+    "nav": {
+      "label": "Settings sections",
+      "profile": "Profile",
+      "signIn": "Sign-in",
+      "language": "Language",
+      "billing": "Billing",
+      "internal": "Internal"
     }
   },
   "billing": {
