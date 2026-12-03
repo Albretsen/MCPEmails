@@ -15,9 +15,11 @@
  *    supabase/functions/mcp-server/zoho-oauth.ts.
  *  - The account lookup (address, accountId, whether IMAP is on) is the REST
  *    API's GET /api/accounts (ZohoMail.accounts.READ).
- *  - Zoho is multi data center. Every user signs in at accounts.zoho.com; the
- *    callback names their data center in `location` and `accounts-server`, and
- *    the code must be redeemed THERE
+ *  - Zoho is multi data center. The sign-in starts at one data center's
+ *    accounts server (the one the person picked, else a guess from their
+ *    country, see zohoDefaultDataCenter); the callback names their actual data
+ *    center in `location` and `accounts-server`, and the code must be redeemed
+ *    THERE
  *    (https://www.zoho.com/accounts/protocol/oauth/multi-dc.html). The value
  *    arrives on a URL anyone can craft, so it is only ever used through the
  *    allow-list below: a forged accounts-server must never receive our client
@@ -80,16 +82,62 @@ export const ZOHO_DATA_CENTERS: readonly ZohoDataCenter[] = [
   dc('uk', 'uk'),
 ];
 
-/** Where every sign-in starts. Zoho routes the person to their own data center. */
-export const ZOHO_AUTHORIZE_ENDPOINT = 'https://accounts.zoho.com/oauth/v2/auth';
+/**
+ * The data center a sign-in starts at, from its `location` code. Null for
+ * anything not in the table (the `dc` query parameter is user input).
+ */
+export function zohoDataCenterByLocation(location: string | null | undefined): ZohoDataCenter | null {
+  const code = (location ?? '').trim().toLowerCase();
+  if (!code) return null;
+  return ZOHO_DATA_CENTERS.find((d) => d.location === code) ?? null;
+}
+
+/**
+ * Countries whose Zoho accounts live in the EU data center: the EU, the EEA,
+ * Switzerland, the UK and the European microstates. Zoho has had a UK data
+ * center since 2024, but accounts from before then are in the EU one, and a
+ * wrong guess here only means the person picks "zoho.uk" in the dashboard.
+ */
+const ZOHO_EU_COUNTRIES: ReadonlySet<string> = new Set([
+  'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU',
+  'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE',
+  'IS', 'LI', 'NO', 'CH', 'GB', 'AD', 'MC', 'SM', 'VA', 'GI', 'FO', 'GL', 'AX', 'IM', 'JE', 'GG',
+]);
+
+const ZOHO_COUNTRY_DATA_CENTER: Readonly<Record<string, string>> = {
+  IN: 'in',
+  AU: 'au',
+  NZ: 'au',
+  JP: 'jp',
+  CA: 'ca',
+  SA: 'sa',
+};
+
+/**
+ * Where a sign-in starts when the person did not pick a data center: a guess
+ * from the request's country (Vercel's x-vercel-ip-country). Starting at the
+ * wrong accounts server is not harmless: a 2026-12-03 staging test of an EU
+ * account using "Sign in with Google" on accounts.zoho.com ended on Zoho's
+ * generic error page, and the same request at accounts.zoho.eu worked.
+ */
+export function zohoDefaultDataCenter(country: string | null | undefined): ZohoDataCenter {
+  const code = (country ?? '').trim().toUpperCase();
+  const location = ZOHO_EU_COUNTRIES.has(code) ? 'eu' : ZOHO_COUNTRY_DATA_CENTER[code];
+  return zohoDataCenterByLocation(location) ?? ZOHO_DATA_CENTERS[0];
+}
+
+/** The picked data center when it is a known one, else the country default. */
+export function zohoStartDataCenter(picked: string | null | undefined, country: string | null | undefined): ZohoDataCenter {
+  return zohoDataCenterByLocation(picked) ?? zohoDefaultDataCenter(country);
+}
 
 /**
  * The data center named by the callback, or null when it is not one we know.
  *
  * `accounts-server` wins when present; it must be exactly one of the known
  * accounts servers (scheme, host, nothing else). `location` alone is accepted
- * as a fallback. With neither, the sign-in happened at the US data center,
- * which is where it started.
+ * as a fallback. With neither, the US data center (Zoho sends both on every
+ * multi-DC callback, so this has not been seen in practice).
  */
 export function zohoDataCenterFromCallback(
   accountsServer: string | null,
@@ -107,9 +155,7 @@ export function zohoDataCenterFromCallback(
     }
     return ZOHO_DATA_CENTERS.find((d) => d.accounts === origin) ?? null;
   }
-  if (location) {
-    return ZOHO_DATA_CENTERS.find((d) => d.location === location.trim().toLowerCase()) ?? null;
-  }
+  if (location) return zohoDataCenterByLocation(location);
   return ZOHO_DATA_CENTERS[0];
 }
 
@@ -137,8 +183,13 @@ export function zohoHostsFor(dataCenter: ZohoDataCenter, email: string): { imapH
     : { imapHost: dataCenter.imapProHost, smtpHost: dataCenter.smtpProHost };
 }
 
-/** The authorization URL. Offline access and forced consent: both are needed for a refresh token every time. */
-export function zohoAuthorizeUrl(input: { clientId: string; redirectUri: string; state: string }): string {
+/**
+ * The authorization URL at the given data center's accounts server (the US one
+ * when none is given). The client is multi-DC with the same credentials in
+ * every data center, so any of them accepts it. Offline access and forced
+ * consent: both are needed for a refresh token every time.
+ */
+export function zohoAuthorizeUrl(input: { clientId: string; redirectUri: string; state: string; dataCenter?: ZohoDataCenter }): string {
   const params = new URLSearchParams({
     response_type: 'code',
     client_id: input.clientId,
@@ -148,7 +199,8 @@ export function zohoAuthorizeUrl(input: { clientId: string; redirectUri: string;
     access_type: 'offline',
     prompt: 'consent',
   });
-  return `${ZOHO_AUTHORIZE_ENDPOINT}?${params.toString()}`;
+  const accounts = (input.dataCenter ?? ZOHO_DATA_CENTERS[0]).accounts;
+  return `${accounts}/oauth/v2/auth?${params.toString()}`;
 }
 
 /** Whether the Zoho button may be shown: both credentials are configured. */

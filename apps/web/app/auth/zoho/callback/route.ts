@@ -119,16 +119,28 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   // 5. Tokens, then the mailbox they belong to.
+  //    A Zoho account without a Zoho Mail mailbox signs in fine and then
+  //    fails the lookup (HTTP 500, or no ZOHO_ACCOUNT in the list):
+  //    fetchZohoMailbox answers null for both, and that is zoho_no_mailbox,
+  //    not a token failure. Errors carry the HTTP status, never a token.
   let tokens: ZohoTokens;
-  let mailbox;
   try {
     tokens = await exchangeZohoCode(code, redirectUri, dataCenter);
-    mailbox = await fetchZohoMailbox(tokens.accessToken, dataCenter);
   } catch (err) {
-    console.error('[zoho/callback] token exchange or account lookup failed:', err instanceof Error ? err.message : String(err));
+    console.error('[zoho/callback] token exchange failed:', err instanceof Error ? err.message : String(err));
     return fail('token_exchange_failed', 'token_exchange', 'token_exchange_failed');
   }
-  if (!mailbox) return fail('validation_failed', 'token_exchange', 'zoho_no_mailbox');
+  let mailbox;
+  try {
+    mailbox = await fetchZohoMailbox(tokens.accessToken, dataCenter);
+  } catch (err) {
+    console.error('[zoho/callback] account lookup failed:', err instanceof Error ? err.message : String(err));
+    return fail('token_exchange_failed', 'token_exchange', 'token_exchange_failed');
+  }
+  if (!mailbox) {
+    console.warn(`[zoho/callback] no Zoho Mail mailbox at data center ${dataCenter.location}`);
+    return fail('validation_failed', 'token_exchange', 'zoho_no_mailbox');
+  }
   if (!mailbox.imapAvailable) return fail('validation_failed', 'authentication', ZOHO_IMAP_UNAVAILABLE);
 
   // 6. One real IMAP sign-in. A refusal here means the token cannot open
