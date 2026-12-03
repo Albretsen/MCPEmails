@@ -5,8 +5,11 @@
 //
 // Renders the REAL dashboard against a stubbed fetch and asserts through the
 // DOM and the requests:
-//   - clicking an inbox opens the side panel, counts the open, and prefetches
-//     what its tabs need, so a tab shows its data without a loading row;
+//   - clicking an inbox opens the side panel on its first editable tab
+//     (Sending), counts the open, and prefetches what its tabs need, so a tab
+//     shows its data without a loading row;
+//   - the panel uses the short copy, and the provider notes read as facts
+//     (a neutral "Supported"), not a warning;
 //   - Reconnect is the primary action only when the inbox needs it;
 //   - the review choice saves on its own: only the two review fields, never
 //     the signature, and its outcome is recorded;
@@ -125,11 +128,24 @@ test('opening an inbox shows the side panel, counts it, and prefetches its tabs'
   assert.ok(requests.some((r) => r.method === 'GET' && r.url.endsWith('/send-as')), 'Send As prefetched on open');
   assert.ok(requests.some((r) => r.method === 'GET' && r.url.endsWith('/folders')), 'folders prefetched on open');
 
-  // The Sending tab shows the prefetched alias at once, no loading row.
-  await flush(() => tab(view, S.tabSending).click());
-  assert.ok(panel.textContent.includes('alias@icloud.example'), 'alias shown from the prefetch');
-  assert.ok(!panel.textContent.includes(en.inboxes.detail.sendAs.loading));
-  await waitFor(() => events(requests).includes('tab_viewed:sending:success'));
+  // It opens on Sending, editable at once.
+  assert.equal(tab(view, S.tabSending).getAttribute('aria-selected'), 'true');
+  assert.ok(panel.querySelector(`#sender-name-${baseInbox.id}`), 'sender name is an input right away');
+  await waitFor(() => panel.textContent.includes('alias@icloud.example'), { message: 'alias shown' });
+
+  // Short copy, not the modal's long help.
+  assert.ok(panel.textContent.includes(S.short.sendAs));
+  assert.ok(!panel.textContent.includes(en.inboxes.detail.sendAs.help));
+  assert.ok(!panel.textContent.includes(en.inboxes.detail.senderName.help));
+
+  // The provider notes: neutral and translated, never the old amber warning.
+  assert.ok(panel.textContent.includes(S.compatSupported));
+  assert.ok(!panel.textContent.includes('Compatible with differences'));
+
+  // Another inbox's tab data was prefetched too: Advanced shows folders at once.
+  await flush(() => tab(view, S.tabAdvanced).click());
+  assert.ok(!panel.textContent.includes(en.inboxes.detail.folders.loading));
+  await waitFor(() => events(requests).includes('tab_viewed:advanced:success'));
 });
 
 test('Reconnect is the primary action only when the inbox needs it', async (t) => {
@@ -162,7 +178,7 @@ test('the review choice saves on its own, with only the review fields', async (t
 test('Disconnect is under Advanced, and Escape closes the panel', async (t) => {
   const { view } = await renderDashboard(t);
   const panel = await openPanel(view);
-  assert.equal(button(panel, en.inboxes.detail.disconnect), undefined, 'not on the overview');
+  assert.equal(button(panel, en.inboxes.detail.disconnect), undefined, 'not on the first tab');
   await flush(() => tab(view, S.tabAdvanced).click());
   assert.ok(button(panel, en.inboxes.detail.disconnect));
 

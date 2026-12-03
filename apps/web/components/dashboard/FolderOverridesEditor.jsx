@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { loadSettings, peekSettings, storeSettings } from './inbox-settings-cache.mjs';
+import { useShortCopy } from './ShortCopy';
 
 /**
  * Inboxes > inbox > Advanced > Folders: which IMAP folder MCPEmails uses for
@@ -28,6 +29,7 @@ const KNOWN_ERRORS = new Set([
 ]);
 
 export function FolderOverridesEditor({ inbox, t, cache = false, onTrack = null }) {
+  const short = useShortCopy();
   const endpointFor = `/api/inboxes/${encodeURIComponent(inbox.id)}/folders`;
   // `cache`: the settings panel prefetched this; show it now, refresh quietly.
   const [settings, setSettings] = useState(() => (cache ? peekSettings(endpointFor) ?? null : null));
@@ -104,7 +106,7 @@ export function FolderOverridesEditor({ inbox, t, cache = false, onTrack = null 
   return (
     <div data-folder-overrides>
       <h3 className="folder-overrides-title">{t('inboxes.detail.folders.title')}</h3>
-      <p className="folder-overrides-help">{t('inboxes.detail.folders.help')}</p>
+      <p className="folder-overrides-help">{short ? t('inboxes.settings.short.folders') : t('inboxes.detail.folders.help')}</p>
 
       {loadError ? (
         <div role="alert" style={{ ...line, color: 'var(--red-500)' }}>{t(`inboxes.detail.folders.errors.${loadError}`)}</div>

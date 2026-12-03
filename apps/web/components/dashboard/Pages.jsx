@@ -57,6 +57,7 @@ import { CompanyMailSection } from './CompanyMailSection';
 import { AuditExportLink, AuditTeamChanges, personLabel } from './AuditTeamChanges';
 import { FolderOverridesEditor } from './FolderOverridesEditor';
 import { loadSettings, peekSettings, storeSettings } from './inbox-settings-cache.mjs';
+import { useShortCopy } from './ShortCopy';
 import { InboxSettingsPanel, inboxSettingsLayout } from './InboxSettings';
 import { MorningBriefSection } from './MorningBriefSection';
 import { ResetOnboardingCard } from './OnboardingEntry';
@@ -166,40 +167,12 @@ export function planRank(planId) {
 // not run mailbox probes: these are safe connector semantics, not customer
 // email data. Branded app-password providers all use the IMAP baseline.
 export function compatibilityForInbox(provider) {
-  if (provider === 'gmail') {
-    return {
-      status: 'Compatible with differences',
-      tone: 'amber',
-      profile: 'gmail-v1',
-      notes: [
-        'Uses labels rather than folders.',
-        'Moving adds a label and removes INBOX; other labels remain.',
-        'Body search is whole-message search.',
-      ],
-    };
-  }
-  if (provider === 'outlook') {
-    return {
-      status: 'Compatible with differences',
-      tone: 'amber',
-      profile: 'outlook-v1',
-      notes: [
-        'Uses folders and Microsoft Graph search semantics.',
-        'A text search cannot be combined with the unread, attachment, flagged or date filters; the result says which were not applied.',
-        'Has folders, not labels; the label tools are Gmail-only.',
-      ],
-    };
-  }
-  return {
-    status: 'Compatible with differences',
-    tone: 'amber',
-    profile: 'imap-baseline-v1',
-    notes: [
-      'Uses the IMAP protocol baseline; individual servers can differ.',
-      'Attachment-only search is unavailable.',
-      'Move can fall back to copy and delete when MOVE is unavailable.',
-    ],
-  };
+  // Every provider is supported; the notes say how it behaves. Neutral tone on
+  // purpose: these are facts about the provider, not a warning. Copy lives in
+  // inboxes.settings.compat.<key>.1..3 and inboxes.settings.compatSupported.
+  const key = provider === 'gmail' ? 'gmail' : provider === 'outlook' ? 'outlook' : 'imap';
+  const profile = key === 'gmail' ? 'gmail-v1' : key === 'outlook' ? 'outlook-v1' : 'imap-baseline-v1';
+  return { key, tone: 'neutral', profile, noteKeys: ['1', '2', '3'] };
 }
 
 export function ApprovalsPage({ userRole, onItemsChange, ruleFilter, onClearRuleFilter }) {
@@ -2704,6 +2677,7 @@ function htmlToPlainSeed(html) {
  * (e.g. Gmail) image-block hosted images by default.
  */
 function SignaturePreview({ html, tooBig, state = 'ready', t }) {
+  const short = useShortCopy();
   return (
     <div className="sig-preview" aria-live="polite">
       <div className="sig-preview-label">{t('inboxes.detail.signature.previewTitle')}</div>
@@ -2737,9 +2711,11 @@ function SignaturePreview({ html, tooBig, state = 'ready', t }) {
           </>
         )}
       </div>
-      <div className="sig-preview-note">
-        {t('inboxes.detail.signature.imageNote')}
-      </div>
+      {!short && (
+        <div className="sig-preview-note">
+          {t('inboxes.detail.signature.imageNote')}
+        </div>
+      )}
     </div>
   );
 }
@@ -2886,6 +2862,7 @@ export function FanoutHoldNotice({ until }) {
 }
 
 export function ReviewModeSelector({ value, onChange, disabled, lockedNote = null, chatRolledOut = false, showLabel = true }) {
+  const short = useShortCopy();
   const t = useTranslations('dashboard');
   // 'chat' follows workspaces.chat_send_confirm_enabled, on for every workspace
   // since 2026-10-27 and kept as a kill switch.
@@ -2910,12 +2887,12 @@ export function ReviewModeSelector({ value, onChange, disabled, lockedNote = nul
           />
           <span>
             <strong>{t(`approvals.mode.${mode}`)}</strong>
-            <span>{t(`approvals.mode.${mode}Hint`)}</span>
+            <span>{short ? t(`inboxes.settings.short.mode.${mode}`) : t(`approvals.mode.${mode}Hint`)}</span>
           </span>
         </label>
       ))}
       {lockedNote ? <p className="review-mode-note">{lockedNote}</p> : null}
-      <p className="review-mode-note">{t('approvals.mode.guarantee')}</p>
+      <p className="review-mode-note">{short ? t('inboxes.settings.short.guarantee') : t('approvals.mode.guarantee')}</p>
     </div>
   );
 }
@@ -2929,6 +2906,7 @@ export function ReviewModeSelector({ value, onChange, disabled, lockedNote = nul
    collapsed, 100-char cap) is shared with the PATCH route so the preview and
    the stored value never disagree. */
 export function SenderNameEditor({ inbox, onSave, t, readOnly = false }) {
+  const short = useShortCopy();
   const [value, setValue] = useState(inbox.displayName ?? '');
   const [saving, setSaving] = useState(false);
 
@@ -2968,9 +2946,11 @@ export function SenderNameEditor({ inbox, onSave, t, readOnly = false }) {
       >
         {t('inboxes.detail.senderName.title')}
       </label>
-      <div style={{ ...label, marginBottom: 8, color: 'var(--fg-2)' }}>
-        {t('inboxes.detail.senderName.help')}
-      </div>
+      {!short && (
+        <div style={{ ...label, marginBottom: 8, color: 'var(--fg-2)' }}>
+          {t('inboxes.detail.senderName.help')}
+        </div>
+      )}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <input
@@ -3015,7 +2995,7 @@ export function SenderNameEditor({ inbox, onSave, t, readOnly = false }) {
           {t('inboxes.detail.senderName.tooLong')}
         </div>
       )}
-      {normalized.ok && !nextName && (
+      {!short && normalized.ok && !nextName && (
         <div style={{ ...label, marginTop: 4 }}>
           {t('inboxes.detail.senderName.emptyHint', { localPart })}
         </div>
@@ -3038,6 +3018,7 @@ const SEND_AS_ERRORS = new Set([
 ]);
 
 export function SendAsEditor({ inbox, t, readOnly = false, cache = false, onTrack = null }) {
+  const short = useShortCopy();
   // `cache`: the settings panel prefetched the list; show it now, refresh quietly.
   const [aliases, setAliases] = useState(() => {
     const cached = cache ? peekSettings(`/api/inboxes/${encodeURIComponent(inbox.id)}/send-as`) : undefined;
@@ -3132,7 +3113,7 @@ export function SendAsEditor({ inbox, t, readOnly = false, cache = false, onTrac
       <label htmlFor={inputId} style={{ display: 'block', margin: '0 0 2px', fontFamily: 'var(--font-sans)', fontSize: 13.5, fontWeight: 600, color: 'var(--fg-1)' }}>
         {t('inboxes.detail.sendAs.title')}
       </label>
-      <div style={{ ...label, marginBottom: 8 }}>{t('inboxes.detail.sendAs.help')}</div>
+      <div style={{ ...label, marginBottom: 8 }}>{short ? t('inboxes.settings.short.sendAs') : t('inboxes.detail.sendAs.help')}</div>
 
       {aliases === null ? (
         <div style={label}>{t('inboxes.detail.sendAs.loading')}</div>
@@ -3209,6 +3190,7 @@ export function SendAsEditor({ inbox, t, readOnly = false, cache = false, onTrac
  * the reason, and the save only sends the review fields when they changed.
  */
 export function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageReview = true, chatConfirmRolledOut = false, includeReview = true }) {
+  const short = useShortCopy();
   const wasImported = inbox.signatureSource === 'gmail_import';
 
   const [enabled, setEnabled] = useState(inbox.signatureEnabled ?? true);
@@ -3517,7 +3499,7 @@ export function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageR
 
       {wasImported && (
         <div style={{ ...label, marginBottom: 8, color: 'var(--fg-2)' }}>
-          {t('inboxes.detail.signature.importedHint')}
+          {short ? t('inboxes.settings.short.imported') : t('inboxes.detail.signature.importedHint')}
         </div>
       )}
 
@@ -3605,7 +3587,7 @@ export function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageR
             {t('inboxes.detail.signature.embedImages')}
           </label>
           <div style={{ ...label, marginTop: 4, color: 'var(--fg-3)' }}>
-            {t('inboxes.detail.signature.embedImagesHint')}
+            {short ? t('inboxes.settings.short.embedImages') : t('inboxes.detail.signature.embedImagesHint')}
           </div>
         </div>
       )}
@@ -3661,6 +3643,7 @@ export function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageR
 export function DraftEditorInboxPreference({
   inbox, rolledOut, workspaceHidden, canManage, onSave, t, lockedNote = null, bare = false,
 }) {
+  const short = useShortCopy();
   const [saving, setSaving] = useState(false);
   const control = inboxDraftEditorControl({
     rolledOut,
@@ -3701,7 +3684,7 @@ export function DraftEditorInboxPreference({
         {t('inboxes.detail.draftEditor.title')}
       </div>
       <div style={{ ...label, marginBottom: 9, color: 'var(--fg-2)', lineHeight: 1.5 }}>
-        {t('inboxes.detail.draftEditor.help')}
+        {short ? t('inboxes.settings.short.draftCard') : t('inboxes.detail.draftEditor.help')}
       </div>
       <label
         htmlFor={checkboxId}
@@ -3746,6 +3729,7 @@ export function DraftEditorInboxPreference({
  * PATCH /api/inboxes/[id]/visibility refuses everyone else as well.
  */
 export function InboxVisibilityControl({ inbox, onChanged, t, variant = 'select', onTrack = null }) {
+  const short = useShortCopy();
   const [value, setValue] = useState(inbox.visibility);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -3793,7 +3777,7 @@ export function InboxVisibilityControl({ inbox, onChanged, t, variant = 'select'
             />
             <span>
               <strong>{t(`inboxes.visibility.${option}`)}</strong>
-              <span>{t(`inboxes.visibility.${option}Hint`)}</span>
+              <span>{short && option === 'company' ? t('inboxes.settings.short.company') : t(`inboxes.visibility.${option}Hint`)}</span>
             </span>
           </label>
         ))}
@@ -4108,13 +4092,13 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
               <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--fg-1)' }}>
                 Compatibility profile
               </span>
-              <Badge tone={compatibility.tone}>{compatibility.status}</Badge>
+              <Badge tone={compatibility.tone}>{t('inboxes.settings.compatSupported')}</Badge>
             </div>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--fg-3)', marginBottom: 7 }}>
               {compatibility.profile} · connector semantics
             </div>
             <ul style={{ margin: 0, paddingLeft: 18, fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-2)', lineHeight: 1.55 }}>
-              {compatibility.notes.map(note => <li key={note}>{note}</li>)}
+              {compatibility.noteKeys.map(n => <li key={n}>{t(`inboxes.settings.compat.${compatibility.key}.${n}`)}</li>)}
             </ul>
           </div>
 

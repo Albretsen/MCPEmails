@@ -496,26 +496,53 @@
       "workspaceInstructionsOptIn": "Follow the workspace AI instructions"
     },
     "settings": {
-      "tabOverview": "Overview",
       "tabSending": "Sending",
       "tabReview": "Review",
       "tabAccess": "Access and AI",
       "tabAdvanced": "Advanced",
       "sendingTitle": "Sending identity",
-      "sendingDesc": "The name, addresses and signature people see on email sent from this inbox.",
-      "reviewDesc": "Choose where a prepared send waits for a human decision.",
       "saveReview": "Save review setting",
       "reviewSaved": "Review setting saved",
       "saving": "Saving…",
       "cancel": "Cancel",
       "unsaved": "Not saved yet",
-      "accessDesc": "Who in the workspace can use this mailbox through their AI apps.",
       "aiTitle": "AI assistant",
-      "aiDesc": "How drafts show up in the AI chat, and what your AI should know about this inbox.",
-      "advancedDesc": "Rarely needed. Change these only if folders or the connection are not working as expected.",
-      "dangerDesc": "Disconnecting stops every AI app from using this inbox.",
       "compatTitle": "How {provider} works with MCPEmails",
-      "details": "Details"
+      "short": {
+        "sendAs": "Other addresses you send from. Each gets a code to confirm it.",
+        "imported": "Imported from Gmail.",
+        "embedImages": "Shows your logo in apps that block images.",
+        "guarantee": "With approval on, nothing is sent until an owner or admin approves it while signed in.",
+        "company": "Shared with the workspace. Set access on the Members page.",
+        "draftCard": "Show drafts as an editable card in the AI chat.",
+        "instructions": "Every AI app using this inbox sees these.",
+        "folders": "Found automatically. Change only if one is wrong.",
+        "connection": "What MCPEmails may do with this address.",
+        "mode": {
+          "off": "Sends without asking.",
+          "chat": "Shows you the email in the chat and waits for your yes.",
+          "inline": "Waits for approval on mcpemails.com. A card in the chat shows the email.",
+          "dashboard": "Waits for approval on mcpemails.com. No card in the chat."
+        }
+      },
+      "compatSupported": "Supported",
+      "compat": {
+        "gmail": {
+          "1": "Uses labels instead of folders.",
+          "2": "Moving adds a label and removes Inbox.",
+          "3": "Search covers the whole message."
+        },
+        "outlook": {
+          "1": "Uses folders, not labels.",
+          "2": "Text search can't be combined with the unread, attachment, flagged or date filters.",
+          "3": "Search follows Microsoft's rules."
+        },
+        "imap": {
+          "1": "Mail servers can differ slightly.",
+          "2": "No attachment-only search.",
+          "3": "Some servers move mail by copy and delete."
+        }
+      }
     }
   },
   "apiKeys": {

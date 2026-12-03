@@ -2460,7 +2460,15 @@ input.switch:disabled { opacity: 0.55; }
 /* === Inbox settings side panel ==============================================
    components/dashboard/InboxSettings.jsx. */
 .inbox-health { display: grid; gap: 14px; }
-.inbox-health-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+/* Name, actions, close: one row, and the close button has its own column, so
+   it can never sit on top of an action. Phones: name and close, then actions. */
+.inbox-health-top {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: start; gap: 12px 16px;
+  grid-template-areas: "id actions close";
+}
+.inbox-health-top > .inbox-health-id { grid-area: id; }
+.inbox-health-top > .inbox-health-actions { grid-area: actions; }
+.inbox-health-top > .inbox-panel-close { grid-area: close; }
 .inbox-health-id { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .inbox-health-logo {
   width: 48px; height: 48px; flex-shrink: 0; display: grid; place-items: center;
@@ -2516,17 +2524,18 @@ input.switch:disabled { opacity: 0.55; }
 @keyframes inbox-panel-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .inbox-panel { animation: none; } }
 .inbox-panel-head { position: relative; padding: 22px 28px 0; }
-/* Room for the close button beside the name, not a gutter down the whole header. */
-.inbox-panel-head .inbox-health-id { padding-right: 36px; }
 .inbox-panel-close {
-  position: absolute; top: 18px; right: 18px; padding: 6px; border: 0; background: transparent;
+  margin: -2px -6px 0 0; padding: 6px; border: 0; background: transparent;
   border-radius: 8px; color: var(--fg-3); cursor: pointer; line-height: 1;
 }
 .inbox-panel-close:hover { background: var(--bg-sunken); color: var(--fg-1); }
 .inbox-tabs {
-  position: sticky; top: 0; z-index: 1; display: flex; gap: 2px; overflow-x: auto;
+  position: sticky; top: 0; z-index: 1; display: flex; gap: 2px;
+  /* Scrolls sideways only if a translation is too wide, without a scrollbar. */
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
   margin: 18px -28px 0; padding: 0 28px; background: var(--bg-surface); border-bottom: 1px solid var(--border-1);
 }
+.inbox-tabs::-webkit-scrollbar { display: none; }
 .inbox-tabs button {
   flex-shrink: 0; padding: 12px 12px 11px; border: 0; border-bottom: 2px solid transparent; background: transparent;
   font: 500 13.5px var(--font-sans); color: var(--fg-3); cursor: pointer; margin-bottom: -1px;
@@ -2552,7 +2561,9 @@ input.switch:disabled { opacity: 0.55; }
 .inbox-summary-row svg { color: var(--fg-3); }
 @media (max-width: 640px) {
   .inbox-panel-head { padding: 18px 18px 0; }
+  .inbox-health-top { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "id close" "actions actions"; }
   .inbox-health-actions { width: 100%; flex-wrap: nowrap; }
+  .inbox-tabs button { padding: 12px 9px 11px; }
   .inbox-health-actions .btn { flex: 1 1 0; min-width: 0; justify-content: center; }
   .inbox-health-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .inbox-health-facts > div { padding: 8px 10px; }
