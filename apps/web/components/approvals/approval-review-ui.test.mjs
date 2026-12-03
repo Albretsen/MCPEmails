@@ -612,3 +612,78 @@ test('dashboard cache: an approved item leaves the cached queue, so going back n
 
   await flush(() => { held.resolve({ approvals: [], decided: [] }); });
 });
+
+// ---------------------------------------------------------------------------
+// Loading without jumps: the chrome is there at once, the queue's skeleton is
+// shaped like the compact all-clear, and nothing that depends on the queue
+// (empty copy, the viewer note) shows before the queue does.
+// ---------------------------------------------------------------------------
+
+function panelAs(userRole) {
+  return createElement(NextIntlClientProvider, { locale: 'en', messages: { dashboard, dashboardChrome } },
+    createElement(ToastProvider, null,
+      createElement(DashboardDataProvider, { workspaceId: 'ws-1' }, createElement(ApprovalsPanel, { userRole }))));
+}
+
+const VIEWER_NOTE = 'only a workspace owner or admin can approve or reject them';
+
+test('dashboard loading: title, settings heading and a queue skeleton show at once; no empty state or notice before the data', async (t) => {
+  const held = deferred();
+  const previous = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    const reply = (body) => ({ ok: true, status: 200, json: async () => body });
+    if (u === '/api/approvals') return reply(await held.promise);
+    if (u === '/api/approvals/settings') return reply({ windowHours: 24, fanoutRecipientLimit: 25, canEdit: false });
+    if (u === '/api/approvals/slack') return reply({ connected: false, webhook: null, canEdit: false });
+    return reply({});
+  };
+  t.after(() => { globalThis.fetch = previous; });
+  const view = await mount(panelAs('member'));
+  t.after(() => view.unmount());
+  await flush();
+
+  const text = () => view.container.textContent;
+  assert.ok(view.container.querySelector('.page-title').textContent.includes(dashboard.approvals.panel.title), 'the title');
+  assert.ok(text().includes(dashboard.approvals.panel.settingsTitle), 'the settings heading');
+  const block = view.container.querySelector('[data-stable-block="approvals-queue"]');
+  assert.equal(block?.getAttribute('aria-busy'), 'true', 'the queue region is loading');
+  assert.ok(block.querySelector('[aria-label="Loading pending approvals"]'), 'the queue skeleton');
+  assert.ok(block.querySelector('.approvals-empty'), 'shaped like the all-clear');
+  assert.equal(block.querySelectorAll('.approval-skeleton-row, .data-table').length, 0, 'no fake heading row or table');
+  assert.equal(text().includes(dashboard.approvals.panel.emptyTitle), false, 'no empty state before the data');
+  assert.equal(text().includes(VIEWER_NOTE), false, 'no viewer note before the data');
+
+  await flush(() => { held.resolve({ approvals: [], decided: [] }); });
+  await waitFor(() => text().includes(dashboard.approvals.panel.emptyTitle), { message: 'the empty state' });
+  const card = view.container.querySelector('.approvals-card');
+  const note = [...view.container.querySelectorAll('[role="status"]')].find((el) => el.textContent.includes(VIEWER_NOTE));
+  assert.ok(note, 'the viewer note once the rows say nobody here can decide');
+  assert.ok(card.compareDocumentPosition(note) & window.Node.DOCUMENT_POSITION_FOLLOWING, 'under the list, never above it');
+});
+
+test('dashboard loading: the settings rows wait for both reads and fill in together', async (t) => {
+  const slackHeld = deferred();
+  const previous = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    const reply = (body) => ({ ok: true, status: 200, json: async () => body });
+    if (u === '/api/approvals') return reply({ approvals: [], decided: [] });
+    if (u === '/api/approvals/settings') return reply({ windowHours: 24, fanoutRecipientLimit: 25, canEdit: true });
+    if (u === '/api/approvals/slack') return reply(await slackHeld.promise);
+    return reply({});
+  };
+  t.after(() => { globalThis.fetch = previous; });
+  const view = await mount(panelAs('owner'));
+  t.after(() => view.unmount());
+  await waitFor(() => view.container.textContent.includes(dashboard.approvals.panel.emptyTitle), { message: 'the queue' });
+
+  const block = () => view.container.querySelector('[data-stable-block="approvals-settings"]');
+  assert.equal(block().getAttribute('aria-busy'), 'true', 'still loading while Slack has not answered');
+  assert.equal(block().querySelectorAll('.approvals-setting').length, 3, 'three placeholder rows');
+  assert.equal(view.container.querySelector('select#approval-window'), null, 'no row fills in on its own');
+
+  await flush(() => { slackHeld.resolve({ connected: false, webhook: null, canEdit: true }); });
+  await waitFor(() => view.container.querySelector('select#approval-window'), { message: 'the rows' });
+  assert.equal(block().getAttribute('aria-busy'), null);
+});

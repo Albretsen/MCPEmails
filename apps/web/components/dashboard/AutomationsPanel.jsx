@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Badge, Btn, Icon } from '../Primitives';
 import { useToast } from './Toast';
-import { useDashboardData } from './data/dashboardData';
+import { StableBlock, useDashboardData } from './data/dashboardData';
 // Health is derived in one place, shared with the server-side validator module,
 // so the banner and the row can never disagree about whether a rule is broken.
 // `unrunnableFilterFields` is the same idea one level deeper: it re-exports the
@@ -302,13 +302,9 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [] }) {
         </span>
       </div>
 
-      {/* A broken automation is invisible by nature: it stops touching the
-          mailbox and nothing else changes. This banner is the one place that
-          says so out loud, above the fold, before the table the user would
-          otherwise have to read row by row. */}
-      {!loading ? <HealthBanner rules={rules} t={t} /> : null}
-
-      {!canManage && !loading && !error ? (
+      {/* Known from the role alone, so it is there from the first paint
+          instead of popping in above the list once it loads. */}
+      {!canManage ? (
         <div className="alert" role="status" style={{ marginBottom: 16 }}>
           {t('automations.viewerNotice')}
         </div>
@@ -323,55 +319,54 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [] }) {
         </div>
       ) : null}
 
-      {/* No copy and a failed load: only the error above, never the empty
-          state ("no automations yet") that the data has not said. */}
-      {loading || list.data ? <div className="card">
-        <div className="tbl-wrap">
-          {loading ? (
-            <RuleTableSkeleton label={t('automations.loadingLabel')} />
-          ) : rules.length === 0 ? (
-            <div className="empty">
-              <div className="ico"><Icon name="zap" size={20} /></div>
-              <h3>{t('automations.empty.title')}</h3>
-              <p>{t('automations.empty.body')}</p>
-              {canManage ? (
-                <Btn variant="primary" icon="plus" onClick={() => setFormRule({ mode: 'create', rule: null })}>
-                  {t('automations.empty.cta')}
-                </Btn>
-              ) : null}
-            </div>
-          ) : (
-            <table className="tbl">
-              <thead>
-                <tr>
-                  <th>{t('automations.table.name')}</th>
-                  <th>{t('automations.table.inbox')}</th>
-                  <th>{t('automations.table.cadence')}</th>
-                  <th>{t('automations.table.action')}</th>
-                  <th>{t('automations.table.enabled')}</th>
-                  <th>{t('automations.table.lastRun')}</th>
-                  <th className="right">{t('automations.table.actionsCol')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rules.map((rule) => (
-                  <RuleRow
-                    key={rule.id}
-                    rule={rule}
-                    t={t}
-                    canManage={canManage}
-                    busy={busyId === rule.id}
-                    onToggle={() => toggleEnabled(rule)}
-                    onEdit={() => setFormRule({ mode: 'edit', rule })}
-                    onRuns={() => setRunsRule(rule)}
-                    onDelete={() => setDeleteRule(rule)}
-                  />
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </div> : null}
+      {/* The health banner and the list both depend on the rules, so they share
+          one block that keeps the height it last had while the first copy
+          loads: nothing appears late above content already on screen. */}
+      <StableBlock id="automations-list" loading={loading} skeleton={<RuleListSkeleton label={t('automations.loadingLabel')} t={t} />}>
+        {/* A broken automation is invisible by nature: it stops touching the
+            mailbox and nothing else changes. This banner is the one place that
+            says so out loud, above the fold, before the table the user would
+            otherwise have to read row by row. */}
+        <HealthBanner rules={rules} t={t} />
+
+        {/* No copy and a failed load: only the error above, never the empty
+            state ("no automations yet") that the data has not said. */}
+        {list.data ? <div className="card">
+          <div className="tbl-wrap">
+            {rules.length === 0 ? (
+              <div className="empty">
+                <div className="ico"><Icon name="zap" size={20} /></div>
+                <h3>{t('automations.empty.title')}</h3>
+                <p>{t('automations.empty.body')}</p>
+                {canManage ? (
+                  <Btn variant="primary" icon="plus" onClick={() => setFormRule({ mode: 'create', rule: null })}>
+                    {t('automations.empty.cta')}
+                  </Btn>
+                ) : null}
+              </div>
+            ) : (
+              <table className="tbl">
+                <RuleTableHead t={t} />
+                <tbody>
+                  {rules.map((rule) => (
+                    <RuleRow
+                      key={rule.id}
+                      rule={rule}
+                      t={t}
+                      canManage={canManage}
+                      busy={busyId === rule.id}
+                      onToggle={() => toggleEnabled(rule)}
+                      onEdit={() => setFormRule({ mode: 'edit', rule })}
+                      onRuns={() => setRunsRule(rule)}
+                      onDelete={() => setDeleteRule(rule)}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div> : null}
+      </StableBlock>
 
       {formRule ? (
         <RuleFormModal
@@ -547,6 +542,55 @@ function describeAction(action, t) {
 
 /* ── Skeleton ──────────────────────────────────────────────────────────── */
 
+function RuleTableHead({ t }) {
+  return (
+    <thead>
+      <tr>
+        <th>{t('automations.table.name')}</th>
+        <th>{t('automations.table.inbox')}</th>
+        <th>{t('automations.table.cadence')}</th>
+        <th>{t('automations.table.action')}</th>
+        <th>{t('automations.table.enabled')}</th>
+        <th>{t('automations.table.lastRun')}</th>
+        <th className="right">{t('automations.table.actionsCol')}</th>
+      </tr>
+    </thead>
+  );
+}
+
+/**
+ * The rules list while its first copy loads: the real card, table and head
+ * with shimmer bars in two body rows (cells use the table's own padding and
+ * the buttons' height, so a row is as tall as a one-line rule). Later visits reserve the height the list
+ * last had through StableBlock, whatever it held.
+ */
+function RuleListSkeleton({ label, t }) {
+  return (
+    <div className="card" role="status" aria-label={label}>
+      <div className="tbl-wrap">
+        <table className="tbl" aria-hidden="true">
+          <RuleTableHead t={t} />
+          <tbody>
+            {[0, 1].map((row) => (
+              <tr key={row}>
+                <td><span className="sk" style={{ width: row ? '54%' : '68%', height: 14 }} /></td>
+                <td><span className="sk" style={{ width: '70%', height: 14 }} /></td>
+                <td><span className="sk" style={{ width: '54%', height: 14 }} /></td>
+                <td><span className="sk" style={{ width: row ? '58%' : '72%', height: 14 }} /></td>
+                <td><span className="sk sk-pill" style={{ width: 52, height: 18 }} /></td>
+                <td><span className="sk sk-pill" style={{ width: 64, height: 20 }} /></td>
+                {/* The row's buttons are 28px tall: so is this bar, so the row is too. */}
+                <td className="right"><span className="sk" style={{ width: 72, height: 28, marginLeft: 'auto', borderRadius: 8 }} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/** The run-history modals' loading bars. */
 function RuleTableSkeleton({ label }) {
   return (
     <div role="status" aria-label={label} style={{ padding: '14px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>

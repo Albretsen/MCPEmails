@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import HelpCenter from '../support/HelpCenter';
 import { pathSegmentToSection } from './routes';
+import { useDashboardData } from './data/dashboardData';
 
 /**
  * The dashboard's help section (/dashboard/help): the same help center as
@@ -37,45 +37,12 @@ export function dashboardSectionFor(href) {
   return pathSegmentToSection(m[1]);
 }
 
-// The dashboard calls prefetchHelpData() once it is idle, so opening Help
-// usually finds its data already loaded. A prefetched response is handed out
-// once: the next visit fetches again, so the form token is never stale.
-// The section reuses a prefetch still in flight for its URL, and once the
-// section has started loading in a locale the prefetch for that locale is
-// skipped (on a direct load of /dashboard/help it would be a second request
-// nobody reads).
-const prefetched = new Map();
-const sectionLocales = new Set();
-
-function fetchHelpData(url) {
-  return fetch(url, { cache: 'no-store', credentials: 'same-origin' })
-    .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))));
-}
-
-function loadHelpData(url, locale) {
-  sectionLocales.add(locale || 'en');
-  const pending = prefetched.get(url);
-  if (pending) {
-    prefetched.delete(url);
-    return pending.catch(() => fetchHelpData(url));
-  }
-  return fetchHelpData(url);
-}
-
-/** Starts loading the plain help URL (no form seed) in this locale. */
-export function prefetchHelpData(locale) {
-  const url = helpDataUrl(locale, '');
-  if (prefetched.has(url) || sectionLocales.has(locale || 'en')) return;
-  const pending = fetchHelpData(url);
-  pending.catch(() => {});
-  prefetched.set(url, pending);
-}
-
-/** For tests: forget every prefetch and section load. */
-export function resetHelpDataCache() {
-  prefetched.clear();
-  sectionLocales.clear();
-}
+// The data goes through the dashboard's read cache: the dashboard prefetches
+// the plain help URL right after it loads, so opening Help renders at once,
+// and every visit refreshes it in the background. The articles almost never
+// change. The `formToken` inside is a signed timestamp the contact form must
+// be at least 3 s and at most 24 h old (not a one-use nonce), so a cached
+// copy is valid, and each refresh renews it.
 
 function HelpSkeleton({ label }) {
   return (
@@ -91,29 +58,13 @@ function HelpSkeleton({ label }) {
 export function HelpSection({ onNavigateSection }) {
   const locale = useLocale();
   const tr = useTranslations('dashboardChrome');
-  const [state, setState] = useState({ status: 'loading', data: null, locale });
+  const search = typeof window === 'undefined' ? '' : window.location.search;
+  const help = useDashboardData(helpDataUrl(locale, search), { tier: 'settled' });
 
-  // Reset while a new locale loads ("adjust state during render", no effect).
-  if (state.locale !== locale) setState({ status: 'loading', data: null, locale });
-
-  useEffect(() => {
-    let cancelled = false;
-    loadHelpData(helpDataUrl(locale, window.location.search), locale)
-      .then((data) => {
-        if (!cancelled) setState({ status: 'ready', data, locale });
-      })
-      .catch(() => {
-        if (!cancelled) setState({ status: 'error', data: null, locale });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [locale]);
-
-  if (state.status !== 'ready') {
+  if (help.data === undefined) {
     return (
       <div className="page">
-        {state.status === 'error' ? (
+        {help.error ? (
           <p className="help-muted" role="alert">{tr('help.loadError')}</p>
         ) : (
           <HelpSkeleton label={tr('help.loading')} />
@@ -122,7 +73,7 @@ export function HelpSection({ onNavigateSection }) {
     );
   }
 
-  const d = state.data;
+  const d = help.data;
   return (
     <div className="page">
       <HelpCenter

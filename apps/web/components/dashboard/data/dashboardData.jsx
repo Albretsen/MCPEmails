@@ -41,7 +41,7 @@
  * Not for: actions (checkout, portal, test sends), secrets, anything POSTed.
  */
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import useSWR, { SWRConfig, useSWRConfig, unstable_serialize } from 'swr';
 
 /** How often 'live' data refreshes while the page is visible. */
@@ -193,9 +193,13 @@ export function useDashboardMutate() {
 }
 
 /**
- * Warm the cache for pages the user has not opened yet, once the browser is
- * idle after the dashboard loads. Only fills keys that have no copy; never
- * overwrites. Failures are ignored (the page fetches on open as usual).
+ * Fill the cache for every page the user may open next, right after the
+ * dashboard's first paint, so a sidebar click almost always finds its data
+ * already here. Bandwidth is not the concern: a page that renders at once is.
+ * Only fills keys with no copy and nothing in flight; never overwrites or
+ * races a page's own request. Failures are ignored (the page fetches on open
+ * as usual). Live data prefetched here still refreshes when its page opens,
+ * and its actions wait for that refresh.
  */
 export function usePrefetchDashboardData(paths) {
   const ctx = useContext(Ctx);
@@ -221,11 +225,13 @@ export function usePrefetchDashboardData(paths) {
         }).catch(() => {});
       }
     };
+    // After the first paint, without waiting for the browser to go idle (a
+    // busy page might never be idle before the first click).
     if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-      const id = window.requestIdleCallback(run, { timeout: 3_000 });
+      const id = window.requestIdleCallback(run, { timeout: 300 });
       return () => window.cancelIdleCallback?.(id);
     }
-    const id = setTimeout(run, 1_500);
+    const id = setTimeout(run, 50);
     return () => clearTimeout(id);
   }, [ctx, cache, mutate, list]);
 }
@@ -238,5 +244,110 @@ export function DataPlaceholder({ height = 64, testId }) {
       aria-busy="true"
       style={{ height, borderRadius: 10, background: 'var(--bg-sunken)', opacity: 0.6 }}
     />
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Layout memory: a loading region keeps the height it last had.
+//
+// A placeholder that guesses the final height is wrong whenever the guess is
+// (an approvals queue that turns out empty, three runs instead of one), and
+// the page jumps. StableBlock remembers, per workspace and region, the height
+// the loaded content last rendered at, and reserves exactly that while it
+// loads. Only a number is stored (localStorage), never content.
+// ---------------------------------------------------------------------------
+
+const HEIGHT_PREFIX = 'mcpe.h.';
+const noopSubscribe = () => () => {};
+
+function readHeight(storeKey) {
+  try {
+    const raw = window.localStorage.getItem(storeKey);
+    if (raw === null) return null;
+    const n = Number(raw);
+    // 0 is a real memory: the block loaded empty last time, so reserve nothing.
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeHeight(storeKey, height) {
+  try {
+    if (height >= 0) window.localStorage.setItem(storeKey, String(Math.round(height)));
+  } catch { /* storage full or blocked: the next load falls back to the skeleton */ }
+}
+
+/**
+ * Wrap a region whose content depends on fetched data.
+ *
+ *   <StableBlock id="approvals-queue" loading={isLoading} skeleton={<Rows/>}>
+ *     ...loaded content...
+ *   </StableBlock>
+ *
+ * While `loading`, renders `skeleton` inside a box of the remembered height
+ * (clipped, so a taller skeleton never pushes the page), or at the skeleton's
+ * own height on the very first load ever. Once loaded, it records the height
+ * the content renders at, for next time. Keep everything that does not
+ * depend on the data (card, title, table head) OUTSIDE the block.
+ */
+export function StableBlock({ id, loading, skeleton = null, children, className, style }) {
+  const ctx = useContext(Ctx);
+  const storeKey = `${HEIGHT_PREFIX}${ctx?.workspaceId ?? 'none'}.${id}`;
+  // Server render and hydration use no memory (the server has none); the
+  // client then re-renders with it before paint of any later navigation.
+  const remembered = useSyncExternalStore(noopSubscribe, () => readHeight(storeKey), () => null);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (loading) return undefined;
+    const el = ref.current;
+    if (!el) return undefined;
+    writeHeight(storeKey, el.getBoundingClientRect().height);
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => writeHeight(storeKey, el.getBoundingClientRect().height));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [loading, storeKey]);
+
+  if (loading) {
+    return (
+      <div
+        className={className}
+        aria-busy="true"
+        data-stable-block={id}
+        style={{ ...style, ...(remembered !== null ? { height: remembered, overflow: 'hidden' } : null) }}
+      >
+        {skeleton}
+      </div>
+    );
+  }
+  return <div ref={ref} className={className} style={style} data-stable-block={id}>{children}</div>;
+}
+
+/** Shimmer lines for a skeleton: `widths` in % or px, one bar per line. */
+export function SkeletonLines({ widths = ['60%', '40%'], height = 12, gap = 10, padding = 0 }) {
+  return (
+    <div aria-hidden="true" style={{ display: 'flex', flexDirection: 'column', gap, padding }}>
+      {widths.map((w, i) => <span key={i} className="sk" style={{ width: w, height }} />)}
+    </div>
+  );
+}
+
+/**
+ * Skeleton body rows for a table whose <thead> stays rendered: `columns`
+ * widths per cell, `rows` count. Same cell padding as `.tbl` / `.data-table`.
+ */
+export function SkeletonTableRows({ columns, rows = 3, cellHeight = 14 }) {
+  return (
+    <tbody aria-hidden="true">
+      {Array.from({ length: rows }, (_, r) => (
+        <tr key={r}>
+          {columns.map((w, c) => (
+            <td key={c}>{w ? <span className="sk" style={{ width: w, height: cellHeight }} /> : null}</td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
   );
 }

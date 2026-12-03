@@ -502,16 +502,6 @@ body { background: var(--bg-page); }
 /* The queue is the page: a compact all-clear when nothing waits, settings
    below as one line each. */
 .approvals-card { min-height: 0; }
-.approval-list-skeleton { min-width: 720px; }
-.approval-skeleton-row {
-  display: grid; grid-template-columns: 1fr 1.5fr 1.5fr 1fr 132px;
-  align-items: center; gap: 20px; min-height: 58px; padding: 0 20px;
-  border-bottom: 1px solid var(--border-1);
-}
-.approval-skeleton-heading {
-  min-height: 42px; background: var(--ink-25);
-}
-.approval-skeleton-row:last-child { border-bottom: 0; }
 .approvals-empty {
   display: flex; align-items: center; gap: 14px;
   padding: 18px 20px;
@@ -538,6 +528,18 @@ body { background: var(--bg-page); }
   color: var(--fg-3); font-family: var(--font-mono); font-size: 9px;
 }
 .approvals-empty-action { flex: 0 0 auto; text-decoration: none; }
+/* The queue's first-load skeleton: the all-clear's own boxes with shimmer bars. */
+.approvals-empty-sk-icon { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 10px; }
+.approvals-empty-sk-bar { display: inline-block; height: 10px; vertical-align: middle; }
+.approvals-empty-sk-action { width: 148px; height: 28px; border-radius: 8px; }
+/* The viewer note under the queue (it needs the rows to know). */
+.approvals-viewer-note { margin-top: 12px; }
+
+/* Webhooks card (API keys page) while its list loads: the Add button's place
+   is held invisibly, and the skeleton line is as tall as the one-line
+   "No webhooks yet" it usually turns into. */
+.webhooks-add-reserve { visibility: hidden; pointer-events: none; }
+.webhooks-sk-line { display: flex; align-items: center; height: 20px; }
 
 /* Settings: one row each, label left, control right. */
 .approvals-settings { margin-top: 24px; }
@@ -1226,6 +1228,19 @@ body { background: var(--bg-page); }
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+/* A form field whose value is still loading: the real input stays in place
+   (disabled, empty) with a shimmer bar where its text will be. */
+.input-sk-wrap { position: relative; display: grid; }
+.input-sk-wrap > .input-sk {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  height: 12px;
+  max-width: calc(100% - 40px);
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 
 /* Skeleton table row: matches .tbl td pattern */

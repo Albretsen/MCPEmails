@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Btn } from '../Primitives';
-import { useDashboardData } from './data/dashboardData';
+import { StableBlock, useDashboardData } from './data/dashboardData';
 
 /**
  * Settings > Workspace > Company mailboxes: workspace AI instructions
@@ -88,15 +88,12 @@ export function CompanyMailSection({ workspace, userRole }) {
   const label = { font: '600 13px var(--font-sans)', color: 'var(--fg-1)' };
   const help = { font: '12.5px/1.55 var(--font-sans)', color: 'var(--fg-2)' };
   const busy = loaded === null || status === 'saving';
+  // Before the first copy the form is already in place, empty and disabled.
+  // The textareas size to the saved text, so the body sits in a block that
+  // keeps the height it last had while the copy loads.
+  const pending = loaded === null && !loadError;
 
-  return (
-    <div className="card" style={{ maxWidth: 640, marginTop: 14 }} data-company-mail>
-      <div className="card-h">
-        <div>
-          <div className="title">{t('settings.companyMail.title')}</div>
-          <div className="sub">{t('settings.companyMail.sub')}</div>
-        </div>
-      </div>
+  const body = (
       <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <label htmlFor="company-mail-instructions" style={label}>{t('settings.companyMail.instructionsLabel')}</label>
         <div style={help}>{t('settings.companyMail.instructionsHelp')}</div>
@@ -110,7 +107,7 @@ export function CompanyMailSection({ workspace, userRole }) {
           aria-invalid={tooLong || undefined}
           onChange={(e) => { setInstructions(e.target.value); setStatus(null); }}
         />
-        <span style={{ ...help, color: tooLong ? 'var(--red-500)' : 'var(--fg-3)' }}>
+        <span style={{ ...help, color: tooLong ? 'var(--red-500)' : 'var(--fg-3)', visibility: loaded === null ? 'hidden' : undefined }}>
           {t('settings.companyMail.count', { count: instructions.trim().length, max })}
         </span>
 
@@ -139,6 +136,19 @@ export function CompanyMailSection({ workspace, userRole }) {
           )}
         </div>
       </div>
+  );
+
+  return (
+    <div className="card" style={{ maxWidth: 640, marginTop: 14 }} data-company-mail>
+      <div className="card-h">
+        <div>
+          <div className="title">{t('settings.companyMail.title')}</div>
+          <div className="sub">{t('settings.companyMail.sub')}</div>
+        </div>
+      </div>
+      <StableBlock id="settings-company-mail" loading={pending} skeleton={body}>
+        {body}
+      </StableBlock>
     </div>
   );
 }
