@@ -30,6 +30,7 @@ installDom();
 const { default: AppLocaleProvider } = await import('../i18n/AppLocaleProvider.jsx');
 const { DashboardApp } = await import('./App.jsx');
 const { SendAsEditor } = await import('./Pages.jsx');
+const { DashboardDataProvider } = await import('./data/dashboardData.jsx');
 const en = (await import('../../messages/en/dashboard.json', { with: { type: 'json' } })).default;
 const S = en.inboxes.detail.sendAs;
 
@@ -86,7 +87,8 @@ function Editor({ inbox, readOnly }) {
 }
 
 async function renderEditor(t, { readOnly = false } = {}) {
-  const view = await mount(createElement(AppLocaleProvider, null, createElement(Editor, { inbox: INBOX, readOnly })));
+  const view = await mount(createElement(AppLocaleProvider, null,
+    createElement(DashboardDataProvider, { workspaceId: WORKSPACE_ID }, createElement(Editor, { inbox: INBOX, readOnly }))));
   t.after(() => view.unmount());
   await waitFor(() => !view.container.textContent.includes(S.loading), { message: 'aliases loaded' });
   return view;

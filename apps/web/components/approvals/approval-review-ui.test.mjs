@@ -30,6 +30,7 @@ const { NextIntlClientProvider } = await import('next-intl');
 const { ApprovalReview } = await import('./ApprovalReview.jsx');
 const { ApprovalsPanel } = await import('../dashboard/ApprovalsPanel.jsx');
 const { ToastProvider } = await import('../dashboard/Toast.jsx');
+const { DashboardDataProvider } = await import('../dashboard/data/dashboardData.jsx');
 const dashboard = (await import('../../messages/en/dashboard.json', { with: { type: 'json' } })).default;
 const dashboardChrome = (await import('../../messages/en/dashboardChrome.json', { with: { type: 'json' } })).default;
 
@@ -159,7 +160,8 @@ test('review page: a changed request is announced, blocks deciding, and the fres
 
 function panel() {
   return createElement(NextIntlClientProvider, { locale: 'en', messages: { dashboard, dashboardChrome } },
-    createElement(ToastProvider, null, createElement(ApprovalsPanel, { userRole: 'owner' })));
+    createElement(ToastProvider, null,
+      createElement(DashboardDataProvider, { workspaceId: 'ws-1' }, createElement(ApprovalsPanel, { userRole: 'owner' }))));
 }
 
 /** What GET /api/approvals/[id] answers for the dialog. */
@@ -465,4 +467,148 @@ test('dashboard: an owner connects Slack; the URL is sent once and never shown b
   const put = calls.find((c) => c.url === '/api/approvals/slack' && c.method === 'PUT');
   assert.equal(put.body.webhookUrl, 'https://hooks.slack.com/services/T000/B000/SECRETSECRET');
   assert.equal(view.container.textContent.includes('SECRETSECRET'), false);
+});
+
+// ---------------------------------------------------------------------------
+// The queue in the dashboard's shared cache (components/dashboard/data).
+// These mount the whole DashboardApp and switch pages through the sidebar, so
+// the cache outlives the panel the way it does for a real visitor.
+// ---------------------------------------------------------------------------
+
+const { default: AppLocaleProvider } = await import('../i18n/AppLocaleProvider.jsx');
+const { DashboardApp } = await import('../dashboard/App.jsx');
+
+const APPROVE_ROW = 'Review & approve';
+
+/** A promise the test resolves by hand: a list request held in flight. */
+function deferred() {
+  let resolve;
+  const promise = new Promise((r) => { resolve = r; });
+  return { promise, resolve };
+}
+
+/**
+ * Mounts the dashboard on Approvals. `list(n)` answers the n-th GET of the
+ * queue with a body, or with a promise of one to hold that request open.
+ */
+async function mountDashboard(t, { list, onPatch = () => {} }) {
+  const previous = globalThis.fetch;
+  let listReads = 0;
+  const calls = [];
+  globalThis.fetch = async (url, init = {}) => {
+    const u = String(url);
+    const method = init.method ?? 'GET';
+    calls.push({ url: u, method });
+    const reply = (body, status = 200) => ({ ok: status < 300, status, json: async () => body });
+    if (u === '/api/approvals' && method === 'GET') {
+      listReads++;
+      return reply(await list(listReads));
+    }
+    if (u === '/api/approvals' && method === 'PATCH') { onPatch(JSON.parse(init.body)); return reply({ success: true }); }
+    if (u === `/api/approvals/${ID}`) return reply(details());
+    if (u === '/api/approvals/settings') return reply({ windowHours: 24, fanoutRecipientLimit: 25, canEdit: true });
+    if (u === '/api/approvals/slack') return reply({ connected: false, webhook: null, canEdit: true });
+    if (u.startsWith('/api/automations')) return reply({ automations: [] });
+    return reply({});
+  };
+  const view = await mount(createElement(AppLocaleProvider, null,
+    createElement(DashboardApp, {
+      initialRoute: 'approvals',
+      user: { displayName: 'Ada', email: 'ada@example.com', initials: 'A', id: 'u-0001' },
+      workspace: { id: 'ws-0001', slug: 'acme', plan: 'pro', compedScale: null, displayName: 'Acme', isOwner: true, draftEditorEnabled: false, draftEditorHidden: false },
+      workspaces: [],
+      activeWorkspaceId: 'ws-0001',
+      mcpUrl: 'https://mcpemails.com/api/mcp',
+      userRole: 'owner',
+      planLimits: { maxInboxes: 10, historyDays: 90 },
+      stripePrices: {},
+      overviewStats: {},
+      activityFeed: [],
+      inboxes: [],
+      apiKeys: [],
+      usageData: {},
+      auditLog: [],
+      members: [],
+      pendingInvites: [],
+    })));
+  t.after(async () => {
+    await view.unmount();
+    globalThis.fetch = previous;
+  });
+  return { view, calls, listReads: () => listReads };
+}
+
+async function goTo(view, section) {
+  const link = view.container.querySelector(`a.nav-item[href="/dashboard/${section}"]`);
+  assert.ok(link, `the sidebar links to ${section}`);
+  await flush(() => { link.click(); });
+}
+
+const rowButtons = (view) => ['Reject', APPROVE_ROW].map((label) => button(view.container, label));
+
+/**
+ * SWR shares one request between mounts of a key within its 2 s dedupe
+ * window, and `isFresh` counts that as this visit's copy. Coming back later
+ * than that is the case that has to refetch, so the tests wait it out.
+ */
+const outlastDedupe = () => flush(() => new Promise((resolve) => setTimeout(resolve, 2_100)));
+
+test('dashboard cache: coming back to Approvals shows the cached queue at once, actions off until the refresh lands', async (t) => {
+  const held = deferred();
+  const { view, listReads } = await mountDashboard(t, {
+    list: (n) => (n === 1
+      ? { approvals: [pendingItem()], decided: [] }
+      : held.promise),
+  });
+  await waitFor(() => button(view.container, APPROVE_ROW) && !button(view.container, APPROVE_ROW).disabled, { message: 'the first load, actions on' });
+
+  await goTo(view, 'automations');
+  assert.equal(button(view.container, APPROVE_ROW), undefined, 'left the Approvals page');
+  await outlastDedupe();
+
+  await goTo(view, 'approvals');
+  // Same render as the click: the cached row, no skeleton, no empty state.
+  assert.equal(view.container.querySelector('[aria-label="Loading pending approvals"]'), null, 'no skeleton over a cached copy');
+  assert.ok(view.container.textContent.includes('colleague@example.com'), 'the cached row is on screen');
+  assert.equal(view.container.textContent.includes(dashboard.approvals.panel.emptyTitle), false, 'no empty state');
+  assert.deepEqual(rowButtons(view).map((b) => b.disabled), [true, true], 'no deciding on a copy that may be stale');
+  await waitFor(() => listReads() === 2, { message: 'the refresh request' });
+
+  await flush(() => { held.resolve({ approvals: [pendingItem()], decided: [] }); });
+  await waitFor(() => rowButtons(view).every((b) => !b.disabled), { message: 'actions on after the refresh' });
+});
+
+test('dashboard cache: an approved item leaves the cached queue, so going back never shows it pending', async (t) => {
+  const held = deferred();
+  let patched = null;
+  const { view, listReads } = await mountDashboard(t, {
+    // Every read after the first stays in flight: what the page shows from
+    // then on can only come from the cache the approve wrote.
+    list: (n) => (n === 1 ? { approvals: [pendingItem()], decided: [] } : held.promise),
+    onPatch: (body) => { patched = body; },
+  });
+  const open = await waitFor(() => {
+    const b = button(view.container, APPROVE_ROW);
+    return b && !b.disabled ? b : null;
+  }, { message: 'the row, actions on' });
+  await flush(() => { open.click(); });
+  const confirm = await waitFor(() => {
+    const d = view.container.querySelector('[role="dialog"]');
+    const b = d && button(d, dashboard.approvals.panel.approveAndSend);
+    return b && !b.disabled ? b : null;
+  }, { message: 'the dialog with details' });
+  await flush(() => { confirm.click(); });
+  await waitFor(() => patched !== null, { message: 'the PATCH' });
+  assert.deepEqual(patched, { id: ID, decision: 'approve', revision: 1 });
+
+  await waitFor(() => !view.container.textContent.includes('colleague@example.com'), { message: 'the row gone from the queue' });
+  assert.ok(listReads() >= 2, 'the approve also asks for the server copy');
+
+  await goTo(view, 'automations');
+  await outlastDedupe();
+  await goTo(view, 'approvals');
+  assert.equal(view.container.textContent.includes('colleague@example.com'), false, 'not pending after coming back');
+  assert.equal(button(view.container, APPROVE_ROW), undefined);
+
+  await flush(() => { held.resolve({ approvals: [], decided: [] }); });
 });

@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Btn } from '../Primitives';
 import { Link } from '@/i18n/navigation';
 import { useAppLocale } from '../i18n/AppLocaleProvider';
 import { pricingCompareHref } from '@/lib/billing/upgrade-intent.mjs';
+import { useDashboardData } from './data/dashboardData';
 
 /**
  * Settings > Workspace > Morning brief (Pro feature `morning_brief`): a daily
@@ -59,47 +60,40 @@ export function MorningBriefSection({ workspace, inboxes = [], proFeatures = nul
   return <MorningBriefForm workspace={workspace} inboxes={inboxes} allowed={proFeatures?.allowed === true} />;
 }
 
+function formFromBody(body) {
+  const s = body.settings ?? { ...body.defaults, timezone: browserTimeZone() };
+  return {
+    enabled: s.enabled === true,
+    hour: Number.isInteger(s.hour) ? s.hour : 7,
+    timezone: s.timezone || browserTimeZone(),
+    inbox_id: s.inbox_id ?? '',
+    vipText: (s.vip_senders ?? []).join('\n'),
+  };
+}
+
 function MorningBriefForm({ workspace, inboxes, allowed }) {
   const t = useTranslations('dashboard');
   const { locale } = useAppLocale();
   const endpoint = `/api/workspaces/${encodeURIComponent(workspace.id)}/morning-brief`;
-  const [loaded, setLoaded] = useState(null);
-  const [loadError, setLoadError] = useState(null);
-  const [form, setForm] = useState(null);
+  // Through the dashboard cache ('settled': only owners and admins here change
+  // it), so a return visit shows the saved settings at once.
+  const brief = useDashboardData(endpoint, { tier: 'settled' });
+  const loaded = brief.data ?? null;
+  const loadError = brief.error
+    ? (KNOWN_ERRORS.has(brief.error?.body?.error) ? brief.error.body.error : 'load')
+    : null;
+  // What the user changed. null until the first edit: the form then follows
+  // the saved settings, so a background refresh never overwrites an edit.
+  const [edited, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState(null);
 
   const targets = inboxes.filter(i => i.status !== 'pending');
 
-  useEffect(() => {
-    let live = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLoaded(null);
-    setLoadError(null);
-    fetch(endpoint)
-      .then(async res => {
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(KNOWN_ERRORS.has(body.error) ? body.error : 'load');
-        return body;
-      })
-      .then(body => {
-        if (!live) return;
-        const s = body.settings ?? { ...body.defaults, timezone: browserTimeZone() };
-        setLoaded(body);
-        setForm({
-          enabled: s.enabled === true,
-          hour: Number.isInteger(s.hour) ? s.hour : 7,
-          timezone: s.timezone || browserTimeZone(),
-          inbox_id: s.inbox_id ?? '',
-          vipText: (s.vip_senders ?? []).join('\n'),
-        });
-      })
-      .catch(err => { if (live) setLoadError(KNOWN_ERRORS.has(err.message) ? err.message : 'load'); });
-    return () => { live = false; };
-  }, [endpoint]);
+  const form = edited ?? (loaded ? formFromBody(loaded) : null);
 
   const canEdit = allowed && loaded?.allowed === true && loaded?.can_manage === true;
-  const update = patch => { setForm(f => ({ ...f, ...patch })); setStatus(null); };
+  const update = patch => { setForm(f => ({ ...(f ?? form), ...patch })); setStatus(null); };
 
   const save = async () => {
     if (saving || !canEdit || !form) return;
@@ -123,8 +117,13 @@ function MorningBriefForm({ workspace, inboxes, allowed }) {
         setStatus({ kind: 'error', key: KNOWN_ERRORS.has(body.error) ? body.error : 'save', detail: body.detail ?? '', max: body.max_vips ?? 50 });
         return;
       }
-      setForm(f => ({ ...f, vipText: (body.settings?.vip_senders ?? []).join('\n') }));
-      setLoaded(l => ({ ...l, status: l?.status ? { ...l.status, paused: false } : l?.status }));
+      // Write through with the server's answer; the form then follows it.
+      await brief.mutate(l => ({
+        ...l,
+        settings: body.settings ? { ...body.settings } : l?.settings,
+        status: l?.status ? { ...l.status, paused: false } : l?.status,
+      }), { revalidate: false });
+      setForm(null);
       setStatus({ kind: 'ok' });
     } catch {
       setStatus({ kind: 'error', key: 'save' });

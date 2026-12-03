@@ -17,13 +17,14 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createElement } from 'react';
+import { createElement, useState } from 'react';
 import { installDom, mount, flush, waitFor } from '../../scripts/test-dom.mjs';
 
 installDom();
 
 const { default: AppLocaleProvider } = await import('../i18n/AppLocaleProvider.jsx');
 const { FirstWeekChecklist } = await import('./FirstWeekChecklist.jsx');
+const { DashboardDataProvider } = await import('./data/dashboardData.jsx');
 const en = (await import('../../messages/en/dashboard.json', { with: { type: 'json' } })).default;
 const F = en.firstWeek;
 
@@ -42,27 +43,41 @@ function counts(patch = {}) {
   };
 }
 
-function stubFetch(t, body) {
+function stubFetch(t, body, control = {}) {
   const requests = [];
   const previous = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
     requests.push({ url: String(url), method: init.method ?? 'GET' });
     if (String(url) !== '/api/onboarding/first-week') return { ok: false, status: 404, json: async () => ({}) };
+    if ((init.method ?? 'GET') === 'GET' && control.pending) return new Promise(() => {});
     return { ok: true, status: 200, json: async () => ((init.method ?? 'GET') === 'GET' ? body : { ok: true }) };
   };
   t.after(() => { globalThis.fetch = previous; });
   return requests;
 }
 
+const PROPS = { inboxes: [INBOX], maxInboxes: 1, userRole: 'owner' };
+
 async function render(t, props = {}) {
-  const view = await mount(createElement(AppLocaleProvider, null, createElement(FirstWeekChecklist, {
-    inboxes: [INBOX],
-    maxInboxes: 1,
-    userRole: 'owner',
-    ...props,
-  })));
+  const view = await mount(createElement(AppLocaleProvider, null,
+    createElement(DashboardDataProvider, { workspaceId: 'ws-0001' },
+      createElement(FirstWeekChecklist, { ...PROPS, ...props }))));
   t.after(() => view.unmount());
   return view;
+}
+
+/** One dashboard cache; `host.show(false)` leaves the Overview, `host.show(true)` comes back. */
+async function renderWithNavigation(t, props = {}) {
+  const host = {};
+  function Host() {
+    const [shown, setShown] = useState(true);
+    host.show = setShown;
+    return shown ? createElement(FirstWeekChecklist, { ...PROPS, ...props }) : null;
+  }
+  const view = await mount(createElement(AppLocaleProvider, null,
+    createElement(DashboardDataProvider, { workspaceId: 'ws-0001' }, createElement(Host))));
+  t.after(() => view.unmount());
+  return { view, host };
 }
 
 const card = (view) => view.container.querySelector('[data-first-week-checklist]');
@@ -147,5 +162,42 @@ test('everything done: no card', async (t) => {
   const view = await render(t);
   await waitFor(() => requests.length > 0, { message: 'route called' });
   await flush();
+  assert.equal(!!card(view), false);
+});
+
+test('coming back to the Overview shows the last card at once; Reconnect waits for this visit\'s copy', async (t) => {
+  const control = {};
+  const requests = stubFetch(t, {
+    eligible: true,
+    counts: counts({ recentErrorCodes: ['auth_failed', 'auth_failed', null], troubleInboxId: 'ib-0001' }),
+  }, control);
+  const reconnected = [];
+  const { view, host } = await renderWithNavigation(t, { onReconnect: (ib) => reconnected.push(ib.id) });
+  await waitFor(() => card(view), { message: 'card shown' });
+  assert.equal(buttonByText(view, F.reconnect).disabled, false, 'fresh on the first visit');
+
+  await flush(() => host.show(false));
+  assert.equal(!!card(view), false);
+  // Past the cache's two-second dedupe window, so coming back really refetches.
+  await new Promise((resolve) => { setTimeout(resolve, 2_100); });
+  control.pending = true;
+  const before = requests.length;
+  await flush(() => host.show(true));
+  assert.equal(!!card(view), true, 'the cached card shows without waiting');
+  assert.equal(buttonByText(view, F.reconnect).disabled, true, 'Reconnect waits for fresh counts');
+  await flush(() => buttonByText(view, F.reconnect).click());
+  assert.deepEqual(reconnected, []);
+  await waitFor(() => requests.length > before, { message: 'it refetches' });
+});
+
+test('a dismissed card stays gone after leaving the Overview and coming back', async (t) => {
+  const control = {};
+  stubFetch(t, { eligible: true, counts: counts() }, control);
+  const { view, host } = await renderWithNavigation(t);
+  await waitFor(() => card(view), { message: 'card shown' });
+  await flush(() => buttonByText(view, F.dismiss).click());
+  control.pending = true;
+  await flush(() => host.show(false));
+  await flush(() => host.show(true));
   assert.equal(!!card(view), false);
 });

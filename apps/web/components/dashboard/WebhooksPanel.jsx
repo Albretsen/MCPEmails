@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Badge, Btn } from '../Primitives';
 import { Link } from '@/i18n/navigation';
+import { DataPlaceholder, useDashboardData } from './data/dashboardData';
 
 /*
  * Webhooks for new mail, on the API keys page (routes: app/api/webhook-endpoints).
@@ -31,23 +32,20 @@ function formatTime(iso) {
   }
 }
 
-// Last list seen per workspace, kept for the life of the tab. The dashboard
-// unmounts this panel on every route change; without the cache it came back
-// empty and filled in a moment later. Now it renders the last list at once and
-// refreshes it quietly in the background. Every change below writes through.
-const listCache = new Map();
-
-export function resetWebhooksCacheForTests() {
-  listCache.clear();
-}
-
 const muted = { fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-3)', lineHeight: 1.6 };
 const labelStyle = { display: 'block', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500, color: 'var(--fg-2)', marginBottom: 6 };
 
-export function WebhooksPanel({ workspaceId = null, inboxes = [], planName = (id) => id ?? '' }) {
+// `workspaceId` is still passed by the API keys page; the shared dashboard
+// cache keys by workspace on its own, so the panel no longer needs it.
+export function WebhooksPanel({ inboxes = [], planName = (id) => id ?? '' }) {
   const t = useTranslations('dashboard');
-  const [data, setDataState] = useState(() => (workspaceId ? listCache.get(workspaceId) ?? null : null));
-  const [loadError, setLoadError] = useState(false);
+  // The list through the dashboard cache (data/dashboardData.jsx): coming back
+  // to the page shows the last list at once and refreshes it in the
+  // background. Only this workspace's owners and admins change it: 'settled'.
+  const list = useDashboardData('/api/webhook-endpoints', { tier: 'settled' });
+  const data = Array.isArray(list.data?.endpoints) ? list.data : null;
+  const loadError = !data && (Boolean(list.error) || (list.data !== undefined && !Array.isArray(list.data?.endpoints)));
+  const loading = !data && !loadError;
   const [formOpen, setFormOpen] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const [url, setUrl] = useState('');
@@ -63,35 +61,11 @@ export function WebhooksPanel({ workspaceId = null, inboxes = [], planName = (id
   const [logs, setLogs] = useState({});
   const [confirmDelete, setConfirmDelete] = useState(null);
 
-  // Same contract as a useState setter, plus the write-through to the cache.
-  const setData = (next) => {
-    setDataState((prev) => {
-      const value = typeof next === 'function' ? next(prev) : next;
-      if (workspaceId && value) listCache.set(workspaceId, value);
-      return value;
-    });
-  };
+  // Every change writes through to the cache, so going back never shows the
+  // old list. No revalidate: the server's answer is the new state.
+  const setData = (update) => list.mutate((current) => (Array.isArray(current?.endpoints) ? update(current) : current), { revalidate: false });
 
   const errorText = (code) => t(`webhooks.errors.${ERROR_CODES.has(code) ? code : 'generic'}`);
-
-  useEffect(() => {
-    let live = true;
-    fetch('/api/webhook-endpoints', { cache: 'no-store' })
-      .then(async (res) => {
-        const body = await res.json().catch(() => null);
-        if (!live) return;
-        if (!res.ok || !Array.isArray(body?.endpoints)) {
-          // A failed background refresh keeps the cached list on screen.
-          if (!(workspaceId && listCache.has(workspaceId))) setLoadError(true);
-        } else {
-          setLoadError(false);
-          setData(body);
-        }
-      })
-      .catch(() => { if (live && !(workspaceId && listCache.has(workspaceId))) setLoadError(true); });
-    return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- setData only wraps the state setter
-  }, [workspaceId]);
 
   const replace = (row) => setData((d) => ({ ...d, endpoints: d.endpoints.map((e) => (e.id === row.id ? row : e)) }));
 
@@ -227,6 +201,7 @@ export function WebhooksPanel({ workspaceId = null, inboxes = [], planName = (id
         )}
       </div>
       <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {loading && <DataPlaceholder height={44} testId="webhooks-loading" />}
         {loadError && <div style={muted} data-testid="webhooks-load-error">{t('webhooks.loadFailed')}</div>}
 
         {data && !enabledPlan && (

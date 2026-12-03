@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { useDashboardData } from './data/dashboardData';
 
 /**
  * Security page, owners and admins only: team changes
@@ -91,24 +91,16 @@ export function AuditExportLink({ source }) {
 
 export function AuditTeamChanges() {
   const t = useTranslations('dashboard');
-  const [events, setEvents] = useState(null);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    let alive = true;
-    fetch('/api/security/audit-log?source=events&pageSize=25')
-      .then(async (res) => {
-        const data = await res.json().catch(() => ({}));
-        if (!alive) return;
-        if (!res.ok) {
-          setError(typeof data.error === 'string' ? data.error : t('security.errLoadAudit'));
-          return;
-        }
-        setEvents(Array.isArray(data.events) ? data.events : []);
-      })
-      .catch(() => { if (alive) setError(t('security.networkError')); });
-    return () => { alive = false; };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Other members' changes land here too: 'live', so the last copy shows at
+  // once and refreshes while the page is open. Read-only, so nothing waits on
+  // `isFresh`.
+  const audit = useDashboardData('/api/security/audit-log?source=events&pageSize=25', { tier: 'live' });
+  const events = audit.data !== undefined ? (Array.isArray(audit.data?.events) ? audit.data.events : []) : null;
+  const error = !audit.error
+    ? null
+    : audit.error.status
+      ? (typeof audit.error.body?.error === 'string' ? audit.error.body.error : t('security.errLoadAudit'))
+      : t('security.networkError');
 
   return (
     <div className="card" style={{ marginTop: 14 }}>

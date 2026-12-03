@@ -14,10 +14,9 @@
  *   - Check connection and Reconnect sit with the status at the top, and
  *     Reconnect is the primary button only when the inbox needs it.
  *
- * Data: the panel prefetches its GETs (folders, Send As, AI instructions,
- * workspace-instructions opt-in) the moment it opens, into
- * inbox-settings-cache.mjs, so a tab shows its data at once and refreshes in
- * the background.
+ * Data: the panel warms the dashboard cache (data/dashboardData.jsx) with its
+ * GETs (folders, Send As, AI instructions, workspace-instructions opt-in) as
+ * it opens, so a tab shows its data at once and refreshes in the background.
  *
  * Release health: panel opens, tab views, saves and failed loads are posted to
  * /api/analytics/inbox-settings-event and shown on /admin/growth.
@@ -34,7 +33,7 @@ import { FolderOverridesEditor } from './FolderOverridesEditor';
 import { InboxInstructionsEditor } from './InboxInstructionsEditor';
 import { ConnectionTypeEditor, connectionTypeAvailable } from './ConnectionTypeEditor';
 import { ShortCopyContext } from './ShortCopy';
-import { inboxSettingsUrls, prefetchSettings } from './inbox-settings-cache.mjs';
+import { usePrefetchDashboardData } from './data/dashboardData';
 import { recordInboxSettingsEvent } from './inbox-settings-events.mjs';
 import {
   PROVIDER_LABELS,
@@ -234,7 +233,7 @@ function SendingBody({ inbox, onSaveSignature, onSaveSenderName, canManageInbox,
     <>
       {!canManageInbox ? <p className="review-mode-note" role="note">{manageNote || t('inboxes.viewerActionsNote')}</p> : null}
       {onSaveSenderName && <SenderNameEditor inbox={inbox} onSave={onSaveSenderName} t={t} readOnly={!canManageInbox} />}
-      {inbox.hasImap && inbox.connectionMode !== 'imap' && <SendAsEditor inbox={inbox} t={t} readOnly={!canManageInbox} cache onTrack={onTrack} />}
+      {inbox.hasImap && inbox.connectionMode !== 'imap' && <SendAsEditor inbox={inbox} t={t} readOnly={!canManageInbox} onTrack={onTrack} />}
       <SignatureEditor
         inbox={inbox}
         onSave={onSaveSignature}
@@ -250,7 +249,7 @@ function AdvancedBody({ inbox, t, onConnectionChanged, onTrack }) {
   return (
     <>
       {connectionTypeAvailable(inbox) && <ConnectionTypeEditor inbox={inbox} t={t} onChanged={onConnectionChanged} onTrack={onTrack} />}
-      {folderChoiceAvailable(inbox) && <FolderOverridesEditor inbox={inbox} t={t} cache onTrack={onTrack} />}
+      {folderChoiceAvailable(inbox) && <FolderOverridesEditor inbox={inbox} t={t} onTrack={onTrack} />}
     </>
   );
 }
@@ -297,7 +296,7 @@ function AiBody({ p, has, t }) {
       )}
       {has.draftCard && has.instructions && <hr className="inbox-section-rule" />}
       {has.instructions && (
-        <InboxInstructionsEditor inbox={p.inbox} t={t} allowed={p.proFeatures?.allowed === true} cache onTrack={p.onTrack} />
+        <InboxInstructionsEditor inbox={p.inbox} t={t} allowed={p.proFeatures?.allowed === true} onTrack={p.onTrack} />
       )}
     </>
   );
@@ -360,20 +359,22 @@ export function InboxSettingsPanel(rawProps) {
     setTabState(next);
   };
 
-  // Per inbox: count the open, and warm every GET a tab will need, so tabs
-  // show data instead of a loading row. Only what this viewer will see.
-  const canManage = props.canManageInbox;
+  // Per inbox: count the open and start on the first tab. Every GET a tab
+  // will need is warmed by <PanelPrefetch>, so tabs show data at once.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setTabState(firstTab);
     recordInboxSettingsEvent('panel_opened');
-    const urls = inboxSettingsUrls(inbox.id);
-    if (canManage && folderChoiceAvailable(inbox)) prefetchSettings(urls.folders);
-    if (has.sending && inbox.hasImap && inbox.connectionMode !== 'imap') prefetchSettings(urls.sendAs);
-    if (has.instructions) prefetchSettings(urls.instructions);
-    if (has.access && inbox.visibility === 'private') prefetchSettings(urls.visibility);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inbox.id]);
+  const base = `/api/inboxes/${encodeURIComponent(inbox.id)}`;
+  const prefetch = [
+    props.canManageInbox && folderChoiceAvailable(inbox) && `${base}/folders`,
+    has.sending && inbox.hasImap && inbox.connectionMode !== 'imap' && `${base}/send-as`,
+    has.instructions && `${base}/instructions`,
+    // The opt-in reads this key unencoded; ids are UUIDs, so they match.
+    has.access && inbox.visibility === 'private' && `/api/inboxes/${inbox.id}/visibility`,
+  ].filter(Boolean);
   const active = tabs.some(([key]) => key === tab) ? tab : firstTab;
 
   // Escape closes the panel, unless a dialog opened on top of it (such as the
@@ -411,6 +412,7 @@ export function InboxSettingsPanel(rawProps) {
         ref={panelRef}
         onClick={e => e.stopPropagation()}
       >
+        <PanelPrefetch key={inbox.id} paths={prefetch} />
         <div className="inbox-panel-head">
           <InboxHealthHeader
             {...props}
@@ -497,4 +499,10 @@ function PanelSection({ title, description, tone, children }) {
       {children}
     </section>
   );
+}
+
+/** Warms the dashboard cache for one inbox; keyed by inbox so it reruns. */
+function PanelPrefetch({ paths }) {
+  usePrefetchDashboardData(paths);
+  return null;
 }

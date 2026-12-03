@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Badge, Btn, Icon } from '../Primitives';
 import { useToast } from './Toast';
+import { useDashboardData } from './data/dashboardData';
 // Health is derived in one place, shared with the server-side validator module,
 // so the banner and the row can never disagree about whether a rule is broken.
 // `unrunnableFilterFields` is the same idea one level deeper: it re-exports the
@@ -198,9 +199,14 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [] }) {
   const t = useTranslations('dashboard');
   const { toast } = useToast();
 
-  const [rules, setRules] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  // Settled data (only this workspace's owners and admins change it); the
+  // cached copy shows at once and every visit refreshes it.
+  const list = useDashboardData('/api/automations');
+  const rules = useMemo(() => (Array.isArray(list.data?.automations) ? list.data.automations : []), [list.data]);
+  const loading = list.isLoading;
+  const error = list.error
+    ? (typeof list.error.body?.error === 'string' && list.error.body.error ? list.error.body.error : t('automations.errorLoad'))
+    : '';
   const [formRule, setFormRule] = useState(null); // { mode: 'create' | 'edit', rule }
   const [runsRule, setRunsRule] = useState(null);
   const [deleteRule, setDeleteRule] = useState(null);
@@ -208,33 +214,17 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [] }) {
 
   const canManage = userRole === 'owner' || userRole === 'admin';
 
-  const load = useCallback(async () => {
-    try {
-      const response = await fetch('/api/automations', { cache: 'no-store' });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error || t('automations.errorLoad'));
-      setRules(Array.isArray(payload.automations) ? payload.automations : []);
-      setError('');
-    } catch (loadError) {
-      setError(loadError instanceof Error && loadError.message ? loadError.message : t('automations.errorLoad'));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => { void load(); }, 0);
-    return () => window.clearTimeout(timer);
-  }, [load]);
+  /** Refetch the list into the shared cache. */
+  const reload = list.mutate;
 
   // A rule holding a lease is mid-run. Poll while any is, so the last-run column
   // resolves on its own instead of leaving the user to guess when to refresh.
   const anyRunning = rules.some((rule) => Boolean(rule.running_since));
   useEffect(() => {
     if (!anyRunning) return undefined;
-    const id = window.setInterval(() => { void load(); }, 5000);
+    const id = window.setInterval(() => { void reload(); }, 5000);
     return () => window.clearInterval(id);
-  }, [anyRunning, load]);
+  }, [anyRunning, reload]);
 
   const toggleEnabled = async (rule) => {
     if (!canManage || busyId) return;
@@ -248,7 +238,13 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [] }) {
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || t('automations.errorGeneric'));
       toast({ message: rule.enabled ? t('automations.toastDisabled') : t('automations.toastEnabled'), variant: 'success' });
-      await load();
+      // Write through at once, then refetch for the server's own row.
+      await reload(
+        (current) => (current && Array.isArray(current.automations)
+          ? { ...current, automations: current.automations.map((row) => (row.id === rule.id ? { ...row, enabled: !rule.enabled } : row)) }
+          : current),
+        { revalidate: true },
+      );
     } catch (toggleError) {
       toast({ message: toggleError instanceof Error && toggleError.message ? toggleError.message : t('automations.errorGeneric'), variant: 'error' });
     } finally {
@@ -268,7 +264,13 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [] }) {
       if (!response.ok) throw new Error(payload.error || t('automations.errorGeneric'));
       toast({ message: t('automations.toastDeleted'), variant: 'success' });
       setDeleteRule(null);
-      await load();
+      const deletedId = deleteRule.id;
+      await reload(
+        (current) => (current && Array.isArray(current.automations)
+          ? { ...current, automations: current.automations.filter((row) => row.id !== deletedId) }
+          : current),
+        { revalidate: true },
+      );
     } catch (removeError) {
       toast({ message: removeError instanceof Error && removeError.message ? removeError.message : t('automations.errorGeneric'), variant: 'error' });
     } finally {
@@ -315,13 +317,15 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [] }) {
       {error ? (
         <div className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>
           <span>{error}</span>
-          <Btn size="sm" variant="secondary" icon="refresh" onClick={() => { setLoading(true); void load(); }} disabled={loading}>
+          <Btn size="sm" variant="secondary" icon="refresh" onClick={() => { void reload(); }} disabled={loading || list.isRefreshing}>
             {t('automations.retry')}
           </Btn>
         </div>
       ) : null}
 
-      <div className="card">
+      {/* No copy and a failed load: only the error above, never the empty
+          state ("no automations yet") that the data has not said. */}
+      {loading || list.data ? <div className="card">
         <div className="tbl-wrap">
           {loading ? (
             <RuleTableSkeleton label={t('automations.loadingLabel')} />
@@ -367,7 +371,7 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [] }) {
             </table>
           )}
         </div>
-      </div>
+      </div> : null}
 
       {formRule ? (
         <RuleFormModal
@@ -379,7 +383,7 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [] }) {
           onSaved={async (message) => {
             setFormRule(null);
             toast({ message, variant: 'success' });
-            await load();
+            await reload();
           }}
         />
       ) : null}
