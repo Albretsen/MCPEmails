@@ -21,6 +21,7 @@ import {
   parseGateAnswer,
   recipientHashes,
   scheduledFanoutHoldText,
+  scheduledRetryAfter,
 } from "./outbound-brakes.ts";
 
 const SOURCE = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
@@ -175,6 +176,24 @@ Deno.test("a held scheduled send says it goes out by itself, not that it waits f
 });
 
 Deno.test("the dispatcher's fan-out hold uses scheduledFanoutHoldText", () => {
-  assert(SOURCE.includes("new ScheduledDispatchHeld(scheduledFanoutHoldText(brake.retryAt, FANOUT_LIMIT_HINT))"));
+  assert(SOURCE.includes("new ScheduledDispatchHeld(scheduledFanoutHoldText(brake.retryAt, FANOUT_LIMIT_HINT), brake.retryAt)"));
   assert(!SOURCE.includes("further copies of it wait for approval"));
+});
+
+Deno.test("scheduledRetryAfter: a future retry time is kept, capped at a day; anything else is due now", () => {
+  const now = Date.parse("2026-12-03T12:00:00Z");
+  assertEquals(scheduledRetryAfter("2026-12-03T12:43:31.285Z", now), "2026-12-03T12:43:31.285Z");
+  assertEquals(scheduledRetryAfter("2026-12-09T00:00:00Z", now), "2026-12-04T12:00:00.000Z");
+  assertEquals(scheduledRetryAfter("2026-12-03T11:59:59Z", now), null);
+  assertEquals(scheduledRetryAfter("2026-12-03T12:00:00Z", now), null);
+  assertEquals(scheduledRetryAfter("not a date", now), null);
+  assertEquals(scheduledRetryAfter(null, now), null);
+});
+
+Deno.test("the dispatcher skips rows a brake deferred until retry_after, and writes it on deferral", () => {
+  // Held rows keep their send_at; without this filter they filled every
+  // oldest-first batch and starved other workspaces (2026-12-03).
+  assert(SOURCE.includes(".or(`retry_after.is.null,retry_after.lte.${now}`)"));
+  assert(SOURCE.includes("retry_after: scheduledRetryAfter(err instanceof ScheduledDispatchHeld ? err.retryAt : null, Date.now()),"));
+  assert(SOURCE.includes('throw new ScheduledDispatchHeld(brakeRefusalText("scheduled send", brake.code, brake.retryAt), brake.retryAt);'));
 });
