@@ -55,7 +55,8 @@ import { RecipientRuleSection } from './RecipientRuleSection';
 import { CompanyMailSection } from './CompanyMailSection';
 import { AuditExportLink, AuditTeamChanges, personLabel } from './AuditTeamChanges';
 import { FolderOverridesEditor } from './FolderOverridesEditor';
-import { InboxSettingsPage, InboxSettingsPanel, InboxLayoutSwitch, useInboxDetailLayout } from './InboxSettings';
+import { loadSettings, peekSettings, storeSettings } from './inbox-settings-cache.mjs';
+import { InboxSettingsPanel, inboxSettingsLayout } from './InboxSettings';
 import { MorningBriefSection } from './MorningBriefSection';
 import { ResetOnboardingCard } from './OnboardingEntry';
 import { InboxInstructionsEditor } from './InboxInstructionsEditor';
@@ -1779,46 +1780,12 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
   const detailInboxLive = detailInbox
     ? (inboxes.find(ib => ib.id === detailInbox.id) ?? detailInbox)
     : null;
-  // Staging previews two replacements for the detail modal (InboxSettings.jsx);
-  // production always gets 'modal'.
-  const { layout: detailLayout, choose: chooseDetailLayout, enabled: detailLayoutPreview } = useInboxDetailLayout();
-  // The full-page layout is a place, so it gets a URL (?inbox=<id>) and the
-  // browser's Back closes it.
-  useEffect(() => {
-    if (detailLayout !== 'page') return undefined;
-    const fromUrl = () => {
-      const id = new URLSearchParams(window.location.search).get('inbox');
-      setDetailInbox(id ? (inboxes.find(ib => ib.id === id) ?? null) : null);
-    };
-    fromUrl();
-    window.addEventListener('popstate', fromUrl);
-    return () => window.removeEventListener('popstate', fromUrl);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [detailLayout]);
-  const openDetail = (ib) => {
-    setDetailInbox(ib);
-    if (detailLayout !== 'page') return;
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.set('inbox', ib.id);
-      window.history.pushState({ ...(window.history.state ?? {}), inboxDetail: ib.id }, '', url.toString());
-    } catch { /* cosmetic */ }
-  };
-  const closeDetail = () => {
-    // Opened from the list in page mode: step back, so Back after this does
-    // not land on the inbox again. The popstate listener clears the state.
-    if (detailLayout === 'page' && window.history.state?.inboxDetail) {
-      window.history.back();
-      return;
-    }
-    setDetailInbox(null);
-    try {
-      const url = new URL(window.location.href);
-      if (!url.searchParams.has('inbox')) return;
-      url.searchParams.delete('inbox');
-      window.history.replaceState(window.history.state, '', url.toString());
-    } catch { /* cosmetic */ }
-  };
+  // The settings side panel (InboxSettings.jsx). 'modal' only when the
+  // rollback switch NEXT_PUBLIC_INBOX_SETTINGS_LEGACY=1 is set.
+  const detailLayout = inboxSettingsLayout();
+  const openDetail = (ib) => setDetailInbox(ib);
+  const closeDetail = () => setDetailInbox(null);
+
 
   // Viewers are read-only: checking, reconnecting and disconnecting an inbox
   // are operator actions the server refuses them (403 from /check and DELETE
@@ -1910,7 +1877,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
   // Never for a viewer, who cannot connect one.
   const multiInbox = canManage ? multiInboxPromptVariant({ businessShaped, inboxCount: activeCount, atInboxLimit }) : null;
 
-  // The same props the modal takes, for the staging layouts A and B.
+  // The same props the legacy modal takes.
   const detailProps = detailInboxLive ? {
     inbox: detailInboxLive,
     checking: checkingId === detailInboxLive.id,
@@ -1936,17 +1903,8 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
       && (detailInboxLive.visibility !== 'company' || userRole === 'owner' || userRole === 'admin'),
     onVisibilityChanged,
   } : null;
-  const layoutSwitch = detailLayoutPreview
-    ? <InboxLayoutSwitch layout={detailLayout} onChoose={chooseDetailLayout} />
-    : null;
-
-  if (detailProps && detailLayout === 'page') {
-    return <InboxSettingsPage {...detailProps} layoutSwitch={layoutSwitch} />;
-  }
-
   return (
     <div className="page">
-      {layoutSwitch}
       <PageHeader
         title={t('inboxes.title')}
         sub={
@@ -2452,9 +2410,9 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
 
       {multiInbox && <MultiInboxInvite variant={multiInbox} placement="inboxes" onConnect={onConnect} />}
 
-      {/* Inbox detail / diagnostics modal (the side panel on staging B) */}
+      {/* Inbox settings: the side panel, or the legacy modal on rollback */}
       {detailInboxLive && detailLayout === 'panel' && (
-        <InboxSettingsPanel {...detailProps} layoutSwitch={layoutSwitch} />
+        <InboxSettingsPanel {...detailProps} />
       )}
       {detailInboxLive && detailLayout === 'modal' && (
         <InboxDetailModal
@@ -3073,8 +3031,12 @@ const SEND_AS_ERRORS = new Set([
   'mail_failed', 'unsupported_provider',
 ]);
 
-export function SendAsEditor({ inbox, t, readOnly = false }) {
-  const [aliases, setAliases] = useState(null);
+export function SendAsEditor({ inbox, t, readOnly = false, cache = false, onTrack = null }) {
+  // `cache`: the settings panel prefetched the list; show it now, refresh quietly.
+  const [aliases, setAliases] = useState(() => {
+    const cached = cache ? peekSettings(`/api/inboxes/${encodeURIComponent(inbox.id)}/send-as`) : undefined;
+    return Array.isArray(cached?.aliases) ? cached.aliases : null;
+  });
   const [address, setAddress] = useState('');
   const [codes, setCodes] = useState({});
   const [busy, setBusy] = useState(null);
@@ -3083,15 +3045,29 @@ export function SendAsEditor({ inbox, t, readOnly = false }) {
 
   useEffect(() => {
     let live = true;
+    const cached = cache ? peekSettings(endpoint) : undefined;
+    const cachedList = Array.isArray(cached?.aliases) ? cached.aliases : null;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setAliases(null);
+    setAliases(cachedList);
     setError(null);
-    fetch(endpoint)
-      .then(res => (res.ok ? res.json() : Promise.reject(new Error('load'))))
+    const load = cache
+      ? loadSettings(endpoint)
+      : fetch(endpoint).then(res => (res.ok ? res.json() : Promise.reject(new Error('load'))));
+    load
       .then(body => { if (live) setAliases(Array.isArray(body.aliases) ? body.aliases : []); })
-      .catch(() => { if (live) { setAliases([]); setError('generic'); } });
+      // A failed background refresh keeps the cached list on screen.
+      .catch(() => {
+        if (live && !cachedList) { setAliases([]); setError('generic'); }
+        onTrack?.('load_failed', 'send_as');
+      });
     return () => { live = false; };
-  }, [endpoint]);
+    // onTrack is a module-level function (or null); it never changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [endpoint, cache]);
+
+  useEffect(() => {
+    if (cache && aliases) storeSettings(endpoint, { aliases });
+  }, [cache, endpoint, aliases]);
 
   const call = async (key, init, url = endpoint) => {
     setBusy(key);
@@ -3101,11 +3077,14 @@ export function SendAsEditor({ inbox, t, readOnly = false }) {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(SEND_AS_ERRORS.has(body.error) ? body.error : 'generic');
+        onTrack?.('setting_saved', 'send_as', 'failure');
         return null;
       }
+      onTrack?.('setting_saved', 'send_as', 'success');
       return body;
     } catch {
       setError('generic');
+      onTrack?.('setting_saved', 'send_as', 'failure');
       return null;
     } finally {
       setBusy(null);
@@ -3760,7 +3739,7 @@ export function DraftEditorInboxPreference({
  * privacy model, migration 20261111190000). Only the inbox's owner sees it;
  * PATCH /api/inboxes/[id]/visibility refuses everyone else as well.
  */
-export function InboxVisibilityControl({ inbox, onChanged, t, variant = 'select' }) {
+export function InboxVisibilityControl({ inbox, onChanged, t, variant = 'select', onTrack = null }) {
   const [value, setValue] = useState(inbox.visibility);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -3780,8 +3759,10 @@ export function InboxVisibilityControl({ inbox, onChanged, t, variant = 'select'
       const data = await res.json().catch(() => ({}));
       if (!res.ok || (data.visibility !== 'private' && data.visibility !== 'company')) throw new Error('save');
       setValue(data.visibility);
+      onTrack?.('setting_saved', 'visibility', 'success');
       onChanged?.(inbox.id, data.visibility);
     } catch {
+      onTrack?.('setting_saved', 'visibility', 'failure');
       setValue(previous);
       setError(t('inboxes.visibility.saveError'));
     } finally {
@@ -3811,7 +3792,7 @@ export function InboxVisibilityControl({ inbox, onChanged, t, variant = 'select'
           </label>
         ))}
         {error ? <p className="inbox-save-status is-error" role="alert">{error}</p> : null}
-        {value === 'private' && <WorkspaceInstructionsOptIn inbox={inbox} t={t} />}
+        {value === 'private' && <WorkspaceInstructionsOptIn inbox={inbox} t={t} cache onTrack={onTrack} />}
       </div>
     );
   }
@@ -3850,21 +3831,31 @@ export function InboxVisibilityControl({ inbox, onChanged, t, variant = 'select'
  * private one only. Read from GET /api/inboxes/[id]/visibility; hidden until
  * that answers, and when the setting does not exist yet.
  */
-export function WorkspaceInstructionsOptIn({ inbox, t }) {
-  const [checked, setChecked] = useState(null);
+export function WorkspaceInstructionsOptIn({ inbox, t, cache = false, onTrack = null }) {
+  const url = `/api/inboxes/${inbox.id}/visibility`;
+  const [checked, setChecked] = useState(() => {
+    const cached = cache ? peekSettings(url) : undefined;
+    return typeof cached?.workspace_instructions_opt_in === 'boolean' ? cached.workspace_instructions_opt_in : null;
+  });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
 
   useEffect(() => {
     let live = true;
-    fetch(`/api/inboxes/${inbox.id}/visibility`)
-      .then(res => (res.ok ? res.json() : null))
+    const load = cache
+      ? loadSettings(url)
+      : fetch(url).then(res => (res.ok ? res.json() : null));
+    load
       .then(body => {
         if (live && body && typeof body.workspace_instructions_opt_in === 'boolean') setChecked(body.workspace_instructions_opt_in);
       })
       .catch(() => {});
     return () => { live = false; };
-  }, [inbox.id]);
+  }, [url, cache]);
+
+  useEffect(() => {
+    if (cache && typeof checked === 'boolean') storeSettings(url, { ...(peekSettings(url) ?? {}), workspace_instructions_opt_in: checked });
+  }, [cache, url, checked]);
 
   if (checked === null) return null;
 
@@ -3882,7 +3873,9 @@ export function WorkspaceInstructionsOptIn({ inbox, t }) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok || typeof data.workspace_instructions_opt_in !== 'boolean') throw new Error('save');
       setChecked(data.workspace_instructions_opt_in);
+      onTrack?.('setting_saved', 'workspace_instructions', 'success');
     } catch {
+      onTrack?.('setting_saved', 'workspace_instructions', 'failure');
       setChecked(!next);
       setError(true);
     } finally {

@@ -110,6 +110,7 @@ import {
   TablesSection,
   TopSection,
   UptimeSection,
+  InboxSettingsSection,
   UsageCapSection,
 } from '../../../components/admin/growth/sections';
 import '../../../styles/admin-board.css';
@@ -168,6 +169,7 @@ const BANDS = [
   { id: 'growth', title: 'Growth', question: 'who is arriving' },
   { id: 'stickiness', title: 'Stickiness', question: 'who stays' },
   { id: 'uptime', title: 'Uptime', question: 'is it working' },
+  { id: 'inbox-settings', title: 'Inbox settings', question: 'is the new panel working' },
   { id: 'accounts', title: 'Accounts', question: 'who they actually are' },
   { id: 'relay', title: 'Relay', question: 'which hosts need it, and is it up' },
 ] as const;
@@ -349,6 +351,23 @@ export default async function GrowthBoardPage({
             }
           >
             <UptimeSection days={days} />
+          </Suspense>
+
+          <Band id="inbox-settings" title="Inbox settings" question="is the new panel working" />
+          <Suspense
+            fallback={
+              <>
+                <Skeleton span={4} />
+                <Skeleton span={4} />
+                <Skeleton span={4} />
+                <Skeleton span={4} tall={2} />
+                <Skeleton span={4} tall={2} />
+                <Skeleton span={4} tall={2} />
+                <Skeleton span={12} tall={2} />
+              </>
+            }
+          >
+            <InboxSettingsSection days={days} />
           </Suspense>
 
           <Band id="accounts" title="Accounts" question="who they actually are" />

@@ -48,7 +48,7 @@ function initialServers(inbox) {
   return { imap: server('imap'), smtp: server('smtp') };
 }
 
-export function ConnectionTypeEditor({ inbox, t, onChanged }) {
+export function ConnectionTypeEditor({ inbox, t, onChanged, onTrack = null }) {
   const current = inbox.connectionMode;
   const [target, setTarget] = useState(current);
   const [servers, setServers] = useState(() => initialServers(inbox));
@@ -120,9 +120,11 @@ export function ConnectionTypeEditor({ inbox, t, onChanged }) {
           setStatus({ kind: 'error', text: t(k('errors.unreachable'), { server }) });
         } else {
           setStatus({ kind: 'error', text: t(k('errors.save')) });
+          onTrack?.('setting_saved', 'connection_type', 'failure');
         }
         return;
       }
+      onTrack?.('setting_saved', 'connection_type', 'success');
       const mode = data.mode ?? target;
       onChanged?.(inbox.id, {
         connectionMode: mode,
@@ -140,6 +142,7 @@ export function ConnectionTypeEditor({ inbox, t, onChanged }) {
       setLogin(prev => ({ ...prev, password: '' }));
       setStatus({ kind: 'ok', text: t(k(`saved.${mode}`)) });
     } catch {
+      onTrack?.('setting_saved', 'connection_type', 'failure');
       setStatus({ kind: 'error', text: t(k('errors.save')) });
     } finally {
       setSaving(false);

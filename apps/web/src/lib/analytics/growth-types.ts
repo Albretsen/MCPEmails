@@ -703,3 +703,22 @@ export type GrowthOnboardingDayRow = {
   mature_1d: number;
   value_1d: number;
 };
+
+/** growth_inbox_settings_daily: the inbox settings panel, one UTC day. */
+export type GrowthInboxSettingsDayRow = {
+  day: string;
+  opens: number;
+  open_workspaces: number;
+  saves_ok: number;
+  saves_failed: number;
+  loads_failed: number;
+};
+
+/** growth_inbox_settings_breakdown: one (event, setting, outcome) group. */
+export type GrowthInboxSettingsBreakdownRow = {
+  event: 'panel_opened' | 'tab_viewed' | 'setting_saved' | 'load_failed';
+  setting: string | null;
+  outcome: 'success' | 'failure';
+  events: number;
+  workspaces: number;
+};

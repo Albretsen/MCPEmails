@@ -211,6 +211,7 @@ export const ROUTES = [
   ['app/api/analytics/activation-event/route.ts', 'arn1', '~5', '-'],
   ['app/api/analytics/checkout-feedback/route.ts', 'arn1', '~6', '-'],
   ['app/api/analytics/first-tool-reported/route.ts', 'arn1', '2', '-'],
+  ['app/api/analytics/inbox-settings-event/route.ts', 'arn1', '~4', '-'],
   ['app/api/analytics/multi-inbox-prompt/route.ts', 'arn1', '1', '-'],
   ['app/api/analytics/paywall-click/route.ts', 'arn1', '1', '-'],
   ['app/api/analytics/paywall/route.ts', 'arn1', '~3', '-'],

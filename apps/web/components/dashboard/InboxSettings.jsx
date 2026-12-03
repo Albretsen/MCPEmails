@@ -1,27 +1,28 @@
 'use client';
 
 /**
- * Inbox settings, two candidate layouts for replacing the cramped
- * InboxDetailModal (staging only until one is picked):
+ * Inbox settings: the side panel that replaced the cramped InboxDetailModal
+ * (Dec 2026). A wide panel over the inbox list, with tabs: Overview, Sending,
+ * Review, Access and AI, Advanced.
  *
- *   page  (A) a full page under Inboxes, sections stacked with their title and
- *             description in a left column (the "annotated" settings layout
- *             Help Scout, GitHub and Vercel use), Disconnect in a danger zone
- *             at the bottom.
- *   panel (B) a wide side panel over the inbox list, with tabs.
- *
- * Both render the same sections from the same editors the modal uses, so no
- * behaviour is lost. Two deliberate changes, both in the modal's favour of
- * clarity rather than scope:
- *   - "Review before sending" is its own section with its own Save. In the
- *     modal it was saved by the signature's Save button, so changing it also
- *     re-saved (and re-pinned) the signature, and a change left unsaved was
- *     easy to miss.
+ * It renders the same editors the modal used, so no behaviour is lost. Two
+ * deliberate changes:
+ *   - "Review before sending" has its own Save. In the modal it was saved by
+ *     the signature's Save, so changing it also re-saved (and re-pinned) the
+ *     signature, and an unsaved change was easy to miss.
  *   - Check connection and Reconnect sit with the status at the top, and
  *     Reconnect is the primary button only when the inbox needs it.
  *
- * Opening a view never dials the mail server: the folder and server editors
- * mount only when Advanced is opened, as in the modal.
+ * Data: the panel prefetches its GETs (folders, Send As, AI instructions,
+ * workspace-instructions opt-in) the moment it opens, into
+ * inbox-settings-cache.mjs, so a tab shows its data at once and refreshes in
+ * the background.
+ *
+ * Release health: panel opens, tab views, saves and failed loads are posted to
+ * /api/analytics/inbox-settings-event and shown on /admin/growth.
+ *
+ * Rollback: NEXT_PUBLIC_INBOX_SETTINGS_LEGACY=1 (and a redeploy) brings the
+ * modal back. Remove the modal and the switch once the release is settled.
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -32,6 +33,8 @@ import { FolderOverridesEditor } from './FolderOverridesEditor';
 import { InboxInstructionsEditor } from './InboxInstructionsEditor';
 import { ConnectionTypeEditor, connectionTypeAvailable } from './ConnectionTypeEditor';
 import { useEscapeKey } from './useEscapeKey';
+import { inboxSettingsUrls, prefetchSettings } from './inbox-settings-cache.mjs';
+import { recordInboxSettingsEvent } from './inbox-settings-events.mjs';
 import {
   PROVIDER_LABELS,
   compatibilityForInbox,
@@ -51,63 +54,11 @@ import {
   HOLDING_REVIEW_MODES,
 } from './Pages';
 
-/* ── Which layout ─────────────────────────────────────────────────────────── */
+/* ── Layout ───────────────────────────────────────────────────────────────── */
 
-export const INBOX_LAYOUTS = ['page', 'panel', 'modal'];
-const LAYOUT_KEY = 'mcpe.inboxDetailLayout';
-
-/** The layout preview runs on the staging deployment only. */
-export function inboxLayoutPreviewEnabled() {
-  return process.env.NEXT_PUBLIC_APP_ENV === 'staging';
-}
-
-/**
- * The detail layout to render. Production always gets the modal. On staging
- * the choice comes from `?inboxLayout=`, then the last pick, then A.
- */
-export function useInboxDetailLayout() {
-  const enabled = inboxLayoutPreviewEnabled();
-  const [layout, setLayout] = useState('modal');
-  useEffect(() => {
-    if (!enabled) return;
-    let next = 'page';
-    try {
-      const fromUrl = new URLSearchParams(window.location.search).get('inboxLayout');
-      const stored = window.localStorage.getItem(LAYOUT_KEY);
-      if (INBOX_LAYOUTS.includes(fromUrl)) next = fromUrl;
-      else if (INBOX_LAYOUTS.includes(stored)) next = stored;
-    } catch { /* storage blocked: default */ }
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLayout(next);
-  }, [enabled]);
-  const choose = (next) => {
-    if (!INBOX_LAYOUTS.includes(next)) return;
-    setLayout(next);
-    try { window.localStorage.setItem(LAYOUT_KEY, next); } catch { /* cosmetic */ }
-  };
-  return { layout: enabled ? layout : 'modal', choose, enabled };
-}
-
-const LAYOUT_LABELS = { page: 'A: Full page', panel: 'B: Side panel', modal: 'Current modal' };
-
-/** Staging-only switch between the candidates. Internal tooling, English only. */
-export function InboxLayoutSwitch({ layout, onChoose }) {
-  return (
-    <div className="inbox-layout-switch" role="group" aria-label="Inbox settings layout (staging preview)">
-      <span>Layout preview</span>
-      {INBOX_LAYOUTS.map(option => (
-        <button
-          key={option}
-          type="button"
-          className={option === layout ? 'is-active' : ''}
-          aria-pressed={option === layout}
-          onClick={() => onChoose(option)}
-        >
-          {LAYOUT_LABELS[option]}
-        </button>
-      ))}
-    </div>
-  );
+/** 'panel', or 'modal' while the rollback switch is set. */
+export function inboxSettingsLayout() {
+  return process.env.NEXT_PUBLIC_INBOX_SETTINGS_LEGACY === '1' ? 'modal' : 'panel';
 }
 
 /* ── Shared pieces ────────────────────────────────────────────────────────── */
@@ -277,12 +228,12 @@ function ReviewSection({ inbox, onSaveSignature, canManageInbox, canManageReview
   );
 }
 
-function SendingBody({ inbox, onSaveSignature, onSaveSenderName, canManageInbox, manageNote, t }) {
+function SendingBody({ inbox, onSaveSignature, onSaveSenderName, canManageInbox, manageNote, onTrack, t }) {
   return (
     <>
       {!canManageInbox ? <p className="review-mode-note" role="note">{manageNote || t('inboxes.viewerActionsNote')}</p> : null}
       {onSaveSenderName && <SenderNameEditor inbox={inbox} onSave={onSaveSenderName} t={t} readOnly={!canManageInbox} />}
-      {inbox.hasImap && inbox.connectionMode !== 'imap' && <SendAsEditor inbox={inbox} t={t} readOnly={!canManageInbox} />}
+      {inbox.hasImap && inbox.connectionMode !== 'imap' && <SendAsEditor inbox={inbox} t={t} readOnly={!canManageInbox} cache onTrack={onTrack} />}
       <SignatureEditor
         inbox={inbox}
         onSave={onSaveSignature}
@@ -294,11 +245,11 @@ function SendingBody({ inbox, onSaveSignature, onSaveSenderName, canManageInbox,
   );
 }
 
-function AdvancedBody({ inbox, t, onConnectionChanged }) {
+function AdvancedBody({ inbox, t, onConnectionChanged, onTrack }) {
   return (
     <>
-      {connectionTypeAvailable(inbox) && <ConnectionTypeEditor inbox={inbox} t={t} onChanged={onConnectionChanged} />}
-      {folderChoiceAvailable(inbox) && <FolderOverridesEditor inbox={inbox} t={t} />}
+      {connectionTypeAvailable(inbox) && <ConnectionTypeEditor inbox={inbox} t={t} onChanged={onConnectionChanged} onTrack={onTrack} />}
+      {folderChoiceAvailable(inbox) && <FolderOverridesEditor inbox={inbox} t={t} cache onTrack={onTrack} />}
     </>
   );
 }
@@ -324,8 +275,8 @@ function sectionsFor(p) {
   };
 }
 
-function AccessBody({ inbox, onVisibilityChanged, t }) {
-  return <InboxVisibilityControl inbox={inbox} onChanged={onVisibilityChanged} t={t} variant="radios" />;
+function AccessBody({ inbox, onVisibilityChanged, onTrack, t }) {
+  return <InboxVisibilityControl inbox={inbox} onChanged={onVisibilityChanged} t={t} variant="radios" onTrack={onTrack} />;
 }
 
 function AiBody({ p, has, t }) {
@@ -345,7 +296,7 @@ function AiBody({ p, has, t }) {
       )}
       {has.draftCard && has.instructions && <hr className="inbox-section-rule" />}
       {has.instructions && (
-        <InboxInstructionsEditor inbox={p.inbox} t={t} allowed={p.proFeatures?.allowed === true} />
+        <InboxInstructionsEditor inbox={p.inbox} t={t} allowed={p.proFeatures?.allowed === true} cache onTrack={p.onTrack} />
       )}
     </>
   );
@@ -364,96 +315,36 @@ function DangerBody({ inbox, onDisconnect, t }) {
   );
 }
 
-/* ── A: full page ─────────────────────────────────────────────────────────── */
+/* ── The panel ────────────────────────────────────────────────────────────── */
 
-function PageSection({ id, title, description, tone, children }) {
-  return (
-    <section className={`inbox-psection${tone === 'danger' ? ' is-danger' : ''}`} aria-labelledby={`${id}-h`} id={id}>
-      <div className="inbox-psection-intro">
-        <h3 id={`${id}-h`}>{title}</h3>
-        {description ? <p>{description}</p> : null}
-      </div>
-      <div className="inbox-psection-card">{children}</div>
-    </section>
-  );
+/** Resolves or rejects as `save` does, and records which way it went. */
+function tracked(save, setting) {
+  if (!save) return save;
+  return async (...args) => {
+    const name = typeof setting === 'function' ? setting(...args) : setting;
+    try {
+      const result = await save(...args);
+      recordInboxSettingsEvent('setting_saved', name, 'success');
+      return result;
+    } catch (err) {
+      recordInboxSettingsEvent('setting_saved', name, 'failure');
+      throw err;
+    }
+  };
 }
 
-/** Advanced on the page: folded, and its editors mount only when opened. */
-function LazyAdvanced({ inbox, t, onConnectionChanged }) {
-  const [open, setOpen] = useState(false);
-  if (!open) {
-    return (
-      <Btn variant="secondary" size="sm" onClick={() => setOpen(true)}>
-        {t('inboxes.settings.showAdvanced')}
-      </Btn>
-    );
-  }
-  return <AdvancedBody inbox={inbox} t={t} onConnectionChanged={onConnectionChanged} />;
-}
-
-export function InboxSettingsPage(props) {
+export function InboxSettingsPanel(rawProps) {
   const t = useTranslations('dashboard');
-  const { inbox, onClose, layoutSwitch = null } = props;
-  const has = sectionsFor(props);
-  const topRef = useRef(null);
-  const pageRef = useRef(null);
-  useEffect(() => {
-    // .page is the scroll container, not the window.
-    if (pageRef.current) pageRef.current.scrollTop = 0;
-    topRef.current?.focus({ preventScroll: true });
-  }, [inbox.id]);
-
-  return (
-    <div className="page inbox-settings-page" ref={pageRef}>
-      {layoutSwitch}
-      <button type="button" className="inbox-back" onClick={onClose} ref={topRef}>
-        <span className="inbox-back-ico"><Icon name="chevron" size={14} /></span> {t('inboxes.settings.back')}
-      </button>
-
-      <InboxHealthHeader {...props} t={t} headingId="inbox-settings-title" />
-
-      <div className="inbox-psections">
-        {has.sending && (
-          <PageSection id="inbox-sending" title={t('inboxes.settings.sendingTitle')} description={t('inboxes.settings.sendingDesc')}>
-            <SendingBody {...props} t={t} />
-          </PageSection>
-        )}
-        {has.review && (
-          <PageSection id="inbox-review" title={t('approvals.mode.label')} description={t('inboxes.settings.reviewDesc')}>
-            <ReviewSection {...props} t={t} />
-            <p className="review-mode-note">{t('approvals.mode.guarantee')}</p>
-          </PageSection>
-        )}
-        {has.access && (
-          <PageSection id="inbox-access" title={t('inboxes.visibility.label')} description={t('inboxes.settings.accessDesc')}>
-            <AccessBody {...props} t={t} />
-          </PageSection>
-        )}
-        {has.ai && (
-          <PageSection id="inbox-ai" title={t('inboxes.settings.aiTitle')} description={t('inboxes.settings.aiDesc')}>
-            <AiBody p={props} has={has} t={t} />
-          </PageSection>
-        )}
-        {has.advanced && (
-          <PageSection id="inbox-advanced" title={t('inboxes.detail.advanced')} description={t('inboxes.settings.advancedDesc')}>
-            <LazyAdvanced inbox={inbox} t={t} onConnectionChanged={props.onConnectionChanged} />
-          </PageSection>
-        )}
-        {has.danger && (
-          <PageSection id="inbox-danger" tone="danger" title={t('inboxes.detail.disconnect')}>
-            <DangerBody inbox={inbox} onDisconnect={props.onDisconnect} t={t} />
-          </PageSection>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/* ── B: side panel with tabs ─────────────────────────────────────────────── */
-
-export function InboxSettingsPanel(props) {
-  const t = useTranslations('dashboard');
-  const { inbox, onClose, layoutSwitch = null } = props;
+  // The App handlers, wrapped to record each save's outcome. The review
+  // choice goes through the signature PATCH with only the review fields.
+  const props = {
+    ...rawProps,
+    onSaveSignature: tracked(rawProps.onSaveSignature, (_id, patch) => ('send_review_mode' in (patch ?? {}) && !('signature_html' in patch) ? 'review_mode' : 'signature')),
+    onSaveSenderName: tracked(rawProps.onSaveSenderName, 'sender_name'),
+    onSaveDraftEditorHidden: tracked(rawProps.onSaveDraftEditorHidden, 'draft_card'),
+    onTrack: recordInboxSettingsEvent,
+  };
+  const { inbox, onClose } = props;
   const has = sectionsFor(props);
   const tabs = [
     ['overview', t('inboxes.settings.tabOverview')],
@@ -462,10 +353,25 @@ export function InboxSettingsPanel(props) {
     ...((has.access || has.ai) ? [['access', t('inboxes.settings.tabAccess')]] : []),
     ...((has.advanced || has.danger) ? [['advanced', t('inboxes.settings.tabAdvanced')]] : []),
   ];
-  const [tab, setTab] = useState('overview');
+  const [tab, setTabState] = useState('overview');
+  const setTab = (next) => {
+    if (next !== tab) recordInboxSettingsEvent('tab_viewed', next);
+    setTabState(next);
+  };
+
+  // Per inbox: count the open, and warm every GET a tab will need, so tabs
+  // show data instead of a loading row. Only what this viewer will see.
+  const canManage = props.canManageInbox;
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTab('overview');
+    setTabState('overview');
+    recordInboxSettingsEvent('panel_opened');
+    const urls = inboxSettingsUrls(inbox.id);
+    if (canManage && folderChoiceAvailable(inbox)) prefetchSettings(urls.folders);
+    if (has.sending && inbox.hasImap && inbox.connectionMode !== 'imap') prefetchSettings(urls.sendAs);
+    if (has.instructions) prefetchSettings(urls.instructions);
+    if (has.access && inbox.visibility === 'private') prefetchSettings(urls.visibility);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inbox.id]);
   const active = tabs.some(([key]) => key === tab) ? tab : 'overview';
 
@@ -496,7 +402,6 @@ export function InboxSettingsPanel(props) {
           <button type="button" className="inbox-panel-close" onClick={onClose} aria-label={t('inboxes.detail.close')}>
             <Icon name="x" size={16} />
           </button>
-          {layoutSwitch}
           <InboxHealthHeader {...props} t={t} headingId="inbox-panel-title" />
           <div className="inbox-tabs" role="tablist" aria-label={inbox.label} onKeyDown={onTabKey}>
             {tabs.map(([key, label]) => (
@@ -548,7 +453,7 @@ export function InboxSettingsPanel(props) {
             <>
               {has.advanced && (
                 <PanelSection title={t('inboxes.detail.advanced')} description={t('inboxes.settings.advancedDesc')}>
-                  <AdvancedBody inbox={inbox} t={t} onConnectionChanged={props.onConnectionChanged} />
+                  <AdvancedBody inbox={inbox} t={t} onConnectionChanged={props.onConnectionChanged} onTrack={props.onTrack} />
                 </PanelSection>
               )}
               {has.danger && (

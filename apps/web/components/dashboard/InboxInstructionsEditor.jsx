@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { loadSettings, peekSettings, storeSettings } from './inbox-settings-cache.mjs';
 import { Btn } from '../Primitives';
 import { Link } from '@/i18n/navigation';
 import { pricingCompareHref } from '@/lib/billing/upgrade-intent.mjs';
@@ -23,9 +24,11 @@ const DEFAULT_MAX = 2000;
 
 const KNOWN_ERRORS = new Set(['too_long', 'unavailable', 'pro_feature_required']);
 
-export function InboxInstructionsEditor({ inbox, t, allowed = false }) {
-  const [loaded, setLoaded] = useState(null);
-  const [text, setText] = useState('');
+export function InboxInstructionsEditor({ inbox, t, allowed = false, cache = false, onTrack = null }) {
+  // `cache`: the settings panel prefetched this; show it now, refresh quietly.
+  const seeded = cache ? peekSettings(`/api/inboxes/${encodeURIComponent(inbox.id)}/instructions`) : undefined;
+  const [loaded, setLoaded] = useState(seeded ?? null);
+  const [text, setText] = useState(seeded?.instructions ?? '');
   const [loadError, setLoadError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState(null);
@@ -33,24 +36,38 @@ export function InboxInstructionsEditor({ inbox, t, allowed = false }) {
 
   useEffect(() => {
     let live = true;
+    const cached = cache ? peekSettings(endpoint) : undefined;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLoaded(null);
+    setLoaded(cached ?? null);
+    setText(cached?.instructions ?? '');
     setLoadError(null);
     setStatus(null);
-    fetch(endpoint)
-      .then(async res => {
+    const load = cache
+      ? loadSettings(endpoint)
+      : fetch(endpoint).then(async res => {
         const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(KNOWN_ERRORS.has(body.error) ? body.error : 'load');
         return body;
-      })
+      });
+    load
       .then(body => {
         if (!live) return;
         setLoaded(body);
-        setText(body.instructions ?? '');
+        // Never overwrite text being typed with a background refresh.
+        setText(current => (cached && current !== (cached.instructions ?? '') ? current : body.instructions ?? ''));
       })
-      .catch(err => { if (live) setLoadError(KNOWN_ERRORS.has(err.message) ? err.message : 'load'); });
+      .catch(err => {
+        if (live && !cached) setLoadError(KNOWN_ERRORS.has(err.message) ? err.message : 'load');
+        onTrack?.('load_failed', 'instructions');
+      });
     return () => { live = false; };
-  }, [endpoint]);
+    // onTrack is a module-level function (or null); it never changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [endpoint, cache]);
+
+  useEffect(() => {
+    if (cache && loaded) storeSettings(endpoint, loaded);
+  }, [cache, endpoint, loaded]);
 
   const max = loaded?.max_chars ?? DEFAULT_MAX;
   const canEdit = allowed && loaded?.allowed === true && loaded?.can_manage !== false;
@@ -70,12 +87,15 @@ export function InboxInstructionsEditor({ inbox, t, allowed = false }) {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         setStatus({ kind: 'error', key: KNOWN_ERRORS.has(body.error) ? body.error : 'save' });
+        onTrack?.('setting_saved', 'instructions', 'failure');
         return;
       }
+      onTrack?.('setting_saved', 'instructions', 'success');
       setLoaded(current => ({ ...current, instructions: body.instructions, updated_at: body.updated_at }));
       setText(body.instructions ?? '');
       setStatus({ kind: 'ok', text: body.instructions ? t('inboxes.detail.instructions.saved') : t('inboxes.detail.instructions.cleared') });
     } catch {
+      onTrack?.('setting_saved', 'instructions', 'failure');
       setStatus({ kind: 'error', key: 'save' });
     } finally {
       setSaving(false);
