@@ -16,6 +16,7 @@ import { ja } from '@/lib/email/billing-copy/ja';
 import { es } from '@/lib/email/billing-copy/es';
 import { fr } from '@/lib/email/billing-copy/fr';
 import { it } from '@/lib/email/billing-copy/it';
+import { ko } from '@/lib/email/billing-copy/ko';
 
 type English = typeof en;
 
@@ -24,7 +25,7 @@ export type BillingCopy = Omit<English, 'text'> & { text?: Partial<English['text
 
 export type BillingTextKey = keyof English['text'];
 
-const COPY: Record<EmailLocale, BillingCopy> = { en, nb, de, pt, ja, es, fr, it };
+const COPY: Record<EmailLocale, BillingCopy> = { en, nb, de, pt, ja, es, fr, it, ko };
 
 export function billingCopy(locale: EmailLocale): BillingCopy {
   return COPY[locale] ?? en;

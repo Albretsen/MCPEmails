@@ -142,7 +142,7 @@ test('the Supabase store maps a unique violation on the claim to duplicate', asy
 });
 
 test('every locale composes, and the amount keeps its cents', () => {
-  for (const locale of ['en', 'nb', 'de', 'pt', 'ja', 'es', 'fr', 'it'] as const) {
+  for (const locale of ['en', 'nb', 'de', 'pt', 'ja', 'es', 'fr', 'it', 'ko'] as const) {
     const out = composeInvoiceCopy(locale, {
       invoiceId: 'in_1', number: 'N-1', amountCents: 1950, currency: 'usd',
       paidAt: new Date('2026-12-01T10:00:00Z'), hostedUrl: 'https://x.test/i', pdfUrl: null,

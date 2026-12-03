@@ -159,6 +159,20 @@ const COPY: Record<EmailLocale, LifecycleCopy> = {
     reasonReset:
       'Ricevi questa email perché il mese scorso il tuo workspace MCPEmails ha raggiunto il limite mensile del piano Free.',
   },
+  ko: {
+    lang: 'ko',
+    hi: '안녕하세요,',
+    repliesToMe: '답장은 티켓 시스템이 아니라 저에게 바로 전달됩니다.',
+    unsubscribeLabel: '이 메일 수신 거부',
+    stop: '.',
+    notAffected: '결제 및 계정 관련 안내에는 영향이 없습니다.',
+    textUnsubscribe: '수신 거부',
+    colon: ': ',
+    separate: '결제 및 계정 관련 안내는 별도로 발송되며 영향이 없습니다.',
+    reasonConsented: '가입하실 때 제품 팁과 혜택 안내를 받겠다고 선택하셔서 이 메일을 보내드립니다.',
+    reasonPaywall: 'MCPEmails 워크스페이스가 Free 요금제의 한도에 도달하여 이 메일을 보내드립니다.',
+    reasonReset: '지난달 MCPEmails 워크스페이스가 Free 요금제의 월간 한도에 도달하여 이 메일을 보내드립니다.',
+  },
 };
 
 export function lifecycleCopy(locale: EmailLocale): LifecycleCopy {
