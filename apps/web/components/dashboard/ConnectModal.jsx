@@ -2598,7 +2598,9 @@ export function ConnectModal({
         className="modal"
         ref={dialogRef}
         onClick={e => e.stopPropagation()}
-        style={{ width: 468 }}
+        // The two-plan cap offer gets a wider dialog: at 468px each card was
+        // ~200px, so pitches ran five lines and the buy buttons wrapped.
+        style={{ width: showLimitPanel && upgradeCopy.dual ? 600 : 468 }}
         role="dialog"
         aria-modal="true"
         aria-labelledby="cm-title"
@@ -2720,17 +2722,18 @@ export function ConnectModal({
 
           {/* ─── Plan limit: upgrade prompt ────────────────────────────────── */}
           {showLimitPanel && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              {/* Icon + copy */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: upgradeCopy.dual ? 18 : 16 }}>
+              {/* Icon + copy. The dual panel drops the icon: the header above
+                  already says what happened, and the two cards need the room. */}
               <div style={{
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
                 gap: 10,
-                padding: '8px 0 4px',
+                padding: upgradeCopy.dual ? '4px 0 0' : '8px 0 4px',
                 textAlign: 'center',
               }}>
-                <div style={{
+                {!upgradeCopy.dual && <div style={{
                   width: 48,
                   height: 48,
                   borderRadius: 12,
@@ -2741,14 +2744,14 @@ export function ConnectModal({
                   justifyContent: 'center',
                 }}>
                   <Icon name="zap" size={22} color="var(--brand)" />
-                </div>
-                <div>
+                </div>}
+                <div style={upgradeCopy.dual ? { maxWidth: 460 } : undefined}>
                   <div style={{
                     fontFamily: 'var(--font-sans)',
-                    fontSize: 15,
+                    fontSize: upgradeCopy.dual ? 16 : 15,
                     fontWeight: 600,
                     color: 'var(--fg-1)',
-                    marginBottom: 4,
+                    marginBottom: upgradeCopy.dual ? 6 : 4,
                   }}>
                     {tr(upgradeCopy.titleKey)}
                   </div>
@@ -2794,7 +2797,7 @@ export function ConnectModal({
                   </div>
                   <div
                     data-cap-offer="dual"
-                    style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'stretch' }}
+                    style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'stretch' }}
                   >
                     {upgradeCopy.offers.map(o => {
                       const planAnnual = annualByPlan[o.plan];
@@ -2802,15 +2805,18 @@ export function ConnectModal({
                         <div
                           key={o.plan}
                           style={{
-                            flex: '1 1 190px',
+                            flex: '1 1 220px',
                             minWidth: 0,
                             display: 'flex',
                             flexDirection: 'column',
-                            gap: 8,
-                            padding: 12,
+                            gap: 10,
+                            // 1px less padding on the 2px-bordered card keeps
+                            // both cards' contents on the same lines.
+                            padding: o.recommended ? 17 : 18,
                             background: 'var(--bg-surface)',
                             border: o.recommended ? '2px solid var(--brand)' : '1px solid var(--border-1)',
-                            borderRadius: 10,
+                            borderRadius: 12,
+                            boxShadow: o.recommended ? '0 4px 14px rgba(37,71,229,0.10)' : 'none',
                           }}
                           data-cap-offer-recommended={o.recommended ? 'true' : undefined}
                         >
@@ -2841,9 +2847,10 @@ export function ConnectModal({
                           </div>
                           <div style={{
                             fontFamily: 'var(--font-sans)',
-                            fontSize: 12.5,
+                            fontSize: 13,
                             color: 'var(--fg-3)',
                             lineHeight: 1.5,
+                            marginBottom: 2,
                           }}>
                             {tr(o.pitchKey)}
                           </div>
@@ -2867,7 +2874,7 @@ export function ConnectModal({
                               of the card, so the two buy buttons line up even
                               when one pitch wraps to more lines than the
                               other. */}
-                          <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 4 }}>
+                          <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 6 }}>
                             <ProPriceAppNotice plans={[o.plan]} />
                             {/* What the annual button actually charges, said
                                 before the click, per plan. */}
@@ -2900,9 +2907,13 @@ export function ConnectModal({
                       );
                     })}
                   </div>
-                  {/* What both plans include, said once instead of twice. */}
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px', justifyContent: 'center' }}>
-                    {dualFeatures.shared.map(fKey => (
+                  {/* What both plans include, said once instead of twice.
+                      "Cancel any time" is left out when the reassurance line
+                      below already says it, so it is not said twice either. */}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px', justifyContent: 'center', marginBottom: -8 }}>
+                    {dualFeatures.shared
+                      .filter(fKey => !(limitIsNewPurchase && fKey === 'connect.featureTeam'))
+                      .map(fKey => (
                       <div key={fKey} style={{
                         display: 'flex',
                         alignItems: 'center',
