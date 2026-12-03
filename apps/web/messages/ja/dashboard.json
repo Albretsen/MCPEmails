@@ -604,13 +604,13 @@
       "title": "APIキーをコピー",
       "sub": "キーが表示されるのはこの1回だけです。今すぐコピーしてください。",
       "createdJustNow": "· たった今作成",
+      "keyLabel": "APIキー",
       "urlLabel": "MCPクライアントの設定（Authorizationヘッダーを使用）",
       "nextTitle": "次のステップ：Claudeで接続する",
       "nextStep1": "claude.aiまたはClaude Desktopで「カスタマイズ」→「コネクタ」を開き、「+ 追加」をクリックしてから「カスタムコネクタを追加」をクリックします。",
       "nextStep2": "上のURLを貼り付けます。OAuthクライアントならワンクリックで接続できます。",
       "nextStep3": "あとはClaudeに聞くだけです。",
       "nextGuide": "手順ガイド",
-      "warning": "このキーは安全な場所に保管してください。再表示はできません。紛失した場合は、このキーを無効化して新しいキーを作成してください。",
       "acknowledge": "APIキーをコピーしました。再表示できないことを理解しています。",
       "done": "完了"
     },
@@ -924,6 +924,14 @@
         "load": "設定を読み込めませんでした。",
         "save": "保存できませんでした。もう一度お試しください。"
       }
+    },
+    "nav": {
+      "label": "設定セクション",
+      "profile": "プロフィール",
+      "signIn": "ログイン",
+      "language": "言語",
+      "billing": "請求",
+      "internal": "内部"
     }
   },
   "billing": {

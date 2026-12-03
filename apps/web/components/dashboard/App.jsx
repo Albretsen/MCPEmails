@@ -16,7 +16,7 @@ import { parseConnectEntryPoint } from '@/lib/analytics/connect-entry-point.mjs'
 import { CheckoutSuccessPanel } from './CheckoutSuccessPanel';
 import { CheckoutCancelFeedback } from './CheckoutCancelFeedback';
 import { CheckoutReturnPassCard, PassEndingBanner } from './PersonalPass';
-import { FinishSetupLink, ResetOnboardingCard } from './OnboardingEntry';
+import { FinishSetupLink } from './OnboardingEntry';
 import { WelcomeChecklist } from './WelcomeChecklist';
 import { welcomeShowsAtLoad } from '@/lib/onboarding/welcome-checklist';
 import { PaymentIssueBanner } from './PaymentIssueBanner';
@@ -1739,12 +1739,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
         {route === "approvals" && <ApprovalsPage userRole={userRole} onItemsChange={setPendingApprovals} ruleFilter={approvalsRule} onClearRuleFilter={() => setRoute('approvals')} />}
         {route === "automations" && <AutomationsPage userRole={userRole} inboxes={inboxes} keys={keys} pendingApprovals={pendingApprovals} onOpenApprovalsForRule={openApprovalsForRule} />}
         {route === "invite" && workspace?.referralEnabled === true && <InvitePage />}
-        {route === "settings" && <SettingsPage user={user} workspace={workspace} workspaces={workspaces} userRole={userRole} inboxes={inboxes} proFeatures={workspace?.proFeatures ?? null} stripePrices={stripePrices} passState={passState} upgradeIntent={upgradeIntent} planLimits={planLimits} actionAllowance={actionAllowance} inboxCount={activeInboxCount} grandfathered={inboxesGrandfathered} businessShaped={businessShaped} onWorkspaceUpdate={setWorkspace} onGoToInvite={() => setRoute("invite")} />}
-        {route === "settings" && serverWorkspace?.onboarding?.canReset && (
-          <div className="page" style={{ paddingTop: 0 }}>
-            <ResetOnboardingCard onboarding={serverWorkspace.onboarding} />
-          </div>
-        )}
+        {route === "settings" && <SettingsPage user={user} workspace={workspace} workspaces={workspaces} userRole={userRole} inboxes={inboxes} proFeatures={workspace?.proFeatures ?? null} stripePrices={stripePrices} passState={passState} upgradeIntent={upgradeIntent} planLimits={planLimits} actionAllowance={actionAllowance} inboxCount={activeInboxCount} grandfathered={inboxesGrandfathered} businessShaped={businessShaped} onboarding={serverWorkspace?.onboarding ?? null} onWorkspaceUpdate={setWorkspace} onGoToInvite={() => setRoute("invite")} />}
         {route === "security" && <SecurityPage auditLog={auditLog} userRole={userRole} />}
         {route === "help" && <HelpSection key={helpKey} onNavigateSection={setRoute} />}
       </div>

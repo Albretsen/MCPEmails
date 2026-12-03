@@ -604,13 +604,13 @@
       "title": "Copiez votre clé API",
       "sub": "C'est la seule fois que votre clé sera affichée. Copiez-la maintenant.",
       "createdJustNow": "· créée à l'instant",
+      "keyLabel": "Clé API",
       "urlLabel": "Configuration du client MCP (utilise un en-tête Authorization)",
       "nextTitle": "Ensuite : connectez-le dans Claude",
       "nextStep1": "Dans claude.ai ou Claude Desktop, ouvrez Customize → Connectors, cliquez sur « + Add », puis sur « Add custom connector ».",
       "nextStep2": "Collez l'URL ci-dessus. Les clients OAuth se connectent en un clic.",
       "nextStep3": "Demandez ensuite à Claude :",
       "nextGuide": "Guide étape par étape",
-      "warning": "Conservez cette clé en lieu sûr. Elle ne peut plus être affichée. Si vous la perdez, révoquez-la et créez-en une nouvelle.",
       "acknowledge": "J'ai copié ma clé API et je comprends qu'elle ne peut plus être affichée.",
       "done": "Terminé"
     },
@@ -924,6 +924,14 @@
         "load": "Impossible de charger ces réglages.",
         "save": "Impossible d'enregistrer. Réessayez."
       }
+    },
+    "nav": {
+      "label": "Sections des paramètres",
+      "profile": "Profil",
+      "signIn": "Connexion",
+      "language": "Langue",
+      "billing": "Facturation",
+      "internal": "Interne"
     }
   },
   "billing": {

@@ -1571,7 +1571,7 @@ select.input:disabled {
   display: block;
 }
 
-/* =========================================================================
+/* ==================================================================
    RESPONSIVE BREAKPOINTS
    Mobile-first: base rules for ≤767px, then enhancements for wider screens.
    ========================================================================= */
@@ -2568,4 +2568,33 @@ input.switch:disabled { opacity: 0.55; }
   .inbox-panel-head { padding: 18px 18px 0; }
   .inbox-tabs { margin: 14px -18px 0; padding: 0 18px; }
   .inbox-panel-body { padding: 20px 18px 32px; }
+=======
+/* === Settings: sticky section list + one 640px column of cards ===
+ * The list jumps within the one scrolling .page; each card keeps its own save.
+ * Cards carry their own marginTop 14 inline (that is the gap between them);
+ * the first card under a group label starts flush. Below 1000px the list becomes a chip row. */
+.settings-layout { display: grid; grid-template-columns: 168px minmax(0, 640px); gap: 40px; align-items: start; }
+.settings-nav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 2px; padding-top: 4px; }
+.settings-nav button {
+  text-align: left; padding: 7px 10px; border: 0; border-radius: 7px; background: transparent; cursor: pointer;
+  font-family: var(--font-sans); font-size: 13.5px; font-weight: 500; color: var(--fg-2);
+}
+.settings-nav button:hover { background: var(--ink-25); color: var(--fg-1); }
+.settings-nav button[aria-current="true"] { background: var(--brand-soft); color: var(--brand); }
+.settings-nav button.settings-nav-danger { color: var(--red-700); }
+.settings-nav button.settings-nav-danger[aria-current="true"] { background: var(--red-100); }
+.settings-main { min-width: 0; }
+.settings-section { scroll-margin-top: 8px; }
+.settings-group-label {
+  font-family: var(--font-sans); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--fg-3); margin: 0 0 10px;
+}
+.settings-section > .settings-group-label { margin-top: 26px; }
+.settings-main > .settings-group-label:first-child { margin-top: 4px; }
+.settings-section > .settings-group-label + .card,
+.settings-main > .settings-group-label + .settings-section > .card:first-child { margin-top: 0 !important; }
+@media (max-width: 1000px) {
+  .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .settings-nav { position: static; flex-direction: row; flex-wrap: wrap; gap: 6px; padding-top: 0; }
+  .settings-nav button { padding: 5px 10px; border: 1px solid var(--border-1); }
 }
