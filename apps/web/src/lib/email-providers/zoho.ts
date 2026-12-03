@@ -81,7 +81,14 @@ export async function exchangeZohoCode(
   };
 }
 
-/** The signed-in person's own mailbox, from the REST account list. */
+/**
+ * The signed-in person's own mailbox, from the REST account list. Null when
+ * the Zoho account has no Zoho Mail mailbox: an empty list, no ZOHO_ACCOUNT,
+ * or HTTP 500, which is what mail.zoho.<tld>/api/accounts answers for an
+ * account that never set up Zoho Mail (staging test, 2026-12-03; the web app
+ * sends that person to /createMailAccount). A 401 is a token problem, and any
+ * other failure is thrown as it is.
+ */
 export async function fetchZohoMailbox(
   accessToken: string,
   dataCenter: ZohoDataCenter,
@@ -91,6 +98,10 @@ export async function fetchZohoMailbox(
     headers: { Authorization: `Zoho-oauthtoken ${accessToken}`, Accept: 'application/json' },
   });
   if (response.status === 401) throw new ZohoAuthError('Zoho Mail refused the new access token');
+  if (response.status === 500) {
+    console.warn('[zoho] account lookup answered HTTP 500: no Zoho Mail mailbox on this account');
+    return null;
+  }
   if (!response.ok) throw new Error(`Zoho account lookup failed: HTTP ${response.status}`);
   const body = (await response.json().catch(() => ({}))) as { data?: unknown };
   return selectZohoMailbox(Array.isArray(body.data) ? (body.data as ZohoAccountRecord[]) : []);

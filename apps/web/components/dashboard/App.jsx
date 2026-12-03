@@ -728,6 +728,12 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       // none, like Zoho Mail Free), so no inbox was created.
       toast({ message: tr('app.zohoImapDisabled'), variant: 'error', duration: 0, action: contactSupportAction(null, errorParam) });
       setRouteState('inboxes');
+    } else if (errorParam === 'zoho_no_mailbox') {
+      // Signed in with Zoho, but the Zoho account has no Zoho Mail mailbox
+      // (Zoho answers the account lookup with HTTP 500 until Mail is set up),
+      // so no inbox was created.
+      toast({ message: tr('app.zohoNoMailbox'), variant: 'error', duration: 0, action: contactSupportAction(null, errorParam) });
+      setRouteState('inboxes');
     } else if (errorParam === 'cancelled') {
       toast({ message: tr('app.connectionCancelled'), variant: 'info' });
       setRouteState('inboxes');
