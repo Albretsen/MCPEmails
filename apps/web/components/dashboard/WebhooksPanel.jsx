@@ -31,12 +31,22 @@ function formatTime(iso) {
   }
 }
 
+// Last list seen per workspace, kept for the life of the tab. The dashboard
+// unmounts this panel on every route change; without the cache it came back
+// empty and filled in a moment later. Now it renders the last list at once and
+// refreshes it quietly in the background. Every change below writes through.
+const listCache = new Map();
+
+export function resetWebhooksCacheForTests() {
+  listCache.clear();
+}
+
 const muted = { fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-3)', lineHeight: 1.6 };
 const labelStyle = { display: 'block', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500, color: 'var(--fg-2)', marginBottom: 6 };
 
-export function WebhooksPanel({ inboxes = [], planName = (id) => id ?? '' }) {
+export function WebhooksPanel({ workspaceId = null, inboxes = [], planName = (id) => id ?? '' }) {
   const t = useTranslations('dashboard');
-  const [data, setData] = useState(null);
+  const [data, setDataState] = useState(() => (workspaceId ? listCache.get(workspaceId) ?? null : null));
   const [loadError, setLoadError] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [advanced, setAdvanced] = useState(false);
@@ -53,6 +63,15 @@ export function WebhooksPanel({ inboxes = [], planName = (id) => id ?? '' }) {
   const [logs, setLogs] = useState({});
   const [confirmDelete, setConfirmDelete] = useState(null);
 
+  // Same contract as a useState setter, plus the write-through to the cache.
+  const setData = (next) => {
+    setDataState((prev) => {
+      const value = typeof next === 'function' ? next(prev) : next;
+      if (workspaceId && value) listCache.set(workspaceId, value);
+      return value;
+    });
+  };
+
   const errorText = (code) => t(`webhooks.errors.${ERROR_CODES.has(code) ? code : 'generic'}`);
 
   useEffect(() => {
@@ -61,12 +80,18 @@ export function WebhooksPanel({ inboxes = [], planName = (id) => id ?? '' }) {
       .then(async (res) => {
         const body = await res.json().catch(() => null);
         if (!live) return;
-        if (!res.ok || !Array.isArray(body?.endpoints)) setLoadError(true);
-        else setData(body);
+        if (!res.ok || !Array.isArray(body?.endpoints)) {
+          // A failed background refresh keeps the cached list on screen.
+          if (!(workspaceId && listCache.has(workspaceId))) setLoadError(true);
+        } else {
+          setLoadError(false);
+          setData(body);
+        }
       })
-      .catch(() => { if (live) setLoadError(true); });
+      .catch(() => { if (live && !(workspaceId && listCache.has(workspaceId))) setLoadError(true); });
     return () => { live = false; };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- setData only wraps the state setter
+  }, [workspaceId]);
 
   const replace = (row) => setData((d) => ({ ...d, endpoints: d.endpoints.map((e) => (e.id === row.id ? row : e)) }));
 

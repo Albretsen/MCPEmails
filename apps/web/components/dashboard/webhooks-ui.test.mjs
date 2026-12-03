@@ -27,6 +27,7 @@ globalThis.IntersectionObserver = class {
 
 const { default: AppLocaleProvider } = await import('../i18n/AppLocaleProvider.jsx');
 const { DashboardApp } = await import('./App.jsx');
+const { resetWebhooksCacheForTests } = await import('./WebhooksPanel.jsx');
 const en = (await import('../../messages/en/dashboard.json', { with: { type: 'json' } })).default;
 const W = en.webhooks;
 
@@ -41,7 +42,8 @@ function endpoint(id, extra = {}) {
   };
 }
 
-async function render(t, { list, userRole = 'owner', routes = {} }) {
+async function render(t, { list, userRole = 'owner', routes = {}, keepCache = false, listPending = false }) {
+  if (!keepCache) resetWebhooksCacheForTests();
   const requests = [];
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
@@ -53,7 +55,10 @@ async function render(t, { list, userRole = 'owner', routes = {} }) {
       const [status, body] = handler(init);
       return { ok: status < 400, status, json: async () => body };
     }
-    if (method === 'GET' && u === '/api/webhook-endpoints') return { ok: true, status: 200, json: async () => list };
+    if (method === 'GET' && u === '/api/webhook-endpoints') {
+      if (listPending) return new Promise(() => {});
+      return { ok: true, status: 200, json: async () => list };
+    }
     return { ok: true, status: 200, json: async () => ({}) };
   };
   const view = await mount(createElement(AppLocaleProvider, null,
@@ -218,4 +223,16 @@ test('a Personal workspace prompt names the plan by its display name and never p
   const prompt = view.container.querySelector('[data-testid="webhooks-upgrade"]');
   assert.ok(prompt.textContent.includes('Personal'));
   assert.equal(/\bsolo\b/.test(panel(view).textContent), false);
+});
+
+test('coming back to the page shows the last list at once while it refreshes in the background', async (t) => {
+  const first = await render(t, { list: PRO([endpoint('ep-1')]) });
+  assert.ok(first.container.querySelector('[data-testid="webhook-row-ep-1"]'));
+  await first.unmount();
+
+  // The refresh never answers: anything on screen came from the cache.
+  const again = await render(t, { list: PRO([]), keepCache: true, listPending: true });
+  assert.ok(again.requests.some((r) => r.method === 'GET' && r.url === '/api/webhook-endpoints'), 'it still refetches');
+  assert.ok(again.container.querySelector('[data-testid="webhook-row-ep-1"]'), 'the cached row shows without waiting');
+  assert.ok(button(panel(again), W.add), 'the add button shows without waiting');
 });
