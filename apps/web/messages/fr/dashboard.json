@@ -494,6 +494,30 @@
       "othersNote": "Partagées avec des personnes choisies. Vous pouvez les déconnecter ou vous ajouter dans Membres.",
       "readOnly": "Peut lire",
       "workspaceInstructionsOptIn": "Suivre les instructions IA de l'espace de travail"
+    },
+    "settings": {
+      "back": "Toutes les boîtes",
+      "tabOverview": "Aperçu",
+      "tabSending": "Envoi",
+      "tabReview": "Validation",
+      "tabAccess": "Accès et IA",
+      "tabAdvanced": "Avancé",
+      "sendingTitle": "Identité d'envoi",
+      "sendingDesc": "Le nom, les adresses et la signature que voient les destinataires des e-mails envoyés depuis cette boîte.",
+      "reviewDesc": "Choisissez où un envoi préparé attend une décision humaine.",
+      "saveReview": "Enregistrer le réglage de validation",
+      "reviewSaved": "Réglage de validation enregistré",
+      "saving": "Enregistrement…",
+      "cancel": "Annuler",
+      "unsaved": "Pas encore enregistré",
+      "accessDesc": "Qui, dans l'espace de travail, peut utiliser cette boîte depuis ses apps d'IA.",
+      "aiTitle": "Assistant IA",
+      "aiDesc": "Comment les brouillons s'affichent dans le chat IA, et ce que votre IA doit savoir sur cette boîte.",
+      "advancedDesc": "Rarement utile. Ne modifiez ceci que si les dossiers ou la connexion ne fonctionnent pas comme prévu.",
+      "showAdvanced": "Afficher les réglages avancés",
+      "dangerDesc": "Une fois déconnectée, aucune app d'IA ne peut plus utiliser cette boîte.",
+      "compatTitle": "Fonctionnement de {provider} avec MCPEmails",
+      "details": "Détails"
     }
   },
   "apiKeys": {
