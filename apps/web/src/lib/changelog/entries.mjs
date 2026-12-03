@@ -45,6 +45,13 @@ export const ENTRIES = [
   {
     date: '2026-12-03',
     kind: 'fixed',
+    title: 'Choosing specific inboxes when you connect an AI app',
+    body:
+      "When you chose Specific inboxes on the permission screen, your mailboxes started unticked and Allow stayed greyed out until you ticked one. Your working mailboxes are now ticked from the start.",
+  },
+  {
+    date: '2026-12-03',
+    kind: 'fixed',
     title: 'Reading text from PDF attachments is faster and finds more text',
     body:
       "Extracting text from a large PDF attachment could stall and make other requests in the same moment fail. It now finishes quickly, and it reads the text in compressed PDFs and in lines with special characters, which it used to skip.",

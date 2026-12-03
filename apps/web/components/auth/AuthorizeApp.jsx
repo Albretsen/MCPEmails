@@ -588,11 +588,12 @@ export function AuthorizeApp({
   const [allInboxes, setAllInboxes] = useState(true);
 
   // Track which inboxes the user wants to grant access to (specific mode only).
-  // Default: all connected inboxes are checked; error/pending inboxes unchecked.
+  // Default: working inboxes are checked; error/revoked inboxes unchecked.
+  // The database status for a working inbox is 'active'.
   const [grantedInboxes, setGrantedInboxes] = useState(() => {
     const initial = {};
     for (const ib of inboxes) {
-      initial[ib.id] = ib.status === 'connected';
+      initial[ib.id] = ib.status === 'connected' || ib.status === 'active';
     }
     return initial;
   });
