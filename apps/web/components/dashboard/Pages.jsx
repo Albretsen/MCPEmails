@@ -55,6 +55,8 @@ import { RecipientRuleSection } from './RecipientRuleSection';
 import { CompanyMailSection } from './CompanyMailSection';
 import { AuditExportLink, AuditTeamChanges, personLabel } from './AuditTeamChanges';
 import { FolderOverridesEditor } from './FolderOverridesEditor';
+import { useShortCopy } from './ShortCopy';
+import { InboxSettingsPanel, inboxSettingsLayout } from './InboxSettings';
 import { MorningBriefSection } from './MorningBriefSection';
 import { ResetOnboardingCard } from './OnboardingEntry';
 import { InboxInstructionsEditor } from './InboxInstructionsEditor';
@@ -102,7 +104,7 @@ import { DashboardFetchError, DataPlaceholder, useDashboardData, useDashboardLoa
 // Display names for the inbox Provider column, keyed by the provider/brand
 // value (generic IMAP is 'imap'; branded IMAP surfaces its service). Avoids the
 // naive CSS capitalize that would render "Imap" / "ICloud".
-const PROVIDER_LABELS = {
+export const PROVIDER_LABELS = {
   gmail: 'Gmail',
   outlook: 'Outlook',
   fastmail: 'Fastmail',
@@ -163,41 +165,13 @@ export function planRank(planId) {
 // Mirrors the server-side Compatibility Profile contract. The dashboard does
 // not run mailbox probes: these are safe connector semantics, not customer
 // email data. Branded app-password providers all use the IMAP baseline.
-function compatibilityForInbox(provider) {
-  if (provider === 'gmail') {
-    return {
-      status: 'Compatible with differences',
-      tone: 'amber',
-      profile: 'gmail-v1',
-      notes: [
-        'Uses labels rather than folders.',
-        'Moving adds a label and removes INBOX; other labels remain.',
-        'Body search is whole-message search.',
-      ],
-    };
-  }
-  if (provider === 'outlook') {
-    return {
-      status: 'Compatible with differences',
-      tone: 'amber',
-      profile: 'outlook-v1',
-      notes: [
-        'Uses folders and Microsoft Graph search semantics.',
-        'A text search cannot be combined with the unread, attachment, flagged or date filters; the result says which were not applied.',
-        'Has folders, not labels; the label tools are Gmail-only.',
-      ],
-    };
-  }
-  return {
-    status: 'Compatible with differences',
-    tone: 'amber',
-    profile: 'imap-baseline-v1',
-    notes: [
-      'Uses the IMAP protocol baseline; individual servers can differ.',
-      'Attachment-only search is unavailable.',
-      'Move can fall back to copy and delete when MOVE is unavailable.',
-    ],
-  };
+export function compatibilityForInbox(provider) {
+  // Every provider is supported; the notes say how it behaves. Neutral tone on
+  // purpose: these are facts about the provider, not a warning. Copy lives in
+  // inboxes.settings.compat.<key>.1..3 and inboxes.settings.compatSupported.
+  const key = provider === 'gmail' ? 'gmail' : provider === 'outlook' ? 'outlook' : 'imap';
+  const profile = key === 'gmail' ? 'gmail-v1' : key === 'outlook' ? 'outlook-v1' : 'imap-baseline-v1';
+  return { key, tone: 'neutral', profile, noteKeys: ['1', '2', '3'] };
 }
 
 export function ApprovalsPage({ userRole }) {
@@ -1726,7 +1700,7 @@ function inboxRowHealth(ib) {
 }
 
 /** 'active' on the row, but the server refused its password. */
-function loginRefused(ib) {
+export function loginRefused(ib) {
   return ib.status === 'active' && inboxRowHealth(ib) === 'reconnect_required';
 }
 
@@ -1792,6 +1766,12 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
   const detailInboxLive = detailInbox
     ? (inboxes.find(ib => ib.id === detailInbox.id) ?? detailInbox)
     : null;
+  // The settings side panel (InboxSettings.jsx). 'modal' only when the
+  // rollback switch NEXT_PUBLIC_INBOX_SETTINGS_LEGACY=1 is set.
+  const detailLayout = inboxSettingsLayout();
+  const openDetail = (ib) => setDetailInbox(ib);
+  const closeDetail = () => setDetailInbox(null);
+
 
   // Viewers are read-only: checking, reconnecting and disconnecting an inbox
   // are operator actions the server refuses them (403 from /check and DELETE
@@ -1883,6 +1863,32 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
   // Never for a viewer, who cannot connect one.
   const multiInbox = canManage ? multiInboxPromptVariant({ businessShaped, inboxCount: activeCount, atInboxLimit }) : null;
 
+  // The same props the legacy modal takes.
+  const detailProps = detailInboxLive ? {
+    inbox: detailInboxLive,
+    checking: checkingId === detailInboxLive.id,
+    onClose: closeDetail,
+    onReconnect: (ib) => { closeDetail(); onReconnect(ib); },
+    onCheck: (ib) => handleCheck(ib),
+    onDisconnect: (ib) => { closeDetail(); handleDisconnectRequest(ib); },
+    onSaveSignature,
+    onSaveSenderName,
+    onSaveDraftEditorHidden,
+    onConnectionChanged,
+    draftEditorRolledOut,
+    chatConfirmRolledOut,
+    draftEditorWorkspaceHidden,
+    proFeatures,
+    canManageInbox: canManageIb(detailInboxLive),
+    canCheck: canManage,
+    manageNote: canManage ? manageNoteFor(detailInboxLive) : null,
+    canManageReview: userRole !== 'viewer' && userRole !== 'member',
+    historyDays,
+    visibilityEditable: (showVisibilityControl || multiMember)
+      && userRole !== 'viewer' && Boolean(currentUserId) && detailInboxLive.ownerUserId === currentUserId
+      && (detailInboxLive.visibility !== 'company' || userRole === 'owner' || userRole === 'admin'),
+    onVisibilityChanged,
+  } : null;
   return (
     <div className="page">
       <PageHeader
@@ -2175,7 +2181,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
               {inboxes.map(ib => (
                 <tr
                   key={ib.id}
-                  onClick={() => setDetailInbox(ib)}
+                  onClick={() => openDetail(ib)}
                   // The modal this opens holds the signature editor, which is
                   // fetched on demand. Pointing at or tabbing to the row is
                   // the earliest sign it is wanted, so start the fetch here
@@ -2186,7 +2192,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                   tabIndex={0}
                   role="button"
                   aria-label={t('inboxes.detail.openAria', { label: ib.label })}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDetailInbox(ib); } }}
+                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(ib); } }}
                   className={ib.parked ? 'inbox-row-parked' : undefined}
                 >
                   <td>
@@ -2293,13 +2299,13 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                 <article
                   className={ib.parked ? 'inbox-mobile-card inbox-row-parked' : 'inbox-mobile-card'}
                   key={ib.id}
-                  onClick={() => setDetailInbox(ib)}
+                  onClick={() => openDetail(ib)}
                   onMouseEnter={warmSignatureEditor}
                   onFocus={warmSignatureEditor}
                   tabIndex={0}
                   role="button"
                   aria-label={t('inboxes.detail.openAria', { label: ib.label })}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDetailInbox(ib); } }}
+                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(ib); } }}
                 >
                   <div className="inbox-mobile-card-top">
                     <div className="inbox-mobile-identity">
@@ -2315,7 +2321,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                   {ib.parked ? <p className="inbox-mobile-parked">{t('inboxes.parkedNote')}</p> : null}
                   {!ib.parked && isError && ib.lastError ? <p className="inbox-mobile-error">{lastErrorForDisplay(ib.lastError)}</p> : null}
                   <div className="inbox-mobile-actions" onClick={e => e.stopPropagation()}>
-                    <Btn variant="secondary" size="sm" onClick={() => setDetailInbox(ib)}>View details</Btn>
+                    <Btn variant="secondary" size="sm" onClick={() => openDetail(ib)}>View details</Btn>
                     {ib.parked && canSwap ? (
                       <Btn variant="secondary" size="sm" onClick={() => setSwapInbox(ib)}>{t('inboxes.makeActive')}</Btn>
                     ) : null}
@@ -2390,8 +2396,11 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
 
       {multiInbox && <MultiInboxInvite variant={multiInbox} placement="inboxes" onConnect={onConnect} />}
 
-      {/* Inbox detail / diagnostics modal */}
-      {detailInboxLive && (
+      {/* Inbox settings: the side panel, or the legacy modal on rollback */}
+      {detailInboxLive && detailLayout === 'panel' && (
+        <InboxSettingsPanel {...detailProps} />
+      )}
+      {detailInboxLive && detailLayout === 'modal' && (
         <InboxDetailModal
           inbox={detailInboxLive}
           checking={checkingId === detailInboxLive.id}
@@ -2675,6 +2684,7 @@ function htmlToPlainSeed(html) {
  * (e.g. Gmail) image-block hosted images by default.
  */
 function SignaturePreview({ html, tooBig, state = 'ready', t }) {
+  const short = useShortCopy();
   return (
     <div className="sig-preview" aria-live="polite">
       <div className="sig-preview-label">{t('inboxes.detail.signature.previewTitle')}</div>
@@ -2708,9 +2718,11 @@ function SignaturePreview({ html, tooBig, state = 'ready', t }) {
           </>
         )}
       </div>
-      <div className="sig-preview-note">
-        {t('inboxes.detail.signature.imageNote')}
-      </div>
+      {!short && (
+        <div className="sig-preview-note">
+          {t('inboxes.detail.signature.imageNote')}
+        </div>
+      )}
     </div>
   );
 }
@@ -2836,7 +2848,7 @@ export function resolveReviewMode(inbox) {
  * (mcp-server/outbound-brakes.ts). Without it a held send looks like the
  * review setting failed. The limit itself is deliberately not named.
  */
-function FanoutHoldNotice({ until }) {
+export function FanoutHoldNotice({ until }) {
   const t = useTranslations('dashboard');
   if (!until) return null;
   const end = new Date(until);
@@ -2856,17 +2868,20 @@ function FanoutHoldNotice({ until }) {
   );
 }
 
-function ReviewModeSelector({ value, onChange, disabled, lockedNote = null, chatRolledOut = false }) {
+export function ReviewModeSelector({ value, onChange, disabled, lockedNote = null, chatRolledOut = false, showLabel = true }) {
+  const short = useShortCopy();
   const t = useTranslations('dashboard');
   // 'chat' follows workspaces.chat_send_confirm_enabled, on for every workspace
   // since 2026-10-27 and kept as a kill switch.
   // Still shown when it is the stored value, so the radio never lies.
   const modes = REVIEW_MODES.filter(mode => mode !== 'chat' || chatRolledOut || value === 'chat');
   return (
-    <div className="review-mode">
-      <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--fg-1)' }}>
-        {t('approvals.mode.label')}
-      </div>
+    <div className="review-mode" role="radiogroup" aria-label={t('approvals.mode.label')}>
+      {showLabel && (
+        <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--fg-1)' }}>
+          {t('approvals.mode.label')}
+        </div>
+      )}
       {modes.map(mode => (
         <label key={mode} className={`review-mode-option${value === mode ? ' is-active' : ''}`}>
           <input
@@ -2879,12 +2894,12 @@ function ReviewModeSelector({ value, onChange, disabled, lockedNote = null, chat
           />
           <span>
             <strong>{t(`approvals.mode.${mode}`)}</strong>
-            <span>{t(`approvals.mode.${mode}Hint`)}</span>
+            <span>{short ? t(`inboxes.settings.short.mode.${mode}`) : t(`approvals.mode.${mode}Hint`)}</span>
           </span>
         </label>
       ))}
       {lockedNote ? <p className="review-mode-note">{lockedNote}</p> : null}
-      <p className="review-mode-note">{t('approvals.mode.guarantee')}</p>
+      <p className="review-mode-note">{short ? t('inboxes.settings.short.guarantee') : t('approvals.mode.guarantee')}</p>
     </div>
   );
 }
@@ -2897,7 +2912,8 @@ function ReviewModeSelector({ value, onChange, disabled, lockedNote = null, chat
    it. Normalisation (control chars and angle brackets stripped, whitespace
    collapsed, 100-char cap) is shared with the PATCH route so the preview and
    the stored value never disagree. */
-function SenderNameEditor({ inbox, onSave, t, readOnly = false }) {
+export function SenderNameEditor({ inbox, onSave, t, readOnly = false }) {
+  const short = useShortCopy();
   const [value, setValue] = useState(inbox.displayName ?? '');
   const [saving, setSaving] = useState(false);
 
@@ -2937,9 +2953,11 @@ function SenderNameEditor({ inbox, onSave, t, readOnly = false }) {
       >
         {t('inboxes.detail.senderName.title')}
       </label>
-      <div style={{ ...label, marginBottom: 8, color: 'var(--fg-2)' }}>
-        {t('inboxes.detail.senderName.help')}
-      </div>
+      {!short && (
+        <div style={{ ...label, marginBottom: 8, color: 'var(--fg-2)' }}>
+          {t('inboxes.detail.senderName.help')}
+        </div>
+      )}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <input
@@ -2984,7 +3002,7 @@ function SenderNameEditor({ inbox, onSave, t, readOnly = false }) {
           {t('inboxes.detail.senderName.tooLong')}
         </div>
       )}
-      {normalized.ok && !nextName && (
+      {!short && normalized.ok && !nextName && (
         <div style={{ ...label, marginTop: 4 }}>
           {t('inboxes.detail.senderName.emptyHint', { localPart })}
         </div>
@@ -3006,7 +3024,8 @@ const SEND_AS_ERRORS = new Set([
   'mail_failed', 'unsupported_provider',
 ]);
 
-export function SendAsEditor({ inbox, t, readOnly = false }) {
+export function SendAsEditor({ inbox, t, readOnly = false, onTrack = null }) {
+  const short = useShortCopy();
   const [address, setAddress] = useState('');
   const [codes, setCodes] = useState({});
   const [busy, setBusy] = useState(null);
@@ -3035,6 +3054,13 @@ export function SendAsEditor({ inbox, t, readOnly = false }) {
     return { ...(current ?? {}), aliases: update(list) };
   }, { revalidate: false });
 
+  // A failed load, counted for the inbox settings release (panel only).
+  useEffect(() => {
+    if (loadError) onTrack?.('load_failed', 'send_as');
+    // onTrack is a module-level function (or null); it never changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadError]);
+
   const call = async (key, init, url = endpoint) => {
     setBusy(key);
     setError(null);
@@ -3043,11 +3069,14 @@ export function SendAsEditor({ inbox, t, readOnly = false }) {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(SEND_AS_ERRORS.has(body.error) ? body.error : 'generic');
+        onTrack?.('setting_saved', 'send_as', 'failure');
         return null;
       }
+      onTrack?.('setting_saved', 'send_as', 'success');
       return body;
     } catch {
       setError('generic');
+      onTrack?.('setting_saved', 'send_as', 'failure');
       return null;
     } finally {
       setBusy(null);
@@ -3088,7 +3117,7 @@ export function SendAsEditor({ inbox, t, readOnly = false }) {
       <label htmlFor={inputId} style={{ display: 'block', margin: '0 0 2px', fontFamily: 'var(--font-sans)', fontSize: 13.5, fontWeight: 600, color: 'var(--fg-1)' }}>
         {t('inboxes.detail.sendAs.title')}
       </label>
-      <div style={{ ...label, marginBottom: 8 }}>{t('inboxes.detail.sendAs.help')}</div>
+      <div style={{ ...label, marginBottom: 8 }}>{short ? t('inboxes.settings.short.sendAs') : t('inboxes.detail.sendAs.help')}</div>
 
       {aliases === null ? (
         <div style={label}>{t('inboxes.detail.sendAs.loading')}</div>
@@ -3164,7 +3193,8 @@ export function SendAsEditor({ inbox, t, readOnly = false }) {
  * review gate is theirs alone, so for a member the selector is disabled with
  * the reason, and the save only sends the review fields when they changed.
  */
-function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageReview = true, chatConfirmRolledOut = false }) {
+export function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageReview = true, chatConfirmRolledOut = false, includeReview = true }) {
+  const short = useShortCopy();
   const wasImported = inbox.signatureSource === 'gmail_import';
 
   const [enabled, setEnabled] = useState(inbox.signatureEnabled ?? true);
@@ -3414,7 +3444,11 @@ function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageReview =
         // `send_review_mode` is the setting, `send_approval_required` the
         // boolean the edge function holds sends on ('chat' holds nothing).
         // The API keeps them consistent.
-        ...(reviewMode !== resolveReviewMode(inbox)
+        // With includeReview off the review choice lives in its own section
+        // with its own save, and this form must never restate it: its
+        // reviewMode state is seeded once per inbox and would revert a newer
+        // choice saved there.
+        ...(includeReview && reviewMode !== resolveReviewMode(inbox)
           ? { send_review_mode: reviewMode, send_approval_required: HOLDING_REVIEW_MODES.includes(reviewMode) }
           : {}),
       });
@@ -3455,19 +3489,21 @@ function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageReview =
         </label>
       </div>
 
-      <FanoutHoldNotice until={inbox.fanoutHoldUntil} />
+      {includeReview && <FanoutHoldNotice until={inbox.fanoutHoldUntil} />}
 
-      <ReviewModeSelector
-        value={reviewMode}
-        onChange={setReviewMode}
-        chatRolledOut={chatConfirmRolledOut}
-        disabled={locked || !canManageReview}
-        lockedNote={!readOnly && !canManageReview ? t('approvals.mode.ownerAdminOnly') : null}
-      />
+      {includeReview && (
+        <ReviewModeSelector
+          value={reviewMode}
+          onChange={setReviewMode}
+          chatRolledOut={chatConfirmRolledOut}
+          disabled={locked || !canManageReview}
+          lockedNote={!readOnly && !canManageReview ? t('approvals.mode.ownerAdminOnly') : null}
+        />
+      )}
 
       {wasImported && (
         <div style={{ ...label, marginBottom: 8, color: 'var(--fg-2)' }}>
-          {t('inboxes.detail.signature.importedHint')}
+          {short ? t('inboxes.settings.short.imported') : t('inboxes.detail.signature.importedHint')}
         </div>
       )}
 
@@ -3555,7 +3591,7 @@ function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageReview =
             {t('inboxes.detail.signature.embedImages')}
           </label>
           <div style={{ ...label, marginTop: 4, color: 'var(--fg-3)' }}>
-            {t('inboxes.detail.signature.embedImagesHint')}
+            {short ? t('inboxes.settings.short.embedImages') : t('inboxes.detail.signature.embedImagesHint')}
           </div>
         </div>
       )}
@@ -3608,9 +3644,10 @@ function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageReview =
  *     workspace "off" beats an inbox "on"
  *   - otherwise                         -> an editable checkbox
  */
-function DraftEditorInboxPreference({
-  inbox, rolledOut, workspaceHidden, canManage, onSave, t, lockedNote = null,
+export function DraftEditorInboxPreference({
+  inbox, rolledOut, workspaceHidden, canManage, onSave, t, lockedNote = null, bare = false,
 }) {
+  const short = useShortCopy();
   const [saving, setSaving] = useState(false);
   const control = inboxDraftEditorControl({
     rolledOut,
@@ -3638,7 +3675,8 @@ function DraftEditorInboxPreference({
 
   return (
     <div
-      style={{
+      data-draft-editor-pref
+      style={bare ? undefined : {
         padding: '12px',
         marginBottom: 16,
         border: '1px solid var(--border-1)',
@@ -3650,7 +3688,7 @@ function DraftEditorInboxPreference({
         {t('inboxes.detail.draftEditor.title')}
       </div>
       <div style={{ ...label, marginBottom: 9, color: 'var(--fg-2)', lineHeight: 1.5 }}>
-        {t('inboxes.detail.draftEditor.help')}
+        {short ? t('inboxes.settings.short.draftCard') : t('inboxes.detail.draftEditor.help')}
       </div>
       <label
         htmlFor={checkboxId}
@@ -3694,7 +3732,8 @@ function DraftEditorInboxPreference({
  * privacy model, migration 20261111190000). Only the inbox's owner sees it;
  * PATCH /api/inboxes/[id]/visibility refuses everyone else as well.
  */
-export function InboxVisibilityControl({ inbox, onChanged, t }) {
+export function InboxVisibilityControl({ inbox, onChanged, t, variant = 'select', onTrack = null }) {
+  const short = useShortCopy();
   const [value, setValue] = useState(inbox.visibility);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -3717,14 +3756,43 @@ export function InboxVisibilityControl({ inbox, onChanged, t }) {
       setValue(data.visibility);
       // The cached GET of this route carries the visibility too.
       mutateDashboardData(`/api/inboxes/${inbox.id}/visibility`, current => (current ? { ...current, visibility: data.visibility } : current), { revalidate: false });
+      onTrack?.('setting_saved', 'visibility', 'success');
       onChanged?.(inbox.id, data.visibility);
     } catch {
+      onTrack?.('setting_saved', 'visibility', 'failure');
       setValue(previous);
       setError(t('inboxes.visibility.saveError'));
     } finally {
       setSaving(false);
     }
   };
+
+  // The inbox settings page and panel: the same two choices as radio cards,
+  // each with its consequence, since the hint is the part people need.
+  if (variant === 'radios') {
+    return (
+      <div className="inbox-choice-list" role="radiogroup" aria-label={t('inboxes.visibility.label')}>
+        {['private', 'company'].map(option => (
+          <label key={option} className={`review-mode-option${value === option ? ' is-active' : ''}`}>
+            <input
+              type="radio"
+              name={`inbox-visibility-${inbox.id}`}
+              value={option}
+              checked={value === option}
+              disabled={saving}
+              onChange={() => change(option)}
+            />
+            <span>
+              <strong>{t(`inboxes.visibility.${option}`)}</strong>
+              <span>{short && option === 'company' ? t('inboxes.settings.short.company') : t(`inboxes.visibility.${option}Hint`)}</span>
+            </span>
+          </label>
+        ))}
+        {error ? <p className="inbox-save-status is-error" role="alert">{error}</p> : null}
+        {value === 'private' && <WorkspaceInstructionsOptIn inbox={inbox} t={t} onTrack={onTrack} />}
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: 'grid', gap: 4, justifyItems: 'end' }}>
@@ -3760,7 +3828,7 @@ export function InboxVisibilityControl({ inbox, onChanged, t }) {
  * private one only. Read from GET /api/inboxes/[id]/visibility; hidden until
  * that answers, and when the setting does not exist yet.
  */
-export function WorkspaceInstructionsOptIn({ inbox, t }) {
+export function WorkspaceInstructionsOptIn({ inbox, t, onTrack = null }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
 
@@ -3786,7 +3854,9 @@ export function WorkspaceInstructionsOptIn({ inbox, t }) {
       const body = await res.json().catch(() => ({}));
       if (!res.ok || typeof body.workspace_instructions_opt_in !== 'boolean') throw new Error('save');
       setChecked(body.workspace_instructions_opt_in);
+      onTrack?.('setting_saved', 'workspace_instructions', 'success');
     } catch {
+      onTrack?.('setting_saved', 'workspace_instructions', 'failure');
       setChecked(!next);
       setError(true);
     } finally {
@@ -4013,13 +4083,13 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
               <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--fg-1)' }}>
                 Compatibility profile
               </span>
-              <Badge tone={compatibility.tone}>{compatibility.status}</Badge>
+              <Badge tone={compatibility.tone}>{t('inboxes.settings.compatSupported')}</Badge>
             </div>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--fg-3)', marginBottom: 7 }}>
               {compatibility.profile} · connector semantics
             </div>
             <ul style={{ margin: 0, paddingLeft: 18, fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-2)', lineHeight: 1.55 }}>
-              {compatibility.notes.map(note => <li key={note}>{note}</li>)}
+              {compatibility.noteKeys.map(n => <li key={n}>{t(`inboxes.settings.compat.${compatibility.key}.${n}`)}</li>)}
             </ul>
           </div>
 
@@ -4099,7 +4169,7 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
  * Formats a UTC ISO timestamp as a short absolute date, e.g. "24 May 2026".
  * Returns "–" for null/undefined values (e.g. last_used_at before first use).
  */
-function formatDate(iso) {
+export function formatDate(iso) {
   if (!iso) return '–';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '–';
@@ -4133,7 +4203,7 @@ function formatUtcDate(iso) {
  * Formats last_used_at as a relative time when recent, falling back to
  * absolute date for older entries. Returns "Never" when null.
  */
-function formatLastUsed(iso, t) {
+export function formatLastUsed(iso, t) {
   if (!iso) return t('apiKeys.never');
   const diffMs = Date.now() - new Date(iso).getTime();
   const diffSec = Math.floor(diffMs / 1000);

@@ -460,6 +460,55 @@
       "othersNote": "Partilhadas com pessoas escolhidas. Pode desligá-las ou adicionar-se em Membros.",
       "workspaceInstructionsOptIn": "Seguir as instruções de IA do workspace",
       "readOnly": "Pode ler"
+    },
+    "settings": {
+      "tabSending": "Envio",
+      "tabReview": "Revisão",
+      "tabAccess": "Acesso e IA",
+      "tabAdvanced": "Avançado",
+      "sendingTitle": "Identidade de envio",
+      "saveReview": "Salvar ajuste de revisão",
+      "reviewSaved": "Ajuste de revisão salvo",
+      "saving": "Salvando…",
+      "cancel": "Cancelar",
+      "unsaved": "Ainda não salvo",
+      "aiTitle": "Assistente de IA",
+      "compatTitle": "Como o {provider} funciona com o MCPEmails",
+      "short": {
+        "sendAs": "Outros endereços dos quais você envia. Cada um é confirmado com um código.",
+        "imported": "Importada do Gmail.",
+        "embedImages": "Mostra seu logo em apps que bloqueiam imagens.",
+        "guarantee": "Com aprovação ativa, nada é enviado até que um proprietário ou admin aprove com a sessão iniciada.",
+        "company": "Compartilhada com o espaço de trabalho. Defina o acesso na página Membros.",
+        "draftCard": "Mostrar rascunhos como cartão editável no chat de IA.",
+        "instructions": "Todos os apps de IA que usam esta caixa veem estas instruções.",
+        "folders": "Encontradas automaticamente. Mude só se alguma estiver errada.",
+        "connection": "O que o MCPEmails pode fazer com este endereço.",
+        "mode": {
+          "off": "Envia sem perguntar.",
+          "chat": "Mostra o e-mail no chat e espera seu sim.",
+          "inline": "Aguarda aprovação no mcpemails.com. Um cartão no chat mostra o e-mail.",
+          "dashboard": "Aguarda aprovação no mcpemails.com. Sem cartão no chat."
+        }
+      },
+      "compatSupported": "Compatível",
+      "compat": {
+        "gmail": {
+          "1": "Usa marcadores em vez de pastas.",
+          "2": "Mover adiciona um marcador e remove Caixa de entrada.",
+          "3": "A busca cobre a mensagem inteira."
+        },
+        "outlook": {
+          "1": "Usa pastas, não marcadores.",
+          "2": "A busca de texto não se combina com os filtros não lido, anexo, sinalizado ou data.",
+          "3": "A busca segue as regras da Microsoft."
+        },
+        "imap": {
+          "1": "Servidores de e-mail podem variar um pouco.",
+          "2": "Sem busca apenas por anexos.",
+          "3": "Alguns servidores movem copiando e apagando."
+        }
+      }
     }
   },
   "apiKeys": {

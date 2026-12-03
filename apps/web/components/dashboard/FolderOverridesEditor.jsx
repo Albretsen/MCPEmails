@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDashboardData } from './data/dashboardData';
+import { useShortCopy } from './ShortCopy';
 
 /**
  * Inboxes > inbox > Advanced > Folders: which IMAP folder MCPEmails uses for
@@ -27,7 +28,8 @@ const KNOWN_ERRORS = new Set([
   'inbox_not_allowed', 'not_listed', 'used_by_other_role', 'folders_unreachable', 'unavailable', 'unsupported_inbox',
 ]);
 
-export function FolderOverridesEditor({ inbox, t }) {
+export function FolderOverridesEditor({ inbox, t, onTrack = null }) {
+  const short = useShortCopy();
   const endpoint = `/api/inboxes/${encodeURIComponent(inbox.id)}/folders`;
   // Through the dashboard cache ('settled': only this page changes the
   // overrides), so reopening an inbox shows its folders at once.
@@ -42,6 +44,13 @@ export function FolderOverridesEditor({ inbox, t }) {
   const status = statusState?.endpoint === endpoint ? statusState.value : null;
   const setStatus = (value) => setStatusState(value ? { endpoint, value } : null);
 
+  // A failed load, counted for the inbox settings release (panel only).
+  useEffect(() => {
+    if (loadError) onTrack?.('load_failed', 'folders');
+    // onTrack is a module-level function (or null); it never changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadError]);
+
   const save = async (role, folder) => {
     if (saving) return;
     setSaving(role);
@@ -55,6 +64,7 @@ export function FolderOverridesEditor({ inbox, t }) {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         setStatus({ kind: 'error', key: KNOWN_ERRORS.has(body.error) ? body.error : 'save' });
+        onTrack?.('setting_saved', 'folders', 'failure');
         return;
       }
       // Write through, so going back never shows the old override.
@@ -63,10 +73,12 @@ export function FolderOverridesEditor({ inbox, t }) {
         roles: current.roles.map(r => (r.role === role ? { ...r, override: folder } : r)),
       } : current), { revalidate: false });
       const roleName = t(`inboxes.detail.folders.roles.${role}`);
+      onTrack?.('setting_saved', 'folders', 'success');
       setStatus(folder === null
         ? { kind: 'ok', text: t('inboxes.detail.folders.resetDone', { role: roleName }) }
         : { kind: 'ok', text: t('inboxes.detail.folders.saved', { role: roleName, folder }) });
     } catch {
+      onTrack?.('setting_saved', 'folders', 'failure');
       setStatus({ kind: 'error', key: 'save' });
     } finally {
       setSaving(null);
@@ -78,7 +90,7 @@ export function FolderOverridesEditor({ inbox, t }) {
   return (
     <div data-folder-overrides>
       <h3 className="folder-overrides-title">{t('inboxes.detail.folders.title')}</h3>
-      <p className="folder-overrides-help">{t('inboxes.detail.folders.help')}</p>
+      <p className="folder-overrides-help">{short ? t('inboxes.settings.short.folders') : t('inboxes.detail.folders.help')}</p>
 
       {loadError ? (
         <div role="alert" style={{ ...line, color: 'var(--red-500)' }}>{t(`inboxes.detail.folders.errors.${loadError}`)}</div>

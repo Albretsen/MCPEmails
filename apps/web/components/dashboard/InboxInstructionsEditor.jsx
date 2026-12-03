@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useShortCopy } from './ShortCopy';
 import { Btn } from '../Primitives';
 import { Link } from '@/i18n/navigation';
 import { pricingCompareHref } from '@/lib/billing/upgrade-intent.mjs';
@@ -24,7 +25,8 @@ const DEFAULT_MAX = 2000;
 
 const KNOWN_ERRORS = new Set(['too_long', 'unavailable', 'pro_feature_required']);
 
-export function InboxInstructionsEditor({ inbox, t, allowed = false }) {
+export function InboxInstructionsEditor({ inbox, t, allowed = false, onTrack = null }) {
+  const short = useShortCopy();
   const endpoint = `/api/inboxes/${encodeURIComponent(inbox.id)}/instructions`;
   // Through the dashboard cache ('settled': only this page changes them), so
   // reopening an inbox shows its instructions at once.
@@ -44,6 +46,13 @@ export function InboxInstructionsEditor({ inbox, t, allowed = false }) {
   const status = statusState?.endpoint === endpoint ? statusState.value : null;
   const setStatus = (value) => setStatusState(value ? { endpoint, value } : null);
 
+  // A failed load, counted for the inbox settings release (panel only).
+  useEffect(() => {
+    if (loadError) onTrack?.('load_failed', 'instructions');
+    // onTrack is a module-level function (or null); it never changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadError]);
+
   const max = loaded?.max_chars ?? DEFAULT_MAX;
   const canEdit = allowed && loaded?.allowed === true && loaded?.can_manage !== false;
   const tooLong = text.trim().length > max;
@@ -62,13 +71,16 @@ export function InboxInstructionsEditor({ inbox, t, allowed = false }) {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         setStatus({ kind: 'error', key: KNOWN_ERRORS.has(body.error) ? body.error : 'save' });
+        onTrack?.('setting_saved', 'instructions', 'failure');
         return;
       }
+      onTrack?.('setting_saved', 'instructions', 'success');
       // Write through, then let the field follow the saved text.
       await instructions.mutate(current => ({ ...current, instructions: body.instructions, updated_at: body.updated_at }), { revalidate: false });
       setText(null);
       setStatus({ kind: 'ok', text: body.instructions ? t('inboxes.detail.instructions.saved') : t('inboxes.detail.instructions.cleared') });
     } catch {
+      onTrack?.('setting_saved', 'instructions', 'failure');
       setStatus({ kind: 'error', key: 'save' });
     } finally {
       setSaving(false);
@@ -81,7 +93,7 @@ export function InboxInstructionsEditor({ inbox, t, allowed = false }) {
   return (
     <div data-inbox-instructions>
       <h3 className="folder-overrides-title"><label htmlFor={id}>{t('inboxes.detail.instructions.title')}</label></h3>
-      <p className="folder-overrides-help">{t('inboxes.detail.instructions.help')}</p>
+      <p className="folder-overrides-help">{short ? t('inboxes.settings.short.instructions') : t('inboxes.detail.instructions.help')}</p>
 
       {!allowed && (
         <p className="inbox-instructions-upsell" data-pro-upsell style={{ ...line, margin: '0 0 8px', color: 'var(--fg-2)' }}>

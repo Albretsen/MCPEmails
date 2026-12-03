@@ -17,6 +17,11 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { installDom, mount, flush } from '../../scripts/test-dom.mjs';
 
+// These cases cover the legacy inbox detail modal, which stays as the rollback
+// path (NEXT_PUBLIC_INBOX_SETTINGS_LEGACY=1) until the side panel release is
+// settled. The panel has its own suite: inbox-settings-panel-ui.test.mjs.
+process.env.NEXT_PUBLIC_INBOX_SETTINGS_LEGACY = '1';
+
 installDom();
 // See inbox-cap-offer-ui.test.mjs: next/link needs these two globals in jsdom.
 globalThis.self ??= globalThis.window;

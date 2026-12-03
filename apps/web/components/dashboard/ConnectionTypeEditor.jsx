@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Btn } from '../Primitives';
+import { useShortCopy } from './ShortCopy';
 import { emailDomain, prefillFromDomain } from '@/lib/email-providers/host-presets';
 
 /**
@@ -48,7 +49,8 @@ function initialServers(inbox) {
   return { imap: server('imap'), smtp: server('smtp') };
 }
 
-export function ConnectionTypeEditor({ inbox, t, onChanged }) {
+export function ConnectionTypeEditor({ inbox, t, onChanged, onTrack = null }) {
+  const short = useShortCopy();
   const current = inbox.connectionMode;
   const [target, setTarget] = useState(current);
   const [servers, setServers] = useState(() => initialServers(inbox));
@@ -120,9 +122,11 @@ export function ConnectionTypeEditor({ inbox, t, onChanged }) {
           setStatus({ kind: 'error', text: t(k('errors.unreachable'), { server }) });
         } else {
           setStatus({ kind: 'error', text: t(k('errors.save')) });
+          onTrack?.('setting_saved', 'connection_type', 'failure');
         }
         return;
       }
+      onTrack?.('setting_saved', 'connection_type', 'success');
       const mode = data.mode ?? target;
       onChanged?.(inbox.id, {
         connectionMode: mode,
@@ -140,6 +144,7 @@ export function ConnectionTypeEditor({ inbox, t, onChanged }) {
       setLogin(prev => ({ ...prev, password: '' }));
       setStatus({ kind: 'ok', text: t(k(`saved.${mode}`)) });
     } catch {
+      onTrack?.('setting_saved', 'connection_type', 'failure');
       setStatus({ kind: 'error', text: t(k('errors.save')) });
     } finally {
       setSaving(false);
@@ -152,7 +157,7 @@ export function ConnectionTypeEditor({ inbox, t, onChanged }) {
   return (
     <div data-connection-type>
       <h3 className="folder-overrides-title">{t(k('title'))}</h3>
-      <p className="folder-overrides-help">{t(k('help'))}</p>
+      <p className="folder-overrides-help">{short ? t('inboxes.settings.short.connection') : t(k('help'))}</p>
       <div className="folder-override-row">
         <label htmlFor={id('mode')}>{t(k('typeLabel'))}</label>
         <div className="folder-override-control">
