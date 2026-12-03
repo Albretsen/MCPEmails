@@ -31,8 +31,12 @@
  *    answer so going back never shows the old value.
  *  - Memory only. Nothing goes to localStorage or sessionStorage, and keys
  *    carry the workspace id, so one workspace never sees another's rows.
- *  - A failed refresh keeps the cached copy on screen; the error only shows
- *    when there is no copy at all.
+ *  - A failed refresh keeps the cached copy on screen. For 'settled' data the
+ *    error only shows when there is no copy at all. For 'live' data a failed
+ *    refresh also reports `error` (the copy is unverified, and its actions
+ *    stay off), so the panel's own error line and retry button show above it.
+ *  - `isFresh` expires when the tab has been hidden for a minute or more; the
+ *    focus refresh that follows makes it fresh again.
  *
  * Not for: actions (checkout, portal, test sends), secrets, anything POSTed.
  */
@@ -44,6 +48,8 @@ import useSWR, { SWRConfig, useSWRConfig, unstable_serialize } from 'swr';
 export const LIVE_REFRESH_MS = 30_000;
 /** Two mounts of the same key inside this window share one request. */
 const DEDUPE_MS = 2_000;
+/** A tab hidden this long comes back with every copy marked not fresh. */
+const HIDDEN_STALE_MS = 60_000;
 
 export class DashboardFetchError extends Error {
   constructor(status, body) {
@@ -75,7 +81,27 @@ export function DashboardDataProvider({ workspaceId = null, children }) {
   const [cache] = useState(() => new Map());
   // When each key last arrived from the server, for `isFresh`.
   const [fetchedAt] = useState(() => new Map());
-  const value = useMemo(() => ({ workspaceId, fetchedAt }), [workspaceId, fetchedAt]);
+  // When this dashboard mounted (not when the bundle loaded: leaving the
+  // dashboard and coming back starts a new visit).
+  const [loadedAt] = useState(() => Date.now());
+  // Copies fetched before this time are not fresh: set when the tab comes
+  // back after being hidden for HIDDEN_STALE_MS or more.
+  const [staleBefore, setStaleBefore] = useState(0);
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    let hiddenAt = document.visibilityState === 'hidden' ? Date.now() : null;
+    const onChange = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+      } else if (hiddenAt !== null) {
+        if (Date.now() - hiddenAt >= HIDDEN_STALE_MS) setStaleBefore(Date.now());
+        hiddenAt = null;
+      }
+    };
+    document.addEventListener('visibilitychange', onChange);
+    return () => document.removeEventListener('visibilitychange', onChange);
+  }, []);
+  const value = useMemo(() => ({ workspaceId, fetchedAt, loadedAt, staleBefore }), [workspaceId, fetchedAt, loadedAt, staleBefore]);
   const config = useMemo(() => ({
     provider: () => cache,
     fetcher: async (key) => {
@@ -132,15 +158,28 @@ export function useDashboardData(path, { tier = 'settled', refreshMs } = {}) {
   // when the refresh returns identical data.
   const isRefreshing = swr.isValidating;
   const stamp = key ? ctx.fetchedAt.get(JSON.stringify(key)) ?? 0 : 0;
-  const isFresh = swr.data !== undefined && stamp >= mountedAt - DEDUPE_MS;
+  const isFresh = swr.data !== undefined && stamp >= Math.max(mountedAt - DEDUPE_MS, ctx.staleBefore);
+  // Settled: a failed refresh is silent while there is a copy. Live: it is
+  // reported, because the copy is unverified and its actions stay disabled;
+  // the panel's error line gives the user a retry instead of dead buttons.
+  const showError = swr.error !== undefined
+    && (swr.data === undefined || (tier === 'live' && !isFresh));
   return {
     data: swr.data,
-    error: swr.data === undefined ? swr.error : undefined,
+    error: showError ? swr.error : undefined,
     isLoading: swr.data === undefined && !swr.error && key !== null,
     isRefreshing,
     isFresh,
     mutate: swr.mutate,
   };
+}
+
+/** When this dashboard visit started (per mount of DashboardDataProvider). */
+export function useDashboardLoadedAt() {
+  const ctx = useContext(Ctx);
+  // Outside a provider (a standalone test render), fall back to mount time.
+  const [fallback] = useState(() => Date.now());
+  return ctx?.loadedAt ?? fallback;
 }
 
 /**
@@ -169,12 +208,17 @@ export function usePrefetchDashboardData(paths) {
       done.current = true;
       for (const path of list.split('\n')) {
         const key = keyFor(ctx.workspaceId, path);
-        if (cache.get(unstable_serialize(key))?.data !== undefined) continue;
-        mutate(key, (async () => {
-          const data = await fetchDashboardJson(path);
+        const serialized = unstable_serialize(key);
+        // Skip what is cached or already being fetched (a panel the user
+        // opened directly): a mutate would discard that panel's own request.
+        const busy = (state) => state?.data !== undefined || state?.isValidating === true;
+        if (busy(cache.get(serialized))) continue;
+        fetchDashboardJson(path).then((data) => {
+          // Fill only a still-empty, idle slot; never overwrite or race.
+          if (busy(cache.get(serialized))) return;
           ctx.fetchedAt.set(JSON.stringify(key), Date.now());
-          return data;
-        })(), { revalidate: false, populateCache: true }).catch(() => {});
+          mutate(key, data, { revalidate: false });
+        }).catch(() => {});
       }
     };
     if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {

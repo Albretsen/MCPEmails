@@ -86,7 +86,14 @@ export function FirstWeekChecklist({ inboxes = [], maxInboxes = null, userRole, 
   const isOwner = userRole === 'owner';
   // Owners only: no request at all for anyone else. A failed read shows no
   // card (the card is optional); a failed refresh keeps the last one.
-  const firstWeek = useDashboardData(isOwner ? '/api/onboarding/first-week' : null, { tier: 'live' });
+  // Polls only while the checklist applies; most owners are not eligible, and
+  // one answer saying so is enough for this visit.
+  const [notEligible, setNotEligible] = useState(false);
+  const firstWeek = useDashboardData(isOwner ? '/api/onboarding/first-week' : null, {
+    tier: 'live',
+    refreshMs: notEligible ? 0 : undefined,
+  });
+  if (!notEligible && firstWeek.data && firstWeek.data.eligible !== true) setNotEligible(true);
   const body = firstWeek.data;
   const counts = body?.eligible === true && body.counts ? body.counts : null;
   const [dismissed, setDismissed] = useState(false);

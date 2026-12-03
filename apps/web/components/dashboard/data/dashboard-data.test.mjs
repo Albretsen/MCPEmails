@@ -129,3 +129,57 @@ test('idle prefetch fills a page not opened yet, so its first visit is instant',
   await view.update(createElement(Shell, { path: '/api/later', prefetch: ['/api/later'] }));
   assert.match(text(view), /^data \{"later":true\}/);
 });
+
+test('a live copy whose refresh fails reports the error (so the panel offers a retry); a settled one stays silent', async (t) => {
+  stubFetch(t, { '/api/thing': (n) => (n === 1 ? ok({ v: 1 }) : { ok: false, status: 500, json: async () => ({}) }) });
+  const view = await mount(createElement(Shell, { tier: 'live' }));
+  t.after(() => view.unmount());
+  await waitFor(() => text(view).startsWith('data'));
+  await flush(() => goTo('other'));
+  await new Promise((r) => setTimeout(r, 2_100));
+  await flush(() => goTo('reader'));
+  // The 500 is retried twice (2 s, then 4 s) before swr reports it.
+  await waitFor(() => lastSeen.error !== undefined, { message: 'live error reported', timeout: 9_000 });
+  assert.equal(lastSeen.data.v, 1, 'the copy is still there');
+  assert.equal(lastSeen.isFresh, false, 'and still not fresh');
+});
+
+test('a tab hidden for a minute comes back with its copy not fresh, until the focus refresh lands', async (t) => {
+  let hold = false;
+  stubFetch(t, { '/api/thing': () => (hold ? never() : ok({ v: 1 })) });
+  const view = await mount(createElement(Shell, { tier: 'live' }));
+  t.after(() => view.unmount());
+  await waitFor(() => lastSeen.isFresh === true, { message: 'fresh at first' });
+
+  const realNow = Date.now;
+  let offset = 0;
+  Date.now = () => realNow() + offset;
+  t.after(() => { Date.now = realNow; });
+  const setVisibility = (state) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+    document.dispatchEvent(new window.Event('visibilitychange'));
+  };
+  t.after(() => { delete document.visibilityState; });
+  hold = true;
+  await flush(() => setVisibility('hidden'));
+  offset = 61_000;
+  await flush(() => setVisibility('visible'));
+  assert.equal(lastSeen.isFresh, false, 'not fresh after a long absence');
+  assert.equal(lastSeen.data.v, 1, 'the copy still shows');
+});
+
+test('idle prefetch never discards a request the page already started', async (t) => {
+  let release;
+  const calls = stubFetch(t, {
+    '/api/thing': (n) => (n === 1 ? new Promise((r) => { release = () => r(ok({ from: 'page' })); }) : ok({ from: 'prefetch' })),
+  });
+  // The page itself reads /api/thing and also lists it for prefetch.
+  const view = await mount(createElement(Shell, { prefetch: ['/api/thing'] }));
+  t.after(() => view.unmount());
+  await new Promise((r) => setTimeout(r, 1_700)); // past the prefetch timer
+  await flush();
+  assert.equal(calls.length, 1, 'no second request for a key already in flight');
+  await flush(() => release());
+  await waitFor(() => text(view).startsWith('data'));
+  assert.match(text(view), /"from":"page"/);
+});

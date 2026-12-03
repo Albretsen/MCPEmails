@@ -220,8 +220,9 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
   const [route, setRouteState] = useState(firstrun ? "inboxes" : initialRoute);
   // Once the browser is idle, fill the cache for the pages people open next,
   // so even their first visit renders at once. Only cheap reads this role may
-  // make. Not here: live lists (refetched on every visit anyway), per-inbox
-  // reads, and anything that talks to a mail server.
+  // make. The approvals queue is live: it is here for the instant first
+  // paint, and its buttons still wait for the page's own refresh. Not here:
+  // per-inbox reads and anything that talks to a mail server.
   usePrefetchDashboardData([
     '/api/user/profile',
     '/api/webhook-endpoints',

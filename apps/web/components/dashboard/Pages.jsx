@@ -95,7 +95,7 @@ import UpgradeIntervalChoice, {
   upgradeCtaLabel,
 } from './UpgradeIntervalChoice';
 import { liveSeasonalOffer, seasonalOfferValues } from '@/lib/billing/seasonal-offer-view.mjs';
-import { DashboardFetchError, DataPlaceholder, useDashboardData, useDashboardMutate } from './data/dashboardData';
+import { DashboardFetchError, DataPlaceholder, useDashboardData, useDashboardLoadedAt, useDashboardMutate } from './data/dashboardData';
 
 /* Pages.jsx: Overview, Inboxes, Keys, Usage, Settings, Security. */
 
@@ -738,9 +738,6 @@ function FirstCallPrompt({ text, client }) {
  *            itself when the first call lands.
  *   works    the first call landed while the page was open.
  */
-// When this bundle loaded in the browser, i.e. when the dashboard page loaded.
-const DASHBOARD_LOADED_AT = Date.now();
-
 export function GettingStartedGuide({
   inboxes, inboxCount, callsThisMonth, mcpUrl, onConnect, onGoToKeys,
   initialClient = null, onClientSelected, canCheckConnection = true,
@@ -764,6 +761,9 @@ export function GettingStartedGuide({
   // coming back to the Overview shows "It works" at once instead of falling
   // back to "waiting" until the poll answers again. The poll below is the
   // refresh clock (with its own lifetime), so the cache adds no second one.
+  // When this dashboard visit started (survives this card remounting, not
+  // leaving the dashboard).
+  const dashboardLoadedAt = useDashboardLoadedAt();
   const { data: onboarding, mutate: refreshOnboarding } = useDashboardData(
     inboxCount > 0 && !firstToolUsed ? '/api/onboarding' : null,
     { tier: 'live', refreshMs: 0 },
@@ -776,7 +776,7 @@ export function GettingStartedGuide({
   // load, not this card's mount, so leaving the Overview and coming back keeps
   // a credential issued in between.
   const issuedAt = Date.parse(onboarding?.onboarding_credential_issued_at ?? '');
-  const credentialLive = Number.isFinite(issuedAt) && issuedAt >= DASHBOARD_LOADED_AT - 60_000;
+  const credentialLive = Number.isFinite(issuedAt) && issuedAt >= dashboardLoadedAt - 60_000;
   // Set by the MCP server on the workspace's first tool call, in the same
   // update as analytics_first_tool_used_at.
   const activatedLive = Boolean(onboarding?.onboarding_technical_activated_at);
