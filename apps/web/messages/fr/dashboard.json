@@ -460,6 +460,55 @@
       "othersNote": "Partagées avec des personnes choisies. Vous pouvez les déconnecter ou vous ajouter dans Membres.",
       "workspaceInstructionsOptIn": "Suivre les instructions IA de l'espace de travail",
       "readOnly": "Peut lire"
+    },
+    "settings": {
+      "tabSending": "Envoi",
+      "tabReview": "Validation",
+      "tabAccess": "Accès et IA",
+      "tabAdvanced": "Avancé",
+      "sendingTitle": "Identité d'envoi",
+      "saveReview": "Enregistrer le réglage de validation",
+      "reviewSaved": "Réglage de validation enregistré",
+      "saving": "Enregistrement…",
+      "cancel": "Annuler",
+      "unsaved": "Pas encore enregistré",
+      "aiTitle": "Assistant IA",
+      "compatTitle": "Fonctionnement de {provider} avec MCPEmails",
+      "short": {
+        "sendAs": "Autres adresses d'envoi. Chacune se confirme avec un code.",
+        "imported": "Importée depuis Gmail.",
+        "embedImages": "Affiche votre logo dans les apps qui bloquent les images.",
+        "guarantee": "Avec la validation, rien n'est envoyé avant qu'un propriétaire ou un admin connecté ne l'approuve.",
+        "company": "Partagée avec l'espace de travail. Gérez l'accès sur la page Membres.",
+        "draftCard": "Afficher les brouillons comme une carte modifiable dans le chat IA.",
+        "instructions": "Toutes les apps d'IA qui utilisent cette boîte les voient.",
+        "folders": "Détectés automatiquement. À changer seulement si l'un est faux.",
+        "connection": "Ce que MCPEmails peut faire avec cette adresse.",
+        "mode": {
+          "off": "Envoie sans demander.",
+          "chat": "Vous montre l'e-mail dans le chat et attend votre accord.",
+          "inline": "Attend une validation sur mcpemails.com. Une carte dans le chat montre l'e-mail.",
+          "dashboard": "Attend une validation sur mcpemails.com. Pas de carte dans le chat."
+        }
+      },
+      "compatSupported": "Pris en charge",
+      "compat": {
+        "gmail": {
+          "1": "Utilise des libellés au lieu de dossiers.",
+          "2": "Déplacer ajoute un libellé et retire Boîte de réception.",
+          "3": "La recherche porte sur tout le message."
+        },
+        "outlook": {
+          "1": "Utilise des dossiers, pas de libellés.",
+          "2": "La recherche de texte ne se combine pas avec les filtres non lu, pièce jointe, signalé ou date.",
+          "3": "La recherche suit les règles de Microsoft."
+        },
+        "imap": {
+          "1": "Les serveurs de messagerie peuvent légèrement différer.",
+          "2": "Pas de recherche par pièce jointe seule.",
+          "3": "Certains serveurs déplacent par copie puis suppression."
+        }
+      }
     }
   },
   "apiKeys": {

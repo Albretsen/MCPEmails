@@ -33,7 +33,6 @@ import { lastErrorForDisplay } from '@/lib/inboxes/health';
 import { FolderOverridesEditor } from './FolderOverridesEditor';
 import { InboxInstructionsEditor } from './InboxInstructionsEditor';
 import { ConnectionTypeEditor, connectionTypeAvailable } from './ConnectionTypeEditor';
-import { useEscapeKey } from './useEscapeKey';
 import { ShortCopyContext } from './ShortCopy';
 import { inboxSettingsUrls, prefetchSettings } from './inbox-settings-cache.mjs';
 import { recordInboxSettingsEvent } from './inbox-settings-events.mjs';
@@ -377,7 +376,17 @@ export function InboxSettingsPanel(rawProps) {
   }, [inbox.id]);
   const active = tabs.some(([key]) => key === tab) ? tab : firstTab;
 
-  useEscapeKey(onClose);
+  // Escape closes the panel, unless a dialog opened on top of it (such as the
+  // disconnect confirmation) has already handled the key.
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; });
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) closeRef.current?.();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
   const panelRef = useRef(null);
   useEffect(() => { panelRef.current?.focus({ preventScroll: true }); }, []);
 

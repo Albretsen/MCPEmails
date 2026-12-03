@@ -460,6 +460,55 @@
       "othersNote": "Mit ausgewählten Personen geteilt. Sie können diese trennen oder sich unter Mitglieder selbst hinzufügen.",
       "workspaceInstructionsOptIn": "KI-Anweisungen des Workspace befolgen",
       "readOnly": "Kann lesen"
+    },
+    "settings": {
+      "tabSending": "Senden",
+      "tabReview": "Prüfung",
+      "tabAccess": "Zugriff und KI",
+      "tabAdvanced": "Erweitert",
+      "sendingTitle": "Absenderidentität",
+      "saveReview": "Prüfeinstellung speichern",
+      "reviewSaved": "Prüfeinstellung gespeichert",
+      "saving": "Wird gespeichert…",
+      "cancel": "Abbrechen",
+      "unsaved": "Noch nicht gespeichert",
+      "aiTitle": "KI-Assistent",
+      "compatTitle": "So funktioniert {provider} mit MCPEmails",
+      "short": {
+        "sendAs": "Weitere Adressen, von denen Sie senden. Jede bestätigen Sie mit einem Code.",
+        "imported": "Aus Gmail importiert.",
+        "embedImages": "Zeigt Ihr Logo auch in Apps, die Bilder blockieren.",
+        "guarantee": "Mit Freigabe wird nichts gesendet, bis ein angemeldeter Inhaber oder Admin zustimmt.",
+        "company": "Mit dem Arbeitsbereich geteilt. Zugriff auf der Seite Mitglieder festlegen.",
+        "draftCard": "Entwürfe als bearbeitbare Karte im KI-Chat zeigen.",
+        "instructions": "Jede KI-App, die dieses Postfach nutzt, sieht diese.",
+        "folders": "Automatisch erkannt. Nur ändern, wenn einer falsch ist.",
+        "connection": "Was MCPEmails mit dieser Adresse tun darf.",
+        "mode": {
+          "off": "Sendet ohne Rückfrage.",
+          "chat": "Zeigt Ihnen die E-Mail im Chat und wartet auf Ihr Ja.",
+          "inline": "Wartet auf Freigabe auf mcpemails.com. Eine Karte im Chat zeigt die E-Mail.",
+          "dashboard": "Wartet auf Freigabe auf mcpemails.com. Keine Karte im Chat."
+        }
+      },
+      "compatSupported": "Unterstützt",
+      "compat": {
+        "gmail": {
+          "1": "Nutzt Labels statt Ordner.",
+          "2": "Verschieben fügt ein Label hinzu und entfernt Posteingang.",
+          "3": "Die Suche umfasst die ganze Nachricht."
+        },
+        "outlook": {
+          "1": "Nutzt Ordner, keine Labels.",
+          "2": "Textsuche lässt sich nicht mit den Filtern ungelesen, Anhang, markiert oder Datum kombinieren.",
+          "3": "Die Suche folgt den Regeln von Microsoft."
+        },
+        "imap": {
+          "1": "Mailserver können sich leicht unterscheiden.",
+          "2": "Keine Suche nur nach Anhängen.",
+          "3": "Manche Server verschieben per Kopieren und Löschen."
+        }
+      }
     }
   },
   "apiKeys": {

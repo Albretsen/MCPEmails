@@ -460,6 +460,55 @@
       "othersNote": "Delt med utvalgte personer. Du kan koble dem fra, eller legge deg selv til under Medlemmer.",
       "workspaceInstructionsOptIn": "Følg KI-instruksjonene for arbeidsområdet",
       "readOnly": "Kan lese"
+    },
+    "settings": {
+      "tabSending": "Sending",
+      "tabReview": "Gjennomgang",
+      "tabAccess": "Tilgang og KI",
+      "tabAdvanced": "Avansert",
+      "sendingTitle": "Avsenderidentitet",
+      "saveReview": "Lagre gjennomgangsvalg",
+      "reviewSaved": "Gjennomgangsvalget er lagret",
+      "saving": "Lagrer…",
+      "cancel": "Avbryt",
+      "unsaved": "Ikke lagret ennå",
+      "aiTitle": "KI-assistent",
+      "compatTitle": "Slik fungerer {provider} med MCPEmails",
+      "short": {
+        "sendAs": "Andre adresser du sender fra. Hver får en kode for å bekrefte den.",
+        "imported": "Importert fra Gmail.",
+        "embedImages": "Viser logoen i apper som blokkerer bilder.",
+        "guarantee": "Med godkjenning på blir ingenting sendt før en eier eller administrator godkjenner det mens de er logget inn.",
+        "company": "Delt med arbeidsområdet. Styr tilgang på Medlemmer-siden.",
+        "draftCard": "Vis utkast som et redigerbart kort i KI-chatten.",
+        "instructions": "Alle KI-apper som bruker denne innboksen, ser disse.",
+        "folders": "Finnes automatisk. Endre bare hvis en er feil.",
+        "connection": "Hva MCPEmails kan gjøre med denne adressen.",
+        "mode": {
+          "off": "Sender uten å spørre.",
+          "chat": "Viser e-posten i chatten og venter på ditt ja.",
+          "inline": "Venter på godkjenning på mcpemails.com. Et kort i chatten viser e-posten.",
+          "dashboard": "Venter på godkjenning på mcpemails.com. Ikke noe kort i chatten."
+        }
+      },
+      "compatSupported": "Støttet",
+      "compat": {
+        "gmail": {
+          "1": "Bruker etiketter i stedet for mapper.",
+          "2": "Flytting legger til en etikett og fjerner Innboks.",
+          "3": "Søk dekker hele meldingen."
+        },
+        "outlook": {
+          "1": "Bruker mapper, ikke etiketter.",
+          "2": "Tekstsøk kan ikke kombineres med filtrene for ulest, vedlegg, flagget eller dato.",
+          "3": "Søk følger Microsofts regler."
+        },
+        "imap": {
+          "1": "E-postservere kan variere litt.",
+          "2": "Ingen søk på bare vedlegg.",
+          "3": "Noen servere flytter e-post ved å kopiere og slette."
+        }
+      }
     }
   },
   "apiKeys": {

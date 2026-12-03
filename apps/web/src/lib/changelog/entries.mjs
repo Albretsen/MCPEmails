@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-03',
+    kind: 'improved',
+    title: 'A clearer place for each inbox\'s settings',
+    body:
+      "Inbox details now open in a side panel with tabs for Sending, Review, Access and Advanced, so every setting is editable straight away and nothing waits to load. It works the same on phones.",
+  },
+  {
+    date: '2026-12-03',
     kind: 'added',
     title: 'Sign in with Zoho',
     body:
