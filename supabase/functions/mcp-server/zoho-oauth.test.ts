@@ -3,8 +3,10 @@ import { ImapClient } from "./imap-client.ts";
 import { saslXoauth2Token, xoauth2AccessToken, xoauth2Credential } from "./imap-xoauth2.ts";
 import {
   addressesOf,
+  baseSubject,
   classifyZohoTokenResponse,
   isZohoOAuthInbox,
+  normalizeMsgId,
   pickZohoAccountId,
   ZOHO_DATA_CENTERS,
   zohoAccessToken,
@@ -327,4 +329,165 @@ Deno.test("zohoRestSend maps a 401 to the reconnect sentinel", async () => {
     Error,
     "imap_auth_failed",
   );
+});
+
+// -- Replies and the real Message-ID ---------------------------------------------
+
+const REPLY_MIME = [
+  "From: Me <me@example.com>",
+  "To: Ann <ann@example.org>",
+  'Subject: Re: "Plan" for Q1',
+  "Message-ID: <ours-1@mcpemails.com>",
+  "In-Reply-To: <orig-1@example.org>",
+  "References: <older@example.org> <orig-1@example.org>",
+  "MIME-Version: 1.0",
+  "Content-Type: text/plain; charset=utf-8",
+  "",
+  "Sounds good.",
+  "",
+].join("\r\n");
+
+const ZOHO_SENT_ID = "<1a23b416b1a.cc7cd152114230.2601663989927506696@example.com>";
+
+/** A Zoho stub: one account, search hits, per-message headers, and a send answer. */
+function zohoStub(opts: {
+  hits?: { messageId: string; folderId: string }[];
+  headers?: Record<string, string>;
+  replyStatus?: number;
+  sendAnswer?: Record<string, unknown>;
+  folders?: Record<string, unknown>[];
+}) {
+  const calls: { url: string; init: RequestInit }[] = [];
+  const fetchImpl = ((url: string, init: RequestInit = {}) => {
+    calls.push({ url, init });
+    const answer = opts.sendAnswer ?? { messageId: "555", mailId: ZOHO_SENT_ID };
+    if (url.endsWith("/api/accounts")) {
+      return Promise.resolve(Response.json({ data: [{ accountId: "77", primaryEmailAddress: "me@example.com" }] }));
+    }
+    if (url.includes("/attachments?")) {
+      return Promise.resolve(Response.json({ data: { storeName: "s", attachmentPath: "p", attachmentName: "a.txt" } }));
+    }
+    if (url.includes("/messages/search?")) {
+      return Promise.resolve(Response.json({ data: opts.hits ?? [] }));
+    }
+    const header = url.match(/\/folders\/([^/]+)\/messages\/([^/]+)\/header\?raw=false$/);
+    if (header) {
+      const id = opts.headers?.[header[2]];
+      if (!id) return Promise.resolve(new Response("{}", { status: 404 }));
+      return Promise.resolve(
+        Response.json({ data: { headerContent: { "Message-Id": [id], Subject: ["x"] }, messageId: header[2] } }),
+      );
+    }
+    if (url.endsWith("/api/accounts/77/folders")) {
+      return Promise.resolve(Response.json({ data: opts.folders ?? [] }));
+    }
+    if (/\/messages\/\d+$/.test(url)) {
+      const status = opts.replyStatus ?? 200;
+      return Promise.resolve(
+        status === 200
+          ? Response.json({ status: { code: 200 }, data: answer })
+          : Response.json({ status: { code: status, description: "Invalid message" } }, { status }),
+      );
+    }
+    if (url.endsWith("/api/accounts/77/messages")) {
+      return Promise.resolve(Response.json({ status: { code: 200 }, data: answer }));
+    }
+    return Promise.resolve(new Response("{}", { status: 500 }));
+  }) as unknown as typeof fetch;
+  return { calls, fetchImpl };
+}
+
+Deno.test("the outgoing fields carry the MIME's In-Reply-To; subjects lose their reply prefixes", () => {
+  assertEquals(zohoOutgoingFromMime(REPLY_MIME, ["ann@example.org"]).inReplyTo, "<orig-1@example.org>");
+  assertEquals(zohoOutgoingFromMime(MIME, ["ann@example.org"]).inReplyTo, null);
+  assertEquals(baseSubject("Re: AW: Fwd: Plan"), "Plan");
+  assertEquals(baseSubject("RE[2]: Plan: phase 1"), "Plan: phase 1");
+  assertEquals(normalizeMsgId("abc@x.io"), "<abc@x.io>");
+  assertEquals(normalizeMsgId(" <abc@x.io> "), "<abc@x.io>");
+  assertEquals(normalizeMsgId("no id"), null);
+  assertEquals(normalizeMsgId(42), null);
+});
+
+Deno.test("a reply finds Zoho's id of the original by Message-ID and goes to the reply endpoint", async () => {
+  const { calls, fetchImpl } = zohoStub({
+    hits: [{ messageId: "901", folderId: "10" }, { messageId: "902", folderId: "11" }],
+    headers: { "901": "<other@example.org>", "902": "<ORIG-1@example.org>" },
+  });
+  const out = await zohoRestSend(row({ id: "reply-1" }), "tok", REPLY_MIME, ["ann@example.org"], {
+    fetchImpl,
+    now: () => 1_700_000_000_000,
+  });
+  assertEquals(out, { messageId: ZOHO_SENT_ID, zohoMessageId: "555", inReplyTo: "<orig-1@example.org>", threaded: true });
+  const search = new URL(calls[1].url);
+  assertEquals(search.pathname, "/api/accounts/77/messages/search");
+  assertEquals(search.searchParams.get("searchKey"), 'subject:"Plan for Q1"');
+  assertEquals(search.searchParams.get("receivedTime"), "1700000060000");
+  assertEquals(calls.map((c) => c.url).slice(2), [
+    "https://mail.zoho.eu/api/accounts/77/folders/10/messages/901/header?raw=false",
+    "https://mail.zoho.eu/api/accounts/77/folders/11/messages/902/header?raw=false",
+    "https://mail.zoho.eu/api/accounts/77/messages/902",
+  ]);
+  const payload = JSON.parse(String(calls[4].init.body));
+  assertEquals(payload.action, "reply");
+  assertEquals(payload.toAddress, "ann@example.org");
+  assertEquals(payload.subject, 'Re: "Plan" for Q1');
+});
+
+Deno.test("a reply whose original Zoho cannot find goes out as a plain send, marked unthreaded", async () => {
+  const events: string[] = [];
+  const { calls, fetchImpl } = zohoStub({ hits: [{ messageId: "901", folderId: "10" }], headers: { "901": "<other@x>" } });
+  const out = await zohoRestSend(row({ id: "reply-2" }), "tok", REPLY_MIME, ["ann@example.org"], {
+    fetchImpl,
+    log: (e) => events.push(e),
+  });
+  assertEquals(out.threaded, false);
+  assertEquals(out.messageId, ZOHO_SENT_ID);
+  assertEquals(calls.at(-1)!.url, "https://mail.zoho.eu/api/accounts/77/messages");
+  assertEquals(JSON.parse(String(calls.at(-1)!.init.body)).action, undefined);
+  assertEquals(events, ["zoho_reply_original_not_found"]);
+});
+
+Deno.test("a 4xx from the reply endpoint falls back to a plain send; a 5xx does not send twice", async () => {
+  const found = { hits: [{ messageId: "902", folderId: "11" }], headers: { "902": "<orig-1@example.org>" } };
+  const refused = zohoStub({ ...found, replyStatus: 400 });
+  const out = await zohoRestSend(row({ id: "reply-3" }), "tok", REPLY_MIME, ["ann@example.org"], {
+    fetchImpl: refused.fetchImpl,
+  });
+  assertEquals(out.threaded, false);
+  assertEquals(refused.calls.slice(-2).map((c) => c.url), [
+    "https://mail.zoho.eu/api/accounts/77/messages/902",
+    "https://mail.zoho.eu/api/accounts/77/messages",
+  ]);
+
+  const broken = zohoStub({ ...found, replyStatus: 502 });
+  await assertRejects(
+    () => zohoRestSend(row({ id: "reply-4" }), "tok", REPLY_MIME, ["ann@example.org"], { fetchImpl: broken.fetchImpl }),
+    Error,
+    "Zoho Mail refused the reply",
+  );
+  assert(!broken.calls.some((c) => c.url.endsWith("/api/accounts/77/messages")), "no second, plain send");
+});
+
+Deno.test("a new message is a plain send and returns the Message-ID Zoho stamped", async () => {
+  const { calls, fetchImpl } = zohoStub({ sendAnswer: { messageId: 555, mailId: ZOHO_SENT_ID.slice(1, -1) } });
+  const out = await zohoRestSend(row({ id: "send-3" }), "tok", MIME, ["ann@example.org"], { fetchImpl });
+  assertEquals(out, { messageId: ZOHO_SENT_ID, zohoMessageId: "555", inReplyTo: null, threaded: null });
+  assert(!calls.some((c) => c.url.includes("/search?")), "no original lookup for a new message");
+});
+
+Deno.test("without mailId in the answer, the Message-ID is read from the Sent copy's headers", async () => {
+  const { calls, fetchImpl } = zohoStub({
+    sendAnswer: { messageId: "555" },
+    folders: [{ folderId: "1", folderType: "Inbox" }, { folderId: "2", folderType: "Sent" }],
+    headers: { "555": ZOHO_SENT_ID },
+  });
+  const out = await zohoRestSend(row({ id: "send-4" }), "tok", MIME, ["ann@example.org"], { fetchImpl });
+  assertEquals(out.messageId, ZOHO_SENT_ID);
+  assertEquals(calls.at(-1)!.url, "https://mail.zoho.eu/api/accounts/77/folders/2/messages/555/header?raw=false");
+
+  const blind = zohoStub({ sendAnswer: {} });
+  const unknown = await zohoRestSend(row({ id: "send-5" }), "tok", MIME, ["ann@example.org"], {
+    fetchImpl: blind.fetchImpl,
+  });
+  assertEquals(unknown.messageId, null);
 });

@@ -15,7 +15,9 @@
  *    "501 5.5.4 Could not do Unknown Authentication" (probed 2026-12-02). The
  *    message this server already built is therefore handed to the Zoho Mail
  *    REST API (POST /api/accounts/{accountId}/messages), which also files the
- *    Sent copy itself.
+ *    Sent copy itself. A reply goes to the reply endpoint instead (see
+ *    zohoRestSend), and the Message-ID Zoho stamps is read back, because Zoho
+ *    replaces the one in the MIME this server built.
  *  - The data center is never stored separately: it is read back from the
  *    stored IMAP host, which the web callback chose from the data center Zoho
  *    named. Every endpoint (token refresh, REST) comes from that one table.
@@ -291,6 +293,37 @@ export interface ZohoOutgoing {
   content: string;
   mailFormat: "html" | "plaintext";
   attachments: { filename: string; mimeType: string; content: Uint8Array; contentId?: string }[];
+  /** The Message-ID (with angle brackets) the MIME's In-Reply-To names, or null for a new message. */
+  inReplyTo: string | null;
+}
+
+/** The first `<msg-id>` in a header, or null. */
+export function firstMsgId(header: string | null | undefined): string | null {
+  const m = (header ?? "").match(/<[^<>\s]+>/);
+  return m ? m[0] : null;
+}
+
+/** A Message-ID in `<...>` form, from either `<a@b>` or a bare `a@b`; null for anything else. */
+export function normalizeMsgId(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const bracketed = firstMsgId(value);
+  if (bracketed) return bracketed;
+  const bare = value.trim();
+  return /^[^<>\s@]+@[^<>\s@]+$/.test(bare) ? `<${bare}>` : null;
+}
+
+function sameMsgId(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+/** A subject without its reply / forward prefixes ("Re: Fwd: AW: x" → "x"). */
+export function baseSubject(subject: string): string {
+  let s = subject.trim();
+  for (;;) {
+    const next = s.replace(/^(re|fwd?|aw|sv|vs|wg|tr|antw)\s*(\[\d+\])?\s*:\s*/i, "").trim();
+    if (next === s) return s;
+    s = next;
+  }
 }
 
 /** Bare addresses from an address header ("A <a@x>, b@y" → ["a@x", "b@y"]). */
@@ -315,8 +348,10 @@ function byteString(mime: string | Uint8Array): string {
 /**
  * Turn the RFC 822 message this server built back into REST fields. Bcc is not
  * a header, so it is whatever is left of the envelope recipients after To and
- * Cc. Threading headers (In-Reply-To, References) cannot be passed: the REST
- * API has no field for them (https://www.zoho.com/mail/help/api/post-send-an-email.html).
+ * Cc. The plain REST send has no field for threading headers
+ * (https://www.zoho.com/mail/help/api/post-send-an-email.html), so the
+ * In-Reply-To is returned on its own: zohoRestSend uses it to pick Zoho's
+ * reply endpoint, which threads the reply itself.
  */
 export function zohoOutgoingFromMime(mime: string | Uint8Array, recipients: readonly string[]): ZohoOutgoing {
   const parsed = parseEmail(byteString(mime));
@@ -337,11 +372,171 @@ export function zohoOutgoingFromMime(mime: string | Uint8Array, recipients: read
       content: a.content,
       ...(a.contentId ? { contentId: a.contentId } : {}),
     })),
+    inReplyTo: firstMsgId(getHeader(parsed.headers, "in-reply-to")),
   };
 }
 
 export interface ZohoSendDeps {
   fetchImpl?: typeof fetch;
+  log?: (event: string, detail: Record<string, unknown>) => void;
+  now?: () => number;
+}
+
+/** What a Zoho REST send did. */
+export interface ZohoSendOutcome {
+  /**
+   * The Message-ID Zoho stamped on the sent message, `<...>`. Zoho replaces the
+   * one in the MIME this server built, so this is the only id that names the
+   * real message. Null when Zoho did not say and the read-back failed.
+   */
+  messageId: string | null;
+  /** Zoho's internal id of the sent message, when the send answered one. */
+  zohoMessageId: string | null;
+  /** The Message-ID the outgoing MIME replied to (its In-Reply-To), or null. */
+  inReplyTo: string | null;
+  /**
+   * null for a message that is not a reply. true when it went through Zoho's
+   * reply endpoint, which threads it onto the original. false when the
+   * original could not be found in Zoho (or the endpoint refused it), so it
+   * went out as a plain send with no threading headers.
+   */
+  threaded: boolean | null;
+}
+
+/** Disclosed on the tool result when a Zoho reply could not be threaded. */
+export const ZOHO_REPLY_NOT_THREADED_NOTE =
+  "The reply was sent, but not threaded: Zoho Mail's API could not find the original message, " +
+  "so the reply went out as a new conversation without In-Reply-To or References headers. " +
+  "Do not resend it; the recipients have it.";
+
+/** How many search hits have their headers read when looking for the original. */
+const ORIGINAL_LOOKUP_CANDIDATES = 10;
+
+type ZohoFetch = (url: string, init?: RequestInit) => Promise<Response>;
+
+/** The Message-Id header out of Zoho's `header?raw=false` answer, case-insensitively. */
+function messageIdFromHeaderContent(headerContent: unknown): string | null {
+  if (typeof headerContent === "string") {
+    const m = headerContent.match(/^message-id:\s*(.+)$/im);
+    return m ? normalizeMsgId(m[1]) : null;
+  }
+  if (!headerContent || typeof headerContent !== "object") return null;
+  for (const [name, value] of Object.entries(headerContent as Record<string, unknown>)) {
+    if (name.toLowerCase() !== "message-id") continue;
+    return normalizeMsgId(Array.isArray(value) ? value[0] : value);
+  }
+  return null;
+}
+
+function idString(v: unknown): string | null {
+  return typeof v === "string" && v ? v : typeof v === "number" ? String(v) : null;
+}
+
+/** The RFC Message-ID of one Zoho message, read from its headers. Null on any failure. */
+async function zohoMessageHeaderId(
+  fetchImpl: ZohoFetch,
+  accountBase: string,
+  auth: Record<string, string>,
+  folderId: string,
+  messageId: string,
+): Promise<string | null> {
+  const resp = await fetchImpl(
+    `${accountBase}/folders/${encodeURIComponent(folderId)}/messages/${encodeURIComponent(messageId)}/header?raw=false`,
+    { headers: { ...auth, Accept: "application/json" } },
+  );
+  if (!resp.ok) {
+    await resp.body?.cancel().catch(() => {});
+    return null;
+  }
+  const body = await zohoJson(resp) as { data?: { headerContent?: unknown } };
+  return messageIdFromHeaderContent(body.data?.headerContent);
+}
+
+/**
+ * Zoho's internal messageId for the message whose RFC Message-ID is `rfcId`.
+ *
+ * Zoho's search has no Message-ID operator
+ * (https://www.zoho.com/mail/help/search-syntax.html), so this searches by the
+ * subject phrase (https://www.zoho.com/mail/help/api/get-search-emails.html)
+ * and reads each hit's headers
+ * (https://www.zoho.com/mail/help/api/get-email-header.html) until one's
+ * Message-Id matches. Never throws: any failure is "not found".
+ */
+export async function findZohoMessageByRfcId(input: {
+  fetchImpl: ZohoFetch;
+  accountBase: string;
+  auth: Record<string, string>;
+  rfcId: string;
+  subject: string;
+  now: number;
+}): Promise<string | null> {
+  const phrase = baseSubject(input.subject).replace(/"/g, " ").replace(/\s+/g, " ").trim();
+  if (!phrase) return null;
+  try {
+    const params = new URLSearchParams({
+      searchKey: `subject:"${phrase}"`,
+      // Zoho's default is "received before two minutes ago", which would miss
+      // an original that arrived a moment before the reply.
+      receivedTime: String(input.now + 60_000),
+      limit: "25",
+    });
+    const resp = await input.fetchImpl(`${input.accountBase}/messages/search?${params}`, {
+      headers: { ...input.auth, Accept: "application/json" },
+    });
+    if (!resp.ok) {
+      await resp.body?.cancel().catch(() => {});
+      return null;
+    }
+    const body = await zohoJson(resp);
+    const hits = Array.isArray(body.data) ? body.data as Record<string, unknown>[] : [];
+    for (const hit of hits.slice(0, ORIGINAL_LOOKUP_CANDIDATES)) {
+      const messageId = idString(hit.messageId);
+      const folderId = idString(hit.folderId);
+      if (!messageId || !folderId) continue;
+      const found = await zohoMessageHeaderId(input.fetchImpl, input.accountBase, input.auth, folderId, messageId);
+      if (found && sameMsgId(found, input.rfcId)) return messageId;
+    }
+  } catch {
+    // Not found: the caller falls back to a plain send.
+  }
+  return null;
+}
+
+/**
+ * The Message-ID Zoho stamped on a message it just sent. The send answer
+ * carries it as `data.mailId` (the sample on
+ * https://www.zoho.com/mail/help/api/getting-started-with-api.html); when it
+ * does not, the sent message's headers are read from the Sent folder
+ * (https://www.zoho.com/mail/help/api/get-all-folder-details.html, folderType
+ * "Sent"). Never throws.
+ */
+async function sentMessageId(
+  fetchImpl: ZohoFetch,
+  accountBase: string,
+  auth: Record<string, string>,
+  data: Record<string, unknown>,
+): Promise<string | null> {
+  const fromAnswer = normalizeMsgId(data.mailId);
+  if (fromAnswer) return fromAnswer;
+  const zohoId = idString(data.messageId);
+  if (!zohoId) return null;
+  try {
+    let folderId = idString(data.folderId);
+    if (!folderId) {
+      const resp = await fetchImpl(`${accountBase}/folders`, { headers: { ...auth, Accept: "application/json" } });
+      if (!resp.ok) {
+        await resp.body?.cancel().catch(() => {});
+        return null;
+      }
+      const body = await zohoJson(resp);
+      const folders = Array.isArray(body.data) ? body.data as Record<string, unknown>[] : [];
+      folderId = idString(folders.find((f) => f.folderType === "Sent")?.folderId);
+    }
+    if (!folderId) return null;
+    return await zohoMessageHeaderId(fetchImpl, accountBase, auth, folderId, zohoId);
+  } catch {
+    return null;
+  }
 }
 
 async function zohoJson(resp: Response): Promise<{ data?: unknown; status?: { code?: number; description?: string } }> {
@@ -354,6 +549,15 @@ async function zohoJson(resp: Response): Promise<{ data?: unknown; status?: { co
 
 /**
  * Send a pre-built message from a Zoho OAuth inbox through the REST API.
+ *
+ * A reply (the MIME has an In-Reply-To) goes to Zoho's reply endpoint, POST
+ * /api/accounts/{accountId}/messages/{messageId} with action "reply"
+ * (https://www.zoho.com/mail/help/api/post-reply-to-an-email.html), which
+ * takes Zoho's own id of the original and threads the reply onto it; the plain
+ * send has no field for In-Reply-To or References. When the original cannot be
+ * found in Zoho, or the reply endpoint refuses with a 4xx (nothing sent), the
+ * message goes out as a plain send and the outcome says `threaded: false`.
+ *
  * Throws "imap_auth_failed" on 401 (the token is not accepted: reconnect),
  * {@link ZohoSendError} on any other refusal.
  */
@@ -363,8 +567,8 @@ export async function zohoRestSend(
   mime: string | Uint8Array,
   recipients: readonly string[],
   deps: ZohoSendDeps = {},
-): Promise<void> {
-  const fetchImpl = deps.fetchImpl ?? fetch;
+): Promise<ZohoSendOutcome> {
+  const fetchImpl: ZohoFetch = deps.fetchImpl ?? fetch;
   const dataCenter = zohoDataCenterForImapHost(row.imap_host);
   if (!dataCenter) throw new Error("imap_auth_failed");
   const auth = { Authorization: `Zoho-oauthtoken ${accessToken}` };
@@ -386,7 +590,8 @@ export async function zohoRestSend(
     if (!accountId) throw new ZohoSendError("Zoho Mail returned no mail account for this sign-in.", 404);
     accountIdCache.set(row.id, accountId);
   }
-  const base = `${dataCenter.mailApi}/api/accounts/${encodeURIComponent(accountId)}/messages`;
+  const accountBase = `${dataCenter.mailApi}/api/accounts/${encodeURIComponent(accountId)}`;
+  const base = `${accountBase}/messages`;
 
   const outgoing = zohoOutgoingFromMime(mime, recipients);
   let content = outgoing.content;
@@ -427,10 +632,52 @@ export async function zohoRestSend(
   if (outgoing.bcc) payload.bccAddress = outgoing.bcc;
   if (attachments.length) payload.attachments = attachments;
 
-  const resp = await fetchImpl(base, {
-    method: "POST",
-    headers: { ...auth, "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (!resp.ok) await refuse(resp, "the message");
+  const post = (url: string, body: Record<string, unknown>) =>
+    fetchImpl(url, {
+      method: "POST",
+      headers: { ...auth, "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(body),
+    });
+
+  // A reply: find Zoho's id of the original, then use the reply endpoint.
+  let threaded: boolean | null = null;
+  let resp: Response | null = null;
+  if (outgoing.inReplyTo) {
+    threaded = false;
+    const originalId = await findZohoMessageByRfcId({
+      fetchImpl,
+      accountBase,
+      auth,
+      rfcId: outgoing.inReplyTo,
+      subject: outgoing.subject,
+      now: (deps.now ?? Date.now)(),
+    });
+    if (originalId) {
+      const replyResp = await post(`${base}/${encodeURIComponent(originalId)}`, { ...payload, action: "reply" });
+      if (replyResp.ok) {
+        resp = replyResp;
+        threaded = true;
+      } else if (replyResp.status === 401 || replyResp.status >= 500) {
+        // 401: reconnect. 5xx: the reply may have gone out, and a second,
+        // plain send could duplicate it.
+        await refuse(replyResp, "the reply");
+      } else {
+        // A 4xx refusal sent nothing: fall back to a plain send.
+        const detail = (await zohoJson(replyResp)).status?.description ?? `HTTP ${replyResp.status}`;
+        deps.log?.("zoho_reply_endpoint_refused", { inbox_id: row.id, status: replyResp.status, detail });
+      }
+    } else {
+      deps.log?.("zoho_reply_original_not_found", { inbox_id: row.id });
+    }
+  }
+  if (!resp) {
+    resp = await post(base, payload);
+    if (!resp.ok) await refuse(resp, "the message");
+  }
+
+  const answer = await zohoJson(resp);
+  const data = ((Array.isArray(answer.data) ? answer.data[0] : answer.data) ?? {}) as Record<string, unknown>;
+  const messageId = await sentMessageId(fetchImpl, accountBase, auth, data);
+  if (!messageId) deps.log?.("zoho_sent_message_id_unknown", { inbox_id: row.id });
+  return { messageId, zohoMessageId: idString(data.messageId), inReplyTo: outgoing.inReplyTo, threaded };
 }

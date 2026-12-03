@@ -751,7 +751,13 @@ import {
 } from "./subscription-cleanup.ts";
 import { decryptStoredToken, encryptForStorage } from "./storage-crypto.ts";
 import { xoauth2Credential } from "./imap-xoauth2.ts";
-import { isZohoOAuthInbox, ZohoSendError, zohoAccessToken, zohoRestSend } from "./zoho-oauth.ts";
+import {
+  isZohoOAuthInbox,
+  ZOHO_REPLY_NOT_THREADED_NOTE,
+  ZohoSendError,
+  zohoAccessToken,
+  zohoRestSend,
+} from "./zoho-oauth.ts";
 import { sealApprovalSummary } from "./approval-summary.ts";
 import { isReadOnlyScopeSet, runWithImapReadOnly } from "./imap-read-only.ts";
 import { ImapCallTimings, imapClockMs, imapTimingStore } from "./imap-timing.ts";
@@ -14809,6 +14815,21 @@ async function searchImapMessages(
 // Generic IMAP provider — email_send / email_reply (SMTP)
 // ---------------------------------------------------------------------------
 
+/** What an IMAP-row send did, beyond succeeding. */
+interface ImapSendOutcome {
+  /**
+   * The Message-ID the provider put on the sent message, `<...>`, when it
+   * replaced the one in the MIME (Zoho's REST API does). null means the MIME's
+   * own Message-ID is the real one, or (Zoho) it could not be read back.
+   */
+  providerMessageId: string | null;
+  /**
+   * null when the MIME's own headers decide threading (SMTP, or not a reply).
+   * false when a Zoho reply went out unthreaded (see zoho-oauth.ts).
+   */
+  threaded: boolean | null;
+}
+
 /**
  * Submit a pre-built RFC 822 message via the inbox's SMTP server using the
  * stored app password. Implicit TLS on 465; STARTTLS is inferred for port 587.
@@ -14818,22 +14839,28 @@ async function imapSmtpSend(
   inbox: InboxRow,
   mimeMessage: string | Uint8Array,
   recipients: string[],
-): Promise<void> {
+): Promise<ImapSendOutcome> {
   if (!smtpConfigured(inbox)) {
     throw new Error("imap_auth_failed");
   }
   // Zoho's SMTP servers offer no XOAUTH2, so a Zoho OAuth inbox sends through
   // the Zoho Mail REST API instead (zoho-oauth.ts), which files the Sent copy
-  // itself (appendToSentFolder skips these rows).
+  // itself (appendToSentFolder skips these rows). Zoho stamps its own
+  // Message-ID, and threads a reply only through its reply endpoint, so both
+  // come back on the outcome.
   if (isZohoOAuthInbox(inbox)) {
     const accessToken = await withFreshZohoToken(inbox);
+    let outcome;
     try {
-      await zohoRestSend(inbox, accessToken, mimeMessage, recipients);
+      outcome = await zohoRestSend(inbox, accessToken, mimeMessage, recipients, {
+        log: (event, detail) => console.warn(`[mcp-server] ${event}`, detail),
+      });
     } catch (err) {
       if (err instanceof ZohoSendError) throw new Error(err.message);
       throw err;
     }
-    return;
+    if (outcome.threaded === false) noteForResult(ZOHO_REPLY_NOT_THREADED_NOTE);
+    return { providerMessageId: outcome.messageId, threaded: outcome.threaded };
   }
   const password = await imapLoginSecret(inbox);
   const security = inbox.smtp_security ?? (inbox.smtp_port === 587 ? "starttls" : "tls");
@@ -14852,6 +14879,8 @@ async function imapSmtpSend(
     if (err instanceof SmtpAuthError) throw new Error("imap_auth_failed");
     throw err;
   }
+  // SMTP sends the MIME as built: its Message-ID and threading headers stand.
+  return { providerMessageId: null, threaded: null };
 }
 
 /**
@@ -14954,10 +14983,10 @@ async function sendImapMessage(
         .filter(Boolean),
     };
   });
-  await imapSmtpSend(inbox, mime, recipients);
+  const sent = await imapSmtpSend(inbox, mime, recipients);
   await appendToSentFolder(inbox, mime);
 
-  const fullId = `<${messageId}@mcpemails.com>`;
+  const fullId = sent.providerMessageId ?? `<${messageId}@mcpemails.com>`;
   return {
     message_id: fullId,
     thread_id: fullId,
@@ -15087,16 +15116,19 @@ async function replyImapMessage(
     });
 
   // Bcc travels in the SMTP envelope only; the header was never written.
-  await imapSmtpSend(
+  const sent = await imapSmtpSend(
     inbox,
     mime,
     replyEnvelope(recipients.map((a) => a.email), params.cc, params.bcc),
   );
   await appendToSentFolder(inbox, mime);
 
+  const sentId = sent.providerMessageId ?? `<${messageId}@mcpemails.com>`;
   return {
-    message_id: `<${messageId}@mcpemails.com>`,
-    thread_id: String(uid),
+    message_id: sentId,
+    // A Zoho reply that could not be threaded started a conversation of its
+    // own (the result also carries ZOHO_REPLY_NOT_THREADED_NOTE).
+    thread_id: sent.threaded === false ? sentId : String(uid),
     sent_at: new Date().toISOString(),
     in_reply_to: origMessageId,
     to: recipients,
@@ -19055,9 +19087,9 @@ async function transmitRawMessage(
       const recipients = [...params.to, ...params.cc, ...params.bcc]
         .map((e) => parseEmailAddress(e).email)
         .filter(Boolean);
-      await imapSmtpSend(inbox, bytes, recipients);
+      const sent = await imapSmtpSend(inbox, bytes, recipients);
       await appendToSentFolder(inbox, bytes);
-      const fullId = `<${messageId}@mcpemails.com>`;
+      const fullId = sent.providerMessageId ?? `<${messageId}@mcpemails.com>`;
       return { message_id: fullId, thread_id: fullId, sent_at: new Date().toISOString() };
     }
     case "gmail": {
@@ -29922,7 +29954,7 @@ async function imapSendDraft(
       return { sentMime, recipients, parsed, folder, uid, password };
     });
 
-  await imapSmtpSend(inbox, sentMime, recipients);
+  const sent = await imapSmtpSend(inbox, sentMime, recipients);
 
   // Step 4: Append to Sent folder (best-effort). Use the BCC-stripped copy so
   // the Sent record matches what was actually transmitted. Skipped on Gmail
@@ -29969,7 +30001,7 @@ async function imapSendDraft(
   const origMsgId = headerText(getHeader(parsed.headers, "message-id") ?? "");
   return {
     draft_id: draftId,
-    message_id: origMsgId || `<${draftId}@mcpemails.com>`,
+    message_id: sent.providerMessageId ?? (origMsgId || `<${draftId}@mcpemails.com>`),
     sent_at: new Date().toISOString(),
     draft_removed: draftRemoved,
   };
