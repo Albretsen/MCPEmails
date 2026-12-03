@@ -78,6 +78,7 @@ import {
   redactImapAuthText,
   saslPlainToken,
 } from "./imap-auth.ts";
+import { saslXoauth2Token, xoauth2AccessToken } from "./imap-xoauth2.ts";
 import {
   currentImapTimings,
   type ImapCallTimings,
@@ -307,7 +308,10 @@ export interface ImapConnectConfig {
   port: number;
   /** Full email address — the SASL username. */
   email: string;
-  /** Decrypted app password. */
+  /**
+   * Decrypted app password, or an OAuth access token wrapped by
+   * `xoauth2Credential` (imap-xoauth2.ts), which signs in with XOAUTH2.
+   */
   password: string;
   /** Defaults to implicit TLS for backwards compatibility. */
   security?: "tls" | "starttls";
@@ -1109,7 +1113,7 @@ export class ImapClient {
       client.close();
       // Nothing the server says goes into an error unredacted: a server that
       // echoes the rejected command would otherwise hand back the credential.
-      const text = redactImapAuthText(resp.text, [cfg.email, cfg.password, sent]);
+      const text = redactImapAuthText(resp.text, [cfg.email, cfg.password, xoauth2AccessToken(cfg.password), sent]);
       // Some servers report a connection-limit refusal as a NO/BYE on AUTH
       // rather than at the greeting (text like [OVERQUOTA]/[UNAVAILABLE]/
       // "too many connections"). Treat those as retryable; everything else is
@@ -1186,8 +1190,13 @@ export class ImapClient {
   ): Promise<{
     resp: { status: "OK" | "NO" | "BAD"; text: string };
     sent: string;
-    mechanism: ImapPasswordMechanism;
+    mechanism: ImapPasswordMechanism | "XOAUTH2";
   }> {
+    // An OAuth sign-in (Zoho): no mechanism choice, no capability round trip.
+    const accessToken = xoauth2AccessToken(password);
+    if (accessToken !== null) {
+      return { ...(await this.authenticateXoauth2(username, accessToken)), mechanism: "XOAUTH2" };
+    }
     let caps = greeting ? parseImapCapabilities([greeting]) : null;
     if (!caps) {
       const capTag = this.nextTag();
@@ -1205,6 +1214,53 @@ export class ImapClient {
       return { ...(await this.authenticatePassword("LOGIN", username, password)), mechanism: "LOGIN" };
     }
     return { ...first, mechanism };
+  }
+
+  /**
+   * SASL XOAUTH2 with an OAuth access token. The initial response goes inline
+   * (SASL-IR, which Zoho advertises). A server that wants it on its own line
+   * answers a bare "+"; a refused token is answered, per the mechanism, with
+   * "+ <base64 JSON error>", to which the client must send an empty line
+   * before the tagged NO arrives. Only called from connectOnce, before the
+   * session is handed to anyone, so it does not take the command lock.
+   */
+  private async authenticateXoauth2(
+    username: string,
+    accessToken: string,
+  ): Promise<{ resp: { status: "OK" | "NO" | "BAD"; text: string; untagged: string[] }; sent: string }> {
+    this.passwordSent = true;
+    const token = saslXoauth2Token(username, accessToken);
+    const untagged: string[] = [];
+    const tag = this.nextTag();
+    await this.write(`${tag} AUTHENTICATE XOAUTH2 ${token}${CRLF}`);
+    let tokenResent = false;
+    for (let i = 0; i < 100; i++) {
+      const line = await this.readLine();
+      if (line.startsWith(`${tag} `)) {
+        const m = /^\S+\s+(OK|NO|BAD)\s*(.*)$/.exec(line);
+        const status = (m?.[1] as "OK" | "NO" | "BAD") ?? "BAD";
+        const text = serverText(m?.[2] ?? line);
+        // Untagged CAPABILITY lines ride along for capabilitiesAfterAuth.
+        return { resp: { status, text, untagged }, sent: token };
+      }
+      if (line.startsWith("* ")) {
+        untagged.push(line);
+        continue;
+      }
+      if (line.startsWith("+")) {
+        const payload = line.slice(1).trim();
+        if (payload === "" && !tokenResent) {
+          tokenResent = true;
+          await this.write(`${token}${CRLF}`);
+        } else {
+          // The error challenge: answer with an empty response.
+          await this.write(CRLF);
+        }
+        continue;
+      }
+      if (this.eofReached) throw new Error("IMAP connection closed during XOAUTH2");
+    }
+    throw new Error("IMAP server never answered XOAUTH2");
   }
 
   /**

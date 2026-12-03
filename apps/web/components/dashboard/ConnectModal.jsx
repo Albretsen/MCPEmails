@@ -36,6 +36,7 @@ import {
   securityForPort,
   normalizeAppPassword,
 } from '@/lib/email-providers/imap-presets';
+import { ZOHO_DATA_CENTERS } from '@/lib/email-providers/zoho-oauth';
 // The server's port allowlist, imported rather than restated. It lives in its
 // own module because host-guard.ts, where the policy is enforced, depends on
 // node:dns and cannot be pulled into a client bundle.
@@ -596,6 +597,7 @@ const FOCUSABLE_SELECTOR =
 const OAUTH_ROUTES = {
   gmail: '/auth/gmail',
   outlook: '/auth/outlook',
+  zoho: '/auth/zoho',
 };
 
 /**
@@ -653,6 +655,10 @@ export function ConnectModal({
   // lifetime slots left (src/lib/oauth/gmail-oauth-gate.ts, decided by the
   // dashboard page). /auth/gmail enforces the same rule server-side.
   gmailOauthAllowed = false,
+  // Whether "Sign in with Zoho" is offered on the Zoho card: only once the
+  // Zoho OAuth client is configured (zohoOAuthConfigured, decided by the
+  // dashboard page). /auth/zoho answers 404 on the same check.
+  zohoOauthAllowed = false,
   onAdminConsentLink = null,
   preselect = null,
   // Which control opened this modal: one name from the closed list in
@@ -765,6 +771,9 @@ export function ConnectModal({
    */
   const reconnectZoho = isReconnect ? zohoSettingsFromHost(reconnect?.imapHost) : null;
   const [zohoRegion, setZohoRegion] = useState(reconnectZoho?.region ?? restoredSnapshot?.zohoRegion ?? DEFAULT_ZOHO_REGION);
+  // Where "Sign in with Zoho" starts: '' lets /auth/zoho guess from the
+  // country, a location code ('eu', 'in', ...) starts at that data center.
+  const [zohoOauthDc, setZohoOauthDc] = useState('');
   const [zohoAccountType, setZohoAccountType] = useState(
     reconnectZoho?.accountType ?? restoredSnapshot?.zohoAccountType ?? DEFAULT_ZOHO_ACCOUNT_TYPE
   );
@@ -1579,6 +1588,12 @@ export function ConnectModal({
     // OAuth paths (Outlook, Fastmail OAuth) navigate to the server-side
     // initiation route. The page reloads after the provider redirects back.
     window.location.href = OAUTH_ROUTES[provider];
+  };
+
+  /** Zoho sign-in: OAuth over IMAP, no app password (lib/email-providers/zoho-oauth.ts). */
+  const handleZohoOauth = () => {
+    recordProviderSelected('zoho');
+    window.location.href = zohoOauthDc ? `${OAUTH_ROUTES.zoho}?dc=${encodeURIComponent(zohoOauthDc)}` : OAUTH_ROUTES.zoho;
   };
 
   /** The secondary Gmail route: Google sign-in, unchanged, one click down. */
@@ -3147,6 +3162,40 @@ export function ConnectModal({
                       </Btn>
                     </div>
                   )}
+                </div>
+              )}
+
+              {/* Zoho: sign in with Zoho instead of an app password, once the
+                  Zoho OAuth client is configured. It still needs IMAP on the
+                  Zoho side, which Zoho Mail Free does not have, so the one
+                  line under the button says so. The app password path below
+                  stays as it was. */}
+              {provider === 'zoho' && zohoOauthAllowed && (
+                <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--border-1)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {/* Zoho's sign-in page must be the one of the person's own
+                      data center (an EU account could not use "Sign in with
+                      Google" on accounts.zoho.com). Automatic guesses from the
+                      country; the domains are what people see in Zoho's URL. */}
+                  <div className="field" style={{ margin: 0 }}>
+                    <label htmlFor="cm-zoho-oauth-dc">{tr('connect.zohoOauthRegionLabel')}</label>
+                    <select
+                      id="cm-zoho-oauth-dc"
+                      className="input"
+                      value={zohoOauthDc}
+                      onChange={e => setZohoOauthDc(e.target.value)}
+                    >
+                      <option value="">{tr('connect.zohoOauthRegionAuto')}</option>
+                      {ZOHO_DATA_CENTERS.map(d => (
+                        <option key={d.location} value={d.location}>{d.accounts.replace('https://accounts.', '')}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <Btn variant="secondary" onClick={handleZohoOauth}>
+                    {tr('connect.connectWithZoho')}
+                  </Btn>
+                  <p style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 12, lineHeight: 1.5, color: 'var(--fg-3)' }}>
+                    {tr('connect.zohoOauthNote')}
+                  </p>
                 </div>
               )}
 

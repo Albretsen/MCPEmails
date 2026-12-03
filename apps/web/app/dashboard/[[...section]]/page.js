@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { decideProFeatureAccess, isProFeaturePlan, PRO_FEATURES_PUBLIC_SWITCH } from '@/lib/plans/pro-features';
 import { decideGmailOAuthAccess, loadGmailOAuthCapState } from '@/lib/oauth/gmail-oauth-gate';
+import { zohoOAuthConfigured } from '@/lib/email-providers/zoho-oauth';
 import { ACTIVE_WORKSPACE_COOKIE } from '@/lib/workspace/active';
 import { linkExperimentSubjectForRequest } from '@/lib/experiments/link-request';
 import { stampAcquisitionSegment } from '@/lib/segment/record-segment';
@@ -1305,6 +1306,9 @@ export default async function DashboardPage({ params, searchParams }) {
         // Whether the connect modal offers "Prefer to sign in with Google?"
         // for a new Gmail inbox.
         gmailOAuthAllowed: gmailOAuthAccess.allowed,
+        // "Sign in with Zoho" on the Zoho card: only once ZOHO_CLIENT_ID and
+        // ZOHO_CLIENT_SECRET are set (/auth/zoho 404s on the same check).
+        zohoOAuthAllowed: zohoOAuthConfigured(),
         // Black Week 2026: the offer for the billing page's switch card, or
         // null (see src/lib/stripe/seasonal-switch.ts).
         seasonalSwitch,
