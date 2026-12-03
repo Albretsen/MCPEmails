@@ -2506,7 +2506,8 @@ input.switch:disabled { opacity: 0.55; }
 .inbox-panel-section .review-mode { margin-top: 0; }
 
 /* The whole panel scrolls; the tabs stick. */
-.inbox-panel-scrim { justify-content: flex-end; align-items: stretch; }
+/* padding 0: on phones .scrim pads dialogs into a sheet; the panel goes edge to edge. */
+.inbox-panel-scrim { justify-content: flex-end; align-items: stretch; padding: 0; }
 .inbox-panel {
   width: min(760px, 100vw); height: 100dvh; overflow-y: auto; outline: none;
   background: var(--bg-surface); border-left: 1px solid var(--border-1); box-shadow: var(--shadow-4);
@@ -2515,7 +2516,8 @@ input.switch:disabled { opacity: 0.55; }
 @keyframes inbox-panel-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .inbox-panel { animation: none; } }
 .inbox-panel-head { position: relative; padding: 22px 28px 0; }
-.inbox-panel-head > .inbox-health { padding-right: 32px; }
+/* Room for the close button beside the name, not a gutter down the whole header. */
+.inbox-panel-head .inbox-health-id { padding-right: 36px; }
 .inbox-panel-close {
   position: absolute; top: 18px; right: 18px; padding: 6px; border: 0; background: transparent;
   border-radius: 8px; color: var(--fg-3); cursor: pointer; line-height: 1;
@@ -2550,6 +2552,10 @@ input.switch:disabled { opacity: 0.55; }
 .inbox-summary-row svg { color: var(--fg-3); }
 @media (max-width: 640px) {
   .inbox-panel-head { padding: 18px 18px 0; }
+  .inbox-health-actions { width: 100%; flex-wrap: nowrap; }
+  .inbox-health-actions .btn { flex: 1 1 0; min-width: 0; justify-content: center; }
+  .inbox-health-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inbox-health-facts > div { padding: 8px 10px; }
   .inbox-tabs { margin: 14px -18px 0; padding: 0 18px; }
   .inbox-panel-body { padding: 20px 18px 32px; }
 }
