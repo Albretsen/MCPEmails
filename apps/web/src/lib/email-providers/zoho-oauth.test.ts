@@ -79,8 +79,8 @@ test('the authorize URL asks for offline access, forced consent and the IMAP + s
   assert.equal(url.searchParams.get('prompt'), 'consent');
   assert.equal(url.searchParams.get('response_type'), 'code');
   assert.equal(url.searchParams.get('state'), 's1');
-  assert.equal(url.searchParams.get('scope'), 'ZOHOMAIL.PROTOCOL.IMAP,ZohoMail.messages.CREATE,ZohoMail.accounts.READ');
-  assert.deepEqual([...ZOHO_SCOPES].length, 3);
+  assert.equal(url.searchParams.get('scope'), 'ZOHOMAIL.PROTOCOL.IMAP,ZohoMail.messages.CREATE,ZohoMail.accounts.READ,ZohoMail.messages.READ,ZohoMail.folders.READ');
+  assert.deepEqual([...ZOHO_SCOPES].length, 5);
 });
 
 test('the authorize URL starts at the chosen data center accounts server', () => {
