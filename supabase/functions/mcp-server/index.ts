@@ -375,6 +375,7 @@ import {
   preferredBodyText,
   stripHtmlToText,
 } from "./text-extract.ts";
+import { extractPdfSnippets } from "./pdf-text.ts";
 import { neutralizeList, neutralizeMaybe, neutralizeText } from "./text-safety.ts";
 import { normalizeResponseContentMeta } from "./content-meta.ts";
 import {
@@ -14149,34 +14150,6 @@ function capExtractedText(text: string): { text: string; truncated: boolean } {
   return { text: text.slice(0, EXTRACTION_MAX_CHARS), truncated: true };
 }
 
-function decodePdfLiteral(value: string): string {
-  const escaped: Record<string, string> = { n: "\n", r: "\r", t: "\t", b: "\b", f: "\f" };
-  return value
-    .replace(/\\\\([nrtbf()\\\\])/g, (_all, ch: string) => escaped[ch] ?? ch)
-    .replace(/\\\\([0-7]{1,3})/g, (_all, octal) => String.fromCharCode(parseInt(octal, 8)));
-}
-
-function extractPdfOperators(source: string): string[] {
-  const snippets: string[] = [];
-  const literal = /\(((?:\\\\.|[^\\\\)])*)\)\s*(?:Tj|'|\")/g;
-  for (const match of source.matchAll(literal)) snippets.push(decodePdfLiteral(match[1]));
-  const arrays = /\[([\s\S]*?)\]\s*TJ/g;
-  for (const array of source.matchAll(arrays)) {
-    for (const text of array[1].matchAll(/\(((?:\\\\.|[^\\\\)])*)\)/g)) snippets.push(decodePdfLiteral(text[1]));
-  }
-  return snippets;
-}
-
-async function inflatePdfStream(bytes: Uint8Array): Promise<string | null> {
-  try {
-    const stream = new Blob([bytes as unknown as BlobPart]).stream().pipeThrough(new DecompressionStream("deflate"));
-    const inflated = new Uint8Array(await new Response(stream).arrayBuffer());
-    return new TextDecoder("latin1", { fatal: false }).decode(inflated);
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Local, no-network extraction for the intentionally small beta format set.
  * PDF handling reads only text drawing operators; it does not OCR, execute any
@@ -14204,17 +14177,7 @@ async function extractAttachmentText(
   }
 
   if (lowerMime === "application/pdf" || lowerName.endsWith(".pdf")) {
-    const raw = new TextDecoder("latin1", { fatal: false }).decode(bytes);
-    const snippets = extractPdfOperators(raw);
-    const streamPattern = /\/FlateDecode[\s\S]{0,400}?stream\r?\n/g;
-    for (const match of raw.matchAll(streamPattern)) {
-      const start = (match.index ?? 0) + match[0].length;
-      const end = raw.indexOf("endstream", start);
-      if (end === -1) continue;
-      const compressed = bytes.subarray(start, end).filter((byte) => byte !== 10 && byte !== 13);
-      const inflated = await inflatePdfStream(compressed);
-      if (inflated) snippets.push(...extractPdfOperators(inflated));
-    }
+    const snippets = await extractPdfSnippets(bytes);
     const capped = capExtractedText(snippets.join("\n").replace(/\n{3,}/g, "\n\n").trim());
     if (!capped.text) {
       return { status: "partial", text: "", truncated: false, warnings: ["No selectable PDF text was found. This may be a scanned, protected, or complex PDF; OCR is not enabled."], format: "pdf" };

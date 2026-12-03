@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-03',
+    kind: 'fixed',
+    title: 'Reading text from PDF attachments is faster and finds more text',
+    body:
+      "Extracting text from a large PDF attachment could stall and make other requests in the same moment fail. It now finishes quickly, and it reads the text in compressed PDFs and in lines with special characters, which it used to skip.",
+  },
+  {
+    date: '2026-12-03',
     kind: 'improved',
     title: 'A clearer place for each inbox\'s settings',
     body:
