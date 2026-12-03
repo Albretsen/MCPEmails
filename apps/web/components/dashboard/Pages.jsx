@@ -5048,7 +5048,7 @@ function RevokeDialog({ apiKey, revoking, onConfirm, onCancel }) {
 }
 
 /* ---------------- API Keys ---------------- */
-export function KeysPage({ keys, inboxes = [], mcpUrl, onCreate, onKeyCreated, onRevoke, onUpdate, userRole, currentUserId, members = [] }) {
+export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCreate, onKeyCreated, onRevoke, onUpdate, userRole, currentUserId, members = [] }) {
   const t = useTranslations('dashboard');
   // Edit and Revoke are offered only on keys this person may change: any key
   // for an owner/admin, otherwise only their own. Same rule the two routes
@@ -5268,7 +5268,7 @@ export function KeysPage({ keys, inboxes = [], mcpUrl, onCreate, onKeyCreated, o
       </div>
 
       {/* Webhooks for new mail sit with the keys: both are how your own agents use MCPEmails. */}
-      <WebhooksPanel inboxes={inboxes} planName={planDisplayName} />
+      <WebhooksPanel workspaceId={workspaceId} inboxes={inboxes} planName={planDisplayName} />
 
       {confirmKey && (
         <RevokeDialog
