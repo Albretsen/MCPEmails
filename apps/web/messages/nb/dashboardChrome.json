@@ -112,7 +112,6 @@
     "inboxAlertMany": "{count} innbokser må kobles til på nytt. Innloggingen virker ikke lenger, så AI-appen din kan ikke bruke dem.",
     "inboxAlertReconnect": "Koble til på nytt",
     "inboxAlertOpenInboxes": "Åpne innbokser",
-    "inviteSentNotDelivered": "Invitasjonen til {email} ble opprettet, men e-posten kunne ikke sendes. Bruk Send på nytt på den ventende invitasjonen.",
     "inviteResent": "Invitasjonen ble sendt på nytt til {email}.",
     "inviteResendFailed": "Kunne ikke sende invitasjonen på nytt.",
     "workspaceLeaveFailed": "Kunne ikke forlate arbeidsområdet.",
@@ -122,7 +121,9 @@
     "accessSaved": "Tilgang lagret.",
     "accessSaveFailed": "Kunne ikke lagre tilgangen.",
     "madePersonal": "Postkassen er nå personlig.",
-    "makePersonalFailed": "Kunne ikke gjøre denne postkassen personlig."
+    "makePersonalFailed": "Kunne ikke gjøre denne postkassen personlig.",
+    "inviteNotEmailed": "Invitasjonen til {email} er opprettet, men e-posten ble ikke sendt. Den ventende invitasjonen viser hvorfor og har lenken du kan kopiere.",
+    "inviteLinkFailed": "Kunne ikke lage en invitasjonslenke."
   },
   "sidebar": {
     "planSuffix": "{plan}-abonnement",

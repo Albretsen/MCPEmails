@@ -3,7 +3,8 @@ import crypto from 'node:crypto';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { checkMemberLimit } from '@/lib/plans/check-member-limit';
-import { sendInviteEmail } from '@/lib/email/send-invite';
+import { inviteAcceptUrl, sendInviteEmail } from '@/lib/email/send-invite';
+import { deliveryColumns } from '@/lib/workspace/invite-delivery';
 import { canManageWorkspace, fetchWorkspaceRole } from '@/lib/workspace/roles';
 import { recordWorkspaceAuditEvent } from '@/lib/workspace/audit-events';
 
@@ -283,19 +284,29 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   //     fresh token and tries again, and this response reports honestly whether
   //     the email left the building so the dashboard can flag the invite and
   //     put the Resend action in front of the admin immediately.
-  let emailDelivered = true;
-  try {
-    await sendInviteEmail({
-      to: normalizedEmail,
-      inviterName,
-      workspaceName,
-      role,
-      rawToken,
-      locale: workspace?.acquisition_locale ?? null,
-    });
-  } catch (emailErr) {
-    emailDelivered = false;
-    console.error('[invite] Email send failed:', emailErr);
+  //
+  //     "Left the building" is read from Resend's answer, not from the absence
+  //     of a throw (MCPE-8): off production a recipient outside the allowlist
+  //     is skipped with an accepted-looking answer, which used to read as
+  //     "Invite sent". The outcome is stored on the row so the Members page
+  //     still shows it after a reload, and the accept link goes back to the
+  //     admin so an invite that was not emailed can be shared by hand.
+  const delivery = await sendInviteEmail({
+    to: normalizedEmail,
+    inviterName,
+    workspaceName,
+    role,
+    rawToken,
+    locale: workspace?.acquisition_locale ?? null,
+  });
+
+  const { error: statusError } = await service
+    .from('workspace_invites')
+    .update(deliveryColumns(delivery))
+    .eq('id', invite.id);
+  if (statusError) {
+    // The invite itself is fine; only the stored flag is missing.
+    console.error('[invite] Could not store the email outcome:', statusError.message);
   }
 
   return NextResponse.json(
@@ -305,7 +316,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       role: invite.role,
       expiresAt: invite.expires_at,
       createdAt: invite.created_at,
-      emailDelivered,
+      emailDelivered: delivery.status === 'sent',
+      emailStatus: delivery.status,
+      emailError: delivery.error,
+      inviteUrl: inviteAcceptUrl(rawToken),
     },
     { status: 201 },
   );

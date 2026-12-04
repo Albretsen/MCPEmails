@@ -112,7 +112,6 @@
     "inboxAlertMany": "{count} boîtes doivent être reconnectées. Leur connexion ne fonctionne plus : votre application d'IA ne peut plus les utiliser.",
     "inboxAlertReconnect": "Reconnecter",
     "inboxAlertOpenInboxes": "Ouvrir les boîtes",
-    "inviteSentNotDelivered": "Invitation créée pour {email}, mais l'e-mail n'a pas pu être envoyé. Utilisez Renvoyer sur l'invitation en attente.",
     "inviteResent": "Invitation renvoyée à {email}.",
     "inviteResendFailed": "Impossible de renvoyer l'invitation.",
     "workspaceLeaveFailed": "Impossible de quitter l'espace de travail.",
@@ -122,7 +121,9 @@
     "accessSaved": "Accès enregistré.",
     "accessSaveFailed": "Impossible d'enregistrer l'accès.",
     "madePersonal": "La boîte est maintenant personnelle.",
-    "makePersonalFailed": "Impossible de rendre cette boîte personnelle."
+    "makePersonalFailed": "Impossible de rendre cette boîte personnelle.",
+    "inviteNotEmailed": "Invitation créée pour {email}, mais l'e-mail n'a pas été envoyé. L'invitation en attente indique pourquoi et contient le lien à copier.",
+    "inviteLinkFailed": "Impossible de créer un lien d'invitation."
   },
   "sidebar": {
     "planSuffix": "formule {plan}",

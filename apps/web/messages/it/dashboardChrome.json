@@ -112,7 +112,6 @@
     "inboxAlertMany": "{count} caselle vanno ricollegate. L'accesso ha smesso di funzionare, quindi la tua app AI non può usarle.",
     "inboxAlertReconnect": "Ricollega",
     "inboxAlertOpenInboxes": "Apri Caselle",
-    "inviteSentNotDelivered": "Invito creato per {email}, ma non è stato possibile inviare l'email. Usa Invia di nuovo sull'invito in sospeso.",
     "inviteResent": "Invito inviato di nuovo a {email}.",
     "inviteResendFailed": "Impossibile inviare di nuovo l'invito.",
     "workspaceLeaveFailed": "Impossibile lasciare il workspace.",
@@ -122,7 +121,9 @@
     "accessSaved": "Accesso salvato.",
     "accessSaveFailed": "Impossibile salvare l'accesso.",
     "madePersonal": "La casella ora è personale.",
-    "makePersonalFailed": "Impossibile rendere personale questa casella."
+    "makePersonalFailed": "Impossibile rendere personale questa casella.",
+    "inviteNotEmailed": "Invito creato per {email}, ma l'email non è stata inviata. L'invito in sospeso indica il motivo e contiene il link da copiare.",
+    "inviteLinkFailed": "Impossibile creare un link di invito."
   },
   "sidebar": {
     "planSuffix": "Piano {plan}",

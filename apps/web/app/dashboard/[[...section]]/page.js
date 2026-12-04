@@ -709,7 +709,7 @@ async function fetchPendingInvites(supabase, workspaceId) {
   // @ts-expect-error: Database types need regenerating after workspace_invites migration
   const { data, error } = await supabase
     .from('workspace_invites')
-    .select('id, email, role, expires_at, created_at')
+    .select('id, email, role, expires_at, created_at, email_status, email_error')
     .eq('workspace_id', workspaceId)
     .is('accepted_at', null)
     .gt('expires_at', new Date().toISOString())
@@ -724,6 +724,9 @@ async function fetchPendingInvites(supabase, workspaceId) {
     role:      row.role,
     expiresAt: row.expires_at,
     createdAt: row.created_at,
+    // What happened to the last invite email (MCPE-8). NULL on older rows.
+    emailStatus: row.email_status ?? null,
+    emailError:  row.email_error ?? null,
   }));
 }
 

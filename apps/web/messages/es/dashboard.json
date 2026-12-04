@@ -1286,7 +1286,6 @@
     "resendInviteAria": "Reenviar la invitación a {email}",
     "resending": "Reenviando…",
     "errResendFailed": "No se pudo reenviar la invitación.",
-    "inviteNotDelivered": "Correo no entregado. Reenvíalo.",
     "roles": {
       "title": "Qué puede hacer cada rol",
       "sub": "Nadie, ni el propietario ni los administradores, puede abrir el buzón personal de otra persona.",
@@ -1360,7 +1359,20 @@
       "confirm": "Hacer propietario a {name}",
       "working": "Transfiriendo…",
       "failed": "No se pudo transferir la propiedad."
-    }
+    },
+    "inviteEmailFailed": "El correo no se envió. Copia el enlace y envíalo tú, o prueba Reenviar.",
+    "inviteEmailSkipped": "El correo no se envió: este sitio de pruebas solo envía a direcciones permitidas. Copia el enlace en su lugar.",
+    "inviteEmailBounced": "El correo rebotó. Revisa la dirección o copia el enlace y envíalo de otra forma.",
+    "inviteEmailInvalid": "El correo no se envió: la dirección no parece válida. Cancela esta invitación e invita a la dirección correcta.",
+    "inviteSharedByLink": "Compartida por enlace. Ningún correo tiene el enlace actual.",
+    "copyInviteLink": "Copiar enlace",
+    "copyInviteLinkAria": "Copiar el enlace de invitación de {email}",
+    "copyInviteLinkTitle": "Copia el enlace de invitación para enviarlo tú",
+    "inviteLinkLabel": "Enlace de invitación de {email}",
+    "inviteLinkCopied": "Enlace de invitación copiado.",
+    "inviteNewLinkCopied": "Nuevo enlace de invitación copiado. Los enlaces de correos anteriores ya no funcionan.",
+    "inviteLinkShown": "Copia el enlace de invitación del cuadro bajo la dirección.",
+    "inviteLinkFailed": "No se pudo crear un enlace de invitación."
   },
   "approvals": {
     "review": {
