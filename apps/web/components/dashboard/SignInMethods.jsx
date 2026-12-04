@@ -244,8 +244,13 @@ export function SetPasswordSection() {
         toast({ message: t('settings.password.errUpdateFailed'), variant: 'error' });
         return;
       }
+      const body = await res.json().catch(() => ({}));
       setNewPassword('');
       setConfirmPassword('');
+      if (body?.emailSent) {
+        toast({ message: t('settings.signIn.setPasswordEmailSent'), variant: 'success' });
+        return;
+      }
       toast({ message: t('settings.signIn.passwordSaved'), variant: 'success' });
       router.refresh();
     } catch {
