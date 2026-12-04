@@ -20,7 +20,12 @@ import {
 const WAITING_READ_LIMIT = 500;
 
 export class SupabaseForwardNoticeStore implements NoticeStore {
-  constructor(private readonly db: SupabaseClient<Database>) {}
+  private readonly db: SupabaseClient<Database>;
+
+  // A plain field, not a parameter property, so node's type stripping can load it in tests.
+  constructor(db: SupabaseClient<Database>) {
+    this.db = db;
+  }
 
   async claim(limit: number): Promise<ClaimedNotice[]> {
     const { data, error } = await this.db.rpc('claim_forward_approval_notices', { p_limit: limit });
@@ -135,7 +140,7 @@ export class SupabaseForwardNoticeStore implements NoticeStore {
     return data?.name ?? null;
   }
 
-  async recipients(workspaceId: string, category: string): Promise<NoticeRecipient[]> {
+  async recipients(workspaceId: string, category: string, ruleId?: string | null): Promise<NoticeRecipient[]> {
     const { data: workspace, error: workspaceError } = await this.db
       .from('workspaces')
       .select('id')
@@ -145,11 +150,22 @@ export class SupabaseForwardNoticeStore implements NoticeStore {
     if (workspaceError) throw new Error(workspaceError.message);
     if (!workspace) return [];
 
-    const { data: members, error: membersError } = await this.db
-      .from('workspace_members')
-      .select('user_id')
-      .eq('workspace_id', workspaceId)
-      .in('role', ['owner', 'admin']);
+    // A rule on a personal mailbox: its forwards are the owner's alone, the
+    // workspace owner and admins included (MCPE-4, src/lib/approvals/access.ts),
+    // so only the owner hears about them. A mailbox that cannot be read is
+    // treated the same way, with nobody to tell.
+    const privateOwner = ruleId ? await this.personalMailboxOwner(ruleId) : undefined;
+    const { data: members, error: membersError } = privateOwner === undefined
+      ? await this.db
+        .from('workspace_members')
+        .select('user_id')
+        .eq('workspace_id', workspaceId)
+        .in('role', ['owner', 'admin'])
+      : await this.db
+        .from('workspace_members')
+        .select('user_id')
+        .eq('workspace_id', workspaceId)
+        .eq('user_id', privateOwner ?? '00000000-0000-0000-0000-000000000000');
     if (membersError) throw new Error(membersError.message);
     const ids = (members ?? []).map((member) => member.user_id);
     if (ids.length === 0) return [];
@@ -163,6 +179,29 @@ export class SupabaseForwardNoticeStore implements NoticeStore {
     return (users ?? [])
       .filter((user) => !(user.unsubscribed_categories ?? []).includes(category))
       .map((user) => ({ userId: user.id, email: user.email, unsubscribeToken: user.unsubscribe_token }));
+  }
+
+  /**
+   * The owner of the rule's mailbox when it is not a company mailbox (null when
+   * it has none or cannot be read); undefined for a company mailbox or a rule
+   * with no mailbox.
+   */
+  private async personalMailboxOwner(ruleId: string): Promise<string | null | undefined> {
+    const { data: rule, error: ruleError } = await this.db
+      .from('triage_rules')
+      .select('inbox_id')
+      .eq('id', ruleId)
+      .maybeSingle();
+    if (ruleError) throw new Error(ruleError.message);
+    if (!rule?.inbox_id) return undefined;
+    const { data: inbox, error: inboxError } = await this.db
+      .from('inboxes')
+      .select('visibility, owner_user_id')
+      .eq('id', rule.inbox_id)
+      .maybeSingle();
+    if (inboxError) throw new Error(inboxError.message);
+    if (!inbox) return null;
+    return inbox.visibility === 'company' ? undefined : inbox.owner_user_id ?? null;
   }
 
   async finish(id: string, outcome: NoticeFinish): Promise<void> {

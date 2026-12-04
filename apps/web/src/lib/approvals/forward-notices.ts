@@ -35,11 +35,15 @@ import { shell, p } from '@/lib/email/billing-lifecycle';
 import { appUrl, unsubscribeUrl } from '@/lib/email/lifecycle';
 import { SKIPPED_ID_PREFIX } from '@/lib/email/resend';
 import type { DeliveryReason } from '@/lib/approvals/delivery';
+import { APPROVAL_NOTICES_CATEGORY, formatDeadline, NOTICE_LOOP_GUARD_HEADER } from './notice-shared';
+
+// Shared with the held-send emails (request-notices.ts): one opt-out category,
+// one deadline format, one loop-guard header.
+export { APPROVAL_NOTICES_CATEGORY, formatDeadline, NOTICE_LOOP_GUARD_HEADER };
 
 export const NOTICE_BATCH = 25;
 export const NOTICE_MAX_ATTEMPTS = 5;
 const MAX_ADDRESSES_SHOWN = 5;
-export const APPROVAL_NOTICES_CATEGORY = 'approval_notices' as const;
 export const APPROVAL_RECEIPTS_CATEGORY = 'approval_receipts' as const;
 /**
  * A reminder covers every forward within this long of its deadline, the same 48
@@ -47,13 +51,6 @@ export const APPROVAL_RECEIPTS_CATEGORY = 'approval_receipts' as const;
  * counted as expiring soon in the one reminder it ever gets.
  */
 export const EXPIRES_SOON_MS = 48 * 60 * 60 * 1000;
-/**
- * The same header a rule's own forward carries (RULE_FORWARD_HEADER in
- * mcp-server/triage-engine.ts). The body names the rule, so a forward rule with a
- * body filter could match this email; the engine refuses anything with this
- * header, so a notice can never queue a forward of itself.
- */
-export const NOTICE_LOOP_GUARD_HEADER = 'X-MCPEmails-Rule-Forward';
 
 export type NoticeKind = 'queued' | 'reminder' | 'receipt' | 'coverage_paused' | 'failed';
 
@@ -81,19 +78,6 @@ export interface ComposedNotice {
 export function cleanRuleName(name: string): string {
   const flat = name.replace(/[\r\n\t]+/g, ' ').trim();
   return flat.length > 80 ? `${flat.slice(0, 79)}…` : flat;
-}
-
-/** Stated in UTC and labelled: no reader's time zone reaches the server. */
-export function formatDeadline(iso: string): string {
-  const date = new Date(iso);
-  return `${new Intl.DateTimeFormat('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'UTC',
-  }).format(date)} UTC`;
 }
 
 export function approvalsLinkForRule(ruleId: string): string {
@@ -364,8 +348,12 @@ export interface NoticeStore {
   noApprovalRuleName?(ruleId: string): Promise<string | null>;
   /** The forwards one failed notice counts. */
   failed?(noticeId: string, workspaceId: string): Promise<FailedForwards | null>;
-  /** Owners and admins of a live workspace who have not opted out of this category. */
-  recipients(workspaceId: string, category: string): Promise<NoticeRecipient[]>;
+  /**
+   * Who hears about this rule's forwards, among those who have not opted out of
+   * this category. Owners and admins of a live workspace; when the rule runs on
+   * a personal mailbox, its owner alone (MCPE-4, src/lib/approvals/access.ts).
+   */
+  recipients(workspaceId: string, category: string, ruleId?: string | null): Promise<NoticeRecipient[]>;
   finish(id: string, outcome: NoticeFinish): Promise<void>;
   logEvent(event: {
     status: 'sent' | 'failed';
@@ -460,7 +448,7 @@ async function dispatchOne(notice: ClaimedNotice, store: NoticeStore, send: Noti
     return 'cancelled';
   }
   const category = notice.kind === 'receipt' ? APPROVAL_RECEIPTS_CATEGORY : APPROVAL_NOTICES_CATEGORY;
-  const recipients = await store.recipients(notice.workspace_id, category);
+  const recipients = await store.recipients(notice.workspace_id, category, notice.triage_rule_id);
   if (recipients.length === 0) {
     await store.finish(notice.id, { status: 'cancelled', error: 'no_recipients' });
     return 'cancelled';

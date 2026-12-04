@@ -410,3 +410,49 @@ test('the paused notice goes out with no automation attached', async () => {
   await dispatchForwardNotices(store, async (email: any) => { sent.push(email); return { ok: true, id: 'r1' }; });
   assert.equal(sent[0].subject, 'A no-approval rule has been paused');
 });
+
+// ---------------------------------------------------------------------------
+// Who hears about a rule's forwards (the store): the privacy model, MCPE-4.
+// ---------------------------------------------------------------------------
+
+const { SupabaseForwardNoticeStore } = await import('./forward-notices-store.ts');
+
+function storeDb(visibility: string | null) {
+  const tables: Record<string, Array<Record<string, unknown>>> = {
+    workspaces: [{ id: 'ws-1', deleted_at: null }],
+    triage_rules: [{ id: 'rule-1', inbox_id: visibility === null ? null : 'inbox-1' }],
+    inboxes: [{ id: 'inbox-1', visibility, owner_user_id: 'member-1' }],
+    workspace_members: [
+      { workspace_id: 'ws-1', user_id: 'owner-1', role: 'owner' },
+      { workspace_id: 'ws-1', user_id: 'admin-1', role: 'admin' },
+      { workspace_id: 'ws-1', user_id: 'member-1', role: 'member' },
+    ],
+    users: ['owner-1', 'admin-1', 'member-1'].map((id) => ({
+      id, email: `${id}@example.test`, unsubscribe_token: `t-${id}`, unsubscribed_categories: [], deleted_at: null,
+    })),
+  };
+  const from = (table: string) => {
+    const keep: Array<(row: Record<string, unknown>) => boolean> = [];
+    const rows = () => (tables[table] ?? []).filter((row) => keep.every((k) => k(row)));
+    const builder: Record<string, unknown> = {
+      select: () => builder,
+      eq: (c: string, v: unknown) => (keep.push((r) => r[c] === v), builder),
+      is: (c: string, v: unknown) => (keep.push((r) => (r[c] ?? null) === v), builder),
+      in: (c: string, v: unknown[]) => (keep.push((r) => v.includes(r[c])), builder),
+      maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
+      then: (resolve: (v: unknown) => unknown) => Promise.resolve({ data: rows(), error: null }).then(resolve),
+    };
+    return builder;
+  };
+  return new SupabaseForwardNoticeStore({ from } as any);
+}
+
+test('store recipients: a rule on a personal mailbox tells its owner alone, never the owner or admins', async () => {
+  const ids = (await storeDb('private').recipients('ws-1', 'approval_notices', 'rule-1')).map((r) => r.userId);
+  assert.deepEqual(ids, ['member-1']);
+});
+
+test('store recipients: a rule on a company mailbox tells the workspace owners and admins', async () => {
+  const ids = (await storeDb('company').recipients('ws-1', 'approval_notices', 'rule-1')).map((r) => r.userId).sort();
+  assert.deepEqual(ids, ['admin-1', 'owner-1']);
+});
