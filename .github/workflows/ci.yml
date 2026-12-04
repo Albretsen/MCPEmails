@@ -343,6 +343,14 @@ jobs:
         env:
           HOST_GUARD_SKIP_NETWORK_TESTS: '1'
         run: deno test --node-modules-dir=none --allow-read --allow-env --allow-run=git supabase/functions/mcp-server/
+      # The self-host web admin imports storage-crypto.ts from mcp-server, so a
+      # change there is checked against it here too.
+      - name: Self-host admin (check, lint, tests)
+        working-directory: self-host/admin
+        run: |
+          deno check --node-modules-dir=none main.ts
+          deno lint
+          deno test --node-modules-dir=none --allow-env --allow-read=../..
       # client-api (the web mail client's function) imports the tool layer
       # above in-process, so it is checked and tested in the same job, with the
       # same flags and for the same reasons. No --allow-net here either: its
