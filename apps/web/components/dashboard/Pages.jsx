@@ -10,6 +10,7 @@ import { languageTag } from '@/i18n/locale-policy.mjs';
 import { Link } from '@/i18n/navigation';
 import { CLIENT_LOGOS } from './clientLogos';
 import { useToast } from './Toast';
+import { SignInMethodsSection, SetPasswordSection } from './SignInMethods';
 import { loadSignatureEditor, peekSignatureEditor, warmSignatureEditor } from './signature-editor-loader.mjs';
 import { normalizeSenderName } from '@/lib/inboxes/sender-name';
 import { inboxHealth, lastErrorForDisplay } from '@/lib/inboxes/health';
@@ -8637,7 +8638,11 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
           </section>
 
           <section id="settings-sign-in" className="settings-section">
-            <PasswordSection />
+            {/* Sign-in methods (MCPE-16): link Google/GitHub to this account. */}
+            <SignInMethodsSection email={user?.email ?? ''} hasPassword={user?.hasPassword ?? null} />
+            {/* Password: change it, or set one when the account has none (a
+                Google or GitHub signup). */}
+            {user?.hasPassword === false ? <SetPasswordSection /> : <PasswordSection />}
           </section>
 
           <section id="settings-language" className="settings-section">

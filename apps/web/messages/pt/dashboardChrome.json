@@ -123,7 +123,19 @@
     "madePersonal": "A caixa agora é pessoal.",
     "makePersonalFailed": "Não foi possível tornar esta caixa pessoal.",
     "inviteNotEmailed": "Convite criado para {email}, mas o e-mail não foi enviado. O convite pendente mostra o motivo e tem o link para copiar.",
-    "inviteLinkFailed": "Não foi possível criar um link de convite."
+    "inviteLinkFailed": "Não foi possível criar um link de convite.",
+    "connectedElsewhere": "Esta caixa de entrada está conectada em outra conta MCPEmails. Entrar nela em vez desta?",
+    "switchAccount": "Trocar de conta",
+    "inboxConnectedElsewhere": "{address} também está conectada em outra conta MCPEmails. Entrar nela em vez desta?",
+    "inboxesConnectedElsewhere": "{count} das suas caixas de entrada também estão conectadas em outra conta MCPEmails. Entrar nela em vez desta?",
+    "otherAccountMailboxes": "Você tem outra conta MCPEmails ({email}) com {mailboxes, plural, one {# caixa de entrada} other {# caixas de entrada}}. Entre nela ou vincule seus métodos de login para cair sempre na mesma conta.",
+    "otherAccountPaid": "Você tem outra conta MCPEmails ({email}) com um plano pago e {mailboxes, plural, =0 {nenhuma caixa de entrada} one {# caixa de entrada} other {# caixas de entrada}}. Entre nela ou vincule seus métodos de login para cair sempre na mesma conta.",
+    "otherAccountHeld": "Você tem outra conta MCPEmails ({email}) com {held, plural, one {# envio} other {# envios}} aguardando sua aprovação. Entre nela para revisar ou vincule seus métodos de login.",
+    "otherAccountHeldPaid": "Você tem outra conta MCPEmails ({email}) com um plano pago e {held, plural, one {# envio} other {# envios}} aguardando sua aprovação. Entre nela para revisar ou vincule seus métodos de login.",
+    "otherAccountLoginConnected": "Seu endereço de login está conectado como caixa de entrada em outra conta MCPEmails. Se essa conta for sua, entre nela e vincule seus métodos de login.",
+    "otherAccountSignInThere": "Entrar nela",
+    "otherAccountLink": "Vincular métodos de login",
+    "otherAccountDismiss": "Fechar"
   },
   "sidebar": {
     "planSuffix": "Plano {plan}",

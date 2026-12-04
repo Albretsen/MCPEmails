@@ -123,7 +123,19 @@
     "madePersonal": "メールボックスを個人用にしました。",
     "makePersonalFailed": "このメールボックスを個人用にできませんでした。",
     "inviteNotEmailed": "{email}への招待を作成しましたが、メールは送信されていません。保留中の招待に理由とコピー用のリンクが表示されています。",
-    "inviteLinkFailed": "招待リンクを作成できませんでした。"
+    "inviteLinkFailed": "招待リンクを作成できませんでした。",
+    "connectedElsewhere": "このメールボックスは別の MCPEmails アカウントで接続されています。そちらにサインインしますか？",
+    "switchAccount": "アカウントを切り替える",
+    "inboxConnectedElsewhere": "{address} は別の MCPEmails アカウントでも接続されています。そちらにサインインしますか？",
+    "inboxesConnectedElsewhere": "メールボックスのうち {count} 件が別の MCPEmails アカウントでも接続されています。そちらにサインインしますか？",
+    "otherAccountMailboxes": "別の MCPEmails アカウント（{email}）があり、メールボックスが {mailboxes} 件あります。そちらにサインインするか、サインイン方法をリンクして常に同じアカウントを使えるようにしてください。",
+    "otherAccountPaid": "別の MCPEmails アカウント（{email}）があり、有料プランとメールボックス {mailboxes} 件があります。そちらにサインインするか、サインイン方法をリンクして常に同じアカウントを使えるようにしてください。",
+    "otherAccountHeld": "別の MCPEmails アカウント（{email}）に、承認待ちの送信が {held} 件あります。そちらにサインインして確認するか、サインイン方法をリンクしてください。",
+    "otherAccountHeldPaid": "別の MCPEmails アカウント（{email}）に、有料プランと承認待ちの送信 {held} 件があります。そちらにサインインして確認するか、サインイン方法をリンクしてください。",
+    "otherAccountLoginConnected": "あなたのサインイン用アドレスが、別の MCPEmails アカウントでメールボックスとして接続されています。そのアカウントがあなたのものであれば、そちらにサインインしてサインイン方法をリンクしてください。",
+    "otherAccountSignInThere": "そちらにサインイン",
+    "otherAccountLink": "サインイン方法をリンク",
+    "otherAccountDismiss": "閉じる"
   },
   "sidebar": {
     "planSuffix": "{plan}プラン",

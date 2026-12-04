@@ -123,7 +123,19 @@
     "madePersonal": "Das Postfach ist jetzt persönlich.",
     "makePersonalFailed": "Das Postfach konnte nicht persönlich gemacht werden.",
     "inviteNotEmailed": "Einladung für {email} erstellt, aber die E-Mail wurde nicht gesendet. Die ausstehende Einladung zeigt den Grund und den Link zum Kopieren.",
-    "inviteLinkFailed": "Einladungslink konnte nicht erstellt werden."
+    "inviteLinkFailed": "Einladungslink konnte nicht erstellt werden.",
+    "connectedElsewhere": "Dieses Postfach ist in einem anderen MCPEmails-Konto verbunden. Stattdessen dort anmelden?",
+    "switchAccount": "Konto wechseln",
+    "inboxConnectedElsewhere": "{address} ist auch in einem anderen MCPEmails-Konto verbunden. Stattdessen dort anmelden?",
+    "inboxesConnectedElsewhere": "{count} Ihrer Postfächer sind auch in einem anderen MCPEmails-Konto verbunden. Stattdessen dort anmelden?",
+    "otherAccountMailboxes": "Sie haben ein weiteres MCPEmails-Konto ({email}) mit {mailboxes, plural, one {# Postfach} other {# Postfächern}}. Melden Sie sich dort an oder verknüpfen Sie Ihre Anmeldemethoden, damit Sie immer im selben Konto landen.",
+    "otherAccountPaid": "Sie haben ein weiteres MCPEmails-Konto ({email}) mit einem kostenpflichtigen Tarif und {mailboxes, plural, =0 {keinem Postfach} one {# Postfach} other {# Postfächern}}. Melden Sie sich dort an oder verknüpfen Sie Ihre Anmeldemethoden, damit Sie immer im selben Konto landen.",
+    "otherAccountHeld": "Sie haben ein weiteres MCPEmails-Konto ({email}) mit {held, plural, one {# Sendung} other {# Sendungen}}, die auf Ihre Freigabe warten. Melden Sie sich dort an, um sie zu prüfen, oder verknüpfen Sie Ihre Anmeldemethoden.",
+    "otherAccountHeldPaid": "Sie haben ein weiteres MCPEmails-Konto ({email}) mit einem kostenpflichtigen Tarif und {held, plural, one {# Sendung} other {# Sendungen}}, die auf Ihre Freigabe warten. Melden Sie sich dort an, um sie zu prüfen, oder verknüpfen Sie Ihre Anmeldemethoden.",
+    "otherAccountLoginConnected": "Ihre Anmeldeadresse ist als Postfach in einem anderen MCPEmails-Konto verbunden. Wenn dieses Konto Ihnen gehört, melden Sie sich dort an und verknüpfen Sie Ihre Anmeldemethoden.",
+    "otherAccountSignInThere": "Dort anmelden",
+    "otherAccountLink": "Anmeldemethoden verknüpfen",
+    "otherAccountDismiss": "Schließen"
   },
   "sidebar": {
     "planSuffix": "Tarif {plan}",

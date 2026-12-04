@@ -123,7 +123,19 @@
     "madePersonal": "Postkassen er nå personlig.",
     "makePersonalFailed": "Kunne ikke gjøre denne postkassen personlig.",
     "inviteNotEmailed": "Invitasjonen til {email} er opprettet, men e-posten ble ikke sendt. Den ventende invitasjonen viser hvorfor og har lenken du kan kopiere.",
-    "inviteLinkFailed": "Kunne ikke lage en invitasjonslenke."
+    "inviteLinkFailed": "Kunne ikke lage en invitasjonslenke.",
+    "connectedElsewhere": "Denne innboksen er koblet til en annen MCPEmails-konto. Vil du logge inn der i stedet?",
+    "switchAccount": "Bytt konto",
+    "inboxConnectedElsewhere": "{address} er også koblet til en annen MCPEmails-konto. Vil du logge inn der i stedet?",
+    "inboxesConnectedElsewhere": "{count} av innboksene dine er også koblet til en annen MCPEmails-konto. Vil du logge inn der i stedet?",
+    "otherAccountMailboxes": "Du har en annen MCPEmails-konto ({email}) med {mailboxes, plural, one {# innboks} other {# innbokser}}. Logg inn der, eller koble sammen innloggingsmåtene dine så du alltid havner i samme konto.",
+    "otherAccountPaid": "Du har en annen MCPEmails-konto ({email}) med et betalt abonnement og {mailboxes, plural, =0 {ingen innbokser} one {# innboks} other {# innbokser}}. Logg inn der, eller koble sammen innloggingsmåtene dine så du alltid havner i samme konto.",
+    "otherAccountHeld": "Du har en annen MCPEmails-konto ({email}) med {held, plural, one {# utsending} other {# utsendinger}} som venter på godkjenning. Logg inn der for å se gjennom, eller koble sammen innloggingsmåtene dine.",
+    "otherAccountHeldPaid": "Du har en annen MCPEmails-konto ({email}) med et betalt abonnement og {held, plural, one {# utsending} other {# utsendinger}} som venter på godkjenning. Logg inn der for å se gjennom, eller koble sammen innloggingsmåtene dine.",
+    "otherAccountLoginConnected": "Innloggingsadressen din er koblet til som innboks i en annen MCPEmails-konto. Hvis den kontoen er din, logg inn der og koble sammen innloggingsmåtene dine.",
+    "otherAccountSignInThere": "Logg inn der",
+    "otherAccountLink": "Koble innloggingsmåter",
+    "otherAccountDismiss": "Lukk"
   },
   "sidebar": {
     "planSuffix": "{plan}-abonnement",

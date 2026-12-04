@@ -7759,6 +7759,7 @@ export type Database = {
           workspace_id: string
         }[]
       }
+      mask_email_address: { Args: { p_email: string }; Returns: string }
       mark_synthetic_monitor_incident_alerted: {
         Args: { p_incident_id: string }
         Returns: undefined
@@ -7813,6 +7814,23 @@ export type Database = {
           reward_cents: number
           reward_kind: string
           status: string
+        }[]
+      }
+      my_has_password: { Args: never; Returns: boolean }
+      my_inboxes_connected_elsewhere: {
+        Args: never
+        Returns: {
+          inbox_id: string
+        }[]
+      }
+      my_other_accounts: {
+        Args: never
+        Returns: {
+          held_count: number
+          mailbox_count: number
+          masked_email: string
+          match: string
+          paid: boolean
         }[]
       }
       my_visible_inbox_ids: { Args: never; Returns: string[] }

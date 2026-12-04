@@ -45,6 +45,7 @@ import { CLIENT_INTENT_PARAM, CONNECT_INTENT_PARAM, connectIntentSlugShape } fro
 import { buildFlowBProp } from '@/lib/onboarding/flow-b-server';
 import { onboardingEntryPath } from '@/lib/onboarding/entry';
 import { verifyChatConnectLink, withChatLinkParams } from '@/lib/onboarding/chat-connect-link';
+import { loadHasPassword, loadInboxesConnectedElsewhere, loadOtherAccountNotice } from '@/lib/accounts/other-accounts';
 import '../../../styles/dashboard.css';
 import '../../../styles/theme.css';
 import '../../../styles/help.css';
@@ -1073,6 +1074,20 @@ export default async function DashboardPage({ params, searchParams }) {
   );
   const businessSeatPricing = !seatPricingSwitch?.error && seatPricingSwitch?.data?.enabled === true;
 
+  // One person, one account (MCPE-16, src/lib/accounts/other-accounts.ts):
+  // the viewer's own mailboxes also connected in an account they are not in,
+  // another account they provably own, and whether they have a password (a
+  // Google or GitHub signup has none; Settings then offers "Set a password").
+  // Each lookup fails to "nothing to say", never to an error page.
+  const [elsewhereInboxIds, otherAccount, hasPassword] = await Promise.all([
+    workspace ? loadInboxesConnectedElsewhere(supabase) : Promise.resolve(new Set()),
+    loadOtherAccountNotice(supabase),
+    loadHasPassword(supabase),
+  ]);
+  const inboxesForView = elsewhereInboxIds.size > 0
+    ? inboxes.map((ib) => (elsewhereInboxIds.has(ib.id) ? { ...ib, connectedElsewhere: true } : ib))
+    : inboxes;
+
   // The action allowance travels beside planLimits as `actionAllowance`, not
   // inside it: planLimits is the plan's static shape, the allowance is a live
   // reading with a window and a count. A paid plan's ceiling is still an
@@ -1253,7 +1268,7 @@ export default async function DashboardPage({ params, searchParams }) {
   return (
     <DashboardApp
       initialRoute={initialRoute}
-      user={{ displayName, email, initials, id: user.id }}
+      user={{ displayName, email, initials, id: user.id, hasPassword }}
       workspace={{
         id: workspace?.id ?? '',
         slug: workspaceSlug,
@@ -1261,6 +1276,8 @@ export default async function DashboardPage({ params, searchParams }) {
         compedScale,
         displayName: workspace?.display_name ?? workspaceSlug,
         isOwner: workspace?.owner_id === user.id,
+        // Another account this person provably owns, or null (OtherAccountBanner.jsx).
+        otherAccount,
         // Inboxes the viewer cannot open (owner/admin only) and the switch
         // behind the Private / Company-wide control (20261111190000).
         hiddenInboxes,
@@ -1337,7 +1354,7 @@ export default async function DashboardPage({ params, searchParams }) {
       passState={passState}
       overviewStats={overviewStats}
       activityFeed={activityFeed}
-      inboxes={inboxes}
+      inboxes={inboxesForView}
       apiKeys={apiKeys}
       usageData={usageData}
       auditLog={auditLog}

@@ -123,7 +123,19 @@
     "madePersonal": "El buzón ahora es personal.",
     "makePersonalFailed": "No se pudo hacer personal este buzón.",
     "inviteNotEmailed": "Se creó la invitación para {email}, pero el correo no se envió. La invitación pendiente indica el motivo y tiene el enlace para copiar.",
-    "inviteLinkFailed": "No se pudo crear un enlace de invitación."
+    "inviteLinkFailed": "No se pudo crear un enlace de invitación.",
+    "connectedElsewhere": "Este buzón está conectado en otra cuenta de MCPEmails. ¿Quieres iniciar sesión allí?",
+    "switchAccount": "Cambiar de cuenta",
+    "inboxConnectedElsewhere": "{address} también está conectado en otra cuenta de MCPEmails. ¿Quieres iniciar sesión allí?",
+    "inboxesConnectedElsewhere": "{count} de tus buzones también están conectados en otra cuenta de MCPEmails. ¿Quieres iniciar sesión allí?",
+    "otherAccountMailboxes": "Tienes otra cuenta de MCPEmails ({email}) con {mailboxes, plural, one {# buzón} other {# buzones}}. Inicia sesión allí o vincula tus métodos de inicio de sesión para entrar siempre en la misma cuenta.",
+    "otherAccountPaid": "Tienes otra cuenta de MCPEmails ({email}) con un plan de pago y {mailboxes, plural, =0 {ningún buzón} one {# buzón} other {# buzones}}. Inicia sesión allí o vincula tus métodos de inicio de sesión para entrar siempre en la misma cuenta.",
+    "otherAccountHeld": "Tienes otra cuenta de MCPEmails ({email}) con {held, plural, one {# envío pendiente} other {# envíos pendientes}} de tu aprobación. Inicia sesión allí para revisarlos o vincula tus métodos de inicio de sesión.",
+    "otherAccountHeldPaid": "Tienes otra cuenta de MCPEmails ({email}) con un plan de pago y {held, plural, one {# envío pendiente} other {# envíos pendientes}} de tu aprobación. Inicia sesión allí para revisarlos o vincula tus métodos de inicio de sesión.",
+    "otherAccountLoginConnected": "Tu dirección de inicio de sesión está conectada como buzón en otra cuenta de MCPEmails. Si esa cuenta es tuya, inicia sesión allí y vincula tus métodos de inicio de sesión.",
+    "otherAccountSignInThere": "Iniciar sesión allí",
+    "otherAccountLink": "Vincular métodos de inicio de sesión",
+    "otherAccountDismiss": "Cerrar"
   },
   "sidebar": {
     "planSuffix": "plan {plan}",

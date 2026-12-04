@@ -61,6 +61,17 @@ export async function GET(request: Request) {
   const acquisition = acquisitionFromParams(searchParams);
 
   if (!code) {
+    // Linking a sign-in method from Settings (MCPE-16) that failed: back to
+    // Settings with one word, not to the sign-in error page, since the person
+    // is still signed in. identity_already_exists means that Google or GitHub
+    // login is another MCPEmails account; Settings offers to sign in there.
+    if (next.startsWith('/dashboard/settings?linked=')) {
+      const linkError = searchParams.get('error_code') === 'identity_already_exists'
+        || /already linked/i.test(searchParams.get('error_description') ?? '')
+        ? 'elsewhere'
+        : 'failed';
+      return NextResponse.redirect(`${origin}/dashboard/settings?link_error=${linkError}#sign-in-methods`);
+    }
     // A failed OAuth sign-in comes back with `error` and `error_description`
     // instead of a code: the user cancelled, or (Microsoft) their organization
     // requires an admin to approve the app first. Name those; anything else is
