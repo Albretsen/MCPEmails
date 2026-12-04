@@ -1714,7 +1714,7 @@
         "expired": "È scaduto prima che venisse deciso, quindi non è stato inviato nulla.",
         "send_limit": "Per ora un limite di invio lo trattiene. Partirà appena il limite si libera.",
         "generic": "L'invio non è riuscito e il registro non dice perché, quindi potrebbe essere partito. Controlla la cartella Posta inviata.",
-        "allowance": "Questo workspace ha esaurito l'utilizzo incluso per questo periodo, quindi l'inoltro non è stato inviato.",
+        "allowance": "Questo inoltro non è stato inviato. La pagina Utilizzo mostra il motivo.",
         "refused": "È stato rifiutato prima di partire, quindi non è stato inviato nulla. La causa può essere l'indirizzo o il server di posta. Controlla l'indirizzo e la casella.",
         "recipient_refused": "L'indirizzo è stato rifiutato, quindi non è stato inviato nulla. Controlla l'indirizzo.",
         "provider_quota": "Il provider di posta segnala che la quota di invio è esaurita, quindi non è stato inviato nulla. Riprova più tardi."
@@ -2117,7 +2117,7 @@
         "daily_limit": "In attesa di approvazione: la regola senza approvazione ha raggiunto il limite giornaliero.",
         "recipients_changed": "In attesa di approvazione: gli indirizzi dell'automazione sono cambiati.",
         "rule_gone": "In attesa di approvazione: l'automazione non esiste più.",
-        "usage_limit": "In attesa di approvazione: questo workspace ha esaurito le azioni incluse per questo periodo.",
+        "usage_limit": "In attesa di approvazione finché questo workspace non potrà inviare di nuovo. La pagina Utilizzo mostra il motivo.",
         "fanout_hold": "In attesa di approvazione: questa casella ha inviato un messaggio a molte persone nell'arco di un'ora.",
         "daily_send_limit": "In attesa di approvazione: questa casella ha raggiunto il limite di invio giornaliero.",
         "sends_paused_provider_refusals": "In attesa di approvazione: il provider di posta ha rifiutato messaggi recenti da questa casella.",

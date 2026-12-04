@@ -1714,7 +1714,7 @@
         "expired": "It expired before it was decided, so nothing was sent.",
         "send_limit": "A sending limit is holding this for now. It goes out once the limit lifts.",
         "generic": "The send failed and the record does not say why, so it may have gone out. Check the Sent folder.",
-        "allowance": "This workspace has used its included usage for this period, so this forward was not sent.",
+        "allowance": "This forward was not sent. The Usage page shows why.",
         "refused": "It was refused before it left, so nothing was sent. The address or the mail server may be the cause. Check the address and the mailbox.",
         "recipient_refused": "The address was refused, so nothing was sent. Check the address.",
         "provider_quota": "The mail provider says the sending quota is used up, so nothing was sent. Try again later."
@@ -2117,7 +2117,7 @@
         "daily_limit": "Waiting for approval: the no-approval rule reached its daily limit.",
         "recipients_changed": "Waiting for approval: the automation's addresses changed.",
         "rule_gone": "Waiting for approval: the automation is gone.",
-        "usage_limit": "Waiting for approval: this workspace has used its included actions for this period.",
+        "usage_limit": "Waiting for approval until this workspace can send again. The Usage page shows why.",
         "fanout_hold": "Waiting for approval: this inbox sent one message to many people within an hour.",
         "daily_send_limit": "Waiting for approval: this inbox reached its daily sending limit.",
         "sends_paused_provider_refusals": "Waiting for approval: the mail provider refused recent messages from this inbox.",

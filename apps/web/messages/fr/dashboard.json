@@ -1714,7 +1714,7 @@
         "expired": "La demande a expiré avant toute décision, donc rien n'a été envoyé.",
         "send_limit": "Une limite d'envoi le retient pour le moment. Il partira dès qu'elle sera levée.",
         "generic": "L'envoi a échoué et le journal n'indique pas pourquoi : il est donc peut-être parti. Vérifiez le dossier Envoyés.",
-        "allowance": "Cet espace de travail a épuisé l'usage inclus pour cette période, ce transfert n'a donc pas été envoyé.",
+        "allowance": "Ce transfert n'a pas été envoyé. La page Usage indique pourquoi.",
         "refused": "Il a été refusé avant de partir, donc rien n'a été envoyé. L'adresse ou le serveur de messagerie peut en être la cause. Vérifiez l'adresse et la boîte.",
         "recipient_refused": "L'adresse a été refusée, donc rien n'a été envoyé. Vérifiez l'adresse.",
         "provider_quota": "Le fournisseur de messagerie indique que le quota d'envoi est épuisé, donc rien n'a été envoyé. Réessayez plus tard."
@@ -2117,7 +2117,7 @@
         "daily_limit": "Attend une approbation : la règle sans approbation a atteint sa limite quotidienne.",
         "recipients_changed": "Attend une approbation : les adresses de l’automatisation ont changé.",
         "rule_gone": "Attend une approbation : l’automatisation n’existe plus.",
-        "usage_limit": "Attend une approbation : cet espace de travail a utilisé ce qui est inclus pour cette période.",
+        "usage_limit": "En attente d'approbation jusqu'à ce que cet espace de travail puisse de nouveau envoyer. La page Usage indique pourquoi.",
         "fanout_hold": "Attend une approbation : cette boîte a envoyé un message à de nombreuses personnes en une heure.",
         "daily_send_limit": "Attend une approbation : cette boîte a atteint sa limite d’envoi quotidienne.",
         "sends_paused_provider_refusals": "Attend une approbation : le fournisseur de messagerie a refusé des messages récents de cette boîte.",

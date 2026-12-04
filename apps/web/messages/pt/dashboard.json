@@ -1714,7 +1714,7 @@
         "expired": "Expirou antes de ser decidido, então nada foi enviado.",
         "send_limit": "Um limite de envio está retendo isto por enquanto. Sai assim que o limite for liberado.",
         "generic": "O envio falhou e o registro não diz por quê, então ele pode ter saído. Confira a pasta Enviados.",
-        "allowance": "Este espaço de trabalho já usou o uso incluído neste período, então este encaminhamento não foi enviado.",
+        "allowance": "Este encaminhamento não foi enviado. A página Uso mostra o motivo.",
         "refused": "Foi recusado antes de sair, então nada foi enviado. A causa pode ser o endereço ou o servidor de e-mail. Confira o endereço e a caixa de correio.",
         "recipient_refused": "O endereço foi recusado, então nada foi enviado. Confira o endereço.",
         "provider_quota": "O provedor de e-mail diz que a cota de envio acabou, então nada foi enviado. Tente de novo mais tarde."
@@ -2117,7 +2117,7 @@
         "daily_limit": "Aguardando aprovação: a regra sem aprovação atingiu o limite diário.",
         "recipients_changed": "Aguardando aprovação: os endereços da automação mudaram.",
         "rule_gone": "Aguardando aprovação: a automação não existe mais.",
-        "usage_limit": "Aguardando aprovação: este espaço de trabalho já usou as ações incluídas neste período.",
+        "usage_limit": "Aguardando aprovação até que este espaço de trabalho possa enviar de novo. A página Uso mostra o motivo.",
         "fanout_hold": "Aguardando aprovação: esta caixa de entrada enviou uma mensagem para muitas pessoas em uma hora.",
         "daily_send_limit": "Aguardando aprovação: esta caixa de entrada atingiu o limite diário de envio.",
         "sends_paused_provider_refusals": "Aguardando aprovação: o provedor de e-mail recusou mensagens recentes desta caixa de entrada.",

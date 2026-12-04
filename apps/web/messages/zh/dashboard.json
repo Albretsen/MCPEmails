@@ -1506,7 +1506,6 @@
         "daily_limit": "等待审批:免审批规则已达到每日上限。",
         "recipients_changed": "等待审批:自动化的地址已更改。",
         "rule_gone": "等待审批:自动化已不存在。",
-        "usage_limit": "等待审批:此工作区已用完本期包含的额度。",
         "fanout_hold": "等待审批:此收件箱在一小时内将一封邮件发给了许多人。",
         "daily_send_limit": "等待审批:此收件箱已达到每日发送上限。",
         "sends_paused_provider_refusals": "等待审批:邮件服务商拒绝了此收件箱最近的邮件。",

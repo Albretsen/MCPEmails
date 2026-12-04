@@ -1714,7 +1714,7 @@
         "expired": "Caducó antes de que nadie decidiera, así que no se envió nada.",
         "send_limit": "Un límite de envío lo retiene por ahora. Saldrá cuando se levante.",
         "generic": "El envío falló y el registro no dice por qué, así que puede haber salido. Revisa la carpeta de enviados.",
-        "allowance": "Este espacio de trabajo ha agotado el uso incluido de este periodo, así que este reenvío no se envió.",
+        "allowance": "Este reenvío no se envió. La página Uso muestra por qué.",
         "refused": "Se rechazó antes de salir, así que no se envió nada. La causa puede ser la dirección o el servidor de correo. Comprueba la dirección y el buzón.",
         "recipient_refused": "Se rechazó la dirección, así que no se envió nada. Comprueba la dirección.",
         "provider_quota": "El proveedor de correo indica que se agotó la cuota de envío, así que no se envió nada. Inténtalo más tarde."
@@ -2117,7 +2117,7 @@
         "daily_limit": "Espera aprobación: la regla sin aprobación alcanzó su límite diario.",
         "recipients_changed": "Espera aprobación: cambiaron las direcciones de la automatización.",
         "rule_gone": "Espera aprobación: la automatización ya no existe.",
-        "usage_limit": "Espera aprobación: este espacio de trabajo ha usado lo incluido en este periodo.",
+        "usage_limit": "Esperando aprobación hasta que este espacio de trabajo pueda volver a enviar. La página Uso muestra por qué.",
         "fanout_hold": "Espera aprobación: esta bandeja envió un mensaje a muchas personas en una hora.",
         "daily_send_limit": "Espera aprobación: esta bandeja alcanzó su límite diario de envío.",
         "sends_paused_provider_refusals": "Espera aprobación: el proveedor de correo rechazó mensajes recientes de esta bandeja.",

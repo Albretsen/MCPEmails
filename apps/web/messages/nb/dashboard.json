@@ -1714,7 +1714,7 @@
         "expired": "Den utløp før noen tok stilling, så ingenting ble sendt.",
         "send_limit": "En sendegrense holder denne tilbake nå. Den går ut når grensen er over.",
         "generic": "Sendingen feilet og det står ikke hvorfor, så den kan ha gått ut. Sjekk Sendt-mappen.",
-        "allowance": "Dette arbeidsområdet har brukt opp den inkluderte bruken for denne perioden, så videresendingen ble ikke sendt.",
+        "allowance": "Videresendingen ble ikke sendt. Forbruk-siden viser hvorfor.",
         "refused": "Den ble avvist før den gikk ut, så ingenting ble sendt. Årsaken kan være adressen eller e-postserveren. Sjekk adressen og innboksen.",
         "recipient_refused": "Adressen ble avvist, så ingenting ble sendt. Sjekk adressen.",
         "provider_quota": "E-postleverandøren sier at sendekvoten er brukt opp, så ingenting ble sendt. Prøv igjen senere."
@@ -2117,7 +2117,7 @@
         "daily_limit": "Venter på godkjenning: regelen uten godkjenning har nådd den daglige grensen.",
         "recipients_changed": "Venter på godkjenning: adressene til automatiseringen er endret.",
         "rule_gone": "Venter på godkjenning: automatiseringen finnes ikke lenger.",
-        "usage_limit": "Venter på godkjenning: arbeidsområdet har brukt opp det som er inkludert for denne perioden.",
+        "usage_limit": "Venter på godkjenning til arbeidsområdet kan sende igjen. Forbruk-siden viser hvorfor.",
         "fanout_hold": "Venter på godkjenning: denne innboksen sendte én melding til mange mottakere i løpet av en time.",
         "daily_send_limit": "Venter på godkjenning: denne innboksen har nådd den daglige sendegrensen.",
         "sends_paused_provider_refusals": "Venter på godkjenning: e-postleverandøren avviste nylige meldinger fra denne innboksen.",

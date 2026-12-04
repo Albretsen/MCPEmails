@@ -1714,7 +1714,7 @@
         "expired": "Sie ist abgelaufen, bevor jemand entschieden hat, daher wurde nichts gesendet.",
         "send_limit": "Ein Sendelimit hält das gerade zurück. Es geht raus, sobald das Limit aufgehoben ist.",
         "generic": "Das Senden ist fehlgeschlagen und der Eintrag nennt keinen Grund, die Nachricht ist also möglicherweise rausgegangen. Prüfen Sie den Ordner Gesendet.",
-        "allowance": "Dieser Arbeitsbereich hat die enthaltene Nutzung für diesen Zeitraum aufgebraucht, daher wurde diese Weiterleitung nicht gesendet.",
+        "allowance": "Diese Weiterleitung wurde nicht gesendet. Die Seite Nutzung zeigt, warum.",
         "refused": "Sie wurde abgelehnt, bevor sie rausging, es wurde also nichts gesendet. Die Ursache kann die Adresse oder der Mailserver sein. Prüfen Sie die Adresse und das Postfach.",
         "recipient_refused": "Die Adresse wurde abgelehnt, es wurde also nichts gesendet. Prüfen Sie die Adresse.",
         "provider_quota": "Der E-Mail-Anbieter meldet, dass das Sendekontingent aufgebraucht ist, es wurde also nichts gesendet. Versuchen Sie es später erneut."
@@ -2117,7 +2117,7 @@
         "daily_limit": "Wartet auf Freigabe: Die Regel ohne Freigabe hat ihr Tageslimit erreicht.",
         "recipients_changed": "Wartet auf Freigabe: Die Adressen der Automatisierung wurden geändert.",
         "rule_gone": "Wartet auf Freigabe: Die Automatisierung gibt es nicht mehr.",
-        "usage_limit": "Wartet auf Freigabe: Dieser Workspace hat das Enthaltene für diesen Zeitraum aufgebraucht.",
+        "usage_limit": "Wartet auf Freigabe, bis dieser Arbeitsbereich wieder senden kann. Die Seite Nutzung zeigt, warum.",
         "fanout_hold": "Wartet auf Freigabe: Dieses Postfach hat innerhalb einer Stunde eine Nachricht an viele Personen gesendet.",
         "daily_send_limit": "Wartet auf Freigabe: Dieses Postfach hat sein tägliches Sendelimit erreicht.",
         "sends_paused_provider_refusals": "Wartet auf Freigabe: Der E-Mail-Anbieter hat neue Nachrichten dieses Postfachs abgelehnt.",
