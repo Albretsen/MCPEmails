@@ -253,9 +253,9 @@ test('"Just for me" stores nothing and changes nothing', async (t) => {
   assert.equal(requests.some((r) => r.method === 'PATCH'), false);
 });
 
-test('a viewer has no mailbox step and sees read access', async (t) => {
+test('a viewer has no mailbox step and sees read access (per mailbox, MCPE-3)', async (t) => {
   stubFetch(t, () => facts({ role: 'viewer' }));
-  const view = await render(t, { userRole: 'viewer' });
+  const view = await render(t, { userRole: 'viewer', myInboxAccess: { [SHARED.id]: 'read' } });
   await waitFor(() => card(view), { message: 'card shown' });
   assert.deepEqual(stepIds(view), ['access', 'ai']);
   assert.equal(view.container.querySelector('[data-welcome-progress]').textContent, '0 of 2 done');
