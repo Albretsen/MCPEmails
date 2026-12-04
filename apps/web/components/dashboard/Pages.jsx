@@ -275,7 +275,7 @@ function CopyField({ value, label, multiline = false, onCopy }) {
  * white on a rounded square tile in the client's brand colour. `logo` is a key
  * into CLIENT_LOGOS (official path data from Simple Icons / Codicons / Lobe).
  */
-function ClientLogo({ color, logo, size = 34 }) {
+export function ClientLogo({ color, logo, size = 34 }) {
   const g = CLIENT_LOGOS[logo];
   const glyph = Math.round(size * 0.56);
   return (
@@ -308,7 +308,7 @@ function ClientLogo({ color, logo, size = 34 }) {
  * `note`   → optional caveat shown beneath the steps.
  * `guide`  → official documentation URL for connecting a remote MCP server.
  */
-const MCP_CLIENTS = [
+export const MCP_CLIENTS = [
   {
     k: 'claude',
     name: 'Claude',
@@ -530,7 +530,7 @@ function InstallAction({ client, mcpUrl }) {
  * and links to the client's official guide. For non-OAuth clients it surfaces
  * a shortcut to create an API key.
  */
-function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = null, canCheckConnection = true }) {
+export function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = null, canCheckConnection = true }) {
   const t = useTranslations('dashboard');
   const steps = client.stepKeys.map((k) => t(k));
   const config = client.config ? client.config(mcpUrl) : null;
@@ -666,7 +666,7 @@ function SubStepDot({ done }) {
  * One suggested first prompt with a copy button. Copying records
  * `first_call_prompt_copied` with the client the guide is pointed at.
  */
-function FirstCallPrompt({ text, client }) {
+export function FirstCallPrompt({ text, client }) {
   const t = useTranslations('dashboard');
   const [copied, setCopied] = useState(false);
   const copy = () => {
@@ -1133,7 +1133,7 @@ function StepDot({ num, done }) {
 }
 
 /* ---------------- Overview ---------------- */
-export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData, planLimits, actionAllowance = null, plan: _plan = 'free', mcpUrl, memberCount = 0, onConnect, onGoToKeys, onGoToMembers, onboardingClient = null, onClientSelected, businessShaped = false, userRole, onReconnect, onGoToInboxes, onGoToAutomations, firstToolUsed = false, referralEnabled = false, referralTileFacts = null, onGoToInvite, flowB = null, onGoToUsage, heardAboutPending = false, isOwner = false }) {
+export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData, planLimits, actionAllowance = null, plan: _plan = 'free', mcpUrl, memberCount = 0, onConnect, onGoToKeys, onGoToMembers, onboardingClient = null, onClientSelected, businessShaped = false, userRole, onReconnect, onGoToInboxes, onGoToAutomations, firstToolUsed = false, referralEnabled = false, referralTileFacts = null, onGoToInvite, flowB = null, onGoToUsage, heardAboutPending = false, isOwner = false, welcome = null, welcomeActive = false }) {
   const t = useTranslations('dashboard');
   // Onboarding Flow B (src/lib/onboarding/flow-b.mjs): `flowB` is null unless
   // this workspace is in the onb_convert arm and on Free. The clock is read
@@ -1186,7 +1186,9 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
 
   // Show the getting-started guide until an inbox is connected AND a client has
   // made its first MCP call (callsThisMonth > 0 means a client is wired up).
-  const showGuide = inboxCount === 0 || callsThisMonth === 0;
+  // The invite welcome checklist (WelcomeChecklist.jsx) covers the same
+  // ground for a new member, so the two are never shown together.
+  const showGuide = !welcomeActive && (inboxCount === 0 || callsThisMonth === 0);
 
   // Whether "Connect inbox" can still connect an inbox. At the cap it cannot:
   // it opens the modal on its upgrade panel instead. This page is where a user
@@ -1228,6 +1230,9 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
           </Btn>
         }
       />
+
+      {/* After accepting an invite: "Welcome to <workspace>" (MCPE-7). */}
+      {welcome}
 
       {multiInbox && <MultiInboxInvite variant={multiInbox} placement="overview" onConnect={onConnect} />}
 
