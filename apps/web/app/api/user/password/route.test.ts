@@ -21,10 +21,12 @@ interface World {
   signInOk: boolean;
   signIns: number;
   updated: string[];
+  updateErrorCode: string | null;
+  resetLinks: string[];
 }
 let world: World;
 beforeEach(() => {
-  world = { hasPassword: false, rpcError: false, signInOk: true, signIns: 0, updated: [] };
+  world = { hasPassword: false, rpcError: false, signInOk: true, signIns: 0, updated: [], updateErrorCode: null, resetLinks: [] };
 });
 
 nodeMock.module('@/lib/supabase/server', {
@@ -37,7 +39,12 @@ nodeMock.module('@/lib/supabase/server', {
           return { error: world.signInOk ? null : { message: 'bad' } };
         },
         updateUser: async ({ password }: { password: string }) => {
+          if (world.updateErrorCode) return { error: { message: 'no', code: world.updateErrorCode } };
           world.updated.push(password);
+          return { error: null };
+        },
+        resetPasswordForEmail: async (email: string) => {
+          world.resetLinks.push(email);
           return { error: null };
         },
       },
@@ -91,5 +98,29 @@ test('the change-password path is unchanged: wrong current password refused', as
 test('a short first password is refused', async () => {
   const res = await call({ newPassword: 'short' });
   assert.equal(res.status, 400);
+  assert.deepEqual(world.updated, []);
+});
+
+test('when Supabase wants a fresh sign-in, a first password falls back to a recovery link', async () => {
+  world.updateErrorCode = 'reauthentication_needed';
+  const res = await call({ newPassword: 'longenough1' });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { success: true, emailSent: true });
+  assert.deepEqual(world.resetLinks, ['k@gmail.com']);
+});
+
+test('the recovery-link fallback never runs for an account with a password', async () => {
+  world.hasPassword = true;
+  world.updateErrorCode = 'reauthentication_needed';
+  const res = await call({ currentPassword: 'old-password', newPassword: 'longenough1' });
+  assert.equal(res.status, 500);
+  assert.deepEqual(world.resetLinks, []);
+});
+
+test('an account with a password cannot skip the check with an empty current password', async () => {
+  world.hasPassword = true;
+  const res = await call({ currentPassword: '', newPassword: 'longenough1' });
+  assert.equal(res.status, 400);
+  assert.equal(world.signIns, 0);
   assert.deepEqual(world.updated, []);
 });

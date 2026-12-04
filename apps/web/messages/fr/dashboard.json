@@ -925,7 +925,8 @@
       "setPasswordTitle": "Définir un mot de passe",
       "setPasswordSub": "Vous vous connectez avec Google ou GitHub. Ajoutez un mot de passe pour vous connecter aussi avec votre adresse e-mail.",
       "setPasswordBtn": "Définir le mot de passe",
-      "passwordSaved": "Mot de passe défini. Vous pouvez maintenant vous connecter avec votre e-mail et votre mot de passe."
+      "passwordSaved": "Mot de passe défini. Vous pouvez maintenant vous connecter avec votre e-mail et votre mot de passe, et la connexion avec Google ou GitHub fonctionne toujours.",
+      "setPasswordEmailSent": "Nous vous avons envoyé un lien pour définir votre mot de passe. Ouvrez-le depuis votre boîte de réception."
     },
     "companyMail": {
       "title": "Boîtes de l'entreprise",

@@ -925,7 +925,8 @@
       "setPasswordTitle": "Set a password",
       "setPasswordSub": "You sign in with Google or GitHub. Add a password to also sign in with your email address.",
       "setPasswordBtn": "Set password",
-      "passwordSaved": "Password set. You can now sign in with your email and password."
+      "passwordSaved": "Password set. You can now sign in with your email and password, and signing in with Google or GitHub still works.",
+      "setPasswordEmailSent": "We sent you a link to set your password. Open it from your inbox."
     },
     "companyMail": {
       "title": "Company mailboxes",

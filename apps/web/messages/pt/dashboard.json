@@ -925,7 +925,8 @@
       "setPasswordTitle": "Definir uma senha",
       "setPasswordSub": "Você entra com Google ou GitHub. Adicione uma senha para entrar também com seu endereço de e-mail.",
       "setPasswordBtn": "Definir senha",
-      "passwordSaved": "Senha definida. Agora você pode entrar com seu e-mail e senha."
+      "passwordSaved": "Senha definida. Agora você pode entrar com seu e-mail e senha, e o login com Google ou GitHub continua funcionando.",
+      "setPasswordEmailSent": "Enviamos um link para você definir sua senha. Abra-o na sua caixa de entrada."
     },
     "companyMail": {
       "title": "Caixas da empresa",

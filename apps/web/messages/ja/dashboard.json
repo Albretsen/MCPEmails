@@ -925,7 +925,8 @@
       "setPasswordTitle": "パスワードを設定",
       "setPasswordSub": "Google または GitHub でサインインしています。パスワードを追加すると、メールアドレスでもサインインできます。",
       "setPasswordBtn": "パスワードを設定",
-      "passwordSaved": "パスワードを設定しました。メールアドレスとパスワードでサインインできます。"
+      "passwordSaved": "パスワードを設定しました。メールアドレスとパスワードでサインインでき、Google や GitHub でのサインインも引き続き使えます。",
+      "setPasswordEmailSent": "パスワードを設定するためのリンクを送信しました。受信トレイから開いてください。"
     },
     "companyMail": {
       "title": "会社のメールボックス",

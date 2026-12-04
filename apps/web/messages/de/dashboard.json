@@ -925,7 +925,8 @@
       "setPasswordTitle": "Passwort festlegen",
       "setPasswordSub": "Sie melden sich mit Google oder GitHub an. Fügen Sie ein Passwort hinzu, um sich auch mit Ihrer E-Mail-Adresse anzumelden.",
       "setPasswordBtn": "Passwort festlegen",
-      "passwordSaved": "Passwort festgelegt. Sie können sich jetzt mit E-Mail und Passwort anmelden."
+      "passwordSaved": "Passwort festgelegt. Sie können sich jetzt mit E-Mail und Passwort anmelden, und die Anmeldung mit Google oder GitHub funktioniert weiterhin.",
+      "setPasswordEmailSent": "Wir haben Ihnen einen Link zum Festlegen Ihres Passworts geschickt. Öffnen Sie ihn in Ihrem Posteingang."
     },
     "companyMail": {
       "title": "Firmenpostfächer",
