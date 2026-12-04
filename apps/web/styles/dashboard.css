@@ -216,6 +216,10 @@ body { background: var(--bg-page); }
   overflow-wrap: anywhere; word-break: break-all; user-select: all;
 }
 
+/* === Welcome checklist (WelcomeChecklist.jsx) === */
+.welcome-steps { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.welcome-step-body { display: flex; flex-direction: column; gap: 10px; padding-left: 34px; }
+
 /* === Stat card === */
 .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 .stat {
@@ -1652,6 +1656,10 @@ select.input:disabled {
   }
   .dash-banner-slot { padding-left: 16px; padding-right: 16px; }
   .dash-banner-text { flex-basis: 100%; }
+  .dash-banner-actions { margin-left: 0; width: 100%; }
+  .dash-banner-close { margin-left: auto; }
+  .welcome-steps { padding: 16px; }
+  .welcome-step-body { padding-left: 0; }
 
   /* Page header: allow action button to wrap below the title */
   .page-header {
