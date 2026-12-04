@@ -789,12 +789,8 @@ export function AuthorizeApp({
 
           {/* Which account and workspace this connects (MCPE-16). */}
           {step !== 'done' && accountEmail && (
-            <div className="az-account" data-testid="az-account" style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 6,
-              padding: '0 24px', marginBottom: 4,
-              fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-3)', textAlign: 'center',
-            }}>
-              <span>
+            <div className="az-account" data-testid="az-account">
+              <span className="az-account-who">
                 {t.rich('authorize.signedInAs', {
                   email: accountEmail,
                   workspace: workspaceName || t('authorize.workspaceFallback'),
