@@ -44,12 +44,12 @@
       "id": "invite-member",
       "title": "Invite someone to your workspace",
       "summary": "Owners and admins invite people from Members. Inviting needs the Business plan.",
-      "keywords": "invite member colleague collaborator team add user seat email resend cancel invite",
+      "keywords": "invite member colleague collaborator team add user seat email resend cancel invite copy link",
       "steps": [
         "Open Members.",
         "Under Invite a collaborator, enter their email address and pick a role.",
         "Choose Send invite. The accept link is valid for 7 days.",
-        "If the email did not arrive, choose Resend on the pending invite.",
+        "Email did not arrive? Choose Resend, or Copy link and send the link yourself.",
         "To withdraw it, choose Cancel invite."
       ],
       "body": [

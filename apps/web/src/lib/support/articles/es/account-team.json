@@ -44,12 +44,12 @@
       "id": "invite-member",
       "title": "Invitar a alguien a tu espacio de trabajo",
       "summary": "Los propietarios y administradores invitan desde Miembros. Invitar requiere el plan Business.",
-      "keywords": "invitar miembro colega colaborador equipo añadir usuario puesto correo reenviar cancelar invitación invite",
+      "keywords": "invitar miembro colega colaborador equipo añadir usuario puesto correo reenviar cancelar invitación copiar enlace invite",
       "steps": [
         "Abre Miembros.",
         "En Invitar a un colaborador, escribe su dirección de correo y elige un rol.",
         "Elige Enviar invitación. El enlace para aceptar es válido 7 días.",
-        "Si el correo no llegó, elige Reenviar en la invitación pendiente.",
+        "¿No llegó el correo? Elige Reenviar, o Copiar enlace y envía el enlace tú mismo.",
         "Para retirarla, elige Cancelar invitación."
       ],
       "body": [
