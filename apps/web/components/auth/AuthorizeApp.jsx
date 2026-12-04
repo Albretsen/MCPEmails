@@ -9,6 +9,7 @@ import { Icon, Btn, ProviderLogo } from '../Primitives';
 import { trackProductEvent, scopeProfile } from '@/lib/analytics.mjs';
 import { resolveDefaultAccess, resolvePresets } from '@/lib/oauth/consent-presets';
 import { isRedirectToForRegisteredUri, isSafeRedirectScheme } from '@/lib/oauth/redirect-scheme';
+import { switchAccount } from '@/lib/auth/switch-account';
 
 // The onboarding inbox step, only for a consent that shows it (inboxStep prop).
 const AuthorizeInboxStep = dynamic(() => import('./AuthorizeInboxStep'), { ssr: false });
@@ -446,6 +447,11 @@ function DestinationPanel({ identity }) {
  *                     destinationLabel, impersonates } | null: where the code
  *                     goes and whether that is verified (DestinationPanel).
  *  - workspaceName  string: the user's workspace display name
+ *  - accountEmail   string: the signed-in account's email. Shown with the
+ *                     workspace and "Not you? Switch account", which signs out
+ *                     and comes back to this same /authorize URL (MCPE-16:
+ *                     people connected Claude to an account they did not
+ *                     mean to, and could not tell which one it was).
  *  - requestedScopes  Array<{ scope, icon, title, desc, required }>: the MENU,
  *                     i.e. every scope this client is permitted to be granted
  *                     (its scopes_allowed). Misnamed since the first version and
@@ -492,6 +498,7 @@ export function AuthorizeApp({
   client,
   identity = null,
   workspaceName,
+  accountEmail = '',
   requestedScopes,
   clientRequestedScopes = [],
   clientCannotStepUp = false,
@@ -777,6 +784,27 @@ export function AuthorizeApp({
               <div className="blob brand">
                 <img src="/favicon.svg" alt="MCPEmails" />
               </div>
+            </div>
+          )}
+
+          {/* Which account and workspace this connects (MCPE-16). */}
+          {step !== 'done' && accountEmail && (
+            <div className="az-account" data-testid="az-account">
+              <span className="az-account-who">
+                {t.rich('authorize.signedInAs', {
+                  email: accountEmail,
+                  workspace: workspaceName || t('authorize.workspaceFallback'),
+                  strong: (c) => <strong style={{ color: 'var(--fg-2)' }}>{c}</strong>,
+                })}
+              </span>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                data-testid="az-switch-account"
+                onClick={() => { switchAccount(window.location.pathname + window.location.search); }}
+              >
+                {t('authorize.switchAccount')}
+              </button>
             </div>
           )}
 

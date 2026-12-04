@@ -43,6 +43,27 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-04',
+    kind: 'added',
+    title: 'A welcome checklist for people you invite',
+    body:
+      "Someone who joins your workspace now sees a short checklist on their Overview: the mailboxes shared with them, connecting their own, and making a first call from their AI app.",
+  },
+  {
+    date: '2026-12-04',
+    kind: 'improved',
+    title: 'Invites show when the email did not arrive',
+    body:
+      "A pending invite now says when its email was not delivered and why, and gives you the invite link to copy and send yourself.",
+  },
+  {
+    date: '2026-12-04',
+    kind: 'added',
+    title: 'Sign in with Google or GitHub on an existing account',
+    body:
+      "Settings now lists your sign-in methods, so you can link Google or GitHub to the account you already have, or set a password on an account you created with Google. The dashboard also tells you when a mailbox you connect is already connected in another MCPEmails account.",
+  },
+  {
     date: '2026-12-03',
     kind: 'fixed',
     title: 'Choosing specific inboxes when you connect an AI app',

@@ -45,6 +45,9 @@ import { CLIENT_INTENT_PARAM, CONNECT_INTENT_PARAM, connectIntentSlugShape } fro
 import { buildFlowBProp } from '@/lib/onboarding/flow-b-server';
 import { onboardingEntryPath } from '@/lib/onboarding/entry';
 import { verifyChatConnectLink, withChatLinkParams } from '@/lib/onboarding/chat-connect-link';
+import { loadHasPassword, loadInboxesConnectedElsewhere, loadOtherAccountNotice } from '@/lib/accounts/other-accounts';
+import { dismissedNoticeList } from '@/lib/notices/dismissed-notices';
+import { loadWelcomeFacts } from '@/lib/onboarding/welcome-facts';
 import '../../../styles/dashboard.css';
 import '../../../styles/theme.css';
 import '../../../styles/help.css';
@@ -709,7 +712,7 @@ async function fetchPendingInvites(supabase, workspaceId) {
   // @ts-expect-error: Database types need regenerating after workspace_invites migration
   const { data, error } = await supabase
     .from('workspace_invites')
-    .select('id, email, role, expires_at, created_at')
+    .select('id, email, role, expires_at, created_at, email_status, email_error')
     .eq('workspace_id', workspaceId)
     .is('accepted_at', null)
     .gt('expires_at', new Date().toISOString())
@@ -724,6 +727,9 @@ async function fetchPendingInvites(supabase, workspaceId) {
     role:      row.role,
     expiresAt: row.expires_at,
     createdAt: row.created_at,
+    // What happened to the last invite email (MCPE-8). NULL on older rows.
+    emailStatus: row.email_status ?? null,
+    emailError:  row.email_error ?? null,
   }));
 }
 
@@ -1070,6 +1076,30 @@ export default async function DashboardPage({ params, searchParams }) {
   );
   const businessSeatPricing = !seatPricingSwitch?.error && seatPricingSwitch?.data?.enabled === true;
 
+  // One person, one account (MCPE-16, src/lib/accounts/other-accounts.ts):
+  // the viewer's own mailboxes also connected in an account they are not in,
+  // another account they provably own, and whether they have a password (a
+  // Google or GitHub signup has none; Settings then offers "Set a password").
+  // Each lookup fails to "nothing to say", never to an error page.
+  //
+  // The invite welcome checklist's facts (lib/onboarding/welcome-facts.ts),
+  // read here so the card is in the first paint instead of arriving after a
+  // client fetch and pushing the Overview down. No query for an owner. A
+  // failed read is "no card", never a late one.
+  const welcomeFactsPromise = workspace && userRole !== 'owner' && workspace.owner_id !== user.id
+    ? loadWelcomeFacts(createServiceRoleClient(), { userId: user.id, userMetadata: user.user_metadata, workspaceId: workspace.id })
+      .catch(() => ({ eligible: false }))
+    : Promise.resolve({ eligible: false });
+  const [elsewhereInboxIds, otherAccount, hasPassword, welcomeFacts] = await Promise.all([
+    workspace ? loadInboxesConnectedElsewhere(supabase) : Promise.resolve(new Set()),
+    loadOtherAccountNotice(supabase),
+    loadHasPassword(supabase),
+    welcomeFactsPromise,
+  ]);
+  const inboxesForView = elsewhereInboxIds.size > 0
+    ? inboxes.map((ib) => (elsewhereInboxIds.has(ib.id) ? { ...ib, connectedElsewhere: true } : ib))
+    : inboxes;
+
   // The action allowance travels beside planLimits as `actionAllowance`, not
   // inside it: planLimits is the plan's static shape, the allowance is a live
   // reading with a window and a count. A paid plan's ceiling is still an
@@ -1250,7 +1280,7 @@ export default async function DashboardPage({ params, searchParams }) {
   return (
     <DashboardApp
       initialRoute={initialRoute}
-      user={{ displayName, email, initials, id: user.id }}
+      user={{ displayName, email, initials, id: user.id, hasPassword, dismissedNotices: dismissedNoticeList(user.user_metadata) }}
       workspace={{
         id: workspace?.id ?? '',
         slug: workspaceSlug,
@@ -1258,6 +1288,8 @@ export default async function DashboardPage({ params, searchParams }) {
         compedScale,
         displayName: workspace?.display_name ?? workspaceSlug,
         isOwner: workspace?.owner_id === user.id,
+        // Another account this person provably owns, or null (OtherAccountBanner.jsx).
+        otherAccount,
         // Inboxes the viewer cannot open (owner/admin only) and the switch
         // behind the Private / Company-wide control (20261111190000).
         hiddenInboxes,
@@ -1321,6 +1353,9 @@ export default async function DashboardPage({ params, searchParams }) {
         lastDeclineCode: workspace?.owner_id === user.id ? ownBilling?.last_decline_code ?? null : null,
         // Broken-inbox alert arm: the red banner above every page but Inboxes.
         inboxAlertBanner,
+        // The invite welcome checklist's facts, or { eligible: false }
+        // (components/dashboard/WelcomeChecklist.jsx `initialFacts`).
+        welcome: welcomeFacts,
       }}
       workspaces={workspaces}
       activeWorkspaceId={workspace?.id ?? ''}
@@ -1334,7 +1369,7 @@ export default async function DashboardPage({ params, searchParams }) {
       passState={passState}
       overviewStats={overviewStats}
       activityFeed={activityFeed}
-      inboxes={inboxes}
+      inboxes={inboxesForView}
       apiKeys={apiKeys}
       usageData={usageData}
       auditLog={auditLog}

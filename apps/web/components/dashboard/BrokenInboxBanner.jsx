@@ -41,7 +41,7 @@ export function BrokenInboxBanner({ enabled, route, userRole, inboxes, onReconne
     : tr('app.inboxAlertMany', { count: String(state.count) });
 
   return (
-    <div style={{ padding: '16px 32px 0' }}>
+    <div className="dash-banner-slot">
       <div
         role="alert"
         data-inbox-alert={state.kind}

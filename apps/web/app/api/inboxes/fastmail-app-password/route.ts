@@ -18,6 +18,7 @@ import { explainAuthFailure } from '@/lib/email/auth-failure';
 import { captureError } from '@/lib/errors/capture';
 import { recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
 import { canManageInboxes, fetchWorkspaceRole, insufficientRoleBody, mailboxManageRefusal } from '@/lib/workspace/roles';
+import { connectedInAnotherAccount } from '@/lib/accounts/other-accounts';
 
 // ---------------------------------------------------------------------------
 // Route config
@@ -436,8 +437,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // when it never gets far enough to present the credential, so `adjusted` is
   // rare here; when it is true the row holds a transport the user was never
   // shown, and the dashboard is the only place that can say so.
+  // MCPE-16: the same address is also live in an account this person is not
+  // a member of, usually their own second account. A warning, never a block.
+  const connectedElsewhere = await connectedInAnotherAccount(db, user.id, email);
   return NextResponse.json({
     success: true,
+    connected_elsewhere: connectedElsewhere,
     transport_adjusted: imapDetection.adjusted || smtpDetection.adjusted,
     imap_port: resolvedImapPort,
     imap_security: resolvedImapSecurity,

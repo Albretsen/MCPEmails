@@ -3,7 +3,8 @@ import crypto from 'node:crypto';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { recordWorkspaceAuditEvent } from '@/lib/workspace/audit-events';
-import { sendInviteEmail } from '@/lib/email/send-invite';
+import { inviteAcceptUrl, sendInviteEmail } from '@/lib/email/send-invite';
+import { deliveryColumns, linkOnlyColumns } from '@/lib/workspace/invite-delivery';
 import { canManageWorkspace, fetchWorkspaceRole } from '@/lib/workspace/roles';
 
 /**
@@ -21,7 +22,15 @@ import { canManageWorkspace, fetchWorkspaceRole } from '@/lib/workspace/roles';
  * re-created, and blocked that address for the full 7-day expiry. This is the
  * missing half.
  *
- * Body: { workspaceId: string }
+ * Body: { workspaceId: string, sendEmail?: boolean }
+ *
+ * `sendEmail: false` (MCPE-8, the Members page's "Copy link" after a reload)
+ * rotates the token the same way but sends nothing: the new accept link comes
+ * back in `inviteUrl` for the admin to share by hand, and the row is marked
+ * `email_status = 'link'`. Only the hash is stored, so a link can never be
+ * shown again later; taking a fresh one is the only way to hand it out.
+ * The replaced token gets a tombstone (database trigger), so the old link
+ * opens a page that says it was replaced rather than "not found".
  * Caller must be the workspace owner or an admin, exactly like the cancel route
  * this is modelled on (app/api/workspaces/invite-cancel/[id]/route.ts).
  *
@@ -71,10 +80,14 @@ export async function POST(
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     return NextResponse.json({ error: 'Request body must be a JSON object.' }, { status: 400 });
   }
-  const { workspaceId } = body as Record<string, unknown>;
+  const { workspaceId, sendEmail } = body as Record<string, unknown>;
   if (typeof workspaceId !== 'string' || !workspaceId) {
     return NextResponse.json({ error: 'workspaceId is required.' }, { status: 400 });
   }
+  if (sendEmail !== undefined && typeof sendEmail !== 'boolean') {
+    return NextResponse.json({ error: 'sendEmail must be a boolean.' }, { status: 400 });
+  }
+  const linkOnly = sendEmail === false;
 
   // Verify caller is owner or admin of the workspace they claim to act on.
   const callerRole = await fetchWorkspaceRole(supabase, workspaceId, user.id);
@@ -117,7 +130,11 @@ export async function POST(
 
   const { error: rotateError } = await service
     .from('workspace_invites')
-    .update({ token_hash: hashToken(rawToken), expires_at: expiresAt })
+    .update({
+      token_hash: hashToken(rawToken),
+      expires_at: expiresAt,
+      ...(linkOnly ? linkOnlyColumns() : {}),
+    })
     .eq('id', inviteId)
     .eq('workspace_id', workspaceId)
     .is('accepted_at', null);
@@ -133,8 +150,23 @@ export async function POST(
     actorUserId: user.id,
     kind: 'invite_sent',
     target: invite.email,
-    details: { role: invite.role, resend: true },
+    details: linkOnly ? { role: invite.role, resend: true, link: true } : { role: invite.role, resend: true },
   });
+
+  const inviteUrl = inviteAcceptUrl(rawToken);
+
+  if (linkOnly) {
+    return NextResponse.json({
+      inviteId: invite.id,
+      email: invite.email,
+      role: invite.role,
+      expiresAt,
+      emailDelivered: false,
+      emailStatus: 'link',
+      emailError: null,
+      inviteUrl,
+    });
+  }
 
   // Inviter and workspace names for the email body, same lookups the original
   // send does. Service-role: the users table is not readable by an ordinary
@@ -151,30 +183,41 @@ export async function POST(
     .eq('id', workspaceId)
     .single();
 
-  try {
-    await sendInviteEmail({
-      to: invite.email,
-      inviterName: inviter?.display_name || inviter?.email || 'A teammate',
-      workspaceName: workspace?.display_name ?? 'the workspace',
-      role: invite.role,
-      rawToken,
-      // The inviting workspace's language, as on the first send.
-      locale: workspace?.acquisition_locale ?? null,
-    });
-  } catch (emailErr) {
+  const delivery = await sendInviteEmail({
+    to: invite.email,
+    inviterName: inviter?.display_name || inviter?.email || 'A teammate',
+    workspaceName: workspace?.display_name ?? 'the workspace',
+    role: invite.role,
+    rawToken,
+    // The inviting workspace's language, as on the first send.
+    locale: workspace?.acquisition_locale ?? null,
+  });
+
+  const { error: statusError } = await service
+    .from('workspace_invites')
+    .update(deliveryColumns(delivery))
+    .eq('id', invite.id);
+  if (statusError) {
+    console.error('[invite-resend] Could not store the email outcome:', statusError.message);
+  }
+
+  if (delivery.status !== 'sent') {
     // Unlike the original send, a failure here IS reported as a failure: the
     // caller pressed Resend precisely to find out whether the mail goes out, so
     // answering 201 would be answering the wrong question. The rotated token is
-    // left in place; the row is still pending and still resendable.
-    console.error('[invite-resend] Email send failed:', emailErr);
+    // left in place; the row is still pending and still resendable, and the
+    // link comes back so the admin can share it by hand.
     return NextResponse.json(
       {
-        error: 'The invite could not be emailed. The invite is still pending, so you can try again.',
+        error: 'The invite could not be emailed. The invite is still pending, so you can try again or copy the link.',
         error_code: 'invite_email_failed',
         emailDelivered: false,
+        emailStatus: delivery.status,
+        emailError: delivery.error,
         inviteId: invite.id,
         email: invite.email,
         expiresAt,
+        inviteUrl,
       },
       { status: 502 },
     );
@@ -186,5 +229,8 @@ export async function POST(
     role: invite.role,
     expiresAt,
     emailDelivered: true,
+    emailStatus: 'sent',
+    emailError: null,
+    inviteUrl,
   });
 }

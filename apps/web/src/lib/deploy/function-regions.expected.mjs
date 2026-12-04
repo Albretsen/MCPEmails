@@ -287,6 +287,7 @@ export const ROUTES = [
   // The onboarding proof card logs in to the mail host like inboxes/[id]/check.
   ['app/api/onboarding/inbox-proof/route.ts', 'iad1', '4', 'IMAP login + STATUS/SEARCH/FETCH to the mail host'],
   ['app/api/onboarding/first-week/route.ts', 'arn1', '4-7 (GET; most owners stop at 4)', '-'],
+  ['app/api/onboarding/welcome/route.ts', 'arn1', '5-6 (auth, active workspace, membership + workspace, keys + first call)', '-'],
   ['app/api/onboarding/heard-about/route.ts', 'arn1', '5 (auth, active workspace, membership, conditional update, funnel insert)', '-'],
   ['app/api/onboarding/route.ts', 'arn1', '4', '-'],
   ['app/api/onboarding/status/route.ts', 'arn1', '2 (auth, then 5 parallel reads)', '-'],
@@ -313,6 +314,7 @@ export const ROUTES = [
   ['app/api/usage/route.ts', 'arn1', '2', '-'],
   ['app/api/upgrade/status/route.ts', 'arn1', '2', 'Stripe API x1'],
   ['app/api/user/delete-account/route.ts', 'arn1', '11', '-'],
+  ['app/api/user/dismissed-notices/route.ts', 'arn1', '2 (auth, metadata write)', '-'],
   ['app/api/user/email/route.ts', 'arn1', '3', '-'],
   ['app/api/user/password/route.ts', 'arn1', '5', '-'],
   ['app/api/user/profile/route.ts', 'arn1', '3', '-'],

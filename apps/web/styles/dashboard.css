@@ -182,6 +182,44 @@ body { background: var(--bg-page); }
 .page-title { font-family: var(--font-sans); font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
 .page-sub   { font-family: var(--font-sans); font-size: 14px; color: var(--fg-3); margin-top: 6px; }
 
+/* === Page banners (above .page, outside its scroll) ===
+ * One gutter for every banner stacked over the page: the same side padding as
+ * .page, 16px between stacked banners, and .page's own top padding below the
+ * last one. Narrow screens use .page's 16px gutter (see the 767px block). */
+.dash-banner-slot { padding: 16px 32px 0; }
+.dash-banner {
+  display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap;
+  padding: 12px 12px 12px 16px; border-radius: 10px; border: 1px solid;
+  font-family: var(--font-sans); font-size: 13px; line-height: 1.5;
+}
+.dash-banner-amber { background: var(--amber-50); border-color: var(--amber-200); color: var(--amber-800); }
+.dash-banner-text { flex: 1 1 320px; min-width: 0; }
+.dash-banner-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.dash-banner-close {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent;
+  color: inherit; font-size: 18px; line-height: 1; cursor: pointer;
+}
+.dash-banner-close:hover { background: rgba(0,0,0,0.06); }
+.dash-banner-close:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+
+/* === Pending invite: the link to send by hand (Members) === */
+.invite-row { scroll-margin: 96px 0 200px; }
+.invite-link-box {
+  display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap;
+  margin-top: 8px; max-width: 560px;
+}
+.invite-link-url {
+  flex: 1 1 260px; min-width: 0; padding: 5px 8px;
+  font-family: var(--font-mono, monospace); font-size: 12px; font-weight: 400; line-height: 1.5;
+  color: var(--fg-2); background: var(--bg-sunken); border: 1px solid var(--border-1); border-radius: 6px;
+  overflow-wrap: anywhere; word-break: break-all; user-select: all;
+}
+
+/* === Welcome checklist (WelcomeChecklist.jsx) === */
+.welcome-steps { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.welcome-step-body { display: flex; flex-direction: column; gap: 10px; padding-left: 34px; }
+
 /* === Stat card === */
 .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 .stat {
@@ -1616,6 +1654,12 @@ select.input:disabled {
   .page {
     padding: 20px 16px;
   }
+  .dash-banner-slot { padding-left: 16px; padding-right: 16px; }
+  .dash-banner-text { flex-basis: 100%; }
+  .dash-banner-actions { margin-left: 0; width: 100%; }
+  .dash-banner-close { margin-left: auto; }
+  .welcome-steps { padding: 16px; }
+  .welcome-step-body { padding-left: 0; }
 
   /* Page header: allow action button to wrap below the title */
   .page-header {

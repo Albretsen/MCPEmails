@@ -20,6 +20,7 @@ import { syncMailboxAddonForWorkspace } from '@/lib/stripe/mailbox-addon';
 import { canManageInboxes, fetchWorkspaceRole, INSUFFICIENT_ROLE_REDIRECT_CODE } from '@/lib/workspace/roles';
 import { recordOAuthCallbackFailure, recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
 import { clientGuidePath } from '@/lib/onboarding/state';
+import { connectedInAnotherAccount, CONNECTED_ELSEWHERE_PARAM } from '@/lib/accounts/other-accounts';
 
 /** Code exchange, one REST call, one IMAP sign-in and a few writes. */
 export const maxDuration = 20;
@@ -228,5 +229,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const { data: onboarding } = await serviceClient.from('workspaces').select('onboarding_client').eq('id', workspaceId).maybeSingle();
   const guide = new URL(clientGuidePath(onboarding?.onboarding_client), DASHBOARD);
   guide.searchParams.set('connected', 'zoho');
+  if (await connectedInAnotherAccount(serviceClient, user.id, mailbox.email)) {
+    guide.searchParams.set(CONNECTED_ELSEWHERE_PARAM, '1');
+  }
   return NextResponse.redirect(guide.toString());
 }

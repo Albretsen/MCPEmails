@@ -44,12 +44,12 @@
       "id": "invite-member",
       "title": "Inviter quelqu’un dans votre espace de travail",
       "summary": "Les propriétaires et administrateurs invitent depuis Membres. Inviter nécessite la formule Business.",
-      "keywords": "inviter membre collègue collaborateur équipe ajouter utilisateur siège e-mail renvoyer annuler l’invitation invite",
+      "keywords": "inviter membre collègue collaborateur équipe ajouter utilisateur siège e-mail renvoyer annuler l’invitation copier le lien invite",
       "steps": [
         "Ouvrez Membres.",
         "Sous Inviter un collaborateur, saisissez son adresse e-mail et choisissez un rôle.",
         "Choisissez Envoyer l'invitation. Le lien d’acceptation est valable 7 jours.",
-        "Si l’e-mail n’est pas arrivé, choisissez Renvoyer sur l’invitation en attente.",
+        "L’e-mail n’est pas arrivé ? Choisissez Renvoyer, ou Copier le lien et envoyez le lien vous-même.",
         "Pour la retirer, choisissez Annuler l'invitation."
       ],
       "body": [

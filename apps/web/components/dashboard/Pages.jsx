@@ -10,6 +10,7 @@ import { languageTag } from '@/i18n/locale-policy.mjs';
 import { Link } from '@/i18n/navigation';
 import { CLIENT_LOGOS } from './clientLogos';
 import { useToast } from './Toast';
+import { SignInMethodsSection, SetPasswordSection } from './SignInMethods';
 import { loadSignatureEditor, peekSignatureEditor, warmSignatureEditor } from './signature-editor-loader.mjs';
 import { normalizeSenderName } from '@/lib/inboxes/sender-name';
 import { inboxHealth, lastErrorForDisplay } from '@/lib/inboxes/health';
@@ -275,7 +276,7 @@ function CopyField({ value, label, multiline = false, onCopy }) {
  * white on a rounded square tile in the client's brand colour. `logo` is a key
  * into CLIENT_LOGOS (official path data from Simple Icons / Codicons / Lobe).
  */
-function ClientLogo({ color, logo, size = 34 }) {
+export function ClientLogo({ color, logo, size = 34 }) {
   const g = CLIENT_LOGOS[logo];
   const glyph = Math.round(size * 0.56);
   return (
@@ -308,7 +309,7 @@ function ClientLogo({ color, logo, size = 34 }) {
  * `note`   → optional caveat shown beneath the steps.
  * `guide`  → official documentation URL for connecting a remote MCP server.
  */
-const MCP_CLIENTS = [
+export const MCP_CLIENTS = [
   {
     k: 'claude',
     name: 'Claude',
@@ -530,7 +531,7 @@ function InstallAction({ client, mcpUrl }) {
  * and links to the client's official guide. For non-OAuth clients it surfaces
  * a shortcut to create an API key.
  */
-function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = null, canCheckConnection = true }) {
+export function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = null, canCheckConnection = true }) {
   const t = useTranslations('dashboard');
   const steps = client.stepKeys.map((k) => t(k));
   const config = client.config ? client.config(mcpUrl) : null;
@@ -666,7 +667,7 @@ function SubStepDot({ done }) {
  * One suggested first prompt with a copy button. Copying records
  * `first_call_prompt_copied` with the client the guide is pointed at.
  */
-function FirstCallPrompt({ text, client }) {
+export function FirstCallPrompt({ text, client }) {
   const t = useTranslations('dashboard');
   const [copied, setCopied] = useState(false);
   const copy = () => {
@@ -1133,7 +1134,7 @@ function StepDot({ num, done }) {
 }
 
 /* ---------------- Overview ---------------- */
-export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData, planLimits, actionAllowance = null, plan: _plan = 'free', mcpUrl, memberCount = 0, onConnect, onGoToKeys, onGoToMembers, onboardingClient = null, onClientSelected, businessShaped = false, userRole, onReconnect, onGoToInboxes, onGoToAutomations, firstToolUsed = false, referralEnabled = false, referralTileFacts = null, onGoToInvite, flowB = null, onGoToUsage, heardAboutPending = false, isOwner = false }) {
+export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData, planLimits, actionAllowance = null, plan: _plan = 'free', mcpUrl, memberCount = 0, onConnect, onGoToKeys, onGoToMembers, onboardingClient = null, onClientSelected, businessShaped = false, userRole, onReconnect, onGoToInboxes, onGoToAutomations, firstToolUsed = false, referralEnabled = false, referralTileFacts = null, onGoToInvite, flowB = null, onGoToUsage, heardAboutPending = false, isOwner = false, welcome = null, welcomeActive = false }) {
   const t = useTranslations('dashboard');
   // Onboarding Flow B (src/lib/onboarding/flow-b.mjs): `flowB` is null unless
   // this workspace is in the onb_convert arm and on Free. The clock is read
@@ -1186,7 +1187,9 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
 
   // Show the getting-started guide until an inbox is connected AND a client has
   // made its first MCP call (callsThisMonth > 0 means a client is wired up).
-  const showGuide = inboxCount === 0 || callsThisMonth === 0;
+  // The invite welcome checklist (WelcomeChecklist.jsx) covers the same
+  // ground for a new member, so the two are never shown together.
+  const showGuide = !welcomeActive && (inboxCount === 0 || callsThisMonth === 0);
 
   // Whether "Connect inbox" can still connect an inbox. At the cap it cannot:
   // it opens the modal on its upgrade panel instead. This page is where a user
@@ -1228,6 +1231,9 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
           </Btn>
         }
       />
+
+      {/* After accepting an invite: "Welcome to <workspace>" (MCPE-7). */}
+      {welcome}
 
       {multiInbox && <MultiInboxInvite variant={multiInbox} placement="overview" onConnect={onConnect} />}
 
@@ -8632,7 +8638,11 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
           </section>
 
           <section id="settings-sign-in" className="settings-section">
-            <PasswordSection />
+            {/* Sign-in methods (MCPE-16): link Google/GitHub to this account. */}
+            <SignInMethodsSection email={user?.email ?? ''} hasPassword={user?.hasPassword ?? null} />
+            {/* Password: change it, or set one when the account has none (a
+                Google or GitHub signup). */}
+            {user?.hasPassword === false ? <SetPasswordSection /> : <PasswordSection />}
           </section>
 
           <section id="settings-language" className="settings-section">
@@ -9426,6 +9436,27 @@ function MemberInitials({ displayName, email }) {
   return <Avatar initials={initials} />;
 }
 
+/**
+ * The one-line note under a pending invite's address, from the stored outcome
+ * of its last email (MCPE-8). Null when the email went out (or the row is
+ * older than the column).
+ */
+function inviteEmailNote(inv) {
+  switch (inv.emailStatus) {
+    case 'skipped': return { key: 'members.inviteEmailSkipped', warn: true };
+    case 'bounced': return { key: 'members.inviteEmailBounced', warn: true };
+    case 'failed':
+      return { key: inv.emailError === 'invalid_recipient' ? 'members.inviteEmailInvalid' : 'members.inviteEmailFailed', warn: true };
+    case 'link': return { key: 'members.inviteSharedByLink', warn: false };
+    default: return null;
+  }
+}
+
+/** Same rule as src/lib/workspace/invite-delivery.ts emailReachedInvitee. */
+function emailReachedInvitee(status) {
+  return status !== 'failed' && status !== 'skipped' && status !== 'bounced';
+}
+
 export function MembersPage({
   members,
   pendingInvites,
@@ -9436,6 +9467,7 @@ export function MembersPage({
   onInvite,
   onCancelInvite,
   onResendInvite,
+  onCopyInviteLink,
   onRemove,
   onChangeRole,
   onLeave,
@@ -9470,6 +9502,23 @@ export function MembersPage({
 
   // Invite resend in-flight (invite id or null).
   const [resending, setResending] = useState(null);
+  // "Copy link" in flight (invite id or null), and the rows whose link the
+  // admin asked to see (it is always shown when the email did not go out).
+  const [copyingLink, setCopyingLink] = useState(null);
+  const [shownLinks, setShownLinks] = useState(() => new Set());
+  // The address just invited: its pending row is brought to the middle of the
+  // screen, clear of the toast in the bottom corner, so its link and actions
+  // can be used at once.
+  const justInvitedRef = useRef(null);
+  useEffect(() => {
+    const email = justInvitedRef.current;
+    if (!email) return;
+    const inv = pendingInvites.find((x) => x.email === email);
+    if (!inv) return;
+    justInvitedRef.current = null;
+    const row = typeof document !== 'undefined' ? document.querySelector(`[data-invite-row="${inv.id}"]`) : null;
+    row?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  }, [pendingInvites]);
 
   // Confirm-leave dialog state.
   const [confirmLeave, setConfirmLeave] = useState(false);
@@ -9501,9 +9550,12 @@ export function MembersPage({
     setInviting(true);
     setInviteError(null);
     try {
-      await onInvite(inviteEmail.trim().toLowerCase(), inviteRole);
+      const invitedEmail = inviteEmail.trim().toLowerCase();
+      justInvitedRef.current = invitedEmail;
+      await onInvite(invitedEmail, inviteRole);
       setInviteEmail('');
     } catch (err) {
+      justInvitedRef.current = null;
       setInviteError(err.message ?? t('members.errInviteFailed'));
     } finally {
       setInviting(false);
@@ -9551,6 +9603,37 @@ export function MembersPage({
       toast({ message: err.message ?? t('members.errResendFailed'), variant: 'error' });
     } finally {
       setResending(null);
+    }
+  };
+
+  const copyText = async (text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  // The link is known on rows created or resent in this session; after a
+  // reload only its hash exists, so a fresh one is minted (no email).
+  const handleCopyInviteLink = async (inv) => {
+    if (copyingLink) return;
+    setShownLinks(prev => new Set(prev).add(inv.id));
+    if (inv.inviteUrl) {
+      const ok = await copyText(inv.inviteUrl);
+      toast({ message: ok ? t('members.inviteLinkCopied') : t('members.inviteLinkShown'), variant: ok ? 'success' : 'info' });
+      return;
+    }
+    setCopyingLink(inv.id);
+    try {
+      const url = await onCopyInviteLink(inv.id);
+      const ok = await copyText(url);
+      toast({ message: ok ? t('members.inviteNewLinkCopied') : t('members.inviteLinkShown'), variant: ok ? 'success' : 'info' });
+    } catch (err) {
+      toast({ message: err.message ?? t('members.inviteLinkFailed'), variant: 'error' });
+    } finally {
+      setCopyingLink(null);
     }
   };
 
@@ -9779,20 +9862,40 @@ export function MembersPage({
               </thead>
               <tbody>
                 {pendingInvites.map(inv => (
-                  <tr key={inv.id}>
+                  <tr key={inv.id} data-invite-row={inv.id} className="invite-row">
                     <td style={{ color: 'var(--fg-1)', fontWeight: 500 }}>
                       {inv.email}
-                      {/* A stored invite whose email never left the building is
-                          indistinguishable from a delivered one on the row
-                          alone, and the recipient has no way to tell us. The
-                          POST response reports delivery, so say so here rather
-                          than letting the admin wait seven days for an accept
-                          that cannot arrive. Session-scoped: the invite table
-                          has no column for delivery state, so a reload loses
-                          the flag. Resend is on every row for that reason. */}
-                      {inv.emailDelivered === false && (
-                        <div style={{ marginTop: 2, fontSize: 12, fontWeight: 400, color: 'var(--amber-600, #d97706)' }}>
-                          {t('members.inviteNotDelivered')}
+                      {/* What happened to the invite email (MCPE-8), stored on
+                          the row so it survives a reload. A row whose email
+                          did not go out shows its link to copy and send by
+                          hand; so does any row whose link the admin asked for. */}
+                      {inviteEmailNote(inv) && (
+                        <div style={{ marginTop: 4, fontSize: 12, fontWeight: 400, lineHeight: 1.5, maxWidth: 520, color: inviteEmailNote(inv).warn ? 'var(--amber-800)' : 'var(--fg-3)' }}>
+                          {t(inviteEmailNote(inv).key)}
+                        </div>
+                      )}
+                      {inv.inviteUrl && (!emailReachedInvitee(inv.emailStatus) || shownLinks.has(inv.id)) && (
+                        <div className="invite-link-box" data-invite-link={inv.id}>
+                          {/* The whole link, wrapped, never cut off: it is what
+                              the admin sends by hand. One click selects it. */}
+                          <span
+                            className="invite-link-url"
+                            role="textbox"
+                            aria-readonly="true"
+                            aria-label={t('members.inviteLinkLabel', { email: inv.email })}
+                            tabIndex={0}
+                          >
+                            {inv.inviteUrl}
+                          </span>
+                          <Btn
+                            variant="secondary"
+                            size="sm"
+                            icon="copy"
+                            onClick={() => handleCopyInviteLink(inv)}
+                            aria-label={t('members.copyInviteLinkAria', { email: inv.email })}
+                          >
+                            {t('members.copyInviteLink')}
+                          </Btn>
                         </div>
                       )}
                     </td>
@@ -9803,7 +9906,19 @@ export function MembersPage({
                     <td style={{ color: 'var(--fg-3)', fontSize: 13 }}>
                       {new Date(inv.expiresAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     </td>
-                    <td className="right">
+                    <td className="right" style={{ whiteSpace: 'nowrap' }}>
+                      {onCopyInviteLink && (
+                        <Btn
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleCopyInviteLink(inv)}
+                          disabled={copyingLink === inv.id}
+                          aria-label={t('members.copyInviteLinkAria', { email: inv.email })}
+                          title={t('members.copyInviteLinkTitle')}
+                        >
+                          {t('members.copyInviteLink')}
+                        </Btn>
+                      )}
                       <Btn
                         variant="ghost"
                         size="sm"
