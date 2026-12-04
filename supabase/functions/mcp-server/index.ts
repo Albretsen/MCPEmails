@@ -376,6 +376,7 @@ import {
   stripHtmlToText,
 } from "./text-extract.ts";
 import { extractPdfSnippets } from "./pdf-text.ts";
+import { callStartFields, nextCallSeq } from "./call-trace.ts";
 import { neutralizeList, neutralizeMaybe, neutralizeText } from "./text-safety.ts";
 import { normalizeResponseContentMeta } from "./content-meta.ts";
 import {
@@ -37090,6 +37091,15 @@ async function handleToolsCall(
   const requestMeter = requestMeterStore.getStore();
   const preMs = ctx.startedAtMs === undefined ? null : startMs - ctx.startedAtMs;
   const preDbCalls = requestMeter?.dbCalls ?? null;
+  // Logged before the handler runs, so a call that dies with its worker (a CPU
+  // or memory kill) still leaves its name behind. See call-trace.ts.
+  const callSeq = nextCallSeq();
+  console.log("[mcp-server] tools/call: start", callStartFields({
+    seq: callSeq,
+    keyId: apiKey.id,
+    toolName,
+    dispatchName,
+  }));
 
   let toolResult!: JsonRpcSuccessResponse | JsonRpcErrorResponse;
   let logStatus: "success" | "error" = "error";
@@ -37504,6 +37514,7 @@ async function handleToolsCall(
     key_id: apiKey.id,
     tool_name: toolName,
     dispatch_name: dispatchName,
+    call_seq: callSeq,
     inbox_id: resolvedInboxId,
     status: logStatus,
     duration_ms: durationMs,
