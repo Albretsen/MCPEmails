@@ -956,7 +956,8 @@
       "setPasswordTitle": "비밀번호 설정",
       "setPasswordSub": "지금은 Google 또는 GitHub로 로그인합니다. 비밀번호를 추가하면 이메일 주소로도 로그인할 수 있습니다.",
       "setPasswordBtn": "비밀번호 설정",
-      "passwordSaved": "비밀번호를 설정했습니다. 이제 이메일과 비밀번호로 로그인할 수 있습니다."
+      "passwordSaved": "비밀번호를 설정했습니다. 이제 이메일과 비밀번호로 로그인할 수 있으며, Google 또는 GitHub 로그인도 계속 사용할 수 있습니다.",
+      "setPasswordEmailSent": "비밀번호를 설정할 수 있는 링크를 보냈습니다. 받은편지함에서 열어 주세요."
     }
   },
   "billing": {

@@ -956,7 +956,8 @@
       "setPasswordTitle": "Imposta una password",
       "setPasswordSub": "Accedi con Google o GitHub. Aggiungi una password per accedere anche con il tuo indirizzo email.",
       "setPasswordBtn": "Imposta password",
-      "passwordSaved": "Password impostata. Ora puoi accedere con email e password."
+      "passwordSaved": "Password impostata. Ora puoi accedere con email e password, e l'accesso con Google o GitHub continua a funzionare.",
+      "setPasswordEmailSent": "Ti abbiamo inviato un link per impostare la password. Aprilo dalla tua casella di posta."
     }
   },
   "billing": {

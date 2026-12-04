@@ -956,7 +956,8 @@
       "setPasswordTitle": "Sett et passord",
       "setPasswordSub": "Du logger inn med Google eller GitHub. Legg til et passord for også å kunne logge inn med e-postadressen din.",
       "setPasswordBtn": "Sett passord",
-      "passwordSaved": "Passordet er satt. Nå kan du logge inn med e-post og passord."
+      "passwordSaved": "Passordet er satt. Nå kan du logge inn med e-post og passord, og innlogging med Google eller GitHub virker fortsatt.",
+      "setPasswordEmailSent": "Vi har sendt deg en lenke for å sette passordet. Åpne den fra innboksen din."
     }
   },
   "billing": {
