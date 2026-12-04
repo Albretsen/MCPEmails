@@ -47,6 +47,7 @@ import { onboardingEntryPath } from '@/lib/onboarding/entry';
 import { verifyChatConnectLink, withChatLinkParams } from '@/lib/onboarding/chat-connect-link';
 import { loadHasPassword, loadInboxesConnectedElsewhere, loadOtherAccountNotice } from '@/lib/accounts/other-accounts';
 import { dismissedNoticeList } from '@/lib/notices/dismissed-notices';
+import { loadWelcomeFacts } from '@/lib/onboarding/welcome-facts';
 import '../../../styles/dashboard.css';
 import '../../../styles/theme.css';
 import '../../../styles/help.css';
@@ -1080,10 +1081,20 @@ export default async function DashboardPage({ params, searchParams }) {
   // another account they provably own, and whether they have a password (a
   // Google or GitHub signup has none; Settings then offers "Set a password").
   // Each lookup fails to "nothing to say", never to an error page.
-  const [elsewhereInboxIds, otherAccount, hasPassword] = await Promise.all([
+  //
+  // The invite welcome checklist's facts (lib/onboarding/welcome-facts.ts),
+  // read here so the card is in the first paint instead of arriving after a
+  // client fetch and pushing the Overview down. No query for an owner. A
+  // failed read is "no card", never a late one.
+  const welcomeFactsPromise = workspace && userRole !== 'owner' && workspace.owner_id !== user.id
+    ? loadWelcomeFacts(createServiceRoleClient(), { userId: user.id, userMetadata: user.user_metadata, workspaceId: workspace.id })
+      .catch(() => ({ eligible: false }))
+    : Promise.resolve({ eligible: false });
+  const [elsewhereInboxIds, otherAccount, hasPassword, welcomeFacts] = await Promise.all([
     workspace ? loadInboxesConnectedElsewhere(supabase) : Promise.resolve(new Set()),
     loadOtherAccountNotice(supabase),
     loadHasPassword(supabase),
+    welcomeFactsPromise,
   ]);
   const inboxesForView = elsewhereInboxIds.size > 0
     ? inboxes.map((ib) => (elsewhereInboxIds.has(ib.id) ? { ...ib, connectedElsewhere: true } : ib))
@@ -1342,6 +1353,9 @@ export default async function DashboardPage({ params, searchParams }) {
         lastDeclineCode: workspace?.owner_id === user.id ? ownBilling?.last_decline_code ?? null : null,
         // Broken-inbox alert arm: the red banner above every page but Inboxes.
         inboxAlertBanner,
+        // The invite welcome checklist's facts, or { eligible: false }
+        // (components/dashboard/WelcomeChecklist.jsx `initialFacts`).
+        welcome: welcomeFacts,
       }}
       workspaces={workspaces}
       activeWorkspaceId={workspace?.id ?? ''}

@@ -13,7 +13,7 @@ import {
   FIRST_CALL_PROMPT_KEYS,
   clientToggleKey,
 } from '@/lib/onboarding/first-call-prompts.mjs';
-import { inboxesAwaitingCompanyChoice, welcomeSteps } from '@/lib/onboarding/welcome-checklist';
+import { inboxesAwaitingCompanyChoice, welcomeShowsAtLoad, welcomeSteps } from '@/lib/onboarding/welcome-checklist';
 
 /**
  * "Welcome to <workspace>": the checklist a person sees on the Overview after
@@ -29,8 +29,11 @@ import { inboxesAwaitingCompanyChoice, welcomeSteps } from '@/lib/onboarding/wel
  *              waiting, so it ticks by itself when the call lands, and
  *              onFirstCall() then lets the page re-read its call counts.
  *
- * Who sees it and the saved state are decided by the route
- * (lib/onboarding/welcome-checklist.ts). Mailboxes come from the live array
+ * Who sees it and the saved state are decided on the server
+ * (lib/onboarding/welcome-facts.ts). The dashboard page reads them before
+ * render and passes them as `initialFacts`, so the card is in the first paint
+ * and nothing below it moves; it then makes no request until the AI step
+ * polls. Without `initialFacts` (undefined) it reads the route after mount. Mailboxes come from the live array
  * the page holds; step 1 lists only company mailboxes a member can use now
  * (member-access.mjs: not pending, not parked). Renders nothing for an owner, while loading, on any error,
  * and when everything was already done before the page loaded.
@@ -185,13 +188,18 @@ export function WelcomeChecklist({
   onVisibilityChanged,
   onVisibleChange,
   onFirstCall,
+  initialFacts,
   pollMs = FIRST_CALL_POLL_MS,
   pollMaxMs = FIRST_CALL_POLL_MAX_MS,
 }) {
   const t = useTranslations('dashboard');
   const skip = !workspaceId || !currentUserId || userRole === 'owner';
-  const [facts, setFacts] = useState(null);
-  const [flags, setFlags] = useState({});
+  // The server already read the facts (null or { eligible: false }: no card).
+  const serverRead = initialFacts !== undefined;
+  const [facts, setFacts] = useState(() => (
+    serverRead && !skip && initialFacts?.eligible === true && initialFacts.workspaceId === workspaceId ? initialFacts : null
+  ));
+  const [flags, setFlags] = useState(() => facts?.flags ?? {});
   const [closed, setClosed] = useState(false);
   const [openId, setOpenId] = useState(null);
   const [choice, setChoice] = useState('private');
@@ -200,7 +208,14 @@ export function WelcomeChecklist({
   const [showAllClients, setShowAllClients] = useState(false);
   const [pollStopped, setPollStopped] = useState(false);
   // Everything already done when the data first arrived: nothing to show.
-  const [doneAtLoad, setDoneAtLoad] = useState(null);
+  const [doneAtLoad, setDoneAtLoad] = useState(() => (
+    facts
+      ? !welcomeShowsAtLoad(facts, {
+          workspaceId,
+          ownInboxCount: (inboxes ?? []).filter((i) => (i.ownerUserId ?? i.owner_user_id) === currentUserId).length,
+        })
+      : null
+  ));
   // The latest mailboxes, for the fetch callback below.
   const inboxesRef = useRef(inboxes);
   useEffect(() => { inboxesRef.current = inboxes; }, [inboxes]);
@@ -225,7 +240,7 @@ export function WelcomeChecklist({
   useEffect(() => { onVisibleChange?.(visible); }, [visible, onVisibleChange]);
 
   useEffect(() => {
-    if (skip) return undefined;
+    if (skip || serverRead) return undefined;
     let cancelled = false;
     (async () => {
       try {
@@ -243,7 +258,7 @@ export function WelcomeChecklist({
       }
     })();
     return () => { cancelled = true; };
-  }, [skip, workspaceId, currentUserId]);
+  }, [skip, serverRead, workspaceId, currentUserId]);
 
   // Waiting for the first call: re-read the route while the step is open.
   useEffect(() => {

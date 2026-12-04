@@ -6,10 +6,9 @@ import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import {
   WELCOME_METADATA_KEY,
   isWelcomeAction,
-  welcomeEligible,
-  welcomeFlags,
   withWelcomeAction,
 } from '@/lib/onboarding/welcome-checklist';
+import { NOT_ELIGIBLE, loadWelcomeFacts } from '@/lib/onboarding/welcome-facts';
 
 /**
  * GET  /api/onboarding/welcome  the facts behind the "Welcome to <workspace>"
@@ -30,10 +29,10 @@ import {
  *                the checklist while it waits, so the step flips by itself.
  * Mailboxes come from the live array on the page, never from here.
  *
- * State lives in the person's user_metadata (lib/onboarding/welcome-checklist).
+ * The facts are read by lib/onboarding/welcome-facts.ts, which the dashboard
+ * page also calls so the card is in the first paint. State lives in the
+ * person's user_metadata (lib/onboarding/welcome-checklist).
  */
-
-const NOT_ELIGIBLE = { eligible: false } as const;
 
 function json(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -46,63 +45,11 @@ export async function GET(): Promise<NextResponse> {
   const workspaceId = await resolveActiveWorkspaceId(supabase, user.id);
   if (!workspaceId) return json(NOT_ELIGIBLE);
 
-  const db = createServiceRoleClient();
-  const [{ data: membership }, { data: workspace }] = await Promise.all([
-    db
-      .from('workspace_members')
-      .select('role, joined_at')
-      .eq('workspace_id', workspaceId)
-      .eq('user_id', user.id)
-      .maybeSingle(),
-    db
-      .from('workspaces')
-      .select('id, owner_id, display_name')
-      .eq('id', workspaceId)
-      .is('deleted_at', null)
-      .maybeSingle(),
-  ]);
-  if (!membership || !workspace) return json(NOT_ELIGIBLE);
-
-  const flags = welcomeFlags(user.user_metadata, workspaceId);
-  const eligible = welcomeEligible({
-    role: membership.role,
-    isOwner: workspace.owner_id === user.id,
-    joinedAt: membership.joined_at,
-    dismissed: flags.dismissed === true,
-  });
-  if (!eligible) return json(NOT_ELIGIBLE);
-
-  const [keys, firstCall] = await Promise.all([
-    db
-      .from('api_keys')
-      .select('id', { count: 'exact', head: true })
-      .eq('workspace_id', workspaceId)
-      .eq('created_by', user.id)
-      .is('deleted_at', null),
-    db
-      .from('activity_log')
-      .select('created_at')
-      .eq('workspace_id', workspaceId)
-      .eq('user_id', user.id)
-      // Automation runs log triage_* rows; they are not the person's AI.
-      .not('tool_name', 'like', 'triage_%')
-      .gte('created_at', membership.joined_at)
-      .order('created_at', { ascending: true })
-      .limit(1)
-      .maybeSingle(),
-  ]);
-
-  const firstCallAt = firstCall.data?.created_at ?? null;
-  return json({
-    eligible: true,
+  return json(await loadWelcomeFacts(createServiceRoleClient(), {
+    userId: user.id,
+    userMetadata: user.user_metadata,
     workspaceId,
-    workspaceName: workspace.display_name ?? null,
-    role: membership.role,
-    flags,
-    // A first call proves a connection even if the key has since been revoked.
-    aiConnected: (keys.count ?? 0) > 0 || Boolean(firstCallAt),
-    firstCallAt,
-  });
+  }));
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {

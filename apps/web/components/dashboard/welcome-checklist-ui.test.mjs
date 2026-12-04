@@ -17,6 +17,9 @@
 //   - "For the workspace" before connecting is applied to the new mailbox;
 //   - a viewer has no mailbox step and a read-only badge;
 //   - Dismiss hides it and saves;
+//   - with the facts the dashboard page read on the server (`initialFacts`)
+//     the card is in the server HTML (the first paint) and the mount makes no
+//     request; a dismissed or ineligible person gets no card and no request;
 //   - every locale has every key, without '<' or an em dash.
 // ---------------------------------------------------------------------------
 
@@ -268,4 +271,46 @@ test('Dismiss hides the card at once and saves', async (t) => {
   assert.equal(!!card(view), false);
   assert.deepEqual(posts(requests), ['dismiss']);
   assert.equal(visible.at(-1), false);
+});
+
+// The facts the dashboard page read on the server (lib/onboarding/welcome-facts.ts).
+test('server facts: the card is in the server HTML, so nothing moves after load, and no request is made', async (t) => {
+  const requests = stubFetch(t, () => facts());
+  const { renderToString } = await import('react-dom/server');
+  const html = renderToString(createElement(AppLocaleProvider, null, createElement(WelcomeChecklist, props({ initialFacts: facts() }))));
+  assert.equal(html.includes('data-welcome-checklist'), true, 'in the first paint');
+  assert.equal(html.includes('Welcome to Acme'), true);
+
+  const visible = [];
+  const view = await render(t, { initialFacts: facts(), onVisibleChange: (v) => visible.push(v) });
+  assert.equal(!!card(view), true, 'shown on the first render');
+  assert.deepEqual(visible, [true], 'never reported hidden first');
+  await flush();
+  assert.equal(requests.filter((r) => r.method === 'GET').length, 0, 'no client fetch');
+  assert.deepEqual(stepIds(view), ['access', 'mailbox', 'ai']);
+});
+
+test('server facts: dismissed or not eligible never shows, not even for a moment', async (t) => {
+  const requests = stubFetch(t, () => facts());
+  const { renderToString } = await import('react-dom/server');
+  for (const initialFacts of [{ eligible: false }, null, facts({ workspaceId: 'ws-other' })]) {
+    const html = renderToString(createElement(AppLocaleProvider, null, createElement(WelcomeChecklist, props({ initialFacts }))));
+    assert.equal(html.includes('data-welcome-checklist'), false);
+    const visible = [];
+    const view = await render(t, { initialFacts, onVisibleChange: (v) => visible.push(v) });
+    await flush();
+    assert.equal(!!card(view), false);
+    assert.equal(visible.includes(true), false);
+  }
+  assert.equal(requests.length, 0, 'the route is not asked again');
+});
+
+test('server facts: the AI step still polls and ticks by itself', async (t) => {
+  let body = facts({ flags: { accessSeen: true, mailboxSkipped: true }, aiConnected: true });
+  const requests = stubFetch(t, () => body);
+  const view = await render(t, { initialFacts: body, pollMs: 10, pollMaxMs: 60_000 });
+  assert.equal(step(view, 'ai').getAttribute('data-state'), 'waiting');
+  body = facts({ flags: { accessSeen: true, mailboxSkipped: true }, aiConnected: true, firstCallAt: '2026-12-01T10:00:00Z' });
+  await waitFor(() => step(view, 'ai')?.getAttribute('data-done') === 'true', { message: 'first call landed' });
+  assert.equal(requests.some((r) => r.method === 'GET'), true, 'polled');
 });
