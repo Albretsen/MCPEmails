@@ -1,10 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { APPROVAL_LIST_LIMIT, waitingForRule } from '@/lib/approvals/waiting';
 import { Badge, Btn, Icon } from '../Primitives';
+import { useEscapeKey } from './useEscapeKey';
 import { useToast } from './Toast';
 import { StableBlock, useDashboardData } from './data/dashboardData';
+import { NoApprovalRules, RunsWithoutApprovalBadge } from './NoApprovalRules';
+import { canonicalJson, formCoverage } from '@/lib/approvals/no-approval';
 // Health is derived in one place, shared with the server-side validator module,
 // so the banner and the row can never disagree about whether a rule is broken.
 // `unrunnableFilterFields` is the same idea one level deeper: it re-exports the
@@ -14,9 +19,23 @@ import { StableBlock, useDashboardData } from './data/dashboardData';
 import {
   automationHealth,
   AUTOMATION_ERROR_MESSAGE_KEYS,
+  KEY_MISSING_SCOPE_CODE,
+  MAX_NAME_LENGTH,
+  missingActionScopes,
   searchDialectFor,
   unrunnableFilterFields,
 } from '@/lib/automations/rules';
+import {
+  buildRuleAction,
+  buildRuleFilter,
+  duplicateRuleDraft,
+  editPatch,
+  filterConditions,
+  hiddenActionFields,
+  hiddenFilterFields,
+  parseRecipients,
+} from '@/lib/automations/rule-form';
+import { PREVIEW_ERROR_MESSAGE_KEYS } from '@/lib/automations/preview-errors';
 
 /* AutomationsPanel.jsx: scheduled, unattended triage rules.
 
@@ -80,6 +99,7 @@ const OUTCOME_TONE = {
   queued_for_approval: 'amber',
   failed: 'red',
   skipped_duplicate: 'neutral',
+  skipped_loop: 'neutral',
 };
 
 const OUTCOME_KEY = {
@@ -87,7 +107,25 @@ const OUTCOME_KEY = {
   queued_for_approval: 'automations.runs.outcomeQueued',
   failed: 'automations.runs.outcomeFailed',
   skipped_duplicate: 'automations.runs.outcomeSkipped',
+  skipped_loop: 'automations.runs.outcomeLoop',
 };
+
+// What became of a held forward, read from its approval when the log is opened.
+const FORWARD_STATE_TONE = { waiting: 'amber', sending: 'amber', sent: 'live', failed: 'red', rejected: 'neutral', expired: 'neutral', closed: 'neutral' };
+
+/** While a run has forwards waiting and did nothing else, it says so rather than Completed. */
+function runIsWaiting(run) {
+  if (run.status !== 'completed' || (run.queued ?? 0) === 0 || (run.succeeded ?? 0) > 0) return false;
+  return (run.forwards?.waiting ?? run.queued) > 0;
+}
+
+function runStatusKey(run) {
+  return runIsWaiting(run) ? 'automations.status.queued' : (RUN_STATUS_KEY[run.status] ?? null);
+}
+
+function runStatusTone(run) {
+  return runIsWaiting(run) ? 'amber' : (RUN_STATUS_TONE[run.status] ?? 'neutral');
+}
 
 /** Text filter fields the form exposes, in the order they read best. */
 const TEXT_FILTERS = [
@@ -195,7 +233,7 @@ function causeText(errorCode, t) {
  * @param inboxes   [{ id, label, address }] from the dashboard's server fetch
  * @param keys      [{ id, name, scopes, inboxIds }] from the dashboard's server fetch
  */
-export function AutomationsPanel({ userRole, inboxes = [], keys = [] }) {
+export function AutomationsPanel({ userRole, inboxes = [], keys = [], pendingApprovals = [], onOpenApprovalsForRule }) {
   const t = useTranslations('dashboard');
   const { toast } = useToast();
 
@@ -211,11 +249,39 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [] }) {
   const [runsRule, setRunsRule] = useState(null);
   const [deleteRule, setDeleteRule] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const [approvalHelpOpen, setApprovalHelpOpen] = useState(false);
 
   const canManage = userRole === 'owner' || userRole === 'admin';
 
   /** Refetch the list into the shared cache. */
   const reload = list.mutate;
+
+  // No-approval rules (NoApprovalRules.jsx) and which automations they cover,
+  // through the dashboard's shared cache. A failure leaves the section out and
+  // every row saying what it says without coverage. The server decides at run
+  // time regardless.
+  const noApprovalQuery = useDashboardData('/api/no-approval-rules');
+  const noApproval = noApprovalQuery.error ? null : noApprovalQuery.data ?? null;
+  const loadNoApproval = noApprovalQuery.mutate;
+
+  const coverageByRule = useMemo(
+    () => new Map((noApproval?.coverage ?? []).map((row) => [row.triage_rule_id, row])),
+    [noApproval],
+  );
+
+  // The receipt email links here: ?runs=<automation id> opens that run log.
+  const [wantedRuns, setWantedRuns] = useState(() => (
+    typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('runs')
+  ));
+  useEffect(() => {
+    if (!wantedRuns || rules.length === 0) return undefined;
+    const rule = rules.find((row) => row.id === wantedRuns);
+    const timer = window.setTimeout(() => {
+      if (rule) setRunsRule(rule);
+      setWantedRuns(null);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [wantedRuns, rules]);
 
   // A rule holding a lease is mid-run. Poll while any is, so the last-run column
   // resolves on its own instead of leaving the user to guess when to refresh.
@@ -236,7 +302,11 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [] }) {
         body: JSON.stringify({ enabled: !rule.enabled }),
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error || t('automations.errorGeneric'));
+      if (!response.ok) {
+        throw new Error(payload.code === KEY_MISSING_SCOPE_CODE
+          ? t('automations.health.causeScopeDenied')
+          : (payload.error || t('automations.errorGeneric')));
+      }
       toast({ message: rule.enabled ? t('automations.toastDisabled') : t('automations.toastEnabled'), variant: 'success' });
       // Write through at once, then refetch for the server's own row.
       await reload(
@@ -252,17 +322,24 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [] }) {
     }
   };
 
-  const removeRule = async () => {
+  const removeRule = async (cancelWaiting) => {
     if (!deleteRule || busyId) return;
     setBusyId(deleteRule.id);
     try {
       const response = await fetch(`/api/automations/${deleteRule.id}`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cancel_waiting: cancelWaiting }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || t('automations.errorGeneric'));
-      toast({ message: t('automations.toastDeleted'), variant: 'success' });
+      if (payload.cancel_failed) {
+        toast({ message: t('automations.toastDeletedCancelFailed'), variant: 'error' });
+      } else if (payload.cancelled > 0) {
+        toast({ message: t('automations.toastDeletedCancelled', { count: payload.cancelled }), variant: 'success' });
+      } else {
+        toast({ message: t('automations.toastDeleted'), variant: 'success' });
+      }
       setDeleteRule(null);
       const deletedId = deleteRule.id;
       await reload(
@@ -353,10 +430,24 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [] }) {
                       key={rule.id}
                       rule={rule}
                       t={t}
+                      waiting={waitingForRule(pendingApprovals, rule.id).length}
+                      coverage={coverageByRule.get(rule.id)}
+                      waitingPageFull={pendingApprovals.length >= APPROVAL_LIST_LIMIT}
+                      onOpenApprovals={onOpenApprovalsForRule}
                       canManage={canManage}
                       busy={busyId === rule.id}
                       onToggle={() => toggleEnabled(rule)}
                       onEdit={() => setFormRule({ mode: 'edit', rule })}
+                      onDuplicate={() => setFormRule({
+                        mode: 'create',
+                        duplicate: true,
+                        rule: duplicateRuleDraft(
+                          rule,
+                          t('automations.modal.duplicateName', { name: rule.name }).slice(0, MAX_NAME_LENGTH),
+                          inboxes.length,
+                        ),
+                      })}
+                      onApprovalHelp={() => setApprovalHelpOpen(true)}
                       onRuns={() => setRunsRule(rule)}
                       onDelete={() => setDeleteRule(rule)}
                     />
@@ -368,22 +459,36 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [] }) {
         </div> : null}
       </StableBlock>
 
+      {!loading ? (
+        <NoApprovalRules
+          canManage={canManage}
+          overview={noApproval?.overview ?? null}
+          automations={rules}
+          inboxes={inboxes}
+          onChanged={loadNoApproval}
+        />
+      ) : null}
+
       {formRule ? (
         <RuleFormModal
+          noApprovalOverview={noApproval?.overview ?? null}
           mode={formRule.mode}
           rule={formRule.rule}
+          duplicate={Boolean(formRule.duplicate)}
           inboxes={inboxes}
           keys={keys}
           onClose={() => setFormRule(null)}
           onSaved={async (message) => {
             setFormRule(null);
             toast({ message, variant: 'success' });
-            await reload();
+            await Promise.all([reload(), loadNoApproval()]);
           }}
         />
       ) : null}
 
       {runsRule ? <RunHistoryModal rule={runsRule} onClose={() => setRunsRule(null)} /> : null}
+
+      {approvalHelpOpen ? <ApprovalHelpDialog onClose={() => setApprovalHelpOpen(false)} /> : null}
 
       {deleteRule ? (
         <DeleteDialog
@@ -446,7 +551,7 @@ function HealthBanner({ rules, t }) {
 
 /* ── Row ───────────────────────────────────────────────────────────────── */
 
-function RuleRow({ rule, t, canManage, busy, onToggle, onEdit, onRuns, onDelete }) {
+function RuleRow({ rule, t, coverage, waiting = 0, waitingPageFull = false, onOpenApprovals, canManage, busy, onToggle, onEdit, onDuplicate, onApprovalHelp, onRuns, onDelete }) {
   const cadence = CADENCE_OPTIONS.find((option) => option.minutes === rule.interval_minutes);
   const lastRun = rule.last_run;
   const lastRunAt = formatTimestamp(lastRun?.started_at);
@@ -460,6 +565,20 @@ function RuleRow({ rule, t, canManage, busy, onToggle, onEdit, onRuns, onDelete 
     <tr>
       <td>
         <div style={{ fontWeight: 500 }}>{rule.name}</div>
+        {waiting > 0 ? (
+          <a
+            href={`/dashboard/approvals?rule=${encodeURIComponent(rule.id)}`}
+            style={{ display: 'inline-block', fontSize: 12.5, marginTop: 2, padding: '2px 0' }}
+            onClick={(event) => {
+              // A real link, so a new tab works. A plain click stays in the page.
+              if (!onOpenApprovals || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+              event.preventDefault();
+              onOpenApprovals(rule.id);
+            }}
+          >
+            {t(waitingPageFull ? 'automations.waitingLinkMore' : 'automations.waitingLink', { count: waiting })}
+          </a>
+        ) : null}
         {health.state === 'auto_disabled' ? (
           <div className="sub" style={{ fontSize: 12, color: 'var(--red-700)', marginTop: 2 }}>
             {t('automations.autoDisabled')} {causeText(health.errorCode, t)}
@@ -475,7 +594,7 @@ function RuleRow({ rule, t, canManage, busy, onToggle, onEdit, onRuns, onDelete 
       </td>
       <td>{inboxLabel(rule) ?? <span className="sub">{t('automations.unknownInbox')}</span>}</td>
       <td>{cadence ? t(`automations.cadence.${cadence.key}`) : `${rule.interval_minutes}`}</td>
-      <td>{describeAction(rule.action, t)}</td>
+      <td>{describeAction(rule.action, t, onApprovalHelp, coverage)}</td>
       <td>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
           <label className="switch-row" style={{ cursor: canManage && !busy ? 'pointer' : 'default' }}>
@@ -500,8 +619,8 @@ function RuleRow({ rule, t, canManage, busy, onToggle, onEdit, onRuns, onDelete 
           <Badge tone="brand">{t('automations.status.running')}</Badge>
         ) : lastRun ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
-            <Badge tone={RUN_STATUS_TONE[lastRun.status] ?? 'neutral'}>
-              {RUN_STATUS_KEY[lastRun.status] ? t(RUN_STATUS_KEY[lastRun.status]) : lastRun.status}
+            <Badge tone={runStatusTone(lastRun)}>
+              {runStatusKey(lastRun) ? t(runStatusKey(lastRun)) : lastRun.status}
             </Badge>
             {lastRunAt ? <span className="sub" style={{ fontSize: 12 }}>{lastRunAt}</span> : null}
           </div>
@@ -513,6 +632,7 @@ function RuleRow({ rule, t, canManage, busy, onToggle, onEdit, onRuns, onDelete 
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
           <Btn size="sm" variant="secondary" icon="activity" onClick={onRuns}>{t('automations.rowRuns')}</Btn>
           {canManage ? <Btn size="sm" variant="secondary" onClick={onEdit} disabled={busy}>{t('automations.rowEdit')}</Btn> : null}
+          {canManage ? <Btn size="sm" variant="secondary" onClick={onDuplicate} disabled={busy}>{t('automations.rowDuplicate')}</Btn> : null}
           {canManage ? <Btn size="sm" variant="danger" icon="trash" onClick={onDelete} disabled={busy} aria-label={t('automations.rowDelete')}>{t('automations.rowDelete')}</Btn> : null}
         </div>
       </td>
@@ -520,7 +640,7 @@ function RuleRow({ rule, t, canManage, busy, onToggle, onEdit, onRuns, onDelete 
   );
 }
 
-function describeAction(action, t) {
+function describeAction(action, t, onApprovalHelp, coverage) {
   if (!action || typeof action !== 'object') return <span className="sub">{t('automations.actionType.unknown')}</span>;
   if (action.type === 'move') return t('automations.actionSummary.move', { folder: action.folder ?? '' });
   if (action.type === 'label') return t('automations.actionSummary.label', { label: action.label ?? '' });
@@ -528,11 +648,25 @@ function describeAction(action, t) {
   if (action.type === 'forward') {
     return (
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-        {t('automations.actionSummary.forward', { count: Array.isArray(action.to) ? action.to.length : 0 })}
-        <span className="badge b-amber">
-          <Icon name="shield" size={12} />
-          {t('automations.approvalBadge')}
+        {/* break-word, not anywhere: the column grows to fit one address whole. */}
+        <span style={{ overflowWrap: 'break-word' }}>
+          {t('automations.actionSummary.forward', { address: Array.isArray(action.to) ? action.to.join(', ') : '' })}
         </span>
+        {coverage?.runs_without_approval ? (
+          <RunsWithoutApprovalBadge />
+        ) : (
+          <button
+            type="button"
+            className="badge b-amber"
+            onClick={onApprovalHelp}
+            style={{ border: 0, cursor: 'pointer', textDecoration: 'underline', font: 'inherit', fontSize: 12 }}
+          >
+            {t('automations.approvalBadge')}
+          </button>
+        )}
+        {!coverage?.runs_without_approval && coverage?.reason && t.has(`automations.noApproval.reason.${coverage.reason}`) ? (
+          <span className="sub" style={{ fontSize: 12, flexBasis: '100%' }}>{t(`automations.noApproval.reason.${coverage.reason}`)}</span>
+        ) : null}
       </span>
     );
   }
@@ -611,6 +745,8 @@ function RuleTableSkeleton({ label }) {
 /* ── Create / edit modal ───────────────────────────────────────────────── */
 
 function initialFormState(rule) {
+  // `hiddenFilter` and `hiddenAction` are what the inputs below cannot represent.
+  // They travel with the form so saving can never delete them. See rule-form.ts.
   const filter = (rule?.filter && typeof rule.filter === 'object') ? rule.filter : {};
   const action = (rule?.action && typeof rule.action === 'object') ? rule.action : { type: 'move' };
   return {
@@ -626,43 +762,24 @@ function initialFormState(rule) {
     unread: filter.unread === true,
     has_attachment: filter.has_attachment === true,
     flagged: filter.flagged === true,
+    hiddenFilter: hiddenFilterFields(filter),
+    hiddenAction: hiddenActionFields(action),
+    hiddenActionType: action.type ?? null,
     actionType: ACTION_TYPES.includes(action.type) ? action.type : 'move',
     folder: action.folder ?? '',
     label: action.label ?? '',
     forwardTo: Array.isArray(action.to) ? action.to.join(', ') : '',
     forwardNote: action.note ?? '',
     template: action.template ?? '',
+    includePastMail: rule?.include_past_mail === true,
   };
 }
 
-function buildFilter(form) {
-  const filter = {};
-  for (const { field } of TEXT_FILTERS) {
-    const value = (form[field] ?? '').trim();
-    if (value) filter[field] = value;
-  }
-  for (const { field } of BOOLEAN_FILTERS) {
-    if (form[field]) filter[field] = true;
-  }
-  return filter;
-}
-
-function buildAction(form) {
-  if (form.actionType === 'move') return { type: 'move', folder: form.folder.trim() };
-  if (form.actionType === 'label') return { type: 'label', label: form.label.trim() };
-  if (form.actionType === 'mark_read') return { type: 'mark_read' };
-  if (form.actionType === 'forward') {
-    const recipients = form.forwardTo.split(/[,;\s]+/).map((entry) => entry.trim()).filter(Boolean);
-    const note = form.forwardNote.trim();
-    return note ? { type: 'forward', to: recipients, note } : { type: 'forward', to: recipients };
-  }
-  return { type: 'draft_reply', template: form.template.trim() };
-}
-
-function RuleFormModal({ mode, rule, inboxes, keys, onClose, onSaved }) {
+function RuleFormModal({ mode, rule, duplicate, inboxes, keys, noApprovalOverview, onClose, onSaved }) {
   const t = useTranslations('dashboard');
   const [form, setForm] = useState(() => initialFormState(rule));
   const [submitting, setSubmitting] = useState(false);
+  useEscapeKey(() => { if (!submitting) onClose(); });
   const [error, setError] = useState('');
   const [preview, setPreview] = useState(null);
   const [previewing, setPreviewing] = useState(false);
@@ -679,9 +796,36 @@ function RuleFormModal({ mode, rule, inboxes, keys, onClose, onSaved }) {
     return !Array.isArray(bound) || bound.includes(form.inboxId);
   }), [keys, form.inboxId]);
 
-  const filter = buildFilter(form);
+  // A rule can run as a key the list does not offer here. Editing must keep it,
+  // and only it: any other value the list cannot show is no selection at all,
+  // since the browser would display the first option while the form held the old id.
+  const ownKeyId = mode === 'edit' && rule?.api_key_id && !keys.some((key) => key.id === rule.api_key_id) ? rule.api_key_id : null;
+  const apiKeyId = form.apiKeyId === ownKeyId || usableKeys.some((key) => key.id === form.apiKeyId) ? form.apiKeyId : '';
+
+  const filter = buildRuleFilter(form);
+  const noApprovalCoverage = form.actionType === 'forward'
+    ? formCoverage({
+        overview: noApprovalOverview,
+        ruleId: mode === 'edit' ? rule?.id ?? null : null,
+        inboxId: form.inboxId,
+        to: parseRecipients(form.forwardTo),
+        changed: mode !== 'edit'
+          || canonicalJson(filter) !== canonicalJson(rule?.filter ?? {})
+          || canonicalJson(buildRuleAction(form)) !== canonicalJson(rule?.action ?? {})
+          || form.inboxId !== rule?.inbox_id
+          || form.apiKeyId !== rule?.api_key_id,
+      })
+    : 'waits';
   const hasFilter = Object.keys(filter).length > 0;
-  const canPreview = Boolean(form.inboxId && form.apiKeyId && hasFilter) && !previewing && !submitting;
+  const canPreview = Boolean(form.inboxId && apiKeyId && hasFilter) && !previewing && !submitting;
+
+  // The same check /api/automations makes when saving, said while the key is still
+  // being chosen, because a rule on a key that cannot run its action fails every run.
+  const selectedKey = keys.find((key) => key.id === apiKeyId) ?? null;
+  const keyLacksScope = selectedKey !== null && missingActionScopes(form.actionType, selectedKey.scopes).length > 0;
+  const keyProblem = keyLacksScope
+    ? (form.actionType === 'forward' ? t('automations.modal.keyCannotSend') : t('automations.modal.keyMissingScope'))
+    : '';
 
   // Criteria the chosen mailbox's provider has no predicate for. Computed from
   // the SAME function the edge function's write path refuses on, so this form
@@ -719,15 +863,19 @@ function RuleFormModal({ mode, rule, inboxes, keys, onClose, onSaved }) {
       const response = await fetch('/api/automations/preview', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ inbox_id: form.inboxId, api_key_id: form.apiKeyId, filter }),
+        body: JSON.stringify({
+          inbox_id: form.inboxId,
+          api_key_id: apiKeyId,
+          filter,
+          include_past_mail: form.includePastMail,
+          ...(mode === 'edit' && rule?.id ? { automation_id: rule.id } : {}),
+        }),
       });
       const payload = await response.json().catch(() => ({}));
-      // Only a sentence written for people (the route's own 400s) is shown as
-      // is. Server faults and bare codes ("unauthorized", "search_failed")
-      // get the translated message instead of English internals.
       if (!response.ok) {
-        const readable = response.status < 500 && typeof payload.error === 'string' && /\s/.test(payload.error);
-        throw new Error(readable ? payload.error : t('automations.modal.previewFailed'));
+        // Always one of our own sentences, never whatever the server said.
+        const messageKey = PREVIEW_ERROR_MESSAGE_KEYS[payload.code] ?? 'previewFailed';
+        throw new Error(t(`automations.modal.${messageKey}`));
       }
       setPreview(payload);
     } catch (error_) {
@@ -749,25 +897,40 @@ function RuleFormModal({ mode, rule, inboxes, keys, onClose, onSaved }) {
       setError(filterUnsupportedMessage);
       return;
     }
+    // Already said next to the key, and it clears as soon as the key is changed.
+    if (keyLacksScope) return;
     setSubmitting(true);
     setError('');
     try {
-      const payloadBody = {
+      const fullBody = {
         name: form.name,
         inbox_id: form.inboxId,
-        api_key_id: form.apiKeyId,
+        api_key_id: apiKeyId,
         interval_minutes: Number(form.intervalMinutes),
         max_messages_per_run: Number(form.maxMessages),
         filter,
-        action: buildAction(form),
+        action: buildRuleAction(form),
+        // Off is the default for a new rule, and a rule read without the column counts as off.
+        ...(mode === 'create' && !form.includePastMail ? {} : { include_past_mail: form.includePastMail }),
       };
+      // An edit sends what changed and nothing else, so a rename cannot rewrite the
+      // filter or the action, and cannot re-check a key it did not touch.
+      const payloadBody = mode === 'create' ? fullBody : editPatch({ ...rule, include_past_mail: rule.include_past_mail === true }, fullBody);
+      if (Object.keys(payloadBody).length === 0) {
+        await onSaved(t('automations.toastUpdated'));
+        return;
+      }
       const response = await fetch(mode === 'create' ? '/api/automations' : `/api/automations/${rule.id}`, {
         method: mode === 'create' ? 'POST' : 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payloadBody),
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error || t('automations.errorGeneric'));
+      if (!response.ok) {
+        throw new Error(payload.code === KEY_MISSING_SCOPE_CODE
+          ? t('automations.health.causeScopeDenied')
+          : (payload.error || t('automations.errorGeneric')));
+      }
       await onSaved(mode === 'create' ? t('automations.toastCreated') : t('automations.toastUpdated'));
     } catch (submitError) {
       setError(submitError instanceof Error && submitError.message ? submitError.message : t('automations.errorGeneric'));
@@ -782,10 +945,14 @@ function RuleFormModal({ mode, rule, inboxes, keys, onClose, onSaved }) {
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
             <div>
               <h2 id="automation-form-title" style={{ margin: 0 }}>
-                {mode === 'create' ? t('automations.modal.createTitle') : t('automations.modal.editTitle')}
+                {duplicate
+                  ? t('automations.modal.duplicateTitle')
+                  : mode === 'create' ? t('automations.modal.createTitle') : t('automations.modal.editTitle')}
               </h2>
               <div className="sub" style={{ marginTop: 4 }}>
-                {mode === 'create' ? t('automations.modal.createSub') : t('automations.modal.editSub')}
+                {duplicate
+                  ? t('automations.modal.duplicateSub')
+                  : mode === 'create' ? t('automations.modal.createSub') : t('automations.modal.editSub')}
               </div>
             </div>
             <button
@@ -838,16 +1005,18 @@ function RuleFormModal({ mode, rule, inboxes, keys, onClose, onSaved }) {
               <select
                 id="automation-key"
                 className="input"
-                value={form.apiKeyId}
+                value={apiKeyId}
                 onChange={(event) => set('apiKeyId', event.target.value)}
                 disabled={submitting}
               >
                 <option value="">{t('automations.modal.keyPlaceholder')}</option>
+                {ownKeyId ? <option value={ownKeyId}>{t('automations.modal.keyCurrent')}</option> : null}
                 {usableKeys.map((key) => (
                   <option key={key.id} value={key.id}>{key.name}</option>
                 ))}
               </select>
               <div className="sub" style={{ fontSize: 12 }}>{t('automations.modal.keyHelp')}</div>
+              {keyProblem ? <div className="alert alert-error" role="alert"><span>{keyProblem}</span></div> : null}
             </div>
 
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
@@ -914,6 +1083,15 @@ function RuleFormModal({ mode, rule, inboxes, keys, onClose, onSaved }) {
                   </label>
                 ))}
               </div>
+              <HiddenFilterList
+                fields={form.hiddenFilter}
+                disabled={submitting}
+                onRemove={(field) => setForm((current) => {
+                  const hiddenFilter = { ...current.hiddenFilter };
+                  delete hiddenFilter[field];
+                  return { ...current, hiddenFilter };
+                })}
+              />
               {/* An ordinary field-level validation error, inside the fieldset
                   whose conditions caused it, so the fix is next to the message. */}
               {filterUnsupported ? (
@@ -922,6 +1100,20 @@ function RuleFormModal({ mode, rule, inboxes, keys, onClose, onSaved }) {
                 </div>
               ) : null}
             </fieldset>
+
+            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontFamily: 'var(--font-sans)', fontSize: 13 }}>
+              <input
+                type="checkbox"
+                checked={form.includePastMail}
+                onChange={(event) => set('includePastMail', event.target.checked)}
+                disabled={submitting}
+                style={{ accentColor: 'var(--brand)', marginTop: 2 }}
+              />
+              <span>
+                {t('automations.modal.includePastMail')}
+                <span className="sub" style={{ display: 'block', fontSize: 12 }}>{t('automations.modal.includePastMailHelp')}</span>
+              </span>
+            </label>
 
             {/* Preview. Placed between the filter and the action on purpose: it
                 answers "what does this match" while the filter is still the
@@ -959,11 +1151,17 @@ function RuleFormModal({ mode, rule, inboxes, keys, onClose, onSaved }) {
                     <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13 }}>
                       {t('automations.modal.previewCount', { count: preview.matched })}
                     </div>
+                    {preview.messages.some((message) => message.past_mail) ? (
+                      <div className="alert" role="note" data-testid="automation-preview-past">
+                        <span>{t('automations.modal.previewPastNote', { count: preview.messages.filter((message) => message.past_mail).length })}</span>
+                      </div>
+                    ) : null}
                     <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
                       {preview.messages.map((message, index) => (
                         <li key={message.id ?? index} style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-1)', borderRadius: 8, padding: '8px 10px' }}>
                           <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-1)', overflowWrap: 'anywhere' }}>
                             {message.subject || t('automations.modal.previewNoSubject')}
+                            {message.past_mail ? <> <Badge tone="neutral">{t('automations.modal.previewPastBadge')}</Badge></> : null}
                           </div>
                           <div className="sub" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
                             {message.from || t('automations.modal.previewUnknownSender')}
@@ -1029,7 +1227,7 @@ function RuleFormModal({ mode, rule, inboxes, keys, onClose, onSaved }) {
                     <label htmlFor="automation-forward-note">{t('automations.modal.forwardNoteLabel')}</label>
                     <input id="automation-forward-note" className="input" type="text" maxLength={500} value={form.forwardNote} placeholder={t('automations.modal.forwardNotePlaceholder')} onChange={(event) => set('forwardNote', event.target.value)} disabled={submitting} />
                   </div>
-                  <div className="alert" role="note"><span>{t('automations.modal.forwardApprovalNote')}</span></div>
+                  <div className="alert" role="note"><span>{t(noApprovalCoverage === 'covered' ? 'automations.noApproval.formCovered' : noApprovalCoverage === 'voids_on_save' ? 'automations.noApproval.formVoids' : 'automations.modal.forwardApprovalNote')}</span></div>
                 </>
               ) : null}
 
@@ -1052,6 +1250,8 @@ function RuleFormModal({ mode, rule, inboxes, keys, onClose, onSaved }) {
               ) : null}
             </fieldset>
 
+            <RuleSentence form={form} filter={filter} noApprovalCoverage={noApprovalCoverage} mailbox={selectedInbox?.address || selectedInbox?.label || null} />
+
             {mode === 'create' ? (
               <div className="sub" style={{ fontSize: 12.5 }}>{t('automations.modal.createdNote')}</div>
             ) : null}
@@ -1061,7 +1261,7 @@ function RuleFormModal({ mode, rule, inboxes, keys, onClose, onSaved }) {
 
           <div className="modal-foot">
             <Btn variant="ghost" onClick={onClose} disabled={submitting}>{t('automations.modal.cancel')}</Btn>
-            <Btn variant="primary" type="submit" disabled={submitting || filterUnsupported}>
+            <Btn variant="primary" type="submit" disabled={submitting || filterUnsupported || keyLacksScope}>
               {submitting
                 ? (mode === 'create' ? t('automations.modal.creating') : t('automations.modal.saving'))
                 : (mode === 'create' ? t('automations.modal.create') : t('automations.modal.save'))}
@@ -1073,10 +1273,129 @@ function RuleFormModal({ mode, rule, inboxes, keys, onClose, onSaved }) {
   );
 }
 
+/**
+ * The conditions this form has no input for, shown rather than kept secretly: a
+ * person saving a rule should see everything it will match on.
+ */
+function HiddenFilterList({ fields, disabled, onRemove }) {
+  const t = useTranslations('dashboard');
+  const conditions = filterConditions(fields);
+  if (conditions.length === 0) return null;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div className="sub" style={{ fontSize: 12 }}>{t('automations.modal.hiddenFilterHelp')}</div>
+      <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        {conditions.map(({ field, value }) => {
+          const label = FILTER_FIELD_LABEL_KEY[field] ? t(FILTER_FIELD_LABEL_KEY[field]) : field;
+          return (
+            <li key={field} style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-sans)', fontSize: 13 }}>
+              <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+                {label}: {value === false ? t('automations.modal.hiddenFilterNo') : String(value)}
+              </span>
+              <Btn size="sm" variant="ghost" onClick={() => onRemove(field)} disabled={disabled} aria-label={t('automations.modal.hiddenFilterRemoveLabel', { label })}>
+                {t('automations.modal.hiddenFilterRemove')}
+              </Btn>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** One condition of a filter, as a phrase that follows "mail". */
+function conditionPhrase({ field, value }, t) {
+  if (value === true || value === false) {
+    const key = { unread: 'unread', has_attachment: 'hasAttachment', flagged: 'flagged' }[field];
+    if (!key) return null;
+    return t(`automations.sentence.cond.${value ? key : `${key}No`}`);
+  }
+  if (!['from', 'to', 'cc', 'subject', 'body', 'text', 'since', 'before'].includes(field)) return `${field}: ${value}`;
+  return t(`automations.sentence.cond.${field}`, { value });
+}
+
+function joinPhrases(phrases, t) {
+  if (phrases.length <= 1) return phrases.join('');
+  return `${phrases.slice(0, -1).join(', ')} ${t('automations.modal.filterFieldAnd')} ${phrases[phrases.length - 1]}`;
+}
+
+/**
+ * What this rule will do, in one plain paragraph, from the values on screen. Nothing
+ * here is stored: it is built from the same filter and action that Save sends.
+ */
+function RuleSentence({ form, filter, mailbox, noApprovalCoverage = 'waits' }) {
+  const t = useTranslations('dashboard');
+  const phrases = filterConditions(filter).map((condition) => conditionPhrase(condition, t)).filter(Boolean);
+  const cadence = CADENCE_OPTIONS.find((option) => option.minutes === Number(form.intervalMinutes));
+  const action = buildRuleAction(form);
+
+  let outcome = null;
+  if (form.actionType === 'forward' && parseRecipients(form.forwardTo).length > 0) {
+    outcome = t(
+      noApprovalCoverage === 'covered' ? 'automations.sentence.forwardNoApproval' : 'automations.sentence.forward',
+      { address: action.to.join(', ') },
+    );
+  } else if (form.actionType === 'move' && action.folder) {
+    outcome = t('automations.sentence.move', { folder: action.folder });
+  } else if (form.actionType === 'label' && action.label) {
+    outcome = t('automations.sentence.label', { label: action.label });
+  } else if (form.actionType === 'mark_read') {
+    outcome = t('automations.sentence.markRead');
+  } else if (form.actionType === 'draft_reply' && action.template) {
+    outcome = t('automations.sentence.draftReply');
+  }
+  if (!mailbox || phrases.length === 0 || !cadence || !outcome) return null;
+
+  return (
+    <div className="alert" role="note" data-testid="automation-rule-sentence" style={{ alignItems: 'flex-start' }}>
+      <Icon name="zap" size={16} />
+      <span style={{ overflowWrap: 'anywhere' }}>
+        <strong>{t('automations.sentence.title')}</strong>{' '}
+        {t('automations.sentence.search', {
+          cadence: t(`automations.cadence.${cadence.key}`),
+          mailbox,
+          conditions: joinPhrases(phrases, t),
+        })}{' '}
+        {outcome}{' '}
+        {form.includePastMail
+          ? t('automations.sentence.pastIncluded', { max: Number(form.maxMessages) || 0 })
+          : t('automations.sentence.pastExcluded')}
+      </span>
+    </div>
+  );
+}
+
+/** What "Needs approval" means, step by step, with the way to the place it happens. */
+function ApprovalHelpDialog({ onClose }) {
+  const t = useTranslations('dashboard');
+  useEscapeKey(onClose);
+  return (
+    <div className="scrim" onClick={onClose}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="automation-approval-help-title" onClick={(event) => event.stopPropagation()} style={{ width: 460 }}>
+        <div className="modal-h">
+          <h2 id="automation-approval-help-title" style={{ margin: 0 }}>{t('automations.approvalHelp.title')}</h2>
+        </div>
+        <div className="modal-body">
+          <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8, fontFamily: 'var(--font-sans)', fontSize: 13.5 }}>
+            <li>{t('automations.approvalHelp.step1')}</li>
+            <li>{t('automations.approvalHelp.step2')}</li>
+            <li>{t('automations.approvalHelp.step3')}</li>
+          </ol>
+        </div>
+        <div className="modal-foot">
+          <Btn variant="ghost" onClick={onClose}>{t('automations.approvalHelp.close')}</Btn>
+          <Link className="btn btn-primary" href="/dashboard/approvals">{t('automations.approvalHelp.open')}</Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ── Run history modal ─────────────────────────────────────────────────── */
 
 function RunHistoryModal({ rule, onClose }) {
   const t = useTranslations('dashboard');
+  useEscapeKey(onClose);
   const [runs, setRuns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -1169,13 +1488,14 @@ function RunHistoryModal({ rule, onClose }) {
                       <tr key={run.id}>
                         <td>{formatTimestamp(run.started_at) ?? t('automations.unknownTime')}</td>
                         <td>
-                          <Badge tone={RUN_STATUS_TONE[run.status] ?? 'neutral'}>
-                            {RUN_STATUS_KEY[run.status] ? t(RUN_STATUS_KEY[run.status]) : run.status}
+                          <Badge tone={runStatusTone(run)}>
+                            {runStatusKey(run) ? t(runStatusKey(run)) : run.status}
                           </Badge>
                         </td>
                         <td>{run.trigger === 'manual' ? t('automations.runs.triggerManual') : t('automations.runs.triggerSchedule')}</td>
                         <td>
-                          <div>{t('automations.runs.resultSummary', { matched: run.matched ?? 0, succeeded: run.succeeded ?? 0, failed: run.failed ?? 0, skipped: run.skipped ?? 0 })}</div>
+                          <div>{t('automations.runs.resultSummary', { matched: run.matched ?? 0, succeeded: run.succeeded ?? 0, queued: run.queued ?? 0, failed: run.failed ?? 0, skipped: run.skipped ?? 0 })}</div>
+                          {run.forwards ? <div className="sub" style={{ fontSize: 12 }}>{t('automations.runs.forwardSummary', run.forwards)}</div> : null}
                           {run.error_detail ? <div className="sub" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>{run.error_detail}</div> : null}
                         </td>
                         <td className="right">
@@ -1279,9 +1599,15 @@ function RunItems({ rule, run, onBack }) {
                   <td style={{ overflowWrap: 'anywhere' }}>{item.subject_redacted || <span className="sub">{t('automations.runs.noSubject')}</span>}</td>
                   <td style={{ overflowWrap: 'anywhere' }}>{item.sender_redacted || <span className="sub">{t('automations.runs.unknownSender')}</span>}</td>
                   <td>
-                    <Badge tone={OUTCOME_TONE[item.outcome] ?? 'neutral'}>
-                      {OUTCOME_KEY[item.outcome] ? t(OUTCOME_KEY[item.outcome]) : item.outcome}
-                    </Badge>
+                    {item.outcome === 'queued_for_approval' && item.forward_state ? (
+                      <Badge tone={FORWARD_STATE_TONE[item.forward_state] ?? 'neutral'}>
+                        {t(`automations.runs.forwardState.${item.forward_state}`)}
+                      </Badge>
+                    ) : (
+                      <Badge tone={OUTCOME_TONE[item.outcome] ?? 'neutral'}>
+                        {OUTCOME_KEY[item.outcome] ? t(OUTCOME_KEY[item.outcome]) : item.outcome}
+                      </Badge>
+                    )}
                   </td>
                   <td className="sub" style={{ fontSize: 12.5, overflowWrap: 'anywhere' }}>{describeItemDetail(item, t)}</td>
                 </tr>
@@ -1302,8 +1628,22 @@ function describeItemDetail(item, t) {
     if (detail.error_code === 'imap_keywords_unsupported') return t('automations.runs.detailKeywordsUnsupported');
     if (detail.error_code) return t('automations.runs.detailFailed', { code: String(detail.error_code) });
   }
-  if (item.outcome === 'queued_for_approval') return t('automations.runs.detailQueued');
+  if (item.outcome === 'queued_for_approval') {
+    const note = item.forward_note;
+    if (note?.sent_without_approval) {
+      return note.no_approval_rule_name
+        ? t('approvals.panel.sentWithoutApproval', { rule: note.no_approval_rule_name })
+        : t('approvals.panel.sentWithoutApprovalUnnamed');
+    }
+    if (note?.wait_reason && t.has(`automations.noApproval.reason.${note.wait_reason}`)) {
+      return t(`automations.noApproval.reason.${note.wait_reason}`);
+    }
+    return item.forward_state && item.forward_state !== 'waiting'
+      ? t(`automations.runs.forwardDetail.${item.forward_state}`)
+      : t('automations.runs.detailQueued');
+  }
   if (item.outcome === 'skipped_duplicate') return t('automations.runs.detailSkipped');
+  if (item.outcome === 'skipped_loop') return t('automations.runs.detailLoop');
   if (detail.to_folder) return t('automations.runs.detailMoved', { folder: String(detail.to_folder) });
   // `applied_as` is what the mailbox actually carries, which is not always the
   // label that was typed: an IMAP keyword cannot hold a space.
@@ -1319,6 +1659,28 @@ function describeItemDetail(item, t) {
 
 function DeleteDialog({ rule, submitting, onCancel, onConfirm }) {
   const t = useTranslations('dashboard');
+  // From the same list the Approvals page shows, so the two cannot disagree.
+  // null while loading, 'unknown' if the list could not be read.
+  const [waiting, setWaiting] = useState(null);
+  // On by default: the likely reason to delete a forwarding rule is to stop it
+  // forwarding, and a cancelled forward can never send anything by mistake.
+  const [cancelWaiting, setCancelWaiting] = useState(true);
+
+  useEffect(() => {
+    let live = true;
+    fetch('/api/approvals', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('approvals'))))
+      .then((payload) => {
+        if (!live) return;
+        const rows = Array.isArray(payload.approvals) ? payload.approvals : [];
+        setWaiting(rows.filter((row) => row.rule_id === rule.id).length);
+      })
+      .catch(() => { if (live) setWaiting('unknown'); });
+    return () => { live = false; };
+  }, [rule.id]);
+
+  useEscapeKey(onCancel);
+  const count = typeof waiting === 'number' ? waiting : 0;
   return (
     <div className="scrim" onClick={onCancel}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="automation-delete-title" onClick={(event) => event.stopPropagation()} style={{ width: 460 }}>
@@ -1328,10 +1690,29 @@ function DeleteDialog({ rule, submitting, onCancel, onConfirm }) {
         </div>
         <div className="modal-body">
           <div className="alert" role="note"><span>{t('automations.delete.historyNote')}</span></div>
+          {count > 0 ? (
+            <div className="alert" role="status" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
+              <strong>{t('automations.delete.waiting', { count })}</strong>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-sans)', fontSize: 13 }}>
+                <input
+                  type="checkbox"
+                  checked={cancelWaiting}
+                  onChange={(event) => setCancelWaiting(event.target.checked)}
+                  disabled={submitting}
+                  style={{ accentColor: 'var(--brand)' }}
+                />
+                {t('automations.delete.cancelWaiting', { count })}
+              </label>
+              {!cancelWaiting ? <span className="sub" style={{ fontSize: 12 }}>{t('automations.delete.keepWaitingNote', { count })}</span> : null}
+            </div>
+          ) : null}
+          {waiting === 'unknown' ? (
+            <div className="sub" style={{ fontSize: 12.5 }}>{t('automations.delete.waitingUnknown')}</div>
+          ) : null}
         </div>
         <div className="modal-foot">
           <Btn variant="ghost" onClick={onCancel} disabled={submitting}>{t('automations.delete.cancel')}</Btn>
-          <Btn variant="destructive" onClick={onConfirm} disabled={submitting}>
+          <Btn variant="destructive" onClick={() => onConfirm(count > 0 && cancelWaiting)} disabled={submitting || waiting === null}>
             {submitting ? t('automations.delete.deleting') : t('automations.delete.confirm')}
           </Btn>
         </div>

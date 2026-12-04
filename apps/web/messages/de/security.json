@@ -49,22 +49,12 @@
       {
         "data": "Geplante Nachrichten",
         "accessed": "Bis zum Sendezeitpunkt vorgehalten, dann versendet",
-        "stored": "Ja, verschlüsselt bis zum Versand; der Inhalt wird 7 Tage nach dem Versand gelöscht"
+        "stored": "Ja, verschlüsselt bis zum Versand, danach als Ihr Verlauf"
       },
       {
         "data": "Sendungen, die auf Ihre Freigabe warten",
-        "accessed": "Vorgehalten, bis jemand sie freigibt oder ablehnt, oder sie nach 24 Stunden ablaufen",
-        "stored": "Ja, verschlüsselt gespeichert. Der Inhalt wird 7 Tage nach der Entscheidung gelöscht; der Freigabedatensatz (Empfänger und Betreff, verschlüsselt) bleibt 90 Tage erhalten"
-      },
-      {
-        "data": "Nachfassen und Zurückstellen",
-        "accessed": "Im Hintergrund geprüft, bis die Erinnerung erledigt ist",
-        "stored": "Betreff, Absender und Empfänger, verschlüsselt, bis die Erinnerung erledigt ist. Nie der Nachrichtentext"
-      },
-      {
-        "data": "Ausführungsprotokoll der Automatisierungen",
-        "accessed": "Geschrieben, wenn eine Automatisierung auf eine Nachricht angewendet wird",
-        "stored": "Absender und die ersten 120 Zeichen des Betreffs, 90 Tage lang. Nie der Nachrichtentext"
+        "accessed": "Vorgehalten, bis jemand sie freigibt oder ablehnt, oder bis sie ablaufen: nach 24 Stunden beim Versand eines KI-Assistenten, nach 7 Tagen bei der Weiterleitung einer Automatisierung",
+        "stored": "Ja, verschlüsselt gespeichert, danach als Ihr Freigabeverlauf aufbewahrt"
       },
       {
         "data": "Tool-Aufrufe (Metadaten)",

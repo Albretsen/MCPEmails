@@ -265,6 +265,8 @@ import { REVIEW_CARD_BUILD_ID } from "./ui/review-card.html.ts";
 import {
   APPROVAL_RULE_LINK_COLUMNS,
   APPROVAL_TOOL_DEFINITIONS,
+  approvalTtlMs,
+  isRuleForwardApproval,
   approvalLapsedBeforeDecision,
   approvalTtlMsForHours,
   approvalReviewUrl,
@@ -418,7 +420,11 @@ import {
   type TriageStore,
   type AutomationDeps,
   automationRuleActionScope,
+  isPastMail,
+  RULE_FORWARD_HEADER,
+  ruleStartMs,
   runAutomationTool,
+  type TriageSearchOptions,
   validateTriageFilter,
   TRIAGE_MAX_MESSAGES_PER_RUN,
 } from "./triage-engine.ts";
@@ -473,6 +479,7 @@ import {
   preTransmission,
   preTransmissionMessage,
   preTransmissionSync,
+  refusalNamesRecipient,
   TargetUnresolvedError,
 } from "./send-stages.ts";
 import { assertOutboundRecipientsAllowed, outboundAllowlist } from "./outbound-allowlist.ts";
@@ -502,6 +509,7 @@ import {
   OUTBOUND_BRAKE_ERROR_CODES,
   recordProviderRefusal,
 } from "./outbound-brakes.ts";
+import { headerValues, type SenderVerdict, senderVerdict, trustedAuthResults } from "./auth-results.ts";
 import { headroom, type RateLimitHeadroom, rateLimitHeaders, withRateLimitHeaders } from "./rate-limit-headers.ts";
 import {
   type AttachmentManifestEntry,
@@ -642,6 +650,20 @@ import {
   SNOOZE_MIN_LEAD_MS,
   statusesForFilter,
 } from "./reminders-engine.ts";
+import {
+  DELIVERY_UNCERTAIN_CODE,
+  locateOriginal,
+  ORIGINAL_AMBIGUOUS_CODE,
+  ORIGINAL_NOT_FOUND_CODE,
+  type OriginalFacts,
+  type OriginalLocation,
+  type OriginalLookup,
+  type OriginalMatch,
+  type OriginalRef,
+  parseOriginalRef,
+  replayOutcome,
+  ruleForwardLedgerKey,
+} from "./original-locator.ts";
 import {
   BRIEF_FROM_NAME,
   BRIEF_LIST_LIMIT,
@@ -1678,6 +1700,14 @@ interface ApiKeyRow {
    * stands for it. Never set from a request.
    */
   approvalRuleRecheck?: boolean;
+  /**
+   * The approved send being dispatched is a forward a rule queued, so it goes out
+   * marked with RULE_FORWARD_HEADER. Set only by the dispatcher, beside
+   * `internalApprovalDispatch`, from the approval row. Like that marker it cannot
+   * come from an MCP request: `authenticateRequest` builds this row from named
+   * columns and there is no such column.
+   */
+  ruleForwardDispatch?: boolean;
   /**
    * The caller is a signed-in human using the first-party web mail client
    * (`client-api`), not an agent holding a key.
@@ -7317,7 +7347,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
             "atom, so spaces become underscores and ( ) [ ] { } % * \" \\ are refused) | " +
             "{type:'mark_read'} | {type:'forward',to:[...],note} | {type:'draft_reply',template}. " +
             "DELETING MAIL IS NOT AVAILABLE to an automation and is refused. 'forward' is " +
-            "ALWAYS held for human approval regardless of the inbox's approval setting, and " +
+            "held for human approval regardless of the inbox's approval setting, unless a person has allowed every address with a no-approval rule in the dashboard (no tool or API key can set one), and " +
             "'draft_reply' only ever creates a draft. A draft_reply template substitutes " +
             "{{sender_name}}, {{sender_email}}, {{subject}} and {{date}} and nothing else; " +
             "everything else is literal text and message bodies are never interpolated.",
@@ -7338,6 +7368,13 @@ const LEGACY_TOOLS: ToolDefinition[] = [
           description:
             "Per-run blast radius. Caps how much mail one misconfigured filter can " +
             "touch before a human sees the run log.",
+        },
+        include_past_mail: {
+          type: "boolean",
+          default: false,
+          description:
+            "Off: the rule only acts on mail that arrives after it is first enabled. " +
+            "On: it also acts on matching mail already in the inbox.",
         },
       },
       required: ["name", "filter", "action", "interval_minutes"],
@@ -7407,7 +7444,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
             "atom, so spaces become underscores and ( ) [ ] { } % * \" \\ are refused) | " +
             "{type:'mark_read'} | {type:'forward',to:[...],note} | {type:'draft_reply',template}. " +
             "DELETING MAIL IS NOT AVAILABLE to an automation and is refused. 'forward' is " +
-            "ALWAYS held for human approval regardless of the inbox's approval setting, and " +
+            "held for human approval regardless of the inbox's approval setting, unless a person has allowed every address with a no-approval rule in the dashboard (no tool or API key can set one), and " +
             "'draft_reply' only ever creates a draft. A draft_reply template substitutes " +
             "{{sender_name}}, {{sender_email}}, {{subject}} and {{date}} and nothing else; " +
             "everything else is literal text and message bodies are never interpolated.",
@@ -7428,6 +7465,13 @@ const LEGACY_TOOLS: ToolDefinition[] = [
           description:
             "Per-run blast radius. Caps how much mail one misconfigured filter can " +
             "touch before a human sees the run log.",
+        },
+        include_past_mail: {
+          type: "boolean",
+          default: false,
+          description:
+            "Off: the rule only acts on mail that arrives after it is first enabled. " +
+            "On: it also acts on matching mail already in the inbox.",
         },
       },
       required: ["automation_id"],
@@ -7558,6 +7602,13 @@ const LEGACY_TOOLS: ToolDefinition[] = [
           description:
             "Per-run blast radius. Caps how much mail one misconfigured filter can " +
             "touch before a human sees the run log.",
+        },
+        include_past_mail: {
+          type: "boolean",
+          default: false,
+          description:
+            "Off: the rule only acts on mail that arrives after it is first enabled. " +
+            "On: it also acts on matching mail already in the inbox.",
         },
       },
       additionalProperties: false,
@@ -8714,8 +8765,10 @@ const TOOL_OUTPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
       matched: { type: "integer" },
       capped_at: { type: "integer" },
       matches: { type: "array", items: { type: "object", additionalProperties: true } },
+      past_mail_count: { type: "integer" },
       untrusted_content: UNTRUSTED_CONTENT_SCHEMA,
       message: { type: "string" },
+      notes: { type: "array", items: { type: "string" } },
     },
     required: ["applied", "matched", "matches"],
     additionalProperties: false,
@@ -9960,15 +10013,18 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
       "`action` selects the operation on this tool, while `rule_action` is the action " +
       "the RULE performs on matching mail. Rule actions are move, label (applied as a " +
       "Gmail label, an Outlook category or an IMAP keyword), mark_read, forward and " +
-      "draft_reply. DELETING MAIL IS NOT AVAILABLE to an automation. A forward is ALWAYS " +
-      "held for human approval whatever the inbox's approval setting says, and a " +
-      "draft_reply only ever writes a draft. automation_read lists rules, reads one in full, shows run history, and dry-runs a filter before it is enabled. " +
+      "draft_reply. DELETING MAIL IS NOT AVAILABLE to an automation. A forward is " +
+      "held for human approval whatever the inbox's approval setting says, unless a person " +
+      "has allowed every address with a no-approval rule in the dashboard (no tool or API " +
+      "key can set one). A " +
+      "draft_reply only ever writes a draft. A new rule only acts on mail that arrives " +
+      "after it is first enabled, unless `include_past_mail` is true. automation_read lists rules, reads one in full, shows run history, and dry-runs a filter before it is enabled. " +
       "Every action needs manage:automations.",
     // Per-tool, not per-action: 'delete' governs. See the note on `folder`.
     // openWorldHint: true — a rule's action can be {type:'forward', to:[...]},
     // which addresses recipients outside the mailbox, and 'create'/'update'
-    // are how that gets configured. That the forward itself is always held for
-    // human approval is a safeguard on the delivery, not a reason to tell a
+    // are how that gets configured. That the forward itself is held for human
+    // approval, or sent under a no-approval rule a person set, is a safeguard on the delivery, not a reason to tell a
     // client this tool is confined to the account.
     annotations: {
       readOnlyHint: false,
@@ -18747,6 +18803,8 @@ interface ForwardEmailParams {
    * signature is not appended to the forward intro even if reply-mode would.
    */
   include_signature?: boolean;
+  /** Mark this message as a rule's forward. See ApiKeyRow.ruleForwardDispatch. */
+  ruleForward?: boolean;
 }
 
 interface ForwardEmailResult {
@@ -18886,6 +18944,7 @@ async function forwardRelayMessage(
       original: original.bytes,
       includeAttachments: params.includeAttachments,
       asAttachment: params.asAttachment,
+      ...(params.ruleForward ? { extraHeaders: [`${RULE_FORWARD_HEADER}: 1`] } : {}),
     });
     return { fwdSubject, bytes: relay.bytes, messageId };
   });
@@ -19010,6 +19069,7 @@ async function outlookForwardViaDraft(
       html: params.htmlBody,
       text: params.body,
       removeFileAttachments: !params.includeAttachments,
+      ...(params.ruleForward ? { customHeaders: [{ name: RULE_FORWARD_HEADER, value: "1" }] } : {}),
     });
     return { accessToken, draft: created, subject: created.subject ?? "" };
   });
@@ -19647,6 +19707,7 @@ async function executeForwardEmail(
     includeAttachments,
     asAttachment,
     include_signature: includeSignature,
+    ruleForward: apiKey.internalApprovalDispatch === true && apiKey.ruleForwardDispatch === true,
   };
 
   // Provider support is a property of the inbox, not of any one message, so it
@@ -21181,9 +21242,10 @@ async function queueSendApproval(
     operation,
   );
   // A pending request stays decidable for the workspace's approval window
-  // (24h unless an owner chose longer) and is then dead: the tools refuse it,
-  // the decide paths refuse it, and the dispatcher re-checks it.
-  const expiresAt = new Date(Date.now() + await workspaceApprovalTtlMs(apiKey.workspace_id)).toISOString();
+  // (24h unless an owner chose longer; a rule forward keeps at least 7 days, see
+  // approvalTtlMs) and is then dead: the tools refuse it, the decide paths
+  // refuse it, and the dispatcher re-checks it.
+  const expiresAt = new Date(Date.now() + approvalTtlMs(rule, await workspaceApprovalTtlMs(apiKey.workspace_id))).toISOString();
   // `select("*")` rather than `select("id")`: the caller turns this row into the
   // review card's envelope (see `buildHeldSendEnvelope`), and returning it from
   // the statement that wrote it is both cheaper and less failure-prone than a
@@ -37829,7 +37891,106 @@ interface ScheduledDispatchDeps {
    * deps that do not exercise it: no re-check.
    */
   approverOverridesRule?(db: InboxQueryClient, workspaceId: string, decidedBy: string | null): Promise<boolean>;
+  /**
+   * The allowance, for a rule's approved forward about to be sent. Optional, as
+   * above. Queued forwards are not counted (triage-engine.ts), so this is what
+   * keeps them from getting past the cap.
+   */
+  reserveRuleForward?(workspaceId: string): Promise<{ allowed: boolean; reservationId: string | null }>;
+  /** Books the forward when it was sent. Anything else hands the reservation back. */
+  settleRuleForward?(workspaceId: string, status: "success" | "error", reservationId: string | null): Promise<void>;
+  /**
+   * A row a no-approval rule decided, just before it is sent: does that rule still
+   * cover it, and do the abuse brakes let it through as an unattended send? Without
+   * this, such a row does not go.
+   */
+  recheckNoApproval?(
+    approval: Record<string, unknown>,
+    original: Record<string, unknown>,
+    inbox: InboxRow,
+  ): Promise<{ ok: true } | { ok: false; reason: string }>;
+  /** Nothing was sent: the row goes back to waiting for a person, saying why. */
+  returnNoApprovalToWaiting?(approvalId: string, scheduledSendId: string, reason: string): Promise<void>;
+  /** Repeated failures stop a no-approval rule's coverage. */
+  noteNoApprovalResult?(approvalId: string, ok: boolean): Promise<void>;
+  /** Ledger claim and original lookup for an approved rule forward. Optional, as above. */
+  prepareRuleForward?(
+    approvalId: string,
+    stored: Record<string, unknown>,
+    key: ApiKeyRow,
+    inbox: InboxRow,
+  ): Promise<RuleForwardDispatch>;
 }
+
+/** What an approved rule forward should do at dispatch. */
+type RuleForwardDispatch =
+  | {
+    kind: "ready";
+    args: Record<string, unknown>;
+    settle(logStatus: "success" | "error", logErrorCode: string | null): Promise<void>;
+  }
+  /** The ledger says it went out. Do not send it again. */
+  | { kind: "already_sent" }
+  /** Not sent, and final: the code goes on the row and into the person's reason. */
+  | { kind: "refused"; code: string }
+  /** Nothing was sent and nothing is known yet. Try again on a later tick. */
+  | { kind: "not_ready" };
+
+/**
+ * Gives an approved rule forward what every other send has: a ledger row, and so
+ * no second delivery. Written here rather than when the rule queued it, so the
+ * row's 24 hours run from the send and not from the start of a wait of up to 7
+ * days (RULE_FORWARD_APPROVAL_TTL_MS).
+ *
+ * A provable non-send releases the row (completeOutboundIdempotency), so a brake
+ * hold or a refused connection can retry. Any other state left behind is a send
+ * that may have happened, and is never run again.
+ */
+async function prepareRuleForward(
+  approvalId: string,
+  stored: Record<string, unknown>,
+  key: ApiKeyRow,
+  inbox: InboxRow,
+): Promise<RuleForwardDispatch> {
+  const { original_ref: rawRef, ...args } = stored;
+  const claim = await claimOutboundIdempotency(
+    "email_forward",
+    { approval_id: approvalId, to: args.to },
+    key,
+    ruleForwardLedgerKey(approvalId),
+  );
+  if (!claim || claim.kind === "unavailable" || claim.kind === "invalid" || claim.kind === "conflict") {
+    return { kind: "not_ready" };
+  }
+  if (claim.kind === "processing") return { kind: "refused", code: DELIVERY_UNCERTAIN_CODE };
+  if (claim.kind === "replay") {
+    return replayOutcome(claim.status) === "already_sent"
+      ? { kind: "already_sent" }
+      : { kind: "refused", code: DELIVERY_UNCERTAIN_CODE };
+  }
+  const settle = (logStatus: "success" | "error", logErrorCode: string | null) =>
+    completeOutboundIdempotency(claim, "email_forward", key.id, logStatus, logErrorCode);
+
+  const storedId = typeof args.message_id === "string" ? args.message_id : "";
+  let location: OriginalLocation;
+  const session = imapSessionFor(inbox);
+  try {
+    location = await locateOriginal(storedId, parseOriginalRef(rawRef), originalLookupFor(inbox, session));
+  } catch (error) {
+    console.warn("[dispatch] rule_forward_locate_failed", { inbox_id: inbox.id, error: providerErrorCode(error) });
+    await settle("error", PROVIDER_NOT_SENT_ERROR_CODE);
+    return { kind: "not_ready" };
+  } finally {
+    await session?.close();
+  }
+  if (location.kind !== "found") {
+    const code = location.kind === "ambiguous" ? ORIGINAL_AMBIGUOUS_CODE : ORIGINAL_NOT_FOUND_CODE;
+    await settle("error", code);
+    return { kind: "refused", code };
+  }
+  return { kind: "ready", args: { ...args, message_id: location.id }, settle };
+}
+
 
 /** The detail a scheduled row closed by a recipient-rule hold carries. */
 const RECIPIENT_RULE_HELD_DETAIL =
@@ -37987,6 +38148,10 @@ async function holdScheduledSendForRecipientRule(
   return String(data.id);
 }
 
+/** On the send's record, for the person who approved it. Plain, no plan slugs. */
+const RULE_FORWARD_LIMIT_REFUSAL =
+  "This workspace has used its included actions for this period, so this forward was not sent.";
+
 const DEFAULT_SCHEDULED_DISPATCH_DEPS: ScheduledDispatchDeps = {
   // Both ask the dispatcher's own client (credential_inbox_scope).
   // Sending needs "can send" (20261201220000), not only read access.
@@ -38025,6 +38190,62 @@ const DEFAULT_SCHEDULED_DISPATCH_DEPS: ScheduledDispatchDeps = {
     return decision;
   },
   noteRefusal: noteProviderRefusal,
+  async reserveRuleForward(workspaceId) {
+    if (Deno.env.get("USAGE_ENFORCEMENT_DISABLED") === "true") return { allowed: true, reservationId: null };
+    const reservation = await reserveBillableAction(workspaceId, "triage_forward");
+    if (reservation.outcome === "refused") return { allowed: false, reservationId: null };
+    return { allowed: true, reservationId: reservation.outcome === "reserved" ? reservation.reservationId : null };
+  },
+  async settleRuleForward(workspaceId, status, reservationId) {
+    await writeActionUsage(workspaceId, "triage_forward", status, reservationId);
+  },
+  prepareRuleForward,
+  async recheckNoApproval(approval, original, inbox) {
+    const recipients = [...addressList(original.to), ...addressList(original.cc), ...addressList(original.bcc)];
+    const { data, error } = await supabase.rpc("no_approval_recheck", {
+      p_approval_id: String(approval.id),
+      p_recipients: recipients,
+    });
+    // Could not tell: the row stays approved and queued for the next tick.
+    if (error) throw new SmtpNotSentError(`no-approval check failed: ${error.message}`, true);
+    const verdict = data as { covered?: unknown; reason?: unknown } | null;
+    if (verdict?.covered !== true) {
+      return { ok: false, reason: typeof verdict?.reason === "string" ? verdict.reason : "address_not_covered" };
+    }
+    // humanApproved false, which is the point: nobody decided this one, so the
+    // fan-out brake applies. commit false: the send itself still counts once.
+    const workspaceId = String(approval.workspace_id);
+    const ids = addressList(original.message_id ?? original.message_ids);
+    const brake = await checkOutboundBrakes(supabase as unknown as BrakeDb, {
+      workspaceId,
+      inboxId: inbox.id,
+      messages: Math.max(1, ids.length),
+      subject: `forward\n${[...ids].sort().join("\n")}`,
+      body: typeof original.body === "string" ? original.body : null,
+      recipients,
+      humanApproved: false,
+    }, { commit: false });
+    if (brake.kind === "refuse") return { ok: false, reason: brake.code };
+    if (brake.kind === "hold") {
+      if (brake.newlyTripped) {
+        await notifyBrakeTripped({ workspaceId, inboxId: inbox.id, brake: "fanout_hold", retryAt: brake.retryAt });
+      }
+      return { ok: false, reason: "fanout_hold" };
+    }
+    return { ok: true };
+  },
+  async returnNoApprovalToWaiting(approvalId, scheduledSendId, reason) {
+    const { error } = await supabase.rpc("no_approval_return_to_waiting", {
+      p_approval_id: approvalId,
+      p_scheduled_send_id: scheduledSendId,
+      p_reason: reason,
+    });
+    if (error) throw new SmtpNotSentError(`could not return the forward to waiting: ${error.message}`, true);
+  },
+  async noteNoApprovalResult(approvalId, ok) {
+    const { error } = await supabase.rpc("no_approval_note_send_result", { p_approval_id: approvalId, p_ok: ok });
+    if (error) console.error("[dispatch] no_approval_note_failed", { approval_id: approvalId, error: error.message });
+  },
   sendViaProvider(inbox, params) {
     switch (inbox.provider) {
       case "gmail":
@@ -38057,6 +38278,9 @@ const DEFAULT_SCHEDULED_DISPATCH_DEPS: ScheduledDispatchDeps = {
  * approval `row.inbox_id`). A row naming another tenant's inbox or approval is
  * failed, never sent.
  */
+/** `send_approvals.decided_via` of a row a no-approval rule decided. Only the database writes it. */
+const NO_APPROVAL_DECIDED_VIA = "no_approval_rule";
+
 async function handleScheduledDispatch(
   db: InboxQueryClient = supabase,
   deps: ScheduledDispatchDeps = DEFAULT_SCHEDULED_DISPATCH_DEPS,
@@ -38162,6 +38386,9 @@ async function handleScheduledDispatch(
     // earlier deferred one. A deferral carries it forward in error_detail.
     let brakeCounted = typeof row.error_detail === "string" &&
       row.error_detail.startsWith(SCHEDULED_SEND_COUNTED_DEFER_PREFIX);
+    // Set once a row a no-approval rule decided has passed its re-check: a send
+    // that then fails for good counts against that rule.
+    let noApprovalId: string | null = null;
 
     try {
       // ── Look up the inbox ──────────────────────────────────────────────
@@ -38358,6 +38585,25 @@ async function handleScheduledDispatch(
           ));
         }
 
+        // ── Decided by a no-approval rule: is it still covered? ───────────
+        // The rule may have been switched off, the automation's `to` edited or
+        // the abuse brakes tripped since it was decided. No person looked at this
+        // row, so the answer now is the one that counts. Not covered means back to
+        // waiting for a person, never sent and never dropped. Before the binding,
+        // so a returned row can be approved later by anybody.
+        if (approval.decided_via === NO_APPROVAL_DECIDED_VIA) {
+          if (!deps.recheckNoApproval || !deps.returnNoApprovalToWaiting) {
+            throw new ScheduledDispatchHeld("a forward without approval could not be re-checked; nothing was sent");
+          }
+          const verdict = await deps.recheckNoApproval(approval, await resolveScheduledPayload(approval), inbox);
+          if (!verdict.ok) {
+            await deps.returnNoApprovalToWaiting(String(approval.id), String(row.id), verdict.reason);
+            deferred++;
+            continue;
+          }
+          noApprovalId = String(approval.id);
+        }
+
         // ── Single use: bind the approval to THIS row ─────────────────────
         // An approval stays 'approved' after it is sent (that is what the
         // dashboard history shows), so status alone cannot stop a second row
@@ -38469,16 +38715,81 @@ async function handleScheduledDispatch(
           }
           payload = original;
         } else {
+          // A rule's forward: marked on the way out so another rule will not
+          // forward it again, and counted now, because this is when it is sent.
+          // triage_rule_name, not the id: a removed rule nulls the id, and the
+          // name is what still says this row was a rule forward.
+          const ruleForward = String(approval.operation) === "email_forward" &&
+            typeof approval.triage_rule_name === "string";
           const internalKey: ApiKeyRow = {
             ...(key as ApiKeyRow),
             internalApprovalDispatch: true,
+            ruleForwardDispatch: ruleForward,
             ...(needsRuleRecheck ? { approvalRuleRecheck: true } : {}),
           };
-          const dispatchedResult = await deps.runApprovedOperation(
-            String(approval.operation),
-            original,
-            internalKey,
-          );
+          // A rule forward has no ledger row from when it was queued, and may
+          // have waited days for the person. So it claims one now, and finds its
+          // original by Message-ID in case the message has moved. This comes before
+          // the allowance: a forward that will not go must not reserve anything.
+          const prepared = deps.prepareRuleForward && isRuleForwardApproval(approval)
+            ? await deps.prepareRuleForward(String(approval.id), original, internalKey, inbox)
+            : null;
+          if (prepared?.kind === "already_sent") {
+            await db.from("scheduled_sends").update({ status: "sent", sent_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", row.id);
+            dispatched++;
+            continue;
+          }
+          if (prepared?.kind === "not_ready") {
+            throw new SmtpNotSentError("the mailbox could not be read to find the original message", true);
+          }
+          if (prepared?.kind === "refused") {
+            throw new Error(`approved ${approval.operation} failed: ${prepared.code}`);
+          }
+          // Nothing was sent, so a refusal costs nothing: not counted, and not
+          // retried either, because the allowance may not free up until the period
+          // ends and a forward going out weeks after it was approved surprises
+          // everyone. decide.ts refuses the approval at the cap in the first place;
+          // this is for the approvals that passed that check together.
+          let forwardReservationId: string | null = null;
+          if (ruleForward && deps.reserveRuleForward) {
+            const reservation = await deps.reserveRuleForward(String(row.workspace_id));
+            if (!reservation.allowed) {
+              // Provably not sent, so the ledger row is released rather than left.
+              if (prepared?.kind === "ready") await prepared.settle("error", PROVIDER_NOT_SENT_ERROR_CODE);
+              // Nobody approved this one, so nobody is waiting on it to fail:
+              // it waits for a person, who can send it once the allowance is back.
+              if (noApprovalId !== null && deps.returnNoApprovalToWaiting) {
+                await deps.returnNoApprovalToWaiting(noApprovalId, String(row.id), "usage_limit");
+                deferred++;
+                continue;
+              }
+              throw new Error(RULE_FORWARD_LIMIT_REFUSAL);
+            }
+            forwardReservationId = reservation.reservationId;
+          }
+          let dispatchedResult: ApprovedDispatchOutcome;
+          try {
+            dispatchedResult = await deps.runApprovedOperation(
+              String(approval.operation),
+              prepared?.kind === "ready" ? prepared.args : original,
+              internalKey,
+            );
+          } catch (error) {
+            if (ruleForward) {
+              await deps.settleRuleForward?.(String(row.workspace_id), "error", forwardReservationId);
+            }
+            throw error;
+          }
+          if (prepared?.kind === "ready") {
+            // A recipient-rule re-hold sent nothing: released for a later approval.
+            await prepared.settle(
+              dispatchedResult.logStatus,
+              dispatchedResult.logErrorCode === RECIPIENT_RULE_REHOLD ? PROVIDER_NOT_SENT_ERROR_CODE : dispatchedResult.logErrorCode,
+            );
+          }
+          if (ruleForward) {
+            await deps.settleRuleForward?.(String(row.workspace_id), dispatchedResult.logStatus, forwardReservationId);
+          }
           // The recipient rule caught an approval its decider could not give
           // for it: nothing was sent. Back on the hold, as a recipient-rule
           // hold an owner or admin decides; this marker is closed.
@@ -38491,6 +38802,16 @@ async function handleScheduledDispatch(
           // nothing was sent, and the approval must not be lost or settled as
           // failed. Hold the row and try again on a later tick, once the
           // freeze, the pause or the daily ceiling has lifted.
+          if (
+            noApprovalId !== null && deps.returnNoApprovalToWaiting &&
+            dispatchedResult.logErrorCode !== null &&
+            OUTBOUND_BRAKE_ERROR_CODES.has(dispatchedResult.logErrorCode)
+          ) {
+            // Nobody decided this one, so it waits for somebody who can.
+            await deps.returnNoApprovalToWaiting(noApprovalId, String(row.id), dispatchedResult.logErrorCode);
+            deferred++;
+            continue;
+          }
           if (
             dispatchedResult.logStatus !== "success" &&
             dispatchedResult.logErrorCode !== null &&
@@ -38515,7 +38836,11 @@ async function handleScheduledDispatch(
             // row instead of failing it. Same reasoning as the interactive path:
             // nothing was transmitted, so a retry is free of consequence.
             if (dispatchedResult.logErrorCode === PROVIDER_NOT_SENT_ERROR_CODE) {
-              throw new SmtpNotSentError(`approved ${approval.operation} was refused before transmission`, true);
+              // Whether the address was the cause is all that is kept of the text:
+              // it is what the person can act on (approvals/delivery.ts).
+              const refusal = (dispatchedResult as { result?: { content?: { text?: unknown }[] } }).result?.content?.[0]?.text;
+              const hint = typeof refusal === "string" && refusalNamesRecipient(refusal) ? " (recipient)" : "";
+              throw new SmtpNotSentError(`approved ${approval.operation} was refused before transmission${hint}`, true);
             }
             // The draft could not be read to check it against what was approved:
             // nothing was sent and nothing is known to have changed, so the send
@@ -38535,6 +38860,7 @@ async function handleScheduledDispatch(
             );
           }
           await db.from("scheduled_sends").update({ status: "sent", sent_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", row.id);
+          if (noApprovalId !== null) await deps.noteNoApprovalResult?.(noApprovalId, true);
           dispatched++;
           continue;
         }
@@ -38704,6 +39030,8 @@ async function handleScheduledDispatch(
         detail,
       );
 
+      if (noApprovalId !== null) await deps.noteNoApprovalResult?.(noApprovalId, false);
+
       // A deferred row above is still in flight, so only a terminal failure
       // settles the approved schedule's idempotency record.
       if (approvedScheduleId !== null) {
@@ -38760,7 +39088,7 @@ const TRIAGE_API_KEY_COLUMNS =
 const TRIAGE_RULE_COLUMNS =
   "id, workspace_id, inbox_id, api_key_id, name, enabled, filter, action, " +
   "interval_minutes, max_messages_per_run, next_run_at, running_since, consecutive_failures, " +
-  "paused_reason, paused_until";
+  "paused_reason, paused_until, include_past_mail, active_from, deep_scan_floor, scan_drained_at";
 
 /**
  * The plan-limit pause, as a PostgREST filter: `paused_until IS NULL OR
@@ -39030,6 +39358,22 @@ const triageStore: TriageStore = {
     return Array.isArray(data) && data.length > 0;
   },
 
+  async seenDigests(ruleId, digests) {
+    // Chunked for the URL, not for the row cap: a chunk can match only as many
+    // rows as it names, so PostgREST's 1000-row cut cannot truncate one.
+    const seen = new Set<string>();
+    for (let i = 0; i < digests.length; i += 100) {
+      const { data, error } = await supabase
+        .from("triage_seen_messages")
+        .select("message_digest")
+        .eq("rule_id", ruleId)
+        .in("message_digest", digests.slice(i, i + 100));
+      if (error) throw new Error(error.message);
+      for (const row of (data ?? []) as { message_digest: string }[]) seen.add(row.message_digest);
+    }
+    return seen;
+  },
+
   async writeRunItem(input) {
     if (!input.run_id) return;
     const { error } = await supabase.from("triage_run_items").insert({
@@ -39247,7 +39591,7 @@ async function applyTriageAction(input: {
     }
 
     case "forward": {
-      // ALWAYS gated, regardless of inboxes.send_approval_required. That switch
+      // ALWAYS written as an approval, regardless of inboxes.send_approval_required. That switch
       // means "a human is watching this mailbox's sends", which is exactly the
       // assumption an unattended runner breaks, so the runner cannot be allowed
       // to inherit its 'off' setting. Forcing the flag on a local copy of the row
@@ -39270,11 +39614,19 @@ async function applyTriageAction(input: {
       // an approved forward is re-run through the ordinary tool path by the
       // scheduled dispatcher. Note what is NOT here: internalApprovalDispatch is
       // never set by the runner, so this cannot short-circuit its own gate.
+      //
+      // `original_ref` is the message's stable identity, encrypted with the rest
+      // of the payload: by the time a person approves, the provider id above may
+      // name nothing, or something else (original-locator.ts). The dispatcher
+      // takes it back off before the forward runs. A failed read leaves it out,
+      // and the forward can then only go from the id it was queued with.
+      const originalRef = await readOriginalRef(inboxRow, match.id, imapSession);
       const payload: Record<string, unknown> = {
         inbox_id: inboxRow.id,
         message_id: match.id,
         to: action.to,
         ...(action.note ? { body: action.note } : {}),
+        ...(originalRef ? { original_ref: originalRef } : {}),
       };
       const approval = await queueSendApproval(
         gatedInbox,
@@ -39285,7 +39637,14 @@ async function applyTriageAction(input: {
         input.rule,
       );
       if (!approval) return { ok: false, error_code: "approval_unavailable" };
-      return { ok: true, approval_id: approval.id, detail: { recipients: action.to.length } };
+      // The row is written either way. A no-approval rule a person set in the
+      // dashboard may then decide it, in the database, from the database.
+      const unattended = await forwardWithoutApproval(input.rule.id, inboxRow, approval, action.to, match, imapSession);
+      return {
+        ok: true,
+        approval_id: approval.id,
+        detail: { recipients: action.to.length, ...(unattended ? { unattended: true } : {}) },
+      };
     }
 
     case "draft_reply": {
@@ -39496,7 +39855,22 @@ function automationDepsFor(apiKey: ApiKeyRow): AutomationDeps {
     // Preview reuses the runner's own search seam, so a dry run and a real run
     // resolve the same messages. A preview that searched differently from the
     // thing it previews would be worse than no preview at all.
-    preview: (inbox, filter, limit) => triageDeps().search(inbox, filter, limit),
+    preview: (inbox, filter, limit) => triageDeps().search(inbox, filter, limit, { arrival: true }),
+    approvalsUrl: `${APP_URL}/dashboard/approvals`,
+    // Read-only, and only ever a yes or no per rule. Nothing in this bundle, and
+    // no other path a key reaches, can write a no-approval rule: the tables grant
+    // this database role no write, and the write functions refuse it.
+    async noApprovalCoverage() {
+      const { data, error } = await supabase.rpc("no_approval_workspace_coverage", {
+        p_workspace_id: apiKey.workspace_id,
+      });
+      if (error) throw new Error(error.message);
+      return new Set(
+        ((data ?? []) as { triage_rule_id: string; runs_without_approval: boolean }[])
+          .filter((row) => row.runs_without_approval)
+          .map((row) => row.triage_rule_id),
+      );
+    },
   };
 }
 
@@ -39545,6 +39919,10 @@ async function handleTriagePreview(req: Request): Promise<Response> {
   } catch {
     return json({ error: "invalid_body" }, 400);
   }
+
+  // The post-deploy check (apps/web/app/api/automations/preview/health): proves
+  // the site's key gets through, without opening any mailbox.
+  if (body["probe"] === true) return json({ ok: true }, 200);
 
   const workspaceId = typeof body["workspace_id"] === "string" ? body["workspace_id"] : "";
   const inboxId = typeof body["inbox_id"] === "string" ? body["inbox_id"] : "";
@@ -39606,13 +39984,32 @@ async function handleTriagePreview(req: Request): Promise<Response> {
     return json({ error: "inbox_not_permitted" }, 403);
   }
 
+  // What Preview marks as past mail: this rule's start when it has one, and for a
+  // rule that has not started, "now". `include_past_mail` is the form's current
+  // tick, so the labels follow it before anything is saved.
+  let activeFrom: string | null = null;
+  const automationId = typeof body["automation_id"] === "string" ? body["automation_id"] : "";
+  if (automationId) {
+    const { data: ruleRow } = await supabase
+      .from("triage_rules")
+      .select("active_from")
+      .eq("id", automationId)
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+    activeFrom = (ruleRow as { active_from: string | null } | null)?.active_from ?? null;
+  }
+  const startMs = ruleStartMs(
+    { include_past_mail: body["include_past_mail"] === true, active_from: activeFrom },
+    Date.now(),
+  );
+
   // ── Search ──────────────────────────────────────────────────────────────
   // Ask for one more than the cap so `truncated` reports a real fact rather than
   // the tautology "we returned exactly what we asked for".
-  let result: SearchEmailsResult;
+  let result: Awaited<ReturnType<typeof searchForRule>>;
   try {
     result = await Promise.race([
-      searchMessagesForProvider(inboxRow, filterCheck.value, limit + 1, 0, []),
+      searchForRule(inboxRow, filterCheck.value, limit + 1, { arrival: true }),
       new Promise<never>((_, reject) =>
         setTimeout(() => reject(new Error("search_timeout")), SEARCH_TIMEOUT_MS)
       ),
@@ -39634,6 +40031,7 @@ async function handleTriagePreview(req: Request): Promise<Response> {
     from: neutralizeMaybe(m.from?.email ?? ""),
     date: m.date ?? "",
     unread: m.is_read === false,
+    ...(isPastMail({ received_at: m.received_at, date: m.date ?? "" }, startMs) ? { past_mail: true } : {}),
   }));
 
   return json({
@@ -39652,26 +40050,264 @@ async function handleTriagePreview(req: Request): Promise<Response> {
   }, 200);
 }
 
+interface RuleSearchResult extends Omit<SearchEmailsResult, "messages"> {
+  messages: (SearchEmailSummary & { received_at?: string | null; own_rule_forward?: boolean })[];
+}
+
+/**
+ * A rule's search: the interactive path, plus what a rule needs from IMAP that a
+ * summary does not carry.
+ *
+ * On IMAP `date` is the sender's Date header, so a start time needs INTERNALDATE,
+ * and a forward rule needs the loop header. One more FETCH on the search's own
+ * connection answers both, and is only made when asked for. Gmail and Outlook
+ * already report arrival in `date`; their header check is per message (see
+ * messageCarriesRuleForwardHeader).
+ */
+async function searchForRule(
+  inboxRow: InboxRow,
+  filter: NormalizedSearch,
+  limit: number,
+  options: TriageSearchOptions = {},
+): Promise<RuleSearchResult> {
+  if (!isImapProvider(inboxRow) || (!options.arrival && !options.ownForwardHeader)) {
+    return await searchMessagesForProvider(inboxRow, filter, limit, 0, []);
+  }
+  const session = new ImapSession(imapSessionOpener(inboxRow));
+  try {
+    const result = await discloseUnappliedCriteria(
+      await searchImapMessages(inboxRow, filter, limit, 0, [], false, session),
+      filter,
+      inboxRow.provider,
+    );
+    const uids = result.messages.map((m) => decodeImapId(m.id).uid);
+    const rows = uids.length > 0
+      ? await (await session.client()).fetchHeaderFields(uids, [RULE_FORWARD_HEADER])
+      : [];
+    const byUid = new Map(rows.map((row) => [row.uid, row]));
+    return {
+      ...result,
+      messages: result.messages.map((m) => {
+        const row = byUid.get(decodeImapId(m.id).uid);
+        return {
+          ...m,
+          received_at: row?.internalDate ?? null,
+          // A message the second FETCH did not return stays unknown, so the
+          // per-message check asks again rather than reading absence as "no".
+          ...(row && options.ownForwardHeader ? { own_rule_forward: hasRuleForwardHeader(row.headers) } : {}),
+        };
+      }),
+    };
+  } catch (err) {
+    if (err instanceof ImapAuthError) throw new Error("imap_auth_failed");
+    throw err;
+  } finally {
+    await session.close();
+  }
+}
+
+/** Whether a raw header block holds the rule-forward marker. */
+function hasRuleForwardHeader(headers: string): boolean {
+  const name = RULE_FORWARD_HEADER.toLowerCase();
+  return headers.split(/\r?\n/).some((line) => line.toLowerCase().startsWith(`${name}:`));
+}
+
+/** The header check for one message, on any provider. Throws when it cannot tell. */
+async function messageCarriesRuleForwardHeader(inbox: InboxRow, messageId: string): Promise<boolean> {
+  if (isImapProvider(inbox)) {
+    const { folder, uid } = decodeImapId(messageId);
+    const session = new ImapSession(imapSessionOpener(inbox));
+    try {
+      await session.select(folder);
+      const rows = await (await session.client()).fetchHeaderFields([uid], [RULE_FORWARD_HEADER]);
+      return rows.some((row) => hasRuleForwardHeader(row.headers));
+    } finally {
+      await session.close();
+    }
+  }
+  if (inbox.provider === "gmail") {
+    const accessToken = await withFreshGmailToken(inbox);
+    const params = new URLSearchParams({ format: "metadata", metadataHeaders: RULE_FORWARD_HEADER });
+    const resp = await fetch(
+      `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(messageId)}?${params}`,
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+    );
+    if (!resp.ok) {
+      await resp.body?.cancel().catch(() => {});
+      throw new Error(`gmail_header_check_${resp.status}`);
+    }
+    const data = (await resp.json()) as { payload?: { headers?: { name?: string }[] } };
+    const name = RULE_FORWARD_HEADER.toLowerCase();
+    return (data.payload?.headers ?? []).some((h) => h.name?.toLowerCase() === name);
+  }
+  if (inbox.provider === "outlook") {
+    const accessToken = await withFreshOutlookToken(inbox);
+    const resp = await graphFetch(
+      accessToken,
+      `/me/messages/${encodeURIComponent(messageId)}?$select=internetMessageHeaders`,
+    );
+    if (!resp.ok) {
+      await resp.body?.cancel().catch(() => {});
+      throw new Error(`outlook_header_check_${resp.status}`);
+    }
+    const data = (await resp.json()) as { internetMessageHeaders?: { name?: string }[] };
+    const name = RULE_FORWARD_HEADER.toLowerCase();
+    return (data.internetMessageHeaders ?? []).some((h) => h.name?.toLowerCase() === name);
+  }
+  return false;
+}
+
+/** The Authentication-Results and Received headers of one message, top first. */
+async function readSenderHeaders(
+  inbox: InboxRow,
+  messageId: string,
+  shared: ImapSession<ImapClient> | null | undefined,
+): Promise<{ authResults: string[]; received: string[] }> {
+  const fields = ["Authentication-Results", "Received"];
+  const pick = (headers: { name?: string; value?: string }[], name: string) =>
+    headers.filter((h) => h.name?.toLowerCase() === name).map((h) => h.value ?? "");
+  if (isImapProvider(inbox)) {
+    const session = shared ?? imapSessionFor(inbox);
+    if (!session) throw new Error("imap_session_unavailable");
+    try {
+      const { folder, uid } = decodeImapId(messageId);
+      await session.select(folder);
+      const rows = await (await session.client()).fetchHeaderFields([uid], fields);
+      const raw = rows.find((row) => row.uid === uid)?.headers ?? "";
+      return { authResults: headerValues(raw, fields[0]), received: headerValues(raw, fields[1]) };
+    } finally {
+      if (!shared) await session.close();
+    }
+  }
+  if (inbox.provider === "gmail") {
+    const accessToken = await withFreshGmailToken(inbox);
+    const params = new URLSearchParams({ format: "metadata" });
+    for (const field of fields) params.append("metadataHeaders", field);
+    const resp = await fetch(
+      `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(messageId)}?${params}`,
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+    );
+    if (!resp.ok) {
+      await resp.body?.cancel().catch(() => {});
+      throw new Error(`gmail_header_read_${resp.status}`);
+    }
+    const data = (await resp.json()) as { payload?: { headers?: { name?: string; value?: string }[] } };
+    const headers = data.payload?.headers ?? [];
+    return { authResults: pick(headers, "authentication-results"), received: pick(headers, "received") };
+  }
+  if (inbox.provider === "outlook") {
+    const accessToken = await withFreshOutlookToken(inbox);
+    const resp = await graphFetch(
+      accessToken,
+      `/me/messages/${encodeURIComponent(messageId)}?$select=internetMessageHeaders`,
+    );
+    if (!resp.ok) {
+      await resp.body?.cancel().catch(() => {});
+      throw new Error(`outlook_header_read_${resp.status}`);
+    }
+    const data = (await resp.json()) as { internetMessageHeaders?: { name?: string; value?: string }[] };
+    const headers = data.internetMessageHeaders ?? [];
+    return { authResults: pick(headers, "authentication-results"), received: pick(headers, "received") };
+  }
+  return { authResults: [], received: [] };
+}
+
+/**
+ * Does this forward go out without a person? Runs after the ordinary approval row
+ * is written, and only ever decides that row, through no_approval_auto_decide.
+ *
+ * Everything that matters is read in the database when it decides: the no-approval
+ * rule, the addresses it trusts, the automation's own `to` and fingerprint. All it
+ * gets from here is what the send is addressed to, the mail's date and one word on
+ * the sender (auth-results.ts). Nothing in a rule's filter or action, in the mail,
+ * or in anything a key can write can say "yes".
+ *
+ * Never throws. Any failure leaves the row waiting for a person, as it was.
+ */
+async function forwardWithoutApproval(
+  ruleId: string,
+  inbox: InboxRow,
+  approval: QueuedApproval,
+  recipients: string[],
+  match: TriageMatch,
+  session: ImapSession<ImapClient> | null | undefined,
+): Promise<boolean> {
+  try {
+    // The usual answer, and cheap: nothing covers this, so no header is read.
+    const { data: first, error: firstError } = await supabase.rpc("no_approval_evaluate", {
+      p_triage_rule_id: ruleId,
+      p_recipients: recipients,
+    });
+    if (firstError) {
+      console.warn("[triage] no_approval_evaluate_failed", { rule_id: ruleId, error: firstError.message });
+      return false;
+    }
+    // Waiting for a reason other than who sent it: a rule would cover this but for
+    // that reason, so the sender still counts. A mail that failed the check says so
+    // whatever else holds it, and stays out of "Approve all".
+    const firstReason = (first as { reason?: unknown } | null)?.reason;
+    const verdictNeeded = (first as { covered?: unknown } | null)?.covered === true ||
+      firstReason === "paused_all" || firstReason === "coverage_paused" ||
+      firstReason === "coverage_voided" || firstReason === "coverage_off";
+    if (!verdictNeeded && !firstReason) return false;
+    let verdict: SenderVerdict | "unreadable" = "unverified";
+    if (verdictNeeded) {
+      try {
+        const headers = await readSenderHeaders(inbox, match.id, session);
+        verdict = senderVerdict(
+          trustedAuthResults(headers.authResults, headers.received, {
+            provider: inbox.provider === "gmail" ? "gmail" : inbox.provider === "outlook" ? "outlook" : "imap",
+            imapHost: inbox.imap_host,
+          }),
+          match.from_email,
+        );
+      } catch (error) {
+        console.warn("[triage] sender_headers_unreadable", { inbox_id: inbox.id, error: providerErrorCode(error) });
+        verdict = "unreadable";
+      }
+    }
+    const when = Date.parse(match.received_at ?? match.date ?? "");
+    const { data, error } = await supabase.rpc("no_approval_auto_decide", {
+      p_approval_id: approval.id,
+      p_revision: approval.row.revision as number,
+      p_recipients: recipients,
+      p_sender_verdict: verdict,
+      // A mail with no readable date reads as old, and waits.
+      p_message_date: Number.isFinite(when) ? new Date(when).toISOString() : new Date(0).toISOString(),
+    });
+    if (error) {
+      console.warn("[triage] no_approval_decide_failed", { rule_id: ruleId, error: error.message });
+      return false;
+    }
+    return (data as { decided?: unknown } | null)?.decided === true;
+  } catch (error) {
+    console.warn("[triage] no_approval_failed", { rule_id: ruleId, error: providerErrorCode(error) });
+    return false;
+  }
+}
+
 /** Assembles the dependency bundle the engine runs on. */
 function triageDeps(): TriageDeps {
   return {
     store: triageStore,
     digest: triageMessageDigest,
     encrypt: encryptForStorage,
-    async search(inbox, filter, limit) {
+    async search(inbox, filter, limit, options) {
       const inboxRow = await loadInboxRowForTriage(inbox.id);
       if (!inboxRow) throw new Error("inbox_unavailable");
       // The SAME search path an interactive email_search takes. Storing the
       // NormalizedSearch rather than a provider query string is what makes that
       // possible, and it is why there is no second search dialect to keep correct.
       const result = await Promise.race([
-        searchMessagesForProvider(inboxRow, filter, limit, 0, []),
+        searchForRule(inboxRow, filter, limit, options),
         new Promise<never>((_, reject) =>
           setTimeout(() => reject(new Error("search_timeout")), SEARCH_TIMEOUT_MS)
         ),
       ]);
       return result.messages.slice(0, limit).map((m): TriageMatch => ({
         id: m.id,
+        ...(m.received_at !== undefined ? { received_at: m.received_at } : {}),
+        ...(m.own_rule_forward !== undefined ? { own_rule_forward: m.own_rule_forward } : {}),
         // Already neutralized by the read-path boundary; the engine truncates.
         subject: m.subject ?? "",
         from_name: m.from?.name ?? "",
@@ -39736,6 +40372,11 @@ function triageDeps(): TriageDeps {
       }
     },
     applyAction: applyTriageAction,
+    async isOwnRuleForward(inbox, match) {
+      const inboxRow = await loadInboxRowForTriage(inbox.id);
+      if (!inboxRow) throw new Error("inbox_unavailable");
+      return await messageCarriesRuleForwardHeader(inboxRow, match.id);
+    },
     /**
      * One IMAP connection, and one inbox row, for a whole run.
      *
@@ -39771,6 +40412,8 @@ function triageDeps(): TriageDeps {
         // No client to attribute: this request came from pg_cron, not a browser.
         serverAgent: "mcp-emails-triage-runner",
       });
+      // A queued forward is audited here and counted when it is sent.
+      if (input.billable === false) return;
       await writeActionUsage(input.workspaceId, input.operation, input.status, input.reservationId ?? null);
     },
     async checkAllowance(workspaceId) {
@@ -40382,6 +41025,225 @@ async function graphFindByInternetMessageId(
   if (!resp.ok) throw new Error(`Outlook folder search error ${resp.status}`);
   const body = (await resp.json()) as { value?: { id?: string }[] };
   return { searched: true, id: body.value?.[0]?.id ?? null };
+}
+
+/** One message's identity from the provider, or null when the id does not answer. */
+async function readOriginalFacts(
+  inbox: InboxRow,
+  session: ImapSession<ImapClient> | null,
+  messageId: string,
+): Promise<OriginalFacts | null> {
+  try {
+    const facts = await readReminderMessage({ inboxRow: inbox, imap: session }, messageId, new Date().toISOString());
+    return { rfc_message_id: facts.ref.rfc_message_id, from: facts.summary.from, subject: facts.summary.subject };
+  } catch (error) {
+    if (error instanceof Error && error.message === "message_not_found") return null;
+    throw error;
+  }
+}
+
+const ORIGINAL_SEARCH_MAX_FOLDERS = 100;
+/** More than one match is already a refusal, so a few hits answer the question. */
+const ORIGINAL_SEARCH_MAX_HITS = 5;
+
+/** Every copy of one Message-ID in an IMAP account, by folder. */
+async function imapSearchAllFolders(
+  session: ImapSession<ImapClient>,
+  rfcMessageId: string,
+): Promise<string[]> {
+  const client = await session.client();
+  const has = (box: ImapMailboxInfo, name: string) => box.flags.some((flag) => flag.toLowerCase() === name);
+  const boxes = (await client.listMailboxes()).filter((box) => !has(box, "\\noselect"));
+  // Where an All Mail folder exists (Gmail), the other folders are labels on the
+  // same message, and would read as duplicates of it. All Mail leaves out only
+  // Trash and Spam.
+  const targets = boxes.some((box) => has(box, "\\all"))
+    ? boxes.filter((box) => has(box, "\\all") || has(box, "\\trash") || has(box, "\\junk"))
+    : boxes;
+  if (targets.length > ORIGINAL_SEARCH_MAX_FOLDERS) throw new Error("original_search_too_many_folders");
+  const found: string[] = [];
+  for (const box of targets) {
+    const selected = await session.select(imapMailboxForServerFolder(box.name));
+    const uids = await selected.uidSearch(`HEADER Message-ID "${rfcMessageId}"`);
+    for (const uid of uids) found.push(encodeImapId(box.name, uid));
+  }
+  return found;
+}
+
+/** The provider ids of every message with this Message-ID. `id` is already clean. */
+async function providerIdsForMessageId(
+  inbox: InboxRow,
+  session: ImapSession<ImapClient> | null,
+  id: string,
+): Promise<string[]> {
+  if (inbox.provider === "gmail") {
+    const token = await withFreshGmailToken(inbox);
+    const params = new URLSearchParams({
+      q: `rfc822msgid:${id}`,
+      includeSpamTrash: "true",
+      maxResults: String(ORIGINAL_SEARCH_MAX_HITS),
+    });
+    const resp = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages?${params}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (resp.status === 401) throw new Error("gmail_auth_failed");
+    if (!resp.ok) throw new Error(`Gmail messages.list error ${resp.status}`);
+    const body = (await resp.json()) as { messages?: { id: string }[] };
+    return (body.messages ?? []).map((message) => message.id);
+  }
+  if (inbox.provider === "outlook") {
+    const token = await withFreshOutlookToken(inbox);
+    const filter = `internetMessageId eq '<${id.replace(/'/g, "''")}>'`;
+    const resp = await graphFetch(
+      token,
+      `/me/messages?$filter=${encodeURIComponent(filter)}&$select=id&$top=${ORIGINAL_SEARCH_MAX_HITS}`,
+    );
+    if (resp.status === 401) throw new Error("outlook_auth_failed");
+    if (!resp.ok) throw new Error(`Outlook message search error ${resp.status}`);
+    const body = (await resp.json()) as { value?: { id?: string }[] };
+    return (body.value ?? []).map((message) => message.id ?? "").filter(Boolean);
+  }
+  if (!session) throw new Error("imap_auth_failed");
+  return await imapSearchAllFolders(session, id);
+}
+
+/** Message-ID lookups through each provider, for original-locator.ts. */
+function originalLookupFor(inbox: InboxRow, session: ImapSession<ImapClient> | null): OriginalLookup {
+  return {
+    read: (messageId) => readOriginalFacts(inbox, session, messageId),
+    async search(rfcMessageId) {
+      const id = cleanRfcMessageId(rfcMessageId);
+      if (!id) return [];
+      const ids = await providerIdsForMessageId(inbox, session, id);
+      // Two or more is already a refusal, so their facts are not worth reading.
+      if (ids.length > 1) return ids.map((hit) => ({ id: hit, rfc_message_id: id, from: null, subject: null }));
+      const matches: OriginalMatch[] = [];
+      for (const hit of ids) {
+        const facts = await readOriginalFacts(inbox, session, hit);
+        if (facts) matches.push({ id: hit, ...facts });
+      }
+      return matches;
+    },
+  };
+}
+
+/**
+ * The stable identity of a message, for a rule forward's stored payload. Null when
+ * it cannot be read or has no usable Message-ID. Never throws: queueing a forward
+ * must not depend on it.
+ */
+async function readOriginalRef(
+  inbox: InboxRow,
+  messageId: string,
+  shared: ImapSession<ImapClient> | null | undefined,
+): Promise<OriginalRef | null> {
+  const session = shared ?? imapSessionFor(inbox);
+  try {
+    const facts = await readOriginalFacts(inbox, session, messageId);
+    const rfc = cleanRfcMessageId(facts?.rfc_message_id ?? null);
+    return rfc ? { rfc_message_id: rfc, from: facts?.from ?? null, subject: facts?.subject ?? null } : null;
+  } catch (error) {
+    console.warn("[triage] original_ref_read_failed", { inbox_id: inbox.id, error: providerErrorCode(error) });
+    return null;
+  } finally {
+    if (!shared) await session?.close();
+  }
+}
+
+/**
+ * Entry point: POST /approval-original
+ * Caller:      apps/web/app/api/approvals/[id]/original/route.ts (server side only)
+ * Auth:        Authorization: Bearer <service key>, as /triage-preview
+ *
+ * What the person is about to forward, read live from the mailbox: sender, date,
+ * a text preview, attachment names and sizes. Nothing here is stored or logged.
+ * It reads without marking anything read, and it finds a moved message the same
+ * way the dispatcher does, so the review shows what would be sent. The caller has
+ * already checked the signed-in person's membership and role.
+ */
+async function handleApprovalOriginal(req: Request): Promise<Response> {
+  const json = (body: Record<string, unknown>, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
+  const header = req.headers.get("authorization") ?? "";
+  const bearer = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+  // Same guard as /triage-preview (service-bearer.ts).
+  if (!(await isServiceRoleBearer(bearer, { supabaseUrl, ownServiceKey: supabaseServiceKey }))) {
+    return json({ error: "unauthorized" }, 401);
+  }
+
+  const body = await req.json().catch(() => null) as Record<string, unknown> | null;
+  const approvalId = typeof body?.approval_id === "string" ? body.approval_id : "";
+  const workspaceId = typeof body?.workspace_id === "string" ? body.workspace_id : "";
+  if (!approvalId || !workspaceId) return json({ error: "invalid_body" }, 400);
+
+  const { data: approval } = await supabase
+    .from("send_approvals")
+    .select("id, operation, inbox_id, workspace_id, payload, payload_encrypted")
+    .eq("id", approvalId)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+  if (!approval || approval.operation !== "email_forward") return json({ status: "unavailable", reason: "not_forward" });
+
+  let stored: Record<string, unknown>;
+  try {
+    stored = await resolveScheduledPayload(approval);
+  } catch {
+    return json({ status: "unavailable", reason: "unreadable" });
+  }
+  const storedId = typeof stored.message_id === "string" ? stored.message_id : "";
+  if (!storedId) return json({ status: "unavailable", reason: "unreadable" });
+
+  const { data: inboxData } = await supabase
+    .from("inboxes")
+    .select(reachableInboxSelect(...INBOX_SELECT_COLUMNS.split(",")))
+    .eq("id", approval.inbox_id)
+    .eq("workspace_id", workspaceId)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!inboxData || !inboxIsReachable(inboxData as unknown as InboxReachabilityRow)) {
+    return json({ status: "unavailable", reason: "mailbox" });
+  }
+  const inbox = inboxData as unknown as InboxRow;
+
+  const session = imapSessionFor(inbox);
+  try {
+    const location = await locateOriginal(
+      storedId,
+      parseOriginalRef(stored.original_ref),
+      originalLookupFor(inbox, session),
+    );
+    if (location.kind !== "found") {
+      return json({ status: "unavailable", reason: location.kind === "ambiguous" ? "ambiguous" : "not_found" });
+    }
+    // On the same connection: some hosts cap connections per account.
+    const message = session
+      ? await readImapMessage(inbox, location.id, false, false, false, ATTACHMENT_DATA_BUDGET, undefined, session)
+      : await readMessageForSummary(inbox, location.id);
+    return json({
+      status: "ok",
+      moved: location.moved,
+      from: { name: message.from?.name ?? null, email: message.from?.email ?? null },
+      date: message.date ?? null,
+      subject: message.subject ?? null,
+      preview: tidyPreview(message.body_text ?? ""),
+      attachments: (message.attachments ?? []).slice(0, 50).map((file) => ({
+        filename: file.filename,
+        mime_type: file.mime_type,
+        size_bytes: file.size_bytes,
+      })),
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === "message_not_found") {
+      return json({ status: "unavailable", reason: "not_found" });
+    }
+    console.warn("[approval-original] read_failed", { inbox_id: inbox.id, error: providerErrorCode(error) });
+    return json({ status: "unavailable", reason: "mailbox" });
+  } finally {
+    await session?.close();
+  }
 }
 
 /**
@@ -41720,6 +42582,18 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
       );
     }
     return await handleTriagePreview(req);
+  }
+
+  // ── Live read of a held forward's original ────────────────────────────────
+  // Same caller and same guard as /triage-preview. Read-only.
+  if (reqUrl.pathname.endsWith("/approval-original")) {
+    if (req.method !== "POST") {
+      return new Response(
+        JSON.stringify({ error: "Method not allowed - use HTTP POST" }),
+        { status: 405, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    return await handleApprovalOriginal(req);
   }
 
   // ── HTTP method guard ─────────────────────────────────────────────────────

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { isUnsendableLegacyDraft, readPayload, readSummary, reviewerBccFor } from '@/lib/approvals/payload';
+import { deliveryFromScheduledSend, loadScheduledSendsByApproval } from '@/lib/approvals/delivery';
 import { neutralizeList, neutralizeText } from '@/lib/textSafety';
 import { approvalAccess, embeddedInbox, holdReasonOf } from '@/lib/approvals/access';
 import { canAccessInbox } from '@/lib/inboxes/visibility';
@@ -39,7 +40,7 @@ export async function GET(
   const db = createServiceRoleClient();
   const { data: approval } = await db
     .from('send_approvals')
-    .select('id, workspace_id, inbox_id, operation, summary, status, revision, created_at, expires_at, payload, payload_encrypted, hold_reason, inboxes(email_address, owner_user_id, visibility)')
+    .select('id, workspace_id, inbox_id, operation, summary, status, revision, created_at, expires_at, send_at, payload, payload_encrypted, hold_reason, inboxes(email_address, owner_user_id, visibility)')
     .eq('id', id)
     .maybeSingle();
 
@@ -65,6 +66,13 @@ export async function GET(
     approval.inbox_id ? await canAccessInbox(db, approval.inbox_id, user.id) : undefined,
   );
   if (access.hidden) return NextResponse.json({ error: 'Not found.' }, { status: 404 });
+  // Polled by the review page after approval, so it can say Sent or Failed.
+  const delivery = approval.status === 'approved'
+    ? deliveryFromScheduledSend(
+        (await loadScheduledSendsByApproval(db, approval.workspace_id, [approval.id])).get(approval.id),
+        approval.send_at,
+      )
+    : null;
   if (access.redacted) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const inbox = (approval as any).inboxes as { email_address?: string | null } | null;
@@ -95,6 +103,7 @@ export async function GET(
         ...recipients,
         subject: '',
         redacted: true,
+        delivery,
         can_decide: access.canDecide,
         approvable: !isUnsendableLegacyDraft(approval, readPayload(approval)),
       },
@@ -111,6 +120,8 @@ export async function GET(
     {
       id: approval.id,
       status: approval.status,
+      expires_at: approval.expires_at,
+      delivery,
       revision: approval.revision,
       to: neutralizeList(summary.to).filter(Boolean),
       cc: neutralizeList(summary.cc).filter(Boolean),

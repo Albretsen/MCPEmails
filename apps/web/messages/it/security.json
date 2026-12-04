@@ -49,22 +49,12 @@
       {
         "data": "Messaggi che programmi per dopo",
         "accessed": "Trattenuti fino all'ora di invio, poi spediti",
-        "stored": "Sì, cifrati a riposo fino all'invio; il contenuto viene cancellato 7 giorni dopo l'invio"
+        "stored": "Sì, cifrati a riposo fino all'invio, poi conservati come tuo storico"
       },
       {
         "data": "Invii in attesa della tua approvazione",
-        "accessed": "Trattenuti finché un revisore non li approva o li rifiuta, oppure finché non scadono dopo 24 ore",
-        "stored": "Sì, cifrati a riposo. Il contenuto viene cancellato 7 giorni dopo la decisione; il registro dell'approvazione (destinatari e oggetto, cifrati) viene conservato per 90 giorni"
-      },
-      {
-        "data": "Follow-up e posticipi",
-        "accessed": "Controllati in background finché il promemoria non è concluso",
-        "stored": "Oggetto, mittente e destinatari, cifrati, finché il promemoria non è concluso. Mai il corpo del messaggio"
-      },
-      {
-        "data": "Registro delle esecuzioni delle automazioni",
-        "accessed": "Scritto quando un'automazione agisce su un messaggio",
-        "stored": "Mittente e primi 120 caratteri dell'oggetto, per 90 giorni. Mai il corpo del messaggio"
+        "accessed": "Trattenuti finché un revisore non li approva o li rifiuta, oppure finché non scadono: dopo 24 ore per un invio di un assistente AI, dopo 7 giorni per l'inoltro di un'automazione",
+        "stored": "Sì, cifrati a riposo, poi conservati come tuo storico delle approvazioni"
       },
       {
         "data": "Attività delle chiamate agli strumenti (metadati)",

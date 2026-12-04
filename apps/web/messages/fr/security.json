@@ -49,22 +49,12 @@
       {
         "data": "Messages que vous programmez pour plus tard",
         "accessed": "Conservés jusqu'à l'heure d'envoi, puis expédiés",
-        "stored": "Oui, chiffrés au repos jusqu'à l'envoi ; le contenu est effacé 7 jours après l'envoi"
+        "stored": "Oui, chiffrés au repos jusqu'à l'envoi, puis conservés dans votre historique"
       },
       {
         "data": "Envois retenus pour votre approbation",
-        "accessed": "Conservés jusqu'à ce qu'une personne les approuve ou les refuse, ou expirent au bout de 24 heures",
-        "stored": "Oui, chiffrés au repos. Le contenu est effacé 7 jours après la décision ; la trace de l'approbation (destinataires et objet, chiffrés) est conservée 90 jours"
-      },
-      {
-        "data": "Relances et mises en attente",
-        "accessed": "Vérifiées en arrière-plan jusqu'à ce que le rappel soit terminé",
-        "stored": "Objet, expéditeur et destinataires, chiffrés, jusqu'à ce que le rappel soit terminé. Jamais le corps"
-      },
-      {
-        "data": "Journal d'exécution des automatisations",
-        "accessed": "Écrit lorsqu'une automatisation agit sur un message",
-        "stored": "Expéditeur et 120 premiers caractères de l'objet, pendant 90 jours. Jamais le corps"
+        "accessed": "Conservés jusqu'à ce qu'une personne les approuve ou les refuse, ou jusqu'à leur expiration : au bout de 24 heures pour un envoi d'un assistant IA, au bout de 7 jours pour un transfert d'une automatisation",
+        "stored": "Oui, chiffrés au repos, puis conservés dans votre historique des approbations"
       },
       {
         "data": "Activité des appels d'outils (métadonnées)",

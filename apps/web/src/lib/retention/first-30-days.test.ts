@@ -765,9 +765,10 @@ test('activity_summary is a lifecycle category and the migration lets the databa
   assert.ok((LIFECYCLE_CATEGORIES as readonly string[]).includes('activity_summary'));
   assert.equal(tpl.ACTIVITY_SUMMARY_CATEGORY, 'activity_summary');
   // The newest migration to redefine the constraint. Move this when another does.
-  // It rebuilds the CHECK from the live one plus this list.
-  const sql = readMigration('20261201185000_approval_notices_opt_out.sql');
-  const m = /unnest\(ARRAY\[([^\]]+)\]/.exec(sql);
+  // (20261201185000_approval_notices_opt_out.sql rebuilds it from the live one
+  // plus its own list, so it keeps everything this one adds.)
+  const sql = readMigration('20261031235000_forward_test_fixes.sql');
+  const m = /CHECK \(unsubscribed_categories <@ ARRAY\[([^\]]+)\]/.exec(sql);
   assert.ok(m);
   const inSql = m![1].split(',').map((s) => s.trim().replace(/'/g, ''));
   assert.deepEqual([...inSql].sort(), [...LIFECYCLE_CATEGORIES].sort());

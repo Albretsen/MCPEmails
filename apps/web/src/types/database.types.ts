@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.18"
   }
   graphql_public: {
     Tables: {
@@ -2462,6 +2462,73 @@ export type Database = {
         }
         Relationships: []
       }
+      forward_approval_notices: {
+        Row: {
+          attempts: number
+          claimed_at: string | null
+          created_at: string
+          deadline: string
+          error: string | null
+          id: string
+          kind: string
+          no_approval_rule_id: string | null
+          sent_at: string | null
+          status: string
+          triage_rule_id: string | null
+          workspace_id: string
+        }
+        Insert: {
+          attempts?: number
+          claimed_at?: string | null
+          created_at?: string
+          deadline: string
+          error?: string | null
+          id?: string
+          kind: string
+          no_approval_rule_id?: string | null
+          sent_at?: string | null
+          status?: string
+          triage_rule_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string | null
+          created_at?: string
+          deadline?: string
+          error?: string | null
+          id?: string
+          kind?: string
+          no_approval_rule_id?: string | null
+          sent_at?: string | null
+          status?: string
+          triage_rule_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "forward_approval_notices_triage_rule_id_fkey"
+            columns: ["triage_rule_id"]
+            isOneToOne: false
+            referencedRelation: "triage_rules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "forward_approval_notices_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "forward_approval_notices_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       growth_activity_daily: {
         Row: {
           calls: number
@@ -3526,6 +3593,108 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      no_approval_rule_automations: {
+        Row: {
+          confirmed_at: string
+          confirmed_by: string | null
+          fingerprint: string
+          no_approval_rule_id: string
+          triage_rule_id: string
+          workspace_id: string
+        }
+        Insert: {
+          confirmed_at?: string
+          confirmed_by?: string | null
+          fingerprint: string
+          no_approval_rule_id: string
+          triage_rule_id: string
+          workspace_id: string
+        }
+        Update: {
+          confirmed_at?: string
+          confirmed_by?: string | null
+          fingerprint?: string
+          no_approval_rule_id?: string
+          triage_rule_id?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
+      no_approval_rules: {
+        Row: {
+          consecutive_failures: number
+          created_at: string
+          created_by: string | null
+          daily_limit: number
+          enabled: boolean
+          enabled_at: string | null
+          id: string
+          inbox_ids: string[] | null
+          name: string
+          paused_at: string | null
+          paused_reason: string | null
+          recipients: string[]
+          scope: string
+          time_zone: string
+          updated_at: string
+          updated_by: string | null
+          verified_senders_only: boolean
+          workspace_id: string
+        }
+        Insert: {
+          consecutive_failures?: number
+          created_at?: string
+          created_by?: string | null
+          daily_limit?: number
+          enabled?: boolean
+          enabled_at?: string | null
+          id?: string
+          inbox_ids?: string[] | null
+          name: string
+          paused_at?: string | null
+          paused_reason?: string | null
+          recipients: string[]
+          scope?: string
+          time_zone?: string
+          updated_at?: string
+          updated_by?: string | null
+          verified_senders_only?: boolean
+          workspace_id: string
+        }
+        Update: {
+          consecutive_failures?: number
+          created_at?: string
+          created_by?: string | null
+          daily_limit?: number
+          enabled?: boolean
+          enabled_at?: string | null
+          id?: string
+          inbox_ids?: string[] | null
+          name?: string
+          paused_at?: string | null
+          paused_reason?: string | null
+          recipients?: string[]
+          scope?: string
+          time_zone?: string
+          updated_at?: string
+          updated_by?: string | null
+          verified_senders_only?: boolean
+          workspace_id?: string
+        }
+        Relationships: []
+      }
+      no_approval_usage: {
+        Row: { day: string; no_approval_rule_id: string; used: number }
+        Insert: { day: string; no_approval_rule_id: string; used?: number }
+        Update: { day?: string; no_approval_rule_id?: string; used?: number }
+        Relationships: []
+      }
+      no_approval_workspace_state: {
+        Row: { paused_at: string | null; paused_by: string | null; updated_at: string; workspace_id: string }
+        Insert: { paused_at?: string | null; paused_by?: string | null; updated_at?: string; workspace_id: string }
+        Update: { paused_at?: string | null; paused_by?: string | null; updated_at?: string; workspace_id?: string }
+        Relationships: []
       }
       oauth_auth_codes: {
         Row: {
@@ -4635,16 +4804,28 @@ export type Database = {
           dispatch_scheduled_send_id: string | null
           expires_at: string | null
           hold_reason: string | null
+          failed_notice_at: string | null
+          failed_notice_id: string | null
           id: string
           inbox_id: string
           operation: string
           payload: Json
+          no_approval_rule_id: string | null
+          no_approval_rule_name: string | null
+          no_approval_usage: Json | null
+          no_approval_wait_reason: string | null
           payload_encrypted: boolean
           requested_by: string | null
+          queued_notice_at: string | null
+          reforward_of: string | null
+          receipt_notice_id: string | null
+          reminder_notice_at: string | null
           revision: number
           send_at: string | null
           status: string
           summary: Json
+          triage_rule_id: string | null
+          triage_rule_name: string | null
           workspace_id: string
         }
         Insert: {
@@ -4658,16 +4839,28 @@ export type Database = {
           dispatch_scheduled_send_id?: string | null
           expires_at?: string | null
           hold_reason?: string | null
+          failed_notice_at?: string | null
+          failed_notice_id?: string | null
           id?: string
           inbox_id: string
           operation: string
           payload: Json
+          no_approval_rule_id?: string | null
+          no_approval_rule_name?: string | null
+          no_approval_usage?: Json | null
+          no_approval_wait_reason?: string | null
           payload_encrypted?: boolean
           requested_by?: string | null
+          queued_notice_at?: string | null
+          reforward_of?: string | null
+          receipt_notice_id?: string | null
+          reminder_notice_at?: string | null
           revision?: number
           send_at?: string | null
           status?: string
           summary?: Json
+          triage_rule_id?: string | null
+          triage_rule_name?: string | null
           workspace_id: string
         }
         Update: {
@@ -4681,16 +4874,28 @@ export type Database = {
           dispatch_scheduled_send_id?: string | null
           expires_at?: string | null
           hold_reason?: string | null
+          failed_notice_at?: string | null
+          failed_notice_id?: string | null
           id?: string
           inbox_id?: string
           operation?: string
           payload?: Json
+          no_approval_rule_id?: string | null
+          no_approval_rule_name?: string | null
+          no_approval_usage?: Json | null
+          no_approval_wait_reason?: string | null
           payload_encrypted?: boolean
           requested_by?: string | null
+          queued_notice_at?: string | null
+          reforward_of?: string | null
+          receipt_notice_id?: string | null
+          reminder_notice_at?: string | null
           revision?: number
           send_at?: string | null
           status?: string
           summary?: Json
+          triage_rule_id?: string | null
+          triage_rule_name?: string | null
           workspace_id?: string
         }
         Relationships: [
@@ -4734,6 +4939,20 @@ export type Database = {
             columns: ["requested_by"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "send_approvals_reforward_of_fkey"
+            columns: ["reforward_of"]
+            isOneToOne: false
+            referencedRelation: "send_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "send_approvals_triage_rule_id_fkey"
+            columns: ["triage_rule_id"]
+            isOneToOne: false
+            referencedRelation: "triage_rules"
             referencedColumns: ["id"]
           },
           {
@@ -5289,16 +5508,19 @@ export type Database = {
       triage_rules: {
         Row: {
           action: Json
+          active_from: string | null
           api_key_id: string
           consecutive_failures: number
           created_at: string
           created_by: string | null
+          deep_scan_floor: string | null
           deleted_at: string | null
           disabled_reason: string | null
           enabled: boolean
           filter: Json
           id: string
           inbox_id: string
+          include_past_mail: boolean
           interval_minutes: number
           last_run_at: string | null
           max_messages_per_run: number
@@ -5307,21 +5529,25 @@ export type Database = {
           paused_reason: string | null
           paused_until: string | null
           running_since: string | null
+          scan_drained_at: string | null
           updated_at: string
           workspace_id: string
         }
         Insert: {
           action: Json
+          active_from?: string | null
           api_key_id: string
           consecutive_failures?: number
           created_at?: string
           created_by?: string | null
+          deep_scan_floor?: string | null
           deleted_at?: string | null
           disabled_reason?: string | null
           enabled?: boolean
           filter: Json
           id?: string
           inbox_id: string
+          include_past_mail?: boolean
           interval_minutes: number
           last_run_at?: string | null
           max_messages_per_run?: number
@@ -5330,21 +5556,25 @@ export type Database = {
           paused_reason?: string | null
           paused_until?: string | null
           running_since?: string | null
+          scan_drained_at?: string | null
           updated_at?: string
           workspace_id: string
         }
         Update: {
           action?: Json
+          active_from?: string | null
           api_key_id?: string
           consecutive_failures?: number
           created_at?: string
           created_by?: string | null
+          deep_scan_floor?: string | null
           deleted_at?: string | null
           disabled_reason?: string | null
           enabled?: boolean
           filter?: Json
           id?: string
           inbox_id?: string
+          include_past_mail?: boolean
           interval_minutes?: number
           last_run_at?: string | null
           max_messages_per_run?: number
@@ -5353,6 +5583,7 @@ export type Database = {
           paused_reason?: string | null
           paused_until?: string | null
           running_since?: string | null
+          scan_drained_at?: string | null
           updated_at?: string
           workspace_id?: string
         }
@@ -5454,6 +5685,7 @@ export type Database = {
           id: string
           matched: number
           processed: number
+          queued: number
           rule_id: string
           skipped: number
           started_at: string
@@ -5471,6 +5703,7 @@ export type Database = {
           id?: string
           matched?: number
           processed?: number
+          queued?: number
           rule_id: string
           skipped?: number
           started_at?: string
@@ -5488,6 +5721,7 @@ export type Database = {
           id?: string
           matched?: number
           processed?: number
+          queued?: number
           rule_id?: string
           skipped?: number
           started_at?: string
@@ -6794,6 +7028,29 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      claim_forward_approval_notices: {
+        Args: { p_limit?: number }
+        Returns: {
+          attempts: number
+          claimed_at: string | null
+          created_at: string
+          deadline: string
+          error: string | null
+          id: string
+          kind: string
+          no_approval_rule_id: string | null
+          sent_at: string | null
+          status: string
+          triage_rule_id: string | null
+          workspace_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "forward_approval_notices"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       claim_onboarding_welcome: {
         Args: { p_workspace_id: string }
         Returns: boolean
@@ -6839,6 +7096,7 @@ export type Database = {
       dispatch_first_30_days: { Args: never; Returns: undefined }
       dispatch_free_reset_email: { Args: never; Returns: undefined }
       dispatch_inbox_alert: { Args: never; Returns: undefined }
+      dispatch_forward_approval_notices: { Args: never; Returns: undefined }
       dispatch_inbox_watch: { Args: never; Returns: undefined }
       dispatch_morning_briefs: { Args: never; Returns: undefined }
       dispatch_onboarding_morning_brief: { Args: never; Returns: undefined }
@@ -6884,6 +7142,7 @@ export type Database = {
         Args: { p_event_type: string; p_payload: Json }
         Returns: undefined
       }
+      enqueue_forward_approval_notices: { Args: never; Returns: number }
       ensure_activity_log_partitions: {
         Args: { months_ahead?: number }
         Returns: undefined
@@ -7836,6 +8095,83 @@ export type Database = {
       my_visible_inbox_ids: { Args: never; Returns: string[] }
       my_workspace_ids: { Args: never; Returns: string[] }
       next_support_ticket_ref: { Args: never; Returns: string }
+      no_approval_auto_decide: {
+        Args: {
+          p_approval_id: string
+          p_message_date: string
+          p_recipients: string[]
+          p_revision: number
+          p_sender_verdict: string
+        }
+        Returns: Json
+      }
+      no_approval_evaluate: {
+        Args: {
+          p_check_limit?: boolean
+          p_message_date?: string
+          p_recipients: string[]
+          p_sender_verdict?: string
+          p_triage_rule_id: string
+        }
+        Returns: Json
+      }
+      no_approval_note_send_result: {
+        Args: { p_approval_id: string; p_ok: boolean }
+        Returns: undefined
+      }
+      no_approval_pause_all: {
+        Args: { p_paused: boolean; p_workspace_id: string }
+        Returns: boolean
+      }
+      no_approval_recheck: {
+        Args: { p_approval_id: string; p_recipients: string[] }
+        Returns: Json
+      }
+      no_approval_recipients_valid: {
+        Args: { p_recipients: string[] }
+        Returns: boolean
+      }
+      no_approval_return_to_waiting: {
+        Args: { p_approval_id: string; p_reason: string; p_scheduled_send_id: string }
+        Returns: boolean
+      }
+      no_approval_rule_confirm: {
+        Args: { p_rule_id: string; p_triage_rule_id: string; p_workspace_id: string }
+        Returns: boolean
+      }
+      no_approval_rule_delete: {
+        Args: { p_rule_id: string; p_workspace_id: string }
+        Returns: boolean
+      }
+      no_approval_rule_save: {
+        Args: {
+          p_automation_ids: string[]
+          p_daily_limit: number
+          p_enabled: boolean
+          p_inbox_ids: string[]
+          p_name: string
+          p_recipients: string[]
+          p_rule_id: string
+          p_scope: string
+          p_time_zone: string
+          p_verified_senders_only: boolean
+          p_workspace_id: string
+        }
+        Returns: string
+      }
+      no_approval_rules_overview: {
+        Args: { p_workspace_id: string }
+        Returns: Json
+      }
+      no_approval_workspace_coverage: {
+        Args: { p_workspace_id: string }
+        Returns: {
+          reason: string
+          rule_names: string[]
+          runs_without_approval: boolean
+          triage_rule_id: string
+        }[]
+      }
       onboarding_convert_on: {
         Args: { p_workspace_id: string }
         Returns: boolean
@@ -8085,6 +8421,7 @@ export type Database = {
       sso_is_consumer_domain: { Args: { p_domain: string }; Returns: boolean }
       sso_provider_for_domain: { Args: { p_domain: string }; Returns: string }
       sso_sign_in_required: { Args: { p_email: string }; Returns: boolean }
+      staging_before_user_created: { Args: { event: Json }; Returns: Json }
       sync_inbox_watch_state: { Args: never; Returns: undefined }
       transfer_workspace_ownership: {
         Args: { p_new_owner_id: string; p_workspace_id: string }

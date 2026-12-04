@@ -49,22 +49,12 @@
       {
         "data": "Mensagens que você agenda para depois",
         "accessed": "Retidas até o horário de envio e então enviadas",
-        "stored": "Sim, criptografadas em repouso até o envio; o conteúdo é apagado 7 dias após o envio"
+        "stored": "Sim, criptografadas em repouso até o envio e depois mantidas como seu histórico"
       },
       {
         "data": "Envios retidos para a sua aprovação",
-        "accessed": "Retidos até que um revisor aprove ou rejeite, ou até expirarem após 24 horas",
-        "stored": "Sim, criptografados em repouso. O conteúdo é apagado 7 dias após a decisão; o registro da aprovação (destinatários e assunto, criptografados) é mantido por 90 dias"
-      },
-      {
-        "data": "Lembretes de acompanhamento e adiamentos",
-        "accessed": "Verificados em segundo plano até que o lembrete seja concluído",
-        "stored": "Assunto, remetente e destinatários, criptografados, até que o lembrete seja concluído. Nunca o corpo"
-      },
-      {
-        "data": "Histórico de execuções das automações",
-        "accessed": "Gravado quando uma automação age sobre uma mensagem",
-        "stored": "Remetente e os primeiros 120 caracteres do assunto, por 90 dias. Nunca o corpo"
+        "accessed": "Retidos até que um revisor aprove ou rejeite, ou até expirarem: após 24 horas para um envio de um assistente de IA, após 7 dias para um encaminhamento de uma automação",
+        "stored": "Sim, criptografados em repouso e depois mantidos como seu histórico de aprovações"
       },
       {
         "data": "Atividade das chamadas de ferramentas (metadados)",

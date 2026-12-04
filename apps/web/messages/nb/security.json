@@ -49,22 +49,12 @@
       {
         "data": "Meldinger du planlegger for senere",
         "accessed": "Holdes til sendetidspunktet, deretter sendt",
-        "stored": "Ja, kryptert i hvile til den er sendt; innholdet slettes 7 dager etter sending"
+        "stored": "Ja, kryptert i hvile til den er sendt, deretter beholdt som din historikk"
       },
       {
         "data": "Sendinger som venter på godkjenning",
-        "accessed": "Holdes til noen godkjenner eller avviser dem, eller de utløper etter 24 timer",
-        "stored": "Ja, kryptert i hvile. Innholdet slettes 7 dager etter avgjørelsen; godkjenningsoppføringen (mottakere og emne, kryptert) beholdes i 90 dager"
-      },
-      {
-        "data": "Oppfølging og utsettelse",
-        "accessed": "Sjekkes i bakgrunnen til påminnelsen er fullført",
-        "stored": "Emne, avsender og mottakere, kryptert, til påminnelsen er fullført. Aldri brødteksten"
-      },
-      {
-        "data": "Kjørelogg for automatiseringer",
-        "accessed": "Skrives når en automatisering behandler en melding",
-        "stored": "Avsender og de første 120 tegnene i emnet, i 90 dager. Aldri brødteksten"
+        "accessed": "Holdes til noen godkjenner eller avviser dem, eller de utløper: etter 24 timer for en sending fra en AI-assistent, etter 7 dager for en videresending fra en automatisering",
+        "stored": "Ja, kryptert i hvile, deretter beholdt som godkjenningshistorikken din"
       },
       {
         "data": "Verktøykall-aktivitet (metadata)",

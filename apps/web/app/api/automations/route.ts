@@ -8,8 +8,10 @@ import { isJsonRequest, isSameOrigin } from '@/lib/http/same-origin';
 // split them: silently sharing a role set is how one of them ends up wrong.
 import { canDecide as canManageAutomations } from '@/lib/approvals/decide';
 import { visibleInboxIds } from '@/lib/inboxes/visibility';
+import { type ForwardCounts, forwardCountsByRun } from '@/lib/automations/run-forward-state';
 import {
   RULE_COLUMNS,
+  assertKeyCanRunAction,
   assertWorkspaceResources,
   isUuid,
   readInboxProvider,
@@ -17,6 +19,7 @@ import {
   validateActionForProvider,
   validateFilter,
   validateFilterForProvider,
+  validateIncludePastMail,
   validateInterval,
   validateMaxMessages,
   validateName,
@@ -54,9 +57,11 @@ type RunSummary = {
   matched: number;
   processed: number;
   succeeded: number;
+  queued: number;
   failed: number;
   skipped: number;
   error_code: string | null;
+  forwards?: ForwardCounts;
 };
 
 export async function GET() {
@@ -86,13 +91,19 @@ export async function GET() {
   if (rows.length > 0) {
     const ruleIds = rows.map((row) => row.id as string);
     const { data: runs } = await c.db.from('triage_runs')
-      .select('id, rule_id, status, started_at, completed_at, matched, processed, succeeded, failed, skipped, error_code')
+      .select('id, rule_id, status, started_at, completed_at, matched, processed, succeeded, queued, failed, skipped, error_code')
       .eq('workspace_id', c.workspaceId)
       .in('rule_id', ruleIds)
       .order('started_at', { ascending: false })
       .limit(600);
     for (const run of (runs ?? []) as RunSummary[]) {
       if (!lastRunByRule.has(run.rule_id)) lastRunByRule.set(run.rule_id, run);
+    }
+    // So a rule row stops saying "Waiting for approval" once nothing is.
+    const forwards = await forwardCountsByRun(c.db, c.workspaceId, [...lastRunByRule.values()]);
+    for (const run of lastRunByRule.values()) {
+      const counts = forwards.get(run.id);
+      if (counts) run.forwards = counts;
     }
   }
 
@@ -128,12 +139,18 @@ export async function POST(request: NextRequest) {
   if (!filter.ok) return NextResponse.json({ error: filter.error }, { status: 400 });
   const action = validateAction(body.action);
   if (!action.ok) return NextResponse.json({ error: action.error }, { status: 400 });
+  const includePastMail = validateIncludePastMail(body.include_past_mail);
+  if (!includePastMail.ok) return NextResponse.json({ error: includePastMail.error }, { status: 400 });
 
   if (!isUuid(body.inbox_id)) return NextResponse.json({ error: 'Choose the inbox this automation runs against.' }, { status: 400 });
   if (!isUuid(body.api_key_id)) return NextResponse.json({ error: 'Choose the API key this automation acts with.' }, { status: 400 });
 
   const ownership = await assertWorkspaceResources(c.db, c.workspaceId, body.inbox_id, body.api_key_id, c.user.id);
   if (ownership) return NextResponse.json({ error: ownership.error }, { status: ownership.status });
+
+  // A key that could not run this action would fail its first run `scope_denied`.
+  const scopeRefusal = await assertKeyCanRunAction(c.db, c.workspaceId, body.api_key_id, action.value);
+  if (scopeRefusal) return NextResponse.json({ error: scopeRefusal.error, code: scopeRefusal.code }, { status: scopeRefusal.status });
 
   // A label works on every provider, but not every NAME does: on IMAP a label
   // is a keyword, which is an atom. Refuse it here rather than store a rule
@@ -169,6 +186,8 @@ export async function POST(request: NextRequest) {
     action: action.value,
     interval_minutes: interval.value,
     max_messages_per_run: maxMessages.value,
+    // When it starts is the database's to stamp (active_from), not a client's.
+    include_past_mail: includePastMail.value,
   }).select(RULE_COLUMNS).maybeSingle();
 
   if (error || !data) return NextResponse.json({ error: 'Could not create this automation.' }, { status: 500 });

@@ -45,6 +45,34 @@ export const ENTRIES = [
   {
     date: '2026-12-04',
     kind: 'added',
+    title: 'Automations can forward to addresses you trust without waiting',
+    body:
+      "An owner or admin can list exact addresses on the Automations page that an automation may forward to without approval. Every other forward still waits, and a personal mailbox is only covered by a rule its owner made.",
+  },
+  {
+    date: '2026-12-04',
+    kind: 'improved',
+    title: 'Clearer approvals for automation forwards',
+    body:
+      "Approvals now show which automation prepared a forward, how long it has left, the original message, and whether it was sent. A forward that failed can be forwarded again, and you can approve everything an automation is waiting on at once.",
+  },
+  {
+    date: '2026-12-04',
+    kind: 'added',
+    title: 'Emails when forwards are waiting for approval',
+    body:
+      "You now get an email when an automation has forwards waiting for your approval, and a reminder before they expire. The dashboard shows how many are waiting.",
+  },
+  {
+    date: '2026-12-04',
+    kind: 'improved',
+    title: 'Sender warnings on forwards',
+    body:
+      "Approvals warn you when the sender of a mail an automation wants to forward fails DKIM or DMARC checks.",
+  },
+  {
+    date: '2026-12-04',
+    kind: 'added',
     title: 'A welcome checklist for people you invite',
     body:
       "Someone who joins your workspace now sees a short checklist on their Overview: the mailboxes shared with them, connecting their own, and making a first call from their AI app.",

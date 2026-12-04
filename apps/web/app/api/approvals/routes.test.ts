@@ -32,7 +32,11 @@ function query(table: string) {
     if (embedsInbox) out.inboxes = (tables.inboxes ?? []).find((i) => i.id === r.inbox_id) ?? null;
     return out;
   };
-  const rows = () => (tables[table] ?? []).filter((r) => filters.every(([c, v]) => r[c] === v)).map(project);
+  const extra: Array<(r: Row) => boolean> = [];
+  const rows = () =>
+    (tables[table] ?? [])
+      .filter((r) => filters.every(([c, v]) => r[c] === v) && extra.every((keep) => keep(r)))
+      .map(project);
   const builder: any = {
     select: (list = '*') => {
       embedsInbox = String(list).includes('inboxes(');
@@ -41,7 +45,15 @@ function query(table: string) {
       return builder;
     },
     eq: (c: string, v: unknown) => (filters.push([c, v]), builder),
-    neq: () => builder,
+    neq: (c: string, v: unknown) => (extra.push((r) => r[c] !== v), builder),
+    // Only the queue's one `or`: null, or after the moment it names.
+    or: (clause: string) => {
+      const after = clause.split('.gt.')[1];
+      extra.push((r) => r.expires_at == null || r.expires_at > after);
+      return builder;
+    },
+    lte: (c: string, v: unknown) => (extra.push((r) => r[c] != null && r[c] <= (v as string)), builder),
+    in: () => builder,
     order: () => builder,
     limit: () => builder,
     maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
@@ -78,6 +90,9 @@ const decisions: Array<{ approvalId: string; userId: string; decision: string }>
 nodeMock.module('@/lib/approvals/decide', {
   namedExports: {
     canDecide: (role: string | null | undefined) => role === 'owner' || role === 'admin',
+    isExpired: (row: { expires_at?: string | null } | null) =>
+      Boolean(row?.expires_at) && Date.parse(String(row?.expires_at)) <= Date.now(),
+    kickDispatch: async () => {},
     parseRenderedRevision: (v: unknown) => (Number.isInteger(v) && (v as number) > 0 ? v : null),
     decideApproval: async (args: { approvalId: string; userId: string; decision: string }) => {
       decisions.push({ approvalId: args.approvalId, userId: args.userId, decision: args.decision });
@@ -157,6 +172,40 @@ test('queue: lists summaries with the revision, and no payload or Bcc addresses'
   assert.equal(body.approvals[0].revision, 3);
   assert.equal(JSON.stringify(body).includes('drop@evil.example'), false);
   assert.equal(JSON.stringify(body).includes('"data"'), false, 'no ciphertext either');
+});
+
+test('queue: a rule forward names its rule, kind and expiry', async () => {
+  seed('owner', { to: ['colleague@example.com'] }, 'email_forward');
+  Object.assign(tables.send_approvals[0], {
+    triage_rule_id: 'rule-1',
+    triage_rule_name: 'Invoices',
+    expires_at: '2099-10-17T10:00:00.000Z',
+  });
+  const [row] = (await (await list.GET()).json()).approvals;
+  assert.equal(row.kind, 'rule_forward');
+  assert.equal(row.rule_id, 'rule-1');
+  assert.equal(row.rule_name, 'Invoices');
+  assert.equal(row.expires_at, '2099-10-17T10:00:00.000Z');
+  assert.equal('triage_rule_id' in row, false, 'one name for the field');
+});
+
+test('queue: a rule forward whose rule row is gone still reads as one, by name', async () => {
+  seed('owner', { to: ['colleague@example.com'] }, 'email_forward');
+  Object.assign(tables.send_approvals[0], { triage_rule_id: null, triage_rule_name: 'Invoices' });
+  const [row] = (await (await list.GET()).json()).approvals;
+  assert.equal(row.kind, 'rule_forward');
+  assert.equal(row.rule_id, null);
+  assert.equal(row.rule_name, 'Invoices');
+});
+
+test('queue: an AI send has no rule', async () => {
+  seed('owner', { to: ['colleague@example.com'] });
+  Object.assign(tables.send_approvals[0], { expires_at: '2099-10-17T10:00:00.000Z' });
+  const [row] = (await (await list.GET()).json()).approvals;
+  assert.equal(row.kind, 'ai_send');
+  assert.equal(row.rule_id, null);
+  assert.equal(row.rule_name, null);
+  assert.equal(row.expires_at, '2099-10-17T10:00:00.000Z');
 });
 
 // Since 2026-10-30 mcp-server stores the summary encrypted; older rows hold it
@@ -364,4 +413,34 @@ test('privacy decide (PATCH): an owner may still decide a company-mailbox send t
   decisions.length = 0;
   assert.equal((await patch({ id: ID, decision: 'reject' })).status, 200);
   assert.equal(decisions.length, 1);
+});
+
+// ---------------------------------------------------------------------------
+// The deadline: an expired row is out of the queue, and in the decided list as
+// expired, with no claim that anyone decided it.
+// ---------------------------------------------------------------------------
+
+test('queue: a row past its deadline is not offered, and is listed as expired', async () => {
+  tables = {
+    workspace_members: [{ workspace_id: 'ws-1', user_id: 'user-1', role: 'owner' }],
+    send_approvals: [
+      {
+        id: 'late',
+        workspace_id: 'ws-1',
+        status: 'pending',
+        operation: 'email_forward',
+        summary: { to: ['a@example.com'], subject: 'S' },
+        expires_at: new Date(Date.now() - 60_000).toISOString(),
+        triage_rule_id: null,
+        triage_rule_name: 'Invoices',
+      },
+    ],
+  };
+  const payload = await (await list.GET()).json();
+  assert.equal(payload.approvals.length, 0);
+  assert.equal(payload.decided.length, 1);
+  assert.equal(payload.decided[0].status, 'expired');
+  assert.equal(payload.decided[0].decider, 'none');
+  assert.equal(payload.decided[0].decided_via, null);
+  assert.equal('decided_by' in payload.decided[0], false);
 });
