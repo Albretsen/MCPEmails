@@ -925,7 +925,8 @@
       "setPasswordTitle": "Crear una contraseña",
       "setPasswordSub": "Inicias sesión con Google o GitHub. Añade una contraseña para iniciar sesión también con tu dirección de correo.",
       "setPasswordBtn": "Crear contraseña",
-      "passwordSaved": "Contraseña creada. Ya puedes iniciar sesión con tu correo y tu contraseña."
+      "passwordSaved": "Contraseña creada. Ya puedes iniciar sesión con tu correo y tu contraseña, y el acceso con Google o GitHub sigue funcionando.",
+      "setPasswordEmailSent": "Te enviamos un enlace para crear tu contraseña. Ábrelo desde tu bandeja de entrada."
     },
     "companyMail": {
       "title": "Buzones de la empresa",

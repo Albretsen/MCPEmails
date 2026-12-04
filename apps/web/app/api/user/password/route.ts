@@ -18,6 +18,10 @@ import { createClient } from '@/lib/supabase/server';
  * has no password, so it has no current one to give. A request without
  * currentPassword is accepted only when public.my_has_password() says the
  * account has none; if that lookup fails, the current password stays required.
+ * If Supabase refuses the update because it wants a fresh sign-in
+ * ("secure password change", off on both projects as of 2026-12-04), a first
+ * password falls back to a recovery link sent to the account email, and the
+ * response is { success: true, emailSent: true }.
  *
  * Security:
  *   - Requires a valid session cookie (authenticated dashboard user).
@@ -27,6 +31,13 @@ import { createClient } from '@/lib/supabase/server';
  *     client-side validation).
  *   - Passwords are never logged.
  */
+// Supabase error codes for "sign in again before changing the password".
+const REAUTH_CODES = new Set([
+  'reauthentication_needed',
+  'reauthentication_not_valid',
+  'current_password_required',
+]);
+
 export async function PATCH(request: NextRequest): Promise<NextResponse> {
   const supabase = await createClient();
 
@@ -122,6 +133,17 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
   const { error: updateError } = await supabase.auth.updateUser({
     password: newPassword,
   });
+
+  if (updateError && settingFirstPassword && user.email && REAUTH_CODES.has(updateError.code ?? '')) {
+    const origin = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(user.email, {
+      redirectTo: `${origin}/auth/callback?next=/reset-password`,
+    });
+    if (!resetError) {
+      return NextResponse.json({ success: true, emailSent: true }, { status: 200 });
+    }
+    console.error('[password-change] recovery link fallback failed:', resetError.message);
+  }
 
   if (updateError) {
     console.error('[password-change] updateUser failed:', updateError.message);
