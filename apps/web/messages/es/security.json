@@ -38,7 +38,7 @@
       },
       {
         "data": "Token de OAuth o contraseña de aplicación",
-        "accessed": "Se descifra en nuestros servidores solo para la petición que lo necesita",
+        "accessed": "Se descifra en nuestros servidores solo para conectar con tu buzón: para una llamada de tu agente o para una función que configuraste y que se ejecuta en segundo plano (envíos programados, automatizaciones, recordatorios, el resumen matinal, avisos de correo nuevo)",
         "stored": "Sí, cifrado en reposo con AES-256-GCM; la clave se guarda por separado"
       },
       {
@@ -49,20 +49,35 @@
       {
         "data": "Mensajes que programas para más tarde",
         "accessed": "Se conservan hasta la hora de envío y luego se despachan",
-        "stored": "Sí, cifrado en reposo hasta enviarse, luego se conserva como tu historial"
+        "stored": "Sí, cifrado en reposo hasta enviarse; el contenido se borra 7 días después del envío"
       },
       {
         "data": "Envíos retenidos para tu aprobación",
         "accessed": "Se conservan hasta que alguien los aprueba o rechaza, o caducan: a las 24 horas si es un envío de un asistente de IA, a los 7 días si es un reenvío de una automatización",
-        "stored": "Sí, cifrados en reposo, luego se conservan como tu historial de aprobaciones"
+        "stored": "Sí, cifrados en reposo. El contenido se borra 7 días después de la decisión; el registro de la aprobación (destinatarios y asunto, cifrados) se conserva 90 días"
+      },
+      {
+        "data": "Seguimientos y mensajes pospuestos",
+        "accessed": "Se comprueban en segundo plano hasta que el recordatorio se completa",
+        "stored": "Asunto, remitente y destinatarios, cifrados, hasta que el recordatorio se completa. Nunca el cuerpo"
+      },
+      {
+        "data": "Registro de ejecuciones de automatizaciones",
+        "accessed": "Se escribe cuando una automatización actúa sobre un mensaje",
+        "stored": "Remitente y primeros 120 caracteres del asunto, durante 90 días. Nunca el cuerpo"
+      },
+      {
+        "data": "Archivos que subes para adjuntar a un correo",
+        "accessed": "Los subes tú mediante un enlace de un solo uso y se leen cuando tu agente los adjunta",
+        "stored": "En almacenamiento privado; se eliminan unas 2 horas después de subirlos"
       },
       {
         "data": "Actividad de llamadas a herramientas (metadatos)",
         "accessed": "Se registra para tu propio registro de auditoría",
-        "stored": "Solo nombre de la herramienta, bandeja, marca de tiempo y estado. Ningún contenido de correo"
+        "stored": "Nombre de la herramienta, bandeja, la clave o persona que hizo la llamada, marca de tiempo, duración, estado y código de error. Ningún contenido de correo"
       }
     ],
-    "outro": "Las excepciones deliberadas son las funciones que tienen que recordar parte de un mensaje: un envío programado o retenido, un seguimiento o mensaje pospuesto, y el registro de ejecuciones de las automatizaciones. Cada una guarda solo lo que necesita, durante el tiempo que indica la tabla de arriba."
+    "outro": "Las excepciones deliberadas son las funciones que tienen que recordar parte de un mensaje, o un archivo que nos entregas: un envío programado o retenido, un seguimiento o mensaje pospuesto, el registro de ejecuciones de las automatizaciones y un archivo que subes para adjuntar. Cada una guarda solo lo que necesita, durante el tiempo que indica la tabla de arriba."
   },
   "verify": {
     "title": "3. No tienes que confiar en mí, puedes comprobarlo",
@@ -94,7 +109,7 @@
       "Los tokens de OAuth y las credenciales de IMAP se cifran en reposo usando AES-256-GCM. La clave de cifrado se guarda como secreto del servidor, separada de la base de datos, y nunca se almacena junto a los datos cifrados.",
       "Las API keys se cifran con hash SHA-256 antes de almacenarse. La clave en bruto no se puede recuperar a partir del hash.",
       "El acceso a la base de datos está protegido por políticas de Row-Level Security que impiden que un espacio de trabajo alcance los datos de otro, incluso si una consulta está mal escrita.",
-      "El acceso administrativo a la infraestructura de producción requiere autenticación de varios factores y queda registrado."
+      "El acceso administrativo a la infraestructura de producción está limitado a una sola persona y requiere autenticación de varios factores."
     ]
   },
   "google": {

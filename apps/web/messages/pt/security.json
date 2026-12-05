@@ -38,7 +38,7 @@
       },
       {
         "data": "Token OAuth ou senha de app",
-        "accessed": "Descriptografado nos nossos servidores apenas para a solicitação que precisa dele",
+        "accessed": "Descriptografado nos nossos servidores apenas para conectar à sua caixa: para uma chamada do seu agente ou para um recurso que você configurou e que roda em segundo plano (envios agendados, automações, lembretes, o resumo matinal, avisos de novos e-mails)",
         "stored": "Sim, criptografado em repouso com AES-256-GCM; chave mantida separadamente"
       },
       {
@@ -49,20 +49,35 @@
       {
         "data": "Mensagens que você agenda para depois",
         "accessed": "Retidas até o horário de envio e então enviadas",
-        "stored": "Sim, criptografadas em repouso até o envio e depois mantidas como seu histórico"
+        "stored": "Sim, criptografadas em repouso até o envio; o conteúdo é apagado 7 dias após o envio"
       },
       {
         "data": "Envios retidos para a sua aprovação",
         "accessed": "Retidos até que um revisor aprove ou rejeite, ou até expirarem: após 24 horas para um envio de um assistente de IA, após 7 dias para um encaminhamento de uma automação",
-        "stored": "Sim, criptografados em repouso e depois mantidos como seu histórico de aprovações"
+        "stored": "Sim, criptografados em repouso. O conteúdo é apagado 7 dias após a decisão; o registro da aprovação (destinatários e assunto, criptografados) é mantido por 90 dias"
+      },
+      {
+        "data": "Lembretes de acompanhamento e adiamentos",
+        "accessed": "Verificados em segundo plano até que o lembrete seja concluído",
+        "stored": "Assunto, remetente e destinatários, criptografados, até que o lembrete seja concluído. Nunca o corpo"
+      },
+      {
+        "data": "Histórico de execuções das automações",
+        "accessed": "Gravado quando uma automação age sobre uma mensagem",
+        "stored": "Remetente e os primeiros 120 caracteres do assunto, por 90 dias. Nunca o corpo"
+      },
+      {
+        "data": "Arquivos que você envia para anexar a um e-mail",
+        "accessed": "Enviados por você por um link de uso único e lidos quando o seu agente os anexa",
+        "stored": "Em armazenamento privado, excluídos cerca de 2 horas após o envio"
       },
       {
         "data": "Atividade das chamadas de ferramentas (metadados)",
         "accessed": "Registrada para o seu próprio log de auditoria",
-        "stored": "Apenas nome da ferramenta, caixa de entrada, data e hora e status. Nenhum conteúdo de e-mail"
+        "stored": "Nome da ferramenta, caixa de entrada, a chave ou pessoa que fez a chamada, data e hora, duração, status e código de erro. Nenhum conteúdo de e-mail"
       }
     ],
-    "outro": "As exceções deliberadas são recursos que precisam lembrar parte de uma mensagem: um envio agendado ou retido, um lembrete de acompanhamento ou um adiamento, e o histórico de execuções das automações. Cada um guarda apenas o que precisa, pelo tempo indicado na tabela acima."
+    "outro": "As exceções deliberadas são recursos que precisam lembrar parte de uma mensagem, ou um arquivo que você nos entrega: um envio agendado ou retido, um lembrete de acompanhamento ou um adiamento, o histórico de execuções das automações e um arquivo que você envia para anexar. Cada um guarda apenas o que precisa, pelo tempo indicado na tabela acima."
   },
   "verify": {
     "title": "3. Você não precisa confiar em mim, pode verificar",
@@ -94,7 +109,7 @@
       "Os tokens OAuth e as credenciais IMAP são criptografados em repouso com AES-256-GCM. A chave de criptografia é mantida como um segredo de servidor, separada do banco de dados, e nunca é armazenada junto com os dados criptografados.",
       "As chaves de API passam por hash SHA-256 antes de serem armazenadas. A chave bruta não pode ser recuperada a partir do hash.",
       "O acesso ao banco de dados é protegido por políticas de Row-Level Security que impedem que um espaço de trabalho acesse os dados de outro, mesmo que uma consulta seja escrita de forma errada.",
-      "O acesso administrativo à infraestrutura de produção exige autenticação multifator e é registrado em log."
+      "O acesso administrativo à infraestrutura de produção é limitado a uma pessoa e exige autenticação multifator."
     ]
   },
   "google": {
