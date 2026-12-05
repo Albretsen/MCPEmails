@@ -38,7 +38,7 @@
       },
       {
         "data": "Token OAuth o password per le app",
-        "accessed": "Decifrati sui nostri server solo per la richiesta che ne ha bisogno",
+        "accessed": "Decifrati sui nostri server solo per collegarsi alla tua casella: per una chiamata del tuo agente o per una funzionalità che hai impostato e che gira in background (invii programmati, automazioni, promemoria, il riepilogo del mattino, notifiche di nuova posta)",
         "stored": "Sì, cifrati a riposo con AES-256-GCM; la chiave è custodita separatamente"
       },
       {
@@ -49,20 +49,35 @@
       {
         "data": "Messaggi che programmi per dopo",
         "accessed": "Trattenuti fino all'ora di invio, poi spediti",
-        "stored": "Sì, cifrati a riposo fino all'invio, poi conservati come tuo storico"
+        "stored": "Sì, cifrati a riposo fino all'invio; il contenuto viene cancellato 7 giorni dopo l'invio"
       },
       {
         "data": "Invii in attesa della tua approvazione",
         "accessed": "Trattenuti finché un revisore non li approva o li rifiuta, oppure finché non scadono: dopo 24 ore per un invio di un assistente AI, dopo 7 giorni per l'inoltro di un'automazione",
-        "stored": "Sì, cifrati a riposo, poi conservati come tuo storico delle approvazioni"
+        "stored": "Sì, cifrati a riposo. Il contenuto viene cancellato 7 giorni dopo la decisione; il record dell'approvazione (destinatari e oggetto, cifrati) è conservato 90 giorni"
+      },
+      {
+        "data": "Follow-up e posticipi",
+        "accessed": "Controllati in background finché il promemoria non è concluso",
+        "stored": "Oggetto, mittente e destinatari, cifrati, finché il promemoria non è concluso. Mai il corpo del messaggio"
+      },
+      {
+        "data": "Registro delle esecuzioni delle automazioni",
+        "accessed": "Scritto quando un'automazione agisce su un messaggio",
+        "stored": "Mittente e i primi 120 caratteri dell'oggetto, per 90 giorni. Mai il corpo del messaggio"
+      },
+      {
+        "data": "File che carichi per allegarli a un'email",
+        "accessed": "Caricati da te tramite un link monouso, poi letti quando il tuo agente li allega",
+        "stored": "In uno spazio di archiviazione privato, eliminati circa 2 ore dopo il caricamento"
       },
       {
         "data": "Attività delle chiamate agli strumenti (metadati)",
         "accessed": "Registrata per il tuo registro di audit",
-        "stored": "Solo nome dello strumento, casella, data e ora, stato. Nessun contenuto delle email"
+        "stored": "Nome dello strumento, casella, la chiave o la persona che ha fatto la chiamata, data e ora, durata, stato e codice di errore. Nessun contenuto delle email"
       }
     ],
-    "outro": "Le eccezioni, volute, sono le funzionalità che devono ricordare parte di un messaggio: un invio programmato o in attesa di approvazione, un follow-up o un posticipo, e il registro delle esecuzioni delle automazioni. Ognuna conserva solo ciò che le serve, per il tempo indicato nella tabella qui sopra."
+    "outro": "Le eccezioni, volute, sono le funzionalità che devono ricordare parte di un messaggio, o un file che ci affidi: un invio programmato o in attesa di approvazione, un follow-up o un posticipo, il registro delle esecuzioni delle automazioni e un file che carichi da allegare. Ognuna conserva solo ciò che le serve, per il tempo indicato nella tabella qui sopra."
   },
   "verify": {
     "title": "3. Non devi fidarti di me: puoi controllare",
@@ -94,7 +109,7 @@
       "I token OAuth e le credenziali IMAP sono cifrati a riposo con AES-256-GCM. La chiave di cifratura è custodita come segreto del server, separata dal database, e non viene mai salvata insieme ai dati cifrati.",
       "Delle chiavi API viene calcolato l'hash SHA-256 prima del salvataggio. La chiave in chiaro non può essere ricavata dall'hash.",
       "L'accesso al database è protetto da policy di Row-Level Security che impediscono a un workspace di raggiungere i dati di un altro, anche se una query è scritta male.",
-      "L'accesso amministrativo all'infrastruttura di produzione richiede l'autenticazione a più fattori e viene registrato."
+      "L'accesso amministrativo all'infrastruttura di produzione è limitato a una sola persona e richiede l'autenticazione a più fattori."
     ]
   },
   "google": {

@@ -42469,6 +42469,17 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
         { status: 401, headers: { "Content-Type": "application/json" } },
       );
     }
+    // Expired upload slots: files first, then rows. Issuing a new slot also
+    // does this, but only when someone uploads; this per-minute tick keeps the
+    // /security promise (files gone about two hours after upload) when nobody
+    // does. The nightly purge_attachment_upload_rows() cron deletes rows only,
+    // so without this a file could outlive its row. Awaited (one indexed
+    // select when nothing is due) so the isolate cannot drop it mid-delete.
+    try {
+      await purgeExpiredUploads(uploadStore);
+    } catch (err) {
+      console.error("[dispatch] upload purge failed:", err instanceof Error ? err.message : err);
+    }
     return handleScheduledDispatch();
   }
 
