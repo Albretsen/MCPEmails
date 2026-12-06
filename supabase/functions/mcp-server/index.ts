@@ -58,8 +58,9 @@ import {
   downloadHostFor,
   exceedsInlineBudget,
   type DownloadLink,
+  downloadUriName,
   type FileDelivery,
-  openAiInlineMaxBytes,
+  inlineMaxBytesFor,
 } from "./download-content-blocks.ts";
 import {
   attachmentsSchemaWithFileInput,
@@ -17069,9 +17070,10 @@ async function deliveredDownloadResult(
   if (!delivery) return null;
   const fileBytes = bytes ?? base64ToBytes(payload.data);
   // ChatGPT ends the conversation on a tool result much over 1 MB of file,
-  // inline in any form (OPENAI_INLINE_MAX_BYTES); it gets a link instead.
-  const inlineLimit = openAiInlineMaxBytes(Deno.env.get("MCP_OPENAI_INLINE_MAX_BYTES"));
-  const tooLargeInline = delivery.host === "openai" && fileBytes.length > inlineLimit;
+  // inline in any form (OPENAI_INLINE_MAX_BYTES); Claude has its own ceiling.
+  // Above it the host gets a link instead. Other clients have none.
+  const inlineLimit = inlineMaxBytesFor(delivery.host, Deno.env) ?? Number.POSITIVE_INFINITY;
+  const tooLargeInline = fileBytes.length > inlineLimit;
   let target = null;
   let link: DownloadLink | null = null;
   if (delivery.filesDownload || tooLargeInline) {
@@ -17193,7 +17195,8 @@ async function executeReadOriginal(
 
   const filename = "original-message.eml";
   const mimeType = "message/rfc822";
-  const uri = `mcpemails://inbox/${inbox.id}/message/${encodeURIComponent(messageId)}/original.eml`;
+  // The last segment is the name a host gives the file (downloadUriName).
+  const uri = `mcpemails://inbox/${inbox.id}/message/${encodeURIComponent(messageId)}/${filename}`;
   const data = bytesToBase64(original.bytes);
   const metadata = {
     message_id: messageId,
@@ -17957,7 +17960,7 @@ async function executeReadAttachment(
   // per the MCP resource spec; clients use it as an opaque identifier).
   const uri =
     `mcpemails://inbox/${inboxId}/message/${encodeURIComponent(messageId)}` +
-    `/attachment/${selectedIndex}/${encodeURIComponent(selected.filename)}`;
+    `/attachment/${selectedIndex}/${downloadUriName(selected.filename, Deno.env.get("MCP_DOWNLOAD_URI_NAME"))}`;
 
   if (forExtract) {
     return { result: { content: [], structuredContent: meta, isError: false }, logStatus: "success", logErrorCode: null };
