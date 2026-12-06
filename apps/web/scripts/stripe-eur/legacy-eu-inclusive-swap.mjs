@@ -97,6 +97,16 @@ async function main() {
   }
   const amountIn = (price, currency) =>
     price.currency === currency ? price.unit_amount : price.currency_options?.[currency]?.unit_amount ?? null;
+  // A subscription lists its prices WITHOUT currency options, so an EUR
+  // subscription's original amount is read from the price itself.
+  const originalPrice = new Map();
+  const withOptions = async (price) => {
+    if (price.currency_options) return price;
+    if (!originalPrice.has(price.id)) {
+      originalPrice.set(price.id, await stripe.request('GET', `/v1/prices/${price.id}`, { expand: ['currency_options'] }));
+    }
+    return originalPrice.get(price.id);
+  };
 
   const counts = { billingSubs: rows.length, inScope: 0, eu: 0, toSwap: 0, swapped: 0, failed: 0, renewalMoved: 0 };
   const skipped = {};
@@ -128,7 +138,10 @@ async function main() {
     }
     // Same amount in the subscription's currency, item by item. A twin that
     // is not loaded (dry run) is checked against the original's own amount.
-    const byItem = new Map((sub.items?.data ?? []).map((it) => [it.id, it.price]));
+    const byItem = new Map();
+    for (const it of sub.items?.data ?? []) {
+      byItem.set(it.id, sub.currency === it.price?.currency ? it.price : await withOptions(it.price));
+    }
     const mismatch = plan.items.some((it) => {
       const from = byItem.get(it.id);
       const to = twinPrice.get(it.price);
