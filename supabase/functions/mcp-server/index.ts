@@ -783,6 +783,25 @@ import {
 import { sealApprovalSummary } from "./approval-summary.ts";
 import { isReadOnlyScopeSet, runWithImapReadOnly } from "./imap-read-only.ts";
 import { ImapCallTimings, imapClockMs, imapTimingStore } from "./imap-timing.ts";
+import { type AttachmentBytesSink, attachmentData, withAttachmentBytesSink } from "./attachment-bytes.ts";
+import {
+  BULK_INLINE_FILE_MAX_BYTES,
+  BULK_INLINE_TOTAL_MAX_BYTES,
+  DOWNLOAD_MAX_BYTES,
+  EXTRACT_MAX_BYTES,
+  formatMb,
+  ORIGINAL_MAX_BYTES,
+  SEND_MAX_BYTES,
+} from "./file-limits.ts";
+import {
+  byteBudgetBusyText,
+  openCallByteTicket,
+  releaseAtRequestEnd,
+  reserveForIncomingBytes,
+  reserveForResponse,
+  withByteTicket,
+  withRequestByteScope,
+} from "./byte-budget.ts";
 import { hasTimeForNextFolder, imapSearchStoppedEarlyNote } from "./imap-search-budget.ts";
 import {
   groupImapIdsByFolder,
@@ -14218,7 +14237,7 @@ function bytesToBase64(bytes: Uint8Array): string {
 
 /** Text returned by attachment extraction is deliberately capped: it is useful
  * to an agent but must not turn a single document into an unbounded context dump. */
-const EXTRACTION_MAX_BYTES = 10 * 1024 * 1024;
+const EXTRACTION_MAX_BYTES = EXTRACT_MAX_BYTES;
 const EXTRACTION_MAX_CHARS = 120_000;
 
 function base64ToBytes(b64: string): Uint8Array {
@@ -14267,11 +14286,11 @@ async function inflatePdfStream(bytes: Uint8Array): Promise<string | null> {
  * embedded content, dereference links, or run JavaScript/macros.
  */
 async function extractAttachmentText(
-  base64: string,
+  source: string | Uint8Array,
   mimeType: string,
   filename: string,
 ): Promise<{ status: "success" | "partial" | "unsupported_format" | "limit_exceeded"; text: string; truncated: boolean; warnings: string[]; format: string }> {
-  const bytes = base64ToBytes(base64);
+  const bytes = typeof source === "string" ? base64ToBytes(source) : source;
   const lowerMime = mimeType.toLowerCase();
   const lowerName = filename.toLowerCase();
   if (bytes.length > EXTRACTION_MAX_BYTES) {
@@ -14310,7 +14329,7 @@ async function extractAttachmentText(
 }
 
 /** Per-attachment inclusion budget (bytes). Larger attachments return data: null. */
-const ATTACHMENT_DATA_BUDGET = 10 * 1024 * 1024;
+const ATTACHMENT_DATA_BUDGET = BULK_INLINE_TOTAL_MAX_BYTES;
 
 /**
  * Per-file size ceiling for the BULK include_attachments path. Any attachment
@@ -14321,7 +14340,7 @@ const ATTACHMENT_DATA_BUDGET = 10 * 1024 * 1024;
  * encodes exactly one file. Does NOT apply when a specific attachment is selected
  * (select_only_index) — that path is already bounded to one file.
  */
-const BULK_ATTACHMENT_MAX_BYTES = 2 * 1024 * 1024;
+const BULK_ATTACHMENT_MAX_BYTES = BULK_INLINE_FILE_MAX_BYTES;
 
 
 // ---------------------------------------------------------------------------
@@ -14600,7 +14619,7 @@ async function readImapMessage(
         filename: a.filename,
         mime_type: a.mimeType,
         size_bytes: a.size,
-        data: wanted ? bytesToBase64(a.content) : null,
+        data: wanted ? attachmentData(a.content, bytesToBase64) : null,
       };
     });
 
@@ -15937,6 +15956,9 @@ async function readGmailMessage(
         };
       }
 
+      // Room in the isolate first (byte-budget.ts): the body is base64url JSON,
+      // a third larger than the file.
+      await reserveForIncomingBytes(Math.ceil((ref.sizeBytes * 4) / 3));
       const attResp = await fetch(
         `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(ref.attachmentId)}`,
         { headers: { Authorization: `Bearer ${accessToken}` } },
@@ -16210,9 +16232,10 @@ async function readOutlookMessage(
         (selectOnlyIndex === undefined || outIndex === selectOnlyIndex) &&
         sizeBytes <= perFileCap
       ) {
+        await reserveForIncomingBytes(sizeBytes);
         const bytes = await graphDownloadAttachment(accessToken, messageId, att.id);
         budgetRemaining -= bytes.length;
-        data = bytesToBase64(bytes);
+        data = attachmentData(bytes, bytesToBase64);
       }
       attachments.push({
         // An attached email (itemAttachment) is served as its MIME by $value,
@@ -16738,7 +16761,7 @@ async function executeReadEmail(
 // ---------------------------------------------------------------------------
 
 /** A complete .eml can be larger than a normal read, but must remain bounded. */
-const ORIGINAL_MESSAGE_MAX_BYTES = 25 * 1024 * 1024;
+const ORIGINAL_MESSAGE_MAX_BYTES = ORIGINAL_MAX_BYTES;
 
 /**
  * Per-attachment download cap for email_attachment. Larger than the 10 MB
@@ -16749,7 +16772,7 @@ const ORIGINAL_MESSAGE_MAX_BYTES = 25 * 1024 * 1024;
  * has put the selected file's base64 in `structuredContent.data` (and in the text
  * block mirroring it) up to this size in production all along.
  */
-const SINGLE_ATTACHMENT_MAX_BYTES = 25 * 1024 * 1024;
+const SINGLE_ATTACHMENT_MAX_BYTES = DOWNLOAD_MAX_BYTES;
 
 /**
  * What email_original will actually return.
@@ -16763,10 +16786,7 @@ const SINGLE_ATTACHMENT_MAX_BYTES = 25 * 1024 * 1024;
  * the caller can never disagree, and raising the download budget alone can never
  * silently start producing a result too large to ship.
  */
-const ORIGINAL_DOWNLOAD_CEILING = Math.min(
-  ORIGINAL_MESSAGE_MAX_BYTES,
-  SINGLE_ATTACHMENT_MAX_BYTES,
-);
+const ORIGINAL_DOWNLOAD_CEILING = ORIGINAL_MESSAGE_MAX_BYTES;
 
 interface OriginalMessage {
   bytes: Uint8Array;
@@ -16906,6 +16926,7 @@ async function readOriginalMessage(
         await response.body?.cancel().catch(() => {});
         throw new OriginalMessageTooLargeError(null);
       }
+      await reserveForResponse(response);
       const message = await response.json() as { raw?: string };
       if (!message.raw) throw new Error("original_unavailable");
       return { bytes: base64ToBytes(base64urlToBase64(message.raw)), provider: "gmail" };
@@ -16931,6 +16952,7 @@ async function readOriginalMessage(
         await response.body?.cancel().catch(() => {});
         throw new OriginalMessageTooLargeError(declaredOutlookBytes);
       }
+      await reserveForResponse(response);
       return { bytes: new Uint8Array(await response.arrayBuffer()), provider: "outlook" };
     }
     default:
@@ -17305,6 +17327,13 @@ async function resolveAttachmentSpecs(
 async function executeReadAttachment(
   rawArgs: unknown,
   apiKey: ApiKeyRow,
+  /**
+   * email_extract's use of this path (MCPE-34): its own size ceiling, checked
+   * from metadata BEFORE any byte is downloaded, and no download content
+   * blocks (the text mirror is a full JSON copy of the base64 that extraction
+   * would throw away).
+   */
+  forExtract?: { maxBytes: number },
 ): Promise<{
   result: {
     content: Record<string, unknown>[];
@@ -17447,7 +17476,8 @@ async function executeReadAttachment(
   const selectedMeta = attachments[selectedIndex];
 
   // ── Enforce the single-attachment size cap (from metadata, before fetching) ─
-  if (selectedMeta.size_bytes > SINGLE_ATTACHMENT_MAX_BYTES) {
+  const maxBytes = forExtract?.maxBytes ?? SINGLE_ATTACHMENT_MAX_BYTES;
+  if (selectedMeta.size_bytes > maxBytes) {
     return toolError(
       JSON.stringify({
         error: "attachment_too_large",
@@ -17455,10 +17485,10 @@ async function executeReadAttachment(
         filename: selectedMeta.filename,
         mime_type: selectedMeta.mime_type,
         size_bytes: selectedMeta.size_bytes,
-        max_bytes: SINGLE_ATTACHMENT_MAX_BYTES,
+        max_bytes: maxBytes,
         message:
           `Attachment '${selectedMeta.filename}' is ${selectedMeta.size_bytes} bytes, which ` +
-          `exceeds the ${SINGLE_ATTACHMENT_MAX_BYTES}-byte download limit.`,
+          `exceeds the ${formatMb(maxBytes)} ${forExtract ? "extraction" : "download"} limit.`,
       }),
       "attachment_too_large",
     );
@@ -17475,10 +17505,7 @@ async function executeReadAttachment(
   // whose parts are far smaller than the cap no longer authorises the reader to
   // allocate up to 25 MB. Stored messages are immutable per provider ID, so the
   // two passes cannot legitimately disagree about the size.
-  const passTwoAttachmentBudget = Math.min(
-    selectedMeta.size_bytes,
-    SINGLE_ATTACHMENT_MAX_BYTES,
-  );
+  const passTwoAttachmentBudget = Math.min(selectedMeta.size_bytes, maxBytes);
   let contentResult: ReadEmailResult;
   try {
     contentResult = await readOneMessage(inbox, messageId, {
@@ -17544,6 +17571,10 @@ async function executeReadAttachment(
     `mcpemails://inbox/${inboxId}/message/${encodeURIComponent(messageId)}` +
     `/attachment/${selectedIndex}/${encodeURIComponent(selected.filename)}`;
 
+  if (forExtract) {
+    return { result: { content: [], structuredContent: meta, isError: false }, logStatus: "success", logErrorCode: null };
+  }
+
   return {
     result: {
       content: downloadContentBlocks(
@@ -17574,11 +17605,17 @@ async function executeExtractAttachment(
   logErrorDetails?: ProviderErrorAuditDetails;
 }> {
   // Reuse the selection, permission, provider, and size-limit path of the
-  // downloader. The extracted response below intentionally discards `data`.
-  const downloaded = await executeReadAttachment(rawArgs, apiKey);
+  // downloader, with extraction's ceiling checked from metadata before any
+  // download, and the file's bytes handed over without a base64 round trip
+  // where the provider gives bytes (attachment-bytes.ts). MCPE-34.
+  const sink: AttachmentBytesSink = { bytes: null };
+  const downloaded = await withAttachmentBytesSink(
+    sink,
+    () => executeReadAttachment(rawArgs, apiKey, { maxBytes: EXTRACTION_MAX_BYTES }),
+  );
   if (downloaded.result.isError) return downloaded;
   const meta = downloaded.result.structuredContent;
-  const data = typeof meta?.["data"] === "string" ? meta["data"] : null;
+  const data = sink.bytes ?? (typeof meta?.["data"] === "string" && meta["data"] ? meta["data"] : null);
   const filename = typeof meta?.["filename"] === "string" ? meta["filename"] : "attachment";
   const mimeType = typeof meta?.["mime_type"] === "string" ? meta["mime_type"] : "application/octet-stream";
   if (!data) {
@@ -20425,7 +20462,7 @@ async function executeReplyToEmail(
 // ---------------------------------------------------------------------------
 
 /** Maximum total attachment size across all attachments in one send call. */
-const SEND_MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024; // 10 MB
+const SEND_MAX_ATTACHMENT_BYTES = SEND_MAX_BYTES;
 
 /** What a queued approval hands back to the calling tool. */
 interface QueuedApproval {
@@ -36036,113 +36073,10 @@ async function handlePromptsGet(
   return { jsonrpc: "2.0", id, result: { description: prompt.description, messages: [{ role: "user", content: { type: "text", text: renderWorkflowPrompt(prompt, values, proVisible) } }] } };
 }
 
-// ---------------------------------------------------------------------------
-// Byte-heavy dispatch concurrency guard
-// ---------------------------------------------------------------------------
-
-/**
- * The dispatches that pull whole messages or whole attachments into the isolate.
- *
- * These are the handlers whose peak memory is set by the SIZE of the mail
- * rather than by the shape of the request. The first three show up in every
- * "Memory limit exceeded" worker kill we have traced; email_forward joined on
- * 2026-09-17, when it started relaying the raw original (forward-relay.ts) and
- * so holds exactly what email_original holds, up to the same 25 MB. It used to
- * be left out on purpose, because the old forward read attachments under a
- * 10 MB budget and the cap would have refused the third of several parallel
- * single-message forwards; with a 25 MB original per call that is now the
- * case to refuse. A batch forward is one call and one message at a time, so
- * it occupies one slot for its whole run.
- */
-const BYTE_HEAVY_DISPATCH_NAMES = new Set([
-  "email_original",
-  "email_attachment",
-  "email_read_batch",
-  "email_forward",
-]);
-
-/**
- * How many byte-heavy dispatches one API key may have running at the same time.
- *
- * Sized against the 256 MB isolate budget rather than against a request rate.
- * One 25 MB message at the ceiling is roughly 25 MB of source bytes, about
- * 34 MB of base64, and another copy of that base64 once the JSON-RPC response is
- * serialised, so a single in-flight call can hold on the order of 90 MB before
- * anything else the isolate is doing is counted. Two concurrent calls therefore
- * already sit close to the limit and three would routinely exceed it, which is
- * exactly the failure being defended against here.
- */
-const MAX_CONCURRENT_BYTE_HEAVY_PER_KEY = 2;
-
-/**
- * Stable snake_case sentinel written to activity_log.error_code so these
- * rejections aggregate as one bucket (same convention as
- * "idempotency_in_progress", "attachment_too_large", and friends).
- */
-const BYTE_HEAVY_CONCURRENCY_ERROR_CODE = "concurrent_byte_heavy_limit";
-
-/**
- * In-flight byte-heavy dispatch count, per API key, for THIS isolate only.
- *
- * What this protects against: one client fanning several large downloads out in
- * parallel onto a warm isolate, which is the exact pattern that produced the
- * memory kills. In that case the calls land on the same worker and the counter
- * sees all of them, synchronously and for free, with no database round-trip on
- * the hot path.
- *
- * What this does NOT protect against: a key whose concurrent requests are
- * spread across several isolates. Supabase Edge Functions are not a singleton
- * per key, requests are load-balanced across workers and workers are recycled
- * constantly, so each isolate can admit up to the limit independently and a
- * cold isolate starts from an empty map. This is deliberately a cheap local
- * backstop, not a distributed semaphore. A global ceiling would need the same
- * kind of atomic bucket the rate_limit_check RPC uses (with the added problem
- * that a slot must be released on completion, so a crashed worker would need a
- * lease timeout to avoid leaking it permanently). That is the follow-up if
- * per-isolate accounting proves insufficient; note that the memory limit itself
- * is per isolate, so bounding each isolate is what actually keeps a worker
- * alive.
- */
-const byteHeavyInFlightByKey = new Map<string, number>();
-
-type ByteHeavySlot =
-  | { granted: true; release: () => void }
-  | { granted: false; inFlight: number };
-
-/**
- * Reserve a byte-heavy slot for this key, or report that the key is saturated.
- *
- * Non-byte-heavy dispatches are granted a no-op slot so the call site stays a
- * single unconditional acquire/release pair, which is what keeps the release
- * honest. The returned release MUST be called from a `finally`: a handler that
- * throws would otherwise hold its slot for the remaining life of the isolate
- * and quietly wedge every later download for that key.
- */
-function acquireByteHeavySlot(dispatchName: string, apiKeyId: string): ByteHeavySlot {
-  if (!BYTE_HEAVY_DISPATCH_NAMES.has(dispatchName)) {
-    return { granted: true, release: () => {} };
-  }
-
-  const inFlight = byteHeavyInFlightByKey.get(apiKeyId) ?? 0;
-  if (inFlight >= MAX_CONCURRENT_BYTE_HEAVY_PER_KEY) {
-    return { granted: false, inFlight };
-  }
-
-  byteHeavyInFlightByKey.set(apiKeyId, inFlight + 1);
-  let released = false;
-  return {
-    granted: true,
-    release: () => {
-      // Guard against a double release turning the counter negative and
-      // permanently inflating this key's allowance.
-      if (released) return;
-      released = true;
-      const current = byteHeavyInFlightByKey.get(apiKeyId) ?? 1;
-      if (current <= 1) byteHeavyInFlightByKey.delete(apiKeyId);
-      else byteHeavyInFlightByKey.set(apiKeyId, current - 1);
-    },
-  };
-}
+// The count-based "byte-heavy" guard that refused a key's third parallel
+// download (concurrent_byte_heavy_limit) lived here until MCPE-34. Calls now
+// reserve their estimated peak memory in bytes when the size is known, and
+// wait briefly instead of failing: byte-budget.ts.
 
 /**
  * What one executor hands back: the MCP tool result plus the two fields the
@@ -37282,49 +37216,18 @@ async function handleToolsCall(
     }
     toolResult = { jsonrpc: "2.0", id, result: { ...jsonOk(payload), isError: logStatus !== "success" } };
   } else {
-  // ── Byte-heavy concurrency guard ──────────────────────────────────────────
-  // The request-rate limiter counts calls, not bytes, so a client making three
-  // calls a minute never trips it even when each of those calls drags tens of
-  // megabytes through a 256 MB isolate. Bound the byte-heavy dispatches by how
-  // many may be resident AT ONCE for one key instead. Acquired here, after the
-  // idempotency claim has been settled, so a replayed or rejected outbound
-  // request never holds a slot it will not use.
-  const byteHeavySlot = acquireByteHeavySlot(dispatchName, apiKey.id);
+  // ── Byte budget ─────────────────────────────────────────────────────────
+  // Every call gets a ticket; it reserves bytes only when it is about to pull
+  // a large payload into the isolate (byte-budget.ts), waits in a short queue
+  // when the isolate is full, and is released when the response has been
+  // serialised. Opened after the idempotency claim, so a replay holds nothing.
+  const byteTicket = openCallByteTicket(apiKey.id, dispatchName, callSeq);
   // A drafting/sending call may end with the inbox's instructions note: start
   // the (memoised) Pro gate read now so it runs beside the dispatch, not after.
   if (carriesInboxInstructionsNote(dispatchName)) void proFeatureAccess(apiKey);
-  if (!byteHeavySlot.granted) {
-    console.warn("[mcp-server] tools/call: byte_heavy_concurrency_limit", {
-      key_id: apiKey.id,
-      dispatch_name: dispatchName,
-      in_flight: byteHeavySlot.inFlight,
-      limit: MAX_CONCURRENT_BYTE_HEAVY_PER_KEY,
-    });
-    logStatus = "error";
-    logErrorCode = BYTE_HEAVY_CONCURRENCY_ERROR_CODE;
-    toolResult = {
-      jsonrpc: "2.0",
-      id,
-      result: {
-        ...jsonOk({
-          error_code: BYTE_HEAVY_CONCURRENCY_ERROR_CODE,
-          tool: toolName,
-          in_flight: byteHeavySlot.inFlight,
-          limit: MAX_CONCURRENT_BYTE_HEAVY_PER_KEY,
-          message:
-            `This API key already has ${byteHeavySlot.inFlight} large download(s) in progress. ` +
-            "Downloads that pull whole messages or attachments (email_original, email_attachment, " +
-            `email_read_batch) are limited to ${MAX_CONCURRENT_BYTE_HEAVY_PER_KEY} at a time per key, ` +
-            "so that no single client can exhaust the server's memory. Nothing was fetched. " +
-            "Wait for the in-progress download to finish, then retry this exact request; " +
-            "fetching messages and attachments one at a time avoids this entirely.",
-        }),
-        isError: true,
-      },
-    };
-  } else {
+  {
   try {
-    await activityInboxStore.run(logCtx, async () => {
+    await withByteTicket(byteTicket, () => activityInboxStore.run(logCtx, async () => {
     // ── Dispatch to the implemented tool handler ───────────────────────────
     // A read-only key opens IMAP mailboxes with EXAMINE, so the mail server
     // itself refuses a write. Every other key runs exactly as before. Here and
@@ -37412,7 +37315,7 @@ async function handleToolsCall(
       logStatus = "error";
       logErrorCode = String(-32601);
     }
-    });
+    }));
   } catch (err) {
     // Unhandled exception inside tool dispatch — this should not happen once
     // tools are implemented with proper error handling, but guards against
@@ -37456,10 +37359,20 @@ async function handleToolsCall(
       logErrorCode = String(-32603);
     }
   } finally {
-    // Must run on every exit path. A thrown handler that skipped this would
-    // leak the slot for the lifetime of the isolate and lock this key out of
-    // large downloads until the worker happened to be recycled.
-    byteHeavySlot.release();
+    // A reservation that timed out in the queue: whatever the handler made of
+    // the thrown busy error (often a generic provider_error), the truth is
+    // "busy, retry". Then hand the ticket to the request scope, which releases
+    // it once the response is serialised; every exit path, so none leaks.
+    if (byteTicket.timedOut) {
+      toolResult = {
+        jsonrpc: "2.0",
+        id,
+        result: { content: [{ type: "text", text: byteBudgetBusyText(toolName) }], isError: true },
+      };
+      logStatus = "error";
+      logErrorCode = "server_busy_large_files";
+    }
+    releaseAtRequestEnd(byteTicket);
   }
   }
   }
@@ -42490,7 +42403,9 @@ function serveMetered(req: Request): Promise<Response> {
     () =>
       gateReservationStore.run(slot, async () => {
         try {
-          return await imapTimingStore.run(new ImapCallTimings(), () => handleMeteredRequest(req));
+          return await withRequestByteScope(() =>
+            imapTimingStore.run(new ImapCallTimings(), () => handleMeteredRequest(req))
+          );
         } finally {
           await releaseGateReservation(slot, "request_end");
         }

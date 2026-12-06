@@ -1,0 +1,554 @@
+// ---------------------------------------------------------------------------
+// byte-budget.ts - how many bytes of mail the isolate holds at once (MCPE-34).
+//
+// Replaces the count-based guard in index.ts that let one API key run at most
+// two "byte-heavy" calls per isolate and refused the third outright with
+// `concurrent_byte_heavy_limit`. In 60 days of production that refusal was
+// 3,323 of about 4,890 download errors (1,108 in the week to 2026-11-30),
+// nearly all from ChatGPT fanning out parallel downloads of SMALL files that
+// together needed a few megabytes. Counting calls was the wrong unit: two
+// 25 MB downloads are dangerous, sixteen 100 KB ones are not.
+//
+// What it does instead:
+//
+//  - Bytes, not calls. A call reserves its estimated PEAK memory at the moment
+//    the size of what it is about to pull becomes known: the IMAP literal's
+//    octet count, or a provider's Content-Length. Nothing is reserved before
+//    that, so a call that never touches a big payload never waits.
+//  - A short queue, not a refusal. A reservation that does not fit waits for
+//    running calls to finish. Only a wait longer than `waitTimeoutMs` fails,
+//    and that failure is an ordinary retryable tool error.
+//  - Small files have their own lane. A reservation at or under `smallBytes`
+//    is admitted against `smallLaneBytes` of headroom ON TOP of the main
+//    budget, so a run of large downloads can delay small ones only when the
+//    small lane itself is full of small ones.
+//  - Big reservations queue in arrival order (no overtaking among bigs), so a
+//    stream of medium files cannot starve a large one.
+//  - Progress is guaranteed. When no holder is running (every call that holds
+//    bytes is itself waiting to grow), the oldest waiter is admitted whatever
+//    its size. That is also what lets a single file larger than the whole
+//    budget through when the isolate is otherwise idle; the per-path ceilings
+//    in file-limits.ts are what bound that case.
+//  - Per key as well as per isolate, so one client's fan-out cannot take the
+//    whole isolate from the others it shares a worker with.
+//
+// Scope: one isolate. The memory limit is per isolate, so bounding each isolate
+// is what keeps a worker alive; a cold isolate starts empty, and that is fine.
+//
+// The current call's ticket rides an AsyncLocalStorage (as imap-timing.ts
+// does), so the IMAP client and the provider fetches thirty frames below the
+// dispatcher can reserve without a parameter threaded through every reader.
+// Outside a tools/call (tests, cron paths) there is no ticket and every
+// reservation is a no-op.
+// ---------------------------------------------------------------------------
+
+import { AsyncLocalStorage } from "node:async_hooks";
+
+const MB = 1024 * 1024;
+
+export interface ByteBudgetConfig {
+  /** Main budget of estimated peak bytes in flight for the whole isolate. */
+  isolateBytes: number;
+  /** Most of the main budget one API key may hold. */
+  perKeyBytes: number;
+  /** A reservation at or under this many bytes is "small". */
+  smallBytes: number;
+  /** Extra headroom only small reservations may use. */
+  smallLaneBytes: number;
+  /** Longest a reservation waits before the call fails as busy. */
+  waitTimeoutMs: number;
+}
+
+/**
+ * Production values. Sized from the staging measurements in file-limits.ts:
+ * the worker idles at about 30-40 MB of heap, and the edge runtime kills it at
+ * 256 MB. The main budget plus the small lane stays under the difference with
+ * room for the JSON response being serialised after the handler returns.
+ */
+export const DEFAULT_BYTE_BUDGET: ByteBudgetConfig = {
+  isolateBytes: 150 * MB,
+  perKeyBytes: 120 * MB,
+  smallBytes: 12 * MB,
+  smallLaneBytes: 36 * MB,
+  waitTimeoutMs: 45_000,
+};
+
+/**
+ * Estimated peak memory of handling `rawBytes` of mail, by what the call does
+ * with it. `rawBytes` is what arrives off the wire (an IMAP literal, a Gmail
+ * base64url JSON body, an Outlook $value body).
+ *
+ * Multipliers measured on staging (see file-limits.ts). A download holds the
+ * raw message, the decoded file, its base64, and the JSON response that
+ * carries the base64 twice (structuredContent and the text mirror); an .eml
+ * holds the raw bytes, their base64 and the same two JSON copies; a forward
+ * holds the original once or twice on its way out.
+ */
+export type ByteUse = "download" | "original" | "forward" | "read" | "send";
+
+const PEAK_MULTIPLIER: Record<ByteUse, number> = {
+  download: 5,
+  original: 6,
+  forward: 3,
+  read: 2,
+  send: 5,
+};
+
+/** Payloads smaller than this are not reserved at all. */
+export const RESERVE_FLOOR_BYTES = 256 * 1024;
+
+/** Fixed overhead per reservation, on top of the multiplier. */
+const PEAK_OVERHEAD_BYTES = 1 * MB;
+
+export function estimatePeakBytes(use: ByteUse, rawBytes: number): number {
+  if (!Number.isFinite(rawBytes) || rawBytes <= 0) return 0;
+  return Math.ceil(rawBytes * PEAK_MULTIPLIER[use]) + PEAK_OVERHEAD_BYTES;
+}
+
+/** Thrown into the reserving code when a wait times out. */
+export class ByteBudgetBusyError extends Error {
+  constructor(readonly waitedMs: number, readonly wantedBytes: number) {
+    super("byte_budget_busy");
+    this.name = "ByteBudgetBusyError";
+  }
+}
+
+interface Waiter {
+  ticket: ByteTicket;
+  target: number;
+  small: boolean;
+  enqueuedAt: number;
+  resolve: () => void;
+  reject: (err: Error) => void;
+  timer: ReturnType<typeof setTimeout> | null;
+}
+
+/** One tools/call's share of the isolate's byte budget. */
+export class ByteTicket {
+  /** Bytes currently held. Only ever grows until release. */
+  bytes = 0;
+  /** Held in the small lane (the reservation that admitted it was small). */
+  inSmallLane = false;
+  /** Total ms spent waiting across reservations. */
+  waitedMs = 0;
+  /** Reservations that had to wait. */
+  waits = 0;
+  /** A reservation timed out; the dispatcher reports the call as busy. */
+  timedOut = false;
+  /** Largest byte count this ticket asked for. */
+  peakRequested = 0;
+  released = false;
+  /** Highest isolate memory seen while this ticket held bytes (sampler). */
+  memPeakBytes = 0;
+  /** For the log line only: which tools/call this is. */
+  label: { dispatch: string; callSeq: number } | null = null;
+  waiting = false;
+
+  constructor(
+    readonly budget: ByteBudget,
+    readonly keyId: string,
+    readonly use: ByteUse,
+    readonly openedAt: number,
+    readonly seq: number,
+  ) {}
+
+  /**
+   * Make sure this call holds at least `peakBytes`. Resolves immediately when
+   * it already does or the difference fits; otherwise waits in the queue.
+   * Rejects with ByteBudgetBusyError after the configured wait.
+   */
+  reserve(peakBytes: number): Promise<void> {
+    return this.budget.reserve(this, peakBytes);
+  }
+
+  /** Give everything back. Idempotent. */
+  release(): void {
+    this.budget.release(this);
+  }
+}
+
+export class ByteBudget {
+  private mainUsed = 0;
+  private smallUsed = 0;
+  private readonly byKey = new Map<string, number>();
+  private readonly waiters: Waiter[] = [];
+  private readonly holders = new Set<ByteTicket>();
+  private seq = 0;
+  private sampler: ReturnType<typeof setInterval> | null = null;
+
+  constructor(
+    readonly config: ByteBudgetConfig = DEFAULT_BYTE_BUDGET,
+    private readonly now: () => number = () => Date.now(),
+    /** Isolate memory in bytes, or null when the runtime cannot say. */
+    private readonly memory: () => number | null = defaultMemoryProbe,
+  ) {}
+
+  open(keyId: string, use: ByteUse): ByteTicket {
+    return new ByteTicket(this, keyId, use, this.now(), ++this.seq);
+  }
+
+  /** Snapshot for logs and tests. */
+  stats(): { mainUsed: number; smallUsed: number; waiting: number; holders: number } {
+    return {
+      mainUsed: this.mainUsed,
+      smallUsed: this.smallUsed,
+      waiting: this.waiters.length,
+      holders: this.holders.size,
+    };
+  }
+
+  reserve(ticket: ByteTicket, target: number): Promise<void> {
+    if (ticket.released) return Promise.resolve();
+    target = Math.ceil(target);
+    if (target > ticket.peakRequested) ticket.peakRequested = target;
+    if (target <= ticket.bytes) return Promise.resolve();
+    // Small: the whole reservation fits the small size, and the ticket is not
+    // already holding main-lane bytes.
+    const small = target <= this.config.smallBytes && (ticket.bytes === 0 || ticket.inSmallLane);
+    const waiter: Omit<Waiter, "resolve" | "reject" | "timer"> = {
+      ticket,
+      target,
+      small,
+      enqueuedAt: this.now(),
+    };
+    // Fast path: nothing queued that this would overtake, and it fits.
+    if (this.canAdmitNow(waiter)) {
+      this.grant(ticket, target, small);
+      return Promise.resolve();
+    }
+    return new Promise<void>((resolve, reject) => {
+      const full: Waiter = { ...waiter, resolve, reject, timer: null };
+      full.timer = setTimeout(() => this.expire(full), this.config.waitTimeoutMs);
+      ticket.waiting = true;
+      ticket.waits++;
+      this.waiters.push(full);
+      // A newly waiting holder may have just left nobody running.
+      this.pump();
+    });
+  }
+
+  release(ticket: ByteTicket): void {
+    if (ticket.released) return;
+    ticket.released = true;
+    // A ticket released while it still waits (its call threw elsewhere) leaves
+    // the queue too.
+    const idx = this.waiters.findIndex((w) => w.ticket === ticket);
+    if (idx !== -1) {
+      const [w] = this.waiters.splice(idx, 1);
+      if (w.timer !== null) clearTimeout(w.timer);
+      w.resolve();
+    }
+    this.take(ticket);
+    this.pump();
+  }
+
+  // ── internals ─────────────────────────────────────────────────────────────
+
+  private keyUsed(keyId: string): number {
+    return this.byKey.get(keyId) ?? 0;
+  }
+
+  /** Does a reservation of `delta` more bytes fit right now? */
+  private fits(w: Pick<Waiter, "ticket" | "target" | "small">): boolean {
+    const delta = w.target - w.ticket.bytes;
+    if (w.small && this.smallUsed + delta <= this.config.smallLaneBytes) return true;
+    // Into the main lane: a small-lane ticket moves ALL its bytes there.
+    const mainDelta = w.ticket.inSmallLane ? w.target : delta;
+    return this.mainUsed + mainDelta <= this.config.isolateBytes &&
+      this.keyUsed(w.ticket.keyId) + mainDelta <= this.config.perKeyBytes;
+  }
+
+  /** Waiting only because its own key holds too much. */
+  private blockedByKey(w: Pick<Waiter, "ticket" | "target">): boolean {
+    const mainDelta = w.ticket.inSmallLane ? w.target : w.target - w.ticket.bytes;
+    return this.keyUsed(w.ticket.keyId) + mainDelta > this.config.perKeyBytes;
+  }
+
+  private canAdmitNow(w: Pick<Waiter, "ticket" | "target" | "small">): boolean {
+    // Smalls may pass a queue of bigs; a big never overtakes a waiting big.
+    if (!w.small && this.waiters.some((x) => !x.small && !this.blockedByKey(x))) return false;
+    return this.fits(w);
+  }
+
+  private grant(ticket: ByteTicket, target: number, small: boolean): void {
+    const delta = target - ticket.bytes;
+    if (delta <= 0) return;
+    const fitsSmallLane = small && this.smallUsed + delta <= this.config.smallLaneBytes;
+    if (fitsSmallLane) {
+      ticket.inSmallLane = true;
+      this.smallUsed += delta;
+    } else if (ticket.inSmallLane) {
+      // Growing out of (or not fitting) the small lane: move everything held.
+      this.smallUsed -= ticket.bytes;
+      ticket.inSmallLane = false;
+      this.mainUsed += target;
+      this.byKey.set(ticket.keyId, this.keyUsed(ticket.keyId) + target);
+    } else {
+      this.mainUsed += delta;
+      this.byKey.set(ticket.keyId, this.keyUsed(ticket.keyId) + delta);
+    }
+    ticket.bytes = target;
+    this.holders.add(ticket);
+    this.startSampler();
+  }
+
+  private take(ticket: ByteTicket): void {
+    if (ticket.bytes > 0) {
+      if (ticket.inSmallLane) {
+        this.smallUsed -= ticket.bytes;
+      } else {
+        this.mainUsed -= ticket.bytes;
+        const left = this.keyUsed(ticket.keyId) - ticket.bytes;
+        if (left <= 0) this.byKey.delete(ticket.keyId);
+        else this.byKey.set(ticket.keyId, left);
+      }
+    }
+    ticket.bytes = 0;
+    ticket.inSmallLane = false;
+    this.holders.delete(ticket);
+    if (this.holders.size === 0) this.stopSampler();
+  }
+
+  private admit(w: Waiter): void {
+    const i = this.waiters.indexOf(w);
+    if (i !== -1) this.waiters.splice(i, 1);
+    if (w.timer !== null) clearTimeout(w.timer);
+    w.ticket.waiting = false;
+    w.ticket.waitedMs += this.now() - w.enqueuedAt;
+    this.grant(w.ticket, w.target, w.small);
+    w.resolve();
+  }
+
+  /** Admit every waiter that now fits, in order; break a stall if there is one. */
+  private pump(): void {
+    let progressed = true;
+    while (progressed) {
+      progressed = false;
+      let bigAhead = false;
+      for (const w of [...this.waiters]) {
+        if (!w.small && bigAhead) continue;
+        if (this.fits(w)) {
+          this.admit(w);
+          progressed = true;
+          break;
+        }
+        // Only a big waiting for ISOLATE room holds the bigs behind it; one
+        // held by its own key's cap must not hold up other keys.
+        if (!w.small && !this.blockedByKey(w)) bigAhead = true;
+      }
+    }
+    // Nobody who holds bytes is running: they are all waiting to grow, or no
+    // one holds anything. Nothing will ever be released, so admit the oldest.
+    if (this.waiters.length > 0) {
+      const running = [...this.holders].some((t) => !t.waiting);
+      if (!running) {
+        const oldest = this.waiters.reduce((a, b) => (a.enqueuedAt <= b.enqueuedAt ? a : b));
+        this.admit(oldest);
+        this.pump();
+      }
+    }
+  }
+
+  private expire(w: Waiter): void {
+    const i = this.waiters.indexOf(w);
+    if (i === -1) return;
+    this.waiters.splice(i, 1);
+    w.ticket.waiting = false;
+    const waited = this.now() - w.enqueuedAt;
+    w.ticket.waitedMs += waited;
+    w.ticket.timedOut = true;
+    w.reject(new ByteBudgetBusyError(waited, w.target));
+    this.pump();
+  }
+
+  private startSampler(): void {
+    this.sample();
+    if (this.sampler !== null) return;
+    this.sampler = setInterval(() => this.sample(), 25);
+    // Never keep a test runner (or an idle worker) alive for the sampler.
+    try {
+      (Deno as unknown as { unrefTimer?: (id: number) => void }).unrefTimer?.(
+        this.sampler as unknown as number,
+      );
+    } catch { /* not Deno */ }
+  }
+
+  private stopSampler(): void {
+    if (this.sampler === null) return;
+    clearInterval(this.sampler);
+    this.sampler = null;
+  }
+
+  private sample(): void {
+    const m = this.memory();
+    if (m === null) return;
+    for (const t of this.holders) if (m > t.memPeakBytes) t.memPeakBytes = m;
+  }
+}
+
+/** Heap plus external (ArrayBuffers) of this isolate. */
+function defaultMemoryProbe(): number | null {
+  try {
+    const u = Deno.memoryUsage();
+    return u.heapUsed + u.external;
+  } catch {
+    return null;
+  }
+}
+
+/** The isolate's budget. One per worker, like the memory limit it guards. */
+export const isolateByteBudget = new ByteBudget();
+
+// ── The current call ────────────────────────────────────────────────────────
+
+const ticketStore = new AsyncLocalStorage<ByteTicket>();
+
+/** Run `fn` with `ticket` as the current call's ticket. */
+export function withByteTicket<T>(ticket: ByteTicket, fn: () => T): T {
+  return ticketStore.run(ticket, fn);
+}
+
+export function currentByteTicket(): ByteTicket | undefined {
+  return ticketStore.getStore();
+}
+
+/**
+ * Reserve for `rawBytes` of mail about to be pulled into the isolate by the
+ * current call. A no-op outside a tools/call. Throws ByteBudgetBusyError when
+ * the wait times out; callers let it propagate (the dispatcher turns it into a
+ * retryable busy result).
+ */
+export async function reserveForIncomingBytes(rawBytes: number): Promise<void> {
+  const ticket = ticketStore.getStore();
+  // Below this a reservation is noise: an ordinary read's message is small
+  // and should not pay for the bookkeeping (or start the memory sampler).
+  if (!ticket || !Number.isFinite(rawBytes) || rawBytes < RESERVE_FLOOR_BYTES) return;
+  await ticket.reserve(estimatePeakBytes(ticket.use, rawBytes));
+}
+
+/** As above, from a fetch Response's declared Content-Length, when it has one. */
+export async function reserveForResponse(response: Response): Promise<void> {
+  const declared = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > 0) {
+    try {
+      await reserveForIncomingBytes(declared);
+    } catch (err) {
+      await response.body?.cancel().catch(() => {});
+      throw err;
+    }
+  }
+}
+
+/** True for the error a timed-out reservation throws, however it was wrapped. */
+export function isByteBudgetBusy(err: unknown): boolean {
+  let e: unknown = err;
+  for (let i = 0; i < 5 && e; i++) {
+    if (e instanceof ByteBudgetBusyError) return true;
+    e = (e as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
+/**
+ * The log fields of one call's ticket, numbers only. Empty when the call never
+ * reserved anything, so ordinary calls' log lines are unchanged.
+ */
+export function byteTicketLogFields(ticket: ByteTicket | undefined): Record<string, number | boolean> {
+  if (!ticket || ticket.peakRequested === 0) return {};
+  return {
+    byte_reserved_mb: Math.round((ticket.peakRequested / MB) * 10) / 10,
+    byte_wait_ms: ticket.waitedMs,
+    byte_waits: ticket.waits,
+    ...(ticket.timedOut ? { byte_busy: true } : {}),
+    ...(ticket.memPeakBytes > 0 ? { mem_peak_mb: Math.round(ticket.memPeakBytes / MB) } : {}),
+  };
+}
+
+/** Which use a dispatch puts its bytes to, for the peak estimate. */
+export function byteUseFor(dispatchName: string): ByteUse {
+  switch (dispatchName) {
+    case "email_attachment":
+    case "email_extract":
+      return "download";
+    case "email_original":
+      return "original";
+    case "email_forward":
+      return "forward";
+    case "email_send":
+    case "email_reply":
+    case "draft_send":
+      return "send";
+    default:
+      return "read";
+  }
+}
+
+// ── Holding a ticket until the response is serialised ───────────────────────
+//
+// A download's largest moment is often AFTER its handler returns: the JSON-RPC
+// response carrying the base64 is stringified and encoded on the way out. So
+// a ticket is released when the request ends (serveMetered's finally), not
+// when the handler returns. A request scope that has already closed (an SSE
+// response whose work outlives the handler that returned it) releases at once.
+
+interface RequestByteScope {
+  tickets: ByteTicket[];
+  closed: boolean;
+}
+
+const requestScopeStore = new AsyncLocalStorage<RequestByteScope>();
+
+/** Run one HTTP request inside a scope that releases its tickets at the end. */
+export async function withRequestByteScope<T>(fn: () => Promise<T>): Promise<T> {
+  const scope: RequestByteScope = { tickets: [], closed: false };
+  try {
+    return await requestScopeStore.run(scope, fn);
+  } finally {
+    scope.closed = true;
+    for (const t of scope.tickets.splice(0)) releaseAndLog(t);
+  }
+}
+
+/** Release now, or when the request this call belongs to ends. */
+export function releaseAtRequestEnd(ticket: ByteTicket): void {
+  const scope = requestScopeStore.getStore();
+  if (!scope || scope.closed) {
+    releaseAndLog(ticket);
+    return;
+  }
+  scope.tickets.push(ticket);
+}
+
+/**
+ * The memory peak is only complete once the response has been built, which is
+ * after the `tools/call` line was written, so a call that reserved anything
+ * logs one more line here. Numbers only.
+ */
+function releaseAndLog(ticket: ByteTicket): void {
+  const fields = byteTicketLogFields(ticket);
+  ticket.release();
+  if (Object.keys(fields).length === 0) return;
+  console.log("[mcp-server] byte_budget: released", {
+    key_id: ticket.keyId,
+    ...(ticket.label ? { dispatch_name: ticket.label.dispatch, call_seq: ticket.label.callSeq } : {}),
+    use: ticket.use,
+    held_ms: Date.now() - ticket.openedAt,
+    ...fields,
+  });
+}
+
+/** The tool result text for a call whose reservation timed out. */
+export function byteBudgetBusyText(toolName: string): string {
+  return (
+    `${toolName}: the server is busy moving other large files right now, so this ` +
+    "request was stopped before it finished (nothing was changed). Retry this exact " +
+    "request in a few seconds. Parallel downloads are fine; they queue instead of failing."
+  );
+}
+
+/** Open the current tools/call's ticket. */
+export function openCallByteTicket(keyId: string, dispatchName: string, callSeq: number): ByteTicket {
+  const ticket = isolateByteBudget.open(keyId, byteUseFor(dispatchName));
+  ticket.label = { dispatch: dispatchName, callSeq };
+  return ticket;
+}

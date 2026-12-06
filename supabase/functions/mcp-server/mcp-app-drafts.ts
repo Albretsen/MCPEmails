@@ -2684,7 +2684,8 @@ export async function runBodylessDraftUpdate(
  * The card holds itself to less (apps/mcp-app/src/attachments.ts), because
  * its upload travels through the host's own message channel first.
  */
-export const EDITOR_ADD_MAX_BYTES = 10 * 1024 * 1024;
+export { EDITOR_ADD_MAX_BYTES } from "./file-limits.ts";
+import { EDITOR_ADD_MAX_BYTES } from "./file-limits.ts";
 /** At most this many files added, or removed, in one editor save. */
 export const EDITOR_ATTACHMENT_MAX_ITEMS = 20;
 
