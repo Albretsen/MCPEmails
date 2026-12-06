@@ -104,6 +104,7 @@ import { htmlHasFormatting, mergeTextEditIntoHtml } from "./html-text-merge.ts";
 import { CARD_SCHEMA_VERSION } from "./mcp-app-approvals.ts";
 import { buildDraftMutationEnvelope } from "./untrusted-envelope.ts";
 import { decodedBase64ByteLength } from "./attachment-validation.ts";
+import { connectionLimitToolText } from "./imap-connection-lease.ts";
 import { attachResultNote } from "./result-notes.ts";
 import { parseAttachmentInputs } from "./attachment-reference.ts";
 import {
@@ -1853,6 +1854,19 @@ export async function runDraftRead(
       inbox_id: gate.inbox.id,
       error: error instanceof Error ? error.message : String(error),
     });
+    // The mailbox was full (the host refused us, or its queue gave up). Logged
+    // as provider_error until 2026-12-06, which hid 138 WorkMail queue give-ups
+    // in one afternoon behind "the provider did not return it".
+    if (error instanceof Error && error.name === "ImapConnectionLimitError") {
+      return draftFailure(
+        deps.appUrl,
+        "failed",
+        "That draft could not be read.",
+        connectionLimitToolText(),
+        "connection_limit",
+        "connection_limit",
+      );
+    }
     return draftFailure(
       deps.appUrl,
       "failed",
