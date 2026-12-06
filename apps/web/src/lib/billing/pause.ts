@@ -67,6 +67,7 @@ export interface PausableSubscription {
   cancel_at_period_end?: boolean | null;
   pause_collection?: { behavior?: string | null; resumes_at?: number | null } | null;
   metadata?: Record<string, string> | null;
+  automatic_tax?: { enabled?: boolean | null } | null;
   items: {
     data: Array<{
       id: string;

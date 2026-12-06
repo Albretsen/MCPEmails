@@ -102,14 +102,52 @@ test('a twin copies amount, interval and product, inclusive, and points back', (
     tax_behavior: 'inclusive',
     nickname: 'Pro-Monthly (incl. VAT)',
     'metadata[twin_of]': 'price_orig',
+    // No EUR option on the original: EUR at the same digits, inclusive.
+    'currency_options[eur][unit_amount]': '1500',
+    'currency_options[eur][tax_behavior]': 'inclusive',
   });
-  const twin = price({ id: 'price_twin', unit_amount: 1500, tax_behavior: 'inclusive', metadata: { twin_of: 'price_orig' } });
+  const twin = price({
+    id: 'price_twin',
+    unit_amount: 1500,
+    tax_behavior: 'inclusive',
+    metadata: { twin_of: 'price_orig' },
+    currency_options: { eur: { unit_amount: 1500, tax_behavior: 'inclusive' } },
+  });
   assert.equal(isTwinOf(twin, original), true);
   assert.equal(isTwinOf({ ...twin, unit_amount: 1900 }, original), false);
   assert.equal(isTwinOf({ ...twin, active: false }, original), false);
   assert.equal(isTwinOf({ ...twin, tax_behavior: 'exclusive' }, original), false);
   // A nameless price still gets a readable nickname.
   assert.equal(twinCreateParams(price({ nickname: null })).nickname, '900 usd per month (incl. VAT)');
+});
+
+test('a twin keeps every currency option amount and makes it inclusive (MCPE-28)', () => {
+  // The founder price carries EUR at the USD digits but exclusive; the Japan
+  // route carries EUR 108 inclusive. Neither amount may change on the twin.
+  const founder = price({
+    id: 'price_f',
+    unit_amount: 2900,
+    currency_options: { usd: { unit_amount: 2900, tax_behavior: 'exclusive' }, eur: { unit_amount: 2900, tax_behavior: 'exclusive' } },
+  });
+  const p = twinCreateParams(founder);
+  assert.equal(p['currency_options[eur][unit_amount]'], '2900');
+  assert.equal(p['currency_options[eur][tax_behavior]'], 'inclusive');
+  assert.equal(p['currency_options[usd][unit_amount]'], undefined);
+  const japan = price({ id: 'price_j', unit_amount: 12000, currency_options: { eur: { unit_amount: 10800, tax_behavior: 'inclusive' } } });
+  assert.equal(twinCreateParams(japan)['currency_options[eur][unit_amount]'], '10800');
+
+  const twin = price({
+    id: 'price_ft',
+    unit_amount: 2900,
+    tax_behavior: 'inclusive',
+    metadata: { twin_of: 'price_f' },
+    currency_options: { usd: { unit_amount: 2900, tax_behavior: 'inclusive' }, eur: { unit_amount: 2900, tax_behavior: 'inclusive' } },
+  });
+  assert.equal(isTwinOf(twin, founder), true);
+  // A twin whose EUR option is missing, different or exclusive is not usable.
+  assert.equal(isTwinOf({ ...twin, currency_options: { usd: twin.currency_options.usd } }, founder), false);
+  assert.equal(isTwinOf({ ...twin, currency_options: { ...twin.currency_options, eur: { unit_amount: 2500, tax_behavior: 'inclusive' } } }, founder), false);
+  assert.equal(isTwinOf({ ...twin, currency_options: { ...twin.currency_options, eur: { unit_amount: 2900, tax_behavior: 'exclusive' } } }, founder), false);
 });
 
 test('country: card first, then billing, then customer address, then tax location', () => {
@@ -168,7 +206,8 @@ test('the key mode must match --live', () => {
 });
 
 test('arguments: dry run unless --apply; unknown flags refused', () => {
-  assert.deepEqual(parseArgs([]), { apply: false, live: false, prices: null, twins: null, out: null, help: false });
+  assert.deepEqual(parseArgs([]), { apply: false, live: false, all: false, prices: null, twins: null, out: null, help: false });
+  assert.equal(parseArgs(['--all']).all, true);
   assert.equal(parseArgs(['--apply', '--live']).apply, true);
   assert.equal(parseArgs(['--prices', 'p.json']).prices, 'p.json');
   assert.throws(() => parseArgs(['--force']), /unknown argument/);

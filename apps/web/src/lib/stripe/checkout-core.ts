@@ -43,6 +43,10 @@ import {
   planCommitmentRank,
   getPlanByStripePriceId,
   retainedPriceGenerationId,
+  canonicalPriceId,
+  inclusivePriceId,
+  isInclusiveTwin,
+  subscriptionBillsInclusive,
   type PlanId,
   type BillingInterval,
 } from '@/lib/stripe/plans';
@@ -1318,8 +1322,15 @@ async function checkoutFor(
       // $144, not to the $182.40 Pro now sells. Null for everyone else, who
       // move to the sold price as before (the founder price above included).
       // See retainedPriceGenerationId.
-      const swapPriceId =
-        retainedPriceGenerationId(currentItem.price.id, planId, interval) ?? targetPriceId;
+      //
+      // A subscription that bills tax-inclusive (Stripe Tax on, or already on
+      // a twin) moves to the inclusive twin of that price, so the switch keeps
+      // VAT inside the amount instead of adding it on top (MCPE-28).
+      const billsInclusive = subscriptionBillsInclusive(subscription);
+      const swapPriceId = inclusivePriceId(
+        retainedPriceGenerationId(currentItem.price.id, planId, interval) ?? targetPriceId,
+        billsInclusive,
+      );
 
       if (currentItem.price.id === swapPriceId || samePlanAndInterval) {
         // THE no-op, and the only one left since `already_on_plan` was removed
@@ -1373,6 +1384,7 @@ async function checkoutFor(
           interval,
           extra: extraMailboxes,
           addonItem: readMailboxAddonState(subscription).addonItem,
+          inclusive: billsInclusive,
         });
       } catch {
         await recordPlanChange({
@@ -1406,7 +1418,7 @@ async function checkoutFor(
       // Only on the price the offer was checked against: the offer reader
       // vetted the SOLD yearly price, so a retained-generation swap (Pro price
       // change, see retainedPriceGenerationId) never carries the coupon.
-      if (fromCurrentMonthly && interval === 'year' && swapPriceId === priceId) {
+      if (fromCurrentMonthly && interval === 'year' && canonicalPriceId(swapPriceId) === priceId) {
         offer = await liveOfferFor(planId, interval);
         if (offer) {
           const customerId =
@@ -1791,7 +1803,23 @@ async function checkoutFor(
   const country = sanitizedCountry(input.country);
   const switchEnv = await effectiveStripeEnv();
   const forceUsd = forceUsdEnabled(switchEnv);
-  const taxOn = !forceUsd && automaticTaxEnabled(switchEnv);
+  // Stripe Tax never changes what the buyer pays (MCPE-28): with tax on,
+  // every line moves to its tax-inclusive twin, so the VAT comes out of the
+  // shown amount. A line with no twin known here (STRIPE_PRICE_TWINS unset or
+  // missing a price) would get VAT added on top, so then the whole session
+  // goes without Stripe Tax, as before the switch, and says so in the log.
+  let taxOn = !forceUsd && automaticTaxEnabled(switchEnv);
+  if (taxOn) {
+    const twinned = lineItems.map((li) =>
+      typeof li.price === 'string' ? { ...li, price: inclusivePriceId(li.price, true) } : li,
+    );
+    if (twinned.every((li) => typeof li.price === 'string' && isInclusiveTwin(li.price))) {
+      lineItems.splice(0, lineItems.length, ...twinned);
+    } else {
+      console.error('[checkout] STRIPE_AUTOMATIC_TAX is on but a line has no inclusive twin; session sent without Stripe Tax');
+      taxOn = false;
+    }
+  }
   const currency = checkoutCurrencyFor(country, switchEnv);
   const paymentMethodConfiguration = paymentMethodConfigurationId(switchEnv);
   // The confirmation panel (components/dashboard/App.jsx) reads
