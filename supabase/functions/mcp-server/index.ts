@@ -844,6 +844,7 @@ import { jsonBody, longStringChars, STREAM_THRESHOLD_CHARS } from "./json-stream
 import {
   byteBudgetBusyText,
   holdRequestTickets,
+  recordStage,
   sampleMemoryNow,
   openCallByteTicket,
   releaseAtRequestEnd,
@@ -14383,7 +14384,9 @@ function bytesToBase64(bytes: Uint8Array): string {
   // One typed-array pass (fast-base64.ts). The chunked btoa it replaces cost
   // about 660 ms of the worker's ~2 s CPU budget on a 25 MB file, which is
   // what killed 25 MB downloads with "CPU Time exceeded" (MCPE-34).
+  const started = performance.now();
   const out = encodeBase64(bytes);
+  recordStage("encode", started);
   sampleMemoryNow();
   return out;
 }
@@ -14646,9 +14649,11 @@ async function readImapMessage(
     if (!msg) throw new Error("message_not_found");
 
     // One decode path for MCP and client-api: `msg.raw` is exact octets.
+    const parseStarted = performance.now();
     const parsed = joinInlineParts
       ? parseEmailJoined(msg.raw, htmlPartToBodyText)
       : parseEmail(msg.raw);
+    recordStage("parse", parseStarted);
     const h = parsed.headers;
 
     const subject = decodeEncodedWords(getHeader(h, "subject") ?? "(no subject)");

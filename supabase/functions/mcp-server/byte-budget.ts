@@ -141,6 +141,8 @@ export class ByteTicket {
   released = false;
   /** Highest isolate memory seen while this ticket held bytes (sampler). */
   memPeakBytes = 0;
+  /** Milliseconds per heavy stage (wall time; for the synchronous ones, CPU). */
+  stages: Record<string, number> = {};
   /** For the log line only: which tools/call this is. */
   label: { dispatch: string; callSeq: number } | null = null;
   waiting = false;
@@ -466,7 +468,18 @@ export function byteTicketLogFields(ticket: ByteTicket | undefined): Record<stri
     byte_waits: ticket.waits,
     ...(ticket.timedOut ? { byte_busy: true } : {}),
     ...(ticket.memPeakBytes > 0 ? { mem_peak_mb: Math.round(ticket.memPeakBytes / MB) } : {}),
+    ...Object.fromEntries(Object.entries(ticket.stages).map(([k, v]) => [`ms_${k}`, Math.round(v)])),
   };
+}
+
+/**
+ * Charge `ms` to the current call's `name` stage, for the released log line.
+ * A no-op outside a call. Durations only, never data.
+ */
+export function recordStage(name: string, startedAt: number): void {
+  const ticket = ticketStore.getStore();
+  if (!ticket) return;
+  ticket.stages[name] = (ticket.stages[name] ?? 0) + (performance.now() - startedAt);
 }
 
 /** Which use a dispatch puts its bytes to, for the peak estimate. */
@@ -541,10 +554,12 @@ export function holdRequestTickets(): (() => void) | null {
   if (!scope) return null;
   scope.held = true;
   let done = false;
+  const started = performance.now();
   return () => {
     if (done) return;
     done = true;
     scope.held = false;
+    for (const t of scope.tickets) t.stages["stream"] = performance.now() - started;
     sampleMemoryNow();
     if (scope.closed) releaseScope(scope);
   };

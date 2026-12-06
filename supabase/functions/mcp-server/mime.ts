@@ -15,6 +15,7 @@
  */
 
 import { decodeBase64Lenient } from "./fast-base64.ts";
+import { recordStage } from "./byte-budget.ts";
 
 export interface MimeAttachment {
   filename: string;
@@ -797,7 +798,9 @@ function decodeContent(body: string, cte: string): Uint8Array {
     // One pass over the body for the ordinary case (MCPE-34: the regex clean,
     // atob and copy loop below cost a 25 MB attachment its CPU budget). Odd
     // bodies return null and take the lenient path below, unchanged.
+    const started = performance.now();
     const fast = decodeBase64Lenient(body);
+    recordStage("decode", started);
     if (fast) return fast;
     const clean = body.replace(/[^A-Za-z0-9+/=]/g, "");
     // Trim to a whole quantum. A complete part is always a multiple of four
