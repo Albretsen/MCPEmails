@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-06',
+    kind: 'added',
+    title: 'Save attachments to Google Drive or OneDrive',
+    body:
+      "Your AI app can now save an attachment, or a whole email as a .eml file, straight into your Google Drive or OneDrive and get back a link. Connect a drive once under Settings; the file is copied by MCPEmails and never passes through the chat.",
+  },
+  {
     date: '2026-12-04',
     kind: 'added',
     title: 'Automations can forward to addresses you trust without waiting',
