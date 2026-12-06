@@ -97,10 +97,11 @@ Copy‑paste instructions per client, including where each one keeps its config 
 
 ## Tools
 
-21 tools you call directly. Most are resource-oriented and take an `action` argument that selects the specific operation (and, for actions that need different privileges, the required scope):
+22 tools you call directly. Most are resource-oriented and take an `action` argument that selects the specific operation (and, for actions that need different privileges, the required scope):
 
 - `inbox_list` - Lists the inboxes the key can reach, with each one's provider capabilities.
 - `email_read` - Lists, reads and searches messages, in batches, plus attachments, extracted attachment text and the original `.eml`.
+- `email_save_to_cloud` - Saves one attachment, or the whole message as a `.eml`, into your own Google Drive or OneDrive, server side, and returns the file's link. Connect the drive once in the dashboard.
 - `email_organize` - Moves, copies, flags and archives messages you name by id, singly or in batches.
 - `email_search_and_move` - Moves every message matching a search into a folder. Its own tool, and the destructive one, because a wrong filter relocates a whole inbox.
 - `email_delete` - Trashes or permanently deletes messages, singly, in batches, or by search.
@@ -125,6 +126,7 @@ Copy‑paste instructions per client, including where each one keeps its config 
 | --- | --- | --- |
 | `inbox_list` | *(single action)* | `read:email` |
 | `email_read` | `list`, `read`, `read_batch`, `search`, `attachment`, `extract`, `original` | `read:email` (`search` also accepts `search:email`) |
+| `email_save_to_cloud` | *(single action)* | `manage:folders` |
 | `email_organize` | `move`, `move_batch`, `copy`, `copy_batch`, `flag`, `archive` | `manage:folders` |
 | `email_search_and_move` | *(single action)* | `manage:folders` |
 | `email_delete` | `delete`, `delete_batch`, `search_and_delete` | `delete:email` |

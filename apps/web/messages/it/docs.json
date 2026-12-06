@@ -168,6 +168,21 @@
         "include_folders": "Limita una ricerca alle cartelle con questi nomi (azione 'search'). Su IMAP generico, se lo ometti la ricerca riguarda solo INBOX; indica le cartelle di archivio o della posta inviata per ampliarla. Gmail e Outlook cercano in tutte le cartelle tranne il Cestino (Posta eliminata su Outlook; Gmail salta anche Spam); indicalo per includerlo."
       }
     },
+    "email_save_to_cloud": {
+      "title": "Salva su Google Drive o OneDrive",
+      "desc": "Salva un allegato, o l'intera email come file .eml, nel tuo Google Drive o OneDrive. MCPEmails copia il file sui propri server, quindi il file non passa mai dalla chat, e restituisce link, id, dimensione e SHA-256 del file salvato. Collega Drive o OneDrive una volta in Impostazioni, nella dashboard.",
+      "params": {
+        "inbox_id": "UUID della casella su cui operare. Facoltativo: risolto automaticamente quando la chiave ha esattamente una casella; altrimenti passa questo parametro oppure inbox. Chiama inbox_list per ottenere gli ID delle caselle disponibili.",
+        "inbox": "Indirizzo email della casella da usare, come alternativa più comoda a inbox_id. Facoltativo; ignorato se è presente inbox_id.",
+        "message_id": "ID del messaggio del provider, ottenuto da una precedente chiamata a email_read (list, read o search).",
+        "attachment_index": "Indice (da 0) dell'allegato da salvare, nell'ordine dell'elenco allegati di email_read. Ha la precedenza su filename. Omettili entrambi quando il messaggio ha esattamente un allegato.",
+        "filename": "Nome dell'allegato da salvare, corrispondenza esatta senza distinzione tra maiuscole e minuscole. Ignorato se è indicato attachment_index.",
+        "whole_message": "true salva il messaggio completo come file .eml invece di un allegato.",
+        "destination": "google_drive o onedrive. Facoltativo quando ne è collegato solo uno.",
+        "folder": "Percorso di cartella facoltativo nel drive, ad esempio Fatture/2026. Le cartelle mancanti vengono create. Se omesso: il livello principale del drive.",
+        "save_as": "Nome file facoltativo con cui salvare. Se omesso: il nome dell'allegato, o l'oggetto per un .eml."
+      }
+    },
     "email_organize": {
       "title": "Organizza email",
       "desc": "Sposta, copia, contrassegna o archivia i messaggi che indichi tramite message_id. Imposta action: 'move'/'move_batch' (sposta in un destination_folder_id), 'copy'/'copy_batch' (duplica in un destination_folder_id lasciando l'originale al suo posto; disponibile dove inbox_list riporta capabilities.copy true: tutte le caselle IMAP, compreso un indirizzo Gmail collegato via IMAP, e Outlook), 'flag' (imposta letto/non letto/contrassegnato tramite flag_action sui message_ids) oppure 'archive' (toglie un messaggio dalla Posta in arrivo). Prima recupera gli ID con email_read. Ogni azione tocca solo gli ID che passi e si annulla con un'altra chiamata: uno spostamento con lo spostamento inverso, archive con uno spostamento nella Posta in arrivo, flag con il flag opposto, mentre una copia lascia l'originale dov'era. Su Gmail, move aggiunge l'etichetta di destinazione e rimuove INBOX; le altre etichette restano, spostare un messaggio fuori da Cestino o Spam rimuove anche TRASH/SPAM, quindi è un vero ripristino, e il connettore Gmail API (provider 'gmail') non ha una copia nativa; una casella Gmail collegata via IMAP copia come qualsiasi altra casella IMAP. Per spostare tutto ciò che corrisponde a una ricerca invece di un elenco di ID, usa email_search_and_move: è uno strumento a sé perché lì un solo filtro sbagliato sposta un'intera casella. Ogni azione richiede manage:folders. L'eliminazione dei messaggi sta in uno strumento dedicato, email_delete.",

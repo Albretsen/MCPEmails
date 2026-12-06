@@ -38,6 +38,8 @@ export const READ_LEVEL_OPERATIONS: ReadonlySet<string> = new Set([
   "email_attachment",
   "email_extract",
   "email_original",
+  // Reads one message and writes only into the caller's own Drive/OneDrive.
+  "email_save_to_cloud",
   "folder_list",
   "contact_search",
   "signature_get",
