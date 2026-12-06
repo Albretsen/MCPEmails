@@ -122,12 +122,12 @@
       "id": "email-attachments",
       "title": "Send, read and save attachments",
       "summary": "Attach up to 20 files (10 MB in total), read a file's text, or download files up to 25 MB.",
-      "keywords": "attachment attach file pdf csv download extract read size limit 10 MB 25 MB eml original",
+      "keywords": "attachment attach file pdf csv download extract read size limit 10 MB 25 MB eml original word docx excel xlsx powerpoint pptx zip image",
       "steps": [
         "Ask your assistant to attach a file to an email or draft.",
         "Name a file already in your mailbox to send it on without uploading it again.",
-        "Ask it to read a file's text: plain text, CSV, HTML, JSON or text-layer PDFs.",
-        "Scanned images and scanned PDFs are not read.",
+        "Ask it to read a file's text: PDF, Word, Excel, PowerPoint, OpenDocument, RTF, EPUB, attached emails, calendar invites, contacts, ZIP archives or any plain-text file.",
+        "Images and scanned PDFs come back as pictures your assistant can look at. Old .xls and .ppt files are not read.",
         "Ask for an email's original to get the whole message as an .eml file."
       ],
       "links": []

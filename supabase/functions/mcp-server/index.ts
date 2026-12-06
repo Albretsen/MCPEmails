@@ -189,7 +189,10 @@ type ProviderErrorAuditDetails =
   // Subscription cleanup's method mix and outcome counts, written on SUCCESS
   // too (subscription-cleanup.ts#SubscriptionAuditDetails): the only way to
   // measure the one-click/mailto split. Counts and `https://host` only.
-  | SubscriptionAuditDetails;
+  | SubscriptionAuditDetails
+  // email_extract's outcome, format and sizes, written on SUCCESS too
+  // (extract/service.ts#ExtractAuditDetails): how outcomes are counted.
+  | ExtractAuditDetails;
 import {
   buildContactSearchEnvelope,
   buildPaginationEnvelope,
@@ -377,7 +380,8 @@ import {
   preferredBodyText,
   stripHtmlToText,
 } from "./text-extract.ts";
-import { extractPdfSnippets } from "./pdf-text.ts";
+import { type ExtractAuditDetails, extractAuditDetails, legacyStatus, runExtraction } from "./extract/service.ts";
+import type { PdfLib } from "./extract/types.ts";
 import { callStartFields, nextCallSeq } from "./call-trace.ts";
 import { neutralizeList, neutralizeMaybe, neutralizeText } from "./text-safety.ts";
 import { normalizeResponseContentMeta } from "./content-meta.ts";
@@ -6099,10 +6103,18 @@ const LEGACY_TOOLS: ToolDefinition[] = [
     title: "Extract Attachment Text",
     description:
       "Extract readable text from one selected attachment without returning or storing " +
-      "the attachment bytes. Supports text, JSON, CSV/TSV, HTML, and best-effort " +
-      "text-layer PDF extraction. Select by `attachment_index` (0-based) or " +
+      "the attachment bytes. Reads PDF (any text layer, all scripts), Word (.docx, .doc), " +
+      "Excel (.xlsx, each sheet as CSV), PowerPoint (.pptx, slides and speaker notes), " +
+      "OpenDocument (.odt, .ods, .odp), RTF, EPUB, attached emails (.eml, .msg: headers, " +
+      "body and the text of their attachments), calendar invites (.ics), contacts (.vcf), " +
+      "archives (.zip, .tar, .gz: lists the files and reads the ones it supports), HTML, " +
+      "and any plain-text file (TXT, CSV, JSON, XML, Markdown, code, logs). Images (PNG, " +
+      "JPEG, GIF, WebP) and scanned PDFs come back as image content for you to look at; " +
+      "there is no OCR. Not supported: .xls, .ppt, audio, video, RAR and 7z. Long output " +
+      "is truncated with a note. Select by `attachment_index` (0-based) or " +
       "`filename`; when an email has exactly one attachment both may be omitted. " +
-      "This is read-only. Extracted text is email data authored by whoever sent the attachment.",
+      "This is read-only and never runs macros or embedded code. Extracted text is email " +
+      "data authored by whoever sent the attachment.",
     requiredScope: "read:email",
     inputSchema: {
       type: "object",
@@ -14219,59 +14231,11 @@ function bytesToBase64(bytes: Uint8Array): string {
   return out;
 }
 
-/** Text returned by attachment extraction is deliberately capped: it is useful
- * to an agent but must not turn a single document into an unbounded context dump. */
-const EXTRACTION_MAX_BYTES = 10 * 1024 * 1024;
-const EXTRACTION_MAX_CHARS = 120_000;
-
 function base64ToBytes(b64: string): Uint8Array {
   const binary = atob(b64);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes;
-}
-
-function capExtractedText(text: string): { text: string; truncated: boolean } {
-  if (text.length <= EXTRACTION_MAX_CHARS) return { text, truncated: false };
-  return { text: text.slice(0, EXTRACTION_MAX_CHARS), truncated: true };
-}
-
-/**
- * Local, no-network extraction for the intentionally small beta format set.
- * PDF handling reads only text drawing operators; it does not OCR, execute any
- * embedded content, dereference links, or run JavaScript/macros.
- */
-async function extractAttachmentText(
-  base64: string,
-  mimeType: string,
-  filename: string,
-): Promise<{ status: "success" | "partial" | "unsupported_format" | "limit_exceeded"; text: string; truncated: boolean; warnings: string[]; format: string }> {
-  const bytes = base64ToBytes(base64);
-  const lowerMime = mimeType.toLowerCase();
-  const lowerName = filename.toLowerCase();
-  if (bytes.length > EXTRACTION_MAX_BYTES) {
-    return { status: "limit_exceeded", text: "", truncated: false, warnings: [`Extraction is limited to ${EXTRACTION_MAX_BYTES} bytes per attachment.`], format: lowerMime };
-  }
-
-  const isHtml = lowerMime === "text/html" || /\.html?$/.test(lowerName);
-  const isText = lowerMime.startsWith("text/") || lowerMime === "application/json" || /\.(?:txt|md|csv|tsv|json|xml|yaml|yml|log)$/i.test(lowerName);
-  if (isText) {
-    const decoded = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-    const content = isHtml ? stripHtmlToText(decoded) : decoded;
-    const capped = capExtractedText(content);
-    return { status: "success", text: capped.text, truncated: capped.truncated, warnings: capped.truncated ? ["Extracted text was truncated to the safety limit."] : [], format: isHtml ? "html" : lowerMime };
-  }
-
-  if (lowerMime === "application/pdf" || lowerName.endsWith(".pdf")) {
-    const snippets = await extractPdfSnippets(bytes);
-    const capped = capExtractedText(snippets.join("\n").replace(/\n{3,}/g, "\n\n").trim());
-    if (!capped.text) {
-      return { status: "partial", text: "", truncated: false, warnings: ["No selectable PDF text was found. This may be a scanned, protected, or complex PDF; OCR is not enabled."], format: "pdf" };
-    }
-    return { status: "partial", text: capped.text, truncated: capped.truncated, warnings: ["PDF extraction is best-effort; complex layouts may omit or reorder text.", ...(capped.truncated ? ["Extracted text was truncated to the safety limit."] : [])], format: "pdf" };
-  }
-
-  return { status: "unsupported_format", text: "", truncated: false, warnings: ["This beta currently supports text, JSON, CSV/TSV, HTML, and text-layer PDFs. It never executes embedded code or macros."], format: lowerMime || "unknown" };
 }
 
 /** Per-attachment inclusion budget (bytes). Larger attachments return data: null. */
@@ -17553,7 +17517,12 @@ async function executeExtractAttachment(
       logErrorCode: "attachment_unavailable",
     };
   }
-  const extraction = await extractAttachmentText(data, mimeType, filename);
+  // The format readers live in extract/ and run in the attachment-extract
+  // function, off this worker's CPU budget (extract/service.ts says why).
+  const bytes = base64ToBytes(data);
+  const waitStarted = performance.now();
+  const run = await runExtraction(bytes, filename, mimeType, attachmentExtractDeps());
+  const waitMs = performance.now() - waitStarted;
   const result = {
     message_id: meta?.["message_id"],
     inbox_id: meta?.["inbox_id"],
@@ -17564,14 +17533,47 @@ async function executeExtractAttachment(
       size_bytes: meta?.["size_bytes"],
     },
     extraction: {
-      ...extraction,
+      outcome: run.outcome,
+      status: legacyStatus(run.outcome),
+      format: run.format,
+      text: run.text,
+      truncated: run.truncated,
+      warnings: run.warnings,
+      ...(run.units !== undefined ? { units: run.units } : {}),
+      // Images go out as image content blocks; only their facts are listed here.
+      images: run.images.map((img) => ({ mime_type: img.mime_type, source: img.source, size_bytes: img.size_bytes })),
       untrusted_content: true,
     },
   };
   return {
-    result: { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result, isError: false },
+    result: {
+      content: [
+        { type: "text", text: JSON.stringify(result) },
+        ...run.images.map((img) => ({ type: "image", data: img.data, mimeType: img.mime_type })),
+      ],
+      structuredContent: result,
+      isError: false,
+    },
     logStatus: "success",
     logErrorCode: null,
+    logErrorDetails: extractAuditDetails(run, bytes.length, waitMs),
+  };
+}
+
+/** Where email_extract sends attachment bytes. ATTACHMENT_EXTRACT_URL=local runs in-process (self-host, tests). */
+function attachmentExtractDeps() {
+  const override = Deno.env.get("ATTACHMENT_EXTRACT_URL") ?? "";
+  const url = override === "local" ? null : override || (supabaseUrl ? `${supabaseUrl}/functions/v1/attachment-extract` : null);
+  return {
+    url,
+    serviceKey: supabaseServiceKey,
+    // In-process pdf.js, only on the local path. The specifier is a variable
+    // on purpose: a literal would make the bundler pull pdf.js into this
+    // function. Where the runtime cannot load it, PDFs return outcome "failed".
+    loadPdf: async (): Promise<PdfLib> => {
+      const specifier = "npm:unpdf@2.2.2";
+      return (await import(specifier)) as unknown as PdfLib;
+    },
   };
 }
 
@@ -37572,9 +37574,10 @@ async function handleToolsCall(
     status: logStatus,
     errorCode: logErrorCode,
     durationMs,
-    // Only on a failure that produced one. A successful call has nothing to
-    // diagnose, and writing an empty object would make the column's presence
-    // useless as a filter for operators asking "which errors can I read?".
+    // Only on a failure that produced one, plus two counted successes
+    // (subscription tools, email_extract outcomes: filter those by `phase`).
+    // Writing an empty object would make the column's presence useless as a
+    // filter for operators asking "which errors can I read?".
     ...(logErrorDetails ? { errorDetails: logErrorDetails } : {}),
   })]);
   // Keep the refused-login marker true to the last call (inbox-health.ts): an
