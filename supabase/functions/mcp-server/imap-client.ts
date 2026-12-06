@@ -419,6 +419,50 @@ const COMMAND_TIMEOUT_MS = 15_000;
 export const IMAP_TCP_CONNECT_TIMEOUT_MS = 10_000;
 
 /**
+ * Direct dials made for one connect while the host answers with a TCP reset
+ * ("connection refused"). On 2026-12-06 imap.free.fr's load balancer reset
+ * most connections at random, from every network, while some got through: a
+ * few quick redials turned most failed reads into successes. A refusal costs
+ * one round trip, so the whole run stays well inside the connect timeout.
+ */
+export const IMAP_REFUSED_DIAL_ATTEMPTS = 10;
+/** Pause between refused dials, so a burst does not land in one instant. */
+export const IMAP_REFUSED_DIAL_GAP_MS = 75;
+
+/** True for a TCP reset at connect: nothing reached the mail server. */
+export function isConnectionRefused(err: unknown): boolean {
+  if (err instanceof Deno.errors.ConnectionRefused) return true;
+  return err instanceof Error && /connection refused|os error 111|econnrefused/i.test(err.message);
+}
+
+/**
+ * Runs `dial` again while it fails with a connection refusal, up to `attempts`
+ * times in all. Any other error, or the last refusal, is thrown as is.
+ */
+export async function dialRetryingRefusals<T>(
+  dial: () => Promise<T>,
+  opts: {
+    attempts?: number;
+    gapMs?: number;
+    sleep?: (ms: number) => Promise<void>;
+    onRefused?: (attempt: number) => void;
+  } = {},
+): Promise<T> {
+  const attempts = Math.max(1, opts.attempts ?? IMAP_REFUSED_DIAL_ATTEMPTS);
+  const gapMs = opts.gapMs ?? IMAP_REFUSED_DIAL_GAP_MS;
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await dial();
+    } catch (err) {
+      if (attempt >= attempts || !isConnectionRefused(err)) throw err;
+      opts.onRefused?.(attempt);
+      await sleep(gapMs);
+    }
+  }
+}
+
+/**
  * How many STATUS commands go out in one write when a folder listing asks for
  * its counts (see {@link ImapClient.mailboxStatusPipelined}).
  *
@@ -1076,7 +1120,14 @@ export class ImapClient {
    * the same way all along (SMTP_TIMEOUT_MS in smtp-client.ts).
    */
   private static async dialDirect(cfg: ImapConnectConfig): Promise<Deno.TcpConn> {
-    const dial = connectGuardedTcp({ host: cfg.host, port: cfg.port, protocol: "imap" });
+    let refused = 0;
+    const dial = dialRetryingRefusals(
+      () => connectGuardedTcp({ host: cfg.host, port: cfg.port, protocol: "imap" }),
+      { onRefused: () => refused++ },
+    ).then((conn) => {
+      if (refused > 0) console.log("[mcp-server] imap: connected after refused dials", { host: cfg.host, refused });
+      return conn;
+    });
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(
