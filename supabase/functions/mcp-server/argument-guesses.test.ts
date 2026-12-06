@@ -271,7 +271,7 @@ Deno.test("email_attachment says how an attachment is chosen and whose id messag
   );
   assertStringIncludes(
     text,
-    "arguments.attachment_id is not an argument of email_attachment; an attachment is chosen by attachment_index or filename, as reading its message lists them.",
+    "arguments.attachment_id is not an argument of email_attachment; an attachment is chosen by attachment_index or filename, as reading its message lists them, or an inline image by content_id.",
   );
 });
 
