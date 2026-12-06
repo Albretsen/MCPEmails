@@ -168,6 +168,21 @@
         "include_folders": "Begrens et søk til disse mappenavnene (action 'search'). På generisk IMAP søkes det kun i INBOX når feltet utelates; oppgi arkiv- eller sendt-mappene for å utvide søket. Gmail og Outlook søker i alle mapper unntatt papirkurven (Slettede elementer på Outlook; Gmail hopper også over søppelpost); oppgi den for å ta den med."
       }
     },
+    "email_save_to_cloud": {
+      "title": "Lagre i Google Drive eller OneDrive",
+      "desc": "Lagre ett vedlegg, eller hele e-posten som en .eml-fil, i din egen Google Drive eller OneDrive. MCPEmails kopierer filen på sine servere, så filen går aldri via chatten, og returnerer lenke, id, størrelse og SHA-256 for den lagrede filen. Koble til Drive eller OneDrive én gang under Innstillinger i dashbordet.",
+      "params": {
+        "inbox_id": "UUID for innboksen som skal ryddes. Valgfritt, løses automatisk når nøkkelen har nøyaktig én innboks; ellers oppgi denne eller inbox. Kall inbox_list for å hente tilgjengelige inbox-ID-er.",
+        "inbox": "E-postadressen til innboksen som skal brukes, som et vennlig alternativ til inbox_id. Valgfritt; ignoreres hvis inbox_id er oppgitt.",
+        "message_id": "Leverandørens meldings-ID for e-posten, fra et tidligere email_read-kall (list, read eller search).",
+        "attachment_index": "0-basert indeks for vedlegget som skal lagres, i samme rekkefølge som vedleggslisten fra email_read. Går foran filename. Utelat begge når meldingen har nøyaktig ett vedlegg.",
+        "filename": "Navnet på vedlegget som skal lagres, eksakt treff uten hensyn til store og små bokstaver. Ignoreres hvis attachment_index er gitt.",
+        "whole_message": "true lagrer hele meldingen som en .eml-fil i stedet for ett vedlegg.",
+        "destination": "google_drive eller onedrive. Valgfri når bare én av dem er tilkoblet.",
+        "folder": "Valgfri mappesti i disken, for eksempel Fakturaer/2026. Mapper som mangler, opprettes. Utelatt: øverste nivå i disken.",
+        "save_as": "Valgfritt filnavn å lagre under. Utelatt: vedleggets eget navn, eller emnet for en .eml."
+      }
+    },
     "email_organize": {
       "title": "Organiser e-post",
       "desc": "Flytt, kopier, flagg eller arkiver meldinger du oppgir med message_id. Sett action: 'move'/'move_batch' (til en destination_folder_id), 'copy'/'copy_batch' (kopier til en destination_folder_id og la originalen bli liggende; tilgjengelig overalt der inbox_list melder capabilities.copy true: alle IMAP-innbokser, også en Gmail-adresse som er koblet til over IMAP, og Outlook), 'flag' (sett lest/ulest/flagget via flag_action på message_ids), eller 'archive' (flytt én melding ut av innboksen). Hent ID-ene fra email_read først. Hver handling rører bare ID-ene du sender inn, og angres av et nytt kall: en flytting av en flytting tilbake, archive av en flytting inn i innboksen, flag av det motsatte flagget, og en kopi lar originalen ligge. På Gmail legger flytting til måletiketten og fjerner INBOX; andre etiketter blir liggende, og en melding som flyttes ut av Trash eller Spam mister også TRASH/SPAM, så det er en ekte gjenoppretting. Gmail API-koblingen (provider 'gmail') har ingen innebygd kopiering, men en Gmail-postkasse som er koblet til over IMAP, kopierer som enhver annen IMAP-innboks. Vil du flytte alt som matcher et søk i stedet for en liste med ID-er, bruk email_search_and_move: det er et eget verktøy fordi ett feil filter der flytter en hel innboks. Hver handling trenger manage:folders. Sletting av meldinger har sitt eget email_delete-verktøy.",

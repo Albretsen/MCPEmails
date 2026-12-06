@@ -232,6 +232,23 @@ settings — see its block, which is the one place in this file a
 - **destructiveHint:** It copies the message out. The stored message is not altered or removed.
 - **openWorldHint:** The message comes from the connected mailbox and goes only to the caller.
 
+## email_save_to_cloud (readOnly: false, destructive: false, openWorld: true)
+
+**Submitted text.**
+
+- **readOnlyHint:** It creates a new file in the user's own Google Drive or OneDrive: one attachment, or the whole message as a .eml.
+- **destructiveHint:** It only adds a file. Nothing in the mailbox or the drive is changed or removed, and a name already taken gets a new one instead of being overwritten.
+- **openWorldHint:** The file is written to the user's Google Drive or OneDrive, a service outside the connected mailbox.
+
+**Reasoning.**
+
+- **destructive false:** a purely additive write, the case OpenAI reserves
+  false for. Graph uploads use conflictBehavior=rename; Drive keeps duplicate
+  names side by side.
+- **idempotent false:** each call makes another copy.
+- **scope manage:folders:** it is a write, so the first consent (read:email)
+  must not reach it. Filing a message somewhere is the nearest existing grant.
+
 ## email_move (readOnly: false, destructive: true, openWorld: false)
 
 **Submitted text.**

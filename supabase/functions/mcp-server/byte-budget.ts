@@ -470,6 +470,7 @@ export function byteUseFor(dispatchName: string): ByteUse {
   switch (dispatchName) {
     case "email_attachment":
     case "email_extract":
+    case "email_save_to_cloud":
       return "download";
     case "email_original":
       return "original";

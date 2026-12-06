@@ -70,7 +70,7 @@
     "items": {
       "0": {
         "tag": "Escopo",
-        "h": "Vinte e uma ferramentas focadas. O essencial, coberto.",
+        "h": "Vinte e duas ferramentas focadas. O essencial, coberto.",
         "p": "As ferramentas cobrem o trabalho do dia a dia: <code>inbox_list</code>, <code>email_read</code> (listar, ler, pesquisar) e <code>email_compose</code> (enviar, responder), além de ferramentas específicas para organizar, excluir, pastas, rascunhos, agendamento, contatos, assinaturas e automações sem supervisão. Cole a URL do endpoint MCP no claude.ai, no Claude Desktop, no Cursor ou em qualquer agente compatível com MCP."
       },
       "1": {
@@ -290,7 +290,7 @@
       },
       {
         "q": "O que a IA consegue fazer de fato com a minha caixa de entrada?",
-        "a": "Ler e pesquisar e-mails, enviar, responder e encaminhar mensagens de verdade, agendar envios para depois e organizar sua caixa de entrada: mover, copiar, sinalizar, arquivar e excluir. Vinte e uma ferramentas baseadas em ações, para que o agente termine o trabalho dentro da sua caixa de entrada em vez de só rascunhar."
+        "a": "Ler e pesquisar e-mails, enviar, responder e encaminhar mensagens de verdade, agendar envios para depois e organizar sua caixa de entrada: mover, copiar, sinalizar, arquivar e excluir. Vinte e duas ferramentas baseadas em ações, para que o agente termine o trabalho dentro da sua caixa de entrada em vez de só rascunhar."
       },
       {
         "q": "Como conecto uma caixa de entrada?",

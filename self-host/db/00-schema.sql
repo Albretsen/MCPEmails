@@ -2889,6 +2889,30 @@ CREATE TABLE IF NOT EXISTS public.attachment_usage_events (
 );
 
 -- ============================================================
+-- Google Drive / OneDrive grants for email_save_to_cloud
+-- (20261206213000_cloud_storage_connections). The self-host stack has no
+-- connect flow for them, so the table stays empty and the tool answers
+-- "not connected"; it exists so the lookup stays valid.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS public.cloud_storage_connections (
+  id                     uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  workspace_id           uuid NOT NULL REFERENCES public.workspaces(id) ON DELETE CASCADE,
+  user_id                uuid NOT NULL,
+  provider               text NOT NULL CHECK (provider IN ('google_drive', 'onedrive')),
+  account_email          text,
+  oauth_access_token     text NOT NULL,
+  oauth_refresh_token    text NOT NULL,
+  oauth_token_expires_at timestamptz,
+  oauth_scope            text,
+  status                 text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'error')),
+  last_error             text,
+  last_used_at           timestamptz,
+  created_at             timestamptz NOT NULL DEFAULT now(),
+  updated_at             timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (workspace_id, user_id, provider)
+);
+
+-- ============================================================
 -- Seed: one operator user + one workspace (fixed UUIDs).
 -- Single-tenant self-host: every inbox and API key you provision
 -- belongs to this workspace. plan='pro' + grandfathered keeps the

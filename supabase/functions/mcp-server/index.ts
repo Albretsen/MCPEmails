@@ -57,7 +57,9 @@ import {
   downloadContentBlocks,
   downloadHostFor,
   exceedsInlineBudget,
+  type DownloadLink,
   type FileDelivery,
+  openAiInlineMaxBytes,
 } from "./download-content-blocks.ts";
 import {
   attachmentsSchemaWithFileInput,
@@ -72,7 +74,7 @@ import {
   serverDiscoverResult,
   speaksFilesRevision,
 } from "./files-extension.ts";
-import { DownloadTargetError, issueDownloadTarget, supabaseDownloadStore } from "./files-downloads.ts";
+import { DOWNLOAD_URL_TTL_S, DownloadTargetError, issueDownloadTarget, supabaseDownloadStore } from "./files-downloads.ts";
 import {
   batchBodyAllowance,
   BATCH_BODY_RESPONSE_CHARS,
@@ -209,6 +211,9 @@ type ProviderErrorAuditDetails =
   // too (subscription-cleanup.ts#SubscriptionAuditDetails): the only way to
   // measure the one-click/mailto split. Counts and `https://host` only.
   | SubscriptionAuditDetails
+  // email_extract's outcome, format and sizes, written on SUCCESS too
+  // (extract/service.ts#ExtractAuditDetails): how outcomes are counted.
+  | ExtractAuditDetails
   // Why an attach route refused (attachment-usage.ts, MCPE-36): a closed code.
   | AttachmentAuditDetails;
 import {
@@ -412,6 +417,8 @@ import {
   preferredBodyText,
   stripHtmlToText,
 } from "./text-extract.ts";
+import { type ExtractAuditDetails, extractAuditDetails, legacyStatus, runExtraction } from "./extract/service.ts";
+import type { PdfLib } from "./extract/types.ts";
 import { neutralizeList, neutralizeMaybe, neutralizeText } from "./text-safety.ts";
 import { normalizeResponseContentMeta } from "./content-meta.ts";
 import {
@@ -1014,6 +1021,18 @@ import {
   threadKey,
   wantsSendAnyway,
 } from "./reply-collision.ts";
+import {
+  buildCloudSaveTool,
+  CLOUD_CONNECTION_COLUMNS,
+  CLOUD_SAVE_OUTPUT_SCHEMA,
+  CLOUD_SAVE_TOOL_NAME,
+  type CloudConnectionRow,
+  emlFileName,
+  parseCloudSaveArgs,
+  rawSubjectOf,
+  runCloudSave,
+  SourceReadError,
+} from "./cloud-save.ts";
 
 // ---------------------------------------------------------------------------
 // Supabase service-role client
@@ -6211,11 +6230,13 @@ const LEGACY_TOOLS: ToolDefinition[] = [
     name: "email_extract",
     title: "Extract Attachment Text",
     description:
-      "Extract readable text from one selected attachment without returning or storing " +
-      "the attachment bytes. Supports text, JSON, CSV/TSV, HTML, and best-effort " +
-      "text-layer PDF extraction. Select by `attachment_index` (0-based) or " +
-      "`filename`; when an email has exactly one attachment both may be omitted. " +
-      "This is read-only. Extracted text is email data authored by whoever sent the attachment.",
+      "Extract readable text from one attachment without returning or storing its bytes. " +
+      "Reads PDF, Word (.docx, .doc), Excel (.xlsx, sheets as CSV), PowerPoint (.pptx, with notes), " +
+      "OpenDocument, RTF, EPUB, .eml/.msg (with their attachments), .ics, .vcf, .zip/.tar/.gz " +
+      "and any text file. Images and scanned PDFs come back as image content (no OCR). " +
+      "Not .xls/.ppt, audio or video. Long output is truncated. " +
+      "Select by `attachment_index` (0-based) or `filename`; with one attachment both may be omitted. " +
+      "Read-only; never runs macros. Extracted text is email data authored by whoever sent the attachment.",
     requiredScope: "read:email",
     inputSchema: {
       type: "object",
@@ -8270,6 +8291,10 @@ const LEGACY_TOOLS: ToolDefinition[] = [
       additionalProperties: false,
     },
   },
+
+  // MCPE-33: save an attachment or the .eml into the caller's Google Drive or
+  // OneDrive, server side. Definition and flow live in cloud-save.ts.
+  buildCloudSaveTool(INBOX_ID_PROPERTY, INBOX_PROPERTY),
 ];
 
 // ---------------------------------------------------------------------------
@@ -9101,6 +9126,7 @@ const TOOL_OUTPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
   email_flag: BULK_RESULT_SCHEMA,
   email_search_and_move: BULK_RESULT_SCHEMA,
   email_search_and_delete: BULK_RESULT_SCHEMA,
+  [CLOUD_SAVE_TOOL_NAME]: CLOUD_SAVE_OUTPUT_SCHEMA,
   email_send: SENT_MESSAGE_SCHEMA,
   email_reply: SENT_MESSAGE_SCHEMA,
   email_forward: FORWARD_RESULT_SCHEMA,
@@ -9521,6 +9547,11 @@ const TOOL_ANNOTATIONS: Record<
   draft_delete: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   // Creates a storage slot; touches no mailbox and reaches nobody.
   draft_upload_link: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  // MCPE-33. Creates a new file in the user's own Drive or OneDrive: a write,
+  // not destructive (nothing is overwritten, a taken name gets a suffix), not
+  // idempotent (each call makes another copy), and open-world because the
+  // file lands outside the mailbox.
+  email_save_to_cloud: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   // Soft delete, but destructive from the caller's point of view: the rule stops
   // existing as far as every other action is concerned.
   automation_delete: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
@@ -10733,6 +10764,8 @@ function buildConsolidatedTool(name: string, spec: ConsolidatedSpec): ToolDefini
 const TOOL_REGISTRY: ToolDefinition[] = [
   LEGACY_BY_NAME.get("inbox_list")!,
   buildConsolidatedTool("email_read", CONSOLIDATED_SPECS.email_read),
+  // A write beside the read tool it takes its message ids from (MCPE-33).
+  LEGACY_BY_NAME.get("email_save_to_cloud")!,
   buildConsolidatedTool("email_organize", CONSOLIDATED_SPECS.email_organize),
   // Listed after the tool it was lifted out of, because that is the order a
   // model should consider them in: name the ids you mean, and only reach for
@@ -14344,11 +14377,6 @@ function bytesToBase64(bytes: Uint8Array): string {
   return encodeBase64(bytes);
 }
 
-/** Text returned by attachment extraction is deliberately capped: it is useful
- * to an agent but must not turn a single document into an unbounded context dump. */
-const EXTRACTION_MAX_BYTES = EXTRACT_MAX_BYTES;
-const EXTRACTION_MAX_CHARS = 120_000;
-
 function base64ToBytes(b64: string): Uint8Array {
   const fast = decodeBase64Lenient(b64);
   if (fast) return fast;
@@ -14356,87 +14384,6 @@ function base64ToBytes(b64: string): Uint8Array {
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes;
-}
-
-function capExtractedText(text: string): { text: string; truncated: boolean } {
-  if (text.length <= EXTRACTION_MAX_CHARS) return { text, truncated: false };
-  return { text: text.slice(0, EXTRACTION_MAX_CHARS), truncated: true };
-}
-
-function decodePdfLiteral(value: string): string {
-  const escaped: Record<string, string> = { n: "\n", r: "\r", t: "\t", b: "\b", f: "\f" };
-  return value
-    .replace(/\\\\([nrtbf()\\\\])/g, (_all, ch: string) => escaped[ch] ?? ch)
-    .replace(/\\\\([0-7]{1,3})/g, (_all, octal) => String.fromCharCode(parseInt(octal, 8)));
-}
-
-function extractPdfOperators(source: string): string[] {
-  const snippets: string[] = [];
-  const literal = /\(((?:\\\\.|[^\\\\)])*)\)\s*(?:Tj|'|\")/g;
-  for (const match of source.matchAll(literal)) snippets.push(decodePdfLiteral(match[1]));
-  const arrays = /\[([\s\S]*?)\]\s*TJ/g;
-  for (const array of source.matchAll(arrays)) {
-    for (const text of array[1].matchAll(/\(((?:\\\\.|[^\\\\)])*)\)/g)) snippets.push(decodePdfLiteral(text[1]));
-  }
-  return snippets;
-}
-
-async function inflatePdfStream(bytes: Uint8Array): Promise<string | null> {
-  try {
-    const stream = new Blob([bytes as unknown as BlobPart]).stream().pipeThrough(new DecompressionStream("deflate"));
-    const inflated = new Uint8Array(await new Response(stream).arrayBuffer());
-    return new TextDecoder("latin1", { fatal: false }).decode(inflated);
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Local, no-network extraction for the intentionally small beta format set.
- * PDF handling reads only text drawing operators; it does not OCR, execute any
- * embedded content, dereference links, or run JavaScript/macros.
- */
-async function extractAttachmentText(
-  source: string | Uint8Array,
-  mimeType: string,
-  filename: string,
-): Promise<{ status: "success" | "partial" | "unsupported_format" | "limit_exceeded"; text: string; truncated: boolean; warnings: string[]; format: string }> {
-  const bytes = typeof source === "string" ? base64ToBytes(source) : source;
-  const lowerMime = mimeType.toLowerCase();
-  const lowerName = filename.toLowerCase();
-  if (bytes.length > EXTRACTION_MAX_BYTES) {
-    return { status: "limit_exceeded", text: "", truncated: false, warnings: [`Extraction is limited to ${EXTRACTION_MAX_BYTES} bytes per attachment.`], format: lowerMime };
-  }
-
-  const isHtml = lowerMime === "text/html" || /\.html?$/.test(lowerName);
-  const isText = lowerMime.startsWith("text/") || lowerMime === "application/json" || /\.(?:txt|md|csv|tsv|json|xml|yaml|yml|log)$/i.test(lowerName);
-  if (isText) {
-    const decoded = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-    const content = isHtml ? stripHtmlToText(decoded) : decoded;
-    const capped = capExtractedText(content);
-    return { status: "success", text: capped.text, truncated: capped.truncated, warnings: capped.truncated ? ["Extracted text was truncated to the safety limit."] : [], format: isHtml ? "html" : lowerMime };
-  }
-
-  if (lowerMime === "application/pdf" || lowerName.endsWith(".pdf")) {
-    const raw = new TextDecoder("latin1", { fatal: false }).decode(bytes);
-    const snippets = extractPdfOperators(raw);
-    const streamPattern = /\/FlateDecode[\s\S]{0,400}?stream\r?\n/g;
-    for (const match of raw.matchAll(streamPattern)) {
-      const start = (match.index ?? 0) + match[0].length;
-      const end = raw.indexOf("endstream", start);
-      if (end === -1) continue;
-      const compressed = bytes.subarray(start, end).filter((byte) => byte !== 10 && byte !== 13);
-      const inflated = await inflatePdfStream(compressed);
-      if (inflated) snippets.push(...extractPdfOperators(inflated));
-    }
-    const capped = capExtractedText(snippets.join("\n").replace(/\n{3,}/g, "\n\n").trim());
-    if (!capped.text) {
-      return { status: "partial", text: "", truncated: false, warnings: ["No selectable PDF text was found. This may be a scanned, protected, or complex PDF; OCR is not enabled."], format: "pdf" };
-    }
-    return { status: "partial", text: capped.text, truncated: capped.truncated, warnings: ["PDF extraction is best-effort; complex layouts may omit or reorder text.", ...(capped.truncated ? ["Extracted text was truncated to the safety limit."] : [])], format: "pdf" };
-  }
-
-  return { status: "unsupported_format", text: "", truncated: false, warnings: ["This beta currently supports text, JSON, CSV/TSV, HTML, and text-layer PDFs. It never executes embedded code or macros."], format: lowerMime || "unknown" };
 }
 
 /** Per-attachment inclusion budget (bytes). Larger attachments return data: null. */
@@ -17120,15 +17067,30 @@ async function deliveredDownloadResult(
 ): Promise<{ content: Record<string, unknown>[]; structuredContent: Record<string, unknown>; _meta?: Record<string, unknown> } | null> {
   const delivery = activityInboxStore.getStore()?.fileDelivery;
   if (!delivery) return null;
+  const fileBytes = bytes ?? base64ToBytes(payload.data);
+  // ChatGPT ends the conversation on a tool result much over 1 MB of file,
+  // inline in any form (OPENAI_INLINE_MAX_BYTES); it gets a link instead.
+  const inlineLimit = openAiInlineMaxBytes(Deno.env.get("MCP_OPENAI_INLINE_MAX_BYTES"));
+  const tooLargeInline = delivery.host === "openai" && fileBytes.length > inlineLimit;
   let target = null;
-  if (delivery.filesDownload) {
+  let link: DownloadLink | null = null;
+  if (delivery.filesDownload || tooLargeInline) {
     try {
-      target = await issueDownloadTarget(downloadStore, {
+      const issued = await issueDownloadTarget(downloadStore, {
         workspaceId: apiKey.workspace_id,
         filename: payload.filename,
         mimeType: payload.mimeType,
-        bytes: bytes ?? base64ToBytes(payload.data),
+        bytes: fileBytes,
       });
+      if (delivery.filesDownload) target = issued;
+      else {
+        link = {
+          url: issued.url,
+          expiresAt: new Date(Date.now() + DOWNLOAD_URL_TTL_S * 1000).toISOString(),
+          size: issued.size,
+          limit: inlineLimit,
+        };
+      }
     } catch (err) {
       console.error("[mcp-server] files_download_target_failed", {
         key_id: apiKey.id,
@@ -17141,8 +17103,10 @@ async function deliveredDownloadResult(
     host: delivery.host,
     blob: delivery.blob,
     files_download: target !== null,
+    link: link !== null,
+    size_bytes: fileBytes.length,
   });
-  return deliverDownload(payload, meta, delivery, target);
+  return deliverDownload(payload, meta, delivery, target, link);
 }
 
 async function executeReadOriginal(
@@ -17257,6 +17221,170 @@ async function executeReadOriginal(
     logStatus: "success",
     logErrorCode: null,
   };
+}
+
+// ---------------------------------------------------------------------------
+// email_save_to_cloud (MCPE-33): the mail half. cloud-save.ts has the rest.
+// ---------------------------------------------------------------------------
+
+/** The person a key acts as for per-person settings: its creator, else the workspace owner. */
+async function keyPersonId(apiKey: ApiKeyRow): Promise<string | null> {
+  if (apiKey.created_by) return apiKey.created_by;
+  const { data } = await supabase.from("workspaces").select("owner_id").eq("id", apiKey.workspace_id).maybeSingle();
+  return (data as { owner_id?: string } | null)?.owner_id ?? null;
+}
+
+/**
+ * Executes `email_save_to_cloud`. The bytes come from the same readers the
+ * download tools use: `fetchReferencedAttachment` (two passes, the second with
+ * `select_only_index`) for one attachment, `readOriginalMessage` for the .eml.
+ * They go to the provider and never into the result.
+ */
+async function executeSaveToCloud(
+  rawArgs: unknown,
+  apiKey: ApiKeyRow,
+): Promise<{
+  result: { content: Record<string, unknown>[]; structuredContent?: Record<string, unknown>; isError?: boolean; _meta?: Record<string, unknown> };
+  logStatus: "success" | "error";
+  logErrorCode: string | null;
+  logErrorDetails?: ProviderErrorAuditDetails;
+}> {
+  const toolError = (text: string, code: string) => ({
+    result: { content: [{ type: "text", text }], isError: true },
+    logStatus: "error" as const,
+    logErrorCode: code,
+  });
+  const parsed = parseCloudSaveArgs(rawArgs);
+  if (!parsed.ok) return toolError(parsed.message, "-32602");
+  const args = parsed.value;
+
+  const resolved = await resolveInboxArg(rawArgs as Record<string, unknown>, apiKey);
+  if (!resolved.ok) return inboxResolutionError(resolved, CLOUD_SAVE_TOOL_NAME);
+  const inbox = resolved.inbox;
+
+  // Every read failure becomes a SourceReadError the module turns into a tool error.
+  const sourceError = (err: unknown): never => {
+    if (err instanceof SourceReadError) throw err;
+    if (err instanceof OriginalMessageTooLargeError) {
+      throw new SourceReadError(
+        JSON.stringify({
+          error: "original_too_large",
+          message_id: args.messageId,
+          size_bytes: err.observedBytes,
+          max_bytes: ORIGINAL_DOWNLOAD_CEILING,
+        }),
+        "original_too_large",
+      );
+    }
+    if (err instanceof MessageBuildError) {
+      let code = "attachment_unavailable";
+      try {
+        code = String((JSON.parse(err.message) as { error?: string }).error ?? code);
+      } catch { /* plain text */ }
+      throw new SourceReadError(err.message, code);
+    }
+    const message = err instanceof Error ? err.message : String(err);
+    if (message === "message_not_found") {
+      throw new SourceReadError(
+        `Message ${args.messageId} not found in inbox ${inbox.id}. Call email_read action list or search to get current message IDs.`,
+        "message_not_found",
+      );
+    }
+    if (isProviderAuthFailure(message)) {
+      throw new SourceReadError(
+        `The inbox ${inbox.email_address} needs to be reconnected before its mail can be read. Nothing was saved.`,
+        "inbox_auth_failed",
+      );
+    }
+    console.error("[mcp-server] email_save_to_cloud: provider_error", {
+      inbox_id: inbox.id,
+      provider: inbox.provider,
+      error: message,
+    });
+    throw new SourceReadError("Provider error while reading the email. Nothing was saved. Try again in a moment.", "provider_error");
+  };
+
+  const personId = await keyPersonId(apiKey);
+  const connections = () => supabase.from("cloud_storage_connections");
+  try {
+    return await runCloudSave(args, {
+      appUrl: APP_URL,
+      inboxId: inbox.id,
+      fetch: (input, init) => fetch(input, init),
+      decrypt: decryptStoredToken,
+      encrypt: encryptForStorage,
+      // A dedicated client when configured, else the mail client of the same
+      // provider (staging). See apps/web/src/lib/cloud-storage/config.ts.
+      google: {
+        clientId: Deno.env.get("CLOUD_STORAGE_GOOGLE_CLIENT_ID") || Deno.env.get("GMAIL_CLIENT_ID"),
+        clientSecret: Deno.env.get("CLOUD_STORAGE_GOOGLE_CLIENT_SECRET") || Deno.env.get("GMAIL_CLIENT_SECRET"),
+      },
+      microsoft: {
+        clientId: Deno.env.get("CLOUD_STORAGE_MICROSOFT_CLIENT_ID") || Deno.env.get("OUTLOOK_CLIENT_ID"),
+        clientSecret: Deno.env.get("CLOUD_STORAGE_MICROSOFT_CLIENT_SECRET") || Deno.env.get("OUTLOOK_CLIENT_SECRET"),
+        tenant: Deno.env.get("OUTLOOK_TENANT_ID") || "common",
+      },
+      async loadConnections() {
+        if (!personId) return [];
+        const { data, error } = await connections()
+          .select(CLOUD_CONNECTION_COLUMNS)
+          .eq("workspace_id", apiKey.workspace_id)
+          .eq("user_id", personId);
+        if (error) throw new Error(`cloud_storage_connections: ${error.message}`);
+        return (data ?? []) as unknown as CloudConnectionRow[];
+      },
+      async persist(id, patch) {
+        const { error } = await connections().update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id);
+        if (error) throw new Error(error.message);
+      },
+      async markError(id, message) {
+        await connections()
+          .update({ status: "error", last_error: message, updated_at: new Date().toISOString() })
+          .eq("id", id);
+      },
+      async touch(id) {
+        await connections().update({ last_used_at: new Date().toISOString() }).eq("id", id);
+      },
+      async readAttachment(messageId, selector) {
+        try {
+          const reference: AttachmentReferenceInput = { source_message_id: messageId };
+          if (selector.attachment_index !== null) reference.attachment_index = selector.attachment_index;
+          if (selector.filename !== null) reference.filename = selector.filename;
+          const fetched = await fetchReferencedAttachment(inbox, reference);
+          return {
+            bytes: base64ToBytes(fetched.data),
+            filename: fetched.filename,
+            mimeType: fetched.mime_type,
+            attachmentIndex: selector.attachment_index,
+          };
+        } catch (err) {
+          return sourceError(err);
+        }
+      },
+      async readOriginal(messageId) {
+        try {
+          const original = await readOriginalMessage(inbox, messageId, ORIGINAL_DOWNLOAD_CEILING);
+          // Backstop for a provider that declared no size (see executeReadOriginal).
+          if (original.bytes.length > ORIGINAL_DOWNLOAD_CEILING) {
+            throw new OriginalMessageTooLargeError(original.bytes.length);
+          }
+          const subject = rawSubjectOf(original.bytes);
+          return {
+            bytes: original.bytes,
+            filename: emlFileName(subject ? decodeEncodedWords(subject) : null),
+            mimeType: "message/rfc822",
+            attachmentIndex: null,
+          };
+        } catch (err) {
+          return sourceError(err);
+        }
+      },
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("[mcp-server] email_save_to_cloud: failed", { inbox_id: inbox.id, error: message });
+    return toolError("Nothing was saved: the save could not be completed. Try again in a moment.", "cloud_upload_failed");
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -17865,7 +17993,7 @@ async function executeExtractAttachment(
   const sink: AttachmentBytesSink = { bytes: null };
   const downloaded = await withAttachmentBytesSink(
     sink,
-    () => executeReadAttachment(rawArgs, apiKey, { maxBytes: EXTRACTION_MAX_BYTES }),
+    () => executeReadAttachment(rawArgs, apiKey, { maxBytes: EXTRACT_MAX_BYTES }),
   );
   if (downloaded.result.isError) return downloaded;
   const meta = downloaded.result.structuredContent;
@@ -17879,7 +18007,12 @@ async function executeExtractAttachment(
       logErrorCode: "attachment_unavailable",
     };
   }
-  const extraction = await extractAttachmentText(data, mimeType, filename);
+  // The format readers live in extract/ and run in the attachment-extract
+  // function, off this worker's CPU budget (extract/service.ts says why).
+  const bytes = typeof data === "string" ? base64ToBytes(data) : data;
+  const waitStarted = performance.now();
+  const run = await runExtraction(bytes, filename, mimeType, attachmentExtractDeps());
+  const waitMs = performance.now() - waitStarted;
   const result = {
     message_id: meta?.["message_id"],
     inbox_id: meta?.["inbox_id"],
@@ -17890,14 +18023,47 @@ async function executeExtractAttachment(
       size_bytes: meta?.["size_bytes"],
     },
     extraction: {
-      ...extraction,
+      outcome: run.outcome,
+      status: legacyStatus(run.outcome),
+      format: run.format,
+      text: run.text,
+      truncated: run.truncated,
+      warnings: run.warnings,
+      ...(run.units !== undefined ? { units: run.units } : {}),
+      // Images go out as image content blocks; only their facts are listed here.
+      images: run.images.map((img) => ({ mime_type: img.mime_type, source: img.source, size_bytes: img.size_bytes })),
       untrusted_content: true,
     },
   };
   return {
-    result: { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result, isError: false },
+    result: {
+      content: [
+        { type: "text", text: JSON.stringify(result) },
+        ...run.images.map((img) => ({ type: "image", data: img.data, mimeType: img.mime_type })),
+      ],
+      structuredContent: result,
+      isError: false,
+    },
     logStatus: "success",
     logErrorCode: null,
+    logErrorDetails: extractAuditDetails(run, bytes.length, waitMs),
+  };
+}
+
+/** Where email_extract sends attachment bytes. ATTACHMENT_EXTRACT_URL=local runs in-process (self-host, tests). */
+function attachmentExtractDeps() {
+  const override = Deno.env.get("ATTACHMENT_EXTRACT_URL") ?? "";
+  const url = override === "local" ? null : override || (supabaseUrl ? `${supabaseUrl}/functions/v1/attachment-extract` : null);
+  return {
+    url,
+    serviceKey: supabaseServiceKey,
+    // In-process pdf.js, only on the local path. The specifier is a variable
+    // on purpose: a literal would make the bundler pull pdf.js into this
+    // function. Where the runtime cannot load it, PDFs return outcome "failed".
+    loadPdf: async (): Promise<PdfLib> => {
+      const specifier = "npm:unpdf@2.2.2";
+      return (await import(specifier)) as unknown as PdfLib;
+    },
   };
 }
 
@@ -36617,6 +36783,7 @@ async function runExecutor(
   if (dispatchName === "email_read_batch") return await executeReadEmails(rawArgs, apiKey);
   if (dispatchName === "email_attachment") return await executeReadAttachment(rawArgs, apiKey);
   if (dispatchName === "email_original") return await executeReadOriginal(rawArgs, apiKey);
+  if (dispatchName === CLOUD_SAVE_TOOL_NAME) return await executeSaveToCloud(rawArgs, apiKey);
   if (dispatchName === "email_extract") return await executeExtractAttachment(rawArgs, apiKey);
   if (dispatchName === "email_send") return await executeSendEmail(rawArgs, apiKey);
   if (dispatchName === "email_reply") return await executeReplyToEmail(rawArgs, apiKey);
@@ -37948,9 +38115,10 @@ async function handleToolsCall(
     status: logStatus,
     errorCode: logErrorCode,
     durationMs,
-    // Only on a failure that produced one. A successful call has nothing to
-    // diagnose, and writing an empty object would make the column's presence
-    // useless as a filter for operators asking "which errors can I read?".
+    // Only on a failure that produced one, plus two counted successes
+    // (subscription tools, email_extract outcomes: filter those by `phase`).
+    // Writing an empty object would make the column's presence useless as a
+    // filter for operators asking "which errors can I read?".
     ...(logErrorDetails ? { errorDetails: logErrorDetails } : {}),
   })]);
   // Keep the refused-login marker true to the last call (inbox-health.ts): an
