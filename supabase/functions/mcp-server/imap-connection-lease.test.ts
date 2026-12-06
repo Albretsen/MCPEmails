@@ -2,6 +2,8 @@ import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import {
   acquireImapLease,
   configureImapLeaseStore,
+  connectionCapFor,
+  connectionLimitToolText,
   type ImapLease,
   type ImapLeaseStore,
   ImapMailboxBusyError,
@@ -15,7 +17,7 @@ import {
 function memoryStore() {
   const live = new Map<string, string>(); // lease id -> key
   let next = 0;
-  const calls = { acquire: 0, release: 0 };
+  const calls = { acquire: 0, release: 0, refused: 0 };
   const store: ImapLeaseStore = {
     acquire(key, max) {
       calls.acquire += 1;
@@ -27,6 +29,11 @@ function memoryStore() {
     },
     release(id) {
       calls.release += 1;
+      live.delete(id);
+      return Promise.resolve();
+    },
+    refused(id) {
+      calls.refused += 1;
       live.delete(id);
       return Promise.resolve();
     },
@@ -130,6 +137,7 @@ Deno.test("a failing store fails open: dial without a lease", async () => {
   configureImapLeaseStore({
     acquire: () => Promise.reject(new Error("db down")),
     release: () => Promise.resolve(),
+    refused: () => Promise.resolve(),
   });
   try {
     const lease = await acquireImapLease("imap.example.com", "a@example.com");
@@ -147,6 +155,7 @@ Deno.test("release is idempotent and a failing release does not throw", async ()
       releases += 1;
       return Promise.reject(new Error("db down"));
     },
+    refused: () => Promise.reject(new Error("unused")),
   });
   try {
     const lease = await acquireImapLease("imap.example.com", "a@example.com");
@@ -166,4 +175,64 @@ Deno.test("the mailbox key is a case-insensitive hash that holds no address", as
   assertEquals(a.length, 64);
   assert(!a.includes("example"));
   assert(a !== await mailboxKey("imap.example.com", "b@example.com"));
+});
+
+Deno.test("only hosts with a low per-account cap are queued", () => {
+  for (const host of ["imap.mail.yahoo.com", "IMAP.AOL.COM", "imap.mail.att.net.", "imap.mail.us-east-1.awsapps.com"]) {
+    assertEquals(connectionCapFor(host), MAX_CONNECTIONS_PER_MAILBOX, host);
+  }
+  for (
+    const host of [
+      "imap.gmail.com",
+      "imap.migadu.com",
+      "outlook.office365.com",
+      "imap.mail.yahoo.co.jp",
+      "notyahoo.com.example.org",
+      "evilaol.com",
+    ]
+  ) {
+    assertEquals(connectionCapFor(host), null, host);
+  }
+});
+
+Deno.test("refused() gives the slot back through the store once, and release() after it is a no-op", async () => {
+  const { store, live, calls } = memoryStore();
+  configureImapLeaseStore(store);
+  try {
+    const lease = await acquireImapLease("imap.mail.yahoo.com", "a@example.com");
+    lease.refused();
+    lease.refused();
+    lease.release();
+    await Promise.resolve();
+    assertEquals(calls.refused, 1);
+    assertEquals(calls.release, 0);
+    assertEquals(live.size, 0);
+  } finally {
+    configureImapLeaseStore(null);
+  }
+});
+
+Deno.test("max and deadline options are honoured", async () => {
+  const { store } = memoryStore();
+  configureImapLeaseStore(store);
+  const clock = fakeClock();
+  try {
+    const first = await acquireImapLease("imap.mail.yahoo.com", "a@example.com", { max: 1 });
+    assert(first.held);
+    // A deadline 500 ms away: refused well before the default wait.
+    await assertRejects(
+      () => acquireImapLease("imap.mail.yahoo.com", "a@example.com", { max: 1, deadlineMs: leaseClock.now() + 500 }),
+      ImapMailboxBusyError,
+    );
+  } finally {
+    clock.restore();
+    configureImapLeaseStore(null);
+  }
+});
+
+Deno.test("the connection-limit tool text names the cause and the remedy, and claims nothing about earlier steps", () => {
+  const text = connectionLimitToolText();
+  assert(text.includes("refused the connection"));
+  assert(text.includes("try again"));
+  assert(!/nothing was (read|changed|sent)/i.test(text));
 });
