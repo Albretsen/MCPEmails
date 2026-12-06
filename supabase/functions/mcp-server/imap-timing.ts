@@ -64,6 +64,11 @@ export class ImapCallTimings {
   connectMs = 0;
   /** The part of `connectMs` spent asleep between attempts. */
   backoffMs = 0;
+  /**
+   * Time spent queued for a mailbox connection slot before dialling
+   * (imap-connection-lease.ts). Not part of `connectMs`.
+   */
+  leaseWaitMs = 0;
   /** Host validation (cached DNS) plus the TCP handshake. */
   dialMs = 0;
   /** The TLS handshake on an implicit-TLS port. */
@@ -108,6 +113,7 @@ export class ImapCallTimings {
       connect_attempts: this.connectAttempts,
       connect_ms: Math.round(this.connectMs),
       connect_backoff_ms: Math.round(this.backoffMs),
+      lease_wait_ms: Math.round(this.leaseWaitMs),
       connect_dial_ms: Math.round(this.dialMs),
       connect_tls_ms: Math.round(this.tlsMs),
       connect_auth_ms: Math.round(this.authMs),
