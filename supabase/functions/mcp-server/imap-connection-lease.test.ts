@@ -60,6 +60,8 @@ Deno.test("no store configured: a no-op lease, nothing to wait for", async () =>
 Deno.test("admits up to the limit per mailbox, and other mailboxes are independent", async () => {
   const { store, live } = memoryStore();
   configureImapLeaseStore(store);
+  // A pinned clock: on a slow runner the key hash alone can take a millisecond.
+  const clock = fakeClock();
   try {
     const held: ImapLease[] = [];
     for (let i = 0; i < MAX_CONNECTIONS_PER_MAILBOX; i++) {
@@ -73,6 +75,7 @@ Deno.test("admits up to the limit per mailbox, and other mailboxes are independe
     await Promise.resolve();
     assertEquals(live.size, 0);
   } finally {
+    clock.restore();
     configureImapLeaseStore(null);
   }
 });
