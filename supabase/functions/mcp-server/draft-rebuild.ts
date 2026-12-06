@@ -37,6 +37,7 @@
 // without booting the server.
 // ---------------------------------------------------------------------------
 
+import { normalizeContentId, referencedContentIds } from "./inline-images.ts";
 import { type MimeLeaf, mimeLeafParts } from "./mime.ts";
 import { urlFromSignatureCid } from "./signature-images.ts";
 
@@ -49,7 +50,14 @@ import { urlFromSignatureCid } from "./signature-images.ts";
  * its own code (`draft_has_attachments`), which predates this and which a
  * caller checks first.
  */
-export function draftRebuildBlockersOf(leaves: readonly MimeLeaf[]): string[] {
+export function draftRebuildBlockersOf(
+  leaves: readonly MimeLeaf[],
+  /**
+   * The Content-IDs the stored HTML references (inline-images.ts), normalised.
+   * An image under one of them is carried by the rebuild.
+   */
+  referencedCids: ReadonlySet<string> = new Set(),
+): string[] {
   const blockers: string[] = [];
   let sawPlain = false;
   let sawHtml = false;
@@ -69,6 +77,11 @@ export function draftRebuildBlockersOf(leaves: readonly MimeLeaf[]): string[] {
       // it is no blocker, or every save of a draft written with
       // `signature_embed_images` on would be refused.
       if (leaf.contentId && urlFromSignatureCid(leaf.contentId) !== null) continue;
+      // Any other image the stored HTML shows through `cid:` is carried by the
+      // rebuild under its own Content-ID whenever the new HTML still shows it
+      // (inline-images.ts, MCPE-36, 2026-12-06). An image nothing references
+      // would be lost without a trace, so it is still a blocker.
+      if (leaf.contentId && referencedCids.has(normalizeContentId(leaf.contentId))) continue;
       blockers.push(`an inline ${leaf.mediaType} part`);
     } else {
       blockers.push(`a ${leaf.mediaType} part`);
@@ -77,9 +90,9 @@ export function draftRebuildBlockersOf(leaves: readonly MimeLeaf[]): string[] {
   return blockers;
 }
 
-/** `draftRebuildBlockersOf` over a raw message (a byte string). */
-export function draftRebuildBlockers(raw: string): string[] {
-  return draftRebuildBlockersOf(mimeLeafParts(raw));
+/** `draftRebuildBlockersOf` over a raw message (a byte string) and its HTML. */
+export function draftRebuildBlockers(raw: string, html: string | null = null): string[] {
+  return draftRebuildBlockersOf(mimeLeafParts(raw), referencedContentIds(html));
 }
 
 /**

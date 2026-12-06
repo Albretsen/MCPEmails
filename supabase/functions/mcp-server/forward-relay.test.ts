@@ -351,3 +351,21 @@ Deno.test("a rule's forward carries its marker on the outer message, and the ori
   const plain = new TextDecoder().decode(buildRelayForwardMime(base).bytes);
   if (plain.includes("X-MCPEmails-Rule-Forward")) throw new Error("an ordinary forward is not marked");
 });
+
+// ── files the caller adds (MCPE-36) ─────────────────────────────────────────
+
+Deno.test("added files follow the original as their own parts; the original is untouched", () => {
+  const extra = Uint8Array.from([0, 1, 2, 250, 251, 252, 37, 80, 68, 70]);
+  let binary = "";
+  for (const b of extra) binary += String.fromCharCode(b);
+  const { bytes } = relay({
+    extraAttachments: [{ filename: "added.pdf", mime_type: "application/pdf", data: btoa(binary) }],
+  });
+  const { body: originalBody } = splitRawMessage(ORIGINAL);
+  assertEquals(splitRawMessage(outerPart(bytes, 1)).body, originalBody, "original still byte for byte");
+  const parsed = parseEmail(bytesToSingleByteString(bytes));
+  assertEquals(parsed.attachments.map((a) => a.filename).sort(), ["added.pdf", "logo.png", "terms.pdf"]);
+  const added = parsed.attachments.find((a) => a.filename === "added.pdf")!;
+  assertEquals([...added.content], [...extra]);
+  assertEquals(added.mimeType, "application/pdf");
+});

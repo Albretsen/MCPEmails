@@ -253,6 +253,51 @@ function collectLeaves(headers: Map<string, string[]>, body: string, out: MimeLe
 }
 
 // ---------------------------------------------------------------------------
+// Parts with a Content-ID (2026-12-06, MCPE-36).
+//
+// An inline image is usually a part with a Content-ID and NO name, which
+// `parseEmail` does not list at all (it has no slot for a nameless non-text
+// leaf). A draft rebuild has to carry those parts, and `email_attachment`
+// fetches one by its cid, so this walks the same tree with the same splitting
+// and returns every non-text, non-multipart leaf that has a Content-ID, named
+// or not, with its bytes decoded lazily like an attachment's.
+// ---------------------------------------------------------------------------
+
+/** Every leaf with a Content-ID that is not a text part, in document order. */
+export function contentIdParts(raw: string): MimeAttachment[] {
+  const { headerBlock, body } = splitHeadersBody(raw);
+  const out: MimeAttachment[] = [];
+  collectContentIdParts(parseHeaders(headerBlock), body, out);
+  return out;
+}
+
+function collectContentIdParts(headers: Map<string, string[]>, body: string, out: MimeAttachment[]): void {
+  const ct = parseContentType(getHeader(headers, "content-type"));
+  if (ct.mediaType.startsWith("multipart/")) {
+    const boundary = ct.params["boundary"];
+    if (!boundary) return;
+    for (const sub of splitMultipart(body, boundary)) {
+      const { headerBlock, body: subBody } = splitHeadersBody(sub);
+      collectContentIdParts(parseHeaders(headerBlock), subBody, out);
+    }
+    return;
+  }
+  if (ct.mediaType.startsWith("text/")) return;
+  const contentId = (getHeader(headers, "content-id") ?? "").trim().replace(/^<|>$/g, "");
+  if (!contentId) return;
+  const cte = (getHeader(headers, "content-transfer-encoding") ?? "7bit").toLowerCase();
+  const disposition = getHeader(headers, "content-disposition") ?? "";
+  const named = !!ct.params["name"] || /filename/i.test(disposition);
+  out.push(attachmentPart(
+    named ? attachmentFilename(ct, disposition) : "",
+    ct.mediaType,
+    body,
+    cte,
+    contentId,
+  ));
+}
+
+// ---------------------------------------------------------------------------
 // The displayed body: what `email_read` and client-api's read return
 // (2026-10-04; first built for client-api alone, behind a first-party flag).
 //
