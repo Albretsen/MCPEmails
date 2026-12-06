@@ -216,6 +216,12 @@ export const DEFAULT_BLOB_HOSTS: readonly DownloadHost[] = ["openai", "claude"];
  */
 export function downloadUriName(filename: string, style: string | undefined = undefined): string {
   if (style === "encoded") return encodeURIComponent(filename);
+  if (style === "neutral") {
+    // Experiment: a segment that carries no name, to tell whether a host names
+    // the file after the URI or after `name`.
+    const ext = /\.([A-Za-z0-9]{1,8})$/.exec(filename)?.[1];
+    return ext ? `attachment.${ext}` : "attachment";
+  }
   // deno-lint-ignore no-control-regex
   const cleaned = filename.replace(/[\u0000-\u001f\u007f/\\?#%]/g, "_").trim();
   return cleaned === "" || cleaned === "." || cleaned === ".." ? "file" : cleaned;
@@ -328,7 +334,7 @@ export function deliverDownload(
 
   const resource = (field: "text" | "blob", value: string): Record<string, unknown> => ({
     type: "resource",
-    resource: { uri: payload.uri, name: payload.filename, mimeType: payload.mimeType, [field]: value },
+    resource: { uri: payload.uri, name: payload.filename, title: payload.filename, mimeType: payload.mimeType, [field]: value },
   });
 
   if (mt.startsWith("text/")) {
