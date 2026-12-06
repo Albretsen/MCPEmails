@@ -16,6 +16,23 @@
  * {@link MAX_CONNECTIONS_PER_MAILBOX} live leases per mailbox, and a caller
  * that is refused waits and asks again, up to {@link LEASE_WAIT_MS}.
  *
+ * WHICH MAILBOXES. Only hosts that are known to refuse at a low per-account
+ * cap ({@link connectionCapFor}). Everything else dials exactly as it did
+ * before the queue existed, with no database round trip: measured on
+ * 2026-12-06, queueing a host that accepts 30+ connections (Migadu) made a
+ * 30-call burst take 8 s instead of 1.4 s and added ~100 ms to every call, and
+ * bought nothing. Five days of `connection limit reached` errors came from
+ * AOL, Yahoo and Amazon WorkMail, with a handful from elsewhere.
+ *
+ * A REFUSAL INSIDE THE CAP. The account's own phone and desktop clients count
+ * against the same cap, so a host can refuse us while we hold fewer than our
+ * limit. The caller then reports it ({@link ImapLease.refused}): its slot is
+ * given back at once, instead of being held through the old 5 s + 10 s
+ * back-off (on 2026-12-06 such calls held a WorkMail slot ~16 s each and
+ * starved the queue), and the mailbox's cap drops to the connections we still
+ * hold for {@link REFUSAL_CAP_SECONDS}, so the queue stops sending logins the
+ * host will refuse.
+ *
  * FAILURE MODES, ALL TOWARDS TODAY'S BEHAVIOUR. No store configured (tests,
  * client-api, introspection), a store that throws, or one slower than
  * {@link LEASE_RPC_TIMEOUT_MS}: the caller dials without a lease, exactly as
@@ -30,6 +47,8 @@ export interface ImapLeaseStore {
   /** A lease id, or null when the mailbox already has `max` live leases. */
   acquire(key: string, max: number, ttlSeconds: number): Promise<string | null>;
   release(id: string): Promise<void>;
+  /** Drop the lease AND cap the mailbox at the leases still live, for a while. */
+  refused(id: string): Promise<void>;
 }
 
 /**
@@ -41,8 +60,37 @@ export interface ImapLeaseStore {
  */
 export const MAX_CONNECTIONS_PER_MAILBOX = 3;
 
-/** Longest a call waits in the queue before giving up. */
-export const LEASE_WAIT_MS = 15_000;
+/**
+ * Hosts that refuse past a low per-account connection cap, by domain suffix.
+ * Yahoo documents 5 per account, AOL and AT&T mail run on Yahoo's servers, and
+ * Amazon WorkMail (`imap.mail.<region>.awsapps.com`) refused at LOGIN with
+ * ten parallel calls. Add a host here only with evidence from the logs:
+ * every host on this list pays a database round trip per connection.
+ */
+const LOW_CAP_HOST_SUFFIXES = ["yahoo.com", "aol.com", "att.net", "awsapps.com"];
+
+/**
+ * How many connections to allow on one mailbox of `host` at once, or null for
+ * "no queue": dial exactly as before, with no lease and no database call.
+ */
+export function connectionCapFor(host: string): number | null {
+  const h = host.trim().toLowerCase().replace(/\.$/, "");
+  for (const suffix of LOW_CAP_HOST_SUFFIXES) {
+    if (h === suffix || h.endsWith(`.${suffix}`)) return MAX_CONNECTIONS_PER_MAILBOX;
+  }
+  return null;
+}
+
+/**
+ * Longest a call waits for a slot before giving up, across all its login
+ * attempts. Above the 15 s first tried: a refused connect used to cost a
+ * caller ~23 s, so 20 s still fails sooner, and gives a busy mailbox's queue
+ * time to drain.
+ */
+export const LEASE_WAIT_MS = 20_000;
+
+/** How long a refusal inside our cap keeps the mailbox's cap lowered (migration). */
+export const REFUSAL_CAP_SECONDS = 90;
 
 /**
  * Lease lifetime. Longer than nearly every tool call; a call that runs past it
@@ -68,6 +116,11 @@ export class ImapMailboxBusyError extends Error {
 /** A held lease. `release` is idempotent and never throws. */
 export interface ImapLease {
   release(): void;
+  /**
+   * The host refused the connection this lease was for. Gives the slot back
+   * and lowers the mailbox's cap for a while. Idempotent with release().
+   */
+  refused(): void;
   /** True when the lease is real; false when we dialled without one (fail-open). */
   held: boolean;
   /** Milliseconds spent waiting in the queue. */
@@ -87,7 +140,7 @@ export const leaseClock = {
   random: () => Math.random(),
 };
 
-const NO_LEASE: ImapLease = { release: () => {}, held: false, waitedMs: 0 };
+const NO_LEASE: ImapLease = { release: () => {}, refused: () => {}, held: false, waitedMs: 0 };
 
 /** SHA-256 of host + username, so the table never holds an address. */
 export async function mailboxKey(host: string, username: string): Promise<string> {
@@ -113,18 +166,31 @@ function keepAlive(task: Promise<unknown>): void {
   if (runtime && typeof runtime.waitUntil === "function") runtime.waitUntil(task);
 }
 
+export interface AcquireOptions {
+  /** Connections allowed at once; defaults to {@link MAX_CONNECTIONS_PER_MAILBOX}. */
+  max?: number;
+  /** Absolute leaseClock time to give up at; defaults to now + {@link LEASE_WAIT_MS}. */
+  deadlineMs?: number;
+}
+
 /**
  * Wait for a connection slot on this mailbox.
  *
  * Resolves with a lease (or a no-op one when the store is missing or failing);
  * rejects with {@link ImapMailboxBusyError} only when the mailbox stayed full
- * for {@link LEASE_WAIT_MS}.
+ * until the deadline.
  */
-export async function acquireImapLease(host: string, username: string): Promise<ImapLease> {
+export async function acquireImapLease(
+  host: string,
+  username: string,
+  options: AcquireOptions = {},
+): Promise<ImapLease> {
   const source = store;
   if (!source) return NO_LEASE;
 
+  const max = Math.max(1, options.max ?? MAX_CONNECTIONS_PER_MAILBOX);
   const startedMs = leaseClock.now();
+  const deadlineMs = options.deadlineMs ?? startedMs + LEASE_WAIT_MS;
   let key: string;
   try {
     key = await mailboxKey(host, username);
@@ -139,7 +205,7 @@ export async function acquireImapLease(host: string, username: string): Promise<
     let id: string | null;
     try {
       id = await withTimeout(
-        source.acquire(key, MAX_CONNECTIONS_PER_MAILBOX, LEASE_TTL_SECONDS),
+        source.acquire(key, max, LEASE_TTL_SECONDS),
         LEASE_RPC_TIMEOUT_MS,
       );
     } catch (err) {
@@ -156,26 +222,28 @@ export async function acquireImapLease(host: string, username: string): Promise<
       }
       let released = false;
       const leaseId = id;
+      const settle = (how: "release" | "refused") => {
+        if (released) return;
+        released = true;
+        const task = (how === "refused" ? source.refused(leaseId) : source.release(leaseId)).catch((err) => {
+          console.warn(`[mcp-server] imap_lease: ${how} failed (expires on its own)`, {
+            error: err instanceof Error ? err.message : String(err),
+          });
+        });
+        keepAlive(task);
+      };
       return {
         held: true,
         waitedMs,
-        release: () => {
-          if (released) return;
-          released = true;
-          const task = source.release(leaseId).catch((err) => {
-            console.warn("[mcp-server] imap_lease: release failed (expires on its own)", {
-              error: err instanceof Error ? err.message : String(err),
-            });
-          });
-          keepAlive(task);
-        },
+        release: () => settle("release"),
+        refused: () => settle("refused"),
       };
     }
 
-    if (waitedMs + pause > LEASE_WAIT_MS) {
+    if (leaseClock.now() + pause > deadlineMs) {
       console.warn("[mcp-server] imap_lease: mailbox busy, gave up", { waited_ms: waitedMs, attempts });
       throw new ImapMailboxBusyError(
-        `IMAP connection limit reached for ${host}: ${MAX_CONNECTIONS_PER_MAILBOX} other requests ` +
+        `IMAP connection limit reached for ${host}: other requests ` +
           `were already using this mailbox for ${Math.round(waitedMs / 1000)} seconds. ` +
           `Run fewer calls on this inbox at the same time, or try again shortly.`,
       );
@@ -184,4 +252,16 @@ export async function acquireImapLease(host: string, username: string): Promise<
     await leaseClock.sleep(pause * (0.75 + leaseClock.random() * 0.5));
     pause = Math.min(POLL_MAX_MS, pause * 2);
   }
+}
+
+/**
+ * What a tool call says when the mail server refused the connection for being
+ * over the account's connection cap, or the queue for it gave up. It makes no
+ * claim about earlier steps of the call: a batch or a send can reconnect after
+ * part of its work went through.
+ */
+export function connectionLimitToolText(): string {
+  return "The mail server refused the connection because this mailbox already has as many " +
+    "connections open as it allows (the account's own mail apps count too). Wait a few " +
+    "seconds and try again, and run fewer calls on this inbox at the same time.";
 }

@@ -79,7 +79,14 @@ import {
   saslPlainToken,
 } from "./imap-auth.ts";
 import { saslXoauth2Token, xoauth2AccessToken } from "./imap-xoauth2.ts";
-import { acquireImapLease, ImapMailboxBusyError } from "./imap-connection-lease.ts";
+import {
+  acquireImapLease,
+  connectionCapFor,
+  type ImapLease,
+  ImapMailboxBusyError,
+  LEASE_WAIT_MS,
+  leaseClock,
+} from "./imap-connection-lease.ts";
 import {
   currentImapTimings,
   type ImapCallTimings,
@@ -762,30 +769,82 @@ export class ImapClient {
     const pooled = firstPartyContext.getStore()?.imapConnect;
     if (pooled) return await pooled(cfg, () => ImapClient.dial(cfg));
 
-    // What stands in for that pool on the MCP path: a per-mailbox lease held
-    // in Postgres, so parallel calls on one mailbox queue for a slot instead
-    // of each dialling and being refused at LOGIN (imap-connection-lease.ts).
-    // Taken before the dial so the connect retry loop never sees a busy
-    // mailbox it caused itself; a store that is missing or failing hands back
-    // a no-op lease and the dial runs exactly as it always has.
-    let lease;
-    try {
-      lease = await acquireImapLease(cfg.host, cfg.email);
-    } catch (err) {
-      if (err instanceof ImapMailboxBusyError) throw new ImapConnectionLimitError(err.message);
-      throw err;
-    }
+    // What stands in for that pool on the MCP path, for hosts with a low
+    // per-account cap only: a per-mailbox lease held in Postgres, so parallel
+    // calls on one mailbox queue for a slot instead of each dialling and being
+    // refused at LOGIN (imap-connection-lease.ts). Every other host dials
+    // exactly as it always has, with no database call.
+    const cap = connectionCapFor(cfg.host);
+    if (cap === null) return await ImapClient.dial(cfg);
+    return await ImapClient.leasedConnect(cfg, cap);
+  }
+
+  /** Pause after a refusal while holding a lease, before queueing again: 2 s, then 4 s. */
+  private static readonly LEASED_REFUSAL_PAUSE_MS = [2_000, 4_000];
+
+  /**
+   * {@link connectWithRetry} for a queued host: up to 3 logins, each one under
+   * a lease, and the lease is given back (as a refusal, which lowers the
+   * mailbox's cap) BEFORE the pause, so a refused call never sits on a slot
+   * other calls could use. All attempts share one wait budget. A store that is
+   * missing or failing hands back no-op leases, and then the pause is the old
+   * 5 s / 10 s back-off, so the host sees exactly the old pattern.
+   */
+  private static async leasedConnect(cfg: ImapConnectConfig, cap: number): Promise<ImapClient> {
     const timing = currentImapTimings();
-    if (timing) timing.leaseWaitMs += lease.waitedMs;
-    let client: ImapClient;
+    const startedMs = imapClockMs();
+    const deadlineMs = leaseClock.now() + LEASE_WAIT_MS;
+    const maxAttempts = 3;
+    let lastErr: unknown;
+    if (relayConfigured()) await refreshLearnedRelayHosts();
     try {
-      client = await ImapClient.dial(cfg);
-    } catch (err) {
-      lease.release();
-      throw err;
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        let lease: ImapLease;
+        const queuedFromMs = leaseClock.now();
+        try {
+          lease = await acquireImapLease(cfg.host, cfg.email, { max: cap, deadlineMs });
+        } catch (err) {
+          if (err instanceof ImapMailboxBusyError) {
+            // Recorded on the failure too, so a give-up shows its wait in the log line.
+            if (timing) timing.leaseWaitMs += Math.max(0, leaseClock.now() - queuedFromMs);
+            throw new ImapConnectionLimitError(err.message);
+          }
+          throw err;
+        }
+        if (timing) timing.leaseWaitMs += lease.waitedMs;
+        try {
+          if (timing) timing.connectAttempts += 1;
+          const client = await ImapClient.connectOnceWithRelayFallback(cfg, timing);
+          if (timing) timing.connects += 1;
+          client.releaseLease = () => lease.release();
+          return client;
+        } catch (err) {
+          lastErr = err;
+          if (!(err instanceof ImapConnectionLimitError)) {
+            lease.release();
+            throw err;
+          }
+          lease.refused();
+          if (attempt === maxAttempts) break;
+          const waitMs = lease.held
+            ? ImapClient.LEASED_REFUSAL_PAUSE_MS[attempt - 1]
+            : 5_000 * Math.pow(2, attempt - 1);
+          // Never sleep past the budget only to give up: say so now.
+          if (lease.held && leaseClock.now() + waitMs > deadlineMs) break;
+          const sleptFromMs = imapClockMs();
+          await new Promise((r) => setTimeout(r, waitMs));
+          if (timing) timing.backoffMs += imapClockMs() - sleptFromMs;
+        }
+      }
+    } finally {
+      if (timing) timing.connectMs += imapClockMs() - startedMs;
     }
-    client.releaseLease = () => lease.release();
-    return client;
+    throw new ImapConnectionLimitError(
+      `IMAP connection limit reached for ${cfg.host}: the server refused the connection ` +
+        `(often the account's own mail apps hold its connections). ${
+          lastErr instanceof Error ? lastErr.message : String(lastErr)
+        }`,
+    );
   }
 
   /** The dial {@link connect} has always performed: timed connect-with-retry. */

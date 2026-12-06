@@ -893,7 +893,7 @@ import { postgrestDraftEventStore, recordDraftEvent, type DraftEvent } from "./d
 import { htmlCarriesSignatureBlock } from "./signature-compose.ts";
 import { textPartMatchingHtml } from "./html-text-merge.ts";
 import { configureRelayRegistry } from "./relay-registry.ts";
-import { configureImapLeaseStore } from "./imap-connection-lease.ts";
+import { configureImapLeaseStore, connectionLimitToolText, REFUSAL_CAP_SECONDS } from "./imap-connection-lease.ts";
 import { relayConfigured } from "./smtp-relay.ts";
 import { referralPersonalActive } from "./referral-burst.ts";
 import {
@@ -1079,6 +1079,13 @@ if (!INTROSPECTION_ONLY) {
     },
     async release(id) {
       const { error } = await supabase.rpc("release_imap_connection_lease", { p_id: id });
+      if (error) throw new Error(error.message);
+    },
+    async refused(id) {
+      const { error } = await supabase.rpc("report_imap_connection_refused", {
+        p_id: id,
+        p_cap_seconds: REFUSAL_CAP_SECONDS,
+      });
       if (error) throw new Error(error.message);
     },
   });
@@ -37416,7 +37423,19 @@ async function handleToolsCall(
       tool_name: toolName,
       error: message,
     });
-    if (logCtx.outlookNoMailbox || (err instanceof Error && err.name === "OutlookNoMailboxError")) {
+    if (err instanceof Error && err.name === "ImapConnectionLimitError") {
+      // The mail server refused the connection (or the per-mailbox queue gave
+      // up): a provider condition with a clear remedy, not an internal error.
+      // email_read reached here as -32603 "Internal error" (42 times in the
+      // day before 2026-12-06), which told the agent nothing it could act on.
+      toolResult = {
+        jsonrpc: "2.0",
+        id,
+        result: { content: [{ type: "text", text: connectionLimitToolText() }], isError: true },
+      };
+      logStatus = "error";
+      logErrorCode = "connection_limit";
+    } else if (logCtx.outlookNoMailbox || (err instanceof Error && err.name === "OutlookNoMailboxError")) {
       // Not an internal error: the Graph layer established that this Outlook
       // account has no mailbox. Answered as a tool error the agent can relay.
       toolResult = {
