@@ -52,9 +52,27 @@ import {
 import { perOperationWording } from "./per-operation-wording.ts";
 import {
   base64ToUtf8,
+  blobHostsFromEnv,
+  deliverDownload,
   downloadContentBlocks,
+  downloadHostFor,
   exceedsInlineBudget,
+  type FileDelivery,
 } from "./download-content-blocks.ts";
+import {
+  attachmentsSchemaWithFileInput,
+  declaredFilesCapability,
+  FILE_INPUT_LISTED_TOOLS,
+  FILE_INPUT_TOOLS,
+  MISSING_CLIENT_CAPABILITY,
+  filesExtensionEnabled,
+  metaClientName,
+  prepareFileArguments,
+  requestRevision,
+  serverDiscoverResult,
+  speaksFilesRevision,
+} from "./files-extension.ts";
+import { DownloadTargetError, issueDownloadTarget, supabaseDownloadStore } from "./files-downloads.ts";
 import {
   batchBodyAllowance,
   BATCH_BODY_RESPONSE_CHARS,
@@ -1040,6 +1058,8 @@ const supabase = createClient(supabaseUrl, supabaseServiceKey, {
 
 /** Upload slots for `draft` 'upload_link' and `attachments[].upload_id` (attachment-uploads.ts). */
 const uploadStore = supabaseUploadStore(supabase, supabaseUrl, supabaseServiceKey);
+/** Download objects for the files extension (files-downloads.ts). */
+const downloadStore = supabaseDownloadStore(supabase, supabaseUrl);
 
 // The relay registry (relay-registry.ts): hosts that learned to need the mail
 // relay, and a count of every connection it carried for /admin/growth. All
@@ -1185,6 +1205,13 @@ interface ActivityContext {
    * by attachSentCardMeta. Read only on a successful result.
    */
   sentCard?: SentCardFacts;
+  /**
+   * How a download answers this MCP call (download-content-blocks.ts#deliverDownload):
+   * per host, and whether the call declared the files extension's `download`.
+   * Absent outside tools/call (client-api, the web client), which keeps the
+   * legacy shape with base64 in `structuredContent.data`.
+   */
+  fileDelivery?: FileDelivery & { filesDownload: boolean };
 }
 
 const activityInboxStore = new AsyncLocalStorage<ActivityContext>();
@@ -1899,6 +1926,8 @@ interface RequestContext {
    * (payment-notice.ts). Absent when that read failed open: no notice then.
    */
   paymentIssue?: PaymentIssueMarkers;
+  /** The raw MCP-Protocol-Version header (2026-07-28 declarations are read against it). */
+  protocolHeader?: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -5181,7 +5210,7 @@ async function routeMethod(
       return await handleInitialize(req, id, apiKey);
 
     case "tools/list":
-      return await handleToolsList(req, id, apiKey);
+      return await handleToolsList(req, id, apiKey, ctx.protocolHeader);
 
     // ── MCP Apps resource surface ────────────────────────────────────────
     // These serve the `ui://` cards. They are read-only, workspace-agnostic
@@ -5213,6 +5242,28 @@ async function routeMethod(
       // loop — observed in prod as a ~2 req/s ping storm from one client.
       // https://modelcontextprotocol.io/specification/.../utilities/ping
       return { jsonrpc: "2.0", id, result: {} };
+
+    // Revision 2026-07-28's discovery call, answered only while the files
+    // extension is switched on (staging): the extension needs it, and a client
+    // reading `supportedVersions` would otherwise move to a revision nothing
+    // else here has been checked against. Off, it stays "Method not found".
+    // Static, no I/O, the same for every key (files-extension.ts).
+    case "server/discover":
+      if (filesExtensionEnabled()) {
+        return {
+          jsonrpc: "2.0",
+          id,
+          result: serverDiscoverResult({
+            serverInfo: { name: "mcpemails", version: SERVER_VERSION },
+            capabilities: {
+              tools: { listChanged: true },
+              prompts: { listChanged: false },
+              resources: RESOURCES_CAPABILITY,
+            },
+          }),
+        };
+      }
+      return jsonRpcErrorBody(id, RPC_METHOD_NOT_FOUND, `Method not found: ${req.method}`);
 
     default:
       return jsonRpcErrorBody(
@@ -16960,6 +17011,80 @@ async function readOriginalMessage(
   }
 }
 
+// ---------------------------------------------------------------------------
+// Download delivery per host (MCPE-32). See download-content-blocks.ts.
+// ---------------------------------------------------------------------------
+
+/** The dispatch names whose result is a file. email_extract is not one: it reads `data`. */
+const DOWNLOAD_DISPATCH_NAMES: ReadonlySet<string> = new Set(["email_attachment", "email_original"]);
+
+/**
+ * How this call's download is answered. One client lookup, on download calls
+ * only. The blob hosts come from MCP_DOWNLOAD_BLOB_HOSTS (default `openai`);
+ * MCP_DOWNLOAD_KEEP_JSON_DATA=1 keeps the base64 in the JSON as well, for
+ * measuring whether a host still materialises the file with it there.
+ */
+async function fileDeliveryForCall(
+  apiKey: ApiKeyRow,
+  meta: unknown,
+  protocolHeader: string | null | undefined,
+): Promise<FileDelivery & { filesDownload: boolean }> {
+  const announced = metaClientName(meta);
+  const openAi = isOpenAiOAuthKeyName(apiKey.name) || isOpenAiClientName(announced);
+  const clientName = openAi || announced !== null ? announced : await latestInitializeClientName(apiKey);
+  const host = downloadHostFor({
+    openAi: openAi || isOpenAiClientName(clientName ?? null),
+    clientName,
+    keyName: apiKey.name,
+  });
+  const capability = filesExtensionEnabled() ? declaredFilesCapability(meta, protocolHeader) : null;
+  return {
+    host,
+    blob: blobHostsFromEnv(Deno.env.get("MCP_DOWNLOAD_BLOB_HOSTS")).has(host),
+    keepJsonData: Deno.env.get("MCP_DOWNLOAD_KEEP_JSON_DATA") === "1",
+    filesDownload: capability?.download === true,
+  };
+}
+
+/**
+ * A download's result for the delivery in force, or null for the legacy shape
+ * (no MCP delivery context: the web client, email_extract). With the files
+ * extension declared, the bytes go to storage first; if storage refuses, the
+ * call is answered the way it would be without the extension.
+ */
+async function deliveredDownloadResult(
+  apiKey: ApiKeyRow,
+  payload: { uri: string; filename: string; mimeType: string; data: string },
+  meta: Record<string, unknown>,
+  bytes: Uint8Array | null,
+): Promise<{ content: Record<string, unknown>[]; structuredContent: Record<string, unknown>; _meta?: Record<string, unknown> } | null> {
+  const delivery = activityInboxStore.getStore()?.fileDelivery;
+  if (!delivery) return null;
+  let target = null;
+  if (delivery.filesDownload) {
+    try {
+      target = await issueDownloadTarget(downloadStore, {
+        workspaceId: apiKey.workspace_id,
+        filename: payload.filename,
+        mimeType: payload.mimeType,
+        bytes: bytes ?? base64ToBytes(payload.data),
+      });
+    } catch (err) {
+      console.error("[mcp-server] files_download_target_failed", {
+        key_id: apiKey.id,
+        error: err instanceof DownloadTargetError ? err.message : "unexpected",
+      });
+    }
+  }
+  console.info("[mcp-server] download_delivery", {
+    key_id: apiKey.id,
+    host: delivery.host,
+    blob: delivery.blob,
+    files_download: target !== null,
+  });
+  return deliverDownload(payload, meta, delivery, target);
+}
+
 async function executeReadOriginal(
   rawArgs: unknown,
   apiKey: ApiKeyRow,
@@ -17062,8 +17187,9 @@ async function executeReadOriginal(
     // `data` can verify it reassembled the message intact.
     data,
   };
+  const delivered = await deliveredDownloadResult(apiKey, { uri, filename, mimeType, data }, metadata, original.bytes);
   return {
-    result: {
+    result: delivered ? { ...delivered, isError: false } : {
       content: downloadContentBlocks({ uri, filename, mimeType, data }, metadata),
       structuredContent: metadata,
       isError: false,
@@ -17575,17 +17701,11 @@ async function executeReadAttachment(
     return { result: { content: [], structuredContent: meta, isError: false }, logStatus: "success", logErrorCode: null };
   }
 
+  const payload = { uri, filename: selected.filename, mimeType: selected.mime_type, data: selected.data };
+  const delivered = await deliveredDownloadResult(apiKey, payload, meta, null);
   return {
-    result: {
-      content: downloadContentBlocks(
-        {
-          uri,
-          filename: selected.filename,
-          mimeType: selected.mime_type,
-          data: selected.data,
-        },
-        meta,
-      ),
+    result: delivered ? { ...delivered, isError: false } : {
+      content: downloadContentBlocks(payload, meta),
       structuredContent: meta,
       isError: false,
     },
@@ -35723,6 +35843,7 @@ async function handleToolsList(
   _req: JsonRpcRequest,
   id: string | number | null,
   apiKey: ApiKeyRow,
+  protocolHeader: string | null = null,
 ): Promise<JsonRpcSuccessResponse> {
   // ── MCP Apps: conditional card metadata on every card-bearing tool ───────
   //
@@ -35808,6 +35929,20 @@ async function handleToolsList(
     uiGates,
     perOperation ? "per_operation" : "consolidated",
   ).map(serializeToolForList);
+  // Files extension (staging): a listing request that declares `upload` sees
+  // a FileInput branch in `attachments` on the tools that take one.
+  const declaresUpload = filesExtensionEnabled() &&
+    declaredFilesCapability((_req.params as Record<string, unknown> | undefined)?.["_meta"], protocolHeader)?.upload === true;
+  if (declaresUpload) {
+    for (const tool of visibleTools as { name: string; inputSchema?: { properties?: Record<string, unknown> } }[]) {
+      const attachments = tool.inputSchema?.properties?.["attachments"];
+      if (!attachments || typeof attachments !== "object" || !FILE_INPUT_LISTED_TOOLS.has(tool.name)) continue;
+      tool.inputSchema = {
+        ...tool.inputSchema,
+        properties: { ...tool.inputSchema!.properties, attachments: attachmentsSchemaWithFileInput(attachments as Record<string, unknown>) },
+      };
+    }
+  }
 
   console.log("[mcp-server] tools/list", {
     key_id: apiKey.id,
@@ -36964,6 +37099,51 @@ async function handleToolsCall(
     );
   }
 
+  // ── Files extension: uploads (files-extension.ts) ─────────────────────────
+  // Switched on per deployment (MCP_FILES_EXTENSION + FILES_REQUEST_STATE_SECRET,
+  // staging only for now). A FileInput in `attachments` becomes an upload slot:
+  // the first call answers `upload_required` with one signed target per file,
+  // the host PUTs the bytes, and the repeat carrying `requestState` runs the
+  // tool with `{ upload_id }` in its place. Off, or for any other tool, the
+  // call goes on exactly as before.
+  if (
+    filesExtensionEnabled() && FILE_INPUT_TOOLS.has(dispatchName) &&
+    rawArgs !== null && typeof rawArgs === "object" && !Array.isArray(rawArgs)
+  ) {
+    const argsObj = rawArgs as Record<string, unknown>;
+    const prepared = await prepareFileArguments({
+      tool: toolName,
+      args: argsObj,
+      requestState: params?.["requestState"],
+      capability: declaredFilesCapability(params?.["_meta"], ctx.protocolHeader),
+      apiKeyId: apiKey.id,
+      workspaceId: apiKey.workspace_id,
+      store: uploadStore,
+      secret: Deno.env.get("FILES_REQUEST_STATE_SECRET") ?? "",
+      appUrl: APP_URL,
+    });
+    if (prepared.kind === "upload_required") {
+      console.info("[mcp-server] tools/call: files_upload_required", {
+        key_id: apiKey.id,
+        tool_name: toolName,
+        files: prepared.result.uploads.length,
+      });
+      // `content: []` keeps SDK-based hosts from refusing the result shape.
+      return { jsonrpc: "2.0", id, result: { ...prepared.result, content: [] } };
+    }
+    if (prepared.kind === "rpc_error") {
+      return jsonRpcErrorBody(id, prepared.code, prepared.message, prepared.data);
+    }
+    if (prepared.kind === "tool_error") {
+      return {
+        jsonrpc: "2.0",
+        id,
+        result: { content: [{ type: "text", text: prepared.message }], isError: true, _meta: { error_code: prepared.code } },
+      };
+    }
+    if (prepared.args !== argsObj) argsObj["attachments"] = prepared.args["attachments"];
+  }
+
   // ── Canonicalise date arguments ───────────────────────────────────────────
   // `since` / `before` were the second largest rejection signature on the
   // product: 414 calls in 30 days across 40 workspaces, refused for punctuation
@@ -37163,6 +37343,9 @@ async function handleToolsCall(
   // Captures the inbox resolved during dispatch (inside resolveInboxArg) so the
   // activity log records the real inbox even for alias- or auto-resolved calls.
   const logCtx: ActivityContext = { inboxId: null, ...(proArgumentValues ? { proArguments: proArgumentValues } : {}) };
+  if (DOWNLOAD_DISPATCH_NAMES.has(dispatchName)) {
+    logCtx.fileDelivery = await fileDeliveryForCall(apiKey, params?.["_meta"], ctx.protocolHeader);
+  }
   const idempotencyClaim = await claimOutboundIdempotency(dispatchName, rawArgs, apiKey);
 
   // The replay, processing and conflict branches below are shared by both
@@ -42598,6 +42781,7 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
   const ctx: RequestContext = {
     userAgent: req.headers.get("user-agent"),
     startedAtMs: Date.now(),
+    protocolHeader: req.headers.get("mcp-protocol-version"),
   };
 
   // ── Parse JSON body ───────────────────────────────────────────────────────
@@ -43068,6 +43252,20 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
   const response = normalizeResponseContentMeta(
     await routeMethod(rpcRequest, apiKey, ctx),
   );
+
+  // ── Revision 2026-07-28 (files extension on only) ─────────────────────────
+  // A tools/call result names its type, and a missing client capability
+  // (-32021) is an HTTP 400. Nothing changes for any earlier revision.
+  if (
+    filesExtensionEnabled() &&
+    speaksFilesRevision(requestRevision((rpcRequest.params as Record<string, unknown> | undefined)?.["_meta"], ctx.protocolHeader))
+  ) {
+    const body = response as unknown as { result?: Record<string, unknown>; error?: { code?: number } };
+    if (rpcRequest.method === "tools/call" && body.result && typeof body.result === "object" && !("resultType" in body.result)) {
+      body.result = { resultType: "complete", ...body.result };
+    }
+    if (body.error?.code === MISSING_CLIENT_CAPABILITY) return jsonResponse(response, 400);
+  }
 
   // ── Scope denial → HTTP 403 + WWW-Authenticate ────────────────────────────
   // The handler returns a plain JSON-RPC error (so it stays testable and the
