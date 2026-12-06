@@ -21,7 +21,7 @@
  */
 
 import { bytesToByteString } from "./byte-string.ts";
-import { reserveForIncomingBytes } from "./byte-budget.ts";
+import { recordStage, reserveForIncomingBytes } from "./byte-budget.ts";
 import { IMAP_MAX_LITERAL_BYTES } from "./file-limits.ts";
 import { decodeRawHeaderOctets } from "./mime.ts";
 import {
@@ -2857,8 +2857,13 @@ export class ImapClient {
     // that buffer to the size of the message (plus a transient copy of the old
     // one), and then keep it that big for the life of the connection.
     if (n > LITERAL_STREAM_THRESHOLD_BYTES) {
+      const t0 = performance.now();
       const bytes = await this.readExactBytes(n);
-      return bytesToByteString(bytes);
+      const t1 = performance.now();
+      recordStage("literal_read", t0);
+      const text = bytesToByteString(bytes);
+      recordStage("latin1", t1);
+      return text;
     }
     while (this.bufEnd - this.bufStart < n) {
       const ok = await this.fill();
