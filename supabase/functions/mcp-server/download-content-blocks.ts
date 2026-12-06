@@ -101,3 +101,168 @@ export function downloadContentBlocks(
 export function exceedsInlineBudget(sizeBytes: number, maxBytes: number): boolean {
   return sizeBytes > maxBytes;
 }
+
+// ---------------------------------------------------------------------------
+// Per-host delivery (MCPE-32, 2026-12-06)
+//
+// `downloadContentBlocks` above is the legacy shape, and it stays exactly what
+// the web client (client-api) and any caller outside an MCP tools/call gets:
+// they read `structuredContent.data`. On the MCP path the handler passes a
+// `FileDelivery` instead, which picks one copy of the bytes per host:
+//
+//   files download  The call declared `io.modelcontextprotocol/files`
+//                   download (Claude, through a Directory listing): the bytes
+//                   go to private storage and the result carries a signed
+//                   target in `_meta`, never inline. See files-downloads.ts.
+//   blob            Hosts proven to turn a `resource.blob` into a real file
+//                   (ChatGPT: "Allow file materialization", byte exact).
+//                   The base64 lives ONLY in the blob: a model that retyped
+//                   base64 from the JSON corrupted it (188 of 193 bytes,
+//                   2026-12-06).
+//   image / audio   First-class content blocks every host reads: the block is
+//                   the one copy; the JSON carries metadata only.
+//   otherwise       As before: base64 in `data` (structuredContent + mirror).
+//                   Claude's connector layer dropped `blob` and failed the whole
+//                   result with -32602 (2026-08-30), so Claude is not a blob
+//                   host unless MCP_DOWNLOAD_BLOB_HOSTS says so.
+//
+// The rule at the top of this file still holds for every host that is not in
+// the blob set: no block built for it carries a `blob` key.
+// ---------------------------------------------------------------------------
+
+/** Which client family a download is answered for. */
+export type DownloadHost = "openai" | "claude" | "other";
+
+export interface FileDelivery {
+  host: DownloadHost;
+  /** Binary files travel as `resource.blob`, base64 nowhere else. */
+  blob: boolean;
+  /** Experiment switch: also keep `data` in the JSON when a typed block carries the bytes. */
+  keepJsonData?: boolean;
+}
+
+/** One `io.modelcontextprotocol/files` download target (files-downloads.ts). */
+export interface FilesDownloadTarget {
+  name: string;
+  mimeType: string;
+  size: number;
+  digest: { algorithm: "sha-256"; value: string };
+  url: string;
+  credentials: "omit";
+}
+
+export const FILES_META_KEY = "io.modelcontextprotocol/files";
+
+/**
+ * The hosts that get binary files as `resource.blob`, from
+ * MCP_DOWNLOAD_BLOB_HOSTS (comma-separated `openai`, `claude`, `other`).
+ * Unset or empty means `openai` only, the one host proven to materialise one;
+ * `none` turns blobs off everywhere.
+ */
+export function blobHostsFromEnv(raw: string | undefined): ReadonlySet<DownloadHost> {
+  if (raw === undefined || raw.trim() === "") return new Set<DownloadHost>(["openai"]);
+  const out = new Set<DownloadHost>();
+  for (const part of raw.split(",")) {
+    const v = part.trim().toLowerCase();
+    if (v === "openai" || v === "claude" || v === "other") out.add(v);
+  }
+  return out;
+}
+
+/**
+ * The client family for a download, from whether the key is an OpenAI one, the
+ * client name it announced (initialize clientInfo, or the 2026-07-28 `_meta`
+ * clientInfo) and the key's own name (`OAuth: Claude` from our issuer).
+ */
+export function downloadHostFor(
+  input: { openAi: boolean; clientName: string | null | undefined; keyName: string | null | undefined },
+): DownloadHost {
+  if (input.openAi) return "openai";
+  const client = (input.clientName ?? "").trim().toLowerCase();
+  if (client.startsWith("claude")) return "claude";
+  if (/^OAuth: (claude(\.ai)?|anthropic)( \(\d+\))?$/i.test((input.keyName ?? "").trim())) return "claude";
+  return "other";
+}
+
+function isValidUtf8(b64: string): boolean {
+  try {
+    const binary = atob(b64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export interface DeliveredDownload {
+  content: Record<string, unknown>[];
+  structuredContent: Record<string, unknown>;
+  _meta?: Record<string, unknown>;
+}
+
+/**
+ * The result body of a download for one host. `meta` holds the base64 as
+ * `data` (the legacy contract); it is removed wherever another block carries
+ * the bytes, and a `delivery` field says where they went, so a model does not
+ * go looking for base64 that is not there.
+ */
+export function deliverDownload(
+  payload: DownloadPayload,
+  meta: Record<string, unknown>,
+  delivery: FileDelivery,
+  target: FilesDownloadTarget | null = null,
+): DeliveredDownload {
+  const { data: _data, ...withoutData } = meta;
+  const mt = payload.mimeType.toLowerCase();
+  const keepAlways = delivery.keepJsonData === true;
+  const json = (how: string, keepData: boolean) => {
+    const body = keepData ? { ...meta, delivery: how } : { ...withoutData, delivery: how };
+    return { body, mirror: { type: "text", text: JSON.stringify(body) } as Record<string, unknown> };
+  };
+
+  if (target) {
+    // The signed URL appears in the target and nowhere else: the files
+    // extension drops a result that repeats it.
+    const { body, mirror } = json("download", false);
+    const note: Record<string, unknown> = {
+      type: "text",
+      text: `Offering ${payload.filename} (${target.size} bytes, ${payload.mimeType}) for download as a file.`,
+    };
+    const content: Record<string, unknown>[] = mt.startsWith("image/")
+      ? [{ type: "image", data: payload.data, mimeType: payload.mimeType }, note, mirror]
+      : [note, mirror];
+    return { content, structuredContent: body, _meta: { [FILES_META_KEY]: { downloads: [target] } } };
+  }
+
+  if (mt.startsWith("image/") || mt.startsWith("audio/")) {
+    const kind = mt.startsWith("image/") ? "image" : "audio";
+    const { body, mirror } = json(kind, keepAlways);
+    return { content: [{ type: kind, data: payload.data, mimeType: payload.mimeType }, mirror], structuredContent: body };
+  }
+
+  const resource = (field: "text" | "blob", value: string): Record<string, unknown> => ({
+    type: "resource",
+    resource: { uri: payload.uri, name: payload.filename, mimeType: payload.mimeType, [field]: value },
+  });
+
+  if (mt.startsWith("text/")) {
+    if (delivery.blob && !isValidUtf8(payload.data)) {
+      // Decoding would replace bytes; the blob keeps the file exact.
+      const { body, mirror } = json("file", keepAlways);
+      return { content: [resource("blob", payload.data), mirror], structuredContent: body };
+    }
+    // The decoded text is the model's copy. A host outside the blob set keeps
+    // `data` as before: for text that is not UTF-8 it is the only exact copy.
+    const { body, mirror } = json("text", keepAlways || !delivery.blob);
+    return { content: [resource("text", base64ToUtf8(payload.data)), mirror], structuredContent: body };
+  }
+
+  if (delivery.blob) {
+    const { body, mirror } = json("file", keepAlways);
+    return { content: [resource("blob", payload.data), mirror], structuredContent: body };
+  }
+  const { body, mirror } = json("inline_base64", true);
+  return { content: [mirror], structuredContent: body };
+}
