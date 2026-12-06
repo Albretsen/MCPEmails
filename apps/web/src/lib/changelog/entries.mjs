@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-06',
+    kind: 'improved',
+    title: 'Your assistant can read almost any attachment',
+    body:
+      "Reading an attachment now works for PDFs in any language, Word, Excel, PowerPoint, OpenDocument, RTF, EPUB, attached emails, calendar invites, contacts and ZIP archives. Images and scanned PDFs come back as pictures your assistant can look at.",
+  },
+  {
     date: '2026-12-04',
     kind: 'added',
     title: 'Automations can forward to addresses you trust without waiting',
