@@ -190,7 +190,9 @@ type ProviderErrorAuditDetails =
   // Subscription cleanup's method mix and outcome counts, written on SUCCESS
   // too (subscription-cleanup.ts#SubscriptionAuditDetails): the only way to
   // measure the one-click/mailto split. Counts and `https://host` only.
-  | SubscriptionAuditDetails;
+  | SubscriptionAuditDetails
+  // Why an attach route refused (attachment-usage.ts, MCPE-36): a closed code.
+  | AttachmentAuditDetails;
 import {
   buildContactSearchEnvelope,
   buildPaginationEnvelope,
@@ -363,6 +365,7 @@ import {
   replyNoRecipientsMessage,
 } from "./recipient-rules.ts";
 import {
+  contentIdParts,
   decodeEncodedWords,
   embeddedMessageBody,
   getHeader,
@@ -372,6 +375,19 @@ import {
   type ShownBody,
 } from "./mime.ts";
 import { contactDisplayName } from "./contact-display-name.ts";
+import {
+  type AttachmentAuditDetails,
+  attachmentAuditDetails,
+  dropUploadLinkContext,
+  recordAttachmentUsage,
+} from "./attachment-usage.ts";
+import { COMPOSE_FILE_TOOLS, inlineSharedFiles } from "./compose-files.ts";
+import {
+  type CarriedInlineImage,
+  findContentIdPart,
+  inlinePartFilename,
+  mergeInlineImages,
+} from "./inline-images.ts";
 import {
   normalizePreview,
   tidyPreview,
@@ -432,6 +448,7 @@ import { sendViaSmtp, SmtpAuthError, SmtpContentRefusedError, SmtpNotSentError, 
 import {
   attachmentFilenameFor,
   buildRelayForwardMime,
+  bytesToSingleByteString,
   composeIntroHtml,
   composeIntroText,
   FORWARD_RELAY_MAX_BYTES,
@@ -536,6 +553,7 @@ import {
   PER_OPERATION_ONLY_PROPERTIES,
   UploadedFileError,
   UPLOADED_FILES_PROPERTY,
+  COMPOSE_FILES_PROPERTY,
 } from "./draft-attachments.ts";
 import {
   FORWARD_BATCH_MAX_IDS,
@@ -5783,7 +5801,9 @@ const ATTACHMENTS_PROPERTY = {
       },
       upload_id: {
         type: "string",
-        description: "A file uploaded through the draft tool's 'upload_link'.",
+        description:
+          "From the draft tool's 'upload_link', once the user (page_url) or a " +
+          "shell (put_url) has uploaded the file.",
       },
     },
     anyOf: [
@@ -5795,11 +5815,13 @@ const ATTACHMENTS_PROPERTY = {
   },
   default: [],
   maxItems: 20,
+  // MCPE-36: one sentence per route, in the order a model should try them.
   description:
-    "File attachments, 10 MB total. Each is either inline base64 " +
-    "{ filename, mime_type, data } or a reference to a file already in this " +
-    "inbox { source_message_id, attachment_index }. Prefer the reference form " +
-    "whenever the file is already here: it is exact, and it costs no tokens.",
+    "File attachments, 10 MB total. Each entry is one of: " +
+    "{ source_message_id, attachment_index } for a file already in this inbox " +
+    "(exact, costs no tokens); { upload_id } for a file on the user's device, " +
+    "from the draft tool's 'upload_link'; or inline base64 " +
+    "{ filename, mime_type, data }, which suits small files only.",
 } as const;
 
 /**
@@ -5811,6 +5833,18 @@ const DRAFT_UPDATE_ATTACHMENTS_PROPERTY = {
   description:
     "Files to ADD to the draft, 10 MB total per call; the files it already " +
     "has are kept. Same two shapes as on draft_create.",
+} as const;
+
+/**
+ * `attachments` on email_forward (MCPE-36): files ADDED to the forward, in the
+ * same shapes as email_send. The original still rides byte for byte; these go
+ * after it as their own parts (forward-relay.ts#extraAttachments).
+ */
+const FORWARD_ATTACHMENTS_PROPERTY = {
+  ...ATTACHMENTS_PROPERTY,
+  description:
+    "Files to ADD to the forward, 10 MB total, after the original. Same shapes " +
+    "as on email_send; the original's own attachments are carried as they are.",
 } as const;
 
 /** All tools available in MCPEmails, in canonical display order. */
@@ -6058,6 +6092,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
       "Select the attachment by `attachment_index` (0-based, " +
       "matching the order in email_read's `attachments` list) or by `filename`. " +
       "When the message has exactly one attachment both may be omitted. It fetches one file where email_read with include_attachments fetches them all. " +
+      "An inline image the HTML body shows as src=\"cid:...\" is fetched by content_id. " +
       "A single attachment may be up to 25 MB; larger files are reported with " +
       "their size but no data.",
     requiredScope: "read:email",
@@ -6084,6 +6119,13 @@ const LEGACY_TOOLS: ToolDefinition[] = [
           description:
             "Exact attachment filename, case-insensitive. Ignored when " +
             "`attachment_index` is given.",
+        },
+        content_id: {
+          type: "string",
+          description:
+            "An inline image's Content-ID, as the HTML body names it in " +
+            "src=\"cid:...\" (with or without the cid: prefix). Wins over " +
+            "attachment_index and filename.",
         },
       },
       required: ["message_id"],
@@ -6679,9 +6721,8 @@ const LEGACY_TOOLS: ToolDefinition[] = [
     title: "Send Email",
     description:
       "Compose and send a new email from a connected inbox. Supports plain-text " +
-      "and HTML bodies, CC/BCC recipients, file attachments (max 10 MB total, either " +
-      "base64-encoded or referenced by source_message_id from a message already in " +
-      "this inbox), and a custom Reply-To address. Recipient addresses are validated " +
+      "and HTML bodies, CC/BCC recipients, file attachments (max 10 MB total; " +
+      "attachments says which form suits which file), and a custom Reply-To address. Recipient addresses are validated " +
       "against RFC 5322 before the message is sent. Irreversible.",
     requiredScope: "send:email",
     inputSchema: {
@@ -6743,6 +6784,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
             "safe and well-formed.",
         },
         attachments: ATTACHMENTS_PROPERTY,
+        files: COMPOSE_FILES_PROPERTY,
         reply_to: {
           type: "string",
           format: "email",
@@ -6834,6 +6876,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
           description: "Bcc addresses; not visible to the other recipients.",
         },
         attachments: ATTACHMENTS_PROPERTY,
+        files: COMPOSE_FILES_PROPERTY,
         include_signature: INCLUDE_SIGNATURE_PROPERTY,
         idempotency_key: IDEMPOTENCY_KEY_PROPERTY,
         confirmation: CONFIRMATION_PROPERTY,
@@ -6936,6 +6979,8 @@ const LEGACY_TOOLS: ToolDefinition[] = [
             "Forward the whole original as one message/rfc822 (.eml) part, headers " +
             "included, instead of relaying its body inline. Default false.",
         },
+        attachments: FORWARD_ATTACHMENTS_PROPERTY,
+        files: COMPOSE_FILES_PROPERTY,
         include_signature: INCLUDE_SIGNATURE_PROPERTY,
         idempotency_key: IDEMPOTENCY_KEY_PROPERTY,
         confirmation: CONFIRMATION_PROPERTY,
@@ -7314,7 +7359,8 @@ const LEGACY_TOOLS: ToolDefinition[] = [
       "through the conversation. Returns upload_id, page_url for the user's browser, put_url " +
       "for a shell (curl -T <file> \"<put_url>\"), and expires_at (2 hours). Once uploaded, " +
       "pass { upload_id } in attachments. For when the draft card is not shown or the file " +
-      "is over the card's 5 MB; where the card is shown, its Attach file button is simpler.",
+      "is over the card's 5 MB; where the card is shown, its Attach file button is simpler. " +
+      "Takes no inbox: the file can go on any draft or email in the workspace.",
     requiredScope: "manage:drafts",
     inputSchema: {
       type: "object",
@@ -10933,6 +10979,16 @@ function withoutUploadIdShape(schema: unknown): unknown {
   return {
     ...(schema as Record<string, unknown>),
     items: { ...items, properties: itemProperties, ...(anyOf ? { anyOf } : {}) },
+    // The routes this listing has (MCPE-36): no upload_link here, and the
+    // user's own files arrive through `files`. Only the shared wording is
+    // swapped; draft_update's and email_forward's own descriptions stay.
+    ...((schema as { description?: unknown }).description !== ATTACHMENTS_PROPERTY.description ? {} : {
+    description:
+      "File attachments, 10 MB total. Each entry is one of: " +
+      "{ source_message_id, attachment_index } for a file already in this inbox, " +
+      "or inline base64 { filename, mime_type, data } for a small file. A file " +
+      "the user shared in this conversation goes in files instead.",
+    }),
   };
 }
 
@@ -17405,6 +17461,79 @@ async function executeReadAttachment(
     );
   };
 
+  // ── By Content-ID: an inline image (inline-images.ts, MCPE-36) ─────────────
+  // Most inline images have no filename, so they are not in the attachments
+  // list and cannot be chosen by index or name. `content_id` is the value the
+  // HTML body names in src="cid:...". The raw message is read once and the one
+  // part decoded; its Content-ID and bytes are what the sender wrote.
+  const contentId = typeof args["content_id"] === "string" && args["content_id"].trim() !== ""
+    ? args["content_id"].trim()
+    : null;
+  if (contentId !== null) {
+    let original: OriginalMessage;
+    try {
+      original = await readOriginalMessage(inbox, messageId);
+    } catch (err) {
+      if (err instanceof OriginalMessageTooLargeError) {
+        return toolError(
+          `email_attachment: message ${messageId} is over the ${ORIGINAL_MESSAGE_MAX_BYTES}-byte limit for a read by content_id.`,
+          "attachment_too_large",
+        );
+      }
+      return mapReadError(err);
+    }
+    const part = findContentIdPart(bytesToSingleByteString(original.bytes), contentId);
+    if (!part) {
+      return toolError(
+        JSON.stringify({
+          error: "attachment_not_found",
+          content_id: contentId,
+          message:
+            `Message ${messageId} has no part with Content-ID ${contentId}. Read it with ` +
+            "email_read action 'read' and include_html: true; each inline image appears there as src=\"cid:...\".",
+        }),
+        "attachment_not_found",
+      );
+    }
+    const bytes = part.content;
+    if (bytes.length > SINGLE_ATTACHMENT_MAX_BYTES) {
+      return toolError(
+        `email_attachment: the part with Content-ID ${contentId} is ${bytes.length} bytes, over the ${SINGLE_ATTACHMENT_MAX_BYTES}-byte download limit.`,
+        "attachment_too_large",
+      );
+    }
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    const data = btoa(binary);
+    const cidFilename = inlinePartFilename(part);
+    const cidMeta = {
+      message_id: messageId,
+      inbox_id: inboxId,
+      content_id: part.contentId ?? contentId,
+      filename: cidFilename,
+      mime_type: part.mimeType,
+      size_bytes: bytes.length,
+      data,
+    };
+    return {
+      result: {
+        content: downloadContentBlocks(
+          {
+            uri: `mcpemails://inbox/${inboxId}/message/${encodeURIComponent(messageId)}/cid/${encodeURIComponent(contentId)}`,
+            filename: cidFilename,
+            mimeType: part.mimeType,
+            data,
+          },
+          cidMeta,
+        ),
+        structuredContent: cidMeta,
+        isError: false,
+      },
+      logStatus: "success",
+      logErrorCode: null,
+    };
+  }
+
   // ── Pass 1: metadata-only read to list attachments and resolve the selector ─
   // Deliberately NOT include_attachments: encoding every attachment of a large
   // message OOM-kills the isolate. We fetch the chosen file's bytes in pass 2.
@@ -18869,6 +18998,12 @@ interface ForwardEmailParams {
   include_signature?: boolean;
   /** Mark this message as a rule's forward. See ApiKeyRow.ruleForwardDispatch. */
   ruleForward?: boolean;
+  /**
+   * Files the caller ADDS to the forward (MCPE-36). On the relay they are
+   * extra parts after the original, whose bytes stay untouched; on Outlook
+   * they are posted onto the forward draft before it is sent.
+   */
+  extraAttachments?: OutgoingAttachment[];
 }
 
 interface ForwardEmailResult {
@@ -19009,6 +19144,7 @@ async function forwardRelayMessage(
       includeAttachments: params.includeAttachments,
       asAttachment: params.asAttachment,
       ...(params.ruleForward ? { extraHeaders: [`${RULE_FORWARD_HEADER}: 1`] } : {}),
+      ...(params.extraAttachments?.length ? { extraAttachments: params.extraAttachments } : {}),
     });
     return { fwdSubject, bytes: relay.bytes, messageId };
   });
@@ -19137,6 +19273,18 @@ async function outlookForwardViaDraft(
     });
     return { accessToken, draft: created, subject: created.subject ?? "" };
   });
+
+  // Files the caller added (MCPE-36), onto the forward draft before it goes.
+  if (params.extraAttachments?.length) {
+    await preTransmission("compose", async () => {
+      try {
+        await graphAddAttachments(accessToken, draft.id, params.extraAttachments!);
+      } catch (e) {
+        await graphDeleteDraftQuietly(accessToken, draft.id);
+        throw e;
+      }
+    });
+  }
 
   const sendResp = await graphSendDraft(accessToken, draft.id);
   if (!sendResp.ok) {
@@ -19588,6 +19736,21 @@ async function executeForwardEmail(
   // The single-message path's own error text still names one id, so keep it.
   const messageId = messageIds[0];
 
+  // Files ADDED to the forward (MCPE-36): the same shapes as email_send. They
+  // are resolved after the approval gate below, like a reply's, because a held
+  // forward is re-run from these arguments once approved.
+  const parsedExtra = parseAttachmentInputs("email_forward", args["attachments"], {
+    maxItems: 20,
+    maxInlineBytes: SEND_MAX_ATTACHMENT_BYTES,
+  });
+  if (!parsedExtra.ok) {
+    return {
+      result: { content: [{ type: "text", text: parsedExtra.message }], isError: true },
+      logStatus: "error",
+      logErrorCode: parsedExtra.code,
+    };
+  }
+
   // to (required, non-empty array, max 50)
   const toRaw = args["to"];
   if (!Array.isArray(toRaw) || toRaw.length === 0) {
@@ -19761,6 +19924,27 @@ async function executeForwardEmail(
     return { result: { content: [{ type: "text", text: "email_forward: unable to create the required approval request. No email was forwarded; retry shortly." }], isError: true }, logStatus: "error", logErrorCode: "approval_unavailable" };
   }
 
+  // ── Resolve added files (MCPE-36) ─────────────────────────────────────────
+  let extraAttachments: OutgoingAttachment[] = [];
+  if (parsedExtra.specs.length > 0) {
+    try {
+      extraAttachments = await resolveAttachmentSpecs(
+        "email_forward",
+        senderInbox,
+        parsedExtra.specs,
+        parsedExtra.inlineBytes,
+      );
+    } catch (err) {
+      if (err instanceof Error && isProviderAuthFailure(err.message)) {
+        return authFailedResult(inbox.provider, inbox.id, "access");
+      }
+      if (err instanceof PreTransmissionError) {
+        return preTransmissionResult("email_forward", inbox.provider, inboxId, err);
+      }
+      throw err;
+    }
+  }
+
   // ── Provider dispatch ─────────────────────────────────────────────────────
   const fwdParams: ForwardEmailParams = {
     to,
@@ -19770,6 +19954,7 @@ async function executeForwardEmail(
     htmlBody,
     includeAttachments,
     asAttachment,
+    ...(extraAttachments.length > 0 ? { extraAttachments } : {}),
     include_signature: includeSignature,
     ruleForward: apiKey.internalApprovalDispatch === true && apiKey.ruleForwardDispatch === true,
   };
@@ -29385,6 +29570,12 @@ interface DraftParams {
    * update posts them after its PATCH, which never touches stored files.
    */
   attachments?: OutgoingAttachment[];
+  /**
+   * Inline parts carried from the stored draft by a rebuild (IMAP, Gmail):
+   * written under their own Content-IDs when the HTML still references them.
+   * See inline-images.ts.
+   */
+  inlineImages?: CarriedInlineImage[];
 }
 
 /**
@@ -29476,15 +29667,15 @@ function draftContentFromRaw(raw: string, threadId?: string): DraftContent {
   const h = parsed.headers;
   const rawSubject = getHeader(h, "subject");
   const replyTo = carriableReplyTo(getHeader(h, "reply-to"));
-  const rebuildBlockers = draftRebuildBlockers(raw);
+  const rebuildBlockers = draftRebuildBlockers(raw, parsed.html);
   // A Reply-To that cannot be written back verbatim would be dropped by the
   // rebuild, which is the same loss as a dropped part and is refused the same
   // way rather than silently.
   if (replyTo === null) rebuildBlockers.push("a Reply-To header that cannot be rewritten");
-  // The files ride through a rebuild; a named part the HTML shows inline does
-  // not, so a write that keeps that HTML must refuse instead of breaking it.
-  const carried = carriedAttachmentsOf(parsed);
-  if (carried.inlineImages > 0) rebuildBlockers.push("an inline image");
+  // The files ride through a rebuild, and so (since MCPE-36, 2026-12-06) do
+  // the parts the HTML shows through `cid:`, under their own Content-IDs,
+  // whenever the rebuilt HTML still references them (inline-images.ts).
+  const carried = carriedAttachmentsOf(parsed, contentIdParts(raw));
   return {
     subject: decodeEncodedWords(rawSubject ?? "(no subject)"),
     to: parseAddressHeader(getHeader(h, "to")).map(formatAddressEntry),
@@ -29544,9 +29735,10 @@ function draftMimeFor(
     subject: params.subject,
     textBody: params.body,
     // The HTML with our signature images as `cid:` and the parts they name
-    // (signature-images.ts), or the HTML unchanged with none.
+    // (signature-images.ts), or the HTML unchanged with none. Plus the stored
+    // draft's own inline images that this HTML still shows (inline-images.ts).
     htmlBody: embedded.html,
-    inlineImages: embedded.inlineImages,
+    inlineImages: mergeInlineImages(embedded.inlineImages, params.inlineImages, embedded.html),
     messageId,
     replyTo: params.replyTo,
     inReplyTo: params.inReplyTo,
@@ -32076,8 +32268,15 @@ async function resolveNewDraftAttachments(
       const file = await uploadedFileFetcher(tool, i, uploads.files[i], SEND_MAX_ATTACHMENT_BYTES - used);
       used += file.size_bytes;
       attachments.push({ filename: file.filename, mime_type: file.mime_type, data: file.data });
+      // Durable count (attachment-usage.ts): rows in no table survive otherwise.
+      recordAttachmentUsage(supabase, [{
+        workspace_id: apiKey.workspace_id, source: "chatgpt_files", event: "downloaded", tool, size_bytes: file.size_bytes,
+      }]).catch(() => {});
     } catch (err) {
       if (err instanceof UploadedFileError) {
+        recordAttachmentUsage(supabase, [{
+          workspace_id: apiKey.workspace_id, source: "chatgpt_files", event: "download_failed", tool, reason: err.code,
+        }]).catch(() => {});
         return { ok: false, failure: draftToolFailure(err.message, err.code) };
       }
       throw err;
@@ -32825,6 +33024,11 @@ async function executeUpdateDraft(
     // the whole message, so an empty effective list already clears there.
     explicitRecipients: { to: toProvided, cc: ccProvided, bcc: bccProvided },
     ...(storedAttachments.length > 0 ? { attachments: storedAttachments } : {}),
+    // The stored inline images the new HTML still shows (inline-images.ts).
+    ...(() => {
+      const inline = rebuilds ? carried?.inlineImagesFor?.(updateHtml) ?? [] : [];
+      return inline.length > 0 ? { inlineImages: inline } : {};
+    })(),
   };
   let updateResult: DraftUpdateResult;
   try {
@@ -33007,17 +33211,20 @@ async function executeDraftUploadLink(
   result: { content: { type: string; text: string }[]; structuredContent?: Record<string, unknown>; isError?: boolean };
   logStatus: "success" | "error";
   logErrorCode: string | null;
+  logErrorDetails?: AttachmentAuditDetails;
 }> {
-  const fail = (text: string, code: string) => ({
+  // Every refusal says why in activity_log.error_details (a closed code).
+  const fail = (text: string, code: string, reason: string = code) => ({
     result: { content: [{ type: "text", text }], isError: true as const },
     logStatus: "error" as const,
     logErrorCode: code,
+    logErrorDetails: attachmentAuditDetails("draft_upload_link", "upload_link", reason),
   });
   if (typeof rawArgs !== "object" || rawArgs === null || Array.isArray(rawArgs)) {
-    return fail("draft_upload_link: arguments must be an object with filename.", "-32602");
+    return fail("draft_upload_link: arguments must be an object with filename.", "-32602", "arguments_not_object");
   }
   const parsed = parseUploadSlotRequest("draft_upload_link", rawArgs as Record<string, unknown>);
-  if (!parsed.ok) return fail(parsed.message, "-32602");
+  if (!parsed.ok) return fail(parsed.message, "-32602", parsed.reason);
   let slot;
   try {
     slot = await issueUploadSlot(uploadStore, {
@@ -36279,6 +36486,36 @@ async function runExecutor(
   const gate = await mailboxAccessGate(dispatchName, rawArgs, apiKeyIn);
   if ("refusal" in gate) return gate.refusal;
   const apiKey = gate.apiKey;
+  // ChatGPT's `files` on a send, reply or forward become inline attachments
+  // before the handler sees them (compose-files.ts, MCPE-36).
+  if (COMPOSE_FILE_TOOLS.has(dispatchName) && rawArgs !== null && typeof rawArgs === "object" && !Array.isArray(rawArgs)) {
+    const shared = await inlineSharedFiles({
+      tool: dispatchName,
+      args: rawArgs as Record<string, unknown>,
+      isOpenAiClient: () => isOpenAiClientKey(apiKey),
+      fetchFile: uploadedFileFetcher,
+    });
+    const usage = shared.ok
+      ? shared.downloaded.map((size) => ({
+        workspace_id: apiKey.workspace_id, source: "chatgpt_files" as const, event: "downloaded" as const,
+        tool: dispatchName, size_bytes: size,
+      }))
+      : shared.failedDownload
+      ? [{
+        workspace_id: apiKey.workspace_id, source: "chatgpt_files" as const, event: "download_failed" as const,
+        tool: dispatchName, reason: shared.code,
+      }]
+      : [];
+    if (usage.length > 0) recordAttachmentUsage(supabase, usage).catch(() => {});
+    if (!shared.ok) {
+      return {
+        result: { content: [{ type: "text", text: shared.text }], isError: true },
+        logStatus: "error",
+        logErrorCode: shared.code,
+        logErrorDetails: attachmentAuditDetails(dispatchName, "chatgpt_files", shared.code),
+      };
+    }
+  }
   // follow_up_days (Pro reminders) wraps the send: the send handlers never see it.
   const pendingFollowUp = activityInboxStore.getStore()?.proArguments?.["follow_up_days"];
   if (pendingFollowUp !== undefined && pendingFollowUp !== null && !FOLLOW_UP_SEND_TOOLS.has(dispatchName)) {
@@ -36949,6 +37186,18 @@ async function handleToolsCall(
         aliases: renamed,
         dropped_action: droppedAction,
       });
+    }
+  }
+
+  // ── 'upload_link' takes no inbox (attachment-usage.ts, MCPE-36) ──────────
+  // A slot is the workspace's, so inbox_id, inbox and draft_id change nothing,
+  // but every other draft action takes them and models send them: 176 of the
+  // 178 failed calls in production up to 2026-12-06. Dropped before the
+  // schema check, which would otherwise refuse the whole call.
+  if (dispatchName === "draft_upload_link" && rawArgs !== null && typeof rawArgs === "object" && !Array.isArray(rawArgs)) {
+    const dropped = dropUploadLinkContext(rawArgs as Record<string, unknown>);
+    if (dropped.length > 0) {
+      console.info("[mcp-server] tools/call: upload_link_context_dropped", { key_id: apiKey.id, dropped });
     }
   }
 
