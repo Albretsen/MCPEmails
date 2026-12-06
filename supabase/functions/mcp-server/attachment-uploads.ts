@@ -132,20 +132,25 @@ export interface UploadSlotRequest {
 export function parseUploadSlotRequest(
   tool: string,
   args: Record<string, unknown>,
-): { ok: true; request: UploadSlotRequest } | { ok: false; message: string } {
+): { ok: true; request: UploadSlotRequest } | { ok: false; message: string; reason: string } {
   const filename = cleanUploadFilename(args["filename"]);
   if (filename === null) {
-    return { ok: false, message: `${tool}: filename is required: the name the recipient sees, e.g. "contract.pdf".` };
+    return {
+      ok: false,
+      reason: "filename_missing",
+      message: `${tool}: filename is required: the name the recipient sees, e.g. "contract.pdf".`,
+    };
   }
   const rawSize = args["size_bytes"];
   let size: number | null = null;
   if (rawSize !== undefined && rawSize !== null) {
     if (typeof rawSize !== "number" || !Number.isInteger(rawSize) || rawSize < 0) {
-      return { ok: false, message: `${tool}: size_bytes must be a non-negative integer when given.` };
+      return { ok: false, reason: "size_invalid", message: `${tool}: size_bytes must be a non-negative integer when given.` };
     }
     if (rawSize > UPLOAD_MAX_BYTES) {
       return {
         ok: false,
+        reason: "attachment_too_large",
         message: `${tool}: the file is ${rawSize} bytes; one email takes at most ${UPLOAD_MAX_BYTES} bytes of attachments.`,
       };
     }

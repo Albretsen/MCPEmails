@@ -31,7 +31,7 @@
 // ---------------------------------------------------------------------------
 
 import { decodeEncodedWords, decodeRawHeaderOctets, parseContentType, parseHeaders } from "./mime.ts";
-import { encodeMimeHeaderValue, encodeTextAsBase64Lines } from "./mime-build.ts";
+import { chunkBase64, encodeMimeHeaderValue, encodeTextAsBase64Lines } from "./mime-build.ts";
 
 /**
  * Ceiling on the original a forward will carry.
@@ -420,6 +420,12 @@ export interface RelayForwardInput {
    * original's bytes below stay untouched.
    */
   extraHeaders?: readonly string[];
+  /**
+   * Files the caller adds (MCPE-36), as base64. Each becomes its own
+   * attachment part of the outer multipart/mixed, AFTER the original, whose
+   * bytes are not touched.
+   */
+  extraAttachments?: readonly { filename: string; mime_type: string; data: string }[];
 }
 
 export interface RelayForwardResult {
@@ -524,10 +530,28 @@ export function buildRelayForwardMime(input: RelayForwardInput): RelayForwardRes
     head.push("");
   }
 
+  // ── parts 3..n: files the caller added ──────────────────────────────────
+  // Base64 is all ASCII outside the boundary alphabet's dashes, and the
+  // boundary was chosen not to occur in the original, so it cannot occur here.
+  const extra: string[] = [];
+  for (const att of input.extraAttachments ?? []) {
+    const name = encodeMimeHeaderValue(att.filename);
+    extra.push(`--${outer}`);
+    extra.push(`Content-Type: ${encodeMimeHeaderValue(att.mime_type)}; name="${name}"`);
+    extra.push(`Content-Disposition: attachment; filename="${name}"`);
+    extra.push("Content-Transfer-Encoding: base64");
+    extra.push("");
+    extra.push(chunkBase64(att.data));
+  }
+
   const bytes = concatBytes([
     ASCII.encode(head.join(CRLF) + CRLF),
     payload,
-    ASCII.encode(`${CRLF}--${outer}--${CRLF}`),
+    ASCII.encode(
+      extra.length > 0
+        ? `${CRLF}${extra.join(CRLF)}${CRLF}--${outer}--${CRLF}`
+        : `${CRLF}--${outer}--${CRLF}`,
+    ),
   ]);
   return { bytes, droppedAttachments, eightBit: hasEightBitBytes(bytes) };
 }

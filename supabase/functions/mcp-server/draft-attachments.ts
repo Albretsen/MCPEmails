@@ -23,9 +23,10 @@
 // own filename, media type and decoded bytes (re-encoded as base64, so the
 // bytes are identical). NOT a named part the stored HTML shows through
 // `cid:`: that is an inline image, part of the body, and carrying it as a file
-// would hand the recipient a stray picture. The caller decides what that
-// means (the partial write refuses; a full-body update replaces the body the
-// image belonged to).
+// would hand the recipient a stray picture. Since MCPE-36 (2026-12-06) such
+// parts, named or not, ride through as inline images instead, under their own
+// Content-IDs, whenever the rebuilt HTML still shows them (`inlineImagesFor`,
+// inline-images.ts).
 //
 // The download is guarded like the signature image fetch (signature-images.ts):
 // https on 443 only, the host-guard address policy on every resolved address
@@ -34,6 +35,12 @@
 
 import { guardMailHost, type HostLookup } from "./host-guard.ts";
 import type { MimeAttachment } from "./mime.ts";
+import {
+  type CarriedInlineImage,
+  inlineImagesReferencedBy,
+  normalizeContentId,
+  referencedContentIds,
+} from "./inline-images.ts";
 
 /** What the MIME builders and Graph take. `data` is standard base64. */
 export interface OutgoingAttachment {
@@ -88,14 +95,30 @@ export const UPLOADED_FILES_PROPERTY = {
     `Counts toward the same ${formatMb(SEND_MAX_BYTES)} as attachments.`,
 } as const;
 
+/**
+ * The same property on email_send, email_reply and email_forward (MCPE-36).
+ * The server downloads each file before anything is held or sent, so a send
+ * that waits for approval keeps the bytes, not the short-lived link.
+ */
+export const COMPOSE_FILES_PROPERTY = {
+  ...UPLOADED_FILES_PROPERTY,
+  description:
+    "Files the user shared in this conversation, attached to the email. " +
+    `Counts toward the same ${formatMb(SEND_MAX_BYTES)} as attachments.`,
+} as const;
+
 /** Properties that only the per-operation (OpenAI) listing shows. */
 export const PER_OPERATION_ONLY_PROPERTIES: ReadonlySet<string> = new Set(["files"]);
 
-/** The draft tools that take `files`, for `_meta["openai/fileParams"]`. */
+/** The tools that take `files`, for `_meta["openai/fileParams"]`. */
 export const FILE_PARAM_TOOLS: ReadonlySet<string> = new Set([
   "draft_create",
   "draft_reply",
   "draft_update",
+  // MCPE-36: a send, reply or forward takes them too (compose-files.ts).
+  "email_send",
+  "email_reply",
+  "email_forward",
 ]);
 
 // ---------------------------------------------------------------------------
@@ -373,6 +396,12 @@ export interface CarriedAttachments {
   /** Each file's decoded size, in the order `encode` returns them. */
   sizes: number[];
   /**
+   * The stored parts with a Content-ID that `html` (the HTML the rebuilt
+   * message will have) still references, with their cid and bytes unchanged
+   * (inline-images.ts, MCPE-36). Empty when the caller passed no inline parts.
+   */
+  inlineImagesFor?(html: string | null | undefined): CarriedInlineImage[];
+  /**
    * The files, encoded on demand: most reads never write. `skip` holds the
    * positions of files to leave out (the editor card's remove, 2026-10-17);
    * every other file is re-encoded from its own decoded bytes, so what the
@@ -381,31 +410,17 @@ export interface CarriedAttachments {
   encode(skip?: ReadonlySet<number>): OutgoingAttachment[];
 }
 
-/** The `cid:` references an HTML body makes, lowercased, brackets stripped. */
-function referencedContentIds(html: string | null): Set<string> {
-  const ids = new Set<string>();
-  if (!html) return ids;
-  for (const match of html.matchAll(/cid:([^"'\s>)]+)/gi)) {
-    let id = match[1];
-    try {
-      id = decodeURIComponent(id);
-    } catch {
-      // Left as written.
-    }
-    ids.add(id.replace(/^<|>$/g, "").toLowerCase());
-  }
-  return ids;
-}
-
 /** What a rebuild of a parsed stored draft keeps of its files. */
 export function carriedAttachmentsOf(
   parsed: { html: string | null; attachments: readonly MimeAttachment[] },
+  /** Every stored part with a Content-ID (mime.ts#contentIdParts). */
+  inlineParts: readonly MimeAttachment[] = [],
 ): CarriedAttachments {
   const referenced = referencedContentIds(parsed.html);
   const files: MimeAttachment[] = [];
   let inlineImages = 0;
   for (const attachment of parsed.attachments) {
-    const cid = attachment.contentId?.toLowerCase();
+    const cid = attachment.contentId ? normalizeContentId(attachment.contentId) : undefined;
     if (cid && referenced.has(cid)) {
       inlineImages++;
       continue;
@@ -417,6 +432,7 @@ export function carriedAttachmentsOf(
     bytes: files.reduce((total, file) => total + file.content.length, 0),
     inlineImages,
     sizes: files.map((file) => file.content.length),
+    inlineImagesFor: (html) => inlineImagesReferencedBy(inlineParts, html),
     encode: (skip) =>
       files.filter((_, i) => !skip?.has(i)).map((file) => ({
         filename: file.filename,
