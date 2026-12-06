@@ -153,6 +153,29 @@ export interface FilesDownloadTarget {
 
 export const FILES_META_KEY = "io.modelcontextprotocol/files";
 
+/** A signed link for the person, for a file too large to inline for its host. */
+export interface DownloadLink {
+  url: string;
+  expiresAt: string;
+  size: number;
+  limit: number;
+}
+
+/**
+ * The largest file ChatGPT takes inline (2026-12-06, staging): a 999,837-byte
+ * PDF as a blob materialised byte exact; a 1,998,839-byte one ended the chat
+ * with "You've reached the maximum length for this conversation", as a
+ * 4,500,840-byte one did. Base64 in the JSON would hit the same wall, so above
+ * this an OpenAI client gets a link instead. MCP_OPENAI_INLINE_MAX_BYTES
+ * overrides it.
+ */
+export const OPENAI_INLINE_MAX_BYTES = 1_000_000;
+
+export function openAiInlineMaxBytes(raw: string | undefined): number {
+  const n = Number(raw);
+  return Number.isInteger(n) && n > 0 ? n : OPENAI_INLINE_MAX_BYTES;
+}
+
 /**
  * The hosts that get binary files as `resource.blob`, from
  * MCP_DOWNLOAD_BLOB_HOSTS (comma-separated `openai`, `claude`, `other`).
@@ -213,6 +236,7 @@ export function deliverDownload(
   meta: Record<string, unknown>,
   delivery: FileDelivery,
   target: FilesDownloadTarget | null = null,
+  link: DownloadLink | null = null,
 ): DeliveredDownload {
   const { data: _data, ...withoutData } = meta;
   const mt = payload.mimeType.toLowerCase();
@@ -221,6 +245,22 @@ export function deliverDownload(
     const body = keepData ? { ...meta, delivery: how } : { ...withoutData, delivery: how };
     return { body, mirror: { type: "text", text: JSON.stringify(body) } as Record<string, unknown> };
   };
+
+  if (link && !target) {
+    // Too large for the host to take in a chat: a link for the person, no bytes inline.
+    const body = { ...withoutData, delivery: "link", download_url: link.url, download_expires_at: link.expiresAt };
+    return {
+      content: [
+        {
+          type: "text",
+          text: `${payload.filename} is ${link.size} bytes, more than this app can hand over inside a chat ` +
+            `(${link.limit} bytes). The person can download it here until ${link.expiresAt}: ${link.url}`,
+        },
+        { type: "text", text: JSON.stringify(body) },
+      ],
+      structuredContent: body,
+    };
+  }
 
   if (target) {
     // The signed URL appears in the target and nowhere else: the files
