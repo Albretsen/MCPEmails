@@ -40,7 +40,8 @@ export const UPLOAD_BUCKET = "attachment-uploads";
 export const UPLOAD_SLOT_TTL_MS = 2 * 60 * 60 * 1000;
 
 /** Per file, and the bucket's own limit. The send budget is 10 MB in all. */
-export const UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
+export { UPLOAD_MAX_BYTES } from "./file-limits.ts";
+import { UPLOAD_MAX_BYTES } from "./file-limits.ts";
 
 const FILENAME_MAX = 255;
 // type/subtype per RFC 6838 section 4.2, parameters not accepted.
