@@ -44,6 +44,8 @@ export interface DownloadPayload {
   mimeType: string;
   /** Standard base64 of the file's bytes. Must also be present on `meta` as `data`. */
   data: string;
+  /** The URI path without scheme or file name (`inbox/<id>/message/<id>/attachment/1`), for openAiFileUri. */
+  uriPath?: string;
 }
 
 /**
@@ -215,7 +217,7 @@ export const DEFAULT_BLOB_HOSTS: readonly DownloadHost[] = ["openai", "claude"];
  * restores the old encoding.
  */
 export function downloadUriName(filename: string, style: string | undefined = undefined): string {
-  if (style === "encoded") return encodeURIComponent(filename);
+  if (style !== "plain" && style !== "neutral") return encodeURIComponent(filename);
   if (style === "neutral") {
     // Experiment: a segment that carries no name, to tell whether a host names
     // the file after the URI or after `name`.
@@ -225,6 +227,40 @@ export function downloadUriName(filename: string, style: string | undefined = un
   // deno-lint-ignore no-control-regex
   const cleaned = filename.replace(/[\u0000-\u001f\u007f/\\?#%]/g, "_").trim();
   return cleaned === "" || cleaned === "." || cleaned === ".." ? "file" : cleaned;
+}
+
+const ASCII_FOLDS: Record<string, string> = {
+  "Æ": "AE", "æ": "ae", "Ø": "O", "ø": "o", "Œ": "OE", "œ": "oe", "ß": "ss", "Þ": "Th", "þ": "th",
+  "Ð": "D", "ð": "d", "Ł": "L", "ł": "l", "Đ": "D", "đ": "d", "ı": "i",
+  "–": "-", "—": "-", "‐": "-", "‑": "-", "‘": "'", "’": "'", "“": "'", "”": "'", "…": "...",
+};
+
+/**
+ * The file name as ChatGPT will write it. ChatGPT names a materialised file
+ * after the last segment of the resource URI as its URL parser leaves it, and
+ * ignores `name` and `title` (2026-12-06: a URI ending in `attachment.pdf`
+ * gave `attachment.pdf` for a file named `Fakturå mars 2026 – Ærø.pdf`). A
+ * hierarchical URI percent-encodes spaces and non-ASCII and ChatGPT keeps the
+ * escapes (`T7%20test%20invoice.pdf`), so the name is folded to printable
+ * ASCII (å to a, Æ to AE, an en dash to -) and the URI is opaque
+ * (`mcpemails:inbox/...`), whose path keeps spaces.
+ */
+export function asciiFileName(filename: string): string {
+  const folded = [...filename.normalize("NFKD")]
+    .map((ch) => ASCII_FOLDS[ch] ?? ch)
+    .join("")
+    .replace(/[̀-ͯ]/g, "")
+    // deno-lint-ignore no-control-regex
+    .replace(/[^\x20-\x7e]/g, "_")
+    .replace(/[/\\?#%]/g, "_")
+    .replace(/\s+/g, " ")
+    .trim();
+  return folded === "" || folded === "." || folded === ".." ? "file" : folded;
+}
+
+/** The resource URI handed to ChatGPT: opaque, ending in the folded file name. */
+export function openAiFileUri(uriPath: string, filename: string): string {
+  return `mcpemails:${uriPath.replace(/^\/+/, "")}/${asciiFileName(filename)}`;
 }
 
 /**
@@ -334,7 +370,13 @@ export function deliverDownload(
 
   const resource = (field: "text" | "blob", value: string): Record<string, unknown> => ({
     type: "resource",
-    resource: { uri: payload.uri, name: payload.filename, title: payload.filename, mimeType: payload.mimeType, [field]: value },
+    resource: {
+      uri: delivery.host === "openai" && payload.uriPath ? openAiFileUri(payload.uriPath, payload.filename) : payload.uri,
+      name: payload.filename,
+      title: payload.filename,
+      mimeType: payload.mimeType,
+      [field]: value,
+    },
   });
 
   if (mt.startsWith("text/")) {
