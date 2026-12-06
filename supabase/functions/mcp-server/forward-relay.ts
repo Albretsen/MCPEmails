@@ -43,7 +43,8 @@ import { encodeMimeHeaderValue, encodeTextAsBase64Lines } from "./mime-build.ts"
  * of itself. The number is set by the 256 MB isolate, not by any provider:
  * Gmail, Yahoo and Outlook all stop at 25 MB per message anyway.
  */
-export const FORWARD_RELAY_MAX_BYTES = 25 * 1024 * 1024;
+export { FORWARD_MAX_BYTES as FORWARD_RELAY_MAX_BYTES } from "./file-limits.ts";
+import { FORWARD_MAX_BYTES as FORWARD_RELAY_MAX_BYTES } from "./file-limits.ts";
 
 const ASCII = new TextEncoder();
 const CRLF = "\r\n";

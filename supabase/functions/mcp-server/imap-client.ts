@@ -21,6 +21,8 @@
  */
 
 import { bytesToByteString } from "./byte-string.ts";
+import { reserveForIncomingBytes } from "./byte-budget.ts";
+import { IMAP_MAX_LITERAL_BYTES } from "./file-limits.ts";
 import { decodeRawHeaderOctets } from "./mime.ts";
 import {
   cleanPreviewFromBodyPart,
@@ -505,15 +507,14 @@ const SEARCH_IDLE_TIMEOUT_MS = 25_000;
 /**
  * Default ceiling on a single IMAP literal (one FETCH body, one long header).
  *
- * Sized off what the product actually supports rather than off a round number:
- * callers allow attachments up to 25MB, and a 25MB attachment is roughly 34MB
- * once base64-encoded, before headers and sibling parts. 40MB therefore clears
- * the largest currently-legal message with room to spare while still bounding
- * the allocation. Callers doing cheap work (summaries, flags, folder listings)
- * should pass a much tighter budget: the ceiling is a per-command parameter
- * precisely so a listing operation never pays a fetch-sized worst case.
+ * Sized off what the product actually supports (file-limits.ts): it clears the
+ * message that carries the largest downloadable attachment and the largest
+ * .eml, while still bounding the allocation. Callers doing cheap work
+ * (summaries, flags, folder listings) should pass a much tighter budget: the
+ * ceiling is a per-command parameter precisely so a listing operation never
+ * pays a fetch-sized worst case.
  */
-export const DEFAULT_MAX_LITERAL_BYTES = 40 * 1024 * 1024;
+export const DEFAULT_MAX_LITERAL_BYTES = IMAP_MAX_LITERAL_BYTES;
 
 /** Starting size of the shared line buffer, and the size we shrink back to. */
 const INITIAL_BUFFER_BYTES = 64 * 1024;
@@ -624,6 +625,13 @@ interface ReadTaggedOptions {
    * inbox's email_search/email_list).
    */
   truncateLiteralBytes?: number;
+  /**
+   * Called with a captured literal's octet count before its bytes are read,
+   * so the caller can wait for room in the isolate's byte budget
+   * (byte-budget.ts). A throw leaves the literal unread; the caller then
+   * drops the connection.
+   */
+  beforeLiteral?: (octets: number) => Promise<void>;
 }
 
 /**
@@ -1961,6 +1969,9 @@ export class ImapClient {
       const resp = await this.readTagged(tag, {
         maxLiteralBytes: options.maxLiteralBytes,
         captureLiterals: true,
+        // A whole message is the one literal big enough to matter: reserve
+        // room for it in the isolate before reading it (MCPE-34).
+        beforeLiteral: reserveForIncomingBytes,
       });
       if (resp.status !== "OK") {
         throw new Error(`UID FETCH failed: ${resp.text}`);
@@ -2959,6 +2970,17 @@ export class ImapClient {
             // well-formed enough for the literal scan below to terminate.
             line = line.slice(0, litMatch.index) + '""' + cont;
           } else if (options.captureLiterals) {
+            if (options.beforeLiteral) {
+              try {
+                await options.beforeLiteral(n);
+              } catch (err) {
+                // The literal is still on the wire, so this connection can
+                // never be byte-aligned again: close it rather than let a
+                // LOGOUT read the message it was told not to read.
+                this.destroy();
+                throw err;
+              }
+            }
             const literal = await this.readExact(n);
             const cont = await this.readLine();
             line = line.slice(0, litMatch.index) +

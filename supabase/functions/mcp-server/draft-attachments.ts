@@ -47,7 +47,8 @@ export interface OutgoingAttachment {
  * new ones. Above it the write is refused rather than attempted, because the
  * message is built as one string in an isolate with a fixed memory budget.
  */
-export const DRAFT_REBUILD_MAX_BYTES = 25 * 1024 * 1024;
+export { DRAFT_REBUILD_MAX_BYTES } from "./file-limits.ts";
+import { DRAFT_REBUILD_MAX_BYTES } from "./file-limits.ts";
 
 /** At most this many entries in `files` per call, the same as `attachments`. */
 export const UPLOADED_FILES_MAX_ITEMS = 20;
