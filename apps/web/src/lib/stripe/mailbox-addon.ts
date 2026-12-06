@@ -11,6 +11,7 @@ import {
   mailboxAddonItem,
   mailboxAddonPriceId,
   twinOfPriceId,
+  subscriptionBillsInclusive,
   type BillingInterval,
   type PlanId,
 } from '@/lib/stripe/plans';
@@ -111,8 +112,14 @@ export function mailboxAddonItemChanges(args: {
   interval: BillingInterval;
   extra: number;
   addonItem: MailboxAddonState['addonItem'];
+  /**
+   * The subscription bills tax-inclusive (plans.ts subscriptionBillsInclusive):
+   * a new or re-priced add-on goes on the inclusive twin, so Stripe Tax takes
+   * the VAT out of the $3 instead of adding it on top (MCPE-28).
+   */
+  inclusive?: boolean;
 }): MailboxAddonItemChange[] {
-  const { targetPlan, interval, extra, addonItem } = args;
+  const { targetPlan, interval, extra, addonItem, inclusive = false } = args;
 
   if (targetPlan !== 'pro') {
     return addonItem ? [{ id: addonItem.id, deleted: true }] : [];
@@ -133,10 +140,11 @@ export function mailboxAddonItemChanges(args: {
     if (addonItem.priceId === priceId && addonItem.quantity === extra) return [];
     // An interval switch from a twin lands on the target interval's twin.
     const onTwin = canonicalPriceId(addonItem.priceId) !== addonItem.priceId;
-    const target = (onTwin ? twinOfPriceId(priceId) : null) ?? priceId;
+    const target = (onTwin || inclusive ? twinOfPriceId(priceId) : null) ?? priceId;
     return [{ id: addonItem.id, price: target, quantity: extra }];
   }
-  return extra > 0 ? [{ price: priceId, quantity: extra }] : [];
+  const fresh = (inclusive ? twinOfPriceId(priceId) : null) ?? priceId;
+  return extra > 0 ? [{ price: fresh, quantity: extra }] : [];
 }
 
 /** Non-deleted inboxes across every non-deleted workspace the user owns. */
@@ -251,6 +259,7 @@ export async function syncMailboxAddon(
       interval: state.interval,
       extra,
       addonItem: state.addonItem,
+      inclusive: subscriptionBillsInclusive(subscription),
     });
     if (items.length === 0) return { status: 'unchanged', quantity: extra };
 

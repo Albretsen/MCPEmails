@@ -18,6 +18,13 @@
 //
 // Price ids: the same env vars / --prices file as eur-currency-options.mjs,
 // plus every legacy id plans.ts lists.
+//
+// --all (MCPE-28, 2026-12-06): twin EVERY active recurring price of every
+// MCPEmails product, plus every price a billing MCPEmails subscription is on,
+// whatever the buyer's country. Stripe Tax goes on for all subscriptions and
+// new checkouts with no price change, so every price that can be billed needs
+// an inclusive twin. Each twin copies the original's currency options (EUR
+// included) as inclusive, and gets EUR at the USD digits when it has none.
 // ---------------------------------------------------------------------------
 
 import { resolve } from 'node:path';
@@ -40,13 +47,13 @@ import {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    console.log('Usage: legacy-eu-inclusive-twins.mjs [--prices file.json] [--out mapping.json] [--live] [--apply]');
+    console.log('Usage: legacy-eu-inclusive-twins.mjs [--all] [--prices file.json] [--out mapping.json] [--live] [--apply]');
     return 0;
   }
   const stripe = makeStripe({ live: args.live });
   const mode = modeLabel(args.live);
-  const out = args.out ?? resolve(REPO_ROOT, 'Documents', 'stripe', `legacy-eu-twins.${args.live ? 'live' : 'test'}.json`);
-  console.log(`# Legacy EU inclusive twins, ${mode} mode, ${args.apply ? 'APPLY' : 'dry run'} (${stripe.transport})`);
+  const out = args.out ?? resolve(REPO_ROOT, 'Documents', 'stripe', `${args.all ? 'inclusive-twins' : 'legacy-eu-twins'}.${args.live ? 'live' : 'test'}.json`);
+  console.log(`# ${args.all ? 'Inclusive twins, every price' : 'Legacy EU inclusive twins'}, ${mode} mode, ${args.apply ? 'APPLY' : 'dry run'} (${stripe.transport})`);
 
   const catalogue = await loadCatalogueIds(loadPriceEnv(args.prices));
   const rows = await loadBillingSubscriptions(stripe, catalogue);
@@ -54,7 +61,7 @@ async function main() {
   const eu = rows.filter((r) => r.country && EU_COUNTRIES.has(r.country));
   const unknown = rows.filter((r) => !r.country).length;
   const subsByPrice = new Map();
-  for (const { sub } of eu) {
+  for (const { sub } of args.all ? rows : eu) {
     for (const it of sub.items?.data ?? []) {
       const id = it.price?.id;
       if (!id) continue;
@@ -62,12 +69,34 @@ async function main() {
     }
   }
   console.log(`billing MCPEmails subscriptions: ${rows.length}; EU: ${eu.length}; country unknown: ${unknown}`);
+  if (args.all) {
+    // Every active recurring price on the products the catalogue sells from,
+    // so a new checkout or a plan switch always finds a twin.
+    const products = new Set();
+    for (const id of [...catalogue, ...subsByPrice.keys()]) {
+      try {
+        const p = await stripe.request('GET', `/v1/prices/${id}`);
+        products.add(typeof p.product === 'string' ? p.product : p.product.id);
+      } catch {
+        console.log(`note: catalogue id ${id} could not be read; skipped`);
+      }
+    }
+    for (const product of products) {
+      const prices = await listAll(stripe, '/v1/prices', { product, active: 'true', type: 'recurring' });
+      for (const p of prices) {
+        if (p.metadata?.twin_of || p.tax_behavior === 'inclusive') continue;
+        if (!subsByPrice.has(p.id)) subsByPrice.set(p.id, 0);
+      }
+    }
+    console.log(`prices to cover (--all): ${subsByPrice.size} on ${products.size} products`);
+  }
 
   const mapping = {};
   const counts = { pricesWithEuSubs: subsByPrice.size, twinsExisting: 0, twinsToCreate: 0, created: 0, skippedForeignPrice: 0 };
   let failed = false;
   for (const [priceId, n] of subsByPrice) {
-    const price = await stripe.request('GET', `/v1/prices/${priceId}`);
+    // With currency options: the twin copies them (EUR included).
+    const price = await stripe.request('GET', `/v1/prices/${priceId}`, { expand: ['currency_options'] });
     const productId = typeof price.product === 'string' ? price.product : price.product.id;
     if (!catalogue.has(priceId)) {
       // An item outside the catalogue on an MCPEmails subscription (for
@@ -80,7 +109,7 @@ async function main() {
       console.log(`${priceId}: already inclusive, ${n} EU subs, no twin needed`);
       continue;
     }
-    const siblings = await listAll(stripe, '/v1/prices', { product: productId, active: 'true' });
+    const siblings = await listAll(stripe, '/v1/prices', { product: productId, active: 'true', expand: ['data.currency_options'] });
     const twin = siblings.find((p) => isTwinOf(p, price));
     if (twin) {
       counts.twinsExisting++;
@@ -90,13 +119,14 @@ async function main() {
     }
     counts.twinsToCreate++;
     const params = twinCreateParams(price);
-    console.log(`${priceId} (${price.unit_amount} ${price.currency}/${price.recurring?.interval}, ${n} EU subs): ${args.apply ? 'CREATE' : 'would create'} twin "${params.nickname}"`);
+    const opts = Object.keys(params).filter((k) => k.endsWith('[unit_amount]')).map((k) => `${k.slice(17, 20)} ${params[k]}`).join(', ');
+    console.log(`${priceId} (${price.unit_amount} ${price.currency}/${price.recurring?.interval}, ${n} ${args.all ? '' : 'EU '}subs): ${args.apply ? 'CREATE' : 'would create'} twin "${params.nickname}" options [${opts}] inclusive`);
     if (!args.apply) {
       mapping[`(new twin of ${priceId})`] = priceId;
       continue;
     }
     try {
-      const created = await stripe.request('POST', '/v1/prices', params, { idempotencyKey: `eu-twin-${priceId}` });
+      const created = await stripe.request('POST', '/v1/prices', params, { idempotencyKey: `${args.all ? 'incl' : 'eu'}-twin-${priceId}` });
       mapping[created.id] = priceId;
       counts.created++;
       console.log(`  created ${created.id}`);

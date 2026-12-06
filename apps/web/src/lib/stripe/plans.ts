@@ -871,6 +871,51 @@ export function twinOfPriceId(priceId: string | null | undefined): string | null
 }
 
 // ---------------------------------------------------------------------------
+// Stripe Tax with unchanged prices (MCPE-28, 2026-12-06).
+//
+// The owner's rule: turning Stripe Tax on must not change what anyone pays.
+// Every catalogue price is tax-EXCLUSIVE (or unspecified) and that can never
+// become inclusive, so a subscription with automatic_tax on and an exclusive
+// price would get VAT added on top. Every catalogue price therefore has an
+// inclusive twin (same amount, same EUR option, tax_behavior inclusive), and
+// anything that puts a price on a subscription that collects tax puts the
+// twin there instead. Stripe then takes the VAT out of the same total.
+// ---------------------------------------------------------------------------
+
+export interface TaxedSubscriptionLike {
+  automatic_tax?: { enabled?: boolean | null } | null;
+  items?: { data?: Array<{ price?: { id?: string | null } | null } | null> } | null;
+}
+
+/**
+ * Does this subscription bill tax-inclusive? True when Stripe Tax is on for
+ * it, or when any item already sits on a twin (a twin must never be swapped
+ * back to the exclusive original by a plan change or a mailbox connect).
+ */
+export function subscriptionBillsInclusive(subscription: TaxedSubscriptionLike | null | undefined): boolean {
+  if (!subscription) return false;
+  if (subscription.automatic_tax?.enabled === true) return true;
+  return (subscription.items?.data ?? []).some((it) => {
+    const id = it?.price?.id;
+    return typeof id === 'string' && canonicalPriceId(id) !== id;
+  });
+}
+
+/**
+ * The price to bill: the inclusive twin when `inclusive` and the price has
+ * one, else the price itself (a twin passed in comes back unchanged).
+ */
+export function inclusivePriceId(priceId: string, inclusive: boolean): string {
+  if (!inclusive) return priceId;
+  return twinOfPriceId(priceId) ?? priceId;
+}
+
+/** Is this price id an inclusive twin of a catalogue price? */
+export function isInclusiveTwin(priceId: string | null | undefined): boolean {
+  return !!priceId && canonicalPriceId(priceId) !== priceId;
+}
+
+// ---------------------------------------------------------------------------
 // Helper: the price an in-place Pro interval switch should move to, for a
 // subscriber who keeps a price Pro no longer sells.
 //
@@ -944,8 +989,10 @@ export function founderPriceInterval(
   priceId: string | null | undefined,
 ): BillingInterval | null {
   if (!priceId) return null;
-  if (priceId === founderPriceIdFor('month')) return 'month';
-  if (priceId === founderPriceIdFor('year')) return 'year';
+  // A tax-inclusive twin of a founder price is the founder price (MCPE-28).
+  const id = canonicalPriceId(priceId);
+  if (id === founderPriceIdFor('month')) return 'month';
+  if (id === founderPriceIdFor('year')) return 'year';
   return null;
 }
 

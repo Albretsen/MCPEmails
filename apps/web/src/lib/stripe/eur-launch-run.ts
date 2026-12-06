@@ -512,9 +512,15 @@ export async function runLegacySwap({
   const twinFor = async (priceId: string): Promise<string | null> => {
     const known = twinByOriginal.get(priceId);
     if (known) return known;
-    const price = await stripe.request<StripePriceLike>('GET', `/v1/prices/${priceId}`);
+    // With its currency options: the twin copies them, and without the expand
+    // Stripe leaves them out and a twin would get EUR at the USD digits.
+    const price = await stripe.request<StripePriceLike>('GET', `/v1/prices/${priceId}`, { expand: ['currency_options'] });
     if (price.tax_behavior === 'inclusive') return null;
-    const siblings = await listAll<StripePriceLike>(stripe, '/v1/prices', { product: productIdOf(price), active: 'true' });
+    const siblings = await listAll<StripePriceLike>(stripe, '/v1/prices', {
+      product: productIdOf(price),
+      active: 'true',
+      expand: ['data.currency_options'],
+    });
     const existing = siblings.find((p) => isTwinOf(p, price));
     let twinId = existing?.id ?? null;
     if (!twinId) {
