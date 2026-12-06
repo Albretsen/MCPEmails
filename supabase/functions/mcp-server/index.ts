@@ -973,6 +973,18 @@ import {
   threadKey,
   wantsSendAnyway,
 } from "./reply-collision.ts";
+import {
+  buildCloudSaveTool,
+  CLOUD_CONNECTION_COLUMNS,
+  CLOUD_SAVE_OUTPUT_SCHEMA,
+  CLOUD_SAVE_TOOL_NAME,
+  type CloudConnectionRow,
+  emlFileName,
+  parseCloudSaveArgs,
+  rawSubjectOf,
+  runCloudSave,
+  SourceReadError,
+} from "./cloud-save.ts";
 
 // ---------------------------------------------------------------------------
 // Supabase service-role client
@@ -8201,6 +8213,10 @@ const LEGACY_TOOLS: ToolDefinition[] = [
       additionalProperties: false,
     },
   },
+
+  // MCPE-33: save an attachment or the .eml into the caller's Google Drive or
+  // OneDrive, server side. Definition and flow live in cloud-save.ts.
+  buildCloudSaveTool(INBOX_ID_PROPERTY, INBOX_PROPERTY),
 ];
 
 // ---------------------------------------------------------------------------
@@ -9032,6 +9048,7 @@ const TOOL_OUTPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
   email_flag: BULK_RESULT_SCHEMA,
   email_search_and_move: BULK_RESULT_SCHEMA,
   email_search_and_delete: BULK_RESULT_SCHEMA,
+  [CLOUD_SAVE_TOOL_NAME]: CLOUD_SAVE_OUTPUT_SCHEMA,
   email_send: SENT_MESSAGE_SCHEMA,
   email_reply: SENT_MESSAGE_SCHEMA,
   email_forward: FORWARD_RESULT_SCHEMA,
@@ -9452,6 +9469,11 @@ const TOOL_ANNOTATIONS: Record<
   draft_delete: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   // Creates a storage slot; touches no mailbox and reaches nobody.
   draft_upload_link: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  // MCPE-33. Creates a new file in the user's own Drive or OneDrive: a write,
+  // not destructive (nothing is overwritten, a taken name gets a suffix), not
+  // idempotent (each call makes another copy), and open-world because the
+  // file lands outside the mailbox.
+  email_save_to_cloud: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   // Soft delete, but destructive from the caller's point of view: the rule stops
   // existing as far as every other action is concerned.
   automation_delete: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
@@ -10664,6 +10686,8 @@ function buildConsolidatedTool(name: string, spec: ConsolidatedSpec): ToolDefini
 const TOOL_REGISTRY: ToolDefinition[] = [
   LEGACY_BY_NAME.get("inbox_list")!,
   buildConsolidatedTool("email_read", CONSOLIDATED_SPECS.email_read),
+  // A write beside the read tool it takes its message ids from (MCPE-33).
+  LEGACY_BY_NAME.get("email_save_to_cloud")!,
   buildConsolidatedTool("email_organize", CONSOLIDATED_SPECS.email_organize),
   // Listed after the tool it was lifted out of, because that is the order a
   // model should consider them in: name the ids you mean, and only reach for
@@ -17175,6 +17199,170 @@ async function executeReadOriginal(
     logStatus: "success",
     logErrorCode: null,
   };
+}
+
+// ---------------------------------------------------------------------------
+// email_save_to_cloud (MCPE-33): the mail half. cloud-save.ts has the rest.
+// ---------------------------------------------------------------------------
+
+/** The person a key acts as for per-person settings: its creator, else the workspace owner. */
+async function keyPersonId(apiKey: ApiKeyRow): Promise<string | null> {
+  if (apiKey.created_by) return apiKey.created_by;
+  const { data } = await supabase.from("workspaces").select("owner_id").eq("id", apiKey.workspace_id).maybeSingle();
+  return (data as { owner_id?: string } | null)?.owner_id ?? null;
+}
+
+/**
+ * Executes `email_save_to_cloud`. The bytes come from the same readers the
+ * download tools use: `fetchReferencedAttachment` (two passes, the second with
+ * `select_only_index`) for one attachment, `readOriginalMessage` for the .eml.
+ * They go to the provider and never into the result.
+ */
+async function executeSaveToCloud(
+  rawArgs: unknown,
+  apiKey: ApiKeyRow,
+): Promise<{
+  result: { content: Record<string, unknown>[]; structuredContent?: Record<string, unknown>; isError?: boolean; _meta?: Record<string, unknown> };
+  logStatus: "success" | "error";
+  logErrorCode: string | null;
+  logErrorDetails?: ProviderErrorAuditDetails;
+}> {
+  const toolError = (text: string, code: string) => ({
+    result: { content: [{ type: "text", text }], isError: true },
+    logStatus: "error" as const,
+    logErrorCode: code,
+  });
+  const parsed = parseCloudSaveArgs(rawArgs);
+  if (!parsed.ok) return toolError(parsed.message, "-32602");
+  const args = parsed.value;
+
+  const resolved = await resolveInboxArg(rawArgs as Record<string, unknown>, apiKey);
+  if (!resolved.ok) return inboxResolutionError(resolved, CLOUD_SAVE_TOOL_NAME);
+  const inbox = resolved.inbox;
+
+  // Every read failure becomes a SourceReadError the module turns into a tool error.
+  const sourceError = (err: unknown): never => {
+    if (err instanceof SourceReadError) throw err;
+    if (err instanceof OriginalMessageTooLargeError) {
+      throw new SourceReadError(
+        JSON.stringify({
+          error: "original_too_large",
+          message_id: args.messageId,
+          size_bytes: err.observedBytes,
+          max_bytes: ORIGINAL_DOWNLOAD_CEILING,
+        }),
+        "original_too_large",
+      );
+    }
+    if (err instanceof MessageBuildError) {
+      let code = "attachment_unavailable";
+      try {
+        code = String((JSON.parse(err.message) as { error?: string }).error ?? code);
+      } catch { /* plain text */ }
+      throw new SourceReadError(err.message, code);
+    }
+    const message = err instanceof Error ? err.message : String(err);
+    if (message === "message_not_found") {
+      throw new SourceReadError(
+        `Message ${args.messageId} not found in inbox ${inbox.id}. Call email_read action list or search to get current message IDs.`,
+        "message_not_found",
+      );
+    }
+    if (isProviderAuthFailure(message)) {
+      throw new SourceReadError(
+        `The inbox ${inbox.email_address} needs to be reconnected before its mail can be read. Nothing was saved.`,
+        "inbox_auth_failed",
+      );
+    }
+    console.error("[mcp-server] email_save_to_cloud: provider_error", {
+      inbox_id: inbox.id,
+      provider: inbox.provider,
+      error: message,
+    });
+    throw new SourceReadError("Provider error while reading the email. Nothing was saved. Try again in a moment.", "provider_error");
+  };
+
+  const personId = await keyPersonId(apiKey);
+  const connections = () => supabase.from("cloud_storage_connections");
+  try {
+    return await runCloudSave(args, {
+      appUrl: APP_URL,
+      inboxId: inbox.id,
+      fetch: (input, init) => fetch(input, init),
+      decrypt: decryptStoredToken,
+      encrypt: encryptForStorage,
+      // A dedicated client when configured, else the mail client of the same
+      // provider (staging). See apps/web/src/lib/cloud-storage/config.ts.
+      google: {
+        clientId: Deno.env.get("CLOUD_STORAGE_GOOGLE_CLIENT_ID") || Deno.env.get("GMAIL_CLIENT_ID"),
+        clientSecret: Deno.env.get("CLOUD_STORAGE_GOOGLE_CLIENT_SECRET") || Deno.env.get("GMAIL_CLIENT_SECRET"),
+      },
+      microsoft: {
+        clientId: Deno.env.get("CLOUD_STORAGE_MICROSOFT_CLIENT_ID") || Deno.env.get("OUTLOOK_CLIENT_ID"),
+        clientSecret: Deno.env.get("CLOUD_STORAGE_MICROSOFT_CLIENT_SECRET") || Deno.env.get("OUTLOOK_CLIENT_SECRET"),
+        tenant: Deno.env.get("OUTLOOK_TENANT_ID") || "common",
+      },
+      async loadConnections() {
+        if (!personId) return [];
+        const { data, error } = await connections()
+          .select(CLOUD_CONNECTION_COLUMNS)
+          .eq("workspace_id", apiKey.workspace_id)
+          .eq("user_id", personId);
+        if (error) throw new Error(`cloud_storage_connections: ${error.message}`);
+        return (data ?? []) as unknown as CloudConnectionRow[];
+      },
+      async persist(id, patch) {
+        const { error } = await connections().update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id);
+        if (error) throw new Error(error.message);
+      },
+      async markError(id, message) {
+        await connections()
+          .update({ status: "error", last_error: message, updated_at: new Date().toISOString() })
+          .eq("id", id);
+      },
+      async touch(id) {
+        await connections().update({ last_used_at: new Date().toISOString() }).eq("id", id);
+      },
+      async readAttachment(messageId, selector) {
+        try {
+          const reference: AttachmentReferenceInput = { source_message_id: messageId };
+          if (selector.attachment_index !== null) reference.attachment_index = selector.attachment_index;
+          if (selector.filename !== null) reference.filename = selector.filename;
+          const fetched = await fetchReferencedAttachment(inbox, reference);
+          return {
+            bytes: base64ToBytes(fetched.data),
+            filename: fetched.filename,
+            mimeType: fetched.mime_type,
+            attachmentIndex: selector.attachment_index,
+          };
+        } catch (err) {
+          return sourceError(err);
+        }
+      },
+      async readOriginal(messageId) {
+        try {
+          const original = await readOriginalMessage(inbox, messageId, ORIGINAL_DOWNLOAD_CEILING);
+          // Backstop for a provider that declared no size (see executeReadOriginal).
+          if (original.bytes.length > ORIGINAL_DOWNLOAD_CEILING) {
+            throw new OriginalMessageTooLargeError(original.bytes.length);
+          }
+          const subject = rawSubjectOf(original.bytes);
+          return {
+            bytes: original.bytes,
+            filename: emlFileName(subject ? decodeEncodedWords(subject) : null),
+            mimeType: "message/rfc822",
+            attachmentIndex: null,
+          };
+        } catch (err) {
+          return sourceError(err);
+        }
+      },
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("[mcp-server] email_save_to_cloud: failed", { inbox_id: inbox.id, error: message });
+    return toolError("Nothing was saved: the save could not be completed. Try again in a moment.", "cloud_upload_failed");
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -36194,6 +36382,7 @@ const BYTE_HEAVY_DISPATCH_NAMES = new Set([
   "email_attachment",
   "email_read_batch",
   "email_forward",
+  "email_save_to_cloud",
 ]);
 
 /**
@@ -36441,6 +36630,7 @@ async function runExecutor(
   if (dispatchName === "email_read_batch") return await executeReadEmails(rawArgs, apiKey);
   if (dispatchName === "email_attachment") return await executeReadAttachment(rawArgs, apiKey);
   if (dispatchName === "email_original") return await executeReadOriginal(rawArgs, apiKey);
+  if (dispatchName === CLOUD_SAVE_TOOL_NAME) return await executeSaveToCloud(rawArgs, apiKey);
   if (dispatchName === "email_extract") return await executeExtractAttachment(rawArgs, apiKey);
   if (dispatchName === "email_send") return await executeSendEmail(rawArgs, apiKey);
   if (dispatchName === "email_reply") return await executeReplyToEmail(rawArgs, apiKey);
