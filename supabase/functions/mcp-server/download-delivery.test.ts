@@ -8,6 +8,7 @@ import {
   type DownloadPayload,
   type FileDelivery,
   type FilesDownloadTarget,
+  openAiInlineMaxBytes,
 } from "./download-content-blocks.ts";
 import {
   DOWNLOAD_OBJECT_TTL_MS,
@@ -109,6 +110,17 @@ Deno.test("files download: the URL appears only in the target, and no base64 is 
   assert(!strings.some((s) => s.includes("SECRET")), "URL not repeated");
   assert(!strings.includes(PDF), "bytes not inline");
   assertEquals(out.structuredContent["delivery"], "download");
+});
+
+Deno.test("link: a file too large to inline carries no bytes, only the link", () => {
+  const link = { url: "https://s.example/x?token=t", expiresAt: "2026-12-06T23:00:00.000Z", size: 2_000_000, limit: 1_000_000 };
+  const out = deliverDownload(payload("application/pdf", PDF), meta("application/pdf", PDF), OPENAI, null, link);
+  assertEquals(out.structuredContent["delivery"], "link");
+  assertEquals(out.structuredContent["download_url"], link.url);
+  assert(!everyString(out).includes(PDF));
+  assertEquals(JSON.stringify(out).includes("\"blob\""), false);
+  assertEquals(openAiInlineMaxBytes(undefined), 1_000_000);
+  assertEquals(openAiInlineMaxBytes("1500000"), 1_500_000);
 });
 
 Deno.test("host detection", () => {

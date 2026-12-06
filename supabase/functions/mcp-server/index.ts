@@ -57,7 +57,9 @@ import {
   downloadContentBlocks,
   downloadHostFor,
   exceedsInlineBudget,
+  type DownloadLink,
   type FileDelivery,
+  openAiInlineMaxBytes,
 } from "./download-content-blocks.ts";
 import {
   attachmentsSchemaWithFileInput,
@@ -72,7 +74,7 @@ import {
   serverDiscoverResult,
   speaksFilesRevision,
 } from "./files-extension.ts";
-import { DownloadTargetError, issueDownloadTarget, supabaseDownloadStore } from "./files-downloads.ts";
+import { DOWNLOAD_URL_TTL_S, DownloadTargetError, issueDownloadTarget, supabaseDownloadStore } from "./files-downloads.ts";
 import {
   batchBodyAllowance,
   BATCH_BODY_RESPONSE_CHARS,
@@ -17094,15 +17096,30 @@ async function deliveredDownloadResult(
 ): Promise<{ content: Record<string, unknown>[]; structuredContent: Record<string, unknown>; _meta?: Record<string, unknown> } | null> {
   const delivery = activityInboxStore.getStore()?.fileDelivery;
   if (!delivery) return null;
+  const fileBytes = bytes ?? base64ToBytes(payload.data);
+  // ChatGPT ends the conversation on a tool result much over 1 MB of file,
+  // inline in any form (OPENAI_INLINE_MAX_BYTES); it gets a link instead.
+  const inlineLimit = openAiInlineMaxBytes(Deno.env.get("MCP_OPENAI_INLINE_MAX_BYTES"));
+  const tooLargeInline = delivery.host === "openai" && fileBytes.length > inlineLimit;
   let target = null;
-  if (delivery.filesDownload) {
+  let link: DownloadLink | null = null;
+  if (delivery.filesDownload || tooLargeInline) {
     try {
-      target = await issueDownloadTarget(downloadStore, {
+      const issued = await issueDownloadTarget(downloadStore, {
         workspaceId: apiKey.workspace_id,
         filename: payload.filename,
         mimeType: payload.mimeType,
-        bytes: bytes ?? base64ToBytes(payload.data),
+        bytes: fileBytes,
       });
+      if (delivery.filesDownload) target = issued;
+      else {
+        link = {
+          url: issued.url,
+          expiresAt: new Date(Date.now() + DOWNLOAD_URL_TTL_S * 1000).toISOString(),
+          size: issued.size,
+          limit: inlineLimit,
+        };
+      }
     } catch (err) {
       console.error("[mcp-server] files_download_target_failed", {
         key_id: apiKey.id,
@@ -17115,8 +17132,10 @@ async function deliveredDownloadResult(
     host: delivery.host,
     blob: delivery.blob,
     files_download: target !== null,
+    link: link !== null,
+    size_bytes: fileBytes.length,
   });
-  return deliverDownload(payload, meta, delivery, target);
+  return deliverDownload(payload, meta, delivery, target, link);
 }
 
 async function executeReadOriginal(
