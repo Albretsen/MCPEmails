@@ -2879,7 +2879,7 @@ CREATE INDEX IF NOT EXISTS attachment_uploads_expires_idx ON public.attachment_u
 
 -- ============================================================
 -- Google Drive / OneDrive grants for email_save_to_cloud
--- (20261206180000_cloud_storage_connections). The self-host stack has no
+-- (20261206213000_cloud_storage_connections). The self-host stack has no
 -- connect flow for them, so the table stays empty and the tool answers
 -- "not connected"; it exists so the lookup stays valid.
 -- ============================================================

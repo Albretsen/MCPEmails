@@ -1,7 +1,7 @@
 -- ============================================================
 -- Cloud storage connections: service role only
 -- ============================================================
--- Covers migration 20261206180000_cloud_storage_connections:
+-- Covers migration 20261206213000_cloud_storage_connections:
 --   - RLS is on with no policies, and anon/authenticated hold no table
 --     privileges, so a browser session can neither read the encrypted tokens
 --     nor write a connection;
