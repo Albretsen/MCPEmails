@@ -315,3 +315,35 @@ test('an add-on on an inclusive twin keeps the twin; only the quantity moves', (
     delete process.env.STRIPE_PRICE_TWINS;
   }
 });
+
+test('a subscription that bills tax-inclusive gets the add-on on its inclusive twin (MCPE-28)', () => {
+  process.env.STRIPE_PRICE_TWINS = JSON.stringify({
+    price_addon_month_incl: 'price_addon_month',
+    price_addon_year_incl: 'price_addon_year',
+  });
+  try {
+    // A first mailbox past ten: the twin, so VAT stays inside the $3.
+    assert.deepEqual(
+      mailboxAddonItemChanges({ targetPlan: 'pro', interval: 'month', extra: 2, addonItem: null, inclusive: true }),
+      [{ price: 'price_addon_month_incl', quantity: 2 }],
+    );
+    // An interval switch on an exclusive add-on of an inclusive subscription.
+    assert.deepEqual(
+      mailboxAddonItemChanges({
+        targetPlan: 'pro',
+        interval: 'year',
+        extra: 1,
+        addonItem: { id: 'si_addon', priceId: 'price_addon_month', quantity: 1 },
+        inclusive: true,
+      }),
+      [{ id: 'si_addon', price: 'price_addon_year_incl', quantity: 1 }],
+    );
+    // Not inclusive: unchanged behaviour.
+    assert.deepEqual(
+      mailboxAddonItemChanges({ targetPlan: 'pro', interval: 'month', extra: 2, addonItem: null }),
+      [{ price: 'price_addon_month', quantity: 2 }],
+    );
+  } finally {
+    delete process.env.STRIPE_PRICE_TWINS;
+  }
+});

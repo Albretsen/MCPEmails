@@ -109,12 +109,18 @@ export const SOLD_PRICE_ENV: readonly SoldPriceSpec[] = [
   { env: 'STRIPE_PRICE_JAPAN_ROUTE_YEARLY', usdCents: 12000, eurCents: 10800, interval: 'year', optional: true },
 ];
 
-/** The legacy env names, read only to recognise MCPEmails subscriptions. */
+/**
+ * Env names read only to recognise MCPEmails subscriptions: the legacy prices,
+ * and the Business founder pair (sold, but never given an EUR option here:
+ * they were created with theirs).
+ */
 export const LEGACY_PRICE_ENV: readonly string[] = [
   'STRIPE_PRICE_PERSONAL_MONTHLY',
   'STRIPE_PRICE_PERSONAL_YEARLY',
   'STRIPE_PRICE_PRO_MONTHLY',
   'STRIPE_PRICE_PRO_YEARLY',
+  'STRIPE_PRICE_BUSINESS_FOUNDER_MONTHLY',
+  'STRIPE_PRICE_BUSINESS_FOUNDER_YEARLY',
 ];
 
 export const DEFAULT_TAX_CODE = 'txcd_10000000';
@@ -190,10 +196,29 @@ export function planProductUpdate(
   return current ? null : { tax_code: taxCode };
 }
 
-/** Body for creating the inclusive USD twin of `price`. */
+/**
+ * The currency options a twin of `price` carries: every option the original
+ * has in another currency, at the same amount, all tax-inclusive. A USD price
+ * with no EUR option gets EUR at the same digits (owner decision 2026-10-24),
+ * so a twin can be sold to a euro-area buyer at the price the page shows.
+ * `price` must be retrieved with expand[]=currency_options.
+ */
+export function twinCurrencyOptions(price: StripePriceLike): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [cur, opt] of Object.entries(price.currency_options ?? {})) {
+    if (cur === price.currency || typeof opt?.unit_amount !== 'number') continue;
+    out[cur] = opt.unit_amount;
+  }
+  if (price.currency === 'usd' && out.eur === undefined && typeof price.unit_amount === 'number') {
+    out.eur = price.unit_amount;
+  }
+  return out;
+}
+
+/** Body for creating the inclusive twin of `price` (same amounts, same options). */
 export function twinCreateParams(price: StripePriceLike): Record<string, string> {
   const label = price.nickname || `${price.unit_amount} ${price.currency} per ${price.recurring?.interval}`;
-  return {
+  const params: Record<string, string> = {
     currency: String(price.currency),
     unit_amount: String(price.unit_amount),
     product: productIdOf(price),
@@ -204,19 +229,34 @@ export function twinCreateParams(price: StripePriceLike): Record<string, string>
     nickname: `${label} (incl. VAT)`,
     'metadata[twin_of]': price.id,
   };
+  for (const [cur, amount] of Object.entries(twinCurrencyOptions(price))) {
+    params[`currency_options[${cur}][unit_amount]`] = String(amount);
+    params[`currency_options[${cur}][tax_behavior]`] = 'inclusive';
+  }
+  return params;
 }
 
-/** Is `candidate` a usable twin of `original`? */
+/**
+ * Is `candidate` a usable twin of `original`? When both were retrieved with
+ * their currency options, every option the twin should carry must be there,
+ * inclusive and at the same amount: a twin missing EUR would fail a EUR
+ * subscription's swap, one with a different EUR amount would change a price.
+ */
 export function isTwinOf(candidate: StripePriceLike, original: StripePriceLike): boolean {
-  return (
+  const basic =
     candidate.active === true &&
     candidate.metadata?.twin_of === original.id &&
     candidate.tax_behavior === 'inclusive' &&
     candidate.currency === original.currency &&
     candidate.unit_amount === original.unit_amount &&
     candidate.recurring?.interval === original.recurring?.interval &&
-    (candidate.recurring?.interval_count ?? 1) === (original.recurring?.interval_count ?? 1)
-  );
+    (candidate.recurring?.interval_count ?? 1) === (original.recurring?.interval_count ?? 1);
+  if (!basic) return false;
+  if (!candidate.currency_options || !original.currency_options) return true;
+  return Object.entries(twinCurrencyOptions(original)).every(([cur, amount]) => {
+    const opt = candidate.currency_options?.[cur];
+    return opt?.unit_amount === amount && opt?.tax_behavior === 'inclusive';
+  });
 }
 
 /**

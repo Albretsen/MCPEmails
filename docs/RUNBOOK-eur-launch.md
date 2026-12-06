@@ -12,6 +12,41 @@ This covers the Stripe configuration only. The code switches
 where they are read. Nothing here was run against live with `--apply` by the
 PR that added it.
 
+## Stripe Tax on every subscription, prices unchanged (MCPE-28, 2026-12-06)
+
+Decided 2026-12-06: VAT is filed by hand (EU non-Union OSS via Ireland, UK
+VAT), Stripe Tax only calculates it, and no customer's price changes. Stripe's
+own "Update N subscriptions" button is NOT used: the live prices are
+tax-exclusive, so it would add VAT on top. Instead every subscription moves
+to a tax-inclusive twin of its price (same amount, same EUR option, inclusive)
+with no proration, and gets `automatic_tax` on. With no registration yet the
+tax is 0; once a registration exists Stripe takes the VAT out of the same
+total, with no second swap.
+
+Code (behind the existing switches): with `STRIPE_AUTOMATIC_TAX` on, Checkout
+sells the inclusive twin of every line (`STRIPE_PRICE_TWINS`), or leaves
+Stripe Tax off for a session whose price has no twin. Plan switches,
+downgrades and the mailbox add-on keep a subscription on twins once it bills
+inclusive (`plans.ts subscriptionBillsInclusive`). The 3-month pass stays
+untaxed.
+
+Order (live, read the dry run of each step first):
+
+1. Deploy the code (main). Nothing changes while the switches are off.
+2. Twins for every price (23 on 2026-12-06):
+   `node scripts/stripe-eur/legacy-eu-inclusive-twins.mjs --all --prices ../../Documents/stripe/prices.live.json --live [--apply]`
+3. `STRIPE_PRICE_TWINS` = the printed mapping, in Vercel (Production), redeploy.
+4. Swap every billing subscription:
+   `node scripts/stripe-eur/legacy-eu-inclusive-swap.mjs --all --prices ../../Documents/stripe/prices.live.json --live [--apply]`
+   Zero registrations is allowed with `--all`. Each swap is checked to bill
+   the same amount in the subscription's currency first, and to keep its
+   renewal date after. A customer Stripe Tax cannot locate is skipped and
+   keeps today's billing (6 on 2026-12-06, all outside the EU, UK and NO).
+5. `STRIPE_AUTOMATIC_TAX=true` in Vercel (Production), redeploy.
+6. Add the registrations in Stripe Tax as the numbers arrive: non-Union OSS
+   (Ireland, from 2026-11-01), then UK.
+7. Check a sample of upcoming invoices: same total, tax inside.
+
 ## Small launch 2026-12-02 (decided 2026-11-26)
 
 The owner moved EUR forward to 2026-12-02, the day after Black Week, as a

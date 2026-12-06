@@ -2128,7 +2128,18 @@ const EUR_SWITCHES = [
   'STRIPE_PMC_ID',
   'STRIPE_FORCE_USD',
   'STRIPE_ADAPTIVE_PRICING',
+  'STRIPE_PRICE_TWINS',
 ] as const;
+
+/**
+ * Tax-inclusive twins of the prices these sessions sell (MCPE-28). With
+ * Stripe Tax on, checkout sells the twin so VAT comes out of the shown price;
+ * without a twin it leaves Stripe Tax off rather than add VAT on top.
+ */
+const TWINS = JSON.stringify({
+  price_personal_month_incl: 'price_personal_month',
+  price_personal_year_incl: 'price_personal_year',
+});
 
 /** Run `fn` with exactly these switch values, every other one unset. */
 async function withSwitches<T>(
@@ -2196,10 +2207,12 @@ test('switches off: every country gets the session from before the EUR work, key
 });
 
 test('Stripe Tax on: tax, tax id collection, customer_update and the IP country, per country', async () => {
-  await withSwitches({ STRIPE_AUTOMATIC_TAX: 'true' }, async () => {
+  await withSwitches({ STRIPE_AUTOMATIC_TAX: 'true', STRIPE_PRICE_TWINS: TWINS }, async () => {
     for (const country of COUNTRIES) {
       const params = await sessionFor(country);
       assert.deepEqual(params.automatic_tax, { enabled: true }, country);
+      // The inclusive twin, so the buyer pays the price the page showed.
+      assert.deepEqual(params.line_items, [{ price: 'price_personal_month_incl', quantity: 1 }], country);
       assert.deepEqual(params.tax_id_collection, { enabled: true }, country);
       assert.deepEqual(params.customer_update, { name: 'auto', address: 'auto' }, country);
       assert.equal((params.metadata as Record<string, unknown>).ip_country, country);
@@ -2226,7 +2239,7 @@ test('EUR prices on: only Sweden (EU, not euro) is forced to EUR; tax stays off'
 
 test('every switch on: Sweden gets EUR with tax, the others keep Stripe localizing', async () => {
   await withSwitches(
-    { STRIPE_AUTOMATIC_TAX: '1', STRIPE_EUR_PRICES: 'yes', STRIPE_PMC_ID: 'pmc_test123' },
+    { STRIPE_AUTOMATIC_TAX: '1', STRIPE_EUR_PRICES: 'yes', STRIPE_PMC_ID: 'pmc_test123', STRIPE_PRICE_TWINS: TWINS },
     async () => {
       for (const country of COUNTRIES) {
         const params = await sessionFor(country);
@@ -2249,7 +2262,7 @@ test('every switch on: Sweden gets EUR with tax, the others keep Stripe localizi
 });
 
 test('a country value that is not two letters is dropped before Stripe sees it', async () => {
-  await withSwitches({ STRIPE_AUTOMATIC_TAX: 'true', STRIPE_EUR_PRICES: 'true' }, async () => {
+  await withSwitches({ STRIPE_AUTOMATIC_TAX: 'true', STRIPE_EUR_PRICES: 'true', STRIPE_PRICE_TWINS: TWINS }, async () => {
     for (const bad of ['XX', 'EU', 'Sweden', 'S', 42, '<se>']) {
       const { sessionsCreated } = await checkout({ planId: 'personal', entitlement: null, country: bad });
       assert.equal('ip_country' in (sessionsCreated[0].metadata as object), false, String(bad));
@@ -2259,6 +2272,31 @@ test('a country value that is not two letters is dropped before Stripe sees it',
     assert.equal(lower.currency, 'eur');
     assert.equal((lower.metadata as Record<string, unknown>).ip_country, 'SE');
   });
+});
+
+test('Stripe Tax on but no inclusive twin: the session goes without tax, never with VAT on top', async () => {
+  const errors: string[] = [];
+  const originalError = console.error;
+  console.error = (...args: unknown[]) => { errors.push(args.map(String).join(' ')); };
+  try {
+    const baseline = await withSwitches({}, () => sessionFor('DE'));
+    await withSwitches({ STRIPE_AUTOMATIC_TAX: 'true' }, async () => {
+      const params = await sessionFor('DE');
+      assert.equal('automatic_tax' in params, false);
+      assert.equal('ip_country' in (params.metadata as object), false);
+      assert.deepEqual(params, baseline, 'exactly the session with the switch off');
+    });
+    // A twin map that misses this price is the same as none.
+    await withSwitches(
+      { STRIPE_AUTOMATIC_TAX: 'true', STRIPE_PRICE_TWINS: JSON.stringify({ price_other_incl: 'price_other' }) },
+      async () => {
+        assert.equal('automatic_tax' in (await sessionFor('DE')), false);
+      },
+    );
+  } finally {
+    console.error = originalError;
+  }
+  assert.ok(errors.some((e) => e.includes('no inclusive twin')), 'logged');
 });
 
 test('EUR on: the success URL tells the dashboard EUR for EU buyers only, and is unchanged when off', async () => {
