@@ -109,6 +109,26 @@ export const PROVIDER_SEND_MAX_BYTES = {
 } as const;
 
 /**
+ * The sentence for a message the PROVIDER will not take, or null when it fits.
+ * `encodedBytes` is the whole MIME message as it goes on the wire (attachments
+ * already base64, so about a third over their file size).
+ */
+export function providerSendLimitMessage(
+  provider: keyof typeof PROVIDER_SEND_MAX_BYTES,
+  encodedBytes: number,
+): string | null {
+  const limit = PROVIDER_SEND_MAX_BYTES[provider];
+  if (encodedBytes <= limit) return null;
+  const name = provider === "gmail" ? "Gmail" : "Outlook";
+  return (
+    `${name} accepts messages up to ${formatMb(limit)} including encoding; this one is ` +
+    `${formatMb(Math.ceil(encodedBytes / (MB / 10)) * (MB / 10))} once its attachments are encoded ` +
+    `(files grow by about a third), so it was not sent. That is ${name}'s limit, not MCPEmails': ` +
+    `send the files in more than one message, or share a link instead.`
+  );
+}
+
+/**
  * "25 MB" style label for tool descriptions and messages. Whole megabytes
  * print without a decimal.
  */

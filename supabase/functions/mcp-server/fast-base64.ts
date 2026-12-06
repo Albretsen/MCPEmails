@@ -14,6 +14,8 @@
 // runtime may be older, so the JS paths below are the ones that must be fast.
 // ---------------------------------------------------------------------------
 
+import { Buffer } from "node:buffer";
+
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 const ENC = new Uint8Array(64);
 for (let i = 0; i < 64; i++) ENC[i] = ALPHABET.charCodeAt(i);
@@ -30,12 +32,56 @@ const nativeToBase64 = (Uint8Array.prototype as unknown as { toBase64?: NativeEn
 type NativeDecode = (text: string, options: { lastChunkHandling: "strict" }) => Uint8Array;
 const nativeFromBase64 = (Uint8Array as unknown as { fromBase64?: NativeDecode }).fromBase64?.bind(Uint8Array);
 
+const NOT_PLAIN = /[^A-Za-z0-9+/=\r\n]/;
+const PADDING_TAIL = /^[=\r\n]*$/;
+
+/**
+ * Standard base64 with only CR/LF line breaks, "=" only at the end (at most
+ * two), and a whole number of quanta: the shape every MIME encoder writes.
+ * Native regex scans, so cheap even on tens of megabytes.
+ */
+export function isPlainBase64(text: string): boolean {
+  if (NOT_PLAIN.test(text)) return false;
+  const firstPad = text.indexOf("=");
+  let pads = 0;
+  let alphabetEnd = text.length;
+  if (firstPad !== -1) {
+    const tail = text.slice(firstPad);
+    if (!PADDING_TAIL.test(tail)) return false;
+    for (let i = 0; i < tail.length; i++) if (tail.charCodeAt(i) === 61) pads++;
+    if (pads > 2) return false;
+    alphabetEnd = firstPad;
+  }
+  let breaks = 0;
+  for (let i = text.indexOf("\n"); i !== -1 && i < alphabetEnd; i = text.indexOf("\n", i + 1)) breaks++;
+  for (let i = text.indexOf("\r"); i !== -1 && i < alphabetEnd; i = text.indexOf("\r", i + 1)) breaks++;
+  return (alphabetEnd - breaks + pads) % 4 === 0;
+}
+
+/**
+ * The standard base64 a plain MIME base64 body already IS, minus its line
+ * breaks, or null when the body is not plain. Lets a download hand on an IMAP
+ * attachment's base64 without decoding and re-encoding it.
+ */
+export function canonicalBase64(text: string): string | null {
+  if (!isPlainBase64(text)) return null;
+  return text.indexOf("\n") === -1 && text.indexOf("\r") === -1 ? text : text.replace(/\r?\n|\r/g, "");
+}
+
 /** Whether this runtime has the native base64 methods (logged for MCPE-34). */
 export const NATIVE_BASE64 = typeof nativeToBase64 === "function" && typeof nativeFromBase64 === "function";
 
 /** Standard, padded base64 of `bytes`. */
 export function encodeBase64(bytes: Uint8Array): string {
   if (typeof nativeToBase64 === "function") return nativeToBase64.call(bytes);
+  // node:buffer's base64 is native in Deno (an op, not JS): on the edge
+  // runtime (Deno 2.1, no toBase64) it is several times faster than the JS
+  // loop and allocates only the result.
+  if (bytes.length > ENCODE_CHUNK_BYTES) {
+    try {
+      return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length).toString("base64");
+    } catch { /* fall through to JS */ }
+  }
   if (bytes.length <= ENCODE_CHUNK_BYTES) return encodeBase64Js(bytes);
   // Large input: encode in slices and concatenate, so the only full-size
   // allocation is the result itself (a full-size output byte buffer plus its
@@ -117,6 +163,15 @@ export function decodeBase64Lenient(text: string): Uint8Array | null {
     try {
       return nativeFromBase64(text, { lastChunkHandling: "strict" });
     } catch { /* not plain base64: the JS pass below decides */ }
+  }
+  // Plain MIME base64 (alphabet and line breaks, padding only at the end, whole
+  // quanta): node:buffer decodes it natively. Its own leniency differs from
+  // ours on odd input, so it only sees input that has none.
+  if (text.length > 64 * 1024 && isPlainBase64(text)) {
+    try {
+      const buf = Buffer.from(text, "base64");
+      return new Uint8Array(buf.buffer, buf.byteOffset, buf.length);
+    } catch { /* fall through to JS */ }
   }
   return decodeBase64LenientJs(text);
 }

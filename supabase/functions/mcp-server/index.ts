@@ -786,7 +786,7 @@ import {
 import { sealApprovalSummary } from "./approval-summary.ts";
 import { isReadOnlyScopeSet, runWithImapReadOnly } from "./imap-read-only.ts";
 import { ImapCallTimings, imapClockMs, imapTimingStore } from "./imap-timing.ts";
-import { type AttachmentBytesSink, attachmentData, withAttachmentBytesSink } from "./attachment-bytes.ts";
+import { type AttachmentBytesSink, attachmentData, partData, withAttachmentBytesSink } from "./attachment-bytes.ts";
 import { decodeBase64Lenient, encodeBase64 } from "./fast-base64.ts";
 import {
   BULK_INLINE_FILE_MAX_BYTES,
@@ -797,6 +797,7 @@ import {
   FORWARD_MAX_BYTES,
   formatMb,
   ORIGINAL_MAX_BYTES,
+  providerSendLimitMessage,
   SEND_MAX_BYTES,
   UPLOAD_MAX_BYTES,
 } from "./file-limits.ts";
@@ -14604,7 +14605,7 @@ async function readImapMessage(
         filename: a.filename,
         mime_type: a.mimeType,
         size_bytes: a.size,
-        data: wanted ? attachmentData(a.content, bytesToBase64) : null,
+        data: wanted ? partData(a, bytesToBase64) : null,
       };
     });
 
@@ -18203,6 +18204,8 @@ async function sendGmailMessage(
       references: params.references,
     });
 
+    const gmailTooLarge = providerSendLimitMessage("gmail", mimeMessage.length);
+    if (gmailTooLarge) throw new MessageBuildError(gmailTooLarge);
     return { accessToken, messageId, rawBase64url: mimeMessageToBase64url(mimeMessage) };
   });
 
@@ -18646,6 +18649,8 @@ async function replyGmailMessage(
         references: referencesChain || undefined,
       });
 
+      const gmailTooLarge = providerSendLimitMessage("gmail", mimeMessage.length);
+      if (gmailTooLarge) throw new MessageBuildError(gmailTooLarge);
       const rawBase64url = mimeMessageToBase64url(mimeMessage);
 
       // ── Step 5: Body for the send, carrying the original threadId so Gmail
