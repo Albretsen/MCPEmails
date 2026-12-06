@@ -14,6 +14,8 @@
  * exactly once, with the charset the part declares.
  */
 
+import { decodeBase64Lenient } from "./fast-base64.ts";
+
 export interface MimeAttachment {
   filename: string;
   mimeType: string;
@@ -622,8 +624,16 @@ function splitMultipart(body: string, boundary: string): string[] {
   for (const seg of segments) {
     // Skip the preamble (before first boundary), the closing "--", and epilogue.
     if (seg === "" || seg.startsWith("--")) continue;
-    // Each part begins right after the boundary's CRLF.
-    parts.push(seg.replace(/^\r?\n/, "").replace(/\r?\n$/, ""));
+    // Each part begins right after the boundary's CRLF and ends before the
+    // next one's. Sliced by hand: a `$`-anchored regex over a 30 MB part
+    // scanned all of it (MCPE-34).
+    let start = 0;
+    if (seg.startsWith("\r\n")) start = 2;
+    else if (seg.startsWith("\n")) start = 1;
+    let end = seg.length;
+    if (end - start >= 2 && seg.endsWith("\r\n")) end -= 2;
+    else if (end - start >= 1 && seg.endsWith("\n")) end -= 1;
+    parts.push(seg.slice(start, end));
   }
   return parts;
 }
@@ -676,6 +686,8 @@ function attachmentPart(
  * base64 alphabet characters count, and a partial trailing quantum is dropped.
  */
 export function base64DecodedLength(body: string): number | null {
+  const fast = plainBase64DecodedLength(body);
+  if (fast !== undefined) return fast;
   let n = 0;
   // Positions (in alphabet characters) of the first few `=`. More than a
   // handful means the body is not plain padded base64; let the decode decide.
@@ -701,8 +713,47 @@ export function base64DecodedLength(body: string): number | null {
   return (whole / 4) * 3 - counted.length;
 }
 
+const NOT_PLAIN_BASE64 = /[^A-Za-z0-9+/=\r\n]/;
+const ONLY_PADDING_TAIL = /^[=\r\n]*$/;
+
+/**
+ * base64DecodedLength for the ordinary body (alphabet, CRLF line breaks, `=`
+ * only at the very end), answered by native string scans instead of a
+ * charCodeAt loop: the loop was 230 ms of CPU for a 25 MB attachment, the
+ * whole of its parse (MCPE-34). Same result as the loop; `undefined` when the
+ * body is not that ordinary shape and the loop must decide.
+ */
+function plainBase64DecodedLength(body: string): number | null | undefined {
+  if (NOT_PLAIN_BASE64.test(body)) return undefined;
+  const firstPad = body.indexOf("=");
+  let alphabetEnd = body.length;
+  let pads = 0;
+  if (firstPad !== -1) {
+    const tail = body.slice(firstPad);
+    if (!ONLY_PADDING_TAIL.test(tail)) return undefined;
+    for (let i = 0; i < tail.length; i++) if (tail.charCodeAt(i) === 61) pads++;
+    if (pads > 8) return undefined;
+    alphabetEnd = firstPad;
+  }
+  let breaks = 0;
+  for (let i = body.indexOf("\n"); i !== -1 && i < alphabetEnd; i = body.indexOf("\n", i + 1)) breaks++;
+  for (let i = body.indexOf("\r"); i !== -1 && i < alphabetEnd; i = body.indexOf("\r", i + 1)) breaks++;
+  const alphabet = alphabetEnd - breaks;
+  const n = alphabet + pads;
+  const whole = n - (n % 4);
+  // Pads sit at alphabet positions alphabet .. alphabet + pads - 1.
+  const counted = Math.max(0, Math.min(pads, whole - alphabet));
+  if (counted > 2) return null;
+  return (whole / 4) * 3 - counted;
+}
+
 function decodeContent(body: string, cte: string): Uint8Array {
   if (cte === "base64") {
+    // One pass over the body for the ordinary case (MCPE-34: the regex clean,
+    // atob and copy loop below cost a 25 MB attachment its CPU budget). Odd
+    // bodies return null and take the lenient path below, unchanged.
+    const fast = decodeBase64Lenient(body);
+    if (fast) return fast;
     const clean = body.replace(/[^A-Za-z0-9+/=]/g, "");
     // Trim to a whole quantum. A complete part is always a multiple of four
     // here, but a PARTIAL fetch is not: the preview path asks for the first 2KB

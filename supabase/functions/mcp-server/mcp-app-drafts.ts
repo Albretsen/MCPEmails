@@ -2699,7 +2699,7 @@ export async function runBodylessDraftUpdate(
  * its upload travels through the host's own message channel first.
  */
 export { EDITOR_ADD_MAX_BYTES } from "./file-limits.ts";
-import { EDITOR_ADD_MAX_BYTES } from "./file-limits.ts";
+import { EDITOR_ADD_MAX_BYTES, formatMb } from "./file-limits.ts";
 /** At most this many files added, or removed, in one editor save. */
 export const EDITOR_ATTACHMENT_MAX_ITEMS = 20;
 
@@ -3258,7 +3258,7 @@ export const DRAFT_EDITOR_TOOL_DEFINITIONS: DraftEditorToolDefinition[] = [
         add_attachments: {
           type: "array",
           maxItems: EDITOR_ATTACHMENT_MAX_ITEMS,
-          description: "Files to add, base64. The stored files are kept. 10 MB in all per save.",
+          description: `Files to add, base64. The stored files are kept. ${formatMb(EDITOR_ADD_MAX_BYTES)} in all per save.`,
           items: {
             type: "object",
             properties: {
