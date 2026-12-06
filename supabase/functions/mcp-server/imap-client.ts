@@ -79,6 +79,7 @@ import {
   saslPlainToken,
 } from "./imap-auth.ts";
 import { saslXoauth2Token, xoauth2AccessToken } from "./imap-xoauth2.ts";
+import { acquireImapLease, ImapMailboxBusyError } from "./imap-connection-lease.ts";
 import {
   currentImapTimings,
   type ImapCallTimings,
@@ -628,6 +629,11 @@ export class ImapClient {
    */
   private destroyed = false;
   /**
+   * Gives back this connection's mailbox lease (imap-connection-lease.ts).
+   * Called from {@link close}, which every way out (logout, destroy) reaches.
+   */
+  private releaseLease: (() => void) | null = null;
+  /**
    * Commands queued or running on this socket. Counted rather than a boolean:
    * a queued-but-not-yet-started command owes the socket just as much work as
    * the running one, and a graceful LOGOUT would wait behind both. Read through
@@ -755,7 +761,31 @@ export class ImapClient {
     // errors in two minutes.
     const pooled = firstPartyContext.getStore()?.imapConnect;
     if (pooled) return await pooled(cfg, () => ImapClient.dial(cfg));
-    return await ImapClient.dial(cfg);
+
+    // What stands in for that pool on the MCP path: a per-mailbox lease held
+    // in Postgres, so parallel calls on one mailbox queue for a slot instead
+    // of each dialling and being refused at LOGIN (imap-connection-lease.ts).
+    // Taken before the dial so the connect retry loop never sees a busy
+    // mailbox it caused itself; a store that is missing or failing hands back
+    // a no-op lease and the dial runs exactly as it always has.
+    let lease;
+    try {
+      lease = await acquireImapLease(cfg.host, cfg.email);
+    } catch (err) {
+      if (err instanceof ImapMailboxBusyError) throw new ImapConnectionLimitError(err.message);
+      throw err;
+    }
+    const timing = currentImapTimings();
+    if (timing) timing.leaseWaitMs += lease.waitedMs;
+    let client: ImapClient;
+    try {
+      client = await ImapClient.dial(cfg);
+    } catch (err) {
+      lease.release();
+      throw err;
+    }
+    client.releaseLease = () => lease.release();
+    return client;
   }
 
   /** The dial {@link connect} has always performed: timed connect-with-retry. */
@@ -2539,6 +2569,9 @@ export class ImapClient {
     } catch {
       // already closed
     }
+    const release = this.releaseLease;
+    this.releaseLease = null;
+    release?.();
   }
 
   // ── Low-level IO ────────────────────────────────────────────────────────────
