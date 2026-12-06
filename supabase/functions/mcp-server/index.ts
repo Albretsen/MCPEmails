@@ -896,6 +896,7 @@ import { postgrestDraftEventStore, recordDraftEvent, type DraftEvent } from "./d
 import { htmlCarriesSignatureBlock } from "./signature-compose.ts";
 import { textPartMatchingHtml } from "./html-text-merge.ts";
 import { configureRelayRegistry } from "./relay-registry.ts";
+import { configureImapLeaseStore } from "./imap-connection-lease.ts";
 import { relayConfigured } from "./smtp-relay.ts";
 import { referralPersonalActive } from "./referral-burst.ts";
 import {
@@ -1063,6 +1064,27 @@ if (!INTROSPECTION_ONLY) {
       if (error) throw new Error(error.message);
     },
   }, { prefetch: relayConfigured() });
+}
+
+// Per-mailbox IMAP connection leases (imap-connection-lease.ts): parallel calls
+// on one mailbox queue for a slot instead of each being refused at LOGIN.
+// Both calls are best-effort; the module dials without a lease on any error.
+if (!INTROSPECTION_ONLY) {
+  configureImapLeaseStore({
+    async acquire(key, max, ttlSeconds) {
+      const { data, error } = await supabase.rpc("acquire_imap_connection_lease", {
+        p_key: key,
+        p_max: max,
+        p_ttl_seconds: ttlSeconds,
+      });
+      if (error) throw new Error(error.message);
+      return typeof data === "string" ? data : null;
+    },
+    async release(id) {
+      const { error } = await supabase.rpc("release_imap_connection_lease", { p_id: id });
+      if (error) throw new Error(error.message);
+    },
+  });
 }
 
 // ---------------------------------------------------------------------------
