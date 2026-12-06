@@ -141,6 +141,8 @@ export class ByteTicket {
   released = false;
   /** Highest isolate memory seen while this ticket held bytes (sampler). */
   memPeakBytes = 0;
+  /** Milliseconds per heavy stage (wall time; for the synchronous ones, CPU). */
+  stages: Record<string, number> = {};
   /** For the log line only: which tools/call this is. */
   label: { dispatch: string; callSeq: number } | null = null;
   waiting = false;
@@ -380,6 +382,10 @@ export class ByteBudget {
     this.sampler = null;
   }
 
+  sampleNow(): void {
+    if (this.holders.size > 0) this.sample();
+  }
+
   private sample(): void {
     const m = this.memory();
     if (m === null) return;
@@ -462,7 +468,18 @@ export function byteTicketLogFields(ticket: ByteTicket | undefined): Record<stri
     byte_waits: ticket.waits,
     ...(ticket.timedOut ? { byte_busy: true } : {}),
     ...(ticket.memPeakBytes > 0 ? { mem_peak_mb: Math.round(ticket.memPeakBytes / MB) } : {}),
+    ...Object.fromEntries(Object.entries(ticket.stages).map(([k, v]) => [`ms_${k}`, Math.round(v)])),
   };
+}
+
+/**
+ * Charge `ms` to the current call's `name` stage, for the released log line.
+ * A no-op outside a call. Durations only, never data.
+ */
+export function recordStage(name: string, startedAt: number): void {
+  const ticket = ticketStore.getStore();
+  if (!ticket) return;
+  ticket.stages[name] = (ticket.stages[name] ?? 0) + (performance.now() - startedAt);
 }
 
 /** Which use a dispatch puts its bytes to, for the peak estimate. */
@@ -496,29 +513,66 @@ export function byteUseFor(dispatchName: string): ByteUse {
 interface RequestByteScope {
   tickets: ByteTicket[];
   closed: boolean;
+  /** A streamed response body still holds the result (json-stream.ts). */
+  held: boolean;
 }
 
 const requestScopeStore = new AsyncLocalStorage<RequestByteScope>();
 
+function releaseScope(scope: RequestByteScope): void {
+  for (const t of scope.tickets.splice(0)) releaseAndLog(t);
+}
+
 /** Run one HTTP request inside a scope that releases its tickets at the end. */
 export async function withRequestByteScope<T>(fn: () => Promise<T>): Promise<T> {
-  const scope: RequestByteScope = { tickets: [], closed: false };
+  const scope: RequestByteScope = { tickets: [], closed: false, held: false };
   try {
     return await requestScopeStore.run(scope, fn);
   } finally {
     scope.closed = true;
-    for (const t of scope.tickets.splice(0)) releaseAndLog(t);
+    if (!scope.held) releaseScope(scope);
   }
 }
 
 /** Release now, or when the request this call belongs to ends. */
 export function releaseAtRequestEnd(ticket: ByteTicket): void {
   const scope = requestScopeStore.getStore();
-  if (!scope || scope.closed) {
+  if (!scope || (scope.closed && !scope.held)) {
     releaseAndLog(ticket);
     return;
   }
   scope.tickets.push(ticket);
+}
+
+/**
+ * Keep this request's tickets until the returned function is called: a
+ * streamed response body still holds the result's bytes after the handler
+ * has returned. Null outside a request scope.
+ */
+export function holdRequestTickets(): (() => void) | null {
+  const scope = requestScopeStore.getStore();
+  if (!scope) return null;
+  scope.held = true;
+  let done = false;
+  const started = performance.now();
+  return () => {
+    if (done) return;
+    done = true;
+    scope.held = false;
+    for (const t of scope.tickets) t.stages["stream"] = performance.now() - started;
+    sampleMemoryNow();
+    if (scope.closed) releaseScope(scope);
+  };
+}
+
+/**
+ * Record the isolate's memory on every ticket holding bytes, now. The interval
+ * sampler cannot run while a long synchronous step (a decode, an encode, a
+ * stringify) holds the thread, which is exactly when memory peaks, so the
+ * heavy steps call this right after they finish.
+ */
+export function sampleMemoryNow(): void {
+  isolateByteBudget.sampleNow();
 }
 
 /**

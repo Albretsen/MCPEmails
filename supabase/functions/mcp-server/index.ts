@@ -841,8 +841,12 @@ import {
   SEND_MAX_BYTES,
   UPLOAD_MAX_BYTES,
 } from "./file-limits.ts";
+import { jsonBody, longStringChars, STREAM_THRESHOLD_CHARS } from "./json-stream.ts";
 import {
   byteBudgetBusyText,
+  holdRequestTickets,
+  recordStage,
+  sampleMemoryNow,
   openCallByteTicket,
   releaseAtRequestEnd,
   reserveForIncomingBytes,
@@ -2324,7 +2328,13 @@ function jsonResponse(
   body: JsonRpcResponse | Record<string, unknown>,
   status = 200,
 ): Response {
-  return new Response(JSON.stringify(body), {
+  // A result carrying megabytes of base64 is streamed out instead of being
+  // stringified and encoded whole (json-stream.ts), and the call's byte
+  // reservation is held until the last byte has left (MCPE-34).
+  const hold = longStringChars(body) >= STREAM_THRESHOLD_CHARS ? holdRequestTickets() : null;
+  const { body: payload, streamed } = jsonBody(body, hold ?? undefined);
+  if (!streamed) hold?.();
+  return new Response(payload, {
     status,
     headers: {
       "Content-Type": "application/json",
@@ -14375,7 +14385,11 @@ function bytesToBase64(bytes: Uint8Array): string {
   // One typed-array pass (fast-base64.ts). The chunked btoa it replaces cost
   // about 660 ms of the worker's ~2 s CPU budget on a 25 MB file, which is
   // what killed 25 MB downloads with "CPU Time exceeded" (MCPE-34).
-  return encodeBase64(bytes);
+  const started = performance.now();
+  const out = encodeBase64(bytes);
+  recordStage("encode", started);
+  sampleMemoryNow();
+  return out;
 }
 
 function base64ToBytes(b64: string): Uint8Array {
@@ -14636,9 +14650,11 @@ async function readImapMessage(
     if (!msg) throw new Error("message_not_found");
 
     // One decode path for MCP and client-api: `msg.raw` is exact octets.
+    const parseStarted = performance.now();
     const parsed = joinInlineParts
       ? parseEmailJoined(msg.raw, htmlPartToBodyText)
       : parseEmail(msg.raw);
+    recordStage("parse", parseStarted);
     const h = parsed.headers;
 
     const subject = decodeEncodedWords(getHeader(h, "subject") ?? "(no subject)");
@@ -17910,6 +17926,11 @@ async function executeReadAttachment(
   } catch (err) {
     return mapReadError(err);
   }
+
+  // The raw message has done its job: let it go before the result is built,
+  // so it is not still held while the base64 is copied into the response.
+  imapFetched.clear();
+  sampleMemoryNow();
 
   // The message is unchanged between the two reads, so indices line up. Fall
   // back to the metadata entry if the array somehow shrank (defensive).
