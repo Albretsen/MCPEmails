@@ -263,7 +263,7 @@ Deno.test("no other tool passes a map, so every other read downloads as it did",
   // under their own ceiling. They do not go through this at all.
   const original = functionSource("readOriginalMessage");
   assert(!original.includes("imapRawMessageOnce") && !original.includes("fetchedThisCall"));
-  assert(original.includes("client.fetchMessageRaw(uid, { maxLiteralBytes: maxBytes })"));
+  assert(original.includes("client.fetchMessageRaw(uid, { maxLiteralBytes: maxBytes, asBytes: true })"));
 });
 
 Deno.test("readImapMessage fetches through the map, and only selects on a miss", () => {

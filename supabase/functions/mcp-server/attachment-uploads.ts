@@ -39,7 +39,7 @@ export const UPLOAD_BUCKET = "attachment-uploads";
 /** How long a slot can be filled and used. Matches the storage token's life. */
 export const UPLOAD_SLOT_TTL_MS = 2 * 60 * 60 * 1000;
 
-/** Per file, and the bucket's own limit. The send budget is 10 MB in all. */
+/** Per file, and the bucket's own limit (file-limits.ts, MCPE-34). */
 export { UPLOAD_MAX_BYTES } from "./file-limits.ts";
 import { UPLOAD_MAX_BYTES } from "./file-limits.ts";
 
