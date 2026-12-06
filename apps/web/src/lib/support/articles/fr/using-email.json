@@ -122,12 +122,12 @@
       "id": "email-attachments",
       "title": "Envoyer, lire et enregistrer des pièces jointes",
       "summary": "Joignez jusqu’à 20 fichiers (10 Mo au total), lisez le texte d’un fichier ou téléchargez jusqu’à 25 Mo.",
-      "keywords": "pièce jointe joindre fichier pdf csv télécharger extraire lire taille limite 10 Mo 25 Mo eml original attachment",
+      "keywords": "pièce jointe joindre fichier pdf csv télécharger extraire lire taille limite 10 Mo 25 Mo eml original attachment word docx excel xlsx powerpoint pptx zip image",
       "steps": [
         "Demandez à votre assistant de joindre un fichier à un e-mail ou un brouillon.",
         "Nommez un fichier déjà dans votre boîte pour le renvoyer sans le téléverser à nouveau.",
-        "Demandez-lui de lire le texte d’un fichier : texte brut, CSV, HTML, JSON ou PDF avec couche texte.",
-        "Les images et PDF numérisés ne sont pas lus.",
+        "Demandez-lui de lire le texte d’un fichier : PDF, Word, Excel, PowerPoint, OpenDocument, RTF, EPUB, e-mails joints, invitations d’agenda, contacts, archives ZIP ou tout fichier texte.",
+        "Les images et les PDF numérisés sont renvoyés comme images que votre assistant peut regarder. Les anciens fichiers .xls et .ppt ne sont pas lus.",
         "Demandez l’original d’un e-mail pour obtenir le message complet en fichier .eml."
       ],
       "links": []
