@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-06',
+    kind: 'fixed',
+    title: 'Attachments arrive in ChatGPT as real files',
+    body:
+      "A PDF or other file you download from an email in ChatGPT now arrives as a file ChatGPT can open, save to your Library or pass to another app, byte for byte. Before, ChatGPT only saw the file as text it had to copy, which could damage it.",
+  },
+  {
     date: '2026-12-04',
     kind: 'added',
     title: 'Automations can forward to addresses you trust without waiting',
