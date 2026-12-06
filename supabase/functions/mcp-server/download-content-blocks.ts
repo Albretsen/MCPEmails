@@ -122,9 +122,10 @@ export function exceedsInlineBudget(sizeBytes: number, maxBytes: number): boolea
 //   image / audio   First-class content blocks every host reads: the block is
 //                   the one copy; the JSON carries metadata only.
 //   otherwise       As before: base64 in `data` (structuredContent + mirror).
-//                   Claude's connector layer dropped `blob` and failed the whole
-//                   result with -32602 (2026-08-30), so Claude is not a blob
-//                   host unless MCP_DOWNLOAD_BLOB_HOSTS says so.
+//                   Claude's connector layer once dropped `blob` and failed
+//                   the whole result with -32602 (2026-08-30); a staging
+//                   re-test on 2026-12-06 got the blob through, so Claude is a
+//                   blob host now. Unverified clients stay on this shape.
 //
 // The rule at the top of this file still holds for every host that is not in
 // the blob set: no block built for it carries a `blob` key.
@@ -177,13 +178,56 @@ export function openAiInlineMaxBytes(raw: string | undefined): number {
 }
 
 /**
+ * Claude's inline ceiling. Until measured otherwise it is ChatGPT's, and the
+ * files guide caps any file-carrying result "under 1,000,000 bytes".
+ * MCP_CLAUDE_INLINE_MAX_BYTES overrides it.
+ */
+export const CLAUDE_INLINE_MAX_BYTES = 1_000_000;
+
+/** The inline ceiling for a host, or null when the host has none (legacy clients). */
+export function inlineMaxBytesFor(
+  host: DownloadHost,
+  env: { get(name: string): string | undefined },
+): number | null {
+  const read = (name: string, fallback: number) => {
+    const n = Number(env.get(name));
+    return Number.isInteger(n) && n > 0 ? n : fallback;
+  };
+  if (host === "openai") return read("MCP_OPENAI_INLINE_MAX_BYTES", OPENAI_INLINE_MAX_BYTES);
+  if (host === "claude") return read("MCP_CLAUDE_INLINE_MAX_BYTES", CLAUDE_INLINE_MAX_BYTES);
+  return null;
+}
+
+/**
+ * Both hosts proven to take a blob: ChatGPT materialises it as a file, and
+ * Claude received one intact on staging on 2026-12-06 (owner re-test), so the
+ * 2026-08-30 stripping is gone.
+ */
+export const DEFAULT_BLOB_HOSTS: readonly DownloadHost[] = ["openai", "claude"];
+
+/**
+ * The last path segment of a download's resource URI. ChatGPT names the file it
+ * materialises after this segment, verbatim: `encodeURIComponent` gave it
+ * `T7%20test%20invoice.pdf` (2026-12-06). So the segment is the filename
+ * itself, with only what would break the path or the URI removed: `/` and `\`
+ * (folders), `?` and `#` (query, fragment), `%` (an escape) and control
+ * characters. Spaces and non-ASCII letters stay. MCP_DOWNLOAD_URI_NAME=encoded
+ * restores the old encoding.
+ */
+export function downloadUriName(filename: string, style: string | undefined = undefined): string {
+  if (style === "encoded") return encodeURIComponent(filename);
+  // deno-lint-ignore no-control-regex
+  const cleaned = filename.replace(/[\u0000-\u001f\u007f/\\?#%]/g, "_").trim();
+  return cleaned === "" || cleaned === "." || cleaned === ".." ? "file" : cleaned;
+}
+
+/**
  * The hosts that get binary files as `resource.blob`, from
  * MCP_DOWNLOAD_BLOB_HOSTS (comma-separated `openai`, `claude`, `other`).
- * Unset or empty means `openai` only, the one host proven to materialise one;
- * `none` turns blobs off everywhere.
+ * Unset or empty means DEFAULT_BLOB_HOSTS; `none` turns blobs off everywhere.
  */
 export function blobHostsFromEnv(raw: string | undefined): ReadonlySet<DownloadHost> {
-  if (raw === undefined || raw.trim() === "") return new Set<DownloadHost>(["openai"]);
+  if (raw === undefined || raw.trim() === "") return new Set<DownloadHost>(DEFAULT_BLOB_HOSTS);
   const out = new Set<DownloadHost>();
   for (const part of raw.split(",")) {
     const v = part.trim().toLowerCase();
