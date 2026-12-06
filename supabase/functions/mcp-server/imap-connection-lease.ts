@@ -30,8 +30,8 @@
  * given back at once, instead of being held through the old 5 s + 10 s
  * back-off (on 2026-12-06 such calls held a WorkMail slot ~16 s each and
  * starved the queue), and the mailbox's cap drops to the connections we still
- * hold for {@link REFUSAL_CAP_SECONDS}, so the queue stops sending logins the
- * host will refuse.
+ * hold for a few seconds ({@link REFUSAL_CAP_SECONDS}), so the queue stops
+ * sending logins the host will refuse.
  *
  * FAILURE MODES, ALL TOWARDS TODAY'S BEHAVIOUR. No store configured (tests,
  * client-api, introspection), a store that throws, or one slower than
@@ -89,8 +89,16 @@ export function connectionCapFor(host: string): number | null {
  */
 export const LEASE_WAIT_MS = 20_000;
 
-/** How long a refusal inside our cap keeps the mailbox's cap lowered (migration). */
-export const REFUSAL_CAP_SECONDS = 90;
+/**
+ * How long a refusal inside our cap keeps the mailbox's cap lowered (migration
+ * 20261206150000). Short on purpose: the account's own clients come and go, and
+ * a long override keeps us below a cap that has already risen again. In a
+ * simulated host whose cap stepped from 1 to 3, 90 s held success at ~45% and
+ * 5 s reached 84%; with no override at all every waiter retried its login and
+ * the host saw 2-8x more refused logins. 5 s costs at most one refused login
+ * per mailbox per 5 s.
+ */
+export const REFUSAL_CAP_SECONDS = 5;
 
 /**
  * Lease lifetime. Longer than nearly every tool call; a call that runs past it
