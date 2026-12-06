@@ -8,8 +8,10 @@ import {
   type DownloadPayload,
   type FileDelivery,
   type FilesDownloadTarget,
+  asciiFileName,
   downloadUriName,
   inlineMaxBytesFor,
+  openAiFileUri,
   openAiInlineMaxBytes,
 } from "./download-content-blocks.ts";
 import {
@@ -53,6 +55,7 @@ Deno.test("blob host: a PDF is one resource.blob, and the JSON carries no base64
   assertEquals(out.content[0]["type"], "resource");
   assertEquals(resource["blob"], PDF);
   assertEquals(resource["name"], "T7 test invoice.pdf");
+  assertEquals(resource["uri"], payload("application/pdf", PDF).uri, "no uriPath: the given URI");
   assertEquals(resource["mimeType"], "application/pdf");
   assertEquals("data" in out.structuredContent, false);
   assertEquals(out.structuredContent["delivery"], "file");
@@ -197,12 +200,14 @@ Deno.test("server/discover advertises the files extension and 2026-07-28", () =>
 });
 
 Deno.test("URI name: the filename itself, minus what breaks a path or URI", () => {
-  assertEquals(downloadUriName("T7 test invoice.pdf"), "T7 test invoice.pdf");
-  assertEquals(downloadUriName("Fakturå 2026 – mars.pdf"), "Fakturå 2026 – mars.pdf");
-  assertEquals(downloadUriName("a/b\\c?.pdf"), "a_b_c_.pdf");
-  assertEquals(downloadUriName("100%#1.txt"), "100__1.txt");
-  assertEquals(downloadUriName(".."), "file");
-  assertEquals(downloadUriName("T7 test.pdf", "encoded"), "T7%20test.pdf");
+  assertEquals(downloadUriName("T7 test.pdf"), "T7%20test.pdf");
+  assertEquals(downloadUriName("a/b?.pdf", "plain"), "a_b_.pdf");
+  assertEquals(downloadUriName("x.pdf", "neutral"), "attachment.pdf");
+  assertEquals(asciiFileName("T7 test invoice.pdf"), "T7 test invoice.pdf");
+  assertEquals(asciiFileName("Fakturå mars 2026 – Ærø.pdf"), "Faktura mars 2026 - AEro.pdf");
+  assertEquals(asciiFileName("a/b%#?.pdf"), "a_b___.pdf");
+  assertEquals(asciiFileName("日本.pdf"), "__.pdf");
+  assertEquals(openAiFileUri("inbox/i/message/INBOX%3A1/attachment/1", "T7 test.pdf"), "mcpemails:inbox/i/message/INBOX%3A1/attachment/1/T7 test.pdf");
 });
 
 Deno.test("inline ceilings per host", () => {
@@ -211,4 +216,14 @@ Deno.test("inline ceilings per host", () => {
   assertEquals(inlineMaxBytesFor("claude", env({})), 1_000_000);
   assertEquals(inlineMaxBytesFor("claude", env({ MCP_CLAUDE_INLINE_MAX_BYTES: "5000000" })), 5_000_000);
   assertEquals(inlineMaxBytesFor("other", env({})), null);
+});
+
+Deno.test("OpenAI blob URI ends in the folded name; Claude keeps the given URI", () => {
+  const p = { ...payload("application/pdf", PDF, "Fakturå mars.pdf"), uriPath: "inbox/i1/message/m1/attachment/0" };
+  const a = deliverDownload(p, meta("application/pdf", PDF), OPENAI);
+  const ra = a.content[0]["resource"] as Record<string, unknown>;
+  assertEquals(ra["uri"], "mcpemails:inbox/i1/message/m1/attachment/0/Faktura mars.pdf");
+  assertEquals(ra["name"], "Fakturå mars.pdf");
+  const c = deliverDownload(p, meta("application/pdf", PDF), { host: "claude", blob: true });
+  assertEquals((c.content[0]["resource"] as Record<string, unknown>)["uri"], p.uri);
 });
