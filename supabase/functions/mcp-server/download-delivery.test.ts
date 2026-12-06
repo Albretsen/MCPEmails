@@ -8,6 +8,8 @@ import {
   type DownloadPayload,
   type FileDelivery,
   type FilesDownloadTarget,
+  downloadUriName,
+  inlineMaxBytesFor,
   openAiInlineMaxBytes,
 } from "./download-content-blocks.ts";
 import {
@@ -132,7 +134,8 @@ Deno.test("host detection", () => {
 });
 
 Deno.test("blob hosts from env: default openai, explicit list, none", () => {
-  assertEquals([...blobHostsFromEnv(undefined)], ["openai"]);
+  assertEquals([...blobHostsFromEnv(undefined)].sort(), ["claude", "openai"]);
+  assertEquals([...blobHostsFromEnv("openai")], ["openai"]);
   assertEquals([...blobHostsFromEnv("openai, claude")].sort(), ["claude", "openai"]);
   assertEquals([...blobHostsFromEnv("none")], []);
 });
@@ -191,4 +194,21 @@ Deno.test("server/discover advertises the files extension and 2026-07-28", () =>
   const ext = (r.capabilities as { extensions: Record<string, Record<string, unknown>> }).extensions["io.modelcontextprotocol/files"];
   assertEquals(ext.upload, {});
   assertEquals("download" in ext, false);
+});
+
+Deno.test("URI name: the filename itself, minus what breaks a path or URI", () => {
+  assertEquals(downloadUriName("T7 test invoice.pdf"), "T7 test invoice.pdf");
+  assertEquals(downloadUriName("Fakturå 2026 – mars.pdf"), "Fakturå 2026 – mars.pdf");
+  assertEquals(downloadUriName("a/b\\c?.pdf"), "a_b_c_.pdf");
+  assertEquals(downloadUriName("100%#1.txt"), "100__1.txt");
+  assertEquals(downloadUriName(".."), "file");
+  assertEquals(downloadUriName("T7 test.pdf", "encoded"), "T7%20test.pdf");
+});
+
+Deno.test("inline ceilings per host", () => {
+  const env = (o: Record<string, string>) => ({ get: (k: string) => o[k] });
+  assertEquals(inlineMaxBytesFor("openai", env({})), 1_000_000);
+  assertEquals(inlineMaxBytesFor("claude", env({})), 1_000_000);
+  assertEquals(inlineMaxBytesFor("claude", env({ MCP_CLAUDE_INLINE_MAX_BYTES: "5000000" })), 5_000_000);
+  assertEquals(inlineMaxBytesFor("other", env({})), null);
 });
