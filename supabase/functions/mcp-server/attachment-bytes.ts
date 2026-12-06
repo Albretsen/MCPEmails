@@ -34,3 +34,19 @@ export function attachmentData(bytes: Uint8Array, toBase64: (b: Uint8Array) => s
   sink.bytes = bytes;
   return "";
 }
+
+/**
+ * As attachmentData, for a MIME part that may already hold its base64: a
+ * download hands that on as it is (no decode, no encode), and only a sink, or
+ * a part that is not plain base64, decodes.
+ */
+export function partData(
+  part: { readonly content: Uint8Array; readonly base64?: string | null },
+  toBase64: (b: Uint8Array) => string,
+): string {
+  if (!sinkStore.getStore()) {
+    const ready = part.base64;
+    if (typeof ready === "string") return ready;
+  }
+  return attachmentData(part.content, toBase64);
+}

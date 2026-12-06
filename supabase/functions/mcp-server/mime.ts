@@ -14,7 +14,7 @@
  * exactly once, with the charset the part declares.
  */
 
-import { decodeBase64Lenient } from "./fast-base64.ts";
+import { canonicalBase64, decodeBase64Lenient } from "./fast-base64.ts";
 import { recordStage } from "./byte-budget.ts";
 
 export interface MimeAttachment {
@@ -23,6 +23,12 @@ export interface MimeAttachment {
   size: number;
   /** Decoded binary content. */
   content: Uint8Array;
+  /**
+   * The content as standard base64, taken straight from a plain base64 body
+   * (line breaks removed) without decoding it, or null when the part is not
+   * plain base64 and the caller must encode `content` (MCPE-34).
+   */
+  readonly base64?: string | null;
   /**
    * The part's Content-ID without angle brackets, when it has one. A named
    * part the HTML shows through `cid:` is an inline image, not a file, and a
@@ -720,6 +726,16 @@ function attachmentPart(
     enumerable: true,
     configurable: true,
     get: () => (decoded ??= decodeContent(body, "base64")),
+  });
+  Object.defineProperty(part, "base64", {
+    enumerable: false,
+    configurable: true,
+    get: () => {
+      const started = performance.now();
+      const text = canonicalBase64(body);
+      recordStage("passthrough", started);
+      return text;
+    },
   });
   return part;
 }

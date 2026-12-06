@@ -21,7 +21,10 @@
  */
 
 import { bytesToByteString } from "./byte-string.ts";
+import { Buffer } from "node:buffer";
 import { recordStage, reserveForIncomingBytes } from "./byte-budget.ts";
+
+const ABOVE_ONE_OCTET_TEXT = /[^\x00-\xff]/;
 import { IMAP_MAX_LITERAL_BYTES } from "./file-limits.ts";
 import { decodeRawHeaderOctets } from "./mime.ts";
 import {
@@ -3341,6 +3344,13 @@ const CP1252_HIGH: Map<number, number> = (() => {
  * string and turned back into bytes is the message that was on the wire.
  */
 export function singleByteTextToBytes(text: string): Uint8Array {
+  // A whole message (an .eml download, a forward): when every character is
+  // one octet, node:buffer's native latin1 copy does in a few ms what the loop
+  // below takes a few hundred on the edge for 50 MB (MCPE-34).
+  if (text.length > 64 * 1024 && !ABOVE_ONE_OCTET_TEXT.test(text)) {
+    const buf = Buffer.from(text, "latin1");
+    return new Uint8Array(buf.buffer, buf.byteOffset, buf.length);
+  }
   const octets = new Uint8Array(text.length);
   for (let i = 0; i < text.length; i++) {
     const code = text.charCodeAt(i);
