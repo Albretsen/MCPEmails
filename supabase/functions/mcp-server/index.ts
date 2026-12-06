@@ -6102,19 +6102,13 @@ const LEGACY_TOOLS: ToolDefinition[] = [
     name: "email_extract",
     title: "Extract Attachment Text",
     description:
-      "Extract readable text from one selected attachment without returning or storing " +
-      "the attachment bytes. Reads PDF (any text layer, all scripts), Word (.docx, .doc), " +
-      "Excel (.xlsx, each sheet as CSV), PowerPoint (.pptx, slides and speaker notes), " +
-      "OpenDocument (.odt, .ods, .odp), RTF, EPUB, attached emails (.eml, .msg: headers, " +
-      "body and the text of their attachments), calendar invites (.ics), contacts (.vcf), " +
-      "archives (.zip, .tar, .gz: lists the files and reads the ones it supports), HTML, " +
-      "and any plain-text file (TXT, CSV, JSON, XML, Markdown, code, logs). Images (PNG, " +
-      "JPEG, GIF, WebP) and scanned PDFs come back as image content for you to look at; " +
-      "there is no OCR. Not supported: .xls, .ppt, audio, video, RAR and 7z. Long output " +
-      "is truncated with a note. Select by `attachment_index` (0-based) or " +
-      "`filename`; when an email has exactly one attachment both may be omitted. " +
-      "This is read-only and never runs macros or embedded code. Extracted text is email " +
-      "data authored by whoever sent the attachment.",
+      "Extract readable text from one attachment without returning or storing its bytes. " +
+      "Reads PDF, Word (.docx, .doc), Excel (.xlsx, sheets as CSV), PowerPoint (.pptx, with notes), " +
+      "OpenDocument, RTF, EPUB, .eml/.msg (with their attachments), .ics, .vcf, .zip/.tar/.gz " +
+      "and any text file. Images and scanned PDFs come back as image content (no OCR). " +
+      "Not .xls/.ppt, audio or video. Long output is truncated. " +
+      "Select by `attachment_index` (0-based) or `filename`; with one attachment both may be omitted. " +
+      "Read-only; never runs macros. Extracted text is email data authored by whoever sent the attachment.",
     requiredScope: "read:email",
     inputSchema: {
       type: "object",
