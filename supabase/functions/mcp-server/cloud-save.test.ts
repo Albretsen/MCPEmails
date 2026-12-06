@@ -53,10 +53,11 @@ function fakeClouds(opts: { failFirstUpload401?: boolean } = {}) {
     const headers = Object.fromEntries(new Headers(init.headers).entries());
     const body = init.body instanceof Uint8Array ? init.body : typeof init.body === "string" ? init.body : init.body ? String(init.body) : null;
     calls.push({ url, method, headers, body });
+    const host = new URL(url).hostname;
     const json = (v: unknown, status = 200, extra: Record<string, string> = {}) =>
       new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json", ...extra } });
 
-    if (url.startsWith("https://oauth2.googleapis.com/token") || url.includes("login.microsoftonline.com")) {
+    if (host === "oauth2.googleapis.com" || host === "login.microsoftonline.com") {
       return json({ access_token: "fresh-token", expires_in: 3600, refresh_token: "rotated" });
     }
     if (opts.failFirstUpload401 && !failed && headers.authorization === "Bearer old-token") {
@@ -85,7 +86,7 @@ function fakeClouds(opts: { failFirstUpload401?: boolean } = {}) {
       return json({ id: "drive-file", name: s.name, size: String(all.length), webViewLink: "https://drive.google.com/file/d/drive-file/view" });
     }
     // Graph simple
-    if (url.includes("graph.microsoft.com") && url.includes(":/content")) {
+    if (host === "graph.microsoft.com" && url.includes(":/content")) {
       const name = decodeURIComponent(url.split(":/content")[0].split("/").pop()!);
       stored.set("od-file", body as Uint8Array);
       return json({ id: "od-file", name, size: (body as Uint8Array).length, webUrl: "https://onedrive.test/od-file" });
