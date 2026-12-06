@@ -380,6 +380,10 @@ export class ByteBudget {
     this.sampler = null;
   }
 
+  sampleNow(): void {
+    if (this.holders.size > 0) this.sample();
+  }
+
   private sample(): void {
     const m = this.memory();
     if (m === null) return;
@@ -496,29 +500,64 @@ export function byteUseFor(dispatchName: string): ByteUse {
 interface RequestByteScope {
   tickets: ByteTicket[];
   closed: boolean;
+  /** A streamed response body still holds the result (json-stream.ts). */
+  held: boolean;
 }
 
 const requestScopeStore = new AsyncLocalStorage<RequestByteScope>();
 
+function releaseScope(scope: RequestByteScope): void {
+  for (const t of scope.tickets.splice(0)) releaseAndLog(t);
+}
+
 /** Run one HTTP request inside a scope that releases its tickets at the end. */
 export async function withRequestByteScope<T>(fn: () => Promise<T>): Promise<T> {
-  const scope: RequestByteScope = { tickets: [], closed: false };
+  const scope: RequestByteScope = { tickets: [], closed: false, held: false };
   try {
     return await requestScopeStore.run(scope, fn);
   } finally {
     scope.closed = true;
-    for (const t of scope.tickets.splice(0)) releaseAndLog(t);
+    if (!scope.held) releaseScope(scope);
   }
 }
 
 /** Release now, or when the request this call belongs to ends. */
 export function releaseAtRequestEnd(ticket: ByteTicket): void {
   const scope = requestScopeStore.getStore();
-  if (!scope || scope.closed) {
+  if (!scope || (scope.closed && !scope.held)) {
     releaseAndLog(ticket);
     return;
   }
   scope.tickets.push(ticket);
+}
+
+/**
+ * Keep this request's tickets until the returned function is called: a
+ * streamed response body still holds the result's bytes after the handler
+ * has returned. Null outside a request scope.
+ */
+export function holdRequestTickets(): (() => void) | null {
+  const scope = requestScopeStore.getStore();
+  if (!scope) return null;
+  scope.held = true;
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    scope.held = false;
+    sampleMemoryNow();
+    if (scope.closed) releaseScope(scope);
+  };
+}
+
+/**
+ * Record the isolate's memory on every ticket holding bytes, now. The interval
+ * sampler cannot run while a long synchronous step (a decode, an encode, a
+ * stringify) holds the thread, which is exactly when memory peaks, so the
+ * heavy steps call this right after they finish.
+ */
+export function sampleMemoryNow(): void {
+  isolateByteBudget.sampleNow();
 }
 
 /**

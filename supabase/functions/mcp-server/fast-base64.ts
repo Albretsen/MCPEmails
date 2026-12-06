@@ -36,8 +36,19 @@ export const NATIVE_BASE64 = typeof nativeToBase64 === "function" && typeof nati
 /** Standard, padded base64 of `bytes`. */
 export function encodeBase64(bytes: Uint8Array): string {
   if (typeof nativeToBase64 === "function") return nativeToBase64.call(bytes);
-  return encodeBase64Js(bytes);
+  if (bytes.length <= ENCODE_CHUNK_BYTES) return encodeBase64Js(bytes);
+  // Large input: encode in slices and concatenate, so the only full-size
+  // allocation is the result itself (a full-size output byte buffer plus its
+  // decoded string were two, 2.7x the file between them).
+  let out = "";
+  for (let i = 0; i < bytes.length; i += ENCODE_CHUNK_BYTES) {
+    out += encodeBase64Js(bytes.subarray(i, i + ENCODE_CHUNK_BYTES));
+  }
+  return out;
 }
+
+/** Slice size for a large encode. A multiple of 3, so no padding mid-stream. */
+const ENCODE_CHUNK_BYTES = 3 * 256 * 1024;
 
 type NativeEncodeOpts = (this: Uint8Array, o: { alphabet: "base64url"; omitPadding: true }) => string;
 
