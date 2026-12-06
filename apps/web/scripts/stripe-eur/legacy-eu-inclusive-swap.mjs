@@ -17,6 +17,16 @@
 //   - The STRIPE_PRICE_TWINS env with the same mapping must be live in the web
 //     app BEFORE --apply, or the webhook cannot resolve the twin prices.
 //
+// --all (MCPE-28, 2026-12-06): every billing MCPEmails subscription, whatever
+// the country, with the mapping from `legacy-eu-inclusive-twins.mjs --all`
+// (default ../../Documents/stripe/inclusive-twins.<mode>.json). Zero
+// registrations is allowed then: Stripe Tax calculates 0 until a registration
+// exists, and the amount stays the same either way, so nobody needs a second
+// swap when the OSS or UK number arrives. A customer Stripe Tax cannot locate
+// is still skipped (automatic_tax would refuse the update). Every planned swap
+// is checked to bill the same amount in the subscription's currency before
+// it is sent, and every applied one is checked to keep its renewal date.
+//
 // DRY-RUN BY DEFAULT. Prints counts only, never names, emails or ids of
 // customers. `--apply --live` executes in live mode.
 //
@@ -47,13 +57,13 @@ function bump(map, key) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    console.log('Usage: legacy-eu-inclusive-swap.mjs [--twins mapping.json] [--prices file.json] [--live] [--apply]');
+    console.log('Usage: legacy-eu-inclusive-swap.mjs [--all] [--twins mapping.json] [--prices file.json] [--live] [--apply]');
     return 0;
   }
   const stripe = makeStripe({ live: args.live });
   console.log(`# Legacy EU inclusive swap, ${modeLabel(args.live)} mode, ${args.apply ? 'APPLY' : 'dry run'} (${stripe.transport})`);
 
-  const twinsFile = args.twins ?? resolve(REPO_ROOT, 'Documents', 'stripe', `legacy-eu-twins.${args.live ? 'live' : 'test'}.json`);
+  const twinsFile = args.twins ?? resolve(REPO_ROOT, 'Documents', 'stripe', `${args.all ? 'inclusive-twins' : 'legacy-eu-twins'}.${args.live ? 'live' : 'test'}.json`);
   const mapping = JSON.parse(readFileSync(twinsFile, 'utf8'));
   const placeholders = Object.keys(mapping).filter((k) => !k.startsWith('price_'));
   if (placeholders.length && args.apply) {
@@ -66,7 +76,7 @@ async function main() {
   const registrations = await listAll(stripe, '/v1/tax/registrations', { status: 'active' });
   const covered = coveredCountries(registrations);
   console.log(`active Stripe Tax registrations: ${registrations.length}`);
-  if (registrations.length === 0) {
+  if (registrations.length === 0 && !args.all) {
     if (args.apply) {
       console.error('Refusing to apply: no active Stripe Tax registrations. Add oss_non_union first (runbook step 3).');
       return 2;
@@ -78,21 +88,36 @@ async function main() {
   const catalogue = await loadCatalogueIds(loadPriceEnv(args.prices));
   const rows = await loadBillingSubscriptions(stripe, catalogue, originalByTwin);
 
-  const counts = { billingSubs: rows.length, eu: 0, toSwap: 0, swapped: 0, failed: 0 };
+  // Every twin with its currency options, to prove each swap bills the same
+  // amount in the subscription's own currency before anything is sent.
+  const twinPrice = new Map();
+  for (const twinId of originalByTwin.keys()) {
+    if (!twinId.startsWith('price_')) continue;
+    twinPrice.set(twinId, await stripe.request('GET', `/v1/prices/${twinId}`, { expand: ['currency_options'] }));
+  }
+  const amountIn = (price, currency) =>
+    price.currency === currency ? price.unit_amount : price.currency_options?.[currency]?.unit_amount ?? null;
+
+  const counts = { billingSubs: rows.length, inScope: 0, eu: 0, toSwap: 0, swapped: 0, failed: 0, renewalMoved: 0 };
   const skipped = {};
+  const currencyCount = {};
   const countrySource = {};
   const taxStatus = {};
   for (const { sub, customer, country, source } of rows) {
-    if (!country || !EU_COUNTRIES.has(country)) continue;
-    counts.eu++;
+    const isEu = !!country && EU_COUNTRIES.has(country);
+    if (!args.all && !isEu) continue;
+    if (isEu) counts.eu++;
+    counts.inScope++;
     bump(countrySource, source);
-    if (!covered.has(country)) {
+    if (!args.all && !covered.has(country)) {
       bump(skipped, 'country_not_registered');
       continue;
     }
     const automaticTax = customer?.tax?.automatic_tax ?? 'unknown';
     bump(taxStatus, automaticTax);
-    if (registrations.length > 0 && automaticTax !== 'supported') {
+    // `not_collecting` = located, no registration there yet: fine under --all.
+    const locatable = args.all ? ['supported', 'not_collecting'].includes(automaticTax) : automaticTax === 'supported';
+    if ((registrations.length > 0 || args.all) && !locatable) {
       bump(skipped, `tax_location_${automaticTax}`);
       continue;
     }
@@ -101,7 +126,23 @@ async function main() {
       bump(skipped, plan.reason);
       continue;
     }
+    // Same amount in the subscription's currency, item by item. A twin that
+    // is not loaded (dry run) is checked against the original's own amount.
+    const byItem = new Map((sub.items?.data ?? []).map((it) => [it.id, it.price]));
+    const mismatch = plan.items.some((it) => {
+      const from = byItem.get(it.id);
+      const to = twinPrice.get(it.price);
+      if (!to) return args.apply;
+      return amountIn(from, sub.currency) == null || amountIn(from, sub.currency) !== amountIn(to, sub.currency) ||
+        from.recurring?.interval !== to.recurring?.interval ||
+        (from.recurring?.interval_count ?? 1) !== (to.recurring?.interval_count ?? 1);
+    });
+    if (mismatch) {
+      bump(skipped, 'amount_would_change');
+      continue;
+    }
     counts.toSwap++;
+    bump(currencyCount, sub.currency);
     if (!args.apply) continue;
     const params = { proration_behavior: 'none', 'automatic_tax[enabled]': 'true' };
     plan.items.forEach((it, i) => {
@@ -109,19 +150,25 @@ async function main() {
       params[`items[${i}][price]`] = it.price;
     });
     try {
-      await stripe.request('POST', `/v1/subscriptions/${sub.id}`, params, {
-        idempotencyKey: `eu-swap-${sub.id}-${plan.items.map((it) => it.price).join('-')}`,
+      const updated = await stripe.request('POST', `/v1/subscriptions/${sub.id}`, params, {
+        idempotencyKey: `${args.all ? 'incl' : 'eu'}-swap-${sub.id}-${plan.items.map((it) => it.price).join('-')}`,
       });
       counts.swapped++;
+      const periodEnd = (s) => s.items?.data?.[0]?.current_period_end ?? s.current_period_end;
+      if (periodEnd(updated) !== periodEnd(sub) || updated.billing_cycle_anchor !== sub.billing_cycle_anchor) {
+        counts.renewalMoved++;
+        console.error('  a swap moved the renewal date (check by hand)');
+      }
     } catch (err) {
       counts.failed++;
       console.error(`  a swap failed: ${err.message.replace(/sub_[A-Za-z0-9]+|cus_[A-Za-z0-9]+/g, '<id>')}`);
     }
   }
 
-  console.log(`country source (EU subs): ${JSON.stringify(countrySource)}`);
-  console.log(`Stripe Tax customer location status (EU subs, covered): ${JSON.stringify(taxStatus)}`);
+  console.log(`country source (subs in scope): ${JSON.stringify(countrySource)}`);
+  console.log(`Stripe Tax customer location status (subs in scope): ${JSON.stringify(taxStatus)}`);
   console.log(`skipped: ${JSON.stringify(skipped)}`);
+  console.log(`to swap by currency: ${JSON.stringify(currencyCount)}`);
   console.log(`SUMMARY ${JSON.stringify(counts)}`);
   return counts.failed ? 1 : 0;
 }

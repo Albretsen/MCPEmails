@@ -72,11 +72,12 @@ export {
 // Arguments
 // ---------------------------------------------------------------------------
 export function parseArgs(argv) {
-  const out = { apply: false, live: false, prices: null, twins: null, out: null, help: false };
+  const out = { apply: false, live: false, all: false, prices: null, twins: null, out: null, help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--apply') out.apply = true;
     else if (a === '--live') out.live = true;
+    else if (a === '--all') out.all = true;
     else if (a === '--help' || a === '-h') out.help = true;
     else if (a === '--prices') out.prices = argv[++i];
     else if (a === '--twins') out.twins = argv[++i];

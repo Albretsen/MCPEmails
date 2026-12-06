@@ -169,3 +169,18 @@ test('sanitizeKeepOrder keeps uuids only, de-duplicated', () => {
   assert.deepEqual(sync.sanitizeKeepOrder([a, 'x', a, 7]), [a]);
   assert.equal(sync.sanitizeKeepOrder('nope'), null);
 });
+
+test('a subscription on Stripe Tax downgrades onto the inclusive twin (MCPE-28)', () => {
+  process.env.STRIPE_PRICE_TWINS = JSON.stringify({ price_personal_month_incl: PRICES.personalMonth });
+  try {
+    const taxed = { ...subscriptionFixture(), automatic_tax: { enabled: true } };
+    const v = dg.downgradeEligibility(taxed, NOW);
+    assert.equal(v.eligible && v.quote.priceId, 'price_personal_month_incl');
+    assert.equal(v.eligible && v.quote.amountCents, 900, 'same amount');
+    // Without Stripe Tax: the list price, as before.
+    const plain = dg.downgradeEligibility(subscriptionFixture(), NOW);
+    assert.equal(plain.eligible && plain.quote.priceId, PRICES.personalMonth);
+  } finally {
+    delete process.env.STRIPE_PRICE_TWINS;
+  }
+});

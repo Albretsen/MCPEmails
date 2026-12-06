@@ -777,3 +777,32 @@ test('a twin resolves from its own metadata.twin_of, with no STRIPE_PRICE_TWINS'
     delete process.env.STRIPE_PRICE_TWINS;
   }
 });
+
+test('Stripe Tax helpers: inclusive subscriptions use twins, founder twins stay founder (MCPE-28)', async () => {
+  process.env.STRIPE_PRICE_BUSINESS_FOUNDER_MONTHLY = 'price_founder_m_fixture';
+  process.env.STRIPE_PRICE_TWINS = JSON.stringify({
+    price_founder_m_incl: 'price_founder_m_fixture',
+    price_personal_incl_fixture: PLANS.personal.stripePriceIdMonthly ?? 'price_unset',
+  });
+  const { subscriptionBillsInclusive, inclusivePriceId, isInclusiveTwin, isFounderPriceId, founderPriceInterval } =
+    await import('./plans.ts');
+  try {
+    assert.equal(subscriptionBillsInclusive(null), false);
+    assert.equal(subscriptionBillsInclusive({ automatic_tax: { enabled: true }, items: { data: [] } }), true);
+    assert.equal(subscriptionBillsInclusive({ automatic_tax: { enabled: false }, items: { data: [{ price: { id: 'price_founder_m_fixture' } }] } }), false);
+    assert.equal(subscriptionBillsInclusive({ items: { data: [{ price: { id: 'price_founder_m_incl' } }] } }), true, 'already on a twin');
+
+    assert.equal(inclusivePriceId('price_founder_m_fixture', true), 'price_founder_m_incl');
+    assert.equal(inclusivePriceId('price_founder_m_fixture', false), 'price_founder_m_fixture');
+    assert.equal(inclusivePriceId('price_founder_m_incl', true), 'price_founder_m_incl', 'a twin stays');
+    assert.equal(inclusivePriceId('price_no_twin', true), 'price_no_twin');
+    assert.equal(isInclusiveTwin('price_founder_m_incl'), true);
+    assert.equal(isInclusiveTwin('price_founder_m_fixture'), false);
+
+    assert.equal(isFounderPriceId('price_founder_m_incl'), true);
+    assert.equal(founderPriceInterval('price_founder_m_incl'), 'month');
+  } finally {
+    delete process.env.STRIPE_PRICE_TWINS;
+    delete process.env.STRIPE_PRICE_BUSINESS_FOUNDER_MONTHLY;
+  }
+});

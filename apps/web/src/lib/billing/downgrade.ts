@@ -25,6 +25,8 @@
 import {
   basePlanItem,
   getPlanByStripePriceId,
+  inclusivePriceId,
+  subscriptionBillsInclusive,
   PLANS,
   type BillingInterval,
   type PlanId,
@@ -143,7 +145,10 @@ export function downgradeEligibility(
 
   const target = PLANS[toPlan];
   const interval = resolved.interval;
-  const priceId = interval === 'year' ? target.stripePriceIdYearly : target.stripePriceIdMonthly;
+  const listPriceId = interval === 'year' ? target.stripePriceIdYearly : target.stripePriceIdMonthly;
+  // A subscription that bills tax-inclusive moves to the inclusive twin, so
+  // the lower plan keeps VAT inside its amount too (MCPE-28).
+  const priceId = listPriceId ? inclusivePriceId(listPriceId, subscriptionBillsInclusive(subscription)) : null;
   const amountCents = interval === 'year' ? target.yearlyPriceCents : target.monthlyPriceCents;
   if (!priceId || amountCents == null) return { eligible: false, reason: 'price_not_configured' };
 
