@@ -54,15 +54,9 @@ export function buildCloudSaveTool(inboxIdProperty: unknown, inboxProperty: unkn
     name: CLOUD_SAVE_TOOL_NAME,
     title: "Save to Google Drive or OneDrive",
     description:
-      "Save one email attachment, or the whole email as a .eml file, straight into the user's " +
-      "Google Drive or OneDrive. MCPEmails copies the file server side, so no file data passes " +
-      "through this conversation; the result is the saved file's link, id, size and sha256. " +
-      "Select the attachment by attachment_index (0-based, from email_read's attachments list) " +
-      "or filename; with exactly one attachment both may be omitted. Set whole_message: true to " +
-      "save the complete message instead. destination is google_drive or onedrive and may be " +
-      "omitted when only one is connected. folder is an optional path such as \"Invoices/2026\", " +
-      "created when missing. Up to 25 MB per file. The user connects Drive or OneDrive once in " +
-      "the MCPEmails dashboard; when none is connected the result says so with the link.",
+      "Save one attachment, or the whole email as .eml, into the user's Google Drive or OneDrive. " +
+      "The server copies the file; only its link, id, size and sha256 come back. Up to 25 MB. " +
+      "If no drive is connected the result gives the dashboard link to connect one.",
     requiredScope: "manage:folders" as const,
     inputSchema: {
       type: "object",
@@ -71,38 +65,34 @@ export function buildCloudSaveTool(inboxIdProperty: unknown, inboxProperty: unkn
         inbox: inboxProperty,
         message_id: {
           type: "string",
-          description:
-            "Opaque provider-native message identifier, obtained from a previous call to " +
-            "email_read (action: list/read/search).",
+          description: "Message id from email_read.",
         },
         attachment_index: {
           type: "integer",
           minimum: 0,
-          description: "0-based position in the `attachments` list from email_read. Wins over `filename`.",
+          description: "0-based index in email_read's attachments. Omit both selectors with one attachment.",
         },
         filename: {
           type: "string",
-          description: "Exact attachment filename, case-insensitive. Ignored when attachment_index is given.",
+          description: "Attachment filename, if no attachment_index.",
         },
         whole_message: {
           type: "boolean",
           default: false,
-          description: "true saves the complete message as a .eml file instead of one attachment.",
+          description: "true: save the whole message as .eml.",
         },
         destination: {
           type: "string",
           enum: ["google_drive", "onedrive"],
-          description: "Where to save. May be omitted when exactly one is connected.",
+          description: "Optional when only one is connected.",
         },
         folder: {
           type: "string",
-          description:
-            "Optional folder path inside the drive, segments separated by '/', created when " +
-            "missing. Omitted: the top level of the drive.",
+          description: "Folder path such as Invoices/2026, created if missing. Default: drive root.",
         },
         save_as: {
           type: "string",
-          description: "Optional file name to save under. Omitted: the attachment's own name, or the subject for a .eml.",
+          description: "File name to save as. Default: the attachment's name, or the subject.",
         },
       },
       required: ["message_id"],
