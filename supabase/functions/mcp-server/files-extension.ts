@@ -162,6 +162,8 @@ export const FILE_INPUT_TOOLS: ReadonlySet<string> = new Set([
   "draft_update",
   "email_send",
   "email_reply",
+  // MCPE-36: a forward takes `attachments` too, added after the original.
+  "email_forward",
 ]);
 
 /** The listed tools whose `attachments` gains a FileInput branch for a declaring client. */
