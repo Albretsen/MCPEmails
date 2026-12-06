@@ -303,11 +303,14 @@ Deno.test("the listing stays inside its size budget", () => {
   const closed = decideProFeatureAccess(CLOSED_PRO_GATE);
   const bytes = JSON.stringify(hideProFeaturesFromListing(PER_OPERATION_LISTING, closed).map(serializeToolForList))
     .length;
-  assert(bytes < 120_000, `the per-operation listing is ${bytes} bytes`);
+  // 2026-12-06 (MCPE-33): +3 KB for email_save_to_cloud (about 1.3 KB) and the
+  // attachment tools landing beside it on staging. Measure tokens again before
+  // the next raise.
+  assert(bytes < 123_000, `the per-operation listing is ${bytes} bytes`);
   // With the Pro tools visible (reminders, 2026-10-24). Measure tokens again
   // before pro_features_public is switched on.
   const launched = JSON.stringify(PER_OPERATION_LISTING.map(serializeToolForList)).length;
-  assert(launched < 126_000, `the launched per-operation listing is ${launched} bytes`);
+  assert(launched < 129_000, `the launched per-operation listing is ${launched} bytes`);
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
