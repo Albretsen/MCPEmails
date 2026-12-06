@@ -386,6 +386,12 @@ export interface ImapHeaderFieldsRow {
 export interface ImapRawMessage {
   raw: string;
   flags: string[];
+  /**
+   * The message's octets, when the caller asked for bytes (`asBytes`). `raw`
+   * is then "" for a large message: building the byte string only to turn
+   * it back into bytes held the whole message twice (MCPE-34).
+   */
+  rawBytes?: Uint8Array;
 }
 
 /** Returned by {@link ImapClient.listMailboxes}. */
@@ -567,6 +573,13 @@ function literalPlaceholder(index: number): string {
  * attribute through this regardless of whether the server used a literal or a
  * plain quoted string.
  */
+/** The literal index a capture-mode placeholder names, or null. */
+function literalIndex(value: string): number | null {
+  if (!value.startsWith(LITERAL_PLACEHOLDER_PREFIX) || !value.endsWith(LITERAL_PLACEHOLDER_SUFFIX)) return null;
+  const n = Number(value.slice(LITERAL_PLACEHOLDER_PREFIX.length, value.length - LITERAL_PLACEHOLDER_SUFFIX.length));
+  return Number.isInteger(n) ? n : null;
+}
+
 function resolveLiteral(value: string, literals: string[]): string {
   if (
     !value.startsWith(LITERAL_PLACEHOLDER_PREFIX) ||
@@ -635,6 +648,11 @@ interface ReadTaggedOptions {
    * drops the connection.
    */
   beforeLiteral?: (octets: number) => Promise<void>;
+  /**
+   * Capture mode only: a large literal is read as bytes into this array, at
+   * the index its placeholder names, and its `literals[]` entry is "".
+   */
+  literalBytes?: Uint8Array[];
 }
 
 /**
@@ -1979,14 +1997,16 @@ export class ImapClient {
    */
   fetchMessageRaw(
     uid: number,
-    options: { maxLiteralBytes?: number } = {},
+    options: { maxLiteralBytes?: number; asBytes?: boolean } = {},
   ): Promise<ImapRawMessage | null> {
     return this.runExclusive(async () => {
       const tag = this.nextTag();
       await this.write(`${tag} UID FETCH ${uid} (FLAGS BODY.PEEK[])${CRLF}`);
+      const literalBytes: Uint8Array[] | undefined = options.asBytes ? [] : undefined;
       const resp = await this.readTagged(tag, {
         maxLiteralBytes: options.maxLiteralBytes,
         captureLiterals: true,
+        literalBytes,
         // A whole message is the one literal big enough to matter: reserve
         // room for it in the isolate before reading it (MCPE-34).
         beforeLiteral: reserveForIncomingBytes,
@@ -2003,6 +2023,7 @@ export class ImapClient {
       const attrs = Array.isArray(tokens[0]) ? tokens[0] : tokens;
 
       let raw = "";
+      let rawBytes: Uint8Array | undefined;
       let flags: string[] = [];
       for (let i = 0; i < attrs.length; i++) {
         const key = attrs[i];
@@ -2014,10 +2035,13 @@ export class ImapClient {
         ) {
           // In capture mode this is a placeholder standing in for the literal;
           // servers that answer with a plain quoted string come back unchanged.
-          raw = resolveLiteral(attrs[i + 1] as string, resp.literals);
+          const value = attrs[i + 1] as string;
+          raw = resolveLiteral(value, resp.literals);
+          const index = literalIndex(value);
+          if (literalBytes && index !== null) rawBytes = literalBytes[index];
         }
       }
-      return { raw, flags };
+      return rawBytes ? { raw, flags, rawBytes } : { raw, flags };
     }, "fetch");
   }
 
@@ -3005,7 +3029,15 @@ export class ImapClient {
                 throw err;
               }
             }
-            const literal = await this.readExact(n);
+            let literal: string;
+            if (options.literalBytes && n > LITERAL_STREAM_THRESHOLD_BYTES) {
+              const t0 = performance.now();
+              options.literalBytes[literals.length] = await this.readExactBytes(n);
+              recordStage("literal_read", t0);
+              literal = "";
+            } else {
+              literal = await this.readExact(n);
+            }
             const cont = await this.readLine();
             line = line.slice(0, litMatch.index) +
               `"${literalPlaceholder(literals.length)}"` + cont;

@@ -7,6 +7,9 @@ import {
   estimatePeakBytes,
   isByteBudgetBusy,
   reserveForIncomingBytes,
+  resetWorkerCpuEstimate,
+  WORKER_CPU_MODEL,
+  workerCpuEstimate,
   withByteTicket,
 } from "./byte-budget.ts";
 
@@ -184,4 +187,25 @@ Deno.test("log fields stay empty for a call that never reserved", () => {
   const b = budget();
   assertEquals(byteTicketLogFields(b.open("k1", "read")), {});
   assertEquals(byteTicketLogFields(undefined), {});
+});
+
+Deno.test("a worker near its CPU budget refuses a large transfer up front, never a small one", async () => {
+  const b = budget();
+  resetWorkerCpuEstimate(WORKER_CPU_MODEL.budgetMs - 200);
+  try {
+    const big = b.open("k1", "download");
+    // 30 MB raw costs about 900 ms by the model: over what is left.
+    await assertRejects(() => withByteTicket(big, () => reserveForIncomingBytes(30 * MB)), ByteBudgetBusyError);
+    assertEquals(big.cpuRefused, true);
+    assertEquals(big.timedOut, true);
+    assertEquals(big.bytes, 0);
+    const small = b.open("k1", "download");
+    await withByteTicket(small, () => reserveForIncomingBytes(2 * MB)); // ~60 ms: always allowed
+    assertEquals(small.cpuRefused, false);
+    big.release();
+    small.release();
+  } finally {
+    resetWorkerCpuEstimate();
+  }
+  assertEquals(workerCpuEstimate(), WORKER_CPU_MODEL.bootMs);
 });

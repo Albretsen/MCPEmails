@@ -88,10 +88,15 @@ export const DEFAULT_BYTE_BUDGET: ByteBudgetConfig = {
 export type ByteUse = "download" | "original" | "forward" | "read" | "send";
 
 const PEAK_MULTIPLIER: Record<ByteUse, number> = {
-  download: 5,
-  original: 6,
+  // Staging: a 35 MB attachment (50 MB raw message) peaked at about 182 MB of
+  // heap+external including the ~30 MB the worker idles at, and 40 MB (57 MB
+  // raw) died. 3.5x the raw message covers the raw bytes and their byte
+  // string (briefly both), the base64 and its text mirror.
+  download: 3.5,
+  // Raw bytes, their base64 and the mirror: about 1 + 1.33 + 1.33.
+  original: 4,
   forward: 3,
-  read: 2,
+  read: 2.5,
   send: 5,
 };
 
@@ -136,6 +141,8 @@ export class ByteTicket {
   waits = 0;
   /** A reservation timed out; the dispatcher reports the call as busy. */
   timedOut = false;
+  /** Refused up front: this worker's CPU budget could not take the transfer. */
+  cpuRefused = false;
   /** Largest byte count this ticket asked for. */
   peakRequested = 0;
   released = false;
@@ -430,7 +437,59 @@ export async function reserveForIncomingBytes(rawBytes: number): Promise<void> {
   // Below this a reservation is noise: an ordinary read's message is small
   // and should not pay for the bookkeeping (or start the memory sampler).
   if (!ticket || !Number.isFinite(rawBytes) || rawBytes < RESERVE_FLOOR_BYTES) return;
+  chargeWorkerCpu(ticket, rawBytes);
   await ticket.reserve(estimatePeakBytes(ticket.use, rawBytes));
+}
+
+// ── The worker's CPU budget ─────────────────────────────────────────────────
+//
+// Measured on staging 2026-12-06 (shutdown events carry `cpu_time_used`): the
+// edge runtime kills a worker once its CPU time, summed over EVERY request it
+// has served, passes about 2 s (kills seen at 2.2-3.1 s), and takes every
+// in-flight request down with it (546). A worker boots in about 150 ms of
+// CPU, an ordinary call costs it about 15 ms, and moving mail costs about
+// 30 ms per MB of raw message (TLS, the byte string, parsing, the response):
+// one 25 MB attachment took a fresh worker to 1.1 s, 35 MB to 1.57 s.
+//
+// So a worker can only move so many megabytes in its life, and a queue cannot
+// change that. What it can do is refuse, cleanly and retryably, a large
+// transfer the worker cannot finish, instead of starting it and killing every
+// other call on the worker. The runtime reports no per-worker CPU figure to
+// user code, so this is an estimate from the measured costs; the released log
+// line carries it next to the runtime's own figure for calibration.
+
+export const WORKER_CPU_MODEL = {
+  bootMs: 150,
+  perCallMs: 15,
+  perRawMbMs: 30,
+  /** Refuse a large transfer that would take the estimate past this. */
+  budgetMs: 1800,
+  /** Transfers cheaper than this are never refused for CPU. */
+  alwaysAllowMs: 120,
+};
+
+let workerCpuEstimateMs = WORKER_CPU_MODEL.bootMs;
+
+/** For tests. */
+export function resetWorkerCpuEstimate(ms = WORKER_CPU_MODEL.bootMs): void {
+  workerCpuEstimateMs = ms;
+}
+
+export function workerCpuEstimate(): number {
+  return workerCpuEstimateMs;
+}
+
+function chargeWorkerCpu(ticket: ByteTicket, rawBytes: number): void {
+  const cost = (rawBytes / MB) * WORKER_CPU_MODEL.perRawMbMs;
+  if (
+    cost > WORKER_CPU_MODEL.alwaysAllowMs &&
+    workerCpuEstimateMs + cost > WORKER_CPU_MODEL.budgetMs
+  ) {
+    ticket.timedOut = true;
+    ticket.cpuRefused = true;
+    throw new ByteBudgetBusyError(0, 0);
+  }
+  workerCpuEstimateMs += cost;
 }
 
 /** As above, from a fetch Response's declared Content-Length, when it has one. */
@@ -467,6 +526,8 @@ export function byteTicketLogFields(ticket: ByteTicket | undefined): Record<stri
     byte_wait_ms: ticket.waitedMs,
     byte_waits: ticket.waits,
     ...(ticket.timedOut ? { byte_busy: true } : {}),
+    ...(ticket.cpuRefused ? { cpu_refused: true } : {}),
+    worker_cpu_est_ms: Math.round(workerCpuEstimateMs),
     ...(ticket.memPeakBytes > 0 ? { mem_peak_mb: Math.round(ticket.memPeakBytes / MB) } : {}),
     ...Object.fromEntries(Object.entries(ticket.stages).map(([k, v]) => [`ms_${k}`, Math.round(v)])),
   };
@@ -604,6 +665,7 @@ export function byteBudgetBusyText(toolName: string): string {
 
 /** Open the current tools/call's ticket. */
 export function openCallByteTicket(keyId: string, dispatchName: string, callSeq: number): ByteTicket {
+  workerCpuEstimateMs += WORKER_CPU_MODEL.perCallMs;
   const ticket = isolateByteBudget.open(keyId, byteUseFor(dispatchName));
   ticket.label = { dispatch: dispatchName, callSeq };
   return ticket;
