@@ -21,7 +21,7 @@
 // variable holding the stored bytes.
 // ---------------------------------------------------------------------------
 
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import {
   carriableReplyTo,
   draftReadStatusMeansMissing,
@@ -29,7 +29,7 @@ import {
   draftRebuildBlockersOf,
   outlookRecipientPatch,
 } from "./draft-rebuild.ts";
-import { decodeEncodedWords, getHeader, mimeLeafParts, parseEmail } from "./mime.ts";
+import { contentIdParts, decodeEncodedWords, getHeader, mimeLeafParts, parseEmail } from "./mime.ts";
 import { signatureImageCid } from "./signature-images.ts";
 import {
   applyDraftPatch,
@@ -312,7 +312,6 @@ Deno.test("round trip: a draft with no Subject header does not acquire the subje
 
 Deno.test("refused, byte for byte unchanged: every stored shape the rebuild would lose something from", async () => {
   const cases: Array<[string, string, string[]]> = [
-    ["an inline image with a Content-ID and no filename", INLINE_IMAGE, ["an inline image/png part"]],
     ["a second inline text part", SECOND_TEXT_PART, ["a second text/plain part"]],
     ["a text/calendar alternative", CALENDAR_ALTERNATIVE, ["a text/calendar part"]],
     ["format=flowed text", FLOWED, ["a format=flowed text part"]],
@@ -449,7 +448,33 @@ Deno.test("a removal naming another file than the one at that position changes n
   }
 });
 
-Deno.test("a named part the HTML shows through cid: is an inline image, refused, never turned into a file", async () => {
+Deno.test("an inline image the HTML shows is carried through a rebuild, cid and bytes intact (MCPE-36)", async () => {
+  const raw = bytes(INLINE_IMAGE);
+  // The leaf alone, with no HTML to say it is shown, is still a blocker.
+  assertEquals(draftRebuildBlockers(raw), ["an inline image/png part"]);
+  assertEquals(draftRebuildBlockers(raw, '<img src="cid:logo@x">'), []);
+  const before = contentIdParts(raw)[0].content;
+  const box = mailbox(raw);
+  const out = await box.patch({ subject: "Changed" });
+  assert(out.ok, JSON.stringify(out));
+  assertEquals(box.writes(), 1);
+  const after = box.raw();
+  assertStringIncludes(parseEmail(after).html ?? "", 'src="cid:logo@x"');
+  const part = contentIdParts(after).find((p) => p.contentId === "logo@x");
+  assert(part, "the cid part is in the rebuilt draft");
+  assertEquals([...part.content], [...before]);
+  assertEquals(parseEmail(after).attachments.length, 0, "never a loose file");
+});
+
+Deno.test("an image under a Content-ID nothing references is still refused, byte for byte unchanged", async () => {
+  const raw = bytes(INLINE_IMAGE.replace('<img src="cid:logo@x">', ""));
+  const box = mailbox(raw);
+  const out = await box.patch({ subject: "Changed" });
+  assertEquals(out, { ok: false, kind: "not_rebuildable", parts: ["an inline image/png part"] });
+  assertEquals(box.writes(), 0);
+});
+
+Deno.test("a named part the HTML shows through cid: is an inline image, carried as one, never turned into a file", async () => {
   const raw = bytes(withParts("multipart/related", "rel1", [
     lines("Content-Type: text/html; charset=UTF-8", "", '<p>Logo <img src="cid:pic@x"></p>'),
     lines(
@@ -464,11 +489,14 @@ Deno.test("a named part the HTML shows through cid: is an inline image, refused,
   const read = draftContentFromRaw(raw, undefined);
   assertEquals(read.carried?.count, 0);
   assertEquals(read.carried?.inlineImages, 1);
-  assert(read.rebuildBlockers?.includes("an inline image"), String(read.rebuildBlockers));
+  assertEquals(read.rebuildBlockers, []);
   const box = mailbox(raw);
   const out = await box.patch({ subject: "x" });
-  assert(!out.ok && out.kind === "not_rebuildable");
-  assertEquals(box.raw(), raw, "untouched");
+  assert(out.ok, JSON.stringify(out));
+  const after = box.raw();
+  assertEquals(parseEmail(after).attachments.length, 0, "not a file");
+  assert(contentIdParts(after).some((p) => p.contentId === "pic@x"), "the cid part is kept");
+  assertStringIncludes(parseEmail(after).html ?? "", "cid:pic@x");
 });
 
 Deno.test("a Reply-To that cannot be written back verbatim is a refusal, not a silent drop", async () => {
@@ -590,6 +618,8 @@ Deno.test("our own embedded signature image is no rebuild blocker; anyone else's
   const html = { mediaType: "text/html", attachment: false, flowed: false };
   assertEquals(draftRebuildBlockersOf([html, leaf(ours)]), []);
   assertEquals(draftRebuildBlockersOf([html, leaf("logo@x")]), ["an inline image/png part"]);
+  // One the stored HTML shows is carried (MCPE-36).
+  assertEquals(draftRebuildBlockersOf([html, leaf("logo@x")], new Set(["logo@x"])), []);
   assertEquals(
     draftRebuildBlockersOf([html, { mediaType: "image/png", attachment: false, flowed: false }]),
     ["an inline image/png part"],
