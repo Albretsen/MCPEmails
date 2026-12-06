@@ -838,6 +838,7 @@ import {
   FORWARD_MAX_BYTES,
   formatMb,
   ORIGINAL_MAX_BYTES,
+  GMAIL_FILES_MAX_BYTES,
   providerSendLimitMessage,
   SEND_MAX_BYTES,
   UPLOAD_MAX_BYTES,
@@ -6828,7 +6829,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
     title: "Send Email",
     description:
       "Compose and send a new email from a connected inbox. Supports plain-text " +
-      `and HTML bodies, CC/BCC recipients, file attachments (max ${formatMb(SEND_MAX_BYTES)} total; ` +
+      `and HTML bodies, CC/BCC recipients, file attachments (max ${formatMb(SEND_MAX_BYTES)} total, about ${formatMb(GMAIL_FILES_MAX_BYTES)} on Gmail, which counts the encoding; ` +
       "attachments says which form suits which file), and a custom Reply-To address. Recipient addresses are validated " +
       "against RFC 5322 before the message is sent. Irreversible.",
     requiredScope: "send:email",
@@ -16959,9 +16960,11 @@ async function readOriginalMessage(
         // Hand the ceiling down to the literal reader so an oversized message is
         // abandoned while it is still being streamed off the socket. Buffering it
         // first and measuring afterwards is what kills the isolate.
-        const message = await client.fetchMessageRaw(uid, { maxLiteralBytes: maxBytes });
+        // As bytes: the .eml (and a forward's relay) wants the octets, so the
+        // literal is never turned into a byte string and back (MCPE-34).
+        const message = await client.fetchMessageRaw(uid, { maxLiteralBytes: maxBytes, asBytes: true });
         if (!message) throw new Error("message_not_found");
-        return { bytes: latin1ToBytes(message.raw), provider: "imap" };
+        return { bytes: message.rawBytes ?? latin1ToBytes(message.raw), provider: "imap" };
       } catch (err) {
         // The literal exceeded the ceiling. The reader stopped short, so we know
         // it is over the limit but not by how much: report the ceiling instead.

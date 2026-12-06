@@ -28,15 +28,25 @@ const MB = 1024 * 1024;
  * One attachment downloaded on its own (email_read action: attachment), also
  * the ceiling for a file attached by reference ({ source_message_id,
  * attachment_index }) and the source of email_extract.
+ *
+ * Staging, 2026-12-06/07, IMAP (Migadu), one call on an idle worker: 25, 30
+ * and 35 MB succeed; 40, 50 and 60 MB die with "Memory limit exceeded". A
+ * fresh worker spends 1.1 s of its ~2 s CPU budget on 25 MB, 1.32 s on 30 MB
+ * and 1.57 s on 35 MB. 30 MB keeps both memory (about 3.3x the raw message at
+ * peak, under 256 MB) and CPU (0.7 s spare) clear of the edge.
  */
-export const DOWNLOAD_MAX_BYTES = 64 * MB; // MEASUREMENT BUILD
+export const DOWNLOAD_MAX_BYTES = 30 * MB;
 
 /**
  * One complete message as .eml (email_read action: original). Also what a
  * forward relays byte for byte (forward-relay.ts), because a forward holds
  * exactly what an .eml download holds.
+ *
+ * Staging, 2026-12-07: see the measurements in the MCPE-34 PR. The .eml is
+ * read as bytes (no byte-string round trip), so it costs less than a download
+ * of the same size.
  */
-export const ORIGINAL_MAX_BYTES = 90 * MB; // MEASUREMENT BUILD
+export const ORIGINAL_MAX_BYTES = 40 * MB;
 
 /** What a forward relays: the whole original, under the .eml ceiling. */
 export const FORWARD_MAX_BYTES = ORIGINAL_MAX_BYTES;
@@ -58,7 +68,7 @@ export const BULK_INLINE_TOTAL_MAX_BYTES = 10 * MB;
  * message at 25 MB including encoding, so for Gmail the provider is the
  * binding limit, not this one; see PROVIDER_SEND_MAX_BYTES.
  */
-export const SEND_MAX_BYTES = 10 * MB;
+export const SEND_MAX_BYTES = 25 * MB;
 
 /** One upload_link file. A file can never be bigger than a whole message's worth. */
 export const UPLOAD_MAX_BYTES = SEND_MAX_BYTES;
@@ -68,7 +78,7 @@ export const UPLOAD_MAX_BYTES = SEND_MAX_BYTES;
  * rebuild the MIME). Same budget as a send, because the draft is going to be
  * sent.
  */
-export const DRAFT_REBUILD_MAX_BYTES = 25 * MB;
+export const DRAFT_REBUILD_MAX_BYTES = SEND_MAX_BYTES;
 
 /** Files the card's editor save may add in one call (server side). */
 export const EDITOR_ADD_MAX_BYTES = SEND_MAX_BYTES;
@@ -107,6 +117,12 @@ export const PROVIDER_SEND_MAX_BYTES = {
   gmail: 25 * MB,
   outlook: 35 * MB,
 } as const;
+
+/**
+ * About how many MB of files fit in one Gmail message: base64 makes them a
+ * third larger, plus line breaks and the body, inside Gmail's 25 MB.
+ */
+export const GMAIL_FILES_MAX_BYTES = Math.floor((PROVIDER_SEND_MAX_BYTES.gmail * 0.73) / MB) * MB;
 
 /**
  * The sentence for a message the PROVIDER will not take, or null when it fits.
