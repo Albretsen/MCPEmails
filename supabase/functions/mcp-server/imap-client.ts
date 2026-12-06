@@ -685,6 +685,20 @@ export class ImapClient {
    */
   private releaseLease: (() => void) | null = null;
   /**
+   * Gives the lease back as a REFUSAL instead, which lowers the mailbox's cap
+   * to the live lease count for a few seconds. {@link close} picks it when the
+   * server hung up in the middle of a command ({@link peerHungUp}).
+   *
+   * Amazon WorkMail, 2026-12-06: inside our cap of 3 it accepted LOGIN, then
+   * dropped the socket on the SELECT that followed (184 draft_read failures in
+   * 3.5 h, "IMAP connection closed before tagged response"). Released as a
+   * normal close, the slot went straight to the next queued call, which met
+   * the same hang-up. Handed back as a refusal, the queue shrinks instead.
+   */
+  private refuseLease: (() => void) | null = null;
+  /** The server closed the socket before answering a command (not destroy(), not LOGOUT). */
+  private peerHungUp = false;
+  /**
    * Commands queued or running on this socket. Counted rather than a boolean:
    * a queued-but-not-yet-started command owes the socket just as much work as
    * the running one, and a graceful LOGOUT would wait behind both. Read through
@@ -861,6 +875,7 @@ export class ImapClient {
           const client = await ImapClient.connectOnceWithRelayFallback(cfg, timing);
           if (timing) timing.connects += 1;
           client.releaseLease = () => lease.release();
+          client.refuseLease = () => lease.refused();
           return client;
         } catch (err) {
           lastErr = err;
@@ -2679,8 +2694,9 @@ export class ImapClient {
     } catch {
       // already closed
     }
-    const release = this.releaseLease;
+    const release = this.peerHungUp ? this.refuseLease : this.releaseLease;
     this.releaseLease = null;
+    this.refuseLease = null;
     release?.();
   }
 
@@ -2988,6 +3004,7 @@ export class ImapClient {
           // it for us. Without this the loop would spin on empty lines forever,
           // burning the isolate.
           if (this.destroyed) throw destroyedError();
+          this.peerHungUp = true;
           throw new Error("IMAP connection closed before tagged response");
         }
         // Nothing downstream will look at this response once it is doomed, so
