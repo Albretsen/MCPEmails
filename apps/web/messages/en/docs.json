@@ -168,6 +168,21 @@
         "include_folders": "Restrict a search to these folder names (action 'search'). On generic IMAP, omitting it searches INBOX only; name your archive or sent folders to widen it. Gmail and Outlook search every folder except the trash (Deleted Items on Outlook; Gmail also skips Spam); name it to include it."
       }
     },
+    "email_save_to_cloud": {
+      "title": "Save to Google Drive or OneDrive",
+      "desc": "Save one attachment, or the whole email as a .eml file, into your own Google Drive or OneDrive. MCPEmails copies the file on its servers, so the file never passes through the chat, and returns the saved file's link, id, size and SHA-256. Connect Drive or OneDrive once under Settings in the dashboard.",
+      "params": {
+        "inbox_id": "UUID of the inbox to sweep. Optional: auto-resolved when the key has exactly one inbox; otherwise pass this or inbox. Call inbox_list to get available inbox IDs.",
+        "inbox": "Email address of the inbox to use, as a friendly alternative to inbox_id. Optional; ignored if inbox_id is given.",
+        "message_id": "Provider message ID of the email, from a prior email_read list, read or search.",
+        "attachment_index": "0-based index of the attachment to save, matching the order in email_read's attachments list. Takes precedence over filename. Omit both when the message has exactly one attachment.",
+        "filename": "Name of the attachment to save, case-insensitive exact match. Ignored if attachment_index is given.",
+        "whole_message": "true saves the complete message as a .eml file instead of one attachment.",
+        "destination": "google_drive or onedrive. Optional when only one of them is connected.",
+        "folder": "Optional folder path inside the drive, such as Invoices/2026. Missing folders are created. Omitted: the top level of the drive.",
+        "save_as": "Optional file name to save under. Omitted: the attachment's own name, or the subject for a .eml."
+      }
+    },
     "email_organize": {
       "title": "Organize Email",
       "desc": "Move, copy, flag, or archive messages you name by message_id. Set action: 'move'/'move_batch' (relocate to a destination_folder_id), 'copy'/'copy_batch' (duplicate into a destination_folder_id, leaving the original in place; available wherever inbox_list reports capabilities.copy true: every IMAP inbox, including a Gmail address connected over IMAP, and Outlook), 'flag' (set read/unread/flagged via flag_action on message_ids), or 'archive' (move one message out of the Inbox). Get the ids from email_read first. Every action touches only the ids you pass and is undone by another call: a move by a move back, archive by a move into the Inbox, flag by the opposite flag, and a copy leaves the original where it was. On Gmail, move adds the destination label and removes INBOX; other labels remain, moving a message out of Trash or Spam also clears TRASH/SPAM so it is a genuine restore, and the Gmail API connector (provider 'gmail') has no native copy — a Gmail mailbox connected over IMAP copies like any other IMAP inbox. To move everything matching a search instead of a list of ids, use email_search_and_move: it is its own tool because one wrong filter there relocates a whole inbox. Every action needs manage:folders. Deleting messages lives in its own email_delete tool.",

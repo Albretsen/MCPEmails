@@ -59,6 +59,7 @@ import { FolderOverridesEditor } from './FolderOverridesEditor';
 import { useShortCopy } from './ShortCopy';
 import { InboxSettingsPanel, inboxSettingsLayout } from './InboxSettings';
 import { MorningBriefSection } from './MorningBriefSection';
+import { CloudStorageSection } from './CloudStorageSection';
 import { ResetOnboardingCard } from './OnboardingEntry';
 import { InboxInstructionsEditor } from './InboxInstructionsEditor';
 import { ConnectionTypeEditor, connectionTypeAvailable } from './ConnectionTypeEditor';
@@ -8690,6 +8691,9 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
             <RecipientRuleSection workspace={workspace} userRole={userRole} />
             {/* Morning brief (Pro): renders nothing unless the feature is visible. */}
             <MorningBriefSection workspace={workspace} inboxes={inboxes} proFeatures={proFeatures} userRole={userRole} />
+            {/* Google Drive / OneDrive for email_save_to_cloud (MCPE-33): the
+                signed-in person's own drives in this workspace. */}
+            <CloudStorageSection />
           </section>
 
           {/* ── Danger zone: this workspace, then the whole account ───────── */}

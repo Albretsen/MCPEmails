@@ -108,6 +108,7 @@ Deno.test("tools/list advertises exactly the post-split surface", () => {
     [
       "inbox_list",
       "email_read",
+      "email_save_to_cloud",
       "email_organize",
       "email_search_and_move",
       "email_delete",
@@ -332,7 +333,8 @@ Deno.test("the tools split out of a mixed one keep the right write annotations",
 /** Tools that can reach a party outside the connected mailbox. */
 // `subscriptions_cleanup` sends an RFC 8058 one-click POST to the sender's
 // server, which is outside the account.
-const OPEN_WORLD_TOOLS = ["email_compose", "draft", "schedule", "automation", "subscriptions_cleanup"];
+// `email_save_to_cloud` writes a file into the user's Google Drive or OneDrive.
+const OPEN_WORLD_TOOLS = ["email_compose", "draft", "schedule", "automation", "subscriptions_cleanup", "email_save_to_cloud"];
 
 Deno.test("openWorldHint is true only where the tool can reach outside the account", () => {
   for (const tool of advertisedTools()) {

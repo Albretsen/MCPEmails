@@ -151,6 +151,7 @@ Deno.test("an OpenAI key is listed exactly one tool per operation", async () => 
       "email_attachment",
       "email_extract",
       "email_original",
+      "email_save_to_cloud",
       "email_move",
       "email_move_batch",
       "email_copy",
@@ -326,6 +327,8 @@ Deno.test("destructiveHint is false only on writes that purely add", () => {
     "draft_reply",
     // Pro: stores one tracking row; a repeat returns the same row.
     "reminder_follow_up",
+    // MCPE-33: a new file in the user's own drive, never an overwrite.
+    "email_save_to_cloud",
   ];
   const nonDestructiveWrites = listedMailTools()
     .filter((tool) => (tool.annotations as Record<string, unknown>).readOnlyHint === false)

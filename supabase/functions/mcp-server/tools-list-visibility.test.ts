@@ -431,6 +431,8 @@ Deno.test("no tool other than contact_search changed which scopes authorize it",
     "email_organize:archive": ["manage:folders"],
     "email_organize:search_and_move": ["manage:folders"],
     "email_search_and_move": ["manage:folders"],
+    // MCPE-33: a write (a new file in the user's drive), so not first-consent.
+    "email_save_to_cloud": ["manage:folders"],
     "email_delete:delete": ["delete:email"],
     "email_delete:delete_batch": ["delete:email"],
     "email_delete:search_and_delete": ["delete:email"],

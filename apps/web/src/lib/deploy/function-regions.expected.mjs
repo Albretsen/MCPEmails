@@ -243,6 +243,9 @@ export const ROUTES = [
   ['app/api/billing/pass-offer/route.ts', 'arn1', '~8', '-'],
   ['app/api/billing/annual-switch/route.ts', 'arn1', '3-4', '-'],
   ['app/api/billing/invoice-recipients/route.ts', 'arn1', '2', '-'],
+  // MCPE-33: Google Drive / OneDrive connections for email_save_to_cloud.
+  ['app/api/cloud-storage/route.ts', 'arn1', '3 (auth, workspace, list)', '-'],
+  ['app/api/cloud-storage/[provider]/route.ts', 'arn1', '4 (auth, workspace, read, delete)', 'Google revoke endpoint (global), Drive only'],
   ['app/api/email/unsubscribe/route.ts', 'arn1', '3', '-'],
   // Reads one request header and the EUR switch. From the launch date that
   // switch includes the launch flag, one pricing_switches read cached 60 s
@@ -351,6 +354,8 @@ export const ROUTES = [
   ['app/approvals/[id]/page.js', 'arn1', '1', '-'],
   ['app/approvals/link/[token]/page.js', 'arn1', '3', '-'],
   ['app/auth/callback/route.ts', 'arn1', '4', '-'],
+  // Only builds the provider redirect, like /auth/gmail. The return lands on the mail callbacks.
+  ['app/auth/cloud-storage/[provider]/route.ts', 'arn1', '3 (auth, workspace, state)', '-'],
   ['app/auth/error/page.tsx', 'arn1', '0', '-'],
   ['app/auth/fastmail/app-password/page.tsx', 'arn1', '1', '-'],
   ['app/auth/github/route.ts', 'arn1', '1', '-'],

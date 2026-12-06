@@ -168,6 +168,21 @@
         "include_folders": "Restreindre une recherche à ces noms de dossier (action 'search'). Sur IMAP générique, l'omettre ne cherche que dans INBOX ; indiquez vos dossiers d'archives ou d'envoi pour l'élargir. Gmail et Outlook cherchent dans tous les dossiers sauf la corbeille (Éléments supprimés sur Outlook ; Gmail ignore aussi les spams) ; indiquez-la pour l'inclure."
       }
     },
+    "email_save_to_cloud": {
+      "title": "Enregistrer dans Google Drive ou OneDrive",
+      "desc": "Enregistre une pièce jointe, ou l'e-mail entier en fichier .eml, dans votre propre Google Drive ou OneDrive. MCPEmails copie le fichier sur ses serveurs, il ne passe donc jamais par le chat, et renvoie le lien, l'id, la taille et le SHA-256 du fichier enregistré. Connectez Drive ou OneDrive une fois dans Paramètres, sur le tableau de bord.",
+      "params": {
+        "inbox_id": "UUID de la boîte à traiter. Facultatif : résolu automatiquement quand la clé n'a qu'une seule boîte ; sinon passez celui-ci ou inbox. Appelez inbox_list pour obtenir les ID de boîte disponibles.",
+        "inbox": "Adresse e-mail de la boîte à utiliser, comme alternative pratique à inbox_id. Facultatif ; ignoré si inbox_id est fourni.",
+        "message_id": "ID de message du fournisseur, obtenu par un appel précédent à email_read (list, read ou search).",
+        "attachment_index": "Index (à partir de 0) de la pièce jointe à enregistrer, dans l'ordre de la liste des pièces jointes d'email_read. Prioritaire sur filename. Omettez les deux quand le message a exactement une pièce jointe.",
+        "filename": "Nom de la pièce jointe à enregistrer, correspondance exacte sans tenir compte de la casse. Ignoré si attachment_index est fourni.",
+        "whole_message": "true enregistre le message complet en fichier .eml au lieu d'une pièce jointe.",
+        "destination": "google_drive ou onedrive. Facultatif quand un seul des deux est connecté.",
+        "folder": "Chemin de dossier facultatif dans le drive, par exemple Factures/2026. Les dossiers manquants sont créés. Omis : le niveau supérieur du drive.",
+        "save_as": "Nom de fichier facultatif pour l'enregistrement. Omis : le nom de la pièce jointe, ou l'objet pour un .eml."
+      }
+    },
     "email_organize": {
       "title": "Organiser les e-mails",
       "desc": "Déplacer, copier, marquer ou archiver des messages que vous désignez par message_id. Définissez action : 'move'/'move_batch' (vers un destination_folder_id), 'copy'/'copy_batch' (dupliquer dans un destination_folder_id, en laissant l'original en place ; disponible partout où inbox_list indique capabilities.copy true : toutes les boîtes IMAP, y compris une adresse Gmail connectée en IMAP, et Outlook), 'flag' (définir lu/non lu/marqué via flag_action sur des message_ids), ou 'archive' (sortir un message de la boîte de réception). Récupérez d'abord les ID avec email_read. Chaque action ne touche que les ID que vous passez et s'annule par un autre appel : un déplacement par un déplacement retour, archive par un déplacement vers la boîte de réception, flag par le marquage inverse, et une copie laisse l'original en place. Sur Gmail, le déplacement ajoute le libellé de destination et retire INBOX ; les autres libellés restent, sortir un message de Trash ou Spam efface aussi TRASH/SPAM, ce qui en fait une véritable restauration, et le connecteur API Gmail (provider « gmail ») n'a pas de copie native, alors qu'une boîte Gmail connectée en IMAP se copie comme n'importe quelle autre boîte IMAP. Pour déplacer tout ce qui correspond à une recherche plutôt qu'une liste d'ID, utilisez email_search_and_move : c'est un outil distinct parce qu'un seul filtre erroné y déplace une boîte entière. Chaque action nécessite manage:folders. La suppression des messages a son propre outil email_delete.",
