@@ -17,6 +17,7 @@
 // mime-build.test.ts for the assertions that hold it in place.
 // ---------------------------------------------------------------------------
 
+import { encodeBase64Url } from "./fast-base64.ts";
 import {
   headerSafeAddress,
   parseMailbox,
@@ -189,8 +190,12 @@ function headerMsgIdToken(value: string): string {
  * Strips existing whitespace before re-chunking.
  */
 export function chunkBase64(b64: string): string {
-  const clean = b64.replace(/\s/g, "");
-  return clean.match(/.{1,76}/g)?.join("\r\n") ?? clean;
+  const clean = /\s/.test(b64) ? b64.replace(/\s/g, "") : b64;
+  // Slices joined once: a whole-string `match(/.{1,76}/g)` ran a regex over
+  // every character of a multi-megabyte attachment (MCPE-34).
+  const lines: string[] = [];
+  for (let i = 0; i < clean.length; i += 76) lines.push(clean.slice(i, i + 76));
+  return lines.join("\r\n");
 }
 
 export interface MimeMessageParams {
@@ -461,14 +466,10 @@ export function buildMimeMessage(params: MimeMessageParams): string {
  * The message must already use \r\n line endings (per MIME spec).
  */
 export function mimeMessageToBase64url(mimeText: string): string {
-  const bytes = new TextEncoder().encode(mimeText);
-  const binaryStr = Array.from(bytes)
-    .map((b) => String.fromCharCode(b))
-    .join("");
-  return btoa(binaryStr)
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=/g, "");
+  // One pass (fast-base64.ts). The old Array.from(bytes).map(fromCharCode)
+  // made one JS string per octet: for a 14 MB message, 14 million of them,
+  // hundreds of MB of heap and seconds of CPU in the edge worker (MCPE-34).
+  return encodeBase64Url(new TextEncoder().encode(mimeText));
 }
 
 /**

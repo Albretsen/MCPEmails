@@ -43,6 +43,7 @@
 // ---------------------------------------------------------------------------
 
 import { AsyncLocalStorage } from "node:async_hooks";
+import { NATIVE_BASE64 } from "./fast-base64.ts";
 
 const MB = 1024 * 1024;
 
@@ -533,6 +534,7 @@ function releaseAndLog(ticket: ByteTicket): void {
     ...(ticket.label ? { dispatch_name: ticket.label.dispatch, call_seq: ticket.label.callSeq } : {}),
     use: ticket.use,
     held_ms: Date.now() - ticket.openedAt,
+    native_b64: NATIVE_BASE64,
     ...fields,
   });
 }

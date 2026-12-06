@@ -802,14 +802,18 @@ import { sealApprovalSummary } from "./approval-summary.ts";
 import { isReadOnlyScopeSet, runWithImapReadOnly } from "./imap-read-only.ts";
 import { ImapCallTimings, imapClockMs, imapTimingStore } from "./imap-timing.ts";
 import { type AttachmentBytesSink, attachmentData, withAttachmentBytesSink } from "./attachment-bytes.ts";
+import { decodeBase64Lenient, encodeBase64 } from "./fast-base64.ts";
 import {
   BULK_INLINE_FILE_MAX_BYTES,
   BULK_INLINE_TOTAL_MAX_BYTES,
+  CARD_ATTACH_MAX_BYTES,
   DOWNLOAD_MAX_BYTES,
   EXTRACT_MAX_BYTES,
+  FORWARD_MAX_BYTES,
   formatMb,
   ORIGINAL_MAX_BYTES,
   SEND_MAX_BYTES,
+  UPLOAD_MAX_BYTES,
 } from "./file-limits.ts";
 import {
   byteBudgetBusyText,
@@ -5866,7 +5870,7 @@ const ATTACHMENTS_PROPERTY = {
   default: [],
   maxItems: 20,
   description:
-    "File attachments, 10 MB total. Each is either inline base64 " +
+    `File attachments, ${formatMb(SEND_MAX_BYTES)} total. Each is either inline base64 ` +
     "{ filename, mime_type, data } or a reference to a file already in this " +
     "inbox { source_message_id, attachment_index }. Prefer the reference form " +
     "whenever the file is already here: it is exact, and it costs no tokens.",
@@ -5879,7 +5883,7 @@ const ATTACHMENTS_PROPERTY = {
 const DRAFT_UPDATE_ATTACHMENTS_PROPERTY = {
   ...ATTACHMENTS_PROPERTY,
   description:
-    "Files to ADD to the draft, 10 MB total per call; the files it already " +
+    `Files to ADD to the draft, ${formatMb(SEND_MAX_BYTES)} total per call; the files it already ` +
     "has are kept. Same two shapes as on draft_create.",
 } as const;
 
@@ -6027,11 +6031,11 @@ const LEGACY_TOOLS: ToolDefinition[] = [
           type: "boolean",
           default: false,
           description:
-            "Inline attachment bytes as base64, sharing one 10 MB budget. Files " +
-            "over 2 MB are NOT inlined; they return metadata with a `note`. " +
+            `Inline attachment bytes as base64, sharing one ${formatMb(BULK_INLINE_TOTAL_MAX_BYTES)} budget. Files ` +
+            `over ${formatMb(BULK_INLINE_FILE_MAX_BYTES)} are NOT inlined; they return metadata with a \`note\`. ` +
             "Metadata (filename, mime_type, size_bytes, attachment_index) always " +
             "comes back anyway, so prefer false, then fetch the one file you need " +
-            "with action: attachment by its attachment_index (up to 25 MB).",
+            `with action: attachment by its attachment_index (up to ${formatMb(DOWNLOAD_MAX_BYTES)}).`,
         },
         body_offset: {
           type: "integer",
@@ -6069,7 +6073,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
       "for triaging an inbox without one email_read round-trip per message. " +
       "Returns a `messages` array (each in the same shape as email_read) plus a " +
       "per-ID `errors` array; a single bad or missing ID never fails the whole batch. " +
-      "When include_attachments is true, attachment data shares a single 10 MB budget " +
+      `When include_attachments is true, attachment data shares a single ${formatMb(BULK_INLINE_TOTAL_MAX_BYTES)} budget ` +
       "across the whole call — attachments beyond the budget are omitted. Max 50 IDs.",
     requiredScope: "read:email",
     inputSchema: {
@@ -6098,7 +6102,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
           description:
             "When true, each attachment is included as a base64-encoded data field. " +
             "Attachments increase response size significantly; request only when the " +
-            "agent needs attachment content. The 10 MB total size limit is shared " +
+            `agent needs attachment content. The ${formatMb(BULK_INLINE_TOTAL_MAX_BYTES)} total size limit is shared ` +
             "across all messages in the call.",
         },
         body_max_chars: {
@@ -6128,7 +6132,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
       "Select the attachment by `attachment_index` (0-based, " +
       "matching the order in email_read's `attachments` list) or by `filename`. " +
       "When the message has exactly one attachment both may be omitted. It fetches one file where email_read with include_attachments fetches them all. " +
-      "A single attachment may be up to 25 MB; larger files are reported with " +
+      `A single attachment may be up to ${formatMb(DOWNLOAD_MAX_BYTES)}; larger files are reported with ` +
       "their size but no data.",
     requiredScope: "read:email",
     inputSchema: {
@@ -6205,7 +6209,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
       "base64-encoded as `data` in structuredContent, with `sha256` over the same " +
       "bytes so a caller can verify what it decoded; it is a saveable file, not " +
       "rendered or sanitized message text. " +
-      "Read-only and does not mark the message as read. One message may be up to 25 MB.",
+      `Read-only and does not mark the message as read. One message may be up to ${formatMb(ORIGINAL_MAX_BYTES)}.`,
     requiredScope: "read:email",
     inputSchema: {
       type: "object",
@@ -6749,7 +6753,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
     title: "Send Email",
     description:
       "Compose and send a new email from a connected inbox. Supports plain-text " +
-      "and HTML bodies, CC/BCC recipients, file attachments (max 10 MB total, either " +
+      `and HTML bodies, CC/BCC recipients, file attachments (max ${formatMb(SEND_MAX_BYTES)} total, either ` +
       "base64-encoded or referenced by source_message_id from a message already in " +
       "this inbox), and a custom Reply-To address. Recipient addresses are validated " +
       "against RFC 5322 before the message is sent. Irreversible.",
@@ -6922,7 +6926,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
       "relayed byte for byte: its HTML, inline images, attachments and MIME " +
       "structure arrive exactly as they were sent, under an optional introductory " +
       "note and the standard '---------- Forwarded message ----------' header " +
-      "block (From, Date, Subject, To). Originals up to 25 MB. " +
+      `block (From, Date, Subject, To). Originals up to ${formatMb(FORWARD_MAX_BYTES)}. ` +
       "The forward subject is prefixed with 'Fwd:' if not already present. " +
       "Pass message_ids instead of message_id to forward up to 50 messages to the " +
       "same recipients in one call: they go one at a time, and the result names " +
@@ -7384,14 +7388,14 @@ const LEGACY_TOOLS: ToolDefinition[] = [
       "through the conversation. Returns upload_id, page_url for the user's browser, put_url " +
       "for a shell (curl -T <file> \"<put_url>\"), and expires_at (2 hours). Once uploaded, " +
       "pass { upload_id } in attachments. For when the draft card is not shown or the file " +
-      "is over the card's 5 MB; where the card is shown, its Attach file button is simpler.",
+      `is over the card's ${formatMb(CARD_ATTACH_MAX_BYTES)}; where the card is shown, its Attach file button is simpler.`,
     requiredScope: "manage:drafts",
     inputSchema: {
       type: "object",
       properties: {
         filename: { type: "string", description: "Filename the recipient sees, e.g. \"contract.pdf\"." },
         mime_type: { type: "string", description: "MIME type, e.g. 'application/pdf'." },
-        size_bytes: { type: "integer", minimum: 0, description: "File size, when known. A hint for the upload page; the file is accepted at any size up to 10 MB." },
+        size_bytes: { type: "integer", minimum: 0, description: `File size, when known. A hint for the upload page; the file is accepted at any size up to ${formatMb(UPLOAD_MAX_BYTES)}.` },
       },
       required: ["filename"],
       additionalProperties: false,
@@ -7849,7 +7853,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
           default: [],
           maxItems: 20,
           description:
-            "File attachments, 10 MB total. Inline base64 only here — the " +
+            `File attachments, ${formatMb(SEND_MAX_BYTES)} total. Inline base64 only here — the ` +
             "{ source_message_id, attachment_index } reference form is " +
             "email_compose's, not this tool's.",
         },
@@ -9957,7 +9961,7 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
       // 2026-11-19: models warned users that attaching a file would flood the
       // conversation, because nothing said the card can take it directly.
       "The card has an Attach file button: a file the user adds there (up to " +
-      "5 MB) never enters this conversation, and files_to_attach names the " +
+      `${formatMb(CARD_ATTACH_MAX_BYTES)}) never enters this conversation, and files_to_attach names the ` +
       "files to ask for. The draft card " +
       "appears only for a direct call to this tool, not one made from code. " +
       "Any inbox signature is embedded on create and on an update that passes body " +
@@ -10043,7 +10047,7 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
       upload_link: {
         legacy: "draft_upload_link",
         scope: "manage:drafts",
-        hint: "a link the user uploads one file to, for attachments: [{ upload_id }]; for when the card is not shown or the file is over 5 MB",
+        hint: `a link the user uploads one file to, for attachments: [{ upload_id }]; for when the card is not shown or the file is over ${formatMb(CARD_ATTACH_MAX_BYTES)}`,
       },
     },
   },
@@ -10056,7 +10060,7 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
       "the future; the server dispatches within about 60 seconds of it, so it " +
       "is not for second-precise timing. Recipients and body are validated at " +
       "create time and an invalid message is never queued. Attachments here " +
-      "are inline base64 { filename, mime_type, data } only, 10 MB total; the " +
+      `are inline base64 { filename, mime_type, data } only, ${formatMb(SEND_MAX_BYTES)} total; the ` +
       "{ source_message_id, attachment_index } reference form belongs to " +
       "email_compose. A scheduled reply keeps its thread: pass message_id " +
       "(to and subject then default from the original) or, for a message " +
@@ -14278,12 +14282,10 @@ function imapDateToIso(raw: string | null): string {
  * spread well under the engine's argument-count limit.
  */
 function bytesToBase64(bytes: Uint8Array): string {
-  const CHUNK_BYTES = 8190;
-  let out = "";
-  for (let i = 0; i < bytes.length; i += CHUNK_BYTES) {
-    out += btoa(String.fromCharCode(...bytes.subarray(i, i + CHUNK_BYTES)));
-  }
-  return out;
+  // One typed-array pass (fast-base64.ts). The chunked btoa it replaces cost
+  // about 660 ms of the worker's ~2 s CPU budget on a 25 MB file, which is
+  // what killed 25 MB downloads with "CPU Time exceeded" (MCPE-34).
+  return encodeBase64(bytes);
 }
 
 /** Text returned by attachment extraction is deliberately capped: it is useful
@@ -14292,6 +14294,8 @@ const EXTRACTION_MAX_BYTES = EXTRACT_MAX_BYTES;
 const EXTRACTION_MAX_CHARS = 120_000;
 
 function base64ToBytes(b64: string): Uint8Array {
+  const fast = decodeBase64Lenient(b64);
+  if (fast) return fast;
   const binary = atob(b64);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
@@ -34925,7 +34929,7 @@ async function executeScheduleSend(
           result: {
             content: [{
               type: "text",
-              text: "schedule_create: total attachment size exceeds the 10 MB limit. Reduce attachment sizes or split into multiple messages.",
+              text: `schedule_create: total attachment size exceeds the ${formatMb(SEND_MAX_BYTES)} limit. Reduce attachment sizes or split into multiple messages.`,
             }],
             isError: true,
           },
