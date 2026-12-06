@@ -17078,7 +17078,7 @@ async function fileDeliveryForCall(
  */
 async function deliveredDownloadResult(
   apiKey: ApiKeyRow,
-  payload: { uri: string; filename: string; mimeType: string; data: string },
+  payload: { uri: string; filename: string; mimeType: string; data: string; uriPath?: string },
   meta: Record<string, unknown>,
   bytes: Uint8Array | null,
 ): Promise<{ content: Record<string, unknown>[]; structuredContent: Record<string, unknown>; _meta?: Record<string, unknown> } | null> {
@@ -17230,7 +17230,12 @@ async function executeReadOriginal(
     // `data` can verify it reassembled the message intact.
     data,
   };
-  const delivered = await deliveredDownloadResult(apiKey, { uri, filename, mimeType, data }, metadata, original.bytes);
+  const delivered = await deliveredDownloadResult(
+    apiKey,
+    { uri, filename, mimeType, data, uriPath: `inbox/${inbox.id}/message/${encodeURIComponent(messageId)}` },
+    metadata,
+    original.bytes,
+  );
   return {
     result: delivered ? { ...delivered, isError: false } : {
       content: downloadContentBlocks({ uri, filename, mimeType, data }, metadata),
@@ -17987,7 +17992,13 @@ async function executeReadAttachment(
     return { result: { content: [], structuredContent: meta, isError: false }, logStatus: "success", logErrorCode: null };
   }
 
-  const payload = { uri, filename: selected.filename, mimeType: selected.mime_type, data: selected.data };
+  const payload = {
+    uri,
+    filename: selected.filename,
+    mimeType: selected.mime_type,
+    data: selected.data,
+    uriPath: `inbox/${inboxId}/message/${encodeURIComponent(messageId)}/attachment/${selectedIndex}`,
+  };
   const delivered = await deliveredDownloadResult(apiKey, payload, meta, null);
   return {
     result: delivered ? { ...delivered, isError: false } : {
