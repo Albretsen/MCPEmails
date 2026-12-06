@@ -37221,7 +37221,7 @@ async function handleToolsCall(
   // a large payload into the isolate (byte-budget.ts), waits in a short queue
   // when the isolate is full, and is released when the response has been
   // serialised. Opened after the idempotency claim, so a replay holds nothing.
-  const byteTicket = openCallByteTicket(apiKey.id, dispatchName, callSeq);
+  const byteTicket = openCallByteTicket(apiKey.id, dispatchName);
   // A drafting/sending call may end with the inbox's instructions note: start
   // the (memoised) Pro gate read now so it runs beside the dispatch, not after.
   if (carriesInboxInstructionsNote(dispatchName)) void proFeatureAccess(apiKey);

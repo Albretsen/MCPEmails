@@ -547,7 +547,7 @@ export function byteBudgetBusyText(toolName: string): string {
 }
 
 /** Open the current tools/call's ticket. */
-export function openCallByteTicket(keyId: string, dispatchName: string, callSeq: number): ByteTicket {
+export function openCallByteTicket(keyId: string, dispatchName: string, callSeq = 0): ByteTicket {
   const ticket = isolateByteBudget.open(keyId, byteUseFor(dispatchName));
   ticket.label = { dispatch: dispatchName, callSeq };
   return ticket;
