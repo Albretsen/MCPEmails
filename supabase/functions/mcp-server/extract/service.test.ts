@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import { extractAuditDetails, legacyStatus, runExtraction, type WireResult, withoutImages } from "./service.ts";
+import { extractAuditDetails, isChatGptKeyName, legacyStatus, runExtraction, type WireResult, withoutImages } from "./service.ts";
 
 const enc = new TextEncoder();
 const bytes = enc.encode("plain words");
@@ -111,6 +111,13 @@ Deno.test("withoutImages: a host that never shows tool images gets a true note a
   assertEquals([some.outcome, some.text], ["ok", "Page 1 header"]);
   const plain = { ...base, outcome: "ok" as const, format: "txt", text: "x", warnings: [], images: [] };
   assertEquals(withoutImages(plain), plain);
+});
+
+Deno.test("isChatGptKeyName: ChatGPT's OAuth keys only, by the key's own name", () => {
+  for (const n of ["OAuth: ChatGPT", "OAuth: chatgpt.com", "OAuth: chatgpt.com (2)", "OAuth: OpenAI"]) assert(isChatGptKeyName(n), n);
+  for (const n of ["OAuth: Codex", "OAuth: claude.ai", "OAuth: Claude (2)", "staging-seed", "My ChatGPT key", "", null, undefined]) {
+    assert(!isChatGptKeyName(n), String(n));
+  }
 });
 
 Deno.test("legacy status words stay for older callers", () => {

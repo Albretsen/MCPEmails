@@ -427,7 +427,7 @@ import {
   preferredBodyText,
   stripHtmlToText,
 } from "./text-extract.ts";
-import { type ExtractAuditDetails, extractAuditDetails, legacyStatus, runExtraction, withoutImages } from "./extract/service.ts";
+import { type ExtractAuditDetails, extractAuditDetails, isChatGptKeyName, legacyStatus, runExtraction, withoutImages } from "./extract/service.ts";
 import type { PdfLib } from "./extract/types.ts";
 import { neutralizeList, neutralizeMaybe, neutralizeText } from "./text-safety.ts";
 import { normalizeResponseContentMeta } from "./content-meta.ts";
@@ -18198,8 +18198,9 @@ async function executeExtractAttachment(
   const extracted = await runExtraction(bytes, filename, mimeType, attachmentExtractDeps());
   const waitMs = performance.now() - waitStarted;
   // ChatGPT never shows a tool's images to the model (extract/service.ts#withoutImages).
-  // The client lookup runs only when there are images to send.
-  const run = extracted.images.length > 0 && (await isOpenAiClientKey(apiKey)) ? withoutImages(extracted) : extracted;
+  // Decided by this key's own name, never by the key's last handshake: one
+  // API key shared by ChatGPT and Claude would otherwise cost Claude its images.
+  const run = isChatGptKeyName(apiKey.name) ? withoutImages(extracted) : extracted;
   const result = {
     message_id: meta?.["message_id"],
     inbox_id: meta?.["inbox_id"],
