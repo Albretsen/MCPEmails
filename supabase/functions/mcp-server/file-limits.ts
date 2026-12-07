@@ -29,13 +29,16 @@ const MB = 1024 * 1024;
  * the ceiling for a file attached by reference ({ source_message_id,
  * attachment_index }) and the source of email_extract.
  *
- * Staging, 2026-12-06/07, IMAP (Migadu), one call on an idle worker: 25, 30
- * and 35 MB succeed; 40, 50 and 60 MB die with "Memory limit exceeded". A
- * fresh worker spends 1.1 s of its ~2 s CPU budget on 25 MB, 1.32 s on 30 MB
- * and 1.57 s on 35 MB. 30 MB keeps both memory (about 3.3x the raw message at
- * peak, under 256 MB) and CPU (0.7 s spare) clear of the edge.
+ * Staging, 2026-12-06/07, IMAP (Migadu): before MCPE-34 a 25 MB download died
+ * with "CPU Time exceeded". Now, one call on a fresh worker: 25 MB passes
+ * every time; 30 and 35 MB pass alone (a fresh worker spends 1.1 s of its
+ * ~2 s CPU on 25 MB, 1.57 s on 35 MB) but a 30 MB download right after a
+ * 15 MB send on the same worker died of memory; 40 MB and up always do. The
+ * result carries the base64 twice (about 2.7x the file), and garbage left by
+ * earlier calls counts until V8 collects it, so 25 MB is the ceiling with
+ * headroom. Raising it needs one base64 copy in the result, not two.
  */
-export const DOWNLOAD_MAX_BYTES = 30 * MB;
+export const DOWNLOAD_MAX_BYTES = 25 * MB;
 
 /**
  * One complete message as .eml (email_read action: original).
