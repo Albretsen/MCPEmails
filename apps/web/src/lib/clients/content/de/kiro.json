@@ -1,0 +1,89 @@
+{
+  "_sources": [
+    "apps/web/src/lib/clients/clients.mjs (header rules) + apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/oauth/client-identity.ts (kiro:// is a known native-app redirect scheme)",
+    "https://kiro.dev/docs/mcp/configuration/ (read 2026-12-07: workspace .kiro/settings/mcp.json and user ~/.kiro/settings/mcp.json, remote server field url plus optional headers, most servers use DCR and Kiro opens the authorization page, OAuth works in the IDE and CLI but not Kiro Web or Mobile)"
+  ],
+  "meta": {
+    "title": "E-Mail mit Kiro verbinden: Remote-MCP-Server",
+    "description": "Fügen Sie Kiro ein echtes Postfach als Remote-MCP-Server hinzu. Ein url-Eintrag in mcp.json, OAuth-Anmeldung, dann E-Mails lesen, suchen, senden und planen."
+  },
+  "hero": {
+    "eyebrow": "Kiro + E-Mail",
+    "titleLine1": "Verbinden Sie Ihr Postfach mit Kiro",
+    "titleLine2": "als Remote-MCP-Server",
+    "lead": "Fügen Sie der mcp.json von Kiro einen Eintrag hinzu, und der Agent kann E-Mails über alle verbundenen Postfächer hinweg lesen, suchen, senden, beantworten, weiterleiten, planen und organisieren.",
+    "meta0": "1 Postfach kostenlos, dauerhaft",
+    "meta1": "OAuth, kein API-Schlüssel nötig",
+    "meta2": "E-Mails werden live abgerufen, nie gespeichert",
+    "answer": "Öffnen Sie ~/.kiro/settings/mcp.json (Befehlspalette, Kiro: Open user MCP config (JSON)), fügen Sie unter mcpServers einen Server namens MCPEmails mit \"url\": \"https://mcpemails.com/api/mcp\" hinzu und speichern Sie. Kiro öffnet die Anmeldung bei MCPEmails in Ihrem Browser; geben Sie die Scopes frei, die Kiro erhalten soll."
+  },
+  "method": {
+    "title": "So verbindet sich Kiro: OAuth, kein API-Schlüssel",
+    "body": "Kiro durchläuft mit diesem Server den standardmäßigen MCP-OAuth-Ablauf. Der Client registriert sich selbst per <b>dynamischer Client-Registrierung nach RFC 7591</b>, Sie müssen also keine Client-ID anlegen, und autorisiert sich per <b>Autorisierungscode mit PKCE</b> (S256). Ein Client-Secret wird nie übertragen, und das Token enthält nur die Scopes, die Sie auf unserem Zustimmungsbildschirm freigeben. Das Zugriffstoken gilt eine Stunde und erneuert sich selbst. Sie finden es unter Dashboard, API-Schlüssel als <code>OAuth:</code> mit dem Namen des Clients dahinter, und dort widerrufen Sie die Verbindung auch."
+  },
+  "setup": [
+    {
+      "h": "Kostenloses Konto erstellen und Postfach verbinden",
+      "p": "Registrieren Sie sich auf mcpemails.com, ohne Kreditkarte, und verbinden Sie Ihr Postfach unter Dashboard, Postfächer. Ein Postfach ist dauerhaft kostenlos."
+    },
+    {
+      "h": "MCP-Konfiguration öffnen",
+      "p": "Öffnen Sie die Befehlspalette und führen Sie <b>Kiro: Open user MCP config (JSON)</b> für <code>~/.kiro/settings/mcp.json</code> aus, oder <b>Kiro: Open workspace MCP config (JSON)</b> für <code>.kiro/settings/mcp.json</code> in einem einzelnen Projekt. Das Symbol <b>Open MCP Config</b> im Kiro-Panel macht dasselbe. Ist MCP ausgeschaltet, suchen Sie in den Einstellungen nach MCP und aktivieren es."
+    },
+    {
+      "h": "Server hinzufügen",
+      "p": "Fügen Sie den untenstehenden Eintrag unter <code>mcpServers</code> hinzu und speichern Sie. Für einen Remote-Server erwartet Kiro das Feld <code>url</code>; Server verbinden sich neu, sobald die Datei gespeichert wird."
+    },
+    {
+      "h": "Autorisieren",
+      "p": "Kiro registriert sich bei diesem Server und öffnet die Autorisierungsseite in Ihrem Browser. Melden Sie sich bei MCPEmails an und geben Sie die Scopes frei, die Kiro erhalten soll."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Benutzer- oder Workspace-Konfiguration",
+      "p": "Ein Server in <code>~/.kiro/settings/mcp.json</code> begleitet Sie in jeden Workspace; einer in <code>.kiro/settings/mcp.json</code> gehört nur zu diesem Projekt, und die Workspace-Datei hat Vorrang, wenn beide denselben Namen definieren. E-Mail ist meist Ihre persönliche Sache und keine des Projekts, daher ist die Benutzerdatei der bessere Ort. So landet der Eintrag auch nicht in einem Repository, das andere klonen."
+    },
+    {
+      "h": "Kiro Web und Mobile nutzen stattdessen einen Header",
+      "p": "Laut Dokumentation von Kiro funktioniert OAuth für selbst konfigurierte Server in der IDE und der CLI, während Sitzungen in Kiro Web und Kiro Mobile Remote-Server mit Headern verbinden. Erstellen Sie dort unter Dashboard, API-Schlüssel einen API-Schlüssel mit begrenzten Scopes und fügen Sie ein <code>headers</code>-Objekt hinzu, in dem <code>Authorization</code> auf <code>Bearer</code>, ein Leerzeichen und den Schlüssel gesetzt ist."
+    },
+    {
+      "h": "Nur-Lese-Zugriff ist eine echte Option und oft der richtige Anfang",
+      "p": "Auf dem Zustimmungsbildschirm können Sie Kiro ausschließlich <code>read:email</code> und <code>search:email</code> gewähren. Das reicht zum Sichten, Zusammenfassen und Wiederfinden und nimmt jede unumkehrbare Aktion vom Tisch, während Sie entscheiden, wie weit Sie gehen wollen."
+    }
+  ],
+  "limits": [
+    "Anfragen werden je Schlüssel in Minuten-, Stunden- und Tagesfenstern begrenzt, die nach Ihrem Tarif bemessen sind. Ein 429 trägt Retry-After.",
+    "Der Server arbeitet rein nach Anfrage und Antwort. Es gibt keine Webhooks und keine vom Server ausgelösten Ereignisse, neue E-Mails wecken Ihren Agenten also nie von selbst. Um auf eingehende E-Mails zu reagieren, fragen Sie in festen Abständen ab.",
+    "E-Mails werden bei jedem Aufruf live von Ihrem Anbieter abgerufen und nie gespeichert. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort. Ein widerrufenes Token oder ein geändertes Postfachpasswort beendet den Zugriff deshalb sofort."
+  ],
+  "faq": [
+    {
+      "q": "Wie verbinde ich meine E-Mails mit Kiro?",
+      "a": "Fügen Sie MCPEmails in ~/.kiro/settings/mcp.json unter mcpServers mit \"url\": \"https://mcpemails.com/api/mcp\" hinzu, speichern Sie und melden Sie sich dann bei MCPEmails an, wenn Kiro den Browser öffnet. Danach hat Kiro Tools zum Lesen, Suchen, Senden, Beantworten, Weiterleiten, Organisieren und Planen von E-Mails."
+    },
+    {
+      "q": "Brauche ich für Kiro einen API-Schlüssel?",
+      "a": "Nicht in der Kiro-IDE oder der CLI. Kiro registriert sich selbst und durchläuft die OAuth-Anmeldung, es steht also nichts Geheimes in der Konfigurationsdatei. Sitzungen in Kiro Web und Mobile verbinden Remote-Server mit Headern, dort verwenden Sie einen API-Schlüssel mit begrenzten Scopes."
+    },
+    {
+      "q": "Welche Postfächer erreicht Kiro auf diesem Weg?",
+      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss; Gmail, iCloud, Fastmail, Yahoo, Zoho und Yandex mit einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. Der Client sieht alle über dieselbe Verbindung: Ihr Agent ruft zuerst inbox_list auf und findet so jedes verbundene Postfach samt ID. Sie müssen also nirgends UUIDs einfügen."
+    },
+    {
+      "q": "Kann Kiro E-Mails senden, ohne dass ich es mitbekomme?",
+      "a": "Nur wenn Sie es zulassen. Senden erfordert den Scope send:email, ein Schlüssel oder Token ohne diesen Scope kann also überhaupt nicht senden. Zusätzlich kann der Inhaber eines Postfachs im Dashboard eine menschliche Freigabe verlangen. Dann wartet jedes Senden, Antworten, Weiterleiten, Senden eines Entwurfs und geplante Senden, bis eine Person es freigibt."
+    },
+    {
+      "q": "Werden meine E-Mails auf Ihren Servern gespeichert?",
+      "a": "Nein. Jede Nachricht wird für die Anfrage, die sie anfordert, live von Ihrem Anbieter abgerufen und direkt an Ihren Client übergeben. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort, damit spätere Aufrufe sich authentifizieren können. Wenn Sie das Postfach im Dashboard löschen oder den Zugriff bei Ihrem Anbieter widerrufen, endet die Verbindung sofort."
+    }
+  ],
+  "ctaBand": {
+    "title": "Geben Sie Kiro ein echtes Postfach",
+    "sub": "Eine URL, eine Anmeldung. Ein Postfach dauerhaft kostenlos, keine Kreditkarte nötig."
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "apps/web/src/lib/clients/clients.mjs (header rules)",
+    "apps/web/src/lib/api-keys/generate.ts + apps/web/src/lib/api-keys/scopes.ts",
+    "supabase/functions/mcp-server/web-ingress.ts",
+    "https://lmstudio.ai/docs/app/mcp (read 2026-12-07: remote MCP servers from 0.3.17 (b10); Program tab, Install, Edit mcp.json; Cursor's mcp.json notation; url plus headers with Authorization Bearer; OAuth not mentioned)"
+  ],
+  "meta": {
+    "title": "Conecta el correo a LM Studio: MCP remoto",
+    "description": "Añade una bandeja real a LM Studio como servidor MCP remoto en mcp.json con una clave de API limitada. Lee, busca, envía y programa correo con un modelo local."
+  },
+  "hero": {
+    "eyebrow": "LM Studio + correo",
+    "titleLine1": "Conecta tu bandeja a LM Studio",
+    "titleLine2": "como servidor MCP remoto",
+    "lead": "Añade MCPEmails al mcp.json de LM Studio y un modelo que corre en tu propio equipo podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo, con una clave limitada a lo que permitas.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "Clave de API limitada, revocable con un clic",
+    "meta2": "Correo obtenido en vivo, nunca almacenado",
+    "answer": "En LM Studio 0.3.17 o posterior, abre la pestaña Program en la barra lateral derecha, haz clic en Install y luego en Edit mcp.json. Añade un servidor llamado MCPEmails con \"url\": \"https://mcpemails.com/api/mcp\" y un objeto headers cuyo Authorization sea Bearer seguido de una clave de API de tu panel."
+  },
+  "method": {
+    "title": "Cómo se conecta LM Studio: una clave de API limitada",
+    "body": "La documentación de LM Studio muestra servidores MCP remotos autenticados con un encabezado y no describe un inicio de sesión OAuth, así que se autentica con un token bearer. Crea una clave de API en tu panel, marca solo los permisos que necesita el modelo y ponla en mcp.json como encabezado <code>Authorization: Bearer</code>. Las conexiones con clave y las conexiones OAuth llegan al mismo endpoint y obtienen el mismo catálogo de herramientas; la diferencia es solo cómo se obtiene el token."
+  },
+  "setup": [
+    {
+      "h": "Crea una cuenta gratis y conecta un buzón",
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+    },
+    {
+      "h": "Crea una clave de API con permisos limitados",
+      "p": "En Dashboard, API Keys, haz clic en Create key. Ponle un nombre y marca solo los permisos que necesita este agente: <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code> y <code>manage:automations</code>. La clave tiene la forma <code>mcpe_</code> seguido de 64 caracteres hexadecimales y se muestra una sola vez, así que cópiala antes de cerrar el cuadro de diálogo."
+    },
+    {
+      "h": "Abre mcp.json",
+      "p": "En LM Studio 0.3.17 o posterior, cambia a la pestaña <b>Program</b> de la barra lateral derecha y haz clic en <b>Install</b> y luego en <b>Edit mcp.json</b>. El archivo se abre en el editor propio de LM Studio."
+    },
+    {
+      "h": "Añade el servidor con su encabezado",
+      "p": "Añade la entrada de abajo dentro de <code>mcpServers</code>, sustituyendo <code>mcpe_YOUR_API_KEY</code> por tu clave. LM Studio sigue la notación de <code>mcp.json</code> de Cursor: <code>url</code> para la dirección y <code>headers</code> para la clave."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "La palabra Bearer forma parte del valor",
+      "p": "El valor del encabezado es <code>Bearer</code>, un solo espacio y la clave. Pegar la clave sola es la causa más común de un 401 aquí."
+    },
+    {
+      "h": "Elige un modelo que maneje bien las herramientas",
+      "p": "Un modelo local lee cada descripción de herramienta y cada resultado en su ventana de contexto. LM Studio avisa de que los servidores creados para Claude o ChatGPT pueden consumir muchos tokens, así que un modelo pequeño puede desbordar su contexto. Pide listas cortas y usa un modelo con llamadas a herramientas fiables y un contexto amplio."
+    },
+    {
+      "h": "Limita la clave al modelo, porque la clave es todo el modelo de permisos",
+      "p": "Con una clave no hay pantalla de consentimiento, así que los permisos que marcas al crearla son todo el límite. Una clave con <code>read:email</code> y <code>search:email</code> deja que el modelo clasifique y resuma, y no puede enviar ni borrar nada. Amplíalo después emitiendo una segunda clave en lugar de aflojar la primera."
+    }
+  ],
+  "limits": [
+    "Las solicitudes se limitan por clave en ventanas por minuto, por hora y por día dimensionadas según tu plan. Un 429 lleva Retry-After.",
+    "El servidor funciona solo por petición y respuesta. No hay webhooks ni eventos iniciados por el servidor, así que el correo nuevo nunca despierta a tu agente por sí solo. Para reaccionar al correo entrante, consulta periódicamente según un horario.",
+    "El correo se obtiene en vivo de tu proveedor en cada llamada y nunca se almacena. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, así que un token revocado o un cambio de contraseña del buzón corta el acceso de inmediato."
+  ],
+  "faq": [
+    {
+      "q": "¿Cómo conecto el correo a LM Studio?",
+      "a": "Abre Program, Install, Edit mcp.json y añade un servidor con \"url\": \"https://mcpemails.com/api/mcp\" y un encabezado Authorization con Bearer y una clave de API de tu panel. El modelo tendrá entonces herramientas para leer, buscar, enviar, responder, reenviar, organizar y programar correo."
+    },
+    {
+      "q": "¿Mi correo va a una IA en la nube?",
+      "a": "No desde LM Studio en sí: el modelo corre en tu equipo. El correo se obtiene en vivo de tu proveedor a través de MCPEmails en cada solicitud y se entrega al modelo, y MCPEmails no lo guarda."
+    },
+    {
+      "q": "¿Qué versión de LM Studio necesito?",
+      "a": "La 0.3.17 (b10) o posterior. Es la versión que LM Studio indica para los servidores MCP remotos."
+    },
+    {
+      "q": "¿Qué buzones puede alcanzar LM Studio de esta forma?",
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail, Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El cliente los ve todos a través de la misma conexión: tu agente llama primero a inbox_list para descubrir cada buzón conectado y su id, así que no hay UUID que pegar en ningún sitio."
+    },
+    {
+      "q": "¿Puede LM Studio enviar correo sin que yo lo vea?",
+      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una clave o un token sin ese permiso no puede enviar nada. Además, el propietario de una bandeja puede exigir aprobación humana en el panel, que retiene cada envío, respuesta, reenvío, envío de borrador y envío programado hasta que una persona lo libera."
+    },
+    {
+      "q": "¿Se guarda mi correo en los servidores de MCPEmails?",
+      "a": "No. Cada mensaje se obtiene en vivo de tu proveedor para la solicitud que lo pidió y se entrega directamente a tu cliente. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, para que las llamadas futuras puedan autenticarse. Eliminar la bandeja en el panel, o revocar el acceso en tu proveedor, corta la conexión al instante."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a LM Studio una bandeja real",
+    "sub": "Un servidor remoto, una clave limitada. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

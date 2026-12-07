@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "apps/web/src/lib/clients/clients.mjs (header rules) + apps/web/src/lib/clients/install-links.mjs (goose:// extension deep link)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "https://goose-docs.ai/docs/getting-started/using-extensions (read 2026-12-07: goose configure, Add Extension, Remote Extension (Streamable HTTP); goose session --with-streamable-http-extension)",
+    "https://goose-docs.ai/docs/guides/config-files (read 2026-12-07: ~/.config/goose/config.yaml, %APPDATA%\\Block\\goose\\config\\config.yaml on Windows, type streamable_http with uri; SSE not supported; OAuth client ID obtained automatically through Client ID Metadata Documents or Dynamic Client Registration)"
+  ],
+  "meta": {
+    "title": "メールをGooseに接続：リモートMCP拡張機能の設定",
+    "description": "Gooseに本物の受信トレイをリモートのStreamable HTTP拡張機能として追加。URLを1つ設定してOAuthでログインすれば、メールの閲覧、検索、送信、予約送信ができます。受信トレイ1つは無料。"
+  },
+  "hero": {
+    "eyebrow": "Goose + メール",
+    "titleLine1": "受信トレイをGooseに接続",
+    "titleLine2": "リモート拡張機能として",
+    "lead": "MCPEmailsをStreamable HTTPの拡張機能としてGooseに追加すると、エージェントが接続済みのすべての受信トレイで、メールの閲覧、検索、送信、返信、転送、予約送信、整理を行えるようになります。",
+    "meta0": "受信トレイ1つはずっと無料",
+    "meta1": "OAuth認証、APIキー不要",
+    "meta2": "メールはその場で取得、保存はしません",
+    "answer": "goose configureを実行してAdd Extensionを選び、続いてRemote Extension (Streamable HTTP)を選んで、名前をMCPEmails、URLをhttps://mcpemails.com/api/mcpにします。または~/.config/goose/config.yamlに、uriをhttps://mcpemails.com/api/mcpとしたstreamable_httpの拡張機能を追加します。Gooseがブラウザーを開いたらMCPEmailsにログインしてください。"
+  },
+  "method": {
+    "title": "Gooseの接続方法：OAuth、APIキー不要",
+    "body": "Gooseはこのサーバーに対して標準のMCP OAuthフローを実行します。<b>RFC 7591の動的クライアント登録</b>で自身を登録するため、クライアントIDを作成する必要はなく、S256による<b>認可コードとPKCE</b>で認可します。クライアントシークレットが送信されることはなく、トークンには同意画面で承認したスコープだけが含まれます。取得したアクセストークンの有効期間は1時間で、自動で更新されます。ダッシュボードの「APIキー」に<code>OAuth:</code>とクライアント名の形で表示され、そこから接続を取り消せます。"
+  },
+  "setup": [
+    {
+      "h": "無料アカウントを作成してメールボックスを接続",
+      "p": "mcpemails.comで新規登録し（カード登録は不要）、ダッシュボードの「受信トレイ」でメールボックスを接続します。受信トレイ1つはずっと無料です。"
+    },
+    {
+      "h": "リモート拡張機能を追加",
+      "p": "<code>goose configure</code>を実行し、<b>Add Extension</b>を選んで、続いて<b>Remote Extension (Streamable HTTP)</b>を選びます。名前をMCPEmailsにし、GooseがURLを尋ねたら<code>https://mcpemails.com/api/mcp</code>を入力します。"
+    },
+    {
+      "h": "またはconfig.yamlを編集",
+      "p": "下のエントリを、<code>~/.config/goose/config.yaml</code>（Windowsでは<code>%APPDATA%\\Block\\goose\\config\\config.yaml</code>）の<code>extensions</code>の中に追加します。Gooseが使うフィールドは<code>uri</code>で、タイプは<code>streamable_http</code>です。"
+    },
+    {
+      "h": "認可",
+      "p": "Gooseがこのサーバーに自身を登録し、ブラウザーでMCPEmailsのログインを開きます。コールバックはお使いのマシン上で受け取ります。ログインして、Gooseに持たせたいスコープを承認してください。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "フィールドはurlではなくuri",
+      "p": "多くのクライアントはアドレスを<code>url</code>と呼びますが、Gooseの設定ファイルでは<code>uri</code>です。<code>url</code>と書いたエントリにはアドレスがまったくないことになります。他のクライアント向けに書かれたものではなく、このページのブロックをコピーしてください。"
+    },
+    {
+      "h": "SSEではなくStreamable HTTP",
+      "p": "GooseはSSEの拡張機能をサポートしなくなり、古いSSEのエントリは<code>streamable_http</code>へ移行するよう求めています。このサーバーはStreamable HTTPに対応しているので、<code>goose configure</code>では<b>Remote Extension (Streamable HTTP)</b>を選んでください。"
+    },
+    {
+      "h": "読み取り専用は現実的な選択肢で、最初の一歩として適していることも多い",
+      "p": "同意画面では、Gooseに<code>read:email</code>と<code>search:email</code>だけを渡せます。振り分け、要約、検索にはこれで十分で、取り返しのつかない操作はすべて外れるので、どこまで広げるかをじっくり決められます。"
+    }
+  ],
+  "limits": [
+    "リクエストにはキーごとに、プランに応じた1分、1時間、1日単位のレート制限があります。429レスポンスにはRetry-Afterが付きます。",
+    "サーバーはリクエストとレスポンスだけで動作します。Webhookもサーバー発のイベントもないため、新着メールがエージェントを自動で起動することはありません。届いたメールに反応するには、定期的にポーリングしてください。",
+    "メールは呼び出しのたびにプロバイダーからその場で取得され、保存されることはありません。保存するのは暗号化したOAuthトークンまたはアプリ パスワードだけなので、トークンを取り消すかメールボックスのパスワードを変更すれば、アクセスはすぐに終わります。"
+  ],
+  "faq": [
+    {
+      "q": "Gooseにメールを接続するには？",
+      "a": "goose configureを実行してAdd Extensionを選び、続いてRemote Extension (Streamable HTTP)を選んで、https://mcpemails.com/api/mcpを入力します。Gooseがブラウザーを開いたらMCPEmailsにログインします。これでGooseに、メールの閲覧、検索、送信、返信、転送、整理、予約送信を行うツールが加わります。"
+    },
+    {
+      "q": "GooseにはAPIキーが必要ですか？",
+      "a": "いいえ。Gooseは動的クライアント登録で自分のクライアントIDを取得し、OAuthのログインを実行するので、config.yamlに秘密情報は入りません。"
+    },
+    {
+      "q": "1回のセッションだけで使えますか？",
+      "a": "はい。goose session --with-streamable-http-extension \"https://mcpemails.com/api/mcp\"を実行すると、設定ファイルに追加せずに、この拡張機能を読み込んだセッションが始まります。"
+    },
+    {
+      "q": "この方法でGooseが使えるメールボックスは？",
+      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で接続します（職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）。Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandexはアプリ パスワードで接続でき、標準ポートでIMAPとSMTPに対応するその他のメールボックスも使えます。クライアントはこれらすべてを同じ接続で扱います。エージェントは最初にinbox_listを呼び出して、接続済みのすべてのメールボックスとそのIDを取得するので、UUIDをどこかに貼り付ける必要はありません。"
+    },
+    {
+      "q": "Gooseが私の知らないうちにメールを送信することはありますか？",
+      "a": "許可した場合に限ります。送信にはsend:emailスコープが必要なので、このスコープを持たないキーやトークンでは一切送信できません。さらに、受信トレイのオーナーはダッシュボードで人による承認を必須にでき、その場合は送信、返信、転送、下書きの送信、予約送信のすべてが、人が許可するまで保留されます。"
+    },
+    {
+      "q": "メールはサーバーに保存されますか？",
+      "a": "いいえ。メッセージはすべて、それを求めたリクエストのためにプロバイダーからその場で取得され、そのままクライアントに渡されます。保存するのは、以降の呼び出しで認証するための暗号化したOAuthトークンまたはアプリ パスワードだけです。ダッシュボードで受信トレイを削除するか、プロバイダー側でアクセスを取り消せば、接続はすぐに切れます。"
+    }
+  ],
+  "ctaBand": {
+    "title": "Gooseに本物の受信トレイを",
+    "sub": "拡張機能は1つ、ログインは1回。受信トレイ1つはずっと無料、カード登録は不要です。"
+  }
+}

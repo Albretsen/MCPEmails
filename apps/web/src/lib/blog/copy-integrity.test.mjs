@@ -227,6 +227,8 @@ const EM_DASH_CLEAN_SLUGS = [
   'schedule-email-with-claude-and-chatgpt',
   'what-is-an-app-password',
   'connect-yahoo-mail-to-chatgpt-and-claude',
+  'can-chatgpt-read-my-email',
+  'can-grok-read-my-email',
 ];
 
 for (const slug of EM_DASH_CLEAN_SLUGS) {

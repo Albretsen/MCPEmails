@@ -4,17 +4,19 @@
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "https://help.openai.com/en/articles/12584461",
     "https://help.openai.com/en/articles/20001256 (Plugins in ChatGPT: the plugin directory, Install plugin, Connect, @)",
-    "apps/web/app/authorize/page.js + apps/web/components/auth/AuthorizeApp.jsx + apps/web/messages/*/auth.json (authorize.*: the consent screen labels)"
+    "apps/web/app/authorize/page.js + apps/web/components/auth/AuthorizeApp.jsx + apps/web/messages/*/auth.json (authorize.*: the consent screen labels)",
+    "https://help.openai.com/en/articles/6825453 (ChatGPT release notes, read 2026-12-07: on 2026-07-09 \"We're also replacing the App Directory with the Plugin Directory\")",
+    "https://help.openai.com/en/articles/12515353 (Building with the Apps SDK, read 2026-12-07: the Apps SDK \"is built on the Model Context Protocol (MCP)\") + https://help.openai.com/en/articles/11487775 (a plugin \"can include one or more apps, skills, or both\")"
   ],
   "meta": {
-    "title": "E-Mail mit ChatGPT verbinden: Plugin Any Mailbox",
-    "description": "Geben Sie ChatGPT ein echtes Postfach: Any Mailbox aus dem Plugin-Verzeichnis installieren, bei MCPEmails anmelden, Postfächer wählen. Kein API-Schlüssel."
+    "title": "E-Mail mit ChatGPT verbinden: App und Plugin",
+    "description": "Geben Sie ChatGPT ein echtes Postfach: Any Mailbox aus dem Plugin-Verzeichnis (früher App-Verzeichnis) installieren, anmelden, Postfächer wählen. Gratis."
   },
   "hero": {
     "eyebrow": "ChatGPT + E-Mail",
     "titleLine1": "Verbinden Sie Ihr Postfach mit ChatGPT",
     "titleLine2": "mit dem Plugin Any Mailbox",
-    "lead": "Installieren Sie Any Mailbox, das MCPEmails-Plugin im Plugin-Verzeichnis von ChatGPT, melden Sie sich an, und ChatGPT kann Ihre echten E-Mails lesen, suchen, senden, beantworten, weiterleiten, planen und organisieren.",
+    "lead": "Installieren Sie Any Mailbox, die MCPEmails-App im Plugin-Verzeichnis von ChatGPT, melden Sie sich an, und ChatGPT kann Ihre echten E-Mails lesen, suchen, senden, beantworten, weiterleiten, planen und organisieren.",
     "meta0": "1 Postfach kostenlos, dauerhaft",
     "meta1": "OAuth, kein API-Schlüssel nötig",
     "meta2": "E-Mails werden live abgerufen, nie gespeichert",
@@ -31,7 +33,7 @@
     },
     {
       "h": "Any Mailbox aus dem Plugin-Verzeichnis installieren",
-      "p": "Any Mailbox ist das Plugin, das MCPEmails im Plugin-Verzeichnis von ChatGPT veröffentlicht. Öffnen Sie in ChatGPT <b>Plugins</b> in der Seitenleiste, suchen Sie Any Mailbox (oder öffnen Sie den unten verlinkten Eintrag), klicken Sie auf <b>Install plugin</b> und dann auf <b>Connect</b>. Das Verzeichnis ist in jedem ChatGPT-Tarif sichtbar, im Web, auf dem Desktop und mobil; ob sich ein Plugin installieren lässt, hängt von Tarif, Workspace, Rolle und Region ab."
+      "p": "Any Mailbox ist das Plugin, das MCPEmails im Plugin-Verzeichnis von ChatGPT veröffentlicht, das am 9. Juli 2026 das App-Verzeichnis ersetzt hat. Öffnen Sie in ChatGPT <b>Plugins</b> in der Seitenleiste, suchen Sie Any Mailbox (oder öffnen Sie den unten verlinkten Eintrag), klicken Sie auf <b>Install plugin</b> und dann auf <b>Connect</b>. Das Verzeichnis ist in jedem ChatGPT-Tarif sichtbar, im Web, auf dem Desktop und mobil; ob sich ein Plugin installieren lässt, hängt von Tarif, Workspace, Rolle und Region ab."
     },
     {
       "h": "Bei MCPEmails anmelden",
@@ -93,6 +95,10 @@
     {
       "q": "Ist Any Mailbox dasselbe wie MCPEmails?",
       "a": "Ja. Any Mailbox ist der Name von MCPEmails im Plugin-Verzeichnis von ChatGPT, veröffentlicht von MCPEmails. Es nutzt dasselbe Konto, dieselben Postfächer und denselben Zustimmungsbildschirm wie ein benutzerdefinierter MCP-Server unter https://mcpemails.com/api/mcp, Sie brauchen also nur eines von beiden."
+    },
+    {
+      "q": "Ist Any Mailbox eine ChatGPT-App oder ein Plugin?",
+      "a": "Beides passt. OpenAI nennt das, was ChatGPT mit einem externen Dienst verbindet, eine App, und ein Plugin bündelt eine oder mehrere Apps und Skills zum Installieren. Apps basieren auf MCP, dem Standard, den das Apps SDK von OpenAI nutzt, und Any Mailbox ist der MCPEmails-MCP-Server in dieser Form. Am 9. Juli 2026 hat OpenAI das App-Verzeichnis durch das Plugin-Verzeichnis ersetzt. Anleitungen, die vom App-Verzeichnis von ChatGPT sprechen, meinen also das Plugin-Verzeichnis unter Plugins in der Seitenleiste."
     },
     {
       "q": "Warum kann ich in ChatGPT keinen benutzerdefinierten MCP-Server hinzufügen?",

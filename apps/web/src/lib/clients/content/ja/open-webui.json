@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "apps/web/src/lib/clients/clients.mjs (header rules)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/oauth/redirect-uri.ts (http redirects only on localhost; https redirects that resolve to a private IP are refused)",
+    "https://docs.openwebui.com/features/extensibility/mcp (read 2026-12-07: v0.6.31+, Streamable HTTP only, admin-only under Settings > Integrations, External Tool Servers, + Add Connection, Type MCP (Streamable HTTP), Auth None, Bearer, Session, OAuth, OAuth 2.1 (DCR), OAuth 2.1 (Static); Register Client; users enable the tool per chat from + > Tools and complete the sign-in; OAuth 2.1 tools cannot be a model's default tools; WEBUI_SECRET_KEY)"
+  ],
+  "meta": {
+    "title": "メールをOpen WebUIに接続：MCPツールサーバー",
+    "description": "Open WebUIに本物の受信トレイをMCP（Streamable HTTP）のツールサーバーとして追加。OAuth 2.1で、ユーザーごとに自分のメールボックスにログインします。受信トレイ1つは無料。"
+  },
+  "hero": {
+    "eyebrow": "Open WebUI + メール",
+    "titleLine1": "受信トレイをOpen WebUIに接続",
+    "titleLine2": "MCPツールサーバーとして",
+    "lead": "管理者がMCPEmailsをMCPツールサーバーとして一度追加すれば、各ユーザーが自分のMCPEmailsアカウントでログインし、モデルがそのユーザーのメールの閲覧、検索、送信、予約送信、整理を行えるようになります。",
+    "meta0": "受信トレイ1つはずっと無料",
+    "meta1": "OAuth 2.1、APIキー不要",
+    "meta2": "メールはその場で取得、保存はしません",
+    "answer": "管理者としてSettings、Integrationsを開き、External Tool Serversの+ Add Connectionをクリックします。TypeをMCP (Streamable HTTP)にし、https://mcpemails.com/api/mcpを入力し、AuthをOAuth 2.1にして、Register Clientをクリックしてから保存します。チャットで+、Toolsの順に開いてMCPEmailsを有効にし、MCPEmailsにログインします。Open WebUI v0.6.31以降が必要です。"
+  },
+  "method": {
+    "title": "Open WebUIの接続方法：OAuth 2.1、APIキー不要",
+    "body": "Authを<b>OAuth 2.1</b>にすると、Open WebUIは<b>RFC 7591の動的クライアント登録</b>でこのサーバーに自身を登録するため、クライアントIDを作成する必要はなく、各ユーザーはS256による<b>認可コードとPKCE</b>で認可します。各ユーザーが付与したアクセスはそのユーザー自身のOpen WebUIアカウントに紐づいて保存され、他の人が引き継ぐことはありません。トークンには同意画面で承認したスコープだけが含まれ、ダッシュボードの「APIキー」に<code>OAuth:</code>とクライアント名の形で表示されます。取り消しもそこで行います。"
+  },
+  "setup": [
+    {
+      "h": "無料アカウントを作成してメールボックスを接続",
+      "p": "mcpemails.comで新規登録し（カード登録は不要）、ダッシュボードの「受信トレイ」でメールボックスを接続します。受信トレイ1つはずっと無料です。"
+    },
+    {
+      "h": "ツールサーバーを追加（管理者）",
+      "p": "Open WebUIで<b>Settings</b>、<b>Integrations</b>（管理者用のセクション）を開きます。<b>External Tool Servers</b>の<b>+ Add Connection</b>をクリックし、Typeを<b>MCP (Streamable HTTP)</b>にします。サーバーURLに<code>https://mcpemails.com/api/mcp</code>を入力します。"
+    },
+    {
+      "h": "OAuth 2.1を選んで登録",
+      "p": "Authを<b>OAuth 2.1</b>にし、<b>Register Client</b>をクリックしてから<b>Save</b>をクリックします。OAuthスコープは検出されたデフォルトのままにしてください。"
+    },
+    {
+      "h": "チャットで有効にしてログイン",
+      "p": "各ユーザーはチャットを開き、<b>+</b>、<b>Tools</b>の順にクリックしてMCPEmailsを有効にします。Open WebUIがMCPEmailsのログインとスコープの承認の画面に移動させ、その後ツールがオンになったチャットに戻ります。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "追加できるのは管理者だけで、v0.6.31が必要",
+      "p": "Open WebUIは設計上、MCPサーバーを管理者専用にしていて、v0.6.31からネイティブに対応しています。管理者がサーバーを一度追加し、ユーザーやグループに範囲を絞ることもできます。各ユーザーは自分のMCPEmailsアカウントでログインします。デプロイ環境では<code>WEBUI_SECRET_KEY</code>を設定してください。設定しないと、コンテナーを再起動するたびにOAuthで接続したツールが壊れます。"
+    },
+    {
+      "h": "localhostか、公開されたHTTPSアドレスで動かす",
+      "p": "ログイン後はOpen WebUIのアドレスに戻ります。このアドレスはOpen WebUIのWebUI URL設定から取得されます。このサーバーは、公開ホストのHTTPSか、localhostに限ったHTTPの戻り先アドレスを受け付け、プライベートネットワークに解決されるアドレスは拒否します。LAN内だけのインスタンスでは、代わりにAuthを<b>Bearer</b>にして、ダッシュボードの「APIキー」で作成したスコープ付きAPIキーを使ってください。その場合、そのキーはツールを使える全員で共有されます。"
+    },
+    {
+      "h": "デフォルトのツールではなく、チャットごとに有効にする",
+      "p": "Open WebUIのドキュメントでは、OAuth 2.1のツールをモデルのデフォルトツールに設定することが既知の制限として挙げられています。MCPEmailsはモデルのデフォルトに入れず、各ユーザーがチャットの<b>+</b>、<b>Tools</b>から有効にしてください。"
+    }
+  ],
+  "limits": [
+    "リクエストにはキーごとに、プランに応じた1分、1時間、1日単位のレート制限があります。429レスポンスにはRetry-Afterが付きます。",
+    "サーバーはリクエストとレスポンスだけで動作します。Webhookもサーバー発のイベントもないため、新着メールがエージェントを自動で起動することはありません。届いたメールに反応するには、定期的にポーリングしてください。",
+    "メールは呼び出しのたびにプロバイダーからその場で取得され、保存されることはありません。保存するのは暗号化したOAuthトークンまたはアプリ パスワードだけなので、トークンを取り消すかメールボックスのパスワードを変更すれば、アクセスはすぐに終わります。"
+  ],
+  "faq": [
+    {
+      "q": "Open WebUIにメールを接続するには？",
+      "a": "管理者として、Settings、Integrations、External Tool Serversに、URLをhttps://mcpemails.com/api/mcp、AuthをOAuth 2.1としたMCP (Streamable HTTP)の接続を追加し、Register Clientをクリックして保存します。ユーザーはチャットの+とToolsから有効にして、MCPEmailsにログインします。"
+    },
+    {
+      "q": "Open WebUIにはAPIキーが必要ですか？",
+      "a": "OAuth 2.1なら不要です。Open WebUIが自身を登録し、各ユーザーがログインします。インスタンスがプライベートネットワークのアドレスでしか到達できず、ログイン後に戻れない場合に限り、スコープ付きAPIキーを使うBearerを選んでください。"
+    },
+    {
+      "q": "ユーザーごとに自分のメールだけが見えますか？",
+      "a": "はい、OAuth 2.1の場合は。付与されたアクセスはログインしたOpen WebUIアカウントに紐づいて保存されるので、各ユーザーが使えるのは、ログインしたMCPEmailsアカウントのメールボックスだけです。Bearerキーは、ツールを使う全員で同じキーになります。"
+    },
+    {
+      "q": "この方法でOpen WebUIが使えるメールボックスは？",
+      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で接続します（職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）。Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandexはアプリ パスワードで接続でき、標準ポートでIMAPとSMTPに対応するその他のメールボックスも使えます。クライアントはこれらすべてを同じ接続で扱います。エージェントは最初にinbox_listを呼び出して、接続済みのすべてのメールボックスとそのIDを取得するので、UUIDをどこかに貼り付ける必要はありません。"
+    },
+    {
+      "q": "Open WebUIが私の知らないうちにメールを送信することはありますか？",
+      "a": "許可した場合に限ります。送信にはsend:emailスコープが必要なので、このスコープを持たないキーやトークンでは一切送信できません。さらに、受信トレイのオーナーはダッシュボードで人による承認を必須にでき、その場合は送信、返信、転送、下書きの送信、予約送信のすべてが、人が許可するまで保留されます。"
+    },
+    {
+      "q": "メールはサーバーに保存されますか？",
+      "a": "いいえ。メッセージはすべて、それを求めたリクエストのためにプロバイダーからその場で取得され、そのままクライアントに渡されます。保存するのは、以降の呼び出しで認証するための暗号化したOAuthトークンまたはアプリ パスワードだけです。ダッシュボードで受信トレイを削除するか、プロバイダー側でアクセスを取り消せば、接続はすぐに切れます。"
+    }
+  ],
+  "ctaBand": {
+    "title": "Open WebUIに本物の受信トレイを",
+    "sub": "ツールサーバーは1つ、ログインはユーザーごとに1回。受信トレイ1つはずっと無料、カード登録は不要です。"
+  }
+}

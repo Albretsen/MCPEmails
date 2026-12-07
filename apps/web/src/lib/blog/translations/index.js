@@ -227,6 +227,14 @@ import t214 from './what-is-an-app-password/it';
 import t215 from './connect-claude-to-email/ko';
 import t216 from './claude-imap-connector/ko';
 import t217 from './connect-chatgpt-to-email/ko';
+import t218 from './can-chatgpt-read-my-email/nb';
+import t219 from './can-chatgpt-read-my-email/es';
+import t220 from './can-chatgpt-read-my-email/fr';
+import t221 from './can-chatgpt-read-my-email/de';
+import t222 from './can-grok-read-my-email/nb';
+import t223 from './can-grok-read-my-email/es';
+import t224 from './can-grok-read-my-email/fr';
+import t225 from './can-grok-read-my-email/de';
 
 const TRANSLATIONS = {
   '7-things-ai-agent-can-do-with-inbox-access': { es: t0, fr: t1, nb: t2, zh: t3 },
@@ -269,6 +277,8 @@ const TRANSLATIONS = {
   'connect-chatgpt-to-outlook-com-hotmail': { pt: t178, de: t189, ja: t200 },
   'prevent-duplicate-ai-agent-email-sends': { pt: t182, de: t193, ja: t204 },
   'connect-any-email-to-claude-and-chatgpt': { nb: t205, es: t206, fr: t207, de: t208 },
+  'can-chatgpt-read-my-email': { nb: t218, es: t219, fr: t220, de: t221 },
+  'can-grok-read-my-email': { nb: t222, es: t223, fr: t224, de: t225 },
 };
 
 export default TRANSLATIONS;

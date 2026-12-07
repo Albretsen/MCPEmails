@@ -4,17 +4,19 @@
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "https://help.openai.com/en/articles/12584461",
     "https://help.openai.com/en/articles/20001256 (Plugins in ChatGPT: the plugin directory, Install plugin, Connect, @)",
-    "apps/web/app/authorize/page.js + apps/web/components/auth/AuthorizeApp.jsx + apps/web/messages/*/auth.json (authorize.*: the consent screen labels)"
+    "apps/web/app/authorize/page.js + apps/web/components/auth/AuthorizeApp.jsx + apps/web/messages/*/auth.json (authorize.*: the consent screen labels)",
+    "https://help.openai.com/en/articles/6825453 (ChatGPT release notes, read 2026-12-07: on 2026-07-09 \"We're also replacing the App Directory with the Plugin Directory\")",
+    "https://help.openai.com/en/articles/12515353 (Building with the Apps SDK, read 2026-12-07: the Apps SDK \"is built on the Model Context Protocol (MCP)\") + https://help.openai.com/en/articles/11487775 (a plugin \"can include one or more apps, skills, or both\")"
   ],
   "meta": {
-    "title": "メールをChatGPTに接続する：Any Mailboxプラグインの設定",
-    "description": "ChatGPTに本物の受信トレイを。ChatGPTのプラグインディレクトリからAny Mailboxをインストールし、MCPEmailsにログインして受信トレイを選ぶだけ。OAuthでAPIキー不要。受信トレイ1つは無料。"
+    "title": "メールをChatGPTに接続：Any Mailboxアプリとプラグイン",
+    "description": "ChatGPTに本物の受信トレイを。プラグインディレクトリ（旧アプリディレクトリ）からAny Mailboxアプリをインストールし、ログインして受信トレイを選ぶだけ。受信トレイ1つは無料。"
   },
   "hero": {
     "eyebrow": "ChatGPT + メール",
     "titleLine1": "受信トレイをChatGPTに",
     "titleLine2": "Any Mailboxプラグインで接続する",
-    "lead": "ChatGPTのプラグインディレクトリにあるMCPEmailsのプラグイン「Any Mailbox」をインストールしてログインすると、ChatGPTが本物のメールを閲覧、検索、送信、返信、転送、予約送信、整理できるようになります。",
+    "lead": "ChatGPTのプラグインディレクトリにあるMCPEmailsのアプリ「Any Mailbox」をインストールしてログインすると、ChatGPTが本物のメールを閲覧、検索、送信、返信、転送、予約送信、整理できるようになります。",
     "meta0": "受信トレイ1つはずっと無料",
     "meta1": "OAuth、APIキー不要",
     "meta2": "メールはその場で取得、保存はしません",
@@ -31,7 +33,7 @@
     },
     {
       "h": "プラグインディレクトリからAny Mailboxをインストールする",
-      "p": "Any Mailboxは、MCPEmailsがChatGPTのプラグインディレクトリに公開しているプラグインです。ChatGPTのサイドバーで<b>プラグイン</b>を開き、Any Mailboxを見つけて（または下のリンクから掲載ページを開いて）、<b>プラグインをインストール</b>、続いて<b>接続</b>をクリックします。ディレクトリはすべてのChatGPTプランで、ウェブ、デスクトップ、モバイルから閲覧できます。プラグインをインストールできるかどうかは、プラン、ワークスペース、ロール、地域によって異なります。"
+      "p": "Any Mailboxは、MCPEmailsがChatGPTのプラグインディレクトリに公開しているプラグインです。このディレクトリは2026年7月9日にアプリディレクトリに代わるものとして登場しました。ChatGPTのサイドバーで<b>プラグイン</b>を開き、Any Mailboxを見つけて（または下のリンクから掲載ページを開いて）、<b>プラグインをインストール</b>、続いて<b>接続</b>をクリックします。ディレクトリはすべてのChatGPTプランで、ウェブ、デスクトップ、モバイルから閲覧できます。プラグインをインストールできるかどうかは、プラン、ワークスペース、ロール、地域によって異なります。"
     },
     {
       "h": "MCPEmailsにログインする",
@@ -93,6 +95,10 @@
     {
       "q": "Any MailboxはMCPEmailsと同じものですか？",
       "a": "はい。Any Mailboxは、MCPEmailsがChatGPTのプラグインディレクトリで使っている名前で、公開元はMCPEmailsです。https://mcpemails.com/api/mcpのカスタムMCPサーバーと同じアカウント、メールボックス、同意画面を使うので、どちらか一方で十分です。"
+    },
+    {
+      "q": "Any MailboxはChatGPTのアプリですか、プラグインですか？",
+      "a": "どちらの呼び方も当てはまります。OpenAIは、ChatGPTと外部のサービスをつなぐものをアプリと呼び、プラグインは1つ以上のアプリやスキルをまとめてインストールできるようにしたものです。アプリはOpenAIのApps SDKが使う標準であるMCPの上に作られており、Any MailboxはMCPEmailsのMCPサーバーをその形にまとめたものです。2026年7月9日にOpenAIはApp DirectoryをPlugin Directoryに置き換えたため、ChatGPTのアプリディレクトリに触れているガイドは、サイドバーの「プラグイン」にあるプラグインディレクトリのことを指しています。"
     },
     {
       "q": "ChatGPTでカスタムMCPサーバーを追加できないのはなぜですか？",

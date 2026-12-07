@@ -6,7 +6,7 @@ const translation = {
     'Gmail、Microsoft 365、Yahoo、iCloud、IMAPのメールボックスでメールを読み、送信するClaude',
   content: `**はい、Claudeはメールを読むことも送信することもできます。ただし、Claudeに接続したメールボックスに限られます。** GmailとOutlookはClaude純正のコネクタで接続できます。GoogleアカウントはGmailコネクタ、職場アカウントと、Free、Pro、Max、Ultraプランでの個人用Outlook.comアドレスはMicrosoft 365コネクタです。どちらも読み取りと検索ができ、初期設定では送信のたびに承認を求めます。職場のMicrosoft 365アカウントは、管理者が書き込みツールを有効にするまで送信できません。Yahoo、iCloud、IMAPホスト上の会社のメールボックス、または複数のプロバイダーを1つの接続でまとめて使う場合は、MCPEmailsのようなMCPサーバーが必要です。
 
-このページでは、あなたがどのケースに当てはまるかを整理します。AnthropicとGoogleの製品に関する情報は、2026年10月に各社のページで確認したものです。これらの製品は頻繁に変わるため、各セクションに根拠となるページへのリンクを載せています。
+このページでは、あなたがどのケースに当てはまるかを整理します。AnthropicとGoogleの製品に関する情報は、2026年10月に各社のページで確認し、2026年12月にもう一度確認したものです。これらの製品は頻繁に変わるため、各セクションに根拠となるページへのリンクを載せています。
 
 **目次：** [Gmail](#gmailclaude純正のコネクタ) · [Microsoft 365](#outlookとmicrosoft-365職場アカウントと個人向けプランでの個人用アカウント) · [純正コネクタで足りない部分](#純正コネクタが対応していないもの) · [MCPEmails](#mcpemailsで足りない部分を補う方法) · [送信](#claudeでメールを送信できる) · [FAQ](#faq)
 
@@ -19,14 +19,15 @@ ClaudeのGmailコネクタは、Claudeのコネクタディレクトリに「Goo
 - **読み取りと検索**：普段の言葉で質問してメールを探し、スレッド全体を読めます。
 - **下書き、送信、返信、転送**：Anthropicの記事には4つすべてが記載されています。
 - **整理**：ラベルを付けたり、メッセージやスレッドをゴミ箱に移動したりできます。
-- **事前確認**：初期設定では、送信、返信、転送のたびにClaudeが承認を求めます。TeamプランとEnterpriseプランでは、まずオーナーが組織でコネクタを有効にし、メンバーが確認なしでこれらの操作を実行できるかどうかも決めます。
+- **事前確認**：初期設定では、送信、返信、転送のたびにClaudeが承認を求めます。TeamプランとEnterpriseプランでは、まずオーナーが組織でコネクタを有効にし、メンバーが確認なしでこれらの操作を実行できるかどうかも決めます。Autoモードでは、自動チェックでリスクありと判定された場合や組織が承認を必須にしている場合を除き、これらの操作が確認なしで実行されることがあります。
+- **添付ファイルを開く**：1通あたり約12MBまで。チャットで使うには、コード実行とファイル作成をオンにする必要があります。
 
 できないこと：
 
-- **添付ファイル**：Anthropicの記事によると、Claudeが見られるのは添付ファイルのメタデータだけで、中身は読めません。
+- **大きな添付ファイル**：Claudeは約12MBを超えるGmailの添付ファイルを開けません。また、添付ファイルを開く機能はすべての組織で使えるわけではない、とAnthropicは説明しています。
 - **Googleアカウントは1つ**：記事では「接続したGoogleアカウント」へのアクセスとして説明されており、2つ目を追加する方法には触れていません。
 
-Googleは同じGmail MCPサーバーを、[Workspace Developer Preview Program](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server)の一部としても公開しています。このプログラムの参加者は、自分のGoogle Cloud OAuthクライアントを使って、ほかのMCPクライアントに自分で追加できます。こちらの版で文書化されているツールは、検索、スレッドの読み取り、下書きの作成、ラベルの変更で、送信ツールはありません。下書きを確認し、Gmailから送信する形です。
+Googleは同じGmail MCPサーバーを、ほかのMCPクライアント向けにも[公開しています](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server)。自分のGoogle Cloudプロジェクトで、自分のOAuthクライアントを使って設定します。ツール一覧には、送信、返信、転送も加わりました。対応するのは引き続きGmailだけです。
 
 メールボックスがGmailだけで、使うAIアプリもClaudeだけなら、純正コネクタで十分かもしれません。
 
@@ -47,7 +48,7 @@ ClaudeのMicrosoft 365コネクタは、企業のMicrosoft 365テナントに属
 
 - **Yahoo MailとAOL**
 - **iCloudメール**
-- **個人用のOutlook.com、Hotmail、Live**のアドレス
+- **個人用のOutlook.com、Hotmail、Live**のアドレス（個人用アカウントの選択肢が表示されないTeamまたはEnterpriseプランの場合）
 - **IMAPホスト上の会社のメールボックス**：Fastmail、Zoho Mail、IONOS、STRATO、cPanelのホスティング、または自社サーバー
 - **2つ目のGoogleアカウント**：Anthropicの記事は接続済みのGoogleアカウント1つについて説明しており、別のアカウントの追加には触れていません。
 - **複数のプロバイダーを1つの接続で**：info@、自分のアドレス、個人のGmailを1回の質問でまとめて検索するような使い方
@@ -66,7 +67,7 @@ https://mcpemails.com/api/mcp
 - **1つのチャットで複数のメールボックス**：Claudeは\`inbox_list\`を呼び出し、接続済みのアドレスをすべて名前で把握します。そのため「sales@と自分のGmailを検索して」が1つの会話で通じます。設定方法は[Claudeで複数のメールアカウントを使う](/blog/multiple-email-accounts-in-claude-and-chatgpt)で説明しています。
 - **正しいアドレスから送信**：各メールボックスはそれぞれのプロバイダー経由で、独自の差出人名と署名を付けて送信します。
 - **予約送信と整理**：フルアクセスを許可すれば、Claudeは接続済みのすべてのメールボックスで予約送信をしたり、メールの移動、フラグ付け、アーカイブ、削除をしたりできます。
-- **添付ファイルを読む**：Claudeは[PDF、CSV、HTMLの添付ファイルからテキストを取り出せます](/blog/extract-email-attachments-for-ai)。ファイルは保存されません。
+- **添付ファイルを読む**：Claudeは[PDF、Word、Excel、PowerPointなどの添付ファイルを読めます](/blog/extract-email-attachments-for-ai)。ファイルは保存されません。
 - **ほかのアプリでも同じメールボックス**：標準的なMCPサーバーなので、一度の設定でChatGPT、Cursor、VS Codeなどのほかのクライアントでも使えます。
 
 メールはリクエストのたびにプロバイダーからリアルタイムで取得され、保存されません。保存されるのは、各メールボックスの暗号化された認証情報、予約したメッセージ（送信されるまで）、確認待ちの送信（承認、却下、期限切れになるまで）です。データはストックホルムに保存されます。
@@ -87,7 +88,7 @@ https://mcpemails.com/api/mcp
 
 2026年10月下旬に再確認した[AnthropicのGoogle Workspaceの記事](https://support.claude.com/en/articles/10166901-use-google-workspace-connectors)によると、Gmailコネクタはメールの下書き、保存済み下書きの一覧表示、送信、返信、転送ができます。初期設定では、送信、返信、転送のたびにClaudeが承認を求めます。TeamプランとEnterpriseプランでは、オーナーがコネクタを有効にし、メンバーが毎回の確認なしでこれらの操作を実行できるかどうかを決めます。
 
-送信元は、接続した1つのGoogleアカウントです。添付ファイルについてClaudeが見られるのはメタデータだけで、中身は読めません。
+送信元は、接続した1つのGoogleアカウントです。コード実行とファイル作成をオンにしていれば、Claudeは1通あたり約12MBまでの添付ファイルを開けます。
 
 ### ClaudeのMicrosoft 365コネクタ
 
@@ -106,7 +107,7 @@ MCPEmailsを通すと、ClaudeはGmail、Outlook、iCloud、Yahoo、会社のIMA
 
 ### Claudeは確認なしでメールを送信できる？
 
-- **ClaudeのGmailコネクタ**は、初期設定では送信、返信、転送のたびに確認を求めます。
+- **ClaudeのGmailコネクタ**は、初期設定では、Autoモード以外で送信、返信、転送のたびに確認を求めます。
 - **ClaudeのMicrosoft 365コネクタ**は、書き込みツールを有効にするまで一切送信できません。
 - **MCPEmails**が追加の確認なしで送信するのは、送信のアクセス権を付与し、かつそのメールボックスで**送信前の確認**をオフにしている場合だけです。Claude自体のツール権限でもう一段階制御できます。**カスタマイズ → コネクタ**で、MCPEmailsのツールごとに「常に許可」「承認が必要」「ブロック」を設定できます。
 
@@ -115,7 +116,7 @@ MCPEmailsを通すと、ClaudeはGmail、Outlook、iCloud、Yahoo、会社のIMA
 ## FAQ
 
 **Claudeは私のメールを読めますか？**
-はい、メールボックスを接続すれば読めます。GmailとMicrosoft 365の職場アカウントはClaude純正のコネクタで接続します。Yahoo、iCloud、個人用のOutlook.com、IMAPのメールボックスは、MCPEmailsのようなMCPサーバーをカスタムコネクタとしてClaudeに追加して接続します。
+はい、メールボックスを接続すれば読めます。GmailとMicrosoft 365のアカウントはClaude純正のコネクタで接続でき、Free、Pro、Max、Ultraプランの個人用Outlook.comアドレスも同様です。Yahoo、iCloud、IMAPのメールボックスは、MCPEmailsのようなMCPサーバーをカスタムコネクタとしてClaudeに追加して接続します。
 
 **Claudeはメールを送信できますか？**
 はい。ClaudeのGmailコネクタは送信、返信、転送ができ、初期設定ではまず承認を求めます。Microsoft 365コネクタは書き込みツールを有効にすると送信できます。MCPEmails経由では、接続時に送信のアクセス権を与えていれば、Claudeは接続済みのどのメールボックスからでも送信でき、書くよう頼まれたメールはまず下書きとして保存します。
@@ -134,6 +135,9 @@ MCPEmailsを通すと、ClaudeはGmail、Outlook、iCloud、Yahoo、会社のIMA
 
 **Claudeで複数のメールアカウントを同時に読めますか？**
 はい、MCPEmails経由で可能です。接続したメールボックスはすべて1つのコネクタURLでClaudeに表示され、Claudeは呼び出しのたびにどのメールボックスかを指定します。
+
+**ChatGPTやGrokでも自分のメールを読めますか？**
+はい。ChatGPTにはGmail、Outlook、iCloudメールの専用アプリがあり、GrokにはGmailとOutlookのコネクタがあります。それ以外のメールボックスについては、同じMCPEmailsの接続がどちらでも使えます。[ChatGPTは私のメールを読めますか？](/blog/can-chatgpt-read-my-email)と[Grokは私のメールを読めますか？](/blog/can-grok-read-my-email)をご覧ください。
 
 **MCPEmailsはメールを保存しますか？**
 いいえ。メッセージの内容はリクエストのたびにプロバイダーからリアルタイムで取得され、回答を返したら破棄されます。保存される情報は[セキュリティ](/security)のページをご覧ください。

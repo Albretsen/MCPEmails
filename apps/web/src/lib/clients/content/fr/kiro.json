@@ -1,0 +1,89 @@
+{
+  "_sources": [
+    "apps/web/src/lib/clients/clients.mjs (header rules) + apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/oauth/client-identity.ts (kiro:// is a known native-app redirect scheme)",
+    "https://kiro.dev/docs/mcp/configuration/ (read 2026-12-07: workspace .kiro/settings/mcp.json and user ~/.kiro/settings/mcp.json, remote server field url plus optional headers, most servers use DCR and Kiro opens the authorization page, OAuth works in the IDE and CLI but not Kiro Web or Mobile)"
+  ],
+  "meta": {
+    "title": "Connecter l'e-mail à Kiro : serveur MCP distant",
+    "description": "Ajoutez une vraie boîte à Kiro comme serveur MCP distant : une entrée url dans mcp.json, une connexion OAuth, puis lisez, cherchez, envoyez. Une boîte gratuite."
+  },
+  "hero": {
+    "eyebrow": "Kiro + e-mail",
+    "titleLine1": "Connectez votre boîte à Kiro",
+    "titleLine2": "comme serveur MCP distant",
+    "lead": "Ajoutez une entrée au mcp.json de Kiro et l'agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser le courrier de toutes les boîtes que vous avez connectées.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "OAuth, aucune clé API requise",
+    "meta2": "E-mails récupérés en direct, jamais stockés",
+    "answer": "Ouvrez ~/.kiro/settings/mcp.json (palette de commandes, Kiro: Open user MCP config (JSON)), ajoutez sous mcpServers un serveur nommé MCPEmails avec \"url\": \"https://mcpemails.com/api/mcp\", puis enregistrez. Kiro ouvre la connexion MCPEmails dans votre navigateur ; approuvez les autorisations que vous voulez lui donner."
+  },
+  "method": {
+    "title": "Comment Kiro se connecte : OAuth, sans clé API",
+    "body": "Kiro exécute le flux OAuth MCP standard auprès de ce serveur. Il s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID à créer, et s'autorise avec un <b>code d'autorisation plus PKCE</b> en S256. Aucun secret client n'est jamais transmis, et le jeton ne porte que les autorisations que vous approuvez sur notre écran de consentement. Le jeton d'accès reçu dure une heure et se renouvelle tout seul ; il apparaît dans Dashboard, API Keys sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous révoquez la connexion."
+  },
+  "setup": [
+    {
+      "h": "Créez un compte gratuit et connectez une boîte",
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+    },
+    {
+      "h": "Ouvrez votre configuration MCP",
+      "p": "Ouvrez la palette de commandes et lancez <b>Kiro: Open user MCP config (JSON)</b> pour <code>~/.kiro/settings/mcp.json</code>, ou <b>Kiro: Open workspace MCP config (JSON)</b> pour <code>.kiro/settings/mcp.json</code> dans un seul projet. L'icône <b>Open MCP Config</b> du panneau Kiro fait la même chose. Si MCP est désactivé, cherchez MCP dans les paramètres et activez-le."
+    },
+    {
+      "h": "Ajoutez le serveur",
+      "p": "Ajoutez l'entrée ci-dessous sous <code>mcpServers</code> et enregistrez. Le champ que Kiro attend pour un serveur distant est <code>url</code> ; les serveurs se reconnectent quand le fichier est enregistré."
+    },
+    {
+      "h": "Autorisez",
+      "p": "Kiro s'enregistre auprès de ce serveur et ouvre la page d'autorisation dans votre navigateur. Connectez-vous avec MCPEmails et approuvez les autorisations que Kiro doit détenir."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Configuration utilisateur ou configuration d'espace de travail",
+      "p": "Un serveur dans <code>~/.kiro/settings/mcp.json</code> vous suit dans tous les espaces de travail ; un serveur dans <code>.kiro/settings/mcp.json</code> n'appartient qu'à ce projet, et le fichier de l'espace de travail l'emporte quand les deux définissent le même nom. Le courrier vous concerne généralement vous, pas le projet, donc le fichier utilisateur est le meilleur endroit, et il garde l'entrée hors d'un dépôt que d'autres clonent."
+    },
+    {
+      "h": "Kiro Web et Mobile passent par un en-tête",
+      "p": "La documentation de Kiro indique que l'OAuth pour les serveurs que vous configurez vous-même fonctionne dans l'IDE et la CLI, et que les sessions Kiro Web et Kiro Mobile connectent les serveurs distants avec des en-têtes. Dans ce cas, créez une clé API limitée dans Dashboard, API Keys et ajoutez un objet <code>headers</code> avec <code>Authorization</code> égal à <code>Bearer</code>, une espace et la clé."
+    },
+    {
+      "h": "La lecture seule est une vraie option, et souvent le bon premier choix",
+      "p": "L'écran de consentement vous permet de donner à Kiro seulement <code>read:email</code> et <code>search:email</code>. Cela suffit pour trier, résumer et retrouver des choses, et écarte toute action irréversible le temps de décider jusqu'où vous voulez aller."
+    }
+  ],
+  "limits": [
+    "Les requêtes sont limitées par clé dans des fenêtres par minute, par heure et par jour dimensionnées selon votre formule. Un 429 porte Retry-After.",
+    "Le serveur fonctionne uniquement en requête-réponse. Il n'y a ni webhooks ni événements déclenchés par le serveur, donc un nouveau message ne réveille jamais votre agent de lui-même. Pour réagir au courrier entrant, interrogez la boîte à intervalles réguliers.",
+    "Le courrier est récupéré en direct chez votre fournisseur à chaque appel et n'est jamais stocké. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, donc un jeton révoqué ou un mot de passe de boîte modifié coupe l'accès immédiatement."
+  ],
+  "faq": [
+    {
+      "q": "Comment connecter l'e-mail à Kiro ?",
+      "a": "Ajoutez MCPEmails à ~/.kiro/settings/mcp.json avec \"url\": \"https://mcpemails.com/api/mcp\" sous mcpServers, enregistrez, puis connectez-vous à MCPEmails quand Kiro ouvre le navigateur. Kiro dispose alors d'outils pour lire, rechercher, envoyer, répondre, transférer, organiser et planifier des e-mails."
+    },
+    {
+      "q": "Ai-je besoin d'une clé API pour Kiro ?",
+      "a": "Pas dans l'IDE ni la CLI de Kiro. Kiro s'enregistre lui-même et mène la connexion OAuth, donc rien de secret n'entre dans le fichier de configuration. Les sessions Kiro Web et Mobile connectent les serveurs distants avec des en-têtes : il faut alors une clé API limitée."
+    },
+    {
+      "q": "Quelles boîtes Kiro peut-il atteindre ainsi ?",
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail, Yahoo, Zoho et Yandex avec un mot de passe d'application ; et toute autre boîte qui parle IMAP et SMTP sur les ports standard. Le client les voit toutes par la même connexion : votre agent appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant, donc aucun UUID à coller nulle part."
+    },
+    {
+      "q": "Kiro peut-il envoyer un e-mail sans que je le voie ?",
+      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une clé ou un jeton sans cette autorisation ne peut rien envoyer du tout. En plus, le propriétaire d'une boîte peut exiger une validation humaine dans le tableau de bord, qui retient chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié jusqu'à ce qu'une personne le libère."
+    },
+    {
+      "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",
+      "a": "Non. Chaque message est récupéré en direct chez votre fournisseur pour la requête qui l'a demandé, puis transmis directement à votre client. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, pour que les appels suivants puissent s'authentifier. Supprimer la boîte dans le tableau de bord, ou révoquer l'accès chez votre fournisseur, coupe la connexion aussitôt."
+    }
+  ],
+  "ctaBand": {
+    "title": "Donnez une vraie boîte à Kiro",
+    "sub": "Une url, une connexion. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

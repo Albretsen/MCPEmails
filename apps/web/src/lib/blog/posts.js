@@ -95,6 +95,8 @@ import dailyEmailBriefing from './posts/daily-email-briefing-with-claude-and-cha
 import multipleAccountsClaudeCowork from './posts/multiple-email-accounts-in-claude-cowork';
 import connectAnyEmailToClaudeAndChatgpt from './posts/connect-any-email-to-claude-and-chatgpt';
 import canGeminiReadMyEmail from './posts/can-gemini-read-my-email';
+import canChatgptReadMyEmail from './posts/can-chatgpt-read-my-email';
+import canGrokReadMyEmail from './posts/can-grok-read-my-email';
 
 // Sidecar translations: { [slug]: { [locale]: { title, description, coverAlt, content } } }.
 import TRANSLATIONS from './translations';
@@ -144,6 +146,8 @@ const MODULE_POSTS = [
   multipleAccountsClaudeCowork,
   connectAnyEmailToClaudeAndChatgpt,
   canGeminiReadMyEmail,
+  canChatgptReadMyEmail,
+  canGrokReadMyEmail,
 ];
 
 /** @type {Array<import('./types').Post>} */
@@ -261,6 +265,9 @@ const RELEVANCE_ORDER = [
   'can-claude-read-my-email',
   // Added 2026-12-07: the Gemini twin of the post above, English only.
   'can-gemini-read-my-email',
+  // Added 2026-12-07: the same question for ChatGPT and Grok.
+  'can-chatgpt-read-my-email',
+  'can-grok-read-my-email',
   'connect-email-to-ai-agent-under-2-minutes',
   'connect-claude-to-apple-mail',
   'claude-custom-connectors-explained',

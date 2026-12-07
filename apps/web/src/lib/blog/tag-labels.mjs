@@ -350,6 +350,7 @@ export const UNTRANSLATED_TAGS = Object.freeze([
   'Codex',
   'Apple Mail',
   'Gemini',
+  'Grok',
 ]);
 
 /** The locales the table is written in (for the parity test). */

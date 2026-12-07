@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "apps/web/src/lib/clients/clients.mjs (header rules) + apps/web/src/lib/clients/install-links.mjs (goose:// extension deep link)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "https://goose-docs.ai/docs/getting-started/using-extensions (read 2026-12-07: goose configure, Add Extension, Remote Extension (Streamable HTTP); goose session --with-streamable-http-extension)",
+    "https://goose-docs.ai/docs/guides/config-files (read 2026-12-07: ~/.config/goose/config.yaml, %APPDATA%\\Block\\goose\\config\\config.yaml on Windows, type streamable_http with uri; SSE not supported; OAuth client ID obtained automatically through Client ID Metadata Documents or Dynamic Client Registration)"
+  ],
+  "meta": {
+    "title": "Connecter l'e-mail à Goose : extension MCP",
+    "description": "Ajoutez une vraie boîte à Goose comme extension distante Streamable HTTP : une URL, une connexion OAuth, puis lisez, cherchez, envoyez. Une boîte gratuite."
+  },
+  "hero": {
+    "eyebrow": "Goose + e-mail",
+    "titleLine1": "Connectez votre boîte à Goose",
+    "titleLine2": "comme extension distante",
+    "lead": "Ajoutez MCPEmails à Goose comme extension Streamable HTTP et l'agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser le courrier de toutes les boîtes que vous avez connectées.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "OAuth, aucune clé API requise",
+    "meta2": "E-mails récupérés en direct, jamais stockés",
+    "answer": "Lancez goose configure, choisissez Add Extension, puis Remote Extension (Streamable HTTP), nommez-la MCPEmails et saisissez https://mcpemails.com/api/mcp. Ou ajoutez une extension streamable_http avec uri https://mcpemails.com/api/mcp à ~/.config/goose/config.yaml. Connectez-vous à MCPEmails quand Goose ouvre le navigateur."
+  },
+  "method": {
+    "title": "Comment Goose se connecte : OAuth, sans clé API",
+    "body": "Goose exécute le flux OAuth MCP standard auprès de ce serveur. Il s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID à créer, et s'autorise avec un <b>code d'autorisation plus PKCE</b> en S256. Aucun secret client n'est jamais transmis, et le jeton ne porte que les autorisations que vous approuvez sur notre écran de consentement. Le jeton d'accès reçu dure une heure et se renouvelle tout seul ; il apparaît dans Dashboard, API Keys sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous révoquez la connexion."
+  },
+  "setup": [
+    {
+      "h": "Créez un compte gratuit et connectez une boîte",
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+    },
+    {
+      "h": "Ajoutez une extension distante",
+      "p": "Lancez <code>goose configure</code>, choisissez <b>Add Extension</b>, puis <b>Remote Extension (Streamable HTTP)</b>. Nommez-la MCPEmails et saisissez <code>https://mcpemails.com/api/mcp</code> quand Goose demande l'URL."
+    },
+    {
+      "h": "Ou modifiez config.yaml",
+      "p": "Ajoutez l'entrée ci-dessous sous <code>extensions</code> dans <code>~/.config/goose/config.yaml</code>, ou <code>%APPDATA%\\Block\\goose\\config\\config.yaml</code> sous Windows. Le champ que Goose attend est <code>uri</code>, et le type est <code>streamable_http</code>."
+    },
+    {
+      "h": "Autorisez",
+      "p": "Goose s'enregistre auprès de ce serveur et ouvre la connexion MCPEmails dans votre navigateur, avec un rappel sur votre propre machine. Connectez-vous et approuvez les autorisations que Goose doit détenir."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Le champ s'appelle uri, pas url",
+      "p": "La plupart des clients appellent l'adresse <code>url</code>. Le fichier de configuration de Goose l'appelle <code>uri</code>, et une entrée avec <code>url</code> à la place n'a aucune adresse. Copiez le bloc de cette page plutôt qu'un bloc écrit pour un autre client."
+    },
+    {
+      "h": "Streamable HTTP, pas SSE",
+      "p": "Goose ne prend plus en charge les extensions SSE et demande de convertir les anciennes entrées SSE en <code>streamable_http</code>. Ce serveur parle Streamable HTTP : choisissez donc <b>Remote Extension (Streamable HTTP)</b> dans <code>goose configure</code>."
+    },
+    {
+      "h": "La lecture seule est une vraie option, et souvent le bon premier choix",
+      "p": "L'écran de consentement vous permet de donner à Goose seulement <code>read:email</code> et <code>search:email</code>. Cela suffit pour trier, résumer et retrouver des choses, et écarte toute action irréversible le temps de décider jusqu'où vous voulez aller."
+    }
+  ],
+  "limits": [
+    "Les requêtes sont limitées par clé dans des fenêtres par minute, par heure et par jour dimensionnées selon votre formule. Un 429 porte Retry-After.",
+    "Le serveur fonctionne uniquement en requête-réponse. Il n'y a ni webhooks ni événements déclenchés par le serveur, donc un nouveau message ne réveille jamais votre agent de lui-même. Pour réagir au courrier entrant, interrogez la boîte à intervalles réguliers.",
+    "Le courrier est récupéré en direct chez votre fournisseur à chaque appel et n'est jamais stocké. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, donc un jeton révoqué ou un mot de passe de boîte modifié coupe l'accès immédiatement."
+  ],
+  "faq": [
+    {
+      "q": "Comment connecter l'e-mail à Goose ?",
+      "a": "Lancez goose configure, choisissez Add Extension, puis Remote Extension (Streamable HTTP), et saisissez https://mcpemails.com/api/mcp. Connectez-vous à MCPEmails quand Goose ouvre le navigateur. Goose dispose alors d'outils pour lire, rechercher, envoyer, répondre, transférer, organiser et planifier des e-mails."
+    },
+    {
+      "q": "Ai-je besoin d'une clé API pour Goose ?",
+      "a": "Non. Goose obtient son propre client ID par enregistrement dynamique de client et mène la connexion OAuth, donc rien de secret n'entre dans config.yaml."
+    },
+    {
+      "q": "Puis-je l'utiliser pour une seule session ?",
+      "a": "Oui. goose session --with-streamable-http-extension \"https://mcpemails.com/api/mcp\" démarre une session avec l'extension chargée, sans l'ajouter à votre configuration."
+    },
+    {
+      "q": "Quelles boîtes Goose peut-il atteindre ainsi ?",
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail, Yahoo, Zoho et Yandex avec un mot de passe d'application ; et toute autre boîte qui parle IMAP et SMTP sur les ports standard. Le client les voit toutes par la même connexion : votre agent appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant, donc aucun UUID à coller nulle part."
+    },
+    {
+      "q": "Goose peut-il envoyer un e-mail sans que je le voie ?",
+      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une clé ou un jeton sans cette autorisation ne peut rien envoyer du tout. En plus, le propriétaire d'une boîte peut exiger une validation humaine dans le tableau de bord, qui retient chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié jusqu'à ce qu'une personne le libère."
+    },
+    {
+      "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",
+      "a": "Non. Chaque message est récupéré en direct chez votre fournisseur pour la requête qui l'a demandé, puis transmis directement à votre client. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, pour que les appels suivants puissent s'authentifier. Supprimer la boîte dans le tableau de bord, ou révoquer l'accès chez votre fournisseur, coupe la connexion aussitôt."
+    }
+  ],
+  "ctaBand": {
+    "title": "Donnez une vraie boîte à Goose",
+    "sub": "Une extension, une connexion. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}
