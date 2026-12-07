@@ -70,7 +70,7 @@
     "items": {
       "0": {
         "tag": "Ambito",
-        "h": "Ventuno strumenti mirati. L'essenziale c'è tutto.",
+        "h": "Ventidue strumenti mirati. L'essenziale c'è tutto.",
         "p": "Gli strumenti coprono il lavoro di tutti i giorni: <code>inbox_list</code>, <code>email_read</code> (elenco, lettura, ricerca) ed <code>email_compose</code> (invio, risposta), più strumenti dedicati per organizzare, eliminare, gestire cartelle, bozze, invii programmati, contatti, firme e automazioni che girano da sole. Incolla l'URL dell'endpoint MCP in claude.ai, Claude Desktop, Cursor o in qualsiasi agente compatibile con MCP."
       },
       "1": {
@@ -290,7 +290,7 @@
       },
       {
         "q": "Che cosa può fare davvero l'AI con la mia casella?",
-        "a": "Leggere e cercare la posta, inviare, rispondere e inoltrare messaggi veri, programmare invii per dopo e organizzare la casella: spostare, copiare, contrassegnare, archiviare ed eliminare. Ventuno strumenti basati su azioni, così l'agente porta a termine il lavoro dentro la tua casella invece di limitarsi a scrivere bozze."
+        "a": "Leggere e cercare la posta, inviare, rispondere e inoltrare messaggi veri, programmare invii per dopo e organizzare la casella: spostare, copiare, contrassegnare, archiviare ed eliminare. Ventidue strumenti basati su azioni, così l'agente porta a termine il lavoro dentro la tua casella invece di limitarsi a scrivere bozze."
       },
       {
         "q": "Come collego una casella?",

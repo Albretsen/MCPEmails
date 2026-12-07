@@ -168,6 +168,21 @@
         "include_folders": "Beschränkt eine Suche auf diese Ordnernamen (Aktion 'search'). Bei generischem IMAP wird ohne diese Angabe nur INBOX durchsucht; nennen Sie Ihre Archiv- oder Gesendet-Ordner, um die Suche auszuweiten. Gmail und Outlook durchsuchen jeden Ordner außer dem Papierkorb (bei Outlook „Gelöschte Elemente“; Gmail überspringt auch Spam); nennen Sie ihn, um ihn einzubeziehen."
       }
     },
+    "email_save_to_cloud": {
+      "title": "In Google Drive oder OneDrive speichern",
+      "desc": "Speichert einen Anhang oder die ganze E-Mail als .eml-Datei in Ihrem eigenen Google Drive oder OneDrive. MCPEmails kopiert die Datei auf seinen Servern, sie läuft also nie durch den Chat, und gibt Link, ID, Größe und SHA-256 der gespeicherten Datei zurück. Verbinden Sie Drive oder OneDrive einmal unter Einstellungen im Dashboard.",
+      "params": {
+        "inbox_id": "UUID des Postfachs, das die Nachricht enthält. Optional: wird automatisch ermittelt, wenn der Schlüssel genau ein Postfach hat; andernfalls dies oder inbox übergeben. Rufen Sie inbox_list auf, um verfügbare Postfach-IDs zu erhalten.",
+        "inbox": "E-Mail-Adresse des zu verwendenden Postfachs, als einfachere Alternative zu inbox_id. Optional; wird ignoriert, wenn inbox_id angegeben ist.",
+        "message_id": "Nachrichten-ID des Anbieters, aus einem früheren email_read-Aufruf (list, read oder search).",
+        "attachment_index": "0-basierter Index des zu speichernden Anhangs, in der Reihenfolge der Anhangsliste von email_read. Hat Vorrang vor filename. Lassen Sie beide weg, wenn die Nachricht genau einen Anhang hat.",
+        "filename": "Name des zu speichernden Anhangs, exakte Übereinstimmung ohne Beachtung der Groß- und Kleinschreibung. Wird ignoriert, wenn attachment_index angegeben ist.",
+        "whole_message": "true speichert die vollständige Nachricht als .eml-Datei statt eines Anhangs.",
+        "destination": "google_drive oder onedrive. Optional, wenn nur eines davon verbunden ist.",
+        "folder": "Optionaler Ordnerpfad im Drive, zum Beispiel Rechnungen/2026. Fehlende Ordner werden angelegt. Weggelassen: die oberste Ebene des Drives.",
+        "save_as": "Optionaler Dateiname zum Speichern. Weggelassen: der Name des Anhangs, oder der Betreff bei einer .eml."
+      }
+    },
     "email_organize": {
       "title": "E-Mails organisieren",
       "desc": "Nachrichten, die Sie per message_id benennen, verschieben, kopieren, markieren oder archivieren. Setzen Sie action: 'move'/'move_batch' (in einen destination_folder_id verschieben), 'copy'/'copy_batch' (in einen destination_folder_id duplizieren, das Original bleibt an seinem Platz; verfügbar überall, wo inbox_list capabilities.copy als true meldet: jedes IMAP-Postfach, auch eine per IMAP verbundene Gmail-Adresse, und Outlook), 'flag' (gelesen/ungelesen/markiert per flag_action auf message_ids setzen) oder 'archive' (eine Nachricht aus dem Posteingang verschieben). Holen Sie die IDs zuerst mit email_read. Jede Aktion betrifft nur die übergebenen IDs und lässt sich mit einem weiteren Aufruf rückgängig machen: ein Verschieben durch Zurückverschieben, ein Archivieren durch Verschieben in den Posteingang, eine Markierung durch die gegenteilige Markierung, und eine Kopie lässt das Original, wo es war. Bei Gmail fügt move das Ziel-Label hinzu und entfernt INBOX; andere Labels bleiben erhalten, das Verschieben aus Papierkorb oder Spam entfernt auch TRASH/SPAM und stellt die Nachricht damit wirklich wieder her, und der Gmail-API-Konnektor (Anbieter 'gmail') hat kein natives Kopieren. Ein per IMAP verbundenes Gmail-Postfach kopiert wie jedes andere IMAP-Postfach. Um alles zu verschieben, was eine Suche trifft, statt einer Liste von IDs, nutzen Sie email_search_and_move: Das ist ein eigenes Tool, weil dort ein einziger falscher Filter ein ganzes Postfach umräumt. Jede Aktion braucht manage:folders. Das Löschen von Nachrichten liegt im eigenen Tool email_delete.",

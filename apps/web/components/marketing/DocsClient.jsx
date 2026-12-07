@@ -277,6 +277,48 @@ const TOOLS = [
     },
   },
   {
+    // MCPE-33: the file is copied server side into the caller's own Google
+    // Drive or OneDrive (connected under Settings); only a link comes back.
+    name: 'email_save_to_cloud',
+    scopes: ['manage:folders'],
+    params: [
+      { name: 'inbox_id',         type: 'string (uuid)', required: false },
+      { name: 'inbox',            type: 'string',        required: false },
+      { name: 'message_id',       type: 'string',        required: true },
+      { name: 'attachment_index', type: 'integer',       required: false },
+      { name: 'filename',         type: 'string',        required: false },
+      { name: 'whole_message',    type: 'boolean',       required: false },
+      { name: 'destination',      type: 'enum',          required: false },
+      { name: 'folder',           type: 'string',        required: false },
+      { name: 'save_as',          type: 'string',        required: false },
+    ],
+    example: {
+      request: `{
+  "jsonrpc": "2.0", "id": 4, "method": "tools/call",
+  "params": {
+    "name": "email_save_to_cloud",
+    "arguments": {
+      "message_id": "18f3a1b2c3d4e5f6",
+      "attachment_index": 0,
+      "destination": "google_drive",
+      "folder": "Invoices/2026"
+    }
+  }
+}`,
+      response: `{
+  "saved": true,
+  "destination": "google_drive",
+  "file_id": "1AbCdEfGhIjKlMnOpQrStUvWxYz",
+  "web_url": "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/view",
+  "name": "invoice-1042.pdf",
+  "folder": "Invoices/2026",
+  "size_bytes": 152381,
+  "sha256": "9f2c...e41a",
+  "mime_type": "application/pdf"
+}`,
+    },
+  },
+  {
     // The 'search_and_move' action, and the fourteen search parameters only it
     // used, are deliberately absent here. They were lifted out 2026-09-09 and
     // re-advertised as `email_search_and_move` below, because annotations are

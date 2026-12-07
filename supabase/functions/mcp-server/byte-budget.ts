@@ -668,6 +668,9 @@ export function byteUseFor(dispatchName: string): ByteUse {
   switch (dispatchName) {
     case "email_attachment":
     case "email_extract":
+    // MCPE-33: reads one attachment (or the .eml) like a download, then
+    // uploads it; the JSON response carries no bytes.
+    case "email_save_to_cloud":
       return "download";
     case "email_original":
       return "original";

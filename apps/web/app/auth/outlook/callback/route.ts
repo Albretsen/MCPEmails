@@ -27,6 +27,8 @@ import {
   OUTLOOK_SCOPES,
 } from '@/lib/email-providers/outlook-oauth';
 import { connectedInAnotherAccount, CONNECTED_ELSEWHERE_PARAM } from '@/lib/accounts/other-accounts';
+import { isCloudStorageState } from '@/lib/cloud-storage/config';
+import { handleCloudStorageCallback } from '@/lib/cloud-storage/oauth';
 
 // ---------------------------------------------------------------------------
 // Route config
@@ -180,6 +182,12 @@ async function handleAdminConsent(request: NextRequest, searchParams: URLSearchP
  * returns there instead of to the dashboard. See lib/onboarding/outlook-return.ts.
  */
 export async function GET(request: NextRequest): Promise<NextResponse> {
+  // A OneDrive connect (MCPE-33) shares this redirect URI; its state carries
+  // the `cs.` prefix, which a mailbox state never has. Routed away before the
+  // onboarding-return handling, which is about mailboxes only.
+  if (isCloudStorageState(new URL(request.url).searchParams.get('state'))) {
+    return handleCloudStorageCallback(request, 'onedrive');
+  }
   const response = await handleCallback(request);
   const returnCookie = request.cookies.get(ONBOARDING_RETURN_COOKIE)?.value;
   if (!returnCookie) return response;
