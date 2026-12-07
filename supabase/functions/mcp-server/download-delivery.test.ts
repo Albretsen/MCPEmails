@@ -144,15 +144,15 @@ Deno.test("link: a file too large to inline carries no bytes, only the link", ()
 });
 
 Deno.test("host detection", () => {
-  assertEquals(downloadHostFor({ openAi: true, clientName: null, keyName: null }), "openai");
-  assertEquals(downloadHostFor({ openAi: false, clientName: "claude-ai", keyName: null }), "claude");
-  assertEquals(downloadHostFor({ openAi: false, clientName: "claude-code", keyName: null }), "claude");
-  assertEquals(downloadHostFor({ openAi: false, clientName: null, keyName: "OAuth: Claude (2)" }), "claude");
-  assertEquals(downloadHostFor({ openAi: false, clientName: "cursor", keyName: "dash" }), "other");
+  assertEquals(downloadHostFor({ clientHost: "openai", keyName: null }), "openai");
+  assertEquals(downloadHostFor({ clientHost: "claude", keyName: null }), "claude");
+  assertEquals(downloadHostFor({ clientHost: null, keyName: "OAuth: Claude (2)" }), "claude");
+  assertEquals(downloadHostFor({ clientHost: null, keyName: "OAuth: chatgpt.com" }), "openai");
+  assertEquals(downloadHostFor({ clientHost: null, keyName: "dash" }), "other");
 });
 
 Deno.test("blob hosts from env: default openai, explicit list, none", () => {
-  assertEquals([...blobHostsFromEnv(undefined)].sort(), ["claude", "openai"]);
+  assertEquals([...blobHostsFromEnv(undefined)].sort(), ["claude", "listed", "openai"]);
   assertEquals([...blobHostsFromEnv("openai")], ["openai"]);
   assertEquals([...blobHostsFromEnv("openai, claude")].sort(), ["claude", "openai"]);
   assertEquals([...blobHostsFromEnv("none")], []);

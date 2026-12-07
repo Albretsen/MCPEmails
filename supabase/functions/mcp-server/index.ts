@@ -78,6 +78,14 @@ import {
 import { DownloadTargetError, issueDownloadTarget, supabaseDownloadStore } from "./files-downloads.ts";
 import { type BulkMessage, deliverBulkAttachments } from "./bulk-attachment-delivery.ts";
 import {
+  fileClientEntries,
+  fileClientFor,
+  issueSessionId,
+  takesResourceLinks,
+  SESSION_HEADER,
+  sessionClientName,
+} from "./client-session.ts";
+import {
   attachmentDisposition,
   downloadLinkArgs,
   downloadLinkIdFromPath,
@@ -1992,6 +2000,12 @@ interface RequestContext {
   paymentIssue?: PaymentIssueMarkers;
   /** The raw MCP-Protocol-Version header (2026-07-28 declarations are read against it). */
   protocolHeader?: string | null;
+  /**
+   * The `clientInfo.name` this request's MCP session announced at `initialize`,
+   * read from its signed Mcp-Session-Id (client-session.ts). Null when the
+   * request carries no valid session for its own key: an unknown client.
+   */
+  sessionClientName?: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -2280,7 +2294,7 @@ const CORS_HEADERS: Record<string, string> = {
   // A browser-hosted client can read these only if they are exposed.
   "Access-Control-Expose-Headers":
     "RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After, " +
-    "X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Window, X-Plan",
+    "X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Window, X-Plan, Mcp-Session-Id",
 };
 
 // ---------------------------------------------------------------------------
@@ -17122,22 +17136,46 @@ async function fileDeliveryForCall(
   apiKey: ApiKeyRow,
   meta: unknown,
   protocolHeader: string | null | undefined,
+  sessionName: string | null | undefined,
 ): Promise<FileDelivery & { filesDownload: boolean }> {
-  const announced = metaClientName(meta);
-  const openAi = isOpenAiOAuthKeyName(apiKey.name) || isOpenAiClientName(announced);
-  const clientName = openAi || announced !== null ? announced : await latestInitializeClientName(apiKey);
-  const host = downloadHostFor({
-    openAi: openAi || isOpenAiClientName(clientName ?? null),
-    clientName,
-    keyName: apiKey.name,
-  });
+  // The client is this request's own: a 2026-07-28 request names itself in
+  // `_meta`; otherwise the session's `initialize` did (client-session.ts). The
+  // key's last `initialize` is NOT used any more: a script sharing a key with
+  // Claude Code would get Claude's shape. An unknown client keeps base64,
+  // except on an OAuth grant our token endpoint issued to ChatGPT or Claude.
+  const clientName = metaClientName(meta) ?? sessionName ?? null;
+  const entry = fileClientFor(clientName, fileClientEntries(Deno.env.get("MCP_FILE_CLIENTS")));
+  const host = downloadHostFor({ clientHost: entry?.host ?? null, keyName: apiKey.name });
   const capability = filesExtensionEnabled() ? declaredFilesCapability(meta, protocolHeader) : null;
+  const revision = typeof protocolHeader === "string" ? protocolHeader.trim() : "";
   return {
     host,
     blob: blobHostsFromEnv(Deno.env.get("MCP_DOWNLOAD_BLOB_HOSTS")).has(host),
     keepJsonData: Deno.env.get("MCP_DOWNLOAD_KEEP_JSON_DATA") === "1",
     filesDownload: capability?.download === true,
+    ...(host === "listed" && entry?.inlineMaxBytes ? { inlineMaxBytes: entry.inlineMaxBytes } : {}),
+    // A `resource_link` block only for clients known to take it harmlessly
+    // (client-session.ts#RESOURCE_LINK_CLIENTS), and only on 2025-06-18 or
+    // later, where the type exists. Every other client gets the link as JSON.
+    resourceLinks: takesResourceLinks(clientName) && /^\d{4}-\d{2}-\d{2}$/.test(revision) && revision >= "2025-06-18",
   };
+}
+
+/** The inline ceiling for a delivery: a listed client's own, else the host's, else none. */
+function inlineLimitFor(delivery: FileDelivery): number {
+  return delivery.inlineMaxBytes ?? inlineMaxBytesFor(delivery.host, Deno.env) ?? Number.POSITIVE_INFINITY;
+}
+
+/**
+ * Files at least this large also get the live download link when the client
+ * keeps base64 (MCPE-37): JSON fields, plus a `resource_link` where safe. MCP_RESOURCE_LINK_MIN_BYTES
+ * overrides it; 0 or a negative value turns the link off.
+ */
+function resourceLinkMinBytes(): number {
+  const raw = Deno.env.get("MCP_RESOURCE_LINK_MIN_BYTES");
+  if (raw === undefined || raw.trim() === "") return 1_000_000;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : Number.POSITIVE_INFINITY;
 }
 
 /**
@@ -17201,7 +17239,7 @@ async function bulkAttachmentBlocks(
   const delivery = activityInboxStore.getStore()?.fileDelivery;
   if (!delivery?.blob) return null;
   if (!messages.some((m) => m.attachments.some((a) => typeof a.data === "string"))) return null;
-  const inlineLimit = inlineMaxBytesFor(delivery.host, Deno.env) ?? Number.POSITIVE_INFINITY;
+  const inlineLimit = inlineLimitFor(delivery);
   const outcome = await deliverBulkAttachments(messages, {
     delivery,
     inboxId,
@@ -17240,7 +17278,7 @@ async function deliveredDownloadResult(
   // ChatGPT ends the conversation on a tool result much over 1 MB of file,
   // inline in any form (OPENAI_INLINE_MAX_BYTES); Claude has its own ceiling.
   // Above it the host gets a link instead. Other clients have none.
-  const inlineLimit = inlineMaxBytesFor(delivery.host, Deno.env) ?? Number.POSITIVE_INFINITY;
+  const inlineLimit = inlineLimitFor(delivery);
   const tooLargeInline = fileBytes.length > inlineLimit;
   let target = null;
   let link: DownloadLink | null = null;
@@ -17263,15 +17301,23 @@ async function deliveredDownloadResult(
   } else if (tooLargeInline && ref) {
     link = await mintDownloadLink(apiKey, ref, fileBytes, inlineLimit);
   }
+  // A client that keeps base64 (MCPE-37): a large file also gets the same
+  // live link, as added JSON fields (and a `resource_link` block for the
+  // clients known to take one). Its existing fields stay exactly as they were.
+  let resourceLink: DownloadLink | null = null;
+  if (!delivery.blob && !delivery.filesDownload && ref && fileBytes.length >= resourceLinkMinBytes()) {
+    resourceLink = await mintDownloadLink(apiKey, ref, fileBytes, inlineLimit);
+  }
   console.info("[mcp-server] download_delivery", {
     key_id: apiKey.id,
     host: delivery.host,
     blob: delivery.blob,
     files_download: target !== null,
     link: link !== null,
+    resource_link: resourceLink !== null,
     size_bytes: fileBytes.length,
   });
-  return deliverDownload(payload, meta, delivery, target, link);
+  return deliverDownload(payload, meta, delivery, target, link, resourceLink);
 }
 
 /**
@@ -38071,7 +38117,7 @@ async function handleToolsCall(
     (BULK_ATTACHMENT_DISPATCH_NAMES.has(dispatchName) &&
       (rawArgs as Record<string, unknown> | null)?.["include_attachments"] === true)
   ) {
-    logCtx.fileDelivery = await fileDeliveryForCall(apiKey, params?.["_meta"], ctx.protocolHeader);
+    logCtx.fileDelivery = await fileDeliveryForCall(apiKey, params?.["_meta"], ctx.protocolHeader, ctx.sessionClientName);
   }
   const idempotencyClaim = await claimOutboundIdempotency(dispatchName, rawArgs, apiKey);
 
@@ -43988,6 +44034,13 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
   // The key acts as its creator: inboxes that are someone else's private
   // mailbox, or every inbox once the creator left the workspace, drop out of
   // `inbox_ids`, which every resolver below honours. Fails closed.
+  // Which client this MCP session is (client-session.ts). Only a valid id
+  // minted for this same key counts; anything else is an unknown client.
+  const sessionHeaderValue = req.headers.get(SESSION_HEADER);
+  ctx.sessionClientName = sessionHeaderValue
+    ? await sessionClientName(sessionHeaderValue, apiKey.id, supabaseServiceKey)
+    : null;
+
   if (!INTROSPECTION_ONLY && rpcRequest.method === "tools/call") {
     const answer = credentialScopePending === null ? null : await credentialScopePending;
     const scope = scopeForKey(answer, apiKey.id);
@@ -43997,6 +44050,23 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
   const response = normalizeResponseContentMeta(
     await routeMethod(rpcRequest, apiKey, ctx),
   );
+
+  // A successful `initialize` opens a session named after its own clientInfo
+  // (client-session.ts). Every later request of that session carries the id.
+  let issuedSessionId: string | null = null;
+  if (rpcRequest.method === "initialize" && "result" in (response as unknown as Record<string, unknown>)) {
+    const info = (rpcRequest.params as Record<string, unknown> | undefined)?.["clientInfo"] as
+      | { name?: unknown }
+      | undefined;
+    issuedSessionId = await issueSessionId(
+      { keyId: apiKey.id, clientName: typeof info?.name === "string" ? info.name : null },
+      supabaseServiceKey,
+    );
+  }
+  const withSession = (r: Response): Response => {
+    if (issuedSessionId) r.headers.set(SESSION_HEADER, issuedSessionId);
+    return r;
+  };
 
   // ── Revision 2026-07-28 (files extension on only) ─────────────────────────
   // A tools/call result names its type, and a missing client capability
@@ -44138,16 +44208,16 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
         to_build: REVIEW_CARD_BUILD_ID,
         on_method: rpcRequest.method,
       });
-      return withRateLimitHeaders(
+      return withSession(withRateLimitHeaders(
         sseResponse([TOOLS_LIST_CHANGED_NOTIFICATION], response, CORS_HEADERS),
         response,
         successRateLimitHeaders,
-      );
+      ));
     }
     // A concurrent call on this same key delivered it. Sending a second
     // notification would make the client re-read a listing it is already
     // re-reading.
-    return withRateLimitHeaders(jsonResponse(response), response, successRateLimitHeaders);
+    return withSession(withRateLimitHeaders(jsonResponse(response), response, successRateLimitHeaders));
   }
 
   if (metered && notifyDecision.record !== null) {
@@ -44164,7 +44234,7 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
     ).then(undefined, () => {});
   }
 
-  return withRateLimitHeaders(jsonResponse(response), response, successRateLimitHeaders);
+  return withSession(withRateLimitHeaders(jsonResponse(response), response, successRateLimitHeaders));
 }
 
 // ---------------------------------------------------------------------------
