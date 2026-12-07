@@ -2877,6 +2877,20 @@ CREATE TABLE IF NOT EXISTS public.attachment_uploads (
 );
 CREATE INDEX IF NOT EXISTS attachment_uploads_expires_idx ON public.attachment_uploads (expires_at);
 
+-- Durable attach-route counts (20261206170000_attachment_usage_events).
+-- mcp-server writes the ChatGPT `files` rows; the hosted triggers that count
+-- upload slots are left out, since self-host has no upload storage.
+CREATE TABLE IF NOT EXISTS public.attachment_usage_events (
+  id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  occurred_at  timestamptz NOT NULL DEFAULT now(),
+  workspace_id uuid,
+  source       text NOT NULL,
+  event        text NOT NULL,
+  tool         text,
+  size_bytes   bigint,
+  reason       text
+);
+
 -- ============================================================
 -- Download links for files too large to inline (20261207120000_download_links).
 -- A reference to a file in the mailbox, fetched live when the link is opened.
