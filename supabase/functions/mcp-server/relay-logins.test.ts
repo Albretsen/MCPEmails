@@ -3,7 +3,7 @@
 // address only (2026-11-09).
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { parseRelayLogins, relayLoginListed, resetRelayStateForTests } from "./smtp-relay.ts";
+import { directOnlyLogin, parseRelayLogins, relayLoginListed, resetRelayStateForTests } from "./smtp-relay.ts";
 
 async function withEnv<T>(env: Record<string, string | undefined>, body: () => T | Promise<T>): Promise<T> {
   const previous = Object.fromEntries(Object.keys(env).map((key) => [key, Deno.env.get(key)]));
@@ -52,4 +52,40 @@ Deno.test("relayLoginListed: nothing is listed when the secret is unset or no re
   await withEnv({ SMTP_RELAY_URL: undefined, MAIL_RELAY_LOGINS: "listed@example.de" }, () => {
     assert(!relayLoginListed("listed@example.de"), "no relay, nothing to route through");
   });
+});
+
+// MAIL_DIRECT_ONLY_LOGINS: the opposite list. A login there is never relayed
+// and never retried through the relay or the legacy TLS bridge (2026-12-07).
+
+Deno.test("directOnlyLogin: only a listed login, with or without a relay configured", async () => {
+  await withEnv(
+    { SMTP_RELAY_URL: "http://user:pass@203.0.113.7:3128", MAIL_DIRECT_ONLY_LOGINS: "direct@example.no other@x.test" },
+    () => {
+      assert(directOnlyLogin(" Direct@Example.NO "));
+      assert(directOnlyLogin("other@x.test"));
+      assert(!directOnlyLogin("someone@example.no"));
+      assert(!directOnlyLogin(null));
+    },
+  );
+  await withEnv({ SMTP_RELAY_URL: undefined, MAIL_DIRECT_ONLY_LOGINS: "direct@example.no" }, () => {
+    assert(directOnlyLogin("direct@example.no"));
+  });
+  await withEnv({ MAIL_DIRECT_ONLY_LOGINS: undefined }, () => {
+    assert(!directOnlyLogin("direct@example.no"));
+  });
+});
+
+Deno.test("directOnlyLogin wiring: every relay route and retry in imap-client and smtp-client checks it", async () => {
+  const imap = await Deno.readTextFile(new URL("./imap-client.ts", import.meta.url));
+  assert(imap.includes("if (directOnlyLogin(cfg.email) || !shouldRetryImapThroughRelay(cfg.host, err)) throw err;"));
+  assert(imap.includes("!directOnlyLogin(cfg.email) && legacyTlsHost(cfg.host)"));
+  assert(imap.includes("const hostRelay = mode === \"fallback\" || directOnly ? null : imapRelayFor(cfg.host);"));
+  assert(imap.includes("mode === \"auto\" && !directOnly && !hostRelay && relayLoginListed(cfg.email)"));
+  const smtp = await Deno.readTextFile(new URL("./smtp-client.ts", import.meta.url));
+  assert(smtp.includes("!viaLegacyTls && !directOnly && attempt > 1 && shouldRetrySmtpThroughRelay"));
+  assert(smtp.includes("SmtpAuthError && !directOnly && shouldRetrySmtpThroughRelay"));
+  assert(smtp.includes("attempt > 1 && !directOnlyLogin(cfg.email) && legacyTlsHost(cfg.host)"));
+  assert(smtp.includes("mode === \"auto\" && directOnlyLogin(storedCfg.email) ? storedCfg : relayOnlyTransport(storedCfg)"));
+  const open = smtp.slice(smtp.indexOf("async function openGuardedSmtpConn("));
+  assert(open.indexOf("directOnlyLogin(cfg.email)") < open.indexOf("relayLoginListed(cfg.email)"), "direct-only is decided before any relay");
 });

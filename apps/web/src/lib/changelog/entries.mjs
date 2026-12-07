@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-07',
+    kind: 'fixed',
+    title: 'Other deleted messages stay put on servers without single-message delete',
+    body:
+      "On mail servers that can only clear a whole folder at once, moving, archiving or editing a draft now stops with a clear message when other messages in that folder are already marked for deletion. Before, those messages could be removed for good along with yours.",
+  },
+  {
+    date: '2026-12-07',
     kind: 'improved',
     title: 'Download links for large attachments in more apps',
     body:
