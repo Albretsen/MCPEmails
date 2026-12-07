@@ -239,7 +239,9 @@ export async function runModern(config, reporter, { db } = {}) {
       );
       assertEqual(res.status, 200, `HTTP status (${res.text.slice(0, 300)})`);
       assert(res.contentType.includes('text/event-stream'), `content type ${res.contentType}`);
-      assertEqual(res.headers.get('x-accel-buffering'), 'no', 'X-Accel-Buffering');
+      // X-Accel-Buffering is not asserted here: the Supabase gateway removes it,
+      // even on a direct call (checked on staging 2026-12-07). The server sets
+      // it, which web-ingress.test.ts covers.
       noSession(res);
       assertEqual(res.events.length, 2, 'number of SSE messages');
       const [ack, done] = res.events;
