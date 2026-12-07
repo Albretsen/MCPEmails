@@ -837,8 +837,8 @@ import {
   EXTRACT_MAX_BYTES,
   FORWARD_MAX_BYTES,
   formatMb,
+  IMAP_MAX_LITERAL_BYTES,
   ORIGINAL_MAX_BYTES,
-  GMAIL_FILES_MAX_BYTES,
   providerSendLimitMessage,
   SEND_MAX_BYTES,
   UPLOAD_MAX_BYTES,
@@ -6829,7 +6829,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
     title: "Send Email",
     description:
       "Compose and send a new email from a connected inbox. Supports plain-text " +
-      `and HTML bodies, CC/BCC recipients, file attachments (max ${formatMb(SEND_MAX_BYTES)} total, about ${formatMb(GMAIL_FILES_MAX_BYTES)} on Gmail, which counts the encoding; ` +
+      `and HTML bodies, CC/BCC recipients, file attachments (max ${formatMb(SEND_MAX_BYTES)} total; ` +
       "attachments says which form suits which file), and a custom Reply-To address. Recipient addresses are validated " +
       "against RFC 5322 before the message is sent. Irreversible.",
     requiredScope: "send:email",
@@ -17747,6 +17747,21 @@ async function executeReadAttachment(
   // Shared mapping of provider read errors → structured tool errors. Used for
   // both the metadata read and the targeted content read below.
   const mapReadError = (err: unknown) => {
+    if (err instanceof ImapMessageTooLargeError) {
+      return toolError(
+        JSON.stringify({
+          error: "message_too_large",
+          message_id: messageId,
+          max_message_bytes: IMAP_MAX_LITERAL_BYTES,
+          max_attachment_bytes: forExtract?.maxBytes ?? SINGLE_ATTACHMENT_MAX_BYTES,
+          message:
+            `This message is over ${formatMb(IMAP_MAX_LITERAL_BYTES)}, more than can be opened to take a file ` +
+            `out of it (single files up to ${formatMb(forExtract?.maxBytes ?? SINGLE_ATTACHMENT_MAX_BYTES)}). ` +
+            "Retrying will not help; open it in the mail app instead.",
+        }),
+        "attachment_too_large",
+      );
+    }
     const message = err instanceof Error ? err.message : String(err);
     if (message === "message_not_found") {
       return toolError(
