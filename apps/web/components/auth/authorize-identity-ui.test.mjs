@@ -182,6 +182,17 @@ for (const host of [
     });
 }
 
+test('LEGIT: Google\'s newer hex-id redirect path keeps its name and is Verified, no warnings', async (t) => {
+  const { container } = await render(t, propsFor({
+    clientId: 'dyn_0123456789abcdef01234567',
+    clientName: 'Google',
+    redirectUri: 'https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-557a97d817c3bb7ec9d8d287',
+  }));
+  assert.equal(container.querySelector('h1').textContent, 'Authorize Google?');
+  assert.equal(q(container, 'az-destination-badge').textContent, 'Verified');
+  assert.equal(q(container, 'az-impersonation'), null);
+});
+
 test('LEGIT: Grok on grok.com keeps its name and is Verified, no warnings', async (t) => {
   const { container } = await render(t, propsFor({
     clientId: 'dyn_0123456789abcdef01234567',
