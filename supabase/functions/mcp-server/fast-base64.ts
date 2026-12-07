@@ -108,6 +108,17 @@ const ENCODE_CHUNK_BYTES = 3 * 256 * 1024;
 
 type NativeEncodeOpts = (this: Uint8Array, o: { alphabet: "base64url"; omitPadding: true }) => string;
 
+/**
+ * The bytes of a base64url string (Gmail's attachment `data` and message
+ * `raw`), decoded natively by node:buffer. The regex `-`/`_` swaps and the
+ * atob byte loop this replaces held three more full-size copies, which is
+ * what killed 20 MB Gmail downloads for memory on staging (2026-12-07).
+ */
+export function decodeBase64Url(text: string): Uint8Array {
+  const buf = Buffer.from(text, "base64url");
+  return new Uint8Array(buf.buffer, buf.byteOffset, buf.length);
+}
+
 /** Unpadded base64url (Gmail's `raw`), one pass. */
 export function encodeBase64Url(bytes: Uint8Array): string {
   if (typeof nativeToBase64 === "function") {
