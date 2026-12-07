@@ -180,11 +180,13 @@ export function openAiInlineMaxBytes(raw: string | undefined): number {
 }
 
 /**
- * Claude's inline ceiling. Until measured otherwise it is ChatGPT's, and the
- * files guide caps any file-carrying result "under 1,000,000 bytes".
- * MCP_CLAUDE_INLINE_MAX_BYTES overrides it.
+ * Claude's inline ceiling. Measured in claude.ai on staging (2026-12-07, owner
+ * test with this ceiling at 5,000,000): 1,998,839-byte and 4,500,840-byte PDFs
+ * both arrived as blob files with matching sha256 and no conversation-length
+ * stop, where ChatGPT stops at 2 MB. 5,000,000 keeps the largest size proven to
+ * work; above it Claude gets a link. MCP_CLAUDE_INLINE_MAX_BYTES overrides it.
  */
-export const CLAUDE_INLINE_MAX_BYTES = 1_000_000;
+export const CLAUDE_INLINE_MAX_BYTES = 5_000_000;
 
 /** The inline ceiling for a host, or null when the host has none (legacy clients). */
 export function inlineMaxBytesFor(
