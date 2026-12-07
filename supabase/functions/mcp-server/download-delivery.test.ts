@@ -23,11 +23,12 @@ import {
 } from "./files-downloads.ts";
 import {
   attachmentDisposition,
-  type DownloadLinkClaims,
+  downloadLinkArgs,
+  downloadLinkIdFromPath,
+  type DownloadLinkRow,
   downloadLinkUrl,
   fileHashPrefix,
-  signDownloadLink,
-  verifyDownloadLink,
+  newDownloadLinkId,
 } from "./download-links.ts";
 import {
   declaredFilesCapability,
@@ -244,36 +245,35 @@ Deno.test("OpenAI blob URI ends in the folded name; Claude keeps the given URI",
   assertEquals((c.content[0]["resource"] as Record<string, unknown>)["uri"], p.uri);
 });
 
-const SECRET = "service-role-key-for-tests-0123456789";
-const CLAIMS: DownloadLinkClaims = { k: "key1", w: "ws1", i: "inbox1", m: "INBOX:12", a: 0, h: "00".repeat(16), e: 2_000_000_000 };
-
-Deno.test("download link: signs, verifies, and carries the claims", async () => {
-  const token = await signDownloadLink(CLAIMS, SECRET);
-  assert(/^v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token), "URL-safe");
-  const v = await verifyDownloadLink(token, SECRET, 1_900_000_000);
-  assert(v.ok);
-  if (v.ok) assertEquals(v.claims, CLAIMS);
-  const eml = await verifyDownloadLink(await signDownloadLink({ ...CLAIMS, a: null }, SECRET), SECRET, 1_900_000_000);
-  assert(eml.ok && eml.claims.a === null);
-  const cid = await verifyDownloadLink(await signDownloadLink({ ...CLAIMS, a: null, c: "img1@x" }, SECRET), SECRET, 1_900_000_000);
-  assert(cid.ok && cid.claims.c === "img1@x");
-  assertEquals(
-    downloadLinkUrl("https://x.supabase.co/functions/v1/mcp-server/", token),
-    `https://x.supabase.co/functions/v1/mcp-server/download-link?t=${token}`,
-  );
+Deno.test("download link: a short random id, and the route parses only a well-formed one", () => {
+  const ids = new Set(Array.from({ length: 200 }, () => newDownloadLinkId()));
+  assertEquals(ids.size, 200, "random");
+  for (const id of ids) assert(/^[A-Za-z0-9_-]{22}$/.test(id), id);
+  const id = [...ids][0];
+  const url = downloadLinkUrl("https://x.supabase.co/functions/v1/mcp-server/", id);
+  assertEquals(url, `https://x.supabase.co/functions/v1/mcp-server/download-link/${id}`);
+  assert(url.length < 100, "short enough for a model to copy");
+  assertEquals(downloadLinkIdFromPath(`/mcp-server/download-link/${id}`), id);
+  assertEquals(downloadLinkIdFromPath(`/functions/v1/mcp-server/download-link/${id}/`), id);
+  assertEquals(downloadLinkIdFromPath("/mcp-server/download-link"), null);
+  assertEquals(downloadLinkIdFromPath("/mcp-server/download-link/short"), null);
+  assertEquals(downloadLinkIdFromPath(`/mcp-server/download-link/${id}x`), null);
+  assertEquals(downloadLinkIdFromPath("/mcp-server"), undefined);
+  assertEquals(downloadLinkIdFromPath("/mcp-server/web"), undefined);
+  assertEquals(downloadLinkIdFromPath("/mcp-server/download-linked"), undefined);
 });
 
-Deno.test("download link: refuses expiry, a tampered body, another secret, junk", async () => {
-  const token = await signDownloadLink(CLAIMS, SECRET);
-  assertEquals(await verifyDownloadLink(token, SECRET, 2_000_000_000), { ok: false, reason: "expired" });
-  const [v, body, sig] = token.split(".");
-  const forged = btoa(JSON.stringify({ ...CLAIMS, i: "someone-elses-inbox" })).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  assertEquals(await verifyDownloadLink(`${v}.${forged}.${sig}`, SECRET, 1), { ok: false, reason: "bad_signature" });
-  assertEquals(await verifyDownloadLink(`${v}.${body}.${sig}`, SECRET + "x", 1), { ok: false, reason: "bad_signature" });
-  for (const junk of [null, "", "v1", "v2.a.b", "v1.a.b.c", "v1.!!.??"]) {
-    assertEquals((await verifyDownloadLink(junk, SECRET, 1)).ok, false, String(junk));
-  }
-  assertEquals((await verifyDownloadLink(token, "", 1)).ok, false, "no secret, no link");
+Deno.test("download link: a row names the executor call that fetches the file", () => {
+  const row: DownloadLinkRow = {
+    id: "x".repeat(22), workspace_id: "w", api_key_id: "k", inbox_id: "i", message_id: "INBOX:12",
+    attachment_index: 2, content_id: null, sha_prefix: "0".repeat(32), expires_at: "2026-12-07T10:00:00Z",
+  };
+  assertEquals(downloadLinkArgs(row), { dispatchName: "email_attachment", args: { inbox_id: "i", message_id: "INBOX:12", attachment_index: 2 } });
+  assertEquals(downloadLinkArgs({ ...row, attachment_index: null }), { dispatchName: "email_original", args: { inbox_id: "i", message_id: "INBOX:12" } });
+  assertEquals(
+    downloadLinkArgs({ ...row, attachment_index: null, content_id: "img1@x" }),
+    { dispatchName: "email_attachment", args: { inbox_id: "i", message_id: "INBOX:12", content_id: "img1@x" } },
+  );
 });
 
 Deno.test("download link: hash prefix and Content-Disposition", async () => {
