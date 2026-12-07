@@ -62,8 +62,8 @@ SELECT is(
 );
 SELECT is(
   (SELECT file_size_limit::bigint FROM storage.buckets WHERE id = 'attachment-uploads'),
-  10485760::bigint,
-  'the bucket holds at most 10 MB per object'
+  15728640::bigint,
+  'the bucket holds at most 15 MB per object (UPLOAD_MAX_BYTES in file-limits.ts)'
 );
 SELECT ok(
   NOT has_function_privilege('authenticated', 'public.purge_attachment_upload_rows()', 'EXECUTE'),

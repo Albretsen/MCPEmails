@@ -121,6 +121,48 @@ export class SmtpSenderRefusedError extends SmtpNotSentError {
  * 2026-11-12 this was a bare Error, so the agent read "delivery status
  * unknown" and resent the same draft three times in 26 seconds.
  */
+/**
+ * The mail server's own message size limit, not ours (MCPE-34): either the
+ * EHLO `SIZE` it advertised is below this message, or it answered 552 / 5.3.4
+ * after the data. Not retryable, and the message says so in numbers, because
+ * "provider error" left the user guessing whether MCPEmails was the limit.
+ */
+export class SmtpMessageTooLargeError extends SmtpNotSentError {
+  constructor(readonly messageBytes: number, readonly limitBytes: number | null) {
+    super(
+      limitBytes
+        ? `The mail server accepts messages up to ${mb(limitBytes)} MB (its SIZE limit); this message is ` +
+          `${mb(messageBytes)} MB once encoded for sending, so it was not sent. Attachments grow by about a ` +
+          `third when encoded: send fewer or smaller files, or share a link instead.`
+        : `The mail server refused this ${mb(messageBytes)} MB message as too large (552 5.3.4), so it was not ` +
+          "sent. Attachments grow by about a third when encoded: send fewer or smaller files, or share a link instead.",
+      false,
+    );
+    this.name = "SmtpMessageTooLargeError";
+  }
+}
+
+function mb(bytes: number): string {
+  return (bytes / (1024 * 1024)).toFixed(1).replace(/\.0$/, "");
+}
+
+/** The EHLO `SIZE` limit in bytes, or null when the server did not state one (or stated 0). */
+export function advertisedSizeLimit(lines: readonly string[]): number | null {
+  for (const line of lines) {
+    const m = /^SIZE(?:\s+(\d+))?\s*$/i.exec(line.trim());
+    if (m && m[1]) {
+      const n = Number(m[1]);
+      return Number.isFinite(n) && n > 0 ? n : null;
+    }
+  }
+  return null;
+}
+
+/** 552 (or 5.3.4) after DATA: the message itself is too big for this server. */
+function isSizeRefusal(reply: { code: number; text: string }): boolean {
+  return reply.code === 552 && !/mailbox|quota|storage|full/i.test(reply.text) || /\b5\.3\.4\b/.test(reply.text);
+}
+
 export class SmtpContentRefusedError extends SmtpNotSentError {
   constructor(message: string) {
     super(message, false);
@@ -441,6 +483,10 @@ async function submitOnce(
     // RFC 6152: declare an 8-bit body when the server can take one. A relayed
     // original with `Content-Transfer-Encoding: 8bit` parts is exactly that;
     // everything our own builder writes is base64 and stays 7-bit.
+    const sizeLimit = advertisedSizeLimit(capabilities.lines);
+    if (sizeLimit !== null && msg.rawMessage.length > sizeLimit) {
+      throw new SmtpMessageTooLargeError(msg.rawMessage.length, sizeLimit);
+    }
     const eightBit = messageHasEightBit(msg.rawMessage) && advertises8BitMime(capabilities.lines);
     const mailFromLine = `MAIL FROM:<${msg.from}>${eightBit ? " BODY=8BITMIME" : ""}`;
     const mailFrom = await session.commandRaw(mailFromLine);
@@ -472,6 +518,7 @@ async function submitOnce(
       if (isContentRefusal(accepted)) {
         throw new SmtpContentRefusedError(`SMTP: expected 250, got ${accepted.code} ${accepted.text}`);
       }
+      if (isSizeRefusal(accepted)) throw new SmtpMessageTooLargeError(msg.rawMessage.length, sizeLimit);
       throw new Error(`SMTP: expected 250, got ${accepted.code} ${accepted.text}`);
     }
 
