@@ -197,7 +197,8 @@ export async function runBridge(config, reporter, { bridgePath, expectModern }) 
       });
       assert(init.result?.protocolVersion, JSON.stringify(init.error));
       live.notify('notifications/initialized');
-      assert((await live.request('tools/list')).result?.tools?.length, 'no tools');
+      const tools = await live.request('tools/list');
+      assert(tools.result?.tools?.length, `no tools: ${String(JSON.stringify(tools.error ?? tools.result ?? tools)).slice(0, 300)}`);
       const call = await live.request('tools/call', { name: 'inbox_list', arguments: {} });
       assert(call.result && !call.result.isError, JSON.stringify(call.error ?? call.result).slice(0, 200));
       assertEqual((await live.request('ping')).result, {}, 'ping');
