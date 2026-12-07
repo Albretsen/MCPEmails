@@ -54,6 +54,7 @@ const post = {
     'Gemini reading email from Gmail, Outlook, Yahoo, iCloud and IMAP mailboxes through a custom app',
   authorId: 'asgeir',
   publishedAt: '2026-12-07T09:00:00.000Z',
+  updatedAt: '2026-12-07T09:00:00.000Z',
   tags: ['Gemini', 'Gmail', 'Outlook', 'MCP'],
   featured: false,
   content: `**Yes, Gemini can read your email.** Gmail works out of the box: the Gemini app reaches it through the Google Workspace connected app, Gmail has Gemini in its side panel, and Gemini's task agent can draft, reply and forward. All of that is Gmail on the Google account you are signed in with. Outlook, Yahoo, iCloud, a company mailbox on an IMAP host, or several mailboxes in one chat need an MCP server such as MCPEmails, added to the Gemini app as a custom app.
