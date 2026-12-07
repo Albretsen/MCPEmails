@@ -33,6 +33,46 @@
     "title": "Cómo se conecta OpenClaw: OAuth, sin clave de API",
     "body": "El cliente MCP integrado de OpenClaw ejecuta el flujo OAuth estándar de MCP para un servidor HTTP guardado con <code>auth: \"oauth\"</code>. Se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID que crear, y se autoriza con <b>código de autorización más PKCE</b> usando S256. El token solo lleva los permisos que apruebas en nuestra pantalla de consentimiento, dura una hora y se renueva solo. OpenClaw lo guarda en el Gateway, y aparece en Dashboard, API Keys como <code>OAuth: OpenClaw MCP</code>, que es donde revocas la conexión."
   },
+  "comparison": {
+    "colLabel": "Comparación",
+    "title": "¿OAuth o una contraseña IMAP local?",
+    "sub": "La mayoría de las skills de correo para agentes siempre activos inician sesión directamente en IMAP y SMTP, con la contraseña de tu buzón o una contraseña de aplicación guardada en la máquina donde corre el agente. Funciona, pero deja una llave de todo tu buzón en un sitio donde cada skill instalada se ejecuta con el mismo acceso.",
+    "colA": "Skill IMAP con contraseña guardada",
+    "colB": "MCPEmails con OAuth",
+    "rows": [
+      {
+        "label": "Lo que se guarda en la máquina del agente",
+        "a": "La contraseña de tu buzón o una contraseña de aplicación, normalmente en un archivo de configuración o env",
+        "b": "Un token con permisos limitados que caduca a la hora y se renueva solo"
+      },
+      {
+        "label": "Qué permite",
+        "a": "Todo lo que permite la contraseña",
+        "b": "Solo los permisos que aprobaste: sin send:email no puede enviar"
+      },
+      {
+        "label": "Envío",
+        "a": "Directo a SMTP en cuanto el modelo lo decide",
+        "b": "Puede quedar retenido hasta que lo apruebes en el panel, por bandeja"
+      },
+      {
+        "label": "Cómo cortar el acceso",
+        "a": "Cambiar o revocar la contraseña del buzón",
+        "b": "Revocar el token en Dashboard, API Keys; la contraseña del buzón no cambia"
+      },
+      {
+        "label": "Buzones",
+        "a": "La cuenta configurada en la skill",
+        "b": "Todas las bandejas conectadas, Gmail, Microsoft 365 e IMAP, a través de un solo servidor"
+      },
+      {
+        "label": "Registro de envíos",
+        "a": "Lo que la skill registre en la máquina",
+        "b": "Envíos y aprobaciones registrados en tu panel"
+      }
+    ],
+    "note": "La contrapartida: MCPEmails es un servicio alojado, así que tu correo pasa por nuestros servidores para responder a cada solicitud. No se almacena allí, y el código es público si prefieres alojarlo tú mismo."
+  },
   "setup": [
     {
       "h": "Crea una cuenta gratis y conecta un buzón",

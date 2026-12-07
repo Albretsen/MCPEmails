@@ -1,0 +1,69 @@
+{
+  "_sources": [
+    "https://www.kakaocorp.com/page/detail/11674",
+    "https://www.kakaocorp.com/page/detail/11817?lang=ENG",
+    "https://www.kakaocorp.com/page/detail/12012?lang=ENG",
+    "https://playmcp.kakao.com/"
+  ],
+  "meta": {
+    "title": "MCPEmails dans Kakao PlayMCP : e-mail pour ChatGPT et Claude",
+    "description": "Ajoutez les outils e-mail de MCPEmails à votre PlayMCP et utilisez-les depuis ChatGPT, Claude ou OpenClaw. Naver, Daum, Gmail et toute boîte IMAP."
+  },
+  "hero": {
+    "eyebrow": "PlayMCP + e-mail",
+    "titleLine1": "Ajoutez votre boîte à votre boîte à outils PlayMCP",
+    "titleLine2": "et utilisez-la dans ChatGPT ou Claude",
+    "lead": "Kakao PlayMCP regroupe des serveurs MCP dans une boîte à outils à laquelle vous vous connectez avec Kakao, puis que vous utilisez depuis ChatGPT, Claude ou OpenClaw. Ajoutez-y MCPEmails et votre assistant peut lire, rechercher, rédiger et envoyer des e-mails depuis Naver, Daum, Gmail ou n'importe quelle boîte IMAP.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "Naver et Daum via IMAP",
+    "meta2": "E-mails récupérés en direct, jamais stockés",
+    "answer": "Connectez-vous sur playmcp.kakao.com avec Kakao, trouvez MCPEmails et ajoutez-le à votre boîte à outils, puis connectez-vous à MCPEmails quand on vous le demande. Connectez la boîte à outils PlayMCP à ChatGPT ou Claude comme l'explique PlayMCP, et demandez à votre assistant de lister vos boîtes."
+  },
+  "method": {
+    "title": "Comment PlayMCP se connecte",
+    "body": "PlayMCP s'intercale entre votre assistant IA et les serveurs MCP de votre boîte à outils. Votre assistant se connecte à PlayMCP avec votre compte Kakao, et PlayMCP appelle MCPEmails en votre nom avec la connexion que vous avez approuvée sur notre écran de consentement. Vous pouvez aussi vous passer de PlayMCP et connecter MCPEmails directement à ChatGPT ou Claude."
+  },
+  "setup": [
+    {
+      "h": "Créez un compte gratuit et connectez une boîte",
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+    },
+    {
+      "h": "Activez IMAP pour Naver ou Daum",
+      "p": "Naver Mail et Daum Mail se connectent via IMAP. Activez d'abord IMAP dans les paramètres de messagerie de votre compte Naver ou Daum. Naver exige aussi un mot de passe d'application pour IMAP, créé après l'activation de la validation en deux étapes. Connectez ensuite la boîte dans MCPEmails."
+    },
+    {
+      "h": "Ajoutez MCPEmails à votre boîte à outils",
+      "p": "Connectez-vous sur <code>playmcp.kakao.com</code> avec votre compte Kakao, recherchez MCPEmails et ajoutez-le à votre boîte à outils. Approuvez les autorisations que vous lui accordez sur l'écran de consentement de MCPEmails."
+    },
+    {
+      "h": "Utilisez la boîte à outils depuis votre assistant",
+      "p": "Connectez votre boîte à outils PlayMCP à ChatGPT, Claude ou OpenClaw comme l'explique PlayMCP, puis demandez à votre assistant de lister vos boîtes."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "La connexion directe fonctionne aussi",
+      "p": "Si vous n'utilisez qu'un seul assistant, vous pouvez y connecter MCPEmails directement : voir les guides ChatGPT et Claude. PlayMCP est utile quand vous voulez une seule boîte à outils pour plusieurs assistants."
+    }
+  ],
+  "limits": [
+    "Les requêtes sont limitées à 100 par minute, 1 000 par heure et 10 000 par jour et par clé.",
+    "Le serveur fonctionne uniquement en requête-réponse. Il n'y a ni webhooks ni événements déclenchés par le serveur, donc un nouveau message ne réveille jamais votre agent de lui-même. Pour réagir au courrier entrant, interrogez la boîte à intervalles réguliers.",
+    "Le courrier est récupéré en direct chez votre fournisseur à chaque appel et n'est jamais stocké. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, donc un jeton révoqué ou un mot de passe de boîte modifié coupe l'accès immédiatement."
+  ],
+  "faq": [
+    {
+      "q": "MCPEmails fonctionne-t-il avec Naver Mail et Daum Mail ?",
+      "a": "Oui, via IMAP. Activez IMAP dans les paramètres de messagerie de Naver ou Daum, puis connectez la boîte dans MCPEmails. Naver exige la validation en deux étapes et un mot de passe d'application pour chaque connexion IMAP : utilisez ce mot de passe, pas celui de votre compte. Les guides Naver et Daum détaillent chaque étape."
+    },
+    {
+      "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",
+      "a": "Non. Chaque message est récupéré en direct chez votre fournisseur pour la requête qui l'a demandé, puis transmis directement à votre agent. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, pour que les appels suivants puissent s'authentifier. Supprimer la boîte dans le tableau de bord, ou révoquer l'accès chez votre fournisseur, coupe la connexion aussitôt."
+    }
+  ],
+  "ctaBand": {
+    "title": "Placez votre boîte dans votre boîte à outils PlayMCP",
+    "sub": "Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

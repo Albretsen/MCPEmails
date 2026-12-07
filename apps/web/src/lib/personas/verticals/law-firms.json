@@ -1,0 +1,137 @@
+{
+  "_rules": "Every claim here must be backed by code or an existing page: approval hold (dashboard, every plan), read-only keys (/docs/read-only-access), key limited to chosen mailboxes, live fetch with the stored exceptions listed on /security section 2, database in Stockholm with edge functions in US East (/privacy), self-host (/self-hosting). No compliance, certification, privilege or ethics-rule claims. Prompts use example.com style names only.",
+  "meta": {
+    "title": "AI Email for Law Firms: Claude and ChatGPT in Your Firm Inbox",
+    "description": "Let Claude, ChatGPT or another AI assistant read, search and draft in the firm's own mailboxes, with every outgoing message held for a lawyer's approval. Any IMAP host, Gmail or Microsoft 365."
+  },
+  "hero": {
+    "eyebrow": "For lawyers and legal teams",
+    "titleLine1": "Your AI assistant in the firm inbox,",
+    "titleLine2": "with a lawyer pressing send",
+    "lead": "Most lawyers already use an AI assistant. The gap is that it cannot see the mail where the matter actually lives. MCPEmails connects the mailboxes you already have to Claude, ChatGPT or any MCP client, so it can find the thread, summarise the correspondence and draft the reply. You decide which mailboxes it reaches, whether it may send at all, and every message can wait for your approval before it leaves.",
+    "ctaPrimary": "Connect a mailbox free",
+    "ctaSecondary": "See what it does"
+  },
+  "pains": {
+    "eyebrow": "The job",
+    "title": "Correspondence is the record, and it is buried",
+    "sub": "A matter lives in email: instructions, drafts, opposing counsel, the court, the client's late reply. Finding the one message that matters is slow, and copying threads into a chat window is how things leak.",
+    "items": [
+      {
+        "tag": "Find",
+        "h": "Ask for the thread, not the keyword",
+        "p": "Ask your assistant to <b>find everything from opposing counsel on the lease dispute since March</b>. It searches the connected mailbox live and reads the results, so you get the messages, not a list of hits to open one by one."
+      },
+      {
+        "tag": "Summarise",
+        "h": "Catch up on a matter in one question",
+        "p": "Before a call, ask for <b>a timeline of the correspondence with the client on one matter</b>. The assistant reads the actual messages and attachments it can open, and quotes the dates and senders it relied on so you can check them."
+      },
+      {
+        "tag": "Draft",
+        "h": "Drafts land in your own Drafts folder",
+        "p": "A reply the assistant writes is saved as a <b>draft in your mailbox</b>, where you edit and send it from your normal mail app, or released from MCPEmails once you approve it. Nothing goes out because a model decided it should."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "A working day",
+    "title": "Prompts lawyers and assistants type",
+    "sub": "You talk to the AI client you already use. It works inside the real mailbox.",
+    "prompts": [
+      "Find every email from opposing counsel on the Northwind lease matter since 1 March and give me a dated timeline.",
+      "Which client emails from this week still have no reply from us? List them by matter.",
+      "Draft a reply to the client confirming the hearing date and the documents we still need. Save it as a draft, do not send.",
+      "Search the mailbox for the signed engagement letter from contoso.example and tell me which message it came in.",
+      "Move everything about the closed Fabrikam matter into its matter folder.",
+      "Summarise the last ten messages with the court clerk and flag anything with a deadline."
+    ]
+  },
+  "safety": {
+    "eyebrow": "Control",
+    "title": "Limits enforced on our server, not suggested to the model",
+    "sub": "Letting software into a lawyer's mailbox only works if the boundaries hold even when the model gets something wrong.",
+    "items": [
+      {
+        "icon": "shield",
+        "h": "Approval hold on every send",
+        "p": "Turn it on per mailbox and every send, reply, forward, draft send and scheduled send from an AI client waits in your dashboard until a person approves or rejects it. Included on every plan, Free too."
+      },
+      {
+        "icon": "lock",
+        "h": "Read-only access when that is all you want",
+        "p": "Give the assistant a key or sign-in without the send permission and it can search, read and draft, but it cannot send at all. Keys can also be limited to the mailboxes you pick, so a key for one mailbox cannot reach another."
+      },
+      {
+        "icon": "ghost",
+        "h": "Mail is read live, not copied into a database",
+        "p": "Messages are fetched from your provider for the request that asked for them and handed to your AI client. We keep the encrypted credential, plus the few features that need content to work: scheduled and held sends, follow-ups and the automation run log. The security page lists each one and how long it is kept."
+      },
+      {
+        "icon": "check",
+        "h": "A record of what the assistant did",
+        "p": "Sends, approvals and other actions are logged in your dashboard, so you can see which client and which key did what, and when."
+      }
+    ],
+    "link": "Read how security works"
+  },
+  "data": {
+    "eyebrow": "Where the mail goes",
+    "title": "The plain facts for your IT or risk review",
+    "items": [
+      "Account and configuration data is stored in the EU, in Stockholm, Sweden, for every customer.",
+      "The functions that connect to your mailbox run in the United States (US East). Mail passes through them to answer a request and is not stored there.",
+      "Mailbox passwords and OAuth tokens are encrypted with AES-256-GCM before they are written to the database.",
+      "The AI client you choose (Claude, ChatGPT or another) receives the messages your assistant asks to read, under that vendor's own terms. Check those terms, and your own professional rules, before you connect client mail.",
+      "MCPEmails does not hold a SOC 2 report or any legal-sector certification. If your firm needs the mail to stay on its own servers, the whole stack can be self-hosted."
+    ],
+    "links": [
+      { "label": "Privacy policy", "href": "/privacy" },
+      { "label": "Data processing agreement", "href": "/dpa" },
+      { "label": "Self-hosting", "href": "/self-hosting" }
+    ]
+  },
+  "providers": {
+    "eyebrow": "Any host",
+    "title": "Works with the mail the firm already has",
+    "sub": "Any mailbox that speaks IMAP and SMTP connects with its address and password, which covers most firm mail at web hosts and registrars. Microsoft 365 connects by signing in with Microsoft, where your IT admin may need to approve MCPEmails once for the firm. Gmail and Google Workspace connect with a Google app password.",
+    "ctas": [
+      { "label": "Connect Microsoft 365", "href": "/connect/office365" },
+      { "label": "Connect any IMAP mailbox", "href": "/connect/imap" },
+      { "label": "Connect Gmail or Google Workspace", "href": "/connect/gmail" }
+    ],
+    "matrix": "See how each provider connects"
+  },
+  "faq": {
+    "eyebrow": "Questions",
+    "title": "What lawyers ask before connecting",
+    "items": [
+      {
+        "q": "Can the assistant send email to a client without me?",
+        "a": "Only if you let it. Turn on the approval hold for the mailbox and every outgoing message waits in your dashboard until a person approves it. Or connect the assistant without the send permission, and it cannot send at all: it can only read, search and save drafts."
+      },
+      {
+        "q": "Is client email stored on your servers?",
+        "a": "The mail your assistant reads is fetched live and not kept. We store the encrypted credential for each mailbox, and content only for features that need it: a message scheduled or held for approval is kept encrypted until it is sent or decided, then cleared on the schedule the security page lists."
+      },
+      {
+        "q": "Does this make our AI use compliant with our bar's rules?",
+        "a": "No tool can promise that. MCPEmails gives you controls (approval before sending, read-only access, keys limited to chosen mailboxes, an action log) and tells you exactly where data goes. Whether connecting client mail to a given AI vendor fits your duties is a call for your firm."
+      },
+      {
+        "q": "Which AI assistants work with it?",
+        "a": "Claude, ChatGPT, Gemini, Le Chat, Cursor and other MCP clients. The mailbox connects once to MCPEmails and every client you connect sees the same tools."
+      },
+      {
+        "q": "Can several people in the firm use it?",
+        "a": "Yes. The Business plan adds members with roles, keeps each person's own mailboxes private, and lets an admin choose who can read or send from shared mailboxes such as a matters@ address."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Connect one mailbox and try it on a closed matter",
+    "sub": "One mailbox is free, no card required. Turn on the approval hold before you connect your AI client.",
+    "ctaPrimary": "Connect a mailbox free",
+    "ctaSecondary": "Read the docs"
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "_sources": [
+    "https://manus.im/docs/integrations/custom-mcp.md",
+    "https://manus.im/features/connectors",
+    "https://manus.im/docs/integrations/connectors",
+    "apps/web/src/lib/clients/content/en/n8n.json (key creation step)",
+    "apps/web/src/lib/clients/content/en/openclaw.json (shared limits and FAQ copy)"
+  ],
+  "meta": {
+    "title": "Connect Email to Manus: Any Inbox as a Custom MCP Server",
+    "description": "Give Manus any mailbox, not only Gmail or Outlook. Add MCPEmails as a custom MCP server with a scoped API key and let tasks read, search, draft and send mail."
+  },
+  "hero": {
+    "eyebrow": "Manus + email",
+    "titleLine1": "Connect any inbox to Manus",
+    "titleLine2": "as a custom MCP server",
+    "lead": "Manus has built-in connectors for Gmail and Outlook. MCPEmails adds every other mailbox, including IMAP and custom domains, so a Manus task can read, search, draft, send and file mail across all of them through one server.",
+    "meta0": "1 inbox free, forever",
+    "meta1": "Scoped API key, revocable in one click",
+    "meta2": "Email fetched live, never stored",
+    "answer": "In Manus, open Settings, Integrations, Custom MCP Servers and click Add Server. Name it MCPEmails, set the server URL to https://mcpemails.com/api/mcp, and authenticate with a Bearer token: a scoped API key from your MCPEmails dashboard."
+  },
+  "method": {
+    "title": "How Manus connects: a Bearer token holding a scoped key",
+    "body": "Manus authenticates custom MCP servers with credentials you paste in, such as an API key or Bearer token. Create a key in your MCPEmails dashboard and tick only the scopes your tasks need. Manus sends it on the <code>Authorization</code> header of every request. A Manus task often runs with nobody watching, so those scopes, and the approval hold on sends, are the boundary that matters."
+  },
+  "setup": [
+    {
+      "h": "Create a free account and connect a mailbox",
+      "p": "Sign up at mcpemails.com, no card needed, and connect your mailbox under Dashboard, Inboxes. One inbox is free, forever."
+    },
+    {
+      "h": "Create a scoped API key",
+      "p": "In Dashboard, API Keys, click Create key. Name it after the client and tick only the scopes it needs, for example <code>read:email</code> and <code>search:email</code> for a read-only assistant, plus <code>send:email</code> if it should send. The key looks like <code>mcpe_</code> followed by 64 hex characters and is shown once, so copy it before you close the dialog."
+    },
+    {
+      "h": "Add the server in Manus",
+      "p": "Open <b>Settings</b>, <b>Integrations</b>, <b>Custom MCP Servers</b> and click <b>Add Server</b>. Name it MCPEmails and paste <code>https://mcpemails.com/api/mcp</code> as the server URL."
+    },
+    {
+      "h": "Paste the key as a Bearer token",
+      "p": "For authentication choose a Bearer token and paste the key, starting with <code>mcpe_</code>. Manus checks the connection and loads the tool list. Then start a task and ask it to list your inboxes."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Turn on approval before a long task",
+      "p": "An autonomous task can send many messages before you look. Turn on human approval for the inbox in the dashboard, so every send waits for you, or create the key without <code>send:email</code>."
+    },
+    {
+      "h": "A key sees only the mailboxes you pick",
+      "p": "When you create the key you can limit it to some inboxes. A task given that key cannot reach the others."
+    }
+  ],
+  "limits": [
+    "Requests are rate limited to 100 per minute, 1,000 per hour and 10,000 per day per key.",
+    "The server is request and response only. There are no webhooks and no server-initiated events, so new mail never wakes your agent by itself. To react to arriving mail, poll on a schedule.",
+    "Mail is fetched live from your provider on every call and never stored. Only the encrypted OAuth token or app password is kept, so a revoked token or a changed mailbox password ends access immediately."
+  ],
+  "faq": [
+    {
+      "q": "How do I connect email to Manus?",
+      "a": "Create a scoped API key in your MCPEmails dashboard, then in Manus open Settings, Integrations, Custom MCP Servers, click Add Server, paste https://mcpemails.com/api/mcp and the key as a Bearer token."
+    },
+    {
+      "q": "Manus already has Gmail and Outlook. Why add this?",
+      "a": "Those connectors cover those two providers. MCPEmails connects IMAP mailboxes and custom domains at web hosts too, several at once, with an approval hold on sends and keys limited to chosen inboxes."
+    },
+    {
+      "q": "Which mailboxes can it reach?",
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Fastmail, Yahoo, Zoho and Yandex with an app-specific password; and any other mailbox that speaks IMAP and SMTP on the standard ports. The assistant calls inbox_list first to discover every connected mailbox and its id."
+    },
+    {
+      "q": "Is my email stored on your servers?",
+      "a": "No. Every message is fetched live from your provider for the request that asked for it and handed straight to your agent. Only the encrypted OAuth token or app password is kept, so future calls can authenticate. Deleting the inbox in the dashboard, or revoking access at your provider, ends the connection at once."
+    }
+  ],
+  "ctaBand": {
+    "title": "Give Manus every inbox you have",
+    "sub": "One server, one key. One inbox free forever, no card required."
+  }
+}

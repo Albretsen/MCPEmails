@@ -1,0 +1,82 @@
+{
+  "_sources": [
+    "https://manus.im/docs/integrations/custom-mcp.md",
+    "https://manus.im/features/connectors",
+    "https://manus.im/docs/integrations/connectors",
+    "apps/web/src/lib/clients/content/en/n8n.json (key creation step)",
+    "apps/web/src/lib/clients/content/en/openclaw.json (shared limits and FAQ copy)"
+  ],
+  "meta": {
+    "title": "Conecta cualquier buzón a Manus como servidor MCP",
+    "description": "Dale a Manus cualquier buzón, no solo Gmail u Outlook. Añade MCPEmails como servidor MCP con una clave de API limitada y deja que tus tareas usen tu correo."
+  },
+  "hero": {
+    "eyebrow": "Manus + correo",
+    "titleLine1": "Conecta cualquier bandeja a Manus",
+    "titleLine2": "como servidor MCP personalizado",
+    "lead": "Manus tiene conectores integrados para Gmail y Outlook. MCPEmails añade todos los demás buzones, incluidos IMAP y dominios propios, para que una tarea de Manus pueda leer, buscar, redactar, enviar y archivar correo en todos ellos a través de un solo servidor.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "Clave de API con permisos limitados, revocable con un clic",
+    "meta2": "Correo obtenido en vivo, nunca almacenado",
+    "answer": "En Manus, abre Settings, Integrations, Custom MCP Servers y haz clic en Add Server. Ponle el nombre MCPEmails, indica como URL del servidor https://mcpemails.com/api/mcp y autentica con un token Bearer: una clave de API con permisos limitados de tu panel de MCPEmails."
+  },
+  "method": {
+    "title": "Cómo se conecta Manus: un token Bearer con una clave limitada",
+    "body": "Manus autentica los servidores MCP personalizados con credenciales que pegas tú, como una clave de API o un token Bearer. Crea una clave en tu panel de MCPEmails y marca solo los permisos que necesitan tus tareas. Manus la envía en la cabecera <code>Authorization</code> de cada solicitud. Una tarea de Manus suele ejecutarse sin que nadie la vigile, así que esos permisos, y la retención de envíos para aprobación, son el límite que importa."
+  },
+  "setup": [
+    {
+      "h": "Crea una cuenta gratis y conecta un buzón",
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+    },
+    {
+      "h": "Crea una clave de API con permisos limitados",
+      "p": "En Dashboard, API Keys, haz clic en Create key. Ponle el nombre del cliente y marca solo los permisos que necesita, por ejemplo <code>read:email</code> y <code>search:email</code> para un asistente de solo lectura, más <code>send:email</code> si debe enviar. La clave tiene la forma <code>mcpe_</code> seguida de 64 caracteres hexadecimales y solo se muestra una vez, así que cópiala antes de cerrar el diálogo."
+    },
+    {
+      "h": "Añade el servidor en Manus",
+      "p": "Abre <b>Settings</b>, <b>Integrations</b>, <b>Custom MCP Servers</b> y haz clic en <b>Add Server</b>. Ponle el nombre MCPEmails y pega <code>https://mcpemails.com/api/mcp</code> como URL del servidor."
+    },
+    {
+      "h": "Pega la clave como token Bearer",
+      "p": "En autenticación elige un token Bearer y pega la clave, que empieza por <code>mcpe_</code>. Manus comprueba la conexión y carga la lista de herramientas. Después inicia una tarea y pídele que liste tus bandejas."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Activa la aprobación antes de una tarea larga",
+      "p": "Una tarea autónoma puede enviar muchos mensajes antes de que mires. Activa la aprobación humana para la bandeja en el panel, para que cada envío te espere, o crea la clave sin <code>send:email</code>."
+    },
+    {
+      "h": "Una clave solo ve los buzones que elijas",
+      "p": "Al crear la clave puedes limitarla a algunas bandejas. Una tarea con esa clave no puede acceder a las demás."
+    }
+  ],
+  "limits": [
+    "Las solicitudes están limitadas a 100 por minuto, 1.000 por hora y 10.000 al día por clave.",
+    "El servidor funciona solo por petición y respuesta. No hay webhooks ni eventos iniciados por el servidor, así que el correo nuevo nunca despierta a tu agente por sí solo. Para reaccionar al correo entrante, consulta periódicamente según un horario.",
+    "El correo se obtiene en vivo de tu proveedor en cada llamada y nunca se almacena. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, así que un token revocado o un cambio de contraseña del buzón corta el acceso de inmediato."
+  ],
+  "faq": [
+    {
+      "q": "¿Cómo conecto el correo a Manus?",
+      "a": "Crea una clave de API con permisos limitados en tu panel de MCPEmails y, en Manus, abre Settings, Integrations, Custom MCP Servers, haz clic en Add Server y pega https://mcpemails.com/api/mcp y la clave como token Bearer."
+    },
+    {
+      "q": "Manus ya tiene Gmail y Outlook. ¿Para qué añadir esto?",
+      "a": "Esos conectores cubren esos dos proveedores. MCPEmails también conecta buzones IMAP y dominios propios en proveedores de hosting, varios a la vez, con retención de envíos para aprobación y claves limitadas a las bandejas que elijas."
+    },
+    {
+      "q": "¿Qué buzones puede alcanzar?",
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail, Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El asistente llama primero a inbox_list para descubrir cada buzón conectado y su id."
+    },
+    {
+      "q": "¿Se guarda mi correo en los servidores de MCPEmails?",
+      "a": "No. Cada mensaje se obtiene en vivo de tu proveedor para la solicitud que lo pidió y se entrega directamente a tu agente. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, para que las llamadas futuras puedan autenticarse. Eliminar la bandeja en el panel, o revocar el acceso en tu proveedor, corta la conexión al instante."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a Manus todas tus bandejas",
+    "sub": "Un servidor, una clave. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "_sources": [
+    "https://learn.microsoft.com/microsoft-copilot-studio/mcp-add-existing-server-to-agent",
+    "https://learn.microsoft.com/en-us/microsoft-copilot-studio/agent-extend-action-mcp",
+    "https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-troubleshooting",
+    "https://learn.microsoft.com/microsoft-365/copilot/connectors/set-up-custom-Federated-connectors",
+    "https://learn.microsoft.com/microsoft-365/copilot/connectors/submit-Federated-connector",
+    "https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/build-mcp-plugins",
+    "apps/web/app/api/oauth/register/route.ts (public clients, token_endpoint_auth_method none)"
+  ],
+  "meta": {
+    "title": "Conecta el correo a Copilot Studio: guía MCP",
+    "description": "Añade MCPEmails a un agente de Copilot Studio como herramienta MCP y publícalo en Microsoft 365 Copilot. Cualquier bandeja IMAP, Gmail o Microsoft 365."
+  },
+  "hero": {
+    "eyebrow": "Microsoft Copilot Studio + correo",
+    "titleLine1": "Conecta tu bandeja a un agente de Copilot Studio",
+    "titleLine2": "como herramienta MCP",
+    "lead": "Para administradores y creadores que construyen agentes en Microsoft Copilot Studio. Añade MCPEmails una vez como servidor MCP y el agente podrá leer, buscar, redactar y enviar desde los buzones que conecte tu equipo, incluidos buzones IMAP y dominios propios fuera de Microsoft 365.",
+    "meta0": "Streamable HTTP, como exige Copilot Studio",
+    "meta1": "OAuth con registro dinámico, o una clave con permisos limitados",
+    "meta2": "Correo obtenido en vivo, nunca almacenado",
+    "answer": "En Copilot Studio, abre tu agente y ve a Tools, Add a tool, New tool, Model Context Protocol. Introduce el nombre del servidor MCPEmails, una descripción y la URL https://mcpemails.com/api/mcp, elige OAuth 2.0 con Dynamic discovery, crea la conexión e inicia sesión."
+  },
+  "method": {
+    "title": "Cómo se conecta Copilot Studio: OAuth con descubrimiento dinámico",
+    "body": "El asistente MCP de Copilot Studio ofrece <b>OAuth 2.0 Dynamic discovery</b>, que encuentra nuestro servidor de autorización a partir de la URL y se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID ni secreto que crear. Cada usuario que ejecuta el agente inicia sesión en MCPEmails y aprueba los permisos en nuestra pantalla de consentimiento. La otra opción es <b>API key</b>: una clave con permisos limitados del panel, enviada en la cabecera <code>Authorization</code>."
+  },
+  "setup": [
+    {
+      "h": "Crea el espacio de trabajo de MCPEmails",
+      "p": "Regístrate en mcpemails.com y conecta en Dashboard, Inboxes los buzones a los que debe llegar el agente. Para un equipo, el plan Business añade miembros con roles: cada persona conecta su propio buzón y un administrador decide quién puede usar los compartidos."
+    },
+    {
+      "h": "Añade la herramienta MCP",
+      "p": "En Copilot Studio, abre el agente y comprueba que la orquestación generativa está activada. Ve a <b>Tools</b>, <b>Add a tool</b>, <b>New tool</b>, <b>Model Context Protocol</b>. Introduce <b>Server name</b> MCPEmails, una <b>Server description</b> como Read, search, draft and send email, y <b>Server URL</b> <code>https://mcpemails.com/api/mcp</code>."
+    },
+    {
+      "h": "Elige OAuth 2.0, Dynamic discovery",
+      "p": "Configura la autenticación como <b>OAuth 2.0</b> y elige <b>Dynamic discovery</b>. Crea la herramienta y luego una conexión: se abre una ventana del navegador con la pantalla de consentimiento de MCPEmails, donde apruebas los permisos que tendrá el agente."
+    },
+    {
+      "h": "Prueba y publica",
+      "p": "En el panel de pruebas, pídele al agente que liste tus bandejas. Cuando funcione, publica el agente en los canales que uses, como Teams y Microsoft 365 Copilot."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Deja fuera las herramientas que no necesites",
+      "p": "Copilot Studio pasa todas las herramientas al orquestador. En los ajustes de la herramienta puedes desactivar herramientas concretas, por ejemplo todo lo que envía, elimina o ejecuta automatizaciones, para un agente que solo deba leer y redactar."
+    },
+    {
+      "h": "Los cambios en las herramientas tardan en aparecer",
+      "p": "Microsoft indica que los cambios en la lista de herramientas de un servidor pueden tardar entre 12 y 24 horas en aparecer después de volver a publicar el conector. Una herramienta nueva de MCPEmails no aparecerá en un agente de inmediato."
+    },
+    {
+      "h": "Los conectores de Microsoft 365 Copilot son otro camino",
+      "p": "Los conectores que un administrador crea en el centro de administración de Microsoft 365 registran OAuth con un client ID y un secreto fijos. MCPEmails registra clientes públicos sin secreto, así que crea el agente en Copilot Studio y publícalo en Microsoft 365 Copilot."
+    },
+    {
+      "h": "El correo del trabajo puede necesitar a un administrador de TI una vez",
+      "p": "Si el agente llega a buzones de Microsoft 365, conectarlos a MCPEmails usa el inicio de sesión de Microsoft, y un tenant que bloquea el consentimiento de usuarios necesita que un administrador apruebe MCPEmails una vez. La guía de consentimiento de administrador de Microsoft 365 explica cómo."
+    }
+  ],
+  "limits": [
+    "Las solicitudes están limitadas a 100 por minuto, 1.000 por hora y 10.000 al día por clave.",
+    "El servidor funciona solo por petición y respuesta. No hay webhooks ni eventos iniciados por el servidor, así que el correo nuevo nunca despierta a tu agente por sí solo. Para reaccionar al correo entrante, consulta periódicamente según un horario.",
+    "El correo se obtiene en vivo de tu proveedor en cada llamada y nunca se almacena. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, así que un token revocado o un cambio de contraseña del buzón corta el acceso de inmediato."
+  ],
+  "faq": [
+    {
+      "q": "¿Funciona MCPEmails con Microsoft Copilot Studio?",
+      "a": "Es un servidor MCP remoto sobre Streamable HTTP, que es el transporte que admite Copilot Studio, con OAuth que usa registro dinámico de clientes. Añádelo en Tools, Add a tool, New tool, Model Context Protocol."
+    },
+    {
+      "q": "¿Puedo usarlo en Microsoft 365 Copilot?",
+      "a": "Sí, a través de un agente: créalo en Copilot Studio con MCPEmails como herramienta y publícalo en Microsoft 365 Copilot. Los conectores del centro de administración para Microsoft 365 Copilot necesitan un cliente OAuth confidencial, que MCPEmails no emite."
+    },
+    {
+      "q": "¿Qué plan encaja con una empresa?",
+      "a": "Business. Añade miembros con roles, mantiene privados los buzones de cada persona, permite a un administrador decidir quién puede leer o enviar desde buzones compartidos y guarda un registro de actividad. Los miembros no cuestan extra."
+    },
+    {
+      "q": "¿Puede el agente enviar correo sin que una persona lo revise?",
+      "a": "Solo si tú lo permites. Activa la retención de envíos para un buzón y cada envío espera en el panel hasta que alguien lo apruebe, o desactiva las herramientas de envío en Copilot Studio."
+    },
+    {
+      "q": "¿Se guarda mi correo en los servidores de MCPEmails?",
+      "a": "No. Cada mensaje se obtiene en vivo de tu proveedor para la solicitud que lo pidió y se entrega directamente a tu agente. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, para que las llamadas futuras puedan autenticarse. Eliminar la bandeja en el panel, o revocar el acceso en tu proveedor, corta la conexión al instante."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a tu agente de Copilot Studio una bandeja real",
+    "sub": "Una herramienta MCP, cualquier proveedor de correo. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

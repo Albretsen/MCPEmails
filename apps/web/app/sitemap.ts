@@ -10,6 +10,7 @@ import {
   clientGuideLocales,
 } from '@/lib/connect/client-guides.mjs';
 import { clientHubLocales } from '@/lib/clients/content.mjs';
+import { VERTICALS, VERTICAL_LOCALES, VERTICAL_SLUGS, verticalPath } from '@/lib/personas/verticals.mjs';
 import { getAllPosts, getPostLocales } from '@/lib/blog/posts';
 import { blogPostLanguageAlternates } from '@/lib/blog/seo.mjs';
 import { PATH as COMPARE_PATH, PAGE_UPDATED as COMPARE_UPDATED } from '@/lib/compare/email-mcp-servers.mjs';
@@ -194,6 +195,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // The open provider dataset, English only. Its rows come from the same
     // probe as the /connect pages; move this date when the probe is re-run.
     { path: '/docs/providers/data', lastModified: '2026-10-20', priority: 0.7, locales: ['en'] },
+    ...VERTICAL_SLUGS.map((slug) => ({
+      path: verticalPath(slug),
+      lastModified: VERTICALS[slug].lastModified,
+      priority: 0.7,
+      locales: VERTICAL_LOCALES,
+    })),
     // The free IMAP/SMTP settings lookup. No zh content file (zh is frozen).
     { path: LOOKUP_PATH, lastModified: LOOKUP_MODIFIED, priority: 0.7, locales: LOOKUP_LOCALES },
     // One guide per assistant under the top provider pages

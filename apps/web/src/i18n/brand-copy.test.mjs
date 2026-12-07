@@ -42,7 +42,7 @@ const ALLOWED = [
   /\bnpx -y mcpemails\b/g, // npm package
   /\bAlbretsen\/MCPEmails\b/g, // GitHub repo
   /--transport http mcpemails\b/g, // CLI server name
-  /\b(?:codex|openclaw) mcp (?:add|login|logout|remove|get|show|status) mcpemails\b/g, // CLI server name (Codex, OpenClaw)
+  /\b(?:codex|openclaw|hermes) mcp (?:add|login|logout|remove|get|show|status|test) mcpemails\b/g, // CLI server name (Codex, OpenClaw, Hermes)
   /\\?"mcpemails\\?"\s*:/g, // server key in a JSON config sample
   /\/mcp auth mcpemails\b/g, // Gemini CLI sign-in command for the server named above
 ];

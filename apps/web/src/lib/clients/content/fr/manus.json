@@ -1,0 +1,82 @@
+{
+  "_sources": [
+    "https://manus.im/docs/integrations/custom-mcp.md",
+    "https://manus.im/features/connectors",
+    "https://manus.im/docs/integrations/connectors",
+    "apps/web/src/lib/clients/content/en/n8n.json (key creation step)",
+    "apps/web/src/lib/clients/content/en/openclaw.json (shared limits and FAQ copy)"
+  ],
+  "meta": {
+    "title": "Connecter n'importe quelle boîte à Manus via MCP",
+    "description": "Donnez à Manus n'importe quelle boîte, pas seulement Gmail ou Outlook. Ajoutez MCPEmails comme serveur MCP avec une clé API limitée pour vos tâches."
+  },
+  "hero": {
+    "eyebrow": "Manus + e-mail",
+    "titleLine1": "Connectez n'importe quelle boîte à Manus",
+    "titleLine2": "comme serveur MCP personnalisé",
+    "lead": "Manus dispose de connecteurs intégrés pour Gmail et Outlook. MCPEmails ajoute toutes les autres boîtes, y compris IMAP et les domaines personnalisés, pour qu'une tâche Manus puisse lire, rechercher, rédiger, envoyer et classer des e-mails dans toutes via un seul serveur.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "Clé API à portée limitée, révocable en un clic",
+    "meta2": "E-mails récupérés en direct, jamais stockés",
+    "answer": "Dans Manus, ouvrez Settings, Integrations, Custom MCP Servers et cliquez sur Add Server. Nommez-le MCPEmails, indiquez l'URL du serveur https://mcpemails.com/api/mcp et authentifiez-vous avec un jeton Bearer : une clé API à portée limitée issue de votre tableau de bord MCPEmails."
+  },
+  "method": {
+    "title": "Comment Manus se connecte : un jeton Bearer contenant une clé à portée limitée",
+    "body": "Manus authentifie les serveurs MCP personnalisés avec des identifiants que vous collez, comme une clé API ou un jeton Bearer. Créez une clé dans votre tableau de bord MCPEmails et cochez uniquement les autorisations dont vos tâches ont besoin. Manus l'envoie dans l'en-tête <code>Authorization</code> de chaque requête. Une tâche Manus tourne souvent sans que personne ne regarde : ces autorisations, et la validation qui retient les envois, sont donc la limite qui compte."
+  },
+  "setup": [
+    {
+      "h": "Créez un compte gratuit et connectez une boîte",
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+    },
+    {
+      "h": "Créez une clé API à portée limitée",
+      "p": "Dans Dashboard, API Keys, cliquez sur Create key. Donnez-lui le nom du client et cochez uniquement les autorisations nécessaires, par exemple <code>read:email</code> et <code>search:email</code> pour un assistant en lecture seule, plus <code>send:email</code> s'il doit envoyer. La clé se présente sous la forme <code>mcpe_</code> suivi de 64 caractères hexadécimaux et ne s'affiche qu'une fois : copiez-la avant de fermer la fenêtre."
+    },
+    {
+      "h": "Ajoutez le serveur dans Manus",
+      "p": "Ouvrez <b>Settings</b>, <b>Integrations</b>, <b>Custom MCP Servers</b> et cliquez sur <b>Add Server</b>. Nommez-le MCPEmails et collez <code>https://mcpemails.com/api/mcp</code> comme URL du serveur."
+    },
+    {
+      "h": "Collez la clé comme jeton Bearer",
+      "p": "Pour l'authentification, choisissez un jeton Bearer et collez la clé, qui commence par <code>mcpe_</code>. Manus vérifie la connexion et charge la liste des outils. Lancez ensuite une tâche et demandez-lui de lister vos boîtes."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Activez la validation avant une longue tâche",
+      "p": "Une tâche autonome peut envoyer de nombreux messages avant que vous ne regardiez. Activez la validation humaine pour la boîte dans le tableau de bord, pour que chaque envoi vous attende, ou créez la clé sans <code>send:email</code>."
+    },
+    {
+      "h": "Une clé ne voit que les boîtes que vous choisissez",
+      "p": "À la création de la clé, vous pouvez la limiter à certaines boîtes. Une tâche à laquelle vous donnez cette clé ne peut pas atteindre les autres."
+    }
+  ],
+  "limits": [
+    "Les requêtes sont limitées à 100 par minute, 1 000 par heure et 10 000 par jour et par clé.",
+    "Le serveur fonctionne uniquement en requête-réponse. Il n'y a ni webhooks ni événements déclenchés par le serveur, donc un nouveau message ne réveille jamais votre agent de lui-même. Pour réagir au courrier entrant, interrogez la boîte à intervalles réguliers.",
+    "Le courrier est récupéré en direct chez votre fournisseur à chaque appel et n'est jamais stocké. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, donc un jeton révoqué ou un mot de passe de boîte modifié coupe l'accès immédiatement."
+  ],
+  "faq": [
+    {
+      "q": "Comment connecter l'e-mail à Manus ?",
+      "a": "Créez une clé API à portée limitée dans votre tableau de bord MCPEmails, puis dans Manus ouvrez Settings, Integrations, Custom MCP Servers, cliquez sur Add Server, collez https://mcpemails.com/api/mcp et la clé comme jeton Bearer."
+    },
+    {
+      "q": "Manus a déjà Gmail et Outlook. Pourquoi ajouter ceci ?",
+      "a": "Ces connecteurs couvrent ces deux fournisseurs. MCPEmails connecte aussi des boîtes IMAP et des domaines personnalisés chez des hébergeurs web, plusieurs à la fois, avec une validation qui retient les envois et des clés limitées aux boîtes de votre choix."
+    },
+    {
+      "q": "Quelles boîtes peut-il atteindre ?",
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail, Yahoo, Zoho et Yandex avec un mot de passe d'application ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. L'assistant appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
+    },
+    {
+      "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",
+      "a": "Non. Chaque message est récupéré en direct chez votre fournisseur pour la requête qui l'a demandé, puis transmis directement à votre agent. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, pour que les appels suivants puissent s'authentifier. Supprimer la boîte dans le tableau de bord, ou révoquer l'accès chez votre fournisseur, coupe la connexion aussitôt."
+    }
+  ],
+  "ctaBand": {
+    "title": "Donnez à Manus toutes vos boîtes",
+    "sub": "Un serveur, une clé. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

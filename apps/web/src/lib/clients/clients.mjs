@@ -352,6 +352,61 @@ export const ALL_CLIENTS = [
     locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
   },
   {
+    slug: 'hermes',
+    name: 'Hermes Agent',
+    shortName: 'Hermes',
+    surface: 'Hermes Agent by Nous Research',
+    category: 'assistant',
+    logo: null,
+    color: '#1F2937',
+    auth: 'oauth',
+    configFile: 'terminal',
+    config: (url) => `hermes mcp add mcpemails --url ${url} --auth oauth`,
+    guide: 'https://hermesagent.com/docs/user-guide/features/mcp',
+    locales: ['en', 'nb', 'es', 'fr'],
+  },
+  {
+    slug: 'manus',
+    name: 'Manus',
+    surface: 'Manus custom MCP servers',
+    category: 'assistant',
+    logo: null,
+    color: '#111111',
+    auth: 'apikey',
+    configFile: null,
+    config: null,
+    guide: 'https://manus.im/docs/integrations/custom-mcp',
+    locales: ['en', 'nb', 'es', 'fr'],
+  },
+  {
+    slug: 'copilot-studio',
+    name: 'Microsoft Copilot Studio',
+    shortName: 'Copilot Studio',
+    surface: 'Copilot Studio agents, published to Microsoft 365 Copilot and Teams',
+    category: 'assistant',
+    logo: null,
+    color: '#0F6CBD',
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    guide: 'https://learn.microsoft.com/microsoft-copilot-studio/mcp-add-existing-server-to-agent',
+    locales: ['en', 'nb', 'es', 'fr'],
+  },
+  {
+    slug: 'playmcp',
+    name: 'Kakao PlayMCP',
+    shortName: 'PlayMCP',
+    surface: 'the PlayMCP toolbox, used from ChatGPT, Claude or OpenClaw',
+    category: 'assistant',
+    logo: null,
+    color: '#FEE500',
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    guide: 'https://playmcp.kakao.com/',
+    locales: ['en', 'nb', 'es', 'fr', 'ko'],
+  },
+  {
     slug: 'curl',
     name: 'curl and the raw API',
     shortName: 'curl',
@@ -380,9 +435,12 @@ export const ALL_CLIENTS = [
  * slug here once its test passes; a failed test means the page is fixed or
  * deleted, never released as is.
  *
- * Nothing is held right now.
+ * Held since 2026-12-07, written from each vendor's docs and waiting on a
+ * live test: hermes, manus, copilot-studio (Copilot Studio's DCR may want a
+ * client secret we do not issue) and playmcp (needs our PlayMCP registration
+ * approved first).
  */
-export const HELD_CLIENTS = new Set([]);
+export const HELD_CLIENTS = new Set(['hermes', 'manus', 'copilot-studio', 'playmcp']);
 
 /** Every public client, in registry order. */
 export const CLIENTS = ALL_CLIENTS.filter((c) => !HELD_CLIENTS.has(c.slug));

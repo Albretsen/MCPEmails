@@ -1,0 +1,134 @@
+{
+  "_sources": [
+    "https://hermesagent.com/docs/reference/mcp-config-reference",
+    "https://hermesagent.com/docs/user-guide/features/mcp",
+    "https://hermesagent.com/docs/user-guide/features/skills?format=md",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/clients/content/en/openclaw.json (shared limits and FAQ copy)"
+  ],
+  "meta": {
+    "title": "Connect Email to Hermes Agent: Remote MCP Server Setup",
+    "description": "Give Hermes Agent a real inbox without a password file. Add one MCP server with OAuth, sign in once, and read, search, draft and send mail from any channel."
+  },
+  "hero": {
+    "eyebrow": "Hermes Agent + email",
+    "titleLine1": "Connect your inbox to Hermes Agent",
+    "titleLine2": "as a remote MCP server",
+    "lead": "Let your Hermes agent read, search, draft, send, reply and file mail across every inbox you have connected, through one MCP endpoint and one browser sign-in, instead of an IMAP password kept on the agent's machine.",
+    "meta0": "1 inbox free, forever",
+    "meta1": "OAuth, no password on disk",
+    "meta2": "Email fetched live, never stored",
+    "answer": "Run hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth, then hermes mcp login mcpemails and approve in the browser. Start a new session, or type /reload mcp in a running one, and ask Hermes to list your inboxes."
+  },
+  "method": {
+    "title": "How Hermes connects: OAuth, no API key",
+    "body": "Hermes Agent has a built-in MCP client. A server saved with <code>auth: oauth</code> runs the standard MCP OAuth flow: Hermes registers itself with <b>RFC 7591 dynamic client registration</b>, so there is no client ID to create, and authorizes with <b>authorization code plus PKCE</b>. The token carries only the scopes you approve on our consent screen, lasts an hour and refreshes itself. Hermes keeps it in <code>~/.hermes/mcp-tokens/</code>, and it is listed in Dashboard, API Keys, where you revoke it."
+  },
+  "comparison": {
+    "colLabel": "Compared",
+    "title": "OAuth or a local IMAP password?",
+    "sub": "Most email skills for always-on agents log in to IMAP and SMTP directly, with your mailbox password or an app password saved on the machine the agent runs on. That works, but it leaves a key to your whole mailbox where every installed skill runs with the same access.",
+    "colA": "IMAP skill with a saved password",
+    "colB": "MCPEmails over OAuth",
+    "rows": [
+      {
+        "label": "Kept on the agent's machine",
+        "a": "Your mailbox password or app password, usually in a config or env file",
+        "b": "A scoped token that expires after an hour and refreshes itself"
+      },
+      {
+        "label": "What it allows",
+        "a": "Everything the password allows",
+        "b": "Only the scopes you approved: without send:email it cannot send"
+      },
+      {
+        "label": "Sending",
+        "a": "Straight to SMTP as soon as the model decides",
+        "b": "Can be held for your approval in the dashboard, per inbox"
+      },
+      {
+        "label": "Cutting it off",
+        "a": "Change or revoke the mailbox password",
+        "b": "Revoke the token in Dashboard, API Keys; the mailbox password stays the same"
+      },
+      {
+        "label": "Mailboxes",
+        "a": "The account set up in the skill's config",
+        "b": "Every connected inbox, Gmail, Microsoft 365 and IMAP, through one server"
+      },
+      {
+        "label": "Record of sends",
+        "a": "Whatever the skill logs on the machine",
+        "b": "Sends and approvals logged in your dashboard"
+      }
+    ],
+    "note": "The trade-off: MCPEmails is a hosted service, so your mail passes through our servers to answer each request. It is not stored there, and the code is public if you would rather self-host."
+  },
+  "setup": [
+    {
+      "h": "Create a free account and connect a mailbox",
+      "p": "Sign up at mcpemails.com, no card needed, and connect your mailbox under Dashboard, Inboxes. One inbox is free, forever."
+    },
+    {
+      "h": "Add the server",
+      "p": "Run <code>hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth</code>. That writes an entry under <code>mcp_servers</code> in <code>~/.hermes/config.yaml</code> with the same <code>url</code> and <code>auth: oauth</code> keys, which you can also add by hand."
+    },
+    {
+      "h": "Sign in from a terminal",
+      "p": "Run <code>hermes mcp login mcpemails</code> from a fresh terminal, follow the browser window to the MCPEmails consent screen and approve the scopes you want Hermes to hold. On a server with no browser, use <code>hermes mcp login mcpemails --flow device</code>."
+    },
+    {
+      "h": "Load it and check",
+      "p": "Start a new session, or type <code>/reload mcp</code> in a running one. If the server shows as disabled, run <code>hermes mcp test mcpemails</code>. Then ask Hermes in any channel to list your inboxes."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Log in from a terminal, not mid-session",
+      "p": "Hermes reloads its config from inside a session with a short timeout, which a browser sign-in can outlast. Run <code>hermes mcp login mcpemails</code> in its own terminal, then reload."
+    },
+    {
+      "h": "Everyone who can message the agent can use the mailbox",
+      "p": "The sign-in belongs to the agent, so anyone who can message it on Telegram, Discord or another channel can ask it to read your mail. Keep it to channels only you use, leave <code>send:email</code> off the consent screen if it should only read, or turn on human approval for the inbox so every send waits for a person."
+    },
+    {
+      "h": "Narrow the tools if you want",
+      "p": "Under the server, <code>tools: include:</code> takes a list of tool names or globs such as <code>email_*</code>, and <code>exclude:</code> hides tools. That narrows what the model sees. What it may actually do is still set by the scopes you approved."
+    },
+    {
+      "h": "Prefer a key? Use a header",
+      "p": "For an unattended setup you can skip OAuth: create a scoped key in Dashboard, API Keys, put it in <code>~/.hermes/.env</code>, and set <code>headers:</code> with <code>Authorization: \"Bearer ${MCPEMAILS_API_KEY}\"</code> under the server, without <code>auth: oauth</code>."
+    }
+  ],
+  "limits": [
+    "Requests are rate limited to 100 per minute, 1,000 per hour and 10,000 per day per key.",
+    "The server is request and response only. There are no webhooks and no server-initiated events, so new mail never wakes your agent by itself. To react to arriving mail, poll on a schedule.",
+    "Mail is fetched live from your provider on every call and never stored. Only the encrypted OAuth token or app password is kept, so a revoked token or a changed mailbox password ends access immediately."
+  ],
+  "faq": [
+    {
+      "q": "How do I connect email to Hermes Agent?",
+      "a": "Run hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth, then hermes mcp login mcpemails and approve in the browser. Reload MCP in your session and Hermes has tools for reading, searching, drafting, sending, replying, forwarding, organizing and scheduling mail."
+    },
+    {
+      "q": "Why not an IMAP skill with my app password?",
+      "a": "An IMAP skill keeps your mailbox password on the machine the agent runs on, and any skill or prompt that can read that file can read the password. With MCPEmails the agent holds a scoped, revocable OAuth token instead, sends can be held for your approval, and you cut it off from the dashboard without changing your mailbox password."
+    },
+    {
+      "q": "Can Hermes send email without me seeing it?",
+      "a": "Only if you let it. Sending needs the send:email scope, so a token without it cannot send. An inbox owner can also require human approval in the dashboard, which holds every send, reply, forward, draft send and scheduled send until a person releases it."
+    },
+    {
+      "q": "Which mailboxes can it reach?",
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Fastmail, Yahoo, Zoho and Yandex with an app-specific password; and any other mailbox that speaks IMAP and SMTP on the standard ports. The assistant calls inbox_list first to discover every connected mailbox and its id."
+    },
+    {
+      "q": "Is my email stored on your servers?",
+      "a": "No. Every message is fetched live from your provider for the request that asked for it and handed straight to your agent. Only the encrypted OAuth token or app password is kept, so future calls can authenticate. Deleting the inbox in the dashboard, or revoking access at your provider, ends the connection at once."
+    }
+  ],
+  "ctaBand": {
+    "title": "Give your Hermes agent a real inbox",
+    "sub": "One server, one sign-in. One inbox free forever, no card required."
+  }
+}

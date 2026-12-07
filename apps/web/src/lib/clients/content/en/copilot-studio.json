@@ -1,0 +1,96 @@
+{
+  "_sources": [
+    "https://learn.microsoft.com/microsoft-copilot-studio/mcp-add-existing-server-to-agent",
+    "https://learn.microsoft.com/en-us/microsoft-copilot-studio/agent-extend-action-mcp",
+    "https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-troubleshooting",
+    "https://learn.microsoft.com/microsoft-365/copilot/connectors/set-up-custom-Federated-connectors",
+    "https://learn.microsoft.com/microsoft-365/copilot/connectors/submit-Federated-connector",
+    "https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/build-mcp-plugins",
+    "apps/web/app/api/oauth/register/route.ts (public clients, token_endpoint_auth_method none)"
+  ],
+  "meta": {
+    "title": "Connect Email to Copilot Studio: MCP Setup for Admins",
+    "description": "Add MCPEmails to a Copilot Studio agent as an MCP tool and publish it to Microsoft 365 Copilot. Any IMAP inbox, Gmail or Microsoft 365."
+  },
+  "hero": {
+    "eyebrow": "Microsoft Copilot Studio + email",
+    "titleLine1": "Connect your inbox to a Copilot Studio agent",
+    "titleLine2": "as an MCP tool",
+    "lead": "For admins and makers building agents in Microsoft Copilot Studio. Add MCPEmails once as an MCP server and the agent can read, search, draft and send from the mailboxes your team connects, including IMAP mailboxes and custom domains outside Microsoft 365.",
+    "meta0": "Streamable HTTP, as Copilot Studio requires",
+    "meta1": "OAuth with dynamic registration, or a scoped key",
+    "meta2": "Email fetched live, never stored",
+    "answer": "In Copilot Studio, open your agent, go to Tools, Add a tool, New tool, Model Context Protocol. Enter the server name MCPEmails, a description and the URL https://mcpemails.com/api/mcp, choose OAuth 2.0 with Dynamic discovery, then create the connection and sign in."
+  },
+  "method": {
+    "title": "How Copilot Studio connects: OAuth with dynamic discovery",
+    "body": "Copilot Studio's MCP wizard offers <b>OAuth 2.0 Dynamic discovery</b>, which finds our authorization server from the URL and registers itself with <b>RFC 7591 dynamic client registration</b>, so there is no client ID or secret to create. Each user who runs the agent signs in to MCPEmails and approves scopes on our consent screen. The other option is <b>API key</b>: a scoped key from the dashboard, sent on the <code>Authorization</code> header."
+  },
+  "setup": [
+    {
+      "h": "Create the MCPEmails workspace",
+      "p": "Sign up at mcpemails.com and connect the mailboxes the agent should reach under Dashboard, Inboxes. For a team, the Business plan adds members with roles, so each person connects their own mailbox and an admin decides who can use shared ones."
+    },
+    {
+      "h": "Add the MCP tool",
+      "p": "In Copilot Studio, open the agent and make sure generative orchestration is on. Go to <b>Tools</b>, <b>Add a tool</b>, <b>New tool</b>, <b>Model Context Protocol</b>. Enter <b>Server name</b> MCPEmails, a <b>Server description</b> such as Read, search, draft and send email, and <b>Server URL</b> <code>https://mcpemails.com/api/mcp</code>."
+    },
+    {
+      "h": "Choose OAuth 2.0, Dynamic discovery",
+      "p": "Set authentication to <b>OAuth 2.0</b> and pick <b>Dynamic discovery</b>. Create the tool, then create a connection: a browser window opens the MCPEmails consent screen, where you approve the scopes the agent should hold."
+    },
+    {
+      "h": "Test, then publish",
+      "p": "In the test pane, ask the agent to list your inboxes. When it works, publish the agent to the channels you use, such as Teams and Microsoft 365 Copilot."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Leave out tools you do not need",
+      "p": "Copilot Studio passes every tool to the orchestrator. In the tool's settings you can turn individual tools off, for example everything that sends, deletes or runs automations, for an agent that should only read and draft."
+    },
+    {
+      "h": "Tool changes show up late",
+      "p": "Microsoft notes that changes to a server's tool list can take 12 to 24 hours to appear after the connector is republished. A new MCPEmails tool will not show up in an agent at once."
+    },
+    {
+      "h": "Microsoft 365 Copilot connectors are a different path",
+      "p": "The connectors an admin creates in the Microsoft 365 admin center register OAuth with a fixed client ID and secret. MCPEmails registers public clients without a secret, so build the agent in Copilot Studio and publish it to Microsoft 365 Copilot instead."
+    },
+    {
+      "h": "Mail at work may need an IT admin once",
+      "p": "If the agent reaches Microsoft 365 mailboxes, connecting them to MCPEmails uses Sign in with Microsoft, and a tenant that blocks user consent needs an admin to approve MCPEmails once. The Microsoft 365 admin consent guide shows how."
+    }
+  ],
+  "limits": [
+    "Requests are rate limited to 100 per minute, 1,000 per hour and 10,000 per day per key.",
+    "The server is request and response only. There are no webhooks and no server-initiated events, so new mail never wakes your agent by itself. To react to arriving mail, poll on a schedule.",
+    "Mail is fetched live from your provider on every call and never stored. Only the encrypted OAuth token or app password is kept, so a revoked token or a changed mailbox password ends access immediately."
+  ],
+  "faq": [
+    {
+      "q": "Does MCPEmails work with Microsoft Copilot Studio?",
+      "a": "It is a remote MCP server over Streamable HTTP, which is the transport Copilot Studio supports, with OAuth that uses dynamic client registration. Add it under Tools, Add a tool, New tool, Model Context Protocol."
+    },
+    {
+      "q": "Can I use it in Microsoft 365 Copilot?",
+      "a": "Yes, through an agent: build it in Copilot Studio with MCPEmails as a tool, then publish the agent to Microsoft 365 Copilot. The admin-center connectors for Microsoft 365 Copilot need a confidential OAuth client, which MCPEmails does not issue."
+    },
+    {
+      "q": "Which plan fits a company?",
+      "a": "Business. It adds members with roles, keeps each person's own mailboxes private, lets an admin set who can read or send from shared mailboxes, and keeps an activity log. Members cost nothing extra."
+    },
+    {
+      "q": "Can the agent send email without a person checking?",
+      "a": "Only if you let it. Turn on the approval hold for a mailbox and every send waits in the dashboard until someone approves it, or turn off the sending tools in Copilot Studio."
+    },
+    {
+      "q": "Is my email stored on your servers?",
+      "a": "No. Every message is fetched live from your provider for the request that asked for it and handed straight to your agent. Only the encrypted OAuth token or app password is kept, so future calls can authenticate. Deleting the inbox in the dashboard, or revoking access at your provider, ends the connection at once."
+    }
+  ],
+  "ctaBand": {
+    "title": "Give your Copilot Studio agent a real inbox",
+    "sub": "One MCP tool, any mail host. One inbox free forever, no card required."
+  }
+}
