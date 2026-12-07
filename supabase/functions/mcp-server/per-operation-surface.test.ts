@@ -151,7 +151,7 @@ Deno.test("an OpenAI key is listed exactly one tool per operation", async () => 
       "email_attachment",
       "email_extract",
       "email_original",
-      "email_save_to_cloud",
+      // No email_save_to_cloud: not submitted to OpenAI yet (MCPE-33).
       "email_move",
       "email_move_batch",
       "email_copy",
@@ -303,14 +303,11 @@ Deno.test("the listing stays inside its size budget", () => {
   const closed = decideProFeatureAccess(CLOSED_PRO_GATE);
   const bytes = JSON.stringify(hideProFeaturesFromListing(PER_OPERATION_LISTING, closed).map(serializeToolForList))
     .length;
-  // 2026-12-06 (MCPE-33): +3 KB for email_save_to_cloud (about 1.3 KB) and the
-  // attachment tools landing beside it on staging. Measure tokens again before
-  // the next raise.
-  assert(bytes < 123_000, `the per-operation listing is ${bytes} bytes`);
+  assert(bytes < 120_000, `the per-operation listing is ${bytes} bytes`);
   // With the Pro tools visible (reminders, 2026-10-24). Measure tokens again
   // before pro_features_public is switched on.
   const launched = JSON.stringify(PER_OPERATION_LISTING.map(serializeToolForList)).length;
-  assert(launched < 129_000, `the launched per-operation listing is ${launched} bytes`);
+  assert(launched < 126_000, `the launched per-operation listing is ${launched} bytes`);
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -330,8 +327,6 @@ Deno.test("destructiveHint is false only on writes that purely add", () => {
     "draft_reply",
     // Pro: stores one tracking row; a repeat returns the same row.
     "reminder_follow_up",
-    // MCPE-33: a new file in the user's own drive, never an overwrite.
-    "email_save_to_cloud",
   ];
   const nonDestructiveWrites = listedMailTools()
     .filter((tool) => (tool.annotations as Record<string, unknown>).readOnlyHint === false)
@@ -740,6 +735,14 @@ Deno.test("the subscription tools the scan flagged are unlisted for OpenAI, and 
     const response = await call(chatGpt(["read:email"]), name, {});
     assert(response.error?.code !== -32601, `${name} became an unknown tool`);
   }
+});
+
+Deno.test("email_save_to_cloud is unlisted for OpenAI, and still callable (MCPE-33)", async () => {
+  const listed = PER_OPERATION_LISTING.map((tool) => tool.name);
+  assert(!listed.includes("email_save_to_cloud"), "email_save_to_cloud is listed to OpenAI clients");
+  assert(TOOL_REGISTRY.some((tool) => tool.name === "email_save_to_cloud"), "email_save_to_cloud left the registry");
+  const response = await call(chatGpt(["read:email"]), "email_save_to_cloud", { message_id: "x" });
+  assert(response.error?.code !== -32601, "email_save_to_cloud became an unknown tool");
 });
 
 Deno.test("the per-operation instructions keep the audit's two corrections", () => {

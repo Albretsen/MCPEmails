@@ -172,7 +172,7 @@
       "title": "Enregistrer dans Google Drive ou OneDrive",
       "desc": "Enregistre une pièce jointe, ou l'e-mail entier en fichier .eml, dans votre propre Google Drive ou OneDrive. MCPEmails copie le fichier sur ses serveurs, il ne passe donc jamais par le chat, et renvoie le lien, l'id, la taille et le SHA-256 du fichier enregistré. Connectez Drive ou OneDrive une fois dans Paramètres, sur le tableau de bord.",
       "params": {
-        "inbox_id": "UUID de la boîte à traiter. Facultatif : résolu automatiquement quand la clé n'a qu'une seule boîte ; sinon passez celui-ci ou inbox. Appelez inbox_list pour obtenir les ID de boîte disponibles.",
+        "inbox_id": "UUID de la boîte qui contient le message. Facultatif : résolu automatiquement quand la clé n'a qu'une seule boîte ; sinon passez celui-ci ou inbox. Appelez inbox_list pour obtenir les ID de boîte disponibles.",
         "inbox": "Adresse e-mail de la boîte à utiliser, comme alternative pratique à inbox_id. Facultatif ; ignoré si inbox_id est fourni.",
         "message_id": "ID de message du fournisseur, obtenu par un appel précédent à email_read (list, read ou search).",
         "attachment_index": "Index (à partir de 0) de la pièce jointe à enregistrer, dans l'ordre de la liste des pièces jointes d'email_read. Prioritaire sur filename. Omettez les deux quand le message a exactement une pièce jointe.",

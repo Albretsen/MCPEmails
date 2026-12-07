@@ -172,7 +172,7 @@
       "title": "Save to Google Drive or OneDrive",
       "desc": "Save one attachment, or the whole email as a .eml file, into your own Google Drive or OneDrive. MCPEmails copies the file on its servers, so the file never passes through the chat, and returns the saved file's link, id, size and SHA-256. Connect Drive or OneDrive once under Settings in the dashboard.",
       "params": {
-        "inbox_id": "UUID of the inbox to sweep. Optional: auto-resolved when the key has exactly one inbox; otherwise pass this or inbox. Call inbox_list to get available inbox IDs.",
+        "inbox_id": "UUID of the inbox that holds the message. Optional: auto-resolved when the key has exactly one inbox; otherwise pass this or inbox. Call inbox_list to get available inbox IDs.",
         "inbox": "Email address of the inbox to use, as a friendly alternative to inbox_id. Optional; ignored if inbox_id is given.",
         "message_id": "Provider message ID of the email, from a prior email_read list, read or search.",
         "attachment_index": "0-based index of the attachment to save, matching the order in email_read's attachments list. Takes precedence over filename. Omit both when the message has exactly one attachment.",

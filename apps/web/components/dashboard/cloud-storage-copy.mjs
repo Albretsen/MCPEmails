@@ -16,7 +16,7 @@ export const CLOUD_STORAGE_LOCALES = /** @type {const} */ (['en', 'nb', 'es', 'f
 export const CLOUD_STORAGE_COPY = {
   en: {
     title: 'Cloud storage',
-    sub: 'Let your AI app save attachments and emails to your own Google Drive or OneDrive. Files are copied by MCPEmails and never pass through the chat.',
+    sub: 'Let Claude, Cursor and other MCP apps save attachments and emails to your own Google Drive or OneDrive. Files are copied by MCPEmails and never pass through the chat.',
     connect: 'Connect',
     disconnect: 'Disconnect',
     reconnect: 'Reconnect',
@@ -36,7 +36,7 @@ export const CLOUD_STORAGE_COPY = {
   },
   nb: {
     title: 'Skylagring',
-    sub: 'La AI-appen lagre vedlegg og e-poster i din egen Google Drive eller OneDrive. MCPEmails kopierer filene, og de går aldri via chatten.',
+    sub: 'La Claude, Cursor og andre MCP-apper lagre vedlegg og e-poster i din egen Google Drive eller OneDrive. MCPEmails kopierer filene, og de går aldri via chatten.',
     connect: 'Koble til',
     disconnect: 'Koble fra',
     reconnect: 'Koble til på nytt',
@@ -56,7 +56,7 @@ export const CLOUD_STORAGE_COPY = {
   },
   es: {
     title: 'Almacenamiento en la nube',
-    sub: 'Deja que tu app de IA guarde adjuntos y correos en tu propio Google Drive o OneDrive. MCPEmails copia los archivos y nunca pasan por el chat.',
+    sub: 'Deja que Claude, Cursor y otras apps MCP guarden adjuntos y correos en tu propio Google Drive o OneDrive. MCPEmails copia los archivos y nunca pasan por el chat.',
     connect: 'Conectar',
     disconnect: 'Desconectar',
     reconnect: 'Reconectar',
@@ -76,7 +76,7 @@ export const CLOUD_STORAGE_COPY = {
   },
   fr: {
     title: 'Stockage en ligne',
-    sub: "Laissez votre app d'IA enregistrer pièces jointes et e-mails dans votre propre Google Drive ou OneDrive. MCPEmails copie les fichiers, qui ne passent jamais par le chat.",
+    sub: "Laissez Claude, Cursor et les autres apps MCP enregistrer pièces jointes et e-mails dans votre propre Google Drive ou OneDrive. MCPEmails copie les fichiers, qui ne passent jamais par le chat.",
     connect: 'Connecter',
     disconnect: 'Déconnecter',
     reconnect: 'Reconnecter',
@@ -96,7 +96,7 @@ export const CLOUD_STORAGE_COPY = {
   },
   de: {
     title: 'Cloud-Speicher',
-    sub: 'Lassen Sie Ihre KI-App Anhänge und E-Mails in Ihrem eigenen Google Drive oder OneDrive speichern. MCPEmails kopiert die Dateien, sie laufen nie durch den Chat.',
+    sub: 'Lassen Sie Claude, Cursor und andere MCP-Apps Anhänge und E-Mails in Ihrem eigenen Google Drive oder OneDrive speichern. MCPEmails kopiert die Dateien, sie laufen nie durch den Chat.',
     connect: 'Verbinden',
     disconnect: 'Trennen',
     reconnect: 'Neu verbinden',

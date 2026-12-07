@@ -1,6 +1,8 @@
 import { assert, assertEquals, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
   chooseConnection,
+  CLOUD_SAVE_SCOPE_HINT,
+  cloudMicrosoftTenant,
   type CloudConnectionRow,
   type CloudSaveDeps,
   DRIVE_CHUNK_BYTES,
@@ -307,4 +309,30 @@ Deno.test("the .eml name comes from the subject", () => {
   assertEquals(rawSubjectOf(raw), "Re: Invoice 42");
   assertEquals(emlFileName("Re: Invoice 42"), "Re_ Invoice 42.eml");
   assertEquals(emlFileName(null), "email.eml");
+});
+
+Deno.test("a Microsoft account with no OneDrive (no SPO license) gets a plain answer", async () => {
+  const fetchFn = (() =>
+    Promise.resolve(
+      new Response(JSON.stringify({ error: { code: "BadRequest", message: "Tenant does not have a SPO license." } }), { status: 400 }),
+    )) as typeof fetch;
+  const { d } = deps([conn("onedrive")], fetchFn, bytes(10));
+  const out = await runCloudSave(args(), d);
+  assertEquals(out.logErrorCode, "cloud_storage_unavailable");
+  assertStringIncludes(out.result.content[0].text, "Nothing was saved.");
+  assertStringIncludes(out.result.content[0].text, "includes no OneDrive");
+  assert(!out.result.content[0].text.includes("SPO"));
+});
+
+Deno.test("OneDrive's authority is common unless overridden, never the mailbox tenant", () => {
+  assertEquals(cloudMicrosoftTenant(undefined), "common");
+  assertEquals(cloudMicrosoftTenant(""), "common");
+  assertEquals(cloudMicrosoftTenant(" organizations "), "organizations");
+});
+
+Deno.test("the scope hint says what to do, in plain words", () => {
+  assertStringIncludes(CLOUD_SAVE_SCOPE_HINT, "manage:folders");
+  assertStringIncludes(CLOUD_SAVE_SCOPE_HINT, "Full access");
+  assertStringIncludes(CLOUD_SAVE_SCOPE_HINT, "Nothing was saved.");
+  assert(!/[—<>]/.test(CLOUD_SAVE_SCOPE_HINT));
 });
