@@ -16,8 +16,11 @@
 //    octet count, or a provider's Content-Length. Nothing is reserved before
 //    that, so a call that never touches a big payload never waits.
 //  - A short queue, not a refusal. A reservation that does not fit waits for
-//    running calls to finish. Only a wait longer than `waitTimeoutMs` fails,
-//    and that failure is an ordinary retryable tool error.
+//    running calls to finish. A wait longer than `waitTimeoutMs` fails ONLY
+//    for a call the old count guard would have refused too (a byte-heavy call
+//    that found two more of its key's byte-heavy calls running when it
+//    started); every other call is then admitted anyway, as the old code would
+//    have run it. So nothing is refused that the old code let through.
 //  - Small files have their own lane. A reservation at or under `smallBytes`
 //    is admitted against `smallLaneBytes` of headroom ON TOP of the main
 //    budget, so a run of large downloads can delay small ones only when the
@@ -100,6 +103,20 @@ const PEAK_MULTIPLIER: Record<ByteUse, number> = {
   send: 5,
 };
 
+/** The old count guard's limit: byte-heavy calls one key could run per isolate. */
+export const OLD_GUARD_MAX_HEAVY_PER_KEY = 2;
+
+/**
+ * The dispatches the old count guard counted (index.ts until MCPE-34). Kept so
+ * that a queue timeout refuses exactly what that guard refused, and no more.
+ */
+export const OLD_GUARD_HEAVY_DISPATCHES: ReadonlySet<string> = new Set([
+  "email_original",
+  "email_attachment",
+  "email_read_batch",
+  "email_forward",
+]);
+
 /** Payloads smaller than this are not reserved at all. */
 export const RESERVE_FLOOR_BYTES = 256 * 1024;
 
@@ -141,8 +158,22 @@ export class ByteTicket {
   waits = 0;
   /** A reservation timed out; the dispatcher reports the call as busy. */
   timedOut = false;
-  /** Refused up front: this worker's CPU budget could not take the transfer. */
-  cpuRefused = false;
+  /** A reservation timed out and was admitted anyway (the old guard would have let it run). */
+  forced = false;
+  /**
+   * The worker's CPU estimate said this transfer could finish it off, so it
+   * waited for the worker's other transfers to finish first (never refused).
+   */
+  cpuDeferred = false;
+  /** Milliseconds spent in that wait. */
+  cpuWaitedMs = 0;
+  /**
+   * How many of this key's byte-heavy calls were already running when this one
+   * started: the old count guard refused at two. Set by ByteBudget.open.
+   */
+  heavyAheadAtOpen = 0;
+  /** Counted among its key's running byte-heavy calls until its handler ends. */
+  heavyRunning = false;
   /** Largest byte count this ticket asked for. */
   peakRequested = 0;
   released = false;
@@ -175,6 +206,15 @@ export class ByteTicket {
   release(): void {
     this.budget.release(this);
   }
+
+  /**
+   * The handler has returned (the response may still be streaming out). The
+   * old count guard released its slot here, so this is where the call stops
+   * counting toward its key's running byte-heavy calls. Idempotent.
+   */
+  endHandler(): void {
+    this.budget.endHandler(this);
+  }
 }
 
 export class ByteBudget {
@@ -183,6 +223,8 @@ export class ByteBudget {
   private readonly byKey = new Map<string, number>();
   private readonly waiters: Waiter[] = [];
   private readonly holders = new Set<ByteTicket>();
+  /** Running byte-heavy calls per key, counted the way the old guard did. */
+  private readonly heavyByKey = new Map<string, number>();
   private seq = 0;
   private sampler: ReturnType<typeof setInterval> | null = null;
 
@@ -193,8 +235,38 @@ export class ByteBudget {
     private readonly memory: () => number | null = defaultMemoryProbe,
   ) {}
 
-  open(keyId: string, use: ByteUse): ByteTicket {
-    return new ByteTicket(this, keyId, use, this.now(), ++this.seq);
+  open(keyId: string, use: ByteUse, heavy = false): ByteTicket {
+    const ticket = new ByteTicket(this, keyId, use, this.now(), ++this.seq);
+    if (heavy) {
+      const running = this.heavyByKey.get(keyId) ?? 0;
+      ticket.heavyAheadAtOpen = running;
+      ticket.heavyRunning = true;
+      this.heavyByKey.set(keyId, running + 1);
+    }
+    return ticket;
+  }
+
+  endHandler(ticket: ByteTicket): void {
+    if (!ticket.heavyRunning) return;
+    ticket.heavyRunning = false;
+    const left = (this.heavyByKey.get(ticket.keyId) ?? 1) - 1;
+    if (left <= 0) this.heavyByKey.delete(ticket.keyId);
+    else this.heavyByKey.set(ticket.keyId, left);
+  }
+
+  /**
+   * Would the count guard this module replaced have refused this call? It let
+   * one key run two byte-heavy calls per isolate and refused the third at its
+   * start. A queue timeout refuses only such a call; any other is admitted.
+   */
+  oldGuardWouldRefuse(ticket: ByteTicket): boolean {
+    return ticket.heavyAheadAtOpen >= OLD_GUARD_MAX_HEAVY_PER_KEY;
+  }
+
+  /** Does any call other than `ticket` hold bytes on this worker right now? */
+  othersHoldBytes(ticket: ByteTicket): boolean {
+    for (const t of this.holders) if (t !== ticket && t.bytes > 0) return true;
+    return false;
   }
 
   /** Snapshot for logs and tests. */
@@ -240,6 +312,7 @@ export class ByteBudget {
   release(ticket: ByteTicket): void {
     if (ticket.released) return;
     ticket.released = true;
+    this.endHandler(ticket);
     // A ticket released while it still waits (its call threw elsewhere) leaves
     // the queue too.
     const idx = this.waiters.findIndex((w) => w.ticket === ticket);
@@ -362,6 +435,15 @@ export class ByteBudget {
   private expire(w: Waiter): void {
     const i = this.waiters.indexOf(w);
     if (i === -1) return;
+    if (!this.oldGuardWouldRefuse(w.ticket)) {
+      // The old code would have run this call at once, so it runs now rather
+      // than fail: the queue may delay a call, never refuse one the old code
+      // let through.
+      w.ticket.forced = true;
+      this.admit(w);
+      this.pump();
+      return;
+    }
     this.waiters.splice(i, 1);
     w.ticket.waiting = false;
     const waited = this.now() - w.enqueuedAt;
@@ -437,7 +519,7 @@ export async function reserveForIncomingBytes(rawBytes: number): Promise<void> {
   // Below this a reservation is noise: an ordinary read's message is small
   // and should not pay for the bookkeeping (or start the memory sampler).
   if (!ticket || !Number.isFinite(rawBytes) || rawBytes < RESERVE_FLOOR_BYTES) return;
-  chargeWorkerCpu(ticket, rawBytes);
+  await chargeWorkerCpu(ticket, rawBytes);
   await ticket.reserve(estimatePeakBytes(ticket.use, rawBytes));
 }
 
@@ -452,20 +534,35 @@ export async function reserveForIncomingBytes(rawBytes: number): Promise<void> {
 // one 25 MB attachment took a fresh worker to 1.1 s, 35 MB to 1.57 s.
 //
 // So a worker can only move so many megabytes in its life, and a queue cannot
-// change that. What it can do is refuse, cleanly and retryably, a large
-// transfer the worker cannot finish, instead of starting it and killing every
-// other call on the worker. The runtime reports no per-worker CPU figure to
-// user code, so this is an estimate from the measured costs; the released log
-// line carries it next to the runtime's own figure for calibration.
+// change that. The runtime reports no per-worker CPU figure to user code
+// (checked on staging 2026-12-07: process.cpuUsage() reads 0 and EdgeRuntime
+// exposes only waitUntil), so this is an estimate from the measured costs.
+// An estimate must never refuse a call: the old code had no such refusal, and
+// a refused call that lands on the same warm worker again is refused again,
+// where a call that kills the worker is retried on a fresh one.
+//
+// What the estimate does instead: a large transfer it says could finish the
+// worker off first WAITS until no other call on the worker holds bytes, then
+// runs. If the worker then dies, it dies with this call alone (the old code
+// would have died with every call in flight), and the client's retry lands on
+// a fresh worker. A wait that does not see the worker clear within
+// `deferWaitMs` runs anyway: the cost of a wrong estimate is a few seconds of
+// waiting, never a failure. The released log line carries `cpu_deferred` and
+// `cpu_waited_ms` next to the estimate, for calibration against the runtime's
+// own shutdown figure.
 
 export const WORKER_CPU_MODEL = {
   bootMs: 150,
   perCallMs: 15,
   perRawMbMs: 30,
-  /** Refuse a large transfer that would take the estimate past this. */
+  /** A large transfer that would take the estimate past this waits to run alone. */
   budgetMs: 1800,
-  /** Transfers cheaper than this are never refused for CPU. */
+  /** Transfers cheaper than this never wait for CPU. */
   alwaysAllowMs: 120,
+  /** Longest such a transfer waits for the worker's other transfers; then it runs anyway. */
+  deferWaitMs: 20_000,
+  /** How often the wait looks again. */
+  deferPollMs: 50,
 };
 
 let workerCpuEstimateMs = WORKER_CPU_MODEL.bootMs;
@@ -479,15 +576,22 @@ export function workerCpuEstimate(): number {
   return workerCpuEstimateMs;
 }
 
-function chargeWorkerCpu(ticket: ByteTicket, rawBytes: number): void {
+async function chargeWorkerCpu(ticket: ByteTicket, rawBytes: number): Promise<void> {
   const cost = (rawBytes / MB) * WORKER_CPU_MODEL.perRawMbMs;
   if (
     cost > WORKER_CPU_MODEL.alwaysAllowMs &&
-    workerCpuEstimateMs + cost > WORKER_CPU_MODEL.budgetMs
+    workerCpuEstimateMs + cost > WORKER_CPU_MODEL.budgetMs &&
+    ticket.budget.othersHoldBytes(ticket)
   ) {
-    ticket.timedOut = true;
-    ticket.cpuRefused = true;
-    throw new ByteBudgetBusyError(0, 0);
+    ticket.cpuDeferred = true;
+    const started = Date.now();
+    while (
+      ticket.budget.othersHoldBytes(ticket) &&
+      Date.now() - started < WORKER_CPU_MODEL.deferWaitMs
+    ) {
+      await new Promise((r) => setTimeout(r, WORKER_CPU_MODEL.deferPollMs));
+    }
+    ticket.cpuWaitedMs += Date.now() - started;
   }
   workerCpuEstimateMs += cost;
 }
@@ -526,7 +630,8 @@ export function byteTicketLogFields(ticket: ByteTicket | undefined): Record<stri
     byte_wait_ms: ticket.waitedMs,
     byte_waits: ticket.waits,
     ...(ticket.timedOut ? { byte_busy: true } : {}),
-    ...(ticket.cpuRefused ? { cpu_refused: true } : {}),
+    ...(ticket.forced ? { byte_forced: true } : {}),
+    ...(ticket.cpuDeferred ? { cpu_deferred: true, cpu_waited_ms: ticket.cpuWaitedMs } : {}),
     worker_cpu_est_ms: Math.round(workerCpuEstimateMs),
     ...(ticket.memPeakBytes > 0 ? { mem_peak_mb: Math.round(ticket.memPeakBytes / MB) } : {}),
     ...Object.fromEntries(Object.entries(ticket.stages).map(([k, v]) => [`ms_${k}`, Math.round(v)])),
@@ -655,19 +760,30 @@ function releaseAndLog(ticket: ByteTicket): void {
   });
 }
 
-/** The tool result text for a call whose reservation timed out. */
+/**
+ * The tool result text for a call whose reservation timed out. Only a call the
+ * old count guard would also have refused gets it (ByteBudget.expire).
+ */
 export function byteBudgetBusyText(toolName: string): string {
   return (
-    `${toolName}: the server is busy moving other large files right now, so this ` +
-    "request was stopped before it finished (nothing was changed). Retry this exact " +
-    "request in a few seconds. Parallel downloads are fine; they queue instead of failing."
+    `${toolName}: this API key already had two large downloads running when this one ` +
+    "started, and the server had no room for it within 45 seconds, so it was stopped " +
+    "before it finished (nothing was changed). Retry this exact request once one of the " +
+    "others has finished."
   );
 }
+
+/** The error code of that result, in `_meta` and the activity log. */
+export const BYTE_BUDGET_BUSY_CODE = "server_busy_large_files";
 
 /** Open the current tools/call's ticket. */
 export function openCallByteTicket(keyId: string, dispatchName: string, callSeq = 0): ByteTicket {
   workerCpuEstimateMs += WORKER_CPU_MODEL.perCallMs;
-  const ticket = isolateByteBudget.open(keyId, byteUseFor(dispatchName));
+  const ticket = isolateByteBudget.open(
+    keyId,
+    byteUseFor(dispatchName),
+    OLD_GUARD_HEAVY_DISPATCHES.has(dispatchName),
+  );
   ticket.label = { dispatch: dispatchName, callSeq };
   return ticket;
 }

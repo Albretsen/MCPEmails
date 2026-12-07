@@ -845,6 +845,7 @@ import {
   DOWNLOAD_MAX_BYTES,
   EXTRACT_MAX_BYTES,
   FORWARD_MAX_BYTES,
+  forwardMaxBytesFor,
   formatMb,
   IMAP_MAX_LITERAL_BYTES,
   ORIGINAL_MAX_BYTES,
@@ -854,6 +855,7 @@ import {
 } from "./file-limits.ts";
 import { jsonBody, longStringChars, STREAM_THRESHOLD_CHARS } from "./json-stream.ts";
 import {
+  BYTE_BUDGET_BUSY_CODE,
   byteBudgetBusyText,
   holdRequestTickets,
   recordStage,
@@ -7014,7 +7016,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
       "relayed byte for byte: its HTML, inline images, attachments and MIME " +
       "structure arrive exactly as they were sent, under an optional introductory " +
       "note and the standard '---------- Forwarded message ----------' header " +
-      `block (From, Date, Subject, To). Originals up to ${formatMb(FORWARD_MAX_BYTES)}. ` +
+      `block (From, Date, Subject, To). Originals up to ${formatMb(FORWARD_MAX_BYTES)} (${formatMb(forwardMaxBytesFor("gmail"))} from Gmail and Outlook). ` +
       "The forward subject is prefixed with 'Fwd:' if not already present. " +
       "Pass message_ids instead of message_id to forward up to 50 messages to the " +
       "same recipients in one call: they go one at a time, and the result names " +
@@ -19629,7 +19631,7 @@ async function forwardRelayMessage(
     applyReplyForwardSignature(params, inbox, {
       include_signature: params.include_signature,
     });
-    return readOriginalMessage(inbox, originalMessageId, FORWARD_RELAY_MAX_BYTES);
+    return readOriginalMessage(inbox, originalMessageId, forwardMaxBytesFor(inbox.provider));
   });
 
   // STAGE "compose": still nothing on the wire.
@@ -19711,7 +19713,7 @@ async function outlookForward(
       include_signature: params.include_signature,
     });
     if (!params.asAttachment) return null;
-    return await readOriginalMessage(inbox, originalMessageId, FORWARD_RELAY_MAX_BYTES);
+    return await readOriginalMessage(inbox, originalMessageId, forwardMaxBytesFor(inbox.provider));
   });
   const fwdSubject = original
     ? makeForwardSubject(summarizeOriginal(splitRawMessage(original.bytes).headerBlock).subject)
@@ -19900,10 +19902,12 @@ async function transmitRawMessage(
 // ---------------------------------------------------------------------------
 
 /** The one sentence both the single and batch shapes use for an oversized original. */
-function forwardTooLargeText(): string {
-  const limitMb = Math.round(FORWARD_RELAY_MAX_BYTES / (1024 * 1024));
-  return `Not sent: the original message is over the ${limitMb} MB forwarding limit, ` +
-    "which is also the ceiling every major provider accepts for one message. " +
+function forwardTooLargeText(provider: string): string {
+  const limit = formatMb(forwardMaxBytesFor(provider));
+  const why = provider === "gmail"
+    ? `the ${limit} Gmail accepts for one message`
+    : `the ${limit} forwarding limit`;
+  return `Not sent: the original message is over ${why}. ` +
     "Nothing was transmitted. Read its attachments individually with " +
     "email_read action: attachment and send them with email_compose action: send.";
 }
@@ -19931,7 +19935,7 @@ function classifyForwardFailure(err: unknown, provider: string, fromAddress: str
   if (message === "original_too_large") {
     return {
       status: "not_sent",
-      error: forwardTooLargeText(),
+      error: forwardTooLargeText(provider),
       ledgerCode: "original_too_large",
       fatal: false,
     };
@@ -20572,7 +20576,7 @@ async function executeForwardEmail(
           content: [{
             type: "text",
             text: message === "original_too_large"
-              ? `email_forward: ${forwardTooLargeText()}`
+              ? `email_forward: ${forwardTooLargeText(senderInbox.provider)}`
               : "email_forward: the provider could not return the complete original message, so nothing was sent.",
           }],
           isError: true,
@@ -38151,19 +38155,25 @@ async function handleToolsCall(
       logErrorCode = String(-32603);
     }
   } finally {
-    // A reservation that timed out in the queue: whatever the handler made of
-    // the thrown busy error (often a generic provider_error), the truth is
-    // "busy, retry". Then hand the ticket to the request scope, which releases
-    // it once the response is serialised; every exit path, so none leaks.
+    // A reservation that timed out in the queue (only ever a call the old
+    // count guard would have refused too): whatever the handler made of the
+    // thrown busy error (often a generic provider_error), the truth is "busy,
+    // retry". Then hand the ticket to the request scope, which releases it
+    // once the response is serialised; every exit path, so none leaks.
     if (byteTicket.timedOut) {
       toolResult = {
         jsonrpc: "2.0",
         id,
-        result: { content: [{ type: "text", text: byteBudgetBusyText(toolName) }], isError: true },
+        result: {
+          content: [{ type: "text", text: byteBudgetBusyText(toolName) }],
+          isError: true,
+          _meta: { error_code: BYTE_BUDGET_BUSY_CODE, retryable: true },
+        },
       };
       logStatus = "error";
-      logErrorCode = "server_busy_large_files";
+      logErrorCode = BYTE_BUDGET_BUSY_CODE;
     }
+    byteTicket.endHandler();
     releaseAtRequestEnd(byteTicket);
   }
   }
