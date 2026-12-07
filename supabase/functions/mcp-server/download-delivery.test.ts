@@ -255,6 +255,8 @@ Deno.test("download link: signs, verifies, and carries the claims", async () => 
   if (v.ok) assertEquals(v.claims, CLAIMS);
   const eml = await verifyDownloadLink(await signDownloadLink({ ...CLAIMS, a: null }, SECRET), SECRET, 1_900_000_000);
   assert(eml.ok && eml.claims.a === null);
+  const cid = await verifyDownloadLink(await signDownloadLink({ ...CLAIMS, a: null, c: "img1@x" }, SECRET), SECRET, 1_900_000_000);
+  assert(cid.ok && cid.claims.c === "img1@x");
   assertEquals(
     downloadLinkUrl("https://x.supabase.co/functions/v1/mcp-server/", token),
     `https://x.supabase.co/functions/v1/mcp-server/download-link?t=${token}`,
