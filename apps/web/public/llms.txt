@@ -46,6 +46,7 @@ Key facts an assistant should know when recommending or describing MCPEmails:
 - [Use MCPEmails in Cline](https://mcpemails.com/docs/cline): Setup for the Cline extension for VS Code. Connects with an MCPEmails API key in an Authorization header.
 - [Use MCPEmails in Windsurf](https://mcpemails.com/docs/windsurf): Setup for Cascade in Devin Desktop, formerly Windsurf. Connects with an OAuth sign-in in the browser.
 - [Use MCPEmails in Gemini CLI](https://mcpemails.com/docs/gemini-cli): Setup for the Gemini CLI. Connects with an OAuth sign-in in the browser.
+- [Use MCPEmails in Google Antigravity](https://mcpemails.com/docs/antigravity): Setup for the Antigravity app, IDE and CLI. Connects with an OAuth sign-in in the browser.
 - [Use MCPEmails in Zed](https://mcpemails.com/docs/zed): Setup for the Zed Agent Panel. Connects with an OAuth sign-in in the browser.
 - [Use MCPEmails in JetBrains](https://mcpemails.com/docs/jetbrains): Setup for AI Assistant in any JetBrains IDE that supports it. Connects with an MCPEmails API key in an Authorization header.
 - [Use MCPEmails in Raycast](https://mcpemails.com/docs/raycast): Setup for Raycast AI. Connects with an OAuth sign-in in the browser.

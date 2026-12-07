@@ -1,0 +1,92 @@
+{
+  "_sources": [
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/app/.well-known/oauth-protected-resource/route.ts",
+    "https://antigravity.google/docs/mcp"
+  ],
+  "meta": {
+    "title": "Conecta el correo a Google Antigravity: servidor MCP",
+    "description": "Añade una bandeja real a Google Antigravity. Una entrada en mcp_config.json con serverUrl e inicia sesión con OAuth. Sin clave de API. Una bandeja gratis."
+  },
+  "hero": {
+    "eyebrow": "Antigravity + correo",
+    "titleLine1": "Conecta tu bandeja a Google Antigravity",
+    "titleLine2": "con una sola entrada de configuración",
+    "lead": "Dale a los agentes de Google Antigravity un buzón real. Lee, busca, envía, responde, reenvía, programa y organiza correo desde la app, el IDE o la CLI, en todas las bandejas que tengas conectadas.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "OAuth, sin clave de API",
+    "meta2": "Correo obtenido en vivo, nunca almacenado",
+    "answer": "Añade una entrada en mcpServers de ~/.gemini/config/mcp_config.json usando el campo serverUrl con https://mcpemails.com/api/mcp. Después autentica el servidor: en la app haz clic en Authenticate junto a él, en la CLI escribe /mcp y elige el servidor marcado como Auth Needed. Inicia sesión en el navegador y pega el código en Antigravity."
+  },
+  "method": {
+    "title": "Cómo se conecta Antigravity: OAuth, sin clave de API",
+    "body": "Antigravity ejecuta el flujo OAuth estándar de MCP contra este servidor con <b>código de autorización más PKCE</b>. En tu propio equipo se identifica con un <b>Client ID Metadata Document</b> alojado por Google, y los Remote Agents usan el <b>registro dinámico de clientes RFC 7591</b>. En ambos casos no hay ningún client ID que crear, nunca se transmite un secreto de cliente, y el token solo lleva los permisos que apruebas en nuestra pantalla de consentimiento. El token de acceso dura una hora y se renueva solo; aparece en Dashboard, API Keys como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde revocas la conexión."
+  },
+  "setup": [
+    {
+      "h": "Crea una cuenta gratis y conecta un buzón",
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+    },
+    {
+      "h": "Abre mcp_config.json",
+      "p": "El archivo global es <code>~/.gemini/config/mcp_config.json</code>. Para un solo espacio de trabajo, usa <code>.agents/mcp_config.json</code> dentro de él. En el IDE, haz clic en <b>...</b> en la parte superior del panel lateral del agente y luego en <b>MCP Servers</b>, <b>Manage MCP Servers</b> y <b>View raw config</b>."
+    },
+    {
+      "h": "Añade el servidor",
+      "p": "Añade la entrada de abajo en <code>mcpServers</code>. El campo es <code>serverUrl</code>; <code>url</code> también funciona, pero <code>httpUrl</code> no."
+    },
+    {
+      "h": "Autentica",
+      "p": "En la app, haz clic en <b>Authenticate</b> junto al servidor. En la CLI, escribe <code>/mcp</code>, selecciona el servidor marcado como Auth Needed y elige <b>Authenticate</b>. Inicia sesión con MCPEmails en el navegador, aprueba los permisos que quieres que tenga el agente y pega en Antigravity el código que recibes."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Un fragmento de una guía de Gemini CLI no sirve aquí",
+      "p": "Gemini CLI lee <code>httpUrl</code> de <code>~/.gemini/settings.json</code>. Antigravity lee <code>serverUrl</code> de <code>~/.gemini/config/mcp_config.json</code> y no admite <code>httpUrl</code> ni <code>sseUrl</code>. Los dos están bajo <code>~/.gemini</code>, así que comprueba qué archivo estás editando."
+    },
+    {
+      "h": "El inicio de sesión termina con un código que pegas",
+      "p": "Tras aprobar el acceso, el navegador muestra un código de autorización en lugar de volver solo a la app. Pégalo en el campo <b>Enter authorization code</b> de la app, o en la terminal en la CLI. Los tokens se guardan entonces en local y se renuevan sin volver a iniciar sesión."
+    },
+    {
+      "h": "Decide desde el principio si el agente debe poder enviar",
+      "p": "Eso se decide en la pantalla de consentimiento. Los permisos de lectura y borradores encajan con un agente de programación, y dejar fuera <code>send:email</code> significa que ningún prompt y ningún bucle confuso puede enviar correo desde esta conexión. La aprobación humana en el panel es la protección extra si sí quieres enviar."
+    }
+  ],
+  "limits": [
+    "Las solicitudes se limitan por clave en ventanas por minuto, por hora y por día dimensionadas según tu plan. Un 429 lleva Retry-After.",
+    "El servidor funciona solo por petición y respuesta. No hay webhooks ni eventos iniciados por el servidor, así que el correo nuevo nunca despierta a tu agente por sí solo. Para reaccionar al correo entrante, consulta periódicamente según un horario.",
+    "El correo se obtiene en vivo de tu proveedor en cada llamada y nunca se almacena. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, así que un token revocado o un cambio de contraseña del buzón corta el acceso de inmediato."
+  ],
+  "faq": [
+    {
+      "q": "¿Cómo conecto el correo a Google Antigravity?",
+      "a": "Añade una entrada en mcpServers de ~/.gemini/config/mcp_config.json con serverUrl igual a https://mcpemails.com/api/mcp, autentica el servidor e inicia sesión con MCPEmails. El agente tendrá entonces herramientas para leer, buscar, enviar, responder, reenviar, organizar y programar correo."
+    },
+    {
+      "q": "¿Necesito una clave de API para Antigravity?",
+      "a": "No. Antigravity ejecuta el flujo OAuth contra este servidor, así que el archivo de configuración solo contiene una URL pública. Si prefieres una clave, añade un objeto headers con un valor Authorization formado por Bearer seguido de una clave de API de MCPEmails con permisos limitados."
+    },
+    {
+      "q": "¿Funciona con los modelos Gemini de Antigravity?",
+      "a": "Sí. La conexión pertenece a Antigravity, no a un modelo concreto, así que las mismas herramientas de correo están disponibles sea cual sea el modelo Gemini que use el agente."
+    },
+    {
+      "q": "¿Qué buzones puede alcanzar Antigravity de esta forma?",
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail, Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El cliente los ve todos a través de la misma conexión: tu agente llama primero a inbox_list para descubrir cada buzón conectado y su id, así que no hay UUID que pegar en ningún sitio."
+    },
+    {
+      "q": "¿Puede el agente enviar correo sin que yo lo vea?",
+      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una clave o un token sin ese permiso no puede enviar nada. Además, el propietario de una bandeja puede exigir aprobación humana en el panel, que retiene cada envío, respuesta, reenvío, envío de borrador y envío programado hasta que una persona lo libera."
+    },
+    {
+      "q": "¿Se guarda mi correo en los servidores de MCPEmails?",
+      "a": "No. Cada mensaje se obtiene en vivo de tu proveedor para la solicitud que lo pidió y se entrega directamente a tu cliente. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, para que las llamadas futuras puedan autenticarse. Eliminar la bandeja en el panel, o revocar el acceso en tu proveedor, corta la conexión al instante."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a Antigravity una bandeja real",
+    "sub": "Una entrada de configuración, un inicio de sesión. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

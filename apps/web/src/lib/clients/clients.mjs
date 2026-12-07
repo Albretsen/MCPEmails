@@ -268,6 +268,33 @@ export const ALL_CLIENTS = [
     locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'],
   },
   {
+    slug: 'antigravity',
+    name: 'Google Antigravity',
+    shortName: 'Antigravity',
+    surface: 'the Antigravity app, IDE and CLI',
+    category: 'editor',
+    // No Antigravity glyph in clientLogos.js; the Gemini one stands in rather
+    // than adding another trademark asset.
+    logo: 'gemini',
+    color: '#4285F4',
+    // OAuth with PKCE: Client ID Metadata Document (client_id on
+    // antigravity.google) on local surfaces, Dynamic Client Registration on
+    // Remote Agents. Production shows CIMD connects and refreshes.
+    auth: 'oauth',
+    // Global file; per workspace it is <workspace>/.agents/mcp_config.json.
+    // The field is serverUrl (url also works); httpUrl and sseUrl are refused.
+    configFile: '~/.gemini/config/mcp_config.json',
+    config: (url) => `{
+  "mcpServers": {
+    "mcpemails": {
+      "serverUrl": "${url}"
+    }
+  }
+}`,
+    guide: 'https://antigravity.google/docs/mcp',
+    locales: ['en', 'nb', 'es', 'fr'],
+  },
+  {
     slug: 'zed',
     name: 'Zed',
     surface: 'the Zed Agent Panel',

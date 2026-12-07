@@ -1,0 +1,92 @@
+{
+  "_sources": [
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/app/.well-known/oauth-protected-resource/route.ts",
+    "https://antigravity.google/docs/mcp"
+  ],
+  "meta": {
+    "title": "Connecter l'e-mail à Google Antigravity : serveur MCP",
+    "description": "Ajoutez une vraie boîte à Google Antigravity. Une entrée dans mcp_config.json avec serverUrl, puis connexion OAuth. Sans clé API. 1 boîte gratuite."
+  },
+  "hero": {
+    "eyebrow": "Antigravity + e-mail",
+    "titleLine1": "Connectez votre boîte à Google Antigravity",
+    "titleLine2": "avec une seule entrée de configuration",
+    "lead": "Donnez une vraie boîte aux agents de Google Antigravity. Lisez, recherchez, envoyez, répondez, transférez, planifiez et organisez vos e-mails depuis l'application, l'IDE ou la CLI, dans toutes les boîtes que vous avez connectées.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "OAuth, aucune clé API requise",
+    "meta2": "E-mails récupérés en direct, jamais stockés",
+    "answer": "Ajoutez une entrée sous mcpServers dans ~/.gemini/config/mcp_config.json avec le champ serverUrl et https://mcpemails.com/api/mcp. Authentifiez ensuite le serveur : dans l'application, cliquez sur Authenticate à côté, dans la CLI, tapez /mcp et choisissez le serveur marqué Auth Needed. Connectez-vous dans le navigateur et collez le code dans Antigravity."
+  },
+  "method": {
+    "title": "Comment Antigravity se connecte : OAuth, sans clé API",
+    "body": "Antigravity exécute le flux OAuth MCP standard auprès de ce serveur avec un <b>code d'autorisation plus PKCE</b>. Sur votre propre machine, il s'identifie avec un <b>Client ID Metadata Document</b> hébergé par Google, et les Remote Agents utilisent l'<b>enregistrement dynamique de client RFC 7591</b>. Dans les deux cas, aucun client ID à créer, aucun secret client n'est jamais transmis, et le jeton ne porte que les autorisations que vous approuvez sur notre écran de consentement. Le jeton d'accès dure une heure et se renouvelle tout seul ; il apparaît dans Dashboard, API Keys sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous révoquez la connexion."
+  },
+  "setup": [
+    {
+      "h": "Créez un compte gratuit et connectez une boîte",
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+    },
+    {
+      "h": "Ouvrez mcp_config.json",
+      "p": "Le fichier global est <code>~/.gemini/config/mcp_config.json</code>. Pour un seul espace de travail, utilisez <code>.agents/mcp_config.json</code> à l'intérieur de celui-ci. Dans l'IDE, cliquez sur <b>...</b> en haut du panneau latéral de l'agent, puis sur <b>MCP Servers</b>, <b>Manage MCP Servers</b> et <b>View raw config</b>."
+    },
+    {
+      "h": "Ajoutez le serveur",
+      "p": "Ajoutez l'entrée ci-dessous sous <code>mcpServers</code>. Le champ est <code>serverUrl</code> ; <code>url</code> fonctionne aussi, mais pas <code>httpUrl</code>."
+    },
+    {
+      "h": "Authentifiez-vous",
+      "p": "Dans l'application, cliquez sur <b>Authenticate</b> à côté du serveur. Dans la CLI, tapez <code>/mcp</code>, sélectionnez le serveur marqué Auth Needed et choisissez <b>Authenticate</b>. Connectez-vous avec MCPEmails dans le navigateur, approuvez les autorisations que l'agent doit détenir, puis collez dans Antigravity le code qui vous est donné."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Un extrait tiré d'un guide Gemini CLI ne marche pas ici",
+      "p": "Gemini CLI lit <code>httpUrl</code> dans <code>~/.gemini/settings.json</code>. Antigravity lit <code>serverUrl</code> dans <code>~/.gemini/config/mcp_config.json</code> et ne prend pas du tout en charge <code>httpUrl</code> ni <code>sseUrl</code>. Les deux se trouvent sous <code>~/.gemini</code>, alors vérifiez quel fichier vous modifiez."
+    },
+    {
+      "h": "La connexion se termine par un code à coller",
+      "p": "Une fois l'accès approuvé, le navigateur affiche un code d'autorisation au lieu de revenir seul à l'application. Collez-le dans le champ <b>Enter authorization code</b> de l'application, ou dans le terminal avec la CLI. Les jetons sont ensuite stockés en local et se renouvellent sans nouvelle connexion."
+    },
+    {
+      "h": "Décidez d'emblée si l'agent doit pouvoir envoyer",
+      "p": "C'est l'écran de consentement qui tranche. Les autorisations de lecture et de brouillons conviennent à un agent de code, et laisser <code>send:email</code> de côté signifie qu'aucun prompt et aucune boucle égarée ne peut envoyer d'e-mail depuis cette connexion. La validation humaine dans le tableau de bord est la sécurité supplémentaire si vous voulez quand même envoyer."
+    }
+  ],
+  "limits": [
+    "Les requêtes sont limitées par clé dans des fenêtres par minute, par heure et par jour dimensionnées selon votre formule. Un 429 porte Retry-After.",
+    "Le serveur fonctionne uniquement en requête-réponse. Il n'y a ni webhooks ni événements déclenchés par le serveur, donc un nouveau message ne réveille jamais votre agent de lui-même. Pour réagir au courrier entrant, interrogez la boîte à intervalles réguliers.",
+    "Le courrier est récupéré en direct chez votre fournisseur à chaque appel et n'est jamais stocké. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, donc un jeton révoqué ou un mot de passe de boîte modifié coupe l'accès immédiatement."
+  ],
+  "faq": [
+    {
+      "q": "Comment connecter l'e-mail à Google Antigravity ?",
+      "a": "Ajoutez une entrée sous mcpServers dans ~/.gemini/config/mcp_config.json avec serverUrl défini sur https://mcpemails.com/api/mcp, puis authentifiez le serveur et connectez-vous avec MCPEmails. L'agent dispose alors d'outils pour lire, rechercher, envoyer, répondre, transférer, organiser et planifier les e-mails."
+    },
+    {
+      "q": "Ai-je besoin d'une clé API pour Antigravity ?",
+      "a": "Non. Antigravity exécute le flux OAuth auprès de ce serveur, donc le fichier de configuration ne contient qu'une URL publique. Si vous préférez une clé, ajoutez un objet headers avec une valeur Authorization composée de Bearer suivi d'une clé API MCPEmails aux autorisations limitées."
+    },
+    {
+      "q": "Est-ce que cela marche avec les modèles Gemini d'Antigravity ?",
+      "a": "Oui. La connexion appartient à Antigravity, pas à un modèle précis, donc les mêmes outils d'e-mail sont disponibles quel que soit le modèle Gemini utilisé par l'agent."
+    },
+    {
+      "q": "Quelles boîtes Antigravity peut-il atteindre ainsi ?",
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail, Yahoo, Zoho et Yandex avec un mot de passe d'application ; et toute autre boîte qui parle IMAP et SMTP sur les ports standard. Le client les voit toutes par la même connexion : votre agent appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant, donc aucun UUID à coller nulle part."
+    },
+    {
+      "q": "L'agent peut-il envoyer un e-mail sans que je le voie ?",
+      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une clé ou un jeton sans cette autorisation ne peut rien envoyer du tout. En plus, le propriétaire d'une boîte peut exiger une validation humaine dans le tableau de bord, qui retient chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié jusqu'à ce qu'une personne le libère."
+    },
+    {
+      "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",
+      "a": "Non. Chaque message est récupéré en direct chez votre fournisseur pour la requête qui l'a demandé, puis transmis directement à votre client. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, pour que les appels suivants puissent s'authentifier. Supprimer la boîte dans le tableau de bord, ou révoquer l'accès chez votre fournisseur, coupe la connexion aussitôt."
+    }
+  ],
+  "ctaBand": {
+    "title": "Donnez une vraie boîte à Antigravity",
+    "sub": "Une entrée de configuration, une connexion. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

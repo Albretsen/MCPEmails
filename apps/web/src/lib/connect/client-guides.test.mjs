@@ -27,20 +27,25 @@ const leaves = (value, path = '', out = []) => {
 const copy = (locale) =>
   JSON.parse(readFileSync(new URL(`./client-guides/${locale}.json`, import.meta.url), 'utf8'));
 
-test('six pages in English and German', () => {
+test('Claude and ChatGPT in English and German, Gemini in English only', () => {
   const params = clientGuideParams(new Date('2026-12-01T00:00:00Z'));
-  assert.equal(params.length, CLIENT_GUIDE_PROVIDERS.length * CLIENT_GUIDE_CLIENTS.length * CLIENT_GUIDE_LOCALES.length);
+  // claude + chatgpt in both locales, gemini in English only.
+  assert.equal(params.length, CLIENT_GUIDE_PROVIDERS.length * (2 * CLIENT_GUIDE_LOCALES.length + 1));
+  assert.ok(CLIENT_GUIDE_CLIENTS.includes('gemini'));
   assert.ok(params.some((p) => p.locale === 'de' && p.provider === 'yahoo' && p.client === 'chatgpt'));
+  assert.ok(params.some((p) => p.locale === 'en' && p.provider === 'imap' && p.client === 'gemini'));
+  assert.ok(!params.some((p) => p.locale === 'de' && p.client === 'gemini'));
 });
 
 test('no page for other providers, clients or locales', () => {
   assert.equal(hasClientGuide('gmail', 'claude', 'en'), false);
   assert.equal(hasClientGuide('yahoo', 'cursor', 'en'), false);
   assert.equal(hasClientGuide('yahoo', 'claude', 'nb'), false);
+  assert.equal(hasClientGuide('yahoo', 'gemini', 'de'), false);
 });
 
-test('German mirrors the English key structure', () => {
-  const en = leaves(copy('en')).map(([p]) => p).sort();
+test('German mirrors the English key structure (Gemini is English only)', () => {
+  const en = leaves(copy('en')).map(([p]) => p).filter((p) => !/(^|\.)gemini(\.|$)/.test(p)).sort();
   const de = leaves(copy('de')).map(([p]) => p).sort();
   assert.deepEqual(de, en);
 });
@@ -70,13 +75,16 @@ test('every page: H1 matches the title, steps, an FAQ, links to parent and sibli
     assert.ok(g.steps.every((s) => !s.h.includes('{') && !s.p.includes('{')), `${where} has an unfilled token`);
     assert.equal(g.parent.href, `/connect/${provider}`);
     assert.equal(g.sibling.href, `/connect/${provider}/${client === 'claude' ? 'chatgpt' : 'claude'}`);
-    assert.match(g.answer, client === 'claude' ? /custom connector|Custom Connector/ : /Any Mailbox/, where);
+    const answerRe = { claude: /custom connector|Custom Connector/, chatgpt: /Any Mailbox/, gemini: /custom app/ }[client];
+    assert.match(g.answer, answerRe, where);
   }
 });
 
 test('the provider page links both guides where they exist, nothing elsewhere', async () => {
   const links = await clientGuideLinksFor('icloud', 'de');
   assert.deepEqual(links.links.map((l) => l.href), ['/connect/icloud/claude', '/connect/icloud/chatgpt']);
+  const en = await clientGuideLinksFor('icloud', 'en');
+  assert.deepEqual(en.links.map((l) => l.href), ['/connect/icloud/claude', '/connect/icloud/chatgpt', '/connect/icloud/gemini']);
   assert.equal(await clientGuideLinksFor('icloud', 'fr'), null);
   assert.equal(await clientGuideLinksFor('gmail', 'en'), null);
 });
