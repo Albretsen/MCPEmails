@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "apps/web/src/lib/clients/clients.mjs (header rules)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/oauth/redirect-uri.ts (http redirects only on localhost; https redirects that resolve to a private IP are refused)",
+    "https://docs.openwebui.com/features/extensibility/mcp (read 2026-12-07: v0.6.31+, Streamable HTTP only, admin-only under Settings > Integrations, External Tool Servers, + Add Connection, Type MCP (Streamable HTTP), Auth None, Bearer, Session, OAuth, OAuth 2.1 (DCR), OAuth 2.1 (Static); Register Client; users enable the tool per chat from + > Tools and complete the sign-in; OAuth 2.1 tools cannot be a model's default tools; WEBUI_SECRET_KEY)"
+  ],
+  "meta": {
+    "title": "E-Mail mit Open WebUI verbinden: MCP-Tool-Server",
+    "description": "Fügen Sie Open WebUI ein echtes Postfach als MCP-Tool-Server (Streamable HTTP) mit OAuth 2.1 hinzu. Jeder Nutzer meldet sich bei seinen eigenen Postfächern an."
+  },
+  "hero": {
+    "eyebrow": "Open WebUI + E-Mail",
+    "titleLine1": "Verbinden Sie Ihr Postfach mit Open WebUI",
+    "titleLine2": "als MCP-Tool-Server",
+    "lead": "Ein Admin fügt MCPEmails einmal als MCP-Tool-Server hinzu; jeder Nutzer meldet sich dann mit seinem eigenen MCPEmails-Konto an, und das Modell kann seine E-Mails lesen, suchen, senden, planen und organisieren.",
+    "meta0": "1 Postfach kostenlos, dauerhaft",
+    "meta1": "OAuth 2.1, kein API-Schlüssel nötig",
+    "meta2": "E-Mails werden live abgerufen, nie gespeichert",
+    "answer": "Öffnen Sie als Admin Settings, Integrations und klicken Sie unter External Tool Servers auf + Add Connection. Setzen Sie Type auf MCP (Streamable HTTP), geben Sie https://mcpemails.com/api/mcp ein, setzen Sie Auth auf OAuth 2.1, klicken Sie auf Register Client und dann auf Save. Öffnen Sie in einem Chat + und dann Tools, aktivieren Sie MCPEmails und melden Sie sich bei MCPEmails an. Erfordert Open WebUI v0.6.31 oder neuer."
+  },
+  "method": {
+    "title": "So verbindet sich Open WebUI: OAuth 2.1, kein API-Schlüssel",
+    "body": "Wenn Auth auf <b>OAuth 2.1</b> steht, registriert sich Open WebUI per <b>dynamischer Client-Registrierung nach RFC 7591</b> bei diesem Server, Sie müssen also keine Client-ID anlegen, und jeder Nutzer autorisiert sich per <b>Autorisierungscode mit PKCE</b> (S256). Der Zugriff, den jede Person gewährt, wird zu ihrem eigenen Open-WebUI-Konto gespeichert; niemand sonst erbt ihn. Das Token enthält nur die Scopes, die auf unserem Zustimmungsbildschirm freigegeben wurden, und steht unter Dashboard, API-Schlüssel als <code>OAuth:</code> mit dem Namen des Clients dahinter, wo Sie es auch widerrufen."
+  },
+  "setup": [
+    {
+      "h": "Kostenloses Konto erstellen und Postfach verbinden",
+      "p": "Registrieren Sie sich auf mcpemails.com, ohne Kreditkarte, und verbinden Sie Ihr Postfach unter Dashboard, Postfächer. Ein Postfach ist dauerhaft kostenlos."
+    },
+    {
+      "h": "Tool-Server hinzufügen (Admin)",
+      "p": "Öffnen Sie in Open WebUI <b>Settings</b>, <b>Integrations</b> (Admin-Bereich). Klicken Sie unter <b>External Tool Servers</b> auf <b>+ Add Connection</b> und setzen Sie Type auf <b>MCP (Streamable HTTP)</b>. Geben Sie <code>https://mcpemails.com/api/mcp</code> als Server-URL ein."
+    },
+    {
+      "h": "OAuth 2.1 wählen und registrieren",
+      "p": "Setzen Sie Auth auf <b>OAuth 2.1</b>, klicken Sie auf <b>Register Client</b> und dann auf <b>Save</b>. Lassen Sie die OAuth-Scopes auf dem erkannten Standardwert."
+    },
+    {
+      "h": "Im Chat aktivieren und anmelden",
+      "p": "Jeder Nutzer öffnet einen Chat, klickt auf <b>+</b>, dann auf <b>Tools</b>, und aktiviert MCPEmails. Open WebUI leitet ihn zur Anmeldung und zur Freigabe der Scopes zu MCPEmails und danach zurück in einen Chat, in dem das Tool eingeschaltet ist."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Nur Admins können ihn hinzufügen, und es braucht v0.6.31",
+      "p": "Open WebUI hält MCP-Server bewusst Admins vorbehalten und unterstützt sie nativ ab v0.6.31. Ein Admin fügt den Server einmal hinzu und kann ihn auf Nutzer oder Gruppen beschränken; jeder Nutzer meldet sich weiterhin mit seinem eigenen MCPEmails-Konto an. Setzen Sie <code>WEBUI_SECRET_KEY</code> in Ihrer Bereitstellung, sonst brechen per OAuth verbundene Tools bei jedem Neustart des Containers."
+    },
+    {
+      "h": "Betreiben Sie es auf localhost oder unter einer öffentlichen HTTPS-Adresse",
+      "p": "Die Anmeldung kehrt zu Ihrer Open-WebUI-Adresse zurück, die Open WebUI aus seiner Einstellung WebUI URL übernimmt. Dieser Server akzeptiert diese Rückkehradresse über HTTPS auf einem öffentlichen Host oder über einfaches HTTP nur auf localhost und lehnt eine Adresse ab, die in ein privates Netz auflöst. Verwenden Sie bei einer Instanz nur im LAN stattdessen Auth <b>Bearer</b> mit einem API-Schlüssel mit begrenzten Scopes aus Dashboard, API-Schlüssel; dieser Schlüssel gilt dann für alle, die das Tool nutzen können."
+    },
+    {
+      "h": "Aktivieren Sie es pro Chat, nicht als Standard-Tool",
+      "p": "Die Dokumentation von Open WebUI führt OAuth-2.1-Tools als Standard-Tools eines Modells als bekannte Einschränkung auf. Lassen Sie MCPEmails aus den Modell-Standards heraus und lassen Sie jeden Nutzer es im Chat über <b>+</b>, <b>Tools</b> aktivieren."
+    }
+  ],
+  "limits": [
+    "Anfragen werden je Schlüssel in Minuten-, Stunden- und Tagesfenstern begrenzt, die nach Ihrem Tarif bemessen sind. Ein 429 trägt Retry-After.",
+    "Der Server arbeitet rein nach Anfrage und Antwort. Es gibt keine Webhooks und keine vom Server ausgelösten Ereignisse, neue E-Mails wecken Ihren Agenten also nie von selbst. Um auf eingehende E-Mails zu reagieren, fragen Sie in festen Abständen ab.",
+    "E-Mails werden bei jedem Aufruf live von Ihrem Anbieter abgerufen und nie gespeichert. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort. Ein widerrufenes Token oder ein geändertes Postfachpasswort beendet den Zugriff deshalb sofort."
+  ],
+  "faq": [
+    {
+      "q": "Wie verbinde ich meine E-Mails mit Open WebUI?",
+      "a": "Fügen Sie als Admin unter Settings, Integrations, External Tool Servers eine MCP-Verbindung (Streamable HTTP) mit der URL https://mcpemails.com/api/mcp und Auth auf OAuth 2.1 hinzu, klicken Sie dann auf Register Client und Save. Nutzer aktivieren sie in einem Chat über + und Tools und melden sich bei MCPEmails an."
+    },
+    {
+      "q": "Brauche ich für Open WebUI einen API-Schlüssel?",
+      "a": "Nicht mit OAuth 2.1: Open WebUI registriert sich selbst, und jeder Nutzer meldet sich an. Wählen Sie Bearer mit einem API-Schlüssel mit begrenzten Scopes nur, wenn Ihre Instanz unter einer privaten Netzwerkadresse erreichbar ist, wohin die Anmeldung nicht zurückkehren kann."
+    },
+    {
+      "q": "Sieht jeder Nutzer seine eigenen E-Mails?",
+      "a": "Ja, mit OAuth 2.1. Die Freigabe wird zu dem Open-WebUI-Konto gespeichert, das sich angemeldet hat, jede Person erreicht also nur die Postfächer des MCPEmails-Kontos, mit dem sie sich angemeldet hat. Ein Bearer-Schlüssel ist für alle, die das Tool nutzen, derselbe Schlüssel."
+    },
+    {
+      "q": "Welche Postfächer erreicht Open WebUI auf diesem Weg?",
+      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss; Gmail, iCloud, Fastmail, Yahoo, Zoho und Yandex mit einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. Der Client sieht alle über dieselbe Verbindung: Ihr Agent ruft zuerst inbox_list auf und findet so jedes verbundene Postfach samt ID. Sie müssen also nirgends UUIDs einfügen."
+    },
+    {
+      "q": "Kann Open WebUI E-Mails senden, ohne dass ich es mitbekomme?",
+      "a": "Nur wenn Sie es zulassen. Senden erfordert den Scope send:email, ein Schlüssel oder Token ohne diesen Scope kann also überhaupt nicht senden. Zusätzlich kann der Inhaber eines Postfachs im Dashboard eine menschliche Freigabe verlangen. Dann wartet jedes Senden, Antworten, Weiterleiten, Senden eines Entwurfs und geplante Senden, bis eine Person es freigibt."
+    },
+    {
+      "q": "Werden meine E-Mails auf Ihren Servern gespeichert?",
+      "a": "Nein. Jede Nachricht wird für die Anfrage, die sie anfordert, live von Ihrem Anbieter abgerufen und direkt an Ihren Client übergeben. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort, damit spätere Aufrufe sich authentifizieren können. Wenn Sie das Postfach im Dashboard löschen oder den Zugriff bei Ihrem Anbieter widerrufen, endet die Verbindung sofort."
+    }
+  ],
+  "ctaBand": {
+    "title": "Geben Sie Open WebUI ein echtes Postfach",
+    "sub": "Ein Tool-Server, eine Anmeldung pro Nutzer. Ein Postfach dauerhaft kostenlos, keine Kreditkarte nötig."
+  }
+}

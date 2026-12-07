@@ -370,6 +370,96 @@ export const ALL_CLIENTS = [
     guide: 'https://docs.openclaw.ai/tools/mcp',
     locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
   },
+  // Added 2026-12-07 and held (HELD_CLIENTS below) until a real connection
+  // test passes. Steps, field names and auth were read that day from each
+  // client's own docs (URLs in `guide` and in the content files' _sources).
+  // None has a glyph in components/dashboard/clientLogos.js, so the page shows
+  // no logo tile rather than an invented one.
+  {
+    slug: 'kiro',
+    name: 'Kiro',
+    surface: 'the Kiro IDE and CLI',
+    category: 'editor',
+    logo: 'kiro',
+    color: '#18181B',
+    // Kiro registers by DCR and opens the browser sign-in (IDE and CLI). Kiro
+    // Web and Mobile use headers instead; the page says so.
+    auth: 'oauth',
+    configFile: '~/.kiro/settings/mcp.json',
+    config: (url) => `{
+  "mcpServers": {
+    "mcpemails": {
+      "url": "${url}"
+    }
+  }
+}`,
+    guide: 'https://kiro.dev/docs/mcp/configuration/',
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+  },
+  {
+    slug: 'goose',
+    name: 'Goose',
+    surface: 'Goose, through a remote Streamable HTTP extension',
+    category: 'terminal',
+    logo: 'goose',
+    color: '#18181B',
+    // Goose gets a client ID by CIMD or DCR and signs in on a 127.0.0.1
+    // callback. The field is `uri`, not `url`. Windows path:
+    // %APPDATA%\Block\goose\config\config.yaml.
+    auth: 'oauth',
+    configFile: '~/.config/goose/config.yaml',
+    config: (url) => `extensions:
+  "mcpemails":
+    type: streamable_http
+    name: MCPEmails
+    enabled: true
+    uri: "${url}"
+    headers: {}
+    env_keys: []
+    envs: {}
+    timeout: 300`,
+    guide: 'https://goose-docs.ai/docs/getting-started/using-extensions',
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+  },
+  {
+    slug: 'open-webui',
+    name: 'Open WebUI',
+    surface: 'an MCP (Streamable HTTP) tool server in Open WebUI',
+    category: 'assistant',
+    logo: 'open-webui',
+    color: '#18181B',
+    // Auth "OAuth 2.1" is DCR. Its redirect is the instance's own address, so
+    // a private-network instance falls back to Bearer with an API key.
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    guide: 'https://docs.openwebui.com/features/extensibility/mcp',
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+  },
+  {
+    slug: 'lm-studio',
+    name: 'LM Studio',
+    surface: 'mcp.json in LM Studio 0.3.17 or later',
+    category: 'assistant',
+    logo: 'lm-studio',
+    color: '#18181B',
+    // LM Studio's docs show a remote server with a headers object only and do
+    // not mention OAuth, so this page uses a key.
+    auth: 'apikey',
+    configFile: 'mcp.json',
+    config: (url) => `{
+  "mcpServers": {
+    "mcpemails": {
+      "url": "${url}",
+      "headers": {
+        "Authorization": "Bearer mcpe_YOUR_API_KEY"
+      }
+    }
+  }
+}`,
+    guide: 'https://lmstudio.ai/docs/app/mcp',
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+  },
   {
     slug: 'curl',
     name: 'curl and the raw API',
@@ -399,9 +489,15 @@ export const ALL_CLIENTS = [
  * slug here once its test passes; a failed test means the page is fixed or
  * deleted, never released as is.
  *
- * Nothing is held right now.
+ * Held since 2026-12-07: kiro, goose, open-webui and lm-studio. Their steps
+ * were read from each client's current docs that day (src/lib/oauth/
+ * client-identity.ts already knows Kiro's kiro:// redirect scheme, and
+ * install-links.mjs has Goose's deep link), but no connection test has been
+ * run from any of them yet. Releasing one also
+ * changes public/llms.txt (npm run gen:llms), so release after that file's
+ * open PR has merged.
  */
-export const HELD_CLIENTS = new Set([]);
+export const HELD_CLIENTS = new Set(['kiro', 'goose', 'open-webui', 'lm-studio']);
 
 /** Every public client, in registry order. */
 export const CLIENTS = ALL_CLIENTS.filter((c) => !HELD_CLIENTS.has(c.slug));
