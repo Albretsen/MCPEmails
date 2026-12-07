@@ -117,3 +117,17 @@ Deno.test("attachment audit details hold a closed code, never a value", () => {
   });
   assertEquals(attachmentAuditDetails("email_send", "chatgpt_files", "https://x/y?z").reason, "other");
 });
+
+Deno.test("the byte budget follows the send limit index.ts passes", async () => {
+  const args: Record<string, unknown> = { files: [{ download_url: URL_SECRET, file_id: "file-abc" }] };
+  const calls: { ref: UploadedFileRef; budget: number }[] = [];
+  const result = await inlineSharedFiles({
+    tool: "email_send",
+    args,
+    isOpenAiClient: () => Promise.resolve(true),
+    fetchFile: fetcher(1000, calls),
+    maxBytes: 15 * 1024 * 1024,
+  });
+  assert(result.ok);
+  assertEquals(calls[0].budget, 15 * 1024 * 1024);
+});

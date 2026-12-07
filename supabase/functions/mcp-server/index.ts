@@ -36459,6 +36459,7 @@ async function runExecutor(
       args: rawArgs as Record<string, unknown>,
       isOpenAiClient: () => isOpenAiClientKey(apiKey),
       fetchFile: uploadedFileFetcher,
+      maxBytes: SEND_MAX_ATTACHMENT_BYTES,
     });
     const usage = shared.ok
       ? shared.downloaded.map((size) => ({
