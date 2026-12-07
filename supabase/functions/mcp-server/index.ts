@@ -16906,9 +16906,35 @@ async function readOriginalMessage(
         await response.body?.cancel().catch(() => {});
         throw new OriginalMessageTooLargeError(null);
       }
-      await reserveForResponse(response);
+      let body = response;
+      if (!(Number.isFinite(declaredGmailBytes) && declaredGmailBytes > 0)) {
+        // No Content-Length (Gmail sends large raw bodies chunked): the old
+        // post-read check buffered the whole body first, and on staging
+        // (2026-12-07) a 34 MB original killed the worker for memory before
+        // it could be refused. Ask Gmail for the message's size instead, then
+        // fetch the raw body again only when it fits.
+        await response.body?.cancel().catch(() => {});
+        const meta = await fetch(
+          `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(messageId)}?format=minimal`,
+          { headers: { Authorization: `Bearer ${accessToken}` } },
+        );
+        if (!meta.ok) throw new Error(await gmailErrorMessage("Gmail API error", meta));
+        const sizeEstimate = Number(((await meta.json()) as { sizeEstimate?: number }).sizeEstimate);
+        if (Number.isFinite(sizeEstimate) && sizeEstimate > maxBytes) {
+          throw new OriginalMessageTooLargeError(sizeEstimate);
+        }
+        body = await fetch(
+          `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(messageId)}?format=raw`,
+          { headers: { Authorization: `Bearer ${accessToken}` } },
+        );
+        if (!body.ok) throw new Error(await gmailErrorMessage("Gmail API error", body));
+        if (Number.isFinite(sizeEstimate) && sizeEstimate > 0) {
+          await reserveForIncomingBytes(Math.ceil((sizeEstimate * 4) / 3));
+        }
+      }
+      await reserveForResponse(body);
       // Decoded natively from the body's text (MCPE-34): see gmailJsonBase64Field.
-      const raw = gmailJsonBase64Field(await response.text(), "raw");
+      const raw = gmailJsonBase64Field(await body.text(), "raw");
       if (!raw) throw new Error("original_unavailable");
       return { bytes: decodeBase64Url(raw), provider: "gmail" };
     }
