@@ -962,7 +962,9 @@ import {
   buildCloudSaveTool,
   CLOUD_CONNECTION_COLUMNS,
   CLOUD_SAVE_OUTPUT_SCHEMA,
+  CLOUD_SAVE_SCOPE_HINT,
   CLOUD_SAVE_TOOL_NAME,
+  cloudMicrosoftTenant,
   type CloudConnectionRow,
   emlFileName,
   parseCloudSaveArgs,
@@ -10947,6 +10949,11 @@ const PER_OPERATION_UNLISTED: ReadonlySet<string> = new Set([
   // New 2026-11-19 and not submitted to OpenAI: ChatGPT already takes the
   // user's files through `files` (openai/fileParams).
   "draft_upload_link",
+  // New 2026-12-07 (MCPE-33). OpenAI's daily scan holds a new tool for review
+  // and has flagged new definitions before (2026-11-02), so ChatGPT's reviewed
+  // tool list stays exactly as published until it is submitted on purpose.
+  // Callable by name like every other per-operation tool.
+  CLOUD_SAVE_TOOL_NAME,
 ]);
 
 /** The `attachments` schema without its `{ upload_id }` shape. */
@@ -17139,7 +17146,10 @@ async function executeSaveToCloud(
       microsoft: {
         clientId: Deno.env.get("CLOUD_STORAGE_MICROSOFT_CLIENT_ID") || Deno.env.get("OUTLOOK_CLIENT_ID"),
         clientSecret: Deno.env.get("CLOUD_STORAGE_MICROSOFT_CLIENT_SECRET") || Deno.env.get("OUTLOOK_CLIENT_SECRET"),
-        tenant: Deno.env.get("OUTLOOK_TENANT_ID") || "common",
+        // `common` unless CLOUD_STORAGE_MICROSOFT_TENANT says otherwise, never
+        // OUTLOOK_TENANT_ID: personal OneDrive must connect even where mailbox
+        // sign-in is pinned to one tenant. Same rule as the web connect flow.
+        tenant: cloudMicrosoftTenant(Deno.env.get("CLOUD_STORAGE_MICROSOFT_TENANT")),
       },
       async loadConnections() {
         if (!personId) return [];
@@ -37166,6 +37176,8 @@ async function handleToolsCall(
       ? ` The rule action also needs the '${additionalScopes[0]}' scope.`
       : scopeAuthorized
       ? " (The automation runs as this key, so the key must hold the scope its rule action needs.)"
+      : dispatchName === CLOUD_SAVE_TOOL_NAME
+      ? ` ${CLOUD_SAVE_SCOPE_HINT}`
       : "";
 
     // handleRequest turns this into HTTP 403 + WWW-Authenticate; the JSON

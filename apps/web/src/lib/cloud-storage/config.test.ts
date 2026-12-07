@@ -10,6 +10,7 @@ import {
   cloudRedirectUri,
   cloudSettingsUrl,
   isCloudStorageState,
+  microsoftTenant,
 } from './config.ts';
 import {
   CLOUD_STORAGE_COPY,
@@ -44,6 +45,23 @@ test('Microsoft asks for Files.ReadWrite, User.Read and offline_access, never ma
   assert.equal(url.searchParams.get('scope'), 'Files.ReadWrite User.Read offline_access');
   assert.doesNotMatch(url.searchParams.get('scope') ?? '', /Mail/);
   assert.equal(url.searchParams.get('prompt'), 'select_account');
+});
+
+test('OneDrive uses the common authority, never the mailbox tenant', () => {
+  const saved = { cs: process.env.CLOUD_STORAGE_MICROSOFT_TENANT, outlook: process.env.OUTLOOK_TENANT_ID };
+  try {
+    delete process.env.CLOUD_STORAGE_MICROSOFT_TENANT;
+    process.env.OUTLOOK_TENANT_ID = '11111111-2222-3333-4444-555555555555';
+    assert.equal(microsoftTenant(), 'common');
+    const url = new URL(cloudAuthorizeUrl('onedrive', { clientId: 'cid', redirectUri: 'https://x.test/auth/outlook/callback', state: 'cs.s' }));
+    assert.equal(url.pathname, '/common/oauth2/v2.0/authorize');
+    assert.equal(microsoftTenant('organizations'), 'organizations');
+  } finally {
+    if (saved.cs === undefined) delete process.env.CLOUD_STORAGE_MICROSOFT_TENANT;
+    else process.env.CLOUD_STORAGE_MICROSOFT_TENANT = saved.cs;
+    if (saved.outlook === undefined) delete process.env.OUTLOOK_TENANT_ID;
+    else process.env.OUTLOOK_TENANT_ID = saved.outlook;
+  }
 });
 
 test('redirects reuse the registered mail callback URIs', () => {

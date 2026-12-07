@@ -36,6 +36,22 @@ const PROVIDER_LABEL: Record<CloudProvider, string> = {
   onedrive: "OneDrive",
 };
 
+/**
+ * Appended to the scope refusal for this tool. `manage:folders` reads as
+ * "organize email", which says nothing about Drive, and the readOnly and
+ * standard OAuth grants (and many dashboard keys) do not carry it.
+ */
+export const CLOUD_SAVE_SCOPE_HINT =
+  "Saving to Google Drive or OneDrive is a write, so it needs the manage:folders permission " +
+  "(Full access when connecting an AI app). Reconnect MCPEmails and choose Full access, " +
+  "or use an API key that includes manage:folders. Nothing was saved.";
+
+/** The Microsoft authority for OneDrive: `common` unless overridden. Mirrors apps/web/src/lib/cloud-storage/config.ts. */
+export function cloudMicrosoftTenant(override: string | undefined | null): string {
+  const t = override?.trim();
+  return t ? t : "common";
+}
+
 /** The dashboard anchor the connect card lives under. */
 export const CLOUD_STORAGE_SETTINGS_PATH = "/dashboard/settings#cloud-storage";
 
@@ -436,6 +452,15 @@ async function errorText(resp: Response): Promise<string> {
 async function uploadFailure(resp: Response, label: string): Promise<CloudUploadError> {
   const detail = await errorText(resp);
   if (resp.status === 401) return new CloudUploadError(`${label} rejected the stored access (401).`, 401, "cloud_auth_failed");
+  // A work account on a Microsoft 365 plan without SharePoint has no OneDrive.
+  if (/does not have a SPO license|SPO license/i.test(detail)) {
+    return new CloudUploadError(
+      `${label} is not available for this Microsoft account (its Microsoft 365 plan includes no OneDrive). ` +
+        "Connect a personal Microsoft account or one whose plan includes OneDrive.",
+      resp.status,
+      "cloud_storage_unavailable",
+    );
+  }
   if (resp.status === 507 || /quota|storage.*full|insufficientStorage/i.test(detail)) {
     return new CloudUploadError(`${label} is full: ${detail}`, resp.status, "cloud_storage_full");
   }

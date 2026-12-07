@@ -172,7 +172,7 @@
       "title": "Salvar no Google Drive ou OneDrive",
       "desc": "Salva um anexo, ou o e-mail inteiro como arquivo .eml, no seu próprio Google Drive ou OneDrive. O MCPEmails copia o arquivo nos servidores dele, então o arquivo nunca passa pelo chat, e retorna o link, o id, o tamanho e o SHA-256 do arquivo salvo. Conecte o Drive ou o OneDrive uma vez em Configurações, no painel.",
       "params": {
-        "inbox_id": "UUID da caixa de entrada a varrer. Opcional: resolvido automaticamente quando a chave tem exatamente uma caixa de entrada; caso contrário, passe este ou inbox. Chame inbox_list para obter os IDs das caixas disponíveis.",
+        "inbox_id": "UUID da caixa de entrada que contém a mensagem. Opcional: resolvido automaticamente quando a chave tem exatamente uma caixa de entrada; caso contrário, passe este ou inbox. Chame inbox_list para obter os IDs das caixas disponíveis.",
         "inbox": "Endereço de e-mail da caixa de entrada a usar, como alternativa mais prática ao inbox_id. Opcional; ignorado se inbox_id for informado.",
         "message_id": "ID da mensagem no provedor, obtido de uma chamada anterior a email_read (list, read ou search).",
         "attachment_index": "Índice (a partir de 0) do anexo a salvar, na mesma ordem da lista de anexos de email_read. Tem prioridade sobre filename. Omita os dois quando a mensagem tiver exatamente um anexo.",

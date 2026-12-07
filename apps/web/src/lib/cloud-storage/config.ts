@@ -58,7 +58,17 @@ export const GOOGLE_AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/aut
 export const GOOGLE_TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token';
 export const GOOGLE_REVOKE_ENDPOINT = 'https://oauth2.googleapis.com/revoke';
 
-export function microsoftTenant(raw: string | undefined = process.env.OUTLOOK_TENANT_ID): string {
+/**
+ * The Microsoft authority for OneDrive. Always `common` unless
+ * CLOUD_STORAGE_MICROSOFT_TENANT says otherwise, so personal Microsoft
+ * accounts (OneDrive personal) and work accounts can both connect. It
+ * deliberately does NOT follow OUTLOOK_TENANT_ID: that one decides who may
+ * connect a MAILBOX and may name a single tenant (staging pins the
+ * mcpemails.com tenant), which would lock personal OneDrive out and, for a
+ * grant made under `common`, break every refresh. Must match
+ * cloudMicrosoftTenant in supabase/functions/mcp-server/cloud-save.ts.
+ */
+export function microsoftTenant(raw: string | undefined = process.env.CLOUD_STORAGE_MICROSOFT_TENANT): string {
   const t = raw?.trim();
   return t ? t : 'common';
 }
