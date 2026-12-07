@@ -54,6 +54,9 @@ Deno.test("client from user agent, then key name", () => {
   assertEquals(chatClientFor("node", "ChatGPT · Oct 2026"), "chatgpt");
   assertEquals(chatClientFor("Visual Studio Code", null), "vscode");
   assertEquals(chatClientFor(null, null), null);
+  assertEquals(chatClientFor("Google-Connector/1.0", "OAuth: Google"), "gemini");
+  assertEquals(chatClientFor(null, "OAuth: Google (2)"), "gemini");
+  assertEquals(chatClientFor(null, "OAuth: Google Sheets MCP"), null);
 });
 
 Deno.test("connect URL is signed and carries the hints", async () => {

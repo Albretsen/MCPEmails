@@ -158,6 +158,10 @@ export function chatClientFor(userAgent: string | null | undefined, keyName: str
       if (text.includes(id)) return id;
     }
   }
+  // The Gemini app's User-Agent names neither Gemini nor Google, and its DCR
+  // registration calls itself "Google", so its OAuth key is "OAuth: Google".
+  // Matched whole, never as a substring: "Google Sheets MCP" is not Gemini.
+  if (/^OAuth: Google( \(\d+\))?$/i.test((keyName ?? "").trim())) return "gemini";
   return null;
 }
 
