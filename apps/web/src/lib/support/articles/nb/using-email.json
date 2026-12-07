@@ -122,12 +122,12 @@
       "id": "email-attachments",
       "title": "Send, les og lagre vedlegg",
       "summary": "Legg ved opptil 20 filer (10 MB totalt), les teksten i en fil, eller last ned filer opptil 25 MB.",
-      "keywords": "vedlegg legg ved fil pdf csv last ned hent ut les størrelse grense 10 MB 25 MB eml original attachment",
+      "keywords": "vedlegg legg ved fil pdf csv last ned hent ut les størrelse grense 10 MB 25 MB eml original attachment word docx excel xlsx powerpoint pptx zip bilde",
       "steps": [
         "Be assistenten legge ved en fil i en e-post eller et utkast.",
         "Nevn en fil som allerede ligger i postkassen for å sende den videre uten å laste den opp på nytt.",
-        "Be den lese teksten i en fil: ren tekst, CSV, HTML, JSON eller PDF-er med tekstlag.",
-        "Skannede bilder og skannede PDF-er blir ikke lest.",
+        "Be den lese teksten i en fil: PDF, Word, Excel, PowerPoint, OpenDocument, RTF, EPUB, vedlagte e-poster, kalenderinvitasjoner, kontakter, ZIP-arkiver eller hvilken som helst tekstfil.",
+        "I Claude kommer bilder og skannede PDF-er tilbake som bilder den kan se på. Gamle .xls- og .ppt-filer blir ikke lest.",
         "Be om originalen til en e-post for å få hele meldingen som en .eml-fil."
       ],
       "links": []
