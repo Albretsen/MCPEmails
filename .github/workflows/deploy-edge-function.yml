@@ -37,6 +37,7 @@ on:
           - system-notify
           - synthetic-monitor
           - outlook-token-refresh
+          - attachment-extract
 
 concurrency:
   group: deploy-${{ inputs.target }}-${{ inputs.function }}

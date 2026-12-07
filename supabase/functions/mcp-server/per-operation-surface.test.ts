@@ -571,7 +571,8 @@ Deno.test("every card-claiming operation is one the listing actually has", () =>
 // ═══════════════════════════════════════════════════════════════════════════
 
 /** The draft writes that take ChatGPT files (draft-attachments.ts). */
-const FILE_PARAM_TOOL_NAMES = ["draft_create", "draft_reply", "draft_update"];
+// MCPE-36: a send, reply and forward take ChatGPT files too (compose-files.ts).
+const FILE_PARAM_TOOL_NAMES = ["draft_create", "draft_reply", "draft_update", "email_send", "email_reply", "email_forward"];
 function fileParamsMeta(name: string): Record<string, unknown> {
   return FILE_PARAM_TOOL_NAMES.includes(name) ? { "openai/fileParams": ["files"] } : {};
 }

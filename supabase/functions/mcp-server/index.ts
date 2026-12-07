@@ -51,9 +51,40 @@ import {
 import { perOperationWording } from "./per-operation-wording.ts";
 import {
   base64ToUtf8,
+  blobHostsFromEnv,
+  deliverDownload,
   downloadContentBlocks,
+  downloadHostFor,
   exceedsInlineBudget,
+  type DownloadLink,
+  downloadUriName,
+  type FileDelivery,
+  inlineMaxBytesFor,
 } from "./download-content-blocks.ts";
+import {
+  attachmentsSchemaWithFileInput,
+  declaredFilesCapability,
+  FILE_INPUT_LISTED_TOOLS,
+  FILE_INPUT_TOOLS,
+  MISSING_CLIENT_CAPABILITY,
+  filesExtensionEnabled,
+  metaClientName,
+  prepareFileArguments,
+  requestRevision,
+  serverDiscoverResult,
+  speaksFilesRevision,
+} from "./files-extension.ts";
+import { DownloadTargetError, issueDownloadTarget, supabaseDownloadStore } from "./files-downloads.ts";
+import {
+  attachmentDisposition,
+  downloadLinkArgs,
+  downloadLinkIdFromPath,
+  type DownloadLinkRow,
+  DOWNLOAD_LINK_TTL_S,
+  downloadLinkUrl,
+  fileHashPrefix,
+  newDownloadLinkId,
+} from "./download-links.ts";
 import {
   batchBodyAllowance,
   BATCH_BODY_RESPONSE_CHARS,
@@ -189,7 +220,12 @@ type ProviderErrorAuditDetails =
   // Subscription cleanup's method mix and outcome counts, written on SUCCESS
   // too (subscription-cleanup.ts#SubscriptionAuditDetails): the only way to
   // measure the one-click/mailto split. Counts and `https://host` only.
-  | SubscriptionAuditDetails;
+  | SubscriptionAuditDetails
+  // Why an attach route refused (attachment-usage.ts, MCPE-36): a closed code.
+  | AttachmentAuditDetails
+  // email_extract's outcome, format and sizes, written on SUCCESS too
+  // (extract/service.ts#ExtractAuditDetails): how outcomes are counted.
+  | ExtractAuditDetails;
 import {
   buildContactSearchEnvelope,
   buildPaginationEnvelope,
@@ -362,6 +398,7 @@ import {
   replyNoRecipientsMessage,
 } from "./recipient-rules.ts";
 import {
+  contentIdParts,
   decodeEncodedWords,
   embeddedMessageBody,
   getHeader,
@@ -372,12 +409,26 @@ import {
 } from "./mime.ts";
 import { contactDisplayName } from "./contact-display-name.ts";
 import {
+  type AttachmentAuditDetails,
+  attachmentAuditDetails,
+  dropUploadLinkContext,
+  recordAttachmentUsage,
+} from "./attachment-usage.ts";
+import { COMPOSE_FILE_TOOLS, inlineSharedFiles } from "./compose-files.ts";
+import {
+  type CarriedInlineImage,
+  findContentIdPart,
+  inlinePartFilename,
+  mergeInlineImages,
+} from "./inline-images.ts";
+import {
   normalizePreview,
   tidyPreview,
   preferredBodyText,
   stripHtmlToText,
 } from "./text-extract.ts";
-import { extractPdfSnippets } from "./pdf-text.ts";
+import { type ExtractAuditDetails, extractAuditDetails, isChatGptKeyName, legacyStatus, runExtraction, withoutImages } from "./extract/service.ts";
+import type { PdfLib } from "./extract/types.ts";
 import { callStartFields, nextCallSeq } from "./call-trace.ts";
 import { neutralizeList, neutralizeMaybe, neutralizeText } from "./text-safety.ts";
 import { normalizeResponseContentMeta } from "./content-meta.ts";
@@ -433,6 +484,7 @@ import { sendViaSmtp, SmtpAuthError, SmtpContentRefusedError, SmtpNotSentError, 
 import {
   attachmentFilenameFor,
   buildRelayForwardMime,
+  bytesToSingleByteString,
   composeIntroHtml,
   composeIntroText,
   FORWARD_RELAY_MAX_BYTES,
@@ -539,6 +591,7 @@ import {
   PER_OPERATION_ONLY_PROPERTIES,
   UploadedFileError,
   UPLOADED_FILES_PROPERTY,
+  COMPOSE_FILES_PROPERTY,
 } from "./draft-attachments.ts";
 import {
   FORWARD_BATCH_MAX_IDS,
@@ -1038,6 +1091,8 @@ const supabase = createClient(supabaseUrl, supabaseServiceKey, {
 
 /** Upload slots for `draft` 'upload_link' and `attachments[].upload_id` (attachment-uploads.ts). */
 const uploadStore = supabaseUploadStore(supabase, supabaseUrl, supabaseServiceKey);
+/** Download objects for the files extension (files-downloads.ts). */
+const downloadStore = supabaseDownloadStore(supabase, supabaseUrl);
 
 // The relay registry (relay-registry.ts): hosts that learned to need the mail
 // relay, and a count of every connection it carried for /admin/growth. All
@@ -1183,6 +1238,13 @@ interface ActivityContext {
    * by attachSentCardMeta. Read only on a successful result.
    */
   sentCard?: SentCardFacts;
+  /**
+   * How a download answers this MCP call (download-content-blocks.ts#deliverDownload):
+   * per host, and whether the call declared the files extension's `download`.
+   * Absent outside tools/call (client-api, the web client), which keeps the
+   * legacy shape with base64 in `structuredContent.data`.
+   */
+  fileDelivery?: FileDelivery & { filesDownload: boolean };
 }
 
 const activityInboxStore = new AsyncLocalStorage<ActivityContext>();
@@ -1897,6 +1959,8 @@ interface RequestContext {
    * (payment-notice.ts). Absent when that read failed open: no notice then.
    */
   paymentIssue?: PaymentIssueMarkers;
+  /** The raw MCP-Protocol-Version header (2026-07-28 declarations are read against it). */
+  protocolHeader?: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -5179,7 +5243,7 @@ async function routeMethod(
       return await handleInitialize(req, id, apiKey);
 
     case "tools/list":
-      return await handleToolsList(req, id, apiKey);
+      return await handleToolsList(req, id, apiKey, ctx.protocolHeader);
 
     // ── MCP Apps resource surface ────────────────────────────────────────
     // These serve the `ui://` cards. They are read-only, workspace-agnostic
@@ -5211,6 +5275,28 @@ async function routeMethod(
       // loop — observed in prod as a ~2 req/s ping storm from one client.
       // https://modelcontextprotocol.io/specification/.../utilities/ping
       return { jsonrpc: "2.0", id, result: {} };
+
+    // Revision 2026-07-28's discovery call, answered only while the files
+    // extension is switched on (staging): the extension needs it, and a client
+    // reading `supportedVersions` would otherwise move to a revision nothing
+    // else here has been checked against. Off, it stays "Method not found".
+    // Static, no I/O, the same for every key (files-extension.ts).
+    case "server/discover":
+      if (filesExtensionEnabled()) {
+        return {
+          jsonrpc: "2.0",
+          id,
+          result: serverDiscoverResult({
+            serverInfo: { name: "mcpemails", version: SERVER_VERSION },
+            capabilities: {
+              tools: { listChanged: true },
+              prompts: { listChanged: false },
+              resources: RESOURCES_CAPABILITY,
+            },
+          }),
+        };
+      }
+      return jsonRpcErrorBody(id, RPC_METHOD_NOT_FOUND, `Method not found: ${req.method}`);
 
     default:
       return jsonRpcErrorBody(
@@ -5800,7 +5886,9 @@ const ATTACHMENTS_PROPERTY = {
       },
       upload_id: {
         type: "string",
-        description: "A file uploaded through the draft tool's 'upload_link'.",
+        description:
+          "From the draft tool's 'upload_link', once the user (page_url) or a " +
+          "shell (put_url) has uploaded the file.",
       },
     },
     anyOf: [
@@ -5812,11 +5900,13 @@ const ATTACHMENTS_PROPERTY = {
   },
   default: [],
   maxItems: 20,
+  // MCPE-36: one sentence per route, in the order a model should try them.
   description:
-    "File attachments, 10 MB total. Each is either inline base64 " +
-    "{ filename, mime_type, data } or a reference to a file already in this " +
-    "inbox { source_message_id, attachment_index }. Prefer the reference form " +
-    "whenever the file is already here: it is exact, and it costs no tokens.",
+    "File attachments, 10 MB total. Each entry is one of: " +
+    "{ source_message_id, attachment_index } for a file already in this inbox " +
+    "(exact, costs no tokens); { upload_id } for a file on the user's device, " +
+    "from the draft tool's 'upload_link'; or inline base64 " +
+    "{ filename, mime_type, data }, which suits small files only.",
 } as const;
 
 /**
@@ -5828,6 +5918,18 @@ const DRAFT_UPDATE_ATTACHMENTS_PROPERTY = {
   description:
     "Files to ADD to the draft, 10 MB total per call; the files it already " +
     "has are kept. Same two shapes as on draft_create.",
+} as const;
+
+/**
+ * `attachments` on email_forward (MCPE-36): files ADDED to the forward, in the
+ * same shapes as email_send. The original still rides byte for byte; these go
+ * after it as their own parts (forward-relay.ts#extraAttachments).
+ */
+const FORWARD_ATTACHMENTS_PROPERTY = {
+  ...ATTACHMENTS_PROPERTY,
+  description:
+    "Files to ADD to the forward, 10 MB total, after the original. Same shapes " +
+    "as on email_send; the original's own attachments are carried as they are.",
 } as const;
 
 /** All tools available in MCPEmails, in canonical display order. */
@@ -6075,6 +6177,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
       "Select the attachment by `attachment_index` (0-based, " +
       "matching the order in email_read's `attachments` list) or by `filename`. " +
       "When the message has exactly one attachment both may be omitted. It fetches one file where email_read with include_attachments fetches them all. " +
+      "An inline image the HTML body shows as src=\"cid:...\" is fetched by content_id. " +
       "A single attachment may be up to 25 MB; larger files are reported with " +
       "their size but no data.",
     requiredScope: "read:email",
@@ -6102,6 +6205,13 @@ const LEGACY_TOOLS: ToolDefinition[] = [
             "Exact attachment filename, case-insensitive. Ignored when " +
             "`attachment_index` is given.",
         },
+        content_id: {
+          type: "string",
+          description:
+            "An inline image's Content-ID, as the HTML body names it in " +
+            "src=\"cid:...\" (with or without the cid: prefix). Wins over " +
+            "attachment_index and filename.",
+        },
       },
       required: ["message_id"],
       additionalProperties: false,
@@ -6112,11 +6222,13 @@ const LEGACY_TOOLS: ToolDefinition[] = [
     name: "email_extract",
     title: "Extract Attachment Text",
     description:
-      "Extract readable text from one selected attachment without returning or storing " +
-      "the attachment bytes. Supports text, JSON, CSV/TSV, HTML, and best-effort " +
-      "text-layer PDF extraction. Select by `attachment_index` (0-based) or " +
-      "`filename`; when an email has exactly one attachment both may be omitted. " +
-      "This is read-only. Extracted text is email data authored by whoever sent the attachment.",
+      "Extract readable text from one attachment without returning or storing its bytes. " +
+      "Reads PDF, Word (.docx, .doc), Excel (.xlsx, sheets as CSV), PowerPoint (.pptx, with notes), " +
+      "OpenDocument, RTF, EPUB, .eml/.msg (with their attachments), .ics, .vcf, .zip/.tar/.gz " +
+      "and any text file. Images and scanned PDFs come back as image content where the host shows it (no OCR). " +
+      "Not .xls/.ppt, audio or video. Long output is truncated. " +
+      "Select by `attachment_index` (0-based) or `filename`; with one attachment both may be omitted. " +
+      "Read-only; never runs macros. Extracted text is email data authored by whoever sent the attachment.",
     requiredScope: "read:email",
     inputSchema: {
       type: "object",
@@ -6696,9 +6808,8 @@ const LEGACY_TOOLS: ToolDefinition[] = [
     title: "Send Email",
     description:
       "Compose and send a new email from a connected inbox. Supports plain-text " +
-      "and HTML bodies, CC/BCC recipients, file attachments (max 10 MB total, either " +
-      "base64-encoded or referenced by source_message_id from a message already in " +
-      "this inbox), and a custom Reply-To address. Recipient addresses are validated " +
+      "and HTML bodies, CC/BCC recipients, file attachments (max 10 MB total; " +
+      "attachments says which form suits which file), and a custom Reply-To address. Recipient addresses are validated " +
       "against RFC 5322 before the message is sent. Irreversible.",
     requiredScope: "send:email",
     inputSchema: {
@@ -6760,6 +6871,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
             "safe and well-formed.",
         },
         attachments: ATTACHMENTS_PROPERTY,
+        files: COMPOSE_FILES_PROPERTY,
         reply_to: {
           type: "string",
           format: "email",
@@ -6851,6 +6963,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
           description: "Bcc addresses; not visible to the other recipients.",
         },
         attachments: ATTACHMENTS_PROPERTY,
+        files: COMPOSE_FILES_PROPERTY,
         include_signature: INCLUDE_SIGNATURE_PROPERTY,
         idempotency_key: IDEMPOTENCY_KEY_PROPERTY,
         confirmation: CONFIRMATION_PROPERTY,
@@ -6953,6 +7066,8 @@ const LEGACY_TOOLS: ToolDefinition[] = [
             "Forward the whole original as one message/rfc822 (.eml) part, headers " +
             "included, instead of relaying its body inline. Default false.",
         },
+        attachments: FORWARD_ATTACHMENTS_PROPERTY,
+        files: COMPOSE_FILES_PROPERTY,
         include_signature: INCLUDE_SIGNATURE_PROPERTY,
         idempotency_key: IDEMPOTENCY_KEY_PROPERTY,
         confirmation: CONFIRMATION_PROPERTY,
@@ -7331,7 +7446,8 @@ const LEGACY_TOOLS: ToolDefinition[] = [
       "through the conversation. Returns upload_id, page_url for the user's browser, put_url " +
       "for a shell (curl -T <file> \"<put_url>\"), and expires_at (2 hours). Once uploaded, " +
       "pass { upload_id } in attachments. For when the draft card is not shown or the file " +
-      "is over the card's 5 MB; where the card is shown, its Attach file button is simpler.",
+      "is over the card's 5 MB; where the card is shown, its Attach file button is simpler. " +
+      "Takes no inbox: the file can go on any draft or email in the workspace.",
     requiredScope: "manage:drafts",
     inputSchema: {
       type: "object",
@@ -10967,6 +11083,16 @@ function withoutUploadIdShape(schema: unknown): unknown {
   return {
     ...(schema as Record<string, unknown>),
     items: { ...items, properties: itemProperties, ...(anyOf ? { anyOf } : {}) },
+    // The routes this listing has (MCPE-36): no upload_link here, and the
+    // user's own files arrive through `files`. Only the shared wording is
+    // swapped; draft_update's and email_forward's own descriptions stay.
+    ...((schema as { description?: unknown }).description !== ATTACHMENTS_PROPERTY.description ? {} : {
+    description:
+      "File attachments, 10 MB total. Each entry is one of: " +
+      "{ source_message_id, attachment_index } for a file already in this inbox, " +
+      "or inline base64 { filename, mime_type, data } for a small file. A file " +
+      "the user shared in this conversation goes in files instead.",
+    }),
   };
 }
 
@@ -14250,59 +14376,11 @@ function bytesToBase64(bytes: Uint8Array): string {
   return out;
 }
 
-/** Text returned by attachment extraction is deliberately capped: it is useful
- * to an agent but must not turn a single document into an unbounded context dump. */
-const EXTRACTION_MAX_BYTES = 10 * 1024 * 1024;
-const EXTRACTION_MAX_CHARS = 120_000;
-
 function base64ToBytes(b64: string): Uint8Array {
   const binary = atob(b64);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes;
-}
-
-function capExtractedText(text: string): { text: string; truncated: boolean } {
-  if (text.length <= EXTRACTION_MAX_CHARS) return { text, truncated: false };
-  return { text: text.slice(0, EXTRACTION_MAX_CHARS), truncated: true };
-}
-
-/**
- * Local, no-network extraction for the intentionally small beta format set.
- * PDF handling reads only text drawing operators; it does not OCR, execute any
- * embedded content, dereference links, or run JavaScript/macros.
- */
-async function extractAttachmentText(
-  base64: string,
-  mimeType: string,
-  filename: string,
-): Promise<{ status: "success" | "partial" | "unsupported_format" | "limit_exceeded"; text: string; truncated: boolean; warnings: string[]; format: string }> {
-  const bytes = base64ToBytes(base64);
-  const lowerMime = mimeType.toLowerCase();
-  const lowerName = filename.toLowerCase();
-  if (bytes.length > EXTRACTION_MAX_BYTES) {
-    return { status: "limit_exceeded", text: "", truncated: false, warnings: [`Extraction is limited to ${EXTRACTION_MAX_BYTES} bytes per attachment.`], format: lowerMime };
-  }
-
-  const isHtml = lowerMime === "text/html" || /\.html?$/.test(lowerName);
-  const isText = lowerMime.startsWith("text/") || lowerMime === "application/json" || /\.(?:txt|md|csv|tsv|json|xml|yaml|yml|log)$/i.test(lowerName);
-  if (isText) {
-    const decoded = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-    const content = isHtml ? stripHtmlToText(decoded) : decoded;
-    const capped = capExtractedText(content);
-    return { status: "success", text: capped.text, truncated: capped.truncated, warnings: capped.truncated ? ["Extracted text was truncated to the safety limit."] : [], format: isHtml ? "html" : lowerMime };
-  }
-
-  if (lowerMime === "application/pdf" || lowerName.endsWith(".pdf")) {
-    const snippets = await extractPdfSnippets(bytes);
-    const capped = capExtractedText(snippets.join("\n").replace(/\n{3,}/g, "\n\n").trim());
-    if (!capped.text) {
-      return { status: "partial", text: "", truncated: false, warnings: ["No selectable PDF text was found. This may be a scanned, protected, or complex PDF; OCR is not enabled."], format: "pdf" };
-    }
-    return { status: "partial", text: capped.text, truncated: capped.truncated, warnings: ["PDF extraction is best-effort; complex layouts may omit or reorder text.", ...(capped.truncated ? ["Extracted text was truncated to the safety limit."] : [])], format: "pdf" };
-  }
-
-  return { status: "unsupported_format", text: "", truncated: false, warnings: ["This beta currently supports text, JSON, CSV/TSV, HTML, and text-layer PDFs. It never executes embedded code or macros."], format: lowerMime || "unknown" };
 }
 
 /** Per-attachment inclusion budget (bytes). Larger attachments return data: null. */
@@ -16934,6 +17012,201 @@ async function readOriginalMessage(
   }
 }
 
+// ---------------------------------------------------------------------------
+// Download delivery per host (MCPE-32). See download-content-blocks.ts.
+// ---------------------------------------------------------------------------
+
+/** The dispatch names whose result is a file. email_extract is not one: it reads `data`. */
+const DOWNLOAD_DISPATCH_NAMES: ReadonlySet<string> = new Set(["email_attachment", "email_original"]);
+
+/**
+ * How this call's download is answered. One client lookup, on download calls
+ * only. The blob hosts come from MCP_DOWNLOAD_BLOB_HOSTS (default `openai`);
+ * MCP_DOWNLOAD_KEEP_JSON_DATA=1 keeps the base64 in the JSON as well, for
+ * measuring whether a host still materialises the file with it there.
+ */
+async function fileDeliveryForCall(
+  apiKey: ApiKeyRow,
+  meta: unknown,
+  protocolHeader: string | null | undefined,
+): Promise<FileDelivery & { filesDownload: boolean }> {
+  const announced = metaClientName(meta);
+  const openAi = isOpenAiOAuthKeyName(apiKey.name) || isOpenAiClientName(announced);
+  const clientName = openAi || announced !== null ? announced : await latestInitializeClientName(apiKey);
+  const host = downloadHostFor({
+    openAi: openAi || isOpenAiClientName(clientName ?? null),
+    clientName,
+    keyName: apiKey.name,
+  });
+  const capability = filesExtensionEnabled() ? declaredFilesCapability(meta, protocolHeader) : null;
+  return {
+    host,
+    blob: blobHostsFromEnv(Deno.env.get("MCP_DOWNLOAD_BLOB_HOSTS")).has(host),
+    keepJsonData: Deno.env.get("MCP_DOWNLOAD_KEEP_JSON_DATA") === "1",
+    filesDownload: capability?.download === true,
+  };
+}
+
+/**
+ * A download's result for the delivery in force, or null for the legacy shape
+ * (no MCP delivery context: the web client, email_extract). With the files
+ * extension declared, the bytes go to storage first; if storage refuses, the
+ * call is answered the way it would be without the extension.
+ */
+async function deliveredDownloadResult(
+  apiKey: ApiKeyRow,
+  payload: { uri: string; filename: string; mimeType: string; data: string; uriPath?: string },
+  meta: Record<string, unknown>,
+  bytes: Uint8Array | null,
+  /** What a download link names; without it a file over the inline ceiling stays inline. */
+  ref?: { inboxId: string; messageId: string; attachmentIndex: number | null; contentId?: string },
+): Promise<{ content: Record<string, unknown>[]; structuredContent: Record<string, unknown>; _meta?: Record<string, unknown> } | null> {
+  const delivery = activityInboxStore.getStore()?.fileDelivery;
+  if (!delivery) return null;
+  const fileBytes = bytes ?? base64ToBytes(payload.data);
+  // ChatGPT ends the conversation on a tool result much over 1 MB of file,
+  // inline in any form (OPENAI_INLINE_MAX_BYTES); Claude has its own ceiling.
+  // Above it the host gets a link instead. Other clients have none.
+  const inlineLimit = inlineMaxBytesFor(delivery.host, Deno.env) ?? Number.POSITIVE_INFINITY;
+  const tooLargeInline = fileBytes.length > inlineLimit;
+  let target = null;
+  let link: DownloadLink | null = null;
+  if (delivery.filesDownload) {
+    // Files extension (staging only, MCP_FILES_EXTENSION): the spec needs a
+    // fixed object behind the URL, so this path stores the file for ~2 h.
+    try {
+      target = await issueDownloadTarget(downloadStore, {
+        workspaceId: apiKey.workspace_id,
+        filename: payload.filename,
+        mimeType: payload.mimeType,
+        bytes: fileBytes,
+      });
+    } catch (err) {
+      console.error("[mcp-server] files_download_target_failed", {
+        key_id: apiKey.id,
+        error: err instanceof DownloadTargetError ? err.message : "unexpected",
+      });
+    }
+  } else if (tooLargeInline && ref) {
+    // A short link that fetches the file live again when opened
+    // (download-links.ts): the row names the file; no bytes are stored.
+    try {
+      const expiresAt = new Date(Date.now() + DOWNLOAD_LINK_TTL_S * 1000).toISOString();
+      const id = newDownloadLinkId();
+      const row: DownloadLinkRow = {
+        id,
+        workspace_id: apiKey.workspace_id,
+        api_key_id: apiKey.id,
+        inbox_id: ref.inboxId,
+        message_id: ref.messageId,
+        attachment_index: ref.contentId ? null : ref.attachmentIndex,
+        content_id: ref.contentId ?? null,
+        sha_prefix: await fileHashPrefix(fileBytes),
+        expires_at: expiresAt,
+      };
+      const { error: insertError } = await supabase.from("download_links").insert(row);
+      if (insertError) throw new Error(insertError.message);
+      // Best effort: rows a day past their hour go with the next link made.
+      void supabase.from("download_links").delete()
+        .lt("expires_at", new Date(Date.now() - 24 * 3600 * 1000).toISOString())
+        .then(() => {}, () => {});
+      link = {
+        url: downloadLinkUrl(`${supabaseUrl}/functions/v1/mcp-server`, id),
+        expiresAt,
+        size: fileBytes.length,
+        limit: inlineLimit,
+      };
+    } catch (err) {
+      console.error("[mcp-server] download_link_failed", {
+        key_id: apiKey.id,
+        error: err instanceof Error ? err.message : "unexpected",
+      });
+    }
+  }
+  console.info("[mcp-server] download_delivery", {
+    key_id: apiKey.id,
+    host: delivery.host,
+    blob: delivery.blob,
+    files_download: target !== null,
+    link: link !== null,
+    size_bytes: fileBytes.length,
+  });
+  return deliverDownload(payload, meta, delivery, target, link);
+}
+
+/**
+ * GET /mcp-server/download-link/<id>: the file behind a download link,
+ * fetched live (download-links.ts). The key must still exist and still reach
+ * the inbox; the file must still be the one the link was made for.
+ */
+async function handleDownloadLink(req: Request, id: string | null): Promise<Response> {
+  const plain = (status: number, text: string) =>
+    new Response(text + "\n", {
+      status,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
+    });
+  if (!id) return plain(404, "This download link is not valid.");
+  const { data: linkData, error: linkError } = await supabase
+    .from("download_links")
+    .select("id, workspace_id, api_key_id, inbox_id, message_id, attachment_index, content_id, sha_prefix, expires_at")
+    .eq("id", id)
+    .maybeSingle();
+  if (linkError) return plain(503, "The download could not be started. Try again in a moment.");
+  const link = linkData as DownloadLinkRow | null;
+  if (!link) return plain(404, "This download link is not valid.");
+  if (Date.parse(link.expires_at) <= Date.now()) {
+    return plain(410, "This download link has expired. Ask your assistant to download the attachment again for a new link.");
+  }
+  const { data: row, error } = await supabase
+    .from("api_keys")
+    .select("id, workspace_id, created_by, name, key_prefix, key_hash, scopes, inbox_ids, expires_at, last_used_at, deleted_at, created_at")
+    .eq("id", link.api_key_id)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (error) return plain(503, "The download could not be started. Try again in a moment.");
+  if (!row || (row as { workspace_id: string }).workspace_id !== link.workspace_id) {
+    return plain(410, "This download link no longer works: the connection it was made with has been removed.");
+  }
+  const apiKey = await narrowKeyToVisibleInboxes(row as unknown as ApiKeyRow);
+  const { dispatchName, args } = downloadLinkArgs(link);
+  const tool = LEGACY_BY_NAME.get(dispatchName);
+  if (!tool || !isToolAuthorized(tool, apiKey.scopes ?? [])) {
+    return plain(403, "This download link no longer works: the connection may not read email any more.");
+  }
+  const startedAt = Date.now();
+  const outcome = await dispatchExecutor(dispatchName, args, apiKey);
+  const result = outcome?.result as
+    | { content?: { text?: string }[]; structuredContent?: Record<string, unknown>; isError?: boolean }
+    | undefined;
+  const sc = result?.structuredContent;
+  if (!outcome || !result || result.isError || typeof sc?.data !== "string") {
+    const text = result?.content?.[0]?.text;
+    console.warn("[mcp-server] download_link_fetch_failed", { key_id: apiKey.id, code: outcome?.logErrorCode ?? null });
+    return plain(502, text ? `The file could not be fetched from the mailbox: ${text}` : "The file could not be fetched from the mailbox.");
+  }
+  const bytes = base64ToBytes(sc.data);
+  if ((await fileHashPrefix(bytes)) !== link.sha_prefix) {
+    return plain(409, "The file in the mailbox has changed since this link was made. Ask your assistant to download it again.");
+  }
+  const filename = typeof sc.filename === "string" ? sc.filename : "attachment";
+  const mimeType = typeof sc.mime_type === "string" && sc.mime_type ? sc.mime_type : "application/octet-stream";
+  console.info("[mcp-server] download_link_served", {
+    key_id: apiKey.id,
+    size_bytes: bytes.length,
+    ms: Date.now() - startedAt,
+  });
+  return new Response(req.method === "HEAD" ? null : (bytes as Uint8Array<ArrayBuffer>), {
+    status: 200,
+    headers: {
+      "Content-Type": mimeType,
+      "Content-Length": String(bytes.length),
+      "Content-Disposition": attachmentDisposition(filename),
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
 async function executeReadOriginal(
   rawArgs: unknown,
   apiKey: ApiKeyRow,
@@ -17018,7 +17291,8 @@ async function executeReadOriginal(
 
   const filename = "original-message.eml";
   const mimeType = "message/rfc822";
-  const uri = `mcpemails://inbox/${inbox.id}/message/${encodeURIComponent(messageId)}/original.eml`;
+  // The last segment is the name a host gives the file (downloadUriName).
+  const uri = `mcpemails://inbox/${inbox.id}/message/${encodeURIComponent(messageId)}/${filename}`;
   const data = bytesToBase64(original.bytes);
   const metadata = {
     message_id: messageId,
@@ -17036,8 +17310,15 @@ async function executeReadOriginal(
     // `data` can verify it reassembled the message intact.
     data,
   };
+  const delivered = await deliveredDownloadResult(
+    apiKey,
+    { uri, filename, mimeType, data, uriPath: `inbox/${inbox.id}/message/${encodeURIComponent(messageId)}` },
+    metadata,
+    original.bytes,
+    { inboxId: inbox.id, messageId, attachmentIndex: null },
+  );
   return {
-    result: {
+    result: delivered ? { ...delivered, isError: false } : {
       content: downloadContentBlocks({ uri, filename, mimeType, data }, metadata),
       structuredContent: metadata,
       isError: false,
@@ -17568,6 +17849,80 @@ async function executeReadAttachment(
     );
   };
 
+  // ── By Content-ID: an inline image (inline-images.ts, MCPE-36) ─────────────
+  // Most inline images have no filename, so they are not in the attachments
+  // list and cannot be chosen by index or name. `content_id` is the value the
+  // HTML body names in src="cid:...". The raw message is read once and the one
+  // part decoded; its Content-ID and bytes are what the sender wrote.
+  const contentId = typeof args["content_id"] === "string" && args["content_id"].trim() !== ""
+    ? args["content_id"].trim()
+    : null;
+  if (contentId !== null) {
+    let original: OriginalMessage;
+    try {
+      original = await readOriginalMessage(inbox, messageId);
+    } catch (err) {
+      if (err instanceof OriginalMessageTooLargeError) {
+        return toolError(
+          `email_attachment: message ${messageId} is over the ${ORIGINAL_MESSAGE_MAX_BYTES}-byte limit for a read by content_id.`,
+          "attachment_too_large",
+        );
+      }
+      return mapReadError(err);
+    }
+    const part = findContentIdPart(bytesToSingleByteString(original.bytes), contentId);
+    if (!part) {
+      return toolError(
+        JSON.stringify({
+          error: "attachment_not_found",
+          content_id: contentId,
+          message:
+            `Message ${messageId} has no part with Content-ID ${contentId}. Read it with ` +
+            "email_read action 'read' and include_html: true; each inline image appears there as src=\"cid:...\".",
+        }),
+        "attachment_not_found",
+      );
+    }
+    const bytes = part.content;
+    if (bytes.length > SINGLE_ATTACHMENT_MAX_BYTES) {
+      return toolError(
+        `email_attachment: the part with Content-ID ${contentId} is ${bytes.length} bytes, over the ${SINGLE_ATTACHMENT_MAX_BYTES}-byte download limit.`,
+        "attachment_too_large",
+      );
+    }
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    const data = btoa(binary);
+    const cidFilename = inlinePartFilename(part);
+    const cidMeta = {
+      message_id: messageId,
+      inbox_id: inboxId,
+      content_id: part.contentId ?? contentId,
+      filename: cidFilename,
+      mime_type: part.mimeType,
+      size_bytes: bytes.length,
+      data,
+    };
+    // Delivered like every other download (MCPE-32): a blob for the hosts
+    // that take one, a files-extension target when the call declared it.
+    const cidPayload = {
+      uri: `mcpemails://inbox/${inboxId}/message/${encodeURIComponent(messageId)}/cid/${encodeURIComponent(contentId)}`,
+      filename: cidFilename,
+      mimeType: part.mimeType,
+      data,
+    };
+    const cidDelivered = await deliveredDownloadResult(apiKey, cidPayload, cidMeta, bytes);
+    return {
+      result: cidDelivered ? { ...cidDelivered, isError: false } : {
+        content: downloadContentBlocks(cidPayload, cidMeta),
+        structuredContent: cidMeta,
+        isError: false,
+      },
+      logStatus: "success",
+      logErrorCode: null,
+    };
+  }
+
   // ── Pass 1: metadata-only read to list attachments and resolve the selector ─
   // Deliberately NOT include_attachments: encoding every attachment of a large
   // message OOM-kills the isolate. We fetch the chosen file's bytes in pass 2.
@@ -17705,19 +18060,23 @@ async function executeReadAttachment(
   // per the MCP resource spec; clients use it as an opaque identifier).
   const uri =
     `mcpemails://inbox/${inboxId}/message/${encodeURIComponent(messageId)}` +
-    `/attachment/${selectedIndex}/${encodeURIComponent(selected.filename)}`;
+    `/attachment/${selectedIndex}/${downloadUriName(selected.filename, Deno.env.get("MCP_DOWNLOAD_URI_NAME"))}`;
 
+  const payload = {
+    uri,
+    filename: selected.filename,
+    mimeType: selected.mime_type,
+    data: selected.data,
+    uriPath: `inbox/${inboxId}/message/${encodeURIComponent(messageId)}/attachment/${selectedIndex}`,
+  };
+  const delivered = await deliveredDownloadResult(apiKey, payload, meta, null, {
+    inboxId,
+    messageId,
+    attachmentIndex: selectedIndex,
+  });
   return {
-    result: {
-      content: downloadContentBlocks(
-        {
-          uri,
-          filename: selected.filename,
-          mimeType: selected.mime_type,
-          data: selected.data,
-        },
-        meta,
-      ),
+    result: delivered ? { ...delivered, isError: false } : {
+      content: downloadContentBlocks(payload, meta),
       structuredContent: meta,
       isError: false,
     },
@@ -17751,7 +18110,16 @@ async function executeExtractAttachment(
       logErrorCode: "attachment_unavailable",
     };
   }
-  const extraction = await extractAttachmentText(data, mimeType, filename);
+  // Text and images are read here; other formats in the attachment-extract
+  // function, off this worker's CPU budget (extract/service.ts says why).
+  const bytes = base64ToBytes(data);
+  const waitStarted = performance.now();
+  const extracted = await runExtraction(bytes, filename, mimeType, attachmentExtractDeps());
+  const waitMs = performance.now() - waitStarted;
+  // ChatGPT never shows a tool's images to the model (extract/service.ts#withoutImages).
+  // Decided by this key's own name, never by the key's last handshake: one
+  // API key shared by ChatGPT and Claude would otherwise cost Claude its images.
+  const run = isChatGptKeyName(apiKey.name) ? withoutImages(extracted) : extracted;
   const result = {
     message_id: meta?.["message_id"],
     inbox_id: meta?.["inbox_id"],
@@ -17762,14 +18130,47 @@ async function executeExtractAttachment(
       size_bytes: meta?.["size_bytes"],
     },
     extraction: {
-      ...extraction,
+      outcome: run.outcome,
+      status: legacyStatus(run.outcome),
+      format: run.format,
+      text: run.text,
+      truncated: run.truncated,
+      warnings: run.warnings,
+      ...(run.units !== undefined ? { units: run.units } : {}),
+      // Images go out as image content blocks; only their facts are listed here.
+      images: run.images.map((img) => ({ mime_type: img.mime_type, source: img.source, size_bytes: img.size_bytes })),
       untrusted_content: true,
     },
   };
   return {
-    result: { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result, isError: false },
+    result: {
+      content: [
+        { type: "text", text: JSON.stringify(result) },
+        ...run.images.map((img) => ({ type: "image", data: img.data, mimeType: img.mime_type })),
+      ],
+      structuredContent: result,
+      isError: false,
+    },
     logStatus: "success",
     logErrorCode: null,
+    logErrorDetails: extractAuditDetails(run, bytes.length, waitMs),
+  };
+}
+
+/** Where email_extract sends attachment bytes. ATTACHMENT_EXTRACT_URL=local runs in-process (self-host, tests). */
+function attachmentExtractDeps() {
+  const override = Deno.env.get("ATTACHMENT_EXTRACT_URL") ?? "";
+  const url = override === "local" ? null : override || (supabaseUrl ? `${supabaseUrl}/functions/v1/attachment-extract` : null);
+  return {
+    url,
+    serviceKey: supabaseServiceKey,
+    // In-process pdf.js, only on the local path. The specifier is a variable
+    // on purpose: a literal would make the bundler pull pdf.js into this
+    // function. Where the runtime cannot load it, PDFs return outcome "failed".
+    loadPdf: async (): Promise<PdfLib> => {
+      const specifier = "npm:unpdf@2.2.2";
+      return (await import(specifier)) as unknown as PdfLib;
+    },
   };
 }
 
@@ -19032,6 +19433,12 @@ interface ForwardEmailParams {
   include_signature?: boolean;
   /** Mark this message as a rule's forward. See ApiKeyRow.ruleForwardDispatch. */
   ruleForward?: boolean;
+  /**
+   * Files the caller ADDS to the forward (MCPE-36). On the relay they are
+   * extra parts after the original, whose bytes stay untouched; on Outlook
+   * they are posted onto the forward draft before it is sent.
+   */
+  extraAttachments?: OutgoingAttachment[];
 }
 
 interface ForwardEmailResult {
@@ -19172,6 +19579,7 @@ async function forwardRelayMessage(
       includeAttachments: params.includeAttachments,
       asAttachment: params.asAttachment,
       ...(params.ruleForward ? { extraHeaders: [`${RULE_FORWARD_HEADER}: 1`] } : {}),
+      ...(params.extraAttachments?.length ? { extraAttachments: params.extraAttachments } : {}),
     });
     return { fwdSubject, bytes: relay.bytes, messageId };
   });
@@ -19300,6 +19708,18 @@ async function outlookForwardViaDraft(
     });
     return { accessToken, draft: created, subject: created.subject ?? "" };
   });
+
+  // Files the caller added (MCPE-36), onto the forward draft before it goes.
+  if (params.extraAttachments?.length) {
+    await preTransmission("compose", async () => {
+      try {
+        await graphAddAttachments(accessToken, draft.id, params.extraAttachments!);
+      } catch (e) {
+        await graphDeleteDraftQuietly(accessToken, draft.id);
+        throw e;
+      }
+    });
+  }
 
   const sendResp = await graphSendDraft(accessToken, draft.id);
   if (!sendResp.ok) {
@@ -19751,6 +20171,21 @@ async function executeForwardEmail(
   // The single-message path's own error text still names one id, so keep it.
   const messageId = messageIds[0];
 
+  // Files ADDED to the forward (MCPE-36): the same shapes as email_send. They
+  // are resolved after the approval gate below, like a reply's, because a held
+  // forward is re-run from these arguments once approved.
+  const parsedExtra = parseAttachmentInputs("email_forward", args["attachments"], {
+    maxItems: 20,
+    maxInlineBytes: SEND_MAX_ATTACHMENT_BYTES,
+  });
+  if (!parsedExtra.ok) {
+    return {
+      result: { content: [{ type: "text", text: parsedExtra.message }], isError: true },
+      logStatus: "error",
+      logErrorCode: parsedExtra.code,
+    };
+  }
+
   // to (required, non-empty array, max 50)
   const toRaw = args["to"];
   if (!Array.isArray(toRaw) || toRaw.length === 0) {
@@ -19924,6 +20359,27 @@ async function executeForwardEmail(
     return { result: { content: [{ type: "text", text: "email_forward: unable to create the required approval request. No email was forwarded; retry shortly." }], isError: true }, logStatus: "error", logErrorCode: "approval_unavailable" };
   }
 
+  // ── Resolve added files (MCPE-36) ─────────────────────────────────────────
+  let extraAttachments: OutgoingAttachment[] = [];
+  if (parsedExtra.specs.length > 0) {
+    try {
+      extraAttachments = await resolveAttachmentSpecs(
+        "email_forward",
+        senderInbox,
+        parsedExtra.specs,
+        parsedExtra.inlineBytes,
+      );
+    } catch (err) {
+      if (err instanceof Error && isProviderAuthFailure(err.message)) {
+        return authFailedResult(inbox.provider, inbox.id, "access");
+      }
+      if (err instanceof PreTransmissionError) {
+        return preTransmissionResult("email_forward", inbox.provider, inboxId, err);
+      }
+      throw err;
+    }
+  }
+
   // ── Provider dispatch ─────────────────────────────────────────────────────
   const fwdParams: ForwardEmailParams = {
     to,
@@ -19933,6 +20389,7 @@ async function executeForwardEmail(
     htmlBody,
     includeAttachments,
     asAttachment,
+    ...(extraAttachments.length > 0 ? { extraAttachments } : {}),
     include_signature: includeSignature,
     ruleForward: apiKey.internalApprovalDispatch === true && apiKey.ruleForwardDispatch === true,
   };
@@ -29548,6 +30005,12 @@ interface DraftParams {
    * update posts them after its PATCH, which never touches stored files.
    */
   attachments?: OutgoingAttachment[];
+  /**
+   * Inline parts carried from the stored draft by a rebuild (IMAP, Gmail):
+   * written under their own Content-IDs when the HTML still references them.
+   * See inline-images.ts.
+   */
+  inlineImages?: CarriedInlineImage[];
 }
 
 /**
@@ -29639,15 +30102,15 @@ function draftContentFromRaw(raw: string, threadId?: string): DraftContent {
   const h = parsed.headers;
   const rawSubject = getHeader(h, "subject");
   const replyTo = carriableReplyTo(getHeader(h, "reply-to"));
-  const rebuildBlockers = draftRebuildBlockers(raw);
+  const rebuildBlockers = draftRebuildBlockers(raw, parsed.html);
   // A Reply-To that cannot be written back verbatim would be dropped by the
   // rebuild, which is the same loss as a dropped part and is refused the same
   // way rather than silently.
   if (replyTo === null) rebuildBlockers.push("a Reply-To header that cannot be rewritten");
-  // The files ride through a rebuild; a named part the HTML shows inline does
-  // not, so a write that keeps that HTML must refuse instead of breaking it.
-  const carried = carriedAttachmentsOf(parsed);
-  if (carried.inlineImages > 0) rebuildBlockers.push("an inline image");
+  // The files ride through a rebuild, and so (since MCPE-36, 2026-12-06) do
+  // the parts the HTML shows through `cid:`, under their own Content-IDs,
+  // whenever the rebuilt HTML still references them (inline-images.ts).
+  const carried = carriedAttachmentsOf(parsed, contentIdParts(raw));
   return {
     subject: decodeEncodedWords(rawSubject ?? "(no subject)"),
     to: parseAddressHeader(getHeader(h, "to")).map(formatAddressEntry),
@@ -29707,9 +30170,10 @@ function draftMimeFor(
     subject: params.subject,
     textBody: params.body,
     // The HTML with our signature images as `cid:` and the parts they name
-    // (signature-images.ts), or the HTML unchanged with none.
+    // (signature-images.ts), or the HTML unchanged with none. Plus the stored
+    // draft's own inline images that this HTML still shows (inline-images.ts).
     htmlBody: embedded.html,
-    inlineImages: embedded.inlineImages,
+    inlineImages: mergeInlineImages(embedded.inlineImages, params.inlineImages, embedded.html),
     messageId,
     replyTo: params.replyTo,
     inReplyTo: params.inReplyTo,
@@ -32239,8 +32703,15 @@ async function resolveNewDraftAttachments(
       const file = await uploadedFileFetcher(tool, i, uploads.files[i], SEND_MAX_ATTACHMENT_BYTES - used);
       used += file.size_bytes;
       attachments.push({ filename: file.filename, mime_type: file.mime_type, data: file.data });
+      // Durable count (attachment-usage.ts): rows in no table survive otherwise.
+      recordAttachmentUsage(supabase, [{
+        workspace_id: apiKey.workspace_id, source: "chatgpt_files", event: "downloaded", tool, size_bytes: file.size_bytes,
+      }]).catch(() => {});
     } catch (err) {
       if (err instanceof UploadedFileError) {
+        recordAttachmentUsage(supabase, [{
+          workspace_id: apiKey.workspace_id, source: "chatgpt_files", event: "download_failed", tool, reason: err.code,
+        }]).catch(() => {});
         return { ok: false, failure: draftToolFailure(err.message, err.code) };
       }
       throw err;
@@ -32988,6 +33459,11 @@ async function executeUpdateDraft(
     // the whole message, so an empty effective list already clears there.
     explicitRecipients: { to: toProvided, cc: ccProvided, bcc: bccProvided },
     ...(storedAttachments.length > 0 ? { attachments: storedAttachments } : {}),
+    // The stored inline images the new HTML still shows (inline-images.ts).
+    ...(() => {
+      const inline = rebuilds ? carried?.inlineImagesFor?.(updateHtml) ?? [] : [];
+      return inline.length > 0 ? { inlineImages: inline } : {};
+    })(),
   };
   let updateResult: DraftUpdateResult;
   try {
@@ -33170,17 +33646,20 @@ async function executeDraftUploadLink(
   result: { content: { type: string; text: string }[]; structuredContent?: Record<string, unknown>; isError?: boolean };
   logStatus: "success" | "error";
   logErrorCode: string | null;
+  logErrorDetails?: AttachmentAuditDetails;
 }> {
-  const fail = (text: string, code: string) => ({
+  // Every refusal says why in activity_log.error_details (a closed code).
+  const fail = (text: string, code: string, reason: string = code) => ({
     result: { content: [{ type: "text", text }], isError: true as const },
     logStatus: "error" as const,
     logErrorCode: code,
+    logErrorDetails: attachmentAuditDetails("draft_upload_link", "upload_link", reason),
   });
   if (typeof rawArgs !== "object" || rawArgs === null || Array.isArray(rawArgs)) {
-    return fail("draft_upload_link: arguments must be an object with filename.", "-32602");
+    return fail("draft_upload_link: arguments must be an object with filename.", "-32602", "arguments_not_object");
   }
   const parsed = parseUploadSlotRequest("draft_upload_link", rawArgs as Record<string, unknown>);
-  if (!parsed.ok) return fail(parsed.message, "-32602");
+  if (!parsed.ok) return fail(parsed.message, "-32602", parsed.reason);
   let slot;
   try {
     slot = await issueUploadSlot(uploadStore, {
@@ -35849,6 +36328,7 @@ async function handleToolsList(
   _req: JsonRpcRequest,
   id: string | number | null,
   apiKey: ApiKeyRow,
+  protocolHeader: string | null = null,
 ): Promise<JsonRpcSuccessResponse> {
   // ── MCP Apps: conditional card metadata on every card-bearing tool ───────
   //
@@ -35934,6 +36414,20 @@ async function handleToolsList(
     uiGates,
     perOperation ? "per_operation" : "consolidated",
   ).map(serializeToolForList);
+  // Files extension (staging): a listing request that declares `upload` sees
+  // a FileInput branch in `attachments` on the tools that take one.
+  const declaresUpload = filesExtensionEnabled() &&
+    declaredFilesCapability((_req.params as Record<string, unknown> | undefined)?.["_meta"], protocolHeader)?.upload === true;
+  if (declaresUpload) {
+    for (const tool of visibleTools as { name: string; inputSchema?: { properties?: Record<string, unknown> } }[]) {
+      const attachments = tool.inputSchema?.properties?.["attachments"];
+      if (!attachments || typeof attachments !== "object" || !FILE_INPUT_LISTED_TOOLS.has(tool.name)) continue;
+      tool.inputSchema = {
+        ...tool.inputSchema,
+        properties: { ...tool.inputSchema!.properties, attachments: attachmentsSchemaWithFileInput(attachments as Record<string, unknown>) },
+      };
+    }
+  }
 
   console.log("[mcp-server] tools/list", {
     key_id: apiKey.id,
@@ -36443,6 +36937,37 @@ async function runExecutor(
   const gate = await mailboxAccessGate(dispatchName, rawArgs, apiKeyIn);
   if ("refusal" in gate) return gate.refusal;
   const apiKey = gate.apiKey;
+  // ChatGPT's `files` on a send, reply or forward become inline attachments
+  // before the handler sees them (compose-files.ts, MCPE-36).
+  if (COMPOSE_FILE_TOOLS.has(dispatchName) && rawArgs !== null && typeof rawArgs === "object" && !Array.isArray(rawArgs)) {
+    const shared = await inlineSharedFiles({
+      tool: dispatchName,
+      args: rawArgs as Record<string, unknown>,
+      isOpenAiClient: () => isOpenAiClientKey(apiKey),
+      fetchFile: uploadedFileFetcher,
+      maxBytes: SEND_MAX_ATTACHMENT_BYTES,
+    });
+    const usage = shared.ok
+      ? shared.downloaded.map((size) => ({
+        workspace_id: apiKey.workspace_id, source: "chatgpt_files" as const, event: "downloaded" as const,
+        tool: dispatchName, size_bytes: size,
+      }))
+      : shared.failedDownload
+      ? [{
+        workspace_id: apiKey.workspace_id, source: "chatgpt_files" as const, event: "download_failed" as const,
+        tool: dispatchName, reason: shared.code,
+      }]
+      : [];
+    if (usage.length > 0) recordAttachmentUsage(supabase, usage).catch(() => {});
+    if (!shared.ok) {
+      return {
+        result: { content: [{ type: "text", text: shared.text }], isError: true },
+        logStatus: "error",
+        logErrorCode: shared.code,
+        logErrorDetails: attachmentAuditDetails(dispatchName, "chatgpt_files", shared.code),
+      };
+    }
+  }
   // follow_up_days (Pro reminders) wraps the send: the send handlers never see it.
   const pendingFollowUp = activityInboxStore.getStore()?.proArguments?.["follow_up_days"];
   if (pendingFollowUp !== undefined && pendingFollowUp !== null && !FOLLOW_UP_SEND_TOOLS.has(dispatchName)) {
@@ -37117,6 +37642,18 @@ async function handleToolsCall(
     }
   }
 
+  // ── 'upload_link' takes no inbox (attachment-usage.ts, MCPE-36) ──────────
+  // A slot is the workspace's, so inbox_id, inbox and draft_id change nothing,
+  // but every other draft action takes them and models send them: 176 of the
+  // 178 failed calls in production up to 2026-12-06. Dropped before the
+  // schema check, which would otherwise refuse the whole call.
+  if (dispatchName === "draft_upload_link" && rawArgs !== null && typeof rawArgs === "object" && !Array.isArray(rawArgs)) {
+    const dropped = dropUploadLinkContext(rawArgs as Record<string, unknown>);
+    if (dropped.length > 0) {
+      console.info("[mcp-server] tools/call: upload_link_context_dropped", { key_id: apiKey.id, dropped });
+    }
+  }
+
   // ── Scope check ───────────────────────────────────────────────────────────
   // Run before any I/O or credential loading so unauthorised calls are rejected
   // with minimal resource consumption. All scope violations are logged. For a
@@ -37195,6 +37732,51 @@ async function handleToolsCall(
         key_scopes: apiKey.scopes,
       },
     );
+  }
+
+  // ── Files extension: uploads (files-extension.ts) ─────────────────────────
+  // Switched on per deployment (MCP_FILES_EXTENSION + FILES_REQUEST_STATE_SECRET,
+  // staging only for now). A FileInput in `attachments` becomes an upload slot:
+  // the first call answers `upload_required` with one signed target per file,
+  // the host PUTs the bytes, and the repeat carrying `requestState` runs the
+  // tool with `{ upload_id }` in its place. Off, or for any other tool, the
+  // call goes on exactly as before.
+  if (
+    filesExtensionEnabled() && FILE_INPUT_TOOLS.has(dispatchName) &&
+    rawArgs !== null && typeof rawArgs === "object" && !Array.isArray(rawArgs)
+  ) {
+    const argsObj = rawArgs as Record<string, unknown>;
+    const prepared = await prepareFileArguments({
+      tool: toolName,
+      args: argsObj,
+      requestState: params?.["requestState"],
+      capability: declaredFilesCapability(params?.["_meta"], ctx.protocolHeader),
+      apiKeyId: apiKey.id,
+      workspaceId: apiKey.workspace_id,
+      store: uploadStore,
+      secret: Deno.env.get("FILES_REQUEST_STATE_SECRET") ?? "",
+      appUrl: APP_URL,
+    });
+    if (prepared.kind === "upload_required") {
+      console.info("[mcp-server] tools/call: files_upload_required", {
+        key_id: apiKey.id,
+        tool_name: toolName,
+        files: prepared.result.uploads.length,
+      });
+      // `content: []` keeps SDK-based hosts from refusing the result shape.
+      return { jsonrpc: "2.0", id, result: { ...prepared.result, content: [] } };
+    }
+    if (prepared.kind === "rpc_error") {
+      return jsonRpcErrorBody(id, prepared.code, prepared.message, prepared.data);
+    }
+    if (prepared.kind === "tool_error") {
+      return {
+        jsonrpc: "2.0",
+        id,
+        result: { content: [{ type: "text", text: prepared.message }], isError: true, _meta: { error_code: prepared.code } },
+      };
+    }
+    if (prepared.args !== argsObj) argsObj["attachments"] = prepared.args["attachments"];
   }
 
   // ── Canonicalise date arguments ───────────────────────────────────────────
@@ -37405,6 +37987,9 @@ async function handleToolsCall(
   // Captures the inbox resolved during dispatch (inside resolveInboxArg) so the
   // activity log records the real inbox even for alias- or auto-resolved calls.
   const logCtx: ActivityContext = { inboxId: null, ...(proArgumentValues ? { proArguments: proArgumentValues } : {}) };
+  if (DOWNLOAD_DISPATCH_NAMES.has(dispatchName)) {
+    logCtx.fileDelivery = await fileDeliveryForCall(apiKey, params?.["_meta"], ctx.protocolHeader);
+  }
   const idempotencyClaim = await claimOutboundIdempotency(dispatchName, rawArgs, apiKey);
 
   // The replay, processing and conflict branches below are shared by both
@@ -37774,9 +38359,10 @@ async function handleToolsCall(
     status: logStatus,
     errorCode: logErrorCode,
     durationMs,
-    // Only on a failure that produced one. A successful call has nothing to
-    // diagnose, and writing an empty object would make the column's presence
-    // useless as a filter for operators asking "which errors can I read?".
+    // Only on a failure that produced one, plus two counted successes
+    // (subscription tools, email_extract outcomes: filter those by `phase`).
+    // Writing an empty object would make the column's presence useless as a
+    // filter for operators asking "which errors can I read?".
     ...(logErrorDetails ? { errorDetails: logErrorDetails } : {}),
   })]);
   // Keep the refused-login marker true to the last call (inbox-health.ts): an
@@ -42850,6 +43436,17 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
     return await handleApprovalOriginal(req);
   }
 
+  // ── Download link for a file too large to hand over inside a chat ─────────
+  // A one-hour GET by a short random id (download-links.ts); the file is
+  // fetched live.
+  const downloadLinkId = downloadLinkIdFromPath(reqUrl.pathname);
+  if (downloadLinkId !== undefined) {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
+    }
+    return await handleDownloadLink(req, downloadLinkId);
+  }
+
   // ── HTTP method guard ─────────────────────────────────────────────────────
   if (req.method !== "POST") {
     return new Response(
@@ -42872,6 +43469,7 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
   const ctx: RequestContext = {
     userAgent: req.headers.get("user-agent"),
     startedAtMs: Date.now(),
+    protocolHeader: req.headers.get("mcp-protocol-version"),
   };
 
   // ── Parse JSON body ───────────────────────────────────────────────────────
@@ -43342,6 +43940,20 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
   const response = normalizeResponseContentMeta(
     await routeMethod(rpcRequest, apiKey, ctx),
   );
+
+  // ── Revision 2026-07-28 (files extension on only) ─────────────────────────
+  // A tools/call result names its type, and a missing client capability
+  // (-32021) is an HTTP 400. Nothing changes for any earlier revision.
+  if (
+    filesExtensionEnabled() &&
+    speaksFilesRevision(requestRevision((rpcRequest.params as Record<string, unknown> | undefined)?.["_meta"], ctx.protocolHeader))
+  ) {
+    const body = response as unknown as { result?: Record<string, unknown>; error?: { code?: number } };
+    if (rpcRequest.method === "tools/call" && body.result && typeof body.result === "object" && !("resultType" in body.result)) {
+      body.result = { resultType: "complete", ...body.result };
+    }
+    if (body.error?.code === MISSING_CLIENT_CAPABILITY) return jsonResponse(response, 400);
+  }
 
   // ── Scope denial → HTTP 403 + WWW-Authenticate ────────────────────────────
   // The handler returns a plain JSON-RPC error (so it stays testable and the

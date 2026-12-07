@@ -115,12 +115,13 @@ const GUESS_GROUPS: readonly GuessGroup[] = [
     // email_attachment, read-out of 2026-10-26: attachment_id, attachment_name.
     names: [
       "attachment_id", "attachment_name", "attachment", "attachment_filename",
-      "file_name", "file_id", "part_id", "content_id", "attachment_number",
+      "file_name", "file_id", "part_id", "attachment_number",
+      // `content_id` was a guess until 2026-12-06 (MCPE-36): it is now real.
     ],
     fact: (allowed) =>
       allowed.has("attachment_index") && allowed.has("filename")
         ? "an attachment is chosen by attachment_index or filename, as reading " +
-          "its message lists them"
+          "its message lists them, or an inline image by content_id"
         : "",
   },
 ];
