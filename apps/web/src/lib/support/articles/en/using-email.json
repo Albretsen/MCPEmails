@@ -127,7 +127,7 @@
         "Ask your assistant to attach a file to an email or draft.",
         "Name a file already in your mailbox to send it on without uploading it again.",
         "Ask it to read a file's text: PDF, Word, Excel, PowerPoint, OpenDocument, RTF, EPUB, attached emails, calendar invites, contacts, ZIP archives or any plain-text file.",
-        "Images and scanned PDFs come back as pictures your assistant can look at. Old .xls and .ppt files are not read.",
+        "In Claude, images and scanned PDFs come back as pictures it can look at. Old .xls and .ppt files are not read.",
         "Ask for an email's original to get the whole message as an .eml file."
       ],
       "links": []

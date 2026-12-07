@@ -127,7 +127,7 @@
         "Be assistenten legge ved en fil i en e-post eller et utkast.",
         "Nevn en fil som allerede ligger i postkassen for å sende den videre uten å laste den opp på nytt.",
         "Be den lese teksten i en fil: PDF, Word, Excel, PowerPoint, OpenDocument, RTF, EPUB, vedlagte e-poster, kalenderinvitasjoner, kontakter, ZIP-arkiver eller hvilken som helst tekstfil.",
-        "Bilder og skannede PDF-er kommer tilbake som bilder assistenten kan se på. Gamle .xls- og .ppt-filer blir ikke lest.",
+        "I Claude kommer bilder og skannede PDF-er tilbake som bilder den kan se på. Gamle .xls- og .ppt-filer blir ikke lest.",
         "Be om originalen til en e-post for å få hele meldingen som en .eml-fil."
       ],
       "links": []

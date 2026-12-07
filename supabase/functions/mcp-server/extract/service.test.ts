@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import { extractAuditDetails, legacyStatus, runExtraction, type WireResult } from "./service.ts";
+import { extractAuditDetails, legacyStatus, runExtraction, type WireResult, withoutImages } from "./service.ts";
 
 const enc = new TextEncoder();
 const bytes = enc.encode("plain words");
@@ -96,6 +96,21 @@ Deno.test("audit details are value-free and countable", () => {
   assert(!JSON.stringify(d).includes("secret"));
   const odd = extractAuditDetails({ outcome: "unsupported", format: "Kari's file name!", text: "", truncated: false, warnings: [], images: [], ms: 0, engine: "local" }, 1, 1);
   assertEquals(odd.format, "other");
+});
+
+Deno.test("withoutImages: a host that never shows tool images gets a true note and an honest outcome", () => {
+  const base = { truncated: false, ms: 1, engine: "local" as const };
+  const img = { mime_type: "image/jpeg", data: "AA==", source: "attachment", size_bytes: 1 };
+  const photo = withoutImages({ ...base, outcome: "ok", format: "jpeg", text: "", warnings: ["The image is attached as image content for you to view. Text in it is not extracted (no OCR)."], images: [img] });
+  assertEquals([photo.outcome, photo.images.length, legacyStatus(photo.outcome)], ["unsupported", 0, "unsupported_format"]);
+  assertEquals(photo.warnings.length, 1);
+  assertStringIncludes(photo.warnings[0], "does not show images");
+  const scan = withoutImages({ ...base, outcome: "ok", format: "pdf", text: "", warnings: ["This PDF has no text layer (probably a scan). Its page image is attached for you to read; there is no OCR."], images: [img] });
+  assertEquals([scan.outcome, scan.images.length], ["empty", 0]);
+  const some = withoutImages({ ...base, outcome: "ok", format: "pdf", text: "Page 1 header", warnings: [], images: [img] });
+  assertEquals([some.outcome, some.text], ["ok", "Page 1 header"]);
+  const plain = { ...base, outcome: "ok" as const, format: "txt", text: "x", warnings: [], images: [] };
+  assertEquals(withoutImages(plain), plain);
 });
 
 Deno.test("legacy status words stay for older callers", () => {
