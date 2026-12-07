@@ -391,6 +391,8 @@ Deno.test("result shaping per method: resultType, serverInfo, cache hints", () =
     ["resources/list", { ttlMs: 3_600_000, cacheScope: "public" }],
     ["resources/templates/list", { ttlMs: 3_600_000, cacheScope: "public" }],
     ["resources/read", { ttlMs: 3_600_000, cacheScope: "public" }],
+    ["skills/list", { ttlMs: 300_000, cacheScope: "public" }],
+    ["skills/get", { ttlMs: 300_000, cacheScope: "public" }],
     ["tools/call", null],
     ["prompts/get", null],
   ];
