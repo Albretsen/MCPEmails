@@ -830,6 +830,30 @@ async function main() {
     await c.done();
   }
 
+  group("7e. a gone draft whose body was deferred costs one read, then none");
+  {
+    // What `draft{create|reply|update}` really sends: the body rides in the
+    // result's `_meta`, and a host that drops `_meta` leaves the placeholder.
+    const deferred = { text: null, html: null, truncated: false, deferred: true };
+    for (const headline of ["This draft was already sent.", "This draft is no longer in your mailbox."]) {
+      let storage = null;
+      for (const [mount, wanted] of [["first reopen", 1], ["second reopen", 0], ["third reopen", 0]]) {
+        const c = await boot({ storage });
+        c.tools.draft_read = () => failedResult("draft_not_found", headline);
+        c.deliver(TOOL_INPUT);
+        c.push(draftEnvelope({ last_saved_at: OLD(), body: deferred }));
+        await settle();
+        await settle();
+        await settle();
+        expect(`${headline} ${mount}: reads`, c.calls.filter((x) => x.name === "draft_read").length, wanted);
+        expect(`${headline} ${mount}: no editor over a placeholder`, c.isEditor(), false);
+        expect(`${headline} ${mount}: says so`, /already sent|no longer in Drafts|Sent/.test(c.text()), true);
+        storage = c.storage();
+        await c.done();
+      }
+    }
+  }
+
   group("7d. a draft the server already called gone is not asked about again on the next reopen");
   {
     for (const [headline, ends] of [
