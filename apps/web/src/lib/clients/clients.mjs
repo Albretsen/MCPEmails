@@ -13,7 +13,7 @@
 // Two things follow from that rule and must be kept:
 //
 //  1. `auth` is per client and is not guessable. Claude, ChatGPT, Cursor,
-//     VS Code, Devin Desktop (formerly Windsurf), Gemini CLI, Zed, Raycast and Warp run the OAuth 2.1
+//     VS Code, Devin Desktop (formerly Windsurf), Gemini CLI, Antigravity, Zed, Raycast and Warp run the OAuth 2.1
 //     browser flow against /.well-known/oauth-authorization-server (RFC 7591
 //     dynamic registration, authorization code + PKCE with S256, public
 //     clients only). Cline, JetBrains, n8n and raw HTTP callers do not, and paste a
@@ -25,8 +25,8 @@
 //     Cursor wants `url` under `mcpServers`, VS Code wants `type` + `url`
 //     under `mcpServers` in ~/.copilot/mcp-config.json (the older
 //     .vscode/mcp.json used `servers` and is now labelled deprecated),
-//     Devin Desktop (formerly Windsurf) wants `serverUrl`, Gemini CLI wants
-//     `httpUrl`, and Zed wants `url` under `context_servers`.
+//     Devin Desktop (formerly Windsurf) and Antigravity want `serverUrl`,
+//     Gemini CLI wants `httpUrl`, and Zed wants `url` under `context_servers`.
 //
 // Prose lives in src/lib/clients/content/<locale>/<slug>.json, deliberately
 // NOT in a next-intl namespace: src/i18n/request.ts hands every marketing
@@ -122,7 +122,7 @@ export const ALL_CLIENTS = [
   {
     slug: 'gemini',
     name: 'Gemini',
-    surface: 'the Gemini app, Connected Apps, Custom apps',
+    surface: 'the Gemini app, Customize, Connectors',
     category: 'assistant',
     logo: 'gemini',
     color: '#8E75B2',
@@ -269,20 +269,12 @@ export const ALL_CLIENTS = [
   },
   {
     slug: 'antigravity',
-    name: 'Google Antigravity',
-    shortName: 'Antigravity',
-    surface: 'the Antigravity app, IDE and CLI',
+    name: 'Antigravity',
+    surface: 'Google Antigravity (app, IDE and CLI)',
     category: 'editor',
-    // No Antigravity glyph in clientLogos.js; the Gemini one stands in rather
-    // than adding another trademark asset.
     logo: 'gemini',
-    color: '#4285F4',
-    // OAuth with PKCE: Client ID Metadata Document (client_id on
-    // antigravity.google) on local surfaces, Dynamic Client Registration on
-    // Remote Agents. Production shows CIMD connects and refreshes.
+    color: '#8E75B2',
     auth: 'oauth',
-    // Global file; per workspace it is <workspace>/.agents/mcp_config.json.
-    // The field is serverUrl (url also works); httpUrl and sseUrl are refused.
     configFile: '~/.gemini/config/mcp_config.json',
     config: (url) => `{
   "mcpServers": {
@@ -292,7 +284,7 @@ export const ALL_CLIENTS = [
   }
 }`,
     guide: 'https://antigravity.google/docs/mcp',
-    locales: ['en', 'nb', 'es', 'fr'],
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'],
   },
   {
     slug: 'zed',

@@ -31,7 +31,8 @@
 //     or labeling shows a confirmation card. Does not mention sending.
 //   - support.google.com/gemini/answer/17209137 (custom apps): 18 or over and
 //     in the US, personal Google Account, History on, English only; add on
-//     gemini.google.com under Settings, Connected Apps, Custom apps; Advanced
+//     gemini.google.com under Settings, Connected Apps, Custom apps (since
+//     2026-12-07 shown as Customize, Connectors, + Custom; see #714); Advanced
 //     features only for servers without Dynamic Client Registration; add on
 //     the web, then it works in the mobile app; Gemini currently asks for
 //     manual confirmation before write actions; More details, Remove app.
@@ -103,12 +104,12 @@ The page names no paid plan.
 ### Steps
 
 1. [Create a free MCPEmails account](/signup) and connect a mailbox under **Inboxes**, then **Connect Inbox**.
-2. On your computer, go to gemini.google.com. At the bottom, click **Settings**, then **Connected Apps**.
-3. Under **Custom apps**, use the **Add a custom app** field and enter \`https://mcpemails.com/api/mcp\` as the MCP server URL. Leave **Advanced features** closed: MCPEmails supports Dynamic Client Registration, so there is no client ID or secret to enter.
-4. Click **Next** and sign in to MCPEmails when asked. Choose how much access Gemini gets: **Read-only**, **Standard** (adds sending and drafts) or **Full access** (adds scheduling, folders and deleting).
+2. On a computer, open gemini.google.com, click **Customize** in the sidebar and open the **Connectors** tab. In the older layout this is **Settings**, then **Connected Apps**.
+3. Click **+ Custom** (older layout: **Add a custom app**) and enter \`https://mcpemails.com/api/mcp\` as the MCP Server URL. Leave **Additional settings** closed: MCPEmails supports Dynamic Client Registration, so there is no client ID or secret to enter.
+4. Click **Next**, accept Google's notice, click **Connect** and sign in to MCPEmails when asked. Choose how much access Gemini gets: **Read-only**, **Standard** (adds sending and drafts) or **Full access** (adds scheduling, folders and deleting).
 5. In a chat, type **@** and pick MCPEmails to make sure Gemini uses it for that prompt.
 
-The [Gemini setup page](/docs/gemini) covers each screen and what to check when **Custom apps** does not appear.
+The [Gemini setup page](/docs/gemini) covers each screen and what to check when **+ Custom** does not appear.
 
 ### What you get
 

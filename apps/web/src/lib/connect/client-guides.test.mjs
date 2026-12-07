@@ -75,7 +75,7 @@ test('every page: H1 matches the title, steps, an FAQ, links to parent and sibli
     assert.ok(g.steps.every((s) => !s.h.includes('{') && !s.p.includes('{')), `${where} has an unfilled token`);
     assert.equal(g.parent.href, `/connect/${provider}`);
     assert.equal(g.sibling.href, `/connect/${provider}/${client === 'claude' ? 'chatgpt' : 'claude'}`);
-    const answerRe = { claude: /custom connector|Custom Connector/, chatgpt: /Any Mailbox/, gemini: /custom app/ }[client];
+    const answerRe = { claude: /custom connector|Custom Connector/, chatgpt: /Any Mailbox/, gemini: /custom connector/ }[client];
     assert.match(g.answer, answerRe, where);
   }
 });

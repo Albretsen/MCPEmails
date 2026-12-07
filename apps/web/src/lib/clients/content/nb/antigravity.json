@@ -1,57 +1,65 @@
 {
   "_sources": [
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "apps/web/app/.well-known/oauth-protected-resource/route.ts",
-    "https://antigravity.google/docs/mcp"
+    "https://antigravity.google/docs/mcp",
+    "Production initialize records from Antigravity clients (client_name antigravity-client), 2026-11 to 2026-12"
   ],
   "meta": {
-    "title": "Koble e-post til Google Antigravity: oppsett av MCP-server",
-    "description": "Gi Google Antigravity en ekte innboks. Én oppføring i mcp_config.json med serverUrl, så logger du inn med OAuth. Ingen API-nøkkel. Én innboks gratis."
+    "title": "Koble e-post til Google Antigravity: ekstern MCP",
+    "description": "Legg til en e-post-MCP-server i Google Antigravity med én serverUrl-oppføring i mcp_config.json eller én agy-kommando. Fungerer med Gmail, Outlook og IMAP."
   },
   "hero": {
     "eyebrow": "Antigravity + e-post",
-    "titleLine1": "Koble innboksen din til Google Antigravity",
-    "titleLine2": "med én oppføring i konfigurasjonen",
-    "lead": "Gi agentene i Google Antigravity en ekte postkasse. Les, søk i, send, svar på, videresend, planlegg og organiser e-post fra appen, IDE-en eller CLI-en, på tvers av alle innboksene du har koblet til.",
+    "titleLine1": "Koble e-posten din til Antigravity",
+    "titleLine2": "som en ekstern MCP-server",
+    "lead": "Antigravity støtter eksterne MCP-servere. Legg til MCPEmails med én serverUrl-oppføring, så kan agentene lese, søke i, sende, svare på, videresende, planlegge og organisere e-posten din fra appen, IDE-en eller CLI-en, enten postkassen er Gmail, Outlook, Microsoft 365, iCloud, Yahoo eller ren IMAP.",
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "OAuth, ingen API-nøkkel nødvendig",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "Legg til én oppføring under mcpServers i ~/.gemini/config/mcp_config.json med feltet serverUrl og https://mcpemails.com/api/mcp. Autentiser deretter serveren: i appen klikker du Authenticate ved siden av den, i CLI-en skriver du /mcp og velger serveren merket Auth Needed. Logg inn i nettleseren og lim koden inn i Antigravity."
+    "answer": "For å koble e-post til Google Antigravity legger du til en mcpServers-oppføring i ~/.gemini/config/mcp_config.json med serverUrl satt til https://mcpemails.com/api/mcp, eller kjører agy mcp add --type http mcpemails https://mcpemails.com/api/mcp i Antigravity CLI. Velg deretter Authenticate og logg inn på MCPEmails. Antigravity støtter ikke httpUrl-feltet som Gemini CLI bruker."
   },
   "method": {
-    "title": "Slik kobler Antigravity seg til: OAuth, ingen API-nøkkel",
-    "body": "Antigravity kjører standard MCP OAuth-flyt mot denne serveren med <b>autorisasjonskode pluss PKCE</b>. På din egen maskin identifiserer den seg med et <b>Client ID Metadata Document</b> som Google har på sitt domene, og Remote Agents bruker <b>RFC 7591 dynamisk klientregistrering</b>. Uansett trenger du ikke opprette noen klient-ID, ingen klienthemmelighet sendes noen gang, og tokenet har bare de tilgangene (scopes) du godkjenner på samtykkeskjermen vår. Tilgangstokenet varer i én time og fornyes automatisk. Det vises under Dashboard, API Keys som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller tilkoblingen."
+    "title": "Slik kobler Antigravity seg til: OAuth, eller en API-nøkkel i headers",
+    "body": "Antigravity håndterer OAuth for en ekstern MCP-server automatisk. Den registrerer seg selv med <b>Dynamic Client Registration</b> eller et klientmetadata-dokument og autoriserer med <b>authorization code pluss PKCE</b>, så det finnes ingen klient-ID eller klienthemmelighet å opprette. Etter innlogging kan appen be deg lime inn en autorisasjonskode. En API-nøkkel fungerer også: legg til en <code>headers</code>-oppføring med <code>Authorization</code> satt til <code>Bearer</code> og MCPEmails API-nøkkelen din."
   },
   "setup": [
     {
       "h": "Opprett en gratis konto og koble til en postkasse",
-      "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+      "p": "Opprett en konto på mcpemails.com, uten kort, åpne deretter Dashboard, Inboxes og koble til postkassen agentene dine skal jobbe i. Én innboks er gratis, for alltid."
     },
     {
-      "h": "Åpne mcp_config.json",
-      "p": "Den globale filen er <code>~/.gemini/config/mcp_config.json</code>. For bare ett arbeidsområde bruker du <code>.agents/mcp_config.json</code> inne i det. I IDE-en klikker du <b>...</b> øverst i agentpanelet, deretter <b>MCP Servers</b>, <b>Manage MCP Servers</b> og <b>View raw config</b>."
+      "h": "Åpne MCP-konfigurasjonen",
+      "p": "Den globale filen er <code>~/.gemini/config/mcp_config.json</code>. For ett arbeidsområde bruker du <code>.agents/mcp_config.json</code>. I IDE-en klikker du <b>…</b> øverst i agentpanelet, deretter <b>MCP Servers</b>, <b>Manage MCP Servers</b> og <b>View raw config</b>."
     },
     {
-      "h": "Legg til serveren",
-      "p": "Legg til oppføringen nedenfor under <code>mcpServers</code>. Feltet heter <code>serverUrl</code>; <code>url</code> fungerer også, men <code>httpUrl</code> gjør det ikke."
+      "h": "Legg til serveren med serverUrl",
+      "p": "Legg oppføringen nedenfor under <code>mcpServers</code>. Feltet for en ekstern server er <code>serverUrl</code>, og verdien er <code>https://mcpemails.com/api/mcp</code>."
+    },
+    {
+      "h": "Eller legg den til fra Antigravity CLI",
+      "p": "Kjør <code>agy mcp add --type http mcpemails https://mcpemails.com/api/mcp</code>."
     },
     {
       "h": "Autentiser",
-      "p": "I appen klikker du <b>Authenticate</b> ved siden av serveren. I CLI-en skriver du <code>/mcp</code>, velger serveren merket Auth Needed og velger <b>Authenticate</b>. Logg inn med MCPEmails i nettleseren, godkjenn tilgangene du vil at agenten skal ha, og lim koden du får inn i Antigravity."
+      "p": "Velg <b>Authenticate</b> på serveren. I CLI-en skriver du <code>/mcp</code> først. Antigravity åpner innloggingen til MCPEmails i nettleseren din. Velg tilgangsnivå, og lim deretter autorisasjonskoden tilbake i Antigravity hvis den ber om en."
     }
   ],
   "gotchas": [
     {
-      "h": "En snutt fra en Gemini CLI-guide fungerer ikke her",
-      "p": "Gemini CLI leser <code>httpUrl</code> fra <code>~/.gemini/settings.json</code>. Antigravity leser <code>serverUrl</code> fra <code>~/.gemini/config/mcp_config.json</code> og støtter ikke <code>httpUrl</code> eller <code>sseUrl</code> i det hele tatt. Begge ligger under <code>~/.gemini</code>, så sjekk hvilken fil du redigerer."
+      "h": "serverUrl, ikke httpUrl",
+      "p": "Antigravity leser <code>serverUrl</code>, og <code>url</code> fungerer også. Feltene <code>httpUrl</code> og <code>sseUrl</code> støttes ikke, så en oppføring kopiert fra en Gemini CLI-settings.json legger til en server som aldri kobler til."
     },
     {
-      "h": "Innloggingen ender med en kode du limer inn",
-      "p": "Når du har godkjent tilgangen, viser nettleseren en autorisasjonskode i stedet for å gå tilbake til appen av seg selv. Lim den inn i feltet <b>Enter authorization code</b> i appen, eller i terminalen i CLI-en. Tokenene lagres så lokalt og fornyes uten ny innlogging."
+      "h": "Eldre Google-sider oppgir en annen konfigurasjonsbane",
+      "p": "Noen eldre Google-sider sier <code>~/.gemini/antigravity/mcp_config.json</code>. Den globale filen er <code>~/.gemini/config/mcp_config.json</code>, og <code>.agents/mcp_config.json</code> inneholder serverne for ett arbeidsområde. Hvis MCPEmails dukker opp i ett prosjekt og ikke i et annet, sjekk hvilken fil som har oppføringen."
     },
     {
-      "h": "Bestem på forhånd om agenten skal kunne sende",
-      "p": "Det er på samtykkeskjermen dette avgjøres. Tilganger for lesing og utkast passer en kodeagent, og lar du <code>send:email</code> være ute, kan ingen ledetekst og ingen forvirret løkke sende e-post fra denne tilkoblingen. Menneskelig godkjenning i dashbordet er ekstra sikring hvis du faktisk vil ha sending."
+      "h": "Du kan bli bedt om å lime inn en autorisasjonskode",
+      "p": "Antigravity håndterer OAuth-innloggingen selv, men appen kan be deg lime inn en autorisasjonskode etter at du har godkjent tilgangen i nettleseren. Kopier den fra nettleseren og lim den inn i Antigravity for å fullføre."
+    },
+    {
+      "h": "Ingen nettleser? Legg en API-nøkkel i headers",
+      "p": "På en ekstern eller delt maskin hopper du over innlogging i nettleser. Legg et <code>headers</code>-objekt i serveroppføringen med <code>Authorization</code> satt til <code>Bearer</code> og en MCPEmails API-nøkkel, og hold den filen utenfor versjonskontroll."
     }
   ],
   "limits": [
@@ -61,32 +69,36 @@
   ],
   "faq": [
     {
-      "q": "Hvordan kobler jeg e-post til Google Antigravity?",
-      "a": "Legg til en oppføring under mcpServers i ~/.gemini/config/mcp_config.json med serverUrl satt til https://mcpemails.com/api/mcp, autentiser deretter serveren og logg inn med MCPEmails. Agenten har da verktøy for å lese, søke i, sende, svare på, videresende, organisere og planlegge e-post."
+      "q": "Støtter Antigravity eksterne MCP-servere?",
+      "a": "Ja. Antigravity kobler til en ekstern MCP-server via en serverUrl-oppføring i mcp_config.json (url fungerer også) og håndterer OAuth-innloggingen automatisk. Feltene httpUrl og sseUrl støttes ikke. Dette gjelder Antigravity-appen, IDE-en og CLI-en."
     },
     {
-      "q": "Trenger jeg en API-nøkkel for Antigravity?",
-      "a": "Nei. Antigravity kjører OAuth-flyten mot denne serveren, så konfigurasjonsfilen inneholder bare en offentlig URL. Vil du heller bruke en nøkkel, legger du til et headers-objekt med en Authorization-verdi som er Bearer etterfulgt av en avgrenset API-nøkkel fra MCPEmails."
+      "q": "Hvordan kobler jeg e-post til Antigravity?",
+      "a": "Legg til en oppføring under mcpServers i ~/.gemini/config/mcp_config.json med serverUrl satt til https://mcpemails.com/api/mcp, velg deretter Authenticate på serveren og logg inn på MCPEmails. Antigravitys agenter kan da lese, søke i, sende, svare på, videresende, lage utkast til, planlegge og organisere e-post i hver innboks du har koblet til."
     },
     {
-      "q": "Fungerer dette med Gemini-modellene i Antigravity?",
-      "a": "Ja. Tilkoblingen tilhører Antigravity, ikke én modell, så de samme e-postverktøyene er tilgjengelige uansett hvilken Gemini-modell agenten kjører."
+      "q": "Hvor ligger MCP-konfigurasjonsfilen til Antigravity?",
+      "a": "Den globale filen er ~/.gemini/config/mcp_config.json, og .agents/mcp_config.json gjelder for ett arbeidsområde. Noen eldre Google-sider sier ~/.gemini/antigravity/mcp_config.json. I IDE-en åpner du den fra menyen øverst i agentpanelet: MCP Servers, Manage MCP Servers, View raw config."
     },
     {
-      "q": "Hvilke postkasser kan Antigravity nå på denne måten?",
-      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail, Yahoo, Zoho og Yandex med et app-spesifikt passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Klienten ser alle gjennom den samme tilkoblingen: agenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres, så du slipper å lime inn UUID-er noe sted."
+      "q": "Hvordan legger jeg til en MCP-server i Antigravity CLI?",
+      "a": "Kjør agy mcp add --type http etterfulgt av et navn og server-URL-en. For e-post er det agy mcp add --type http mcpemails https://mcpemails.com/api/mcp. Skriv deretter /mcp og velg Authenticate. Kontoer uten betaling og Google One-kontoer som brukte Gemini CLI, har ligget på Antigravity CLI siden 18. juni 2026."
     },
     {
-      "q": "Kan agenten sende e-post uten at jeg ser det?",
-      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en nøkkel eller et token uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+      "q": "Kan Antigravity lese e-post fra Outlook, Gmail eller iCloud?",
+      "a": "Ja. MCPEmails kobler til Outlook.com og Microsoft 365 via Sign in with Microsoft, Gmail, iCloud, Fastmail, Yahoo, Zoho og Yandex med et app-passord, og alle andre postkasser over IMAP og SMTP. En Microsoft-jobbkonto kan trenge godkjenning fra IT én gang."
     },
     {
-      "q": "Lagres e-posten min på serverne deres?",
-      "a": "Nei. Hver melding hentes direkte fra leverandøren din for forespørselen som ba om den, og sendes rett videre til klienten din. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, slik at fremtidige kall kan autentiseres. Sletter du innboksen i dashbordet, eller tilbakekaller tilgangen hos leverandøren, avsluttes tilkoblingen med en gang."
+      "q": "Kan jeg bruke en API-nøkkel i stedet for OAuth?",
+      "a": "Ja. Legg et headers-objekt i serveroppføringen med Authorization satt til Bearer og MCPEmails API-nøkkelen din. Antigravity hopper da over innlogging i nettleseren, noe som passer for eksterne og delte maskiner."
+    },
+    {
+      "q": "Lagres e-posten min på serverne dere?",
+      "a": "Nei. Hver melding hentes direkte fra e-postleverandøren din når en agent ber om den, og lagres aldri. MCPEmails beholder bare det krypterte tokenet eller app-passordet som trengs for å nå postkassen."
     }
   ],
   "ctaBand": {
-    "title": "Gi Antigravity en ekte innboks",
-    "sub": "Én konfigurasjonsoppføring, én innlogging. Én innboks gratis for alltid, uten kort."
+    "title": "Gi Antigravitys agenter en ekte innboks",
+    "sub": "Én konfigurasjonsoppføring, én innlogging, hver tilkoblet postkasse. Én innboks gratis for alltid, uten kort."
   }
 }

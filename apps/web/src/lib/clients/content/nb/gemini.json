@@ -3,95 +3,104 @@
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "https://support.google.com/gemini/answer/17209137?hl=en&co=GENIE.Platform%3DDesktop",
     "https://support.google.com/gemini/answer/17094507?hl=en&co=GENIE.Platform%3DDesktop",
-    "https://blog.google/innovation-and-ai/products/gemini-app/gemini-spark-updates-june-2026/"
+    "https://blog.google/innovation-and-ai/products/gemini-app/gemini-spark-updates-june-2026/",
+    "Live check of gemini.google.com from a personal account outside the US, 2026-12-07"
   ],
   "meta": {
-    "title": "Koble e-post til Gemini-appen med egendefinert MCP-app",
-    "description": "Gi Gemini-appen en ekte innboks som egendefinert app. Lim inn én MCP-server-URL under Connected Apps og logg inn. Ingen API-nøkkel. Én innboks gratis."
+    "title": "Koble Outlook og e-post til Gemini: egendefinert MCP",
+    "description": "Legg til en egendefinert MCP-kobling i Gemini-appen og gi Gemini Outlook, Microsoft 365, iCloud, Yahoo, Gmail eller IMAP. Én URL, ingen Google Cloud-prosjekt."
   },
   "hero": {
-    "eyebrow": "Gemini + e-post",
-    "titleLine1": "Koble innboksen din til Gemini-appen",
-    "titleLine2": "som egendefinert tilkoblet app",
-    "lead": "Legg til én URL under Connected Apps på gemini.google.com, så kan Gemini lese, søke i, sende, svare på, videresende, planlegge og organisere den ekte e-posten din, både på nettet og i mobilappen.",
+    "eyebrow": "Gemini-appen + e-post",
+    "titleLine1": "Koble e-posten din til Gemini-appen",
+    "titleLine2": "med en egendefinert MCP-kobling",
+    "lead": "Ja, du kan koble en egendefinert MCP-server til Gemini. Legg til én URL under Connectors på gemini.google.com, så kan Gemini lese, søke i, sende, svare på, videresende, planlegge og organisere e-post i Outlook, Microsoft 365, iCloud, Yahoo, Gmail eller en hvilken som helst IMAP-postkasse.",
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "OAuth, ingen API-nøkkel nødvendig",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "På gemini.google.com åpner du Settings, Connected Apps, og under Custom apps legger du til en egendefinert app med MCP-server-URL-en https://mcpemails.com/api/mcp. Klikk Next og følg innloggingen på skjermen for å autorisere med MCPEmails. Google tilbyr foreløpig egendefinerte apper til brukere over 18 år i USA som er logget inn med en personlig Google-konto, har Keep Activity slått på og bruker Gemini på engelsk."
+    "answer": "For å koble e-post til Gemini-appen åpner du gemini.google.com, klikker Customize, åpner fanen Connectors og klikker + Custom. Skriv inn https://mcpemails.com/api/mcp som MCP Server URL, klikk Next, godta Googles varsel, og logg deretter inn på MCPEmails og velg hva Gemini får lov til. Det fungerer med Outlook, Microsoft 365, iCloud, Yahoo, Gmail og alle IMAP-postkasser, uten API-nøkkel og uten Google Cloud-prosjekt."
   },
   "method": {
-    "title": "Slik kobler Gemini-appen seg til: OAuth, ingen API-nøkkel",
-    "body": "Oppsettskjemaet til Google forventer en MCP-server som støtter <b>Dynamic Client Registration</b>, og det gjør denne: Gemini-appen registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID eller fylle inn noe under Advanced features. Deretter autoriserer den med <b>autorisasjonskode pluss PKCE</b> med S256. Ingen klienthemmelighet sendes noen gang, og tokenet har bare de tilgangene (scopes) du godkjenner på samtykkeskjermen vår. Tilgangstokenet den får varer i én time og fornyes automatisk. Det vises under Dashboard, API Keys som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller tilkoblingen."
+    "title": "Slik kobler Gemini seg til en egendefinert MCP-server: OAuth, ingen API-nøkkel",
+    "body": "Gemini-appen logger inn på MCPEmails med OAuth. Den registrerer seg selv via <b>Dynamic Client Registration</b> og autoriserer med <b>authorization code pluss PKCE</b> med S256, så det finnes ingen klient-ID, klienthemmelighet eller API-nøkkel å opprette, og du trenger ikke fylle ut noe under Additional settings. Du velger tilgangsnivå på innloggingssiden til MCPEmails: Read-only, Standard, Full access eller Custom, for alle innbokser eller bestemte. Koblingen vises deretter i Dashboard, API Keys som <code>OAuth: Google</code>."
   },
   "setup": [
     {
-      "h": "Opprett en gratis konto og koble til en postkasse",
-      "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+      "h": "Opprett en gratis MCPEmails-konto og koble til en postkasse",
+      "p": "Registrer deg på mcpemails.com, uten kort. Under Dashboard, Inboxes kobler du til Outlook.com eller Microsoft 365 med Sign in with Microsoft, eller Gmail, iCloud, Yahoo og andre leverandører med et app-passord. Én innboks er gratis, for alltid."
     },
     {
-      "h": "Åpne Connected Apps på nettet",
-      "p": "Gå til gemini.google.com på datamaskinen. Nederst klikker du <b>Settings</b> og deretter <b>Connected Apps</b>. Egendefinerte apper kan bare legges til i nettappen."
+      "h": "Åpne Connectors på gemini.google.com",
+      "p": "På en datamaskin åpner du gemini.google.com, klikker <b>Customize</b> i sidepanelet og åpner fanen <b>Connectors</b>. Eldre oppsett: <b>Settings</b>, deretter <b>Connected Apps</b>. En egendefinert kobling kan bare legges til i nettappen."
     },
     {
-      "h": "Legg til en egendefinert app",
-      "p": "Under <b>Custom apps</b> bruker du feltet <b>Add a custom app link to get started</b>, eller klikker <b>Add a custom app</b> hvis du allerede har en. Skriv inn <code>https://mcpemails.com/api/mcp</code> som MCP-server-URL, og la Advanced features være lukket."
+      "h": "Legg til MCP-server-URL-en",
+      "p": "Klikk <b>+ Custom</b> (eldre oppsett: <b>Add a custom app</b> under Custom apps). I feltet <b>MCP Server URL</b> skriver du <code>https://mcpemails.com/api/mcp</code>. La Additional settings være lukket."
     },
     {
-      "h": "Klikk Next og autoriser",
-      "p": "Klikk <b>Next</b> og følg instruksjonene på skjermen. Du sendes til MCPEmails for å logge inn og godkjenne tilgangene du vil at Gemini skal ha."
+      "h": "Godta Googles varsel og logg inn",
+      "p": "Klikk <b>Next</b>. Kryss av for <b>I understand and accept the security and privacy risks of connecting this custom app</b> og klikk <b>Connect</b>. På MCPEmails-siden logger du inn og velger Read-only, Standard, Full access eller Custom, for alle innbokser eller bestemte. Gemini viser deretter verktøylisten. Klikk <b>Connect</b> en gang til for å lagre."
     },
     {
-      "h": "Hent den fram med @",
-      "p": "Skriv <b>@</b> i en samtale og velg MCPEmails-appen, så er du sikker på at Gemini bruker den for den forespørselen. Når den er koblet til, er den også tilgjengelig i Gemini-mobilappen."
+      "h": "Bruk den i en samtale med @",
+      "p": "I en samtale skriver du <b>@</b>, velger MCPEmails-appen og ber om det du trenger, for eksempel uleste e-poster denne uken. Gemini spør før den kjører et verktøy. Når koblingen er lagt til, fungerer den også i Gemini-mobilappen."
     }
   ],
   "gotchas": [
     {
-      "h": "Egendefinerte apper gjelder foreløpig bare USA, personlige kontoer og engelsk",
-      "p": "Google oppgir disse kravene: du må være over 18 år og i USA, være logget inn med en personlig Google-konto og ha Keep Activity slått på. Google-kontoer fra jobb eller skole kan ikke legge til egendefinerte apper ennå, og funksjonen finnes bare på engelsk. Vises ikke Custom apps under Connected Apps, sjekker du disse punktene først. Hjelpesiden til Google nevner ingen betalt plan for egendefinerte apper."
+      "h": "Google tilbyr egendefinerte koblinger for personlige kontoer i USA",
+      "p": "Googles hjelpeside oppgir disse kravene: 18 år eller eldre, i USA, en personlig Google-konto (ikke jobb eller skole), History slått på, bare engelsk. Valget har også dukket opp for en personlig konto utenfor USA, så sjekk under Customize, Connectors før du utelukker det."
     },
     {
-      "h": "Ikke fyll inn Advanced features",
-      "p": "Skjemaet har et felt for legitimasjon bak <b>Show more</b> ved siden av Advanced features. Det er ment for servere uten Dynamic Client Registration. Denne serveren støtter det, så la feltet stå tomt og la Gemini registrere seg selv. Det finnes ingen klient-ID eller klienthemmelighet å opprette hos MCPEmails."
+      "h": "\"Session token is expired\" betyr at innloggingen tok for lang tid",
+      "p": "Fullfør innloggingen i én omgang. Googles koblingsøkt utløper etter omtrent 15 til 20 minutter, og en utløpt økt viser <b>Session token is expired</b>. Start på nytt fra <b>+ Custom</b>."
     },
     {
-      "h": "Gemini ber om bekreftelse før skrivehandlinger, og du kan i tillegg begrense tilgangene",
-      "p": "Ifølge Google ber Gemini foreløpig om manuell bekreftelse før enhver skrivehandling. I tillegg lar samtykkeskjermen deg gi Gemini bare <code>read:email</code> og <code>search:email</code>, noe som holder for sortering og søk, eller du kan slå på menneskelig godkjenning i dashbordet slik at hver sending venter på en person."
+      "h": "La Additional settings være lukket",
+      "p": "Skjemaet har en seksjon som heter Additional settings, kalt Advanced features i det eldre oppsettet. MCPEmails trenger ingenting der. Gemini registrerer seg selv, så det er ingen klient-ID eller hemmelighet å lime inn."
+    },
+    {
+      "h": "Gemini spør før den kjører et verktøy",
+      "p": "Gemini ber deg godkjenne verktøykall, og i testen vår spurte den selv ved et skrivebeskyttet søk. For å begrense hva Gemini kan gjøre, velger du Read-only på innloggingssiden til MCPEmails og peker ut bestemte innbokser i stedet for alle."
     }
   ],
   "limits": [
-    "Forespørsler er begrenset til 100 per minutt, 1 000 per time og 10 000 per døgn per nøkkel.",
+    "Forespørsler begrenses per nøkkel i minutt-, time- og døgnvinduer dimensjonert etter planen din. En 429 har Retry-After.",
     "Serveren er rent forespørsel og svar. Det finnes ingen webhooks og ingen hendelser startet av serveren, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, må du polle etter en tidsplan.",
     "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
   ],
   "faq": [
     {
-      "q": "Hvordan kobler jeg e-post til Gemini-appen?",
-      "a": "På gemini.google.com åpner du Settings, Connected Apps, og under Custom apps legger du til en egendefinert app med URL-en https://mcpemails.com/api/mcp. Klikk Next, logg inn på MCPEmails og godkjenn tilgangene. Da har Gemini verktøy for å lese, søke, sende, svare, videresende, organisere og planlegge e-post, både på nettet og i mobilappen."
+      "q": "Kan jeg koble Outlook til Gemini?",
+      "a": "Ja. Koble Outlook.com- eller Microsoft 365-postkassen din til MCPEmails med Sign in with Microsoft, og legg deretter til https://mcpemails.com/api/mcp som egendefinert kobling i Gemini-appen. Gemini kan da lese, søke i, sende, svare på, videresende, planlegge og organisere Outlook-e-posten din. En jobbkonto kan trenge godkjenning fra IT én gang."
     },
     {
-      "q": "Trenger jeg en API-nøkkel for Gemini?",
-      "a": "Nei. Gemini-appen registrerer seg selv via Dynamic Client Registration og logger deg inn med OAuth, så ingenting hemmelig skrives inn i skjemaet. En bearer-nøkkel er tilgjengelig for andre klienter som ikke kan gjøre det."
+      "q": "Hvordan legger jeg til en egendefinert MCP-server i Gemini?",
+      "a": "På gemini.google.com klikker du Customize, åpner fanen Connectors og klikker + Custom. Skriv inn MCP Server URL, klikk Next, kryss av for å godta Googles varsel og klikk Connect, og fullfør deretter innloggingen serveren ber om. I det eldre oppsettet ligger det samme skjemaet under Settings, Connected Apps, Custom apps, Add a custom app."
     },
     {
-      "q": "Hvorfor ser jeg ikke Custom apps under Connected Apps?",
-      "a": "Google tilbyr foreløpig egendefinerte apper bare til brukere over 18 år i USA som er logget inn med en personlig Google-konto, har Keep Activity slått på og bruker Gemini på engelsk. Jobb- og skolekontoer støttes ikke ennå. Egendefinerte apper legges til i nettappen på gemini.google.com, ikke i mobilappen."
+      "q": "Støtter Gemini-appen MCP?",
+      "a": "Ja. Gemini-nettappen kan legge til en MCP-server med URL som egendefinert kobling, og en kobling som er lagt til der, fungerer også i Gemini-mobilappen. Google oppgir funksjonen for personlige Google-kontoer, 18 år eller eldre, i USA, med History slått på og på engelsk. Den har også dukket opp utenfor USA. For terminalen og IDE-en, se veiledningene for Gemini CLI og Antigravity."
     },
     {
-      "q": "Hvilke postkasser kan Gemini nå på denne måten?",
-      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail, Yahoo, Zoho og Yandex med et app-spesifikt passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Klienten ser alle gjennom den samme tilkoblingen: agenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres, så du slipper å lime inn UUID-er noe sted."
+      "q": "Hvorfor ser jeg ikke + Custom i Gemini?",
+      "a": "En egendefinert kobling kan bare legges til i nettappen på gemini.google.com, ikke i mobilappen. Google oppgir funksjonen for personlige Google-kontoer, ikke jobb- eller skolekontoer, med History slått på. Se under Customize, Connectors, eller under Settings, Connected Apps i det eldre oppsettet."
     },
     {
-      "q": "Kan Gemini sende e-post uten at jeg ser det?",
-      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så et token uten den tilgangen kan ikke sende i det hele tatt, og ifølge Google ber Gemini deg bekrefte skrivehandlinger. Eieren av en innboks kan også kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+      "q": "Hvilke e-postkontoer kan Gemini bruke på denne måten?",
+      "a": "Outlook.com og Microsoft 365 via Sign in with Microsoft, Gmail, iCloud, Fastmail, Yahoo, Zoho og Yandex med et app-passord, og alle andre postkasser som tilbyr IMAP og SMTP. Hver innboks du kobler til MCPEmails, er tilgjengelig for Gemini gjennom samme kobling, begrenset til innboksene du valgte ved innlogging."
     },
     {
-      "q": "Lagres e-posten min på serverne deres?",
-      "a": "Nei. Hver melding hentes direkte fra leverandøren din for forespørselen som ba om den, og sendes rett videre til klienten din. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, slik at fremtidige kall kan autentiseres. Tilbakekaller du OAuth-oppføringen under Dashboard, API Keys, eller sletter innboksen, avsluttes tilkoblingen med en gang. I Gemini kobler More details, Remove app i tillegg serveren fra Google-kontoen din."
+      "q": "Trenger jeg en API-nøkkel eller et Google Cloud-prosjekt?",
+      "a": "Nei. Gemini-appen registrerer seg selv med Dynamic Client Registration og logger inn med OAuth og PKCE, så det finnes ingen klient-ID, klienthemmelighet eller API-nøkkel, og ikke noe Google Cloud-prosjekt å sette opp. Du limer inn én URL og logger inn."
+    },
+    {
+      "q": "Lagres e-posten min, og hvordan fjerner jeg koblingen?",
+      "a": "E-post hentes direkte fra leverandøren og lagres aldri. Bare det krypterte tokenet eller app-passordet beholdes. For å fjerne koblingen åpner du Settings eller Connectors i Gemini, klikker More details og deretter Remove app, som også kobler den fra."
     }
   ],
   "ctaBand": {
-    "title": "Ta innboksen med inn i Gemini-appen",
-    "sub": "Én URL, én innlogging. Én innboks gratis for alltid, uten kort."
+    "title": "Gi Gemini din ekte innboks",
+    "sub": "Én URL og én innlogging, for Outlook, iCloud, Yahoo, Gmail eller IMAP. Én innboks gratis for alltid, uten kort."
   }
 }
