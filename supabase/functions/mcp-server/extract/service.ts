@@ -231,6 +231,17 @@ export function withoutImages(run: ExtractionRun): ExtractionRun {
   return { ...run, outcome, images: [], warnings: [...warnings, note] };
 }
 
+/**
+ * Whether a key is ChatGPT's: an OAuth key our token endpoint named after
+ * ChatGPT's client registration (`OAuth: ChatGPT`, `OAuth: chatgpt.com`, with
+ * an optional " (n)"), see security-schemes.ts#isOpenAiOAuthKeyName. Codex is
+ * left out: it is a different client and was not tested. A pasted API key is
+ * never treated as ChatGPT, because the same key can serve Claude too.
+ */
+export function isChatGptKeyName(name: string | null | undefined): boolean {
+  return typeof name === "string" && /^OAuth: (chatgpt(\.com)?|openai)( \(\d+\))?$/i.test(name.trim());
+}
+
 /** The legacy `status` word older callers read, kept beside `outcome`. */
 export function legacyStatus(outcome: ExtractOutcome): string {
   switch (outcome) {
