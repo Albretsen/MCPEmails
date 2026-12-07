@@ -227,7 +227,7 @@ Deno.test("URI name: the filename itself, minus what breaks a path or URI", () =
 Deno.test("inline ceilings per host", () => {
   const env = (o: Record<string, string>) => ({ get: (k: string) => o[k] });
   assertEquals(inlineMaxBytesFor("openai", env({})), 1_000_000);
-  assertEquals(inlineMaxBytesFor("claude", env({})), 5_000_000);
+  assertEquals(inlineMaxBytesFor("claude", env({})), 10_500_000);
   assert(4_500_840 <= inlineMaxBytesFor("claude", env({}))!, "the 4.5 MB PDF proven in claude.ai stays inline");
   assert(1_998_839 > inlineMaxBytesFor("openai", env({}))!, "the 2 MB PDF that stopped ChatGPT gets a link");
   assertEquals(inlineMaxBytesFor("claude", env({ MCP_CLAUDE_INLINE_MAX_BYTES: "1000000" })), 1_000_000);
