@@ -17633,17 +17633,18 @@ async function executeReadAttachment(
       size_bytes: bytes.length,
       data,
     };
+    // Delivered like every other download (MCPE-32): a blob for the hosts
+    // that take one, a files-extension target when the call declared it.
+    const cidPayload = {
+      uri: `mcpemails://inbox/${inboxId}/message/${encodeURIComponent(messageId)}/cid/${encodeURIComponent(contentId)}`,
+      filename: cidFilename,
+      mimeType: part.mimeType,
+      data,
+    };
+    const cidDelivered = await deliveredDownloadResult(apiKey, cidPayload, cidMeta, bytes);
     return {
-      result: {
-        content: downloadContentBlocks(
-          {
-            uri: `mcpemails://inbox/${inboxId}/message/${encodeURIComponent(messageId)}/cid/${encodeURIComponent(contentId)}`,
-            filename: cidFilename,
-            mimeType: part.mimeType,
-            data,
-          },
-          cidMeta,
-        ),
+      result: cidDelivered ? { ...cidDelivered, isError: false } : {
+        content: downloadContentBlocks(cidPayload, cidMeta),
         structuredContent: cidMeta,
         isError: false,
       },
