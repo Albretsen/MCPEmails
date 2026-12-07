@@ -17962,7 +17962,12 @@ async function executeReadAttachment(
       mimeType: part.mimeType,
       data,
     };
-    const cidDelivered = await deliveredDownloadResult(apiKey, cidPayload, cidMeta, bytes);
+    const cidDelivered = await deliveredDownloadResult(apiKey, cidPayload, cidMeta, bytes, {
+      inboxId,
+      messageId,
+      attachmentIndex: null,
+      contentId,
+    });
     return {
       result: cidDelivered ? { ...cidDelivered, isError: false } : {
         content: downloadContentBlocks(cidPayload, cidMeta),
