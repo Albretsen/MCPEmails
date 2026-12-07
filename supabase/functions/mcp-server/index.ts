@@ -75,7 +75,16 @@ import {
   serverDiscoverResult,
   speaksFilesRevision,
 } from "./files-extension.ts";
-import { DOWNLOAD_URL_TTL_S, DownloadTargetError, issueDownloadTarget, supabaseDownloadStore } from "./files-downloads.ts";
+import { DownloadTargetError, issueDownloadTarget, supabaseDownloadStore } from "./files-downloads.ts";
+import {
+  attachmentDisposition,
+  DOWNLOAD_LINK_PATH,
+  DOWNLOAD_LINK_TTL_S,
+  downloadLinkUrl,
+  fileHashPrefix,
+  signDownloadLink,
+  verifyDownloadLink,
+} from "./download-links.ts";
 import {
   batchBodyAllowance,
   BATCH_BODY_RESPONSE_CHARS,
@@ -17085,6 +17094,7 @@ async function deliveredDownloadResult(
   payload: { uri: string; filename: string; mimeType: string; data: string; uriPath?: string },
   meta: Record<string, unknown>,
   bytes: Uint8Array | null,
+  ref: { inboxId: string; messageId: string; attachmentIndex: number | null },
 ): Promise<{ content: Record<string, unknown>[]; structuredContent: Record<string, unknown>; _meta?: Record<string, unknown> } | null> {
   const delivery = activityInboxStore.getStore()?.fileDelivery;
   if (!delivery) return null;
@@ -17096,27 +17106,46 @@ async function deliveredDownloadResult(
   const tooLargeInline = fileBytes.length > inlineLimit;
   let target = null;
   let link: DownloadLink | null = null;
-  if (delivery.filesDownload || tooLargeInline) {
+  if (delivery.filesDownload) {
+    // Files extension (staging only, MCP_FILES_EXTENSION): the spec needs a
+    // fixed object behind the URL, so this path stores the file for ~2 h.
     try {
-      const issued = await issueDownloadTarget(downloadStore, {
+      target = await issueDownloadTarget(downloadStore, {
         workspaceId: apiKey.workspace_id,
         filename: payload.filename,
         mimeType: payload.mimeType,
         bytes: fileBytes,
       });
-      if (delivery.filesDownload) target = issued;
-      else {
-        link = {
-          url: issued.url,
-          expiresAt: new Date(Date.now() + DOWNLOAD_URL_TTL_S * 1000).toISOString(),
-          size: issued.size,
-          limit: inlineLimit,
-        };
-      }
     } catch (err) {
       console.error("[mcp-server] files_download_target_failed", {
         key_id: apiKey.id,
         error: err instanceof DownloadTargetError ? err.message : "unexpected",
+      });
+    }
+  } else if (tooLargeInline) {
+    // A signed link that fetches the file live again when opened
+    // (download-links.ts): nothing is stored.
+    try {
+      const expiresS = Math.floor(Date.now() / 1000) + DOWNLOAD_LINK_TTL_S;
+      const token = await signDownloadLink({
+        k: apiKey.id,
+        w: apiKey.workspace_id,
+        i: ref.inboxId,
+        m: ref.messageId,
+        a: ref.attachmentIndex,
+        h: await fileHashPrefix(fileBytes),
+        e: expiresS,
+      }, supabaseServiceKey);
+      link = {
+        url: downloadLinkUrl(`${supabaseUrl}/functions/v1/mcp-server`, token),
+        expiresAt: new Date(expiresS * 1000).toISOString(),
+        size: fileBytes.length,
+        limit: inlineLimit,
+      };
+    } catch (err) {
+      console.error("[mcp-server] download_link_failed", {
+        key_id: apiKey.id,
+        error: err instanceof Error ? err.message : "unexpected",
       });
     }
   }
@@ -17129,6 +17158,81 @@ async function deliveredDownloadResult(
     size_bytes: fileBytes.length,
   });
   return deliverDownload(payload, meta, delivery, target, link);
+}
+
+/**
+ * GET /mcp-server/download-link?t=<token>: the file behind a download link,
+ * fetched live (download-links.ts). The key must still exist and still reach
+ * the inbox; the file must still be the one the link was made for.
+ */
+async function handleDownloadLink(req: Request, reqUrl: URL): Promise<Response> {
+  const plain = (status: number, text: string) =>
+    new Response(text + "\n", {
+      status,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
+    });
+  const verified = await verifyDownloadLink(reqUrl.searchParams.get("t"), supabaseServiceKey);
+  if (!verified.ok) {
+    console.info("[mcp-server] download_link_refused", { reason: verified.reason });
+    return verified.reason === "expired"
+      ? plain(410, "This download link has expired. Ask your assistant to download the attachment again for a new link.")
+      : plain(404, "This download link is not valid.");
+  }
+  const c = verified.claims;
+  const { data: row, error } = await supabase
+    .from("api_keys")
+    .select("id, workspace_id, created_by, name, key_prefix, key_hash, scopes, inbox_ids, expires_at, last_used_at, deleted_at, created_at")
+    .eq("id", c.k)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (error) return plain(503, "The download could not be started. Try again in a moment.");
+  if (!row || (row as { workspace_id: string }).workspace_id !== c.w) {
+    return plain(410, "This download link no longer works: the connection it was made with has been removed.");
+  }
+  const apiKey = await narrowKeyToVisibleInboxes(row as unknown as ApiKeyRow);
+  const dispatchName = c.a === null ? "email_original" : "email_attachment";
+  const tool = LEGACY_BY_NAME.get(dispatchName);
+  if (!tool || !isToolAuthorized(tool, apiKey.scopes ?? [])) {
+    return plain(403, "This download link no longer works: the connection may not read email any more.");
+  }
+  const startedAt = Date.now();
+  const outcome = await dispatchExecutor(
+    dispatchName,
+    c.a === null
+      ? { inbox_id: c.i, message_id: c.m }
+      : { inbox_id: c.i, message_id: c.m, attachment_index: c.a },
+    apiKey,
+  );
+  const result = outcome?.result as
+    | { content?: { text?: string }[]; structuredContent?: Record<string, unknown>; isError?: boolean }
+    | undefined;
+  const sc = result?.structuredContent;
+  if (!outcome || !result || result.isError || typeof sc?.data !== "string") {
+    const text = result?.content?.[0]?.text;
+    console.warn("[mcp-server] download_link_fetch_failed", { key_id: apiKey.id, code: outcome?.logErrorCode ?? null });
+    return plain(502, text ? `The file could not be fetched from the mailbox: ${text}` : "The file could not be fetched from the mailbox.");
+  }
+  const bytes = base64ToBytes(sc.data);
+  if ((await fileHashPrefix(bytes)) !== c.h) {
+    return plain(409, "The file in the mailbox has changed since this link was made. Ask your assistant to download it again.");
+  }
+  const filename = typeof sc.filename === "string" ? sc.filename : "attachment";
+  const mimeType = typeof sc.mime_type === "string" && sc.mime_type ? sc.mime_type : "application/octet-stream";
+  console.info("[mcp-server] download_link_served", {
+    key_id: apiKey.id,
+    size_bytes: bytes.length,
+    ms: Date.now() - startedAt,
+  });
+  return new Response(req.method === "HEAD" ? null : (bytes as Uint8Array<ArrayBuffer>), {
+    status: 200,
+    headers: {
+      "Content-Type": mimeType,
+      "Content-Length": String(bytes.length),
+      "Content-Disposition": attachmentDisposition(filename),
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
 }
 
 async function executeReadOriginal(
@@ -17239,6 +17343,7 @@ async function executeReadOriginal(
     { uri, filename, mimeType, data, uriPath: `inbox/${inbox.id}/message/${encodeURIComponent(messageId)}` },
     metadata,
     original.bytes,
+    { inboxId: inbox.id, messageId, attachmentIndex: null },
   );
   return {
     result: delivered ? { ...delivered, isError: false } : {
@@ -18018,7 +18123,11 @@ async function executeReadAttachment(
     data: selected.data,
     uriPath: `inbox/${inboxId}/message/${encodeURIComponent(messageId)}/attachment/${selectedIndex}`,
   };
-  const delivered = await deliveredDownloadResult(apiKey, payload, meta, null);
+  const delivered = await deliveredDownloadResult(apiKey, payload, meta, null, {
+    inboxId,
+    messageId,
+    attachmentIndex: selectedIndex,
+  });
   return {
     result: delivered ? { ...delivered, isError: false } : {
       content: downloadContentBlocks(payload, meta),
@@ -43237,6 +43346,15 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
       );
     }
     return await handleApprovalOriginal(req);
+  }
+
+  // ── Download link for a file too large to hand over inside a chat ─────────
+  // A signed, one-hour GET (download-links.ts); the file is fetched live.
+  if (reqUrl.pathname.endsWith(`/${DOWNLOAD_LINK_PATH}`)) {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
+    }
+    return await handleDownloadLink(req, reqUrl);
   }
 
   // ── HTTP method guard ─────────────────────────────────────────────────────

@@ -121,8 +121,9 @@ export function exceedsInlineBudget(sizeBytes: number, maxBytes: number): boolea
 //                   The base64 lives ONLY in the blob: a model that retyped
 //                   base64 from the JSON corrupted it (188 of 193 bytes,
 //                   2026-12-06).
-//   image / audio   First-class content blocks every host reads: the block is
-//                   the one copy; the JSON carries metadata only.
+//   image / audio   First-class content blocks every host reads. For the blob
+//                   hosts the block is the one copy (JSON metadata only);
+//                   every other client keeps `data` in the JSON as before.
 //   otherwise       As before: base64 in `data` (structuredContent + mirror).
 //                   Claude's connector layer once dropped `blob` and failed
 //                   the whole result with -32602 (2026-08-30); a staging
@@ -366,7 +367,9 @@ export function deliverDownload(
 
   if (mt.startsWith("image/") || mt.startsWith("audio/")) {
     const kind = mt.startsWith("image/") ? "image" : "audio";
-    const { body, mirror } = json(kind, keepAlways);
+    // The block is the one copy for ChatGPT and Claude. Any other client keeps
+    // `data` in the JSON as before: scripts and agents read it there.
+    const { body, mirror } = json(kind, keepAlways || !delivery.blob);
     return { content: [{ type: kind, data: payload.data, mimeType: payload.mimeType }, mirror], structuredContent: body };
   }
 
