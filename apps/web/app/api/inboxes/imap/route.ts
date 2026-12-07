@@ -321,6 +321,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       requested: { port: imapPort, security: imapSecurity },
       relay,
       db,
+      // MAIL_DIRECT_ONLY_LOGINS: the same login the edge function matches.
+      login: username || email,
       authReasonOf: (result) =>
         !result.ok && result.code === 'AUTH_FAILED'
           ? explainAuthFailure({ detail: result.detail, email, host, secret: appPassword, usernameProvided: Boolean(username) }).reason
@@ -481,6 +483,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       requested: { port: smtpPort, security: smtpSecurity },
       relay,
       db,
+      // MAIL_DIRECT_ONLY_LOGINS: the same login the edge function matches.
+      login: username || email,
       authReasonOf: (result) =>
         !result.ok && result.code === 'AUTH_FAILED'
           ? explainAuthFailure({ detail: result.detail, email, host, secret: appPassword, usernameProvided: Boolean(username) }).reason

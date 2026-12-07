@@ -281,6 +281,8 @@ export async function PATCH(request: NextRequest, { params }: Params): Promise<N
           requested: { port: s.port, security: s.security },
           relay,
           db: service,
+          // MAIL_DIRECT_ONLY_LOGINS: the same login the edge function matches.
+          login: username || email,
           authReasonOf: authReasonFor(s.host),
           attempt: (candidate, timeoutMs, tunnel) =>
             validateImapCredential({
@@ -301,6 +303,8 @@ export async function PATCH(request: NextRequest, { params }: Params): Promise<N
           requested: { port: s.port, security: s.security },
           relay,
           db: service,
+          // MAIL_DIRECT_ONLY_LOGINS: the same login the edge function matches.
+          login: username || email,
           authReasonOf: authReasonFor(s.host),
           attempt: (candidate, timeoutMs, tunnel) =>
             validateSmtpCredential({
