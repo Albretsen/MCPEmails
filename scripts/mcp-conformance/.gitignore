@@ -1,0 +1,3 @@
+# The repo keeps one root package-lock.json; versions here are pinned exactly.
+package-lock.json
+node_modules/
