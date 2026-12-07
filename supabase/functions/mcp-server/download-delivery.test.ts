@@ -22,6 +22,14 @@ import {
   sha256Base64Url,
 } from "./files-downloads.ts";
 import {
+  attachmentDisposition,
+  type DownloadLinkClaims,
+  downloadLinkUrl,
+  fileHashPrefix,
+  signDownloadLink,
+  verifyDownloadLink,
+} from "./download-links.ts";
+import {
   declaredFilesCapability,
   metaClientName,
   requestRevision,
@@ -79,12 +87,18 @@ Deno.test("non-blob host: a PDF keeps the legacy inline base64 and no blob key",
   assertEquals(JSON.stringify(out).includes("\"blob\""), false);
 });
 
-Deno.test("images are sent once, as an image block, for every host", () => {
-  for (const d of [OPENAI, CLAUDE, { host: "other", blob: false } as FileDelivery]) {
+Deno.test("images: one copy for blob hosts; every other client keeps data as before", () => {
+  for (const d of [OPENAI, { host: "claude", blob: true } as FileDelivery]) {
     const out = deliverDownload(payload("image/png", HELLO, "a.png"), meta("image/png", HELLO), d);
     assertEquals(out.content[0]["type"], "image");
     assertEquals(everyString(out).filter((s) => s === HELLO).length, 1, `${d.host}: one copy`);
     assertEquals(out.structuredContent["delivery"], "image");
+  }
+  for (const d of [CLAUDE, { host: "other", blob: false } as FileDelivery]) {
+    const out = deliverDownload(payload("image/png", HELLO, "a.png"), meta("image/png", HELLO), d);
+    assertEquals(out.content[0]["type"], "image");
+    assertEquals(out.structuredContent["data"], HELLO, `${d.host}: legacy data kept`);
+    assertEquals(JSON.parse((out.content[1] as { text: string }).text)["data"], HELLO);
   }
 });
 
@@ -213,7 +227,7 @@ Deno.test("URI name: the filename itself, minus what breaks a path or URI", () =
 Deno.test("inline ceilings per host", () => {
   const env = (o: Record<string, string>) => ({ get: (k: string) => o[k] });
   assertEquals(inlineMaxBytesFor("openai", env({})), 1_000_000);
-  assertEquals(inlineMaxBytesFor("claude", env({})), 5_000_000);
+  assertEquals(inlineMaxBytesFor("claude", env({})), 10_500_000);
   assert(4_500_840 <= inlineMaxBytesFor("claude", env({}))!, "the 4.5 MB PDF proven in claude.ai stays inline");
   assert(1_998_839 > inlineMaxBytesFor("openai", env({}))!, "the 2 MB PDF that stopped ChatGPT gets a link");
   assertEquals(inlineMaxBytesFor("claude", env({ MCP_CLAUDE_INLINE_MAX_BYTES: "1000000" })), 1_000_000);
@@ -228,4 +242,44 @@ Deno.test("OpenAI blob URI ends in the folded name; Claude keeps the given URI",
   assertEquals(ra["name"], "Fakturå mars.pdf");
   const c = deliverDownload(p, meta("application/pdf", PDF), { host: "claude", blob: true });
   assertEquals((c.content[0]["resource"] as Record<string, unknown>)["uri"], p.uri);
+});
+
+const SECRET = "service-role-key-for-tests-0123456789";
+const CLAIMS: DownloadLinkClaims = { k: "key1", w: "ws1", i: "inbox1", m: "INBOX:12", a: 0, h: "00".repeat(16), e: 2_000_000_000 };
+
+Deno.test("download link: signs, verifies, and carries the claims", async () => {
+  const token = await signDownloadLink(CLAIMS, SECRET);
+  assert(/^v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token), "URL-safe");
+  const v = await verifyDownloadLink(token, SECRET, 1_900_000_000);
+  assert(v.ok);
+  if (v.ok) assertEquals(v.claims, CLAIMS);
+  const eml = await verifyDownloadLink(await signDownloadLink({ ...CLAIMS, a: null }, SECRET), SECRET, 1_900_000_000);
+  assert(eml.ok && eml.claims.a === null);
+  const cid = await verifyDownloadLink(await signDownloadLink({ ...CLAIMS, a: null, c: "img1@x" }, SECRET), SECRET, 1_900_000_000);
+  assert(cid.ok && cid.claims.c === "img1@x");
+  assertEquals(
+    downloadLinkUrl("https://x.supabase.co/functions/v1/mcp-server/", token),
+    `https://x.supabase.co/functions/v1/mcp-server/download-link?t=${token}`,
+  );
+});
+
+Deno.test("download link: refuses expiry, a tampered body, another secret, junk", async () => {
+  const token = await signDownloadLink(CLAIMS, SECRET);
+  assertEquals(await verifyDownloadLink(token, SECRET, 2_000_000_000), { ok: false, reason: "expired" });
+  const [v, body, sig] = token.split(".");
+  const forged = btoa(JSON.stringify({ ...CLAIMS, i: "someone-elses-inbox" })).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  assertEquals(await verifyDownloadLink(`${v}.${forged}.${sig}`, SECRET, 1), { ok: false, reason: "bad_signature" });
+  assertEquals(await verifyDownloadLink(`${v}.${body}.${sig}`, SECRET + "x", 1), { ok: false, reason: "bad_signature" });
+  for (const junk of [null, "", "v1", "v2.a.b", "v1.a.b.c", "v1.!!.??"]) {
+    assertEquals((await verifyDownloadLink(junk, SECRET, 1)).ok, false, String(junk));
+  }
+  assertEquals((await verifyDownloadLink(token, "", 1)).ok, false, "no secret, no link");
+});
+
+Deno.test("download link: hash prefix and Content-Disposition", async () => {
+  assertEquals(await fileHashPrefix(new TextEncoder().encode("hello")), "2cf24dba5fb0a30e26e83b2ac5b9e29e");
+  assertEquals(
+    attachmentDisposition("Fakturå mars \"2026\".pdf"),
+    `attachment; filename="Faktura mars _2026_.pdf"; filename*=UTF-8''Faktur%C3%A5%20mars%20_2026_.pdf`,
+  );
 });
