@@ -232,3 +232,44 @@ Deno.test("an escaped connection-limit error is an isError tool result, not -326
   assert(branch.includes("isError: true"));
   assert(branch.includes('logErrorCode = "connection_limit"'));
 });
+
+// Amazon WorkMail, 2026-12-06: LOGIN accepted inside our cap, then the socket
+// dropped on the SELECT that followed. Released as a normal close, the slot
+// went straight to the next queued call, which met the same hang-up.
+Deno.test("a server that hangs up mid-command hands the slot back as a refusal", async () => {
+  const rec = recordingStore();
+  configureImapLeaseStore(rec.store);
+  // What WorkMail did: the SELECT reaches the server, which drops the socket
+  // instead of answering it.
+  const srv = new FakeImapServer({
+    mailboxes: [{ name: "INBOX", messages: [] }],
+    refuse: (command) => command.startsWith("SELECT") ? "" : null,
+    onCommand: (command, s) => { if (command.startsWith("SELECT")) s.hangUp(); },
+  });
+  try {
+    await withStub(() => Promise.resolve(srv.client()), async () => {
+      const client = await ImapClient.connect(YAHOO);
+      await assertRejects(() => client.selectMailbox("INBOX"), Error, "closed before tagged response");
+      await client.logout().catch(() => {});
+    });
+    assertEquals(rec.events, ["acquire", "refused"]);
+    assertEquals(rec.live.size, 0, "nothing is left behind");
+  } finally {
+    configureImapLeaseStore(null);
+  }
+});
+
+Deno.test("a normal logout still releases the slot, not a refusal", async () => {
+  const rec = recordingStore();
+  configureImapLeaseStore(rec.store);
+  try {
+    await withStub(() => Promise.resolve(server().client()), async () => {
+      const client = await ImapClient.connect(YAHOO);
+      await client.selectMailbox("INBOX");
+      await client.logout();
+    });
+    assertEquals(rec.events, ["acquire", "release"]);
+  } finally {
+    configureImapLeaseStore(null);
+  }
+});

@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-06',
+    kind: 'added',
+    title: 'Send files you share in ChatGPT, and keep inline images in drafts',
+    body:
+      "A file you share in ChatGPT can now go straight onto an email you send, reply to or forward, without saving a draft first. Drafts with pictures in the body can now be edited and keep their images, and your assistant can fetch an inline image from any email.",
+  },
+  {
+    date: '2026-12-06',
     kind: 'fixed',
     title: 'Attachments arrive in ChatGPT as real files',
     body:

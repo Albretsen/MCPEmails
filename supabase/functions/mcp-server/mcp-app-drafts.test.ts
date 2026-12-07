@@ -27,6 +27,7 @@
 //      DENO_NO_PACKAGE_JSON=1 deno test --allow-env --allow-read mcp-app-drafts.test.ts
 // ---------------------------------------------------------------------------
 
+import { ImapConnectionLimitError } from "./imap-client.ts";
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   applyDraftPatch,
@@ -130,6 +131,8 @@ function fakeDeps(options: {
   role?: string | null;
   resolveFails?: boolean;
   throwOnRead?: boolean;
+  /** The read throws this instead (e.g. an ImapConnectionLimitError). */
+  readError?: Error;
   throwOnWrite?: string;
   throwOnHide?: string;
   /** mailbox-manage.ts refuses: a company mailbox, or someone else's personal one. */
@@ -169,6 +172,7 @@ function fakeDeps(options: {
       ),
     getDraft: (_inbox, draftId) => {
       reads.push(draftId);
+      if (options.readError) return Promise.reject(options.readError);
       if (options.throwOnRead) return Promise.reject(new Error("imap_auth_failed"));
       return Promise.resolve(
         options.stored === undefined
@@ -863,6 +867,16 @@ Deno.test("a missing draft returns draft_not_found rather than a protocol error"
   assertEquals(writes.length, 0);
 });
 
+Deno.test("draft_read reports a full mailbox as connection_limit, not provider_error", async () => {
+  // Amazon WorkMail 2026-12-06: 138 queue give-ups logged as provider_error.
+  const err = new ImapConnectionLimitError("IMAP connection limit reached for imap.mail.us-east-1.awsapps.com");
+  const { deps } = fakeDeps({ readError: err });
+  const out = await runDraftRead(deps, caller(), { draft_id: "Drafts:2" });
+  assertEquals(failureCode(out), "connection_limit");
+  assertEquals(out.logErrorCode, "connection_limit");
+  assertEquals(out.result.isError, true);
+});
+
 Deno.test("a provider failure on the read leaves the draft untouched", async () => {
   const { deps, writes } = fakeDeps({ throwOnRead: true });
   assertEquals(
@@ -1419,6 +1433,13 @@ const USER_VISIBLE_OUTCOMES: OutcomeCase[] = [
     tool: "draft_read",
     expect: "provider_error",
     options: { throwOnRead: true },
+    args: { draft_id: "Drafts:2" },
+  },
+  {
+    at: "draft_read: the mailbox was full (connection limit)",
+    tool: "draft_read",
+    expect: "connection_limit",
+    options: { readError: new ImapConnectionLimitError("IMAP connection limit reached") },
     args: { draft_id: "Drafts:2" },
   },
   {
