@@ -71,6 +71,13 @@ export const ENTRIES = [
       "Reading an attachment now works for PDFs in any language, Word, Excel, PowerPoint, OpenDocument, RTF, EPUB, attached emails, calendar invites, contacts and ZIP archives. In Claude, images and scanned PDFs come back as pictures it can look at.",
   },
   {
+    date: '2026-12-07',
+    kind: 'fixed',
+    title: 'Downloading several attachments at once works',
+    body:
+      "Assistants that fetch several attachments at the same time, like ChatGPT, now get them: downloads wait their turn for a moment instead of failing with a message about large downloads already in progress.",
+  },
+  {
     date: '2026-12-04',
     kind: 'added',
     title: 'Automations can forward to addresses you trust without waiting',

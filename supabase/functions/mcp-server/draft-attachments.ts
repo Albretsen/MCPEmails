@@ -54,7 +54,8 @@ export interface OutgoingAttachment {
  * new ones. Above it the write is refused rather than attempted, because the
  * message is built as one string in an isolate with a fixed memory budget.
  */
-export const DRAFT_REBUILD_MAX_BYTES = 25 * 1024 * 1024;
+export { DRAFT_REBUILD_MAX_BYTES } from "./file-limits.ts";
+import { DRAFT_REBUILD_MAX_BYTES, formatMb, SEND_MAX_BYTES } from "./file-limits.ts";
 
 /** At most this many entries in `files` per call, the same as `attachments`. */
 export const UPLOADED_FILES_MAX_ITEMS = 20;
@@ -91,7 +92,7 @@ export const UPLOADED_FILES_PROPERTY = {
   maxItems: UPLOADED_FILES_MAX_ITEMS,
   description:
     "Files the user shared in this conversation, attached to the draft. " +
-    "Counts toward the same 10 MB as attachments.",
+    `Counts toward the same ${formatMb(SEND_MAX_BYTES)} as attachments.`,
 } as const;
 
 /**
@@ -103,7 +104,7 @@ export const COMPOSE_FILES_PROPERTY = {
   ...UPLOADED_FILES_PROPERTY,
   description:
     "Files the user shared in this conversation, attached to the email. " +
-    "Counts toward the same 10 MB as attachments.",
+    `Counts toward the same ${formatMb(SEND_MAX_BYTES)} as attachments.`,
 } as const;
 
 /** Properties that only the per-operation (OpenAI) listing shows. */
@@ -305,7 +306,7 @@ export function createUploadedFileFetcher(
     const tooLarge = () =>
       new UploadedFileError(
         "attachment_too_large",
-        `${where} would take the draft's new attachments past 10 MB, so the ` +
+        `${where} would take the draft's new attachments past ${formatMb(SEND_MAX_BYTES)}, so the ` +
           "draft was not saved.",
       );
     const signal = AbortSignal.timeout(options.deadlineMs ?? FETCH_DEADLINE_MS);

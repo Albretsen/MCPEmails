@@ -4,6 +4,7 @@ import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "test-service-key");
 Deno.env.set("SUPABASE_URL", "http://127.0.0.1:1");
 const { handle } = await import("./handler.ts");
+const { LIMITS } = await import("../mcp-server/extract/types.ts");
 
 function post(body: BodyInit, auth = "Bearer test-service-key", name = "a.txt"): Request {
   return new Request("http://x/attachment-extract", {
@@ -33,7 +34,7 @@ Deno.test("extracts the posted bytes", async () => {
 });
 
 Deno.test("an oversized body is refused as too_large without reading it all", async () => {
-  const res = await handle(post(new Uint8Array(10 * 1024 * 1024 + 1)));
+  const res = await handle(post(new Uint8Array(LIMITS.maxInputBytes + 1)));
   const body = await res.json();
   assertEquals(body.outcome, "too_large");
   assertStringIncludes(body.warnings[0], "limited");

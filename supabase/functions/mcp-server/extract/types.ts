@@ -9,6 +9,8 @@
 // with a note rather than killing the worker.
 // ---------------------------------------------------------------------------
 
+import { EXTRACT_MAX_BYTES } from "../file-limits.ts";
+
 /**
  * What happened, as one countable word. Logged per call in
  * activity_log.error_details (phase "extract"), see outcomeAuditDetails.
@@ -88,8 +90,8 @@ export interface InflateBudget {
 }
 
 export const LIMITS = {
-  /** Same cap as before MCPE-35: larger attachments return too_large. */
-  maxInputBytes: 10 * 1024 * 1024,
+  /** The extraction ceiling (file-limits.ts): larger attachments return too_large. */
+  maxInputBytes: EXTRACT_MAX_BYTES,
   /** Characters of text returned per call. */
   maxChars: 120_000,
   /** Total bytes any container may inflate in one call, across every level. */
