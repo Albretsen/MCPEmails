@@ -6,57 +6,57 @@
     "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md"
   ],
   "meta": {
-    "title": "Conecta el correo a Gemini CLI: MCP con httpUrl",
-    "description": "Añade una bandeja real a Gemini CLI con una entrada httpUrl en settings.json; la CLI descubre OAuth y abre el navegador. Una bandeja gratis."
+    "title": "Servidor MCP de correo para Gemini CLI: Outlook, Gmail",
+    "description": "Dale a Gemini CLI tu bandeja con un servidor MCP. Ejecuta gemini mcp add o define httpUrl en settings.json e inicia sesión. Outlook, Gmail, iCloud e IMAP."
   },
   "hero": {
     "eyebrow": "Gemini CLI + correo",
-    "titleLine1": "Conecta tu bandeja a Gemini CLI",
-    "titleLine2": "con una sola entrada de configuración",
-    "lead": "Dale a Gemini CLI un buzón real. Lee, busca, envía, responde, reenvía, programa y organiza correo desde la terminal, en todas las bandejas que tengas conectadas.",
+    "titleLine1": "Añade un servidor MCP de correo a Gemini CLI",
+    "titleLine2": "con un solo comando",
+    "lead": "Ejecuta gemini mcp add, inicia sesión una vez y Gemini CLI podrá leer, buscar, enviar, responder, reenviar, programar y organizar correo desde la terminal. Funciona igual con Outlook, Microsoft 365, Gmail, iCloud, Yahoo y cualquier buzón IMAP.",
     "meta0": "1 bandeja gratis, para siempre",
-    "meta1": "OAuth descubierto automáticamente",
+    "meta1": "OAuth detectado automáticamente",
     "meta2": "Correo obtenido en vivo, nunca almacenado",
-    "answer": "Añade una entrada en mcpServers de ~/.gemini/settings.json usando el campo httpUrl con https://mcpemails.com/api/mcp. En la primera conexión, la CLI descubre los metadatos OAuth y abre por sí sola el flujo en el navegador. O ejecuta gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp y luego /mcp auth mcpemails para iniciar sesión."
+    "answer": "Para dar a Gemini CLI acceso a tu correo, ejecuta gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp, o añade una entrada mcpServers a ~/.gemini/settings.json con httpUrl apuntando a esa URL. Luego ejecuta /mcp auth mcpemails dentro de la CLI e inicia sesión en MCPEmails en el navegador. Cubre Outlook, Microsoft 365, Gmail, iCloud, Yahoo y cualquier buzón IMAP, sin clave de API y sin proyecto de Google Cloud."
   },
   "method": {
-    "title": "Cómo se conecta Gemini CLI: OAuth, sin clave de API",
-    "body": "Gemini CLI ejecuta el flujo OAuth estándar de MCP contra este servidor. Se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID que crear, y se autoriza con <b>código de autorización más PKCE</b> usando S256. Nunca se transmite un secreto de cliente, y el token solo lleva los permisos que apruebas en nuestra pantalla de consentimiento. El token de acceso que recibe dura una hora y se renueva solo; aparece en Dashboard, API Keys como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde revocas la conexión."
+    "title": "Cómo se conecta Gemini CLI al servidor MCP: OAuth, sin clave de API",
+    "body": "Gemini CLI ejecuta el flujo OAuth de MCP contra MCPEmails. En la primera conexión descubre los metadatos OAuth del servidor, se registra sola con <b>Dynamic Client Registration</b> y autoriza con <b>authorization code más PKCE</b> usando S256. No hay ID de cliente ni secreto de cliente que crear. En la página de inicio de sesión eliges Read-only, Standard, Full access o Custom, para todas las bandejas o solo para algunas. La conexión aparece en Dashboard, API Keys, y ahí es donde la revocas."
   },
   "setup": [
     {
       "h": "Crea una cuenta gratis y conecta un buzón",
-      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+      "p": "Regístrate en mcpemails.com sin tarjeta y añade tu buzón en Dashboard, Inboxes: Sign in with Microsoft para Outlook.com y Microsoft 365, una contraseña de aplicación para Gmail, iCloud o Yahoo, o los datos IMAP y SMTP para cualquier otro. Una bandeja es gratis, para siempre."
     },
     {
-      "h": "Abre tu settings.json",
-      "p": "Edita <code>~/.gemini/settings.json</code> para todos los proyectos, o <code>.gemini/settings.json</code> dentro de un proyecto concreto."
+      "h": "Añade el servidor con un comando",
+      "p": "En una terminal, ejecuta <code>gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>. Eso escribe el servidor en los ajustes de Gemini CLI."
     },
     {
-      "h": "Añade el servidor",
-      "p": "Añade la entrada de abajo en <code>mcpServers</code>. Aquí, el campo para un servidor Streamable HTTP es <code>httpUrl</code>. O añádelo en una sola línea: <code>gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>."
+      "h": "O edita settings.json tú mismo",
+      "p": "Añade la entrada de abajo en <code>mcpServers</code> dentro de <code>~/.gemini/settings.json</code> para todos los proyectos, o en <code>.gemini/settings.json</code> dentro de un proyecto. El campo para un servidor Streamable HTTP es <code>httpUrl</code>."
     },
     {
-      "h": "Conecta",
-      "p": "En la primera conexión, la CLI descubre OAuth automáticamente a partir de los metadatos del servidor y abre el flujo en el navegador. Aprueba los permisos que quieres que tenga la CLI. Para iniciar sesión cuando quieras, ejecuta <code>/mcp auth mcpemails</code> dentro de la CLI."
+      "h": "Inicia sesión",
+      "p": "Inicia Gemini CLI. En la primera conexión descubre OAuth desde el servidor y abre el navegador. Inicia sesión en MCPEmails y elige el nivel de acceso. Para iniciar sesión en cualquier otro momento, ejecuta <code>/mcp auth mcpemails</code> dentro de la CLI."
     }
   ],
   "gotchas": [
     {
-      "h": "httpUrl es un campo distinto de url, y la diferencia es el transporte",
-      "p": "En la configuración de Gemini CLI, <code>httpUrl</code> significa un servidor Streamable HTTP, que es lo que es este. Otras claves del mismo objeto seleccionan otros transportes. Un fragmento copiado de una guía de Cursor, que usa <code>url</code>, no te dará aquí una conexión Streamable HTTP que funcione."
-    },
-    {
-      "h": "El descubrimiento es lo que lo hace sin configuración, y empieza con un 401",
-      "p": "No hace falta decirle a la CLI dónde autenticarse. Una llamada sin autenticar recibe un 401 cuyo encabezado <code>WWW-Authenticate</code> apunta a nuestros metadatos de recurso protegido, que indican el servidor de autorización, cuyos metadatos indican los endpoints de registro, autorización y token. Esa cadena es la razón de que no haya client ID que crear ni nada que pegar aparte de la URL."
-    },
-    {
-      "h": "Una CLI en una máquina compartida o sin interfaz gráfica pide la vía de la clave",
-      "p": "El flujo en el navegador necesita un navegador. En un agente de compilación o una máquina compartida, la configuración honesta es una clave de API bearer limitada exactamente a lo que debe hacer esa automatización, guardada en el entorno y no en un archivo de configuración confirmado en el repo."
+      "h": "httpUrl, no url ni serverUrl",
+      "p": "En los ajustes de Gemini CLI, <code>httpUrl</code> selecciona Streamable HTTP, que es lo que habla MCPEmails. Un fragmento copiado de una guía de Cursor usa <code>url</code>, y Antigravity usa <code>serverUrl</code> en su propio archivo de configuración. Ninguno de los dos da una conexión que funcione aquí."
     },
     {
       "h": "Las cuentas gratuitas y de Google One ahora usan Antigravity CLI",
-      "p": "Desde el 18 de junio de 2026, Google ha pasado las cuentas del nivel gratuito y las de Google One de Gemini CLI a Antigravity CLI. Allí, escribe <code>/mcp</code> para abrir el gestor de MCP, o añade el servidor a <code>mcp_config.json</code> con el campo <code>serverUrl</code>."
+      "p": "Desde el 18 de junio de 2026, Google ha pasado las cuentas gratuitas y de Google One de Gemini CLI a Antigravity CLI. Allí el comando es <code>agy mcp add --type http mcpemails https://mcpemails.com/api/mcp</code>, seguido de <code>/mcp</code> y <b>Authenticate</b>. La guía de Antigravity tiene los pasos completos."
+    },
+    {
+      "h": "Si el navegador no se abre, ejecuta /mcp auth",
+      "p": "No tienes que decirle a la CLI dónde iniciar sesión. Una llamada sin autenticar recibe un 401 cuya cabecera <code>WWW-Authenticate</code> apunta a los metadatos OAuth del servidor, y la CLI sigue desde ahí. Si no se abre nada, ejecuta <code>/mcp auth mcpemails</code>."
+    },
+    {
+      "h": "¿Sin navegador en la máquina? Usa una clave de API",
+      "p": "El inicio de sesión necesita un navegador. En un agente de compilación o una máquina compartida, usa en su lugar una clave de API de MCPEmails como bearer token, guardada en el entorno y fuera de cualquier archivo de ajustes que se suba al repositorio."
     }
   ],
   "limits": [
@@ -66,32 +66,36 @@
   ],
   "faq": [
     {
-      "q": "¿Cómo conecto el correo a Gemini CLI?",
-      "a": "Añade una entrada en mcpServers de ~/.gemini/settings.json con httpUrl igual a https://mcpemails.com/api/mcp. En la primera conexión, la CLI descubre OAuth a partir de los metadatos del servidor y abre el flujo en el navegador. A partir de ahí tiene herramientas para leer, buscar, enviar, responder, reenviar, organizar y programar correo."
+      "q": "¿Cómo añado un servidor MCP a Gemini CLI?",
+      "a": "Ejecuta gemini mcp add --transport http seguido de un nombre y la URL del servidor, o añade una entrada en mcpServers de ~/.gemini/settings.json con el campo httpUrl. Para el correo, la URL es https://mcpemails.com/api/mcp. Después ejecuta /mcp auth mcpemails para iniciar sesión."
     },
     {
-      "q": "¿Uso url o httpUrl?",
-      "a": "httpUrl. En la configuración de Gemini CLI esa clave selecciona el transporte Streamable HTTP, que es el que habla este servidor. Copiar una entrada url de otro cliente es el motivo habitual de que el servidor aparezca en la lista y no ofrezca ninguna herramienta."
+      "q": "¿Puede Gemini CLI leer mi bandeja de Outlook o Gmail?",
+      "a": "Sí, una vez que el buzón está conectado a MCPEmails y el servidor está añadido a la CLI. Gemini CLI puede entonces leer, buscar, enviar, responder, reenviar, redactar borradores, programar y organizar el correo de esa bandeja y de todas las demás que hayas conectado."
     },
     {
-      "q": "¿Es lo mismo que el servidor MCP de Gmail que publica Google?",
-      "a": "No. Google publica un servidor MCP de Workspace que cubre Gmail junto con sus otros servicios, y para Gmail solo, en un flujo de trabajo exclusivamente de Google, ese es el camino más corto. MCPEmails existe para el caso en que no todos los buzones son de Google, y en que la misma URL tiene que funcionar también en Claude, Cursor y ChatGPT."
+      "q": "¿Debo usar url o httpUrl en settings.json?",
+      "a": "httpUrl. En los ajustes de Gemini CLI, esa clave selecciona el transporte Streamable HTTP, que es el que habla este servidor. Una entrada url copiada de otro cliente es el motivo habitual de que el servidor aparezca en la lista sin herramientas."
     },
     {
-      "q": "¿Qué buzones puede alcanzar Gemini CLI de esta forma?",
-      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail, Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El cliente los ve todos a través de la misma conexión: tu agente llama primero a inbox_list para descubrir cada buzón conectado y su id, así que no hay UUID que pegar en ningún sitio."
+      "q": "¿Es lo mismo que el servidor MCP de Gmail de Google?",
+      "a": "No. La guía del servidor MCP de Gmail de Google cubre solo el correo de Google y requiere un proyecto de Google Cloud y un cliente OAuth. MCPEmails es una URL sin proyecto de Cloud, y además cubre Outlook, Microsoft 365, iCloud, Yahoo y cualquier buzón IMAP."
     },
     {
-      "q": "¿Puede Gemini CLI enviar correo sin que yo lo vea?",
-      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una clave o un token sin ese permiso no puede enviar nada. Además, el propietario de una bandeja puede exigir aprobación humana en el panel, que retiene cada envío, respuesta, reenvío, envío de borrador y envío programado hasta que una persona lo libera."
+      "q": "¿Funciona en Antigravity CLI?",
+      "a": "Sí, con otro comando. Ejecuta agy mcp add --type http mcpemails https://mcpemails.com/api/mcp, luego escribe /mcp y elige Authenticate. Antigravity lee serverUrl en mcp_config.json y no admite httpUrl, así que no copies la entrada de ajustes de Gemini CLI."
     },
     {
-      "q": "¿Se guarda mi correo en los servidores de MCPEmails?",
-      "a": "No. Cada mensaje se obtiene en vivo de tu proveedor para la solicitud que lo pidió y se entrega directamente a tu cliente. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, para que las llamadas futuras puedan autenticarse. Eliminar la bandeja en el panel, o revocar el acceso en tu proveedor, corta la conexión al instante."
+      "q": "¿A qué buzones puede llegar Gemini CLI de este modo?",
+      "a": "Outlook.com y Microsoft 365 mediante Sign in with Microsoft, donde una cuenta de trabajo puede necesitar la aprobación de TI una vez. Gmail, iCloud, Fastmail, Yahoo, Zoho y Yandex con una contraseña de aplicación. Cualquier otro buzón por IMAP y SMTP."
+    },
+    {
+      "q": "¿Se almacena mi correo en vuestros servidores?",
+      "a": "No. El correo se obtiene en vivo de tu proveedor en cada solicitud y nunca se almacena. Solo se guarda el token o la contraseña de aplicación cifrados, para que la CLI pueda acceder al buzón en la siguiente llamada."
     }
   ],
   "ctaBand": {
-    "title": "Dale a Gemini CLI una bandeja real",
-    "sub": "Una entrada de configuración, un inicio de sesión. Una bandeja gratis para siempre, sin tarjeta."
+    "title": "Lleva tu bandeja a la terminal",
+    "sub": "Un comando, un inicio de sesión, todos los buzones conectados. Una bandeja gratis para siempre, sin tarjeta."
   }
 }
