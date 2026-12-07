@@ -46,6 +46,10 @@ export interface World {
   storedClientName: string | null;
   /** Cheap-method buckets (`min`, `hr`) whose rate_limit_check answers false. */
   bucketsOver: string[];
+  /** Rows the plan quota's workspace-wide activity_log count answers (the per-key count stays 0). */
+  workspaceActivityCount?: number;
+  /** reserve_action_usage refuses: the allowance is used up. */
+  capReached?: boolean;
   calls: Call[];
   inserted: Record<string, unknown[]>;
 }
@@ -149,7 +153,15 @@ function answer(w: World, call: Call, wantsObject: boolean): Response {
     return one(w.key ? { ...w.key, key_hash: eqValue(query, "key_hash") } : null);
   }
   if (target === "activity_log" && (method === "HEAD" || method === "GET")) {
-    return new Response(null, { status: 200, headers: { "content-range": "*/0" } });
+    const count = eqValue(query, "workspace_id") !== null && !query.has("api_key_id") ? w.workspaceActivityCount ?? 0 : 0;
+    return new Response(null, { status: 200, headers: { "content-range": `*/${count}` } });
+  }
+  if (target === "rpc/reserve_action_usage" && w.capReached) {
+    return json({ allowed: false, reservation_id: null, used_actions: Number(body.p_cap ?? 0) });
+  }
+  // A checkout link (checkout-link.ts): a fixed row, so the link is the same on every run.
+  if (target === "rpc/checkout_link_issue") {
+    return json([{ id: "88888888-8888-4888-8888-888888888888", expires_at: "2099-01-01T00:30:00.000Z", reused: false }]);
   }
   if (target === "workspaces" && method === "GET") return one(w.workspace);
   // The card-build compare-and-swap (card-build-notify.ts) asks for the rows it moved.
