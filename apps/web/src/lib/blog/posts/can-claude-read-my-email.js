@@ -7,8 +7,13 @@
 //     "Send, reply to, and forward emails from Gmail"; "By default, Claude asks
 //     for your approval before each of these actions"; Team and Enterprise
 //     owners enable it first and decide whether members may skip the ask;
-//     "the Google account you've connected"; attachment content is metadata
-//     only.
+//     "the Google account you've connected". Re-read 2026-12-07: "outside
+//     Auto mode, Claude asks for your approval before each of these actions";
+//     in Auto mode they "can run without asking you, unless an automated check
+//     flags them as risky" or the organization requires approval; Claude can
+//     "Open email attachments ... up to about 12 MB each", which in chat
+//     "requires code execution and file creation to be on", and "isn't
+//     available in every organization". The old metadata-only line is gone.
 //   - support.claude.com/en/articles/15183774 (Connect to Microsoft 365), read
 //     2026-11-11: a personal Microsoft account (Outlook.com, Hotmail, Live,
 //     MSN) connects on Free, Pro, Max and Ultra with no admin, write tools
@@ -16,15 +21,17 @@
 //     not shown the option. Work or school accounts: a Microsoft Entra Global
 //     Administrator must consent; read-only until write tools are enabled;
 //     write tools reject attachments.
-//   - developers.google.com/workspace/gmail/api/guides/configure-mcp-server:
-//     part of the Google Workspace Developer Preview Program (membership is a
-//     prerequisite), same endpoint, documented tools create drafts and labels
-//     but no send tool ("review and send it from Gmail"); Claude needs your
-//     own OAuth client ID and secret.
+//   - developers.google.com/workspace/gmail/api/guides/configure-mcp-server,
+//     re-read 2026-12-07: no longer says Developer Preview; prerequisites are a
+//     Google Cloud project and an MCP host; same endpoint (plus /mcp/v1self for
+//     hosts without form elicitation); the tool reference now lists
+//     send_message, reply and forward; Claude needs your own OAuth client ID
+//     and secret and, per that page, a Pro, Max, Team or Enterprise plan.
 //   - support.claude.com/en/articles/11175166 (custom connectors): Customize,
 //     Connectors, "+ Add", "Add custom connector", name and URL, "Continue",
 //     review the detected sign-in settings, "Add", then sign in. Free allows one
-//     custom connector, Pro and Max unlimited. Re-checked 2026-10-26.
+//     custom connector. Re-checked 2026-10-26 and 2026-12-07 (the form now
+//     also offers OAuth, API key or no sign-in, and extra headers).
 //     Settings > Connectors is the old path; do not reintroduce it.
 //   - fastmail.help/hc/en-us/articles/15869557281295 and
 //     zoho.com/mail/help/mcp/getting-started.html: both run their own MCP
@@ -50,12 +57,12 @@ const post = {
     'Claude reading and sending email from Gmail, Microsoft 365, Yahoo, iCloud and IMAP mailboxes',
   authorId: 'asgeir',
   publishedAt: '2026-10-20T09:00:00.000Z',
-  updatedAt: '2026-11-11T09:00:00.000Z',
+  updatedAt: '2026-12-07T09:00:00.000Z',
   tags: ['Claude', 'Gmail', 'Outlook', 'MCP'],
   featured: false,
   content: `**Yes, Claude can read your email and send emails from any mailbox you connect to it.** Gmail and Outlook connect through Claude's own connectors: Gmail for a Google account, and Microsoft 365 for a work account or, on the Free, Pro, Max and Ultra plans, a personal Outlook.com address. Both read and search, and Claude asks for your approval before each send by default; a work Microsoft 365 account can send only after an administrator turns on the write tools. Yahoo, iCloud, a company mailbox on an IMAP host, or several providers behind one connection need an MCP server such as MCPEmails.
 
-This page sorts out which case you are in. The facts about Anthropic's and Google's products were read on their own pages in October 2026. Those products change often, so each section links the page it rests on.
+This page sorts out which case you are in. The facts about Anthropic's and Google's products were read on their own pages in October 2026 and checked again in December 2026. Those products change often, so each section links the page it rests on.
 
 **Jump to:** [Gmail](#gmail-claudes-own-connector) · [Microsoft 365](#outlook-and-microsoft-365-work-accounts-and-personal-accounts-on-individual-plans) · [What the built-in connectors miss](#what-the-built-in-connectors-do-not-cover) · [MCPEmails](#how-mcpemails-fills-the-gap) · [Sending](#can-claude-send-emails) · [FAQ](#faq)
 
@@ -68,14 +75,15 @@ What it can do, according to [Anthropic's help article](https://support.claude.c
 - **Read and search** your mail with plain-language questions, and read whole threads.
 - **Draft, send, reply and forward.** Anthropic's article lists all four.
 - **Organize** with labels, and move messages or threads to the trash.
-- **Ask first.** By default Claude asks for your approval before each send, reply or forward. On Team and Enterprise plans an owner has to enable the connector for the organization first, and decides whether members may let those actions run without asking.
+- **Ask first.** By default Claude asks for your approval before each send, reply or forward. In Auto mode those actions can run without asking, unless an automated check flags one as risky or your organization requires approval. On Team and Enterprise plans an owner has to enable the connector for the organization first, and decides whether members may let those actions run without asking.
+- **Open attachments** up to about 12 MB each. In a chat this needs code execution and file creation turned on.
 
 Where it stops:
 
-- **Attachments.** Anthropic's article says Claude sees attachment metadata only, not the content.
+- **Large attachments.** Claude cannot open a Gmail attachment over about 12 MB, and Anthropic says opening attachments is not available in every organization.
 - **One Google account.** The article describes access to "the Google account you've connected" and does not mention adding a second one.
 
-Google also documents the same Gmail MCP server as part of its [Workspace Developer Preview Program](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server). Members of that program can add it to other MCP clients themselves, with their own Google Cloud OAuth client. That documented version lists tools to search, read threads, create drafts and change labels, and no tool to send: you review the draft and send it from Gmail.
+Google also [documents the same Gmail MCP server](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server) for other MCP clients. You set it up in your own Google Cloud project with your own OAuth client, and its tool list now includes sending, replying and forwarding. It still reaches Gmail only.
 
 If Gmail is your only mailbox and Claude is your only AI app, the built-in connector may be all you need.
 
@@ -96,7 +104,7 @@ Put the two together and these are the mailboxes neither built-in connector reac
 
 - **Yahoo Mail and AOL.**
 - **iCloud Mail.**
-- **Personal Outlook.com, Hotmail and Live** addresses.
+- **Personal Outlook.com, Hotmail and Live** addresses on a Team or Enterprise plan, which is not shown the personal-account option.
 - **Company mailboxes on an IMAP host**: Fastmail, Zoho Mail, IONOS, STRATO, a cPanel host or your own server.
 - **A second Google account.** Anthropic's article describes one connected Google account and does not mention adding another.
 - **Several providers behind one connection**, so that one question searches info@, your own address and a personal Gmail together.
@@ -115,7 +123,7 @@ https://mcpemails.com/api/mcp
 - **Several mailboxes in one chat.** Claude calls \`inbox_list\` and sees every connected address by name, so "search sales@ and my Gmail" works in one conversation. [Multiple email accounts in Claude](/blog/multiple-email-accounts-in-claude-and-chatgpt) covers that setup.
 - **Send from the right address.** Each mailbox sends through its own provider, with its own sender name and signature.
 - **Schedule and organize.** Claude can schedule a send for later, and move, flag, archive or delete mail in every connected mailbox, once you give it Full access.
-- **Read attachments.** Claude can [pull the text out of a PDF, CSV or HTML attachment](/blog/extract-email-attachments-for-ai) without the file being kept.
+- **Read attachments.** Claude can [read a PDF, Word, Excel, PowerPoint or other attachment](/blog/extract-email-attachments-for-ai) without the file being kept.
 - **The same mailboxes in other apps.** It is a standard MCP server, so the one setup also works in ChatGPT, Cursor, VS Code and other MCP clients.
 
 Mail is fetched live from your provider for each request and is not stored. What is kept: the encrypted credential for each mailbox, a message you schedule until it sends, and a send held for review until it is approved, rejected or expires. Data is stored in Stockholm.
@@ -136,7 +144,7 @@ Yes. Plenty of pages still say Claude can only read your mail, but Anthropic's c
 
 According to [Anthropic's Google Workspace article](https://support.claude.com/en/articles/10166901-use-google-workspace-connectors), read again in late October 2026, the Gmail connector can draft emails, list your saved drafts, and send, reply and forward. By default Claude asks for your approval before each send, reply or forward. On Team and Enterprise plans an owner enables the connector and decides whether members may let those actions run without asking each time.
 
-It sends from the one Google account you connected. Claude sees attachment metadata only, not the content.
+It sends from the one Google account you connected. Claude can open attachments up to about 12 MB each when code execution and file creation are turned on.
 
 ### Claude's Microsoft 365 connector
 
@@ -155,7 +163,7 @@ Each mailbox sends through its own provider, so the message leaves from your rea
 
 ### Can Claude send emails without asking?
 
-- **Claude's Gmail connector** asks before each send, reply and forward by default.
+- **Claude's Gmail connector** asks before each send, reply and forward by default, outside Auto mode.
 - **Claude's Microsoft 365 connector** cannot send at all until write tools are enabled.
 - **MCPEmails** sends without a further question only if you granted sending access and left **Review before sending** off for that mailbox. Claude's own tool permissions add one more layer: in **Customize → Connectors** you can set each MCPEmails tool to always allow, need approval or be blocked.
 
@@ -164,7 +172,7 @@ Whichever route you use, treat what is inside an email as data, not instructions
 ## FAQ
 
 **Can Claude read my email?**
-Yes, once a mailbox is connected. Gmail and work Microsoft 365 accounts connect through Claude's own connectors. Yahoo, iCloud, personal Outlook.com and IMAP mailboxes connect through an MCP server such as MCPEmails, added to Claude as a custom connector.
+Yes, once a mailbox is connected. Gmail and Microsoft 365 accounts connect through Claude's own connectors, and so does a personal Outlook.com address on the Free, Pro, Max and Ultra plans. Yahoo, iCloud and IMAP mailboxes connect through an MCP server such as MCPEmails, added to Claude as a custom connector.
 
 **Can Claude send emails?**
 Yes. Claude's Gmail connector can send, reply and forward, and asks for your approval first by default. The Microsoft 365 connector can send once write tools are enabled. Through MCPEmails, Claude sends from any connected mailbox if you gave it sending access when you connected it, and saves an email you ask it to write as a draft first.
@@ -183,6 +191,9 @@ Not with a built-in connector. Connect the mailbox to MCPEmails with an app pass
 
 **Can Claude read several email accounts at once?**
 Yes, through MCPEmails. Every mailbox you connect appears in Claude through the one connector URL, and Claude names the mailbox on each call.
+
+**Can ChatGPT or Grok read my email too?**
+Yes. ChatGPT has its own Gmail, Outlook and iCloud Mail apps, and Grok has Gmail and Outlook connectors. The same MCPEmails connection works in both for every other mailbox. See [Can ChatGPT read my email?](/blog/can-chatgpt-read-my-email) and [Can Grok read my email?](/blog/can-grok-read-my-email)
 
 **Does MCPEmails store my emails?**
 No. Message content is fetched live from your provider on each request and dropped once the answer is sent. See [security](/security) for what is kept.

@@ -1,5 +1,6 @@
 {
   "_sources": [
+    "Manus web app, Connectors, Create, Add MCP by URL (seen 2026-12-07: Server name, Server URL, Advanced settings with optional OAuth client ID/secret, Save / Save and Publish, then Connect)",
     "https://manus.im/docs/integrations/custom-mcp.md",
     "https://manus.im/features/connectors",
     "https://manus.im/docs/integrations/connectors",
@@ -7,8 +8,8 @@
     "apps/web/src/lib/clients/content/en/openclaw.json (shared limits and FAQ copy)"
   ],
   "meta": {
-    "title": "Koble hvilken som helst innboks til Manus med MCP",
-    "description": "Gi Manus hvilken som helst postkasse, ikke bare Gmail eller Outlook. Legg til MCPEmails som MCP-server med en avgrenset API-nøkkel for oppgavene dine."
+    "title": "Koble e-post til Manus: alle innbokser via MCP",
+    "description": "Gi Manus enhver postkasse, ikke bare Gmail eller Outlook. Legg til MCPEmails via URL, logg inn med OAuth, og la oppgaver lese, søke i og sende e-post."
   },
   "hero": {
     "eyebrow": "Manus + e-post",
@@ -16,13 +17,13 @@
     "titleLine2": "som egendefinert MCP-server",
     "lead": "Manus har innebygde koblinger for Gmail og Outlook. MCPEmails legger til alle andre postkasser, også IMAP og egne domener, så en Manus-oppgave kan lese, søke i, skrive utkast til, sende og arkivere e-post i dem alle gjennom én server.",
     "meta0": "1 innboks gratis, for alltid",
-    "meta1": "API-nøkkel med avgrensede tilganger, kan tilbakekalles med ett klikk",
+    "meta1": "OAuth, ingen API-nøkkel nødvendig",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "I Manus åpner du Settings, Integrations, Custom MCP Servers og klikker Add Server. Gi den navnet MCPEmails, sett server-URL-en til https://mcpemails.com/api/mcp, og autentiser med et Bearer-token: en API-nøkkel med avgrensede tilganger fra MCPEmails-dashbordet."
+    "answer": "I Manus åpner du Connectors, klikker Create og velger Add MCP by URL. Gi den navnet MCPEmails, sett server-URL-en til https://mcpemails.com/api/mcp og lagre. Klikk deretter Connect på MCPEmails-kortet og godkjenn tilgangen på innloggingssiden til MCPEmails."
   },
   "method": {
-    "title": "Slik kobler Manus seg til: et Bearer-token med en avgrenset nøkkel",
-    "body": "Manus autentiserer egendefinerte MCP-servere med legitimasjon du limer inn, for eksempel en API-nøkkel eller et Bearer-token. Opprett en nøkkel i MCPEmails-dashbordet og huk bare av for tilgangene oppgavene dine trenger. Manus sender den i <code>Authorization</code>-headeren på hver forespørsel. En Manus-oppgave kjører ofte uten at noen følger med, så de tilgangene, og godkjenningsstoppen på sendinger, er grensen som teller."
+    "title": "Slik kobler Manus seg til: OAuth, ingen API-nøkkel",
+    "body": "Manus leser OAuth-metadataene våre fra server-URL-en og registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du lar OAuth-klient-ID-en og hemmeligheten under Advanced settings stå tomme. Når du klikker Connect, åpnes samtykkeskjermen til MCPEmails, og du godkjenner tilgangene og innboksene Manus kan bruke. Tilkoblingen vises under Dashboard, API Keys, der du tilbakekaller den."
   },
   "setup": [
     {
@@ -30,16 +31,16 @@
       "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
     },
     {
-      "h": "Opprett en API-nøkkel med avgrensede tilganger",
-      "p": "Under Dashboard, API Keys klikker du Create key. Gi den navn etter klienten og huk av bare for tilgangene den trenger, for eksempel <code>read:email</code> og <code>search:email</code> for en assistent som bare leser, pluss <code>send:email</code> hvis den skal sende. Nøkkelen ser ut som <code>mcpe_</code> etterfulgt av 64 heksadesimale tegn og vises bare én gang, så kopier den før du lukker dialogen."
+      "h": "Legg til MCPEmails via URL",
+      "p": "I Manus åpner du <b>Connectors</b> (fra verktøyikonet i oppgavefeltet, deretter <b>Add connectors</b>), klikker <b>Create</b> og velger <b>Add MCP by URL</b>. Skriv inn <b>Server name</b> MCPEmails og <b>Server URL</b> <code>https://mcpemails.com/api/mcp</code>, la OAuth-feltene stå tomme og klikk <b>Save</b>."
     },
     {
-      "h": "Legg til serveren i Manus",
-      "p": "Åpne <b>Settings</b>, <b>Integrations</b>, <b>Custom MCP Servers</b> og klikk <b>Add Server</b>. Gi den navnet MCPEmails og lim inn <code>https://mcpemails.com/api/mcp</code> som server-URL."
+      "h": "Koble til og logg inn",
+      "p": "Klikk <b>Connect</b> på MCPEmails-kortet. Godkjenn tilgangen på samtykkeskjermen til MCPEmails, og velg skrivebeskyttet eller et bredere nivå og hvilke innbokser Manus kan nå."
     },
     {
-      "h": "Lim inn nøkkelen som Bearer-token",
-      "p": "Velg Bearer-token som autentisering og lim inn nøkkelen, som starter med <code>mcpe_</code>. Manus sjekker tilkoblingen og laster verktøylisten. Start deretter en oppgave og be den liste innboksene dine."
+      "h": "Bruk det i en oppgave",
+      "p": "Start en oppgave, slå på MCPEmails fra verktøyikonet hvis det ikke allerede er på, og be Manus liste innboksene dine."
     }
   ],
   "gotchas": [
@@ -48,8 +49,8 @@
       "p": "En autonom oppgave kan sende mange meldinger før du rekker å se etter. Slå på menneskelig godkjenning for innboksen i dashbordet, så hver sending venter på deg, eller opprett nøkkelen uten <code>send:email</code>."
     },
     {
-      "h": "En nøkkel ser bare postkassene du velger",
-      "p": "Når du oppretter nøkkelen, kan du begrense den til noen innbokser. En oppgave som får den nøkkelen, kommer ikke til de andre."
+      "h": "Velg innbokser på samtykkeskjermen",
+      "p": "På samtykkeskjermen kan du gi Manus alle innbokser eller bare de du velger. En oppgave kommer ikke til de andre."
     }
   ],
   "limits": [
@@ -60,7 +61,7 @@
   "faq": [
     {
       "q": "Hvordan kobler jeg e-post til Manus?",
-      "a": "Opprett en API-nøkkel med avgrensede tilganger i MCPEmails-dashbordet, åpne deretter Settings, Integrations, Custom MCP Servers i Manus, klikk Add Server og lim inn https://mcpemails.com/api/mcp og nøkkelen som Bearer-token."
+      "a": "Åpne Connectors, klikk Create, velg Add MCP by URL, skriv inn https://mcpemails.com/api/mcp og lagre. Klikk deretter Connect på kortet og godkjenn tilgangen på samtykkeskjermen til MCPEmails."
     },
     {
       "q": "Manus har allerede Gmail og Outlook. Hvorfor legge til dette?",

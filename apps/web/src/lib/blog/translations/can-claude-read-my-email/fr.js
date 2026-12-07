@@ -6,7 +6,7 @@ const translation = {
     'Claude qui lit et envoie des e-mails depuis des boîtes Gmail, Microsoft 365, Yahoo, iCloud et IMAP',
   content: `**Oui, Claude peut lire vos e-mails et en envoyer, mais uniquement depuis une boîte que vous lui avez connectée.** Gmail et Outlook passent par les connecteurs intégrés de Claude : Gmail pour un compte Google, et Microsoft 365 pour un compte professionnel ou, avec les formules Free, Pro, Max et Ultra, une adresse Outlook.com personnelle. Les deux lisent et recherchent, et Claude demande par défaut votre accord avant chaque envoi ; un compte Microsoft 365 professionnel ne peut envoyer qu'une fois les outils d'écriture activés par un administrateur. Pour Yahoo, iCloud, une boîte d'entreprise chez un hébergeur IMAP ou plusieurs fournisseurs derrière une seule connexion, il faut un serveur MCP comme MCPEmails.
 
-Cette page vous aide à savoir dans quel cas vous êtes. Les informations sur les produits d'Anthropic et de Google ont été relevées sur leurs propres pages en octobre 2026. Ces produits évoluent souvent : chaque section renvoie donc vers la page sur laquelle elle s'appuie.
+Cette page vous aide à savoir dans quel cas vous êtes. Les informations sur les produits d'Anthropic et de Google ont été relevées sur leurs propres pages en octobre 2026, puis vérifiées à nouveau en décembre 2026. Ces produits évoluent souvent : chaque section renvoie donc vers la page sur laquelle elle s'appuie.
 
 **Aller à :** [Gmail](#gmail-le-connecteur-intégré-de-claude) · [Microsoft 365](#outlook-et-microsoft-365-comptes-professionnels-et-comptes-personnels-sur-les-formules-individuelles) · [Ce que les connecteurs intégrés ne couvrent pas](#ce-que-les-connecteurs-intégrés-ne-couvrent-pas) · [MCPEmails](#comment-mcpemails-comble-ces-lacunes) · [Envoi](#claude-peut-il-envoyer-des-e-mails) · [FAQ](#faq)
 
@@ -19,14 +19,15 @@ Ce qu'il sait faire, d'après [l'article d'aide d'Anthropic](https://support.cla
 - **Lire et rechercher** vos e-mails à partir de questions en langage courant, et lire des fils de discussion entiers.
 - **Rédiger, envoyer, répondre et transférer.** L'article d'Anthropic cite ces quatre actions.
 - **Ranger** vos messages avec des libellés, et placer des messages ou des fils dans la corbeille.
-- **Demander d'abord.** Par défaut, Claude demande votre accord avant chaque envoi, réponse ou transfert. Avec les formules Team et Enterprise, un propriétaire doit d'abord activer le connecteur pour l'organisation, et c'est lui qui décide si les membres peuvent laisser ces actions s'exécuter sans confirmation.
+- **Demander d'abord.** Par défaut, Claude demande votre accord avant chaque envoi, réponse ou transfert. En mode Auto, ces actions peuvent s'exécuter sans confirmation, sauf si un contrôle automatique en signale une comme risquée ou si votre organisation exige une validation. Avec les formules Team et Enterprise, un propriétaire doit d'abord activer le connecteur pour l'organisation, et c'est lui qui décide si les membres peuvent laisser ces actions s'exécuter sans confirmation.
+- **Ouvrir les pièces jointes**, jusqu'à environ 12 Mo chacune. Dans une conversation, cela demande que l'exécution de code et la création de fichiers soient activées.
 
 Ses limites :
 
-- **Les pièces jointes.** D'après l'article d'Anthropic, Claude ne voit que leurs métadonnées, pas leur contenu.
+- **Les grosses pièces jointes.** Claude ne peut pas ouvrir une pièce jointe Gmail de plus d'environ 12 Mo, et Anthropic précise que l'ouverture des pièces jointes n'est pas disponible dans toutes les organisations.
 - **Un seul compte Google.** L'article parle d'accès au « compte Google que vous avez connecté » et ne mentionne pas l'ajout d'un deuxième compte.
 
-Google documente aussi ce même serveur MCP Gmail dans le cadre de son [programme Developer Preview de Google Workspace](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server). Les membres de ce programme peuvent l'ajouter eux-mêmes à d'autres clients MCP, avec leur propre client OAuth Google Cloud. Cette version documentée propose des outils pour rechercher, lire des fils, créer des brouillons et modifier des libellés, mais aucun outil d'envoi : vous relisez le brouillon et l'envoyez depuis Gmail.
+Google [documente aussi ce même serveur MCP Gmail](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server) pour d'autres clients MCP. Vous le configurez dans votre propre projet Google Cloud, avec votre propre client OAuth, et sa liste d'outils comprend désormais l'envoi, la réponse et le transfert. Il ne donne accès qu'à Gmail.
 
 Si Gmail est votre seule boîte et Claude votre seule application d'IA, le connecteur intégré peut suffire.
 
@@ -47,7 +48,7 @@ En combinant les deux, voici les boîtes qu'aucun des connecteurs intégrés n'a
 
 - **Yahoo Mail et AOL.**
 - **iCloud Mail.**
-- **Les adresses personnelles Outlook.com, Hotmail et Live.**
+- **Les adresses personnelles Outlook.com, Hotmail et Live** sur une formule Team ou Enterprise, qui ne voit pas l'option des comptes personnels.
 - **Les boîtes d'entreprise chez un hébergeur IMAP** : Fastmail, Zoho Mail, IONOS, STRATO, un hébergeur cPanel ou votre propre serveur.
 - **Un deuxième compte Google.** L'article d'Anthropic décrit un seul compte Google connecté et ne mentionne pas l'ajout d'un autre.
 - **Plusieurs fournisseurs derrière une seule connexion**, pour qu'une même question cherche à la fois dans info@, dans votre propre adresse et dans un Gmail personnel.
@@ -66,7 +67,7 @@ https://mcpemails.com/api/mcp
 - **Plusieurs boîtes dans une même conversation.** Claude appelle \`inbox_list\` et voit chaque adresse connectée par son nom : « cherche dans sales@ et dans mon Gmail » fonctionne donc dans une seule conversation. [Plusieurs comptes e-mail dans Claude](/blog/multiple-email-accounts-in-claude-and-chatgpt) explique cette configuration.
 - **Envoyer depuis la bonne adresse.** Chaque boîte envoie via son propre fournisseur, avec son propre nom d'expéditeur et sa propre signature.
 - **Programmer et ranger.** Claude peut programmer un envoi, et déplacer, marquer d'un indicateur, archiver ou supprimer des e-mails dans toutes les boîtes connectées, une fois que vous lui avez accordé le niveau Accès complet.
-- **Lire les pièces jointes.** Claude peut [extraire le texte d'une pièce jointe PDF, CSV ou HTML](/blog/extract-email-attachments-for-ai) sans que le fichier soit conservé.
+- **Lire les pièces jointes.** Claude peut [lire une pièce jointe PDF, Word, Excel, PowerPoint ou autre](/blog/extract-email-attachments-for-ai) sans que le fichier soit conservé.
 - **Les mêmes boîtes dans d'autres applications.** C'est un serveur MCP standard : la même configuration fonctionne aussi dans ChatGPT, Cursor, VS Code et d'autres clients MCP.
 
 Les e-mails sont récupérés en direct chez votre fournisseur à chaque requête et ne sont pas stockés. Ce qui est conservé : les identifiants de connexion chiffrés de chaque boîte, un message programmé jusqu'à son envoi, et un envoi en attente de validation jusqu'à ce qu'il soit approuvé, refusé ou qu'il expire. Les données sont stockées à Stockholm.
@@ -87,7 +88,7 @@ Oui. Beaucoup de pages affirment encore que Claude peut seulement lire vos e-mai
 
 D'après [l'article d'Anthropic sur Google Workspace](https://support.claude.com/en/articles/10166901-use-google-workspace-connectors), relu fin octobre 2026, le connecteur Gmail peut rédiger des e-mails, lister vos brouillons enregistrés, et envoyer, répondre et transférer. Par défaut, Claude demande votre accord avant chaque envoi, réponse ou transfert. Avec les formules Team et Enterprise, un propriétaire active le connecteur et décide si les membres peuvent laisser ces actions s'exécuter sans confirmation à chaque fois.
 
-Il envoie depuis le seul compte Google que vous avez connecté. Claude ne voit que les métadonnées des pièces jointes, pas leur contenu.
+Il envoie depuis le seul compte Google que vous avez connecté. Claude peut ouvrir des pièces jointes jusqu'à environ 12 Mo chacune, à condition que l'exécution de code et la création de fichiers soient activées.
 
 ### Le connecteur Microsoft 365 de Claude
 
@@ -106,7 +107,7 @@ Chaque boîte envoie via son propre fournisseur : le message part donc de votre 
 
 ### Claude peut-il envoyer des e-mails sans demander ?
 
-- **Le connecteur Gmail de Claude** demande par défaut votre accord avant chaque envoi, réponse ou transfert.
+- **Le connecteur Gmail de Claude** demande par défaut votre accord avant chaque envoi, réponse ou transfert, hors mode Auto.
 - **Le connecteur Microsoft 365 de Claude** ne peut rien envoyer tant que les outils d'écriture ne sont pas activés.
 - **MCPEmails** n'envoie sans autre question que si vous avez accordé l'accès à l'envoi et laissé **Revue avant envoi** désactivé pour cette boîte. Les autorisations d'outils de Claude ajoutent une couche de plus : dans **Customize → Connectors**, vous pouvez régler chaque outil MCPEmails sur **Always allow**, **Needs approval** ou **Blocked**.
 
@@ -115,7 +116,7 @@ Quelle que soit la méthode, considérez le contenu d'un e-mail comme une donné
 ## FAQ
 
 **Claude peut-il lire mes e-mails ?**
-Oui, une fois une boîte connectée. Les comptes Gmail et Microsoft 365 professionnels se connectent via les connecteurs intégrés de Claude. Les boîtes Yahoo, iCloud, Outlook.com personnelles et IMAP se connectent via un serveur MCP comme MCPEmails, ajouté à Claude comme connecteur personnalisé.
+Oui, une fois une boîte connectée. Les comptes Gmail et Microsoft 365 se connectent via les connecteurs intégrés de Claude, de même qu'une adresse Outlook.com personnelle sur les formules Free, Pro, Max et Ultra. Les boîtes Yahoo, iCloud et IMAP se connectent via un serveur MCP comme MCPEmails, ajouté à Claude comme connecteur personnalisé.
 
 **Claude peut-il envoyer des e-mails ?**
 Oui. Le connecteur Gmail de Claude peut envoyer, répondre et transférer, et demande d'abord votre accord par défaut. Le connecteur Microsoft 365 peut envoyer une fois les outils d'écriture activés. Avec MCPEmails, Claude envoie depuis n'importe quelle boîte connectée si vous lui avez donné l'accès à l'envoi au moment de le connecter, et enregistre d'abord comme brouillon un e-mail que vous lui demandez d'écrire.
@@ -134,6 +135,9 @@ Pas avec un connecteur intégré. Connectez la boîte à MCPEmails avec un mot d
 
 **Claude peut-il lire plusieurs comptes e-mail à la fois ?**
 Oui, via MCPEmails. Chaque boîte que vous connectez apparaît dans Claude via la même URL de connecteur, et Claude indique la boîte concernée à chaque appel.
+
+**ChatGPT ou Grok peuvent-ils aussi lire mes e-mails ?**
+Oui. ChatGPT a ses propres applications Gmail, Outlook et iCloud Mail, et Grok des connecteurs Gmail et Outlook. La même connexion MCPEmails fonctionne dans les deux pour toutes les autres boîtes. Voir [ChatGPT peut-il lire mes e-mails ?](/blog/can-chatgpt-read-my-email) et [Grok peut-il lire mes e-mails ?](/blog/can-grok-read-my-email)
 
 **MCPEmails stocke-t-il mes e-mails ?**
 Non. Le contenu des messages est récupéré en direct chez votre fournisseur à chaque requête, puis supprimé une fois la réponse envoyée. Consultez la page [sécurité](/security) pour savoir ce qui est conservé.
