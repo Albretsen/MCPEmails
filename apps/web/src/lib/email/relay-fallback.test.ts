@@ -340,3 +340,4 @@ test('a relayed attempt that worked is never flagged', async () => {
   assert.equal(out.detection.result.ok, true);
   assert.equal(out.relayAlsoFailed, undefined);
 });
+import './direct-only-logins.test.ts';

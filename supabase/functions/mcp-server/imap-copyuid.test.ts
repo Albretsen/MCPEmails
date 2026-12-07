@@ -9,7 +9,7 @@
 // Run: deno test supabase/functions/mcp-server/
 // ---------------------------------------------------------------------------
 
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import {
   expandUidSet,
   newMessageIdsFor,
@@ -17,7 +17,7 @@ import {
   succeededBulkRow,
   unknownNewIdNote,
 } from "./imap-copyuid.ts";
-import { ImapClient } from "./imap-client.ts";
+import { ExpungeWouldRemoveOthersError, ImapClient } from "./imap-client.ts";
 
 const encode = (folder: string, uid: number) => `${folder}:${uid}`;
 
@@ -223,9 +223,59 @@ Deno.test("uidMove COPY+EXPUNGE fallback takes COPYUID from the UID COPY", async
       c.send("* 1 EXPUNGE\r\nA00004 OK Expunge completed\r\n");
     }
   });
-  const moved = await clientOn(conn).uidMove([7], "Archive");
+  const client = clientOn(conn);
+  // COPYUID implies UIDPLUS; a client that knows it skips the DELETED pre-check.
+  (client as unknown as { capabilities: Set<string> }).capabilities = new Set(["IMAP4REV1", "UIDPLUS"]);
+  const moved = await client.uidMove([7], "Archive");
   assertEquals([...moved], [[7, 1234]]);
   assert(conn.chunks.some((c) => c.startsWith("A00004 UID EXPUNGE 7")), "fallback still expunges");
+});
+
+// ── No MOVE, no UIDPLUS: never a folder-wide EXPUNGE over someone else's \Deleted ──
+
+Deno.test("uidMove without MOVE or UIDPLUS refuses before COPY when other messages are flagged \\Deleted", async () => {
+  const conn = new FakeImapConn((chunk, c) => {
+    if (chunk.startsWith("A00001 UID MOVE")) c.send("A00001 BAD Unknown command\r\n");
+    else if (chunk.startsWith("A00002 UID SEARCH DELETED")) c.send("* SEARCH 3 7\r\nA00002 OK Search done\r\n");
+  });
+  const err = await assertRejects(() => clientOn(conn).uidMove([7], "Archive"), ExpungeWouldRemoveOthersError);
+  assertEquals(err.otherCount, 1);
+  assert(!conn.chunks.some((c) => / UID COPY | STORE | EXPUNGE/.test(c)), "nothing copied, flagged or expunged");
+});
+
+Deno.test("uidMove without MOVE or UIDPLUS goes ahead when only its own message is flagged", async () => {
+  const conn = new FakeImapConn((chunk, c) => {
+    if (chunk.startsWith("A00001 UID MOVE")) c.send("A00001 BAD Unknown command\r\n");
+    else if (chunk.startsWith("A00002 UID SEARCH DELETED")) c.send("* SEARCH\r\nA00002 OK Search done\r\n");
+    else if (chunk.startsWith("A00003 UID COPY 7 ")) c.send("A00003 OK Copy completed\r\n");
+    else if (chunk.startsWith("A00004 UID STORE 7 +FLAGS")) c.send("A00004 OK Store completed\r\n");
+    else if (chunk.startsWith("A00005 UID EXPUNGE 7")) c.send("A00005 BAD Unknown command\r\n");
+    else if (chunk.startsWith("A00006 UID SEARCH DELETED")) c.send("* SEARCH 7\r\nA00006 OK Search done\r\n");
+    else if (chunk.startsWith("A00007 EXPUNGE")) c.send("* 1 EXPUNGE\r\nA00007 OK Expunge completed\r\n");
+  });
+  await clientOn(conn).uidMove([7], "Archive");
+  assert(conn.chunks.some((c) => c.startsWith("A00007 EXPUNGE")), "plain EXPUNGE once only ours is flagged");
+});
+
+Deno.test("uidExpunge without UIDPLUS: others flagged \\Deleted means no EXPUNGE, and our flag comes back off", async () => {
+  const conn = new FakeImapConn((chunk, c) => {
+    if (chunk.startsWith("A00001 UID EXPUNGE 9")) c.send("A00001 BAD Unknown command\r\n");
+    else if (chunk.startsWith("A00002 UID SEARCH DELETED")) c.send("* SEARCH 4 5 9\r\nA00002 OK Search done\r\n");
+    else if (chunk.startsWith("A00003 UID STORE 9 -FLAGS (\\Deleted)")) c.send("A00003 OK Store completed\r\n");
+  });
+  const err = await assertRejects(() => clientOn(conn).uidExpunge([9]), ExpungeWouldRemoveOthersError);
+  assertEquals(err.otherCount, 2);
+  assert(conn.chunks.some((c) => c.startsWith("A00003 UID STORE 9 -FLAGS")), "our \\Deleted is removed again");
+  assert(!conn.chunks.some((c) => /^A\d+ EXPUNGE/.test(c)), "no folder-wide EXPUNGE");
+});
+
+Deno.test("uidExpunge without UIDPLUS: a failed DELETED search never falls through to EXPUNGE", async () => {
+  const conn = new FakeImapConn((chunk, c) => {
+    if (chunk.startsWith("A00001 UID EXPUNGE 9")) c.send("A00001 BAD Unknown command\r\n");
+    else if (chunk.startsWith("A00002 UID SEARCH DELETED")) c.send("A00002 NO Search failed\r\n");
+  });
+  await assertRejects(() => clientOn(conn).uidExpunge([9]));
+  assert(!conn.chunks.some((c) => /^A\d+ EXPUNGE/.test(c)), "no folder-wide EXPUNGE");
 });
 
 Deno.test("move then move back: the returned id is what the second move needs", async () => {
