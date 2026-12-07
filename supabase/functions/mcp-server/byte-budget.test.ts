@@ -239,6 +239,24 @@ Deno.test("the CPU estimate never refuses: a large transfer alone on the worker 
   assertEquals(workerCpuEstimate(), WORKER_CPU_MODEL.bootMs);
 });
 
+Deno.test("the CPU estimate refuses only a key's third parallel heavy call, as the old guard did", async () => {
+  const b = budget();
+  resetWorkerCpuEstimate(WORKER_CPU_MODEL.budgetMs - 200);
+  try {
+    const one = b.open("k1", "download", true);
+    const two = b.open("k1", "download", true);
+    await one.reserve(5 * MB);
+    const third = b.open("k1", "download", true);
+    await assertRejects(() => withByteTicket(third, () => reserveForIncomingBytes(30 * MB)), ByteBudgetBusyError);
+    assertEquals(third.cpuRefused, true);
+    assertEquals(third.timedOut, true);
+    assertEquals(byteTicketLogFields(third)["cpu_refused"], true);
+    [one, two, third].forEach((t) => t.release());
+  } finally {
+    resetWorkerCpuEstimate();
+  }
+});
+
 Deno.test("the CPU estimate makes a large transfer wait for the worker's other transfers, then run", async () => {
   const b = budget({ waitTimeoutMs: 5000 });
   resetWorkerCpuEstimate(WORKER_CPU_MODEL.budgetMs - 200);
