@@ -1,0 +1,83 @@
+{
+  "_sources": [
+    "Manus web app, Connectors, Create, Add MCP by URL (seen 2026-12-07: Server name, Server URL, Advanced settings with optional OAuth client ID/secret, Save / Save and Publish, then Connect)",
+    "https://manus.im/docs/integrations/custom-mcp.md",
+    "https://manus.im/features/connectors",
+    "https://manus.im/docs/integrations/connectors",
+    "apps/web/src/lib/clients/content/en/n8n.json (key creation step)",
+    "apps/web/src/lib/clients/content/en/openclaw.json (shared limits and FAQ copy)"
+  ],
+  "meta": {
+    "title": "Conecta el correo a Manus: cualquier bandeja por MCP",
+    "description": "Dale a Manus cualquier buzón, no solo Gmail u Outlook. Añade MCPEmails por URL, inicia sesión con OAuth y deja que las tareas lean, busquen y envíen correo."
+  },
+  "hero": {
+    "eyebrow": "Manus + correo",
+    "titleLine1": "Conecta cualquier bandeja a Manus",
+    "titleLine2": "como servidor MCP personalizado",
+    "lead": "Manus tiene conectores integrados para Gmail y Outlook. MCPEmails añade todos los demás buzones, incluidos IMAP y dominios propios, para que una tarea de Manus pueda leer, buscar, redactar, enviar y archivar correo en todos ellos a través de un solo servidor.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "OAuth, sin clave de API",
+    "meta2": "Correo obtenido en vivo, nunca almacenado",
+    "answer": "En Manus, abre Connectors, haz clic en Create y elige Add MCP by URL. Ponle el nombre MCPEmails, indica como URL del servidor https://mcpemails.com/api/mcp y guarda. Después haz clic en Connect en la tarjeta de MCPEmails y aprueba el acceso en la página de inicio de sesión de MCPEmails."
+  },
+  "method": {
+    "title": "Cómo se conecta Manus: OAuth, sin clave de API",
+    "body": "Manus lee nuestros metadatos OAuth desde la URL del servidor y se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que deja vacíos el client ID y el secreto de OAuth en Advanced settings. Al hacer clic en Connect se abre la pantalla de consentimiento de MCPEmails y apruebas los permisos y las bandejas que Manus puede usar. La conexión aparece en Dashboard, API Keys, donde la revocas."
+  },
+  "setup": [
+    {
+      "h": "Crea una cuenta gratis y conecta un buzón",
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+    },
+    {
+      "h": "Añade MCPEmails por URL",
+      "p": "En Manus, abre <b>Connectors</b> (desde el icono de herramientas del cuadro de tareas y luego <b>Add connectors</b>), haz clic en <b>Create</b> y elige <b>Add MCP by URL</b>. Introduce <b>Server name</b> MCPEmails y <b>Server URL</b> <code>https://mcpemails.com/api/mcp</code>, deja vacíos los campos de OAuth y haz clic en <b>Save</b>."
+    },
+    {
+      "h": "Conecta e inicia sesión",
+      "p": "En la tarjeta de MCPEmails, haz clic en <b>Connect</b>. Aprueba el acceso en la pantalla de consentimiento de MCPEmails, eligiendo solo lectura u otro nivel más amplio y a qué bandejas puede llegar Manus."
+    },
+    {
+      "h": "Úsalo en una tarea",
+      "p": "Inicia una tarea, activa MCPEmails desde el icono de herramientas si aún no está activo y pídele a Manus que liste tus bandejas."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Activa la aprobación antes de una tarea larga",
+      "p": "Una tarea autónoma puede enviar muchos mensajes antes de que mires. Activa la aprobación humana para la bandeja en el panel, para que cada envío te espere, o crea la clave sin <code>send:email</code>."
+    },
+    {
+      "h": "Elige las bandejas en la pantalla de consentimiento",
+      "p": "La pantalla de consentimiento te permite dar a Manus todas las bandejas o solo las que selecciones. Una tarea no puede acceder a las demás."
+    }
+  ],
+  "limits": [
+    "Las solicitudes están limitadas a 100 por minuto, 1.000 por hora y 10.000 al día por clave.",
+    "El servidor funciona solo por petición y respuesta. No hay webhooks ni eventos iniciados por el servidor, así que el correo nuevo nunca despierta a tu agente por sí solo. Para reaccionar al correo entrante, consulta periódicamente según un horario.",
+    "El correo se obtiene en vivo de tu proveedor en cada llamada y nunca se almacena. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, así que un token revocado o un cambio de contraseña del buzón corta el acceso de inmediato."
+  ],
+  "faq": [
+    {
+      "q": "¿Cómo conecto el correo a Manus?",
+      "a": "Abre Connectors, haz clic en Create, elige Add MCP by URL, introduce https://mcpemails.com/api/mcp y guarda. Después haz clic en Connect en la tarjeta y aprueba el acceso en la pantalla de consentimiento de MCPEmails."
+    },
+    {
+      "q": "Manus ya tiene Gmail y Outlook. ¿Para qué añadir esto?",
+      "a": "Esos conectores cubren esos dos proveedores. MCPEmails también conecta buzones IMAP y dominios propios en proveedores de hosting, varios a la vez, con retención de envíos para aprobación y claves limitadas a las bandejas que elijas."
+    },
+    {
+      "q": "¿Qué buzones puede alcanzar?",
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail, Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El asistente llama primero a inbox_list para descubrir cada buzón conectado y su id."
+    },
+    {
+      "q": "¿Se guarda mi correo en los servidores de MCPEmails?",
+      "a": "No. Cada mensaje se obtiene en vivo de tu proveedor para la solicitud que lo pidió y se entrega directamente a tu agente. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, para que las llamadas futuras puedan autenticarse. Eliminar la bandeja en el panel, o revocar el acceso en tu proveedor, corta la conexión al instante."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a Manus todas tus bandejas",
+    "sub": "Un servidor, una clave. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

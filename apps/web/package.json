@@ -87,6 +87,7 @@
     "test:connect-cta": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/marketing/connect-provider-cta.test.mjs",
     "test:business-seat-copy": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/billing/business-seat-copy.test.ts",
     "test:business-copy": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/personas/business-copy.test.ts",
+    "test:verticals": "node --test src/lib/personas/verticals.test.mjs",
     "connect:release-status": "node scripts/connect-release-status.mjs",
     "test:imap-utf7": "node --test --experimental-strip-types src/lib/email/utf7.test.ts",
     "test:imap-auth": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/email/imap-auth.test.ts",

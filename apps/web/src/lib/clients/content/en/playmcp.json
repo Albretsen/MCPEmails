@@ -1,0 +1,69 @@
+{
+  "_sources": [
+    "https://www.kakaocorp.com/page/detail/11674",
+    "https://www.kakaocorp.com/page/detail/11817?lang=ENG",
+    "https://www.kakaocorp.com/page/detail/12012?lang=ENG",
+    "https://playmcp.kakao.com/"
+  ],
+  "meta": {
+    "title": "Use MCPEmails in Kakao PlayMCP: Email for ChatGPT, Claude",
+    "description": "Add the MCPEmails email tools to your PlayMCP toolbox and use them from ChatGPT, Claude or OpenClaw. Naver, Daum, Gmail and any IMAP inbox."
+  },
+  "hero": {
+    "eyebrow": "PlayMCP + email",
+    "titleLine1": "Add your inbox to your PlayMCP toolbox",
+    "titleLine2": "and use it in ChatGPT or Claude",
+    "lead": "Kakao PlayMCP collects MCP servers in one toolbox you sign in to with Kakao and then use from ChatGPT, Claude or OpenClaw. Add MCPEmails to it and your assistant can read, search, draft and send mail from Naver, Daum, Gmail or any IMAP mailbox.",
+    "meta0": "1 inbox free, forever",
+    "meta1": "Naver and Daum over IMAP",
+    "meta2": "Email fetched live, never stored",
+    "answer": "Sign in at playmcp.kakao.com with Kakao, find MCPEmails and add it to your toolbox, then sign in to MCPEmails when asked. Connect the PlayMCP toolbox to ChatGPT or Claude as PlayMCP describes, and ask your assistant to list your inboxes."
+  },
+  "method": {
+    "title": "How PlayMCP connects",
+    "body": "PlayMCP sits between your AI assistant and the MCP servers in your toolbox. Your assistant signs in to PlayMCP with your Kakao account, and PlayMCP calls MCPEmails on your behalf with the sign-in you approved on our consent screen. You can also skip PlayMCP and connect MCPEmails to ChatGPT or Claude directly."
+  },
+  "setup": [
+    {
+      "h": "Create a free account and connect a mailbox",
+      "p": "Sign up at mcpemails.com, no card needed, and connect your mailbox under Dashboard, Inboxes. One inbox is free, forever."
+    },
+    {
+      "h": "Turn on IMAP for Naver or Daum",
+      "p": "Naver Mail and Daum Mail connect over IMAP. Switch IMAP on in the mail settings of your Naver or Daum account first. Naver also requires an application password for IMAP, created after you turn on two-step verification. Then connect the mailbox in MCPEmails."
+    },
+    {
+      "h": "Add MCPEmails to your toolbox",
+      "p": "Sign in at <code>playmcp.kakao.com</code> with your Kakao account, search for MCPEmails and add it to your toolbox. Approve the scopes you want it to hold on the MCPEmails consent screen."
+    },
+    {
+      "h": "Use the toolbox from your assistant",
+      "p": "Connect your PlayMCP toolbox to ChatGPT, Claude or OpenClaw as PlayMCP describes, then ask your assistant to list your inboxes."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Direct connection works too",
+      "p": "If you only use one assistant, you can connect MCPEmails to it directly: see the ChatGPT and Claude guides. PlayMCP is useful when you want one toolbox across several assistants."
+    }
+  ],
+  "limits": [
+    "Requests are rate limited to 100 per minute, 1,000 per hour and 10,000 per day per key.",
+    "The server is request and response only. There are no webhooks and no server-initiated events, so new mail never wakes your agent by itself. To react to arriving mail, poll on a schedule.",
+    "Mail is fetched live from your provider on every call and never stored. Only the encrypted OAuth token or app password is kept, so a revoked token or a changed mailbox password ends access immediately."
+  ],
+  "faq": [
+    {
+      "q": "Does MCPEmails work with Naver Mail and Daum Mail?",
+      "a": "Yes, over IMAP. Switch IMAP on in your Naver or Daum mail settings, then connect the mailbox in MCPEmails. Naver requires two-step verification and an application password for every IMAP connection, so use that password, not your account password. The Naver and Daum guides walk through each step."
+    },
+    {
+      "q": "Is my email stored on your servers?",
+      "a": "No. Every message is fetched live from your provider for the request that asked for it and handed straight to your agent. Only the encrypted OAuth token or app password is kept, so future calls can authenticate. Deleting the inbox in the dashboard, or revoking access at your provider, ends the connection at once."
+    }
+  ],
+  "ctaBand": {
+    "title": "Put your inbox in your PlayMCP toolbox",
+    "sub": "One inbox free forever, no card required."
+  }
+}

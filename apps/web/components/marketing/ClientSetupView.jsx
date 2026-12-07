@@ -182,6 +182,42 @@ export default function ClientSetupView({ locale, client, content, preferred = n
               <p className="providers-sub"><RichText>{content.answerSection.body}</RichText></p>
             </div>
           )}
+          {/*
+            Optional: for agents whose usual email path is a local IMAP skill
+            holding the mailbox password (OpenClaw, Hermes), the side-by-side
+            that answers "why not just use that skill?". Every row must stay
+            true of our side: scopes, approval hold, revocation and the log
+            are all enforced server-side.
+          */}
+          {content.comparison?.rows?.length > 0 && (
+            <div className="connect-intro-block" id="oauth-vs-password">
+              <h2 className="providers-h2">{content.comparison.title}</h2>
+              <p className="providers-sub"><RichText>{content.comparison.sub}</RichText></p>
+              <div className="comparison-wrap">
+                <table className="comparison-tbl providers-conn-tbl">
+                  <thead>
+                    <tr>
+                      <th className="feat-col" aria-label={content.comparison.colLabel} />
+                      <th>{content.comparison.colA}</th>
+                      <th>{content.comparison.colB}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {content.comparison.rows.map((r, i) => (
+                      <tr key={i}>
+                        <td className="feat-name">{r.label}</td>
+                        <td className="tbl-val" style={{ fontSize: 13 }}>{r.a}</td>
+                        <td className="tbl-val" style={{ fontSize: 13 }}>{r.b}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {content.comparison.note && (
+                <p className="providers-sub" style={{ marginTop: 12 }}><RichText>{content.comparison.note}</RichText></p>
+              )}
+            </div>
+          )}
         </div>
       </section>
 

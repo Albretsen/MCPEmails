@@ -173,6 +173,7 @@ export const ROUTES = [
   ['app/[locale]/docs/providers/data/page.js', 'arn1', '0', '-'],
   ['app/[locale]/docs/read-only-access/page.js', 'arn1', '0', '-'],
   ['app/[locale]/email-mcp-servers-compared/page.js', 'arn1', '0', '-'],
+  ['app/[locale]/for/[vertical]/page.js', 'arn1', '0', '-'],
   ['app/[locale]/for/business/page.js', 'arn1', '0', '-'],
   ['app/[locale]/for/founders/page.js', 'arn1', '0', '-'],
   ['app/[locale]/help/page.js', 'arn1', '1-4 (session, ticket context)', '-'],

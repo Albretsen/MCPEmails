@@ -1,0 +1,96 @@
+{
+  "_sources": [
+    "https://learn.microsoft.com/microsoft-copilot-studio/mcp-add-existing-server-to-agent",
+    "https://learn.microsoft.com/en-us/microsoft-copilot-studio/agent-extend-action-mcp",
+    "https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-troubleshooting",
+    "https://learn.microsoft.com/microsoft-365/copilot/connectors/set-up-custom-Federated-connectors",
+    "https://learn.microsoft.com/microsoft-365/copilot/connectors/submit-Federated-connector",
+    "https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/build-mcp-plugins",
+    "apps/web/app/api/oauth/register/route.ts (public clients, token_endpoint_auth_method none)"
+  ],
+  "meta": {
+    "title": "Koble e-post til Copilot Studio: MCP-oppsett",
+    "description": "Legg til MCPEmails i en Copilot Studio-agent som MCP-verktøy og publiser den til Microsoft 365 Copilot. Alle IMAP-innbokser, Gmail og Microsoft 365."
+  },
+  "hero": {
+    "eyebrow": "Microsoft Copilot Studio + e-post",
+    "titleLine1": "Koble innboksen din til en Copilot Studio-agent",
+    "titleLine2": "som MCP-verktøy",
+    "lead": "For administratorer og utviklere som bygger agenter i Microsoft Copilot Studio. Legg til MCPEmails én gang som MCP-server, så kan agenten lese, søke i, skrive utkast til og sende fra postkassene teamet kobler til, også IMAP-postkasser og egne domener utenfor Microsoft 365.",
+    "meta0": "Streamable HTTP, slik Copilot Studio krever",
+    "meta1": "OAuth med dynamisk registrering, eller en nøkkel med avgrensede tilganger",
+    "meta2": "E-post hentes direkte, lagres aldri",
+    "answer": "I Copilot Studio åpner du agenten din og går til Tools, Add a tool, New tool, Model Context Protocol. Skriv inn servernavnet MCPEmails, en beskrivelse og URL-en https://mcpemails.com/api/mcp, velg OAuth 2.0 med Dynamic discovery, opprett deretter tilkoblingen og logg inn."
+  },
+  "method": {
+    "title": "Slik kobler Copilot Studio seg til: OAuth med dynamisk oppdagelse",
+    "body": "MCP-veiviseren i Copilot Studio tilbyr <b>OAuth 2.0 Dynamic discovery</b>, som finner autorisasjonsserveren vår fra URL-en og registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID eller hemmelighet. Hver bruker som kjører agenten, logger inn på MCPEmails og godkjenner tilganger på samtykkeskjermen vår. Det andre alternativet er <b>API key</b>: en nøkkel med avgrensede tilganger fra dashbordet, sendt i <code>Authorization</code>-headeren."
+  },
+  "setup": [
+    {
+      "h": "Opprett MCPEmails-arbeidsområdet",
+      "p": "Registrer deg på mcpemails.com og koble til postkassene agenten skal nå under Dashboard, Inboxes. For et team legger Business-planen til medlemmer med roller, så hver person kobler til sin egen postkasse og en administrator bestemmer hvem som kan bruke delte."
+    },
+    {
+      "h": "Legg til MCP-verktøyet",
+      "p": "Åpne agenten i Copilot Studio og sjekk at generativ orkestrering er slått på. Gå til <b>Tools</b>, <b>Add a tool</b>, <b>New tool</b>, <b>Model Context Protocol</b>. Skriv inn <b>Server name</b> MCPEmails, en <b>Server description</b> som Read, search, draft and send email, og <b>Server URL</b> <code>https://mcpemails.com/api/mcp</code>."
+    },
+    {
+      "h": "Velg OAuth 2.0, Dynamic discovery",
+      "p": "Sett autentisering til <b>OAuth 2.0</b> og velg <b>Dynamic discovery</b>. Opprett verktøyet og deretter en tilkobling: et nettleservindu åpner samtykkeskjermen til MCPEmails, der du godkjenner tilgangene agenten skal ha."
+    },
+    {
+      "h": "Test, og publiser så",
+      "p": "Be agenten liste innboksene dine i testruten. Når det fungerer, publiserer du agenten til kanalene du bruker, for eksempel Teams og Microsoft 365 Copilot."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Utelat verktøy du ikke trenger",
+      "p": "Copilot Studio gir alle verktøy videre til orkestratoren. I innstillingene til verktøyet kan du slå av enkeltverktøy, for eksempel alt som sender, sletter eller kjører automatiseringer, for en agent som bare skal lese og skrive utkast."
+    },
+    {
+      "h": "Verktøyendringer dukker opp sent",
+      "p": "Microsoft opplyser at endringer i en servers verktøyliste kan ta 12 til 24 timer å dukke opp etter at koblingen er publisert på nytt. Et nytt MCPEmails-verktøy vises ikke i en agent med en gang."
+    },
+    {
+      "h": "Koblinger for Microsoft 365 Copilot er en annen vei",
+      "p": "Koblingene en administrator oppretter i administrasjonssenteret for Microsoft 365, registrerer OAuth med en fast klient-ID og hemmelighet. MCPEmails registrerer offentlige klienter uten hemmelighet, så bygg agenten i Copilot Studio og publiser den til Microsoft 365 Copilot i stedet."
+    },
+    {
+      "h": "E-post på jobb kan trenge en IT-administrator én gang",
+      "p": "Hvis agenten når Microsoft 365-postkasser, bruker tilkoblingen til MCPEmails Microsoft-innlogging, og en tenant som blokkerer brukersamtykke, trenger at en administrator godkjenner MCPEmails én gang. Veiledningen for administratorsamtykke i Microsoft 365 viser hvordan."
+    }
+  ],
+  "limits": [
+    "Forespørsler er begrenset til 100 per minutt, 1 000 per time og 10 000 per døgn per nøkkel.",
+    "Serveren er rent forespørsel og svar. Det finnes ingen webhooks og ingen hendelser startet av serveren, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, må du polle etter en tidsplan.",
+    "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer MCPEmails med Microsoft Copilot Studio?",
+      "a": "Det er en ekstern MCP-server over Streamable HTTP, som er transporten Copilot Studio støtter, med OAuth som bruker dynamisk klientregistrering. Legg den til under Tools, Add a tool, New tool, Model Context Protocol."
+    },
+    {
+      "q": "Kan jeg bruke det i Microsoft 365 Copilot?",
+      "a": "Ja, gjennom en agent: bygg den i Copilot Studio med MCPEmails som verktøy, og publiser agenten til Microsoft 365 Copilot. Koblingene i administrasjonssenteret for Microsoft 365 Copilot krever en konfidensiell OAuth-klient, og det utsteder ikke MCPEmails."
+    },
+    {
+      "q": "Hvilken plan passer for et selskap?",
+      "a": "Business. Den legger til medlemmer med roller, holder hver persons egne postkasser private, lar en administrator bestemme hvem som kan lese eller sende fra delte postkasser, og har en aktivitetslogg. Medlemmer koster ikke ekstra."
+    },
+    {
+      "q": "Kan agenten sende e-post uten at en person sjekker?",
+      "a": "Bare hvis du tillater det. Slå på godkjenningsstopp for en postkasse, så venter hver sending i dashbordet til noen godkjenner den, eller slå av sendeverktøyene i Copilot Studio."
+    },
+    {
+      "q": "Lagres e-posten min på serverne deres?",
+      "a": "Nei. Hver melding hentes direkte fra leverandøren din for forespørselen som ba om den, og sendes rett videre til agenten din. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, slik at fremtidige kall kan autentiseres. Sletter du innboksen i dashbordet, eller tilbakekaller tilgangen hos leverandøren, avsluttes tilkoblingen med en gang."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi Copilot Studio-agenten din en ekte innboks",
+    "sub": "Ett MCP-verktøy, hvilken som helst e-postvert. Én innboks gratis for alltid, uten kort."
+  }
+}

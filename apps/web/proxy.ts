@@ -70,6 +70,10 @@ const MARKETING_PATHS = new Set([
   '/email-mcp-servers-compared',
   '/for/founders',
   '/for/business',
+  // Use-case pages per profession (src/lib/personas/verticals.mjs). English
+  // only; the route redirects other locales.
+  '/for/law-firms',
+  '/for/real-estate',
   // The developer landing page. Its guide lives under /docs/, which the
   // prefix rule below already covers.
   '/developers',

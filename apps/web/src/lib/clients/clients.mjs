@@ -461,6 +461,61 @@ export const ALL_CLIENTS = [
     locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
   },
   {
+    slug: 'hermes',
+    name: 'Hermes Agent',
+    shortName: 'Hermes',
+    surface: 'Hermes Agent by Nous Research',
+    category: 'assistant',
+    logo: null,
+    color: '#1F2937',
+    auth: 'oauth',
+    configFile: 'terminal',
+    config: (url) => `hermes mcp add mcpemails --url ${url} --auth oauth`,
+    guide: 'https://hermesagent.com/docs/user-guide/features/mcp',
+    locales: ['en', 'nb', 'es', 'fr'],
+  },
+  {
+    slug: 'manus',
+    name: 'Manus',
+    surface: 'Manus custom MCP servers',
+    category: 'assistant',
+    logo: null,
+    color: '#111111',
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    guide: 'https://manus.im/docs/integrations/custom-mcp',
+    locales: ['en', 'nb', 'es', 'fr'],
+  },
+  {
+    slug: 'copilot-studio',
+    name: 'Microsoft Copilot Studio',
+    shortName: 'Copilot Studio',
+    surface: 'Copilot Studio agents, published to Microsoft 365 Copilot and Teams',
+    category: 'assistant',
+    logo: null,
+    color: '#0F6CBD',
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    guide: 'https://learn.microsoft.com/microsoft-copilot-studio/mcp-add-existing-server-to-agent',
+    locales: ['en', 'nb', 'es', 'fr'],
+  },
+  {
+    slug: 'playmcp',
+    name: 'Kakao PlayMCP',
+    shortName: 'PlayMCP',
+    surface: 'the PlayMCP toolbox, used from ChatGPT, Claude or OpenClaw',
+    category: 'assistant',
+    logo: null,
+    color: '#FEE500',
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    guide: 'https://playmcp.kakao.com/',
+    locales: ['en', 'nb', 'es', 'fr', 'ko'],
+  },
+  {
     slug: 'curl',
     name: 'curl and the raw API',
     shortName: 'curl',
@@ -496,8 +551,18 @@ export const ALL_CLIENTS = [
  * run from any of them yet. Releasing one also
  * changes public/llms.txt (npm run gen:llms), so release after that file's
  * open PR has merged.
+ *
+ * Also held since 2026-12-07, written from each vendor's docs: hermes, manus
+ * (OAuth flow seen in the app, consent not yet completed), copilot-studio
+ * (Copilot Studio's DCR may want a client secret we do not issue; the test
+ * tenant also has no Dataverse) and playmcp (blocked: PlayMCP sign-up needs
+ * Korean mobile identity verification, so we cannot register or test; keep
+ * held unless a Korean partner registers it).
  */
-export const HELD_CLIENTS = new Set(['kiro', 'goose', 'open-webui', 'lm-studio']);
+export const HELD_CLIENTS = new Set([
+  'kiro', 'goose', 'open-webui', 'lm-studio',
+  'hermes', 'manus', 'copilot-studio', 'playmcp',
+]);
 
 /** Every public client, in registry order. */
 export const CLIENTS = ALL_CLIENTS.filter((c) => !HELD_CLIENTS.has(c.slug));

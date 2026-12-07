@@ -1,0 +1,69 @@
+{
+  "_sources": [
+    "https://www.kakaocorp.com/page/detail/11674",
+    "https://www.kakaocorp.com/page/detail/11817?lang=ENG",
+    "https://www.kakaocorp.com/page/detail/12012?lang=ENG",
+    "https://playmcp.kakao.com/"
+  ],
+  "meta": {
+    "title": "MCPEmails en Kakao PlayMCP: correo para ChatGPT y Claude",
+    "description": "Añade las herramientas de correo de MCPEmails a tu PlayMCP y úsalas desde ChatGPT, Claude u OpenClaw. Naver, Daum, Gmail y cualquier buzón IMAP."
+  },
+  "hero": {
+    "eyebrow": "PlayMCP + correo",
+    "titleLine1": "Añade tu bandeja a tu caja de herramientas de PlayMCP",
+    "titleLine2": "y úsala en ChatGPT o Claude",
+    "lead": "Kakao PlayMCP reúne servidores MCP en una caja de herramientas a la que accedes con Kakao y que usas desde ChatGPT, Claude u OpenClaw. Añade MCPEmails y tu asistente podrá leer, buscar, redactar y enviar correo de Naver, Daum, Gmail o cualquier buzón IMAP.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "Naver y Daum por IMAP",
+    "meta2": "Correo obtenido en vivo, nunca almacenado",
+    "answer": "Inicia sesión en playmcp.kakao.com con Kakao, busca MCPEmails y añádelo a tu caja de herramientas; después inicia sesión en MCPEmails cuando te lo pida. Conecta la caja de herramientas de PlayMCP a ChatGPT o Claude como indica PlayMCP y pídele a tu asistente que liste tus bandejas."
+  },
+  "method": {
+    "title": "Cómo se conecta PlayMCP",
+    "body": "PlayMCP está entre tu asistente de IA y los servidores MCP de tu caja de herramientas. Tu asistente inicia sesión en PlayMCP con tu cuenta de Kakao, y PlayMCP llama a MCPEmails en tu nombre con el inicio de sesión que aprobaste en nuestra pantalla de consentimiento. También puedes saltarte PlayMCP y conectar MCPEmails directamente a ChatGPT o Claude."
+  },
+  "setup": [
+    {
+      "h": "Crea una cuenta gratis y conecta un buzón",
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+    },
+    {
+      "h": "Activa IMAP para Naver o Daum",
+      "p": "Naver Mail y Daum Mail se conectan por IMAP. Primero activa IMAP en los ajustes de correo de tu cuenta de Naver o Daum. Naver además exige una contraseña de aplicación para IMAP, que se crea después de activar la verificación en dos pasos. Luego conecta el buzón en MCPEmails."
+    },
+    {
+      "h": "Añade MCPEmails a tu caja de herramientas",
+      "p": "Inicia sesión en <code>playmcp.kakao.com</code> con tu cuenta de Kakao, busca MCPEmails y añádelo a tu caja de herramientas. Aprueba los permisos que quieres que tenga en la pantalla de consentimiento de MCPEmails."
+    },
+    {
+      "h": "Usa la caja de herramientas desde tu asistente",
+      "p": "Conecta tu caja de herramientas de PlayMCP a ChatGPT, Claude u OpenClaw como indica PlayMCP y pídele a tu asistente que liste tus bandejas."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "La conexión directa también funciona",
+      "p": "Si solo usas un asistente, puedes conectarle MCPEmails directamente: consulta las guías de ChatGPT y Claude. PlayMCP es útil cuando quieres una sola caja de herramientas para varios asistentes."
+    }
+  ],
+  "limits": [
+    "Las solicitudes están limitadas a 100 por minuto, 1.000 por hora y 10.000 al día por clave.",
+    "El servidor funciona solo por petición y respuesta. No hay webhooks ni eventos iniciados por el servidor, así que el correo nuevo nunca despierta a tu agente por sí solo. Para reaccionar al correo entrante, consulta periódicamente según un horario.",
+    "El correo se obtiene en vivo de tu proveedor en cada llamada y nunca se almacena. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, así que un token revocado o un cambio de contraseña del buzón corta el acceso de inmediato."
+  ],
+  "faq": [
+    {
+      "q": "¿Funciona MCPEmails con Naver Mail y Daum Mail?",
+      "a": "Sí, por IMAP. Activa IMAP en los ajustes de correo de Naver o Daum y luego conecta el buzón en MCPEmails. Naver exige verificación en dos pasos y una contraseña de aplicación para cada conexión IMAP, así que usa esa contraseña, no la de tu cuenta. Las guías de Naver y Daum explican cada paso."
+    },
+    {
+      "q": "¿Se guarda mi correo en los servidores de MCPEmails?",
+      "a": "No. Cada mensaje se obtiene en vivo de tu proveedor para la solicitud que lo pidió y se entrega directamente a tu agente. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, para que las llamadas futuras puedan autenticarse. Eliminar la bandeja en el panel, o revocar el acceso en tu proveedor, corta la conexión al instante."
+    }
+  ],
+  "ctaBand": {
+    "title": "Pon tu bandeja en tu caja de herramientas de PlayMCP",
+    "sub": "Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

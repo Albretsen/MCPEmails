@@ -1,0 +1,83 @@
+{
+  "_sources": [
+    "Manus web app, Connectors, Create, Add MCP by URL (seen 2026-12-07: Server name, Server URL, Advanced settings with optional OAuth client ID/secret, Save / Save and Publish, then Connect)",
+    "https://manus.im/docs/integrations/custom-mcp.md",
+    "https://manus.im/features/connectors",
+    "https://manus.im/docs/integrations/connectors",
+    "apps/web/src/lib/clients/content/en/n8n.json (key creation step)",
+    "apps/web/src/lib/clients/content/en/openclaw.json (shared limits and FAQ copy)"
+  ],
+  "meta": {
+    "title": "Koble e-post til Manus: alle innbokser via MCP",
+    "description": "Gi Manus enhver postkasse, ikke bare Gmail eller Outlook. Legg til MCPEmails via URL, logg inn med OAuth, og la oppgaver lese, søke i og sende e-post."
+  },
+  "hero": {
+    "eyebrow": "Manus + e-post",
+    "titleLine1": "Koble hvilken som helst innboks til Manus",
+    "titleLine2": "som egendefinert MCP-server",
+    "lead": "Manus har innebygde koblinger for Gmail og Outlook. MCPEmails legger til alle andre postkasser, også IMAP og egne domener, så en Manus-oppgave kan lese, søke i, skrive utkast til, sende og arkivere e-post i dem alle gjennom én server.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "OAuth, ingen API-nøkkel nødvendig",
+    "meta2": "E-post hentes direkte, lagres aldri",
+    "answer": "I Manus åpner du Connectors, klikker Create og velger Add MCP by URL. Gi den navnet MCPEmails, sett server-URL-en til https://mcpemails.com/api/mcp og lagre. Klikk deretter Connect på MCPEmails-kortet og godkjenn tilgangen på innloggingssiden til MCPEmails."
+  },
+  "method": {
+    "title": "Slik kobler Manus seg til: OAuth, ingen API-nøkkel",
+    "body": "Manus leser OAuth-metadataene våre fra server-URL-en og registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du lar OAuth-klient-ID-en og hemmeligheten under Advanced settings stå tomme. Når du klikker Connect, åpnes samtykkeskjermen til MCPEmails, og du godkjenner tilgangene og innboksene Manus kan bruke. Tilkoblingen vises under Dashboard, API Keys, der du tilbakekaller den."
+  },
+  "setup": [
+    {
+      "h": "Opprett en gratis konto og koble til en postkasse",
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+    },
+    {
+      "h": "Legg til MCPEmails via URL",
+      "p": "I Manus åpner du <b>Connectors</b> (fra verktøyikonet i oppgavefeltet, deretter <b>Add connectors</b>), klikker <b>Create</b> og velger <b>Add MCP by URL</b>. Skriv inn <b>Server name</b> MCPEmails og <b>Server URL</b> <code>https://mcpemails.com/api/mcp</code>, la OAuth-feltene stå tomme og klikk <b>Save</b>."
+    },
+    {
+      "h": "Koble til og logg inn",
+      "p": "Klikk <b>Connect</b> på MCPEmails-kortet. Godkjenn tilgangen på samtykkeskjermen til MCPEmails, og velg skrivebeskyttet eller et bredere nivå og hvilke innbokser Manus kan nå."
+    },
+    {
+      "h": "Bruk det i en oppgave",
+      "p": "Start en oppgave, slå på MCPEmails fra verktøyikonet hvis det ikke allerede er på, og be Manus liste innboksene dine."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Slå på godkjenning før en lang oppgave",
+      "p": "En autonom oppgave kan sende mange meldinger før du rekker å se etter. Slå på menneskelig godkjenning for innboksen i dashbordet, så hver sending venter på deg, eller opprett nøkkelen uten <code>send:email</code>."
+    },
+    {
+      "h": "Velg innbokser på samtykkeskjermen",
+      "p": "På samtykkeskjermen kan du gi Manus alle innbokser eller bare de du velger. En oppgave kommer ikke til de andre."
+    }
+  ],
+  "limits": [
+    "Forespørsler er begrenset til 100 per minutt, 1 000 per time og 10 000 per døgn per nøkkel.",
+    "Serveren er rent forespørsel og svar. Det finnes ingen webhooks og ingen hendelser startet av serveren, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, må du polle etter en tidsplan.",
+    "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
+  ],
+  "faq": [
+    {
+      "q": "Hvordan kobler jeg e-post til Manus?",
+      "a": "Åpne Connectors, klikk Create, velg Add MCP by URL, skriv inn https://mcpemails.com/api/mcp og lagre. Klikk deretter Connect på kortet og godkjenn tilgangen på samtykkeskjermen til MCPEmails."
+    },
+    {
+      "q": "Manus har allerede Gmail og Outlook. Hvorfor legge til dette?",
+      "a": "Disse koblingene dekker de to leverandørene. MCPEmails kobler også til IMAP-postkasser og egne domener hos webhoteller, flere samtidig, med godkjenningsstopp på sendinger og nøkler som kan begrenses til valgte innbokser."
+    },
+    {
+      "q": "Hvilke postkasser kan den nå?",
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail, Yahoo, Zoho og Yandex med et app-spesifikt passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Assistenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
+    },
+    {
+      "q": "Lagres e-posten min på serverne deres?",
+      "a": "Nei. Hver melding hentes direkte fra leverandøren din for forespørselen som ba om den, og sendes rett videre til agenten din. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, slik at fremtidige kall kan autentiseres. Sletter du innboksen i dashbordet, eller tilbakekaller tilgangen hos leverandøren, avsluttes tilkoblingen med en gang."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi Manus alle innboksene du har",
+    "sub": "Én server, én nøkkel. Én innboks gratis for alltid, uten kort."
+  }
+}
