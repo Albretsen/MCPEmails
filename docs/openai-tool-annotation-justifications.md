@@ -232,6 +232,19 @@ settings — see its block, which is the one place in this file a
 - **destructiveHint:** It copies the message out. The stored message is not altered or removed.
 - **openWorldHint:** The message comes from the connected mailbox and goes only to the caller.
 
+## email_save_to_cloud (readOnly: false, destructive: false, openWorld: true)
+
+**Submitted text.**
+
+- **readOnlyHint:** It creates a new file in the user's own Google Drive or OneDrive.
+- **destructiveHint:** It only adds a file. Nothing is overwritten: a name already taken gets a new one, and the email is not changed.
+- **openWorldHint:** It writes to the user's Google Drive or OneDrive, a service outside the mailbox.
+
+**Reasoning.** Listed to OpenAI clients from 2026-12-07 (MCPE-33). The server
+copies the bytes from the mailbox to the drive, so the file never passes
+through the model, at any size up to 25 MB. Each call makes another copy, so
+idempotentHint is false.
+
 ## email_move (readOnly: false, destructive: true, openWorld: false)
 
 **Submitted text.**
