@@ -125,6 +125,8 @@
     "test:oauth-authorize-post": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs app/api/oauth/authorize/route.scheme.test.ts",
     "test:oauth-presets": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/oauth/consent-presets.test.ts",
     "test:oauth-metadata": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/oauth/metadata.test.ts",
+    "test:oauth-iss": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs app/api/oauth/authorize/route.iss.test.ts components/auth/authorize-iss-ui.test.mjs",
+    "test:server-card": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs src/lib/discovery/server-card.test.ts",
     "test:oauth-discovery": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs app/.well-known/discovery-documents.test.ts",
     "test:function-regions": "node --test src/lib/deploy/function-regions.test.mjs",
     "test:staging-env": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs src/lib/email/resend.test.ts src/lib/email/resend-failure-alert.test.ts",
