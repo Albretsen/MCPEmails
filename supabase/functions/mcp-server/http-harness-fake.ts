@@ -152,6 +152,8 @@ function answer(w: World, call: Call, wantsObject: boolean): Response {
     return new Response(null, { status: 200, headers: { "content-range": "*/0" } });
   }
   if (target === "workspaces" && method === "GET") return one(w.workspace);
+  // The card-build compare-and-swap (card-build-notify.ts) asks for the rows it moved.
+  if (target === "api_keys" && method === "PATCH") return json(w.key ? [{ id: w.key.id }] : []);
   if (target === "mcp_client_capabilities" && method === "GET") {
     return one(w.storedClientName === null ? null : { client_name: w.storedClientName });
   }
@@ -239,6 +241,8 @@ const indexModule = await import("./index.ts");
 applyEnv(envBefore);
 
 export const handleRequest: (req: Request) => Promise<Response> = indexModule.handleRequest;
+export const SERVER_INSTRUCTIONS: string = indexModule.SERVER_INSTRUCTIONS;
+export const PER_OPERATION_SERVER_INSTRUCTIONS: string = indexModule.PER_OPERATION_SERVER_INSTRUCTIONS;
 
 export interface Outcome {
   status: number;
