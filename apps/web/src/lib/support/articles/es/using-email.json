@@ -127,7 +127,7 @@
         "Pide a tu asistente que adjunte un archivo a un correo o borrador.",
         "Nombra un archivo que ya esté en tu buzón para reenviarlo sin volver a subirlo.",
         "Pídele que lea el texto de un archivo: PDF, Word, Excel, PowerPoint, OpenDocument, RTF, EPUB, correos adjuntos, invitaciones de calendario, contactos, archivos ZIP o cualquier archivo de texto.",
-        "Las imágenes y los PDF escaneados se devuelven como imágenes que tu asistente puede ver. Los archivos antiguos .xls y .ppt no se leen.",
+        "En Claude, las imágenes y los PDF escaneados se devuelven como imágenes que puede ver. Los archivos antiguos .xls y .ppt no se leen.",
         "Pide el original de un correo para obtener el mensaje completo como archivo .eml."
       ],
       "links": []

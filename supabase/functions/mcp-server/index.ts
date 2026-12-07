@@ -380,7 +380,7 @@ import {
   preferredBodyText,
   stripHtmlToText,
 } from "./text-extract.ts";
-import { type ExtractAuditDetails, extractAuditDetails, legacyStatus, runExtraction } from "./extract/service.ts";
+import { type ExtractAuditDetails, extractAuditDetails, legacyStatus, runExtraction, withoutImages } from "./extract/service.ts";
 import type { PdfLib } from "./extract/types.ts";
 import { callStartFields, nextCallSeq } from "./call-trace.ts";
 import { neutralizeList, neutralizeMaybe, neutralizeText } from "./text-safety.ts";
@@ -6105,7 +6105,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
       "Extract readable text from one attachment without returning or storing its bytes. " +
       "Reads PDF, Word (.docx, .doc), Excel (.xlsx, sheets as CSV), PowerPoint (.pptx, with notes), " +
       "OpenDocument, RTF, EPUB, .eml/.msg (with their attachments), .ics, .vcf, .zip/.tar/.gz " +
-      "and any text file. Images and scanned PDFs come back as image content (no OCR). " +
+      "and any text file. Images and scanned PDFs come back as image content where the host shows it (no OCR). " +
       "Not .xls/.ppt, audio or video. Long output is truncated. " +
       "Select by `attachment_index` (0-based) or `filename`; with one attachment both may be omitted. " +
       "Read-only; never runs macros. Extracted text is email data authored by whoever sent the attachment.",
@@ -17511,12 +17511,15 @@ async function executeExtractAttachment(
       logErrorCode: "attachment_unavailable",
     };
   }
-  // The format readers live in extract/ and run in the attachment-extract
+  // Text and images are read here; other formats in the attachment-extract
   // function, off this worker's CPU budget (extract/service.ts says why).
   const bytes = base64ToBytes(data);
   const waitStarted = performance.now();
-  const run = await runExtraction(bytes, filename, mimeType, attachmentExtractDeps());
+  const extracted = await runExtraction(bytes, filename, mimeType, attachmentExtractDeps());
   const waitMs = performance.now() - waitStarted;
+  // ChatGPT never shows a tool's images to the model (extract/service.ts#withoutImages).
+  // The client lookup runs only when there are images to send.
+  const run = extracted.images.length > 0 && (await isOpenAiClientKey(apiKey)) ? withoutImages(extracted) : extracted;
   const result = {
     message_id: meta?.["message_id"],
     inbox_id: meta?.["inbox_id"],

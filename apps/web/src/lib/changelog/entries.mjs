@@ -47,7 +47,7 @@ export const ENTRIES = [
     kind: 'improved',
     title: 'Your assistant can read almost any attachment',
     body:
-      "Reading an attachment now works for PDFs in any language, Word, Excel, PowerPoint, OpenDocument, RTF, EPUB, attached emails, calendar invites, contacts and ZIP archives. Images and scanned PDFs come back as pictures your assistant can look at.",
+      "Reading an attachment now works for PDFs in any language, Word, Excel, PowerPoint, OpenDocument, RTF, EPUB, attached emails, calendar invites, contacts and ZIP archives. In Claude, images and scanned PDFs come back as pictures it can look at.",
   },
   {
     date: '2026-12-04',

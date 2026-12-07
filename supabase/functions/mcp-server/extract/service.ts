@@ -213,6 +213,24 @@ export function extractAuditDetails(run: ExtractionRun, bytes: number, waitMs: n
   };
 }
 
+/**
+ * For a host that does not pass image content from a tool to the model.
+ * ChatGPT is one (tested on staging 2026-12-07: it saw the image's facts in
+ * the JSON but not its pixels). Sending the images there costs bytes and the
+ * "attached for you to view" note would be false, so the images are dropped,
+ * the note says what is true, and the outcome is what the reader got: an image
+ * alone is `unsupported` (what email_extract always answered for images
+ * there), a scan with no text is `empty`.
+ */
+export function withoutImages(run: ExtractionRun): ExtractionRun {
+  if (run.images.length === 0) return run;
+  const note = "This app does not show images from tools to the assistant, so the image content cannot be read here. " +
+    "email_attachment returns the file itself.";
+  const warnings = run.warnings.filter((w) => !/attached (as image content|for you to read)/.test(w));
+  const outcome = run.text.trim() ? run.outcome : run.format === "pdf" ? "empty" : "unsupported";
+  return { ...run, outcome, images: [], warnings: [...warnings, note] };
+}
+
 /** The legacy `status` word older callers read, kept beside `outcome`. */
 export function legacyStatus(outcome: ExtractOutcome): string {
   switch (outcome) {

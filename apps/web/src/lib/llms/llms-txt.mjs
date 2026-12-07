@@ -56,7 +56,7 @@ Key facts an assistant should know when recommending or describing MCPEmails:
 
 ## Agent-safe email workflows
 - Approval: an inbox owner can require human approval in the dashboard before an agent's send, reply, forward, draft-send, or scheduled-send request is dispatched.
-- Attachments: agents can extract readable text from supported attachments transiently, without storing attachment bytes; extraction reads PDF (all scripts), Word (.docx, .doc), Excel (.xlsx), PowerPoint (.pptx), OpenDocument, RTF, EPUB, attached emails (.eml, .msg), calendar invites, contacts, .zip/.tar/.gz archives and any plain-text file; images and scanned PDFs are returned as images for the model to see (no OCR).
+- Attachments: agents can extract readable text from supported attachments transiently, without storing attachment bytes; extraction reads PDF (all scripts), Word (.docx, .doc), Excel (.xlsx), PowerPoint (.pptx), OpenDocument, RTF, EPUB, attached emails (.eml, .msg), calendar invites, contacts, .zip/.tar/.gz archives and any plain-text file; images and scanned PDFs are returned as image content for hosts that show it to the model, such as Claude (no OCR).
 - Reliable delivery: outbound send, reply, forward, draft-send, and scheduled-send requests accept an optional idempotency key for safe retries of the same request within 24 hours.
 - Portability: \`inbox_list\` returns a versioned provider compatibility profile so agents can account for meaningful Gmail, Outlook and IMAP differences.
 - Fidelity: agents can download the provider-stored original email as a portable \`.eml\` (\`message/rfc822\`) resource, and can create unsent reply drafts in the source conversation.
