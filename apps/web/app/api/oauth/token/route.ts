@@ -9,6 +9,7 @@ import { resourceMatchesGrant, validateResourceIndicator } from '@/lib/oauth/res
 import { looksLikeUrlClientId, parseCimdClientId } from '@/lib/oauth/cimd';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { checkGrantForMember, scopesAllowedForRole } from '@/lib/oauth/grant-role';
+import { resolveTokenClientId } from '@/lib/oauth/basic-client-id';
 import type { Json } from '@/types/database.types';
 
 /**
@@ -159,10 +160,16 @@ export async function POST(req: NextRequest): Promise<Response> {
   }
 
   const grantType = body['grant_type'];
-  const clientId  = body['client_id']?.trim() ?? '';
-
   if (!grantType) return oauthError('invalid_request', 'grant_type is required.');
-  if (!clientId)  return oauthError('invalid_request', 'client_id is required.');
+
+  // client_id comes from the body, or from an HTTP Basic header for clients
+  // configured with an ID and secret (Gemini Enterprise). The secret is not
+  // read: every client is public and PKCE proves possession.
+  const resolvedClient = resolveTokenClientId(body['client_id'], req.headers.get('authorization'));
+  if (!resolvedClient.ok) {
+    return oauthError(resolvedClient.error, resolvedClient.description, resolvedClient.error === 'invalid_client' ? 401 : 400);
+  }
+  const clientId = resolvedClient.clientId;
 
   // RFC 8707 §2: a resource we do not serve is `invalid_target`, decided
   // before any lookup so it never depends on whether the client or code exists.

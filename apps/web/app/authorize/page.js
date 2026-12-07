@@ -7,6 +7,7 @@ import { issueCsrfToken } from '@/lib/oauth/csrf';
 import { storeStateNonce } from '@/lib/oauth/state';
 import { isValidRedirectUri } from '@/lib/oauth/redirect-uri';
 import { isSafeRedirectScheme } from '@/lib/oauth/redirect-scheme';
+import { issuerBase } from '@/lib/oauth/metadata';
 import { describeClientIdentity } from '@/lib/oauth/client-identity';
 import { validateResourceIndicator } from '@/lib/oauth/resource';
 import { looksLikeUrlClientId, redirectUriAllowed, resolveCimdClient } from '@/lib/oauth/cimd';
@@ -470,6 +471,7 @@ export default async function AuthorizePage({ searchParams }) {
       identityScopes={identityScopes}
       inboxes={inboxes}
       redirectUri={resolvedRedirectUri}
+      issuer={issuerBase()}
       oauthState={state}
       codeChallenge={codeChallenge}
       challengeMethod={challengeMethod || 'S256'}

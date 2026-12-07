@@ -1,0 +1,99 @@
+// ---------------------------------------------------------------------------
+// Where the /authorize screen actually sends the browser: every navigation back
+// to a client carries RFC 9207 `iss` (Deny, Cancel after a failed Allow), and
+// Allow follows the server's URL, `iss` included.
+//
+// Run with: npm run test:oauth-iss
+// ---------------------------------------------------------------------------
+
+import test, { mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { createElement } from 'react';
+import { installDom, mount, flush, waitFor } from '../../scripts/test-dom.mjs';
+
+installDom();
+
+const left = [];
+mock.module(new URL('../../src/lib/oauth/leave-for-client.ts', import.meta.url).href, {
+  namedExports: { leaveForClient: (url) => left.push(url) },
+});
+
+const { NextIntlClientProvider } = await import('next-intl');
+const { AuthorizeApp } = await import('./AuthorizeApp.jsx');
+const auth = (await import('../../messages/en/auth.json', { with: { type: 'json' } })).default;
+
+const ISSUER = 'https://staging.example.test';
+const REDIRECT = 'cursor://anysphere.cursor-mcp/oauth/callback';
+
+async function render(t, extra = {}) {
+  const props = {
+    client: { client_id: 'dyn_0123456789abcdef01234567', client_name: 'Cursor', client_byline: '', logo_url: null, is_first_party: false },
+    workspaceName: 'Acme',
+    requestedScopes: [{ scope: 'read:email', icon: 'inbox', title: 'Read your inbox', desc: '', required: false, destructive: false }],
+    clientRequestedScopes: ['read:email'],
+    inboxes: [{ id: 'ib1', email_address: 'person@example.com', display_name: 'Person', provider: 'imap', status: 'connected' }],
+    redirectUri: REDIRECT,
+    issuer: ISSUER,
+    oauthState: 'st',
+    codeChallenge: 'cc',
+    challengeMethod: 'S256',
+    csrfToken: 'csrf',
+    ...extra,
+  };
+  const view = await mount(
+    createElement(NextIntlClientProvider, { locale: 'en', messages: { auth } }, createElement(AuthorizeApp, props)),
+  );
+  t.after(async () => {
+    await view.unmount();
+    left.length = 0;
+  });
+  return view.container;
+}
+
+const click = (c, label) => flush(() => [...c.querySelectorAll('button')].find((b) => b.textContent.trim() === label).click());
+
+function answer(t, status, body) {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  t.after(() => { globalThis.fetch = realFetch; });
+}
+
+function assertDenial(state) {
+  assert.equal(left.length, 1);
+  const url = new URL(left[0]);
+  assert.equal(`${url.protocol}//${url.host}${url.pathname}`, REDIRECT);
+  assert.equal(url.searchParams.get('error'), 'access_denied');
+  assert.equal(url.searchParams.get('state'), state);
+  assert.deepEqual(url.searchParams.getAll('iss'), [ISSUER]);
+}
+
+test('Deny redirects with iss', async (t) => {
+  const container = await render(t);
+  await click(container, 'Deny');
+  assertDenial('st');
+});
+
+test('Deny without a state still redirects with iss', async (t) => {
+  const container = await render(t, { oauthState: '' });
+  await click(container, 'Deny');
+  assertDenial(null);
+});
+
+test('Cancel on the failed screen redirects with iss', async (t) => {
+  answer(t, 500, { error: 'Failed to create authorization code.' });
+  const container = await render(t);
+  await click(container, 'Allow access');
+  await waitFor(() => container.textContent.includes('Authorization failed'), { message: 'error step' });
+  assert.equal(left.length, 0);
+  await click(container, 'Cancel');
+  assertDenial('st');
+});
+
+test('Allow follows the redirect_to the server built, unchanged', async (t) => {
+  const redirectTo = `${REDIRECT}?code=c0de&state=st&iss=${encodeURIComponent(ISSUER)}`;
+  answer(t, 200, { redirect_to: redirectTo });
+  const container = await render(t);
+  await click(container, 'Allow access');
+  await waitFor(() => left.length === 1, { message: 'navigation' });
+  assert.equal(left[0], redirectTo);
+});
