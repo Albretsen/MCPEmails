@@ -463,21 +463,28 @@ Deno.test("a modern request never gets, echoes or uses an Mcp-Session-Id", async
 });
 
 Deno.test("no notifications/tools/list_changed on a modern tools/call; legacy keeps it", async () => {
-  const stale = () => world({ key: dashboardKey({ card_build_notified: "an-older-build" }) });
+  // The default harness key predates build tracking and has been used, so its
+  // cached listing is presumed stale (card-build-notify.ts, blind cache): a
+  // legacy card-bearing call delivers the notification. The fixture does not
+  // name the build column, which apps/web card-listing.test.ts reserves for
+  // writers of the shared sentinel constant.
   const call = { name: "email_delete", arguments: {} };
   const accept = { accept: "application/json, text/event-stream" };
-  const legacy = await run(stale(), rpc("tools/call", call, { headers: accept }), ALL);
+  // The claim is the one api_keys PATCH that writes more than last_used_at.
+  const claims = (calls: { label: string; body: unknown }[]) =>
+    calls.filter((c) =>
+      c.label === "PATCH api_keys" && Object.keys((c.body ?? {}) as Record<string, unknown>).some((k) => k !== "last_used_at")
+    ).length;
+  const legacy = await run(world(), rpc("tools/call", call, { headers: accept }), ALL);
   assertEquals(legacy.headers["content-type"], "text/event-stream");
   assert(legacy.text.includes("notifications/tools/list_changed"));
-  const out = await run(stale(), modern("tools/call", call, { headers: accept }), ALL);
+  assertEquals(claims(legacy.calls), 1);
+  const out = await run(world(), modern("tools/call", call, { headers: accept }), ALL);
   assertEquals(out.headers["content-type"], "application/json");
   assertEquals(out.text.includes("list_changed"), false);
   assertEquals(out.body.result.resultType, "complete");
   // And it does not claim the notification as delivered.
-  assertEquals(
-    out.calls.some((c) => c.label === "PATCH api_keys" && (c.body as Record<string, unknown>)?.card_build_notified !== undefined),
-    false,
-  );
+  assertEquals(claims(out.calls), 0);
 });
 
 // ── Flag and bridge guard, end to end ─────────────────────────────────────
