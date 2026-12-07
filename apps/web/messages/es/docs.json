@@ -172,7 +172,7 @@
       "title": "Guardar en Google Drive o OneDrive",
       "desc": "Guarda un adjunto, o el correo completo como archivo .eml, en tu propio Google Drive o OneDrive. MCPEmails copia el archivo en sus servidores, así que nunca pasa por el chat, y devuelve el enlace, el id, el tamaño y el SHA-256 del archivo guardado. Conecta Drive o OneDrive una vez en Configuración, en el panel.",
       "params": {
-        "inbox_id": "UUID de la bandeja que se va a barrer. Opcional: se resuelve automáticamente cuando la clave tiene exactamente una bandeja; si no, pasa este o inbox. Llama a inbox_list para obtener los IDs de bandeja disponibles.",
+        "inbox_id": "UUID de la bandeja que contiene el mensaje. Opcional: se resuelve automáticamente cuando la clave tiene exactamente una bandeja; si no, pasa este o inbox. Llama a inbox_list para obtener los IDs de bandeja disponibles.",
         "inbox": "Dirección de correo de la bandeja a usar, como alternativa práctica a inbox_id. Opcional; se ignora si se indica inbox_id.",
         "message_id": "ID de mensaje del proveedor, obtenido de una llamada previa a email_read (list, read o search).",
         "attachment_index": "Índice (desde 0) del adjunto que se guarda, en el mismo orden que la lista de adjuntos de email_read. Tiene prioridad sobre filename. Omite ambos cuando el mensaje tiene exactamente un adjunto.",

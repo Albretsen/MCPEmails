@@ -172,7 +172,7 @@
       "title": "Lagre i Google Drive eller OneDrive",
       "desc": "Lagre ett vedlegg, eller hele e-posten som en .eml-fil, i din egen Google Drive eller OneDrive. MCPEmails kopierer filen på sine servere, så filen går aldri via chatten, og returnerer lenke, id, størrelse og SHA-256 for den lagrede filen. Koble til Drive eller OneDrive én gang under Innstillinger i dashbordet.",
       "params": {
-        "inbox_id": "UUID for innboksen som skal ryddes. Valgfritt, løses automatisk når nøkkelen har nøyaktig én innboks; ellers oppgi denne eller inbox. Kall inbox_list for å hente tilgjengelige inbox-ID-er.",
+        "inbox_id": "UUID for innboksen som har meldingen. Valgfritt, løses automatisk når nøkkelen har nøyaktig én innboks; ellers oppgi denne eller inbox. Kall inbox_list for å hente tilgjengelige inbox-ID-er.",
         "inbox": "E-postadressen til innboksen som skal brukes, som et vennlig alternativ til inbox_id. Valgfritt; ignoreres hvis inbox_id er oppgitt.",
         "message_id": "Leverandørens meldings-ID for e-posten, fra et tidligere email_read-kall (list, read eller search).",
         "attachment_index": "0-basert indeks for vedlegget som skal lagres, i samme rekkefølge som vedleggslisten fra email_read. Går foran filename. Utelat begge når meldingen har nøyaktig ett vedlegg.",

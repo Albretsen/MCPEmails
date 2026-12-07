@@ -172,7 +172,7 @@
       "title": "In Google Drive oder OneDrive speichern",
       "desc": "Speichert einen Anhang oder die ganze E-Mail als .eml-Datei in Ihrem eigenen Google Drive oder OneDrive. MCPEmails kopiert die Datei auf seinen Servern, sie läuft also nie durch den Chat, und gibt Link, ID, Größe und SHA-256 der gespeicherten Datei zurück. Verbinden Sie Drive oder OneDrive einmal unter Einstellungen im Dashboard.",
       "params": {
-        "inbox_id": "UUID des zu durchsuchenden Postfachs. Optional: wird automatisch ermittelt, wenn der Schlüssel genau ein Postfach hat; andernfalls dies oder inbox übergeben. Rufen Sie inbox_list auf, um verfügbare Postfach-IDs zu erhalten.",
+        "inbox_id": "UUID des Postfachs, das die Nachricht enthält. Optional: wird automatisch ermittelt, wenn der Schlüssel genau ein Postfach hat; andernfalls dies oder inbox übergeben. Rufen Sie inbox_list auf, um verfügbare Postfach-IDs zu erhalten.",
         "inbox": "E-Mail-Adresse des zu verwendenden Postfachs, als einfachere Alternative zu inbox_id. Optional; wird ignoriert, wenn inbox_id angegeben ist.",
         "message_id": "Nachrichten-ID des Anbieters, aus einem früheren email_read-Aufruf (list, read oder search).",
         "attachment_index": "0-basierter Index des zu speichernden Anhangs, in der Reihenfolge der Anhangsliste von email_read. Hat Vorrang vor filename. Lassen Sie beide weg, wenn die Nachricht genau einen Anhang hat.",
