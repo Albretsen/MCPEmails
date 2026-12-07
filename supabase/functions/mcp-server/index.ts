@@ -17012,7 +17012,8 @@ async function deliveredDownloadResult(
   payload: { uri: string; filename: string; mimeType: string; data: string; uriPath?: string },
   meta: Record<string, unknown>,
   bytes: Uint8Array | null,
-  ref: { inboxId: string; messageId: string; attachmentIndex: number | null },
+  /** What a download link names; without it a file over the inline ceiling stays inline. */
+  ref?: { inboxId: string; messageId: string; attachmentIndex: number | null; contentId?: string },
 ): Promise<{ content: Record<string, unknown>[]; structuredContent: Record<string, unknown>; _meta?: Record<string, unknown> } | null> {
   const delivery = activityInboxStore.getStore()?.fileDelivery;
   if (!delivery) return null;
@@ -17040,7 +17041,7 @@ async function deliveredDownloadResult(
         error: err instanceof DownloadTargetError ? err.message : "unexpected",
       });
     }
-  } else if (tooLargeInline) {
+  } else if (tooLargeInline && ref) {
     // A signed link that fetches the file live again when opened
     // (download-links.ts): nothing is stored.
     try {
@@ -17051,6 +17052,7 @@ async function deliveredDownloadResult(
         i: ref.inboxId,
         m: ref.messageId,
         a: ref.attachmentIndex,
+        ...(ref.contentId ? { c: ref.contentId } : {}),
         h: await fileHashPrefix(fileBytes),
         e: expiresS,
       }, supabaseServiceKey);
@@ -17108,7 +17110,7 @@ async function handleDownloadLink(req: Request, reqUrl: URL): Promise<Response> 
     return plain(410, "This download link no longer works: the connection it was made with has been removed.");
   }
   const apiKey = await narrowKeyToVisibleInboxes(row as unknown as ApiKeyRow);
-  const dispatchName = c.a === null ? "email_original" : "email_attachment";
+  const dispatchName = c.a === null && c.c === undefined ? "email_original" : "email_attachment";
   const tool = LEGACY_BY_NAME.get(dispatchName);
   if (!tool || !isToolAuthorized(tool, apiKey.scopes ?? [])) {
     return plain(403, "This download link no longer works: the connection may not read email any more.");
@@ -17116,7 +17118,9 @@ async function handleDownloadLink(req: Request, reqUrl: URL): Promise<Response> 
   const startedAt = Date.now();
   const outcome = await dispatchExecutor(
     dispatchName,
-    c.a === null
+    c.c !== undefined
+      ? { inbox_id: c.i, message_id: c.m, content_id: c.c }
+      : c.a === null
       ? { inbox_id: c.i, message_id: c.m }
       : { inbox_id: c.i, message_id: c.m, attachment_index: c.a },
     apiKey,

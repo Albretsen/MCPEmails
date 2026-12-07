@@ -36,6 +36,8 @@ export interface DownloadLinkClaims {
   m: string;
   /** attachment index, or null for the original .eml (email_original). */
   a: number | null;
+  /** Content-ID of an inline part, when the file was picked by content_id instead of index. */
+  c?: string;
   /** First 32 hex characters of the file's SHA-256: the link serves this file or nothing. */
   h: string;
   /** Expiry, Unix seconds. */
@@ -116,7 +118,8 @@ export async function verifyDownloadLink(
   if (
     typeof claims?.k !== "string" || typeof claims.w !== "string" || typeof claims.i !== "string" ||
     typeof claims.m !== "string" || !(claims.a === null || Number.isInteger(claims.a)) ||
-    typeof claims.h !== "string" || typeof claims.e !== "number"
+    typeof claims.h !== "string" || typeof claims.e !== "number" ||
+    !(claims.c === undefined || typeof claims.c === "string")
   ) {
     return { ok: false, reason: "malformed" };
   }
