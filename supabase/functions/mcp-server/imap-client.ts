@@ -433,12 +433,17 @@ export const IMAP_TCP_CONNECT_TIMEOUT_MS = 10_000;
  * Direct dials made for one connect while the host answers with a TCP reset
  * ("connection refused"). On 2026-12-06 imap.free.fr's load balancer reset
  * most connections at random, from every network, while some got through: a
- * few quick redials turned most failed reads into successes. A refusal costs
- * one round trip, so the whole run stays well inside the connect timeout.
+ * few redials turned most failed reads into successes. A refusal costs one
+ * round trip, so the whole run stays well inside the connect timeout.
+ *
+ * Kept small on purpose. Free told us (2026-12-07) the resets were rate limits
+ * on connections from outside France, added after brute-force campaigns, and
+ * that heavy connection volume from a service risks its IPs. Three dials, half
+ * a second apart, is the most we send a refusing host before the relay retry.
  */
-export const IMAP_REFUSED_DIAL_ATTEMPTS = 10;
-/** Pause between refused dials, so a burst does not land in one instant. */
-export const IMAP_REFUSED_DIAL_GAP_MS = 75;
+export const IMAP_REFUSED_DIAL_ATTEMPTS = 3;
+/** Pause between refused dials, so retries do not land as a burst. */
+export const IMAP_REFUSED_DIAL_GAP_MS = 500;
 
 /** True for a TCP reset at connect: nothing reached the mail server. */
 export function isConnectionRefused(err: unknown): boolean {

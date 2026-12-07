@@ -1,6 +1,6 @@
 // Redialling a host that resets most connections at random (imap.free.fr on
 // 2026-12-06). See dialRetryingRefusals in imap-client.ts.
-import { dialRetryingRefusals, isConnectionRefused } from "./imap-client.ts";
+import { dialRetryingRefusals, IMAP_REFUSED_DIAL_ATTEMPTS, isConnectionRefused } from "./imap-client.ts";
 
 function assertEquals<T>(actual: T, expected: T, message: string): void {
   if (actual !== expected) throw new Error(`${message}: expected ${String(expected)}, got ${String(actual)}`);
@@ -21,11 +21,11 @@ Deno.test("refused dials are retried until one connects", async () => {
   const seen: number[] = [];
   const result = await dialRetryingRefusals(() => {
     calls++;
-    return calls < 4 ? Promise.reject(refused()) : Promise.resolve("conn");
+    return calls < 3 ? Promise.reject(refused()) : Promise.resolve("conn");
   }, { sleep: noSleep, onRefused: (n) => seen.push(n) });
-  assertEquals(result, "conn", "the fourth dial's socket");
-  assertEquals(calls, 4, "dialled four times");
-  assertEquals(seen.join(","), "1,2,3", "each refusal reported");
+  assertEquals(result, "conn", "the third dial's socket");
+  assertEquals(calls, 3, "dialled three times");
+  assertEquals(seen.join(","), "1,2", "each refusal reported");
 });
 
 Deno.test("the run stops at the attempt limit and throws the last refusal", async () => {
@@ -68,4 +68,16 @@ Deno.test("a first dial that connects is not delayed", async () => {
   });
   assertEquals(result, "conn", "connected");
   assertEquals(slept, 0, "no pause");
+});
+
+Deno.test("by default a refusing host gets at most three dials", async () => {
+  let calls = 0;
+  try {
+    await dialRetryingRefusals(() => {
+      calls++;
+      return Promise.reject(refused());
+    }, { sleep: noSleep });
+  } catch { /* expected */ }
+  assertEquals(IMAP_REFUSED_DIAL_ATTEMPTS, 3, "the default limit");
+  assertEquals(calls, 3, "three dials in all");
 });
