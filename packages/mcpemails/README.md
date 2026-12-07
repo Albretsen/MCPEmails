@@ -138,10 +138,11 @@ with an `Authorization: Bearer mcpe_...` header, or let it run the OAuth flow. C
 
 ## Tools
 
-21 tools you call directly. Most take an `action` argument that selects the specific operation:
+22 tools you call directly. Most take an `action` argument that selects the specific operation:
 
 - `inbox_list` - Lists the inboxes the key can reach, with each one's provider capabilities.
 - `email_read` - Lists, reads and searches messages, plus attachments and the original `.eml` (`list`, `read`, `read_batch`, `search`, `attachment`, `extract`, `original`).
+- `email_save_to_cloud` - Saves one attachment, or the whole message as a `.eml`, into your own Google Drive or OneDrive, server side, and returns the file's link. Connect the drive once in the dashboard.
 - `email_organize` - Moves, copies, flags and archives messages you name by id (`move`, `move_batch`, `copy`, `copy_batch`, `flag`, `archive`).
 - `email_search_and_move` - Moves every message matching a search into a folder. Its own tool, and the destructive one, because a wrong filter relocates a whole inbox.
 - `email_delete` - Trashes or permanently deletes messages (`delete`, `delete_batch`, `search_and_delete`).
@@ -162,7 +163,7 @@ with an `Authorization: Bearer mcpe_...` header, or let it run the OAuth flow. C
 - `draft_read` - Reads one unsent draft in full, for example after the user edited it in the draft editor card. Read-only.
 - `draft_editor_hide` - Hides or shows the in-chat draft editor card for one inbox or the whole workspace. A display preference only.
 
-A full-scope key sees 29 tools in `tools/list`: the 21 above plus eight app-only tools (`approval_*`, `bulk_*`, `draft_editor_save`, `card_automation`) that drive the cards your MCP client renders for a held send, a previewed bulk operation, a draft being edited or an automation rule. There are also 7 workflow prompts in `prompts/list`.
+A full-scope key sees 30 tools in `tools/list`: the 22 above plus eight app-only tools (`approval_*`, `bulk_*`, `draft_editor_save`, `card_automation`) that drive the cards your MCP client renders for a held send, a previewed bulk operation, a draft being edited or an automation rule. There are also 7 workflow prompts in `prompts/list`.
 
 Each tool is gated by the scopes on your API key, so a key issued with read scopes only cannot send or delete anything no matter what the agent asks for. Full reference at [mcpemails.com/docs](https://mcpemails.com/docs).
 

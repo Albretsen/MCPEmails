@@ -2059,6 +2059,72 @@ export type Database = {
         }
         Relationships: []
       }
+      cloud_storage_connections: {
+        Row: {
+          account_email: string | null
+          created_at: string
+          id: string
+          last_error: string | null
+          last_used_at: string | null
+          oauth_access_token: string
+          oauth_refresh_token: string
+          oauth_scope: string | null
+          oauth_token_expires_at: string | null
+          provider: string
+          status: string
+          updated_at: string
+          user_id: string
+          workspace_id: string
+        }
+        Insert: {
+          account_email?: string | null
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          last_used_at?: string | null
+          oauth_access_token: string
+          oauth_refresh_token: string
+          oauth_scope?: string | null
+          oauth_token_expires_at?: string | null
+          provider: string
+          status?: string
+          updated_at?: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          account_email?: string | null
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          last_used_at?: string | null
+          oauth_access_token?: string
+          oauth_refresh_token?: string
+          oauth_scope?: string | null
+          oauth_token_expires_at?: string | null
+          provider?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cloud_storage_connections_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "cloud_storage_connections_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deleted_account_tally: {
         Row: {
           deleted_at: string

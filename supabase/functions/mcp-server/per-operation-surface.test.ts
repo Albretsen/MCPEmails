@@ -151,6 +151,7 @@ Deno.test("an OpenAI key is listed exactly one tool per operation", async () => 
       "email_attachment",
       "email_extract",
       "email_original",
+      // No email_save_to_cloud: not submitted to OpenAI yet (MCPE-33).
       "email_move",
       "email_move_batch",
       "email_copy",
@@ -734,6 +735,14 @@ Deno.test("the subscription tools the scan flagged are unlisted for OpenAI, and 
     const response = await call(chatGpt(["read:email"]), name, {});
     assert(response.error?.code !== -32601, `${name} became an unknown tool`);
   }
+});
+
+Deno.test("email_save_to_cloud is unlisted for OpenAI, and still callable (MCPE-33)", async () => {
+  const listed = PER_OPERATION_LISTING.map((tool) => tool.name);
+  assert(!listed.includes("email_save_to_cloud"), "email_save_to_cloud is listed to OpenAI clients");
+  assert(TOOL_REGISTRY.some((tool) => tool.name === "email_save_to_cloud"), "email_save_to_cloud left the registry");
+  const response = await call(chatGpt(["read:email"]), "email_save_to_cloud", { message_id: "x" });
+  assert(response.error?.code !== -32601, "email_save_to_cloud became an unknown tool");
 });
 
 Deno.test("the per-operation instructions keep the audit's two corrections", () => {

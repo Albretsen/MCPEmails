@@ -70,7 +70,7 @@
     "items": {
       "0": {
         "tag": "Umfang",
-        "h": "Einundzwanzig fokussierte Tools. Das Wesentliche, abgedeckt.",
+        "h": "Zweiundzwanzig fokussierte Tools. Das Wesentliche, abgedeckt.",
         "p": "Die Tools decken die tägliche Arbeit ab: <code>inbox_list</code>, <code>email_read</code> (auflisten, lesen, suchen) und <code>email_compose</code> (senden, antworten), dazu gezielte Tools zum Organisieren, Löschen, für Ordner, Entwürfe, geplantes Senden, Kontakte, Signaturen und unbeaufsichtigte Automatisierungen. Fügen Sie die MCP-Endpunkt-URL in claude.ai, Claude Desktop, Cursor oder einen beliebigen MCP-kompatiblen Agenten ein."
       },
       "1": {
@@ -290,7 +290,7 @@
       },
       {
         "q": "Was kann die KI mit meinem Postfach tatsächlich tun?",
-        "a": "E-Mails lesen und durchsuchen, echte Nachrichten senden, beantworten und weiterleiten, den Versand für später planen und Ihr Postfach organisieren: verschieben, kopieren, markieren, archivieren und löschen. Einundzwanzig aktionsbasierte Tools, sodass der Agent die Aufgabe direkt im Postfach erledigt, statt nur Entwürfe zu schreiben."
+        "a": "E-Mails lesen und durchsuchen, echte Nachrichten senden, beantworten und weiterleiten, den Versand für später planen und Ihr Postfach organisieren: verschieben, kopieren, markieren, archivieren und löschen. Zweiundzwanzig aktionsbasierte Tools, sodass der Agent die Aufgabe direkt im Postfach erledigt, statt nur Entwürfe zu schreiben."
       },
       {
         "q": "Wie verbinde ich ein Postfach?",

@@ -168,6 +168,21 @@
         "include_folders": "検索をこれらのフォルダー名に限定します (アクション'search')。汎用IMAPでは、省略するとINBOXだけを検索します。範囲を広げるにはアーカイブや送信済みのフォルダーを指定してください。GmailとOutlookはゴミ箱 (Outlookでは削除済みアイテム、Gmailは迷惑メールも除外) 以外のすべてのフォルダーを検索します。含めたい場合は名前を指定してください。"
       }
     },
+    "email_save_to_cloud": {
+      "title": "Google Drive または OneDrive に保存",
+      "desc": "添付ファイル 1 つ、またはメール全体を .eml ファイルとして、ご自身の Google Drive または OneDrive に保存します。MCPEmails がサーバー上でファイルをコピーするため、ファイルがチャットを通ることはありません。保存したファイルのリンク、ID、サイズ、SHA-256 を返します。Drive または OneDrive はダッシュボードの設定で一度接続してください。",
+      "params": {
+        "inbox_id": "メッセージがある受信トレイのUUID。省略可能：キーに受信トレイが1つだけの場合は自動で決まります。それ以外の場合は、これかinboxを指定します。利用可能な受信トレイIDはinbox_listで取得します。",
+        "inbox": "使用する受信トレイのメールアドレス。inbox_idの代わりに使える分かりやすい指定方法です。省略可能。inbox_idを指定した場合は無視されます。",
+        "message_id": "メールのプロバイダーのメッセージ ID。事前の email_read (list、read、search) で取得します。",
+        "attachment_index": "保存する添付ファイルの 0 始まりのインデックス。email_read の添付ファイル一覧の順序に対応します。filename より優先されます。添付ファイルが 1 つだけの場合は両方省略できます。",
+        "filename": "保存する添付ファイルの名前。大文字と小文字を区別しない完全一致です。attachment_index を指定した場合は無視されます。",
+        "whole_message": "true にすると、添付ファイル 1 つではなくメッセージ全体を .eml ファイルとして保存します。",
+        "destination": "google_drive または onedrive。どちらか一方だけが接続されている場合は省略できます。",
+        "folder": "ドライブ内の任意のフォルダーパス (例: Invoices/2026)。存在しないフォルダーは作成されます。省略時はドライブの最上位です。",
+        "save_as": "保存時の任意のファイル名。省略時は添付ファイル自身の名前、.eml の場合は件名です。"
+      }
+    },
     "email_organize": {
       "title": "メールの整理",
       "desc": "message_idで指定したメッセージを移動、コピー、フラグ設定、アーカイブします。actionを指定します：'move'/'move_batch' (destination_folder_idへ移動)、'copy'/'copy_batch' (destination_folder_idに複製し、元のメッセージはそのまま残す。inbox_listがcapabilities.copyをtrueと報告する受信トレイで利用可能：IMAPで接続したGmailアドレスを含むすべてのIMAP受信トレイとOutlook)、'flag' (message_idsに対しflag_actionで既読/未読/フラグを設定)、'archive' (メッセージ1件を受信トレイから移動)。IDは先にemail_readで取得してください。どのアクションも渡したIDだけを対象とし、別の呼び出しで元に戻せます。移動は移動し直せば、アーカイブは受信トレイへ移動すれば、フラグは逆のフラグで戻り、コピーは元のメッセージをそのまま残します。Gmailでは、移動すると移動先のラベルが追加され、INBOXが外れます。ほかのラベルは残ります。ゴミ箱や迷惑メールから移動するとTRASH/SPAMも外れるため、確実に復元されます。Gmail APIコネクタ (プロバイダー'gmail') にはネイティブのコピーがありません。IMAPで接続したGmailメールボックスは、ほかのIMAP受信トレイと同じようにコピーできます。IDの一覧ではなく検索に一致するすべてを移動するには、email_search_and_moveを使います。フィルターを1つ誤るだけで受信トレイ全体が移動してしまうため、独立したツールになっています。どのアクションにもmanage:foldersが必要です。メッセージの削除は独立したemail_deleteツールで行います。",
