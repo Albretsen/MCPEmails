@@ -6,57 +6,57 @@
     "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md"
   ],
   "meta": {
-    "title": "Gemini CLIにメールを接続：httpUrlでMCPを設定",
-    "description": "Gemini CLIに本物の受信トレイを追加できます。settings.jsonにhttpUrlのエントリを1つ書けば、CLIがOAuthを検出してブラウザーでの認証を開始します。受信トレイ1つは無料。"
+    "title": "Gemini CLIでメールMCPサーバーを設定：Outlook・Gmail対応",
+    "description": "MCPサーバー1つでGemini CLIにメールを接続。gemini mcp addを実行するかsettings.jsonにhttpUrlを設定してログインするだけ。Outlook、Gmail、iCloud、IMAPに対応します。"
   },
   "hero": {
     "eyebrow": "Gemini CLI + メール",
-    "titleLine1": "受信トレイをGemini CLIに接続",
-    "titleLine2": "設定エントリ1つで",
-    "lead": "Gemini CLIに本物のメールボックスを渡せます。ターミナルから、接続済みのすべての受信トレイでメールの閲覧、検索、送信、返信、転送、予約送信、整理ができます。",
+    "titleLine1": "Gemini CLIにメールMCPサーバーを追加",
+    "titleLine2": "コマンド1つで",
+    "lead": "gemini mcp addを実行して一度ログインすれば、Gemini CLIがターミナルからメールを閲覧、検索、送信、返信、転送、予約送信、整理できます。Outlook、Microsoft 365、Gmail、iCloud、Yahoo、任意のIMAPメールボックスのどれでも同じように使えます。",
     "meta0": "受信トレイ1つはずっと無料",
-    "meta1": "OAuthを自動で検出",
+    "meta1": "OAuthは自動で検出",
     "meta2": "メールはその場で取得、保存はしません",
-    "answer": "~/.gemini/settings.jsonのmcpServersに、httpUrlフィールドでhttps://mcpemails.com/api/mcpを指定したエントリを1つ追加します。初回接続時にCLIがOAuthのメタデータを検出し、ブラウザーでの認証を自動で開始します。または、gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcpを実行し、/mcp auth mcpemailsでログインします。"
+    "answer": "Gemini CLIからメールを使えるようにするには、gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcpを実行するか、~/.gemini/settings.jsonのmcpServersにhttpUrlをそのURLにしたエントリを追加します。そのあとCLI内で/mcp auth mcpemailsを実行し、ブラウザーでMCPEmailsにログインします。Outlook、Microsoft 365、Gmail、iCloud、Yahoo、任意のIMAPメールボックスに対応し、APIキーもGoogle Cloudプロジェクトも不要です。"
   },
   "method": {
-    "title": "Gemini CLIの接続方法：OAuth、APIキー不要",
-    "body": "Gemini CLIはこのサーバーに対して標準のMCP OAuthフローを実行します。<b>RFC 7591の動的クライアント登録</b>で自身を登録するため、クライアントIDを作成する必要はなく、S256による<b>認可コードとPKCE</b>で認可します。クライアントシークレットが送信されることはなく、トークンには同意画面で承認したスコープだけが含まれます。取得したアクセストークンの有効期間は1時間で、自動で更新されます。ダッシュボードの「APIキー」に<code>OAuth:</code>とクライアント名の形で表示され、そこから接続を取り消せます。"
+    "title": "Gemini CLIがMCPサーバーに接続する仕組み：OAuth、APIキー不要",
+    "body": "Gemini CLIはMCPEmailsに対してMCPのOAuthフローを実行します。最初の接続でサーバーからOAuthメタデータを検出し、<b>動的クライアント登録</b>で自身を登録して、S256による<b>認可コードとPKCE</b>で認可します。クライアントIDやクライアントシークレットを作る必要はありません。ログインページでは、Read-only、Standard、Full access、Customのいずれかを、すべての受信トレイまたは特定の受信トレイに対して選びます。接続はダッシュボードの「APIキー」に表示され、取り消しもそこで行えます。"
   },
   "setup": [
     {
       "h": "無料アカウントを作成してメールボックスを接続",
-      "p": "mcpemails.comで新規登録し（カード登録は不要）、ダッシュボードの「受信トレイ」でメールボックスを接続します。受信トレイ1つはずっと無料です。"
+      "p": "mcpemails.comで新規登録し（カード登録は不要）、ダッシュボードの「受信トレイ」でメールボックスを追加します。Outlook.comとMicrosoft 365は「Microsoftでサインイン」、Gmail、iCloud、Yahooはアプリ パスワード、それ以外はIMAPとSMTPの情報で接続します。受信トレイ1つはずっと無料です。"
     },
     {
-      "h": "settings.jsonを開く",
-      "p": "すべてのプロジェクトで使うなら<code>~/.gemini/settings.json</code>を、1つのプロジェクトだけなら<code>.gemini/settings.json</code>を編集します。"
+      "h": "コマンド1つでサーバーを追加",
+      "p": "ターミナルで<code>gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>を実行します。これでGemini CLIの設定にサーバーが書き込まれます。"
     },
     {
-      "h": "サーバーを追加",
-      "p": "下のエントリを<code>mcpServers</code>の中に追加します。ここでStreamable HTTPサーバーを指定するフィールドは<code>httpUrl</code>です。または<code>gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>の1行で追加することもできます。"
+      "h": "またはsettings.jsonを自分で編集",
+      "p": "下のエントリを、すべてのプロジェクトで使うなら<code>~/.gemini/settings.json</code>の<code>mcpServers</code>に、1つのプロジェクトだけなら、そのプロジェクト内の<code>.gemini/settings.json</code>に追加します。Streamable HTTPサーバー用のフィールドは<code>httpUrl</code>です。"
     },
     {
-      "h": "接続",
-      "p": "初回接続時に、CLIがサーバーのメタデータからOAuthを自動で検出し、ブラウザーでの認証を開始します。CLIに持たせたいスコープを承認してください。ログインはCLI内で<code>/mcp auth mcpemails</code>を実行すれば、いつでもできます。"
+      "h": "ログイン",
+      "p": "Gemini CLIを起動します。最初の接続でサーバーからOAuthを検出し、ブラウザーが開きます。MCPEmailsにログインしてアクセスレベルを選びます。あとからログインし直すときは、CLI内で<code>/mcp auth mcpemails</code>を実行します。"
     }
   ],
   "gotchas": [
     {
-      "h": "httpUrlはurlとは別のフィールドで、違いはトランスポート",
-      "p": "Gemini CLIの設定では、<code>httpUrl</code>はStreamable HTTPサーバーを意味し、このサーバーはそれにあたります。同じオブジェクト内の他のキーは別のトランスポートを選びます。<code>url</code>を使うCursor向けガイドからコピーしたスニペットでは、ここで動くStreamable HTTP接続にはなりません。"
+      "h": "urlでもserverUrlでもなくhttpUrl",
+      "p": "Gemini CLIの設定では、<code>httpUrl</code>がMCPEmailsの使うStreamable HTTPを指定します。Cursorのガイドからコピーしたスニペットは<code>url</code>を使い、Antigravityは独自の設定ファイルで<code>serverUrl</code>を使います。どちらもここでは正しく接続できません。"
     },
     {
-      "h": "設定不要にしているのはディスカバリーで、それは401から始まる",
-      "p": "CLIに認証先を教える必要はありません。認証なしの呼び出しには401が返り、その<code>WWW-Authenticate</code>ヘッダーが保護リソースのメタデータを指します。そのメタデータが認可サーバーを示し、認可サーバーのメタデータが登録、認可、トークンの各エンドポイントを示します。この連鎖のおかげで、クライアントIDの作成は不要で、URL以外に貼り付けるものもありません。"
+      "h": "無料アカウントとGoogle OneアカウントはAntigravity CLIに移行済み",
+      "p": "2026年6月18日から、Googleは無料アカウントとGoogle OneアカウントをGemini CLIからAntigravity CLIに移しました。そちらでのコマンドは<code>agy mcp add --type http mcpemails https://mcpemails.com/api/mcp</code>で、続けて<code>/mcp</code>を実行し、<b>Authenticate</b>を選びます。詳しい手順はAntigravityのガイドをご覧ください。"
     },
     {
-      "h": "共有マシンやヘッドレスマシンのCLIでは、キーを使う方法を",
-      "p": "ブラウザーでの認証にはブラウザーが必要です。ビルドエージェントや共有マシンでは、その自動処理に必要な範囲だけにスコープを絞ったBearer APIキーを、コミットする設定ファイルではなく環境変数に置くのが適切な設定です。"
+      "h": "ブラウザーが開かないときは/mcp authを実行",
+      "p": "ログイン先をCLIに教える必要はありません。認証なしの呼び出しには401が返り、その<code>WWW-Authenticate</code>ヘッダーがサーバーのOAuthメタデータを指しているので、CLIはそれをたどります。何も開かない場合は<code>/mcp auth mcpemails</code>を実行してください。"
     },
     {
-      "h": "無料版とGoogle OneのアカウントはAntigravity CLIに移行",
-      "p": "2026年6月18日以降、Googleは無料ティアとGoogle OneのアカウントをGemini CLIからAntigravity CLIに移しました。Antigravity CLIでは<code>/mcp</code>と入力してMCPマネージャーを開くか、<code>serverUrl</code>フィールドを使って<code>mcp_config.json</code>にサーバーを追加します。"
+      "h": "マシンにブラウザーがない場合はAPIキーを使う",
+      "p": "ログインにはブラウザーが必要です。ビルドエージェントや共有マシンでは、代わりにMCPEmailsのAPIキーをBearerトークンとして使い、環境変数に置いて、コミットする設定ファイルには入れないでください。"
     }
   ],
   "limits": [
@@ -66,32 +66,36 @@
   ],
   "faq": [
     {
-      "q": "Gemini CLIにメールを接続するには？",
-      "a": "~/.gemini/settings.jsonのmcpServersに、httpUrlをhttps://mcpemails.com/api/mcpとしたエントリを追加します。初回接続時にCLIがサーバーのメタデータからOAuthを検出し、ブラウザーでの認証を開始します。これで、メールの閲覧、検索、送信、返信、転送、整理、予約送信のツールが使えるようになります。"
+      "q": "Gemini CLIにMCPサーバーを追加するには？",
+      "a": "gemini mcp add --transport httpに続けて名前とサーバーのURLを指定して実行するか、~/.gemini/settings.jsonのmcpServersにhttpUrlフィールドを持つエントリを追加します。メールの場合、URLはhttps://mcpemails.com/api/mcpです。そのあと/mcp auth mcpemailsを実行してログインします。"
     },
     {
-      "q": "urlとhttpUrlのどちらを使えばよいですか？",
-      "a": "httpUrlです。Gemini CLIの設定ではこのキーがStreamable HTTPトランスポートを選び、このサーバーが使うのはそのトランスポートです。他のクライアントからurlのエントリをコピーすると、サーバーは一覧に表示されてもツールが現れない、というのがよくある原因です。"
+      "q": "Gemini CLIはOutlookやGmailの受信トレイを読めますか？",
+      "a": "はい。メールボックスをMCPEmailsに接続し、サーバーをCLIに追加すれば読めます。Gemini CLIは、その受信トレイと、接続済みのほかのすべての受信トレイで、メールの閲覧、検索、送信、返信、転送、下書き作成、予約送信、整理ができます。"
     },
     {
-      "q": "Googleが公開しているGmail MCPサーバーと同じものですか？",
-      "a": "いいえ。Googleは他のサービスと並んでGmailも扱うWorkspace MCPサーバーを公開しており、GoogleだけのワークフローでGmailのみを使うなら、そちらのほうが手早く済みます。MCPEmailsは、メールボックスがすべてGoogleとは限らず、同じURLをClaude、Cursor、ChatGPTでも使う必要がある場合のためのものです。"
+      "q": "settings.jsonではurlとhttpUrlのどちらを使いますか？",
+      "a": "httpUrlです。Gemini CLIの設定では、このキーがStreamable HTTPトランスポートを指定し、このサーバーはそれを使います。ほかのクライアントからコピーしたurlエントリは、サーバーが一覧に表示されてもツールが出ない典型的な原因です。"
+    },
+    {
+      "q": "Google公式のGmail MCPサーバーと同じものですか？",
+      "a": "いいえ。Google公式のGmail MCPサーバーのガイドはGoogleのメールだけが対象で、Google CloudプロジェクトとOAuthクライアントが必要です。MCPEmailsはCloudプロジェクト不要のURL1つで、Outlook、Microsoft 365、iCloud、Yahoo、任意のIMAPメールボックスにも対応します。"
+    },
+    {
+      "q": "Antigravity CLIでも使えますか？",
+      "a": "はい、ただしコマンドが異なります。agy mcp add --type http mcpemails https://mcpemails.com/api/mcpを実行し、/mcpと入力してAuthenticateを選びます。Antigravityはmcp_config.jsonのserverUrlを読み、httpUrlには対応していないので、Gemini CLIの設定のエントリをそのままコピーしないでください。"
     },
     {
       "q": "この方法でGemini CLIが使えるメールボックスは？",
-      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で接続します（職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）。Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandexはアプリ パスワードで接続でき、標準ポートでIMAPとSMTPに対応するその他のメールボックスも使えます。クライアントはこれらすべてを同じ接続で扱います。エージェントは最初にinbox_listを呼び出して、接続済みのすべてのメールボックスとそのIDを取得するので、UUIDをどこかに貼り付ける必要はありません。"
+      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で接続します（職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）。Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandexはアプリ パスワードで、そのほかのメールボックスはIMAPとSMTPで接続できます。"
     },
     {
-      "q": "Gemini CLIが私の知らないうちにメールを送信することはありますか？",
-      "a": "許可した場合に限ります。送信にはsend:emailスコープが必要なので、このスコープを持たないキーやトークンでは一切送信できません。さらに、受信トレイのオーナーはダッシュボードで人による承認を必須にでき、その場合は送信、返信、転送、下書きの送信、予約送信のすべてが、人が許可するまで保留されます。"
-    },
-    {
-      "q": "メールはサーバーに保存されますか？",
-      "a": "いいえ。メッセージはすべて、それを求めたリクエストのためにプロバイダーからその場で取得され、そのままクライアントに渡されます。保存するのは、以降の呼び出しで認証するための暗号化したOAuthトークンまたはアプリ パスワードだけです。ダッシュボードで受信トレイを削除するか、プロバイダー側でアクセスを取り消せば、接続はすぐに切れます。"
+      "q": "メールはそちらのサーバーに保存されますか？",
+      "a": "いいえ。メールはリクエストのたびにプロバイダーからその場で取得され、保存されることはありません。保存するのは、次の呼び出しでCLIがメールボックスにアクセスできるようにするための、暗号化したトークンまたはアプリ パスワードだけです。"
     }
   ],
   "ctaBand": {
-    "title": "Gemini CLIに本物の受信トレイを",
-    "sub": "設定エントリ1つ、ログイン1回。受信トレイ1つはずっと無料、カード登録は不要です。"
+    "title": "受信トレイをターミナルへ",
+    "sub": "コマンド1つ、ログイン1回で、接続したすべてのメールボックスが使えます。受信トレイ1つはずっと無料、カード登録は不要です。"
   }
 }

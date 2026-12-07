@@ -6,57 +6,57 @@
     "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md"
   ],
   "meta": {
-    "title": "将邮箱连接到 Gemini CLI：使用 httpUrl 设置 MCP",
-    "description": "为 Gemini CLI 接入真实收件箱。在 settings.json 中用 httpUrl 添加一个条目，CLI 会自动发现 OAuth 并打开浏览器授权流程。1 个收件箱免费。"
+    "title": "Gemini CLI 邮件 MCP 服务器：Outlook、Gmail 设置",
+    "description": "用一个 MCP 服务器让 Gemini CLI 读取你的收件箱。运行 gemini mcp add 或在 settings.json 中设置 httpUrl，然后登录即可。支持 Outlook、Gmail、iCloud 和 IMAP。"
   },
   "hero": {
     "eyebrow": "Gemini CLI + 邮件",
-    "titleLine1": "把你的收件箱连接到 Gemini CLI",
-    "titleLine2": "只需一个设置条目",
-    "lead": "给 Gemini CLI 一个真实邮箱。在终端中读取、搜索、发送、回复、转发、定时发送和整理邮件，覆盖你已连接的所有收件箱。",
+    "titleLine1": "为 Gemini CLI 添加邮件 MCP 服务器",
+    "titleLine2": "只需一条命令",
+    "lead": "运行 gemini mcp add，登录一次，Gemini CLI 就能在终端里读取、搜索、发送、回复、转发、定时发送和整理邮件。无论是 Outlook、Microsoft 365、Gmail、iCloud、Yahoo 还是任意 IMAP 邮箱，用法都一样。",
     "meta0": "1 个收件箱永久免费",
-    "meta1": "自动发现 OAuth",
+    "meta1": "OAuth 自动发现",
     "meta2": "邮件实时获取，从不存储",
-    "answer": "在 ~/.gemini/settings.json 的 mcpServers 下添加一个条目，使用 httpUrl 字段，值为 https://mcpemails.com/api/mcp 。首次连接时，CLI 会发现 OAuth 元数据并自行打开浏览器授权流程。也可以运行 gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp ，然后运行 /mcp auth mcpemails 登录。"
+    "answer": "要让 Gemini CLI 访问你的邮件，请运行 gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp，或在 ~/.gemini/settings.json 中添加一条 mcpServers 配置，并把 httpUrl 设为该 URL。然后在 CLI 中运行 /mcp auth mcpemails，并在浏览器中登录 MCPEmails。它支持 Outlook、Microsoft 365、Gmail、iCloud、Yahoo 和任意 IMAP 邮箱，无需 API 密钥，也无需 Google Cloud 项目。"
   },
   "method": {
-    "title": "Gemini CLI 如何连接：OAuth，无需 API 密钥",
-    "body": "Gemini CLI 会对本服务器执行标准的 MCP OAuth 流程。它通过 <b>RFC 7591 动态客户端注册</b> 自行注册，所以不需要创建 client ID，并使用 S256 以 <b>授权码加 PKCE</b> 完成授权。整个过程从不传输客户端密钥，令牌也只携带你在我们的授权同意页面上批准的权限范围。它拿到的访问令牌有效期为一小时，并会自动刷新；令牌会以 <code>OAuth:</code> 加客户端名称的形式列在 Dashboard、API Keys 中，你也在那里撤销该连接。"
+    "title": "Gemini CLI 如何连接 MCP 服务器：OAuth，无需 API 密钥",
+    "body": "Gemini CLI 会对 MCPEmails 运行 MCP OAuth 流程。首次连接时，它从服务器发现 OAuth 元数据，通过 <b>Dynamic Client Registration</b> 自行注册，并使用 S256 的 <b>authorization code 加 PKCE</b> 完成授权。你无需创建客户端 ID 或客户端密钥。在登录页面上，你可以选择 Read-only、Standard、Full access 或 Custom，并指定适用于所有收件箱还是特定收件箱。这个连接会列在 Dashboard、API Keys 中，你也在那里撤销它。"
   },
   "setup": [
     {
       "h": "创建免费账户并连接邮箱",
-      "p": "在 mcpemails.com 注册，无需绑卡，然后在 Dashboard、Inboxes 中连接你的邮箱。1 个收件箱永久免费。"
+      "p": "在 mcpemails.com 注册，无需绑卡，然后在 Dashboard、Inboxes 中添加邮箱：Outlook.com 和 Microsoft 365 使用 Sign in with Microsoft，Gmail、iCloud 或 Yahoo 使用应用专用密码，其他邮箱填写 IMAP 和 SMTP 信息。1 个收件箱永久免费。"
     },
     {
-      "h": "打开你的 settings.json",
-      "p": "编辑 <code>~/.gemini/settings.json</code> 以作用于所有项目，或编辑某个项目中的 <code>.gemini/settings.json</code>。"
+      "h": "用一条命令添加服务器",
+      "p": "在终端中运行 <code>gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>。它会把该服务器写入你的 Gemini CLI 设置。"
     },
     {
-      "h": "添加服务器",
-      "p": "在 <code>mcpServers</code> 下添加下面的条目。这里用于 Streamable HTTP 服务器的字段是 <code>httpUrl</code>。也可以用一行命令添加：<code>gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>。"
+      "h": "或者自己编辑 settings.json",
+      "p": "把下面的配置添加到 <code>~/.gemini/settings.json</code> 的 <code>mcpServers</code> 下（对所有项目生效），或添加到某个项目内的 <code>.gemini/settings.json</code> 中。Streamable HTTP 服务器使用的字段是 <code>httpUrl</code>。"
     },
     {
-      "h": "连接",
-      "p": "首次连接时，CLI 会从服务器元数据中自动发现 OAuth 并打开浏览器授权流程。批准你希望 CLI 拥有的权限范围。如需随时登录，可在 CLI 中运行 <code>/mcp auth mcpemails</code>。"
+      "h": "登录",
+      "p": "启动 Gemini CLI。首次连接时，它会从服务器发现 OAuth 并打开浏览器。登录 MCPEmails 并选择访问级别。其他时候要登录，请在 CLI 中运行 <code>/mcp auth mcpemails</code>。"
     }
   ],
   "gotchas": [
     {
-      "h": "httpUrl 和 url 是不同的字段，区别在于传输方式",
-      "p": "在 Gemini CLI 设置中，<code>httpUrl</code> 表示 Streamable HTTP 服务器，本服务器正是这种类型。同一对象中的其他键会选择其他传输方式。从 Cursor 指南复制来的片段使用的是 <code>url</code>，在这里无法建立可用的 Streamable HTTP 连接。"
+      "h": "用 httpUrl，不是 url 或 serverUrl",
+      "p": "在 Gemini CLI 设置中，<code>httpUrl</code> 选择的是 Streamable HTTP，这正是 MCPEmails 使用的协议。从 Cursor 指南复制的片段用的是 <code>url</code>，而 Antigravity 在它自己的配置文件中用 <code>serverUrl</code>。这两种写法在这里都无法建立可用的连接。"
     },
     {
-      "h": "零配置靠的是自动发现，而它从一个 401 开始",
-      "p": "不需要告诉 CLI 去哪里认证。未经认证的调用会收到一个 401，其 <code>WWW-Authenticate</code> 标头指向我们的受保护资源元数据，其中写明了授权服务器，而授权服务器的元数据又写明了注册、授权和令牌端点。正是这条链路，让你无需创建 client ID，除了 URL 之外也什么都不用粘贴。"
+      "h": "未付费账户和 Google One 账户现在使用 Antigravity CLI",
+      "p": "自 2026 年 6 月 18 日起，Google 已把未付费账户和 Google One 账户从 Gemini CLI 转到 Antigravity CLI。在那里，命令是 <code>agy mcp add --type http mcpemails https://mcpemails.com/api/mcp</code>，然后输入 <code>/mcp</code> 并选择 <b>Authenticate</b>。完整步骤见 Antigravity 指南。"
     },
     {
-      "h": "共享机器或无图形界面机器上的 CLI 更适合走密钥路线",
-      "p": "浏览器授权流程需要浏览器。在构建代理或共享机器上，稳妥的做法是使用一个 bearer API 密钥，其权限范围精确限定为该自动化任务应做的事，并保存在环境变量中，而不是放在会被提交的设置文件里。"
+      "h": "浏览器没有打开时，运行 /mcp auth",
+      "p": "你不需要告诉 CLI 去哪里登录。未认证的请求会收到 401，其 <code>WWW-Authenticate</code> 头指向服务器的 OAuth 元数据，CLI 会据此继续。如果什么都没有打开，请运行 <code>/mcp auth mcpemails</code>。"
     },
     {
-      "h": "免费层和 Google One 账户现在使用 Antigravity CLI",
-      "p": "自 2026 年 6 月 18 日起，Google 已将免费层账户和 Google One 账户从 Gemini CLI 迁移到 Antigravity CLI。在那里，输入 <code>/mcp</code> 打开 MCP 管理器，或使用 <code>serverUrl</code> 字段把服务器添加到 <code>mcp_config.json</code>。"
+      "h": "机器上没有浏览器？改用 API 密钥",
+      "p": "登录需要浏览器。在构建代理或共用机器上，请改用 MCPEmails API 密钥作为 bearer 令牌，把它放在环境变量里，不要写进会提交的设置文件。"
     }
   ],
   "limits": [
@@ -66,32 +66,36 @@
   ],
   "faq": [
     {
-      "q": "如何将邮箱连接到 Gemini CLI？",
-      "a": "在 ~/.gemini/settings.json 的 mcpServers 下添加一个条目，将 httpUrl 设为 https://mcpemails.com/api/mcp 。首次连接时，CLI 会从服务器元数据中发现 OAuth 并打开浏览器授权流程。之后它就拥有了读取、搜索、发送、回复、转发、整理和定时发送邮件的工具。"
+      "q": "如何为 Gemini CLI 添加 MCP 服务器？",
+      "a": "运行 gemini mcp add --transport http，后面跟名称和服务器 URL；或者在 ~/.gemini/settings.json 的 mcpServers 下添加一条配置，使用 httpUrl 字段。对于邮件，URL 是 https://mcpemails.com/api/mcp。然后运行 /mcp auth mcpemails 登录。"
     },
     {
-      "q": "应该用 url 还是 httpUrl？",
-      "a": "httpUrl。在 Gemini CLI 设置中，这个键会选择 Streamable HTTP 传输方式，也就是本服务器使用的传输方式。从其他客户端复制 url 条目，是服务器出现在列表中却不提供任何工具的常见原因。"
+      "q": "Gemini CLI 能读取我的 Outlook 或 Gmail 收件箱吗？",
+      "a": "可以，前提是邮箱已连接到 MCPEmails，并且服务器已添加到 CLI。之后 Gemini CLI 就能读取、搜索、发送、回复、转发、起草、定时发送和整理该收件箱以及你连接的其他所有收件箱中的邮件。"
     },
     {
-      "q": "这和 Google 发布的 Gmail MCP 服务器是一回事吗？",
-      "a": "不是。Google 发布了一个 Workspace MCP 服务器，在其他服务之外也涵盖 Gmail；如果你只用 Gmail、并且完全在 Google 生态中工作，那是更直接的路径。MCPEmails 面向的是邮箱并非全部来自 Google、并且同一个 URL 还要在 Claude、Cursor 和 ChatGPT 中使用的情况。"
+      "q": "在 settings.json 里应该用 url 还是 httpUrl？",
+      "a": "用 httpUrl。在 Gemini CLI 设置中，这个键选择的是 Streamable HTTP 传输，也就是这台服务器使用的传输方式。从其他客户端复制来的 url 配置，通常就是服务器出现在列表中却没有任何工具的原因。"
     },
     {
-      "q": "Gemini CLI 通过这种方式能访问哪些邮箱？",
-      "a": "Outlook.com 和 Microsoft 365 通过 Microsoft 登录（工作账户可能需要 IT 管理员批准一次该应用）；Gmail、iCloud、Fastmail、Yahoo、Zoho 和 Yandex 使用应用专用密码；以及任何在标准端口上支持 IMAP 与 SMTP 的其他邮箱。客户端通过同一个连接看到所有邮箱：你的智能体会先调用 inbox_list 来发现每个已连接的邮箱及其 id，所以不需要在任何地方粘贴 UUID。"
+      "q": "这和 Google 的 Gmail MCP 服务器是一回事吗？",
+      "a": "不是。Google 自己的 Gmail MCP 服务器指南只涵盖 Google 邮箱，并且需要 Google Cloud 项目和 OAuth 客户端。MCPEmails 只需一个 URL，无需 Cloud 项目，还支持 Outlook、Microsoft 365、iCloud、Yahoo 和任意 IMAP 邮箱。"
     },
     {
-      "q": "Gemini CLI 会在我不知情的情况下发送邮件吗？",
-      "a": "只有在你允许的情况下才会。发送受 send:email 权限范围控制，没有该权限的密钥或令牌根本无法发送。此外，收件箱所有者还可以在仪表盘中要求人工审批，届时每一次发送、回复、转发、草稿发送和定时发送都会被暂扣，直到有人放行。"
+      "q": "这在 Antigravity CLI 中也能用吗？",
+      "a": "可以，但命令不同。运行 agy mcp add --type http mcpemails https://mcpemails.com/api/mcp，然后输入 /mcp 并选择 Authenticate。Antigravity 读取 mcp_config.json 中的 serverUrl，不支持 httpUrl，所以不要把 Gemini CLI 的设置配置直接复制过去。"
+    },
+    {
+      "q": "Gemini CLI 用这种方式能访问哪些邮箱？",
+      "a": "Outlook.com 和 Microsoft 365 通过 Sign in with Microsoft 连接，其中工作账户可能需要 IT 批准一次。Gmail、iCloud、Fastmail、Yahoo、Zoho 和 Yandex 使用应用专用密码。其他任意邮箱通过 IMAP 和 SMTP 连接。"
     },
     {
       "q": "我的邮件会存储在你们的服务器上吗？",
-      "a": "不会。每封邮件都是为发起请求的那次调用从你的邮箱服务商实时获取，并直接交给你的客户端。我们只保存加密后的 OAuth 令牌或应用专用密码，以便后续调用能够完成认证。在仪表盘中删除该收件箱，或在邮箱服务商处撤销访问权限，连接会立即终止。"
+      "a": "不会。每次请求都会从你的邮箱服务商实时获取邮件，从不存储。我们只保存加密后的令牌或应用专用密码，以便 CLI 在下一次调用时能访问邮箱。"
     }
   ],
   "ctaBand": {
-    "title": "给 Gemini CLI 一个真正的收件箱",
-    "sub": "一个设置条目，一次登录。1 个收件箱永久免费，无需绑卡。"
+    "title": "把你的收件箱放进终端",
+    "sub": "一条命令，一次登录，所有已连接的邮箱。1 个收件箱永久免费，无需绑卡。"
   }
 }

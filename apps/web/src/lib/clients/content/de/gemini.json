@@ -3,95 +3,104 @@
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "https://support.google.com/gemini/answer/17209137?hl=en&co=GENIE.Platform%3DDesktop",
     "https://support.google.com/gemini/answer/17094507?hl=en&co=GENIE.Platform%3DDesktop",
-    "https://blog.google/innovation-and-ai/products/gemini-app/gemini-spark-updates-june-2026/"
+    "https://blog.google/innovation-and-ai/products/gemini-app/gemini-spark-updates-june-2026/",
+    "Live check of gemini.google.com from a personal account outside the US, 2026-12-07"
   ],
   "meta": {
-    "title": "E-Mail mit der Gemini-App verbinden: Custom-MCP-App",
-    "description": "Fügen Sie der Gemini-App ein echtes Postfach als Custom App hinzu: MCP-Server-URL unter Connected Apps einfügen und anmelden. Kein API-Schlüssel nötig."
+    "title": "Outlook oder E-Mail mit Gemini verbinden: Custom-MCP-Setup",
+    "description": "Ein MCP-Konnektor in der Gemini-App gibt Gemini Ihr Outlook-, Microsoft-365-, iCloud-, Yahoo-, Gmail- oder IMAP-Postfach. Eine URL, kein Cloud-Projekt."
   },
   "hero": {
-    "eyebrow": "Gemini + E-Mail",
-    "titleLine1": "Verbinden Sie Ihr Postfach mit der Gemini-App",
-    "titleLine2": "als eigene verbundene App",
-    "lead": "Fügen Sie auf gemini.google.com unter Connected Apps eine einzige URL hinzu, und Gemini kann Ihre echten E-Mails lesen, suchen, senden, beantworten, weiterleiten, planen und organisieren, im Web und in der mobilen App.",
+    "eyebrow": "Gemini-App + E-Mail",
+    "titleLine1": "Verbinden Sie Ihre E-Mails mit der Gemini-App",
+    "titleLine2": "über einen benutzerdefinierten MCP-Konnektor",
+    "lead": "Ja, Sie können einen benutzerdefinierten MCP-Server mit Gemini verbinden. Fügen Sie auf gemini.google.com unter Connectors eine URL hinzu, und Gemini kann E-Mails in Outlook, Microsoft 365, iCloud, Yahoo, Gmail oder jedem IMAP-Postfach lesen, durchsuchen, senden, beantworten, weiterleiten, planen und organisieren.",
     "meta0": "1 Postfach kostenlos, dauerhaft",
     "meta1": "OAuth, kein API-Schlüssel nötig",
     "meta2": "E-Mails werden live abgerufen, nie gespeichert",
-    "answer": "Öffnen Sie auf gemini.google.com Settings, Connected Apps, und fügen Sie unter Custom apps eine Custom App mit der MCP-Server-URL https://mcpemails.com/api/mcp hinzu. Klicken Sie auf Next und folgen Sie der Anmeldung auf dem Bildschirm, um mit MCPEmails zu autorisieren. Google bietet Custom Apps derzeit nur Nutzern ab 18 Jahren in den USA an, die mit einem privaten Google-Konto angemeldet sind, Keep Activity aktiviert haben und Gemini auf Englisch nutzen."
+    "answer": "Um E-Mails mit der Gemini-App zu verbinden, öffnen Sie gemini.google.com, klicken auf Customize, öffnen den Tab Connectors und klicken auf + Custom. Tragen Sie https://mcpemails.com/api/mcp als MCP Server URL ein, klicken Sie auf Next, bestätigen Sie den Hinweis von Google, melden Sie sich dann bei MCPEmails an und legen Sie fest, was Gemini darf. Es funktioniert mit Outlook, Microsoft 365, iCloud, Yahoo, Gmail und jedem IMAP-Postfach, ohne API-Schlüssel und ohne Google-Cloud-Projekt."
   },
   "method": {
-    "title": "So verbindet sich die Gemini-App: OAuth, kein API-Schlüssel",
-    "body": "Das Einrichtungsformular von Google erwartet einen MCP-Server, der <b>Dynamic Client Registration</b> unterstützt, und dieser tut das: Die Gemini-App registriert sich selbst per <b>dynamischer Client-Registrierung nach RFC 7591</b>, Sie müssen also keine Client-ID anlegen und unter Advanced features nichts eintragen. Anschließend autorisiert sie sich per <b>Autorisierungscode mit PKCE</b> (S256). Ein Client-Secret wird nie übertragen, und das Token enthält nur die Scopes, die Sie auf unserem Zustimmungsbildschirm freigeben. Das Zugriffstoken gilt eine Stunde und erneuert sich selbst. Sie finden es unter Dashboard, API-Schlüssel als <code>OAuth:</code> mit dem Namen des Clients dahinter, und dort widerrufen Sie die Verbindung auch."
+    "title": "So verbindet sich Gemini mit einem benutzerdefinierten MCP-Server: OAuth, kein API-Schlüssel",
+    "body": "Die Gemini-App meldet sich per OAuth bei MCPEmails an. Sie registriert sich selbst per <b>dynamischer Client-Registrierung</b> und autorisiert sich per <b>Autorisierungscode mit PKCE</b> (S256). Sie müssen also keine Client-ID, kein Client-Secret und keinen API-Schlüssel anlegen und unter Additional settings nichts eintragen. Die Zugriffsstufe wählen Sie auf der MCPEmails-Anmeldeseite: Read-only, Standard, Full access oder Custom, für alle Postfächer oder nur für bestimmte. Die Verbindung erscheint danach unter Dashboard, API-Schlüssel als <code>OAuth: Google</code>."
   },
   "setup": [
     {
-      "h": "Kostenloses Konto erstellen und Postfach verbinden",
-      "p": "Registrieren Sie sich auf mcpemails.com, ohne Kreditkarte, und verbinden Sie Ihr Postfach unter Dashboard, Postfächer. Ein Postfach ist dauerhaft kostenlos."
+      "h": "Kostenloses MCPEmails-Konto erstellen und Postfach verbinden",
+      "p": "Registrieren Sie sich auf mcpemails.com, ohne Kreditkarte. Verbinden Sie unter Dashboard, Postfächer Outlook.com oder Microsoft 365 über „Mit Microsoft anmelden“, oder Gmail, iCloud, Yahoo und andere Anbieter mit einem App-Passwort. Ein Postfach ist dauerhaft kostenlos."
     },
     {
-      "h": "Connected Apps im Web öffnen",
-      "p": "Rufen Sie am Computer gemini.google.com auf. Klicken Sie unten auf <b>Settings</b> und dann auf <b>Connected Apps</b>. Custom Apps lassen sich nur in der Web-App hinzufügen."
+      "h": "Connectors auf gemini.google.com öffnen",
+      "p": "Öffnen Sie am Computer gemini.google.com, klicken Sie in der Seitenleiste auf <b>Customize</b> und öffnen Sie den Tab <b>Connectors</b>. Ältere Oberfläche: <b>Settings</b>, dann <b>Connected Apps</b>. Ein benutzerdefinierter Konnektor lässt sich nur in der Web-App hinzufügen."
     },
     {
-      "h": "Custom App hinzufügen",
-      "p": "Nutzen Sie unter <b>Custom apps</b> das Feld <b>Add a custom app link to get started</b>, oder klicken Sie auf <b>Add a custom app</b>, wenn Sie schon eine haben. Geben Sie <code>https://mcpemails.com/api/mcp</code> als MCP-Server-URL ein und lassen Sie Advanced features zugeklappt."
+      "h": "MCP-Server-URL hinzufügen",
+      "p": "Klicken Sie auf <b>+ Custom</b> (ältere Oberfläche: <b>Add a custom app</b> unter Custom apps). Tragen Sie im Feld <b>MCP Server URL</b> die Adresse <code>https://mcpemails.com/api/mcp</code> ein. Lassen Sie Additional settings geschlossen."
     },
     {
-      "h": "Auf Next klicken und autorisieren",
-      "p": "Klicken Sie auf <b>Next</b> und folgen Sie den Anweisungen auf dem Bildschirm. Sie werden zu MCPEmails weitergeleitet, melden sich an und geben die Scopes frei, die Gemini erhalten soll."
+      "h": "Hinweis von Google bestätigen und anmelden",
+      "p": "Klicken Sie auf <b>Next</b>. Setzen Sie den Haken bei <b>I understand and accept the security and privacy risks of connecting this custom app</b> und klicken Sie auf <b>Connect</b>. Melden Sie sich auf der MCPEmails-Seite an und wählen Sie Read-only, Standard, Full access oder Custom, für alle Postfächer oder bestimmte. Gemini zeigt dann die Werkzeugliste an. Klicken Sie erneut auf <b>Connect</b>, um zu speichern."
     },
     {
-      "h": "Mit @ aufrufen",
-      "p": "Tippen Sie im Chat <b>@</b> und wählen Sie die MCPEmails-App, damit Gemini sie für diesen Prompt auf jeden Fall verwendet. Nach dem Verbinden steht sie auch in der mobilen Gemini-App zur Verfügung."
+      "h": "Im Chat mit @ verwenden",
+      "p": "Tippen Sie in einem Chat <b>@</b>, wählen Sie die MCPEmails-App und sagen Sie, was Sie brauchen, etwa die ungelesenen E-Mails dieser Woche. Gemini fragt nach, bevor es ein Werkzeug ausführt. Einmal hinzugefügt, funktioniert der Konnektor auch in der mobilen Gemini-App."
     }
   ],
   "gotchas": [
     {
-      "h": "Custom Apps gibt es vorerst nur in den USA, für private Konten und auf Englisch",
-      "p": "Google nennt als Voraussetzungen: mindestens 18 Jahre alt und in den USA, angemeldet mit einem privaten Google-Konto und Keep Activity aktiviert. Geschäfts- und Schulkonten von Google können noch keine Custom App hinzufügen, und die Funktion gibt es nur auf Englisch. Wenn Custom apps unter Connected Apps nicht erscheint, prüfen Sie zuerst diese Punkte. Die Hilfeseite von Google nennt für Custom Apps keinen kostenpflichtigen Tarif."
+      "h": "Google führt benutzerdefinierte Konnektoren für private Konten in den USA auf",
+      "p": "Auf der Hilfeseite von Google stehen diese Voraussetzungen: mindestens 18 Jahre alt, in den USA, ein privates Google-Konto (kein Arbeits- oder Schulkonto), Verlauf aktiviert, nur Englisch. Die Option ist aber auch bei einem privaten Konto außerhalb der USA aufgetaucht. Schauen Sie daher unter Customize, Connectors nach, bevor Sie es ausschließen."
     },
     {
-      "h": "Füllen Sie Advanced features nicht aus",
-      "p": "Das Formular bietet hinter <b>Show more</b> neben Advanced features einen Platz für Zugangsdaten. Er ist für Server ohne Dynamic Client Registration gedacht. Dieser Server unterstützt sie, lassen Sie den Bereich also leer, dann registriert sich Gemini selbst. Auf der Seite von MCPEmails müssen Sie weder Client-ID noch Secret anlegen."
+      "h": "„Session token is expired“ bedeutet, dass die Anmeldung zu lange gedauert hat",
+      "p": "Schließen Sie die Anmeldung in einem Zug ab. Die Verknüpfungssitzung von Google läuft nach etwa 15 bis 20 Minuten ab, und eine abgelaufene zeigt <b>Session token is expired</b>. Beginnen Sie dann erneut bei <b>+ Custom</b>."
     },
     {
-      "h": "Gemini fragt vor Schreibaktionen nach, und Sie können die Scopes zusätzlich eingrenzen",
-      "p": "Laut Google fragt Gemini derzeit vor jeder Schreibaktion nach einer manuellen Bestätigung. Darüber hinaus können Sie Gemini auf dem Zustimmungsbildschirm ausschließlich <code>read:email</code> und <code>search:email</code> gewähren, was zum Sichten und Wiederfinden reicht, oder Sie schalten im Dashboard die menschliche Freigabe ein, damit jedes Senden auf eine Person wartet."
+      "h": "Additional settings geschlossen lassen",
+      "p": "Das Formular hat einen Bereich Additional settings, in der älteren Oberfläche Advanced features genannt. MCPEmails braucht dort nichts. Gemini registriert sich selbst, Sie müssen also keine Client-ID und kein Secret einfügen."
+    },
+    {
+      "h": "Gemini fragt nach, bevor es ein Werkzeug ausführt",
+      "p": "Gemini bittet Sie, Werkzeugaufrufe zu bestätigen, und hat in unserem Test sogar bei einer reinen Lesesuche nachgefragt. Um einzuschränken, was Gemini überhaupt darf, wählen Sie auf der MCPEmails-Anmeldeseite Read-only und bestimmte Postfächer statt aller."
     }
   ],
   "limits": [
-    "Anfragen sind auf 100 pro Minute, 1.000 pro Stunde und 10.000 pro Tag je Schlüssel begrenzt.",
+    "Anfragen werden je Schlüssel in Minuten-, Stunden- und Tagesfenstern begrenzt, die nach Ihrem Tarif bemessen sind. Ein 429 trägt Retry-After.",
     "Der Server arbeitet rein nach Anfrage und Antwort. Es gibt keine Webhooks und keine vom Server ausgelösten Ereignisse, neue E-Mails wecken Ihren Agenten also nie von selbst. Um auf eingehende E-Mails zu reagieren, fragen Sie in festen Abständen ab.",
     "E-Mails werden bei jedem Aufruf live von Ihrem Anbieter abgerufen und nie gespeichert. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort. Ein widerrufenes Token oder ein geändertes Postfachpasswort beendet den Zugriff deshalb sofort."
   ],
   "faq": [
     {
-      "q": "Wie verbinde ich meine E-Mails mit der Gemini-App?",
-      "a": "Öffnen Sie auf gemini.google.com Settings, Connected Apps, und fügen Sie unter Custom apps eine Custom App mit der URL https://mcpemails.com/api/mcp hinzu. Klicken Sie auf Next, melden Sie sich bei MCPEmails an und geben Sie die Scopes frei. Danach hat Gemini Tools zum Lesen, Suchen, Senden, Beantworten, Weiterleiten, Organisieren und Planen von E-Mails, im Web und in der mobilen App."
+      "q": "Kann ich Outlook mit Gemini verbinden?",
+      "a": "Ja. Verbinden Sie Ihr Outlook.com- oder Microsoft-365-Postfach über „Mit Microsoft anmelden“ mit MCPEmails und fügen Sie dann https://mcpemails.com/api/mcp in der Gemini-App als benutzerdefinierten Konnektor hinzu. Gemini kann Ihre Outlook-E-Mails dann lesen, durchsuchen, senden, beantworten, weiterleiten, planen und organisieren. Bei einem Arbeitskonto muss die IT-Administration die App eventuell einmalig freigeben."
     },
     {
-      "q": "Brauche ich für Gemini einen API-Schlüssel?",
-      "a": "Nein. Die Gemini-App registriert sich per Dynamic Client Registration selbst und meldet Sie per OAuth an, es wird also nichts Geheimes in das Formular eingetippt. Für andere Clients, die das nicht können, gibt es einen Bearer-Schlüssel."
+      "q": "Wie füge ich Gemini einen benutzerdefinierten MCP-Server hinzu?",
+      "a": "Klicken Sie auf gemini.google.com auf Customize, öffnen Sie den Tab Connectors und klicken Sie auf + Custom. Tragen Sie die MCP Server URL ein, klicken Sie auf Next, setzen Sie den Haken beim Hinweis von Google, klicken Sie auf Connect und schließen Sie dann die Anmeldung ab, die der Server verlangt. In der älteren Oberfläche liegt dasselbe Formular unter Settings, Connected Apps, Custom apps, Add a custom app."
     },
     {
-      "q": "Warum sehe ich unter Connected Apps keine Custom apps?",
-      "a": "Google bietet Custom Apps derzeit nur Nutzern ab 18 Jahren in den USA an, die mit einem privaten Google-Konto angemeldet sind, Keep Activity aktiviert haben und Gemini auf Englisch nutzen. Geschäfts- und Schulkonten werden noch nicht unterstützt. Custom Apps fügen Sie in der Web-App auf gemini.google.com hinzu, nicht in der mobilen App."
+      "q": "Unterstützt die Gemini-App MCP?",
+      "a": "Ja. Die Gemini-Web-App kann einen MCP-Server per URL als benutzerdefinierten Konnektor hinzufügen, und ein dort hinzugefügter Konnektor funktioniert auch in der mobilen Gemini-App. Google führt die Funktion für private Google-Konten auf, ab 18 Jahren, in den USA, mit aktiviertem Verlauf und auf Englisch; sie ist auch außerhalb der USA aufgetaucht. Für das Terminal und die IDE gibt es die Anleitungen zu Gemini CLI und Antigravity."
     },
     {
-      "q": "Welche Postfächer erreicht Gemini auf diesem Weg?",
-      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss; Gmail, iCloud, Fastmail, Yahoo, Zoho und Yandex mit einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. Der Client sieht alle über dieselbe Verbindung: Ihr Agent ruft zuerst inbox_list auf und findet so jedes verbundene Postfach samt ID. Sie müssen also nirgends UUIDs einfügen."
+      "q": "Warum sehe ich + Custom in Gemini nicht?",
+      "a": "Ein benutzerdefinierter Konnektor lässt sich nur in der Web-App auf gemini.google.com hinzufügen, nicht in der mobilen App. Google führt die Funktion für private Google-Konten auf, nicht für Arbeits- oder Schulkonten, und mit aktiviertem Verlauf. Schauen Sie unter Customize, Connectors nach, in der älteren Oberfläche unter Settings, Connected Apps."
     },
     {
-      "q": "Kann Gemini E-Mails senden, ohne dass ich es mitbekomme?",
-      "a": "Nur wenn Sie es zulassen. Senden erfordert den Scope send:email, ein Token ohne diesen Scope kann also überhaupt nicht senden, und laut Google bittet Gemini Sie, Schreibaktionen zu bestätigen. Zusätzlich kann der Inhaber eines Postfachs im Dashboard eine menschliche Freigabe verlangen. Dann wartet jedes Senden, Antworten, Weiterleiten, Senden eines Entwurfs und geplante Senden, bis eine Person es freigibt."
+      "q": "Welche E-Mail-Konten kann Gemini auf diese Weise nutzen?",
+      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“; Gmail, iCloud, Fastmail, Yahoo, Zoho und Yandex mit einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP anbietet. Jedes Postfach, das Sie mit MCPEmails verbinden, steht Gemini über denselben Konnektor zur Verfügung, begrenzt auf die Postfächer, die Sie bei der Anmeldung gewählt haben."
     },
     {
-      "q": "Werden meine E-Mails auf Ihren Servern gespeichert?",
-      "a": "Nein. Jede Nachricht wird für die Anfrage, die sie anfordert, live von Ihrem Anbieter abgerufen und direkt an Ihren Client übergeben. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort, damit spätere Aufrufe sich authentifizieren können. Wenn Sie den OAuth-Eintrag unter Dashboard, API-Schlüssel widerrufen oder das Postfach löschen, endet die Verbindung sofort. In Gemini trennt außerdem More details, Remove app den Server von Ihrem Google-Konto."
+      "q": "Brauche ich einen API-Schlüssel oder ein Google-Cloud-Projekt?",
+      "a": "Nein. Die Gemini-App registriert sich per dynamischer Client-Registrierung selbst und meldet sich mit OAuth und PKCE an. Es gibt also keine Client-ID, kein Client-Secret und keinen API-Schlüssel, und Sie müssen kein Google-Cloud-Projekt einrichten. Sie fügen eine URL ein und melden sich an."
+    },
+    {
+      "q": "Werden meine E-Mails gespeichert, und wie entferne ich den Konnektor?",
+      "a": "E-Mails werden live von Ihrem Anbieter abgerufen und nie gespeichert. Gespeichert wird nur das verschlüsselte Token oder App-Passwort. Um den Konnektor zu entfernen, öffnen Sie in Gemini Settings oder Connectors, klicken Sie auf More details und dann auf Remove app, wodurch auch die Verknüpfung getrennt wird."
     }
   ],
   "ctaBand": {
-    "title": "Holen Sie Ihr Postfach in die Gemini-App",
-    "sub": "Eine URL, eine Anmeldung. Ein Postfach dauerhaft kostenlos, keine Kreditkarte nötig."
+    "title": "Geben Sie Gemini Ihr echtes Postfach",
+    "sub": "Eine URL und eine Anmeldung, für Outlook, iCloud, Yahoo, Gmail oder IMAP. Ein Postfach dauerhaft kostenlos, ohne Kreditkarte."
   }
 }
