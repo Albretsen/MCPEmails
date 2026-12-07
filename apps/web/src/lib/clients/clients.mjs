@@ -391,7 +391,7 @@ export const ALL_CLIENTS = [
     category: 'assistant',
     logo: null,
     color: '#111111',
-    auth: 'apikey',
+    auth: 'oauth',
     configFile: null,
     config: null,
     guide: 'https://manus.im/docs/integrations/custom-mcp',
@@ -456,8 +456,9 @@ export const ALL_CLIENTS = [
  *
  * Held since 2026-12-07, written from each vendor's docs and waiting on a
  * live test: hermes, manus, copilot-studio (Copilot Studio's DCR may want a
- * client secret we do not issue) and playmcp (needs our PlayMCP registration
- * approved first).
+ * client secret we do not issue; the test tenant also has no Dataverse) and
+ * playmcp (blocked: PlayMCP sign-up needs Korean mobile identity verification,
+ * so we cannot register or test; keep held unless a Korean partner registers it).
  */
 export const HELD_CLIENTS = new Set(['hermes', 'manus', 'copilot-studio', 'playmcp']);
 

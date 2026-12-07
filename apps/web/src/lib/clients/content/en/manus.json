@@ -1,5 +1,6 @@
 {
   "_sources": [
+    "Manus web app, Connectors, Create, Add MCP by URL (seen 2026-12-07: Server name, Server URL, Advanced settings with optional OAuth client ID/secret, Save / Save and Publish, then Connect)",
     "https://manus.im/docs/integrations/custom-mcp.md",
     "https://manus.im/features/connectors",
     "https://manus.im/docs/integrations/connectors",
@@ -8,7 +9,7 @@
   ],
   "meta": {
     "title": "Connect Email to Manus: Any Inbox as a Custom MCP Server",
-    "description": "Give Manus any mailbox, not only Gmail or Outlook. Add MCPEmails as a custom MCP server with a scoped API key and let tasks read, search, draft and send mail."
+    "description": "Give Manus any mailbox, not only Gmail or Outlook. Add MCPEmails by URL, sign in with OAuth, and let tasks read, search, draft and send mail."
   },
   "hero": {
     "eyebrow": "Manus + email",
@@ -16,13 +17,13 @@
     "titleLine2": "as a custom MCP server",
     "lead": "Manus has built-in connectors for Gmail and Outlook. MCPEmails adds every other mailbox, including IMAP and custom domains, so a Manus task can read, search, draft, send and file mail across all of them through one server.",
     "meta0": "1 inbox free, forever",
-    "meta1": "Scoped API key, revocable in one click",
+    "meta1": "OAuth, no API key needed",
     "meta2": "Email fetched live, never stored",
-    "answer": "In Manus, open Settings, Integrations, Custom MCP Servers and click Add Server. Name it MCPEmails, set the server URL to https://mcpemails.com/api/mcp, and authenticate with a Bearer token: a scoped API key from your MCPEmails dashboard."
+    "answer": "In Manus, open Connectors, click Create and choose Add MCP by URL. Name it MCPEmails, set the server URL to https://mcpemails.com/api/mcp and save. Then click Connect on the MCPEmails card and approve access on the MCPEmails sign-in page."
   },
   "method": {
-    "title": "How Manus connects: a Bearer token holding a scoped key",
-    "body": "Manus authenticates custom MCP servers with credentials you paste in, such as an API key or Bearer token. Create a key in your MCPEmails dashboard and tick only the scopes your tasks need. Manus sends it on the <code>Authorization</code> header of every request. A Manus task often runs with nobody watching, so those scopes, and the approval hold on sends, are the boundary that matters."
+    "title": "How Manus connects: OAuth, no API key",
+    "body": "Manus reads our OAuth metadata from the server URL and registers itself with <b>RFC 7591 dynamic client registration</b>, so you leave the OAuth client ID and secret under Advanced settings empty. When you click Connect, the MCPEmails consent screen opens and you approve the scopes and inboxes Manus may use. The connection is listed in Dashboard, API Keys, where you revoke it."
   },
   "setup": [
     {
@@ -30,16 +31,16 @@
       "p": "Sign up at mcpemails.com, no card needed, and connect your mailbox under Dashboard, Inboxes. One inbox is free, forever."
     },
     {
-      "h": "Create a scoped API key",
-      "p": "In Dashboard, API Keys, click Create key. Name it after the client and tick only the scopes it needs, for example <code>read:email</code> and <code>search:email</code> for a read-only assistant, plus <code>send:email</code> if it should send. The key looks like <code>mcpe_</code> followed by 64 hex characters and is shown once, so copy it before you close the dialog."
+      "h": "Add MCPEmails by URL",
+      "p": "In Manus, open <b>Connectors</b> (from the tools icon in the task box, then <b>Add connectors</b>), click <b>Create</b> and choose <b>Add MCP by URL</b>. Enter <b>Server name</b> MCPEmails and <b>Server URL</b> <code>https://mcpemails.com/api/mcp</code>, leave the OAuth fields empty and click <b>Save</b>."
     },
     {
-      "h": "Add the server in Manus",
-      "p": "Open <b>Settings</b>, <b>Integrations</b>, <b>Custom MCP Servers</b> and click <b>Add Server</b>. Name it MCPEmails and paste <code>https://mcpemails.com/api/mcp</code> as the server URL."
+      "h": "Connect and sign in",
+      "p": "On the MCPEmails card, click <b>Connect</b>. Approve access on the MCPEmails consent screen, choosing read-only or a wider level and which inboxes Manus may reach."
     },
     {
-      "h": "Paste the key as a Bearer token",
-      "p": "For authentication choose a Bearer token and paste the key, starting with <code>mcpe_</code>. Manus checks the connection and loads the tool list. Then start a task and ask it to list your inboxes."
+      "h": "Use it in a task",
+      "p": "Start a task, turn on MCPEmails from the tools icon if it is not already on, and ask Manus to list your inboxes."
     }
   ],
   "gotchas": [
@@ -48,8 +49,8 @@
       "p": "An autonomous task can send many messages before you look. Turn on human approval for the inbox in the dashboard, so every send waits for you, or create the key without <code>send:email</code>."
     },
     {
-      "h": "A key sees only the mailboxes you pick",
-      "p": "When you create the key you can limit it to some inboxes. A task given that key cannot reach the others."
+      "h": "Pick inboxes on the consent screen",
+      "p": "The consent screen lets you give Manus all inboxes or only the ones you select. A task cannot reach the others."
     }
   ],
   "limits": [
@@ -60,7 +61,7 @@
   "faq": [
     {
       "q": "How do I connect email to Manus?",
-      "a": "Create a scoped API key in your MCPEmails dashboard, then in Manus open Settings, Integrations, Custom MCP Servers, click Add Server, paste https://mcpemails.com/api/mcp and the key as a Bearer token."
+      "a": "Open Connectors, click Create, choose Add MCP by URL, enter https://mcpemails.com/api/mcp and save. Then click Connect on the card and approve access on the MCPEmails consent screen."
     },
     {
       "q": "Manus already has Gmail and Outlook. Why add this?",
