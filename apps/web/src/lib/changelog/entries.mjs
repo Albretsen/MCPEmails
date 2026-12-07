@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-07',
+    kind: 'fixed',
+    title: 'Reading an email with all its attachments works in ChatGPT and Claude',
+    body:
+      "When ChatGPT or Claude reads an email together with all its attachments, each file now arrives as a real file, and files too large for the chat come with a download link. Before, the files came as long text, and a file of about 2 MB could end the ChatGPT chat.",
+  },
+  {
     date: '2026-12-01',
     kind: 'added',
     title: 'See who can reach each mailbox, and hand over a workspace',
