@@ -78,12 +78,13 @@ import {
 import { DownloadTargetError, issueDownloadTarget, supabaseDownloadStore } from "./files-downloads.ts";
 import {
   attachmentDisposition,
-  DOWNLOAD_LINK_PATH,
+  downloadLinkArgs,
+  downloadLinkIdFromPath,
+  type DownloadLinkRow,
   DOWNLOAD_LINK_TTL_S,
   downloadLinkUrl,
   fileHashPrefix,
-  signDownloadLink,
-  verifyDownloadLink,
+  newDownloadLinkId,
 } from "./download-links.ts";
 import {
   batchBodyAllowance,
@@ -17133,23 +17134,31 @@ async function deliveredDownloadResult(
       });
     }
   } else if (tooLargeInline && ref) {
-    // A signed link that fetches the file live again when opened
-    // (download-links.ts): nothing is stored.
+    // A short link that fetches the file live again when opened
+    // (download-links.ts): the row names the file; no bytes are stored.
     try {
-      const expiresS = Math.floor(Date.now() / 1000) + DOWNLOAD_LINK_TTL_S;
-      const token = await signDownloadLink({
-        k: apiKey.id,
-        w: apiKey.workspace_id,
-        i: ref.inboxId,
-        m: ref.messageId,
-        a: ref.attachmentIndex,
-        ...(ref.contentId ? { c: ref.contentId } : {}),
-        h: await fileHashPrefix(fileBytes),
-        e: expiresS,
-      }, supabaseServiceKey);
+      const expiresAt = new Date(Date.now() + DOWNLOAD_LINK_TTL_S * 1000).toISOString();
+      const id = newDownloadLinkId();
+      const row: DownloadLinkRow = {
+        id,
+        workspace_id: apiKey.workspace_id,
+        api_key_id: apiKey.id,
+        inbox_id: ref.inboxId,
+        message_id: ref.messageId,
+        attachment_index: ref.contentId ? null : ref.attachmentIndex,
+        content_id: ref.contentId ?? null,
+        sha_prefix: await fileHashPrefix(fileBytes),
+        expires_at: expiresAt,
+      };
+      const { error: insertError } = await supabase.from("download_links").insert(row);
+      if (insertError) throw new Error(insertError.message);
+      // Best effort: rows a day past their hour go with the next link made.
+      void supabase.from("download_links").delete()
+        .lt("expires_at", new Date(Date.now() - 24 * 3600 * 1000).toISOString())
+        .then(() => {}, () => {});
       link = {
-        url: downloadLinkUrl(`${supabaseUrl}/functions/v1/mcp-server`, token),
-        expiresAt: new Date(expiresS * 1000).toISOString(),
+        url: downloadLinkUrl(`${supabaseUrl}/functions/v1/mcp-server`, id),
+        expiresAt,
         size: fileBytes.length,
         limit: inlineLimit,
       };
@@ -17172,50 +17181,46 @@ async function deliveredDownloadResult(
 }
 
 /**
- * GET /mcp-server/download-link?t=<token>: the file behind a download link,
+ * GET /mcp-server/download-link/<id>: the file behind a download link,
  * fetched live (download-links.ts). The key must still exist and still reach
  * the inbox; the file must still be the one the link was made for.
  */
-async function handleDownloadLink(req: Request, reqUrl: URL): Promise<Response> {
+async function handleDownloadLink(req: Request, id: string | null): Promise<Response> {
   const plain = (status: number, text: string) =>
     new Response(text + "\n", {
       status,
       headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
     });
-  const verified = await verifyDownloadLink(reqUrl.searchParams.get("t"), supabaseServiceKey);
-  if (!verified.ok) {
-    console.info("[mcp-server] download_link_refused", { reason: verified.reason });
-    return verified.reason === "expired"
-      ? plain(410, "This download link has expired. Ask your assistant to download the attachment again for a new link.")
-      : plain(404, "This download link is not valid.");
+  if (!id) return plain(404, "This download link is not valid.");
+  const { data: linkData, error: linkError } = await supabase
+    .from("download_links")
+    .select("id, workspace_id, api_key_id, inbox_id, message_id, attachment_index, content_id, sha_prefix, expires_at")
+    .eq("id", id)
+    .maybeSingle();
+  if (linkError) return plain(503, "The download could not be started. Try again in a moment.");
+  const link = linkData as DownloadLinkRow | null;
+  if (!link) return plain(404, "This download link is not valid.");
+  if (Date.parse(link.expires_at) <= Date.now()) {
+    return plain(410, "This download link has expired. Ask your assistant to download the attachment again for a new link.");
   }
-  const c = verified.claims;
   const { data: row, error } = await supabase
     .from("api_keys")
     .select("id, workspace_id, created_by, name, key_prefix, key_hash, scopes, inbox_ids, expires_at, last_used_at, deleted_at, created_at")
-    .eq("id", c.k)
+    .eq("id", link.api_key_id)
     .is("deleted_at", null)
     .maybeSingle();
   if (error) return plain(503, "The download could not be started. Try again in a moment.");
-  if (!row || (row as { workspace_id: string }).workspace_id !== c.w) {
+  if (!row || (row as { workspace_id: string }).workspace_id !== link.workspace_id) {
     return plain(410, "This download link no longer works: the connection it was made with has been removed.");
   }
   const apiKey = await narrowKeyToVisibleInboxes(row as unknown as ApiKeyRow);
-  const dispatchName = c.a === null && c.c === undefined ? "email_original" : "email_attachment";
+  const { dispatchName, args } = downloadLinkArgs(link);
   const tool = LEGACY_BY_NAME.get(dispatchName);
   if (!tool || !isToolAuthorized(tool, apiKey.scopes ?? [])) {
     return plain(403, "This download link no longer works: the connection may not read email any more.");
   }
   const startedAt = Date.now();
-  const outcome = await dispatchExecutor(
-    dispatchName,
-    c.c !== undefined
-      ? { inbox_id: c.i, message_id: c.m, content_id: c.c }
-      : c.a === null
-      ? { inbox_id: c.i, message_id: c.m }
-      : { inbox_id: c.i, message_id: c.m, attachment_index: c.a },
-    apiKey,
-  );
+  const outcome = await dispatchExecutor(dispatchName, args, apiKey);
   const result = outcome?.result as
     | { content?: { text?: string }[]; structuredContent?: Record<string, unknown>; isError?: boolean }
     | undefined;
@@ -17226,7 +17231,7 @@ async function handleDownloadLink(req: Request, reqUrl: URL): Promise<Response> 
     return plain(502, text ? `The file could not be fetched from the mailbox: ${text}` : "The file could not be fetched from the mailbox.");
   }
   const bytes = base64ToBytes(sc.data);
-  if ((await fileHashPrefix(bytes)) !== c.h) {
+  if ((await fileHashPrefix(bytes)) !== link.sha_prefix) {
     return plain(409, "The file in the mailbox has changed since this link was made. Ask your assistant to download it again.");
   }
   const filename = typeof sc.filename === "string" ? sc.filename : "attachment";
@@ -43383,12 +43388,14 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
   }
 
   // ── Download link for a file too large to hand over inside a chat ─────────
-  // A signed, one-hour GET (download-links.ts); the file is fetched live.
-  if (reqUrl.pathname.endsWith(`/${DOWNLOAD_LINK_PATH}`)) {
+  // A one-hour GET by a short random id (download-links.ts); the file is
+  // fetched live.
+  const downloadLinkId = downloadLinkIdFromPath(reqUrl.pathname);
+  if (downloadLinkId !== undefined) {
     if (req.method !== "GET" && req.method !== "HEAD") {
       return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
     }
-    return await handleDownloadLink(req, reqUrl);
+    return await handleDownloadLink(req, downloadLinkId);
   }
 
   // ── HTTP method guard ─────────────────────────────────────────────────────

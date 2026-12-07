@@ -7,44 +7,40 @@
 // Above it the result carries a link the person (or an agent with a shell)
 // can open instead of the bytes.
 //
-// The link stores nothing. It is a signed token naming the file (key, inbox,
-// message, attachment index or the original .eml, and the first half of the
-// file's SHA-256); GET /mcp-server/download-link?t=<token> checks the
-// signature and the hour, re-checks the key, fetches the file live from the
-// mailbox through the same executor the tool used, and streams it. So "email
-// is fetched live and never stored" stays true for these downloads, and a
-// revoked key or a lost mailbox permission stops the link at once.
+// The link stores no file. It is a short random id for a `download_links` row
+// that names the file (key, inbox, message, attachment index / Content-ID or
+// the original .eml, and the first half of the file's SHA-256).
+// GET /mcp-server/download-link/<id> loads the row, checks the hour, re-checks
+// the key, fetches the file live from the mailbox through the same executor the
+// tool used, and streams it. So "email is fetched live and never stored" stays
+// true, and a revoked key or a lost mailbox permission stops the link at once.
 //
-// The signing key is derived from SUPABASE_SERVICE_ROLE_KEY, which every
-// deployment (and self-host) already has: no new secret to configure.
+// WHY A SHORT ID AND NOT A SIGNED TOKEN. The model has to copy the link into
+// its answer. On staging (2026-12-07) ChatGPT reprinted a 340-character signed
+// token with one digit changed, and the link was dead. A 22-character id keeps
+// the copy short; it is 128 random bits, so it cannot be guessed.
 // ---------------------------------------------------------------------------
 
 /** How long a link works: about an hour. */
 export const DOWNLOAD_LINK_TTL_S = 60 * 60;
 
-/** The path segment the route answers on (`/functions/v1/mcp-server/download-link`). */
+/** The path segment the route answers on (`/functions/v1/mcp-server/download-link/<id>`). */
 export const DOWNLOAD_LINK_PATH = "download-link";
 
-export interface DownloadLinkClaims {
-  /** api_keys.id the file was downloaded with. */
-  k: string;
-  /** workspace_id of that key. */
-  w: string;
-  /** inbox id. */
-  i: string;
-  /** provider message id. */
-  m: string;
-  /** attachment index, or null for the original .eml (email_original). */
-  a: number | null;
-  /** Content-ID of an inline part, when the file was picked by content_id instead of index. */
-  c?: string;
+/** One row of public.download_links (migration 20261207120000_download_links). */
+export interface DownloadLinkRow {
+  id: string;
+  workspace_id: string;
+  api_key_id: string;
+  inbox_id: string;
+  message_id: string;
+  /** Null for the original .eml (email_original) or a file picked by Content-ID. */
+  attachment_index: number | null;
+  content_id: string | null;
   /** First 32 hex characters of the file's SHA-256: the link serves this file or nothing. */
-  h: string;
-  /** Expiry, Unix seconds. */
-  e: number;
+  sha_prefix: string;
+  expires_at: string;
 }
-
-const encoder = new TextEncoder();
 
 function b64url(bytes: Uint8Array): string {
   let binary = "";
@@ -52,22 +48,26 @@ function b64url(bytes: Uint8Array): string {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-function fromB64url(s: string): Uint8Array {
-  const padded = s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (s.length % 4)) % 4);
-  const binary = atob(padded);
-  const out = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
-  return out;
+/** 128 random bits, base64url: 22 characters. */
+export function newDownloadLinkId(): string {
+  return b64url(crypto.getRandomValues(new Uint8Array(16)));
 }
 
-async function hmacKey(secret: string): Promise<CryptoKey> {
-  return await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(`mcpemails-download-link-v1:${secret}`),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign", "verify"],
-  );
+const ID_RE = /^[A-Za-z0-9_-]{22}$/;
+
+/**
+ * The id in `/.../download-link/<id>`; null when the path is the route with a
+ * malformed or missing id; undefined when the path is not the route at all.
+ */
+export function downloadLinkIdFromPath(pathname: string): string | null | undefined {
+  const marker = `/${DOWNLOAD_LINK_PATH}`;
+  const at = pathname.lastIndexOf(marker);
+  if (at < 0) return undefined;
+  const rest = pathname.slice(at + marker.length);
+  if (rest === "" || rest === "/") return null;
+  if (!rest.startsWith("/")) return undefined;
+  const id = rest.slice(1).replace(/\/+$/, "");
+  return ID_RE.test(id) ? id : null;
 }
 
 /** First 32 hex characters of SHA-256(bytes). */
@@ -76,66 +76,32 @@ export async function fileHashPrefix(bytes: Uint8Array): Promise<string> {
   return [...digest.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** `v1.<claims>.<signature>`, URL-safe. */
-export async function signDownloadLink(claims: DownloadLinkClaims, secret: string): Promise<string> {
-  if (secret.length < 16) throw new Error("download link secret missing");
-  const body = b64url(encoder.encode(JSON.stringify(claims)));
-  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", await hmacKey(secret), encoder.encode(`v1.${body}`)));
-  return `v1.${body}.${b64url(sig)}`;
+/** The absolute link for an id. `functionsBase` is `<SUPABASE_URL>/functions/v1/mcp-server`. */
+export function downloadLinkUrl(functionsBase: string, id: string): string {
+  return `${functionsBase.replace(/\/+$/, "")}/${DOWNLOAD_LINK_PATH}/${id}`;
 }
 
-export type VerifiedLink =
-  | { ok: true; claims: DownloadLinkClaims }
-  | { ok: false; reason: "malformed" | "bad_signature" | "expired" };
-
-export async function verifyDownloadLink(
-  token: string | null,
-  secret: string,
-  nowS: number = Math.floor(Date.now() / 1000),
-): Promise<VerifiedLink> {
-  if (!token || secret.length < 16) return { ok: false, reason: "malformed" };
-  const parts = token.split(".");
-  if (parts.length !== 3 || parts[0] !== "v1") return { ok: false, reason: "malformed" };
-  let sig: Uint8Array;
-  try {
-    sig = fromB64url(parts[2]);
-  } catch {
-    return { ok: false, reason: "malformed" };
+/** The executor and arguments that fetch the file a row names. */
+export function downloadLinkArgs(row: DownloadLinkRow): { dispatchName: string; args: Record<string, unknown> } {
+  if (row.content_id) {
+    return {
+      dispatchName: "email_attachment",
+      args: { inbox_id: row.inbox_id, message_id: row.message_id, content_id: row.content_id },
+    };
   }
-  const valid = await crypto.subtle.verify(
-    "HMAC",
-    await hmacKey(secret),
-    sig as Uint8Array<ArrayBuffer>,
-    encoder.encode(`v1.${parts[1]}`),
-  );
-  if (!valid) return { ok: false, reason: "bad_signature" };
-  let claims: DownloadLinkClaims;
-  try {
-    claims = JSON.parse(new TextDecoder().decode(fromB64url(parts[1])));
-  } catch {
-    return { ok: false, reason: "malformed" };
+  if (row.attachment_index === null) {
+    return { dispatchName: "email_original", args: { inbox_id: row.inbox_id, message_id: row.message_id } };
   }
-  if (
-    typeof claims?.k !== "string" || typeof claims.w !== "string" || typeof claims.i !== "string" ||
-    typeof claims.m !== "string" || !(claims.a === null || Number.isInteger(claims.a)) ||
-    typeof claims.h !== "string" || typeof claims.e !== "number" ||
-    !(claims.c === undefined || typeof claims.c === "string")
-  ) {
-    return { ok: false, reason: "malformed" };
-  }
-  if (claims.e <= nowS) return { ok: false, reason: "expired" };
-  return { ok: true, claims };
-}
-
-/** The absolute link for a token. `functionsBase` is `<SUPABASE_URL>/functions/v1/mcp-server`. */
-export function downloadLinkUrl(functionsBase: string, token: string): string {
-  return `${functionsBase.replace(/\/+$/, "")}/${DOWNLOAD_LINK_PATH}?t=${token}`;
+  return {
+    dispatchName: "email_attachment",
+    args: { inbox_id: row.inbox_id, message_id: row.message_id, attachment_index: row.attachment_index },
+  };
 }
 
 /** `attachment; filename="ascii"; filename*=UTF-8''encoded`, safe for any name. */
 export function attachmentDisposition(filename: string): string {
   // deno-lint-ignore no-control-regex
   const clean = filename.replace(/[\u0000-\u001f\u007f"\\/]/g, "_").slice(0, 200) || "attachment";
-  const ascii = clean.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7e]/g, "_");
+  const ascii = clean.normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^\x20-\x7e]/g, "_");
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(clean)}`;
 }
