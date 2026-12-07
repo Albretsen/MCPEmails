@@ -280,6 +280,20 @@ jobs:
       - name: Type check, test and build the client
         run: cd apps/client && npm run typecheck && npm test && npm run build
 
+  # The npm stdio bridge (packages/mcpemails). Not a workspace and it has no
+  # dependencies, so there is nothing to install.
+  bridge:
+    name: npm Bridge Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: cd packages/mcpemails && npm test
+
   # The edge function is a separate runtime with a separate test suite, and
   # until now nothing ran it. That mattered more than it looked: the MCP server
   # is where mail credentials are decrypted and where every mailbox operation
@@ -481,7 +495,7 @@ jobs:
   ci-passed:
     name: CI passed
     if: always()
-    needs: [audit, typecheck, lint, test, card, client, deno, build, db]
+    needs: [audit, typecheck, lint, test, card, client, bridge, deno, build, db]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
