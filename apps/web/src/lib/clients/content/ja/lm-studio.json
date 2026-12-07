@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "apps/web/src/lib/clients/clients.mjs (header rules)",
+    "apps/web/src/lib/api-keys/generate.ts + apps/web/src/lib/api-keys/scopes.ts",
+    "supabase/functions/mcp-server/web-ingress.ts",
+    "https://lmstudio.ai/docs/app/mcp (read 2026-12-07: remote MCP servers from 0.3.17 (b10); Program tab, Install, Edit mcp.json; Cursor's mcp.json notation; url plus headers with Authorization Bearer; OAuth not mentioned)"
+  ],
+  "meta": {
+    "title": "メールをLM Studioに接続：リモートMCPサーバー",
+    "description": "LM Studioに本物の受信トレイをリモートMCPサーバーとしてmcp.jsonに追加。スコープ付きAPIキーで、ローカルモデルがメールの閲覧、検索、送信、予約送信を行えます。受信トレイ1つは無料。"
+  },
+  "hero": {
+    "eyebrow": "LM Studio + メール",
+    "titleLine1": "受信トレイをLM Studioに接続",
+    "titleLine2": "リモートMCPサーバーとして",
+    "lead": "LM Studioのmcp.jsonにMCPEmailsを追加すると、お使いのマシンで動くモデルが、許可した範囲に限定したキーで、メールの閲覧、検索、送信、返信、転送、予約送信、整理を行えるようになります。",
+    "meta0": "受信トレイ1つはずっと無料",
+    "meta1": "スコープ付きAPIキー、ワンクリックで無効化",
+    "meta2": "メールはその場で取得、保存はしません",
+    "answer": "LM Studio 0.3.17以降で、右サイドバーのProgramタブを開き、Installをクリックしてから、Edit mcp.jsonをクリックします。MCPEmailsという名前のサーバーを\"url\": \"https://mcpemails.com/api/mcp\"で追加し、AuthorizationをBearerとダッシュボードのAPIキーにしたheadersオブジェクトを加えます。"
+  },
+  "method": {
+    "title": "LM Studioの接続方法：スコープ付きAPIキー",
+    "body": "LM Studioのドキュメントでは、リモートMCPサーバーはヘッダーで認証する形が示されていて、OAuthのログインは説明されていません。そのため、Bearerトークンで認証します。ダッシュボードでAPIキーを作成し、モデルに必要なスコープだけを選んで、<code>Authorization: Bearer</code>ヘッダーとしてmcp.jsonに入れます。キーによる接続とOAuthによる接続は同じエンドポイントにつながり、使えるツールも同じです。違うのはトークンの取得方法だけです。"
+  },
+  "setup": [
+    {
+      "h": "無料アカウントを作成してメールボックスを接続",
+      "p": "mcpemails.comで新規登録し（カード登録は不要）、ダッシュボードの「受信トレイ」でメールボックスを接続します。受信トレイ1つはずっと無料です。"
+    },
+    {
+      "h": "スコープ付きAPIキーを作成",
+      "p": "ダッシュボードの「APIキー」でCreate key（キーを作成）をクリックします。名前を付け、このエージェントに必要なスコープだけを選びます：<code>read:email</code>、<code>search:email</code>、<code>send:email</code>、<code>manage:folders</code>、<code>delete:email</code>、<code>manage:drafts</code>、<code>manage:contacts</code>、<code>schedule:email</code>、<code>manage:automations</code>。キーは<code>mcpe_</code>に続く16進数64文字の形式で、表示されるのは一度だけです。ダイアログを閉じる前にコピーしてください。"
+    },
+    {
+      "h": "mcp.jsonを開く",
+      "p": "LM Studio 0.3.17以降で、右サイドバーの<b>Program</b>タブに切り替え、<b>Install</b>、続いて<b>Edit mcp.json</b>をクリックします。ファイルはLM Studio自身のエディターで開きます。"
+    },
+    {
+      "h": "ヘッダー付きでサーバーを追加",
+      "p": "下のエントリを<code>mcpServers</code>の中に追加し、<code>mcpe_YOUR_API_KEY</code>を自分のキーに置き換えます。LM StudioはCursorの<code>mcp.json</code>の書き方に従います。アドレスは<code>url</code>、キーは<code>headers</code>です。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Bearerという語も値の一部",
+      "p": "ヘッダーの値は<code>Bearer</code>、半角スペース1つ、キーの順です。キーだけを貼り付けるのが、ここで401になる最もよくある原因です。"
+    },
+    {
+      "h": "ツールの扱いが得意なモデルを選ぶ",
+      "p": "ローカルモデルは、すべてのツールの説明とすべての結果を自分のコンテキストウィンドウに読み込みます。LM Studioは、ClaudeやChatGPT向けに作られたサーバーは多くのトークンを使うことがあり、小さなモデルではコンテキストがあふれる可能性があると警告しています。短い一覧を頼み、ツール呼び出しが安定していてコンテキストの大きいモデルを使ってください。"
+    },
+    {
+      "h": "キーがそのまま権限モデルなので、モデルに合わせてスコープを絞る",
+      "p": "キーを使う場合は同意画面がないため、作成時に選んだスコープがそのまま境界のすべてです。<code>read:email</code>と<code>search:email</code>のキーなら、モデルは振り分けと要約ができ、送信や削除はできません。範囲を広げたいときは、最初のキーを緩めるのではなく、2つ目のキーを発行してください。"
+    }
+  ],
+  "limits": [
+    "リクエストにはキーごとに、プランに応じた1分、1時間、1日単位のレート制限があります。429レスポンスにはRetry-Afterが付きます。",
+    "サーバーはリクエストとレスポンスだけで動作します。Webhookもサーバー発のイベントもないため、新着メールがエージェントを自動で起動することはありません。届いたメールに反応するには、定期的にポーリングしてください。",
+    "メールは呼び出しのたびにプロバイダーからその場で取得され、保存されることはありません。保存するのは暗号化したOAuthトークンまたはアプリ パスワードだけなので、トークンを取り消すかメールボックスのパスワードを変更すれば、アクセスはすぐに終わります。"
+  ],
+  "faq": [
+    {
+      "q": "LM Studioにメールを接続するには？",
+      "a": "Program、Install、Edit mcp.jsonの順に開き、\"url\": \"https://mcpemails.com/api/mcp\"と、Bearerとダッシュボードで作成したAPIキーを入れたAuthorizationヘッダーを指定してサーバーを追加します。これでモデルに、メールの閲覧、検索、送信、返信、転送、整理、予約送信を行うツールが加わります。"
+    },
+    {
+      "q": "メールはクラウドのAIに送られますか？",
+      "a": "LM Studio自体からは送られません。モデルはお使いのマシンで動きます。メールはリクエストのたびにMCPEmails経由でプロバイダーからその場で取得されてモデルに渡され、MCPEmailsがそれを保存することはありません。"
+    },
+    {
+      "q": "LM Studioのどのバージョンが必要ですか？",
+      "a": "0.3.17（b10）以降です。LM StudioがリモートMCPサーバーの対応バージョンとして示しているリリースです。"
+    },
+    {
+      "q": "この方法でLM Studioが使えるメールボックスは？",
+      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で接続します（職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）。Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandexはアプリ パスワードで接続でき、標準ポートでIMAPとSMTPに対応するその他のメールボックスも使えます。クライアントはこれらすべてを同じ接続で扱います。エージェントは最初にinbox_listを呼び出して、接続済みのすべてのメールボックスとそのIDを取得するので、UUIDをどこかに貼り付ける必要はありません。"
+    },
+    {
+      "q": "LM Studioが私の知らないうちにメールを送信することはありますか？",
+      "a": "許可した場合に限ります。送信にはsend:emailスコープが必要なので、このスコープを持たないキーやトークンでは一切送信できません。さらに、受信トレイのオーナーはダッシュボードで人による承認を必須にでき、その場合は送信、返信、転送、下書きの送信、予約送信のすべてが、人が許可するまで保留されます。"
+    },
+    {
+      "q": "メールはサーバーに保存されますか？",
+      "a": "いいえ。メッセージはすべて、それを求めたリクエストのためにプロバイダーからその場で取得され、そのままクライアントに渡されます。保存するのは、以降の呼び出しで認証するための暗号化したOAuthトークンまたはアプリ パスワードだけです。ダッシュボードで受信トレイを削除するか、プロバイダー側でアクセスを取り消せば、接続はすぐに切れます。"
+    }
+  ],
+  "ctaBand": {
+    "title": "LM Studioに本物の受信トレイを",
+    "sub": "リモートサーバーは1つ、スコープ付きキーも1つ。受信トレイ1つはずっと無料、カード登録は不要です。"
+  }
+}

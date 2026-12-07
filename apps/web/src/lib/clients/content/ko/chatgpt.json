@@ -4,17 +4,19 @@
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "https://help.openai.com/en/articles/12584461",
     "https://help.openai.com/en/articles/20001256 (Plugins in ChatGPT: the plugin directory, Install plugin, Connect, @)",
-    "apps/web/app/authorize/page.js + apps/web/components/auth/AuthorizeApp.jsx + apps/web/messages/*/auth.json (authorize.*: the consent screen labels)"
+    "apps/web/app/authorize/page.js + apps/web/components/auth/AuthorizeApp.jsx + apps/web/messages/*/auth.json (authorize.*: the consent screen labels)",
+    "https://help.openai.com/en/articles/6825453 (ChatGPT release notes, read 2026-12-07: on 2026-07-09 \"We're also replacing the App Directory with the Plugin Directory\")",
+    "https://help.openai.com/en/articles/12515353 (Building with the Apps SDK, read 2026-12-07: the Apps SDK \"is built on the Model Context Protocol (MCP)\") + https://help.openai.com/en/articles/11487775 (a plugin \"can include one or more apps, skills, or both\")"
   ],
   "meta": {
-    "title": "ChatGPT에 이메일 연결: Any Mailbox 플러그인 설정",
-    "description": "ChatGPT 플러그인 디렉터리에서 Any Mailbox를 설치하고 MCPEmails에 로그인해 메일함을 선택하세요. OAuth 방식, API 키 불필요. 메일함 1개 무료."
+    "title": "ChatGPT에 이메일 연결: Any Mailbox 앱과 플러그인",
+    "description": "ChatGPT 플러그인 디렉터리(이전 앱 디렉터리)에서 Any Mailbox 앱을 설치하고 로그인해 메일함을 선택하세요. 메일함 1개 무료."
   },
   "hero": {
     "eyebrow": "ChatGPT + 이메일",
     "titleLine1": "ChatGPT에 메일함 연결",
     "titleLine2": "Any Mailbox 플러그인으로",
-    "lead": "ChatGPT 플러그인 디렉터리에 있는 MCPEmails 플러그인 Any Mailbox를 설치하고 로그인하세요. ChatGPT가 실제 메일을 읽고, 검색하고, 보내고, 답장하고, 전달하고, 예약 발송하고, 정리할 수 있습니다.",
+    "lead": "ChatGPT 플러그인 디렉터리에 있는 MCPEmails 앱 Any Mailbox를 설치하고 로그인하세요. ChatGPT가 실제 메일을 읽고, 검색하고, 보내고, 답장하고, 전달하고, 예약 발송하고, 정리할 수 있습니다.",
     "meta0": "메일함 1개 계속 무료",
     "meta1": "OAuth 방식, API 키 불필요",
     "meta2": "이메일은 실시간으로 가져오며 저장하지 않습니다",
@@ -31,7 +33,7 @@
     },
     {
       "h": "플러그인 디렉터리에서 Any Mailbox 설치",
-      "p": "Any Mailbox는 MCPEmails가 ChatGPT 플러그인 디렉터리에 등록한 플러그인입니다. ChatGPT 사이드바에서 <b>Plugins</b>를 열고 Any Mailbox를 찾거나 아래 링크로 등록 페이지를 연 다음, <b>Install plugin</b>을 클릭하고 이어서 <b>Connect</b>를 클릭하세요. 디렉터리는 모든 ChatGPT 요금제에서 웹, 데스크톱, 모바일로 둘러볼 수 있습니다. 플러그인을 설치할 수 있는지는 요금제, 워크스페이스, 역할, 지역에 따라 다릅니다."
+      "p": "Any Mailbox는 MCPEmails가 ChatGPT 플러그인 디렉터리에 등록한 플러그인이며, 이 디렉터리는 2026년 7월 9일에 앱 디렉터리를 대체했습니다. ChatGPT 사이드바에서 <b>Plugins</b>를 열고 Any Mailbox를 찾거나 아래 링크로 등록 페이지를 연 다음, <b>Install plugin</b>을 클릭하고 이어서 <b>Connect</b>를 클릭하세요. 디렉터리는 모든 ChatGPT 요금제에서 웹, 데스크톱, 모바일로 둘러볼 수 있습니다. 플러그인을 설치할 수 있는지는 요금제, 워크스페이스, 역할, 지역에 따라 다릅니다."
     },
     {
       "h": "MCPEmails에 로그인",
@@ -93,6 +95,10 @@
     {
       "q": "Any Mailbox는 MCPEmails와 같은 것인가요?",
       "a": "네. Any Mailbox는 ChatGPT 플러그인 디렉터리에서 쓰는 MCPEmails의 이름이며, MCPEmails가 등록했습니다. https://mcpemails.com/api/mcp 주소의 커스텀 MCP 서버와 같은 계정, 메일함, 접근 허용 화면을 사용하므로 둘 중 하나만 있으면 됩니다."
+    },
+    {
+      "q": "Any Mailbox는 ChatGPT 앱인가요, 플러그인인가요?",
+      "a": "둘 다 맞는 표현입니다. OpenAI는 ChatGPT를 외부 서비스에 연결해 주는 것을 앱이라고 부르고, 플러그인은 앱과 스킬을 하나 이상 묶어 설치할 수 있게 한 패키지입니다. 앱은 OpenAI Apps SDK가 쓰는 표준인 MCP를 기반으로 하며, Any Mailbox는 MCPEmails MCP 서버를 이런 방식으로 패키징한 것입니다. OpenAI는 2026년 7월 9일에 App Directory를 Plugin Directory로 교체했으므로, ChatGPT 앱 디렉터리를 언급하는 가이드는 사이드바 Plugins 아래의 플러그인 디렉터리를 뜻합니다."
     },
     {
       "q": "ChatGPT에서 커스텀 MCP 서버를 추가할 수 없는 이유는 무엇인가요?",

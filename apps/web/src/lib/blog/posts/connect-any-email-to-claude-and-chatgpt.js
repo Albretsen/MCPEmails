@@ -8,8 +8,10 @@
 //     "the Google account you've connected"; "Send, reply to, and forward
 //     emails from Gmail"; "Claude asks for your approval before each of these
 //     actions"; "available for all users on Claude and Claude Desktop";
-//     attachment metadata only. The article is undated: never print a date for
-//     when Gmail send arrived.
+//     The article is undated: never print a date for when Gmail send arrived.
+//     Re-read 2026-12-07 for one change only: attachments are no longer
+//     metadata only; Claude can "Open email attachments ... up to about 12 MB
+//     each", which in chat "requires code execution and file creation to be on".
 //   - claude.com/connectors/gmail: "Made by Google", tools include
 //     send_message, reply, forward, trash_message.
 //   - support.claude.com/en/articles/12542951 (Microsoft 365 connector): "work
@@ -102,7 +104,7 @@ const post = {
 
 Start here, because if your only mailbox is Gmail, a work Microsoft 365 account or iCloud, you may not need anything else.
 
-**Claude: Gmail.** The Gmail connector in Claude's directory is made by Google. It reads and searches mail, drafts, sends, replies, forwards, manages labels and moves messages to trash, and by default Claude asks for your approval before each of those actions. Anthropic's help centre describes it as reaching "the Google account you've connected": one Google account per connection. Attachments come through as metadata only. It is available to all Claude users; on Team and Enterprise an owner enables it first.
+**Claude: Gmail.** The Gmail connector in Claude's directory is made by Google. It reads and searches mail, drafts, sends, replies, forwards, manages labels and moves messages to trash, and by default Claude asks for your approval before each of those actions. Anthropic's help centre describes it as reaching "the Google account you've connected": one Google account per connection. It can open attachments up to about 12 MB each, which in a chat needs code execution and file creation turned on. It is available to all Claude users; on Team and Enterprise an owner enables it first.
 
 **Claude: Microsoft 365 and personal Outlook.com.** Two cases. A work or school account needs a Microsoft Entra tenant, a one-time consent from a Global Administrator, and is read-only until the organisation turns on write tools. A personal Microsoft account (Outlook.com, Hotmail, Live or MSN) connects on the Free, Pro, Max and Ultra plans without an admin, with write tools included, so Claude can draft, send and organise mail and asks before it does; this option is not shown on Team and Enterprise, and write tools cannot handle attachments.
 
