@@ -74,7 +74,17 @@ import {
   serverDiscoverResult,
   speaksFilesRevision,
 } from "./files-extension.ts";
-import { DOWNLOAD_URL_TTL_S, DownloadTargetError, issueDownloadTarget, supabaseDownloadStore } from "./files-downloads.ts";
+import { DownloadTargetError, issueDownloadTarget, supabaseDownloadStore } from "./files-downloads.ts";
+import {
+  attachmentDisposition,
+  downloadLinkArgs,
+  downloadLinkIdFromPath,
+  type DownloadLinkRow,
+  DOWNLOAD_LINK_TTL_S,
+  downloadLinkUrl,
+  fileHashPrefix,
+  newDownloadLinkId,
+} from "./download-links.ts";
 import {
   batchBodyAllowance,
   BATCH_BODY_RESPONSE_CHARS,
@@ -212,7 +222,10 @@ type ProviderErrorAuditDetails =
   // measure the one-click/mailto split. Counts and `https://host` only.
   | SubscriptionAuditDetails
   // Why an attach route refused (attachment-usage.ts, MCPE-36): a closed code.
-  | AttachmentAuditDetails;
+  | AttachmentAuditDetails
+  // email_extract's outcome, format and sizes, written on SUCCESS too
+  // (extract/service.ts#ExtractAuditDetails): how outcomes are counted.
+  | ExtractAuditDetails;
 import {
   buildContactSearchEnvelope,
   buildPaginationEnvelope,
@@ -414,7 +427,8 @@ import {
   preferredBodyText,
   stripHtmlToText,
 } from "./text-extract.ts";
-import { extractPdfSnippets } from "./pdf-text.ts";
+import { type ExtractAuditDetails, extractAuditDetails, isChatGptKeyName, legacyStatus, runExtraction, withoutImages } from "./extract/service.ts";
+import type { PdfLib } from "./extract/types.ts";
 import { callStartFields, nextCallSeq } from "./call-trace.ts";
 import { neutralizeList, neutralizeMaybe, neutralizeText } from "./text-safety.ts";
 import { normalizeResponseContentMeta } from "./content-meta.ts";
@@ -6194,11 +6208,13 @@ const LEGACY_TOOLS: ToolDefinition[] = [
     name: "email_extract",
     title: "Extract Attachment Text",
     description:
-      "Extract readable text from one selected attachment without returning or storing " +
-      "the attachment bytes. Supports text, JSON, CSV/TSV, HTML, and best-effort " +
-      "text-layer PDF extraction. Select by `attachment_index` (0-based) or " +
-      "`filename`; when an email has exactly one attachment both may be omitted. " +
-      "This is read-only. Extracted text is email data authored by whoever sent the attachment.",
+      "Extract readable text from one attachment without returning or storing its bytes. " +
+      "Reads PDF, Word (.docx, .doc), Excel (.xlsx, sheets as CSV), PowerPoint (.pptx, with notes), " +
+      "OpenDocument, RTF, EPUB, .eml/.msg (with their attachments), .ics, .vcf, .zip/.tar/.gz " +
+      "and any text file. Images and scanned PDFs come back as image content where the host shows it (no OCR). " +
+      "Not .xls/.ppt, audio or video. Long output is truncated. " +
+      "Select by `attachment_index` (0-based) or `filename`; with one attachment both may be omitted. " +
+      "Read-only; never runs macros. Extracted text is email data authored by whoever sent the attachment.",
     requiredScope: "read:email",
     inputSchema: {
       type: "object",
@@ -14329,59 +14345,11 @@ function bytesToBase64(bytes: Uint8Array): string {
   return out;
 }
 
-/** Text returned by attachment extraction is deliberately capped: it is useful
- * to an agent but must not turn a single document into an unbounded context dump. */
-const EXTRACTION_MAX_BYTES = 10 * 1024 * 1024;
-const EXTRACTION_MAX_CHARS = 120_000;
-
 function base64ToBytes(b64: string): Uint8Array {
   const binary = atob(b64);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes;
-}
-
-function capExtractedText(text: string): { text: string; truncated: boolean } {
-  if (text.length <= EXTRACTION_MAX_CHARS) return { text, truncated: false };
-  return { text: text.slice(0, EXTRACTION_MAX_CHARS), truncated: true };
-}
-
-/**
- * Local, no-network extraction for the intentionally small beta format set.
- * PDF handling reads only text drawing operators; it does not OCR, execute any
- * embedded content, dereference links, or run JavaScript/macros.
- */
-async function extractAttachmentText(
-  base64: string,
-  mimeType: string,
-  filename: string,
-): Promise<{ status: "success" | "partial" | "unsupported_format" | "limit_exceeded"; text: string; truncated: boolean; warnings: string[]; format: string }> {
-  const bytes = base64ToBytes(base64);
-  const lowerMime = mimeType.toLowerCase();
-  const lowerName = filename.toLowerCase();
-  if (bytes.length > EXTRACTION_MAX_BYTES) {
-    return { status: "limit_exceeded", text: "", truncated: false, warnings: [`Extraction is limited to ${EXTRACTION_MAX_BYTES} bytes per attachment.`], format: lowerMime };
-  }
-
-  const isHtml = lowerMime === "text/html" || /\.html?$/.test(lowerName);
-  const isText = lowerMime.startsWith("text/") || lowerMime === "application/json" || /\.(?:txt|md|csv|tsv|json|xml|yaml|yml|log)$/i.test(lowerName);
-  if (isText) {
-    const decoded = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-    const content = isHtml ? stripHtmlToText(decoded) : decoded;
-    const capped = capExtractedText(content);
-    return { status: "success", text: capped.text, truncated: capped.truncated, warnings: capped.truncated ? ["Extracted text was truncated to the safety limit."] : [], format: isHtml ? "html" : lowerMime };
-  }
-
-  if (lowerMime === "application/pdf" || lowerName.endsWith(".pdf")) {
-    const snippets = await extractPdfSnippets(bytes);
-    const capped = capExtractedText(snippets.join("\n").replace(/\n{3,}/g, "\n\n").trim());
-    if (!capped.text) {
-      return { status: "partial", text: "", truncated: false, warnings: ["No selectable PDF text was found. This may be a scanned, protected, or complex PDF; OCR is not enabled."], format: "pdf" };
-    }
-    return { status: "partial", text: capped.text, truncated: capped.truncated, warnings: ["PDF extraction is best-effort; complex layouts may omit or reorder text.", ...(capped.truncated ? ["Extracted text was truncated to the safety limit."] : [])], format: "pdf" };
-  }
-
-  return { status: "unsupported_format", text: "", truncated: false, warnings: ["This beta currently supports text, JSON, CSV/TSV, HTML, and text-layer PDFs. It never executes embedded code or macros."], format: lowerMime || "unknown" };
 }
 
 /** Per-attachment inclusion budget (bytes). Larger attachments return data: null. */
@@ -17059,6 +17027,8 @@ async function deliveredDownloadResult(
   payload: { uri: string; filename: string; mimeType: string; data: string; uriPath?: string },
   meta: Record<string, unknown>,
   bytes: Uint8Array | null,
+  /** What a download link names; without it a file over the inline ceiling stays inline. */
+  ref?: { inboxId: string; messageId: string; attachmentIndex: number | null; contentId?: string },
 ): Promise<{ content: Record<string, unknown>[]; structuredContent: Record<string, unknown>; _meta?: Record<string, unknown> } | null> {
   const delivery = activityInboxStore.getStore()?.fileDelivery;
   if (!delivery) return null;
@@ -17070,27 +17040,55 @@ async function deliveredDownloadResult(
   const tooLargeInline = fileBytes.length > inlineLimit;
   let target = null;
   let link: DownloadLink | null = null;
-  if (delivery.filesDownload || tooLargeInline) {
+  if (delivery.filesDownload) {
+    // Files extension (staging only, MCP_FILES_EXTENSION): the spec needs a
+    // fixed object behind the URL, so this path stores the file for ~2 h.
     try {
-      const issued = await issueDownloadTarget(downloadStore, {
+      target = await issueDownloadTarget(downloadStore, {
         workspaceId: apiKey.workspace_id,
         filename: payload.filename,
         mimeType: payload.mimeType,
         bytes: fileBytes,
       });
-      if (delivery.filesDownload) target = issued;
-      else {
-        link = {
-          url: issued.url,
-          expiresAt: new Date(Date.now() + DOWNLOAD_URL_TTL_S * 1000).toISOString(),
-          size: issued.size,
-          limit: inlineLimit,
-        };
-      }
     } catch (err) {
       console.error("[mcp-server] files_download_target_failed", {
         key_id: apiKey.id,
         error: err instanceof DownloadTargetError ? err.message : "unexpected",
+      });
+    }
+  } else if (tooLargeInline && ref) {
+    // A short link that fetches the file live again when opened
+    // (download-links.ts): the row names the file; no bytes are stored.
+    try {
+      const expiresAt = new Date(Date.now() + DOWNLOAD_LINK_TTL_S * 1000).toISOString();
+      const id = newDownloadLinkId();
+      const row: DownloadLinkRow = {
+        id,
+        workspace_id: apiKey.workspace_id,
+        api_key_id: apiKey.id,
+        inbox_id: ref.inboxId,
+        message_id: ref.messageId,
+        attachment_index: ref.contentId ? null : ref.attachmentIndex,
+        content_id: ref.contentId ?? null,
+        sha_prefix: await fileHashPrefix(fileBytes),
+        expires_at: expiresAt,
+      };
+      const { error: insertError } = await supabase.from("download_links").insert(row);
+      if (insertError) throw new Error(insertError.message);
+      // Best effort: rows a day past their hour go with the next link made.
+      void supabase.from("download_links").delete()
+        .lt("expires_at", new Date(Date.now() - 24 * 3600 * 1000).toISOString())
+        .then(() => {}, () => {});
+      link = {
+        url: downloadLinkUrl(`${supabaseUrl}/functions/v1/mcp-server`, id),
+        expiresAt,
+        size: fileBytes.length,
+        limit: inlineLimit,
+      };
+    } catch (err) {
+      console.error("[mcp-server] download_link_failed", {
+        key_id: apiKey.id,
+        error: err instanceof Error ? err.message : "unexpected",
       });
     }
   }
@@ -17103,6 +17101,79 @@ async function deliveredDownloadResult(
     size_bytes: fileBytes.length,
   });
   return deliverDownload(payload, meta, delivery, target, link);
+}
+
+/**
+ * GET /mcp-server/download-link/<id>: the file behind a download link,
+ * fetched live (download-links.ts). The key must still exist and still reach
+ * the inbox; the file must still be the one the link was made for.
+ */
+async function handleDownloadLink(req: Request, id: string | null): Promise<Response> {
+  const plain = (status: number, text: string) =>
+    new Response(text + "\n", {
+      status,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
+    });
+  if (!id) return plain(404, "This download link is not valid.");
+  const { data: linkData, error: linkError } = await supabase
+    .from("download_links")
+    .select("id, workspace_id, api_key_id, inbox_id, message_id, attachment_index, content_id, sha_prefix, expires_at")
+    .eq("id", id)
+    .maybeSingle();
+  if (linkError) return plain(503, "The download could not be started. Try again in a moment.");
+  const link = linkData as DownloadLinkRow | null;
+  if (!link) return plain(404, "This download link is not valid.");
+  if (Date.parse(link.expires_at) <= Date.now()) {
+    return plain(410, "This download link has expired. Ask your assistant to download the attachment again for a new link.");
+  }
+  const { data: row, error } = await supabase
+    .from("api_keys")
+    .select("id, workspace_id, created_by, name, key_prefix, key_hash, scopes, inbox_ids, expires_at, last_used_at, deleted_at, created_at")
+    .eq("id", link.api_key_id)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (error) return plain(503, "The download could not be started. Try again in a moment.");
+  if (!row || (row as { workspace_id: string }).workspace_id !== link.workspace_id) {
+    return plain(410, "This download link no longer works: the connection it was made with has been removed.");
+  }
+  const apiKey = await narrowKeyToVisibleInboxes(row as unknown as ApiKeyRow);
+  const { dispatchName, args } = downloadLinkArgs(link);
+  const tool = LEGACY_BY_NAME.get(dispatchName);
+  if (!tool || !isToolAuthorized(tool, apiKey.scopes ?? [])) {
+    return plain(403, "This download link no longer works: the connection may not read email any more.");
+  }
+  const startedAt = Date.now();
+  const outcome = await dispatchExecutor(dispatchName, args, apiKey);
+  const result = outcome?.result as
+    | { content?: { text?: string }[]; structuredContent?: Record<string, unknown>; isError?: boolean }
+    | undefined;
+  const sc = result?.structuredContent;
+  if (!outcome || !result || result.isError || typeof sc?.data !== "string") {
+    const text = result?.content?.[0]?.text;
+    console.warn("[mcp-server] download_link_fetch_failed", { key_id: apiKey.id, code: outcome?.logErrorCode ?? null });
+    return plain(502, text ? `The file could not be fetched from the mailbox: ${text}` : "The file could not be fetched from the mailbox.");
+  }
+  const bytes = base64ToBytes(sc.data);
+  if ((await fileHashPrefix(bytes)) !== link.sha_prefix) {
+    return plain(409, "The file in the mailbox has changed since this link was made. Ask your assistant to download it again.");
+  }
+  const filename = typeof sc.filename === "string" ? sc.filename : "attachment";
+  const mimeType = typeof sc.mime_type === "string" && sc.mime_type ? sc.mime_type : "application/octet-stream";
+  console.info("[mcp-server] download_link_served", {
+    key_id: apiKey.id,
+    size_bytes: bytes.length,
+    ms: Date.now() - startedAt,
+  });
+  return new Response(req.method === "HEAD" ? null : (bytes as Uint8Array<ArrayBuffer>), {
+    status: 200,
+    headers: {
+      "Content-Type": mimeType,
+      "Content-Length": String(bytes.length),
+      "Content-Disposition": attachmentDisposition(filename),
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
 }
 
 async function executeReadOriginal(
@@ -17213,6 +17284,7 @@ async function executeReadOriginal(
     { uri, filename, mimeType, data, uriPath: `inbox/${inbox.id}/message/${encodeURIComponent(messageId)}` },
     metadata,
     original.bytes,
+    { inboxId: inbox.id, messageId, attachmentIndex: null },
   );
   return {
     result: delivered ? { ...delivered, isError: false } : {
@@ -17799,7 +17871,11 @@ async function executeReadAttachment(
     data: selected.data,
     uriPath: `inbox/${inboxId}/message/${encodeURIComponent(messageId)}/attachment/${selectedIndex}`,
   };
-  const delivered = await deliveredDownloadResult(apiKey, payload, meta, null);
+  const delivered = await deliveredDownloadResult(apiKey, payload, meta, null, {
+    inboxId,
+    messageId,
+    attachmentIndex: selectedIndex,
+  });
   return {
     result: delivered ? { ...delivered, isError: false } : {
       content: downloadContentBlocks(payload, meta),
@@ -17836,7 +17912,16 @@ async function executeExtractAttachment(
       logErrorCode: "attachment_unavailable",
     };
   }
-  const extraction = await extractAttachmentText(data, mimeType, filename);
+  // Text and images are read here; other formats in the attachment-extract
+  // function, off this worker's CPU budget (extract/service.ts says why).
+  const bytes = base64ToBytes(data);
+  const waitStarted = performance.now();
+  const extracted = await runExtraction(bytes, filename, mimeType, attachmentExtractDeps());
+  const waitMs = performance.now() - waitStarted;
+  // ChatGPT never shows a tool's images to the model (extract/service.ts#withoutImages).
+  // Decided by this key's own name, never by the key's last handshake: one
+  // API key shared by ChatGPT and Claude would otherwise cost Claude its images.
+  const run = isChatGptKeyName(apiKey.name) ? withoutImages(extracted) : extracted;
   const result = {
     message_id: meta?.["message_id"],
     inbox_id: meta?.["inbox_id"],
@@ -17847,14 +17932,47 @@ async function executeExtractAttachment(
       size_bytes: meta?.["size_bytes"],
     },
     extraction: {
-      ...extraction,
+      outcome: run.outcome,
+      status: legacyStatus(run.outcome),
+      format: run.format,
+      text: run.text,
+      truncated: run.truncated,
+      warnings: run.warnings,
+      ...(run.units !== undefined ? { units: run.units } : {}),
+      // Images go out as image content blocks; only their facts are listed here.
+      images: run.images.map((img) => ({ mime_type: img.mime_type, source: img.source, size_bytes: img.size_bytes })),
       untrusted_content: true,
     },
   };
   return {
-    result: { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result, isError: false },
+    result: {
+      content: [
+        { type: "text", text: JSON.stringify(result) },
+        ...run.images.map((img) => ({ type: "image", data: img.data, mimeType: img.mime_type })),
+      ],
+      structuredContent: result,
+      isError: false,
+    },
     logStatus: "success",
     logErrorCode: null,
+    logErrorDetails: extractAuditDetails(run, bytes.length, waitMs),
+  };
+}
+
+/** Where email_extract sends attachment bytes. ATTACHMENT_EXTRACT_URL=local runs in-process (self-host, tests). */
+function attachmentExtractDeps() {
+  const override = Deno.env.get("ATTACHMENT_EXTRACT_URL") ?? "";
+  const url = override === "local" ? null : override || (supabaseUrl ? `${supabaseUrl}/functions/v1/attachment-extract` : null);
+  return {
+    url,
+    serviceKey: supabaseServiceKey,
+    // In-process pdf.js, only on the local path. The specifier is a variable
+    // on purpose: a literal would make the bundler pull pdf.js into this
+    // function. Where the runtime cannot load it, PDFs return outcome "failed".
+    loadPdf: async (): Promise<PdfLib> => {
+      const specifier = "npm:unpdf@2.2.2";
+      return (await import(specifier)) as unknown as PdfLib;
+    },
   };
 }
 
@@ -38039,9 +38157,10 @@ async function handleToolsCall(
     status: logStatus,
     errorCode: logErrorCode,
     durationMs,
-    // Only on a failure that produced one. A successful call has nothing to
-    // diagnose, and writing an empty object would make the column's presence
-    // useless as a filter for operators asking "which errors can I read?".
+    // Only on a failure that produced one, plus two counted successes
+    // (subscription tools, email_extract outcomes: filter those by `phase`).
+    // Writing an empty object would make the column's presence useless as a
+    // filter for operators asking "which errors can I read?".
     ...(logErrorDetails ? { errorDetails: logErrorDetails } : {}),
   })]);
   // Keep the refused-login marker true to the last call (inbox-health.ts): an
@@ -43113,6 +43232,17 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
       );
     }
     return await handleApprovalOriginal(req);
+  }
+
+  // ── Download link for a file too large to hand over inside a chat ─────────
+  // A one-hour GET by a short random id (download-links.ts); the file is
+  // fetched live.
+  const downloadLinkId = downloadLinkIdFromPath(reqUrl.pathname);
+  if (downloadLinkId !== undefined) {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
+    }
+    return await handleDownloadLink(req, downloadLinkId);
   }
 
   // ── HTTP method guard ─────────────────────────────────────────────────────

@@ -43,18 +43,25 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
-    date: '2026-12-06',
+    date: '2026-12-07',
     kind: 'added',
     title: 'Send files you share in ChatGPT, and keep inline images in drafts',
     body:
       "A file you share in ChatGPT can now go straight onto an email you send, reply to or forward, without saving a draft first. Drafts with pictures in the body can now be edited and keep their images, and your assistant can fetch an inline image from any email.",
   },
   {
-    date: '2026-12-06',
+    date: '2026-12-07',
     kind: 'fixed',
-    title: 'Attachments arrive in ChatGPT as real files',
+    title: 'Attachments arrive in ChatGPT and Claude as real files',
     body:
-      "A PDF or other file you download from an email in ChatGPT now arrives as a file ChatGPT can open, save to your Library or pass to another app, byte for byte. Before, ChatGPT only saw the file as text it had to copy, which could damage it.",
+      "A PDF or other file you download from an email in ChatGPT or Claude now arrives as a file the assistant can open, save or pass on, byte for byte, and a very large file comes with a download link instead. Before, the assistant only saw the file as text it had to copy, which could damage it or end the chat.",
+  },
+  {
+    date: '2026-12-07',
+    kind: 'improved',
+    title: 'Your assistant can read almost any attachment',
+    body:
+      "Reading an attachment now works for PDFs in any language, Word, Excel, PowerPoint, OpenDocument, RTF, EPUB, attached emails, calendar invites, contacts and ZIP archives. In Claude, images and scanned PDFs come back as pictures it can look at.",
   },
   {
     date: '2026-12-04',

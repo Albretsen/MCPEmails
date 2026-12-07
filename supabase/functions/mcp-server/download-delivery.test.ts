@@ -22,6 +22,15 @@ import {
   sha256Base64Url,
 } from "./files-downloads.ts";
 import {
+  attachmentDisposition,
+  downloadLinkArgs,
+  downloadLinkIdFromPath,
+  type DownloadLinkRow,
+  downloadLinkUrl,
+  fileHashPrefix,
+  newDownloadLinkId,
+} from "./download-links.ts";
+import {
   declaredFilesCapability,
   metaClientName,
   requestRevision,
@@ -79,12 +88,18 @@ Deno.test("non-blob host: a PDF keeps the legacy inline base64 and no blob key",
   assertEquals(JSON.stringify(out).includes("\"blob\""), false);
 });
 
-Deno.test("images are sent once, as an image block, for every host", () => {
-  for (const d of [OPENAI, CLAUDE, { host: "other", blob: false } as FileDelivery]) {
+Deno.test("images: one copy for blob hosts; every other client keeps data as before", () => {
+  for (const d of [OPENAI, { host: "claude", blob: true } as FileDelivery]) {
     const out = deliverDownload(payload("image/png", HELLO, "a.png"), meta("image/png", HELLO), d);
     assertEquals(out.content[0]["type"], "image");
     assertEquals(everyString(out).filter((s) => s === HELLO).length, 1, `${d.host}: one copy`);
     assertEquals(out.structuredContent["delivery"], "image");
+  }
+  for (const d of [CLAUDE, { host: "other", blob: false } as FileDelivery]) {
+    const out = deliverDownload(payload("image/png", HELLO, "a.png"), meta("image/png", HELLO), d);
+    assertEquals(out.content[0]["type"], "image");
+    assertEquals(out.structuredContent["data"], HELLO, `${d.host}: legacy data kept`);
+    assertEquals(JSON.parse((out.content[1] as { text: string }).text)["data"], HELLO);
   }
 });
 
@@ -213,7 +228,7 @@ Deno.test("URI name: the filename itself, minus what breaks a path or URI", () =
 Deno.test("inline ceilings per host", () => {
   const env = (o: Record<string, string>) => ({ get: (k: string) => o[k] });
   assertEquals(inlineMaxBytesFor("openai", env({})), 1_000_000);
-  assertEquals(inlineMaxBytesFor("claude", env({})), 5_000_000);
+  assertEquals(inlineMaxBytesFor("claude", env({})), 10_500_000);
   assert(4_500_840 <= inlineMaxBytesFor("claude", env({}))!, "the 4.5 MB PDF proven in claude.ai stays inline");
   assert(1_998_839 > inlineMaxBytesFor("openai", env({}))!, "the 2 MB PDF that stopped ChatGPT gets a link");
   assertEquals(inlineMaxBytesFor("claude", env({ MCP_CLAUDE_INLINE_MAX_BYTES: "1000000" })), 1_000_000);
@@ -228,4 +243,43 @@ Deno.test("OpenAI blob URI ends in the folded name; Claude keeps the given URI",
   assertEquals(ra["name"], "Fakturå mars.pdf");
   const c = deliverDownload(p, meta("application/pdf", PDF), { host: "claude", blob: true });
   assertEquals((c.content[0]["resource"] as Record<string, unknown>)["uri"], p.uri);
+});
+
+Deno.test("download link: a short random id, and the route parses only a well-formed one", () => {
+  const ids = new Set(Array.from({ length: 200 }, () => newDownloadLinkId()));
+  assertEquals(ids.size, 200, "random");
+  for (const id of ids) assert(/^[A-Za-z0-9_-]{22}$/.test(id), id);
+  const id = [...ids][0];
+  const url = downloadLinkUrl("https://x.supabase.co/functions/v1/mcp-server/", id);
+  assertEquals(url, `https://x.supabase.co/functions/v1/mcp-server/download-link/${id}`);
+  assert(url.length < 100, "short enough for a model to copy");
+  assertEquals(downloadLinkIdFromPath(`/mcp-server/download-link/${id}`), id);
+  assertEquals(downloadLinkIdFromPath(`/functions/v1/mcp-server/download-link/${id}/`), id);
+  assertEquals(downloadLinkIdFromPath("/mcp-server/download-link"), null);
+  assertEquals(downloadLinkIdFromPath("/mcp-server/download-link/short"), null);
+  assertEquals(downloadLinkIdFromPath(`/mcp-server/download-link/${id}x`), null);
+  assertEquals(downloadLinkIdFromPath("/mcp-server"), undefined);
+  assertEquals(downloadLinkIdFromPath("/mcp-server/web"), undefined);
+  assertEquals(downloadLinkIdFromPath("/mcp-server/download-linked"), undefined);
+});
+
+Deno.test("download link: a row names the executor call that fetches the file", () => {
+  const row: DownloadLinkRow = {
+    id: "x".repeat(22), workspace_id: "w", api_key_id: "k", inbox_id: "i", message_id: "INBOX:12",
+    attachment_index: 2, content_id: null, sha_prefix: "0".repeat(32), expires_at: "2026-12-07T10:00:00Z",
+  };
+  assertEquals(downloadLinkArgs(row), { dispatchName: "email_attachment", args: { inbox_id: "i", message_id: "INBOX:12", attachment_index: 2 } });
+  assertEquals(downloadLinkArgs({ ...row, attachment_index: null }), { dispatchName: "email_original", args: { inbox_id: "i", message_id: "INBOX:12" } });
+  assertEquals(
+    downloadLinkArgs({ ...row, attachment_index: null, content_id: "img1@x" }),
+    { dispatchName: "email_attachment", args: { inbox_id: "i", message_id: "INBOX:12", content_id: "img1@x" } },
+  );
+});
+
+Deno.test("download link: hash prefix and Content-Disposition", async () => {
+  assertEquals(await fileHashPrefix(new TextEncoder().encode("hello")), "2cf24dba5fb0a30e26e83b2ac5b9e29e");
+  assertEquals(
+    attachmentDisposition("Fakturå mars \"2026\".pdf"),
+    `attachment; filename="Faktura mars _2026_.pdf"; filename*=UTF-8''Faktur%C3%A5%20mars%20_2026_.pdf`,
+  );
 });
