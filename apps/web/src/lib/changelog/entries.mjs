@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-07',
+    kind: 'fixed',
+    title: 'Connecting MCPEmails to the Gemini app shows Google as verified',
+    body:
+      "When you add MCPEmails as a custom connector in the Gemini app, the sign-in screen now names Google and marks it Verified. Before, it showed a red warning that the connection did not belong to Google.",
+  },
+  {
+    date: '2026-12-07',
     kind: 'added',
     title: 'Save attachments to Google Drive or OneDrive',
     body:
