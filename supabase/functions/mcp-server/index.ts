@@ -87,6 +87,15 @@ import {
   SSE_NO_BUFFERING,
   subscriptionsListenMessages,
 } from "./modern-protocol.ts";
+import {
+  isSkillUri,
+  serverSkillsSettings,
+  SKILLS_EXTENSION_ID,
+  skillResourceReadResult,
+  skillsEnabled,
+  skillsGetResult,
+  skillsListResult,
+} from "./skills.ts";
 import { DownloadTargetError, issueDownloadTarget, supabaseDownloadStore } from "./files-downloads.ts";
 import { type BulkMessage, deliverBulkAttachments } from "./bulk-attachment-delivery.ts";
 import {
@@ -5411,6 +5420,34 @@ async function routeMethod(
   }
 }
 
+/**
+ * The MCP Skills extension's methods (skills.ts), modern requests only:
+ * skills/list, skills/get, and resources/read on a skill:// URI. Null for
+ * anything else, and for all of them while MCP_SKILLS is off (skills/* is then
+ * -32601, as for any method this server does not declare).
+ */
+async function routeSkillsMethod(req: JsonRpcRequest, id: string | number | null): Promise<JsonRpcResponse | null> {
+  const isSkillRead = req.method === "resources/read" && isSkillUri((req.params as Record<string, unknown> | undefined)?.["uri"]);
+  if (req.method !== "skills/list" && req.method !== "skills/get" && !isSkillRead) return null;
+  if (!skillsEnabled()) {
+    return isSkillRead ? null : jsonRpcErrorBody(id, RPC_METHOD_NOT_FOUND, `Method not found: ${req.method}`);
+  }
+  const answer = req.method === "skills/list"
+    ? await skillsListResult(req.params)
+    : req.method === "skills/get"
+    ? await skillsGetResult(req.params)
+    : skillResourceReadResult((req.params as Record<string, unknown>)["uri"] as string);
+  // Counts skill use per method and file for the read-out. URIs are our own
+  // skill:// names, never customer content.
+  console.log("[mcp-server] skills", {
+    method: req.method,
+    uri: String((req.params as Record<string, unknown> | undefined)?.["uri"] ?? "").slice(0, 200),
+    ok: !("error" in answer),
+  });
+  if ("error" in answer) return jsonRpcErrorBody(id, answer.error.code, answer.error.message, answer.error.data);
+  return { jsonrpc: "2.0", id, result: answer.result } as JsonRpcResponse;
+}
+
 /** This server's identity, in every 2026-07-28 result's `_meta`. */
 const MCP_SERVER_INFO = { name: "mcpemails", version: SERVER_VERSION };
 
@@ -5447,9 +5484,10 @@ async function routeModernMethod(
             : SERVER_INSTRUCTIONS,
           resources: RESOURCES_CAPABILITY,
           filesExtension: filesExtensionActive() ? { id: FILES_EXTENSION_ID, settings: serverFilesSettings() } : null,
+          skillsExtension: skillsEnabled() ? { id: SKILLS_EXTENSION_ID, settings: serverSkillsSettings() } : null,
         }),
       }
-      : await routeMethod(req, apiKey, ctx);
+      : (await routeSkillsMethod(req, id)) ?? await routeMethod(req, apiKey, ctx);
     if ((req.method === "server/discover" || req.method === "tools/list") && !INTROSPECTION_ONLY) {
       await settleAfterResponse(
         [[
@@ -43944,7 +43982,9 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
   // UI resource on every single tool call and caches nothing. Sharing the
   // discovery bucket would throttle a perfectly normal session. See
   // RESOURCE_RATE_LIMITS for the sizing argument.
-  const isResourceMethod = rpcRequest.method.startsWith("resources/");
+  // skills/* serves the same static Markdown as resources/read on skill://.
+  const isResourceMethod = rpcRequest.method.startsWith("resources/") ||
+    (modern !== null && rpcRequest.method.startsWith("skills/"));
   // Every limiter and quota below counts rows in a database. Introspection
   // mode has no project behind it, so the three checks are skipped — not as a
   // free pass, but because there is nothing to count and every call would be a

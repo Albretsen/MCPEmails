@@ -331,6 +331,9 @@ export const MODERN_METHODS: ReadonlySet<string> = new Set([
   "resources/templates/list",
   "prompts/list",
   "prompts/get",
+  // MCP Skills extension (skills.ts); answered only while it is declared.
+  "skills/list",
+  "skills/get",
 ]);
 
 /** The modern methods a schema-only introspection container may answer. */
@@ -341,6 +344,7 @@ export const MODERN_INTROSPECTABLE_METHODS: ReadonlySet<string> = new Set([
   "resources/list",
   "resources/templates/list",
   "prompts/list",
+  "skills/list",
 ]);
 
 export function modernMethodNotFound(id: Id, method: string): JsonRpcError {
@@ -367,6 +371,10 @@ export const CACHE_HINTS: Readonly<Record<string, CacheHint>> = {
   "resources/list": { ttlMs: 3_600_000, cacheScope: "public" },
   "resources/templates/list": { ttlMs: 3_600_000, cacheScope: "public" },
   "resources/read": { ttlMs: 3_600_000, cacheScope: "public" },
+  // Skills are the same for every key (skills.ts); 5 minutes so an edit
+  // reaches clients soon after a deploy.
+  "skills/list": { ttlMs: 300_000, cacheScope: "public" },
+  "skills/get": { ttlMs: 300_000, cacheScope: "public" },
 };
 
 export interface ServerInfo {
@@ -428,6 +436,8 @@ export function modernDiscoverResult(input: {
   resources: Rec;
   /** The files extension's settings when its own flag is on, else null. */
   filesExtension: { id: string; settings: Rec } | null;
+  /** The skills extension's settings when it is on (skills.ts), else null or absent. */
+  skillsExtension?: { id: string; settings: Rec } | null;
 }): Rec {
   return {
     resultType: "complete",
@@ -439,6 +449,7 @@ export function modernDiscoverResult(input: {
       extensions: {
         [UI_EXTENSION_ID]: {},
         ...(input.filesExtension ? { [input.filesExtension.id]: input.filesExtension.settings } : {}),
+        ...(input.skillsExtension ? { [input.skillsExtension.id]: input.skillsExtension.settings } : {}),
       },
     },
     instructions: input.instructions,

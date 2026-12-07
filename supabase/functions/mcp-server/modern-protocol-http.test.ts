@@ -79,7 +79,7 @@ Deno.test("server/discover: the full 2026-07-28 answer", async () => {
         tools: { listChanged: false },
         prompts: { listChanged: false },
         resources: { subscribe: false, listChanged: false },
-        extensions: { "io.modelcontextprotocol/ui": {} },
+        extensions: { "io.modelcontextprotocol/ui": {}, "io.modelcontextprotocol/skills": {} },
       },
       instructions: SERVER_INSTRUCTIONS,
       _meta: { "io.modelcontextprotocol/serverInfo": SERVER_INFO },
@@ -105,7 +105,7 @@ Deno.test("server/discover advertises the files extension only when its own flag
     FILES_REQUEST_STATE_SECRET: "f".repeat(40),
   });
   const extensions = out.body.result.capabilities.extensions;
-  assertEquals(Object.keys(extensions).sort(), ["io.modelcontextprotocol/files", "io.modelcontextprotocol/ui"]);
+  assertEquals(Object.keys(extensions).sort(), ["io.modelcontextprotocol/files", "io.modelcontextprotocol/skills", "io.modelcontextprotocol/ui"]);
   assertEquals(extensions["io.modelcontextprotocol/files"].upload, {});
 });
 
