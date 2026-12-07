@@ -55,7 +55,8 @@
 //   Google (Gemini, DCR)            "Google", Verified · oauth-redirect.googleusercontent.com
 //                                   (also oauth-redirect-test. and -sandbox.),
 //                                   ONLY on the pinned /{r|a}/user_bound_custom-
-//                                   mcp-<digits>-mcpemails_com path (see VENDORS)
+//                                   mcp-<digits>-mcpemails_com or -mcp-<hex id>
+//                                   path (see VENDORS)
 //   Grok (grok.com DCR)             "Grok", Verified · grok.com
 //   Claude Code / Codex / VS Code   name, On this device · 127.0.0.1:port
 //
@@ -168,11 +169,13 @@ const VENDORS: readonly Vendor[] = [
     // These hosts are Google's SHARED account-linking redirect: any Google
     // developer project (a Google Home action, ...) gets /r/<project-id> on
     // them, and that project's own fulfillment receives the code. So the host
-    // alone proves nothing. Every real registration has exactly
-    // /{r|a}/user_bound_custom-mcp-<digits>-mcpemails_com, and Google Cloud
-    // project ids cannot contain "_", so no third-party project can produce
-    // it. pathname keeps percent-encoding, so %5F, %2F or "//" never match.
-    paths: /^\/(r|a)\/user_bound_custom-mcp-\d+-mcpemails_com\/?$/,
+    // alone proves nothing. Real registrations use
+    // /{r|a}/user_bound_custom-mcp-<digits>-mcpemails_com (seen 2026-10-17) or,
+    // since Google changed the format, /{r|a}/user_bound_custom-mcp-<hex id>
+    // (seen 2026-12-07). Google Cloud project ids cannot contain "_", so no
+    // third-party project can produce either. pathname keeps
+    // percent-encoding, so %5F, %2F or "//" never match.
+    paths: /^\/(r|a)\/user_bound_custom-mcp-(?:\d+-mcpemails_com|[0-9a-f]{8,64})\/?$/,
     schemes: new Set(),
   },
   {

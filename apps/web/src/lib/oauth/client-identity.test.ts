@@ -591,6 +591,9 @@ test('LEGIT: every pinned Google path (r and a, all three hosts, optional traili
       '/a/user_bound_custom-mcp-111522063632794171720-mcpemails_com',
       '/r/user_bound_custom-mcp-1-mcpemails_com/',
       '/a/user_bound_custom-mcp-42-mcpemails_com/',
+      // Google's newer format (seen 2026-12-07): a hex id, no server suffix.
+      '/r/user_bound_custom-mcp-557a97d817c3bb7ec9d8d287',
+      '/a/user_bound_custom-mcp-557a97d817c3bb7ec9d8d287/',
     ]) {
       const uri = `https://${host}${path}`;
       assert.equal(vendorForWebRedirect(uri), 'google', uri);
@@ -612,6 +615,13 @@ const UNPINNED_GOOGLE_PATHS = [
   '/r/user_bound_custom-mcp-123-evil_com',
   '/r/user_bound_custom-mcp-abc-mcpemails_com',
   '/r/user_bound_custom-mcp--mcpemails_com',
+  '/r/user_bound_custom-mcp-',
+  '/r/user_bound_custom-mcp-abc',
+  '/r/user_bound_custom-mcp-557A97D817C3BB7EC9D8D287',
+  '/r/user_bound_custom-mcp-557a97d817c3bb7ec9d8d287x',
+  '/r/user_bound_custom-mcp-557a97d817c3bb7ec9d8d287/extra',
+  '/r/user_bound_custom-mcp-557a97d817c3bb7ec9d8d287?x=1',
+  '/r/user_bound_custom-mcp-557a97d8-17c3bb7ec9d8d287',
   '/r/user_bound_custom-mcp-123-mcpemails_comx',
   '/r/user_bound_custom-mcp-123-mcpemails_com/extra',
   '/r/user_bound_custom-mcp-123-mcpemails_com//',
