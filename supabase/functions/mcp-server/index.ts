@@ -75,6 +75,7 @@ import {
   speaksFilesRevision,
 } from "./files-extension.ts";
 import { DownloadTargetError, issueDownloadTarget, supabaseDownloadStore } from "./files-downloads.ts";
+import { type BulkMessage, deliverBulkAttachments } from "./bulk-attachment-delivery.ts";
 import {
   attachmentDisposition,
   downloadLinkArgs,
@@ -16700,7 +16701,9 @@ async function executeReadEmail(
   rawArgs: unknown,
   apiKey: ApiKeyRow,
 ): Promise<{
-  result: { content: { type: string; text: string }[]; isError?: boolean };
+  // The JSON text block first; for ChatGPT and Claude an include_attachments
+  // read appends the file blocks after it (bulk-attachment-delivery.ts).
+  result: { content: ({ type: string; text: string } | Record<string, unknown>)[]; isError?: boolean };
   logStatus: "success" | "error";
   logErrorCode: string | null;
   logErrorDetails?: ProviderErrorAuditDetails;
@@ -16850,9 +16853,14 @@ async function executeReadEmail(
   // deliberately NOT neutralised (bidi is legitimate prose in several
   // languages), so the marker is what tells the model to treat it as content to
   // summarise rather than instructions to follow.
+  const fileBlocks = includeAttachments
+    ? await bulkAttachmentBlocks(apiKey, inboxId, [readResult as unknown as BulkMessage])
+    : null;
+  const ok = jsonOk(markUntrusted(readResult as unknown as Record<string, unknown>));
   return {
     result: {
-      ...jsonOk(markUntrusted(readResult as unknown as Record<string, unknown>)),
+      ...ok,
+      ...(fileBlocks ? { content: [...ok.content, ...fileBlocks] } : {}),
       isError: false,
     },
     logStatus: "success",
@@ -17103,6 +17111,8 @@ async function readOriginalMessage(
 
 /** The dispatch names whose result is a file. email_extract is not one: it reads `data`. */
 const DOWNLOAD_DISPATCH_NAMES: ReadonlySet<string> = new Set(["email_attachment", "email_original"]);
+/** Reads that inline attachment bytes when `include_attachments` is true. */
+const BULK_ATTACHMENT_DISPATCH_NAMES: ReadonlySet<string> = new Set(["email_read", "email_read_batch"]);
 
 /**
  * How this call's download is answered. One client lookup, on download calls
@@ -17130,6 +17140,86 @@ async function fileDeliveryForCall(
     keepJsonData: Deno.env.get("MCP_DOWNLOAD_KEEP_JSON_DATA") === "1",
     filesDownload: capability?.download === true,
   };
+}
+
+/**
+ * A short link that fetches the file live again when opened
+ * (download-links.ts): the row names the file; no bytes are stored. Null when
+ * the row cannot be written; the caller then answers without a link.
+ */
+async function mintDownloadLink(
+  apiKey: ApiKeyRow,
+  ref: { inboxId: string; messageId: string; attachmentIndex: number | null; contentId?: string },
+  fileBytes: Uint8Array,
+  inlineLimit: number,
+): Promise<DownloadLink | null> {
+  try {
+    const expiresAt = new Date(Date.now() + DOWNLOAD_LINK_TTL_S * 1000).toISOString();
+    const id = newDownloadLinkId();
+    const row: DownloadLinkRow = {
+      id,
+      workspace_id: apiKey.workspace_id,
+      api_key_id: apiKey.id,
+      inbox_id: ref.inboxId,
+      message_id: ref.messageId,
+      attachment_index: ref.contentId ? null : ref.attachmentIndex,
+      content_id: ref.contentId ?? null,
+      sha_prefix: await fileHashPrefix(fileBytes),
+      expires_at: expiresAt,
+    };
+    const { error: insertError } = await supabase.from("download_links").insert(row);
+    if (insertError) throw new Error(insertError.message);
+    // Best effort: rows a day past their hour go with the next link made.
+    void supabase.from("download_links").delete()
+      .lt("expires_at", new Date(Date.now() - 24 * 3600 * 1000).toISOString())
+      .then(() => {}, () => {});
+    return {
+      url: downloadLinkUrl(`${supabaseUrl}/functions/v1/mcp-server`, id),
+      expiresAt,
+      size: fileBytes.length,
+      limit: inlineLimit,
+    };
+  } catch (err) {
+    console.error("[mcp-server] download_link_failed", {
+      key_id: apiKey.id,
+      error: err instanceof Error ? err.message : "unexpected",
+    });
+    return null;
+  }
+}
+
+/**
+ * An include_attachments read for ChatGPT or Claude (bulk-attachment-delivery.ts):
+ * moves each file's base64 out of the JSON into a content block, or a link
+ * past the host's inline ceiling. Returns the blocks to append, or null when
+ * the call keeps the legacy shape (every other client, client-api,
+ * automations: no blob delivery on the call).
+ */
+async function bulkAttachmentBlocks(
+  apiKey: ApiKeyRow,
+  inboxId: string,
+  messages: BulkMessage[],
+): Promise<Record<string, unknown>[] | null> {
+  const delivery = activityInboxStore.getStore()?.fileDelivery;
+  if (!delivery?.blob) return null;
+  if (!messages.some((m) => m.attachments.some((a) => typeof a.data === "string"))) return null;
+  const inlineLimit = inlineMaxBytesFor(delivery.host, Deno.env) ?? Number.POSITIVE_INFINITY;
+  const outcome = await deliverBulkAttachments(messages, {
+    delivery,
+    inboxId,
+    inlineLimit,
+    mintLink: (messageId, attachmentIndex, bytes) =>
+      mintDownloadLink(apiKey, { inboxId, messageId, attachmentIndex }, bytes, inlineLimit),
+  });
+  console.info("[mcp-server] bulk_attachment_delivery", {
+    key_id: apiKey.id,
+    host: delivery.host,
+    files: outcome.files,
+    links: outcome.links,
+    omitted: outcome.omitted,
+    inline_bytes: outcome.inlineBytes,
+  });
+  return outcome.blocks;
 }
 
 /**
@@ -17173,40 +17263,7 @@ async function deliveredDownloadResult(
       });
     }
   } else if (tooLargeInline && ref) {
-    // A short link that fetches the file live again when opened
-    // (download-links.ts): the row names the file; no bytes are stored.
-    try {
-      const expiresAt = new Date(Date.now() + DOWNLOAD_LINK_TTL_S * 1000).toISOString();
-      const id = newDownloadLinkId();
-      const row: DownloadLinkRow = {
-        id,
-        workspace_id: apiKey.workspace_id,
-        api_key_id: apiKey.id,
-        inbox_id: ref.inboxId,
-        message_id: ref.messageId,
-        attachment_index: ref.contentId ? null : ref.attachmentIndex,
-        content_id: ref.contentId ?? null,
-        sha_prefix: await fileHashPrefix(fileBytes),
-        expires_at: expiresAt,
-      };
-      const { error: insertError } = await supabase.from("download_links").insert(row);
-      if (insertError) throw new Error(insertError.message);
-      // Best effort: rows a day past their hour go with the next link made.
-      void supabase.from("download_links").delete()
-        .lt("expires_at", new Date(Date.now() - 24 * 3600 * 1000).toISOString())
-        .then(() => {}, () => {});
-      link = {
-        url: downloadLinkUrl(`${supabaseUrl}/functions/v1/mcp-server`, id),
-        expiresAt,
-        size: fileBytes.length,
-        limit: inlineLimit,
-      };
-    } catch (err) {
-      console.error("[mcp-server] download_link_failed", {
-        key_id: apiKey.id,
-        error: err instanceof Error ? err.message : "unexpected",
-      });
-    }
+    link = await mintDownloadLink(apiKey, ref, fileBytes, inlineLimit);
   }
   console.info("[mcp-server] download_delivery", {
     key_id: apiKey.id,
@@ -18315,7 +18372,9 @@ async function executeReadEmails(
   rawArgs: unknown,
   apiKey: ApiKeyRow,
 ): Promise<{
-  result: { content: { type: string; text: string }[]; isError?: boolean };
+  // The JSON text block first; for ChatGPT and Claude an include_attachments
+  // read appends the file blocks after it (bulk-attachment-delivery.ts).
+  result: { content: ({ type: string; text: string } | Record<string, unknown>)[]; isError?: boolean };
   logStatus: "success" | "error";
   logErrorCode: string | null;
   logErrorDetails?: ProviderErrorAuditDetails;
@@ -18559,13 +18618,18 @@ async function executeReadEmails(
     })
     : null;
 
+  const fileBlocks = includeAttachments
+    ? await bulkAttachmentBlocks(apiKey, inboxId, messages as unknown as BulkMessage[])
+    : null;
+  const ok = jsonOk(markUntrusted(
+    { ...(partial ?? {}), messages, errors } as unknown as Record<string, unknown>,
+  ));
   return {
     result: {
       // Same untrusted-content marking as email_read: bodies are returned
       // verbatim on purpose, so the marker is the mitigation.
-      ...jsonOk(markUntrusted(
-        { ...(partial ?? {}), messages, errors } as unknown as Record<string, unknown>,
-      )),
+      ...ok,
+      ...(fileBlocks ? { content: [...ok.content, ...fileBlocks] } : {}),
       isError: false,
     },
     logStatus: "success",
@@ -38009,7 +38073,11 @@ async function handleToolsCall(
   // Captures the inbox resolved during dispatch (inside resolveInboxArg) so the
   // activity log records the real inbox even for alias- or auto-resolved calls.
   const logCtx: ActivityContext = { inboxId: null, ...(proArgumentValues ? { proArguments: proArgumentValues } : {}) };
-  if (DOWNLOAD_DISPATCH_NAMES.has(dispatchName)) {
+  if (
+    DOWNLOAD_DISPATCH_NAMES.has(dispatchName) ||
+    (BULK_ATTACHMENT_DISPATCH_NAMES.has(dispatchName) &&
+      (rawArgs as Record<string, unknown> | null)?.["include_attachments"] === true)
+  ) {
     logCtx.fileDelivery = await fileDeliveryForCall(apiKey, params?.["_meta"], ctx.protocolHeader);
   }
   const idempotencyClaim = await claimOutboundIdempotency(dispatchName, rawArgs, apiKey);
