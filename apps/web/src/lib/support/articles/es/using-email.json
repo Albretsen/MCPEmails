@@ -122,12 +122,12 @@
       "id": "email-attachments",
       "title": "Enviar, leer y guardar adjuntos",
       "summary": "Adjunta hasta 20 archivos (10 MB en total), lee el texto de un archivo o descarga archivos de hasta 25 MB.",
-      "keywords": "adjunto adjuntar archivo pdf csv descargar extraer leer tamaño límite 10 MB 25 MB eml original attachment",
+      "keywords": "adjunto adjuntar archivo pdf csv descargar extraer leer tamaño límite 10 MB 25 MB eml original attachment word docx excel xlsx powerpoint pptx zip imagen",
       "steps": [
         "Pide a tu asistente que adjunte un archivo a un correo o borrador.",
         "Nombra un archivo que ya esté en tu buzón para reenviarlo sin volver a subirlo.",
-        "Pídele que lea el texto de un archivo: texto plano, CSV, HTML, JSON o PDF con capa de texto.",
-        "Las imágenes escaneadas y los PDF escaneados no se leen.",
+        "Pídele que lea el texto de un archivo: PDF, Word, Excel, PowerPoint, OpenDocument, RTF, EPUB, correos adjuntos, invitaciones de calendario, contactos, archivos ZIP o cualquier archivo de texto.",
+        "En Claude, las imágenes y los PDF escaneados se devuelven como imágenes que puede ver. Los archivos antiguos .xls y .ppt no se leen.",
         "Pide el original de un correo para obtener el mensaje completo como archivo .eml."
       ],
       "links": []
