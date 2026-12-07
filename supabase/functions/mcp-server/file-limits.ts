@@ -38,18 +38,22 @@ const MB = 1024 * 1024;
 export const DOWNLOAD_MAX_BYTES = 30 * MB;
 
 /**
- * One complete message as .eml (email_read action: original). Also what a
- * forward relays byte for byte (forward-relay.ts), because a forward holds
- * exactly what an .eml download holds.
+ * One complete message as .eml (email_read action: original).
  *
- * Staging, 2026-12-07: see the measurements in the MCPE-34 PR. The .eml is
- * read as bytes (no byte-string round trip), so it costs less than a download
- * of the same size.
+ * Staging, 2026-12-07: a 35.9 MB message downloads (2 of 2); a 39.4 MB one
+ * succeeded once and died of memory twice on fresh workers (the .eml rides
+ * base64 twice in the result, about 2.7x its size). 30 MB keeps headroom.
  */
-export const ORIGINAL_MAX_BYTES = 40 * MB;
+export const ORIGINAL_MAX_BYTES = 30 * MB;
 
-/** What a forward relays: the whole original, under the .eml ceiling. */
-export const FORWARD_MAX_BYTES = ORIGINAL_MAX_BYTES;
+/**
+ * What a forward relays byte for byte (forward-relay.ts). Nothing is
+ * base64-encoded into a tool result, so it costs far less than an .eml
+ * download: 35.9 MB and 39.4 MB originals forwarded fine on staging
+ * (2026-12-07). The receiving side's limit still applies (Gmail 25 MB,
+ * Microsoft 365 35 MB by default, IMAP/SMTP hosts their SMTP SIZE).
+ */
+export const FORWARD_MAX_BYTES = 40 * MB;
 
 /**
  * Per-file ceiling on the bulk `include_attachments: true` read path. A file
@@ -64,21 +68,26 @@ export const BULK_INLINE_TOTAL_MAX_BYTES = 10 * MB;
 
 /**
  * Attachments on one outgoing message, all sources together (inline base64,
- * upload_link files, files attached by reference, the card). Gmail caps a
- * message at 25 MB including encoding, so for Gmail the provider is the
- * binding limit, not this one; see PROVIDER_SEND_MAX_BYTES.
+ * upload_link files, files attached by reference, the card).
+ *
+ * Staging, 2026-12-07, SMTP (Migadu), inline base64 (the heaviest form: the
+ * file arrives as base64 in the request, then is built into MIME): 10, 12 and
+ * 15 MB (twice) send; 20 and 25 MB die of memory before anything is sent.
+ * The provider's own limit can be lower (PROVIDER_SEND_MAX_BYTES, and an
+ * IMAP/SMTP host's SIZE); those refusals name the provider.
  */
-export const SEND_MAX_BYTES = 25 * MB;
+export const SEND_MAX_BYTES = 15 * MB;
 
 /** One upload_link file. A file can never be bigger than a whole message's worth. */
 export const UPLOAD_MAX_BYTES = SEND_MAX_BYTES;
 
 /**
  * Attachments a draft rebuild may carry over (draft update on providers that
- * rebuild the MIME). Same budget as a send, because the draft is going to be
- * sent.
+ * rebuild the MIME). Unchanged from before MCPE-34 (not re-measured): the
+ * files are already in the draft, so lowering it would refuse updates that
+ * work today.
  */
-export const DRAFT_REBUILD_MAX_BYTES = SEND_MAX_BYTES;
+export const DRAFT_REBUILD_MAX_BYTES = 25 * MB;
 
 /** Files the card's editor save may add in one call (server side). */
 export const EDITOR_ADD_MAX_BYTES = SEND_MAX_BYTES;
@@ -102,6 +111,7 @@ export const EXTRACT_MAX_BYTES = DOWNLOAD_MAX_BYTES;
  */
 export const IMAP_MAX_LITERAL_BYTES = Math.max(
   ORIGINAL_MAX_BYTES,
+  FORWARD_MAX_BYTES,
   Math.ceil(DOWNLOAD_MAX_BYTES * 1.4),
 ) + 2 * MB;
 
