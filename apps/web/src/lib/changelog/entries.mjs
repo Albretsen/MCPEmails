@@ -51,6 +51,13 @@ export const ENTRIES = [
   },
   {
     date: '2026-12-07',
+    kind: 'fixed',
+    title: 'Connecting from Gemini, Meta AI, Manus, Kimi and Mistral shows the right app',
+    body:
+      "When you connect MCPEmails from the Gemini app, the sign-in screen now names Google and marks it Verified. Before, it showed a red warning. Meta AI, Manus, Kimi and Mistral are now verified too.",
+  },
+  {
+    date: '2026-12-07',
     kind: 'added',
     title: 'Save attachments to Google Drive or OneDrive',
     body:

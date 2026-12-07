@@ -55,7 +55,8 @@
 //   Google (Gemini, DCR)            "Google", Verified · oauth-redirect.googleusercontent.com
 //                                   (also oauth-redirect-test. and -sandbox.),
 //                                   ONLY on the pinned /{r|a}/user_bound_custom-
-//                                   mcp-<digits>-mcpemails_com path (see VENDORS)
+//                                   mcp-<digits>-mcpemails_com or -mcp-<hex id>
+//                                   path (see VENDORS)
 //   Grok (grok.com DCR)             "Grok", Verified · grok.com
 //   Claude Code / Codex / VS Code   name, On this device · 127.0.0.1:port
 //
@@ -69,7 +70,9 @@
 
 import { isBrowserHandoffScheme, isSafeRedirectScheme } from '@/lib/oauth/redirect-scheme';
 
-export type VendorId = 'anthropic' | 'openai' | 'cursor' | 'vscode' | 'mcpemails' | 'google' | 'xai';
+export type VendorId =
+  | 'anthropic' | 'openai' | 'cursor' | 'vscode' | 'mcpemails' | 'google' | 'xai'
+  | 'meta' | 'manus' | 'moonshot' | 'mistral';
 
 interface Vendor {
   id: VendorId;
@@ -79,6 +82,12 @@ interface Vendor {
   substrings: readonly string[];
   /** Matched only as the start of a word: common English words ("cursor"). */
   words: readonly string[];
+  /**
+   * Matched only at the START of the squashed name: "MCPEmails Support" is
+   * flagged, "Toffu - MCPEmails" (a platform labelling a connection with the
+   * server it connects to) is not.
+   */
+  leading?: readonly string[];
   /**
    * Matched only when the WHOLE name is made of these words ("Google",
    * "Google Gemini", "G o o g l e"), never when they are part of a longer
@@ -137,8 +146,12 @@ const VENDORS: readonly Vendor[] = [
   {
     id: 'mcpemails',
     label: 'MCPEmails',
-    substrings: ['mcpemail'],
+    // Leading only: connector platforms (Toffu, MCPHub, drio) name the client
+    // "<platform> - MCPEmails" after the server they connect to, which is not
+    // an impersonation. Seen 2026-09..11, flagged red before 2026-12-07.
+    substrings: [],
     words: [],
+    leading: ['mcpemail'],
     hosts: new Set(['mcpemails.com', 'www.mcpemails.com']),
     schemes: new Set(),
   },
@@ -168,11 +181,13 @@ const VENDORS: readonly Vendor[] = [
     // These hosts are Google's SHARED account-linking redirect: any Google
     // developer project (a Google Home action, ...) gets /r/<project-id> on
     // them, and that project's own fulfillment receives the code. So the host
-    // alone proves nothing. Every real registration has exactly
-    // /{r|a}/user_bound_custom-mcp-<digits>-mcpemails_com, and Google Cloud
-    // project ids cannot contain "_", so no third-party project can produce
-    // it. pathname keeps percent-encoding, so %5F, %2F or "//" never match.
-    paths: /^\/(r|a)\/user_bound_custom-mcp-\d+-mcpemails_com\/?$/,
+    // alone proves nothing. Real registrations use
+    // /{r|a}/user_bound_custom-mcp-<digits>-mcpemails_com (seen 2026-10-17) or,
+    // since Google changed the format, /{r|a}/user_bound_custom-mcp-<hex id>
+    // (seen 2026-12-07). Google Cloud project ids cannot contain "_", so no
+    // third-party project can produce either. pathname keeps
+    // percent-encoding, so %5F, %2F or "//" never match.
+    paths: /^\/(r|a)\/user_bound_custom-mcp-(?:\d+-mcpemails_com|[0-9a-f]{8,64})\/?$/,
     schemes: new Set(),
   },
   {
@@ -184,6 +199,44 @@ const VENDORS: readonly Vendor[] = [
     // Only grok.com is observed. No www./x.com/twitter.com: no evidence they
     // receive codes. The grokbot: scheme is not in NATIVE_APP_SCHEMES either.
     hosts: new Set(['grok.com']),
+    schemes: new Set(),
+  },
+  // Hosts only: large assistants whose own servers receive the code on these
+  // exact hosts (seen on production DCR registrations, 2026-08..12). They
+  // were shown as Unverified with the host as heading. No name matching, so
+  // they never raise the impersonation alert. Never add a host that third
+  // parties share (Coda's docs.superhuman.com packs, Composio, Zapier,
+  // val.run, lovable.app): there the code goes to someone else's code.
+  {
+    id: 'meta',
+    label: 'Meta AI',
+    substrings: [],
+    words: [],
+    hosts: new Set(['agent.meta.ai']),
+    schemes: new Set(),
+  },
+  {
+    id: 'manus',
+    label: 'Manus',
+    substrings: [],
+    words: [],
+    hosts: new Set(['manus.im']),
+    schemes: new Set(),
+  },
+  {
+    id: 'moonshot',
+    label: 'Kimi (Moonshot AI)',
+    substrings: [],
+    words: [],
+    hosts: new Set(['www.kimi.ai']),
+    schemes: new Set(),
+  },
+  {
+    id: 'mistral',
+    label: 'Mistral AI',
+    substrings: [],
+    words: [],
+    hosts: new Set(['callback.mistral.ai']),
     schemes: new Set(),
   },
 ];
@@ -238,6 +291,7 @@ export function vendorForName(name: string | null | undefined): VendorId | null 
   for (const vendor of VENDORS) {
     if (vendor.substrings.some((s) => squashed.includes(s))) return vendor.id;
     if (vendor.words.some((w) => tokens.some((t) => t.startsWith(w)) || squashed === w)) return vendor.id;
+    if (vendor.leading?.some((l) => squashed.startsWith(l))) return vendor.id;
     const names = vendor.names;
     if (
       names &&
