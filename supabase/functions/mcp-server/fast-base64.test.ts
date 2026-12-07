@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { decodeBase64Lenient, decodeBase64LenientJs, encodeBase64, encodeBase64Js, encodeBase64Url } from "./fast-base64.ts";
+import { decodeBase64Lenient, decodeBase64LenientJs, decodeBase64Url, encodeBase64, encodeBase64Js, encodeBase64Url } from "./fast-base64.ts";
 import { base64DecodedLength } from "./mime.ts";
 
 function slowEncode(bytes: Uint8Array): string {
@@ -73,4 +73,20 @@ Deno.test("base64DecodedLength (fast scan) equals the decoded length, CRLF or LF
     }
   }
   assertEquals(base64DecodedLength("QUJD=REVG"), null);
+});
+
+Deno.test("decodeBase64Url gives the bytes the old regex swap + atob gave (Gmail data/raw)", () => {
+  const old = (s: string) => {
+    const b64 = s.replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
+    return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  };
+  for (const n of [0, 1, 2, 3, 4, 100, 65_537, 300_001]) {
+    const bytes = new Uint8Array(n).map((_, i) => (i * 197 + n) & 255);
+    const url = encodeBase64Url(bytes);
+    assertEquals(decodeBase64Url(url), old(url));
+    assertEquals(decodeBase64Url(url), bytes);
+    const padded = url + "=".repeat((4 - (url.length % 4)) % 4);
+    assertEquals(decodeBase64Url(padded), bytes);
+  }
 });
