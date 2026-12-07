@@ -71,10 +71,22 @@ import {
   filesExtensionEnabled,
   metaClientName,
   prepareFileArguments,
-  requestRevision,
-  serverDiscoverResult,
-  speaksFilesRevision,
+  FILES_EXTENSION_ID,
+  serverFilesSettings,
 } from "./files-extension.ts";
+import {
+  decideEra,
+  deliveryClientName,
+  MODERN_INTROSPECTABLE_METHODS,
+  MODERN_METHODS,
+  modernDiscoverResult,
+  modernMethodNotFound,
+  type ModernRequest,
+  parseModernFlag,
+  shapeModernResponse,
+  SSE_NO_BUFFERING,
+  subscriptionsListenMessages,
+} from "./modern-protocol.ts";
 import { DownloadTargetError, issueDownloadTarget, supabaseDownloadStore } from "./files-downloads.ts";
 import { type BulkMessage, deliverBulkAttachments } from "./bulk-attachment-delivery.ts";
 import {
@@ -2006,6 +2018,12 @@ interface RequestContext {
    * request carries no valid session for its own key: an unknown client.
    */
   sessionClientName?: string | null;
+  /**
+   * Set when this request speaks MCP 2026-07-28 and MCP_MODERN allows it
+   * (modern-protocol.ts): what its own `_meta` says about the client. Null or
+   * absent for every legacy request, which keeps today's behaviour exactly.
+   */
+  modern?: ModernRequest | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -2288,7 +2306,9 @@ const CORS_HEADERS: Record<string, string> = {
   // reaches this function, so the failure is invisible in our logs.
   "Access-Control-Allow-Headers":
     "authorization, content-type, x-request-id, user-agent, " +
-    "mcp-protocol-version, mcp-session-id, last-event-id",
+    // mcp-method and mcp-name: required on every MCP 2026-07-28 request
+    // (modern-protocol.ts). Allowed whatever MCP_MODERN says.
+    "mcp-protocol-version, mcp-session-id, last-event-id, mcp-method, mcp-name",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
   // A browser-hosted client can read these only if they are exposed.
@@ -5183,12 +5203,35 @@ async function recordClientCapabilities(
  * for a key whose name already answers. Fails closed to `false`, which is the
  * consolidated listing and today's 403.
  */
-async function isOpenAiClientKey(apiKey: ApiKeyRow): Promise<boolean> {
+async function isOpenAiClientKey(
+  apiKey: ApiKeyRow,
+  modern: ModernRequest | null | undefined = modernRequestStore.getStore(),
+): Promise<boolean> {
   // The key's own name first: free, and set by our OAuth issuer from the
   // client's registration (`OAuth: ChatGPT`). See isOpenAiOAuthKeyName.
   if (isOpenAiOAuthKeyName(apiKey.name)) return true;
+  // A 2026-07-28 request names its client in its own `_meta`, and must not
+  // rely on an earlier request: no table read.
+  if (modern) return isOpenAiClientName(modern.clientName);
   // A failed lookup (undefined) is "not OpenAI" here, as it always was.
   return isOpenAiClientName((await latestInitializeClientName(apiKey)) ?? null);
+}
+
+/**
+ * The 2026-07-28 request being served, for the few helpers deep in a call
+ * (the OpenAI listing, the checkout link, the first-use label, the files
+ * extension) that pick a client from the request rather than from the key's
+ * last `initialize`. Entered only around a modern request's routing
+ * (routeModernMethod); absent, every helper keeps its legacy behaviour.
+ */
+const modernRequestStore = new AsyncLocalStorage<ModernRequest>();
+
+/**
+ * The files extension needs revision 2026-07-28, so it is on only for a modern
+ * request, and only while its own flag is (files-extension.ts).
+ */
+function filesExtensionActive(): boolean {
+  return filesExtensionEnabled() && modernRequestStore.getStore() !== undefined;
 }
 
 /**
@@ -5200,6 +5243,9 @@ async function isOpenAiClientKey(apiKey: ApiKeyRow): Promise<boolean> {
  * "do not offer one" (see checkout-link.ts, condition 2).
  */
 async function latestInitializeClientName(apiKey: ApiKeyRow): Promise<string | null | undefined> {
+  // A 2026-07-28 request: its own `_meta` clientInfo, never an earlier request.
+  const modern = modernRequestStore.getStore();
+  if (modern) return modern.clientName;
   // Introspection mode has no database to ask; see keyReviewCardGates.
   if (INTROSPECTION_ONLY) return undefined;
   const apiKeyId = apiKey.id;
@@ -5327,27 +5373,11 @@ async function routeMethod(
       // https://modelcontextprotocol.io/specification/.../utilities/ping
       return { jsonrpc: "2.0", id, result: {} };
 
-    // Revision 2026-07-28's discovery call, answered only while the files
-    // extension is switched on (staging): the extension needs it, and a client
-    // reading `supportedVersions` would otherwise move to a revision nothing
-    // else here has been checked against. Off, it stays "Method not found".
-    // Static, no I/O, the same for every key (files-extension.ts).
-    case "server/discover":
-      if (filesExtensionEnabled()) {
-        return {
-          jsonrpc: "2.0",
-          id,
-          result: serverDiscoverResult({
-            serverInfo: { name: "mcpemails", version: SERVER_VERSION },
-            capabilities: {
-              tools: { listChanged: true },
-              prompts: { listChanged: false },
-              resources: RESOURCES_CAPABILITY,
-            },
-          }),
-        };
-      }
-      return jsonRpcErrorBody(id, RPC_METHOD_NOT_FOUND, `Method not found: ${req.method}`);
+    // Revision 2026-07-28's discovery call is answered ONLY to a modern
+    // request (routeModernMethod). Answering it here is what moves a client to
+    // 2026-07-28, so a legacy request gets "Method not found" exactly as
+    // production always has, even with the files extension on (2026-12-07;
+    // until then MCP_FILES_EXTENSION=1 alone answered it half built).
 
     default:
       return jsonRpcErrorBody(
@@ -5356,6 +5386,65 @@ async function routeMethod(
         `Method not found: ${req.method}`,
       );
   }
+}
+
+/** This server's identity, in every 2026-07-28 result's `_meta`. */
+const MCP_SERVER_INFO = { name: "mcpemails", version: SERVER_VERSION };
+
+/**
+ * A modern (2026-07-28) request's routing, after authentication and the rate
+ * limits. The same handlers as a legacy request, run inside
+ * modernRequestStore so every client decision below them (OpenAI listing,
+ * checkout link, first-use label, files extension) reads this request's own
+ * `_meta` and never an earlier `initialize`. Then the result is put in the
+ * 2026-07-28 shape (shapeModernResponse). initialize, ping and unknown methods
+ * never get here; handleMeteredRequest answers them 404.
+ *
+ * `server/discover` is static and makes no read. It and `tools/list` record
+ * the client into mcp_client_capabilities, as `initialize` does for a legacy
+ * client, so the client statistics keep working. That write never delays the
+ * answer in production (settleAfterResponse) and cannot fail it.
+ */
+async function routeModernMethod(
+  req: JsonRpcRequest,
+  apiKey: ApiKeyRow,
+  ctx: RequestContext,
+  modern: ModernRequest,
+): Promise<JsonRpcResponse> {
+  return await modernRequestStore.run(modern, async () => {
+    const id = req.id ?? null;
+    const routed: JsonRpcResponse = req.method === "server/discover"
+      ? {
+        jsonrpc: "2.0",
+        id,
+        result: modernDiscoverResult({
+          serverInfo: MCP_SERVER_INFO,
+          instructions: isOpenAiClientName(modern.clientName) || isOpenAiOAuthKeyName(apiKey.name)
+            ? PER_OPERATION_SERVER_INSTRUCTIONS
+            : SERVER_INSTRUCTIONS,
+          resources: RESOURCES_CAPABILITY,
+          filesExtension: filesExtensionActive() ? { id: FILES_EXTENSION_ID, settings: serverFilesSettings() } : null,
+        }),
+      }
+      : await routeMethod(req, apiKey, ctx);
+    if ((req.method === "server/discover" || req.method === "tools/list") && !INTROSPECTION_ONLY) {
+      await settleAfterResponse(
+        [[
+          "client_capabilities",
+          () =>
+            recordClientCapabilities(
+              apiKey,
+              modern.protocolVersion,
+              modern.clientInfo as InitializeParams["clientInfo"],
+              modern.clientCapabilities as InitializeParams["capabilities"],
+            ),
+        ]],
+        (name, error) =>
+          console.error(`[mcp-server] ${name} failed`, error instanceof Error ? error.message.slice(0, 200) : "unknown"),
+      );
+    }
+    return shapeModernResponse(req.method, routed, MCP_SERVER_INFO).body as unknown as JsonRpcResponse;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -17142,10 +17231,12 @@ async function fileDeliveryForCall(
   // key's last `initialize` is NOT used any more: a script sharing a key with
   // Claude Code would get Claude's shape. An unknown client keeps base64,
   // except on an OAuth grant our token endpoint issued to ChatGPT or Claude.
-  const clientName = metaClientName(meta) ?? sessionName ?? null;
+  // A modern request (modern-protocol.ts) uses its own `_meta` only, never a
+  // session id; a legacy one keeps exactly the rule above.
+  const clientName = deliveryClientName(modernRequestStore.getStore() ?? null, metaClientName(meta), sessionName);
   const entry = fileClientFor(clientName, fileClientEntries(Deno.env.get("MCP_FILE_CLIENTS")));
   const host = downloadHostFor({ clientHost: entry?.host ?? null, keyName: apiKey.name });
-  const capability = filesExtensionEnabled() ? declaredFilesCapability(meta, protocolHeader) : null;
+  const capability = filesExtensionActive() ? declaredFilesCapability(meta, protocolHeader) : null;
   const revision = typeof protocolHeader === "string" ? protocolHeader.trim() : "";
   return {
     host,
@@ -36654,7 +36745,7 @@ async function handleToolsList(
   ).map(serializeToolForList);
   // Files extension (staging): a listing request that declares `upload` sees
   // a FileInput branch in `attachments` on the tools that take one.
-  const declaresUpload = filesExtensionEnabled() &&
+  const declaresUpload = filesExtensionActive() &&
     declaredFilesCapability((_req.params as Record<string, unknown> | undefined)?.["_meta"], protocolHeader)?.upload === true;
   if (declaresUpload) {
     for (const tool of visibleTools as { name: string; inputSchema?: { properties?: Record<string, unknown> } }[]) {
@@ -37875,7 +37966,7 @@ async function handleToolsCall(
   // tool with `{ upload_id }` in its place. Off, or for any other tool, the
   // call goes on exactly as before.
   if (
-    filesExtensionEnabled() && FILE_INPUT_TOOLS.has(dispatchName) &&
+    filesExtensionActive() && FILE_INPUT_TOOLS.has(dispatchName) &&
     rawArgs !== null && typeof rawArgs === "object" && !Array.isArray(rawArgs)
   ) {
     const argsObj = rawArgs as Record<string, unknown>;
@@ -43622,6 +43713,31 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
   // Extract request ID early — needed for auth error responses.
   const requestId = rpcRequest.id ?? null;
 
+  // ── Revision 2026-07-28: legacy or modern (modern-protocol.ts) ──────────
+  // Decided from this request alone, before anything else: `_meta` must name
+  // a protocol version AND MCP_MODERN must allow this client. Everything else
+  // is legacy and takes exactly the path below, unchanged. A modern request
+  // that is malformed (unsupported version, missing `_meta` field, headers
+  // that do not match the body) is refused here with HTTP 400, no I/O.
+  const era = decideEra({
+    id: rpcRequest.id,
+    method: rpcRequest.method,
+    params: rpcRequest.params,
+    header: (name) => req.headers.get(name),
+    userAgent: ctx.userAgent,
+    flag: parseModernFlag(Deno.env.get("MCP_MODERN")),
+  });
+  if (era.era === "refused") {
+    console.warn("[mcp-server] modern_request_refused", {
+      reason: era.reason,
+      method: rpcRequest.method,
+      client: clientLabel(ctx.userAgent),
+    });
+    return jsonResponse(era.body, era.status);
+  }
+  const modern = era.era === "modern" ? era.request : null;
+  ctx.modern = modern;
+
   // ── MCP-Protocol-Version header ───────────────────────────────────────────
   // Streamable HTTP clients send the negotiated version on every request after
   // initialize. The spec answers an UNSUPPORTED value with HTTP 400 and treats
@@ -43630,8 +43746,9 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
   // revision at all is refused. Values other than the one we echo are logged
   // so the real client distribution can be read before this ever tightens.
   // See protocol-version-header.ts.
+  // A modern request's header was checked against its body above.
   const protocolHeader = readProtocolVersionHeader(req.headers.get("mcp-protocol-version"));
-  if (protocolHeader.kind === "unsupported") {
+  if (modern === null && protocolHeader.kind === "unsupported") {
     console.warn("[mcp-server] unsupported_protocol_version_header", {
       received: protocolHeader.received,
       well_formed: protocolHeader.wellFormed,
@@ -43652,7 +43769,7 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
       400,
     );
   }
-  if (protocolHeader.kind === "supported" && protocolHeader.version !== SUPPORTED_PROTOCOL_VERSION) {
+  if (modern === null && protocolHeader.kind === "supported" && protocolHeader.version !== SUPPORTED_PROTOCOL_VERSION) {
     console.log("[mcp-server] protocol_version_header", {
       version: protocolHeader.version,
       method: rpcRequest.method,
@@ -43713,7 +43830,10 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
   // request cannot have — and shares every layer below with a real request.
   // Keep it that way: an early `return` here is a test hole and a shape
   // difference at the same time.
-  if (INTROSPECTION_ONLY && !INTROSPECTABLE_METHODS.has(rpcRequest.method)) {
+  if (
+    INTROSPECTION_ONLY && !INTROSPECTABLE_METHODS.has(rpcRequest.method) &&
+    !(modern !== null && MODERN_INTROSPECTABLE_METHODS.has(rpcRequest.method))
+  ) {
     return jsonResponse(jsonRpcErrorBody(
       requestId,
       RPC_METHOD_NOT_FOUND,
@@ -44035,7 +44155,8 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
   // `inbox_ids`, which every resolver below honours. Fails closed.
   // Which client this MCP session is (client-session.ts). Only a valid id
   // minted for this same key counts; anything else is an unknown client.
-  const sessionHeaderValue = req.headers.get(SESSION_HEADER);
+  // A 2026-07-28 request never relies on one (no sessions in that revision).
+  const sessionHeaderValue = modern === null ? req.headers.get(SESSION_HEADER) : null;
   ctx.sessionClientName = sessionHeaderValue
     ? await sessionClientName(sessionHeaderValue, apiKey.id, supabaseServiceKey)
     : null;
@@ -44046,8 +44167,20 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
     apiKey = { ...apiKey, inbox_ids: effectiveInboxIds(apiKey.inbox_ids, scope), send_inbox_ids: effectiveSendInboxIds(scope) };
   }
 
+  // ── Revision 2026-07-28: methods only a modern request has ──────────────
+  // initialize, ping and anything unknown are HTTP 404 (-32601); listen is a
+  // stream that is acknowledged and closed at once. Past authentication and
+  // the rate limits, exactly like every other method.
+  if (modern !== null && !MODERN_METHODS.has(rpcRequest.method)) {
+    return jsonResponse(modernMethodNotFound(requestId, rpcRequest.method), 404);
+  }
+  if (modern !== null && rpcRequest.method === "subscriptions/listen") {
+    const [acknowledged, completed] = subscriptionsListenMessages(requestId, MCP_SERVER_INFO);
+    return sseResponse([acknowledged], completed, { ...CORS_HEADERS, ...SSE_NO_BUFFERING });
+  }
+
   const response = normalizeResponseContentMeta(
-    await routeMethod(rpcRequest, apiKey, ctx),
+    modern === null ? await routeMethod(rpcRequest, apiKey, ctx) : await routeModernMethod(rpcRequest, apiKey, ctx, modern),
   );
 
   // A successful `initialize` opens a session named after its own clientInfo
@@ -44067,18 +44200,11 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
     return r;
   };
 
-  // ── Revision 2026-07-28 (files extension on only) ─────────────────────────
-  // A tools/call result names its type, and a missing client capability
-  // (-32021) is an HTTP 400. Nothing changes for any earlier revision.
-  if (
-    filesExtensionEnabled() &&
-    speaksFilesRevision(requestRevision((rpcRequest.params as Record<string, unknown> | undefined)?.["_meta"], ctx.protocolHeader))
-  ) {
-    const body = response as unknown as { result?: Record<string, unknown>; error?: { code?: number } };
-    if (rpcRequest.method === "tools/call" && body.result && typeof body.result === "object" && !("resultType" in body.result)) {
-      body.result = { resultType: "complete", ...body.result };
-    }
-    if (body.error?.code === MISSING_CLIENT_CAPABILITY) return jsonResponse(response, 400);
+  // ── Revision 2026-07-28: a missing client capability is HTTP 400 ─────────
+  // (-32021, from the files extension). The result shape was applied by
+  // routeModernMethod. Nothing changes for a legacy request.
+  if (modern !== null && (response as { error?: { code?: number } }).error?.code === MISSING_CLIENT_CAPABILITY) {
+    return jsonResponse(response, 400);
   }
 
   // ── Scope denial → HTTP 403 + WWW-Authenticate ────────────────────────────
@@ -44093,16 +44219,19 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
     // they get that, over HTTP 200, with the same challenge value. Everyone
     // else, and any key whose client cannot be identified, keeps the 403
     // below unchanged: Claude depends on it. See insufficientScopeToolResult.
-    if (await isOpenAiClientKey(apiKey)) {
+    if (await isOpenAiClientKey(apiKey, modern)) {
       console.info("[mcp-server] tools/call: insufficient_scope_as_tool_result", {
         key_id: apiKey.id,
         required_scopes: response.error.data.required_scopes,
       });
+      const asToolResult = insufficientScopeToolResult(
+        response as typeof response & { id?: unknown },
+        `${APP_URL}/.well-known/oauth-protected-resource`,
+      );
       return jsonResponse(
-        insufficientScopeToolResult(
-          response as typeof response & { id?: unknown },
-          `${APP_URL}/.well-known/oauth-protected-resource`,
-        ),
+        modern === null
+          ? asToolResult
+          : shapeModernResponse(rpcRequest.method, asToolResult as JsonRpcSuccessResponse, MCP_SERVER_INFO).body,
         200,
       );
     }
@@ -44136,7 +44265,13 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
   // it is already answering. See card-build-notify.ts for both quotes and for
   // every rule below.
   const observedBuild = apiKey.card_build_notified ?? null;
-  const notifyDecision = decideBuildNotification({
+  // A modern request never gets notifications/tools/list_changed on its answer
+  // (2026-07-28 allows change notifications only on a subscriptions/listen
+  // stream; the tools/list ttlMs does this job). Its tools/list still records
+  // the build it listed, so a later legacy call on the key decides correctly.
+  const notifyDecision = modern !== null && rpcRequest.method !== "tools/list"
+    ? { notify: false, record: null }
+    : decideBuildNotification({
     method: rpcRequest.method,
     cardBearingTool:
       rpcRequest.method === "tools/call" &&

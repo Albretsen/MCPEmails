@@ -19,17 +19,25 @@
 // ---------------------------------------------------------------------------
 
 /**
- * Every protocol revision published to date. A header naming any of these is
- * accepted. Extend this list when a new revision is published; never shrink
- * it without checking the client distribution in the logs first.
+ * Every protocol revision this server answers, newest first. THE one list:
+ * the legacy header check, `server/discover`'s `supportedVersions` and the
+ * -32022 `supported` list (modern-protocol.ts) and the files extension all
+ * read it. Add a revision here and nowhere else; never shrink it without
+ * checking the client distribution in the logs first.
  */
-export const KNOWN_PROTOCOL_VERSIONS: readonly string[] = [
-  "2024-11-05",
-  "2025-03-26",
-  "2025-06-18",
-  "2025-11-25",
+export const PROTOCOL_VERSIONS_NEWEST_FIRST: readonly string[] = [
   "2026-07-28",
+  "2025-11-25",
+  "2025-06-18",
+  "2025-03-26",
+  "2024-11-05",
 ];
+
+/**
+ * The same revisions, oldest first: the order the legacy 400 body has always
+ * listed them in. A header naming any of these is accepted.
+ */
+export const KNOWN_PROTOCOL_VERSIONS: readonly string[] = [...PROTOCOL_VERSIONS_NEWEST_FIRST].reverse();
 
 /** What the spec says to assume when the header is absent. */
 export const DEFAULT_PROTOCOL_VERSION_WHEN_ABSENT = "2025-03-26";

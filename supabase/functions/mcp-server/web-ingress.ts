@@ -59,8 +59,12 @@ export const WEB_CORS_HEADERS: Readonly<Record<string, string>> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   // Mcp-Session-Id since 2026-12-07 (client-session.ts): a browser client that
-  // got one sends it back, and its preflight must allow it.
-  "Access-Control-Allow-Headers": "Authorization, Content-Type, MCP-Protocol-Version, Accept, Mcp-Session-Id",
+  // got one sends it back, and its preflight must allow it. Mcp-Method,
+  // Mcp-Name and Last-Event-ID for MCP 2026-07-28 clients (modern-protocol.ts),
+  // allowed whatever MCP_MODERN says: a header the server ignores costs nothing,
+  // and a refused preflight fails the request before it reaches us.
+  "Access-Control-Allow-Headers":
+    "Authorization, Content-Type, MCP-Protocol-Version, Accept, Mcp-Session-Id, Mcp-Method, Mcp-Name, Last-Event-ID",
   // The old route's three, plus the RateLimit-* headers a tools/call answer
   // carries (2026-10-24) and Retry-After on a 429, so a browser client can
   // pace itself.
@@ -69,8 +73,19 @@ export const WEB_CORS_HEADERS: Readonly<Record<string, string>> = {
     "RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After",
 };
 
-/** Headers the server sets that the rebuilt answer passes through unchanged. */
-const PASSED_THROUGH_HEADERS = ["RateLimit-Limit", "RateLimit-Remaining", "RateLimit-Reset", "Retry-After", "Mcp-Session-Id"];
+/**
+ * Headers the server sets that the rebuilt answer passes through unchanged.
+ * X-Accel-Buffering is set only on a 2026-07-28 SSE stream (modern-protocol.ts),
+ * so no legacy answer gains it.
+ */
+const PASSED_THROUGH_HEADERS = [
+  "RateLimit-Limit",
+  "RateLimit-Remaining",
+  "RateLimit-Reset",
+  "Retry-After",
+  "Mcp-Session-Id",
+  "X-Accel-Buffering",
+];
 
 /** The scope a first-time connection consents to. See the long note that
  * lived on FIRST_CONSENT_SCOPE in the removed apps/web route: every read-only

@@ -35,6 +35,9 @@
 //   1. Protocol revision 2026-07-28: `server/discover` must advertise
 //      `extensions["io.modelcontextprotocol/files"] = serverFilesSettings()`;
 //      a client MUST NOT use the extension with a server that did not.
+//      Done (2026-12-07): modern-protocol.ts advertises it on a modern
+//      server/discover, and the extension is active only for modern requests
+//      (MCP_MODERN), never on its own flag alone.
 //   2. MRTR: `tools/call` must accept `params.requestState` and be able to
 //      return a result with `resultType: "upload_required"` (not a
 //      CallToolResult). handleToolsCall in index.ts does neither.
@@ -65,6 +68,7 @@ import {
   type UploadStore,
 } from "./attachment-uploads.ts";
 import { decodedBase64ByteLength } from "./attachment-validation.ts";
+import { PROTOCOL_VERSIONS_NEWEST_FIRST } from "./protocol-version-header.ts";
 
 export const FILES_EXTENSION_ID = "io.modelcontextprotocol/files";
 export const CLIENT_CAPABILITIES_META_KEY = "io.modelcontextprotocol/clientCapabilities";
@@ -125,35 +129,8 @@ export function declaredFilesCapability(meta: unknown, header: string | null | u
   return clientFilesCapability(meta);
 }
 
-/** Every revision this server answers. The extension needs the first. */
-export const DISCOVER_SUPPORTED_VERSIONS = [
-  FILES_PROTOCOL_REVISION,
-  "2025-11-25",
-  "2025-06-18",
-  "2025-03-26",
-  "2024-11-05",
-] as const;
-
-/**
- * The `server/discover` result. The same for every user and every instance,
- * and answered without I/O, as the files guide asks.
- */
-export function serverDiscoverResult(input: {
-  serverInfo: Record<string, unknown>;
-  capabilities: Record<string, unknown>;
-  instructions?: string;
-}): Record<string, unknown> {
-  const extensions = isRecord(input.capabilities.extensions) ? input.capabilities.extensions : {};
-  return {
-    supportedVersions: [...DISCOVER_SUPPORTED_VERSIONS],
-    capabilities: {
-      ...input.capabilities,
-      extensions: { ...extensions, [FILES_EXTENSION_ID]: serverFilesSettings() },
-    },
-    serverInfo: input.serverInfo,
-    ...(input.instructions ? { instructions: input.instructions } : {}),
-  };
-}
+/** Every revision this server answers (protocol-version-header.ts). The extension needs the first. */
+export const DISCOVER_SUPPORTED_VERSIONS: readonly string[] = PROTOCOL_VERSIONS_NEWEST_FIRST;
 
 /** The tools that take FileInputs in `attachments`, by the name they were called. */
 export const FILE_INPUT_TOOLS: ReadonlySet<string> = new Set([
