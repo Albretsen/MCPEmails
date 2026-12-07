@@ -9,6 +9,8 @@ import { Icon, Btn, ProviderLogo } from '../Primitives';
 import { trackProductEvent, scopeProfile } from '@/lib/analytics.mjs';
 import { resolveDefaultAccess, resolvePresets } from '@/lib/oauth/consent-presets';
 import { isRedirectToForRegisteredUri, isSafeRedirectScheme } from '@/lib/oauth/redirect-scheme';
+import { authorizationResponseUrl } from '@/lib/oauth/authorization-response';
+import { leaveForClient } from '@/lib/oauth/leave-for-client';
 import { switchAccount } from '@/lib/auth/switch-account';
 
 // The onboarding inbox step, only for a consent that shows it (inboxStep prop).
@@ -477,6 +479,7 @@ function DestinationPanel({ identity }) {
  *                     Forwarded verbatim to the grant.
  *  - inboxes        Array<{ id, email_address, display_name, provider, status }>
  *  - redirectUri    string: validated redirect URI for this client
+ *  - issuer         string: the metadata issuer, sent as `iss` on the Deny redirect
  *  - oauthState     string: opaque state param to echo back in the redirect
  *  - codeChallenge  string: PKCE code_challenge
  *  - challengeMethod string: must be 'S256'
@@ -506,6 +509,7 @@ export function AuthorizeApp({
   identityScopes = [],
   inboxes,
   redirectUri,
+  issuer,
   oauthState,
   codeChallenge,
   challengeMethod,
@@ -728,7 +732,7 @@ export function AuthorizeApp({
         if (!isRedirectToForRegisteredUri(redirect_to, redirectUri)) {
           throw new Error(t('authorize.unsafeRedirect'));
         }
-        window.location.href = redirect_to;
+        leaveForClient(redirect_to);
       } else {
         // Endpoint not yet implemented (task 15.2): show the done screen
         // so the UI flow is visible and testable.
@@ -747,11 +751,11 @@ export function AuthorizeApp({
 
   const handleDeny = () => {
     if (redirectUri && isSafeRedirectScheme(redirectUri)) {
-      const url = new URL(redirectUri);
-      url.searchParams.set('error', 'access_denied');
-      url.searchParams.set('error_description', 'The user denied access.');
-      if (oauthState) url.searchParams.set('state', oauthState);
-      window.location.href = url.toString();
+      leaveForClient(authorizationResponseUrl(redirectUri, issuer, {
+        error: 'access_denied',
+        error_description: 'The user denied access.',
+        state: oauthState,
+      }));
     } else {
       router.push('/dashboard');
     }

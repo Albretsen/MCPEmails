@@ -72,6 +72,7 @@ function propsFor({ clientId, clientName, clientByline = '', isCimd = false, red
     clientRequestedScopes: ['read:email'],
     inboxes: [{ id: 'ib1', email_address: 'person@example.com', display_name: 'Person', provider: 'imap', status: 'connected' }],
     redirectUri,
+    issuer: 'https://mcpemails.com',
     oauthState: 'st',
     codeChallenge: 'cc',
     challengeMethod: 'S256',

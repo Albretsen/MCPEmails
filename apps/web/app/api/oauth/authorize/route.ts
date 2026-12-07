@@ -8,7 +8,8 @@ import { validateResourceIndicator } from '@/lib/oauth/resource';
 import { looksLikeUrlClientId, redirectUriAllowed, resolveCimdClient } from '@/lib/oauth/cimd';
 import { isSafeRedirectScheme } from '@/lib/oauth/redirect-scheme';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
-import { IDENTITY_SCOPES } from '@/lib/oauth/metadata';
+import { IDENTITY_SCOPES, issuerBase } from '@/lib/oauth/metadata';
+import { authorizationResponseUrl } from '@/lib/oauth/authorization-response';
 import { lookupWorkspaceRole, scopesAllowedForRole } from '@/lib/oauth/grant-role';
 import { viewerScopeList } from '@/lib/api-keys/scopes';
 
@@ -377,10 +378,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // ── Build redirect URL ────────────────────────────────────────────────────
   let redirectTo: string;
   try {
-    const redirectUrl = new URL(redirect_uri);
-    redirectUrl.searchParams.set('code', plainCode);
-    if (oauthState) redirectUrl.searchParams.set('state', oauthState);
-    redirectTo = redirectUrl.toString();
+    redirectTo = authorizationResponseUrl(redirect_uri, issuerBase(), {
+      code: plainCode,
+      state: oauthState,
+    });
   } catch {
     return NextResponse.json({ error: 'redirect_uri is not a valid URL.' }, { status: 400 });
   }
