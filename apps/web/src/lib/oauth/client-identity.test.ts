@@ -108,6 +108,40 @@ test('vendorForName does not flag unrelated names', () => {
   }
 });
 
+test('MCPEmails is flagged only at the start of a name, not as a platform label for the server', () => {
+  for (const name of ['MCPEmails Support', 'MCP Emails Login', 'mcp-emails connector']) {
+    assert.equal(vendorForName(name), 'mcpemails', name);
+  }
+  // Connector platforms label the connection with the server they connect to
+  // (production registrations, 2026-09..11).
+  for (const name of ['Toffu - MCPEmails', 'MCPHub - com-mcpemails-emails', 'drio MCP Registry MCP Emails']) {
+    assert.equal(vendorForName(name), null, name);
+    const id = describeClientIdentity({ clientId: 'dyn_test', clientName: name, isCimd: false, redirectUri: 'https://api.toffu.ai/oauth/mcp/callback' });
+    assert.equal(id.impersonates, null, name);
+    assert.equal(id.verification, 'unverified', name);
+  }
+});
+
+test('large assistants are verified on their exact callback hosts and never raise the alert', () => {
+  for (const [name, uri, vendor] of [
+    ['Muse', 'https://agent.meta.ai/api/hatch/oauth/callback', 'meta'],
+    ['Manus', 'https://manus.im/api/webhook/mcp/callback', 'manus'],
+    ['Kimi', 'https://www.kimi.ai/mcp-oauth-callback', 'moonshot'],
+    ['mistral-mcp-client', 'https://callback.mistral.ai/v1/integrations_auth/oauth2_callback', 'mistral'],
+  ] as const) {
+    const id = describeClientIdentity({ clientId: 'dyn_test', clientName: name, isCimd: false, redirectUri: uri });
+    assert.equal(id.verification, 'verified', uri);
+    assert.equal(id.destinationVendor, vendor, uri);
+    assert.equal(id.displayName, name, uri);
+    assert.equal(id.impersonates, null, uri);
+  }
+  for (const h of ['meta.ai', 'evil.meta.ai', 'agent.meta.ai.evil.example', 'kimi.ai', 'www.manus.im', 'mistral.ai', 'evilmanus.im']) {
+    assert.equal(vendorForHost(h), null, h);
+  }
+  // Names of these vendors are not impersonation-checked.
+  for (const name of ['Meta AI', 'Kimi', 'Mistral', 'Manus']) assert.equal(vendorForName(name), null, name);
+});
+
 test('vendorForHost matches exact hostnames only', () => {
   assert.equal(vendorForHost('claude.ai'), 'anthropic');
   assert.equal(vendorForHost('claude.com'), 'anthropic');
@@ -591,6 +625,9 @@ test('LEGIT: every pinned Google path (r and a, all three hosts, optional traili
       '/a/user_bound_custom-mcp-111522063632794171720-mcpemails_com',
       '/r/user_bound_custom-mcp-1-mcpemails_com/',
       '/a/user_bound_custom-mcp-42-mcpemails_com/',
+      // Google's newer format (seen 2026-12-07): a hex id, no server suffix.
+      '/r/user_bound_custom-mcp-557a97d817c3bb7ec9d8d287',
+      '/a/user_bound_custom-mcp-557a97d817c3bb7ec9d8d287/',
     ]) {
       const uri = `https://${host}${path}`;
       assert.equal(vendorForWebRedirect(uri), 'google', uri);
@@ -612,6 +649,13 @@ const UNPINNED_GOOGLE_PATHS = [
   '/r/user_bound_custom-mcp-123-evil_com',
   '/r/user_bound_custom-mcp-abc-mcpemails_com',
   '/r/user_bound_custom-mcp--mcpemails_com',
+  '/r/user_bound_custom-mcp-',
+  '/r/user_bound_custom-mcp-abc',
+  '/r/user_bound_custom-mcp-557A97D817C3BB7EC9D8D287',
+  '/r/user_bound_custom-mcp-557a97d817c3bb7ec9d8d287x',
+  '/r/user_bound_custom-mcp-557a97d817c3bb7ec9d8d287/extra',
+  '/r/user_bound_custom-mcp-557a97d817c3bb7ec9d8d287?x=1',
+  '/r/user_bound_custom-mcp-557a97d8-17c3bb7ec9d8d287',
   '/r/user_bound_custom-mcp-123-mcpemails_comx',
   '/r/user_bound_custom-mcp-123-mcpemails_com/extra',
   '/r/user_bound_custom-mcp-123-mcpemails_com//',
