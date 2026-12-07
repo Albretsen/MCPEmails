@@ -160,6 +160,8 @@ export class ByteTicket {
   timedOut = false;
   /** A reservation timed out and was admitted anyway (the old guard would have let it run). */
   forced = false;
+  /** Refused for CPU: a key's third parallel heavy call on a worker near its limit. */
+  cpuRefused = false;
   /**
    * The worker's CPU estimate said this transfer could finish it off, so it
    * waited for the worker's other transfers to finish first (never refused).
@@ -537,11 +539,13 @@ export async function reserveForIncomingBytes(rawBytes: number): Promise<void> {
 // change that. The runtime reports no per-worker CPU figure to user code
 // (checked on staging 2026-12-07: process.cpuUsage() reads 0 and EdgeRuntime
 // exposes only waitUntil), so this is an estimate from the measured costs.
-// An estimate must never refuse a call: the old code had no such refusal, and
-// a refused call that lands on the same warm worker again is refused again,
-// where a call that kills the worker is retried on a fresh one.
+// An estimate alone must never refuse a call the old code ran: a refused call
+// that lands on the same warm worker again is refused again, where a call
+// that kills the worker is retried on a fresh one. The one refusal left is a
+// key's third parallel byte-heavy call, which the old count guard refused
+// outright anyway.
 //
-// What the estimate does instead: a large transfer it says could finish the
+// What the estimate does otherwise: a large transfer it says could finish the
 // worker off first WAITS until no other call on the worker holds bytes, then
 // runs. If the worker then dies, it dies with this call alone (the old code
 // would have died with every call in flight), and the client's retry lands on
@@ -583,6 +587,16 @@ async function chargeWorkerCpu(ticket: ByteTicket, rawBytes: number): Promise<vo
     workerCpuEstimateMs + cost > WORKER_CPU_MODEL.budgetMs &&
     ticket.budget.othersHoldBytes(ticket)
   ) {
+    // The one refusal: a key's third parallel byte-heavy call, which the old
+    // count guard refused outright too. Running it here would risk the
+    // worker, and with it the key's other calls in flight (staging
+    // 2026-12-07: deferring instead let one 16-way burst kill the worker
+    // mid-response).
+    if (ticket.budget.oldGuardWouldRefuse(ticket)) {
+      ticket.timedOut = true;
+      ticket.cpuRefused = true;
+      throw new ByteBudgetBusyError(0, 0);
+    }
     ticket.cpuDeferred = true;
     const started = Date.now();
     while (
@@ -624,13 +638,14 @@ export function isByteBudgetBusy(err: unknown): boolean {
  * reserved anything, so ordinary calls' log lines are unchanged.
  */
 export function byteTicketLogFields(ticket: ByteTicket | undefined): Record<string, number | boolean> {
-  if (!ticket || ticket.peakRequested === 0) return {};
+  if (!ticket || (ticket.peakRequested === 0 && !ticket.cpuRefused)) return {};
   return {
     byte_reserved_mb: Math.round((ticket.peakRequested / MB) * 10) / 10,
     byte_wait_ms: ticket.waitedMs,
     byte_waits: ticket.waits,
     ...(ticket.timedOut ? { byte_busy: true } : {}),
     ...(ticket.forced ? { byte_forced: true } : {}),
+    ...(ticket.cpuRefused ? { cpu_refused: true } : {}),
     ...(ticket.cpuDeferred ? { cpu_deferred: true, cpu_waited_ms: ticket.cpuWaitedMs } : {}),
     worker_cpu_est_ms: Math.round(workerCpuEstimateMs),
     ...(ticket.memPeakBytes > 0 ? { mem_peak_mb: Math.round(ticket.memPeakBytes / MB) } : {}),
@@ -766,7 +781,7 @@ function releaseAndLog(ticket: ByteTicket): void {
 export function byteBudgetBusyText(toolName: string): string {
   return (
     `${toolName}: this API key already had two large downloads running when this one ` +
-    "started, and the server had no room for it within 45 seconds, so it was stopped " +
+    "started, and the server could not take a third at that moment, so it was stopped " +
     "before it finished (nothing was changed). Retry this exact request once one of the " +
     "others has finished."
   );
