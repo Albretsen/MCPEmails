@@ -19,11 +19,11 @@
     "meta0": "1 bandeja gratis, para siempre",
     "meta1": "OAuth, sin clave de API",
     "meta2": "Correo obtenido en vivo, nunca almacenado",
-    "answer": "En Manus, abre Connectors, haz clic en Create y elige Add MCP by URL. Ponle el nombre MCPEmails, indica como URL del servidor https://mcpemails.com/api/mcp y guarda. Después haz clic en Connect en la tarjeta de MCPEmails y aprueba el acceso en la página de inicio de sesión de MCPEmails."
+    "answer": "En Manus, abre Connectors, haz clic en Create y elige Add MCP by URL. Ponle el nombre MCPEmails, indica como URL del servidor https://mcpemails.com/api/mcp y guarda. Después haz clic en Connect en la tarjeta de MCPEmails y aprueba el acceso en la pantalla de consentimiento de MCPEmails."
   },
   "method": {
     "title": "Cómo se conecta Manus: OAuth, sin clave de API",
-    "body": "Manus lee nuestros metadatos OAuth desde la URL del servidor y se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que deja vacíos el client ID y el secreto de OAuth en Advanced settings. Al hacer clic en Connect se abre la pantalla de consentimiento de MCPEmails y apruebas los permisos y las bandejas que Manus puede usar. La conexión aparece en Dashboard, API Keys, donde la revocas."
+    "body": "Manus lee nuestros metadatos OAuth desde la URL del servidor y se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que deja vacíos el client ID y el secreto de OAuth en Advanced settings. Al hacer clic en Connect se abre la pantalla de consentimiento de MCPEmails y apruebas los permisos y las bandejas que Manus puede usar. La conexión aparece en Dashboard, API Keys, donde puedes revocarla."
   },
   "setup": [
     {
@@ -46,7 +46,7 @@
   "gotchas": [
     {
       "h": "Activa la aprobación antes de una tarea larga",
-      "p": "Una tarea autónoma puede enviar muchos mensajes antes de que mires. Activa la aprobación humana para la bandeja en el panel, para que cada envío te espere, o crea la clave sin <code>send:email</code>."
+      "p": "Una tarea autónoma puede enviar muchos mensajes antes de que mires. Activa la aprobación humana para la bandeja en el panel, para que cada envío te espere, o elige solo lectura en la pantalla de consentimiento, para que la conexión no tenga el permiso <code>send:email</code>."
     },
     {
       "h": "Elige las bandejas en la pantalla de consentimiento",
@@ -65,7 +65,7 @@
     },
     {
       "q": "Manus ya tiene Gmail y Outlook. ¿Para qué añadir esto?",
-      "a": "Esos conectores cubren esos dos proveedores. MCPEmails también conecta buzones IMAP y dominios propios en proveedores de hosting, varios a la vez, con retención de envíos para aprobación y claves limitadas a las bandejas que elijas."
+      "a": "Esos conectores cubren esos dos proveedores. MCPEmails también conecta buzones IMAP y dominios propios en proveedores de hosting, varios a la vez, con retención de envíos para aprobación y acceso limitado a las bandejas que elijas."
     },
     {
       "q": "¿Qué buzones puede alcanzar?",
@@ -78,6 +78,6 @@
   ],
   "ctaBand": {
     "title": "Dale a Manus todas tus bandejas",
-    "sub": "Un servidor, una clave. Una bandeja gratis para siempre, sin tarjeta."
+    "sub": "Un servidor, un inicio de sesión. Una bandeja gratis para siempre, sin tarjeta."
   }
 }

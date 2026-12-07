@@ -1,8 +1,8 @@
 {
   "_rules": "Every claim here must be backed by code or an existing page: approval hold, scheduled send, follow-up reminders, triage automations (no delete, no LLM), several mailboxes on one login, sender name and signature per mailbox. No claims about MLS, CRM or portal integrations we do not have. Prompts use example.com style names only.",
   "meta": {
-    "title": "AI Email for Real Estate Agents: Answer Leads From Claude or ChatGPT",
-    "description": "Let Claude, ChatGPT or another AI assistant work your real inbox: answer buyer enquiries, chase paperwork and schedule follow-ups, with sends held for your approval. Any email host."
+    "title": "AI Email for Real Estate Agents: Claude and ChatGPT",
+    "description": "Let Claude or ChatGPT work your real inbox: answer buyer enquiries, chase paperwork and schedule follow-ups. Sends can wait for your approval. Any email host."
   },
   "hero": {
     "eyebrow": "For real estate agents and brokerages",
@@ -15,17 +15,17 @@
   "pains": {
     "eyebrow": "The job",
     "title": "Speed to lead, and a dozen threads per deal",
-    "sub": "The first agent to answer often gets the client, and every transaction runs through a pile of emails from people who all need something by Friday.",
+    "sub": "The first agent to answer often wins the client, and every transaction runs through a pile of emails from people who all need something by Friday.",
     "items": [
       {
         "tag": "Leads",
         "h": "See who is still waiting",
-        "p": "Ask your assistant to <b>list every enquiry from this week that has no reply yet</b>. It reads the mailbox live and gives you one list, with a draft for each if you want one."
+        "p": "Ask your assistant to <b>list every enquiry from this week that has no reply yet</b>. It reads the mailbox live and gives you one list, with a draft reply for each if you want one."
       },
       {
         "tag": "Deals",
         "h": "One timeline per property",
-        "p": "Ask for <b>everything about 14 Harbour Road since the offer was accepted</b>: the lender, the inspector, the other agent, the title company. The assistant reads the thread and tells you what is still open."
+        "p": "Ask for <b>everything about 14 Harbour Road since the offer was accepted</b>: the lender, the inspector, the other agent, the title company. The assistant reads the threads and tells you what is still open."
       },
       {
         "tag": "Follow-up",
@@ -40,10 +40,10 @@
     "sub": "You talk to the AI client you already use. It works inside the real mailbox.",
     "prompts": [
       "List every buyer enquiry from this week that I have not answered, newest first.",
-      "Draft a friendly reply to the showing request for 14 Harbour Road offering Saturday 10am or 2pm. Save it as a draft.",
+      "Draft a friendly reply to the showing request for 14 Harbour Road offering Saturday at 10am or 2pm. Save it as a draft.",
       "Find the inspection report for the Maple Street listing and summarise the issues it raises.",
       "Which emails about the Oak Lane closing still need something from me?",
-      "Schedule the price-drop email to my buyer list contact at 8am Monday.",
+      "Schedule the price-drop email to buyer@example.com for 8am on Monday.",
       "If the lender has not replied to my last email by Thursday, remind me."
     ]
   },
@@ -60,12 +60,12 @@
       {
         "icon": "mail",
         "h": "Mail leaves from your own address",
-        "p": "Messages go out through your own provider or mail server, with your sender name and signature, so replies come back to you and nothing looks like a bulk tool."
+        "p": "Messages go out through your own provider or mail server, with your sender name and signature, so replies come back to you and nothing looks like it came from a bulk tool."
       },
       {
         "icon": "refresh",
         "h": "Routine filing on a schedule",
-        "p": "Triage automations run a saved search plus one fixed action, such as moving portal notifications into a folder, with no AI model in the loop. An automation can never delete mail."
+        "p": "Triage automations run a saved search plus one fixed action, such as moving portal notifications into a folder, with no AI model involved. An automation can never delete mail."
       },
       {
         "icon": "ghost",
@@ -96,7 +96,7 @@
       },
       {
         "q": "Does it connect to my CRM or the MLS?",
-        "a": "No. MCPEmails is the email part. Many AI clients can connect several tools at once, so your assistant can use MCPEmails next to other connectors you already have."
+        "a": "No. MCPEmails handles email only. Many AI clients can connect several tools at once, so your assistant can use MCPEmails alongside other connectors you already have."
       },
       {
         "q": "Can I use it from my phone?",

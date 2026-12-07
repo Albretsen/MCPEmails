@@ -4,12 +4,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { VERTICAL_SLUGS } from './verticals.mjs';
+import { VERTICAL_SLUGS, VERTICAL_LOCALES } from './verticals.mjs';
 
 // Read from disk: Node needs an import attribute for JSON that the Next
 // bundler path in verticals.mjs does not use.
-const getVerticalCopy = async (slug) =>
-  JSON.parse(readFileSync(new URL(`./verticals/${slug}.json`, import.meta.url), 'utf8'));
+const getVerticalCopy = async (slug, locale = 'en') =>
+  JSON.parse(readFileSync(new URL(`./verticals/${locale}/${slug}.json`, import.meta.url), 'utf8'));
+
+function shape(value, path = '') {
+  if (Array.isArray(value)) return [`${path}[${value.length}]`, ...value.flatMap((v, i) => shape(v, `${path}[${i}]`))];
+  if (value && typeof value === 'object') return Object.entries(value).filter(([k]) => k !== '_rules').flatMap(([k, v]) => shape(v, `${path}.${k}`));
+  return [path];
+}
 
 function strings(value, out = []) {
   if (typeof value === 'string') out.push(value);
@@ -43,8 +49,25 @@ for (const slug of VERTICAL_SLUGS) {
     }
   });
 
+  for (const locale of VERTICAL_LOCALES.filter((l) => l !== 'en')) {
+    test(`${slug} ${locale}: same shape and links as English, no em dashes, only <b>`, async () => {
+      const en = await getVerticalCopy(slug, 'en');
+      const tr = await getVerticalCopy(slug, locale);
+      assert.deepEqual(shape(tr), shape(en));
+      const hrefs = (c) => JSON.stringify(c).match(/"href":"[^"]+"/g);
+      assert.deepEqual(hrefs(tr), hrefs(en));
+      for (const s of strings(tr)) {
+        assert.ok(!s.includes('\u2014'), `em dash in: ${s}`);
+        assert.ok(!/<(?!\/?b>)/.test(s), `only <b> tags allowed: ${s}`);
+        assert.ok(!/HIPAA|ISO 27001|MCP Emails/i.test(s), `banned claim or brand: ${s}`);
+      }
+      assert.ok(tr.meta.title.length <= 60, `${locale} title ${tr.meta.title.length}`);
+      assert.ok(tr.meta.description.length <= 160, `${locale} description ${tr.meta.description.length}`);
+    });
+  }
+
   test(`${slug}: internal links point at pages that exist`, () => {
-    const raw = readFileSync(new URL(`./verticals/${slug}.json`, import.meta.url), 'utf8');
+    const raw = readFileSync(new URL(`./verticals/en/${slug}.json`, import.meta.url), 'utf8');
     for (const [, href] of raw.matchAll(/"href": "([^"]+)"/g)) {
       assert.match(href, /^\/(connect\/[a-z0-9-]+|privacy|dpa|self-hosting|security|docs\/providers)$/, href);
     }

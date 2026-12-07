@@ -58,8 +58,8 @@
       "p": "Koblingene en administrator oppretter i administrasjonssenteret for Microsoft 365, registrerer OAuth med en fast klient-ID og hemmelighet. MCPEmails registrerer offentlige klienter uten hemmelighet, så bygg agenten i Copilot Studio og publiser den til Microsoft 365 Copilot i stedet."
     },
     {
-      "h": "E-post på jobb kan trenge en IT-administrator én gang",
-      "p": "Hvis agenten når Microsoft 365-postkasser, bruker tilkoblingen til MCPEmails Microsoft-innlogging, og en tenant som blokkerer brukersamtykke, trenger at en administrator godkjenner MCPEmails én gang. Veiledningen for administratorsamtykke i Microsoft 365 viser hvordan."
+      "h": "Jobb-e-post kan trenge en IT-administrator én gang",
+      "p": "Hvis agenten skal nå Microsoft 365-postkasser, kobles de til MCPEmails med Microsoft-innlogging. En tenant som blokkerer brukersamtykke, trenger at en administrator godkjenner MCPEmails én gang. Veiledningen for administratorsamtykke i Microsoft 365 viser hvordan."
     }
   ],
   "limits": [

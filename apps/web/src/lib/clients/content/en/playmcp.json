@@ -1,27 +1,27 @@
 {
   "_sources": [
-    "https://www.kakaocorp.com/page/detail/11674",
-    "https://www.kakaocorp.com/page/detail/11817?lang=ENG",
-    "https://www.kakaocorp.com/page/detail/12012?lang=ENG",
-    "https://playmcp.kakao.com/"
+    "https://www.kakaocorp.com/page/detail/11817?lang=ENG (PlayMCP toolbox used from ChatGPT and Claude)",
+    "https://www.kakaocorp.com/page/detail/12012?lang=ENG (PlayMCP with OpenClaw)",
+    "apps/web/src/lib/connect/content/en/naver.json (Naver application password, IMAP switch)",
+    "apps/web/src/lib/clients/content/en/chatgpt.json and claude.json (direct connector steps)"
   ],
   "meta": {
-    "title": "Use MCPEmails in Kakao PlayMCP: Email for ChatGPT, Claude",
-    "description": "Add the MCPEmails email tools to your PlayMCP toolbox and use them from ChatGPT, Claude or OpenClaw. Naver, Daum, Gmail and any IMAP inbox."
+    "title": "MCPEmails for Kakao PlayMCP Users: Email in ChatGPT, Claude",
+    "description": "Using PlayMCP tools in ChatGPT or Claude? Add MCPEmails next to your toolbox and use Naver, Daum, Gmail or any IMAP inbox from the same chat."
   },
   "hero": {
     "eyebrow": "PlayMCP + email",
-    "titleLine1": "Add your inbox to your PlayMCP toolbox",
-    "titleLine2": "and use it in ChatGPT or Claude",
-    "lead": "Kakao PlayMCP collects MCP servers in one toolbox you sign in to with Kakao and then use from ChatGPT, Claude or OpenClaw. Add MCPEmails to it and your assistant can read, search, draft and send mail from Naver, Daum, Gmail or any IMAP mailbox.",
+    "titleLine1": "Email next to your PlayMCP toolbox",
+    "titleLine2": "in ChatGPT, Claude or OpenClaw",
+    "lead": "Kakao PlayMCP brings Korean services into ChatGPT, Claude and OpenClaw through one toolbox. MCPEmails adds your mailbox to the same assistant as a separate connector, so one chat can use your PlayMCP tools and read, search, draft and send mail from Naver, Daum, Gmail or any IMAP inbox.",
     "meta0": "1 inbox free, forever",
     "meta1": "Naver and Daum over IMAP",
     "meta2": "Email fetched live, never stored",
-    "answer": "Sign in at playmcp.kakao.com with Kakao, find MCPEmails and add it to your toolbox, then sign in to MCPEmails when asked. Connect the PlayMCP toolbox to ChatGPT or Claude as PlayMCP describes, and ask your assistant to list your inboxes."
+    "answer": "Connect your Naver, Daum or other mailbox at mcpemails.com, then add https://mcpemails.com/api/mcp as a connector in the same ChatGPT, Claude or OpenClaw account where you use your PlayMCP toolbox. Both sets of tools are then available in one chat."
   },
   "method": {
-    "title": "How PlayMCP connects",
-    "body": "PlayMCP sits between your AI assistant and the MCP servers in your toolbox. Your assistant signs in to PlayMCP with your Kakao account, and PlayMCP calls MCPEmails on your behalf with the sign-in you approved on our consent screen. You can also skip PlayMCP and connect MCPEmails to ChatGPT or Claude directly."
+    "title": "How it fits with PlayMCP: two connectors, one assistant",
+    "body": "Your assistant can use several connectors at once. The PlayMCP toolbox is one, signed in with your Kakao account. MCPEmails is another, signed in with OAuth on our consent screen, where you choose the access level and which inboxes it may reach. Each keeps its own sign-in, and you can remove either one without touching the other."
   },
   "setup": [
     {
@@ -30,21 +30,21 @@
     },
     {
       "h": "Turn on IMAP for Naver or Daum",
-      "p": "Naver Mail and Daum Mail connect over IMAP. Switch IMAP on in the mail settings of your Naver or Daum account first. Naver also requires an application password for IMAP, created after you turn on two-step verification. Then connect the mailbox in MCPEmails."
+      "p": "Naver Mail and Daum Mail connect over IMAP. Switch IMAP on in the mail settings of your Naver or Daum account first. Naver also requires an application password for IMAP, created after you turn on two-step verification."
     },
     {
-      "h": "Add MCPEmails to your toolbox",
-      "p": "Sign in at <code>playmcp.kakao.com</code> with your Kakao account, search for MCPEmails and add it to your toolbox. Approve the scopes you want it to hold on the MCPEmails consent screen."
+      "h": "Add MCPEmails where you use PlayMCP",
+      "p": "In the ChatGPT, Claude or OpenClaw account that holds your PlayMCP toolbox, add a custom connector with the URL <code>https://mcpemails.com/api/mcp</code> and approve access on the MCPEmails consent screen. The ChatGPT, Claude and OpenClaw guides show each step."
     },
     {
-      "h": "Use the toolbox from your assistant",
-      "p": "Connect your PlayMCP toolbox to ChatGPT, Claude or OpenClaw as PlayMCP describes, then ask your assistant to list your inboxes."
+      "h": "Use both in one chat",
+      "p": "Ask for something that needs both. For example, have it find a reservation confirmation in your inbox and then look up the place with a PlayMCP tool."
     }
   ],
   "gotchas": [
     {
-      "h": "Direct connection works too",
-      "p": "If you only use one assistant, you can connect MCPEmails to it directly: see the ChatGPT and Claude guides. PlayMCP is useful when you want one toolbox across several assistants."
+      "h": "Each connector has its own sign-in",
+      "p": "Removing the PlayMCP toolbox does not remove MCPEmails, and removing MCPEmails does not remove the toolbox. To revoke MCPEmails, use Dashboard, API Keys, or remove the connector in your assistant."
     }
   ],
   "limits": [
@@ -53,6 +53,10 @@
     "Mail is fetched live from your provider on every call and never stored. Only the encrypted OAuth token or app password is kept, so a revoked token or a changed mailbox password ends access immediately."
   ],
   "faq": [
+    {
+      "q": "Can I use MCPEmails together with PlayMCP?",
+      "a": "Yes. Add MCPEmails as a separate connector in the same ChatGPT, Claude or OpenClaw account where you use your PlayMCP toolbox, and your assistant can use both in one conversation."
+    },
     {
       "q": "Does MCPEmails work with Naver Mail and Daum Mail?",
       "a": "Yes, over IMAP. Switch IMAP on in your Naver or Daum mail settings, then connect the mailbox in MCPEmails. Naver requires two-step verification and an application password for every IMAP connection, so use that password, not your account password. The Naver and Daum guides walk through each step."
@@ -63,7 +67,7 @@
     }
   ],
   "ctaBand": {
-    "title": "Put your inbox in your PlayMCP toolbox",
+    "title": "Add your inbox next to your PlayMCP tools",
     "sub": "One inbox free forever, no card required."
   }
 }

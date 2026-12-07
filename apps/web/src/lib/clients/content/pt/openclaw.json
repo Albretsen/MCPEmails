@@ -36,7 +36,7 @@
   "comparison": {
     "colLabel": "Comparação",
     "title": "OAuth ou uma senha IMAP local?",
-    "sub": "A maioria das skills de e-mail para agentes sempre ligados entra direto no IMAP e no SMTP, com a senha da sua caixa de correio ou uma senha de app guardada na máquina onde o agente roda. Funciona, mas deixa uma chave de toda a sua caixa num lugar onde toda skill instalada roda com o mesmo acesso.",
+    "sub": "A maioria das skills de e-mail para agentes sempre ligados entra direto no IMAP e no SMTP, com a senha da sua caixa de correio ou uma senha de app guardada na máquina onde o agente roda. Funciona, mas deixa uma chave de toda a sua caixa numa máquina onde toda skill instalada roda com o mesmo acesso.",
     "colA": "Skill IMAP com senha guardada",
     "colB": "MCPEmails com OAuth",
     "rows": [
@@ -48,11 +48,11 @@
       {
         "label": "O que permite",
         "a": "Tudo o que a senha permite",
-        "b": "Só os escopos que você aprovou: sem send:email, não consegue enviar"
+        "b": "Só os escopos que você aprovou. Sem send:email, não consegue enviar"
       },
       {
         "label": "Envio",
-        "a": "Direto para o SMTP assim que o modelo decide",
+        "a": "Direto para o SMTP assim que o modelo decide enviar",
         "b": "Pode ficar retido até você aprovar no painel, por caixa de entrada"
       },
       {
@@ -63,7 +63,7 @@
       {
         "label": "Caixas de correio",
         "a": "A conta configurada na skill",
-        "b": "Todas as caixas conectadas, Gmail, Microsoft 365 e IMAP, por um único servidor"
+        "b": "Todas as caixas conectadas (Gmail, Microsoft 365 e IMAP) por um único servidor"
       },
       {
         "label": "Registro de envios",

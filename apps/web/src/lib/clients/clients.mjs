@@ -147,8 +147,9 @@ export const ALL_CLIENTS = [
   },
   {
     slug: 'le-chat',
-    name: 'Le Chat',
-    surface: 'Le Chat by Mistral AI, now Vibe',
+    name: 'Mistral Vibe (Le Chat)',
+    shortName: 'Vibe',
+    surface: 'Mistral Vibe at chat.mistral.ai, formerly Le Chat',
     category: 'assistant',
     logo: 'mistral',
     color: '#FA520F',
@@ -485,6 +486,7 @@ export const ALL_CLIENTS = [
     configFile: null,
     config: null,
     guide: 'https://manus.im/docs/integrations/custom-mcp',
+    // Released 2026-12-07: Add MCP by URL, OAuth via DCR, inbox_list called from a task.
     locales: ['en', 'nb', 'es', 'fr'],
   },
   {
@@ -505,14 +507,14 @@ export const ALL_CLIENTS = [
     slug: 'playmcp',
     name: 'Kakao PlayMCP',
     shortName: 'PlayMCP',
-    surface: 'the PlayMCP toolbox, used from ChatGPT, Claude or OpenClaw',
+    surface: 'ChatGPT, Claude or OpenClaw, next to your PlayMCP toolbox',
     category: 'assistant',
     logo: null,
     color: '#FEE500',
     auth: 'oauth',
     configFile: null,
     config: null,
-    guide: 'https://playmcp.kakao.com/',
+    guide: 'https://www.kakaocorp.com/page/detail/11817?lang=ENG',
     locales: ['en', 'nb', 'es', 'fr', 'ko'],
   },
   {
@@ -537,32 +539,18 @@ export const ALL_CLIENTS = [
 /**
  * Clients whose page is written but not public yet.
  *
- * A client page goes live only once a real connection test has shown that
- * client connecting to MCP_URL and running a read tool. Until then its entry
- * and copy stay in the repo, so the parity tests keep checking them, but it
- * has no route, no sitemap entry, no hub card and no search entry. Remove a
- * slug here once its test passes; a failed test means the page is fixed or
- * deleted, never released as is.
+ * A held client keeps its entry and copy in the repo, so the parity tests
+ * keep checking them, but it has no route, no sitemap entry, no hub card
+ * and no search entry. Hold a page only when its steps are known to be
+ * wrong; remove the slug once they are fixed.
  *
- * Held since 2026-12-07: kiro, goose, open-webui and lm-studio. Their steps
- * were read from each client's current docs that day (src/lib/oauth/
- * client-identity.ts already knows Kiro's kiro:// redirect scheme, and
- * install-links.mjs has Goose's deep link), but no connection test has been
- * run from any of them yet. Releasing one also
- * changes public/llms.txt (npm run gen:llms), so release after that file's
- * open PR has merged.
- *
- * Also held since 2026-12-07, written from each vendor's docs: hermes, manus
- * (OAuth flow seen in the app, consent not yet completed), copilot-studio
- * (Copilot Studio's DCR may want a client secret we do not issue; the test
- * tenant also has no Dataverse) and playmcp (blocked: PlayMCP sign-up needs
- * Korean mobile identity verification, so we cannot register or test; keep
- * held unless a Korean partner registers it).
+ * Nothing is held. On 2026-12-07 the owner decided that a page written
+ * from the client's own current docs ships without waiting for a live test:
+ * the server follows the MCP spec, so a client that follows it connects.
+ * Copy never says whether a client was tested. kiro, goose, open-webui,
+ * lm-studio, hermes, copilot-studio and playmcp were released that day.
  */
-export const HELD_CLIENTS = new Set([
-  'kiro', 'goose', 'open-webui', 'lm-studio',
-  'hermes', 'manus', 'copilot-studio', 'playmcp',
-]);
+export const HELD_CLIENTS = new Set([]);
 
 /** Every public client, in registry order. */
 export const CLIENTS = ALL_CLIENTS.filter((c) => !HELD_CLIENTS.has(c.slug));

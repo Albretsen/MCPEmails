@@ -36,7 +36,7 @@
   "comparison": {
     "colLabel": "Comparación",
     "title": "¿OAuth o una contraseña IMAP local?",
-    "sub": "La mayoría de las skills de correo para agentes siempre activos inician sesión directamente en IMAP y SMTP, con la contraseña de tu buzón o una contraseña de aplicación guardada en la máquina donde corre el agente. Funciona, pero deja una llave de todo tu buzón en un sitio donde cada skill instalada se ejecuta con el mismo acceso.",
+    "sub": "La mayoría de las skills de correo para agentes siempre activos inician sesión directamente en IMAP y SMTP, con la contraseña de tu buzón o una contraseña de aplicación guardada en la máquina donde corre el agente. Funciona, pero deja una llave de todo tu buzón en una máquina donde cada skill instalada se ejecuta con el mismo acceso.",
     "colA": "Skill IMAP con contraseña guardada",
     "colB": "MCPEmails con OAuth",
     "rows": [
@@ -48,11 +48,11 @@
       {
         "label": "Qué permite",
         "a": "Todo lo que permite la contraseña",
-        "b": "Solo los permisos que aprobaste: sin send:email no puede enviar"
+        "b": "Solo los permisos que aprobaste. Sin send:email no puede enviar"
       },
       {
         "label": "Envío",
-        "a": "Directo a SMTP en cuanto el modelo lo decide",
+        "a": "Directo a SMTP en cuanto el modelo decide enviar",
         "b": "Puede quedar retenido hasta que lo apruebes en el panel, por bandeja"
       },
       {
@@ -63,7 +63,7 @@
       {
         "label": "Buzones",
         "a": "La cuenta configurada en la skill",
-        "b": "Todas las bandejas conectadas, Gmail, Microsoft 365 e IMAP, a través de un solo servidor"
+        "b": "Todas las bandejas conectadas (Gmail, Microsoft 365 e IMAP) a través de un solo servidor"
       },
       {
         "label": "Registro de envíos",

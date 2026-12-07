@@ -1,5 +1,6 @@
 {
   "_sources": [
+    "Tested 2026-12-07 on a Free plan at chat.mistral.ai: Connectors, New connector, Add custom connector (Server, Title, Description, Authentication Method auto-detected as OAuth2.1), Add connector, MCPEmails consent, connection shown as Valid, Try now chat called inbox_list",
     "https://docs.mistral.ai/le-chat/knowledge-integrations/connectors/mcp-connectors",
     "https://docs.mistral.ai/le-chat/knowledge-integrations/connectors",
     "https://mistral.ai/news/le-chat-mcp-connectors-memories/",
@@ -15,22 +16,22 @@
     "apps/web/src/lib/clients/content/en/raycast.json (shared server facts: limits, scopes, approval, storage)"
   ],
   "meta": {
-    "title": "Mistral Le Chatにメールを接続：MCPコネクタの設定",
-    "description": "Custom MCP Connectorで、MistralのLe Chatに本物の受信トレイを追加します。URLを1つ貼り付けてログインするだけ。APIキーは不要です。受信トレイ1つは無料。"
+    "title": "Mistral Vibe（Le Chat）にメールを接続：MCP設定",
+    "description": "Mistral Vibe（旧Le Chat）にカスタムコネクタで実際の受信トレイを追加します。URLを貼り付けてログインするだけ。APIキー不要。受信トレイ1つは無料。"
   },
   "hero": {
-    "eyebrow": "Le Chat + メール",
-    "titleLine1": "受信トレイをLe Chatに接続",
-    "titleLine2": "Custom MCP Connectorで",
+    "eyebrow": "Mistral Vibe（Le Chat）+ メール",
+    "titleLine1": "受信トレイをMistral Vibeに接続",
+    "titleLine2": "旧Le Chat、カスタムコネクタで",
     "lead": "Mistralのアシスタントにメールについて質問し、そのまま操作を任せられます。接続したすべての受信トレイで、メールの閲覧、検索、送信、返信、転送、予約送信、整理ができます。",
     "meta0": "受信トレイ1つはずっと無料",
     "meta1": "OAuth認証、APIキー不要",
     "meta2": "メールはその場で取得、保存はしません",
-    "answer": "Le ChatでConnectorsを開き、+ Add Connectorをクリックして、Custom MCP Connectorタブを選びます。Server URLにhttps://mcpemails.com/api/mcpを貼り付け、Connectをクリックして、MCPEmailsにログインします。"
+    "answer": "chat.mistral.aiのMistral Vibe（旧Le Chat）でConnectorsを開き、New connectorをクリックして、Add custom connectorを選びます。Serverにhttps://mcpemails.com/api/mcp、TitleにMCPEmailsを入力し、Add connectorをクリックして、MCPEmailsの同意画面でアクセスを承認します。"
   },
   "method": {
-    "title": "Le Chatの接続方法：OAuth、APIキー不要",
-    "body": "Server URLを入力すると、Le Chatはサーバーの認証方式を検出します。MistralはOAuthサーバーに対し、未認証のリクエストには<b>401</b>と<code>WWW-Authenticate</code>ヘッダーで応答するよう求めており、このサーバーはそのとおりにOAuthメタデータを示して応答します。そのためLe ChatはBearerトークンを求めるのではなく、OAuth 2.1を実行します。<b>RFC 7591の動的クライアント登録</b>で自身を登録するため、クライアントIDを作成する必要はなく、S256による<b>認可コードとPKCE</b>で認可します。クライアントシークレットが送信されることはなく、トークンには同意画面で承認したスコープだけが含まれます。取得したアクセストークンの有効期間は1時間で、自動で更新されます。ダッシュボードの「APIキー」に<code>OAuth:</code>とクライアント名の形で表示され、そこから接続を取り消せます。"
+    "title": "Mistral Vibeの接続方法：OAuth、APIキー不要",
+    "body": "Serverを入力すると、Mistral Vibeはサーバーの認証方式を検出します。MistralはOAuthサーバーに対し、未認証のリクエストには<b>401</b>と<code>WWW-Authenticate</code>ヘッダーで応答するよう求めており、このサーバーはそのとおりにOAuthメタデータを示して応答します。そのためVibeはBearerトークンを求めるのではなく、OAuth 2.1を実行します。<b>RFC 7591の動的クライアント登録</b>で自身を登録するため、クライアントIDを作成する必要はなく、S256による<b>認可コードとPKCE</b>で認可します。クライアントシークレットが送信されることはなく、トークンには同意画面で承認したスコープだけが含まれます。取得したアクセストークンの有効期間は1時間で、自動で更新されます。ダッシュボードの「APIキー」に<code>OAuth:</code>とクライアント名の形で表示され、そこから接続を取り消せます。"
   },
   "setup": [
     {
@@ -38,26 +39,26 @@
       "p": "mcpemails.comで新規登録し（カード登録は不要）、ダッシュボードの「受信トレイ」でメールボックスを接続します。受信トレイ1つはずっと無料です。"
     },
     {
-      "h": "Add Connectorを開く",
-      "p": "chat.mistral.aiで、サイドバーから<b>Connectors</b>（コネクタ）ページを開き、<b>+ Add Connector</b>をクリックして<b>Custom MCP Connector</b>タブを選びます。追加は管理者向けの機能です。Free、Pro、Studentプランでは、アカウントのオーナーが管理者です。"
+      "h": "Add custom connectorを開く",
+      "p": "chat.mistral.aiで、サイドバーから<b>Connectors</b>を開き、<b>New connector</b>をクリックして<b>Add custom connector</b>を選びます。追加は管理者向けの機能です。Free、Pro、Studentプランでは、アカウントのオーナーが管理者です。"
     },
     {
       "h": "サーバーを入力",
-      "p": "<b>Connector name</b>には、スペースや特殊文字を含まない一意の名前（例：MCPEmails）を入力し、<b>Server URL</b>に<code>https://mcpemails.com/api/mcp</code>を貼り付けます。<b>Description</b>は任意です。"
+      "p": "<code>https://mcpemails.com/api/mcp</code>を<b>Server</b>に貼り付け、<b>Title</b>にMCPEmailsと入力します。<b>Description</b>は任意です。<b>Authentication Method</b>はOAuth2.1が自動で入力されるので、Advanced OAuth Settingsはオフのままにします。"
     },
     {
-      "h": "接続してログイン",
-      "p": "<b>Connect</b>をクリックします。Le ChatがOAuthを検出してMCPEmailsのログイン画面を開くので、持たせたいスコープを承認します。<b>Authentication Method</b>の項目が表示された場合は、OAuth 2.1を選び、クライアントIDとシークレットは空欄のままにします。"
+      "h": "追加してログイン",
+      "p": "<b>Add connector</b>をクリックします。MCPEmailsの同意画面が開くので、Vibeに与えるアクセスの範囲とアクセスできる受信トレイを選び、<b>Allow access</b>をクリックします。Connectionsにコネクタが「Valid」と表示されます。"
     },
     {
-      "h": "チャットでオンにする",
-      "p": "会話の中で<b>+</b>アイコンをクリックするか<code>/</code>を入力し、<b>Tools</b>を選んでMCPEmailsコネクタをオンにします。あとは受信トレイの一覧を表示するよう頼んでみてください。"
+      "h": "チャットで使う",
+      "p": "コネクタのページで<b>Try now</b>をクリックすると、MCPEmailsがオンのチャットが開きます。受信トレイの一覧を表示するよう頼んでみてください。"
     }
   ],
   "gotchas": [
     {
       "h": "Le Chatの名前はVibeに変わりました",
-      "p": "MistralはLe ChatをVibeに改名し、ドキュメントではコネクタをWorkの下に分類しています。アドレスは今もchat.mistral.aiで、Connectorsページとそのラベルも同じなので、どちらの名前が表示されていても上記の手順が当てはまります。"
+      "p": "MistralはLe ChatをVibeに改名しました。アドレスは今もchat.mistral.aiで、そこで追加したコネクタはVibeのチャットで使えます。Custom MCP Connectorタブに触れている古いガイドは、同じページの以前のレイアウトを説明したものです。"
     },
     {
       "h": "TeamやEnterpriseプランでは管理者が追加します",
@@ -75,16 +76,16 @@
   ],
   "faq": [
     {
-      "q": "Le Chatにメールを接続するには？",
-      "a": "Le ChatでConnectorsを開き、+ Add Connectorをクリックして、Custom MCP Connectorタブを選びます。Server URLにhttps://mcpemails.com/api/mcpを貼り付けてConnectをクリックします。MCPEmailsにログインしたら、チャットの+メニューのToolsからコネクタをオンにします。"
+      "q": "Mistral VibeまたはLe Chatにメールを接続するには？",
+      "a": "chat.mistral.aiでConnectorsを開き、New connectorをクリックして、Add custom connectorを選びます。Serverにhttps://mcpemails.com/api/mcpを入力し、Add connectorをクリックして、MCPEmailsの同意画面でアクセスを承認します。"
     },
     {
       "q": "Le ChatにはAPIキーが必要ですか？",
       "a": "いいえ。Le Chatは動的クライアント登録を使ってOAuthフローを実行するので、コネクタのフォームに秘密情報を入力することはありません。それができないほかのクライアント向けに、BearerのAPIキーも用意しています。"
     },
     {
-      "q": "Le Chatの無料プランでも使えますか？",
-      "a": "Mistralは、コネクタはすべてのLe Chatユーザーが使えるとしています。Free、Pro、Studentプランでは、アカウントのオーナーがCustom MCP Connectorを追加できる管理者です。TeamとEnterpriseプランでは、ワークスペースの管理者が組織向けに追加します。"
+      "q": "無料プランでも使えますか？",
+      "a": "はい。Freeアカウントでは、アカウントのオーナーがカスタムコネクタを追加できる管理者です。TeamとEnterpriseプランでは、ワークスペースの管理者が組織向けに追加します。"
     },
     {
       "q": "この方法でLe Chatが使えるメールボックスは？",

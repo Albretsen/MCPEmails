@@ -1,27 +1,27 @@
 {
   "_sources": [
-    "https://www.kakaocorp.com/page/detail/11674",
-    "https://www.kakaocorp.com/page/detail/11817?lang=ENG",
-    "https://www.kakaocorp.com/page/detail/12012?lang=ENG",
-    "https://playmcp.kakao.com/"
+    "https://www.kakaocorp.com/page/detail/11817?lang=ENG (PlayMCP toolbox used from ChatGPT and Claude)",
+    "https://www.kakaocorp.com/page/detail/12012?lang=ENG (PlayMCP with OpenClaw)",
+    "apps/web/src/lib/connect/content/en/naver.json (Naver application password, IMAP switch)",
+    "apps/web/src/lib/clients/content/en/chatgpt.json and claude.json (direct connector steps)"
   ],
   "meta": {
-    "title": "MCPEmails i Kakao PlayMCP: e-post for ChatGPT og Claude",
-    "description": "Legg til e-postverktøyene til MCPEmails i PlayMCP-verktøykassen din og bruk dem fra ChatGPT, Claude eller OpenClaw. Naver, Daum, Gmail og alle IMAP-innbokser."
+    "title": "MCPEmails for Kakao PlayMCP: e-post i ChatGPT og Claude",
+    "description": "Bruker du PlayMCP-verktøy i ChatGPT eller Claude? Legg MCPEmails ved siden av verktøykassen og bruk Naver, Daum, Gmail eller IMAP i samme samtale."
   },
   "hero": {
     "eyebrow": "PlayMCP + e-post",
-    "titleLine1": "Legg innboksen din i PlayMCP-verktøykassen",
-    "titleLine2": "og bruk den i ChatGPT eller Claude",
-    "lead": "Kakao PlayMCP samler MCP-servere i én verktøykasse du logger inn på med Kakao og deretter bruker fra ChatGPT, Claude eller OpenClaw. Legg MCPEmails til den, så kan assistenten din lese, søke i, skrive utkast til og sende e-post fra Naver, Daum, Gmail eller en hvilken som helst IMAP-postkasse.",
+    "titleLine1": "E-post ved siden av PlayMCP-verktøykassen",
+    "titleLine2": "i ChatGPT, Claude eller OpenClaw",
+    "lead": "Kakao PlayMCP henter koreanske tjenester inn i ChatGPT, Claude og OpenClaw gjennom én verktøykasse. MCPEmails legger postkassen din til i samme assistent som en egen kobling, så én samtale kan bruke PlayMCP-verktøyene dine og lese, søke i, skrive utkast til og sende e-post fra Naver, Daum, Gmail eller en hvilken som helst IMAP-innboks.",
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "Naver og Daum over IMAP",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "Logg inn på playmcp.kakao.com med Kakao, finn MCPEmails og legg det til i verktøykassen din, og logg deretter inn på MCPEmails når du blir bedt om det. Koble PlayMCP-verktøykassen til ChatGPT eller Claude slik PlayMCP beskriver, og be assistenten din liste innboksene dine."
+    "answer": "Koble til Naver-, Daum- eller en annen postkasse på mcpemails.com, og legg deretter til https://mcpemails.com/api/mcp som kobling i den samme ChatGPT-, Claude- eller OpenClaw-kontoen der du bruker PlayMCP-verktøykassen. Da er begge verktøysettene tilgjengelige i én samtale."
   },
   "method": {
-    "title": "Slik kobler PlayMCP seg til",
-    "body": "PlayMCP ligger mellom AI-assistenten din og MCP-serverne i verktøykassen din. Assistenten logger inn på PlayMCP med Kakao-kontoen din, og PlayMCP kaller MCPEmails på dine vegne med innloggingen du godkjente på samtykkeskjermen vår. Du kan også hoppe over PlayMCP og koble MCPEmails direkte til ChatGPT eller Claude."
+    "title": "Slik passer det sammen med PlayMCP: to koblinger, én assistent",
+    "body": "Assistenten din kan bruke flere koblinger samtidig. PlayMCP-verktøykassen er én, logget inn med Kakao-kontoen din. MCPEmails er en annen, logget inn med OAuth på samtykkeskjermen vår, der du velger tilgangsnivå og hvilke innbokser den kan nå. Hver kobling har sin egen innlogging, og du kan fjerne den ene uten å røre den andre."
   },
   "setup": [
     {
@@ -30,21 +30,21 @@
     },
     {
       "h": "Slå på IMAP for Naver eller Daum",
-      "p": "Naver Mail og Daum Mail kobles til over IMAP. Slå først på IMAP i e-postinnstillingene til Naver- eller Daum-kontoen din. Naver krever også et app-passord for IMAP, som du oppretter etter at du har slått på totrinnsbekreftelse. Koble deretter postkassen til MCPEmails."
+      "p": "Naver Mail og Daum Mail kobles til over IMAP. Slå først på IMAP i e-postinnstillingene til Naver- eller Daum-kontoen din. Naver krever også et app-passord for IMAP, som du oppretter etter at du har slått på totrinnsbekreftelse."
     },
     {
-      "h": "Legg MCPEmails i verktøykassen din",
-      "p": "Logg inn på <code>playmcp.kakao.com</code> med Kakao-kontoen din, søk etter MCPEmails og legg det til i verktøykassen. Godkjenn tilgangene du vil at det skal ha på samtykkeskjermen til MCPEmails."
+      "h": "Legg til MCPEmails der du bruker PlayMCP",
+      "p": "I ChatGPT-, Claude- eller OpenClaw-kontoen som har PlayMCP-verktøykassen din, legger du til en egendefinert kobling med URL-en <code>https://mcpemails.com/api/mcp</code> og godkjenner tilgangen på samtykkeskjermen til MCPEmails. Veiledningene for ChatGPT, Claude og OpenClaw viser hvert trinn."
     },
     {
-      "h": "Bruk verktøykassen fra assistenten din",
-      "p": "Koble PlayMCP-verktøykassen din til ChatGPT, Claude eller OpenClaw slik PlayMCP beskriver, og be assistenten liste innboksene dine."
+      "h": "Bruk begge i én samtale",
+      "p": "Be om noe som trenger begge. Be for eksempel assistenten finne en reservasjonsbekreftelse i innboksen din og deretter slå opp stedet med et PlayMCP-verktøy."
     }
   ],
   "gotchas": [
     {
-      "h": "Direkte tilkobling fungerer også",
-      "p": "Bruker du bare én assistent, kan du koble MCPEmails direkte til den: se veiledningene for ChatGPT og Claude. PlayMCP er nyttig når du vil ha én verktøykasse på tvers av flere assistenter."
+      "h": "Hver kobling har sin egen innlogging",
+      "p": "Fjerner du PlayMCP-verktøykassen, fjernes ikke MCPEmails, og fjerner du MCPEmails, fjernes ikke verktøykassen. Du tilbakekaller MCPEmails under Dashboard, API Keys, eller ved å fjerne koblingen i assistenten din."
     }
   ],
   "limits": [
@@ -53,6 +53,10 @@
     "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
   ],
   "faq": [
+    {
+      "q": "Kan jeg bruke MCPEmails sammen med PlayMCP?",
+      "a": "Ja. Legg til MCPEmails som en egen kobling i den samme ChatGPT-, Claude- eller OpenClaw-kontoen der du bruker PlayMCP-verktøykassen, så kan assistenten bruke begge i én samtale."
+    },
     {
       "q": "Fungerer MCPEmails med Naver Mail og Daum Mail?",
       "a": "Ja, over IMAP. Slå på IMAP i e-postinnstillingene til Naver eller Daum, og koble deretter postkassen til MCPEmails. Naver krever totrinnsbekreftelse og et app-passord for hver IMAP-tilkobling, så bruk det passordet, ikke kontopassordet ditt. Veiledningene for Naver og Daum går gjennom hvert trinn."
@@ -63,7 +67,7 @@
     }
   ],
   "ctaBand": {
-    "title": "Legg innboksen din i PlayMCP-verktøykassen",
+    "title": "Legg innboksen din ved siden av PlayMCP-verktøyene",
     "sub": "Én innboks gratis for alltid, uten kort."
   }
 }

@@ -9,8 +9,8 @@ import { pageTitle } from '@/lib/seo/title.mjs';
 /**
  * /for/<profession>: one use-case page per profession (src/lib/personas/verticals.mjs).
  * The static siblings /for/business and /for/founders win over this segment.
- * English only: other locales redirect to the English page, and hreflang
- * advertises only English.
+ * Locales in VERTICAL_LOCALES have their own copy; any other locale redirects
+ * to the English page, and hreflang advertises only the real ones.
  */
 export function generateStaticParams() {
   return VERTICAL_LOCALES.flatMap((locale) => VERTICAL_SLUGS.map((vertical) => ({ locale, vertical })));
@@ -19,7 +19,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }) {
   const { locale, vertical } = await params;
   requireLocale(locale);
-  const copy = await getVerticalCopy(vertical);
+  const copy = await getVerticalCopy(vertical, locale);
   if (!copy || !VERTICAL_LOCALES.includes(locale)) return {};
   const path = verticalPath(vertical);
   const { title, description } = copy.meta;
@@ -47,7 +47,7 @@ export async function generateMetadata({ params }) {
 export default async function VerticalPage({ params }) {
   const { locale, vertical } = await params;
   requireLocale(locale);
-  const copy = await getVerticalCopy(vertical);
+  const copy = await getVerticalCopy(vertical, locale);
   if (!copy) notFound();
   if (!VERTICAL_LOCALES.includes(locale)) permanentRedirect(verticalPath(vertical));
   setRequestLocale(locale);
