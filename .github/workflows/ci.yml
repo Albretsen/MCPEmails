@@ -356,6 +356,15 @@ jobs:
         env:
           HOST_GUARD_SKIP_NETWORK_TESTS: '1'
         run: deno test --node-modules-dir=none --allow-read --allow-env --allow-run=git supabase/functions/client-api/
+      # attachment-extract (email_extract's document reader, MCPE-35) imports
+      # its readers from mcp-server/extract/, which the mcp-server run above
+      # already tests; this covers its own handler and entry point.
+      - name: Type check and test attachment-extract
+        env:
+          HOST_GUARD_SKIP_NETWORK_TESTS: '1'
+        run: |
+          deno check --node-modules-dir=none supabase/functions/attachment-extract/index.ts
+          deno test --node-modules-dir=none --allow-read --allow-env supabase/functions/attachment-extract/
       # Heads-up only, never fails: warns when a function's local sources pass
       # ~4.5 MB, near the 5 MB cap of `functions deploy --use-api`. The deploy
       # workflow then falls back to the Docker bundler on its own.

@@ -122,12 +122,12 @@
       "id": "email-attachments",
       "title": "发送、读取和保存附件",
       "summary": "最多附加 20 个文件（共 10 MB），可读取文件文字，或下载最大 25 MB 的文件。",
-      "keywords": "附件 添加附件 文件 pdf csv 下载 提取 读取 大小限制 10 MB 25 MB eml 原始邮件 attachment",
+      "keywords": "附件 添加附件 文件 pdf csv 下载 提取 读取 大小限制 10 MB 25 MB eml 原始邮件 attachment word docx excel xlsx powerpoint pptx zip 图片",
       "steps": [
         "让助手把文件附加到邮件或草稿中。",
         "说出邮箱中已有的文件，即可直接转发，无需重新上传。",
-        "让它读取文件中的文字：纯文本、CSV、HTML、JSON 或带文字层的 PDF。",
-        "扫描图片和扫描版 PDF 无法读取。",
+        "让它读取文件中的文字：PDF、Word、Excel、PowerPoint、OpenDocument、RTF、EPUB、附带的邮件、日历邀请、联系人、ZIP 压缩包或任何纯文本文件。",
+        "在 Claude 中，图片和扫描版 PDF 会以图片形式返回，供 Claude 查看。旧版 .xls 和 .ppt 文件无法读取。",
         "索取邮件原文，即可获得整封邮件的 .eml 文件。"
       ],
       "links": []
