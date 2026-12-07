@@ -13,13 +13,22 @@
 // mcp-server's bundle and cold start stay as they are. While mcp-server waits
 // for the answer it spends wall-clock time, not CPU.
 //
+// What stays in-process: text of any kind and images (runsInProcess). They
+// are a decode or a pass-through, they were always read in-process before
+// MCPE-35, and keeping them here means they never wait on a network hop or
+// depend on attachment-extract being up.
+//
 // Fallback: when the function is not deployed (404) or the URL is not set
-// (self-host), the same extractor runs in-process. Any other failure of the
-// remote call returns outcome "failed" rather than retrying locally, because
-// a document heavy enough to fail there would be the one to hurt mcp-server.
+// (self-host), the same extractor runs in-process. When it cannot be reached
+// or answers with an error that is not a resource kill, a file that is not a
+// PDF is read in-process too (without pdf.js: a PDF inside an archive is then
+// listed as unreadable). A PDF, a timeout or a resource kill (546/504) is not
+// retried here and returns outcome "failed", because a document heavy enough
+// to fail there would be the one to hurt mcp-server.
 // ---------------------------------------------------------------------------
 
-import { extractAttachment } from "./extract.ts";
+import { extractAttachment, runsInProcess } from "./extract.ts";
+import { isPdf } from "./pdf.ts";
 import { type ExtractOutcome, type ExtractResult, LIMITS, type PdfLib } from "./types.ts";
 
 /** What crosses the wire between attachment-extract and mcp-server. */
@@ -46,7 +55,8 @@ export interface WireResult {
 }
 
 export interface ExtractionRun extends WireResult {
-  engine: "remote" | "local";
+  /** remote: attachment-extract; local: in-process by design; local_fallback: in-process because the remote failed. */
+  engine: "remote" | "local" | "local_fallback";
 }
 
 export function bytesToBase64(bytes: Uint8Array): string {
@@ -106,6 +116,14 @@ export async function runExtraction(
 ): Promise<ExtractionRun> {
   // Over the cap: answer here rather than shipping the bytes to be refused.
   if (!deps.url || bytes.length > LIMITS.maxInputBytes) return await runLocal(bytes, filename, mimeType, deps.loadPdf);
+  // Text and images: cheap, and read here as they always were.
+  if (runsInProcess({ bytes, filename, mimeType })) return await runLocal(bytes, filename, mimeType);
+  // Reader unreachable or erroring: anything but a PDF can still be read here.
+  const fallback = async (warning: string, format: string, ms: number): Promise<ExtractionRun> => {
+    if (isPdf(bytes)) return failed(warning, format, ms);
+    const local = await runLocal(bytes, filename, mimeType);
+    return { ...local, engine: "local_fallback" };
+  };
   const doFetch = deps.fetch ?? fetch;
   const t = performance.now();
   const ext = filename.toLowerCase().match(/\.([a-z0-9]{1,8})$/)?.[1] ?? "unknown";
@@ -125,13 +143,10 @@ export async function runExtraction(
     });
   } catch (err) {
     const timedOut = (err as Error)?.name === "TimeoutError";
-    return failed(
-      timedOut
-        ? "Reading this file took too long and was stopped. Very large or complex documents may not be readable."
-        : "The document reader could not be reached. Try again in a minute.",
-      ext,
-      performance.now() - t,
-    );
+    if (timedOut) {
+      return failed("Reading this file took too long and was stopped. Very large or complex documents may not be readable.", ext, performance.now() - t);
+    }
+    return await fallback("The document reader could not be reached. Try again in a minute.", ext, performance.now() - t);
   }
   if (res.status === 404) {
     await res.body?.cancel().catch(() => {});
@@ -141,20 +156,15 @@ export async function runExtraction(
     await res.body?.cancel().catch(() => {});
     // 546 is the edge runtime's resource-limit kill (CPU or memory).
     const heavy = res.status === 546 || res.status === 504;
-    return failed(
-      heavy
-        ? "This file was too heavy to read within the reader's CPU and memory limits."
-        : `The document reader returned an error (HTTP ${res.status}). Try again in a minute.`,
-      ext,
-      performance.now() - t,
-    );
+    if (heavy) return failed("This file was too heavy to read within the reader's CPU and memory limits.", ext, performance.now() - t);
+    return await fallback(`The document reader returned an error (HTTP ${res.status}). Try again in a minute.`, ext, performance.now() - t);
   }
   try {
     const body = await res.json() as WireResult;
     if (!body || typeof body.outcome !== "string" || typeof body.text !== "string") throw new Error("bad shape");
     return { ...body, images: Array.isArray(body.images) ? body.images : [], warnings: Array.isArray(body.warnings) ? body.warnings : [], engine: "remote" };
   } catch {
-    return failed("The document reader returned an unreadable answer. Try again in a minute.", ext, performance.now() - t);
+    return await fallback("The document reader returned an unreadable answer. Try again in a minute.", ext, performance.now() - t);
   }
 }
 
@@ -177,7 +187,7 @@ export interface ExtractAuditDetails {
   chars_out: number;
   images: number;
   truncated: boolean;
-  engine: "remote" | "local";
+  engine: ExtractionRun["engine"];
   /** Extraction time inside the extractor. */
   extract_ms: number;
   /** Wall time mcp-server waited, transport included. */
@@ -201,6 +211,24 @@ export function extractAuditDetails(run: ExtractionRun, bytes: number, waitMs: n
     extract_ms: run.ms,
     wait_ms: Math.round(waitMs),
   };
+}
+
+/**
+ * For a host that does not pass image content from a tool to the model.
+ * ChatGPT is one (tested on staging 2026-12-07: it saw the image's facts in
+ * the JSON but not its pixels). Sending the images there costs bytes and the
+ * "attached for you to view" note would be false, so the images are dropped,
+ * the note says what is true, and the outcome is what the reader got: an image
+ * alone is `unsupported` (what email_extract always answered for images
+ * there), a scan with no text is `empty`.
+ */
+export function withoutImages(run: ExtractionRun): ExtractionRun {
+  if (run.images.length === 0) return run;
+  const note = "This app does not show images from tools to the assistant, so the image content cannot be read here. " +
+    "email_attachment returns the file itself.";
+  const warnings = run.warnings.filter((w) => !/attached (as image content|for you to read)/.test(w));
+  const outcome = run.text.trim() ? run.outcome : run.format === "pdf" ? "empty" : "unsupported";
+  return { ...run, outcome, images: [], warnings: [...warnings, note] };
 }
 
 /** The legacy `status` word older callers read, kept beside `outcome`. */

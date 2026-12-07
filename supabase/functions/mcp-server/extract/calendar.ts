@@ -63,6 +63,8 @@ function person(p: Prop): string {
 const EVENT_LABELS: Record<string, string> = {
   SUMMARY: "Title", LOCATION: "Location", DESCRIPTION: "Description", STATUS: "Status",
   URL: "Link", RRULE: "Repeats", CATEGORIES: "Categories", PRIORITY: "Priority",
+  "RECURRENCE-ID": "Occurrence", EXDATE: "Except", RDATE: "Also on", SEQUENCE: "Revision", UID: "UID",
+  ATTACH: "Attachment", CONFERENCE: "Conference",
 };
 
 export function icsToText(src: string, maxChars: number): { text: string; truncated: boolean; units: number } {
@@ -70,10 +72,21 @@ export function icsToText(src: string, maxChars: number): { text: string; trunca
   let block: string | null = null;
   let units = 0;
   let method = "";
+  // A VALARM (or other component) nested in an event: its DESCRIPTION is the
+  // reminder text, not the event's, so its lines are skipped.
+  let nested = 0;
   for (const line of unfold(src)) {
     const p = parseLine(line);
     if (!p) continue;
     if (p.name === "METHOD" && !block) method = p.value.trim();
+    if (block && p.name === "BEGIN") {
+      nested++;
+      continue;
+    }
+    if (block && nested > 0) {
+      if (p.name === "END") nested--;
+      continue;
+    }
     if (p.name === "BEGIN" && ["VEVENT", "VTODO", "VJOURNAL"].includes(p.value.toUpperCase())) {
       block = p.value.toUpperCase();
       units++;
@@ -103,6 +116,7 @@ export function icsToText(src: string, maxChars: number): { text: string; trunca
 const CARD_LABELS: Record<string, string> = {
   FN: "Name", ORG: "Organization", TITLE: "Title", ROLE: "Role", TEL: "Phone", EMAIL: "Email",
   ADR: "Address", URL: "Website", NOTE: "Note", BDAY: "Birthday", NICKNAME: "Nickname",
+  IMPP: "Messaging", "X-SOCIALPROFILE": "Profile", ANNIVERSARY: "Anniversary",
 };
 
 export function vcfToText(src: string, maxChars: number): { text: string; truncated: boolean; units: number } {
@@ -124,6 +138,12 @@ export function vcfToText(src: string, maxChars: number): { text: string; trunca
       continue;
     }
     if (!inCard) continue;
+    // N only when there is no FN (vCard 2.1 files may carry N alone).
+    if (p.name === "N" && !/\nFN[;:]/i.test(src)) {
+      const name = unescape(p.value).split(";").map((x) => x.trim()).filter(Boolean);
+      if (name.length) sink.push(`Name: ${[...name.slice(1), name[0]].join(" ")}\n`);
+      continue;
+    }
     const label = CARD_LABELS[p.name];
     if (!label) continue;
     let value = unescape(p.value);

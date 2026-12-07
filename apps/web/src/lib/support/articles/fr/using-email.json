@@ -127,7 +127,7 @@
         "Demandez à votre assistant de joindre un fichier à un e-mail ou un brouillon.",
         "Nommez un fichier déjà dans votre boîte pour le renvoyer sans le téléverser à nouveau.",
         "Demandez-lui de lire le texte d’un fichier : PDF, Word, Excel, PowerPoint, OpenDocument, RTF, EPUB, e-mails joints, invitations d’agenda, contacts, archives ZIP ou tout fichier texte.",
-        "Les images et les PDF numérisés sont renvoyés comme images que votre assistant peut regarder. Les anciens fichiers .xls et .ppt ne sont pas lus.",
+        "Dans Claude, les images et les PDF numérisés sont renvoyés comme images qu'il peut regarder. Les anciens fichiers .xls et .ppt ne sont pas lus.",
         "Demandez l’original d’un e-mail pour obtenir le message complet en fichier .eml."
       ],
       "links": []

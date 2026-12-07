@@ -54,6 +54,50 @@ function imageType(bytes: Uint8Array): string | null {
   return null;
 }
 
+/**
+ * Pixel size of a PNG, GIF, JPEG or WebP from its header, or null when the
+ * header cannot be read. Used to refuse images a host would reject: the
+ * Claude API errors on an image over 8000 px on a side.
+ */
+export function imageDimensions(bytes: Uint8Array, mime: string): { width: number; height: number } | null {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  try {
+    if (mime === "image/png" && bytes.length >= 24) return { width: dv.getUint32(16), height: dv.getUint32(20) };
+    if (mime === "image/gif" && bytes.length >= 10) return { width: dv.getUint16(6, true), height: dv.getUint16(8, true) };
+    if (mime === "image/webp" && bytes.length >= 30) {
+      const chunk = new TextDecoder("latin1").decode(bytes.subarray(12, 16));
+      if (chunk === "VP8X") return { width: 1 + (dv.getUint32(24, true) & 0xffffff), height: 1 + (dv.getUint32(27, true) & 0xffffff) };
+      if (chunk === "VP8L") {
+        const b = dv.getUint32(21, true);
+        return { width: (b & 0x3fff) + 1, height: ((b >> 14) & 0x3fff) + 1 };
+      }
+      if (chunk === "VP8 ") return { width: dv.getUint16(26, true) & 0x3fff, height: dv.getUint16(28, true) & 0x3fff };
+      return null;
+    }
+    if (mime === "image/jpeg") {
+      let off = 2;
+      while (off + 9 < bytes.length) {
+        if (bytes[off] !== 0xff) return null;
+        const marker = bytes[off + 1];
+        if (marker === 0xff) {
+          off++;
+          continue;
+        }
+        const len = dv.getUint16(off + 2);
+        // SOF0..SOF15, except DHT (C4), JPG (C8) and DAC (CC).
+        if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+          return { width: dv.getUint16(off + 7), height: dv.getUint16(off + 5) };
+        }
+        off += 2 + len;
+      }
+    }
+  } catch { /* short or odd header */ }
+  return null;
+}
+
+/** Longest image side the hosts accept (the Claude API refuses more than 8000 px). */
+export const MAX_IMAGE_SIDE_SHOWN = 8000;
+
 /** Image formats a model cannot be shown directly. */
 function otherImageType(bytes: Uint8Array, e: string, mime: string): string | null {
   if (startsWith(bytes, [0x42, 0x4d]) && (e === "bmp" || mime === "image/bmp")) return "bmp";
@@ -72,6 +116,39 @@ const TEXT_EXTENSIONS = new Set([
 ]);
 
 const HTML_EXTENSIONS = new Set(["html", "htm", "xhtml", "mht", "mhtml"]);
+
+/**
+ * Named or typed as text. Such a file is read as text even when a byte check
+ * says otherwise (a log with colour codes, a stray NUL), as email_extract
+ * always did before MCPE-35.
+ */
+function declaredText(e: string, mime: string): boolean {
+  return TEXT_EXTENSIONS.has(e) || HTML_EXTENSIONS.has(e) || e === "ics" || e === "vcf" ||
+    mime.startsWith("text/") || mime === "application/json";
+}
+
+/** Terminal colour codes and NULs: noise to a reader, kept out of the text. */
+function cleanText(s: string): string {
+  return s.replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, "").replace(/\u0000/g, "");
+}
+
+/**
+ * Whether a file is cheap enough to read inside mcp-server, so it never waits
+ * on the attachment-extract function: text of any kind and images, which are
+ * a decode or a pass-through. Everything that parses a structure (PDF, Office,
+ * archives, mail that can hold a PDF) goes to attachment-extract.
+ */
+export function runsInProcess(input: ExtractInput): boolean {
+  const { bytes } = input;
+  if (bytes.length === 0) return true;
+  if (isPdf(bytes) || isZip(bytes) || isCfb(bytes) || isRtf(bytes) || startsWith(bytes, [0x1f, 0x8b])) return false;
+  if (bytes.length > 512 && new TextDecoder("latin1").decode(bytes.subarray(257, 262)) === "ustar") return false;
+  if (imageType(bytes)) return true;
+  const mime = input.mimeType.toLowerCase().split(";")[0].trim();
+  const e = ext(input.filename);
+  if (e === "eml" || mime === "message/rfc822" || mime === "message/global") return false;
+  return looksLikeText(bytes) || declaredText(e, mime);
+}
 
 const KNOWN_UNSUPPORTED: Array<[RegExp, string, string]> = [
   [/^(mp3|wav|m4a|aac|ogg|oga|flac|opus|wma|amr)$/, "audio", "Audio files cannot be read as text."],
@@ -192,17 +269,20 @@ async function dispatch(input: ExtractInput, opts: ExtractOptions, maxChars: num
 
   // ── By name and type ──
   if (e === "eml" || mime === "message/rfc822" || mime === "message/global") return await extractEml(input, opts, maxChars);
-  const textual = looksLikeText(bytes);
+  const textual = looksLikeText(bytes) || declaredText(e, mime);
   if (textual) {
-    const text = decodeText(bytes, input.mimeType);
+    const text = cleanText(decodeText(bytes, input.mimeType));
     const head = text.slice(0, 200).trimStart().toUpperCase();
     if (e === "ics" || e === "ical" || mime === "text/calendar" || head.startsWith("BEGIN:VCALENDAR")) {
       const r = icsToText(text, maxChars);
-      return { ...textResult("ics", r.text, maxChars), truncated: r.truncated, units: r.units };
+      // Nothing recognised (a free/busy file, an odd variant): the raw file, as before.
+      if (r.text) return { ...textResult("ics", r.text, maxChars), truncated: r.truncated, units: r.units };
+      return textResult("ics", text, maxChars);
     }
     if (e === "vcf" || e === "vcard" || mime === "text/vcard" || mime === "text/x-vcard" || head.startsWith("BEGIN:VCARD")) {
       const r = vcfToText(text, maxChars);
-      return { ...textResult("vcf", r.text, maxChars), truncated: r.truncated, units: r.units };
+      if (r.text.replace(/## Contact \d+/g, "").trim()) return { ...textResult("vcf", r.text, maxChars), truncated: r.truncated, units: r.units };
+      return textResult("vcf", text, maxChars);
     }
     if (HTML_EXTENSIONS.has(e) || mime === "text/html" || mime === "application/xhtml+xml" || /^<!doctype html|^<html[\s>]/i.test(text.slice(0, 300).trimStart())) {
       return textResult("html", stripHtmlToText(text), maxChars);
@@ -231,13 +311,17 @@ function imageResult(bytes: Uint8Array, mimeType: string, opts: ExtractOptions):
   if (bytes.length > LIMITS.maxImageBytes) {
     return emptyResult(format, "too_large", `The image is ${humanSize(bytes.length)}; images up to ${humanSize(LIMITS.maxImageBytes)} can be shown. Download it with email_attachment instead.`);
   }
+  const dims = imageDimensions(bytes, mimeType);
+  if (dims && Math.max(dims.width, dims.height) > MAX_IMAGE_SIDE_SHOWN) {
+    return emptyResult(format, "too_large", `The image is ${dims.width} x ${dims.height} px; images up to ${MAX_IMAGE_SIDE_SHOWN} px on a side can be shown.`);
+  }
   return {
     outcome: "ok",
     format,
     text: "",
     truncated: false,
     warnings: ["The image is attached as image content for you to view. Text in it is not extracted (no OCR)."],
-    images: [{ mimeType, data: bytes, source: "attachment" }],
+    images: [{ mimeType, data: bytes, source: "attachment", ...(dims ? { width: dims.width, height: dims.height } : {}) }],
   };
 }
 
