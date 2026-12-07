@@ -21,6 +21,11 @@
  */
 
 import { bytesToByteString } from "./byte-string.ts";
+import { Buffer } from "node:buffer";
+import { recordStage, reserveForIncomingBytes } from "./byte-budget.ts";
+
+const ABOVE_ONE_OCTET_TEXT = /[^\x00-\xff]/;
+import { IMAP_MAX_LITERAL_BYTES } from "./file-limits.ts";
 import { decodeRawHeaderOctets } from "./mime.ts";
 import {
   cleanPreviewFromBodyPart,
@@ -381,6 +386,12 @@ export interface ImapHeaderFieldsRow {
 export interface ImapRawMessage {
   raw: string;
   flags: string[];
+  /**
+   * The message's octets, when the caller asked for bytes (`asBytes`). `raw`
+   * is then "" for a large message: building the byte string only to turn
+   * it back into bytes held the whole message twice (MCPE-34).
+   */
+  rawBytes?: Uint8Array;
 }
 
 /** Returned by {@link ImapClient.listMailboxes}. */
@@ -505,15 +516,14 @@ const SEARCH_IDLE_TIMEOUT_MS = 25_000;
 /**
  * Default ceiling on a single IMAP literal (one FETCH body, one long header).
  *
- * Sized off what the product actually supports rather than off a round number:
- * callers allow attachments up to 25MB, and a 25MB attachment is roughly 34MB
- * once base64-encoded, before headers and sibling parts. 40MB therefore clears
- * the largest currently-legal message with room to spare while still bounding
- * the allocation. Callers doing cheap work (summaries, flags, folder listings)
- * should pass a much tighter budget: the ceiling is a per-command parameter
- * precisely so a listing operation never pays a fetch-sized worst case.
+ * Sized off what the product actually supports (file-limits.ts): it clears the
+ * message that carries the largest downloadable attachment and the largest
+ * .eml, while still bounding the allocation. Callers doing cheap work
+ * (summaries, flags, folder listings) should pass a much tighter budget: the
+ * ceiling is a per-command parameter precisely so a listing operation never
+ * pays a fetch-sized worst case.
  */
-export const DEFAULT_MAX_LITERAL_BYTES = 40 * 1024 * 1024;
+export const DEFAULT_MAX_LITERAL_BYTES = IMAP_MAX_LITERAL_BYTES;
 
 /** Starting size of the shared line buffer, and the size we shrink back to. */
 const INITIAL_BUFFER_BYTES = 64 * 1024;
@@ -563,6 +573,13 @@ function literalPlaceholder(index: number): string {
  * attribute through this regardless of whether the server used a literal or a
  * plain quoted string.
  */
+/** The literal index a capture-mode placeholder names, or null. */
+function literalIndex(value: string): number | null {
+  if (!value.startsWith(LITERAL_PLACEHOLDER_PREFIX) || !value.endsWith(LITERAL_PLACEHOLDER_SUFFIX)) return null;
+  const n = Number(value.slice(LITERAL_PLACEHOLDER_PREFIX.length, value.length - LITERAL_PLACEHOLDER_SUFFIX.length));
+  return Number.isInteger(n) ? n : null;
+}
+
 function resolveLiteral(value: string, literals: string[]): string {
   if (
     !value.startsWith(LITERAL_PLACEHOLDER_PREFIX) ||
@@ -624,6 +641,18 @@ interface ReadTaggedOptions {
    * inbox's email_search/email_list).
    */
   truncateLiteralBytes?: number;
+  /**
+   * Called with a captured literal's octet count before its bytes are read,
+   * so the caller can wait for room in the isolate's byte budget
+   * (byte-budget.ts). A throw leaves the literal unread; the caller then
+   * drops the connection.
+   */
+  beforeLiteral?: (octets: number) => Promise<void>;
+  /**
+   * Capture mode only: a large literal is read as bytes into this array, at
+   * the index its placeholder names, and its `literals[]` entry is "".
+   */
+  literalBytes?: Uint8Array[];
 }
 
 /**
@@ -1968,14 +1997,19 @@ export class ImapClient {
    */
   fetchMessageRaw(
     uid: number,
-    options: { maxLiteralBytes?: number } = {},
+    options: { maxLiteralBytes?: number; asBytes?: boolean } = {},
   ): Promise<ImapRawMessage | null> {
     return this.runExclusive(async () => {
       const tag = this.nextTag();
       await this.write(`${tag} UID FETCH ${uid} (FLAGS BODY.PEEK[])${CRLF}`);
+      const literalBytes: Uint8Array[] | undefined = options.asBytes ? [] : undefined;
       const resp = await this.readTagged(tag, {
         maxLiteralBytes: options.maxLiteralBytes,
         captureLiterals: true,
+        literalBytes,
+        // A whole message is the one literal big enough to matter: reserve
+        // room for it in the isolate before reading it (MCPE-34).
+        beforeLiteral: reserveForIncomingBytes,
       });
       if (resp.status !== "OK") {
         throw new Error(`UID FETCH failed: ${resp.text}`);
@@ -1989,6 +2023,7 @@ export class ImapClient {
       const attrs = Array.isArray(tokens[0]) ? tokens[0] : tokens;
 
       let raw = "";
+      let rawBytes: Uint8Array | undefined;
       let flags: string[] = [];
       for (let i = 0; i < attrs.length; i++) {
         const key = attrs[i];
@@ -2000,10 +2035,13 @@ export class ImapClient {
         ) {
           // In capture mode this is a placeholder standing in for the literal;
           // servers that answer with a plain quoted string come back unchanged.
-          raw = resolveLiteral(attrs[i + 1] as string, resp.literals);
+          const value = attrs[i + 1] as string;
+          raw = resolveLiteral(value, resp.literals);
+          const index = literalIndex(value);
+          if (literalBytes && index !== null) rawBytes = literalBytes[index];
         }
       }
-      return { raw, flags };
+      return rawBytes ? { raw, flags, rawBytes } : { raw, flags };
     }, "fetch");
   }
 
@@ -2846,8 +2884,13 @@ export class ImapClient {
     // that buffer to the size of the message (plus a transient copy of the old
     // one), and then keep it that big for the life of the connection.
     if (n > LITERAL_STREAM_THRESHOLD_BYTES) {
+      const t0 = performance.now();
       const bytes = await this.readExactBytes(n);
-      return bytesToByteString(bytes);
+      const t1 = performance.now();
+      recordStage("literal_read", t0);
+      const text = bytesToByteString(bytes);
+      recordStage("latin1", t1);
+      return text;
     }
     while (this.bufEnd - this.bufStart < n) {
       const ok = await this.fill();
@@ -2975,7 +3018,26 @@ export class ImapClient {
             // well-formed enough for the literal scan below to terminate.
             line = line.slice(0, litMatch.index) + '""' + cont;
           } else if (options.captureLiterals) {
-            const literal = await this.readExact(n);
+            if (options.beforeLiteral) {
+              try {
+                await options.beforeLiteral(n);
+              } catch (err) {
+                // The literal is still on the wire, so this connection can
+                // never be byte-aligned again: close it rather than let a
+                // LOGOUT read the message it was told not to read.
+                this.destroy();
+                throw err;
+              }
+            }
+            let literal: string;
+            if (options.literalBytes && n > LITERAL_STREAM_THRESHOLD_BYTES) {
+              const t0 = performance.now();
+              options.literalBytes[literals.length] = await this.readExactBytes(n);
+              recordStage("literal_read", t0);
+              literal = "";
+            } else {
+              literal = await this.readExact(n);
+            }
             const cont = await this.readLine();
             line = line.slice(0, litMatch.index) +
               `"${literalPlaceholder(literals.length)}"` + cont;
@@ -3382,6 +3444,13 @@ const CP1252_HIGH: Map<number, number> = (() => {
  * string and turned back into bytes is the message that was on the wire.
  */
 export function singleByteTextToBytes(text: string): Uint8Array {
+  // A whole message (an .eml download, a forward): when every character is
+  // one octet, node:buffer's native latin1 copy does in a few ms what the loop
+  // below takes a few hundred on the edge for 50 MB (MCPE-34).
+  if (text.length > 64 * 1024 && !ABOVE_ONE_OCTET_TEXT.test(text)) {
+    const buf = Buffer.from(text, "latin1");
+    return new Uint8Array(buf.buffer, buf.byteOffset, buf.length);
+  }
   const octets = new Uint8Array(text.length);
   for (let i = 0; i < text.length; i++) {
     const code = text.charCodeAt(i);

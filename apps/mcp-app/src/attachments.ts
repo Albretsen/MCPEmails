@@ -26,13 +26,14 @@
 import type { Attachment } from "./contract";
 
 /**
- * The most the card attaches in one save, decoded. Below the server's 10 MB
- * (mcp-app-drafts.ts#EDITOR_ADD_MAX_BYTES) because the upload crosses the
- * host's message channel as base64 first (a third larger), and that channel's
- * limit is the host's and unknown. 5 MB is also clear of the size at which an
- * inline file once crashed the server's base64 check (fixed 2026-10-15).
+ * The most the card attaches in one save, decoded. Below the server's own
+ * ceiling (mcp-app-drafts.ts#EDITOR_ADD_MAX_BYTES) because the upload crosses
+ * the host's message channel as base64 first (a third larger), and that
+ * channel's limit is the host's and unknown. The number lives with every other
+ * size ceiling in the server's file-limits.ts (MCPE-34); changing it there
+ * means rebuilding this card.
  */
-export const CARD_UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
+export { CARD_ATTACH_MAX_BYTES as CARD_UPLOAD_MAX_BYTES } from "../../../supabase/functions/mcp-server/file-limits";
 
 /** A stored file the person asked to remove, named the way the server checks it. */
 export interface RemovedFile {
