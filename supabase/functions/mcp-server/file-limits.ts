@@ -116,13 +116,12 @@ export const EDITOR_ADD_MAX_BYTES = SEND_MAX_BYTES;
 export const CARD_ATTACH_MAX_BYTES = 5 * MB;
 
 /**
- * email_extract: the largest attachment whose text is extracted. Kept at
- * 10 MB on this branch because the extractors still run inside this worker,
- * on its ~2 s CPU budget. On staging the extractors run in their own function
- * (MCPE-35, attachment-extract) and this is DOWNLOAD_MAX_BYTES; raise it here
- * when that ships.
+ * email_extract: the largest attachment whose text is extracted. The same as
+ * a download: since MCPE-35 the heavy extractors run in their own function
+ * (attachment-extract), off this worker's CPU budget. Staging extracted 10, 20
+ * and 25 MB files (2026-12-06/07).
  */
-export const EXTRACT_MAX_BYTES = 10 * MB;
+export const EXTRACT_MAX_BYTES = DOWNLOAD_MAX_BYTES;
 
 /**
  * Raw IMAP literal ceiling (one FETCH body). An attachment travels base64
