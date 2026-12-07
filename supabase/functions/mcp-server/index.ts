@@ -2050,6 +2050,8 @@ interface InitializeResult {
   };
   serverInfo: {
     name: string;
+    /** Display name (MCP 2025-06-18). Gemini shows `name` capitalised ("Mcpemails") without it. */
+    title: string;
     version: string;
   };
   /**
@@ -5326,7 +5328,7 @@ async function routeMethod(
           jsonrpc: "2.0",
           id,
           result: serverDiscoverResult({
-            serverInfo: { name: "mcpemails", version: SERVER_VERSION },
+            serverInfo: { name: "mcpemails", title: "MCPEmails", version: SERVER_VERSION },
             capabilities: {
               tools: { listChanged: true },
               prompts: { listChanged: false },
@@ -36480,6 +36482,7 @@ async function handleInitialize(
     },
     serverInfo: {
       name: "mcpemails",
+      title: "MCPEmails",
       version: SERVER_VERSION,
     },
     // An OpenAI client is listed one tool per operation, so it is told about
