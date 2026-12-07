@@ -11205,11 +11205,10 @@ const PER_OPERATION_UNLISTED: ReadonlySet<string> = new Set([
   // New 2026-11-19 and not submitted to OpenAI: ChatGPT already takes the
   // user's files through `files` (openai/fileParams).
   "draft_upload_link",
-  // New 2026-12-07 (MCPE-33). OpenAI's daily scan holds a new tool for review
-  // and has flagged new definitions before (2026-11-02), so ChatGPT's reviewed
-  // tool list stays exactly as published until it is submitted on purpose.
-  // Callable by name like every other per-operation tool.
-  CLOUD_SAVE_TOOL_NAME,
+  // email_save_to_cloud (MCPE-33) was here from 2026-12-07 until it was
+  // submitted to OpenAI the same day (Asgeir's approval): it is listed now. A
+  // new tool stays hidden in ChatGPT until OpenAI's checks pass, so listing it
+  // changes nothing for users before then.
 ]);
 
 /** The `attachments` schema without its `{ upload_id }` shape. */

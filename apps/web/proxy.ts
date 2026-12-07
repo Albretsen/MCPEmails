@@ -364,6 +364,7 @@ export const config = {
      *    visitor-id Set-Cookie and a Supabase getUser round trip on every MCP
      *    call: ~1.18M of 1.24M proxy runs a week (measured 2026-10-20).
      *      api/mcp                       Bearer key or OAuth token only
+     *      api/mcp/server-card           public discovery document
      *      api/oauth/token|register|revoke|userinfo
      *                                    client credentials / Bearer only.
      *                                    api/oauth/authorize is NOT excluded:
@@ -383,6 +384,6 @@ export const config = {
      *    None of these is a protected path in updateSession, so the dashboard
      *    guard is untouched by this list.
      */
-    '/((?!_next/static|_next/image|favicon\\.ico|api/mcp/?$|api/internal/legacy-tls/?$|u/[^/]+/?$|api/oauth/(?:token|register|revoke|userinfo)/?$|\\.well-known/|sitemap\\.xml$|robots\\.txt$|opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff|woff2|ttf|otf|mp4|webm|mov|vtt)$).*)',
+    '/((?!_next/static|_next/image|favicon\\.ico|api/mcp/?$|api/mcp/server-card/?$|api/internal/legacy-tls/?$|u/[^/]+/?$|api/oauth/(?:token|register|revoke|userinfo)/?$|\\.well-known/|sitemap\\.xml$|robots\\.txt$|opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff|woff2|ttf|otf|mp4|webm|mov|vtt)$).*)',
   ],
 };
