@@ -72,17 +72,49 @@ Deno.test("a big reservation waits for room and is admitted on release, not refu
   c.release();
 });
 
-Deno.test("a wait that times out rejects with the busy error and marks the ticket", async () => {
+Deno.test("a wait that times out is admitted anyway when the old count guard would have run the call", async () => {
   const b = budget({ waitTimeoutMs: 30 });
-  const a = b.open("k1", "download");
+  const a = b.open("k1", "download", true);
   await a.reserve(90 * MB);
-  const c = b.open("k2", "download");
+  // Another key, and this key's second heavy call: the old guard ran both.
+  const c = b.open("k2", "download", true);
+  const d = b.open("k1", "download", true);
+  await c.reserve(50 * MB);
+  await d.reserve(50 * MB);
+  for (const t of [c, d]) {
+    assertEquals(t.timedOut, false);
+    assertEquals(t.forced, true);
+    assertEquals(byteTicketLogFields(t)["byte_forced"], true);
+  }
+  // A call the old guard never counted (an ordinary read) is never refused either.
+  const r = b.open("k1", "read");
+  await r.reserve(50 * MB);
+  assertEquals(r.forced, true);
+  [a, c, d, r].forEach((t) => t.release());
+  assertEquals(b.stats().mainUsed, 0);
+});
+
+Deno.test("a wait that times out is refused only where the old guard refused: a key's third heavy call", async () => {
+  const b = budget({ waitTimeoutMs: 30 });
+  const a1 = b.open("k1", "download", true);
+  const a2 = b.open("k1", "download", true);
+  await a1.reserve(60 * MB);
+  await a2.reserve(10 * MB);
+  const c = b.open("k1", "download", true);
+  assertEquals(c.heavyAheadAtOpen, 2);
   const err = await assertRejects(() => c.reserve(50 * MB), ByteBudgetBusyError);
   assert(isByteBudgetBusy(new Error("wrapped", { cause: err })));
   assertEquals(c.timedOut, true);
   assertEquals(byteTicketLogFields(c)["byte_busy"], true);
-  a.release();
+  // Once a handler has ended, it no longer counts toward the key's running calls.
+  a2.endHandler();
+  const e = b.open("k1", "download", true);
+  assertEquals(e.heavyAheadAtOpen, 2); // a1 and c are still running
   c.release();
+  const f = b.open("k1", "download", true);
+  assertEquals(f.heavyAheadAtOpen, 2); // a1 and e
+  [a1, a2, e, f].forEach((t) => t.release());
+  assertEquals(b.open("k1", "download", true).heavyAheadAtOpen, 0);
   assertEquals(b.stats().mainUsed, 0);
 });
 
@@ -189,23 +221,49 @@ Deno.test("log fields stay empty for a call that never reserved", () => {
   assertEquals(byteTicketLogFields(undefined), {});
 });
 
-Deno.test("a worker near its CPU budget refuses a large transfer up front, never a small one", async () => {
+Deno.test("the CPU estimate never refuses: a large transfer alone on the worker runs at once", async () => {
   const b = budget();
   resetWorkerCpuEstimate(WORKER_CPU_MODEL.budgetMs - 200);
   try {
-    const big = b.open("k1", "download");
-    // 30 MB raw costs about 900 ms by the model: over what is left.
-    await assertRejects(() => withByteTicket(big, () => reserveForIncomingBytes(30 * MB)), ByteBudgetBusyError);
-    assertEquals(big.cpuRefused, true);
-    assertEquals(big.timedOut, true);
-    assertEquals(big.bytes, 0);
-    const small = b.open("k1", "download");
-    await withByteTicket(small, () => reserveForIncomingBytes(2 * MB)); // ~60 ms: always allowed
-    assertEquals(small.cpuRefused, false);
+    const big = b.open("k1", "download", true);
+    // 30 MB raw costs about 900 ms by the model: over what is left, but no
+    // other call holds bytes, so there is nobody to protect by waiting.
+    await withByteTicket(big, () => reserveForIncomingBytes(30 * MB));
+    assertEquals(big.cpuDeferred, false);
+    assertEquals(big.timedOut, false);
+    assert(big.bytes > 0);
     big.release();
-    small.release();
   } finally {
     resetWorkerCpuEstimate();
   }
   assertEquals(workerCpuEstimate(), WORKER_CPU_MODEL.bootMs);
+});
+
+Deno.test("the CPU estimate makes a large transfer wait for the worker's other transfers, then run", async () => {
+  const b = budget({ waitTimeoutMs: 5000 });
+  resetWorkerCpuEstimate(WORKER_CPU_MODEL.budgetMs - 200);
+  try {
+    const running = b.open("k2", "download", true);
+    await running.reserve(5 * MB);
+    const big = b.open("k1", "download", true);
+    let done = false;
+    const p = withByteTicket(big, () => reserveForIncomingBytes(30 * MB)).then(() => (done = true));
+    await new Promise((r) => setTimeout(r, WORKER_CPU_MODEL.deferPollMs * 3));
+    assertEquals(done, false); // waiting, not refused
+    running.release();
+    await p;
+    assertEquals(big.cpuDeferred, true);
+    assertEquals(big.timedOut, false);
+    assert(big.cpuWaitedMs > 0);
+    assertEquals(byteTicketLogFields(big)["cpu_deferred"], true);
+    // A small transfer never waits for CPU.
+    const other = b.open("k3", "download");
+    await other.reserve(1 * MB);
+    const small = b.open("k1", "download");
+    await withByteTicket(small, () => reserveForIncomingBytes(2 * MB)); // ~60 ms
+    assertEquals(small.cpuDeferred, false);
+    [big, other, small].forEach((t) => t.release());
+  } finally {
+    resetWorkerCpuEstimate();
+  }
 });

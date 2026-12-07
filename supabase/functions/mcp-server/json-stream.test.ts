@@ -38,6 +38,34 @@ Deno.test("small bodies stay strings; large ones stream the same bytes and call 
   assertEquals(done, 1);
 });
 
+Deno.test("a stream cut off at any chunk never parses as JSON (no silent truncation)", async () => {
+  // If the worker dies mid-stream the client holds a 200 with a body cut short.
+  // Every such prefix of a JSON-RPC response is invalid JSON, so a client fails
+  // loudly (as it does on a 546), and never decodes a shortened file.
+  const value = { jsonrpc: "2.0", id: 1, result: { structuredContent: { data: big(STREAM_THRESHOLD_CHARS + 5) }, isError: false } };
+  const { body } = jsonBody(value);
+  const reader = (body as ReadableStream<Uint8Array>).getReader();
+  const decoder = new TextDecoder();
+  let soFar = "";
+  let cuts = 0;
+  for (;;) {
+    const { done, value: chunk } = await reader.read();
+    if (done) break;
+    soFar += decoder.decode(chunk, { stream: true });
+    if (soFar.length === JSON.stringify(value).length) break;
+    let parsed = true;
+    try {
+      JSON.parse(soFar);
+    } catch {
+      parsed = false;
+    }
+    assertEquals(parsed, false);
+    cuts++;
+  }
+  assertEquals(cuts > 2, true);
+  assertEquals(JSON.parse(soFar), value);
+});
+
 Deno.test("a cancelled stream still calls onDone", async () => {
   let done = 0;
   const { body } = jsonBody({ t: big(STREAM_THRESHOLD_CHARS + 1) }, () => done++);

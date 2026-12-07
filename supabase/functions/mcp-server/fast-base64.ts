@@ -65,7 +65,17 @@ export function isPlainBase64(text: string): boolean {
  */
 export function canonicalBase64(text: string): string | null {
   if (!isPlainBase64(text)) return null;
-  return text.indexOf("\n") === -1 && text.indexOf("\r") === -1 ? text : text.replace(/\r?\n|\r/g, "");
+  const flat = text.indexOf("\n") === -1 && text.indexOf("\r") === -1 ? text : text.replace(/\r?\n|\r/g, "");
+  // A padded last quantum can carry bits no byte uses ("QR==" decodes to the
+  // same "A" as "QQ=="). Decoders differ on whether they accept that, and the
+  // decode-and-re-encode this replaces always wrote the canonical form, so a
+  // body with stray bits takes that path instead (the caller encodes).
+  if (flat.endsWith("==")) {
+    if ((DEC[flat.charCodeAt(flat.length - 3)] & 0x0f) !== 0) return null;
+  } else if (flat.endsWith("=")) {
+    if ((DEC[flat.charCodeAt(flat.length - 2)] & 0x03) !== 0) return null;
+  }
+  return flat;
 }
 
 /** Whether this runtime has the native base64 methods (logged for MCPE-34). */

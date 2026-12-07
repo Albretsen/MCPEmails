@@ -59,6 +59,18 @@ export const ORIGINAL_MAX_BYTES = 30 * MB;
 export const FORWARD_MAX_BYTES = 40 * MB;
 
 /**
+ * The forward ceiling for a sending inbox's provider. 40 MB was measured on
+ * IMAP/SMTP only. Gmail sends at most 25 MB per message, so a larger original
+ * is refused before it is downloaded, as it was before MCPE-34. Outlook's
+ * as_attachment forward stays at the old 25 MB until it is measured on a real
+ * Outlook inbox (an inline Outlook forward is built by Graph and never read
+ * here).
+ */
+export function forwardMaxBytesFor(provider: string): number {
+  return provider === "imap" ? FORWARD_MAX_BYTES : 25 * MB;
+}
+
+/**
  * Per-file ceiling on the bulk `include_attachments: true` read path. A file
  * over this comes back as metadata with a note pointing at the single-file
  * download, so one read of a message full of files cannot encode them all at
