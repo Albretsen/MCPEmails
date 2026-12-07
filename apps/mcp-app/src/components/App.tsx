@@ -1075,8 +1075,10 @@ export function App(props: { bridge: HostBridge }) {
     const call = deferredBodyCall(asked);
     if (!asked || !call) return;
     askedBody.current = bodyKey;
-    bridge
-      .callServerTool(call.tool, call.args)
+    // Through `readDraftOnce`, like every other check nobody asked for: this
+    // used to call the tool directly, so a draft already known to be gone was
+    // read again here on every reopen of the chat.
+    readDraftOnce(bridge, call.args, true)
       .then((result) => {
         // The store may have moved on while this was in flight; an answer to a
         // body nobody is waiting for any more changes nothing, in any arm.
