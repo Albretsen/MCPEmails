@@ -26,11 +26,7 @@ import { Buffer } from "node:buffer";
 const HEAD_LIMIT_BYTES = 256 * 1024;
 
 const QUOTE = 0x22;
-const BASE64URL_OK = (() => {
-  const t = new Uint8Array(256);
-  for (const c of "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_=") t[c.charCodeAt(0)] = 1;
-  return t;
-})();
+const NOT_BASE64URL = /[^A-Za-z0-9\-_=]/;
 
 const LATIN1 = new TextDecoder("latin1");
 
@@ -99,8 +95,11 @@ export async function decodeGmailBase64UrlField(
     let end = chunk.indexOf(QUOTE);
     const closed = end !== -1;
     if (!closed) end = chunk.length;
-    for (let i = 0; i < end; i++) if (!BASE64URL_OK[chunk[i]]) return "bad";
-    const text = carry + LATIN1.decode(chunk.subarray(0, end));
+    const piece = LATIN1.decode(chunk.subarray(0, end));
+    // A native scan, not a byte loop: this runs over every byte of the file,
+    // on the worker's CPU budget.
+    if (NOT_BASE64URL.test(piece)) return "bad";
+    const text = carry + piece;
     const aligned = closed ? text.length : text.length - (text.length % 4);
     write(text.slice(0, aligned));
     carry = text.slice(aligned);
