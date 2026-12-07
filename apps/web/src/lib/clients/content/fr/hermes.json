@@ -14,7 +14,7 @@
     "eyebrow": "Hermes Agent + e-mail",
     "titleLine1": "Connectez votre boîte à Hermes Agent",
     "titleLine2": "comme serveur MCP distant",
-    "lead": "Laissez votre agent Hermes lire, rechercher, rédiger, envoyer, répondre et classer vos e-mails dans toutes les boîtes que vous avez connectées, via un seul point de terminaison MCP et une seule connexion dans le navigateur, au lieu d'un mot de passe IMAP conservé sur la machine de l'agent.",
+    "lead": "Laissez votre agent Hermes lire, rechercher, rédiger, envoyer, répondre et classer vos e-mails dans toutes les boîtes que vous avez connectées. Tout passe par un seul point de terminaison MCP et une seule connexion dans le navigateur, sans mot de passe IMAP conservé sur la machine de l'agent.",
     "meta0": "1 boîte gratuite, pour toujours",
     "meta1": "OAuth, aucun mot de passe sur le disque",
     "meta2": "E-mails récupérés en direct, jamais stockés",
@@ -22,12 +22,12 @@
   },
   "method": {
     "title": "Comment Hermes se connecte : OAuth, sans clé API",
-    "body": "Hermes Agent intègre un client MCP. Un serveur enregistré avec <code>auth: oauth</code> exécute le flux OAuth MCP standard : Hermes s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID à créer, et obtient son autorisation via le flux <b>code d'autorisation avec PKCE</b>. Le jeton ne porte que les autorisations que vous approuvez sur notre écran de consentement, dure une heure et se renouvelle tout seul. Hermes le conserve dans <code>~/.hermes/mcp-tokens/</code>, et il apparaît dans Dashboard, API Keys, où vous le révoquez."
+    "body": "Hermes Agent intègre un client MCP. Un serveur enregistré avec <code>auth: oauth</code> exécute le flux OAuth MCP standard : Hermes s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID à créer, et obtient son autorisation via le flux <b>code d'autorisation avec PKCE</b>. Le jeton ne porte que les autorisations que vous approuvez sur notre écran de consentement, dure une heure et se renouvelle tout seul. Hermes le conserve dans <code>~/.hermes/mcp-tokens/</code>, et il apparaît dans Dashboard, API Keys, où vous pouvez le révoquer."
   },
   "comparison": {
     "colLabel": "Comparaison",
     "title": "OAuth ou un mot de passe IMAP local ?",
-    "sub": "La plupart des skills e-mail pour agents toujours actifs se connectent directement en IMAP et SMTP, avec le mot de passe de votre boîte ou un mot de passe d'application enregistré sur la machine où tourne l'agent. Cela fonctionne, mais cela laisse une clé de toute votre boîte à un endroit où chaque skill installée s'exécute avec le même accès.",
+    "sub": "La plupart des skills e-mail pour agents toujours actifs se connectent directement en IMAP et SMTP, avec le mot de passe de votre boîte ou un mot de passe d'application enregistré sur la machine où tourne l'agent. Cela fonctionne, mais cela laisse une clé de toute votre boîte sur une machine où chaque skill installée s'exécute avec le même accès.",
     "colA": "Skill IMAP avec mot de passe enregistré",
     "colB": "MCPEmails via OAuth",
     "rows": [
@@ -39,11 +39,11 @@
       {
         "label": "Ce que cela autorise",
         "a": "Tout ce que le mot de passe autorise",
-        "b": "Seulement les autorisations approuvées : sans send:email, il ne peut pas envoyer"
+        "b": "Seulement les autorisations approuvées. Sans send:email, il ne peut pas envoyer"
       },
       {
         "label": "Envoi",
-        "a": "Directement vers SMTP dès que le modèle le décide",
+        "a": "Directement vers SMTP dès que le modèle décide d'envoyer",
         "b": "Peut être retenu jusqu'à votre validation dans le tableau de bord, boîte par boîte"
       },
       {
@@ -54,7 +54,7 @@
       {
         "label": "Boîtes",
         "a": "Le compte configuré dans la skill",
-        "b": "Toutes les boîtes connectées, Gmail, Microsoft 365 et IMAP, via un seul serveur"
+        "b": "Toutes les boîtes connectées (Gmail, Microsoft 365 et IMAP) via un seul serveur"
       },
       {
         "label": "Historique des envois",
@@ -89,11 +89,11 @@
     },
     {
       "h": "Toute personne qui peut écrire à l'agent peut utiliser la boîte",
-      "p": "La connexion appartient à l'agent : quiconque peut lui écrire sur Telegram, Discord ou un autre canal peut lui demander de lire vos e-mails. Réservez-le aux canaux que vous êtes seul à utiliser, laissez <code>send:email</code> décoché sur l'écran de consentement s'il ne doit que lire, ou activez la validation humaine pour la boîte afin que chaque envoi attende une personne."
+      "p": "La connexion appartient à l'agent : quiconque peut lui écrire sur Telegram, Discord ou un autre canal peut lui demander de lire vos e-mails. Réservez l'agent aux canaux que vous êtes seul à utiliser, laissez <code>send:email</code> décoché sur l'écran de consentement s'il ne doit que lire, ou activez la validation humaine pour la boîte afin que chaque envoi attende une personne."
     },
     {
       "h": "Réduisez les outils si vous le souhaitez",
-      "p": "Sous le serveur, <code>tools: include:</code> accepte une liste de noms d'outils ou de motifs comme <code>email_*</code>, et <code>exclude:</code> masque des outils. Cela réduit ce que le modèle voit. Ce qu'il a réellement le droit de faire reste fixé par les autorisations que vous avez approuvées."
+      "p": "Sous le serveur, <code>tools: include:</code> accepte une liste de noms d'outils ou de motifs comme <code>email_*</code>, et <code>exclude:</code> masque des outils. Cela réduit ce que le modèle voit. Ce qu'il a le droit de faire reste fixé par les autorisations que vous avez approuvées."
     },
     {
       "h": "Vous préférez une clé ? Utilisez un en-tête",
@@ -112,7 +112,7 @@
     },
     {
       "q": "Pourquoi pas une skill IMAP avec mon mot de passe d'application ?",
-      "a": "Une skill IMAP conserve le mot de passe de votre boîte sur la machine où tourne l'agent, et toute skill ou tout prompt capable de lire ce fichier peut lire le mot de passe. Avec MCPEmails, l'agent détient à la place un jeton OAuth à portée limitée et révocable, les envois peuvent être retenus jusqu'à votre validation, et vous coupez l'accès depuis le tableau de bord sans changer le mot de passe de votre boîte."
+      "a": "Une skill IMAP conserve le mot de passe de votre boîte sur la machine où tourne l'agent, et toute skill ou tout prompt capable de lire ce fichier peut lire le mot de passe. Avec MCPEmails, l'agent détient à la place un jeton OAuth à portée limitée que vous pouvez révoquer. Les envois peuvent être retenus jusqu'à votre validation, et vous pouvez couper l'accès de l'agent depuis le tableau de bord sans changer le mot de passe de votre boîte."
     },
     {
       "q": "Hermes peut-il envoyer un e-mail sans que je le voie ?",

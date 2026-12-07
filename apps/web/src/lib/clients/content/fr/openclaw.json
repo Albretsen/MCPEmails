@@ -36,7 +36,7 @@
   "comparison": {
     "colLabel": "Comparaison",
     "title": "OAuth ou un mot de passe IMAP local ?",
-    "sub": "La plupart des skills e-mail pour agents toujours actifs se connectent directement en IMAP et SMTP, avec le mot de passe de votre boîte ou un mot de passe d'application enregistré sur la machine où tourne l'agent. Cela fonctionne, mais cela laisse une clé de toute votre boîte à un endroit où chaque skill installée s'exécute avec le même accès.",
+    "sub": "La plupart des skills e-mail pour agents toujours actifs se connectent directement en IMAP et SMTP, avec le mot de passe de votre boîte ou un mot de passe d'application enregistré sur la machine où tourne l'agent. Cela fonctionne, mais cela laisse une clé de toute votre boîte sur une machine où chaque skill installée s'exécute avec le même accès.",
     "colA": "Skill IMAP avec mot de passe enregistré",
     "colB": "MCPEmails via OAuth",
     "rows": [
@@ -48,11 +48,11 @@
       {
         "label": "Ce que cela autorise",
         "a": "Tout ce que le mot de passe autorise",
-        "b": "Seulement les autorisations approuvées : sans send:email, il ne peut pas envoyer"
+        "b": "Seulement les autorisations approuvées. Sans send:email, il ne peut pas envoyer"
       },
       {
         "label": "Envoi",
-        "a": "Directement vers SMTP dès que le modèle le décide",
+        "a": "Directement vers SMTP dès que le modèle décide d'envoyer",
         "b": "Peut être retenu jusqu'à votre validation dans le tableau de bord, boîte par boîte"
       },
       {
@@ -63,7 +63,7 @@
       {
         "label": "Boîtes",
         "a": "Le compte configuré dans la skill",
-        "b": "Toutes les boîtes connectées, Gmail, Microsoft 365 et IMAP, via un seul serveur"
+        "b": "Toutes les boîtes connectées (Gmail, Microsoft 365 et IMAP) via un seul serveur"
       },
       {
         "label": "Historique des envois",

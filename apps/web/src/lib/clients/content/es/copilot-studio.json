@@ -59,7 +59,7 @@
     },
     {
       "h": "El correo del trabajo puede necesitar a un administrador de TI una vez",
-      "p": "Si el agente llega a buzones de Microsoft 365, conectarlos a MCPEmails usa el inicio de sesión de Microsoft, y un tenant que bloquea el consentimiento de usuarios necesita que un administrador apruebe MCPEmails una vez. La guía de consentimiento de administrador de Microsoft 365 explica cómo."
+      "p": "Si el agente va a acceder a buzones de Microsoft 365, estos se conectan a MCPEmails con el inicio de sesión de Microsoft. Un tenant que bloquea el consentimiento de usuarios necesita que un administrador apruebe MCPEmails una vez. La guía de consentimiento de administrador de Microsoft 365 explica cómo."
     }
   ],
   "limits": [

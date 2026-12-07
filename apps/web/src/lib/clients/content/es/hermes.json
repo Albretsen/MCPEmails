@@ -14,7 +14,7 @@
     "eyebrow": "Hermes Agent + correo",
     "titleLine1": "Conecta tu bandeja a Hermes Agent",
     "titleLine2": "como servidor MCP remoto",
-    "lead": "Deja que tu agente de Hermes lea, busque, redacte, envíe, responda y archive correo en todas las bandejas que tengas conectadas, a través de un único endpoint MCP y un solo inicio de sesión en el navegador, en lugar de una contraseña IMAP guardada en la máquina del agente.",
+    "lead": "Deja que tu agente de Hermes lea, busque, redacte, envíe, responda y archive correo en todas las bandejas que tengas conectadas. Lo hace a través de un único endpoint MCP y un solo inicio de sesión en el navegador, sin ninguna contraseña IMAP guardada en la máquina del agente.",
     "meta0": "1 bandeja gratis, para siempre",
     "meta1": "OAuth, sin contraseña en el disco",
     "meta2": "Correo obtenido en vivo, nunca almacenado",
@@ -22,12 +22,12 @@
   },
   "method": {
     "title": "Cómo se conecta Hermes: OAuth, sin clave de API",
-    "body": "Hermes Agent tiene un cliente MCP integrado. Un servidor guardado con <code>auth: oauth</code> ejecuta el flujo OAuth estándar de MCP: Hermes se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID que crear, y se autoriza con <b>código de autorización más PKCE</b>. El token solo lleva los permisos que apruebas en nuestra pantalla de consentimiento, dura una hora y se renueva solo. Hermes lo guarda en <code>~/.hermes/mcp-tokens/</code>, y aparece en Dashboard, API Keys, donde lo revocas."
+    "body": "Hermes Agent tiene un cliente MCP integrado. Un servidor guardado con <code>auth: oauth</code> ejecuta el flujo OAuth estándar de MCP: Hermes se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID que crear, y se autoriza con <b>código de autorización más PKCE</b>. El token solo lleva los permisos que apruebas en nuestra pantalla de consentimiento, dura una hora y se renueva solo. Hermes lo guarda en <code>~/.hermes/mcp-tokens/</code>, y aparece en Dashboard, API Keys, donde puedes revocarlo."
   },
   "comparison": {
     "colLabel": "Comparación",
     "title": "¿OAuth o una contraseña IMAP local?",
-    "sub": "La mayoría de las skills de correo para agentes siempre activos inician sesión directamente en IMAP y SMTP, con la contraseña de tu buzón o una contraseña de aplicación guardada en la máquina donde corre el agente. Funciona, pero deja una llave de todo tu buzón en un sitio donde cada skill instalada se ejecuta con el mismo acceso.",
+    "sub": "La mayoría de las skills de correo para agentes siempre activos inician sesión directamente en IMAP y SMTP, con la contraseña de tu buzón o una contraseña de aplicación guardada en la máquina donde corre el agente. Funciona, pero deja una llave de todo tu buzón en una máquina donde cada skill instalada se ejecuta con el mismo acceso.",
     "colA": "Skill IMAP con contraseña guardada",
     "colB": "MCPEmails con OAuth",
     "rows": [
@@ -39,11 +39,11 @@
       {
         "label": "Qué permite",
         "a": "Todo lo que permite la contraseña",
-        "b": "Solo los permisos que aprobaste: sin send:email no puede enviar"
+        "b": "Solo los permisos que aprobaste. Sin send:email no puede enviar"
       },
       {
         "label": "Envío",
-        "a": "Directo a SMTP en cuanto el modelo lo decide",
+        "a": "Directo a SMTP en cuanto el modelo decide enviar",
         "b": "Puede quedar retenido hasta que lo apruebes en el panel, por bandeja"
       },
       {
@@ -54,7 +54,7 @@
       {
         "label": "Buzones",
         "a": "La cuenta configurada en la skill",
-        "b": "Todas las bandejas conectadas, Gmail, Microsoft 365 e IMAP, a través de un solo servidor"
+        "b": "Todas las bandejas conectadas (Gmail, Microsoft 365 e IMAP) a través de un solo servidor"
       },
       {
         "label": "Registro de envíos",
@@ -89,11 +89,11 @@
     },
     {
       "h": "Cualquiera que pueda escribir al agente puede usar el buzón",
-      "p": "El inicio de sesión pertenece al agente, así que cualquiera que pueda escribirle por Telegram, Discord u otro canal puede pedirle que lea tu correo. Limítalo a canales que solo uses tú, deja <code>send:email</code> sin marcar en la pantalla de consentimiento si solo debe leer, o activa la aprobación humana para la bandeja y cada envío esperará a una persona."
+      "p": "El inicio de sesión pertenece al agente, así que cualquiera que pueda escribirle por Telegram, Discord u otro canal puede pedirle que lea tu correo. Limita el agente a canales que solo uses tú, deja <code>send:email</code> sin marcar en la pantalla de consentimiento si solo debe leer, o activa la aprobación humana para la bandeja y cada envío esperará a una persona."
     },
     {
       "h": "Reduce las herramientas si quieres",
-      "p": "Bajo el servidor, <code>tools: include:</code> acepta una lista de nombres de herramientas o patrones como <code>email_*</code>, y <code>exclude:</code> oculta herramientas. Eso reduce lo que ve el modelo. Lo que realmente puede hacer sigue dependiendo de los permisos que aprobaste."
+      "p": "Bajo el servidor, <code>tools: include:</code> acepta una lista de nombres de herramientas o patrones como <code>email_*</code>, y <code>exclude:</code> oculta herramientas. Eso reduce lo que ve el modelo. Lo que puede hacer sigue dependiendo de los permisos que aprobaste."
     },
     {
       "h": "¿Prefieres una clave? Usa una cabecera",
@@ -112,7 +112,7 @@
     },
     {
       "q": "¿Por qué no una skill IMAP con mi contraseña de aplicación?",
-      "a": "Una skill IMAP guarda la contraseña de tu buzón en la máquina donde corre el agente, y cualquier skill o prompt que pueda leer ese archivo puede leer la contraseña. Con MCPEmails el agente tiene en cambio un token OAuth con permisos limitados y revocable, los envíos pueden quedar retenidos hasta que los apruebes, y cortas el acceso desde el panel sin cambiar la contraseña de tu buzón."
+      "a": "Una skill IMAP guarda la contraseña de tu buzón en la máquina donde corre el agente, y cualquier skill o prompt que pueda leer ese archivo puede leer la contraseña. Con MCPEmails el agente tiene en cambio un token OAuth con permisos limitados que puedes revocar. Los envíos pueden quedar retenidos hasta que los apruebes, y puedes cortarle el acceso al agente desde el panel sin cambiar la contraseña de tu buzón."
     },
     {
       "q": "¿Puede Hermes enviar correo sin que yo lo vea?",

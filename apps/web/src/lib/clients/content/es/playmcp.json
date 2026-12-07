@@ -1,27 +1,27 @@
 {
   "_sources": [
-    "https://www.kakaocorp.com/page/detail/11674",
-    "https://www.kakaocorp.com/page/detail/11817?lang=ENG",
-    "https://www.kakaocorp.com/page/detail/12012?lang=ENG",
-    "https://playmcp.kakao.com/"
+    "https://www.kakaocorp.com/page/detail/11817?lang=ENG (PlayMCP toolbox used from ChatGPT and Claude)",
+    "https://www.kakaocorp.com/page/detail/12012?lang=ENG (PlayMCP with OpenClaw)",
+    "apps/web/src/lib/connect/content/en/naver.json (Naver application password, IMAP switch)",
+    "apps/web/src/lib/clients/content/en/chatgpt.json and claude.json (direct connector steps)"
   ],
   "meta": {
-    "title": "MCPEmails en Kakao PlayMCP: correo para ChatGPT y Claude",
-    "description": "Añade las herramientas de correo de MCPEmails a tu PlayMCP y úsalas desde ChatGPT, Claude u OpenClaw. Naver, Daum, Gmail y cualquier buzón IMAP."
+    "title": "MCPEmails para Kakao PlayMCP: correo en ChatGPT y Claude",
+    "description": "¿Usas herramientas de PlayMCP en ChatGPT o Claude? Añade MCPEmails junto a ellas y usa Naver, Daum, Gmail o cualquier buzón IMAP desde el mismo chat."
   },
   "hero": {
     "eyebrow": "PlayMCP + correo",
-    "titleLine1": "Añade tu bandeja a tu caja de herramientas de PlayMCP",
-    "titleLine2": "y úsala en ChatGPT o Claude",
-    "lead": "Kakao PlayMCP reúne servidores MCP en una caja de herramientas a la que accedes con Kakao y que usas desde ChatGPT, Claude u OpenClaw. Añade MCPEmails y tu asistente podrá leer, buscar, redactar y enviar correo de Naver, Daum, Gmail o cualquier buzón IMAP.",
+    "titleLine1": "El correo junto a tu caja de herramientas de PlayMCP",
+    "titleLine2": "en ChatGPT, Claude u OpenClaw",
+    "lead": "Kakao PlayMCP lleva servicios coreanos a ChatGPT, Claude y OpenClaw a través de una sola caja de herramientas. MCPEmails añade tu buzón al mismo asistente como un conector aparte, para que un mismo chat pueda usar tus herramientas de PlayMCP y leer, buscar, redactar y enviar correo de Naver, Daum, Gmail o cualquier buzón IMAP.",
     "meta0": "1 bandeja gratis, para siempre",
     "meta1": "Naver y Daum por IMAP",
     "meta2": "Correo obtenido en vivo, nunca almacenado",
-    "answer": "Inicia sesión en playmcp.kakao.com con Kakao, busca MCPEmails y añádelo a tu caja de herramientas; después inicia sesión en MCPEmails cuando te lo pida. Conecta la caja de herramientas de PlayMCP a ChatGPT o Claude como indica PlayMCP y pídele a tu asistente que liste tus bandejas."
+    "answer": "Conecta tu buzón de Naver, Daum u otro proveedor en mcpemails.com y después añade https://mcpemails.com/api/mcp como conector en la misma cuenta de ChatGPT, Claude u OpenClaw donde usas tu caja de herramientas de PlayMCP. Así tendrás los dos conjuntos de herramientas en un mismo chat."
   },
   "method": {
-    "title": "Cómo se conecta PlayMCP",
-    "body": "PlayMCP está entre tu asistente de IA y los servidores MCP de tu caja de herramientas. Tu asistente inicia sesión en PlayMCP con tu cuenta de Kakao, y PlayMCP llama a MCPEmails en tu nombre con el inicio de sesión que aprobaste en nuestra pantalla de consentimiento. También puedes saltarte PlayMCP y conectar MCPEmails directamente a ChatGPT o Claude."
+    "title": "Cómo encaja con PlayMCP: dos conectores, un asistente",
+    "body": "Tu asistente puede usar varios conectores a la vez. La caja de herramientas de PlayMCP es uno, con la sesión iniciada con tu cuenta de Kakao. MCPEmails es otro, con la sesión iniciada mediante OAuth en nuestra pantalla de consentimiento, donde eliges el nivel de acceso y a qué bandejas puede llegar. Cada uno mantiene su propio inicio de sesión, y puedes quitar cualquiera de los dos sin tocar el otro."
   },
   "setup": [
     {
@@ -30,21 +30,21 @@
     },
     {
       "h": "Activa IMAP para Naver o Daum",
-      "p": "Naver Mail y Daum Mail se conectan por IMAP. Primero activa IMAP en los ajustes de correo de tu cuenta de Naver o Daum. Naver además exige una contraseña de aplicación para IMAP, que se crea después de activar la verificación en dos pasos. Luego conecta el buzón en MCPEmails."
+      "p": "Naver Mail y Daum Mail se conectan por IMAP. Primero activa IMAP en los ajustes de correo de tu cuenta de Naver o Daum. Naver además exige una contraseña de aplicación para IMAP, que se crea después de activar la verificación en dos pasos."
     },
     {
-      "h": "Añade MCPEmails a tu caja de herramientas",
-      "p": "Inicia sesión en <code>playmcp.kakao.com</code> con tu cuenta de Kakao, busca MCPEmails y añádelo a tu caja de herramientas. Aprueba los permisos que quieres que tenga en la pantalla de consentimiento de MCPEmails."
+      "h": "Añade MCPEmails donde usas PlayMCP",
+      "p": "En la cuenta de ChatGPT, Claude u OpenClaw que tiene tu caja de herramientas de PlayMCP, añade un conector personalizado con la URL <code>https://mcpemails.com/api/mcp</code> y aprueba el acceso en la pantalla de consentimiento de MCPEmails. Las guías de ChatGPT, Claude y OpenClaw explican cada paso."
     },
     {
-      "h": "Usa la caja de herramientas desde tu asistente",
-      "p": "Conecta tu caja de herramientas de PlayMCP a ChatGPT, Claude u OpenClaw como indica PlayMCP y pídele a tu asistente que liste tus bandejas."
+      "h": "Usa los dos en un mismo chat",
+      "p": "Pide algo que necesite los dos. Por ejemplo, que busque la confirmación de una reserva en tu bandeja y después consulte el sitio con una herramienta de PlayMCP."
     }
   ],
   "gotchas": [
     {
-      "h": "La conexión directa también funciona",
-      "p": "Si solo usas un asistente, puedes conectarle MCPEmails directamente: consulta las guías de ChatGPT y Claude. PlayMCP es útil cuando quieres una sola caja de herramientas para varios asistentes."
+      "h": "Cada conector tiene su propio inicio de sesión",
+      "p": "Quitar la caja de herramientas de PlayMCP no quita MCPEmails, y quitar MCPEmails no quita la caja de herramientas. Para revocar MCPEmails, hazlo en Dashboard, API Keys, o quita el conector en tu asistente."
     }
   ],
   "limits": [
@@ -53,6 +53,10 @@
     "El correo se obtiene en vivo de tu proveedor en cada llamada y nunca se almacena. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, así que un token revocado o un cambio de contraseña del buzón corta el acceso de inmediato."
   ],
   "faq": [
+    {
+      "q": "¿Puedo usar MCPEmails junto con PlayMCP?",
+      "a": "Sí. Añade MCPEmails como un conector aparte en la misma cuenta de ChatGPT, Claude u OpenClaw donde usas tu caja de herramientas de PlayMCP, y tu asistente podrá usar los dos en una misma conversación."
+    },
     {
       "q": "¿Funciona MCPEmails con Naver Mail y Daum Mail?",
       "a": "Sí, por IMAP. Activa IMAP en los ajustes de correo de Naver o Daum y luego conecta el buzón en MCPEmails. Naver exige verificación en dos pasos y una contraseña de aplicación para cada conexión IMAP, así que usa esa contraseña, no la de tu cuenta. Las guías de Naver y Daum explican cada paso."
@@ -63,7 +67,7 @@
     }
   ],
   "ctaBand": {
-    "title": "Pon tu bandeja en tu caja de herramientas de PlayMCP",
+    "title": "Añade tu bandeja junto a tus herramientas de PlayMCP",
     "sub": "Una bandeja gratis para siempre, sin tarjeta."
   }
 }

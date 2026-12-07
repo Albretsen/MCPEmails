@@ -19,11 +19,11 @@
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "OAuth, ingen API-nøkkel nødvendig",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "I Manus åpner du Connectors, klikker Create og velger Add MCP by URL. Gi den navnet MCPEmails, sett server-URL-en til https://mcpemails.com/api/mcp og lagre. Klikk deretter Connect på MCPEmails-kortet og godkjenn tilgangen på innloggingssiden til MCPEmails."
+    "answer": "I Manus åpner du Connectors, klikker Create og velger Add MCP by URL. Gi den navnet MCPEmails, sett server-URL-en til https://mcpemails.com/api/mcp og lagre. Klikk deretter Connect på MCPEmails-kortet og godkjenn tilgangen på samtykkeskjermen til MCPEmails."
   },
   "method": {
     "title": "Slik kobler Manus seg til: OAuth, ingen API-nøkkel",
-    "body": "Manus leser OAuth-metadataene våre fra server-URL-en og registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du lar OAuth-klient-ID-en og hemmeligheten under Advanced settings stå tomme. Når du klikker Connect, åpnes samtykkeskjermen til MCPEmails, og du godkjenner tilgangene og innboksene Manus kan bruke. Tilkoblingen vises under Dashboard, API Keys, der du tilbakekaller den."
+    "body": "Manus leser OAuth-metadataene våre fra server-URL-en og registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du lar OAuth-klient-ID-en og hemmeligheten under Advanced settings stå tomme. Når du klikker Connect, åpnes samtykkeskjermen til MCPEmails, og du godkjenner tilgangene og innboksene Manus kan bruke. Tilkoblingen vises under Dashboard, API Keys, der du kan tilbakekalle den."
   },
   "setup": [
     {
@@ -46,7 +46,7 @@
   "gotchas": [
     {
       "h": "Slå på godkjenning før en lang oppgave",
-      "p": "En autonom oppgave kan sende mange meldinger før du rekker å se etter. Slå på menneskelig godkjenning for innboksen i dashbordet, så hver sending venter på deg, eller opprett nøkkelen uten <code>send:email</code>."
+      "p": "En autonom oppgave kan sende mange meldinger før du rekker å se etter. Slå på menneskelig godkjenning for innboksen i dashbordet, så hver sending venter på deg, eller velg skrivebeskyttet på samtykkeskjermen, så tilkoblingen ikke får tilgangen <code>send:email</code>."
     },
     {
       "h": "Velg innbokser på samtykkeskjermen",
@@ -65,7 +65,7 @@
     },
     {
       "q": "Manus har allerede Gmail og Outlook. Hvorfor legge til dette?",
-      "a": "Disse koblingene dekker de to leverandørene. MCPEmails kobler også til IMAP-postkasser og egne domener hos webhoteller, flere samtidig, med godkjenningsstopp på sendinger og nøkler som kan begrenses til valgte innbokser."
+      "a": "Disse koblingene dekker de to leverandørene. MCPEmails kobler også til IMAP-postkasser og egne domener hos webhoteller, flere samtidig, med godkjenningsstopp på sendinger og tilgang begrenset til innboksene du velger."
     },
     {
       "q": "Hvilke postkasser kan den nå?",
@@ -78,6 +78,6 @@
   ],
   "ctaBand": {
     "title": "Gi Manus alle innboksene du har",
-    "sub": "Én server, én nøkkel. Én innboks gratis for alltid, uten kort."
+    "sub": "Én server, én innlogging. Én innboks gratis for alltid, uten kort."
   }
 }

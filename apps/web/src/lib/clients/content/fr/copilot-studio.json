@@ -59,7 +59,7 @@
     },
     {
       "h": "Les e-mails professionnels peuvent nécessiter une fois un administrateur informatique",
-      "p": "Si l'agent atteint des boîtes Microsoft 365, leur connexion à MCPEmails passe par la connexion Microsoft, et un tenant qui bloque le consentement des utilisateurs a besoin qu'un administrateur approuve MCPEmails une fois. Le guide du consentement administrateur Microsoft 365 explique comment."
+      "p": "Si l'agent doit atteindre des boîtes Microsoft 365, celles-ci se connectent à MCPEmails via la connexion Microsoft. Un tenant qui bloque le consentement des utilisateurs a besoin qu'un administrateur approuve MCPEmails une fois. Le guide du consentement administrateur Microsoft 365 explique comment."
     }
   ],
   "limits": [

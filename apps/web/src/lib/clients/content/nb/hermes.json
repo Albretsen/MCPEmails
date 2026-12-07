@@ -14,7 +14,7 @@
     "eyebrow": "Hermes Agent + e-post",
     "titleLine1": "Koble innboksen din til Hermes Agent",
     "titleLine2": "som ekstern MCP-server",
-    "lead": "La Hermes-agenten din lese, søke i, skrive utkast til, sende, svare på og arkivere e-post på tvers av alle innboksene du har koblet til, gjennom ett MCP-endepunkt og én innlogging i nettleseren, i stedet for et IMAP-passord lagret på agentens maskin.",
+    "lead": "La Hermes-agenten din lese, søke i, skrive utkast til, sende, svare på og arkivere e-post i alle innboksene du har koblet til. Det går gjennom ett MCP-endepunkt og én innlogging i nettleseren, uten noe IMAP-passord lagret på agentens maskin.",
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "OAuth, ikke noe passord på disk",
     "meta2": "E-post hentes direkte, lagres aldri",
@@ -22,12 +22,12 @@
   },
   "method": {
     "title": "Slik kobler Hermes seg til: OAuth, ingen API-nøkkel",
-    "body": "Hermes Agent har en innebygd MCP-klient. En server lagret med <code>auth: oauth</code> kjører standard MCP OAuth-flyt: Hermes registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID, og autoriserer med <b>autorisasjonskode pluss PKCE</b>. Tokenet har bare de tilgangene du godkjenner på samtykkeskjermen vår, varer i én time og fornyes automatisk. Hermes lagrer det i <code>~/.hermes/mcp-tokens/</code>, og det vises under Dashboard, API Keys, der du tilbakekaller det."
+    "body": "Hermes Agent har en innebygd MCP-klient. En server lagret med <code>auth: oauth</code> kjører standard MCP OAuth-flyt: Hermes registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID, og autoriserer med <b>autorisasjonskode pluss PKCE</b>. Tokenet har bare de tilgangene du godkjenner på samtykkeskjermen vår, varer i én time og fornyes automatisk. Hermes lagrer det i <code>~/.hermes/mcp-tokens/</code>, og det vises under Dashboard, API Keys, der du kan tilbakekalle det."
   },
   "comparison": {
     "colLabel": "Sammenlignet",
     "title": "OAuth eller et lokalt IMAP-passord?",
-    "sub": "De fleste e-post-skills for agenter som alltid er på, logger rett inn på IMAP og SMTP, med postkassepassordet ditt eller et app-passord lagret på maskinen agenten kjører på. Det fungerer, men det legger en nøkkel til hele postkassen din der hver installerte skill kjører med samme tilgang.",
+    "sub": "De fleste e-post-skills for agenter som alltid er på, logger rett inn på IMAP og SMTP, med postkassepassordet ditt eller et app-passord lagret på maskinen agenten kjører på. Det fungerer, men det legger en nøkkel til hele postkassen din på en maskin der hver installerte skill kjører med samme tilgang.",
     "colA": "IMAP-skill med lagret passord",
     "colB": "MCPEmails over OAuth",
     "rows": [
@@ -39,11 +39,11 @@
       {
         "label": "Hva det tillater",
         "a": "Alt passordet tillater",
-        "b": "Bare tilgangene du har godkjent: uten send:email kan det ikke sende"
+        "b": "Bare tilgangene du har godkjent. Uten send:email kan det ikke sende"
       },
       {
         "label": "Sending",
-        "a": "Rett til SMTP så snart modellen bestemmer seg",
+        "a": "Rett til SMTP så snart modellen bestemmer seg for å sende",
         "b": "Kan holdes tilbake til du godkjenner det i dashbordet, per innboks"
       },
       {
@@ -54,7 +54,7 @@
       {
         "label": "Postkasser",
         "a": "Kontoen som er satt opp i konfigurasjonen til skillen",
-        "b": "Alle tilkoblede innbokser, Gmail, Microsoft 365 og IMAP, gjennom én server"
+        "b": "Alle tilkoblede innbokser (Gmail, Microsoft 365 og IMAP) gjennom én server"
       },
       {
         "label": "Logg over sendinger",
@@ -89,11 +89,11 @@
     },
     {
       "h": "Alle som kan sende melding til agenten, kan bruke postkassen",
-      "p": "Innloggingen tilhører agenten, så alle som kan sende den melding på Telegram, Discord eller en annen kanal, kan be den lese e-posten din. Hold den til kanaler bare du bruker, la <code>send:email</code> stå av på samtykkeskjermen hvis den bare skal lese, eller slå på menneskelig godkjenning for innboksen, så hver sending venter på en person."
+      "p": "Innloggingen tilhører agenten, så alle som kan sende den melding på Telegram, Discord eller en annen kanal, kan be den lese e-posten din. Begrens agenten til kanaler bare du bruker, la <code>send:email</code> stå av på samtykkeskjermen hvis den bare skal lese, eller slå på menneskelig godkjenning for innboksen, så hver sending venter på en person."
     },
     {
       "h": "Begrens verktøyene hvis du vil",
-      "p": "Under serveren tar <code>tools: include:</code> en liste med verktøynavn eller mønstre som <code>email_*</code>, og <code>exclude:</code> skjuler verktøy. Det snevrer inn hva modellen ser. Hva den faktisk har lov til, bestemmes fortsatt av tilgangene du godkjente."
+      "p": "Under serveren tar <code>tools: include:</code> en liste med verktøynavn eller mønstre som <code>email_*</code>, og <code>exclude:</code> skjuler verktøy. Det snevrer inn hva modellen ser. Hva den har lov til, bestemmes fortsatt av tilgangene du godkjente."
     },
     {
       "h": "Foretrekker du en nøkkel? Bruk en header",
@@ -112,7 +112,7 @@
     },
     {
       "q": "Hvorfor ikke en IMAP-skill med app-passordet mitt?",
-      "a": "En IMAP-skill lagrer postkassepassordet ditt på maskinen agenten kjører på, og hver skill eller prompt som kan lese den filen, kan lese passordet. Med MCPEmails har agenten i stedet et tilbakekallbart OAuth-token med avgrensede tilganger, sendinger kan holdes tilbake til du godkjenner dem, og du kutter tilgangen fra dashbordet uten å endre postkassepassordet."
+      "a": "En IMAP-skill lagrer postkassepassordet ditt på maskinen agenten kjører på, og hver skill eller prompt som kan lese den filen, kan lese passordet. Med MCPEmails har agenten i stedet et OAuth-token med avgrensede tilganger som du kan tilbakekalle. Sendinger kan holdes tilbake til du godkjenner dem, og du kan kutte agentens tilgang fra dashbordet uten å endre postkassepassordet."
     },
     {
       "q": "Kan Hermes sende e-post uten at jeg ser det?",

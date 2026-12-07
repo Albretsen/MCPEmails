@@ -2,11 +2,11 @@
  * Use-case pages for one profession at /for/<slug> (law firms, real estate).
  *
  * Same idea as /for/business: copy loaded by the page on the server, never a
- * next-intl namespace, so no other page pays for it. English only for now,
- * the same call the /best-email-mcp-servers page made: these pages make
- * claims about data handling that a professional reader will hold us to,
- * and each translation is one more copy that can drift from what the code
- * does. A localized URL redirects to the English page.
+ * next-intl namespace, so no other page pays for it. Copy lives in
+ * verticals/<locale>/<slug>.json. These pages make claims about data handling
+ * that a professional reader will hold us to, so a translation may reword but
+ * never add a claim; verticals.test.mjs checks every locale has the same shape.
+ * A locale without a file redirects to the English page.
  *
  * Every claim in the JSON files must be backed by the product. Each file
  * starts with a `_rules` note naming what may be claimed. Never add
@@ -17,7 +17,7 @@
  * app/sitemap.ts, and nothing else (the /for/<slug> landing-path shape is
  * already attributed, see src/lib/acquisition-context.mjs).
  */
-export const VERTICAL_LOCALES = ['en'];
+export const VERTICAL_LOCALES = ['en', 'nb', 'es', 'fr', 'de'];
 
 /** @type {Readonly<Record<string, { lastModified: string }>>} */
 export const VERTICALS = Object.freeze({
@@ -31,8 +31,9 @@ export function verticalPath(slug) {
   return `/for/${slug}`;
 }
 
-export async function getVerticalCopy(slug) {
+export async function getVerticalCopy(slug, locale = 'en') {
   if (!VERTICALS[slug]) return null;
-  const mod = await import(`./verticals/${slug}.json`);
+  const safe = VERTICAL_LOCALES.includes(locale) ? locale : 'en';
+  const mod = await import(`./verticals/${safe}/${slug}.json`);
   return mod.default;
 }

@@ -19,11 +19,11 @@
     "meta0": "1 boîte gratuite, pour toujours",
     "meta1": "OAuth, aucune clé API requise",
     "meta2": "E-mails récupérés en direct, jamais stockés",
-    "answer": "Dans Manus, ouvrez Connectors, cliquez sur Create et choisissez Add MCP by URL. Nommez-le MCPEmails, indiquez l'URL du serveur https://mcpemails.com/api/mcp et enregistrez. Cliquez ensuite sur Connect sur la carte MCPEmails et approuvez l'accès sur la page de connexion de MCPEmails."
+    "answer": "Dans Manus, ouvrez Connectors, cliquez sur Create et choisissez Add MCP by URL. Nommez-le MCPEmails, indiquez l'URL du serveur https://mcpemails.com/api/mcp et enregistrez. Cliquez ensuite sur Connect sur la carte MCPEmails et approuvez l'accès sur l'écran de consentement de MCPEmails."
   },
   "method": {
     "title": "Comment Manus se connecte : OAuth, sans clé API",
-    "body": "Manus lit nos métadonnées OAuth à partir de l'URL du serveur et s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b> : laissez donc vides le client ID et le secret OAuth sous Advanced settings. Quand vous cliquez sur Connect, l'écran de consentement de MCPEmails s'ouvre et vous approuvez les autorisations et les boîtes que Manus peut utiliser. La connexion apparaît dans Dashboard, API Keys, où vous la révoquez."
+    "body": "Manus lit nos métadonnées OAuth à partir de l'URL du serveur et s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b> : laissez donc vides le client ID et le secret OAuth sous Advanced settings. Quand vous cliquez sur Connect, l'écran de consentement de MCPEmails s'ouvre et vous approuvez les autorisations et les boîtes que Manus peut utiliser. La connexion apparaît dans Dashboard, API Keys, où vous pouvez la révoquer."
   },
   "setup": [
     {
@@ -46,7 +46,7 @@
   "gotchas": [
     {
       "h": "Activez la validation avant une longue tâche",
-      "p": "Une tâche autonome peut envoyer de nombreux messages avant que vous ne regardiez. Activez la validation humaine pour la boîte dans le tableau de bord, pour que chaque envoi vous attende, ou créez la clé sans <code>send:email</code>."
+      "p": "Une tâche autonome peut envoyer de nombreux messages avant que vous ne regardiez. Activez la validation humaine pour la boîte dans le tableau de bord, pour que chaque envoi vous attende, ou choisissez la lecture seule sur l'écran de consentement, pour que la connexion n'ait pas l'autorisation <code>send:email</code>."
     },
     {
       "h": "Choisissez les boîtes sur l'écran de consentement",
@@ -65,7 +65,7 @@
     },
     {
       "q": "Manus a déjà Gmail et Outlook. Pourquoi ajouter ceci ?",
-      "a": "Ces connecteurs couvrent ces deux fournisseurs. MCPEmails connecte aussi des boîtes IMAP et des domaines personnalisés chez des hébergeurs web, plusieurs à la fois, avec une validation qui retient les envois et des clés limitées aux boîtes de votre choix."
+      "a": "Ces connecteurs couvrent ces deux fournisseurs. MCPEmails connecte aussi des boîtes IMAP et des domaines personnalisés chez des hébergeurs web, plusieurs à la fois, avec une validation qui retient les envois et un accès limité aux boîtes de votre choix."
     },
     {
       "q": "Quelles boîtes peut-il atteindre ?",
@@ -78,6 +78,6 @@
   ],
   "ctaBand": {
     "title": "Donnez à Manus toutes vos boîtes",
-    "sub": "Un serveur, une clé. Une boîte gratuite pour toujours, sans carte bancaire."
+    "sub": "Un serveur, une connexion. Une boîte gratuite pour toujours, sans carte bancaire."
   }
 }

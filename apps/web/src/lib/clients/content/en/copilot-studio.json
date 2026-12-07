@@ -51,15 +51,15 @@
     },
     {
       "h": "Tool changes show up late",
-      "p": "Microsoft notes that changes to a server's tool list can take 12 to 24 hours to appear after the connector is republished. A new MCPEmails tool will not show up in an agent at once."
+      "p": "Microsoft notes that changes to a server's tool list can take 12 to 24 hours to appear after the connector is republished. A new MCPEmails tool will not show up in an agent right away."
     },
     {
       "h": "Microsoft 365 Copilot connectors are a different path",
       "p": "The connectors an admin creates in the Microsoft 365 admin center register OAuth with a fixed client ID and secret. MCPEmails registers public clients without a secret, so build the agent in Copilot Studio and publish it to Microsoft 365 Copilot instead."
     },
     {
-      "h": "Mail at work may need an IT admin once",
-      "p": "If the agent reaches Microsoft 365 mailboxes, connecting them to MCPEmails uses Sign in with Microsoft, and a tenant that blocks user consent needs an admin to approve MCPEmails once. The Microsoft 365 admin consent guide shows how."
+      "h": "Work mail may need an IT admin once",
+      "p": "If the agent will reach Microsoft 365 mailboxes, those connect to MCPEmails through Sign in with Microsoft. A tenant that blocks user consent needs an admin to approve MCPEmails once. The Microsoft 365 admin consent guide shows how."
     }
   ],
   "limits": [

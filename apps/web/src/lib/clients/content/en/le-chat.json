@@ -85,7 +85,7 @@
     },
     {
       "q": "Does this work on the free plan?",
-      "a": "Yes. We connected it on a Free account, where the account owner is the administrator who adds custom connectors. On Team and Enterprise plans a workspace admin adds it for the organization."
+      "a": "Yes. On a Free account, the account owner is the administrator who adds custom connectors. On Team and Enterprise plans a workspace admin adds it for the organization."
     },
     {
       "q": "Which mailboxes can Le Chat reach this way?",

@@ -36,7 +36,7 @@
   "comparison": {
     "colLabel": "Im Vergleich",
     "title": "OAuth oder ein lokales IMAP-Passwort?",
-    "sub": "Die meisten E-Mail-Skills für dauerhaft laufende Agenten melden sich direkt per IMAP und SMTP an, mit Ihrem Postfachpasswort oder einem App-Passwort, das auf dem Rechner des Agenten gespeichert ist. Das funktioniert, legt aber einen Schlüssel zu Ihrem ganzen Postfach dorthin, wo jeder installierte Skill mit demselben Zugriff läuft.",
+    "sub": "Die meisten E-Mail-Skills für dauerhaft laufende Agenten melden sich direkt per IMAP und SMTP an, mit Ihrem Postfachpasswort oder einem App-Passwort, das auf dem Rechner des Agenten gespeichert ist. Das funktioniert, legt aber einen Schlüssel zu Ihrem ganzen Postfach auf einen Rechner, auf dem jeder installierte Skill mit demselben Zugriff läuft.",
     "colA": "IMAP-Skill mit gespeichertem Passwort",
     "colB": "MCPEmails über OAuth",
     "rows": [
@@ -48,11 +48,11 @@
       {
         "label": "Was es erlaubt",
         "a": "Alles, was das Passwort erlaubt",
-        "b": "Nur die Scopes, die Sie freigegeben haben: ohne send:email kann es nicht senden"
+        "b": "Nur die Scopes, die Sie freigegeben haben. Ohne send:email kann es nicht senden"
       },
       {
         "label": "Senden",
-        "a": "Direkt per SMTP, sobald das Modell es entscheidet",
+        "a": "Direkt per SMTP, sobald das Modell sich zum Senden entscheidet",
         "b": "Kann pro Postfach im Dashboard bis zu Ihrer Freigabe zurückgehalten werden"
       },
       {
@@ -63,7 +63,7 @@
       {
         "label": "Postfächer",
         "a": "Das Konto, das in der Konfiguration des Skills eingerichtet ist",
-        "b": "Jedes verbundene Postfach, Gmail, Microsoft 365 und IMAP, über einen Server"
+        "b": "Jedes verbundene Postfach (Gmail, Microsoft 365 und IMAP) über einen Server"
       },
       {
         "label": "Sendeprotokoll",

@@ -19,11 +19,11 @@
     "meta0": "1 inbox free, forever",
     "meta1": "OAuth, no API key needed",
     "meta2": "Email fetched live, never stored",
-    "answer": "In Manus, open Connectors, click Create and choose Add MCP by URL. Name it MCPEmails, set the server URL to https://mcpemails.com/api/mcp and save. Then click Connect on the MCPEmails card and approve access on the MCPEmails sign-in page."
+    "answer": "In Manus, open Connectors, click Create and choose Add MCP by URL. Name it MCPEmails, set the server URL to https://mcpemails.com/api/mcp and save. Then click Connect on the MCPEmails card and approve access on the MCPEmails consent screen."
   },
   "method": {
     "title": "How Manus connects: OAuth, no API key",
-    "body": "Manus reads our OAuth metadata from the server URL and registers itself with <b>RFC 7591 dynamic client registration</b>, so you leave the OAuth client ID and secret under Advanced settings empty. When you click Connect, the MCPEmails consent screen opens and you approve the scopes and inboxes Manus may use. The connection is listed in Dashboard, API Keys, where you revoke it."
+    "body": "Manus reads our OAuth metadata from the server URL and registers itself with <b>RFC 7591 dynamic client registration</b>, so you leave the OAuth client ID and secret under Advanced settings empty. When you click Connect, the MCPEmails consent screen opens and you approve the scopes and inboxes Manus may use. The connection appears under Dashboard, API Keys, where you can revoke it."
   },
   "setup": [
     {
@@ -46,7 +46,7 @@
   "gotchas": [
     {
       "h": "Turn on approval before a long task",
-      "p": "An autonomous task can send many messages before you look. Turn on human approval for the inbox in the dashboard, so every send waits for you, or create the key without <code>send:email</code>."
+      "p": "An autonomous task can send many messages before you look. Turn on human approval for the inbox in the dashboard so every send waits for you, or choose read-only on the consent screen so the connection has no <code>send:email</code> scope."
     },
     {
       "h": "Pick inboxes on the consent screen",
@@ -65,7 +65,7 @@
     },
     {
       "q": "Manus already has Gmail and Outlook. Why add this?",
-      "a": "Those connectors cover those two providers. MCPEmails connects IMAP mailboxes and custom domains at web hosts too, several at once, with an approval hold on sends and keys limited to chosen inboxes."
+      "a": "Those connectors cover those two providers. MCPEmails also connects IMAP mailboxes and custom domains at web hosts, several at once, with an approval hold on sends and access limited to the inboxes you choose."
     },
     {
       "q": "Which mailboxes can it reach?",
@@ -78,6 +78,6 @@
   ],
   "ctaBand": {
     "title": "Give Manus every inbox you have",
-    "sub": "One server, one key. One inbox free forever, no card required."
+    "sub": "One server, one sign-in. One inbox free forever, no card required."
   }
 }

@@ -36,7 +36,7 @@
   "comparison": {
     "colLabel": "Sammenlignet",
     "title": "OAuth eller et lokalt IMAP-passord?",
-    "sub": "De fleste e-post-skills for agenter som alltid er på, logger rett inn på IMAP og SMTP, med postkassepassordet ditt eller et app-passord lagret på maskinen agenten kjører på. Det fungerer, men det legger en nøkkel til hele postkassen din der hver installerte skill kjører med samme tilgang.",
+    "sub": "De fleste e-post-skills for agenter som alltid er på, logger rett inn på IMAP og SMTP, med postkassepassordet ditt eller et app-passord lagret på maskinen agenten kjører på. Det fungerer, men det legger en nøkkel til hele postkassen din på en maskin der hver installerte skill kjører med samme tilgang.",
     "colA": "IMAP-skill med lagret passord",
     "colB": "MCPEmails over OAuth",
     "rows": [
@@ -48,11 +48,11 @@
       {
         "label": "Hva det tillater",
         "a": "Alt passordet tillater",
-        "b": "Bare tilgangene du har godkjent: uten send:email kan det ikke sende"
+        "b": "Bare tilgangene du har godkjent. Uten send:email kan det ikke sende"
       },
       {
         "label": "Sending",
-        "a": "Rett til SMTP så snart modellen bestemmer seg",
+        "a": "Rett til SMTP så snart modellen bestemmer seg for å sende",
         "b": "Kan holdes tilbake til du godkjenner det i dashbordet, per innboks"
       },
       {
@@ -63,7 +63,7 @@
       {
         "label": "Postkasser",
         "a": "Kontoen som er satt opp i konfigurasjonen til skillen",
-        "b": "Alle tilkoblede innbokser, Gmail, Microsoft 365 og IMAP, gjennom én server"
+        "b": "Alle tilkoblede innbokser (Gmail, Microsoft 365 og IMAP) gjennom én server"
       },
       {
         "label": "Logg over sendinger",

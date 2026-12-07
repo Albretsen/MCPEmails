@@ -85,7 +85,7 @@
     },
     {
       "q": "Cela fonctionne-t-il avec le plan gratuit ?",
-      "a": "Oui. Nous l'avons connecté sur un compte Free, où le titulaire du compte est l'administrateur qui ajoute les connecteurs personnalisés. Sur les plans Team et Enterprise, un administrateur de l'espace de travail l'ajoute pour l'organisation."
+      "a": "Oui. Sur un compte Free, le titulaire du compte est l'administrateur qui ajoute les connecteurs personnalisés. Sur les plans Team et Enterprise, un administrateur de l'espace de travail l'ajoute pour l'organisation."
     },
     {
       "q": "Quelles boîtes Le Chat peut-il atteindre ainsi ?",

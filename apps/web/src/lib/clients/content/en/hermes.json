@@ -14,7 +14,7 @@
     "eyebrow": "Hermes Agent + email",
     "titleLine1": "Connect your inbox to Hermes Agent",
     "titleLine2": "as a remote MCP server",
-    "lead": "Let your Hermes agent read, search, draft, send, reply and file mail across every inbox you have connected, through one MCP endpoint and one browser sign-in, instead of an IMAP password kept on the agent's machine.",
+    "lead": "Let your Hermes agent read, search, draft, send, reply to and file mail across every inbox you have connected. It works through one MCP endpoint and one browser sign-in, with no IMAP password kept on the agent's machine.",
     "meta0": "1 inbox free, forever",
     "meta1": "OAuth, no password on disk",
     "meta2": "Email fetched live, never stored",
@@ -22,12 +22,12 @@
   },
   "method": {
     "title": "How Hermes connects: OAuth, no API key",
-    "body": "Hermes Agent has a built-in MCP client. A server saved with <code>auth: oauth</code> runs the standard MCP OAuth flow: Hermes registers itself with <b>RFC 7591 dynamic client registration</b>, so there is no client ID to create, and authorizes with <b>authorization code plus PKCE</b>. The token carries only the scopes you approve on our consent screen, lasts an hour and refreshes itself. Hermes keeps it in <code>~/.hermes/mcp-tokens/</code>, and it is listed in Dashboard, API Keys, where you revoke it."
+    "body": "Hermes Agent has a built-in MCP client. A server saved with <code>auth: oauth</code> runs the standard MCP OAuth flow: Hermes registers itself with <b>RFC 7591 dynamic client registration</b>, so there is no client ID to create, and authorizes with <b>authorization code plus PKCE</b>. The token carries only the scopes you approve on our consent screen, lasts an hour and refreshes itself. Hermes keeps it in <code>~/.hermes/mcp-tokens/</code>, and it appears under Dashboard, API Keys, where you can revoke it."
   },
   "comparison": {
     "colLabel": "Compared",
     "title": "OAuth or a local IMAP password?",
-    "sub": "Most email skills for always-on agents log in to IMAP and SMTP directly, with your mailbox password or an app password saved on the machine the agent runs on. That works, but it leaves a key to your whole mailbox where every installed skill runs with the same access.",
+    "sub": "Most email skills for always-on agents log in to IMAP and SMTP directly, with your mailbox password or an app password saved on the machine the agent runs on. That works, but it leaves a key to your whole mailbox on a machine where every installed skill runs with the same access.",
     "colA": "IMAP skill with a saved password",
     "colB": "MCPEmails over OAuth",
     "rows": [
@@ -39,11 +39,11 @@
       {
         "label": "What it allows",
         "a": "Everything the password allows",
-        "b": "Only the scopes you approved: without send:email it cannot send"
+        "b": "Only the scopes you approved. Without send:email it cannot send"
       },
       {
         "label": "Sending",
-        "a": "Straight to SMTP as soon as the model decides",
+        "a": "Straight to SMTP as soon as the model decides to send",
         "b": "Can be held for your approval in the dashboard, per inbox"
       },
       {
@@ -54,7 +54,7 @@
       {
         "label": "Mailboxes",
         "a": "The account set up in the skill's config",
-        "b": "Every connected inbox, Gmail, Microsoft 365 and IMAP, through one server"
+        "b": "Every connected inbox (Gmail, Microsoft 365 and IMAP) through one server"
       },
       {
         "label": "Record of sends",
@@ -89,11 +89,11 @@
     },
     {
       "h": "Everyone who can message the agent can use the mailbox",
-      "p": "The sign-in belongs to the agent, so anyone who can message it on Telegram, Discord or another channel can ask it to read your mail. Keep it to channels only you use, leave <code>send:email</code> off the consent screen if it should only read, or turn on human approval for the inbox so every send waits for a person."
+      "p": "The sign-in belongs to the agent, so anyone who can message it on Telegram, Discord or another channel can ask it to read your mail. Limit the agent to channels only you use, leave <code>send:email</code> off the consent screen if it should only read, or turn on human approval for the inbox so every send waits for a person."
     },
     {
       "h": "Narrow the tools if you want",
-      "p": "Under the server, <code>tools: include:</code> takes a list of tool names or globs such as <code>email_*</code>, and <code>exclude:</code> hides tools. That narrows what the model sees. What it may actually do is still set by the scopes you approved."
+      "p": "Under the server, <code>tools: include:</code> takes a list of tool names or globs such as <code>email_*</code>, and <code>exclude:</code> hides tools. That narrows what the model sees. What it may do is still set by the scopes you approved."
     },
     {
       "h": "Prefer a key? Use a header",
@@ -112,7 +112,7 @@
     },
     {
       "q": "Why not an IMAP skill with my app password?",
-      "a": "An IMAP skill keeps your mailbox password on the machine the agent runs on, and any skill or prompt that can read that file can read the password. With MCPEmails the agent holds a scoped, revocable OAuth token instead, sends can be held for your approval, and you cut it off from the dashboard without changing your mailbox password."
+      "a": "An IMAP skill keeps your mailbox password on the machine the agent runs on, and any skill or prompt that can read that file can read the password. With MCPEmails the agent holds a scoped OAuth token that you can revoke. Sends can be held for your approval, and you can cut the agent off from the dashboard without changing your mailbox password."
     },
     {
       "q": "Can Hermes send email without me seeing it?",
