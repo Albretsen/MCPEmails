@@ -135,7 +135,8 @@ export function exceedsInlineBudget(sizeBytes: number, maxBytes: number): boolea
 // ---------------------------------------------------------------------------
 
 /** Which client family a download is answered for. */
-export type DownloadHost = "openai" | "claude" | "other";
+/** "listed": a client on the per-client allowlist (client-session.ts#FILE_CLIENT_ALLOWLIST). */
+export type DownloadHost = "openai" | "claude" | "listed" | "other";
 
 export interface FileDelivery {
   host: DownloadHost;
@@ -143,6 +144,13 @@ export interface FileDelivery {
   blob: boolean;
   /** Experiment switch: also keep `data` in the JSON when a typed block carries the bytes. */
   keepJsonData?: boolean;
+  /** A listed client's own inline ceiling (client-session.ts); other hosts use inlineMaxBytesFor. */
+  inlineMaxBytes?: number;
+  /**
+   * The request speaks 2025-06-18 or later, where `resource_link` is a content
+   * block type. Only then does a base64 client also get a link block for a large file.
+   */
+  resourceLinks?: boolean;
 }
 
 /** One `io.modelcontextprotocol/files` download target (files-downloads.ts). */
@@ -211,7 +219,7 @@ export function inlineMaxBytesFor(
  * Claude received one intact on staging on 2026-12-06 (owner re-test), so the
  * 2026-08-30 stripping is gone.
  */
-export const DEFAULT_BLOB_HOSTS: readonly DownloadHost[] = ["openai", "claude"];
+export const DEFAULT_BLOB_HOSTS: readonly DownloadHost[] = ["openai", "claude", "listed"];
 
 /**
  * The last path segment of a download's resource URI. ChatGPT names the file it
@@ -279,7 +287,7 @@ export function blobHostsFromEnv(raw: string | undefined): ReadonlySet<DownloadH
   const out = new Set<DownloadHost>();
   for (const part of raw.split(",")) {
     const v = part.trim().toLowerCase();
-    if (v === "openai" || v === "claude" || v === "other") out.add(v);
+    if (v === "openai" || v === "claude" || v === "listed" || v === "other") out.add(v);
   }
   return out;
 }
@@ -290,12 +298,15 @@ export function blobHostsFromEnv(raw: string | undefined): ReadonlySet<DownloadH
  * clientInfo) and the key's own name (`OAuth: Claude` from our issuer).
  */
 export function downloadHostFor(
-  input: { openAi: boolean; clientName: string | null | undefined; keyName: string | null | undefined },
+  input: { clientHost: "openai" | "claude" | "listed" | null; keyName: string | null | undefined },
 ): DownloadHost {
-  if (input.openAi) return "openai";
-  const client = (input.clientName ?? "").trim().toLowerCase();
-  if (client.startsWith("claude")) return "claude";
-  if (/^OAuth: (claude(\.ai)?|anthropic)( \(\d+\))?$/i.test((input.keyName ?? "").trim())) return "claude";
+  // The request's own client, from the allowlist (client-session.ts).
+  if (input.clientHost) return input.clientHost;
+  // An OAuth grant our token endpoint issued to ChatGPT or Claude: that token
+  // is the connector's own, so its name names the host even without a session.
+  const keyName = (input.keyName ?? "").trim();
+  if (/^OAuth: chatgpt(\.com)?( \(\d+\))?$/i.test(keyName)) return "openai";
+  if (/^OAuth: (claude(\.ai)?|anthropic)( \(\d+\))?$/i.test(keyName)) return "claude";
   return "other";
 }
 
@@ -329,7 +340,35 @@ export function deliverDownload(
   delivery: FileDelivery,
   target: FilesDownloadTarget | null = null,
   link: DownloadLink | null = null,
+  /**
+   * For a client that keeps base64: a live link to the same file, appended as
+   * a `resource_link` block. The JSON and every other block stay as they were.
+   */
+  resourceLink: DownloadLink | null = null,
 ): DeliveredDownload {
+  // A client that keeps base64 (MCPE-37): a large file's live link is added as
+  // JSON fields every client tolerates, `download_url` and `download_expires_at`,
+  // beside the unchanged ones (the text mirror is rewritten to match). A
+  // `resource_link` block is added only for clients known to take one.
+  const withLink = (out: DeliveredDownload): DeliveredDownload => {
+    if (!resourceLink || delivery.blob) return out;
+    const oldMirror = JSON.stringify(out.structuredContent);
+    const body = { ...out.structuredContent, download_url: resourceLink.url, download_expires_at: resourceLink.expiresAt };
+    const content = out.content.map((b) =>
+      b["type"] === "text" && b["text"] === oldMirror ? { type: "text", text: JSON.stringify(body) } : b
+    );
+    if (delivery.resourceLinks === true) {
+      content.push({
+        type: "resource_link",
+        uri: resourceLink.url,
+        name: payload.filename,
+        mimeType: payload.mimeType,
+        size: resourceLink.size,
+        description: `A download link for this file, valid until ${resourceLink.expiresAt}.`,
+      });
+    }
+    return { ...out, content, structuredContent: body };
+  };
   const { data: _data, ...withoutData } = meta;
   const mt = payload.mimeType.toLowerCase();
   const keepAlways = delivery.keepJsonData === true;
@@ -373,7 +412,7 @@ export function deliverDownload(
     // The block is the one copy for ChatGPT and Claude. Any other client keeps
     // `data` in the JSON as before: scripts and agents read it there.
     const { body, mirror } = json(kind, keepAlways || !delivery.blob);
-    return { content: [{ type: kind, data: payload.data, mimeType: payload.mimeType }, mirror], structuredContent: body };
+    return withLink({ content: [{ type: kind, data: payload.data, mimeType: payload.mimeType }, mirror], structuredContent: body });
   }
 
   const resource = (field: "text" | "blob", value: string): Record<string, unknown> => ({
@@ -396,7 +435,7 @@ export function deliverDownload(
     // The decoded text is the model's copy. A host outside the blob set keeps
     // `data` as before: for text that is not UTF-8 it is the only exact copy.
     const { body, mirror } = json("text", keepAlways || !delivery.blob);
-    return { content: [resource("text", base64ToUtf8(payload.data)), mirror], structuredContent: body };
+    return withLink({ content: [resource("text", base64ToUtf8(payload.data)), mirror], structuredContent: body });
   }
 
   if (delivery.blob) {
@@ -404,5 +443,5 @@ export function deliverDownload(
     return { content: [resource("blob", payload.data), mirror], structuredContent: body };
   }
   const { body, mirror } = json("inline_base64", true);
-  return { content: [mirror], structuredContent: body };
+  return withLink({ content: [mirror], structuredContent: body });
 }
