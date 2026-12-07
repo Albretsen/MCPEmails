@@ -349,6 +349,7 @@ export const UNTRANSLATED_TAGS = Object.freeze([
   'Cowork',
   'Codex',
   'Apple Mail',
+  'Gemini',
   'Grok',
 ]);
 

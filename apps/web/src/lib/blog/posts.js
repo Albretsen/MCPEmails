@@ -94,6 +94,7 @@ import connectChatgptOutlookComHotmail from './posts/connect-chatgpt-to-outlook-
 import dailyEmailBriefing from './posts/daily-email-briefing-with-claude-and-chatgpt';
 import multipleAccountsClaudeCowork from './posts/multiple-email-accounts-in-claude-cowork';
 import connectAnyEmailToClaudeAndChatgpt from './posts/connect-any-email-to-claude-and-chatgpt';
+import canGeminiReadMyEmail from './posts/can-gemini-read-my-email';
 import canChatgptReadMyEmail from './posts/can-chatgpt-read-my-email';
 import canGrokReadMyEmail from './posts/can-grok-read-my-email';
 
@@ -144,6 +145,7 @@ const MODULE_POSTS = [
   dailyEmailBriefing,
   multipleAccountsClaudeCowork,
   connectAnyEmailToClaudeAndChatgpt,
+  canGeminiReadMyEmail,
   canChatgptReadMyEmail,
   canGrokReadMyEmail,
 ];
@@ -261,6 +263,8 @@ const RELEVANCE_ORDER = [
   'connect-any-email-to-claude-and-chatgpt',
   'multiple-email-accounts-in-claude-cowork',
   'can-claude-read-my-email',
+  // Added 2026-12-07: the Gemini twin of the post above, English only.
+  'can-gemini-read-my-email',
   // Added 2026-12-07: the same question for ChatGPT and Grok.
   'can-chatgpt-read-my-email',
   'can-grok-read-my-email',
