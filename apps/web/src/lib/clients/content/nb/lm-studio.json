@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "apps/web/src/lib/clients/clients.mjs (header rules)",
+    "apps/web/src/lib/api-keys/generate.ts + apps/web/src/lib/api-keys/scopes.ts",
+    "supabase/functions/mcp-server/web-ingress.ts",
+    "https://lmstudio.ai/docs/app/mcp (read 2026-12-07: remote MCP servers from 0.3.17 (b10); Program tab, Install, Edit mcp.json; Cursor's mcp.json notation; url plus headers with Authorization Bearer; OAuth not mentioned)"
+  ],
+  "meta": {
+    "title": "Koble e-post til LM Studio: ekstern MCP-server",
+    "description": "Legg en ekte innboks til i LM Studio som ekstern MCP-server i mcp.json med en API-nøkkel. Les, søk i og send e-post med en lokal modell. Én innboks gratis."
+  },
+  "hero": {
+    "eyebrow": "LM Studio + e-post",
+    "titleLine1": "Koble innboksen din til LM Studio",
+    "titleLine2": "som ekstern MCP-server",
+    "lead": "Legg MCPEmails til i LM Studios mcp.json, så kan en modell som kjører på din egen maskin lese, søke i, sende, svare på, videresende, planlegge og organisere e-posten din, med en nøkkel som er begrenset til det du tillater.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "Avgrenset API-nøkkel, kan tilbakekalles med ett klikk",
+    "meta2": "E-post hentes direkte, lagres aldri",
+    "answer": "I LM Studio 0.3.17 eller nyere åpner du fanen Program i sidepanelet til høyre, klikker Install og deretter Edit mcp.json. Legg til en server som heter MCPEmails med \"url\": \"https://mcpemails.com/api/mcp\" og et headers-objekt der Authorization er Bearer etterfulgt av en API-nøkkel fra dashbordet ditt."
+  },
+  "method": {
+    "title": "Slik kobler LM Studio seg til: en avgrenset API-nøkkel",
+    "body": "LM Studios dokumentasjon viser eksterne MCP-servere som autentiseres med en header, og beskriver ingen OAuth-innlogging, så den autentiserer med et bearer-token. Opprett en API-nøkkel i dashbordet, huk bare av for tilgangene modellen trenger, og legg den i mcp.json som en <code>Authorization: Bearer</code>-header. Nøkkelkoblinger og OAuth-koblinger treffer det samme endepunktet og får den samme verktøykatalogen; forskjellen er bare hvordan tokenet skaffes."
+  },
+  "setup": [
+    {
+      "h": "Opprett en gratis konto og koble til en postkasse",
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+    },
+    {
+      "h": "Opprett en avgrenset API-nøkkel",
+      "p": "Under Dashboard, API Keys klikker du Create key. Gi den et navn og huk bare av for tilgangene denne agenten trenger: <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code> og <code>manage:automations</code>. Nøkkelen ser ut som <code>mcpe_</code> etterfulgt av 64 heksadesimale tegn og vises bare én gang, så kopier den før du lukker dialogen."
+    },
+    {
+      "h": "Åpne mcp.json",
+      "p": "I LM Studio 0.3.17 eller nyere bytter du til fanen <b>Program</b> i sidepanelet til høyre og klikker <b>Install</b>, deretter <b>Edit mcp.json</b>. Filen åpnes i LM Studios eget redigeringsvindu."
+    },
+    {
+      "h": "Legg til serveren med headeren",
+      "p": "Legg oppføringen under inn under <code>mcpServers</code>, og bytt ut <code>mcpe_YOUR_API_KEY</code> med nøkkelen din. LM Studio følger Cursors <code>mcp.json</code>-notasjon: <code>url</code> for adressen og <code>headers</code> for nøkkelen."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Ordet Bearer er en del av verdien",
+      "p": "Header-verdien er <code>Bearer</code>, ett mellomrom og så nøkkelen. Å lime inn selve nøkkelen alene er den vanligste årsaken til en 401 her."
+    },
+    {
+      "h": "Velg en modell som håndterer verktøy godt",
+      "p": "En lokal modell leser hver verktøybeskrivelse og hvert resultat inn i kontekstvinduet sitt. LM Studio advarer om at servere bygget for Claude eller ChatGPT kan bruke mange tokens, så en liten modell kan fylle opp konteksten. Be om korte lister, og bruk en modell med pålitelig verktøykalling og stor kontekst."
+    },
+    {
+      "h": "Begrens nøkkelen til modellen, for nøkkelen er hele rettighetsmodellen",
+      "p": "Med en nøkkel finnes det ingen samtykkeskjerm, så tilgangene du huker av for når du oppretter den, er hele grensen. En nøkkel med <code>read:email</code> og <code>search:email</code> lar modellen sortere og oppsummere, og kan ikke sende eller slette noe. Utvid den senere ved å utstede en ny nøkkel i stedet for å løsne på den første."
+    }
+  ],
+  "limits": [
+    "Forespørsler begrenses per nøkkel i minutt-, time- og døgnvinduer dimensjonert etter planen din. En 429 har Retry-After.",
+    "Serveren er rent forespørsel og svar. Det finnes ingen webhooks og ingen hendelser startet av serveren, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, må du polle etter en tidsplan.",
+    "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
+  ],
+  "faq": [
+    {
+      "q": "Hvordan kobler jeg e-post til LM Studio?",
+      "a": "Åpne Program, Install, Edit mcp.json, og legg til en server med \"url\": \"https://mcpemails.com/api/mcp\" og en Authorization-header med Bearer og en API-nøkkel fra dashbordet ditt. Da har modellen verktøy for å lese, søke, sende, svare, videresende, organisere og planlegge e-post."
+    },
+    {
+      "q": "Går e-posten min til en AI i skyen?",
+      "a": "Ikke fra LM Studio selv: modellen kjører på maskinen din. E-post hentes direkte fra leverandøren din gjennom MCPEmails for hver forespørsel og gis til modellen, og MCPEmails lagrer den ikke."
+    },
+    {
+      "q": "Hvilken versjon av LM Studio trenger jeg?",
+      "a": "0.3.17 (b10) eller nyere. Det er utgivelsen LM Studio oppgir for eksterne MCP-servere."
+    },
+    {
+      "q": "Hvilke postkasser kan LM Studio nå på denne måten?",
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail, Yahoo, Zoho og Yandex med et app-spesifikt passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Klienten ser alle gjennom den samme tilkoblingen: agenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres, så du slipper å lime inn UUID-er noe sted."
+    },
+    {
+      "q": "Kan LM Studio sende e-post uten at jeg ser det?",
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en nøkkel eller et token uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+    },
+    {
+      "q": "Lagres e-posten min på serverne deres?",
+      "a": "Nei. Hver melding hentes direkte fra leverandøren din for forespørselen som ba om den, og sendes rett videre til klienten din. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, slik at fremtidige kall kan autentiseres. Sletter du innboksen i dashbordet, eller tilbakekaller tilgangen hos leverandøren, avsluttes tilkoblingen med en gang."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi LM Studio en ekte innboks",
+    "sub": "Én ekstern server, én avgrenset nøkkel. Én innboks gratis for alltid, uten kort."
+  }
+}

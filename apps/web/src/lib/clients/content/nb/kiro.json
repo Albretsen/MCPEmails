@@ -1,0 +1,89 @@
+{
+  "_sources": [
+    "apps/web/src/lib/clients/clients.mjs (header rules) + apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/oauth/client-identity.ts (kiro:// is a known native-app redirect scheme)",
+    "https://kiro.dev/docs/mcp/configuration/ (read 2026-12-07: workspace .kiro/settings/mcp.json and user ~/.kiro/settings/mcp.json, remote server field url plus optional headers, most servers use DCR and Kiro opens the authorization page, OAuth works in the IDE and CLI but not Kiro Web or Mobile)"
+  ],
+  "meta": {
+    "title": "Koble e-post til Kiro: ekstern MCP-server",
+    "description": "Legg en ekte innboks til i Kiro som ekstern MCP-server. Én url i mcp.json, OAuth-innlogging, så kan du lese, søke i og sende e-post. Én innboks gratis."
+  },
+  "hero": {
+    "eyebrow": "Kiro + e-post",
+    "titleLine1": "Koble innboksen din til Kiro",
+    "titleLine2": "som ekstern MCP-server",
+    "lead": "Legg én oppføring i Kiros mcp.json, så kan agenten lese, søke i, sende, svare på, videresende, planlegge og organisere e-post på tvers av alle innboksene du har koblet til.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "OAuth, ingen API-nøkkel nødvendig",
+    "meta2": "E-post hentes direkte, lagres aldri",
+    "answer": "Åpne ~/.kiro/settings/mcp.json (kommandopaletten, Kiro: Open user MCP config (JSON)), legg til en server som heter MCPEmails med \"url\": \"https://mcpemails.com/api/mcp\" under mcpServers, og lagre. Kiro åpner innloggingen hos MCPEmails i nettleseren; godkjenn tilgangene du vil at den skal ha."
+  },
+  "method": {
+    "title": "Slik kobler Kiro seg til: OAuth, ingen API-nøkkel",
+    "body": "Kiro kjører standard MCP OAuth-flyt mot denne serveren. Den registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID, og autoriserer med <b>autorisasjonskode pluss PKCE</b> med S256. Ingen klienthemmelighet sendes noen gang, og tokenet har bare de tilgangene (scopes) du godkjenner på samtykkeskjermen vår. Tilgangstokenet den får varer i én time og fornyes automatisk. Det vises under Dashboard, API Keys som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller tilkoblingen."
+  },
+  "setup": [
+    {
+      "h": "Opprett en gratis konto og koble til en postkasse",
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+    },
+    {
+      "h": "Åpne MCP-konfigurasjonen",
+      "p": "Åpne kommandopaletten og kjør <b>Kiro: Open user MCP config (JSON)</b> for <code>~/.kiro/settings/mcp.json</code>, eller <b>Kiro: Open workspace MCP config (JSON)</b> for <code>.kiro/settings/mcp.json</code> i ett enkelt prosjekt. Ikonet <b>Open MCP Config</b> i Kiro-panelet gjør det samme. Hvis MCP er slått av, søker du etter MCP i innstillingene og slår det på."
+    },
+    {
+      "h": "Legg til serveren",
+      "p": "Legg oppføringen under inn under <code>mcpServers</code> og lagre. Feltet Kiro vil ha for en ekstern server er <code>url</code>; serverne kobler til på nytt når filen lagres."
+    },
+    {
+      "h": "Godkjenn",
+      "p": "Kiro registrerer seg selv hos denne serveren og åpner godkjenningssiden i nettleseren. Logg inn hos MCPEmails og godkjenn tilgangene du vil at Kiro skal ha."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Brukerkonfigurasjon eller arbeidsområdekonfigurasjon",
+      "p": "En server i <code>~/.kiro/settings/mcp.json</code> følger deg inn i alle arbeidsområder; en i <code>.kiro/settings/mcp.json</code> hører bare til det prosjektet, og arbeidsområdefilen vinner hvis begge definerer samme navn. E-post er som regel din sak, ikke prosjektets, så brukerfilen er det beste stedet, og da havner ikke oppføringen i et repositorium andre kloner."
+    },
+    {
+      "h": "Kiro Web og Mobile bruker en header i stedet",
+      "p": "Kiros dokumentasjon sier at OAuth for servere du konfigurerer selv, fungerer i IDE-en og CLI-en, og at Kiro Web- og Kiro Mobile-økter kobler til eksterne servere med headere. Der oppretter du en avgrenset API-nøkkel under Dashboard, API Keys og legger til et <code>headers</code>-objekt med <code>Authorization</code> satt til <code>Bearer</code>, et mellomrom og nøkkelen."
+    },
+    {
+      "h": "Bare lesetilgang er et reelt valg, og ofte det riktige å starte med",
+      "p": "Samtykkeskjermen lar deg gi Kiro bare <code>read:email</code> og <code>search:email</code>. Det holder for sortering, oppsummering og søk, og det tar alle handlinger som ikke kan angres, ut av bildet mens du bestemmer deg for hvor langt du vil gå."
+    }
+  ],
+  "limits": [
+    "Forespørsler begrenses per nøkkel i minutt-, time- og døgnvinduer dimensjonert etter planen din. En 429 har Retry-After.",
+    "Serveren er rent forespørsel og svar. Det finnes ingen webhooks og ingen hendelser startet av serveren, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, må du polle etter en tidsplan.",
+    "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
+  ],
+  "faq": [
+    {
+      "q": "Hvordan kobler jeg e-post til Kiro?",
+      "a": "Legg MCPEmails til i ~/.kiro/settings/mcp.json med \"url\": \"https://mcpemails.com/api/mcp\" under mcpServers, lagre, og logg inn hos MCPEmails når Kiro åpner nettleseren. Da har Kiro verktøy for å lese, søke, sende, svare, videresende, organisere og planlegge e-post."
+    },
+    {
+      "q": "Trenger jeg en API-nøkkel for Kiro?",
+      "a": "Ikke i Kiro-IDE-en eller CLI-en. Kiro registrerer seg selv og kjører OAuth-innloggingen, så ingenting hemmelig havner i konfigurasjonsfilen. Kiro Web- og Mobile-økter kobler til eksterne servere med headere, så der bruker du en avgrenset API-nøkkel."
+    },
+    {
+      "q": "Hvilke postkasser kan Kiro nå på denne måten?",
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail, Yahoo, Zoho og Yandex med et app-spesifikt passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Klienten ser alle gjennom den samme tilkoblingen: agenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres, så du slipper å lime inn UUID-er noe sted."
+    },
+    {
+      "q": "Kan Kiro sende e-post uten at jeg ser det?",
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en nøkkel eller et token uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+    },
+    {
+      "q": "Lagres e-posten min på serverne deres?",
+      "a": "Nei. Hver melding hentes direkte fra leverandøren din for forespørselen som ba om den, og sendes rett videre til klienten din. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, slik at fremtidige kall kan autentiseres. Sletter du innboksen i dashbordet, eller tilbakekaller tilgangen hos leverandøren, avsluttes tilkoblingen med en gang."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi Kiro en ekte innboks",
+    "sub": "Én url, én innlogging. Én innboks gratis for alltid, uten kort."
+  }
+}

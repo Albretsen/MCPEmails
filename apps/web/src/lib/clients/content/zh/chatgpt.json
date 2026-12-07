@@ -4,17 +4,19 @@
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "https://help.openai.com/en/articles/12584461",
     "https://help.openai.com/en/articles/20001256 (Plugins in ChatGPT: the plugin directory, Install plugin, Connect, @)",
-    "apps/web/app/authorize/page.js + apps/web/components/auth/AuthorizeApp.jsx + apps/web/messages/*/auth.json (authorize.*: the consent screen labels)"
+    "apps/web/app/authorize/page.js + apps/web/components/auth/AuthorizeApp.jsx + apps/web/messages/*/auth.json (authorize.*: the consent screen labels)",
+    "https://help.openai.com/en/articles/6825453 (ChatGPT release notes, read 2026-12-07: on 2026-07-09 \"We're also replacing the App Directory with the Plugin Directory\")",
+    "https://help.openai.com/en/articles/12515353 (Building with the Apps SDK, read 2026-12-07: the Apps SDK \"is built on the Model Context Protocol (MCP)\") + https://help.openai.com/en/articles/11487775 (a plugin \"can include one or more apps, skills, or both\")"
   ],
   "meta": {
-    "title": "将邮箱连接到 ChatGPT：Any Mailbox 插件设置",
-    "description": "给 ChatGPT 一个真实收件箱：从 ChatGPT 插件目录安装 Any Mailbox，登录 MCPEmails，选择你的邮箱。使用 OAuth，无需 API 密钥。1 个收件箱免费。"
+    "title": "将邮箱连接到 ChatGPT：Any Mailbox 应用与插件",
+    "description": "从 ChatGPT 插件目录（原应用目录）安装 Any Mailbox 应用，登录后选择邮箱，给 ChatGPT 一个真实收件箱。1 个收件箱免费。"
   },
   "hero": {
     "eyebrow": "ChatGPT + 邮件",
     "titleLine1": "把你的收件箱连接到 ChatGPT",
     "titleLine2": "使用 Any Mailbox 插件",
-    "lead": "安装 Any Mailbox（MCPEmails 在 ChatGPT 插件目录中的插件）并登录，ChatGPT 就能读取、搜索、发送、回复、转发、定时发送和整理你的真实邮件。",
+    "lead": "安装 Any Mailbox（MCPEmails 在 ChatGPT 插件目录中的应用）并登录，ChatGPT 就能读取、搜索、发送、回复、转发、定时发送和整理你的真实邮件。",
     "meta0": "1 个收件箱永久免费",
     "meta1": "OAuth，无需 API 密钥",
     "meta2": "邮件实时获取，从不存储",
@@ -31,7 +33,7 @@
     },
     {
       "h": "从插件目录安装 Any Mailbox",
-      "p": "Any Mailbox 是 MCPEmails 在 ChatGPT 插件目录中发布的插件。在 ChatGPT 侧边栏打开 <b>Plugins</b>，找到 Any Mailbox（或打开下方链接的插件页面），点击 <b>Install plugin</b>（安装插件），再点击 <b>Connect</b>。所有 ChatGPT 套餐都能浏览插件目录，网页版、桌面版和移动版均可；能否安装某个插件取决于你的套餐、工作区、角色和地区。"
+      "p": "Any Mailbox 是 MCPEmails 在 ChatGPT 插件目录中发布的插件，该目录已于 2026 年 7 月 9 日取代应用目录。在 ChatGPT 侧边栏打开 <b>Plugins</b>，找到 Any Mailbox（或打开下方链接的插件页面），点击 <b>Install plugin</b>（安装插件），再点击 <b>Connect</b>。所有 ChatGPT 套餐都能浏览插件目录，网页版、桌面版和移动版均可；能否安装某个插件取决于你的套餐、工作区、角色和地区。"
     },
     {
       "h": "登录 MCPEmails",
@@ -93,6 +95,10 @@
     {
       "q": "Any Mailbox 和 MCPEmails 是同一个东西吗？",
       "a": "是的。Any Mailbox 是 MCPEmails 在 ChatGPT 插件目录中的名称，由 MCPEmails 发布。它使用的账户、邮箱和授权页面与 https://mcpemails.com/api/mcp 的自定义 MCP 服务器完全相同，所以两者只需选一个。"
+    },
+    {
+      "q": "Any Mailbox 是 ChatGPT 应用还是插件？",
+      "a": "两种说法都对。OpenAI 把连接 ChatGPT 与外部服务的东西称为应用，而插件把一个或多个应用和技能打包，供你安装。应用基于 MCP，也就是 OpenAI 的 Apps SDK 所采用的标准，Any Mailbox 就是以这种方式打包的 MCPEmails MCP 服务器。2026 年 7 月 9 日，OpenAI 用插件目录取代了应用目录，所以提到 ChatGPT 应用目录的指南，指的都是侧边栏 Plugins 下的插件目录。"
     },
     {
       "q": "为什么我无法在 ChatGPT 中添加自定义 MCP 服务器？",

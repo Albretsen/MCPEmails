@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "apps/web/src/lib/clients/clients.mjs (header rules)",
+    "apps/web/src/lib/api-keys/generate.ts + apps/web/src/lib/api-keys/scopes.ts",
+    "supabase/functions/mcp-server/web-ingress.ts",
+    "https://lmstudio.ai/docs/app/mcp (read 2026-12-07: remote MCP servers from 0.3.17 (b10); Program tab, Install, Edit mcp.json; Cursor's mcp.json notation; url plus headers with Authorization Bearer; OAuth not mentioned)"
+  ],
+  "meta": {
+    "title": "E-Mail mit LM Studio verbinden: Remote-MCP",
+    "description": "Fügen Sie LM Studio ein echtes Postfach als Remote-MCP-Server in mcp.json hinzu, mit einem API-Schlüssel. E-Mails mit einem lokalen Modell nutzen."
+  },
+  "hero": {
+    "eyebrow": "LM Studio + E-Mail",
+    "titleLine1": "Verbinden Sie Ihr Postfach mit LM Studio",
+    "titleLine2": "als Remote-MCP-Server",
+    "lead": "Fügen Sie MCPEmails der mcp.json von LM Studio hinzu, und ein Modell auf Ihrem eigenen Rechner kann Ihre E-Mails lesen, suchen, senden, beantworten, weiterleiten, planen und organisieren, mit einem Schlüssel, der auf das beschränkt ist, was Sie erlauben.",
+    "meta0": "1 Postfach kostenlos, dauerhaft",
+    "meta1": "API-Schlüssel mit begrenzten Scopes, mit einem Klick widerrufbar",
+    "meta2": "E-Mails werden live abgerufen, nie gespeichert",
+    "answer": "Öffnen Sie in LM Studio 0.3.17 oder neuer in der rechten Seitenleiste den Tab Program, klicken Sie auf Install und dann auf Edit mcp.json. Fügen Sie einen Server namens MCPEmails mit \"url\": \"https://mcpemails.com/api/mcp\" und einem headers-Objekt hinzu, dessen Authorization aus Bearer und einem API-Schlüssel aus Ihrem Dashboard besteht."
+  },
+  "method": {
+    "title": "So verbindet sich LM Studio: ein API-Schlüssel mit begrenzten Scopes",
+    "body": "Die Dokumentation von LM Studio zeigt Remote-MCP-Server, die sich mit einem Header authentifizieren, und beschreibt keine OAuth-Anmeldung, daher authentifiziert es sich mit einem Bearer-Token. Erstellen Sie in Ihrem Dashboard einen API-Schlüssel, haken Sie nur die Scopes an, die das Modell braucht, und tragen Sie ihn in mcp.json als Header <code>Authorization: Bearer</code> ein. Verbindungen mit Schlüssel und mit OAuth nutzen denselben Endpunkt und erhalten denselben Tool-Katalog; der Unterschied liegt nur darin, wie das Token beschafft wird."
+  },
+  "setup": [
+    {
+      "h": "Kostenloses Konto erstellen und Postfach verbinden",
+      "p": "Registrieren Sie sich auf mcpemails.com, ohne Kreditkarte, und verbinden Sie Ihr Postfach unter Dashboard, Postfächer. Ein Postfach ist dauerhaft kostenlos."
+    },
+    {
+      "h": "API-Schlüssel mit begrenzten Scopes erstellen",
+      "p": "Klicken Sie unter Dashboard, API-Schlüssel auf Schlüssel erstellen. Geben Sie ihm einen Namen und haken Sie nur die Scopes an, die dieser Agent braucht: <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code> und <code>manage:automations</code>. Der Schlüssel beginnt mit <code>mcpe_</code>, gefolgt von 64 Hex-Zeichen, und wird nur einmal angezeigt. Kopieren Sie ihn also, bevor Sie den Dialog schließen."
+    },
+    {
+      "h": "mcp.json öffnen",
+      "p": "Wechseln Sie in LM Studio 0.3.17 oder neuer in der rechten Seitenleiste auf den Tab <b>Program</b> und klicken Sie auf <b>Install</b>, dann auf <b>Edit mcp.json</b>. Die Datei öffnet sich im eigenen Editor von LM Studio."
+    },
+    {
+      "h": "Server mit seinem Header hinzufügen",
+      "p": "Fügen Sie den untenstehenden Eintrag unter <code>mcpServers</code> hinzu und ersetzen Sie <code>mcpe_YOUR_API_KEY</code> durch Ihren Schlüssel. LM Studio folgt der <code>mcp.json</code>-Notation von Cursor: <code>url</code> für die Adresse und <code>headers</code> für den Schlüssel."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Das Wort Bearer gehört zum Wert",
+      "p": "Der Header-Wert ist <code>Bearer</code>, ein einzelnes Leerzeichen, dann der Schlüssel. Den Schlüssel allein einzufügen ist hier die häufigste Ursache für ein 401."
+    },
+    {
+      "h": "Wählen Sie ein Modell, das gut mit Tools umgeht",
+      "p": "Ein lokales Modell liest jede Tool-Beschreibung und jedes Ergebnis in sein Kontextfenster. LM Studio warnt, dass für Claude oder ChatGPT gebaute Server viele Tokens verbrauchen können, sodass ein kleines Modell seinen Kontext sprengen kann. Bitten Sie um kurze Listen und nutzen Sie ein Modell mit verlässlichem Tool-Calling und großem Kontext."
+    },
+    {
+      "h": "Begrenzen Sie den Schlüssel auf das Modell, denn der Schlüssel ist das ganze Berechtigungsmodell",
+      "p": "Mit einem Schlüssel gibt es keinen Zustimmungsbildschirm, die Scopes, die Sie beim Erstellen anhaken, sind also die gesamte Grenze. Ein Schlüssel mit <code>read:email</code> und <code>search:email</code> lässt das Modell sichten und zusammenfassen, aber nichts senden oder löschen. Erweitern Sie ihn später, indem Sie einen zweiten Schlüssel ausstellen, statt den ersten zu lockern."
+    }
+  ],
+  "limits": [
+    "Anfragen werden je Schlüssel in Minuten-, Stunden- und Tagesfenstern begrenzt, die nach Ihrem Tarif bemessen sind. Ein 429 trägt Retry-After.",
+    "Der Server arbeitet rein nach Anfrage und Antwort. Es gibt keine Webhooks und keine vom Server ausgelösten Ereignisse, neue E-Mails wecken Ihren Agenten also nie von selbst. Um auf eingehende E-Mails zu reagieren, fragen Sie in festen Abständen ab.",
+    "E-Mails werden bei jedem Aufruf live von Ihrem Anbieter abgerufen und nie gespeichert. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort. Ein widerrufenes Token oder ein geändertes Postfachpasswort beendet den Zugriff deshalb sofort."
+  ],
+  "faq": [
+    {
+      "q": "Wie verbinde ich meine E-Mails mit LM Studio?",
+      "a": "Öffnen Sie Program, Install, Edit mcp.json und fügen Sie einen Server mit \"url\": \"https://mcpemails.com/api/mcp\" und einem Authorization-Header mit Bearer und einem API-Schlüssel aus Ihrem Dashboard hinzu. Danach hat das Modell Tools zum Lesen, Suchen, Senden, Beantworten, Weiterleiten, Organisieren und Planen von E-Mails."
+    },
+    {
+      "q": "Gehen meine E-Mails an eine Cloud-KI?",
+      "a": "Nicht von LM Studio selbst: Das Modell läuft auf Ihrem Rechner. E-Mails werden für jede Anfrage live von Ihrem Anbieter über MCPEmails abgerufen und an das Modell übergeben, und MCPEmails speichert sie nicht."
+    },
+    {
+      "q": "Welche Version von LM Studio brauche ich?",
+      "a": "0.3.17 (b10) oder neuer. Das ist die Version, die LM Studio für Remote-MCP-Server nennt."
+    },
+    {
+      "q": "Welche Postfächer erreicht LM Studio auf diesem Weg?",
+      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss; Gmail, iCloud, Fastmail, Yahoo, Zoho und Yandex mit einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. Der Client sieht alle über dieselbe Verbindung: Ihr Agent ruft zuerst inbox_list auf und findet so jedes verbundene Postfach samt ID. Sie müssen also nirgends UUIDs einfügen."
+    },
+    {
+      "q": "Kann LM Studio E-Mails senden, ohne dass ich es mitbekomme?",
+      "a": "Nur wenn Sie es zulassen. Senden erfordert den Scope send:email, ein Schlüssel oder Token ohne diesen Scope kann also überhaupt nicht senden. Zusätzlich kann der Inhaber eines Postfachs im Dashboard eine menschliche Freigabe verlangen. Dann wartet jedes Senden, Antworten, Weiterleiten, Senden eines Entwurfs und geplante Senden, bis eine Person es freigibt."
+    },
+    {
+      "q": "Werden meine E-Mails auf Ihren Servern gespeichert?",
+      "a": "Nein. Jede Nachricht wird für die Anfrage, die sie anfordert, live von Ihrem Anbieter abgerufen und direkt an Ihren Client übergeben. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort, damit spätere Aufrufe sich authentifizieren können. Wenn Sie das Postfach im Dashboard löschen oder den Zugriff bei Ihrem Anbieter widerrufen, endet die Verbindung sofort."
+    }
+  ],
+  "ctaBand": {
+    "title": "Geben Sie LM Studio ein echtes Postfach",
+    "sub": "Ein Remote-Server, ein Schlüssel mit begrenzten Scopes. Ein Postfach dauerhaft kostenlos, keine Kreditkarte nötig."
+  }
+}

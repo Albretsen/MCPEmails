@@ -94,6 +94,8 @@ import connectChatgptOutlookComHotmail from './posts/connect-chatgpt-to-outlook-
 import dailyEmailBriefing from './posts/daily-email-briefing-with-claude-and-chatgpt';
 import multipleAccountsClaudeCowork from './posts/multiple-email-accounts-in-claude-cowork';
 import connectAnyEmailToClaudeAndChatgpt from './posts/connect-any-email-to-claude-and-chatgpt';
+import canChatgptReadMyEmail from './posts/can-chatgpt-read-my-email';
+import canGrokReadMyEmail from './posts/can-grok-read-my-email';
 
 // Sidecar translations: { [slug]: { [locale]: { title, description, coverAlt, content } } }.
 import TRANSLATIONS from './translations';
@@ -142,6 +144,8 @@ const MODULE_POSTS = [
   dailyEmailBriefing,
   multipleAccountsClaudeCowork,
   connectAnyEmailToClaudeAndChatgpt,
+  canChatgptReadMyEmail,
+  canGrokReadMyEmail,
 ];
 
 /** @type {Array<import('./types').Post>} */
@@ -257,6 +261,9 @@ const RELEVANCE_ORDER = [
   'connect-any-email-to-claude-and-chatgpt',
   'multiple-email-accounts-in-claude-cowork',
   'can-claude-read-my-email',
+  // Added 2026-12-07: the same question for ChatGPT and Grok.
+  'can-chatgpt-read-my-email',
+  'can-grok-read-my-email',
   'connect-email-to-ai-agent-under-2-minutes',
   'connect-claude-to-apple-mail',
   'claude-custom-connectors-explained',

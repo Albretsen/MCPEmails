@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "apps/web/src/lib/clients/clients.mjs (header rules)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/oauth/redirect-uri.ts (http redirects only on localhost; https redirects that resolve to a private IP are refused)",
+    "https://docs.openwebui.com/features/extensibility/mcp (read 2026-12-07: v0.6.31+, Streamable HTTP only, admin-only under Settings > Integrations, External Tool Servers, + Add Connection, Type MCP (Streamable HTTP), Auth None, Bearer, Session, OAuth, OAuth 2.1 (DCR), OAuth 2.1 (Static); Register Client; users enable the tool per chat from + > Tools and complete the sign-in; OAuth 2.1 tools cannot be a model's default tools; WEBUI_SECRET_KEY)"
+  ],
+  "meta": {
+    "title": "Conectar e-mail ao Open WebUI: servidor MCP",
+    "description": "Adicione uma caixa real ao Open WebUI como servidor de ferramentas MCP com OAuth 2.1. Cada usuário entra nas próprias caixas. Uma caixa grátis."
+  },
+  "hero": {
+    "eyebrow": "Open WebUI + e-mail",
+    "titleLine1": "Conecte sua caixa de entrada ao Open WebUI",
+    "titleLine2": "como servidor de ferramentas MCP",
+    "lead": "Um administrador adiciona o MCPEmails uma vez como servidor de ferramentas MCP; cada usuário então entra com a própria conta do MCPEmails, e o modelo consegue ler, pesquisar, enviar, agendar e organizar os e-mails dele.",
+    "meta0": "1 caixa de entrada grátis, para sempre",
+    "meta1": "OAuth 2.1, sem precisar de chave de API",
+    "meta2": "E-mails buscados ao vivo, nunca armazenados",
+    "answer": "Como administrador, abra Settings, Integrations e, em External Tool Servers, clique em + Add Connection. Defina Type como MCP (Streamable HTTP), informe https://mcpemails.com/api/mcp, defina Auth como OAuth 2.1, clique em Register Client e depois em Save. Em um chat, abra + e depois Tools, ative o MCPEmails e entre no MCPEmails. Exige o Open WebUI v0.6.31 ou mais recente."
+  },
+  "method": {
+    "title": "Como o Open WebUI se conecta: OAuth 2.1, sem chave de API",
+    "body": "Com Auth definido como <b>OAuth 2.1</b>, o Open WebUI se registra neste servidor por <b>registro dinâmico de cliente RFC 7591</b>, então não há client ID para criar, e cada usuário autoriza com <b>authorization code mais PKCE</b> usando S256. O acesso que cada pessoa concede fica guardado na própria conta do Open WebUI; ninguém mais o herda. O token carrega só os escopos aprovados na nossa tela de consentimento e aparece no painel, em Chaves de API, como <code>OAuth:</code> seguido do nome do cliente, e é ali que você o revoga."
+  },
+  "setup": [
+    {
+      "h": "Crie uma conta grátis e conecte uma caixa de correio",
+      "p": "Crie sua conta em mcpemails.com, sem cartão, e conecte sua caixa de correio no painel, em Caixas de entrada. Uma caixa de entrada é grátis, para sempre."
+    },
+    {
+      "h": "Adicione o servidor de ferramentas (administrador)",
+      "p": "No Open WebUI, abra <b>Settings</b>, <b>Integrations</b> (seção de administrador). Em <b>External Tool Servers</b>, clique em <b>+ Add Connection</b> e defina Type como <b>MCP (Streamable HTTP)</b>. Informe <code>https://mcpemails.com/api/mcp</code> como URL do servidor."
+    },
+    {
+      "h": "Escolha OAuth 2.1 e registre",
+      "p": "Defina Auth como <b>OAuth 2.1</b>, clique em <b>Register Client</b> e depois em <b>Save</b>. Deixe os escopos OAuth no padrão descoberto."
+    },
+    {
+      "h": "Ative em um chat e entre",
+      "p": "Cada usuário abre um chat, clica em <b>+</b>, depois em <b>Tools</b>, e ativa o MCPEmails. O Open WebUI leva a pessoa ao MCPEmails para entrar e aprovar os escopos, e depois a traz de volta a um chat com a ferramenta ligada."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Só administradores podem adicionar, e exige a v0.6.31",
+      "p": "O Open WebUI mantém os servidores MCP restritos a administradores por design e os aceita nativamente a partir da v0.6.31. Um administrador adiciona o servidor uma vez e pode limitá-lo a usuários ou grupos; cada usuário ainda entra com a própria conta do MCPEmails. Defina <code>WEBUI_SECRET_KEY</code> na sua implantação, ou as ferramentas conectadas por OAuth deixam de funcionar toda vez que o contêiner reinicia."
+    },
+    {
+      "h": "Use localhost ou um endereço HTTPS público",
+      "p": "O login volta para o endereço do seu Open WebUI, que ele toma da configuração WebUI URL. Este servidor aceita esse endereço de retorno por HTTPS em um host público, ou por HTTP simples só em localhost, e recusa um endereço que resolva para uma rede privada. Em uma instância só de rede local, use Auth <b>Bearer</b> com uma chave de API de escopos limitados do painel, em Chaves de API; nesse caso a chave é compartilhada por todos que puderem usar a ferramenta."
+    },
+    {
+      "h": "Ative por chat, não como ferramenta padrão",
+      "p": "A documentação do Open WebUI lista como limitação conhecida o uso de ferramentas OAuth 2.1 como ferramentas padrão de um modelo. Deixe o MCPEmails fora dos padrões do modelo e peça que cada usuário o ative em <b>+</b>, <b>Tools</b> no chat."
+    }
+  ],
+  "limits": [
+    "As solicitações têm limite de taxa por chave, em janelas por minuto, por hora e por dia dimensionadas para o seu plano. Uma resposta 429 traz Retry-After.",
+    "O servidor funciona só com solicitação e resposta. Não há webhooks nem eventos iniciados pelo servidor, então um e-mail novo nunca acorda seu agente sozinho. Para reagir a e-mails que chegam, faça polling em intervalos programados.",
+    "Os e-mails são buscados ao vivo no seu provedor a cada chamada e nunca armazenados. Só o token OAuth ou a senha de app criptografados ficam guardados, então um token revogado ou uma senha da caixa de correio alterada encerra o acesso na hora."
+  ],
+  "faq": [
+    {
+      "q": "Como conecto o e-mail ao Open WebUI?",
+      "a": "Como administrador, adicione uma conexão MCP (Streamable HTTP) em Settings, Integrations, External Tool Servers com a URL https://mcpemails.com/api/mcp e Auth definido como OAuth 2.1, depois clique em Register Client e em Save. Os usuários ativam a ferramenta em um chat, em + e Tools, e entram no MCPEmails."
+    },
+    {
+      "q": "Preciso de uma chave de API para o Open WebUI?",
+      "a": "Não com OAuth 2.1: o Open WebUI se registra sozinho e cada usuário entra. Escolha Bearer com uma chave de API de escopos limitados só quando a sua instância estiver acessível em um endereço de rede privada, onde o login não consegue voltar."
+    },
+    {
+      "q": "Cada usuário vê o próprio e-mail?",
+      "a": "Sim, com OAuth 2.1. A autorização fica guardada na conta do Open WebUI que entrou, então cada pessoa alcança só as caixas de correio da conta do MCPEmails com a qual entrou. Uma chave Bearer é a mesma chave para todos que usam a ferramenta."
+    },
+    {
+      "q": "Quais caixas de correio o Open WebUI alcança assim?",
+      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez; Gmail, iCloud, Fastmail, Yahoo, Zoho e Yandex com uma senha específica de app; e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. O cliente vê todas pela mesma conexão: seu agente chama inbox_list primeiro para descobrir cada caixa conectada e o id dela, então não há UUIDs para colar em lugar nenhum."
+    },
+    {
+      "q": "O Open WebUI pode enviar e-mails sem eu ver?",
+      "a": "Só se você deixar. O envio depende do escopo send:email, então uma chave ou um token sem esse escopo não consegue enviar nada. Além disso, o dono de uma caixa de entrada pode exigir aprovação humana no painel, que segura todo envio, resposta, encaminhamento, envio de rascunho e envio agendado até que uma pessoa libere."
+    },
+    {
+      "q": "Meus e-mails ficam armazenados nos seus servidores?",
+      "a": "Não. Cada mensagem é buscada ao vivo no seu provedor para a solicitação que a pediu e entregue direto ao seu cliente. Só o token OAuth ou a senha de app criptografados ficam guardados, para que as próximas chamadas possam autenticar. Excluir a caixa de entrada no painel, ou revogar o acesso no seu provedor, encerra a conexão na hora."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dê ao Open WebUI uma caixa de entrada real",
+    "sub": "Um servidor de ferramentas, um login por usuário. Uma caixa de entrada grátis para sempre, sem cartão."
+  }
+}
