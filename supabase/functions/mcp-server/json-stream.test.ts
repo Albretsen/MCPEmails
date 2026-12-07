@@ -66,6 +66,31 @@ Deno.test("a stream cut off at any chunk never parses as JSON (no silent truncat
   assertEquals(JSON.parse(soFar), value);
 });
 
+Deno.test("a streamed body declares its exact byte length", async () => {
+  const meta = { a: 1, b: null, c: [1, "x", undefined, true, () => 1], d: undefined, e: "é\"\\\n😀 ", data: big(300_000) };
+  const surrogateSplit = "a".repeat(256 * 1024 - 1) + "😀" + "b".repeat(100_000);
+  const values = [
+    { result: { text: big(STREAM_THRESHOLD_CHARS + 10), n: 3 } },
+    {
+      jsonrpc: "2.0",
+      id: 7,
+      result: {
+        content: [{ type: "text", text: JSON.stringify({ ...meta, data: big(STREAM_THRESHOLD_CHARS) }) }],
+        structuredContent: { ...meta, data: big(STREAM_THRESHOLD_CHARS) },
+      },
+    },
+    { s: surrogateSplit + big(STREAM_THRESHOLD_CHARS), t: "ünïcödé ".repeat(20_000), q: '"'.repeat(70_000) },
+  ];
+  for (const value of values) {
+    const { body, streamed, length } = jsonBody(value);
+    assertEquals(streamed, true);
+    const bytes = new Uint8Array(await new Response(body).arrayBuffer());
+    assertEquals(length, bytes.length);
+    assertEquals(JSON.parse(new TextDecoder().decode(bytes)), JSON.parse(JSON.stringify(value)));
+  }
+  assertEquals(jsonBody({ ok: true }).length, undefined);
+});
+
 Deno.test("a cancelled stream still calls onDone", async () => {
   let done = 0;
   const { body } = jsonBody({ t: big(STREAM_THRESHOLD_CHARS + 1) }, () => done++);
