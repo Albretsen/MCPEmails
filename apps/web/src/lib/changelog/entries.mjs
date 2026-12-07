@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-07',
+    kind: 'improved',
+    title: 'Download links for large attachments in more apps',
+    body:
+      "When an app other than ChatGPT or Claude downloads an attachment of 1 MB or more, the result now also carries a one-hour download link next to the same file data as before, and VS Code receives attachments as real files. Scripts that share an API key with Claude Code or ChatGPT get the file as data, as they expect.",
+  },
+  {
+    date: '2026-12-07',
     kind: 'fixed',
     title: 'Reading an email with all its attachments works in ChatGPT and Claude',
     body:
