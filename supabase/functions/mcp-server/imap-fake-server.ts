@@ -817,6 +817,8 @@ export class FakeImapServer {
       if (criteria === "ALL") hits = live;
       else if (criteria === "UNSEEN") hits = live.filter((m) => !m.flags.includes("\\Seen"));
       else if (criteria === "SEEN") hits = live.filter((m) => m.flags.includes("\\Seen"));
+      // What uidExpunge asks before a plain EXPUNGE (a server without UIDPLUS).
+      else if (criteria === "DELETED") hits = live.filter((m) => m.flags.includes("\\Deleted"));
       else if (/^UID /.test(criteria)) {
         const wanted = new Set(parseSet(criteria.slice(4), live[live.length - 1]?.uid ?? 0));
         hits = live.filter((m) => wanted.has(m.uid));
