@@ -3090,9 +3090,26 @@ function bearerToken(
 }
 
 /** Step 4 of authenticateRequest: the api_keys lookup by hash, then acceptKeyRow. */
+/**
+ * The 401 authenticateRequest would give this request, or null when its
+ * credentials are valid. For a request refused before authentication (a
+ * malformed 2026-07-28 request), so that a bad or missing token still gets
+ * today's 401. Does not stamp last_used_at: the request is refused anyway.
+ */
+async function credentialFailure(
+  req: Request,
+  requestId: string | number | null,
+): Promise<Response | null> {
+  const incomingHash = await bearerKeyHash(req, requestId);
+  if (incomingHash instanceof Response) return incomingHash;
+  const result = await lookupApiKey(incomingHash, requestId, false);
+  return result instanceof Response ? result : null;
+}
+
 async function lookupApiKey(
   incomingHash: string,
   requestId: string | number | null,
+  stampLastUsed = true,
 ): Promise<{ apiKey: ApiKeyRow } | Response> {
   // ── Database lookup ───────────────────────────────────────────────────────
   // Single query that simultaneously:
@@ -3109,7 +3126,7 @@ async function lookupApiKey(
     .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
     .maybeSingle();
 
-  return acceptKeyRow(error ? null : row, incomingHash, requestId);
+  return acceptKeyRow(error ? null : row, incomingHash, requestId, stampLastUsed);
 }
 
 /**
@@ -4885,8 +4902,14 @@ function mayMeterToolCall(toolName: unknown): boolean {
  * call has ALREADY been refused, so it adds no query to a successful call.
  * See PlanLimitWording in usage-limit-message.ts.
  */
-async function planLimitWording(apiKey: ApiKeyRow): Promise<PlanLimitWording> {
-  return (await isOpenAiClientKey(apiKey)) ? "directory" : "standard";
+async function planLimitWording(
+  apiKey: ApiKeyRow,
+  // The plan-quota 429 is decided in handleRequest, outside routeModernMethod,
+  // so it passes this request's era itself (null for legacy). Callers inside
+  // routing leave it to the store.
+  modern: ModernRequest | null | undefined = modernRequestStore.getStore(),
+): Promise<PlanLimitWording> {
+  return (await isOpenAiClientKey(apiKey, modern)) ? "directory" : "standard";
 }
 
 async function actionLimitResponse(
@@ -43718,7 +43741,8 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
   // a protocol version AND MCP_MODERN must allow this client. Everything else
   // is legacy and takes exactly the path below, unchanged. A modern request
   // that is malformed (unsupported version, missing `_meta` field, headers
-  // that do not match the body) is refused here with HTTP 400, no I/O.
+  // that do not match the body) is refused here with HTTP 400, after one key
+  // lookup: missing or invalid credentials win and get today's 401.
   const era = decideEra({
     id: rpcRequest.id,
     method: rpcRequest.method,
@@ -43728,6 +43752,13 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
     flag: parseModernFlag(Deno.env.get("MCP_MODERN")),
   });
   if (era.era === "refused") {
+    // An OAuth client must see the 401 to refresh its token; a 400 it cannot
+    // act on would leave it stuck. Introspection mode has no keys to check.
+    // decideEra never refuses a notification, so those are unchanged.
+    if (!INTROSPECTION_ONLY) {
+      const authFailure = await credentialFailure(req, requestId);
+      if (authFailure !== null) return authFailure;
+    }
     console.warn("[mcp-server] modern_request_refused", {
       reason: era.reason,
       method: rpcRequest.method,
@@ -44124,7 +44155,7 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
       });
     }
 
-    return buildQuotaExceededResponse(requestId, quotaResult, await planLimitWording(apiKey));
+    return buildQuotaExceededResponse(requestId, quotaResult, await planLimitWording(apiKey, modern));
   }
   if ("firstUse" in quotaResult) ctx.firstUse = quotaResult.firstUse;
   // A plan the workspace lookup actually resolved (firstUse is absent when it

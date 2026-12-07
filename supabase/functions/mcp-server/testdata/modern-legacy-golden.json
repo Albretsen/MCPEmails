@@ -842,6 +842,115 @@
       "RPC mcp_tools_call_gate"
     ]
   },
+  "insufficient scope, key last initialized by an OpenAI client (tool result)": {
+    "status": 200,
+    "headers": {
+      "access-control-allow-headers": "<cors-allow-headers>",
+      "access-control-allow-methods": "POST, OPTIONS",
+      "access-control-allow-origin": "*",
+      "access-control-expose-headers": "RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Window, X-Plan, Mcp-Session-Id",
+      "access-control-max-age": "86400",
+      "content-type": "application/json"
+    },
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"This needs permission to read email. Reconnect MCPEmails and approve reading email. This connection to MCPEmails was not granted that permission (missing scope: read:email), so nothing was done. Try again once it is approved.\"}],\"isError\":true,\"_meta\":{\"mcp/www_authenticate\":[\"Bearer error=\\\"insufficient_scope\\\", error_description=\\\"This needs permission to read email. Reconnect MCPEmails and approve reading email.\\\", scope=\\\"read:email send:email\\\", resource_metadata=\\\"https://mcpemails.com/.well-known/oauth-protected-resource\\\"\"],\"com.mcpemails/insufficient_scope\":{\"error_code\":\"insufficient_scope\",\"required_scopes\":[\"read:email\"],\"granted_scopes\":[\"send:email\"]}}}}",
+    "dbCalls": [
+      "GET mcp_client_capabilities",
+      "POST activity_log",
+      "RPC credential_inbox_scope_for_key",
+      "RPC mcp_tools_call_gate"
+    ]
+  },
+  "insufficient scope, ChatGPT OAuth key (tool result)": {
+    "status": 200,
+    "headers": {
+      "access-control-allow-headers": "<cors-allow-headers>",
+      "access-control-allow-methods": "POST, OPTIONS",
+      "access-control-allow-origin": "*",
+      "access-control-expose-headers": "RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Window, X-Plan, Mcp-Session-Id",
+      "access-control-max-age": "86400",
+      "content-type": "application/json"
+    },
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"This needs permission to read email. Reconnect MCPEmails and approve reading email. This connection to MCPEmails was not granted that permission (missing scope: read:email), so nothing was done. Try again once it is approved.\"}],\"isError\":true,\"_meta\":{\"mcp/www_authenticate\":[\"Bearer error=\\\"insufficient_scope\\\", error_description=\\\"This needs permission to read email. Reconnect MCPEmails and approve reading email.\\\", scope=\\\"read:email send:email\\\", resource_metadata=\\\"https://mcpemails.com/.well-known/oauth-protected-resource\\\"\"],\"com.mcpemails/insufficient_scope\":{\"error_code\":\"insufficient_scope\",\"required_scopes\":[\"read:email\"],\"granted_scopes\":[\"send:email\"]}}}}",
+    "dbCalls": [
+      "POST activity_log",
+      "RPC credential_inbox_scope_for_key",
+      "RPC mcp_tools_call_gate"
+    ]
+  },
+  "card-bearing tools/call accepting SSE (tools/list_changed)": {
+    "status": 200,
+    "headers": {
+      "access-control-allow-headers": "<cors-allow-headers>",
+      "access-control-allow-methods": "POST, OPTIONS",
+      "access-control-allow-origin": "*",
+      "access-control-expose-headers": "RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Window, X-Plan, Mcp-Session-Id",
+      "access-control-max-age": "86400",
+      "cache-control": "no-cache, no-store",
+      "connection": "keep-alive",
+      "content-type": "text/event-stream",
+      "ratelimit-limit": "120",
+      "ratelimit-remaining": "119",
+      "ratelimit-reset": "60"
+    },
+    "body": "data: {\"jsonrpc\":\"2.0\",\"method\":\"notifications/tools/list_changed\"}\n\ndata: {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Invalid arguments for email_delete. email_delete requires an 'action' argument and none was given. The call was rejected before it ran, so nothing was read, sent, moved or deleted. The valid actions are: delete, delete_batch, search_and_delete. Each action uses its own arguments, described in the tool's description. The same arguments will be rejected the same way.\"}],\"isError\":true,\"_meta\":{\"com.mcpemails/invalid_arguments\":{\"error_code\":\"invalid_arguments\",\"retryable\":false,\"tool\":\"email_delete\",\"action\":null,\"valid_actions\":[\"delete\",\"delete_batch\",\"search_and_delete\"]}}}}\n\n",
+    "dbCalls": [
+      "GET mcp_client_capabilities",
+      "PATCH api_keys",
+      "POST activity_log",
+      "RPC credential_inbox_scope_for_key",
+      "RPC mcp_tools_call_gate"
+    ]
+  },
+  "Free cap refusal with a chat checkout link": {
+    "status": 200,
+    "headers": {
+      "access-control-allow-headers": "<cors-allow-headers>",
+      "access-control-allow-methods": "POST, OPTIONS",
+      "access-control-allow-origin": "*",
+      "access-control-expose-headers": "RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Window, X-Plan, Mcp-Session-Id",
+      "access-control-max-age": "86400",
+      "content-type": "application/json",
+      "ratelimit-limit": "60",
+      "ratelimit-remaining": "59",
+      "ratelimit-reset": "60"
+    },
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Monthly allowance reached: 150 of 150 email actions used this month on the Free plan. The counter resets on 2026-11-01. Until then every email action in this workspace will be refused, so retrying will not help unless the plan changes; this is a plan limit, not a temporary failure. The Free plan includes 150 email actions per calendar month; the first 3 days after signup are not counted. inbox_list and the dashboard keep working. The Personal plan removes the monthly cap for $9 per month. A checkout page for it opens at https://mcpemails.com/u/ob6C8P69plNrbM2ZJbIr-xK_vtf-zWDwZ7EJE7v9QMM for the next 30 minutes; the link only opens checkout and signs nobody in. Once Personal is active, the same request succeeds; nothing from this request was stored. All plans are at https://mcpemails.com/pricing. The current count is at https://mcpemails.com/dashboard/usage.\"}],\"isError\":true,\"_meta\":{\"com.mcpemails/usage_limit\":{\"error_code\":\"usage_limit_reached\",\"effective_plan\":\"free\",\"used_actions\":150,\"cap\":150,\"reset_at\":\"2026-11-01T00:00:00.000Z\",\"retryable\":false,\"dashboard_url\":\"https://mcpemails.com/dashboard/usage\",\"allowance\":150,\"grace_days\":3,\"upgrade_url\":\"https://mcpemails.com/pricing?from=usage_cap\",\"checkout_url\":\"https://mcpemails.com/u/ob6C8P69plNrbM2ZJbIr-xK_vtf-zWDwZ7EJE7v9QMM\",\"checkout_expires_at\":\"2099-01-01T00:30:00.000Z\"}}}}",
+    "dbCalls": [
+      "GET mcp_client_capabilities",
+      "GET workspaces",
+      "POST activity_log",
+      "RPC checkout_link_issue",
+      "RPC credential_inbox_scope_for_key",
+      "RPC mcp_tools_call_gate",
+      "RPC onboarding_convert_on",
+      "RPC record_usage_limit_event",
+      "RPC reserve_action_usage"
+    ]
+  },
+  "Free cap refusal, key last initialized by an OpenAI client (no checkout link)": {
+    "status": 200,
+    "headers": {
+      "access-control-allow-headers": "<cors-allow-headers>",
+      "access-control-allow-methods": "POST, OPTIONS",
+      "access-control-allow-origin": "*",
+      "access-control-expose-headers": "RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Window, X-Plan, Mcp-Session-Id",
+      "access-control-max-age": "86400",
+      "content-type": "application/json",
+      "ratelimit-limit": "60",
+      "ratelimit-remaining": "59",
+      "ratelimit-reset": "60"
+    },
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Monthly allowance reached: 150 of 150 email actions used this month on the Free plan. The counter resets on 2026-11-01. Until then every email action in this workspace will be refused, so retrying will not help: this is a plan limit, not a temporary failure. The Free plan includes 150 email actions per calendar month; the first 3 days after signup are not counted. inbox_list and the dashboard keep working. The plans and what each includes are described at https://mcpemails.com/pricing. The current count is at https://mcpemails.com/dashboard/usage.\"}],\"isError\":true,\"_meta\":{\"com.mcpemails/usage_limit\":{\"error_code\":\"usage_limit_reached\",\"effective_plan\":\"free\",\"used_actions\":150,\"cap\":150,\"reset_at\":\"2026-11-01T00:00:00.000Z\",\"retryable\":false,\"dashboard_url\":\"https://mcpemails.com/dashboard/usage\",\"allowance\":150,\"grace_days\":3,\"plans_url\":\"https://mcpemails.com/pricing\"}}}}",
+    "dbCalls": [
+      "GET mcp_client_capabilities",
+      "POST activity_log",
+      "RPC credential_inbox_scope_for_key",
+      "RPC mcp_tools_call_gate",
+      "RPC onboarding_convert_on",
+      "RPC record_usage_limit_event",
+      "RPC reserve_action_usage"
+    ]
+  },
   "body is not JSON": {
     "status": 400,
     "headers": {

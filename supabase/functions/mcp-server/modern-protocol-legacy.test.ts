@@ -73,7 +73,28 @@ interface Case {
   world?: () => World;
   /** ENVS keys this case is legacy under (default: all of them). */
   under?: string[];
+  /** Extra environment for this case, on top of each ENVS setting. */
+  env?: Record<string, string | null>;
 }
+
+/** A Free workspace whose allowance is used up, its owner's key, a chat checkout link on (internal). */
+const capReachedWorld = (): World => {
+  const base = world();
+  return world({
+    workspace: { ...base.workspace, plan: "free", chat_checkout_link_enabled: true },
+    allowance: {
+      ...base.allowance,
+      plan: "free",
+      exempt: false,
+      exempt_reason: null,
+      cap: 150,
+      used: 150,
+      remaining: 0,
+    },
+    capReached: true,
+  });
+};
+const CHECKOUT_ENV = { CHAT_CHECKOUT_LINK: "internal", CHECKOUT_LINK_SECRET: "c".repeat(48) };
 
 const CASES: Case[] = [
   {
@@ -200,6 +221,38 @@ const CASES: Case[] = [
     request: () => rpc("tools/call", { name: "signature_get", arguments: { inbox_id: INBOX } }),
     world: () => world({ key: { ...world().key!, scopes: ["send:email"] } }),
   },
+  {
+    name: "insufficient scope, key last initialized by an OpenAI client (tool result)",
+    request: () => rpc("tools/call", { name: "signature_get", arguments: { inbox_id: INBOX } }),
+    world: () => world({ key: { ...world().key!, scopes: ["send:email"] }, storedClientName: "openai-mcp" }),
+  },
+  {
+    name: "insufficient scope, ChatGPT OAuth key (tool result)",
+    request: () => rpc("tools/call", { name: "signature_get", arguments: { inbox_id: INBOX } }),
+    world: () => world({ key: { ...world().key!, scopes: ["send:email"], name: "OAuth: ChatGPT" } }),
+  },
+  {
+    // The default key predates build tracking and has been used, so its cached
+    // listing is presumed stale: a card-bearing call answers over SSE with
+    // notifications/tools/list_changed first (card-build-notify.ts).
+    name: "card-bearing tools/call accepting SSE (tools/list_changed)",
+    request: () =>
+      rpc("tools/call", { name: "email_delete", arguments: {} }, {
+        headers: { accept: "application/json, text/event-stream" },
+      }),
+  },
+  {
+    name: "Free cap refusal with a chat checkout link",
+    request: () => rpc("tools/call", { name: "signature_get", arguments: { inbox_id: INBOX } }),
+    world: capReachedWorld,
+    env: CHECKOUT_ENV,
+  },
+  {
+    name: "Free cap refusal, key last initialized by an OpenAI client (no checkout link)",
+    request: () => rpc("tools/call", { name: "signature_get", arguments: { inbox_id: INBOX } }),
+    world: () => ({ ...capReachedWorld(), storedClientName: "openai-mcp" }),
+    env: CHECKOUT_ENV,
+  },
   { name: "body is not JSON", request: () => rpc("ping", undefined, { rawBody: "{nope" }) },
   { name: "empty body", request: () => rpc("ping", undefined, { rawBody: "" }) },
   { name: "not JSON-RPC", request: () => rpc("ping", undefined, { rawBody: JSON.stringify({ hello: 1 }) }) },
@@ -247,7 +300,7 @@ async function sha256(text: string): Promise<string> {
 }
 
 async function record(c: Case, env: Record<string, string | null>): Promise<Recorded> {
-  const outcome = await run(c.world ? c.world() : world(), c.request(), env);
+  const outcome = await run(c.world ? c.world() : world(), c.request(), { ...env, ...c.env });
   const headers: Record<string, string> = {};
   for (const name of Object.keys(outcome.headers).sort()) {
     let value = outcome.headers[name];

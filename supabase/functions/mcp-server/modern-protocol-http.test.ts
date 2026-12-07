@@ -292,9 +292,9 @@ Deno.test("subscriptions/listen: acknowledged, completed, closed; no buffering",
   }
 });
 
-// ── Refusals (no I/O, before authentication) ──────────────────────────────
+// ── Refusals (one key lookup; bad credentials get the 401 first) ──────────
 
-Deno.test("modern refusals: -32022, -32602, -32020, all HTTP 400, no database round trip, even without a token", async () => {
+Deno.test("modern refusals: -32022, -32602, -32020, all HTTP 400; missing or invalid credentials get the legacy 401 instead", async () => {
   type Row = [string, Request, number, unknown];
   const rows: Row[] = [
     [
@@ -354,23 +354,46 @@ Deno.test("modern refusals: -32022, -32602, -32020, all HTTP 400, no database ro
       undefined,
     ],
   ];
+  // A valid key: the refusal, after the one key lookup (no last_used_at write).
   for (const [label, request, code, data] of rows) {
-    for (const token of [undefined, null]) {
+    const out = await run(world(), request.clone(), ALL);
+    assertEquals(out.status, 400, label);
+    assertEquals(out.body.error.code, code, label);
+    assertEquals(out.body.id, 1, label);
+    if (data !== undefined) assertEquals(out.body.error.data, data, label);
+    assertEquals(out.labels, ["GET api_keys"], label);
+  }
+  // Missing or invalid credentials win: exactly the legacy 401, whatever is malformed.
+  const credentials: Array<[string, (h: Headers) => Headers, () => World, string]> = [
+    ["no token", (h) => withAuth(h, null), world, ""],
+    ["malformed token", (h) => withAuth(h, "Bearer nope"), world, ""],
+    ["not a Bearer scheme", (h) => withAuth(h, "Basic abc"), world, ""],
+    ["unknown key", (h) => h, () => world({ key: null }), ""],
+    ["no token, web ingress", (h) => withAuth(h, null), world, "/web"],
+    ["unknown key, web ingress", (h) => h, () => world({ key: null }), "/web"],
+  ];
+  for (const [label, request] of rows) {
+    for (const [credLabel, headersFor, w, suffix] of credentials) {
       const r = request.clone();
-      const unauthenticated = token === null ? new Request(r, { headers: withoutAuth(r.headers) }) : r;
-      const out = await run(world(), unauthenticated, ALL);
-      assertEquals(out.status, 400, label);
-      assertEquals(out.body.error.code, code, label);
-      assertEquals(out.body.id, 1, label);
-      if (data !== undefined) assertEquals(out.body.error.data, data, label);
-      assertEquals(out.labels, [], label);
+      const url = suffix ? r.url + suffix : r.url;
+      const malformed = new Request(url, { method: "POST", headers: headersFor(new Headers(r.headers)), body: await r.text() });
+      const plain = rpc("tools/list", undefined, { url });
+      const legacyReq = new Request(url, { method: "POST", headers: headersFor(new Headers(plain.headers)), body: await plain.text() });
+      const want = await run(w(), legacyReq, ALL);
+      const out = await run(w(), malformed, ALL);
+      const tag = `${label} / ${credLabel}`;
+      assertEquals(want.status, 401, tag);
+      assertEquals(out.status, 401, tag);
+      assertEquals(out.body, want.body, tag);
+      assertEquals(out.headers, want.headers, tag);
     }
   }
 });
 
-function withoutAuth(headers: Headers): Headers {
+function withAuth(headers: Headers, value: string | null): Headers {
   const copy = new Headers(headers);
-  copy.delete("authorization");
+  if (value === null) copy.delete("authorization");
+  else copy.set("authorization", value);
   return copy;
 }
 
@@ -429,6 +452,28 @@ Deno.test("401, 403 and 429 keep their status and shape for modern requests", as
     assertEquals(out.headers["www-authenticate"], legacy.headers["www-authenticate"], label);
     assertEquals(out.headers["retry-after"], legacy.headers["retry-after"], label);
   }
+});
+
+Deno.test("plan-quota 429 wording comes from this request's _meta, not the key's last initialize", async () => {
+  // The workspace is over its per-minute plan ceiling; the per-key limiter is not.
+  const over = (storedClientName: string | null) => world({ workspaceActivityCount: 100_000, storedClientName });
+  const message = (out: Awaited<ReturnType<typeof run>>) => out.body.error.data.human_message ?? out.body.error.message;
+  const standard = await run(over(null), rpc("tools/list"), ALL);
+  const directory = await run(over("openai-mcp"), rpc("tools/list"), ALL);
+  assertEquals([standard.status, directory.status], [429, 429]);
+  assert(JSON.stringify(standard.body).includes("/pricing"));
+  assertEquals(JSON.stringify(directory.body).includes("/pricing"), false);
+
+  // OpenAI in _meta, nothing stored: the directory wording, no table read.
+  const asOpenAi = await run(over(null), modern("tools/list", {}, { clientName: "openai-mcp" }), ALL);
+  assertEquals(asOpenAi.status, 429);
+  assertEquals(asOpenAi.body, directory.body, message(asOpenAi));
+  assertEquals(labelCount(asOpenAi.labels, "GET mcp_client_capabilities"), 0);
+  // Claude in _meta, though the key was last initialized by OpenAI: the standard wording.
+  const asClaude = await run(over("openai-mcp"), modern("tools/list", {}, { clientName: "claude-code" }), ALL);
+  assertEquals(asClaude.status, 429);
+  assertEquals(asClaude.body, standard.body, message(asClaude));
+  assertEquals(labelCount(asClaude.labels, "GET mcp_client_capabilities"), 0);
 });
 
 Deno.test("insufficient scope for an OpenAI client (from _meta) is a tool result over 200, in the modern shape", async () => {
