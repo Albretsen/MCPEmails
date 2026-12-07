@@ -77,7 +77,7 @@ export function filesExtensionEnabled(env: { get(name: string): string | undefin
   return env.get("MCP_FILES_EXTENSION") === "1" && (env.get("FILES_REQUEST_STATE_SECRET") ?? "").length >= 32;
 }
 
-/** What `server/discover` would advertise (TODO 1). */
+/** What `server/discover` advertises for the extension. */
 export function serverFilesSettings(): Record<string, unknown> {
   return { upload: {}, maxInlineBytes: UPLOAD_MAX_BYTES };
 }
@@ -85,6 +85,93 @@ export function serverFilesSettings(): Record<string, unknown> {
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
+
+/** The revision that carries `server/discover`, per-request `_meta` and MRTR. */
+export const FILES_PROTOCOL_REVISION = "2026-07-28";
+export const PROTOCOL_VERSION_META_KEY = "io.modelcontextprotocol/protocolVersion";
+export const CLIENT_INFO_META_KEY = "io.modelcontextprotocol/clientInfo";
+
+/**
+ * The revision one request speaks: `_meta["io.modelcontextprotocol/protocolVersion"]`
+ * first (2026-07-28 puts it on every request), then the MCP-Protocol-Version
+ * header. Null when neither names one.
+ */
+export function requestRevision(meta: unknown, header: string | null | undefined): string | null {
+  if (isRecord(meta) && typeof meta[PROTOCOL_VERSION_META_KEY] === "string") {
+    return meta[PROTOCOL_VERSION_META_KEY] as string;
+  }
+  const h = typeof header === "string" ? header.trim() : "";
+  return h === "" ? null : h;
+}
+
+/** 2026-07-28 or later: revisions are dates, so they compare as strings. */
+export function speaksFilesRevision(revision: string | null): boolean {
+  return revision !== null && /^\d{4}-\d{2}-\d{2}$/.test(revision) && revision >= FILES_PROTOCOL_REVISION;
+}
+
+/** The client name a 2026-07-28 request carries in `_meta`, if any. */
+export function metaClientName(meta: unknown): string | null {
+  if (!isRecord(meta)) return null;
+  const info = meta[CLIENT_INFO_META_KEY];
+  return isRecord(info) && typeof info.name === "string" ? info.name : null;
+}
+
+/**
+ * What one call declared, counted only on a 2026-07-28 request ("Treat a
+ * request of an older revision as declaring neither").
+ */
+export function declaredFilesCapability(meta: unknown, header: string | null | undefined): ClientFilesCapability | null {
+  if (!speaksFilesRevision(requestRevision(meta, header))) return null;
+  return clientFilesCapability(meta);
+}
+
+/** Every revision this server answers. The extension needs the first. */
+export const DISCOVER_SUPPORTED_VERSIONS = [
+  FILES_PROTOCOL_REVISION,
+  "2025-11-25",
+  "2025-06-18",
+  "2025-03-26",
+  "2024-11-05",
+] as const;
+
+/**
+ * The `server/discover` result. The same for every user and every instance,
+ * and answered without I/O, as the files guide asks.
+ */
+export function serverDiscoverResult(input: {
+  serverInfo: Record<string, unknown>;
+  capabilities: Record<string, unknown>;
+  instructions?: string;
+}): Record<string, unknown> {
+  const extensions = isRecord(input.capabilities.extensions) ? input.capabilities.extensions : {};
+  return {
+    supportedVersions: [...DISCOVER_SUPPORTED_VERSIONS],
+    capabilities: {
+      ...input.capabilities,
+      extensions: { ...extensions, [FILES_EXTENSION_ID]: serverFilesSettings() },
+    },
+    serverInfo: input.serverInfo,
+    ...(input.instructions ? { instructions: input.instructions } : {}),
+  };
+}
+
+/** The tools that take FileInputs in `attachments`, by the name they were called. */
+export const FILE_INPUT_TOOLS: ReadonlySet<string> = new Set([
+  "draft_create",
+  "draft_reply",
+  "draft_update",
+  "email_send",
+  "email_reply",
+  // MCPE-36: a forward takes `attachments` too, added after the original.
+  "email_forward",
+]);
+
+/** The listed tools whose `attachments` gains a FileInput branch for a declaring client. */
+export const FILE_INPUT_LISTED_TOOLS: ReadonlySet<string> = new Set([
+  ...FILE_INPUT_TOOLS,
+  "draft",
+  "email_compose",
+]);
 
 export interface ClientFilesCapability {
   upload: boolean;

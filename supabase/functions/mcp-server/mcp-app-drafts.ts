@@ -112,6 +112,7 @@ import {
   DRAFT_REBUILD_MAX_BYTES,
   type OutgoingAttachment,
 } from "./draft-attachments.ts";
+import type { CarriedInlineImage } from "./inline-images.ts";
 import { type CardActivityEvent, type CardSavedField, closedBySendText } from "./card-activity.ts";
 
 // ---------------------------------------------------------------------------
@@ -478,6 +479,11 @@ export interface ProviderDraftParams {
    * Outlook: only the files to add; its PATCH keeps the stored ones.
    */
   attachments?: OutgoingAttachment[];
+  /**
+   * IMAP and Gmail: the stored inline images the new HTML still shows, under
+   * their own Content-IDs (inline-images.ts). Outlook's PATCH keeps its own.
+   */
+  inlineImages?: CarriedInlineImage[];
 }
 
 /** An inbox row, as far as this module cares. */
@@ -2359,6 +2365,13 @@ export async function applyDraftPatch(
       ...(() => {
         const files = rebuilds ? [...carriedFiles, ...added] : added;
         return files.length > 0 ? { attachments: files } : {};
+      })(),
+      // The stored draft's inline images, where the HTML written still shows
+      // them. A body edit regenerates the HTML from text and drops them with
+      // their references, as it drops any other formatting.
+      ...(() => {
+        const inline = rebuilds ? stored.carried?.inlineImagesFor?.(nextHtml) ?? [] : [];
+        return inline.length > 0 ? { inlineImages: inline } : {};
       })(),
     });
   } catch (error) {

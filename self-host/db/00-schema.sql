@@ -2877,6 +2877,38 @@ CREATE TABLE IF NOT EXISTS public.attachment_uploads (
 );
 CREATE INDEX IF NOT EXISTS attachment_uploads_expires_idx ON public.attachment_uploads (expires_at);
 
+-- Durable attach-route counts (20261206170000_attachment_usage_events).
+-- mcp-server writes the ChatGPT `files` rows; the hosted triggers that count
+-- upload slots are left out, since self-host has no upload storage.
+CREATE TABLE IF NOT EXISTS public.attachment_usage_events (
+  id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  occurred_at  timestamptz NOT NULL DEFAULT now(),
+  workspace_id uuid,
+  source       text NOT NULL,
+  event        text NOT NULL,
+  tool         text,
+  size_bytes   bigint,
+  reason       text
+);
+
+-- ============================================================
+-- Download links for files too large to inline (20261207120000_download_links).
+-- A reference to a file in the mailbox, fetched live when the link is opened.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS public.download_links (
+  id               text PRIMARY KEY,
+  workspace_id     uuid NOT NULL REFERENCES public.workspaces(id) ON DELETE CASCADE,
+  api_key_id       uuid NOT NULL REFERENCES public.api_keys(id) ON DELETE CASCADE,
+  inbox_id         uuid NOT NULL REFERENCES public.inboxes(id) ON DELETE CASCADE,
+  message_id       text NOT NULL,
+  attachment_index integer,
+  content_id       text,
+  sha_prefix       text NOT NULL,
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  expires_at       timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS download_links_expires_idx ON public.download_links (expires_at);
+
 -- ============================================================
 -- Seed: one operator user + one workspace (fixed UUIDs).
 -- Single-tenant self-host: every inbox and API key you provision
