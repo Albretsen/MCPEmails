@@ -791,7 +791,8 @@ import { sealApprovalSummary } from "./approval-summary.ts";
 import { isReadOnlyScopeSet, runWithImapReadOnly } from "./imap-read-only.ts";
 import { ImapCallTimings, imapClockMs, imapTimingStore } from "./imap-timing.ts";
 import { type AttachmentBytesSink, attachmentData, partData, withAttachmentBytesSink } from "./attachment-bytes.ts";
-import { decodeBase64Lenient, decodeBase64Url, encodeBase64 } from "./fast-base64.ts";
+import { decodeBase64Lenient, encodeBase64 } from "./fast-base64.ts";
+import { decodeGmailBase64UrlField } from "./gmail-base64url-stream.ts";
 import {
   BULK_INLINE_FILE_MAX_BYTES,
   BULK_INLINE_TOTAL_MAX_BYTES,
@@ -15663,29 +15664,6 @@ function base64urlToBase64(encoded: string): string {
 }
 
 /**
- * A base64url field of a Gmail JSON body: an attachment's `data` ({"size": n,
- * "data": "..."}) or a raw message's `raw`,
- * without JSON.parse building a second copy of a multi-megabyte document.
- * base64url has no characters JSON escapes, so the value is the plain text
- * between its quotes; anything unexpected takes JSON.parse as before.
- */
-function gmailJsonBase64Field(body: string, field: string): string | null {
-  const name = JSON.stringify(field);
-  const key = body.indexOf(name);
-  const colon = key === -1 ? -1 : body.indexOf(":", key + name.length);
-  if (colon !== -1 && /^\s*"/.test(body.slice(colon + 1, colon + 64))) {
-    const open = body.indexOf('"', colon + 1);
-    const close = open === -1 ? -1 : body.indexOf('"', open + 1);
-    if (open !== -1 && close !== -1) {
-      const value = body.slice(open + 1, close);
-      if (!/[^A-Za-z0-9_\-=]/.test(value)) return value || null;
-    }
-  }
-  const parsed = JSON.parse(body) as Record<string, unknown>;
-  return typeof parsed[field] === "string" && parsed[field] ? parsed[field] as string : null;
-}
-
-/**
  * Intermediate attachment record during MIME tree traversal.
  * Carries the Gmail attachment ID needed to fetch content separately.
  */
@@ -15947,16 +15925,17 @@ async function readGmailMessage(
         };
       }
 
-      // The body is {"size": n, "data": "<base64url>"}. Decoded natively to
-      // bytes and encoded once (MCPE-34): JSON.parse, two regex swaps and the
-      // padding concat held the file's base64 five times over, and a 20 MB
-      // Gmail download died of memory on staging.
-      const attData = gmailJsonBase64Field(await attResp.text(), "data");
+      // The body is {"size": n, "data": "<base64url>"}. Decoded as it streams
+      // in, straight to bytes, and encoded once (gmail-base64url-stream.ts,
+      // MCPE-34): JSON.parse, two regex swaps and the padding concat held the
+      // file's base64 five times over, and 20 MB Gmail downloads died of
+      // memory on staging.
+      const attBytes = await decodeGmailBase64UrlField(attResp.body, "data", ref.sizeBytes);
       return {
         filename: ref.filename,
         mime_type: ref.mimeType,
         size_bytes: ref.sizeBytes,
-        data: attData ? attachmentData(decodeBase64Url(attData), bytesToBase64) : null,
+        data: attBytes ? attachmentData(attBytes, bytesToBase64) : null,
       };
     }),
   );
@@ -16907,7 +16886,10 @@ async function readOriginalMessage(
         throw new OriginalMessageTooLargeError(null);
       }
       let body = response;
-      if (!(Number.isFinite(declaredGmailBytes) && declaredGmailBytes > 0)) {
+      let expected = Number.isFinite(declaredGmailBytes) && declaredGmailBytes > 0
+        ? Math.floor((declaredGmailBytes * 3) / 4)
+        : 0;
+      if (expected === 0) {
         // No Content-Length (Gmail sends large raw bodies chunked): the old
         // post-read check buffered the whole body first, and on staging
         // (2026-12-07) a 34 MB original killed the worker for memory before
@@ -16929,14 +16911,15 @@ async function readOriginalMessage(
         );
         if (!body.ok) throw new Error(await gmailErrorMessage("Gmail API error", body));
         if (Number.isFinite(sizeEstimate) && sizeEstimate > 0) {
+          expected = sizeEstimate;
           await reserveForIncomingBytes(Math.ceil((sizeEstimate * 4) / 3));
         }
       }
       await reserveForResponse(body);
-      // Decoded natively from the body's text (MCPE-34): see gmailJsonBase64Field.
-      const raw = gmailJsonBase64Field(await body.text(), "raw");
-      if (!raw) throw new Error("original_unavailable");
-      return { bytes: decodeBase64Url(raw), provider: "gmail" };
+      // Decoded as it streams in (gmail-base64url-stream.ts, MCPE-34).
+      const bytes = await decodeGmailBase64UrlField(body.body, "raw", expected);
+      if (!bytes) throw new Error("original_unavailable");
+      return { bytes, provider: "gmail" };
     }
     case "outlook": {
       const accessToken = await withFreshOutlookToken(inbox);
