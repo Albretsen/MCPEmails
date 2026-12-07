@@ -29,7 +29,7 @@ const BAD_TOKEN_CHALLENGE =
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "POST, OPTIONS",
-  "access-control-allow-headers": "Authorization, Content-Type, MCP-Protocol-Version, Accept",
+  "access-control-allow-headers": "Authorization, Content-Type, MCP-Protocol-Version, Accept, Mcp-Session-Id",
   // The old route's three, plus the rate-limit headers (2026-10-24).
   "access-control-expose-headers":
     "WWW-Authenticate, MCP-Protocol-Version, Mcp-Session-Id, " +

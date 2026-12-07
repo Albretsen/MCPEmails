@@ -58,7 +58,9 @@ import { clientLabel } from "./client-label.ts";
 export const WEB_CORS_HEADERS: Readonly<Record<string, string>> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Authorization, Content-Type, MCP-Protocol-Version, Accept",
+  // Mcp-Session-Id since 2026-12-07 (client-session.ts): a browser client that
+  // got one sends it back, and its preflight must allow it.
+  "Access-Control-Allow-Headers": "Authorization, Content-Type, MCP-Protocol-Version, Accept, Mcp-Session-Id",
   // The old route's three, plus the RateLimit-* headers a tools/call answer
   // carries (2026-10-24) and Retry-After on a 429, so a browser client can
   // pace itself.
@@ -68,7 +70,7 @@ export const WEB_CORS_HEADERS: Readonly<Record<string, string>> = {
 };
 
 /** Headers the server sets that the rebuilt answer passes through unchanged. */
-const PASSED_THROUGH_HEADERS = ["RateLimit-Limit", "RateLimit-Remaining", "RateLimit-Reset", "Retry-After"];
+const PASSED_THROUGH_HEADERS = ["RateLimit-Limit", "RateLimit-Remaining", "RateLimit-Reset", "Retry-After", "Mcp-Session-Id"];
 
 /** The scope a first-time connection consents to. See the long note that
  * lived on FIRST_CONSENT_SCOPE in the removed apps/web route: every read-only
