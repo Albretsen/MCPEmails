@@ -1,5 +1,6 @@
 {
   "_sources": [
+    "Tested 2026-12-07 on a Free plan at chat.mistral.ai: Connectors, New connector, Add custom connector (Server, Title, Description, Authentication Method auto-detected as OAuth2.1), Add connector, MCPEmails consent, connection shown as Valid, Try now chat called inbox_list",
     "https://docs.mistral.ai/le-chat/knowledge-integrations/connectors/mcp-connectors",
     "https://docs.mistral.ai/le-chat/knowledge-integrations/connectors",
     "https://mistral.ai/news/le-chat-mcp-connectors-memories/",
@@ -15,22 +16,22 @@
     "apps/web/src/lib/clients/content/en/raycast.json (shared server facts: limits, scopes, approval, storage)"
   ],
   "meta": {
-    "title": "Connect Email to Le Chat by Mistral: MCP Connector Setup",
-    "description": "Add a real inbox to Mistral's Le Chat with a Custom MCP Connector. Paste one URL and sign in. No API key. One inbox free."
+    "title": "Connect Email to Mistral Vibe (Le Chat): MCP Setup",
+    "description": "Add a real inbox to Mistral Vibe, formerly Le Chat, as a custom connector. Paste one URL and sign in. No API key. One inbox free."
   },
   "hero": {
-    "eyebrow": "Le Chat + email",
-    "titleLine1": "Connect your inbox to Le Chat",
-    "titleLine2": "with a Custom MCP Connector",
+    "eyebrow": "Mistral Vibe (Le Chat) + email",
+    "titleLine1": "Connect your inbox to Mistral Vibe",
+    "titleLine2": "formerly Le Chat, as a custom connector",
     "lead": "Ask Mistral's assistant about your mail and have it act on it. Read, search, send, reply, forward, schedule and organize mail across every inbox you have connected.",
     "meta0": "1 inbox free, forever",
     "meta1": "OAuth, no API key needed",
     "meta2": "Email fetched live, never stored",
-    "answer": "In Le Chat, open Connectors, click + Add Connector, choose the Custom MCP Connector tab, paste https://mcpemails.com/api/mcp as the Server URL, click Connect and sign in to MCPEmails."
+    "answer": "In Mistral Vibe (formerly Le Chat) at chat.mistral.ai, open Connectors, click New connector, choose Add custom connector, enter https://mcpemails.com/api/mcp as the Server and MCPEmails as the Title, click Add connector and approve access on the MCPEmails consent screen."
   },
   "method": {
-    "title": "How Le Chat connects: OAuth, no API key",
-    "body": "When you enter the Server URL, Le Chat detects how the server authenticates. Mistral asks OAuth servers to answer an unauthenticated request with <b>401</b> and a <code>WWW-Authenticate</code> header, and this server does, pointing at its OAuth metadata, so Le Chat runs OAuth 2.1 instead of asking for a bearer token. It registers itself with <b>RFC 7591 dynamic client registration</b>, so there is no client ID to create, and authorizes with <b>authorization code plus PKCE</b> using S256. No client secret is ever transmitted, and the token carries only the scopes you approve on our consent screen. The access token it receives lasts an hour and refreshes itself; it is listed in Dashboard, API Keys as <code>OAuth:</code> followed by the client name, which is where you revoke the connection."
+    "title": "How Mistral Vibe connects: OAuth, no API key",
+    "body": "When you enter the Server, Mistral Vibe detects how the server authenticates. Mistral asks OAuth servers to answer an unauthenticated request with <b>401</b> and a <code>WWW-Authenticate</code> header, and this server does, pointing at its OAuth metadata, so Vibe runs OAuth 2.1 instead of asking for a bearer token. It registers itself with <b>RFC 7591 dynamic client registration</b>, so there is no client ID to create, and authorizes with <b>authorization code plus PKCE</b> using S256. No client secret is ever transmitted, and the token carries only the scopes you approve on our consent screen. The access token it receives lasts an hour and refreshes itself; it is listed in Dashboard, API Keys as <code>OAuth:</code> followed by the client name, which is where you revoke the connection."
   },
   "setup": [
     {
@@ -38,26 +39,26 @@
       "p": "Sign up at mcpemails.com, no card needed, and connect your mailbox under Dashboard, Inboxes. One inbox is free, forever."
     },
     {
-      "h": "Open Add Connector",
-      "p": "At chat.mistral.ai, open the <b>Connectors</b> page from the sidebar, click <b>+ Add Connector</b> and select the <b>Custom MCP Connector</b> tab. Adding one is an administrator feature; on a Free, Pro or Student plan the account owner is the administrator."
+      "h": "Open Add custom connector",
+      "p": "At chat.mistral.ai, open <b>Connectors</b> from the sidebar, click <b>New connector</b> and choose <b>Add custom connector</b>. Adding one is an administrator feature; on a Free, Pro or Student plan the account owner is the administrator."
     },
     {
       "h": "Enter the server",
-      "p": "Fill in <b>Connector name</b> with a unique name without spaces or special characters (for example MCPEmails), paste <code>https://mcpemails.com/api/mcp</code> into <b>Server URL</b>, and optionally add a <b>Description</b>."
+      "p": "Paste <code>https://mcpemails.com/api/mcp</code> into <b>Server</b>, type MCPEmails as the <b>Title</b> and optionally add a <b>Description</b>. <b>Authentication Method</b> fills itself in as OAuth2.1; leave Advanced OAuth Settings off."
     },
     {
-      "h": "Connect and sign in",
-      "p": "Click <b>Connect</b>. Le Chat detects OAuth and opens the MCPEmails sign-in; approve the scopes you want it to hold. If an <b>Authentication Method</b> field appears, choose OAuth 2.1 and leave any client ID and secret empty."
+      "h": "Add it and sign in",
+      "p": "Click <b>Add connector</b>. The MCPEmails consent screen opens: choose how much access Vibe gets and which inboxes it may reach, then click <b>Allow access</b>. Under Connections the connector then shows as Valid."
     },
     {
-      "h": "Turn it on in a chat",
-      "p": "In a conversation, click the <b>+</b> icon or type <code>/</code>, select <b>Tools</b> and turn on the MCPEmails connector. Then ask it to list your inboxes."
+      "h": "Use it in a chat",
+      "p": "On the connector's page, click <b>Try now</b> to open a chat with MCPEmails turned on, and ask it to list your inboxes."
     }
   ],
   "gotchas": [
     {
       "h": "Le Chat is now called Vibe",
-      "p": "Mistral has renamed Le Chat to Vibe, and its documentation files connectors under Work. The address is still chat.mistral.ai and the Connectors page and its labels are the same, so the steps above apply whichever name you see."
+      "p": "Mistral has renamed Le Chat to Vibe. The address is still chat.mistral.ai, and the connector you add there works in Vibe chats. Older guides that mention a Custom MCP Connector tab describe the previous layout of the same page."
     },
     {
       "h": "On a Team or Enterprise plan, an admin adds it",
@@ -75,16 +76,16 @@
   ],
   "faq": [
     {
-      "q": "How do I connect email to Le Chat?",
-      "a": "Open Connectors in Le Chat, click + Add Connector, choose the Custom MCP Connector tab, paste https://mcpemails.com/api/mcp as the Server URL and click Connect. Sign in to MCPEmails, then turn the connector on in a chat from the + menu under Tools."
+      "q": "How do I connect email to Mistral Vibe or Le Chat?",
+      "a": "At chat.mistral.ai, open Connectors, click New connector, choose Add custom connector, enter https://mcpemails.com/api/mcp as the Server, click Add connector and approve access on the MCPEmails consent screen."
     },
     {
       "q": "Do I need an API key for Le Chat?",
       "a": "No. Le Chat runs the OAuth flow with dynamic client registration, so nothing secret is typed into the connector form. A bearer key is available for other clients that cannot do that."
     },
     {
-      "q": "Does this work on the free Le Chat plan?",
-      "a": "Mistral says connectors are available to all Le Chat users. On Free, Pro and Student plans the account owner is the administrator who can add a Custom MCP Connector. On Team and Enterprise plans a workspace admin adds it for the organization."
+      "q": "Does this work on the free plan?",
+      "a": "Yes. We connected it on a Free account, where the account owner is the administrator who adds custom connectors. On Team and Enterprise plans a workspace admin adds it for the organization."
     },
     {
       "q": "Which mailboxes can Le Chat reach this way?",

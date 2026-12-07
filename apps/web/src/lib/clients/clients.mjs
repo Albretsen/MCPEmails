@@ -147,8 +147,9 @@ export const ALL_CLIENTS = [
   },
   {
     slug: 'le-chat',
-    name: 'Le Chat',
-    surface: 'Le Chat by Mistral AI, now Vibe',
+    name: 'Mistral Vibe (Le Chat)',
+    shortName: 'Vibe',
+    surface: 'Mistral Vibe at chat.mistral.ai, formerly Le Chat',
     category: 'assistant',
     logo: 'mistral',
     color: '#FA520F',
@@ -485,6 +486,7 @@ export const ALL_CLIENTS = [
     configFile: null,
     config: null,
     guide: 'https://manus.im/docs/integrations/custom-mcp',
+    // Released 2026-12-07: Add MCP by URL, OAuth via DCR, inbox_list called from a task.
     locales: ['en', 'nb', 'es', 'fr'],
   },
   {
@@ -552,8 +554,8 @@ export const ALL_CLIENTS = [
  * changes public/llms.txt (npm run gen:llms), so release after that file's
  * open PR has merged.
  *
- * Also held since 2026-12-07, written from each vendor's docs: hermes, manus
- * (OAuth flow seen in the app, consent not yet completed), copilot-studio
+ * Also held since 2026-12-07, written from each vendor's docs: hermes,
+ * copilot-studio
  * (Copilot Studio's DCR may want a client secret we do not issue; the test
  * tenant also has no Dataverse) and playmcp (blocked: PlayMCP sign-up needs
  * Korean mobile identity verification, so we cannot register or test; keep
@@ -561,7 +563,7 @@ export const ALL_CLIENTS = [
  */
 export const HELD_CLIENTS = new Set([
   'kiro', 'goose', 'open-webui', 'lm-studio',
-  'hermes', 'manus', 'copilot-studio', 'playmcp',
+  'hermes', 'copilot-studio', 'playmcp',
 ]);
 
 /** Every public client, in registry order. */
