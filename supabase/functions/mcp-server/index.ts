@@ -2349,16 +2349,12 @@ function jsonResponse(
   // stringified and encoded whole (json-stream.ts), and the call's byte
   // reservation is held until the last byte has left (MCPE-34).
   const hold = longStringChars(body) >= STREAM_THRESHOLD_CHARS ? holdRequestTickets() : null;
-  const { body: payload, streamed, length } = jsonBody(body, hold ?? undefined);
+  const { body: payload, streamed } = jsonBody(body, hold ?? undefined);
   if (!streamed) hold?.();
   return new Response(payload, {
     status,
     headers: {
       "Content-Type": "application/json",
-      // A streamed body declares its exact length, so a response cut short
-      // (worker killed mid-stream) is a transport error at the client, never
-      // a 200 that just ends early (json-stream.ts).
-      ...(length !== undefined ? { "Content-Length": String(length) } : {}),
       ...CORS_HEADERS,
     },
   });

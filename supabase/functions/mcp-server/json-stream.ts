@@ -92,71 +92,15 @@ export function* jsonPieces(value: unknown, depth = 0): Generator<string> {
   yield "}";
 }
 
-const ASCII_ONLY = /^[\x00-\x7f]*$/;
-const PRINTABLE_ASCII_ONLY = /^[\x20-\x7e]*$/;
-const NEEDS_BACKSLASH = /["\\]/g;
-const UTF8 = new TextEncoder();
-
-function utf8Length(s: string): number {
-  return ASCII_ONLY.test(s) ? s.length : UTF8.encode(s).length;
-}
-
-/**
- * The exact UTF-8 byte length of what jsonPieces(value) writes, for a
- * Content-Length header. A long string of printable ASCII (base64, and the
- * JSON text mirror that carries it) is counted from native scans, never
- * escaped or encoded, so this costs a fraction of the stream itself.
- */
-export function jsonByteLength(value: unknown, depth = 0): number {
-  if (typeof value === "string") {
-    if (value.length > LONG_STRING_CHARS && PRINTABLE_ASCII_ONLY.test(value)) {
-      return value.length + 2 + (value.match(NEEDS_BACKSLASH)?.length ?? 0);
-    }
-  }
-  if (typeof value === "string" || value === null || typeof value !== "object" || depth > 256) {
-    let n = 0;
-    for (const piece of jsonPieces(value, depth)) n += utf8Length(piece);
-    return n;
-  }
-  const withToJson = value as { toJSON?: () => unknown };
-  if (typeof withToJson.toJSON === "function") return jsonByteLength(withToJson.toJSON(), depth + 1);
-  if (Array.isArray(value)) {
-    let n = 2 + Math.max(0, value.length - 1);
-    for (const v of value) {
-      n += v === undefined || typeof v === "function" || typeof v === "symbol" ? 4 : jsonByteLength(v, depth + 1);
-    }
-    return n;
-  }
-  let n = 2;
-  let first = true;
-  for (const [k, v] of Object.entries(value)) {
-    if (v === undefined || typeof v === "function" || typeof v === "symbol") continue;
-    n += (first ? 0 : 1) + utf8Length(JSON.stringify(k)) + 1 + jsonByteLength(v, depth + 1);
-    first = false;
-  }
-  return n;
-}
-
 /**
  * A Response body for `value`: the usual string when it is small, otherwise a
- * byte stream of the same JSON with its exact byte `length`. `onDone` runs once
- * the stream has been read to the end or cancelled (never for a string body:
- * the caller is done already).
- *
- * The length goes out as Content-Length, so a stream the worker cannot finish
- * (a worker killed mid-response) is a short body against a declared length,
- * which every HTTP client reports as an error, instead of a 200 that merely
- * ends early (seen on staging 2026-12-07 without it: a 25 MB download's 200
- * arrived with 48 of its 67 MB and no transport error).
+ * byte stream of the same JSON. `onDone` runs once the stream has been read to
+ * the end or cancelled (never for a string body: the caller is done already).
  */
-export function jsonBody(
-  value: unknown,
-  onDone?: () => void,
-): { body: BodyInit; streamed: boolean; length?: number } {
+export function jsonBody(value: unknown, onDone?: () => void): { body: BodyInit; streamed: boolean } {
   if (longStringChars(value) < STREAM_THRESHOLD_CHARS) {
     return { body: JSON.stringify(value), streamed: false };
   }
-  const length = jsonByteLength(value);
   const encoder = new TextEncoder();
   const pieces = jsonPieces(value);
   let finished = false;
@@ -185,5 +129,5 @@ export function jsonBody(
       finish();
     },
   });
-  return { body: stream, streamed: true, length };
+  return { body: stream, streamed: true };
 }
