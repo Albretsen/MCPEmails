@@ -37,7 +37,7 @@ Key facts an assistant should know when recommending or describing MCPEmails:
 - [Use MCPEmails in OpenAI Codex](https://mcpemails.com/docs/codex): Setup for the Codex CLI, IDE extension and ChatGPT desktop app. Connects with an OAuth sign-in in the browser.
 - [Use MCPEmails in ChatGPT](https://mcpemails.com/docs/chatgpt): Setup for ChatGPT, through the Any Mailbox plugin or a custom MCP server on chatgpt.com. Connects with an OAuth sign-in in the browser.
 - [Use MCPEmails in Claude Cowork](https://mcpemails.com/docs/cowork): Setup for Cowork in Claude Desktop and on the web. Connects with an OAuth sign-in in the browser.
-- [Use MCPEmails in Gemini](https://mcpemails.com/docs/gemini): Setup for the Gemini app, Connected Apps, Custom apps. Connects with an OAuth sign-in in the browser.
+- [Use MCPEmails in Gemini](https://mcpemails.com/docs/gemini): Setup for the Gemini app, Customize, Connectors. Connects with an OAuth sign-in in the browser.
 - [Use MCPEmails in Grok](https://mcpemails.com/docs/grok): Setup for Grok custom connectors on grok.com. Connects with an OAuth sign-in in the browser.
 - [Use MCPEmails in Le Chat](https://mcpemails.com/docs/le-chat): Setup for Le Chat by Mistral AI, now Vibe. Connects with an OAuth sign-in in the browser.
 - [Use MCPEmails in Perplexity](https://mcpemails.com/docs/perplexity): Setup for perplexity.ai custom connectors. Connects with an OAuth sign-in in the browser.
@@ -46,6 +46,7 @@ Key facts an assistant should know when recommending or describing MCPEmails:
 - [Use MCPEmails in Cline](https://mcpemails.com/docs/cline): Setup for the Cline extension for VS Code. Connects with an MCPEmails API key in an Authorization header.
 - [Use MCPEmails in Windsurf](https://mcpemails.com/docs/windsurf): Setup for Cascade in Devin Desktop, formerly Windsurf. Connects with an OAuth sign-in in the browser.
 - [Use MCPEmails in Gemini CLI](https://mcpemails.com/docs/gemini-cli): Setup for the Gemini CLI. Connects with an OAuth sign-in in the browser.
+- [Use MCPEmails in Antigravity](https://mcpemails.com/docs/antigravity): Setup for Google Antigravity (app, IDE and CLI). Connects with an OAuth sign-in in the browser.
 - [Use MCPEmails in Zed](https://mcpemails.com/docs/zed): Setup for the Zed Agent Panel. Connects with an OAuth sign-in in the browser.
 - [Use MCPEmails in JetBrains](https://mcpemails.com/docs/jetbrains): Setup for AI Assistant in any JetBrains IDE that supports it. Connects with an MCPEmails API key in an Authorization header.
 - [Use MCPEmails in Raycast](https://mcpemails.com/docs/raycast): Setup for Raycast AI. Connects with an OAuth sign-in in the browser.

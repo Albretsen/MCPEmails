@@ -1,0 +1,104 @@
+{
+  "_sources": [
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "https://antigravity.google/docs/mcp",
+    "Production initialize records from Antigravity clients (client_name antigravity-client), 2026-11 to 2026-12"
+  ],
+  "meta": {
+    "title": "Google Antigravityにメールを接続：リモートMCP設定",
+    "description": "mcp_config.jsonにserverUrlを1つ書くか、agyコマンドを1回実行するだけで、Google Antigravityにメール用MCPサーバーを追加できます。Gmail、Outlook、iCloud、IMAPに対応。"
+  },
+  "hero": {
+    "eyebrow": "Antigravity + メール",
+    "titleLine1": "メールをAntigravityに接続",
+    "titleLine2": "リモートMCPサーバーとして",
+    "lead": "AntigravityはリモートMCPサーバーに対応しています。serverUrlのエントリを1つ追加してMCPEmailsを登録すれば、エージェントがアプリ、IDE、CLIから、Gmail、Outlook、Microsoft 365、iCloud、Yahoo、通常のIMAPのどのメールボックスでも、メールの閲覧、検索、送信、返信、転送、予約送信、整理を行えます。",
+    "meta0": "受信トレイ1つはずっと無料",
+    "meta1": "OAuth認証、APIキー不要",
+    "meta2": "メールはその場で取得、保存はしません",
+    "answer": "メールをGoogle Antigravityに接続するには、~/.gemini/config/mcp_config.jsonのmcpServersに、serverUrlをhttps://mcpemails.com/api/mcpとしたエントリを追加するか、Antigravity CLIでagy mcp add --type http mcpemails https://mcpemails.com/api/mcpを実行します。そのあとAuthenticateを選び、MCPEmailsにログインします。AntigravityはGemini CLIが使うhttpUrlフィールドには対応していません。"
+  },
+  "method": {
+    "title": "Antigravityの接続方法：OAuth、またはheadersにAPIキー",
+    "body": "AntigravityはリモートMCPサーバーのOAuthを自動で処理します。<b>動的クライアント登録</b>またはクライアントメタデータドキュメントで自身を登録し、<b>認可コードとPKCE</b>で認可するため、クライアントIDやクライアントシークレットを作る必要はありません。ログイン後、アプリから認可コードの貼り付けを求められることがあります。APIキーでも接続できます。<code>headers</code>のエントリを追加し、<code>Authorization</code>に<code>Bearer</code>とMCPEmailsのAPIキーを設定します。"
+  },
+  "setup": [
+    {
+      "h": "無料アカウントを作成してメールボックスを接続",
+      "p": "mcpemails.comでアカウントを作成し（カード登録は不要）、ダッシュボードの「受信トレイ」を開いて、エージェントに使わせるメールボックスを接続します。受信トレイ1つはずっと無料です。"
+    },
+    {
+      "h": "MCP設定を開く",
+      "p": "グローバルのファイルは<code>~/.gemini/config/mcp_config.json</code>です。1つのワークスペースだけなら<code>.agents/mcp_config.json</code>を使います。IDEでは、エージェントパネル上部の<b>…</b>をクリックし、<b>MCP Servers</b>、<b>Manage MCP Servers</b>、<b>View raw config</b>の順に選びます。"
+    },
+    {
+      "h": "serverUrlでサーバーを追加",
+      "p": "下のエントリを<code>mcpServers</code>の中に追加します。リモートサーバー用のフィールドは<code>serverUrl</code>で、値は<code>https://mcpemails.com/api/mcp</code>です。"
+    },
+    {
+      "h": "またはAntigravity CLIから追加",
+      "p": "<code>agy mcp add --type http mcpemails https://mcpemails.com/api/mcp</code>を実行します。"
+    },
+    {
+      "h": "認証",
+      "p": "サーバーで<b>Authenticate</b>を選びます。CLIでは、先に<code>/mcp</code>と入力します。AntigravityがブラウザーでMCPEmailsのログインを開きます。アクセスレベルを選び、求められたら認可コードをAntigravityに貼り付けて戻します。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "httpUrlではなくserverUrl",
+      "p": "Antigravityが読むのは<code>serverUrl</code>で、<code>url</code>も使えます。<code>httpUrl</code>と<code>sseUrl</code>には対応していないため、Gemini CLIのsettings.jsonからコピーしたエントリでは、接続できないサーバーが追加されるだけです。"
+    },
+    {
+      "h": "Googleの古いページには別の設定パスが書かれている",
+      "p": "Googleの古いページには<code>~/.gemini/antigravity/mcp_config.json</code>と書かれているものがあります。グローバルのファイルは<code>~/.gemini/config/mcp_config.json</code>で、1つのワークスペースのサーバーは<code>.agents/mcp_config.json</code>に入ります。MCPEmailsが一方のプロジェクトでは表示され、もう一方では表示されない場合は、どのファイルにエントリがあるか確認してください。"
+    },
+    {
+      "h": "認可コードの貼り付けを求められることがある",
+      "p": "AntigravityはOAuthログインを自動で処理しますが、ブラウザーでアクセスを承認したあとに、アプリから認可コードの貼り付けを求められることがあります。ブラウザーからコードをコピーしてAntigravityに貼り付ければ完了です。"
+    },
+    {
+      "h": "ブラウザーがない場合はheadersにAPIキーを入れる",
+      "p": "リモートマシンや共有マシンでは、ブラウザーでのログインを省略できます。サーバーのエントリに<code>headers</code>オブジェクトを追加し、<code>Authorization</code>に<code>Bearer</code>とMCPEmailsのAPIキーを設定します。このファイルはバージョン管理に入れないでください。"
+    }
+  ],
+  "limits": [
+    "リクエストにはキーごとに、プランに応じた1分、1時間、1日単位のレート制限があります。429レスポンスにはRetry-Afterが付きます。",
+    "サーバーはリクエストとレスポンスだけで動作します。Webhookもサーバー発のイベントもないため、新着メールがエージェントを自動で起動することはありません。届いたメールに反応するには、定期的にポーリングしてください。",
+    "メールは呼び出しのたびにプロバイダーからその場で取得され、保存されることはありません。保存するのは暗号化したOAuthトークンまたはアプリ パスワードだけなので、トークンを取り消すかメールボックスのパスワードを変更すれば、アクセスはすぐに終わります。"
+  ],
+  "faq": [
+    {
+      "q": "AntigravityはリモートMCPサーバーに対応していますか？",
+      "a": "はい。Antigravityはmcp_config.jsonのserverUrlエントリ（urlでも可）でリモートMCPサーバーに接続し、OAuthのログインも自動で処理します。httpUrlとsseUrlのフィールドには対応していません。これはAntigravityのアプリ、IDE、CLIのすべてに当てはまります。"
+    },
+    {
+      "q": "Antigravityにメールを接続するには？",
+      "a": "~/.gemini/config/mcp_config.jsonのmcpServersに、serverUrlをhttps://mcpemails.com/api/mcpとしたエントリを追加し、サーバーでAuthenticateを選んでMCPEmailsにログインします。これでAntigravityのエージェントが、接続済みのすべての受信トレイで、メールの閲覧、検索、送信、返信、転送、下書き作成、予約送信、整理を行えます。"
+    },
+    {
+      "q": "AntigravityのMCP設定ファイルはどこにありますか？",
+      "a": "グローバルのファイルは~/.gemini/config/mcp_config.jsonで、.agents/mcp_config.jsonは1つのワークスペースに適用されます。Googleの古いページには~/.gemini/antigravity/mcp_config.jsonと書かれているものもあります。IDEでは、エージェントパネル上部のメニューから、MCP Servers、Manage MCP Servers、View raw configの順に開けます。"
+    },
+    {
+      "q": "Antigravity CLIでMCPサーバーを追加するには？",
+      "a": "agy mcp add --type httpに続けて名前とサーバーのURLを指定して実行します。メールの場合は、agy mcp add --type http mcpemails https://mcpemails.com/api/mcpです。そのあと/mcpと入力してAuthenticateを選びます。Gemini CLIを使っていた無料アカウントとGoogle Oneアカウントは、2026年6月18日からAntigravity CLIに移っています。"
+    },
+    {
+      "q": "AntigravityでOutlook、Gmail、iCloudのメールを読めますか？",
+      "a": "はい。MCPEmailsは、Outlook.comとMicrosoft 365を「Microsoftでサインイン」で、Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandexをアプリ パスワードで、そのほかのメールボックスをIMAPとSMTPで接続します。Microsoftの職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります。"
+    },
+    {
+      "q": "OAuthの代わりにAPIキーを使えますか？",
+      "a": "はい。サーバーのエントリにheadersオブジェクトを追加し、AuthorizationにBearerとMCPEmailsのAPIキーを設定します。するとAntigravityはブラウザーでのログインを省略するので、リモートマシンや共有マシンに向いています。"
+    },
+    {
+      "q": "メールはそちらのサーバーに保存されますか？",
+      "a": "いいえ。各メッセージは、エージェントが求めたときにメールプロバイダーからその場で取得され、保存されることはありません。MCPEmailsが保持するのは、メールボックスにアクセスするのに必要な、暗号化したトークンまたはアプリ パスワードだけです。"
+    }
+  ],
+  "ctaBand": {
+    "title": "Antigravityのエージェントに本物の受信トレイを",
+    "sub": "設定エントリ1つ、ログイン1回で、接続したすべてのメールボックスが使えます。受信トレイ1つはずっと無料、カード登録は不要です。"
+  }
+}

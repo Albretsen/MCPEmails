@@ -6,57 +6,57 @@
     "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md"
   ],
   "meta": {
-    "title": "Koble e-post til Gemini CLI: MCP-oppsett med httpUrl",
-    "description": "Gi Gemini CLI en ekte innboks. Én oppføring i settings.json med httpUrl, så finner CLI-en OAuth selv og åpner innloggingen i nettleseren. Én innboks gratis."
+    "title": "Gemini CLI e-post-MCP-server: oppsett for Outlook og Gmail",
+    "description": "Gi Gemini CLI innboksen din med én MCP-server. Kjør gemini mcp add eller sett httpUrl i settings.json, og logg inn. Fungerer med Outlook, Gmail, iCloud og IMAP."
   },
   "hero": {
     "eyebrow": "Gemini CLI + e-post",
-    "titleLine1": "Koble innboksen din til Gemini CLI",
-    "titleLine2": "med én innstilling",
-    "lead": "Gi Gemini CLI en ekte postkasse. Les, søk i, send, svar på, videresend, planlegg og organiser e-post fra terminalen, på tvers av alle innboksene du har koblet til.",
+    "titleLine1": "Legg til en e-post-MCP-server i Gemini CLI",
+    "titleLine2": "med én kommando",
+    "lead": "Kjør gemini mcp add og logg inn én gang, så kan Gemini CLI lese, søke i, sende, svare på, videresende, planlegge og organisere e-post fra terminalen. Det fungerer likt for Outlook, Microsoft 365, Gmail, iCloud, Yahoo og alle IMAP-postkasser.",
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "OAuth oppdages automatisk",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "Legg til én oppføring under mcpServers i ~/.gemini/settings.json med feltet httpUrl satt til https://mcpemails.com/api/mcp. Ved første tilkobling finner CLI-en OAuth-metadataene og åpner innloggingen i nettleseren av seg selv. Eller kjør gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp og deretter /mcp auth mcpemails for å logge inn."
+    "answer": "For å gi Gemini CLI tilgang til e-posten din kjører du gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp, eller legger til en mcpServers-oppføring i ~/.gemini/settings.json med httpUrl satt til den URL-en. Kjør deretter /mcp auth mcpemails i CLI-en og logg inn på MCPEmails i nettleseren. Det dekker Outlook, Microsoft 365, Gmail, iCloud, Yahoo og alle IMAP-postkasser, uten API-nøkkel og uten Google Cloud-prosjekt."
   },
   "method": {
-    "title": "Slik kobler Gemini CLI seg til: OAuth, ingen API-nøkkel",
-    "body": "Gemini CLI kjører standard MCP OAuth-flyt mot denne serveren. Den registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID, og autoriserer med <b>autorisasjonskode pluss PKCE</b> med S256. Ingen klienthemmelighet sendes noen gang, og tokenet har bare de tilgangene (scopes) du godkjenner på samtykkeskjermen vår. Tilgangstokenet den får varer i én time og fornyes automatisk. Det vises under Dashboard, API Keys som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller tilkoblingen."
+    "title": "Slik kobler Gemini CLI seg til MCP-serveren: OAuth, ingen API-nøkkel",
+    "body": "Gemini CLI kjører MCP OAuth-flyten mot MCPEmails. Ved første tilkobling henter den OAuth-metadata fra serveren, registrerer seg selv med <b>Dynamic Client Registration</b> og autoriserer med <b>authorization code pluss PKCE</b> med S256. Det finnes ingen klient-ID eller klienthemmelighet å opprette. På innloggingssiden velger du Read-only, Standard, Full access eller Custom, for alle innbokser eller bestemte. Koblingen vises i Dashboard, API Keys, og det er der du tilbakekaller den."
   },
   "setup": [
     {
       "h": "Opprett en gratis konto og koble til en postkasse",
-      "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+      "p": "Registrer deg på mcpemails.com uten kort og legg til postkassen under Dashboard, Inboxes: Sign in with Microsoft for Outlook.com og Microsoft 365, et app-passord for Gmail, iCloud eller Yahoo, eller IMAP- og SMTP-opplysninger for alt annet. Én innboks er gratis, for alltid."
     },
     {
-      "h": "Åpne settings.json",
-      "p": "Rediger <code>~/.gemini/settings.json</code> for alle prosjekter, eller <code>.gemini/settings.json</code> inne i ett enkelt prosjekt."
+      "h": "Legg til serveren med én kommando",
+      "p": "Kjør <code>gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code> i en terminal. Det skriver serveren inn i Gemini CLI-innstillingene dine."
     },
     {
-      "h": "Legg til serveren",
-      "p": "Legg til oppføringen nedenfor under <code>mcpServers</code>. Feltet for en Streamable HTTP-server her er <code>httpUrl</code>. Eller legg den til på én linje: <code>gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>."
+      "h": "Eller rediger settings.json selv",
+      "p": "Legg oppføringen nedenfor under <code>mcpServers</code> i <code>~/.gemini/settings.json</code> for alle prosjekter, eller i <code>.gemini/settings.json</code> inne i ett prosjekt. Feltet for en Streamable HTTP-server er <code>httpUrl</code>."
     },
     {
-      "h": "Koble til",
-      "p": "Ved første tilkobling finner CLI-en OAuth automatisk fra servermetadataene og åpner innloggingen i nettleseren. Godkjenn tilgangene du vil at CLI-en skal ha. Du kan når som helst logge inn ved å kjøre <code>/mcp auth mcpemails</code> i CLI-en."
+      "h": "Logg inn",
+      "p": "Start Gemini CLI. Ved første tilkobling oppdager den OAuth fra serveren og åpner nettleseren. Logg inn på MCPEmails og velg tilgangsnivå. For å logge inn på et annet tidspunkt kjører du <code>/mcp auth mcpemails</code> i CLI-en."
     }
   ],
   "gotchas": [
     {
-      "h": "httpUrl er et annet felt enn url, og forskjellen er transporten",
-      "p": "I innstillingene for Gemini CLI betyr <code>httpUrl</code> en Streamable HTTP-server, og det er det denne er. Andre nøkler i det samme objektet velger andre transporter. En snutt kopiert fra en Cursor-guide, som bruker <code>url</code>, gir deg ikke en fungerende Streamable HTTP-tilkobling her."
+      "h": "httpUrl, ikke url eller serverUrl",
+      "p": "I Gemini CLI-innstillingene velger <code>httpUrl</code> Streamable HTTP, som er det MCPEmails snakker. Et utdrag kopiert fra en Cursor-veiledning bruker <code>url</code>, og Antigravity bruker <code>serverUrl</code> i sin egen konfigurasjonsfil. Ingen av dem gir en fungerende tilkobling her."
     },
     {
-      "h": "Oppdagelse er det som gjør dette konfigurasjonsfritt, og den starter med en 401",
-      "p": "CLI-en trenger ikke å bli fortalt hvor den skal autentisere. Et uautentisert kall får en 401 der <code>WWW-Authenticate</code>-headeren peker på metadataene for den beskyttede ressursen vår, som navngir autorisasjonsserveren, hvis metadata igjen navngir endepunktene for registrering, autorisasjon og token. Den kjeden er grunnen til at det ikke finnes noen klient-ID å opprette og ingenting å lime inn utover URL-en."
+      "h": "Kontoer uten betaling og Google One bruker nå Antigravity CLI",
+      "p": "Fra 18. juni 2026 har Google flyttet kontoer uten betaling og Google One-kontoer fra Gemini CLI til Antigravity CLI. Der er kommandoen <code>agy mcp add --type http mcpemails https://mcpemails.com/api/mcp</code>, etterfulgt av <code>/mcp</code> og <b>Authenticate</b>. Antigravity-veiledningen har alle trinnene."
     },
     {
-      "h": "En CLI på en delt maskin eller en maskin uten skjerm bør heller bruke nøkkelveien",
-      "p": "Nettleserflyten trenger en nettleser. På en byggeagent eller en delt maskin er det ærlige oppsettet en bearer-API-nøkkel avgrenset til nøyaktig det automatiseringen skal gjøre, lagret i miljøet i stedet for i en innstillingsfil som committes."
+      "h": "Hvis nettleseren ikke åpnes, kjør /mcp auth",
+      "p": "Du trenger ikke fortelle CLI-en hvor den skal logge inn. Et uautentisert kall får en 401 der <code>WWW-Authenticate</code>-headeren peker til serverens OAuth-metadata, og CLI-en følger den derfra. Hvis ingenting åpnes, kjør <code>/mcp auth mcpemails</code>."
     },
     {
-      "h": "Gratis- og Google One-kontoer bruker nå Antigravity CLI",
-      "p": "Siden 18. juni 2026 har Google flyttet kontoer på gratisnivået og Google One-kontoer fra Gemini CLI til Antigravity CLI. Der skriver du <code>/mcp</code> for å åpne MCP-behandleren, eller legger serveren til i <code>mcp_config.json</code> med feltet <code>serverUrl</code>."
+      "h": "Ingen nettleser på maskinen? Bruk en API-nøkkel",
+      "p": "Innloggingen trenger en nettleser. På en byggeagent eller en delt maskin bruker du i stedet en MCPEmails API-nøkkel som bearer-token, lagret i miljøet og utenfor alle innsjekkede innstillingsfiler."
     }
   ],
   "limits": [
@@ -66,32 +66,36 @@
   ],
   "faq": [
     {
-      "q": "Hvordan kobler jeg e-post til Gemini CLI?",
-      "a": "Legg til en oppføring under mcpServers i ~/.gemini/settings.json med httpUrl satt til https://mcpemails.com/api/mcp. Ved første tilkobling finner CLI-en OAuth fra servermetadataene og åpner innloggingen i nettleseren. Deretter har den verktøy for å lese, søke, sende, svare, videresende, organisere og planlegge e-post."
+      "q": "Hvordan legger jeg til en MCP-server i Gemini CLI?",
+      "a": "Kjør gemini mcp add --transport http etterfulgt av et navn og server-URL-en, eller legg til en oppføring under mcpServers i ~/.gemini/settings.json med feltet httpUrl. For e-post er URL-en https://mcpemails.com/api/mcp. Kjør deretter /mcp auth mcpemails for å logge inn."
     },
     {
-      "q": "Skal jeg bruke url eller httpUrl?",
-      "a": "httpUrl. I innstillingene for Gemini CLI velger den nøkkelen Streamable HTTP-transporten, som er transporten denne serveren bruker. Å kopiere en url-oppføring fra en annen klient er den vanlige grunnen til at serveren dukker opp i listen uten å gi noen verktøy."
+      "q": "Kan Gemini CLI lese Outlook- eller Gmail-innboksen min?",
+      "a": "Ja, så snart postkassen er koblet til MCPEmails og serveren er lagt til i CLI-en. Gemini CLI kan da lese, søke i, sende, svare på, videresende, lage utkast til, planlegge og organisere e-post i den innboksen og i alle andre innbokser du har koblet til."
     },
     {
-      "q": "Er dette det samme som Gmail-MCP-serveren Google publiserer?",
-      "a": "Nei. Google publiserer en Workspace-MCP-server som dekker Gmail sammen med de andre tjenestene deres, og for bare Gmail i en arbeidsflyt som kun bruker Google er det den korteste veien. MCPEmails finnes for tilfellene der ikke alle postkassene er hos Google, og der den samme URL-en også må fungere i Claude, Cursor og ChatGPT."
+      "q": "Skal jeg bruke url eller httpUrl i settings.json?",
+      "a": "httpUrl. I Gemini CLI-innstillingene velger den nøkkelen Streamable HTTP-transporten, som er den denne serveren snakker. En url-oppføring kopiert fra en annen klient er den vanligste grunnen til at serveren vises i listen uten verktøy."
+    },
+    {
+      "q": "Er dette det samme som Googles Gmail MCP-server?",
+      "a": "Nei. Googles egen veiledning for Gmail MCP-server dekker bare Google-e-post og krever et Google Cloud-prosjekt og en OAuth-klient. MCPEmails er én URL uten Cloud-prosjekt, og dekker også Outlook, Microsoft 365, iCloud, Yahoo og alle IMAP-postkasser."
+    },
+    {
+      "q": "Fungerer dette i Antigravity CLI?",
+      "a": "Ja, med en annen kommando. Kjør agy mcp add --type http mcpemails https://mcpemails.com/api/mcp, skriv deretter /mcp og velg Authenticate. Antigravity leser serverUrl i mcp_config.json og støtter ikke httpUrl, så ikke kopier Gemini CLI-oppføringen over."
     },
     {
       "q": "Hvilke postkasser kan Gemini CLI nå på denne måten?",
-      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail, Yahoo, Zoho og Yandex med et app-spesifikt passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Klienten ser alle gjennom den samme tilkoblingen: agenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres, så du slipper å lime inn UUID-er noe sted."
+      "a": "Outlook.com og Microsoft 365 via Sign in with Microsoft, der en jobbkonto kan trenge godkjenning fra IT én gang. Gmail, iCloud, Fastmail, Yahoo, Zoho og Yandex med et app-passord. Alle andre postkasser over IMAP og SMTP."
     },
     {
-      "q": "Kan Gemini CLI sende e-post uten at jeg ser det?",
-      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en nøkkel eller et token uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
-    },
-    {
-      "q": "Lagres e-posten min på serverne deres?",
-      "a": "Nei. Hver melding hentes direkte fra leverandøren din for forespørselen som ba om den, og sendes rett videre til klienten din. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, slik at fremtidige kall kan autentiseres. Sletter du innboksen i dashbordet, eller tilbakekaller tilgangen hos leverandøren, avsluttes tilkoblingen med en gang."
+      "q": "Lagres e-posten min på serverne dere?",
+      "a": "Nei. E-post hentes direkte fra leverandøren ved hver forespørsel og lagres aldri. Bare det krypterte tokenet eller app-passordet beholdes, slik at CLI-en kan nå postkassen ved neste kall."
     }
   ],
   "ctaBand": {
-    "title": "Gi Gemini CLI en ekte innboks",
-    "sub": "Én innstilling, én innlogging. Én innboks gratis for alltid, uten kort."
+    "title": "Ha innboksen din i terminalen",
+    "sub": "Én kommando, én innlogging, hver tilkoblet postkasse. Én innboks gratis for alltid, uten kort."
   }
 }
