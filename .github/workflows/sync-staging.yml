@@ -70,7 +70,9 @@ jobs:
             echo "merged=false" >> "$GITHUB_OUTPUT"
           else
             echo "staging has $ahead commit(s) main lacks; merging main into staging."
-            git log --oneline origin/main..origin/staging | head -100
+            # -n, not "| head": head closes the pipe and, under pipefail,
+            # git log's SIGPIPE fails the step (exit 141).
+            git log --oneline -n 100 origin/main..origin/staging
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git checkout -q -B staging origin/staging
