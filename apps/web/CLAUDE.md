@@ -15,4 +15,5 @@ Rules for the Next.js app. The root `CLAUDE.md` still applies. `AGENTS.md` here 
 - Dashboard counts come from the live client arrays already on the page, never from a second server query.
 - React component tests: use `element.click()` rather than synthetic events, and assert scalars, not DOM nodes (`assert.equal(node, null)` can run the test runner out of memory). Check that a new test can fail.
 - UI: keep it minimal. Rarely used options go under "Advanced", errors are one line, loading states are one text line tall, and no animation unless it informs.
+- Navigation feels instant: cache data that rarely changes (help, settings) and refresh it in the background, reserve space so nothing jumps, and never show an alert again after it is dismissed. Copy is minimal and padding is consistent.
 - `preview_start` from a worktree can serve the parent repo with the production `.env.local`. Check the server's working directory before trusting what it shows.
