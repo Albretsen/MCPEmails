@@ -3183,6 +3183,7 @@ export type Database = {
           parked_at: string | null
           parked_reason: string | null
           provider: string
+          relay_mode: string
           send_approval_required: boolean
           send_review_mode: string
           service: string | null
@@ -3230,6 +3231,7 @@ export type Database = {
           parked_at?: string | null
           parked_reason?: string | null
           provider: string
+          relay_mode?: string
           send_approval_required?: boolean
           send_review_mode?: string
           service?: string | null
@@ -3277,6 +3279,7 @@ export type Database = {
           parked_at?: string | null
           parked_reason?: string | null
           provider?: string
+          relay_mode?: string
           send_approval_required?: boolean
           send_review_mode?: string
           service?: string | null

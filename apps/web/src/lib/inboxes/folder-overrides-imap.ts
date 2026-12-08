@@ -3,6 +3,7 @@ import { openImapSession } from '@/lib/email/imap';
 import { guardMailHost } from '@/lib/email/host-guard';
 import { mailRelayConfigFromEnv } from '@/lib/email/mail-relay';
 import { refreshLearnedRelayHosts } from '@/lib/email/relay-fallback';
+import { normalizeRelayMode } from '@/lib/email/relay-mode';
 import type { MailboxListEntry } from '@/lib/inboxes/folder-overrides';
 
 /** The inbox columns a folder listing dials with. */
@@ -12,6 +13,8 @@ export interface ImapListRow {
   imap_port: number | null;
   imap_username: string | null;
   imap_password: string;
+  /** The mailbox's connection route, `inboxes.relay_mode` (relay-mode.ts). */
+  relay_mode?: string | null;
 }
 
 /**
@@ -36,6 +39,7 @@ export async function listInboxMailboxes(row: ImapListRow, db: Parameters<typeof
     username: row.imap_username || undefined,
     authMethod: 'PLAIN',
     appPassword: decryptToken(row.imap_password),
+    relayMode: normalizeRelayMode(row.relay_mode),
   });
   try {
     const boxes = await session.list('', '*');

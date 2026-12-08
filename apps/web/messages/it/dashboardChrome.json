@@ -548,7 +548,8 @@
         "imapSetting": "Come attivare IMAP su {provider}",
         "providerHelp": "Pagina di assistenza di {provider}",
         "adminGuide": "Guida di Google per il tuo amministratore",
-        "emailCenter": "Apri l'E-Mail Center di {provider}"
+        "emailCenter": "Apri l'E-Mail Center di {provider}",
+        "connectionAddresses": "Indirizzi da autorizzare"
       },
       "outlookConsent": {
         "line1": "Microsoft mostrerà una schermata di consenso con l'elenco di ciò che MCPEmails può fare: leggere e modificare la posta, inviare posta e restare collegato.",
@@ -594,7 +595,8 @@
       },
       "freenet": {
         "imap": "freenet rifiuta le app di posta finché POP3, IMAP e SMTP non vengono attivati nelle impostazioni di freenet Mail. Attivali, poi verifica di nuovo."
-      }
+      },
+      "originRefused": "Il tuo provider di posta ha rifiutato l'indirizzo da cui si collega MCPEmails. Chiedi al provider o al reparto IT di autorizzare il nostro indirizzo fisso, poi scegli Tramite il nostro indirizzo fisso in Percorso di connessione, sotto Avanzate, e riprova."
     },
     "businessCapBodyFounder": "Pro collega 10 caselle. Business ne include 10, con membri illimitati senza costi aggiuntivi.",
     "businessCapCtaFounder": "Passa a Business, ${price}/mese",
@@ -626,6 +628,19 @@
       "domeneshopUsername": "Usa il nome utente della tua casella Domeneshop (ad esempio name1), non il tuo indirizzo email. Inseriscilo in Nome utente, in Impostazioni avanzate.",
       "attKey": "Crea una secure mail key nel tuo profilo AT&T (Settings, poi Add secure mail key) e incollala qui sotto. La tua password AT&T non funzionerà.",
       "yahooHosted": "La posta di questo indirizzo è gestita dai server di Yahoo. Se la password viene rifiutata, crea una password per le app o una mail key nelle impostazioni di sicurezza del tuo account email e usa quella."
+    },
+    "relayMode": {
+      "label": "Percorso di connessione",
+      "auto": "Automatico",
+      "direct": "Solo diretto",
+      "relay": "Tramite il nostro indirizzo fisso",
+      "autoHint": "MCPEmails si collega direttamente e usa il nostro indirizzo fisso se il provider rifiuta la connessione diretta. Va bene per la maggior parte delle caselle.",
+      "directHint": "Mai tramite il nostro indirizzo fisso. Se il provider rifiuta una connessione, non viene ritentata da un altro indirizzo.",
+      "relayHint": "Ogni connessione parte da un unico indirizzo fisso che il provider può autorizzare. Se quell'indirizzo non è raggiungibile, la connessione non riesce invece di usarne un altro.",
+      "help": "Come MCPEmails raggiunge il tuo server di posta. Cambia l'impostazione se il provider accetta solo indirizzi che ha autorizzato.",
+      "save": "Salva percorso",
+      "saved": "Percorso di connessione salvato.",
+      "saveError": "Impossibile salvare il percorso di connessione. Riprova."
     }
   },
   "commandPalette": {

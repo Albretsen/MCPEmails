@@ -37,7 +37,9 @@ import {
   relayOnlyHost,
   relayConfigured,
   relayLoginListed,
-  directOnlyLogin,
+  directOnlyRoute,
+  pinnedRelayFor,
+  type RelayMode,
   relayRouteFor,
   RelayUnavailableError,
 } from "./smtp-relay.ts";
@@ -213,6 +215,11 @@ export interface SmtpConfig {
   email: string;
   /** Decrypted app password. */
   password: string;
+  /**
+   * The mailbox's connection route, `inboxes.relay_mode` (smtp-relay.ts,
+   * RelayMode). Absent means "auto", what every caller had before.
+   */
+  relayMode?: RelayMode;
 }
 
 export interface SmtpMessage {
@@ -295,12 +302,17 @@ export async function sendViaSmtp(cfg: SmtpConfig, msg: SmtpMessage): Promise<vo
     // Otherwise it is the plain fresh-connection retry it always was.
     // A listed CBC-only host (legacy-tls-bridge.ts) whose direct TLS handshake just
     // failed is retried through the web app's TLS instead, and nothing else is.
-    const viaLegacyTls = attempt > 1 && !directOnlyLogin(cfg.email) && legacyTlsHost(cfg.host) &&
+    // A direct-only mailbox (MAIL_DIRECT_ONLY_LOGINS or relay_mode "direct")
+    // never earns the relay retry or the bridge. A mailbox pinned to the relay
+    // (relay_mode "relay") is relayed on every attempt already, and never
+    // leaves the relay's address for the bridge.
+    const directOnly = directOnlyRoute(cfg.email, cfg.relayMode);
+    const pinned = pinnedRelayFor(cfg.email, cfg.relayMode) !== null;
+    const viaLegacyTls = attempt > 1 && !directOnly && !pinned && legacyTlsHost(cfg.host) &&
       lastErr instanceof SmtpNotSentError &&
       isLegacyTlsHandshakeFailure(lastErr);
-    // A direct-only login (MAIL_DIRECT_ONLY_LOGINS) never earns the relay retry.
-    const directOnly = directOnlyLogin(cfg.email);
-    const viaFallback = !viaLegacyTls && !directOnly && attempt > 1 && shouldRetrySmtpThroughRelay(cfg.host, lastErr);
+    const viaFallback = !viaLegacyTls && !directOnly && !pinned && attempt > 1 &&
+      shouldRetrySmtpThroughRelay(cfg.host, lastErr);
     try {
       await submitOnce(cfg, msg, viaLegacyTls ? "legacy_tls" : viaFallback ? "fallback" : "auto");
       if (viaFallback) learnRelayHost(cfg.host, "smtp", relayReason(lastErr));
@@ -322,7 +334,7 @@ export async function sendViaSmtp(cfg: SmtpConfig, msg: SmtpMessage): Promise<vo
       // earns the relay retry and nothing else.
       const last = attempt === SMTP_SUBMIT_ATTEMPTS;
       const retryable = (err instanceof SmtpNotSentError && err.retryable) ||
-        (err instanceof SmtpAuthError && !directOnly && shouldRetrySmtpThroughRelay(cfg.host, err));
+        (err instanceof SmtpAuthError && !directOnly && !pinned && shouldRetrySmtpThroughRelay(cfg.host, err));
       if (last || !retryable) throw err;
       await new Promise((resolve) => setTimeout(resolve, SMTP_RETRY_DELAY_MS));
     }
@@ -441,9 +453,11 @@ async function submitOnce(
 
   let opened: OpenedSmtpConn;
   try {
-    // A direct-only login keeps its stored transport: no relay-only rewrite.
+    // A direct-only mailbox keeps its stored transport: no relay-only rewrite.
     opened = await connectWithTimeout(
-      mode === "auto" && directOnlyLogin(storedCfg.email) ? storedCfg : relayOnlyTransport(storedCfg),
+      mode === "auto" && directOnlyRoute(storedCfg.email, storedCfg.relayMode)
+        ? storedCfg
+        : relayOnlyTransport(storedCfg),
       mode,
     );
   } catch (err) {
@@ -944,11 +958,20 @@ async function openGuardedSmtpConn(cfg: SmtpConfig, mode: SmtpConnectMode): Prom
     });
     return { conn, cfg, route: null };
   }
-  // A direct-only login (MAIL_DIRECT_ONLY_LOGINS): the stored host, port and
-  // TLS mode, dialled directly, whatever the relay lists or registry say.
-  if (mode === "auto" && directOnlyLogin(cfg.email)) {
+  // A direct-only mailbox (MAIL_DIRECT_ONLY_LOGINS or relay_mode "direct"): the
+  // stored host, port and TLS mode, dialled directly, whatever the relay lists
+  // or registry say.
+  if (mode === "auto" && directOnlyRoute(cfg.email, cfg.relayMode)) {
     const tcp = await connectGuardedTcp({ host: cfg.host, port: cfg.port, protocol: "smtp" });
     return { conn: await upgradeImplicitTls(tcp, cfg), cfg, route: null };
+  }
+  // A mailbox pinned to the relay (relay_mode "relay"): always tunnelled, on a
+  // transport the relay can carry, and a relay that cannot carry it fails the
+  // attempt (SmtpNotSentError upstream): never a direct dial from our cloud
+  // address, which the customer's host would refuse.
+  const pinned = mode === "auto" ? pinnedRelayFor(cfg.email, cfg.relayMode) : null;
+  if (pinned) {
+    return await openFallbackSmtpConn(cfg, pinned, "listed");
   }
   // One mailbox login carried by the relay whatever its host (MAIL_RELAY_LOGINS;
   // see relayLoginListed). Same transport as the one-off retry (465 becomes
@@ -1055,14 +1078,19 @@ async function openRelayedSmtpConn(storedCfg: SmtpConfig): Promise<OpenedSmtpCon
  * carry it is reported as it is, never answered with a direct dial: the direct
  * dial is what just failed.
  */
-async function openFallbackSmtpConn(storedCfg: SmtpConfig): Promise<OpenedSmtpConn> {
-  const relay = relayForFallback();
+async function openFallbackSmtpConn(
+  storedCfg: SmtpConfig,
+  // A mailbox pinned to the relay passes its relay (pinnedRelayFor, which
+  // ignores the breaker) and is recorded as "listed".
+  relay: RelayConfig | null = relayForFallback(),
+  route: RelayRoute = "fallback",
+): Promise<OpenedSmtpConn> {
   if (!relay) throw new RelayUnavailableError("relay not configured or suspended");
   const cfg = relayedTransport(storedCfg);
   const startedMs = Date.now();
   try {
     const conn = await tunnelSmtp(relay, cfg);
-    return { conn, cfg, route: "fallback" };
+    return { conn, cfg, route };
   } catch (err) {
     if (err instanceof RelayUnavailableError) {
       const relayDown = relayFailureIsRelayDown(err);
@@ -1070,7 +1098,7 @@ async function openFallbackSmtpConn(storedCfg: SmtpConfig): Promise<OpenedSmtpCo
       recordRelayUse({
         protocol: "smtp",
         host: cfg.host,
-        route: "fallback",
+        route,
         outcome: relayDown ? "relay_down" : "host_refused",
         ms: Date.now() - startedMs,
         detail: err.message,

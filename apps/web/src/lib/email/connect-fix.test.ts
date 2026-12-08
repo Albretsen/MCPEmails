@@ -164,7 +164,7 @@ const ROWS: RowCase[] = [
     steps: ['connect.fix.orange.imap', 'connect.fix.orange.password'], links: ['orange_imap'],
   },
   { name: 'Orange, IMAP disabled', input: { email: 'a@wanadoo.fr', imapHost: 'imap.orange.fr', reason: 'imap_disabled' }, row: 'orange_imap_disabled', provider: 'orange' },
-  { name: 'Orange refusing the sign-in itself', input: { email: 'a@orange.fr', imapHost: 'imap.orange.fr', reason: 'provider_refused_signin' }, row: 'provider_refused', provider: 'orange', steps: ['connect.providerRefusedDetail'], passwordProblem: false },
+  { name: 'Orange refusing the sign-in itself', input: { email: 'a@orange.fr', imapHost: 'imap.orange.fr', reason: 'provider_refused_signin' }, row: 'provider_refused', provider: 'orange', steps: ['connect.providerRefusedDetail', 'connect.fix.originRefused'], links: ['connection_addresses'], passwordProblem: false },
   {
     name: 'Seznam', input: { email: 'a@seznam.cz', imapHost: 'imap.seznam.cz' }, row: 'seznam_password_rejected', provider: 'seznam',
     steps: ['connect.fix.seznam.password'], links: ['seznam_help'],
@@ -284,7 +284,7 @@ const ROWS: RowCase[] = [
   },
   {
     name: 'tcp, relay retry failed too', input: { errorCode: 'connection_timeout', reason: null, phase: 'tcp', host: 'mail.school.example', email: 'a@school.example', relayFailed: true },
-    row: 'server_blocks_us', steps: ['connect.fix.unreachable.tried', 'connect.fix.unreachable.blocked', 'connect.fix.unreachable.blockedNext'],
+    row: 'server_blocks_us', steps: ['connect.fix.unreachable.tried', 'connect.fix.unreachable.blocked', 'connect.fix.unreachable.blockedNext', 'connect.fix.originRefused'], links: ['connection_addresses'],
   },
   {
     name: 'greeting never came', input: { errorCode: 'imap_protocol_error', reason: null, phase: 'greeting', host: 'mail.firm.example', email: 'a@firm.example' },

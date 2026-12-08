@@ -548,7 +548,8 @@
         "imapSetting": "Cómo activar IMAP en {provider}",
         "providerHelp": "Página de ayuda de {provider}",
         "adminGuide": "Guía de Google para tu administrador",
-        "emailCenter": "Abrir el E-Mail Center de {provider}"
+        "emailCenter": "Abrir el E-Mail Center de {provider}",
+        "connectionAddresses": "Direcciones que hay que permitir"
       },
       "outlookConsent": {
         "line1": "Microsoft mostrará una pantalla de consentimiento con lo que MCPEmails puede hacer: leer y cambiar el correo, enviar correo y seguir conectado.",
@@ -594,7 +595,8 @@
       },
       "freenet": {
         "imap": "freenet rechaza las apps de correo hasta que POP3, IMAP y SMTP están activados en los ajustes de freenet Mail. Actívalos y vuelve a probar."
-      }
+      },
+      "originRefused": "Tu proveedor de correo rechazó la dirección desde la que se conecta MCPEmails. Pide a tu proveedor o a tu equipo de TI que permitan nuestra dirección fija, luego elige A través de nuestra dirección fija en Ruta de conexión, dentro de Avanzado, y prueba de nuevo."
     },
     "businessCapBodyFounder": "Pro conecta 10 buzones. Business incluye 10, con miembros ilimitados sin coste extra.",
     "businessCapCtaFounder": "Mejorar a Business, ${price}/mes",
@@ -626,6 +628,19 @@
       "domeneshopUsername": "Usa el nombre de usuario de tu buzón de Domeneshop (por ejemplo, name1), no tu dirección de correo. Escríbelo en Usuario, dentro de Configuración avanzada.",
       "attKey": "Crea una secure mail key en tu perfil de AT&T (Settings y luego Add secure mail key) y pégala abajo. Tu contraseña de AT&T no funcionará.",
       "yahooHosted": "El correo de esta dirección funciona en los servidores de Yahoo. Si se rechaza tu contraseña, crea una contraseña de aplicación o una mail key en los ajustes de seguridad de tu cuenta de correo y usa esa."
+    },
+    "relayMode": {
+      "label": "Ruta de conexión",
+      "auto": "Automática",
+      "direct": "Solo directa",
+      "relay": "A través de nuestra dirección fija",
+      "autoHint": "MCPEmails se conecta directamente y usa nuestra dirección fija si tu proveedor rechaza la conexión directa. Es lo adecuado para la mayoría de los buzones.",
+      "directHint": "Nunca a través de nuestra dirección fija. Si tu proveedor rechaza una conexión, no se reintenta desde otra dirección.",
+      "relayHint": "Todas las conexiones salen de una dirección fija que tu proveedor puede permitir. Si esa dirección no está disponible, la conexión falla en lugar de usar otra.",
+      "help": "Cómo se conecta MCPEmails a tu servidor de correo. Cambia este ajuste si tu proveedor solo acepta direcciones que ha permitido.",
+      "save": "Guardar ruta",
+      "saved": "Ruta de conexión guardada.",
+      "saveError": "No se pudo guardar la ruta de conexión. Inténtalo de nuevo."
     }
   },
   "commandPalette": {

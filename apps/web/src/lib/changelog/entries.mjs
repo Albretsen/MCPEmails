@@ -45,6 +45,13 @@ export const ENTRIES = [
   {
     date: '2026-12-08',
     kind: 'added',
+    title: 'Choose how MCPEmails connects to your mail server',
+    body:
+      "Each mailbox connected with a password now has a Connection route setting: send every connection through one fixed address your mail host can allow, or keep the mailbox on direct connections only. The new connection addresses page lists that address, and an error now says when your mail host refused the address we connected from.",
+  },
+  {
+    date: '2026-12-08',
+    kind: 'added',
     title: 'Check whether a send went out',
     body:
       "Every email sent through MCPEmails now gets a send ID. The audit log on the Security page shows the send ID and Message-ID under each send and lets you search by either, and your assistant or script can ask whether a send went out, by its idempotency key or send ID, without sending it twice.",

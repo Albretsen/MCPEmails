@@ -548,7 +548,8 @@
         "imapSetting": "{provider}でIMAPをオンにする方法",
         "providerHelp": "{provider}のヘルプページ",
         "adminGuide": "管理者向けのGoogleのガイド",
-        "emailCenter": "{provider}の E-Mail Center を開く"
+        "emailCenter": "{provider}の E-Mail Center を開く",
+        "connectionAddresses": "許可するアドレス"
       },
       "outlookConsent": {
         "line1": "Microsoftの同意画面に、MCPEmailsに許可する操作（メールの閲覧と変更、メールの送信、接続の維持）が表示されます。",
@@ -594,7 +595,8 @@
       },
       "freenet": {
         "imap": "freenetは、freenet Mailの設定でPOP3、IMAP、SMTPを有効にするまでメールアプリを拒否します。有効にしてから、もう一度テストしてください。"
-      }
+      },
+      "originRefused": "メールホストが MCPEmails の接続元アドレスを拒否しました。メールホストまたは IT 担当者に当社の固定アドレスを許可してもらい、詳細設定の接続経路で「当社の固定アドレス経由」を選んでから、もう一度テストしてください。"
     },
     "businessCapBodyFounder": "Proで接続できるメールボックスは10個です。Businessには10個が含まれ、メンバーは追加費用なしで無制限です。",
     "businessCapCtaFounder": "Businessにアップグレード（月額${price}）",
@@ -626,6 +628,19 @@
       "domeneshopUsername": "メールアドレスではなく、Domeneshopのメールボックスのユーザー名（例: name1）を使ってください。「詳細設定」のユーザー名に入力します。",
       "attKey": "AT&Tのプロフィール（Settings、次に Add secure mail key）で secure mail key を作成して、下に貼り付けてください。AT&Tのパスワードは使えません。",
       "yahooHosted": "このアドレスのメールはYahooのサーバーで運用されています。パスワードが拒否された場合は、メールアカウントのセキュリティ設定でアプリ パスワードまたは mail key を作成して、そちらを使ってください。"
+    },
+    "relayMode": {
+      "label": "接続経路",
+      "auto": "自動",
+      "direct": "直接のみ",
+      "relay": "当社の固定アドレス経由",
+      "autoHint": "MCPEmails が直接接続し、メールホストが直接接続を拒否した場合は当社の固定アドレスを使います。ほとんどのメールボックスはこのままで使えます。",
+      "directHint": "当社の固定アドレスは使いません。メールホストが接続を拒否しても、別のアドレスから再試行しません。",
+      "relayHint": "すべての接続を、メールホストが許可できる 1 つの固定アドレスから行います。そのアドレスに届かない場合は、別のアドレスを使わずに接続が失敗します。",
+      "help": "MCPEmails がメールサーバーに接続する経路です。許可したアドレスしか受け付けないメールホストの場合に変更してください。",
+      "save": "経路を保存",
+      "saved": "接続経路を保存しました。",
+      "saveError": "接続経路を保存できませんでした。もう一度お試しください。"
     }
   },
   "commandPalette": {

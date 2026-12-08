@@ -14,6 +14,7 @@ import {
   selectTolerantly,
 } from '@/lib/approvals/columns';
 import { normalizeSenderName } from '@/lib/inboxes/sender-name';
+import { isRelayMode } from '@/lib/email/relay-mode';
 import { CARD_LISTING_STALE } from '@/lib/mcp/card-listing';
 import {
   canManageMailbox,
@@ -383,6 +384,20 @@ export async function PATCH(
     update.display_name = normalized.value;
   }
 
+  // Connection route (lib/email/relay-mode.ts): 'auto', 'direct' (never
+  // through the relay) or 'relay' (always through its fixed address). Read by
+  // the edge function on every IMAP and SMTP connection, and by the connect
+  // check. Whoever manages the mailbox may change it, like its other settings.
+  if ('relay_mode' in input) {
+    if (!isRelayMode(input.relay_mode)) {
+      return NextResponse.json(
+        { error: "relay_mode must be one of 'auto', 'direct', 'relay'." },
+        { status: 400 }
+      );
+    }
+    update.relay_mode = input.relay_mode;
+  }
+
   // Review mode: off | chat | inline | dashboard.
   //  - off        → the assistant sends without a human decision
   //  - chat       → the assistant must show the message and get a yes in the
@@ -556,11 +571,11 @@ export async function PATCH(
         ['signature_text', 'signature_html', 'signature_enabled', 'signature_reply_mode',
           'signature_embed_images',
           'signature_source', 'signature_updated_at', 'send_approval_required', 'send_review_mode',
-          'display_name'],
+          'display_name', 'relay_mode'],
         // Only the READ-BACK tolerates a missing `signature_embed_images`. The
         // write does not: a patch that carries it fails loudly rather than
         // answering 200 for a preference that was never stored.
-        [...PENDING_INBOX_COLUMNS, 'signature_embed_images'],
+        [...PENDING_INBOX_COLUMNS, 'signature_embed_images', 'relay_mode'],
         (columns) =>
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           (service as any)
@@ -606,5 +621,8 @@ export async function PATCH(
     // The sender display name after normalisation; null when unset/cleared.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     display_name: (saved as any).display_name ?? null,
+    // The connection route as stored; 'auto' before its migration lands.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    relay_mode: (saved as any).relay_mode ?? 'auto',
   });
 }
