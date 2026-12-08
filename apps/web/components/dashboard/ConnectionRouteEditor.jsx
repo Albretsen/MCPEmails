@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Btn } from '../Primitives';
 import { CONNECTION_ADDRESSES_PATH } from '@/lib/email/outbound-addresses';
 
@@ -20,7 +21,11 @@ export function connectionRouteAvailable(inbox) {
   return Boolean(inbox?.hasImap) && inbox.status !== 'pending';
 }
 
-export function ConnectionRouteEditor({ inbox, t, onChanged, onTrack = null }) {
+export function ConnectionRouteEditor({ inbox, onChanged, onTrack = null }) {
+  // Its own strings live in dashboardChrome (connect.relayMode.*); the shared
+  // save-state words come from dashboard (inboxes.settings.*).
+  const t = useTranslations('dashboardChrome');
+  const td = useTranslations('dashboard');
   const stored = MODES.includes(inbox.relayMode) ? inbox.relayMode : 'auto';
   const [value, setValue] = useState(stored);
   const [saving, setSaving] = useState(false);
@@ -91,9 +96,9 @@ export function ConnectionRouteEditor({ inbox, t, onChanged, onTrack = null }) {
         {status && (
           <span className="inbox-save-status" role={status.kind === 'error' ? 'alert' : 'status'}>{status.text}</span>
         )}
-        {dirty && !status && <span className="inbox-save-status">{t('inboxes.settings.unsaved')}</span>}
+        {dirty && !status && <span className="inbox-save-status">{td('inboxes.settings.unsaved')}</span>}
         <Btn variant="primary" size="sm" disabled={!dirty || saving} onClick={save}>
-          {saving ? t('inboxes.settings.saving') : t(k('save'))}
+          {saving ? td('inboxes.settings.saving') : t(k('save'))}
         </Btn>
       </div>
     </div>

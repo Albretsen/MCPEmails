@@ -251,7 +251,7 @@ function AdvancedBody({ inbox, t, onConnectionChanged, onTrack }) {
     <>
       {connectionTypeAvailable(inbox) && <ConnectionTypeEditor inbox={inbox} t={t} onChanged={onConnectionChanged} onTrack={onTrack} />}
       {folderChoiceAvailable(inbox) && <FolderOverridesEditor inbox={inbox} t={t} onTrack={onTrack} />}
-      {connectionRouteAvailable(inbox) && <ConnectionRouteEditor inbox={inbox} t={t} onChanged={onConnectionChanged} onTrack={onTrack} />}
+      {connectionRouteAvailable(inbox) && <ConnectionRouteEditor inbox={inbox} onChanged={onConnectionChanged} onTrack={onTrack} />}
     </>
   );
 }
