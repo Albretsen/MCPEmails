@@ -634,10 +634,10 @@
       "auto": "Automática",
       "direct": "Somente direta",
       "relay": "Pelo nosso endereço fixo",
-      "autoHint": "O MCPEmails escolhe a rota. A maioria das caixas não precisa de mais nada.",
-      "directHint": "Nunca pelo nosso relay. Se o provedor recusar uma conexão, ela não é tentada de novo a partir de outro endereço.",
+      "autoHint": "O MCPEmails se conecta diretamente e usa nosso endereço fixo se o provedor recusar a conexão direta. Serve para a maioria das caixas.",
+      "directHint": "Nunca pelo nosso endereço fixo. Se o provedor recusar uma conexão, ela não é tentada de novo a partir de outro endereço.",
       "relayHint": "Toda conexão sai de um único endereço fixo que o provedor pode liberar. Se esse endereço estiver fora do ar, a conexão falha em vez de usar outro.",
-      "help": "Como o MCPEmails chega ao seu servidor de e-mail. Mude se o provedor só aceitar endereços liberados.",
+      "help": "Como o MCPEmails chega ao seu servidor de e-mail. Altere se o provedor só aceitar endereços que ele liberou.",
       "save": "Salvar rota",
       "saved": "Rota de conexão salva.",
       "saveError": "Não foi possível salvar a rota de conexão. Tente de novo."

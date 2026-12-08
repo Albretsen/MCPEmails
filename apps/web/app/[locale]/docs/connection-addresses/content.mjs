@@ -62,8 +62,8 @@ const en = {
       id: 'direct',
       h: 'Direct connections',
       items: [
-        'With **Automatic**, the default, most connections go straight from our servers. They run on Amazon Web Services through Supabase and Vercel, whose outgoing addresses are shared and change without notice, so they cannot be allowed one by one.',
-        'If your mail host refuses those addresses, MCPEmails may retry once through the fixed address above. **Through our fixed address** makes that the only route.',
+        'With **Automatic**, the default, most connections go straight from our servers. Those servers run on Amazon Web Services through Supabase and Vercel, whose outgoing addresses are shared and change without notice, so they cannot be allowed one by one.',
+        'If your mail host refuses those addresses, MCPEmails may try once more through the fixed address above. **Through our fixed address** makes that the only route.',
         'Your password and mail stay encrypted end to end on every route. The fixed address only passes the encrypted connection along.',
       ],
     },
@@ -71,7 +71,7 @@ const en = {
       id: 'direct-only',
       h: 'Keep a mailbox off the fixed address',
       items: [
-        'Choose **Direct only** if a mailbox must never go through the fixed address. Every connection then comes straight from our servers, on exactly the port and security you entered.',
+        'Choose **Direct only** if a mailbox must never go through the fixed address. Every connection then comes straight from our servers, using exactly the port and security setting you entered.',
         'If your mail host refuses a connection, MCPEmails stops there. It does not try again from another address or on another port.',
       ],
     },
@@ -79,7 +79,7 @@ const en = {
       id: 'outage',
       h: 'If the fixed address is unreachable',
       items: [
-        'With **Through our fixed address**, MCPEmails never falls back to another address, because your mail host would refuse it. Connections fail until the fixed address is reachable again, then work without any change on your side.',
+        'With **Through our fixed address**, MCPEmails never falls back to another address, because your mail host would refuse it. Connections fail until the fixed address is reachable again. After that they work without any change on your side.',
       ],
     },
   ],
@@ -123,8 +123,8 @@ const nb = {
       id: 'direct',
       h: 'Direkte tilkoblinger',
       items: [
-        'Med **Automatisk**, som er standard, går de fleste tilkoblinger rett fra serverne våre. De kjører på Amazon Web Services gjennom Supabase og Vercel, og de utgående adressene deres er delte og endres uten varsel, så de kan ikke tillates én etter én.',
-        'Hvis e-postleverandøren avviser de adressene, kan MCPEmails prøve én gang til gjennom den faste adressen over. **Gjennom den faste adressen vår** gjør den til eneste rute.',
+        'Med **Automatisk**, som er standard, går de fleste tilkoblinger rett fra serverne våre. Serverne kjører på Amazon Web Services gjennom Supabase og Vercel. De utgående adressene der er delte og endres uten varsel, så de kan ikke tillates én for én.',
+        'Hvis e-postleverandøren avviser disse adressene, kan MCPEmails prøve én gang til gjennom den faste adressen over. **Gjennom den faste adressen vår** gjør den til eneste rute.',
         'Passordet og e-posten din er kryptert hele veien på alle ruter. Den faste adressen sender bare den krypterte tilkoblingen videre.',
       ],
     },
@@ -132,7 +132,7 @@ const nb = {
       id: 'direct-only',
       h: 'Hold en innboks unna den faste adressen',
       items: [
-        'Velg **Bare direkte** hvis en innboks aldri skal gå gjennom den faste adressen. Da kommer alle tilkoblinger rett fra serverne våre, på nøyaktig den porten og sikkerheten du skrev inn.',
+        'Velg **Bare direkte** hvis en innboks aldri skal gå gjennom den faste adressen. Da kommer alle tilkoblinger rett fra serverne våre, med nøyaktig den porten og sikkerhetsinnstillingen du oppga.',
         'Hvis e-postleverandøren avviser en tilkobling, stopper MCPEmails der. Vi prøver ikke igjen fra en annen adresse eller på en annen port.',
       ],
     },
@@ -140,7 +140,7 @@ const nb = {
       id: 'outage',
       h: 'Hvis den faste adressen ikke kan nås',
       items: [
-        'Med **Gjennom den faste adressen vår** faller MCPEmails aldri tilbake til en annen adresse, fordi e-postleverandøren ville avvist den. Tilkoblinger feiler til den faste adressen kan nås igjen, og virker deretter uten at du må gjøre noe.',
+        'Med **Gjennom den faste adressen vår** faller MCPEmails aldri tilbake til en annen adresse, fordi e-postleverandøren ville avvist den. Tilkoblinger mislykkes til den faste adressen kan nås igjen. Deretter virker de uten at du må gjøre noe.',
       ],
     },
   ],
@@ -176,7 +176,7 @@ const es = {
       ordered: true,
       items: [
         'Pide a tu proveedor de correo o a tu equipo de TI que permitan los inicios de sesión IMAP y SMTP desde `{ipv4}` (`{host}`).',
-        'En el panel de MCPEmails, abre **Bandejas de entrada**, elige el buzón y abre la pestaña **Avanzado**. Pon **Ruta de conexión** en **A través de nuestra dirección fija** y guarda. Al conectar un buzón nuevo, la misma opción está en **Configuración avanzada** dentro del formulario de conexión.',
+        'En el panel de MCPEmails, abre **Bandejas de entrada**, elige el buzón y abre la pestaña **Avanzado**. En **Ruta de conexión**, elige **A través de nuestra dirección fija** y guarda. Al conectar un buzón nuevo, la misma opción está en **Configuración avanzada** dentro del formulario de conexión.',
         'Pulsa **Comprobar conexión** en el buzón para confirmar que funciona.',
       ],
     },
@@ -184,7 +184,7 @@ const es = {
       id: 'direct',
       h: 'Conexiones directas',
       items: [
-        'Con **Automática**, la opción por defecto, la mayoría de las conexiones salen directamente de nuestros servidores. Funcionan en Amazon Web Services a través de Supabase y Vercel, cuyas direcciones de salida son compartidas y cambian sin aviso, así que no se pueden permitir una a una.',
+        'Con **Automática**, la opción por defecto, la mayoría de las conexiones salen directamente de nuestros servidores. Esos servidores funcionan en Amazon Web Services a través de Supabase y Vercel, cuyas direcciones de salida son compartidas y cambian sin aviso, así que no se pueden permitir una a una.',
         'Si tu proveedor rechaza esas direcciones, MCPEmails puede reintentar una vez a través de la dirección fija de arriba. **A través de nuestra dirección fija** la convierte en la única ruta.',
         'Tu contraseña y tu correo van cifrados de extremo a extremo en todas las rutas. La dirección fija solo reenvía la conexión cifrada.',
       ],
@@ -193,7 +193,7 @@ const es = {
       id: 'direct-only',
       h: 'Mantén un buzón fuera de la dirección fija',
       items: [
-        'Elige **Solo directa** si un buzón nunca debe pasar por la dirección fija. Así todas las conexiones salen directamente de nuestros servidores, con el puerto y la seguridad exactos que indicaste.',
+        'Elige **Solo directa** si un buzón nunca debe pasar por la dirección fija. Así todas las conexiones salen directamente de nuestros servidores, exactamente con el puerto y el tipo de seguridad que indicaste.',
         'Si tu proveedor rechaza una conexión, MCPEmails se detiene ahí. No vuelve a intentarlo desde otra dirección ni en otro puerto.',
       ],
     },
@@ -201,7 +201,7 @@ const es = {
       id: 'outage',
       h: 'Si la dirección fija no está disponible',
       items: [
-        'Con **A través de nuestra dirección fija**, MCPEmails nunca recurre a otra dirección, porque tu proveedor la rechazaría. Las conexiones fallan hasta que la dirección fija vuelve a estar disponible y después funcionan sin que tengas que cambiar nada.',
+        'Con **A través de nuestra dirección fija**, MCPEmails nunca recurre a otra dirección, porque tu proveedor la rechazaría. Las conexiones fallan hasta que la dirección fija vuelve a estar disponible. Después funcionan sin que tengas que cambiar nada.',
       ],
     },
   ],
@@ -217,7 +217,7 @@ const fr = {
   eyebrow: 'Documentation',
   title: 'Adresses depuis lesquelles MCPEmails se connecte',
   lead:
-    "Certains hébergeurs de messagerie n'acceptent que les connexions venant d'adresses connues, ou refusent les réseaux cloud. Voici l'adresse fixe à autoriser, et le réglage qui fait passer toutes les connexions d'une boîte par elle.",
+    "Certains hébergeurs de messagerie n'acceptent que les connexions venant d'adresses connues, ou refusent les réseaux cloud. Voici l'adresse fixe à autoriser, et le réglage qui y fait passer toutes les connexions d'une boîte.",
   table: {
     h: "L'adresse fixe à autoriser",
     rows: {
@@ -245,7 +245,7 @@ const fr = {
       id: 'direct',
       h: 'Connexions directes',
       items: [
-        "Avec **Automatique**, le réglage par défaut, la plupart des connexions partent directement de nos serveurs. Ils tournent sur Amazon Web Services via Supabase et Vercel, dont les adresses sortantes sont partagées et changent sans préavis : on ne peut pas les autoriser une par une.",
+        "Avec **Automatique**, le réglage par défaut, la plupart des connexions partent directement de nos serveurs. Ces serveurs tournent sur Amazon Web Services via Supabase et Vercel, dont les adresses sortantes sont partagées et changent sans préavis. On ne peut donc pas les autoriser une par une.",
         "Si votre hébergeur refuse ces adresses, MCPEmails peut réessayer une fois via l'adresse fixe ci-dessus. **Via notre adresse fixe** en fait la seule route.",
         "Votre mot de passe et vos e-mails restent chiffrés de bout en bout sur toutes les routes. L'adresse fixe ne fait que relayer la connexion chiffrée.",
       ],
@@ -254,7 +254,7 @@ const fr = {
       id: 'direct-only',
       h: "Garder une boîte hors de l'adresse fixe",
       items: [
-        "Choisissez **Directe uniquement** si une boîte ne doit jamais passer par l'adresse fixe. Toutes les connexions partent alors directement de nos serveurs, sur exactement le port et la sécurité que vous avez saisis.",
+        "Choisissez **Directe uniquement** si une boîte ne doit jamais passer par l'adresse fixe. Toutes les connexions partent alors directement de nos serveurs, avec exactement le port et le type de sécurité que vous avez indiqués.",
         "Si votre hébergeur refuse une connexion, MCPEmails s'arrête là. Il ne réessaie ni depuis une autre adresse ni sur un autre port.",
       ],
     },
@@ -262,7 +262,7 @@ const fr = {
       id: 'outage',
       h: "Si l'adresse fixe est injoignable",
       items: [
-        "Avec **Via notre adresse fixe**, MCPEmails ne se replie jamais sur une autre adresse, car votre hébergeur la refuserait. Les connexions échouent jusqu'à ce que l'adresse fixe soit de nouveau joignable, puis fonctionnent sans rien changer de votre côté.",
+        "Avec **Via notre adresse fixe**, MCPEmails ne se replie jamais sur une autre adresse, car votre hébergeur la refuserait. Les connexions échouent jusqu'à ce que l'adresse fixe soit de nouveau joignable. Elles reprennent ensuite sans que vous ayez rien à changer.",
       ],
     },
   ],

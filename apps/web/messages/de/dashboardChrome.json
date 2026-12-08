@@ -634,10 +634,10 @@
       "auto": "Automatisch",
       "direct": "Nur direkt",
       "relay": "Über unsere feste Adresse",
-      "autoHint": "MCPEmails wählt den Weg. Die meisten Postfächer brauchen nichts weiter.",
-      "directHint": "Nie über unser Relay. Lehnt Ihr Mail-Anbieter eine Verbindung ab, wird sie nicht von einer anderen Adresse wiederholt.",
+      "autoHint": "MCPEmails verbindet sich direkt und nutzt unsere feste Adresse, wenn Ihr Mail-Anbieter die direkte Verbindung ablehnt. Passt für die meisten Postfächer.",
+      "directHint": "Nie über unsere feste Adresse. Lehnt Ihr Mail-Anbieter eine Verbindung ab, wird sie nicht von einer anderen Adresse wiederholt.",
       "relayHint": "Jede Verbindung kommt von einer festen Adresse, die Ihr Mail-Anbieter zulassen kann. Ist diese Adresse nicht erreichbar, schlägt die Verbindung fehl, statt eine andere zu nutzen.",
-      "help": "Wie MCPEmails Ihren Mailserver erreicht. Ändern Sie das, wenn Ihr Anbieter nur zugelassene Adressen akzeptiert.",
+      "help": "Wie MCPEmails Ihren Mailserver erreicht. Ändern Sie die Einstellung, wenn Ihr Anbieter nur zugelassene Adressen akzeptiert.",
       "save": "Weg speichern",
       "saved": "Verbindungsweg gespeichert.",
       "saveError": "Der Verbindungsweg konnte nicht gespeichert werden. Bitte erneut versuchen."

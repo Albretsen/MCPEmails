@@ -47,7 +47,7 @@ export const ENTRIES = [
     kind: 'added',
     title: 'Choose how MCPEmails connects to your mail server',
     body:
-      "If your mail host only accepts addresses it knows, you can now find the fixed address to allow on our connection addresses page and send every connection for a mailbox through it. You can also keep a mailbox on direct connections only, and a refused connection now says when your mail host turned down our address.",
+      "Each mailbox connected with a password now has a Connection route setting: send every connection through one fixed address your mail host can allow, or keep the mailbox on direct connections only. The new connection addresses page lists that address, and an error now says when your mail host refused the address we connected from.",
   },
   {
     date: '2026-12-08',

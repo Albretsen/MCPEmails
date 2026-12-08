@@ -634,10 +634,10 @@
       "auto": "Automatico",
       "direct": "Solo diretto",
       "relay": "Tramite il nostro indirizzo fisso",
-      "autoHint": "MCPEmails sceglie il percorso. Alla maggior parte delle caselle non serve altro.",
-      "directHint": "Mai tramite il nostro relay. Se il provider rifiuta una connessione, non viene ritentata da un altro indirizzo.",
+      "autoHint": "MCPEmails si collega direttamente e usa il nostro indirizzo fisso se il provider rifiuta la connessione diretta. Va bene per la maggior parte delle caselle.",
+      "directHint": "Mai tramite il nostro indirizzo fisso. Se il provider rifiuta una connessione, non viene ritentata da un altro indirizzo.",
       "relayHint": "Ogni connessione parte da un unico indirizzo fisso che il provider può autorizzare. Se quell'indirizzo non è raggiungibile, la connessione non riesce invece di usarne un altro.",
-      "help": "Come MCPEmails raggiunge il tuo server di posta. Cambialo se il provider accetta solo indirizzi autorizzati.",
+      "help": "Come MCPEmails raggiunge il tuo server di posta. Cambia l'impostazione se il provider accetta solo indirizzi che ha autorizzato.",
       "save": "Salva percorso",
       "saved": "Percorso di connessione salvato.",
       "saveError": "Impossibile salvare il percorso di connessione. Riprova."
