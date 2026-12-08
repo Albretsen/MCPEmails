@@ -22,8 +22,10 @@ export function connectionRouteAvailable(inbox) {
 }
 
 export function ConnectionRouteEditor({ inbox, onChanged, onTrack = null }) {
-  // Its strings live in dashboardChrome (connect.relayMode.*), not dashboard.
+  // Its own strings live in dashboardChrome (connect.relayMode.*); the shared
+  // save-state words come from dashboard (inboxes.settings.*).
   const t = useTranslations('dashboardChrome');
+  const td = useTranslations('dashboard');
   const stored = MODES.includes(inbox.relayMode) ? inbox.relayMode : 'auto';
   const [value, setValue] = useState(stored);
   const [saving, setSaving] = useState(false);
@@ -94,9 +96,9 @@ export function ConnectionRouteEditor({ inbox, onChanged, onTrack = null }) {
         {status && (
           <span className="inbox-save-status" role={status.kind === 'error' ? 'alert' : 'status'}>{status.text}</span>
         )}
-        {dirty && !status && <span className="inbox-save-status">{t('inboxes.settings.unsaved')}</span>}
+        {dirty && !status && <span className="inbox-save-status">{td('inboxes.settings.unsaved')}</span>}
         <Btn variant="primary" size="sm" disabled={!dirty || saving} onClick={save}>
-          {saving ? t('inboxes.settings.saving') : t(k('save'))}
+          {saving ? td('inboxes.settings.saving') : t(k('save'))}
         </Btn>
       </div>
     </div>
