@@ -18,6 +18,10 @@ import {
  *                                the only time it is ever shown
  *   PATCH {client_id, action: 'rotate_secret'}
  *                                revoke every live secret, return a new one
+ *   PATCH {client_id, action: 'set_redirect_uris', redirect_uris}
+ *                                replace the redirect URIs (Copilot Studio
+ *                                shows its per-connector callback only after
+ *                                the connector exists, so it is added later)
  *   PATCH {client_id, action: 'deactivate'}
  *                                stop the client (authorize and token refuse it)
  *
@@ -103,8 +107,8 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
   const body = await request.json().catch(() => null);
   const clientId = text(body?.client_id, 100);
   const action = body?.action;
-  if (!clientId || (action !== 'rotate_secret' && action !== 'deactivate')) {
-    return NextResponse.json({ error: "client_id and action ('rotate_secret' or 'deactivate') are required." }, { status: 400 });
+  if (!clientId || (action !== 'rotate_secret' && action !== 'deactivate' && action !== 'set_redirect_uris')) {
+    return NextResponse.json({ error: "client_id and action ('rotate_secret', 'set_redirect_uris' or 'deactivate') are required." }, { status: 400 });
   }
 
   const service = createServiceRoleClient();
@@ -127,6 +131,18 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
   if (client.deactivated_at) {
     return NextResponse.json({ error: 'The client is deactivated.' }, { status: 409 });
   }
+
+  if (action === 'set_redirect_uris') {
+    const redirects = validateConfidentialRedirectUris(body?.redirect_uris);
+    if (!redirects.ok) return NextResponse.json({ error: redirects.error }, { status: 400 });
+    const { error } = await service
+      .from('oauth_clients')
+      .update({ redirect_uris: redirects.uris, updated_at: now })
+      .eq('client_id', clientId);
+    if (error) return NextResponse.json({ error: 'Could not update the redirect URIs.' }, { status: 500 });
+    return NextResponse.json({ client_id: clientId, redirect_uris: redirects.uris });
+  }
+
   const { secret, hash, prefix } = generateClientSecret();
   const { error: insertErr } = await service.from('oauth_client_secrets').insert({
     client_id: clientId, secret_hash: hash, secret_prefix: prefix, created_by: admin.id,

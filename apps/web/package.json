@@ -115,7 +115,7 @@
     "test:inbox-settings-panel-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/inbox-settings-panel-ui.test.mjs",
     "test:oauth-resource": "node --test --experimental-strip-types src/lib/oauth/resource.test.ts",
     "test:oauth-cimd": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/oauth/cimd.test.ts",
-    "test:oauth-membership": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs src/lib/oauth/grant-role.test.ts src/lib/oauth/basic-client-id.test.ts src/lib/workspace/membership.test.ts app/api/oauth/token/route.test.ts app/api/oauth/token/route.confidential.test.ts app/api/oauth/authorize/route.test.ts src/lib/oauth/client-secret.test.ts",
+    "test:oauth-membership": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs src/lib/oauth/grant-role.test.ts src/lib/oauth/basic-client-id.test.ts src/lib/workspace/membership.test.ts app/api/oauth/token/route.test.ts app/api/oauth/token/route.confidential.test.ts app/api/oauth/authorize/route.test.ts src/lib/oauth/client-secret.test.ts app/api/admin/oauth-clients/route.test.ts",
     "test:oauth-revoke": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/oauth/revocation.test.ts",
     "test:oauth-identity": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/oauth/client-identity.test.ts src/lib/oauth/connector-source.test.ts",
     "test:oauth-identity-verify": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/oauth/client-identity.verify.test.ts",

@@ -80,6 +80,12 @@ export function OAuthClientsAdmin({ initialClients, allScopes }: { initialClient
     if (json) setIssued({ client_id: clientId, client_secret: String(json.client_secret) });
   }
 
+  async function editRedirects(c: ConfidentialClientRow) {
+    const next = window.prompt('Redirect URIs, separated by spaces (https only):', c.redirect_uris.join(' '));
+    if (next === null) return;
+    await call('PATCH', { client_id: c.client_id, action: 'set_redirect_uris', redirect_uris: next });
+  }
+
   async function deactivate(clientId: string) {
     if (!window.confirm('Deactivate this client? Its users can no longer connect or refresh.')) return;
     await call('PATCH', { client_id: clientId, action: 'deactivate' });
@@ -165,6 +171,7 @@ export function OAuthClientsAdmin({ initialClients, allScopes }: { initialClient
                     <td>
                       {c.deactivated_at ? null : (
                         <>
+                          <button type="button" disabled={busy} onClick={() => editRedirects(c)}>Edit URIs</button>{' '}
                           <button type="button" disabled={busy} onClick={() => rotate(c.client_id)}>New secret</button>{' '}
                           <button type="button" disabled={busy} onClick={() => deactivate(c.client_id)}>Deactivate</button>
                         </>
