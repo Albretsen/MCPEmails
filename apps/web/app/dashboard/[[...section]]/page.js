@@ -47,6 +47,7 @@ import { onboardingEntryPath } from '@/lib/onboarding/entry';
 import { verifyChatConnectLink, withChatLinkParams } from '@/lib/onboarding/chat-connect-link';
 import { loadHasPassword, loadInboxesConnectedElsewhere, loadOtherAccountNotice } from '@/lib/accounts/other-accounts';
 import { dismissedNoticeList } from '@/lib/notices/dismissed-notices';
+import { reviewAskDue } from '@/lib/notices/review-card.mjs';
 import { loadWelcomeFacts } from '@/lib/onboarding/welcome-facts';
 import '../../../styles/dashboard.css';
 import '../../../styles/theme.css';
@@ -465,6 +466,26 @@ async function fetchOverviewStats(supabase, workspaceId) {
 
 /** The tools whose success means a message left the mailbox. */
 const SEND_TOOLS = ['email_send', 'email_reply', 'email_forward', 'draft_send'];
+
+async function fetchReviewAskDue(db, userId, workspaceId, dismissed) {
+  try {
+    const owned = await db.from('workspaces').select('id').eq('owner_id', userId);
+    const ids = (owned.data ?? []).map((w) => w.id);
+    if (owned.error || ids.length === 0) return false;
+    const rows = await db
+      .from('product_funnel_events')
+      .select('workspace_id, stage, occurred_at')
+      .in('workspace_id', ids)
+      .in('stage', ['checkout_completed', 'pass_checkout_completed'])
+      .order('occurred_at', { ascending: true })
+      .limit(100);
+    if (rows.error) return false;
+    return reviewAskDue({ isOwner: true, paidRows: rows.data ?? [], workspaceId, dismissed });
+  } catch (err) {
+    console.error('[fetchReviewAskDue]', err instanceof Error ? err.message : String(err));
+    return false;
+  }
+}
 
 /**
  * What the Overview's referral tile is gated on, beyond what the page already
@@ -1149,6 +1170,14 @@ export default async function DashboardPage({ params, searchParams }) {
     heardAboutPending = !heardError && heardRow != null && heardRow.heard_about_at == null;
   }
 
+  // The Trustpilot ask on the Overview (src/lib/notices/review-card.mjs):
+  // owner, first payment 14+ days ago, not answered yet. A failed read is
+  // false: no card.
+  let reviewAskPending = false;
+  if (workspace && workspace.owner_id === user.id) {
+    reviewAskPending = await fetchReviewAskDue(createServiceRoleClient(), user.id, workspace.id, dismissedNoticeList(user.user_metadata));
+  }
+
   // The single Streamable HTTP MCP endpoint clients connect to.
   const mcpUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://mcpemails.com'}/api/mcp`;
 
@@ -1333,6 +1362,8 @@ export default async function DashboardPage({ params, searchParams }) {
         referralEnabled,
         // The one-time "How did you hear about MCPEmails?" card on the Overview.
         heardAboutPending,
+        // The one-time Trustpilot ask; shown only when nothing else is (ReviewCard.jsx).
+        reviewAskPending,
         // The Pro feature gate for this workspace: { visible, allowed }.
         proFeatures: { visible: proFeatureAccess.visible, allowed: proFeatureAccess.allowed },
         // Whether the connect modal offers "Prefer to sign in with Google?"
