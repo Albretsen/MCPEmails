@@ -25,6 +25,7 @@ IMPORTANT: a push to `main` is a production deploy of the web app. Vercel promot
 - `gh auth switch --user Albretsen` is always available. When a `gh` command (merging, auto-merge, workflow dispatch) is refused for permissions, switch to that account and retry rather than stopping.
 - Decide whether something shipped by grepping the content of `origin/main`, never by commit ancestry.
 - "Done" means merged, deployed to every surface the change touches (web, edge functions, migrations), and checked in production. Say which surfaces you deployed.
+- Every production ship names the stats to watch and adds a dated `OWED:` read-out line.
 - Never run `vercel --prod` from a worktree: the CLI walks up to the main checkout's `.vercel` link and uploads that tree, including other sessions' uncommitted files. Pushing to `main` is the web deploy.
 - Edge functions: apply migrations first, then deploy the function. Use the `deploy-edge-function.yml` workflow from `main` with `-f target=production` (its default target is staging), or `npx supabase functions deploy <fn> --project-ref swvaxorwumispmjaaszb --no-verify-jwt --use-api`. If that returns 413 "exceeds the maximum deployment size (5 MB)" (client-api does since 2026-10-24), drop `--use-api` so the CLI bundles with Docker; the workflow does this on its own. `node scripts/edge-function-size.mjs <fn>` shows how close a function is. Never use the Supabase MCP deploy tool, and never omit `--no-verify-jwt`.
 - `functions deploy` uploads the working tree, not a commit. Deploy from a clean worktree at the pushed SHA, after checking `git rev-list --left-right --count HEAD...origin/main` is `0 0`.
@@ -45,7 +46,7 @@ A full copy of the stack for end-to-end checks: `staging.mcpemails.com` (web) an
 
 ## Sessions and hand-off
 
-IMPORTANT: use the built-in Claude browser before asking Asgeir. That is the Browser pane in the Claude app, driven with the `mcp__Claude_Browser__*` tools, and it keeps Asgeir's sign-ins (mcpemails.com, the dashboards, Claude, ChatGPT). Do not use Claude in Chrome (`mcp__claude-in-chrome__*`) unless he asks for it by name. If an answer can be read in the browser (a count, a setting, a console value, what a page shows), get it yourself, read-only, and never ask him for it. Ask Asgeir only for real decisions, and for actions the safety rules reserve for him (passwords, payments, signing in).
+IMPORTANT: use the built-in Claude browser (`mcp__Claude_Browser__*`) before asking Asgeir. When it hits a sign-in wall or can't get something done, try Claude in Chrome (`mcp__claude-in-chrome__*`), where most of his sign-ins live (Stripe, Folio, Fiken). If an answer can be read in a browser (a count, a setting, a console value, what a page shows), get it yourself, read-only, and never ask him for it. Ask Asgeir only for real decisions, and for actions the safety rules reserve for him (passwords, payments, signing in).
 
 IMPORTANT: NEVER ask Asgeir for information that a Google search can find (a company, a product, a person's public work, docs, a competitor's listing). Search the web and open the pages in the built-in browser yourself.
 
@@ -56,6 +57,7 @@ Asgeir runs many sessions at once.
 - A session that starts more than 2 child sessions creates a sidebar group named after itself and moves its children into it.
 - WIP cap: at most 3 PR-producing sessions in flight, plus up to 2 read-only ones. Before starting another, count the open ones; if at the cap, propose instead of starting.
 - A large research fan-out ends in a ranked list for Asgeir to pick from. It does not auto-start the follow-up sessions.
+- Customer support (a pasted ticket, a `Ref: MCPE-` block, a customer email): use the `/ticket` skill.
 
 ## Commands
 
