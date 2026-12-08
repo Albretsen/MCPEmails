@@ -5,10 +5,12 @@
  * else: no usage, ticket, plan or cancellation filter. Trustpilot forbids
  * picking whom to invite by how happy they are likely to be, so do not add one.
  *
- * NEVER A SECOND CARD. The card is the lowest priority thing on the dashboard:
- * if any other card, banner, notice, guide or pop-up is on screen (or was when
- * the page loaded), it is not shown. A NEW notice added to the dashboard must
- * be added to the blockers passed in from App.jsx and Pages.jsx.
+ * NEVER A SECOND CARD. Any banner, notice, guide or pop-up about the account,
+ * billing or setup wins: while one is on screen (or was when the page loaded)
+ * there is no ask. The two optional cards, "How did you hear" and the referral
+ * tile, lose to it instead: they are not shown while the ask has the slot. A
+ * NEW notice added to the dashboard must be added to the blockers in App.jsx
+ * and Pages.jsx, or hidden while the ask has the slot.
  *
  * ONCE. "Write a review" and "Don't show again" are both saved to the person's
  * account (src/lib/notices/dismissed-notices.ts) and the card never returns.
@@ -49,7 +51,7 @@ export function reviewAskDue({ isOwner, paidRows = [], workspaceId = null, dismi
   return !(Number.isFinite(here) && now - here < REVIEW_MIN_PAID_DAYS * DAY_MS);
 }
 
-/** Due, and nothing else is asking for attention. */
+/** Due, and nothing that outranks it is asking for attention. */
 export function showReviewCard({ due, blockers = [] }) {
   return due === true && !blockers.some(Boolean);
 }
