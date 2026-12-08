@@ -2,8 +2,8 @@ import { getProvider } from './providers.mjs';
 import { isViewable } from './release.mjs';
 
 /**
- * Per-assistant guide pages under a provider page: /connect/<provider>/claude
- * and /connect/<provider>/chatgpt.
+ * Per-assistant guide pages under a provider page: /connect/<provider>/claude,
+ * /connect/<provider>/chatgpt and (English only) /connect/<provider>/gemini.
  *
  * WHY. On 2026-11-24 Google AI Mode answered "connect Yahoo Mail to Claude or
  * ChatGPT" by quoting competitors' one-page-per-assistant guides, while
@@ -30,10 +30,25 @@ import { isViewable } from './release.mjs';
  */
 
 export const CLIENT_GUIDE_PROVIDERS = Object.freeze(['yahoo', 'icloud', 'imap']);
-export const CLIENT_GUIDE_CLIENTS = Object.freeze(['claude', 'chatgpt']);
+export const CLIENT_GUIDE_CLIENTS = Object.freeze(['claude', 'chatgpt', 'gemini']);
 export const CLIENT_GUIDE_LOCALES = Object.freeze(['en', 'de']);
+/**
+ * Locales per assistant. Gemini is English only: Google offers custom apps in
+ * the Gemini app only in English, in the US, on personal accounts
+ * (support.google.com/gemini/answer/17209137, read 2026-12-07), so a German
+ * Gemini guide would describe a setting German readers do not have. Its steps
+ * are the ones in src/lib/clients/content/en/gemini.json, verified by Google's
+ * DCR registrations in production (59 clients, refreshing daily, 2026-12-07).
+ */
+const CLIENT_LOCALES = Object.freeze({
+  claude: CLIENT_GUIDE_LOCALES,
+  chatgpt: CLIENT_GUIDE_LOCALES,
+  gemini: Object.freeze(['en']),
+});
+/** The guide each page links as its sibling assistant. */
+const SIBLING = Object.freeze({ claude: 'chatgpt', chatgpt: 'claude', gemini: 'claude' });
 /** Date of the last substantive copy change, for the sitemap. */
-export const CLIENT_GUIDES_UPDATED = '2026-11-24';
+export const CLIENT_GUIDES_UPDATED = '2026-12-07';
 
 export function clientGuidePath(providerSlug, client) {
   return `/connect/${providerSlug}/${client}`;
@@ -44,6 +59,7 @@ export function hasClientGuide(providerSlug, client, locale, now = new Date()) {
   if (!CLIENT_GUIDE_PROVIDERS.includes(providerSlug)) return false;
   if (!CLIENT_GUIDE_CLIENTS.includes(client)) return false;
   if (!CLIENT_GUIDE_LOCALES.includes(locale)) return false;
+  if (!CLIENT_LOCALES[client].includes(locale)) return false;
   const provider = getProvider(providerSlug);
   if (!provider || !isViewable(provider, now)) return false;
   return provider.locales.includes(locale);
@@ -85,7 +101,7 @@ export async function getClientGuide(locale, providerSlug, client) {
   const shared = copy.clients?.[client];
   if (!page || !prov || !shared) return null;
   const fill = (s) => String(s).replaceAll('{provider}', prov.name).replaceAll('{short}', prov.short ?? prov.name);
-  const sibling = client === 'claude' ? 'chatgpt' : 'claude';
+  const sibling = SIBLING[client];
   return {
     meta: page.meta,
     h1: page.h1,

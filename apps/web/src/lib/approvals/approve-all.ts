@@ -81,6 +81,12 @@ export async function approveAllFromRule(args: {
   ruleId: string;
   address: string;
   items: ApproveAllItem[];
+  /**
+   * Whether this person may see and decide one waiting row in full
+   * (src/lib/approvals/access.ts). One row they may not makes the whole request
+   * refused: the confirmation could not have shown it.
+   */
+  mayDecide?: (row: Record<string, unknown>) => boolean;
   nowMs?: number;
 }): Promise<ApproveAllResult> {
   const { db, workspaceId, userId, ruleId, items, nowMs = Date.now() } = args;
@@ -99,7 +105,7 @@ export async function approveAllFromRule(args: {
 
   const { data: rows, error } = await db
     .from('send_approvals')
-    .select('id, inbox_id, operation, summary, status, expires_at, revision, no_approval_wait_reason')
+    .select('id, inbox_id, operation, summary, status, expires_at, revision, no_approval_wait_reason, hold_reason, inboxes(owner_user_id, visibility)')
     .eq('workspace_id', workspaceId)
     .eq('triage_rule_id', ruleId)
     .eq('status', 'pending');
@@ -109,6 +115,9 @@ export async function approveAllFromRule(args: {
   // that arrived for another address after the page loaded changes the answer.
   const live = (rows ?? []).filter((row: any) => !isExpired(row));
   const liveById = new Map<string, any>(live.map((row: any) => [row.id, row]));
+  if (args.mayDecide && live.some((row: any) => !args.mayDecide!(row))) {
+    return refuse('not_found', 404, 'Not found.');
+  }
   if (live.some((row: any) => row.operation !== 'email_forward')) {
     return refuse('mixed_addresses', 409, 'These cannot be approved together. Review them one at a time.');
   }

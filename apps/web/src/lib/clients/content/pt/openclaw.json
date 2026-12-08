@@ -33,6 +33,46 @@
     "title": "Como o OpenClaw se conecta: OAuth, sem chave de API",
     "body": "O cliente MCP nativo do OpenClaw executa o fluxo OAuth padrão do MCP para um servidor HTTP salvo com <code>auth: \"oauth\"</code>. Ele se registra com <b>registro dinâmico de cliente RFC 7591</b>, então não há client ID para criar, e autoriza com <b>authorization code mais PKCE</b> usando S256. O token carrega só os escopos que você aprova na nossa tela de consentimento, dura uma hora e se renova sozinho. O OpenClaw o guarda no Gateway, e ele aparece no painel, em Chaves de API, como <code>OAuth: OpenClaw MCP</code>, e é ali que você revoga a conexão."
   },
+  "comparison": {
+    "colLabel": "Comparação",
+    "title": "OAuth ou uma senha IMAP local?",
+    "sub": "A maioria das skills de e-mail para agentes sempre ligados entra direto no IMAP e no SMTP, com a senha da sua caixa de correio ou uma senha de app guardada na máquina onde o agente roda. Funciona, mas deixa uma chave de toda a sua caixa numa máquina onde toda skill instalada roda com o mesmo acesso.",
+    "colA": "Skill IMAP com senha guardada",
+    "colB": "MCPEmails com OAuth",
+    "rows": [
+      {
+        "label": "Guardado na máquina do agente",
+        "a": "A senha da sua caixa ou uma senha de app, em geral num arquivo de configuração ou env",
+        "b": "Um token com escopos limitados que expira em uma hora e se renova sozinho"
+      },
+      {
+        "label": "O que permite",
+        "a": "Tudo o que a senha permite",
+        "b": "Só os escopos que você aprovou. Sem send:email, não consegue enviar"
+      },
+      {
+        "label": "Envio",
+        "a": "Direto para o SMTP assim que o modelo decide enviar",
+        "b": "Pode ficar retido até você aprovar no painel, por caixa de entrada"
+      },
+      {
+        "label": "Como cortar o acesso",
+        "a": "Trocar ou revogar a senha da caixa",
+        "b": "Revogar o token no painel, em Chaves de API; a senha da caixa continua a mesma"
+      },
+      {
+        "label": "Caixas de correio",
+        "a": "A conta configurada na skill",
+        "b": "Todas as caixas conectadas (Gmail, Microsoft 365 e IMAP) por um único servidor"
+      },
+      {
+        "label": "Registro de envios",
+        "a": "O que a skill registrar na máquina",
+        "b": "Envios e aprovações registrados no seu painel"
+      }
+    ],
+    "note": "A troca: o MCPEmails é um serviço hospedado, então seu e-mail passa pelos nossos servidores para responder a cada solicitação. Ele não fica armazenado lá, e o código é público caso você prefira hospedar por conta própria."
+  },
   "setup": [
     {
       "h": "Crie uma conta grátis e conecte uma caixa de correio",

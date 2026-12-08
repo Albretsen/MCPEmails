@@ -1,0 +1,137 @@
+{
+  "_rules": "Every claim here must be backed by code or an existing page: approval hold (dashboard, every plan), read-only keys (/docs/read-only-access), key limited to chosen mailboxes, live fetch with the stored exceptions listed on /security section 2, database in Stockholm with edge functions in US East (/privacy), self-host (/self-hosting). No compliance, certification, privilege or ethics-rule claims. Prompts use example.com style names only.",
+  "meta": {
+    "title": "IA et e-mail pour cabinets d'avocats : Claude et ChatGPT",
+    "description": "Claude ou ChatGPT lisent, cherchent et rédigent dans les boîtes du cabinet. Les envois peuvent attendre l'approbation d'un avocat. IMAP, Gmail ou Microsoft 365."
+  },
+  "hero": {
+    "eyebrow": "Pour les avocats et les cabinets",
+    "titleLine1": "Votre assistant IA dans la messagerie du cabinet,",
+    "titleLine2": "et un avocat qui appuie sur Envoyer",
+    "lead": "Beaucoup d'avocats utilisent déjà un assistant IA, mais il ne voit pas les e-mails où se trouve réellement le dossier. MCPEmails connecte les boîtes que vous avez déjà à Claude, ChatGPT ou tout client MCP, pour que l'assistant retrouve le fil, résume la correspondance et rédige la réponse. Vous décidez à quelles boîtes il accède et s'il peut envoyer, et chaque message peut attendre votre approbation avant de partir.",
+    "ctaPrimary": "Connecter une boîte gratuitement",
+    "ctaSecondary": "Voir ce qu'il fait"
+  },
+  "pains": {
+    "eyebrow": "Le quotidien",
+    "title": "La correspondance, c'est le dossier, et elle est enfouie",
+    "sub": "Un dossier vit dans les e-mails : les instructions du client, les projets d'actes, le confrère adverse, le greffe, la réponse tardive du client. Retrouver le message qui compte prend du temps, et c'est en collant des fils dans une fenêtre de chat que des informations fuitent.",
+    "items": [
+      {
+        "tag": "Retrouver",
+        "h": "Demandez le fil, pas le mot-clé",
+        "p": "Demandez à votre assistant de <b>retrouver tout ce que le confrère adverse a envoyé sur le litige du bail depuis mars</b>. Il cherche en direct dans la boîte connectée et lit les résultats : vous obtenez les messages eux-mêmes, pas une liste de résultats à ouvrir un par un."
+      },
+      {
+        "tag": "Résumer",
+        "h": "Faites le point sur un dossier en une question",
+        "p": "Avant un appel, demandez <b>une chronologie de la correspondance avec le client sur un dossier</b>. L'assistant lit les messages réels et les pièces jointes qu'il peut ouvrir, et cite les dates et les expéditeurs sur lesquels il s'appuie pour que vous puissiez les vérifier."
+      },
+      {
+        "tag": "Rédiger",
+        "h": "Les brouillons arrivent dans votre propre dossier Brouillons",
+        "p": "Une réponse rédigée par l'assistant est enregistrée comme <b>brouillon dans votre boîte</b>. Vous la modifiez et l'envoyez depuis votre logiciel de messagerie habituel, ou vous la libérez depuis MCPEmails une fois approuvée. Rien ne part parce qu'un modèle l'a décidé."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Une journée de travail",
+    "title": "Ce que tapent les avocats et leurs assistants",
+    "sub": "Vous parlez au client IA que vous utilisez déjà. Il travaille dans la vraie boîte.",
+    "prompts": [
+      "Retrouve tous les e-mails du confrère adverse dans le dossier du bail Northwind depuis le 1er mars et donne-moi une chronologie datée.",
+      "Quels e-mails de clients de cette semaine sont encore sans réponse de notre part ? Classe-les par dossier.",
+      "Rédige une réponse au client confirmant la date d'audience et les pièces qu'il nous manque encore. Enregistre-la comme brouillon, ne l'envoie pas.",
+      "Cherche dans la boîte la convention d'honoraires signée de contoso.example et dis-moi dans quel message elle est arrivée.",
+      "Déplace tout ce qui concerne le dossier Fabrikam, désormais clos, dans son dossier.",
+      "Résume les dix derniers messages échangés avec le greffe et signale tout ce qui comporte un délai."
+    ]
+  },
+  "safety": {
+    "eyebrow": "Contrôle",
+    "title": "Des limites appliquées par notre serveur, pas suggérées au modèle",
+    "sub": "Laisser un logiciel entrer dans la boîte d'un avocat n'a de sens que si les limites tiennent même quand le modèle se trompe.",
+    "items": [
+      {
+        "icon": "shield",
+        "h": "Approbation avant chaque envoi",
+        "p": "Activez-la boîte par boîte : chaque envoi, réponse, transfert, envoi de brouillon et envoi programmé demandé par un client IA attend dans votre tableau de bord qu'une personne l'approuve ou le refuse. Incluse dans toutes les offres, Free compris."
+      },
+      {
+        "icon": "lock",
+        "h": "Un accès en lecture seule quand c'est tout ce que vous voulez",
+        "p": "Donnez à l'assistant une clé ou une connexion sans l'autorisation d'envoi : il peut chercher, lire et rédiger, mais il ne peut rien envoyer. Une clé peut aussi être limitée aux boîtes que vous choisissez, de sorte qu'une clé prévue pour une boîte n'en atteint pas une autre."
+      },
+      {
+        "icon": "ghost",
+        "h": "Le courrier est lu en direct, pas copié dans une base de données",
+        "p": "Les messages sont récupérés auprès de votre fournisseur pour la requête qui les demande, puis remis à votre client IA. Nous conservons l'identifiant chiffré, ainsi que du contenu pour les quelques fonctionnalités qui en ont besoin pour fonctionner : envois programmés et envois retenus, relances et journal d'exécution des automatisations. La page sécurité les énumère une par une, avec leur durée de conservation."
+      },
+      {
+        "icon": "check",
+        "h": "Une trace de ce que l'assistant a fait",
+        "p": "Les envois, les approbations et les autres actions sont journalisés dans votre tableau de bord : vous voyez quel client et quelle clé ont fait quoi, et quand."
+      }
+    ],
+    "link": "Lire comment fonctionne la sécurité"
+  },
+  "data": {
+    "eyebrow": "Où va le courrier",
+    "title": "Les faits, tels quels, pour votre DSI ou votre analyse de risques",
+    "items": [
+      "Les données de compte et de configuration sont stockées dans l'UE, à Stockholm, en Suède, pour tous les clients.",
+      "Les fonctions qui se connectent à votre boîte s'exécutent aux États-Unis (US East). Le courrier y transite pour répondre à une requête et n'y est pas stocké.",
+      "Les mots de passe des boîtes et les jetons OAuth sont chiffrés en AES-256-GCM avant d'être écrits dans la base de données.",
+      "Le client IA que vous choisissez (Claude, ChatGPT ou un autre) reçoit les messages que votre assistant demande à lire, selon les conditions de cet éditeur. Vérifiez ces conditions, ainsi que vos propres règles professionnelles, avant de connecter le courrier de vos clients.",
+      "MCPEmails ne dispose pas d'un rapport SOC 2 ni d'aucune certification propre au secteur juridique. Si votre cabinet a besoin que le courrier reste sur ses propres serveurs, l'ensemble de la solution peut être auto-hébergé."
+    ],
+    "links": [
+      { "label": "Politique de confidentialité", "href": "/privacy" },
+      { "label": "Accord de traitement des données", "href": "/dpa" },
+      { "label": "Auto-hébergement", "href": "/self-hosting" }
+    ]
+  },
+  "providers": {
+    "eyebrow": "Tous les hébergeurs",
+    "title": "Fonctionne avec la messagerie que le cabinet a déjà",
+    "sub": "Toute boîte compatible IMAP et SMTP se connecte avec son adresse et son mot de passe, ce qui couvre la plupart des messageries de cabinets hébergées chez un hébergeur web ou un bureau d'enregistrement. Microsoft 365 se connecte en vous identifiant avec Microsoft, et votre administrateur informatique devra peut-être approuver MCPEmails une fois pour le cabinet. Gmail et Google Workspace se connectent avec un mot de passe d'application Google.",
+    "ctas": [
+      { "label": "Connecter Microsoft 365", "href": "/connect/office365" },
+      { "label": "Connecter une boîte IMAP", "href": "/connect/imap" },
+      { "label": "Connecter Gmail ou Google Workspace", "href": "/connect/gmail" }
+    ],
+    "matrix": "Voir comment chaque fournisseur se connecte"
+  },
+  "faq": {
+    "eyebrow": "Questions",
+    "title": "Ce que les avocats demandent avant de connecter",
+    "items": [
+      {
+        "q": "L'assistant peut-il envoyer un e-mail à un client sans moi ?",
+        "a": "Seulement si vous l'y autorisez. Activez l'approbation des envois sur la boîte et chaque message sortant attend dans votre tableau de bord qu'une personne l'approuve. Ou connectez l'assistant sans l'autorisation d'envoi : il ne peut alors rien envoyer, seulement lire, chercher et enregistrer des brouillons."
+      },
+      {
+        "q": "Les e-mails de nos clients sont-ils stockés sur vos serveurs ?",
+        "a": "Le courrier que lit votre assistant est récupéré en direct et n'est pas conservé. Nous stockons l'identifiant chiffré de chaque boîte, et du contenu uniquement pour les fonctionnalités qui en ont besoin : un message programmé ou retenu pour approbation est conservé chiffré jusqu'à son envoi ou jusqu'à la décision, puis effacé selon les délais indiqués sur la page sécurité."
+      },
+      {
+        "q": "Notre usage de l'IA devient-il conforme aux règles déontologiques de notre barreau ?",
+        "a": "Aucun outil ne peut le promettre. MCPEmails vous donne des contrôles (approbation avant envoi, accès en lecture seule, clés limitées aux boîtes choisies, journal des actions) et vous dit exactement où vont les données. Savoir si connecter le courrier de vos clients à un éditeur d'IA donné est compatible avec vos obligations professionnelles, c'est à votre cabinet d'en décider."
+      },
+      {
+        "q": "Avec quels assistants IA fonctionne-t-il ?",
+        "a": "Claude, ChatGPT, Gemini, Le Chat, Cursor et d'autres clients MCP. La boîte se connecte une seule fois à MCPEmails et tous les clients que vous connectez voient les mêmes outils."
+      },
+      {
+        "q": "Plusieurs personnes du cabinet peuvent-elles l'utiliser ?",
+        "a": "Oui. L'offre Business ajoute des membres avec des rôles, garde privées les boîtes de chacun et permet à un administrateur de choisir qui peut lire ou envoyer depuis les boîtes partagées, par exemple une adresse dossiers@."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Connectez une boîte et essayez sur un dossier clos",
+    "sub": "Une boîte est gratuite, sans carte bancaire. Activez l'approbation des envois avant de connecter votre client IA.",
+    "ctaPrimary": "Connecter une boîte gratuitement",
+    "ctaSecondary": "Lire la documentation"
+  }
+}

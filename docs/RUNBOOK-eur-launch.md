@@ -47,6 +47,14 @@ Order (live, read the dry run of each step first):
    (Ireland, from 2026-11-01), then UK.
 7. Check a sample of upcoming invoices: same total, tax inside.
 
+Done 2026-12-06: 23 twins created; 386 subscriptions swapped (356 USD, 30
+EUR), 0 failed, 0 renewal dates moved; 6 skipped (location unrecognised, all
+outside the EU, UK and NO). Every one of the 380 upcoming invoices kept its
+total and date (the other 12 are cancelling). `STRIPE_PRICE_TWINS` and
+`STRIPE_AUTOMATIC_TAX=true` set in Vercel Production. The first pass held
+back the EUR subscriptions: a subscription lists its prices without currency
+options, so the amount check now reads the original price with them.
+
 ## Small launch 2026-12-02 (decided 2026-11-26)
 
 The owner moved EUR forward to 2026-12-02, the day after Black Week, as a

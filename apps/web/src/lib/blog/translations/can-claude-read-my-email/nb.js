@@ -6,7 +6,7 @@ const translation = {
     'Claude leser og sender e-post fra Gmail, Microsoft 365, Yahoo, iCloud og IMAP-postkasser',
   content: `**Ja, Claude kan lese e-posten din og sende e-post, men bare fra en postkasse du har koblet til.** Gmail og Outlook kobles til med Claudes egne koblinger (connectors): Gmail for en Google-konto, og Microsoft 365 for en jobbkonto eller, på Free, Pro, Max og Ultra, en personlig Outlook.com-adresse. Begge leser og søker, og Claude ber som standard om godkjenningen din før hver sending; en Microsoft 365-jobbkonto kan bare sende etter at en administrator har slått på skriveverktøyene. Yahoo, iCloud, en firmapostkasse hos en IMAP-leverandør eller flere leverandører bak én tilkobling krever en MCP-server, for eksempel MCPEmails.
 
-Denne siden hjelper deg å finne ut hvilket tilfelle som gjelder deg. Fakta om produktene til Anthropic og Google er hentet fra selskapenes egne sider i oktober 2026. Produktene endrer seg ofte, så hver del lenker til siden den bygger på.
+Denne siden hjelper deg å finne ut hvilket tilfelle som gjelder deg. Fakta om produktene til Anthropic og Google er hentet fra selskapenes egne sider i oktober 2026 og sjekket på nytt i desember 2026. Produktene endrer seg ofte, så hver del lenker til siden den bygger på.
 
 **Hopp til:** [Gmail](#gmail-claudes-egen-kobling) · [Microsoft 365](#outlook-og-microsoft-365-jobbkontoer-og-personlige-kontoer-på-individuelle-abonnementer) · [Det de innebygde koblingene ikke dekker](#det-de-innebygde-koblingene-ikke-dekker) · [MCPEmails](#slik-fyller-mcpemails-hullet) · [Sending](#kan-claude-sende-e-post) · [Vanlige spørsmål](#vanlige-spørsmål)
 
@@ -19,14 +19,15 @@ Dette kan den gjøre, ifølge [Anthropics hjelpeartikkel](https://support.claude
 - **Lese og søke** i e-posten din med spørsmål på vanlig språk, og lese hele tråder.
 - **Lage utkast, sende, svare og videresende.** Anthropics artikkel nevner alle fire.
 - **Organisere** med etiketter, og flytte meldinger eller tråder til papirkurven.
-- **Spørre først.** Som standard ber Claude om godkjenningen din før hver sending, hvert svar og hver videresending. På Team- og Enterprise-abonnementer må en eier først slå på koblingen for organisasjonen, og eieren bestemmer om medlemmer kan la disse handlingene kjøre uten å bli spurt.
+- **Spørre først.** Som standard ber Claude om godkjenningen din før hver sending, hvert svar og hver videresending. I Auto-modus kan disse handlingene kjøre uten at Claude spør, med mindre en automatisk kontroll flagger dem som risikable eller organisasjonen din krever godkjenning. På Team- og Enterprise-abonnementer må en eier først slå på koblingen for organisasjonen, og eieren bestemmer om medlemmer kan la disse handlingene kjøre uten å bli spurt.
+- **Åpne vedlegg** på opptil ca. 12 MB hver. I en samtale krever dette at kodekjøring og filoppretting er slått på.
 
 Her stopper den:
 
-- **Vedlegg.** Anthropics artikkel sier at Claude bare ser metadata om vedlegg, ikke innholdet.
+- **Store vedlegg.** Claude kan ikke åpne et Gmail-vedlegg på over ca. 12 MB, og Anthropic sier at det å åpne vedlegg ikke er tilgjengelig i alle organisasjoner.
 - **Én Google-konto.** Artikkelen beskriver tilgang til «the Google account you've connected», altså Google-kontoen du har koblet til, og nevner ikke at du kan legge til en konto til.
 
-Google dokumenterer også den samme Gmail MCP-serveren som en del av [Workspace Developer Preview Program](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server). Medlemmer av programmet kan selv legge den til i andre MCP-klienter, med sin egen OAuth-klient i Google Cloud. Den dokumenterte versjonen har verktøy for å søke, lese tråder, lage utkast og endre etiketter, men ikke for å sende: du går gjennom utkastet og sender det fra Gmail.
+Google [dokumenterer også den samme Gmail MCP-serveren](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server) for andre MCP-klienter. Du setter den opp i ditt eget Google Cloud-prosjekt med din egen OAuth-klient, og verktøylisten omfatter nå sending, svar og videresending. Den når fortsatt bare Gmail.
 
 Er Gmail den eneste postkassen din og Claude den eneste KI-appen du bruker, kan den innebygde koblingen være alt du trenger.
 
@@ -47,7 +48,7 @@ Legger du de to sammen, er dette postkassene ingen av de innebygde koblingene n�
 
 - **Yahoo Mail og AOL.**
 - **iCloud Mail.**
-- **Personlige Outlook.com-, Hotmail- og Live-adresser.**
+- **Personlige Outlook.com-, Hotmail- og Live-adresser** på et Team- eller Enterprise-abonnement, som ikke får se valget for personlige kontoer.
 - **Firmapostkasser hos en IMAP-leverandør**: Fastmail, Zoho Mail, IONOS, STRATO, et webhotell med cPanel eller din egen server.
 - **En Google-konto til.** Anthropics artikkel beskriver én tilkoblet Google-konto og nevner ikke at du kan legge til en annen.
 - **Flere leverandører bak én tilkobling**, slik at ett spørsmål søker i post@, din egen adresse og en privat Gmail på en gang.
@@ -66,7 +67,7 @@ https://mcpemails.com/api/mcp
 - **Flere postkasser i samme samtale.** Claude kaller \`inbox_list\` og ser hver tilkoblede adresse ved navn, så «søk i salg@ og i Gmailen min» fungerer i én og samme samtale. [Flere e-postkontoer i Claude](/blog/multiple-email-accounts-in-claude-and-chatgpt) viser det oppsettet.
 - **Send fra riktig adresse.** Hver postkasse sender gjennom sin egen leverandør, med sitt eget avsendernavn og sin egen signatur.
 - **Planlegg og organiser.** Claude kan planlegge en sending til senere, og flytte, flagge, arkivere eller slette e-post i alle tilkoblede postkasser når du gir den Full tilgang.
-- **Les vedlegg.** Claude kan [hente ut teksten fra et PDF-, CSV- eller HTML-vedlegg](/blog/extract-email-attachments-for-ai) uten at filen blir lagret.
+- **Les vedlegg.** Claude kan [lese et PDF-, Word-, Excel-, PowerPoint- eller annet vedlegg](/blog/extract-email-attachments-for-ai) uten at filen blir lagret.
 - **De samme postkassene i andre apper.** Det er en standard MCP-server, så det samme oppsettet fungerer også i ChatGPT, Cursor, VS Code og andre MCP-klienter.
 
 E-posten hentes direkte fra leverandøren din for hver forespørsel og lagres ikke. Dette lagres: den krypterte legitimasjonen for hver postkasse, en melding du har planlagt frem til den blir sendt, og en sending som venter på gjennomgang frem til den blir godkjent, avvist eller utløper. Data lagres i Stockholm.
@@ -87,7 +88,7 @@ Ja. Mange sider sier fortsatt at Claude bare kan lese e-posten din, men Anthropi
 
 Ifølge [Anthropics artikkel om Google Workspace](https://support.claude.com/en/articles/10166901-use-google-workspace-connectors), lest på nytt i slutten av oktober 2026, kan Gmail-koblingen lage utkast, liste opp utkastene du har lagret, og sende, svare og videresende. Som standard ber Claude om godkjenningen din før hver sending, hvert svar og hver videresending. På Team- og Enterprise-abonnementer slår en eier på koblingen og bestemmer om medlemmer kan la disse handlingene kjøre uten å bli spurt hver gang.
 
-Den sender fra den ene Google-kontoen du har koblet til. Claude ser bare metadata om vedlegg, ikke innholdet.
+Den sender fra den ene Google-kontoen du har koblet til. Claude kan åpne vedlegg på opptil ca. 12 MB hver når kodekjøring og filoppretting er slått på.
 
 ### Claudes Microsoft 365-kobling
 
@@ -106,7 +107,7 @@ Hver postkasse sender gjennom sin egen leverandør, så meldingen går ut fra di
 
 ### Kan Claude sende e-post uten å spørre?
 
-- **Claudes Gmail-kobling** spør som standard før hver sending, hvert svar og hver videresending.
+- **Claudes Gmail-kobling** spør som standard før hver sending, hvert svar og hver videresending, utenfor Auto-modus.
 - **Claudes Microsoft 365-kobling** kan ikke sende i det hele tatt før skriveverktøyene er slått på.
 - **MCPEmails** sender uten flere spørsmål bare hvis du ga tilgang til å sende og lot **Gjennomgang før sending** være av for den postkassen. Claudes egne verktøytillatelser legger til ett lag til: under **Customize → Connectors** kan du sette hvert MCPEmails-verktøy til å alltid tillates, kreve godkjenning eller være blokkert.
 
@@ -115,7 +116,7 @@ Uansett hvilken vei du velger, bør du behandle innholdet i en e-post som data, 
 ## Vanlige spørsmål
 
 **Kan Claude lese e-posten min?**
-Ja, når en postkasse er koblet til. Gmail og Microsoft 365-jobbkontoer kobles til gjennom Claudes egne koblinger. Yahoo, iCloud, personlig Outlook.com og IMAP-postkasser kobles til gjennom en MCP-server som MCPEmails, lagt til i Claude som en egendefinert kobling.
+Ja, når en postkasse er koblet til. Gmail og Microsoft 365 kobles til gjennom Claudes egne koblinger, og det gjør også en personlig Outlook.com-adresse på Free, Pro, Max og Ultra. Yahoo, iCloud og IMAP-postkasser kobles til gjennom en MCP-server som MCPEmails, lagt til i Claude som en egendefinert kobling.
 
 **Kan Claude sende e-post?**
 Ja. Claudes Gmail-kobling kan sende, svare og videresende, og ber som standard om godkjenningen din først. Microsoft 365-koblingen kan sende når skriveverktøyene er slått på. Gjennom MCPEmails sender Claude fra hvilken som helst tilkoblet postkasse hvis du ga den tilgang til å sende da du koblet den til, og en e-post du ber den skrive, lagres først som et utkast.
@@ -134,6 +135,9 @@ Ikke med en innebygd kobling. Koble postkassen til MCPEmails med et app-passord 
 
 **Kan Claude lese flere e-postkontoer samtidig?**
 Ja, gjennom MCPEmails. Hver postkasse du kobler til, dukker opp i Claude gjennom den ene URL-en til koblingen, og Claude oppgir hvilken postkasse den bruker i hvert kall.
+
+**Kan ChatGPT eller Grok lese e-posten min også?**
+Ja. ChatGPT har egne apper for Gmail, Outlook og iCloud Mail, og Grok har koblinger for Gmail og Outlook. Den samme MCPEmails-tilkoblingen fungerer i begge for alle andre postkasser. Se [Kan ChatGPT lese e-posten min?](/blog/can-chatgpt-read-my-email) og [Kan Grok lese e-posten min?](/blog/can-grok-read-my-email)
 
 **Lagrer MCPEmails e-postene mine?**
 Nei. Meldingsinnholdet hentes direkte fra leverandøren din ved hver forespørsel og forkastes så snart svaret er sendt. Se [sikkerhet](/security) for hva som lagres.

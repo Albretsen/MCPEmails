@@ -47,6 +47,7 @@ import {
   relayFailureIsRelayDown,
   relayForFallback,
   relayLoginListed,
+  directOnlyLogin,
   relayOnlyHost,
   relayConfigured,
   relayRouteFor,
@@ -116,6 +117,23 @@ export class ImapConnectionLimitError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "ImapConnectionLimitError";
+  }
+}
+
+/**
+ * Thrown instead of a folder-wide EXPUNGE that would permanently remove other
+ * messages: the server cannot expunge single messages (no UIDPLUS) and other
+ * messages in the folder are already flagged \\Deleted. Nothing was removed.
+ * See ImapClient.uidExpunge.
+ */
+export class ExpungeWouldRemoveOthersError extends Error {
+  constructor(readonly otherCount: number) {
+    super(
+      `EXPUNGE refused: this mail server cannot remove a single message (no UIDPLUS), and ${otherCount} other ` +
+        `message${otherCount === 1 ? " is" : "s are"} in this folder already marked deleted, which a folder-wide ` +
+        `EXPUNGE would remove permanently. Nothing was removed.`,
+    );
+    this.name = "ExpungeWouldRemoveOthersError";
   }
 }
 
@@ -430,6 +448,55 @@ const COMMAND_TIMEOUT_MS = 15_000;
 export const IMAP_TCP_CONNECT_TIMEOUT_MS = 10_000;
 
 /**
+ * Direct dials made for one connect while the host answers with a TCP reset
+ * ("connection refused"). On 2026-12-06 imap.free.fr's load balancer reset
+ * most connections at random, from every network, while some got through: a
+ * few redials turned most failed reads into successes. A refusal costs one
+ * round trip, so the whole run stays well inside the connect timeout.
+ *
+ * Kept small on purpose. Free told us (2026-12-07) the resets were rate limits
+ * on connections from outside France, added after brute-force campaigns, and
+ * that heavy connection volume from a service risks its IPs. Three dials, half
+ * a second apart, is the most we send a refusing host before the relay retry.
+ */
+export const IMAP_REFUSED_DIAL_ATTEMPTS = 3;
+/** Pause between refused dials, so retries do not land as a burst. */
+export const IMAP_REFUSED_DIAL_GAP_MS = 500;
+
+/** True for a TCP reset at connect: nothing reached the mail server. */
+export function isConnectionRefused(err: unknown): boolean {
+  if (err instanceof Deno.errors.ConnectionRefused) return true;
+  return err instanceof Error && /connection refused|os error 111|econnrefused/i.test(err.message);
+}
+
+/**
+ * Runs `dial` again while it fails with a connection refusal, up to `attempts`
+ * times in all. Any other error, or the last refusal, is thrown as is.
+ */
+export async function dialRetryingRefusals<T>(
+  dial: () => Promise<T>,
+  opts: {
+    attempts?: number;
+    gapMs?: number;
+    sleep?: (ms: number) => Promise<void>;
+    onRefused?: (attempt: number) => void;
+  } = {},
+): Promise<T> {
+  const attempts = Math.max(1, opts.attempts ?? IMAP_REFUSED_DIAL_ATTEMPTS);
+  const gapMs = opts.gapMs ?? IMAP_REFUSED_DIAL_GAP_MS;
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await dial();
+    } catch (err) {
+      if (attempt >= attempts || !isConnectionRefused(err)) throw err;
+      opts.onRefused?.(attempt);
+      await sleep(gapMs);
+    }
+  }
+}
+
+/**
  * How many STATUS commands go out in one write when a folder listing asks for
  * its counts (see {@link ImapClient.mailboxStatusPipelined}).
  *
@@ -670,6 +737,20 @@ export class ImapClient {
    */
   private releaseLease: (() => void) | null = null;
   /**
+   * Gives the lease back as a REFUSAL instead, which lowers the mailbox's cap
+   * to the live lease count for a few seconds. {@link close} picks it when the
+   * server hung up in the middle of a command ({@link peerHungUp}).
+   *
+   * Amazon WorkMail, 2026-12-06: inside our cap of 3 it accepted LOGIN, then
+   * dropped the socket on the SELECT that followed (184 draft_read failures in
+   * 3.5 h, "IMAP connection closed before tagged response"). Released as a
+   * normal close, the slot went straight to the next queued call, which met
+   * the same hang-up. Handed back as a refusal, the queue shrinks instead.
+   */
+  private refuseLease: (() => void) | null = null;
+  /** The server closed the socket before answering a command (not destroy(), not LOGOUT). */
+  private peerHungUp = false;
+  /**
    * Commands queued or running on this socket. Counted rather than a boolean:
    * a queued-but-not-yet-started command owes the socket just as much work as
    * the running one, and a graceful LOGOUT would wait behind both. Read through
@@ -846,6 +927,7 @@ export class ImapClient {
           const client = await ImapClient.connectOnceWithRelayFallback(cfg, timing);
           if (timing) timing.connects += 1;
           client.releaseLease = () => lease.release();
+          client.refuseLease = () => lease.refused();
           return client;
         } catch (err) {
           lastErr = err;
@@ -951,10 +1033,12 @@ export class ImapClient {
       // A listed CBC-only host (legacy-tls-bridge.ts) whose direct handshake just
       // failed is carried by the web app's TLS instead. Never for any other
       // host, and never before the normal attempt above.
-      if (legacyTlsHost(cfg.host) && isLegacyTlsHandshakeFailure(err)) {
+      // A direct-only login stays on our own egress, so never the bridge either.
+      if (!directOnlyLogin(cfg.email) && legacyTlsHost(cfg.host) && isLegacyTlsHandshakeFailure(err)) {
         return await ImapClient.connectViaLegacyTls(cfg, timing);
       }
-      if (!shouldRetryImapThroughRelay(cfg.host, err)) throw err;
+      // A direct-only login (MAIL_DIRECT_ONLY_LOGINS) never earns the relay retry.
+      if (directOnlyLogin(cfg.email) || !shouldRetryImapThroughRelay(cfg.host, err)) throw err;
       try {
         const client = await ImapClient.connectOnce(cfg, timing, "fallback");
         learnRelayHost(cfg.host, "imap", relayReason(err));
@@ -1059,10 +1143,13 @@ export class ImapClient {
     mode: "auto" | "fallback",
   ): Promise<{ conn: Deno.TcpConn; route: RelayRoute | null }> {
     const target = { host: cfg.host, port: cfg.port };
-    const hostRelay = mode === "fallback" ? null : imapRelayFor(cfg.host);
+    // A direct-only login (MAIL_DIRECT_ONLY_LOGINS) is dialled directly in
+    // "auto", whatever the host lists, the registry or MAIL_RELAY_LOGINS say.
+    const directOnly = mode === "auto" && directOnlyLogin(cfg.email);
+    const hostRelay = mode === "fallback" || directOnly ? null : imapRelayFor(cfg.host);
     // One mailbox login carried by the relay whatever its host (MAIL_RELAY_LOGINS;
     // see relayLoginListed). A preference: a relay that is down falls back below.
-    const loginRelay = mode === "auto" && !hostRelay && relayLoginListed(cfg.email);
+    const loginRelay = mode === "auto" && !directOnly && !hostRelay && relayLoginListed(cfg.email);
     const relay = mode === "fallback" || loginRelay ? relayForFallback() : hostRelay;
     if (mode === "fallback" && !relay) throw new RelayUnavailableError("relay not configured or suspended");
     if (relay) {
@@ -1105,7 +1192,14 @@ export class ImapClient {
    * the same way all along (SMTP_TIMEOUT_MS in smtp-client.ts).
    */
   private static async dialDirect(cfg: ImapConnectConfig): Promise<Deno.TcpConn> {
-    const dial = connectGuardedTcp({ host: cfg.host, port: cfg.port, protocol: "imap" });
+    let refused = 0;
+    const dial = dialRetryingRefusals(
+      () => connectGuardedTcp({ host: cfg.host, port: cfg.port, protocol: "imap" }),
+      { onRefused: () => refused++ },
+    ).then((conn) => {
+      if (refused > 0) console.log("[mcp-server] imap: connected after refused dials", { host: cfg.host, refused });
+      return conn;
+    });
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(
@@ -2275,6 +2369,12 @@ export class ImapClient {
         return parseCopyUid([moveResp.text, ...moveResp.untagged], uids);
       }
       // Server doesn't support RFC 6851 MOVE — fall back: COPY → \\Deleted → EXPUNGE.
+      // Without UIDPLUS the EXPUNGE may have to be folder-wide; refuse here,
+      // before the COPY, when that would take other messages with it.
+      if (!this.hasCapability("UIDPLUS")) {
+        const others = await this.otherDeletedUnlocked(uids);
+        if (others.length > 0) throw new ExpungeWouldRemoveOthersError(others.length);
+      }
       const copied = await this.uidCopyUnlocked(uids, targetMailbox);
       await this.uidStoreUnlocked(uids, ["\\Deleted"], "add");
       await this.uidExpungeUnlocked(uids);
@@ -2284,7 +2384,15 @@ export class ImapClient {
 
   /**
    * Expunge only the given UIDs (RFC 4315 UID EXPUNGE).
-   * Falls back to a plain EXPUNGE on servers that don't support the extension.
+   *
+   * A server without UIDPLUS refuses UID EXPUNGE, and its only alternative, a
+   * plain EXPUNGE, permanently removes EVERY message in the folder flagged
+   * \\Deleted, including ones another mail client flagged and has not yet
+   * expunged. So the plain EXPUNGE runs only when a UID SEARCH DELETED shows
+   * nothing but our own UIDs flagged. Otherwise our \\Deleted flags are taken
+   * back off and {@link ExpungeWouldRemoveOthersError} is thrown: nothing is
+   * removed. (Another client could flag a message between that SEARCH and the
+   * EXPUNGE; the window is one round trip.)
    * The calling code must have already marked the UIDs \\Deleted before calling this.
    */
   uidExpunge(uids: number[]): Promise<void> {
@@ -2299,11 +2407,27 @@ export class ImapClient {
     await this.write(`${tag} UID EXPUNGE ${uidSet}${CRLF}`);
     const resp = await this.readTagged(tag);
     if (resp.status !== "OK") {
-      // RFC 4315 UID EXPUNGE not supported — fall back to plain EXPUNGE.
+      // RFC 4315 UID EXPUNGE not supported. A plain EXPUNGE is safe only when
+      // nothing but our own UIDs is flagged \\Deleted in this folder.
+      const others = await this.otherDeletedUnlocked(uids);
+      if (others.length > 0) {
+        await this.uidStoreUnlocked(uids, ["\\Deleted"], "remove").catch(() => {});
+        throw new ExpungeWouldRemoveOthersError(others.length);
+      }
       const fallbackTag = this.nextTag();
       await this.write(`${fallbackTag} EXPUNGE${CRLF}`);
       await this.readTagged(fallbackTag).catch(() => {});
     }
+  }
+
+  /**
+   * UIDs flagged \\Deleted in the selected folder other than `uids`: what a
+   * plain EXPUNGE would remove beyond the caller's own messages. A SEARCH that
+   * fails throws, so the caller never falls through to the EXPUNGE blind.
+   */
+  private async otherDeletedUnlocked(uids: number[]): Promise<number[]> {
+    const mine = new Set(uids);
+    return (await this.uidSearchAsciiUnlocked("DELETED")).filter((uid) => !mine.has(uid));
   }
 
   /**
@@ -2666,8 +2790,9 @@ export class ImapClient {
     } catch {
       // already closed
     }
-    const release = this.releaseLease;
+    const release = this.peerHungUp ? this.refuseLease : this.releaseLease;
     this.releaseLease = null;
+    this.refuseLease = null;
     release?.();
   }
 
@@ -2999,6 +3124,7 @@ export class ImapClient {
           // it for us. Without this the loop would spin on empty lines forever,
           // burning the isolate.
           if (this.destroyed) throw destroyedError();
+          this.peerHungUp = true;
           throw new Error("IMAP connection closed before tagged response");
         }
         // Nothing downstream will look at this response once it is doomed, so

@@ -1,6 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { isServiceRoleBearer } from "./service-bearer.ts";
-import { isServiceKeyForThisProject } from "./service-key-auth.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
@@ -252,11 +251,11 @@ type ProviderErrorAuditDetails =
   // too (subscription-cleanup.ts#SubscriptionAuditDetails): the only way to
   // measure the one-click/mailto split. Counts and `https://host` only.
   | SubscriptionAuditDetails
+  // Why an attach route refused (attachment-usage.ts, MCPE-36): a closed code.
+  | AttachmentAuditDetails
   // email_extract's outcome, format and sizes, written on SUCCESS too
   // (extract/service.ts#ExtractAuditDetails): how outcomes are counted.
-  | ExtractAuditDetails
-  // Why an attach route refused (attachment-usage.ts, MCPE-36): a closed code.
-  | AttachmentAuditDetails;
+  | ExtractAuditDetails;
 import {
   buildContactSearchEnvelope,
   buildPaginationEnvelope,
@@ -460,6 +459,7 @@ import {
 } from "./text-extract.ts";
 import { type ExtractAuditDetails, extractAuditDetails, isChatGptKeyName, legacyStatus, runExtraction, withoutImages } from "./extract/service.ts";
 import type { PdfLib } from "./extract/types.ts";
+import { callStartFields, nextCallSeq } from "./call-trace.ts";
 import { neutralizeList, neutralizeMaybe, neutralizeText } from "./text-safety.ts";
 import { normalizeResponseContentMeta } from "./content-meta.ts";
 import {
@@ -584,6 +584,8 @@ import {
   type BrakeDecision,
   brakeRefusalResult,
   brakeRefusalText,
+  scheduledFanoutHoldText,
+  scheduledRetryAfter,
   brakeTrippedEvent,
   checkOutboundBrakes,
   OUTBOUND_BRAKE_ERROR_CODES,
@@ -2089,6 +2091,8 @@ interface InitializeResult {
   };
   serverInfo: {
     name: string;
+    /** Display name (MCP 2025-06-18). Gemini shows `name` capitalised ("Mcpemails") without it. */
+    title: string;
     version: string;
   };
   /**
@@ -10386,9 +10390,9 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
       "draft_reply. DELETING MAIL IS NOT AVAILABLE to an automation. A forward is " +
       "held for human approval whatever the inbox's approval setting says, unless a person " +
       "has allowed every address with a no-approval rule in the dashboard (no tool or API " +
-      "key can set one). A draft_reply only ever writes a draft. A new rule only acts on " +
-      "mail that arrives after it is first enabled, unless `include_past_mail` is true. " +
-      "automation_read lists rules, reads one in full, shows run history, and dry-runs a filter before it is enabled. " +
+      "key can set one). A " +
+      "draft_reply only ever writes a draft. A new rule only acts on mail that arrives " +
+      "after it is first enabled, unless `include_past_mail` is true. automation_read lists rules, reads one in full, shows run history, and dry-runs a filter before it is enabled. " +
       "Every action needs manage:automations.",
     // Per-tool, not per-action: 'delete' governs. See the note on `folder`.
     // openWorldHint: true — a rule's action can be {type:'forward', to:[...]},
@@ -22315,11 +22319,11 @@ async function queueSendApproval(
     await resolveApprovalSummaryFields(inbox, operation, payload),
     operation,
   );
-  // A pending request stays decidable until this deadline and is then dead: the
-  // tools refuse it, the decide paths refuse it, and the dispatcher re-checks it.
-  // The workspace's approval window (24h unless an owner chose longer); a rule
-  // forward keeps at least 7 days (approvalTtlMs), since nobody is waiting on it.
-  const expiresAt = new Date(Date.now() + (rule ? Math.max(approvalTtlMs(rule), await workspaceApprovalTtlMs(apiKey.workspace_id)) : await workspaceApprovalTtlMs(apiKey.workspace_id))).toISOString();
+  // A pending request stays decidable for the workspace's approval window
+  // (24h unless an owner chose longer; a rule forward keeps at least 7 days, see
+  // approvalTtlMs) and is then dead: the tools refuse it, the decide paths
+  // refuse it, and the dispatcher re-checks it.
+  const expiresAt = new Date(Date.now() + approvalTtlMs(rule, await workspaceApprovalTtlMs(apiKey.workspace_id))).toISOString();
   // `select("*")` rather than `select("id")`: the caller turns this row into the
   // review card's envelope (see `buildHeldSendEnvelope`), and returning it from
   // the statement that wrote it is both cheaper and less failure-prone than a
@@ -36680,6 +36684,7 @@ async function handleInitialize(
     },
     serverInfo: {
       name: "mcpemails",
+      title: "MCPEmails",
       version: SERVER_VERSION,
     },
     // An OpenAI client is listed one tool per operation, so it is told about
@@ -37231,6 +37236,7 @@ async function runExecutor(
       args: rawArgs as Record<string, unknown>,
       isOpenAiClient: () => isOpenAiClientKey(apiKey),
       fetchFile: uploadedFileFetcher,
+      maxBytes: SEND_MAX_ATTACHMENT_BYTES,
     });
     const usage = shared.ok
       ? shared.downloaded.map((size) => ({
@@ -38251,6 +38257,15 @@ async function handleToolsCall(
   const requestMeter = requestMeterStore.getStore();
   const preMs = ctx.startedAtMs === undefined ? null : startMs - ctx.startedAtMs;
   const preDbCalls = requestMeter?.dbCalls ?? null;
+  // Logged before the handler runs, so a call that dies with its worker (a CPU
+  // or memory kill) still leaves its name behind. See call-trace.ts.
+  const callSeq = nextCallSeq();
+  console.log("[mcp-server] tools/call: start", callStartFields({
+    seq: callSeq,
+    keyId: apiKey.id,
+    toolName,
+    dispatchName,
+  }));
 
   let toolResult!: JsonRpcSuccessResponse | JsonRpcErrorResponse;
   let logStatus: "success" | "error" = "error";
@@ -38328,7 +38343,7 @@ async function handleToolsCall(
   // a large payload into the isolate (byte-budget.ts), waits in a short queue
   // when the isolate is full, and is released when the response has been
   // serialised. Opened after the idempotency claim, so a replay holds nothing.
-  const byteTicket = openCallByteTicket(apiKey.id, dispatchName);
+  const byteTicket = openCallByteTicket(apiKey.id, dispatchName, callSeq);
   // A drafting/sending call may end with the inbox's instructions note: start
   // the (memoised) Pro gate read now so it runs beside the dispatch, not after.
   if (carriesInboxInstructionsNote(dispatchName)) void proFeatureAccess(apiKey);
@@ -38670,6 +38685,7 @@ async function handleToolsCall(
     key_id: apiKey.id,
     tool_name: toolName,
     dispatch_name: dispatchName,
+    call_seq: callSeq,
     inbox_id: resolvedInboxId,
     status: logStatus,
     duration_ms: durationMs,
@@ -38902,11 +38918,19 @@ function scheduledApprovalMarkerId(row: {
  * limit, because failing it would destroy a send a human approved.
  */
 class ScheduledDispatchHeld extends Error {
-  constructor(message: string) {
+  /**
+   * When the brake that held the row lifts (ISO). The deferral writes it to
+   * scheduled_sends.retry_after so the row is not picked up, decrypted and
+   * gated again every minute until then (see scheduledRetryAfter).
+   */
+  readonly retryAt: string | null;
+  constructor(message: string, retryAt: string | null = null) {
     super(message);
     this.name = "ScheduledDispatchHeld";
+    this.retryAt = retryAt;
   }
 }
+
 
 /** Outcome of re-running an approved operation, as the execute* handlers report it. */
 type ApprovedDispatchOutcome = { logStatus: "success" | "error"; logErrorCode: string | null };
@@ -39005,7 +39029,106 @@ interface ScheduledDispatchDeps {
    * deps that do not exercise it: no re-check.
    */
   approverOverridesRule?(db: InboxQueryClient, workspaceId: string, decidedBy: string | null): Promise<boolean>;
+  /**
+   * The allowance, for a rule's approved forward about to be sent. Optional, as
+   * above. Queued forwards are not counted (triage-engine.ts), so this is what
+   * keeps them from getting past the cap.
+   */
+  reserveRuleForward?(workspaceId: string): Promise<{ allowed: boolean; reservationId: string | null }>;
+  /** Books the forward when it was sent. Anything else hands the reservation back. */
+  settleRuleForward?(workspaceId: string, status: "success" | "error", reservationId: string | null): Promise<void>;
+  /**
+   * A row a no-approval rule decided, just before it is sent: does that rule still
+   * cover it, and do the abuse brakes let it through as an unattended send? Without
+   * this, such a row does not go.
+   */
+  recheckNoApproval?(
+    approval: Record<string, unknown>,
+    original: Record<string, unknown>,
+    inbox: InboxRow,
+  ): Promise<{ ok: true } | { ok: false; reason: string }>;
+  /** Nothing was sent: the row goes back to waiting for a person, saying why. */
+  returnNoApprovalToWaiting?(approvalId: string, scheduledSendId: string, reason: string): Promise<void>;
+  /** Repeated failures stop a no-approval rule's coverage. */
+  noteNoApprovalResult?(approvalId: string, ok: boolean): Promise<void>;
+  /** Ledger claim and original lookup for an approved rule forward. Optional, as above. */
+  prepareRuleForward?(
+    approvalId: string,
+    stored: Record<string, unknown>,
+    key: ApiKeyRow,
+    inbox: InboxRow,
+  ): Promise<RuleForwardDispatch>;
 }
+
+/** What an approved rule forward should do at dispatch. */
+type RuleForwardDispatch =
+  | {
+    kind: "ready";
+    args: Record<string, unknown>;
+    settle(logStatus: "success" | "error", logErrorCode: string | null): Promise<void>;
+  }
+  /** The ledger says it went out. Do not send it again. */
+  | { kind: "already_sent" }
+  /** Not sent, and final: the code goes on the row and into the person's reason. */
+  | { kind: "refused"; code: string }
+  /** Nothing was sent and nothing is known yet. Try again on a later tick. */
+  | { kind: "not_ready" };
+
+/**
+ * Gives an approved rule forward what every other send has: a ledger row, and so
+ * no second delivery. Written here rather than when the rule queued it, so the
+ * row's 24 hours run from the send and not from the start of a wait of up to 7
+ * days (RULE_FORWARD_APPROVAL_TTL_MS).
+ *
+ * A provable non-send releases the row (completeOutboundIdempotency), so a brake
+ * hold or a refused connection can retry. Any other state left behind is a send
+ * that may have happened, and is never run again.
+ */
+async function prepareRuleForward(
+  approvalId: string,
+  stored: Record<string, unknown>,
+  key: ApiKeyRow,
+  inbox: InboxRow,
+): Promise<RuleForwardDispatch> {
+  const { original_ref: rawRef, ...args } = stored;
+  const claim = await claimOutboundIdempotency(
+    "email_forward",
+    { approval_id: approvalId, to: args.to },
+    key,
+    ruleForwardLedgerKey(approvalId),
+  );
+  if (!claim || claim.kind === "unavailable" || claim.kind === "invalid" || claim.kind === "conflict") {
+    return { kind: "not_ready" };
+  }
+  if (claim.kind === "processing") return { kind: "refused", code: DELIVERY_UNCERTAIN_CODE };
+  if (claim.kind === "replay") {
+    return replayOutcome(claim.status) === "already_sent"
+      ? { kind: "already_sent" }
+      : { kind: "refused", code: DELIVERY_UNCERTAIN_CODE };
+  }
+  const settle = (logStatus: "success" | "error", logErrorCode: string | null) =>
+    completeOutboundIdempotency(claim, "email_forward", key.id, logStatus, logErrorCode);
+
+  const storedId = typeof args.message_id === "string" ? args.message_id : "";
+  let location: OriginalLocation;
+  const session = imapSessionFor(inbox);
+  try {
+    location = await locateOriginal(storedId, parseOriginalRef(rawRef), originalLookupFor(inbox, session));
+  } catch (error) {
+    console.warn("[dispatch] rule_forward_locate_failed", { inbox_id: inbox.id, error: providerErrorCode(error) });
+    await settle("error", PROVIDER_NOT_SENT_ERROR_CODE);
+    return { kind: "not_ready" };
+  } finally {
+    await session?.close();
+  }
+  if (location.kind !== "found") {
+    const code = location.kind === "ambiguous" ? ORIGINAL_AMBIGUOUS_CODE : ORIGINAL_NOT_FOUND_CODE;
+    await settle("error", code);
+    return { kind: "refused", code };
+  }
+  return { kind: "ready", args: { ...args, message_id: location.id }, settle };
+}
+
 
 /** The detail a scheduled row closed by a recipient-rule hold carries. */
 const RECIPIENT_RULE_HELD_DETAIL =
@@ -39163,75 +39286,6 @@ async function holdScheduledSendForRecipientRule(
     throw new Error(`could not hold this scheduled send for approval: ${error?.message ?? "no row"}. Nothing was sent.`);
   }
   return String(data.id);
-}
-
-/** What an approved rule forward should do at dispatch. */
-type RuleForwardDispatch =
-  | {
-    kind: "ready";
-    args: Record<string, unknown>;
-    settle(logStatus: "success" | "error", logErrorCode: string | null): Promise<void>;
-  }
-  /** The ledger says it went out. Do not send it again. */
-  | { kind: "already_sent" }
-  /** Not sent, and final: the code goes on the row and into the person's reason. */
-  | { kind: "refused"; code: string }
-  /** Nothing was sent and nothing is known yet. Try again on a later tick. */
-  | { kind: "not_ready" };
-
-/**
- * Gives an approved rule forward what every other send has: a ledger row, and so
- * no second delivery. Written here rather than when the rule queued it, so the
- * row's 24 hours run from the send and not from the start of a wait of up to 7
- * days (RULE_FORWARD_APPROVAL_TTL_MS).
- *
- * A provable non-send releases the row (completeOutboundIdempotency), so a brake
- * hold or a refused connection can retry. Any other state left behind is a send
- * that may have happened, and is never run again.
- */
-async function prepareRuleForward(
-  approvalId: string,
-  stored: Record<string, unknown>,
-  key: ApiKeyRow,
-  inbox: InboxRow,
-): Promise<RuleForwardDispatch> {
-  const { original_ref: rawRef, ...args } = stored;
-  const claim = await claimOutboundIdempotency(
-    "email_forward",
-    { approval_id: approvalId, to: args.to },
-    key,
-    ruleForwardLedgerKey(approvalId),
-  );
-  if (!claim || claim.kind === "unavailable" || claim.kind === "invalid" || claim.kind === "conflict") {
-    return { kind: "not_ready" };
-  }
-  if (claim.kind === "processing") return { kind: "refused", code: DELIVERY_UNCERTAIN_CODE };
-  if (claim.kind === "replay") {
-    return replayOutcome(claim.status) === "already_sent"
-      ? { kind: "already_sent" }
-      : { kind: "refused", code: DELIVERY_UNCERTAIN_CODE };
-  }
-  const settle = (logStatus: "success" | "error", logErrorCode: string | null) =>
-    completeOutboundIdempotency(claim, "email_forward", key.id, logStatus, logErrorCode);
-
-  const storedId = typeof args.message_id === "string" ? args.message_id : "";
-  let location: OriginalLocation;
-  const session = imapSessionFor(inbox);
-  try {
-    location = await locateOriginal(storedId, parseOriginalRef(rawRef), originalLookupFor(inbox, session));
-  } catch (error) {
-    console.warn("[dispatch] rule_forward_locate_failed", { inbox_id: inbox.id, error: providerErrorCode(error) });
-    await settle("error", PROVIDER_NOT_SENT_ERROR_CODE);
-    return { kind: "not_ready" };
-  } finally {
-    await session?.close();
-  }
-  if (location.kind !== "found") {
-    const code = location.kind === "ambiguous" ? ORIGINAL_AMBIGUOUS_CODE : ORIGINAL_NOT_FOUND_CODE;
-    await settle("error", code);
-    return { kind: "refused", code };
-  }
-  return { kind: "ready", args: { ...args, message_id: location.id }, settle };
 }
 
 /** On the send's record, for the person who approved it. Plain, no plan slugs. */
@@ -39406,6 +39460,10 @@ async function handleScheduledDispatch(
     .select("id, workspace_id, inbox_id, created_by, payload, payload_encrypted, send_at, created_at, error_detail")
     .eq("status", "pending")
     .lte("send_at", now)
+    // A row an outbound brake deferred waits until the brake lifts, so held
+    // rows neither fill the batch nor cost a decrypt and a gate call each
+    // minute (scheduledRetryAfter, migration 20261203140000).
+    .or(`retry_after.is.null,retry_after.lte.${now}`)
     .order("send_at", { ascending: true })
     .limit(MAX_DISPATCH_BATCH);
 
@@ -39869,7 +39927,11 @@ async function handleScheduledDispatch(
             throw error;
           }
           if (prepared?.kind === "ready") {
-            await prepared.settle(dispatchedResult.logStatus, dispatchedResult.logErrorCode);
+            // A recipient-rule re-hold sent nothing: released for a later approval.
+            await prepared.settle(
+              dispatchedResult.logStatus,
+              dispatchedResult.logErrorCode === RECIPIENT_RULE_REHOLD ? PROVIDER_NOT_SENT_ERROR_CODE : dispatchedResult.logErrorCode,
+            );
           }
           if (ruleForward) {
             await deps.settleRuleForward?.(String(row.workspace_id), dispatchedResult.logStatus, forwardReservationId);
@@ -40042,13 +40104,10 @@ async function handleScheduledDispatch(
         );
         if (brake.kind === "allow") brakeCounted = true;
         if (brake.kind === "refuse") {
-          throw new ScheduledDispatchHeld(brakeRefusalText("scheduled send", brake.code, brake.retryAt));
+          throw new ScheduledDispatchHeld(brakeRefusalText("scheduled send", brake.code, brake.retryAt), brake.retryAt);
         }
         if (brake.kind === "hold") {
-          throw new ScheduledDispatchHeld(
-            "scheduled send held: this inbox sent one message to many recipients within an hour, " +
-              "so further copies of it wait for approval for an hour. Nothing was sent. " + FANOUT_LIMIT_HINT,
-          );
+          throw new ScheduledDispatchHeld(scheduledFanoutHoldText(brake.retryAt, FANOUT_LIMIT_HINT), brake.retryAt);
         }
       }
 
@@ -40104,6 +40163,7 @@ async function handleScheduledDispatch(
           .update({
             status: "pending",
             error_detail: `${prefix}${detail}`.slice(0, 1000),
+            retry_after: scheduledRetryAfter(err instanceof ScheduledDispatchHeld ? err.retryAt : null, Date.now()),
             updated_at: new Date().toISOString(),
           })
           .eq("id", row.id);
@@ -42248,8 +42308,7 @@ async function readOriginalRef(
  * a text preview, attachment names and sizes. Nothing here is stored or logged.
  * It reads without marking anything read, and it finds a moved message the same
  * way the dispatcher does, so the review shows what would be sent. The caller has
- * already checked the signed-in person's membership and role, and that the inbox
- * is visible to them (Business privacy model, inbox-visibility.ts).
+ * already checked the signed-in person's membership and role.
  */
 async function handleApprovalOriginal(req: Request): Promise<Response> {
   const json = (body: Record<string, unknown>, status = 200) =>
@@ -42259,12 +42318,10 @@ async function handleApprovalOriginal(req: Request): Promise<Response> {
     });
   const header = req.headers.get("authorization") ?? "";
   const bearer = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
-  const authorized = await isServiceKeyForThisProject(bearer, {
-    ownKey: supabaseServiceKey,
-    supabaseUrl,
-    timingSafeEqual: timingSafeStringEqual,
-  });
-  if (!authorized) return json({ error: "unauthorized" }, 401);
+  // Same guard as /triage-preview (service-bearer.ts).
+  if (!(await isServiceRoleBearer(bearer, { supabaseUrl, ownServiceKey: supabaseServiceKey }))) {
+    return json({ error: "unauthorized" }, 401);
+  }
 
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
   const approvalId = typeof body?.approval_id === "string" ? body.approval_id : "";
@@ -43562,6 +43619,17 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
         JSON.stringify({ error: "Unauthorized — invalid or missing X-Dispatch-Secret" }),
         { status: 401, headers: { "Content-Type": "application/json" } },
       );
+    }
+    // Expired upload slots: files first, then rows. Issuing a new slot also
+    // does this, but only when someone uploads; this per-minute tick keeps the
+    // /security promise (files gone about two hours after upload) when nobody
+    // does. The nightly purge_attachment_upload_rows() cron deletes rows only,
+    // so without this a file could outlive its row. Awaited (one indexed
+    // select when nothing is due) so the isolate cannot drop it mid-delete.
+    try {
+      await purgeExpiredUploads(uploadStore);
+    } catch (err) {
+      console.error("[dispatch] upload purge failed:", err instanceof Error ? err.message : err);
     }
     return handleScheduledDispatch();
   }

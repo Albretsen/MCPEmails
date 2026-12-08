@@ -726,7 +726,85 @@ const it = {
   },
 };
 
-export const CANCEL_COPY = { en, nb, es, fr, zh, de, pt, ja, it };
+const ko = {
+  meta: {
+    title: '여기에서 계약 해지',
+    description:
+      '로그인하지 않고 MCPEmails 구독을 해지하거나, 14일 이내에 구독 또는 3개월 이용권의 청약을 철회할 수 있습니다. 확인 내용은 이메일로 보내 드립니다.',
+  },
+  eyebrow: '법적 고지',
+  title: '여기에서 계약 해지',
+  lead:
+    'MCPEmails 구독을 해지하거나, 구매 후 14일 이내에 구독 또는 3개월 이용권의 청약을 철회할 수 있습니다. 로그인할 필요가 없으며 확인 내용은 이메일로 보내 드립니다. 로그인한 상태라면 대시보드에서도 해지할 수 있습니다.',
+  withdrawalLink: '청약 철회권 안내',
+  form: {
+    kindLegend: '무엇을 하시겠습니까?',
+    kindCancel: '구독 해지',
+    kindCancelHint: '다음 갱신을 중단합니다. 요금제는 이미 결제한 기간이 끝날 때까지 유지됩니다.',
+    kindWithdraw: '구독 청약 철회',
+    kindWithdrawHint: '구매 후 14일 이내. 첫 결제 금액을 전액 환불합니다.',
+    kindWithdrawPass: '3개월 이용권 청약 철회',
+    kindWithdrawPassHint: '구매 후 14일 이내. 이용권 금액을 전액 환불합니다. 이용권은 갱신되지 않으므로 따로 해지할 것이 없습니다.',
+    name: '이름',
+    email: 'MCPEmails 계정의 이메일 주소',
+    contract: '요금제 또는 청구서 번호(선택)',
+    contractHint: '구독이 여러 개인 경우 해당 구독을 찾는 데 도움이 됩니다.',
+    typeLegend: '해지 유형',
+    typeOrdinary: '일반 해지',
+    typeExtraordinary: '특별 해지: 중대한 사유로 즉시',
+    whenLegend: '해지 효력이 언제 발생해야 합니까?',
+    whenEarliest: '가능한 가장 빠른 날짜',
+    whenLater: '이후 날짜',
+    whenDate: '날짜',
+    reason: '특별 해지 사유',
+    labels: {
+      kind: '요청',
+      name: '이름',
+      email: '계정 이메일',
+      contract: '요금제 또는 청구서 번호',
+      type: '유형',
+      effective: '효력 발생',
+      reason: '사유',
+    },
+    kindValueCancel: '해지',
+    kindValueWithdraw: '청약 철회',
+    kindValueWithdrawPass: '3개월 이용권 청약 철회',
+    typeValueOrdinary: '일반 해지',
+    typeValueExtraordinary: '특별 해지',
+    effectiveOrdinary: '가능한 가장 빠른 날짜: 이미 결제한 기간의 종료일',
+    effectiveOnDate: '{date}, 또는 이미 결제한 기간의 종료일이 그보다 늦으면 그 종료일',
+    effectiveImmediate: '즉시',
+    none: '입력하지 않음',
+    submitCancel: '지금 해지',
+    submitWithdraw: '청약 철회 확인',
+    sending: '보내는 중…',
+    doneCancel: '해지 요청이 접수되었습니다',
+    doneWithdraw: '청약 철회 요청이 접수되었습니다',
+    doneRef: '접수 번호 {ref}, 접수 시각 {time}.',
+    doneEmail: '이 확인 내용의 사본을 {email} 주소로 보냈습니다. 1시간 안에 도착하지 않으면 {support}로 문의하세요.',
+    doneNextCancel: '영업일 기준 2일 이내에 결제 시스템에서 구독을 중단하고, 완료되면 이메일로 알려 드립니다.',
+    doneNextWithdraw: '14일 이내에 결제하신 카드로 첫 결제 금액을 전액 환불하고, 완료되면 이메일로 알려 드립니다.',
+    doneNextWithdrawPass: '14일 이내에 결제하신 카드로 이용권 결제 금액을 전액 환불하고, 완료되면 이메일로 알려 드립니다.',
+    doneNoRef: '요청이 접수되었습니다.',
+    print: '이 확인 내용 인쇄 또는 저장',
+  },
+  errors: {
+    invalid_email: 'MCPEmails 계정의 이메일 주소를 입력하세요.',
+    name_required: '이름을 입력하세요.',
+    name_too_long: '이름은 최대 100자까지 입력할 수 있습니다.',
+    contract_too_long: '요금제 또는 청구서 번호는 최대 100자까지 입력할 수 있습니다.',
+    reason_required: '특별 해지 사유를 입력하세요.',
+    reason_too_long: '사유는 최대 2000자까지 입력할 수 있습니다.',
+    invalid_effective_date: '오늘부터 최대 5년 이내의 날짜를 선택하세요.',
+    invalid_form_token: '페이지가 만료되었습니다. 새로 고친 후 다시 시도하세요.',
+    rate_limited: '이 위치에서 보낸 요청이 너무 많습니다. 1시간 후에 다시 시도하거나 {support}로 이메일을 보내 주세요.',
+    server_error: '서버에 문제가 발생했습니다. 다시 시도하거나 {support}로 이메일을 보내 주세요.',
+    network: '연결되지 않았습니다. 네트워크를 확인한 후 다시 시도하세요.',
+    unknown: '문제가 발생했습니다. 다시 시도하거나 {support}로 이메일을 보내 주세요.',
+  },
+};
+
+export const CANCEL_COPY = { en, nb, es, fr, zh, de, pt, ja, it, ko };
 
 export function cancelCopy(locale) {
   return CANCEL_COPY[locale] ?? en;

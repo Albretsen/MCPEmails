@@ -92,7 +92,7 @@
  * fail in.
  *   NEXT_PUBLIC_APP_URL   Base URL for the dashboard links.
  *
- * LOCALE. Every template exists in en, nb, de, pt, ja, es, fr and it
+ * LOCALE. Every template exists in en, nb, de, pt, ja, es, fr, it and ko
  * (src/lib/email/billing-copy, one file per language; zh reads English). The
  * language is the owner's `workspaces.acquisition_locale`, looked up by the
  * dispatcher at send time and handed in as `payload.locale`

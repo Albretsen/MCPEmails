@@ -77,7 +77,7 @@
         "Enter a new number and choose Save. Only an owner or admin can change it."
       ],
       "body": [
-        "Copies past that number wait under Approvals. Other email sends normally."
+        "Copies past that number that an assistant sends now wait under Approvals. Scheduled copies are not added there: they stay scheduled and go out by themselves after an hour. A new number applies once a running hold ends. Other email sends normally."
       ],
       "links": [
         {

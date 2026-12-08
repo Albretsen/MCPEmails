@@ -27,6 +27,7 @@ import type * as net from 'net';
 import * as tls from 'tls';
 import { mailRelayConfigFromEnv, openMailRelayTunnel, relayForMailHost } from './mail-relay.ts';
 import { relayRouteForHost } from './relay-fallback.ts';
+import { directOnlyLogin } from './direct-only-logins.ts';
 import { decodeModifiedUtf7, encodeModifiedUtf7 } from './utf7.ts';
 import { legacyTlsOptions } from './legacy-tls.ts';
 import {
@@ -826,8 +827,10 @@ export async function openImapSession(config: ImapConfig): Promise<ImapSession> 
   // relay registry learned (relay-fallback.ts; the caller refreshes the list)
   // is tunnelled too, but falls back to a direct dial when the relay cannot
   // carry it, which is no worse than before it was learned.
-  const relayOnly = relayForMailHost(config.host);
-  const relay = relayOnly ?? (relayRouteForHost(config.host, 'imap') === 'learned' ? mailRelayConfigFromEnv() : null);
+  // A login on MAIL_DIRECT_ONLY_LOGINS is never relayed (direct-only-logins.ts).
+  const directOnly = directOnlyLogin(config.username ?? config.email);
+  const relayOnly = directOnly ? null : relayForMailHost(config.host);
+  const relay = directOnly ? null : relayOnly ?? (relayRouteForHost(config.host, 'imap') === 'learned' ? mailRelayConfigFromEnv() : null);
   let tunnel: net.Socket | null = null;
   if (relay) {
     try {

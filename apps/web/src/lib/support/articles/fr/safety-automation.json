@@ -77,7 +77,7 @@
         "Saisissez un nouveau nombre et choisissez Enregistrer. Seul un propriétaire ou un administrateur peut le modifier."
       ],
       "body": [
-        "Les copies au-delà de ce nombre attendent dans Approbations. Les autres e-mails partent normalement."
+        "Les copies au-delà de ce nombre qu’un assistant envoie tout de suite attendent dans Approbations. Les copies programmées n’y sont pas ajoutées : elles restent programmées et partent d’elles-mêmes au bout d’une heure. Un nouveau nombre s’applique une fois la retenue en cours terminée. Les autres e-mails partent normalement."
       ],
       "links": [
         {

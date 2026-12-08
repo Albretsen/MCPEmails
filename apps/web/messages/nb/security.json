@@ -38,7 +38,7 @@
       },
       {
         "data": "OAuth-token eller app-passord",
-        "accessed": "Dekrypteres på serverne våre bare for forespørselen som trenger det",
+        "accessed": "Dekrypteres på serverne våre bare for å koble til innboksen din: for et kall agenten din gjør, eller for en funksjon du har satt opp som kjører i bakgrunnen (planlagte sendinger, automatiseringer, påminnelser, morgenbriefen, varsler om ny e-post)",
         "stored": "Ja, kryptert i hvile med AES-256-GCM; nøkkelen holdes adskilt"
       },
       {
@@ -67,12 +67,17 @@
         "stored": "Avsender og de første 120 tegnene i emnet, i 90 dager. Aldri brødteksten"
       },
       {
+        "data": "Filer du laster opp for å legge ved en e-post",
+        "accessed": "Lastet opp av deg via en engangslenke, og lest når agenten din legger dem ved",
+        "stored": "I privat lagring, slettet omtrent 2 timer etter opplasting"
+      },
+      {
         "data": "Verktøykall-aktivitet (metadata)",
         "accessed": "Registreres for din egen revisjonslogg",
-        "stored": "Kun verktøynavn, innboks, tidsstempel og status. Ikke noe e-postinnhold"
+        "stored": "Verktøynavn, innboks, nøkkelen eller personen som gjorde kallet, tidsstempel, varighet, status og feilkode. Ikke noe e-postinnhold"
       }
     ],
-    "outro": "De bevisste unntakene er funksjoner som må huske deler av en melding: en planlagt eller tilbakeholdt sending, en oppfølging eller utsettelse, og kjøreloggen for automatiseringer. Hver av dem beholder bare det den trenger, så lenge tabellen over sier."
+    "outro": "De bevisste unntakene er funksjoner som må huske deler av en melding, eller en fil du gir oss: en planlagt eller tilbakeholdt sending, en oppfølging eller utsettelse, kjøreloggen for automatiseringer og en fil du laster opp som vedlegg. Hver av dem beholder bare det den trenger, så lenge tabellen over sier."
   },
   "verify": {
     "title": "3. Du trenger ikke å stole på meg, du kan sjekke",
@@ -104,7 +109,7 @@
       "OAuth-tokener og IMAP-legitimasjon krypteres i hvile med AES-256-GCM. Krypteringsnøkkelen holdes som en serverhemmelighet, adskilt fra databasen, og lagres aldri sammen med de krypterte dataene.",
       "API-nøkler hashes med SHA-256 før lagring. Den rå nøkkelen kan ikke gjenopprettes fra hashen.",
       "Databasetilgang beskyttes av Row-Level Security-policyer som hindrer ett arbeidsområde fra å nå et annets data, selv om en spørring er skrevet feil.",
-      "Administrativ tilgang til produksjonsinfrastruktur krever flerfaktorautentisering og logges."
+      "Administrativ tilgang til produksjonsinfrastruktur er begrenset til én person og krever flerfaktorautentisering."
     ]
   },
   "google": {

@@ -1,0 +1,210 @@
+{
+  "area": "provider-setup",
+  "title": "Setting up your mail provider",
+  "lead": "What to switch on, and which password to use, at the providers people ask about most.",
+  "articles": [
+    {
+      "id": "microsoft-365-admin-approval",
+      "title": "Microsoft 365: get your IT admin to approve MCPEmails",
+      "summary": "Many work and school accounts cannot approve an app themselves. Send your admin the approval link; they approve once for everyone.",
+      "keywords": "microsoft 365 office 365 outlook work school account admin approval consent need admin approval it administrator approve link tenant entra blocked",
+      "steps": [
+        "Choose Connect inbox, then Outlook, then Connect with Microsoft.",
+        "If Microsoft says you need admin approval, come back and choose Get the approval link for your admin.",
+        "Choose Copy and send the link to your Microsoft 365 administrator. It works for 7 days.",
+        "Your admin opens the link, signs in with their Microsoft admin account and approves once.",
+        "Choose Connect with Microsoft again and sign in."
+      ],
+      "body": [
+        "Your admin does not need an MCPEmails account, and after the approval everyone in your organisation can connect Outlook. Tell IT what the consent covers: MCPEmails may read and change mail, send mail and stay connected, each for the person who signs in.",
+        "A Microsoft 365 mailbox does not accept a password from mail apps, so IMAP / SMTP is not a way around this."
+      ],
+      "links": [
+        { "label": "Admin consent guide", "href": "/docs/microsoft-365-admin-consent" },
+        { "label": "Microsoft 365 guide", "href": "/connect/office365" }
+      ]
+    },
+    {
+      "id": "gmail-app-password",
+      "title": "Gmail: create an app password",
+      "summary": "Gmail refuses your normal password here. Turn on 2-Step Verification first, then create a 16-character app password.",
+      "keywords": "gmail google app password 2-step verification two factor 2fa apppasswords password rejected wrong password 16 characters advanced protection workspace",
+      "steps": [
+        "Turn on 2-Step Verification in your Google Account.",
+        "Open myaccount.google.com/apppasswords and create an app password.",
+        "Choose Connect inbox, then Gmail, and paste the 16 characters. Spaces are ignored."
+      ],
+      "body": [
+        "Google says the app password option can be missing when 2-Step Verification is set up only for security keys, when you are signed in to a work, school or other organisation account, or when the account has Advanced Protection. On a work account, ask your admin.",
+        "Google revokes app passwords when you change your Google Account password. Create a new one, then choose Reconnect in Inboxes."
+      ],
+      "links": [
+        { "label": "Gmail guide", "href": "/connect/gmail" },
+        { "label": "Google Workspace guide", "href": "/connect/google-workspace" }
+      ]
+    },
+    {
+      "id": "ionos-mailbox-password",
+      "title": "IONOS: use the mailbox password, not your IONOS login",
+      "summary": "Each IONOS email address has its own password, set under Email in your IONOS account. The account login is refused.",
+      "keywords": "ionos 1and1 1&1 mailbox password email password ionos login customer number password rejected imap.ionos.com imap.ionos.de change password",
+      "steps": [
+        "Sign in to your IONOS account and open Email.",
+        "In the row of the address, click the three dots under Tasks and choose Change password.",
+        "Set a new password and save it.",
+        "In MCPEmails, choose Connect inbox, then IMAP / SMTP, and enter the address and that password."
+      ],
+      "body": [
+        "The servers depend on where the mailbox was bought: imap.ionos.com and smtp.ionos.com, imap.ionos.de and smtp.ionos.de, or imap.ionos.co.uk and smtp.ionos.co.uk. IMAP uses port 993 and SMTP port 465.",
+        "A forwarding address has no password and cannot be connected. Connect the mailbox it forwards to."
+      ],
+      "links": [
+        { "label": "IONOS guide", "href": "/connect/ionos" },
+        { "label": "Password rejected?", "href": "/help#article-imap-password-rejected" }
+      ]
+    },
+    {
+      "id": "yahoo-custom-domain-app-password",
+      "title": "Your own domain on Yahoo: use an app password",
+      "summary": "Business mail hosted by Yahoo (Turbify) refuses the mailbox password in mail apps. Generate an app password in the account settings.",
+      "keywords": "yahoo small business turbify business mail custom domain own domain yahoodns app password bizmail smtp.bizmail.yahoo.com password rejected verizon",
+      "steps": [
+        "Sign in to your business email on the web, click your profile icon and choose Manage your account.",
+        "Under Security & Privacy, click Manage App Passwords.",
+        "Pick Other, click Generate and copy the password.",
+        "In MCPEmails, choose Connect inbox, then IMAP / SMTP, and enter your full business address and the app password.",
+        "If the servers are empty, enter imap.mail.yahoo.com on port 993 and smtp.bizmail.yahoo.com on port 465."
+      ],
+      "body": [
+        "These are the labels Turbify shows, the company that runs Yahoo's business mail. An address ending in yahoo.com is a different case: choose the Yahoo card for that."
+      ],
+      "links": [
+        { "label": "Yahoo Mail guide", "href": "/connect/yahoo" },
+        { "label": "App password help", "href": "/help#article-app-password-required" }
+      ]
+    },
+    {
+      "id": "gmx-web-de-enable-imap",
+      "title": "GMX and WEB.DE: switch on POP3/IMAP access",
+      "summary": "Both keep IMAP switched off until you allow it in the mail settings. Until then every sign-in is refused, even with the right password.",
+      "keywords": "gmx web.de webde pop3 imap access abruf zugriff erlauben einschalten enable imap password rejected app-passwort two factor 2fa gmx.net gmx.com",
+      "steps": [
+        "Sign in to GMX or WEB.DE in a browser and click the circle with your initials.",
+        "Open E-Mail-Einstellungen and choose POP3/IMAP under E-Mail empfangen.",
+        "Move the slider to POP3- und IMAP-Zugriff erlauben and solve the puzzle.",
+        "In MCPEmails, choose Connect inbox, then IMAP / SMTP, and enter your address and password.",
+        "With two-factor sign-in on, create an App-Passwort under Account verwalten, Login & Sicherheit, and paste that."
+      ],
+      "body": [
+        "On gmx.com the path is the Email tab, Settings, POP3 & IMAP, then Enable access to this account via POP3 and IMAP, and Save.",
+        "GMX and WEB.DE switch the access off again when no mail program has used it for a longer time. If a connection that worked stops, check this setting first."
+      ],
+      "links": [
+        { "label": "GMX guide", "href": "/connect/gmx" },
+        { "label": "WEB.DE guide", "href": "/connect/web-de" }
+      ]
+    },
+    {
+      "id": "t-online-email-password",
+      "title": "T-Online: use the Passwort für E-Mail-Programme",
+      "summary": "Telekom keeps a separate password for mail programs. Your Telekom Login password is refused.",
+      "keywords": "t-online telekom magenta e-mail-passwort passwort für e-mail-programme telekom login password rejected secureimap securesmtp email center kundencenter",
+      "steps": [
+        "Open the E-Mail Center at email.t-online.de and click the gear icon.",
+        "Choose Alle Einstellungen anzeigen, then Passwörter, then Passwort für E-Mail-Programme.",
+        "Set a password. Telekom advises making it different from your Telekom Login.",
+        "In MCPEmails, choose Connect inbox, then IMAP / SMTP, and enter your full address and that password."
+      ],
+      "body": [
+        "The same setting is in the Kundencenter under Profil verwalten, Login-Daten, Weitere Passwörter. The servers are secureimap.t-online.de on port 993 and securesmtp.t-online.de on port 465."
+      ],
+      "links": [
+        { "label": "T-Online guide", "href": "/connect/t-online" }
+      ]
+    },
+    {
+      "id": "qq-163-authorization-code",
+      "title": "QQ Mail and 163/126: turn on IMAP and use the authorization code",
+      "summary": "These mailboxes refuse your login password in mail apps. Turn on the IMAP/SMTP service and paste the 16-character authorization code (授权码).",
+      "keywords": "qq mail qq邮箱 163 126 netease 网易 foxmail 授权码 authorization code auth code imap smtp 开启 enable password rejected login failed",
+      "steps": [
+        "QQ Mail: on the web, open 设置, then 账号与安全.",
+        "Find POP3/IMAP/SMTP/Exchange/CardDAV服务, turn it on (开启) and pass the SMS check. Copy the 16-character 授权码.",
+        "163 or 126: on the web, open 设置, choose POP3/SMTP/IMAP, switch on IMAP/SMTP and click 继续开启.",
+        "Send the verification SMS and copy the 授权码. It is shown only once.",
+        "In MCPEmails, choose Connect inbox, then IMAP / SMTP, and paste the code as the password."
+      ],
+      "body": [
+        "Use your full address as the username. Changing your QQ password makes its authorization codes expire: create a new one, then choose Reconnect in Inboxes."
+      ],
+      "links": [
+        { "label": "QQ Mail guide", "href": "/connect/qq" },
+        { "label": "163 Mail guide", "href": "/connect/netease-163" },
+        { "label": "126 Mail guide", "href": "/connect/netease-126" }
+      ]
+    },
+    {
+      "id": "uk-provider-mail",
+      "title": "BT, Sky, Virgin Media and TalkTalk email",
+      "summary": "Each UK provider wants a different password. Virgin Media needs an app password; the others use the mailbox or account password.",
+      "keywords": "bt btinternet btopenworld talk21 sky sky.com sky yahoo virgin media ntlworld blueyonder talktalk tiscali uk isp broadband email app password password rejected",
+      "steps": [
+        "BT: your full address and BT email password. Basic BT Email is webmail only.",
+        "Sky: your full Sky address and Sky iD password. Sky no longer issues app passwords.",
+        "Virgin Media: in the My Virgin Media app, open Account settings, then Account details, and choose Generate new App password.",
+        "TalkTalk: your email address and the password you use for webmail.",
+        "Choose Connect inbox, then IMAP / SMTP, and enter the address and that password."
+      ],
+      "links": [
+        { "label": "BT Mail guide", "href": "/connect/bt" },
+        { "label": "Sky guide", "href": "/connect/sky" },
+        { "label": "Virgin Media guide", "href": "/connect/virgin-media" },
+        { "label": "TalkTalk guide", "href": "/connect/talktalk" }
+      ]
+    },
+    {
+      "id": "french-box-mail",
+      "title": "Orange, SFR, Free and Bouygues email",
+      "summary": "Orange needs POP/IMAP access switched on and has a dedicated password. SFR, Free and Bouygues use your usual password.",
+      "keywords": "orange wanadoo sfr neuf free free.fr bouygues bbox box internet fai mot de passe dédié activer imap protocoles pop imap password rejected france",
+      "steps": [
+        "Orange: in webmail, open tous les paramètres, then Sécurité, then Protocoles POP ou IMAP, and switch access on.",
+        "Orange: use the mot de passe dédié from your Espace client, under Connexion et sécurité.",
+        "SFR and Free: your full address and your usual mail password.",
+        "Bouygues: your @bbox.fr address and your Espace Client password.",
+        "Choose Connect inbox, then IMAP / SMTP, and enter the address and that password."
+      ],
+      "body": [
+        "At Orange, a sign-in refused with the right password usually means POP/IMAP access is off in the mailbox settings."
+      ],
+      "links": [
+        { "label": "Orange guide", "href": "/connect/orange-fr" },
+        { "label": "SFR guide", "href": "/connect/sfr" },
+        { "label": "Free guide", "href": "/connect/free-fr" },
+        { "label": "Bouygues guide", "href": "/connect/bouygues" }
+      ]
+    },
+    {
+      "id": "yahoo-japan-carrier-mail",
+      "title": "Yahoo! JAPAN and Japanese carrier mail",
+      "summary": "Yahoo! JAPAN needs access for other mail apps switched on. docomo, au and SoftBank each issue their own login for mail apps.",
+      "keywords": "yahoo japan yahoo.co.jp ymail.ne.jp docomo au ezweb softbank i.softbank.jp キャリアメール ドコモメール imap 設定 許可する 利用する password rejected",
+      "steps": [
+        "Yahoo! JAPAN: in mail settings (設定), open IMAP/POP/SMTPアクセス, choose 許可する and set IMAP, POP and SMTP to 利用する.",
+        "Yahoo! JAPAN: then use your Yahoo! JAPAN ID password. There are no app passwords.",
+        "docomo: in My docomo, turn on dアカウントでドコモメールを利用する, then use the IMAP専用ID and IMAP専用パスワード.",
+        "au: take the ユーザー名 and パスワード from メール設定情報を取得する. SoftBank: use the Eメール(i) password from My SoftBank.",
+        "Choose Connect inbox, then IMAP / SMTP. A separate login goes in Username (optional) under Advanced settings."
+      ],
+      "body": [
+        "Yahoo! JAPAN is a separate service from Yahoo Mail, so do not use the Yahoo card. The docomo setting can only be changed over the mobile network, not on Wi-Fi."
+      ],
+      "links": [
+        { "label": "Yahoo! JAPAN guide", "href": "/connect/yahoo-japan" },
+        { "label": "docomo guide", "href": "/connect/docomo" },
+        { "label": "au guide", "href": "/connect/au" },
+        { "label": "SoftBank guide", "href": "/connect/softbank" }
+      ]
+    }
+  ]
+}

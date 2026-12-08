@@ -1,0 +1,137 @@
+{
+  "_rules": "Every claim here must be backed by code or an existing page: approval hold (dashboard, every plan), read-only keys (/docs/read-only-access), key limited to chosen mailboxes, live fetch with the stored exceptions listed on /security section 2, database in Stockholm with edge functions in US East (/privacy), self-host (/self-hosting). No compliance, certification, privilege or ethics-rule claims. Prompts use example.com style names only.",
+  "meta": {
+    "title": "AI og e-post for advokatfirmaer: Claude og ChatGPT",
+    "description": "La Claude eller ChatGPT lese, søke og skrive utkast i firmaets postkasser. Utgående e-post kan vente på en advokats godkjenning. IMAP, Gmail, Microsoft 365."
+  },
+  "hero": {
+    "eyebrow": "For advokater og advokatfirmaer",
+    "titleLine1": "AI-assistenten i firmaets innboks,",
+    "titleLine2": "og en advokat som trykker send",
+    "lead": "Mange advokater bruker allerede en AI-assistent, men den ser ikke e-posten der saken faktisk ligger. MCPEmails kobler postkassene dere allerede har til Claude, ChatGPT eller en annen MCP-klient, slik at assistenten kan finne tråden, oppsummere korrespondansen og skrive utkast til svaret. Du bestemmer hvilke postkasser den når og om den får sende i det hele tatt, og hver melding kan vente på din godkjenning før den går ut.",
+    "ctaPrimary": "Koble til en postkasse gratis",
+    "ctaSecondary": "Se hva den gjør"
+  },
+  "pains": {
+    "eyebrow": "Hverdagen",
+    "title": "Korrespondansen er sakens dokumentasjon, og den er begravd",
+    "sub": "En sak lever i e-post: oppdraget fra klienten, utkast, motpartens advokat, retten, klientens sene svar. Det tar tid å finne den ene meldingen som betyr noe, og når tråder limes inn i et chatvindu, kommer opplysninger på avveie.",
+    "items": [
+      {
+        "tag": "Finn",
+        "h": "Be om tråden, ikke søkeordet",
+        "p": "Be assistenten <b>finne alt fra motpartens advokat i husleietvisten siden mars</b>. Den søker direkte i den tilkoblede postkassen og leser treffene, så du får selve meldingene og ikke en treffliste du må åpne én for én."
+      },
+      {
+        "tag": "Oppsummer",
+        "h": "Bli oppdatert på en sak med ett spørsmål",
+        "p": "Før et møte kan du be om <b>en tidslinje over korrespondansen med klienten i én sak</b>. Assistenten leser de faktiske meldingene og de vedleggene den kan åpne, og oppgir datoene og avsenderne den bygger på, slik at du kan kontrollere dem."
+      },
+      {
+        "tag": "Utkast",
+        "h": "Utkast havner i din egen utkastmappe",
+        "p": "Et svar assistenten skriver, lagres som et <b>utkast i postkassen din</b>. Du redigerer og sender det fra det vanlige e-postprogrammet ditt, eller slipper det ut fra MCPEmails når du har godkjent det. Ingenting sendes fordi en modell bestemte seg for det."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "En arbeidsdag",
+    "title": "Dette skriver advokater og advokatsekretærer",
+    "sub": "Du snakker med AI-klienten du allerede bruker. Den jobber i den virkelige postkassen.",
+    "prompts": [
+      "Finn alle e-poster fra motpartens advokat i Northwind-husleiesaken siden 1. mars, og gi meg en datert tidslinje.",
+      "Hvilke e-poster fra klienter denne uken har vi ikke svart på ennå? List dem opp per sak.",
+      "Skriv et svar til klienten som bekrefter dato for hovedforhandlingen og hvilke dokumenter vi fortsatt mangler. Lagre det som utkast, ikke send.",
+      "Søk i postkassen etter den signerte oppdragsbekreftelsen fra contoso.example, og si hvilken melding den kom i.",
+      "Flytt alt som gjelder den avsluttede Fabrikam-saken til saksmappen.",
+      "Oppsummer de ti siste meldingene med saksbehandleren i tingretten, og marker alt som har en frist."
+    ]
+  },
+  "safety": {
+    "eyebrow": "Kontroll",
+    "title": "Grenser som håndheves på serveren vår, ikke forslag til modellen",
+    "sub": "Å slippe programvare inn i en advokats postkasse fungerer bare hvis grensene holder også når modellen tar feil.",
+    "items": [
+      {
+        "icon": "shield",
+        "h": "Godkjenning før hver sending",
+        "p": "Slå det på per postkasse, så venter hver sending, hvert svar, hver videresending, utkastsending og planlagte sending fra en AI-klient i dashbordet til et menneske godkjenner eller avviser den. Inkludert i alle planer, også Free."
+      },
+      {
+        "icon": "lock",
+        "h": "Lesetilgang når det er alt du vil gi",
+        "p": "Gi assistenten en nøkkel eller innlogging uten sendetillatelse, så kan den søke, lese og skrive utkast, men ikke sende noe som helst. En nøkkel kan også begrenses til postkassene du velger, slik at en nøkkel for én postkasse ikke når en annen."
+      },
+      {
+        "icon": "ghost",
+        "h": "E-posten leses i sanntid, ikke kopiert til en database",
+        "p": "Meldinger hentes fra leverandøren din for den forespørselen som ba om dem, og gis videre til AI-klienten din. Vi lagrer den krypterte påloggingsinformasjonen, pluss innhold for de få funksjonene som trenger det for å virke: planlagte sendinger og sendinger som venter på godkjenning, oppfølginger og kjøreloggen for automatiseringer. Sikkerhetssiden lister opp hver av dem og hvor lenge de lagres."
+      },
+      {
+        "icon": "check",
+        "h": "En logg over hva assistenten gjorde",
+        "p": "Sendinger, godkjenninger og andre handlinger loggføres i dashbordet, så du kan se hvilken klient og hvilken nøkkel som gjorde hva, og når."
+      }
+    ],
+    "link": "Les hvordan sikkerheten fungerer"
+  },
+  "data": {
+    "eyebrow": "Hvor e-posten går",
+    "title": "Fakta til IT-avdelingen eller risikovurderingen",
+    "items": [
+      "Konto- og konfigurasjonsdata lagres i EU, i Stockholm i Sverige, for alle kunder.",
+      "Funksjonene som kobler seg til postkassen din, kjører i USA (US East). E-post passerer gjennom dem for å besvare en forespørsel og lagres ikke der.",
+      "Passord til postkasser og OAuth-tokener krypteres med AES-256-GCM før de skrives til databasen.",
+      "AI-klienten du velger (Claude, ChatGPT eller en annen) mottar meldingene assistenten ber om å lese, på den leverandørens egne vilkår. Les disse vilkårene, og reglene som gjelder for din egen yrkesutøvelse, før du kobler til klientkorrespondanse.",
+      "MCPEmails har ingen SOC 2-rapport og ingen sertifisering rettet mot advokatbransjen. Hvis firmaet trenger at e-posten blir på egne servere, kan hele løsningen driftes selv."
+    ],
+    "links": [
+      { "label": "Personvernerklæring", "href": "/privacy" },
+      { "label": "Databehandleravtale", "href": "/dpa" },
+      { "label": "Egen drift", "href": "/self-hosting" }
+    ]
+  },
+  "providers": {
+    "eyebrow": "Alle leverandører",
+    "title": "Fungerer med e-posten firmaet allerede har",
+    "sub": "Alle postkasser som støtter IMAP og SMTP, kobles til med adresse og passord. Det dekker det meste av firma-e-post hos webhotell og domeneleverandører. Microsoft 365 kobles til ved å logge inn med Microsoft, og da kan det hende IT-administratoren må godkjenne MCPEmails én gang for firmaet. Gmail og Google Workspace kobles til med et app-passord fra Google.",
+    "ctas": [
+      { "label": "Koble til Microsoft 365", "href": "/connect/office365" },
+      { "label": "Koble til en IMAP-postkasse", "href": "/connect/imap" },
+      { "label": "Koble til Gmail eller Google Workspace", "href": "/connect/gmail" }
+    ],
+    "matrix": "Se hvordan hver leverandør kobles til"
+  },
+  "faq": {
+    "eyebrow": "Spørsmål",
+    "title": "Det advokater spør om før de kobler til",
+    "items": [
+      {
+        "q": "Kan assistenten sende e-post til en klient uten meg?",
+        "a": "Bare hvis du tillater det. Slå på godkjenning for postkassen, så venter hver utgående melding i dashbordet til et menneske godkjenner den. Eller koble til assistenten uten sendetillatelse. Da kan den ikke sende i det hele tatt, bare lese, søke og lagre utkast."
+      },
+      {
+        "q": "Lagres klientenes e-post på serverne deres?",
+        "a": "E-posten assistenten leser, hentes i sanntid og lagres ikke. Vi lagrer den krypterte påloggingsinformasjonen for hver postkasse, og innhold bare for funksjoner som trenger det: en melding som er planlagt eller venter på godkjenning, lagres kryptert til den er sendt eller avgjort, og slettes deretter etter fristene som står på sikkerhetssiden."
+      },
+      {
+        "q": "Gjør dette AI-bruken vår forenlig med Regler for god advokatskikk?",
+        "a": "Det kan ikke noe verktøy love. MCPEmails gir dere kontroller (godkjenning før sending, lesetilgang, nøkler begrenset til valgte postkasser, en handlingslogg) og forteller nøyaktig hvor dataene går. Om det er forenlig med pliktene deres å koble klientkorrespondanse til en bestemt AI-leverandør, er det firmaet selv som må vurdere."
+      },
+      {
+        "q": "Hvilke AI-assistenter fungerer det med?",
+        "a": "Claude, ChatGPT, Gemini, Le Chat, Cursor og andre MCP-klienter. Postkassen kobles til MCPEmails én gang, og alle klientene du kobler til, ser de samme verktøyene."
+      },
+      {
+        "q": "Kan flere i firmaet bruke det?",
+        "a": "Ja. Business-planen gir medlemmer med roller, holder hver persons egne postkasser private og lar en administrator velge hvem som kan lese eller sende fra felles postkasser, som en sak@-adresse."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Koble til én postkasse og prøv på en avsluttet sak",
+    "sub": "Én postkasse er gratis, uten betalingskort. Slå på godkjenning før du kobler til AI-klienten.",
+    "ctaPrimary": "Koble til en postkasse gratis",
+    "ctaSecondary": "Les dokumentasjonen"
+  }
+}

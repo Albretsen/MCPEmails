@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://www.bt.com/help/email/manage-email-account/manual-settings/what-are-the-settings-for-outgoing-and-incoming-bt-email-servers",
+    "https://www.bt.com/help/email/bt-email-products",
+    "https://www.bt.com/help/email/what-is-the-usage-policy-for-bt-email-"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "BT-e-postpassordet ditt",
+    "helpUrl": "https://www.bt.com/help/email/manage-email-account/manual-settings/what-are-the-settings-for-outgoing-and-incoming-bt-email-servers",
+    "usernameForm": "Hele BT-e-postadressen din, også delen etter krøllalfaen, for eksempel name@btinternet.com.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "BT Mail i Claude: IMAP på mail.btinternet.com",
+    "description": "Koble BT Mail til Claude eller MCP-klienter på mail.btinternet.com:993 med hele adressen og BT-e-postpassordet. Basic BT Email er bare webmail."
+  },
+  "hero": {
+    "eyebrow": "BT Mail + AI",
+    "titleLine1": "Koble BT Mail til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din en ekte BT Mail-innboks. Les, søk, send, svar, planlegg og organiser e-post via IMAP med den ene serveren BT publiserer for adresser på btinternet.com, btopenworld.com og talk21.com.",
+    "answer": "Claude når ikke BT Mail på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på mail.btinternet.com port 993 og autentiserer med hele BT-e-postadressen din og passordet til den, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. BT krever ikke app-passord. Det som avgjør om det virker, er hvilket BT Email-nivå du har: Standard og Premium tillater e-postapper, mens gratisnivået Basic bare er webmail. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "BT-e-postpassord, hele adressen som brukernavn",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler BT Mail seg til: én server for mottak og sending",
+    "body": "BTs innstillingsside oppgir <code>mail.btinternet.com</code> som både innkommende og utgående server: IMAP på port 993 og SMTP på port 465, begge med SSL slått på og ikke STARTTLS. Brukernavnet er hele e-postadressen din, og passordet er BT-e-postpassordet ditt. BT sier at adresser som slutter på @btinternet.com, @btopenworld.com og @talk21.com, alle er BT-e-postadresser. BT ber deg også la sikker passordautentisering stå av, fordi den ikke virker med SSL, og krysse av for <b>My server requires authentication</b> for sending. MCPEmails logger inn med passordet over TLS og autentiserer hver sending, og det er det BT ber om."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort."
+    },
+    {
+      "h": "Sjekk at BT Email-nivået ditt tillater e-postapper",
+      "p": "BT har tre nivåer. <b>Standard</b>, for bredbåndskunder som registrerte seg for BT Email før 26. oktober 2022, og <b>Premium</b>, som BT priser til £7,50 i måneden, virker begge med e-postapper. <b>Basic</b> gjør det ikke: BT beskriver det som tilgang bare via www.bt.com. En postkasse faller ned til Basic når du sier opp BT Broadband, med mindre du velger Premium."
+    },
+    {
+      "h": "Skriv inn hele adressen og passordet til den i MCPEmails",
+      "p": "Velg IMAP / SMTP og skriv inn hele adressen og BT-e-postpassordet ditt. Er ikke serverne fylt ut for deg, skriver du inn <code>mail.btinternet.com</code> som IMAP-vert på port 993 og som SMTP-vert på port 465."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere BT Mail-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Basic BT Email kan ikke brukes med en e-postapp",
+      "p": "BTs produktside sier om Basic at du ikke kan bruke denne e-posten med en e-postklient eller på enheten din. Blir tilkoblingen avvist selv om passordet er riktig, sjekker du i My BT hvilket nivå adressen ligger på, før du prøver noe annet."
+    },
+    {
+      "h": "App-tilgangen slås av etter 12 måneder med bare webmail",
+      "p": "BT sier at hvis du bare har brukt webmail og ikke har logget inn via en app eller e-postklient på 12 måneder, kan app-tilgangen bli slått av automatisk. Tilbakestiller du e-postpassordet, slås den på igjen."
+    },
+    {
+      "h": "Standard- og Basic-postkasser slettes etter 150 dager uten innlogging",
+      "p": "BTs bruksvilkår sender en påminnelse etter 60 dager og en til etter 90. Har du ikke logget inn på 150 dager, verken på bt.com eller via en e-postapp, sletter BT adressen og alt i postkassen. Premium-postkasser omfattes ikke av denne regelen."
+    }
+  ],
+  "limits": [
+    "Sendeserveren annonserte en maksimal meldingsstørrelse på 41 943 040 byte (40 MB) da vi testet den. BTs hjelpesider oppgir ingen egen grense for vedlegg.",
+    "Serveren annonserer MOVE, så flytting av en melding tar én kommando. Den annonserer ikke IDLE, så ny e-post finnes ved polling.",
+    "BT tillater opptil 11 e-postadresser på Standard og Premium, og én på Basic. Hver adresse kobles til som sin egen innboks."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med BT Mail?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd kobling for BT Mail og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til den e-posten, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for BT Mail?",
+      "a": "IMAP er mail.btinternet.com på port 993 med SSL. SMTP er mail.btinternet.com på port 465 med SSL. Brukernavnet er hele BT-e-postadressen din, og passordet er BT-e-postpassordet ditt. Begge ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+    },
+    {
+      "q": "Trenger jeg et app-passord for BT Mail?",
+      "a": "Nei. BTs innstillingsside ber om btinternet- eller btopenworld-passordet ditt og nevner ikke noe app-passord. Det er det samme passordet du bruker for BT Email på nettet."
+    },
+    {
+      "q": "Bruker btopenworld.com- og talk21.com-adresser samme server?",
+      "a": "BT sier at en adresse som slutter på @btinternet.com, @btopenworld.com eller @talk21.com, er en BT-e-postadresse, og publiserer ett sett med serverinnstillinger. Logg inn med adressen nøyaktig slik den er skrevet, med sitt eget domene."
+    },
+    {
+      "q": "Lagres BT Mail-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra BT via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en BT Mail-innboks",
+    "sub": "Koble til BT Mail på minutter med innstillingene BT publiserer. Én innboks gratis for alltid, uten kort."
+  }
+}

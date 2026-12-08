@@ -23,10 +23,10 @@ import {
   APPROVAL_TOOL_DEFINITIONS,
   APPROVAL_TOOL_NAMES,
   APPROVAL_TTL_MS,
+  approvalTtlMsForHours,
   approvalTtlMs,
   isRuleForwardApproval,
   RULE_FORWARD_APPROVAL_TTL_MS,
-  approvalTtlMsForHours,
   approvalLapsedBeforeDecision,
   approvalReviewUrl,
   type ApprovalCaller,
@@ -539,11 +539,27 @@ Deno.test("expiry helpers key the dispatcher gate on the decision, not the deliv
   assertEquals(APPROVAL_TTL_MS, 24 * 60 * 60 * 1000, "24h TTL");
 });
 
+Deno.test("approvalTtlMsForHours: the four workspace windows, anything else is 24h", () => {
+  const H = 60 * 60 * 1000;
+  assertEquals(approvalTtlMsForHours(24), 24 * H, "24h window");
+  assertEquals(approvalTtlMsForHours(72), 72 * H, "72h window");
+  assertEquals(approvalTtlMsForHours(168), 168 * H, "168h window");
+  assertEquals(approvalTtlMsForHours(336), 336 * H, "336h window");
+  for (const bad of [null, undefined, 0, 1, 48, 337, 10_000, "168", NaN]) {
+    assertEquals(approvalTtlMsForHours(bad), APPROVAL_TTL_MS, `unknown window ${String(bad)} falls back to 24h`);
+  }
+});
+
 Deno.test("rule forwards wait 7 days; an AI send keeps 24 hours", () => {
   const rule = { id: "r", name: "Invoices" };
   assertEquals(RULE_FORWARD_APPROVAL_TTL_MS, 7 * 24 * 60 * 60 * 1000, "window");
   assertEquals(approvalTtlMs(rule), RULE_FORWARD_APPROVAL_TTL_MS, "window");
   assertEquals(approvalTtlMs(undefined), APPROVAL_TTL_MS, "window");
+  // The workspace's own window: an AI send follows it, a rule forward keeps the longer.
+  const H = 60 * 60 * 1000;
+  assertEquals(approvalTtlMs(undefined, 72 * H), 72 * H, "window");
+  assertEquals(approvalTtlMs(rule, 72 * H), RULE_FORWARD_APPROVAL_TTL_MS, "window");
+  assertEquals(approvalTtlMs(rule, 336 * H), 336 * H, "window");
   // The web's Forward again uses the same window, by its own constant.
   const web = Deno.readTextFileSync(new URL("../../../apps/web/src/lib/approvals/forward-again.ts", import.meta.url));
   assertEquals(web.includes("RULE_FORWARD_APPROVAL_TTL_MS = 7 * 24 * 60 * 60 * 1000"), true, "window");
@@ -554,17 +570,6 @@ Deno.test("a rule forward is known by either link column, and only for a forward
   assertEquals(isRuleForwardApproval({ operation: "email_forward", triage_rule_id: null, triage_rule_name: "Old" }), true, "window");
   assertEquals(isRuleForwardApproval({ operation: "email_forward", triage_rule_id: null, triage_rule_name: null }), false, "window");
   assertEquals(isRuleForwardApproval({ operation: "email_send", triage_rule_id: "r" }), false, "window");
-});
-
-Deno.test("approvalTtlMsForHours: the four workspace windows, anything else is 24h", () => {
-  const H = 60 * 60 * 1000;
-  assertEquals(approvalTtlMsForHours(24), 24 * H, "24h window");
-  assertEquals(approvalTtlMsForHours(72), 72 * H, "72h window");
-  assertEquals(approvalTtlMsForHours(168), 168 * H, "168h window");
-  assertEquals(approvalTtlMsForHours(336), 336 * H, "336h window");
-  for (const bad of [null, undefined, 0, 1, 48, 337, 10_000, "168", NaN]) {
-    assertEquals(approvalTtlMsForHours(bad), APPROVAL_TTL_MS, `unknown window ${String(bad)} falls back to 24h`);
-  }
 });
 
 // ---------------------------------------------------------------------------

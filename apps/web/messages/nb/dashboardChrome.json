@@ -287,10 +287,10 @@
     "businessUpgradeTitle": "Koble til resten av bedriftens postkasser",
     "businessUpgradeBody": "Håndterer du post@, salg@ og faktura@ for bedriften din? Gratis kobler til én postkasse. Velg planen som dekker resten.",
     "businessPersonalPitch": "Tre postkasser for $9 i måneden, nok til post@, salg@ og din egen.",
-    "businessProPitch": "Opptil 10 av bedriftens postkasser på én agent, for $15 i måneden: økonomi, salg, support, post og din egen.",
+    "businessProPitch": "Opptil 10 av bedriftens postkasser på én agent, for $19 i måneden: økonomi, salg, support, post og din egen.",
     "recommendedBadge": "Anbefalt",
     "upgradeTitle": "Pro kobler til opptil 10 postkasser",
-    "upgradeBody": "Du var i ferd med å koble til enda en innboks. Pro hever grensen til 10 for $15 i måneden: jobb, privat og hvert sideprosjekt på samme agent.",
+    "upgradeBody": "Du var i ferd med å koble til enda en innboks. Pro hever grensen til 10 for $19 i måneden: jobb, privat og hvert sideprosjekt på samme agent.",
     "featureInboxes": "10 tilkoblede innbokser",
     "featureRateLimit": "5x høyere burst-grense",
     "featureTeam": "Si opp når som helst, behold resten av perioden",
@@ -333,7 +333,7 @@
     "showPassword": "Vis passord",
     "hidePassword": "Skjul passord",
     "cancel": "Avbryt",
-    "viewUpgradeOptions": "Oppgrader til Pro, $15/md",
+    "viewUpgradeOptions": "Oppgrader til Pro, $19/md",
     "intervalLabel": "Faktureringsintervall",
     "intervalMonthly": "Månedlig",
     "intervalAnnual": "Årlig",
@@ -375,6 +375,7 @@
     "hintGmail": "Krever at totrinnsbekreftelse er slått på. Det vanlige Google-passordet ditt vil ikke fungere.",
     "hintIcloud": "iCloud krever tofaktorautentisering og et apspesifikt passord. Passordet til Apple-kontoen din blir avvist.",
     "hintYahoo": "Yahoo krever et generert apppassord. Det vanlige Yahoo-passordet ditt blir avvist. Slå på totrinnsbekreftelse først, og lag så apppassordet.",
+    "yahooNotice": "Noen Yahoo-kontoer tilbyr ikke lenger app-passord. Hvis din mangler valget Generer app-passord, kan den ikke kobles til ennå.",
     "hintZoho": "Slå på IMAP-tilgang i Zoho først: Innstillinger → E-postkontoer → IMAP-tilgang er av som standard. Med tofaktor på må du også lage et appspesifikt passord.",
     "hintYandex": "I Yandex Mail → Innstillinger, slå på IMAP og aktiver apppassord og OAuth-tokener. Begge kreves. Lag så et apppassord i Yandex ID.",
     "hintFastmail": "Fastmail kobles til med et generert apppassord. Det vanlige Fastmail-passordet ditt blir avvist.",
@@ -557,7 +558,9 @@
       "outlookCancelled": {
         "title": "Du avbrøt på Microsofts side",
         "body": "Ingenting ble koblet til. For å koble til Outlook-innboksen godtar du samtykkesiden når Microsoft viser den.",
-        "tryAgain": "Prøv igjen"
+        "tryAgain": "Prøv igjen",
+        "adminBody": "Bruker du en jobb- eller skolekonto? Hvis Microsoft sa at du trenger godkjenning fra en administrator, må IT-administratoren godkjenne MCPEmails én gang. Send dem godkjenningslenken.",
+        "adminAction": "Hent lenken til IT"
       },
       "done": {
         "title": "Innboksen er koblet til",
@@ -600,7 +603,30 @@
     "businessSeatFeaturePrivate": "Private postkasser for hver person, opptil 10 hver",
     "businessSeatFeatureCompany": "10 felles postkasser for hele firmaet inkludert, $3 i måneden for hver ekstra",
     "businessSeatFeatureRules": "Mottakerregler for utgående e-post",
-    "errorYahooJapanShort": "Yahoo! JAPAN-e-post er en annen tjeneste enn Yahoo Mail og har ikke apppassord. Gå tilbake og velg IMAP / SMTP i stedet."
+    "errorYahooJapanShort": "Yahoo! JAPAN-e-post er en annen tjeneste enn Yahoo Mail og har ikke apppassord. Gå tilbake og velg IMAP / SMTP i stedet.",
+    "errorMicrosoft365HostShort": "Microsoft 365-postkasser godtar ikke passord her. Bruk Logg på med Microsoft.",
+    "microsoft365Notice": "Denne adressen bruker Microsoft 365, som ikke godtar passord fra e-postapper. Koble den til med Logg på med Microsoft.",
+    "mxHint": {
+      "gateway": "E-post til dette domenet går gjennom en sikkerhetsgateway ({provider}) som skjuler den egentlige e-postserveren. Spør IT-avdelingen om navnene på IMAP- og SMTP-serveren. Hvis bedriften bruker Microsoft 365, bruker du Logg på med Microsoft i stedet.",
+      "whereSiteground": "{provider} er vert for e-posten til dette domenet. Kopier servernavnet fra Site Tools: Email, Accounts, Mail Configuration. Bruk passordet til postkassen.",
+      "whereKrystal": "{provider} er vert for e-posten til dette domenet. Serveren er mail.yourdomain, eller servernavnet som vises i cPanel. Bruk passordet til postkassen."
+    },
+    "step0": {
+      "title": "Før du kobler til",
+      "openSettings": "Åpne innstillingene hos {provider}",
+      "twoStep": "Slå på totrinnsbekreftelse for {provider}-kontoen din.",
+      "imap": "Slå på IMAP-tilgang for e-postapper i e-postinnstillingene hos {provider}.",
+      "appPassword": "Lag et app-passord og lim det inn nedenfor. Det vanlige {provider}-passordet ditt virker ikke.",
+      "appPasswordIfTwoStep": "Bruk {provider}-passordet ditt. Hvis totrinnsbekreftelse er slått på, lager du et app-passord og bruker det i stedet.",
+      "code": "Lim inn autorisasjonskoden {provider} viser deg. Innloggingspassordet ditt virker ikke.",
+      "mailboxPassword": "Bruk passordet til denne e-postadressen, som settes under Email i {provider}-kontoen din. Det er ikke passordet du logger inn hos {provider} med.",
+      "tOnline": "Bruk det egne passordet for e-postprogrammer fra Telekom E-Mail Center. Innloggingspassordet ditt hos Telekom virker ikke.",
+      "virginMedia": "Lag et app-passord i appen My Virgin Media (Account details, deretter Virgin Media Mail) og lim det inn nedenfor. Det vanlige passordet ditt virker ikke.",
+      "accountPassword": "Bruk deretter det vanlige {provider}-passordet ditt.",
+      "domeneshopUsername": "Bruk brukernavnet til Domeneshop-postkassen (for eksempel name1), ikke e-postadressen. Skriv det inn i Brukernavn under Avanserte innstillinger.",
+      "attKey": "Lag en secure mail key i AT&T-profilen din (Settings, deretter Add secure mail key) og lim den inn nedenfor. AT&T-passordet ditt virker ikke.",
+      "yahooHosted": "E-posten til denne adressen ligger på Yahoos servere. Hvis passordet blir avvist, lager du et app-passord eller en mail key i sikkerhetsinnstillingene til e-postkontoen og bruker det."
+    }
   },
   "commandPalette": {
     "pageOverview": "Oversikt",

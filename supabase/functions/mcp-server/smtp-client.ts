@@ -37,6 +37,7 @@ import {
   relayOnlyHost,
   relayConfigured,
   relayLoginListed,
+  directOnlyLogin,
   relayRouteFor,
   RelayUnavailableError,
 } from "./smtp-relay.ts";
@@ -294,9 +295,12 @@ export async function sendViaSmtp(cfg: SmtpConfig, msg: SmtpMessage): Promise<vo
     // Otherwise it is the plain fresh-connection retry it always was.
     // A listed CBC-only host (legacy-tls-bridge.ts) whose direct TLS handshake just
     // failed is retried through the web app's TLS instead, and nothing else is.
-    const viaLegacyTls = attempt > 1 && legacyTlsHost(cfg.host) && lastErr instanceof SmtpNotSentError &&
+    const viaLegacyTls = attempt > 1 && !directOnlyLogin(cfg.email) && legacyTlsHost(cfg.host) &&
+      lastErr instanceof SmtpNotSentError &&
       isLegacyTlsHandshakeFailure(lastErr);
-    const viaFallback = !viaLegacyTls && attempt > 1 && shouldRetrySmtpThroughRelay(cfg.host, lastErr);
+    // A direct-only login (MAIL_DIRECT_ONLY_LOGINS) never earns the relay retry.
+    const directOnly = directOnlyLogin(cfg.email);
+    const viaFallback = !viaLegacyTls && !directOnly && attempt > 1 && shouldRetrySmtpThroughRelay(cfg.host, lastErr);
     try {
       await submitOnce(cfg, msg, viaLegacyTls ? "legacy_tls" : viaFallback ? "fallback" : "auto");
       if (viaFallback) learnRelayHost(cfg.host, "smtp", relayReason(lastErr));
@@ -318,7 +322,7 @@ export async function sendViaSmtp(cfg: SmtpConfig, msg: SmtpMessage): Promise<vo
       // earns the relay retry and nothing else.
       const last = attempt === SMTP_SUBMIT_ATTEMPTS;
       const retryable = (err instanceof SmtpNotSentError && err.retryable) ||
-        (err instanceof SmtpAuthError && shouldRetrySmtpThroughRelay(cfg.host, err));
+        (err instanceof SmtpAuthError && !directOnly && shouldRetrySmtpThroughRelay(cfg.host, err));
       if (last || !retryable) throw err;
       await new Promise((resolve) => setTimeout(resolve, SMTP_RETRY_DELAY_MS));
     }
@@ -437,7 +441,11 @@ async function submitOnce(
 
   let opened: OpenedSmtpConn;
   try {
-    opened = await connectWithTimeout(relayOnlyTransport(storedCfg), mode);
+    // A direct-only login keeps its stored transport: no relay-only rewrite.
+    opened = await connectWithTimeout(
+      mode === "auto" && directOnlyLogin(storedCfg.email) ? storedCfg : relayOnlyTransport(storedCfg),
+      mode,
+    );
   } catch (err) {
     // Not one byte of the message existed on the wire.
     throw new SmtpNotSentError(errorText(err), true);
@@ -935,6 +943,12 @@ async function openGuardedSmtpConn(cfg: SmtpConfig, mode: SmtpConnectMode): Prom
       mode: cfg.security === "starttls" ? "starttls" : "tls",
     });
     return { conn, cfg, route: null };
+  }
+  // A direct-only login (MAIL_DIRECT_ONLY_LOGINS): the stored host, port and
+  // TLS mode, dialled directly, whatever the relay lists or registry say.
+  if (mode === "auto" && directOnlyLogin(cfg.email)) {
+    const tcp = await connectGuardedTcp({ host: cfg.host, port: cfg.port, protocol: "smtp" });
+    return { conn: await upgradeImplicitTls(tcp, cfg), cfg, route: null };
   }
   // One mailbox login carried by the relay whatever its host (MAIL_RELAY_LOGINS;
   // see relayLoginListed). Same transport as the one-off retry (465 becomes

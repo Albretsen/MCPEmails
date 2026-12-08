@@ -247,10 +247,10 @@
     "usedSingular": "已使用 {count}／{max} 个收件箱",
     "capTitle": "你已达到收件箱数量上限",
     "capBodyPersonal": "免费版可连接一个邮箱。Personal 每月 9 美元，可连接三个，让工作与私人邮箱共用同一个智能体。",
-    "capBodyPro": "Personal 可连接三个邮箱。Pro 每月 15 美元，可连接 10 个，全部在同一个智能体上运行。",
-    "capBodyBusiness": "你在管理不止一个公司邮箱吗？免费版只能连接一个。Personal 每月 9 美元，可连接三个，足够覆盖 info@、sales@ 和你自己的邮箱。Pro 每月 15 美元，最多覆盖 10 个：财务、销售、客服、info，还有你自己的邮箱。",
+    "capBodyPro": "Personal 可连接三个邮箱。Pro 每月 19 美元，可连接 10 个，全部在同一个智能体上运行。",
+    "capBodyBusiness": "你在管理不止一个公司邮箱吗？免费版只能连接一个。Personal 每月 9 美元，可连接三个，足够覆盖 info@、sales@ 和你自己的邮箱。Pro 每月 19 美元，最多覆盖 10 个：财务、销售、客服、info，还有你自己的邮箱。",
     "capCtaPersonal": "升级到 Personal，每月 9 美元",
-    "capCtaPro": "升级到 Pro，每月 15 美元",
+    "capCtaPro": "升级到 Pro，每月 19 美元",
     "capCompare": "比较所有方案",
     "errorBannerOne": "1 个收件箱已失去访问权限，需要重新连接。",
     "errorBannerMany": "{count} 个收件箱已失去访问权限，需要重新连接。",
@@ -1104,15 +1104,15 @@
       "approveAndSend": "批准并发送",
       "approveSub": "这会立即发送准备好的邮件。",
       "approvedToast": "邮件已批准，正在发送。",
+      "settingsTitle": "设置",
+      "settingsReadOnly": "只有所有者或管理员可以更改这些设置。",
+      "settingHelp": "说明",
       "filterShowing": "正在显示 {rule} 的转发。",
       "filterShowingUnnamed": "正在显示一个自动化的转发。",
       "filterClear": "显示全部审批",
       "filterEmpty": "此自动化没有待处理的内容。",
       "sentWithoutApproval": "无需审批已发送({rule})",
-      "sentWithoutApprovalUnnamed": "无需审批已发送",
-      "settingsTitle": "设置",
-      "settingsReadOnly": "只有所有者或管理员可以更改这些设置。",
-      "settingHelp": "说明"
+      "sentWithoutApprovalUnnamed": "无需审批已发送"
     },
     "fanoutLimit": {
       "before": "每小时发给超过",
@@ -1506,11 +1506,11 @@
         "daily_limit": "等待审批:免审批规则已达到每日上限。",
         "recipients_changed": "等待审批:自动化的地址已更改。",
         "rule_gone": "等待审批:自动化已不存在。",
-        "usage_limit": "等待审批:此工作区已用完本期包含的额度。",
-        "fanout_hold": "等待审批:此收件箱在一小时内将一封邮件发给了许多人。 所有者或管理员可以在“审批”页面调高此上限。",
+        "fanout_hold": "等待审批:此收件箱在一小时内将一封邮件发给了许多人。",
         "daily_send_limit": "等待审批:此收件箱已达到每日发送上限。",
         "sends_paused_provider_refusals": "等待审批:邮件服务商拒绝了此收件箱最近的邮件。",
-        "sends_frozen": "等待审批:此工作区已暂停发送。"
+        "sends_frozen": "等待审批:此工作区已暂停发送。",
+        "usage_limit": "等待审批:此工作区已用完本期包含的额度。"
       }
     }
   },

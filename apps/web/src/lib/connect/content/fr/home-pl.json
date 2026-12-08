@@ -1,0 +1,97 @@
+{
+  "_sources": [
+    "https://pomoc.home.pl/baza-wiedzy/gdzie-znajde-adresy-serwerow-pocztowych-dla-skrzynki-email",
+    "https://pomoc.home.pl/baza-wiedzy/co-to-jest-nazwa-poczta-imap",
+    "https://pomoc.home.pl/baza-wiedzy/numery-portow-uzywane-w-konfiguracji-serwera-home-pl",
+    "https://pomoc.home.pl/baza-wiedzy/jak-zmienic-haslo-dostepu-do-skrzynki-email/",
+    "https://pomoc.home.pl/baza-wiedzy/parametry-bezpieczenstwa-serwerow-home-pl"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Le mot de passe de la boîte, défini dans le Panel Klienta home.pl",
+    "helpUrl": "https://pomoc.home.pl/baza-wiedzy/gdzie-znajde-adresy-serwerow-pocztowych-dla-skrzynki-email",
+    "usernameForm": "L'adresse complète de la boîte, par exemple biuro@example.pl.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "home.pl dans Claude : IMAP sur votre hôte serwer",
+    "description": "Connectez une boîte home.pl à Claude ou tout client MCP. Utilisez l'adresse de votre serveur (serwer123456.home.pl), le port 993 et le mot de passe de la boîte."
+  },
+  "hero": {
+    "eyebrow": "home.pl + IA",
+    "titleLine1": "Connectez votre messagerie home.pl à Claude,",
+    "titleLine2": "Cursor, ChatGPT, tout client MCP",
+    "lead": "Offrez à votre agent IA la boîte que vous hébergez chez home.pl. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier de votre propre domaine en IMAP, avec l'adresse de serveur qu'affiche votre Panel Klienta.",
+    "answer": "Claude ne peut pas accéder seul à une boîte home.pl. MCPEmails est un serveur MCP hébergé qui la connecte en IMAP sur le port 993, en s'authentifiant avec l'adresse complète de la boîte et son mot de passe, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. home.pl n'a pas d'hôte de messagerie unique pour tous ses clients. Le serveur est l'adresse de votre propre serveur home.pl, de la forme serwer123456.home.pl, et le Panel Klienta l'indique pour chaque boîte sous Serwery pocztowe. Il n'y a pas de mot de passe d'application. Une boîte est gratuite, pour toujours.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "Mot de passe de la boîte, votre hôte serwer",
+    "meta2": "E-mails récupérés en direct, jamais stockés"
+  },
+  "method": {
+    "title": "Comment la messagerie home.pl se connecte : l'adresse de votre serveur pour IMAP et SMTP",
+    "body": "L'aide de home.pl explique que, dans la configuration de base, le nom IMAP est l'adresse de votre serveur enregistré chez home.pl, par exemple <code>serwer123456.home.pl</code>, et que la même adresse sert de serveur SMTP. En SSL, les ports sont 993 pour IMAP et 465 pour SMTP. Le nom d'utilisateur est l'adresse complète de la boîte, et home.pl demande d'activer l'authentification SMTP pour l'envoi, ce que MCPEmails fait toujours. Pour lire les noms exacts, connectez-vous au Panel Klienta home.pl, cliquez sur <b>Poczta</b>, ouvrez les options de la boîte et choisissez <b>Serwery pocztowe</b> (serveurs de messagerie)."
+  },
+  "setup": [
+    {
+      "h": "Créez votre compte MCPEmails gratuit",
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte pour toujours et ne demande aucune carte bancaire."
+    },
+    {
+      "h": "Relevez l'adresse du serveur et vérifiez le mot de passe",
+      "p": "Dans le Panel Klienta home.pl, cliquez sur <b>Poczta</b>, ouvrez les options de la boîte et choisissez <b>Serwery pocztowe</b>. Notez <b>Serwer IMAP</b> et <b>Serwer SMTP</b>. Le mot de passe actuel ne peut pas être affiché. Pour en définir un nouveau, cliquez sur le nom de la boîte ou choisissez <b>Opcje</b>, <b>Edytuj konto pocztowe</b>, saisissez-le dans <b>Zmień hasło</b> et cliquez sur <b>Zapisz</b> (enregistrer)."
+    },
+    {
+      "h": "Saisissez l'adresse, le mot de passe et le serveur dans MCPEmails",
+      "p": "Choisissez IMAP / SMTP, puis saisissez l'adresse complète de la boîte et son mot de passe. Indiquez l'adresse de votre serveur comme hôte IMAP sur le port 993 et comme hôte SMTP sur le port 465."
+    },
+    {
+      "h": "Collez l'URL MCP dans votre client IA",
+      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier home.pl."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Utiliser votre propre domaine comme serveur exige votre propre certificat",
+      "p": "home.pl indique que le nom IMAP peut aussi prendre la forme de votre domaine. Pour une connexion chiffrée, il faut alors un certificat SSL pour ce domaine. Le certificat fourni par home.pl couvre le nom serwer : à moins d'avoir installé le vôtre, saisissez donc l'adresse serwer."
+    },
+    {
+      "h": "Chez home.pl, le port 587 est celui sans chiffrement",
+      "p": "Le tableau des ports de home.pl place SMTP sur 587 dans la colonne sans SSL et sur 465 dans la colonne avec SSL. Beaucoup de guides, ailleurs, présentent 587 comme le choix sécurisé. Pour home.pl, utilisez 465 pour l'envoi et 993 pour IMAP."
+    },
+    {
+      "h": "Pas de lettres polonaises dans le mot de passe",
+      "p": "Quand vous définissez le mot de passe d'une boîte, home.pl avertit de ne pas saisir de caractères diacritiques polonais. Un mot de passe qui en contient est une cause fréquente de refus de connexion depuis les logiciels de messagerie. Remplacez-le par un mot de passe composé de lettres simples, de chiffres et de symboles."
+    }
+  ],
+  "limits": [
+    "Les paramètres d'hébergement de home.pl accordent à une boîte entre 69 Go et 100 Go selon l'offre, et 500 000 messages au maximum.",
+    "Les messages envoyés depuis le webmail de home.pl sont limités à 100 Mo. home.pl précise que cette limite ne s'applique pas quand vous utilisez un logiciel de messagerie.",
+    "Le nom d'hôte diffère pour chaque client : cette page ne liste donc aucune capacité serveur. MCPEmails les lit au moment de la connexion."
+  ],
+  "faq": [
+    {
+      "q": "Claude fonctionne-t-il avec la messagerie home.pl ?",
+      "a": "Pas seul. Claude n'a pas de connecteur home.pl intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude accès à ce courrier, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+    },
+    {
+      "q": "Quels sont les réglages IMAP et SMTP de home.pl ?",
+      "a": "Les deux serveurs sont l'adresse de votre serveur home.pl, par exemple serwer123456.home.pl. IMAP utilise le port 993 en SSL et SMTP le port 465 en SSL. Le nom d'utilisateur est l'adresse complète de la boîte et le mot de passe est celui de la boîte."
+    },
+    {
+      "q": "Où trouver l'adresse de mon serveur home.pl ?",
+      "a": "Dans le Panel Klienta home.pl, sous Poczta. Ouvrez les options de la boîte et choisissez Serwery pocztowe. Le panneau affiche alors les serveurs IMAP, SMTP et POP3 de cette boîte."
+    },
+    {
+      "q": "Puis-je voir le mot de passe actuel de ma boîte ?",
+      "a": "Non. home.pl indique que le mot de passe actuel ne peut pas être consulté. Définissez-en un nouveau dans le Panel Klienta, puis mettez-le à jour sur chaque appareil qui utilise la boîte."
+    },
+    {
+      "q": "Mon courrier home.pl est-il stocké sur vos serveurs ?",
+      "a": "Non. Les messages sont récupérés en direct chez home.pl en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le corps des messages n'est pas conservé."
+    }
+  ],
+  "ctaBand": {
+    "title": "Offrez une boîte home.pl à votre IA",
+    "sub": "Connectez votre messagerie home.pl en quelques minutes avec les réglages que home.pl publie. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

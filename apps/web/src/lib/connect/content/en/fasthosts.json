@@ -1,0 +1,96 @@
+{
+  "_sources": [
+    "https://www.fasthosts.co.uk/guides#/articles/how-to-set-up-your-email-pop3-and-imap-settings----49fec748-e569-4714-aa44-6192d804cd85",
+    "https://www.fasthosts.co.uk/guides#/articles/how-to-change-your-fasthosts-mailbox-password----206db0f4-8e6b-4de7-b50c-1667fe0391e9",
+    "https://www.fasthosts.co.uk/blog/introducing-our-brand-new-mail-platform/",
+    "https://www.fasthosts.co.uk/email-hosting"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Your mailbox password, not your Fasthosts control panel password",
+    "helpUrl": "https://www.fasthosts.co.uk/guides#/articles/how-to-set-up-your-email-pop3-and-imap-settings----49fec748-e569-4714-aa44-6192d804cd85",
+    "usernameForm": "Your mailbox address, in full.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Fasthosts Email in Claude: IMAP at mail.livemail.co.uk",
+    "description": "Connect a Fasthosts mailbox to Claude or any MCP client at mail.livemail.co.uk:993. Sign in with the mailbox address and its own mailbox password."
+  },
+  "hero": {
+    "eyebrow": "Fasthosts + AI",
+    "titleLine1": "Connect Fasthosts email to Claude,",
+    "titleLine2": "Cursor, ChatGPT, any MCP client",
+    "lead": "Give your AI agent the mailbox you host at Fasthosts. Read, search, send, reply, schedule and organize mail on your own domain over IMAP with the livemail servers Fasthosts publishes.",
+    "answer": "Claude cannot reach a Fasthosts mailbox on its own. MCPEmails is a hosted MCP server that connects it over IMAP at mail.livemail.co.uk on port 993, authenticating with the mailbox address and the mailbox password, so Claude, Cursor or any MCP client can read, search, send and organize that mail. The password is the one set for that mailbox, which Fasthosts stresses is not your control panel password. Every Fasthosts mailbox uses the same two server names, whatever your domain is. One inbox is free, forever.",
+    "meta0": "1 inbox free, forever",
+    "meta1": "Mailbox password, mailbox address as username",
+    "meta2": "Email fetched live, never stored"
+  },
+  "method": {
+    "title": "How Fasthosts email connects: the livemail servers for every domain",
+    "body": "Fasthosts' settings guide gives <code>mail.livemail.co.uk</code> on port 993 with SSL/TLS for IMAP and <code>smtp.livemail.co.uk</code> on port 465 with SSL/TLS for sending, and requires TLS 1.2 or higher. Ports 143 and 587 with STARTTLS are the alternative. The username is your mailbox address and the password is your mailbox password. When Fasthosts moved mailboxes to its new mail platform it said the IMAP, POP and SMTP server settings were not changing, so these names apply to old and new mailboxes alike."
+  },
+  "setup": [
+    {
+      "h": "Create your free MCPEmails account",
+      "p": "Sign up at mcpemails.com. The free plan connects one inbox forever and asks for no card."
+    },
+    {
+      "h": "Set or reset the mailbox password in the control panel",
+      "p": "In the Fasthosts control panel, go to <b>Hosting & Domains</b>. For a hosting package choose <b>Web Hosting</b>, open the package and select the <b>Email</b> tab. For an email-only package choose <b>Email & Microsoft 365</b>. Click the mailbox, then under <b>Mailbox password</b> click <b>Change</b> and <b>Save</b>. Skip this if you already know the password."
+    },
+    {
+      "h": "Enter the mailbox address and its password in MCPEmails",
+      "p": "Choose IMAP / SMTP and enter the mailbox address and mailbox password. If the servers are not filled in for you, enter <code>mail.livemail.co.uk</code> on port 993 and <code>smtp.livemail.co.uk</code> on port 465."
+    },
+    {
+      "h": "Paste the MCP URL into your AI client",
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your Fasthosts email."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "A new password can take up to 30 minutes to work",
+      "p": "Fasthosts says password changes can take up to 30 minutes to take effect. If you have just reset the mailbox password and the connection is refused, wait and try again before resetting it a second time."
+    },
+    {
+      "h": "An old device with the old password can lock the mailbox",
+      "p": "After a password change, Fasthosts warns that a device still using the old one causes repeated failed login attempts which could lock your mailbox. Update or remove the mailbox on every phone and computer that has it before you connect it here."
+    },
+    {
+      "h": "Exchange and Microsoft 365 mailboxes are a different product",
+      "p": "Fasthosts also sells Microsoft Exchange and Microsoft 365 mailboxes. For Exchange it says IMAP is supported but does not give the full feature set. A Microsoft 365 mailbox bought through Fasthosts is a Microsoft account: connect it with the Outlook option in MCPEmails and sign in with Microsoft."
+    }
+  ],
+  "limits": [
+    "Fasthosts' plans give 2 GB per mailbox on Mail Basic and 50 GB on Mail Business.",
+    "The server announced a limit of 104,857,600 bytes (100 MB) for a message, for both appending and sending, when probed. Fasthosts' guides state no attachment limit of their own.",
+    "The server announces MOVE, IDLE and SPECIAL-USE, so moves take one command and the Sent, Drafts and Trash folders are identified by the server."
+  ],
+  "faq": [
+    {
+      "q": "Does Claude work with Fasthosts email?",
+      "a": "Not on its own. Claude has no built-in Fasthosts email connector and cannot open an IMAP connection by itself. Connecting an MCP server such as MCPEmails to the mailbox over IMAP gives Claude access to that mail, and the same connection works from Cursor, ChatGPT and other MCP clients."
+    },
+    {
+      "q": "What are the Fasthosts IMAP and SMTP settings?",
+      "a": "IMAP is mail.livemail.co.uk on port 993 with SSL/TLS. SMTP is smtp.livemail.co.uk on port 465 with SSL/TLS. The username is the mailbox address and the password is the mailbox password. Both hosts were confirmed from a live TLS connection on the date shown on this page."
+    },
+    {
+      "q": "Do I use my own domain as the mail server?",
+      "a": "No. Fasthosts gives mail.livemail.co.uk and smtp.livemail.co.uk for every mailbox. Only the mailbox address carries your domain."
+    },
+    {
+      "q": "Which password does Fasthosts email use?",
+      "a": "The mailbox password. Fasthosts' guide says it is not your Fasthosts control panel password. You set it per mailbox in the control panel, under Mailbox password."
+    },
+    {
+      "q": "Is my Fasthosts email stored on your servers?",
+      "a": "No. Messages are fetched live from Fasthosts over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
+    }
+  ],
+  "ctaBand": {
+    "title": "Give your AI a Fasthosts inbox",
+    "sub": "Connect Fasthosts email in minutes with the settings Fasthosts publishes. One inbox free forever, no card required."
+  }
+}

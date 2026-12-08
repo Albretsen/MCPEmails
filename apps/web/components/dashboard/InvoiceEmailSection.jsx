@@ -9,37 +9,29 @@
  * One input, comma separated, one Save button. The server normalises
  * (lower case, no repeats) and its answer replaces what was typed.
  */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { Btn } from '../Primitives';
+import { useDashboardData } from './data/dashboardData';
 
 const ERROR_KEYS = new Set(['too_many', 'invalid']);
 
 export function InvoiceEmailSection() {
   const t = useTranslations('dashboard');
-  const [saved, setSaved] = useState(null); // string[] once loaded
-  const [value, setValue] = useState('');
+  // Only this user changes the list: 'settled'. The last copy shows at once on
+  // a return visit and refreshes in the background.
+  const recipients = useDashboardData('/api/billing/invoice-recipients', { tier: 'settled' });
+  // string[] once loaded; a failed first read counts as no addresses, as before.
+  const saved = recipients.data !== undefined
+    ? (Array.isArray(recipients.data?.emails) ? recipients.data.emails : [])
+    : (recipients.error ? [] : null);
+  // What the user typed. null until they type: the field then follows the
+  // saved list, so a background refresh fills it but never overwrites typing.
+  const [draft, setDraft] = useState(null);
+  const value = draft ?? (saved ?? []).join(', ');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null); // { tone: 'ok' | 'error', text }
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/billing/invoice-recipients')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (cancelled) return;
-        const emails = Array.isArray(data?.emails) ? data.emails : [];
-        setSaved(emails);
-        setValue(emails.join(', '));
-      })
-      .catch(() => {
-        if (!cancelled) setSaved([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const dirty = saved !== null && value.trim() !== saved.join(', ');
 
@@ -65,8 +57,9 @@ export function InvoiceEmailSection() {
         return;
       }
       const emails = Array.isArray(data?.emails) ? data.emails : [];
-      setSaved(emails);
-      setValue(emails.join(', '));
+      // Write through, then let the field follow the normalised list.
+      await recipients.mutate({ ...(recipients.data ?? {}), emails }, { revalidate: false });
+      setDraft(null);
       setMessage({
         tone: 'ok',
         text: emails.length ? t('billing.invoiceEmail.saved') : t('billing.invoiceEmail.cleared'),
@@ -92,29 +85,35 @@ export function InvoiceEmailSection() {
         {t('billing.invoiceEmail.desc')}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <input
-          id="invoice-email-input"
-          className="input"
-          type="text"
-          inputMode="email"
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={800}
-          placeholder={t('billing.invoiceEmail.placeholder')}
-          value={value}
-          onChange={(e) => {
-            setValue(e.target.value);
-            setMessage(null);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              handleSave();
-            }
-          }}
-          disabled={saved === null || saving}
-          style={{ flex: 1, minWidth: 0, height: 32, padding: '0 10px' }}
-        />
+        {/* Before the first copy: the field in place, empty and disabled, with
+            a shimmer instead of the example text (which would read as data). */}
+        <span className="input-sk-wrap" style={{ flex: 1, minWidth: 0 }}>
+          <input
+            id="invoice-email-input"
+            className="input"
+            type="text"
+            inputMode="email"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={800}
+            placeholder={saved === null ? '' : t('billing.invoiceEmail.placeholder')}
+            value={value}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              setMessage(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleSave();
+              }
+            }}
+            disabled={saved === null || saving}
+            aria-busy={saved === null || undefined}
+            style={{ width: '100%', minWidth: 0, height: 32, padding: '0 10px', boxSizing: 'border-box' }}
+          />
+          {saved === null && <span className="sk input-sk" aria-hidden="true" style={{ width: '40%', left: 10 }} />}
+        </span>
         <Btn variant="primary" size="sm" disabled={!dirty || saving} onClick={handleSave}>
           {saving ? t('billing.invoiceEmail.saving') : t('billing.invoiceEmail.save')}
         </Btn>

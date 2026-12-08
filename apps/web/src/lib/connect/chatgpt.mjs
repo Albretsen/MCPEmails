@@ -87,7 +87,7 @@ export function fillListingUrl(text, listingUrl = CHATGPT_DIRECTORY_LISTING_URL)
   return String(text).replaceAll(LISTING_URL_TOKEN, listingUrl ?? '');
 }
 
-export const CHATGPT_LOCALES = Object.freeze(['en', 'es', 'fr', 'nb', 'zh', 'de', 'pt', 'ja', 'it']);
+export const CHATGPT_LOCALES = Object.freeze(['en', 'es', 'fr', 'nb', 'zh', 'de', 'pt', 'ja', 'it', 'ko']);
 export const CHATGPT_BLOG_SLUG = 'connect-chatgpt-to-email';
 export const CHATGPT_DOCS_PATH = '/docs/chatgpt';
 

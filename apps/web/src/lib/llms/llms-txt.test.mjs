@@ -12,7 +12,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildLlmsTxt, clientSection } from './llms-txt.mjs';
+import { buildLlmsTxt, clientSection, worksWith } from './llms-txt.mjs';
 import { ALL_CLIENTS, CLIENTS, HELD_CLIENTS } from '../clients/clients.mjs';
 import { MODEL_VISIBLE_TOOL_COUNT, APP_ONLY_TOOL_COUNT } from '../public-facts.mjs';
 
@@ -25,6 +25,17 @@ test('lists every public client page under "Use it from your AI app"', () => {
     assert.ok(section.includes(`(https://mcpemails.com/docs/${c.slug})`), `missing /docs/${c.slug}`);
   }
   assert.ok(section.includes('(https://mcpemails.com/docs/clients)'));
+});
+
+test('"Works with" names every public client and nothing else', () => {
+  const line = text.split('\n').find((l) => l.startsWith('- Works with: '));
+  assert.ok(line);
+  for (const c of CLIENTS) {
+    if (c.slug === 'curl') continue;
+    assert.ok(line.includes(c.name), `Works with misses ${c.name}`);
+  }
+  assert.ok(!/\bMake\b/.test(line), 'Make has no client page');
+  assert.equal(worksWith([{ slug: 'curl', name: 'curl' }, { slug: 'x', name: 'X' }]), 'X');
 });
 
 test('a held client is left out', () => {

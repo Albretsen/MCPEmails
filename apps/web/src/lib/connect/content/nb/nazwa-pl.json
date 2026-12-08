@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://www.nazwa.pl/pomoc/baza-wiedzy/konfiguracja-mozilla-thunderbird/",
+    "https://www.nazwa.pl/pomoc/baza-wiedzy/jak-zmienic-haslo-do-skrzynki-e-mail/",
+    "https://www.nazwa.pl/parametry-bezpieczenstwa/"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Passordet som er satt for e-postkontoen i CloudHosting Panel",
+    "helpUrl": "https://www.nazwa.pl/pomoc/baza-wiedzy/konfiguracja-mozilla-thunderbird/",
+    "usernameForm": "Hele e-postadressen, for eksempel biuro@example.pl.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "nazwa.pl-e-post i Claude: IMAP på din server-vert",
+    "description": "Koble en nazwa.pl-postkasse til Claude eller MCP-klienter. Bruk serveridentifikatoren din (server123456.nazwa.pl), port 993 og passordet til e-postkontoen."
+  },
+  "hero": {
+    "eyebrow": "nazwa.pl + AI",
+    "titleLine1": "Koble nazwa.pl-e-post til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din postkassen du har hos nazwa.pl. Les, søk, send, svar, planlegg og organiser e-post på ditt eget domene via IMAP, med serveridentifikatoren som vises i CloudHosting Panel.",
+    "answer": "Claude når ikke en nazwa.pl-postkasse på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på port 993 og autentiserer med hele e-postadressen og passordet som er satt for den e-postkontoen, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. nazwa.pl har ikke én felles e-postvert for alle. Serveren er identifikatoren til din egen server, skrevet som server123456.nazwa.pl, og den betjener både IMAP og SMTP. Det finnes ikke noe app-passord. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "Passordet til e-postkontoen, din server-vert",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler nazwa.pl-e-post seg til: serveridentifikatoren for IMAP og SMTP",
+    "body": "nazwa.pls oppsettsveiledninger ber deg skrive inn hele adressen (identifikatoren) til serveren du har hos nazwa.pl, som både innkommende og utgående server. Den vises øverst til høyre i CloudHosting Panel og har formen <code>server123456.nazwa.pl</code>. Portene er 993 for IMAP og 465 for SMTP, begge med SSL. Brukernavnet er hele e-postadressen, og passordet er det du har satt for kontoen i CloudHosting Panel."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort."
+    },
+    {
+      "h": "Les av serveridentifikatoren og sjekk passordet",
+      "p": "Logg inn på admin.nazwa.pl og les av identifikatoren øverst til høyre. For å sette et nytt postkassepassord åpner du fanen <b>POCZTA</b>, velger <b>Wykaz kont e‑mail</b>, klikker på adressen, fyller ut <b>Hasło</b> og <b>Powtórz hasło</b> og klikker <b>Zapisz</b>."
+    },
+    {
+      "h": "Skriv inn adressen, passordet og serveren i MCPEmails",
+      "p": "Velg IMAP / SMTP og skriv inn hele e-postadressen og passordet til den. Skriv inn serveridentifikatoren din som IMAP-vert på port 993 og som SMTP-vert på port 465."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere nazwa.pl-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Det heter server, ikke serwer",
+      "p": "nazwa.pl skriver identifikatoren på engelsk: <code>server123456.nazwa.pl</code>. Skriver du det polske ordet serwer, slik en annen stor polsk leverandør gjør i sine navn, får du en adresse som ikke finnes. Kopier identifikatoren fra panelet."
+    },
+    {
+      "h": "Ditt eget domene virker som server bare med et nazwaSSL-sertifikat",
+      "p": "nazwa.pl tillater domenet ditt som servernavn hvis det er beskyttet av et gyldig nazwaSSL- eller nazwaSSL Wildcard-sertifikat, og legger til at e-postprogrammet må støtte SNI. Uten det sertifikatet bruker du serveridentifikatoren."
+    },
+    {
+      "h": "Port 587 hos nazwa.pl er den ukrypterte",
+      "p": "nazwa.pl oppgir utgående port som 465 med SSL-kryptering eller 587 uten kryptering, og innkommende port som 993 med SSL eller 143 uten. Bruk 993 og 465."
+    }
+  ],
+  "limits": [
+    "nazwa.pls CloudHosting-parametere tillater 1 000 sendte meldinger per 24 timer på abonnementene Start, Biznes og Pro, og 100 mottakere per melding.",
+    "Samme tabell oppgir en maksimal meldingsstørrelse på 1 GB og en minste størrelse på e-postkontoen på 5 GB.",
+    "Vertsnavnet er forskjellig for hver kunde, så denne siden lister ingen serverfunksjoner. MCPEmails leser dem når den kobler til."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med nazwa.pl-e-post?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd kobling for nazwa.pl-e-post og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til den e-posten, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for nazwa.pl?",
+      "a": "Begge serverne er serveridentifikatoren din, for eksempel server123456.nazwa.pl. IMAP bruker port 993 med SSL, og SMTP bruker port 465 med SSL. Brukernavnet er hele e-postadressen, og passordet er det som er satt for kontoen i CloudHosting Panel."
+    },
+    {
+      "q": "Hvor finner jeg nazwa.pl-serveridentifikatoren min?",
+      "a": "Øverst til høyre i CloudHosting Panel etter at du har logget inn på admin.nazwa.pl. Det er også innloggingen du bruker til det panelet."
+    },
+    {
+      "q": "Hvordan bytter jeg passordet til en nazwa.pl-postkasse?",
+      "a": "I CloudHosting Panel åpner du fanen POCZTA, velger Wykaz kont e‑mail, klikker på adressen, skriver inn det nye passordet i Hasło og Powtórz hasło og klikker Zapisz."
+    },
+    {
+      "q": "Lagres nazwa.pl-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra nazwa.pl via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en nazwa.pl-innboks",
+    "sub": "Koble til nazwa.pl-e-post på minutter med innstillingene nazwa.pl publiserer. Én innboks gratis for alltid, uten kort."
+  }
+}

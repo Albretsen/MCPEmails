@@ -1,0 +1,121 @@
+{
+  "_rules": "Every claim here must be backed by code or an existing page: approval hold, scheduled send, follow-up reminders, triage automations (no delete, no LLM), several mailboxes on one login, sender name and signature per mailbox. No claims about MLS, CRM or portal integrations we do not have. Prompts use example.com style names only.",
+  "meta": {
+    "title": "KI und E-Mail für Immobilienmakler: Claude und ChatGPT",
+    "description": "Claude oder ChatGPT arbeiten in Ihrem echten Postfach: Anfragen beantworten, Unterlagen nachfassen, Mails planen. Sendungen können auf Ihre Freigabe warten."
+  },
+  "hero": {
+    "eyebrow": "Für Immobilienmakler und Maklerbüros",
+    "titleLine1": "Beantworten Sie jede Anfrage aus dem Postfach,",
+    "titleLine2": "das Sie bereits nutzen",
+    "lead": "Makler leben in E-Mails: Anfragen aus den Portalen, Besichtigungswünsche, Nachrichten der Bank, das Gutachten, der Kaufinteressent, der um 23 Uhr geschrieben hat. MCPEmails verbindet Ihr echtes Postfach mit Claude, ChatGPT oder einem anderen MCP-Client. So kann Ihr Assistent herausfinden, wer noch wartet, die Antwort in Ihrem Ton entwerfen und das Nachfassen vorbereiten. Sie bestimmen, ob er senden darf, und jede Nachricht kann auf Ihre Freigabe warten.",
+    "ctaPrimary": "Postfach kostenlos verbinden",
+    "ctaSecondary": "Ansehen, was er kann"
+  },
+  "pains": {
+    "eyebrow": "Der Alltag",
+    "title": "Schnell antworten, und ein Dutzend Verläufe pro Objekt",
+    "sub": "Wer zuerst antwortet, gewinnt oft den Kunden, und jeder Verkauf läuft über einen Stapel E-Mails von Leuten, die alle bis Freitag etwas brauchen.",
+    "items": [
+      {
+        "tag": "Anfragen",
+        "h": "Sehen, wer noch wartet",
+        "p": "Bitten Sie Ihren Assistenten, <b>alle Anfragen dieser Woche aufzulisten, die noch keine Antwort haben</b>. Er liest das Postfach live und gibt Ihnen eine einzige Liste, auf Wunsch mit einem Antwortentwurf zu jeder Anfrage."
+      },
+      {
+        "tag": "Verkäufe",
+        "h": "Eine Chronologie pro Objekt",
+        "p": "Fragen Sie nach <b>allem zur Hafenstraße 14, seit das Angebot angenommen wurde</b>: die Bank, der Gutachter, der andere Makler, das Notariat. Der Assistent liest die Verläufe und sagt Ihnen, was noch offen ist."
+      },
+      {
+        "tag": "Nachfassen",
+        "h": "Nachfassen, das nicht vom Gedächtnis abhängt",
+        "p": "Planen Sie eine Nachricht für später, oder setzen Sie eine Nachfass-Erinnerung auf einen Verlauf, damit er wieder bei Ihnen auftaucht, wenn niemand antwortet. Beides läuft auf unserem Server und passiert auch dann, wenn Ihr Laptop zugeklappt ist."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Ein Arbeitstag",
+    "title": "Was Makler eintippen",
+    "sub": "Sie sprechen mit dem KI-Client, den Sie bereits nutzen. Er arbeitet im echten Postfach.",
+    "prompts": [
+      "Liste alle Anfragen von Kaufinteressenten aus dieser Woche auf, die ich noch nicht beantwortet habe, die neuesten zuerst.",
+      "Entwirf eine freundliche Antwort auf die Besichtigungsanfrage zur Hafenstraße 14 und biete Samstag um 10 oder 14 Uhr an. Speichere sie als Entwurf.",
+      "Finde das Gutachten zum Objekt in der Ahornstraße und fasse die Mängel zusammen, die es nennt.",
+      "Bei welchen E-Mails zum Notartermin Eichenweg wird noch etwas von mir gebraucht?",
+      "Plane die E-Mail zur Preissenkung an kaeufer@example.com für Montag um 8 Uhr.",
+      "Erinnere mich, wenn die Bank bis Donnerstag nicht auf meine letzte E-Mail geantwortet hat."
+    ]
+  },
+  "safety": {
+    "eyebrow": "Kontrolle",
+    "title": "Auf Senden drücken weiterhin Sie",
+    "sub": "Diese Grenzen setzt unser Server durch. Sie sind keine Bitten an das Modell.",
+    "items": [
+      {
+        "icon": "shield",
+        "h": "Freigabe für ausgehende E-Mails",
+        "p": "Schalten Sie sie pro Postfach ein, und jede Sendung, Antwort, Weiterleitung und geplante Sendung aus Ihrem KI-Client wartet in Ihrem Dashboard, bis Sie sie freigeben oder ablehnen. In jedem Tarif enthalten, auch in Free."
+      },
+      {
+        "icon": "mail",
+        "h": "E-Mails gehen von Ihrer eigenen Adresse aus",
+        "p": "Nachrichten gehen über Ihren eigenen Anbieter oder Mailserver hinaus, mit Ihrem Absendernamen und Ihrer Signatur. Antworten kommen bei Ihnen an, und nichts sieht nach einem Massenversand-Tool aus."
+      },
+      {
+        "icon": "refresh",
+        "h": "Routineablage nach Zeitplan",
+        "p": "Sortier-Automatisierungen führen eine gespeicherte Suche und eine feste Aktion aus, etwa Portalbenachrichtigungen in einen Ordner verschieben, ganz ohne KI-Modell. Eine Automatisierung kann niemals E-Mails löschen."
+      },
+      {
+        "icon": "ghost",
+        "h": "E-Mails werden live gelesen, nicht kopiert",
+        "p": "Nachrichten werden für jede Anfrage bei Ihrem Anbieter abgerufen und an Ihren KI-Client übergeben. Wir speichern die verschlüsselten Zugangsdaten und Inhalte nur für Funktionen, die sie brauchen, etwa eine geplante Sendung, bis sie verschickt ist."
+      }
+    ],
+    "link": "So funktioniert die Sicherheit"
+  },
+  "providers": {
+    "eyebrow": "Jeder Anbieter",
+    "title": "Private Adresse, Büroadresse oder beide",
+    "sub": "Verbinden Sie das Postfach des Maklerbüros und Ihr eigenes nebeneinander, und jede Anfrage nennt das Postfach, auf das sie sich bezieht. Jedes Postfach mit IMAP und SMTP wird mit Adresse und Passwort verbunden. Microsoft 365 wird über die Anmeldung mit Microsoft verbunden, wobei der IT-Administrator des Maklerbüros MCPEmails möglicherweise einmal freigeben muss. Gmail und Google Workspace werden mit einem Google-App-Passwort verbunden.",
+    "ctas": [
+      { "label": "Gmail oder Google Workspace verbinden", "href": "/connect/gmail" },
+      { "label": "Microsoft 365 verbinden", "href": "/connect/office365" },
+      { "label": "IMAP-Postfach verbinden", "href": "/connect/imap" }
+    ],
+    "matrix": "So wird jeder Anbieter verbunden"
+  },
+  "faq": {
+    "eyebrow": "Fragen",
+    "title": "Was Makler vor dem Verbinden fragen",
+    "items": [
+      {
+        "q": "Beantwortet er Anfragen von allein?",
+        "a": "Nur wenn Sie es zulassen. Standardmäßig schreibt und sendet Ihr Assistent, wenn Sie ihn im Gespräch darum bitten. Schalten Sie die Freigabe ein, und jede ausgehende Nachricht wartet auf Sie, oder verbinden Sie ihn ohne Sendeberechtigung, sodass er nur lesen und Entwürfe speichern kann."
+      },
+      {
+        "q": "Lässt er sich mit meinem CRM oder meiner Maklersoftware verbinden?",
+        "a": "Nein. MCPEmails kümmert sich nur um E-Mail. Viele KI-Clients können mehrere Werkzeuge gleichzeitig verbinden, sodass Ihr Assistent MCPEmails neben anderen Konnektoren nutzen kann, die Sie bereits haben."
+      },
+      {
+        "q": "Kann ich es auf dem Handy nutzen?",
+        "a": "Sie nutzen es in Ihrem KI-Client. Wo dessen mobile App die Konnektoren anbietet, die Sie im Web eingerichtet haben, sind die E-Mail-Werkzeuge mit dabei."
+      },
+      {
+        "q": "Können meine Assistenz oder mein Backoffice es auch nutzen?",
+        "a": "Ja, im Business-Tarif: Mitglieder erhalten eine eigene Anmeldung und Rolle, ihre eigenen Postfächer bleiben privat, und Sie legen fest, wer aus einer gemeinsamen Adresse lesen oder senden darf."
+      },
+      {
+        "q": "Werden meine E-Mails auf Ihren Servern gespeichert?",
+        "a": "Die E-Mails, die Ihr Assistent liest, werden live abgerufen und nicht aufbewahrt. Wir speichern die verschlüsselten Zugangsdaten jedes Postfachs sowie Inhalte nur für Funktionen, die sie brauchen, etwa eine geplante Sendung, bis sie verschickt ist. Die Sicherheitsseite führt jede einzeln auf."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Finden Sie heraus, wer noch auf eine Antwort wartet",
+    "sub": "Verbinden Sie ein Postfach kostenlos, ohne Kreditkarte, und stellen Sie Ihrem Assistenten genau diese Frage.",
+    "ctaPrimary": "Postfach kostenlos verbinden",
+    "ctaSecondary": "Dokumentation lesen"
+  }
+}

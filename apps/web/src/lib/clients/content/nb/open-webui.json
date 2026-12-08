@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "apps/web/src/lib/clients/clients.mjs (header rules)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/oauth/redirect-uri.ts (http redirects only on localhost; https redirects that resolve to a private IP are refused)",
+    "https://docs.openwebui.com/features/extensibility/mcp (read 2026-12-07: v0.6.31+, Streamable HTTP only, admin-only under Settings > Integrations, External Tool Servers, + Add Connection, Type MCP (Streamable HTTP), Auth None, Bearer, Session, OAuth, OAuth 2.1 (DCR), OAuth 2.1 (Static); Register Client; users enable the tool per chat from + > Tools and complete the sign-in; OAuth 2.1 tools cannot be a model's default tools; WEBUI_SECRET_KEY)"
+  ],
+  "meta": {
+    "title": "Koble e-post til Open WebUI: MCP-verktøyserver",
+    "description": "Legg en ekte innboks til i Open WebUI som MCP-verktøyserver (Streamable HTTP) med OAuth 2.1. Hver bruker logger inn på sine egne postkasser. Én innboks gratis."
+  },
+  "hero": {
+    "eyebrow": "Open WebUI + e-post",
+    "titleLine1": "Koble innboksen din til Open WebUI",
+    "titleLine2": "som MCP-verktøyserver",
+    "lead": "En administrator legger til MCPEmails én gang som MCP-verktøyserver; deretter logger hver bruker inn med sin egen MCPEmails-konto, og modellen kan lese, søke i, sende, planlegge og organisere e-posten deres.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "OAuth 2.1, ingen API-nøkkel nødvendig",
+    "meta2": "E-post hentes direkte, lagres aldri",
+    "answer": "Som administrator åpner du Settings, Integrations og klikker + Add Connection under External Tool Servers. Sett Type til MCP (Streamable HTTP), skriv inn https://mcpemails.com/api/mcp, sett Auth til OAuth 2.1, klikk Register Client og deretter Save. I en samtale åpner du + og så Tools, slår på MCPEmails og logger inn hos MCPEmails. Krever Open WebUI v0.6.31 eller nyere."
+  },
+  "method": {
+    "title": "Slik kobler Open WebUI seg til: OAuth 2.1, ingen API-nøkkel",
+    "body": "Med Auth satt til <b>OAuth 2.1</b> registrerer Open WebUI seg selv hos denne serveren med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID, og hver bruker autoriserer med <b>autorisasjonskode pluss PKCE</b> med S256. Tilgangen hver person gir, lagres på deres egen Open WebUI-konto; ingen andre arver den. Tokenet har bare de tilgangene (scopes) som er godkjent på samtykkeskjermen vår, og det vises under Dashboard, API Keys som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller det."
+  },
+  "setup": [
+    {
+      "h": "Opprett en gratis konto og koble til en postkasse",
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+    },
+    {
+      "h": "Legg til verktøyserveren (administrator)",
+      "p": "I Open WebUI åpner du <b>Settings</b>, <b>Integrations</b> (administratordelen). Under <b>External Tool Servers</b> klikker du <b>+ Add Connection</b> og setter Type til <b>MCP (Streamable HTTP)</b>. Skriv inn <code>https://mcpemails.com/api/mcp</code> som server-URL."
+    },
+    {
+      "h": "Velg OAuth 2.1 og registrer",
+      "p": "Sett Auth til <b>OAuth 2.1</b>, klikk <b>Register Client</b> og deretter <b>Save</b>. La OAuth-tilgangene stå på den oppdagede standarden."
+    },
+    {
+      "h": "Slå den på i en samtale og logg inn",
+      "p": "Hver bruker åpner en samtale, klikker <b>+</b>, deretter <b>Tools</b>, og slår på MCPEmails. Open WebUI sender dem til MCPEmails for å logge inn og godkjenne tilgangene, og så tilbake til en samtale med verktøyet slått på."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Bare administratorer kan legge den til, og den krever v0.6.31",
+      "p": "Open WebUI holder MCP-servere forbeholdt administratorer med vilje og støtter dem innebygd fra v0.6.31. En administrator legger til serveren én gang og kan begrense den til brukere eller grupper; hver bruker logger likevel inn med sin egen MCPEmails-konto. Sett <code>WEBUI_SECRET_KEY</code> i oppsettet ditt, ellers slutter OAuth-tilkoblede verktøy å fungere hver gang containeren starter på nytt."
+    },
+    {
+      "h": "Kjør den på localhost eller en offentlig HTTPS-adresse",
+      "p": "Innloggingen returnerer til Open WebUI-adressen din, som Open WebUI henter fra innstillingen WebUI URL. Denne serveren godtar den returadressen over HTTPS på en offentlig vert, eller over vanlig HTTP bare på localhost, og avviser en adresse som peker til et privat nettverk. På en instans som bare finnes på lokalnettet, bruker du i stedet Auth <b>Bearer</b> med en avgrenset API-nøkkel fra Dashboard, API Keys; den nøkkelen deles da av alle som kan bruke verktøyet."
+    },
+    {
+      "h": "Slå den på per samtale, ikke som standardverktøy",
+      "p": "Open WebUIs dokumentasjon oppgir at OAuth 2.1-verktøy satt som en modells standardverktøy er en kjent begrensning. La MCPEmails stå av i modellens standarder, og la hver bruker slå den på fra <b>+</b>, <b>Tools</b> i samtalen."
+    }
+  ],
+  "limits": [
+    "Forespørsler begrenses per nøkkel i minutt-, time- og døgnvinduer dimensjonert etter planen din. En 429 har Retry-After.",
+    "Serveren er rent forespørsel og svar. Det finnes ingen webhooks og ingen hendelser startet av serveren, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, må du polle etter en tidsplan.",
+    "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
+  ],
+  "faq": [
+    {
+      "q": "Hvordan kobler jeg e-post til Open WebUI?",
+      "a": "Som administrator legger du til en MCP-kobling (Streamable HTTP) under Settings, Integrations, External Tool Servers med URL-en https://mcpemails.com/api/mcp og Auth satt til OAuth 2.1, og klikker Register Client og Save. Brukerne slår den på i en samtale fra + og Tools og logger inn hos MCPEmails."
+    },
+    {
+      "q": "Trenger jeg en API-nøkkel for Open WebUI?",
+      "a": "Ikke med OAuth 2.1: Open WebUI registrerer seg selv, og hver bruker logger inn. Velg Bearer med en avgrenset API-nøkkel bare når instansen din bare er tilgjengelig på en privat nettverksadresse, der innloggingen ikke kan returnere."
+    },
+    {
+      "q": "Ser hver bruker sin egen e-post?",
+      "a": "Ja, med OAuth 2.1. Tilgangen lagres på Open WebUI-kontoen som logget inn, så hver person når bare postkassene til MCPEmails-kontoen de logget inn med. En Bearer-nøkkel er den samme nøkkelen for alle som bruker verktøyet."
+    },
+    {
+      "q": "Hvilke postkasser kan Open WebUI nå på denne måten?",
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail, Yahoo, Zoho og Yandex med et app-spesifikt passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Klienten ser alle gjennom den samme tilkoblingen: agenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres, så du slipper å lime inn UUID-er noe sted."
+    },
+    {
+      "q": "Kan Open WebUI sende e-post uten at jeg ser det?",
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en nøkkel eller et token uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+    },
+    {
+      "q": "Lagres e-posten min på serverne deres?",
+      "a": "Nei. Hver melding hentes direkte fra leverandøren din for forespørselen som ba om den, og sendes rett videre til klienten din. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, slik at fremtidige kall kan autentiseres. Sletter du innboksen i dashbordet, eller tilbakekaller tilgangen hos leverandøren, avsluttes tilkoblingen med en gang."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi Open WebUI en ekte innboks",
+    "sub": "Én verktøyserver, én innlogging per bruker. Én innboks gratis for alltid, uten kort."
+  }
+}

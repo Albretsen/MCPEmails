@@ -121,7 +121,8 @@
         "hide": "Ocultar",
         "warnAccount": "Parece una contraseña normal. {provider} necesita aquí una contraseña de aplicación: 16 letras.",
         "warnLength": "Una contraseña de aplicación tiene 16 letras. Comprueba que la copiaste entera.",
-        "warnNote": "Puedes probarla igualmente."
+        "warnNote": "Puedes probarla igualmente.",
+        "yahooNotice": "Algunas cuentas de Yahoo ya no ofrecen contraseñas de aplicación. Si la tuya no tiene la opción Generar contraseña de aplicación, todavía no se puede conectar."
       },
       "trust": {
         "appPassword": "Una contraseña de aplicación solo abre tu correo. Se guarda cifrada en Estocolmo y puedes revocarla cuando quieras.",

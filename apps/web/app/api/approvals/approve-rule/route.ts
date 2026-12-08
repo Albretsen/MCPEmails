@@ -5,7 +5,8 @@ import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { isJsonRequest, isSameOrigin } from '@/lib/http/same-origin';
 import { canDecide } from '@/lib/approvals/decide';
 import { approveAllFromRule, parseApproveAllItems } from '@/lib/approvals/approve-all';
-import { canReadApprovalMail } from '@/lib/approvals/access';
+import { approvalAccess, embeddedInbox, holdReasonOf } from '@/lib/approvals/access';
+import { visibleInboxIds } from '@/lib/inboxes/visibility';
 
 /**
  * POST /api/approvals/approve-rule: approve the waiting forwards a person saw,
@@ -48,19 +49,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'A rule, an address and the requests you saw are required.' }, { status: 400 });
   }
 
-  // A rule on someone else's private inbox answers like a missing one: the whole
-  // point of this click is that the person saw every row, and they can not see
-  // that mail (src/lib/approvals/access.ts). Its rows stay decidable one by one.
-  const { data: rule } = await db
-    .from('triage_rules')
-    .select('id, inbox_id')
-    .eq('id', body.rule_id)
-    .eq('workspace_id', workspaceId)
-    .maybeSingle();
-  if (rule && !(await canReadApprovalMail(db, rule.inbox_id, user.id))) {
-    return NextResponse.json({ error: 'Not found.', code: 'not_found' }, { status: 404 });
-  }
-
+  // The privacy model (src/lib/approvals/access.ts): every waiting row of the
+  // rule must be one this person sees in full and may decide.
+  const readable = await visibleInboxIds(db, workspaceId, user.id);
   const result = await approveAllFromRule({
     db,
     workspaceId,
@@ -68,6 +59,11 @@ export async function POST(request: NextRequest) {
     ruleId: body.rule_id,
     address: body.address,
     items,
+    mayDecide: (row) => {
+      const inboxId = typeof row.inbox_id === 'string' ? row.inbox_id.toLowerCase() : null;
+      const access = approvalAccess(membership.role, user.id, embeddedInbox(row), holdReasonOf(row), inboxId ? readable.has(inboxId) : undefined);
+      return !access.hidden && !access.redacted && access.canDecide;
+    },
   });
   if (!result.ok) return NextResponse.json({ error: result.error, code: result.code }, { status: result.status });
   return NextResponse.json({ outcomes: result.outcomes });

@@ -1,0 +1,134 @@
+{
+  "_sources": [
+    "https://hermesagent.com/docs/reference/mcp-config-reference",
+    "https://hermesagent.com/docs/user-guide/features/mcp",
+    "https://hermesagent.com/docs/user-guide/features/skills?format=md",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/clients/content/en/openclaw.json (shared limits and FAQ copy)"
+  ],
+  "meta": {
+    "title": "Conecta el correo a Hermes Agent: servidor MCP remoto",
+    "description": "Dale a Hermes Agent un buzón real sin archivo de contraseñas. Añade un servidor MCP con OAuth, inicia sesión una vez y gestiona tu correo desde cualquier canal."
+  },
+  "hero": {
+    "eyebrow": "Hermes Agent + correo",
+    "titleLine1": "Conecta tu bandeja a Hermes Agent",
+    "titleLine2": "como servidor MCP remoto",
+    "lead": "Deja que tu agente de Hermes lea, busque, redacte, envíe, responda y archive correo en todas las bandejas que tengas conectadas. Lo hace a través de un único endpoint MCP y un solo inicio de sesión en el navegador, sin ninguna contraseña IMAP guardada en la máquina del agente.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "OAuth, sin contraseña en el disco",
+    "meta2": "Correo obtenido en vivo, nunca almacenado",
+    "answer": "Ejecuta hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth, luego hermes mcp login mcpemails y aprueba el acceso en el navegador. Inicia una sesión nueva, o escribe /reload mcp en una que esté en marcha, y pídele a Hermes que liste tus bandejas."
+  },
+  "method": {
+    "title": "Cómo se conecta Hermes: OAuth, sin clave de API",
+    "body": "Hermes Agent tiene un cliente MCP integrado. Un servidor guardado con <code>auth: oauth</code> ejecuta el flujo OAuth estándar de MCP: Hermes se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID que crear, y se autoriza con <b>código de autorización más PKCE</b>. El token solo lleva los permisos que apruebas en nuestra pantalla de consentimiento, dura una hora y se renueva solo. Hermes lo guarda en <code>~/.hermes/mcp-tokens/</code>, y aparece en Dashboard, API Keys, donde puedes revocarlo."
+  },
+  "comparison": {
+    "colLabel": "Comparación",
+    "title": "¿OAuth o una contraseña IMAP local?",
+    "sub": "La mayoría de las skills de correo para agentes siempre activos inician sesión directamente en IMAP y SMTP, con la contraseña de tu buzón o una contraseña de aplicación guardada en la máquina donde corre el agente. Funciona, pero deja una llave de todo tu buzón en una máquina donde cada skill instalada se ejecuta con el mismo acceso.",
+    "colA": "Skill IMAP con contraseña guardada",
+    "colB": "MCPEmails con OAuth",
+    "rows": [
+      {
+        "label": "Lo que se guarda en la máquina del agente",
+        "a": "La contraseña de tu buzón o una contraseña de aplicación, normalmente en un archivo de configuración o env",
+        "b": "Un token con permisos limitados que caduca a la hora y se renueva solo"
+      },
+      {
+        "label": "Qué permite",
+        "a": "Todo lo que permite la contraseña",
+        "b": "Solo los permisos que aprobaste. Sin send:email no puede enviar"
+      },
+      {
+        "label": "Envío",
+        "a": "Directo a SMTP en cuanto el modelo decide enviar",
+        "b": "Puede quedar retenido hasta que lo apruebes en el panel, por bandeja"
+      },
+      {
+        "label": "Cómo cortar el acceso",
+        "a": "Cambiar o revocar la contraseña del buzón",
+        "b": "Revocar el token en Dashboard, API Keys; la contraseña del buzón no cambia"
+      },
+      {
+        "label": "Buzones",
+        "a": "La cuenta configurada en la skill",
+        "b": "Todas las bandejas conectadas (Gmail, Microsoft 365 e IMAP) a través de un solo servidor"
+      },
+      {
+        "label": "Registro de envíos",
+        "a": "Lo que la skill registre en la máquina",
+        "b": "Envíos y aprobaciones registrados en tu panel"
+      }
+    ],
+    "note": "La contrapartida: MCPEmails es un servicio alojado, así que tu correo pasa por nuestros servidores para responder a cada solicitud. No se almacena allí, y el código es público si prefieres alojarlo tú mismo."
+  },
+  "setup": [
+    {
+      "h": "Crea una cuenta gratis y conecta un buzón",
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+    },
+    {
+      "h": "Añade el servidor",
+      "p": "Ejecuta <code>hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth</code>. Eso escribe una entrada en <code>mcp_servers</code> dentro de <code>~/.hermes/config.yaml</code> con las mismas claves <code>url</code> y <code>auth: oauth</code>, que también puedes añadir a mano."
+    },
+    {
+      "h": "Inicia sesión desde una terminal",
+      "p": "Ejecuta <code>hermes mcp login mcpemails</code> desde una terminal nueva, sigue la ventana del navegador hasta la pantalla de consentimiento de MCPEmails y aprueba los permisos que quieres que tenga Hermes. En un servidor sin navegador, usa <code>hermes mcp login mcpemails --flow device</code>."
+    },
+    {
+      "h": "Cárgalo y comprueba",
+      "p": "Inicia una sesión nueva, o escribe <code>/reload mcp</code> en una que esté en marcha. Si el servidor aparece como desactivado, ejecuta <code>hermes mcp test mcpemails</code>. Después pídele a Hermes, en cualquier canal, que liste tus bandejas."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Inicia sesión desde una terminal, no a mitad de una sesión",
+      "p": "Hermes recarga su configuración desde dentro de una sesión con un tiempo de espera corto, que un inicio de sesión en el navegador puede superar. Ejecuta <code>hermes mcp login mcpemails</code> en su propia terminal y recarga después."
+    },
+    {
+      "h": "Cualquiera que pueda escribir al agente puede usar el buzón",
+      "p": "El inicio de sesión pertenece al agente, así que cualquiera que pueda escribirle por Telegram, Discord u otro canal puede pedirle que lea tu correo. Limita el agente a canales que solo uses tú, deja <code>send:email</code> sin marcar en la pantalla de consentimiento si solo debe leer, o activa la aprobación humana para la bandeja y cada envío esperará a una persona."
+    },
+    {
+      "h": "Reduce las herramientas si quieres",
+      "p": "Bajo el servidor, <code>tools: include:</code> acepta una lista de nombres de herramientas o patrones como <code>email_*</code>, y <code>exclude:</code> oculta herramientas. Eso reduce lo que ve el modelo. Lo que puede hacer sigue dependiendo de los permisos que aprobaste."
+    },
+    {
+      "h": "¿Prefieres una clave? Usa una cabecera",
+      "p": "Para una configuración sin supervisión puedes saltarte OAuth: crea una clave con permisos limitados en Dashboard, API Keys, guárdala en <code>~/.hermes/.env</code> y define <code>headers:</code> con <code>Authorization: \"Bearer ${MCPEMAILS_API_KEY}\"</code> bajo el servidor, sin <code>auth: oauth</code>."
+    }
+  ],
+  "limits": [
+    "Las solicitudes están limitadas a 100 por minuto, 1.000 por hora y 10.000 al día por clave.",
+    "El servidor funciona solo por petición y respuesta. No hay webhooks ni eventos iniciados por el servidor, así que el correo nuevo nunca despierta a tu agente por sí solo. Para reaccionar al correo entrante, consulta periódicamente según un horario.",
+    "El correo se obtiene en vivo de tu proveedor en cada llamada y nunca se almacena. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, así que un token revocado o un cambio de contraseña del buzón corta el acceso de inmediato."
+  ],
+  "faq": [
+    {
+      "q": "¿Cómo conecto el correo a Hermes Agent?",
+      "a": "Ejecuta hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth, luego hermes mcp login mcpemails y aprueba el acceso en el navegador. Recarga MCP en tu sesión y Hermes tendrá herramientas para leer, buscar, redactar, enviar, responder, reenviar, organizar y programar correo."
+    },
+    {
+      "q": "¿Por qué no una skill IMAP con mi contraseña de aplicación?",
+      "a": "Una skill IMAP guarda la contraseña de tu buzón en la máquina donde corre el agente, y cualquier skill o prompt que pueda leer ese archivo puede leer la contraseña. Con MCPEmails el agente tiene en cambio un token OAuth con permisos limitados que puedes revocar. Los envíos pueden quedar retenidos hasta que los apruebes, y puedes cortarle el acceso al agente desde el panel sin cambiar la contraseña de tu buzón."
+    },
+    {
+      "q": "¿Puede Hermes enviar correo sin que yo lo vea?",
+      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que un token sin él no puede enviar. El propietario de una bandeja también puede exigir aprobación humana en el panel, que retiene cada envío, respuesta, reenvío, envío de borrador y envío programado hasta que una persona lo libera."
+    },
+    {
+      "q": "¿Qué buzones puede alcanzar?",
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail, Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El asistente llama primero a inbox_list para descubrir cada buzón conectado y su id."
+    },
+    {
+      "q": "¿Se guarda mi correo en los servidores de MCPEmails?",
+      "a": "No. Cada mensaje se obtiene en vivo de tu proveedor para la solicitud que lo pidió y se entrega directamente a tu agente. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, para que las llamadas futuras puedan autenticarse. Eliminar la bandeja en el panel, o revocar el acceso en tu proveedor, corta la conexión al instante."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a tu agente de Hermes una bandeja real",
+    "sub": "Un servidor, un inicio de sesión. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

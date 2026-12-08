@@ -186,10 +186,13 @@ export function openMailRelayTunnel(
         if (head.length > MAX_CONNECT_HEAD_BYTES) fail('Relay sent an oversized response.');
         return;
       }
-      const status = /^HTTP\/1\.[01] (\d{3})/.exec(head.subarray(0, end).toString('latin1'));
+      const status = /^HTTP\/1\.[01] (\d{3})([^\r\n]*)/.exec(head.subarray(0, end).toString('latin1'));
       if (!status || status[1] !== '200') {
         // The status code only: a proxy's error page is not ours to repeat.
-        fail(`Relay refused the tunnel (${status ? status[1] : 'malformed response'}).`, status?.[1] === '403');
+        // 403 is the relay's filter; tinyproxy's "500 Unable to connect" is its
+        // own dial to the target failing. Neither says the relay is down.
+        const targetRefused = status?.[1] === '403' || (status?.[1] === '500' && /unable to connect/i.test(status[2]));
+        fail(`Relay refused the tunnel (${status ? status[1] : 'malformed response'}).`, targetRefused);
         return;
       }
       settled = true;

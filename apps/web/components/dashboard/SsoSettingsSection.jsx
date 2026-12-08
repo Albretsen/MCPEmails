@@ -1,17 +1,22 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Badge, Btn, Icon } from '../Primitives';
 import { useToast } from './Toast';
 import { ssoUiEnabled } from '@/lib/sso/ui-flag.mjs';
+import { StableBlock, useDashboardData } from './data/dashboardData';
 
 /**
  * SAML single sign-on settings, on the Security page.
  *
  * Shown only to an owner or admin, and only when GET /api/sso answers (the
  * route also checks the enterprise plan; any 401/403 renders nothing, so other
- * plans never see the section). Everything it shows and changes goes through
+ * plans never see the section). Whether it shows is only known once that GET
+ * answers, so the Security page places it last and nothing shows while it
+ * loads: no card that then vanishes for other plans, and nothing that pops in
+ * above content already on screen. A workspace that had the card keeps its
+ * remembered height reserved meanwhile (StableBlock). Everything it shows and changes goes through
  * app/api/sso/**; the browser never holds the Supabase provider id or any
  * token.
  *
@@ -95,9 +100,14 @@ export function SsoSettingsSection({ userRole }) {
   // Dark until NEXT_PUBLIC_SSO_ENABLED=true: no card and no /api/sso request.
   const mayManage = ssoUiEnabled() && (userRole === 'owner' || userRole === 'admin');
 
+  // Through the dashboard cache ('settled': the page reloads it after every
+  // change it makes, and the routes refuse an enforce whose conditions no
+  // longer hold, so a cached copy never leads to a wrong action).
+  const sso = useDashboardData(mayManage ? '/api/sso' : null, { tier: 'settled' });
+  const hidden = sso.error?.status === 401 || sso.error?.status === 403;
   // undefined = loading, null = hidden (not allowed / not entitled)
-  const [state, setState] = useState(undefined);
-  const [loadErr, setLoadErr] = useState(false);
+  const state = hidden ? null : sso.data;
+  const loadErr = Boolean(sso.error) && !hidden;
   const [metadataUrl, setMetadataUrl] = useState('');
   const [newDomain, setNewDomain] = useState('');
   const [busy, setBusy] = useState(null);
@@ -108,21 +118,8 @@ export function SsoSettingsSection({ userRole }) {
     return KNOWN_ERRORS.has(code) ? t(`sso.errors.${code}`) : t('sso.errors.generic');
   };
 
-  const load = async () => {
-    setLoadErr(false);
-    try {
-      const res = await callSso('/api/sso', 'GET');
-      if (res.status === 401 || res.status === 403) { setState(null); return; }
-      if (!res.ok) { setLoadErr(true); return; }
-      setState(res.data);
-    } catch {
-      setLoadErr(true);
-    }
-  };
-
-  // Loads once for an owner/admin; the fetch sets state.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { if (mayManage) load(); }, [mayManage]);
+  // Reload from the server: after every change, and the Retry button.
+  const load = () => sso.mutate();
 
   if (!mayManage || state === null) return null;
 
@@ -165,19 +162,17 @@ export function SsoSettingsSection({ userRole }) {
     </div>
   );
 
+  if (state === undefined && !loadErr) {
+    return <StableBlock id="security-sso" loading skeleton={null} style={{ marginTop: 14 }} />;
+  }
+
   if (state === undefined) {
     return (
       <div className="card" style={{ marginTop: 14 }}>
         {header}
         <div className="card-body" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          {loadErr ? (
-            <>
-              <span style={{ ...ERROR_LINE, margin: 0 }}>{t('sso.errors.load')}</span>
-              <Btn variant="secondary" size="sm" onClick={load}>{t('security.retry')}</Btn>
-            </>
-          ) : (
-            <span style={{ ...HINT, margin: 0 }}>{t('sso.loading')}</span>
-          )}
+          <span style={{ ...ERROR_LINE, margin: 0 }}>{t('sso.errors.load')}</span>
+          <Btn variant="secondary" size="sm" onClick={load}>{t('security.retry')}</Btn>
         </div>
       </div>
     );
@@ -188,7 +183,8 @@ export function SsoSettingsSection({ userRole }) {
   const canEnforce = connection?.status === 'active' && hasVerifiedDomain && testSignInSeen;
 
   return (
-    <div className="card" style={{ marginTop: 14 }} data-sso-section="">
+    <StableBlock id="security-sso" loading={false} style={{ marginTop: 14 }}>
+    <div className="card" data-sso-section="">
       {header}
       <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
         {!managementConfigured ? <p role="alert" style={ERROR_LINE}>{t('sso.notAvailable')}</p> : null}
@@ -388,6 +384,7 @@ export function SsoSettingsSection({ userRole }) {
         ) : null}
       </div>
     </div>
+    </StableBlock>
   );
 }
 

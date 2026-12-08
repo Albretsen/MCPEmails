@@ -45,5 +45,6 @@ export function approvalDecider(row: {
 /**
  * Surfaces only a person can use. A row decided on one with no `decided_by` (a
  * rejection in the assistant's card, for instance) was still a person's decision.
+ * `email` and `slack` are the approval links (MCPE-12): a signed-in person.
  */
-const PERSON_SURFACES = new Set(['dashboard', 'review_page', 'mcp_app']);
+const PERSON_SURFACES = new Set(['dashboard', 'review_page', 'mcp_app', 'email', 'slack']);

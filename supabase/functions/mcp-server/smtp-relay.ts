@@ -86,6 +86,18 @@ export class RelayTargetRefusedError extends RelayUnavailableError {
   }
 }
 
+/**
+ * True when the relay answered CONNECT with tinyproxy's "500 Unable to connect":
+ * the relay is up, but its own dial to the target failed (the target refused,
+ * was unreachable or did not resolve). That is the target's state, not the
+ * relay's, so it is a {@link RelayTargetRefusedError}. On 2026-12-06
+ * imap.free.fr refused our relay this way, and each refusal suspended the relay
+ * for a minute for every host in the isolate.
+ */
+export function relayCouldNotReachTarget(code: number, reason: string): boolean {
+  return code === 500 && /unable to connect/i.test(reason);
+}
+
 /** True when a relay failure means the relay itself is unwell. See {@link RelayTargetRefusedError}. */
 export function relayFailureIsRelayDown(err: unknown): boolean {
   return err instanceof RelayUnavailableError && !(err instanceof RelayTargetRefusedError);
@@ -378,6 +390,11 @@ export async function connectThroughRelay(
         `relay ${relay.host} will not carry ${target.host}:${target.port}: ${status.code} ${status.reason}`,
       );
     }
+    if (relayCouldNotReachTarget(status.code, status.reason)) {
+      throw new RelayTargetRefusedError(
+        `relay ${relay.host} could not reach ${target.host}:${target.port}: ${status.code} ${status.reason}`,
+      );
+    }
     if (status.code < 200 || status.code > 299) {
       throw new RelayUnavailableError(
         `relay ${relay.host} refused CONNECT ${target.host}:${target.port}: ${status.code} ${status.reason}`,
@@ -547,6 +564,24 @@ export function parseRelayLogins(raw: string | null | undefined): Set<string> {
 export function relayLoginListed(login: string | null | undefined): boolean {
   if (!login || !currentConfig()) return false;
   return parseRelayLogins(Deno.env.get("MAIL_RELAY_LOGINS")).has(login.trim().toLowerCase());
+}
+
+/**
+ * True when this one mailbox login must never touch the relay or a guessed
+ * transport: every IMAP and SMTP connection is dialled directly from our own
+ * egress, on exactly the host, port and TLS mode stored for the inbox.
+ *
+ * For a customer who asks that a provider's login throttle stops the attempt
+ * rather than being retried from another address (an Online.no prospect,
+ * 2026-12-07). Overrides every relay route: host lists, learned hosts,
+ * `MAIL_RELAY_LOGINS` and the one-off fallback retry. The list is the
+ * `MAIL_DIRECT_ONLY_LOGINS` secret (same format as `MAIL_RELAY_LOGINS`), never
+ * this repo, because it holds customer addresses; the web app reads the same
+ * secret for the connect form. Read on every call so a change needs no deploy.
+ */
+export function directOnlyLogin(login: string | null | undefined): boolean {
+  if (!login) return false;
+  return parseRelayLogins(Deno.env.get("MAIL_DIRECT_ONLY_LOGINS")).has(login.trim().toLowerCase());
 }
 
 /**

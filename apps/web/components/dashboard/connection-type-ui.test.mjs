@@ -28,7 +28,11 @@ import { installDom, mount, flush, waitFor } from '../../scripts/test-dom.mjs';
 
 installDom();
 
-const { default: AppLocaleProvider } = await import('../i18n/AppLocaleProvider.jsx');
+const { default: BaseLocaleProvider } = await import('../i18n/AppLocaleProvider.jsx');
+const { DashboardDataProvider } = await import('./data/dashboardData.jsx');
+// The inbox's Advanced section reads through the dashboard cache, which DashboardApp provides.
+const AppLocaleProvider = ({ children }) =>
+  createElement(BaseLocaleProvider, null, createElement(DashboardDataProvider, { workspaceId: 'ws-0001' }, children));
 const { InboxAdvancedSection, inboxAdvancedAvailable } = await import('./Pages.jsx');
 const { connectionTypeAvailable } = await import('./ConnectionTypeEditor.jsx');
 const en = (await import('../../messages/en/dashboard.json', { with: { type: 'json' } })).default;

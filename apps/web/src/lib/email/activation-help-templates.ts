@@ -21,7 +21,7 @@
  * from a mailbox. A provider appears only by its public name (Gmail, IONOS),
  * and only when the failure row or the connect error log already named it.
  *
- * LOCALES. en, nb, de, pt, ja, es, fr, zh, it, chosen from workspaces.acquisition_locale
+ * LOCALES. en, nb, de, pt, ja, es, fr, zh, it, ko, chosen from workspaces.acquisition_locale
  * with en as the fallback. German uses formal Sie, French vous, Spanish and Italian tu, as
  * the rest of the site does. Every locale except en needs a native read before
  * the first send.
@@ -37,7 +37,7 @@ import { MCP_URL } from '@/lib/clients/mcp-url.mjs';
 
 export const ACTIVATION_HELP_CATEGORY = 'lifecycle' as const;
 
-export const ACTIVATION_HELP_LOCALES = ['en', 'nb', 'de', 'pt', 'ja', 'es', 'fr', 'zh', 'it'] as const;
+export const ACTIVATION_HELP_LOCALES = ['en', 'nb', 'de', 'pt', 'ja', 'es', 'fr', 'zh', 'it', 'ko'] as const;
 export type HelpLocale = (typeof ACTIVATION_HELP_LOCALES)[number];
 
 /** Any stored locale (or junk, or a region tag like `fr-CA`) to one with copy. */
@@ -91,6 +91,7 @@ const STARTER_PROMPT: Record<HelpLocale, string> = {
   fr: "Résume mes e-mails non lus d'aujourd'hui.",
   zh: '总结一下我今天的未读邮件。',
   it: 'Riassumi le mie email non lette di oggi.',
+  ko: '오늘 온 읽지 않은 메일을 요약해 줘.',
 };
 
 interface Copy {
@@ -931,6 +932,96 @@ const COPY: Record<HelpLocale, Copy> = {
         other: 'Controlla che MCPEmails sia attivato nella chat che stai usando.',
       },
       tryLine: (prompt) => `Poi prova: «${prompt}»`,
+    },
+  },
+
+  ko: {
+    lang: 'ko',
+    greeting: '안녕하세요, Asgeir입니다.',
+    replyLine: '그래도 해결되지 않으면 이 메일에 답장해 주세요. 함께 살펴보겠습니다.',
+    footerNote: '답장은 고객 지원 메일함으로 전달되며, 제가 직접 읽습니다.',
+    unsubscribeReason: 'MCPEmails 설정을 시작하셔서 이 메일을 보내드립니다.',
+    unsubscribeLink: '이 메일 수신 거부',
+    notAffected: '계정 및 결제 관련 안내에는 영향이 없습니다.',
+    textUnsubscribe: '수신 거부',
+    e1: {
+      subject: (label) => (label ? `${label} 메일함을 MCPEmails에 연결하기` : '메일함을 MCPEmails에 연결하기'),
+      title: '메일함을 연결해 볼까요',
+      cta: '연결 단계 열기',
+      ctaMicrosoft: 'Microsoft로 연결',
+      body: {
+        gmail_app_password: () => [
+          '앞서 Gmail 메일함이 연결되지 않은 것을 확인했습니다. Gmail은 이런 앱에서 일반 Google 비밀번호를 받아 주지 않습니다. 대신 앱 비밀번호가 필요하며, 앱 비밀번호를 만들려면 2단계 인증이 켜져 있어야 합니다.',
+          `1. 2단계 인증 켜기: ${PROVIDER_LINKS.googleTwoStep}`,
+          `2. 앱 비밀번호 만들기: ${PROVIDER_LINKS.googleAppPasswords}`,
+          '3. 16자리 문자를 MCPEmails에 붙여 넣으세요. 공백이 있어도 괜찮습니다.',
+          '회사 Google 계정에서는 관리자가 기능을 꺼 두어 앱 비밀번호 페이지가 보이지 않을 수 있습니다. 그런 경우에는 관리자가 허용해 주어야 합니다.',
+        ],
+        yahoo_app_password: (label, link) => [
+          `앞서 ${label} 메일함이 연결되지 않은 것을 확인했습니다. ${label}에서는 이런 앱에서 일반 비밀번호를 받아 주지 않으며, 대신 앱 비밀번호가 필요합니다.`,
+          `여기에서 만들 수 있습니다: ${link}. 이름은 MCPEmails로 정한 다음 연결 단계에 붙여 넣으세요.`,
+        ],
+        icloud_app_password: () => [
+          '앞서 iCloud 메일함이 연결되지 않은 것을 확인했습니다. iCloud Mail은 다른 앱에서 Apple 계정 암호를 받아 주지 않습니다. 대신 앱 암호가 필요합니다.',
+          `${PROVIDER_LINKS.appleAccount}에 접속해 로그인 및 보안, 앱 암호 순서로 연 다음 MCPEmails라는 이름으로 하나 만드세요. 사용자 이름에는 iCloud 주소 전체를 입력하세요.`,
+        ],
+        known_host: (label) => [
+          `앞서 ${label} 메일함이 연결되지 않은 것을 확인했습니다. ${label}에서는 로그인할 때 쓰는 비밀번호가 아닌 다른 것을 요구하는 경우가 많습니다. 메일함 전용 비밀번호나 앱 비밀번호가 필요하거나, 설정에서 IMAP을 켜야 할 수 있습니다.`,
+          `아래 버튼을 누르면 ${label} 항목이 미리 선택된 연결 단계가 열리며, 무엇을 확인해야 하는지 그곳에 안내되어 있습니다.`,
+        ],
+        imap_disabled: (label) => [
+          `앞서 ${label} 메일함이 연결되지 않은 것을 확인했습니다. ${label} 서버가 이 메일함의 IMAP 접근이 꺼져 있다고 응답했습니다. IMAP을 켜기 전에는 어떤 비밀번호로도 연결되지 않습니다.`,
+          `${label} 메일 설정에서 IMAP(다른 메일 앱에서의 접근이라고 표시되기도 합니다)을 켠 다음 다시 시도해 주세요. 회사나 학교 계정이라면 관리자가 켜 주어야 할 수 있습니다.`,
+        ],
+        consent_cancelled: (label) => [
+          `메일함이 연결되기 전에 ${label} 로그인 페이지가 닫힌 것을 확인했습니다.`,
+          `그 페이지에는 MCPEmails가 요청하는 권한이 나열되어 있습니다. 요청하실 때 AI 앱이 메일을 읽고, 정리하고, 보낼 수 있도록 하기 위한 권한입니다. 접근 권한은 언제든지 철회하실 수 있습니다. 준비되시면 다시 시작해 ${label} 페이지에서 동의해 주세요.`,
+        ],
+        office365_basic_auth: () => [
+          'Microsoft 365 메일함이 비밀번호로 연결되지 않은 것을 확인했습니다. Microsoft 365는 이런 앱의 비밀번호 로그인을 차단하므로, 비밀번호가 틀려서 생긴 문제가 아닙니다.',
+          '대신 Outlook 옵션을 사용해 주세요. 비밀번호를 입력하지 않고 Microsoft로 바로 로그인합니다. 회사에서 새 앱을 승인해야 하는 경우에는 연결 단계에서 IT 관리자에게 보낼 링크를 받으실 수 있습니다.',
+        ],
+        server_unreachable: () => [
+          '앞서 MCPEmails가 메일 서버에 연결하지 못한 것을 확인했습니다. 서버에서 응답이 전혀 없었습니다.',
+          '대개 서버 이름에 오타가 있거나, 서버가 자체 네트워크 안에서 오는 연결만 받는 경우입니다. 학교, 대학, 회사 서버가 흔히 그렇습니다.',
+          '이메일 서비스의 도움말에서 서버 이름을 확인한 뒤 다시 시도해 주세요. 외부 앱을 허용하지 않는 학교나 회사 서버라면 다른 주소를 연결하는 편이 빠릅니다.',
+        ],
+        smtp_rejected: () => [
+          '앞서 메일함 연결이 중간에 멈춘 것을 확인했습니다. 메일 읽기는 작동했지만 발송용 로그인이 거부되었습니다.',
+          '일부 이메일 서비스는 발송에 다른 로그인 정보를 사용합니다. 우선 메일을 읽고 정리하는 것만 필요하시면 연결 단계에서 고급 설정을 열고 수신 전용(IMAP)을 선택하세요.',
+        ],
+        generic_password: () => [
+          '앞서 메일함이 연결되지 않은 것을 확인했습니다. 메일 서버가 로그인을 거부했습니다.',
+          '대부분의 이메일 서비스에서는 둘 중 하나입니다. 로그인할 때 쓰는 비밀번호 대신 앱 비밀번호(보안 설정에서 만듭니다)가 필요하거나, 사용자 이름이 이메일 주소와 다른 경우입니다. 사용자 이름은 연결 단계의 고급 설정에서 따로 입력하실 수 있습니다.',
+        ],
+        generic: () => [
+          '앞서 메일함이 MCPEmails에 연결되지 않은 것을 확인했습니다.',
+          '연결 단계에서 마지막 시도에 무엇이 잘못되었는지 확인하실 수 있습니다. 대부분은 비밀번호 종류나 이메일 서비스의 설정 문제이며, 어느 쪽이든 금방 해결됩니다.',
+        ],
+      },
+    },
+    e2: {
+      clientName: { chatgpt: 'ChatGPT', claude: 'Claude', other: '사용 중인 AI 앱' },
+      subject: {
+        not_linked: (client) => `${client}에서 메일함을 쓰려면 한 단계가 남았습니다`,
+        linked_no_call: (client) => `${client}에서 첫 요청을 해 보세요`,
+      },
+      title: '메일함이 준비되었습니다',
+      cta: '대시보드 열기',
+      notLinked: (client) => [
+        `메일함은 MCPEmails에 연결되었지만 ${client} 연결이 아직 남아 있습니다.`,
+        `1분 정도면 됩니다. 대시보드에 ${client} 연결 방법이 안내되어 있습니다.`,
+      ],
+      notLinkedOneClick: (client) => `1분 정도면 됩니다. 아래 버튼을 누르면 MCPEmails 정보가 미리 입력된 상태로 ${client} 화면이 열립니다. 추가한 다음 ${client}에서 요청하면 MCPEmails에 로그인하세요.`,
+      linkedNoCall: (client) => [
+        `MCPEmails는 이미 메일함과 ${client} 양쪽에 연결되어 있지만, 아직 들어온 요청이 없습니다.`,
+      ],
+      toggle: {
+        chatgpt: 'ChatGPT에서는 사용 중인 채팅에서 MCPEmails를 켜야 합니다. 새 채팅을 열고 + 메뉴에서 MCPEmails를 켜세요.',
+        claude: 'Claude에서는 사용 중인 채팅에서 MCPEmails를 켜야 합니다. 새 채팅을 열고 채팅의 도구 메뉴에서 MCPEmails를 켜세요.',
+        other: '사용 중인 채팅에서 MCPEmails가 켜져 있는지 확인하세요.',
+      },
+      tryLine: (prompt) => `그다음 이렇게 요청해 보세요: "${prompt}"`,
     },
   },
 };

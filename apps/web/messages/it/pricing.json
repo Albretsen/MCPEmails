@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Prezzi server MCP per email: Free, Personal, Pro, Business",
-    "description": "Free collega una casella. Personal ne collega tre a $9 al mese. Pro fino a 10 a $15. Business include 10 caselle e un numero illimitato di persone a $39."
+    "description": "Free collega una casella. Personal ne collega tre a $9 al mese. Pro fino a 10 a $19. Business include 10 caselle e un numero illimitato di persone a $39."
   },
   "hero": {
     "eyebrow": "Prezzi",
@@ -213,7 +213,7 @@
       },
       {
         "q": "E se mi serve una quarta casella?",
-        "a": "Personal copre tre caselle collegate. Con la quarta passi a Pro, a $15 al mese, che copre fino a 10 caselle di posta su un solo agente e con un solo accesso. Oltre le 10, Business ne include 10 e costa $3 al mese per ognuna in più. Se sei appena sopra le tre e questa soluzione non fa per te, scrivici a hello@mcpemails.com."
+        "a": "Personal copre tre caselle collegate. Con la quarta passi a Pro, a $19 al mese, che copre fino a 10 caselle di posta su un solo agente e con un solo accesso. Oltre le 10, Business ne include 10 e costa $3 al mese per ognuna in più. Se sei appena sopra le tre e questa soluzione non fa per te, scrivici a hello@mcpemails.com."
       },
       {
         "q": "Posso cambiare o disdire il mio piano?",
@@ -221,7 +221,7 @@
       },
       {
         "q": "Come funziona lo sconto annuale?",
-        "a": "Pagando una volta all'anno risparmi circa il 20% rispetto al mensile: Personal costa $86,40 all'anno ($7,20 al mese), Pro $144 all'anno ($12 al mese) e Business $374,40 all'anno ($31,20 al mese), con ogni casella in più a $28,80 all'anno ($2,40 al mese). Paghi 12 mesi in anticipo, in un'unica soluzione. La disdetta blocca il rinnovo e mantieni l'accesso fino alla fine dell'anno che hai pagato. A parte il rimborso entro 14 giorni del primo addebito, non rimborsiamo i mesi rimanenti."
+        "a": "Pagando una volta all'anno risparmi circa il 20% rispetto al mensile: Personal costa $86,40 all'anno ($7,20 al mese), Pro $182,40 all'anno ($15,20 al mese) e Business $374,40 all'anno ($31,20 al mese), con ogni casella in più a $28,80 all'anno ($2,40 al mese). Paghi 12 mesi in anticipo, in un'unica soluzione. La disdetta blocca il rinnovo e mantieni l'accesso fino alla fine dell'anno che hai pagato. A parte il rimborso entro 14 giorni del primo addebito, non rimborsiamo i mesi rimanenti."
       },
       {
         "q": "Quali provider di posta sono supportati?",
@@ -239,10 +239,10 @@
   },
   "ctaBand": {
     "title": "Vuoi dare una casella di posta al tuo agente?",
-    "sub": "Inizia con Free: una casella, senza carta di credito. Personal ti porta a tre caselle di posta a $9 al mese, Pro a 10 a $15, e Business ne include 10 a $39, con $3 al mese per ognuna in più.",
+    "sub": "Inizia con Free: una casella, senza carta di credito. Personal ti porta a tre caselle di posta a $9 al mese, Pro a 10 a $19, e Business ne include 10 a $39, con $3 al mese per ognuna in più.",
     "ctaPrimary": "Inizia gratis",
     "ctaSecondary": "Leggi la documentazione",
-    "subFounder": "Inizia con Free: una casella, senza carta di credito. Personal ti porta a tre caselle di posta a $9 al mese, Pro a 10 a $15, e Business ne include 10 al prezzo fondatori indicato sopra, con $3 al mese per ognuna in più."
+    "subFounder": "Inizia con Free: una casella, senza carta di credito. Personal ti porta a tre caselle di posta a $9 al mese, Pro a 10 a $19, e Business ne include 10 al prezzo fondatori indicato sopra, con $3 al mese per ognuna in più."
   },
   "seasonal": {
     "badge": "Black Week",

@@ -78,6 +78,20 @@ export const CARD_SCHEMA_VERSION = "review-card-v1";
  */
 export const APPROVAL_TTL_MS = 24 * 60 * 60 * 1000;
 
+/** The windows a workspace may pick, in hours. Mirrors the DB CHECK. */
+export const APPROVAL_WINDOW_HOURS = [24, 72, 168, 336] as const;
+
+/**
+ * The approval TTL for a stored `approval_window_hours`. Anything that is not
+ * one of the allowed windows (a missing column, null, garbage) is the 24h
+ * default: an unreadable setting must never lengthen the window.
+ */
+export function approvalTtlMsForHours(hours: unknown): number {
+  return typeof hours === "number" && (APPROVAL_WINDOW_HOURS as readonly number[]).includes(hours)
+    ? hours * 60 * 60 * 1000
+    : APPROVAL_TTL_MS;
+}
+
 /**
  * How long a forward held by an automation rule stays decidable. Nobody is
  * waiting on the other side of a rule, so a day was too short for a weekend.
@@ -91,9 +105,14 @@ export const APPROVAL_TTL_MS = 24 * 60 * 60 * 1000;
  */
 export const RULE_FORWARD_APPROVAL_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** The decision window for a new approval. The rule is a label; see queueSendApproval. */
-export function approvalTtlMs(rule: unknown): number {
-  return rule ? RULE_FORWARD_APPROVAL_TTL_MS : APPROVAL_TTL_MS;
+/**
+ * The decision window for a new approval. The rule is a label; see
+ * queueSendApproval. `workspaceTtlMs` is the workspace's own approval window
+ * (approvalTtlMsForHours); a rule forward keeps at least 7 days, and the longer
+ * of the two when the workspace chose 14.
+ */
+export function approvalTtlMs(rule: unknown, workspaceTtlMs: number = APPROVAL_TTL_MS): number {
+  return rule ? Math.max(RULE_FORWARD_APPROVAL_TTL_MS, workspaceTtlMs) : workspaceTtlMs;
 }
 
 /** A forward an automation rule queued, by either link column (see origin.ts on the web). */
@@ -104,20 +123,6 @@ export function isRuleForwardApproval(row: {
 }): boolean {
   return row.operation === "email_forward" &&
     (typeof row.triage_rule_id === "string" || typeof row.triage_rule_name === "string");
-}
-
-/** The windows a workspace may pick, in hours. Mirrors the DB CHECK. */
-export const APPROVAL_WINDOW_HOURS = [24, 72, 168, 336] as const;
-
-/**
- * The approval TTL for a stored `approval_window_hours`. Anything that is not
- * one of the allowed windows (a missing column, null, garbage) is the 24h
- * default: an unreadable setting must never lengthen the window.
- */
-export function approvalTtlMsForHours(hours: unknown): number {
-  return typeof hours === "number" && (APPROVAL_WINDOW_HOURS as readonly number[]).includes(hours)
-    ? hours * 60 * 60 * 1000
-    : APPROVAL_TTL_MS;
 }
 
 /** Contract §2: each body is clipped at 64 KB and the clip is flagged. */

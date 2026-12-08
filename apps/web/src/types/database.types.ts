@@ -7,6 +7,11 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.18"
+  }
   graphql_public: {
     Tables: {
       [_ in never]: never
@@ -2568,13 +2573,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "forward_approval_notices_no_approval_rule_id_fkey"
-            columns: ["no_approval_rule_id"]
-            isOneToOne: false
-            referencedRelation: "no_approval_rules"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "forward_approval_notices_triage_rule_id_fkey"
             columns: ["triage_rule_id"]
             isOneToOne: false
@@ -3687,43 +3685,7 @@ export type Database = {
           triage_rule_id?: string
           workspace_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "no_approval_rule_automations_confirmed_by_fkey"
-            columns: ["confirmed_by"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "no_approval_rule_automations_no_approval_rule_id_fkey"
-            columns: ["no_approval_rule_id"]
-            isOneToOne: false
-            referencedRelation: "no_approval_rules"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "no_approval_rule_automations_triage_rule_id_fkey"
-            columns: ["triage_rule_id"]
-            isOneToOne: false
-            referencedRelation: "triage_rules"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "no_approval_rule_automations_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "billing_funnel_by_workspace"
-            referencedColumns: ["workspace_id"]
-          },
-          {
-            foreignKeyName: "no_approval_rule_automations_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspaces"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       no_approval_rules: {
         Row: {
@@ -3786,105 +3748,19 @@ export type Database = {
           verified_senders_only?: boolean
           workspace_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "no_approval_rules_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "no_approval_rules_updated_by_fkey"
-            columns: ["updated_by"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "no_approval_rules_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "billing_funnel_by_workspace"
-            referencedColumns: ["workspace_id"]
-          },
-          {
-            foreignKeyName: "no_approval_rules_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspaces"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       no_approval_usage: {
-        Row: {
-          day: string
-          no_approval_rule_id: string
-          used: number
-        }
-        Insert: {
-          day: string
-          no_approval_rule_id: string
-          used?: number
-        }
-        Update: {
-          day?: string
-          no_approval_rule_id?: string
-          used?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "no_approval_usage_no_approval_rule_id_fkey"
-            columns: ["no_approval_rule_id"]
-            isOneToOne: false
-            referencedRelation: "no_approval_rules"
-            referencedColumns: ["id"]
-          },
-        ]
+        Row: { day: string; no_approval_rule_id: string; used: number }
+        Insert: { day: string; no_approval_rule_id: string; used?: number }
+        Update: { day?: string; no_approval_rule_id?: string; used?: number }
+        Relationships: []
       }
       no_approval_workspace_state: {
-        Row: {
-          paused_at: string | null
-          paused_by: string | null
-          updated_at: string
-          workspace_id: string
-        }
-        Insert: {
-          paused_at?: string | null
-          paused_by?: string | null
-          updated_at?: string
-          workspace_id: string
-        }
-        Update: {
-          paused_at?: string | null
-          paused_by?: string | null
-          updated_at?: string
-          workspace_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "no_approval_workspace_state_paused_by_fkey"
-            columns: ["paused_by"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "no_approval_workspace_state_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: true
-            referencedRelation: "billing_funnel_by_workspace"
-            referencedColumns: ["workspace_id"]
-          },
-          {
-            foreignKeyName: "no_approval_workspace_state_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: true
-            referencedRelation: "workspaces"
-            referencedColumns: ["id"]
-          },
-        ]
+        Row: { paused_at: string | null; paused_by: string | null; updated_at: string; workspace_id: string }
+        Insert: { paused_at?: string | null; paused_by?: string | null; updated_at?: string; workspace_id: string }
+        Update: { paused_at?: string | null; paused_by?: string | null; updated_at?: string; workspace_id?: string }
+        Relationships: []
       }
       oauth_auth_codes: {
         Row: {
@@ -4993,23 +4869,23 @@ export type Database = {
           decision_note: string | null
           dispatch_scheduled_send_id: string | null
           expires_at: string | null
+          hold_reason: string | null
           failed_notice_at: string | null
           failed_notice_id: string | null
-          hold_reason: string | null
           id: string
           inbox_id: string
+          operation: string
+          payload: Json
           no_approval_rule_id: string | null
           no_approval_rule_name: string | null
           no_approval_usage: Json | null
           no_approval_wait_reason: string | null
-          operation: string
-          payload: Json
           payload_encrypted: boolean
-          queued_notice_at: string | null
-          receipt_notice_id: string | null
-          reforward_of: string | null
-          reminder_notice_at: string | null
           requested_by: string | null
+          queued_notice_at: string | null
+          reforward_of: string | null
+          receipt_notice_id: string | null
+          reminder_notice_at: string | null
           revision: number
           send_at: string | null
           status: string
@@ -5028,23 +4904,23 @@ export type Database = {
           decision_note?: string | null
           dispatch_scheduled_send_id?: string | null
           expires_at?: string | null
+          hold_reason?: string | null
           failed_notice_at?: string | null
           failed_notice_id?: string | null
-          hold_reason?: string | null
           id?: string
           inbox_id: string
+          operation: string
+          payload: Json
           no_approval_rule_id?: string | null
           no_approval_rule_name?: string | null
           no_approval_usage?: Json | null
           no_approval_wait_reason?: string | null
-          operation: string
-          payload: Json
           payload_encrypted?: boolean
-          queued_notice_at?: string | null
-          receipt_notice_id?: string | null
-          reforward_of?: string | null
-          reminder_notice_at?: string | null
           requested_by?: string | null
+          queued_notice_at?: string | null
+          reforward_of?: string | null
+          receipt_notice_id?: string | null
+          reminder_notice_at?: string | null
           revision?: number
           send_at?: string | null
           status?: string
@@ -5063,23 +4939,23 @@ export type Database = {
           decision_note?: string | null
           dispatch_scheduled_send_id?: string | null
           expires_at?: string | null
+          hold_reason?: string | null
           failed_notice_at?: string | null
           failed_notice_id?: string | null
-          hold_reason?: string | null
           id?: string
           inbox_id?: string
+          operation?: string
+          payload?: Json
           no_approval_rule_id?: string | null
           no_approval_rule_name?: string | null
           no_approval_usage?: Json | null
           no_approval_wait_reason?: string | null
-          operation?: string
-          payload?: Json
           payload_encrypted?: boolean
-          queued_notice_at?: string | null
-          receipt_notice_id?: string | null
-          reforward_of?: string | null
-          reminder_notice_at?: string | null
           requested_by?: string | null
+          queued_notice_at?: string | null
+          reforward_of?: string | null
+          receipt_notice_id?: string | null
+          reminder_notice_at?: string | null
           revision?: number
           send_at?: string | null
           status?: string
@@ -5125,10 +5001,10 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "send_approvals_no_approval_rule_id_fkey"
-            columns: ["no_approval_rule_id"]
+            foreignKeyName: "send_approvals_requested_by_fkey"
+            columns: ["requested_by"]
             isOneToOne: false
-            referencedRelation: "no_approval_rules"
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
           {
@@ -5136,13 +5012,6 @@ export type Database = {
             columns: ["reforward_of"]
             isOneToOne: false
             referencedRelation: "send_approvals"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "send_approvals_requested_by_fkey"
-            columns: ["requested_by"]
-            isOneToOne: false
-            referencedRelation: "users"
             referencedColumns: ["id"]
           },
           {
@@ -7291,9 +7160,9 @@ export type Database = {
       dispatch_black_week_email: { Args: never; Returns: undefined }
       dispatch_eur_launch: { Args: never; Returns: undefined }
       dispatch_first_30_days: { Args: never; Returns: undefined }
-      dispatch_forward_approval_notices: { Args: never; Returns: undefined }
       dispatch_free_reset_email: { Args: never; Returns: undefined }
       dispatch_inbox_alert: { Args: never; Returns: undefined }
+      dispatch_forward_approval_notices: { Args: never; Returns: undefined }
       dispatch_inbox_watch: { Args: never; Returns: undefined }
       dispatch_morning_briefs: { Args: never; Returns: undefined }
       dispatch_onboarding_morning_brief: { Args: never; Returns: undefined }
@@ -8292,10 +8161,6 @@ export type Database = {
       my_visible_inbox_ids: { Args: never; Returns: string[] }
       my_workspace_ids: { Args: never; Returns: string[] }
       next_support_ticket_ref: { Args: never; Returns: string }
-      no_approval_address_digests: {
-        Args: { p_recipients: string[] }
-        Returns: Json
-      }
       no_approval_auto_decide: {
         Args: {
           p_approval_id: string
@@ -8316,16 +8181,6 @@ export type Database = {
         }
         Returns: Json
       }
-      no_approval_log: {
-        Args: {
-          p_changes: Json
-          p_event: string
-          p_rule_id: string
-          p_user_id: string
-          p_workspace_id: string
-        }
-        Returns: undefined
-      }
       no_approval_note_send_result: {
         Args: { p_approval_id: string; p_ok: boolean }
         Returns: undefined
@@ -8342,24 +8197,12 @@ export type Database = {
         Args: { p_recipients: string[] }
         Returns: boolean
       }
-      no_approval_require_manager: {
-        Args: { p_workspace_id: string }
-        Returns: string
-      }
       no_approval_return_to_waiting: {
-        Args: {
-          p_approval_id: string
-          p_reason: string
-          p_scheduled_send_id: string
-        }
+        Args: { p_approval_id: string; p_reason: string; p_scheduled_send_id: string }
         Returns: boolean
       }
       no_approval_rule_confirm: {
-        Args: {
-          p_rule_id: string
-          p_triage_rule_id: string
-          p_workspace_id: string
-        }
+        Args: { p_rule_id: string; p_triage_rule_id: string; p_workspace_id: string }
         Returns: boolean
       }
       no_approval_rule_delete: {
@@ -8644,19 +8487,11 @@ export type Database = {
       sso_is_consumer_domain: { Args: { p_domain: string }; Returns: boolean }
       sso_provider_for_domain: { Args: { p_domain: string }; Returns: string }
       sso_sign_in_required: { Args: { p_email: string }; Returns: boolean }
+      staging_before_user_created: { Args: { event: Json }; Returns: Json }
       sync_inbox_watch_state: { Args: never; Returns: undefined }
       transfer_workspace_ownership: {
         Args: { p_new_owner_id: string; p_workspace_id: string }
         Returns: Json
-      }
-      triage_rule_fingerprint: {
-        Args: {
-          p_action: Json
-          p_api_key_id: string
-          p_filter: Json
-          p_inbox_id: string
-        }
-        Returns: string
       }
       try_timestamptz: { Args: { p_value: string }; Returns: string }
       usage_month_summary: {
@@ -8818,12 +8653,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -8847,11 +8682,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -8872,11 +8707,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -8897,11 +8732,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -8914,11 +8749,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -8935,4 +8770,3 @@ export const Constants = {
     Enums: {},
   },
 } as const
-

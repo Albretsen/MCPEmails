@@ -247,10 +247,10 @@
     "usedSingular": "{count} av {max} innboks brukt",
     "capTitle": "Du har nådd innboksgrensen",
     "capBodyPersonal": "Gratis kobler til én postkasse. Personal tar deg til tre for 9 dollar i måneden, så jobb og privat kan dele samme agent.",
-    "capBodyPro": "Personal kobler til tre postkasser. Pro tar deg til 10 for 15 dollar i måneden, alle på én agent.",
-    "capBodyBusiness": "Håndterer du flere bedriftspostkasser? Gratis kobler til én. Personal dekker tre for 9 dollar i måneden, nok til post@, salg@ og din egen. Pro dekker opptil 10 for 15 dollar i måneden: økonomi, salg, support, post og din egen.",
+    "capBodyPro": "Personal kobler til tre postkasser. Pro tar deg til 10 for 19 dollar i måneden, alle på én agent.",
+    "capBodyBusiness": "Håndterer du flere bedriftspostkasser? Gratis kobler til én. Personal dekker tre for 9 dollar i måneden, nok til post@, salg@ og din egen. Pro dekker opptil 10 for 19 dollar i måneden: økonomi, salg, support, post og din egen.",
     "capCtaPersonal": "Oppgrader til Personal, 9 $/md",
-    "capCtaPro": "Oppgrader til Pro, 15 $/md",
+    "capCtaPro": "Oppgrader til Pro, 19 $/md",
     "capCompare": "Sammenlign alle planer",
     "errorBannerOne": "1 innboks har mistet tilgang og må kobles til på nytt.",
     "errorBannerMany": "{count} innbokser har mistet tilgang og må kobles til på nytt.",
@@ -492,8 +492,8 @@
       "saveError": "Kunne ikke endre hvem som kan bruke denne innboksen. Prøv igjen.",
       "othersTitle": "Firmapostkasser du ikke er med på",
       "othersNote": "Delt med utvalgte personer. Du kan koble dem fra, eller legge deg selv til under Medlemmer.",
-      "readOnly": "Kan lese",
-      "workspaceInstructionsOptIn": "Følg KI-instruksjonene for arbeidsområdet"
+      "workspaceInstructionsOptIn": "Følg KI-instruksjonene for arbeidsområdet",
+      "readOnly": "Kan lese"
     },
     "settings": {
       "tabSending": "Sending",
@@ -899,35 +899,6 @@
       "loadFailed": "Kunne ikke laste mottakerregelen.",
       "saveFailed": "Kunne ikke lagre mottakerregelen."
     },
-    "signIn": {
-      "title": "Innloggingsmåter",
-      "sub": "Koble alle måtene du logger inn på til denne kontoen, så havner du alltid på samme sted.",
-      "google": "Google",
-      "github": "GitHub",
-      "microsoft": "Microsoft",
-      "emailPassword": "E-post og passord",
-      "emailLink": "Innloggingslenke på e-post til {email}",
-      "passwordSet": "Passord: satt",
-      "passwordNotSet": "Passord: ikke satt. Sett et nedenfor for også å kunne logge inn med e-post og passord.",
-      "loading": "Laster…",
-      "loadFailed": "Kunne ikke hente innloggingsmåtene dine.",
-      "linkedAs": "{provider}: {email}",
-      "link": "Koble til {provider}",
-      "linking": "Åpner…",
-      "unlink": "Koble fra",
-      "unlinked": "{provider} er koblet fra.",
-      "unlinkFailed": "Kunne ikke koble fra. Behold minst én annen måte å logge inn på.",
-      "linkedNow": "{provider} er koblet til. Nå kan du logge inn med den.",
-      "linkElsewhere": "Den innloggingen hører allerede til en annen MCPEmails-konto. Logg inn med den for å bruke den kontoen.",
-      "signInThere": "Logg inn der",
-      "linkFailed": "Tilkoblingen ble ikke fullført. Prøv igjen.",
-      "linkUnavailable": "Det er ikke mulig å koble innloggingsmåter ennå.",
-      "setPasswordTitle": "Sett et passord",
-      "setPasswordSub": "Du logger inn med Google eller GitHub. Legg til et passord for også å kunne logge inn med e-postadressen din.",
-      "setPasswordBtn": "Sett passord",
-      "passwordSaved": "Passordet er satt. Nå kan du logge inn med e-post og passord, og innlogging med Google eller GitHub virker fortsatt.",
-      "setPasswordEmailSent": "Vi har sendt deg en lenke for å sette passordet. Åpne den fra innboksen din."
-    },
     "companyMail": {
       "title": "Felles postbokser",
       "sub": "Gjelder alle felles postbokser, for alle medlemmer og all KI. Private postbokser beholder eierens innstillinger.",
@@ -958,6 +929,35 @@
       "language": "Språk",
       "billing": "Abonnement",
       "internal": "Internt"
+    },
+    "signIn": {
+      "title": "Innloggingsmåter",
+      "sub": "Koble alle måtene du logger inn på til denne kontoen, så havner du alltid på samme sted.",
+      "google": "Google",
+      "github": "GitHub",
+      "microsoft": "Microsoft",
+      "emailPassword": "E-post og passord",
+      "emailLink": "Innloggingslenke på e-post til {email}",
+      "passwordSet": "Passord: satt",
+      "passwordNotSet": "Passord: ikke satt. Sett et nedenfor for også å kunne logge inn med e-post og passord.",
+      "loading": "Laster…",
+      "loadFailed": "Kunne ikke hente innloggingsmåtene dine.",
+      "linkedAs": "{provider}: {email}",
+      "link": "Koble til {provider}",
+      "linking": "Åpner…",
+      "unlink": "Koble fra",
+      "unlinked": "{provider} er koblet fra.",
+      "unlinkFailed": "Kunne ikke koble fra. Behold minst én annen måte å logge inn på.",
+      "linkedNow": "{provider} er koblet til. Nå kan du logge inn med den.",
+      "linkElsewhere": "Den innloggingen hører allerede til en annen MCPEmails-konto. Logg inn med den for å bruke den kontoen.",
+      "signInThere": "Logg inn der",
+      "linkFailed": "Tilkoblingen ble ikke fullført. Prøv igjen.",
+      "linkUnavailable": "Det er ikke mulig å koble innloggingsmåter ennå.",
+      "setPasswordTitle": "Sett et passord",
+      "setPasswordSub": "Du logger inn med Google eller GitHub. Legg til et passord for også å kunne logge inn med e-postadressen din.",
+      "setPasswordBtn": "Sett passord",
+      "passwordSaved": "Passordet er satt. Nå kan du logge inn med e-post og passord, og innlogging med Google eller GitHub virker fortsatt.",
+      "setPasswordEmailSent": "Vi har sendt deg en lenke for å sette passordet. Åpne den fra innboksen din."
     }
   },
   "billing": {
@@ -979,6 +979,8 @@
     "custom": "Tilpasset",
     "perMonth": "/måned",
     "billedYearly": "Faktureres ${total}/år",
+    "perPersonPerMonth": "/person/måned",
+    "businessPerPersonNote": "${price} per person per måned, minst {min} personer. Du betaler for hver person som kobler til en innboks.",
     "talkToSales": "Snakk med salg",
     "redirecting": "Et øyeblikk…",
     "currentPlan": "Nåværende abonnement",
@@ -1159,8 +1161,6 @@
         "other": "Annet"
       }
     },
-    "perPersonPerMonth": "/person/måned",
-    "businessPerPersonNote": "${price} per person per måned, minst {min} personer. Du betaler for hver person som kobler til en innboks.",
     "invoiceEmail": {
       "title": "Send fakturaer til",
       "desc": "En kopi av hver betalte faktura sendes også til disse adressene, for eksempel regnskapsinnboksen din. Opptil 3, skilt med komma.",
@@ -1245,13 +1245,13 @@
         "inbox_visibility_changed": "Synlighet for innboks endret",
         "recipient_rule_changed": "Mottakerregel endret",
         "ownership_transferred": "Eierskap overført",
+        "mail_settings_changed": "Innstillinger for felles postbokser endret",
         "inbox_access_changed": "Tilgang til postkasse endret",
         "inbox_made_personal": "Postkasse gjort personlig",
         "approval_window_changed": "Godkjenningsvindu endret",
         "fanout_limit_changed": "Grense for mottakerstopp endret",
         "approval_decided": "Sending avgjort",
-        "slack_approvals_changed": "Slack for godkjenninger endret",
-        "mail_settings_changed": "Innstillinger for felles postbokser endret"
+        "slack_approvals_changed": "Slack for godkjenninger endret"
       },
       "decision": {
         "approve": "Godkjent",
@@ -1433,6 +1433,13 @@
       "bodyTitle": "Melding",
       "bodyTruncated": "Denne meldingen er lengre enn 64 KB og er avkortet her. Åpne den i dashbordet for å lese alt.",
       "bodyWithheldRole": "Meldingsteksten vises til eiere, administratorer og medlemmer av arbeidsområdet. Din rolle kan bare se leveringsdetaljene.",
+      "bodyWithheldPrivate": "Denne sendingen kommer fra en annens private innboks, så innholdet er skjult. Du kan fortsatt godkjenne eller avvise den.",
+      "link": {
+        "dead": "Denne lenken virker ikke lenger. Åpne sendingen for å avgjøre den.",
+        "intentApprove": "Du valgte Godkjenn. Se over sendingen nedenfor, og trykk Godkjenn for å bekrefte.",
+        "intentReject": "Du valgte Avvis. Se over sendingen nedenfor, og trykk Avvis for å bekrefte.",
+        "openSend": "Åpne sendingen"
+      },
       "bodyStoredWithProvider": "Denne forespørselen ble laget før MCPEmails tok vare på en kopi av utkastet, så teksten kan ikke vises her, og den blir ikke sendt selv om du godkjenner den. Avvis den og be assistenten sende utkastet på nytt.",
       "bodyDecryptFailed": "Den lagrede meldingen kunne ikke dekrypteres og kan derfor ikke vises. Avvis denne forespørselen og be assistenten forberede den på nytt.",
       "bodyAbsent": "Denne forespørselen har ingen meldingstekst.",
@@ -1470,9 +1477,9 @@
         "dashboard": "Avgjort i dashbordet",
         "review_page": "Avgjort via gjennomgangslenken",
         "mcp_app": "Avgjort i assistentens gjennomgangskort",
-        "no_approval_rule": "Sendt av en regel uten godkjenning",
         "email": "Avgjort fra godkjenningse-posten",
-        "slack": "Avgjort fra Slack"
+        "slack": "Avgjort fra Slack",
+        "no_approval_rule": "Sendt av en regel uten godkjenning"
       },
       "states": {
         "approvedTitle": "Allerede godkjent",
@@ -1517,13 +1524,6 @@
         "sentBody": "Den har gått ut fra innboksen din.",
         "failedTitle": "Ikke sendt",
         "failedBody": "Sendingen gikk ikke gjennom."
-      },
-      "bodyWithheldPrivate": "Denne sendingen kommer fra en annens private innboks, så innholdet er skjult. Du kan fortsatt godkjenne eller avvise den.",
-      "link": {
-        "dead": "Denne lenken virker ikke lenger. Åpne sendingen for å avgjøre den.",
-        "intentApprove": "Du valgte Godkjenn. Se over sendingen nedenfor, og trykk Godkjenn for å bekrefte.",
-        "intentReject": "Du valgte Avvis. Se over sendingen nedenfor, og trykk Avvis for å bekrefte.",
-        "openSend": "Åpne sendingen"
       }
     },
     "mode": {
@@ -1557,17 +1557,25 @@
       "approveAndSend": "Godkjenn og send",
       "approveSub": "Dette sender den forberedte e-posten nå.",
       "approvedToast": "E-posten er godkjent. Sendes nå.",
+      "privateHidden": "Skjult (privat innboks)",
+      "settingsTitle": "Innstillinger",
+      "settingsReadOnly": "Bare en eier eller administrator kan endre disse.",
+      "settingHelp": "Slik fungerer det",
       "title": "Godkjenninger",
-      "memberNotice": "Du kan se ventende sendinger, men bare en eier eller administrator kan godkjenne eller avvise dem.",
-      "loadFailed": "Kunne ikke laste inn godkjenninger.",
-      "decisionFailed": "Kunne ikke lagre denne avgjørelsen.",
-      "tryAgain": "Prøv igjen",
       "emptyTitle": "Ingenting venter på godkjenning",
-      "configureInbox": "Sett opp en innboks",
       "guideTitle": "Slik fungerer godkjenninger",
       "guide1": "En automatiseringsregel eller en KI-assistent forbereder en e-post.",
       "guide2": "Den venter her, og ingenting er sendt ennå.",
       "guide3": "En eier eller administrator godkjenner den, ellers utløper den.",
+      "configureInbox": "Sett opp en innboks",
+      "cancel": "Avbryt",
+      "sub": "Se over forberedte e-poster før de forlater en innboks.",
+      "memberNotice": "Du kan se ventende sendinger, men bare en eier eller administrator kan godkjenne eller avvise dem.",
+      "loadFailed": "Kunne ikke laste inn godkjenninger.",
+      "decisionFailed": "Kunne ikke lagre denne avgjørelsen.",
+      "tryAgain": "Prøv igjen",
+      "emptyKicker": "Alt klart",
+      "emptyBody": "Sendinger som trenger en avgjørelse, dukker opp her. Du kan trygt komme tilbake når det er noe å se over.",
       "colRequest": "Forespørsel",
       "colRecipient": "Går til",
       "colSubject": "Emne",
@@ -1588,7 +1596,6 @@
       "nobodyDecided": "Ingen tok stilling",
       "decidedAutomatically": "Avgjort automatisk",
       "loading": "Laster inn godkjenninger…",
-      "cancel": "Avbryt",
       "close": "Lukk",
       "saving": "Lagrer…",
       "approveTitle": "Godkjenne sendingen?",
@@ -1648,61 +1655,7 @@
       "approveAllHeld": "{count, plural, =1 {1 må gjennomgås for seg: avsenderen besto ikke DKIM eller DMARC, eller kunne ikke bekreftes.} other {# må gjennomgås én etter én: avsenderne besto ikke DKIM eller DMARC, eller kunne ikke bekreftes.}}",
       "ruleGroupHeld": "{count, plural, =1 {1 til må gjennomgås for seg på grunn av avsenderen.} other {# til må gjennomgås én etter én på grunn av avsenderne.}}",
       "ruleGroupAllHeld": "{rule}: {count, plural, =1 {1 videresending må gjennomgås for seg} other {# videresendinger må gjennomgås én etter én}} på grunn av avsenderen.",
-      "forwardAgainBodyFailed": "Ingenting ble sendt forrige gang. Dette lager en ny forespørsel for samme melding og samme adresse. Den venter i opptil 7 dager, og ingenting sendes før en eier eller administrator godkjenner den. Hvis årsaken fortsatt er der, feiler den igjen.",
-      "privateHidden": "Skjult (privat innboks)",
-      "settingsTitle": "Innstillinger",
-      "settingsReadOnly": "Bare en eier eller administrator kan endre disse.",
-      "settingHelp": "Slik fungerer det"
-    },
-    "timeLeft": {
-      "days": "{count, plural, one {# dag igjen} other {# dager igjen}}",
-      "hours": "{count, plural, one {# time igjen} other {# timer igjen}}",
-      "minutes": "{count, plural, one {# minutt igjen} other {# minutter igjen}}"
-    },
-    "delivery": {
-      "scheduled": "Godkjent, planlagt",
-      "sending": "Sender",
-      "held": "Venter på å sendes",
-      "sent": "Sendt",
-      "failed": "Mislyktes",
-      "reasons": {
-        "original_not_found": "Den opprinnelige meldingen ligger ikke lenger i postkassen, så ingenting ble sendt.",
-        "original_ambiguous": "Flere meldinger i postkassen har samme Message-ID, så ingenting ble sendt for å unngå å sende feil melding.",
-        "original_too_large": "Den opprinnelige meldingen er for stor til å videresendes, så ingenting ble sendt.",
-        "original_unavailable": "E-postleverandøren kunne ikke gi oss hele den opprinnelige meldingen, så ingenting ble sendt.",
-        "may_have_sent": "Sendingen ble avbrutt og kan ha gått ut. Den blir ikke sendt på nytt. Sjekk Sendt-mappen.",
-        "mailbox": "Postkassen kunne ikke brukes til sending. Koble den til på nytt under Innbokser. Ingenting ble sendt.",
-        "key": "API-nøkkelen bak denne sendingen kan ikke lenger sende fra denne postkassen. Ingenting ble sendt.",
-        "expired": "Den utløp før noen tok stilling, så ingenting ble sendt.",
-        "send_limit": "En sendegrense holder denne tilbake nå. Den går ut når grensen er over.",
-        "generic": "Sendingen feilet og det står ikke hvorfor, så den kan ha gått ut. Sjekk Sendt-mappen.",
-        "allowance": "Dette arbeidsområdet har brukt opp den inkluderte bruken for denne perioden, så videresendingen ble ikke sendt.",
-        "refused": "Den ble avvist før den gikk ut, så ingenting ble sendt. Årsaken kan være adressen eller e-postserveren. Sjekk adressen og innboksen.",
-        "recipient_refused": "Adressen ble avvist, så ingenting ble sendt. Sjekk adressen.",
-        "provider_quota": "E-postleverandøren sier at sendekvoten er brukt opp, så ingenting ble sendt. Prøv igjen senere."
-      }
-    },
-    "original": {
-      "title": "Opprinnelig melding",
-      "from": "Fra",
-      "date": "Dato",
-      "preview": "Forhåndsvisning",
-      "attachments": "Vedlegg",
-      "noAttachments": "Ingen",
-      "loading": "Leser meldingen fra postkassen din…",
-      "moved": "Denne meldingen er flyttet siden forespørselen ble laget. Den videresendes fra der den ligger nå.",
-      "untrusted": "Skrevet av avsenderen. Lest direkte fra postkassen din og ikke lagret.",
-      "unavailable": {
-        "not_found": "Denne meldingen ligger ikke lenger i postkassen, så den kan ikke videresendes. Du kan fortsatt avvise forespørselen.",
-        "ambiguous": "Flere meldinger i postkassen har samme Message-ID, så det er uklart hvilken som skal videresendes. Godkjenning sender ingenting. Du kan fortsatt avvise forespørselen.",
-        "mailbox": "Postkassen kunne ikke leses akkurat nå, så meldingen kan ikke vises. Du kan fortsatt avvise forespørselen.",
-        "unreadable": "Den lagrede forespørselen kunne ikke leses, så meldingen kan ikke vises. Du kan fortsatt avvise forespørselen."
-      }
-    },
-    "senderWarning": {
-      "title": "Sjekk avsenderen før du godkjenner",
-      "sender_failed": "Avsenderen besto ikke DKIM eller DMARC, så denne e-posten er kanskje ikke fra den den utgir seg for å være. Sjekk den nøye før du godkjenner.",
-      "sender_unverified": "Avsenderen kunne ikke bekreftes, så denne e-posten er kanskje ikke fra den den utgir seg for å være. Sjekk den før du godkjenner."
+      "forwardAgainBodyFailed": "Ingenting ble sendt forrige gang. Dette lager en ny forespørsel for samme melding og samme adresse. Den venter i opptil 7 dager, og ingenting sendes før en eier eller administrator godkjenner den. Hvis årsaken fortsatt er der, feiler den igjen."
     },
     "window": {
       "label": "Ventende sendinger utløper etter",
@@ -1739,6 +1692,56 @@
       "how1": "Opprett en app på api.slack.com/apps (From scratch) i Slack-arbeidsområdet ditt.",
       "how2": "Åpne Incoming Webhooks, slå det på og velg Add New Webhook to Workspace. Velg kanalen.",
       "how3": "Kopier webhook-URL-en og lim den inn her."
+    },
+    "timeLeft": {
+      "days": "{count, plural, one {# dag igjen} other {# dager igjen}}",
+      "hours": "{count, plural, one {# time igjen} other {# timer igjen}}",
+      "minutes": "{count, plural, one {# minutt igjen} other {# minutter igjen}}"
+    },
+    "delivery": {
+      "scheduled": "Godkjent, planlagt",
+      "sending": "Sender",
+      "held": "Venter på å sendes",
+      "sent": "Sendt",
+      "failed": "Mislyktes",
+      "reasons": {
+        "original_not_found": "Den opprinnelige meldingen ligger ikke lenger i postkassen, så ingenting ble sendt.",
+        "original_ambiguous": "Flere meldinger i postkassen har samme Message-ID, så ingenting ble sendt for å unngå å sende feil melding.",
+        "original_too_large": "Den opprinnelige meldingen er for stor til å videresendes, så ingenting ble sendt.",
+        "original_unavailable": "E-postleverandøren kunne ikke gi oss hele den opprinnelige meldingen, så ingenting ble sendt.",
+        "may_have_sent": "Sendingen ble avbrutt og kan ha gått ut. Den blir ikke sendt på nytt. Sjekk Sendt-mappen.",
+        "mailbox": "Postkassen kunne ikke brukes til sending. Koble den til på nytt under Innbokser. Ingenting ble sendt.",
+        "key": "API-nøkkelen bak denne sendingen kan ikke lenger sende fra denne postkassen. Ingenting ble sendt.",
+        "expired": "Den utløp før noen tok stilling, så ingenting ble sendt.",
+        "send_limit": "En sendegrense holder denne tilbake nå. Den går ut når grensen er over.",
+        "generic": "Sendingen feilet og det står ikke hvorfor, så den kan ha gått ut. Sjekk Sendt-mappen.",
+        "allowance": "Videresendingen ble ikke sendt. Forbruk-siden viser hvorfor.",
+        "refused": "Den ble avvist før den gikk ut, så ingenting ble sendt. Årsaken kan være adressen eller e-postserveren. Sjekk adressen og innboksen.",
+        "recipient_refused": "Adressen ble avvist, så ingenting ble sendt. Sjekk adressen.",
+        "provider_quota": "E-postleverandøren sier at sendekvoten er brukt opp, så ingenting ble sendt. Prøv igjen senere."
+      }
+    },
+    "original": {
+      "title": "Opprinnelig melding",
+      "from": "Fra",
+      "date": "Dato",
+      "preview": "Forhåndsvisning",
+      "attachments": "Vedlegg",
+      "noAttachments": "Ingen",
+      "loading": "Leser meldingen fra postkassen din…",
+      "moved": "Denne meldingen er flyttet siden forespørselen ble laget. Den videresendes fra der den ligger nå.",
+      "untrusted": "Skrevet av avsenderen. Lest direkte fra postkassen din og ikke lagret.",
+      "unavailable": {
+        "not_found": "Denne meldingen ligger ikke lenger i postkassen, så den kan ikke videresendes. Du kan fortsatt avvise forespørselen.",
+        "ambiguous": "Flere meldinger i postkassen har samme Message-ID, så det er uklart hvilken som skal videresendes. Godkjenning sender ingenting. Du kan fortsatt avvise forespørselen.",
+        "mailbox": "Postkassen kunne ikke leses akkurat nå, så meldingen kan ikke vises. Du kan fortsatt avvise forespørselen.",
+        "unreadable": "Den lagrede forespørselen kunne ikke leses, så meldingen kan ikke vises. Du kan fortsatt avvise forespørselen."
+      }
+    },
+    "senderWarning": {
+      "title": "Sjekk avsenderen før du godkjenner",
+      "sender_failed": "Avsenderen besto ikke DKIM eller DMARC, så denne e-posten er kanskje ikke fra den den utgir seg for å være. Sjekk den nøye før du godkjenner.",
+      "sender_unverified": "Avsenderen kunne ikke bekreftes, så denne e-posten er kanskje ikke fra den den utgir seg for å være. Sjekk den før du godkjenner."
     }
   },
   "automations": {
@@ -2115,8 +2118,8 @@
         "daily_limit": "Venter på godkjenning: regelen uten godkjenning har nådd den daglige grensen.",
         "recipients_changed": "Venter på godkjenning: adressene til automatiseringen er endret.",
         "rule_gone": "Venter på godkjenning: automatiseringen finnes ikke lenger.",
-        "usage_limit": "Venter på godkjenning: arbeidsområdet har brukt opp det som er inkludert for denne perioden.",
-        "fanout_hold": "Venter på godkjenning: denne innboksen sendte én melding til mange mottakere i løpet av en time. En eier eller administrator kan øke denne grensen på siden Godkjenninger.",
+        "usage_limit": "Venter på godkjenning til arbeidsområdet kan sende igjen. Forbruk-siden viser hvorfor.",
+        "fanout_hold": "Venter på godkjenning: denne innboksen sendte én melding til mange mottakere i løpet av en time.",
         "daily_send_limit": "Venter på godkjenning: denne innboksen har nådd den daglige sendegrensen.",
         "sends_paused_provider_refusals": "Venter på godkjenning: e-postleverandøren avviste nylige meldinger fra denne innboksen.",
         "sends_frozen": "Venter på godkjenning: sending er stanset for dette arbeidsområdet.",

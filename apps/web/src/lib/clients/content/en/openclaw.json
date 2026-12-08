@@ -33,6 +33,46 @@
     "title": "How OpenClaw connects: OAuth, no API key",
     "body": "OpenClaw's built-in MCP client runs the standard MCP OAuth flow for an HTTP server saved with <code>auth: \"oauth\"</code>. It registers itself with <b>RFC 7591 dynamic client registration</b>, so there is no client ID to create, and authorizes with <b>authorization code plus PKCE</b> using S256. The token carries only the scopes you approve on our consent screen, lasts an hour and refreshes itself. OpenClaw stores it on the Gateway, and it is listed in Dashboard, API Keys as <code>OAuth: OpenClaw MCP</code>, which is where you revoke the connection."
   },
+  "comparison": {
+    "colLabel": "Compared",
+    "title": "OAuth or a local IMAP password?",
+    "sub": "Most email skills for always-on agents log in to IMAP and SMTP directly, with your mailbox password or an app password saved on the machine the agent runs on. That works, but it leaves a key to your whole mailbox on a machine where every installed skill runs with the same access.",
+    "colA": "IMAP skill with a saved password",
+    "colB": "MCPEmails over OAuth",
+    "rows": [
+      {
+        "label": "Kept on the agent's machine",
+        "a": "Your mailbox password or app password, usually in a config or env file",
+        "b": "A scoped token that expires after an hour and refreshes itself"
+      },
+      {
+        "label": "What it allows",
+        "a": "Everything the password allows",
+        "b": "Only the scopes you approved. Without send:email it cannot send"
+      },
+      {
+        "label": "Sending",
+        "a": "Straight to SMTP as soon as the model decides to send",
+        "b": "Can be held for your approval in the dashboard, per inbox"
+      },
+      {
+        "label": "Cutting it off",
+        "a": "Change or revoke the mailbox password",
+        "b": "Revoke the token in Dashboard, API Keys; the mailbox password stays the same"
+      },
+      {
+        "label": "Mailboxes",
+        "a": "The account set up in the skill's config",
+        "b": "Every connected inbox (Gmail, Microsoft 365 and IMAP) through one server"
+      },
+      {
+        "label": "Record of sends",
+        "a": "Whatever the skill logs on the machine",
+        "b": "Sends and approvals logged in your dashboard"
+      }
+    ],
+    "note": "The trade-off: MCPEmails is a hosted service, so your mail passes through our servers to answer each request. It is not stored there, and the code is public if you would rather self-host."
+  },
   "setup": [
     {
       "h": "Create a free account and connect a mailbox",

@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "apps/web/src/lib/clients/clients.mjs (header rules)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/oauth/redirect-uri.ts (http redirects only on localhost; https redirects that resolve to a private IP are refused)",
+    "https://docs.openwebui.com/features/extensibility/mcp (read 2026-12-07: v0.6.31+, Streamable HTTP only, admin-only under Settings > Integrations, External Tool Servers, + Add Connection, Type MCP (Streamable HTTP), Auth None, Bearer, Session, OAuth, OAuth 2.1 (DCR), OAuth 2.1 (Static); Register Client; users enable the tool per chat from + > Tools and complete the sign-in; OAuth 2.1 tools cannot be a model's default tools; WEBUI_SECRET_KEY)"
+  ],
+  "meta": {
+    "title": "Conecta el correo a Open WebUI: servidor MCP",
+    "description": "Añade una bandeja real a Open WebUI como servidor de herramientas MCP (Streamable HTTP) con OAuth 2.1. Cada usuario entra en sus buzones. 1 bandeja gratis."
+  },
+  "hero": {
+    "eyebrow": "Open WebUI + correo",
+    "titleLine1": "Conecta tu bandeja a Open WebUI",
+    "titleLine2": "como servidor de herramientas MCP",
+    "lead": "Un administrador añade MCPEmails una vez como servidor de herramientas MCP; después cada usuario inicia sesión con su propia cuenta de MCPEmails y el modelo puede leer, buscar, enviar, programar y organizar su correo.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "OAuth 2.1, sin clave de API",
+    "meta2": "Correo obtenido en vivo, nunca almacenado",
+    "answer": "Como administrador, abre Settings, Integrations y, en External Tool Servers, haz clic en + Add Connection. Pon Type en MCP (Streamable HTTP), introduce https://mcpemails.com/api/mcp, pon Auth en OAuth 2.1, haz clic en Register Client y luego en Save. En un chat, abre + y luego Tools, activa MCPEmails e inicia sesión en MCPEmails. Requiere Open WebUI v0.6.31 o posterior."
+  },
+  "method": {
+    "title": "Cómo se conecta Open WebUI: OAuth 2.1, sin clave de API",
+    "body": "Con Auth en <b>OAuth 2.1</b>, Open WebUI se registra solo en este servidor mediante <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID que crear, y cada usuario se autoriza con <b>código de autorización más PKCE</b> usando S256. El acceso que concede cada persona se guarda en su propia cuenta de Open WebUI; nadie más lo hereda. El token solo lleva los permisos aprobados en nuestra pantalla de consentimiento y aparece en Dashboard, API Keys como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde lo revocas."
+  },
+  "setup": [
+    {
+      "h": "Crea una cuenta gratis y conecta un buzón",
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+    },
+    {
+      "h": "Añade el servidor de herramientas (administrador)",
+      "p": "En Open WebUI, abre <b>Settings</b>, <b>Integrations</b> (sección de administración). En <b>External Tool Servers</b>, haz clic en <b>+ Add Connection</b> y pon Type en <b>MCP (Streamable HTTP)</b>. Introduce <code>https://mcpemails.com/api/mcp</code> como URL del servidor."
+    },
+    {
+      "h": "Elige OAuth 2.1 y regístrate",
+      "p": "Pon Auth en <b>OAuth 2.1</b>, haz clic en <b>Register Client</b> y luego en <b>Save</b>. Deja los permisos OAuth en el valor predeterminado detectado."
+    },
+    {
+      "h": "Actívalo en un chat e inicia sesión",
+      "p": "Cada usuario abre un chat, hace clic en <b>+</b>, luego en <b>Tools</b>, y activa MCPEmails. Open WebUI lo envía a MCPEmails para iniciar sesión y aprobar los permisos, y lo devuelve a un chat con la herramienta activada."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Solo los administradores pueden añadirlo, y necesita v0.6.31",
+      "p": "Open WebUI mantiene los servidores MCP solo para administradores por diseño y los admite de forma nativa desde la v0.6.31. Un administrador añade el servidor una vez y puede limitarlo a usuarios o grupos; cada usuario sigue iniciando sesión con su propia cuenta de MCPEmails. Define <code>WEBUI_SECRET_KEY</code> en tu despliegue, o las herramientas conectadas por OAuth se rompen cada vez que se reinicia el contenedor."
+    },
+    {
+      "h": "Ejecútalo en localhost o en una dirección HTTPS pública",
+      "p": "El inicio de sesión vuelve a la dirección de tu Open WebUI, que Open WebUI toma de su ajuste WebUI URL. Este servidor acepta esa dirección de retorno por HTTPS en un host público, o por HTTP simple solo en localhost, y rechaza una dirección que resuelva a una red privada. En una instancia solo de red local, usa Auth <b>Bearer</b> con una clave de API con permisos limitados de Dashboard, API Keys; esa clave la comparte entonces todo el que pueda usar la herramienta."
+    },
+    {
+      "h": "Actívalo por chat, no como herramienta predeterminada",
+      "p": "La documentación de Open WebUI enumera como limitación conocida las herramientas OAuth 2.1 definidas como herramientas predeterminadas de un modelo. No pongas MCPEmails en los valores predeterminados del modelo y haz que cada usuario lo active desde <b>+</b>, <b>Tools</b> en el chat."
+    }
+  ],
+  "limits": [
+    "Las solicitudes se limitan por clave en ventanas por minuto, por hora y por día dimensionadas según tu plan. Un 429 lleva Retry-After.",
+    "El servidor funciona solo por petición y respuesta. No hay webhooks ni eventos iniciados por el servidor, así que el correo nuevo nunca despierta a tu agente por sí solo. Para reaccionar al correo entrante, consulta periódicamente según un horario.",
+    "El correo se obtiene en vivo de tu proveedor en cada llamada y nunca se almacena. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, así que un token revocado o un cambio de contraseña del buzón corta el acceso de inmediato."
+  ],
+  "faq": [
+    {
+      "q": "¿Cómo conecto el correo a Open WebUI?",
+      "a": "Como administrador, añade una conexión MCP (Streamable HTTP) en Settings, Integrations, External Tool Servers con la URL https://mcpemails.com/api/mcp y Auth en OAuth 2.1, y luego haz clic en Register Client y Save. Los usuarios lo activan en un chat desde + y Tools e inician sesión en MCPEmails."
+    },
+    {
+      "q": "¿Necesito una clave de API para Open WebUI?",
+      "a": "No con OAuth 2.1: Open WebUI se registra solo y cada usuario inicia sesión. Elige Bearer con una clave de API con permisos limitados solo cuando tu instancia sea accesible en una dirección de red privada, donde el inicio de sesión no puede volver."
+    },
+    {
+      "q": "¿Cada usuario ve su propio correo?",
+      "a": "Sí, con OAuth 2.1. La concesión se guarda en la cuenta de Open WebUI que inició sesión, así que cada persona accede solo a los buzones de la cuenta de MCPEmails con la que entró. Una clave Bearer es la misma clave para todos los que usan la herramienta."
+    },
+    {
+      "q": "¿Qué buzones puede alcanzar Open WebUI de esta forma?",
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail, Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El cliente los ve todos a través de la misma conexión: tu agente llama primero a inbox_list para descubrir cada buzón conectado y su id, así que no hay UUID que pegar en ningún sitio."
+    },
+    {
+      "q": "¿Puede Open WebUI enviar correo sin que yo lo vea?",
+      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una clave o un token sin ese permiso no puede enviar nada. Además, el propietario de una bandeja puede exigir aprobación humana en el panel, que retiene cada envío, respuesta, reenvío, envío de borrador y envío programado hasta que una persona lo libera."
+    },
+    {
+      "q": "¿Se guarda mi correo en los servidores de MCPEmails?",
+      "a": "No. Cada mensaje se obtiene en vivo de tu proveedor para la solicitud que lo pidió y se entrega directamente a tu cliente. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, para que las llamadas futuras puedan autenticarse. Eliminar la bandeja en el panel, o revocar el acceso en tu proveedor, corta la conexión al instante."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a Open WebUI una bandeja real",
+    "sub": "Un servidor de herramientas, un inicio de sesión por usuario. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

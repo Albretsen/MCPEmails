@@ -307,7 +307,7 @@ for (const locale of EMAIL_LOCALES) {
         assert.doesNotMatch(part, /[—–]/, `${where}: em or en dash`);
         assert.doesNotMatch(part, /MCP Emails|MCPemails|Mcpemails|McpEmails|mcp emails/, `${where}: brand spelling`);
         // The refund and withdrawal window is 14 days. Nothing says 30 days, in any language.
-        assert.doesNotMatch(part, /\b30[\s-]*(days?|Tagen?|jours?|d[ií]as?|dager?|giorni)\b|30\s*日/i, `${where}: a 30-day claim`);
+        assert.doesNotMatch(part, /\b30[\s-]*(days?|Tagen?|jours?|d[ií]as?|dager?|giorni)\b|30\s*日|30\s*일/i, `${where}: a 30-day claim`);
       }
       // No angle bracket in any string: not in the subject, not in the text
       // body, and none escaped into the HTML.
@@ -354,7 +354,7 @@ test('it: no article or preposition stands unelided in front of 8 or 11', () => 
 });
 
 test('the Free plan is called what the pricing page calls it', () => {
-  const pricingName: Record<Locale, string> = { en: 'Free', de: 'Free', pt: 'Free', ja: 'Free', fr: 'Gratuit', es: 'Gratis', nb: 'Gratis', it: 'Free' };
+  const pricingName: Record<Locale, string> = { en: 'Free', de: 'Free', pt: 'Free', ja: 'Free', fr: 'Gratuit', es: 'Gratis', nb: 'Gratis', it: 'Free', ko: 'Free' };
   for (const locale of EMAIL_LOCALES) {
     const step3 = composePaywallFollowup({ step: 3, paywallKind: 'unknown', unsubscribeToken: 'tok', locale });
     assert.ok(step3);
@@ -372,6 +372,7 @@ test('amounts and dates are written for the reader, not for an English reader', 
   assert.ok(dunning('fr').body.includes('86,40 $'));
   assert.ok(dunning('ja').body.includes('$86.40'));
   assert.ok(dunning('it').body.includes('$86,40'));
+  assert.ok(dunning('ko').body.includes('$86.40'));
 
   const ending = (locale: Locale) => composeBillingEmail('plan_ending_5d', { ...billingBase, planId: 'personal', locale })!;
   assert.ok(ending('en').subject.includes('8 December 2026'));
@@ -380,6 +381,8 @@ test('amounts and dates are written for the reader, not for an English reader', 
   assert.ok(ending('ja').subject.includes('2026年12月8日'));
   // Italian elides the article in front of 8: "termina l'8 dicembre".
   assert.ok(ending('it').subject.includes("termina l'8 dicembre 2026"));
+  // A Korean date always ends in 일, so the particle after it never changes.
+  assert.ok(ending('ko').subject.includes('2026년 12월 8일에 종료됩니다'));
 
   // The usage notices print the reset day. English keeps the ISO day it has
   // always printed; every other language gets a written date.
@@ -388,6 +391,7 @@ test('amounts and dates are written for the reader, not for an English reader', 
   assert.ok(limit('fr').subject.includes('1er décembre 2026'));
   assert.ok(limit('nb').subject.includes('1. desember 2026'));
   assert.ok(limit('it').subject.includes('fino al 1º dicembre 2026'));
+  assert.ok(limit('ko').subject.includes('2026년 12월 1일까지'));
   for (const locale of TRANSLATED) {
     assert.doesNotMatch(limit(locale).body, /2026-12-01/, `${locale}: an ISO date in a sentence`);
     // The numbers are the ones that were counted, in every language.

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Preços do MCP de e-mail: Free, Personal, Pro e Business",
-    "description": "O Free conecta uma caixa. O Personal conecta três por $9 por mês, o Pro até 10 por $15 e o Business 10 caixas com quantas pessoas quiser por $39."
+    "description": "O Free conecta uma caixa. O Personal conecta três por $9 por mês, o Pro até 10 por $19 e o Business 10 caixas com quantas pessoas quiser por $39."
   },
   "hero": {
     "eyebrow": "Preços",
@@ -213,7 +213,7 @@
       },
       {
         "q": "E se eu precisar de uma quarta caixa de entrada?",
-        "a": "O Personal cobre três caixas de entrada conectadas. A quarta leva você ao Pro por $15 por mês, que cobre até 10 caixas de correio em um agente e um login. Acima de 10, o Business inclui 10 e cobra $3 por mês por cada uma além disso. Se você está um pouco acima de três e isso não funciona para você, escreva para hello@mcpemails.com."
+        "a": "O Personal cobre três caixas de entrada conectadas. A quarta leva você ao Pro por $19 por mês, que cobre até 10 caixas de correio em um agente e um login. Acima de 10, o Business inclui 10 e cobra $3 por mês por cada uma além disso. Se você está um pouco acima de três e isso não funciona para você, escreva para hello@mcpemails.com."
       },
       {
         "q": "Posso mudar ou cancelar meu plano?",
@@ -221,7 +221,7 @@
       },
       {
         "q": "Como funciona o desconto anual?",
-        "a": "Pagar anualmente economiza cerca de 20% em relação ao mensal: o Personal custa $86,40 por ano ($7,20 por mês), o Pro custa $144 por ano ($12 por mês) e o Business custa $374,40 por ano ($31,20 por mês), com cada caixa de correio extra a $28,80 por ano ($2,40 por mês). Você é cobrado uma vez, por 12 meses adiantados. Cancelar interrompe a renovação, e você mantém o acesso até o fim do ano que pagou. Fora o reembolso de 14 dias na primeira cobrança, não reembolsamos os meses restantes."
+        "a": "Pagar anualmente economiza cerca de 20% em relação ao mensal: o Personal custa $86,40 por ano ($7,20 por mês), o Pro custa $182,40 por ano ($15,20 por mês) e o Business custa $374,40 por ano ($31,20 por mês), com cada caixa de correio extra a $28,80 por ano ($2,40 por mês). Você é cobrado uma vez, por 12 meses adiantados. Cancelar interrompe a renovação, e você mantém o acesso até o fim do ano que pagou. Fora o reembolso de 14 dias na primeira cobrança, não reembolsamos os meses restantes."
       },
       {
         "q": "Quais provedores de e-mail são suportados?",
@@ -239,10 +239,10 @@
   },
   "ctaBand": {
     "title": "Pronto para dar uma caixa de entrada ao seu agente?",
-    "sub": "Comece no Free: uma caixa de entrada, sem precisar de cartão. O Personal leva você a três caixas de correio por $9 por mês, o Pro a 10 por $15, e o Business inclui 10 por $39, com $3 por mês por cada uma além disso.",
+    "sub": "Comece no Free: uma caixa de entrada, sem precisar de cartão. O Personal leva você a três caixas de correio por $9 por mês, o Pro a 10 por $19, e o Business inclui 10 por $39, com $3 por mês por cada uma além disso.",
     "ctaPrimary": "Começar grátis",
     "ctaSecondary": "Ler a documentação",
-    "subFounder": "Comece no Free: uma caixa de entrada, sem precisar de cartão. O Personal leva você a três caixas de correio por $9 por mês, o Pro a 10 por $15, e o Business inclui 10 pelo preço de fundador acima, com $3 por mês por cada uma além disso."
+    "subFounder": "Comece no Free: uma caixa de entrada, sem precisar de cartão. O Personal leva você a três caixas de correio por $9 por mês, o Pro a 10 por $19, e o Business inclui 10 pelo preço de fundador acima, com $3 por mês por cada uma além disso."
   },
   "seasonal": {
     "badge": "Black Week",

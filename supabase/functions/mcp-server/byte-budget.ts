@@ -668,6 +668,8 @@ export function byteUseFor(dispatchName: string): ByteUse {
   switch (dispatchName) {
     case "email_attachment":
     case "email_extract":
+    // MCPE-33: reads one attachment (or the .eml) like a download, then
+    // uploads it; the JSON response carries no bytes.
     case "email_save_to_cloud":
       return "download";
     case "email_original":
@@ -792,7 +794,7 @@ export function byteBudgetBusyText(toolName: string): string {
 export const BYTE_BUDGET_BUSY_CODE = "server_busy_large_files";
 
 /** Open the current tools/call's ticket. */
-export function openCallByteTicket(keyId: string, dispatchName: string, callSeq = 0): ByteTicket {
+export function openCallByteTicket(keyId: string, dispatchName: string, callSeq: number): ByteTicket {
   workerCpuEstimateMs += WORKER_CPU_MODEL.perCallMs;
   const ticket = isolateByteBudget.open(
     keyId,

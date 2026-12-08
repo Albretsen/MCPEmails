@@ -470,7 +470,7 @@
       },
       "forward": {
         "heading": "Encaminhamentos esperam por uma pessoa, a menos que você libere o endereço.",
-        "body": "Um encaminhamento feito por uma automação vai para a fila de aprovação e só sai da sua caixa de correio depois que um proprietário ou admin do espaço de trabalho o aprova, independentemente da configuração de aprovação de envio da caixa de entrada. A única exceção é uma regra sem aprovação que um proprietário ou admin define no painel: encaminhamentos para os endereços exatos que ela indica saem sozinhos, até um limite diário, com um comprovante por e-mail. Nenhum assistente de IA ou chave de API pode criar ou ampliar uma regra dessas. Os destinatários têm limite por regra."
+        "body": "Um encaminhamento feito por uma automação vai para a fila de aprovação e só sai da sua caixa de correio depois que um proprietário ou admin do espaço de trabalho o aprova, independentemente da configuração de aprovação de envio da caixa de entrada. A única exceção é uma regra sem aprovação que um proprietário ou admin define no painel: encaminhamentos para os endereços exatos que ela indica saem sozinhos, até um limite diário, com um recibo por e-mail. Nenhum assistente de IA ou chave de API pode criar ou ampliar uma regra dessas. Os destinatários têm limite por regra."
       },
       "draftReply": {
         "heading": "Respostas em rascunho só viram rascunho.",

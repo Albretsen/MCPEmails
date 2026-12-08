@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://comunidad.movistar.es/kb/correo_movistar/c%C3%B3mo-puedo-acceder-a-mi-cuenta-de-correo-movistar-es-o-telefonica-net/3904425",
+    "https://ayuda.e.telefonica.net/preguntas-frecuentes/",
+    "https://comunidad.movistar.es/kb/correo_movistar/c%C3%B3mo-crear-una-cuenta-de-correo-en-movistar-o-telef%C3%B3nica/3946772"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Votre mot de passe de messagerie Movistar",
+    "helpUrl": "https://comunidad.movistar.es/kb/correo_movistar/c%C3%B3mo-puedo-acceder-a-mi-cuenta-de-correo-movistar-es-o-telefonica-net/3904425",
+    "usernameForm": "Votre adresse complète, se terminant par @telefonica.net ou @movistar.es.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Correo Movistar dans Claude : telefonica.net en IMAP",
+    "description": "Connectez une boîte telefonica.net ou movistar.es à Claude ou tout client MCP sur imap.telefonica.net:993. Envoi par le port 25 en TLS, depuis l'UE."
+  },
+  "hero": {
+    "eyebrow": "Movistar + IA",
+    "titleLine1": "Connectez la messagerie Movistar à Claude,",
+    "titleLine2": "Cursor, ChatGPT, tout client MCP",
+    "lead": "Offrez à votre agent IA une vraie boîte Movistar. Lisez, recherchez et organisez votre courrier telefonica.net ou movistar.es en IMAP avec les serveurs que Movistar publie pour chaque domaine.",
+    "answer": "Claude ne peut pas accéder seul à la messagerie Movistar. MCPEmails est un serveur MCP hébergé qui la connecte en IMAP sur le port 993, en s'authentifiant avec votre adresse e-mail et son mot de passe, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher et organiser ce courrier. Une adresse @telefonica.net utilise imap.telefonica.net et une adresse @movistar.es utilise imap.movistar.es. C'est l'envoi qu'il faut vérifier : Movistar ne documente ses serveurs SMTP que sur le port 25 en TLS, et bloque l'envoi depuis l'extérieur de l'UE. Aucun mot de passe d'application n'entre en jeu. Une boîte est gratuite, pour toujours.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "Mot de passe de messagerie, serveur selon le domaine de l'adresse",
+    "meta2": "E-mails récupérés en direct, jamais stockés"
+  },
+  "method": {
+    "title": "Comment la messagerie Movistar se connecte : une paire de serveurs par domaine",
+    "body": "La base de connaissances de la communauté Movistar, mise à jour le 7 mai 2026, donne les réglages par domaine. Pour les comptes @telefonica.net, le serveur entrant est <code>imap.telefonica.net</code> sur le port 993 en SSL et le serveur sortant est <code>smtp.telefonica.net</code> sur le port 25 en TLS. Pour les comptes @movistar.es, ce sont <code>imap.movistar.es</code> et <code>smtp.movistar.es</code>, avec les mêmes ports. Vous vous connectez avec votre adresse e-mail et son mot de passe, lequel doit comporter des majuscules, des minuscules, des chiffres et au moins 8 caractères."
+  },
+  "setup": [
+    {
+      "h": "Créez votre compte MCPEmails gratuit",
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte pour toujours et ne demande aucune carte bancaire."
+    },
+    {
+      "h": "Vérifiez le mot de passe dans le webmail Movistar",
+      "p": "Connectez-vous sur correo.movistar.es avec l'adresse et le mot de passe. S'il vous faut un nouveau mot de passe, allez dans <b>Configuración</b>, puis <b>Cambiar contraseña</b>. Si vous n'arrivez pas du tout à entrer, utilisez <b>No puedo acceder a mi cuenta</b> sur la page de connexion."
+    },
+    {
+      "h": "Saisissez l'adresse, le mot de passe et les serveurs de votre domaine dans MCPEmails",
+      "p": "Choisissez IMAP / SMTP, puis saisissez votre adresse complète et votre mot de passe. Si les serveurs ne sont pas renseignés automatiquement, indiquez l'hôte IMAP de votre domaine sur le port 993 et l'hôte SMTP sur le port 25 en STARTTLS. Si la vérification de l'envoi échoue, ouvrez Paramètres avancés et réglez le type de connexion sur Réception uniquement."
+    },
+    {
+      "h": "Collez l'URL MCP dans votre client IA",
+      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher et organiser votre courrier Movistar, et en envoyer là où le serveur de Movistar accepte la connexion."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "L'envoi passe par le port 25, et seulement depuis l'UE",
+      "p": "Movistar ne donne aucun autre port d'envoi que le 25, et sa FAQ indique que l'envoi depuis les pays hors UE est bloqué pour des raisons de sécurité, dans certains cas par plage d'adresses IP. Beaucoup de réseaux ne laissent pas passer le port 25 du tout, et nous n'avons pas pu le tester depuis le nôtre. La lecture en IMAP n'est pas concernée. Si l'envoi ne peut pas être vérifié au moment de la connexion, choisissez Réception uniquement : votre agent continue de lire, rechercher, rédiger des brouillons et classer."
+    },
+    {
+      "h": "Un compte bloqué en envoi continue de recevoir",
+      "p": "Après un envoi en masse ou la compromission du mot de passe, Movistar bloque le compte pour l'envoi seulement. Sa FAQ indique que la boîte continue de recevoir, et que changer le mot de passe sous <b>Configuración</b>, <b>Cambiar contraseña</b> lève le blocage. Reconnectez ensuite la boîte dans MCPEmails avec le nouveau mot de passe."
+    },
+    {
+      "h": "Movistar ne crée plus ces adresses",
+      "p": "La base de connaissances de Movistar indique que les comptes de messagerie ne peuvent plus être créés, modifiés ni supprimés depuis aucun panneau. Les boîtes @telefonica.net et @movistar.es existantes continuent de fonctionner, et cette page les concerne."
+    }
+  ],
+  "limits": [
+    "La FAQ de Movistar fixe le quota de la boîte à 2 Go et précise qu'il ne peut pas être augmenté.",
+    "La même FAQ fixe à 145 Mo la limite d'un message et note que les pièces jointes grossissent une fois encodées pour l'envoi. Le guide des erreurs de Movistar fixe le maximum à 50 destinataires.",
+    "Le serveur annonce IDLE avant la connexion mais pas MOVE : un déplacement se fait donc par copie puis suppression."
+  ],
+  "faq": [
+    {
+      "q": "Claude fonctionne-t-il avec la messagerie Movistar ?",
+      "a": "Pas seul. Claude n'a pas de connecteur Movistar intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude accès à ce courrier, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+    },
+    {
+      "q": "Quels sont les réglages IMAP et SMTP de Movistar ?",
+      "a": "Pour @telefonica.net : imap.telefonica.net sur le port 993 en SSL, et smtp.telefonica.net sur le port 25 en TLS. Pour @movistar.es : imap.movistar.es et smtp.movistar.es, avec les mêmes ports. Les hôtes IMAP ont été confirmés par une connexion TLS réelle à la date indiquée sur cette page."
+    },
+    {
+      "q": "Mon agent peut-il envoyer depuis une adresse Movistar ?",
+      "a": "Cela dépend : le serveur d'envoi de Movistar doit accepter la connexion. Movistar ne documente que le port 25 en TLS et bloque l'envoi depuis l'extérieur de l'UE. Si la vérification de l'envoi échoue, connectez la boîte en Réception uniquement : votre agent peut toujours lire, rechercher, rédiger des brouillons et organiser."
+    },
+    {
+      "q": "Faut-il un mot de passe d'application pour la messagerie Movistar ?",
+      "a": "Non. Les pages de Movistar n'en mentionnent aucun. Vous vous connectez avec votre adresse e-mail et son mot de passe, comme dans le webmail."
+    },
+    {
+      "q": "Mon courrier Movistar est-il stocké sur vos serveurs ?",
+      "a": "Non. Les messages sont récupérés en direct chez Movistar en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le corps des messages n'est pas conservé."
+    }
+  ],
+  "ctaBand": {
+    "title": "Offrez une boîte Movistar à votre IA",
+    "sub": "Connectez la messagerie Movistar en quelques minutes avec les réglages que Movistar publie. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

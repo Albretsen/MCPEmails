@@ -6,57 +6,57 @@
     "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md"
   ],
   "meta": {
-    "title": "Connect Email to Gemini CLI: httpUrl MCP Setup",
-    "description": "Add a real inbox to the Gemini CLI. One entry in settings.json using httpUrl, then the CLI discovers OAuth and opens the browser flow. One inbox free."
+    "title": "Gemini CLI Email MCP Server: Outlook, Gmail, IMAP Setup",
+    "description": "Give Gemini CLI your inbox with one MCP server. Run gemini mcp add or set httpUrl in settings.json, then sign in. Works with Outlook, Gmail, iCloud and IMAP."
   },
   "hero": {
     "eyebrow": "Gemini CLI + email",
-    "titleLine1": "Connect your inbox to Gemini CLI",
-    "titleLine2": "with one settings entry",
-    "lead": "Give the Gemini CLI a real mailbox. Read, search, send, reply, forward, schedule and organize mail from the terminal, across every inbox you have connected.",
+    "titleLine1": "Add an email MCP server to Gemini CLI",
+    "titleLine2": "with one command",
+    "lead": "Run gemini mcp add, sign in once, and Gemini CLI can read, search, send, reply to, forward, schedule and organize mail from the terminal. It works the same for Outlook, Microsoft 365, Gmail, iCloud, Yahoo and any IMAP mailbox.",
     "meta0": "1 inbox free, forever",
     "meta1": "OAuth discovered automatically",
     "meta2": "Email fetched live, never stored",
-    "answer": "Add one entry under mcpServers in ~/.gemini/settings.json using the field httpUrl with https://mcpemails.com/api/mcp. On first connect the CLI discovers the OAuth metadata and opens the browser flow by itself. Or run gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp, then /mcp auth mcpemails to sign in."
+    "answer": "To give Gemini CLI access to your email, run gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp, or add an mcpServers entry to ~/.gemini/settings.json with httpUrl set to that URL. Then run /mcp auth mcpemails inside the CLI and sign in to MCPEmails in the browser. It covers Outlook, Microsoft 365, Gmail, iCloud, Yahoo and any IMAP mailbox, with no API key and no Google Cloud project."
   },
   "method": {
-    "title": "How Gemini CLI connects: OAuth, no API key",
-    "body": "Gemini CLI runs the standard MCP OAuth flow against this server. It registers itself with <b>RFC 7591 dynamic client registration</b>, so there is no client ID to create, and authorizes with <b>authorization code plus PKCE</b> using S256. No client secret is ever transmitted, and the token carries only the scopes you approve on our consent screen. The access token it receives lasts an hour and refreshes itself; it is listed in Dashboard, API Keys as <code>OAuth:</code> followed by the client name, which is where you revoke the connection."
+    "title": "How Gemini CLI connects to the MCP server: OAuth, no API key",
+    "body": "Gemini CLI runs the MCP OAuth flow against MCPEmails. On the first connect it discovers the OAuth metadata from the server, registers itself with <b>Dynamic Client Registration</b> and authorizes with <b>authorization code plus PKCE</b> using S256. There is no client ID or client secret to create. On the sign-in page you choose Read-only, Standard, Full access or Custom, for all inboxes or specific ones. The connection is listed in Dashboard, API Keys, which is where you revoke it."
   },
   "setup": [
     {
       "h": "Create a free account and connect a mailbox",
-      "p": "Sign up at mcpemails.com, no card needed, and connect your mailbox under Dashboard, Inboxes. One inbox is free, forever."
+      "p": "Sign up at mcpemails.com without a card and add your mailbox under Dashboard, Inboxes: Sign in with Microsoft for Outlook.com and Microsoft 365, an app password for Gmail, iCloud or Yahoo, or IMAP and SMTP details for anything else. One inbox is free, forever."
     },
     {
-      "h": "Open your settings.json",
-      "p": "Edit <code>~/.gemini/settings.json</code> for every project, or <code>.gemini/settings.json</code> inside one project."
+      "h": "Add the server with one command",
+      "p": "In a terminal, run <code>gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>. That writes the server to your Gemini CLI settings."
     },
     {
-      "h": "Add the server",
-      "p": "Add the entry below under <code>mcpServers</code>. The field for a Streamable HTTP server here is <code>httpUrl</code>. Or add it in one line with <code>gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>."
+      "h": "Or edit settings.json yourself",
+      "p": "Add the entry below under <code>mcpServers</code> in <code>~/.gemini/settings.json</code> for every project, or in <code>.gemini/settings.json</code> inside one project. The field for a Streamable HTTP server is <code>httpUrl</code>."
     },
     {
-      "h": "Connect",
-      "p": "On the first connect the CLI auto-discovers OAuth from the server metadata and opens the browser flow. Approve the scopes you want the CLI to hold. To sign in at any time, run <code>/mcp auth mcpemails</code> inside the CLI."
+      "h": "Sign in",
+      "p": "Start Gemini CLI. On the first connect it discovers OAuth from the server and opens the browser. Sign in to MCPEmails and choose the access level. To sign in at any other time, run <code>/mcp auth mcpemails</code> inside the CLI."
     }
   ],
   "gotchas": [
     {
-      "h": "httpUrl is a different field from url, and the difference is the transport",
-      "p": "In Gemini CLI settings, <code>httpUrl</code> means a Streamable HTTP server, which is what this is. Other keys in the same object select other transports. A snippet copied from a Cursor guide, which uses <code>url</code>, will not give you a working Streamable HTTP connection here."
-    },
-    {
-      "h": "Discovery is what makes this zero-config, and it starts from a 401",
-      "p": "The CLI does not need to be told where to authenticate. An unauthenticated call gets a 401 whose <code>WWW-Authenticate</code> header points at our protected resource metadata, which names the authorization server, whose metadata names the registration, authorization and token endpoints. That chain is why there is no client ID to create and nothing to paste beyond the URL."
-    },
-    {
-      "h": "A CLI on a shared or headless machine wants the key path instead",
-      "p": "The browser flow needs a browser. On a build agent or a shared box, the honest setup is a bearer API key scoped to precisely what that automation should do, kept in the environment rather than in a committed settings file."
+      "h": "httpUrl, not url or serverUrl",
+      "p": "In Gemini CLI settings, <code>httpUrl</code> selects Streamable HTTP, which is what MCPEmails speaks. A snippet copied from a Cursor guide uses <code>url</code>, and Antigravity uses <code>serverUrl</code> in its own config file. Neither gives you a working connection here."
     },
     {
       "h": "Unpaid and Google One accounts now use Antigravity CLI",
-      "p": "Since 18 June 2026, Google has moved unpaid-tier and Google One accounts from Gemini CLI to Antigravity CLI. There, type <code>/mcp</code> to open the MCP manager, or add the server to <code>mcp_config.json</code> using the <code>serverUrl</code> field."
+      "p": "Since 18 June 2026, Google has moved unpaid and Google One accounts from Gemini CLI to Antigravity CLI. There the command is <code>agy mcp add --type http mcpemails https://mcpemails.com/api/mcp</code>, followed by <code>/mcp</code> and <b>Authenticate</b>. The Antigravity guide has the full steps."
+    },
+    {
+      "h": "If the browser does not open, run /mcp auth",
+      "p": "You do not tell the CLI where to sign in. An unauthenticated call gets a 401 whose <code>WWW-Authenticate</code> header points at the server's OAuth metadata, and the CLI follows it from there. If nothing opens, run <code>/mcp auth mcpemails</code>."
+    },
+    {
+      "h": "No browser on the machine? Use an API key",
+      "p": "The sign-in needs a browser. On a build agent or a shared machine, use an MCPEmails API key as a bearer token instead, kept in the environment and out of any committed settings file."
     }
   ],
   "limits": [
@@ -66,32 +66,36 @@
   ],
   "faq": [
     {
-      "q": "How do I connect email to Gemini CLI?",
-      "a": "Add an entry under mcpServers in ~/.gemini/settings.json with httpUrl set to https://mcpemails.com/api/mcp. On first connect the CLI discovers OAuth from the server metadata and opens the browser flow. It then has tools for reading, searching, sending, replying, forwarding, organizing and scheduling mail."
+      "q": "How do I add an MCP server to Gemini CLI?",
+      "a": "Run gemini mcp add --transport http followed by a name and the server URL, or add an entry under mcpServers in ~/.gemini/settings.json with the httpUrl field. For email, the URL is https://mcpemails.com/api/mcp. Then run /mcp auth mcpemails to sign in."
     },
     {
-      "q": "Should I use url or httpUrl?",
-      "a": "httpUrl. In Gemini CLI settings that key selects the Streamable HTTP transport, which is the transport this server speaks. Copying a url entry from another client is the usual reason the server appears in the list and produces no tools."
+      "q": "Can Gemini CLI read my Outlook or Gmail inbox?",
+      "a": "Yes, once the mailbox is connected to MCPEmails and the server is added to the CLI. Gemini CLI can then read, search, send, reply to, forward, draft, schedule and organize mail in that inbox, and in every other inbox you have connected."
     },
     {
-      "q": "Is this the same as the Gmail MCP server Google publishes?",
-      "a": "No. Google publishes a Workspace MCP server covering Gmail alongside its other services, and for Gmail alone in a Google-only workflow that is the shorter path. MCPEmails exists for the case where the mailboxes are not all Google, and where the same URL has to work in Claude, Cursor and ChatGPT too."
+      "q": "Should I use url or httpUrl in settings.json?",
+      "a": "httpUrl. In Gemini CLI settings that key selects the Streamable HTTP transport, which is the one this server speaks. A url entry copied from another client is the usual reason the server shows in the list with no tools."
+    },
+    {
+      "q": "Is this the same as Google's Gmail MCP server?",
+      "a": "No. Google's own Gmail MCP server guide covers Google mail only and needs a Google Cloud project and an OAuth client. MCPEmails is one URL with no Cloud project, and it also covers Outlook, Microsoft 365, iCloud, Yahoo and any IMAP mailbox."
+    },
+    {
+      "q": "Does this work in Antigravity CLI?",
+      "a": "Yes, with a different command. Run agy mcp add --type http mcpemails https://mcpemails.com/api/mcp, then type /mcp and choose Authenticate. Antigravity reads serverUrl in mcp_config.json and does not support httpUrl, so do not copy the Gemini CLI settings entry across."
     },
     {
       "q": "Which mailboxes can Gemini CLI reach this way?",
-      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Fastmail, Yahoo, Zoho and Yandex with an app-specific password; and any other mailbox that speaks IMAP and SMTP on the standard ports. The client sees them all through the same connection: your agent calls inbox_list first to discover every connected mailbox and its id, so there are no UUIDs to paste anywhere."
-    },
-    {
-      "q": "Can Gemini CLI send email without me seeing it?",
-      "a": "Only if you let it. Sending is gated on the send:email scope, so a key or a token without that scope cannot send at all. On top of that, an inbox owner can require human approval in the dashboard, which holds every send, reply, forward, draft send and scheduled send until a person releases it."
+      "a": "Outlook.com and Microsoft 365 through Sign in with Microsoft, where a work account may need IT approval once. Gmail, iCloud, Fastmail, Yahoo, Zoho and Yandex with an app password. Any other mailbox over IMAP and SMTP."
     },
     {
       "q": "Is my email stored on your servers?",
-      "a": "No. Every message is fetched live from your provider for the request that asked for it and handed straight to your client. Only the encrypted OAuth token or app password is kept, so future calls can authenticate. Deleting the inbox in the dashboard, or revoking access at your provider, ends the connection at once."
+      "a": "No. Mail is fetched live from your provider for each request and never stored. Only the encrypted token or app password is kept, so the CLI can reach the mailbox on the next call."
     }
   ],
   "ctaBand": {
-    "title": "Give Gemini CLI a real inbox",
-    "sub": "One settings entry, one sign-in. One inbox free forever, no card required."
+    "title": "Put your inbox in the terminal",
+    "sub": "One command, one sign-in, every connected mailbox. One inbox free forever, no card required."
   }
 }

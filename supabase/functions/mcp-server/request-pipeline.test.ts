@@ -1778,9 +1778,15 @@ Deno.test("the tools/call log line carries pre_ms, total_ms and the round-trip c
   assertEquals(w.inserted.activity_log[0].duration_ms, line.duration_ms);
   // Value-free: ids, names, numbers. No argument, address or token.
   assertEquals(Object.keys(line).sort(), [
-    "db_calls", "dispatch_name", "duration_ms", "inbox_id", "key_id",
+    "call_seq", "db_calls", "dispatch_name", "duration_ms", "inbox_id", "key_id",
     "pre_db_calls", "pre_ms", "status", "tool_name", "total_ms",
   ]);
+  // The start line (call-trace.ts) pairs with this one by call_seq, so a call
+  // that dies with its worker still shows which call it was.
+  const starts = logged(logs, "[mcp-server] tools/call: start");
+  assertEquals(starts.length, 1);
+  assertEquals(starts[0].call_seq, line.call_seq);
+  assertEquals(Object.keys(starts[0]).sort(), ["call_seq", "dispatch_name", "key_id", "tool_name"]);
 });
 
 Deno.test("round trips are counted per request, not per isolate", async () => {

@@ -286,7 +286,7 @@
       },
       {
         "q": "Er det virkelig gratis?",
-        "a": "Ja. Gratisplanen kobler til én innboks, for alltid og uten kort, og agenten din kan lese, søke, sende, svare, planlegge og organisere i den. Personal koster $9 i måneden for postkasse nummer to og tre på samme agent, Pro dekker opptil 10 for $15, og Business er for flere postkasser eller når andre folk skal inn."
+        "a": "Ja. Gratisplanen kobler til én innboks, for alltid og uten kort, og agenten din kan lese, søke, sende, svare, planlegge og organisere i den. Personal koster $9 i måneden for postkasse nummer to og tre på samme agent, Pro dekker opptil 10 for $19, og Business er for flere postkasser eller når andre folk skal inn."
       },
       {
         "q": "Hva kan AI-en faktisk gjøre med innboksen min?",
@@ -354,7 +354,8 @@
     "de": "Deutsch",
     "pt": "Português (Brasil)",
     "ja": "日本語",
-    "it": "Italiano"
+    "it": "Italiano",
+    "ko": "한국어"
   },
   "preview": {
     "eyebrow": "Produktforhåndsvisning",

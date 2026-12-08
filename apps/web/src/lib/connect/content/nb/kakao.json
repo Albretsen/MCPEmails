@@ -1,0 +1,102 @@
+{
+  "_sources": [
+    "https://www.dktechin.com/inquiry/1721?service=131&tag=136&tab=143",
+    "https://www.dktechin.com/inquiry/1720?service=131&tag=136&tab=143",
+    "https://www.dktechin.com/inquiry/1708?service=131&tag=136&tab=143",
+    "https://www.dktechin.com/inquiry/1785?service=131&tag=133&tab=140",
+    "https://www.dktechin.com/inquiry/1710?service=131&tag=136&tab=143",
+    "https://cs.kakao.com/helps_html/1073200223?locale=ko"
+  ],
+  "auth": {
+    "method": "app-password",
+    "label": "App-passord for Kakao (앱 비밀번호)",
+    "helpUrl": "https://cs.kakao.com/helps_html/1073200223?locale=ko",
+    "usernameForm": "Kakao Mail-ID-en din (카카오메일 아이디). Prøv hele @kakao.com-adressen først.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Kakao Mail i Claude: app-passord og IMAP-bryter",
+    "description": "Koble Kakao Mail til Claude eller MCP-klienter på imap.kakao.com:993. Slå på IMAP i innstillingene til Kakao Mail og logg inn med et Kakao-app-passord."
+  },
+  "hero": {
+    "eyebrow": "Kakao Mail + AI",
+    "titleLine1": "Koble Kakao Mail til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din en ekte Kakao Mail-innboks. Les, søk, send, svar, planlegg og organiser kakao.com-e-posten din via IMAP, innlogget med app-passordet Kakao krever for e-postprogrammer.",
+    "answer": "Claude når ikke Kakao Mail på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på imap.kakao.com port 993, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. To ting må gjøres først. IMAP må slås på i innstillingene til Kakao Mail, og passordet må være et app-passord fra Kakao: siden 2. januar 2025 krever Kakao 2-trinnsbekreftelse for IMAP-innlogginger og avviser det vanlige kontopassordet. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "App-passord fra Kakao, IMAP slått på",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler Kakao Mail seg til: IMAP på, deretter et app-passord",
+    "body": "Hjelpesidene til Kakao Mail oppgir mottaksserveren som <code>imap.kakao.com</code> på port 993 med SSL og sendeserveren som <code>smtp.kakao.com</code> på port 465 med SSL. ID-en er Kakao Mail-ID-en din. Om passordet er hjelpesidene tydelige: ikke det eksisterende passordet ditt, men et app-passord som opprettes for seg. App-passordet lages i Kakao-kontoen din under <b>계정 보안</b>, <b>2단계 인증</b>, <b>앱 비밀번호</b>, og selve IMAP er en innstilling i Kakao Mail på nettet."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort."
+    },
+    {
+      "h": "Slå på IMAP i Kakao Mail",
+      "p": "I Kakao Mail på en datamaskin åpner du <b>설정</b> og deretter <b>IMAP/POP3</b>. Under IMAP-innstillingen velger du <b>IMAP 사용하기</b> og klikker <b>저장하기</b>."
+    },
+    {
+      "h": "Opprett et app-passord i Kakao-kontoen din",
+      "p": "På accounts.kakao.com åpner du <b>계정 보안</b>, så <b>2단계 인증</b>, så <b>앱 비밀번호</b>, og oppretter et. I KakaoTalk ligger samme side under <b>더보기</b>, <b>설정</b>, <b>카카오계정</b>, <b>2단계 인증</b>, <b>앱 비밀번호</b>. Kopier passordet som vises."
+    },
+    {
+      "h": "Skriv inn adressen og app-passordet i MCPEmails",
+      "p": "Velg IMAP / SMTP, skriv inn @kakao.com-adressen din og lim inn app-passordet. Er ikke serverne fylt ut for deg, skriver du inn <code>imap.kakao.com</code> på port 993 og <code>smtp.kakao.com</code> på port 465."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere Kakao Mail-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "IMAP-bryteren slår seg av etter 90 dager uten bruk",
+      "p": "Kakaos hjelpesider sier at postkassen blir hvilende etter 90 dager uten tilgang på nettet eller via IMAP/POP3: e-post slutter å komme inn, og av sikkerhetshensyn settes IMAP- og POP3-innstillingene tilbake til ikke i bruk. Begynner en tilkobling som før virket, å feile, sjekker du IMAP-innstillingen før passordet."
+    },
+    {
+      "h": "\"Authentication failed (insufficient authority)\" betyr at IMAP er av",
+      "p": "Kakao dokumenterer akkurat dette serversvaret for kontoer der IMAP/POP3 er satt til <b>사용하지 않기</b>. Det ser ut som et passordproblem, men er det ikke. Slå på IMAP og prøv igjen med samme app-passord."
+    },
+    {
+      "h": "Blir hele adressen avvist, bruker du bare ID-en",
+      "p": "Kakaos hjelpesider kaller brukernavnet Kakao Mail-ID-en uten å si om domenet hører med. Feiler innlogging med name@kakao.com mens IMAP er på og app-passordet er nytt, åpner du Avanserte innstillinger i MCPEmails og skriver inn bare delen før krøllalfaen som et eget brukernavn."
+    }
+  ],
+  "limits": [
+    "Kakao sier at e-post sendt over SMTP kan være på opptil 25 MB.",
+    "En Kakao Mail-postkasse har 15 GB som standard.",
+    "Kakao tilbyr SMTP for personlige e-postprogrammer og sier at automatisert sending og masseutsending faller utenfor det de støtter, og at det kan komme begrensninger på volum og hastighet. Serveren annonserer MOVE, men ikke IDLE, så ny e-post finnes ved polling."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med Kakao Mail?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd kobling for Kakao Mail og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til den e-posten, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for Kakao Mail?",
+      "a": "IMAP er imap.kakao.com på port 993 med SSL. SMTP er smtp.kakao.com på port 465 med SSL. Passordet er et app-passord fra Kakao, og IMAP må være slått på i innstillingene til Kakao Mail. Begge vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+    },
+    {
+      "q": "Hvorfor blir Kakao-passordet mitt avvist?",
+      "a": "Kakao har krevd 2-trinnsbekreftelse for innlogging via IMAP og POP3 siden 2. januar 2025, så kontopassordet virker ikke lenger i e-postprogrammer. Opprett et app-passord under 계정 보안, 2단계 인증, 앱 비밀번호 og bruk det."
+    },
+    {
+      "q": "Er et app-passord for Daum Mail det samme?",
+      "a": "Nei. Kakaos hjelpesider sier at app-passord for Daum Mail administreres for seg siden Daum ble et eget selskap 1. desember 2025. En kakao.com-postkasse bruker et app-passord fra Kakao-kontoen din."
+    },
+    {
+      "q": "Lagres Kakao Mail-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra Kakao via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en Kakao Mail-innboks",
+    "sub": "Koble til Kakao Mail på minutter med innstillingene Kakao publiserer. Én innboks gratis for alltid, uten kort."
+  }
+}

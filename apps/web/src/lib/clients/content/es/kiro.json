@@ -1,0 +1,89 @@
+{
+  "_sources": [
+    "apps/web/src/lib/clients/clients.mjs (header rules) + apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/oauth/client-identity.ts (kiro:// is a known native-app redirect scheme)",
+    "https://kiro.dev/docs/mcp/configuration/ (read 2026-12-07: workspace .kiro/settings/mcp.json and user ~/.kiro/settings/mcp.json, remote server field url plus optional headers, most servers use DCR and Kiro opens the authorization page, OAuth works in the IDE and CLI but not Kiro Web or Mobile)"
+  ],
+  "meta": {
+    "title": "Conecta el correo a Kiro: servidor MCP remoto",
+    "description": "Añade una bandeja real a Kiro como servidor MCP remoto. Una entrada url en mcp.json, inicio de sesión OAuth y ya lees, buscas y envías correo. 1 bandeja gratis."
+  },
+  "hero": {
+    "eyebrow": "Kiro + correo",
+    "titleLine1": "Conecta tu bandeja a Kiro",
+    "titleLine2": "como servidor MCP remoto",
+    "lead": "Añade una entrada al mcp.json de Kiro y el agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar el correo de todas las bandejas que hayas conectado.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "OAuth, sin clave de API",
+    "meta2": "Correo obtenido en vivo, nunca almacenado",
+    "answer": "Abre ~/.kiro/settings/mcp.json (Paleta de comandos, Kiro: Open user MCP config (JSON)), añade un servidor llamado MCPEmails con \"url\": \"https://mcpemails.com/api/mcp\" dentro de mcpServers y guarda. Kiro abre en tu navegador el inicio de sesión de MCPEmails; aprueba los permisos que quieras darle."
+  },
+  "method": {
+    "title": "Cómo se conecta Kiro: OAuth, sin clave de API",
+    "body": "Kiro ejecuta el flujo OAuth estándar de MCP contra este servidor. Se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID que crear, y se autoriza con <b>código de autorización más PKCE</b> usando S256. Nunca se transmite un secreto de cliente, y el token solo lleva los permisos que apruebas en nuestra pantalla de consentimiento. El token de acceso que recibe dura una hora y se renueva solo; aparece en Dashboard, API Keys como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde revocas la conexión."
+  },
+  "setup": [
+    {
+      "h": "Crea una cuenta gratis y conecta un buzón",
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+    },
+    {
+      "h": "Abre tu configuración MCP",
+      "p": "Abre la paleta de comandos y ejecuta <b>Kiro: Open user MCP config (JSON)</b> para <code>~/.kiro/settings/mcp.json</code>, o <b>Kiro: Open workspace MCP config (JSON)</b> para <code>.kiro/settings/mcp.json</code> de un solo proyecto. El icono <b>Open MCP Config</b> del panel de Kiro hace lo mismo. Si MCP está desactivado, busca MCP en los ajustes y actívalo."
+    },
+    {
+      "h": "Añade el servidor",
+      "p": "Añade la entrada de abajo dentro de <code>mcpServers</code> y guarda. El campo que Kiro espera para un servidor remoto es <code>url</code>; los servidores se reconectan al guardar el archivo."
+    },
+    {
+      "h": "Autoriza",
+      "p": "Kiro se registra solo en este servidor y abre la página de autorización en tu navegador. Inicia sesión con MCPEmails y aprueba los permisos que quieres que tenga Kiro."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Configuración de usuario o de espacio de trabajo",
+      "p": "Un servidor en <code>~/.kiro/settings/mcp.json</code> te sigue a todos los espacios de trabajo; uno en <code>.kiro/settings/mcp.json</code> pertenece solo a ese proyecto, y el archivo del espacio de trabajo gana cuando ambos definen el mismo nombre. El correo suele ser cosa tuya y no del proyecto, así que el archivo de usuario es mejor sitio, y además deja la entrada fuera de un repositorio que otras personas clonan."
+    },
+    {
+      "h": "Kiro Web y Mobile usan un encabezado",
+      "p": "La documentación de Kiro dice que OAuth para los servidores que configuras tú funciona en el IDE y en la CLI, y que las sesiones de Kiro Web y Kiro Mobile conectan servidores remotos con encabezados. Ahí, crea una clave de API con permisos limitados en Dashboard, API Keys y añade un objeto <code>headers</code> con <code>Authorization</code> igual a <code>Bearer</code>, un espacio y la clave."
+    },
+    {
+      "h": "Solo lectura es una opción real y a menudo la mejor para empezar",
+      "p": "La pantalla de consentimiento te permite dar a Kiro únicamente <code>read:email</code> y <code>search:email</code>. Es suficiente para clasificar, resumir y encontrar cosas, y quita de la mesa cualquier acción irreversible mientras decides hasta dónde quieres llegar."
+    }
+  ],
+  "limits": [
+    "Las solicitudes se limitan por clave en ventanas por minuto, por hora y por día dimensionadas según tu plan. Un 429 lleva Retry-After.",
+    "El servidor funciona solo por petición y respuesta. No hay webhooks ni eventos iniciados por el servidor, así que el correo nuevo nunca despierta a tu agente por sí solo. Para reaccionar al correo entrante, consulta periódicamente según un horario.",
+    "El correo se obtiene en vivo de tu proveedor en cada llamada y nunca se almacena. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, así que un token revocado o un cambio de contraseña del buzón corta el acceso de inmediato."
+  ],
+  "faq": [
+    {
+      "q": "¿Cómo conecto el correo a Kiro?",
+      "a": "Añade MCPEmails a ~/.kiro/settings/mcp.json con \"url\": \"https://mcpemails.com/api/mcp\" dentro de mcpServers, guarda e inicia sesión en MCPEmails cuando Kiro abra el navegador. Kiro tendrá entonces herramientas para leer, buscar, enviar, responder, reenviar, organizar y programar correo."
+    },
+    {
+      "q": "¿Necesito una clave de API para Kiro?",
+      "a": "No en el IDE ni en la CLI de Kiro. Kiro se registra solo y ejecuta el inicio de sesión OAuth, así que no hay nada secreto en el archivo de configuración. Las sesiones de Kiro Web y Mobile conectan servidores remotos con encabezados, así que ahí usas una clave de API con permisos limitados."
+    },
+    {
+      "q": "¿Qué buzones puede alcanzar Kiro de esta forma?",
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail, Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El cliente los ve todos a través de la misma conexión: tu agente llama primero a inbox_list para descubrir cada buzón conectado y su id, así que no hay UUID que pegar en ningún sitio."
+    },
+    {
+      "q": "¿Puede Kiro enviar correo sin que yo lo vea?",
+      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una clave o un token sin ese permiso no puede enviar nada. Además, el propietario de una bandeja puede exigir aprobación humana en el panel, que retiene cada envío, respuesta, reenvío, envío de borrador y envío programado hasta que una persona lo libera."
+    },
+    {
+      "q": "¿Se guarda mi correo en los servidores de MCPEmails?",
+      "a": "No. Cada mensaje se obtiene en vivo de tu proveedor para la solicitud que lo pidió y se entrega directamente a tu cliente. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, para que las llamadas futuras puedan autenticarse. Eliminar la bandeja en el panel, o revocar el acceso en tu proveedor, corta la conexión al instante."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a Kiro una bandeja real",
+    "sub": "Una url, un inicio de sesión. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

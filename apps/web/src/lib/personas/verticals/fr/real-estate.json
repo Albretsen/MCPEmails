@@ -1,0 +1,121 @@
+{
+  "_rules": "Every claim here must be backed by code or an existing page: approval hold, scheduled send, follow-up reminders, triage automations (no delete, no LLM), several mailboxes on one login, sender name and signature per mailbox. No claims about MLS, CRM or portal integrations we do not have. Prompts use example.com style names only.",
+  "meta": {
+    "title": "IA et e-mail pour agents immobiliers : Claude et ChatGPT",
+    "description": "Claude ou ChatGPT travaillent dans votre vraie boîte : réponses aux acquéreurs, relances de pièces, suivis programmés. Les envois peuvent attendre votre accord."
+  },
+  "hero": {
+    "eyebrow": "Pour les agents immobiliers et les agences",
+    "titleLine1": "Répondez à chaque demande depuis la boîte",
+    "titleLine2": "que vous utilisez déjà",
+    "lead": "Un agent immobilier vit dans ses e-mails : les contacts des portails, les demandes de visite, les nouvelles de la banque, les diagnostics, l'acquéreur qui a écrit à 23 h. MCPEmails connecte votre vraie boîte à Claude, ChatGPT ou tout client MCP, pour que votre assistant repère qui attend encore, rédige la réponse dans votre style et prépare la relance. Vous choisissez s'il peut envoyer, et chaque message peut attendre votre approbation.",
+    "ctaPrimary": "Connecter votre boîte gratuitement",
+    "ctaSecondary": "Voir ce qu'il fait"
+  },
+  "pains": {
+    "eyebrow": "Le quotidien",
+    "title": "Répondre vite au prospect, et une dizaine de fils par vente",
+    "sub": "Le premier agent qui répond décroche souvent le client, et chaque transaction passe par une pile d'e-mails de personnes qui ont toutes besoin de quelque chose avant vendredi.",
+    "items": [
+      {
+        "tag": "Contacts",
+        "h": "Voyez qui attend encore",
+        "p": "Demandez à votre assistant de <b>lister toutes les demandes de la semaine restées sans réponse</b>. Il lit la boîte en direct et vous donne une seule liste, avec un brouillon de réponse pour chacune si vous le souhaitez."
+      },
+      {
+        "tag": "Ventes",
+        "h": "Une chronologie par bien",
+        "p": "Demandez <b>tout ce qui concerne le 14 rue du Port depuis l'acceptation de l'offre</b> : la banque, le diagnostiqueur, l'autre agent, le notaire. L'assistant lit les fils et vous dit ce qui reste en suspens."
+      },
+      {
+        "tag": "Relances",
+        "h": "Des relances qui ne reposent pas sur la mémoire",
+        "p": "Programmez un message pour plus tard, ou posez un rappel de relance sur un fil pour qu'il vous revienne si personne ne répond. Les deux s'exécutent sur notre serveur, donc ils ont lieu même quand votre ordinateur est fermé."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Une journée de travail",
+    "title": "Ce que tapent les agents",
+    "sub": "Vous parlez au client IA que vous utilisez déjà. Il travaille dans la vraie boîte.",
+    "prompts": [
+      "Liste toutes les demandes d'acquéreurs de cette semaine auxquelles je n'ai pas répondu, les plus récentes d'abord.",
+      "Rédige une réponse aimable à la demande de visite du 14 rue du Port en proposant samedi à 10 h ou à 14 h. Enregistre-la comme brouillon.",
+      "Retrouve le dossier de diagnostics du bien de la rue des Érables et résume les points qu'il soulève.",
+      "Quels e-mails sur la signature de la rue des Chênes attendent encore quelque chose de ma part ?",
+      "Programme l'e-mail de baisse de prix à acquereur@example.com pour lundi à 8 h.",
+      "Si la banque n'a pas répondu à mon dernier e-mail d'ici jeudi, rappelle-le-moi."
+    ]
+  },
+  "safety": {
+    "eyebrow": "Contrôle",
+    "title": "C'est toujours vous qui appuyez sur Envoyer",
+    "sub": "Ces limites sont appliquées par notre serveur, pas suggérées au modèle.",
+    "items": [
+      {
+        "icon": "shield",
+        "h": "Approbation du courrier sortant",
+        "p": "Activez-la boîte par boîte : chaque envoi, réponse, transfert et envoi programmé demandé par votre client IA attend dans votre tableau de bord que vous l'approuviez ou le refusiez. Incluse dans toutes les offres, Free compris."
+      },
+      {
+        "icon": "mail",
+        "h": "Le courrier part de votre propre adresse",
+        "p": "Les messages partent par votre propre fournisseur ou serveur de messagerie, avec votre nom d'expéditeur et votre signature : les réponses vous reviennent et rien ne ressemble à un envoi issu d'un outil d'e-mailing de masse."
+      },
+      {
+        "icon": "refresh",
+        "h": "Le classement courant, à heure fixe",
+        "p": "Les automatisations de tri exécutent une recherche enregistrée et une seule action fixe, par exemple déplacer les notifications des portails dans un dossier, sans aucun modèle d'IA. Une automatisation ne peut jamais supprimer de courrier."
+      },
+      {
+        "icon": "ghost",
+        "h": "Le courrier est lu en direct, pas copié",
+        "p": "Les messages sont récupérés auprès de votre fournisseur à chaque requête, puis remis à votre client IA. Nous conservons l'identifiant chiffré, et du contenu uniquement pour les fonctionnalités qui en ont besoin, par exemple un envoi programmé jusqu'à son départ."
+      }
+    ],
+    "link": "Lire comment fonctionne la sécurité"
+  },
+  "providers": {
+    "eyebrow": "Tous les hébergeurs",
+    "title": "Adresse personnelle, adresse de l'agence, ou les deux",
+    "sub": "Connectez la boîte de l'agence et la vôtre côte à côte : chaque requête précise celle sur laquelle elle agit. Toute boîte compatible IMAP et SMTP se connecte avec son adresse et son mot de passe. Microsoft 365 se connecte en vous identifiant avec Microsoft, et l'administrateur informatique de l'agence devra peut-être approuver MCPEmails une fois. Gmail et Google Workspace se connectent avec un mot de passe d'application Google.",
+    "ctas": [
+      { "label": "Connecter Gmail ou Google Workspace", "href": "/connect/gmail" },
+      { "label": "Connecter Microsoft 365", "href": "/connect/office365" },
+      { "label": "Connecter une boîte IMAP", "href": "/connect/imap" }
+    ],
+    "matrix": "Voir comment chaque fournisseur se connecte"
+  },
+  "faq": {
+    "eyebrow": "Questions",
+    "title": "Ce que les agents demandent avant de connecter",
+    "items": [
+      {
+        "q": "Va-t-il répondre aux prospects tout seul ?",
+        "a": "Seulement si vous l'y autorisez. Par défaut, votre assistant rédige et envoie quand vous le lui demandez dans la conversation. Activez l'approbation des envois et chaque message sortant vous attend, ou connectez-le sans l'autorisation d'envoi pour qu'il ne puisse que lire et enregistrer des brouillons."
+      },
+      {
+        "q": "Se connecte-t-il à mon CRM ou à mon logiciel de transaction ?",
+        "a": "Non. MCPEmails s'occupe uniquement de l'e-mail. Beaucoup de clients IA peuvent connecter plusieurs outils à la fois, donc votre assistant peut utiliser MCPEmails à côté des autres connecteurs que vous avez déjà."
+      },
+      {
+        "q": "Puis-je l'utiliser depuis mon téléphone ?",
+        "a": "Vous l'utilisez dans votre client IA. Lorsque l'application mobile de ce client propose les connecteurs que vous avez configurés sur le web, les outils e-mail suivent."
+      },
+      {
+        "q": "Mon assistant ou mon négociateur peut-il l'utiliser aussi ?",
+        "a": "Oui, avec l'offre Business : chaque membre a son identifiant et son rôle, ses propres boîtes restent privées, et vous choisissez qui peut lire ou envoyer depuis une adresse partagée."
+      },
+      {
+        "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",
+        "a": "Le courrier que lit votre assistant est récupéré en direct et n'est pas conservé. Nous stockons l'identifiant chiffré de chaque boîte, et du contenu uniquement pour les fonctionnalités qui en ont besoin, par exemple un envoi programmé jusqu'à son départ. La page sécurité les énumère une par une."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Découvrez qui attend encore une réponse",
+    "sub": "Connectez une boîte gratuitement, sans carte bancaire, et posez cette question à votre assistant.",
+    "ctaPrimary": "Connecter votre boîte gratuitement",
+    "ctaSecondary": "Lire la documentation"
+  }
+}

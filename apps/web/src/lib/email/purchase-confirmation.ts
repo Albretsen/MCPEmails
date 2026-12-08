@@ -45,7 +45,7 @@
  *                              is wrong on a purchase confirmation.
  *   NEXT_PUBLIC_APP_URL        Base URL for the dashboard links.
  *
- * LOCALE. en, nb, de, pt, ja, es, fr and it (zh reads English); the sentences live
+ * LOCALE. en, nb, de, pt, ja, es, fr, it and ko (zh reads English); the sentences live
  * in purchase-confirmation-copy.ts. The customer's chosen interface language is
  * persisted to localStorage by AppLocaleProvider and never reaches the server,
  * and a Stripe webhook has no request context to read it from. So the language

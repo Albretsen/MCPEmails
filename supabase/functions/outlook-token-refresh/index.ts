@@ -487,8 +487,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
   try {
     zoho = await refreshZohoTokens(supabase, aesKey, windowTimestamp);
   } catch (err) {
-    zoho = { error: err instanceof Error ? err.message : String(err) };
-    console.error('[outlook-token-refresh] Zoho pass failed:', zoho.error);
+    // The detail goes to the log only; the response says just that it failed.
+    console.error('[outlook-token-refresh] Zoho pass failed:', err instanceof Error ? err.message : String(err));
+    zoho = { error: 'zoho_refresh_failed' };
   }
 
   if (inboxes.length === 0) {

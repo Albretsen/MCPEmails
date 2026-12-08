@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "apps/web/src/lib/clients/clients.mjs (header rules) + apps/web/src/lib/clients/install-links.mjs (goose:// extension deep link)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "https://goose-docs.ai/docs/getting-started/using-extensions (read 2026-12-07: goose configure, Add Extension, Remote Extension (Streamable HTTP); goose session --with-streamable-http-extension)",
+    "https://goose-docs.ai/docs/guides/config-files (read 2026-12-07: ~/.config/goose/config.yaml, %APPDATA%\\Block\\goose\\config\\config.yaml on Windows, type streamable_http with uri; SSE not supported; OAuth client ID obtained automatically through Client ID Metadata Documents or Dynamic Client Registration)"
+  ],
+  "meta": {
+    "title": "E-Mail mit Goose verbinden: Remote-Extension",
+    "description": "Fügen Sie Goose ein echtes Postfach als Remote-Extension (Streamable HTTP) hinzu. Eine URL, OAuth-Anmeldung, dann E-Mails lesen, suchen, senden und planen."
+  },
+  "hero": {
+    "eyebrow": "Goose + E-Mail",
+    "titleLine1": "Verbinden Sie Ihr Postfach mit Goose",
+    "titleLine2": "als Remote-Extension",
+    "lead": "Fügen Sie MCPEmails Goose als Streamable-HTTP-Extension hinzu, und der Agent kann E-Mails über alle verbundenen Postfächer hinweg lesen, suchen, senden, beantworten, weiterleiten, planen und organisieren.",
+    "meta0": "1 Postfach kostenlos, dauerhaft",
+    "meta1": "OAuth, kein API-Schlüssel nötig",
+    "meta2": "E-Mails werden live abgerufen, nie gespeichert",
+    "answer": "Führen Sie goose configure aus, wählen Sie Add Extension, dann Remote Extension (Streamable HTTP), nennen Sie sie MCPEmails und geben Sie https://mcpemails.com/api/mcp ein. Oder tragen Sie in ~/.config/goose/config.yaml eine streamable_http-Extension mit uri https://mcpemails.com/api/mcp ein. Melden Sie sich bei MCPEmails an, wenn Goose den Browser öffnet."
+  },
+  "method": {
+    "title": "So verbindet sich Goose: OAuth, kein API-Schlüssel",
+    "body": "Goose durchläuft mit diesem Server den standardmäßigen MCP-OAuth-Ablauf. Der Client registriert sich selbst per <b>dynamischer Client-Registrierung nach RFC 7591</b>, Sie müssen also keine Client-ID anlegen, und autorisiert sich per <b>Autorisierungscode mit PKCE</b> (S256). Ein Client-Secret wird nie übertragen, und das Token enthält nur die Scopes, die Sie auf unserem Zustimmungsbildschirm freigeben. Das Zugriffstoken gilt eine Stunde und erneuert sich selbst. Sie finden es unter Dashboard, API-Schlüssel als <code>OAuth:</code> mit dem Namen des Clients dahinter, und dort widerrufen Sie die Verbindung auch."
+  },
+  "setup": [
+    {
+      "h": "Kostenloses Konto erstellen und Postfach verbinden",
+      "p": "Registrieren Sie sich auf mcpemails.com, ohne Kreditkarte, und verbinden Sie Ihr Postfach unter Dashboard, Postfächer. Ein Postfach ist dauerhaft kostenlos."
+    },
+    {
+      "h": "Remote-Extension hinzufügen",
+      "p": "Führen Sie <code>goose configure</code> aus, wählen Sie <b>Add Extension</b>, dann <b>Remote Extension (Streamable HTTP)</b>. Nennen Sie sie MCPEmails und geben Sie <code>https://mcpemails.com/api/mcp</code> ein, wenn Goose nach der URL fragt."
+    },
+    {
+      "h": "Oder config.yaml bearbeiten",
+      "p": "Tragen Sie den untenstehenden Eintrag unter <code>extensions</code> in <code>~/.config/goose/config.yaml</code> ein, unter Windows in <code>%APPDATA%\\Block\\goose\\config\\config.yaml</code>. Goose erwartet das Feld <code>uri</code>, und der Typ ist <code>streamable_http</code>."
+    },
+    {
+      "h": "Autorisieren",
+      "p": "Goose registriert sich bei diesem Server und öffnet die Anmeldung bei MCPEmails in Ihrem Browser, mit einem Callback auf Ihrem eigenen Rechner. Melden Sie sich an und geben Sie die Scopes frei, die Goose erhalten soll."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Das Feld heißt uri, nicht url",
+      "p": "Die meisten Clients nennen die Adresse <code>url</code>. In der Konfigurationsdatei von Goose heißt sie <code>uri</code>, und ein Eintrag mit <code>url</code> hat gar keine Adresse. Kopieren Sie den Block von dieser Seite statt einen für einen anderen Client geschriebenen."
+    },
+    {
+      "h": "Streamable HTTP, nicht SSE",
+      "p": "Goose unterstützt keine SSE-Extensions mehr und verlangt, alte SSE-Einträge auf <code>streamable_http</code> umzustellen. Dieser Server spricht Streamable HTTP, wählen Sie also in <code>goose configure</code> <b>Remote Extension (Streamable HTTP)</b>."
+    },
+    {
+      "h": "Nur-Lese-Zugriff ist eine echte Option und oft der richtige Anfang",
+      "p": "Auf dem Zustimmungsbildschirm können Sie Goose ausschließlich <code>read:email</code> und <code>search:email</code> gewähren. Das reicht zum Sichten, Zusammenfassen und Wiederfinden und nimmt jede unumkehrbare Aktion vom Tisch, während Sie entscheiden, wie weit Sie gehen wollen."
+    }
+  ],
+  "limits": [
+    "Anfragen werden je Schlüssel in Minuten-, Stunden- und Tagesfenstern begrenzt, die nach Ihrem Tarif bemessen sind. Ein 429 trägt Retry-After.",
+    "Der Server arbeitet rein nach Anfrage und Antwort. Es gibt keine Webhooks und keine vom Server ausgelösten Ereignisse, neue E-Mails wecken Ihren Agenten also nie von selbst. Um auf eingehende E-Mails zu reagieren, fragen Sie in festen Abständen ab.",
+    "E-Mails werden bei jedem Aufruf live von Ihrem Anbieter abgerufen und nie gespeichert. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort. Ein widerrufenes Token oder ein geändertes Postfachpasswort beendet den Zugriff deshalb sofort."
+  ],
+  "faq": [
+    {
+      "q": "Wie verbinde ich meine E-Mails mit Goose?",
+      "a": "Führen Sie goose configure aus, wählen Sie Add Extension, dann Remote Extension (Streamable HTTP), und geben Sie https://mcpemails.com/api/mcp ein. Melden Sie sich bei MCPEmails an, wenn Goose den Browser öffnet. Danach hat Goose Tools zum Lesen, Suchen, Senden, Beantworten, Weiterleiten, Organisieren und Planen von E-Mails."
+    },
+    {
+      "q": "Brauche ich für Goose einen API-Schlüssel?",
+      "a": "Nein. Goose holt sich seine Client-ID per dynamischer Client-Registrierung und durchläuft die OAuth-Anmeldung, es steht also nichts Geheimes in config.yaml."
+    },
+    {
+      "q": "Kann ich es nur für eine Sitzung nutzen?",
+      "a": "Ja. goose session --with-streamable-http-extension \"https://mcpemails.com/api/mcp\" startet eine Sitzung mit geladener Extension, ohne sie in Ihre Konfiguration einzutragen."
+    },
+    {
+      "q": "Welche Postfächer erreicht Goose auf diesem Weg?",
+      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss; Gmail, iCloud, Fastmail, Yahoo, Zoho und Yandex mit einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. Der Client sieht alle über dieselbe Verbindung: Ihr Agent ruft zuerst inbox_list auf und findet so jedes verbundene Postfach samt ID. Sie müssen also nirgends UUIDs einfügen."
+    },
+    {
+      "q": "Kann Goose E-Mails senden, ohne dass ich es mitbekomme?",
+      "a": "Nur wenn Sie es zulassen. Senden erfordert den Scope send:email, ein Schlüssel oder Token ohne diesen Scope kann also überhaupt nicht senden. Zusätzlich kann der Inhaber eines Postfachs im Dashboard eine menschliche Freigabe verlangen. Dann wartet jedes Senden, Antworten, Weiterleiten, Senden eines Entwurfs und geplante Senden, bis eine Person es freigibt."
+    },
+    {
+      "q": "Werden meine E-Mails auf Ihren Servern gespeichert?",
+      "a": "Nein. Jede Nachricht wird für die Anfrage, die sie anfordert, live von Ihrem Anbieter abgerufen und direkt an Ihren Client übergeben. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort, damit spätere Aufrufe sich authentifizieren können. Wenn Sie das Postfach im Dashboard löschen oder den Zugriff bei Ihrem Anbieter widerrufen, endet die Verbindung sofort."
+    }
+  ],
+  "ctaBand": {
+    "title": "Geben Sie Goose ein echtes Postfach",
+    "sub": "Eine Extension, eine Anmeldung. Ein Postfach dauerhaft kostenlos, keine Kreditkarte nötig."
+  }
+}

@@ -3,13 +3,15 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Btn } from '../Primitives';
+import { useDashboardData } from './data/dashboardData';
 
 /**
  * Settings > Advanced: the Business recipient rule
  * (workspaces.allowed_recipient_domains, PUT /api/workspaces/[id]/recipient-rule).
  *
  * Owners and admins on Business only. Collapsed by default; the current list
- * is read when it is opened. Empty saves "any recipient". A send to anyone
+ * is read when it is opened, through the dashboard cache ('settled': only
+ * owners and admins here change it), so a second opening shows it at once. Empty saves "any recipient". A send to anyone
  * outside the list is held for an owner or admin to approve.
  */
 export function recipientRuleVisible({ userRole, plan }) {
@@ -18,32 +20,24 @@ export function recipientRuleVisible({ userRole, plan }) {
 
 export function RecipientRuleSection({ workspace, userRole }) {
   const t = useTranslations('dashboard');
-  const [loaded, setLoaded] = useState(false);
-  const [value, setValue] = useState('');
-  const [saved, setSaved] = useState('');
-  const [status, setStatus] = useState(null); // null | 'loading' | 'saving' | 'saved' | { error }
+  const visible = Boolean(workspace?.id) && recipientRuleVisible({ userRole, plan: workspace?.plan });
+  const [opened, setOpened] = useState(false);
+  const path = visible && opened ? `/api/workspaces/${workspace.id}/recipient-rule` : null;
+  const rule = useDashboardData(path, { tier: 'settled' });
+  const saved = rule.data !== undefined && Array.isArray(rule.data?.domains) ? rule.data.domains.join(', ') : '';
+  // What the user typed; null until they type, so the field follows the saved
+  // rule and a background refresh never overwrites typing.
+  const [draft, setDraft] = useState(null);
+  const value = draft ?? saved;
+  const [status, setStatus] = useState(null); // null | 'saving' | 'saved' | { error }
 
-  if (!workspace?.id || !recipientRuleVisible({ userRole, plan: workspace?.plan })) return null;
+  if (!visible) return null;
 
-  async function load() {
-    if (loaded) return;
-    setLoaded(true);
-    setStatus('loading');
-    try {
-      const res = await fetch(`/api/workspaces/${workspace.id}/recipient-rule`);
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setStatus({ error: typeof data.error === 'string' ? data.error : t('settings.recipientRule.loadFailed') });
-        return;
-      }
-      const text = Array.isArray(data.domains) ? data.domains.join(', ') : '';
-      setValue(text);
-      setSaved(text);
-      setStatus(null);
-    } catch {
-      setStatus({ error: t('settings.recipientRule.loadFailed') });
-    }
-  }
+  const load = () => setOpened(true);
+  const loadError = rule.error
+    ? (typeof rule.error?.body?.error === 'string' ? rule.error.body.error : t('settings.recipientRule.loadFailed'))
+    : null;
+  const shown = status ?? (rule.isLoading ? 'loading' : loadError ? { error: loadError } : null);
 
   async function save() {
     setStatus('saving');
@@ -58,16 +52,16 @@ export function RecipientRuleSection({ workspace, userRole }) {
         setStatus({ error: typeof data.error === 'string' ? data.error : t('settings.recipientRule.saveFailed') });
         return;
       }
-      const text = Array.isArray(data.domains) ? data.domains.join(', ') : '';
-      setValue(text);
-      setSaved(text);
+      // Write through, then let the field follow the saved rule.
+      await rule.mutate({ ...(rule.data ?? {}), domains: Array.isArray(data.domains) ? data.domains : [] }, { revalidate: false });
+      setDraft(null);
       setStatus('saved');
     } catch {
       setStatus({ error: t('settings.recipientRule.saveFailed') });
     }
   }
 
-  const busy = status === 'loading' || status === 'saving';
+  const busy = shown === 'loading' || shown === 'saving';
   return (
     <div className="card" style={{ maxWidth: 640, marginTop: 14 }}>
       <div className="card-body">
@@ -86,18 +80,18 @@ export function RecipientRuleSection({ workspace, userRole }) {
               type="text"
               value={value}
               placeholder={t('settings.recipientRule.placeholder')}
-              onChange={(e) => { setValue(e.target.value); if (status === 'saved' || (status && status.error)) setStatus(null); }}
+              onChange={(e) => { setDraft(e.target.value); if (status === 'saved' || (status && status.error)) setStatus(null); }}
               disabled={busy}
               autoComplete="off"
               spellCheck={false}
             />
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <Btn variant="primary" size="sm" onClick={save} disabled={busy || value.trim() === saved.trim()}>
-                {status === 'saving' ? t('settings.recipientRule.saving') : t('settings.recipientRule.save')}
+                {shown === 'saving' ? t('settings.recipientRule.saving') : t('settings.recipientRule.save')}
               </Btn>
-              {status === 'loading' && <span style={{ font: '12.5px var(--font-sans)', color: 'var(--fg-3)' }}>{t('settings.recipientRule.loading')}</span>}
-              {status === 'saved' && <span style={{ font: '12.5px var(--font-sans)', color: 'var(--fg-2)' }}>{t('settings.recipientRule.saved')}</span>}
-              {status && status.error && <span role="alert" style={{ font: '12.5px var(--font-sans)', color: 'var(--red-700)' }}>{status.error}</span>}
+              {shown === 'loading' && <span style={{ font: '12.5px var(--font-sans)', color: 'var(--fg-3)' }}>{t('settings.recipientRule.loading')}</span>}
+              {shown === 'saved' && <span style={{ font: '12.5px var(--font-sans)', color: 'var(--fg-2)' }}>{t('settings.recipientRule.saved')}</span>}
+              {shown && shown.error && <span role="alert" style={{ font: '12.5px var(--font-sans)', color: 'var(--red-700)' }}>{shown.error}</span>}
             </div>
           </div>
         </details>

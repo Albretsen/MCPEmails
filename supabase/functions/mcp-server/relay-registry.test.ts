@@ -98,6 +98,8 @@ Deno.test("origin refusal text: the measured cases match, the ordinary refusals 
       "535 5.7.0 Authentication disabled due to threshold limitation",
       "550 Service refused, please try later. OFR105_103",
       "554 5.7.1 Client host rejected: listed at zen.spamhaus.org",
+      "554 5.7.1 - ERROR: Mail refused - <104.28.1.2> blocked - See https://www.spectrum.net/support/internet/understanding-email-error-codes AUP#Out-1130",
+      "SMTP MAIL FROM <a@twc.com> refused: 554 5.7.1 <104.28.1.2> blocked AUP#O-1010",
     ]
   ) assert(isOriginRefusalText(text), text);
   for (
@@ -106,6 +108,10 @@ Deno.test("origin refusal text: the measured cases match, the ordinary refusals 
       "535 5.7.8 Error: authentication failed:",
       "NO [ALERT] Application-specific password required: https://support.google.com/accounts/answer/185833 (Failure)",
       "SMTP RCPT TO <x@sis.uz> rejected: 550 The account or domain may not exist, they may be blacklisted, or missing the proper dns entries.",
+      "SMTP: expected 250, got 554 5.7.1 Message rejected due to content restrictions",
+      "554 5.7.1 Message refused as spam AUP#In-1000",
+      "SMTP authentication failed: 535 5.7.8 Authentication credentials invalid",
+      "AUP#Outlook-1130",
     ]
   ) assert(!isOriginRefusalText(text), text);
 });

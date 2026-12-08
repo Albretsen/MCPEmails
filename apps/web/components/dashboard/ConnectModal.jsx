@@ -43,8 +43,10 @@ import { ZOHO_DATA_CENTERS } from '@/lib/email-providers/zoho-oauth';
 import { ALLOWED_MAIL_PORTS, allowedMailPorts } from '@/lib/email/mail-ports';
 import { useToast } from './Toast';
 import { emailDomain, findMailHostPreset, prefillFromDomain } from '@/lib/email-providers/host-presets';
+import { isMicrosoftConsumerAddress, isMicrosoftMailHost } from '@/lib/email-providers/microsoft-accounts';
 import { inboxHealth } from '@/lib/inboxes/health';
-import { isMicrosoftConsumerAddress } from '@/lib/email-providers/microsoft-accounts';
+import { parseMxHint, ownHostWhereKey } from '@/lib/email-providers/mx-hints';
+import { findStepZeroGuide, stepZeroLines } from '@/lib/email/connect-step-zero';
 import {
   identifyAppPasswordProvider,
   checkAppPasswordShape,
@@ -270,6 +272,10 @@ const ERROR_HEADLINE_KEYS = {
   // sign-in for those on 2024-09-16, so no server or password can make it
   // work; the inline notice under the address points at the Outlook card.
   microsoft_account_use_outlook: 'connect.errorMicrosoftAccountShort',
+  // 422: a Microsoft 365 host (outlook.office365.com) typed into the generic
+  // form. Exchange Online refuses passwords; the notice under the host fields
+  // points at Microsoft sign-in, and the client stops the submit first.
+  microsoft365_use_outlook: 'connect.errorMicrosoft365HostShort',
   // 422: a Yahoo! JAPAN address (@yahoo.co.jp) on the Yahoo card. A separate
   // service with no app passwords; the generic form has its servers.
   yahoo_japan_use_generic: 'connect.errorYahooJapanShort',
@@ -950,11 +956,18 @@ export function ConnectModal({
   const [hostPrefill, setHostPrefill] = useState(() => (seedForm
     ? {
         label: seed.label,
+        provider: seed.provider ?? null,
         requiresAppPassword: seed.requiresAppPassword === true,
         appPasswordHelpUrl: seed.appPasswordHelpUrl ?? null,
         source: 'table',
       }
     : null));
+  /**
+   * What the domain's MX said when it did not lead to settings
+   * (lib/email-providers/mx-hints.ts): Microsoft 365, a security gateway, or a
+   * host whose server name is per account. Null otherwise.
+   */
+  const [mxHint, setMxHint] = useState(null);
   // Which of the credential situations the last rejection was, from the route's
   // `auth_reason` (or decided here, before submitting, for a password that
   // cannot be this provider's app password). Null whenever the last failure was
@@ -1291,6 +1304,7 @@ export function ConnectModal({
     // entirely, on exactly the providers whose password rules are the problem.
     setHostPrefill({
       label: match.label,
+      provider: match.provider ?? null,
       requiresAppPassword: match.requiresAppPassword,
       appPasswordHelpUrl: match.appPasswordHelpUrl,
       source: match.source ?? 'table',
@@ -1350,6 +1364,7 @@ export function ConnectModal({
     const run = detectRunRef.current + 1;
     detectRunRef.current = run;
 
+    setMxHint(null);
     const local = prefillFromDomain(domain);
     if (local) { applyDiscovery({ ...local, source: 'table' }, run); return; }
 
@@ -1369,7 +1384,12 @@ export function ConnectModal({
         if (!response.ok) { detectedDomainRef.current = null; return null; }
         return response.json();
       })
-      .then(data => { applyDiscovery(data?.found ? data.settings : null, run); })
+      .then(data => {
+        applyDiscovery(data?.found ? data.settings : null, run);
+        if (run !== detectRunRef.current) return;
+        const hint = data?.found ? null : parseMxHint(data?.hint);
+        setMxHint(hint ? { ...hint, domain } : null);
+      })
       .catch(() => {
         /* detection is an assist, never a gate */
         detectedDomainRef.current = null;
@@ -1951,6 +1971,14 @@ export function ConnectModal({
         );
         return;
       }
+      // Microsoft 365 refuses a password over IMAP whatever the port, so
+      // there is nothing to check: the notice under the address has the way
+      // in. Only the IMAP host decides: SMTP AUTH can still be on for a
+      // tenant, so an Office 365 SMTP host next to another IMAP host is sent.
+      if (withImap && isMicrosoftMailHost(imapHost)) {
+        failValidation(tr('connect.errorMicrosoft365HostShort'), ['imapHost']);
+        return;
+      }
       if ((withImap && !imapPort) || (withSmtp && !smtpPort)) {
         failValidation(
           tr(withImap && withSmtp ? 'connect.errorPortRequired' : withImap ? 'connect.errorImapPortRequired' : 'connect.errorSmtpPortRequired'),
@@ -2388,6 +2416,40 @@ export function ConnectModal({
    * form still submits, and the route answers with the same explanation.
    */
   const microsoftAddress = step === 2 && isMicrosoftConsumerAddress(String(form.email ?? '').trim());
+  /**
+   * Microsoft 365, known before anything is sent: the domain's MX is
+   * <tenant>.mail.protection.outlook.com, or a Microsoft host was typed into
+   * the server fields. Exchange Online refuses passwords over IMAP and SMTP,
+   * so the notice offers Microsoft sign-in, and a typed Microsoft host also
+   * stops the submit (the route refuses it too, with microsoft365_use_outlook).
+   */
+  const currentMxHint =
+    step === 2 && isGeneric && !isReconnect && mxHint && mxHint.domain === emailDomain(String(form.email ?? '').trim())
+      ? mxHint
+      : null;
+  const microsoftHostTyped =
+    step === 2 && isGeneric && !isReconnect && connectionMode !== 'smtp' && isMicrosoftMailHost(form.imapHost);
+  const microsoft365Notice = !microsoftAddress && (microsoftHostTyped || currentMxHint?.kind === 'microsoft365');
+  /** One line for a gateway or per-account-host MX, or null. */
+  const mxHintNote = (() => {
+    if (!currentMxHint || currentMxHint.kind === 'microsoft365') return null;
+    if (currentMxHint.kind === 'gateway') return tr('connect.mxHint.gateway', { provider: currentMxHint.label });
+    const whereKey = ownHostWhereKey(currentMxHint.id);
+    return whereKey ? tr(whereKey, { provider: currentMxHint.label }) : null;
+  })();
+  /**
+   * "Before you connect": the switch to turn on and the password that works,
+   * for a provider the card, the address, the host or the domain's DNS has
+   * named (lib/email/connect-step-zero.ts). Shown above the password field.
+   */
+  const stepZero = step === 2 && provider !== 'outlook'
+    ? findStepZeroGuide({
+        card: isGeneric ? null : provider,
+        email: form.email,
+        host: isGeneric ? form.imapHost : null,
+        detectedProvider: isGeneric ? hostPrefill?.provider ?? null : null,
+      })
+    : null;
   const handleUseOutlook = () => {
     setProvider('outlook');
     setStep(1);
@@ -2616,6 +2678,8 @@ export function ConnectModal({
     }
   };
 
+  // ── Render ─────────────────────────────────────────────────────────────────
+
   // ── Blocks of the credentials form, placed differently on a reconnect ──
 
   // A refusal about a locked field opens Server settings, so the field it
@@ -2739,6 +2803,8 @@ export function ConnectModal({
                   aria-invalid={isInvalid('email') || undefined}
                   aria-describedby={describedBy(
                     microsoftAddress ? 'cm-email-microsoft' : null,
+                    microsoft365Notice ? 'cm-email-microsoft365' : null,
+                    mxHintNote ? 'cm-email-mx-hint' : null,
                     hostPrefillNote ? 'cm-email-detected' : null,
                     hostPrefillAppPasswordNote ? 'cm-email-credential' : null,
                     isInvalid('email') ? 'cm-form-error' : null
@@ -2791,6 +2857,42 @@ export function ConnectModal({
                     longer accepts one for these accounts. Custom domains are
                     never matched (lib/email-providers/microsoft-accounts.ts). */}
                 {!isReconnect && microsoftAddress && microsoftAddressNotice}
+                {/* Microsoft 365 on a custom domain (its MX), or a Microsoft
+                    host typed into the server fields. Same notice style as
+                    the personal-account one above, same way out. */}
+                {microsoft365Notice && (
+                  <div
+                    id="cm-email-microsoft365"
+                    data-testid="cm-microsoft365-notice"
+                    style={{
+                      marginTop: 6,
+                      padding: '10px 12px',
+                      background: 'var(--amber-100)',
+                      border: '1px solid rgba(240,165,62,0.3)',
+                      borderRadius: 8,
+                      fontFamily: 'var(--font-sans)',
+                      fontSize: 12.5,
+                      lineHeight: 1.5,
+                      color: 'var(--amber-700)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'flex-start',
+                      gap: 8,
+                    }}
+                  >
+                    <span>{tr('connect.microsoft365Notice')}</span>
+                    <Btn variant="secondary" size="sm" onClick={handleUseOutlook}>
+                      {tr('connect.microsoftAddressAction')}
+                    </Btn>
+                  </div>
+                )}
+                {/* A security gateway or a per-account host: we cannot fill
+                    the server in, so say who can. One muted line. */}
+                {mxHintNote && (
+                  <span id="cm-email-mx-hint" data-testid="cm-mx-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+                    {mxHintNote}
+                  </span>
+                )}
               </div>
 
               {provider === 'yandex' && (
@@ -3155,15 +3257,15 @@ export function ConnectModal({
     </>
   );
 
-  // ── Render ─────────────────────────────────────────────────────────────────
-
   return (
     <div className="scrim" onClick={requestClose} onKeyDown={handleDialogKeyDown}>
       <div
         className="modal"
         ref={dialogRef}
         onClick={e => e.stopPropagation()}
-        style={{ width: 468 }}
+        // The two-plan cap offer gets a wider dialog: at 468px each card was
+        // ~200px, so pitches ran five lines and the buy buttons wrapped.
+        style={{ width: showLimitPanel && upgradeCopy.dual ? 600 : 468 }}
         role="dialog"
         aria-modal="true"
         aria-labelledby="cm-title"
@@ -3289,17 +3391,18 @@ export function ConnectModal({
 
           {/* ─── Plan limit: upgrade prompt ────────────────────────────────── */}
           {showLimitPanel && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              {/* Icon + copy */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: upgradeCopy.dual ? 18 : 16 }}>
+              {/* Icon + copy. The dual panel drops the icon: the header above
+                  already says what happened, and the two cards need the room. */}
               <div style={{
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
                 gap: 10,
-                padding: '8px 0 4px',
+                padding: upgradeCopy.dual ? '4px 0 0' : '8px 0 4px',
                 textAlign: 'center',
               }}>
-                <div style={{
+                {!upgradeCopy.dual && <div style={{
                   width: 48,
                   height: 48,
                   borderRadius: 12,
@@ -3310,14 +3413,14 @@ export function ConnectModal({
                   justifyContent: 'center',
                 }}>
                   <Icon name="zap" size={22} color="var(--brand)" />
-                </div>
-                <div>
+                </div>}
+                <div style={upgradeCopy.dual ? { maxWidth: 460 } : undefined}>
                   <div style={{
                     fontFamily: 'var(--font-sans)',
-                    fontSize: 15,
+                    fontSize: upgradeCopy.dual ? 16 : 15,
                     fontWeight: 600,
                     color: 'var(--fg-1)',
-                    marginBottom: 4,
+                    marginBottom: upgradeCopy.dual ? 6 : 4,
                   }}>
                     {tr(upgradeCopy.titleKey)}
                   </div>
@@ -3363,7 +3466,7 @@ export function ConnectModal({
                   </div>
                   <div
                     data-cap-offer="dual"
-                    style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'stretch' }}
+                    style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'stretch' }}
                   >
                     {upgradeCopy.offers.map(o => {
                       const planAnnual = annualByPlan[o.plan];
@@ -3371,15 +3474,18 @@ export function ConnectModal({
                         <div
                           key={o.plan}
                           style={{
-                            flex: '1 1 190px',
+                            flex: '1 1 220px',
                             minWidth: 0,
                             display: 'flex',
                             flexDirection: 'column',
-                            gap: 8,
-                            padding: 12,
+                            gap: 10,
+                            // 1px less padding on the 2px-bordered card keeps
+                            // both cards' contents on the same lines.
+                            padding: o.recommended ? 17 : 18,
                             background: 'var(--bg-surface)',
                             border: o.recommended ? '2px solid var(--brand)' : '1px solid var(--border-1)',
-                            borderRadius: 10,
+                            borderRadius: 12,
+                            boxShadow: o.recommended ? '0 4px 14px rgba(37,71,229,0.10)' : 'none',
                           }}
                           data-cap-offer-recommended={o.recommended ? 'true' : undefined}
                         >
@@ -3410,9 +3516,10 @@ export function ConnectModal({
                           </div>
                           <div style={{
                             fontFamily: 'var(--font-sans)',
-                            fontSize: 12.5,
+                            fontSize: 13,
                             color: 'var(--fg-3)',
                             lineHeight: 1.5,
+                            marginBottom: 2,
                           }}>
                             {tr(o.pitchKey)}
                           </div>
@@ -3436,7 +3543,7 @@ export function ConnectModal({
                               of the card, so the two buy buttons line up even
                               when one pitch wraps to more lines than the
                               other. */}
-                          <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 4 }}>
+                          <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 6 }}>
                             <ProPriceAppNotice plans={[o.plan]} />
                             {/* What the annual button actually charges, said
                                 before the click, per plan. */}
@@ -3469,9 +3576,13 @@ export function ConnectModal({
                       );
                     })}
                   </div>
-                  {/* What both plans include, said once instead of twice. */}
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px', justifyContent: 'center' }}>
-                    {dualFeatures.shared.map(fKey => (
+                  {/* What both plans include, said once instead of twice.
+                      "Cancel any time" is left out when the reassurance line
+                      below already says it, so it is not said twice either. */}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px', justifyContent: 'center', marginBottom: -8 }}>
+                    {dualFeatures.shared
+                      .filter(fKey => !(limitIsNewPurchase && fKey === 'connect.featureTeam'))
+                      .map(fKey => (
                       <div key={fKey} style={{
                         display: 'flex',
                         alignItems: 'center',
@@ -3799,6 +3910,20 @@ export function ConnectModal({
                       {tr('connect.fix.outlookCancelled.tryAgain')}
                     </Btn>
                   </div>
+                  {/* Most of these returns are work accounts that met
+                      Microsoft's "Need admin approval" screen and backed out:
+                      69 of the 79 failed Outlook workspaces in 90 days. No
+                      retry helps them; their IT admin approving once does. */}
+                  {onAdminConsentLink && (
+                    <div data-testid="cm-outlook-admin-followup" style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 4, paddingTop: 8, borderTop: '1px solid var(--border-1)' }}>
+                      <span style={{ fontSize: 12.5, lineHeight: 1.5, color: 'var(--fg-2)' }}>{tr('connect.fix.outlookCancelled.adminBody')}</span>
+                      <div>
+                        <Btn variant="secondary" size="sm" onClick={onAdminConsentLink} className="cm-outlook-admin-link">
+                          {tr('connect.fix.outlookCancelled.adminAction')}
+                        </Btn>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -3834,6 +3959,15 @@ export function ConnectModal({
                         </a>.
                       </>
                     )}
+                  </p>
+                )}
+                {/* Yahoo no longer shows "Generate app password" on some
+                    accounts (help.yahoo.com SLN15241), and there is no OAuth
+                    path until Yahoo approves our mail access (MCPE-20). It is
+                    said again, unfolded, on the Yahoo credentials step. */}
+                {provider === 'yahoo' && (
+                  <p data-testid="cm-yahoo-notice" style={{ margin: 0, color: 'var(--fg-3)' }}>
+                    {tr('connect.yahooNotice')}
                   </p>
                 )}
               </Disclosure>
@@ -3900,6 +4034,45 @@ export function ConnectModal({
               )}
               {isReconnect && microsoftAddress && microsoftAddressNotice}
               {!isReconnect && identityFields}
+
+              {/* Step zero: what to do on the provider's side before the
+                  password will work (lib/email/connect-step-zero.ts). At most
+                  three short lines and one link to the provider's own page. */}
+              {stepZero && (
+                <div
+                  data-testid="cm-step-zero"
+                  data-guide={stepZero.id}
+                  style={{
+                    padding: '10px 12px',
+                    background: 'var(--bg-sunken)',
+                    border: '1px solid var(--border-1)',
+                    borderRadius: 8,
+                    fontFamily: 'var(--font-sans)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
+                  }}
+                >
+                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg-1)' }}>{tr('connect.step0.title')}</span>
+                  <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, lineHeight: 1.5, color: 'var(--fg-2)', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    {stepZeroLines(stepZero).map(line => (
+                      <li key={line.key}>{tr(line.key, line.values)}</li>
+                    ))}
+                  </ol>
+                  {stepZero.url && (
+                    <a
+                      href={stepZero.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="cm-step-zero-link"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600, color: 'var(--brand)', width: 'fit-content' }}
+                    >
+                      {tr('connect.step0.openSettings', { provider: stepZero.label })}
+                      <Icon name="external" size={12} />
+                    </a>
+                  )}
+                </div>
+              )}
 
               <div className="field">
                 <label htmlFor="cm-password">{needsAppPassword ? tr('connect.appPasswordLabel') : tr('connect.passwordLabel')}</label>
@@ -4008,7 +4181,7 @@ export function ConnectModal({
                     The old layout printed ~90 words between the password box
                     and the submit button, which is what made this modal read
                     as a wall of text. */}
-                {appPasswordUrl && needsAppPassword && (
+                {appPasswordUrl && needsAppPassword && !stepZero?.url && (
                   <a
                     href={appPasswordUrl}
                     target="_blank"
@@ -4090,6 +4263,17 @@ export function ConnectModal({
                       </p>
                     )}
                   </div>
+                )}
+                {(provider === 'yahoo' || activePolicy?.provider === 'yahoo') && (
+                  <p data-testid="cm-yahoo-notice-form" style={{
+                    margin: '8px 0 0',
+                    fontFamily: 'var(--font-sans)',
+                    fontSize: 12,
+                    lineHeight: 1.5,
+                    color: 'var(--fg-3)',
+                  }}>
+                    {tr('connect.yahooNotice')}
+                  </p>
                 )}
               </div>
 
