@@ -50,6 +50,13 @@ export const ENTRIES = [
       'When you delete your account, a daily job now fully erases its data 29 to 30 days later, and you get a second email when the erasure is complete. The Security page lists what is deleted and when, including Stripe records and backups.',
   },
   {
+    date: '2026-12-08',
+    kind: 'added',
+    title: 'Check whether a send went out',
+    body:
+      "Every email sent through MCPEmails now gets a send ID. The audit log on the Security page shows the send ID and Message-ID under each send and lets you search by either, and your assistant or script can ask whether a send went out, by its idempotency key or send ID, without sending it twice.",
+  },
+  {
     date: '2026-12-07',
     kind: 'fixed',
     title: 'Other deleted messages stay put on servers without single-message delete',

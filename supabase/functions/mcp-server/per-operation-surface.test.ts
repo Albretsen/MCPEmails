@@ -151,6 +151,7 @@ Deno.test("an OpenAI key is listed exactly one tool per operation", async () => 
       "email_attachment",
       "email_extract",
       "email_original",
+      "send_status",
       "email_save_to_cloud",
       "email_move",
       "email_move_batch",
@@ -305,12 +306,14 @@ Deno.test("the listing stays inside its size budget", () => {
     .length;
   // 119.3 KB before email_save_to_cloud was listed (2026-12-07, MCPE-33); the
   // tool adds 1.7 KB, so the room above that moved up by 2 KB with it.
-  assert(bytes < 122_000, `the per-operation listing is ${bytes} bytes`);
+  // send_status (MCPE-21, 2026-12-08) adds about 1.4 KB with the line it
+  // adds to the idempotency_key description; room moved up 2 KB again.
+  assert(bytes < 124_000, `the per-operation listing is ${bytes} bytes`);
   // With the Pro tools visible (reminders, 2026-10-24). Measure tokens again
   // before pro_features_public is switched on.
   const launched = JSON.stringify(PER_OPERATION_LISTING.map(serializeToolForList)).length;
   // Also 2 KB up for email_save_to_cloud (125.8 KB before it, 2026-12-07).
-  assert(launched < 128_000, `the launched per-operation listing is ${launched} bytes`);
+  assert(launched < 130_000, `the launched per-operation listing is ${launched} bytes`);
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
