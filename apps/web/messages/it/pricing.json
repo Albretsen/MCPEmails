@@ -88,7 +88,8 @@
   },
   "enterprise": {
     "title": "Enterprise: parliamone",
-    "body": "Un <dpa>DPA</dpa>, pagamento con fattura e un aiuto per far approvare Microsoft 365 dal tuo amministratore IT. Scrivi a <contact>hello@mcpemails.com</contact>."
+    "body": "Un <dpa>DPA</dpa>, pagamento con fattura e un aiuto per far approvare Microsoft 365 dal tuo amministratore IT. Scrivi a <contact>hello@mcpemails.com</contact>.",
+    "trust": "Devi fare una verifica di sicurezza? Parti dal <trust>centro fiducia</trust>."
   },
   "comparison": {
     "eyebrow": "Confronto completo",

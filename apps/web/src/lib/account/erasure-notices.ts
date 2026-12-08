@@ -93,6 +93,8 @@ export async function runErasureNotices(params: {
   send: Sender;
   limit?: number;
   support?: string;
+  /** Awaited between two sends. Resend allows 2 requests per second. */
+  pause?: () => Promise<void>;
 }): Promise<RunReport> {
   const report: RunReport = {
     claimed: 0,
@@ -105,6 +107,7 @@ export async function runErasureNotices(params: {
   const rows = await params.store.claim(params.limit ?? 20);
   report.claimed = rows.length;
 
+  let sentBefore = false;
   for (const row of rows) {
     const last = row.attempts >= MAX_ATTEMPTS;
 
@@ -143,6 +146,8 @@ export async function runErasureNotices(params: {
       stripe: stripeLine,
       support: params.support,
     });
+    if (sentBefore && params.pause) await params.pause();
+    sentBefore = true;
     const result = await params.send({ ...email, to: row.email, idempotencyKey: `account-erased-${row.id}` });
     if (result.ok) {
       await params.store.close(row.id, { status: 'sent', stripe_outcome: stripeOutcome, last_error: null });

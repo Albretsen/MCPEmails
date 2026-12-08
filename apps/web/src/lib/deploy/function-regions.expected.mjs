@@ -191,6 +191,7 @@ export const ROUTES = [
   ['app/[locale]/cancel/page.js', 'arn1', '0', '-'],
   ['app/[locale]/withdrawal/page.js', 'arn1', '0', '-'],
   ['app/[locale]/dpa/page.js', 'arn1', '0', '-'],
+  ['app/[locale]/trust/page.js', 'arn1', '0', '-'],
   ['app/[locale]/billing/feedback/page.js', 'arn1', '0', '-'],
   ['app/admin/growth/dunning/page.tsx', 'arn1', '2+', '-'],
   ['app/admin/growth/first-30-days/page.tsx', 'arn1', '2+', '-'],

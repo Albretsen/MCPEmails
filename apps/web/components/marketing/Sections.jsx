@@ -1591,6 +1591,7 @@ export function Footer({ locales } = {}) {
             <p className="footer-heading">{t('footer.companyHeading')}</p>
             <Link href="/about">{t('footer.linkAbout')}</Link>
             <Link href="/security">{t('footer.linkSecurity')}</Link>
+            <Link href="/trust">{t('footer.linkTrust')}</Link>
             <Link href="/status">{t('footer.linkStatus')}</Link>
             <Link href="/help">{t('footer.linkHelp')}</Link>
             <Link href="/privacy">{t('footer.linkPrivacy')}</Link>

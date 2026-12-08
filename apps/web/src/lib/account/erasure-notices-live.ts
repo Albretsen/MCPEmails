@@ -60,6 +60,9 @@ export function liveStripeOps(stripe: Stripe): StripeOps {
   };
 }
 
+/** Resend allows 2 requests per second per team. */
+export const pauseBetweenSends = () => new Promise<void>((resolve) => setTimeout(resolve, 600));
+
 function safeCode(value: unknown): string {
   return typeof value === 'string' && /^[a-z0-9_.:\- ]{1,120}$/i.test(value) ? value : 'unexpected_response';
 }
@@ -80,7 +83,8 @@ export const resendErasureSender: Sender = async (email) => {
       },
       { idempotencyKey: email.idempotencyKey },
     );
-    if (error) return { ok: false, reason: safeCode(error.message) };
+    // The name (e.g. rate_limit_exceeded) is short and stable; the message is not.
+    if (error) return { ok: false, reason: safeCode((error as { name?: string }).name ?? error.message) };
     return { ok: true, id: data?.id ?? null };
   } catch (err) {
     return { ok: false, reason: safeCode(err instanceof Error ? err.message : 'unexpected_error') };
