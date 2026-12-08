@@ -37,6 +37,7 @@ export async function generateMetadata({ params }) {
 /* ─── Constants ──────────────────────────────────────────────── */
 
 const SECURITY_EMAIL = 'security@mcpemails.com';
+const SUPPORT_EMAIL = 'support@mcpemails.com';
 const REPO_URL = 'https://github.com/Albretsen/MCPEmails';
 const SELFHOST_URL = 'https://github.com/Albretsen/MCPEmails/tree/main/self-host';
 const LICENSE_URL = 'https://github.com/Albretsen/MCPEmails/blob/main/LICENSE';
@@ -187,7 +188,39 @@ export default async function SecurityPage({ params }) {
               </ul>
             </LegalSection>
 
-            {/* 6 - Google verification */}
+            {/* 6 - Deletion schedule. Every row matches the code:
+                 lib/account/soft-delete-account.ts (at once),
+                 migration 20261208150000 _erase_account() (29 to 30 days),
+                 lib/account/erasure-notices.ts (Stripe, second email).
+                 The DPA section 8 table says the same. Change them together. */}
+            <LegalSection id="deletion" title={t('deletion.title')}>
+              <p>{t('deletion.intro')}</p>
+              <div className="legal-table-wrap">
+                <table className="legal-table">
+                  <thead>
+                    <tr>
+                      <th>{t('deletion.thWhat')}</th>
+                      <th>{t('deletion.thWhen')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {t.raw('deletion.rows').map((row, i) => (
+                      <tr key={i}>
+                        <td><strong>{row.what}</strong></td>
+                        <td>{row.when}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p>
+                {t.rich('deletion.outro', {
+                  supportEmail: () => <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>,
+                })}
+              </p>
+            </LegalSection>
+
+            {/* 7 - Google verification */}
             <LegalSection id="google-verification" title={t('google.title')}>
               <p>{t('google.p1')}</p>
               <p>
@@ -200,7 +233,7 @@ export default async function SecurityPage({ params }) {
               <p>{t('google.p3')}</p>
             </LegalSection>
 
-            {/* 7 - Subprocessors */}
+            {/* 8 - Subprocessors */}
             <LegalSection id="subprocessors" title={t('subprocessors.title')}>
               <p>{t.rich('subprocessors.intro', { dpa: (c) => <Link href="/dpa">{c}</Link> })}</p>
               <div className="legal-table-wrap">
@@ -225,7 +258,7 @@ export default async function SecurityPage({ params }) {
               </div>
             </LegalSection>
 
-            {/* 8 - Vulnerability disclosure */}
+            {/* 9 - Vulnerability disclosure */}
             <LegalSection id="report-a-vulnerability" title={t('report.title')}>
               <p>{t('report.p1')}</p>
               <ul>
