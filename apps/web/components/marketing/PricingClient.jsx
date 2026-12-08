@@ -757,6 +757,12 @@ export default function PricingClient({ stripePrices, eurEnabled = false, busine
               dpa: (chunks) => <Link href="/dpa">{chunks}</Link>,
             })}
           </p>
+          {/* Security reviewers start from the one-page summary (MCPE-14). */}
+          <p className="pricing-footnote" style={{ marginTop: 8 }}>
+            {t.rich('enterprise.trust', {
+              trust: (chunks) => <Link href="/trust">{chunks}</Link>,
+            })}
+          </p>
         </div>
       </section>
 

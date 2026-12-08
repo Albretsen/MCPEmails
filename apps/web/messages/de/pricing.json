@@ -88,7 +88,8 @@
   },
   "enterprise": {
     "title": "Enterprise: Sprechen Sie uns an",
-    "body": "Ein <dpa>AVV</dpa>, Abrechnung per Rechnung und Hilfe dabei, Microsoft 365 von Ihrer IT-Administration freigeben zu lassen. Schreiben Sie an <contact>hello@mcpemails.com</contact>."
+    "body": "Ein <dpa>AVV</dpa>, Abrechnung per Rechnung und Hilfe dabei, Microsoft 365 von Ihrer IT-Administration freigeben zu lassen. Schreiben Sie an <contact>hello@mcpemails.com</contact>.",
+    "trust": "Sie führen eine Sicherheitsprüfung durch? Beginnen Sie im <trust>Trust Center</trust>."
   },
   "comparison": {
     "eyebrow": "Vollständiger Vergleich",

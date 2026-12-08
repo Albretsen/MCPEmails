@@ -45,6 +45,13 @@ export const ENTRIES = [
   {
     date: '2026-12-08',
     kind: 'added',
+    title: 'See how MCPEmails handles your data on one page',
+    body:
+      'The new Trust center, linked in the footer, sums up how MCPEmails handles your mail and data: mail is read live and not stored, data stays in one region (Stockholm), credentials are encrypted, and personal mailboxes stay private from owners and admins. It also covers the audit log with CSV export, how access ends when someone leaves, the deletion schedule and the open source code, with links to the DPA, the subprocessor list, the Security page and vulnerability reporting.',
+  },
+  {
+    date: '2026-12-08',
+    kind: 'added',
     title: 'Check whether a send went out',
     body:
       "Every email sent through MCPEmails now gets a send ID. The audit log on the Security page shows the send ID and Message-ID under each send and lets you search by either, and your assistant or script can ask whether a send went out, by its idempotency key or send ID, without sending it twice.",
