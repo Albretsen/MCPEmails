@@ -240,6 +240,12 @@ ALTER TABLE public.inboxes
   ADD COLUMN IF NOT EXISTS ai_instructions_updated_at timestamp with time zone,
   ADD COLUMN IF NOT EXISTS parked_at              timestamptz,  -- NULL = active; set when a lower plan parks the inbox (20261024173000)
   ADD COLUMN IF NOT EXISTS parked_reason          text;         -- 'plan_limit' while parked, else NULL
+-- Connection route (20261208170000): auto, direct (never via the mail relay) or
+-- relay (always via its fixed address). A self-host stack has no relay unless
+-- SMTP_RELAY_URL is set; without one all three values dial directly.
+ALTER TABLE public.inboxes
+  ADD COLUMN IF NOT EXISTS relay_mode             text NOT NULL DEFAULT 'auto'
+    CONSTRAINT inboxes_relay_mode_check CHECK (relay_mode IN ('auto', 'direct', 'relay'));
 -- Inbox ownership and visibility (20261111190000). Single-tenant self-host
 -- defaults to 'company' so every key in the workspace keeps every inbox.
 ALTER TABLE public.inboxes

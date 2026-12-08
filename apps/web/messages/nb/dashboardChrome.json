@@ -548,7 +548,8 @@
         "imapSetting": "Slik slår du på IMAP hos {provider}",
         "providerHelp": "Hjelpesiden til {provider}",
         "adminGuide": "Googles veiledning for administratoren din",
-        "emailCenter": "Åpne E-Mail Center hos {provider}"
+        "emailCenter": "Åpne E-Mail Center hos {provider}",
+        "connectionAddresses": "Adresser som må tillates"
       },
       "outlookConsent": {
         "line1": "Microsoft viser en samtykkeside med det MCPEmails får lov til: lese og endre e-post, sende e-post og holde seg tilkoblet.",
@@ -594,7 +595,8 @@
       },
       "freenet": {
         "imap": "freenet avviser e-postapper til POP3, IMAP og SMTP er aktivert i innstillingene for freenet Mail. Slå dem på, og test på nytt."
-      }
+      },
+      "originRefused": "E-postleverandøren din avviste adressen MCPEmails kobler til fra. Be leverandøren eller IT-avdelingen om å tillate den faste adressen vår, velg deretter Gjennom den faste adressen vår under Tilkoblingsrute i Avansert, og test på nytt."
     },
     "businessCapBodyFounder": "Pro kobler til 10 postkasser. Business inkluderer 10, med ubegrenset antall medlemmer uten ekstra kostnad.",
     "businessCapCtaFounder": "Oppgrader til Business, ${price}/md",
@@ -626,6 +628,19 @@
       "domeneshopUsername": "Bruk brukernavnet til Domeneshop-postkassen (for eksempel name1), ikke e-postadressen. Skriv det inn i Brukernavn under Avanserte innstillinger.",
       "attKey": "Lag en secure mail key i AT&T-profilen din (Settings, deretter Add secure mail key) og lim den inn nedenfor. AT&T-passordet ditt virker ikke.",
       "yahooHosted": "E-posten til denne adressen ligger på Yahoos servere. Hvis passordet blir avvist, lager du et app-passord eller en mail key i sikkerhetsinnstillingene til e-postkontoen og bruker det."
+    },
+    "relayMode": {
+      "label": "Tilkoblingsrute",
+      "auto": "Automatisk",
+      "direct": "Bare direkte",
+      "relay": "Gjennom den faste adressen vår",
+      "autoHint": "MCPEmails kobler til direkte, og bruker den faste adressen vår hvis e-postleverandøren avviser den direkte tilkoblingen. Passer for de fleste innbokser.",
+      "directHint": "Aldri gjennom den faste adressen vår. Hvis e-postleverandøren avviser en tilkobling, prøver vi ikke igjen fra en annen adresse.",
+      "relayHint": "Alle tilkoblinger kommer fra én fast adresse som e-postleverandøren kan tillate. Hvis den adressen ikke kan nås, mislykkes tilkoblingen i stedet for å bruke en annen.",
+      "help": "Hvordan MCPEmails kobler til e-postserveren din. Endre dette hvis leverandøren bare godtar adresser den har tillatt.",
+      "save": "Lagre rute",
+      "saved": "Tilkoblingsruten er lagret.",
+      "saveError": "Kunne ikke lagre tilkoblingsruten. Prøv igjen."
     }
   },
   "commandPalette": {

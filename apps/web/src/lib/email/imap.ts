@@ -27,7 +27,7 @@ import type * as net from 'net';
 import * as tls from 'tls';
 import { mailRelayConfigFromEnv, openMailRelayTunnel, relayForMailHost } from './mail-relay.ts';
 import { relayRouteForHost } from './relay-fallback.ts';
-import { directOnlyLogin } from './direct-only-logins.ts';
+import { directOnlyRoute, pinnedRoute, type RelayMode } from './relay-mode.ts';
 import { decodeModifiedUtf7, encodeModifiedUtf7 } from './utf7.ts';
 import { legacyTlsOptions } from './legacy-tls.ts';
 import {
@@ -148,6 +148,11 @@ export interface ImapConfig {
    * certificate validation is unchanged.
    */
   pinnedAddress?: string;
+  /**
+   * The mailbox's connection route, `inboxes.relay_mode` (relay-mode.ts).
+   * Absent means 'auto', what every caller had before.
+   */
+  relayMode?: RelayMode | null;
 }
 
 export interface ImapMessage {
@@ -827,9 +832,13 @@ export async function openImapSession(config: ImapConfig): Promise<ImapSession> 
   // relay registry learned (relay-fallback.ts; the caller refreshes the list)
   // is tunnelled too, but falls back to a direct dial when the relay cannot
   // carry it, which is no worse than before it was learned.
-  // A login on MAIL_DIRECT_ONLY_LOGINS is never relayed (direct-only-logins.ts).
-  const directOnly = directOnlyLogin(config.username ?? config.email);
-  const relayOnly = directOnly ? null : relayForMailHost(config.host);
+  // A login on MAIL_DIRECT_ONLY_LOGINS, or a mailbox whose route is 'direct',
+  // is never relayed. A mailbox whose route is 'relay' is always relayed and,
+  // like a relay-only host, never falls back to a direct dial (relay-mode.ts).
+  const login = config.username ?? config.email;
+  const directOnly = directOnlyRoute(login, config.relayMode);
+  const pinned = !directOnly && pinnedRoute(login, config.relayMode) ? mailRelayConfigFromEnv() : null;
+  const relayOnly = directOnly ? null : pinned ?? relayForMailHost(config.host);
   const relay = directOnly ? null : relayOnly ?? (relayRouteForHost(config.host, 'imap') === 'learned' ? mailRelayConfigFromEnv() : null);
   let tunnel: net.Socket | null = null;
   if (relay) {

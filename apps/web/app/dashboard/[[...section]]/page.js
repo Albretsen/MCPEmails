@@ -206,12 +206,12 @@ async function fetchInboxes(supabase, workspaceId, historyDays = USAGE_WINDOW_DA
         'imap_host', 'imap_port', 'imap_security', 'smtp_host', 'smtp_port', 'smtp_security',
         'imap_username', 'created_at', 'signature_text', 'signature_html', 'signature_enabled',
         'signature_reply_mode', 'signature_source', 'send_approval_required', 'send_review_mode',
-        'draft_editor_hidden', 'signature_embed_images', 'parked_at', 'owner_user_id', 'visibility'],
+        'draft_editor_hidden', 'signature_embed_images', 'parked_at', 'owner_user_id', 'visibility', 'relay_mode'],
       // `parked_at` (20261024173000) degrades like the two preferences above:
       // without it every inbox reads as active, which is the pre-parking truth.
       // `owner_user_id` and `visibility` (20261111190000) degrade too: without
       // them no inbox offers the Private / Company-wide control.
-      [...PENDING_INBOX_COLUMNS, 'draft_editor_hidden', 'signature_embed_images', 'parked_at', 'owner_user_id', 'visibility'],
+      [...PENDING_INBOX_COLUMNS, 'draft_editor_hidden', 'signature_embed_images', 'parked_at', 'owner_user_id', 'visibility', 'relay_mode'],
       (columns) => supabase
         .from('inboxes')
         .select(columns)
@@ -304,6 +304,9 @@ async function fetchInboxes(supabase, workspaceId, historyDays = USAGE_WINDOW_DA
     imapSecurity: row.imap_security ?? (row.imap_port === 143 ? 'starttls' : 'tls'),
     smtpSecurity: row.smtp_security ?? (row.smtp_port === 587 ? 'starttls' : 'tls'),
     username: row.imap_username ?? null,
+    // Connection route (inboxes.relay_mode, lib/email/relay-mode.ts): 'auto',
+    // 'direct' or 'relay'. Degrades to 'auto' before its migration lands.
+    relayMode: row.relay_mode ?? 'auto',
     calls: callsByInbox[row.id] ?? 0,
     // When the inbox connection was first created.
     createdAt: row.created_at,
