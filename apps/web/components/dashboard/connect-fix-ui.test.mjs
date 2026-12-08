@@ -159,6 +159,9 @@ test('Office 365 host on the generic form: the panel switches to Microsoft sign-
   const panel = await waitFor(() => q(view, '.cm-fix'), { message: 'the fix panel' });
   assert.equal(panel.getAttribute('data-fix-row'), 'office365_use_outlook');
   await flush(async () => { buttonNamed(view, fixCopy.useOutlook).click(); });
+  // The consent explainer sits behind "More help" under the Outlook card.
+  const moreHelp = await waitFor(() => q(view, '[data-testid="cm-more-help"] button'), { message: 'the Outlook card with More help' });
+  await flush(async () => { moreHelp.click(); });
   await waitFor(() => q(view, '.cm-outlook-consent'), { message: 'the Outlook card with its consent explainer' });
   assert.equal(q(view, '.cm-outlook-consent').textContent.includes(fixCopy.outlookConsent.line1), true);
 });
