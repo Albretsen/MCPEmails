@@ -420,7 +420,7 @@ ALTER TABLE public.activity_log
 CREATE INDEX IF NOT EXISTS idx_activity_log_workspace_created ON public.activity_log (workspace_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_activity_log_api_key_created   ON public.activity_log (api_key_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_activity_log_tool_created      ON public.activity_log (tool_name, created_at);
--- An outbound call's send record (hosted migration 20261208120000, MCPE-21):
+-- An outbound call's send record (hosted migration 20261208160000, MCPE-21):
 -- read by email_read { action: "send_status" }. Ids only, never content.
 ALTER TABLE public.activity_log
   ADD COLUMN IF NOT EXISTS send_id uuid,

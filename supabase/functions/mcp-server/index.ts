@@ -4512,7 +4512,7 @@ async function writeActivityLog(params: ActivityLogParams): Promise<void> {
 
   let { error } = await supabase.from("activity_log").insert({ ...row, ...sendColumns });
   if (error && params.send) {
-    // The send columns arrived in migration 20261208120000. Running ahead of
+    // The send columns arrived in migration 20261208160000. Running ahead of
     // it must never cost the audit row itself: write it without them.
     console.error("[mcp-server] activity_log_send_columns_failed", { error: error.message });
     ({ error } = await supabase.from("activity_log").insert(row));
