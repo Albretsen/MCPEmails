@@ -40,9 +40,7 @@ async function storedRelayMode(
     .select('relay_mode')
     .eq('workspace_id', workspaceId)
     .eq('email_address', email)
-    // A reconnect can revive a soft-deleted row, which keeps its route.
-    .order('deleted_at', { ascending: false, nullsFirst: true })
-    .limit(1)
+    .is('deleted_at', null)
     .maybeSingle();
   if (error || !data) return 'auto';
   return normalizeRelayMode((data as { relay_mode?: unknown }).relay_mode);
