@@ -54,7 +54,7 @@ import {
   type TransportAttemptOutcome,
   type TransportCandidate,
 } from './transport-autodetect.ts';
-import { directOnlyLogin } from './direct-only-logins.ts';
+import { directOnlyRoute, pinnedRoute, type RelayMode } from './relay-mode.ts';
 
 export type RelayProtocol = 'imap' | 'smtp';
 export type RelayRoute = 'listed' | 'learned' | 'fallback';
@@ -322,6 +322,13 @@ export async function detectWithRelay<R extends DirectFailure & { ok: boolean }>
    * transport: no relay of any kind, no autodetect, no learning.
    */
   login?: string | null;
+  /**
+   * The mailbox's connection route (relay-mode.ts). 'direct' behaves exactly
+   * like a login on MAIL_DIRECT_ONLY_LOGINS. 'relay' checks only through the
+   * relay, on the one transport it carries, and a relay that is down is the
+   * answer: no direct dial from our cloud address.
+   */
+  relayMode?: RelayMode | null;
   authReasonOf: (result: NoInfer<R>) => string | null;
   attempt: (
     candidate: TransportCandidate,
@@ -366,12 +373,17 @@ export async function detectWithRelay<R extends DirectFailure & { ok: boolean }>
     return { detection, relayDown: relayDown !== null };
   };
 
-  if (directOnlyLogin(opts.login)) {
+  if (directOnlyRoute(opts.login, opts.relayMode)) {
     const only = await detectTransport<R>(
       [{ port: requested.port, security: requested.security, requested: true }],
       (candidate, timeoutMs) => opts.attempt(candidate, timeoutMs, undefined)
     );
     return { detection: only, route: null };
+  }
+
+  if (relay && pinnedRoute(opts.login, opts.relayMode)) {
+    const pinned = await viaRelay(relay, 'listed');
+    return { detection: pinned.detection, route: 'listed' };
   }
 
   const knownRoute = relay ? relayRouteForHost(host, protocol) : null;

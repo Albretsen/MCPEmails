@@ -24,6 +24,27 @@ import { recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
 import { canManageInboxes, fetchWorkspaceRole, insufficientRoleBody, mailboxManageRefusal } from '@/lib/workspace/roles';
 import { isMicrosoftConsumerAddress, microsoftAccountErrorBody } from '@/lib/email-providers/microsoft-accounts';
 import { connectedInAnotherAccount } from '@/lib/accounts/other-accounts';
+import { isRelayMode, normalizeRelayMode, type RelayMode } from '@/lib/email/relay-mode';
+
+/**
+ * The connection route a live row already has, for a reconnect whose request
+ * named none. 'auto' when there is no row or the read fails.
+ */
+async function storedRelayMode(
+  db: ReturnType<typeof createServiceRoleClient>,
+  workspaceId: string,
+  email: string,
+): Promise<RelayMode> {
+  const { data, error } = await db
+    .from('inboxes')
+    .select('relay_mode')
+    .eq('workspace_id', workspaceId)
+    .eq('email_address', email)
+    .is('deleted_at', null)
+    .maybeSingle();
+  if (error || !data) return 'auto';
+  return normalizeRelayMode((data as { relay_mode?: unknown }).relay_mode);
+}
 
 // ---------------------------------------------------------------------------
 // Route config
@@ -134,6 +155,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   let imapSecurity: 'tls' | 'starttls';
   let smtpSecurity: 'tls' | 'starttls';
   let mode: ConnectionMode | null;
+  let requestedRelayMode: RelayMode | null = null;
 
   try {
     const body = (await request.json()) as Record<string, unknown>;
@@ -148,6 +170,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     imapSecurity = normalizeSecurity(body.imapSecurity);
     smtpSecurity = normalizeSecurity(body.smtpSecurity);
     mode = parseConnectionMode(body.mode);
+    // The connection route (relay-mode.ts). Absent keeps what the row has
+    // (looked up below for a reconnect); anything else is refused.
+    if (body.relayMode !== undefined && body.relayMode !== null) {
+      if (!isRelayMode(body.relayMode)) {
+        return NextResponse.json(
+          { error: "Connection route must be 'auto', 'direct' or 'relay'.", error_code: 'invalid_relay_mode' },
+          { status: 422 },
+        );
+      }
+      requestedRelayMode = body.relayMode;
+    }
   } catch {
     return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 });
   }
@@ -298,6 +331,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // validate, and nothing about one is stored.
   const relay = mailRelayConfigFromEnv();
   if (relay) await refreshLearnedRelayHosts(db);
+  // The route this connection is checked and stored with: the form's choice,
+  // or for a reconnect that sent none, the one the row already has.
+  const relayMode: RelayMode = requestedRelayMode ??
+    (alreadyConnected ? await storedRelayMode(db, workspaceId, email) : 'auto');
   let resolvedImapPort: number | null = null;
   let resolvedImapSecurity = imapSecurity;
   let imapAdjusted = false;
@@ -314,6 +351,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       db,
       // MAIL_DIRECT_ONLY_LOGINS: the same login the edge function matches.
       login: username || email,
+      relayMode,
       authReasonOf: (result) =>
         !result.ok && result.code === 'AUTH_FAILED'
           ? explainAuthFailure({ detail: result.detail, email, host, secret: appPassword, usernameProvided: Boolean(username) }).reason
@@ -476,6 +514,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       db,
       // MAIL_DIRECT_ONLY_LOGINS: the same login the edge function matches.
       login: username || email,
+      relayMode,
       authReasonOf: (result) =>
         !result.ok && result.code === 'AUTH_FAILED'
           ? explainAuthFailure({ detail: result.detail, email, host, secret: appPassword, usernameProvided: Boolean(username) }).reason
@@ -645,6 +684,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       last_error: null,
       deleted_at: null,
       updated_at: new Date().toISOString(),
+      // Only when the form sent one, so a reconnect from an older client
+      // keeps the stored route (relay-mode.ts).
+      ...(requestedRelayMode ? { relay_mode: requestedRelayMode } : {}),
     },
     {
       onConflict: 'workspace_id, email_address',

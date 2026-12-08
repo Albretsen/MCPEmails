@@ -547,7 +547,8 @@
         "imapSetting": "Come attivare IMAP su {provider}",
         "providerHelp": "Pagina di assistenza di {provider}",
         "adminGuide": "Guida di Google per il tuo amministratore",
-        "emailCenter": "Apri l'E-Mail Center di {provider}"
+        "emailCenter": "Apri l'E-Mail Center di {provider}",
+        "connectionAddresses": "Indirizzi da autorizzare"
       },
       "outlookConsent": {
         "line1": "Microsoft mostrerà una schermata di consenso con l'elenco di ciò che MCPEmails può fare: leggere e modificare la posta, inviare posta e restare collegato.",
@@ -591,7 +592,8 @@
       },
       "freenet": {
         "imap": "freenet rifiuta le app di posta finché POP3, IMAP e SMTP non vengono attivati nelle impostazioni di freenet Mail. Attivali, poi verifica di nuovo."
-      }
+      },
+      "originRefused": "Il tuo provider di posta ha rifiutato l'indirizzo da cui si collega MCPEmails. Chiedi al provider o al reparto IT di autorizzare il nostro indirizzo fisso, poi scegli Tramite il nostro indirizzo fisso in Percorso di connessione, sotto Avanzate, e riprova."
     },
     "businessCapBodyFounder": "Pro collega 10 caselle. Business ne include 10, con membri illimitati senza costi aggiuntivi.",
     "businessCapCtaFounder": "Passa a Business, ${price}/mese",
@@ -600,7 +602,20 @@
     "businessSeatFeaturePrivate": "Caselle private per ogni persona, fino a 10 ciascuna",
     "businessSeatFeatureCompany": "10 caselle condivise con tutta l'azienda incluse, $3 al mese per ogni casella in più",
     "businessSeatFeatureRules": "Regole sui destinatari per la posta in uscita",
-    "errorYahooJapanShort": "La posta di Yahoo! JAPAN è un servizio separato da Yahoo Mail e non ha password per le app. Torna indietro e scegli IMAP / SMTP."
+    "errorYahooJapanShort": "La posta di Yahoo! JAPAN è un servizio separato da Yahoo Mail e non ha password per le app. Torna indietro e scegli IMAP / SMTP.",
+    "relayMode": {
+      "label": "Percorso di connessione",
+      "auto": "Automatico",
+      "direct": "Solo diretto",
+      "relay": "Tramite il nostro indirizzo fisso",
+      "autoHint": "MCPEmails sceglie il percorso. Alla maggior parte delle caselle non serve altro.",
+      "directHint": "Mai tramite il nostro relay. Se il provider rifiuta una connessione, non viene ritentata da un altro indirizzo.",
+      "relayHint": "Ogni connessione parte da un unico indirizzo fisso che il provider può autorizzare. Se quell'indirizzo non è raggiungibile, la connessione non riesce invece di usarne un altro.",
+      "help": "Come MCPEmails raggiunge il tuo server di posta. Cambialo se il provider accetta solo indirizzi autorizzati.",
+      "save": "Salva percorso",
+      "saved": "Percorso di connessione salvato.",
+      "saveError": "Impossibile salvare il percorso di connessione. Riprova."
+    }
   },
   "commandPalette": {
     "pageOverview": "Panoramica",

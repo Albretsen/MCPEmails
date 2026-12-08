@@ -547,7 +547,8 @@
         "imapSetting": "How to turn on IMAP at {provider}",
         "providerHelp": "{provider} help page",
         "adminGuide": "Google's guide for your admin",
-        "emailCenter": "Open the {provider} E-Mail Center"
+        "emailCenter": "Open the {provider} E-Mail Center",
+        "connectionAddresses": "Addresses to allow"
       },
       "outlookConsent": {
         "line1": "Microsoft will show a consent screen listing what MCPEmails may do: read and change mail, send mail, and stay connected.",
@@ -591,7 +592,8 @@
       },
       "freenet": {
         "imap": "freenet refuses mail apps until POP3, IMAP and SMTP are activated in your freenet Mail settings. Turn them on, then test again."
-      }
+      },
+      "originRefused": "Your mail host refused the address MCPEmails connects from. Ask your mail host or IT team to allow our fixed address, then set Connection route to Through our fixed address under Advanced and test again."
     },
     "businessCapBodyFounder": "Pro connects 10 mailboxes. Business includes 10, with unlimited members at no extra cost.",
     "businessCapCtaFounder": "Upgrade to Business, ${price}/mo",
@@ -600,7 +602,20 @@
     "businessSeatFeaturePrivate": "Private mailboxes for each person, up to 10 each",
     "businessSeatFeatureCompany": "10 company-wide mailboxes included, $3 a month for each extra",
     "businessSeatFeatureRules": "Recipient rules for outgoing mail",
-    "errorYahooJapanShort": "Yahoo! JAPAN mail is a separate service from Yahoo Mail and has no app passwords. Go back and choose IMAP / SMTP instead."
+    "errorYahooJapanShort": "Yahoo! JAPAN mail is a separate service from Yahoo Mail and has no app passwords. Go back and choose IMAP / SMTP instead.",
+    "relayMode": {
+      "label": "Connection route",
+      "auto": "Automatic",
+      "direct": "Direct only",
+      "relay": "Through our fixed address",
+      "autoHint": "MCPEmails picks the route. Most mailboxes need nothing else.",
+      "directHint": "Never through our relay. If your mail host refuses a connection, it is not retried from another address.",
+      "relayHint": "Every connection comes from one fixed address your mail host can allow. If that address is unreachable, the connection fails instead of using another one.",
+      "help": "How MCPEmails reaches your mail server. Change it if your mail host only accepts addresses it has allowed.",
+      "save": "Save route",
+      "saved": "Connection route saved.",
+      "saveError": "Could not save the connection route. Try again."
+    }
   },
   "commandPalette": {
     "pageOverview": "Overview",

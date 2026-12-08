@@ -47,7 +47,9 @@ import {
   relayFailureIsRelayDown,
   relayForFallback,
   relayLoginListed,
-  directOnlyLogin,
+  directOnlyRoute,
+  pinnedRelayFor,
+  type RelayMode,
   relayOnlyHost,
   relayConfigured,
   relayRouteFor,
@@ -346,6 +348,11 @@ export interface ImapConnectConfig {
   password: string;
   /** Defaults to implicit TLS for backwards compatibility. */
   security?: "tls" | "starttls";
+  /**
+   * The mailbox's connection route, `inboxes.relay_mode` (smtp-relay.ts,
+   * RelayMode). Absent means "auto", what every caller had before.
+   */
+  relayMode?: RelayMode;
 }
 
 export interface ImapAddress {
@@ -969,12 +976,16 @@ export class ImapClient {
       // A listed CBC-only host (legacy-tls-bridge.ts) whose direct handshake just
       // failed is carried by the web app's TLS instead. Never for any other
       // host, and never before the normal attempt above.
-      // A direct-only login stays on our own egress, so never the bridge either.
-      if (!directOnlyLogin(cfg.email) && legacyTlsHost(cfg.host) && isLegacyTlsHandshakeFailure(err)) {
+      // A direct-only mailbox stays on our own egress, so never the bridge
+      // either; a mailbox pinned to the relay never leaves the relay's address.
+      const directOnly = directOnlyRoute(cfg.email, cfg.relayMode);
+      const pinned = pinnedRelayFor(cfg.email, cfg.relayMode) !== null;
+      if (!directOnly && !pinned && legacyTlsHost(cfg.host) && isLegacyTlsHandshakeFailure(err)) {
         return await ImapClient.connectViaLegacyTls(cfg, timing);
       }
-      // A direct-only login (MAIL_DIRECT_ONLY_LOGINS) never earns the relay retry.
-      if (directOnlyLogin(cfg.email) || !shouldRetryImapThroughRelay(cfg.host, err)) throw err;
+      // A direct-only mailbox (MAIL_DIRECT_ONLY_LOGINS or relay_mode "direct")
+      // never earns the relay retry, and a pinned one was relayed already.
+      if (directOnly || pinned || !shouldRetryImapThroughRelay(cfg.host, err)) throw err;
       try {
         const client = await ImapClient.connectOnce(cfg, timing, "fallback");
         learnRelayHost(cfg.host, "imap", relayReason(err));
@@ -1079,10 +1090,14 @@ export class ImapClient {
     mode: "auto" | "fallback",
   ): Promise<{ conn: Deno.TcpConn; route: RelayRoute | null }> {
     const target = { host: cfg.host, port: cfg.port };
-    // A direct-only login (MAIL_DIRECT_ONLY_LOGINS) is dialled directly in
-    // "auto", whatever the host lists, the registry or MAIL_RELAY_LOGINS say.
-    const directOnly = mode === "auto" && directOnlyLogin(cfg.email);
-    const hostRelay = mode === "fallback" || directOnly ? null : imapRelayFor(cfg.host);
+    // A direct-only mailbox (MAIL_DIRECT_ONLY_LOGINS or relay_mode "direct") is
+    // dialled directly in "auto", whatever the host lists, the registry or
+    // MAIL_RELAY_LOGINS say.
+    const directOnly = mode === "auto" && directOnlyRoute(cfg.email, cfg.relayMode);
+    // A mailbox pinned to the relay (relay_mode "relay") is always tunnelled,
+    // and a relay that cannot carry it is final: see the throw below.
+    const pinnedRelay = mode === "auto" ? pinnedRelayFor(cfg.email, cfg.relayMode) : null;
+    const hostRelay = mode === "fallback" || directOnly ? null : pinnedRelay ?? imapRelayFor(cfg.host);
     // One mailbox login carried by the relay whatever its host (MAIL_RELAY_LOGINS;
     // see relayLoginListed). A preference: a relay that is down falls back below.
     const loginRelay = mode === "auto" && !directOnly && !hostRelay && relayLoginListed(cfg.email);
@@ -1111,7 +1126,7 @@ export class ImapClient {
           ms: Date.now() - startedMs,
           detail: err.message,
         });
-        if (mode === "fallback" || relayOnlyHost(cfg.host)) throw err;
+        if (mode === "fallback" || pinnedRelay || relayOnlyHost(cfg.host)) throw err;
         console.warn("[mcp-server] relay: imap falling back to direct egress", { host: cfg.host, error: err.message });
       }
     }

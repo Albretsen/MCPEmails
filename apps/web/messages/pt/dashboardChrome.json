@@ -547,7 +547,8 @@
         "imapSetting": "Como ativar o IMAP no {provider}",
         "providerHelp": "Página de ajuda do {provider}",
         "adminGuide": "Guia do Google para o seu admin",
-        "emailCenter": "Abrir o E-Mail Center da {provider}"
+        "emailCenter": "Abrir o E-Mail Center da {provider}",
+        "connectionAddresses": "Endereços para liberar"
       },
       "outlookConsent": {
         "line1": "A Microsoft vai mostrar uma tela de consentimento listando o que o MCPEmails pode fazer: ler e alterar e-mails, enviar e-mails e permanecer conectado.",
@@ -591,7 +592,8 @@
       },
       "freenet": {
         "imap": "O freenet recusa apps de e-mail até POP3, IMAP e SMTP estarem ativados nas configurações do freenet Mail. Ative-os e teste de novo."
-      }
+      },
+      "originRefused": "Seu provedor de e-mail recusou o endereço de onde o MCPEmails se conecta. Peça ao provedor ou à equipe de TI para liberar nosso endereço fixo, depois escolha Pelo nosso endereço fixo em Rota de conexão, em Avançado, e teste de novo."
     },
     "businessCapBodyFounder": "O Pro conecta 10 caixas de correio. O Business inclui 10, com membros ilimitados sem custo adicional.",
     "businessCapCtaFounder": "Fazer upgrade para o Business, ${price}/mês",
@@ -600,7 +602,20 @@
     "businessSeatFeaturePrivate": "Caixas de correio privadas para cada pessoa, até 10 cada",
     "businessSeatFeatureCompany": "10 caixas compartilhadas com toda a empresa incluídas, $3 por mês por caixa extra",
     "businessSeatFeatureRules": "Regras de destinatários para e-mails enviados",
-    "errorYahooJapanShort": "O e-mail do Yahoo! JAPAN é um serviço diferente do Yahoo Mail e não tem senhas de app. Volte e escolha IMAP / SMTP."
+    "errorYahooJapanShort": "O e-mail do Yahoo! JAPAN é um serviço diferente do Yahoo Mail e não tem senhas de app. Volte e escolha IMAP / SMTP.",
+    "relayMode": {
+      "label": "Rota de conexão",
+      "auto": "Automática",
+      "direct": "Somente direta",
+      "relay": "Pelo nosso endereço fixo",
+      "autoHint": "O MCPEmails escolhe a rota. A maioria das caixas não precisa de mais nada.",
+      "directHint": "Nunca pelo nosso relay. Se o provedor recusar uma conexão, ela não é tentada de novo a partir de outro endereço.",
+      "relayHint": "Toda conexão sai de um único endereço fixo que o provedor pode liberar. Se esse endereço estiver fora do ar, a conexão falha em vez de usar outro.",
+      "help": "Como o MCPEmails chega ao seu servidor de e-mail. Mude se o provedor só aceitar endereços liberados.",
+      "save": "Salvar rota",
+      "saved": "Rota de conexão salva.",
+      "saveError": "Não foi possível salvar a rota de conexão. Tente de novo."
+    }
   },
   "commandPalette": {
     "pageOverview": "Visão geral",

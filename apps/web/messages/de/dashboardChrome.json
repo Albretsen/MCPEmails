@@ -547,7 +547,8 @@
         "imapSetting": "So aktivieren Sie IMAP bei {provider}",
         "providerHelp": "Hilfeseite von {provider}",
         "adminGuide": "Anleitung von Google für Ihren Administrator",
-        "emailCenter": "{provider} E-Mail Center öffnen"
+        "emailCenter": "{provider} E-Mail Center öffnen",
+        "connectionAddresses": "Zuzulassende Adressen"
       },
       "outlookConsent": {
         "line1": "Microsoft zeigt eine Zustimmungsseite, auf der steht, was MCPEmails darf: Mails lesen und ändern, Mails senden und verbunden bleiben.",
@@ -591,7 +592,8 @@
       },
       "freenet": {
         "imap": "freenet lehnt Mail-Apps ab, bis POP3, IMAP und SMTP in den Einstellungen von freenet Mail aktiviert sind. Aktivieren Sie sie und testen Sie erneut."
-      }
+      },
+      "originRefused": "Ihr Mail-Anbieter hat die Adresse abgelehnt, von der MCPEmails sich verbindet. Bitten Sie Ihren Anbieter oder Ihre IT, unsere feste Adresse zuzulassen, wählen Sie dann unter Erweitert bei Verbindungsweg die Option Über unsere feste Adresse und testen Sie erneut."
     },
     "businessCapBodyFounder": "Pro verbindet 10 Postfächer. Business enthält 10, und Mitglieder sind ohne Aufpreis unbegrenzt.",
     "businessCapCtaFounder": "Auf Business upgraden, ${price}/Monat",
@@ -600,7 +602,20 @@
     "businessSeatFeaturePrivate": "Private Postfächer für jede Person, bis zu 10 pro Person",
     "businessSeatFeatureCompany": "10 unternehmensweite Postfächer inklusive, je $3 pro Monat für jedes weitere",
     "businessSeatFeatureRules": "Empfängerregeln für ausgehende E-Mails",
-    "errorYahooJapanShort": "Yahoo! JAPAN Mail ist ein anderer Dienst als Yahoo Mail und hat keine App-Passwörter. Gehen Sie zurück und wählen Sie stattdessen IMAP / SMTP."
+    "errorYahooJapanShort": "Yahoo! JAPAN Mail ist ein anderer Dienst als Yahoo Mail und hat keine App-Passwörter. Gehen Sie zurück und wählen Sie stattdessen IMAP / SMTP.",
+    "relayMode": {
+      "label": "Verbindungsweg",
+      "auto": "Automatisch",
+      "direct": "Nur direkt",
+      "relay": "Über unsere feste Adresse",
+      "autoHint": "MCPEmails wählt den Weg. Die meisten Postfächer brauchen nichts weiter.",
+      "directHint": "Nie über unser Relay. Lehnt Ihr Mail-Anbieter eine Verbindung ab, wird sie nicht von einer anderen Adresse wiederholt.",
+      "relayHint": "Jede Verbindung kommt von einer festen Adresse, die Ihr Mail-Anbieter zulassen kann. Ist diese Adresse nicht erreichbar, schlägt die Verbindung fehl, statt eine andere zu nutzen.",
+      "help": "Wie MCPEmails Ihren Mailserver erreicht. Ändern Sie das, wenn Ihr Anbieter nur zugelassene Adressen akzeptiert.",
+      "save": "Weg speichern",
+      "saved": "Verbindungsweg gespeichert.",
+      "saveError": "Der Verbindungsweg konnte nicht gespeichert werden. Bitte erneut versuchen."
+    }
   },
   "commandPalette": {
     "pageOverview": "Übersicht",

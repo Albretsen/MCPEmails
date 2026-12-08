@@ -168,6 +168,7 @@ export const ROUTES = [
   ['app/[locale]/docs/api/page.js', 'arn1', '0', '-'],
   ['app/[locale]/docs/claude-email-arabic/page.js', 'arn1', '0', '-'],
   ['app/[locale]/docs/clients/page.js', 'arn1', '0', '-'],
+  ['app/[locale]/docs/connection-addresses/page.js', 'arn1', '0', '-'],
   ['app/[locale]/docs/microsoft-365-admin-consent/page.js', 'arn1', '0', '-'],
   ['app/[locale]/docs/(catalogue)/page.js', 'arn1', '0', '-'],
   ['app/[locale]/docs/(catalogue)/providers/page.js', 'arn1', '0', '-'],

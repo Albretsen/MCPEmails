@@ -547,7 +547,8 @@
         "imapSetting": "Slik slår du på IMAP hos {provider}",
         "providerHelp": "Hjelpesiden til {provider}",
         "adminGuide": "Googles veiledning for administratoren din",
-        "emailCenter": "Åpne E-Mail Center hos {provider}"
+        "emailCenter": "Åpne E-Mail Center hos {provider}",
+        "connectionAddresses": "Adresser som må tillates"
       },
       "outlookConsent": {
         "line1": "Microsoft viser en samtykkeside med det MCPEmails får lov til: lese og endre e-post, sende e-post og holde seg tilkoblet.",
@@ -591,7 +592,8 @@
       },
       "freenet": {
         "imap": "freenet avviser e-postapper til POP3, IMAP og SMTP er aktivert i innstillingene for freenet Mail. Slå dem på, og test på nytt."
-      }
+      },
+      "originRefused": "E-postleverandøren din avviste adressen MCPEmails kobler til fra. Be leverandøren eller IT-avdelingen om å tillate den faste adressen vår, velg deretter Gjennom den faste adressen vår under Tilkoblingsrute i Avansert, og test på nytt."
     },
     "businessCapBodyFounder": "Pro kobler til 10 postkasser. Business inkluderer 10, med ubegrenset antall medlemmer uten ekstra kostnad.",
     "businessCapCtaFounder": "Oppgrader til Business, ${price}/md",
@@ -600,7 +602,20 @@
     "businessSeatFeaturePrivate": "Private postkasser for hver person, opptil 10 hver",
     "businessSeatFeatureCompany": "10 felles postkasser for hele firmaet inkludert, $3 i måneden for hver ekstra",
     "businessSeatFeatureRules": "Mottakerregler for utgående e-post",
-    "errorYahooJapanShort": "Yahoo! JAPAN-e-post er en annen tjeneste enn Yahoo Mail og har ikke apppassord. Gå tilbake og velg IMAP / SMTP i stedet."
+    "errorYahooJapanShort": "Yahoo! JAPAN-e-post er en annen tjeneste enn Yahoo Mail og har ikke apppassord. Gå tilbake og velg IMAP / SMTP i stedet.",
+    "relayMode": {
+      "label": "Tilkoblingsrute",
+      "auto": "Automatisk",
+      "direct": "Bare direkte",
+      "relay": "Gjennom den faste adressen vår",
+      "autoHint": "MCPEmails velger ruten. De fleste innbokser trenger ikke noe mer.",
+      "directHint": "Aldri gjennom reléet vårt. Hvis e-postleverandøren avviser en tilkobling, prøver vi ikke igjen fra en annen adresse.",
+      "relayHint": "Alle tilkoblinger kommer fra én fast adresse som e-postleverandøren kan tillate. Hvis den adressen ikke kan nås, feiler tilkoblingen i stedet for å bruke en annen.",
+      "help": "Hvordan MCPEmails når e-postserveren din. Endre den hvis leverandøren bare godtar adresser den har tillatt.",
+      "save": "Lagre rute",
+      "saved": "Tilkoblingsruten er lagret.",
+      "saveError": "Kunne ikke lagre tilkoblingsruten. Prøv igjen."
+    }
   },
   "commandPalette": {
     "pageOverview": "Oversikt",

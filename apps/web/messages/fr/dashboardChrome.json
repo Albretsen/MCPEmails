@@ -547,7 +547,8 @@
         "imapSetting": "Comment activer IMAP chez {provider}",
         "providerHelp": "Page d’aide de {provider}",
         "adminGuide": "Le guide de Google pour votre administrateur",
-        "emailCenter": "Ouvrir l'E-Mail Center de {provider}"
+        "emailCenter": "Ouvrir l'E-Mail Center de {provider}",
+        "connectionAddresses": "Adresses à autoriser"
       },
       "outlookConsent": {
         "line1": "Microsoft affichera un écran de consentement indiquant ce que MCPEmails peut faire : lire et modifier le courrier, envoyer du courrier et rester connecté.",
@@ -591,7 +592,8 @@
       },
       "freenet": {
         "imap": "freenet refuse les applications de messagerie tant que POP3, IMAP et SMTP ne sont pas activés dans les réglages de freenet Mail. Activez-les, puis testez à nouveau."
-      }
+      },
+      "originRefused": "Votre hébergeur de messagerie a refusé l'adresse depuis laquelle MCPEmails se connecte. Demandez à votre hébergeur ou à votre service informatique d'autoriser notre adresse fixe, puis choisissez Via notre adresse fixe dans Route de connexion, sous Avancé, et testez à nouveau."
     },
     "businessCapBodyFounder": "Pro connecte 10 boîtes. Business en inclut 10, avec des membres illimités sans surcoût.",
     "businessCapCtaFounder": "Passer à Business, {price} $/mois",
@@ -600,7 +602,20 @@
     "businessSeatFeaturePrivate": "Des boîtes privées pour chaque personne, jusqu'à 10 chacune",
     "businessSeatFeatureCompany": "10 boîtes partagées avec toute l'entreprise incluses, 3 $ par mois pour chaque boîte en plus",
     "businessSeatFeatureRules": "Règles de destinataires pour le courrier sortant",
-    "errorYahooJapanShort": "La messagerie Yahoo! JAPAN est un service distinct de Yahoo Mail, sans mots de passe d'application. Revenez en arrière et choisissez IMAP / SMTP."
+    "errorYahooJapanShort": "La messagerie Yahoo! JAPAN est un service distinct de Yahoo Mail, sans mots de passe d'application. Revenez en arrière et choisissez IMAP / SMTP.",
+    "relayMode": {
+      "label": "Route de connexion",
+      "auto": "Automatique",
+      "direct": "Directe uniquement",
+      "relay": "Via notre adresse fixe",
+      "autoHint": "MCPEmails choisit la route. La plupart des boîtes n'ont besoin de rien d'autre.",
+      "directHint": "Jamais via notre relais. Si votre hébergeur refuse une connexion, elle n'est pas retentée depuis une autre adresse.",
+      "relayHint": "Chaque connexion part d'une seule adresse fixe que votre hébergeur peut autoriser. Si cette adresse est injoignable, la connexion échoue au lieu d'en utiliser une autre.",
+      "help": "La façon dont MCPEmails joint votre serveur de messagerie. Changez-la si votre hébergeur n'accepte que les adresses qu'il a autorisées.",
+      "save": "Enregistrer la route",
+      "saved": "Route de connexion enregistrée.",
+      "saveError": "Impossible d'enregistrer la route de connexion. Réessayez."
+    }
   },
   "commandPalette": {
     "pageOverview": "Aperçu",

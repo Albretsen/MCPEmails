@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-08',
+    kind: 'added',
+    title: 'Choose how MCPEmails connects to your mail server',
+    body:
+      "If your mail host only accepts addresses it knows, you can now find the fixed address to allow on our connection addresses page and send every connection for a mailbox through it. You can also keep a mailbox on direct connections only, and a refused connection now says when your mail host turned down our address.",
+  },
+  {
     date: '2026-12-07',
     kind: 'fixed',
     title: 'Other deleted messages stay put on servers without single-message delete',

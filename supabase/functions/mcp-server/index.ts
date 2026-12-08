@@ -1011,6 +1011,7 @@ import { textPartMatchingHtml } from "./html-text-merge.ts";
 import { configureRelayRegistry } from "./relay-registry.ts";
 import { configureImapLeaseStore, connectionLimitToolText, REFUSAL_CAP_SECONDS } from "./imap-connection-lease.ts";
 import { relayConfigured } from "./smtp-relay.ts";
+import { appendOriginRefusal, createRelayModeReader, isOriginRefusal } from "./connection-route.ts";
 import { referralPersonalActive } from "./referral-burst.ts";
 import {
   byteStringToBase64url,
@@ -1286,6 +1287,13 @@ interface ActivityContext {
    * to attach them to.
    */
   resultNotes?: string[];
+  /**
+   * A mail host refused the address this call connected from (an ACR04, an
+   * Orange `[ALERT] Authentication failed.`; relay-registry.ts
+   * isOriginRefusalText). The dispatcher adds the address-list sentence to the
+   * error result (connection-route.ts).
+   */
+  originRefused?: boolean;
   /**
    * Listed-only Pro arguments (e.g. follow_up_days) handleToolsCall took off
    * an allowed call before validation; read by runExecutor. See
@@ -12281,6 +12289,61 @@ async function imapLoginSecret(inbox: InboxRow): Promise<string> {
   return await decryptStoredToken(inbox.imap_password);
 }
 
+/**
+ * The inbox's connection route, `inboxes.relay_mode` (smtp-relay.ts RelayMode,
+ * connection-route.ts). Its own cached read, never INBOX_SELECT_COLUMNS: see
+ * the deploy-order note there. Nothing is read when no relay is configured,
+ * because then the route cannot change how anything is dialled.
+ */
+const inboxRelayMode = createRelayModeReader(
+  async (inboxId) => {
+    const { data, error } = await supabase.from("inboxes").select("relay_mode").eq("id", inboxId).maybeSingle();
+    if (error) {
+      console.warn("[mcp-server] relay_mode read failed; using auto", { inbox_id: inboxId, error: error.message });
+      return null;
+    }
+    return (data as { relay_mode?: unknown } | null)?.relay_mode ?? null;
+  },
+  { enabled: relayConfigured },
+);
+
+/**
+ * Remember, for the in-flight tool call, that a mail host refused the address
+ * we connect from, so the error result can say so and link the address list
+ * (connection-route.ts, appendOriginRefusal in the dispatcher).
+ */
+function noteOriginRefusal(err: unknown): void {
+  if (!isOriginRefusal(err)) return;
+  const store = activityInboxStore.getStore();
+  if (store) store.originRefused = true;
+}
+
+/**
+ * Open an IMAP session on an inbox's stored server, with its connection route.
+ * Every tool's IMAP connect goes through here, so the route and the refusal
+ * note cannot be forgotten at one call site.
+ */
+async function connectInboxImap(
+  // Callers have checked the IMAP host and port are set (imapConfigured or an
+  // explicit guard); the assertions below say so to the type checker.
+  inbox: InboxRow,
+  password: string,
+): Promise<ImapClient> {
+  try {
+    return await ImapClient.connect({
+      host: inbox.imap_host!,
+      port: inbox.imap_port!,
+      security: inbox.imap_security ?? "tls",
+      email: imapAuthUser(inbox),
+      password,
+      relayMode: await inboxRelayMode(inbox.id),
+    });
+  } catch (err) {
+    noteOriginRefusal(err);
+    throw err;
+  }
+}
+
 /** A usable Zoho access token for a Zoho OAuth inbox (zoho-oauth.ts). */
 async function withFreshZohoToken(inbox: InboxRow): Promise<string> {
   return await zohoAccessToken(inbox, {
@@ -12404,13 +12467,7 @@ function imapSessionOpener(inbox: InboxRow): () => Promise<ImapClient> {
     if (cachedPassword === null) {
       cachedPassword = await imapLoginSecret(inbox);
     }
-    return await ImapClient.connect({
-      host: inbox.imap_host,
-      port: inbox.imap_port,
-      security: inbox.imap_security ?? "tls",
-      email: imapAuthUser(inbox),
-      password: cachedPassword,
-    });
+    return await connectInboxImap(inbox, cachedPassword);
   };
 }
 
@@ -14690,13 +14747,7 @@ async function listImapMessages(
 
   let client: ImapClient | null = null;
   try {
-    client = resolvedOn?.take() ?? await ImapClient.connect({
-      host: inbox.imap_host,
-      port: inbox.imap_port,
-      security: inbox.imap_security ?? "tls",
-      email: imapAuthUser(inbox),
-      password,
-    });
+    client = resolvedOn?.take() ?? await connectInboxImap(inbox, password);
 
     await client.selectMailbox(imapMailboxForServerFolder(folder));
 
@@ -15237,10 +15288,12 @@ async function imapSmtpSend(
         security,
         email: imapAuthUser(inbox),
         password,
+        relayMode: await inboxRelayMode(inbox.id),
       },
       { from: inbox.email_address, recipients, rawMessage: mimeMessage },
     );
   } catch (err) {
+    noteOriginRefusal(err);
     if (err instanceof SmtpAuthError) throw new Error("imap_auth_failed");
     throw err;
   }
@@ -15273,13 +15326,7 @@ async function appendToSentFolder(inbox: InboxRow, mimeMessage: string | Uint8Ar
   const overridesRead = readInboxFolderOverrides(inbox.id);
   try {
     const password = await imapLoginSecret(inbox);
-    client = await ImapClient.connect({
-      host: inbox.imap_host,
-      port: inbox.imap_port,
-      security: inbox.imap_security ?? "tls",
-      email: imapAuthUser(inbox),
-      password,
-    });
+    client = await connectInboxImap(inbox, password);
     // A layout that cannot be listed still gets the legacy names tried.
     const mailboxes = await client.listMailboxes().catch(() => []);
     // The user's pick first when the server lists it, then exactly the
@@ -15392,13 +15439,7 @@ async function replyImapMessage(
       let original: ReturnType<typeof parseEmail> | null = null;
       let client: ImapClient | null = null;
       try {
-        client = await ImapClient.connect({
-          host: inbox.imap_host,
-          port: inbox.imap_port,
-          security: inbox.imap_security ?? "tls",
-          email: imapAuthUser(inbox),
-          password,
-        });
+        client = await connectInboxImap(inbox, password);
         await client.selectMailbox(imapMailboxForServerFolder(folder));
         const msg = await client.fetchMessageRaw(uid);
         if (!msg) throw new Error("message_not_found");
@@ -17145,13 +17186,7 @@ async function readOriginalMessage(
       const password = await imapLoginSecret(inbox);
       let client: ImapClient | null = null;
       try {
-        client = await ImapClient.connect({
-          host: inbox.imap_host,
-          port: inbox.imap_port,
-          security: inbox.imap_security ?? "tls",
-          email: imapAuthUser(inbox),
-          password,
-        });
+        client = await connectInboxImap(inbox, password);
         await client.selectMailbox(imapMailboxForServerFolder(folder));
         // Hand the ceiling down to the literal reader so an oversized message is
         // abandoned while it is still being streamed off the socket. Buffering it
@@ -24496,13 +24531,7 @@ async function imapListFolders(inbox: InboxRow): Promise<FolderEntry[]> {
   const password = await imapLoginSecret(inbox);
   let client: ImapClient | null = null;
   try {
-    client = await ImapClient.connect({
-      host: inbox.imap_host,
-      port: inbox.imap_port,
-      security: inbox.imap_security ?? "tls",
-      email: imapAuthUser(inbox),
-      password,
-    });
+    client = await connectInboxImap(inbox, password);
     // Cap only the COUNT enrichment (the expensive part); every mailbox is
     // still returned below.
     const IMAP_FOLDER_COUNT_LIMIT = 25;
@@ -25328,13 +25357,7 @@ async function imapCreateFolder(inbox: InboxRow, name: string): Promise<{ id: st
   const password = await imapLoginSecret(inbox);
   let client: ImapClient | null = null;
   try {
-    client = await ImapClient.connect({
-      host: inbox.imap_host,
-      port: inbox.imap_port,
-      security: inbox.imap_security ?? "tls",
-      email: imapAuthUser(inbox),
-      password,
-    });
+    client = await connectInboxImap(inbox, password);
     try {
       await client.createMailbox(name);
     } catch (err) {
@@ -25479,13 +25502,7 @@ async function imapRenameFolder(inbox: InboxRow, folderId: string, newName: stri
   const password = await imapLoginSecret(inbox);
   let client: ImapClient | null = null;
   try {
-    client = await ImapClient.connect({
-      host: inbox.imap_host,
-      port: inbox.imap_port,
-      security: inbox.imap_security ?? "tls",
-      email: imapAuthUser(inbox),
-      password,
-    });
+    client = await connectInboxImap(inbox, password);
     try {
       await client.renameMailbox(folderId, newName);
     } catch (err) {
@@ -25581,13 +25598,7 @@ async function imapDeleteFolder(inbox: InboxRow, folderId: string): Promise<void
   const password = await imapLoginSecret(inbox);
   let client: ImapClient | null = null;
   try {
-    client = await ImapClient.connect({
-      host: inbox.imap_host,
-      port: inbox.imap_port,
-      security: inbox.imap_security ?? "tls",
-      email: imapAuthUser(inbox),
-      password,
-    });
+    client = await connectInboxImap(inbox, password);
     try {
       await client.deleteMailbox(folderId);
     } catch (err) {
@@ -26109,13 +26120,7 @@ async function imapArchiveEmail(
   const password = await imapLoginSecret(inbox);
   let client: ImapClient | null = null;
   try {
-    client = await ImapClient.connect({
-      host: inbox.imap_host,
-      port: inbox.imap_port,
-      security: inbox.imap_security ?? "tls",
-      email: imapAuthUser(inbox),
-      password,
-    });
+    client = await connectInboxImap(inbox, password);
     // Resolve (or create) the Archive mailbox before touching the source. The
     // user's pick wins when listed; it is never created.
     const mailboxes = await client.listMailboxes();
@@ -26496,13 +26501,7 @@ async function imapAddKeyword(
   const password = await imapLoginSecret(inbox);
   let client: ImapClient | null = null;
   try {
-    client = await ImapClient.connect({
-      host: inbox.imap_host,
-      port: inbox.imap_port,
-      security: inbox.imap_security ?? "tls",
-      email: imapAuthUser(inbox),
-      password,
-    });
+    client = await connectInboxImap(inbox, password);
     await client.selectMailbox(imapMailboxForServerFolder(folder));
     const allowed = permanentFlagsAllowKeyword(client.permanentFlags(), keyword);
     if (allowed === false) throw new Error("imap_keywords_unsupported");
@@ -26846,13 +26845,7 @@ async function imapMoveEmail(
   const password = await imapLoginSecret(inbox);
   let client: ImapClient | null = null;
   try {
-    client = await ImapClient.connect({
-      host: inbox.imap_host,
-      port: inbox.imap_port,
-      security: inbox.imap_security ?? "tls",
-      email: imapAuthUser(inbox),
-      password,
-    });
+    client = await connectInboxImap(inbox, password);
     await client.selectMailbox(imapMailboxForServerFolder(folder));
     // The message has to BE there before we say we acted on it: a UID command
     // against a UID nobody holds is a tagged OK, not an error. See
@@ -27130,13 +27123,7 @@ async function imapCopyEmail(
   const password = await imapLoginSecret(inbox);
   let client: ImapClient | null = null;
   try {
-    client = await ImapClient.connect({
-      host: inbox.imap_host,
-      port: inbox.imap_port,
-      security: inbox.imap_security ?? "tls",
-      email: imapAuthUser(inbox),
-      password,
-    });
+    client = await connectInboxImap(inbox, password);
     await client.selectMailbox(imapMailboxForServerFolder(folder));
     // The message has to BE there before we say we acted on it: a UID command
     // against a UID nobody holds is a tagged OK, not an error. See
@@ -27351,13 +27338,7 @@ async function imapDeleteEmail(
   const password = await imapLoginSecret(inbox);
   let client: ImapClient | null = null;
   try {
-    client = await ImapClient.connect({
-      host: inbox.imap_host,
-      port: inbox.imap_port,
-      security: inbox.imap_security ?? "tls",
-      email: imapAuthUser(inbox),
-      password,
-    });
+    client = await connectInboxImap(inbox, password);
     if (permanent) {
       // Hard-delete: flag \\Deleted then UID EXPUNGE
       await client.selectMailbox(imapMailboxForServerFolder(folder));
@@ -30593,13 +30574,7 @@ async function imapListDrafts(
   const password = await imapLoginSecret(inbox);
   let client: ImapClient | null = null;
   try {
-    client = await ImapClient.connect({
-      host: inbox.imap_host,
-      port: inbox.imap_port,
-      security: inbox.imap_security ?? "tls",
-      email: imapAuthUser(inbox),
-      password,
-    });
+    client = await connectInboxImap(inbox, password);
     let summaries: ImapMessageSummary[] = [];
     // BUGFIX (2026-07-28): use the same SPECIAL-USE/canonical-name resolution
     // as imapCreateDraft instead of the hardcoded DRAFT_FOLDER_CANDIDATES
@@ -30657,13 +30632,7 @@ async function imapGetDraft(
   const password = await imapLoginSecret(inbox);
   let client: ImapClient | null = null;
   try {
-    client = await ImapClient.connect({
-      host: inbox.imap_host,
-      port: inbox.imap_port,
-      security: inbox.imap_security ?? "tls",
-      email: imapAuthUser(inbox),
-      password,
-    });
+    client = await connectInboxImap(inbox, password);
     await client.selectMailbox(imapMailboxForServerFolder(folder));
     const msg = await client.fetchMessageRaw(uid);
     if (!msg) return null;
@@ -30709,13 +30678,7 @@ async function imapCreateDraft(
 
   let client: ImapClient | null = null;
   try {
-    client = await ImapClient.connect({
-      host: inbox.imap_host,
-      port: inbox.imap_port,
-      security: inbox.imap_security ?? "tls",
-      email: imapAuthUser(inbox),
-      password,
-    });
+    client = await connectInboxImap(inbox, password);
 
     // BUGFIX (2026-07-28): resolve the real Drafts mailbox via SPECIAL-USE /
     // canonical-name matching (the same mechanism resolveFolderId uses for
@@ -30794,13 +30757,7 @@ async function imapUpdateDraft(
 
   let client: ImapClient | null = null;
   try {
-    client = await ImapClient.connect({
-      host: inbox.imap_host,
-      port: inbox.imap_port,
-      security: inbox.imap_security ?? "tls",
-      email: imapAuthUser(inbox),
-      password,
-    });
+    client = await connectInboxImap(inbox, password);
 
     // The draft physically lives in `folder` (decoded from the draft_id). Use
     // that RAW name consistently for append, fallback search, AND expunge so
@@ -30943,13 +30900,7 @@ async function imapRewriteDraftRecipients(
 
   let client: ImapClient | null = null;
   try {
-    client = await ImapClient.connect({
-      host: inbox.imap_host,
-      port: inbox.imap_port,
-      security: inbox.imap_security ?? "tls",
-      email: imapAuthUser(inbox),
-      password,
-    });
+    client = await connectInboxImap(inbox, password);
     await client.selectMailbox(folder);
     const stored = await client.fetchMessageRaw(oldUid);
     if (!stored) throw new Error("draft_not_found");
@@ -31014,13 +30965,7 @@ async function imapSendDraft(
       let rawMime: string | null = null;
       let client: ImapClient | null = null;
       try {
-        client = await ImapClient.connect({
-          host: inbox.imap_host,
-          port: inbox.imap_port,
-          security: inbox.imap_security ?? "tls",
-          email: imapAuthUser(inbox),
-          password,
-        });
+        client = await connectInboxImap(inbox, password);
         // Use the RAW folder (decoded from draft_id), not imapFolderName(folder);
         // see imapUpdateDraft's comment above for why re-normalizing it is wrong.
         await client.selectMailbox(folder);
@@ -31082,6 +31027,7 @@ async function imapSendDraft(
       security: inbox.imap_security ?? "tls",
       email: imapAuthUser(inbox),
       password,
+      relayMode: await inboxRelayMode(inbox.id),
     });
     // Same RAW folder as above (not imapFolderName(folder)): the draft lives
     // wherever it was actually created, not at the generic alias's default.
@@ -31134,13 +31080,7 @@ async function imapDeleteDraft(
 
   let client: ImapClient | null = null;
   try {
-    client = await ImapClient.connect({
-      host: inbox.imap_host,
-      port: inbox.imap_port,
-      security: inbox.imap_security ?? "tls",
-      email: imapAuthUser(inbox),
-      password,
-    });
+    client = await connectInboxImap(inbox, password);
     // RAW folder, not imapFolderName(folder); see imapUpdateDraft's comment
     // (line ~16876) for why the draft's actual mailbox must not be re-normalized.
     await client.selectMailbox(folder);
@@ -33195,7 +33135,7 @@ async function readReplySource(
     const { folder, uid } = decodeImapId(messageId);
     if (!Number.isFinite(uid) || uid <= 0) throw new Error("message_not_found");
     if (!imapConfigured(inbox)) throw new Error("imap_auth_failed");
-    const client = await ImapClient.connect({ host: inbox.imap_host, port: inbox.imap_port, email: imapAuthUser(inbox), password: await imapLoginSecret(inbox) });
+    const client = await ImapClient.connect({ host: inbox.imap_host, port: inbox.imap_port, email: imapAuthUser(inbox), password: await imapLoginSecret(inbox), relayMode: await inboxRelayMode(inbox.id) });
     try {
       await client.selectMailbox(imapMailboxForServerFolder(folder));
       const source = await client.fetchMessageRaw(uid);
@@ -35152,13 +35092,7 @@ async function imapSearchContacts(
 
   let client: ImapClient | null = null;
   try {
-    client = await ImapClient.connect({
-      host: inbox.imap_host,
-      port: inbox.imap_port,
-      security: inbox.imap_security ?? "tls",
-      email: imapAuthUser(inbox),
-      password,
-    });
+    client = await connectInboxImap(inbox, password);
     await client.selectMailbox("INBOX");
 
     // Address-header OR search: matches messages where Q appears in From, To,
@@ -38496,6 +38430,10 @@ async function handleToolsCall(
   // handler wrapped that in its own words ("Provider error ... try again in a
   // moment"), which is advice that can never work; say what is actually wrong.
   if (logCtx.outlookNoMailbox) rewriteNoMailboxResult(toolResult);
+
+  // The mail host refused our address, not the password or the message: say
+  // so on the error and link the addresses to allow (connection-route.ts).
+  if (logCtx.originRefused) appendOriginRefusal(toolResult, APP_URL);
 
   // Notes the provider layer raised during dispatch (a Sent copy that was not
   // saved). Successful results only, like every other note.

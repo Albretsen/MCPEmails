@@ -33,6 +33,7 @@ import { lastErrorForDisplay } from '@/lib/inboxes/health';
 import { FolderOverridesEditor } from './FolderOverridesEditor';
 import { InboxInstructionsEditor } from './InboxInstructionsEditor';
 import { ConnectionTypeEditor, connectionTypeAvailable } from './ConnectionTypeEditor';
+import { ConnectionRouteEditor, connectionRouteAvailable } from './ConnectionRouteEditor';
 import { useEscapeKey } from './useEscapeKey';
 import { ShortCopyContext } from './ShortCopy';
 import { inboxSettingsUrls, prefetchSettings } from './inbox-settings-cache.mjs';
@@ -252,6 +253,7 @@ function AdvancedBody({ inbox, t, onConnectionChanged, onTrack }) {
     <>
       {connectionTypeAvailable(inbox) && <ConnectionTypeEditor inbox={inbox} t={t} onChanged={onConnectionChanged} onTrack={onTrack} />}
       {folderChoiceAvailable(inbox) && <FolderOverridesEditor inbox={inbox} t={t} cache onTrack={onTrack} />}
+      {connectionRouteAvailable(inbox) && <ConnectionRouteEditor inbox={inbox} t={t} onChanged={onConnectionChanged} onTrack={onTrack} />}
     </>
   );
 }
@@ -264,7 +266,7 @@ function sectionsFor(p) {
   const visibility = p.visibilityEditable && (inbox.visibility === 'private' || inbox.visibility === 'company');
   const draftCard = p.draftEditorRolledOut && Boolean(p.onSaveDraftEditorHidden);
   const instructions = p.canManageInbox && inboxInstructionsAvailable(inbox, p.proFeatures);
-  const advanced = p.canManageInbox && (folderChoiceAvailable(inbox) || connectionTypeAvailable(inbox));
+  const advanced = p.canManageInbox && (folderChoiceAvailable(inbox) || connectionTypeAvailable(inbox) || connectionRouteAvailable(inbox));
   return {
     sending,
     review: sending,

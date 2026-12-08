@@ -1,8 +1,20 @@
 // Browser-safe: the connect modal calls this on render. Nothing here may reach
 // for a node builtin, and the only runtime import is the host-preset table the
-// modal already bundles.
+// modal already bundles, plus the constants-only address list.
 import { emailDomain, findMailHostPreset, prefillFromDomain, TELEKOM_MAIL_PASSWORD_HELP } from '@/lib/email-providers/host-presets';
 import type { AuthFailureReason } from '@/lib/email/auth-failure';
+import { CONNECTION_ADDRESSES_PATH } from '@/lib/email/outbound-addresses';
+
+/**
+ * The link a refusal of our address gets: the page that lists the addresses
+ * MCPEmails connects from (outbound-addresses.ts), so the customer can have
+ * them allowed without writing to support (MCPE-19).
+ */
+export const CONNECTION_ADDRESSES_LINK: FixLink = {
+  id: 'connection_addresses',
+  labelKey: 'connect.fix.link.connectionAddresses',
+  url: CONNECTION_ADDRESSES_PATH,
+};
 
 /**
  * What to tell someone whose mail server just refused their login.
@@ -1242,7 +1254,13 @@ export function connectFix(input: ConnectFixInput): ConnectFix | null {
     }
 
     if (reason === 'provider_refused_signin') {
-      return { ...base, row: 'provider_refused', provider: fixProvider?.id ?? null, steps: [{ key: 'connect.providerRefusedDetail' }], links: [] };
+      return {
+        ...base,
+        row: 'provider_refused',
+        provider: fixProvider?.id ?? null,
+        steps: [{ key: 'connect.providerRefusedDetail' }, { key: 'connect.fix.originRefused' }],
+        links: [CONNECTION_ADDRESSES_LINK],
+      };
     }
 
     if (!CREDENTIAL_REASONS.has(reason)) return null;
@@ -1345,6 +1363,7 @@ export function connectFix(input: ConnectFixInput): ConnectFix | null {
     if (blocked) {
       steps.push({ key: 'connect.fix.unreachable.blocked' });
       steps.push({ key: 'connect.fix.unreachable.blockedNext' });
+      steps.push({ key: 'connect.fix.originRefused' });
     } else if (!suggestedHost) {
       steps.push({ key: 'connect.fix.unreachable.check' });
     }
@@ -1355,7 +1374,7 @@ export function connectFix(input: ConnectFixInput): ConnectFix | null {
       row: blocked ? 'server_blocks_us' : code === 'host_not_found' ? 'host_not_found' : 'server_unreachable',
       provider: null,
       steps,
-      links: [],
+      links: blocked ? [CONNECTION_ADDRESSES_LINK] : [],
       offerReceiveOnly,
       suggestedHost,
     };

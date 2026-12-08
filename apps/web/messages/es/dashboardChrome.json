@@ -547,7 +547,8 @@
         "imapSetting": "Cómo activar IMAP en {provider}",
         "providerHelp": "Página de ayuda de {provider}",
         "adminGuide": "Guía de Google para tu administrador",
-        "emailCenter": "Abrir el E-Mail Center de {provider}"
+        "emailCenter": "Abrir el E-Mail Center de {provider}",
+        "connectionAddresses": "Direcciones que hay que permitir"
       },
       "outlookConsent": {
         "line1": "Microsoft mostrará una pantalla de consentimiento con lo que MCPEmails puede hacer: leer y cambiar el correo, enviar correo y seguir conectado.",
@@ -591,7 +592,8 @@
       },
       "freenet": {
         "imap": "freenet rechaza las apps de correo hasta que POP3, IMAP y SMTP están activados en los ajustes de freenet Mail. Actívalos y vuelve a probar."
-      }
+      },
+      "originRefused": "Tu proveedor de correo rechazó la dirección desde la que se conecta MCPEmails. Pide a tu proveedor o a tu equipo de TI que permitan nuestra dirección fija, luego elige A través de nuestra dirección fija en Ruta de conexión, dentro de Avanzado, y prueba de nuevo."
     },
     "businessCapBodyFounder": "Pro conecta 10 buzones. Business incluye 10, con miembros ilimitados sin coste extra.",
     "businessCapCtaFounder": "Mejorar a Business, ${price}/mes",
@@ -600,7 +602,20 @@
     "businessSeatFeaturePrivate": "Buzones privados para cada persona, hasta 10 cada una",
     "businessSeatFeatureCompany": "10 buzones compartidos con toda la empresa incluidos, $3 al mes por cada uno adicional",
     "businessSeatFeatureRules": "Reglas de destinatarios para el correo saliente",
-    "errorYahooJapanShort": "El correo de Yahoo! JAPAN es un servicio distinto de Yahoo Mail y no tiene contraseñas de aplicación. Vuelve atrás y elige IMAP / SMTP."
+    "errorYahooJapanShort": "El correo de Yahoo! JAPAN es un servicio distinto de Yahoo Mail y no tiene contraseñas de aplicación. Vuelve atrás y elige IMAP / SMTP.",
+    "relayMode": {
+      "label": "Ruta de conexión",
+      "auto": "Automática",
+      "direct": "Solo directa",
+      "relay": "A través de nuestra dirección fija",
+      "autoHint": "MCPEmails elige la ruta. La mayoría de los buzones no necesitan nada más.",
+      "directHint": "Nunca a través de nuestro relé. Si tu proveedor rechaza una conexión, no se reintenta desde otra dirección.",
+      "relayHint": "Todas las conexiones salen de una dirección fija que tu proveedor puede permitir. Si esa dirección no está disponible, la conexión falla en lugar de usar otra.",
+      "help": "Cómo llega MCPEmails a tu servidor de correo. Cámbiala si tu proveedor solo acepta direcciones que ha permitido.",
+      "save": "Guardar ruta",
+      "saved": "Ruta de conexión guardada.",
+      "saveError": "No se pudo guardar la ruta de conexión. Inténtalo de nuevo."
+    }
   },
   "commandPalette": {
     "pageOverview": "Resumen",

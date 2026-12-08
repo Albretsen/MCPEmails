@@ -51,6 +51,7 @@ import {
 } from '@/lib/email-providers/app-password';
 import { authFailureHelp, connectFix } from '@/lib/email/auth-failure-help';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
+import { CONNECTION_ADDRESSES_PATH } from '@/lib/email/outbound-addresses';
 
 /**
  * The connect check that outlives the modal.
@@ -802,6 +803,9 @@ export function ConnectModal({
    * Advanced > Connection type (ConnectionTypeEditor.jsx).
    */
   const [connectionMode, setConnectionMode] = useState(reconnect?.connectionMode ?? restoredSnapshot?.connectionMode ?? 'both');
+  // Connection route (lib/email/relay-mode.ts): 'auto', 'direct' or 'relay'.
+  // Sent only when not 'auto'; a reconnect keeps the stored route and shows it.
+  const [relayMode, setRelayMode] = useState(reconnect?.relayMode ?? restoredSnapshot?.relayMode ?? 'auto');
   const [form, setForm] = useState(() => restoredSnapshot ? { ...restoredSnapshot.form, password: '' } : ({
     email: reconnect?.address ?? '',
     username: reconnect?.username ?? '',
@@ -1969,6 +1973,7 @@ export function ConnectModal({
       const imapSecurity = (imapParsed.port !== null ? securityForPort('imap', imapPort) : null) ?? form.imapSecurity;
       const smtpSecurity = (smtpParsed.port !== null ? securityForPort('smtp', smtpPort) : null) ?? form.smtpSecurity;
       body = { email, username, appPassword, mode: submitMode };
+      if (!isReconnect && relayMode !== 'auto') body.relayMode = relayMode;
       if (withImap) Object.assign(body, { imapHost, imapPort, imapSecurity });
       if (withSmtp) Object.assign(body, { smtpHost, smtpPort, smtpSecurity });
     }
@@ -2017,6 +2022,7 @@ export function ConnectModal({
       : {
           provider,
           connectionMode: submitMode,
+          relayMode,
           form: { ...form, password: '' },
           zohoRegion,
           zohoAccountType,
@@ -3072,6 +3078,31 @@ export function ConnectModal({
                         </select>
                         <span id="cm-connection-mode-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
                           {tr(connectionMode === 'imap' ? 'connect.connectionModeImapHint' : connectionMode === 'smtp' ? 'connect.connectionModeSmtpHint' : 'connect.connectionModeBothHint')}
+                        </span>
+                      </div>
+
+                      {/* Connection route (MCPE-19): for a mail host that only
+                          accepts allowlisted addresses, or a mailbox that must
+                          never go through the relay. */}
+                      <div className="field">
+                        <label htmlFor="cm-relay-mode">{tr('connect.relayMode.label')}</label>
+                        <select
+                          id="cm-relay-mode"
+                          className="input"
+                          value={relayMode}
+                          onChange={e => setRelayMode(e.target.value)}
+                          disabled={isReconnect}
+                          aria-describedby="cm-relay-mode-hint"
+                        >
+                          <option value="auto">{tr('connect.relayMode.auto')}</option>
+                          <option value="direct">{tr('connect.relayMode.direct')}</option>
+                          <option value="relay">{tr('connect.relayMode.relay')}</option>
+                        </select>
+                        <span id="cm-relay-mode-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+                          {tr(`connect.relayMode.${relayMode}Hint`)}{' '}
+                          <a href={CONNECTION_ADDRESSES_PATH} target="_blank" rel="noopener noreferrer" data-relay-mode-link>
+                            {tr('connect.fix.link.connectionAddresses')}
+                          </a>
                         </span>
                       </div>
 
