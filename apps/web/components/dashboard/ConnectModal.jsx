@@ -44,6 +44,7 @@ import { ALLOWED_MAIL_PORTS, allowedMailPorts } from '@/lib/email/mail-ports';
 import { useToast } from './Toast';
 import { emailDomain, findMailHostPreset, prefillFromDomain } from '@/lib/email-providers/host-presets';
 import { isMicrosoftConsumerAddress, isMicrosoftMailHost } from '@/lib/email-providers/microsoft-accounts';
+import { inboxHealth } from '@/lib/inboxes/health';
 import { parseMxHint, ownHostWhereKey } from '@/lib/email-providers/mx-hints';
 import { findStepZeroGuide, stepZeroLines } from '@/lib/email/connect-step-zero';
 import {
@@ -112,6 +113,73 @@ const HINT_KEYS = {
   yandex: 'connect.hintYandex',
   fastmail: 'connect.hintFastmail',
 };
+
+/**
+ * One short line per provider, under the picker and as the credentials step's
+ * subtitle. The longer HINT_KEYS copy is still shown, behind "More help" on the
+ * picker and in the detail of a failed connect.
+ */
+const SHORT_HINT_KEYS = {
+  generic: 'connect.short.generic',
+  gmail: 'connect.short.gmail',
+  icloud: 'connect.short.icloud',
+  yahoo: 'connect.short.yahoo',
+  zoho: 'connect.short.zoho',
+  yandex: 'connect.short.yandex',
+  fastmail: 'connect.short.fastmail',
+  outlook: 'connect.short.outlook',
+};
+
+/**
+ * The modal's one disclosure style: chevron, 12.5px label, content below.
+ * Content is mounted only while open, like the Advanced toggle, so no
+ * aria-controls (it would point at nothing while shut).
+ */
+function Disclosure({ open, onToggle, label, children, testId, gap = 8 }) {
+  return (
+    <div data-testid={testId}>
+      <button
+        type="button"
+        className="plain-focus"
+        onClick={onToggle}
+        aria-expanded={open}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 6,
+          background: 'transparent',
+          border: 'none',
+          padding: 0,
+          cursor: 'pointer',
+          fontFamily: 'var(--font-sans)',
+          fontSize: 12.5,
+          fontWeight: 500,
+          color: 'var(--fg-2)',
+          width: 'fit-content',
+        }}
+      >
+        <span style={{ display: 'inline-flex', transform: open ? 'rotate(90deg)' : 'none', transition: 'transform 120ms ease' }}>
+          <Icon name="chevron" size={12} />
+        </span>
+        {label}
+      </button>
+      {open && (
+        <div style={{
+          marginTop: 10,
+          display: 'flex',
+          flexDirection: 'column',
+          gap,
+          fontFamily: 'var(--font-sans)',
+          fontSize: 12.5,
+          lineHeight: 1.55,
+          color: 'var(--fg-2)',
+        }}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /**
  * Where the credential is actually generated, and what one looks like, now
@@ -875,6 +943,10 @@ export function ConnectModal({
   // it is three paragraphs that nobody taking the default has to read.
   const [gmailOauthOpen, setGmailOauthOpen] = useState(false);
   const [appPwHelpOpen, setAppPwHelpOpen] = useState(false);
+  // "More help" under the provider picker, and the locked server fields on a
+  // reconnect. Both start shut.
+  const [moreHelpOpen, setMoreHelpOpen] = useState(false);
+  const [reconnectDetailsOpen, setReconnectDetailsOpen] = useState(false);
   // Set when the address the user typed identified a known mail provider and we
   // filled the server fields in for them. Shape:
   // { label, requiresAppPassword, appPasswordHelpUrl }.
@@ -2608,6 +2680,583 @@ export function ConnectModal({
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
+  // ── Blocks of the credentials form, placed differently on a reconnect ──
+
+  // A refusal about a locked field opens Server settings, so the field it
+  // names (and focuses) is on screen.
+  const reconnectDetailsVisible = reconnectDetailsOpen ||
+    ['email', 'username', 'imapHost', 'imapPort', 'smtpHost', 'smtpPort'].some(isInvalid);
+  // The "why" line says the saved credential stopped working only when it did
+  // (the Inboxes page's needsReconnect rule). Reconnect is also offered on a
+  // healthy inbox, from its detail panel, to update the credential.
+  const reconnectFailing = isReconnect && (
+    reconnect.status === 'error' ||
+    inboxHealth({ provider: reconnect.provider, status: reconnect.status, last_error: reconnect.lastError }) === 'reconnect_required'
+  );
+  const reconnectLogoKind = PROVIDERS.find(p => p.k === provider)?.logoKind ?? 'imap';
+  const reconnectServers = isReconnect
+    ? [connectionMode !== 'smtp' ? form.imapHost : null, connectionMode !== 'imap' ? form.smtpHost : null]
+        .filter(Boolean)
+        .filter((host, i, all) => all.indexOf(host) === i)
+        .join(' · ')
+    : '';
+
+  // A personal Microsoft address on a password form: Microsoft no longer
+  // accepts one. Under the address field, or under the reconnect card.
+  const microsoftAddressNotice = (
+        <div
+          id="cm-email-microsoft"
+          style={{
+            marginTop: 6,
+            padding: '10px 12px',
+            background: 'var(--amber-100)',
+            border: '1px solid rgba(240,165,62,0.3)',
+            borderRadius: 8,
+            fontFamily: 'var(--font-sans)',
+            fontSize: 12.5,
+            lineHeight: 1.5,
+            color: 'var(--amber-700)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'flex-start',
+            gap: 8,
+          }}
+        >
+          <span>{tr('connect.microsoftAddressNotice')}</span>
+          {!isReconnect && (
+            <Btn variant="secondary" size="sm" onClick={handleUseOutlook}>
+              {tr('connect.microsoftAddressAction')}
+            </Btn>
+          )}
+        </div>
+  );
+
+  const identityFields = (
+    <>
+              {provider === 'zoho' && (
+                <div className="field">
+                  <label htmlFor="cm-zoho-account-type">{tr('connect.zohoAccountTypeLabel')}</label>
+                  {/* Locked on reconnect, like every other field that decides
+                      which mailbox this is. Account type and region together
+                      ARE the hostname (zohoHosts in imap-presets), so leaving
+                      them editable made them the two identity fields a
+                      reconnect could silently change: the form came up as
+                      personal/global whatever the row said, and on success the
+                      connect route's upsert writes imap_host from them. The
+                      values above are read back out of the stored host, so what
+                      is locked here is what the inbox actually uses. */}
+                  <select
+                    id="cm-zoho-account-type"
+                    className="input"
+                    value={zohoAccountType}
+                    onChange={e => setZohoAccountType(e.target.value)}
+                    disabled={isReconnect}
+                    aria-describedby="cm-zoho-account-type-hint"
+                  >
+                    {ZOHO_ACCOUNT_TYPES.map(t => (
+                      <option key={t.value} value={t.value}>{tr(t.labelKey)}</option>
+                    ))}
+                  </select>
+                  <span id="cm-zoho-account-type-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+                    {tr('connect.zohoAccountTypeHint')}
+                  </span>
+                </div>
+              )}
+
+              {provider === 'zoho' && (
+                <div className="field">
+                  <label htmlFor="cm-zoho-region">{tr('connect.zohoRegionLabel')}</label>
+                  {/* Locked on reconnect for the same reason as the account
+                      type above: the pair decides the host. */}
+                  <select
+                    id="cm-zoho-region"
+                    className="input"
+                    value={zohoRegion}
+                    onChange={e => setZohoRegion(e.target.value)}
+                    disabled={isReconnect}
+                    aria-describedby="cm-zoho-region-hint"
+                  >
+                    {ZOHO_REGIONS.map(r => (
+                      <option key={r.value} value={r.value}>{r.label}</option>
+                    ))}
+                  </select>
+                  <span id="cm-zoho-region-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+                    {tr('connect.zohoRegionHint')}
+                  </span>
+                </div>
+              )}
+
+              <div className="field">
+                <label htmlFor="cm-email">{tr('connect.emailLabel')}</label>
+                <input
+                  id="cm-email"
+                  ref={bindField('email')}
+                  className="input"
+                  type="email"
+                  placeholder="you@example.com"
+                  // The form carries `noValidate`, so `required` is here for
+                  // what it TELLS rather than for what it blocks: a screen
+                  // reader announces the field as required, and the modal's own
+                  // sentence stays the only refusal the user ever sees.
+                  required
+                  aria-required="true"
+                  aria-invalid={isInvalid('email') || undefined}
+                  aria-describedby={describedBy(
+                    microsoftAddress ? 'cm-email-microsoft' : null,
+                    microsoft365Notice ? 'cm-email-microsoft365' : null,
+                    mxHintNote ? 'cm-email-mx-hint' : null,
+                    hostPrefillNote ? 'cm-email-detected' : null,
+                    hostPrefillAppPasswordNote ? 'cm-email-credential' : null,
+                    isInvalid('email') ? 'cm-form-error' : null
+                  )}
+                  value={form.email}
+                  onChange={e => setForm(prev => ({ ...prev, email: e.target.value }))}
+                  // On blur rather than on change: reacting mid-typing would
+                  // match a half-typed domain and fill the server fields with
+                  // someone else's provider.
+                  // Blur runs it as well as the debounce below, because a
+                  // user who types fast and tabs immediately should not have to
+                  // wait out a timer that the tab just made pointless.
+                  onBlur={e => detectMailSettings(e.target.value)}
+                  // The mailbox being connected, not an account on this site.
+                  // See NOT_A_LOGIN_FIELD: `autoComplete="email"` here, beside a
+                  // current-password field, is what asked the browser to offer
+                  // the saved mcpemails.com login.
+                  name="mcpe-mailbox-address"
+                  {...NOT_A_LOGIN_FIELD}
+                  // Reconnect: the address is the row's identity — never change it,
+                  // and lock it so the browser can't autofill another saved login.
+                  readOnly={isReconnect}
+                  aria-readonly={isReconnect || undefined}
+                  autoFocus={!isReconnect}
+                />
+                {/* Where the settings on screen came from. Naming the provider
+                    is the part that matters: it is the difference between "the
+                    form filled itself in" and "we found Migadu on your domain",
+                    and only the second one tells the user whether to trust it.
+                    A DNS answer we cannot attribute to a provider we know says
+                    so plainly rather than inventing a name for it. */}
+                {/* No `role="status"` any more. It was on a span that appears
+                    at the same moment as its text, which is the arrangement
+                    screen readers announce least reliably; the persistent
+                    announcer at the top of the dialog does the speaking, and
+                    this is now plain text with an id the field points at. */}
+                {hostPrefillNote && (
+                  <span id="cm-email-detected" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--brand)' }}>
+                    {hostPrefillNote}
+                  </span>
+                )}
+                {hostPrefillAppPasswordNote && (
+                  <span id="cm-email-credential" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+                    {hostPrefillAppPasswordNote}
+                  </span>
+                )}
+                {/* A personal Microsoft address on a password form. Shown
+                    while typing, before anything is submitted, because the
+                    answer does not depend on the password: Microsoft no
+                    longer accepts one for these accounts. Custom domains are
+                    never matched (lib/email-providers/microsoft-accounts.ts). */}
+                {!isReconnect && microsoftAddress && microsoftAddressNotice}
+                {/* Microsoft 365 on a custom domain (its MX), or a Microsoft
+                    host typed into the server fields. Same notice style as
+                    the personal-account one above, same way out. */}
+                {microsoft365Notice && (
+                  <div
+                    id="cm-email-microsoft365"
+                    data-testid="cm-microsoft365-notice"
+                    style={{
+                      marginTop: 6,
+                      padding: '10px 12px',
+                      background: 'var(--amber-100)',
+                      border: '1px solid rgba(240,165,62,0.3)',
+                      borderRadius: 8,
+                      fontFamily: 'var(--font-sans)',
+                      fontSize: 12.5,
+                      lineHeight: 1.5,
+                      color: 'var(--amber-700)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'flex-start',
+                      gap: 8,
+                    }}
+                  >
+                    <span>{tr('connect.microsoft365Notice')}</span>
+                    <Btn variant="secondary" size="sm" onClick={handleUseOutlook}>
+                      {tr('connect.microsoftAddressAction')}
+                    </Btn>
+                  </div>
+                )}
+                {/* A security gateway or a per-account host: we cannot fill
+                    the server in, so say who can. One muted line. */}
+                {mxHintNote && (
+                  <span id="cm-email-mx-hint" data-testid="cm-mx-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+                    {mxHintNote}
+                  </span>
+                )}
+              </div>
+
+              {provider === 'yandex' && (
+                <>
+                <div className="field">
+                  <label htmlFor="cm-yandex-account-type">{tr('connect.yandexAccountTypeLabel')}</label>
+                  <select id="cm-yandex-account-type" className="input" value={yandexAccountType} onChange={e => setYandexAccountType(e.target.value)} disabled={isReconnect} aria-describedby="cm-yandex-account-type-hint">
+                    <option value="personal">{tr('connect.yandexPersonal')}</option>
+                    <option value="business">{tr('connect.yandexBusiness')}</option>
+                  </select>
+                  <span id="cm-yandex-account-type-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+                    {tr('connect.yandexAccountTypeHint')}
+                  </span>
+                </div>
+                <div className="field">
+                  <label htmlFor="cm-yandex-login">{tr('connect.yandexLoginLabel')}</label>
+                  <input
+                    id="cm-yandex-login"
+                    className="input"
+                    type="text"
+                    placeholder={tr('connect.yandexLoginPlaceholder')}
+                    value={yandexLogin}
+                    onChange={e => setYandexLogin(e.target.value)}
+                    // Yandex 360's own login, not an account here.
+                    name="mcpe-yandex-login"
+                    {...NOT_A_LOGIN_FIELD}
+                    readOnly={isReconnect}
+                    aria-readonly={isReconnect || undefined}
+                    aria-describedby="cm-yandex-login-hint"
+                  />
+                  <span id="cm-yandex-login-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+                    {tr('connect.yandexLoginHint')}
+                  </span>
+                </div>
+                </>
+              )}
+
+              {/* Host and port, one row per protocol.
+                  The ports used to live inside Advanced settings, on the
+                  reasoning that 99% of mailboxes never change them. That is
+                  true of CHANGING them and false of SEEING them: a port is
+                  half of "where does this connect to", it is the field a
+                  provider's setup page names in the same breath as the host,
+                  and hiding it meant a user copying documented settings had to
+                  discover a disclosure to finish the job. Both halves of one
+                  answer now sit on one line, and the port column is sized for
+                  the five digits it can ever hold rather than taking a full
+                  row of its own.
+
+                  What stayed behind the disclosure is the part that really is
+                  rare: the security modes and the separate login username. */}
+              {isGeneric && (
+                <>
+                  {connectionMode !== 'smtp' && (
+                    <>
+                      <div className="host-port-row">
+                        <div className="field host-field">
+                          <label htmlFor="cm-imap-host">{tr('connect.imapHostLabel')}</label>
+                          <input
+                            id="cm-imap-host"
+                            ref={bindField('imapHost')}
+                            className="input"
+                            type="text"
+                            // See NOT_A_LOGIN_FIELD. The SMTP host is the text box
+                            // directly above the password, which is where a password
+                            // manager looks for "the username" of this site's login,
+                            // and it was once submitted holding mcpemails.com.
+                            {...NOT_A_LOGIN_FIELD}
+                            name="mcpe-imap-server"
+                            placeholder="imap.example.com"
+                            required
+                            aria-required="true"
+                            aria-invalid={isInvalid('imapHost') || undefined}
+                            // The paste hint and the two notices below belong to
+                            // this pair of controls but render outside the field
+                            // (see the comment on the hint), so the association has
+                            // to be made by id: without it, tabbing here announced
+                            // "IMAP host, edit text" and nothing else.
+                            aria-describedby={describedBy(
+                              'cm-host-paste-hint',
+                              portRangeError === 'imap' ? 'cm-imap-port-error' : null,
+                              isInvalid('imapHost') ? 'cm-form-error' : null
+                            )}
+                            value={form.imapHost}
+                            onChange={e => { setPortNote(null); setPortRangeError(null); setForm(prev => ({ ...prev, imapHost: e.target.value })); }}
+                            onBlur={() => normalizeHostField('imap')}
+                            readOnly={isReconnect}
+                            aria-readonly={isReconnect || undefined}
+                          />
+                        </div>
+                        <div className="field port-field">
+                          <label htmlFor="cm-imap-port">{tr('connect.imapPortLabel')}</label>
+                          <PortSelect
+                            id="cm-imap-port"
+                            inputRef={bindField('imapPort')}
+                            protocol="imap"
+                            value={form.imapPort}
+                            onChange={value => setPort('imap', value)}
+                            disabled={isReconnect}
+                            invalid={isInvalid('imapPort')}
+                            describedBy={describedBy(
+                              portNote?.protocol === 'imap' ? 'cm-imap-port-note' : null,
+                              isInvalid('imapPort') ? 'cm-form-error' : null
+                            )}
+                          />
+                        </div>
+                      </div>
+                      {/* The hints belong to the row, not to the host box: with the
+                          port beside it, a hint nested inside the host field would
+                          be indented under a column rather than under the pair it
+                          describes. */}
+                      {/* Read out with the host fields, not printed: pasting
+                          host:port still works, it just does not need a line of
+                          its own on screen. */}
+                      <span id="cm-host-paste-hint" style={SR_ONLY}>
+                        {tr('connect.hostPasteHint')}
+                      </span>
+                      {/* Neither of these carries a live role any longer: both were
+                          spans that arrive with their own text, which is the case
+                          that does not announce. The dialog's persistent announcers
+                          say them; the ids are what tie them to the controls. */}
+                      {portNote?.protocol === 'imap' && (
+                        <span id="cm-imap-port-note" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--brand)', marginTop: -6 }}>
+                          {portMovedNote}
+                        </span>
+                      )}
+                      {portRangeError === 'imap' && (
+                        <span id="cm-imap-port-error" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--red-700)', marginTop: -6 }}>
+                          {portRangeNote}
+                        </span>
+                      )}
+                    </>
+                  )}
+
+                  {connectionMode !== 'imap' && (
+                    <>
+                      <div className="host-port-row">
+                        <div className="field host-field">
+                          <label htmlFor="cm-smtp-host">{tr('connect.smtpHostLabel')}</label>
+                          <input
+                            id="cm-smtp-host"
+                            ref={bindField('smtpHost')}
+                            className="input"
+                            type="text"
+                            // See NOT_A_LOGIN_FIELD. The SMTP host is the text box
+                            // directly above the password, which is where a password
+                            // manager looks for "the username" of this site's login,
+                            // and it was once submitted holding mcpemails.com.
+                            {...NOT_A_LOGIN_FIELD}
+                            name="mcpe-smtp-server"
+                            placeholder="smtp.example.com"
+                            required
+                            aria-required="true"
+                            aria-invalid={isInvalid('smtpHost') || undefined}
+                            aria-describedby={describedBy(
+                              'cm-host-paste-hint',
+                              portRangeError === 'smtp' ? 'cm-smtp-port-error' : null,
+                              isInvalid('smtpHost') ? 'cm-form-error' : null
+                            )}
+                            value={form.smtpHost}
+                            onChange={e => { setPortNote(null); setPortRangeError(null); setForm(prev => ({ ...prev, smtpHost: e.target.value })); }}
+                            onBlur={() => normalizeHostField('smtp')}
+                            readOnly={isReconnect}
+                            aria-readonly={isReconnect || undefined}
+                          />
+                        </div>
+                        <div className="field port-field">
+                          <label htmlFor="cm-smtp-port">{tr('connect.smtpPortLabel')}</label>
+                          <PortSelect
+                            id="cm-smtp-port"
+                            inputRef={bindField('smtpPort')}
+                            protocol="smtp"
+                            value={form.smtpPort}
+                            onChange={value => setPort('smtp', value)}
+                            disabled={isReconnect}
+                            invalid={isInvalid('smtpPort')}
+                            describedBy={describedBy(
+                              portNote?.protocol === 'smtp' ? 'cm-smtp-port-note' : null,
+                              isInvalid('smtpPort') ? 'cm-form-error' : null
+                            )}
+                          />
+                        </div>
+                      </div>
+                      {portNote?.protocol === 'smtp' && (
+                        <span id="cm-smtp-port-note" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--brand)', marginTop: -6 }}>
+                          {portMovedNote}
+                        </span>
+                      )}
+                      {portRangeError === 'smtp' && (
+                        <span id="cm-smtp-port-error" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--red-700)', marginTop: -6 }}>
+                          {portRangeNote}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </>
+              )}
+    </>
+  );
+
+  const advancedSection = (
+    <>
+              {/* ── Advanced settings (generic IMAP only) ──────────────────
+                  What is left in here after the ports moved up to the host
+                  rows: the connection type, the two transport security modes
+                  and the optional login username.
+
+                  Closed by default, but opened automatically whenever it holds
+                  a value that differs from the default, and whenever a failure
+                  comes back that is fixed by one of the controls inside it.
+                  Nothing that is about to be submitted is ever hidden. */}
+              {isGeneric && (
+                <div style={{ borderTop: '1px solid var(--border-1)', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <button
+                    type="button"
+                    onClick={() => setAdvancedOpen(open => !open)}
+                    aria-expanded={advancedOpen}
+                    // No aria-controls: the panel is only in the DOM while it
+                    // is open, so the id it pointed at was absent exactly when
+                    // the attribute mattered, and a reference to nothing is
+                    // worse than no reference. Keeping the panel mounted and
+                    // hidden instead would put two transport selects and a
+                    // login-name box into the form for every mailbox that never
+                    // needs them, which is the thing the disclosure exists to
+                    // avoid. aria-expanded on the button is the part that
+                    // carries the state.
+                    className="plain-focus"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      background: 'transparent',
+                      border: 'none',
+                      padding: 0,
+                      cursor: 'pointer',
+                      fontFamily: 'var(--font-sans)',
+                      fontSize: 12.5,
+                      fontWeight: 500,
+                      color: 'var(--fg-2)',
+                      width: 'fit-content',
+                    }}
+                  >
+                    <span style={{
+                      display: 'inline-flex',
+                      transform: advancedOpen ? 'rotate(90deg)' : 'none',
+                      transition: 'transform 120ms ease',
+                    }}>
+                      <Icon name="chevron" size={12} />
+                    </span>
+                    {tr('connect.advancedToggle')}
+                  </button>
+
+                  {advancedOpen && (
+                    <div id="cm-advanced" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                      <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)', lineHeight: 1.5 }}>
+                        {tr('connect.advancedHint')}
+                      </span>
+
+                      {/* Connection type. Most mailboxes are both, and the form
+                          opens that way, which is why the choice lives in here
+                          and not on the form itself. A receive-only mailbox has
+                          no SMTP server to give and a send-only one (a
+                          transactional sender, a relay account) has no IMAP
+                          server; choosing one hides the other half's host row
+                          above, so nobody is asked for a server they do not have. */}
+                      <div className="field">
+                        <label htmlFor="cm-connection-mode">{tr('connect.connectionModeLabel')}</label>
+                        <select
+                          id="cm-connection-mode"
+                          className="input"
+                          value={connectionMode}
+                          onChange={e => { setPortNote(null); setPortRangeError(null); setConnectionMode(e.target.value); }}
+                          disabled={isReconnect}
+                          aria-describedby="cm-connection-mode-hint"
+                        >
+                          <option value="both">{tr('connect.connectionModeBoth')}</option>
+                          <option value="imap">{tr('connect.connectionModeImap')}</option>
+                          <option value="smtp">{tr('connect.connectionModeSmtp')}</option>
+                        </select>
+                        <span id="cm-connection-mode-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+                          {tr(connectionMode === 'imap' ? 'connect.connectionModeImapHint' : connectionMode === 'smtp' ? 'connect.connectionModeSmtpHint' : 'connect.connectionModeBothHint')}
+                        </span>
+                      </div>
+
+                      <div className="field">
+                        <label htmlFor="cm-username">{tr('connect.usernameLabel')}</label>
+                        <input
+                          id="cm-username"
+                          ref={bindField('username')}
+                          className="input"
+                          type="text"
+                          placeholder={tr('connect.usernamePlaceholder')}
+                          aria-invalid={isInvalid('username') || undefined}
+                          aria-describedby={describedBy(
+                            'cm-username-hint',
+                            isInvalid('username') ? 'cm-form-error' : null
+                          )}
+                          value={form.username}
+                          onChange={e => setForm(prev => ({ ...prev, username: e.target.value }))}
+                          // The SASL login the MAIL server issued. Named
+                          // `username` with autoComplete="username" it was the
+                          // third of the three fields that made this look like a
+                          // sign-in form, and it is the field the wrong-mailbox
+                          // incident was traced to.
+                          name="mcpe-mailbox-login"
+                          {...NOT_A_LOGIN_FIELD}
+                          // Locked on reconnect: this was the root cause of the
+                          // wrong-mailbox bug — a blank username field autofilled with
+                          // another account's saved login. Identity stays fixed.
+                          readOnly={isReconnect}
+                          aria-readonly={isReconnect || undefined}
+                        />
+                        <span id="cm-username-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+                          {tr('connect.usernameHint')}
+                        </span>
+                      </div>
+
+                      {/* One control each, but still one fieldset each. The
+                          two security selects used to sit at opposite ends of
+                          the form with nothing saying which half either
+                          governed, and losing the legends when the ports moved
+                          out to the host rows would put that ambiguity back. */}
+                      {connectionMode !== 'smtp' && (
+                        <fieldset style={{ border: '1px solid var(--border-1)', borderRadius: 8, padding: 12, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                          <legend style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--fg-2)', padding: '0 6px' }}>
+                            {tr('connect.imapSectionLabel')}
+                          </legend>
+                          <div className="field">
+                            <label htmlFor="cm-imap-security">{tr('connect.imapSecurityLabel')}</label>
+                            <select id="cm-imap-security" className="input" value={form.imapSecurity} onChange={e => setSecurity('imap', e.target.value)} disabled={isReconnect} aria-describedby="cm-imap-security-hint">
+                              <option value="tls">{tr('connect.securityTls')}</option>
+                              <option value="starttls">{tr('connect.securityStarttls')}</option>
+                            </select>
+                            <span id="cm-imap-security-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+                              {tr('connect.securityPortNote')}
+                            </span>
+                          </div>
+                        </fieldset>
+                      )}
+
+                      {connectionMode !== 'imap' && (
+                        <fieldset style={{ border: '1px solid var(--border-1)', borderRadius: 8, padding: 12, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                          <legend style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--fg-2)', padding: '0 6px' }}>
+                            {tr('connect.smtpSectionLabel')}
+                          </legend>
+                          <div className="field">
+                            <label htmlFor="cm-smtp-security">{tr('connect.smtpSecurityLabel')}</label>
+                            <select id="cm-smtp-security" className="input" value={form.smtpSecurity} onChange={e => setSecurity('smtp', e.target.value)} disabled={isReconnect} aria-describedby="cm-smtp-security-hint">
+                              <option value="tls">{tr('connect.securityTls')}</option>
+                              <option value="starttls">{tr('connect.securityStarttls')}</option>
+                            </select>
+                            <span id="cm-smtp-security-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+                              {tr('connect.securityPortNote')}
+                            </span>
+                          </div>
+                        </fieldset>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+    </>
+  );
+
   return (
     <div className="scrim" onClick={requestClose} onKeyDown={handleDialogKeyDown}>
       <div
@@ -2685,9 +3334,13 @@ export function ConnectModal({
                         : tr('connect.fix.done.body'))
                   : step === 1
                     ? tr('connect.subChooseProvider')
-                    : isGeneric
-                      ? tr('connect.subGenericForm')
-                      : tr(HINT_KEYS[provider] ?? 'connect.hintGeneric')}
+                    : isReconnect
+                      ? tr(reconnectFailing
+                          ? (needsAppPassword ? 'connect.reconnectWhyAppPassword' : 'connect.reconnectWhyPassword')
+                          : (needsAppPassword ? 'connect.reconnectUpdateAppPassword' : 'connect.reconnectUpdatePassword'))
+                      : isGeneric
+                        ? tr('connect.subGenericForm')
+                        : tr(SHORT_HINT_KEYS[provider] ?? 'connect.short.generic')}
               </div>
             </div>
             <button
@@ -3011,6 +3664,32 @@ export function ConnectModal({
                 ))}
               </div>
 
+              {/* Under the grid, in this order: one short line about the chosen
+                  provider, the sign-in alternatives some providers have, then
+                  everything else behind "More help". The longer copy is all
+                  still there, one click away. */}
+              <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <p data-testid="cm-provider-line" style={{
+                margin: 0,
+                fontFamily: 'var(--font-sans)',
+                fontSize: 12.5,
+                lineHeight: 1.5,
+                color: 'var(--fg-2)',
+              }}>
+                {tr(SHORT_HINT_KEYS[provider] ?? 'connect.short.generic')}
+                {provider === 'outlook' && onAdminConsentLink && (
+                  <>
+                    {' '}
+                    <button
+                      type="button"
+                      onClick={onAdminConsentLink}
+                      style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'var(--brand)', textDecoration: 'underline', cursor: 'pointer' }}
+                    >
+                      {tr('connect.outlookAdminLink')}
+                    </button>
+                  </>
+                )}
+              </p>
 
               {/* Gmail: Google sign-in, kept and demoted.
 
@@ -3024,7 +3703,7 @@ export function ConnectModal({
                   Inboxes already connected this way keep working and
                   reconnect from the Inboxes page. */}
               {provider === 'gmail' && gmailOauthAllowed && (
-                <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--border-1)' }}>
+                <div>
                   <button
                     type="button"
                     onClick={() => setGmailOauthOpen(open => !open)}
@@ -3043,7 +3722,7 @@ export function ConnectModal({
                       padding: 0,
                       cursor: 'pointer',
                       fontFamily: 'var(--font-sans)',
-                      fontSize: 13,
+                      fontSize: 12.5,
                       fontWeight: 500,
                       color: 'var(--fg-2)',
                       width: 'fit-content',
@@ -3054,7 +3733,7 @@ export function ConnectModal({
                       transform: gmailOauthOpen ? 'rotate(90deg)' : 'none',
                       transition: 'transform 120ms ease',
                     }}>
-                      <Icon name="chevron" size={13} />
+                      <Icon name="chevron" size={12} />
                     </span>
                     {tr('connect.gmailOauthToggle')}
                   </button>
@@ -3172,7 +3851,7 @@ export function ConnectModal({
                   line under the button says so. The app password path below
                   stays as it was. */}
               {provider === 'zoho' && zohoOauthAllowed && (
-                <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--border-1)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {/* Zoho's sign-in page must be the one of the person's own
                       data center (an EU account could not use "Sign in with
                       Google" on accounts.zoho.com). Automatic guesses from the
@@ -3200,26 +3879,6 @@ export function ConnectModal({
                 </div>
               )}
 
-              {/* Generic IMAP is the lead option, so it gets a short case
-                  for itself rather than a bare one-liner. */}
-              {isGeneric && (
-                <div style={{
-                  marginTop: 16,
-                  padding: 14,
-                  background: 'var(--bg-sunken)',
-                  border: '1px solid var(--border-1)',
-                  borderRadius: 8,
-                  fontFamily: 'var(--font-sans)',
-                }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg-1)', marginBottom: 4 }}>
-                    {tr('connect.imapLeadTitle')}
-                  </div>
-                  <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.55, color: 'var(--fg-2)' }}>
-                    {tr('connect.imapLeadBody')}
-                  </p>
-                </div>
-              )}
-
               {/* Outlook: say up front who can sign in straight away and who
                   may be stopped by their organisation's consent policy, so a
                   work account meeting Microsoft's "Need admin approval"
@@ -3234,7 +3893,6 @@ export function ConnectModal({
                   role="status"
                   className="cm-outlook-cancelled"
                   style={{
-                    marginTop: 16,
                     padding: '10px 12px',
                     background: 'var(--bg-sunken)',
                     border: '1px solid var(--border-1)',
@@ -3269,90 +3927,51 @@ export function ConnectModal({
                 </div>
               )}
 
-              {/* What Microsoft's consent screen will ask, before the
-                  redirect, so the screen is expected rather than alarming. */}
-              {provider === 'outlook' && (
-                <ul
-                  className="cm-outlook-consent"
-                  style={{
-                    margin: '12px 0 0',
-                    paddingLeft: 18,
-                    fontFamily: 'var(--font-sans)',
-                    fontSize: 12,
-                    color: 'var(--fg-2)',
-                    lineHeight: 1.5,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 2,
-                  }}
-                >
-                  <li>{tr('connect.fix.outlookConsent.line1')}</li>
-                  <li>{tr('connect.fix.outlookConsent.line2')}</li>
-                  <li>{tr('connect.fix.outlookConsent.line3')}</li>
-                </ul>
-              )}
 
-              {provider === 'outlook' && (
-                <p style={{
-                  margin: '12px 0 0',
-                  fontFamily: 'var(--font-sans)',
-                  fontSize: 12,
-                  color: 'var(--fg-3)',
-                  lineHeight: 1.5,
-                }}>
-                  {tr('connect.hintOutlook')}
-                  {onAdminConsentLink && (
-                    <>
-                      {' '}
-                      <button
-                        type="button"
-                        onClick={onAdminConsentLink}
-                        style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'var(--brand)', textDecoration: 'underline', cursor: 'pointer' }}
-                      >
-                        {tr('connect.outlookAdminLink')}
-                      </button>
-                    </>
-                  )}
-                </p>
-              )}
-
-              {/* App-password providers: guidance + a link straight to the page
-                  that generates the credential. */}
-              {(isPreset || provider === 'fastmail') && appPasswordUrl && (
-                <p style={{
-                  margin: '12px 0 0',
-                  fontFamily: 'var(--font-sans)',
-                  fontSize: 12,
-                  color: 'var(--fg-3)',
-                  lineHeight: 1.5,
-                }}>
-                  {tr(HINT_KEYS[provider])}{' '}
-                  <a
-                    href={appPasswordUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ color: 'var(--brand)' }}
-                  >
-                    {tr('connect.howToGenerate')}
-                  </a>.
-                </p>
-              )}
-
-              {/* Yahoo no longer shows "Generate app password" on some
-                  accounts (help.yahoo.com SLN15241), and there is no OAuth path
-                  until Yahoo approves our mail-r/mail-w access (MCPE-20). One
-                  muted line, only while Yahoo is the chosen provider. */}
-              {provider === 'yahoo' && (
-                <p data-testid="cm-yahoo-notice" style={{
-                  margin: '12px 0 0',
-                  fontFamily: 'var(--font-sans)',
-                  fontSize: 12,
-                  color: 'var(--fg-3)',
-                  lineHeight: 1.5,
-                }}>
-                  {tr('connect.yahooNotice')}
-                </p>
-              )}
+              <Disclosure
+                open={moreHelpOpen}
+                onToggle={() => setMoreHelpOpen(open => !open)}
+                label={tr('connect.moreHelp')}
+                testId="cm-more-help"
+              >
+                {isGeneric && <p style={{ margin: 0 }}>{tr('connect.imapLeadBody')}</p>}
+                {provider === 'outlook' && (
+                  <>
+                    <ul
+                      className="cm-outlook-consent"
+                      style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 2 }}
+                    >
+                      <li>{tr('connect.fix.outlookConsent.line1')}</li>
+                      <li>{tr('connect.fix.outlookConsent.line2')}</li>
+                      <li>{tr('connect.fix.outlookConsent.line3')}</li>
+                    </ul>
+                    <p style={{ margin: 0, color: 'var(--fg-3)' }}>{tr('connect.hintOutlook')}</p>
+                  </>
+                )}
+                {(isPreset || provider === 'fastmail') && (
+                  <p style={{ margin: 0 }}>
+                    {tr(HINT_KEYS[provider])}
+                    {appPasswordUrl && (
+                      <>
+                        {' '}
+                        <a href={appPasswordUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--brand)' }}>
+                          {tr('connect.howToGenerate')}
+                        </a>.
+                      </>
+                    )}
+                  </p>
+                )}
+                {/* Yahoo no longer shows "Generate app password" on some
+                    accounts (help.yahoo.com SLN15241), and there is no OAuth
+                    path until Yahoo approves our mail access (MCPE-20). It is
+                    said again, unfolded, on the Yahoo credentials step. */}
+                {provider === 'yahoo' && (
+                  <p data-testid="cm-yahoo-notice" style={{ margin: 0, color: 'var(--fg-3)' }}>
+                    {tr('connect.yahooNotice')}
+                  </p>
+                )}
+              </Disclosure>
+              </div>
             </>
           )}
 
@@ -3382,405 +4001,39 @@ export function ConnectModal({
               noValidate
               style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
             >
+              {/* Reconnect: which inbox, in one card. The address and servers are
+                  the row's identity and are never edited here; the fields that hold
+                  them sit under Server settings below the password. */}
               {isReconnect && (
                 <div
-                  role="note"
+                  data-testid="cm-reconnect-card"
                   style={{
-                    marginBottom: 4,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 10,
                     padding: '10px 12px',
-                    background: 'var(--brand-soft)',
-                    border: '1px solid rgba(37,71,229,0.18)',
+                    background: 'var(--bg-sunken)',
+                    border: '1px solid var(--border-1)',
                     borderRadius: 8,
                     fontFamily: 'var(--font-sans)',
-                    fontSize: 12.5,
-                    color: 'var(--fg-2)',
-                    lineHeight: 1.5,
+                    minWidth: 0,
                   }}
                 >
-                  {tr('connect.reconnectHint')}
-                </div>
-              )}
-
-              {provider === 'zoho' && (
-                <div className="field">
-                  <label htmlFor="cm-zoho-account-type">{tr('connect.zohoAccountTypeLabel')}</label>
-                  {/* Locked on reconnect, like every other field that decides
-                      which mailbox this is. Account type and region together
-                      ARE the hostname (zohoHosts in imap-presets), so leaving
-                      them editable made them the two identity fields a
-                      reconnect could silently change: the form came up as
-                      personal/global whatever the row said, and on success the
-                      connect route's upsert writes imap_host from them. The
-                      values above are read back out of the stored host, so what
-                      is locked here is what the inbox actually uses. */}
-                  <select
-                    id="cm-zoho-account-type"
-                    className="input"
-                    value={zohoAccountType}
-                    onChange={e => setZohoAccountType(e.target.value)}
-                    disabled={isReconnect}
-                    aria-describedby="cm-zoho-account-type-hint"
-                  >
-                    {ZOHO_ACCOUNT_TYPES.map(t => (
-                      <option key={t.value} value={t.value}>{tr(t.labelKey)}</option>
-                    ))}
-                  </select>
-                  <span id="cm-zoho-account-type-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-                    {tr('connect.zohoAccountTypeHint')}
-                  </span>
-                </div>
-              )}
-
-              {provider === 'zoho' && (
-                <div className="field">
-                  <label htmlFor="cm-zoho-region">{tr('connect.zohoRegionLabel')}</label>
-                  {/* Locked on reconnect for the same reason as the account
-                      type above: the pair decides the host. */}
-                  <select
-                    id="cm-zoho-region"
-                    className="input"
-                    value={zohoRegion}
-                    onChange={e => setZohoRegion(e.target.value)}
-                    disabled={isReconnect}
-                    aria-describedby="cm-zoho-region-hint"
-                  >
-                    {ZOHO_REGIONS.map(r => (
-                      <option key={r.value} value={r.value}>{r.label}</option>
-                    ))}
-                  </select>
-                  <span id="cm-zoho-region-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-                    {tr('connect.zohoRegionHint')}
-                  </span>
-                </div>
-              )}
-
-              <div className="field">
-                <label htmlFor="cm-email">{tr('connect.emailLabel')}</label>
-                <input
-                  id="cm-email"
-                  ref={bindField('email')}
-                  className="input"
-                  type="email"
-                  placeholder="you@example.com"
-                  // The form carries `noValidate`, so `required` is here for
-                  // what it TELLS rather than for what it blocks: a screen
-                  // reader announces the field as required, and the modal's own
-                  // sentence stays the only refusal the user ever sees.
-                  required
-                  aria-required="true"
-                  aria-invalid={isInvalid('email') || undefined}
-                  aria-describedby={describedBy(
-                    microsoftAddress ? 'cm-email-microsoft' : null,
-                    microsoft365Notice ? 'cm-email-microsoft365' : null,
-                    mxHintNote ? 'cm-email-mx-hint' : null,
-                    hostPrefillNote ? 'cm-email-detected' : null,
-                    hostPrefillAppPasswordNote ? 'cm-email-credential' : null,
-                    isInvalid('email') ? 'cm-form-error' : null
-                  )}
-                  value={form.email}
-                  onChange={e => setForm(prev => ({ ...prev, email: e.target.value }))}
-                  // On blur rather than on change: reacting mid-typing would
-                  // match a half-typed domain and fill the server fields with
-                  // someone else's provider.
-                  // Blur runs it as well as the debounce below, because a
-                  // user who types fast and tabs immediately should not have to
-                  // wait out a timer that the tab just made pointless.
-                  onBlur={e => detectMailSettings(e.target.value)}
-                  // The mailbox being connected, not an account on this site.
-                  // See NOT_A_LOGIN_FIELD: `autoComplete="email"` here, beside a
-                  // current-password field, is what asked the browser to offer
-                  // the saved mcpemails.com login.
-                  name="mcpe-mailbox-address"
-                  {...NOT_A_LOGIN_FIELD}
-                  // Reconnect: the address is the row's identity — never change it,
-                  // and lock it so the browser can't autofill another saved login.
-                  readOnly={isReconnect}
-                  aria-readonly={isReconnect || undefined}
-                  autoFocus={!isReconnect}
-                />
-                {/* Where the settings on screen came from. Naming the provider
-                    is the part that matters: it is the difference between "the
-                    form filled itself in" and "we found Migadu on your domain",
-                    and only the second one tells the user whether to trust it.
-                    A DNS answer we cannot attribute to a provider we know says
-                    so plainly rather than inventing a name for it. */}
-                {/* No `role="status"` any more. It was on a span that appears
-                    at the same moment as its text, which is the arrangement
-                    screen readers announce least reliably; the persistent
-                    announcer at the top of the dialog does the speaking, and
-                    this is now plain text with an id the field points at. */}
-                {hostPrefillNote && (
-                  <span id="cm-email-detected" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--brand)' }}>
-                    {hostPrefillNote}
-                  </span>
-                )}
-                {hostPrefillAppPasswordNote && (
-                  <span id="cm-email-credential" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-                    {hostPrefillAppPasswordNote}
-                  </span>
-                )}
-                {/* A personal Microsoft address on a password form. Shown
-                    while typing, before anything is submitted, because the
-                    answer does not depend on the password: Microsoft no
-                    longer accepts one for these accounts. Custom domains are
-                    never matched (lib/email-providers/microsoft-accounts.ts). */}
-                {microsoftAddress && (
-                  <div
-                    id="cm-email-microsoft"
-                    style={{
-                      marginTop: 6,
-                      padding: '10px 12px',
-                      background: 'var(--amber-100)',
-                      border: '1px solid rgba(240,165,62,0.3)',
-                      borderRadius: 8,
-                      fontFamily: 'var(--font-sans)',
-                      fontSize: 12.5,
-                      lineHeight: 1.5,
-                      color: 'var(--amber-700)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'flex-start',
-                      gap: 8,
-                    }}
-                  >
-                    <span>{tr('connect.microsoftAddressNotice')}</span>
-                    {!isReconnect && (
-                      <Btn variant="secondary" size="sm" onClick={handleUseOutlook}>
-                        {tr('connect.microsoftAddressAction')}
-                      </Btn>
+                  <ProviderLogo kind={reconnectLogoKind} size={22} />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg-1)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {form.email}
+                    </span>
+                    {reconnectServers && (
+                      <span className="mono" style={{ fontSize: 11.5, color: 'var(--fg-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {reconnectServers}
+                      </span>
                     )}
                   </div>
-                )}
-                {/* Microsoft 365 on a custom domain (its MX), or a Microsoft
-                    host typed into the server fields. Same notice style as
-                    the personal-account one above, same way out. */}
-                {microsoft365Notice && (
-                  <div
-                    id="cm-email-microsoft365"
-                    data-testid="cm-microsoft365-notice"
-                    style={{
-                      marginTop: 6,
-                      padding: '10px 12px',
-                      background: 'var(--amber-100)',
-                      border: '1px solid rgba(240,165,62,0.3)',
-                      borderRadius: 8,
-                      fontFamily: 'var(--font-sans)',
-                      fontSize: 12.5,
-                      lineHeight: 1.5,
-                      color: 'var(--amber-700)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'flex-start',
-                      gap: 8,
-                    }}
-                  >
-                    <span>{tr('connect.microsoft365Notice')}</span>
-                    <Btn variant="secondary" size="sm" onClick={handleUseOutlook}>
-                      {tr('connect.microsoftAddressAction')}
-                    </Btn>
-                  </div>
-                )}
-                {/* A security gateway or a per-account host: we cannot fill
-                    the server in, so say who can. One muted line. */}
-                {mxHintNote && (
-                  <span id="cm-email-mx-hint" data-testid="cm-mx-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-                    {mxHintNote}
-                  </span>
-                )}
-              </div>
-
-              {provider === 'yandex' && (
-                <>
-                <div className="field">
-                  <label htmlFor="cm-yandex-account-type">{tr('connect.yandexAccountTypeLabel')}</label>
-                  <select id="cm-yandex-account-type" className="input" value={yandexAccountType} onChange={e => setYandexAccountType(e.target.value)} disabled={isReconnect} aria-describedby="cm-yandex-account-type-hint">
-                    <option value="personal">{tr('connect.yandexPersonal')}</option>
-                    <option value="business">{tr('connect.yandexBusiness')}</option>
-                  </select>
-                  <span id="cm-yandex-account-type-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-                    {tr('connect.yandexAccountTypeHint')}
-                  </span>
                 </div>
-                <div className="field">
-                  <label htmlFor="cm-yandex-login">{tr('connect.yandexLoginLabel')}</label>
-                  <input
-                    id="cm-yandex-login"
-                    className="input"
-                    type="text"
-                    placeholder={tr('connect.yandexLoginPlaceholder')}
-                    value={yandexLogin}
-                    onChange={e => setYandexLogin(e.target.value)}
-                    // Yandex 360's own login, not an account here.
-                    name="mcpe-yandex-login"
-                    {...NOT_A_LOGIN_FIELD}
-                    readOnly={isReconnect}
-                    aria-readonly={isReconnect || undefined}
-                    aria-describedby="cm-yandex-login-hint"
-                  />
-                  <span id="cm-yandex-login-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-                    {tr('connect.yandexLoginHint')}
-                  </span>
-                </div>
-                </>
               )}
-
-              {/* Host and port, one row per protocol.
-                  The ports used to live inside Advanced settings, on the
-                  reasoning that 99% of mailboxes never change them. That is
-                  true of CHANGING them and false of SEEING them: a port is
-                  half of "where does this connect to", it is the field a
-                  provider's setup page names in the same breath as the host,
-                  and hiding it meant a user copying documented settings had to
-                  discover a disclosure to finish the job. Both halves of one
-                  answer now sit on one line, and the port column is sized for
-                  the five digits it can ever hold rather than taking a full
-                  row of its own.
-
-                  What stayed behind the disclosure is the part that really is
-                  rare: the security modes and the separate login username. */}
-              {isGeneric && (
-                <>
-                  {connectionMode !== 'smtp' && (
-                    <>
-                      <div className="host-port-row">
-                        <div className="field host-field">
-                          <label htmlFor="cm-imap-host">{tr('connect.imapHostLabel')}</label>
-                          <input
-                            id="cm-imap-host"
-                            ref={bindField('imapHost')}
-                            className="input"
-                            type="text"
-                            // See NOT_A_LOGIN_FIELD. The SMTP host is the text box
-                            // directly above the password, which is where a password
-                            // manager looks for "the username" of this site's login,
-                            // and it was once submitted holding mcpemails.com.
-                            {...NOT_A_LOGIN_FIELD}
-                            name="mcpe-imap-server"
-                            placeholder="imap.example.com"
-                            required
-                            aria-required="true"
-                            aria-invalid={isInvalid('imapHost') || undefined}
-                            // The paste hint and the two notices below belong to
-                            // this pair of controls but render outside the field
-                            // (see the comment on the hint), so the association has
-                            // to be made by id: without it, tabbing here announced
-                            // "IMAP host, edit text" and nothing else.
-                            aria-describedby={describedBy(
-                              'cm-host-paste-hint',
-                              portRangeError === 'imap' ? 'cm-imap-port-error' : null,
-                              isInvalid('imapHost') ? 'cm-form-error' : null
-                            )}
-                            value={form.imapHost}
-                            onChange={e => { setPortNote(null); setPortRangeError(null); setForm(prev => ({ ...prev, imapHost: e.target.value })); }}
-                            onBlur={() => normalizeHostField('imap')}
-                            readOnly={isReconnect}
-                            aria-readonly={isReconnect || undefined}
-                          />
-                        </div>
-                        <div className="field port-field">
-                          <label htmlFor="cm-imap-port">{tr('connect.imapPortLabel')}</label>
-                          <PortSelect
-                            id="cm-imap-port"
-                            inputRef={bindField('imapPort')}
-                            protocol="imap"
-                            value={form.imapPort}
-                            onChange={value => setPort('imap', value)}
-                            disabled={isReconnect}
-                            invalid={isInvalid('imapPort')}
-                            describedBy={describedBy(
-                              portNote?.protocol === 'imap' ? 'cm-imap-port-note' : null,
-                              isInvalid('imapPort') ? 'cm-form-error' : null
-                            )}
-                          />
-                        </div>
-                      </div>
-                      {/* The hints belong to the row, not to the host box: with the
-                          port beside it, a hint nested inside the host field would
-                          be indented under a column rather than under the pair it
-                          describes. */}
-                      <span id="cm-host-paste-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)', marginTop: -6 }}>
-                        {tr('connect.hostPasteHint')}
-                      </span>
-                      {/* Neither of these carries a live role any longer: both were
-                          spans that arrive with their own text, which is the case
-                          that does not announce. The dialog's persistent announcers
-                          say them; the ids are what tie them to the controls. */}
-                      {portNote?.protocol === 'imap' && (
-                        <span id="cm-imap-port-note" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--brand)', marginTop: -6 }}>
-                          {portMovedNote}
-                        </span>
-                      )}
-                      {portRangeError === 'imap' && (
-                        <span id="cm-imap-port-error" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--red-700)', marginTop: -6 }}>
-                          {portRangeNote}
-                        </span>
-                      )}
-                    </>
-                  )}
-
-                  {connectionMode !== 'imap' && (
-                    <>
-                      <div className="host-port-row">
-                        <div className="field host-field">
-                          <label htmlFor="cm-smtp-host">{tr('connect.smtpHostLabel')}</label>
-                          <input
-                            id="cm-smtp-host"
-                            ref={bindField('smtpHost')}
-                            className="input"
-                            type="text"
-                            // See NOT_A_LOGIN_FIELD. The SMTP host is the text box
-                            // directly above the password, which is where a password
-                            // manager looks for "the username" of this site's login,
-                            // and it was once submitted holding mcpemails.com.
-                            {...NOT_A_LOGIN_FIELD}
-                            name="mcpe-smtp-server"
-                            placeholder="smtp.example.com"
-                            required
-                            aria-required="true"
-                            aria-invalid={isInvalid('smtpHost') || undefined}
-                            aria-describedby={describedBy(
-                              'cm-host-paste-hint',
-                              portRangeError === 'smtp' ? 'cm-smtp-port-error' : null,
-                              isInvalid('smtpHost') ? 'cm-form-error' : null
-                            )}
-                            value={form.smtpHost}
-                            onChange={e => { setPortNote(null); setPortRangeError(null); setForm(prev => ({ ...prev, smtpHost: e.target.value })); }}
-                            onBlur={() => normalizeHostField('smtp')}
-                            readOnly={isReconnect}
-                            aria-readonly={isReconnect || undefined}
-                          />
-                        </div>
-                        <div className="field port-field">
-                          <label htmlFor="cm-smtp-port">{tr('connect.smtpPortLabel')}</label>
-                          <PortSelect
-                            id="cm-smtp-port"
-                            inputRef={bindField('smtpPort')}
-                            protocol="smtp"
-                            value={form.smtpPort}
-                            onChange={value => setPort('smtp', value)}
-                            disabled={isReconnect}
-                            invalid={isInvalid('smtpPort')}
-                            describedBy={describedBy(
-                              portNote?.protocol === 'smtp' ? 'cm-smtp-port-note' : null,
-                              isInvalid('smtpPort') ? 'cm-form-error' : null
-                            )}
-                          />
-                        </div>
-                      </div>
-                      {portNote?.protocol === 'smtp' && (
-                        <span id="cm-smtp-port-note" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--brand)', marginTop: -6 }}>
-                          {portMovedNote}
-                        </span>
-                      )}
-                      {portRangeError === 'smtp' && (
-                        <span id="cm-smtp-port-error" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--red-700)', marginTop: -6 }}>
-                          {portRangeNote}
-                        </span>
-                      )}
-                    </>
-                  )}
-                </>
-              )}
+              {isReconnect && microsoftAddress && microsoftAddressNotice}
+              {!isReconnect && identityFields}
 
               {/* Step zero: what to do on the provider's side before the
                   password will work (lib/email/connect-step-zero.ts). At most
@@ -4024,165 +4277,22 @@ export function ConnectModal({
                 )}
               </div>
 
-              {/* ── Advanced settings (generic IMAP only) ──────────────────
-                  What is left in here after the ports moved up to the host
-                  rows: the connection type, the two transport security modes
-                  and the optional login username.
-
-                  Closed by default, but opened automatically whenever it holds
-                  a value that differs from the default, and whenever a failure
-                  comes back that is fixed by one of the controls inside it.
-                  Nothing that is about to be submitted is ever hidden. */}
-              {isGeneric && (
-                <div style={{ borderTop: '1px solid var(--border-1)', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <button
-                    type="button"
-                    onClick={() => setAdvancedOpen(open => !open)}
-                    aria-expanded={advancedOpen}
-                    // No aria-controls: the panel is only in the DOM while it
-                    // is open, so the id it pointed at was absent exactly when
-                    // the attribute mattered, and a reference to nothing is
-                    // worse than no reference. Keeping the panel mounted and
-                    // hidden instead would put two transport selects and a
-                    // login-name box into the form for every mailbox that never
-                    // needs them, which is the thing the disclosure exists to
-                    // avoid. aria-expanded on the button is the part that
-                    // carries the state.
-                    className="plain-focus"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      background: 'transparent',
-                      border: 'none',
-                      padding: 0,
-                      cursor: 'pointer',
-                      fontFamily: 'var(--font-sans)',
-                      fontSize: 13,
-                      fontWeight: 500,
-                      color: 'var(--fg-2)',
-                      width: 'fit-content',
-                    }}
-                  >
-                    <span style={{
-                      display: 'inline-flex',
-                      transform: advancedOpen ? 'rotate(90deg)' : 'none',
-                      transition: 'transform 120ms ease',
-                    }}>
-                      <Icon name="chevron" size={13} />
-                    </span>
-                    {tr('connect.advancedToggle')}
-                  </button>
-
-                  {advancedOpen && (
-                    <div id="cm-advanced" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                      <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)', lineHeight: 1.5 }}>
-                        {tr('connect.advancedHint')}
-                      </span>
-
-                      {/* Connection type. Most mailboxes are both, and the form
-                          opens that way, which is why the choice lives in here
-                          and not on the form itself. A receive-only mailbox has
-                          no SMTP server to give and a send-only one (a
-                          transactional sender, a relay account) has no IMAP
-                          server; choosing one hides the other half's host row
-                          above, so nobody is asked for a server they do not have. */}
-                      <div className="field">
-                        <label htmlFor="cm-connection-mode">{tr('connect.connectionModeLabel')}</label>
-                        <select
-                          id="cm-connection-mode"
-                          className="input"
-                          value={connectionMode}
-                          onChange={e => { setPortNote(null); setPortRangeError(null); setConnectionMode(e.target.value); }}
-                          disabled={isReconnect}
-                          aria-describedby="cm-connection-mode-hint"
-                        >
-                          <option value="both">{tr('connect.connectionModeBoth')}</option>
-                          <option value="imap">{tr('connect.connectionModeImap')}</option>
-                          <option value="smtp">{tr('connect.connectionModeSmtp')}</option>
-                        </select>
-                        <span id="cm-connection-mode-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-                          {tr(connectionMode === 'imap' ? 'connect.connectionModeImapHint' : connectionMode === 'smtp' ? 'connect.connectionModeSmtpHint' : 'connect.connectionModeBothHint')}
-                        </span>
-                      </div>
-
-                      <div className="field">
-                        <label htmlFor="cm-username">{tr('connect.usernameLabel')}</label>
-                        <input
-                          id="cm-username"
-                          ref={bindField('username')}
-                          className="input"
-                          type="text"
-                          placeholder={tr('connect.usernamePlaceholder')}
-                          aria-invalid={isInvalid('username') || undefined}
-                          aria-describedby={describedBy(
-                            'cm-username-hint',
-                            isInvalid('username') ? 'cm-form-error' : null
-                          )}
-                          value={form.username}
-                          onChange={e => setForm(prev => ({ ...prev, username: e.target.value }))}
-                          // The SASL login the MAIL server issued. Named
-                          // `username` with autoComplete="username" it was the
-                          // third of the three fields that made this look like a
-                          // sign-in form, and it is the field the wrong-mailbox
-                          // incident was traced to.
-                          name="mcpe-mailbox-login"
-                          {...NOT_A_LOGIN_FIELD}
-                          // Locked on reconnect: this was the root cause of the
-                          // wrong-mailbox bug — a blank username field autofilled with
-                          // another account's saved login. Identity stays fixed.
-                          readOnly={isReconnect}
-                          aria-readonly={isReconnect || undefined}
-                        />
-                        <span id="cm-username-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-                          {tr('connect.usernameHint')}
-                        </span>
-                      </div>
-
-                      {/* One control each, but still one fieldset each. The
-                          two security selects used to sit at opposite ends of
-                          the form with nothing saying which half either
-                          governed, and losing the legends when the ports moved
-                          out to the host rows would put that ambiguity back. */}
-                      {connectionMode !== 'smtp' && (
-                        <fieldset style={{ border: '1px solid var(--border-1)', borderRadius: 8, padding: 12, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                          <legend style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--fg-2)', padding: '0 6px' }}>
-                            {tr('connect.imapSectionLabel')}
-                          </legend>
-                          <div className="field">
-                            <label htmlFor="cm-imap-security">{tr('connect.imapSecurityLabel')}</label>
-                            <select id="cm-imap-security" className="input" value={form.imapSecurity} onChange={e => setSecurity('imap', e.target.value)} disabled={isReconnect} aria-describedby="cm-imap-security-hint">
-                              <option value="tls">{tr('connect.securityTls')}</option>
-                              <option value="starttls">{tr('connect.securityStarttls')}</option>
-                            </select>
-                            <span id="cm-imap-security-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-                              {tr('connect.securityPortNote')}
-                            </span>
-                          </div>
-                        </fieldset>
-                      )}
-
-                      {connectionMode !== 'imap' && (
-                        <fieldset style={{ border: '1px solid var(--border-1)', borderRadius: 8, padding: 12, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                          <legend style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--fg-2)', padding: '0 6px' }}>
-                            {tr('connect.smtpSectionLabel')}
-                          </legend>
-                          <div className="field">
-                            <label htmlFor="cm-smtp-security">{tr('connect.smtpSecurityLabel')}</label>
-                            <select id="cm-smtp-security" className="input" value={form.smtpSecurity} onChange={e => setSecurity('smtp', e.target.value)} disabled={isReconnect} aria-describedby="cm-smtp-security-hint">
-                              <option value="tls">{tr('connect.securityTls')}</option>
-                              <option value="starttls">{tr('connect.securityStarttls')}</option>
-                            </select>
-                            <span id="cm-smtp-security-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-                              {tr('connect.securityPortNote')}
-                            </span>
-                          </div>
-                        </fieldset>
-                      )}
-                    </div>
-                  )}
-                </div>
+              {/* Reconnect: the locked identity and server fields, out of the way
+                  but one click from view. Opened on its own when a refusal points
+                  at one of them, so focus never lands on a hidden control. */}
+              {isReconnect && (
+                <Disclosure
+                  open={reconnectDetailsVisible}
+                  onToggle={() => setReconnectDetailsOpen(open => !open)}
+                  label={tr('connect.reconnectServerSettings')}
+                  testId="cm-reconnect-details"
+                  gap={12}
+                >
+                  {identityFields}
+                  {advancedSection}
+                </Disclosure>
               )}
+              {!isReconnect && advancedSection}
 
               {/* What is happening, while it happens.
                   The only feedback used to be a disabled button that LOST its
@@ -4591,7 +4701,7 @@ export function ConnectModal({
                 busy={submitting}
                 onClick={handleAppPasswordSubmit}
               >
-                {submitting ? tr('connect.verifying') : tr('connect.connectInbox')}
+                {submitting ? tr('connect.verifying') : isReconnect ? tr('connect.reconnectAction') : tr('connect.connectInbox')}
               </Btn>
             </>
           )}

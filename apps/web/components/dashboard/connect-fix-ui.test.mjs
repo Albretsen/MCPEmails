@@ -159,6 +159,9 @@ test('Office 365 host on the generic form: the notice switches to Microsoft sign
   await fill(view, { email: 'me@firm.example', imapHost: 'outlook.office365.com', smtpHost: 'smtp.office365.com', password: 'Password1!' });
   const notice = await waitFor(() => q(view, '[data-testid="cm-microsoft365-notice"]'), { message: 'the Microsoft 365 notice' });
   await flush(async () => { notice.querySelector('button').click(); });
+  // The consent explainer sits behind "More help" under the Outlook card.
+  const moreHelp = await waitFor(() => q(view, '[data-testid="cm-more-help"] button'), { message: 'the Outlook card with More help' });
+  await flush(async () => { moreHelp.click(); });
   await waitFor(() => q(view, '.cm-outlook-consent'), { message: 'the Outlook card with its consent explainer' });
   assert.equal(q(view, '.cm-outlook-consent').textContent.includes(fixCopy.outlookConsent.line1), true);
 });
