@@ -922,6 +922,11 @@
     "colApiKey": "API 密钥",
     "colTimestamp": "时间戳",
     "colDuration": "时长",
+    "sendIdLabel": "发送 ID",
+    "messageIdLabel": "Message-ID",
+    "sendSearchPlaceholder": "按发送 ID 或 Message-ID 搜索",
+    "sendSearch": "搜索",
+    "sendSearchClear": "显示全部",
     "statusSuccess": "成功",
     "statusRateLimited": "受速率限制",
     "statusError": "错误"

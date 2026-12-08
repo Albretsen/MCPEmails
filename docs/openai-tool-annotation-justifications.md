@@ -232,6 +232,17 @@ settings — see its block, which is the one place in this file a
 - **destructiveHint:** It copies the message out. The stored message is not altered or removed.
 - **openWorldHint:** The message comes from the connected mailbox and goes only to the caller.
 
+## send_status (readOnly: true, destructive: false, openWorld: false)
+
+**Submitted text.**
+
+- **readOnlyHint:** It reads MCPEmails' own record of a past send and reports whether it went out. It never sends.
+- **destructiveHint:** Nothing is changed: no mail, no record and no send is created or altered.
+- **openWorldHint:** It reads only MCPEmails' own records of the caller's sends. The mail provider is not contacted.
+
+**Reasoning.** Listed to OpenAI clients from 2026-12-08 (MCPE-21). A caller
+that lost a send's answer to a timeout asks this instead of sending again.
+
 ## email_save_to_cloud (readOnly: false, destructive: false, openWorld: true)
 
 **Submitted text.**
