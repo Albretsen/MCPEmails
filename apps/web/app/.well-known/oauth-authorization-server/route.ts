@@ -9,7 +9,10 @@
  *
  * Key properties:
  * - Only S256 PKCE is supported; "plain" is intentionally omitted.
- * - Only public clients (token_endpoint_auth_method: "none") are supported.
+ * - DCR and CIMD clients are public (token_endpoint_auth_method "none", listed
+ *   first). client_secret_basic and client_secret_post are for confidential
+ *   clients an admin registers on /admin/oauth-clients (Slack, M365, Copilot
+ *   Studio); /api/oauth/register never issues a secret.
  * - All scopes the MCP server enforces are advertised here so clients can
  *   request them up front during the authorization flow, plus the two OIDC
  *   identity scopes (`openid`, `email`) that grant no mailbox access and only

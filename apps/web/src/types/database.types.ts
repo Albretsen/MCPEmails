@@ -3890,8 +3890,8 @@ export type Database = {
         Row: {
           client_id: string
           client_name: string
-          code_challenge: string
-          code_challenge_method: string
+          code_challenge: string | null
+          code_challenge_method: string | null
           code_hash: string
           created_at: string
           expires_at: string
@@ -3906,8 +3906,8 @@ export type Database = {
         Insert: {
           client_id: string
           client_name: string
-          code_challenge: string
-          code_challenge_method?: string
+          code_challenge?: string | null
+          code_challenge_method?: string | null
           code_hash: string
           created_at?: string
           expires_at?: string
@@ -3922,8 +3922,8 @@ export type Database = {
         Update: {
           client_id?: string
           client_name?: string
-          code_challenge?: string
-          code_challenge_method?: string
+          code_challenge?: string | null
+          code_challenge_method?: string | null
           code_hash?: string
           created_at?: string
           expires_at?: string
@@ -3952,11 +3952,50 @@ export type Database = {
           },
         ]
       }
+      oauth_client_secrets: {
+        Row: {
+          client_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          revoked_at: string | null
+          secret_hash: string
+          secret_prefix: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          revoked_at?: string | null
+          secret_hash: string
+          secret_prefix: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          revoked_at?: string | null
+          secret_hash?: string
+          secret_prefix?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "oauth_client_secrets_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "oauth_clients"
+            referencedColumns: ["client_id"]
+          },
+        ]
+      }
       oauth_clients: {
         Row: {
           client_byline: string
           client_id: string
           client_name: string
+          client_type: string
           created_at: string
           deactivated_at: string | null
           id: string
@@ -3970,6 +4009,7 @@ export type Database = {
           client_byline?: string
           client_id: string
           client_name: string
+          client_type?: string
           created_at?: string
           deactivated_at?: string | null
           id?: string
@@ -3983,6 +4023,7 @@ export type Database = {
           client_byline?: string
           client_id?: string
           client_name?: string
+          client_type?: string
           created_at?: string
           deactivated_at?: string | null
           id?: string
