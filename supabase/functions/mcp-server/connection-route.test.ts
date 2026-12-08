@@ -47,6 +47,19 @@ Deno.test("relay mode reader: a failed read is auto and is not cached", async ()
   assertEquals(await nulls("x"), "auto");
 });
 
+Deno.test("relay mode reader: a failed read keeps the last route, even past the TTL", async () => {
+  let t = 0;
+  let fail = false;
+  const read = createRelayModeReader(async () => {
+    if (fail) throw new Error("PostgREST 503");
+    return "direct";
+  }, { enabled: () => true, now: () => t, ttlMs: 1000 });
+  assertEquals(await read("x"), "direct");
+  t = 5000;
+  fail = true;
+  assertEquals(await read("x"), "direct", "a hiccup never turns a direct mailbox back to auto");
+});
+
 Deno.test("relay mode reader: nothing is read when no relay is configured", async () => {
   let reads = 0;
   const read = createRelayModeReader(async () => {

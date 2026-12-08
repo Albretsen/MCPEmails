@@ -11,8 +11,10 @@
  * `relay_mode` is NOT on INBOX_SELECT_COLUMNS in index.ts, for the deploy-order
  * reason spelled out there: a column the database does not have yet makes
  * every inbox read fail. So it is read on its own, once per inbox per
- * {@link RELAY_MODE_TTL_MS} per isolate, and a failed read is "auto" (what
- * every mailbox had before the column existed). With no relay configured the
+ * {@link RELAY_MODE_TTL_MS} per isolate. A failed read keeps the last value this
+ * isolate read, however old, so a database hiccup cannot turn a "direct"
+ * mailbox back to "auto"; only a mailbox never read here falls back to "auto"
+ * (what every mailbox had before the column existed). With no relay configured the
  * route cannot change anything, so nothing is read at all.
  */
 
@@ -30,9 +32,10 @@ export const RELAY_MODE_TTL_MS = 60_000;
 export const CONNECTION_ADDRESSES_PATH = "/docs/connection-addresses";
 
 /**
- * A cached reader for one inbox's route. `read` returns the stored value, or
- * throws / returns null when it cannot; either way the answer is "auto" and
- * is not cached, so the next connection asks again.
+ * A cached reader for one inbox's route. `read` returns the stored value
+ * (null for a missing row), or throws when it cannot read. A throw answers
+ * with the last value read for that inbox, even past the TTL, or "auto" when
+ * there is none; nothing new is cached, so the next connection asks again.
  */
 export function createRelayModeReader(
   read: (inboxId: string) => Promise<unknown>,
@@ -49,7 +52,7 @@ export function createRelayModeReader(
     try {
       raw = await read(inboxId);
     } catch {
-      return "auto";
+      return hit ? hit.mode : "auto";
     }
     if (raw === null || raw === undefined) return "auto";
     const mode = normalizeRelayMode(raw);

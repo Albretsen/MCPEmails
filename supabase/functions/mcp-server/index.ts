@@ -12402,8 +12402,8 @@ const inboxRelayMode = createRelayModeReader(
   async (inboxId) => {
     const { data, error } = await supabase.from("inboxes").select("relay_mode").eq("id", inboxId).maybeSingle();
     if (error) {
-      console.warn("[mcp-server] relay_mode read failed; using auto", { inbox_id: inboxId, error: error.message });
-      return null;
+      console.warn("[mcp-server] relay_mode read failed; using the last known route", { inbox_id: inboxId, error: error.message });
+      throw new Error(error.message);
     }
     return (data as { relay_mode?: unknown } | null)?.relay_mode ?? null;
   },
