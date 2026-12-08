@@ -88,7 +88,8 @@
   },
   "enterprise": {
     "title": "Enterprise: hablemos",
-    "body": "Un <dpa>acuerdo de tratamiento de datos (DPA)</dpa>, pago por factura y ayuda para que tu administrador de TI apruebe Microsoft 365. Escribe a <contact>hello@mcpemails.com</contact>."
+    "body": "Un <dpa>acuerdo de tratamiento de datos (DPA)</dpa>, pago por factura y ayuda para que tu administrador de TI apruebe Microsoft 365. Escribe a <contact>hello@mcpemails.com</contact>.",
+    "trust": "¿Vas a hacer una revisión de seguridad? Empieza por el <trust>centro de confianza</trust>."
   },
   "comparison": {
     "eyebrow": "Comparación completa",

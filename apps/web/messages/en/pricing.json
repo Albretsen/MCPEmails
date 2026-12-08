@@ -88,7 +88,8 @@
   },
   "enterprise": {
     "title": "Enterprise: talk to us",
-    "body": "A <dpa>DPA</dpa>, invoice billing, and help getting Microsoft 365 approved by your IT admin. Write to <contact>hello@mcpemails.com</contact>."
+    "body": "A <dpa>DPA</dpa>, invoice billing, and help getting Microsoft 365 approved by your IT admin. Write to <contact>hello@mcpemails.com</contact>.",
+    "trust": "Running a security review? Start with the <trust>trust center</trust>."
   },
   "comparison": {
     "eyebrow": "Full comparison",
