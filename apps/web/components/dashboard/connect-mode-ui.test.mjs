@@ -84,6 +84,12 @@ async function openCredentialsStep(t, reconnect = null) {
     const next = buttonNamed(view, chrome.connect.enterCredentials);
     assert.ok(next, 'step 1 should offer the button that opens the credentials form');
     await flush(async () => { next.click(); });
+  } else {
+    // Reconnect opens on the password; the locked fields are under Server settings.
+    await waitFor(() => view.container.querySelector('#cm-password'), { message: 'the reconnect password field' });
+    const details = buttonNamed(view, chrome.connect.reconnectServerSettings);
+    assert.ok(details, 'the reconnect view should have the Server settings toggle');
+    await flush(async () => { details.click(); });
   }
   await waitFor(() => view.container.querySelector('#cm-email'), { message: 'the credentials form' });
   return { view, requests };
@@ -114,7 +120,7 @@ async function type(input, value) {
 }
 
 async function submit(view) {
-  const connect = buttonNamed(view, chrome.connect.connectInbox);
+  const connect = buttonNamed(view, chrome.connect.connectInbox) ?? buttonNamed(view, chrome.connect.reconnectAction);
   assert.ok(connect, 'the credentials step should have its Connect button');
   await flush(async () => { connect.click(); });
 }
@@ -246,4 +252,56 @@ test('reconnect: a send-and-receive inbox keeps both halves locked', async (t) =
   assert.equal(q(view, 'cm-imap-host').readOnly, true);
   assert.equal(q(view, 'cm-smtp-host').readOnly, true);
   assert.equal(q(view, 'cm-smtp-port').disabled, true);
+});
+
+test('reconnect: its own short view, the inbox in a card and only the password on screen', async (t) => {
+  const { view, requests } = await (async () => {
+    const opened = { requests: [] };
+    const previousFetch = globalThis.fetch;
+    globalThis.fetch = async (url, init = {}) => {
+      if (String(url) === '/api/inboxes/imap') {
+        opened.requests.push(JSON.parse(init.body));
+        return { ok: true, status: 200, json: async () => ({ success: true, transport_adjusted: false }) };
+      }
+      return { ok: true, status: 200, json: async () => ({}) };
+    };
+    opened.view = await mount(createElement(AppLocaleProvider, null, createElement(ToastProvider, null,
+      createElement(ConnectModal, {
+        reconnect: storedInbox('both'),
+        onClose: () => {},
+        onConnect: () => {},
+        preselect: null,
+        atInboxLimit: false,
+        planName: 'Free',
+        inboxCount: 0,
+        maxInboxes: null,
+        stripePrices: null,
+        businessShaped: false,
+      }))));
+    t.after(async () => { await opened.view.unmount(); globalThis.fetch = previousFetch; });
+    return opened;
+  })();
+  await waitFor(() => q(view, 'cm-password'), { message: 'the reconnect password field' });
+  const card = view.container.querySelector('[data-testid="cm-reconnect-card"]');
+  assert.ok(card, 'the inbox is named in a card');
+  assert.equal(card.textContent.includes('box@example.com'), true, 'the card shows the address');
+  assert.equal(card.textContent.includes('imap.example.com · smtp.example.com'), true, 'the card shows both servers');
+  assert.equal(q(view, 'cm-email'), null, 'the address field is folded away');
+  assert.equal(q(view, 'cm-imap-host'), null, 'the server fields are folded away');
+  assert.equal(buttonNamed(view, chrome.connect.advancedToggle), null, 'no Advanced toggle until Server settings is open');
+  assert.equal(view.container.querySelector('.sub').textContent, chrome.connect.reconnectUpdatePassword, 'a healthy inbox: one line, no claim that it broke');
+  const primary = buttonNamed(view, chrome.connect.reconnectAction);
+  assert.ok(primary, 'the primary button says Reconnect');
+
+  await type(q(view, 'cm-password'), 'a-long-enough-password');
+  await flush(async () => { primary.click(); });
+  await waitFor(() => requests.length === 1, { message: 'the connect request' });
+  assert.equal(requests[0].email, 'box@example.com', 'the stored address is sent unchanged');
+  assert.equal(requests[0].imapHost, 'imap.example.com');
+  assert.equal(requests[0].smtpHost, 'smtp.example.com');
+});
+
+test('reconnect: a failing inbox says in one line why it needs reconnecting', async (t) => {
+  const { view } = await openCredentialsStep(t, { ...storedInbox('both'), status: 'error', lastError: 'Authentication failed' });
+  assert.equal(view.container.querySelector('.sub').textContent, chrome.connect.reconnectWhyPassword);
 });
