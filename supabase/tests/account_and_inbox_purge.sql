@@ -17,7 +17,7 @@
 
 BEGIN;
 
-SELECT plan(24);
+SELECT plan(36);
 
 -- ── Seed ────────────────────────────────────────────────────────────────────
 -- p1: deleted 40 days ago (purged)      p2: deleted 10 days ago (kept)
@@ -74,6 +74,14 @@ INSERT INTO public.support_tickets (id, user_id, email, category, subject, messa
   ('a8f00000-0000-0000-0000-000000000001', 'a8000000-0000-0000-0000-000000000001', 'gone@purge.invalid',
    'connect', 'Cannot connect', 'My password is hunter2.', 'form_signed_in');
 
+-- p1 paid once through Stripe; its signup event holds the address.
+INSERT INTO public.user_billing (user_id, stripe_customer_id) VALUES
+  ('a8000000-0000-0000-0000-000000000001', 'cus_purgetest1')
+ON CONFLICT (user_id) DO UPDATE SET stripe_customer_id = EXCLUDED.stripe_customer_id;
+INSERT INTO public.system_events (event_type, payload, status, processed_at) VALUES
+  ('user.signup', jsonb_build_object('user_id', 'a8000000-0000-0000-0000-000000000001', 'email', 'gone@purge.invalid'), 'sent', now()),
+  ('user.signup', jsonb_build_object('user_id', 'a8000000-0000-0000-0000-000000000004', 'email', 'live@purge.invalid'), 'sent', now());
+
 -- What DELETE /api/user/delete-account leaves behind for p1 and p2 (and for
 -- p3 before it was restored): every owned workspace soft-deleted, including
 -- the one signup provisions, and no membership anywhere.
@@ -86,8 +94,10 @@ WHERE user_id IN ('a8000000-0000-0000-0000-000000000001', 'a8000000-0000-0000-00
 
 -- ── 1. The deleted_at stamp ─────────────────────────────────────────────────
 
+UPDATE auth.users SET raw_app_meta_data = raw_app_meta_data || jsonb_build_object('deleted_at', (now() - interval '40 days')::text, 'deleted_locale', 'nb')
+WHERE id = 'a8000000-0000-0000-0000-000000000001';
 UPDATE auth.users SET raw_app_meta_data = raw_app_meta_data || jsonb_build_object('deleted_at', (now() - interval '40 days')::text)
-WHERE id IN ('a8000000-0000-0000-0000-000000000001', 'a8000000-0000-0000-0000-000000000003');
+WHERE id = 'a8000000-0000-0000-0000-000000000003';
 UPDATE auth.users SET raw_app_meta_data = raw_app_meta_data || jsonb_build_object('deleted_at', (now() - interval '10 days')::text)
 WHERE id = 'a8000000-0000-0000-0000-000000000002';
 
@@ -112,7 +122,9 @@ RESET ROLE;
 
 -- ── 2. Dry run (the default) ────────────────────────────────────────────────
 
-SELECT is((SELECT dry_run FROM public.retention_purge_settings), true, 'ships in dry run');
+-- 20261208150000 turned the purge on for real; the dry run still has to work.
+SELECT is((SELECT dry_run FROM public.retention_purge_settings), false, 'the purge is on for real');
+UPDATE public.retention_purge_settings SET dry_run = true;
 
 CREATE TEMP TABLE before_score AS SELECT total, internal_excluded FROM public.signup_scoreboard();
 
@@ -146,6 +158,30 @@ SELECT is((SELECT count(*)::int FROM public.users WHERE id = 'a8000000-0000-0000
 
 SELECT is((SELECT total FROM public.signup_scoreboard()), (SELECT total FROM before_score), 'the signup total does not drop');
 
+SELECT is((SELECT count(*)::int FROM public.system_events WHERE event_type = 'user.signup' AND payload ->> 'email' = 'gone@purge.invalid'),
+  0, 'its signup event (with the address) is gone');
+SELECT ok((SELECT count(*)::int FROM public.system_events WHERE event_type = 'user.signup' AND payload ->> 'email' = 'live@purge.invalid') > 0,
+  'a live account keeps its signup event');
+SELECT is((SELECT email || '|' || locale || '|' || source || '|' || status || '|' || array_to_string(stripe_customer_ids, ',')
+           FROM public.account_erasure_notices WHERE email = 'gone@purge.invalid'),
+  'gone@purge.invalid|nb|purge|pending|cus_purgetest1', 'an erasure notice is queued with address, language and Stripe customer');
+
+-- ── 3b. Support erasure (erase_account_now) ─────────────────────────────────
+
+SELECT throws_ok($$ SELECT public.erase_account_now('a8000000-0000-0000-0000-000000000004') $$,
+  'P0001', NULL, 'a live account cannot be erased now');
+SELECT throws_ok($$ SELECT public.erase_account_now('a8000000-0000-0000-0000-000000000003') $$,
+  'P0001', NULL, 'a restored account (still a member) cannot be erased now');
+SELECT lives_ok($$ SELECT public.erase_account_now('a8000000-0000-0000-0000-000000000002') $$,
+  'an account deleted 10 days ago is erased at once on request');
+SELECT is((SELECT count(*)::int FROM auth.users WHERE id = 'a8000000-0000-0000-0000-000000000002'), 0, 'its auth user is gone');
+SELECT is((SELECT source FROM public.account_erasure_notices WHERE email = 'recent@purge.invalid'), 'support', 'its notice says support');
+
+-- ── 3c. Notice claims ───────────────────────────────────────────────────────
+
+SELECT is((SELECT count(*)::int FROM public.claim_account_erasure_notices(10)), 2, 'the dispatcher claims both notices');
+SELECT is((SELECT count(*)::int FROM public.claim_account_erasure_notices(10)), 0, 'a claimed notice is not handed out twice');
+
 -- ── 4. Disconnected inboxes ─────────────────────────────────────────────────
 
 SELECT lives_ok($$ SELECT public.purge_disconnected_inboxes() $$, 'the inbox purge runs');
@@ -157,8 +193,21 @@ SELECT is((SELECT count(*)::int FROM public.inboxes
 SELECT ok(NOT has_function_privilege('authenticated', 'public.purge_deleted_accounts()', 'EXECUTE')
           AND NOT has_function_privilege('anon', 'public.purge_disconnected_inboxes()', 'EXECUTE')
           AND NOT has_table_privilege('authenticated', 'public.deleted_account_tally', 'SELECT')
-          AND NOT has_table_privilege('authenticated', 'public.retention_purge_settings', 'UPDATE'),
+          AND NOT has_table_privilege('authenticated', 'public.retention_purge_settings', 'UPDATE')
+          AND NOT has_table_privilege('authenticated', 'public.account_erasure_notices', 'SELECT')
+          AND NOT has_table_privilege('anon', 'public.account_erasure_notices', 'SELECT')
+          AND NOT has_function_privilege('authenticated', 'public.erase_account_now(uuid)', 'EXECUTE')
+          AND NOT has_function_privilege('authenticated', 'public._erase_account(uuid, text)', 'EXECUTE')
+          AND NOT has_function_privilege('authenticated', 'public.claim_account_erasure_notices(integer)', 'EXECUTE'),
   'no API role can run the purges or read their tables');
+
+SELECT is((SELECT string_agg(jobname || '=' || schedule, ',' ORDER BY jobname) FROM cron.job
+           WHERE jobname IN ('deleted-account-and-inbox-purge', 'deleted-account-purge', 'disconnected-inbox-purge', 'dispatch-account-erasure-notices')),
+  'deleted-account-purge=10 5 * * *,disconnected-inbox-purge=40 5 * * *,dispatch-account-erasure-notices=*/15 * * * *',
+  'two purge jobs and the notice dispatcher; the combined job is gone');
+SELECT ok((SELECT bool_and(command LIKE 'SET statement_timeout = ''15min''%') FROM cron.job
+           WHERE jobname IN ('deleted-account-purge', 'disconnected-inbox-purge')),
+  'each purge job sets its own 15-minute timeout');
 
 SELECT * FROM finish();
 ROLLBACK;
