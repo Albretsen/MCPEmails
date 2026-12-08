@@ -426,6 +426,17 @@ ALTER TABLE public.activity_log
 CREATE INDEX IF NOT EXISTS idx_activity_log_workspace_created ON public.activity_log (workspace_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_activity_log_api_key_created   ON public.activity_log (api_key_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_activity_log_tool_created      ON public.activity_log (tool_name, created_at);
+-- An outbound call's send record (hosted migration 20261208160000, MCPE-21):
+-- read by email_read { action: "send_status" }. Ids only, never content.
+ALTER TABLE public.activity_log
+  ADD COLUMN IF NOT EXISTS send_id uuid,
+  ADD COLUMN IF NOT EXISTS message_id text,
+  ADD COLUMN IF NOT EXISTS idempotency_key_digest text,
+  ADD COLUMN IF NOT EXISTS approval_id uuid,
+  ADD COLUMN IF NOT EXISTS scheduled_send_id uuid;
+CREATE INDEX IF NOT EXISTS idx_activity_log_send_id ON public.activity_log (workspace_id, send_id) WHERE send_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_activity_log_idempotency_digest ON public.activity_log (workspace_id, idempotency_key_digest, created_at DESC) WHERE idempotency_key_digest IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_activity_log_message_id ON public.activity_log (workspace_id, message_id) WHERE message_id IS NOT NULL;
 
 -- ============================================================
 -- TABLE: scheduled_sends  (future-delivery queue)

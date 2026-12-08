@@ -51,7 +51,7 @@ import { companyMailboxes, managesMailbox } from './member-access.mjs';
 import { WebhooksPanel } from './WebhooksPanel';
 import { FirstWeekChecklist } from './FirstWeekChecklist';
 import { ReviewCard } from './ReviewCard';
-import { shouldShowHeardAbout } from '@/lib/onboarding/heard-about.mjs';
+import { showReviewCard } from '@/lib/notices/review-card.mjs';
 import { HeardAboutCard } from './HeardAboutCard';
 import { SsoSettingsSection } from './SsoSettingsSection';
 import { RecipientRuleSection } from './RecipientRuleSection';
@@ -1137,7 +1137,7 @@ function StepDot({ num, done }) {
 }
 
 /* ---------------- Overview ---------------- */
-export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData, planLimits, actionAllowance = null, plan: _plan = 'free', mcpUrl, memberCount = 0, onConnect, onGoToKeys, onGoToMembers, onboardingClient = null, onClientSelected, businessShaped = false, userRole, onReconnect, onGoToInboxes, onGoToAutomations, firstToolUsed = false, referralEnabled = false, referralTileFacts = null, onGoToInvite, flowB = null, onGoToUsage, heardAboutPending = false, isOwner = false, welcome = null, welcomeActive = false, reviewAskPending = false, shellNotices = [], onDismissNotices }) {
+export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData, planLimits, actionAllowance = null, plan: _plan = 'free', mcpUrl, memberCount = 0, onConnect, onGoToKeys, onGoToMembers, onboardingClient = null, onClientSelected, businessShaped = false, userRole, onReconnect, onGoToInboxes, onGoToAutomations, firstToolUsed = false, referralEnabled = false, referralTileFacts = null, onGoToInvite, flowB = null, onGoToUsage, heardAboutPending = false, isOwner = false, welcome = null, welcomeActive = false, reviewAskPending = false, shellNotices = [], dismissedNotices = [], onDismissNotices }) {
   const t = useTranslations('dashboard');
   // Onboarding Flow B (src/lib/onboarding/flow-b.mjs): `flowB` is null unless
   // this workspace is in the onb_convert arm and on Free. The clock is read
@@ -1223,11 +1223,13 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
   const graceNote = graceEndNote({ flowB, allowance: actionAllowance, dailyCounts: usageData?.dailyCounts ?? [], now: flowBNow });
   const meterLevel = flowB ? flowBMeterLevel(allowance) : null;
 
-  const referralEligible = referralEnabled && referralTileEligible({
-    plan: _plan,
-    successfulSends: referralTileFacts?.successfulSends ?? 0,
-    paidSince: referralTileFacts?.paidSince ?? null,
-    dailyCounts: usageData?.dailyCounts ?? [],
+  // The Trustpilot ask (lib/notices/review-card.mjs) gives way to anything
+  // about the account or setup, and takes the place of the two optional cards,
+  // "How did you hear" and the referral tile. It keeps the slot for the whole
+  // visit, so answering it does not bring another card up.
+  const reviewHasSlot = showReviewCard({
+    due: reviewAskPending,
+    blockers: [...shellNotices, multiInbox, graceNote, meterLevel, planSummaryVisible, showGuide],
   });
 
   return (
@@ -1273,33 +1275,24 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
       />
       {/* Once per workspace, owner only, after the first inbox: where they
           heard about us. See lib/onboarding/heard-about.mjs. */}
-      <HeardAboutCard pending={heardAboutPending} inboxCount={inboxCount} isOwner={isOwner} />
+      {!reviewHasSlot && <HeardAboutCard pending={heardAboutPending} inboxCount={inboxCount} isOwner={isOwner} />}
       {/* The referral program, while workspaces.referral_enabled is on: the
           tile once it is earned (the code field is in Settings > Billing). The
           Free branch counts active days off the same usage series the chart
           below draws; the paid branch needs the two facts the page read on
           the server (successful sends, first paid checkout). */}
-      {referralEnabled && (
+      {!reviewHasSlot && referralEnabled && (
         <OverviewReferral
-          eligible={referralEligible}
+          eligible={referralTileEligible({
+            plan: _plan,
+            successfulSends: referralTileFacts?.successfulSends ?? 0,
+            paidSince: referralTileFacts?.paidSince ?? null,
+            dailyCounts: usageData?.dailyCounts ?? [],
+          })}
           onOpenInvite={onGoToInvite}
         />
       )}
-      {/* Last in line: only when nothing else on the dashboard is asking. */}
-      <ReviewCard
-        due={reviewAskPending}
-        blockers={[
-          ...shellNotices,
-          multiInbox,
-          graceNote,
-          meterLevel,
-          planSummaryVisible,
-          shouldShowHeardAbout({ pending: heardAboutPending, inboxCount, isOwner, closed: false }),
-          showGuide,
-        ]}
-        referralTile={referralEligible}
-        onDismiss={onDismissNotices}
-      />
+      {reviewHasSlot && <ReviewCard dismissed={dismissedNotices} onDismiss={onDismissNotices} />}
 
       <div className="stat-grid">
         <div className="stat">
@@ -9136,6 +9129,15 @@ function AuditTable({ entries }) {
               >
                 {entry.tool}
               </code>
+              {/* An outbound call's send id and Message-ID (MCPE-21). */}
+              {entry.sendId && (
+                <div style={{ marginTop: 3, fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--fg-4)', wordBreak: 'break-all' }}>
+                  <div title={t('security.sendIdLabel')}>{t('security.sendIdLabel')}: {entry.sendId}</div>
+                  {entry.messageId && (
+                    <div title={t('security.messageIdLabel')}>{t('security.messageIdLabel')}: {entry.messageId}</div>
+                  )}
+                </div>
+              )}
             </td>
 
             {/* Person the call acted as (activity_log.user_id) */}
@@ -9251,6 +9253,10 @@ export function SecurityPage({ auditLog, userRole }) {
   const [page,     setPage]     = useState(0);
   const [loading,  setLoading]  = useState(false);
   const [fetchErr, setFetchErr] = useState(null);
+  // One send by its send id or Message-ID (MCPE-21). `query` is what the
+  // table shows; `draftQuery` is what is typed.
+  const [draftQuery, setDraftQuery] = useState('');
+  const [query,      setQuery]      = useState('');
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -9258,13 +9264,14 @@ export function SecurityPage({ auditLog, userRole }) {
    * Fetches a page from the API and updates local state.
    * Does nothing when already loading or when the page hasn't changed.
    */
-  const loadPage = async (nextPage) => {
+  const loadPage = async (nextPage, nextQuery = query) => {
     if (loading) return;
     setLoading(true);
     setFetchErr(null);
     try {
+      const q = nextQuery ? `&q=${encodeURIComponent(nextQuery)}` : '';
       const res = await fetch(
-        `/api/security/audit-log?page=${nextPage}&pageSize=${pageSize}`,
+        `/api/security/audit-log?page=${nextPage}&pageSize=${pageSize}${q}`,
       );
       if (!res.ok) {
         let msg = t('security.errLoadAudit');
@@ -9279,6 +9286,7 @@ export function SecurityPage({ auditLog, userRole }) {
       setEntries(data.entries ?? []);
       setTotal(data.total ?? 0);
       setPage(nextPage);
+      setQuery(nextQuery);
     } catch {
       setFetchErr(t('security.networkError'));
     } finally {
@@ -9351,6 +9359,36 @@ export function SecurityPage({ auditLog, userRole }) {
             </div>
           )}
         </div>
+
+        {/* Find one send by its send id or Message-ID (MCPE-21). */}
+        <form
+          onSubmit={(e) => { e.preventDefault(); loadPage(0, draftQuery.trim()); }}
+          style={{ display: 'flex', gap: 8, padding: '10px 20px', borderBottom: '1px solid var(--border-1)' }}
+        >
+          <input
+            className="input"
+            type="search"
+            value={draftQuery}
+            onChange={(e) => setDraftQuery(e.target.value)}
+            placeholder={t('security.sendSearchPlaceholder')}
+            aria-label={t('security.sendSearchPlaceholder')}
+            style={{ flex: 1, minWidth: 0, fontSize: 13 }}
+          />
+          <Btn variant="secondary" size="sm" type="submit" disabled={loading}>
+            {t('security.sendSearch')}
+          </Btn>
+          {query && (
+            <Btn
+              variant="ghost"
+              size="sm"
+              type="button"
+              disabled={loading}
+              onClick={() => { setDraftQuery(''); loadPage(0, ''); }}
+            >
+              {t('security.sendSearchClear')}
+            </Btn>
+          )}
+        </form>
 
         {/* Loading overlay: subtle opacity shift while fetching subsequent pages */}
         <div style={{ opacity: loading ? 0.55 : 1, transition: 'opacity 150ms' }}>
