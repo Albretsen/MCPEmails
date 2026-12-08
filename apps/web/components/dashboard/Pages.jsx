@@ -50,6 +50,8 @@ import {
 import { companyMailboxes, managesMailbox } from './member-access.mjs';
 import { WebhooksPanel } from './WebhooksPanel';
 import { FirstWeekChecklist } from './FirstWeekChecklist';
+import { ReviewCard } from './ReviewCard';
+import { showReviewCard } from '@/lib/notices/review-card.mjs';
 import { HeardAboutCard } from './HeardAboutCard';
 import { SsoSettingsSection } from './SsoSettingsSection';
 import { RecipientRuleSection } from './RecipientRuleSection';
@@ -1135,7 +1137,7 @@ function StepDot({ num, done }) {
 }
 
 /* ---------------- Overview ---------------- */
-export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData, planLimits, actionAllowance = null, plan: _plan = 'free', mcpUrl, memberCount = 0, onConnect, onGoToKeys, onGoToMembers, onboardingClient = null, onClientSelected, businessShaped = false, userRole, onReconnect, onGoToInboxes, onGoToAutomations, firstToolUsed = false, referralEnabled = false, referralTileFacts = null, onGoToInvite, flowB = null, onGoToUsage, heardAboutPending = false, isOwner = false, welcome = null, welcomeActive = false }) {
+export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData, planLimits, actionAllowance = null, plan: _plan = 'free', mcpUrl, memberCount = 0, onConnect, onGoToKeys, onGoToMembers, onboardingClient = null, onClientSelected, businessShaped = false, userRole, onReconnect, onGoToInboxes, onGoToAutomations, firstToolUsed = false, referralEnabled = false, referralTileFacts = null, onGoToInvite, flowB = null, onGoToUsage, heardAboutPending = false, isOwner = false, welcome = null, welcomeActive = false, reviewAskPending = false, shellNotices = [], dismissedNotices = [], onDismissNotices }) {
   const t = useTranslations('dashboard');
   // Onboarding Flow B (src/lib/onboarding/flow-b.mjs): `flowB` is null unless
   // this workspace is in the onb_convert arm and on Free. The clock is read
@@ -1221,6 +1223,15 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
   const graceNote = graceEndNote({ flowB, allowance: actionAllowance, dailyCounts: usageData?.dailyCounts ?? [], now: flowBNow });
   const meterLevel = flowB ? flowBMeterLevel(allowance) : null;
 
+  // The Trustpilot ask (lib/notices/review-card.mjs) gives way to anything
+  // about the account or setup, and takes the place of the two optional cards,
+  // "How did you hear" and the referral tile. It keeps the slot for the whole
+  // visit, so answering it does not bring another card up.
+  const reviewHasSlot = showReviewCard({
+    due: reviewAskPending,
+    blockers: [...shellNotices, multiInbox, graceNote, meterLevel, planSummaryVisible, showGuide],
+  });
+
   return (
     <div className="page">
       <PageHeader
@@ -1264,13 +1275,13 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
       />
       {/* Once per workspace, owner only, after the first inbox: where they
           heard about us. See lib/onboarding/heard-about.mjs. */}
-      <HeardAboutCard pending={heardAboutPending} inboxCount={inboxCount} isOwner={isOwner} />
+      {!reviewHasSlot && <HeardAboutCard pending={heardAboutPending} inboxCount={inboxCount} isOwner={isOwner} />}
       {/* The referral program, while workspaces.referral_enabled is on: the
           tile once it is earned (the code field is in Settings > Billing). The
           Free branch counts active days off the same usage series the chart
           below draws; the paid branch needs the two facts the page read on
           the server (successful sends, first paid checkout). */}
-      {referralEnabled && (
+      {!reviewHasSlot && referralEnabled && (
         <OverviewReferral
           eligible={referralTileEligible({
             plan: _plan,
@@ -1281,6 +1292,7 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
           onOpenInvite={onGoToInvite}
         />
       )}
+      {reviewHasSlot && <ReviewCard dismissed={dismissedNotices} onDismiss={onDismissNotices} />}
 
       <div className="stat-grid">
         <div className="stat">
