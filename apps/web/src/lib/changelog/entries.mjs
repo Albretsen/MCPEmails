@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-08',
+    kind: 'improved',
+    title: "Deleted accounts are fully erased, with an email when it's done",
+    body:
+      'When you delete your account, a daily job now fully erases its data 29 to 30 days later, and you get a second email when the erasure is complete. The Security page lists what is deleted and when, including Stripe records and backups.',
+  },
+  {
     date: '2026-12-07',
     kind: 'fixed',
     title: 'Other deleted messages stay put on servers without single-message delete',

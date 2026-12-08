@@ -39,6 +39,54 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_erasure_notices: {
+        Row: {
+          attempts: number
+          claimed_at: string | null
+          deleted_at: string
+          email: string | null
+          erased_at: string
+          id: number
+          last_error: string | null
+          locale: string | null
+          sent_at: string | null
+          source: string
+          status: string
+          stripe_customer_ids: string[]
+          stripe_outcome: string | null
+        }
+        Insert: {
+          attempts?: number
+          claimed_at?: string | null
+          deleted_at: string
+          email?: string | null
+          erased_at?: string
+          id?: never
+          last_error?: string | null
+          locale?: string | null
+          sent_at?: string | null
+          source: string
+          status?: string
+          stripe_customer_ids?: string[]
+          stripe_outcome?: string | null
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string | null
+          deleted_at?: string
+          email?: string | null
+          erased_at?: string
+          id?: never
+          last_error?: string | null
+          locale?: string | null
+          sent_at?: string | null
+          source?: string
+          status?: string
+          stripe_customer_ids?: string[]
+          stripe_outcome?: string | null
+        }
+        Relationships: []
+      }
       action_usage: {
         Row: {
           billable: boolean
@@ -6955,6 +7003,10 @@ export type Database = {
     }
     Functions: {
       _app_base_url: { Args: never; Returns: string }
+      _erase_account: {
+        Args: { p_source: string; p_user_id: string }
+        Returns: Json
+      }
       _functions_base_url: { Args: never; Returns: string }
       accept_workspace_invite: {
         Args: { p_token_hash: string }
@@ -7062,6 +7114,30 @@ export type Database = {
           variant: string
         }[]
       }
+      claim_account_erasure_notices: {
+        Args: { p_limit?: number }
+        Returns: {
+          attempts: number
+          claimed_at: string | null
+          deleted_at: string
+          email: string | null
+          erased_at: string
+          id: number
+          last_error: string | null
+          locale: string | null
+          sent_at: string | null
+          source: string
+          status: string
+          stripe_customer_ids: string[]
+          stripe_outcome: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "account_erasure_notices"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       claim_billing_emails: {
         Args: { p_limit?: number }
         Returns: {
@@ -7151,6 +7227,10 @@ export type Database = {
         Returns: Json
       }
       default_inbox_visibility: { Args: never; Returns: string }
+      dispatch_account_erasure_notices: {
+        Args: never
+        Returns: undefined
+      }
       dispatch_activation_help: { Args: never; Returns: undefined }
       dispatch_annual_renewal_reminder: { Args: never; Returns: undefined }
       dispatch_billing_lifecycle: {
@@ -7213,6 +7293,7 @@ export type Database = {
         Args: { months_ahead?: number }
         Returns: undefined
       }
+      erase_account_now: { Args: { p_user_id: string }; Returns: Json }
       experiment_assign: {
         Args: { p_key: string; p_subject_id: string; p_variant_id: string }
         Returns: string
