@@ -8,11 +8,11 @@
 // body. Our token endpoint read client_id from the body only, so that request
 // failed with "client_id is required."
 //
-// Every client here is a PUBLIC client (token_endpoint_auth_method "none"):
-// PKCE S256 proves possession, and no secret is ever issued or checked. The
-// secret half of the header is therefore ignored. Ignoring it grants nothing:
-// a caller could just as well send the same client_id in the body with no
-// header at all.
+// For a PUBLIC client (token_endpoint_auth_method "none") PKCE S256 proves
+// possession and the secret half of the header is ignored. Ignoring it grants
+// nothing: a caller could just as well send the same client_id in the body
+// with no header at all. For a CONFIDENTIAL client (client-secret.ts) the
+// token endpoint checks the secret this parser returns.
 //
 // RFC 6749 §2.3.1: both halves are form-urlencoded before base64. A header
 // naming a different client_id than the body is refused, so the two can never
@@ -21,7 +21,7 @@
 
 export type BasicClientIdResult =
   | { kind: 'absent' }
-  | { kind: 'ok'; clientId: string }
+  | { kind: 'ok'; clientId: string; clientSecret: string | null }
   | { kind: 'invalid'; description: string };
 
 function formDecode(s: string): string | null {
@@ -53,7 +53,8 @@ export function basicClientId(header: string | null | undefined): BasicClientIdR
   const rawId = colon === -1 ? decoded : decoded.slice(0, colon);
   const clientId = formDecode(rawId)?.trim() ?? '';
   if (!clientId) return { kind: 'invalid', description: 'HTTP Basic credentials carry no client_id.' };
-  return { kind: 'ok', clientId };
+  const clientSecret = colon === -1 ? null : formDecode(decoded.slice(colon + 1));
+  return { kind: 'ok', clientId, clientSecret: clientSecret || null };
 }
 
 /**
@@ -63,7 +64,7 @@ export function basicClientId(header: string | null | undefined): BasicClientIdR
 export function resolveTokenClientId(
   bodyClientId: string | undefined,
   authorization: string | null | undefined,
-): { ok: true; clientId: string } | { ok: false; error: 'invalid_request' | 'invalid_client'; description: string } {
+): { ok: true; clientId: string; basicSecret: string | null } | { ok: false; error: 'invalid_request' | 'invalid_client'; description: string } {
   const fromBody = bodyClientId?.trim() ?? '';
   const basic = basicClientId(authorization);
   if (basic.kind === 'invalid') return { ok: false, error: 'invalid_client', description: basic.description };
@@ -71,8 +72,8 @@ export function resolveTokenClientId(
     if (fromBody && fromBody !== basic.clientId) {
       return { ok: false, error: 'invalid_request', description: 'client_id in the body does not match the Authorization header.' };
     }
-    return { ok: true, clientId: basic.clientId };
+    return { ok: true, clientId: basic.clientId, basicSecret: basic.clientSecret };
   }
   if (!fromBody) return { ok: false, error: 'invalid_request', description: 'client_id is required.' };
-  return { ok: true, clientId: fromBody };
+  return { ok: true, clientId: fromBody, basicSecret: null };
 }

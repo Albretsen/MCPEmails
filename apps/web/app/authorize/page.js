@@ -102,9 +102,8 @@ export default async function AuthorizePage({ searchParams }) {
   }
 
   // ── 2. Reject non-S256 PKCE immediately ──────────────────────────────────
-  if (!codeChallenge) {
-    return <ErrorPage title="Missing code_challenge" message="PKCE is required. Include a code_challenge parameter." />;
-  }
+  // A missing code_challenge is refused after the client is resolved (3b):
+  // only a confidential client may leave it out.
   if (challengeMethod && challengeMethod !== 'S256') {
     return <ErrorPage title="Unsupported PKCE method" message="Only code_challenge_method=S256 is supported. The plain method is rejected." />;
   }
@@ -176,7 +175,7 @@ export default async function AuthorizePage({ searchParams }) {
   } else {
     const { data: registered, error: clientError } = await supabase
       .from('oauth_clients')
-      .select('client_id, client_name, client_byline, redirect_uris, scopes_allowed, logo_url, is_first_party, deactivated_at')
+      .select('client_id, client_name, client_byline, redirect_uris, scopes_allowed, logo_url, is_first_party, deactivated_at, client_type')
       .eq('client_id', clientId)
       .single();
 
@@ -189,6 +188,13 @@ export default async function AuthorizePage({ searchParams }) {
     }
 
     oauthClient = registered;
+  }
+
+  // ── 3b. PKCE ─────────────────────────────────────────────────────────────
+  // Required for every client except a confidential one, which authenticates
+  // with its secret at the token endpoint (Copilot Studio cannot send PKCE).
+  if (!codeChallenge && oauthClient.client_type !== 'confidential') {
+    return <ErrorPage title="Missing code_challenge" message="PKCE is required. Include a code_challenge parameter." />;
   }
 
   // ── 4. Validate redirect_uri ──────────────────────────────────────────────
