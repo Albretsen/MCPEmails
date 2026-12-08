@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.18"
+    PostgrestVersion: "14.5"
   }
   graphql_public: {
     Tables: {
@@ -55,6 +55,7 @@ export type Database = {
           stripe_customer_ids: string[]
           stripe_outcome: string | null
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           claimed_at?: string | null
@@ -98,6 +99,7 @@ export type Database = {
           tool_name: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           billable: boolean
           created_at?: string
@@ -144,6 +146,7 @@ export type Database = {
           tool_name: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at: string
@@ -190,6 +193,7 @@ export type Database = {
           old_technical_activated_at: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           corrected_at?: string
           new_first_tool_used_at?: string | null
@@ -234,28 +238,39 @@ export type Database = {
       activity_log: {
         Row: {
           api_key_id: string | null
+          approval_id: string | null
           created_at: string
           duration_ms: number | null
           error_code: string | null
           error_details: Json | null
           id: string
+          idempotency_key_digest: string | null
           inbox_id: string | null
           ip_address: unknown
+          message_id: string | null
+          scheduled_send_id: string | null
+          send_id: string | null
           status: string
           tool_name: string
           user_agent: string | null
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status: string
           tool_name: string
           user_agent?: string | null
@@ -264,13 +279,18 @@ export type Database = {
         }
         Update: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status?: string
           tool_name?: string
           user_agent?: string | null
@@ -311,28 +331,39 @@ export type Database = {
       activity_log_2026_05: {
         Row: {
           api_key_id: string | null
+          approval_id: string | null
           created_at: string
           duration_ms: number | null
           error_code: string | null
           error_details: Json | null
           id: string
+          idempotency_key_digest: string | null
           inbox_id: string | null
           ip_address: unknown
+          message_id: string | null
+          scheduled_send_id: string | null
+          send_id: string | null
           status: string
           tool_name: string
           user_agent: string | null
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status: string
           tool_name: string
           user_agent?: string | null
@@ -341,13 +372,18 @@ export type Database = {
         }
         Update: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status?: string
           tool_name?: string
           user_agent?: string | null
@@ -359,28 +395,39 @@ export type Database = {
       activity_log_2026_06: {
         Row: {
           api_key_id: string | null
+          approval_id: string | null
           created_at: string
           duration_ms: number | null
           error_code: string | null
           error_details: Json | null
           id: string
+          idempotency_key_digest: string | null
           inbox_id: string | null
           ip_address: unknown
+          message_id: string | null
+          scheduled_send_id: string | null
+          send_id: string | null
           status: string
           tool_name: string
           user_agent: string | null
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status: string
           tool_name: string
           user_agent?: string | null
@@ -389,13 +436,18 @@ export type Database = {
         }
         Update: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status?: string
           tool_name?: string
           user_agent?: string | null
@@ -407,28 +459,39 @@ export type Database = {
       activity_log_2026_07: {
         Row: {
           api_key_id: string | null
+          approval_id: string | null
           created_at: string
           duration_ms: number | null
           error_code: string | null
           error_details: Json | null
           id: string
+          idempotency_key_digest: string | null
           inbox_id: string | null
           ip_address: unknown
+          message_id: string | null
+          scheduled_send_id: string | null
+          send_id: string | null
           status: string
           tool_name: string
           user_agent: string | null
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status: string
           tool_name: string
           user_agent?: string | null
@@ -437,13 +500,18 @@ export type Database = {
         }
         Update: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status?: string
           tool_name?: string
           user_agent?: string | null
@@ -455,28 +523,39 @@ export type Database = {
       activity_log_2026_08: {
         Row: {
           api_key_id: string | null
+          approval_id: string | null
           created_at: string
           duration_ms: number | null
           error_code: string | null
           error_details: Json | null
           id: string
+          idempotency_key_digest: string | null
           inbox_id: string | null
           ip_address: unknown
+          message_id: string | null
+          scheduled_send_id: string | null
+          send_id: string | null
           status: string
           tool_name: string
           user_agent: string | null
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status: string
           tool_name: string
           user_agent?: string | null
@@ -485,13 +564,18 @@ export type Database = {
         }
         Update: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status?: string
           tool_name?: string
           user_agent?: string | null
@@ -503,28 +587,39 @@ export type Database = {
       activity_log_2026_09: {
         Row: {
           api_key_id: string | null
+          approval_id: string | null
           created_at: string
           duration_ms: number | null
           error_code: string | null
           error_details: Json | null
           id: string
+          idempotency_key_digest: string | null
           inbox_id: string | null
           ip_address: unknown
+          message_id: string | null
+          scheduled_send_id: string | null
+          send_id: string | null
           status: string
           tool_name: string
           user_agent: string | null
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status: string
           tool_name: string
           user_agent?: string | null
@@ -533,13 +628,18 @@ export type Database = {
         }
         Update: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status?: string
           tool_name?: string
           user_agent?: string | null
@@ -551,28 +651,39 @@ export type Database = {
       activity_log_2026_10: {
         Row: {
           api_key_id: string | null
+          approval_id: string | null
           created_at: string
           duration_ms: number | null
           error_code: string | null
           error_details: Json | null
           id: string
+          idempotency_key_digest: string | null
           inbox_id: string | null
           ip_address: unknown
+          message_id: string | null
+          scheduled_send_id: string | null
+          send_id: string | null
           status: string
           tool_name: string
           user_agent: string | null
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status: string
           tool_name: string
           user_agent?: string | null
@@ -581,13 +692,18 @@ export type Database = {
         }
         Update: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status?: string
           tool_name?: string
           user_agent?: string | null
@@ -599,28 +715,39 @@ export type Database = {
       activity_log_2026_11: {
         Row: {
           api_key_id: string | null
+          approval_id: string | null
           created_at: string
           duration_ms: number | null
           error_code: string | null
           error_details: Json | null
           id: string
+          idempotency_key_digest: string | null
           inbox_id: string | null
           ip_address: unknown
+          message_id: string | null
+          scheduled_send_id: string | null
+          send_id: string | null
           status: string
           tool_name: string
           user_agent: string | null
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status: string
           tool_name: string
           user_agent?: string | null
@@ -629,13 +756,18 @@ export type Database = {
         }
         Update: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status?: string
           tool_name?: string
           user_agent?: string | null
@@ -647,28 +779,39 @@ export type Database = {
       activity_log_2026_12: {
         Row: {
           api_key_id: string | null
+          approval_id: string | null
           created_at: string
           duration_ms: number | null
           error_code: string | null
           error_details: Json | null
           id: string
+          idempotency_key_digest: string | null
           inbox_id: string | null
           ip_address: unknown
+          message_id: string | null
+          scheduled_send_id: string | null
+          send_id: string | null
           status: string
           tool_name: string
           user_agent: string | null
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status: string
           tool_name: string
           user_agent?: string | null
@@ -677,13 +820,18 @@ export type Database = {
         }
         Update: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status?: string
           tool_name?: string
           user_agent?: string | null
@@ -695,28 +843,39 @@ export type Database = {
       activity_log_2027_01: {
         Row: {
           api_key_id: string | null
+          approval_id: string | null
           created_at: string
           duration_ms: number | null
           error_code: string | null
           error_details: Json | null
           id: string
+          idempotency_key_digest: string | null
           inbox_id: string | null
           ip_address: unknown
+          message_id: string | null
+          scheduled_send_id: string | null
+          send_id: string | null
           status: string
           tool_name: string
           user_agent: string | null
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status: string
           tool_name: string
           user_agent?: string | null
@@ -725,13 +884,18 @@ export type Database = {
         }
         Update: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status?: string
           tool_name?: string
           user_agent?: string | null
@@ -743,28 +907,39 @@ export type Database = {
       activity_log_2027_02: {
         Row: {
           api_key_id: string | null
+          approval_id: string | null
           created_at: string
           duration_ms: number | null
           error_code: string | null
           error_details: Json | null
           id: string
+          idempotency_key_digest: string | null
           inbox_id: string | null
           ip_address: unknown
+          message_id: string | null
+          scheduled_send_id: string | null
+          send_id: string | null
           status: string
           tool_name: string
           user_agent: string | null
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status: string
           tool_name: string
           user_agent?: string | null
@@ -773,13 +948,18 @@ export type Database = {
         }
         Update: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status?: string
           tool_name?: string
           user_agent?: string | null
@@ -791,28 +971,39 @@ export type Database = {
       activity_log_2027_03: {
         Row: {
           api_key_id: string | null
+          approval_id: string | null
           created_at: string
           duration_ms: number | null
           error_code: string | null
           error_details: Json | null
           id: string
+          idempotency_key_digest: string | null
           inbox_id: string | null
           ip_address: unknown
+          message_id: string | null
+          scheduled_send_id: string | null
+          send_id: string | null
           status: string
           tool_name: string
           user_agent: string | null
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status: string
           tool_name: string
           user_agent?: string | null
@@ -821,13 +1012,18 @@ export type Database = {
         }
         Update: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status?: string
           tool_name?: string
           user_agent?: string | null
@@ -839,28 +1035,39 @@ export type Database = {
       activity_log_2027_04: {
         Row: {
           api_key_id: string | null
+          approval_id: string | null
           created_at: string
           duration_ms: number | null
           error_code: string | null
           error_details: Json | null
           id: string
+          idempotency_key_digest: string | null
           inbox_id: string | null
           ip_address: unknown
+          message_id: string | null
+          scheduled_send_id: string | null
+          send_id: string | null
           status: string
           tool_name: string
           user_agent: string | null
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status: string
           tool_name: string
           user_agent?: string | null
@@ -869,13 +1076,18 @@ export type Database = {
         }
         Update: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status?: string
           tool_name?: string
           user_agent?: string | null
@@ -887,28 +1099,39 @@ export type Database = {
       activity_log_2027_05: {
         Row: {
           api_key_id: string | null
+          approval_id: string | null
           created_at: string
           duration_ms: number | null
           error_code: string | null
           error_details: Json | null
           id: string
+          idempotency_key_digest: string | null
           inbox_id: string | null
           ip_address: unknown
+          message_id: string | null
+          scheduled_send_id: string | null
+          send_id: string | null
           status: string
           tool_name: string
           user_agent: string | null
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status: string
           tool_name: string
           user_agent?: string | null
@@ -917,13 +1140,18 @@ export type Database = {
         }
         Update: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status?: string
           tool_name?: string
           user_agent?: string | null
@@ -935,28 +1163,39 @@ export type Database = {
       activity_log_2027_06: {
         Row: {
           api_key_id: string | null
+          approval_id: string | null
           created_at: string
           duration_ms: number | null
           error_code: string | null
           error_details: Json | null
           id: string
+          idempotency_key_digest: string | null
           inbox_id: string | null
           ip_address: unknown
+          message_id: string | null
+          scheduled_send_id: string | null
+          send_id: string | null
           status: string
           tool_name: string
           user_agent: string | null
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status: string
           tool_name: string
           user_agent?: string | null
@@ -965,13 +1204,18 @@ export type Database = {
         }
         Update: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status?: string
           tool_name?: string
           user_agent?: string | null
@@ -983,28 +1227,39 @@ export type Database = {
       activity_log_2027_07: {
         Row: {
           api_key_id: string | null
+          approval_id: string | null
           created_at: string
           duration_ms: number | null
           error_code: string | null
           error_details: Json | null
           id: string
+          idempotency_key_digest: string | null
           inbox_id: string | null
           ip_address: unknown
+          message_id: string | null
+          scheduled_send_id: string | null
+          send_id: string | null
           status: string
           tool_name: string
           user_agent: string | null
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status: string
           tool_name: string
           user_agent?: string | null
@@ -1013,13 +1268,18 @@ export type Database = {
         }
         Update: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status?: string
           tool_name?: string
           user_agent?: string | null
@@ -1031,28 +1291,39 @@ export type Database = {
       activity_log_2027_08: {
         Row: {
           api_key_id: string | null
+          approval_id: string | null
           created_at: string
           duration_ms: number | null
           error_code: string | null
           error_details: Json | null
           id: string
+          idempotency_key_digest: string | null
           inbox_id: string | null
           ip_address: unknown
+          message_id: string | null
+          scheduled_send_id: string | null
+          send_id: string | null
           status: string
           tool_name: string
           user_agent: string | null
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status: string
           tool_name: string
           user_agent?: string | null
@@ -1061,13 +1332,18 @@ export type Database = {
         }
         Update: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status?: string
           tool_name?: string
           user_agent?: string | null
@@ -1079,28 +1355,39 @@ export type Database = {
       activity_log_2027_09: {
         Row: {
           api_key_id: string | null
+          approval_id: string | null
           created_at: string
           duration_ms: number | null
           error_code: string | null
           error_details: Json | null
           id: string
+          idempotency_key_digest: string | null
           inbox_id: string | null
           ip_address: unknown
+          message_id: string | null
+          scheduled_send_id: string | null
+          send_id: string | null
           status: string
           tool_name: string
           user_agent: string | null
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status: string
           tool_name: string
           user_agent?: string | null
@@ -1109,13 +1396,18 @@ export type Database = {
         }
         Update: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status?: string
           tool_name?: string
           user_agent?: string | null
@@ -1127,28 +1419,39 @@ export type Database = {
       activity_log_2027_10: {
         Row: {
           api_key_id: string | null
+          approval_id: string | null
           created_at: string
           duration_ms: number | null
           error_code: string | null
           error_details: Json | null
           id: string
+          idempotency_key_digest: string | null
           inbox_id: string | null
           ip_address: unknown
+          message_id: string | null
+          scheduled_send_id: string | null
+          send_id: string | null
           status: string
           tool_name: string
           user_agent: string | null
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status: string
           tool_name: string
           user_agent?: string | null
@@ -1157,13 +1460,18 @@ export type Database = {
         }
         Update: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status?: string
           tool_name?: string
           user_agent?: string | null
@@ -1175,28 +1483,39 @@ export type Database = {
       activity_log_2027_11: {
         Row: {
           api_key_id: string | null
+          approval_id: string | null
           created_at: string
           duration_ms: number | null
           error_code: string | null
           error_details: Json | null
           id: string
+          idempotency_key_digest: string | null
           inbox_id: string | null
           ip_address: unknown
+          message_id: string | null
+          scheduled_send_id: string | null
+          send_id: string | null
           status: string
           tool_name: string
           user_agent: string | null
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status: string
           tool_name: string
           user_agent?: string | null
@@ -1205,13 +1524,18 @@ export type Database = {
         }
         Update: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status?: string
           tool_name?: string
           user_agent?: string | null
@@ -1223,28 +1547,39 @@ export type Database = {
       activity_log_2027_12: {
         Row: {
           api_key_id: string | null
+          approval_id: string | null
           created_at: string
           duration_ms: number | null
           error_code: string | null
           error_details: Json | null
           id: string
+          idempotency_key_digest: string | null
           inbox_id: string | null
           ip_address: unknown
+          message_id: string | null
+          scheduled_send_id: string | null
+          send_id: string | null
           status: string
           tool_name: string
           user_agent: string | null
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status: string
           tool_name: string
           user_agent?: string | null
@@ -1253,13 +1588,18 @@ export type Database = {
         }
         Update: {
           api_key_id?: string | null
+          approval_id?: string | null
           created_at?: string
           duration_ms?: number | null
           error_code?: string | null
           error_details?: Json | null
           id?: string
+          idempotency_key_digest?: string | null
           inbox_id?: string | null
           ip_address?: unknown
+          message_id?: string | null
+          scheduled_send_id?: string | null
+          send_id?: string | null
           status?: string
           tool_name?: string
           user_agent?: string | null
@@ -1276,6 +1616,7 @@ export type Database = {
           provider: string
           recorded_at: string
         }
+        ComputedFields: never
         Insert: {
           google_reported_users: number
           id?: never
@@ -1311,6 +1652,7 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           card_build_notified?: string | null
           card_listed?: boolean | null
@@ -1373,7 +1715,7 @@ export type Database = {
       }
       app_errors: {
         Row: {
-          context: Json
+          context: NonNullable<Json>
           created_at: string
           id: string
           message: string
@@ -1381,8 +1723,9 @@ export type Database = {
           severity: string
           stack: string | null
         }
+        ComputedFields: never
         Insert: {
-          context?: Json
+          context?: NonNullable<Json>
           created_at?: string
           id?: string
           message: string
@@ -1391,7 +1734,7 @@ export type Database = {
           stack?: string | null
         }
         Update: {
-          context?: Json
+          context?: NonNullable<Json>
           created_at?: string
           id?: string
           message?: string
@@ -1400,6 +1743,72 @@ export type Database = {
           stack?: string | null
         }
         Relationships: []
+      }
+      approval_links: {
+        Row: {
+          approval_id: string
+          channel: string
+          created_at: string
+          expires_at: string
+          id: string
+          token_hash: string
+          used_at: string | null
+          user_id: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          approval_id: string
+          channel: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          token_hash: string
+          used_at?: string | null
+          user_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          approval_id?: string
+          channel?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          token_hash?: string
+          used_at?: string | null
+          user_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "approval_links_approval_id_fkey"
+            columns: ["approval_id"]
+            isOneToOne: false
+            referencedRelation: "send_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "approval_links_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "approval_links_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "approval_links_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       assistant_usage: {
         Row: {
@@ -1413,6 +1822,7 @@ export type Database = {
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           cost_micro_usd?: number
           created_at?: string
@@ -1467,6 +1877,7 @@ export type Database = {
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at: string
@@ -1505,12 +1916,119 @@ export type Database = {
           },
         ]
       }
+      attachment_uploads: {
+        Row: {
+          api_key_id: string | null
+          consumed_at: string | null
+          created_at: string
+          declared_size_bytes: number | null
+          expires_at: string
+          filename: string
+          id: string
+          inbox_id: string | null
+          mime_type: string
+          storage_path: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          api_key_id?: string | null
+          consumed_at?: string | null
+          created_at?: string
+          declared_size_bytes?: number | null
+          expires_at?: string
+          filename: string
+          id: string
+          inbox_id?: string | null
+          mime_type: string
+          storage_path: string
+          workspace_id: string
+        }
+        Update: {
+          api_key_id?: string | null
+          consumed_at?: string | null
+          created_at?: string
+          declared_size_bytes?: number | null
+          expires_at?: string
+          filename?: string
+          id?: string
+          inbox_id?: string | null
+          mime_type?: string
+          storage_path?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attachment_uploads_api_key_id_fkey"
+            columns: ["api_key_id"]
+            isOneToOne: false
+            referencedRelation: "api_keys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attachment_uploads_inbox_id_fkey"
+            columns: ["inbox_id"]
+            isOneToOne: false
+            referencedRelation: "inboxes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attachment_uploads_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "attachment_uploads_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attachment_usage_events: {
+        Row: {
+          event: string
+          id: number
+          occurred_at: string
+          reason: string | null
+          size_bytes: number | null
+          source: string
+          tool: string | null
+          workspace_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          event: string
+          id?: never
+          occurred_at?: string
+          reason?: string | null
+          size_bytes?: number | null
+          source: string
+          tool?: string | null
+          workspace_id?: string | null
+        }
+        Update: {
+          event?: string
+          id?: never
+          occurred_at?: string
+          reason?: string | null
+          size_bytes?: number | null
+          source?: string
+          tool?: string | null
+          workspace_id?: string | null
+        }
+        Relationships: []
+      }
       auth_hook_switches: {
         Row: {
           enabled: boolean
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           enabled?: boolean
           name: string
@@ -1535,6 +2053,7 @@ export type Database = {
           user_id: string | null
           workspace_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_type: string
@@ -1591,7 +2110,7 @@ export type Database = {
           created_at: string
           id: number
           last_error: string | null
-          payload: Json
+          payload: NonNullable<Json>
           period_start: string | null
           recipient: string
           recovered_by: string | null
@@ -1605,16 +2124,17 @@ export type Database = {
           user_id: string | null
           workspace_id: string | null
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           cancel_reason?: string | null
           cancelled_at?: string | null
-          category?: string | null
+          category?: never
           claimed_at?: string | null
           created_at?: string
           id?: never
           last_error?: string | null
-          payload?: Json
+          payload?: NonNullable<Json>
           period_start?: string | null
           recipient: string
           recovered_by?: string | null
@@ -1632,12 +2152,12 @@ export type Database = {
           attempts?: number
           cancel_reason?: string | null
           cancelled_at?: string | null
-          category?: string | null
+          category?: never
           claimed_at?: string | null
           created_at?: string
           id?: never
           last_error?: string | null
-          payload?: Json
+          payload?: NonNullable<Json>
           period_start?: string | null
           recipient?: string
           recovered_by?: string | null
@@ -1681,6 +2201,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           emails?: string[]
           updated_at?: string
@@ -1710,12 +2231,13 @@ export type Database = {
           match_count: number
           operation: string
           permanent: boolean
-          scope: Json
+          scope: NonNullable<Json>
           scope_encrypted: boolean
           scope_kind: string
           status: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           affected_count?: number | null
@@ -1732,7 +2254,7 @@ export type Database = {
           match_count: number
           operation: string
           permanent?: boolean
-          scope: Json
+          scope: NonNullable<Json>
           scope_encrypted?: boolean
           scope_kind: string
           status?: string
@@ -1754,7 +2276,7 @@ export type Database = {
           match_count?: number
           operation?: string
           permanent?: boolean
-          scope?: Json
+          scope?: NonNullable<Json>
           scope_encrypted?: boolean
           scope_kind?: string
           status?: string
@@ -1823,6 +2345,7 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
           cancel_requested_at?: string | null
@@ -1895,6 +2418,7 @@ export type Database = {
           owner_id: string
           stripe_subscription_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           interval: string
@@ -1921,6 +2445,7 @@ export type Database = {
           subscription_id: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           detail?: string | null
@@ -1963,6 +2488,7 @@ export type Database = {
           user_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           detail?: string | null
@@ -2024,6 +2550,7 @@ export type Database = {
           variant: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           billing_interval?: string
           blocked_tool?: string | null
@@ -2081,16 +2608,17 @@ export type Database = {
         Row: {
           browser: string | null
           created_at: string
-          detail: Json
+          detail: NonNullable<Json>
           id: number
           kind: string
           path: string
           signed_in: boolean
         }
+        ComputedFields: never
         Insert: {
           browser?: string | null
           created_at?: string
-          detail?: Json
+          detail?: NonNullable<Json>
           id?: never
           kind: string
           path: string
@@ -2099,7 +2627,7 @@ export type Database = {
         Update: {
           browser?: string | null
           created_at?: string
-          detail?: Json
+          detail?: NonNullable<Json>
           id?: never
           kind?: string
           path?: string
@@ -2124,6 +2652,7 @@ export type Database = {
           user_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           account_email?: string | null
           created_at?: string
@@ -2183,6 +2712,7 @@ export type Database = {
           signed_up_at: string
           was_internal: boolean
         }
+        ComputedFields: never
         Insert: {
           deleted_at: string
           ever_paid: boolean
@@ -2203,6 +2733,75 @@ export type Database = {
         }
         Relationships: []
       }
+      download_links: {
+        Row: {
+          api_key_id: string
+          attachment_index: number | null
+          content_id: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          inbox_id: string
+          message_id: string
+          sha_prefix: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          api_key_id: string
+          attachment_index?: number | null
+          content_id?: string | null
+          created_at?: string
+          expires_at: string
+          id: string
+          inbox_id: string
+          message_id: string
+          sha_prefix: string
+          workspace_id: string
+        }
+        Update: {
+          api_key_id?: string
+          attachment_index?: number | null
+          content_id?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          inbox_id?: string
+          message_id?: string
+          sha_prefix?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "download_links_api_key_id_fkey"
+            columns: ["api_key_id"]
+            isOneToOne: false
+            referencedRelation: "api_keys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "download_links_inbox_id_fkey"
+            columns: ["inbox_id"]
+            isOneToOne: false
+            referencedRelation: "inboxes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "download_links_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "download_links_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       draft_card_activity: {
         Row: {
           action: string
@@ -2221,6 +2820,7 @@ export type Database = {
           to_count: number | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           api_key_id: string
@@ -2299,6 +2899,7 @@ export type Database = {
           via_card: boolean
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
           card_offered?: boolean | null
@@ -2368,6 +2969,7 @@ export type Database = {
           written_at: string
           written_by: string
         }
+        ComputedFields: never
         Insert: {
           closed_at?: string | null
           closed_reason?: string | null
@@ -2425,6 +3027,7 @@ export type Database = {
           subject_id: string
           variant_id: string
         }
+        ComputedFields: never
         Insert: {
           experiment_key: string
           first_assigned_at?: string
@@ -2454,6 +3057,7 @@ export type Database = {
           user_id: string | null
           workspace_id: string | null
         }
+        ComputedFields: never
         Insert: {
           linked_at?: string
           subject_id: string
@@ -2495,9 +3099,10 @@ export type Database = {
           started_at: string | null
           status: string
           updated_at: string
-          variants: Json
+          variants: NonNullable<Json>
           winner_variant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           concluded_at?: string | null
           created_at?: string
@@ -2509,7 +3114,7 @@ export type Database = {
           started_at?: string | null
           status?: string
           updated_at?: string
-          variants: Json
+          variants: NonNullable<Json>
           winner_variant_id?: string | null
         }
         Update: {
@@ -2523,7 +3128,7 @@ export type Database = {
           started_at?: string | null
           status?: string
           updated_at?: string
-          variants?: Json
+          variants?: NonNullable<Json>
           winner_variant_id?: string | null
         }
         Relationships: []
@@ -2544,6 +3149,7 @@ export type Database = {
           template: string | null
           workspace_id: string | null
         }
+        ComputedFields: never
         Insert: {
           decision: string
           detail?: Json | null
@@ -2591,6 +3197,7 @@ export type Database = {
           triage_rule_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           claimed_at?: string | null
@@ -2620,6 +3227,13 @@ export type Database = {
           workspace_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "forward_approval_notices_no_approval_rule_id_fkey"
+            columns: ["no_approval_rule_id"]
+            isOneToOne: false
+            referencedRelation: "no_approval_rules"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "forward_approval_notices_triage_rule_id_fkey"
             columns: ["triage_rule_id"]
@@ -2659,6 +3273,7 @@ export type Database = {
           value_successes: number
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           calls: number
           day: string
@@ -2698,6 +3313,7 @@ export type Database = {
           note: string
           recorded_at: string
         }
+        ComputedFields: never
         Insert: {
           day: string
           id: string
@@ -2720,6 +3336,7 @@ export type Database = {
           status: string
           tool_name: string
         }
+        ComputedFields: never
         Insert: {
           calls: number
           day: string
@@ -2747,6 +3364,7 @@ export type Database = {
           user_id: string | null
           voter_key: string
         }
+        ComputedFields: never
         Insert: {
           article_id: string
           created_at?: string
@@ -2769,6 +3387,97 @@ export type Database = {
         }
         Relationships: []
       }
+      imap_connection_leases: {
+        Row: {
+          acquired_at: string
+          expires_at: string
+          id: string
+          mailbox_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          acquired_at?: string
+          expires_at: string
+          id?: string
+          mailbox_key: string
+        }
+        Update: {
+          acquired_at?: string
+          expires_at?: string
+          id?: string
+          mailbox_key?: string
+        }
+        Relationships: []
+      }
+      imap_mailbox_cap_overrides: {
+        Row: {
+          cap: number
+          expires_at: string
+          mailbox_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          cap: number
+          expires_at: string
+          mailbox_key: string
+        }
+        Update: {
+          cap?: number
+          expires_at?: string
+          mailbox_key?: string
+        }
+        Relationships: []
+      }
+      inbox_access: {
+        Row: {
+          access: string
+          created_at: string
+          granted_by: string | null
+          inbox_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          access: string
+          created_at?: string
+          granted_by?: string | null
+          inbox_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          access?: string
+          created_at?: string
+          granted_by?: string | null
+          inbox_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inbox_access_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inbox_access_inbox_id_fkey"
+            columns: ["inbox_id"]
+            isOneToOne: false
+            referencedRelation: "inboxes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inbox_access_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inbox_alert_sends: {
         Row: {
           arm: string
@@ -2788,6 +3497,7 @@ export type Database = {
           user_id: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           arm: string
           attempts?: number
@@ -2867,6 +3577,7 @@ export type Database = {
           surface: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           domain: string
@@ -2900,6 +3611,7 @@ export type Database = {
           revoked_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           distinct_addresses_ever: number
           entitlement_kind: string
@@ -2935,6 +3647,7 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           fanout_content_hash?: string | null
           fanout_hold_until?: string | null
@@ -2991,6 +3704,7 @@ export type Database = {
           verified_at: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           code_attempts?: number
           code_expires_at?: string | null
@@ -3052,51 +3766,55 @@ export type Database = {
           },
         ]
       }
-      inbox_access: {
+      inbox_settings_events: {
         Row: {
-          access: string
-          created_at: string
-          granted_by: string | null
-          inbox_id: string
-          updated_at: string
-          user_id: string
+          event: string
+          id: number
+          occurred_at: string
+          outcome: string
+          setting: string | null
+          user_id: string | null
+          workspace_id: string
         }
+        ComputedFields: never
         Insert: {
-          access: string
-          created_at?: string
-          granted_by?: string | null
-          inbox_id: string
-          updated_at?: string
-          user_id: string
+          event: string
+          id?: never
+          occurred_at?: string
+          outcome?: string
+          setting?: string | null
+          user_id?: string | null
+          workspace_id: string
         }
         Update: {
-          access?: string
-          created_at?: string
-          granted_by?: string | null
-          inbox_id?: string
-          updated_at?: string
-          user_id?: string
+          event?: string
+          id?: never
+          occurred_at?: string
+          outcome?: string
+          setting?: string | null
+          user_id?: string | null
+          workspace_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "inbox_access_inbox_id_fkey"
-            columns: ["inbox_id"]
-            isOneToOne: false
-            referencedRelation: "inboxes"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "inbox_access_user_id_fkey"
+            foreignKeyName: "inbox_settings_events_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "inbox_access_granted_by_fkey"
-            columns: ["granted_by"]
+            foreignKeyName: "inbox_settings_events_workspace_id_fkey"
+            columns: ["workspace_id"]
             isOneToOne: false
-            referencedRelation: "users"
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "inbox_settings_events_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
             referencedColumns: ["id"]
           },
         ]
@@ -3106,7 +3824,7 @@ export type Database = {
           backoff_until: string | null
           created_at: string
           failure_count: number
-          folders: Json
+          folders: NonNullable<Json>
           inbox_id: string
           last_changed_at: string | null
           last_checked_at: string | null
@@ -3116,11 +3834,12 @@ export type Database = {
           leased_until: string | null
           next_check_at: string
         }
+        ComputedFields: never
         Insert: {
           backoff_until?: string | null
           created_at?: string
           failure_count?: number
-          folders?: Json
+          folders?: NonNullable<Json>
           inbox_id: string
           last_changed_at?: string | null
           last_checked_at?: string | null
@@ -3134,7 +3853,7 @@ export type Database = {
           backoff_until?: string | null
           created_at?: string
           failure_count?: number
-          folders?: Json
+          folders?: NonNullable<Json>
           inbox_id?: string
           last_changed_at?: string | null
           last_checked_at?: string | null
@@ -3201,7 +3920,9 @@ export type Database = {
           updated_at: string
           visibility: string
           workspace_id: string
+          workspace_instructions_opt_in: boolean
         }
+        ComputedFields: never
         Insert: {
           ai_instructions?: string | null
           ai_instructions_updated_at?: string | null
@@ -3248,6 +3969,7 @@ export type Database = {
           updated_at?: string
           visibility?: string
           workspace_id: string
+          workspace_instructions_opt_in?: boolean
         }
         Update: {
           ai_instructions?: string | null
@@ -3295,6 +4017,7 @@ export type Database = {
           updated_at?: string
           visibility?: string
           workspace_id?: string
+          workspace_instructions_opt_in?: boolean
         }
         Relationships: [
           {
@@ -3326,6 +4049,7 @@ export type Database = {
           email: string
           note: string | null
         }
+        ComputedFields: never
         Insert: {
           added_at?: string
           email: string
@@ -3350,6 +4074,7 @@ export type Database = {
           stripe_customer_id: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error?: string | null
@@ -3389,6 +4114,7 @@ export type Database = {
           trigger_key: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           detail?: string | null
           email: string
@@ -3439,6 +4165,7 @@ export type Database = {
           refused: boolean
           rescues: number
         }
+        ComputedFields: never
         Insert: {
           direct_successes?: number
           first_rescue_at?: string
@@ -3474,6 +4201,7 @@ export type Database = {
           source: string
           times_learned: number
         }
+        ComputedFields: never
         Insert: {
           first_learned_at?: string
           host: string
@@ -3509,6 +4237,7 @@ export type Database = {
           runtime: string
           total_ms: number
         }
+        ComputedFields: never
         Insert: {
           count?: number
           host: string
@@ -3543,6 +4272,7 @@ export type Database = {
           relname: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           done_at?: string | null
           job: string
@@ -3562,7 +4292,7 @@ export type Database = {
       mcp_client_capabilities: {
         Row: {
           api_key_id: string
-          capabilities: Json
+          capabilities: NonNullable<Json>
           client_name: string
           client_version: string
           first_seen: string
@@ -3572,9 +4302,10 @@ export type Database = {
           supports_ui: boolean
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id: string
-          capabilities?: Json
+          capabilities?: NonNullable<Json>
           client_name?: string
           client_version?: string
           first_seen?: string
@@ -3586,7 +4317,7 @@ export type Database = {
         }
         Update: {
           api_key_id?: string
-          capabilities?: Json
+          capabilities?: NonNullable<Json>
           client_name?: string
           client_version?: string
           first_seen?: string
@@ -3642,6 +4373,7 @@ export type Database = {
           vip_senders: string[]
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           claimed_at?: string | null
           consecutive_failures?: number
@@ -3717,6 +4449,7 @@ export type Database = {
           triage_rule_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           confirmed_at?: string
           confirmed_by?: string | null
@@ -3733,7 +4466,43 @@ export type Database = {
           triage_rule_id?: string
           workspace_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "no_approval_rule_automations_confirmed_by_fkey"
+            columns: ["confirmed_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "no_approval_rule_automations_no_approval_rule_id_fkey"
+            columns: ["no_approval_rule_id"]
+            isOneToOne: false
+            referencedRelation: "no_approval_rules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "no_approval_rule_automations_triage_rule_id_fkey"
+            columns: ["triage_rule_id"]
+            isOneToOne: false
+            referencedRelation: "triage_rules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "no_approval_rule_automations_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "no_approval_rule_automations_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       no_approval_rules: {
         Row: {
@@ -3756,6 +4525,7 @@ export type Database = {
           verified_senders_only: boolean
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           consecutive_failures?: number
           created_at?: string
@@ -3796,19 +4566,107 @@ export type Database = {
           verified_senders_only?: boolean
           workspace_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "no_approval_rules_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "no_approval_rules_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "no_approval_rules_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "no_approval_rules_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       no_approval_usage: {
-        Row: { day: string; no_approval_rule_id: string; used: number }
-        Insert: { day: string; no_approval_rule_id: string; used?: number }
-        Update: { day?: string; no_approval_rule_id?: string; used?: number }
-        Relationships: []
+        Row: {
+          day: string
+          no_approval_rule_id: string
+          used: number
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          no_approval_rule_id: string
+          used?: number
+        }
+        Update: {
+          day?: string
+          no_approval_rule_id?: string
+          used?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "no_approval_usage_no_approval_rule_id_fkey"
+            columns: ["no_approval_rule_id"]
+            isOneToOne: false
+            referencedRelation: "no_approval_rules"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       no_approval_workspace_state: {
-        Row: { paused_at: string | null; paused_by: string | null; updated_at: string; workspace_id: string }
-        Insert: { paused_at?: string | null; paused_by?: string | null; updated_at?: string; workspace_id: string }
-        Update: { paused_at?: string | null; paused_by?: string | null; updated_at?: string; workspace_id?: string }
-        Relationships: []
+        Row: {
+          paused_at: string | null
+          paused_by: string | null
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          paused_at?: string | null
+          paused_by?: string | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          paused_at?: string | null
+          paused_by?: string | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "no_approval_workspace_state_paused_by_fkey"
+            columns: ["paused_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "no_approval_workspace_state_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "no_approval_workspace_state_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       oauth_auth_codes: {
         Row: {
@@ -3827,6 +4685,7 @@ export type Database = {
           user_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           client_id: string
           client_name: string
@@ -3886,6 +4745,7 @@ export type Database = {
           secret_hash: string
           secret_prefix: string
         }
+        ComputedFields: never
         Insert: {
           client_id: string
           created_at?: string
@@ -3929,6 +4789,7 @@ export type Database = {
           scopes_allowed: string[]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           client_byline?: string
           client_id: string
@@ -3968,6 +4829,7 @@ export type Database = {
           scopes: string[]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           client_id: string
           granted_at?: string
@@ -3994,6 +4856,7 @@ export type Database = {
           token_hash: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           consumed_at?: string | null
           expires_at: string
@@ -4026,6 +4889,7 @@ export type Database = {
           user_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
           client_id: string
@@ -4088,6 +4952,7 @@ export type Database = {
           session_id: string
           state_hash: string
         }
+        ComputedFields: never
         Insert: {
           consumed_at?: string | null
           expires_at: string
@@ -4115,6 +4980,7 @@ export type Database = {
           user_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string
@@ -4172,6 +5038,7 @@ export type Database = {
           user_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           client?: string | null
           created_at?: string
@@ -4235,6 +5102,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id: string
           approval_id?: string | null
@@ -4291,6 +5159,7 @@ export type Database = {
           recipient_hash: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           content_hash?: string | null
           created_at?: string
@@ -4342,6 +5211,7 @@ export type Database = {
           note: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           enabled: boolean
           key: string
@@ -4370,6 +5240,7 @@ export type Database = {
           stage: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           auth_reason?: string | null
           category: string
@@ -4425,6 +5296,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           enabled?: boolean
@@ -4479,6 +5351,7 @@ export type Database = {
           user_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -4537,6 +5410,7 @@ export type Database = {
           key: string
           window_start: string
         }
+        ComputedFields: never
         Insert: {
           count?: number
           key: string
@@ -4556,6 +5430,7 @@ export type Database = {
           disabled_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -4583,6 +5458,7 @@ export type Database = {
           stripe_balance_txn_id: string | null
           stripe_customer_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount_cents?: number | null
           currency?: string | null
@@ -4637,6 +5513,7 @@ export type Database = {
           updated_at: string
           void_reason: string | null
         }
+        ComputedFields: never
         Insert: {
           attached_at?: string
           attached_via: string
@@ -4717,7 +5594,7 @@ export type Database = {
           last_error_code: string | null
           lease_token: string | null
           message_digest: string
-          message_ref: Json
+          message_ref: NonNullable<Json>
           next_check_at: string | null
           replied_at: string | null
           returned_at: string | null
@@ -4726,6 +5603,7 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
           claimed_at?: string | null
@@ -4743,7 +5621,7 @@ export type Database = {
           last_error_code?: string | null
           lease_token?: string | null
           message_digest: string
-          message_ref: Json
+          message_ref: NonNullable<Json>
           next_check_at?: string | null
           replied_at?: string | null
           returned_at?: string | null
@@ -4769,7 +5647,7 @@ export type Database = {
           last_error_code?: string | null
           lease_token?: string | null
           message_digest?: string
-          message_ref?: Json
+          message_ref?: NonNullable<Json>
           next_check_at?: string | null
           replied_at?: string | null
           returned_at?: string | null
@@ -4816,6 +5694,66 @@ export type Database = {
           },
         ]
       }
+      reply_thread_sends: {
+        Row: {
+          api_key_id: string | null
+          id: number
+          inbox_id: string
+          sent_at: string
+          sent_by: string | null
+          thread_hash: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          api_key_id?: string | null
+          id?: never
+          inbox_id: string
+          sent_at?: string
+          sent_by?: string | null
+          thread_hash: string
+          workspace_id: string
+        }
+        Update: {
+          api_key_id?: string | null
+          id?: never
+          inbox_id?: string
+          sent_at?: string
+          sent_by?: string | null
+          thread_hash?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reply_thread_sends_inbox_id_fkey"
+            columns: ["inbox_id"]
+            isOneToOne: false
+            referencedRelation: "inboxes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reply_thread_sends_sent_by_fkey"
+            columns: ["sent_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reply_thread_sends_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "reply_thread_sends_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       retention_purge_settings: {
         Row: {
           accounts_per_run: number
@@ -4824,6 +5762,7 @@ export type Database = {
           inboxes_per_run: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accounts_per_run?: number
           dry_run?: boolean
@@ -4851,6 +5790,7 @@ export type Database = {
           mode: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auto_go_live_at?: string | null
           decided_at?: string | null
@@ -4880,22 +5820,25 @@ export type Database = {
           error_detail: string | null
           id: string
           inbox_id: string
-          payload: Json
+          payload: NonNullable<Json>
           payload_encrypted: boolean
+          retry_after: string | null
           send_at: string
           sent_at: string | null
           status: string
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
           error_detail?: string | null
           id?: string
           inbox_id: string
-          payload: Json
+          payload: NonNullable<Json>
           payload_encrypted?: boolean
+          retry_after?: string | null
           send_at: string
           sent_at?: string | null
           status?: string
@@ -4908,8 +5851,9 @@ export type Database = {
           error_detail?: string | null
           id?: string
           inbox_id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           payload_encrypted?: boolean
+          retry_after?: string | null
           send_at?: string
           sent_at?: string | null
           status?: string
@@ -4956,33 +5900,36 @@ export type Database = {
           decided_by_api_key_id: string | null
           decided_via: string | null
           decision_note: string | null
+          dedupe_key: string | null
           dispatch_scheduled_send_id: string | null
           expires_at: string | null
-          hold_reason: string | null
           failed_notice_at: string | null
           failed_notice_id: string | null
+          hold_reason: string | null
           id: string
           inbox_id: string
-          operation: string
-          payload: Json
           no_approval_rule_id: string | null
           no_approval_rule_name: string | null
           no_approval_usage: Json | null
           no_approval_wait_reason: string | null
+          operation: string
+          payload: NonNullable<Json>
           payload_encrypted: boolean
-          requested_by: string | null
           queued_notice_at: string | null
-          reforward_of: string | null
           receipt_notice_id: string | null
+          reforward_of: string | null
           reminder_notice_at: string | null
+          request_notice_at: string | null
+          requested_by: string | null
           revision: number
           send_at: string | null
           status: string
-          summary: Json
+          summary: NonNullable<Json>
           triage_rule_id: string | null
           triage_rule_name: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
           created_at?: string
@@ -4991,29 +5938,31 @@ export type Database = {
           decided_by_api_key_id?: string | null
           decided_via?: string | null
           decision_note?: string | null
+          dedupe_key?: string | null
           dispatch_scheduled_send_id?: string | null
           expires_at?: string | null
-          hold_reason?: string | null
           failed_notice_at?: string | null
           failed_notice_id?: string | null
+          hold_reason?: string | null
           id?: string
           inbox_id: string
-          operation: string
-          payload: Json
           no_approval_rule_id?: string | null
           no_approval_rule_name?: string | null
           no_approval_usage?: Json | null
           no_approval_wait_reason?: string | null
+          operation: string
+          payload: NonNullable<Json>
           payload_encrypted?: boolean
-          requested_by?: string | null
           queued_notice_at?: string | null
-          reforward_of?: string | null
           receipt_notice_id?: string | null
+          reforward_of?: string | null
           reminder_notice_at?: string | null
+          request_notice_at?: string | null
+          requested_by?: string | null
           revision?: number
           send_at?: string | null
           status?: string
-          summary?: Json
+          summary?: NonNullable<Json>
           triage_rule_id?: string | null
           triage_rule_name?: string | null
           workspace_id: string
@@ -5026,29 +5975,31 @@ export type Database = {
           decided_by_api_key_id?: string | null
           decided_via?: string | null
           decision_note?: string | null
+          dedupe_key?: string | null
           dispatch_scheduled_send_id?: string | null
           expires_at?: string | null
-          hold_reason?: string | null
           failed_notice_at?: string | null
           failed_notice_id?: string | null
+          hold_reason?: string | null
           id?: string
           inbox_id?: string
-          operation?: string
-          payload?: Json
           no_approval_rule_id?: string | null
           no_approval_rule_name?: string | null
           no_approval_usage?: Json | null
           no_approval_wait_reason?: string | null
+          operation?: string
+          payload?: NonNullable<Json>
           payload_encrypted?: boolean
-          requested_by?: string | null
           queued_notice_at?: string | null
-          reforward_of?: string | null
           receipt_notice_id?: string | null
+          reforward_of?: string | null
           reminder_notice_at?: string | null
+          request_notice_at?: string | null
+          requested_by?: string | null
           revision?: number
           send_at?: string | null
           status?: string
-          summary?: Json
+          summary?: NonNullable<Json>
           triage_rule_id?: string | null
           triage_rule_name?: string | null
           workspace_id?: string
@@ -5090,10 +6041,10 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "send_approvals_requested_by_fkey"
-            columns: ["requested_by"]
+            foreignKeyName: "send_approvals_no_approval_rule_id_fkey"
+            columns: ["no_approval_rule_id"]
             isOneToOne: false
-            referencedRelation: "users"
+            referencedRelation: "no_approval_rules"
             referencedColumns: ["id"]
           },
           {
@@ -5101,6 +6052,13 @@ export type Database = {
             columns: ["reforward_of"]
             isOneToOne: false
             referencedRelation: "send_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "send_approvals_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
           {
@@ -5132,18 +6090,19 @@ export type Database = {
           actor_user_id: string | null
           connection_id: string | null
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           id: string
           ip_address: unknown
           user_agent: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_user_id?: string | null
           connection_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           ip_address?: unknown
           user_agent?: string | null
@@ -5154,7 +6113,7 @@ export type Database = {
           actor_user_id?: string | null
           connection_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           ip_address?: unknown
           user_agent?: string | null
@@ -5204,6 +6163,7 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -5263,6 +6223,7 @@ export type Database = {
           verified_at: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           connection_id: string
           created_at?: string
@@ -5316,6 +6277,7 @@ export type Database = {
           processed_at: string
           stripe_customer_id: string | null
         }
+        ComputedFields: never
         Insert: {
           cancellation_reason?: string | null
           event_created?: string | null
@@ -5348,15 +6310,16 @@ export type Database = {
           progress: Json | null
           scanned: number
           sender_count: number
-          senders: Json
+          senders: NonNullable<Json>
           senders_encrypted: boolean
-          summary: Json
+          summary: NonNullable<Json>
           truncated: boolean
           used_at: string | null
           used_by_api_key_id: string | null
           window_days: number
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
           backlog_action?: string | null
@@ -5370,9 +6333,9 @@ export type Database = {
           progress?: Json | null
           scanned?: number
           sender_count: number
-          senders: Json
+          senders: NonNullable<Json>
           senders_encrypted?: boolean
-          summary?: Json
+          summary?: NonNullable<Json>
           truncated?: boolean
           used_at?: string | null
           used_by_api_key_id?: string | null
@@ -5392,9 +6355,9 @@ export type Database = {
           progress?: Json | null
           scanned?: number
           sender_count?: number
-          senders?: Json
+          senders?: NonNullable<Json>
           senders_encrypted?: boolean
-          summary?: Json
+          summary?: NonNullable<Json>
           truncated?: boolean
           used_at?: string | null
           used_by_api_key_id?: string | null
@@ -5443,7 +6406,7 @@ export type Database = {
         Row: {
           category: string
           confirmation_sent_at: string | null
-          context: Json
+          context: NonNullable<Json>
           created_at: string
           email: string
           id: string
@@ -5457,10 +6420,11 @@ export type Database = {
           user_id: string | null
           workspace_id: string | null
         }
+        ComputedFields: never
         Insert: {
           category: string
           confirmation_sent_at?: string | null
-          context?: Json
+          context?: NonNullable<Json>
           created_at?: string
           email: string
           id?: string
@@ -5477,7 +6441,7 @@ export type Database = {
         Update: {
           category?: string
           confirmation_sent_at?: string | null
-          context?: Json
+          context?: NonNullable<Json>
           created_at?: string
           email?: string
           id?: string
@@ -5525,6 +6489,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           consecutive_failures?: number
           created_at?: string
@@ -5571,7 +6536,7 @@ export type Database = {
         Row: {
           completed_at: string | null
           deployment_id: string | null
-          diagnostics: Json
+          diagnostics: NonNullable<Json>
           duration_ms: number | null
           failed_step: string | null
           failure_class: string | null
@@ -5580,12 +6545,13 @@ export type Database = {
           mode: string
           started_at: string
           status: string
-          steps: Json
+          steps: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           deployment_id?: string | null
-          diagnostics?: Json
+          diagnostics?: NonNullable<Json>
           duration_ms?: number | null
           failed_step?: string | null
           failure_class?: string | null
@@ -5594,12 +6560,12 @@ export type Database = {
           mode: string
           started_at?: string
           status?: string
-          steps?: Json
+          steps?: NonNullable<Json>
         }
         Update: {
           completed_at?: string | null
           deployment_id?: string | null
-          diagnostics?: Json
+          diagnostics?: NonNullable<Json>
           duration_ms?: number | null
           failed_step?: string | null
           failure_class?: string | null
@@ -5608,7 +6574,7 @@ export type Database = {
           mode?: string
           started_at?: string
           status?: string
-          steps?: Json
+          steps?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -5618,16 +6584,17 @@ export type Database = {
           error: string | null
           event_type: string
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           processed_at: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error?: string | null
           event_type: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           processed_at?: string | null
           status?: string
         }
@@ -5636,7 +6603,7 @@ export type Database = {
           error?: string | null
           event_type?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           processed_at?: string | null
           status?: string
         }
@@ -5648,6 +6615,7 @@ export type Database = {
           message_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           event_type: string
           message_id: string
@@ -5662,7 +6630,7 @@ export type Database = {
       }
       triage_rules: {
         Row: {
-          action: Json
+          action: NonNullable<Json>
           active_from: string | null
           api_key_id: string
           consecutive_failures: number
@@ -5672,7 +6640,7 @@ export type Database = {
           deleted_at: string | null
           disabled_reason: string | null
           enabled: boolean
-          filter: Json
+          filter: NonNullable<Json>
           id: string
           inbox_id: string
           include_past_mail: boolean
@@ -5688,8 +6656,9 @@ export type Database = {
           updated_at: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
-          action: Json
+          action: NonNullable<Json>
           active_from?: string | null
           api_key_id: string
           consecutive_failures?: number
@@ -5699,7 +6668,7 @@ export type Database = {
           deleted_at?: string | null
           disabled_reason?: string | null
           enabled?: boolean
-          filter: Json
+          filter: NonNullable<Json>
           id?: string
           inbox_id: string
           include_past_mail?: boolean
@@ -5716,7 +6685,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
-          action?: Json
+          action?: NonNullable<Json>
           active_from?: string | null
           api_key_id?: string
           consecutive_failures?: number
@@ -5726,7 +6695,7 @@ export type Database = {
           deleted_at?: string | null
           disabled_reason?: string | null
           enabled?: boolean
-          filter?: Json
+          filter?: NonNullable<Json>
           id?: string
           inbox_id?: string
           include_past_mail?: boolean
@@ -5776,7 +6745,7 @@ export type Database = {
       triage_run_items: {
         Row: {
           created_at: string
-          detail: Json
+          detail: NonNullable<Json>
           id: string
           message_digest: string
           outcome: string
@@ -5787,9 +6756,10 @@ export type Database = {
           undo_state: Json | null
           undone_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          detail?: Json
+          detail?: NonNullable<Json>
           id?: string
           message_digest: string
           outcome: string
@@ -5802,7 +6772,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          detail?: Json
+          detail?: NonNullable<Json>
           id?: string
           message_digest?: string
           outcome?: string
@@ -5849,6 +6819,7 @@ export type Database = {
           trigger: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           duration_ms?: number | null
@@ -5915,6 +6886,7 @@ export type Database = {
           message_digest: string
           rule_id: string
         }
+        ComputedFields: never
         Insert: {
           first_seen_at?: string
           message_digest: string
@@ -5962,6 +6934,7 @@ export type Database = {
           url_host: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           api_key_id?: string | null
           check_after?: string | null
@@ -6064,6 +7037,7 @@ export type Database = {
           used_actions: number
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           cap: number
           created_at?: string
@@ -6112,7 +7086,7 @@ export type Database = {
           last_decline_code: string | null
           park_on_end_marked_at: string | null
           park_on_end_subscription_id: string | null
-          pause_history: Json
+          pause_history: NonNullable<Json>
           pause_resumes_at: string | null
           paused_from: string | null
           pending_plan: string | null
@@ -6124,6 +7098,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           current_period_end?: string | null
@@ -6132,7 +7107,7 @@ export type Database = {
           last_decline_code?: string | null
           park_on_end_marked_at?: string | null
           park_on_end_subscription_id?: string | null
-          pause_history?: Json
+          pause_history?: NonNullable<Json>
           pause_resumes_at?: string | null
           paused_from?: string | null
           pending_plan?: string | null
@@ -6152,7 +7127,7 @@ export type Database = {
           last_decline_code?: string | null
           park_on_end_marked_at?: string | null
           park_on_end_subscription_id?: string | null
-          pause_history?: Json
+          pause_history?: NonNullable<Json>
           pause_resumes_at?: string | null
           paused_from?: string | null
           pending_plan?: string | null
@@ -6192,6 +7167,7 @@ export type Database = {
           stripe_payment_intent_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_minor?: number | null
           created_at?: string
@@ -6233,21 +7209,22 @@ export type Database = {
           id: number
           occurred_at: string
           operation: string
-          record: Json
+          record: NonNullable<Json>
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: never
           occurred_at?: string
           operation: string
-          record: Json
+          record: NonNullable<Json>
           user_id: string
         }
         Update: {
           id?: never
           occurred_at?: string
           operation?: string
-          record?: Json
+          record?: NonNullable<Json>
           user_id?: string
         }
         Relationships: []
@@ -6266,6 +7243,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string | null
@@ -6319,12 +7297,15 @@ export type Database = {
           id: string
           marketing_consent_at: string | null
           marketing_consent_source: string | null
+          signature_phone: string | null
+          signature_title: string | null
           sso_provider_id: string | null
           unsubscribe_token: string
           unsubscribed_at: string | null
           unsubscribed_categories: string[]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -6334,6 +7315,8 @@ export type Database = {
           id: string
           marketing_consent_at?: string | null
           marketing_consent_source?: string | null
+          signature_phone?: string | null
+          signature_title?: string | null
           sso_provider_id?: string | null
           unsubscribe_token?: string
           unsubscribed_at?: string | null
@@ -6349,6 +7332,8 @@ export type Database = {
           id?: string
           marketing_consent_at?: string | null
           marketing_consent_source?: string | null
+          signature_phone?: string | null
+          signature_title?: string | null
           sso_provider_id?: string | null
           unsubscribe_token?: string
           unsubscribed_at?: string | null
@@ -6378,6 +7363,7 @@ export type Database = {
           status: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           attempt?: number
           created_at?: string
@@ -6468,6 +7454,7 @@ export type Database = {
           url: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           consecutive_failures?: number
           created_at?: string
@@ -6532,16 +7519,17 @@ export type Database = {
         Row: {
           actor_user_id: string | null
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           id: string
           kind: string
           target: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           actor_user_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           kind: string
           target?: string | null
@@ -6550,7 +7538,7 @@ export type Database = {
         Update: {
           actor_user_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           kind?: string
           target?: string | null
@@ -6588,6 +7576,7 @@ export type Database = {
           token_hash: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           invited_by?: string | null
@@ -6620,6 +7609,7 @@ export type Database = {
           token_hash: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           created_at?: string
@@ -6674,6 +7664,56 @@ export type Database = {
           },
         ]
       }
+      workspace_mail_settings: {
+        Row: {
+          ai_instructions: string | null
+          signature_html: string | null
+          signature_text: string | null
+          updated_at: string
+          updated_by: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ai_instructions?: string | null
+          signature_html?: string | null
+          signature_text?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          workspace_id: string
+        }
+        Update: {
+          ai_instructions?: string | null
+          signature_html?: string | null
+          signature_text?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_mail_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_mail_settings_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "workspace_mail_settings_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       workspace_members: {
         Row: {
           joined_at: string
@@ -6681,6 +7721,7 @@ export type Database = {
           user_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           joined_at?: string
           role?: string
@@ -6717,6 +7758,50 @@ export type Database = {
           },
         ]
       }
+      workspace_slack_settings: {
+        Row: {
+          created_by: string | null
+          updated_at: string
+          webhook_url: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_by?: string | null
+          updated_at?: string
+          webhook_url: string
+          workspace_id: string
+        }
+        Update: {
+          created_by?: string | null
+          updated_at?: string
+          webhook_url?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_slack_settings_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_slack_settings_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "workspace_slack_settings_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       workspace_usage_exemptions: {
         Row: {
           created_at: string
@@ -6731,6 +7816,7 @@ export type Database = {
           ticket_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string | null
@@ -6862,6 +7948,7 @@ export type Database = {
           updated_at: string
           web_client_enabled: boolean
         }
+        ComputedFields: never
         Insert: {
           acquisition_country?: string | null
           acquisition_device?: string | null
@@ -7039,16 +8126,17 @@ export type Database = {
           pricing_views: number | null
           workspace_id: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
     Functions: {
-      _app_base_url: { Args: never; Returns: string }
+      _app_base_url: { Args: Record<PropertyKey, never>; Returns: string }
       _erase_account: {
         Args: { p_source: string; p_user_id: string }
         Returns: Json
       }
-      _functions_base_url: { Args: never; Returns: string }
+      _functions_base_url: { Args: Record<PropertyKey, never>; Returns: string }
       accept_workspace_invite: {
         Args: { p_token_hash: string }
         Returns: {
@@ -7056,6 +8144,10 @@ export type Database = {
           workspace_id: string
           workspace_slug: string
         }[]
+      }
+      acquire_imap_connection_lease: {
+        Args: { p_key: string; p_max: number; p_ttl_seconds: number }
+        Returns: string
       }
       activation_segments: {
         Args: { days?: number }
@@ -7081,7 +8173,7 @@ export type Database = {
         Returns: number
       }
       activity_log_retention_workspace_windows: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           days: number
           plan: string
@@ -7090,6 +8182,10 @@ export type Database = {
       }
       activity_log_tool_is_read_only: {
         Args: { p_tool: string }
+        Returns: boolean
+      }
+      approval_slack_shareable: {
+        Args: { p_approval_id: string }
         Returns: boolean
       }
       auth_azure_email_verified: { Args: { p_data: Json }; Returns: boolean }
@@ -7179,6 +8275,13 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      claim_approval_request_notices: {
+        Args: { p_limit?: number }
+        Returns: {
+          approval_id: string
+          workspace_id: string
+        }[]
+      }
       claim_billing_emails: {
         Args: { p_limit?: number }
         Returns: {
@@ -7190,7 +8293,7 @@ export type Database = {
           created_at: string
           id: number
           last_error: string | null
-          payload: Json
+          payload: NonNullable<Json>
           period_start: string | null
           recipient: string
           recovered_by: string | null
@@ -7267,36 +8370,103 @@ export type Database = {
         Args: { p_key_hash: string }
         Returns: Json
       }
-      default_inbox_visibility: { Args: never; Returns: string }
+      default_inbox_visibility: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       dispatch_account_erasure_notices: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: undefined
       }
-      dispatch_activation_help: { Args: never; Returns: undefined }
-      dispatch_annual_renewal_reminder: { Args: never; Returns: undefined }
+      dispatch_activation_help: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      dispatch_annual_renewal_reminder: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      dispatch_approval_request_notices: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       dispatch_billing_lifecycle: {
         Args: { p_mode?: string }
         Returns: undefined
       }
-      dispatch_black_week_email: { Args: never; Returns: undefined }
-      dispatch_eur_launch: { Args: never; Returns: undefined }
-      dispatch_first_30_days: { Args: never; Returns: undefined }
-      dispatch_free_reset_email: { Args: never; Returns: undefined }
-      dispatch_inbox_alert: { Args: never; Returns: undefined }
-      dispatch_forward_approval_notices: { Args: never; Returns: undefined }
-      dispatch_inbox_watch: { Args: never; Returns: undefined }
-      dispatch_morning_briefs: { Args: never; Returns: undefined }
-      dispatch_onboarding_morning_brief: { Args: never; Returns: undefined }
-      dispatch_pass_expiry: { Args: never; Returns: undefined }
-      dispatch_paywall_followup: { Args: never; Returns: undefined }
-      dispatch_plan_ending_reminder: { Args: never; Returns: undefined }
-      dispatch_pro_price_notice: { Args: never; Returns: undefined }
-      dispatch_referrals: { Args: never; Returns: undefined }
-      dispatch_reminders: { Args: never; Returns: undefined }
-      dispatch_scheduled_sends: { Args: never; Returns: undefined }
+      dispatch_black_week_email: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      dispatch_eur_launch: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      dispatch_first_30_days: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      dispatch_forward_approval_notices: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      dispatch_free_reset_email: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      dispatch_inbox_alert: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      dispatch_inbox_watch: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      dispatch_morning_briefs: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      dispatch_onboarding_morning_brief: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      dispatch_pass_expiry: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      dispatch_paywall_followup: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      dispatch_plan_ending_reminder: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      dispatch_pro_price_notice: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      dispatch_referrals: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      dispatch_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      dispatch_scheduled_sends: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       dispatch_site_feed: { Args: { p_job: string }; Returns: undefined }
-      dispatch_subscription_followup: { Args: never; Returns: undefined }
-      dispatch_triage_rules: { Args: never; Returns: undefined }
+      dispatch_subscription_followup: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      dispatch_triage_rules: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       draft_lineage_record: {
         Args: {
           p_adopt?: boolean
@@ -7329,7 +8499,10 @@ export type Database = {
         Args: { p_event_type: string; p_payload: Json }
         Returns: undefined
       }
-      enqueue_forward_approval_notices: { Args: never; Returns: number }
+      enqueue_forward_approval_notices: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       ensure_activity_log_partitions: {
         Args: { months_ahead?: number }
         Returns: undefined
@@ -7366,7 +8539,10 @@ export type Database = {
         Args: { p_variants: Json }
         Returns: boolean
       }
-      expire_workspace_invites: { Args: never; Returns: undefined }
+      expire_workspace_invites: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       finalize_action_usage_reservation: {
         Args: { p_reservation_id: string; p_succeeded: boolean }
         Returns: boolean
@@ -7386,7 +8562,7 @@ export type Database = {
         Returns: string
       }
       get_current_user_sessions: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           id: string
@@ -7416,7 +8592,7 @@ export type Database = {
         }[]
       }
       gmail_oauth_cap_summary: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           active: number
           distinct_ever: number
@@ -7429,7 +8605,7 @@ export type Database = {
         }[]
       }
       gmail_oauth_grant_series: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           cumulative_grants: number
           month: string
@@ -7485,7 +8661,7 @@ export type Database = {
       }
       growth_client_family: { Args: { p_client_name: string }; Returns: string }
       growth_client_mix: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           client: string
           workspaces: number
@@ -7609,7 +8785,7 @@ export type Database = {
         }[]
       }
       growth_inbox_distribution: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           band: string
           band_index: number
@@ -7622,6 +8798,35 @@ export type Database = {
         Args: { p_provider: string; p_service: string }
         Returns: string
       }
+      growth_inbox_settings_breakdown: {
+        Args: {
+          p_days: number
+          p_internal_domains?: string[]
+          p_internal_emails?: string[]
+        }
+        Returns: {
+          event: string
+          events: number
+          outcome: string
+          setting: string
+          workspaces: number
+        }[]
+      }
+      growth_inbox_settings_daily: {
+        Args: {
+          p_days: number
+          p_internal_domains?: string[]
+          p_internal_emails?: string[]
+        }
+        Returns: {
+          day: string
+          loads_failed: number
+          open_workspaces: number
+          opens: number
+          saves_failed: number
+          saves_ok: number
+        }[]
+      }
       growth_is_internal_email:
         | { Args: { p_email: string }; Returns: boolean }
         | {
@@ -7633,7 +8838,7 @@ export type Database = {
             Returns: boolean
           }
       growth_lifecycle_counts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           active_28d: number
           active_7d: number
@@ -7675,7 +8880,7 @@ export type Database = {
         }[]
       }
       growth_oauth_abandonment: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           abandoned: number
           connected: number
@@ -7762,7 +8967,7 @@ export type Database = {
         }[]
       }
       growth_provider_mix: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           inboxes: number
           provider: string
@@ -8092,6 +9297,10 @@ export type Database = {
         Args: { p_first_starts: boolean[]; p_starts: number[] }
         Returns: number
       }
+      inbox_access_level: {
+        Args: { p_inbox_id: string; p_user_id: string }
+        Returns: string
+      }
       inbox_alert_candidates: {
         Args: { p_lookback_days?: number }
         Returns: {
@@ -8115,7 +9324,7 @@ export type Database = {
         }[]
       }
       inbox_alert_readout: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           arm: string
           breaks: number
@@ -8144,13 +9353,38 @@ export type Database = {
         Args: { overrides: Json }
         Returns: boolean
       }
+      inbox_level_of: {
+        Args: {
+          p_everyone_access: string
+          p_grant: string
+          p_owner_user_id: string
+          p_user_id: string
+          p_visibility: string
+        }
+        Returns: string
+      }
+      inbox_reader_ids: { Args: { p_inbox_id: string }; Returns: string[] }
+      inbox_reply_shared: { Args: { p_inbox_id: string }; Returns: boolean }
+      inbox_send_allowed: {
+        Args: { p_inbox_id: string; p_user_id: string }
+        Returns: boolean
+      }
       inbox_visible_to: {
         Args: { p_inbox_id: string; p_user_id: string }
         Returns: boolean
       }
-      internal_account_domains: { Args: never; Returns: string[] }
-      internal_account_emails: { Args: never; Returns: string[] }
-      invoke_outlook_token_refresh: { Args: never; Returns: undefined }
+      internal_account_domains: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      internal_account_emails: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      invoke_outlook_token_refresh: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       invoke_synthetic_monitor: {
         Args: { controlled_failure?: boolean; mode: string }
         Returns: undefined
@@ -8206,7 +9440,10 @@ export type Database = {
           workspace_id: string
         }[]
       }
-      mask_email_address: { Args: { p_email: string }; Returns: string }
+      make_inbox_personal: {
+        Args: { p_actor: string; p_inbox_id: string; p_new_owner: string }
+        Returns: Json
+      }
       mark_synthetic_monitor_incident_alerted: {
         Args: { p_incident_id: string }
         Returns: undefined
@@ -8215,6 +9452,7 @@ export type Database = {
         Args: { p_incident_id: string }
         Returns: undefined
       }
+      mask_email_address: { Args: { p_email: string }; Returns: string }
       mcp_tools_call_gate: {
         Args: {
           p_include_allowance: boolean
@@ -8235,23 +9473,36 @@ export type Database = {
         }
         Returns: Json
       }
-      make_inbox_personal: {
-        Args: { p_actor: string; p_inbox_id: string; p_new_owner: string }
+      move_member_mailboxes_on_leave: {
+        Args: { p_user_id: string; p_workspace_id: string }
         Returns: Json
       }
+      my_has_password: { Args: Record<PropertyKey, never>; Returns: boolean }
       my_inbox_access: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           access: string
           inbox_id: string
         }[]
       }
-      move_member_mailboxes_on_leave: {
-        Args: { p_user_id: string; p_workspace_id: string }
-        Returns: Json
+      my_inboxes_connected_elsewhere: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          inbox_id: string
+        }[]
+      }
+      my_other_accounts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          held_count: number
+          mailbox_count: number
+          masked_email: string
+          match: string
+          paid: boolean
+        }[]
       }
       my_referral_summary: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           attached_at: string
           entitlement_until: string
@@ -8263,26 +9514,23 @@ export type Database = {
           status: string
         }[]
       }
-      my_has_password: { Args: never; Returns: boolean }
-      my_inboxes_connected_elsewhere: {
-        Args: never
-        Returns: {
-          inbox_id: string
-        }[]
+      my_sendable_inbox_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
-      my_other_accounts: {
-        Args: never
-        Returns: {
-          held_count: number
-          mailbox_count: number
-          masked_email: string
-          match: string
-          paid: boolean
-        }[]
+      my_visible_inbox_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
-      my_visible_inbox_ids: { Args: never; Returns: string[] }
-      my_workspace_ids: { Args: never; Returns: string[] }
-      next_support_ticket_ref: { Args: never; Returns: string }
+      my_workspace_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
+      next_support_ticket_ref: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      no_approval_address_digests: {
+        Args: { p_recipients: string[] }
+        Returns: Json
+      }
       no_approval_auto_decide: {
         Args: {
           p_approval_id: string
@@ -8303,6 +9551,16 @@ export type Database = {
         }
         Returns: Json
       }
+      no_approval_log: {
+        Args: {
+          p_changes: Json
+          p_event: string
+          p_rule_id: string
+          p_user_id: string
+          p_workspace_id: string
+        }
+        Returns: undefined
+      }
       no_approval_note_send_result: {
         Args: { p_approval_id: string; p_ok: boolean }
         Returns: undefined
@@ -8319,12 +9577,24 @@ export type Database = {
         Args: { p_recipients: string[] }
         Returns: boolean
       }
+      no_approval_require_manager: {
+        Args: { p_workspace_id: string }
+        Returns: string
+      }
       no_approval_return_to_waiting: {
-        Args: { p_approval_id: string; p_reason: string; p_scheduled_send_id: string }
+        Args: {
+          p_approval_id: string
+          p_reason: string
+          p_scheduled_send_id: string
+        }
         Returns: boolean
       }
       no_approval_rule_confirm: {
-        Args: { p_rule_id: string; p_triage_rule_id: string; p_workspace_id: string }
+        Args: {
+          p_rule_id: string
+          p_triage_rule_id: string
+          p_workspace_id: string
+        }
         Returns: boolean
       }
       no_approval_rule_delete: {
@@ -8363,6 +9633,50 @@ export type Database = {
       onboarding_convert_on: {
         Args: { p_workspace_id: string }
         Returns: boolean
+      }
+      openai_api_keys: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          api_key_id: string
+          family: string
+          workspace_id: string
+        }[]
+      }
+      openai_client_family: {
+        Args: { p_client_name: string; p_key_name?: string }
+        Returns: string
+      }
+      openai_plugin_daily: {
+        Args: { p_days?: number; p_end_day?: string }
+        Returns: {
+          active_workspaces: number
+          chatgpt_active: number
+          chatgpt_signups: number
+          codex_active: number
+          day: string
+          first_call_within_24h: number
+          inbox_within_24h: number
+          install_workspaces: number
+          installs: number
+          openai_active: number
+          openai_calls: number
+          openai_error_rate: number
+          openai_errors: number
+          openai_free_cap_hits: number
+          paid_now: number
+          signups: number
+        }[]
+      }
+      openai_plugin_window: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          active_workspaces: number
+          chatgpt_active: number
+          codex_active: number
+          openai_active: number
+          openai_calls: number
+          openai_errors: number
+        }[]
       }
       outbound_send_gate: {
         Args: {
@@ -8405,13 +9719,29 @@ export type Database = {
         Args: { p_limit?: number; p_min_days?: number }
         Returns: number
       }
-      purge_client_events: { Args: never; Returns: number }
-      purge_deleted_accounts: { Args: never; Returns: Json }
-      purge_disconnected_inboxes: { Args: never; Returns: Json }
-      purge_operational_history: { Args: never; Returns: Json }
-      purge_outbound_send_events: { Args: never; Returns: Json }
-      purge_send_history: { Args: never; Returns: Json }
-      purge_support_history: { Args: never; Returns: Json }
+      purge_attachment_upload_rows: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      purge_client_events: { Args: Record<PropertyKey, never>; Returns: number }
+      purge_deleted_accounts: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      purge_disconnected_inboxes: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      purge_operational_history: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      purge_outbound_send_events: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      purge_send_history: { Args: Record<PropertyKey, never>; Returns: Json }
+      purge_support_history: { Args: Record<PropertyKey, never>; Returns: Json }
       purge_workspace_audit_events_batch: {
         Args: { p_limit?: number; p_min_days?: number }
         Returns: number
@@ -8512,6 +9842,34 @@ export type Database = {
           endpoint_id: string
         }[]
       }
+      release_imap_connection_lease: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      reply_thread_recent: {
+        Args: {
+          p_api_key_id: string
+          p_inbox_id: string
+          p_since: string
+          p_thread_hash: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      reply_thread_record: {
+        Args: {
+          p_api_key_id: string
+          p_inbox_id: string
+          p_thread_hash: string
+          p_user_id: string
+          p_workspace_id: string
+        }
+        Returns: undefined
+      }
+      report_imap_connection_refused: {
+        Args: { p_cap_seconds: number; p_id: string }
+        Returns: undefined
+      }
       reserve_action_usage: {
         Args: {
           p_cap: number
@@ -8563,12 +9921,14 @@ export type Database = {
           revoked_session_id: string
         }[]
       }
-      scheduled_sends_operator_workspace_ids: { Args: never; Returns: string[] }
+      scheduled_sends_operator_workspace_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       scrub_legacy_activity_log_client_info: {
         Args: { p_blocks?: number }
         Returns: Json
       }
-      signup_method_category: { Args: { p_provider: string }; Returns: string }
       set_inbox_access: {
         Args: {
           p_actor: string
@@ -8579,8 +9939,9 @@ export type Database = {
         }
         Returns: Json
       }
+      signup_method_category: { Args: { p_provider: string }; Returns: string }
       signup_scoreboard: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           internal_excluded: number
           last_24h: number
@@ -8596,7 +9957,10 @@ export type Database = {
         Args: { p_connection_id: string }
         Returns: boolean
       }
-      sso_admin_workspace_ids: { Args: never; Returns: string[] }
+      sso_admin_workspace_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       sso_enforced_connection_for_email: {
         Args: { p_email: string }
         Returns: {
@@ -8609,11 +9973,22 @@ export type Database = {
       sso_is_consumer_domain: { Args: { p_domain: string }; Returns: boolean }
       sso_provider_for_domain: { Args: { p_domain: string }; Returns: string }
       sso_sign_in_required: { Args: { p_email: string }; Returns: boolean }
-      staging_before_user_created: { Args: { event: Json }; Returns: Json }
-      sync_inbox_watch_state: { Args: never; Returns: undefined }
+      sync_inbox_watch_state: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       transfer_workspace_ownership: {
         Args: { p_new_owner_id: string; p_workspace_id: string }
         Returns: Json
+      }
+      triage_rule_fingerprint: {
+        Args: {
+          p_action: Json
+          p_api_key_id: string
+          p_filter: Json
+          p_inbox_id: string
+        }
+        Returns: string
       }
       try_timestamptz: { Args: { p_value: string }; Returns: string }
       usage_month_summary: {
@@ -8628,6 +10003,13 @@ export type Database = {
         Args: { p_user: string }
         Returns: {
           ends_at: string
+        }[]
+      }
+      user_inbox_levels: {
+        Args: { p_user_id: string; p_workspace_id: string }
+        Returns: {
+          access: string
+          inbox_id: string
         }[]
       }
       visible_inbox_ids: {
