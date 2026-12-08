@@ -199,7 +199,7 @@ The value metric is **connected inboxes**. Free connects one mailbox, Personal c
 
 | | **Free** | **Personal** | **Pro** | **Business** |
 | --- | --- | --- | --- | --- |
-| Price | $0 | $9/mo · $86.40/yr ($7.20/mo) | $15/mo · $144/yr ($12/mo) | $29/person/mo · $278.40/person/yr ($23.20/mo), 2 people minimum |
+| Price | $0 | $9/mo · $86.40/yr ($7.20/mo) | $19/mo · $182.40/yr ($15.20/mo) | $29/person/mo · $278.40/person/yr ($23.20/mo), 2 people minimum |
 | Connected inboxes | 1 | 3 | 10 | Up to 10 private per person, plus 10 company‑wide included, then $3/mo each ($28.80/yr) |
 | Email actions / month | 150 (first 3 days uncounted) | No monthly cap (fair use) | No monthly cap (fair use) | No monthly cap (fair use) |
 | API keys | Unlimited | Unlimited | Unlimited | Unlimited |
