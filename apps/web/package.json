@@ -26,6 +26,7 @@
     "test:session-refresh": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs src/lib/supabase/middleware.test.ts",
     "test:plans": "node --test --experimental-strip-types src/lib/stripe/plans.test.ts src/lib/stripe/pro-price-change.test.ts scripts/verify-pro-v2-prices.test.mjs scripts/stripe-eur/lib.test.mjs",
     "test:allowance": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/stripe/plans-copy-parity.test.ts src/lib/stripe/personal-price-copy.test.ts src/lib/usage/allowance.test.ts src/lib/usage/allowance-view.test.mjs src/lib/billing/usage-cap-offer.test.mjs",
+    "test:account-erasure": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/account/erasure-notices.test.ts",
     "test:delete-account": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs src/lib/stripe/cancel-on-account-delete.test.ts app/api/user/delete-account/route.test.ts",
     "test:inbox-teardown": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs src/lib/inboxes/teardown.test.ts",
     "test:account-deleted-email": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs src/lib/email/account-deleted.test.ts",

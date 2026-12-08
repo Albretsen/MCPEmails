@@ -112,14 +112,63 @@
       "L'accesso amministrativo all'infrastruttura di produzione è limitato a una sola persona e richiede l'autenticazione a più fattori."
     ]
   },
+  "deletion": {
+    "title": "6. Quando vengono eliminati i tuoi dati",
+    "intro": "Quando elimini il tuo account nelle Impostazioni, ecco cosa succede e quando. Ricevi subito un'email di conferma e una seconda quando la cancellazione è completa.",
+    "thWhat": "Cosa",
+    "thWhen": "Quando viene eliminato",
+    "rows": [
+      {
+        "what": "Il tuo abbonamento",
+        "when": "Annullato subito. Nessun altro addebito."
+      },
+      {
+        "what": "Password e token delle caselle di posta",
+        "when": "Cancellati subito. Per Gmail collegato con l'accesso Google, chiediamo anche a Google di chiudere il nostro accesso."
+      },
+      {
+        "what": "Chiavi API e connessioni con le app di IA",
+        "when": "Revocate subito."
+      },
+      {
+        "what": "Email programmate e invii in attesa di approvazione",
+        "when": "Annullati subito, e il messaggio salvato viene rimosso."
+      },
+      {
+        "what": "Il tuo account, i workspace, le impostazioni delle caselle di posta, il registro delle attività, il registro di sicurezza, la cronologia degli invii, le regole e i promemoria",
+        "when": "Cancellati da un processo giornaliero tra 29 e 30 giorni dopo che hai eliminato l'account. Fino ad allora l'account non è utilizzabile, ma possiamo ripristinarlo se ci scrivi."
+      },
+      {
+        "what": "Messaggi che hai inviato con il modulo di supporto nell'app",
+        "when": "Il contenuto viene cancellato con l'account. Restano il riferimento del ticket, la categoria e le date."
+      },
+      {
+        "what": "La tua scheda cliente su Stripe",
+        "when": "Eliminata con l'account se non hai mai pagato. Se hai pagato, le fatture e i dati dei pagamenti restano su Stripe per 5 anni, come richiede la legge norvegese sulla contabilità."
+      },
+      {
+        "what": "Backup del database",
+        "when": "I backup giornalieri cifrati vengono conservati per 7 giorni, quindi i dati cancellati spariscono dai backup al massimo 8 giorni dopo la cancellazione."
+      },
+      {
+        "what": "Una casella di posta che scolleghi (l'account resta)",
+        "when": "La password o il token vengono cancellati subito. Le impostazioni vengono cancellate 30 giorni dopo."
+      },
+      {
+        "what": "Statistiche",
+        "when": "Una riga anonima per ogni account cancellato: data di iscrizione, data di eliminazione, piano e se ha mai pagato. Niente che ti identifichi."
+      }
+    ],
+    "outro": "Vuoi che i dati spariscano prima? Scrivi a <supportEmail></supportEmail> dall'indirizzo email del tuo account. Dopo aver confermato la richiesta cancelliamo tutto subito, senza l'attesa di 30 giorni, tranne i dati dei pagamenti che la legge ci impone di conservare."
+  },
   "google": {
-    "title": "6. Google, Microsoft e la verifica dei provider",
+    "title": "7. Google, Microsoft e la verifica dei provider",
     "p1": "L'accesso a Gmail usa gli scope con restrizioni di Google, il livello che Google esamina con più attenzione.",
     "p2": "L'uso e il trasferimento a qualsiasi altra app delle informazioni che MCPEmails riceve dalle API di Google rispettano la <link>Google API Services User Data Policy</link>, compresi i requisiti di uso limitato (Limited Use).",
     "p3": "L'accesso a Outlook e Microsoft 365 passa da Microsoft Graph, tramite un'app il cui editore è verificato da Microsoft, e chiede solo un insieme preciso di permessi, mostrati nella schermata di consenso di Microsoft: Mail.ReadWrite, Mail.Send, offline_access, openid, profile ed email. Per Fastmail, iCloud, Yahoo, Zoho, Yandex e altri provider IMAP ti colleghi con una password per le app emessa dal provider, che puoi revocare in qualsiasi momento: non ci sono scope OAuth ampi che potremmo chiedere in eccesso."
   },
   "subprocessors": {
-    "title": "7. Sub-responsabili",
+    "title": "8. Sub-responsabili",
     "intro": "Teniamo breve l'elenco delle aziende che toccano qualsiasi dato. Ognuna tratta i dati solo su nostre istruzioni, in base a un accordo sul trattamento dei dati o ai termini standard sul trattamento dei dati del fornitore, e il nostro <dpa>Accordo sul trattamento dei dati (DPA)</dpa> è a disposizione dei clienti che ne hanno bisogno. Nota cosa manca: in questo elenco non c'è alcun fornitore di AI. MCPEmails non invia le tue email a nessun modello proprio. Lo fa il tuo agente, sotto il tuo controllo e secondo le regole sui dati del suo fornitore.",
     "thProvider": "Fornitore",
     "thPurpose": "Finalità",
@@ -158,7 +207,7 @@
     ]
   },
   "report": {
-    "title": "8. Segnalare una vulnerabilità",
+    "title": "9. Segnalare una vulnerabilità",
     "p1": "Se trovi un problema di sicurezza, segnalalo. Preferisco di gran lunga saperlo da te che leggerlo altrove più tardi.",
     "points": [
       "Scrivi a <securityEmail></securityEmail> con i dettagli e i passaggi per riprodurre il problema.",

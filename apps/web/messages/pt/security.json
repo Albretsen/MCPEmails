@@ -112,14 +112,63 @@
       "O acesso administrativo à infraestrutura de produção é limitado a uma pessoa e exige autenticação multifator."
     ]
   },
+  "deletion": {
+    "title": "6. Quando seus dados são excluídos",
+    "intro": "Quando você exclui sua conta em Configurações, é isto que acontece e quando. Você recebe um e-mail de confirmação na hora e um segundo quando o apagamento dos dados é concluído.",
+    "thWhat": "O quê",
+    "thWhen": "Quando é excluído",
+    "rows": [
+      {
+        "what": "Sua assinatura",
+        "when": "Cancelada na hora. Sem novas cobranças."
+      },
+      {
+        "what": "Senhas e tokens das caixas de e-mail",
+        "when": "Apagados na hora. No Gmail conectado com o login do Google, também pedimos ao Google que encerre nosso acesso."
+      },
+      {
+        "what": "Chaves de API e conexões com apps de IA",
+        "when": "Revogadas na hora."
+      },
+      {
+        "what": "E-mails agendados e envios aguardando aprovação",
+        "when": "Cancelados na hora, e a mensagem armazenada é removida."
+      },
+      {
+        "what": "Sua conta, espaços de trabalho, configurações das caixas de e-mail, registro de atividades, registro de segurança, histórico de envios, regras e lembretes",
+        "when": "Apagados por uma rotina diária de 29 a 30 dias depois que você exclui a conta. Até lá a conta não pode ser usada, mas podemos restaurá-la se você nos escrever."
+      },
+      {
+        "what": "Mensagens que você enviou pelo formulário de suporte no app",
+        "when": "O conteúdo é apagado junto com a conta. A referência do chamado, a categoria e as datas permanecem."
+      },
+      {
+        "what": "Seu cadastro de cliente na Stripe",
+        "when": "Excluído junto com a conta se você nunca pagou. Se pagou, faturas e registros de pagamento ficam com a Stripe por 5 anos, como exige a lei de contabilidade da Noruega."
+      },
+      {
+        "what": "Backups do banco de dados",
+        "when": "Os backups diários criptografados são mantidos por 7 dias, então os dados apagados saem dos backups no máximo 8 dias depois de apagados."
+      },
+      {
+        "what": "Uma caixa de e-mail que você desconecta (a conta continua)",
+        "when": "A senha ou o token é apagado na hora. As configurações são apagadas 30 dias depois."
+      },
+      {
+        "what": "Estatísticas",
+        "when": "Uma linha anônima por conta apagada: data de cadastro, data de exclusão, plano e se a conta já pagou alguma vez. Nada que identifique você."
+      }
+    ],
+    "outro": "Quer que seja antes? Escreva para <supportEmail></supportEmail> usando o endereço de e-mail da sua conta. Depois de confirmarmos o pedido, apagamos tudo na hora, sem a espera de 30 dias, exceto os registros de pagamento que a lei nos obriga a manter."
+  },
   "google": {
-    "title": "6. Verificação do Google, da Microsoft e dos provedores",
+    "title": "7. Verificação do Google, da Microsoft e dos provedores",
     "p1": "O acesso ao Gmail usa os escopos restritos do Google, a categoria que o Google examina com mais rigor.",
     "p2": "O uso e a transferência, pelo MCPEmails, de informações recebidas das APIs do Google para qualquer outro app seguem a <link>Política de Dados do Usuário dos Serviços de API do Google</link>, incluindo os requisitos de Uso Limitado.",
     "p3": "O acesso ao Outlook e ao Microsoft 365 passa pelo Microsoft Graph, a partir de um app cujo editor é verificado pela Microsoft, e solicita apenas um conjunto nomeado de permissões mostrado na tela de consentimento da Microsoft: Mail.ReadWrite, Mail.Send, offline_access, openid, profile e email. Para Fastmail, iCloud, Yahoo, Zoho, Yandex e outros provedores IMAP, você se conecta com uma senha de app emitida pelo provedor, que pode revogar a qualquer momento, sem escopos OAuth amplos que pudéssemos solicitar em excesso."
   },
   "subprocessors": {
-    "title": "7. Suboperadores",
+    "title": "8. Suboperadores",
     "intro": "Mantemos curta a lista de empresas que têm contato com algum dado. Cada uma trata dados apenas conforme as nossas instruções, com base em um acordo de processamento de dados ou nos termos padrão de processamento de dados do provedor, e o nosso <dpa>Acordo de Processamento de Dados</dpa> está disponível para clientes que precisarem dele. Repare no que não está na lista: nenhum provedor de IA. O MCPEmails não envia o seu e-mail a nenhum modelo próprio. Quem faz isso é o seu agente, sob o seu controle e de acordo com a política de dados do provedor dele.",
     "thProvider": "Provedor",
     "thPurpose": "Finalidade",
@@ -158,7 +207,7 @@
     ]
   },
   "report": {
-    "title": "8. Como relatar uma vulnerabilidade",
+    "title": "9. Como relatar uma vulnerabilidade",
     "p1": "Se você encontrar um problema de segurança, por favor relate. Prefiro muito mais ouvir de você do que ler sobre isso depois.",
     "points": [
       "Envie um e-mail para <securityEmail></securityEmail> com os detalhes e os passos para reproduzir o problema.",
