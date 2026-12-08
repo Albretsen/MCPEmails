@@ -9,6 +9,7 @@ import {
   othersPersonalInboxIds,
   fetchAuditEventsPage,
   parseAuditDate,
+  parseAuditSendSearch,
   parseAuditPaging,
   type AuditFilters,
   type AuditSource,
@@ -27,6 +28,7 @@ import {
  *   since     ISO date or timestamp, inclusive (optional)
  *   until     ISO date or timestamp, exclusive (optional)
  *   format    'json' (default) or 'csv'
+ *   q         calls only: one send by its send_id or Message-ID (MCPE-21)
  *
  * JSON: { entries, total, page, pageSize } for calls,
  *       { events, total, page, pageSize } for events.
@@ -83,9 +85,18 @@ export async function GET(request: NextRequest): Promise<Response> {
   }
   const rawSince = url.searchParams.get('since');
   const rawUntil = url.searchParams.get('until');
-  const filters: AuditFilters = { since: parseAuditDate(rawSince), until: parseAuditDate(rawUntil) };
+  const rawSend = url.searchParams.get('q');
+  const filters: AuditFilters = {
+    since: parseAuditDate(rawSince),
+    until: parseAuditDate(rawUntil),
+    // One send by its send_id or Message-ID (MCPE-21). Tool calls only.
+    send: parseAuditSendSearch(rawSend),
+  };
   if ((rawSince && !filters.since) || (rawUntil && !filters.until)) {
     return NextResponse.json({ error: 'since and until must be dates.' }, { status: 400 });
+  }
+  if (rawSend && rawSend.trim() && !filters.send) {
+    return NextResponse.json({ error: 'q must be a send id or a Message-ID.' }, { status: 400 });
   }
   const { page, pageSize } = parseAuditPaging(url);
 

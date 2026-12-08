@@ -940,6 +940,19 @@ import {
   idempotencyResultSnapshot,
   noNewEffectPhrase,
 } from "./idempotency-replay.ts";
+import {
+  attachSendId,
+  isSendId,
+  notFoundAnswer,
+  resolveFromLedger,
+  resolveSendStatus,
+  SEND_STATUS_OPERATIONS,
+  sendFactsFromResult,
+  type ApprovalRow,
+  type LedgerRow,
+  type ScheduledRow,
+  type SendActivityRow,
+} from "./send-status.ts";
 import { SERVER_VERSION } from "./server-version.ts";
 import {
   KNOWN_PROTOCOL_VERSIONS,
@@ -4409,6 +4422,18 @@ interface ActivityLogParams {
    * refused. It rides in through the `ProviderErrorAuditDetails` alias above.
    */
   errorDetails?: InvalidArgumentAuditDetails | ProviderErrorAuditDetails;
+  /**
+   * An outbound call's own facts (send-status.ts, MCPE-21): its send_id, the
+   * provider message id it produced, the HMAC of its idempotency key (never
+   * the key), and the approval or scheduled send it created. Ids only.
+   */
+  send?: {
+    sendId: string;
+    messageId: string | null;
+    idempotencyKeyDigest: string | null;
+    approvalId: string | null;
+    scheduledSendId: string | null;
+  };
 }
 
 /**
@@ -4475,8 +4500,23 @@ async function writeActivityLog(params: ActivityLogParams): Promise<void> {
     ...(params.errorDetails ? { error_details: params.errorDetails } : {}),
     // created_at defaults to now() — omitted to let the DB set it precisely.
   };
+  const sendColumns: Record<string, unknown> = params.send
+    ? {
+      send_id: params.send.sendId,
+      message_id: params.send.messageId,
+      idempotency_key_digest: params.send.idempotencyKeyDigest,
+      approval_id: params.send.approvalId,
+      scheduled_send_id: params.send.scheduledSendId,
+    }
+    : {};
 
-  const { error } = await supabase.from("activity_log").insert(row);
+  let { error } = await supabase.from("activity_log").insert({ ...row, ...sendColumns });
+  if (error && params.send) {
+    // The send columns arrived in migration 20261208160000. Running ahead of
+    // it must never cost the audit row itself: write it without them.
+    console.error("[mcp-server] activity_log_send_columns_failed", { error: error.message });
+    ({ error } = await supabase.from("activity_log").insert(row));
+  }
 
   if (error) {
     // Do not throw — a logging failure must never prevent a response from
@@ -5935,7 +5975,7 @@ const IDEMPOTENCY_KEY_PROPERTY = {
   maxLength: 200,
   // Advertised on several tools, so only the facts that change a caller's
   // behaviour: retry-only reuse, the window, and the conflict rule.
-  description: "Retry key: reuse only for the identical call within 24h; it runs once.",
+  description: "Retry key: reuse only for the identical call within 24h; it runs once. email_read action send_status says whether it went out.",
 } as const;
 
 /**
@@ -6484,6 +6524,34 @@ const LEGACY_TOOLS: ToolDefinition[] = [
         },
       },
       required: ["message_id"],
+      additionalProperties: false,
+    },
+  },
+
+  {
+    name: "send_status",
+    title: "Check a Send",
+    description:
+      "Check whether a send went out, by the idempotency_key it used or the send_id its result " +
+      "returned. Read-only: it reads MCPEmails' own records, never the mailbox, and can never " +
+      "send. status is sent, in_progress, held, scheduled, rejected, failed, unknown or not_found; " +
+      "sent is true, false or null (not decided yet). Use it after a timeout instead of " +
+      "resending. Covers your own sends for as long as the activity log keeps them.",
+    requiredScope: "read:email",
+    inputSchema: {
+      type: "object",
+      properties: {
+        idempotency_key: {
+          type: "string",
+          minLength: 1,
+          maxLength: 200,
+          description: "The idempotency_key the send used, exactly as sent.",
+        },
+        send_id: {
+          type: "string",
+          description: "The send_id a send's result returned.",
+        },
+      },
       additionalProperties: false,
     },
   },
@@ -9324,6 +9392,27 @@ const TOOL_OUTPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
   email_search_and_move: BULK_RESULT_SCHEMA,
   email_search_and_delete: BULK_RESULT_SCHEMA,
   [CLOUD_SAVE_TOOL_NAME]: CLOUD_SAVE_OUTPUT_SCHEMA,
+  // MCPE-21. Loose at the top level, as every new output schema is.
+  send_status: {
+    type: "object",
+    properties: {
+      status: { type: "string", description: "sent, in_progress, held, scheduled, rejected, failed, unknown or not_found." },
+      sent: { type: ["boolean", "null"], description: "true: it went out. false: it did not and will not. null: not decided or not known." },
+      safe_to_send_again: { type: "boolean" },
+      send_id: { type: ["string", "null"] },
+      operation: { type: ["string", "null"] },
+      inbox: { type: ["string", "null"] },
+      message_id: { type: ["string", "null"] },
+      requested_at: { type: ["string", "null"] },
+      sent_at: { type: ["string", "null"] },
+      scheduled_for: { type: ["string", "null"] },
+      approval_id: { type: ["string", "null"] },
+      scheduled_send_id: { type: ["string", "null"] },
+      error_code: { type: ["string", "null"] },
+      message: { type: "string" },
+    },
+    additionalProperties: true,
+  },
   email_send: SENT_MESSAGE_SCHEMA,
   email_reply: SENT_MESSAGE_SCHEMA,
   email_forward: FORWARD_RESULT_SCHEMA,
@@ -9485,6 +9574,7 @@ const TOOL_OUTPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
       send_at: { type: "string" },
       status: { type: "string" },
       created_at: { type: "string" },
+      send_id: { type: "string" },
     },
     required: ["scheduled", "id", "inbox_id", "send_at", "status"],
     additionalProperties: false,
@@ -9667,6 +9757,7 @@ const TOOL_ANNOTATIONS: Record<
   email_attachment: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   email_extract: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   email_original: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  send_status: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   signature_get: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   automation_list: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   automation_get: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -9946,6 +10037,14 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
         legacy: "email_original",
         scope: "read:email",
         hint: "the whole stored message as a base64 .eml, with its sha256",
+      },
+      // MCPE-21. send:email as an alternative so a send-only script key can
+      // check its own sends; the action reads our records and sends nothing.
+      send_status: {
+        legacy: "send_status",
+        scope: "read:email",
+        altScopes: ["send:email"],
+        hint: "did a send go out: by idempotency_key or send_id; reads records only, never sends",
       },
     },
   },
@@ -17546,6 +17645,147 @@ async function handleDownloadLink(req: Request, id: string | null): Promise<Resp
       "X-Content-Type-Options": "nosniff",
     },
   });
+}
+
+// ---------------------------------------------------------------------------
+// email_read { action: "send_status" } (MCPE-21): did this send happen?
+//
+// Reads our own records only (activity_log, the idempotency ledger, approvals,
+// scheduled sends) and never the mail provider, so it can never send. Scoped
+// to the caller's own sends: this key's, or any key the same person made. The
+// pure decision is send-status.ts.
+// ---------------------------------------------------------------------------
+
+const SEND_STATUS_ROW_COLUMNS =
+  "send_id, tool_name, status, error_code, message_id, approval_id, scheduled_send_id, created_at, inboxes(email_address)";
+
+async function executeSendStatus(
+  rawArgs: unknown,
+  apiKey: ApiKeyRow,
+): Promise<{
+  result: { content: Record<string, unknown>[]; structuredContent?: Record<string, unknown>; isError?: boolean };
+  logStatus: "success" | "error";
+  logErrorCode: string | null;
+}> {
+  const toolError = (text: string, code: string) => ({
+    result: { content: [{ type: "text", text }], isError: true },
+    logStatus: "error" as const,
+    logErrorCode: code,
+  });
+  const args = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs)
+    ? rawArgs as Record<string, unknown>
+    : {};
+  const key = typeof args["idempotency_key"] === "string" ? args["idempotency_key"] : null;
+  const sendIdArg = typeof args["send_id"] === "string" ? args["send_id"].trim() : null;
+  if ((key === null) === (sendIdArg === null)) {
+    return toolError(
+      "send_status: pass exactly one of idempotency_key (the key the send used) or send_id (from the send's result).",
+      "-32602",
+    );
+  }
+  if (key !== null && (key.trim().length === 0 || key.length > 200)) {
+    return toolError("send_status: idempotency_key must be a non-empty string of at most 200 characters.", "-32602");
+  }
+  if (sendIdArg !== null && !isSendId(sendIdArg)) {
+    return toolError("send_status: send_id must be the UUID a send returned as send_id.", "-32602");
+  }
+
+  // deno-lint-ignore no-explicit-any
+  const mine = (q: any) => {
+    const scoped = q.eq("workspace_id", apiKey.workspace_id).not("send_id", "is", null);
+    return apiKey.created_by
+      ? scoped.or(`api_key_id.eq.${apiKey.id},user_id.eq.${apiKey.created_by}`)
+      : scoped.eq("api_key_id", apiKey.id);
+  };
+
+  try {
+    let rows: Record<string, unknown>[] = [];
+    let ledger: LedgerRow | null = null;
+    if (key !== null) {
+      const digest = await idempotencyDigest(key);
+      const { data: ledgerRows, error: ledgerError } = await supabase.from("outbound_idempotency")
+        .select("operation, status, created_at, completed_at, result_snapshot")
+        .eq("api_key_id", apiKey.id)
+        .eq("key_digest", digest)
+        .in("operation", [...SEND_STATUS_OPERATIONS])
+        .gt("expires_at", new Date().toISOString())
+        .order("created_at", { ascending: false })
+        .limit(1);
+      if (ledgerError) throw ledgerError;
+      ledger = (ledgerRows?.[0] as LedgerRow | undefined) ?? null;
+      if (ledger?.status === "processing") {
+        return { result: jsonOk(resolveFromLedger(ledger) as unknown as Record<string, unknown>), logStatus: "success", logErrorCode: null };
+      }
+      const { data, error } = await mine(supabase.from("activity_log").select(SEND_STATUS_ROW_COLUMNS))
+        .eq("idempotency_key_digest", digest)
+        .order("created_at", { ascending: false })
+        .limit(10);
+      if (error) throw error;
+      rows = (data ?? []) as Record<string, unknown>[];
+    } else {
+      const { data, error } = await mine(supabase.from("activity_log").select(SEND_STATUS_ROW_COLUMNS))
+        .eq("send_id", sendIdArg)
+        .limit(1);
+      if (error) throw error;
+      rows = (data ?? []) as Record<string, unknown>[];
+    }
+
+    if (rows.length === 0) {
+      const answer = ledger ? resolveFromLedger(ledger) : notFoundAnswer(key !== null ? "idempotency_key" : "send_id", null);
+      return { result: jsonOk(answer as unknown as Record<string, unknown>), logStatus: "success", logErrorCode: null };
+    }
+
+    const raw = rows[0];
+    const inboxJoin = raw["inboxes"] as { email_address?: string | null } | null;
+    const row: SendActivityRow = {
+      send_id: String(raw["send_id"]),
+      tool_name: String(raw["tool_name"]),
+      status: String(raw["status"]),
+      error_code: (raw["error_code"] as string | null) ?? null,
+      message_id: (raw["message_id"] as string | null) ?? null,
+      approval_id: (raw["approval_id"] as string | null) ?? null,
+      scheduled_send_id: (raw["scheduled_send_id"] as string | null) ?? null,
+      created_at: String(raw["created_at"]),
+      inbox_address: inboxJoin?.email_address ? inboxJoin.email_address.replace(/#retired-[0-9a-f-]+$/i, "") : null,
+    };
+
+    let approval: ApprovalRow | null = null;
+    if (row.approval_id) {
+      const { data, error } = await supabase.from("send_approvals")
+        .select("status, decided_at, expires_at, dispatch_scheduled_send_id")
+        .eq("id", row.approval_id)
+        .eq("workspace_id", apiKey.workspace_id)
+        .maybeSingle();
+      if (error) throw error;
+      approval = (data as ApprovalRow | null) ?? null;
+    }
+    const scheduledId = approval?.dispatch_scheduled_send_id ?? row.scheduled_send_id;
+    let scheduled: ScheduledRow | null = null;
+    if (scheduledId) {
+      const { data, error } = await supabase.from("scheduled_sends")
+        .select("status, send_at, sent_at")
+        .eq("id", scheduledId)
+        .eq("workspace_id", apiKey.workspace_id)
+        .maybeSingle();
+      if (error) throw error;
+      scheduled = (data as ScheduledRow | null) ?? null;
+    }
+
+    const answer = resolveSendStatus(row, approval, scheduled) as unknown as Record<string, unknown>;
+    if (rows.length > 1) {
+      answer["earlier_sends_with_this_key"] = rows.length - 1;
+    }
+    return { result: jsonOk(answer), logStatus: "success", logErrorCode: null };
+  } catch (err) {
+    console.error("[mcp-server] send_status_failed", {
+      key_id: apiKey.id,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return toolError(
+      "send_status: the send records could not be read just now. Nothing was sent. Ask again in a moment; do not resend in the meantime.",
+      "send_status_unavailable",
+    );
+  }
 }
 
 async function executeReadOriginal(
@@ -37286,6 +37526,7 @@ async function runExecutor(
   if (dispatchName === "email_read_batch") return await executeReadEmails(rawArgs, apiKey);
   if (dispatchName === "email_attachment") return await executeReadAttachment(rawArgs, apiKey);
   if (dispatchName === "email_original") return await executeReadOriginal(rawArgs, apiKey);
+  if (dispatchName === "send_status") return await executeSendStatus(rawArgs, apiKey);
   if (dispatchName === CLOUD_SAVE_TOOL_NAME) return await executeSaveToCloud(rawArgs, apiKey);
   if (dispatchName === "email_extract") return await executeExtractAttachment(rawArgs, apiKey);
   if (dispatchName === "email_send") return await executeSendEmail(rawArgs, apiKey);
@@ -38596,6 +38837,17 @@ async function handleToolsCall(
     );
   }
 
+  // MCPE-21: an outbound call that really ran gets a send_id, before the
+  // snapshot below so a replay hands the same id back. A replay or refusal of
+  // the idempotency claim ran nothing and gets none.
+  const sendId = SEND_STATUS_OPERATIONS.has(dispatchName) &&
+      !(idempotencyClaim && idempotencyClaim.kind !== "proceed")
+    ? crypto.randomUUID()
+    : null;
+  if (sendId) attachSendId(toolResult, sendId);
+  const sendFacts = sendId ? sendFactsFromResult(dispatchName, toolResult) : null;
+  const sendApprovalId = sendId ? pendingApprovalIdFromToolResult(toolResult) ?? null : null;
+
   await completeOutboundIdempotency(
     idempotencyClaim,
     dispatchName,
@@ -38644,6 +38896,17 @@ async function handleToolsCall(
     // Writing an empty object would make the column's presence useless as a
     // filter for operators asking "which errors can I read?".
     ...(logErrorDetails ? { errorDetails: logErrorDetails } : {}),
+    ...(sendId
+      ? {
+        send: {
+          sendId,
+          messageId: sendFacts?.messageId ?? null,
+          idempotencyKeyDigest: idempotencyClaim?.kind === "proceed" ? idempotencyClaim.keyDigest : null,
+          approvalId: sendApprovalId,
+          scheduledSendId: sendFacts?.scheduledSendId ?? null,
+        },
+      }
+      : {}),
   })]);
   // Keep the refused-login marker true to the last call (inbox-health.ts): an
   // auth failure on a password mailbox writes it, so lists stop offering that

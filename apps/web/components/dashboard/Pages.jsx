@@ -9129,6 +9129,15 @@ function AuditTable({ entries }) {
               >
                 {entry.tool}
               </code>
+              {/* An outbound call's send id and Message-ID (MCPE-21). */}
+              {entry.sendId && (
+                <div style={{ marginTop: 3, fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--fg-4)', wordBreak: 'break-all' }}>
+                  <div title={t('security.sendIdLabel')}>{t('security.sendIdLabel')}: {entry.sendId}</div>
+                  {entry.messageId && (
+                    <div title={t('security.messageIdLabel')}>{t('security.messageIdLabel')}: {entry.messageId}</div>
+                  )}
+                </div>
+              )}
             </td>
 
             {/* Person the call acted as (activity_log.user_id) */}
@@ -9244,6 +9253,10 @@ export function SecurityPage({ auditLog, userRole }) {
   const [page,     setPage]     = useState(0);
   const [loading,  setLoading]  = useState(false);
   const [fetchErr, setFetchErr] = useState(null);
+  // One send by its send id or Message-ID (MCPE-21). `query` is what the
+  // table shows; `draftQuery` is what is typed.
+  const [draftQuery, setDraftQuery] = useState('');
+  const [query,      setQuery]      = useState('');
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -9251,13 +9264,14 @@ export function SecurityPage({ auditLog, userRole }) {
    * Fetches a page from the API and updates local state.
    * Does nothing when already loading or when the page hasn't changed.
    */
-  const loadPage = async (nextPage) => {
+  const loadPage = async (nextPage, nextQuery = query) => {
     if (loading) return;
     setLoading(true);
     setFetchErr(null);
     try {
+      const q = nextQuery ? `&q=${encodeURIComponent(nextQuery)}` : '';
       const res = await fetch(
-        `/api/security/audit-log?page=${nextPage}&pageSize=${pageSize}`,
+        `/api/security/audit-log?page=${nextPage}&pageSize=${pageSize}${q}`,
       );
       if (!res.ok) {
         let msg = t('security.errLoadAudit');
@@ -9272,6 +9286,7 @@ export function SecurityPage({ auditLog, userRole }) {
       setEntries(data.entries ?? []);
       setTotal(data.total ?? 0);
       setPage(nextPage);
+      setQuery(nextQuery);
     } catch {
       setFetchErr(t('security.networkError'));
     } finally {
@@ -9344,6 +9359,36 @@ export function SecurityPage({ auditLog, userRole }) {
             </div>
           )}
         </div>
+
+        {/* Find one send by its send id or Message-ID (MCPE-21). */}
+        <form
+          onSubmit={(e) => { e.preventDefault(); loadPage(0, draftQuery.trim()); }}
+          style={{ display: 'flex', gap: 8, padding: '10px 20px', borderBottom: '1px solid var(--border-1)' }}
+        >
+          <input
+            className="input"
+            type="search"
+            value={draftQuery}
+            onChange={(e) => setDraftQuery(e.target.value)}
+            placeholder={t('security.sendSearchPlaceholder')}
+            aria-label={t('security.sendSearchPlaceholder')}
+            style={{ flex: 1, minWidth: 0, fontSize: 13 }}
+          />
+          <Btn variant="secondary" size="sm" type="submit" disabled={loading}>
+            {t('security.sendSearch')}
+          </Btn>
+          {query && (
+            <Btn
+              variant="ghost"
+              size="sm"
+              type="button"
+              disabled={loading}
+              onClick={() => { setDraftQuery(''); loadPage(0, ''); }}
+            >
+              {t('security.sendSearchClear')}
+            </Btn>
+          )}
+        </form>
 
         {/* Loading overlay: subtle opacity shift while fetching subsequent pages */}
         <div style={{ opacity: loading ? 0.55 : 1, transition: 'opacity 150ms' }}>
