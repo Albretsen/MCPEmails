@@ -827,9 +827,12 @@ export class ImapPool<C extends PoolableClient> {
  */
 export async function poolKey(
   scope: string,
-  cfg: { host: string; port: number; email: string; password: string; security?: string },
+  cfg: { host: string; port: number; email: string; password: string; security?: string; relayMode?: string },
 ): Promise<string> {
-  const material = [cfg.host, String(cfg.port), cfg.security ?? "tls", cfg.email, cfg.password].join("\u0000");
+  // The connection route (inboxes.relay_mode) is part of the key: a mailbox
+  // switched to "direct" must not be handed a socket the relay opened.
+  const material = [cfg.host, String(cfg.port), cfg.security ?? "tls", cfg.email, cfg.password, cfg.relayMode ?? "auto"]
+    .join("\u0000");
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(material));
   let hex = "";
   for (const b of new Uint8Array(digest)) hex += b.toString(16).padStart(2, "0");

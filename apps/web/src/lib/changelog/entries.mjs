@@ -45,6 +45,13 @@ export const ENTRIES = [
   {
     date: '2026-12-08',
     kind: 'added',
+    title: 'Choose how MCPEmails connects to your mail server',
+    body:
+      "Each mailbox connected with a password now has a Connection route setting: send every connection through one fixed address your mail host can allow, or keep the mailbox on direct connections only. The new connection addresses page lists that address, and an error now says when your mail host refused the address we connected from.",
+  },
+  {
+    date: '2026-12-08',
+    kind: 'added',
     title: 'See how MCPEmails handles your data on one page',
     body:
       'The new Trust center, linked in the footer, sums up how MCPEmails handles your mail and data: mail is read live and not stored, data stays in one region (Stockholm), credentials are encrypted, and personal mailboxes stay private from owners and admins. It also covers the audit log with CSV export, how access ends when someone leaves, the deletion schedule and the open source code, with links to the DPA, the subprocessor list, the Security page and vulnerability reporting.',

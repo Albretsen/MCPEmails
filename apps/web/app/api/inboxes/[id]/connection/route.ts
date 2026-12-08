@@ -21,6 +21,7 @@ import { findConflictingInbox } from '@/lib/email/imap-login-collision';
 import { explainAuthFailure } from '@/lib/email/auth-failure';
 import { captureError } from '@/lib/errors/capture';
 import { canManageMailbox, fetchWorkspaceRole, mailboxManageRefusal } from '@/lib/workspace/roles';
+import { normalizeRelayMode } from '@/lib/email/relay-mode';
 import type { Database } from '@/types/database.types';
 
 type InboxUpdate = Database['public']['Tables']['inboxes']['Update'];
@@ -190,6 +191,16 @@ export async function PATCH(request: NextRequest, { params }: Params): Promise<N
     .is('deleted_at', null)
     .single<InboxRow>();
   if (rowError || !row) return fail('Inbox not found.', 404);
+  // The connection route the check honours (lib/email/relay-mode.ts). Its own
+  // read, so a database without the column yet degrades to 'auto' instead of
+  // failing the whole route.
+  const { data: routeRow } = await service
+    .from('inboxes')
+    .select('relay_mode')
+    .eq('id', inboxId)
+    .eq('workspace_id', visible.workspace_id)
+    .single();
+  const relayMode = normalizeRelayMode((routeRow as { relay_mode?: unknown } | null)?.relay_mode);
 
   // Generic IMAP/SMTP only. Branded connectors (iCloud, Yahoo, Zoho, ...) and
   // OAuth inboxes always carry both halves on fixed servers.
@@ -283,6 +294,7 @@ export async function PATCH(request: NextRequest, { params }: Params): Promise<N
           db: service,
           // MAIL_DIRECT_ONLY_LOGINS: the same login the edge function matches.
           login: username || email,
+          relayMode,
           authReasonOf: authReasonFor(s.host),
           attempt: (candidate, timeoutMs, tunnel) =>
             validateImapCredential({
@@ -305,6 +317,7 @@ export async function PATCH(request: NextRequest, { params }: Params): Promise<N
           db: service,
           // MAIL_DIRECT_ONLY_LOGINS: the same login the edge function matches.
           login: username || email,
+          relayMode,
           authReasonOf: authReasonFor(s.host),
           attempt: (candidate, timeoutMs, tunnel) =>
             validateSmtpCredential({

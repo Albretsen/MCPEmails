@@ -3,7 +3,17 @@
 // address only (2026-11-09).
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { directOnlyLogin, parseRelayLogins, relayLoginListed, resetRelayStateForTests } from "./smtp-relay.ts";
+import {
+  directOnlyLogin,
+  directOnlyRoute,
+  normalizeRelayMode,
+  noteRelayFailure,
+  parseRelayLogins,
+  pinnedRelayFor,
+  relayLoginListed,
+  relaySuspended,
+  resetRelayStateForTests,
+} from "./smtp-relay.ts";
 
 async function withEnv<T>(env: Record<string, string | undefined>, body: () => T | Promise<T>): Promise<T> {
   const previous = Object.fromEntries(Object.keys(env).map((key) => [key, Deno.env.get(key)]));
@@ -75,17 +85,84 @@ Deno.test("directOnlyLogin: only a listed login, with or without a relay configu
   });
 });
 
-Deno.test("directOnlyLogin wiring: every relay route and retry in imap-client and smtp-client checks it", async () => {
+Deno.test("directOnlyRoute wiring: every relay route and retry in imap-client and smtp-client checks it", async () => {
   const imap = await Deno.readTextFile(new URL("./imap-client.ts", import.meta.url));
-  assert(imap.includes("if (directOnlyLogin(cfg.email) || !shouldRetryImapThroughRelay(cfg.host, err)) throw err;"));
-  assert(imap.includes("!directOnlyLogin(cfg.email) && legacyTlsHost(cfg.host)"));
-  assert(imap.includes("const hostRelay = mode === \"fallback\" || directOnly ? null : imapRelayFor(cfg.host);"));
+  assert(imap.includes("const directOnly = directOnlyRoute(cfg.email, cfg.relayMode);"));
+  assert(imap.includes("if (directOnly || pinned || !shouldRetryImapThroughRelay(cfg.host, err)) throw err;"));
+  assert(imap.includes("!directOnly && !pinned && legacyTlsHost(cfg.host)"));
+  assert(imap.includes("const directOnly = mode === \"auto\" && directOnlyRoute(cfg.email, cfg.relayMode);"));
+  assert(imap.includes("const hostRelay = mode === \"fallback\" || directOnly ? null : pinnedRelay ?? imapRelayFor(cfg.host);"));
   assert(imap.includes("mode === \"auto\" && !directOnly && !hostRelay && relayLoginListed(cfg.email)"));
+  assert(
+    imap.includes("if (mode === \"fallback\" || pinnedRelay || relayOnlyHost(cfg.host)) throw err;"),
+    "a pinned mailbox never falls back to direct",
+  );
+  assert(!imap.includes("directOnlyLogin("), "imap-client asks directOnlyRoute, never the env list alone");
   const smtp = await Deno.readTextFile(new URL("./smtp-client.ts", import.meta.url));
-  assert(smtp.includes("!viaLegacyTls && !directOnly && attempt > 1 && shouldRetrySmtpThroughRelay"));
-  assert(smtp.includes("SmtpAuthError && !directOnly && shouldRetrySmtpThroughRelay"));
-  assert(smtp.includes("attempt > 1 && !directOnlyLogin(cfg.email) && legacyTlsHost(cfg.host)"));
-  assert(smtp.includes("mode === \"auto\" && directOnlyLogin(storedCfg.email) ? storedCfg : relayOnlyTransport(storedCfg)"));
+  assert(smtp.includes("const directOnly = directOnlyRoute(cfg.email, cfg.relayMode);"));
+  assert(smtp.includes("!viaLegacyTls && !directOnly && !pinned && attempt > 1"));
+  assert(smtp.includes("SmtpAuthError && !directOnly && !pinned && shouldRetrySmtpThroughRelay"));
+  assert(smtp.includes("attempt > 1 && !directOnly && !pinned && legacyTlsHost(cfg.host)"));
+  assert(smtp.includes("mode === \"auto\" && directOnlyRoute(storedCfg.email, storedCfg.relayMode)"));
+  assert(!smtp.includes("directOnlyLogin("), "smtp-client asks directOnlyRoute, never the env list alone");
   const open = smtp.slice(smtp.indexOf("async function openGuardedSmtpConn("));
-  assert(open.indexOf("directOnlyLogin(cfg.email)") < open.indexOf("relayLoginListed(cfg.email)"), "direct-only is decided before any relay");
+  const direct = open.indexOf("directOnlyRoute(cfg.email, cfg.relayMode)");
+  const pinned = open.indexOf("pinnedRelayFor(cfg.email, cfg.relayMode)");
+  assert(direct > 0 && direct < pinned, "direct-only is decided before the pinned relay");
+  assert(pinned < open.indexOf("relayLoginListed(cfg.email)"), "the pinned relay is decided before any other relay");
+  assert(open.includes("return await openFallbackSmtpConn(cfg, pinned, \"listed\");"), "a pinned send has no direct fallback");
+});
+
+// inboxes.relay_mode (MCPE-19): the per-mailbox route, feeding the same
+// decisions as MAIL_DIRECT_ONLY_LOGINS.
+
+Deno.test("normalizeRelayMode: only direct and relay are kept, anything else is auto", () => {
+  assertEquals(normalizeRelayMode("direct"), "direct");
+  assertEquals(normalizeRelayMode("relay"), "relay");
+  assertEquals(normalizeRelayMode("auto"), "auto");
+  assertEquals(normalizeRelayMode(undefined), "auto");
+  assertEquals(normalizeRelayMode("DIRECT"), "auto");
+  assertEquals(normalizeRelayMode(1), "auto");
+});
+
+Deno.test("directOnlyRoute: the env list OR the mailbox's own direct route", async () => {
+  await withEnv(
+    { SMTP_RELAY_URL: "http://user:pass@203.0.113.7:3128", MAIL_DIRECT_ONLY_LOGINS: "listed@example.no" },
+    () => {
+      assert(directOnlyRoute("listed@example.no"), "the env list alone");
+      assert(directOnlyRoute("listed@example.no", "auto"));
+      assert(directOnlyRoute("listed@example.no", "relay"), "the operator's direct-only list wins over a pinned route");
+      assert(directOnlyRoute("someone@example.no", "direct"), "the mailbox setting alone");
+      assert(directOnlyRoute(null, "direct"));
+      assert(!directOnlyRoute("someone@example.no", "auto"));
+      assert(!directOnlyRoute("someone@example.no", "relay"));
+      assert(!directOnlyRoute("someone@example.no"));
+    },
+  );
+});
+
+Deno.test("pinnedRelayFor: only route relay, only with a relay configured, never for a direct-only login", async () => {
+  await withEnv(
+    { SMTP_RELAY_URL: "http://user:pass@203.0.113.7:3128", MAIL_DIRECT_ONLY_LOGINS: "listed@example.no" },
+    () => {
+      const relay = pinnedRelayFor("someone@example.it", "relay");
+      assert(relay !== null);
+      assertEquals(relay.host, "203.0.113.7");
+      assertEquals(pinnedRelayFor("someone@example.it", "auto"), null);
+      assertEquals(pinnedRelayFor("someone@example.it", "direct"), null);
+      assertEquals(pinnedRelayFor("someone@example.it"), null);
+      assertEquals(pinnedRelayFor("listed@example.no", "relay"), null);
+    },
+  );
+  await withEnv({ SMTP_RELAY_URL: undefined }, () => {
+    assertEquals(pinnedRelayFor("someone@example.it", "relay"), null, "no relay, no fixed address to pin to");
+  });
+});
+
+Deno.test("pinnedRelayFor ignores the breaker: a pinned mailbox has nothing to fall back to", async () => {
+  await withEnv({ SMTP_RELAY_URL: "http://user:pass@203.0.113.7:3128" }, () => {
+    noteRelayFailure();
+    assert(relaySuspended());
+    assert(pinnedRelayFor("someone@example.it", "relay") !== null);
+  });
 });

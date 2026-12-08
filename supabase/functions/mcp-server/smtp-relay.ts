@@ -585,6 +585,52 @@ export function directOnlyLogin(login: string | null | undefined): boolean {
 }
 
 /**
+ * The per-mailbox connection route, `inboxes.relay_mode` (MCPE-19). The
+ * customer picks it on the inbox's settings or the connect form; the web app
+ * reads the same column (apps/web/src/lib/email/relay-mode.ts).
+ *
+ *   - "auto": what every mailbox always had. Host lists, learned hosts,
+ *     `MAIL_RELAY_LOGINS` and the one-off fallback retry decide.
+ *   - "direct": exactly {@link directOnlyLogin} for this one mailbox: never the
+ *     relay, never a guessed transport, never the legacy TLS bridge, and a
+ *     refusal is final.
+ *   - "relay": always through the relay, whatever the host, so the customer's
+ *     mail host only ever sees the relay's one fixed address and can allowlist
+ *     it. NO direct fallback when the relay is down: the host would refuse a
+ *     cloud address anyway, and the customer asked for one address. No legacy
+ *     TLS bridge either (it dials from the web app's cloud address).
+ */
+export type RelayMode = "auto" | "direct" | "relay";
+
+/** Any stored or passed value as a {@link RelayMode}; unknown values are "auto". */
+export function normalizeRelayMode(value: unknown): RelayMode {
+  return value === "direct" || value === "relay" ? value : "auto";
+}
+
+/**
+ * True when this connection must stay off the relay: the login is on
+ * `MAIL_DIRECT_ONLY_LOGINS`, or the mailbox's own route is "direct". Every
+ * place that consulted {@link directOnlyLogin} asks this instead, so the env
+ * list and the per-mailbox setting can never disagree.
+ */
+export function directOnlyRoute(login: string | null | undefined, mode?: RelayMode | null): boolean {
+  return mode === "direct" || directOnlyLogin(login);
+}
+
+/**
+ * The relay this connection is pinned to (route "relay"), or null when it is
+ * not pinned. Ignores the breaker on purpose: a pinned mailbox has no direct
+ * dial to fall back to, so the relay is tried every time. Null when no relay
+ * is configured (a self-hosted stack): there is no fixed address to pin to,
+ * and the mailbox is dialled as before. A login on `MAIL_DIRECT_ONLY_LOGINS`
+ * is never pinned: the operator's direct-only list wins.
+ */
+export function pinnedRelayFor(login: string | null | undefined, mode?: RelayMode | null): RelayConfig | null {
+  if (mode !== "relay" || directOnlyLogin(login)) return null;
+  return currentConfig();
+}
+
+/**
  * True when `host` may only be reached through the relay. Decides two things:
  * that IMAP is relayed at all, and that a relay failure is NOT answered with a
  * direct dial. False when no relay is configured, because then there is nothing

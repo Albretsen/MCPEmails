@@ -548,7 +548,8 @@
         "imapSetting": "Comment activer IMAP chez {provider}",
         "providerHelp": "Page d’aide de {provider}",
         "adminGuide": "Le guide de Google pour votre administrateur",
-        "emailCenter": "Ouvrir l'E-Mail Center de {provider}"
+        "emailCenter": "Ouvrir l'E-Mail Center de {provider}",
+        "connectionAddresses": "Adresses à autoriser"
       },
       "outlookConsent": {
         "line1": "Microsoft affichera un écran de consentement indiquant ce que MCPEmails peut faire : lire et modifier le courrier, envoyer du courrier et rester connecté.",
@@ -594,7 +595,8 @@
       },
       "freenet": {
         "imap": "freenet refuse les applications de messagerie tant que POP3, IMAP et SMTP ne sont pas activés dans les réglages de freenet Mail. Activez-les, puis testez à nouveau."
-      }
+      },
+      "originRefused": "Votre hébergeur de messagerie a refusé l'adresse depuis laquelle MCPEmails se connecte. Demandez à votre hébergeur ou à votre service informatique d'autoriser notre adresse fixe, puis choisissez Via notre adresse fixe dans Route de connexion, sous Avancé, et testez à nouveau."
     },
     "businessCapBodyFounder": "Pro connecte 10 boîtes. Business en inclut 10, avec des membres illimités sans surcoût.",
     "businessCapCtaFounder": "Passer à Business, {price} $/mois",
@@ -626,6 +628,19 @@
       "domeneshopUsername": "Utilisez le nom d'utilisateur de votre boîte Domeneshop (par exemple name1), pas votre adresse e-mail. Saisissez-le dans Nom d'utilisateur, sous Paramètres avancés.",
       "attKey": "Créez une secure mail key dans votre profil AT&T (Settings, puis Add secure mail key) et collez-la ci-dessous. Votre mot de passe AT&T ne fonctionnera pas.",
       "yahooHosted": "Le courrier de cette adresse est géré par les serveurs de Yahoo. Si votre mot de passe est refusé, créez un mot de passe d'application ou une mail key dans les réglages de sécurité de votre compte e-mail et utilisez-le."
+    },
+    "relayMode": {
+      "label": "Route de connexion",
+      "auto": "Automatique",
+      "direct": "Directe uniquement",
+      "relay": "Via notre adresse fixe",
+      "autoHint": "MCPEmails se connecte directement et passe par notre adresse fixe si votre hébergeur refuse la connexion directe. Convient à la plupart des boîtes.",
+      "directHint": "Jamais via notre adresse fixe. Si votre hébergeur refuse une connexion, aucune nouvelle tentative n'est faite depuis une autre adresse.",
+      "relayHint": "Chaque connexion part d'une seule adresse fixe que votre hébergeur peut autoriser. Si cette adresse est injoignable, la connexion échoue au lieu d'en utiliser une autre.",
+      "help": "Comment MCPEmails se connecte à votre serveur de messagerie. Changez ce réglage si votre hébergeur n'accepte que les adresses qu'il a autorisées.",
+      "save": "Enregistrer la route",
+      "saved": "Route de connexion enregistrée.",
+      "saveError": "Impossible d'enregistrer la route de connexion. Réessayez."
     }
   },
   "commandPalette": {

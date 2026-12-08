@@ -152,7 +152,7 @@ Deno.test("Sent copy: Gmail's and Microsoft's SMTP file their own, other servers
 Deno.test("Sent copy: appendToSentFolder skips self-filing SMTP, so every APPEND site does", () => {
   const body = fnBody("appendToSentFolder");
   assertStringIncludes(body, "if (smtpFilesSentCopyItself(inbox.smtp_host)) return;");
-  assert(body.indexOf("smtpFilesSentCopyItself") < body.indexOf("ImapClient.connect"));
+  assert(body.indexOf("smtpFilesSentCopyItself") < body.indexOf("connectInboxImap("));
   // The sites that file a Sent copy all go through it (compose, reply, raw
   // transmit, draft send); none APPENDs to Sent on its own.
   assertEquals(index.match(/await appendToSentFolder\(/g)?.length, 4);

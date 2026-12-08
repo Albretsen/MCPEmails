@@ -34,7 +34,7 @@ import { canManageMailbox, fetchWorkspaceRole, mailboxManageRefusal } from '@/li
 type Params = { params: Promise<{ id: string }> };
 
 const ROW_COLUMNS =
-  'id, workspace_id, provider, email_address, imap_host, imap_port, imap_security, imap_username, imap_password, oauth_access_token';
+  'id, workspace_id, provider, email_address, imap_host, imap_port, imap_security, imap_username, imap_password, oauth_access_token, relay_mode';
 
 interface InboxRow {
   id: string;
@@ -47,6 +47,7 @@ interface InboxRow {
   imap_username: string | null;
   imap_password: string | null;
   oauth_access_token: string | null;
+  relay_mode: string | null;
 }
 
 type Authorized = { ok: true; deps: FolderDeps } | { ok: false; response: NextResponse };
@@ -106,6 +107,7 @@ async function authorize(params: Params['params']): Promise<Authorized> {
             imap_port: row.imap_port,
             imap_username: row.imap_username,
             imap_password: row.imap_password!,
+            relay_mode: row.relay_mode,
           },
           service,
         ),

@@ -30,6 +30,7 @@ import {
 import type { Tables } from '@/types/database.types';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
+import { normalizeRelayMode } from '@/lib/email/relay-mode';
 import {
   canManageInboxes,
   fetchWorkspaceRole,
@@ -165,6 +166,9 @@ export async function POST(
         host: inbox.imap_host!,
         port: inbox.imap_port ?? 993,
         email: inbox.email_address,
+        // The connection route (lib/email/relay-mode.ts): the check dials the
+        // way the edge function will.
+        relayMode: normalizeRelayMode(inbox.relay_mode),
         authMethod: 'XOAUTH2',
         accessToken,
       });
@@ -194,6 +198,9 @@ export async function POST(
         pinnedAddress: guard.address,
         port: inbox.imap_port ?? 993,
         email: inbox.email_address,
+        // The connection route (lib/email/relay-mode.ts): the check dials the
+        // way the edge function will.
+        relayMode: normalizeRelayMode(inbox.relay_mode),
         authMethod: 'PLAIN',
         appPassword: decryptToken(inbox.imap_password!),
       });
