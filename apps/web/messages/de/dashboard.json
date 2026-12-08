@@ -124,6 +124,12 @@
     "waitingLive": "Diese Seite aktualisiert sich von selbst, sobald der erste Aufruf ankommt.",
     "waitingStopped": "Noch kein Aufruf. Laden Sie die Seite neu, nachdem Sie einen Prompt ausprobiert haben."
   },
+  "reviewCard": {
+    "title": "MCPEmails auf Trustpilot bewerten",
+    "body": "Erzählen Sie anderen, wie Ihre Erfahrung mit MCPEmails war, ob gut oder schlecht.",
+    "cta": "Bewertung schreiben",
+    "dismiss": "Nicht mehr anzeigen"
+  },
   "heardAbout": {
     "title": "Wie haben Sie von MCPEmails erfahren?",
     "sub": "Ein Klick hilft uns zu verstehen, wo man uns findet. Freiwillig.",

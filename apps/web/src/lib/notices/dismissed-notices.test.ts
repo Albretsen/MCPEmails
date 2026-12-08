@@ -20,10 +20,13 @@ import {
   withDismissedNotice,
 } from './dismissed-notices.ts';
 
-test('isDismissKey accepts the three shapes and nothing else', () => {
+test('isDismissKey accepts the known shapes and nothing else', () => {
   assert.equal(isDismissKey('oa:login'), true);
   assert.equal(isDismissKey('oa:1x2y3z'), true);
   assert.equal(isDismissKey('elsewhere:3f1c2a9e-0000-4000-8000-000000000001'), true);
+  assert.equal(isDismissKey('review:trustpilot'), true);
+  assert.equal(isDismissKey('review:trustpilot-opened'), true);
+  assert.equal(isDismissKey('review:other'), false);
   assert.equal(isDismissKey('oa:'), false);
   assert.equal(isDismissKey('elsewhere:'), false);
   assert.equal(isDismissKey('welcome:ws'), false);

@@ -50,6 +50,8 @@ import {
 import { companyMailboxes, managesMailbox } from './member-access.mjs';
 import { WebhooksPanel } from './WebhooksPanel';
 import { FirstWeekChecklist } from './FirstWeekChecklist';
+import { ReviewCard } from './ReviewCard';
+import { shouldShowHeardAbout } from '@/lib/onboarding/heard-about.mjs';
 import { HeardAboutCard } from './HeardAboutCard';
 import { SsoSettingsSection } from './SsoSettingsSection';
 import { RecipientRuleSection } from './RecipientRuleSection';
@@ -1122,7 +1124,7 @@ function StepDot({ num, done }) {
 }
 
 /* ---------------- Overview ---------------- */
-export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData, planLimits, actionAllowance = null, plan: _plan = 'free', mcpUrl, memberCount = 0, onConnect, onGoToKeys, onGoToMembers, onboardingClient = null, onClientSelected, businessShaped = false, userRole, onReconnect, onGoToInboxes, onGoToAutomations, firstToolUsed = false, referralEnabled = false, referralTileFacts = null, onGoToInvite, flowB = null, onGoToUsage, heardAboutPending = false, isOwner = false, welcome = null, welcomeActive = false }) {
+export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData, planLimits, actionAllowance = null, plan: _plan = 'free', mcpUrl, memberCount = 0, onConnect, onGoToKeys, onGoToMembers, onboardingClient = null, onClientSelected, businessShaped = false, userRole, onReconnect, onGoToInboxes, onGoToAutomations, firstToolUsed = false, referralEnabled = false, referralTileFacts = null, onGoToInvite, flowB = null, onGoToUsage, heardAboutPending = false, isOwner = false, welcome = null, welcomeActive = false, reviewAskPending = false, shellNotices = [], onDismissNotices }) {
   const t = useTranslations('dashboard');
   // Onboarding Flow B (src/lib/onboarding/flow-b.mjs): `flowB` is null unless
   // this workspace is in the onb_convert arm and on Free. The clock is read
@@ -1208,6 +1210,13 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
   const graceNote = graceEndNote({ flowB, allowance: actionAllowance, dailyCounts: usageData?.dailyCounts ?? [], now: flowBNow });
   const meterLevel = flowB ? flowBMeterLevel(allowance) : null;
 
+  const referralEligible = referralEnabled && referralTileEligible({
+    plan: _plan,
+    successfulSends: referralTileFacts?.successfulSends ?? 0,
+    paidSince: referralTileFacts?.paidSince ?? null,
+    dailyCounts: usageData?.dailyCounts ?? [],
+  });
+
   return (
     <div className="page">
       <PageHeader
@@ -1259,15 +1268,25 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
           the server (successful sends, first paid checkout). */}
       {referralEnabled && (
         <OverviewReferral
-          eligible={referralTileEligible({
-            plan: _plan,
-            successfulSends: referralTileFacts?.successfulSends ?? 0,
-            paidSince: referralTileFacts?.paidSince ?? null,
-            dailyCounts: usageData?.dailyCounts ?? [],
-          })}
+          eligible={referralEligible}
           onOpenInvite={onGoToInvite}
         />
       )}
+      {/* Last in line: only when nothing else on the dashboard is asking. */}
+      <ReviewCard
+        due={reviewAskPending}
+        blockers={[
+          ...shellNotices,
+          multiInbox,
+          graceNote,
+          meterLevel,
+          planSummaryVisible,
+          shouldShowHeardAbout({ pending: heardAboutPending, inboxCount, isOwner, closed: false }),
+          showGuide,
+        ]}
+        referralTile={referralEligible}
+        onDismiss={onDismissNotices}
+      />
 
       <div className="stat-grid">
         <div className="stat">

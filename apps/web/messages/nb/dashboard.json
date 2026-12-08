@@ -124,6 +124,12 @@
     "waitingLive": "Siden oppdateres av seg selv når det første kallet kommer.",
     "waitingStopped": "Fortsatt ingen kall. Last inn siden på nytt etter at du har prøvd en forespørsel."
   },
+  "reviewCard": {
+    "title": "Anmeld MCPEmails på Trustpilot",
+    "body": "Fortell andre hvordan det har vært å bruke MCPEmails, på godt og vondt.",
+    "cta": "Skriv en anmeldelse",
+    "dismiss": "Ikke vis igjen"
+  },
   "heardAbout": {
     "title": "Hvordan hørte du om MCPEmails?",
     "sub": "Ett klikk hjelper oss å forstå hvor folk finner oss. Valgfritt.",

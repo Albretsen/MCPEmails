@@ -205,6 +205,7 @@
     "test:heard-about": "node --test src/lib/onboarding/heard-about.test.mjs",
     "test:heard-about-route": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs app/api/onboarding/heard-about/route.test.ts",
     "test:heard-about-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/heard-about-ui.test.mjs",
+    "test:review-card-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/review-card-ui.test.mjs",
     "test:activation-events": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/analytics/activation-events.test.ts",
     "test:inbox-settings-events": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/analytics/inbox-settings-events.test.ts",
     "test:segment": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/segment/record-segment.test.ts src/lib/analytics/multi-inbox-prompt.test.ts",

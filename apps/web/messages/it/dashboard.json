@@ -124,6 +124,12 @@
     "waitingLive": "Questa pagina si aggiorna da sola quando arriva la prima chiamata.",
     "waitingStopped": "Ancora nessuna chiamata. Ricarica la pagina dopo aver provato un prompt."
   },
+  "reviewCard": {
+    "title": "Recensisci MCPEmails su Trustpilot",
+    "body": "Racconta agli altri com'è stata la tua esperienza con MCPEmails, positiva o negativa.",
+    "cta": "Scrivi una recensione",
+    "dismiss": "Non mostrare più"
+  },
   "heardAbout": {
     "title": "Come hai conosciuto MCPEmails?",
     "sub": "Con un clic ci aiuti a capire dove ci trovano le persone. Facoltativo.",
