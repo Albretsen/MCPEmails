@@ -13,16 +13,13 @@ installDom();
 
 const { default: AppLocaleProvider } = await import('../i18n/AppLocaleProvider.jsx');
 const { ReviewCard } = await import('./ReviewCard.jsx');
-const { TILE_DISMISSED_KEY } = await import('./InvitePanel.jsx');
-const { REVIEW_URL, reviewAskDue, arrivedWithNotice } = await import('../../src/lib/notices/review-card.mjs');
+const { REVIEW_URL, reviewAskDue, arrivedWithNotice, showReviewCard } = await import('../../src/lib/notices/review-card.mjs');
 const en = (await import('../../messages/en/dashboard.json', { with: { type: 'json' } })).default;
 const R = en.reviewCard;
 
 async function render(t, props = {}) {
   const dismissed = [];
   const view = await mount(createElement(AppLocaleProvider, null, createElement(ReviewCard, {
-    due: true,
-    blockers: [false, null, undefined],
     onDismiss: (keys) => dismissed.push(...keys),
     ...props,
   })));
@@ -33,35 +30,30 @@ async function render(t, props = {}) {
 
 const card = (view) => view.container.querySelector('[data-review-card]');
 
-test('shows when due and nothing else is on screen', async (t) => {
+test('shows the Trustpilot star, the link and the neutral copy', async (t) => {
   const { view } = await render(t);
   const link = card(view).querySelector('[data-review-card-open]');
   assert.equal(link.getAttribute('href'), REVIEW_URL);
   assert.equal(link.textContent, R.cta);
+  assert.equal(Boolean(card(view).querySelector('[data-trustpilot-star]')), true);
 });
 
-test('never beside another notice, or when not due', async (t) => {
-  for (const props of [{ due: false }, { blockers: [false, true] }, { blockers: [{ kind: 'one' }] }, { referralTile: true }]) {
-    const { view } = await render(t, props);
-    assert.equal(card(view), null, JSON.stringify(props));
-  }
-});
-
-test('a dismissed referral tile does not block it', async (t) => {
-  window.localStorage.setItem(TILE_DISMISSED_KEY, '1');
-  t.after(() => window.localStorage.removeItem(TILE_DISMISSED_KEY));
-  const { view } = await render(t, { referralTile: true });
-  assert.ok(card(view));
-});
-
-test('Write a review and Don\'t show again both hide it for good', async (t) => {
+test('both buttons report their answer, and an answered card is not drawn', async (t) => {
   for (const [selector, key] of [['[data-review-card-open]', 'review:trustpilot-opened'], ['button', 'review:trustpilot']]) {
     const { view, dismissed } = await render(t);
     card(view).querySelector(selector).click();
     await flush();
     assert.deepEqual(dismissed, [key]);
-    assert.equal(card(view), null);
+    const after = await render(t, { dismissed: [key] });
+    assert.equal(Boolean(card(after.view)), false);
   }
+});
+
+test('never beside an account, billing or setup notice, or when not due', () => {
+  assert.equal(showReviewCard({ due: true, blockers: [false, null, undefined] }), true);
+  assert.equal(showReviewCard({ due: false }), false);
+  assert.equal(showReviewCard({ due: true, blockers: [false, true] }), false);
+  assert.equal(showReviewCard({ due: true, blockers: [{ kind: 'one' }] }), false);
 });
 
 test('due: owner, 14 days after the first payment, not answered', () => {
@@ -86,7 +78,7 @@ test('a return URL that opens something blocks it', () => {
 });
 
 test('every translated locale has every key, without < or an em dash', async () => {
-  for (const locale of ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it']) {
+  for (const locale of ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko']) {
     const messages = (await import(`../../messages/${locale}/dashboard.json`, { with: { type: 'json' } })).default;
     assert.deepEqual(Object.keys(messages.reviewCard ?? {}).sort(), Object.keys(R).sort(), locale);
     for (const value of Object.values(messages.reviewCard)) assert.doesNotMatch(value, /[<—]/, locale);
