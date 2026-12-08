@@ -10,6 +10,7 @@ import { looksLikeUrlClientId, parseCimdClientId } from '@/lib/oauth/cimd';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { checkGrantForMember, scopesAllowedForRole } from '@/lib/oauth/grant-role';
 import { resolveTokenClientId } from '@/lib/oauth/basic-client-id';
+import { presentedSecret, secretMatchesAny } from '@/lib/oauth/client-secret';
 import type { Json } from '@/types/database.types';
 
 /**
@@ -48,8 +49,16 @@ import type { Json } from '@/types/database.types';
  * outbound request on the hot path and would let a client's own site going
  * down break token exchange for a code it legitimately holds.
  *
- * Either way the client authenticates as a PUBLIC client: no secret is read
- * anywhere in this file, and PKCE S256 is what proves possession.
+ * Either way the client authenticates as a PUBLIC client: no secret is read,
+ * and PKCE S256 is what proves possession.
+ *
+ * The one exception is a CONFIDENTIAL client (oauth_clients.client_type
+ * 'confidential', made on /admin/oauth-clients for Slack, the M365 Agent Store
+ * and Copilot Studio). It must authenticate with client_secret_basic or
+ * client_secret_post on both grants, and PKCE is optional for it: a code
+ * issued without a code_challenge needs no verifier. A code that has a
+ * challenge still needs the verifier, whoever redeems it. See
+ * lib/oauth/client-secret.ts.
  *
  * Machine-to-machine: no user session required. Service-role client throughout.
  */
@@ -59,7 +68,7 @@ import type { Json } from '@/types/database.types';
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };
 
 export async function OPTIONS() {
@@ -163,8 +172,9 @@ export async function POST(req: NextRequest): Promise<Response> {
   if (!grantType) return oauthError('invalid_request', 'grant_type is required.');
 
   // client_id comes from the body, or from an HTTP Basic header for clients
-  // configured with an ID and secret (Gemini Enterprise). The secret is not
-  // read: every client is public and PKCE proves possession.
+  // configured with an ID and secret (Gemini Enterprise, and every
+  // confidential client). The secret is checked only for a confidential
+  // client, below; for a public client PKCE proves possession.
   const resolvedClient = resolveTokenClientId(body['client_id'], req.headers.get('authorization'));
   if (!resolvedClient.ok) {
     return oauthError(resolvedClient.error, resolvedClient.description, resolvedClient.error === 'invalid_client' ? 401 : 400);
@@ -189,6 +199,9 @@ export async function POST(req: NextRequest): Promise<Response> {
   // NORMALISED URL, matching what /authorize wrote onto the code, so a client
   // that spells its own URL differently on the two requests still matches.
   let lookupClientId = clientId;
+  // True only for a registered client_type 'confidential' row that has just
+  // authenticated with its secret.
+  let confidential = false;
 
   if (looksLikeUrlClientId(clientId)) {
     const parsed = parseCimdClientId(clientId);
@@ -214,12 +227,40 @@ export async function POST(req: NextRequest): Promise<Response> {
   } else {
     const { data: oauthClient } = await service
       .from('oauth_clients')
-      .select('deactivated_at')
+      .select('deactivated_at, client_type')
       .eq('client_id', clientId)
       .maybeSingle();
 
     if (!oauthClient || oauthClient.deactivated_at) {
       return oauthError('invalid_client', 'Unknown or deactivated application.');
+    }
+
+    // ── Confidential client authentication (RFC 6749 §2.3.1) ─────────────────
+    if (oauthClient.client_type === 'confidential') {
+      const presented = presentedSecret(resolvedClient.basicSecret, body['client_secret']);
+      const usedBasic = resolvedClient.basicSecret !== null;
+      // §5.2: a client that tried Basic gets 401 with a matching challenge.
+      const challenge: Record<string, string> = usedBasic ? { 'WWW-Authenticate': 'Basic realm="mcpemails"' } : {};
+      if (presented.kind === 'invalid') {
+        return oauthError('invalid_request', presented.description);
+      }
+      if (presented.kind === 'none') {
+        return oauthError('invalid_client', 'Client authentication is required for this client.', 401, { 'WWW-Authenticate': 'Basic realm="mcpemails"' });
+      }
+      const { data: secrets, error: secretsErr } = await service
+        .from('oauth_client_secrets')
+        .select('secret_hash')
+        .eq('client_id', clientId)
+        .is('revoked_at', null);
+      if (secretsErr) {
+        console.error('oauth_token_secret_lookup_error', secretsErr.message);
+        return oauthError('server_error', 'Failed to authenticate the client. Try again.', 500);
+      }
+      if (!secretMatchesAny(presented.secret, (secrets ?? []).map((r) => r.secret_hash))) {
+        void logEvent(req, 'oauth_client_auth_failed', { client_id: clientId, method: presented.method });
+        return oauthError('invalid_client', 'Client authentication failed.', 401, challenge);
+      }
+      confidential = true;
     }
   }
 
@@ -231,7 +272,9 @@ export async function POST(req: NextRequest): Promise<Response> {
     const redirectUri  = body['redirect_uri']?.trim() ?? '';
 
     if (!code)         return oauthError('invalid_request', 'code is required.');
-    if (!codeVerifier) return oauthError('invalid_request', 'code_verifier is required (PKCE S256).');
+    // A public client always needs the verifier. A confidential client needs
+    // it only when its code carries a challenge, checked after the lookup.
+    if (!codeVerifier && !confidential) return oauthError('invalid_request', 'code_verifier is required (PKCE S256).');
     if (!redirectUri)  return oauthError('invalid_request', 'redirect_uri is required.');
 
     const codeHash = sha256hex(code);
@@ -257,8 +300,15 @@ export async function POST(req: NextRequest): Promise<Response> {
       return oauthError('invalid_grant', 'redirect_uri does not match the code.');
     }
 
+    // A code without a challenge was issued to a confidential client that
+    // skipped PKCE. Only an authenticated confidential client may redeem one.
+    const codeHasChallenge = authCode.code_challenge !== null;
+    if (!codeHasChallenge && !confidential) {
+      return oauthError('invalid_grant', 'This authorization code requires client authentication.');
+    }
+
     // Re-enforce S256 from stored method (never trust the incoming request for this)
-    if (authCode.code_challenge_method !== 'S256') {
+    if (codeHasChallenge && authCode.code_challenge_method !== 'S256') {
       return oauthError('invalid_grant', 'Only S256 PKCE is supported.');
     }
 
@@ -269,10 +319,15 @@ export async function POST(req: NextRequest): Promise<Response> {
     }
     const boundResource = requestedResource ?? authCode.resource;
 
-    // PKCE verification: BASE64URL(SHA-256(code_verifier)) must equal stored challenge
-    const computedChallenge = computeS256Challenge(codeVerifier);
-    if (computedChallenge !== authCode.code_challenge) {
-      return oauthError('invalid_grant', 'PKCE code_verifier does not match the code_challenge.');
+    // PKCE verification: BASE64URL(SHA-256(code_verifier)) must equal stored
+    // challenge. A code that has a challenge always needs the verifier, even
+    // when the client also authenticated with a secret.
+    if (codeHasChallenge) {
+      if (!codeVerifier) return oauthError('invalid_request', 'code_verifier is required (PKCE S256).');
+      const computedChallenge = computeS256Challenge(codeVerifier);
+      if (computedChallenge !== authCode.code_challenge) {
+        return oauthError('invalid_grant', 'PKCE code_verifier does not match the code_challenge.');
+      }
     }
 
     // Membership + role, re-checked NOW rather than trusted from consent time.
