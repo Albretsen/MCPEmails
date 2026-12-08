@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Btn } from '../Primitives';
 import { CONNECTION_ADDRESSES_PATH } from '@/lib/email/outbound-addresses';
 
@@ -20,7 +21,9 @@ export function connectionRouteAvailable(inbox) {
   return Boolean(inbox?.hasImap) && inbox.status !== 'pending';
 }
 
-export function ConnectionRouteEditor({ inbox, t, onChanged, onTrack = null }) {
+export function ConnectionRouteEditor({ inbox, onChanged, onTrack = null }) {
+  // Its strings live in dashboardChrome (connect.relayMode.*), not dashboard.
+  const t = useTranslations('dashboardChrome');
   const stored = MODES.includes(inbox.relayMode) ? inbox.relayMode : 'auto';
   const [value, setValue] = useState(stored);
   const [saving, setSaving] = useState(false);
