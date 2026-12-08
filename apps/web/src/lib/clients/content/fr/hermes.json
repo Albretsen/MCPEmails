@@ -1,0 +1,134 @@
+{
+  "_sources": [
+    "https://hermesagent.com/docs/reference/mcp-config-reference",
+    "https://hermesagent.com/docs/user-guide/features/mcp",
+    "https://hermesagent.com/docs/user-guide/features/skills?format=md",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/clients/content/en/openclaw.json (shared limits and FAQ copy)"
+  ],
+  "meta": {
+    "title": "Connecter l'e-mail à Hermes Agent : serveur MCP distant",
+    "description": "Donnez à Hermes Agent une vraie boîte, sans fichier de mots de passe. Un serveur MCP avec OAuth, une connexion, et vos e-mails depuis n'importe quel canal."
+  },
+  "hero": {
+    "eyebrow": "Hermes Agent + e-mail",
+    "titleLine1": "Connectez votre boîte à Hermes Agent",
+    "titleLine2": "comme serveur MCP distant",
+    "lead": "Laissez votre agent Hermes lire, rechercher, rédiger, envoyer, répondre et classer vos e-mails dans toutes les boîtes que vous avez connectées. Tout passe par un seul point de terminaison MCP et une seule connexion dans le navigateur, sans mot de passe IMAP conservé sur la machine de l'agent.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "OAuth, aucun mot de passe sur le disque",
+    "meta2": "E-mails récupérés en direct, jamais stockés",
+    "answer": "Lancez hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth, puis hermes mcp login mcpemails et approuvez dans le navigateur. Démarrez une nouvelle session, ou tapez /reload mcp dans une session en cours, et demandez à Hermes de lister vos boîtes."
+  },
+  "method": {
+    "title": "Comment Hermes se connecte : OAuth, sans clé API",
+    "body": "Hermes Agent intègre un client MCP. Un serveur enregistré avec <code>auth: oauth</code> exécute le flux OAuth MCP standard : Hermes s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID à créer, et obtient son autorisation via le flux <b>code d'autorisation avec PKCE</b>. Le jeton ne porte que les autorisations que vous approuvez sur notre écran de consentement, dure une heure et se renouvelle tout seul. Hermes le conserve dans <code>~/.hermes/mcp-tokens/</code>, et il apparaît dans Dashboard, API Keys, où vous pouvez le révoquer."
+  },
+  "comparison": {
+    "colLabel": "Comparaison",
+    "title": "OAuth ou un mot de passe IMAP local ?",
+    "sub": "La plupart des skills e-mail pour agents toujours actifs se connectent directement en IMAP et SMTP, avec le mot de passe de votre boîte ou un mot de passe d'application enregistré sur la machine où tourne l'agent. Cela fonctionne, mais cela laisse une clé de toute votre boîte sur une machine où chaque skill installée s'exécute avec le même accès.",
+    "colA": "Skill IMAP avec mot de passe enregistré",
+    "colB": "MCPEmails via OAuth",
+    "rows": [
+      {
+        "label": "Conservé sur la machine de l'agent",
+        "a": "Le mot de passe de votre boîte ou un mot de passe d'application, souvent dans un fichier de configuration ou env",
+        "b": "Un jeton à portée limitée qui expire au bout d'une heure et se renouvelle tout seul"
+      },
+      {
+        "label": "Ce que cela autorise",
+        "a": "Tout ce que le mot de passe autorise",
+        "b": "Seulement les autorisations approuvées. Sans send:email, il ne peut pas envoyer"
+      },
+      {
+        "label": "Envoi",
+        "a": "Directement vers SMTP dès que le modèle décide d'envoyer",
+        "b": "Peut être retenu jusqu'à votre validation dans le tableau de bord, boîte par boîte"
+      },
+      {
+        "label": "Couper l'accès",
+        "a": "Changer ou révoquer le mot de passe de la boîte",
+        "b": "Révoquer le jeton dans Dashboard, API Keys ; le mot de passe de la boîte ne change pas"
+      },
+      {
+        "label": "Boîtes",
+        "a": "Le compte configuré dans la skill",
+        "b": "Toutes les boîtes connectées (Gmail, Microsoft 365 et IMAP) via un seul serveur"
+      },
+      {
+        "label": "Historique des envois",
+        "a": "Ce que la skill journalise sur la machine",
+        "b": "Envois et validations journalisés dans votre tableau de bord"
+      }
+    ],
+    "note": "Le compromis : MCPEmails est un service hébergé, donc vos e-mails transitent par nos serveurs pour répondre à chaque requête. Ils n'y sont pas stockés, et le code est public si vous préférez l'héberger vous-même."
+  },
+  "setup": [
+    {
+      "h": "Créez un compte gratuit et connectez une boîte",
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+    },
+    {
+      "h": "Ajoutez le serveur",
+      "p": "Lancez <code>hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth</code>. Cela écrit une entrée sous <code>mcp_servers</code> dans <code>~/.hermes/config.yaml</code> avec les mêmes clés <code>url</code> et <code>auth: oauth</code>, que vous pouvez aussi ajouter à la main."
+    },
+    {
+      "h": "Connectez-vous depuis un terminal",
+      "p": "Lancez <code>hermes mcp login mcpemails</code> depuis un terminal neuf, suivez la fenêtre du navigateur jusqu'à l'écran de consentement de MCPEmails et approuvez les autorisations que vous accordez à Hermes. Sur un serveur sans navigateur, utilisez <code>hermes mcp login mcpemails --flow device</code>."
+    },
+    {
+      "h": "Chargez-le et vérifiez",
+      "p": "Démarrez une nouvelle session, ou tapez <code>/reload mcp</code> dans une session en cours. Si le serveur apparaît comme désactivé, lancez <code>hermes mcp test mcpemails</code>. Demandez ensuite à Hermes, sur n'importe quel canal, de lister vos boîtes."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Connectez-vous depuis un terminal, pas en pleine session",
+      "p": "Hermes recharge sa configuration depuis une session avec un délai court, qu'une connexion dans le navigateur peut dépasser. Lancez <code>hermes mcp login mcpemails</code> dans son propre terminal, puis rechargez."
+    },
+    {
+      "h": "Toute personne qui peut écrire à l'agent peut utiliser la boîte",
+      "p": "La connexion appartient à l'agent : quiconque peut lui écrire sur Telegram, Discord ou un autre canal peut lui demander de lire vos e-mails. Réservez l'agent aux canaux que vous êtes seul à utiliser, laissez <code>send:email</code> décoché sur l'écran de consentement s'il ne doit que lire, ou activez la validation humaine pour la boîte afin que chaque envoi attende une personne."
+    },
+    {
+      "h": "Réduisez les outils si vous le souhaitez",
+      "p": "Sous le serveur, <code>tools: include:</code> accepte une liste de noms d'outils ou de motifs comme <code>email_*</code>, et <code>exclude:</code> masque des outils. Cela réduit ce que le modèle voit. Ce qu'il a le droit de faire reste fixé par les autorisations que vous avez approuvées."
+    },
+    {
+      "h": "Vous préférez une clé ? Utilisez un en-tête",
+      "p": "Pour une configuration sans surveillance, vous pouvez vous passer d'OAuth : créez une clé à portée limitée dans Dashboard, API Keys, placez-la dans <code>~/.hermes/.env</code> et définissez <code>headers:</code> avec <code>Authorization: \"Bearer ${MCPEMAILS_API_KEY}\"</code> sous le serveur, sans <code>auth: oauth</code>."
+    }
+  ],
+  "limits": [
+    "Les requêtes sont limitées à 100 par minute, 1 000 par heure et 10 000 par jour et par clé.",
+    "Le serveur fonctionne uniquement en requête-réponse. Il n'y a ni webhooks ni événements déclenchés par le serveur, donc un nouveau message ne réveille jamais votre agent de lui-même. Pour réagir au courrier entrant, interrogez la boîte à intervalles réguliers.",
+    "Le courrier est récupéré en direct chez votre fournisseur à chaque appel et n'est jamais stocké. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, donc un jeton révoqué ou un mot de passe de boîte modifié coupe l'accès immédiatement."
+  ],
+  "faq": [
+    {
+      "q": "Comment connecter l'e-mail à Hermes Agent ?",
+      "a": "Lancez hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth, puis hermes mcp login mcpemails et approuvez dans le navigateur. Rechargez MCP dans votre session et Hermes dispose d'outils pour lire, rechercher, rédiger, envoyer, répondre, transférer, organiser et planifier des e-mails."
+    },
+    {
+      "q": "Pourquoi pas une skill IMAP avec mon mot de passe d'application ?",
+      "a": "Une skill IMAP conserve le mot de passe de votre boîte sur la machine où tourne l'agent, et toute skill ou tout prompt capable de lire ce fichier peut lire le mot de passe. Avec MCPEmails, l'agent détient à la place un jeton OAuth à portée limitée que vous pouvez révoquer. Les envois peuvent être retenus jusqu'à votre validation, et vous pouvez couper l'accès de l'agent depuis le tableau de bord sans changer le mot de passe de votre boîte."
+    },
+    {
+      "q": "Hermes peut-il envoyer un e-mail sans que je le voie ?",
+      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : un jeton sans elle ne peut pas envoyer. Le propriétaire d'une boîte peut aussi exiger une validation humaine dans le tableau de bord, qui retient chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié jusqu'à ce qu'une personne le libère."
+    },
+    {
+      "q": "Quelles boîtes peut-il atteindre ?",
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail, Yahoo, Zoho et Yandex avec un mot de passe d'application ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. L'assistant appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
+    },
+    {
+      "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",
+      "a": "Non. Chaque message est récupéré en direct chez votre fournisseur pour la requête qui l'a demandé, puis transmis directement à votre agent. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, pour que les appels suivants puissent s'authentifier. Supprimer la boîte dans le tableau de bord, ou révoquer l'accès chez votre fournisseur, coupe la connexion aussitôt."
+    }
+  ],
+  "ctaBand": {
+    "title": "Donnez une vraie boîte à votre agent Hermes",
+    "sub": "Un serveur, une connexion. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

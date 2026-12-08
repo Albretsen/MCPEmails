@@ -33,6 +33,46 @@
     "title": "Slik kobler OpenClaw seg til: OAuth, ingen API-nøkkel",
     "body": "Den innebygde MCP-klienten i OpenClaw kjører standard MCP OAuth-flyt for en HTTP-server som er lagret med <code>auth: \"oauth\"</code>. Den registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID, og autoriserer med <b>autorisasjonskode pluss PKCE</b> med S256. Tokenet har bare de tilgangene (scopes) du godkjenner på samtykkeskjermen vår, varer i én time og fornyes automatisk. OpenClaw lagrer det på Gateway, og det vises under Dashboard, API Keys som <code>OAuth: OpenClaw MCP</code>, og det er der du tilbakekaller tilkoblingen."
   },
+  "comparison": {
+    "colLabel": "Sammenlignet",
+    "title": "OAuth eller et lokalt IMAP-passord?",
+    "sub": "De fleste e-post-skills for agenter som alltid er på, logger rett inn på IMAP og SMTP, med postkassepassordet ditt eller et app-passord lagret på maskinen agenten kjører på. Det fungerer, men det legger en nøkkel til hele postkassen din på en maskin der hver installerte skill kjører med samme tilgang.",
+    "colA": "IMAP-skill med lagret passord",
+    "colB": "MCPEmails over OAuth",
+    "rows": [
+      {
+        "label": "Lagret på agentens maskin",
+        "a": "Postkassepassordet eller app-passordet ditt, vanligvis i en konfig- eller env-fil",
+        "b": "Et token med avgrensede tilganger som utløper etter én time og fornyes automatisk"
+      },
+      {
+        "label": "Hva det tillater",
+        "a": "Alt passordet tillater",
+        "b": "Bare tilgangene du har godkjent. Uten send:email kan det ikke sende"
+      },
+      {
+        "label": "Sending",
+        "a": "Rett til SMTP så snart modellen bestemmer seg for å sende",
+        "b": "Kan holdes tilbake til du godkjenner det i dashbordet, per innboks"
+      },
+      {
+        "label": "Slik kutter du tilgangen",
+        "a": "Bytt eller tilbakekall postkassepassordet",
+        "b": "Tilbakekall tokenet under Dashboard, API Keys; postkassepassordet forblir det samme"
+      },
+      {
+        "label": "Postkasser",
+        "a": "Kontoen som er satt opp i konfigurasjonen til skillen",
+        "b": "Alle tilkoblede innbokser (Gmail, Microsoft 365 og IMAP) gjennom én server"
+      },
+      {
+        "label": "Logg over sendinger",
+        "a": "Det skillen selv logger på maskinen",
+        "b": "Sendinger og godkjenninger logges i dashbordet ditt"
+      }
+    ],
+    "note": "Avveiningen: MCPEmails er en vertstjeneste, så e-posten din går gjennom serverne våre for å besvare hver forespørsel. Den lagres ikke der, og koden er offentlig hvis du heller vil hoste selv."
+  },
   "setup": [
     {
       "h": "Opprett en gratis konto og koble til en postkasse",

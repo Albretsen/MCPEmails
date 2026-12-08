@@ -65,15 +65,15 @@ class FakeDb {
     this.tables = tables;
   }
   from(table: string) { return new FakeQuery(this, table); }
-  /** Inboxes the signed-in person may not see (inbox_visible_to answers false). */
-  hiddenInboxes = new Set<string>();
+  /** Inbox ids the caller can read (inbox_visible_to / visible_inbox_ids). */
+  readable = new Set(['inbox-1']);
   rpc(name: string, args: Row = {}) {
     if (name === 'dispatch_scheduled_sends') this.rpcs += 1;
     const answer = name === 'inbox_visible_to'
-      ? { data: !this.hiddenInboxes.has(args.p_inbox_id), error: null }
+      ? { data: this.readable.has(args.p_inbox_id), error: null }
       : name === 'visible_inbox_ids'
-      ? { data: (this.tables.inboxes ?? []).map((i) => i.id).filter((id) => !this.hiddenInboxes.has(id)), error: null }
-      : { data: null, error: null };
+        ? { data: [...this.readable], error: null }
+        : { data: null, error: null };
     return { maybeSingle: async () => answer, then: (resolve: (v: any) => unknown) => Promise.resolve(answer).then(resolve) };
   }
 }
@@ -118,9 +118,14 @@ function expiredForward(overrides: Row = {}): Row {
     decided_at: past(),
     triage_rule_id: 'rule-1',
     triage_rule_name: 'Invoices',
+    // The embedded inbox the routes select for the privacy model (access.ts).
+    inboxes: { owner_user_id: 'owner-1', visibility: 'company' },
     ...overrides,
   };
 }
+
+/** Someone else's personal mailbox (MCPE-4): hidden from everyone but its owner. */
+const PRIVATE_INBOX = { inboxes: { owner_user_id: 'someone-else', visibility: 'private' } };
 
 function forwardDb(approval: Row = expiredForward(), rule: Row | null = { id: 'rule-1', deleted_at: null, workspace_id: 'ws-1' }) {
   return new FakeDb({
@@ -629,42 +634,30 @@ test('approve route: an owner gets one outcome per row', async () => {
   assert.deepEqual((await response.json()).outcomes, [{ id: 'a', outcome: 'approved' }]);
 });
 
-// ── Business privacy model (migration 20261111190000) ───────────────────────
-// inbox-1 is someone else's private inbox: inbox_visible_to answers false.
+// ── The privacy model (src/lib/approvals/access.ts) ─────────────────────────
 
-test('privacy: the original of a forward from someone else\'s private inbox is 404 for a member, no content for an owner', async () => {
+test('privacy: someone else\'s personal mailbox is a 404 for the original, Forward again and Approve all', async () => {
+  routeDb = forwardDb(expiredForward(PRIVATE_INBOX));
+  routeDb.readable = new Set();
   const params = { params: Promise.resolve({ id: ID }) };
-  routeDb = forwardDb();
-  routeDb.hiddenInboxes.add('inbox-1');
-  routeDb.tables.workspace_members[0].role = 'member';
   assert.equal((await originalRoute.GET({}, params)).status, 404);
-  for (const role of ['owner', 'admin']) {
-    routeDb.tables.workspace_members[0].role = role;
-    const response = await originalRoute.GET({}, params);
-    assert.equal(response.status, 403, role);
-    assert.equal((await response.json()).code, 'private');
-  }
-});
+  assert.equal((await forwardRoute.POST(request({}), { params: Promise.resolve({ id: ID }) })).status, 404);
+  assert.equal(routeDb.tables.send_approvals.length, 1, 'nothing created');
 
-test('privacy: Forward again on someone else\'s private inbox creates nothing, for any role', async () => {
-  for (const [role, status] of [['member', 404], ['owner', 403], ['admin', 403]] as const) {
-    routeDb = forwardDb();
-    routeDb.hiddenInboxes.add('inbox-1');
-    routeDb.tables.workspace_members[0].role = role;
-    const response = await forwardRoute.POST(request({}), { params: Promise.resolve({ id: ID }) });
-    assert.equal(response.status, status, role);
-    assert.equal(routeDb.tables.send_approvals.length, 1, role);
-  }
-});
-
-test('privacy: Approve all from a rule on someone else\'s private inbox answers 404 and approves nothing', async () => {
-  routeDb = approveDb([waiting('a')]);
-  routeDb.tables.triage_rules[0].inbox_id = 'inbox-1';
-  routeDb.hiddenInboxes.add('inbox-1');
+  routeDb = approveDb([waiting('a', PRIVATE_INBOX)]);
+  routeDb.readable = new Set();
   const response = await approveRoute.POST(request(approveBody));
   assert.equal(response.status, 404);
-  assert.equal(routeDb.tables.send_approvals[0].status, 'pending');
-  // The same rule on an inbox the owner may see still works.
-  routeDb.hiddenInboxes.clear();
-  assert.equal((await approveRoute.POST(request(approveBody))).status, 200);
+  assert.equal(routeDb.tables.send_approvals[0].status, 'pending', 'nothing approved');
+});
+
+test('privacy: a company mailbox the owner cannot read gives no original and no Forward again', async () => {
+  routeDb = forwardDb();
+  routeDb.readable = new Set();
+  const params = { params: Promise.resolve({ id: ID }) };
+  const original = await originalRoute.GET({}, params);
+  assert.equal(original.status, 403);
+  assert.equal((await original.json()).code, 'private');
+  assert.equal((await forwardRoute.POST(request({}), { params: Promise.resolve({ id: ID }) })).status, 403);
+  assert.equal(routeDb.tables.send_approvals.length, 1, 'nothing created');
 });

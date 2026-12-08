@@ -33,6 +33,46 @@
     "title": "Comment OpenClaw se connecte : OAuth, sans clé API",
     "body": "Le client MCP intégré d'OpenClaw exécute le flux OAuth MCP standard pour un serveur HTTP enregistré avec <code>auth: \"oauth\"</code>. Il s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID à créer, et obtient son autorisation via le flux <b>code d'autorisation avec PKCE</b> en S256. Le jeton ne porte que les autorisations que vous approuvez sur notre écran de consentement, dure une heure et se renouvelle tout seul. OpenClaw le conserve sur la Gateway, et il apparaît dans Dashboard, API Keys sous le nom <code>OAuth: OpenClaw MCP</code> : c'est là que vous révoquez la connexion."
   },
+  "comparison": {
+    "colLabel": "Comparaison",
+    "title": "OAuth ou un mot de passe IMAP local ?",
+    "sub": "La plupart des skills e-mail pour agents toujours actifs se connectent directement en IMAP et SMTP, avec le mot de passe de votre boîte ou un mot de passe d'application enregistré sur la machine où tourne l'agent. Cela fonctionne, mais cela laisse une clé de toute votre boîte sur une machine où chaque skill installée s'exécute avec le même accès.",
+    "colA": "Skill IMAP avec mot de passe enregistré",
+    "colB": "MCPEmails via OAuth",
+    "rows": [
+      {
+        "label": "Conservé sur la machine de l'agent",
+        "a": "Le mot de passe de votre boîte ou un mot de passe d'application, souvent dans un fichier de configuration ou env",
+        "b": "Un jeton à portée limitée qui expire au bout d'une heure et se renouvelle tout seul"
+      },
+      {
+        "label": "Ce que cela autorise",
+        "a": "Tout ce que le mot de passe autorise",
+        "b": "Seulement les autorisations approuvées. Sans send:email, il ne peut pas envoyer"
+      },
+      {
+        "label": "Envoi",
+        "a": "Directement vers SMTP dès que le modèle décide d'envoyer",
+        "b": "Peut être retenu jusqu'à votre validation dans le tableau de bord, boîte par boîte"
+      },
+      {
+        "label": "Couper l'accès",
+        "a": "Changer ou révoquer le mot de passe de la boîte",
+        "b": "Révoquer le jeton dans Dashboard, API Keys ; le mot de passe de la boîte ne change pas"
+      },
+      {
+        "label": "Boîtes",
+        "a": "Le compte configuré dans la skill",
+        "b": "Toutes les boîtes connectées (Gmail, Microsoft 365 et IMAP) via un seul serveur"
+      },
+      {
+        "label": "Historique des envois",
+        "a": "Ce que la skill journalise sur la machine",
+        "b": "Envois et validations journalisés dans votre tableau de bord"
+      }
+    ],
+    "note": "Le compromis : MCPEmails est un service hébergé, donc vos e-mails transitent par nos serveurs pour répondre à chaque requête. Ils n'y sont pas stockés, et le code est public si vous préférez l'héberger vous-même."
+  },
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",

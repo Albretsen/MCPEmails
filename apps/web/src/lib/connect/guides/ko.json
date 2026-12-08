@@ -1,0 +1,15 @@
+{
+  "intro": "단계별 가이드:",
+  "claude": "Claude를 이메일에 연결하는 방법",
+  "imap": "Claude IMAP 커넥터 가이드",
+  "moreIntro": "가이드 더 보기:",
+  "personal": "개인 계정용 따라 하기 안내",
+  "connectors": "Claude 커스텀 커넥터 알아보기",
+  "schedule": "채팅에서 이메일 예약 발송하기",
+  "inboxZero": "AI로 받은편지함 비우기",
+  "agentInbox": "AI 에이전트에 메일함 연결하기",
+  "clientsIntro": "이 메일함을 AI 앱에서 사용하기:",
+  "clientsAll": "지원하는 모든 앱",
+  "lookupIntro": "서버 이름과 포트가 필요하신가요?",
+  "lookupLabel": "IMAP 및 SMTP 설정 찾아보기"
+}

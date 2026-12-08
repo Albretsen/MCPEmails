@@ -879,7 +879,104 @@ const it: PaywallCopy = {
   },
 };
 
-const COPY: Record<EmailLocale, PaywallCopy> = { en, nb, de, pt, ja, es, fr, it };
+// ── Korean ─────────────────────────────────────────────────────────────────
+// A count is never followed by a particle that changes with the last sound
+// ("3개를" but "무제한을"): plan lines are written as a name, a colon and a list.
+
+const koConnected = (n: number | null): string => (n === null ? '연결 메일함 무제한' : `연결 메일함 ${n}개`);
+const koCoverage = (n: number | null): string => (n === null ? '메일함 무제한' : `메일함 ${n}개`);
+
+const ko: PaywallCopy = {
+  opening: {
+    first: {
+      inbox_cap: (n) => `최근 Free 요금제의 한도인 ${koConnected(n)}에 도달하셨습니다.`,
+      action_cap: (actions) =>
+        `최근 워크스페이스에서 Free 요금제의 이번 달 이메일 작업 ${actions}회를 모두 사용하셨습니다.`,
+      unknown: '최근 Free 요금제의 한도에 도달하셨습니다.',
+    },
+    later: {
+      inbox_cap: (n) => `며칠 전 Free 요금제의 한도인 ${koConnected(n)}에 도달하셨습니다.`,
+      action_cap: (actions) =>
+        `며칠 전 워크스페이스에서 Free 요금제의 월간 이메일 작업 ${actions}회를 모두 사용하셨습니다.`,
+      unknown: '며칠 전 Free 요금제의 한도에 도달하셨습니다.',
+    },
+  },
+  step1: {
+    subject: 'MCPEmails에서 두 번째 메일함으로 할 수 있는 일',
+    title: '두 번째 메일함으로 할 수 있는 일',
+    changes:
+      '메일함이 둘 이상이면 이렇게 달라집니다. 에이전트는 연결한 모든 메일함에 같은 연결로 접근합니다. 그래서 대화 한 번으로 업무용 메일함과 개인 메일함에서 답장이 필요한 메일을 찾고, 각각 답장 초안을 작성하고, 두 메일함을 모두 정리해 달라고 요청할 수 있습니다.',
+    prices: (personal, pro) =>
+      `${personal.name}: 월 ${personal.price}, ${koConnected(personal.inboxes)}. ${pro.name}: 월 ${pro.price}, ${koConnected(pro.inboxes)}. 두 요금제 모두 이메일 작업의 월간 한도가 없습니다.`,
+    reply: '다른 이유로 망설이셨다면 답장으로 알려 주세요. 답장은 제가 모두 읽습니다.',
+    cta: '요금제 비교',
+  },
+  step2: {
+    subject: '에이전트와 메일함 두 개를 함께 쓰는 방법',
+    title: '메일함 두 개를 활용하는 작업 흐름',
+    intro:
+      '메일함 두 개를 쓰는 구체적인 방법을 하나 소개합니다. 하나는 사업용 주소이고 다른 하나는 개인 주소라고 해 보겠습니다. 대화 한 번으로 에이전트에게 다음을 요청할 수 있습니다.',
+    steps: [
+      '1. 금요일 이후 사업용 메일함에 들어온 메일을 요약하고, 확인이 필요한 메일을 표시하기.',
+      '2. 견적 요청에 대한 답장 초안을 사업용 주소에서 보내도록 작성하기.',
+      '3. 초안을 월요일 오전 8시에 발송하도록 예약하기. 예약 발송은 Free를 포함한 모든 요금제에 포함되어 있습니다.',
+      '4. 청구서를 개인 메일함으로 전달해 한곳에 모으기.',
+    ],
+    coverage: (free, personal, pro) =>
+      `${free.name}: ${koCoverage(free.inboxes)}. ${personal.name}(월 ${personal.price}): ${koCoverage(personal.inboxes)}. ${pro.name}(월 ${pro.price}): ${koCoverage(pro.inboxes)}.`,
+    cta: '요금제 보기',
+  },
+  step3: {
+    subject: 'MCPEmails 요금제 한눈에 비교하기',
+    title: '요금제 한눈에 비교하기',
+    intro: '이 짧은 시리즈의 마지막 메일입니다. 요금제를 비교하면 다음과 같습니다.',
+    free: (free, actions) => `${free.name}(${free.price}): ${koConnected(free.inboxes)}, 월 ${actions}회의 이메일 작업.`,
+    personal: (personal) =>
+      `${personal.name}(월 ${personal.price}): ${koConnected(personal.inboxes)}, 이메일 작업 월간 한도 없음, 우선 이메일 지원.`,
+    pro: (pro, _everythingIn, personalName) =>
+      `${pro.name}(월 ${pro.price}): ${koConnected(pro.inboxes)}, ${personalName}의 모든 기능.`,
+    annual: (parts, saving) =>
+      `1년에 한 번 결제하는 편이 좋으시다면 ${parts.map((p) => `${p.name} 요금제는 연 ${p.price}`).join(', ')}입니다${
+        saving === null ? '' : `. 월간 결제보다 ${saving}% 저렴합니다`
+      }.`,
+    pass: (personalName, price, endsOn) =>
+      `구독을 원하지 않으시면 ${personalName} 요금제를 3개월 동안 ${price} 한 번 결제로 이용하실 수 있습니다. 자동 갱신은 없습니다. 오늘 구매하시면 ${endsOn}까지 이용할 수 있고, 그 이후 계정은 Free로 돌아갑니다.`,
+    everyPlan:
+      '예약 발송과 발송 승인 대기는 Free를 포함한 모든 요금제에 포함되어 있습니다. 어떤 결정을 하시든 Free 계정은 그대로 유지됩니다.',
+    cta: '요금제 비교',
+  },
+  notice: {
+    subject: 'MCPEmails 워크스페이스가 Free 요금제의 한도에 도달했습니다',
+    title: 'Free 요금제의 한도에 도달했습니다',
+    whatAction: (actions) =>
+      `워크스페이스에서 Free 요금제에 포함된 이번 달 이메일 작업 ${actions}회를 모두 사용했습니다. 다음 달 1일에 사용 횟수가 초기화될 때까지 이메일 작업은 거부됩니다.`,
+    whatInbox: (n) =>
+      `워크스페이스가 Free 요금제의 한도인 ${koConnected(n)}에 도달하여 메일함을 추가할 수 없었습니다.`,
+    whatUnknown: '워크스페이스가 Free 요금제의 한도에 도달했습니다.',
+    includes: (n, actions) =>
+      `Free 요금제의 제공 내용: ${koConnected(n)}, 월 ${actions}회의 이메일 작업. 예약 발송과 발송 승인 대기도 포함됩니다.`,
+    nothingDeleted: '삭제된 것은 없으며, 계정의 다른 기능은 이전처럼 그대로 작동합니다.',
+    inboxesLabel: '연결된 메일함',
+    usageLabel: '이번 달 사용량',
+    plansLabel: '요금제별 제공 내용',
+    ctaUsage: '사용량 보기',
+    ctaInboxes: '메일함 관리',
+    footer: '이 메일은 워크스페이스에 관한 일회성 안내입니다.',
+  },
+  reset: {
+    subject: 'Free 이메일 작업 횟수가 초기화되었습니다',
+    lead: (actions, resetOn) =>
+      `워크스페이스의 Free 이메일 작업 ${actions}회에 대한 사용 횟수가 ${resetOn}에 0부터 다시 시작되었습니다.`,
+    lastMonth: (days) =>
+      `지난달에는 워크스페이스가 한도에 도달하여 ${days}일 동안 이메일 작업이 거부되었습니다.`,
+    usageLine: '이번 달 사용 횟수는 사용량 페이지에서 확인하실 수 있습니다:',
+    upgradeLine: (monthly) => `Personal 요금제(월 ${monthly})에서는 월간 한도가 없습니다.`,
+    cta: '사용량 페이지 보기',
+    noticeFooter: '이 메일은 워크스페이스에 관한 월간 안내입니다.',
+  },
+};
+
+const COPY: Record<EmailLocale, PaywallCopy> = { en, nb, de, pt, ja, es, fr, it, ko };
 
 export function paywallCopy(locale: EmailLocale): PaywallCopy {
   return COPY[locale] ?? en;

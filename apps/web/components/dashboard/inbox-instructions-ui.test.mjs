@@ -32,7 +32,11 @@ globalThis.IntersectionObserver = class {
   disconnect() {}
 };
 
-const { default: AppLocaleProvider } = await import('../i18n/AppLocaleProvider.jsx');
+const { default: BaseLocaleProvider } = await import('../i18n/AppLocaleProvider.jsx');
+const { DashboardDataProvider } = await import('./data/dashboardData.jsx');
+// The editors read through the dashboard cache, which DashboardApp provides.
+const AppLocaleProvider = ({ children }) =>
+  createElement(BaseLocaleProvider, null, createElement(DashboardDataProvider, { workspaceId: 'ws-0001' }, children));
 const { InboxInstructionsEditor } = await import('./InboxInstructionsEditor.jsx');
 const { InboxAdvancedSection, inboxAdvancedAvailable, inboxInstructionsAvailable } = await import('./Pages.jsx');
 const en = (await import('../../messages/en/dashboard.json', { with: { type: 'json' } })).default;

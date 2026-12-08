@@ -101,7 +101,7 @@ test('the notice hides once dismissed, and reports the dismissal', async (t) => 
 
 test('every dashboardChrome locale except frozen zh has the copy, without em dashes', () => {
   const keys = Object.keys(en.annualSwitch).sort();
-  for (const locale of ['de', 'es', 'fr', 'it', 'ja', 'nb', 'pt']) {
+  for (const locale of ['de', 'es', 'fr', 'it', 'ja', 'ko', 'nb', 'pt']) {
     const messages = JSON.parse(readFileSync(new URL(`../../messages/${locale}/dashboardChrome.json`, import.meta.url), 'utf8'));
     assert.deepEqual(Object.keys(messages.annualSwitch ?? {}).sort(), keys, locale);
     for (const value of Object.values(messages.annualSwitch)) {

@@ -177,6 +177,7 @@ function recordingClient(tables: Record<string, Row[]>) {
       is: (c: string, v: unknown) => (is.push([c, v]), builder),
       lt: (c: string, v: unknown) => (lt.push([c, v]), builder),
       lte: (c: string, v: unknown) => (lte.push([c, v]), builder),
+      or: () => builder,
       order: () => builder,
       limit: () => builder,
       single: () => {

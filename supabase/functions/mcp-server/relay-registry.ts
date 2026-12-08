@@ -239,6 +239,11 @@ export function noteRelayFallbackFailed(host: string, protocol: RelayProtocol, n
  *   - Domeneshop SMTP: `550 [ACR04] Amazon AWS IP <addr> may not use this server`.
  *   - Telenor SMTP: `535 5.7.0 Authentication disabled due to threshold limitation`
  *     right after the same password passed IMAP (2026-10-01).
+ *   - Spectrum/Charter SMTP (mail.twc.com, mail.brighthouse.com):
+ *     `554 ... <ip> blocked ... AUP#Out-1130`, seen from a Cloudflare address
+ *     (2026-12-03). Only Charter's outbound AUP codes (`AUP#Out-NNNN`, the
+ *     older `AUP#O-NNNN`) are matched: those name the connecting IP. Inbound
+ *     (`AUP#I-`) and other AUP codes are left alone.
  *
  * Deliberately NOT matched: the ordinary wrong-password answers
  * (`[AUTHENTICATIONFAILED] Authentication failed`, `535 5.7.8`, `Invalid
@@ -269,6 +274,7 @@ const ORIGIN_REFUSAL_PATTERN = new RegExp(
     String.raw`\b(spamhaus|pbl|dnsbl|rbl)\b`,
     String.raw`\bACR0\d\b`,
     String.raw`\bOFR\d*_\d+\b`,
+    String.raw`\bAUP#(Out|O)-\d+\b`,
     String.raw`\bservice refused\b`,
   ].join("|"),
   "i",

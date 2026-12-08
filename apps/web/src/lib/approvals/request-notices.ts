@@ -51,7 +51,7 @@
 import { shell, p } from '@/lib/email/billing-lifecycle';
 import { appUrl, unsubscribeUrl } from '@/lib/email/lifecycle';
 import { SKIPPED_ID_PREFIX } from '@/lib/email/resend';
-import { APPROVAL_NOTICES_CATEGORY, formatDeadline } from './forward-notices';
+import { APPROVAL_NOTICES_CATEGORY, formatDeadline } from './notice-shared';
 import { linkPath } from './request-links';
 import { slackRequestMessage, type SlackPoster } from './slack';
 import type { ApprovalReviewModel } from './review';

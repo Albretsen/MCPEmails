@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://www.nazwa.pl/pomoc/baza-wiedzy/konfiguracja-mozilla-thunderbird/",
+    "https://www.nazwa.pl/pomoc/baza-wiedzy/jak-zmienic-haslo-do-skrzynki-e-mail/",
+    "https://www.nazwa.pl/parametry-bezpieczenstwa/"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "La contraseña definida para la cuenta de correo en el CloudHosting Panel",
+    "helpUrl": "https://www.nazwa.pl/pomoc/baza-wiedzy/konfiguracja-mozilla-thunderbird/",
+    "usernameForm": "La dirección de correo completa, por ejemplo biuro@example.pl.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Correo de nazwa.pl en Claude: IMAP en tu host server",
+    "description": "Conecta un buzón de nazwa.pl a Claude u otro cliente MCP. Usa el identificador de tu servidor (server123456.nazwa.pl), puerto 993 y la contraseña de la cuenta."
+  },
+  "hero": {
+    "eyebrow": "nazwa.pl + IA",
+    "titleLine1": "Conecta el correo de nazwa.pl a Claude,",
+    "titleLine2": "Cursor, ChatGPT y cualquier cliente MCP",
+    "lead": "Dale a tu agente de IA el buzón que tienes alojado en nazwa.pl. Lee, busca, envía, responde, programa y organiza el correo de tu propio dominio por IMAP, con el identificador de servidor que aparece en tu CloudHosting Panel.",
+    "answer": "Claude no puede acceder por sí solo a un buzón de nazwa.pl. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en el puerto 993, autenticándose con la dirección de correo completa y la contraseña definida para esa cuenta de correo, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. nazwa.pl no tiene un servidor de correo único para todos. El servidor es el identificador de tu propio servidor, con la forma server123456.nazwa.pl, y sirve tanto para IMAP como para SMTP. No hay contraseña de aplicación. Una bandeja es gratis, para siempre.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "Contraseña de la cuenta de correo, tu host server",
+    "meta2": "El correo se obtiene en vivo, nunca se almacena"
+  },
+  "method": {
+    "title": "Cómo se conecta el correo de nazwa.pl: el identificador del servidor para IMAP y SMTP",
+    "body": "Las guías de configuración de nazwa.pl te dicen que pongas, como servidor de entrada y de salida, la dirección completa (el identificador) del servidor que tienes en nazwa.pl. Aparece en la esquina superior derecha del CloudHosting Panel y tiene la forma <code>server123456.nazwa.pl</code>. Los puertos son el 993 para IMAP y el 465 para SMTP, ambos con SSL. El usuario es la dirección de correo completa y la contraseña es la que definiste para la cuenta en el CloudHosting Panel."
+  },
+  "setup": [
+    {
+      "h": "Crea tu cuenta gratis en MCPEmails",
+      "p": "Regístrate en mcpemails.com. El plan gratuito conecta una bandeja para siempre y no pide tarjeta."
+    },
+    {
+      "h": "Consulta el identificador del servidor y comprueba la contraseña",
+      "p": "Inicia sesión en admin.nazwa.pl y mira el identificador en la esquina superior derecha. Para definir una contraseña nueva para el buzón, abre la pestaña <b>POCZTA</b>, elige <b>Wykaz kont e‑mail</b>, haz clic en la dirección, rellena <b>Hasło</b> y <b>Powtórz hasło</b> y haz clic en <b>Zapisz</b>."
+    },
+    {
+      "h": "Introduce la dirección, la contraseña y el servidor en MCPEmails",
+      "p": "Elige IMAP / SMTP e introduce la dirección de correo completa y su contraseña. Escribe el identificador de tu servidor como servidor IMAP en el puerto 993 y como servidor SMTP en el puerto 465."
+    },
+    {
+      "h": "Pega la URL MCP en tu cliente de IA",
+      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de nazwa.pl."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Es server, no serwer",
+      "p": "nazwa.pl escribe el identificador a la inglesa: <code>server123456.nazwa.pl</code>. Si escribes la palabra polaca serwer, como hace en sus nombres otro gran proveedor de alojamiento polaco, obtienes una dirección que no existe. Copia el identificador del panel."
+    },
+    {
+      "h": "Tu propio dominio solo sirve como servidor con un certificado nazwaSSL",
+      "p": "nazwa.pl permite usar tu dominio como nombre del servidor si está protegido por un certificado nazwaSSL o nazwaSSL Wildcard válido, y añade que el programa de correo debe admitir SNI. Sin ese certificado, usa el identificador del servidor."
+    },
+    {
+      "h": "En nazwa.pl, el puerto 587 es el que va sin cifrar",
+      "p": "nazwa.pl da como puerto de salida el 465 con cifrado SSL o el 587 sin cifrado, y como puerto de entrada el 993 con SSL o el 143 sin él. Usa el 993 y el 465."
+    }
+  ],
+  "limits": [
+    "Los parámetros de CloudHosting de nazwa.pl permiten 1.000 mensajes enviados cada 24 horas en los planes Start, Biznes y Pro, y 100 destinatarios por mensaje.",
+    "La misma tabla da un tamaño máximo de mensaje de 1 GB y un tamaño mínimo de cuenta de correo de 5 GB.",
+    "El nombre del servidor es distinto para cada cliente, así que esta página no enumera capacidades del servidor. MCPEmails las lee al conectarse."
+  ],
+  "faq": [
+    {
+      "q": "¿Funciona Claude con el correo de nazwa.pl?",
+      "a": "No por sí solo. Claude no tiene un conector integrado para el correo de nazwa.pl y no puede abrir una conexión IMAP por sí mismo. Conectar un servidor MCP como MCPEmails al buzón por IMAP le da a Claude acceso a ese correo, y la misma conexión funciona desde Cursor, ChatGPT y otros clientes MCP."
+    },
+    {
+      "q": "¿Cuál es la configuración IMAP y SMTP de nazwa.pl?",
+      "a": "Los dos servidores son el identificador de tu servidor, por ejemplo server123456.nazwa.pl. IMAP usa el puerto 993 con SSL y SMTP usa el puerto 465 con SSL. El usuario es la dirección de correo completa y la contraseña es la definida para la cuenta en el CloudHosting Panel."
+    },
+    {
+      "q": "¿Dónde encuentro el identificador de mi servidor de nazwa.pl?",
+      "a": "En la esquina superior derecha del CloudHosting Panel, después de iniciar sesión en admin.nazwa.pl. Es también el nombre de usuario con el que entras en ese panel."
+    },
+    {
+      "q": "¿Cómo cambio la contraseña de un buzón de nazwa.pl?",
+      "a": "En el CloudHosting Panel, abre la pestaña POCZTA, elige Wykaz kont e‑mail, haz clic en la dirección, escribe la contraseña nueva en Hasło y Powtórz hasło, y haz clic en Zapisz."
+    },
+    {
+      "q": "¿Se almacena mi correo de nazwa.pl en sus servidores?",
+      "a": "No. Los mensajes se obtienen en vivo de nazwa.pl por IMAP en cada solicitud y se pasan a tu cliente de IA. Las credenciales se cifran en reposo y el cuerpo de los mensajes no se conserva."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a tu IA una bandeja de correo de nazwa.pl",
+    "sub": "Conecta el correo de nazwa.pl en minutos con la configuración que publica nazwa.pl. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

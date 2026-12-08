@@ -286,7 +286,7 @@
       },
       {
         "q": "È davvero gratis?",
-        "a": "Sì. Il piano Free collega una casella, per sempre, senza carta di credito, e il tuo agente può leggere, cercare, inviare, rispondere, programmare e organizzare al suo interno. Personal costa $9 al mese per una seconda e una terza casella sullo stesso agente, Pro ne copre fino a 10 per $15, e Business è per chi ha più caselle o quando devono accedere anche altre persone."
+        "a": "Sì. Il piano Free collega una casella, per sempre, senza carta di credito, e il tuo agente può leggere, cercare, inviare, rispondere, programmare e organizzare al suo interno. Personal costa $9 al mese per una seconda e una terza casella sullo stesso agente, Pro ne copre fino a 10 per $19, e Business è per chi ha più caselle o quando devono accedere anche altre persone."
       },
       {
         "q": "Che cosa può fare davvero l'AI con la mia casella?",
@@ -354,7 +354,8 @@
     "de": "Deutsch",
     "pt": "Português (Brasil)",
     "ja": "日本語",
-    "it": "Italiano"
+    "it": "Italiano",
+    "ko": "한국어"
   },
   "preview": {
     "eyebrow": "Anteprima del prodotto",

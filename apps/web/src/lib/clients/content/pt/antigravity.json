@@ -1,0 +1,104 @@
+{
+  "_sources": [
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "https://antigravity.google/docs/mcp",
+    "Production initialize records from Antigravity clients (client_name antigravity-client), 2026-11 to 2026-12"
+  ],
+  "meta": {
+    "title": "Conecte o e-mail ao Google Antigravity: MCP remoto",
+    "description": "Adicione um servidor MCP de e-mail ao Google Antigravity com uma entrada serverUrl no mcp_config.json ou um comando agy. Gmail, Outlook, iCloud e IMAP."
+  },
+  "hero": {
+    "eyebrow": "Antigravity + e-mail",
+    "titleLine1": "Conecte seu e-mail ao Antigravity",
+    "titleLine2": "como servidor MCP remoto",
+    "lead": "O Antigravity aceita servidores MCP remotos. Adicione o MCPEmails com uma entrada serverUrl e os agentes poderão ler, pesquisar, enviar, responder, encaminhar, agendar e organizar seus e-mails no app, na IDE ou na CLI, seja a caixa de correio Gmail, Outlook, Microsoft 365, iCloud, Yahoo ou IMAP puro.",
+    "meta0": "1 caixa de entrada grátis, para sempre",
+    "meta1": "OAuth, sem chave de API",
+    "meta2": "E-mails buscados ao vivo, nunca armazenados",
+    "answer": "Para conectar o e-mail ao Google Antigravity, adicione uma entrada em mcpServers no ~/.gemini/config/mcp_config.json com serverUrl apontando para https://mcpemails.com/api/mcp, ou rode agy mcp add --type http mcpemails https://mcpemails.com/api/mcp na Antigravity CLI. Depois escolha Authenticate e faça login no MCPEmails. O Antigravity não aceita o campo httpUrl que o Gemini CLI usa."
+  },
+  "method": {
+    "title": "Como o Antigravity se conecta: OAuth, ou uma chave de API em headers",
+    "body": "O Antigravity cuida do OAuth de um servidor MCP remoto automaticamente. Ele se registra com <b>registro dinâmico de cliente</b> ou com um documento de metadados do cliente e autoriza com <b>authorization code mais PKCE</b>, então não há client ID nem client secret para criar. Depois do login, o app pode pedir que você cole um código de autorização. Uma chave de API também funciona: adicione uma entrada <code>headers</code> com <code>Authorization</code> definido como <code>Bearer</code> e sua chave de API do MCPEmails."
+  },
+  "setup": [
+    {
+      "h": "Crie uma conta grátis e conecte uma caixa de correio",
+      "p": "Crie uma conta em mcpemails.com, sem cartão, depois abra o painel, em Caixas de entrada, e conecte a caixa de correio em que seus agentes devem trabalhar. Uma caixa de entrada é grátis, para sempre."
+    },
+    {
+      "h": "Abra a configuração do MCP",
+      "p": "O arquivo global é <code>~/.gemini/config/mcp_config.json</code>. Para um workspace, use <code>.agents/mcp_config.json</code>. Na IDE, clique em <b>…</b> no topo do painel do agente, depois em <b>MCP Servers</b>, <b>Manage MCP Servers</b> e <b>View raw config</b>."
+    },
+    {
+      "h": "Adicione o servidor com serverUrl",
+      "p": "Adicione a entrada abaixo em <code>mcpServers</code>. O campo para um servidor remoto é <code>serverUrl</code>, e o valor é <code>https://mcpemails.com/api/mcp</code>."
+    },
+    {
+      "h": "Ou adicione pela Antigravity CLI",
+      "p": "Rode <code>agy mcp add --type http mcpemails https://mcpemails.com/api/mcp</code>."
+    },
+    {
+      "h": "Autentique",
+      "p": "Escolha <b>Authenticate</b> no servidor. Na CLI, digite <code>/mcp</code> primeiro. O Antigravity abre o login do MCPEmails no navegador. Escolha o nível de acesso e depois cole o código de autorização de volta no Antigravity, se ele pedir."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "serverUrl, não httpUrl",
+      "p": "O Antigravity lê <code>serverUrl</code>, e <code>url</code> também funciona. Os campos <code>httpUrl</code> e <code>sseUrl</code> não são aceitos, então uma entrada copiada do settings.json do Gemini CLI adiciona um servidor que nunca conecta."
+    },
+    {
+      "h": "Páginas antigas do Google citam outro caminho de configuração",
+      "p": "Algumas páginas antigas do Google citam <code>~/.gemini/antigravity/mcp_config.json</code>. O arquivo global é <code>~/.gemini/config/mcp_config.json</code>, e <code>.agents/mcp_config.json</code> guarda os servidores de um workspace. Se o MCPEmails aparece em um projeto e em outro não, confira em qual arquivo está a entrada."
+    },
+    {
+      "h": "Pode ser que peçam para você colar um código de autorização",
+      "p": "O Antigravity faz o login OAuth sozinho, mas o app pode pedir que você cole um código de autorização depois de aprovar o acesso no navegador. Copie o código do navegador e cole no Antigravity para concluir."
+    },
+    {
+      "h": "Sem navegador? Coloque uma chave de API em headers",
+      "p": "Em uma máquina remota ou compartilhada, pule o login pelo navegador. Adicione à entrada do servidor um objeto <code>headers</code> com <code>Authorization</code> definido como <code>Bearer</code> e uma chave de API do MCPEmails, e mantenha esse arquivo fora do controle de versão."
+    }
+  ],
+  "limits": [
+    "As solicitações têm limite de taxa por chave, em janelas por minuto, por hora e por dia dimensionadas para o seu plano. Uma resposta 429 traz Retry-After.",
+    "O servidor funciona só com solicitação e resposta. Não há webhooks nem eventos iniciados pelo servidor, então um e-mail novo nunca acorda seu agente sozinho. Para reagir a e-mails que chegam, faça polling em intervalos programados.",
+    "Os e-mails são buscados ao vivo no seu provedor a cada chamada e nunca armazenados. Só o token OAuth ou a senha de app criptografados ficam guardados, então um token revogado ou uma senha da caixa de correio alterada encerra o acesso na hora."
+  ],
+  "faq": [
+    {
+      "q": "O Antigravity aceita servidores MCP remotos?",
+      "a": "Sim. O Antigravity se conecta a um servidor MCP remoto por uma entrada serverUrl no mcp_config.json (url também funciona) e cuida do login OAuth automaticamente. Os campos httpUrl e sseUrl não são aceitos. Isso vale para o app Antigravity, a IDE e a CLI."
+    },
+    {
+      "q": "Como conecto o e-mail ao Antigravity?",
+      "a": "Adicione uma entrada em mcpServers no ~/.gemini/config/mcp_config.json com serverUrl apontando para https://mcpemails.com/api/mcp, depois escolha Authenticate no servidor e faça login no MCPEmails. Os agentes do Antigravity passam a poder ler, pesquisar, enviar, responder, encaminhar, criar rascunhos, agendar e organizar e-mails em todas as caixas de entrada que você conectou."
+    },
+    {
+      "q": "Onde fica o arquivo de configuração de MCP do Antigravity?",
+      "a": "O arquivo global é ~/.gemini/config/mcp_config.json, e .agents/mcp_config.json vale para um workspace. Algumas páginas antigas do Google citam ~/.gemini/antigravity/mcp_config.json. Na IDE, abra-o pelo menu no topo do painel do agente: MCP Servers, Manage MCP Servers, View raw config."
+    },
+    {
+      "q": "Como adiciono um servidor MCP na Antigravity CLI?",
+      "a": "Rode agy mcp add --type http seguido de um nome e da URL do servidor. Para e-mail, é agy mcp add --type http mcpemails https://mcpemails.com/api/mcp. Depois digite /mcp e escolha Authenticate. As contas gratuitas e Google One que usavam o Gemini CLI estão na Antigravity CLI desde 18 de junho de 2026."
+    },
+    {
+      "q": "O Antigravity consegue ler e-mails do Outlook, Gmail ou iCloud?",
+      "a": "Sim. O MCPEmails conecta Outlook.com e Microsoft 365 com Entrar com a Microsoft, Gmail, iCloud, Fastmail, Yahoo, Zoho e Yandex com uma senha de app, e qualquer outra caixa de correio por IMAP e SMTP. Uma conta de trabalho da Microsoft pode precisar que um administrador de TI aprove o app uma vez."
+    },
+    {
+      "q": "Posso usar uma chave de API em vez de OAuth?",
+      "a": "Sim. Adicione um objeto headers à entrada do servidor com Authorization definido como Bearer e sua chave de API do MCPEmails. O Antigravity então pula o login pelo navegador, o que serve para máquinas remotas e compartilhadas."
+    },
+    {
+      "q": "Meu e-mail fica armazenado nos seus servidores?",
+      "a": "Não. Cada mensagem é buscada ao vivo no seu provedor de e-mail quando um agente a pede e nunca é armazenada. O MCPEmails guarda apenas o token ou a senha de app criptografados de que precisa para alcançar a caixa de correio."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dê aos agentes do Antigravity uma caixa de entrada de verdade",
+    "sub": "Uma entrada de configuração, um login, todas as caixas conectadas. Uma caixa de entrada grátis para sempre, sem cartão."
+  }
+}

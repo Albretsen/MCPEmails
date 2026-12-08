@@ -1,10 +1,10 @@
 import { neutralizeList, neutralizeNullable, neutralizeText } from '@/lib/textSafety';
 import { isExpired } from './decide';
 import { bccFromPayload, draftSnapshotFrom, isUnsendableLegacyDraft, readPayload, readSummary } from './payload';
-import { deliveryFromScheduledSend, loadScheduledSendsByApproval, type ApprovalDelivery } from './delivery';
-import { withApprovalOrigin, type ApprovalKind } from './origin';
 import { approvalAccess, embeddedInbox, holdReasonOf } from './access';
 import { canAccessInbox } from '@/lib/inboxes/visibility';
+import { deliveryFromScheduledSend, loadScheduledSendsByApproval, type ApprovalDelivery } from './delivery';
+import { withApprovalOrigin, type ApprovalKind } from './origin';
 
 export { reviewerBccFor } from './payload';
 
@@ -434,7 +434,7 @@ export async function loadApprovalForReview(
     role,
     canDecide: access.canDecide,
     kind: origin.kind,
-    // A rule's name on someone else's private inbox is that person's content.
+    // A rule's name can describe the mail it forwards; withheld like the subject.
     rule_name: privateHidden ? null : neutralizeNullable(origin.rule_name),
     delivery,
     wait_reason: typeof approval.no_approval_wait_reason === 'string' ? approval.no_approval_wait_reason : null,

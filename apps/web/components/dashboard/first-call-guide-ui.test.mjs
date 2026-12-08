@@ -31,6 +31,7 @@ installDom();
 
 const { default: AppLocaleProvider } = await import('../i18n/AppLocaleProvider.jsx');
 const { GettingStartedGuide } = await import('./Pages.jsx');
+const { DashboardDataProvider } = await import('./data/dashboardData.jsx');
 const {
   FIRST_CALL_PROMPT_KEYS,
   clientToggleKey,
@@ -70,7 +71,7 @@ function stubFetch(t, answers = [{}]) {
 }
 
 async function render(t, props = {}) {
-  const view = await mount(createElement(AppLocaleProvider, null, createElement(GettingStartedGuide, {
+  const view = await mount(createElement(AppLocaleProvider, null, createElement(DashboardDataProvider, { workspaceId: 'ws-0001' }, createElement(GettingStartedGuide, {
     inboxes: [INBOX],
     inboxCount: 1,
     callsThisMonth: 0,
@@ -80,7 +81,7 @@ async function render(t, props = {}) {
     apiKeys: [],
     firstToolUsed: false,
     ...props,
-  })));
+  }))));
   t.after(() => view.unmount());
   return view;
 }

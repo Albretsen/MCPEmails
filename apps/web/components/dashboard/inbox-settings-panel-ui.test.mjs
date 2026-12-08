@@ -27,7 +27,6 @@ installDom();
 
 const { default: AppLocaleProvider } = await import('../i18n/AppLocaleProvider.jsx');
 const { DashboardApp } = await import('./App.jsx');
-const { clearSettingsCache } = await import('./inbox-settings-cache.mjs');
 const en = (await import('../../messages/en/dashboard.json', { with: { type: 'json' } })).default;
 const S = en.inboxes.settings;
 
@@ -55,7 +54,6 @@ const baseInbox = {
 };
 
 async function renderDashboard(t, { inbox = baseInbox, userRole = 'owner' } = {}) {
-  clearSettingsCache();
   const requests = [];
   const previous = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
@@ -125,8 +123,9 @@ test('opening an inbox shows the side panel, counts it, and prefetches its tabs'
   assert.equal(panel.getAttribute('role'), 'dialog');
   assert.ok(panel.textContent.includes(baseInbox.address));
   await waitFor(() => events(requests).includes('panel_opened:success'), { message: 'open recorded' });
-  assert.ok(requests.some((r) => r.method === 'GET' && r.url.endsWith('/send-as')), 'Send As prefetched on open');
-  assert.ok(requests.some((r) => r.method === 'GET' && r.url.endsWith('/folders')), 'folders prefetched on open');
+  await waitFor(() => requests.some((r) => r.method === 'GET' && r.url.endsWith('/send-as')), { message: 'Send As loaded on open' });
+  // Advanced is not open, yet its folders are warmed in the background.
+  await waitFor(() => requests.some((r) => r.method === 'GET' && r.url.endsWith('/folders')), { message: 'folders prefetched', timeout: 4000 });
 
   // It opens on Sending, editable at once.
   assert.equal(tab(view, S.tabSending).getAttribute('aria-selected'), 'true');

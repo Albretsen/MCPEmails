@@ -77,14 +77,26 @@ export const RELEASE_WAVES = {
   // pages and probed on 2026-11-30: docomo, au, SoftBank, So-net, plala, eo,
   // J:COM, Xserver, Sakura Internet and Lolipop.
   14: '2026-11-30',
+  // UK and US internet providers and hosts, plus XS4ALL and Bouygues Telecom,
+  // researched on the vendors' own help pages and probed on 2026-12-02: BT Mail,
+  // Virgin Media Mail, Sky Yahoo Mail, TalkTalk Mail, 123 Reg, Fasthosts,
+  // Spectrum, XS4ALL and Bouygues Telecom.
+  15: '2026-12-02',
+  // Hosts and mailboxes our users already connect by hand, same method, same
+  // day: ALL-INKL.COM, home.pl, nazwa.pl, Movistar, Fastweb, UKR.NET, Tencent
+  // Exmail and Kakao Mail. Bell (no TLS probe possible, and Bell limits mail
+  // apps to a list of countries), Nate (its SMTP server refused the prober) and
+  // Walla (its help documents no IMAP) were researched and left out.
+  16: '2026-12-02',
   // HELD, not scheduled. Frontier: frontier.com answers our network with a
   // 403 "Verizon Information Security Policy" page, so the two vendor sources
   // the page rests on could not be re-read, and smtp.frontier.com completes a
   // TLS handshake on 465 but never sends a greeting. Set a date once someone
   // has read the Frontier pages from a network they admit. (This was wave 12
-  // until the two 2026-11-11 cohorts were added, and wave 14 until the Japanese
-  // cohort was: a dated wave may not follow a held one.)
-  15: null,
+  // until the two 2026-11-11 cohorts were added, wave 14 until the Japanese
+  // cohort was, and wave 15 until the two 2026-12-02 cohorts were: a dated
+  // wave may not follow a held one.)
+  17: null,
 };
 
 /**

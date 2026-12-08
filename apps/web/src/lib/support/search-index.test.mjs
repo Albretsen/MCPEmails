@@ -5,7 +5,7 @@
 //
 // The index is serialised into the page (and, in the dashboard, into the
 // help-data response), so it has byte budgets, checked per part:
-//  - everything but the articles: 40 KB. Measured at 24 KB on 2026-10-15 (100
+//  - everything but the articles: 48 KB. Measured at 24 KB on 2026-10-15 (100
 //    released providers, 13 clients, 10 docs entries, 13 FAQ items); room for
 //    the held provider wave, and it trips long before anyone ships provider
 //    guide copy in it by accident, which would add hundreds of KB.
@@ -13,9 +13,14 @@
 //    articles (help center v2). Hints are clipped to 80 characters and terms to
 //    260 (most keyword lists are far shorter), so only an article set that
 //    keeps growing moves this total.
-//  - the whole index: 64 KB. Measured at 43 KB for English with 59 articles;
-//    this is the number that matters to a reader on a slow connection, and it
-//    leaves room for roughly 50 more articles before anyone has to look again.
+//  - the whole index: 80 KB. Measured at 43 KB for English with 59 articles;
+//    this is the number that matters to a reader on a slow connection.
+//
+// Raised on 2026-12-02 (whole index from 64 KB, non-article part from 40 KB),
+// when 17 provider pages and the 10 provider-setup articles were added. That
+// day the largest locales measured 69 KB whole (ja) and 40.5 KB without the
+// articles (ja), with 156 released providers and 76 articles; English was
+// 61 KB. The per-article average stayed under 400 bytes in every locale.
 // ---------------------------------------------------------------------------
 
 import test from 'node:test';
@@ -28,8 +33,8 @@ import { getHelpArticles, flattenArticles } from './articles.mjs';
 import { releasedProviders } from '../connect/release.mjs';
 import { CLIENTS } from '../clients/clients.mjs';
 
-const BUDGET_BYTES = 64 * 1024;
-const NON_ARTICLE_BUDGET_BYTES = 40 * 1024;
+const BUDGET_BYTES = 80 * 1024;
+const NON_ARTICLE_BUDGET_BYTES = 48 * 1024;
 const ARTICLE_AVG_BYTES = 400;
 
 async function articlesFor(locale, help) {
@@ -60,7 +65,7 @@ test('it holds every released provider, every public client, every article, docs
   const index = await indexFor('en');
   assert.equal(countKind(index, 'provider'), releasedProviders().length);
   assert.equal(countKind(index, 'client'), CLIENTS.length);
-  assert.equal(CLIENTS.length, 21);
+  assert.equal(CLIENTS.length, 30);
   const articles = await articlesFor('en', help);
   assert.equal(articles.length >= 7, true);
   assert.equal(countKind(index, 'article'), articles.length);
@@ -264,7 +269,7 @@ test('the real English index puts the right entry first', async () => {
   const p = prepareIndex(await indexFor('en'));
   const first = (q) => searchIndex(p, q)[0]?.id ?? 'none';
   const CASES = {
-    'gmail app password': 'article:app-password-required',
+    'gmail app password': 'article:gmail-app-password',
     'outlook wont connect': 'article:connect-outlook-microsoft-365',
     'outlok wont connect': 'article:connect-outlook-microsoft-365',
     'gmial app password': 'article:app-password-required',

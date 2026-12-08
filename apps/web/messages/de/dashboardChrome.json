@@ -280,7 +280,7 @@
     "subGenericForm": "Ihr Mailserver und Ihr Passwort.",
     "close": "Schließen",
     "upgradeTitle": "Pro verbindet bis zu 10 Postfächer",
-    "upgradeBody": "Sie wollten gerade ein weiteres Postfach verbinden. Pro hebt das Limit für $15 pro Monat auf 10: Arbeit, Privates und jedes Nebengeschäft mit demselben Agenten.",
+    "upgradeBody": "Sie wollten gerade ein weiteres Postfach verbinden. Pro hebt das Limit für $19 pro Monat auf 10: Arbeit, Privates und jedes Nebengeschäft mit demselben Agenten.",
     "featureInboxes": "10 verbundene Postfächer",
     "featureRateLimit": "5-fach höheres Burst-Ratenlimit",
     "featureTeam": "Jederzeit kündbar, der laufende Zeitraum bleibt Ihnen",
@@ -293,7 +293,7 @@
     "businessUpgradeTitle": "Verbinden Sie die übrigen Postfächer Ihrer Firma",
     "businessUpgradeBody": "Sie betreiben info@, sales@ und invoices@ für Ihr Unternehmen? Free verbindet ein Postfach. Wählen Sie den Tarif, der den Rest abdeckt.",
     "businessPersonalPitch": "Drei Postfächer für $9 pro Monat, genug für info@, sales@ und Ihr eigenes.",
-    "businessProPitch": "Bis zu 10 Ihrer Firmenpostfächer mit einem Agenten, für $15 pro Monat: Finanzen, Vertrieb, Support, Info und Ihr eigenes.",
+    "businessProPitch": "Bis zu 10 Ihrer Firmenpostfächer mit einem Agenten, für $19 pro Monat: Finanzen, Vertrieb, Support, Info und Ihr eigenes.",
     "recommendedBadge": "Empfohlen",
     "fastmailTabAppPassword": "App-Passwort",
     "howToGenerate": "So erzeugen Sie eines",
@@ -333,7 +333,7 @@
     "showPassword": "Passwort anzeigen",
     "hidePassword": "Passwort verbergen",
     "cancel": "Abbrechen",
-    "viewUpgradeOptions": "Auf Pro upgraden, $15/Monat",
+    "viewUpgradeOptions": "Auf Pro upgraden, $19/Monat",
     "intervalLabel": "Abrechnungszeitraum",
     "intervalMonthly": "Monatlich",
     "intervalAnnual": "Jährlich",
@@ -375,6 +375,7 @@
     "hintGmail": "Die Bestätigung in zwei Schritten muss eingeschaltet sein. Ihr normales Google-Passwort funktioniert nicht.",
     "hintIcloud": "iCloud braucht die Zwei-Faktor-Authentifizierung und ein app-spezifisches Passwort. Das Passwort Ihres Apple Accounts wird abgelehnt.",
     "hintYahoo": "Yahoo braucht ein erzeugtes App-Passwort. Ihr normales Yahoo-Passwort wird abgelehnt. Schalten Sie zuerst die Bestätigung in zwei Schritten ein und erstellen Sie dann das App-Passwort.",
+    "yahooNotice": "Manche Yahoo-Konten bieten keine App-Passwörter mehr an. Fehlt bei Ihnen die Option „App-Passwort erzeugen“, lässt sich das Konto noch nicht verbinden.",
     "hintZoho": "Schalten Sie zuerst den IMAP-Zugriff in Zoho ein: Unter Einstellungen → Mail-Konten → IMAP-Zugriff ist er standardmäßig aus. Bei aktiver Zwei-Faktor-Authentifizierung erzeugen Sie außerdem ein anwendungsspezifisches Passwort.",
     "hintYandex": "Aktivieren Sie in Yandex Mail → Einstellungen den IMAP-Zugriff sowie App-Passwörter und OAuth-Tokens. Beides ist erforderlich. Erzeugen Sie dann in Yandex ID ein App-Passwort.",
     "hintFastmail": "Fastmail wird mit einem erzeugten App-Passwort verbunden. Ihr normales Fastmail-Passwort wird abgelehnt.",
@@ -557,7 +558,9 @@
       "outlookCancelled": {
         "title": "Sie haben auf der Microsoft-Seite abgebrochen",
         "body": "Es wurde nichts verbunden. Um Ihr Outlook-Postfach zu verbinden, stimmen Sie auf der Zustimmungsseite von Microsoft zu.",
-        "tryAgain": "Erneut versuchen"
+        "tryAgain": "Erneut versuchen",
+        "adminBody": "Nutzen Sie ein Geschäfts-, Schul- oder Unikonto? Wenn Microsoft eine Administratorgenehmigung verlangt hat, muss Ihre IT-Abteilung MCPEmails einmal genehmigen. Senden Sie ihr den Genehmigungslink.",
+        "adminAction": "Link für die IT abrufen"
       },
       "done": {
         "title": "Postfach verbunden",
@@ -600,7 +603,30 @@
     "businessSeatFeaturePrivate": "Private Postfächer für jede Person, bis zu 10 pro Person",
     "businessSeatFeatureCompany": "10 unternehmensweite Postfächer inklusive, je $3 pro Monat für jedes weitere",
     "businessSeatFeatureRules": "Empfängerregeln für ausgehende E-Mails",
-    "errorYahooJapanShort": "Yahoo! JAPAN Mail ist ein anderer Dienst als Yahoo Mail und hat keine App-Passwörter. Gehen Sie zurück und wählen Sie stattdessen IMAP / SMTP."
+    "errorYahooJapanShort": "Yahoo! JAPAN Mail ist ein anderer Dienst als Yahoo Mail und hat keine App-Passwörter. Gehen Sie zurück und wählen Sie stattdessen IMAP / SMTP.",
+    "errorMicrosoft365HostShort": "Microsoft 365-Postfächer akzeptieren hier kein Passwort. Nutzen Sie Mit Microsoft anmelden.",
+    "microsoft365Notice": "Diese Adresse nutzt Microsoft 365. Microsoft 365 akzeptiert keine Passwörter aus E-Mail-Programmen. Verbinden Sie sie über Mit Microsoft anmelden.",
+    "mxHint": {
+      "gateway": "E-Mails für diese Domain laufen über ein Sicherheits-Gateway ({provider}), das den eigentlichen Mailserver verbirgt. Fragen Sie Ihre IT-Abteilung nach den Namen des IMAP- und des SMTP-Servers. Wenn Ihr Unternehmen Microsoft 365 nutzt, verwenden Sie stattdessen Mit Microsoft anmelden.",
+      "whereSiteground": "{provider} hostet die E-Mails dieser Domain. Kopieren Sie den Servernamen aus den Site Tools: Email, Accounts, Mail Configuration. Verwenden Sie das Postfach-Passwort.",
+      "whereKrystal": "{provider} hostet die E-Mails dieser Domain. Der Server ist mail.yourdomain oder der in cPanel angezeigte Servername. Verwenden Sie das Postfach-Passwort."
+    },
+    "step0": {
+      "title": "Vor dem Verbinden",
+      "openSettings": "Einstellungen von {provider} öffnen",
+      "twoStep": "Schalten Sie die Zwei-Faktor-Authentifizierung für Ihr {provider}-Konto ein.",
+      "imap": "Schalten Sie in den E-Mail-Einstellungen von {provider} den IMAP-Zugriff für E-Mail-Programme ein.",
+      "appPassword": "Erstellen Sie ein App-Passwort und fügen Sie es unten ein. Ihr normales {provider}-Passwort funktioniert nicht.",
+      "appPasswordIfTwoStep": "Verwenden Sie Ihr {provider}-Passwort. Wenn die Zwei-Faktor-Authentifizierung eingeschaltet ist, erstellen Sie ein App-Passwort und verwenden Sie stattdessen dieses.",
+      "code": "Fügen Sie den Autorisierungscode ein, den {provider} Ihnen anzeigt. Ihr Login-Passwort funktioniert nicht.",
+      "mailboxPassword": "Verwenden Sie das Passwort dieser E-Mail-Adresse, das Sie in Ihrem {provider}-Konto unter E-Mail festlegen. Es ist nicht das Passwort, mit dem Sie sich bei {provider} anmelden.",
+      "tOnline": "Verwenden Sie das separate Passwort für E-Mail-Programme aus dem Telekom E-Mail Center. Ihr Telekom Login-Passwort funktioniert nicht.",
+      "virginMedia": "Erstellen Sie in der App My Virgin Media (Account details, dann Virgin Media Mail) ein App-Passwort und fügen Sie es unten ein. Ihr normales Passwort funktioniert nicht.",
+      "accountPassword": "Verwenden Sie danach Ihr normales {provider}-Passwort.",
+      "domeneshopUsername": "Verwenden Sie den Benutzernamen Ihres Domeneshop-Postfachs (zum Beispiel name1), nicht Ihre E-Mail-Adresse. Tragen Sie ihn unter Erweiterte Einstellungen bei Benutzername ein.",
+      "attKey": "Erstellen Sie in Ihrem AT&T-Profil (Settings, dann Add secure mail key) einen Secure Mail Key und fügen Sie ihn unten ein. Ihr AT&T-Passwort funktioniert nicht.",
+      "yahooHosted": "Die E-Mails dieser Adresse laufen auf den Servern von Yahoo. Wenn Ihr Passwort abgelehnt wird, erstellen Sie in den Sicherheitseinstellungen Ihres E-Mail-Kontos ein App-Passwort oder einen Mail Key und verwenden Sie diesen."
+    }
   },
   "commandPalette": {
     "pageOverview": "Übersicht",

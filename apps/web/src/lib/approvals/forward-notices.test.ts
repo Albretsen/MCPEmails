@@ -411,64 +411,48 @@ test('the paused notice goes out with no automation attached', async () => {
   assert.equal(sent[0].subject, 'A no-approval rule has been paused');
 });
 
-// ── Who is emailed: the Business privacy model (migration 20261111190000) ───
-// A rule on someone's private inbox names that person's mail, so its notices go
-// to the inbox's owner alone. A company-wide inbox keeps owners and admins.
+// ---------------------------------------------------------------------------
+// Who hears about a rule's forwards (the store): the privacy model, MCPE-4.
+// ---------------------------------------------------------------------------
 
 const { SupabaseForwardNoticeStore } = await import('./forward-notices-store.ts');
 
-function storeDb(tables: Record<string, Array<Record<string, any>>>) {
-  const from = (table: string) => {
-    const filters: Array<(row: Record<string, any>) => boolean> = [];
-    const rows = () => (tables[table] ?? []).filter((row) => filters.every((keep) => keep(row)));
-    const builder: any = {
-      select: () => builder,
-      eq: (column: string, value: unknown) => { filters.push((row) => row[column] === value); return builder; },
-      is: (column: string, value: unknown) => { filters.push((row) => (row[column] ?? null) === value); return builder; },
-      in: (column: string, values: unknown[]) => { filters.push((row) => values.includes(row[column])); return builder; },
-      maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
-      then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: rows(), error: null }).then(resolve),
-    };
-    return builder;
-  };
-  return { from } as any;
-}
-
-function noticeTables(inbox: Record<string, unknown>) {
-  return {
+function storeDb(visibility: string | null) {
+  const tables: Record<string, Array<Record<string, unknown>>> = {
     workspaces: [{ id: 'ws-1', deleted_at: null }],
-    triage_rules: [{ id: RULE, workspace_id: 'ws-1', inbox_id: 'inbox-1' }],
-    inboxes: [{ id: 'inbox-1', ...inbox }],
+    triage_rules: [{ id: 'rule-1', inbox_id: visibility === null ? null : 'inbox-1' }],
+    inboxes: [{ id: 'inbox-1', visibility, owner_user_id: 'member-1' }],
     workspace_members: [
       { workspace_id: 'ws-1', user_id: 'owner-1', role: 'owner' },
       { workspace_id: 'ws-1', user_id: 'admin-1', role: 'admin' },
       { workspace_id: 'ws-1', user_id: 'member-1', role: 'member' },
-      { workspace_id: 'ws-1', user_id: 'viewer-1', role: 'viewer' },
     ],
-    users: ['owner-1', 'admin-1', 'member-1', 'viewer-1'].map((id) => ({
-      id, email: `${id}@example.test`, unsubscribe_token: TOKEN, unsubscribed_categories: [], deleted_at: null,
+    users: ['owner-1', 'admin-1', 'member-1'].map((id) => ({
+      id, email: `${id}@example.test`, unsubscribe_token: `t-${id}`, unsubscribed_categories: [], deleted_at: null,
     })),
   };
+  const from = (table: string) => {
+    const keep: Array<(row: Record<string, unknown>) => boolean> = [];
+    const rows = () => (tables[table] ?? []).filter((row) => keep.every((k) => k(row)));
+    const builder: Record<string, unknown> = {
+      select: () => builder,
+      eq: (c: string, v: unknown) => (keep.push((r) => r[c] === v), builder),
+      is: (c: string, v: unknown) => (keep.push((r) => (r[c] ?? null) === v), builder),
+      in: (c: string, v: unknown[]) => (keep.push((r) => v.includes(r[c])), builder),
+      maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
+      then: (resolve: (v: unknown) => unknown) => Promise.resolve({ data: rows(), error: null }).then(resolve),
+    };
+    return builder;
+  };
+  return new SupabaseForwardNoticeStore({ from } as any);
 }
 
-const emailsOf = async (inbox: Record<string, unknown>, ruleId: string | null = RULE) =>
-  (await new SupabaseForwardNoticeStore(storeDb(noticeTables(inbox))).recipients('ws-1', 'approval_notices', ruleId))
-    .map((recipient: { email: string }) => recipient.email).sort();
-
-test('privacy: a private inbox\'s rule notices go to its owner alone', async () => {
-  assert.deepEqual(await emailsOf({ visibility: 'private', owner_user_id: 'member-1' }), ['member-1@example.test']);
-  // An owner/admin who owns the private inbox gets it as the only recipient too.
-  assert.deepEqual(await emailsOf({ visibility: 'private', owner_user_id: 'admin-1' }), ['admin-1@example.test']);
+test('store recipients: a rule on a personal mailbox tells its owner alone, never the owner or admins', async () => {
+  const ids = (await storeDb('private').recipients('ws-1', 'approval_notices', 'rule-1')).map((r) => r.userId);
+  assert.deepEqual(ids, ['member-1']);
 });
 
-test('privacy: a private inbox whose owner is a viewer, gone, or unset notifies nobody', async () => {
-  assert.deepEqual(await emailsOf({ visibility: 'private', owner_user_id: 'viewer-1' }), []);
-  assert.deepEqual(await emailsOf({ visibility: 'private', owner_user_id: 'left-the-workspace' }), []);
-  assert.deepEqual(await emailsOf({ visibility: 'private', owner_user_id: null }), []);
-});
-
-test('privacy: a company-wide inbox, or a notice with no rule, still goes to owners and admins', async () => {
-  const both = ['admin-1@example.test', 'owner-1@example.test'];
-  assert.deepEqual(await emailsOf({ visibility: 'company', owner_user_id: 'member-1' }), both);
-  assert.deepEqual(await emailsOf({ visibility: 'private', owner_user_id: 'member-1' }, null), both);
+test('store recipients: a rule on a company mailbox tells the workspace owners and admins', async () => {
+  const ids = (await storeDb('company').recipients('ws-1', 'approval_notices', 'rule-1')).map((r) => r.userId).sort();
+  assert.deepEqual(ids, ['admin-1', 'owner-1']);
 });

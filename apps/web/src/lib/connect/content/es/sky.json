@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "https://www.sky.com/help/articles/getting-started-with-sky-yahoo-mail"
+  ],
+  "auth": {
+    "method": "account-password",
+    "label": "Tu contraseña de Sky iD",
+    "helpUrl": "https://www.sky.com/help/articles/getting-started-with-sky-yahoo-mail",
+    "usernameForm": "Tu dirección de correo de Sky completa, por ejemplo usuario@sky.com.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Correo de Sky en Claude: IMAP en imap.tools.sky.com",
+    "description": "Conecta Sky Yahoo Mail a Claude o a cualquier cliente MCP en imap.tools.sky.com:993. Inicia sesión con tu dirección de Sky completa y tu contraseña de Sky iD."
+  },
+  "hero": {
+    "eyebrow": "Sky Mail + IA",
+    "titleLine1": "Conecta Sky Yahoo Mail a Claude,",
+    "titleLine2": "Cursor, ChatGPT y cualquier cliente MCP",
+    "lead": "Dale a tu agente de IA una bandeja real de Sky. Lee, busca, envía, responde, programa y organiza tu correo de sky.com por IMAP con los servidores que Sky indica para otras aplicaciones de correo.",
+    "answer": "Claude no puede acceder por sí solo a Sky Yahoo Mail. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en imap.tools.sky.com en el puerto 993, autenticándose con tu dirección de correo de Sky completa y tu contraseña de Sky iD, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. Sky emitía antes contraseñas de aplicación de 16 dígitos para las aplicaciones de correo y ya no lo hace. Si creaste una en su momento, sigue funcionando; todos los demás inician sesión con la contraseña de Sky iD. Una bandeja es gratis, para siempre.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "Contraseña de Sky iD, dirección de Sky completa",
+    "meta2": "El correo se obtiene en vivo, nunca se almacena"
+  },
+  "method": {
+    "title": "Cómo se conecta el correo de Sky: servidores propios de Sky y contraseña de Sky iD",
+    "body": "En <b>Other email apps</b>, la página de ayuda de Sky indica como servidor de entrada <code>imap.tools.sky.com</code> con seguridad SSL en el puerto 993, y como servidor de salida <code>smtp.tools.sky.com</code> con SSL en el puerto 465. El usuario es tu dirección de correo de Sky completa y la contraseña es la de tu Sky iD. El servicio funciona sobre la plataforma de correo de Yahoo, y por eso se llama Sky Yahoo Mail, pero no usas los servidores de Yahoo ni una cuenta de Yahoo: todo pasa por los nombres de Sky y por tu Sky iD."
+  },
+  "setup": [
+    {
+      "h": "Crea tu cuenta gratis en MCPEmails",
+      "p": "Regístrate en mcpemails.com. El plan gratuito conecta una bandeja para siempre y no pide tarjeta."
+    },
+    {
+      "h": "Ten a mano tu contraseña de Sky iD",
+      "p": "Es la contraseña con la que inicias sesión en sky.com. Si en su día configuraste una aplicación de correo con una contraseña de aplicación de 16 dígitos y todavía la conservas, también sirve. La página de Sky dice que ya no ofrece el servicio para crear contraseñas de aplicación, así que no hay nada nuevo que generar."
+    },
+    {
+      "h": "Introduce la dirección completa y la contraseña en MCPEmails",
+      "p": "Elige IMAP / SMTP e introduce tu dirección de Sky completa y la contraseña. Si los servidores no aparecen ya rellenados, introduce <code>imap.tools.sky.com</code> en el puerto 993 y <code>smtp.tools.sky.com</code> en el puerto 465."
+    },
+    {
+      "h": "Pega la URL MCP en tu cliente de IA",
+      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de Sky Yahoo Mail."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Sky ya no crea contraseñas de aplicación",
+      "p": "Las guías antiguas, y las respuestas antiguas del propio foro de Sky, te dicen que generes una contraseña de 16 dígitos para las aplicaciones de correo. La página de ayuda actual de Sky dice que ya no ofrece ese servicio. Para una conexión nueva, la contraseña es la de tu Sky iD. Una contraseña de aplicación creada antes del cambio sigue funcionando hasta que la elimines."
+    },
+    {
+      "h": "Cambiar la contraseña de Sky iD desconecta las aplicaciones de correo",
+      "p": "La página de Sky remite a un enlace <b>Unlock your emails</b> para sincronizar una contraseña de Sky iD nueva con tus aplicaciones de correo. Después de cambiar la contraseña, usa ese enlace, abre Bandejas de entrada en MCPEmails y elige Reconectar para introducir la nueva. Una conexión hecha con una contraseña de aplicación antigua no se ve afectada."
+    },
+    {
+      "h": "Sky da la configuración, pero solo da soporte a las aplicaciones de su lista",
+      "p": "La página de ayuda dice que Sky no da soporte por ahora a las aplicaciones de correo que no aparecen en ella. La configuración funciona con cualquier cliente IMAP, pero el servicio de asistencia de Sky no resolverá problemas de uno que no esté en su lista. Si deja de llegar correo, lo que aconseja la propia Sky es quitar la cuenta y volver a añadirla."
+    }
+  ],
+  "limits": [
+    "Al sondearlo, el servidor de envío anunció un tamaño máximo de mensaje de 41.697.280 bytes, algo menos de 40 MB.",
+    "El servidor anuncia MOVE, IDLE y SPECIAL-USE, así que mover un mensaje requiere un solo comando y es el propio servidor el que identifica las carpetas de enviados, borradores y papelera.",
+    "Sky ya no crea cuentas de correo de Sky nuevas. Esta página se refiere a las direcciones que ya existen."
+  ],
+  "faq": [
+    {
+      "q": "¿Funciona Claude con Sky Yahoo Mail?",
+      "a": "No por sí solo. Claude no tiene un conector integrado para Sky Yahoo Mail y no puede abrir una conexión IMAP por sí mismo. Conectar un servidor MCP como MCPEmails al buzón por IMAP le da a Claude acceso a ese correo, y la misma conexión funciona desde Cursor, ChatGPT y otros clientes MCP."
+    },
+    {
+      "q": "¿Cuál es la configuración IMAP y SMTP del correo de Sky?",
+      "a": "IMAP es imap.tools.sky.com en el puerto 993 con SSL. SMTP es smtp.tools.sky.com en el puerto 465 con SSL. El usuario es tu dirección de correo de Sky completa y la contraseña es la de tu Sky iD. Ambos servidores se confirmaron con una conexión TLS real en la fecha que figura en esta página."
+    },
+    {
+      "q": "¿Necesito una contraseña de aplicación para el correo de Sky?",
+      "a": "No, y ya no se pueden crear. La página de ayuda de Sky dice que ya no ofrece contraseñas de aplicación. Usa tu contraseña de Sky iD. Si todavía conservas una contraseña de aplicación de 16 dígitos de una configuración anterior, sigue funcionando."
+    },
+    {
+      "q": "¿Sky Yahoo Mail es lo mismo que Yahoo Mail?",
+      "a": "Funciona sobre la plataforma de Yahoo, y el servidor de envío de Sky se presentó con un nombre de Yahoo cuando nos conectamos. Aun así, la cuenta es de Sky: inicias sesión con tu contraseña de Sky iD y los servidores de Sky, no con una cuenta de Yahoo."
+    },
+    {
+      "q": "¿Se almacena mi correo de Sky Yahoo Mail en sus servidores?",
+      "a": "No. Los mensajes se obtienen en vivo de Sky por IMAP en cada solicitud y se pasan a tu cliente de IA. Las credenciales se cifran en reposo y el cuerpo de los mensajes no se conserva."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a tu IA una bandeja de Sky Yahoo Mail",
+    "sub": "Conecta Sky Yahoo Mail en minutos con la configuración que publica Sky. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

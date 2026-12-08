@@ -22,7 +22,7 @@ import { explainAuthFailure } from '@/lib/email/auth-failure';
 import { captureError } from '@/lib/errors/capture';
 import { recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
 import { canManageInboxes, fetchWorkspaceRole, insufficientRoleBody, mailboxManageRefusal } from '@/lib/workspace/roles';
-import { isMicrosoftConsumerAddress, microsoftAccountErrorBody } from '@/lib/email-providers/microsoft-accounts';
+import { isMicrosoftConsumerAddress, isMicrosoftMailHost, microsoft365HostErrorBody, microsoftAccountErrorBody } from '@/lib/email-providers/microsoft-accounts';
 import { connectedInAnotherAccount } from '@/lib/accounts/other-accounts';
 
 // ---------------------------------------------------------------------------
@@ -184,6 +184,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (isMicrosoftConsumerAddress(email)) {
     return NextResponse.json(microsoftAccountErrorBody(), { status: 422 });
   }
+  // A Microsoft 365 IMAP host typed into this form (outlook.office365.com
+  // and friends). Exchange Online refuses password sign-in over IMAP, so
+  // dialling it only spends 40 seconds and a failed sign-in on the customer's
+  // account before saying what is known now: this mailbox connects with
+  // Microsoft sign-in. The SMTP host alone is not refused: SMTP AUTH can
+  // still be enabled per tenant, so a send-only or mixed setup may work.
+  if (isMicrosoftMailHost(imapHost)) {
+    return NextResponse.json(microsoft365HostErrorBody(), { status: 422 });
+  }
   if (!appPassword) {
     return NextResponse.json({ error: 'A password is required.' }, { status: 422 });
   }
@@ -312,6 +321,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       requested: { port: imapPort, security: imapSecurity },
       relay,
       db,
+      // MAIL_DIRECT_ONLY_LOGINS: the same login the edge function matches.
+      login: username || email,
       authReasonOf: (result) =>
         !result.ok && result.code === 'AUTH_FAILED'
           ? explainAuthFailure({ detail: result.detail, email, host, secret: appPassword, usernameProvided: Boolean(username) }).reason
@@ -472,6 +483,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       requested: { port: smtpPort, security: smtpSecurity },
       relay,
       db,
+      // MAIL_DIRECT_ONLY_LOGINS: the same login the edge function matches.
+      login: username || email,
       authReasonOf: (result) =>
         !result.ok && result.code === 'AUTH_FAILED'
           ? explainAuthFailure({ detail: result.detail, email, host, secret: appPassword, usernameProvided: Boolean(username) }).reason

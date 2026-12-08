@@ -135,7 +135,7 @@ test('every locale fills every placeholder, in its own number format', () => {
       assert.ok(!/\{\w+\}/.test(value), `${locale}: ${key} has an unfilled placeholder: ${value}`);
     }
     const yearly = leaves(copy as unknown as Json).find(([k]) => k === 'card.billedYearly')![1];
-    const sep = ['en', 'ja'].includes(locale) ? '.' : ',';
+    const sep = ['en', 'ja', 'ko'].includes(locale) ? '.' : ',';
     assert.ok(yearly.includes(usd(BUSINESS_SEAT_YEARLY_CENTS).replace('.', sep)), `${locale}: ${yearly}`);
   }
   // zh is frozen and renders the English copy.

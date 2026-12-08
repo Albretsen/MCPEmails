@@ -54,6 +54,7 @@ import {
   type TransportAttemptOutcome,
   type TransportCandidate,
 } from './transport-autodetect.ts';
+import { directOnlyLogin } from './direct-only-logins.ts';
 
 export type RelayProtocol = 'imap' | 'smtp';
 export type RelayRoute = 'listed' | 'learned' | 'fallback';
@@ -150,6 +151,7 @@ const ORIGIN_REFUSAL_PATTERN = new RegExp(
     String.raw`\b(spamhaus|pbl|dnsbl|rbl)\b`,
     String.raw`\bACR0\d\b`,
     String.raw`\bOFR\d*_\d+\b`,
+    String.raw`\bAUP#(Out|O)-\d+\b`,
     String.raw`\bservice refused\b`,
   ].join('|'),
   'i'
@@ -315,6 +317,12 @@ export async function detectWithRelay<R extends DirectFailure & { ok: boolean }>
   requested: { port: number; security: MailSecurity };
   relay: MailRelayConfig | null;
   db: AnyClient | null;
+  /**
+   * The SASL login being validated. A login on MAIL_DIRECT_ONLY_LOGINS
+   * (direct-only-logins.ts) is dialled directly on exactly the requested
+   * transport: no relay of any kind, no autodetect, no learning.
+   */
+  login?: string | null;
   authReasonOf: (result: NoInfer<R>) => string | null;
   attempt: (
     candidate: TransportCandidate,
@@ -358,6 +366,14 @@ export async function detectWithRelay<R extends DirectFailure & { ok: boolean }>
     }
     return { detection, relayDown: relayDown !== null };
   };
+
+  if (directOnlyLogin(opts.login)) {
+    const only = await detectTransport<R>(
+      [{ port: requested.port, security: requested.security, requested: true }],
+      (candidate, timeoutMs) => opts.attempt(candidate, timeoutMs, undefined)
+    );
+    return { detection: only, route: null };
+  }
 
   const knownRoute = relay ? relayRouteForHost(host, protocol) : null;
   if (relay && knownRoute) {

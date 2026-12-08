@@ -47,6 +47,7 @@ test('locale tags normalise; anything unknown is English', () => {
   assert.equal(reassuranceLocale('pt-BR'), 'pt');
   assert.equal(reassuranceLocale('ja-JP'), 'ja');
   assert.equal(reassuranceLocale('it-IT'), 'it');
-  assert.equal(checkoutReassurance('ko', 'pass'), checkoutReassurance('en', 'pass'));
+  assert.equal(reassuranceLocale('ko-KR'), 'ko');
+  assert.equal(checkoutReassurance('sv', 'pass'), checkoutReassurance('en', 'pass'));
   assert.equal(checkoutReassurance('fr', 'bogus'), checkoutReassurance('fr', 'subscription'));
 });

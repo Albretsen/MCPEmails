@@ -15,6 +15,10 @@ import test, { mock } from 'node:test';
 process.env.STRIPE_SECRET_KEY ??= 'sk_test_checkout_founder_unit';
 process.env.STRIPE_PRICE_PERSONAL_MONTHLY_V2 = 'price_personal_month';
 process.env.STRIPE_PRICE_PERSONAL_YEARLY_V2 = 'price_personal_year';
+// Pro is sold on the _V2 variables since the 2026-12-08 price change; the
+// unsuffixed pair is the retained $15 / $144 generation.
+process.env.STRIPE_PRICE_SOLO_MONTHLY_V2 = 'price_solo_month_1900';
+process.env.STRIPE_PRICE_SOLO_YEARLY_V2 = 'price_solo_year_18240';
 process.env.STRIPE_PRICE_SOLO_MONTHLY = 'price_solo_month';
 process.env.STRIPE_PRICE_SOLO_YEARLY = 'price_solo_year';
 process.env.STRIPE_PRICE_BUSINESS_MONTHLY = 'price_business_month';
@@ -196,7 +200,7 @@ test('a Pro checkout never looks up the offer and keeps promotion codes', async 
   reset({ open: true });
   await runCheckout({ planId: 'solo', interval: 'month' });
   assert.equal(offerLookups.length, 0);
-  assert.deepEqual((sessionsCreated[0].line_items as unknown[])[0], { price: 'price_solo_month', quantity: 1 });
+  assert.deepEqual((sessionsCreated[0].line_items as unknown[])[0], { price: 'price_solo_month_1900', quantity: 1 });
   assert.equal(sessionsCreated[0].allow_promotion_codes, true);
 });
 

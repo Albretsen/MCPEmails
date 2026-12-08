@@ -38,7 +38,7 @@
       },
       {
         "data": "OAuth-Token oder App-Passwort",
-        "accessed": "Auf unseren Servern nur für die Anfrage entschlüsselt, die es braucht",
+        "accessed": "Auf unseren Servern nur entschlüsselt, um sich mit Ihrem Postfach zu verbinden: für einen Aufruf Ihres Agenten oder für eine von Ihnen eingerichtete Funktion, die im Hintergrund läuft (geplante Sendungen, Automatisierungen, Erinnerungen, das Morgen-Briefing, Benachrichtigungen über neue E-Mails)",
         "stored": "Ja, verschlüsselt mit AES-256-GCM; Schlüssel getrennt aufbewahrt"
       },
       {
@@ -67,12 +67,17 @@
         "stored": "Absender und die ersten 120 Zeichen des Betreffs, 90 Tage lang. Nie der Nachrichtentext"
       },
       {
+        "data": "Dateien, die Sie zum Anhängen hochladen",
+        "accessed": "Von Ihnen über einen Einmal-Link hochgeladen und gelesen, wenn Ihr Agent sie anhängt",
+        "stored": "In privatem Speicher, etwa 2 Stunden nach dem Hochladen gelöscht"
+      },
+      {
         "data": "Tool-Aufrufe (Metadaten)",
         "accessed": "Für Ihr eigenes Audit-Log erfasst",
-        "stored": "Nur Tool-Name, Postfach, Zeitstempel und Status. Kein E-Mail-Inhalt"
+        "stored": "Tool-Name, Postfach, der Schlüssel oder die Person, die den Aufruf ausgelöst hat, Zeitstempel, Dauer, Status und Fehlercode. Kein E-Mail-Inhalt"
       }
     ],
-    "outro": "Die bewussten Ausnahmen sind Funktionen, die sich einen Teil einer Nachricht merken müssen: eine geplante oder zurückgehaltene Sendung, Nachfassen oder Zurückstellen und das Ausführungsprotokoll der Automatisierungen. Jede behält nur, was sie braucht, und nur so lange, wie die Tabelle oben angibt."
+    "outro": "Die bewussten Ausnahmen sind Funktionen, die sich einen Teil einer Nachricht merken müssen, oder eine Datei, die Sie uns geben: eine geplante oder zurückgehaltene Sendung, Nachfassen oder Zurückstellen, das Ausführungsprotokoll der Automatisierungen und eine Datei, die Sie zum Anhängen hochladen. Jede behält nur, was sie braucht, und nur so lange, wie die Tabelle oben angibt."
   },
   "verify": {
     "title": "3. Sie müssen mir nicht vertrauen, Sie können es prüfen",
@@ -104,7 +109,7 @@
       "OAuth-Tokens und IMAP-Zugangsdaten werden im Ruhezustand mit AES-256-GCM verschlüsselt. Der Schlüssel liegt als Server-Secret getrennt von der Datenbank und wird nie zusammen mit den verschlüsselten Daten gespeichert.",
       "API-Schlüssel werden vor dem Speichern mit SHA-256 gehasht. Der Schlüssel selbst lässt sich aus dem Hash nicht wiederherstellen.",
       "Der Datenbankzugriff ist durch Row-Level-Security-Richtlinien geschützt. Sie verhindern, dass ein Workspace auf die Daten eines anderen zugreift, selbst wenn eine Abfrage fehlerhaft geschrieben ist.",
-      "Administrativer Zugriff auf die Produktionsinfrastruktur erfordert Multi-Faktor-Authentifizierung und wird protokolliert."
+      "Administrativer Zugriff auf die Produktionsinfrastruktur ist auf eine Person beschränkt und erfordert Multi-Faktor-Authentifizierung."
     ]
   },
   "google": {

@@ -1,0 +1,89 @@
+{
+  "_sources": [
+    "apps/web/src/lib/clients/clients.mjs (header rules) + apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/oauth/client-identity.ts (kiro:// is a known native-app redirect scheme)",
+    "https://kiro.dev/docs/mcp/configuration/ (read 2026-12-07: workspace .kiro/settings/mcp.json and user ~/.kiro/settings/mcp.json, remote server field url plus optional headers, most servers use DCR and Kiro opens the authorization page, OAuth works in the IDE and CLI but not Kiro Web or Mobile)"
+  ],
+  "meta": {
+    "title": "メールをKiroに接続：リモートMCPサーバーの設定",
+    "description": "Kiroに本物の受信トレイをリモートMCPサーバーとして追加。mcp.jsonにurlを1つ書き、OAuthでログインすれば、メールの閲覧、検索、送信、予約送信ができます。受信トレイ1つは無料。"
+  },
+  "hero": {
+    "eyebrow": "Kiro + メール",
+    "titleLine1": "受信トレイをKiroに接続",
+    "titleLine2": "リモートMCPサーバーとして",
+    "lead": "Kiroのmcp.jsonにエントリを1つ追加すると、エージェントが接続済みのすべての受信トレイで、メールの閲覧、検索、送信、返信、転送、予約送信、整理を行えるようになります。",
+    "meta0": "受信トレイ1つはずっと無料",
+    "meta1": "OAuth認証、APIキー不要",
+    "meta2": "メールはその場で取得、保存はしません",
+    "answer": "~/.kiro/settings/mcp.jsonを開き（コマンドパレットでKiro: Open user MCP config (JSON)）、mcpServersの下にMCPEmailsという名前で\"url\": \"https://mcpemails.com/api/mcp\"を持つサーバーを追加して保存します。KiroがブラウザーでMCPEmailsのログインを開くので、持たせたいスコープを承認してください。"
+  },
+  "method": {
+    "title": "Kiroの接続方法：OAuth、APIキー不要",
+    "body": "Kiroはこのサーバーに対して標準のMCP OAuthフローを実行します。<b>RFC 7591の動的クライアント登録</b>で自身を登録するため、クライアントIDを作成する必要はなく、S256による<b>認可コードとPKCE</b>で認可します。クライアントシークレットが送信されることはなく、トークンには同意画面で承認したスコープだけが含まれます。取得したアクセストークンの有効期間は1時間で、自動で更新されます。ダッシュボードの「APIキー」に<code>OAuth:</code>とクライアント名の形で表示され、そこから接続を取り消せます。"
+  },
+  "setup": [
+    {
+      "h": "無料アカウントを作成してメールボックスを接続",
+      "p": "mcpemails.comで新規登録し（カード登録は不要）、ダッシュボードの「受信トレイ」でメールボックスを接続します。受信トレイ1つはずっと無料です。"
+    },
+    {
+      "h": "MCPの設定ファイルを開く",
+      "p": "コマンドパレットを開いて<b>Kiro: Open user MCP config (JSON)</b>を実行すると<code>~/.kiro/settings/mcp.json</code>が、<b>Kiro: Open workspace MCP config (JSON)</b>を実行すると1つのプロジェクト専用の<code>.kiro/settings/mcp.json</code>が開きます。Kiroのパネルにある<b>Open MCP Config</b>アイコンでも同じです。MCPがオフの場合は、設定でMCPを検索して有効にしてください。"
+    },
+    {
+      "h": "サーバーを追加",
+      "p": "下のエントリを<code>mcpServers</code>の中に追加して保存します。リモートサーバーでKiroが使うフィールドは<code>url</code>です。ファイルを保存すると、サーバーは再接続されます。"
+    },
+    {
+      "h": "認可",
+      "p": "Kiroがこのサーバーに自身を登録し、ブラウザーで認可ページを開きます。MCPEmailsでログインし、Kiroに持たせたいスコープを承認してください。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "ユーザー設定かワークスペース設定か",
+      "p": "<code>~/.kiro/settings/mcp.json</code>に置いたサーバーはすべてのワークスペースで使えます。<code>.kiro/settings/mcp.json</code>に置いたものはそのプロジェクト専用で、同じ名前が両方にある場合はワークスペースのファイルが優先されます。メールは通常プロジェクトではなく個人に属するものなので、ユーザーのファイルが適した置き場所です。他の人がクローンするリポジトリにエントリが入ることも防げます。"
+    },
+    {
+      "h": "Kiro WebとMobileではヘッダーを使う",
+      "p": "Kiroのドキュメントによると、自分で設定するサーバーのOAuthはIDEとCLIで動作し、Kiro WebとKiro Mobileのセッションではリモートサーバーをヘッダーで接続します。その場合は、ダッシュボードの「APIキー」でスコープ付きのAPIキーを作成し、<code>Authorization</code>に<code>Bearer</code>、半角スペース、キーの順で設定した<code>headers</code>オブジェクトを追加してください。"
+    },
+    {
+      "h": "読み取り専用は現実的な選択肢で、最初の一歩として適していることも多い",
+      "p": "同意画面では、Kiroに<code>read:email</code>と<code>search:email</code>だけを渡せます。振り分け、要約、検索にはこれで十分で、取り返しのつかない操作はすべて外れるので、どこまで広げるかをじっくり決められます。"
+    }
+  ],
+  "limits": [
+    "リクエストにはキーごとに、プランに応じた1分、1時間、1日単位のレート制限があります。429レスポンスにはRetry-Afterが付きます。",
+    "サーバーはリクエストとレスポンスだけで動作します。Webhookもサーバー発のイベントもないため、新着メールがエージェントを自動で起動することはありません。届いたメールに反応するには、定期的にポーリングしてください。",
+    "メールは呼び出しのたびにプロバイダーからその場で取得され、保存されることはありません。保存するのは暗号化したOAuthトークンまたはアプリ パスワードだけなので、トークンを取り消すかメールボックスのパスワードを変更すれば、アクセスはすぐに終わります。"
+  ],
+  "faq": [
+    {
+      "q": "Kiroにメールを接続するには？",
+      "a": "~/.kiro/settings/mcp.jsonのmcpServersに、\"url\": \"https://mcpemails.com/api/mcp\"を指定してMCPEmailsを追加して保存し、Kiroがブラウザーを開いたらMCPEmailsにログインします。これでKiroに、メールの閲覧、検索、送信、返信、転送、整理、予約送信を行うツールが加わります。"
+    },
+    {
+      "q": "KiroにはAPIキーが必要ですか？",
+      "a": "KiroのIDEとCLIでは不要です。Kiroは自身を登録してOAuthのログインを実行するので、設定ファイルに秘密情報は入りません。Kiro WebとMobileのセッションはリモートサーバーをヘッダーで接続するため、そちらではスコープ付きのAPIキーを使います。"
+    },
+    {
+      "q": "この方法でKiroが使えるメールボックスは？",
+      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で接続します（職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）。Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandexはアプリ パスワードで接続でき、標準ポートでIMAPとSMTPに対応するその他のメールボックスも使えます。クライアントはこれらすべてを同じ接続で扱います。エージェントは最初にinbox_listを呼び出して、接続済みのすべてのメールボックスとそのIDを取得するので、UUIDをどこかに貼り付ける必要はありません。"
+    },
+    {
+      "q": "Kiroが私の知らないうちにメールを送信することはありますか？",
+      "a": "許可した場合に限ります。送信にはsend:emailスコープが必要なので、このスコープを持たないキーやトークンでは一切送信できません。さらに、受信トレイのオーナーはダッシュボードで人による承認を必須にでき、その場合は送信、返信、転送、下書きの送信、予約送信のすべてが、人が許可するまで保留されます。"
+    },
+    {
+      "q": "メールはサーバーに保存されますか？",
+      "a": "いいえ。メッセージはすべて、それを求めたリクエストのためにプロバイダーからその場で取得され、そのままクライアントに渡されます。保存するのは、以降の呼び出しで認証するための暗号化したOAuthトークンまたはアプリ パスワードだけです。ダッシュボードで受信トレイを削除するか、プロバイダー側でアクセスを取り消せば、接続はすぐに切れます。"
+    }
+  ],
+  "ctaBand": {
+    "title": "Kiroに本物の受信トレイを",
+    "sub": "urlは1つ、ログインは1回。受信トレイ1つはずっと無料、カード登録は不要です。"
+  }
+}

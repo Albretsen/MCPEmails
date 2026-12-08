@@ -17,7 +17,9 @@ import { installDom, mount, flush, waitFor } from '../../scripts/test-dom.mjs';
 installDom();
 
 const { NextIntlClientProvider } = await import('next-intl');
-const { HelpSection, helpDataUrl, dashboardSectionFor, prefetchHelpData, resetHelpDataCache } = await import('./HelpSection.jsx');
+const { HelpSection, helpDataUrl, dashboardSectionFor } = await import('./HelpSection.jsx');
+const { DashboardDataProvider, usePrefetchDashboardData } = await import('./data/dashboardData.jsx');
+const { useState } = await import('react');
 const chromeEn = (await import('../../messages/en/dashboardChrome.json', { with: { type: 'json' } })).default;
 const chromeNb = (await import('../../messages/nb/dashboardChrome.json', { with: { type: 'json' } })).default;
 const helpEn = (await import('../../src/lib/support/help-content/en.json', { with: { type: 'json' } })).default;
@@ -62,11 +64,10 @@ function stubFetch(t, answer) {
 
 async function render(t, { locale = 'en', messages = chromeEn, onNavigateSection = () => {} } = {}) {
   const view = await mount(createElement(NextIntlClientProvider, { locale, messages: { dashboardChrome: messages } },
-    createElement(HelpSection, { onNavigateSection })));
+    createElement(DashboardDataProvider, { workspaceId: 'ws-1' }, createElement(HelpSection, { onNavigateSection }))));
   t.after(async () => {
     await view.unmount();
     window.history.replaceState(null, '', '/dashboard');
-    resetHelpDataCache();
   });
   return view;
 }
@@ -116,33 +117,57 @@ test('helpDataUrl and dashboardSectionFor', () => {
   assert.equal(dashboardSectionFor('/pricing'), null);
 });
 
-test('a direct load of Help: the idle prefetch afterwards sends no second request', async (t) => {
-  resetHelpDataCache();
-  window.history.replaceState(null, '', '/dashboard/help');
+// A dashboard with Help and another page, like the sidebar switches them.
+let showPage = null;
+function Dash({ prefetch = [] }) {
+  const [page, setPage] = useState('other');
+  showPage = setPage;
+  usePrefetchDashboardData(prefetch);
+  return page === 'help'
+    ? createElement(HelpSection, { onNavigateSection: () => {} })
+    : createElement('p', null, 'other page');
+}
+async function renderDash(t, props) {
+  const view = await mount(createElement(NextIntlClientProvider, { locale: 'en', messages: { dashboardChrome: chromeEn } },
+    createElement(DashboardDataProvider, { workspaceId: 'ws-1' }, createElement(Dash, props))));
+  t.after(() => view.unmount());
+  return view;
+}
+
+test('the dashboard prefetch fills Help, so the first open renders at once with no skeleton', async (t) => {
+  window.history.replaceState(null, '', '/dashboard');
   const { calls, release } = stubFetch(t, () => ({ ok: true, status: 200, json: async () => PAYLOAD }));
-  const view = await render(t);
-  assert.equal(calls.length, 1);
-  prefetchHelpData('en');
-  assert.equal(calls.length, 1, 'the section is loading: no prefetch');
+  const view = await renderDash(t, { prefetch: [helpDataUrl('en', '')] });
+  await waitFor(() => calls.length === 1, { message: 'prefetch sent' });
   release();
-  await waitFor(() => view.container.querySelector('.help-center'), { message: 'the help center' });
-  prefetchHelpData('en');
-  assert.equal(calls.length, 1, 'the section has loaded: still no prefetch');
+  await flush();
+  await new Promise((r) => setTimeout(r, 20));
+  await flush();
+  window.history.replaceState(null, '', '/dashboard/help');
+  await flush(() => showPage('help'));
+  assert.ok(view.container.querySelector('.help-center'), 'the help center is there on the first frame');
+  assert.equal(view.container.querySelector('[role=status]'), null, 'no skeleton');
 });
 
-test('a prefetch still in flight is reused, and handed out once', async (t) => {
-  resetHelpDataCache();
+test('coming back to Help shows it at once while a background refresh renews the form token', async (t) => {
   window.history.replaceState(null, '', '/dashboard/help');
-  const { calls, release } = stubFetch(t, () => ({ ok: true, status: 200, json: async () => PAYLOAD }));
-  prefetchHelpData('en');
-  assert.equal(calls.length, 1);
-  const first = await mount(createElement(NextIntlClientProvider, { locale: 'en', messages: { dashboardChrome: chromeEn } },
-    createElement(HelpSection, { onNavigateSection: () => {} })));
-  assert.equal(calls.length, 1, 'the section took the prefetch in flight');
-  release();
-  await waitFor(() => first.container.querySelector('.help-center'), { message: 'the help center' });
-  await first.unmount();
-  const second = await render(t);
-  await waitFor(() => second.container.querySelector('.help-center'), { message: 'the help center again' });
-  assert.equal(calls.length, 2, 'the next visit fetches a fresh form token');
+  let n = 0;
+  const calls = [];
+  const previous = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    n += 1;
+    if (n === 1) return { ok: true, status: 200, json: async () => PAYLOAD };
+    return new Promise(() => {}); // the refresh never answers
+  };
+  t.after(() => { globalThis.fetch = previous; });
+  const view = await renderDash(t);
+  await flush(() => showPage('help'));
+  await waitFor(() => view.container.querySelector('.help-center'), { message: 'first load' });
+  await flush(() => showPage('other'));
+  await new Promise((r) => setTimeout(r, 2_100)); // past the cache's dedupe window
+  await flush(() => showPage('help'));
+  assert.ok(view.container.querySelector('.help-center'), 'cached copy at once');
+  assert.equal(view.container.querySelector('[role=status]'), null, 'no skeleton');
+  await waitFor(() => calls.length === 2, { message: 'background refresh sent' });
 });

@@ -17,8 +17,12 @@ process.env.STRIPE_PRICE_PERSONAL_MONTHLY_V2 = 'price_personal_month';
 process.env.STRIPE_PRICE_PERSONAL_YEARLY_V2 = 'price_personal_year';
 process.env.STRIPE_PRICE_PERSONAL_MONTHLY = 'price_personal_month_500';
 process.env.STRIPE_PRICE_PERSONAL_YEARLY = 'price_personal_year_4800';
-process.env.STRIPE_PRICE_SOLO_MONTHLY = 'price_solo_month';
-process.env.STRIPE_PRICE_SOLO_YEARLY = 'price_solo_year';
+// Pro sells the _V2 pair since the 2026-12-08 price change; the unsuffixed
+// pair is the retained $15 / $144 generation.
+process.env.STRIPE_PRICE_SOLO_MONTHLY_V2 = 'price_solo_month';
+process.env.STRIPE_PRICE_SOLO_YEARLY_V2 = 'price_solo_year';
+process.env.STRIPE_PRICE_SOLO_MONTHLY = 'price_solo_month_1500';
+process.env.STRIPE_PRICE_SOLO_YEARLY = 'price_solo_year_14400';
 process.env.STRIPE_PRICE_BUSINESS_MONTHLY = 'price_business_month';
 process.env.STRIPE_PRICE_BUSINESS_YEARLY = 'price_business_year';
 process.env.NEXT_PUBLIC_APP_URL = 'https://mcpemails.test';

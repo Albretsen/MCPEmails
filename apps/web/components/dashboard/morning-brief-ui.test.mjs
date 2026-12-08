@@ -29,6 +29,7 @@ globalThis.IntersectionObserver = class {
 
 const { default: AppLocaleProvider } = await import('../i18n/AppLocaleProvider.jsx');
 const { MorningBriefSection, morningBriefAvailable, browserTimeZone } = await import('./MorningBriefSection.jsx');
+const { DashboardDataProvider } = await import('./data/dashboardData.jsx');
 const en = (await import('../../messages/en/dashboard.json', { with: { type: 'json' } })).default;
 const B = en.settings.morningBrief;
 
@@ -69,7 +70,8 @@ function stubFetch(t, state) {
 
 async function render(t, proFeatures) {
   const view = await mount(
-    createElement(AppLocaleProvider, null, createElement(MorningBriefSection, { workspace: WS, inboxes: INBOXES, proFeatures })),
+    createElement(AppLocaleProvider, null, createElement(DashboardDataProvider, { workspaceId: WS.id },
+      createElement(MorningBriefSection, { workspace: WS, inboxes: INBOXES, proFeatures }))),
   );
   t.after(() => view.unmount());
   return view;
@@ -77,6 +79,7 @@ async function render(t, proFeatures) {
 
 async function renderLoaded(t, proFeatures) {
   const view = await render(t, proFeatures);
+  // The fields are in place from the first frame; data-field marks them once loaded.
   await waitFor(() => view.container.querySelector('[data-field="hour"]'), { message: 'form loaded' });
   return view;
 }
@@ -169,4 +172,30 @@ test('a member sees it read-only with a note', async (t) => {
   assert.equal(q(view, '[data-field="timezone"]').value, 'Europe/Oslo');
   assert.equal(q(view, '[data-field="hour"]').value, '8');
   assert.equal(saveButton(view).disabled, true);
+});
+
+test('while the GET is pending: every field is already in place, empty and disabled, with no loading line', async (t) => {
+  const previous = globalThis.fetch;
+  globalThis.fetch = () => new Promise(() => {});
+  t.after(() => { globalThis.fetch = previous; });
+  const view = await mount(
+    createElement(AppLocaleProvider, null, createElement(DashboardDataProvider, { workspaceId: WS.id },
+      createElement(MorningBriefSection, { workspace: WS, inboxes: INBOXES, proFeatures: PRO, userRole: 'member' }))),
+  );
+  t.after(() => view.unmount());
+  await flush();
+
+  const body = q(view, '[data-morning-brief] .card-body');
+  assert.equal(body.getAttribute('aria-busy'), 'true');
+  assert.equal(view.container.textContent.includes(B.loading), false, 'no one-line loading stand-in');
+  const selects = body.querySelectorAll('select');
+  assert.equal(selects.length, 3, 'hour, time zone and inbox are in the layout');
+  for (const s of selects) {
+    assert.equal(s.disabled, true);
+    assert.equal(s.value, '', 'no made-up value');
+  }
+  assert.equal(body.querySelector('textarea').disabled, true);
+  assert.equal(saveButton(view).disabled, true);
+  // The role note comes from the role prop, so it is there before the answer.
+  assert.equal(q(view, '[role="note"]').textContent, B.roleNote);
 });

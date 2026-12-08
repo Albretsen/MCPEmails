@@ -256,7 +256,7 @@
     "subGenericForm": "填写邮件服务器和密码。",
     "close": "关闭",
     "upgradeTitle": "Pro 最多可连接 10 个邮箱",
-    "upgradeBody": "你正准备再连接一个收件箱。Pro 每月 $15，可将上限提高到 10 个：工作、个人和每一项副业都归入同一个智能体。",
+    "upgradeBody": "你正准备再连接一个收件箱。Pro 每月 $19，可将上限提高到 10 个：工作、个人和每一项副业都归入同一个智能体。",
     "featureInboxes": "可连接 10 个收件箱",
     "featureRateLimit": "突发速率上限提升 5 倍",
     "featureTeam": "随时取消，本周期剩余时间照旧有效",
@@ -269,9 +269,9 @@
     "businessUpgradeTitle": "把公司其余的邮箱也连上",
     "businessUpgradeBody": "你在为公司管理 info@、sales@ 和 invoices@ 这类邮箱吗？免费版只能连接一个邮箱。选一个能覆盖其余邮箱的套餐。",
     "businessPersonalPitch": "每月 $9 连接三个邮箱，足够覆盖 info@、sales@ 和你自己的邮箱。",
-    "businessProPitch": "每月 $15，最多 10 个公司邮箱归入同一个智能体：财务、销售、客服、info，还有你自己的邮箱。",
+    "businessProPitch": "每月 $19，最多 10 个公司邮箱归入同一个智能体：财务、销售、客服、info，还有你自己的邮箱。",
     "recommendedBadge": "推荐",
-    "fastmailTabAppPassword": "App Password",
+    "fastmailTabAppPassword": "应用密码",
     "howToGenerate": "如何生成",
     "zohoRegionLabel": "数据中心区域",
     "zohoRegionHint": "如果不确定，请在 Zoho → Settings → Mail Accounts 中查找。",
@@ -309,7 +309,7 @@
     "showPassword": "显示密码",
     "hidePassword": "隐藏密码",
     "cancel": "取消",
-    "viewUpgradeOptions": "升级到 Pro，$15/月",
+    "viewUpgradeOptions": "升级到 Pro，$19/月",
     "intervalLabel": "结算周期",
     "intervalMonthly": "按月",
     "intervalAnnual": "按年",
@@ -351,6 +351,7 @@
     "hintGmail": "需要开启两步验证。你的常用 Google 密码将无法使用。",
     "hintIcloud": "iCloud 需要开启双重认证并生成 App 专用密码。你的 Apple 账户密码会被拒绝。",
     "hintYahoo": "Yahoo 需要生成的应用密码。你平常的 Yahoo 密码会被拒绝。请先开启两步验证，然后创建应用密码。",
+    "yahooNotice": "部分 Yahoo 账户已不再提供应用密码。如果你的账户没有“生成应用密码”选项，目前还无法连接。",
     "hintZoho": "请先在 Zoho 中开启 IMAP 访问：设置 → 邮件账户 → IMAP 访问默认为关闭。若已开启双重认证，还需生成应用专用密码。",
     "hintYandex": "在 Yandex Mail → 设置中开启 IMAP，并启用应用密码和 OAuth 令牌，两者缺一不可。然后在 Yandex ID 中生成应用密码。",
     "hintFastmail": "Fastmail 使用生成的应用密码连接。你平常的 Fastmail 密码会被拒绝。",
@@ -533,7 +534,9 @@
       "outlookCancelled": {
         "title": "你在 Microsoft 页面上取消了",
         "body": "没有连接任何内容。要连接 Outlook 收件箱，请在 Microsoft 显示授权页面时选择接受。",
-        "tryAgain": "重试"
+        "tryAgain": "重试",
+        "adminBody": "使用的是工作或学校帐户？如果 Microsoft 提示需要管理员批准，则需要 IT 管理员批准 MCPEmails 一次。请把批准链接发给管理员。",
+        "adminAction": "获取给 IT 的链接"
       },
       "done": {
         "title": "收件箱已连接",
@@ -569,7 +572,30 @@
         "imap": "在 freenet Mail 设置中启用 POP3、IMAP 和 SMTP 之前，freenet 会拒绝邮件应用。请启用后再测试一次。"
       }
     },
-    "errorYahooJapanShort": "Yahoo! JAPAN 邮箱是与 Yahoo Mail 不同的服务，没有应用专用密码。请返回并选择 IMAP / SMTP。"
+    "errorYahooJapanShort": "Yahoo! JAPAN 邮箱是与 Yahoo Mail 不同的服务，没有应用专用密码。请返回并选择 IMAP / SMTP。",
+    "errorMicrosoft365HostShort": "Microsoft 365 邮箱不接受在此处输入密码。请使用“使用 Microsoft 登录”。",
+    "microsoft365Notice": "此地址使用 Microsoft 365，它不接受邮件应用的密码登录。请通过“使用 Microsoft 登录”连接。",
+    "mxHint": {
+      "gateway": "此域名的邮件会经过安全网关（{provider}），因此看不到真正的邮件服务器。请向 IT 团队询问 IMAP 和 SMTP 服务器名称。如果你的公司使用 Microsoft 365，请改用“使用 Microsoft 登录”。",
+      "whereSiteground": "此域名的邮件由 {provider} 托管。请在 Site Tools 的 Email、Accounts、Mail Configuration 中复制服务器名称。密码使用邮箱密码。",
+      "whereKrystal": "此域名的邮件由 {provider} 托管。服务器是 mail.yourdomain，或 cPanel 中显示的服务器名称。密码使用邮箱密码。"
+    },
+    "step0": {
+      "title": "连接之前",
+      "openSettings": "打开 {provider} 设置",
+      "twoStep": "为你的 {provider} 账户开启两步验证。",
+      "imap": "在 {provider} 邮箱设置中，为邮件应用开启 IMAP 访问。",
+      "appPassword": "创建一个应用密码并粘贴到下方。你平时用的 {provider} 密码无法使用。",
+      "appPasswordIfTwoStep": "使用你的 {provider} 密码。如果已开启两步验证，请创建一个应用密码并改用它。",
+      "code": "粘贴 {provider} 显示给你的授权码。你的登录密码无法使用。",
+      "mailboxPassword": "请使用此邮箱地址的密码，它在 {provider} 账户的 Email 下设置，不是你登录 {provider} 时用的密码。",
+      "tOnline": "请使用在 Telekom E-Mail Center 中为邮件程序单独设置的密码。你的 Telekom 登录密码无法使用。",
+      "virginMedia": "在 My Virgin Media 应用中（Account details，然后 Virgin Media Mail）创建一个应用密码并粘贴到下方。你平时用的密码无法使用。",
+      "accountPassword": "然后使用你平时用的 {provider} 密码。",
+      "domeneshopUsername": "请使用 Domeneshop 邮箱用户名（例如 name1），而不是邮箱地址。在高级设置的用户名中填写。",
+      "attKey": "在 AT&T 个人资料中（Settings，然后 Add secure mail key）创建一个 secure mail key 并粘贴到下方。你的 AT&T 密码无法使用。",
+      "yahooHosted": "此地址的邮件运行在 Yahoo 的服务器上。如果密码被拒绝，请在邮箱账户的安全设置中创建应用密码或 mail key，并改用它。"
+    }
   },
   "commandPalette": {
     "pageOverview": "概览",

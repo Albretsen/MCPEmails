@@ -29,7 +29,7 @@
       "routine": {
         "tag": "Routine",
         "h": "Programma le attività di routine",
-        "p": "Le incombenze ricorrenti possono diventare <b>automazioni di smistamento</b>: una ricerca salvata più un'unica azione fissa (spostare, etichettare, segnare come letta, inoltrare o preparare una bozza di risposta) a cadenza regolare, senza alcun modello AI di mezzo. Un'automazione non può mai eliminare la posta, e un inoltro che mette in coda aspetta sempre la tua approvazione."
+        "p": "Le incombenze ricorrenti possono diventare <b>automazioni di smistamento</b>: una ricerca salvata più un'unica azione fissa (spostare, etichettare, segnare come letta, inoltrare o preparare una bozza di risposta) a cadenza regolare, senza alcun modello AI di mezzo. Un'automazione non può mai eliminare la posta, e un inoltro che mette in coda aspetta la tua approvazione, a meno che tu non abbia consentito quell'indirizzo esatto."
       }
     }
   },
@@ -76,7 +76,7 @@
     "items": {
       "approval": {
         "h": "Attesa di approvazione per la posta in uscita",
-        "p": "Attivala casella per casella e ogni invio, risposta, inoltro, invio di bozza e invio programmato resta in attesa nella tua dashboard finché non lo approvi o lo rifiuti. È inclusa in tutti i piani, anche in Free."
+        "p": "Attivala casella per casella e ogni invio, risposta, inoltro, invio di bozza e invio programmato dal tuo client AI resta in attesa nella tua dashboard finché non lo approvi o lo rifiuti. È inclusa in tutti i piani, anche in Free."
       },
       "stored": {
         "h": "La posta che legge non viene mai salvata",
@@ -117,7 +117,7 @@
         "p": "Per un'azienda con due o tre indirizzi. Azioni email illimitate, un limite di picco più alto e assistenza prioritaria via email."
       },
       "pro": {
-        "h": "Pro, $15 al mese: da quattro a dieci",
+        "h": "Pro, $19 al mese: da quattro a dieci",
         "p": "Fino a 10 caselle, sempre con un solo accesso. Il piano per chi gestisce da solo un'azienda con un indirizzo per reparto."
       }
     },
@@ -143,7 +143,7 @@
       },
       {
         "q": "Posso impedirgli di inviare qualsiasi cosa senza di me?",
-        "a": "Sì. Attiva l'attesa di approvazione per una casella e ogni suo messaggio in uscita resta in attesa nella tua dashboard finché non lo approvi o lo rifiuti. Puoi anche dare a un client AI una chiave API senza alcun permesso di invio. Entrambe le opzioni sono disponibili in tutti i piani."
+        "a": "Sì. Attiva l'attesa di approvazione per una casella e ogni messaggio in uscita che il tuo client AI invia da lì resta in attesa nella tua dashboard finché non lo approvi o lo rifiuti. Puoi anche dare a un client AI una chiave API senza alcun permesso di invio. Entrambe le opzioni sono disponibili in tutti i piani."
       },
       {
         "q": "Le email aziendali vengono salvate sui vostri server?",

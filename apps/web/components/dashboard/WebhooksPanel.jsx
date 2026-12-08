@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Badge, Btn } from '../Primitives';
+import { Badge, Btn, Icon } from '../Primitives';
 import { Link } from '@/i18n/navigation';
+import { StableBlock, useDashboardData } from './data/dashboardData';
 
 /*
  * Webhooks for new mail, on the API keys page (routes: app/api/webhook-endpoints).
@@ -34,10 +35,17 @@ function formatTime(iso) {
 const muted = { fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-3)', lineHeight: 1.6 };
 const labelStyle = { display: 'block', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500, color: 'var(--fg-2)', marginBottom: 6 };
 
+// `workspaceId` is still passed by the API keys page; the shared dashboard
+// cache keys by workspace on its own, so the panel no longer needs it.
 export function WebhooksPanel({ inboxes = [], planName = (id) => id ?? '' }) {
   const t = useTranslations('dashboard');
-  const [data, setData] = useState(null);
-  const [loadError, setLoadError] = useState(false);
+  // The list through the dashboard cache (data/dashboardData.jsx): coming back
+  // to the page shows the last list at once and refreshes it in the
+  // background. Only this workspace's owners and admins change it: 'settled'.
+  const list = useDashboardData('/api/webhook-endpoints', { tier: 'settled' });
+  const data = Array.isArray(list.data?.endpoints) ? list.data : null;
+  const loadError = !data && (Boolean(list.error) || (list.data !== undefined && !Array.isArray(list.data?.endpoints)));
+  const loading = !data && !loadError;
   const [formOpen, setFormOpen] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const [url, setUrl] = useState('');
@@ -53,20 +61,11 @@ export function WebhooksPanel({ inboxes = [], planName = (id) => id ?? '' }) {
   const [logs, setLogs] = useState({});
   const [confirmDelete, setConfirmDelete] = useState(null);
 
-  const errorText = (code) => t(`webhooks.errors.${ERROR_CODES.has(code) ? code : 'generic'}`);
+  // Every change writes through to the cache, so going back never shows the
+  // old list. No revalidate: the server's answer is the new state.
+  const setData = (update) => list.mutate((current) => (Array.isArray(current?.endpoints) ? update(current) : current), { revalidate: false });
 
-  useEffect(() => {
-    let live = true;
-    fetch('/api/webhook-endpoints', { cache: 'no-store' })
-      .then(async (res) => {
-        const body = await res.json().catch(() => null);
-        if (!live) return;
-        if (!res.ok || !Array.isArray(body?.endpoints)) setLoadError(true);
-        else setData(body);
-      })
-      .catch(() => { if (live) setLoadError(true); });
-    return () => { live = false; };
-  }, []);
+  const errorText = (code) => t(`webhooks.errors.${ERROR_CODES.has(code) ? code : 'generic'}`);
 
   const replace = (row) => setData((d) => ({ ...d, endpoints: d.endpoints.map((e) => (e.id === row.id ? row : e)) }));
 
@@ -200,135 +199,157 @@ export function WebhooksPanel({ inboxes = [], planName = (id) => id ?? '' }) {
             {t('webhooks.add')}
           </Btn>
         )}
+        {/* Whether there is an Add button depends on the plan and the role,
+            which arrive with the list. Until then an invisible copy holds its
+            place (a span, not a button: nothing to tab to or click), so the
+            header does not reflow when the button appears. Showing it, even
+            disabled, to a member or a Free workspace would be wrong. */}
+        {loading && (
+          <span className="btn btn-secondary btn-sm webhooks-add-reserve" aria-hidden="true" data-testid="webhooks-add-reserve">
+            <Icon name="plus" size={13} className="btn-ico" />
+            {t('webhooks.add')}
+          </span>
+        )}
       </div>
-      <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {loadError && <div style={muted} data-testid="webhooks-load-error">{t('webhooks.loadFailed')}</div>}
-
-        {data && !enabledPlan && (
-          <div data-testid="webhooks-upgrade" style={{ padding: '12px 14px', background: 'var(--bg-sunken)', borderRadius: 10 }}>
-            <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13.5, fontWeight: 600, color: 'var(--fg-1)' }}>{t('webhooks.upgradeTitle')}</div>
-            <div style={{ ...muted, marginTop: 4 }}>{t('webhooks.upgradeBody', { plan: planName(data.plan) })}</div>
-            <div style={{ marginTop: 8 }}>
-              <Link href="/pricing#compare" className="btn btn-primary btn-sm">{t('webhooks.upgradeCta')}</Link>
+      <div className="card-body">
+        <StableBlock
+          id="webhooks-list"
+          loading={loading}
+          style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
+          skeleton={(
+            <div data-testid="webhooks-loading" aria-hidden="true" className="webhooks-sk-line">
+              <span className="sk" style={{ width: '38%', height: 10 }} />
             </div>
-            {endpoints.length > 0 && <div style={{ ...muted, marginTop: 8 }}>{t('webhooks.pausedNote')}</div>}
-          </div>
-        )}
+          )}
+        >
+          {loadError && <div style={muted} data-testid="webhooks-load-error">{t('webhooks.loadFailed')}</div>}
 
-        {data && enabledPlan && !canManage && <div style={muted}>{t('webhooks.readOnly')}</div>}
-        {data && enabledPlan && canManage && atLimit && <div style={muted}>{t('webhooks.limitReached')}</div>}
-        {data && enabledPlan && data.coveredInboxes > data.maxWatchedInboxes && (
-          <div style={muted} data-testid="webhooks-inbox-cap">
-            {t('webhooks.inboxCapNote', { cap: data.maxWatchedInboxes, extra: data.coveredInboxes - data.maxWatchedInboxes })}
-          </div>
-        )}
-
-        {formOpen && (
-          <form onSubmit={create} data-testid="webhook-form" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div>
-              <label htmlFor="webhook-url" style={labelStyle}>{t('webhooks.urlLabel')}</label>
-              <input
-                id="webhook-url"
-                className="input"
-                type="url"
-                inputMode="url"
-                placeholder={t('webhooks.urlPlaceholder')}
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                disabled={creating}
-                maxLength={2048}
-                autoFocus
-                style={{ width: '100%', boxSizing: 'border-box' }}
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => setAdvanced((a) => !a)}
-              style={{ alignSelf: 'flex-start', background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'var(--font-sans)', fontSize: 12.5, fontWeight: 500, color: 'var(--brand)' }}
-            >
-              {t('webhooks.advanced')}
-            </button>
-            {advanced && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="webhook-advanced">
-                <div>
-                  <label htmlFor="webhook-payload" style={labelStyle}>{t('webhooks.payloadLabel')}</label>
-                  <select id="webhook-payload" className="input" value={payloadMode} onChange={(e) => setPayloadMode(e.target.value)} disabled={creating}>
-                    <option value="ids">{t('webhooks.payloadIds')}</option>
-                    <option value="headers">{t('webhooks.payloadHeaders')}</option>
-                  </select>
-                </div>
-                <div>
-                  <div style={labelStyle}>{t('webhooks.inboxesLabel')}</div>
-                  <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-2)' }}>
-                    <input type="checkbox" checked={chosen === null} onChange={() => setChosen(chosen === null ? [] : null)} disabled={creating} />
-                    {t('webhooks.inboxesAll')}
-                  </label>
-                  {chosen !== null && inboxes.map((inbox) => (
-                    <label key={inbox.id} style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-2)' }}>
-                      <input
-                        type="checkbox"
-                        checked={chosen.includes(inbox.id)}
-                        onChange={() => setChosen(chosen.includes(inbox.id) ? chosen.filter((id) => id !== inbox.id) : [...chosen, inbox.id])}
-                        disabled={creating}
-                      />
-                      {inbox.address ?? inbox.id}
-                    </label>
-                  ))}
-                </div>
+          {data && !enabledPlan && (
+            <div data-testid="webhooks-upgrade" style={{ padding: '12px 14px', background: 'var(--bg-sunken)', borderRadius: 10 }}>
+              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13.5, fontWeight: 600, color: 'var(--fg-1)' }}>{t('webhooks.upgradeTitle')}</div>
+              <div style={{ ...muted, marginTop: 4 }}>{t('webhooks.upgradeBody', { plan: planName(data.plan) })}</div>
+              <div style={{ marginTop: 8 }}>
+                <Link href="/pricing#compare" className="btn btn-primary btn-sm">{t('webhooks.upgradeCta')}</Link>
               </div>
-            )}
-            {formError && <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--red-500)' }} data-testid="webhook-form-error">{formError}</div>}
-            <div style={{ display: 'flex', gap: 8 }}>
-              <Btn type="submit" variant="primary" size="sm" busy={creating} disabled={url.trim() === '' || (chosen !== null && chosen.length === 0)}>
-                {creating ? t('webhooks.creating') : t('webhooks.create')}
-              </Btn>
-              <Btn variant="ghost" size="sm" onClick={() => { setFormOpen(false); setFormError(''); }} disabled={creating}>{t('webhooks.cancel')}</Btn>
+              {endpoints.length > 0 && <div style={{ ...muted, marginTop: 8 }}>{t('webhooks.pausedNote')}</div>}
             </div>
-          </form>
-        )}
+          )}
 
-        {data && endpoints.length === 0 && enabledPlan && !formOpen && <div style={muted}>{t('webhooks.empty')}</div>}
+          {data && enabledPlan && !canManage && <div style={muted}>{t('webhooks.readOnly')}</div>}
+          {data && enabledPlan && canManage && atLimit && <div style={muted}>{t('webhooks.limitReached')}</div>}
+          {data && enabledPlan && data.coveredInboxes > data.maxWatchedInboxes && (
+            <div style={muted} data-testid="webhooks-inbox-cap">
+              {t('webhooks.inboxCapNote', { cap: data.maxWatchedInboxes, extra: data.coveredInboxes - data.maxWatchedInboxes })}
+            </div>
+          )}
 
-        {endpoints.length > 0 && (
-          <div className="tbl-wrap">
-            <table className="tbl" data-testid="webhooks-table">
-              <thead>
-                <tr>
-                  <th>{t('webhooks.colUrl')}</th>
-                  <th>{t('webhooks.colStatus')}</th>
-                  <th>{t('webhooks.colLastDelivered')}</th>
-                  <th className="right">{''}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {endpoints.map((e) => (
-                  <WebhookRow
-                    key={e.id}
-                    endpoint={e}
-                    t={t}
-                    status={status(e)}
-                    busy={busy[e.id] === true}
-                    note={notes[e.id]}
-                    canManage={canManage}
-                    enabledPlan={enabledPlan}
-                    logOpen={openLog === e.id}
-                    log={logs[e.id]}
-                    result={result}
-                    confirming={confirmDelete === e.id}
-                    onTest={() => sendTest(e)}
-                    onToggleLog={() => toggleLog(e.id)}
-                    onEnable={() => setEnabled(e, true)}
-                    onDisable={() => setEnabled(e, false)}
-                    onDelete={() => (confirmDelete === e.id ? remove(e) : setConfirmDelete(e.id))}
-                    onCancelDelete={() => setConfirmDelete(null)}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+          {formOpen && (
+            <form onSubmit={create} data-testid="webhook-form" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div>
+                <label htmlFor="webhook-url" style={labelStyle}>{t('webhooks.urlLabel')}</label>
+                <input
+                  id="webhook-url"
+                  className="input"
+                  type="url"
+                  inputMode="url"
+                  placeholder={t('webhooks.urlPlaceholder')}
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  disabled={creating}
+                  maxLength={2048}
+                  autoFocus
+                  style={{ width: '100%', boxSizing: 'border-box' }}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setAdvanced((a) => !a)}
+                style={{ alignSelf: 'flex-start', background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'var(--font-sans)', fontSize: 12.5, fontWeight: 500, color: 'var(--brand)' }}
+              >
+                {t('webhooks.advanced')}
+              </button>
+              {advanced && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="webhook-advanced">
+                  <div>
+                    <label htmlFor="webhook-payload" style={labelStyle}>{t('webhooks.payloadLabel')}</label>
+                    <select id="webhook-payload" className="input" value={payloadMode} onChange={(e) => setPayloadMode(e.target.value)} disabled={creating}>
+                      <option value="ids">{t('webhooks.payloadIds')}</option>
+                      <option value="headers">{t('webhooks.payloadHeaders')}</option>
+                    </select>
+                  </div>
+                  <div>
+                    <div style={labelStyle}>{t('webhooks.inboxesLabel')}</div>
+                    <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-2)' }}>
+                      <input type="checkbox" checked={chosen === null} onChange={() => setChosen(chosen === null ? [] : null)} disabled={creating} />
+                      {t('webhooks.inboxesAll')}
+                    </label>
+                    {chosen !== null && inboxes.map((inbox) => (
+                      <label key={inbox.id} style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-2)' }}>
+                        <input
+                          type="checkbox"
+                          checked={chosen.includes(inbox.id)}
+                          onChange={() => setChosen(chosen.includes(inbox.id) ? chosen.filter((id) => id !== inbox.id) : [...chosen, inbox.id])}
+                          disabled={creating}
+                        />
+                        {inbox.address ?? inbox.id}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {formError && <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--red-500)' }} data-testid="webhook-form-error">{formError}</div>}
+              <div style={{ display: 'flex', gap: 8 }}>
+                <Btn type="submit" variant="primary" size="sm" busy={creating} disabled={url.trim() === '' || (chosen !== null && chosen.length === 0)}>
+                  {creating ? t('webhooks.creating') : t('webhooks.create')}
+                </Btn>
+                <Btn variant="ghost" size="sm" onClick={() => { setFormOpen(false); setFormError(''); }} disabled={creating}>{t('webhooks.cancel')}</Btn>
+              </div>
+            </form>
+          )}
 
-        {endpoints.length > 0 && <div style={muted}>{t('webhooks.signatureHint')}</div>}
+          {data && endpoints.length === 0 && enabledPlan && !formOpen && <div style={muted}>{t('webhooks.empty')}</div>}
+
+          {endpoints.length > 0 && (
+            <div className="tbl-wrap">
+              <table className="tbl" data-testid="webhooks-table">
+                <thead>
+                  <tr>
+                    <th>{t('webhooks.colUrl')}</th>
+                    <th>{t('webhooks.colStatus')}</th>
+                    <th>{t('webhooks.colLastDelivered')}</th>
+                    <th className="right">{''}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {endpoints.map((e) => (
+                    <WebhookRow
+                      key={e.id}
+                      endpoint={e}
+                      t={t}
+                      status={status(e)}
+                      busy={busy[e.id] === true}
+                      note={notes[e.id]}
+                      canManage={canManage}
+                      enabledPlan={enabledPlan}
+                      logOpen={openLog === e.id}
+                      log={logs[e.id]}
+                      result={result}
+                      confirming={confirmDelete === e.id}
+                      onTest={() => sendTest(e)}
+                      onToggleLog={() => toggleLog(e.id)}
+                      onEnable={() => setEnabled(e, true)}
+                      onDisable={() => setEnabled(e, false)}
+                      onDelete={() => (confirmDelete === e.id ? remove(e) : setConfirmDelete(e.id))}
+                      onCancelDelete={() => setConfirmDelete(null)}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {endpoints.length > 0 && <div style={muted}>{t('webhooks.signatureHint')}</div>}
+        </StableBlock>
       </div>
 
       {secret && (

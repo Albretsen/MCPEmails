@@ -280,7 +280,7 @@
     "subGenericForm": "Il tuo server di posta e la password.",
     "close": "Chiudi",
     "upgradeTitle": "Pro collega fino a 10 caselle",
-    "upgradeBody": "Stavi per collegare un'altra casella. Pro porta il limite a 10 per $15 al mese: lavoro, personale e tutte le tue attività secondarie sullo stesso agente.",
+    "upgradeBody": "Stavi per collegare un'altra casella. Pro porta il limite a 10 per $19 al mese: lavoro, personale e tutte le tue attività secondarie sullo stesso agente.",
     "featureInboxes": "10 caselle collegate",
     "featureRateLimit": "Limite di picco 5 volte più alto",
     "featureTeam": "Disdici quando vuoi e usi il piano fino a fine periodo",
@@ -293,7 +293,7 @@
     "businessUpgradeTitle": "Aggiungi le altre caselle della tua azienda",
     "businessUpgradeBody": "Gestisci info@, vendite@ e fatture@ per la tua azienda? Free collega una sola casella. Scegli il piano che copre le altre.",
     "businessPersonalPitch": "Tre caselle per $9 al mese, quanto basta per info@, vendite@ e la tua.",
-    "businessProPitch": "Fino a 10 caselle della tua azienda su un solo agente, per $15 al mese: amministrazione, vendite, assistenza, info e la tua.",
+    "businessProPitch": "Fino a 10 caselle della tua azienda su un solo agente, per $19 al mese: amministrazione, vendite, assistenza, info e la tua.",
     "recommendedBadge": "Consigliato",
     "fastmailTabAppPassword": "Password per le app",
     "howToGenerate": "Come generarne una",
@@ -333,7 +333,7 @@
     "showPassword": "Mostra password",
     "hidePassword": "Nascondi password",
     "cancel": "Annulla",
-    "viewUpgradeOptions": "Passa a Pro, $15/mese",
+    "viewUpgradeOptions": "Passa a Pro, $19/mese",
     "intervalLabel": "Periodo di fatturazione",
     "intervalMonthly": "Mensile",
     "intervalAnnual": "Annuale",
@@ -375,6 +375,7 @@
     "hintGmail": "Richiede la verifica in due passaggi attiva. La tua normale password di Google non funziona.",
     "hintIcloud": "iCloud richiede l'autenticazione a due fattori e una password specifica per l'app. La password del tuo Account Apple verrà rifiutata.",
     "hintYahoo": "Yahoo richiede una password per le app generata. La tua normale password di Yahoo verrà rifiutata. Attiva prima la verifica in due passaggi, poi crea la password per le app.",
+    "yahooNotice": "Alcuni account Yahoo non offrono più le password per le app. Se nel tuo manca l'opzione Genera password per le app, non è ancora possibile collegarlo.",
     "hintZoho": "Attiva prima l'accesso IMAP in Zoho: Settings → Mail Accounts → IMAP Access, che di default è disattivato. Se hai l'autenticazione a due fattori attiva, genera anche una password specifica per l'applicazione.",
     "hintYandex": "In Yandex Mail → Settings, attiva IMAP e abilita le password per le app e i token OAuth. Servono entrambi. Poi genera una password per le app in Yandex ID.",
     "hintFastmail": "Fastmail si collega con una password per le app generata. La tua normale password di Fastmail verrà rifiutata.",
@@ -557,7 +558,9 @@
       "outlookCancelled": {
         "title": "Hai annullato nella pagina di Microsoft",
         "body": "Non è stato collegato nulla. Per collegare la tua casella Outlook, accetta la schermata di consenso quando Microsoft la mostra.",
-        "tryAgain": "Riprova"
+        "tryAgain": "Riprova",
+        "adminBody": "Usi un account di lavoro o della scuola? Se Microsoft ha indicato che serve l'approvazione dell'amministratore, il tuo amministratore IT deve approvare MCPEmails una volta sola. Inviagli il link di approvazione.",
+        "adminAction": "Ottieni il link per l'IT"
       },
       "done": {
         "title": "Casella collegata",
@@ -600,7 +603,30 @@
     "businessSeatFeaturePrivate": "Caselle private per ogni persona, fino a 10 ciascuna",
     "businessSeatFeatureCompany": "10 caselle condivise con tutta l'azienda incluse, $3 al mese per ogni casella in più",
     "businessSeatFeatureRules": "Regole sui destinatari per la posta in uscita",
-    "errorYahooJapanShort": "La posta di Yahoo! JAPAN è un servizio separato da Yahoo Mail e non ha password per le app. Torna indietro e scegli IMAP / SMTP."
+    "errorYahooJapanShort": "La posta di Yahoo! JAPAN è un servizio separato da Yahoo Mail e non ha password per le app. Torna indietro e scegli IMAP / SMTP.",
+    "errorMicrosoft365HostShort": "Le caselle Microsoft 365 non accettano una password qui. Usa Accedi con Microsoft.",
+    "microsoft365Notice": "Questo indirizzo usa Microsoft 365, che non accetta password dalle app di posta. Collegalo con Accedi con Microsoft.",
+    "mxHint": {
+      "gateway": "La posta di questo dominio passa da un gateway di sicurezza ({provider}) che nasconde il vero server di posta. Chiedi al tuo reparto IT i nomi dei server IMAP e SMTP. Se la tua azienda usa Microsoft 365, usa invece Accedi con Microsoft.",
+      "whereSiteground": "{provider} ospita la posta di questo dominio. Copia il nome del server da Site Tools: Email, Accounts, Mail Configuration. Usa la password della casella.",
+      "whereKrystal": "{provider} ospita la posta di questo dominio. Il server è mail.yourdomain, oppure il nome del server mostrato in cPanel. Usa la password della casella."
+    },
+    "step0": {
+      "title": "Prima di collegare",
+      "openSettings": "Apri le impostazioni di {provider}",
+      "twoStep": "Attiva l'autenticazione a due fattori per il tuo account {provider}.",
+      "imap": "Nelle impostazioni di posta di {provider}, attiva l'accesso IMAP per le app di posta.",
+      "appPassword": "Crea una password per le app e incollala qui sotto. La tua password normale di {provider} non funzionerà.",
+      "appPasswordIfTwoStep": "Usa la tua password di {provider}. Se l'autenticazione a due fattori è attiva, crea una password per le app e usa quella.",
+      "code": "Incolla il codice di autorizzazione che {provider} ti mostra. La tua password di accesso non funzionerà.",
+      "mailboxPassword": "Usa la password di questo indirizzo email, impostata in Email nel tuo account {provider}. Non è la password con cui accedi a {provider}.",
+      "tOnline": "Usa la password separata per i programmi di posta, creata nel Telekom E-Mail Center. La tua password di accesso Telekom non funzionerà.",
+      "virginMedia": "Crea una password per le app nell'app My Virgin Media (Account details, poi Virgin Media Mail) e incollala qui sotto. La tua password normale non funzionerà.",
+      "accountPassword": "Poi usa la tua password normale di {provider}.",
+      "domeneshopUsername": "Usa il nome utente della tua casella Domeneshop (ad esempio name1), non il tuo indirizzo email. Inseriscilo in Nome utente, in Impostazioni avanzate.",
+      "attKey": "Crea una secure mail key nel tuo profilo AT&T (Settings, poi Add secure mail key) e incollala qui sotto. La tua password AT&T non funzionerà.",
+      "yahooHosted": "La posta di questo indirizzo è gestita dai server di Yahoo. Se la password viene rifiutata, crea una password per le app o una mail key nelle impostazioni di sicurezza del tuo account email e usa quella."
+    }
   },
   "commandPalette": {
     "pageOverview": "Panoramica",

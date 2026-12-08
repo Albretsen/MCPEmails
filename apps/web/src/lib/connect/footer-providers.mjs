@@ -10,19 +10,21 @@
 // links (src/lib/support/help-links.mjs), also client-side, use the same list.
 // ---------------------------------------------------------------------------
 
-const ALL = ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja', 'it'];
+const ALL = ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja', 'it', 'ko'];
 // Italian (scoped) has no Fastmail or Zoho page.
-const NOT_IT = ALL.filter((l) => l !== 'it');
+const NOT_IT = ALL.filter((l) => l !== 'it' && l !== 'ko');
+// Korean (scoped) has Gmail, Outlook, generic IMAP, Naver and Daum only.
+const NOT_KO = ALL.filter((l) => l !== 'ko');
 
 /** Footer order. `key` is the label key in the `compare` namespace. */
 export const FOOTER_PROVIDERS = [
   { slug: 'imap', key: 'links.connectImap', locales: ALL },
   { slug: 'gmail', key: 'links.connectGmail', locales: ALL },
-  { slug: 'google-workspace', key: 'links.connectGoogleWorkspace', locales: ALL },
+  { slug: 'google-workspace', key: 'links.connectGoogleWorkspace', locales: NOT_KO },
   { slug: 'outlook', key: 'links.connectOutlook', locales: ALL },
   { slug: 'fastmail', key: 'links.connectFastmail', locales: NOT_IT },
-  { slug: 'icloud', key: 'links.connectIcloud', locales: ALL },
-  { slug: 'yahoo', key: 'links.connectYahoo', locales: ALL },
+  { slug: 'icloud', key: 'links.connectIcloud', locales: NOT_KO },
+  { slug: 'yahoo', key: 'links.connectYahoo', locales: NOT_KO },
   { slug: 'zoho', key: 'links.connectZoho', locales: NOT_IT },
   { slug: 'yandex', key: 'links.connectYandex', locales: ['en', 'nb', 'es', 'fr', 'zh', 'de'] },
 ];

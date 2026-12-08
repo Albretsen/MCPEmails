@@ -247,10 +247,10 @@
     "usedSingular": "{count} sur {max} boîte utilisée",
     "capTitle": "Vous avez atteint votre limite de boîtes",
     "capBodyPersonal": "L'offre gratuite connecte une boîte. Personal vous en donne trois pour 9 $ par mois, pour que le pro et le perso partagent le même agent.",
-    "capBodyPro": "Personal connecte trois boîtes. Pro vous amène à 10 pour 15 $ par mois, toutes sur un seul agent.",
-    "capBodyBusiness": "Vous gérez plusieurs boîtes d'entreprise ? L'offre gratuite en connecte une. Personal en couvre trois pour 9 $ par mois, de quoi couvrir info@, ventes@ et la vôtre. Pro en couvre jusqu'à 10 pour 15 $ par mois : finance, ventes, support, info et la vôtre.",
+    "capBodyPro": "Personal connecte trois boîtes. Pro vous amène à 10 pour 19 $ par mois, toutes sur un seul agent.",
+    "capBodyBusiness": "Vous gérez plusieurs boîtes d'entreprise ? L'offre gratuite en connecte une. Personal en couvre trois pour 9 $ par mois, de quoi couvrir info@, ventes@ et la vôtre. Pro en couvre jusqu'à 10 pour 19 $ par mois : finance, ventes, support, info et la vôtre.",
     "capCtaPersonal": "Passer à Personal, 9 $/mois",
-    "capCtaPro": "Passer à Pro, 15 $/mois",
+    "capCtaPro": "Passer à Pro, 19 $/mois",
     "capCompare": "Comparer toutes les formules",
     "errorBannerOne": "1 boîte a perdu l'accès et doit être reconnectée.",
     "errorBannerMany": "{count} boîtes ont perdu l'accès et doivent être reconnectées.",
@@ -492,8 +492,8 @@
       "saveError": "Impossible de modifier qui peut utiliser cette boîte. Réessayez.",
       "othersTitle": "Boîtes de l'entreprise auxquelles vous n'avez pas accès",
       "othersNote": "Partagées avec des personnes choisies. Vous pouvez les déconnecter ou vous ajouter dans Membres.",
-      "readOnly": "Peut lire",
-      "workspaceInstructionsOptIn": "Suivre les instructions IA de l'espace de travail"
+      "workspaceInstructionsOptIn": "Suivre les instructions IA de l'espace de travail",
+      "readOnly": "Peut lire"
     },
     "settings": {
       "tabSending": "Envoi",
@@ -899,35 +899,6 @@
       "loadFailed": "Impossible de charger la règle des destinataires.",
       "saveFailed": "Impossible d'enregistrer la règle des destinataires."
     },
-    "signIn": {
-      "title": "Méthodes de connexion",
-      "sub": "Liez toutes vos façons de vous connecter à ce compte pour toujours arriver au même endroit.",
-      "google": "Google",
-      "github": "GitHub",
-      "microsoft": "Microsoft",
-      "emailPassword": "E-mail et mot de passe",
-      "emailLink": "Lien de connexion envoyé à {email}",
-      "passwordSet": "Mot de passe : défini",
-      "passwordNotSet": "Mot de passe : non défini. Définissez-en un ci-dessous pour vous connecter aussi avec votre e-mail et un mot de passe.",
-      "loading": "Chargement…",
-      "loadFailed": "Impossible de charger vos méthodes de connexion.",
-      "linkedAs": "{provider} : {email}",
-      "link": "Lier {provider}",
-      "linking": "Ouverture…",
-      "unlink": "Délier",
-      "unlinked": "{provider} n'est plus lié.",
-      "unlinkFailed": "Impossible de délier. Gardez au moins une autre façon de vous connecter.",
-      "linkedNow": "{provider} est lié. Vous pouvez maintenant vous connecter avec.",
-      "linkElsewhere": "Cette connexion appartient déjà à un autre compte MCPEmails. Connectez-vous avec elle pour utiliser ce compte.",
-      "signInThere": "Me connecter à ce compte",
-      "linkFailed": "La liaison n'a pas abouti. Réessayez.",
-      "linkUnavailable": "La liaison des méthodes de connexion n'est pas encore disponible.",
-      "setPasswordTitle": "Définir un mot de passe",
-      "setPasswordSub": "Vous vous connectez avec Google ou GitHub. Ajoutez un mot de passe pour vous connecter aussi avec votre adresse e-mail.",
-      "setPasswordBtn": "Définir le mot de passe",
-      "passwordSaved": "Mot de passe défini. Vous pouvez maintenant vous connecter avec votre e-mail et votre mot de passe, et la connexion avec Google ou GitHub fonctionne toujours.",
-      "setPasswordEmailSent": "Nous vous avons envoyé un lien pour définir votre mot de passe. Ouvrez-le depuis votre boîte de réception."
-    },
     "companyMail": {
       "title": "Boîtes de l'entreprise",
       "sub": "S'applique à toutes les boîtes partagées avec l'entreprise, pour chaque membre et chaque IA. Les boîtes privées gardent les réglages de leur propriétaire.",
@@ -958,6 +929,35 @@
       "language": "Langue",
       "billing": "Facturation",
       "internal": "Interne"
+    },
+    "signIn": {
+      "title": "Méthodes de connexion",
+      "sub": "Liez toutes vos façons de vous connecter à ce compte pour toujours arriver au même endroit.",
+      "google": "Google",
+      "github": "GitHub",
+      "microsoft": "Microsoft",
+      "emailPassword": "E-mail et mot de passe",
+      "emailLink": "Lien de connexion envoyé à {email}",
+      "passwordSet": "Mot de passe : défini",
+      "passwordNotSet": "Mot de passe : non défini. Définissez-en un ci-dessous pour vous connecter aussi avec votre e-mail et un mot de passe.",
+      "loading": "Chargement…",
+      "loadFailed": "Impossible de charger vos méthodes de connexion.",
+      "linkedAs": "{provider} : {email}",
+      "link": "Lier {provider}",
+      "linking": "Ouverture…",
+      "unlink": "Délier",
+      "unlinked": "{provider} n'est plus lié.",
+      "unlinkFailed": "Impossible de délier. Gardez au moins une autre façon de vous connecter.",
+      "linkedNow": "{provider} est lié. Vous pouvez maintenant vous connecter avec.",
+      "linkElsewhere": "Cette connexion appartient déjà à un autre compte MCPEmails. Connectez-vous avec elle pour utiliser ce compte.",
+      "signInThere": "Me connecter à ce compte",
+      "linkFailed": "La liaison n'a pas abouti. Réessayez.",
+      "linkUnavailable": "La liaison des méthodes de connexion n'est pas encore disponible.",
+      "setPasswordTitle": "Définir un mot de passe",
+      "setPasswordSub": "Vous vous connectez avec Google ou GitHub. Ajoutez un mot de passe pour vous connecter aussi avec votre adresse e-mail.",
+      "setPasswordBtn": "Définir le mot de passe",
+      "passwordSaved": "Mot de passe défini. Vous pouvez maintenant vous connecter avec votre e-mail et votre mot de passe, et la connexion avec Google ou GitHub fonctionne toujours.",
+      "setPasswordEmailSent": "Nous vous avons envoyé un lien pour définir votre mot de passe. Ouvrez-le depuis votre boîte de réception."
     }
   },
   "billing": {
@@ -979,6 +979,8 @@
     "custom": "Sur mesure",
     "perMonth": "/mois",
     "billedYearly": "Facturé {total} $/an",
+    "perPersonPerMonth": "/personne/mois",
+    "businessPerPersonNote": "{price} $ par personne et par mois, {min} personnes minimum. Vous payez pour chaque personne qui connecte une boîte mail.",
     "talkToSales": "Parler aux ventes",
     "redirecting": "Un instant…",
     "currentPlan": "Formule actuelle",
@@ -1159,8 +1161,6 @@
         "other": "Autre"
       }
     },
-    "perPersonPerMonth": "/personne/mois",
-    "businessPerPersonNote": "{price} $ par personne et par mois, {min} personnes minimum. Vous payez pour chaque personne qui connecte une boîte mail.",
     "invoiceEmail": {
       "title": "Envoyer les factures à",
       "desc": "Une copie de chaque facture payée est aussi envoyée à ces adresses, par exemple à votre comptabilité. Jusqu'à 3, séparées par des virgules.",
@@ -1245,13 +1245,13 @@
         "inbox_visibility_changed": "Visibilité de la boîte modifiée",
         "recipient_rule_changed": "Règle des destinataires modifiée",
         "ownership_transferred": "Propriété transférée",
+        "mail_settings_changed": "Réglages des boîtes de l'entreprise modifiés",
         "inbox_access_changed": "Accès à une boîte modifié",
         "inbox_made_personal": "Boîte rendue personnelle",
         "approval_window_changed": "Délai d'approbation modifié",
         "fanout_limit_changed": "Limite de retenue par destinataires modifiée",
         "approval_decided": "Envoi décidé",
-        "slack_approvals_changed": "Slack pour les approbations modifié",
-        "mail_settings_changed": "Réglages des boîtes de l'entreprise modifiés"
+        "slack_approvals_changed": "Slack pour les approbations modifié"
       },
       "decision": {
         "approve": "Approuvé",
@@ -1433,6 +1433,13 @@
       "bodyTitle": "Message",
       "bodyTruncated": "Ce message dépasse 64 Ko et a été tronqué ici. Ouvrez-le dans le tableau de bord pour tout lire.",
       "bodyWithheldRole": "Le texte du message est visible par les propriétaires, administrateurs et membres de l'espace. Votre rôle ne peut consulter que les détails de remise.",
+      "bodyWithheldPrivate": "Cet envoi provient de la boîte privée d'une autre personne, son contenu est donc masqué. Vous pouvez quand même l'approuver ou le refuser.",
+      "link": {
+        "dead": "Ce lien ne fonctionne plus. Ouvrez l'envoi pour en décider.",
+        "intentApprove": "Vous avez choisi Approuver. Vérifiez l'envoi ci-dessous, puis appuyez sur Approuver pour confirmer.",
+        "intentReject": "Vous avez choisi Refuser. Vérifiez l'envoi ci-dessous, puis appuyez sur Refuser pour confirmer.",
+        "openSend": "Ouvrir l'envoi"
+      },
       "bodyStoredWithProvider": "Cette demande a été préparée avant que MCPEmails n’enregistre une copie du brouillon : son texte ne peut pas être affiché ici et, même approuvée, elle ne sera pas envoyée. Rejetez-la et demandez à votre assistant de renvoyer le brouillon.",
       "bodyDecryptFailed": "Le message stocké n'a pas pu être déchiffré et ne peut donc pas être affiché. Rejetez cette demande et demandez à votre assistant de la refaire.",
       "bodyAbsent": "Cette demande ne contient aucun texte de message.",
@@ -1470,9 +1477,9 @@
         "dashboard": "Décidé dans le tableau de bord",
         "review_page": "Décidé via le lien de revue",
         "mcp_app": "Décidé dans la carte de revue de l'assistant",
-        "no_approval_rule": "Envoyé par une règle sans approbation",
         "email": "Décidé depuis l'e-mail d'approbation",
-        "slack": "Décidé depuis Slack"
+        "slack": "Décidé depuis Slack",
+        "no_approval_rule": "Envoyé par une règle sans approbation"
       },
       "states": {
         "approvedTitle": "Déjà approuvé",
@@ -1517,13 +1524,6 @@
         "sentBody": "Il est parti de votre boîte.",
         "failedTitle": "Non envoyé",
         "failedBody": "L'envoi n'a pas abouti."
-      },
-      "bodyWithheldPrivate": "Cet envoi provient de la boîte privée d'une autre personne, son contenu est donc masqué. Vous pouvez quand même l'approuver ou le refuser.",
-      "link": {
-        "dead": "Ce lien ne fonctionne plus. Ouvrez l'envoi pour en décider.",
-        "intentApprove": "Vous avez choisi Approuver. Vérifiez l'envoi ci-dessous, puis appuyez sur Approuver pour confirmer.",
-        "intentReject": "Vous avez choisi Refuser. Vérifiez l'envoi ci-dessous, puis appuyez sur Refuser pour confirmer.",
-        "openSend": "Ouvrir l'envoi"
       }
     },
     "mode": {
@@ -1557,17 +1557,25 @@
       "approveAndSend": "Approuver et envoyer",
       "approveSub": "Cela envoie l'e-mail préparé maintenant.",
       "approvedToast": "E-mail approuvé. Envoi en cours.",
+      "privateHidden": "Masqué (boîte privée)",
+      "settingsTitle": "Réglages",
+      "settingsReadOnly": "Seul un propriétaire ou un administrateur peut modifier ces réglages.",
+      "settingHelp": "Comment ça marche",
       "title": "Approbations",
-      "memberNotice": "Vous pouvez consulter les envois en attente, mais seul un propriétaire ou un administrateur peut les approuver ou les refuser.",
-      "loadFailed": "Impossible de charger les approbations.",
-      "decisionFailed": "Impossible d'enregistrer cette décision.",
-      "tryAgain": "Réessayer",
       "emptyTitle": "Rien n'attend d'approbation",
-      "configureInbox": "Configurer une boîte",
       "guideTitle": "Comment fonctionnent les approbations",
       "guide1": "Une règle d'automatisation ou un assistant IA prépare un e-mail.",
       "guide2": "Il attend ici, et rien n'est encore envoyé.",
       "guide3": "Un propriétaire ou un administrateur l'approuve, sinon il expire.",
+      "configureInbox": "Configurer une boîte",
+      "cancel": "Annuler",
+      "sub": "Vérifiez les envois préparés avant qu'ils ne quittent une boîte.",
+      "memberNotice": "Vous pouvez consulter les envois en attente, mais seul un propriétaire ou un administrateur peut les approuver ou les refuser.",
+      "loadFailed": "Impossible de charger les approbations.",
+      "decisionFailed": "Impossible d'enregistrer cette décision.",
+      "tryAgain": "Réessayer",
+      "emptyKicker": "Rien à signaler",
+      "emptyBody": "Les envois qui demandent une décision apparaîtront ici. Revenez quand il y aura quelque chose à vérifier.",
       "colRequest": "Demande",
       "colRecipient": "Destination",
       "colSubject": "Objet",
@@ -1588,7 +1596,6 @@
       "nobodyDecided": "Personne n'a décidé",
       "decidedAutomatically": "Décidé automatiquement",
       "loading": "Chargement des approbations…",
-      "cancel": "Annuler",
       "close": "Fermer",
       "saving": "Enregistrement…",
       "approveTitle": "Approuver cet envoi ?",
@@ -1648,61 +1655,7 @@
       "approveAllHeld": "{count, plural, =1 {1 doit être examiné à part : son expéditeur a échoué à DKIM ou DMARC, ou n'a pas pu être vérifié.} other {# doivent être examinés un par un : leurs expéditeurs ont échoué à DKIM ou DMARC, ou n'ont pas pu être vérifiés.}}",
       "ruleGroupHeld": "{count, plural, =1 {1 autre doit être examiné à part à cause de son expéditeur.} other {# autres doivent être examinés un par un à cause de leurs expéditeurs.}}",
       "ruleGroupAllHeld": "{rule} : {count, plural, =1 {1 transfert doit être examiné à part} other {# transferts doivent être examinés un par un}} à cause de l'expéditeur.",
-      "forwardAgainBodyFailed": "Rien n'est parti la dernière fois. Cela crée une nouvelle demande pour le même message et la même adresse. Elle attend jusqu'à 7 jours, et rien n'est envoyé tant qu'un propriétaire ou un administrateur ne l'a pas approuvée. Si la cause est toujours là, l'envoi échouera de nouveau.",
-      "privateHidden": "Masqué (boîte privée)",
-      "settingsTitle": "Réglages",
-      "settingsReadOnly": "Seul un propriétaire ou un administrateur peut modifier ces réglages.",
-      "settingHelp": "Comment ça marche"
-    },
-    "timeLeft": {
-      "days": "{count, plural, one {# jour restant} other {# jours restants}}",
-      "hours": "{count, plural, one {# heure restante} other {# heures restantes}}",
-      "minutes": "{count, plural, one {# minute restante} other {# minutes restantes}}"
-    },
-    "delivery": {
-      "scheduled": "Approuvé, programmé",
-      "sending": "Envoi en cours",
-      "held": "En attente d'envoi",
-      "sent": "Envoyé",
-      "failed": "Échec",
-      "reasons": {
-        "original_not_found": "Le message d'origine n'est plus dans la boîte, donc rien n'a été envoyé.",
-        "original_ambiguous": "Plusieurs messages de la boîte ont le même Message-ID, donc rien n'a été envoyé pour ne pas risquer de transférer le mauvais.",
-        "original_too_large": "Le message d'origine est trop volumineux pour être transféré, donc rien n'a été envoyé.",
-        "original_unavailable": "Le fournisseur de messagerie n'a pas pu renvoyer tout le message d'origine, donc rien n'a été envoyé.",
-        "may_have_sent": "L'envoi a été interrompu et le message est peut-être parti. Il ne sera pas renvoyé. Vérifiez le dossier Envoyés.",
-        "mailbox": "La boîte n'a pas pu servir à l'envoi. Reconnectez-la depuis Boîtes. Rien n'a été envoyé.",
-        "key": "La clé d'API de cet envoi ne peut plus envoyer depuis cette boîte. Rien n'a été envoyé.",
-        "expired": "La demande a expiré avant toute décision, donc rien n'a été envoyé.",
-        "send_limit": "Une limite d'envoi le retient pour le moment. Il partira dès qu'elle sera levée.",
-        "generic": "L'envoi a échoué et le journal n'indique pas pourquoi : il est donc peut-être parti. Vérifiez le dossier Envoyés.",
-        "allowance": "Cet espace de travail a épuisé l'usage inclus pour cette période, ce transfert n'a donc pas été envoyé.",
-        "refused": "Il a été refusé avant de partir, donc rien n'a été envoyé. L'adresse ou le serveur de messagerie peut en être la cause. Vérifiez l'adresse et la boîte.",
-        "recipient_refused": "L'adresse a été refusée, donc rien n'a été envoyé. Vérifiez l'adresse.",
-        "provider_quota": "Le fournisseur de messagerie indique que le quota d'envoi est épuisé, donc rien n'a été envoyé. Réessayez plus tard."
-      }
-    },
-    "original": {
-      "title": "Message d'origine",
-      "from": "De",
-      "date": "Date",
-      "preview": "Aperçu",
-      "attachments": "Pièces jointes",
-      "noAttachments": "Aucune",
-      "loading": "Lecture du message dans votre boîte…",
-      "moved": "Ce message a été déplacé depuis la création de la demande. Il sera transféré depuis son emplacement actuel.",
-      "untrusted": "Écrit par l'expéditeur. Lu en direct dans votre boîte et non conservé.",
-      "unavailable": {
-        "not_found": "Ce message n'est plus dans la boîte, il ne peut donc pas être transféré. Vous pouvez toujours refuser cette demande.",
-        "ambiguous": "Plusieurs messages de la boîte ont le même Message-ID, on ne sait donc pas lequel transférer. Approuver n'enverra rien. Vous pouvez toujours refuser cette demande.",
-        "mailbox": "La boîte n'a pas pu être lue pour le moment, le message ne peut donc pas être affiché. Vous pouvez toujours refuser cette demande.",
-        "unreadable": "La demande enregistrée n'a pas pu être lue, le message ne peut donc pas être affiché. Vous pouvez toujours refuser cette demande."
-      }
-    },
-    "senderWarning": {
-      "title": "Vérifiez l'expéditeur avant d'approuver",
-      "sender_failed": "L'expéditeur a échoué à DKIM ou DMARC : ce message ne vient peut-être pas de la personne indiquée. Vérifiez-le avec soin avant d'approuver.",
-      "sender_unverified": "L'expéditeur n'a pas pu être vérifié : ce message ne vient peut-être pas de la personne indiquée. Vérifiez-le avant d'approuver."
+      "forwardAgainBodyFailed": "Rien n'est parti la dernière fois. Cela crée une nouvelle demande pour le même message et la même adresse. Elle attend jusqu'à 7 jours, et rien n'est envoyé tant qu'un propriétaire ou un administrateur ne l'a pas approuvée. Si la cause est toujours là, l'envoi échouera de nouveau."
     },
     "window": {
       "label": "Les envois retenus expirent après",
@@ -1739,6 +1692,56 @@
       "how1": "Dans Slack, créez une app sur api.slack.com/apps (From scratch) dans votre espace de travail.",
       "how2": "Ouvrez Incoming Webhooks, activez-le et choisissez Add New Webhook to Workspace. Choisissez le canal.",
       "how3": "Copiez l'URL du webhook et collez-la ici."
+    },
+    "timeLeft": {
+      "days": "{count, plural, one {# jour restant} other {# jours restants}}",
+      "hours": "{count, plural, one {# heure restante} other {# heures restantes}}",
+      "minutes": "{count, plural, one {# minute restante} other {# minutes restantes}}"
+    },
+    "delivery": {
+      "scheduled": "Approuvé, programmé",
+      "sending": "Envoi en cours",
+      "held": "En attente d'envoi",
+      "sent": "Envoyé",
+      "failed": "Échec",
+      "reasons": {
+        "original_not_found": "Le message d'origine n'est plus dans la boîte, donc rien n'a été envoyé.",
+        "original_ambiguous": "Plusieurs messages de la boîte ont le même Message-ID, donc rien n'a été envoyé pour ne pas risquer de transférer le mauvais.",
+        "original_too_large": "Le message d'origine est trop volumineux pour être transféré, donc rien n'a été envoyé.",
+        "original_unavailable": "Le fournisseur de messagerie n'a pas pu renvoyer tout le message d'origine, donc rien n'a été envoyé.",
+        "may_have_sent": "L'envoi a été interrompu et le message est peut-être parti. Il ne sera pas renvoyé. Vérifiez le dossier Envoyés.",
+        "mailbox": "La boîte n'a pas pu servir à l'envoi. Reconnectez-la depuis Boîtes. Rien n'a été envoyé.",
+        "key": "La clé d'API de cet envoi ne peut plus envoyer depuis cette boîte. Rien n'a été envoyé.",
+        "expired": "La demande a expiré avant toute décision, donc rien n'a été envoyé.",
+        "send_limit": "Une limite d'envoi le retient pour le moment. Il partira dès qu'elle sera levée.",
+        "generic": "L'envoi a échoué et le journal n'indique pas pourquoi : il est donc peut-être parti. Vérifiez le dossier Envoyés.",
+        "allowance": "Ce transfert n'a pas été envoyé. La page Usage indique pourquoi.",
+        "refused": "Il a été refusé avant de partir, donc rien n'a été envoyé. L'adresse ou le serveur de messagerie peut en être la cause. Vérifiez l'adresse et la boîte.",
+        "recipient_refused": "L'adresse a été refusée, donc rien n'a été envoyé. Vérifiez l'adresse.",
+        "provider_quota": "Le fournisseur de messagerie indique que le quota d'envoi est épuisé, donc rien n'a été envoyé. Réessayez plus tard."
+      }
+    },
+    "original": {
+      "title": "Message d'origine",
+      "from": "De",
+      "date": "Date",
+      "preview": "Aperçu",
+      "attachments": "Pièces jointes",
+      "noAttachments": "Aucune",
+      "loading": "Lecture du message dans votre boîte…",
+      "moved": "Ce message a été déplacé depuis la création de la demande. Il sera transféré depuis son emplacement actuel.",
+      "untrusted": "Écrit par l'expéditeur. Lu en direct dans votre boîte et non conservé.",
+      "unavailable": {
+        "not_found": "Ce message n'est plus dans la boîte, il ne peut donc pas être transféré. Vous pouvez toujours refuser cette demande.",
+        "ambiguous": "Plusieurs messages de la boîte ont le même Message-ID, on ne sait donc pas lequel transférer. Approuver n'enverra rien. Vous pouvez toujours refuser cette demande.",
+        "mailbox": "La boîte n'a pas pu être lue pour le moment, le message ne peut donc pas être affiché. Vous pouvez toujours refuser cette demande.",
+        "unreadable": "La demande enregistrée n'a pas pu être lue, le message ne peut donc pas être affiché. Vous pouvez toujours refuser cette demande."
+      }
+    },
+    "senderWarning": {
+      "title": "Vérifiez l'expéditeur avant d'approuver",
+      "sender_failed": "L'expéditeur a échoué à DKIM ou DMARC : ce message ne vient peut-être pas de la personne indiquée. Vérifiez-le avec soin avant d'approuver.",
+      "sender_unverified": "L'expéditeur n'a pas pu être vérifié : ce message ne vient peut-être pas de la personne indiquée. Vérifiez-le avant d'approuver."
     }
   },
   "automations": {
@@ -2115,8 +2118,8 @@
         "daily_limit": "Attend une approbation : la règle sans approbation a atteint sa limite quotidienne.",
         "recipients_changed": "Attend une approbation : les adresses de l’automatisation ont changé.",
         "rule_gone": "Attend une approbation : l’automatisation n’existe plus.",
-        "usage_limit": "Attend une approbation : cet espace de travail a utilisé ce qui est inclus pour cette période.",
-        "fanout_hold": "Attend une approbation : cette boîte a envoyé un message à de nombreuses personnes en une heure. Un propriétaire ou un administrateur peut relever cette limite sur la page Approbations.",
+        "usage_limit": "En attente d'approbation jusqu'à ce que cet espace de travail puisse de nouveau envoyer. La page Usage indique pourquoi.",
+        "fanout_hold": "Attend une approbation : cette boîte a envoyé un message à de nombreuses personnes en une heure.",
         "daily_send_limit": "Attend une approbation : cette boîte a atteint sa limite d’envoi quotidienne.",
         "sends_paused_provider_refusals": "Attend une approbation : le fournisseur de messagerie a refusé des messages récents de cette boîte.",
         "sends_frozen": "Attend une approbation : l’envoi est suspendu pour cet espace de travail.",

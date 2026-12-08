@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "apps/web/src/lib/clients/clients.mjs (header rules)",
+    "apps/web/src/lib/api-keys/generate.ts + apps/web/src/lib/api-keys/scopes.ts",
+    "supabase/functions/mcp-server/web-ingress.ts",
+    "https://lmstudio.ai/docs/app/mcp (read 2026-12-07: remote MCP servers from 0.3.17 (b10); Program tab, Install, Edit mcp.json; Cursor's mcp.json notation; url plus headers with Authorization Bearer; OAuth not mentioned)"
+  ],
+  "meta": {
+    "title": "Connecter l'e-mail à LM Studio : serveur MCP",
+    "description": "Ajoutez une vraie boîte à LM Studio comme serveur MCP distant dans mcp.json avec une clé API limitée, pour un modèle local. Une boîte gratuite."
+  },
+  "hero": {
+    "eyebrow": "LM Studio + e-mail",
+    "titleLine1": "Connectez votre boîte à LM Studio",
+    "titleLine2": "comme serveur MCP distant",
+    "lead": "Ajoutez MCPEmails au mcp.json de LM Studio et un modèle qui tourne sur votre propre machine peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier, avec une clé limitée à ce que vous autorisez.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "Clé API limitée, révocable en un clic",
+    "meta2": "E-mails récupérés en direct, jamais stockés",
+    "answer": "Dans LM Studio 0.3.17 ou plus récent, ouvrez l'onglet Program dans la barre latérale de droite, cliquez sur Install, puis sur Edit mcp.json. Ajoutez un serveur nommé MCPEmails avec \"url\": \"https://mcpemails.com/api/mcp\" et un objet headers dont Authorization vaut Bearer suivi d'une clé API de votre tableau de bord."
+  },
+  "method": {
+    "title": "Comment LM Studio se connecte : une clé API limitée",
+    "body": "La documentation de LM Studio montre des serveurs MCP distants authentifiés par un en-tête et ne décrit pas de connexion OAuth : il s'authentifie donc avec un jeton bearer. Créez une clé API dans votre tableau de bord, cochez seulement les autorisations dont le modèle a besoin, et placez-la dans mcp.json comme en-tête <code>Authorization: Bearer</code>. Les connexions par clé et les connexions OAuth atteignent le même point de terminaison et obtiennent le même catalogue d'outils ; seule la façon d'obtenir le jeton change."
+  },
+  "setup": [
+    {
+      "h": "Créez un compte gratuit et connectez une boîte",
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+    },
+    {
+      "h": "Créez une clé API limitée",
+      "p": "Dans Dashboard, API Keys, cliquez sur Create key. Nommez-la et cochez seulement les autorisations dont cet agent a besoin : <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code> et <code>manage:automations</code>. La clé commence par <code>mcpe_</code> suivi de 64 caractères hexadécimaux et ne s'affiche qu'une fois : copiez-la avant de fermer la fenêtre."
+    },
+    {
+      "h": "Ouvrez mcp.json",
+      "p": "Dans LM Studio 0.3.17 ou plus récent, passez à l'onglet <b>Program</b> dans la barre latérale de droite et cliquez sur <b>Install</b>, puis sur <b>Edit mcp.json</b>. Le fichier s'ouvre dans l'éditeur de LM Studio."
+    },
+    {
+      "h": "Ajoutez le serveur avec son en-tête",
+      "p": "Ajoutez l'entrée ci-dessous sous <code>mcpServers</code>, en remplaçant <code>mcpe_YOUR_API_KEY</code> par votre clé. LM Studio suit la notation <code>mcp.json</code> de Cursor : <code>url</code> pour l'adresse et <code>headers</code> pour la clé."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Le mot Bearer fait partie de la valeur",
+      "p": "La valeur de l'en-tête est <code>Bearer</code>, une seule espace, puis la clé. Coller la clé seule est la cause la plus fréquente d'une erreur 401 ici."
+    },
+    {
+      "h": "Choisissez un modèle qui gère bien les outils",
+      "p": "Un modèle local lit chaque description d'outil et chaque résultat dans sa fenêtre de contexte. LM Studio prévient que les serveurs conçus pour Claude ou ChatGPT peuvent consommer beaucoup de jetons, donc un petit modèle risque de dépasser son contexte. Demandez des listes courtes et utilisez un modèle dont l'appel d'outils est fiable et le contexte large."
+    },
+    {
+      "h": "Limitez la clé au modèle, car la clé est tout le modèle d'autorisation",
+      "p": "Il n'y a pas d'écran de consentement avec une clé : les autorisations que vous cochez à sa création forment toute la limite. Une clé avec <code>read:email</code> et <code>search:email</code> permet au modèle de trier et de résumer, et ne peut rien envoyer ni supprimer. Élargissez ensuite en créant une deuxième clé plutôt qu'en assouplissant la première."
+    }
+  ],
+  "limits": [
+    "Les requêtes sont limitées par clé dans des fenêtres par minute, par heure et par jour dimensionnées selon votre formule. Un 429 porte Retry-After.",
+    "Le serveur fonctionne uniquement en requête-réponse. Il n'y a ni webhooks ni événements déclenchés par le serveur, donc un nouveau message ne réveille jamais votre agent de lui-même. Pour réagir au courrier entrant, interrogez la boîte à intervalles réguliers.",
+    "Le courrier est récupéré en direct chez votre fournisseur à chaque appel et n'est jamais stocké. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, donc un jeton révoqué ou un mot de passe de boîte modifié coupe l'accès immédiatement."
+  ],
+  "faq": [
+    {
+      "q": "Comment connecter l'e-mail à LM Studio ?",
+      "a": "Ouvrez Program, Install, Edit mcp.json, et ajoutez un serveur avec \"url\": \"https://mcpemails.com/api/mcp\" et un en-tête Authorization contenant Bearer et une clé API de votre tableau de bord. Le modèle dispose alors d'outils pour lire, rechercher, envoyer, répondre, transférer, organiser et planifier des e-mails."
+    },
+    {
+      "q": "Mon courrier part-il vers une IA dans le cloud ?",
+      "a": "Pas depuis LM Studio lui-même : le modèle tourne sur votre machine. Le courrier est récupéré en direct chez votre fournisseur via MCPEmails à chaque requête, puis remis au modèle, et MCPEmails ne le conserve pas."
+    },
+    {
+      "q": "Quelle version de LM Studio me faut-il ?",
+      "a": "La 0.3.17 (b10) ou plus récente. C'est la version que LM Studio indique pour les serveurs MCP distants."
+    },
+    {
+      "q": "Quelles boîtes LM Studio peut-il atteindre ainsi ?",
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail, Yahoo, Zoho et Yandex avec un mot de passe d'application ; et toute autre boîte qui parle IMAP et SMTP sur les ports standard. Le client les voit toutes par la même connexion : votre agent appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant, donc aucun UUID à coller nulle part."
+    },
+    {
+      "q": "LM Studio peut-il envoyer un e-mail sans que je le voie ?",
+      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une clé ou un jeton sans cette autorisation ne peut rien envoyer du tout. En plus, le propriétaire d'une boîte peut exiger une validation humaine dans le tableau de bord, qui retient chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié jusqu'à ce qu'une personne le libère."
+    },
+    {
+      "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",
+      "a": "Non. Chaque message est récupéré en direct chez votre fournisseur pour la requête qui l'a demandé, puis transmis directement à votre client. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, pour que les appels suivants puissent s'authentifier. Supprimer la boîte dans le tableau de bord, ou révoquer l'accès chez votre fournisseur, coupe la connexion aussitôt."
+    }
+  ],
+  "ctaBand": {
+    "title": "Donnez une vraie boîte à LM Studio",
+    "sub": "Un serveur distant, une clé limitée. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

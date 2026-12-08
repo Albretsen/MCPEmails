@@ -38,7 +38,7 @@
       },
       {
         "data": "OAuth token or app password",
-        "accessed": "Decrypted on our servers only for the request that needs it",
+        "accessed": "Decrypted on our servers only to connect to your mailbox: for a call your agent makes, or for a feature you set up that runs in the background (scheduled sends, automations, reminders, the morning brief, new-mail notifications)",
         "stored": "Yes, encrypted at rest with AES-256-GCM; key held separately"
       },
       {
@@ -67,12 +67,17 @@
         "stored": "Sender and the first 120 characters of the subject, for 90 days. Never the body"
       },
       {
+        "data": "Files you upload to attach to an email",
+        "accessed": "Uploaded by you through a one-time link, then read when your agent attaches it",
+        "stored": "In private storage, deleted about 2 hours after upload"
+      },
+      {
         "data": "Tool-call activity (metadata)",
         "accessed": "Recorded for your own audit log",
-        "stored": "Tool name, inbox, timestamp, and status only. No email content"
+        "stored": "Tool name, inbox, the key or person that made the call, timestamp, duration, status and error code. No email content"
       }
     ],
-    "outro": "The deliberate exceptions are features that have to remember part of a message: a scheduled or held send, a follow-up or snooze, and the automation run log. Each keeps only what it needs, for as long as the table above says."
+    "outro": "The deliberate exceptions are features that have to remember part of a message, or a file you hand us: a scheduled or held send, a follow-up or snooze, the automation run log, and a file you upload to attach. Each keeps only what it needs, for as long as the table above says."
   },
   "verify": {
     "title": "3. You don't have to trust me, you can check",
@@ -104,7 +109,7 @@
       "OAuth tokens and IMAP credentials are encrypted at rest using AES-256-GCM. The encryption key is held as a server secret, separate from the database, and is never stored alongside the encrypted data.",
       "API keys are hashed with SHA-256 before storage. The raw key cannot be recovered from the hash.",
       "Database access is protected by Row-Level Security policies that stop one workspace from reaching another's data, even if a query is written wrong.",
-      "Administrative access to production infrastructure requires multi-factor authentication and is logged."
+      "Administrative access to production infrastructure is limited to one person and requires multi-factor authentication."
     ]
   },
   "google": {

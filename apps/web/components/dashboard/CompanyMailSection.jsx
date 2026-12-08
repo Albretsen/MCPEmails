@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Btn } from '../Primitives';
+import { StableBlock, useDashboardData } from './data/dashboardData';
 
 /**
  * Settings > Workspace > Company mailboxes: workspace AI instructions
@@ -36,30 +37,23 @@ const KNOWN_ERRORS = new Set(['too_long', 'signature_too_long', 'unavailable', '
 export function CompanyMailSection({ workspace, userRole }) {
   const t = useTranslations('dashboard');
   const visible = Boolean(workspace?.id) && companyMailVisible({ userRole, plan: workspace?.plan });
-  const [loaded, setLoaded] = useState(null);
-  const [instructions, setInstructions] = useState('');
-  const [signature, setSignature] = useState('');
-  const [status, setStatus] = useState(null); // null | 'saving' | 'saved' | { error }
   const endpoint = workspace?.id ? `/api/workspaces/${workspace.id}/mail-settings` : null;
-
-  useEffect(() => {
-    if (!visible || !endpoint) return undefined;
-    let live = true;
-    fetch(endpoint)
-      .then(async (res) => {
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(KNOWN_ERRORS.has(body.error) ? body.error : 'load');
-        return body;
-      })
-      .then((body) => {
-        if (!live) return;
-        setLoaded(body);
-        setInstructions(body.instructions ?? '');
-        setSignature(body.signature ?? '');
-      })
-      .catch((err) => { if (live) setStatus({ error: KNOWN_ERRORS.has(err.message) ? err.message : 'load' }); });
-    return () => { live = false; };
-  }, [visible, endpoint]);
+  // Through the dashboard cache ('settled': only owners and admins here change
+  // it), so a return visit shows the saved text at once.
+  const settings = useDashboardData(visible ? endpoint : null, { tier: 'settled' });
+  const loaded = settings.data ?? null;
+  const loadError = settings.error
+    ? { error: KNOWN_ERRORS.has(settings.error?.body?.error) ? settings.error.body.error : 'load' }
+    : null;
+  // What the user typed. null until they type: each field follows the saved
+  // text, so a background refresh never overwrites typing.
+  const [draft, setDraft] = useState({ instructions: null, signature: null });
+  const instructions = draft.instructions ?? loaded?.instructions ?? '';
+  const signature = draft.signature ?? loaded?.signature ?? '';
+  const setInstructions = (value) => setDraft((d) => ({ ...d, instructions: value }));
+  const setSignature = (value) => setDraft((d) => ({ ...d, signature: value }));
+  const [saveStatus, setStatus] = useState(null); // null | 'saving' | 'saved' | { error }
+  const status = saveStatus ?? loadError;
 
   if (!visible) return null;
 
@@ -82,9 +76,9 @@ export function CompanyMailSection({ workspace, userRole }) {
         setStatus({ error: KNOWN_ERRORS.has(body.error) ? body.error : 'save' });
         return;
       }
-      setLoaded((current) => ({ ...current, instructions: body.instructions, signature: body.signature }));
-      setInstructions(body.instructions ?? '');
-      setSignature(body.signature ?? '');
+      // Write through, then let both fields follow the saved text.
+      await settings.mutate((current) => ({ ...current, instructions: body.instructions, signature: body.signature }), { revalidate: false });
+      setDraft({ instructions: null, signature: null });
       setStatus('saved');
     } catch {
       setStatus({ error: 'save' });
@@ -94,15 +88,12 @@ export function CompanyMailSection({ workspace, userRole }) {
   const label = { font: '600 13px var(--font-sans)', color: 'var(--fg-1)' };
   const help = { font: '12.5px/1.55 var(--font-sans)', color: 'var(--fg-2)' };
   const busy = loaded === null || status === 'saving';
+  // Before the first copy the form is already in place, empty and disabled.
+  // The textareas size to the saved text, so the body sits in a block that
+  // keeps the height it last had while the copy loads.
+  const pending = loaded === null && !loadError;
 
-  return (
-    <div className="card" style={{ maxWidth: 640, marginTop: 14 }} data-company-mail>
-      <div className="card-h">
-        <div>
-          <div className="title">{t('settings.companyMail.title')}</div>
-          <div className="sub">{t('settings.companyMail.sub')}</div>
-        </div>
-      </div>
+  const body = (
       <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <label htmlFor="company-mail-instructions" style={label}>{t('settings.companyMail.instructionsLabel')}</label>
         <div style={help}>{t('settings.companyMail.instructionsHelp')}</div>
@@ -116,7 +107,7 @@ export function CompanyMailSection({ workspace, userRole }) {
           aria-invalid={tooLong || undefined}
           onChange={(e) => { setInstructions(e.target.value); setStatus(null); }}
         />
-        <span style={{ ...help, color: tooLong ? 'var(--red-500)' : 'var(--fg-3)' }}>
+        <span style={{ ...help, color: tooLong ? 'var(--red-500)' : 'var(--fg-3)', visibility: loaded === null ? 'hidden' : undefined }}>
           {t('settings.companyMail.count', { count: instructions.trim().length, max })}
         </span>
 
@@ -145,6 +136,19 @@ export function CompanyMailSection({ workspace, userRole }) {
           )}
         </div>
       </div>
+  );
+
+  return (
+    <div className="card" style={{ maxWidth: 640, marginTop: 14 }} data-company-mail>
+      <div className="card-h">
+        <div>
+          <div className="title">{t('settings.companyMail.title')}</div>
+          <div className="sub">{t('settings.companyMail.sub')}</div>
+        </div>
+      </div>
+      <StableBlock id="settings-company-mail" loading={pending} skeleton={body}>
+        {body}
+      </StableBlock>
     </div>
   );
 }

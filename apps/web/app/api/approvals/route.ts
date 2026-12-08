@@ -7,10 +7,10 @@ import { decideApproval, parseRenderedRevision } from '@/lib/approvals/decide';
 import { PENDING_APPROVAL_COLUMNS, selectTolerantly } from '@/lib/approvals/columns';
 import { APPROVAL_RULE_LINK_COLUMNS, approvalDecider, withApprovalOrigin } from '@/lib/approvals/origin';
 import { readSummary } from '@/lib/approvals/payload';
+import { approvalAccess, embeddedInbox, holdReasonOf, redactApprovalRow } from '@/lib/approvals/access';
+import { canAccessInbox, visibleInboxIds } from '@/lib/inboxes/visibility';
 import { deliveryFromScheduledSend, loadScheduledSendsByApproval, provablyNotSent } from '@/lib/approvals/delivery';
 import { forwardAgainWindowOpen } from '@/lib/approvals/forward-again';
-import { approvalAccess, embeddedInbox, holdReasonOf, redactApprovalRow, type ApprovalAccess } from '@/lib/approvals/access';
-import { canAccessInbox, visibleInboxIds } from '@/lib/inboxes/visibility';
 
 async function context() {
   const auth = await createClient();
@@ -57,12 +57,7 @@ export async function GET() {
   // inbox decides their own sends whatever their role.
   // Which mailboxes this person can read (per-person access, 20261201220000).
   const readable = await visibleInboxIds(c.db, c.workspaceId, c.user.id);
-  const pendingRaw = withAccess((data ?? []) as Record<string, unknown>[], c.role, c.user.id, readable);
-  const pendingRows = pendingRaw.map(({ row, access }) => ({
-    raw: row,
-    access,
-    shaped: { ...withApprovalOrigin(row), summary: readSummary(row.summary) },
-  }));
+  const pendingRows = shapeRows((data ?? []) as Record<string, unknown>[], c.role, c.user.id, readable);
 
   // Recently decided sends, so the panel can show WHERE each decision was made
   // (`decided_via`: the review card in Claude vs. this dashboard). A failure
@@ -88,19 +83,18 @@ export async function GET() {
       .order('expires_at', { ascending: false }).limit(20),
   );
 
-  const closedWithAccess = withAccess([
+  const closed: Record<string, unknown>[] = [
     ...((lapsed ?? []) as Record<string, unknown>[]).map((row) => ({ ...row, status: 'expired' })),
     ...((decided ?? []) as Record<string, unknown>[]),
-  ], c.role, c.user.id, readable)
+  ]
     // Both lists are kept whole. Cutting the merge to 20 would let a busy day push
     // out a row that expired just now, and with it the Forward again button.
-    .sort((a, b) => closedAt(b.row).localeCompare(closedAt(a.row)));
-  const closed = closedWithAccess.map(({ row }) => row);
+    .sort((a, b) => closedAt(b).localeCompare(closedAt(a)));
 
   const closedIds = closed.map((row) => String(row.id));
   const ruleIds = [
     ...new Set(
-      [...closed, ...pendingRaw.map(({ row }) => row)]
+      [...closed, ...((data ?? []) as Record<string, unknown>[])]
         .map((row) => row.triage_rule_id)
         .filter((id): id is string => typeof id === 'string'),
     ),
@@ -123,22 +117,21 @@ export async function GET() {
   const ruleDeleted = (kind: string, ruleId: string | null) =>
     kind === 'rule_forward' && (!ruleId || deletedRules.has(ruleId));
 
-  const approvals = pendingRows.map(({ raw, access, shaped }) => shapeForCaller(raw, access, {
-    ...shaped,
-    rule_deleted: ruleDeleted(shaped.kind, shaped.rule_id),
-  }));
+  // Redacted rows carry no rule link (it can describe the mail), so no flag.
+  const approvals = pendingRows.map((row) => row.redacted
+    ? row
+    : { ...row, rule_deleted: ruleDeleted(String(row.kind), (row.rule_id as string | null) ?? null) });
 
-  const decidedRows = closedWithAccess.map(({ row, access }) => {
-    const origin = withApprovalOrigin(row);
-    const { decided_by: _decidedBy, ...rest } = origin as typeof origin & { decided_by?: unknown };
+  // Shaped first (privacy, src/lib/approvals/access.ts), then given what the
+  // list adds: who decided, the delivery state and whether it can be forwarded again.
+  const rawById = new Map(closed.map((row) => [String(row.id), row]));
+  const decidedRows = shapeRows(closed, c.role, c.user.id, readable).map((shaped) => {
+    const row = rawById.get(String(shaped.id)) ?? shaped;
     const expired = row.status === 'expired';
-    const isDeleted = ruleDeleted(origin.kind, origin.rule_id);
     const marker = markers.get(String(row.id));
     // Failed, and the record proves nothing went out. The route checks again.
     const failedNotSent = row.status === 'approved' && provablyNotSent(marker);
-    return shapeForCaller(row, access, {
-      ...rest,
-      summary: readSummary(row.summary),
+    const common = {
       decider: approvalDecider(row),
       // An expired row was decided by nobody, whatever older rows have recorded.
       decided_via: expired ? null : row.decided_via ?? null,
@@ -146,6 +139,14 @@ export async function GET() {
       delivery: row.status === 'approved'
         ? deliveryFromScheduledSend(marker)
         : null,
+    };
+    const { decided_by: _decidedBy, ...rest } = shaped as Record<string, unknown> & { decided_by?: unknown };
+    if (shaped.redacted) return { ...rest, ...common, can_forward_again: false };
+    const origin = withApprovalOrigin(row);
+    const isDeleted = ruleDeleted(origin.kind, origin.rule_id);
+    return {
+      ...rest,
+      ...common,
       rule_deleted: isDeleted,
       can_forward_again: (expired || failedNotSent)
         && origin.kind === 'rule_forward'
@@ -155,58 +156,36 @@ export async function GET() {
         && liveRules.has(origin.rule_id)
         && !reforwarded.has(row.id)
         && forwardAgainWindowOpen(row),
-    });
+    };
   });
   return NextResponse.json({ approvals, decided: decidedRows });
 }
 
-/** Drops the rows the caller may not see (privacy model, src/lib/approvals/access.ts). */
-function withAccess(rows: Record<string, unknown>[], role: string, userId: string, readable: Set<string>) {
-  const out: { row: Record<string, unknown>; access: ApprovalAccess }[] = [];
+/** Drops hidden rows, redacts content the caller may not see, strips the embed's owner columns. */
+function shapeRows(rows: Record<string, unknown>[], role: string, userId: string, readable: Set<string>): Record<string, unknown>[] {
+  const out: Record<string, unknown>[] = [];
   for (const row of rows) {
     const inboxId = typeof row.inbox_id === 'string' ? row.inbox_id.toLowerCase() : null;
     const access = approvalAccess(role, userId, embeddedInbox(row), holdReasonOf(row), inboxId ? readable.has(inboxId) : undefined);
-    if (!access.hidden) out.push({ row, access });
+    if (access.hidden) continue;
+    if (access.redacted) {
+      out.push({
+        ...redactApprovalRow(row, access.showRecipients
+          ? { recipients: true, summary: readSummary(row.summary) as Record<string, unknown> }
+          : {}),
+        can_decide: access.canDecide,
+      });
+      continue;
+    }
+    const inbox = row.inboxes as { email_address?: string; display_name?: string | null } | null;
+    out.push({
+      ...withApprovalOrigin(row),
+      inboxes: inbox ? { email_address: inbox.email_address, display_name: inbox.display_name ?? null } : null,
+      summary: readSummary(row.summary),
+      can_decide: access.canDecide,
+    });
   }
   return out;
-}
-
-/**
- * One visible row as the caller may see it. Someone else's private inbox is
- * reduced to metadata (redactApprovalRow) plus the queue's own state: where it
- * came from (never the rule's name), delivery, and what the panel offers.
- * Every row loses the embed's owner columns.
- */
-function shapeForCaller(
-  raw: Record<string, unknown>,
-  access: ApprovalAccess,
-  shaped: Record<string, unknown>,
-): Record<string, unknown> {
-  if (access.redacted) {
-    return {
-      ...redactApprovalRow(raw, access.showRecipients
-        ? { recipients: true, summary: readSummary(raw.summary) as Record<string, unknown> }
-        : {}),
-      status: shaped.status,
-      kind: shaped.kind,
-      rule_id: null,
-      rule_name: null,
-      rule_deleted: shaped.rule_deleted ?? false,
-      ...('decider' in shaped ? { decider: shaped.decider } : {}),
-      decided_via: shaped.decided_via ?? null,
-      ...('delivery' in shaped ? { delivery: shaped.delivery } : {}),
-      // Forward again re-sends mail the caller may not read: the route refuses it.
-      ...('can_forward_again' in shaped ? { can_forward_again: false } : {}),
-      no_approval_wait_reason: raw.no_approval_wait_reason ?? null,
-      can_decide: access.canDecide,
-    };
-  }
-  const inbox = raw.inboxes as { email_address?: string; display_name?: string | null } | null;
-  return {
-    ...shaped,
-    inboxes: inbox ? { email_address: inbox.email_address, display_name: inbox.display_name ?? null } : null,
-    can_decide: access.canDecide,
-  };
 }
 
 /**

@@ -121,7 +121,8 @@
         "hide": "Hide",
         "warnAccount": "This looks like a normal password. {provider} needs an app password here: 16 letters.",
         "warnLength": "An app password has 16 letters. Check that you copied all of it.",
-        "warnNote": "You can still try it."
+        "warnNote": "You can still try it.",
+        "yahooNotice": "Some Yahoo accounts no longer offer app passwords. If yours has no Generate app password option, it can't connect yet."
       },
       "trust": {
         "appPassword": "An app password opens only your mail. Stored encrypted in Stockholm, and you can revoke it any time.",

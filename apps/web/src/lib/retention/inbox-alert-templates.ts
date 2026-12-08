@@ -13,7 +13,7 @@
  * and, when one exists, the provider's connect guide. Never an error string
  * from the provider and never a credential.
  *
- * LOCALES. en, nb, de, pt, ja, es, fr, zh, it, chosen from
+ * LOCALES. en, nb, de, pt, ja, es, fr, zh, it, ko, chosen from
  * workspaces.acquisition_locale with en as the fallback, the same set and the
  * same resolver as the activation help emails. Every locale except en needs a
  * native read before the first live send.
@@ -181,6 +181,21 @@ const COPY: Record<AlertLocale, Copy> = {
     help: 'Se non riesci a ricollegarla, rispondi a questa email e ti aiutiamo.',
     signoff: 'MCPEmails',
   },
+  ko: {
+    subject1: (a) => `${a} 메일함을 다시 연결해 주세요`,
+    subject2: (a) => `알림: ${a} 메일함이 아직 연결되지 않았습니다`,
+    hi: '안녕하세요,',
+    lead1: (a, p, d) =>
+      `MCPEmails가 더 이상 ${a}(${p}) 메일함에 접근할 수 없습니다. ${d}부터 로그인이 거부되고 있어, AI 앱이 이 메일함에서 메일을 읽거나 초안을 작성하거나 보낼 수 없습니다.`,
+    lead2: (a, p, d) =>
+      `${a}(${p}) 메일함이 아직 MCPEmails에 다시 연결되지 않았습니다. ${d}부터 AI 앱이 이 메일함을 사용할 수 없는 상태입니다.`,
+    why: '보통 메일함 비밀번호가 변경되었거나, 앱 비밀번호가 폐기되었거나, 접근 토큰이 만료되었을 때 생기는 일입니다.',
+    action: '대시보드에서 다시 연결해 주세요. 1분 정도면 됩니다:',
+    button: '메일함 다시 연결',
+    guide: (p) => `${p} 단계별 안내:`,
+    help: '다시 연결되지 않으면 이 메일에 답장해 주세요. 도와드리겠습니다.',
+    signoff: 'MCPEmails',
+  },
 };
 
 /** Exported for the tests, which check every locale for banned wording. */
@@ -189,7 +204,7 @@ export function alertCopy(locale: AlertLocale): Copy {
 }
 
 const DATE_LOCALES: Record<AlertLocale, string> = {
-  en: 'en-GB', nb: 'nb-NO', de: 'de-DE', pt: 'pt-BR', ja: 'ja-JP', es: 'es-ES', fr: 'fr-FR', zh: 'zh-CN', it: 'it-IT',
+  en: 'en-GB', nb: 'nb-NO', de: 'de-DE', pt: 'pt-BR', ja: 'ja-JP', es: 'es-ES', fr: 'fr-FR', zh: 'zh-CN', it: 'it-IT', ko: 'ko-KR',
 };
 
 /** The break date, day precision, in UTC (we do not know the reader's zone). */

@@ -99,7 +99,7 @@ async function signupAnchors(locale, provider) {
 }
 
 test('the locales under test are the ones the site routes', () => {
-  assert.deepEqual([...LOCALES], ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja', 'it']);
+  assert.deepEqual([...LOCALES], ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja', 'it', 'ko']);
   assert.equal(routing.defaultLocale, 'en');
   assert.equal(routing.localePrefix, 'as-needed');
 });
