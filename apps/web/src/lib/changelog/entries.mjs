@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-08',
+    kind: 'improved',
+    title: 'A shorter Connect an inbox dialog and a quicker reconnect',
+    body:
+      "Each provider in the Connect an inbox dialog now shows one short line, with app password and Outlook admin consent steps under More help. Reconnecting an inbox opens a short view that names the inbox, says when the saved password stopped working, and asks only for the new password.",
+  },
+  {
     date: '2026-12-07',
     kind: 'fixed',
     title: 'Other deleted messages stay put on servers without single-message delete',
