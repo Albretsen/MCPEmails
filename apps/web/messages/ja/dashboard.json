@@ -124,6 +124,12 @@
     "waitingLive": "最初の呼び出しが届くと、このページは自動で更新されます。",
     "waitingStopped": "まだ呼び出しがありません。プロンプトを試してから、このページを再読み込みしてください。"
   },
+  "reviewCard": {
+    "title": "TrustpilotでMCPEmailsをレビュー",
+    "body": "MCPEmailsを使ってみた感想を、良い点も悪い点もそのままお聞かせください。",
+    "cta": "レビューを書く",
+    "dismiss": "今後表示しない"
+  },
   "heardAbout": {
     "title": "MCPEmails をどこで知りましたか？",
     "sub": "ワンクリックで、どこで知っていただいたかを教えてください。任意です。",
