@@ -71,7 +71,7 @@ const { createServiceRoleClient } = await import('@/lib/supabase/service');
 const { stripe } = await import('@/lib/stripe/client');
 const { softDeleteAccount } = await import('@/lib/account/soft-delete-account');
 const { runErasureNotices } = await import('@/lib/account/erasure-notices');
-const { liveStripeOps, resendErasureSender, supabaseNoticeStore } = await import('@/lib/account/erasure-notices-live');
+const { liveStripeOps, pauseBetweenSends, resendErasureSender, supabaseNoticeStore } = await import('@/lib/account/erasure-notices-live');
 const { accountDeletedLocale } = await import('@/lib/email/account-deleted');
 
 const service = createServiceRoleClient();
@@ -161,6 +161,7 @@ const report = await runErasureNotices({
   store: supabaseNoticeStore(service),
   stripe: liveStripeOps(stripe),
   send: resendErasureSender,
+  pause: pauseBetweenSends,
   limit: 20,
 });
 console.log(`3. Notices: ${JSON.stringify(report)}`);

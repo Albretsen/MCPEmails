@@ -16,7 +16,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { stripe } from '@/lib/stripe/client';
 import { runErasureNotices } from '@/lib/account/erasure-notices';
-import { liveStripeOps, resendErasureSender, supabaseNoticeStore } from '@/lib/account/erasure-notices-live';
+import { liveStripeOps, pauseBetweenSends, resendErasureSender, supabaseNoticeStore } from '@/lib/account/erasure-notices-live';
 
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -41,6 +41,7 @@ export async function POST(request: Request): Promise<Response> {
       store: supabaseNoticeStore(createServiceRoleClient()),
       stripe: liveStripeOps(stripe),
       send: resendErasureSender,
+      pause: pauseBetweenSends,
       limit: 20,
     });
     console.log('[account-erasure-notices]', JSON.stringify(report));
