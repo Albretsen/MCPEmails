@@ -111,10 +111,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!redirect_uri || typeof redirect_uri !== 'string') {
     return NextResponse.json({ error: 'redirect_uri is required.' }, { status: 400 });
   }
-  if (!code_challenge || typeof code_challenge !== 'string') {
-    return NextResponse.json({ error: 'code_challenge is required.' }, { status: 400 });
+  // PKCE is required for every client except a confidential one (checked
+  // after the client is resolved below). When a challenge is sent, it is S256.
+  if (code_challenge !== undefined && code_challenge !== null && code_challenge !== '' && typeof code_challenge !== 'string') {
+    return NextResponse.json({ error: 'code_challenge must be a string.' }, { status: 400 });
   }
-  if (challenge_method !== 'S256') {
+  const challenge = typeof code_challenge === 'string' && code_challenge !== '' ? code_challenge : null;
+  if (challenge && challenge_method !== 'S256') {
     return NextResponse.json({ error: 'Only code_challenge_method=S256 is supported.' }, { status: 400 });
   }
 
@@ -179,6 +182,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const isCimd = looksLikeUrlClientId(client_id);
 
   let oauthClient: { client_id: string; client_name: string; redirect_uris: string[]; scopes_allowed: string[] };
+  let isConfidential = false;
 
   if (isCimd) {
     const resolved = await resolveCimdClient(client_id);
@@ -212,7 +216,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   } else {
     const { data: registered, error: clientError } = await supabase
       .from('oauth_clients')
-      .select('client_id, client_name, redirect_uris, scopes_allowed, deactivated_at')
+      .select('client_id, client_name, redirect_uris, scopes_allowed, deactivated_at, client_type')
       .eq('client_id', client_id)
       .is('deactivated_at', null)
       .single();
@@ -222,6 +226,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     oauthClient = registered;
+    isConfidential = registered.client_type === 'confidential';
+  }
+
+  // Only a confidential client (which proves itself with its secret at the
+  // token endpoint) may skip PKCE.
+  if (!challenge && !isConfidential) {
+    return NextResponse.json({ error: 'code_challenge is required.' }, { status: 400 });
   }
 
   // Same-origin or port-agnostic loopback for CIMD (RFC 8252 §7.3), exact
@@ -334,8 +345,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     user_id:              user.id,
     client_name:          oauthClient.client_name,
     redirect_uri,
-    code_challenge:       code_challenge,
-    code_challenge_method: 'S256',
+    code_challenge:       challenge,
+    code_challenge_method: challenge ? 'S256' : null,
     scopes:               approvedScopes,
     inbox_ids:            effectiveInboxIds,
     // null records "the client sent no resource" (pre-2025-06-18 MCP clients);
