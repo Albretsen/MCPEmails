@@ -125,8 +125,8 @@
     "waitingStopped": "아직 호출이 없습니다. 프롬프트를 시도한 뒤 이 페이지를 새로고침하세요."
   },
   "reviewCard": {
-    "title": "Trustpilot에서 MCPEmails 리뷰하기",
-    "body": "MCPEmails를 사용해 보신 경험을 좋았던 점이든 아쉬웠던 점이든 다른 분들께 솔직하게 들려주세요.",
+    "title": "Trustpilot에 MCPEmails 리뷰 남기기",
+    "body": "MCPEmails를 사용해 보신 경험을 좋은 점이든 아쉬운 점이든 다른 분들께 알려 주세요.",
     "cta": "리뷰 작성하기",
     "dismiss": "다시 보지 않기"
   },
