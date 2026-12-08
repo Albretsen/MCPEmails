@@ -40,6 +40,11 @@ export interface AuditFilters {
   since: string | null;
   /** ISO timestamp, exclusive. */
   until: string | null;
+  /**
+   * Tool calls only: one send, by its send_id or its Message-ID (MCPE-21).
+   * See parseAuditSendSearch.
+   */
+  send?: string | null;
 }
 
 export interface AuditPerson {
@@ -59,6 +64,10 @@ export interface AuditCallEntry {
   errorCode: string | null;
   durationMs: number | null;
   createdAt: string;
+  /** An outbound call's send id (MCPE-21); null for every other call. */
+  sendId: string | null;
+  /** The message id the send produced, when it produced one. */
+  messageId: string | null;
 }
 
 export interface AuditEventEntry {
@@ -73,7 +82,7 @@ export interface AuditEventEntry {
 }
 
 const CALL_COLUMNS =
-  'id, tool_name, status, error_code, duration_ms, created_at, user_id, inboxes(email_address, display_name), api_keys(name, key_prefix)';
+  'id, tool_name, status, error_code, duration_ms, created_at, user_id, send_id, message_id, inboxes(email_address, display_name), api_keys(name, key_prefix)';
 const EVENT_COLUMNS = 'id, kind, actor_user_id, target, details, created_at';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -83,6 +92,24 @@ export function parseAuditDate(value: string | null): string | null {
   if (!value) return null;
   const ms = Date.parse(value);
   return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+}
+
+/**
+ * The audit log's send search (MCPE-21): a send_id (a UUID) or a Message-ID,
+ * with or without its angle brackets. Null when absent or not plausible.
+ */
+export function parseAuditSendSearch(value: string | null): string | null {
+  const q = (value ?? '').trim();
+  if (!q || q.length > 300 || /[\s,()]/.test(q)) return null;
+  return q;
+}
+
+/** Narrow a tool-call query to one send. Never an `or`: the member scope uses it. */
+function applySendSearch(query: any, q: string | null | undefined): any {
+  if (!q) return query;
+  if (UUID_RE.test(q)) return query.eq('send_id', q.toLowerCase());
+  const bare = q.replace(/^<|>$/g, '');
+  return query.in('message_id', [...new Set([q, bare, `<${bare}>`])]);
 }
 
 export function parseAuditPaging(url: URL): { page: number; pageSize: number } {
@@ -152,6 +179,8 @@ function shapeCall(row: any, people: Map<string, AuditPerson>): AuditCallEntry {
     errorCode: row.error_code ?? null,
     durationMs: row.duration_ms ?? null,
     createdAt: row.created_at,
+    sendId: row.send_id ?? null,
+    messageId: row.message_id ?? null,
   };
 }
 
@@ -227,8 +256,8 @@ export async function fetchAuditCallsPage(
     ? q.or(`inbox_id.not.is.null,user_id.eq.${opts.memberUserId}`)
     : q, opts.excludeInboxIds);
   const [countResult, rowsResult] = await Promise.all([
-    applyFilters(scope(reader.from('activity_log').select('id', { count: 'exact', head: true }).eq('workspace_id', workspaceId)), opts.filters),
-    applyFilters(scope(reader.from('activity_log').select(CALL_COLUMNS).eq('workspace_id', workspaceId)), opts.filters)
+    applySendSearch(applyFilters(scope(reader.from('activity_log').select('id', { count: 'exact', head: true }).eq('workspace_id', workspaceId)), opts.filters), opts.filters.send),
+    applySendSearch(applyFilters(scope(reader.from('activity_log').select(CALL_COLUMNS).eq('workspace_id', workspaceId)), opts.filters), opts.filters.send)
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
       .range(from, from + opts.pageSize - 1),
@@ -282,12 +311,14 @@ export function csvLine(cells: unknown[]): string {
 
 export const CALLS_CSV_HEADER = [
   'time_utc', 'person_email', 'person_name', 'tool', 'inbox', 'api_key', 'api_key_prefix', 'status', 'error_code', 'duration_ms',
+  'send_id', 'message_id',
 ];
 export const EVENTS_CSV_HEADER = ['time_utc', 'actor_email', 'actor_name', 'event', 'target', 'target_email', 'details'];
 
 export function callCsvRow(e: AuditCallEntry): string {
   return csvLine([
     e.createdAt, e.person?.email, e.person?.name, e.tool, e.inbox, e.apiKeyName, e.apiKeyPrefix, e.status, e.errorCode, e.durationMs,
+    e.sendId, e.messageId,
   ]);
 }
 
@@ -386,7 +417,7 @@ async function fetchCallsAfter(
   excludeInboxIds: readonly string[] = [],
 ) {
   const { data, error } = await afterCursor(
-    applyFilters(excluding(service.from('activity_log').select(CALL_COLUMNS).eq('workspace_id', workspaceId), excludeInboxIds), filters),
+    applySendSearch(applyFilters(excluding(service.from('activity_log').select(CALL_COLUMNS).eq('workspace_id', workspaceId), excludeInboxIds), filters), filters.send),
     cursor,
   )
     .order('created_at', { ascending: false })

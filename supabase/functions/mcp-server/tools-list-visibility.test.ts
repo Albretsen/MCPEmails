@@ -305,7 +305,7 @@ Deno.test("the first consent grants no write, which is the point of narrowing it
       assert(
         legacy.endsWith("_list") || legacy.endsWith("_get") ||
           ["email_read", "email_read_batch", "email_search", "email_attachment", "email_extract",
-            "email_original"].includes(legacy),
+            "email_original", "send_status"].includes(legacy),
         `${tool.name}{action:"${action}"} dispatches to ${legacy} and is reachable with the ` +
           `first-consent scope, but is not a read`,
       );
@@ -423,6 +423,8 @@ Deno.test("no tool other than contact_search changed which scopes authorize it",
     "email_read:attachment": ["read:email"],
     "email_read:extract": ["read:email"],
     "email_read:original": ["read:email"],
+    // MCPE-21: reads our send records; a send-only key may check its sends.
+    "email_read:send_status": ["read:email", "send:email"],
     "email_organize:move": ["manage:folders"],
     "email_organize:move_batch": ["manage:folders"],
     "email_organize:copy": ["manage:folders"],

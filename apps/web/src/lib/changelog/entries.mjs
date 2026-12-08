@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-08',
+    kind: 'added',
+    title: 'Check whether a send went out',
+    body:
+      "Every email sent through MCPEmails now gets a send ID. The audit log on the Security page shows the send ID and Message-ID under each send and lets you search by either, and your assistant or script can ask whether a send went out, by its idempotency key or send ID, without sending it twice.",
+  },
+  {
+    date: '2026-12-08',
     kind: 'improved',
     title: 'A shorter Connect an inbox dialog and a quicker reconnect',
     body:
