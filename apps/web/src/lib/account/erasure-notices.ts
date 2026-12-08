@@ -21,6 +21,7 @@
  * Called by /api/internal/account-erasure-notices/dispatch (pg_cron, every 15
  * minutes) and by scripts/erase-account.ts right after a support erasure.
  */
+import { createHash } from 'node:crypto';
 import type { AccountErasedEmail } from '@/lib/email/account-erased';
 import { accountDeletedLocale } from '@/lib/email/account-deleted';
 import { buildAccountErasedEmail, type StripeLine } from '@/lib/email/account-erased';
@@ -148,7 +149,7 @@ export async function runErasureNotices(params: {
     });
     if (sentBefore && params.pause) await params.pause();
     sentBefore = true;
-    const result = await params.send({ ...email, to: row.email, idempotencyKey: `account-erased-${row.id}` });
+    const result = await params.send({ ...email, to: row.email, idempotencyKey: erasureIdempotencyKey(row.id, row.email) });
     if (result.ok) {
       await params.store.close(row.id, { status: 'sent', stripe_outcome: stripeOutcome, last_error: null });
       report.sent += 1;
@@ -161,4 +162,15 @@ export async function runErasureNotices(params: {
     }
   }
   return report;
+}
+
+/**
+ * Staging and production share one Resend team, and both number their notices
+ * from 1, so `account-erased-<id>` alone collided: Resend refused the prod send
+ * as invalid_idempotent_request for 24 hours after staging used the same key.
+ * The recipient hash makes the key unique per environment and stable per row.
+ */
+export function erasureIdempotencyKey(id: number, email: string): string {
+  const hash = createHash('sha256').update(email.trim().toLowerCase()).digest('hex').slice(0, 16);
+  return `account-erased-${id}-${hash}`;
 }
