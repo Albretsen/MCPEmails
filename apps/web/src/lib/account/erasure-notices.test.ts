@@ -167,3 +167,16 @@ test('every locale has every string, no unfilled placeholder, no dashes or angle
     }
   }
 });
+
+test('sends are paced: one pause between two sends, none before the first', async () => {
+  let pauses = 0;
+  const sent: string[] = [];
+  await runErasureNotices({
+    store: { claim: async () => [row({ id: 1 }), row({ id: 2, email: 'b@example.invalid' })], close: async () => {}, retry: async () => {} },
+    stripe: { hasPaid: async () => false, deleteCustomer: async () => {} },
+    send: async (e) => { sent.push(e.to); return { ok: true, id: null }; },
+    pause: async () => { pauses += 1; },
+  });
+  assert.equal(sent.length, 2);
+  assert.equal(pauses, 1);
+});
