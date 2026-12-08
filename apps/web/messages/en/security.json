@@ -38,7 +38,7 @@
       },
       {
         "data": "OAuth token or app password",
-        "accessed": "Decrypted on our servers only for the request that needs it",
+        "accessed": "Decrypted on our servers only to connect to your mailbox: for a call your agent makes, or for a feature you set up that runs in the background (scheduled sends, automations, reminders, the morning brief, new-mail notifications)",
         "stored": "Yes, encrypted at rest with AES-256-GCM; key held separately"
       },
       {
@@ -67,12 +67,17 @@
         "stored": "Sender and the first 120 characters of the subject, for 90 days. Never the body"
       },
       {
+        "data": "Files you upload to attach to an email",
+        "accessed": "Uploaded by you through a one-time link, then read when your agent attaches it",
+        "stored": "In private storage, deleted about 2 hours after upload"
+      },
+      {
         "data": "Tool-call activity (metadata)",
         "accessed": "Recorded for your own audit log",
-        "stored": "Tool name, inbox, timestamp, and status only. No email content"
+        "stored": "Tool name, inbox, the key or person that made the call, timestamp, duration, status and error code. No email content"
       }
     ],
-    "outro": "The deliberate exceptions are features that have to remember part of a message: a scheduled or held send, a follow-up or snooze, and the automation run log. Each keeps only what it needs, for as long as the table above says."
+    "outro": "The deliberate exceptions are features that have to remember part of a message, or a file you hand us: a scheduled or held send, a follow-up or snooze, the automation run log, and a file you upload to attach. Each keeps only what it needs, for as long as the table above says."
   },
   "verify": {
     "title": "3. You don't have to trust me, you can check",
@@ -104,17 +109,66 @@
       "OAuth tokens and IMAP credentials are encrypted at rest using AES-256-GCM. The encryption key is held as a server secret, separate from the database, and is never stored alongside the encrypted data.",
       "API keys are hashed with SHA-256 before storage. The raw key cannot be recovered from the hash.",
       "Database access is protected by Row-Level Security policies that stop one workspace from reaching another's data, even if a query is written wrong.",
-      "Administrative access to production infrastructure requires multi-factor authentication and is logged."
+      "Administrative access to production infrastructure is limited to one person and requires multi-factor authentication."
     ]
   },
+  "deletion": {
+    "title": "6. When your data is deleted",
+    "intro": "When you delete your account in Settings, this is what happens and when. You get a confirmation email right away, and a second one when the erasure is complete.",
+    "thWhat": "What",
+    "thWhen": "When it is deleted",
+    "rows": [
+      {
+        "what": "Your subscription",
+        "when": "Cancelled at once. No further charges."
+      },
+      {
+        "what": "Mailbox passwords and tokens",
+        "when": "Erased at once. For Gmail connected with Google sign-in, we also ask Google to end our access."
+      },
+      {
+        "what": "API keys and AI app connections",
+        "when": "Revoked at once."
+      },
+      {
+        "what": "Scheduled emails and sends waiting for approval",
+        "when": "Cancelled at once, and the stored message is removed."
+      },
+      {
+        "what": "Your account, workspaces, mailbox settings, activity log, security log, send history, rules and reminders",
+        "when": "Erased by a daily job 29 to 30 days after you delete the account. Until then the account cannot be used, but we can restore it if you write to us."
+      },
+      {
+        "what": "Messages you sent through the support form in the app",
+        "when": "The content is erased with the account. The ticket reference, category and dates remain."
+      },
+      {
+        "what": "Your customer record at Stripe",
+        "when": "Deleted with the account if you never paid. If you paid, invoices and payment records stay with Stripe for 5 years, as Norwegian bookkeeping law requires."
+      },
+      {
+        "what": "Database backups",
+        "when": "Encrypted daily backups are kept for 7 days, so erased data is gone from the backups at most 8 days after it is erased."
+      },
+      {
+        "what": "A mailbox you disconnect (the account stays)",
+        "when": "Its password or token is erased at once. Its settings are erased 30 days later."
+      },
+      {
+        "what": "Statistics",
+        "when": "One anonymous row per erased account: sign-up date, deletion date, plan, and whether it ever paid. Nothing that identifies you."
+      }
+    ],
+    "outro": "Want it gone sooner? Write to <supportEmail></supportEmail> from your account's email address. Once we have confirmed the request, we erase everything at once, without the 30-day wait, except the payment records the law requires us to keep."
+  },
   "google": {
-    "title": "6. Google, Microsoft and provider verification",
+    "title": "7. Google, Microsoft and provider verification",
     "p1": "Gmail access uses Google's restricted scopes, the tier Google scrutinises most closely.",
     "p2": "MCPEmails' use and transfer of information received from Google APIs to any other app adheres to the <link>Google API Services User Data Policy</link>, including the Limited Use requirements.",
     "p3": "Outlook and Microsoft 365 access goes through Microsoft Graph, from an app whose publisher is verified by Microsoft, and asks only for a named set of permissions shown on Microsoft's consent screen: Mail.ReadWrite, Mail.Send, offline_access, openid, profile and email. For Fastmail, iCloud, Yahoo, Zoho, Yandex, and other IMAP providers, you connect with a provider-issued app password that you can revoke at any time, with no broad OAuth scopes for us to over-request."
   },
   "subprocessors": {
-    "title": "7. Subprocessors",
+    "title": "8. Subprocessors",
     "intro": "We keep the list of companies that touch any data short. Each processes data only on our instructions, under a data processing agreement or the provider's standard data processing terms, and our <dpa>Data Processing Agreement</dpa> is available to customers who need one. Note what is absent: no AI provider is on this list. MCPEmails does not send your email to any model of its own. Your agent does that, under your control and its provider's data policy.",
     "thProvider": "Provider",
     "thPurpose": "Purpose",
@@ -153,7 +207,7 @@
     ]
   },
   "report": {
-    "title": "8. Reporting a vulnerability",
+    "title": "9. Reporting a vulnerability",
     "p1": "If you find a security issue, please report it. I would much rather hear it from you than read about it later.",
     "points": [
       "Email <securityEmail></securityEmail> with details and steps to reproduce.",

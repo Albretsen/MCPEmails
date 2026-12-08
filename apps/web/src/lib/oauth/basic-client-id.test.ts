@@ -13,9 +13,14 @@ test('Bearer is not client auth', () => {
   assert.equal(basicClientId('Bearer abc').kind, 'absent');
 });
 
-test('Basic id:secret yields the id, secret ignored', () => {
+test('Basic id:secret yields the id and the secret', () => {
   const r = basicClientId(`Basic ${b64('mcpc_123:whatever')}`);
-  assert.deepEqual(r, { kind: 'ok', clientId: 'mcpc_123' });
+  assert.deepEqual(r, { kind: 'ok', clientId: 'mcpc_123', clientSecret: 'whatever' });
+});
+
+test('Basic secret is form-decoded and may contain a colon', () => {
+  const r = basicClientId(`Basic ${b64('abc:s%2Bx:y')}`);
+  assert.deepEqual(r, { kind: 'ok', clientId: 'abc', clientSecret: 's+x:y' });
 });
 
 test('scheme is case-insensitive', () => {
@@ -24,11 +29,11 @@ test('scheme is case-insensitive', () => {
 
 test('form-urlencoded id is decoded (RFC 6749 2.3.1)', () => {
   const r = basicClientId(`Basic ${b64('https%3A%2F%2Fexample.com%2Fc.json:s')}`);
-  assert.deepEqual(r, { kind: 'ok', clientId: 'https://example.com/c.json' });
+  assert.deepEqual(r, { kind: 'ok', clientId: 'https://example.com/c.json', clientSecret: 's' });
 });
 
 test('id without colon is accepted', () => {
-  assert.deepEqual(basicClientId(`Basic ${b64('abc')}`), { kind: 'ok', clientId: 'abc' });
+  assert.deepEqual(basicClientId(`Basic ${b64('abc')}`), { kind: 'ok', clientId: 'abc', clientSecret: null });
 });
 
 test('empty id or garbage is invalid', () => {
@@ -38,15 +43,15 @@ test('empty id or garbage is invalid', () => {
 });
 
 test('resolve: body only', () => {
-  assert.deepEqual(resolveTokenClientId(' abc ', null), { ok: true, clientId: 'abc' });
+  assert.deepEqual(resolveTokenClientId(' abc ', null), { ok: true, clientId: 'abc', basicSecret: null });
 });
 
 test('resolve: header only (Gemini Enterprise default)', () => {
-  assert.deepEqual(resolveTokenClientId(undefined, `Basic ${b64('abc:s')}`), { ok: true, clientId: 'abc' });
+  assert.deepEqual(resolveTokenClientId(undefined, `Basic ${b64('abc:s')}`), { ok: true, clientId: 'abc', basicSecret: 's' });
 });
 
 test('resolve: both and equal', () => {
-  assert.deepEqual(resolveTokenClientId('abc', `Basic ${b64('abc:s')}`), { ok: true, clientId: 'abc' });
+  assert.deepEqual(resolveTokenClientId('abc', `Basic ${b64('abc:s')}`), { ok: true, clientId: 'abc', basicSecret: 's' });
 });
 
 test('resolve: both and different is refused', () => {

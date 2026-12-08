@@ -7,6 +7,7 @@ import { APPROVAL_LIST_LIMIT, waitingForRule } from '@/lib/approvals/waiting';
 import { Badge, Btn, Icon } from '../Primitives';
 import { useEscapeKey } from './useEscapeKey';
 import { useToast } from './Toast';
+import { StableBlock, useDashboardData } from './data/dashboardData';
 import { NoApprovalRules, RunsWithoutApprovalBadge } from './NoApprovalRules';
 import { canonicalJson, formCoverage } from '@/lib/approvals/no-approval';
 // Health is derived in one place, shared with the server-side validator module,
@@ -236,35 +237,32 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [], pendingApp
   const t = useTranslations('dashboard');
   const { toast } = useToast();
 
-  const [rules, setRules] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  // Settled data (only this workspace's owners and admins change it); the
+  // cached copy shows at once and every visit refreshes it.
+  const list = useDashboardData('/api/automations');
+  const rules = useMemo(() => (Array.isArray(list.data?.automations) ? list.data.automations : []), [list.data]);
+  const loading = list.isLoading;
+  const error = list.error
+    ? (typeof list.error.body?.error === 'string' && list.error.body.error ? list.error.body.error : t('automations.errorLoad'))
+    : '';
   const [formRule, setFormRule] = useState(null); // { mode: 'create' | 'edit', rule }
   const [runsRule, setRunsRule] = useState(null);
   const [deleteRule, setDeleteRule] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [approvalHelpOpen, setApprovalHelpOpen] = useState(false);
-  const [noApproval, setNoApproval] = useState(null);
 
   const canManage = userRole === 'owner' || userRole === 'admin';
 
-  // A failure here leaves the section out and every row saying what it says
-  // without coverage. The server decides at run time regardless.
-  const loadNoApproval = useCallback(async () => {
-    try {
-      const response = await fetch('/api/no-approval-rules', { cache: 'no-store' });
-      if (!response.ok) return;
-      const payload = await response.json().catch(() => null);
-      if (payload) setNoApproval(payload);
-    } catch {
-      // Keep what the page has.
-    }
-  }, []);
+  /** Refetch the list into the shared cache. */
+  const reload = list.mutate;
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => { void loadNoApproval(); }, 0);
-    return () => window.clearTimeout(timer);
-  }, [loadNoApproval]);
+  // No-approval rules (NoApprovalRules.jsx) and which automations they cover,
+  // through the dashboard's shared cache. A failure leaves the section out and
+  // every row saying what it says without coverage. The server decides at run
+  // time regardless.
+  const noApprovalQuery = useDashboardData('/api/no-approval-rules');
+  const noApproval = noApprovalQuery.error ? null : noApprovalQuery.data ?? null;
+  const loadNoApproval = noApprovalQuery.mutate;
 
   const coverageByRule = useMemo(
     () => new Map((noApproval?.coverage ?? []).map((row) => [row.triage_rule_id, row])),
@@ -285,33 +283,14 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [], pendingApp
     return () => window.clearTimeout(timer);
   }, [wantedRuns, rules]);
 
-  const load = useCallback(async () => {
-    try {
-      const response = await fetch('/api/automations', { cache: 'no-store' });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error || t('automations.errorLoad'));
-      setRules(Array.isArray(payload.automations) ? payload.automations : []);
-      setError('');
-    } catch (loadError) {
-      setError(loadError instanceof Error && loadError.message ? loadError.message : t('automations.errorLoad'));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => { void load(); }, 0);
-    return () => window.clearTimeout(timer);
-  }, [load]);
-
   // A rule holding a lease is mid-run. Poll while any is, so the last-run column
   // resolves on its own instead of leaving the user to guess when to refresh.
   const anyRunning = rules.some((rule) => Boolean(rule.running_since));
   useEffect(() => {
     if (!anyRunning) return undefined;
-    const id = window.setInterval(() => { void load(); }, 5000);
+    const id = window.setInterval(() => { void reload(); }, 5000);
     return () => window.clearInterval(id);
-  }, [anyRunning, load]);
+  }, [anyRunning, reload]);
 
   const toggleEnabled = async (rule) => {
     if (!canManage || busyId) return;
@@ -329,7 +308,13 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [], pendingApp
           : (payload.error || t('automations.errorGeneric')));
       }
       toast({ message: rule.enabled ? t('automations.toastDisabled') : t('automations.toastEnabled'), variant: 'success' });
-      await load();
+      // Write through at once, then refetch for the server's own row.
+      await reload(
+        (current) => (current && Array.isArray(current.automations)
+          ? { ...current, automations: current.automations.map((row) => (row.id === rule.id ? { ...row, enabled: !rule.enabled } : row)) }
+          : current),
+        { revalidate: true },
+      );
     } catch (toggleError) {
       toast({ message: toggleError instanceof Error && toggleError.message ? toggleError.message : t('automations.errorGeneric'), variant: 'error' });
     } finally {
@@ -356,7 +341,13 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [], pendingApp
         toast({ message: t('automations.toastDeleted'), variant: 'success' });
       }
       setDeleteRule(null);
-      await load();
+      const deletedId = deleteRule.id;
+      await reload(
+        (current) => (current && Array.isArray(current.automations)
+          ? { ...current, automations: current.automations.filter((row) => row.id !== deletedId) }
+          : current),
+        { revalidate: true },
+      );
     } catch (removeError) {
       toast({ message: removeError instanceof Error && removeError.message ? removeError.message : t('automations.errorGeneric'), variant: 'error' });
     } finally {
@@ -388,13 +379,9 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [], pendingApp
         </span>
       </div>
 
-      {/* A broken automation is invisible by nature: it stops touching the
-          mailbox and nothing else changes. This banner is the one place that
-          says so out loud, above the fold, before the table the user would
-          otherwise have to read row by row. */}
-      {!loading ? <HealthBanner rules={rules} t={t} /> : null}
-
-      {!canManage && !loading && !error ? (
+      {/* Known from the role alone, so it is there from the first paint
+          instead of popping in above the list once it loads. */}
+      {!canManage ? (
         <div className="alert" role="status" style={{ marginBottom: 16 }}>
           {t('automations.viewerNotice')}
         </div>
@@ -403,73 +390,74 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [], pendingApp
       {error ? (
         <div className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>
           <span>{error}</span>
-          <Btn size="sm" variant="secondary" icon="refresh" onClick={() => { setLoading(true); void load(); }} disabled={loading}>
+          <Btn size="sm" variant="secondary" icon="refresh" onClick={() => { void reload(); }} disabled={loading || list.isRefreshing}>
             {t('automations.retry')}
           </Btn>
         </div>
       ) : null}
 
-      <div className="card">
-        <div className="tbl-wrap">
-          {loading ? (
-            <RuleTableSkeleton label={t('automations.loadingLabel')} />
-          ) : rules.length === 0 ? (
-            <div className="empty">
-              <div className="ico"><Icon name="zap" size={20} /></div>
-              <h3>{t('automations.empty.title')}</h3>
-              <p>{t('automations.empty.body')}</p>
-              {canManage ? (
-                <Btn variant="primary" icon="plus" onClick={() => setFormRule({ mode: 'create', rule: null })}>
-                  {t('automations.empty.cta')}
-                </Btn>
-              ) : null}
-            </div>
-          ) : (
-            <table className="tbl">
-              <thead>
-                <tr>
-                  <th>{t('automations.table.name')}</th>
-                  <th>{t('automations.table.inbox')}</th>
-                  <th>{t('automations.table.cadence')}</th>
-                  <th>{t('automations.table.action')}</th>
-                  <th>{t('automations.table.enabled')}</th>
-                  <th>{t('automations.table.lastRun')}</th>
-                  <th className="right">{t('automations.table.actionsCol')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rules.map((rule) => (
-                  <RuleRow
-                    key={rule.id}
-                    rule={rule}
-                    t={t}
-                    waiting={waitingForRule(pendingApprovals, rule.id).length}
-                    coverage={coverageByRule.get(rule.id)}
-                    waitingPageFull={pendingApprovals.length >= APPROVAL_LIST_LIMIT}
-                    onOpenApprovals={onOpenApprovalsForRule}
-                    canManage={canManage}
-                    busy={busyId === rule.id}
-                    onToggle={() => toggleEnabled(rule)}
-                    onEdit={() => setFormRule({ mode: 'edit', rule })}
-                    onDuplicate={() => setFormRule({
-                      mode: 'create',
-                      duplicate: true,
-                      rule: duplicateRuleDraft(
-                        rule,
-                        t('automations.modal.duplicateName', { name: rule.name }).slice(0, MAX_NAME_LENGTH),
-                        inboxes.length,
-                      ),
-                    })}
-                    onApprovalHelp={() => setApprovalHelpOpen(true)}
-                    onRuns={() => setRunsRule(rule)}
-                    onDelete={() => setDeleteRule(rule)}
-                  />
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </div>
+      {/* The health banner and the list both depend on the rules, so they share
+          one block that keeps the height it last had while the first copy
+          loads: nothing appears late above content already on screen. */}
+      <StableBlock id="automations-list" loading={loading} skeleton={<RuleListSkeleton label={t('automations.loadingLabel')} t={t} />}>
+        {/* A broken automation is invisible by nature: it stops touching the
+            mailbox and nothing else changes. This banner is the one place that
+            says so out loud, above the fold, before the table the user would
+            otherwise have to read row by row. */}
+        <HealthBanner rules={rules} t={t} />
+
+        {/* No copy and a failed load: only the error above, never the empty
+            state ("no automations yet") that the data has not said. */}
+        {list.data ? <div className="card">
+          <div className="tbl-wrap">
+            {rules.length === 0 ? (
+              <div className="empty">
+                <div className="ico"><Icon name="zap" size={20} /></div>
+                <h3>{t('automations.empty.title')}</h3>
+                <p>{t('automations.empty.body')}</p>
+                {canManage ? (
+                  <Btn variant="primary" icon="plus" onClick={() => setFormRule({ mode: 'create', rule: null })}>
+                    {t('automations.empty.cta')}
+                  </Btn>
+                ) : null}
+              </div>
+            ) : (
+              <table className="tbl">
+                <RuleTableHead t={t} />
+                <tbody>
+                  {rules.map((rule) => (
+                    <RuleRow
+                      key={rule.id}
+                      rule={rule}
+                      t={t}
+                      waiting={waitingForRule(pendingApprovals, rule.id).length}
+                      coverage={coverageByRule.get(rule.id)}
+                      waitingPageFull={pendingApprovals.length >= APPROVAL_LIST_LIMIT}
+                      onOpenApprovals={onOpenApprovalsForRule}
+                      canManage={canManage}
+                      busy={busyId === rule.id}
+                      onToggle={() => toggleEnabled(rule)}
+                      onEdit={() => setFormRule({ mode: 'edit', rule })}
+                      onDuplicate={() => setFormRule({
+                        mode: 'create',
+                        duplicate: true,
+                        rule: duplicateRuleDraft(
+                          rule,
+                          t('automations.modal.duplicateName', { name: rule.name }).slice(0, MAX_NAME_LENGTH),
+                          inboxes.length,
+                        ),
+                      })}
+                      onApprovalHelp={() => setApprovalHelpOpen(true)}
+                      onRuns={() => setRunsRule(rule)}
+                      onDelete={() => setDeleteRule(rule)}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div> : null}
+      </StableBlock>
 
       {!loading ? (
         <NoApprovalRules
@@ -493,7 +481,7 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [], pendingApp
           onSaved={async (message) => {
             setFormRule(null);
             toast({ message, variant: 'success' });
-            await Promise.all([load(), loadNoApproval()]);
+            await Promise.all([reload(), loadNoApproval()]);
           }}
         />
       ) : null}
@@ -689,6 +677,55 @@ function describeAction(action, t, onApprovalHelp, coverage) {
 
 /* ── Skeleton ──────────────────────────────────────────────────────────── */
 
+function RuleTableHead({ t }) {
+  return (
+    <thead>
+      <tr>
+        <th>{t('automations.table.name')}</th>
+        <th>{t('automations.table.inbox')}</th>
+        <th>{t('automations.table.cadence')}</th>
+        <th>{t('automations.table.action')}</th>
+        <th>{t('automations.table.enabled')}</th>
+        <th>{t('automations.table.lastRun')}</th>
+        <th className="right">{t('automations.table.actionsCol')}</th>
+      </tr>
+    </thead>
+  );
+}
+
+/**
+ * The rules list while its first copy loads: the real card, table and head
+ * with shimmer bars in two body rows (cells use the table's own padding and
+ * the buttons' height, so a row is as tall as a one-line rule). Later visits reserve the height the list
+ * last had through StableBlock, whatever it held.
+ */
+function RuleListSkeleton({ label, t }) {
+  return (
+    <div className="card" role="status" aria-label={label}>
+      <div className="tbl-wrap">
+        <table className="tbl" aria-hidden="true">
+          <RuleTableHead t={t} />
+          <tbody>
+            {[0, 1].map((row) => (
+              <tr key={row}>
+                <td><span className="sk" style={{ width: row ? '54%' : '68%', height: 14 }} /></td>
+                <td><span className="sk" style={{ width: '70%', height: 14 }} /></td>
+                <td><span className="sk" style={{ width: '54%', height: 14 }} /></td>
+                <td><span className="sk" style={{ width: row ? '58%' : '72%', height: 14 }} /></td>
+                <td><span className="sk sk-pill" style={{ width: 52, height: 18 }} /></td>
+                <td><span className="sk sk-pill" style={{ width: 64, height: 20 }} /></td>
+                {/* The row's buttons are 28px tall: so is this bar, so the row is too. */}
+                <td className="right"><span className="sk" style={{ width: 72, height: 28, marginLeft: 'auto', borderRadius: 8 }} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/** The run-history modals' loading bars. */
 function RuleTableSkeleton({ label }) {
   return (
     <div role="status" aria-label={label} style={{ padding: '14px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>

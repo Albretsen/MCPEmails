@@ -494,7 +494,7 @@ export { checkoutLocale, type CheckoutLocale } from '@/lib/stripe/checkout-local
  * has both: app/[locale]/cancel/content.mjs and withdrawal/content.mjs) and
  * keeps the register its pricing page uses: formal Sie in German, vous in
  * French, tú in Spanish, você in Brazilian Portuguese, です/ます in Japanese,
- * tu in Italian, du in Norwegian.
+ * tu in Italian, 합니다체 in Korean, du in Norwegian.
  *
  * The order is fixed in every language: the payment obligation first, right
  * next to the button, then the reassurance line, then where to cancel, then
@@ -606,6 +606,23 @@ function checkoutCustomText(
         },
         after_submit: {
           message: 'Ti riportiamo su mcpemails.com per collegare le tue caselle.',
+        },
+      };
+    case 'ko':
+      // As in Japanese, the 14-day sentence is OUR refund promise (terms
+      // 5.4), not a statement of Korean consumer law, so it is worded as a
+      // refund and the link label says so. The link goes to /ko/withdrawal.
+      return {
+        submit: {
+          message:
+            '구독하면 해지하기 전까지 결제 주기마다 표시된 요금을 결제하게 됩니다. ' +
+            `${reassurance} ` +
+            `해지는 대시보드 또는 [${cancelLabel}](${cancelUrl})에서 할 수 있습니다. ` +
+            `결제 후 14일 이내에는 전액 환불해 드립니다: [14일 환불 안내](${withdrawalUrl}). ` +
+            '구매 전 문의: hello@mcpemails.com',
+        },
+        after_submit: {
+          message: 'mcpemails.com으로 돌아가 메일함을 연결합니다.',
         },
       };
     case 'nb':
@@ -1980,6 +1997,7 @@ const PASS_DATE_LOCALES: Record<CheckoutLocale, string> = {
   pt: 'pt-BR',
   ja: 'ja-JP',
   it: 'it-IT',
+  ko: 'ko-KR',
   nb: 'nb-NO',
 };
 
@@ -2077,6 +2095,18 @@ function passCustomText(
         },
         after_submit: {
           message: 'Ti riportiamo su mcpemails.com.',
+        },
+      };
+    case 'ko':
+      return {
+        submit: {
+          message:
+            `한 번만 결제합니다. ${until}까지 Personal을 이용할 수 있습니다. 자동 갱신이 없어 해지할 것도 없습니다. ` +
+            `14일 이내에는 전액 환불해 드립니다: [14일 환불 안내](${withdrawalUrl}). ` +
+            '구매 전 문의: hello@mcpemails.com',
+        },
+        after_submit: {
+          message: 'mcpemails.com으로 돌아갑니다.',
         },
       };
     case 'nb':

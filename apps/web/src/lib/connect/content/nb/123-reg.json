@@ -1,0 +1,96 @@
+{
+  "_sources": [
+    "https://www.123-reg.co.uk/help/use-imap-settings-to-add-my-professional-email-to-a-client-32204",
+    "https://www.123-reg.co.uk/support/email/how-do-i-set-up-an-email-client-with-123-mail/",
+    "https://www.123-reg.co.uk/support/email/pop3-vs-imap-which-one-should-you-choose/",
+    "https://www.123-reg.co.uk/terms/professional-email-drive/"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Passordet til postkassen din",
+    "helpUrl": "https://www.123-reg.co.uk/help/use-imap-settings-to-add-my-professional-email-to-a-client-32204",
+    "usernameForm": "Hele e-postadressen din på ditt eget domene, for eksempel hello@example.co.uk.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "123 Reg-e-post i Claude: IMAP for ditt eget domene",
+    "description": "Koble 123 Reg Professional Email til Claude eller MCP-klienter på imap.secureserver.net:993. Logg inn med e-postadressen og postkassepassordet."
+  },
+  "hero": {
+    "eyebrow": "123 Reg + AI",
+    "titleLine1": "Koble 123 Reg-e-post til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din postkassen du har hos 123 Reg. Les, søk, send, svar, planlegg og organiser e-post på ditt eget domene via IMAP med serverne 123 Reg publiserer.",
+    "answer": "Claude når ikke en 123 Reg-postkasse på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på imap.secureserver.net port 993 og autentiserer med e-postadressen din og postkassepassordet, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. 123 Reg kaller postkasser på disse serverne Generation 2. Eldre Generation 1-postkasser ble satt opp med imap.123-reg.co.uk, et navn som svarte på testen vår som samme server. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "Postkassepassord, hele adressen som brukernavn",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler 123 Reg-e-post seg til: secureserver.net-serverne",
+    "body": "123 Regs veiledning for Professional Email oppgir innkommende server som <code>imap.secureserver.net</code> på port 993 med SSL/TLS, og utgående server som <code>smtpout.secureserver.net</code> på port 465, eller 587 for STARTTLS. Brukernavnet er e-postadressen din, og passordet er e-postpassordet ditt. Dette er e-postserverne GoDaddy, morselskapet til 123 Reg, også driver for sine egne kunder. 123 Regs artikkel om POP og IMAP skiller de to plattformene på servernavnet: Generation 2-postkasser bruker <code>imap.secureserver.net</code>, og Generation 1-postkasser bruker <code>imap.123-reg.co.uk</code>."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort."
+    },
+    {
+      "h": "Finn postkassepassordet, ikke innloggingen til 123 Reg-kontoen",
+      "p": "Hver postkasse har sitt eget passord, atskilt fra det du logger inn i 123 Reg-kontrollpanelet med. Kan du det ikke, tilbakestiller du det der postkassene dine er listet i kontrollpanelet, før du begynner."
+    },
+    {
+      "h": "Skriv inn adressen og passordet til den i MCPEmails",
+      "p": "Velg IMAP / SMTP og skriv inn hele e-postadressen og postkassepassordet. Er ikke serverne fylt ut for deg, skriver du inn <code>imap.secureserver.net</code> på port 993 og <code>smtpout.secureserver.net</code> på port 465."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere 123 Reg-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "To generasjoner, som skilles på servernavnet",
+      "p": "Den eneste testen 123 Reg gir for hvilken plattform en postkasse ligger på, er hvilken innkommende server en eksisterende e-postapp bruker: <code>imap.secureserver.net</code> betyr Generation 2, <code>imap.123-reg.co.uk</code> betyr Generation 1. Da vi koblet til begge navnene, svarte de med samme serverhilsen, så begynn med secureserver.net-innstillingene."
+    },
+    {
+      "h": "Med tofaktorinnlogging kan du trenge et app-spesifikt passord",
+      "p": "123 Regs oppsettsartikkel sier at du kan trenge et app-spesifikt passord hvis kontoen din bruker tofaktorautentisering. Den forklarer ikke hvordan du lager et. Blir postkassepassordet avvist og tofaktor er på, ser du etter valget for app-passord i postkassens egne sikkerhetsinnstillinger."
+    },
+    {
+      "h": "Kontoer som fortsatt bruker POP, mister e-post for alle andre lesere",
+      "p": "123 Reg kaller POP en utdatert tjeneste og ber kundene legge til kontoen på nytt som IMAP. Det har betydning her: en POP-klient som laster ned og sletter meldinger, fjerner dem fra serveren, så agenten din ser dem aldri. Sjekk at ingen gammel enhet fortsatt henter postkassen via POP."
+    }
+  ],
+  "limits": [
+    "123 Regs vilkår for Professional Email oppgir 30 MB som størrelsen på en e-post og under 25 MB for vedlegg. Sendeserveren annonserte 30 000 000 byte da vi testet den, og det stemmer overens.",
+    "De samme vilkårene tillater 30 samtidige IMAP-tilkoblinger per postkasse fra én kilde-IP-adresse.",
+    "Serveren annonserer IDLE før innlogging, men ikke MOVE, så en flytting utføres som kopiering og deretter sletting."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med 123 Reg-e-post?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd kobling for 123 Reg-e-post og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til den e-posten, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for 123 Reg?",
+      "a": "IMAP er imap.secureserver.net på port 993 med SSL/TLS. SMTP er smtpout.secureserver.net på port 465 med SSL/TLS, eller 587 med STARTTLS. Brukernavnet er e-postadressen din, og passordet er postkassepassordet. Begge vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+    },
+    {
+      "q": "E-postappen min bruker imap.123-reg.co.uk. Er det feil?",
+      "a": "Nei. 123 Reg oppgir det navnet for Generation 1-postkasser. Det svarte på testen vår med samme hilsen som imap.secureserver.net, så begge når tjenesten. Det er secureserver.net-navnene som står i 123 Regs nåværende veiledninger."
+    },
+    {
+      "q": "Er dette det samme som GoDaddy-e-post?",
+      "a": "Serverne er det. 123 Reg er en del av GoDaddy, og Professional Email kjører på e-postplattformen secureserver.net. Du administrerer fortsatt postkassen og passordet i 123 Reg-kontoen din."
+    },
+    {
+      "q": "Lagres 123 Reg-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra 123 Reg via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en 123 Reg-innboks",
+    "sub": "Koble til 123 Reg-e-post på minutter med innstillingene 123 Reg publiserer. Én innboks gratis for alltid, uten kort."
+  }
+}

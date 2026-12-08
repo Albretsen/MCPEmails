@@ -280,7 +280,7 @@
     "subGenericForm": "Your mail server and password.",
     "close": "Close",
     "upgradeTitle": "Pro connects up to 10 mailboxes",
-    "upgradeBody": "You were about to connect another inbox. Pro raises the limit to 10 for $15 a month: work, personal, and every side business on the same agent.",
+    "upgradeBody": "You were about to connect another inbox. Pro raises the limit to 10 for $19 a month: work, personal, and every side business on the same agent.",
     "featureInboxes": "10 connected inboxes",
     "featureRateLimit": "5x higher burst rate limit",
     "featureTeam": "Cancel any time, keep the rest of the period",
@@ -293,7 +293,7 @@
     "businessUpgradeTitle": "Add the rest of your company mailboxes",
     "businessUpgradeBody": "Running info@, sales@ and invoices@ for your business? Free connects one mailbox. Pick the plan that covers the rest.",
     "businessPersonalPitch": "Three mailboxes for $9 a month, enough for info@, sales@ and your own.",
-    "businessProPitch": "Up to 10 of your business mailboxes on one agent, for $15 a month: finance, sales, support, info, and your own.",
+    "businessProPitch": "Up to 10 of your business mailboxes on one agent, for $19 a month: finance, sales, support, info, and your own.",
     "recommendedBadge": "Recommended",
     "fastmailTabAppPassword": "App Password",
     "howToGenerate": "How to generate one",
@@ -333,7 +333,7 @@
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "cancel": "Cancel",
-    "viewUpgradeOptions": "Upgrade to Pro, $15/mo",
+    "viewUpgradeOptions": "Upgrade to Pro, $19/mo",
     "intervalLabel": "Billing interval",
     "intervalMonthly": "Monthly",
     "intervalAnnual": "Annual",
@@ -375,6 +375,7 @@
     "hintGmail": "Needs 2-Step Verification switched on. Your normal Google password will not work.",
     "hintIcloud": "iCloud needs two-factor authentication and an app-specific password. Your Apple Account password will be rejected.",
     "hintYahoo": "Yahoo needs a generated app password. Your normal Yahoo password will be rejected. Turn on two-step verification first, then create the app password.",
+    "yahooNotice": "Some Yahoo accounts no longer offer app passwords. If yours has no Generate app password option, it can't connect yet.",
     "hintZoho": "Turn on IMAP access in Zoho first: Settings → Mail Accounts → IMAP Access is off by default. With two-factor on, also generate an application-specific password.",
     "hintYandex": "In Yandex Mail → Settings, enable IMAP and turn on app passwords and OAuth tokens. Both are required. Then generate an app password in Yandex ID.",
     "hintFastmail": "Fastmail connects with a generated app password. Your normal Fastmail password will be rejected.",
@@ -558,7 +559,9 @@
       "outlookCancelled": {
         "title": "You cancelled on Microsoft's page",
         "body": "Nothing was connected. To connect your Outlook inbox, accept the consent screen when Microsoft shows it.",
-        "tryAgain": "Try again"
+        "tryAgain": "Try again",
+        "adminBody": "Using a work or school account? If Microsoft said you need admin approval, your IT admin has to approve MCPEmails once. Send them the approval link.",
+        "adminAction": "Get the link for IT"
       },
       "done": {
         "title": "Inbox connected",
@@ -603,6 +606,29 @@
     "businessSeatFeatureCompany": "10 company-wide mailboxes included, $3 a month for each extra",
     "businessSeatFeatureRules": "Recipient rules for outgoing mail",
     "errorYahooJapanShort": "Yahoo! JAPAN mail is a separate service from Yahoo Mail and has no app passwords. Go back and choose IMAP / SMTP instead.",
+    "errorMicrosoft365HostShort": "Microsoft 365 mailboxes do not accept a password here. Use Sign in with Microsoft.",
+    "microsoft365Notice": "This address uses Microsoft 365, which does not accept passwords from mail apps. Connect it with Sign in with Microsoft.",
+    "mxHint": {
+      "gateway": "Mail for this domain passes through a security gateway ({provider}) that hides the real mail server. Ask your IT team for the IMAP and SMTP server names. If your company uses Microsoft 365, use Sign in with Microsoft instead.",
+      "whereSiteground": "{provider} hosts this domain's mail. Copy the server name from Site Tools: Email, Accounts, Mail Configuration. Use the mailbox password.",
+      "whereKrystal": "{provider} hosts this domain's mail. The server is mail.yourdomain, or the server name shown in cPanel. Use the mailbox password."
+    },
+    "step0": {
+      "title": "Before you connect",
+      "openSettings": "Open {provider} settings",
+      "twoStep": "Turn on 2-step verification for your {provider} account.",
+      "imap": "In your {provider} mail settings, turn on IMAP access for mail apps.",
+      "appPassword": "Create an app password and paste it below. Your normal {provider} password will not work.",
+      "appPasswordIfTwoStep": "Use your {provider} password. If 2-step verification is on, create an app password and use that instead.",
+      "code": "Paste the authorization code {provider} shows you. Your login password will not work.",
+      "mailboxPassword": "Use the password of this email address, set under Email in your {provider} account. It is not the password you sign in to {provider} with.",
+      "tOnline": "Use the separate password for email programs from the Telekom E-Mail Center. Your Telekom login password will not work.",
+      "virginMedia": "Create an app password in the My Virgin Media app (Account details, then Virgin Media Mail) and paste it below. Your normal password will not work.",
+      "accountPassword": "Then use your normal {provider} password.",
+      "domeneshopUsername": "Use your Domeneshop mailbox username (like name1), not your email address. Enter it in Username under Advanced settings.",
+      "attKey": "Create a secure mail key in your AT&T profile (Settings, then Add secure mail key) and paste it below. Your AT&T password will not work.",
+      "yahooHosted": "Mail for this address runs on Yahoo's servers. If your password is refused, create an app password or mail key in your email account's security settings and use that."
+    },
     "relayMode": {
       "label": "Connection route",
       "auto": "Automatic",

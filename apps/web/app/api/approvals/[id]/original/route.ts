@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { cleanOriginal } from '@/lib/approvals/original';
-import { canDecide } from '@/lib/approvals/decide';
-import { canReadApprovalMail } from '@/lib/approvals/access';
+import { approvalAccess, embeddedInbox, holdReasonOf } from '@/lib/approvals/access';
+import { canAccessInbox } from '@/lib/inboxes/visibility';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL ?? '';
@@ -19,9 +19,7 @@ const UPSTREAM_TIMEOUT_MS = 20_000;
  *
  * Read-only. The workspace comes from the approval row, a missing approval and one
  * in another workspace answer the same 404, and `viewer` gets no message content,
- * as on the review page (src/lib/approvals/review.ts). Someone else's private
- * inbox (src/lib/approvals/access.ts) is the same 404 for a member, and no content
- * for an owner or admin, who may still decide the forward without reading it.
+ * as on the review page (src/lib/approvals/review.ts).
  */
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -34,7 +32,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   const db = createServiceRoleClient();
   const { data: approval } = await db
     .from('send_approvals')
-    .select('id, workspace_id, inbox_id')
+    .select('id, workspace_id, inbox_id, hold_reason, inboxes(owner_user_id, visibility)')
     .eq('id', id)
     .maybeSingle();
   const { data: membership } = approval
@@ -46,13 +44,23 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
         .maybeSingle()
     : { data: null };
   if (!approval || !membership) return NextResponse.json({ error: 'Not found.' }, { status: 404 });
-  const readable = await canReadApprovalMail(db, approval.inbox_id, user.id);
-  if (!readable && !canDecide(membership.role)) return NextResponse.json({ error: 'Not found.' }, { status: 404 });
   if (membership.role === 'viewer') {
     return NextResponse.json({ error: 'Your role cannot see message content.', code: 'role' }, { status: 403 });
   }
-  if (!readable) {
-    return NextResponse.json({ error: 'This message is in someone else\'s private mailbox.', code: 'private' }, { status: 403 });
+  // The privacy model (src/lib/approvals/access.ts): hidden is the same 404 as a
+  // missing id, and a metadata-only view never reads the message.
+  const row = approval as unknown as Record<string, unknown>;
+  const inboxId = typeof row.inbox_id === 'string' ? row.inbox_id : null;
+  const access = approvalAccess(
+    membership.role,
+    user.id,
+    embeddedInbox(row),
+    holdReasonOf(row),
+    inboxId ? await canAccessInbox(db, inboxId, user.id) : undefined,
+  );
+  if (access.hidden) return NextResponse.json({ error: 'Not found.' }, { status: 404 });
+  if (access.redacted) {
+    return NextResponse.json({ error: 'This mailbox is private to its owner.', code: 'private' }, { status: 403 });
   }
 
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;

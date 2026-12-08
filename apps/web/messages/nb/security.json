@@ -38,7 +38,7 @@
       },
       {
         "data": "OAuth-token eller app-passord",
-        "accessed": "Dekrypteres på serverne våre bare for forespørselen som trenger det",
+        "accessed": "Dekrypteres på serverne våre bare for å koble til innboksen din: for et kall agenten din gjør, eller for en funksjon du har satt opp som kjører i bakgrunnen (planlagte sendinger, automatiseringer, påminnelser, morgenbriefen, varsler om ny e-post)",
         "stored": "Ja, kryptert i hvile med AES-256-GCM; nøkkelen holdes adskilt"
       },
       {
@@ -67,12 +67,17 @@
         "stored": "Avsender og de første 120 tegnene i emnet, i 90 dager. Aldri brødteksten"
       },
       {
+        "data": "Filer du laster opp for å legge ved en e-post",
+        "accessed": "Lastet opp av deg via en engangslenke, og lest når agenten din legger dem ved",
+        "stored": "I privat lagring, slettet omtrent 2 timer etter opplasting"
+      },
+      {
         "data": "Verktøykall-aktivitet (metadata)",
         "accessed": "Registreres for din egen revisjonslogg",
-        "stored": "Kun verktøynavn, innboks, tidsstempel og status. Ikke noe e-postinnhold"
+        "stored": "Verktøynavn, innboks, nøkkelen eller personen som gjorde kallet, tidsstempel, varighet, status og feilkode. Ikke noe e-postinnhold"
       }
     ],
-    "outro": "De bevisste unntakene er funksjoner som må huske deler av en melding: en planlagt eller tilbakeholdt sending, en oppfølging eller utsettelse, og kjøreloggen for automatiseringer. Hver av dem beholder bare det den trenger, så lenge tabellen over sier."
+    "outro": "De bevisste unntakene er funksjoner som må huske deler av en melding, eller en fil du gir oss: en planlagt eller tilbakeholdt sending, en oppfølging eller utsettelse, kjøreloggen for automatiseringer og en fil du laster opp som vedlegg. Hver av dem beholder bare det den trenger, så lenge tabellen over sier."
   },
   "verify": {
     "title": "3. Du trenger ikke å stole på meg, du kan sjekke",
@@ -104,17 +109,66 @@
       "OAuth-tokener og IMAP-legitimasjon krypteres i hvile med AES-256-GCM. Krypteringsnøkkelen holdes som en serverhemmelighet, adskilt fra databasen, og lagres aldri sammen med de krypterte dataene.",
       "API-nøkler hashes med SHA-256 før lagring. Den rå nøkkelen kan ikke gjenopprettes fra hashen.",
       "Databasetilgang beskyttes av Row-Level Security-policyer som hindrer ett arbeidsområde fra å nå et annets data, selv om en spørring er skrevet feil.",
-      "Administrativ tilgang til produksjonsinfrastruktur krever flerfaktorautentisering og logges."
+      "Administrativ tilgang til produksjonsinfrastruktur er begrenset til én person og krever flerfaktorautentisering."
     ]
   },
+  "deletion": {
+    "title": "6. Når dataene dine slettes",
+    "intro": "Når du sletter kontoen din under Innstillinger, er dette hva som skjer, og når. Du får en bekreftelse på e-post med en gang, og en ny e-post når slettingen er fullført.",
+    "thWhat": "Hva",
+    "thWhen": "Når det slettes",
+    "rows": [
+      {
+        "what": "Abonnementet ditt",
+        "when": "Sies opp med en gang. Du belastes ikke mer."
+      },
+      {
+        "what": "Passord og tokener for innbokser",
+        "when": "Slettes med en gang. For Gmail som er koblet til med Google-pålogging, ber vi også Google om å avslutte tilgangen vår."
+      },
+      {
+        "what": "API-nøkler og tilkoblinger til KI-apper",
+        "when": "Trekkes tilbake med en gang."
+      },
+      {
+        "what": "Planlagte e-poster og sendinger som venter på godkjenning",
+        "when": "Avbrytes med en gang, og den lagrede meldingen fjernes."
+      },
+      {
+        "what": "Kontoen din, arbeidsområder, innboksinnstillinger, aktivitetslogg, sikkerhetslogg, sendehistorikk, regler og påminnelser",
+        "when": "Slettes av en daglig jobb 29 til 30 dager etter at du sletter kontoen. Fram til da kan kontoen ikke brukes, men vi kan gjenopprette den hvis du skriver til oss."
+      },
+      {
+        "what": "Meldinger du har sendt via kundestøtteskjemaet i appen",
+        "when": "Innholdet slettes sammen med kontoen. Saksreferansen, kategorien og datoene blir stående."
+      },
+      {
+        "what": "Kundeoppføringen din hos Stripe",
+        "when": "Slettes sammen med kontoen hvis du aldri har betalt. Har du betalt, blir fakturaer og betalingsopplysninger liggende hos Stripe i 5 år, slik den norske bokføringsloven krever."
+      },
+      {
+        "what": "Sikkerhetskopier av databasen",
+        "when": "Krypterte daglige sikkerhetskopier oppbevares i 7 dager, så slettede data er borte fra sikkerhetskopiene senest 8 dager etter at de er slettet."
+      },
+      {
+        "what": "En innboks du kobler fra (kontoen består)",
+        "when": "Passordet eller tokenet slettes med en gang. Innstillingene slettes 30 dager senere."
+      },
+      {
+        "what": "Statistikk",
+        "when": "Én anonym rad per slettet konto: registreringsdato, slettedato, abonnement og om kontoen noen gang har betalt. Ingenting som identifiserer deg."
+      }
+    ],
+    "outro": "Vil du ha det slettet raskere? Skriv til <supportEmail></supportEmail> fra e-postadressen til kontoen din. Når vi har bekreftet forespørselen, sletter vi alt med en gang, uten å vente 30 dager, bortsett fra betalingsopplysningene loven pålegger oss å oppbevare."
+  },
   "google": {
-    "title": "6. Google-, Microsoft- og leverandørverifisering",
+    "title": "7. Google-, Microsoft- og leverandørverifisering",
     "p1": "Tilgang til Gmail bruker Googles begrensede omfang (restricted scopes), nivået Google gransker tettest.",
     "p2": "MCPEmails' bruk og overføring av informasjon mottatt fra Google APIs til enhver annen app følger <link>Google API Services User Data Policy</link>, inkludert kravene om Limited Use.",
     "p3": "Tilgang til Outlook og Microsoft 365 går gjennom Microsoft Graph, fra en app med utgiver verifisert av Microsoft, og ber bare om et navngitt sett med tillatelser som vises på Microsofts samtykkeskjerm: Mail.ReadWrite, Mail.Send, offline_access, openid, profile og email. For Fastmail, iCloud, Yahoo, Zoho, Yandex og andre IMAP-leverandører kobler du til med et app-passord utstedt av leverandøren som du kan tilbakekalle når som helst, uten brede OAuth-omfang for oss å be om for mye av."
   },
   "subprocessors": {
-    "title": "7. Underleverandører",
+    "title": "8. Underleverandører",
     "intro": "Vi holder listen over selskaper som berører data kort. Hvert av dem behandler data bare etter våre instruksjoner, under en databehandleravtale eller leverandørens standardvilkår for databehandling, og vår <dpa>databehandleravtale</dpa> er tilgjengelig for kunder som trenger en. Legg merke til hva som mangler: ingen KI-leverandør står på denne listen. MCPEmails sender ikke e-posten din til noen egen modell. Agenten din gjør det, under din kontroll og leverandørens datapolicy.",
     "thProvider": "Leverandør",
     "thPurpose": "Formål",
@@ -153,7 +207,7 @@
     ]
   },
   "report": {
-    "title": "8. Rapportere en sårbarhet",
+    "title": "9. Rapportere en sårbarhet",
     "p1": "Hvis du finner et sikkerhetsproblem, vennligst rapporter det. Jeg vil mye heller høre det fra deg enn å lese om det senere.",
     "points": [
       "Send e-post til <securityEmail></securityEmail> med detaljer og trinn for å reprodusere.",

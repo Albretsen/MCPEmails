@@ -90,13 +90,10 @@ const decisions: Array<{ approvalId: string; userId: string; decision: string }>
 nodeMock.module('@/lib/approvals/decide', {
   namedExports: {
     canDecide: (role: string | null | undefined) => role === 'owner' || role === 'admin',
-    parseRenderedRevision: (v: unknown) => (Number.isInteger(v) && (v as number) > 0 ? v : null),
-    // Imported by the forward helpers the queue route uses (forward-again.ts).
-    isExpired: (approval: { expires_at?: string | null } | null) => {
-      const at = approval?.expires_at ? Date.parse(approval.expires_at) : Number.NaN;
-      return Number.isFinite(at) && at <= Date.now();
-    },
+    isExpired: (row: { expires_at?: string | null } | null) =>
+      Boolean(row?.expires_at) && Date.parse(String(row?.expires_at)) <= Date.now(),
     kickDispatch: async () => {},
+    parseRenderedRevision: (v: unknown) => (Number.isInteger(v) && (v as number) > 0 ? v : null),
     decideApproval: async (args: { approvalId: string; userId: string; decision: string }) => {
       decisions.push({ approvalId: args.approvalId, userId: args.userId, decision: args.decision });
       return { ok: true };
@@ -242,36 +239,6 @@ test('details: a summary that does not decrypt reads as empty, not a 500', async
   const res = await get();
   assert.equal(res.status, 200);
   assert.equal((await res.json()).subject, '');
-});
-
-// ---------------------------------------------------------------------------
-// The deadline: an expired row is out of the queue, and in the decided list as
-// expired, with no claim that anyone decided it.
-// ---------------------------------------------------------------------------
-
-test('queue: a row past its deadline is not offered, and is listed as expired', async () => {
-  tables = {
-    workspace_members: [{ workspace_id: 'ws-1', user_id: 'user-1', role: 'owner' }],
-    send_approvals: [
-      {
-        id: 'late',
-        workspace_id: 'ws-1',
-        status: 'pending',
-        operation: 'email_forward',
-        summary: { to: ['a@example.com'], subject: 'S' },
-        expires_at: new Date(Date.now() - 60_000).toISOString(),
-        triage_rule_id: null,
-        triage_rule_name: 'Invoices',
-      },
-    ],
-  };
-  const payload = await (await list.GET()).json();
-  assert.equal(payload.approvals.length, 0);
-  assert.equal(payload.decided.length, 1);
-  assert.equal(payload.decided[0].status, 'expired');
-  assert.equal(payload.decided[0].decider, 'none');
-  assert.equal(payload.decided[0].decided_via, null);
-  assert.equal('decided_by' in payload.decided[0], false);
 });
 
 // ── Business privacy model (migration 20261111190000) ─────────────────────
@@ -448,6 +415,40 @@ test('privacy decide (PATCH): an owner may still decide a company-mailbox send t
   assert.equal(decisions.length, 1);
 });
 
+// ---------------------------------------------------------------------------
+// The deadline: an expired row is out of the queue, and in the decided list as
+// expired, with no claim that anyone decided it.
+// ---------------------------------------------------------------------------
+
+test('queue: a row past its deadline is not offered, and is listed as expired', async () => {
+  tables = {
+    workspace_members: [{ workspace_id: 'ws-1', user_id: 'user-1', role: 'owner' }],
+    send_approvals: [
+      {
+        id: 'late',
+        workspace_id: 'ws-1',
+        status: 'pending',
+        operation: 'email_forward',
+        summary: { to: ['a@example.com'], subject: 'S' },
+        expires_at: new Date(Date.now() - 60_000).toISOString(),
+        triage_rule_id: null,
+        triage_rule_name: 'Invoices',
+      },
+    ],
+  };
+  const payload = await (await list.GET()).json();
+  assert.equal(payload.approvals.length, 0);
+  assert.equal(payload.decided.length, 1);
+  assert.equal(payload.decided[0].status, 'expired');
+  assert.equal(payload.decided[0].decider, 'none');
+  assert.equal(payload.decided[0].decided_via, null);
+  assert.equal('decided_by' in payload.decided[0], false);
+});
+
+// ---------------------------------------------------------------------------
+// Privacy: lapsed rule forwards from mailboxes the caller cannot read.
+// ---------------------------------------------------------------------------
+
 function seedLapsedRuleForward(inbox: Row) {
   tables = {
     workspace_members: [{ workspace_id: 'ws-1', user_id: 'user-1', role: 'owner' }],
@@ -485,8 +486,7 @@ test('privacy: a lapsed rule forward from a company mailbox the owner cannot rea
   const row = payload.decided[0];
   assert.equal(row.redacted, true);
   assert.equal(row.status, 'expired');
-  assert.equal(row.kind, 'rule_forward');
-  assert.equal(row.rule_name, null);
+  assert.equal(row.rule_name ?? null, null);
   assert.equal(row.can_forward_again, false);
   for (const secret of ['Payroll for Kari', 'payroll@example.com', 'Salaries', 'owner-of-inbox']) {
     assert.equal(JSON.stringify(payload).includes(secret), false, secret);

@@ -3,6 +3,7 @@
 // modal already bundles, plus the constants-only address list.
 import { emailDomain, findMailHostPreset, prefillFromDomain, TELEKOM_MAIL_PASSWORD_HELP } from '@/lib/email-providers/host-presets';
 import type { AuthFailureReason } from '@/lib/email/auth-failure';
+import { isMicrosoftMailHost } from '@/lib/email-providers/microsoft-accounts';
 import { CONNECTION_ADDRESSES_PATH } from '@/lib/email/outbound-addresses';
 
 /**
@@ -1077,18 +1078,14 @@ export const CONNECT_FIX_PROVIDERS: readonly FixProvider[] = [
   },
 ];
 
-/** Microsoft 365 / Outlook hosts. Password sign-in is off there, so no password can work. */
-const MICROSOFT_HOSTS = ['outlook.office365.com', 'smtp.office365.com', 'outlook.office.com', 'imap-mail.outlook.com', 'smtp-mail.outlook.com'];
-
 /** The US IONOS platform's names; a European IONOS mailbox lives elsewhere. */
 function isIonosUsHost(host: string): boolean {
   return host === 'imap.ionos.com' || host === 'smtp.ionos.com';
 }
 
-export function isMicrosoftMailHost(value: string | null | undefined): boolean {
-  const host = normalizeHost(value);
-  return Boolean(host) && (MICROSOFT_HOSTS.includes(host) || host.endsWith('.office365.com'));
-}
+// Lives in microsoft-accounts.ts so the IMAP route and autodiscovery can use
+// it without this module; re-exported for the callers that import it here.
+export { isMicrosoftMailHost };
 
 /**
  * The fix-table provider for an attempt: the card that was clicked, or for the
@@ -1192,7 +1189,7 @@ export interface ConnectFix {
 const NOT_A_MAILBOX_FAILURE = new Set([
   'session_expired', 'workspace_not_found', 'insufficient_role', 'inbox_limit_reached', 'login_already_connected',
   'own_site_host', 'port_not_allowed', 'host_not_allowed', 'host_invalid', 'save_failed',
-  'microsoft_account_use_outlook', 'yahoo_japan_use_generic', 'inbox_exists_other_provider', 'password_required', 'app_password_too_short',
+  'microsoft_account_use_outlook', 'microsoft365_use_outlook', 'yahoo_japan_use_generic', 'inbox_exists_other_provider', 'password_required', 'app_password_too_short',
 ]);
 
 /** The one fix to show for a failed connect, or null when no row applies. Pure. */

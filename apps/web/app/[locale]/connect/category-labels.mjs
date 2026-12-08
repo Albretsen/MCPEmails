@@ -108,6 +108,18 @@ const LABELS = {
     regional: 'Regionali e internazionali',
     blocked: 'Limitati o non supportati',
   },
+  ko: {
+    generic: '모든 IMAP 메일함',
+    consumer: '개인용 웹메일',
+    privacy: '개인정보 보호 중심 메일',
+    business: '비즈니스 및 호스팅 메일',
+    hosting: '메일을 제공하는 웹 호스팅',
+    cpanel: 'cPanel 및 공유 호스팅',
+    selfhost: '셀프 호스팅 메일 서버',
+    isp: '인터넷 서비스 제공업체',
+    regional: '지역 및 해외 서비스',
+    blocked: '제한적이거나 지원되지 않는 서비스',
+  },
   zh: {
     generic: '任意 IMAP 邮箱',
     consumer: '个人网页邮箱',

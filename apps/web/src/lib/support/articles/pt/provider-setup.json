@@ -1,0 +1,210 @@
+{
+  "area": "provider-setup",
+  "title": "Como configurar o seu provedor de e-mail",
+  "lead": "O que ativar e qual senha usar nos provedores sobre os quais mais recebemos perguntas.",
+  "articles": [
+    {
+      "id": "microsoft-365-admin-approval",
+      "title": "Microsoft 365: peça ao admin de TI para aprovar o MCPEmails",
+      "summary": "Muitas contas corporativas ou de estudante não podem aprovar um app sozinhas. Envie o link de aprovação ao admin; ele aprova uma vez para todos.",
+      "keywords": "microsoft 365 office 365 outlook conta corporativa trabalho escola administrador admin aprovação consentimento precisa de aprovação do administrador ti link tenant entra bloqueado admin approval",
+      "steps": [
+        "Escolha Conectar caixa de entrada, depois Outlook e Conectar com a Microsoft.",
+        "Se a Microsoft disser que você precisa da aprovação do administrador, volte e escolha Gerar o link de aprovação para o admin.",
+        "Escolha Copiar e envie o link ao administrador do Microsoft 365. Ele vale por 7 dias.",
+        "O admin abre o link, entra com a conta de administrador da Microsoft e aprova uma vez.",
+        "Escolha Conectar com a Microsoft de novo e faça login."
+      ],
+      "body": [
+        "O admin não precisa de uma conta MCPEmails e, depois da aprovação, todas as pessoas da sua organização podem conectar o Outlook. Diga à TI o que o consentimento cobre: o MCPEmails pode ler e alterar e-mails, enviar e-mails e continuar conectado, sempre em nome da pessoa que faz login.",
+        "Uma caixa de correio do Microsoft 365 não aceita senha de apps de e-mail, então IMAP / SMTP não é um jeito de contornar isso."
+      ],
+      "links": [
+        { "label": "Guia de consentimento do administrador", "href": "/docs/microsoft-365-admin-consent" },
+        { "label": "Guia do Microsoft 365", "href": "/connect/office365" }
+      ]
+    },
+    {
+      "id": "gmail-app-password",
+      "title": "Gmail: crie uma senha de app",
+      "summary": "O Gmail recusa a sua senha normal aqui. Ative primeiro a verificação em duas etapas e depois crie uma senha de app de 16 caracteres.",
+      "keywords": "gmail google senha de app senha de aplicativo verificação em duas etapas dois fatores 2fa apppasswords senha recusada senha errada 16 caracteres proteção avançada workspace app password",
+      "steps": [
+        "Ative a verificação em duas etapas na sua Conta do Google.",
+        "Abra myaccount.google.com/apppasswords e crie uma senha de app.",
+        "Escolha Conectar caixa de entrada, depois Gmail, e cole os 16 caracteres. Os espaços são ignorados."
+      ],
+      "body": [
+        "O Google informa que a opção de senhas de app pode não aparecer quando a verificação em duas etapas está configurada só para chaves de segurança, quando você está em uma conta do trabalho, da escola ou de outra organização, ou quando a conta tem a Proteção Avançada. Em uma conta de trabalho, fale com o admin.",
+        "O Google revoga as senhas de app quando você muda a senha da Conta do Google. Crie uma nova e depois escolha Reconectar em Caixas de entrada."
+      ],
+      "links": [
+        { "label": "Guia do Gmail", "href": "/connect/gmail" },
+        { "label": "Guia do Google Workspace", "href": "/connect/google-workspace" }
+      ]
+    },
+    {
+      "id": "ionos-mailbox-password",
+      "title": "IONOS: use a senha da caixa de correio, não o login da IONOS",
+      "summary": "Cada endereço de e-mail da IONOS tem a própria senha, definida em Email na sua conta IONOS. O login da conta é recusado.",
+      "keywords": "ionos 1and1 1&1 senha da caixa de correio senha do e-mail login ionos número de cliente senha recusada imap.ionos.com imap.ionos.de alterar senha mailbox password change password",
+      "steps": [
+        "Entre na sua conta IONOS e abra Email.",
+        "Na linha do endereço, clique nos três pontos em Tasks e escolha Change password.",
+        "Defina uma nova senha e salve.",
+        "No MCPEmails, escolha Conectar caixa de entrada, depois IMAP / SMTP, e informe o endereço e essa senha."
+      ],
+      "body": [
+        "Os servidores dependem de onde a caixa de correio foi comprada: imap.ionos.com e smtp.ionos.com, imap.ionos.de e smtp.ionos.de, ou imap.ionos.co.uk e smtp.ionos.co.uk. O IMAP usa a porta 993 e o SMTP, a porta 465.",
+        "Um endereço de encaminhamento não tem senha e não pode ser conectado. Conecte a caixa de correio para a qual ele encaminha."
+      ],
+      "links": [
+        { "label": "Guia da IONOS", "href": "/connect/ionos" },
+        { "label": "Senha recusada?", "href": "/help#article-imap-password-rejected" }
+      ]
+    },
+    {
+      "id": "yahoo-custom-domain-app-password",
+      "title": "Domínio próprio no Yahoo: use uma senha de app",
+      "summary": "O e-mail corporativo hospedado pelo Yahoo (Turbify) recusa a senha da caixa de correio em apps de e-mail. Gere uma senha de app nas configurações da conta.",
+      "keywords": "yahoo small business turbify e-mail corporativo domínio próprio domínio personalizado yahoodns senha de app bizmail smtp.bizmail.yahoo.com senha recusada verizon app password",
+      "steps": [
+        "Entre no seu e-mail corporativo pela web, clique no ícone do perfil e escolha Manage your account.",
+        "Em Security & Privacy, clique em Manage App Passwords.",
+        "Selecione Other, clique em Generate e copie a senha.",
+        "No MCPEmails, escolha Conectar caixa de entrada, depois IMAP / SMTP, e informe o seu endereço corporativo completo e a senha de app.",
+        "Se os servidores estiverem em branco, informe imap.mail.yahoo.com na porta 993 e smtp.bizmail.yahoo.com na porta 465."
+      ],
+      "body": [
+        "Esses são os nomes que aparecem na Turbify, a empresa que opera o e-mail corporativo do Yahoo. Um endereço terminado em yahoo.com é outro caso: para ele, escolha o cartão Yahoo."
+      ],
+      "links": [
+        { "label": "Guia do Yahoo Mail", "href": "/connect/yahoo" },
+        { "label": "Ajuda com senhas de app", "href": "/help#article-app-password-required" }
+      ]
+    },
+    {
+      "id": "gmx-web-de-enable-imap",
+      "title": "GMX e WEB.DE: ative o acesso POP3/IMAP",
+      "summary": "Os dois mantêm o IMAP desativado até você liberar nas configurações de e-mail. Até lá, todo login é recusado, mesmo com a senha certa.",
+      "keywords": "gmx web.de webde pop3 imap acesso ativar habilitar liberar abruf zugriff erlauben senha recusada login falhou app-passwort senha de app dois fatores 2fa gmx.net gmx.com",
+      "steps": [
+        "Entre no GMX ou no WEB.DE pelo navegador e clique no círculo com as suas iniciais.",
+        "Abra E-Mail-Einstellungen e escolha POP3/IMAP em E-Mail empfangen.",
+        "Mova o controle para POP3- und IMAP-Zugriff erlauben e resolva o quebra-cabeça.",
+        "No MCPEmails, escolha Conectar caixa de entrada, depois IMAP / SMTP, e informe o seu endereço e a sua senha.",
+        "Com o login de dois fatores ativado, crie uma App-Passwort em Account verwalten, Login & Sicherheit, e cole essa senha."
+      ],
+      "body": [
+        "No gmx.com, o caminho é a aba Email, Settings, POP3 & IMAP, depois Enable access to this account via POP3 and IMAP e Save.",
+        "O GMX e o WEB.DE desativam o acesso de novo quando nenhum programa de e-mail o usa por um período mais longo. Se uma conexão que funcionava parar, confira primeiro essa configuração."
+      ],
+      "links": [
+        { "label": "Guia do GMX", "href": "/connect/gmx" },
+        { "label": "Guia do WEB.DE", "href": "/connect/web-de" }
+      ]
+    },
+    {
+      "id": "t-online-email-password",
+      "title": "T-Online: use a Passwort für E-Mail-Programme",
+      "summary": "A Telekom mantém uma senha separada para programas de e-mail. A senha do seu Telekom Login é recusada.",
+      "keywords": "t-online telekom magenta e-mail-passwort passwort für e-mail-programme telekom login senha para programas de e-mail senha recusada secureimap securesmtp email center kundencenter",
+      "steps": [
+        "Abra o E-Mail Center em email.t-online.de e clique no ícone de engrenagem.",
+        "Escolha Alle Einstellungen anzeigen, depois Passwörter e Passwort für E-Mail-Programme.",
+        "Defina uma senha. A Telekom recomenda que ela seja diferente da senha do Telekom Login.",
+        "No MCPEmails, escolha Conectar caixa de entrada, depois IMAP / SMTP, e informe o seu endereço completo e essa senha."
+      ],
+      "body": [
+        "A mesma configuração está no Kundencenter, em Profil verwalten, Login-Daten, Weitere Passwörter. Os servidores são secureimap.t-online.de na porta 993 e securesmtp.t-online.de na porta 465."
+      ],
+      "links": [
+        { "label": "Guia do T-Online", "href": "/connect/t-online" }
+      ]
+    },
+    {
+      "id": "qq-163-authorization-code",
+      "title": "QQ Mail e 163/126: ative o IMAP e use o código de autorização",
+      "summary": "Essas caixas de correio recusam a senha de login em apps de e-mail. Ative o serviço IMAP/SMTP e cole o código de autorização de 16 caracteres (授权码).",
+      "keywords": "qq mail qq邮箱 163 126 netease 网易 foxmail 授权码 código de autorização authorization code imap smtp 开启 ativar habilitar senha recusada login falhou",
+      "steps": [
+        "QQ Mail: na web, abra 设置 e depois 账号与安全.",
+        "Encontre POP3/IMAP/SMTP/Exchange/CardDAV服务, ative o serviço (开启) e passe pela verificação por SMS. Copie o 授权码 de 16 caracteres.",
+        "163 ou 126: na web, abra 设置, escolha POP3/SMTP/IMAP, ative IMAP/SMTP e clique em 继续开启.",
+        "Envie o SMS de verificação e copie o 授权码. Ele é mostrado uma única vez.",
+        "No MCPEmails, escolha Conectar caixa de entrada, depois IMAP / SMTP, e cole o código no campo da senha."
+      ],
+      "body": [
+        "Use o seu endereço completo como nome de usuário. Mudar a senha do QQ faz os códigos de autorização expirarem: crie um novo e depois escolha Reconectar em Caixas de entrada."
+      ],
+      "links": [
+        { "label": "Guia do QQ Mail", "href": "/connect/qq" },
+        { "label": "Guia do 163 Mail", "href": "/connect/netease-163" },
+        { "label": "Guia do 126 Mail", "href": "/connect/netease-126" }
+      ]
+    },
+    {
+      "id": "uk-provider-mail",
+      "title": "E-mail da BT, Sky, Virgin Media e TalkTalk",
+      "summary": "Cada provedor do Reino Unido pede uma senha diferente. A Virgin Media exige uma senha de app; os outros usam a senha da caixa de correio ou da conta.",
+      "keywords": "bt btinternet btopenworld talk21 sky sky.com sky yahoo virgin media ntlworld blueyonder talktalk tiscali reino unido provedor de internet banda larga e-mail senha de app senha recusada",
+      "steps": [
+        "BT: o seu endereço completo e a senha do e-mail da BT. O Basic BT Email funciona só pelo webmail.",
+        "Sky: o seu endereço Sky completo e a senha do Sky iD. A Sky não emite mais senhas de app.",
+        "Virgin Media: no app My Virgin Media, abra Account settings, depois Account details, e escolha Generate new App password.",
+        "TalkTalk: o seu endereço de e-mail e a senha que você usa no webmail.",
+        "Escolha Conectar caixa de entrada, depois IMAP / SMTP, e informe o endereço e essa senha."
+      ],
+      "links": [
+        { "label": "Guia do BT Mail", "href": "/connect/bt" },
+        { "label": "Guia da Sky", "href": "/connect/sky" },
+        { "label": "Guia da Virgin Media", "href": "/connect/virgin-media" },
+        { "label": "Guia da TalkTalk", "href": "/connect/talktalk" }
+      ]
+    },
+    {
+      "id": "french-box-mail",
+      "title": "E-mail da Orange, SFR, Free e Bouygues",
+      "summary": "A Orange exige o acesso POP/IMAP ativado e tem uma senha dedicada. SFR, Free e Bouygues usam a sua senha de sempre.",
+      "keywords": "orange wanadoo sfr neuf free free.fr bouygues bbox frança provedor de internet mot de passe dédié senha dedicada ativar imap protocoles pop imap senha recusada",
+      "steps": [
+        "Orange: no webmail, abra tous les paramètres, depois Sécurité e Protocoles POP ou IMAP, e ative o acesso.",
+        "Orange: use o mot de passe dédié do seu Espace client, em Connexion et sécurité.",
+        "SFR e Free: o seu endereço completo e a sua senha de e-mail de sempre.",
+        "Bouygues: o seu endereço @bbox.fr e a senha do Espace Client.",
+        "Escolha Conectar caixa de entrada, depois IMAP / SMTP, e informe o endereço e essa senha."
+      ],
+      "body": [
+        "Na Orange, um login recusado com a senha certa quase sempre significa que o acesso POP/IMAP está desativado nas configurações da caixa de correio."
+      ],
+      "links": [
+        { "label": "Guia da Orange", "href": "/connect/orange-fr" },
+        { "label": "Guia da SFR", "href": "/connect/sfr" },
+        { "label": "Guia da Free", "href": "/connect/free-fr" },
+        { "label": "Guia da Bouygues", "href": "/connect/bouygues" }
+      ]
+    },
+    {
+      "id": "yahoo-japan-carrier-mail",
+      "title": "Yahoo! JAPAN e e-mail das operadoras japonesas",
+      "summary": "O Yahoo! JAPAN exige o acesso para outros apps de e-mail ativado. docomo, au e SoftBank emitem, cada uma, um login próprio para apps de e-mail.",
+      "keywords": "yahoo japan yahoo japão yahoo.co.jp ymail.ne.jp docomo au ezweb softbank i.softbank.jp operadora japonesa キャリアメール ドコモメール imap 設定 許可する 利用する senha recusada",
+      "steps": [
+        "Yahoo! JAPAN: nas configurações do e-mail (設定), abra IMAP/POP/SMTPアクセス, escolha 許可する e deixe IMAP, POP e SMTP em 利用する.",
+        "Yahoo! JAPAN: depois, use a senha do seu Yahoo! JAPAN ID. Não existem senhas de app.",
+        "docomo: no My docomo, ative dアカウントでドコモメールを利用する e use o IMAP専用ID e a IMAP専用パスワード.",
+        "au: pegue o ユーザー名 e a パスワード em メール設定情報を取得する. SoftBank: use a senha do Eメール(i) que está no My SoftBank.",
+        "Escolha Conectar caixa de entrada, depois IMAP / SMTP. Um login separado vai em Nome de usuário (opcional), em Configurações avançadas."
+      ],
+      "body": [
+        "O Yahoo! JAPAN é um serviço separado do Yahoo Mail, então não use o cartão Yahoo. A configuração da docomo só pode ser alterada pela rede móvel, não pelo Wi-Fi."
+      ],
+      "links": [
+        { "label": "Guia do Yahoo! JAPAN", "href": "/connect/yahoo-japan" },
+        { "label": "Guia da docomo", "href": "/connect/docomo" },
+        { "label": "Guia da au", "href": "/connect/au" },
+        { "label": "Guia da SoftBank", "href": "/connect/softbank" }
+      ]
+    }
+  ]
+}

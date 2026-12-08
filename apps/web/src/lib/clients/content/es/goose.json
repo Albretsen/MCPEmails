@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "apps/web/src/lib/clients/clients.mjs (header rules) + apps/web/src/lib/clients/install-links.mjs (goose:// extension deep link)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "https://goose-docs.ai/docs/getting-started/using-extensions (read 2026-12-07: goose configure, Add Extension, Remote Extension (Streamable HTTP); goose session --with-streamable-http-extension)",
+    "https://goose-docs.ai/docs/guides/config-files (read 2026-12-07: ~/.config/goose/config.yaml, %APPDATA%\\Block\\goose\\config\\config.yaml on Windows, type streamable_http with uri; SSE not supported; OAuth client ID obtained automatically through Client ID Metadata Documents or Dynamic Client Registration)"
+  ],
+  "meta": {
+    "title": "Conecta el correo a Goose: extensión MCP remota",
+    "description": "Añade una bandeja real a Goose como extensión remota Streamable HTTP. Una URL, inicio de sesión OAuth y ya lees, buscas, envías y programas correo. 1 gratis."
+  },
+  "hero": {
+    "eyebrow": "Goose + correo",
+    "titleLine1": "Conecta tu bandeja a Goose",
+    "titleLine2": "como extensión remota",
+    "lead": "Añade MCPEmails a Goose como extensión Streamable HTTP y el agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar el correo de todas las bandejas que hayas conectado.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "OAuth, sin clave de API",
+    "meta2": "Correo obtenido en vivo, nunca almacenado",
+    "answer": "Ejecuta goose configure, elige Add Extension, luego Remote Extension (Streamable HTTP), llámala MCPEmails e introduce https://mcpemails.com/api/mcp. O añade una extensión streamable_http con uri https://mcpemails.com/api/mcp a ~/.config/goose/config.yaml. Inicia sesión en MCPEmails cuando Goose abra el navegador."
+  },
+  "method": {
+    "title": "Cómo se conecta Goose: OAuth, sin clave de API",
+    "body": "Goose ejecuta el flujo OAuth estándar de MCP contra este servidor. Se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID que crear, y se autoriza con <b>código de autorización más PKCE</b> usando S256. Nunca se transmite un secreto de cliente, y el token solo lleva los permisos que apruebas en nuestra pantalla de consentimiento. El token de acceso que recibe dura una hora y se renueva solo; aparece en Dashboard, API Keys como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde revocas la conexión."
+  },
+  "setup": [
+    {
+      "h": "Crea una cuenta gratis y conecta un buzón",
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+    },
+    {
+      "h": "Añade una extensión remota",
+      "p": "Ejecuta <code>goose configure</code>, elige <b>Add Extension</b> y luego <b>Remote Extension (Streamable HTTP)</b>. Llámala MCPEmails e introduce <code>https://mcpemails.com/api/mcp</code> cuando Goose pida la URL."
+    },
+    {
+      "h": "O edita config.yaml",
+      "p": "Añade la entrada de abajo dentro de <code>extensions</code> en <code>~/.config/goose/config.yaml</code>, o en <code>%APPDATA%\\Block\\goose\\config\\config.yaml</code> en Windows. El campo que Goose espera es <code>uri</code>, y el tipo es <code>streamable_http</code>."
+    },
+    {
+      "h": "Autoriza",
+      "p": "Goose se registra solo en este servidor y abre en tu navegador el inicio de sesión de MCPEmails, con una devolución de llamada en tu propio equipo. Inicia sesión y aprueba los permisos que quieres que tenga Goose."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "El campo es uri, no url",
+      "p": "La mayoría de los clientes llaman a la dirección <code>url</code>. El archivo de configuración de Goose la llama <code>uri</code>, y una entrada con <code>url</code> se queda sin dirección. Copia el bloque de esta página en lugar de uno escrito para otro cliente."
+    },
+    {
+      "h": "Streamable HTTP, no SSE",
+      "p": "Goose ya no admite extensiones SSE y pide pasar las entradas SSE antiguas a <code>streamable_http</code>. Este servidor habla Streamable HTTP, así que elige <b>Remote Extension (Streamable HTTP)</b> en <code>goose configure</code>."
+    },
+    {
+      "h": "Solo lectura es una opción real y a menudo la mejor para empezar",
+      "p": "La pantalla de consentimiento te permite dar a Goose únicamente <code>read:email</code> y <code>search:email</code>. Es suficiente para clasificar, resumir y encontrar cosas, y quita de la mesa cualquier acción irreversible mientras decides hasta dónde quieres llegar."
+    }
+  ],
+  "limits": [
+    "Las solicitudes se limitan por clave en ventanas por minuto, por hora y por día dimensionadas según tu plan. Un 429 lleva Retry-After.",
+    "El servidor funciona solo por petición y respuesta. No hay webhooks ni eventos iniciados por el servidor, así que el correo nuevo nunca despierta a tu agente por sí solo. Para reaccionar al correo entrante, consulta periódicamente según un horario.",
+    "El correo se obtiene en vivo de tu proveedor en cada llamada y nunca se almacena. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, así que un token revocado o un cambio de contraseña del buzón corta el acceso de inmediato."
+  ],
+  "faq": [
+    {
+      "q": "¿Cómo conecto el correo a Goose?",
+      "a": "Ejecuta goose configure, elige Add Extension, luego Remote Extension (Streamable HTTP), e introduce https://mcpemails.com/api/mcp. Inicia sesión en MCPEmails cuando Goose abra el navegador. Goose tendrá entonces herramientas para leer, buscar, enviar, responder, reenviar, organizar y programar correo."
+    },
+    {
+      "q": "¿Necesito una clave de API para Goose?",
+      "a": "No. Goose obtiene su propio client ID mediante registro dinámico de clientes y ejecuta el inicio de sesión OAuth, así que no hay nada secreto en config.yaml."
+    },
+    {
+      "q": "¿Puedo usarlo solo para una sesión?",
+      "a": "Sí. goose session --with-streamable-http-extension \"https://mcpemails.com/api/mcp\" inicia una sesión con la extensión cargada, sin añadirla a tu configuración."
+    },
+    {
+      "q": "¿Qué buzones puede alcanzar Goose de esta forma?",
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail, Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El cliente los ve todos a través de la misma conexión: tu agente llama primero a inbox_list para descubrir cada buzón conectado y su id, así que no hay UUID que pegar en ningún sitio."
+    },
+    {
+      "q": "¿Puede Goose enviar correo sin que yo lo vea?",
+      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una clave o un token sin ese permiso no puede enviar nada. Además, el propietario de una bandeja puede exigir aprobación humana en el panel, que retiene cada envío, respuesta, reenvío, envío de borrador y envío programado hasta que una persona lo libera."
+    },
+    {
+      "q": "¿Se guarda mi correo en los servidores de MCPEmails?",
+      "a": "No. Cada mensaje se obtiene en vivo de tu proveedor para la solicitud que lo pidió y se entrega directamente a tu cliente. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, para que las llamadas futuras puedan autenticarse. Eliminar la bandeja en el panel, o revocar el acceso en tu proveedor, corta la conexión al instante."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a Goose una bandeja real",
+    "sub": "Una extensión, un inicio de sesión. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

@@ -599,11 +599,12 @@ export function AuthorizeApp({
   const [allInboxes, setAllInboxes] = useState(true);
 
   // Track which inboxes the user wants to grant access to (specific mode only).
-  // Default: all connected inboxes are checked; error/pending inboxes unchecked.
+  // Default: working inboxes are checked; error/revoked inboxes unchecked.
+  // The database status for a working inbox is 'active'.
   const [grantedInboxes, setGrantedInboxes] = useState(() => {
     const initial = {};
     for (const ib of inboxes) {
-      initial[ib.id] = ib.status === 'connected';
+      initial[ib.id] = ib.status === 'connected' || ib.status === 'active';
     }
     return initial;
   });
@@ -711,6 +712,7 @@ export function AuthorizeApp({
 
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
+        if (body.code === 'consent_expired') throw new Error(t('authorize.expired'));
         throw new Error(body.error || `Server error ${res.status}`);
       }
 
@@ -1161,7 +1163,10 @@ export function AuthorizeApp({
                 {errorMsg || t('authorize.failedGeneric')}
               </p>
               <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-                <Btn variant="ghost" onClick={() => setStep('review')}>{t('authorize.tryAgain')}</Btn>
+                {/* Reload rather than resubmit: the CSRF token is single-use, so any
+                    submit that reached the server spent it, and a resubmit of
+                    this page would be refused again. A reload issues a new one. */}
+                <Btn variant="ghost" onClick={() => window.location.reload()}>{t('authorize.tryAgain')}</Btn>
                 <Btn variant="secondary" onClick={handleDeny}>{t('authorize.cancel')}</Btn>
               </div>
             </div>

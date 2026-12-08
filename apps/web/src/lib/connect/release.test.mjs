@@ -13,7 +13,7 @@ const heldProviders = PROVIDERS.filter((p) => heldWaves.includes(p.wave));
 const before = new Date('2026-08-30T00:00:00.000Z');
 const wave1 = new Date('2026-09-01T00:00:00.000Z');
 const wave3 = new Date('2026-09-15T00:00:00.000Z');
-const after = new Date('2026-12-01T00:00:00.000Z');
+const after = new Date('2026-12-03T00:00:00.000Z');
 
 test('every provider is assigned a wave the schedule knows about', () => {
   // A wave may legitimately have no date (it is held for review). A wave the

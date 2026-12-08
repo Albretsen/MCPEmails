@@ -31,6 +31,8 @@ import {
   relayOnlyHost,
   relaySuspended,
   RELAY_SUSPEND_MS,
+  relayFailureIsRelayDown,
+  RelayTargetRefusedError,
   RelayUnavailableError,
   resetRelayStateForTests,
   shouldRelayHost,
@@ -226,6 +228,33 @@ Deno.test("a refused CONNECT is a relay failure, and the socket is closed", asyn
   assert(thrown instanceof RelayUnavailableError, "callers key the fallback off this class");
   assert((thrown as Error).message.includes("407"), "the status survives into the log");
   assertEquals(fake.state.closed, true, "no leaked socket");
+});
+
+Deno.test("tinyproxy's 500 Unable to connect is the target refusing, not the relay down", async () => {
+  // imap.free.fr refused our relay this way on 2026-12-06. Counting it as the
+  // relay being down suspended the relay for every host in the isolate.
+  const fake = fakeConn("HTTP/1.0 500 Unable to connect\r\nContent-Type: text/html\r\n\r\n");
+  let thrown: unknown;
+  try {
+    await connectThroughRelay(RELAY, TARGET, { connect: () => Promise.resolve(fake.conn) });
+  } catch (err) {
+    thrown = err;
+  }
+  assert(thrown instanceof RelayTargetRefusedError, "a target refusal");
+  assertEquals(relayFailureIsRelayDown(thrown), false, "does not trip the breaker");
+  assert((thrown as Error).message.includes("500"), "the status survives into the log");
+  assertEquals(fake.state.closed, true, "no leaked socket");
+});
+
+Deno.test("any other 5xx from the relay still counts as the relay down", async () => {
+  const fake = fakeConn("HTTP/1.1 502 Bad Gateway\r\n\r\n");
+  let thrown: unknown;
+  try {
+    await connectThroughRelay(RELAY, TARGET, { connect: () => Promise.resolve(fake.conn) });
+  } catch (err) {
+    thrown = err;
+  }
+  assertEquals(relayFailureIsRelayDown(thrown), true, "trips the breaker");
 });
 
 Deno.test("a relay that will not accept a connection is a relay failure", async () => {

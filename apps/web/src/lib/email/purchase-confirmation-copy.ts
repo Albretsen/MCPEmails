@@ -725,7 +725,87 @@ const it: PurchaseCopy = {
   },
 };
 
-const COPY: Record<EmailLocale, PurchaseCopy> = { en, nb, de, pt, ja, es, fr, it };
+const ko: PurchaseCopy = {
+  lang: 'ko',
+  colon: ': ',
+  subject: (plan) => `MCPEmails ${plan} 요금제가 활성화되었습니다`,
+  title: (plan) => `${plan} 요금제가 활성화되었습니다`,
+  lead: (plan) => `구독해 주셔서 감사합니다. ${plan} 요금제가 이미 활성화되어 있어 기다리실 필요가 없습니다.`,
+  leadProcessing: (plan) =>
+    `구독해 주셔서 감사합니다. ${plan} 요금제가 이미 활성화되어 있습니다. 계좌 자동이체는 현재 처리 중이며 영업일 기준으로 며칠이 걸릴 수 있습니다. 그동안에도 모든 기능을 이용하실 수 있습니다.`,
+  htmlLead: '구독해 주셔서 감사합니다. 요금제가 계정에 이미 활성화되어 있어 기다리실 필요가 없습니다.',
+  htmlLeadProcessing:
+    '구독해 주셔서 감사합니다. 요금제가 계정에 이미 활성화되어 있습니다. 계좌 자동이체는 현재 처리 중이며 영업일 기준으로 며칠이 걸릴 수 있습니다. 그동안에도 모든 기능을 이용하실 수 있습니다.',
+  boughtHeading: '구매 내역',
+  planLabel: '요금제',
+  priceLabel: '가격',
+  chargedToday: '오늘 결제된 금액',
+  beingDebited: '이체 처리 중인 금액',
+  pricePer: (amount, interval) => `${interval === 'year' ? '연' : '월'} ${amount}`,
+  localNote: (paid, base) =>
+    `결제는 ${paid} 통화로 이루어졌습니다. 갱신할 때마다 위에 표시된 ${base} 기준 가격을 갱신일의 환율로 환산한 금액이 결제됩니다.`,
+  getHeading: '이용하실 수 있는 내용',
+  headline: {
+    standard: (max, free) =>
+      max === null ? `연결 메일함 무제한(Free에서는 ${free}개).` : `연결 메일함 ${max}개(Free에서는 ${free}개).`,
+    business: (included, free, extraPrice) =>
+      `연결 메일함 ${included}개 포함(Free에서는 ${free}개). 추가 메일함은 개당 월 ${extraPrice}입니다.`,
+    seat: (minSeats, included, extraPrice) =>
+      `메일함을 연결하는 사람 수만큼 결제하며, 최소 ${minSeats}명부터입니다. 자기 메일함이 없는 사람은 역할과 관계없이 무료입니다. 회사 전체가 함께 쓰는 메일함 ${included}개가 포함되고, 추가 메일함은 개당 월 ${extraPrice}입니다.`,
+  },
+  connectHeading: '다음 메일함을 연결해 보세요',
+  connectBody: '에이전트는 연결한 메일함에만 접근할 수 있습니다. 메일함을 많이 연결할수록 요금제를 더 알차게 활용할 수 있습니다.',
+  connectHere: '다음 메일함은 여기에서 추가하세요:',
+  connectCta: '메일함 연결',
+  referralHeading: '한 달을 선물하고, 한 달을 받으세요',
+  referral: (qualifyDays) =>
+    `MCPEmails가 도움이 될 만한 분을 알고 계신가요? 링크를 공유해 보세요. 그분이 결제하고 첫 결제일로부터 ${qualifyDays}일이 지나면 두 분 모두 한 달을 무료로 받습니다.`,
+  manageHeading: '구독 관리',
+  manageText:
+    '요금제 변경, 카드 업데이트, 해지는 언제든지 직접 하실 수 있으며 저희에게 메일을 보내실 필요가 없습니다. 해지는 이미 결제하신 기간이 끝날 때 적용됩니다:',
+  manageBefore: '요금제 변경, 카드 업데이트, 해지는 언제든지',
+  manageLink: '대시보드',
+  manageStop: '에서 하실 수 있습니다.',
+  manageAfter: '해지는 이미 결제하신 기간이 끝날 때 적용됩니다.',
+  withdraw: '이 계약은 14일 이내에 사유 없이 철회하실 수 있으며, 첫 결제 금액은 전액 환불해 드립니다.',
+  howItWorks: '진행 방법',
+  howWithdrawalWorks: '철회 절차 안내',
+  stop: '.',
+  footerText: (address) =>
+    `궁금한 점이 있거나 내용이 잘못되었나요? 이 메일에 답장하시거나 ${address} 주소로 연락해 주세요. 영업일 기준 1일 이내에 답변드립니다.`,
+  footerBefore: '궁금한 점이 있거나 내용이 잘못되었나요? 이 메일에 답장하시거나',
+  footerAfter: ' 주소로 연락해 주세요. 영업일 기준 1일 이내에 답변드립니다.',
+  features: {
+    'Everything in Free': 'Free의 모든 기능',
+    '3 connected inboxes': '연결 메일함 3개',
+    'No monthly action cap': '이메일 작업 월간 한도 없음',
+    '2x higher burst rate limit': '버스트 요청 한도 2배',
+    'Priority email support': '우선 이메일 지원',
+    'Everything in Personal': 'Personal의 모든 기능',
+    '10 connected inboxes': '연결 메일함 10개',
+    '5x higher burst rate limit': '버스트 요청 한도 5배',
+    'Longer analytics history': '더 긴 분석 기록 보관',
+    'Follow-up reminders when nobody replies to mail you sent':
+      '보낸 메일에 답이 없으면 알려 주는 후속 확인 리마인더',
+    'Snooze: mail leaves the inbox and comes back when you choose':
+      '다시 알림: 메일이 받은편지함에서 사라졌다가 지정한 때에 돌아옵니다',
+    'A daily morning brief, placed straight in your inbox': '매일 아침 받은편지함으로 도착하는 모닝 브리핑',
+    'Search every connected inbox at once': '연결된 모든 메일함 한 번에 검색',
+    'Instructions for your AI, per inbox': '메일함별 AI 지침',
+    'Webhooks for new mail': '새 메일 웹훅',
+    'Everything in Pro': 'Pro의 모든 기능',
+    '10 connected inboxes included, $3 a month for each extra mailbox': '메일함 10개 포함, 추가 메일함은 개당 월 $3',
+    'Unlimited members at no extra cost, each with private mailboxes': '추가 비용 없는 무제한 멤버, 멤버별 비공개 메일함',
+    'Admins approve held sends': '검토 대기 중인 발송을 관리자가 승인',
+    'Several workspaces on one subscription': '구독 하나로 여러 워크스페이스',
+    'Private mailboxes for each person, up to 10 each': '멤버별 비공개 메일함, 1인당 최대 10개',
+    'Choose who can read or send from each company mailbox': '회사 메일함마다 읽거나 보낼 수 있는 사람 지정',
+    'Recipient rules for outgoing mail': '발신 메일의 수신자 규칙',
+    'Audit log with CSV export': '감사 로그 및 CSV 내보내기',
+  },
+};
+
+const COPY: Record<EmailLocale, PurchaseCopy> = { en, nb, de, pt, ja, es, fr, it, ko };
 
 export function purchaseCopy(locale: EmailLocale): PurchaseCopy {
   return COPY[locale] ?? en;

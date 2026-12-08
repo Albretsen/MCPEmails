@@ -1,5 +1,6 @@
 'use client';
 
+import { DashboardDataProvider, useDashboardData, usePrefetchDashboardData } from './data/dashboardData';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -11,7 +12,10 @@ import { sectionToPath, pathSegmentToSection } from './routes';
 import { waitingApprovals, waitingLabel } from '@/lib/approvals/waiting';
 import { OverviewPage, InboxesPage, KeysPage, UsagePage, SettingsPage, SecurityPage, MembersPage, WorkflowsPage, ApprovalsPage, AutomationsPage, InvitePage, planDisplayName, PLAN_LADDER } from './Pages';
 import { ConnectModal, supportContactHref } from './ConnectModal';
-import { HelpSection, prefetchHelpData } from './HelpSection';
+import { HelpSection, helpDataUrl } from './HelpSection';
+import { companyMailVisible } from './CompanyMailSection';
+import { morningBriefAvailable } from './MorningBriefSection';
+import { ssoUiEnabled } from '@/lib/sso/ui-flag.mjs';
 import { parseConnectEntryPoint } from '@/lib/analytics/connect-entry-point.mjs';
 import { CheckoutSuccessPanel } from './CheckoutSuccessPanel';
 import { CheckoutCancelFeedback } from './CheckoutCancelFeedback';
@@ -20,8 +24,9 @@ import { FinishSetupLink } from './OnboardingEntry';
 import { WelcomeChecklist } from './WelcomeChecklist';
 import { welcomeShowsAtLoad } from '@/lib/onboarding/welcome-checklist';
 import { PaymentIssueBanner } from './PaymentIssueBanner';
-import { BrokenInboxBanner } from './BrokenInboxBanner';
-import { OtherAccountBanner, ConnectedElsewhereNotice } from './OtherAccountBanner';
+import { BrokenInboxBanner, brokenInboxBannerState } from './BrokenInboxBanner';
+import { otherAccountDismissKey, OtherAccountBanner, ConnectedElsewhereNotice } from './OtherAccountBanner';
+import { arrivedWithNotice } from '@/lib/notices/review-card.mjs';
 import { switchAccount } from '@/lib/auth/switch-account';
 import { AnnualSwitchNotice } from './AnnualSwitch';
 import { AdminConsentLinkDialog } from './AdminConsentLinkDialog';
@@ -145,7 +150,9 @@ function rememberCheckoutAcknowledged(planId) {
 export function DashboardApp(props) {
   return (
     <ToastProvider>
-      <DashboardInner {...props} />
+      <DashboardDataProvider workspaceId={props.workspace?.id ?? null}>
+        <DashboardInner {...props} />
+      </DashboardDataProvider>
     </ToastProvider>
   );
 }
@@ -220,6 +227,33 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
   // Initial section comes from the URL (resolved server-side by the catch-all
   // route); firstrun still forces the inboxes section for the connect flow.
   const [route, setRouteState] = useState(firstrun ? "inboxes" : initialRoute);
+  // Right after the first paint, fill the cache for every page in the
+  // sidebar, so a click renders the page from memory instead of a loading
+  // state. Live lists are included for the instant paint: their pages still
+  // refresh on open, and their actions wait for that refresh. Only reads this
+  // role and plan may make; nothing per-inbox and nothing that talks to a
+  // mail server.
+  const prefetchLocale = useLocale();
+  const isAdmin = userRole === 'owner' || userRole === 'admin';
+  const wsId = serverWorkspace?.id ? encodeURIComponent(serverWorkspace.id) : null;
+  usePrefetchDashboardData([
+    '/api/user/profile',
+    '/api/webhook-endpoints',
+    '/api/automations',
+    '/api/no-approval-rules',
+    '/api/approvals',
+    '/api/approvals/settings',
+    '/api/approvals/slack',
+    '/api/workflows/runs',
+    '/api/security/sessions',
+    helpDataUrl(prefetchLocale, ''),
+    isAdmin ? '/api/security/audit-log?source=events&pageSize=25' : null,
+    isAdmin && ssoUiEnabled() ? '/api/sso' : null,
+    serverWorkspace?.isOwner === true ? '/api/billing/invoice-recipients' : null,
+    serverWorkspace?.referralEnabled === true ? '/api/referrals' : null,
+    wsId && companyMailVisible({ userRole, plan: serverWorkspace?.plan }) ? `/api/workspaces/${wsId}/mail-settings` : null,
+    wsId && morningBriefAvailable(serverWorkspace?.proFeatures) ? `/api/workspaces/${wsId}/morning-brief` : null,
+  ]);
   // Mobile sidebar drawer state
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -255,28 +289,16 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
     } catch { /* SSR / unsupported history: state still updates */ }
   };
 
-  // The one list of waiting approvals. The sidebar, the automation rows and the
-  // queue all count from it; the queue also writes back to it after a decision,
-  // so every count moves at once. Refreshed on arriving at a section and when
-  // the tab comes back, which is when something may have queued meanwhile.
-  const [pendingApprovals, setPendingApprovals] = useState([]);
-  const refreshApprovals = useCallback(async () => {
-    try {
-      const response = await fetch('/api/approvals', { cache: 'no-store' });
-      if (!response.ok) return;
-      const payload = await response.json().catch(() => null);
-      if (Array.isArray(payload?.approvals)) setPendingApprovals(payload.approvals);
-    } catch { /* A count that cannot refresh keeps its last value. */ }
-  }, []);
-  useEffect(() => {
-    const timer = window.setTimeout(() => { void refreshApprovals(); }, 0);
-    return () => window.clearTimeout(timer);
-  }, [refreshApprovals, route]);
-  useEffect(() => {
-    const onFocus = () => { void refreshApprovals(); };
-    window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
-  }, [refreshApprovals]);
+  // The one list of waiting approvals: the dashboard's shared cache of
+  // GET /api/approvals (data/dashboardData). The sidebar, the automation rows
+  // and the queue all count from it, and the queue writes its decisions
+  // through the same cache, so every count moves at once. It refreshes on
+  // mount and when the tab comes back, like every other cached read.
+  const approvalsQueue = useDashboardData('/api/approvals');
+  const pendingApprovals = useMemo(
+    () => (Array.isArray(approvalsQueue.data?.approvals) ? approvalsQueue.data.approvals : []),
+    [approvalsQueue.data],
+  );
 
   // Bumped to remount the help section when the connect modal sends someone
   // there with a new topic, so it refetches with the new form seed.
@@ -303,18 +325,6 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
     const timer = setTimeout(() => warmSignatureEditor(), 200);
     return () => clearTimeout(timer);
   }, []);
-
-  // Same idea for Help & support: fetch its data once the page is idle, so
-  // opening the section from the sidebar or ⌘K shows it at once.
-  const locale = useLocale();
-  useEffect(() => {
-    if (typeof window.requestIdleCallback === 'function') {
-      const handle = window.requestIdleCallback(() => prefetchHelpData(locale), { timeout: 4000 });
-      return () => window.cancelIdleCallback(handle);
-    }
-    const timer = setTimeout(() => prefetchHelpData(locale), 1500);
-    return () => clearTimeout(timer);
-  }, [locale]);
 
   // Keep the active section in sync with browser back/forward navigation.
   useEffect(() => {
@@ -396,6 +406,17 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       body: JSON.stringify({ keys }),
     }).catch(() => { /* hidden for this visit; saved again next time it is dismissed */ });
   }, []);
+  // The Trustpilot ask gives way to every other notice (lib/notices/
+  // review-card.mjs). What was up on arrival stays counted for the whole
+  // visit, so closing one thing never brings the ask up in its place.
+  const [noticeOnArrival] = useState(() => (
+    arrivedWithNotice(searchParams)
+    || Boolean(setup)
+    || (() => {
+      const key = otherAccountDismissKey(serverWorkspace?.otherAccount);
+      return key !== null && !(user?.dismissedNotices ?? []).includes(key);
+    })()
+  ));
   // The welcome checklist saw the first call land: re-read the server data so
   // the Overview's call counts and activity show it without a reload.
   const onWelcomeFirstCall = useCallback(() => { router.refresh(); }, [router]);
@@ -1730,13 +1751,21 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
           <FirstRunBanner onConnect={() => openConnect('first_run')} />
         )}
 
-        {route === "overview" && <OverviewPage key={guideResumeKey} userRole={userRole} inboxes={inboxes} apiKeys={keys} activity={activityFeed ?? SEED_ACTIVITY} stats={overviewStats} usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} plan={workspace?.plan ?? 'free'} mcpUrl={mcpUrl} memberCount={members.length} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onGoToMembers={() => setRoute("members")} onboardingClient={onboardingClient} onClientSelected={selectOnboardingClient} businessShaped={businessShaped} onReconnect={onReconnectInbox} onGoToInboxes={() => setRoute("inboxes")} onGoToAutomations={() => setRoute("automations")} firstToolUsed={workspace?.firstToolUsed === true} referralEnabled={workspace?.referralEnabled === true} referralTileFacts={referralTileFacts} heardAboutPending={serverWorkspace?.heardAboutPending === true} isOwner={serverWorkspace?.isOwner === true} onGoToInvite={() => setRoute("invite")} flowB={serverWorkspace?.flowB ?? null} onGoToUsage={() => setRoute("usage")} welcomeActive={welcomeVisible} welcome={<WelcomeChecklist key={workspace?.id ?? ''} initialFacts={serverWorkspace?.welcome} workspaceId={workspace?.id ?? ''} myInboxAccess={serverWorkspace?.myInboxAccess ?? {}} workspaceName={workspace?.displayName ?? ''} userRole={userRole} currentUserId={user?.id ?? null} inboxes={inboxes} mcpUrl={mcpUrl} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onVisibilityChanged={onInboxVisibilityChanged} onVisibleChange={setWelcomeVisible} onFirstCall={onWelcomeFirstCall} />} />}
+        {route === "overview" && <OverviewPage key={guideResumeKey} userRole={userRole} inboxes={inboxes} apiKeys={keys} activity={activityFeed ?? SEED_ACTIVITY} stats={overviewStats} usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} plan={workspace?.plan ?? 'free'} mcpUrl={mcpUrl} memberCount={members.length} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onGoToMembers={() => setRoute("members")} onboardingClient={onboardingClient} onClientSelected={selectOnboardingClient} businessShaped={businessShaped} onReconnect={onReconnectInbox} onGoToInboxes={() => setRoute("inboxes")} onGoToAutomations={() => setRoute("automations")} firstToolUsed={workspace?.firstToolUsed === true} referralEnabled={workspace?.referralEnabled === true} referralTileFacts={referralTileFacts} heardAboutPending={serverWorkspace?.heardAboutPending === true} reviewAskPending={serverWorkspace?.reviewAskPending === true} onDismissNotices={dismissNotices} shellNotices={[
+          noticeOnArrival,
+          serverWorkspace?.isOwner === true && ['past_due', 'unpaid'].includes(serverWorkspace?.subscriptionStatus),
+          brokenInboxBannerState({ enabled: serverWorkspace?.inboxAlertBanner === true, route, userRole, inboxes }),
+          serverWorkspace?.onboarding?.finishSetup,
+          passState?.inLastWeek,
+          serverWorkspace?.annualSwitch?.noticeVisible,
+          welcomeVisible,
+        ]} isOwner={serverWorkspace?.isOwner === true} onGoToInvite={() => setRoute("invite")} flowB={serverWorkspace?.flowB ?? null} onGoToUsage={() => setRoute("usage")} welcomeActive={welcomeVisible} welcome={<WelcomeChecklist key={workspace?.id ?? ''} initialFacts={serverWorkspace?.welcome} workspaceId={workspace?.id ?? ''} myInboxAccess={serverWorkspace?.myInboxAccess ?? {}} workspaceName={workspace?.displayName ?? ''} userRole={userRole} currentUserId={user?.id ?? null} inboxes={inboxes} mcpUrl={mcpUrl} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onVisibilityChanged={onInboxVisibilityChanged} onVisibleChange={setWelcomeVisible} onFirstCall={onWelcomeFirstCall} />} />}
         {route === "inboxes"  && <InboxesPage  inboxes={inboxes} planLimits={planLimits} stripePrices={stripePrices} businessShaped={businessShaped} onConnect={openConnect} onRemove={onRemoveInbox} onSwapParked={onSwapParkedInbox} onReconnect={onReconnectInbox} onCheck={onCheckInbox} onSaveSignature={onSaveSignature} onSaveSenderName={onSaveSenderName} onSaveDraftEditorHidden={onSaveDraftEditorHidden} onConnectionChanged={onInboxConnectionChanged} draftEditorRolledOut={workspace?.draftEditorEnabled === true} draftEditorWorkspaceHidden={workspace?.draftEditorHidden === true} chatConfirmRolledOut={workspace?.chatConfirmEnabled === true} proFeatures={workspace?.proFeatures ?? null} userRole={userRole} onGoToKeys={() => setRoute("keys")} onContactSupport={openHelpFromConnect} hiddenInboxes={hiddenInboxes} currentUserId={user?.id ?? null} myInboxAccess={serverWorkspace?.myInboxAccess ?? {}} showVisibilityControl={workspace?.plan === 'pro' || members.length > 1} multiMember={members.length > 1} onVisibilityChanged={(id, visibility) => setInboxes(xs => xs.map(x => (x.id === id ? { ...x, visibility } : x)))} />}
-        {route === "keys"     && <KeysPage     keys={keys} inboxes={inboxes} mcpUrl={mcpUrl} onCreate={onCreateKey} onKeyCreated={onKeyCreated} onRevoke={onRevokeKey} onUpdate={onUpdateKey} userRole={userRole} currentUserId={user?.id} members={members} />}
-        {route === "members"  && <MembersPage  members={members} pendingInvites={pendingInvites} planLimits={planLimits} userRole={userRole} currentUserId={user?.id} workspaceName={workspace?.displayName ?? workspace?.display_name ?? workspace?.slug ?? ''} onInvite={onInviteMember} onCancelInvite={onCancelInvite} onResendInvite={onResendInvite} onCopyInviteLink={onCopyInviteLink} onRemove={onRemoveMember} onChangeRole={onChangeRole} onLeave={onLeaveWorkspace} onTransferOwnership={onTransferOwnership} inboxes={inboxes} mailboxAccess={mailboxAccess} personalCounts={personalCounts} myInboxAccess={serverWorkspace?.myInboxAccess ?? {}} onSaveMailboxAccess={onSaveMailboxAccess} onMakeMailboxPersonal={onMakeMailboxPersonal} />}
+        {route === "keys"     && <KeysPage     keys={keys} workspaceId={workspace?.id} inboxes={inboxes} mcpUrl={mcpUrl} onCreate={onCreateKey} onKeyCreated={onKeyCreated} onRevoke={onRevokeKey} onUpdate={onUpdateKey} userRole={userRole} currentUserId={user?.id} members={members} />}
+        {route === "members"  && <MembersPage  members={members} pendingInvites={pendingInvites} planLimits={planLimits} userRole={userRole} currentUserId={user?.id} workspaceName={workspace?.displayName ?? workspace?.display_name ?? workspace?.slug ?? ''} onInvite={onInviteMember} onCancelInvite={onCancelInvite} onResendInvite={onResendInvite} onRemove={onRemoveMember} onChangeRole={onChangeRole} onLeave={onLeaveWorkspace} onTransferOwnership={onTransferOwnership} inboxes={inboxes} mailboxAccess={mailboxAccess} personalCounts={personalCounts} myInboxAccess={serverWorkspace?.myInboxAccess ?? {}} onSaveMailboxAccess={onSaveMailboxAccess} onMakeMailboxPersonal={onMakeMailboxPersonal} onCopyInviteLink={onCopyInviteLink} />}
         {route === "usage"    && <UsagePage usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} stripePrices={stripePrices} workspaceId={workspace?.id} onConnect={() => openConnect('other')} onGoToKeys={() => setRoute("keys")} />}
         {route === "workflows" && <WorkflowsPage mcpUrl={mcpUrl} userRole={userRole} />}
-        {route === "approvals" && <ApprovalsPage userRole={userRole} onItemsChange={setPendingApprovals} ruleFilter={approvalsRule} onClearRuleFilter={() => setRoute('approvals')} />}
+        {route === "approvals" && <ApprovalsPage userRole={userRole} ruleFilter={approvalsRule} onClearRuleFilter={() => setRoute('approvals')} />}
         {route === "automations" && <AutomationsPage userRole={userRole} inboxes={inboxes} keys={keys} pendingApprovals={pendingApprovals} onOpenApprovalsForRule={openApprovalsForRule} />}
         {route === "invite" && workspace?.referralEnabled === true && <InvitePage />}
         {route === "settings" && <SettingsPage user={user} workspace={workspace} workspaces={workspaces} userRole={userRole} inboxes={inboxes} proFeatures={workspace?.proFeatures ?? null} stripePrices={stripePrices} passState={passState} upgradeIntent={upgradeIntent} planLimits={planLimits} actionAllowance={actionAllowance} inboxCount={activeInboxCount} grandfathered={inboxesGrandfathered} businessShaped={businessShaped} onboarding={serverWorkspace?.onboarding ?? null} onWorkspaceUpdate={setWorkspace} onGoToInvite={() => setRoute("invite")} />}

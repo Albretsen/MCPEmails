@@ -124,6 +124,12 @@
     "waitingLive": "Esta página se actualiza sola cuando llega la primera llamada.",
     "waitingStopped": "Todavía no hay ninguna llamada. Recarga esta página después de probar un prompt."
   },
+  "reviewCard": {
+    "title": "Opina sobre MCPEmails en Trustpilot",
+    "body": "Cuenta a otras personas cómo ha sido tu experiencia con MCPEmails, buena o mala.",
+    "cta": "Escribir una opinión",
+    "dismiss": "No volver a mostrar"
+  },
   "heardAbout": {
     "title": "¿Cómo conociste MCPEmails?",
     "sub": "Un clic nos ayuda a saber dónde nos encuentra la gente. Es opcional.",
@@ -247,10 +253,10 @@
     "usedSingular": "{count} de {max} bandeja usada",
     "capTitle": "Has alcanzado tu límite de bandejas",
     "capBodyPersonal": "El plan gratuito conecta un buzón. Personal te lleva a tres por 9 $ al mes, para que el trabajo y lo personal compartan el mismo agente.",
-    "capBodyPro": "Personal conecta tres buzones. Pro te lleva a 10 por 15 $ al mes, todos en un solo agente.",
-    "capBodyBusiness": "¿Gestionas más de un buzón de empresa? El plan gratuito conecta uno. Personal cubre tres por 9 $ al mes, suficiente para info@, ventas@ y el tuyo. Pro cubre hasta 10 por 15 $ al mes: finanzas, ventas, soporte, info y el tuyo.",
+    "capBodyPro": "Personal conecta tres buzones. Pro te lleva a 10 por 19 $ al mes, todos en un solo agente.",
+    "capBodyBusiness": "¿Gestionas más de un buzón de empresa? El plan gratuito conecta uno. Personal cubre tres por 9 $ al mes, suficiente para info@, ventas@ y el tuyo. Pro cubre hasta 10 por 19 $ al mes: finanzas, ventas, soporte, info y el tuyo.",
     "capCtaPersonal": "Mejorar a Personal, 9 $/mes",
-    "capCtaPro": "Mejorar a Pro, 15 $/mes",
+    "capCtaPro": "Mejorar a Pro, 19 $/mes",
     "capCompare": "Comparar todos los planes",
     "errorBannerOne": "1 bandeja ha perdido el acceso y necesita reconectarse.",
     "errorBannerMany": "{count} bandejas han perdido el acceso y necesitan reconectarse.",
@@ -492,8 +498,8 @@
       "saveError": "No se pudo cambiar quién puede usar este buzón. Inténtalo de nuevo.",
       "othersTitle": "Buzones de empresa a los que no tienes acceso",
       "othersNote": "Compartidos con personas elegidas. Puedes desconectarlos o añadirte en Miembros.",
-      "readOnly": "Puede leer",
-      "workspaceInstructionsOptIn": "Seguir las instrucciones de IA del espacio de trabajo"
+      "workspaceInstructionsOptIn": "Seguir las instrucciones de IA del espacio de trabajo",
+      "readOnly": "Puede leer"
     },
     "settings": {
       "tabSending": "Envío",
@@ -899,35 +905,6 @@
       "loadFailed": "No se pudo cargar la regla de destinatarios.",
       "saveFailed": "No se pudo guardar la regla de destinatarios."
     },
-    "signIn": {
-      "title": "Métodos de inicio de sesión",
-      "sub": "Vincula todas las formas en que inicias sesión a esta cuenta para entrar siempre en el mismo sitio.",
-      "google": "Google",
-      "github": "GitHub",
-      "microsoft": "Microsoft",
-      "emailPassword": "Correo y contraseña",
-      "emailLink": "Enlace de inicio de sesión por correo a {email}",
-      "passwordSet": "Contraseña: establecida",
-      "passwordNotSet": "Contraseña: no establecida. Crea una abajo para iniciar sesión también con tu correo y una contraseña.",
-      "loading": "Cargando…",
-      "loadFailed": "No se pudieron cargar tus métodos de inicio de sesión.",
-      "linkedAs": "{provider}: {email}",
-      "link": "Vincular {provider}",
-      "linking": "Abriendo…",
-      "unlink": "Desvincular",
-      "unlinked": "{provider} desvinculado.",
-      "unlinkFailed": "No se pudo desvincular. Mantén al menos otra forma de iniciar sesión.",
-      "linkedNow": "{provider} está vinculado. Ya puedes iniciar sesión con él.",
-      "linkElsewhere": "Ese inicio de sesión ya pertenece a otra cuenta de MCPEmails. Inicia sesión con él para usar esa cuenta.",
-      "signInThere": "Iniciar sesión allí",
-      "linkFailed": "La vinculación no terminó. Inténtalo de nuevo.",
-      "linkUnavailable": "Todavía no se pueden vincular métodos de inicio de sesión.",
-      "setPasswordTitle": "Crear una contraseña",
-      "setPasswordSub": "Inicias sesión con Google o GitHub. Añade una contraseña para iniciar sesión también con tu dirección de correo.",
-      "setPasswordBtn": "Crear contraseña",
-      "passwordSaved": "Contraseña creada. Ya puedes iniciar sesión con tu correo y tu contraseña, y el acceso con Google o GitHub sigue funcionando.",
-      "setPasswordEmailSent": "Te enviamos un enlace para crear tu contraseña. Ábrelo desde tu bandeja de entrada."
-    },
     "companyMail": {
       "title": "Buzones de la empresa",
       "sub": "Se aplica a todos los buzones compartidos con la empresa, para cada miembro y cada IA. Los buzones privados conservan la configuración de su propietario.",
@@ -958,6 +935,35 @@
       "language": "Idioma",
       "billing": "Facturación",
       "internal": "Interno"
+    },
+    "signIn": {
+      "title": "Métodos de inicio de sesión",
+      "sub": "Vincula todas las formas en que inicias sesión a esta cuenta para entrar siempre en el mismo sitio.",
+      "google": "Google",
+      "github": "GitHub",
+      "microsoft": "Microsoft",
+      "emailPassword": "Correo y contraseña",
+      "emailLink": "Enlace de inicio de sesión por correo a {email}",
+      "passwordSet": "Contraseña: establecida",
+      "passwordNotSet": "Contraseña: no establecida. Crea una abajo para iniciar sesión también con tu correo y una contraseña.",
+      "loading": "Cargando…",
+      "loadFailed": "No se pudieron cargar tus métodos de inicio de sesión.",
+      "linkedAs": "{provider}: {email}",
+      "link": "Vincular {provider}",
+      "linking": "Abriendo…",
+      "unlink": "Desvincular",
+      "unlinked": "{provider} desvinculado.",
+      "unlinkFailed": "No se pudo desvincular. Mantén al menos otra forma de iniciar sesión.",
+      "linkedNow": "{provider} está vinculado. Ya puedes iniciar sesión con él.",
+      "linkElsewhere": "Ese inicio de sesión ya pertenece a otra cuenta de MCPEmails. Inicia sesión con él para usar esa cuenta.",
+      "signInThere": "Iniciar sesión allí",
+      "linkFailed": "La vinculación no terminó. Inténtalo de nuevo.",
+      "linkUnavailable": "Todavía no se pueden vincular métodos de inicio de sesión.",
+      "setPasswordTitle": "Crear una contraseña",
+      "setPasswordSub": "Inicias sesión con Google o GitHub. Añade una contraseña para iniciar sesión también con tu dirección de correo.",
+      "setPasswordBtn": "Crear contraseña",
+      "passwordSaved": "Contraseña creada. Ya puedes iniciar sesión con tu correo y tu contraseña, y el acceso con Google o GitHub sigue funcionando.",
+      "setPasswordEmailSent": "Te enviamos un enlace para crear tu contraseña. Ábrelo desde tu bandeja de entrada."
     }
   },
   "billing": {
@@ -979,6 +985,8 @@
     "custom": "A medida",
     "perMonth": "/mes",
     "billedYearly": "Facturado ${total}/año",
+    "perPersonPerMonth": "/persona/mes",
+    "businessPerPersonNote": "${price} por persona al mes, mínimo {min} personas. Pagas por cada persona que conecta un buzón.",
     "talkToSales": "Hablar con ventas",
     "redirecting": "Un momento…",
     "currentPlan": "Plan actual",
@@ -1159,8 +1167,6 @@
         "other": "Otro"
       }
     },
-    "perPersonPerMonth": "/persona/mes",
-    "businessPerPersonNote": "${price} por persona al mes, mínimo {min} personas. Pagas por cada persona que conecta un buzón.",
     "invoiceEmail": {
       "title": "Enviar facturas a",
       "desc": "Una copia de cada factura pagada se envía también a estas direcciones, por ejemplo a tu buzón de contabilidad. Hasta 3, separadas por comas.",
@@ -1245,13 +1251,13 @@
         "inbox_visibility_changed": "Visibilidad del buzón cambiada",
         "recipient_rule_changed": "Regla de destinatarios cambiada",
         "ownership_transferred": "Propiedad transferida",
+        "mail_settings_changed": "Configuración de buzones de la empresa cambiada",
         "inbox_access_changed": "Acceso al buzón cambiado",
         "inbox_made_personal": "Buzón hecho personal",
         "approval_window_changed": "Plazo de aprobación cambiado",
         "fanout_limit_changed": "Límite de retención por destinatarios cambiado",
         "approval_decided": "Envío decidido",
-        "slack_approvals_changed": "Slack para aprobaciones cambiado",
-        "mail_settings_changed": "Configuración de buzones de la empresa cambiada"
+        "slack_approvals_changed": "Slack para aprobaciones cambiado"
       },
       "decision": {
         "approve": "Aprobado",
@@ -1433,6 +1439,13 @@
       "bodyTitle": "Mensaje",
       "bodyTruncated": "Este mensaje supera los 64 KB y se ha recortado aquí. Ábrelo en el panel para leerlo completo.",
       "bodyWithheldRole": "El texto del mensaje se muestra a propietarios, administradores y miembros del espacio. Tu rol solo puede revisar los datos de entrega.",
+      "bodyWithheldPrivate": "Este envío sale del buzón privado de otra persona, así que su contenido está oculto. Aun así puedes aprobarlo o rechazarlo.",
+      "link": {
+        "dead": "Este enlace ya no funciona. Abre el envío para decidirlo.",
+        "intentApprove": "Elegiste Aprobar. Revisa el envío y pulsa Aprobar para confirmar.",
+        "intentReject": "Elegiste Rechazar. Revisa el envío y pulsa Rechazar para confirmar.",
+        "openSend": "Abrir el envío"
+      },
       "bodyStoredWithProvider": "Esta solicitud se preparó antes de que MCPEmails guardara una copia del borrador, así que su texto no se puede mostrar aquí y, si se aprueba, no se enviará. Recházala y pide a tu asistente que vuelva a enviar el borrador.",
       "bodyDecryptFailed": "No se ha podido descifrar el mensaje guardado, así que no puede mostrarse. Rechaza esta solicitud y pide al asistente que la prepare de nuevo.",
       "bodyAbsent": "Esta solicitud no tiene texto de mensaje.",
@@ -1470,9 +1483,9 @@
         "dashboard": "Decidido en el panel",
         "review_page": "Decidido desde el enlace de revisión",
         "mcp_app": "Decidido en la tarjeta de revisión del asistente",
-        "no_approval_rule": "Enviado por una regla sin aprobación",
         "email": "Decidido desde el correo de aprobación",
-        "slack": "Decidido desde Slack"
+        "slack": "Decidido desde Slack",
+        "no_approval_rule": "Enviado por una regla sin aprobación"
       },
       "states": {
         "approvedTitle": "Ya aprobado",
@@ -1517,13 +1530,6 @@
         "sentBody": "Ha salido de tu bandeja.",
         "failedTitle": "No enviado",
         "failedBody": "El envío no se completó."
-      },
-      "bodyWithheldPrivate": "Este envío sale del buzón privado de otra persona, así que su contenido está oculto. Aun así puedes aprobarlo o rechazarlo.",
-      "link": {
-        "dead": "Este enlace ya no funciona. Abre el envío para decidirlo.",
-        "intentApprove": "Elegiste Aprobar. Revisa el envío y pulsa Aprobar para confirmar.",
-        "intentReject": "Elegiste Rechazar. Revisa el envío y pulsa Rechazar para confirmar.",
-        "openSend": "Abrir el envío"
       }
     },
     "mode": {
@@ -1557,17 +1563,25 @@
       "approveAndSend": "Aprobar y enviar",
       "approveSub": "Esto envía ahora el correo preparado.",
       "approvedToast": "Correo aprobado. Enviando ahora.",
+      "privateHidden": "Oculto (buzón privado)",
+      "settingsTitle": "Ajustes",
+      "settingsReadOnly": "Solo un propietario o administrador puede cambiar esto.",
+      "settingHelp": "Cómo funciona",
       "title": "Aprobaciones",
-      "memberNotice": "Puedes ver los envíos pendientes, pero solo un propietario o administrador puede aprobarlos o rechazarlos.",
-      "loadFailed": "No se pudieron cargar las aprobaciones.",
-      "decisionFailed": "No se pudo guardar esta decisión.",
-      "tryAgain": "Reintentar",
       "emptyTitle": "Nada espera aprobación",
-      "configureInbox": "Configurar una bandeja",
       "guideTitle": "Cómo funcionan las aprobaciones",
       "guide1": "Una regla de automatización o un asistente de IA prepara un correo.",
       "guide2": "Espera aquí y todavía no se envía nada.",
       "guide3": "Un propietario o administrador lo aprueba, o caduca.",
+      "configureInbox": "Configurar una bandeja",
+      "cancel": "Cancelar",
+      "sub": "Revisa los envíos preparados antes de que salgan de una bandeja.",
+      "memberNotice": "Puedes ver los envíos pendientes, pero solo un propietario o administrador puede aprobarlos o rechazarlos.",
+      "loadFailed": "No se pudieron cargar las aprobaciones.",
+      "decisionFailed": "No se pudo guardar esta decisión.",
+      "tryAgain": "Reintentar",
+      "emptyKicker": "Todo en orden",
+      "emptyBody": "Los envíos que necesiten una decisión aparecerán aquí. Puedes volver cuando haya algo que revisar.",
       "colRequest": "Solicitud",
       "colRecipient": "Destino",
       "colSubject": "Asunto",
@@ -1588,7 +1602,6 @@
       "nobodyDecided": "Nadie decidió",
       "decidedAutomatically": "Decidida automáticamente",
       "loading": "Cargando aprobaciones…",
-      "cancel": "Cancelar",
       "close": "Cerrar",
       "saving": "Guardando…",
       "approveTitle": "¿Aprobar el envío?",
@@ -1648,61 +1661,7 @@
       "approveAllHeld": "{count, plural, =1 {1 necesita revisión individual: su remitente no superó DKIM o DMARC, o no se pudo verificar.} other {# necesitan revisión una a una: sus remitentes no superaron DKIM o DMARC, o no se pudieron verificar.}}",
       "ruleGroupHeld": "{count, plural, =1 {1 más necesita revisión individual por su remitente.} other {# más necesitan revisión una a una por sus remitentes.}}",
       "ruleGroupAllHeld": "{rule}: {count, plural, =1 {1 reenvío necesita revisión individual} other {# reenvíos necesitan revisión uno a uno}} por el remitente.",
-      "forwardAgainBodyFailed": "La última vez no salió nada. Esto crea una nueva solicitud para el mismo mensaje y la misma dirección. Espera hasta 7 días y no se envía nada hasta que un propietario o administrador la apruebe. Si la causa sigue ahí, volverá a fallar.",
-      "privateHidden": "Oculto (buzón privado)",
-      "settingsTitle": "Ajustes",
-      "settingsReadOnly": "Solo un propietario o administrador puede cambiar esto.",
-      "settingHelp": "Cómo funciona"
-    },
-    "timeLeft": {
-      "days": "{count, plural, one {Queda # día} other {Quedan # días}}",
-      "hours": "{count, plural, one {Queda # hora} other {Quedan # horas}}",
-      "minutes": "{count, plural, one {Queda # minuto} other {Quedan # minutos}}"
-    },
-    "delivery": {
-      "scheduled": "Aprobado, programado",
-      "sending": "Enviando",
-      "held": "Pendiente de envío",
-      "sent": "Enviado",
-      "failed": "Error",
-      "reasons": {
-        "original_not_found": "El mensaje original ya no está en el buzón, así que no se envió nada.",
-        "original_ambiguous": "Varios mensajes del buzón tienen el mismo Message-ID, así que no se envió nada para no arriesgarse a enviar otro.",
-        "original_too_large": "El mensaje original es demasiado grande para reenviarlo, así que no se envió nada.",
-        "original_unavailable": "El proveedor de correo no pudo devolver el mensaje original completo, así que no se envió nada.",
-        "may_have_sent": "El envío se interrumpió y puede que haya salido. No se volverá a enviar. Comprueba la carpeta Enviados.",
-        "mailbox": "No se pudo usar el buzón para enviar. Vuelve a conectarlo desde Bandejas. No se envió nada.",
-        "key": "La clave de API de este envío ya no puede enviar desde este buzón. No se envió nada.",
-        "expired": "Caducó antes de que nadie decidiera, así que no se envió nada.",
-        "send_limit": "Un límite de envío lo retiene por ahora. Saldrá cuando se levante.",
-        "generic": "El envío falló y el registro no dice por qué, así que puede haber salido. Revisa la carpeta de enviados.",
-        "allowance": "Este espacio de trabajo ha agotado el uso incluido de este periodo, así que este reenvío no se envió.",
-        "refused": "Se rechazó antes de salir, así que no se envió nada. La causa puede ser la dirección o el servidor de correo. Comprueba la dirección y el buzón.",
-        "recipient_refused": "Se rechazó la dirección, así que no se envió nada. Comprueba la dirección.",
-        "provider_quota": "El proveedor de correo indica que se agotó la cuota de envío, así que no se envió nada. Inténtalo más tarde."
-      }
-    },
-    "original": {
-      "title": "Mensaje original",
-      "from": "De",
-      "date": "Fecha",
-      "preview": "Vista previa",
-      "attachments": "Adjuntos",
-      "noAttachments": "Ninguno",
-      "loading": "Leyendo el mensaje de tu buzón…",
-      "moved": "Este mensaje se ha movido desde que se creó la solicitud. Se reenviará desde donde está ahora.",
-      "untrusted": "Escrito por el remitente. Se lee en directo de tu buzón y no se guarda.",
-      "unavailable": {
-        "not_found": "Este mensaje ya no está en el buzón, así que no se puede reenviar. Puedes rechazar la solicitud.",
-        "ambiguous": "Varios mensajes del buzón tienen el mismo Message-ID, así que no está claro cuál reenviar. Aprobar no enviará nada. Puedes rechazar la solicitud.",
-        "mailbox": "No se pudo leer el buzón en este momento, así que el mensaje no se puede mostrar. Puedes rechazar la solicitud.",
-        "unreadable": "No se pudo leer la solicitud guardada, así que el mensaje no se puede mostrar. Puedes rechazar la solicitud."
-      }
-    },
-    "senderWarning": {
-      "title": "Comprueba el remitente antes de aprobar",
-      "sender_failed": "El remitente no superó DKIM o DMARC, así que este correo puede no ser de quien dice. Revísalo con cuidado antes de aprobar.",
-      "sender_unverified": "No se pudo verificar el remitente, así que este correo puede no ser de quien dice. Revísalo antes de aprobar."
+      "forwardAgainBodyFailed": "La última vez no salió nada. Esto crea una nueva solicitud para el mismo mensaje y la misma dirección. Espera hasta 7 días y no se envía nada hasta que un propietario o administrador la apruebe. Si la causa sigue ahí, volverá a fallar."
     },
     "window": {
       "label": "Los envíos retenidos caducan tras",
@@ -1739,6 +1698,56 @@
       "how1": "En Slack, crea una app en api.slack.com/apps (From scratch) en tu espacio de trabajo.",
       "how2": "Abre Incoming Webhooks, actívalo y elige Add New Webhook to Workspace. Elige el canal.",
       "how3": "Copia la URL del webhook y pégala aquí."
+    },
+    "timeLeft": {
+      "days": "{count, plural, one {Queda # día} other {Quedan # días}}",
+      "hours": "{count, plural, one {Queda # hora} other {Quedan # horas}}",
+      "minutes": "{count, plural, one {Queda # minuto} other {Quedan # minutos}}"
+    },
+    "delivery": {
+      "scheduled": "Aprobado, programado",
+      "sending": "Enviando",
+      "held": "Pendiente de envío",
+      "sent": "Enviado",
+      "failed": "Error",
+      "reasons": {
+        "original_not_found": "El mensaje original ya no está en el buzón, así que no se envió nada.",
+        "original_ambiguous": "Varios mensajes del buzón tienen el mismo Message-ID, así que no se envió nada para no arriesgarse a enviar otro.",
+        "original_too_large": "El mensaje original es demasiado grande para reenviarlo, así que no se envió nada.",
+        "original_unavailable": "El proveedor de correo no pudo devolver el mensaje original completo, así que no se envió nada.",
+        "may_have_sent": "El envío se interrumpió y puede que haya salido. No se volverá a enviar. Comprueba la carpeta Enviados.",
+        "mailbox": "No se pudo usar el buzón para enviar. Vuelve a conectarlo desde Bandejas. No se envió nada.",
+        "key": "La clave de API de este envío ya no puede enviar desde este buzón. No se envió nada.",
+        "expired": "Caducó antes de que nadie decidiera, así que no se envió nada.",
+        "send_limit": "Un límite de envío lo retiene por ahora. Saldrá cuando se levante.",
+        "generic": "El envío falló y el registro no dice por qué, así que puede haber salido. Revisa la carpeta de enviados.",
+        "allowance": "Este reenvío no se envió. La página Uso muestra por qué.",
+        "refused": "Se rechazó antes de salir, así que no se envió nada. La causa puede ser la dirección o el servidor de correo. Comprueba la dirección y el buzón.",
+        "recipient_refused": "Se rechazó la dirección, así que no se envió nada. Comprueba la dirección.",
+        "provider_quota": "El proveedor de correo indica que se agotó la cuota de envío, así que no se envió nada. Inténtalo más tarde."
+      }
+    },
+    "original": {
+      "title": "Mensaje original",
+      "from": "De",
+      "date": "Fecha",
+      "preview": "Vista previa",
+      "attachments": "Adjuntos",
+      "noAttachments": "Ninguno",
+      "loading": "Leyendo el mensaje de tu buzón…",
+      "moved": "Este mensaje se ha movido desde que se creó la solicitud. Se reenviará desde donde está ahora.",
+      "untrusted": "Escrito por el remitente. Se lee en directo de tu buzón y no se guarda.",
+      "unavailable": {
+        "not_found": "Este mensaje ya no está en el buzón, así que no se puede reenviar. Puedes rechazar la solicitud.",
+        "ambiguous": "Varios mensajes del buzón tienen el mismo Message-ID, así que no está claro cuál reenviar. Aprobar no enviará nada. Puedes rechazar la solicitud.",
+        "mailbox": "No se pudo leer el buzón en este momento, así que el mensaje no se puede mostrar. Puedes rechazar la solicitud.",
+        "unreadable": "No se pudo leer la solicitud guardada, así que el mensaje no se puede mostrar. Puedes rechazar la solicitud."
+      }
+    },
+    "senderWarning": {
+      "title": "Comprueba el remitente antes de aprobar",
+      "sender_failed": "El remitente no superó DKIM o DMARC, así que este correo puede no ser de quien dice. Revísalo con cuidado antes de aprobar.",
+      "sender_unverified": "No se pudo verificar el remitente, así que este correo puede no ser de quien dice. Revísalo antes de aprobar."
     }
   },
   "automations": {
@@ -2115,8 +2124,8 @@
         "daily_limit": "Espera aprobación: la regla sin aprobación alcanzó su límite diario.",
         "recipients_changed": "Espera aprobación: cambiaron las direcciones de la automatización.",
         "rule_gone": "Espera aprobación: la automatización ya no existe.",
-        "usage_limit": "Espera aprobación: este espacio de trabajo ha usado lo incluido en este periodo.",
-        "fanout_hold": "Espera aprobación: esta bandeja envió un mensaje a muchas personas en una hora. Un propietario o administrador puede subir este límite en la página Aprobaciones.",
+        "usage_limit": "Esperando aprobación hasta que este espacio de trabajo pueda volver a enviar. La página Uso muestra por qué.",
+        "fanout_hold": "Espera aprobación: esta bandeja envió un mensaje a muchas personas en una hora.",
         "daily_send_limit": "Espera aprobación: esta bandeja alcanzó su límite diario de envío.",
         "sends_paused_provider_refusals": "Espera aprobación: el proveedor de correo rechazó mensajes recientes de esta bandeja.",
         "sends_frozen": "Espera aprobación: el envío está suspendido para este espacio de trabajo.",

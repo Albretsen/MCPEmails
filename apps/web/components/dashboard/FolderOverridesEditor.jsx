@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { loadSettings, peekSettings, storeSettings } from './inbox-settings-cache.mjs';
+import { useDashboardData } from './data/dashboardData';
 import { useShortCopy } from './ShortCopy';
 
 /**
@@ -28,45 +28,28 @@ const KNOWN_ERRORS = new Set([
   'inbox_not_allowed', 'not_listed', 'used_by_other_role', 'folders_unreachable', 'unavailable', 'unsupported_inbox',
 ]);
 
-export function FolderOverridesEditor({ inbox, t, cache = false, onTrack = null }) {
+export function FolderOverridesEditor({ inbox, t, onTrack = null }) {
   const short = useShortCopy();
-  const endpointFor = `/api/inboxes/${encodeURIComponent(inbox.id)}/folders`;
-  // `cache`: the settings panel prefetched this; show it now, refresh quietly.
-  const [settings, setSettings] = useState(() => (cache ? peekSettings(endpointFor) ?? null : null));
-  const [loadError, setLoadError] = useState(null);
-  const [saving, setSaving] = useState(null);
-  const [status, setStatus] = useState(null);
   const endpoint = `/api/inboxes/${encodeURIComponent(inbox.id)}/folders`;
+  // Through the dashboard cache ('settled': only this page changes the
+  // overrides), so reopening an inbox shows its folders at once.
+  const folders = useDashboardData(endpoint, { tier: 'settled' });
+  const settings = folders.data ?? null;
+  const loadError = folders.error
+    ? (KNOWN_ERRORS.has(folders.error?.body?.error) ? folders.error.body.error : 'load')
+    : null;
+  const [saving, setSaving] = useState(null);
+  // A status line belongs to the inbox it was made on.
+  const [statusState, setStatusState] = useState(null);
+  const status = statusState?.endpoint === endpoint ? statusState.value : null;
+  const setStatus = (value) => setStatusState(value ? { endpoint, value } : null);
 
+  // A failed load, counted for the inbox settings release (panel only).
   useEffect(() => {
-    let live = true;
-    const cached = cache ? peekSettings(endpoint) : undefined;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSettings(cached ?? null);
-    setLoadError(null);
-    setStatus(null);
-    const load = cache
-      ? loadSettings(endpoint)
-      : fetch(endpoint).then(async res => {
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(KNOWN_ERRORS.has(body.error) ? body.error : 'load');
-        return body;
-      });
-    load
-      .then(body => { if (live) setSettings(body); })
-      // A failed background refresh keeps the cached folders on screen.
-      .catch(err => {
-        if (live && !cached) setLoadError(KNOWN_ERRORS.has(err.message) ? err.message : 'load');
-        onTrack?.('load_failed', 'folders');
-      });
-    return () => { live = false; };
+    if (loadError) onTrack?.('load_failed', 'folders');
     // onTrack is a module-level function (or null); it never changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [endpoint, cache]);
-
-  useEffect(() => {
-    if (cache && settings) storeSettings(endpoint, settings);
-  }, [cache, endpoint, settings]);
+  }, [loadError]);
 
   const save = async (role, folder) => {
     if (saving) return;
@@ -84,10 +67,11 @@ export function FolderOverridesEditor({ inbox, t, cache = false, onTrack = null 
         onTrack?.('setting_saved', 'folders', 'failure');
         return;
       }
-      setSettings(current => ({
+      // Write through, so going back never shows the old override.
+      await folders.mutate(current => (current ? {
         ...current,
         roles: current.roles.map(r => (r.role === role ? { ...r, override: folder } : r)),
-      }));
+      } : current), { revalidate: false });
       const roleName = t(`inboxes.detail.folders.roles.${role}`);
       onTrack?.('setting_saved', 'folders', 'success');
       setStatus(folder === null

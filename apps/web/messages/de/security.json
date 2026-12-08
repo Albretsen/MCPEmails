@@ -38,7 +38,7 @@
       },
       {
         "data": "OAuth-Token oder App-Passwort",
-        "accessed": "Auf unseren Servern nur für die Anfrage entschlüsselt, die es braucht",
+        "accessed": "Auf unseren Servern nur entschlüsselt, um sich mit Ihrem Postfach zu verbinden: für einen Aufruf Ihres Agenten oder für eine von Ihnen eingerichtete Funktion, die im Hintergrund läuft (geplante Sendungen, Automatisierungen, Erinnerungen, das Morgen-Briefing, Benachrichtigungen über neue E-Mails)",
         "stored": "Ja, verschlüsselt mit AES-256-GCM; Schlüssel getrennt aufbewahrt"
       },
       {
@@ -67,12 +67,17 @@
         "stored": "Absender und die ersten 120 Zeichen des Betreffs, 90 Tage lang. Nie der Nachrichtentext"
       },
       {
+        "data": "Dateien, die Sie zum Anhängen hochladen",
+        "accessed": "Von Ihnen über einen Einmal-Link hochgeladen und gelesen, wenn Ihr Agent sie anhängt",
+        "stored": "In privatem Speicher, etwa 2 Stunden nach dem Hochladen gelöscht"
+      },
+      {
         "data": "Tool-Aufrufe (Metadaten)",
         "accessed": "Für Ihr eigenes Audit-Log erfasst",
-        "stored": "Nur Tool-Name, Postfach, Zeitstempel und Status. Kein E-Mail-Inhalt"
+        "stored": "Tool-Name, Postfach, der Schlüssel oder die Person, die den Aufruf ausgelöst hat, Zeitstempel, Dauer, Status und Fehlercode. Kein E-Mail-Inhalt"
       }
     ],
-    "outro": "Die bewussten Ausnahmen sind Funktionen, die sich einen Teil einer Nachricht merken müssen: eine geplante oder zurückgehaltene Sendung, Nachfassen oder Zurückstellen und das Ausführungsprotokoll der Automatisierungen. Jede behält nur, was sie braucht, und nur so lange, wie die Tabelle oben angibt."
+    "outro": "Die bewussten Ausnahmen sind Funktionen, die sich einen Teil einer Nachricht merken müssen, oder eine Datei, die Sie uns geben: eine geplante oder zurückgehaltene Sendung, Nachfassen oder Zurückstellen, das Ausführungsprotokoll der Automatisierungen und eine Datei, die Sie zum Anhängen hochladen. Jede behält nur, was sie braucht, und nur so lange, wie die Tabelle oben angibt."
   },
   "verify": {
     "title": "3. Sie müssen mir nicht vertrauen, Sie können es prüfen",
@@ -104,17 +109,66 @@
       "OAuth-Tokens und IMAP-Zugangsdaten werden im Ruhezustand mit AES-256-GCM verschlüsselt. Der Schlüssel liegt als Server-Secret getrennt von der Datenbank und wird nie zusammen mit den verschlüsselten Daten gespeichert.",
       "API-Schlüssel werden vor dem Speichern mit SHA-256 gehasht. Der Schlüssel selbst lässt sich aus dem Hash nicht wiederherstellen.",
       "Der Datenbankzugriff ist durch Row-Level-Security-Richtlinien geschützt. Sie verhindern, dass ein Workspace auf die Daten eines anderen zugreift, selbst wenn eine Abfrage fehlerhaft geschrieben ist.",
-      "Administrativer Zugriff auf die Produktionsinfrastruktur erfordert Multi-Faktor-Authentifizierung und wird protokolliert."
+      "Administrativer Zugriff auf die Produktionsinfrastruktur ist auf eine Person beschränkt und erfordert Multi-Faktor-Authentifizierung."
     ]
   },
+  "deletion": {
+    "title": "6. Wann Ihre Daten gelöscht werden",
+    "intro": "Wenn Sie Ihr Konto in den Einstellungen löschen, geschieht Folgendes zu den genannten Zeitpunkten. Sie erhalten sofort eine Bestätigung per E-Mail und eine zweite E-Mail, sobald die Löschung abgeschlossen ist.",
+    "thWhat": "Was",
+    "thWhen": "Wann es gelöscht wird",
+    "rows": [
+      {
+        "what": "Ihr Abonnement",
+        "when": "Wird sofort gekündigt. Es wird nichts mehr abgebucht."
+      },
+      {
+        "what": "Postfach-Passwörter und Tokens",
+        "when": "Werden sofort gelöscht. Bei Gmail, das per Google-Anmeldung verbunden ist, bitten wir außerdem Google, unseren Zugriff zu beenden."
+      },
+      {
+        "what": "API-Schlüssel und Verbindungen zu KI-Apps",
+        "when": "Werden sofort widerrufen."
+      },
+      {
+        "what": "Geplante E-Mails und Sendungen, die auf Freigabe warten",
+        "when": "Werden sofort storniert, und die gespeicherte Nachricht wird entfernt."
+      },
+      {
+        "what": "Ihr Konto, Workspaces, Postfach-Einstellungen, Aktivitätsprotokoll, Sicherheitsprotokoll, Sendeverlauf, Regeln und Erinnerungen",
+        "when": "Werden 29 bis 30 Tage, nachdem Sie das Konto gelöscht haben, von einem täglichen Job gelöscht. Bis dahin lässt sich das Konto nicht nutzen, wir können es aber wiederherstellen, wenn Sie uns schreiben."
+      },
+      {
+        "what": "Nachrichten, die Sie über das Support-Formular in der App geschickt haben",
+        "when": "Der Inhalt wird mit dem Konto gelöscht. Ticket-Referenz, Kategorie und Datumsangaben bleiben erhalten."
+      },
+      {
+        "what": "Ihr Kundendatensatz bei Stripe",
+        "when": "Wird mit dem Konto gelöscht, wenn Sie nie bezahlt haben. Wenn Sie bezahlt haben, bleiben Rechnungen und Zahlungsbelege 5 Jahre bei Stripe gespeichert, wie es das norwegische Buchführungsgesetz verlangt."
+      },
+      {
+        "what": "Datenbank-Backups",
+        "when": "Verschlüsselte tägliche Backups werden 7 Tage aufbewahrt. Gelöschte Daten sind daher spätestens 8 Tage nach der Löschung auch aus den Backups verschwunden."
+      },
+      {
+        "what": "Ein Postfach, das Sie trennen (das Konto bleibt bestehen)",
+        "when": "Passwort oder Token werden sofort gelöscht. Die Einstellungen werden 30 Tage später gelöscht."
+      },
+      {
+        "what": "Statistik",
+        "when": "Eine anonyme Zeile pro gelöschtem Konto: Registrierungsdatum, Löschdatum, Tarif und ob jemals bezahlt wurde. Nichts, was Sie identifiziert."
+      }
+    ],
+    "outro": "Soll es schneller gehen? Schreiben Sie von der E-Mail-Adresse Ihres Kontos an <supportEmail></supportEmail>. Sobald wir die Anfrage bestätigt haben, löschen wir alles sofort, ohne die 30 Tage Wartezeit. Ausgenommen sind die Zahlungsbelege, die wir gesetzlich aufbewahren müssen."
+  },
   "google": {
-    "title": "6. Prüfung durch Google, Microsoft und Anbieter",
+    "title": "7. Prüfung durch Google, Microsoft und Anbieter",
     "p1": "Der Gmail-Zugriff nutzt die eingeschränkten Scopes von Google, also die Stufe, die Google am genauesten prüft.",
     "p2": "Die Nutzung und Weitergabe von Informationen, die MCPEmails über Google-APIs erhält, an andere Apps entspricht der <link>Google API Services User Data Policy</link>, einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use).",
     "p3": "Der Zugriff auf Outlook und Microsoft 365 läuft über Microsoft Graph, über eine App mit von Microsoft verifiziertem Herausgeber, und fordert nur die benannten Berechtigungen an, die auf dem Zustimmungsbildschirm von Microsoft stehen: Mail.ReadWrite, Mail.Send, offline_access, openid, profile und email. Bei Fastmail, iCloud, Yahoo, Zoho, Yandex und anderen IMAP-Anbietern verbinden Sie sich mit einem App-Passwort Ihres Anbieters, das Sie jederzeit widerrufen können. Es gibt keine weitreichenden OAuth-Scopes, die wir zu großzügig anfordern könnten."
   },
   "subprocessors": {
-    "title": "7. Unterauftragsverarbeiter",
+    "title": "8. Unterauftragsverarbeiter",
     "intro": "Die Liste der Unternehmen, die überhaupt mit Daten in Berührung kommen, halten wir kurz. Jedes verarbeitet Daten nur nach unseren Weisungen, auf Grundlage eines Auftragsverarbeitungsvertrags oder der Standardbedingungen des Anbieters zur Datenverarbeitung, und unser <dpa>Auftragsverarbeitungsvertrag</dpa> steht Kunden zur Verfügung, die einen brauchen. Beachten Sie, was fehlt: Kein KI-Anbieter steht auf dieser Liste. MCPEmails sendet Ihre E-Mails an kein eigenes Modell. Das tut Ihr Agent, unter Ihrer Kontrolle und nach den Datenrichtlinien seines Anbieters.",
     "thProvider": "Anbieter",
     "thPurpose": "Zweck",
@@ -153,7 +207,7 @@
     ]
   },
   "report": {
-    "title": "8. Eine Sicherheitslücke melden",
+    "title": "9. Eine Sicherheitslücke melden",
     "p1": "Wenn Sie ein Sicherheitsproblem finden, melden Sie es bitte. Ich höre es viel lieber von Ihnen, als später darüber zu lesen.",
     "points": [
       "Schreiben Sie an <securityEmail></securityEmail>, mit Details und Schritten zur Reproduktion.",

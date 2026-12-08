@@ -48,6 +48,26 @@
       ],
       "note": "If Any Mailbox cannot be installed in your account, add MCPEmails as a custom MCP server on chatgpt.com instead: Plugins, Personal, Add, Add custom MCP server, paste https://mcpemails.com/api/mcp and choose OAuth. OpenAI lists Business and Enterprise/Edu for this, with read-only access on Pro.",
       "docsLink": "Full ChatGPT setup guide"
+    },
+    "gemini": {
+      "eyebrow": "{short} + Gemini",
+      "stepsTitle": "How to connect {provider} to Gemini",
+      "steps": [
+        {
+          "h": "Open Connectors in Gemini",
+          "p": "On a computer, open gemini.google.com, click <b>Customize</b> in the sidebar and open the <b>Connectors</b> tab. Older layout: <b>Settings</b>, then <b>Connected Apps</b>. A custom connector can only be added in the web app."
+        },
+        {
+          "h": "Add MCPEmails as a custom connector",
+          "p": "Click <b>+ Custom</b> (older layout: <b>Add a custom app</b>), enter <code>https://mcpemails.com/api/mcp</code> as the MCP Server URL and leave Additional settings closed. Click <b>Next</b>, accept Google's notice and click <b>Connect</b>."
+        },
+        {
+          "h": "Sign in and call it with @",
+          "p": "Sign in with MCPEmails and choose what Gemini may do, for all inboxes or specific ones. In a chat, type <b>@</b>, pick MCPEmails and ask about your mail. It also works in the Gemini mobile app once added."
+        }
+      ],
+      "note": "Google lists custom connectors for users 18 and over in the US, signed in with a personal Google Account, with History on, in English. The option has also appeared for personal accounts outside the US, so look under Customize, Connectors first. Gemini asks before it runs a tool, such as sending.",
+      "docsLink": "Full Gemini setup guide"
     }
   },
   "providers": {
@@ -147,6 +167,32 @@
             "a": "No. Messages are fetched live from Yahoo for each request. The app password is stored encrypted, and deleting it in Yahoo Account Security ends access at once."
           }
         ]
+      },
+      "gemini": {
+        "meta": {
+          "title": "Connect Yahoo Mail to Gemini",
+          "description": "Connect Yahoo Mail to Gemini: a Yahoo app password, MCPEmails, and a custom connector in the Gemini web app. OAuth, no API key. One inbox free."
+        },
+        "h1": "Connect Yahoo Mail to Gemini",
+        "answer": "Gemini has no Yahoo Mail connection of its own. Connect your Yahoo inbox to MCPEmails with a Yahoo app password, then add MCPEmails to Gemini as a custom connector with the URL https://mcpemails.com/api/mcp under Customize, Connectors. Gemini can then read, search, draft, send and organize your Yahoo mail.",
+        "faq": [
+          {
+            "q": "Can Gemini read Yahoo Mail?",
+            "a": "Not on its own. Gemini's built-in mail access is Gmail. Adding MCPEmails as a custom connector gives Gemini your Yahoo inbox, once you have connected it to MCPEmails with a Yahoo app password."
+          },
+          {
+            "q": "Why don't I see + Custom in Gemini?",
+            "a": "Google lists custom connectors for users 18 and over in the US, signed in with a personal Google Account, with History on, in English, and work and school accounts cannot add one yet. Add it at gemini.google.com on a computer, under Customize, Connectors, or Settings, Connected Apps in the older layout."
+          },
+          {
+            "q": "Do I need an API key or client ID?",
+            "a": "No. Gemini registers itself with MCPEmails and signs you in with OAuth, so you leave Additional settings empty and paste nothing secret."
+          },
+          {
+            "q": "Can Gemini send Yahoo email without asking me?",
+            "a": "No. Gemini asks before it runs a tool, and you can also hold every send for approval in the MCPEmails dashboard or choose Read-only access when you sign in."
+          }
+        ]
       }
     },
     "icloud": {
@@ -201,6 +247,32 @@
             "a": "No. Messages are fetched live from Apple for each request. The app-specific password is stored encrypted, and revoking it in your Apple Account ends access at once."
           }
         ]
+      },
+      "gemini": {
+        "meta": {
+          "title": "Connect iCloud Mail to Gemini",
+          "description": "Connect iCloud Mail to Gemini: an Apple app-specific password, MCPEmails, and a custom connector in the Gemini web app. OAuth, no API key. One inbox free."
+        },
+        "h1": "Connect iCloud Mail to Gemini",
+        "answer": "Gemini has no iCloud Mail connection of its own. Connect your iCloud inbox to MCPEmails with an Apple app-specific password, then add MCPEmails to Gemini as a custom connector with the URL https://mcpemails.com/api/mcp under Customize, Connectors. Gemini can then read, search, draft, send and organize your iCloud mail.",
+        "faq": [
+          {
+            "q": "Can Gemini read iCloud Mail?",
+            "a": "Not on its own. Gemini's built-in mail access is Gmail. Adding MCPEmails as a custom connector gives Gemini your iCloud inbox, once you have connected it to MCPEmails with an app-specific password."
+          },
+          {
+            "q": "Why don't I see + Custom in Gemini?",
+            "a": "Google lists custom connectors for users 18 and over in the US, signed in with a personal Google Account, with History on, in English, and work and school accounts cannot add one yet. Add it at gemini.google.com on a computer, under Customize, Connectors, or Settings, Connected Apps in the older layout."
+          },
+          {
+            "q": "Do I need an API key or client ID?",
+            "a": "No. Gemini registers itself with MCPEmails and signs you in with OAuth, so you leave Additional settings empty and paste nothing secret."
+          },
+          {
+            "q": "Can Gemini send iCloud email without asking me?",
+            "a": "No. Gemini asks before it runs a tool, and you can also hold every send for approval in the MCPEmails dashboard or choose Read-only access when you sign in."
+          }
+        ]
       }
     },
     "imap": {
@@ -253,6 +325,32 @@
           {
             "q": "Is my mail stored?",
             "a": "No. Messages are fetched live from your server for each request. The password is stored encrypted, and changing it at your provider ends access."
+          }
+        ]
+      },
+      "gemini": {
+        "meta": {
+          "title": "Connect Any IMAP Mailbox to Gemini",
+          "description": "Connect any IMAP mailbox to Gemini: add it to MCPEmails with your host and password, then add a custom connector in the Gemini web app. One inbox free."
+        },
+        "h1": "Connect any IMAP mailbox to Gemini",
+        "answer": "Gemini has no IMAP client of its own. Connect your mailbox to MCPEmails with your address, IMAP and SMTP hosts and password, then add MCPEmails to Gemini as a custom connector with the URL https://mcpemails.com/api/mcp under Customize, Connectors. Gemini can then read, search, draft, send and organize that mail, whoever hosts it.",
+        "faq": [
+          {
+            "q": "Does Gemini support IMAP?",
+            "a": "Not directly. Gemini's built-in mail access is Gmail. A custom connector pointing at MCPEmails gives Gemini any mailbox that speaks IMAP and SMTP on the standard ports."
+          },
+          {
+            "q": "Why don't I see + Custom in Gemini?",
+            "a": "Google lists custom connectors for users 18 and over in the US, signed in with a personal Google Account, with History on, in English, and work and school accounts cannot add one yet. Add it at gemini.google.com on a computer, under Customize, Connectors, or Settings, Connected Apps in the older layout."
+          },
+          {
+            "q": "Do I need an API key or client ID?",
+            "a": "No. Gemini registers itself with MCPEmails and signs you in with OAuth, so you leave Additional settings empty and paste nothing secret."
+          },
+          {
+            "q": "Can Gemini send IMAP email without asking me?",
+            "a": "No. Gemini asks before it runs a tool, and you can also hold every send for approval in the MCPEmails dashboard or choose Read-only access when you sign in."
           }
         ]
       }

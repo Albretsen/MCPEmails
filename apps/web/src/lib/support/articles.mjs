@@ -8,7 +8,7 @@
  *     order of HELP_AREAS. A locale without its own file for an area gets the
  *     English file for that area; an area with no file at all is left out.
  *
- * Only the four area files are read, each by its own name. Nothing globs the
+ * Only the area files named in HELP_AREAS are read, each by its own name. Nothing globs the
  * directory, so notes or other files kept next to them are never loaded.
  *
  * Every article is checked against the shape the UI renders. One that does not
@@ -20,7 +20,7 @@
 import { HELP_LOCALES } from './help-content.mjs';
 
 /** Area files in display order. The value is the file name without `.json`. */
-export const HELP_AREAS = ['getting-started', 'using-email', 'safety-automation', 'account-team'];
+export const HELP_AREAS = ['getting-started', 'provider-setup', 'using-email', 'safety-automation', 'account-team'];
 
 /** The category id of the troubleshooting articles. Not an area file. */
 export const COMMON_FIXES = 'common-fixes';
@@ -31,6 +31,7 @@ const ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // covers exactly `articles/<any locale>/<that area>.json` and nothing else.
 const IMPORTERS = {
   'getting-started': (l) => import(`./articles/${l}/getting-started.json`),
+  'provider-setup': (l) => import(`./articles/${l}/provider-setup.json`),
   'using-email': (l) => import(`./articles/${l}/using-email.json`),
   'safety-automation': (l) => import(`./articles/${l}/safety-automation.json`),
   'account-team': (l) => import(`./articles/${l}/account-team.json`),

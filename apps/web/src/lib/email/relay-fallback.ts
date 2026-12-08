@@ -151,6 +151,7 @@ const ORIGIN_REFUSAL_PATTERN = new RegExp(
     String.raw`\b(spamhaus|pbl|dnsbl|rbl)\b`,
     String.raw`\bACR0\d\b`,
     String.raw`\bOFR\d*_\d+\b`,
+    String.raw`\bAUP#(Out|O)-\d+\b`,
     String.raw`\bservice refused\b`,
   ].join('|'),
   'i'

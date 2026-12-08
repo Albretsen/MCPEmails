@@ -1,0 +1,99 @@
+{
+  "_sources": [
+    "https://open.work.weixin.qq.com/help2/pc/19886",
+    "https://open.work.weixin.qq.com/help2/pc/19902",
+    "https://open.work.weixin.qq.com/help2/pc/19855"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Postkassepassordet ditt, eller et klientspesifikt passord (客户端专用密码) når Secure Login er på",
+    "helpUrl": "https://open.work.weixin.qq.com/help2/pc/19886",
+    "usernameForm": "Hele Exmail-adressen din, for eksempel name@yourcompany.com.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Tencent Exmail i Claude: IMAP på imap.exmail.qq.com",
+    "description": "Koble Tencent Exmail til Claude eller MCP-klienter på imap.exmail.qq.com:993. Er Secure Login på, logger du inn med et klientspesifikt passord."
+  },
+  "hero": {
+    "eyebrow": "Tencent Exmail + AI",
+    "titleLine1": "Koble Tencent Exmail til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din firmaets Tencent Exmail-innboks. Les, søk, send, svar, planlegg og organiser e-post via IMAP med serverne Tencent publiserer for 腾讯企业邮箱.",
+    "answer": "Claude når ikke Tencent Exmail på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på imap.exmail.qq.com port 993 og autentiserer med hele adressen til postkassen din, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. Hvilket passord som virker, avhenger av én innstilling. Er Secure Login (安全登录) på, trenger e-postprogrammer et klientspesifikt passord som genereres i nettpostkassen. Er den av, virker postkassepassordet. Administratoren din må også tillate IMAP-tjenesten. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "Postkassepassord eller klientspesifikt passord",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler Tencent Exmail seg til: IMAP, med klientpassord under Secure Login",
+    "body": "Tencents hjelpesider for e-postklienter oppgir mottaksserveren som <code>imap.exmail.qq.com</code> med SSL på port 993 og sendeserveren som <code>smtp.exmail.qq.com</code> med SSL på port 465. Brukernavnet er hele adressen til postkassen. Passordet er postkassepassordet, med mindre postkassen har Secure Login slått på. Da henter du et klientpassord i nettpostkassen under <b>设置</b>, <b>邮箱绑定</b>. Tencents spørsmål og svar legger til at postkasser som brukes utenfor Fastlands-Kina, ikke trenger spesielle vertsnavn: standardserverne gjelder."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort."
+    },
+    {
+      "h": "Sørg for at IMAP er tillatt og slått på",
+      "p": "Det finnes to brytere. Administratoren bestemmer hvem som kan bruke IMAP/SMTP, i administrasjonskonsollen til WeCom under <b>协作</b>, <b>邮件</b>, <b>安全管理</b>, <b>客户端访问权限</b>. Hvert medlem slår deretter på tjenesten i nettpostkassen under <b>设置</b>, <b>收发信设置</b>, <b>开启服务</b>. Har ikke administratoren tillatt det, kan ikke medlemmet slå det på."
+    },
+    {
+      "h": "Skaff riktig passord",
+      "p": "Er Secure Login av, bruker du postkassepassordet ditt. Er den på, logger du inn i nettpostkassen, åpner <b>设置</b>, <b>邮箱绑定</b> og velger <b>生成新密码</b> under <b>客户端专用密码</b>. Kopier passordet som vises."
+    },
+    {
+      "h": "Skriv inn adressen og passordet i MCPEmails",
+      "p": "Velg IMAP / SMTP og skriv inn hele adressen til postkassen og passordet fra forrige trinn. Er ikke serverne fylt ut for deg, skriver du inn <code>imap.exmail.qq.com</code> på port 993 og <code>smtp.exmail.qq.com</code> på port 465."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere Tencent Exmail-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "En passordfeil betyr som regel at Secure Login er på",
+      "p": "Med Secure Login på sier Tencent at du bare kommer inn i nettpostkassen ved å skanne med WeChat, og at e-postklienter må logge inn med et klientspesifikt passord. Det vanlige postkassepassordet blir da avvist, og klienten melder om feil passord. Generer et klientpassord under <b>邮箱绑定</b>."
+    },
+    {
+      "h": "Slår du av Secure Login, oppheves alle klientpassord",
+      "p": "Tencents hjelpesider slår fast at alle klientspesifikke passord som er generert for postkassen, slutter å virke når Secure Login slås av. Etter den endringen kobler du innboksen til på nytt i MCPEmails med postkassepassordet."
+    },
+    {
+      "h": "Bare nyere e-post tilbys til du utvider tidsrommet",
+      "p": "Tencents hjelp for klienter forklarer at e-postprogrammer bare får omtrent den siste måneden med e-post, med mindre mottaksområdet under <b>设置</b>, <b>收发信设置</b> er satt til <b>全部</b>. Finner ikke agenten din eldre meldinger som du ser på nettet, endrer du den innstillingen."
+    }
+  ],
+  "limits": [
+    "Tencent begrenser en enkelt melding til 50 MB inkludert vanlige vedlegg.",
+    "Ekstern sending har et tak per organisasjon: 500 meldinger om dagen i basisutgaven, og 200 om dagen ganget med antall kjøpte kontoer i profesjonell utgave. Kvoten deles av alle medlemmer.",
+    "Serveren annonserer MOVE og IDLE, så flytting av en melding tar én kommando."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med Tencent Exmail?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd kobling for Tencent Exmail og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til den e-posten, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for Tencent Exmail?",
+      "a": "IMAP er imap.exmail.qq.com på port 993 med SSL. SMTP er smtp.exmail.qq.com på port 465 med SSL. Brukernavnet er hele adressen til postkassen. Begge vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+    },
+    {
+      "q": "Hvilket passord trenger Tencent Exmail?",
+      "a": "Postkassepassordet når Secure Login er av. Når den er på, et klientspesifikt passord som genereres i nettpostkassen under 设置, 邮箱绑定. Tencents hjelpesider oppgir en feilmelding om feil passord som det vanlige tegnet på at Secure Login er på."
+    },
+    {
+      "q": "Trenger jeg andre servere utenfor Kina?",
+      "a": "Nei. Tencents spørsmål og svar sier at bruk i utlandet ikke trenger noe hw-prefiks på servernavnene: standardnavnene imap.exmail.qq.com og smtp.exmail.qq.com gjelder."
+    },
+    {
+      "q": "Lagres Tencent Exmail-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra Tencent via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en Tencent Exmail-innboks",
+    "sub": "Koble til Tencent Exmail på minutter med innstillingene Tencent publiserer. Én innboks gratis for alltid, uten kort."
+  }
+}

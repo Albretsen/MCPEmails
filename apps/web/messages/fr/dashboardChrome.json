@@ -280,7 +280,7 @@
     "subGenericForm": "Votre serveur de messagerie et votre mot de passe.",
     "close": "Fermer",
     "upgradeTitle": "Pro connecte jusqu'à 10 boîtes",
-    "upgradeBody": "Vous alliez connecter une autre boîte. Pro relève la limite à 10 pour 15 $ par mois : le travail, le personnel et chaque activité annexe sur le même agent.",
+    "upgradeBody": "Vous alliez connecter une autre boîte. Pro relève la limite à 10 pour 19 $ par mois : le travail, le personnel et chaque activité annexe sur le même agent.",
     "featureInboxes": "10 boîtes connectées",
     "featureRateLimit": "Limite de pointe 5x plus élevée",
     "featureTeam": "Annulez à tout moment, gardez le reste de la période",
@@ -293,7 +293,7 @@
     "businessUpgradeTitle": "Ajoutez les autres boîtes de votre entreprise",
     "businessUpgradeBody": "Vous gérez info@, ventes@ et factures@ pour votre entreprise ? L'offre gratuite connecte une boîte. Choisissez la formule qui couvre les autres.",
     "businessPersonalPitch": "Trois boîtes pour 9 $ par mois, de quoi couvrir info@, ventes@ et la vôtre.",
-    "businessProPitch": "Jusqu'à 10 boîtes de votre entreprise sur un seul agent, pour 15 $ par mois : finance, ventes, support, info et la vôtre.",
+    "businessProPitch": "Jusqu'à 10 boîtes de votre entreprise sur un seul agent, pour 19 $ par mois : finance, ventes, support, info et la vôtre.",
     "recommendedBadge": "Recommandé",
     "fastmailTabAppPassword": "Mot de passe d'application",
     "howToGenerate": "Comment en générer un",
@@ -333,7 +333,7 @@
     "showPassword": "Afficher le mot de passe",
     "hidePassword": "Masquer le mot de passe",
     "cancel": "Annuler",
-    "viewUpgradeOptions": "Passer à Pro, 15 $/mois",
+    "viewUpgradeOptions": "Passer à Pro, 19 $/mois",
     "intervalLabel": "Intervalle de facturation",
     "intervalMonthly": "Mensuel",
     "intervalAnnual": "Annuel",
@@ -375,6 +375,7 @@
     "hintGmail": "Nécessite la validation en deux étapes. Votre mot de passe Google habituel ne fonctionnera pas.",
     "hintIcloud": "iCloud exige la double authentification et un mot de passe pour application. Le mot de passe de votre compte Apple sera refusé.",
     "hintYahoo": "Yahoo exige un mot de passe d’application généré. Votre mot de passe Yahoo habituel sera refusé. Activez d’abord la validation en deux étapes, puis créez le mot de passe d’application.",
+    "yahooNotice": "Certains comptes Yahoo ne proposent plus de mot de passe d’application. Si le vôtre n’a pas l’option Générer un mot de passe d’application, il ne peut pas encore être connecté.",
     "hintZoho": "Activez d’abord l’accès IMAP dans Zoho : Paramètres → Comptes de messagerie → l’accès IMAP est désactivé par défaut. Avec la double authentification, générez aussi un mot de passe spécifique à l’application.",
     "hintYandex": "Dans Yandex Mail → Paramètres, activez IMAP ainsi que les mots de passe d’application et les jetons OAuth. Les deux sont nécessaires. Générez ensuite un mot de passe d’application dans Yandex ID.",
     "hintFastmail": "Fastmail se connecte avec un mot de passe d’application généré. Votre mot de passe Fastmail habituel sera refusé.",
@@ -558,7 +559,9 @@
       "outlookCancelled": {
         "title": "Vous avez annulé sur la page de Microsoft",
         "body": "Rien n’a été connecté. Pour connecter votre boîte Outlook, acceptez l’écran de consentement quand Microsoft l’affiche.",
-        "tryAgain": "Réessayer"
+        "tryAgain": "Réessayer",
+        "adminBody": "Vous utilisez un compte professionnel ou scolaire ? Si Microsoft a indiqué qu'une approbation de l'administrateur est nécessaire, votre administrateur informatique doit approuver MCPEmails une fois. Envoyez-lui le lien d'approbation.",
+        "adminAction": "Obtenir le lien pour l'informatique"
       },
       "done": {
         "title": "Boîte connectée",
@@ -603,6 +606,29 @@
     "businessSeatFeatureCompany": "10 boîtes partagées avec toute l'entreprise incluses, 3 $ par mois pour chaque boîte en plus",
     "businessSeatFeatureRules": "Règles de destinataires pour le courrier sortant",
     "errorYahooJapanShort": "La messagerie Yahoo! JAPAN est un service distinct de Yahoo Mail, sans mots de passe d'application. Revenez en arrière et choisissez IMAP / SMTP.",
+    "errorMicrosoft365HostShort": "Les boîtes Microsoft 365 n'acceptent pas de mot de passe ici. Utilisez Se connecter avec Microsoft.",
+    "microsoft365Notice": "Cette adresse utilise Microsoft 365, qui n'accepte pas les mots de passe des applications de messagerie. Connectez-la avec Se connecter avec Microsoft.",
+    "mxHint": {
+      "gateway": "Le courrier de ce domaine passe par une passerelle de sécurité ({provider}) qui masque le véritable serveur de messagerie. Demandez à votre équipe informatique les noms des serveurs IMAP et SMTP. Si votre entreprise utilise Microsoft 365, utilisez plutôt Se connecter avec Microsoft.",
+      "whereSiteground": "{provider} héberge le courrier de ce domaine. Copiez le nom du serveur depuis Site Tools : Email, Accounts, Mail Configuration. Utilisez le mot de passe de la boîte mail.",
+      "whereKrystal": "{provider} héberge le courrier de ce domaine. Le serveur est mail.yourdomain, ou le nom de serveur affiché dans cPanel. Utilisez le mot de passe de la boîte mail."
+    },
+    "step0": {
+      "title": "Avant de connecter",
+      "openSettings": "Ouvrir les réglages {provider}",
+      "twoStep": "Activez la validation en deux étapes sur votre compte {provider}.",
+      "imap": "Dans les réglages de messagerie {provider}, activez l'accès IMAP pour les applications de messagerie.",
+      "appPassword": "Créez un mot de passe d'application et collez-le ci-dessous. Votre mot de passe {provider} habituel ne fonctionnera pas.",
+      "appPasswordIfTwoStep": "Utilisez votre mot de passe {provider}. Si la validation en deux étapes est activée, créez un mot de passe d'application et utilisez-le à la place.",
+      "code": "Collez le code d'autorisation que {provider} vous affiche. Votre mot de passe de connexion ne fonctionnera pas.",
+      "mailboxPassword": "Utilisez le mot de passe de cette adresse e-mail, défini sous Email dans votre compte {provider}. Ce n'est pas le mot de passe avec lequel vous vous connectez à {provider}.",
+      "tOnline": "Utilisez le mot de passe distinct pour les logiciels de messagerie, créé dans le Telekom E-Mail Center. Votre mot de passe de connexion Telekom ne fonctionnera pas.",
+      "virginMedia": "Créez un mot de passe d'application dans l'application My Virgin Media (Account details, puis Virgin Media Mail) et collez-le ci-dessous. Votre mot de passe habituel ne fonctionnera pas.",
+      "accountPassword": "Utilisez ensuite votre mot de passe {provider} habituel.",
+      "domeneshopUsername": "Utilisez le nom d'utilisateur de votre boîte Domeneshop (par exemple name1), pas votre adresse e-mail. Saisissez-le dans Nom d'utilisateur, sous Paramètres avancés.",
+      "attKey": "Créez une secure mail key dans votre profil AT&T (Settings, puis Add secure mail key) et collez-la ci-dessous. Votre mot de passe AT&T ne fonctionnera pas.",
+      "yahooHosted": "Le courrier de cette adresse est géré par les serveurs de Yahoo. Si votre mot de passe est refusé, créez un mot de passe d'application ou une mail key dans les réglages de sécurité de votre compte e-mail et utilisez-le."
+    },
     "relayMode": {
       "label": "Route de connexion",
       "auto": "Automatique",

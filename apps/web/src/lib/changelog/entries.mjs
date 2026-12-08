@@ -50,6 +50,13 @@ export const ENTRIES = [
       "If your mail host only accepts addresses it knows, you can now find the fixed address to allow on our connection addresses page and send every connection for a mailbox through it. You can also keep a mailbox on direct connections only, and a refused connection now says when your mail host turned down our address.",
   },
   {
+    date: '2026-12-08',
+    kind: 'improved',
+    title: "Deleted accounts are fully erased, with an email when it's done",
+    body:
+      'When you delete your account, a daily job now fully erases its data 29 to 30 days later, and you get a second email when the erasure is complete. The Security page lists what is deleted and when, including Stripe records and backups.',
+  },
+  {
     date: '2026-12-07',
     kind: 'fixed',
     title: 'Other deleted messages stay put on servers without single-message delete',
@@ -69,6 +76,195 @@ export const ENTRIES = [
     title: 'Reading an email with all its attachments works in ChatGPT and Claude',
     body:
       "When ChatGPT or Claude reads an email together with all its attachments, each file now arrives as a real file, and files too large for the chat come with a download link. Before, the files came as long text, and a file of about 2 MB could end the ChatGPT chat.",
+  },
+  {
+    date: '2026-12-07',
+    kind: 'fixed',
+    title: 'Connecting from Gemini, Meta AI, Manus, Kimi and Mistral shows the right app',
+    body:
+      "When you connect MCPEmails from the Gemini app, the sign-in screen now names Google and marks it Verified. Before, it showed a red warning. Meta AI, Manus, Kimi and Mistral are now verified too.",
+  },
+  {
+    date: '2026-12-07',
+    kind: 'added',
+    title: 'Save attachments to Google Drive or OneDrive',
+    body:
+      "In ChatGPT, Claude, Cursor and other MCP apps, your assistant can now save an attachment, or a whole email as a .eml file, straight into your Google Drive or OneDrive and get back a link. Connect a drive once under Settings; MCPEmails copies the file itself, so it arrives unchanged.",
+  },
+  {
+    date: '2026-12-07',
+    kind: 'added',
+    title: 'Send files you share in ChatGPT, and keep inline images in drafts',
+    body:
+      "A file you share in ChatGPT can now go straight onto an email you send, reply to or forward, without saving a draft first. Drafts with pictures in the body can now be edited and keep their images, and your assistant can fetch an inline image from any email.",
+  },
+  {
+    date: '2026-12-07',
+    kind: 'fixed',
+    title: 'Attachments arrive in ChatGPT and Claude as real files',
+    body:
+      "A PDF or other file you download from an email in ChatGPT or Claude now arrives as a file the assistant can open, save or pass on, byte for byte, and a very large file comes with a download link instead. Before, the assistant only saw the file as text it had to copy, which could damage it or end the chat.",
+  },
+  {
+    date: '2026-12-07',
+    kind: 'improved',
+    title: 'Your assistant can read almost any attachment',
+    body:
+      "Reading an attachment now works for PDFs in any language, Word, Excel, PowerPoint, OpenDocument, RTF, EPUB, attached emails, calendar invites, contacts and ZIP archives. In Claude, images and scanned PDFs come back as pictures it can look at.",
+  },
+  {
+    date: '2026-12-07',
+    kind: 'fixed',
+    title: 'Downloading several attachments at once works',
+    body:
+      "Assistants that fetch several attachments at the same time, like ChatGPT, now get them: downloads wait their turn for a moment instead of failing with a message about large downloads already in progress.",
+  },
+  {
+    date: '2026-12-04',
+    kind: 'added',
+    title: 'Automations can forward to addresses you trust without waiting',
+    body:
+      "An owner or admin can list exact addresses on the Automations page that an automation may forward to without approval. Every other forward still waits, and a personal mailbox is only covered by a rule its owner made.",
+  },
+  {
+    date: '2026-12-04',
+    kind: 'improved',
+    title: 'Clearer approvals for automation forwards',
+    body:
+      "Approvals now show which automation prepared a forward, how long it has left, the original message, and whether it was sent. A forward that failed can be forwarded again, and you can approve everything an automation is waiting on at once.",
+  },
+  {
+    date: '2026-12-04',
+    kind: 'added',
+    title: 'Emails when forwards are waiting for approval',
+    body:
+      "You now get an email when an automation has forwards waiting for your approval, and a reminder before they expire. The dashboard shows how many are waiting.",
+  },
+  {
+    date: '2026-12-04',
+    kind: 'improved',
+    title: 'Sender warnings on forwards',
+    body:
+      "Approvals warn you when the sender of a mail an automation wants to forward fails DKIM or DMARC checks.",
+  },
+  {
+    date: '2026-12-04',
+    kind: 'added',
+    title: 'A welcome checklist for people you invite',
+    body:
+      "Someone who joins your workspace now sees a short checklist on their Overview: the mailboxes shared with them, connecting their own, and making a first call from their AI app.",
+  },
+  {
+    date: '2026-12-04',
+    kind: 'improved',
+    title: 'Invites show when the email did not arrive',
+    body:
+      "A pending invite now says when its email was not delivered and why, and gives you the invite link to copy and send yourself.",
+  },
+  {
+    date: '2026-12-04',
+    kind: 'added',
+    title: 'Sign in with Google or GitHub on an existing account',
+    body:
+      "Settings now lists your sign-in methods, so you can link Google or GitHub to the account you already have, or set a password on an account you created with Google. The dashboard also tells you when a mailbox you connect is already connected in another MCPEmails account.",
+  },
+  {
+    date: '2026-12-03',
+    kind: 'fixed',
+    title: 'Choosing specific inboxes when you connect an AI app',
+    body:
+      "When you chose Specific inboxes on the permission screen, your mailboxes started unticked and Allow stayed greyed out until you ticked one. Your working mailboxes are now ticked from the start.",
+  },
+  {
+    date: '2026-12-03',
+    kind: 'fixed',
+    title: 'Reading text from PDF attachments is faster and finds more text',
+    body:
+      "Extracting text from a large PDF attachment could stall and make other requests in the same moment fail. It now finishes quickly, and it reads the text in compressed PDFs and in lines with special characters, which it used to skip.",
+  },
+  {
+    date: '2026-12-03',
+    kind: 'improved',
+    title: 'A clearer place for each inbox\'s settings',
+    body:
+      "Inbox details now open in a side panel with tabs for Sending, Review, Access and Advanced, so every setting is editable straight away and nothing waits to load. It works the same on phones.",
+  },
+  {
+    date: '2026-12-03',
+    kind: 'added',
+    title: 'Sign in with Zoho',
+    body:
+      "Zoho Mail accounts can now connect with Sign in with Zoho instead of an app password, in every Zoho region. Reading, sending and replies in the same thread all work, on Zoho Mail plans that include IMAP.",
+  },
+  {
+    date: '2026-12-03',
+    kind: 'improved',
+    title: 'Easier to find your way around Settings',
+    body:
+      "Settings now has a section list on the left that jumps to Profile, Language, Billing, Workspace and more, and the whole page scrolls as one. A new API key is shown in full with a Copy button, and copying it is all it takes to finish.",
+  },
+  {
+    date: '2026-12-02',
+    kind: 'added',
+    title: 'MCPEmails in Korean',
+    body:
+      'The site, dashboard, help center and checkout are now available in Korean at mcpemails.com/ko, with setup guides for Naver Mail and Daum Mail and a help article on switching on IMAP, 2-step verification and app passwords.',
+  },
+  {
+    date: '2026-12-02',
+    kind: 'added',
+    title: 'Setup guides for 17 more mail providers',
+    body:
+      "New connection guides cover BT, Sky, Virgin Media, TalkTalk, Spectrum, Bouygues, Movistar, Fastweb, XS4ALL, UKR.NET, Kakao Mail, Tencent Exmail and the hosts 123 Reg, Fasthosts, ALL-INKL.COM, home.pl and nazwa.pl. The help center has a new section on which password each provider wants and what to switch on first.",
+  },
+  {
+    date: '2026-12-02',
+    kind: 'improved',
+    title: 'Clearer setup help for more email providers',
+    body:
+      "The connect form now shows what to switch on and which password works before you type it, for Gmail, Yahoo, iCloud, GMX, WEB.DE, T-Online, QQ, Naver and many more. It also fills in server settings for over 25 more providers, and a Microsoft 365 address is sent straight to Sign in with Microsoft.",
+  },
+  {
+    date: '2026-12-01',
+    kind: 'added',
+    title: 'A heads-up before two people answer the same email',
+    body:
+      "In a shared company mailbox, MCPEmails now warns you when a teammate has already replied to the conversation you are answering, and shows who replied and when. You can still send if both replies are needed.",
+  },
+  {
+    date: '2026-12-01',
+    kind: 'added',
+    title: 'Workspace AI instructions and a company signature',
+    body:
+      "Owners and admins can now write instructions every AI follows on company mailboxes, such as tone, sign-off and standard answers. A company signature fills in each sender's name, job title and phone, which everyone sets in their profile.",
+  },
+  {
+    date: '2026-12-01',
+    kind: 'added',
+    title: 'Choose who can read or send from each company mailbox',
+    body:
+      "Owners and admins can now share a company mailbox with everyone or with chosen people, each as Can read or Can send, from the Members page. Personal mailboxes stay private to the person who connected them, owners and admins included.",
+  },
+  {
+    date: '2026-12-01',
+    kind: 'added',
+    title: 'Approve held sends from email or Slack',
+    body:
+      "When a send waits for approval, the people who can decide it now get an email with the message and Approve and Reject buttons, and a workspace can post held sends to a Slack channel. The decision is still made signed in to MCPEmails.",
+  },
+  {
+    date: '2026-12-01',
+    kind: 'improved',
+    title: 'Help articles for team mailboxes',
+    body:
+      "New help articles explain what owners, admins and members can do, personal and company mailboxes, Can read and Can send, setting up a support team on one mailbox, and approving held sends from email or Slack.",
+  },
+  {
+    date: '2026-12-01',
+    kind: 'fixed',
+    title: 'Connecting an AI app works after time on the approval screen',
+    body:
+      "The screen where you allow ChatGPT, Claude or another app to use your mailboxes now stays valid for an hour, and Try again reloads it. Before, allowing access more than 10 minutes after the screen opened failed every time.",
   },
   {
     date: '2026-12-01',
@@ -290,13 +486,6 @@ export const ENTRIES = [
   },
   {
     date: '2026-11-07',
-    kind: 'improved',
-    title: 'See which account you are signed in to',
-    body:
-      "Signing in with Google now asks which Google account to use, and the dashboard shows your email under your name. Before, two accounts with the same name looked identical.",
-  },
-  {
-    date: '2026-11-07',
     kind: 'fixed',
     title: 'T-Online inboxes connect',
     body:
@@ -322,13 +511,6 @@ export const ENTRIES = [
     title: 'Setup guides for Yahoo! JAPAN, Locaweb, Vodafone and more',
     body:
       "New step-by-step connect guides for Yahoo! JAPAN, OCN, BIGLOBE and @nifty in Japanese, Locaweb and KingHost in Brazilian Portuguese, and Vodafone and A1 in German. The HostGator guide now covers HostGator Brasil.",
-  },
-  {
-    date: '2026-11-04',
-    kind: 'improved',
-    title: 'Server settings fill in for more mailbox providers',
-    body:
-      "When you connect a mailbox from Locaweb, KingHost, UOL, BOL, Terra, Yahoo! JAPAN, docomo, OCN, BIGLOBE, @nifty, STRATO, freenet, Vodafone, A1, Bluewin and other providers in Brazil, Japan, Germany, Austria and Switzerland, MCPEmails now fills in the server settings and shows the provider's own steps if the sign-in is refused.",
   },
   {
     date: '2026-11-04',

@@ -280,7 +280,7 @@
     "subGenericForm": "Tu servidor de correo y tu contraseña.",
     "close": "Cerrar",
     "upgradeTitle": "Pro conecta hasta 10 buzones",
-    "upgradeBody": "Estabas a punto de conectar otra bandeja. Pro sube el límite a 10 por $15 al mes: trabajo, personal y cada proyecto paralelo en el mismo agente.",
+    "upgradeBody": "Estabas a punto de conectar otra bandeja. Pro sube el límite a 10 por $19 al mes: trabajo, personal y cada proyecto paralelo en el mismo agente.",
     "featureInboxes": "10 bandejas conectadas",
     "featureRateLimit": "Límite de ráfaga 5x más alto",
     "featureTeam": "Cancela cuando quieras y conserva el resto del período",
@@ -293,7 +293,7 @@
     "businessUpgradeTitle": "Añade el resto de los buzones de tu empresa",
     "businessUpgradeBody": "¿Gestionas info@, ventas@ y facturas@ de tu empresa? El plan gratuito conecta un buzón. Elige el plan que cubre el resto.",
     "businessPersonalPitch": "Tres buzones por $9 al mes, suficiente para info@, ventas@ y el tuyo.",
-    "businessProPitch": "Hasta 10 buzones de tu empresa en un solo agente, por $15 al mes: finanzas, ventas, soporte, info y el tuyo.",
+    "businessProPitch": "Hasta 10 buzones de tu empresa en un solo agente, por $19 al mes: finanzas, ventas, soporte, info y el tuyo.",
     "recommendedBadge": "Recomendado",
     "fastmailTabAppPassword": "Contraseña de aplicación",
     "howToGenerate": "Cómo generar una",
@@ -333,7 +333,7 @@
     "showPassword": "Mostrar contraseña",
     "hidePassword": "Ocultar contraseña",
     "cancel": "Cancelar",
-    "viewUpgradeOptions": "Mejorar a Pro, $15/mes",
+    "viewUpgradeOptions": "Mejorar a Pro, $19/mes",
     "intervalLabel": "Intervalo de facturación",
     "intervalMonthly": "Mensual",
     "intervalAnnual": "Anual",
@@ -375,6 +375,7 @@
     "hintGmail": "Requiere la verificación en dos pasos activada. Tu contraseña habitual de Google no funcionará.",
     "hintIcloud": "iCloud requiere verificación en dos pasos y una contraseña específica de aplicación. Tu contraseña de la cuenta de Apple será rechazada.",
     "hintYahoo": "Yahoo requiere una contraseña de aplicación generada. Tu contraseña habitual de Yahoo será rechazada. Activa primero la verificación en dos pasos y luego crea la contraseña de aplicación.",
+    "yahooNotice": "Algunas cuentas de Yahoo ya no ofrecen contraseñas de aplicación. Si la tuya no tiene la opción Generar contraseña de aplicación, todavía no se puede conectar.",
     "hintZoho": "Activa primero el acceso IMAP en Zoho: Configuración → Cuentas de correo → Acceso IMAP está desactivado por defecto. Con la verificación en dos pasos activada, genera además una contraseña específica de aplicación.",
     "hintYandex": "En Yandex Mail → Configuración, activa IMAP y habilita las contraseñas de aplicación y los tokens OAuth. Ambos son necesarios. Después genera una contraseña de aplicación en Yandex ID.",
     "hintFastmail": "Fastmail se conecta con una contraseña de aplicación generada. Tu contraseña habitual de Fastmail será rechazada.",
@@ -558,7 +559,9 @@
       "outlookCancelled": {
         "title": "Cancelaste en la página de Microsoft",
         "body": "No se conectó nada. Para conectar tu buzón de Outlook, acepta la pantalla de consentimiento cuando Microsoft la muestre.",
-        "tryAgain": "Intentar de nuevo"
+        "tryAgain": "Intentar de nuevo",
+        "adminBody": "¿Usas una cuenta del trabajo o de un centro educativo? Si Microsoft indicó que necesitas la aprobación de un administrador, tu administrador de TI tiene que aprobar MCPEmails una vez. Envíale el enlace de aprobación.",
+        "adminAction": "Obtener el enlace para TI"
       },
       "done": {
         "title": "Buzón conectado",
@@ -603,6 +606,29 @@
     "businessSeatFeatureCompany": "10 buzones compartidos con toda la empresa incluidos, $3 al mes por cada uno adicional",
     "businessSeatFeatureRules": "Reglas de destinatarios para el correo saliente",
     "errorYahooJapanShort": "El correo de Yahoo! JAPAN es un servicio distinto de Yahoo Mail y no tiene contraseñas de aplicación. Vuelve atrás y elige IMAP / SMTP.",
+    "errorMicrosoft365HostShort": "Los buzones de Microsoft 365 no aceptan contraseña aquí. Usa Iniciar sesión con Microsoft.",
+    "microsoft365Notice": "Esta dirección usa Microsoft 365, que no acepta contraseñas de aplicaciones de correo. Conéctala con Iniciar sesión con Microsoft.",
+    "mxHint": {
+      "gateway": "El correo de este dominio pasa por una pasarela de seguridad ({provider}) que oculta el servidor de correo real. Pide a tu equipo de TI los nombres de los servidores IMAP y SMTP. Si tu empresa usa Microsoft 365, usa Iniciar sesión con Microsoft.",
+      "whereSiteground": "{provider} aloja el correo de este dominio. Copia el nombre del servidor desde Site Tools: Email, Accounts, Mail Configuration. Usa la contraseña del buzón.",
+      "whereKrystal": "{provider} aloja el correo de este dominio. El servidor es mail.yourdomain, o el nombre de servidor que aparece en cPanel. Usa la contraseña del buzón."
+    },
+    "step0": {
+      "title": "Antes de conectar",
+      "openSettings": "Abrir los ajustes de {provider}",
+      "twoStep": "Activa la verificación en dos pasos en tu cuenta de {provider}.",
+      "imap": "En los ajustes de correo de {provider}, activa el acceso IMAP para aplicaciones de correo.",
+      "appPassword": "Crea una contraseña de aplicación y pégala abajo. Tu contraseña habitual de {provider} no funcionará.",
+      "appPasswordIfTwoStep": "Usa tu contraseña de {provider}. Si la verificación en dos pasos está activada, crea una contraseña de aplicación y usa esa.",
+      "code": "Pega el código de autorización que te muestra {provider}. Tu contraseña de inicio de sesión no funcionará.",
+      "mailboxPassword": "Usa la contraseña de esta dirección de correo, que se define en Email dentro de tu cuenta de {provider}. No es la contraseña con la que inicias sesión en {provider}.",
+      "tOnline": "Usa la contraseña específica para programas de correo del Telekom E-Mail Center. Tu contraseña de inicio de sesión de Telekom no funcionará.",
+      "virginMedia": "Crea una contraseña de aplicación en la app My Virgin Media (Account details y luego Virgin Media Mail) y pégala abajo. Tu contraseña habitual no funcionará.",
+      "accountPassword": "Después usa tu contraseña habitual de {provider}.",
+      "domeneshopUsername": "Usa el nombre de usuario de tu buzón de Domeneshop (por ejemplo, name1), no tu dirección de correo. Escríbelo en Usuario, dentro de Configuración avanzada.",
+      "attKey": "Crea una secure mail key en tu perfil de AT&T (Settings y luego Add secure mail key) y pégala abajo. Tu contraseña de AT&T no funcionará.",
+      "yahooHosted": "El correo de esta dirección funciona en los servidores de Yahoo. Si se rechaza tu contraseña, crea una contraseña de aplicación o una mail key en los ajustes de seguridad de tu cuenta de correo y usa esa."
+    },
     "relayMode": {
       "label": "Ruta de conexión",
       "auto": "Automática",

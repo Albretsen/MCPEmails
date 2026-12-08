@@ -813,7 +813,8 @@ test('placeholder (table signature): the HTML source frame, because that is the 
 test('idle preload: the dashboard asks for the editor once it is idle, not during mount', async (t) => {
   const view = await renderInboxes(t);
   assert.equal(warmCalls, 0, 'nothing is fetched while the dashboard is mounting');
-  // Two: this editor preload and the help section's data prefetch (App.jsx).
+  // Two: this editor preload and the dashboard read-cache prefetch (App.jsx),
+  // which now also covers Help & support.
   assert.equal(idleCallbacks.filter(Boolean).length, 2, 'two idle callbacks are scheduled');
   await flush(() => { for (const cb of idleCallbacks.splice(0)) cb?.({ didTimeout: false, timeRemaining: () => 10 }); });
   assert.equal(warmCalls, 1, 'idle: the load starts, before anyone has pointed at an inbox');

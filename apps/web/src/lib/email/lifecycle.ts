@@ -48,11 +48,12 @@ import type { Database } from '@/types/database.types';
  * (src/lib/retention/first-30-days.ts). Added to the constraint by
  * 20261024170000_first_30_days.sql.
  *
- * `approval_notices` is the emails about rule forwards waiting for approval
- * (src/lib/approvals/forward-notices.ts). Added by
- * 20261031220000_forward_approval_notices.sql. That sender reads only this
- * category, not the global opt-out: stopping win-backs must not stop being told
- * that a forward is about to expire.
+ * `approval_notices` is the emails saying something waits for approval: a
+ * held send (src/lib/approvals/request-notices.ts, opt-out added to the
+ * constraint by 20261201185000_approval_notices_opt_out.sql) and rule
+ * forwards waiting, batched per rule (src/lib/approvals/forward-notices.ts).
+ * Both senders read only this category, not the global opt-out: stopping
+ * win-backs must not stop being told that a forward is about to expire.
  *
  * `approval_receipts` is the receipts for forwards a no-approval rule sent. Added
  * by 20261031235000_forward_test_fixes.sql. It is its own category so that stopping

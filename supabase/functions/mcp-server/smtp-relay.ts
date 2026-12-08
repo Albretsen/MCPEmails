@@ -86,6 +86,18 @@ export class RelayTargetRefusedError extends RelayUnavailableError {
   }
 }
 
+/**
+ * True when the relay answered CONNECT with tinyproxy's "500 Unable to connect":
+ * the relay is up, but its own dial to the target failed (the target refused,
+ * was unreachable or did not resolve). That is the target's state, not the
+ * relay's, so it is a {@link RelayTargetRefusedError}. On 2026-12-06
+ * imap.free.fr refused our relay this way, and each refusal suspended the relay
+ * for a minute for every host in the isolate.
+ */
+export function relayCouldNotReachTarget(code: number, reason: string): boolean {
+  return code === 500 && /unable to connect/i.test(reason);
+}
+
 /** True when a relay failure means the relay itself is unwell. See {@link RelayTargetRefusedError}. */
 export function relayFailureIsRelayDown(err: unknown): boolean {
   return err instanceof RelayUnavailableError && !(err instanceof RelayTargetRefusedError);
@@ -376,6 +388,11 @@ export async function connectThroughRelay(
     if (status.code === 403) {
       throw new RelayTargetRefusedError(
         `relay ${relay.host} will not carry ${target.host}:${target.port}: ${status.code} ${status.reason}`,
+      );
+    }
+    if (relayCouldNotReachTarget(status.code, status.reason)) {
+      throw new RelayTargetRefusedError(
+        `relay ${relay.host} could not reach ${target.host}:${target.port}: ${status.code} ${status.reason}`,
       );
     }
     if (status.code < 200 || status.code > 299) {

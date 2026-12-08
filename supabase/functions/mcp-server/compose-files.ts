@@ -44,7 +44,11 @@ export const COMPOSE_FILE_TOOLS: ReadonlySet<string> = new Set([
   "email_forward",
 ]);
 
-/** One email's attachment limit: bytes in all, and entries. */
+/**
+ * One email's attachment limit: bytes in all, and entries. The byte limit is
+ * the default only: index.ts passes its send limit (SEND_MAX_ATTACHMENT_BYTES)
+ * as `maxBytes`, so a change to that limit reaches `files` too.
+ */
 export const COMPOSE_MAX_BYTES = 10 * 1024 * 1024;
 export const COMPOSE_MAX_ITEMS = 20;
 
@@ -57,6 +61,8 @@ export interface InlineSharedFilesInput {
   args: Record<string, unknown>;
   isOpenAiClient: () => Promise<boolean>;
   fetchFile: (tool: string, position: number, ref: UploadedFileRef, budgetBytes: number) => Promise<DownloadedFile>;
+  /** The email's attachment byte limit; COMPOSE_MAX_BYTES when absent. */
+  maxBytes?: number;
 }
 
 /**
@@ -104,7 +110,7 @@ export async function inlineSharedFiles(input: InlineSharedFilesInput): Promise<
   const downloaded: number[] = [];
   for (let i = 0; i < parsed.files.length; i++) {
     try {
-      const file = await input.fetchFile(tool, i, parsed.files[i], COMPOSE_MAX_BYTES - used);
+      const file = await input.fetchFile(tool, i, parsed.files[i], (input.maxBytes ?? COMPOSE_MAX_BYTES) - used);
       used += file.size_bytes;
       downloaded.push(file.size_bytes);
       list.push({ filename: file.filename, mime_type: file.mime_type, data: file.data });

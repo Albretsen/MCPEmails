@@ -130,6 +130,15 @@ const COPY: Record<EmailLocale, Copy> = {
     pdf: 'PDF をダウンロード',
     footer: 'このアドレスは、MCPEmails ダッシュボードの「設定」>「請求」でアカウント所有者が変更または削除できます。',
   },
+  ko: {
+    subject: (n) => `MCPEmails 청구서 ${n}`,
+    intro: (n) => `MCPEmails 청구서 ${n}의 사본입니다. 계정 소유자가 청구서를 이 주소로 보내도록 설정했습니다.`,
+    amount: '합계',
+    date: '결제일',
+    view: '청구서 보기',
+    pdf: 'PDF 다운로드',
+    footer: '계정 소유자는 MCPEmails 대시보드의 설정, 결제에서 이 주소를 변경하거나 삭제할 수 있습니다.',
+  },
 };
 
 function escapeHtml(value: string): string {

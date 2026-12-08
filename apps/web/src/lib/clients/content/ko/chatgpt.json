@@ -1,0 +1,128 @@
+{
+  "_sources": [
+    "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "https://help.openai.com/en/articles/12584461",
+    "https://help.openai.com/en/articles/20001256 (Plugins in ChatGPT: the plugin directory, Install plugin, Connect, @)",
+    "apps/web/app/authorize/page.js + apps/web/components/auth/AuthorizeApp.jsx + apps/web/messages/*/auth.json (authorize.*: the consent screen labels)",
+    "https://help.openai.com/en/articles/6825453 (ChatGPT release notes, read 2026-12-07: on 2026-07-09 \"We're also replacing the App Directory with the Plugin Directory\")",
+    "https://help.openai.com/en/articles/12515353 (Building with the Apps SDK, read 2026-12-07: the Apps SDK \"is built on the Model Context Protocol (MCP)\") + https://help.openai.com/en/articles/11487775 (a plugin \"can include one or more apps, skills, or both\")"
+  ],
+  "meta": {
+    "title": "ChatGPT에 이메일 연결: Any Mailbox 앱과 플러그인",
+    "description": "ChatGPT 플러그인 디렉터리(이전 앱 디렉터리)에서 Any Mailbox 앱을 설치하고 로그인해 메일함을 선택하세요. 메일함 1개 무료."
+  },
+  "hero": {
+    "eyebrow": "ChatGPT + 이메일",
+    "titleLine1": "ChatGPT에 메일함 연결",
+    "titleLine2": "Any Mailbox 플러그인으로",
+    "lead": "ChatGPT 플러그인 디렉터리에 있는 MCPEmails 앱 Any Mailbox를 설치하고 로그인하세요. ChatGPT가 실제 메일을 읽고, 검색하고, 보내고, 답장하고, 전달하고, 예약 발송하고, 정리할 수 있습니다.",
+    "meta0": "메일함 1개 계속 무료",
+    "meta1": "OAuth 방식, API 키 불필요",
+    "meta2": "이메일은 실시간으로 가져오며 저장하지 않습니다",
+    "answer": "ChatGPT에서 Plugins(플러그인)를 열고 플러그인 디렉터리에서 Any Mailbox by MCPEmails를 찾아 Install plugin을 클릭한 다음 Connect를 클릭하세요. MCPEmails에 로그인하고 ChatGPT가 접근할 메일함과 접근 권한 수준을 선택하세요. 채팅에서 @를 입력하고 Any Mailbox를 선택하면 됩니다. 플러그인을 쓸 수 없다면 chatgpt.com에서 URL https://mcpemails.com/api/mcp 주소와 OAuth로 커스텀 MCP 서버를 추가하세요. OpenAI는 이 기능을 웹에서 Business와 Enterprise/Edu에 제공하고, Pro에는 읽기 전용으로 제공한다고 안내합니다."
+  },
+  "method": {
+    "title": "ChatGPT의 연결 방식: OAuth, API 키 불필요",
+    "body": "ChatGPT는 이 서버를 상대로 표준 MCP OAuth 흐름을 실행합니다. <b>RFC 7591 동적 클라이언트 등록</b>으로 스스로 등록하므로 클라이언트 ID를 만들 필요가 없고, S256을 사용하는 <b>인가 코드 + PKCE</b> 방식으로 인가를 받습니다. 클라이언트 시크릿은 전송되지 않으며, 토큰에는 MCPEmails 접근 허용 화면에서 승인한 권한만 담깁니다. 발급된 액세스 토큰은 1시간 동안 유효하고 자동으로 갱신됩니다. 이 토큰은 대시보드의 API 키에 <code>OAuth:</code> 뒤에 클라이언트 이름이 붙은 형태로 표시되며, 연결을 폐기할 때도 여기에서 합니다."
+  },
+  "setup": [
+    {
+      "h": "무료 계정을 만들고 메일함 연결",
+      "p": "mcpemails.com에서 카드 등록 없이 가입하고, 대시보드의 메일함에서 메일함을 연결하세요. Outlook과 Microsoft 365는 Microsoft로 로그인해 연결하고, Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex는 앱 비밀번호로 연결하며, 그 밖의 메일함은 IMAP과 SMTP로 연결합니다. 메일함 1개는 계속 무료입니다."
+    },
+    {
+      "h": "플러그인 디렉터리에서 Any Mailbox 설치",
+      "p": "Any Mailbox는 MCPEmails가 ChatGPT 플러그인 디렉터리에 등록한 플러그인이며, 이 디렉터리는 2026년 7월 9일에 앱 디렉터리를 대체했습니다. ChatGPT 사이드바에서 <b>Plugins</b>를 열고 Any Mailbox를 찾거나 아래 링크로 등록 페이지를 연 다음, <b>Install plugin</b>을 클릭하고 이어서 <b>Connect</b>를 클릭하세요. 디렉터리는 모든 ChatGPT 요금제에서 웹, 데스크톱, 모바일로 둘러볼 수 있습니다. 플러그인을 설치할 수 있는지는 요금제, 워크스페이스, 역할, 지역에 따라 다릅니다."
+    },
+    {
+      "h": "MCPEmails에 로그인",
+      "p": "ChatGPT가 MCPEmails로 이동시킵니다. 메일함이 연결된 계정으로 로그인하세요. 이미 로그인되어 있다면 바로 접근 허용 화면으로 넘어갑니다."
+    },
+    {
+      "h": "메일함과 접근 권한을 선택하고 @로 사용",
+      "p": "접근 허용 화면에서 ChatGPT에 부여할 접근 권한 수준을 선택합니다. 읽기 전용, 표준, 전체 접근 중에서 고르거나, 사용자 지정으로 권한을 하나씩 선택할 수 있습니다. 모든 메일함 또는 특정 메일함을 선택한 다음 <b>접근 허용</b>을 클릭하세요. ChatGPT로 돌아와 채팅에서 <b>@</b>를 입력하고 Any Mailbox를 선택하거나, 그냥 메일에 대해 물어보세요. ChatGPT는 요청에 맞는 플러그인이 설치되어 있으면 그 플러그인을 사용합니다. ChatGPT 프롬프트를 \"Any Mailbox\"로 시작하면 ChatGPT가 채팅에 플러그인을 표시하고 관련 맥락을 활용해 작업을 수행합니다. 처음 사용할 때는 어떤 데이터가 공유될 수 있는지 알 수 있도록 ChatGPT가 연결을 요청합니다."
+    }
+  ],
+  "listingLink": "ChatGPT 플러그인 디렉터리의 Any Mailbox",
+  "fallback": {
+    "eyebrow": "플러그인 없이",
+    "title": "같은 서버를 커스텀 MCP 서버로 추가",
+    "sub": "ChatGPT 계정이나 워크스페이스에서 Any Mailbox를 쓸 수 없다면 MCPEmails를 커스텀 MCP 서버로 추가하세요. 같은 메일함에 접근합니다. OpenAI 도움말에 따르면 커스텀 MCP 서버는 chatgpt.com에서 Business와 Enterprise/Edu에 제공되고, Pro에서는 읽기와 가져오기 도구만 쓸 수 있습니다. Go와 Plus는 언급되어 있지 않습니다.",
+    "steps": [
+      {
+        "h": "Add custom MCP server 열기",
+        "p": "chatgpt.com에서 <b>Plugins</b>를 열고 <b>Personal</b>로 이동한 뒤, 오른쪽 위의 <b>Add</b>를 클릭하고 <b>Add custom MCP server</b>를 선택하세요. 웹에서만 가능하며 모바일 앱에서는 추가할 수 없습니다."
+      },
+      {
+        "h": "서버 정보 입력",
+        "p": "이름을 MCPEmails로 입력하고 <b>Connection</b>에 <code>https://mcpemails.com/api/mcp</code>를 붙여넣으세요."
+      },
+      {
+        "h": "OAuth를 선택하고 로그인",
+        "p": "<b>OAuth</b>를 선택하고 <b>I understand and want to continue</b>에 체크한 다음 <b>Create as a plugin</b>을 클릭하세요. 이어서 MCPEmails로 로그인하고 ChatGPT에 부여할 권한을 승인하세요."
+      },
+      {
+        "h": "채팅에서 멘션하기",
+        "p": "채팅에서 <b>@</b>를 입력하고 MCPEmails를 선택하세요. 선택은 해당 메시지에만 적용되므로, 이어지는 질문에 이메일이 필요하면 다시 @로 멘션하세요."
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "한 번 설치한 뒤, 채팅에서 실제로 사용 중인지 확인하세요",
+      "p": "플러그인을 설치할 수 있는지는 ChatGPT 요금제, 워크스페이스, 역할, 지역에 따라 다릅니다. Business와 Enterprise에서는 관리자가 먼저 워크스페이스에서 플러그인을 사용할 수 있게 해야 할 수 있습니다. 대안인 커스텀 MCP 서버는 웹 전용이며 유료 요금제가 필요합니다. OpenAI는 이 기능을 Business와 Enterprise/Edu에 제공하고, Pro에서는 읽기와 가져오기 도구만 제공한다고 안내합니다. 두 경우 모두 사람들이 놓치는 단계는 채팅에 있습니다. ChatGPT가 메일을 확인하지 않고 답한다면 <b>@</b>를 입력하고 Any Mailbox(커스텀 서버라면 MCPEmails)를 선택해 해당 메시지에서 사용하게 하세요."
+    },
+    {
+      "h": "커스텀 서버를 만들 때는 인증 없음이 아니라 OAuth를 선택하세요",
+      "p": "커스텀 서버 양식은 인증 방식을 묻습니다. 이 서버는 익명 호출을 거부합니다. 인증되지 않은 요청에는 OAuth 디스커버리 포인터가 담긴 401을 반환하며, 표준을 따르는 클라이언트는 이를 따라 인증 흐름을 시작합니다. 인증 없음을 선택하면 커넥터가 설정 단계가 아니라 첫 도구 호출에서 실패하므로 원인을 알기 어렵습니다. 플러그인에는 이 질문이 없습니다. 항상 OAuth로 로그인하기 때문입니다."
+    },
+    {
+      "h": "읽기 전용도 가능하며, 처음에는 이 선택이 맞는 경우가 많습니다",
+      "p": "접근 허용 화면에서 ChatGPT에 <code>read:email</code>과 <code>search:email</code>만 부여할 수 있습니다. 메일 분류, 요약, 검색에는 이것으로 충분하며, 어디까지 맡길지 정하는 동안 되돌릴 수 없는 작업을 모두 배제할 수 있습니다."
+    }
+  ],
+  "limits": [
+    "키별로 분, 시간, 일 단위의 요청 한도가 적용되며, 한도는 요금제에 따라 다릅니다. 429 응답에는 Retry-After가 포함됩니다.",
+    "서버는 요청과 응답 방식으로만 작동합니다. 웹훅이나 서버가 먼저 보내는 이벤트가 없으므로, 새 메일이 와도 에이전트가 저절로 깨어나지 않습니다. 도착하는 메일에 대응하려면 일정한 주기로 폴링하세요.",
+    "메일은 호출할 때마다 이메일 서비스에서 실시간으로 가져오며 저장하지 않습니다. 암호화된 OAuth 토큰이나 앱 비밀번호만 보관하므로, 토큰을 폐기하거나 메일함 비밀번호를 바꾸면 접근 권한이 즉시 사라집니다."
+  ],
+  "faq": [
+    {
+      "q": "ChatGPT가 내 이메일을 읽고 보낼 수 있나요?",
+      "a": "네. ChatGPT 플러그인 디렉터리에 있는 MCPEmails 플러그인 Any Mailbox를 설치하거나, MCPEmails를 커스텀 MCP 서버로 추가하세요. 어느 쪽이든 ChatGPT는 메일 읽기, 검색, 보내기, 답장, 전달, 정리, 예약 발송 도구를 사용할 수 있으며, 로그인할 때 승인한 접근 권한 안에서만 작동합니다."
+    },
+    {
+      "q": "Any Mailbox는 MCPEmails와 같은 것인가요?",
+      "a": "네. Any Mailbox는 ChatGPT 플러그인 디렉터리에서 쓰는 MCPEmails의 이름이며, MCPEmails가 등록했습니다. https://mcpemails.com/api/mcp 주소의 커스텀 MCP 서버와 같은 계정, 메일함, 접근 허용 화면을 사용하므로 둘 중 하나만 있으면 됩니다."
+    },
+    {
+      "q": "Any Mailbox는 ChatGPT 앱인가요, 플러그인인가요?",
+      "a": "둘 다 맞는 표현입니다. OpenAI는 ChatGPT를 외부 서비스에 연결해 주는 것을 앱이라고 부르고, 플러그인은 앱과 스킬을 하나 이상 묶어 설치할 수 있게 한 패키지입니다. 앱은 OpenAI Apps SDK가 쓰는 표준인 MCP를 기반으로 하며, Any Mailbox는 MCPEmails MCP 서버를 이런 방식으로 패키징한 것입니다. OpenAI는 2026년 7월 9일에 App Directory를 Plugin Directory로 교체했으므로, ChatGPT 앱 디렉터리를 언급하는 가이드는 사이드바 Plugins 아래의 플러그인 디렉터리를 뜻합니다."
+    },
+    {
+      "q": "ChatGPT에서 커스텀 MCP 서버를 추가할 수 없는 이유는 무엇인가요?",
+      "a": "커스텀 MCP 서버는 chatgpt.com에서 추가합니다. 모바일 앱에는 이 기능이 없습니다. OpenAI 도움말은 Business와 Enterprise/Edu에서 전체 기능을 지원하되 관리자나 소유자만 추가하고 게시할 수 있다고 안내하며, Pro에서는 읽기와 가져오기 도구만 지원한다고 합니다. Go와 Plus는 언급되어 있지 않습니다. 계정에서 설치할 수 있다면 Any Mailbox 플러그인이 더 간단합니다. 붙여넣을 URL이 없기 때문입니다. MCPEmails를 추가했는데도 ChatGPT가 사용하지 않는다면 채팅에서 <b>@</b>를 입력하고 선택하세요. 선택은 한 번에 메시지 하나에만 적용됩니다."
+    },
+    {
+      "q": "ChatGPT에 API 키가 필요한가요?",
+      "a": "아니요. 플러그인은 OAuth로 로그인하며, 커스텀 MCP 서버도 OAuth를 선택하면 마찬가지입니다. ChatGPT가 스스로 등록하고 인가 코드 + PKCE 흐름을 완료합니다. API 키는 이 방식을 지원하지 않는 클라이언트와 스크립트를 위한 것입니다."
+    },
+    {
+      "q": "이 방식으로 ChatGPT가 접근할 수 있는 메일함은 무엇인가요?",
+      "a": "Outlook.com과 Microsoft 365는 Microsoft로 로그인해 연결하며, 회사 계정은 IT 관리자가 앱을 한 번 승인해야 할 수 있습니다. Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex는 앱 비밀번호로 연결합니다. 그 밖에 표준 포트에서 IMAP과 SMTP를 지원하는 메일함도 모두 연결할 수 있습니다. 클라이언트는 하나의 연결로 이 메일함을 모두 봅니다. 에이전트가 먼저 inbox_list를 호출해 연결된 메일함과 각 id를 알아내므로, UUID를 어디에도 붙여넣을 필요가 없습니다."
+    },
+    {
+      "q": "ChatGPT가 나 모르게 이메일을 보낼 수 있나요?",
+      "a": "허용한 경우에만 가능합니다. 발송은 send:email 권한으로 제한되므로, 이 권한이 없는 키나 토큰으로는 메일을 전혀 보낼 수 없습니다. 여기에 더해 메일함 소유자가 대시보드에서 사람의 승인을 필수로 설정할 수 있습니다. 그러면 보내기, 답장, 전달, 초안 발송, 예약 발송이 모두 사람이 승인할 때까지 대기합니다."
+    },
+    {
+      "q": "내 이메일이 MCPEmails 서버에 저장되나요?",
+      "a": "아니요. 모든 메일은 요청이 있을 때 이메일 서비스에서 실시간으로 가져와 클라이언트에 바로 전달합니다. 이후 호출을 인증할 수 있도록 암호화된 OAuth 토큰이나 앱 비밀번호만 보관합니다. 대시보드에서 메일함을 삭제하거나 이메일 서비스에서 접근 권한을 폐기하면 연결이 즉시 끊어집니다."
+    }
+  ],
+  "ctaBand": {
+    "title": "ChatGPT에 실제 메일함을 연결하세요",
+    "sub": "플러그인 하나로 연결한 모든 메일함을 사용하세요. 메일함 1개 계속 무료."
+  }
+}

@@ -4,17 +4,19 @@
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "https://help.openai.com/en/articles/12584461",
     "https://help.openai.com/en/articles/20001256 (Plugins in ChatGPT: the plugin directory, Install plugin, Connect, @)",
-    "apps/web/app/authorize/page.js + apps/web/components/auth/AuthorizeApp.jsx + apps/web/messages/*/auth.json (authorize.*: the consent screen labels)"
+    "apps/web/app/authorize/page.js + apps/web/components/auth/AuthorizeApp.jsx + apps/web/messages/*/auth.json (authorize.*: the consent screen labels)",
+    "https://help.openai.com/en/articles/6825453 (ChatGPT release notes, read 2026-12-07: on 2026-07-09 \"We're also replacing the App Directory with the Plugin Directory\")",
+    "https://help.openai.com/en/articles/12515353 (Building with the Apps SDK, read 2026-12-07: the Apps SDK \"is built on the Model Context Protocol (MCP)\") + https://help.openai.com/en/articles/11487775 (a plugin \"can include one or more apps, skills, or both\")"
   ],
   "meta": {
-    "title": "Connect Email to ChatGPT: Any Mailbox Plugin Setup",
-    "description": "Give ChatGPT a real inbox: install Any Mailbox from the ChatGPT plugin directory, sign in to MCPEmails, pick your mailboxes. OAuth, no API key. One inbox free."
+    "title": "Connect Email to ChatGPT: Any Mailbox App and Plugin",
+    "description": "Give ChatGPT a real inbox: install the Any Mailbox app from the ChatGPT Plugin directory (formerly the app directory), sign in, pick mailboxes. One inbox free."
   },
   "hero": {
     "eyebrow": "ChatGPT + email",
     "titleLine1": "Connect your inbox to ChatGPT",
     "titleLine2": "with the Any Mailbox plugin",
-    "lead": "Install Any Mailbox, the MCPEmails plugin in the ChatGPT plugin directory, sign in, and ChatGPT can read, search, send, reply, forward, schedule and organize your real mail.",
+    "lead": "Install Any Mailbox, the MCPEmails app in the ChatGPT Plugin directory, sign in, and ChatGPT can read, search, send, reply, forward, schedule and organize your real mail.",
     "meta0": "1 inbox free, forever",
     "meta1": "OAuth, no API key needed",
     "meta2": "Email fetched live, never stored",
@@ -31,7 +33,7 @@
     },
     {
       "h": "Install Any Mailbox from the plugin directory",
-      "p": "Any Mailbox is the plugin MCPEmails publishes in the ChatGPT plugin directory. In ChatGPT, open <b>Plugins</b> in the sidebar, find Any Mailbox (or open its listing, linked below), click <b>Install plugin</b> and then <b>Connect</b>. You can browse the directory on every ChatGPT plan, on the web, desktop and mobile; whether a plugin can be installed depends on your plan, workspace, role and region."
+      "p": "Any Mailbox is the plugin MCPEmails publishes in the ChatGPT Plugin directory, which replaced the app directory on 9 July 2026. In ChatGPT, open <b>Plugins</b> in the sidebar, find Any Mailbox (or open its listing, linked below), click <b>Install plugin</b> and then <b>Connect</b>. You can browse the directory on every ChatGPT plan, on the web, desktop and mobile; whether a plugin can be installed depends on your plan, workspace, role and region."
     },
     {
       "h": "Sign in to MCPEmails",
@@ -93,6 +95,10 @@
     {
       "q": "Is Any Mailbox the same as MCPEmails?",
       "a": "Yes. Any Mailbox is the name MCPEmails has in the ChatGPT plugin directory, published by MCPEmails. It uses the same account, mailboxes and consent screen as a custom MCP server at https://mcpemails.com/api/mcp, so you need only one of the two."
+    },
+    {
+      "q": "Is Any Mailbox a ChatGPT app or a plugin?",
+      "a": "Both words fit. OpenAI calls the thing that connects ChatGPT to an outside service an app, and a plugin packages one or more apps and skills for you to install. Apps are built on MCP, the standard OpenAI's Apps SDK uses, and Any Mailbox is the MCPEmails MCP server packaged that way. On 9 July 2026 OpenAI replaced the App Directory with the Plugin Directory, so guides that mention the ChatGPT app directory mean the Plugin directory, under Plugins in the sidebar."
     },
     {
       "q": "Why can I not add a custom MCP server in ChatGPT?",

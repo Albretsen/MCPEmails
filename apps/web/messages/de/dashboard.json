@@ -124,6 +124,12 @@
     "waitingLive": "Diese Seite aktualisiert sich von selbst, sobald der erste Aufruf ankommt.",
     "waitingStopped": "Noch kein Aufruf. Laden Sie die Seite neu, nachdem Sie einen Prompt ausprobiert haben."
   },
+  "reviewCard": {
+    "title": "MCPEmails auf Trustpilot bewerten",
+    "body": "Erzählen Sie anderen, wie Ihre Erfahrung mit MCPEmails war, ob gut oder schlecht.",
+    "cta": "Bewertung schreiben",
+    "dismiss": "Nicht mehr anzeigen"
+  },
   "heardAbout": {
     "title": "Wie haben Sie von MCPEmails erfahren?",
     "sub": "Ein Klick hilft uns zu verstehen, wo man uns findet. Freiwillig.",
@@ -247,10 +253,10 @@
     "usedSingular": "{count} von {max} Postfach belegt",
     "capTitle": "Sie haben Ihr Postfach-Limit erreicht",
     "capBodyPersonal": "Free verbindet ein Postfach. Mit Personal sind es drei für $9 pro Monat, damit Beruf und Privates denselben Agenten nutzen.",
-    "capBodyPro": "Personal verbindet drei Postfächer. Mit Pro sind es 10 für $15 pro Monat, alle mit einem Agenten.",
-    "capBodyBusiness": "Sie betreiben mehr als ein Firmenpostfach? Free verbindet eines. Personal umfasst drei für $9 pro Monat, genug für info@, sales@ und Ihr eigenes. Pro umfasst bis zu 10 für $15 pro Monat: Buchhaltung, Vertrieb, Support, Info und Ihr eigenes.",
+    "capBodyPro": "Personal verbindet drei Postfächer. Mit Pro sind es 10 für $19 pro Monat, alle mit einem Agenten.",
+    "capBodyBusiness": "Sie betreiben mehr als ein Firmenpostfach? Free verbindet eines. Personal umfasst drei für $9 pro Monat, genug für info@, sales@ und Ihr eigenes. Pro umfasst bis zu 10 für $19 pro Monat: Buchhaltung, Vertrieb, Support, Info und Ihr eigenes.",
     "capCtaPersonal": "Upgrade auf Personal, $9/Monat",
-    "capCtaPro": "Upgrade auf Pro, $15/Monat",
+    "capCtaPro": "Upgrade auf Pro, $19/Monat",
     "capCompare": "Alle Tarife vergleichen",
     "errorBannerOne": "1 Postfach hat den Zugriff verloren und muss neu verbunden werden.",
     "errorBannerMany": "{count} Postfächer haben den Zugriff verloren und müssen neu verbunden werden.",
@@ -492,8 +498,8 @@
       "saveError": "Konnte nicht ändern, wer dieses Postfach nutzen kann. Bitte erneut versuchen.",
       "othersTitle": "Firmenpostfächer, auf die Sie keinen Zugriff haben",
       "othersNote": "Mit ausgewählten Personen geteilt. Sie können diese trennen oder sich unter Mitglieder selbst hinzufügen.",
-      "readOnly": "Kann lesen",
-      "workspaceInstructionsOptIn": "KI-Anweisungen des Workspace befolgen"
+      "workspaceInstructionsOptIn": "KI-Anweisungen des Workspace befolgen",
+      "readOnly": "Kann lesen"
     },
     "settings": {
       "tabSending": "Senden",
@@ -899,35 +905,6 @@
       "loadFailed": "Die Empfängerregel konnte nicht geladen werden.",
       "saveFailed": "Die Empfängerregel konnte nicht gespeichert werden."
     },
-    "signIn": {
-      "title": "Anmeldemethoden",
-      "sub": "Verknüpfen Sie alle Wege, auf denen Sie sich anmelden, mit diesem Konto, damit Sie immer am selben Ort landen.",
-      "google": "Google",
-      "github": "GitHub",
-      "microsoft": "Microsoft",
-      "emailPassword": "E-Mail und Passwort",
-      "emailLink": "Anmeldelink per E-Mail an {email}",
-      "passwordSet": "Passwort: festgelegt",
-      "passwordNotSet": "Passwort: nicht festgelegt. Legen Sie unten eines fest, um sich auch mit E-Mail und Passwort anzumelden.",
-      "loading": "Wird geladen…",
-      "loadFailed": "Ihre Anmeldemethoden konnten nicht geladen werden.",
-      "linkedAs": "{provider}: {email}",
-      "link": "{provider} verknüpfen",
-      "linking": "Wird geöffnet…",
-      "unlink": "Trennen",
-      "unlinked": "{provider} wurde getrennt.",
-      "unlinkFailed": "Trennen nicht möglich. Behalten Sie mindestens eine andere Anmeldemethode.",
-      "linkedNow": "{provider} ist verknüpft. Sie können sich jetzt damit anmelden.",
-      "linkElsewhere": "Diese Anmeldung gehört bereits zu einem anderen MCPEmails-Konto. Melden Sie sich damit an, um dieses Konto zu nutzen.",
-      "signInThere": "Dort anmelden",
-      "linkFailed": "Die Verknüpfung wurde nicht abgeschlossen. Versuchen Sie es erneut.",
-      "linkUnavailable": "Das Verknüpfen von Anmeldemethoden ist noch nicht verfügbar.",
-      "setPasswordTitle": "Passwort festlegen",
-      "setPasswordSub": "Sie melden sich mit Google oder GitHub an. Fügen Sie ein Passwort hinzu, um sich auch mit Ihrer E-Mail-Adresse anzumelden.",
-      "setPasswordBtn": "Passwort festlegen",
-      "passwordSaved": "Passwort festgelegt. Sie können sich jetzt mit E-Mail und Passwort anmelden, und die Anmeldung mit Google oder GitHub funktioniert weiterhin.",
-      "setPasswordEmailSent": "Wir haben Ihnen einen Link zum Festlegen Ihres Passworts geschickt. Öffnen Sie ihn in Ihrem Posteingang."
-    },
     "companyMail": {
       "title": "Firmenpostfächer",
       "sub": "Gilt für alle firmenweiten Postfächer, für jedes Mitglied und jede KI. Private Postfächer behalten die Einstellungen ihres Inhabers.",
@@ -958,6 +935,35 @@
       "language": "Sprache",
       "billing": "Abrechnung",
       "internal": "Intern"
+    },
+    "signIn": {
+      "title": "Anmeldemethoden",
+      "sub": "Verknüpfen Sie alle Wege, auf denen Sie sich anmelden, mit diesem Konto, damit Sie immer am selben Ort landen.",
+      "google": "Google",
+      "github": "GitHub",
+      "microsoft": "Microsoft",
+      "emailPassword": "E-Mail und Passwort",
+      "emailLink": "Anmeldelink per E-Mail an {email}",
+      "passwordSet": "Passwort: festgelegt",
+      "passwordNotSet": "Passwort: nicht festgelegt. Legen Sie unten eines fest, um sich auch mit E-Mail und Passwort anzumelden.",
+      "loading": "Wird geladen…",
+      "loadFailed": "Ihre Anmeldemethoden konnten nicht geladen werden.",
+      "linkedAs": "{provider}: {email}",
+      "link": "{provider} verknüpfen",
+      "linking": "Wird geöffnet…",
+      "unlink": "Trennen",
+      "unlinked": "{provider} wurde getrennt.",
+      "unlinkFailed": "Trennen nicht möglich. Behalten Sie mindestens eine andere Anmeldemethode.",
+      "linkedNow": "{provider} ist verknüpft. Sie können sich jetzt damit anmelden.",
+      "linkElsewhere": "Diese Anmeldung gehört bereits zu einem anderen MCPEmails-Konto. Melden Sie sich damit an, um dieses Konto zu nutzen.",
+      "signInThere": "Dort anmelden",
+      "linkFailed": "Die Verknüpfung wurde nicht abgeschlossen. Versuchen Sie es erneut.",
+      "linkUnavailable": "Das Verknüpfen von Anmeldemethoden ist noch nicht verfügbar.",
+      "setPasswordTitle": "Passwort festlegen",
+      "setPasswordSub": "Sie melden sich mit Google oder GitHub an. Fügen Sie ein Passwort hinzu, um sich auch mit Ihrer E-Mail-Adresse anzumelden.",
+      "setPasswordBtn": "Passwort festlegen",
+      "passwordSaved": "Passwort festgelegt. Sie können sich jetzt mit E-Mail und Passwort anmelden, und die Anmeldung mit Google oder GitHub funktioniert weiterhin.",
+      "setPasswordEmailSent": "Wir haben Ihnen einen Link zum Festlegen Ihres Passworts geschickt. Öffnen Sie ihn in Ihrem Posteingang."
     }
   },
   "billing": {
@@ -979,6 +985,8 @@
     "custom": "Individuell",
     "perMonth": "/Monat",
     "billedYearly": "${total}/Jahr, jährlich abgerechnet",
+    "perPersonPerMonth": "/Person/Monat",
+    "businessPerPersonNote": "${price} pro Person und Monat, mindestens {min} Personen. Sie zahlen für jede Person, die ein Postfach verbindet.",
     "talkToSales": "Vertrieb kontaktieren",
     "redirecting": "Einen Moment…",
     "currentPlan": "Aktueller Tarif",
@@ -1159,8 +1167,6 @@
         "other": "Anderes"
       }
     },
-    "perPersonPerMonth": "/Person/Monat",
-    "businessPerPersonNote": "${price} pro Person und Monat, mindestens {min} Personen. Sie zahlen für jede Person, die ein Postfach verbindet.",
     "invoiceEmail": {
       "title": "Rechnungen senden an",
       "desc": "Eine Kopie jeder bezahlten Rechnung geht auch an diese Adressen, zum Beispiel an Ihre Buchhaltung. Bis zu 3, durch Kommas getrennt.",
@@ -1245,13 +1251,13 @@
         "inbox_visibility_changed": "Sichtbarkeit des Postfachs geändert",
         "recipient_rule_changed": "Empfängerregel geändert",
         "ownership_transferred": "Inhaberschaft übergeben",
+        "mail_settings_changed": "Einstellungen der Firmenpostfächer geändert",
         "inbox_access_changed": "Postfachzugriff geändert",
         "inbox_made_personal": "Postfach persönlich gemacht",
         "approval_window_changed": "Freigabefrist geändert",
         "fanout_limit_changed": "Empfängerlimit für Sperre geändert",
         "approval_decided": "Versand entschieden",
-        "slack_approvals_changed": "Slack für Freigaben geändert",
-        "mail_settings_changed": "Einstellungen der Firmenpostfächer geändert"
+        "slack_approvals_changed": "Slack für Freigaben geändert"
       },
       "decision": {
         "approve": "Freigegeben",
@@ -1433,6 +1439,13 @@
       "bodyTitle": "Nachricht",
       "bodyTruncated": "Diese Nachricht ist länger als 64 KB und wird hier gekürzt. Öffnen Sie sie im Dashboard, um sie vollständig zu lesen.",
       "bodyWithheldRole": "Der Nachrichtentext ist für Inhaber, Admins und Mitglieder des Workspace sichtbar. Mit Ihrer Rolle können Sie nur die Zustelldetails prüfen.",
+      "bodyWithheldPrivate": "Dieser Versand stammt aus dem privaten Postfach einer anderen Person, daher ist der Inhalt ausgeblendet. Sie können ihn trotzdem freigeben oder ablehnen.",
+      "link": {
+        "dead": "Dieser Link funktioniert nicht mehr. Öffne den Versand, um ihn zu entscheiden.",
+        "intentApprove": "Du hast Freigeben gewählt. Prüfe den Versand unten und drücke zur Bestätigung Freigeben.",
+        "intentReject": "Du hast Ablehnen gewählt. Prüfe den Versand unten und drücke zur Bestätigung Ablehnen.",
+        "openSend": "Versand öffnen"
+      },
       "bodyStoredWithProvider": "Diese Anfrage wurde vorbereitet, bevor MCPEmails eine Kopie des Entwurfs gespeichert hat. Der Text kann hier nicht angezeigt werden, und eine freigegebene Sendung würde nicht verschickt. Lehnen Sie sie ab und bitten Sie Ihren Assistenten, den Entwurf erneut zu senden.",
       "bodyDecryptFailed": "Die gespeicherte Nachricht konnte nicht entschlüsselt werden und kann daher nicht angezeigt werden. Lehnen Sie diese Anfrage ab und bitten Sie Ihren Assistenten, sie neu vorzubereiten.",
       "bodyAbsent": "Diese Anfrage enthält keinen Nachrichtentext.",
@@ -1470,9 +1483,9 @@
         "dashboard": "Im Dashboard entschieden",
         "review_page": "Über den Prüflink entschieden",
         "mcp_app": "In der Prüfkarte des Assistenten entschieden",
-        "no_approval_rule": "Von einer Regel ohne Freigabe gesendet",
         "email": "Aus der Freigabe-E-Mail entschieden",
-        "slack": "Aus Slack entschieden"
+        "slack": "Aus Slack entschieden",
+        "no_approval_rule": "Von einer Regel ohne Freigabe gesendet"
       },
       "states": {
         "approvedTitle": "Bereits freigegeben",
@@ -1517,13 +1530,6 @@
         "sentBody": "Sie ist aus deinem Postfach rausgegangen.",
         "failedTitle": "Nicht gesendet",
         "failedBody": "Der Versand ist nicht durchgegangen."
-      },
-      "bodyWithheldPrivate": "Dieser Versand stammt aus dem privaten Postfach einer anderen Person, daher ist der Inhalt ausgeblendet. Sie können ihn trotzdem freigeben oder ablehnen.",
-      "link": {
-        "dead": "Dieser Link funktioniert nicht mehr. Öffne den Versand, um ihn zu entscheiden.",
-        "intentApprove": "Du hast Freigeben gewählt. Prüfe den Versand unten und drücke zur Bestätigung Freigeben.",
-        "intentReject": "Du hast Ablehnen gewählt. Prüfe den Versand unten und drücke zur Bestätigung Ablehnen.",
-        "openSend": "Versand öffnen"
       }
     },
     "mode": {
@@ -1557,17 +1563,25 @@
       "approveAndSend": "Freigeben und senden",
       "approveSub": "Damit wird die vorbereitete E-Mail jetzt gesendet.",
       "approvedToast": "E-Mail freigegeben. Wird jetzt gesendet.",
+      "privateHidden": "Ausgeblendet (privates Postfach)",
+      "settingsTitle": "Einstellungen",
+      "settingsReadOnly": "Nur Inhaber oder Admins können das ändern.",
+      "settingHelp": "So funktioniert es",
       "title": "Freigaben",
-      "memberNotice": "Du kannst ausstehende Sendungen ansehen, aber nur Inhaber oder Admins können sie freigeben oder ablehnen.",
-      "loadFailed": "Freigaben konnten nicht geladen werden.",
-      "decisionFailed": "Diese Entscheidung konnte nicht gespeichert werden.",
-      "tryAgain": "Erneut versuchen",
       "emptyTitle": "Nichts wartet auf Freigabe",
-      "configureInbox": "Postfach einrichten",
       "guideTitle": "So funktionieren Freigaben",
       "guide1": "Eine Automatisierungsregel oder ein KI-Assistent bereitet eine E-Mail vor.",
       "guide2": "Sie wartet hier, und noch wird nichts gesendet.",
       "guide3": "Ein Inhaber oder Admin gibt sie frei, sonst läuft sie ab.",
+      "configureInbox": "Postfach einrichten",
+      "cancel": "Abbrechen",
+      "sub": "Prüfe vorbereitete E-Mails, bevor sie ein Postfach verlassen.",
+      "memberNotice": "Du kannst ausstehende Sendungen ansehen, aber nur Inhaber oder Admins können sie freigeben oder ablehnen.",
+      "loadFailed": "Freigaben konnten nicht geladen werden.",
+      "decisionFailed": "Diese Entscheidung konnte nicht gespeichert werden.",
+      "tryAgain": "Erneut versuchen",
+      "emptyKicker": "Alles erledigt",
+      "emptyBody": "Sendungen, die eine Entscheidung brauchen, erscheinen hier. Du kannst zurückkommen, wenn es etwas zu prüfen gibt.",
       "colRequest": "Anfrage",
       "colRecipient": "Geht an",
       "colSubject": "Betreff",
@@ -1588,7 +1602,6 @@
       "nobodyDecided": "Niemand hat entschieden",
       "decidedAutomatically": "Automatisch entschieden",
       "loading": "Freigaben werden geladen…",
-      "cancel": "Abbrechen",
       "close": "Schließen",
       "saving": "Wird gespeichert…",
       "approveTitle": "Sendung freigeben?",
@@ -1648,61 +1661,7 @@
       "approveAllHeld": "{count, plural, =1 {1 muss einzeln geprüft werden: Der Absender hat DKIM oder DMARC nicht bestanden oder konnte nicht bestätigt werden.} other {# müssen einzeln geprüft werden: Die Absender haben DKIM oder DMARC nicht bestanden oder konnten nicht bestätigt werden.}}",
       "ruleGroupHeld": "{count, plural, =1 {1 weitere muss wegen des Absenders einzeln geprüft werden.} other {# weitere müssen wegen der Absender einzeln geprüft werden.}}",
       "ruleGroupAllHeld": "{rule}: {count, plural, =1 {1 Weiterleitung muss} other {# Weiterleitungen müssen}} wegen des Absenders einzeln geprüft werden.",
-      "forwardAgainBodyFailed": "Beim letzten Mal wurde nichts gesendet. Dies erstellt eine neue Anfrage für dieselbe Nachricht und dieselbe Adresse. Sie wartet bis zu 7 Tage, und nichts wird gesendet, bis ein Inhaber oder Admin sie freigibt. Besteht die Ursache noch, schlägt sie erneut fehl.",
-      "privateHidden": "Ausgeblendet (privates Postfach)",
-      "settingsTitle": "Einstellungen",
-      "settingsReadOnly": "Nur Inhaber oder Admins können das ändern.",
-      "settingHelp": "So funktioniert es"
-    },
-    "timeLeft": {
-      "days": "{count, plural, one {noch # Tag} other {noch # Tage}}",
-      "hours": "{count, plural, one {noch # Stunde} other {noch # Stunden}}",
-      "minutes": "{count, plural, one {noch # Minute} other {noch # Minuten}}"
-    },
-    "delivery": {
-      "scheduled": "Freigegeben, geplant",
-      "sending": "Wird gesendet",
-      "held": "Wartet auf Versand",
-      "sent": "Gesendet",
-      "failed": "Fehlgeschlagen",
-      "reasons": {
-        "original_not_found": "Die Originalnachricht ist nicht mehr im Postfach, daher wurde nichts gesendet.",
-        "original_ambiguous": "Mehrere Nachrichten im Postfach haben dieselbe Message-ID. Damit nicht die falsche rausgeht, wurde nichts gesendet.",
-        "original_too_large": "Die Originalnachricht ist zu groß zum Weiterleiten, daher wurde nichts gesendet.",
-        "original_unavailable": "Der Mail-Anbieter konnte nicht die ganze Originalnachricht liefern, daher wurde nichts gesendet.",
-        "may_have_sent": "Der Versand wurde unterbrochen und ist vielleicht trotzdem rausgegangen. Er wird nicht wiederholt. Prüfe den Ordner Gesendet.",
-        "mailbox": "Das Postfach konnte nicht zum Senden genutzt werden. Verbinde es unter Postfächer neu. Es wurde nichts gesendet.",
-        "key": "Der API-Schlüssel dieser Sendung kann aus diesem Postfach nicht mehr senden. Es wurde nichts gesendet.",
-        "expired": "Sie ist abgelaufen, bevor jemand entschieden hat, daher wurde nichts gesendet.",
-        "send_limit": "Ein Sendelimit hält das gerade zurück. Es geht raus, sobald das Limit aufgehoben ist.",
-        "generic": "Das Senden ist fehlgeschlagen und der Eintrag nennt keinen Grund, die Nachricht ist also möglicherweise rausgegangen. Prüfen Sie den Ordner Gesendet.",
-        "allowance": "Dieser Arbeitsbereich hat die enthaltene Nutzung für diesen Zeitraum aufgebraucht, daher wurde diese Weiterleitung nicht gesendet.",
-        "refused": "Sie wurde abgelehnt, bevor sie rausging, es wurde also nichts gesendet. Die Ursache kann die Adresse oder der Mailserver sein. Prüfen Sie die Adresse und das Postfach.",
-        "recipient_refused": "Die Adresse wurde abgelehnt, es wurde also nichts gesendet. Prüfen Sie die Adresse.",
-        "provider_quota": "Der E-Mail-Anbieter meldet, dass das Sendekontingent aufgebraucht ist, es wurde also nichts gesendet. Versuchen Sie es später erneut."
-      }
-    },
-    "original": {
-      "title": "Originalnachricht",
-      "from": "Von",
-      "date": "Datum",
-      "preview": "Vorschau",
-      "attachments": "Anhänge",
-      "noAttachments": "Keine",
-      "loading": "Nachricht wird aus deinem Postfach gelesen…",
-      "moved": "Diese Nachricht wurde verschoben, seit die Anfrage erstellt wurde. Sie wird von ihrem jetzigen Ort weitergeleitet.",
-      "untrusted": "Vom Absender geschrieben. Direkt aus deinem Postfach gelesen und nicht gespeichert.",
-      "unavailable": {
-        "not_found": "Diese Nachricht ist nicht mehr im Postfach und kann nicht weitergeleitet werden. Du kannst diese Anfrage weiterhin ablehnen.",
-        "ambiguous": "Mehrere Nachrichten im Postfach haben dieselbe Message-ID, daher ist unklar, welche weitergeleitet werden soll. Eine Freigabe sendet nichts. Du kannst diese Anfrage weiterhin ablehnen.",
-        "mailbox": "Das Postfach konnte gerade nicht gelesen werden, daher kann die Nachricht nicht angezeigt werden. Du kannst diese Anfrage weiterhin ablehnen.",
-        "unreadable": "Die gespeicherte Anfrage konnte nicht gelesen werden, daher kann die Nachricht nicht angezeigt werden. Du kannst diese Anfrage weiterhin ablehnen."
-      }
-    },
-    "senderWarning": {
-      "title": "Prüfen Sie den Absender vor der Freigabe",
-      "sender_failed": "Der Absender hat DKIM oder DMARC nicht bestanden. Diese E-Mail stammt also womöglich nicht von der angegebenen Person. Prüfen Sie sie vor der Freigabe sorgfältig.",
-      "sender_unverified": "Der Absender konnte nicht bestätigt werden. Diese E-Mail stammt also womöglich nicht von der angegebenen Person. Prüfen Sie sie vor der Freigabe."
+      "forwardAgainBodyFailed": "Beim letzten Mal wurde nichts gesendet. Dies erstellt eine neue Anfrage für dieselbe Nachricht und dieselbe Adresse. Sie wartet bis zu 7 Tage, und nichts wird gesendet, bis ein Inhaber oder Admin sie freigibt. Besteht die Ursache noch, schlägt sie erneut fehl."
     },
     "window": {
       "label": "Zurückgehaltene Sendungen laufen ab nach",
@@ -1739,6 +1698,56 @@
       "how1": "Erstelle in Slack unter api.slack.com/apps eine App (From scratch) in deinem Workspace.",
       "how2": "Öffne Incoming Webhooks, schalte es ein und wähle Add New Webhook to Workspace. Wähle den Kanal.",
       "how3": "Kopiere die Webhook-URL und füge sie hier ein."
+    },
+    "timeLeft": {
+      "days": "{count, plural, one {noch # Tag} other {noch # Tage}}",
+      "hours": "{count, plural, one {noch # Stunde} other {noch # Stunden}}",
+      "minutes": "{count, plural, one {noch # Minute} other {noch # Minuten}}"
+    },
+    "delivery": {
+      "scheduled": "Freigegeben, geplant",
+      "sending": "Wird gesendet",
+      "held": "Wartet auf Versand",
+      "sent": "Gesendet",
+      "failed": "Fehlgeschlagen",
+      "reasons": {
+        "original_not_found": "Die Originalnachricht ist nicht mehr im Postfach, daher wurde nichts gesendet.",
+        "original_ambiguous": "Mehrere Nachrichten im Postfach haben dieselbe Message-ID. Damit nicht die falsche rausgeht, wurde nichts gesendet.",
+        "original_too_large": "Die Originalnachricht ist zu groß zum Weiterleiten, daher wurde nichts gesendet.",
+        "original_unavailable": "Der Mail-Anbieter konnte nicht die ganze Originalnachricht liefern, daher wurde nichts gesendet.",
+        "may_have_sent": "Der Versand wurde unterbrochen und ist vielleicht trotzdem rausgegangen. Er wird nicht wiederholt. Prüfe den Ordner Gesendet.",
+        "mailbox": "Das Postfach konnte nicht zum Senden genutzt werden. Verbinde es unter Postfächer neu. Es wurde nichts gesendet.",
+        "key": "Der API-Schlüssel dieser Sendung kann aus diesem Postfach nicht mehr senden. Es wurde nichts gesendet.",
+        "expired": "Sie ist abgelaufen, bevor jemand entschieden hat, daher wurde nichts gesendet.",
+        "send_limit": "Ein Sendelimit hält das gerade zurück. Es geht raus, sobald das Limit aufgehoben ist.",
+        "generic": "Das Senden ist fehlgeschlagen und der Eintrag nennt keinen Grund, die Nachricht ist also möglicherweise rausgegangen. Prüfen Sie den Ordner Gesendet.",
+        "allowance": "Diese Weiterleitung wurde nicht gesendet. Die Seite Nutzung zeigt, warum.",
+        "refused": "Sie wurde abgelehnt, bevor sie rausging, es wurde also nichts gesendet. Die Ursache kann die Adresse oder der Mailserver sein. Prüfen Sie die Adresse und das Postfach.",
+        "recipient_refused": "Die Adresse wurde abgelehnt, es wurde also nichts gesendet. Prüfen Sie die Adresse.",
+        "provider_quota": "Der E-Mail-Anbieter meldet, dass das Sendekontingent aufgebraucht ist, es wurde also nichts gesendet. Versuchen Sie es später erneut."
+      }
+    },
+    "original": {
+      "title": "Originalnachricht",
+      "from": "Von",
+      "date": "Datum",
+      "preview": "Vorschau",
+      "attachments": "Anhänge",
+      "noAttachments": "Keine",
+      "loading": "Nachricht wird aus deinem Postfach gelesen…",
+      "moved": "Diese Nachricht wurde verschoben, seit die Anfrage erstellt wurde. Sie wird von ihrem jetzigen Ort weitergeleitet.",
+      "untrusted": "Vom Absender geschrieben. Direkt aus deinem Postfach gelesen und nicht gespeichert.",
+      "unavailable": {
+        "not_found": "Diese Nachricht ist nicht mehr im Postfach und kann nicht weitergeleitet werden. Du kannst diese Anfrage weiterhin ablehnen.",
+        "ambiguous": "Mehrere Nachrichten im Postfach haben dieselbe Message-ID, daher ist unklar, welche weitergeleitet werden soll. Eine Freigabe sendet nichts. Du kannst diese Anfrage weiterhin ablehnen.",
+        "mailbox": "Das Postfach konnte gerade nicht gelesen werden, daher kann die Nachricht nicht angezeigt werden. Du kannst diese Anfrage weiterhin ablehnen.",
+        "unreadable": "Die gespeicherte Anfrage konnte nicht gelesen werden, daher kann die Nachricht nicht angezeigt werden. Du kannst diese Anfrage weiterhin ablehnen."
+      }
+    },
+    "senderWarning": {
+      "title": "Prüfen Sie den Absender vor der Freigabe",
+      "sender_failed": "Der Absender hat DKIM oder DMARC nicht bestanden. Diese E-Mail stammt also womöglich nicht von der angegebenen Person. Prüfen Sie sie vor der Freigabe sorgfältig.",
+      "sender_unverified": "Der Absender konnte nicht bestätigt werden. Diese E-Mail stammt also womöglich nicht von der angegebenen Person. Prüfen Sie sie vor der Freigabe."
     }
   },
   "automations": {
@@ -2115,8 +2124,8 @@
         "daily_limit": "Wartet auf Freigabe: Die Regel ohne Freigabe hat ihr Tageslimit erreicht.",
         "recipients_changed": "Wartet auf Freigabe: Die Adressen der Automatisierung wurden geändert.",
         "rule_gone": "Wartet auf Freigabe: Die Automatisierung gibt es nicht mehr.",
-        "usage_limit": "Wartet auf Freigabe: Dieser Workspace hat das Enthaltene für diesen Zeitraum aufgebraucht.",
-        "fanout_hold": "Wartet auf Freigabe: Dieses Postfach hat innerhalb einer Stunde eine Nachricht an viele Personen gesendet. Inhaber oder Admins können dieses Limit auf der Seite Freigaben erhöhen.",
+        "usage_limit": "Wartet auf Freigabe, bis dieser Arbeitsbereich wieder senden kann. Die Seite Nutzung zeigt, warum.",
+        "fanout_hold": "Wartet auf Freigabe: Dieses Postfach hat innerhalb einer Stunde eine Nachricht an viele Personen gesendet.",
         "daily_send_limit": "Wartet auf Freigabe: Dieses Postfach hat sein tägliches Sendelimit erreicht.",
         "sends_paused_provider_refusals": "Wartet auf Freigabe: Der E-Mail-Anbieter hat neue Nachrichten dieses Postfachs abgelehnt.",
         "sends_frozen": "Wartet auf Freigabe: Das Senden ist für diesen Workspace ausgesetzt.",

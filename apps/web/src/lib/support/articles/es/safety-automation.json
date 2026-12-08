@@ -77,7 +77,7 @@
         "Escribe un número nuevo y elige Guardar. Solo un propietario o administrador puede cambiarlo."
       ],
       "body": [
-        "Las copias que pasen de ese número esperan en Aprobaciones. El resto del correo se envía con normalidad."
+        "Las copias que pasen de ese número y que un asistente envía al momento esperan en Aprobaciones. Las copias programadas no se añaden ahí: siguen programadas y se envían solas pasada una hora. Un número nuevo se aplica cuando termina la retención en curso. El resto del correo se envía con normalidad."
       ],
       "links": [
         {

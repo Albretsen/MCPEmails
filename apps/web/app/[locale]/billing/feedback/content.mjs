@@ -245,7 +245,33 @@ const it = {
   },
 };
 
-export const FEEDBACK_COPY = { en, de, pt, ja, it, nb, fr, es, zh };
+const ko = {
+  meta: { title: '해지하신 이유' },
+  title: '해지하신 이유',
+  lead: '해지는 이미 완료되었으며, 이 페이지에서 무엇을 하든 달라지지 않습니다. 이유를 알려 주시려면 하나를 선택하고 보내기를 누르세요.',
+  reasonsLegend: '이유',
+  reasons: {
+    too_expensive: '가격이 너무 비쌈',
+    not_using_enough: '충분히 사용하지 않음',
+    missing_feature: '필요한 기능이 없음',
+    reliability: '연결 또는 안정성 문제',
+    switched_tool: '다른 도구로 옮김',
+    temporary_need: '잠시만 필요했음',
+    other: '기타',
+  },
+  detailLabel: '덧붙이고 싶은 내용(선택)',
+  send: '보내기',
+  sending: '보내는 중',
+  thanks: '감사합니다. 도움이 됩니다.',
+  invalid: '이 링크는 만료되었거나 유효하지 않습니다. 해지에는 영향이 없습니다.',
+  dashboard: '대시보드로 이동',
+  errors: {
+    rate_limited: '이 연결에서 시도한 횟수가 너무 많습니다. 1시간 후에 다시 시도하세요.',
+    unknown: '전송되지 않았습니다. 다시 시도하거나 이메일에 답장해 주세요.',
+  },
+};
+
+export const FEEDBACK_COPY = { en, de, pt, ja, it, ko, nb, fr, es, zh };
 
 export function feedbackCopy(locale) {
   return FEEDBACK_COPY[locale] ?? en;

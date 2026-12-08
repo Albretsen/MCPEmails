@@ -39,7 +39,7 @@ Deno.test("decodes a raw message whose field comes after others, padded or not, 
 
 Deno.test("an unexpected body shape falls back to JSON.parse", async () => {
   const bytes = sample(5000);
-  const body = JSON.stringify({ data: { nested: true }, other: 1 }).replace("}", `, "x": "${"y".repeat(10)}"}`);
+  const body = JSON.stringify({ data: { nested: true }, other: 1, x: "y".repeat(10) });
   assertEquals(await decodeGmailBase64UrlField(streamOf(body, 50), "data"), null);
   // A field with an escape in it is not base64url: parsed the old way.
   const odd = `{"data": "${encodeBase64Url(bytes)}\\u0041"}`;

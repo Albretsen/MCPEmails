@@ -6,6 +6,7 @@ import {
   mailRelayConfigFromEnv,
   openMailRelayTunnel,
   relayForMailHost,
+  MailRelayTargetRefusedError,
   MailRelayUnavailableError,
 } from './mail-relay.ts';
 
@@ -82,6 +83,38 @@ test('a refusal from the relay is a relay failure and repeats only the status', 
         assert.ok(error instanceof MailRelayUnavailableError);
         assert.match(error.message, /403/);
         assert.doesNotMatch(error.message, /secret page/);
+        return true;
+      }
+    );
+  } finally {
+    proxy.close();
+  }
+});
+
+test("tinyproxy's 500 Unable to connect is the target refusing, not the relay down", async () => {
+  const proxy = await fakeProxy('HTTP/1.0 500 Unable to connect\r\nContent-Type: text/html\r\n\r\n<p>page</p>');
+  try {
+    await assert.rejects(
+      openMailRelayTunnel({ host: '127.0.0.1', port: proxy.port, authorization: null }, 'imap.example.com', 993),
+      (error: unknown) => {
+        assert.ok(error instanceof MailRelayTargetRefusedError);
+        assert.match(error.message, /500/);
+        return true;
+      }
+    );
+  } finally {
+    proxy.close();
+  }
+});
+
+test('any other relay 5xx is still the relay failing', async () => {
+  const proxy = await fakeProxy('HTTP/1.1 502 Bad Gateway\r\n\r\n');
+  try {
+    await assert.rejects(
+      openMailRelayTunnel({ host: '127.0.0.1', port: proxy.port, authorization: null }, 'imap.example.com', 993),
+      (error: unknown) => {
+        assert.ok(error instanceof MailRelayUnavailableError);
+        assert.ok(!(error instanceof MailRelayTargetRefusedError));
         return true;
       }
     );

@@ -124,6 +124,12 @@
     "waitingLive": "This page updates by itself when the first call arrives.",
     "waitingStopped": "Still no call. Reload this page after you try a prompt."
   },
+  "reviewCard": {
+    "title": "Review MCPEmails on Trustpilot",
+    "body": "Tell other people what using MCPEmails has been like for you, good or bad.",
+    "cta": "Write a review",
+    "dismiss": "Don't show again"
+  },
   "heardAbout": {
     "title": "How did you hear about MCPEmails?",
     "sub": "One click helps us learn where people find us. Optional.",
@@ -247,10 +253,10 @@
     "usedSingular": "{count} of {max} inbox used",
     "capTitle": "You're at your inbox limit",
     "capBodyPersonal": "Free connects one mailbox. Personal takes you to three for $9 a month, so work and personal can share the same agent.",
-    "capBodyPro": "Personal connects three mailboxes. Pro takes you to 10 for $15 a month, all on one agent.",
-    "capBodyBusiness": "Running more than one company mailbox? Free connects one. Personal covers three for $9 a month, enough for info@, sales@ and your own. Pro covers up to 10 for $15 a month: finance, sales, support, info, and your own.",
+    "capBodyPro": "Personal connects three mailboxes. Pro takes you to 10 for $19 a month, all on one agent.",
+    "capBodyBusiness": "Running more than one company mailbox? Free connects one. Personal covers three for $9 a month, enough for info@, sales@ and your own. Pro covers up to 10 for $19 a month: finance, sales, support, info, and your own.",
     "capCtaPersonal": "Upgrade to Personal, $9/mo",
-    "capCtaPro": "Upgrade to Pro, $15/mo",
+    "capCtaPro": "Upgrade to Pro, $19/mo",
     "capCompare": "Compare all plans",
     "errorBannerOne": "1 inbox has lost access and needs to be reconnected.",
     "errorBannerMany": "{count} inboxes have lost access and need to be reconnected.",
@@ -492,8 +498,8 @@
       "saveError": "Could not change who can use this mailbox. Try again.",
       "othersTitle": "Company mailboxes you are not on",
       "othersNote": "Shared with chosen people. You can disconnect these, or add yourself on the Members page.",
-      "readOnly": "Can read",
-      "workspaceInstructionsOptIn": "Follow the workspace AI instructions"
+      "workspaceInstructionsOptIn": "Follow the workspace AI instructions",
+      "readOnly": "Can read"
     },
     "settings": {
       "tabSending": "Sending",
@@ -899,35 +905,6 @@
       "loadFailed": "Could not load the recipient rule.",
       "saveFailed": "Could not save the recipient rule."
     },
-    "signIn": {
-      "title": "Sign-in methods",
-      "sub": "Link every way you sign in to this account, so you always land in the same place.",
-      "google": "Google",
-      "github": "GitHub",
-      "microsoft": "Microsoft",
-      "emailPassword": "Email and password",
-      "emailLink": "Email sign-in link to {email}",
-      "passwordSet": "Password: set",
-      "passwordNotSet": "Password: not set. Set one below to also sign in with your email and a password.",
-      "loading": "Loading…",
-      "loadFailed": "Could not load your sign-in methods.",
-      "linkedAs": "{provider}: {email}",
-      "link": "Link {provider}",
-      "linking": "Opening…",
-      "unlink": "Unlink",
-      "unlinked": "{provider} unlinked.",
-      "unlinkFailed": "Could not unlink. Keep at least one other way to sign in.",
-      "linkedNow": "{provider} is linked. You can now sign in with it.",
-      "linkElsewhere": "That login already belongs to another MCPEmails account. Sign in with it to use that account.",
-      "signInThere": "Sign in there",
-      "linkFailed": "Linking did not finish. Try again.",
-      "linkUnavailable": "Linking sign-in methods is not available yet.",
-      "setPasswordTitle": "Set a password",
-      "setPasswordSub": "You sign in with Google or GitHub. Add a password to also sign in with your email address.",
-      "setPasswordBtn": "Set password",
-      "passwordSaved": "Password set. You can now sign in with your email and password, and signing in with Google or GitHub still works.",
-      "setPasswordEmailSent": "We sent you a link to set your password. Open it from your inbox."
-    },
     "companyMail": {
       "title": "Company mailboxes",
       "sub": "Applies to every company-wide mailbox, for every member and every AI. Private mailboxes keep their owner's settings.",
@@ -958,6 +935,35 @@
       "language": "Language",
       "billing": "Billing",
       "internal": "Internal"
+    },
+    "signIn": {
+      "title": "Sign-in methods",
+      "sub": "Link every way you sign in to this account, so you always land in the same place.",
+      "google": "Google",
+      "github": "GitHub",
+      "microsoft": "Microsoft",
+      "emailPassword": "Email and password",
+      "emailLink": "Email sign-in link to {email}",
+      "passwordSet": "Password: set",
+      "passwordNotSet": "Password: not set. Set one below to also sign in with your email and a password.",
+      "loading": "Loading…",
+      "loadFailed": "Could not load your sign-in methods.",
+      "linkedAs": "{provider}: {email}",
+      "link": "Link {provider}",
+      "linking": "Opening…",
+      "unlink": "Unlink",
+      "unlinked": "{provider} unlinked.",
+      "unlinkFailed": "Could not unlink. Keep at least one other way to sign in.",
+      "linkedNow": "{provider} is linked. You can now sign in with it.",
+      "linkElsewhere": "That login already belongs to another MCPEmails account. Sign in with it to use that account.",
+      "signInThere": "Sign in there",
+      "linkFailed": "Linking did not finish. Try again.",
+      "linkUnavailable": "Linking sign-in methods is not available yet.",
+      "setPasswordTitle": "Set a password",
+      "setPasswordSub": "You sign in with Google or GitHub. Add a password to also sign in with your email address.",
+      "setPasswordBtn": "Set password",
+      "passwordSaved": "Password set. You can now sign in with your email and password, and signing in with Google or GitHub still works.",
+      "setPasswordEmailSent": "We sent you a link to set your password. Open it from your inbox."
     }
   },
   "billing": {
@@ -979,6 +985,8 @@
     "custom": "Custom",
     "perMonth": "/month",
     "billedYearly": "Billed ${total}/year",
+    "perPersonPerMonth": "/person/month",
+    "businessPerPersonNote": "${price} per person per month, {min} people minimum. You pay for each person who connects a mailbox.",
     "talkToSales": "Talk to sales",
     "redirecting": "One moment…",
     "currentPlan": "Current plan",
@@ -1159,8 +1167,6 @@
         "other": "Other"
       }
     },
-    "perPersonPerMonth": "/person/month",
-    "businessPerPersonNote": "${price} per person per month, {min} people minimum. You pay for each person who connects a mailbox.",
     "invoiceEmail": {
       "title": "Send invoices to",
       "desc": "A copy of every paid invoice also goes to these addresses, for example your bookkeeping inbox. Up to 3, separated by commas.",
@@ -1245,13 +1251,13 @@
         "inbox_visibility_changed": "Mailbox visibility changed",
         "recipient_rule_changed": "Recipient rule changed",
         "ownership_transferred": "Ownership handed over",
+        "mail_settings_changed": "Company mailbox settings changed",
         "inbox_access_changed": "Mailbox access changed",
         "inbox_made_personal": "Mailbox made personal",
         "approval_window_changed": "Approval window changed",
         "fanout_limit_changed": "Recipient hold limit changed",
         "approval_decided": "Send decided",
-        "slack_approvals_changed": "Slack for approvals changed",
-        "mail_settings_changed": "Company mailbox settings changed"
+        "slack_approvals_changed": "Slack for approvals changed"
       },
       "decision": {
         "approve": "Approved",
@@ -1433,6 +1439,13 @@
       "bodyTitle": "Message",
       "bodyTruncated": "This message is longer than 64 KB and has been clipped here. Open it in the dashboard to read all of it.",
       "bodyWithheldRole": "The message text is shown to workspace owners, admins and members. Your role can review the delivery details only.",
+      "bodyWithheldPrivate": "This send is from someone else's private mailbox, so its content is hidden. You can still approve or reject it.",
+      "link": {
+        "dead": "This link no longer works. Open the send to decide it.",
+        "intentApprove": "You chose Approve. Check the send below, then press Approve to confirm.",
+        "intentReject": "You chose Reject. Check the send below, then press Reject to confirm.",
+        "openSend": "Open the send"
+      },
       "bodyStoredWithProvider": "This request was prepared before MCPEmails recorded a copy of the draft, so its text cannot be shown here, and an approved send of it will not go out. Reject it and ask your assistant to send the draft again.",
       "bodyDecryptFailed": "The stored message could not be decrypted, so it cannot be shown. Reject this request and ask your assistant to prepare it again.",
       "bodyAbsent": "This request has no message text.",
@@ -1470,9 +1483,9 @@
         "dashboard": "Decided in the dashboard",
         "review_page": "Decided from the review link",
         "mcp_app": "Decided in the assistant's review card",
-        "no_approval_rule": "Sent by a no-approval rule",
         "email": "Decided from the approval email",
-        "slack": "Decided from Slack"
+        "slack": "Decided from Slack",
+        "no_approval_rule": "Sent by a no-approval rule"
       },
       "states": {
         "approvedTitle": "Already approved",
@@ -1517,13 +1530,6 @@
         "sentBody": "It has gone out from your inbox.",
         "failedTitle": "Not sent",
         "failedBody": "The send did not go through."
-      },
-      "bodyWithheldPrivate": "This send is from someone else's private mailbox, so its content is hidden. You can still approve or reject it.",
-      "link": {
-        "dead": "This link no longer works. Open the send to decide it.",
-        "intentApprove": "You chose Approve. Check the send below, then press Approve to confirm.",
-        "intentReject": "You chose Reject. Check the send below, then press Reject to confirm.",
-        "openSend": "Open the send"
       }
     },
     "mode": {
@@ -1557,17 +1563,25 @@
       "approveAndSend": "Approve & send",
       "approveSub": "This sends the prepared email now.",
       "approvedToast": "Email approved. Sending now.",
+      "privateHidden": "Hidden (private mailbox)",
+      "settingsTitle": "Settings",
+      "settingsReadOnly": "Only an owner or admin can change these.",
+      "settingHelp": "How this works",
       "title": "Approvals",
-      "memberNotice": "You can review pending sends, but only a workspace owner or admin can approve or reject them.",
-      "loadFailed": "Could not load approvals.",
-      "decisionFailed": "Could not record this decision.",
-      "tryAgain": "Try again",
       "emptyTitle": "Nothing is waiting for approval",
-      "configureInbox": "Configure an inbox",
       "guideTitle": "How approvals work",
       "guide1": "An automation rule or an AI assistant prepares an email.",
       "guide2": "It waits here, and nothing is sent yet.",
       "guide3": "An owner or admin approves it, or it expires.",
+      "configureInbox": "Configure an inbox",
+      "cancel": "Cancel",
+      "sub": "Review prepared email sends before they leave an inbox.",
+      "memberNotice": "You can review pending sends, but only a workspace owner or admin can approve or reject them.",
+      "loadFailed": "Could not load approvals.",
+      "decisionFailed": "Could not record this decision.",
+      "tryAgain": "Try again",
+      "emptyKicker": "All clear",
+      "emptyBody": "Sends that need a decision will appear here. You can safely return when there is something to review.",
       "colRequest": "Request",
       "colRecipient": "Goes to",
       "colSubject": "Subject",
@@ -1588,7 +1602,6 @@
       "nobodyDecided": "Nobody decided",
       "decidedAutomatically": "Decided automatically",
       "loading": "Loading approvals…",
-      "cancel": "Cancel",
       "close": "Close",
       "saving": "Saving…",
       "approveTitle": "Approve email send?",
@@ -1648,61 +1661,7 @@
       "approveAllHeld": "{count, plural, =1 {1 needs review one by one: its sender failed DKIM or DMARC, or could not be verified.} other {# need review one by one: their senders failed DKIM or DMARC, or could not be verified.}}",
       "ruleGroupHeld": "{count, plural, =1 {1 more needs review one by one because of its sender.} other {# more need review one by one because of their senders.}}",
       "ruleGroupAllHeld": "{rule}: {count, plural, =1 {1 forward needs} other {# forwards need}} review one by one because of the sender.",
-      "forwardAgainBodyFailed": "Nothing went out last time. This creates a new request for the same message and the same address. It waits up to 7 days, and nothing is sent until an owner or admin approves it. If the cause is still there, it fails again.",
-      "privateHidden": "Hidden (private mailbox)",
-      "settingsTitle": "Settings",
-      "settingsReadOnly": "Only an owner or admin can change these.",
-      "settingHelp": "How this works"
-    },
-    "timeLeft": {
-      "days": "{count, plural, one {# day left} other {# days left}}",
-      "hours": "{count, plural, one {# hour left} other {# hours left}}",
-      "minutes": "{count, plural, one {# minute left} other {# minutes left}}"
-    },
-    "delivery": {
-      "scheduled": "Approved, scheduled",
-      "sending": "Sending",
-      "held": "Waiting to send",
-      "sent": "Sent",
-      "failed": "Failed",
-      "reasons": {
-        "original_not_found": "The original message is no longer in the mailbox, so nothing was sent.",
-        "original_ambiguous": "More than one message in the mailbox has the same Message-ID, so nothing was sent rather than risk the wrong one.",
-        "original_too_large": "The original message is too large to forward, so nothing was sent.",
-        "original_unavailable": "The mail provider could not return the whole original message, so nothing was sent.",
-        "may_have_sent": "The send was interrupted and may have gone out. It will not be sent again. Check the Sent folder.",
-        "mailbox": "The mailbox could not be used for sending. Reconnect it from Inboxes. Nothing was sent.",
-        "key": "The API key behind this send can no longer send from this mailbox. Nothing was sent.",
-        "expired": "It expired before it was decided, so nothing was sent.",
-        "send_limit": "A sending limit is holding this for now. It goes out once the limit lifts.",
-        "generic": "The send failed and the record does not say why, so it may have gone out. Check the Sent folder.",
-        "allowance": "This workspace has used its included usage for this period, so this forward was not sent.",
-        "refused": "It was refused before it left, so nothing was sent. The address or the mail server may be the cause. Check the address and the mailbox.",
-        "recipient_refused": "The address was refused, so nothing was sent. Check the address.",
-        "provider_quota": "The mail provider says the sending quota is used up, so nothing was sent. Try again later."
-      }
-    },
-    "original": {
-      "title": "Original message",
-      "from": "From",
-      "date": "Date",
-      "preview": "Preview",
-      "attachments": "Attachments",
-      "noAttachments": "None",
-      "loading": "Reading the message from your mailbox…",
-      "moved": "This message has moved since the request was made. It will be forwarded from where it is now.",
-      "untrusted": "Written by the sender. Read live from your mailbox and not stored.",
-      "unavailable": {
-        "not_found": "This message is no longer in the mailbox, so it cannot be forwarded. You can still reject this request.",
-        "ambiguous": "More than one message in the mailbox has the same Message-ID, so it is not clear which to forward. Approving will not send anything. You can still reject this request.",
-        "mailbox": "The mailbox could not be read just now, so the message cannot be shown. You can still reject this request.",
-        "unreadable": "The stored request could not be read, so the message cannot be shown. You can still reject this request."
-      }
-    },
-    "senderWarning": {
-      "title": "Check the sender before you approve",
-      "sender_failed": "The sender failed DKIM or DMARC, so this mail may not be from who it says. Check it carefully before you approve.",
-      "sender_unverified": "The sender could not be verified, so this mail may not be from who it says. Check it before you approve."
+      "forwardAgainBodyFailed": "Nothing went out last time. This creates a new request for the same message and the same address. It waits up to 7 days, and nothing is sent until an owner or admin approves it. If the cause is still there, it fails again."
     },
     "window": {
       "label": "Held sends expire after",
@@ -1739,6 +1698,56 @@
       "how1": "In Slack, create an app at api.slack.com/apps (From scratch) in your workspace.",
       "how2": "Open Incoming Webhooks, switch it on, and choose Add New Webhook to Workspace. Pick the channel.",
       "how3": "Copy the webhook URL and paste it here."
+    },
+    "timeLeft": {
+      "days": "{count, plural, one {# day left} other {# days left}}",
+      "hours": "{count, plural, one {# hour left} other {# hours left}}",
+      "minutes": "{count, plural, one {# minute left} other {# minutes left}}"
+    },
+    "delivery": {
+      "scheduled": "Approved, scheduled",
+      "sending": "Sending",
+      "held": "Waiting to send",
+      "sent": "Sent",
+      "failed": "Failed",
+      "reasons": {
+        "original_not_found": "The original message is no longer in the mailbox, so nothing was sent.",
+        "original_ambiguous": "More than one message in the mailbox has the same Message-ID, so nothing was sent rather than risk the wrong one.",
+        "original_too_large": "The original message is too large to forward, so nothing was sent.",
+        "original_unavailable": "The mail provider could not return the whole original message, so nothing was sent.",
+        "may_have_sent": "The send was interrupted and may have gone out. It will not be sent again. Check the Sent folder.",
+        "mailbox": "The mailbox could not be used for sending. Reconnect it from Inboxes. Nothing was sent.",
+        "key": "The API key behind this send can no longer send from this mailbox. Nothing was sent.",
+        "expired": "It expired before it was decided, so nothing was sent.",
+        "send_limit": "A sending limit is holding this for now. It goes out once the limit lifts.",
+        "generic": "The send failed and the record does not say why, so it may have gone out. Check the Sent folder.",
+        "allowance": "This forward was not sent. The Usage page shows why.",
+        "refused": "It was refused before it left, so nothing was sent. The address or the mail server may be the cause. Check the address and the mailbox.",
+        "recipient_refused": "The address was refused, so nothing was sent. Check the address.",
+        "provider_quota": "The mail provider says the sending quota is used up, so nothing was sent. Try again later."
+      }
+    },
+    "original": {
+      "title": "Original message",
+      "from": "From",
+      "date": "Date",
+      "preview": "Preview",
+      "attachments": "Attachments",
+      "noAttachments": "None",
+      "loading": "Reading the message from your mailbox…",
+      "moved": "This message has moved since the request was made. It will be forwarded from where it is now.",
+      "untrusted": "Written by the sender. Read live from your mailbox and not stored.",
+      "unavailable": {
+        "not_found": "This message is no longer in the mailbox, so it cannot be forwarded. You can still reject this request.",
+        "ambiguous": "More than one message in the mailbox has the same Message-ID, so it is not clear which to forward. Approving will not send anything. You can still reject this request.",
+        "mailbox": "The mailbox could not be read just now, so the message cannot be shown. You can still reject this request.",
+        "unreadable": "The stored request could not be read, so the message cannot be shown. You can still reject this request."
+      }
+    },
+    "senderWarning": {
+      "title": "Check the sender before you approve",
+      "sender_failed": "The sender failed DKIM or DMARC, so this mail may not be from who it says. Check it carefully before you approve.",
+      "sender_unverified": "The sender could not be verified, so this mail may not be from who it says. Check it before you approve."
     }
   },
   "automations": {
@@ -2115,8 +2124,8 @@
         "daily_limit": "Waiting for approval: the no-approval rule reached its daily limit.",
         "recipients_changed": "Waiting for approval: the automation's addresses changed.",
         "rule_gone": "Waiting for approval: the automation is gone.",
-        "usage_limit": "Waiting for approval: this workspace has used its included actions for this period.",
-        "fanout_hold": "Waiting for approval: this inbox sent one message to many people within an hour. An owner or admin can raise this limit on the Approvals page.",
+        "usage_limit": "Waiting for approval until this workspace can send again. The Usage page shows why.",
+        "fanout_hold": "Waiting for approval: this inbox sent one message to many people within an hour.",
         "daily_send_limit": "Waiting for approval: this inbox reached its daily sending limit.",
         "sends_paused_provider_refusals": "Waiting for approval: the mail provider refused recent messages from this inbox.",
         "sends_frozen": "Waiting for approval: sending is suspended for this workspace.",

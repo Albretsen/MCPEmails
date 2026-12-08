@@ -2,6 +2,7 @@
   "_sources": [
     "https://cs.kakao.com/helps_html/1073209983",
     "https://cs.daum.net/faq/service/43/category/9234/detail/24081",
+    "https://cs.daum.net/faq/service/43/category/9234/detail/31143",
     "https://cs.daum.net/faq/43/9234.html",
     "https://hanmail-notice.daum.net/list/907?index=1"
   ],
@@ -41,7 +42,7 @@
     },
     {
       "h": "Generate an app password in your Kakao account",
-      "p": "Go to accounts.kakao.com and open 계정 보안 (Account security), then 2단계 인증 (two-step verification), then 앱 비밀번호 (app password). The same screen is reachable in KakaoTalk under 설정, 카카오계정, 2단계 인증, 앱 비밀번호. Two-step verification has to be on before an app password can be created. Generate one, then in MCPEmails choose IMAP / SMTP, enter your full Daum or Hanmail address, and paste the app password rather than your Kakao password."
+      "p": "Go to accounts.kakao.com and open 계정 보안 (Account security), then 2단계 인증 (two-step verification), then 앱 비밀번호 (app password). The same screen is reachable in KakaoTalk under 설정, 카카오계정, 2단계 인증, 앱 비밀번호. Two-step verification has to be on before an app password can be created. Generate one, then in MCPEmails choose IMAP / SMTP, enter your full Daum or Hanmail address, and paste the app password rather than your Kakao password. Since the Daum service split on 1 December 2025, Kakao's help says the app password setting for Daum Mail is found in Daum member management (다음 회원 관리), so look there if the option is not in your Kakao account."
     },
     {
       "h": "Paste the MCP URL into your AI client",
@@ -51,7 +52,7 @@
   "gotchas": [
     {
       "h": "The credential moved into Kakao, and Daum's own settings never mention it",
-      "p": "Daum Mail's IMAP settings page tells you the host, the port and how to switch the protocol on. It is not where the password comes from. Since Daum accounts became Kakao accounts, the app password is created at accounts.kakao.com under 계정 보안, and Kakao's help is the only place that says so. People enable IMAP in Daum, try their Kakao password, get refused, and go back to the Daum settings page looking for a mistake that is not there. If you are hunting for a Daum app password screen, you are on the wrong site."
+      "p": "Daum Mail's IMAP settings page tells you the host, the port and how to switch the protocol on. It is not where the password comes from. Since Daum accounts became Kakao accounts, the app password is created at accounts.kakao.com under 계정 보안, and Kakao's help is the only place that says so. People enable IMAP in Daum, try their Kakao password, get refused, and go back to the Daum settings page looking for a mistake that is not there. One thing changed after that: since the Daum service split on 1 December 2025, Kakao's help points Daum Mail users to Daum member management (다음 회원 관리) for the app password setting."
     },
     {
       "h": "Two-step verification is mandatory since 2 January 2025, not optional",
@@ -86,7 +87,7 @@
     },
     {
       "q": "Where do I create the Daum app password?",
-      "a": "Not in Daum. Sign in at accounts.kakao.com, open 계정 보안, then 2단계 인증, then 앱 비밀번호. In KakaoTalk the path is 설정, 카카오계정, 2단계 인증, 앱 비밀번호. Two-step verification must already be enabled or the app password option will not appear. Copy the generated password into the client's password field."
+      "a": "Daum's help gives the Kakao account path. Sign in at accounts.kakao.com, open 계정 보안, then 2단계 인증, then 앱 비밀번호. In KakaoTalk the path is 설정, 카카오계정, 2단계 인증, 앱 비밀번호. Two-step verification must already be enabled or the app password option will not appear. Copy the generated password into the client's password field. Since the Daum service split on 1 December 2025, Kakao's help says to check the Daum Mail app password setting in Daum member management (다음 회원 관리)."
     },
     {
       "q": "Do hanmail.net addresses use the same settings?",

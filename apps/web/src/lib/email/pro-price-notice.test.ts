@@ -69,13 +69,20 @@ test('the email states both prices and the date, carries a working opt-out, and 
   assert.equal(composeProPriceNotice(null), null);
 });
 
-test('the email may go out only on the announcement day, while the notice is up', () => {
-  assert.equal(noticeSendAllowed(Date.parse('2026-11-16T22:59:59Z')), false);
-  assert.equal(noticeSendAllowed(Date.parse('2026-11-16T23:00:00Z')), true);
-  assert.equal(noticeSendAllowed(NOW.getTime()), true);
-  assert.equal(noticeSendAllowed(Date.parse('2026-11-17T22:59:59Z')), true);
-  // The next day the notice is still up, but the one send is over.
-  assert.equal(noticeSendAllowed(Date.parse('2026-11-17T23:00:00Z')), false);
-  assert.equal(noticeSendAllowed(Date.parse('2026-12-01T09:00:00Z')), false);
+test('with the new price live the notice is down, so the email can never go out', () => {
+  // The send window was the announcement day (2026-11-17 Oslo) while the
+  // notice was up. Since the 2026-12-08 cutover (priceLive) the notice is
+  // never visible, so no instant allows a send, the old window included.
+  for (const at of [
+    '2026-11-16T22:59:59Z',
+    '2026-11-16T23:00:00Z',
+    NOW.toISOString(),
+    '2026-11-17T22:59:59Z',
+    '2026-11-17T23:00:00Z',
+    '2026-12-01T09:00:00Z',
+    '2026-12-08T09:00:00Z',
+  ]) {
+    assert.equal(noticeSendAllowed(Date.parse(at)), false, at);
+  }
   assert.equal(proPriceNoticeTriggerKey(), '2026-12-08');
 });

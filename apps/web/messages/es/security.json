@@ -38,7 +38,7 @@
       },
       {
         "data": "Token de OAuth o contraseña de aplicación",
-        "accessed": "Se descifra en nuestros servidores solo para la petición que lo necesita",
+        "accessed": "Se descifra en nuestros servidores solo para conectar con tu buzón: para una llamada de tu agente o para una función que configuraste y que se ejecuta en segundo plano (envíos programados, automatizaciones, recordatorios, el resumen matinal, avisos de correo nuevo)",
         "stored": "Sí, cifrado en reposo con AES-256-GCM; la clave se guarda por separado"
       },
       {
@@ -67,12 +67,17 @@
         "stored": "Remitente y primeros 120 caracteres del asunto, durante 90 días. Nunca el cuerpo"
       },
       {
+        "data": "Archivos que subes para adjuntar a un correo",
+        "accessed": "Los subes tú mediante un enlace de un solo uso y se leen cuando tu agente los adjunta",
+        "stored": "En almacenamiento privado; se eliminan unas 2 horas después de subirlos"
+      },
+      {
         "data": "Actividad de llamadas a herramientas (metadatos)",
         "accessed": "Se registra para tu propio registro de auditoría",
-        "stored": "Solo nombre de la herramienta, bandeja, marca de tiempo y estado. Ningún contenido de correo"
+        "stored": "Nombre de la herramienta, bandeja, la clave o persona que hizo la llamada, marca de tiempo, duración, estado y código de error. Ningún contenido de correo"
       }
     ],
-    "outro": "Las excepciones deliberadas son las funciones que tienen que recordar parte de un mensaje: un envío programado o retenido, un seguimiento o mensaje pospuesto, y el registro de ejecuciones de las automatizaciones. Cada una guarda solo lo que necesita, durante el tiempo que indica la tabla de arriba."
+    "outro": "Las excepciones deliberadas son las funciones que tienen que recordar parte de un mensaje, o un archivo que nos entregas: un envío programado o retenido, un seguimiento o mensaje pospuesto, el registro de ejecuciones de las automatizaciones y un archivo que subes para adjuntar. Cada una guarda solo lo que necesita, durante el tiempo que indica la tabla de arriba."
   },
   "verify": {
     "title": "3. No tienes que confiar en mí, puedes comprobarlo",
@@ -104,17 +109,66 @@
       "Los tokens de OAuth y las credenciales de IMAP se cifran en reposo usando AES-256-GCM. La clave de cifrado se guarda como secreto del servidor, separada de la base de datos, y nunca se almacena junto a los datos cifrados.",
       "Las API keys se cifran con hash SHA-256 antes de almacenarse. La clave en bruto no se puede recuperar a partir del hash.",
       "El acceso a la base de datos está protegido por políticas de Row-Level Security que impiden que un espacio de trabajo alcance los datos de otro, incluso si una consulta está mal escrita.",
-      "El acceso administrativo a la infraestructura de producción requiere autenticación de varios factores y queda registrado."
+      "El acceso administrativo a la infraestructura de producción está limitado a una sola persona y requiere autenticación de varios factores."
     ]
   },
+  "deletion": {
+    "title": "6. Cuándo se eliminan tus datos",
+    "intro": "Cuando eliminas tu cuenta en Ajustes, esto es lo que pasa y cuándo. Recibes un correo de confirmación al momento y otro cuando el borrado ha terminado.",
+    "thWhat": "Qué",
+    "thWhen": "Cuándo se elimina",
+    "rows": [
+      {
+        "what": "Tu suscripción",
+        "when": "Se cancela al momento. No hay más cobros."
+      },
+      {
+        "what": "Contraseñas y tokens de los buzones",
+        "when": "Se borran al momento. En Gmail conectado con el inicio de sesión de Google, también pedimos a Google que ponga fin a nuestro acceso."
+      },
+      {
+        "what": "Claves de API y conexiones con apps de IA",
+        "when": "Se revocan al momento."
+      },
+      {
+        "what": "Correos programados y envíos pendientes de aprobación",
+        "when": "Se cancelan al momento y el mensaje guardado se elimina."
+      },
+      {
+        "what": "Tu cuenta, espacios de trabajo, ajustes de los buzones, registro de actividad, registro de seguridad, historial de envíos, reglas y recordatorios",
+        "when": "Una tarea diaria los borra entre 29 y 30 días después de que elimines la cuenta. Hasta entonces la cuenta no se puede usar, pero podemos restaurarla si nos escribes."
+      },
+      {
+        "what": "Mensajes que enviaste con el formulario de soporte de la app",
+        "when": "El contenido se borra con la cuenta. Se conservan la referencia del ticket, la categoría y las fechas."
+      },
+      {
+        "what": "Tu ficha de cliente en Stripe",
+        "when": "Se elimina con la cuenta si nunca has pagado. Si has pagado, las facturas y los registros de pago se conservan en Stripe durante 5 años, como exige la ley de contabilidad noruega."
+      },
+      {
+        "what": "Copias de seguridad de la base de datos",
+        "when": "Las copias diarias cifradas se conservan 7 días, así que los datos borrados desaparecen de las copias como máximo 8 días después de borrarse."
+      },
+      {
+        "what": "Un buzón que desconectas (la cuenta sigue)",
+        "when": "Su contraseña o token se borra al momento. Sus ajustes se borran 30 días después."
+      },
+      {
+        "what": "Estadísticas",
+        "when": "Una fila anónima por cada cuenta borrada: fecha de registro, fecha de eliminación, plan y si llegó a pagar alguna vez. Nada que te identifique."
+      }
+    ],
+    "outro": "¿Quieres que se borre antes? Escribe a <supportEmail></supportEmail> desde la dirección de correo de tu cuenta. Cuando hayamos confirmado la solicitud, lo borramos todo al momento, sin la espera de 30 días, salvo los registros de pago que la ley nos obliga a conservar."
+  },
   "google": {
-    "title": "6. Verificación de Google, Microsoft y de proveedores",
+    "title": "7. Verificación de Google, Microsoft y de proveedores",
     "p1": "El acceso a Gmail usa los scopes restringidos de Google, el nivel que Google examina con mayor rigor.",
     "p2": "El uso y la transferencia por parte de MCPEmails de la información recibida de las API de Google a cualquier otra aplicación se ajustan a la <link>Google API Services User Data Policy</link>, incluidos los requisitos de Limited Use.",
     "p3": "El acceso a Outlook y Microsoft 365 pasa por Microsoft Graph, desde una aplicación cuyo editor está verificado por Microsoft, y solo pide un conjunto de permisos con nombre que aparece en la pantalla de consentimiento de Microsoft: Mail.ReadWrite, Mail.Send, offline_access, openid, profile y email. Para Fastmail, iCloud, Yahoo, Zoho, Yandex y otros proveedores de IMAP, te conectas con una contraseña de aplicación emitida por el proveedor que puedes revocar en cualquier momento, sin amplios scopes de OAuth que nosotros podamos sobrepedir."
   },
   "subprocessors": {
-    "title": "7. Subprocesadores",
+    "title": "8. Subprocesadores",
     "intro": "Mantenemos corta la lista de empresas que tocan algún dato. Cada una trata los datos solo siguiendo nuestras instrucciones, conforme a un acuerdo de tratamiento de datos o a las condiciones estándar de tratamiento de datos del proveedor, y nuestro <dpa>Acuerdo de Tratamiento de Datos</dpa> está disponible para los clientes que lo necesiten. Fíjate en lo que falta: ningún proveedor de IA está en esta lista. MCPEmails no envía tu correo a ningún modelo propio. Tu agente hace eso, bajo tu control y la política de datos de su proveedor.",
     "thProvider": "Proveedor",
     "thPurpose": "Propósito",
@@ -153,7 +207,7 @@
     ]
   },
   "report": {
-    "title": "8. Informar de una vulnerabilidad",
+    "title": "9. Informar de una vulnerabilidad",
     "p1": "Si encuentras un problema de seguridad, por favor infórmalo. Prefiero mucho más oírlo de ti que enterarme más tarde.",
     "points": [
       "Escribe a <securityEmail></securityEmail> con los detalles y los pasos para reproducirlo.",

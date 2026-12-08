@@ -180,6 +180,9 @@ function recordingClient(tables: Record<string, Row[]>) {
         q.lte.push([column, value]);
         return builder;
       },
+      or() {
+        return builder;
+      },
       order() {
         return builder;
       },

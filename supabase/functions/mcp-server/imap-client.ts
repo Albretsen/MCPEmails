@@ -455,6 +455,55 @@ const COMMAND_TIMEOUT_MS = 15_000;
 export const IMAP_TCP_CONNECT_TIMEOUT_MS = 10_000;
 
 /**
+ * Direct dials made for one connect while the host answers with a TCP reset
+ * ("connection refused"). On 2026-12-06 imap.free.fr's load balancer reset
+ * most connections at random, from every network, while some got through: a
+ * few redials turned most failed reads into successes. A refusal costs one
+ * round trip, so the whole run stays well inside the connect timeout.
+ *
+ * Kept small on purpose. Free told us (2026-12-07) the resets were rate limits
+ * on connections from outside France, added after brute-force campaigns, and
+ * that heavy connection volume from a service risks its IPs. Three dials, half
+ * a second apart, is the most we send a refusing host before the relay retry.
+ */
+export const IMAP_REFUSED_DIAL_ATTEMPTS = 3;
+/** Pause between refused dials, so retries do not land as a burst. */
+export const IMAP_REFUSED_DIAL_GAP_MS = 500;
+
+/** True for a TCP reset at connect: nothing reached the mail server. */
+export function isConnectionRefused(err: unknown): boolean {
+  if (err instanceof Deno.errors.ConnectionRefused) return true;
+  return err instanceof Error && /connection refused|os error 111|econnrefused/i.test(err.message);
+}
+
+/**
+ * Runs `dial` again while it fails with a connection refusal, up to `attempts`
+ * times in all. Any other error, or the last refusal, is thrown as is.
+ */
+export async function dialRetryingRefusals<T>(
+  dial: () => Promise<T>,
+  opts: {
+    attempts?: number;
+    gapMs?: number;
+    sleep?: (ms: number) => Promise<void>;
+    onRefused?: (attempt: number) => void;
+  } = {},
+): Promise<T> {
+  const attempts = Math.max(1, opts.attempts ?? IMAP_REFUSED_DIAL_ATTEMPTS);
+  const gapMs = opts.gapMs ?? IMAP_REFUSED_DIAL_GAP_MS;
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await dial();
+    } catch (err) {
+      if (attempt >= attempts || !isConnectionRefused(err)) throw err;
+      opts.onRefused?.(attempt);
+      await sleep(gapMs);
+    }
+  }
+}
+
+/**
  * How many STATUS commands go out in one write when a folder listing asks for
  * its counts (see {@link ImapClient.mailboxStatusPipelined}).
  *
@@ -695,6 +744,20 @@ export class ImapClient {
    */
   private releaseLease: (() => void) | null = null;
   /**
+   * Gives the lease back as a REFUSAL instead, which lowers the mailbox's cap
+   * to the live lease count for a few seconds. {@link close} picks it when the
+   * server hung up in the middle of a command ({@link peerHungUp}).
+   *
+   * Amazon WorkMail, 2026-12-06: inside our cap of 3 it accepted LOGIN, then
+   * dropped the socket on the SELECT that followed (184 draft_read failures in
+   * 3.5 h, "IMAP connection closed before tagged response"). Released as a
+   * normal close, the slot went straight to the next queued call, which met
+   * the same hang-up. Handed back as a refusal, the queue shrinks instead.
+   */
+  private refuseLease: (() => void) | null = null;
+  /** The server closed the socket before answering a command (not destroy(), not LOGOUT). */
+  private peerHungUp = false;
+  /**
    * Commands queued or running on this socket. Counted rather than a boolean:
    * a queued-but-not-yet-started command owes the socket just as much work as
    * the running one, and a graceful LOGOUT would wait behind both. Read through
@@ -871,6 +934,7 @@ export class ImapClient {
           const client = await ImapClient.connectOnceWithRelayFallback(cfg, timing);
           if (timing) timing.connects += 1;
           client.releaseLease = () => lease.release();
+          client.refuseLease = () => lease.refused();
           return client;
         } catch (err) {
           lastErr = err;
@@ -1143,7 +1207,14 @@ export class ImapClient {
    * the same way all along (SMTP_TIMEOUT_MS in smtp-client.ts).
    */
   private static async dialDirect(cfg: ImapConnectConfig): Promise<Deno.TcpConn> {
-    const dial = connectGuardedTcp({ host: cfg.host, port: cfg.port, protocol: "imap" });
+    let refused = 0;
+    const dial = dialRetryingRefusals(
+      () => connectGuardedTcp({ host: cfg.host, port: cfg.port, protocol: "imap" }),
+      { onRefused: () => refused++ },
+    ).then((conn) => {
+      if (refused > 0) console.log("[mcp-server] imap: connected after refused dials", { host: cfg.host, refused });
+      return conn;
+    });
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(
@@ -2734,8 +2805,9 @@ export class ImapClient {
     } catch {
       // already closed
     }
-    const release = this.releaseLease;
+    const release = this.peerHungUp ? this.refuseLease : this.releaseLease;
     this.releaseLease = null;
+    this.refuseLease = null;
     release?.();
   }
 
@@ -3067,6 +3139,7 @@ export class ImapClient {
           // it for us. Without this the loop would spin on empty lines forever,
           // burning the isolate.
           if (this.destroyed) throw destroyedError();
+          this.peerHungUp = true;
           throw new Error("IMAP connection closed before tagged response");
         }
         // Nothing downstream will look at this response once it is doomed, so

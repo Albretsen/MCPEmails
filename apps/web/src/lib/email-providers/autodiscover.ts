@@ -72,10 +72,13 @@ import type { SmtpSecurity as MailSecurity } from './imap-presets.ts';
 import {
   findMailHostPreset,
   findMailHostPresetByMx,
+  findMxAccountHost,
   prefillFromDomain,
   prefillFromPreset,
   type MailHostPrefill,
 } from './host-presets.ts';
+import { isMicrosoftMailHost } from './microsoft-accounts.ts';
+import { isMicrosoft365MxHost, mxHintFromRecords, type MxHint } from './mx-hints.ts';
 import { isAllowedMailPort, parseIpv6, parseLooseIpv4 } from '../email/host-guard.ts';
 
 /** Which of the four sources produced the incoming-server half of an answer. */
@@ -262,6 +265,23 @@ export function presetFromMxRecords(records: readonly MxRecord[] | null | undefi
   for (const record of ordered) {
     const preset = findMailHostPresetByMx(record.exchange);
     if (preset) return prefillFromPreset(preset);
+    // A host that gives every account its own server and publishes it as the
+    // MX (ALL-INKL's w0123456.kasserver.com): the MX name IS the mail host.
+    const accountHost = findMxAccountHost(record.exchange);
+    if (accountHost) {
+      return {
+        provider: accountHost.id,
+        label: accountHost.label,
+        imapHost: record.exchange,
+        imapPort: accountHost.imapPort,
+        imapSecurity: accountHost.imapSecurity,
+        smtpHost: record.exchange,
+        smtpPort: accountHost.smtpPort,
+        smtpSecurity: accountHost.smtpSecurity,
+        requiresAppPassword: false,
+        appPasswordHelpUrl: null,
+      };
+    }
   }
   return null;
 }
@@ -304,8 +324,7 @@ export function mxBaseDomain(exchange: string | null | undefined): string | null
  * routes do not refuse by MX (see microsoft-accounts.ts).
  */
 export function isMicrosoft365Mx(exchange: string | null | undefined): boolean {
-  const host = normalizeDomain(exchange);
-  return host.endsWith('.mail.protection.outlook.com') || host.endsWith('.mail.protection.partner.outlook.cn');
+  return isMicrosoft365MxHost(normalizeDomain(exchange));
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -406,14 +425,35 @@ export async function autodiscoverMailSettings(
   rawDomain: string,
   deps: AutodiscoverDeps
 ): Promise<AutodiscoveredSettings | null> {
+  return (await autodiscoverMail(rawDomain, deps)).settings;
+}
+
+/** Settings when we found them; otherwise, what the MX said instead (see mx-hints.ts). */
+export interface AutodiscoverResult {
+  settings: AutodiscoveredSettings | null;
+  hint: MxHint | null;
+}
+
+/**
+ * `autodiscoverMailSettings`, plus the reason there are no settings when the
+ * MX explains it: a Microsoft 365 domain (connect with Microsoft sign-in), a
+ * security gateway (ask IT), or a host whose server name is per account.
+ *
+ * A Microsoft 365 domain never gets settings, even when a later source would
+ * produce some: the ISPDB answers outlook.office365.com for the MX's base
+ * domain, and prefilling that is what sent people into a password form that
+ * cannot work.
+ */
+export async function autodiscoverMail(rawDomain: string, deps: AutodiscoverDeps): Promise<AutodiscoverResult> {
+  const microsoft365: AutodiscoverResult = { settings: null, hint: { kind: 'microsoft365' } };
   const domain = normalizeDomain(rawDomain);
-  if (!isPublicMailDomain(domain)) return null;
+  if (!isPublicMailDomain(domain)) return { settings: null, hint: null };
 
   // 1. The table. No network, and it wins outright: an entry here was written
   //    against a recorded production failure, which is better evidence than a
   //    generic record.
   const fromTable = prefillFromDomain(domain);
-  if (fromTable) return { ...fromTable, source: 'table' };
+  if (fromTable) return { settings: { ...fromTable, source: 'table' }, hint: null };
 
   // 2. SRV. All four labels at once: they are four independent queries either
   //    way, and running them in series would put four round trips in front of
@@ -440,6 +480,12 @@ export async function autodiscoverMailSettings(
   let mxRecords: MxRecord[] = [];
   if (!imap || !smtp) {
     mxRecords = await quiet(deps.resolveMx(domain), [] as MxRecord[]);
+    // Microsoft 365 receives this domain's mail. Unless the domain's own SRV
+    // record named a non-Microsoft IMAP server (a hybrid setup), stop here,
+    // before the ISPDB offers outlook.office365.com.
+    if (mxHintFromRecords(mxRecords)?.kind === 'microsoft365' && (!imap || isMicrosoftMailHost(imap.host))) {
+      return microsoft365;
+    }
     preset = presetFromMxRecords(mxRecords);
     if (preset) {
       if (!imap) imap = { host: preset.imapHost, port: preset.imapPort, security: preset.imapSecurity, source: 'mx' };
@@ -480,9 +526,15 @@ export async function autodiscoverMailSettings(
     }
   }
 
+  // Whatever named it, a Microsoft 365 IMAP host cannot take a password.
+  if (imap && isMicrosoftMailHost(imap.host)) return microsoft365;
+
   // Both halves or nothing. A form with an IMAP host and an empty SMTP host
-  // looks like we know something we do not.
-  if (!imap || !smtp) return null;
+  // looks like we know something we do not. The MX may still say why.
+  if (!imap || !smtp) {
+    const hint = mxHintFromRecords(mxRecords);
+    return { settings: null, hint: hint?.kind === 'microsoft365' ? null : hint };
+  }
 
   // Name the provider from the host we resolved, which is exactly the lookup
   // the static table was already good at and the reason .migadu.com needs no
@@ -490,8 +542,8 @@ export async function autodiscoverMailSettings(
   const hostPreset = findMailHostPreset({ host: imap.host }) ?? null;
   const label = hostPreset?.label ?? preset?.label ?? ispdbLabel ?? null;
 
-  return {
-    provider: hostPreset?.id ?? 'autodiscovered',
+  const settings: AutodiscoveredSettings = {
+    provider: hostPreset?.id ?? preset?.provider ?? 'autodiscovered',
     label: label ?? '',
     imapHost: imap.host,
     imapPort: imap.port,
@@ -503,4 +555,5 @@ export async function autodiscoverMailSettings(
     appPasswordHelpUrl: hostPreset?.appPasswordHelpUrl ?? preset?.appPasswordHelpUrl ?? null,
     source: imap.source,
   };
+  return { settings, hint: null };
 }

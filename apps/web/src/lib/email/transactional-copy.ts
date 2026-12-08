@@ -10,7 +10,8 @@
  * The invite wording follows messages/<locale>/auth.json (`invite`), the page
  * the link in that email opens, so the email and the page say the same thing.
  *
- * RULES. Plain and short. German Sie, French vous, Spanish and Italian tu. No em dashes,
+ * RULES. Plain and short. German Sie, French vous, Spanish and Italian tu, Korean
+ * polite 합니다/하세요. No em dashes,
  * no angle brackets: where a composer sets a name in bold it wraps the value
  * itself, the sentence here is plain text. Plan names arrive already resolved
  * (never a slug); no amounts, no durations other than the ones the English
@@ -458,7 +459,55 @@ const it: TransactionalCopy = {
   },
 };
 
-const COPY: Record<EmailLocale, TransactionalCopy> = { en, nb, de, pt, ja, es, fr, it };
+const ko: TransactionalCopy = {
+  lang: 'ko',
+  colon: ': ',
+  stop: '.',
+  referral: {
+    subjectEarned: 'MCPEmails 한 달 무료 혜택을 받으셨습니다',
+    subjectFriend: 'MCPEmails 두 번째 달은 저희가 부담합니다',
+    friendIsCustomer: '초대하신 친구가 MCPEmails 유료 고객이 되었습니다.',
+    creditAdded: (plan) => `${plan} 요금제 한 달분을 크레딧으로 계정에 추가했습니다. 다음 청구서에 적용됩니다.`,
+    thanksForJoining: '친구의 초대로 가입해 주셔서 감사합니다.',
+    friendCredit: (plan) => `${plan} 요금제 한 달분을 크레딧으로 추가했으며, 다음 청구서에 적용됩니다.`,
+    personalOn: (until) => `Personal 요금제 한 달을 ${until}까지 이용하실 수 있도록 활성화했습니다.`,
+    cta: '대시보드 열기',
+    footer: (address) => `궁금한 점이 있으시면 이 메일에 답장하시거나 ${address} 주소로 연락해 주세요.`,
+  },
+  invite: {
+    subject: (workspace) => `MCPEmails의 ${workspace} 워크스페이스에 초대되었습니다`,
+    titleTag: (workspace) => `${workspace} 초대`,
+    heading: '초대를 받았습니다',
+    body: (inviter, workspace, role) =>
+      `${inviter} 님이 MCPEmails의 ${workspace} 워크스페이스에 ${role} 역할로 초대했습니다.`,
+    textBody: (inviter, role) => `${inviter} 님이 ${role} 역할로 초대했습니다.`,
+    acceptHere: '여기에서 초대를 수락하세요:',
+    cta: '초대 수락 →',
+    copyLink: '또는 이 링크를 브라우저에 복사해 붙여 넣으세요:',
+    expires: '이 초대는 7일 후에 만료됩니다.',
+    ignore: '예상하지 못한 메일이라면 무시하셔도 됩니다.',
+    roles: { admin: '관리자', member: '멤버', viewer: '뷰어' },
+  },
+  webhook: {
+    subject: 'MCPEmails 웹훅이 비활성화되었습니다',
+    failed: (host, workspace) =>
+      `${workspace} 워크스페이스의 웹훅(${host}) 전송이 계속 실패하여 MCPEmails가 이 웹훅을 비활성화했습니다.`,
+    check:
+      '비활성화된 동안에는 새 메일이 이 웹훅으로 전송되지 않습니다. 엔드포인트가 2xx 상태를 반환하는지 확인하고, 대시보드에서 테스트 이벤트를 보낸 다음 웹훅을 다시 활성화해 주세요',
+    link: 'API 키 및 웹훅 열기',
+    yourEndpoint: '엔드포인트',
+  },
+  sendAs: {
+    subject: (code) => `${code}: MCPEmails 인증 코드`,
+    asked: (alias, mailbox) =>
+      `MCPEmails에서 ${mailbox} 메일함을 통해 ${alias} 주소로 메일을 보내도록 설정해 달라는 요청이 있었습니다.`,
+    yourCode: '인증 코드',
+    enter: '대시보드에 입력하면 완료됩니다. 코드는 15분 후에 만료됩니다.',
+    notYou: '본인이 요청하지 않으셨다면 이 메일을 무시하세요. 코드를 입력하기 전에는 아무것도 변경되지 않습니다.',
+  },
+};
+
+const COPY: Record<EmailLocale, TransactionalCopy> = { en, nb, de, pt, ja, es, fr, it, ko };
 
 export function transactionalCopy(locale: EmailLocale): TransactionalCopy {
   return COPY[locale] ?? en;

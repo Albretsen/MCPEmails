@@ -4,8 +4,8 @@
 // serialised into every marketing page, and this copy is only read here
 // (apps/web/CLAUDE.md).
 //
-// TRANSLATION: en, nb, es, fr, de, pt, ja, it and zh each have their own object of
-// the same shape. A copy change goes into all nine.
+// TRANSLATION: en, nb, es, fr, de, pt, ja, it, ko and zh each have their own object of
+// the same shape. A copy change goes into all ten.
 //
 // Every claim is traced to code. If one of these changes, change the page:
 //   providers              src/lib/email-providers/*, /docs/providers;
@@ -728,6 +728,94 @@ const it = {
   ],
 };
 
+const ko = {
+  meta: {
+    title: '지금 쓰는 메일함에서 바로 쓰는 AI 에이전트용 이메일 API',
+    description:
+      '스크립트, n8n 워크플로, 직접 만든 AI 에이전트에 실제 Gmail, Outlook, IMAP 메일함을 HTTPS 엔드포인트 하나로 연결하세요. 같은 키로 MCP와 서명된 웹훅도 사용합니다.',
+  },
+  breadcrumb: '개발자',
+  hero: {
+    eyebrow: '개발자',
+    title: '지금 쓰는 메일함에서 바로 쓰는 AI 에이전트용 이메일 API',
+    lead:
+      'Gmail, Outlook 또는 IMAP 메일함을 한 번만 연결하세요. 그러면 스크립트, 워크플로, 에이전트가 HTTPS 엔드포인트 하나로 실제 주소에서 메일을 읽고, 검색하고, 초안을 쓰고, 보냅니다. MCP와 웹훅도 같은 키로 사용합니다.',
+    primary: '개발자 가이드 읽기',
+    secondary: '요금 보기',
+  },
+  why: {
+    h: '제공하는 기능',
+    cards: [
+      {
+        h: '실제로 쓰는 메일함',
+        p: 'Gmail, Outlook과 Microsoft 365, iCloud, Yahoo, Zoho, 앱 비밀번호로 연결하는 Fastmail, 그리고 모든 IMAP 서버를 지원합니다. 에이전트는 고객이 이미 아는 주소에서, 기존 메일 기록과 발신자 평판을 그대로 가지고 일합니다. 옮길 것이 없습니다.',
+      },
+      {
+        h: '키 하나로 MCP와 웹훅',
+        p: 'Claude와 ChatGPT가 연결하는 엔드포인트가 코드에서 보내는 일반 HTTPS 요청에도 응답합니다. Pro와 Business에서는 메일이 도착하면 웹훅이 워크플로를 시작하며, 보통 약 2분 안에 전달됩니다.',
+      },
+      {
+        h: '정액 요금',
+        p: '유료 요금제는 월 요금이 고정되어 있고 호출당 요금이 없으므로, 바쁜 워크플로도 한가한 워크플로와 비용이 같습니다. 메일함 하나로 무료로 시작하세요.',
+      },
+      {
+        h: '서명된 웹훅',
+        p: '모든 전달은 타임스탬프와 본문을 HMAC-SHA256으로 서명하고, 중복 제거를 위한 이벤트 id를 담으며, 엔드포인트가 응답하지 않으면 최대 6회까지 재시도합니다.',
+      },
+      {
+        h: '멱등성 있는 발송',
+        p: '`idempotency_key`를 넘기면 연결이 끊긴 뒤 재시도해도 두 번 발송되지 않습니다. 재시도는 원래의 메시지 id를 돌려줍니다.',
+      },
+      {
+        h: '권한이 제한된 키',
+        p: '각 키에는 필요한 권한과 메일함만 부여되므로, 분류 스크립트는 고객 지원 메일함만 읽고 그 밖에는 접근하지 못합니다. 다른 키에 영향을 주지 않고 키 하나만 폐기할 수 있습니다.',
+      },
+      {
+        h: '발송 승인',
+        p: '메일함의 모든 발송을 사람이 승인할 때까지 보류합니다. 새 자동화가 검증되는 동안 기본값으로 두기 좋습니다.',
+      },
+      {
+        h: '오픈 소스',
+        p: '서버는 오픈 소스이므로 각 호출이 어떻게 처리되는지 직접 읽어 볼 수 있습니다. [직접 운영](/self-hosting)할 수도 있습니다.',
+      },
+    ],
+  },
+  how: {
+    h: '작동 방식',
+    steps: [
+      '대시보드에서 메일함을 연결하세요. Outlook은 Microsoft 계정으로 로그인하고, 그 밖의 서비스는 대부분 앱 비밀번호를 사용합니다.',
+      'API 키를 만들고 필요한 권한을 선택하세요. 원하면 일부 메일함으로 제한할 수 있습니다.',
+      '`tools/list`를 호출해 키로 할 수 있는 일을 확인한 다음, `tools/call`로 메일을 읽고, 검색하고, 초안을 쓰고, 보내세요.',
+      'Pro 또는 Business에서는 웹훅 엔드포인트를 추가해 폴링 없이 새 메일을 워크플로로 받으세요.',
+    ],
+    codeLabel: 'bash',
+  },
+  uses: {
+    h: '개발자들이 만드는 것',
+    items: [
+      '**n8n과 다른 워크플로 도구:** 새 메일이 오면 워크플로를 시작해 메일을 읽고, 분류하고, 초안을 쓰거나 답장합니다.',
+      '**코딩 에이전트:** 명령어 하나와 키 하나로 Claude Code에 HTTP로 실제 메일함을 연결합니다.',
+      '**고객 지원과 영업 에이전트:** 공유 메일함을 분류하고, 사람이 승인할 답장 초안을 쓰고, 일정에 맞춰 후속 연락을 합니다.',
+      '**직접 만든 에이전트:** HTTPS 요청을 보낼 수 있는 언어라면 어디서든 같은 도구를 호출합니다.',
+    ],
+  },
+  cta: {
+    title: '메일함을 연결하고 첫 호출을 보내세요',
+    sub: '메일함 하나는 계속 무료입니다. 카드 등록 불필요.',
+    button: '무료로 시작하기',
+    guide: '개발자 가이드',
+    pricing: '요금 보기',
+  },
+  featureList: [
+    'HTTPS 기반 이메일 API(JSON-RPC 2.0, Model Context Protocol)',
+    '기존 Gmail, Outlook, Microsoft 365, IMAP 메일함에서 작동',
+    '새 메일을 알리는 서명된 웹훅',
+    '안전한 재시도를 위한 멱등성 키',
+    '메일함별 접근 권한을 지정하는 권한 제한 API 키',
+    '발송 전 사람의 승인',
+  ],
+};
+
 const zh = {
   meta: {
     title: '面向 AI 代理的邮件 API，用你已有的收件箱',
@@ -816,7 +904,7 @@ const zh = {
   ],
 };
 
-export const DEVELOPERS = { en, nb, es, fr, de, pt, ja, it, zh };
+export const DEVELOPERS = { en, nb, es, fr, de, pt, ja, it, ko, zh };
 
 export function developersCopy(locale) {
   return DEVELOPERS[locale] ?? en;

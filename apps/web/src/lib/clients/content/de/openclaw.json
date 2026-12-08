@@ -33,6 +33,46 @@
     "title": "So verbindet sich OpenClaw: OAuth, kein API-Schlüssel",
     "body": "Der eingebaute MCP-Client von OpenClaw durchläuft den standardmäßigen MCP-OAuth-Ablauf für einen HTTP-Server, der mit <code>auth: \"oauth\"</code> gespeichert ist. Er registriert sich selbst per <b>dynamischer Client-Registrierung nach RFC 7591</b>, Sie müssen also keine Client-ID anlegen, und autorisiert sich per <b>Autorisierungscode mit PKCE</b> (S256). Das Token enthält nur die Scopes, die Sie auf unserem Zustimmungsbildschirm freigeben, gilt eine Stunde und erneuert sich selbst. OpenClaw speichert es auf dem Gateway, und unter Dashboard, API-Schlüssel erscheint es als <code>OAuth: OpenClaw MCP</code>. Dort widerrufen Sie die Verbindung auch."
   },
+  "comparison": {
+    "colLabel": "Im Vergleich",
+    "title": "OAuth oder ein lokales IMAP-Passwort?",
+    "sub": "Die meisten E-Mail-Skills für dauerhaft laufende Agenten melden sich direkt per IMAP und SMTP an, mit Ihrem Postfachpasswort oder einem App-Passwort, das auf dem Rechner des Agenten gespeichert ist. Das funktioniert, legt aber einen Schlüssel zu Ihrem ganzen Postfach auf einen Rechner, auf dem jeder installierte Skill mit demselben Zugriff läuft.",
+    "colA": "IMAP-Skill mit gespeichertem Passwort",
+    "colB": "MCPEmails über OAuth",
+    "rows": [
+      {
+        "label": "Auf dem Rechner des Agenten gespeichert",
+        "a": "Ihr Postfachpasswort oder App-Passwort, meist in einer Konfigurations- oder env-Datei",
+        "b": "Ein Token mit begrenzten Scopes, das nach einer Stunde abläuft und sich selbst erneuert"
+      },
+      {
+        "label": "Was es erlaubt",
+        "a": "Alles, was das Passwort erlaubt",
+        "b": "Nur die Scopes, die Sie freigegeben haben. Ohne send:email kann es nicht senden"
+      },
+      {
+        "label": "Senden",
+        "a": "Direkt per SMTP, sobald das Modell sich zum Senden entscheidet",
+        "b": "Kann pro Postfach im Dashboard bis zu Ihrer Freigabe zurückgehalten werden"
+      },
+      {
+        "label": "Zugriff beenden",
+        "a": "Das Postfachpasswort ändern oder widerrufen",
+        "b": "Das Token unter Dashboard, API-Schlüssel widerrufen; das Postfachpasswort bleibt gleich"
+      },
+      {
+        "label": "Postfächer",
+        "a": "Das Konto, das in der Konfiguration des Skills eingerichtet ist",
+        "b": "Jedes verbundene Postfach (Gmail, Microsoft 365 und IMAP) über einen Server"
+      },
+      {
+        "label": "Sendeprotokoll",
+        "a": "Was der Skill auf dem Rechner protokolliert",
+        "b": "Gesendete E-Mails und Freigaben werden in Ihrem Dashboard protokolliert"
+      }
+    ],
+    "note": "Der Kompromiss: MCPEmails ist ein gehosteter Dienst, Ihre E-Mails laufen also über unsere Server, um jede Anfrage zu beantworten. Sie werden dort nicht gespeichert, und der Code ist öffentlich, falls Sie lieber selbst hosten."
+  },
   "setup": [
     {
       "h": "Kostenloses Konto erstellen und Postfach verbinden",

@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "https://www.sky.com/help/articles/getting-started-with-sky-yahoo-mail"
+  ],
+  "auth": {
+    "method": "account-password",
+    "label": "Votre mot de passe Sky iD",
+    "helpUrl": "https://www.sky.com/help/articles/getting-started-with-sky-yahoo-mail",
+    "usernameForm": "Votre adresse e-mail Sky complète, par exemple username@sky.com.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Sky Email dans Claude : IMAP sur imap.tools.sky.com",
+    "description": "Connectez Sky Yahoo Mail à Claude ou tout client MCP sur imap.tools.sky.com:993, avec votre adresse Sky complète et votre mot de passe Sky iD."
+  },
+  "hero": {
+    "eyebrow": "Sky Mail + IA",
+    "titleLine1": "Connectez Sky Yahoo Mail à Claude,",
+    "titleLine2": "Cursor, ChatGPT, tout client MCP",
+    "lead": "Offrez à votre agent IA une vraie boîte Sky. Lisez, recherchez, envoyez, répondez, planifiez et organisez votre courrier sky.com en IMAP avec les serveurs que Sky indique pour les autres applications de messagerie.",
+    "answer": "Claude ne peut pas accéder seul à Sky Yahoo Mail. MCPEmails est un serveur MCP hébergé qui le connecte en IMAP sur imap.tools.sky.com, port 993, en s'authentifiant avec votre adresse e-mail Sky complète et votre mot de passe Sky iD, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. Sky délivrait autrefois des mots de passe d'application à 16 caractères pour les applications de messagerie et ne le fait plus. Celui que vous avez créé auparavant fonctionne toujours, et tous les autres utilisateurs se connectent avec le mot de passe Sky iD. Une boîte est gratuite, pour toujours.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "Mot de passe Sky iD, adresse Sky complète",
+    "meta2": "E-mails récupérés en direct, jamais stockés"
+  },
+  "method": {
+    "title": "Comment la messagerie Sky se connecte : les noms d'hôte de Sky, le mot de passe Sky iD",
+    "body": "Sous <b>Other email apps</b>, la page d'aide de Sky indique <code>imap.tools.sky.com</code> comme serveur entrant, sécurité SSL, port 993, et <code>smtp.tools.sky.com</code> comme serveur sortant, en SSL sur le port 465. Le nom d'utilisateur est votre adresse e-mail Sky complète et le mot de passe est votre mot de passe Sky iD. Le service tourne sur la plateforme de messagerie de Yahoo, d'où le nom Sky Yahoo Mail, mais vous n'utilisez ni les noms d'hôte de Yahoo ni un compte Yahoo : tout passe par les noms de Sky et par votre Sky iD."
+  },
+  "setup": [
+    {
+      "h": "Créez votre compte MCPEmails gratuit",
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte pour toujours et ne demande aucune carte bancaire."
+    },
+    {
+      "h": "Ayez votre mot de passe Sky iD sous la main",
+      "p": "C'est le mot de passe avec lequel vous vous connectez sur sky.com. Si vous avez configuré par le passé une application de messagerie avec un mot de passe d'application à 16 caractères et que vous l'avez encore, il fonctionne aussi. La page de Sky indique que le service de création de mots de passe d'application n'est plus proposé : il n'y a donc rien de nouveau à générer."
+    },
+    {
+      "h": "Saisissez l'adresse complète et le mot de passe dans MCPEmails",
+      "p": "Choisissez IMAP / SMTP, puis saisissez votre adresse Sky complète et le mot de passe. Si les serveurs ne sont pas renseignés automatiquement, indiquez <code>imap.tools.sky.com</code> sur le port 993 et <code>smtp.tools.sky.com</code> sur le port 465."
+    },
+    {
+      "h": "Collez l'URL MCP dans votre client IA",
+      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier Sky Yahoo Mail."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Sky ne crée plus de mots de passe d'application",
+      "p": "Les anciens guides, et d'anciennes réponses sur le forum de Sky, vous disent de générer un mot de passe à 16 caractères pour les applications de messagerie. La page d'aide actuelle de Sky indique que ce service n'est plus proposé. Pour une nouvelle connexion, le mot de passe est votre mot de passe Sky iD. Un mot de passe d'application créé avant ce changement reste valable tant que vous ne le supprimez pas."
+    },
+    {
+      "h": "Changer le mot de passe Sky iD déconnecte les applications de messagerie",
+      "p": "La page de Sky renvoie vers un lien <b>Unlock your emails</b> pour synchroniser un nouveau mot de passe Sky iD avec vos applications de messagerie. Après avoir changé le mot de passe, utilisez ce lien, puis ouvrez Boîtes dans MCPEmails et choisissez Reconnecter pour saisir le nouveau. Une connexion établie avec un ancien mot de passe d'application n'est pas touchée."
+    },
+    {
+      "h": "Sky donne les réglages mais n'assiste que les applications de sa liste",
+      "p": "La page d'aide précise que Sky ne prend pas en charge, pour l'instant, les applications de messagerie qu'elle ne mentionne pas. Les réglages fonctionnent avec n'importe quel client IMAP, mais l'assistance de Sky ne dépannera pas un client absent de sa liste. Si le courrier n'arrive plus, le conseil de Sky est de supprimer le compte puis de l'ajouter à nouveau."
+    }
+  ],
+  "limits": [
+    "Lors de notre test, le serveur d'envoi a annoncé une taille maximale de message de 41 697 280 octets, soit un peu moins de 40 Mo.",
+    "Le serveur annonce MOVE, IDLE et SPECIAL-USE : un déplacement ne prend qu'une commande, et les dossiers Envoyés, Brouillons et Corbeille sont identifiés par le serveur.",
+    "Sky ne crée plus de nouveaux comptes e-mail Sky. Cette page concerne les adresses qui existent déjà."
+  ],
+  "faq": [
+    {
+      "q": "Claude fonctionne-t-il avec Sky Yahoo Mail ?",
+      "a": "Pas seul. Claude n'a pas de connecteur Sky Yahoo Mail intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude accès à ce courrier, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+    },
+    {
+      "q": "Quels sont les réglages IMAP et SMTP de la messagerie Sky ?",
+      "a": "IMAP : imap.tools.sky.com sur le port 993 en SSL. SMTP : smtp.tools.sky.com sur le port 465 en SSL. Le nom d'utilisateur est votre adresse e-mail Sky complète et le mot de passe est votre mot de passe Sky iD. Les deux serveurs ont été confirmés par une connexion TLS réelle à la date indiquée sur cette page."
+    },
+    {
+      "q": "Faut-il un mot de passe d'application pour la messagerie Sky ?",
+      "a": "Non, et vous ne pouvez plus en créer. La page d'aide de Sky indique que les mots de passe d'application ne sont plus proposés. Utilisez votre mot de passe Sky iD. Si vous avez encore un mot de passe d'application à 16 caractères d'une ancienne configuration, il continue de fonctionner."
+    },
+    {
+      "q": "Sky Yahoo Mail, est-ce la même chose que Yahoo Mail ?",
+      "a": "Le service tourne sur la plateforme de Yahoo, et le serveur d'envoi de Sky s'est présenté sous un nom Yahoo quand nous nous y sommes connectés. Le compte reste pourtant un compte Sky : vous vous connectez avec votre mot de passe Sky iD et les noms d'hôte de Sky, pas avec un compte Yahoo."
+    },
+    {
+      "q": "Mon courrier Sky Yahoo Mail est-il stocké sur vos serveurs ?",
+      "a": "Non. Les messages sont récupérés en direct chez Sky en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le corps des messages n'est pas conservé."
+    }
+  ],
+  "ctaBand": {
+    "title": "Offrez une boîte Sky Yahoo Mail à votre IA",
+    "sub": "Connectez Sky Yahoo Mail en quelques minutes avec les réglages que Sky publie. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

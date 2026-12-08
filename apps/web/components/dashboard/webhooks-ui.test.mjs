@@ -41,8 +41,10 @@ function endpoint(id, extra = {}) {
   };
 }
 
-async function render(t, { list, userRole = 'owner', routes = {} }) {
+async function render(t, { list, userRole = 'owner', routes = {}, listPending = false }) {
   const requests = [];
+  // Set `stub.listPending` to make later list GETs never answer.
+  const stub = { listPending };
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
     const u = String(url);
@@ -53,7 +55,10 @@ async function render(t, { list, userRole = 'owner', routes = {} }) {
       const [status, body] = handler(init);
       return { ok: status < 400, status, json: async () => body };
     }
-    if (method === 'GET' && u === '/api/webhook-endpoints') return { ok: true, status: 200, json: async () => list };
+    if (method === 'GET' && u === '/api/webhook-endpoints') {
+      if (stub.listPending) return new Promise(() => {});
+      return { ok: true, status: 200, json: async () => list };
+    }
     return { ok: true, status: 200, json: async () => ({}) };
   };
   const view = await mount(createElement(AppLocaleProvider, null,
@@ -82,9 +87,11 @@ async function render(t, { list, userRole = 'owner', routes = {} }) {
   });
   await waitFor(() => view.container.querySelector('[data-testid="webhooks-panel"]') && requests.some((r) => r.url === '/api/webhook-endpoints'), { message: 'panel loaded' });
   await flush();
-  return { ...view, requests };
+  return { ...view, requests, stub };
 }
 
+const navLink = (view, section) =>
+  view.container.querySelector(`nav a[href="${section === 'overview' ? '/dashboard' : `/dashboard/${section}`}"]`);
 const panel = (view) => view.container.querySelector('[data-testid="webhooks-panel"]');
 const button = (root, text) => [...root.querySelectorAll('button')].find((b) => b.textContent.trim() === text) ?? null;
 const buttonTexts = (root) => [...root.querySelectorAll('button')].map((b) => b.textContent.trim()).filter(Boolean);
@@ -218,4 +225,81 @@ test('a Personal workspace prompt names the plan by its display name and never p
   const prompt = view.container.querySelector('[data-testid="webhooks-upgrade"]');
   assert.ok(prompt.textContent.includes('Personal'));
   assert.equal(/\bsolo\b/.test(panel(view).textContent), false);
+});
+
+test('the first load shows a placeholder, never the empty line, until the list arrives', async (t) => {
+  const view = await render(t, { list: PRO([]), listPending: true });
+  const p = panel(view);
+  assert.ok(p, 'panel rendered');
+  assert.ok(p.querySelector('[data-testid="webhooks-loading"]'), 'placeholder while loading');
+  assert.equal(p.textContent.includes(W.empty), false, 'no empty line before the data says so');
+  assert.equal(button(p, W.add), null);
+});
+
+test('while loading, the card header is final: title, subtitle, and the Add button\'s place held invisibly', async (t) => {
+  const view = await render(t, { list: PRO([]), listPending: true });
+  const p = panel(view);
+  const header = p.querySelector('.card-h');
+  assert.ok(header.querySelector('.title').textContent.includes(W.title), 'the title');
+  assert.ok(header.querySelector('.sub').textContent.includes(W.sub), 'the subtitle');
+  const reserve = header.querySelector('[data-testid="webhooks-add-reserve"]');
+  assert.ok(reserve, 'the Add button\'s place is held');
+  assert.equal(reserve.tagName, 'SPAN', 'not a button: nothing to click or tab to');
+  assert.equal(reserve.getAttribute('aria-hidden'), 'true');
+  const block = p.querySelector('[data-stable-block="webhooks-list"]');
+  assert.equal(block?.getAttribute('aria-busy'), 'true', 'only the list region is loading');
+  for (const id of ['webhooks-upgrade', 'webhooks-inbox-cap', 'webhooks-table', 'webhooks-load-error']) {
+    assert.equal(p.querySelectorAll(`[data-testid="${id}"]`).length, 0, `no ${id} before the data`);
+  }
+});
+
+test('once loaded, the reserved place gives way: the real Add button for an owner, nothing for a member', async (t) => {
+  const owner = await render(t, { list: PRO([]) });
+  await waitFor(() => button(panel(owner), W.add), { message: 'the Add button' });
+  assert.equal(panel(owner).querySelectorAll('[data-testid="webhooks-add-reserve"]').length, 0);
+  assert.ok(panel(owner).textContent.includes(W.empty), 'the empty line once the data says so');
+
+  const member = await render(t, { userRole: 'member', list: { ...PRO([]), canManage: false } });
+  assert.equal(button(panel(member), W.add), null);
+  assert.equal(panel(member).querySelectorAll('[data-testid="webhooks-add-reserve"]').length, 0);
+});
+
+test('coming back to the page shows the last list at once while it refreshes in the background', async (t) => {
+  const view = await render(t, { list: PRO([endpoint('ep-1')]) });
+  assert.ok(view.container.querySelector('[data-testid="webhook-row-ep-1"]'));
+
+  // Leave for the Overview through the sidebar, inside the same dashboard.
+  await flush(async () => { navLink(view, 'overview').click(); });
+  assert.equal(panel(view), null, 'the keys page is gone');
+
+  // Past the cache's two-second dedupe window, so coming back really refetches.
+  await new Promise((resolve) => { setTimeout(resolve, 2_100); });
+  // The refresh never answers from here on: anything on screen came from the cache.
+  view.stub.listPending = true;
+  const before = view.requests.filter((r) => r.method === 'GET' && r.url === '/api/webhook-endpoints').length;
+  await flush(async () => { navLink(view, 'keys').click(); });
+  assert.ok(panel(view), 'back on the keys page');
+  assert.ok(view.container.querySelector('[data-testid="webhook-row-ep-1"]'), 'the cached row shows without waiting');
+  assert.ok(button(panel(view), W.add), 'the add button shows without waiting');
+  assert.equal(panel(view).querySelectorAll('[data-testid="webhooks-loading"]').length, 0, 'no placeholder over cached data');
+  await waitFor(() => view.requests.filter((r) => r.method === 'GET' && r.url === '/api/webhook-endpoints').length > before, { message: 'it still refetches' });
+});
+
+test('a new webhook is still listed after leaving the page and coming back', async (t) => {
+  const view = await render(t, {
+    list: PRO(),
+    routes: { 'POST /api/webhook-endpoints': () => [201, { ...endpoint('ep-new'), secret: SECRET }] },
+  });
+  await flush(async () => { button(panel(view), W.add).click(); });
+  setInput(view.container.querySelector('#webhook-url'), 'https://hooks.example.com/ep-new');
+  await flush();
+  await flush(async () => { button(panel(view), W.create).click(); });
+  await waitFor(() => view.container.querySelector('[data-testid="webhook-secret"]'), { message: 'secret dialog' });
+  await flush(async () => { button(view.container.querySelector('[data-testid="webhook-secret-dialog"]'), W.done).click(); });
+
+  view.stub.listPending = true;
+  await flush(async () => { navLink(view, 'overview').click(); });
+  await flush(async () => { navLink(view, 'keys').click(); });
+  assert.ok(view.container.querySelector('[data-testid="webhook-row-ep-new"]'), 'the write-through kept the new row');
+  assert.equal(view.container.textContent.includes(SECRET), false, 'the secret never goes into the cache');
 });

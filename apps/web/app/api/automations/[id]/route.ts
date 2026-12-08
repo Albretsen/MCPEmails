@@ -216,7 +216,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
   // A rule on someone else's private inbox answers like a missing one.
   const { data: target } = await c.db.from('triage_rules')
-    .select('inbox_id, running_since')
+    .select('inbox_id')
     .eq('id', id)
     .eq('workspace_id', c.workspaceId)
     .is('deleted_at', null)
@@ -230,8 +230,16 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
   // A run in flight can still queue a forward after the cancel below, and that
   // forward would stay approvable while the person was told it had gone.
-  if (cancelWaiting && target.running_since) {
-    return NextResponse.json({ error: 'This automation is running right now. Try again once the run finishes.' }, { status: 409 });
+  if (cancelWaiting) {
+    const { data: current } = await c.db.from('triage_rules')
+      .select('running_since')
+      .eq('id', id)
+      .eq('workspace_id', c.workspaceId)
+      .is('deleted_at', null)
+      .maybeSingle();
+    if (current?.running_since) {
+      return NextResponse.json({ error: 'This automation is running right now. Try again once the run finishes.' }, { status: 409 });
+    }
   }
 
   // Soft delete via the service-role client. The SELECT policy is evaluated

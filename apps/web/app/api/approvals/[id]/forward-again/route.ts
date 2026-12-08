@@ -4,7 +4,8 @@ import { createServiceRoleClient } from '@/lib/supabase/service';
 import { isJsonRequest, isSameOrigin } from '@/lib/http/same-origin';
 import { canDecide } from '@/lib/approvals/decide';
 import { forwardAgain } from '@/lib/approvals/forward-again';
-import { canReadApprovalMail } from '@/lib/approvals/access';
+import { approvalAccess, embeddedInbox, holdReasonOf } from '@/lib/approvals/access';
+import { canAccessInbox } from '@/lib/inboxes/visibility';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -37,8 +38,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }
 
   const db = createServiceRoleClient();
-  const { data: approval } = await db.from('send_approvals')
-    .select('id, workspace_id, inbox_id')
+  const { data: approval } = await db
+    .from('send_approvals')
+    .select('id, workspace_id, inbox_id, hold_reason, inboxes(owner_user_id, visibility)')
     .eq('id', id)
     .maybeSingle();
   const { data: membership } = approval
@@ -50,15 +52,21 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         .maybeSingle()
     : { data: null };
   if (!approval || !membership) return NextResponse.json({ error: 'Not found.' }, { status: 404 });
-  // Someone else's private inbox (src/lib/approvals/access.ts): a member gets the
-  // same 404, and an owner or admin may not queue a forward they cannot read.
-  const readable = await canReadApprovalMail(db, approval.inbox_id, user.id);
-  if (!readable && !canDecide(membership.role)) return NextResponse.json({ error: 'Not found.' }, { status: 404 });
-  if (!canDecide(membership.role)) {
+  // The privacy model (src/lib/approvals/access.ts): a send the caller may not
+  // see is the same 404 as a missing id, and one they see only as metadata can
+  // not be sent again by them.
+  const row = approval as unknown as Record<string, unknown>;
+  const inboxId = typeof row.inbox_id === 'string' ? row.inbox_id : null;
+  const access = approvalAccess(
+    membership.role,
+    user.id,
+    embeddedInbox(row),
+    holdReasonOf(row),
+    inboxId ? await canAccessInbox(db, inboxId, user.id) : undefined,
+  );
+  if (access.hidden) return NextResponse.json({ error: 'Not found.' }, { status: 404 });
+  if (!canDecide(membership.role) || access.redacted || !access.canDecide) {
     return NextResponse.json({ error: 'Only workspace owners and admins can do this.', code: 'role' }, { status: 403 });
-  }
-  if (!readable) {
-    return NextResponse.json({ error: 'This message is in someone else\'s private mailbox.', code: 'private' }, { status: 403 });
   }
 
   const outcome = await forwardAgain({ db, approvalId: id, workspaceId: approval.workspace_id });

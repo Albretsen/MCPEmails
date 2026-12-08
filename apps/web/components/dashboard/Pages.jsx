@@ -50,13 +50,14 @@ import {
 import { companyMailboxes, managesMailbox } from './member-access.mjs';
 import { WebhooksPanel } from './WebhooksPanel';
 import { FirstWeekChecklist } from './FirstWeekChecklist';
+import { ReviewCard } from './ReviewCard';
+import { shouldShowHeardAbout } from '@/lib/onboarding/heard-about.mjs';
 import { HeardAboutCard } from './HeardAboutCard';
 import { SsoSettingsSection } from './SsoSettingsSection';
 import { RecipientRuleSection } from './RecipientRuleSection';
 import { CompanyMailSection } from './CompanyMailSection';
 import { AuditExportLink, AuditTeamChanges, personLabel } from './AuditTeamChanges';
 import { FolderOverridesEditor } from './FolderOverridesEditor';
-import { loadSettings, peekSettings, storeSettings } from './inbox-settings-cache.mjs';
 import { useShortCopy } from './ShortCopy';
 import { InboxSettingsPanel, inboxSettingsLayout } from './InboxSettings';
 import { MorningBriefSection } from './MorningBriefSection';
@@ -100,6 +101,7 @@ import UpgradeIntervalChoice, {
   upgradeCtaLabel,
 } from './UpgradeIntervalChoice';
 import { liveSeasonalOffer, seasonalOfferValues } from '@/lib/billing/seasonal-offer-view.mjs';
+import { DashboardFetchError, DataPlaceholder, SkeletonTableRows, StableBlock, useDashboardData, useDashboardLoadedAt, useDashboardMutate } from './data/dashboardData';
 
 /* Pages.jsx: Overview, Inboxes, Keys, Usage, Settings, Security. */
 
@@ -176,8 +178,8 @@ export function compatibilityForInbox(provider) {
   return { key, tone: 'neutral', profile, noteKeys: ['1', '2', '3'] };
 }
 
-export function ApprovalsPage({ userRole, onItemsChange, ruleFilter, onClearRuleFilter }) {
-  return <ApprovalsPanel userRole={userRole} onItemsChange={onItemsChange} ruleFilter={ruleFilter} onClearRuleFilter={onClearRuleFilter} />;
+export function ApprovalsPage({ userRole, ruleFilter, onClearRuleFilter }) {
+  return <ApprovalsPanel userRole={userRole} ruleFilter={ruleFilter} onClearRuleFilter={onClearRuleFilter} />;
 }
 
 export function AutomationsPage({ userRole, inboxes, keys, pendingApprovals, onOpenApprovalsForRule }) {
@@ -729,11 +731,33 @@ export function GettingStartedGuide({
   // The client this workspace said it uses: picked here, or stored on the
   // workspace (onboarding_client, read back by the poll below).
   const [pickedClient, setPickedClient] = useState(initialClient);
-  const [savedClient, setSavedClient] = useState(null);
-  const [credentialLive, setCredentialLive] = useState(false);
-  const [activatedLive, setActivatedLive] = useState(false);
   const [pollStopped, setPollStopped] = useState(false);
-  const [loadedAt] = useState(() => Date.now());
+
+  // GET /api/onboarding through the dashboard cache ('live': the MCP server
+  // writes it). Read only while the waiting state is possible, so a workspace
+  // that called before, or has no inbox, never asks. The cached copy means
+  // coming back to the Overview shows "It works" at once instead of falling
+  // back to "waiting" until the poll answers again. The poll below is the
+  // refresh clock (with its own lifetime), so the cache adds no second one.
+  // When this dashboard visit started (survives this card remounting, not
+  // leaving the dashboard).
+  const dashboardLoadedAt = useDashboardLoadedAt();
+  const { data: onboarding, mutate: refreshOnboarding } = useDashboardData(
+    inboxCount > 0 && !firstToolUsed ? '/api/onboarding' : null,
+    { tier: 'live', refreshMs: 0 },
+  );
+  const savedClient = typeof onboarding?.onboarding_client === 'string' && onboarding.onboarding_client !== 'unknown'
+    ? onboarding.onboarding_client
+    : null;
+  // Only a credential issued after the dashboard loaded is news: one issued
+  // earlier and since revoked is already reflected in `apiKeys`. The page's
+  // load, not this card's mount, so leaving the Overview and coming back keeps
+  // a credential issued in between.
+  const issuedAt = Date.parse(onboarding?.onboarding_credential_issued_at ?? '');
+  const credentialLive = Number.isFinite(issuedAt) && issuedAt >= dashboardLoadedAt - 60_000;
+  // Set by the MCP server on the workspace's first tool call, in the same
+  // update as analytics_first_tool_used_at.
+  const activatedLive = Boolean(onboarding?.onboarding_technical_activated_at);
 
   const mode = guideStep2Mode({ inboxCount, firstToolUsed, activatedLive });
   const waiting = mode === 'waiting';
@@ -754,22 +778,13 @@ export function GettingStartedGuide({
         setPollStopped(true);
         return;
       }
-      const response = await fetch('/api/onboarding', { cache: 'no-store' });
-      if (!response.ok) return;
-      const data = await response.json().catch(() => null);
-      if (!data) return;
-      if (typeof data.onboarding_client === 'string' && data.onboarding_client !== 'unknown') setSavedClient(data.onboarding_client);
-      // Only a credential issued after this page loaded is news: one issued
-      // earlier and since revoked is already reflected in `apiKeys`.
-      const issued = Date.parse(data.onboarding_credential_issued_at ?? '');
-      if (Number.isFinite(issued) && issued >= loadedAt - 60_000) setCredentialLive(true);
-      // Set by the MCP server on the workspace's first tool call, in the same
-      // update as analytics_first_tool_used_at.
-      if (data.onboarding_technical_activated_at) setActivatedLive(true);
+      // Refetch through the cache; the answer re-renders this card.
+      await refreshOnboarding();
     };
-    loop = startVisiblePoll({ poll, intervalMs: () => pollMs, immediate: true });
+    // Not immediate: mounting the read above already fetched it.
+    loop = startVisiblePoll({ poll, intervalMs: () => pollMs });
     return () => loop.stop();
-  }, [waiting, pollMs, pollMaxMs, loadedAt]);
+  }, [waiting, pollMs, pollMaxMs, refreshOnboarding]);
 
   const shownRecorded = useRef(false);
   useEffect(() => {
@@ -1122,7 +1137,7 @@ function StepDot({ num, done }) {
 }
 
 /* ---------------- Overview ---------------- */
-export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData, planLimits, actionAllowance = null, plan: _plan = 'free', mcpUrl, memberCount = 0, onConnect, onGoToKeys, onGoToMembers, onboardingClient = null, onClientSelected, businessShaped = false, userRole, onReconnect, onGoToInboxes, onGoToAutomations, firstToolUsed = false, referralEnabled = false, referralTileFacts = null, onGoToInvite, flowB = null, onGoToUsage, heardAboutPending = false, isOwner = false, welcome = null, welcomeActive = false }) {
+export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData, planLimits, actionAllowance = null, plan: _plan = 'free', mcpUrl, memberCount = 0, onConnect, onGoToKeys, onGoToMembers, onboardingClient = null, onClientSelected, businessShaped = false, userRole, onReconnect, onGoToInboxes, onGoToAutomations, firstToolUsed = false, referralEnabled = false, referralTileFacts = null, onGoToInvite, flowB = null, onGoToUsage, heardAboutPending = false, isOwner = false, welcome = null, welcomeActive = false, reviewAskPending = false, shellNotices = [], onDismissNotices }) {
   const t = useTranslations('dashboard');
   // Onboarding Flow B (src/lib/onboarding/flow-b.mjs): `flowB` is null unless
   // this workspace is in the onb_convert arm and on Free. The clock is read
@@ -1208,6 +1223,13 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
   const graceNote = graceEndNote({ flowB, allowance: actionAllowance, dailyCounts: usageData?.dailyCounts ?? [], now: flowBNow });
   const meterLevel = flowB ? flowBMeterLevel(allowance) : null;
 
+  const referralEligible = referralEnabled && referralTileEligible({
+    plan: _plan,
+    successfulSends: referralTileFacts?.successfulSends ?? 0,
+    paidSince: referralTileFacts?.paidSince ?? null,
+    dailyCounts: usageData?.dailyCounts ?? [],
+  });
+
   return (
     <div className="page">
       <PageHeader
@@ -1259,15 +1281,25 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
           the server (successful sends, first paid checkout). */}
       {referralEnabled && (
         <OverviewReferral
-          eligible={referralTileEligible({
-            plan: _plan,
-            successfulSends: referralTileFacts?.successfulSends ?? 0,
-            paidSince: referralTileFacts?.paidSince ?? null,
-            dailyCounts: usageData?.dailyCounts ?? [],
-          })}
+          eligible={referralEligible}
           onOpenInvite={onGoToInvite}
         />
       )}
+      {/* Last in line: only when nothing else on the dashboard is asking. */}
+      <ReviewCard
+        due={reviewAskPending}
+        blockers={[
+          ...shellNotices,
+          multiInbox,
+          graceNote,
+          meterLevel,
+          planSummaryVisible,
+          shouldShowHeardAbout({ pending: heardAboutPending, inboxCount, isOwner, closed: false }),
+          showGuide,
+        ]}
+        referralTile={referralEligible}
+        onDismiss={onDismissNotices}
+      />
 
       <div className="stat-grid">
         <div className="stat">
@@ -3018,44 +3050,42 @@ const SEND_AS_ERRORS = new Set([
   'mail_failed', 'unsupported_provider',
 ]);
 
-export function SendAsEditor({ inbox, t, readOnly = false, cache = false, onTrack = null }) {
+export function SendAsEditor({ inbox, t, readOnly = false, onTrack = null }) {
   const short = useShortCopy();
-  // `cache`: the settings panel prefetched the list; show it now, refresh quietly.
-  const [aliases, setAliases] = useState(() => {
-    const cached = cache ? peekSettings(`/api/inboxes/${encodeURIComponent(inbox.id)}/send-as`) : undefined;
-    return Array.isArray(cached?.aliases) ? cached.aliases : null;
-  });
   const [address, setAddress] = useState('');
   const [codes, setCodes] = useState({});
   const [busy, setBusy] = useState(null);
-  const [error, setError] = useState(null);
+  const [actionError, setError] = useState(null);
   const endpoint = `/api/inboxes/${encodeURIComponent(inbox.id)}/send-as`;
 
-  useEffect(() => {
-    let live = true;
-    const cached = cache ? peekSettings(endpoint) : undefined;
-    const cachedList = Array.isArray(cached?.aliases) ? cached.aliases : null;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setAliases(cachedList);
+  // The list, through the dashboard cache ('settled': only this person adds,
+  // verifies or removes an address). Reopening the inbox shows it at once.
+  const { data, error: loadError, mutate } = useDashboardData(endpoint);
+  // null until the first copy; a failed first load shows an empty list and
+  // the generic error, as before.
+  const aliases = data !== undefined
+    ? (Array.isArray(data?.aliases) ? data.aliases : [])
+    : (loadError ? [] : null);
+  const error = actionError ?? (loadError ? 'generic' : null);
+
+  // An error from an action is about the inbox it happened on.
+  const [errorEndpoint, setErrorEndpoint] = useState(endpoint);
+  if (errorEndpoint !== endpoint) {
+    setErrorEndpoint(endpoint);
     setError(null);
-    const load = cache
-      ? loadSettings(endpoint)
-      : fetch(endpoint).then(res => (res.ok ? res.json() : Promise.reject(new Error('load'))));
-    load
-      .then(body => { if (live) setAliases(Array.isArray(body.aliases) ? body.aliases : []); })
-      // A failed background refresh keeps the cached list on screen.
-      .catch(() => {
-        if (live && !cachedList) { setAliases([]); setError('generic'); }
-        onTrack?.('load_failed', 'send_as');
-      });
-    return () => { live = false; };
+  }
+
+  const setAliases = (update) => mutate(current => {
+    const list = Array.isArray(current?.aliases) ? current.aliases : [];
+    return { ...(current ?? {}), aliases: update(list) };
+  }, { revalidate: false });
+
+  // A failed load, counted for the inbox settings release (panel only).
+  useEffect(() => {
+    if (loadError) onTrack?.('load_failed', 'send_as');
     // onTrack is a module-level function (or null); it never changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [endpoint, cache]);
-
-  useEffect(() => {
-    if (cache && aliases) storeSettings(endpoint, { aliases });
-  }, [cache, endpoint, aliases]);
+  }, [loadError]);
 
   const call = async (key, init, url = endpoint) => {
     setBusy(key);
@@ -3079,12 +3109,11 @@ export function SendAsEditor({ inbox, t, readOnly = false, cache = false, onTrac
     }
   };
 
-  const upsert = alias => setAliases(list => {
-    const current = list ?? [];
-    return current.some(a => a.id === alias.id)
+  const upsert = alias => setAliases(current => (
+    current.some(a => a.id === alias.id)
       ? current.map(a => (a.id === alias.id ? alias : a))
-      : [...current, alias];
-  });
+      : [...current, alias]
+  ));
 
   const post = payload => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
 
@@ -3103,7 +3132,7 @@ export function SendAsEditor({ inbox, t, readOnly = false, cache = false, onTrac
   };
   const handleRemove = async alias => {
     const body = await call(`remove:${alias.id}`, { method: 'DELETE' }, `${endpoint}?alias_id=${encodeURIComponent(alias.id)}`);
-    if (body) setAliases(list => (list ?? []).filter(a => a.id !== alias.id));
+    if (body) setAliases(list => list.filter(a => a.id !== alias.id));
   };
 
   const label = { fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-2)' };
@@ -3734,6 +3763,7 @@ export function InboxVisibilityControl({ inbox, onChanged, t, variant = 'select'
   const [value, setValue] = useState(inbox.visibility);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const mutateDashboardData = useDashboardMutate();
 
   const change = async (next) => {
     if (next === value || saving) return;
@@ -3750,6 +3780,8 @@ export function InboxVisibilityControl({ inbox, onChanged, t, variant = 'select'
       const data = await res.json().catch(() => ({}));
       if (!res.ok || (data.visibility !== 'private' && data.visibility !== 'company')) throw new Error('save');
       setValue(data.visibility);
+      // The cached GET of this route carries the visibility too.
+      mutateDashboardData(`/api/inboxes/${inbox.id}/visibility`, current => (current ? { ...current, visibility: data.visibility } : current), { revalidate: false });
       onTrack?.('setting_saved', 'visibility', 'success');
       onChanged?.(inbox.id, data.visibility);
     } catch {
@@ -3783,7 +3815,7 @@ export function InboxVisibilityControl({ inbox, onChanged, t, variant = 'select'
           </label>
         ))}
         {error ? <p className="inbox-save-status is-error" role="alert">{error}</p> : null}
-        {value === 'private' && <WorkspaceInstructionsOptIn inbox={inbox} t={t} cache onTrack={onTrack} />}
+        {value === 'private' && <WorkspaceInstructionsOptIn inbox={inbox} t={t} onTrack={onTrack} />}
       </div>
     );
   }
@@ -3822,33 +3854,17 @@ export function InboxVisibilityControl({ inbox, onChanged, t, variant = 'select'
  * private one only. Read from GET /api/inboxes/[id]/visibility; hidden until
  * that answers, and when the setting does not exist yet.
  */
-export function WorkspaceInstructionsOptIn({ inbox, t, cache = false, onTrack = null }) {
-  const url = `/api/inboxes/${inbox.id}/visibility`;
-  const [checked, setChecked] = useState(() => {
-    const cached = cache ? peekSettings(url) : undefined;
-    return typeof cached?.workspace_instructions_opt_in === 'boolean' ? cached.workspace_instructions_opt_in : null;
-  });
+export function WorkspaceInstructionsOptIn({ inbox, t, onTrack = null }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
 
-  useEffect(() => {
-    let live = true;
-    const load = cache
-      ? loadSettings(url)
-      : fetch(url).then(res => (res.ok ? res.json() : null));
-    load
-      .then(body => {
-        if (live && body && typeof body.workspace_instructions_opt_in === 'boolean') setChecked(body.workspace_instructions_opt_in);
-      })
-      .catch(() => {});
-    return () => { live = false; };
-  }, [url, cache]);
+  // Through the dashboard cache ('settled': only the owner changes it).
+  const { data, isLoading, mutate } = useDashboardData(`/api/inboxes/${inbox.id}/visibility`);
+  const checked = typeof data?.workspace_instructions_opt_in === 'boolean' ? data.workspace_instructions_opt_in : null;
+  const setChecked = (value) => mutate(current => ({ ...(current ?? {}), workspace_instructions_opt_in: value }), { revalidate: false });
 
-  useEffect(() => {
-    if (cache && typeof checked === 'boolean') storeSettings(url, { ...(peekSettings(url) ?? {}), workspace_instructions_opt_in: checked });
-  }, [cache, url, checked]);
-
-  if (checked === null) return null;
+  // One line tall while the first copy loads, so the hint above does not jump.
+  if (checked === null) return isLoading ? <DataPlaceholder height={16} /> : null;
 
   const toggle = async (next) => {
     if (saving) return;
@@ -3861,9 +3877,9 @@ export function WorkspaceInstructionsOptIn({ inbox, t, cache = false, onTrack = 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ workspace_instructions_opt_in: next }),
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || typeof data.workspace_instructions_opt_in !== 'boolean') throw new Error('save');
-      setChecked(data.workspace_instructions_opt_in);
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || typeof body.workspace_instructions_opt_in !== 'boolean') throw new Error('save');
+      setChecked(body.workspace_instructions_opt_in);
       onTrack?.('setting_saved', 'workspace_instructions', 'success');
     } catch {
       onTrack?.('setting_saved', 'workspace_instructions', 'failure');
@@ -5081,7 +5097,7 @@ function RevokeDialog({ apiKey, revoking, onConfirm, onCancel }) {
 }
 
 /* ---------------- API Keys ---------------- */
-export function KeysPage({ keys, inboxes = [], mcpUrl, onCreate, onKeyCreated, onRevoke, onUpdate, userRole, currentUserId, members = [] }) {
+export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCreate, onKeyCreated, onRevoke, onUpdate, userRole, currentUserId, members = [] }) {
   const t = useTranslations('dashboard');
   // Edit and Revoke are offered only on keys this person may change: any key
   // for an owner/admin, otherwise only their own. Same rule the two routes
@@ -5301,7 +5317,7 @@ export function KeysPage({ keys, inboxes = [], mcpUrl, onCreate, onKeyCreated, o
       </div>
 
       {/* Webhooks for new mail sit with the keys: both are how your own agents use MCPEmails. */}
-      <WebhooksPanel inboxes={inboxes} planName={planDisplayName} />
+      <WebhooksPanel workspaceId={workspaceId} inboxes={inboxes} planName={planDisplayName} />
 
       {confirmKey && (
         <RevokeDialog
@@ -5355,50 +5371,45 @@ export const BULK_RUNS_ACTIVE_POLL_MS = 5_000;
 export const BULK_RUNS_IDLE_POLL_MS = 60_000;
 const isActiveBulkRun = (run) => run.status === 'running' || run.status === 'cancelling';
 
+const BULK_RUNS_HEAD = <thead><tr><th>Action</th><th>Inbox</th><th>Progress</th><th>Status</th><th>Started</th><th /></tr></thead>;
+
 function BulkRunsPanel({ userRole }) {
   const t = useTranslations('dashboard');
   const canStop = canOperateWorkspace(userRole);
-  const [runs, setRuns] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [actionError, setError] = useState('');
   const [cancelling, setCancelling] = useState(null);
 
-  // Whether the last answer had a run in flight. Read by the poll clock, so a
-  // ref rather than state: changing it must not restart the effect.
-  const activeRef = useRef(false);
-
-  const load = async () => {
-    try {
-      const response = await fetch('/api/workflows/runs', { cache: 'no-store' });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || 'Failed to load runs.');
-      const next = payload.runs || [];
-      activeRef.current = next.some(isActiveBulkRun);
-      setRuns(next); setError('');
-    } catch (err) { setError(err instanceof Error ? err.message : 'Failed to load runs.'); }
-    finally { setLoading(false); }
-  };
-
-  useEffect(() => {
-    // Initial load, then 5 s while a run is in flight and 60 s while idle,
-    // paused while the tab is hidden and refreshed the moment it is shown.
-    // Runs are started from an MCP client, not this page, so the idle poll is
-    // what notices a new one. The fetch it runs necessarily sets state.
-    const poll = startVisiblePoll({
-      poll: load,
-      intervalMs: () => (activeRef.current ? BULK_RUNS_ACTIVE_POLL_MS : BULK_RUNS_IDLE_POLL_MS),
-      immediate: true,
-    });
-    return () => poll.stop();
-  }, []);
+  // Through the dashboard cache ('live': runs start from an MCP client, not
+  // this page). The cached list shows at once on coming back; a refresh runs
+  // on every visit, then every 5 s while a run is in flight and 60 s while
+  // idle, paused while the tab is hidden and refreshed the moment it is shown.
+  // The idle refresh is what notices a new run. A cadence change restarts
+  // the clock from the answer that changed it.
+  const [lastActive, setLastActive] = useState(false);
+  const { data, error: loadError, isLoading: loading, isFresh, mutate } = useDashboardData('/api/workflows/runs', {
+    tier: 'live',
+    refreshMs: lastActive ? BULK_RUNS_ACTIVE_POLL_MS : BULK_RUNS_IDLE_POLL_MS,
+  });
+  const runs = data?.runs || [];
+  const anyActive = runs.some(isActiveBulkRun);
+  if (data !== undefined && anyActive !== lastActive) setLastActive(anyActive);
+  // A failed Stop is cleared by the next answer that changes the list.
+  const [errorFor, setErrorFor] = useState(data);
+  if (errorFor !== data) {
+    setErrorFor(data);
+    if (actionError) setError('');
+  }
+  const error = actionError
+    || (loadError ? (typeof loadError.body?.error === 'string' ? loadError.body.error : 'Failed to load runs.') : '');
 
   const cancel = async (id) => {
     setCancelling(id);
+    setError('');
     try {
       const response = await fetch('/api/workflows/runs', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || 'Could not request cancellation.');
-      await load();
+      await mutate();
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not request cancellation.'); }
     finally { setCancelling(null); }
   };
@@ -5413,15 +5424,23 @@ function BulkRunsPanel({ userRole }) {
           <div className="sub">See bulk inbox work as it happens. Stop prevents work that has not started; it does not undo messages already changed.</div>
         </div>
       </div>
-      <div className="tbl-wrap">
-      {loading ? <p className="sub" style={{ padding: '18px 20px', margin: 0 }}>Loading runs…</p> : runs.length === 0 ? <div className="empty"><div className="ico"><Icon name="activity" size={20} /></div><h3>No large-work runs yet</h3><p>Bulk move and flag actions will appear here while they run.</p></div> :
-        <table className="tbl"><thead><tr><th>Action</th><th>Inbox</th><th>Progress</th><th>Status</th><th>Started</th><th /></tr></thead><tbody>{runs.map((run) => {
+      {/* The card and its title never wait; only the rows do. While the
+          first copy loads, the table head shows over shimmer rows inside a
+          block that keeps the height the list last had. */}
+      <StableBlock
+        id="workflows-runs"
+        className="tbl-wrap"
+        loading={loading}
+        skeleton={<table className="tbl" data-testid="bulk-runs-skeleton">{BULK_RUNS_HEAD}<SkeletonTableRows columns={['55%', '70%', '60%', '45%', '65%', null]} rows={3} cellHeight={20} /></table>}
+      >
+      {data === undefined ? null : runs.length === 0 ? <div className="empty"><div className="ico"><Icon name="activity" size={20} /></div><h3>No large-work runs yet</h3><p>Bulk move and flag actions will appear here while they run.</p></div> :
+        <table className="tbl">{BULK_RUNS_HEAD}<tbody>{runs.map((run) => {
           const active = isActiveBulkRun(run);
           const label = run.operation.replaceAll('_', ' ');
           const status = run.status.replaceAll('_', ' ');
-          return <tr key={run.id}><td style={{ fontWeight: 500 }}>{label.charAt(0).toUpperCase() + label.slice(1).toLowerCase()}</td><td>{run.inbox}</td><td><span style={{ fontVariantNumeric: 'tabular-nums' }}>{run.processed} / {run.total}</span> <span className="sub">processed · {run.succeeded} changed{run.failed ? ` · ${run.failed} failed` : ''}</span></td><td><Badge tone={run.status === 'completed' ? 'live' : run.status === 'cancelled_partial' ? 'amber' : active ? 'brand' : 'red'}>{status.charAt(0).toUpperCase() + status.slice(1)}</Badge></td><td className="sub" style={{ whiteSpace: 'nowrap' }}>{new Date(run.createdAt).toLocaleString()}</td><td className="right">{active && <Btn variant="secondary" size="sm" disabled={!canStop || run.status === 'cancelling' || cancelling === run.id} title={canStop ? undefined : t('workflows.bulkRuns.stopViewerTitle')} onClick={canStop ? () => cancel(run.id) : undefined}>{run.status === 'cancelling' ? 'Stopping…' : 'Stop'}</Btn>}</td></tr>;
+          return <tr key={run.id}><td style={{ fontWeight: 500 }}>{label.charAt(0).toUpperCase() + label.slice(1).toLowerCase()}</td><td>{run.inbox}</td><td><span style={{ fontVariantNumeric: 'tabular-nums' }}>{run.processed} / {run.total}</span> <span className="sub">processed · {run.succeeded} changed{run.failed ? ` · ${run.failed} failed` : ''}</span></td><td><Badge tone={run.status === 'completed' ? 'live' : run.status === 'cancelled_partial' ? 'amber' : active ? 'brand' : 'red'}>{status.charAt(0).toUpperCase() + status.slice(1)}</Badge></td><td className="sub" style={{ whiteSpace: 'nowrap' }}>{new Date(run.createdAt).toLocaleString()}</td><td className="right">{active && <Btn variant="secondary" size="sm" disabled={!canStop || !isFresh || run.status === 'cancelling' || cancelling === run.id} title={canStop ? undefined : t('workflows.bulkRuns.stopViewerTitle')} onClick={canStop ? () => cancel(run.id) : undefined}>{run.status === 'cancelling' ? 'Stopping…' : 'Stop'}</Btn>}</td></tr>;
         })}</tbody></table>}
-      </div>
+      </StableBlock>
     </div>
   </section>;
 }
@@ -5865,25 +5884,28 @@ function ProfileSection({ displayName: initialDisplayName, email }) {
   const { toast } = useToast();
 
   // Title and phone for the company signature ({title}, {phone}; MCPE-15).
-  // Read from GET /api/user/profile; the fields stay hidden until it answers,
-  // so before the migration lands nothing changes here.
-  const [sigSaved, setSigSaved] = useState(null);
+  // Read from GET /api/user/profile through the dashboard cache ('settled':
+  // only this person changes it). The two fields are in the layout from the
+  // first frame, disabled and empty with a shimmer until it answers, so the
+  // card never grows when the answer lands.
+  const { data: profile, isLoading: profileLoading, mutate: mutateProfile } = useDashboardData('/api/user/profile');
+  const sigSaved = profile
+    ? { title: profile.signatureTitle ?? '', phone: profile.signaturePhone ?? '' }
+    : null;
   const [sigTitle, setSigTitle] = useState('');
   const [sigPhone, setSigPhone] = useState('');
-  useEffect(() => {
-    let live = true;
-    fetch('/api/user/profile')
-      .then(res => (res.ok ? res.json() : null))
-      .then(body => {
-        if (!live || !body) return;
-        const saved = { title: body.signatureTitle ?? '', phone: body.signaturePhone ?? '' };
-        setSigSaved(saved);
-        setSigTitle(saved.title);
-        setSigPhone(saved.phone);
-      })
-      .catch(() => {});
-    return () => { live = false; };
-  }, []);
+  // The saved values the two inputs were last filled from. The inputs follow
+  // a newer saved copy only while they still hold the old one, so a
+  // background refresh never overwrites what is being typed.
+  const [sigSeed, setSigSeed] = useState(null);
+  if (sigSaved && (sigSeed === null || sigSeed.title !== sigSaved.title || sigSeed.phone !== sigSaved.phone)) {
+    const untouched = sigSeed === null || (sigTitle.trim() === sigSeed.title && sigPhone.trim() === sigSeed.phone);
+    if (untouched) {
+      setSigSeed(sigSaved);
+      setSigTitle(sigSaved.title);
+      setSigPhone(sigSaved.phone);
+    }
+  }
   const sigDirty = sigSaved !== null && (sigTitle.trim() !== sigSaved.title || sigPhone.trim() !== sigSaved.phone);
 
   // Email change is its own self-contained flow: it does not write the users
@@ -5968,7 +5990,18 @@ function ProfileSection({ displayName: initialDisplayName, email }) {
         return;
       }
 
-      if (sigSaved !== null) setSigSaved({ title: sigTitle.trim(), phone: sigPhone.trim() });
+      if (sigSaved !== null) {
+        // Write the server's answer through, so coming back shows it.
+        const answer = await res.json().catch(() => null);
+        const next = {
+          title: typeof answer?.signatureTitle === 'string' ? answer.signatureTitle : (answer?.signatureTitle === null ? '' : sigTitle.trim()),
+          phone: typeof answer?.signaturePhone === 'string' ? answer.signaturePhone : (answer?.signaturePhone === null ? '' : sigPhone.trim()),
+        };
+        await mutateProfile(current => ({ ...(current ?? {}), signatureTitle: next.title, signaturePhone: next.phone }), { revalidate: false });
+        // The inputs now hold the saved values (maybe with spaces the server
+        // trimmed): later saved copies may fill them again.
+        setSigSeed(next);
+      }
       toast({ message: t('settings.profile.updated'), variant: 'success' });
     } catch {
       toast({ message: t('settings.profile.networkError'), variant: 'error' });
@@ -5980,6 +6013,7 @@ function ProfileSection({ displayName: initialDisplayName, email }) {
   const handleCancel = () => {
     setName(initialDisplayName ?? '');
     if (sigSaved !== null) {
+      setSigSeed(sigSaved);
       setSigTitle(sigSaved.title);
       setSigPhone(sigSaved.phone);
     }
@@ -6026,47 +6060,51 @@ function ProfileSection({ displayName: initialDisplayName, email }) {
           </div>
 
           {/* Title and phone: what {title} and {phone} become in a company signature */}
-          {sigSaved !== null && (
-            <div className="field" data-profile-signature-fields>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-                  <label htmlFor="profile-signature-title" style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500, color: 'var(--fg-2)', marginBottom: 6 }}>
-                    {t('settings.profile.signatureTitle')}
-                  </label>
+          <div className="field" data-profile-signature-fields aria-busy={profileLoading || undefined}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+                <label htmlFor="profile-signature-title" style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500, color: 'var(--fg-2)', marginBottom: 6 }}>
+                  {t('settings.profile.signatureTitle')}
+                </label>
+                <div className="input-sk-wrap">
                   <input
                     id="profile-signature-title"
                     className="input"
                     type="text"
                     value={sigTitle}
                     onChange={e => setSigTitle(e.target.value)}
-                    disabled={saving}
+                    disabled={saving || sigSaved === null}
                     maxLength={100}
                     autoComplete="organization-title"
                     style={{ width: '100%', boxSizing: 'border-box' }}
                   />
+                  {profileLoading && <span className="sk input-sk" aria-hidden="true" style={{ width: '45%' }} />}
                 </div>
-                <div style={{ flex: '1 1 160px', minWidth: 0 }}>
-                  <label htmlFor="profile-signature-phone" style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500, color: 'var(--fg-2)', marginBottom: 6 }}>
-                    {t('settings.profile.signaturePhone')}
-                  </label>
+              </div>
+              <div style={{ flex: '1 1 160px', minWidth: 0 }}>
+                <label htmlFor="profile-signature-phone" style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500, color: 'var(--fg-2)', marginBottom: 6 }}>
+                  {t('settings.profile.signaturePhone')}
+                </label>
+                <div className="input-sk-wrap">
                   <input
                     id="profile-signature-phone"
                     className="input"
                     type="tel"
                     value={sigPhone}
                     onChange={e => setSigPhone(e.target.value)}
-                    disabled={saving}
+                    disabled={saving || sigSaved === null}
                     maxLength={40}
                     autoComplete="tel"
                     style={{ width: '100%', boxSizing: 'border-box' }}
                   />
+                  {profileLoading && <span className="sk input-sk" aria-hidden="true" style={{ width: '55%' }} />}
                 </div>
               </div>
-              <span style={{ display: 'block', marginTop: 4, fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-                {t('settings.profile.signatureHint')}
-              </span>
             </div>
-          )}
+            <span style={{ display: 'block', marginTop: 4, fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+              {t('settings.profile.signatureHint')}
+            </span>
+          </div>
 
           {/* Email: editable via a confirmation flow */}
           <div className="field">
@@ -7987,7 +8025,7 @@ function LanguageSection() {
 
   // Each language is shown by its own native name (autonym) so the option is
   // recognizable regardless of the current interface language.
-  const LOCALE_LABELS = { en: 'English', nb: 'Norsk', es: 'Español', fr: 'Français', zh: '中文', de: 'Deutsch', pt: 'Português (Brasil)', ja: '日本語', it: 'Italiano' };
+  const LOCALE_LABELS = { en: 'English', nb: 'Norsk', es: 'Español', fr: 'Français', zh: '中文', de: 'Deutsch', pt: 'Português (Brasil)', ja: '日本語', it: 'Italiano', ko: '한국어' };
   const options = routing.locales.map((value) => ({ value, label: LOCALE_LABELS[value] || value }));
 
   return (
@@ -8619,10 +8657,11 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
             />
           </section>
 
-          {/* Sign-in methods (MCPE-16) and the password: change it, or set one
-              when the account has none (a Google or GitHub signup). */}
           <section id="settings-sign-in" className="settings-section">
+            {/* Sign-in methods (MCPE-16): link Google/GitHub to this account. */}
             <SignInMethodsSection email={user?.email ?? ''} hasPassword={user?.hasPassword ?? null} />
+            {/* Password: change it, or set one when the account has none (a
+                Google or GitHub signup). */}
             {user?.hasPassword === false ? <SetPasswordSection /> : <PasswordSection />}
           </section>
 
@@ -8670,7 +8709,7 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
             {/* The Business recipient rule (owner/admin on Business only). */}
             <RecipientRuleSection workspace={workspace} userRole={userRole} />
             {/* Morning brief (Pro): renders nothing unless the feature is visible. */}
-            <MorningBriefSection workspace={workspace} inboxes={inboxes} proFeatures={proFeatures} />
+            <MorningBriefSection workspace={workspace} inboxes={inboxes} proFeatures={proFeatures} userRole={userRole} />
             {/* Google Drive / OneDrive for email_save_to_cloud (MCPE-33): the
                 signed-in person's own drives in this workspace. */}
             <CloudStorageSection />
@@ -8742,45 +8781,79 @@ function deviceIcon(os) {
  * The DELETE /api/security/sessions endpoint revokes all refresh tokens except
  * the current session, so the user stays logged in on this device.
  */
+function SessionsHead({ t }) {
+  return (
+    <thead>
+      <tr>
+        <th>{t('security.colDevice')}</th>
+        <th>{t('security.colIp')}</th>
+        <th>{t('security.colSignedIn')}</th>
+        <th>{t('security.colLastActive')}</th>
+        <th style={{ minWidth: 80 }}>{t('security.colStatus')}</th>
+      </tr>
+    </thead>
+  );
+}
+
+/** The sessions table at its real size: same head, rows shaped like a session. */
+function SessionsSkeleton({ t }) {
+  return (
+    <div className="tbl-wrap" data-testid="security-sessions-skeleton">
+      <table className="tbl">
+        <SessionsHead t={t} />
+        <tbody aria-hidden="true">
+          {[0, 1].map(i => (
+            <tr key={i}>
+              <td>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span className="sk" style={{ width: 32, height: 32, borderRadius: 8 }} />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <span className="sk" style={{ width: 72, height: 13 }} />
+                    <span className="sk" style={{ width: 52, height: 11 }} />
+                  </div>
+                </div>
+              </td>
+              <td><span className="sk" style={{ width: 88, height: 12 }} /></td>
+              <td><span className="sk" style={{ width: 64, height: 12 }} /></td>
+              <td><span className="sk" style={{ width: 64, height: 12 }} /></td>
+              <td><span className="sk sk-pill" style={{ width: 76, height: 20 }} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function ActiveSessionsSection() {
   const t = useTranslations('dashboard');
-  const [sessions, setSessions] = useState(null);   // null = loading
-  const [fetchErr, setFetchErr] = useState(null);
   const [signingOut, setSigningOut] = useState(false);
   // Tracks which individual session IDs are currently being revoked.
   const [revokingIds, setRevokingIds] = useState(new Set());
   const { toast } = useToast();
 
-  // Fetch sessions on first render
-  const loadSessions = async () => {
-    setFetchErr(null);
-    setSessions(null);
-    try {
-      const res = await fetch('/api/security/sessions');
-      if (!res.ok) {
-        let msg = t('security.errLoadSessions');
-        try { const d = await res.json(); if (typeof d?.error === 'string') msg = d.error; } catch { /* ignore */ }
-        setFetchErr(msg);
-        return;
-      }
-      const data = await res.json();
-      setSessions(data.sessions ?? []);
-    } catch {
-      setFetchErr(t('security.networkError'));
-    }
-  };
-
-  // Load on mount
-  // Loads the session list on mount; the fetch sets state.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { loadSessions(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Through the dashboard cache ('live': other devices sign in and out). The
+  // last list shows at once; Revoke and "Sign out others" wait until this
+  // visit has refreshed it, so nobody acts on a session that is already gone.
+  const { data, error, isFresh, mutate } = useDashboardData('/api/security/sessions', { tier: 'live' });
+  const sessions = data === undefined ? null : (data?.sessions ?? []);   // null = loading
+  const fetchErr = !error
+    ? null
+    : (typeof error.body?.error === 'string'
+      ? error.body.error
+      : t(error instanceof DashboardFetchError ? 'security.errLoadSessions' : 'security.networkError'));
+  const setSessions = (update) => mutate(
+    current => ({ ...(current ?? {}), sessions: update(current?.sessions ?? []) }),
+    { revalidate: false },
+  );
+  const loadSessions = () => { mutate(); };
 
   const otherSessionCount = sessions
     ? sessions.filter(s => !s.isCurrent).length
     : 0;
 
   const handleSignOutOthers = async () => {
-    if (signingOut || otherSessionCount === 0) return;
+    if (signingOut || !isFresh || otherSessionCount === 0) return;
     setSigningOut(true);
     try {
       const res = await fetch('/api/security/sessions', { method: 'DELETE' });
@@ -8790,8 +8863,8 @@ function ActiveSessionsSection() {
         toast({ message: msg, variant: 'error' });
         return;
       }
-      // Remove all non-current sessions from local state
-      setSessions(prev => (prev ?? []).filter(s => s.isCurrent));
+      // Remove all non-current sessions from the cached list
+      setSessions(prev => prev.filter(s => s.isCurrent));
       toast({
         message: otherSessionCount === 1
           ? t('security.signedOutOne')
@@ -8807,7 +8880,7 @@ function ActiveSessionsSection() {
 
   // Per-row revoke: calls DELETE /api/security/sessions with the session id.
   const handleRevokeSession = async (sessionId) => {
-    if (revokingIds.has(sessionId)) return;
+    if (!isFresh || revokingIds.has(sessionId)) return;
     setRevokingIds(prev => new Set([...prev, sessionId]));
     try {
       const res = await fetch('/api/security/sessions', {
@@ -8821,7 +8894,7 @@ function ActiveSessionsSection() {
         toast({ message: msg, variant: 'error' });
         return;
       }
-      setSessions(prev => (prev ?? []).filter(s => s.id !== sessionId));
+      setSessions(prev => prev.filter(s => s.id !== sessionId));
       toast({ message: 'Session revoked.', variant: 'success' });
     } catch {
       toast({ message: t('security.networkError'), variant: 'error' });
@@ -8845,7 +8918,7 @@ function ActiveSessionsSection() {
               variant="danger"
               size="sm"
               onClick={handleSignOutOthers}
-              disabled={signingOut}
+              disabled={signingOut || !isFresh}
             >
               {signingOut
                 ? t('security.signingOut')
@@ -8854,21 +8927,6 @@ function ActiveSessionsSection() {
           </div>
         )}
       </div>
-
-      {/* Loading skeleton */}
-      {sessions === null && !fetchErr && (
-        <div style={{ padding: '20px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {[1, 2].map(i => (
-            <div key={i} style={{
-              height: 48, borderRadius: 8,
-              background: 'var(--ink-100)',
-              animation: 'pulse 1.4s ease-in-out infinite',
-              opacity: 0.6,
-            }} />
-          ))}
-          <style>{`@keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:.9} }`}</style>
-        </div>
-      )}
 
       {/* Fetch error */}
       {fetchErr && (
@@ -8891,7 +8949,14 @@ function ActiveSessionsSection() {
         </div>
       )}
 
-      {/* Sessions list */}
+      {/* Sessions list. The card and its header never wait; while the first
+          copy loads, the table head shows over shimmer rows in a block that
+          keeps the height the list last had. */}
+      <StableBlock
+        id="security-sessions"
+        loading={sessions === null && !fetchErr}
+        skeleton={<SessionsSkeleton t={t} />}
+      >
       {sessions !== null && sessions.length === 0 && (
         <div className="empty">
           <div className="ico"><Icon name="shield" size={20} /></div>
@@ -8903,15 +8968,7 @@ function ActiveSessionsSection() {
       {sessions !== null && sessions.length > 0 && (
         <div className="tbl-wrap">
         <table className="tbl">
-          <thead>
-            <tr>
-              <th>{t('security.colDevice')}</th>
-              <th>{t('security.colIp')}</th>
-              <th>{t('security.colSignedIn')}</th>
-              <th>{t('security.colLastActive')}</th>
-              <th style={{ minWidth: 80 }}>{t('security.colStatus')}</th>
-            </tr>
-          </thead>
+          <SessionsHead t={t} />
           <tbody>
             {sessions.map(session => (
               <tr key={session.id}>
@@ -8984,7 +9041,7 @@ function ActiveSessionsSection() {
                         variant="danger"
                         size="sm"
                         onClick={() => handleRevokeSession(session.id)}
-                        disabled={revokingIds.has(session.id) || signingOut}
+                        disabled={!isFresh || revokingIds.has(session.id) || signingOut}
                       >
                         {revokingIds.has(session.id) ? 'Revoking…' : 'Revoke'}
                       </Btn>
@@ -8997,6 +9054,7 @@ function ActiveSessionsSection() {
         </table>
         </div>
       )}
+      </StableBlock>
     </div>
   );
 }
@@ -9244,9 +9302,6 @@ export function SecurityPage({ auditLog, userRole }) {
       {/* Active sessions: loaded client-side */}
       <ActiveSessionsSection />
 
-      {/* SAML single sign-on: owner/admin on the enterprise plan only */}
-      <SsoSettingsSection userRole={userRole} />
-
       {/* Team changes and the CSV export: owners and admins only. */}
       {canManageAudit && <AuditTeamChanges />}
 
@@ -9355,6 +9410,11 @@ export function SecurityPage({ auditLog, userRole }) {
           </div>
         )}
       </div>
+
+      {/* SAML single sign-on: owner/admin on the enterprise plan only. Last on
+          the page: whether it shows is known only once GET /api/sso answers,
+          so it must never appear above content already on screen. */}
+      <SsoSettingsSection userRole={userRole} />
     </div>
   );
 }

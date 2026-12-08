@@ -38,7 +38,7 @@
       },
       {
         "data": "Jeton OAuth ou mot de passe d'application",
-        "accessed": "Déchiffré sur nos serveurs uniquement pour la requête qui en a besoin",
+        "accessed": "Déchiffré sur nos serveurs uniquement pour se connecter à votre boîte : pour un appel de votre agent, ou pour une fonctionnalité que vous avez configurée et qui tourne en arrière-plan (envois programmés, automatisations, rappels, le brief du matin, notifications de nouveaux e-mails)",
         "stored": "Oui, chiffré au repos avec AES-256-GCM ; la clé est conservée séparément"
       },
       {
@@ -67,12 +67,17 @@
         "stored": "Expéditeur et 120 premiers caractères de l'objet, pendant 90 jours. Jamais le corps"
       },
       {
+        "data": "Fichiers que vous envoyez pour les joindre à un e-mail",
+        "accessed": "Envoyés par vous via un lien à usage unique, puis lus quand votre agent les joint",
+        "stored": "Dans un stockage privé, supprimés environ 2 heures après l'envoi"
+      },
+      {
         "data": "Activité des appels d'outils (métadonnées)",
         "accessed": "Enregistrée pour votre propre journal d'audit",
-        "stored": "Nom de l'outil, boîte de réception, horodatage et statut uniquement. Aucun contenu d'e-mail"
+        "stored": "Nom de l'outil, boîte de réception, la clé ou la personne à l'origine de l'appel, horodatage, durée, statut et code d'erreur. Aucun contenu d'e-mail"
       }
     ],
-    "outro": "Les exceptions délibérées sont les fonctionnalités qui doivent se souvenir d'une partie d'un message : un envoi programmé ou retenu, une relance ou mise en attente, et le journal d'exécution des automatisations. Chacune ne garde que ce dont elle a besoin, pendant la durée indiquée dans le tableau ci-dessus."
+    "outro": "Les exceptions délibérées sont les fonctionnalités qui doivent se souvenir d'une partie d'un message, ou d'un fichier que vous nous confiez : un envoi programmé ou retenu, une relance ou mise en attente, le journal d'exécution des automatisations et un fichier que vous envoyez pour le joindre. Chacune ne garde que ce dont elle a besoin, pendant la durée indiquée dans le tableau ci-dessus."
   },
   "verify": {
     "title": "3. Vous n'avez pas à me faire confiance, vous pouvez vérifier",
@@ -104,17 +109,66 @@
       "Les jetons OAuth et les identifiants IMAP sont chiffrés au repos avec AES-256-GCM. La clé de chiffrement est conservée comme secret serveur, séparément de la base de données, et n'est jamais stockée avec les données chiffrées.",
       "Les clés d'API sont hachées avec SHA-256 avant le stockage. La clé brute ne peut pas être récupérée à partir du hachage.",
       "L'accès à la base de données est protégé par des politiques de Row-Level Security qui empêchent un espace de travail d'atteindre les données d'un autre, même si une requête est mal écrite.",
-      "L'accès administratif à l'infrastructure de production nécessite une authentification multifacteur et est journalisé."
+      "L'accès administratif à l'infrastructure de production est limité à une seule personne et nécessite une authentification multifacteur."
     ]
   },
+  "deletion": {
+    "title": "6. Quand vos données sont supprimées",
+    "intro": "Quand vous supprimez votre compte dans les Paramètres, voici ce qui se passe et à quel moment. Vous recevez tout de suite un e-mail de confirmation, puis un second quand l'effacement est terminé.",
+    "thWhat": "Quoi",
+    "thWhen": "Quand c'est supprimé",
+    "rows": [
+      {
+        "what": "Votre abonnement",
+        "when": "Résilié immédiatement. Aucun autre prélèvement."
+      },
+      {
+        "what": "Mots de passe et jetons des boîtes mail",
+        "when": "Effacés immédiatement. Pour Gmail connecté avec la connexion Google, nous demandons aussi à Google de mettre fin à notre accès."
+      },
+      {
+        "what": "Clés API et connexions aux applications d'IA",
+        "when": "Révoquées immédiatement."
+      },
+      {
+        "what": "E-mails programmés et envois en attente d'approbation",
+        "when": "Annulés immédiatement, et le message stocké est supprimé."
+      },
+      {
+        "what": "Votre compte, vos espaces de travail, les réglages de vos boîtes mail, le journal d'activité, le journal de sécurité, l'historique d'envoi, les règles et les rappels",
+        "when": "Effacés par une tâche quotidienne 29 à 30 jours après la suppression du compte. D'ici là, le compte est inutilisable, mais nous pouvons le restaurer si vous nous écrivez."
+      },
+      {
+        "what": "Messages que vous avez envoyés via le formulaire de support de l'application",
+        "when": "Le contenu est effacé avec le compte. La référence du ticket, sa catégorie et ses dates sont conservées."
+      },
+      {
+        "what": "Votre fiche client chez Stripe",
+        "when": "Supprimée avec le compte si vous n'avez jamais payé. Si vous avez payé, les factures et les justificatifs de paiement restent chez Stripe pendant 5 ans, comme l'exige la loi comptable norvégienne."
+      },
+      {
+        "what": "Sauvegardes de la base de données",
+        "when": "Les sauvegardes quotidiennes chiffrées sont conservées 7 jours. Les données effacées ont donc disparu des sauvegardes au plus tard 8 jours après leur effacement."
+      },
+      {
+        "what": "Une boîte mail que vous déconnectez (le compte reste)",
+        "when": "Son mot de passe ou son jeton est effacé immédiatement. Ses réglages sont effacés 30 jours plus tard."
+      },
+      {
+        "what": "Statistiques",
+        "when": "Une ligne anonyme par compte effacé : date d'inscription, date de suppression, offre, et si le compte a payé un jour. Rien qui vous identifie."
+      }
+    ],
+    "outro": "Vous voulez que ce soit fait plus tôt ? Écrivez à <supportEmail></supportEmail> depuis l'adresse e-mail de votre compte. Une fois la demande confirmée, nous effaçons tout immédiatement, sans le délai de 30 jours, à l'exception des justificatifs de paiement que la loi nous oblige à conserver."
+  },
   "google": {
-    "title": "6. Vérification Google, Microsoft et fournisseurs",
+    "title": "7. Vérification Google, Microsoft et fournisseurs",
     "p1": "L'accès à Gmail utilise les portées restreintes de Google, le niveau que Google examine le plus minutieusement.",
     "p2": "L'utilisation et le transfert par MCPEmails des informations reçues des API de Google vers toute autre application respectent la <link>Google API Services User Data Policy</link>, y compris les exigences Limited Use.",
     "p3": "L'accès à Outlook et Microsoft 365 passe par Microsoft Graph, depuis une application dont l'éditeur est vérifié par Microsoft, et ne demande qu'un ensemble nommé d'autorisations affiché sur l'écran de consentement de Microsoft : Mail.ReadWrite, Mail.Send, offline_access, openid, profile et email. Pour Fastmail, iCloud, Yahoo, Zoho, Yandex et les autres fournisseurs IMAP, vous vous connectez avec un mot de passe d'application délivré par le fournisseur, que vous pouvez révoquer à tout moment, sans aucune portée OAuth large que nous pourrions demander à l'excès."
   },
   "subprocessors": {
-    "title": "7. Sous-traitants",
+    "title": "8. Sous-traitants",
     "intro": "Nous gardons courte la liste des entreprises qui touchent à des données. Chacune ne traite les données que sur nos instructions, dans le cadre d'un accord de traitement des données ou des conditions standard de traitement des données du fournisseur, et notre <dpa>accord de traitement des données</dpa> est à la disposition des clients qui en ont besoin. Notez ce qui est absent : aucun fournisseur d'IA ne figure sur cette liste. MCPEmails n'envoie vos e-mails à aucun modèle de son choix. C'est votre agent qui le fait, sous votre contrôle et selon la politique de données de son fournisseur.",
     "thProvider": "Fournisseur",
     "thPurpose": "Finalité",
@@ -153,7 +207,7 @@
     ]
   },
   "report": {
-    "title": "8. Signaler une vulnérabilité",
+    "title": "9. Signaler une vulnérabilité",
     "p1": "Si vous trouvez un problème de sécurité, signalez-le. Je préfère de loin l'apprendre de votre part plutôt que de le découvrir plus tard.",
     "points": [
       "Écrivez à <securityEmail></securityEmail> avec les détails et les étapes pour reproduire.",

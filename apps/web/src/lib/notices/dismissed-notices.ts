@@ -22,6 +22,9 @@
  *                      one key PER MAILBOX. The line comes back only for a
  *                      mailbox that was not flagged when it was dismissed, and
  *                      then names only the new one(s).
+ *   review:trustpilot, review:trustpilot-opened
+ *                      The Trustpilot ask (lib/notices/review-card.mjs): either
+ *                      one and it never comes back.
  */
 
 export const DISMISSED_NOTICES_KEY = 'dismissed_notices';
@@ -29,7 +32,7 @@ export const DISMISSED_NOTICES_KEY = 'dismissed_notices';
 /** Keep the list short: user_metadata rides in the session token. */
 export const MAX_DISMISSED_NOTICES = 40;
 
-const KEY_PATTERN = /^(oa:login|oa:[a-z0-9]{1,16}|elsewhere:[A-Za-z0-9-]{1,64})$/;
+const KEY_PATTERN = /^(oa:login|oa:[a-z0-9]{1,16}|elsewhere:[A-Za-z0-9-]{1,64}|review:trustpilot|review:trustpilot-opened)$/;
 
 /** A key this store accepts. Anything else is refused by the route. */
 export function isDismissKey(value: unknown): value is string {

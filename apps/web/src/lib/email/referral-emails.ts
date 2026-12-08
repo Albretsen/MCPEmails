@@ -16,7 +16,7 @@
  * referral and side, as src/lib/email/billing-lifecycle.ts. The dispatcher
  * skips deleted accounts before calling this (accountState).
  *
- * LOCALE. en, nb, de, pt, ja, es, fr and it (zh reads English), like the billing
+ * LOCALE. en, nb, de, pt, ja, es, fr, it and ko (zh reads English), like the billing
  * emails. The dispatcher looks up the recipient's
  * `workspaces.acquisition_locale` and passes it in as `locale`
  * (src/lib/email/email-locale.ts); absent or unknown sends English. The copy

@@ -1,0 +1,121 @@
+{
+  "_rules": "Every claim here must be backed by code or an existing page: approval hold, scheduled send, follow-up reminders, triage automations (no delete, no LLM), several mailboxes on one login, sender name and signature per mailbox. No claims about MLS, CRM or portal integrations we do not have. Prompts use example.com style names only.",
+  "meta": {
+    "title": "IA y correo para agentes inmobiliarios: Claude y ChatGPT",
+    "description": "Claude o ChatGPT trabajan en tu bandeja real: responden a compradores, reclaman documentos y programan seguimientos. Los envíos pueden esperar tu aprobación."
+  },
+  "hero": {
+    "eyebrow": "Para agentes inmobiliarios y agencias",
+    "titleLine1": "Responde a cada consulta desde la bandeja",
+    "titleLine2": "que ya usas",
+    "lead": "Un agente vive en el correo: contactos de los portales, solicitudes de visita, novedades del banco, el informe de tasación, el comprador que escribió a las 11 de la noche. MCPEmails conecta tu buzón real con Claude, ChatGPT o cualquier cliente MCP, para que tu asistente encuentre quién sigue esperando, redacte la respuesta con tu estilo y deje preparado el seguimiento. Tú eliges si puede enviar, y cada mensaje puede esperar tu aprobación.",
+    "ctaPrimary": "Conecta tu bandeja gratis",
+    "ctaSecondary": "Mira lo que hace"
+  },
+  "pains": {
+    "eyebrow": "El trabajo",
+    "title": "Responder el primero, y una docena de hilos por operación",
+    "sub": "El primer agente que responde suele quedarse con el cliente, y cada operación pasa por un montón de correos de personas que necesitan algo antes del viernes.",
+    "items": [
+      {
+        "tag": "Contactos",
+        "h": "Mira quién sigue esperando",
+        "p": "Pide a tu asistente que <b>liste todas las consultas de esta semana que aún no tienen respuesta</b>. Lee el buzón en vivo y te da una sola lista, con un borrador de respuesta para cada una si quieres."
+      },
+      {
+        "tag": "Operaciones",
+        "h": "Una cronología por inmueble",
+        "p": "Pide <b>todo lo relacionado con Calle del Puerto 14 desde que se aceptó la oferta</b>: el banco, el tasador, el otro agente, la notaría. El asistente lee los hilos y te dice qué sigue pendiente."
+      },
+      {
+        "tag": "Seguimiento",
+        "h": "Seguimientos que no dependen de la memoria",
+        "p": "Programa un mensaje para que salga más tarde, o pon un recordatorio de seguimiento en un hilo para que vuelva a ti si nadie contesta. Ambos se ejecutan en nuestro servidor, así que ocurren aunque tengas el portátil cerrado."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Un día de trabajo",
+    "title": "Lo que escriben los agentes",
+    "sub": "Hablas con el cliente de IA que ya usas. Trabaja dentro del buzón real.",
+    "prompts": [
+      "Lista todas las consultas de compradores de esta semana que no he contestado, de la más reciente a la más antigua.",
+      "Redacta una respuesta cordial a la solicitud de visita de Calle del Puerto 14 ofreciendo el sábado a las 10:00 o a las 14:00. Guárdala como borrador.",
+      "Busca el informe de tasación del piso de la calle del Arce y resume los problemas que señala.",
+      "¿Qué correos sobre la firma de la calle del Roble siguen esperando algo por mi parte?",
+      "Programa el correo de bajada de precio a comprador@example.com para el lunes a las 8:00.",
+      "Si el banco no ha contestado a mi último correo antes del jueves, recuérdamelo."
+    ]
+  },
+  "safety": {
+    "eyebrow": "Control",
+    "title": "Sigues siendo tú quien pulsa enviar",
+    "sub": "Estos límites los aplica nuestro servidor. No son sugerencias al modelo.",
+    "items": [
+      {
+        "icon": "shield",
+        "h": "Aprobación del correo saliente",
+        "p": "Actívala por buzón y cada envío, respuesta, reenvío y envío programado desde tu cliente de IA espera en tu panel hasta que lo apruebas o lo rechazas. Incluida en todos los planes, también en Free."
+      },
+      {
+        "icon": "mail",
+        "h": "El correo sale de tu propia dirección",
+        "p": "Los mensajes salen a través de tu propio proveedor o servidor de correo, con tu nombre de remitente y tu firma, así que las respuestas te llegan a ti y nada parece salido de una herramienta de envíos masivos."
+      },
+      {
+        "icon": "refresh",
+        "h": "Archivado rutinario según un horario",
+        "p": "Las automatizaciones de clasificación ejecutan una búsqueda guardada más una acción fija, como mover los avisos de los portales a una carpeta, sin ningún modelo de IA de por medio. Una automatización nunca puede borrar correo."
+      },
+      {
+        "icon": "ghost",
+        "h": "El correo se lee en vivo, no se copia",
+        "p": "Los mensajes se obtienen de tu proveedor en cada petición y se entregan a tu cliente de IA. Guardamos la credencial cifrada, y contenido solo para las funciones que lo necesitan, como un envío programado hasta que sale."
+      }
+    ],
+    "link": "Lee cómo funciona la seguridad"
+  },
+  "providers": {
+    "eyebrow": "Cualquier proveedor",
+    "title": "Dirección personal, dirección de la agencia, o las dos",
+    "sub": "Conecta el buzón de la agencia y el tuyo uno junto al otro, y cada petición indica sobre cuál actúa. Cualquier buzón con IMAP y SMTP se conecta con su dirección y su contraseña. Microsoft 365 se conecta iniciando sesión con Microsoft, y puede que el administrador de TI de la agencia tenga que aprobar MCPEmails una vez. Gmail y Google Workspace se conectan con una contraseña de aplicación de Google.",
+    "ctas": [
+      { "label": "Conectar Gmail o Google Workspace", "href": "/connect/gmail" },
+      { "label": "Conectar Microsoft 365", "href": "/connect/office365" },
+      { "label": "Conectar cualquier buzón IMAP", "href": "/connect/imap" }
+    ],
+    "matrix": "Mira cómo se conecta cada proveedor"
+  },
+  "faq": {
+    "eyebrow": "Preguntas",
+    "title": "Lo que preguntan los agentes antes de conectar",
+    "items": [
+      {
+        "q": "¿Responderá a los contactos por su cuenta?",
+        "a": "Solo si se lo permites. Por defecto, tu asistente escribe y envía cuando se lo pides en la conversación. Activa la aprobación de envíos y cada mensaje saliente te espera, o conéctalo sin el permiso de envío para que solo pueda leer y guardar borradores."
+      },
+      {
+        "q": "¿Se conecta a mi CRM o a los portales inmobiliarios?",
+        "a": "No. MCPEmails se ocupa solo del correo. Muchos clientes de IA pueden conectar varias herramientas a la vez, así que tu asistente puede usar MCPEmails junto a otros conectores que ya tengas."
+      },
+      {
+        "q": "¿Puedo usarlo desde el móvil?",
+        "a": "Lo usas dentro de tu cliente de IA. Si la app móvil de ese cliente ofrece los conectores que configuraste en la web, las herramientas de correo vienen con ellos."
+      },
+      {
+        "q": "¿Puede usarlo también mi asistente o mi coordinador de operaciones?",
+        "a": "Sí, en el plan Business: cada miembro tiene su propio acceso y su rol, sus buzones siguen siendo privados y tú eliges quién puede leer o enviar desde una dirección compartida."
+      },
+      {
+        "q": "¿Se almacena mi correo en vuestros servidores?",
+        "a": "El correo que lee tu asistente se obtiene en vivo y no se conserva. Guardamos la credencial cifrada de cada buzón, más contenido solo para las funciones que lo necesitan, como un envío programado hasta que sale. La página de seguridad enumera cada una."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Descubre quién sigue esperando una respuesta",
+    "sub": "Conecta un buzón gratis, sin tarjeta, y hazle esa pregunta a tu asistente.",
+    "ctaPrimary": "Conecta tu bandeja gratis",
+    "ctaSecondary": "Lee la documentación"
+  }
+}

@@ -235,6 +235,8 @@ function recordingClient(tables: Record<string, Row[]>) {
       is: (c: string, v: unknown) => (is.push([c, v]), builder),
       lt: () => builder,
       lte: (c: string, v: unknown) => (lte.push([c, v]), builder),
+      // The dispatcher's retry_after filter: no row here carries one.
+      or: () => builder,
       order: () => builder,
       limit: () => builder,
       single: () => {

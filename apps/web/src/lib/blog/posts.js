@@ -28,6 +28,7 @@ export const AUTHORS = {
       pt: 'Fundador e engenheiro, MCPEmails',
       ja: 'MCPEmails 創業者・エンジニア',
       it: 'Fondatore e ingegnere, MCPEmails',
+      ko: 'MCPEmails 창업자 겸 엔지니어',
       zh: 'MCPEmails 创始人兼工程师',
     },
     avatar: '/blog/author-asgeir.svg',
@@ -40,6 +41,7 @@ export const AUTHORS = {
       pt: 'Asgeir desenvolve o MCPEmails, a ponte que permite a agentes de IA ler, pesquisar e enviar e-mails de verdade pelo Model Context Protocol. Ele escreve sobre agentes, infraestrutura de e-mail e experiência do desenvolvedor.',
       ja: 'Asgeirは、AIエージェントがModel Context Protocolを通じて実際のメールを読み、検索し、送信できるようにする橋渡し役、MCPEmailsを開発しています。エージェント、メールインフラ、開発者体験について執筆しています。',
       it: "Asgeir sviluppa MCPEmails, il ponte che permette agli agenti AI di leggere, cercare e inviare email vere tramite il Model Context Protocol. Scrive di agenti, infrastruttura email ed esperienza degli sviluppatori.",
+      ko: 'Asgeir는 AI 에이전트가 Model Context Protocol을 통해 실제 이메일을 읽고, 검색하고, 보낼 수 있게 해 주는 MCPEmails를 만들고 있습니다. 에이전트, 이메일 인프라, 개발자 경험에 대해 글을 씁니다.',
       zh: 'Asgeir 开发 MCPEmails，一座让 AI 智能体通过 Model Context Protocol 读取、搜索和发送真实邮件的桥梁。他撰写关于智能体、邮件基础设施和开发者体验的文章。',
     },
     url: 'https://mcpemails.com/blog',
@@ -92,6 +94,9 @@ import connectChatgptOutlookComHotmail from './posts/connect-chatgpt-to-outlook-
 import dailyEmailBriefing from './posts/daily-email-briefing-with-claude-and-chatgpt';
 import multipleAccountsClaudeCowork from './posts/multiple-email-accounts-in-claude-cowork';
 import connectAnyEmailToClaudeAndChatgpt from './posts/connect-any-email-to-claude-and-chatgpt';
+import canGeminiReadMyEmail from './posts/can-gemini-read-my-email';
+import canChatgptReadMyEmail from './posts/can-chatgpt-read-my-email';
+import canGrokReadMyEmail from './posts/can-grok-read-my-email';
 
 // Sidecar translations: { [slug]: { [locale]: { title, description, coverAlt, content } } }.
 import TRANSLATIONS from './translations';
@@ -140,6 +145,9 @@ const MODULE_POSTS = [
   dailyEmailBriefing,
   multipleAccountsClaudeCowork,
   connectAnyEmailToClaudeAndChatgpt,
+  canGeminiReadMyEmail,
+  canChatgptReadMyEmail,
+  canGrokReadMyEmail,
 ];
 
 /** @type {Array<import('./types').Post>} */
@@ -255,6 +263,11 @@ const RELEVANCE_ORDER = [
   'connect-any-email-to-claude-and-chatgpt',
   'multiple-email-accounts-in-claude-cowork',
   'can-claude-read-my-email',
+  // Added 2026-12-07: the Gemini twin of the post above, English only.
+  'can-gemini-read-my-email',
+  // Added 2026-12-07: the same question for ChatGPT and Grok.
+  'can-chatgpt-read-my-email',
+  'can-grok-read-my-email',
   'connect-email-to-ai-agent-under-2-minutes',
   'connect-claude-to-apple-mail',
   'claude-custom-connectors-explained',

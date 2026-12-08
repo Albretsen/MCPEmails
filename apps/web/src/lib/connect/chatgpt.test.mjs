@@ -45,7 +45,7 @@ const EM_DASH = new RegExp('[' + String.fromCharCode(0x2014, 0x2015) + ']');
 // web, Pro gets read/fetch only, and Go and Plus are not mentioned. They are
 // added under Plugins, Personal, Add, with no developer mode. Menu labels stay
 // in English in every locale.
-const PAID_PLAN = /paid plan|betalt abonnement|plan de pago|formule payante|kostenpflichtig|plano pago|piano a pagamento|有料プラン|付费/;
+const PAID_PLAN = /paid plan|betalt abonnement|plan de pago|formule payante|kostenpflichtig|plano pago|piano a pagamento|有料プラン|유료 요금제|付费/;
 const PLAN_SOURCE = /Business.{1,8}Enterprise\/Edu/;
 // ja quotes OpenAI's Japanese label (プラグイン) in 「」.
 const MENU_PATH = /(?:Plugins|プラグイン)」?[,、]\s*「?(?:Personal|Persönlich)/; // de: "Persönlich" is the label help.openai.com/de-de shows

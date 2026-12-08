@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Btn } from '../Primitives';
 import { Link } from '@/i18n/navigation';
 import { useAppLocale } from '../i18n/AppLocaleProvider';
 import { pricingCompareHref } from '@/lib/billing/upgrade-intent.mjs';
+import { useDashboardData } from './data/dashboardData';
 
 /**
  * Settings > Workspace > Morning brief (Pro feature `morning_brief`): a daily
@@ -54,52 +55,58 @@ function timeZoneOptions(current) {
   return [...all].sort();
 }
 
-export function MorningBriefSection({ workspace, inboxes = [], proFeatures = null }) {
+export function MorningBriefSection({ workspace, inboxes = [], proFeatures = null, userRole = null }) {
   if (!morningBriefAvailable(proFeatures) || !workspace?.id) return null;
-  return <MorningBriefForm workspace={workspace} inboxes={inboxes} allowed={proFeatures?.allowed === true} />;
+  return <MorningBriefForm workspace={workspace} inboxes={inboxes} allowed={proFeatures?.allowed === true} userRole={userRole} />;
 }
 
-function MorningBriefForm({ workspace, inboxes, allowed }) {
+// What the form shows before the first copy arrives: every field in place,
+// empty, disabled and shimmering, so nothing moves when the answer lands.
+const PENDING_FORM = { enabled: false, hour: '', timezone: '', inbox_id: '', vipText: '' };
+
+function formFromBody(body) {
+  const s = body.settings ?? { ...body.defaults, timezone: browserTimeZone() };
+  return {
+    enabled: s.enabled === true,
+    hour: Number.isInteger(s.hour) ? s.hour : 7,
+    timezone: s.timezone || browserTimeZone(),
+    inbox_id: s.inbox_id ?? '',
+    vipText: (s.vip_senders ?? []).join('\n'),
+  };
+}
+
+function MorningBriefForm({ workspace, inboxes, allowed, userRole }) {
   const t = useTranslations('dashboard');
   const { locale } = useAppLocale();
   const endpoint = `/api/workspaces/${encodeURIComponent(workspace.id)}/morning-brief`;
-  const [loaded, setLoaded] = useState(null);
-  const [loadError, setLoadError] = useState(null);
-  const [form, setForm] = useState(null);
+  // Through the dashboard cache ('settled': only owners and admins here change
+  // it), so a return visit shows the saved settings at once.
+  const brief = useDashboardData(endpoint, { tier: 'settled' });
+  const loaded = brief.data ?? null;
+  const loadError = brief.error
+    ? (KNOWN_ERRORS.has(brief.error?.body?.error) ? brief.error.body.error : 'load')
+    : null;
+  // What the user changed. null until the first edit: the form then follows
+  // the saved settings, so a background refresh never overwrites an edit.
+  const [edited, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState(null);
 
   const targets = inboxes.filter(i => i.status !== 'pending');
 
-  useEffect(() => {
-    let live = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLoaded(null);
-    setLoadError(null);
-    fetch(endpoint)
-      .then(async res => {
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(KNOWN_ERRORS.has(body.error) ? body.error : 'load');
-        return body;
-      })
-      .then(body => {
-        if (!live) return;
-        const s = body.settings ?? { ...body.defaults, timezone: browserTimeZone() };
-        setLoaded(body);
-        setForm({
-          enabled: s.enabled === true,
-          hour: Number.isInteger(s.hour) ? s.hour : 7,
-          timezone: s.timezone || browserTimeZone(),
-          inbox_id: s.inbox_id ?? '',
-          vipText: (s.vip_senders ?? []).join('\n'),
-        });
-      })
-      .catch(err => { if (live) setLoadError(KNOWN_ERRORS.has(err.message) ? err.message : 'load'); });
-    return () => { live = false; };
-  }, [endpoint]);
+  const form = edited ?? (loaded ? formFromBody(loaded) : null);
+  // Before the first copy: the same fields, empty and disabled.
+  const pending = form === null;
+  const shown = form ?? PENDING_FORM;
+  // The read-only note: from the answer once it is here; before that from the
+  // role (the route's can_manage is owner or admin), so it never pops in
+  // above the form. Without a role prop it waits for the answer.
+  const roleCanManage = userRole ? (userRole === 'owner' || userRole === 'admin') : null;
+  const showRoleNote = allowed && (loaded ? loaded.can_manage === false : roleCanManage === false);
+  const sk = (width) => (pending ? <span className="sk input-sk" aria-hidden="true" style={{ width }} /> : null);
 
   const canEdit = allowed && loaded?.allowed === true && loaded?.can_manage === true;
-  const update = patch => { setForm(f => ({ ...f, ...patch })); setStatus(null); };
+  const update = patch => { setForm(f => ({ ...(f ?? form), ...patch })); setStatus(null); };
 
   const save = async () => {
     if (saving || !canEdit || !form) return;
@@ -123,8 +130,13 @@ function MorningBriefForm({ workspace, inboxes, allowed }) {
         setStatus({ kind: 'error', key: KNOWN_ERRORS.has(body.error) ? body.error : 'save', detail: body.detail ?? '', max: body.max_vips ?? 50 });
         return;
       }
-      setForm(f => ({ ...f, vipText: (body.settings?.vip_senders ?? []).join('\n') }));
-      setLoaded(l => ({ ...l, status: l?.status ? { ...l.status, paused: false } : l?.status }));
+      // Write through with the server's answer; the form then follows it.
+      await brief.mutate(l => ({
+        ...l,
+        settings: body.settings ? { ...body.settings } : l?.settings,
+        status: l?.status ? { ...l.status, paused: false } : l?.status,
+      }), { revalidate: false });
+      setForm(null);
       setStatus({ kind: 'ok' });
     } catch {
       setStatus({ kind: 'error', key: 'save' });
@@ -147,58 +159,72 @@ function MorningBriefForm({ workspace, inboxes, allowed }) {
           <div className="sub">{t('settings.morningBrief.sub')}</div>
         </div>
       </div>
-      <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }} aria-busy={(pending && !loadError) || undefined}>
         {!allowed && (
           <p style={line} data-pro-upsell>
             {t('settings.morningBrief.proOnly')}{' '}
             <Link href={pricingCompareHref('solo', false)}>{t('settings.morningBrief.upgrade')}</Link>
           </p>
         )}
-        {allowed && loaded && loaded.can_manage === false && (
+        {showRoleNote && (
           <p style={line} role="note">{t('settings.morningBrief.roleNote')}</p>
         )}
 
         {loadError ? (
           <div role="alert" style={{ ...line, color: 'var(--red-500)' }}>{t(`settings.morningBrief.errors.${loadError}`)}</div>
-        ) : !form ? (
-          <p style={line}>{t('settings.morningBrief.loading')}</p>
         ) : (
           <>
-            <label htmlFor="morning-brief-enabled" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-sans)', fontSize: 13, color: canEdit ? 'var(--fg-1)' : 'var(--fg-3)' }}>
-              <input
-                id="morning-brief-enabled"
-                type="checkbox"
-                checked={form.enabled}
-                disabled={!canEdit || saving}
-                onChange={e => update({ enabled: e.target.checked })}
-                style={{ accentColor: 'var(--brand)' }}
-              />
+            <label htmlFor={pending ? undefined : 'morning-brief-enabled'} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-sans)', fontSize: 13, color: canEdit ? 'var(--fg-1)' : 'var(--fg-3)' }}>
+              {pending ? (
+                <span className="sk" aria-hidden="true" style={{ width: 13, height: 13, margin: '3px 3px 3px 4px' }} />
+              ) : (
+                <input
+                  id="morning-brief-enabled"
+                  type="checkbox"
+                  checked={form.enabled}
+                  disabled={!canEdit || saving}
+                  onChange={e => update({ enabled: e.target.checked })}
+                  style={{ accentColor: 'var(--brand)' }}
+                />
+              )}
               {t('settings.morningBrief.enable')}
             </label>
 
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
               <label style={label}>
                 {t('settings.morningBrief.hour')}
-                <select className="input" value={form.hour} disabled={!canEdit || saving} onChange={e => update({ hour: Number(e.target.value) })} data-field="hour">
-                  {Array.from({ length: 24 }, (_, h) => (
-                    <option key={h} value={h}>{`${String(h).padStart(2, '0')}:00`}</option>
-                  ))}
-                </select>
+                <span className="input-sk-wrap">
+                  <select className="input" value={shown.hour} disabled={pending || !canEdit || saving} onChange={e => update({ hour: Number(e.target.value) })} data-field={pending ? undefined : 'hour'}>
+                    {/* Pending: a blank choice first, over the same options so the box keeps its width. */}
+                    {pending ? <option value="" /> : null}
+                    {Array.from({ length: 24 }, (_, h) => (
+                      <option key={h} value={h}>{`${String(h).padStart(2, '0')}:00`}</option>
+                    ))}
+                  </select>
+                  {sk(40)}
+                </span>
               </label>
               <label style={label}>
                 {t('settings.morningBrief.timezone')}
-                <select className="input" value={form.timezone} disabled={!canEdit || saving} onChange={e => update({ timezone: e.target.value })} data-field="timezone">
-                  {timeZoneOptions(form.timezone).map(z => <option key={z} value={z}>{z}</option>)}
-                </select>
+                <span className="input-sk-wrap">
+                  <select className="input" value={shown.timezone} disabled={pending || !canEdit || saving} onChange={e => update({ timezone: e.target.value })} data-field={pending ? undefined : 'timezone'}>
+                    {pending ? <option value="" /> : null}
+                    {timeZoneOptions(form?.timezone).map(z => <option key={z} value={z}>{z}</option>)}
+                  </select>
+                  {sk(96)}
+                </span>
               </label>
             </div>
 
             <label style={label}>
               {t('settings.morningBrief.inbox')}
-              <select className="input" value={form.inbox_id} disabled={!canEdit || saving} onChange={e => update({ inbox_id: e.target.value })} data-field="inbox">
-                <option value="">{t('settings.morningBrief.inboxPlaceholder')}</option>
-                {targets.map(i => <option key={i.id} value={i.id}>{i.address || i.label}</option>)}
-              </select>
+              <span className="input-sk-wrap">
+                <select className="input" value={shown.inbox_id} disabled={pending || !canEdit || saving} onChange={e => update({ inbox_id: e.target.value })} data-field={pending ? undefined : 'inbox'}>
+                  <option value="">{pending ? '' : t('settings.morningBrief.inboxPlaceholder')}</option>
+                  {targets.map(i => <option key={i.id} value={i.id}>{i.address || i.label}</option>)}
+                </select>
+                {sk('40%')}
+              </span>
             </label>
 
             <label style={label}>
@@ -206,17 +232,17 @@ function MorningBriefForm({ workspace, inboxes, allowed }) {
               <textarea
                 className="input"
                 rows={3}
-                value={form.vipText}
-                placeholder={t('settings.morningBrief.vipPlaceholder')}
-                disabled={!canEdit || saving}
+                value={shown.vipText}
+                placeholder={pending ? '' : t('settings.morningBrief.vipPlaceholder')}
+                disabled={pending || !canEdit || saving}
                 onChange={e => update({ vipText: e.target.value })}
-                data-field="vip"
+                data-field={pending ? undefined : 'vip'}
               />
             </label>
             <p style={line}>{t('settings.morningBrief.help')}</p>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <Btn variant="secondary" size="sm" disabled={!canEdit} busy={saving} onClick={save}>
+              <Btn variant="secondary" size="sm" disabled={pending || !canEdit} busy={saving} onClick={save}>
                 {t('settings.morningBrief.save')}
               </Btn>
               {loaded?.status?.paused ? (

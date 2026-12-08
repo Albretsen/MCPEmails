@@ -117,7 +117,7 @@
         "p": "Para uma empresa com dois ou três endereços. Ações de e-mail ilimitadas, um limite de pico maior e suporte prioritário por e-mail."
       },
       "pro": {
-        "h": "Pro, $15 por mês: de quatro a dez",
+        "h": "Pro, $19 por mês: de quatro a dez",
         "p": "Até 10 caixas de e-mail, ainda em um único login. O plano para uma pessoa que toca um negócio com um endereço por departamento."
       }
     },
@@ -143,7 +143,7 @@
       },
       {
         "q": "Posso impedir que ele envie qualquer coisa sem mim?",
-        "a": "Sim. Ative a retenção para aprovação em uma caixa de e-mail e toda mensagem de saída que seu cliente de IA enviar dela fica esperando no seu painel até você aprovar ou rejeitar. Você também pode dar a um cliente de IA uma chave de API sem nenhuma permissão de envio. As duas opções estão em todos os planos."
+        "a": "Sim. Ative a retenção para aprovação em uma caixa de e-mail e toda mensagem de saída que seu cliente de IA envia por ela fica esperando no seu painel até você aprovar ou rejeitar. Você também pode dar a um cliente de IA uma chave de API sem nenhuma permissão de envio. As duas opções estão em todos os planos."
       },
       {
         "q": "O e-mail da empresa fica armazenado nos seus servidores?",
