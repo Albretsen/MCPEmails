@@ -75,7 +75,7 @@ export const ENTRIES = [
     kind: 'added',
     title: 'Save attachments to Google Drive or OneDrive',
     body:
-      "In ChatGPT, Claude, Cursor and other MCP apps, your assistant can now save an attachment, or a whole email as a .eml file, straight into your Google Drive or OneDrive and get back a link. Connect a drive once under Settings; MCPEmails copies the file itself, so it works at any size and arrives unchanged.",
+      "In ChatGPT, Claude, Cursor and other MCP apps, your assistant can now save an attachment, or a whole email as a .eml file, straight into your Google Drive or OneDrive and get back a link. Connect a drive once under Settings; MCPEmails copies the file itself, so it arrives unchanged.",
   },
   {
     date: '2026-12-07',
