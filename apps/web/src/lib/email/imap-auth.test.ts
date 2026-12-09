@@ -217,6 +217,37 @@ test('validator on T-Online: PLAIN refused as a mechanism, then LOGIN reaches th
   assert.deepEqual(received, [`A0001 AUTHENTICATE PLAIN ${token}`, 'L0001 LOGIN "someone@t-online.de" "pw"']);
 });
 
+// imap.lzu.edu.cn (Coremail), probed 2026-12-09 with a made-up account. No
+// AUTH= entries, inline PLAIN is BAD, the bare form is a tagged NO (never "+"),
+// and LOGIN on the same connection reaches the real check.
+const COREMAIL_GREETING = '* OK Coremail System IMap Server Ready(lzu[a58f494b03414849adef81c47cd4f1fa])';
+const COREMAIL_CAPS = '* CAPABILITY IMAP4rev1 XLIST SPECIAL-USE ID LITERAL+ STARTTLS APPENDLIMIT=20971520 UIDPLUS';
+
+test('a Coremail "Not support mechanism" refusal retries with LOGIN', () => {
+  const caps = parseImapCapabilities([COREMAIL_CAPS]);
+  assert.equal(shouldRetryPlainWithLogin(caps, 'NO', 'AUTHENTICATE Not support mechanism'), true);
+  assert.equal(shouldRetryPlainWithLogin(caps, 'NO', 'LOGIN Login error or password error'), false);
+});
+
+test('validator on Coremail: the bare PLAIN is refused with a tagged NO, then LOGIN (was a 10s timeout)', async () => {
+  const token = Buffer.from('\x00someone@lzu.edu.cn\x00pw', 'utf8').toString('base64');
+  const { result, received } = await transcript(COREMAIL_GREETING, 'someone@lzu.edu.cn', 'pw', (line) => {
+    if (line === 'C0001 CAPABILITY') return `${COREMAIL_CAPS}\r\nC0001 OK CAPABILITY completed\r\n`;
+    if (line.startsWith('A0001 ')) return 'A0001 BAD Request not ending with\r\n';
+    if (line === 'A0002 AUTHENTICATE PLAIN') return 'A0002 NO AUTHENTICATE Not support mechanism\r\n';
+    if (line.startsWith('L0001 LOGIN ')) return 'L0001 OK LOGIN completed\r\n';
+    return undefined;
+  });
+  assert.equal(result.mechanism, 'LOGIN');
+  assert.equal(result.status, 'OK');
+  assert.deepEqual(received, [
+    'C0001 CAPABILITY',
+    `A0001 AUTHENTICATE PLAIN ${token}`,
+    'A0002 AUTHENTICATE PLAIN',
+    'L0001 LOGIN "someone@lzu.edu.cn" "pw"',
+  ]);
+});
+
 test('validator does not retry a PLAIN the server rejected on the credential', async () => {
   const { result, received } = await transcript(TONLINE_GREETING, 'someone@example.com', 'pw', (line) =>
     line.startsWith('A0001 ') ? 'A0001 NO [AUTHENTICATIONFAILED] Authentication failed.\r\n' : undefined

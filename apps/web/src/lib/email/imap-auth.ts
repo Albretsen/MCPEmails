@@ -107,9 +107,12 @@ export function shouldRetryPlainWithLogin(
   return PLAIN_MECHANISM_REFUSAL.test(typeof text === "string" ? text : "");
 }
 
-/** A refusal that names the mechanism, not the credential. */
+/**
+ * A refusal that names the mechanism, not the credential. Coremail (lzu.edu.cn,
+ * probed 2026-12-09) words it "NO AUTHENTICATE Not support mechanism".
+ */
 const PLAIN_MECHANISM_REFUSAL =
-  /mechanism[^.]{0,40}not (supported|available|allowed)|unsupported (authentication|mechanism|sasl)|does not support plain|unknown (authentication )?mechanism/i;
+  /mechanism[^.]{0,40}not (supported|available|allowed)|unsupported (authentication|mechanism|sasl)|does not support plain|unknown (authentication )?mechanism|not support(ed)? mechanism/i;
 
 /** One argument of the LOGIN command: a quoted string, or a literal's octets. */
 export type ImapLoginArgument =
