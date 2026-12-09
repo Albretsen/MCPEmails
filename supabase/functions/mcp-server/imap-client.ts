@@ -1579,6 +1579,15 @@ export class ImapClient {
       await this.write(`${retryTag} AUTHENTICATE PLAIN${CRLF}`);
       // Continuation is a bare "+" on Yandex, so don't require "+ ".
       const cont = await this.readLine();
+      // A tagged answer instead of "+" refuses the mechanism itself (Coremail:
+      // "NO AUTHENTICATE Not support mechanism", imap.lzu.edu.cn, 2026-12-09).
+      // Hand it back so login() can try LOGIN on the same connection.
+      const tagged = cont.startsWith(`${retryTag} `)
+        ? /^\S+\s+(OK|NO|BAD)\s*(.*)$/.exec(cont)
+        : null;
+      if (tagged) {
+        return { resp: { status: tagged[1] as "OK" | "NO" | "BAD", text: serverText(tagged[2]) }, sent: token };
+      }
       if (!cont.startsWith("+")) {
         this.close();
         throw new ImapAuthError(

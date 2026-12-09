@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-09',
+    kind: 'fixed',
+    title: 'Mailboxes on servers without PLAIN sign-in now connect',
+    body:
+      'MCPEmails now signs in with the standard IMAP LOGIN command on mail servers that do not offer the PLAIN sign-in method, such as Coremail servers used by many universities in China. Before, connecting one of these mailboxes ended in a timeout even though the server was reachable.',
+  },
+  {
     date: '2026-12-08',
     kind: 'added',
     title: 'Choose how MCPEmails connects to your mail server',
