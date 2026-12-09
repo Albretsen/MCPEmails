@@ -248,11 +248,18 @@ test('vercel.json region config stays inside what this test can model', () => {
   // The response contract it relies on is
   // supabase/functions/mcp-server/web-ingress.ts; the pinned default is
   // checked in the test below.
+  // Second exception (2026-12-09): `schedules`, holding exactly the
+  // outage-watch probe. Every other job runs from pg_cron, but the outage alert
+  // must not depend on the database it watches, so Vercel's scheduler starts it.
+  // Pinned here so a new schedule is a reviewed decision, not a drive-by.
   assert.deepEqual(
     Object.keys(config).sort(),
-    ['$schema', 'functions', 'ignoreCommand'],
-    'apps/web/vercel.json may contain only "$schema", "functions" and "ignoreCommand"',
+    ['$schema', 'functions', 'ignoreCommand', 'schedules'],
+    'apps/web/vercel.json may contain only "$schema", "functions", "ignoreCommand" and "schedules"',
   );
+  assert.deepEqual(config.schedules, {
+    'outage-watch': { schedule: '* * * * *', path: '/api/internal/outage-watch', requestMethod: 'GET', jitter: 1 },
+  });
   // Vercel rejects an ignoreCommand over 256 characters, and the deployment
   // then fails before the step runs: every preview AND production deploy.
   assert.ok(config.ignoreCommand.length <= 256, `ignoreCommand is ${config.ignoreCommand.length} characters; Vercel allows 256`);

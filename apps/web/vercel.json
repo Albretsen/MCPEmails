@@ -33,5 +33,8 @@
     "app/robots.ts": { "regions": ["iad1"] },
     "app/sitemap.ts": { "regions": ["iad1"] },
     "app/**": { "regions": ["arn1"] }
+  },
+  "schedules": {
+    "outage-watch": { "schedule": "* * * * *", "path": "/api/internal/outage-watch", "requestMethod": "GET", "jitter": 1 }
   }
 }
