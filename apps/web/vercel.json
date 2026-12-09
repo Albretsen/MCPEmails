@@ -16,6 +16,7 @@
     "app/auth/outlook/callback/route.ts": { "regions": ["iad1"] },
     "app/auth/outlook/admin-consent/route.ts": { "regions": ["iad1"] },
     "app/auth/zoho/callback/route.ts": { "regions": ["iad1"] },
+    "app/auth/fastmail/callback/route.ts": { "regions": ["iad1"] },
     "app/.well-known/**": { "regions": ["iad1"] },
     "app/api/**": { "regions": ["arn1"] },
     "app/admin/**": { "regions": ["arn1"] },

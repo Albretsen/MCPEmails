@@ -3176,6 +3176,7 @@ export type Database = {
           last_error: string | null
           last_sync_at: string | null
           oauth_access_token: string | null
+          oauth_refresh_lock_until: string | null
           oauth_refresh_token: string | null
           oauth_scope: string | null
           oauth_token_expires_at: string | null
@@ -3224,6 +3225,7 @@ export type Database = {
           last_error?: string | null
           last_sync_at?: string | null
           oauth_access_token?: string | null
+          oauth_refresh_lock_until?: string | null
           oauth_refresh_token?: string | null
           oauth_scope?: string | null
           oauth_token_expires_at?: string | null
@@ -3272,6 +3274,7 @@ export type Database = {
           last_error?: string | null
           last_sync_at?: string | null
           oauth_access_token?: string | null
+          oauth_refresh_lock_until?: string | null
           oauth_refresh_token?: string | null
           oauth_scope?: string | null
           oauth_token_expires_at?: string | null
