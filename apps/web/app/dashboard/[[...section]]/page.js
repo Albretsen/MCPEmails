@@ -6,6 +6,7 @@ import { createServiceRoleClient } from '@/lib/supabase/service';
 import { decideProFeatureAccess, isProFeaturePlan, PRO_FEATURES_PUBLIC_SWITCH } from '@/lib/plans/pro-features';
 import { decideGmailOAuthAccess, loadGmailOAuthCapState } from '@/lib/oauth/gmail-oauth-gate';
 import { zohoOAuthConfigured } from '@/lib/email-providers/zoho-oauth';
+import { fastmailOAuthConfigured } from '@/lib/email-providers/fastmail-oauth';
 import { ACTIVE_WORKSPACE_COOKIE } from '@/lib/workspace/active';
 import { linkExperimentSubjectForRequest } from '@/lib/experiments/link-request';
 import { stampAcquisitionSegment } from '@/lib/segment/record-segment';
@@ -1375,6 +1376,9 @@ export default async function DashboardPage({ params, searchParams }) {
         // "Sign in with Zoho" on the Zoho card: only once ZOHO_CLIENT_ID and
         // ZOHO_CLIENT_SECRET are set (/auth/zoho 404s on the same check).
         zohoOAuthAllowed: zohoOAuthConfigured(),
+        // "Sign in with Fastmail" on the Fastmail card: only once
+        // FASTMAIL_CLIENT_ID is set (/auth/fastmail 404s on the same check).
+        fastmailOAuthAllowed: fastmailOAuthConfigured(),
         // Black Week 2026: the offer for the billing page's switch card, or
         // null (see src/lib/stripe/seasonal-switch.ts).
         seasonalSwitch,

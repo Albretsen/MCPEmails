@@ -866,6 +866,7 @@ import {
   zohoAccessToken,
   zohoRestSend,
 } from "./zoho-oauth.ts";
+import { fastmailAccessToken, isFastmailOAuthInbox } from "./fastmail-oauth.ts";
 import { sealApprovalSummary } from "./approval-summary.ts";
 import { isReadOnlyScopeSet, runWithImapReadOnly } from "./imap-read-only.ts";
 import { ImapCallTimings, imapClockMs, imapTimingStore } from "./imap-timing.ts";
@@ -12376,7 +12377,7 @@ function imapAuthUser(inbox: InboxRow): string {
  * password, or (Zoho sign-in, zoho-oauth.ts) an OAuth refresh token?
  */
 function hasImapCredential(inbox: InboxRow): boolean {
-  return !!inbox.imap_password || isZohoOAuthInbox(inbox);
+  return !!inbox.imap_password || isZohoOAuthInbox(inbox) || isFastmailOAuthInbox(inbox);
 }
 
 /**
@@ -12388,6 +12389,7 @@ function hasImapCredential(inbox: InboxRow): boolean {
  */
 async function imapLoginSecret(inbox: InboxRow): Promise<string> {
   if (isZohoOAuthInbox(inbox)) return xoauth2Credential(await withFreshZohoToken(inbox));
+  if (isFastmailOAuthInbox(inbox)) return xoauth2Credential(await withFreshFastmailToken(inbox));
   if (!inbox.imap_password) throw new Error("imap_auth_failed");
   return await decryptStoredToken(inbox.imap_password);
 }
@@ -12445,6 +12447,78 @@ async function connectInboxImap(
     noteOriginRefusal(err);
     throw err;
   }
+}
+
+/**
+ * A usable Fastmail access token for a Fastmail OAuth inbox
+ * (fastmail-oauth.ts). Fastmail rotates the refresh token on every refresh and
+ * revokes the grant if an old one is presented again, so the refresh runs
+ * under a row lease (oauth_refresh_lock_until) and the new tokens are written
+ * only where the row still holds the refresh token that was spent.
+ */
+async function withFreshFastmailToken(inbox: InboxRow): Promise<string> {
+  return await fastmailAccessToken(inbox, {
+    clientId: Deno.env.get("FASTMAIL_CLIENT_ID")?.trim(),
+    refreshThresholdMs: REFRESH_THRESHOLD_MS,
+    decrypt: decryptStoredToken,
+    encrypt: encryptForStorage,
+    claim: async (id, expected, untilIso, nowIso) => {
+      const { data, error } = await supabase
+        .from("inboxes")
+        .update({ oauth_refresh_lock_until: untilIso })
+        .eq("id", id)
+        .eq("oauth_refresh_token", expected)
+        .or(`oauth_refresh_lock_until.is.null,oauth_refresh_lock_until.lt."${nowIso}"`)
+        .select("id");
+      if (error) throw new Error(error.message);
+      return (data ?? []).length === 1;
+    },
+    commit: async (id, expected, patch) => {
+      const { data, error } = await supabase
+        .from("inboxes")
+        .update({
+          ...patch,
+          oauth_refresh_lock_until: null,
+          status: "active",
+          last_error: null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", id)
+        .eq("oauth_refresh_token", expected)
+        .select("id");
+      if (error) throw new Error(error.message);
+      return (data ?? []).length === 1;
+    },
+    release: async (id, expected) => {
+      const { error } = await supabase
+        .from("inboxes")
+        .update({ oauth_refresh_lock_until: null })
+        .eq("id", id)
+        .eq("oauth_refresh_token", expected);
+      if (error) throw new Error(error.message);
+    },
+    reload: async (id) => {
+      const { data, error } = await supabase
+        .from("inboxes")
+        .select("oauth_access_token, oauth_refresh_token, oauth_token_expires_at")
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    markRevoked: async (id) => {
+      const { error } = await supabase
+        .from("inboxes")
+        .update({
+          status: "error",
+          last_error: "Fastmail sign-in expired or was revoked. Reconnect this inbox with Sign in with Fastmail.",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", id);
+      if (error) throw new Error(error.message);
+    },
+    log: (event, detail) => console.warn(`[mcp-server] ${event}`, detail),
+  });
 }
 
 /** A usable Zoho access token for a Zoho OAuth inbox (zoho-oauth.ts). */
