@@ -53,6 +53,7 @@ import {
 } from '@/lib/email-providers/app-password';
 import { authFailureHelp, connectFix } from '@/lib/email/auth-failure-help';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
+import { yahooOAuthEnabled } from '@/lib/auth/yahoo-oauth-flag.mjs';
 import { CONNECTION_ADDRESSES_PATH } from '@/lib/email/outbound-addresses';
 
 /**
@@ -667,6 +668,9 @@ const OAUTH_ROUTES = {
   gmail: '/auth/gmail',
   outlook: '/auth/outlook',
   zoho: '/auth/zoho',
+  // Yahoo and AOL. The path has no "yahoo" in it: it is the redirect URI
+  // registered with Yahoo, which refuses its own brand in app fields.
+  yahoo: '/auth/mail-oauth?provider=yahoo',
 };
 
 /**
@@ -1670,6 +1674,12 @@ export function ConnectModal({
   const handleZohoOauth = () => {
     recordProviderSelected('zoho');
     window.location.href = zohoOauthDc ? `${OAUTH_ROUTES.zoho}?dc=${encodeURIComponent(zohoOauthDc)}` : OAUTH_ROUTES.zoho;
+  };
+
+  const handleYahooOauth = () => {
+    recordProviderSelected('yahoo');
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = OAUTH_ROUTES.yahoo;
   };
 
   /** The secondary Gmail route: Google sign-in, unchanged, one click down. */
@@ -3907,6 +3917,20 @@ export function ConnectModal({
                   <p style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 12, lineHeight: 1.5, color: 'var(--fg-3)' }}>
                     {tr('connect.zohoOauthNote')}
                   </p>
+                </div>
+              )}
+
+              {/* Yahoo: "Sign in with Yahoo" (MCPE-20), OAuth over IMAP for
+                  accounts that no longer offer app passwords. Hidden until
+                  Yahoo grants our app the mail scopes and
+                  NEXT_PUBLIC_YAHOO_OAUTH_ENABLED is on
+                  (src/lib/auth/yahoo-oauth-flag.mjs); /auth/mail-oauth
+                  answers 404 on the same check. */}
+              {provider === 'yahoo' && yahooOAuthEnabled() && (
+                <div data-testid="cm-yahoo-oauth" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <Btn variant="secondary" onClick={handleYahooOauth}>
+                    {tr('connect.yahooOauthButton')}
+                  </Btn>
                 </div>
               )}
 

@@ -6,6 +6,7 @@ import { checkOutlookMailbox, OutlookAuthError } from '@/lib/email-providers/out
 import { OUTLOOK_NO_MAILBOX_REASON } from '@/lib/email-providers/outlook-oauth';
 import { freshZohoAccessToken, ZohoAuthError } from '@/lib/email-providers/zoho';
 import { zohoDataCenterForImapHost } from '@/lib/email-providers/zoho-oauth';
+import { freshYahooAccessToken, isYahooOAuthRow, MailOAuthRevokedError } from '@/lib/email-providers/mail-oauth';
 import { openImapSession, McpEmailsError, ImapAuthError } from '@/lib/email/imap';
 import { guardMailHost } from '@/lib/email/host-guard';
 import { validateSmtpCredential } from '@/lib/email/validate-smtp';
@@ -155,6 +156,9 @@ export async function POST(
     !inbox.imap_password &&
     !!inbox.oauth_refresh_token &&
     zohoDataCenterForImapHost(inbox.imap_host) !== null;
+  // Sign in with Yahoo (Yahoo and AOL): same shape on the Yahoo/AOL hosts
+  // (lib/email-providers/mail-oauth.ts).
+  const isYahooOAuth = isYahooOAuthRow(inbox);
 
   try {
     if (isZohoOAuth) {
@@ -168,6 +172,21 @@ export async function POST(
         email: inbox.email_address,
         // The connection route (lib/email/relay-mode.ts): the check dials the
         // way the edge function will.
+        relayMode: normalizeRelayMode(inbox.relay_mode),
+        authMethod: 'XOAUTH2',
+        accessToken,
+      });
+      await session.logout();
+      healthy = true;
+    } else if (isYahooOAuth) {
+      const { accessToken, patch } = await freshYahooAccessToken(inbox);
+      if (patch) {
+        await service.from('inboxes').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', inboxId).eq('workspace_id', workspaceId);
+      }
+      const session = await openImapSession({
+        host: inbox.imap_host!,
+        port: inbox.imap_port ?? 993,
+        email: inbox.email_address,
         relayMode: normalizeRelayMode(inbox.relay_mode),
         authMethod: 'XOAUTH2',
         accessToken,
@@ -334,6 +353,7 @@ export async function POST(
       err instanceof InboxAuthError ||
       err instanceof OutlookAuthError ||
       err instanceof ZohoAuthError ||
+      err instanceof MailOAuthRevokedError ||
       err instanceof ImapAuthError ||
       (err instanceof McpEmailsError &&
         (err.code === 'AUTH_FAILED' ||
