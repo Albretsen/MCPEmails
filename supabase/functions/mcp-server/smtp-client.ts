@@ -16,6 +16,7 @@
  * Auth failures throw SmtpAuthError so callers can surface a reconnect prompt.
  */
 
+import { saslOAuthToken } from "./imap-auth.ts";
 import { connectGuardedTcp } from "./host-guard.ts";
 import {
   isLegacyTlsHandshakeFailure,
@@ -168,8 +169,11 @@ export interface SmtpConfig {
   security: SmtpSecurity;
   /** SASL username (full email address). */
   email: string;
-  /** Decrypted app password. */
-  password: string;
+  /**
+   * Decrypted app password, or an OAuth access token for a mailbox connected
+   * with "Sign in with Yahoo" (sent as SASL OAUTHBEARER, else XOAUTH2).
+   */
+  password: string | { kind: "oauth"; accessToken: string };
 }
 
 export interface SmtpMessage {
@@ -424,12 +428,20 @@ async function submitOnce(
     // A refused mechanism costs one round trip and leaves the session usable,
     // so fall back in place rather than reconnecting.
     let auth: SmtpReply | null = null;
-    for (const mechanism of mechanismOrder(advertisedMechanisms(capabilities.lines))) {
-      auth = mechanism === "PLAIN"
-        ? await session.authPlain(cfg.email, cfg.password)
-        : await session.authLogin(cfg.email, cfg.password);
-      if (auth.code === 235) break;
-      if (!isMechanismRejection(auth)) break;
+    const secret = cfg.password;
+    if (typeof secret !== "string") {
+      // OAuth: one exchange, never a password fallback (there is no password).
+      const advertised = advertisedMechanisms(capabilities.lines);
+      const mechanism = advertised.has("OAUTHBEARER") || !advertised.has("XOAUTH2") ? "OAUTHBEARER" : "XOAUTH2";
+      auth = await session.authOAuth(mechanism, cfg.email, secret.accessToken, cfg.host, cfg.port);
+    } else {
+      for (const mechanism of mechanismOrder(advertisedMechanisms(capabilities.lines))) {
+        auth = mechanism === "PLAIN"
+          ? await session.authPlain(cfg.email, secret)
+          : await session.authLogin(cfg.email, secret);
+        if (auth.code === 235) break;
+        if (!isMechanismRejection(auth)) break;
+      }
     }
     if (!auth || auth.code !== 235) {
       const reason = auth
@@ -733,7 +745,8 @@ export function smtpDataPayload(rawMessage: string | Uint8Array): Uint8Array {
   return out.subarray(0, o);
 }
 
-class SmtpSession {
+/** Exported for tests only. */
+export class SmtpSession {
   private conn: Deno.Conn;
   private buffer = "";
   private readonly decoder = new TextDecoder("latin1");
@@ -764,6 +777,25 @@ class SmtpSession {
   /** SASL PLAIN in one command: base64("\0" + user + "\0" + pass). */
   async authPlain(username: string, password: string): Promise<SmtpReply> {
     return await this.commandRaw(`AUTH PLAIN ${b64(`\x00${username}\x00${password}`)}`);
+  }
+
+  /**
+   * SASL OAUTHBEARER (RFC 7628) or XOAUTH2 with the initial response inline.
+   * A refused token comes back as a 334 carrying a base64 JSON error; the
+   * client must answer with a single ^A ("AQ==") and the server then sends the
+   * final 535 (RFC 7628 3.2.3), which is what we return.
+   */
+  async authOAuth(
+    mechanism: "OAUTHBEARER" | "XOAUTH2",
+    username: string,
+    accessToken: string,
+    host: string,
+    port: number,
+  ): Promise<SmtpReply> {
+    const token = saslOAuthToken(mechanism, username, accessToken, host, port);
+    const first = await this.commandRaw(`AUTH ${mechanism} ${token}`);
+    if (first.code !== 334) return first;
+    return await this.commandRaw("AQ==");
   }
 
   /**

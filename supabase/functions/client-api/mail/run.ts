@@ -353,7 +353,7 @@ export function firstPartyFor(
       env.health?.observe(row as HealthRow);
     },
     imapConnect: async <C>(
-      cfg: { host: string; port: number; email: string; password: string; security?: "tls" | "starttls" },
+      cfg: { host: string; port: number; email: string; password: string | { kind: "oauth"; accessToken: string }; security?: "tls" | "starttls" },
       dial: () => Promise<C>,
     ): Promise<C> => {
       const key = await poolKey(options.scope, cfg);

@@ -14,6 +14,7 @@
     "app/api/onboarding/inbox-proof/route.ts": { "regions": ["iad1"] },
     "app/auth/gmail/callback/route.ts": { "regions": ["iad1"] },
     "app/auth/outlook/callback/route.ts": { "regions": ["iad1"] },
+    "app/auth/mail-oauth/callback/route.ts": { "regions": ["iad1"] },
     "app/auth/outlook/admin-consent/route.ts": { "regions": ["iad1"] },
     "app/.well-known/**": { "regions": ["iad1"] },
     "app/api/**": { "regions": ["arn1"] },

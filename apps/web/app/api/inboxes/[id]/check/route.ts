@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isImapOAuthRow } from '@/lib/email-providers/mail-oauth';
+import { imapAuthForStoredRow } from '@/lib/email/imap-login';
 import { createClient } from '@/lib/supabase/server';
 import { decryptToken } from '@/lib/crypto';
 import { withFreshGmailToken, verifyGmailAccess, InboxAuthError } from '@/lib/email-providers/gmail';
@@ -133,8 +135,11 @@ export async function POST(
   let healthy: boolean | null = null;
   let reason: string | null = null;
 
+  // "App password" here means "IMAP login", which includes a Yahoo/AOL
+  // mailbox connected with OAuth (an imap row with a refresh token and no
+  // password; see lib/email-providers/mail-oauth.ts).
   const isAppPassword =
-    !!inbox.imap_host && !!inbox.imap_password && !inbox.oauth_access_token;
+    !!inbox.imap_host && ((!!inbox.imap_password && !inbox.oauth_access_token) || isImapOAuthRow(inbox));
   const isSendOnly =
     !inbox.imap_host && !!inbox.smtp_host && !!inbox.imap_password && !inbox.oauth_access_token;
 
@@ -170,8 +175,7 @@ export async function POST(
         pinnedAddress: guard.address,
         port: inbox.imap_port ?? 993,
         email: inbox.email_address,
-        authMethod: 'PLAIN',
-        appPassword: decryptToken(inbox.imap_password!),
+        ...(await imapAuthForStoredRow(inbox, service)),
       });
       await session.logout();
       healthy = true;

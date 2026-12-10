@@ -49,6 +49,7 @@ import {
 } from '@/lib/email-providers/app-password';
 import { authFailureHelp, connectFix } from '@/lib/email/auth-failure-help';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
+import { yahooOAuthEnabled } from '@/lib/auth/yahoo-oauth-flag.mjs';
 
 /**
  * The connect check that outlives the modal.
@@ -2936,6 +2937,36 @@ export function ConnectModal({
                 }}>
                   {tr('connect.yahooNotice')}
                 </p>
+              )}
+
+              {/* "Sign in with Yahoo" (MCPE-20): OAuth over IMAP for accounts
+                  without app passwords. Hidden until Yahoo grants our app the
+                  mail scopes and NEXT_PUBLIC_YAHOO_OAUTH_ENABLED is on
+                  (src/lib/auth/yahoo-oauth-flag.mjs). */}
+              {provider === 'yahoo' && yahooOAuthEnabled() && (
+                <a
+                  data-testid="cm-yahoo-oauth"
+                  href="/auth/mail-oauth?provider=yahoo"
+                  className="plain-focus"
+                  style={{
+                    marginTop: 12,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    width: 'fit-content',
+                    padding: '8px 12px',
+                    border: '1px solid var(--border-1)',
+                    borderRadius: 8,
+                    fontFamily: 'var(--font-sans)',
+                    fontSize: 13,
+                    fontWeight: 500,
+                    color: 'var(--fg-1)',
+                    textDecoration: 'none',
+                  }}
+                >
+                  <ProviderLogo kind="yahoo" size={16} />
+                  {tr('connect.yahooOauthButton')}
+                </a>
               )}
 
               {/* Gmail: Google sign-in, kept and demoted.

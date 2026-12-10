@@ -409,3 +409,68 @@ Deno.test("a non-ASCII password goes in SASL PLAIN as UTF-8, not Latin-1", async
   const octets = Uint8Array.from(atob(token), (c) => c.charCodeAt(0));
   assertEquals(new TextDecoder("utf-8", { fatal: true }).decode(octets), `\u0000me@example.com\u0000${password}`);
 });
+
+// -- OAuth SASL (Yahoo / AOL) ---------------------------------------------------
+
+Deno.test("chooseImapOAuthMechanism prefers OAUTHBEARER, then XOAUTH2, else null", async () => {
+  const { chooseImapOAuthMechanism } = await import("./imap-auth.ts");
+  assertEquals(chooseImapOAuthMechanism(null), "OAUTHBEARER");
+  assertEquals(chooseImapOAuthMechanism(new Set(["IMAP4REV1", "AUTH=PLAIN", "AUTH=XOAUTH2", "AUTH=OAUTHBEARER"])), "OAUTHBEARER");
+  assertEquals(chooseImapOAuthMechanism(new Set(["IMAP4REV1", "AUTH=XOAUTH2"])), "XOAUTH2");
+  assertEquals(chooseImapOAuthMechanism(new Set(["IMAP4REV1", "AUTH=PLAIN"])), null);
+});
+
+Deno.test("saslOAuthBearerToken matches the RFC 7628 layout and escapes the GS2 user", async () => {
+  const { saslOAuthBearerToken } = await import("./imap-auth.ts");
+  const decoded = atob(saslOAuthBearerToken("a,b=c@yahoo.com", "tok123", "imap.mail.yahoo.com", 993));
+  assertEquals(decoded, "n,a=a=2Cb=3Dc@yahoo.com,\x01host=imap.mail.yahoo.com\x01port=993\x01auth=Bearer tok123\x01\x01");
+});
+
+Deno.test("saslXOAuth2Token matches the XOAUTH2 layout", async () => {
+  const { saslXOAuth2Token, saslOAuthToken } = await import("./imap-auth.ts");
+  assertEquals(atob(saslXOAuth2Token("me@aol.com", "t")), "user=me@aol.com\x01auth=Bearer t\x01\x01");
+  assertEquals(saslOAuthToken("XOAUTH2", "me@aol.com", "t", "imap.aol.com", 993), saslXOAuth2Token("me@aol.com", "t"));
+});
+
+function oauthLoginOn(conn: ScriptedConn, greeting: string | null, username: string, accessToken: string) {
+  const ctor = ImapClient as unknown as { new (conn: unknown): unknown };
+  const client = new ctor(conn) as {
+    login(g: string | null, u: string, p: unknown, h: string, port: number): Promise<LoginResult>;
+  };
+  return client.login(greeting, username, { kind: "oauth", accessToken }, "imap.mail.yahoo.com", 993);
+}
+
+Deno.test("Yahoo OAuth: OAUTHBEARER inline from the greeting's caps", async () => {
+  const conn = new ScriptedConn((chunk) => `${tagOf(chunk)} OK AUTHENTICATE completed\r\n`);
+  const result = await oauthLoginOn(
+    conn,
+    "* OK [CAPABILITY IMAP4rev1 SASL-IR AUTH=PLAIN AUTH=LOGIN AUTH=XOAUTH2 AUTH=OAUTHBEARER ID MOVE NAMESPACE XYMHIGHESTMODSEQ UIDPLUS LITERAL+ CHILDREN X-MSG-EXT UNSELECT OBJECTID] IMAP4rev1 Hello",
+    "me@yahoo.com",
+    "tok",
+  );
+  assertEquals(result.mechanism, "OAUTHBEARER");
+  assertEquals(result.resp.status, "OK");
+  assertEquals(
+    conn.written[0],
+    `${tagOf(conn.written[0])} AUTHENTICATE OAUTHBEARER ${btoa("n,a=me@yahoo.com,\x01host=imap.mail.yahoo.com\x01port=993\x01auth=Bearer tok\x01\x01")}\r\n`,
+  );
+});
+
+Deno.test("Yahoo OAuth: a refused token's '+' error challenge is answered with ^A, then the NO is returned", async () => {
+  const conn: ScriptedConn = new ScriptedConn((chunk): string | undefined => {
+    if (chunk.includes("AUTHENTICATE")) return `+ ${btoa('{"status":"401"}')}\r\n`;
+    if (chunk === "AQ==\r\n") return `${tagOf(conn.written[0])} NO [AUTHENTICATIONFAILED] AUTHENTICATE failed\r\n`;
+    return undefined;
+  });
+  const result = await oauthLoginOn(conn, "* OK [CAPABILITY IMAP4rev1 SASL-IR AUTH=XOAUTH2] hi", "me@aol.com", "tok");
+  assertEquals(result.mechanism, "XOAUTH2");
+  assertEquals(result.resp.status, "NO");
+  assertEquals(conn.written[1], "AQ==\r\n");
+});
+
+Deno.test("OAuth against a server that offers no OAuth mechanism sends nothing", async () => {
+  const conn = new ScriptedConn((chunk) => `${tagOf(chunk)} BAD unexpected\r\n`);
+  const result = await oauthLoginOn(conn, "* OK [CAPABILITY IMAP4rev1 AUTH=PLAIN] hi", "me@example.com", "tok");
+  assertEquals(result.resp.status, "NO");
+  assertEquals(conn.written.length, 0);
+});

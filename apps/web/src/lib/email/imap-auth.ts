@@ -155,6 +155,61 @@ export function cramMd5Response(username: string, password: string, challengeLin
   return btoa(bytesToBinary(encoder.encode(`${username} ${digest}`)));
 }
 
+/** The SASL mechanism for an OAuth access token, or null when none is offered. */
+export type ImapOAuthMechanism = "OAUTHBEARER" | "XOAUTH2";
+
+/**
+ * Pick the OAuth mechanism from the server's capabilities. OAUTHBEARER (RFC
+ * 7628) first, XOAUTH2 second. Yahoo and AOL advertise both. With no
+ * capability list at all we try OAUTHBEARER, since every provider we use OAuth
+ * with documents it; a server that lists mechanisms without either gets null,
+ * and the caller reports that instead of sending a token it cannot use.
+ */
+export function chooseImapOAuthMechanism(
+  caps: ReadonlySet<string> | null,
+): ImapOAuthMechanism | null {
+  if (!caps) return "OAUTHBEARER";
+  if (caps.has("AUTH=OAUTHBEARER")) return "OAUTHBEARER";
+  if (caps.has("AUTH=XOAUTH2")) return "XOAUTH2";
+  return null;
+}
+
+/**
+ * The SASL OAUTHBEARER initial response (RFC 7628 section 3.1): base64 of
+ * `n,a=<user>,^Ahost=<host>^Aport=<port>^Aauth=Bearer <token>^A^A`. The same
+ * token works for IMAP AUTHENTICATE and SMTP AUTH. A `,` or `=` in the user
+ * name is escaped as `=2C` / `=3D`, as the GS2 header requires.
+ */
+export function saslOAuthBearerToken(
+  username: string,
+  accessToken: string,
+  host: string,
+  port: number,
+): string {
+  const user = username.replace(/=/g, "=3D").replace(/,/g, "=2C");
+  const message = `n,a=${user},\x01host=${host}\x01port=${port}\x01auth=Bearer ${accessToken}\x01\x01`;
+  return btoa(bytesToBinary(new TextEncoder().encode(message)));
+}
+
+/** The SASL XOAUTH2 initial response: base64 of `user=<user>^Aauth=Bearer <token>^A^A`. */
+export function saslXOAuth2Token(username: string, accessToken: string): string {
+  const message = `user=${username}\x01auth=Bearer ${accessToken}\x01\x01`;
+  return btoa(bytesToBinary(new TextEncoder().encode(message)));
+}
+
+/** The SASL initial response for the chosen OAuth mechanism. */
+export function saslOAuthToken(
+  mechanism: ImapOAuthMechanism,
+  username: string,
+  accessToken: string,
+  host: string,
+  port: number,
+): string {
+  return mechanism === "OAUTHBEARER"
+    ? saslOAuthBearerToken(username, accessToken, host, port)
+    : saslXOAuth2Token(username, accessToken);
+}
+
 /**
  * Strip credentials from server text before it goes into an error message or
  * a log. The exact submitted values go first, then anything shaped like a

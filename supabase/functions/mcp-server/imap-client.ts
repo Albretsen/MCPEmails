@@ -69,13 +69,16 @@ import { parseCopyUid } from "./imap-copyuid.ts";
 import { imapSelectCommand } from "./imap-read-only.ts";
 import { IMAP_CLIENT_ID, imapServerWantsId } from "./imap-id.ts";
 import {
+  chooseImapOAuthMechanism,
   chooseImapPasswordMechanism,
+  type ImapOAuthMechanism,
   shouldRetryPlainWithLogin,
   cramMd5Response,
   imapLoginArgument,
   type ImapPasswordMechanism,
   parseImapCapabilities,
   redactImapAuthText,
+  saslOAuthToken,
   saslPlainToken,
 } from "./imap-auth.ts";
 import {
@@ -307,8 +310,12 @@ export interface ImapConnectConfig {
   port: number;
   /** Full email address — the SASL username. */
   email: string;
-  /** Decrypted app password. */
-  password: string;
+  /**
+   * Decrypted app password, or an OAuth access token for a mailbox connected
+   * with "Sign in with Yahoo" (SASL OAUTHBEARER / XOAUTH2). See imapLoginSecret
+   * in index.ts, the one place that decides which.
+   */
+  password: ImapLoginSecret;
   /** Defaults to implicit TLS for backwards compatibility. */
   security?: "tls" | "starttls";
 }
@@ -1102,6 +1109,8 @@ export class ImapClient {
       cfg.security === "starttls" ? null : greeting,
       cfg.email,
       cfg.password,
+      cfg.host,
+      cfg.port,
     );
     if (timing) timing.authMs += imapClockMs() - authFromMs;
 
@@ -1109,7 +1118,7 @@ export class ImapClient {
       client.close();
       // Nothing the server says goes into an error unredacted: a server that
       // echoes the rejected command would otherwise hand back the credential.
-      const text = redactImapAuthText(resp.text, [cfg.email, cfg.password, sent]);
+      const text = redactImapAuthText(resp.text, [cfg.email, loginSecretText(cfg.password), sent]);
       // Some servers report a connection-limit refusal as a NO/BYE on AUTH
       // rather than at the greeting (text like [OVERQUOTA]/[UNAVAILABLE]/
       // "too many connections"). Treat those as retryable; everything else is
@@ -1182,11 +1191,13 @@ export class ImapClient {
   private async login(
     greeting: string | null,
     username: string,
-    password: string,
+    password: ImapLoginSecret,
+    host: string,
+    port: number,
   ): Promise<{
     resp: { status: "OK" | "NO" | "BAD"; text: string };
     sent: string;
-    mechanism: ImapPasswordMechanism;
+    mechanism: ImapPasswordMechanism | ImapOAuthMechanism;
   }> {
     let caps = greeting ? parseImapCapabilities([greeting]) : null;
     if (!caps) {
@@ -1197,6 +1208,9 @@ export class ImapClient {
         ? parseImapCapabilities([...capResp.untagged, capResp.text])
         : null;
     }
+    if (typeof password !== "string") {
+      return await this.authenticateOAuth(caps, username, password.accessToken, host, port);
+    }
     const mechanism = chooseImapPasswordMechanism(caps);
     const first = await this.authenticatePassword(mechanism, username, password);
     // A PLAIN refused as a mechanism (T-Online) never reached the password
@@ -1205,6 +1219,43 @@ export class ImapClient {
       return { ...(await this.authenticatePassword("LOGIN", username, password)), mechanism: "LOGIN" };
     }
     return { ...first, mechanism };
+  }
+
+  /**
+   * Sign in with an OAuth access token (Yahoo / AOL "Sign in with Yahoo").
+   * OAUTHBEARER when advertised, else XOAUTH2; the token goes inline (SASL-IR,
+   * which both providers support). A failed exchange makes the server send a
+   * "+ <base64 JSON error>" continuation and wait: RFC 7628 3.2.3 says the
+   * client answers with a single ^A, and the tagged NO follows. Only called from
+   * connectOnce, before the session is handed to anyone.
+   */
+  private async authenticateOAuth(
+    caps: ReadonlySet<string> | null,
+    username: string,
+    accessToken: string,
+    host: string,
+    port: number,
+  ): Promise<{
+    resp: { status: "OK" | "NO" | "BAD"; text: string };
+    sent: string;
+    mechanism: ImapOAuthMechanism;
+  }> {
+    const mechanism = chooseImapOAuthMechanism(caps);
+    if (!mechanism) {
+      return {
+        resp: { status: "NO", text: "server offers no OAuth sign-in (OAUTHBEARER or XOAUTH2)" },
+        sent: "",
+        mechanism: "OAUTHBEARER",
+      };
+    }
+    this.passwordSent = true;
+    const token = saslOAuthToken(mechanism, username, accessToken, host, port);
+    const tag = this.nextTag();
+    await this.write(`${tag} AUTHENTICATE ${mechanism} ${token}${CRLF}`);
+    const first = await this.readLiteralContinuation(tag);
+    if (first !== null) return { resp: first, sent: token, mechanism };
+    await this.write(`AQ==${CRLF}`);
+    return { resp: await this.readTagged(tag), sent: token, mechanism };
   }
 
   /**
@@ -3783,4 +3834,19 @@ function tokenize(input: string): Token[] {
     }
   }
   return result;
+}
+
+/** An OAuth access token in place of a password (see ImapConnectConfig.password). */
+export interface ImapOAuthCredential {
+  kind: "oauth";
+  accessToken: string;
+}
+
+/** What an IMAP or SMTP login needs: an app password, or an OAuth access token. */
+export type ImapLoginSecret = string | ImapOAuthCredential;
+
+/** The secret as text, for redaction lists. */
+export function loginSecretText(secret: ImapLoginSecret | null | undefined): string | null {
+  if (secret == null) return null;
+  return typeof secret === "string" ? secret : secret.accessToken;
 }

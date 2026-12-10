@@ -675,6 +675,15 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       // refused rather than overwrite their connection; nothing changed.
       toast({ message: tr('app.inboxOwnedByOther'), variant: 'warning', duration: 0 });
       setRouteState('inboxes');
+    } else if (errorParam === 'mail_oauth_no_mail_access') {
+      // Signed in to Yahoo/AOL, but the token could not open the mailbox over
+      // IMAP (Yahoo had not granted our app its mail scopes), so nothing was
+      // saved. The app password still works; the message says so.
+      toast({ message: tr('app.mailOauthNoMailAccess'), variant: 'error', duration: 0 });
+      setRouteState('inboxes');
+    } else if (errorParam === 'mail_oauth_email_missing') {
+      toast({ message: tr('app.mailOauthEmailMissing'), variant: 'error', duration: 0 });
+      setRouteState('inboxes');
     } else if (errorParam === 'outlook_no_mailbox') {
       // Microsoft signed the person in, but the account has no Exchange Online
       // mailbox, so no inbox was created. The same account gives the same

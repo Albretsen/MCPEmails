@@ -827,9 +827,9 @@ export class ImapPool<C extends PoolableClient> {
  */
 export async function poolKey(
   scope: string,
-  cfg: { host: string; port: number; email: string; password: string; security?: string },
+  cfg: { host: string; port: number; email: string; password: string | { kind: "oauth"; accessToken: string }; security?: string },
 ): Promise<string> {
-  const material = [cfg.host, String(cfg.port), cfg.security ?? "tls", cfg.email, cfg.password].join("\u0000");
+  const material = [cfg.host, String(cfg.port), cfg.security ?? "tls", cfg.email, typeof cfg.password === "string" ? cfg.password : `oauth:${cfg.password.accessToken}`].join("\u0000");
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(material));
   let hex = "";
   for (const b of new Uint8Array(digest)) hex += b.toString(16).padStart(2, "0");

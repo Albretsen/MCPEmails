@@ -59,7 +59,8 @@ export interface FirstPartyImapConfig {
   host: string;
   port: number;
   email: string;
-  password: string;
+  /** App password, or an OAuth access token (same shape as ImapLoginSecret). */
+  password: string | { kind: "oauth"; accessToken: string };
   security?: "tls" | "starttls";
 }
 

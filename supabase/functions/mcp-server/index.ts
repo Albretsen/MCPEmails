@@ -5,11 +5,13 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   ImapAuthError,
   ImapClient,
+  type ImapLoginSecret,
   type ImapMailboxInfo,
   ImapMessageSummary,
   ImapMessageTooLargeError,
   singleByteTextToBytes,
 } from "./imap-client.ts";
+import { freshMailOAuthAccessToken, isImapOAuthInbox } from "./mail-oauth.ts";
 import { decodedBase64ByteLength } from "./attachment-validation.ts";
 import {
   type CanonicalFolderAlias,
@@ -11807,6 +11809,49 @@ function imapAuthUser(inbox: InboxRow): string {
 }
 
 /**
+ * The secret an IMAP or SMTP login for this inbox sends: the decrypted app
+ * password, or, for a mailbox connected with "Sign in with Yahoo" (an `imap`
+ * row with an OAuth refresh token and no password, see mail-oauth.ts), a fresh
+ * OAuth access token. Every IMAP/SMTP login goes through here.
+ *
+ * @throws ImapAuthError when an OAuth grant was revoked (the inbox is marked
+ *   for reconnect first), so callers report it like any refused login.
+ */
+async function imapLoginSecret(inbox: InboxRow): Promise<ImapLoginSecret> {
+  if (!isImapOAuthInbox(inbox)) return await decryptStoredToken(inbox.imap_password as string);
+  const accessToken = await freshMailOAuthAccessToken(inbox, {
+    credentials: (provider) =>
+      provider === "yahoo"
+        ? { clientId: Deno.env.get("YAHOO_CLIENT_ID"), clientSecret: Deno.env.get("YAHOO_CLIENT_SECRET") }
+        : { clientId: Deno.env.get("AOL_CLIENT_ID"), clientSecret: Deno.env.get("AOL_CLIENT_SECRET") },
+    redirectUri: Deno.env.get("MAIL_OAUTH_REDIRECT_URI") || undefined,
+    refreshThresholdMs: REFRESH_THRESHOLD_MS,
+    decrypt: decryptStoredToken,
+    encrypt: encryptForStorage,
+    persist: async (id, patch) => {
+      const { error } = await supabase
+        .from("inboxes")
+        .update({ ...patch, updated_at: new Date().toISOString() })
+        .eq("id", id);
+      if (error) throw new Error(error.message);
+    },
+    markRevoked: async (id) => {
+      const { error } = await supabase
+        .from("inboxes")
+        .update({
+          status: "error",
+          last_error: "Mailbox sign-in revoked or expired — user must reconnect.",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", id);
+      if (error) throw new Error(error.message);
+    },
+    log: (event, detail) => console.warn(`[mcp-server] ${event}`, detail),
+  });
+  return { kind: "oauth", accessToken };
+}
+
+/**
  * Can this inbox open an IMAP session? The guard every IMAP path runs before
  * dialling; on false the caller throws the `imap_auth_failed` sentinel, as it
  * always has.
@@ -11819,8 +11864,8 @@ function imapAuthUser(inbox: InboxRow): string {
  */
 function imapConfigured<T extends InboxRow>(
   inbox: T,
-): inbox is T & { imap_host: string; imap_port: number; imap_password: string } {
-  if (inbox.imap_host && inbox.imap_port && inbox.imap_password) return true;
+): inbox is T & { imap_host: string; imap_port: number } {
+  if (inbox.imap_host && inbox.imap_port && (inbox.imap_password || isImapOAuthInbox(inbox))) return true;
   noteMissingTransport(inbox, "imap");
   return false;
 }
@@ -11828,8 +11873,8 @@ function imapConfigured<T extends InboxRow>(
 /** The SMTP counterpart of {@link imapConfigured}, for a receive-only inbox. */
 function smtpConfigured<T extends InboxRow>(
   inbox: T,
-): inbox is T & { smtp_host: string; smtp_port: number; imap_password: string } {
-  if (inbox.smtp_host && inbox.smtp_port && inbox.imap_password) return true;
+): inbox is T & { smtp_host: string; smtp_port: number } {
+  if (inbox.smtp_host && inbox.smtp_port && (inbox.imap_password || isImapOAuthInbox(inbox))) return true;
   noteMissingTransport(inbox, "smtp");
   return false;
 }
@@ -11891,13 +11936,13 @@ function imapSessionFor(inbox: InboxRow): ImapSession<ImapClient> | null {
  * credential surfaces identically whether it fails at decrypt or at AUTH.
  */
 function imapSessionOpener(inbox: InboxRow): () => Promise<ImapClient> {
-  let cachedPassword: string | null = null;
+  let cachedPassword: ImapLoginSecret | null = null;
   return async () => {
     if (!imapConfigured(inbox)) {
       throw new Error("imap_auth_failed");
     }
     if (cachedPassword === null) {
-      cachedPassword = await decryptStoredToken(inbox.imap_password);
+      cachedPassword = await imapLoginSecret(inbox);
     }
     return await ImapClient.connect({
       host: inbox.imap_host,
@@ -14263,7 +14308,7 @@ async function listImapMessages(
   if (!imapConfigured(inbox)) {
     throw new Error("imap_auth_failed");
   }
-  const password = await decryptStoredToken(inbox.imap_password);
+  const password = await imapLoginSecret(inbox);
 
   let client: ImapClient | null = null;
   try {
@@ -14768,7 +14813,7 @@ async function imapSmtpSend(
   if (!smtpConfigured(inbox)) {
     throw new Error("imap_auth_failed");
   }
-  const password = await decryptStoredToken(inbox.imap_password);
+  const password = await imapLoginSecret(inbox);
   const security = inbox.smtp_security ?? (inbox.smtp_port === 587 ? "starttls" : "tls");
   try {
     await sendViaSmtp(
@@ -14801,7 +14846,7 @@ async function imapSmtpSend(
 async function appendToSentFolder(inbox: InboxRow, mimeMessage: string | Uint8Array): Promise<void> {
   // Not imapConfigured(): a send-only inbox has no Sent folder to file into,
   // and that is not a failure of the send that just succeeded.
-  if (!inbox.imap_host || !inbox.imap_port || !inbox.imap_password) return;
+  if (!inbox.imap_host || !inbox.imap_port || !(inbox.imap_password || isImapOAuthInbox(inbox))) return;
   if (smtpFilesSentCopyItself(inbox.smtp_host)) return;
   let client: ImapClient | null = null;
   let saved = false;
@@ -14809,7 +14854,7 @@ async function appendToSentFolder(inbox: InboxRow, mimeMessage: string | Uint8Ar
   // The user's Sent folder pick, read while the connection opens. Never throws.
   const overridesRead = readInboxFolderOverrides(inbox.id);
   try {
-    const password = await decryptStoredToken(inbox.imap_password);
+    const password = await imapLoginSecret(inbox);
     client = await ImapClient.connect({
       host: inbox.imap_host,
       port: inbox.imap_port,
@@ -14923,7 +14968,7 @@ async function replyImapMessage(
       });
       const { folder, uid } = decodeImapId(originalMessageId);
       if (!Number.isFinite(uid) || uid <= 0) throw new Error("message_not_found");
-      const password = await decryptStoredToken(inbox.imap_password);
+      const password = await imapLoginSecret(inbox);
 
       // Read the original message for threading headers + recipients.
       let original: ReturnType<typeof parseEmail> | null = null;
@@ -16663,7 +16708,7 @@ async function readOriginalMessage(
       }
       const { folder, uid } = decodeImapId(messageId);
       if (!Number.isFinite(uid) || uid <= 0) throw new Error("message_not_found");
-      const password = await decryptStoredToken(inbox.imap_password);
+      const password = await imapLoginSecret(inbox);
       let client: ImapClient | null = null;
       try {
         client = await ImapClient.connect({
@@ -23291,7 +23336,7 @@ async function imapListFolders(inbox: InboxRow): Promise<FolderEntry[]> {
   if (!imapConfigured(inbox)) {
     throw new Error("imap_auth_failed");
   }
-  const password = await decryptStoredToken(inbox.imap_password);
+  const password = await imapLoginSecret(inbox);
   let client: ImapClient | null = null;
   try {
     client = await ImapClient.connect({
@@ -24123,7 +24168,7 @@ async function imapCreateFolder(inbox: InboxRow, name: string): Promise<{ id: st
   if (!imapConfigured(inbox)) {
     throw new Error("imap_auth_failed");
   }
-  const password = await decryptStoredToken(inbox.imap_password);
+  const password = await imapLoginSecret(inbox);
   let client: ImapClient | null = null;
   try {
     client = await ImapClient.connect({
@@ -24274,7 +24319,7 @@ async function imapRenameFolder(inbox: InboxRow, folderId: string, newName: stri
   if (!imapConfigured(inbox)) {
     throw new Error("imap_auth_failed");
   }
-  const password = await decryptStoredToken(inbox.imap_password);
+  const password = await imapLoginSecret(inbox);
   let client: ImapClient | null = null;
   try {
     client = await ImapClient.connect({
@@ -24376,7 +24421,7 @@ async function imapDeleteFolder(inbox: InboxRow, folderId: string): Promise<void
   if (!imapConfigured(inbox)) {
     throw new Error("imap_auth_failed");
   }
-  const password = await decryptStoredToken(inbox.imap_password);
+  const password = await imapLoginSecret(inbox);
   let client: ImapClient | null = null;
   try {
     client = await ImapClient.connect({
@@ -24904,7 +24949,7 @@ async function imapArchiveEmail(
   if (!Number.isFinite(uid) || uid <= 0) throw new Error("message_not_found");
 
   const archiveAlias = lookupCanonicalAlias("archive")!;
-  const password = await decryptStoredToken(inbox.imap_password);
+  const password = await imapLoginSecret(inbox);
   let client: ImapClient | null = null;
   try {
     client = await ImapClient.connect({
@@ -25291,7 +25336,7 @@ async function imapAddKeyword(
   const { folder, uid } = decodeImapId(messageId);
   if (!Number.isFinite(uid) || uid <= 0) throw new Error("message_not_found");
 
-  const password = await decryptStoredToken(inbox.imap_password);
+  const password = await imapLoginSecret(inbox);
   let client: ImapClient | null = null;
   try {
     client = await ImapClient.connect({
@@ -25641,7 +25686,7 @@ async function imapMoveEmail(
   const { folder, uid } = decodeImapId(messageId);
   if (!Number.isFinite(uid) || uid <= 0) throw new Error("message_not_found");
 
-  const password = await decryptStoredToken(inbox.imap_password);
+  const password = await imapLoginSecret(inbox);
   let client: ImapClient | null = null;
   try {
     client = await ImapClient.connect({
@@ -25925,7 +25970,7 @@ async function imapCopyEmail(
   const { folder, uid } = decodeImapId(messageId);
   if (!Number.isFinite(uid) || uid <= 0) throw new Error("message_not_found");
 
-  const password = await decryptStoredToken(inbox.imap_password);
+  const password = await imapLoginSecret(inbox);
   let client: ImapClient | null = null;
   try {
     client = await ImapClient.connect({
@@ -26146,7 +26191,7 @@ async function imapDeleteEmail(
   const { folder, uid } = decodeImapId(messageId);
   if (!Number.isFinite(uid) || uid <= 0) throw new Error("message_not_found");
 
-  const password = await decryptStoredToken(inbox.imap_password);
+  const password = await imapLoginSecret(inbox);
   let client: ImapClient | null = null;
   try {
     client = await ImapClient.connect({
@@ -29381,7 +29426,7 @@ async function imapListDrafts(
   if (!imapConfigured(inbox)) {
     throw new Error("imap_auth_failed");
   }
-  const password = await decryptStoredToken(inbox.imap_password);
+  const password = await imapLoginSecret(inbox);
   let client: ImapClient | null = null;
   try {
     client = await ImapClient.connect({
@@ -29445,7 +29490,7 @@ async function imapGetDraft(
   }
   const { folder, uid } = decodeImapId(draftId);
   if (!Number.isFinite(uid) || uid <= 0) return null;
-  const password = await decryptStoredToken(inbox.imap_password);
+  const password = await imapLoginSecret(inbox);
   let client: ImapClient | null = null;
   try {
     client = await ImapClient.connect({
@@ -29475,7 +29520,7 @@ async function imapCreateDraft(
   if (!imapConfigured(inbox)) {
     throw new Error("imap_auth_failed");
   }
-  const password = await decryptStoredToken(inbox.imap_password);
+  const password = await imapLoginSecret(inbox);
   const messageId = crypto.randomUUID();
   const from = formatMailbox(inbox.display_name, inbox.email_address);
   const embedded = await withSignatureImages(inbox, params.htmlBody);
@@ -29574,7 +29619,7 @@ async function imapUpdateDraft(
   if (!imapConfigured(inbox)) {
     throw new Error("imap_auth_failed");
   }
-  const password = await decryptStoredToken(inbox.imap_password);
+  const password = await imapLoginSecret(inbox);
   const { folder, uid: oldUid } = decodeImapId(draftId);
   if (!Number.isFinite(oldUid) || oldUid <= 0) throw new Error("draft_not_found");
   const messageId = crypto.randomUUID();
@@ -29728,7 +29773,7 @@ async function imapRewriteDraftRecipients(
   if (!imapConfigured(inbox)) {
     throw new Error("imap_auth_failed");
   }
-  const password = await decryptStoredToken(inbox.imap_password);
+  const password = await imapLoginSecret(inbox);
   const { folder, uid: oldUid } = decodeImapId(draftId);
   if (!Number.isFinite(oldUid) || oldUid <= 0) throw new Error("draft_not_found");
 
@@ -29799,7 +29844,7 @@ async function imapSendDraft(
       }
       const { folder, uid } = decodeImapId(draftId);
       if (!Number.isFinite(uid) || uid <= 0) throw new Error("draft_not_found");
-      const password = await decryptStoredToken(inbox.imap_password);
+      const password = await imapLoginSecret(inbox);
 
       // Step 1: Fetch the raw MIME from the Drafts folder.
       let rawMime: string | null = null;
@@ -29921,7 +29966,7 @@ async function imapDeleteDraft(
   }
   const { folder, uid } = decodeImapId(draftId);
   if (!Number.isFinite(uid) || uid <= 0) throw new Error("draft_not_found");
-  const password = await decryptStoredToken(inbox.imap_password);
+  const password = await imapLoginSecret(inbox);
 
   let client: ImapClient | null = null;
   try {
@@ -31979,7 +32024,7 @@ async function readReplySource(
     const { folder, uid } = decodeImapId(messageId);
     if (!Number.isFinite(uid) || uid <= 0) throw new Error("message_not_found");
     if (!imapConfigured(inbox)) throw new Error("imap_auth_failed");
-    const client = await ImapClient.connect({ host: inbox.imap_host, port: inbox.imap_port, email: imapAuthUser(inbox), password: await decryptStoredToken(inbox.imap_password) });
+    const client = await ImapClient.connect({ host: inbox.imap_host, port: inbox.imap_port, email: imapAuthUser(inbox), password: await imapLoginSecret(inbox) });
     try {
       await client.selectMailbox(imapMailboxForServerFolder(folder));
       const source = await client.fetchMessageRaw(uid);
@@ -33924,7 +33969,7 @@ async function imapSearchContacts(
   // deno-lint-ignore no-control-regex
   const safe = query.replace(/["\\\x00-\x1F\x7F]+/g, " ").trim().slice(0, 200);
   if (!safe) return { hits: [], capped: false };
-  const password = await decryptStoredToken(inbox.imap_password);
+  const password = await imapLoginSecret(inbox);
 
   let client: ImapClient | null = null;
   try {
