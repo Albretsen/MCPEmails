@@ -198,7 +198,7 @@ CREATE TABLE IF NOT EXISTS public.inboxes (
   created_at              timestamptz NOT NULL DEFAULT now(),
   updated_at              timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT inboxes_service_check
-    CHECK (service IS NULL OR service IN ('icloud', 'yahoo', 'zoho', 'yandex', 'generic', 'fastmail'))
+    CHECK (service IS NULL OR service IN ('icloud', 'yahoo', 'zoho', 'yandex', 'generic', 'fastmail', 'gmail', 'aol'))
 );
 -- The encrypted credentials are base64url TEXT, as in the hosted schema since
 -- migration 20260524200000. They were bytea here, so PostgREST returned them

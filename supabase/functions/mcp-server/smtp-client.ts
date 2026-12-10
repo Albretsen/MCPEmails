@@ -24,6 +24,7 @@ import {
   upgradeAfterStartTls,
 } from "./legacy-tls-bridge.ts";
 import { assertOutboundRecipientsAllowed } from "./outbound-allowlist.ts";
+import { saslXoauth2Token, xoauth2AccessToken } from "./imap-xoauth2.ts";
 import {
   connectThroughRelay,
   guardRelayTarget,
@@ -488,7 +489,13 @@ async function submitOnce(
     // A refused mechanism costs one round trip and leaves the session usable,
     // so fall back in place rather than reconnecting.
     let auth: SmtpReply | null = null;
-    for (const mechanism of mechanismOrder(advertisedMechanisms(capabilities.lines))) {
+    // An OAuth sign-in (Fastmail): the access token rides in the password
+    // slot (imap-xoauth2.ts) and is only ever sent with XOAUTH2, never as a
+    // PLAIN/LOGIN password.
+    const oauthToken = xoauth2AccessToken(cfg.password);
+    if (oauthToken !== null) {
+      auth = await session.authXoauth2(cfg.email, oauthToken);
+    } else for (const mechanism of mechanismOrder(advertisedMechanisms(capabilities.lines))) {
       auth = mechanism === "PLAIN"
         ? await session.authPlain(cfg.email, cfg.password)
         : await session.authLogin(cfg.email, cfg.password);
@@ -833,6 +840,17 @@ class SmtpSession {
   /** SASL PLAIN in one command: base64("\0" + user + "\0" + pass). */
   async authPlain(username: string, password: string): Promise<SmtpReply> {
     return await this.commandRaw(`AUTH PLAIN ${b64(`\x00${username}\x00${password}`)}`);
+  }
+
+  /**
+   * SASL XOAUTH2 with the initial response inline. A refused token is answered
+   * with "334 <base64 JSON error>", to which the client sends an empty line
+   * and then gets the final 5xx.
+   */
+  async authXoauth2(username: string, accessToken: string): Promise<SmtpReply> {
+    const first = await this.commandRaw(`AUTH XOAUTH2 ${saslXoauth2Token(username, accessToken)}`);
+    if (first.code !== 334) return first;
+    return await this.commandRaw("");
   }
 
   /**
