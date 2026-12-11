@@ -7,12 +7,14 @@ import { createHash, createHmac } from 'crypto';
  *
  *  - Reading, organising and sending stay IMAP and SMTP, signed in with SASL
  *    XOAUTH2. imap.fastmail.com:993 and smtp.fastmail.com:465 both advertise
- *    XOAUTH2 and OAUTHBEARER. The token carries Fastmail's protocol scopes
- *    (the ones Thunderbird uses), so every existing IMAP/SMTP path in the MCP
- *    server serves these inboxes unchanged. Stored as provider 'imap',
- *    service 'fastmail', no password, like Sign in with Zoho.
- *  - urn:ietf:params:jmap:core is requested only to read the account's address
- *    from the JMAP session object right after sign-in.
+ *    XOAUTH2 and OAUTHBEARER, and Fastmail confirmed OAuth over IMAP and SMTP
+ *    is supported for our client (2026-12-11). Every existing IMAP/SMTP path
+ *    in the MCP server serves these inboxes unchanged. Stored as provider
+ *    'imap', service 'fastmail', no password, like Sign in with Zoho.
+ *  - ONE scope, urn:ietf:params:oauth:scope:mail, which Fastmail registered on
+ *    client cb5641ac: mail and submission over any protocol, plus JMAP core,
+ *    which the callback uses to read the account's address from the JMAP
+ *    session object. Fastmail asked us to use this scope and nothing else.
  *  - Fastmail is a public client (client id cb5641ac, registered 2026-12-09):
  *    PKCE S256, no client secret. The PKCE verifier is not stored: it is an
  *    HMAC of the single-use state under ENCRYPTION_KEY, so only this server
@@ -32,11 +34,7 @@ export const FASTMAIL_IMAP_HOST = 'imap.fastmail.com';
 export const FASTMAIL_SMTP_HOST = 'smtp.fastmail.com';
 
 /** Scopes requested at sign-in, space separated on the wire. */
-export const FASTMAIL_SCOPES = [
-  'urn:ietf:params:jmap:core',
-  'https://www.fastmail.com/dev/protocol-imap',
-  'https://www.fastmail.com/dev/protocol-smtp',
-] as const;
+export const FASTMAIL_SCOPES = ['urn:ietf:params:oauth:scope:mail'] as const;
 
 /** The client id, or null while unset (the routes 404 and the button hides). */
 export function fastmailClientId(env: Record<string, string | undefined> = process.env): string | null {
