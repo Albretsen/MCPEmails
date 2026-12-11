@@ -94,9 +94,10 @@ function securityLabel(tr, security) {
  * called and says so directly.
  */
 function connectionMethodForCallback(provider) {
-  // ?connected=zoho only ever comes from the Zoho sign-in callback, and
+  // ?connected=zoho / fastmail only ever come from those sign-in callbacks
+  // (the Fastmail app-password form connects in-app, not by redirect), and
   // ?connected=yahoo|aol only from the Yahoo sign-in callback (/auth/mail-oauth).
-  if (provider === 'gmail' || provider === 'outlook' || provider === 'zoho' || provider === 'yahoo' || provider === 'aol') return 'oauth';
+  if (provider === 'gmail' || provider === 'outlook' || provider === 'zoho' || provider === 'fastmail' || provider === 'yahoo' || provider === 'aol') return 'oauth';
   return provider === 'generic' || provider === 'imap' ? 'imap' : 'app_password';
 }
 
@@ -845,6 +846,11 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       // Signed in with Zoho, but IMAP is off for the account (or its plan has
       // none, like Zoho Mail Free), so no inbox was created.
       toast({ message: tr('app.zohoImapDisabled'), variant: 'error', duration: 0, action: contactSupportAction(null, errorParam) });
+      setRouteState('inboxes');
+    } else if (errorParam === 'fastmail_imap_refused') {
+      // Signed in with Fastmail, but the token could not open IMAP, so no
+      // inbox was created. The app-password form still works.
+      toast({ message: tr('app.fastmailImapRefused'), variant: 'error', duration: 0, action: contactSupportAction(null, errorParam) });
       setRouteState('inboxes');
     } else if (errorParam === 'zoho_no_mailbox') {
       // Signed in with Zoho, but the Zoho account has no Zoho Mail mailbox
@@ -1823,6 +1829,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
           continueOnFree={serverWorkspace?.onboarding?.convert === 'on'}
           gmailOauthAllowed={workspace?.gmailOAuthAllowed === true}
           zohoOauthAllowed={workspace?.zohoOAuthAllowed === true}
+          fastmailOauthAllowed={workspace?.fastmailOAuthAllowed === true}
           onAdminConsentLink={() => setShowAdminLink(true)}
           onContactSupport={openHelpFromConnect}
         />

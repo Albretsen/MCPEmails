@@ -138,6 +138,7 @@ export const ROUTE_MAX_DURATIONS = {
   'app/api/stripe/webhook/route.ts': 30,
   'app/api/webhooks/resend/route.ts': 30,
   'app/auth/callback/route.ts': 15,
+  'app/auth/fastmail/callback/route.ts': 20, // code exchange + JMAP session lookup + one IMAP sign-in
   'app/auth/gmail/callback/route.ts': 15,
   'app/auth/outlook/callback/route.ts': 15,
   'app/auth/mail-oauth/callback/route.ts': 20, // token exchange + userinfo + one IMAP sign-in
@@ -377,6 +378,8 @@ export const ROUTES = [
   ['app/auth/cloud-storage/[provider]/route.ts', 'arn1', '3 (auth, workspace, state)', '-'],
   ['app/auth/error/page.tsx', 'arn1', '0', '-'],
   ['app/auth/fastmail/app-password/page.tsx', 'arn1', '1', '-'],
+  ['app/auth/fastmail/callback/route.ts', 'iad1', '11', 'Fastmail token endpoint + JMAP session + Fastmail IMAP (US hosted)'],
+  ['app/auth/fastmail/route.ts', 'arn1', '3', '-'],
   ['app/auth/github/route.ts', 'arn1', '1', '-'],
   ['app/auth/gmail/callback/route.ts', 'iad1', '8', 'Google token endpoint + Gmail API (global)'],
   ['app/auth/gmail/route.ts', 'arn1', '3', '-'],

@@ -173,6 +173,7 @@ CREATE TABLE IF NOT EXISTS public.inboxes (
   oauth_refresh_token     text,
   oauth_token_expires_at  timestamptz,
   oauth_scope             text,
+  oauth_refresh_lock_until timestamptz,                     -- refresh lease, rotating refresh tokens (Fastmail)
   -- IMAP/SMTP providers
   imap_host               text,
   imap_port               integer,

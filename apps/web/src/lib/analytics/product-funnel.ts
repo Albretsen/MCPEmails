@@ -273,7 +273,7 @@ export async function recordProductFunnelEvent(db: Db, event: ProductFunnelEvent
 export async function recordOAuthCallbackFailure(
   db: Db,
   state: string | null,
-  provider: 'gmail' | 'outlook' | 'zoho',
+  provider: 'gmail' | 'outlook' | 'zoho' | 'fastmail',
   errorCategory: 'provider_denied' | 'consent_required' | 'unknown'
 ): Promise<void> {
   if (!state) return;

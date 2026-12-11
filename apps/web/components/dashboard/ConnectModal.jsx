@@ -668,6 +668,7 @@ const OAUTH_ROUTES = {
   gmail: '/auth/gmail',
   outlook: '/auth/outlook',
   zoho: '/auth/zoho',
+  fastmail: '/auth/fastmail',
   // Yahoo and AOL. The path has no "yahoo" in it: it is the redirect URI
   // registered with Yahoo, which refuses its own brand in app fields.
   yahoo: '/auth/mail-oauth?provider=yahoo',
@@ -732,6 +733,10 @@ export function ConnectModal({
   // Zoho OAuth client is configured (zohoOAuthConfigured, decided by the
   // dashboard page). /auth/zoho answers 404 on the same check.
   zohoOauthAllowed = false,
+  // Whether "Sign in with Fastmail" is offered on the Fastmail card: only once
+  // FASTMAIL_CLIENT_ID is set (fastmailOAuthConfigured, decided by the
+  // dashboard page). /auth/fastmail answers 404 on the same check.
+  fastmailOauthAllowed = false,
   onAdminConsentLink = null,
   preselect = null,
   // Which control opened this modal: one name from the closed list in
@@ -1674,6 +1679,15 @@ export function ConnectModal({
   const handleZohoOauth = () => {
     recordProviderSelected('zoho');
     window.location.href = zohoOauthDc ? `${OAUTH_ROUTES.zoho}?dc=${encodeURIComponent(zohoOauthDc)}` : OAUTH_ROUTES.zoho;
+  };
+
+  /** Fastmail sign-in: OAuth over IMAP/SMTP, no app password (lib/email-providers/fastmail-oauth.ts). */
+  const handleFastmailOauth = () => {
+    recordProviderSelected('fastmail');
+    // A full navigation, like the other providers: /auth/fastmail is a route
+    // handler that redirects off-site, not a page the router can push.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = OAUTH_ROUTES.fastmail;
   };
 
   const handleYahooOauth = () => {
@@ -3916,6 +3930,20 @@ export function ConnectModal({
                   </Btn>
                   <p style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 12, lineHeight: 1.5, color: 'var(--fg-3)' }}>
                     {tr('connect.zohoOauthNote')}
+                  </p>
+                </div>
+              )}
+
+              {/* Fastmail: sign in with Fastmail instead of an app password,
+                  once the Fastmail OAuth client is configured. The app
+                  password form below stays as it was. */}
+              {provider === 'fastmail' && fastmailOauthAllowed && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <Btn variant="secondary" onClick={handleFastmailOauth}>
+                    {tr('connect.connectWithFastmail')}
+                  </Btn>
+                  <p style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 12, lineHeight: 1.5, color: 'var(--fg-3)' }}>
+                    {tr('connect.fastmailOauthNote')}
                   </p>
                 </div>
               )}
