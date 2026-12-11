@@ -16,3 +16,8 @@ ALTER TABLE public.inboxes
 
 COMMENT ON COLUMN public.inboxes.oauth_refresh_lock_until IS
   'Refresh lease for rotating OAuth refresh tokens (Fastmail). Set by mcp-server while one worker refreshes; NULL otherwise.';
+
+-- inboxes grants SELECT column by column (inboxes_user_access.sql checks it).
+-- The lease time is not a credential, so the dashboard may read it like the
+-- other non-secret columns; only the service role writes it.
+GRANT SELECT (oauth_refresh_lock_until) ON public.inboxes TO authenticated;
