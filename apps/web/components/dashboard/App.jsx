@@ -95,8 +95,9 @@ function securityLabel(tr, security) {
  */
 function connectionMethodForCallback(provider) {
   // ?connected=zoho / fastmail only ever come from those sign-in callbacks
-  // (the Fastmail app-password form connects in-app, not by redirect).
-  if (provider === 'gmail' || provider === 'outlook' || provider === 'zoho' || provider === 'fastmail') return 'oauth';
+  // (the Fastmail app-password form connects in-app, not by redirect), and
+  // ?connected=yahoo|aol only from the Yahoo sign-in callback (/auth/mail-oauth).
+  if (provider === 'gmail' || provider === 'outlook' || provider === 'zoho' || provider === 'fastmail' || provider === 'yahoo' || provider === 'aol') return 'oauth';
   return provider === 'generic' || provider === 'imap' ? 'imap' : 'app_password';
 }
 
@@ -831,6 +832,15 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       // rather than a four-second toast.
       setConnectNotice('outlook_cancelled');
       openConnect('other');
+      setRouteState('inboxes');
+    } else if (errorParam === 'mail_oauth_no_mail_access') {
+      // Signed in to Yahoo/AOL, but the token could not open the mailbox over
+      // IMAP (Yahoo had not granted our app its mail scopes), so nothing was
+      // saved. The app password still works; the message says so.
+      toast({ message: tr('app.mailOauthNoMailAccess'), variant: 'error', duration: 0, action: contactSupportAction(null, errorParam) });
+      setRouteState('inboxes');
+    } else if (errorParam === 'mail_oauth_email_missing') {
+      toast({ message: tr('app.mailOauthEmailMissing'), variant: 'error', duration: 0, action: contactSupportAction(null, errorParam) });
       setRouteState('inboxes');
     } else if (errorParam === 'zoho_imap_disabled') {
       // Signed in with Zoho, but IMAP is off for the account (or its plan has
