@@ -605,9 +605,13 @@ export function mailFromRefusal(from: string, reply: SmtpReply): SmtpNotSentErro
  * dispatcher retried each one once a minute for its whole defer window.
  */
 export function isRetryableEnvelopeRefusal(reply: SmtpReply): boolean {
+  // Origin first: Aruba (out.postassl.it) refuses our egress address as
+  // `550 5.1.0 <from> Connection from <ip> temporarily rejected`. The 5.1.0
+  // class reads as a bad address, but the words blame where we connect from,
+  // and the same login sends from another address minutes later.
+  if (isOriginRefusalText(reply.text)) return true;
   if (isRecipientAddressRejection(reply)) return false;
-  if (reply.code >= 500) return isOriginRefusalText(reply.text);
-  return true;
+  return reply.code < 500;
 }
 
 function errorText(err: unknown): string {
