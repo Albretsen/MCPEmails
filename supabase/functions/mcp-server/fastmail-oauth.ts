@@ -10,8 +10,9 @@
  *  - Reading, organising AND sending are the existing IMAP and SMTP code,
  *    signed in with SASL XOAUTH2 (imap-xoauth2.ts). Fastmail advertises
  *    AUTH=XOAUTH2 on imap.fastmail.com:993 and smtp.fastmail.com:465 (probed
- *    2026-12-09). The token needs the scopes
- *    https://www.fastmail.com/dev/protocol-imap and .../protocol-smtp.
+ *    2026-12-09), and Fastmail confirmed OAuth over IMAP and SMTP for our
+ *    client (2026-12-11). The token carries the one scope
+ *    urn:ietf:params:oauth:scope:mail (mail and submission over any protocol).
  *  - Fastmail is a public OAuth client: PKCE, no client secret.
  *
  * REFRESH TOKENS ROTATE. Every refresh returns a new refresh token, and

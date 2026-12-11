@@ -43,8 +43,9 @@ test('authorize URL carries every required parameter', () => {
   assert.equal(url.searchParams.get('code_challenge'), fastmailPkceChallenge('v'.repeat(43)));
   assert.equal(url.searchParams.get('state'), 'st');
   assert.equal(url.searchParams.get('scope'), FASTMAIL_SCOPES.join(' '));
-  assert.ok(FASTMAIL_SCOPES.includes('https://www.fastmail.com/dev/protocol-imap'));
-  assert.ok(FASTMAIL_SCOPES.includes('https://www.fastmail.com/dev/protocol-smtp'));
+  // Fastmail registered exactly this one scope on our client (2026-12-11).
+  assert.deepEqual([...FASTMAIL_SCOPES], ['urn:ietf:params:oauth:scope:mail']);
+  assert.equal(url.searchParams.get('scope'), 'urn:ietf:params:oauth:scope:mail');
 });
 
 test('callback errors', () => {

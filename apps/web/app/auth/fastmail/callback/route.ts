@@ -38,10 +38,10 @@ export const maxDuration = 20;
  *  2. State nonce: unexpired, this provider, this user, deleted before use.
  *  3. Exact redirect_uri, then the caller's role (viewers may not connect).
  *  4. Code exchange with the PKCE verifier recomputed from the state.
- *  5. The address, from the JMAP session object (jmap:core scope).
+ *  5. The address, from the JMAP session object (the mail scope includes
+ *     JMAP core).
  *  6. One real IMAP sign-in with XOAUTH2, so an inbox is only saved if the
- *     MCP server will be able to open it (it fails here when the client lacks
- *     the protocol-imap scope).
+ *     MCP server will be able to open it.
  *  7. The same conflict, privacy and plan checks as every connect, then an
  *     upsert of a provider 'imap' / service 'fastmail' row with encrypted
  *     tokens and no password. An app-password Fastmail row for the same
