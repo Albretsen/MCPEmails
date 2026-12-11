@@ -137,3 +137,16 @@ Deno.test("a 4xx envelope refusal stays retryable", () => {
   assertEquals(isRetryableEnvelopeRefusal(reply(421, "Too many connections")), true, "rate limit");
   assertEquals(isRetryableEnvelopeRefusal(reply(450, "4.2.0 Mailbox busy")), true, "busy mailbox");
 });
+
+Deno.test("Aruba's 5.1.0 origin block is retryable, not a bad address", () => {
+  // Verbatim shape from out.postassl.it on 2026-12-10/11: the same login sent
+  // fine minutes earlier and later from another egress address.
+  const aruba = reply(
+    550,
+    "5.1.0 <a@b.it> Connessione da 3.239.182.61 temporaneamente rifiutata / " +
+      "Connection from 3.239.182.61 temporarily rejected",
+  );
+  assertEquals(isRetryableEnvelopeRefusal(aruba), true, "the words blame our address");
+  // A real bad address with the same class stays permanent.
+  assertEquals(isRetryableEnvelopeRefusal(reply(550, "5.1.0 <x@b.it> Address rejected")), false, "a bad address stays permanent");
+});

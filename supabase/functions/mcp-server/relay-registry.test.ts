@@ -100,6 +100,7 @@ Deno.test("origin refusal text: the measured cases match, the ordinary refusals 
       "554 5.7.1 Client host rejected: listed at zen.spamhaus.org",
       "554 5.7.1 - ERROR: Mail refused - <104.28.1.2> blocked - See https://www.spectrum.net/support/internet/understanding-email-error-codes AUP#Out-1130",
       "SMTP MAIL FROM <a@twc.com> refused: 554 5.7.1 <104.28.1.2> blocked AUP#O-1010",
+      "SMTP MAIL FROM <a@b.it> refused: 550 5.1.0 <a@b.it> Connessione da 3.239.182.61 temporaneamente rifiutata / Connection from 3.239.182.61 temporarily rejected",
     ]
   ) assert(isOriginRefusalText(text), text);
   for (

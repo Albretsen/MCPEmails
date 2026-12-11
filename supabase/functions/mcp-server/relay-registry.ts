@@ -276,6 +276,7 @@ const ORIGIN_REFUSAL_PATTERN = new RegExp(
     String.raw`\bOFR\d*_\d+\b`,
     String.raw`\bAUP#(Out|O)-\d+\b`,
     String.raw`\bservice refused\b`,
+    String.raw`\bconnection from \S+ (temporarily )?(rejected|refused|blocked)\b`,
   ].join("|"),
   "i",
 );
