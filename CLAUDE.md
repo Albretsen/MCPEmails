@@ -13,7 +13,7 @@ This repo is public. Never commit customer email addresses, customer or company 
 - `apps/mcp-app`: the in-chat draft card. Its build is generated into `supabase/functions/mcp-server/ui/review-card.html.ts`.
 - `supabase/functions`: Deno edge functions. `mcp-server` is the product; also `client-api`, `system-notify`, `synthetic-monitor`, `outlook-token-refresh`.
 - `supabase/migrations`, `supabase/tests`: schema, RLS and pgTAP tests.
-- `self-host/`: Docker self-host stack. `self-host/db/00-schema.sql` must keep up with what mcp-server queries (a test enforces it).
+- `self-host/`: Docker self-host stack. `self-host/db/00-schema.sql` must keep up with what mcp-server queries (a test enforces it). `self-host/admin/` is its optional web admin: it imports `mcp-server/storage-crypto.ts` and the wordmark from `apps/web/public`, so its image builds from the repo root.
 - `packages/mcpemails`: the npm package. `tools/video-studio`: video pipeline (read its `AGENTS.md`).
 
 ## Shipping

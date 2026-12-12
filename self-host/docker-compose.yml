@@ -11,6 +11,10 @@
 # Optional (profile "scheduler"):
 #   dispatcher polls POST /dispatch every minute to flush scheduled sends
 #
+# Optional (profile "admin"):
+#   admin     web page to connect inboxes, manage keys and read the activity
+#             log; also runs the hourly retention job (see admin/README.md)
+#
 # Tools (profile "tools", run on demand via `docker compose run`):
 #   cli       the provisioning CLI (inboxes, API keys)
 #
@@ -104,6 +108,28 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - 'while true; do curl -fsS -X POST -H "X-Dispatch-Secret: $${DISPATCH_SECRET}" http://mcp-server:8000/dispatch >/dev/null 2>&1 || true; sleep 60; done'
+
+  admin:
+    build:
+      context: ..
+      dockerfile: self-host/admin/Dockerfile
+    restart: unless-stopped
+    profiles: ["admin"]
+    depends_on:
+      - gateway
+    environment:
+      SUPABASE_URL: http://gateway
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_JWT:?set SERVICE_ROLE_JWT in .env}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      ADMIN_LOCALE: ${ADMIN_LOCALE:-en}
+      ADMIN_TIMEZONE: ${ADMIN_TIMEZONE:-UTC}
+      ACTIVITY_RETENTION_DAYS: ${ACTIVITY_RETENTION_DAYS:-90}
+      APP_URL: ${APP_URL:-http://localhost:8787}
+    ports:
+      # Local-only, like the MCP port. For remote access use the TLS proxy,
+      # which serves the admin under /admin.
+      - "127.0.0.1:${ADMIN_PORT:-8788}:8080"
 
   cli:
     build:
