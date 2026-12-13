@@ -789,6 +789,14 @@ import {
 import { kickBillingDispatch } from "./billing-dispatch-kick.ts";
 import { acknowledgeThenRun } from "./dispatch-ack.ts";
 import {
+  DispatchTickBudget,
+  type DispatchTickLimits,
+  INTERRUPTED_GAVE_UP_DETAIL,
+  INTERRUPTED_MAY_HAVE_SENT_DETAIL,
+  INTERRUPTED_REQUEUED_DETAIL,
+  staleSendingVerdict,
+} from "./dispatch-budget.ts";
+import {
   GATE_RPC,
   gateParams,
   type GateReservation,
@@ -38985,6 +38993,8 @@ type ApprovedDispatchOutcome = { logStatus: "success" | "error"; logErrorCode: s
  * module client; production uses the defaults below.
  */
 interface ScheduledDispatchDeps {
+  /** How much one tick may do. Left out: DISPATCH_TICK_LIMITS (dispatch-budget.ts). */
+  tickLimits?: DispatchTickLimits;
   runApprovedOperation(
     operation: string,
     original: Record<string, unknown>,
@@ -39441,23 +39451,44 @@ async function handleScheduledDispatch(
   const now = new Date().toISOString();
 
   // ── Reclaim stale 'sending' rows ──────────────────────────────────────────
-  // Mark rows stuck in 'sending' past the threshold as failed (terminal).  We
-  // intentionally fail (never reset to 'pending') to avoid re-sending an email
-  // that may already have gone out before the previous invocation crashed.
-  // Runs globally across all workspaces — correct for a cron dispatcher.
+  // A row stuck in 'sending' past the threshold belongs to a tick that died
+  // (a CPU kill, almost always). Whether it may have gone out is recorded:
+  // `handed_off_at` is written right before the provider is called. A row that
+  // never got that far is provably unsent and goes back to 'pending'; one that
+  // did is failed, never re-sent, because the provider may have it
+  // (dispatch-budget.ts#staleSendingVerdict). Runs globally across all
+  // workspaces, which is correct for a cron dispatcher. Row by row, each a
+  // conditional update, so a row another tick just finished is left alone.
   const staleCutoff = new Date(Date.now() - STALE_SENDING_MS).toISOString();
-  const { error: reclaimErr } = await db
+  const { data: staleRows, error: reclaimErr } = await db
     .from("scheduled_sends")
-    .update({
-      status: "error",
-      error_detail: "dispatch interrupted; marked failed to avoid double-send",
-      updated_at: new Date().toISOString(),
-    })
+    .select("id, send_at, handed_off_at")
     .eq("status", "sending")
     .lt("updated_at", staleCutoff);
   if (reclaimErr) {
     // Non-fatal: log and continue with the pending dispatch below.
-    console.warn("[dispatch] Failed to reclaim stale sending rows:", reclaimErr.message);
+    console.warn("[dispatch] Failed to read stale sending rows:", reclaimErr.message);
+  }
+  for (const stale of (staleRows ?? []) as Array<{ id: string; send_at?: unknown; handed_off_at?: unknown }>) {
+    const verdict = staleSendingVerdict(stale, Date.now());
+    const patch = verdict === "requeue"
+      ? { status: "pending", error_detail: INTERRUPTED_REQUEUED_DETAIL, updated_at: new Date().toISOString() }
+      : {
+        status: "error",
+        error_detail: verdict === "fail_may_have_sent" ? INTERRUPTED_MAY_HAVE_SENT_DETAIL : INTERRUPTED_GAVE_UP_DETAIL,
+        updated_at: new Date().toISOString(),
+      };
+    const { error: staleErr } = await db
+      .from("scheduled_sends")
+      .update(patch)
+      .eq("id", stale.id)
+      .eq("status", "sending")
+      .lt("updated_at", staleCutoff);
+    if (staleErr) {
+      console.warn(`[dispatch] Failed to reclaim stale row ${stale.id}:`, staleErr.message);
+      continue;
+    }
+    console.warn("[dispatch] scheduled_send_reclaimed", { scheduled_send_id: stale.id, verdict });
   }
 
   // Fetch pending rows due for sending, ordered by send_at ASC so the
@@ -39501,8 +39532,27 @@ async function handleScheduledDispatch(
   let deferred = 0;
   // Moved onto the approval hold by the recipient rule.
   let held = 0;
+  // How much this tick may do (dispatch-budget.ts). Checked before a row is
+  // claimed: the rows after the stop stay 'pending', untouched, for the next
+  // tick, which takes them first.
+  const budget = new DispatchTickBudget(deps.tickLimits);
+  // Written right before a row reaches the provider, so a tick that dies
+  // after this point leaves a row the reclaim fails ("may have sent"), and one
+  // that dies before it leaves a row the reclaim sends again. A row whose
+  // marker cannot be written is not handed off at all.
+  const markHandedOff = async (rowId: string) => {
+    budget.noteHandoff();
+    const { error: markErr } = await db
+      .from("scheduled_sends")
+      .update({ handed_off_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq("id", rowId)
+      .eq("status", "sending");
+    if (markErr) throw new SmtpNotSentError(`could not record the hand-off: ${markErr.message}`, true);
+  };
 
   for (const row of pending) {
+    if (!budget.canStart()) break;
+    budget.noteRowStarted();
     // Optimistic lock: atomically transition pending → sending so a
     // concurrent cron invocation cannot pick up the same row.
     const { data: claimed, error: lockErr } = await db
@@ -39922,6 +39972,7 @@ async function handleScheduledDispatch(
           }
           let dispatchedResult: ApprovedDispatchOutcome;
           try {
+            await markHandedOff(String(row.id));
             dispatchedResult = await deps.runApprovedOperation(
               String(approval.operation),
               prepared?.kind === "ready" ? prepared.args : original,
@@ -40119,6 +40170,7 @@ async function handleScheduledDispatch(
       }
 
       // ── Per-provider send (mirrors executeSendEmail dispatch) ──────────
+      await markHandedOff(String(row.id));
       providerAttempted = true;
       let sendResult: SendEmailResult;
       try {
@@ -40170,6 +40222,9 @@ async function handleScheduledDispatch(
           .update({
             status: "pending",
             error_detail: `${prefix}${detail}`.slice(0, 1000),
+            // Provably not sent: a later tick that dies before its own
+            // hand-off must find this row unmarked, and send it again.
+            handed_off_at: null,
             retry_after: scheduledRetryAfter(err instanceof ScheduledDispatchHeld ? err.retryAt : null, Date.now()),
             updated_at: new Date().toISOString(),
           })
@@ -40209,11 +40264,16 @@ async function handleScheduledDispatch(
     }
   }
 
+  const spent = budget.summary();
+  // Rows the budget left for the next tick: never claimed, still 'pending'.
+  const leftForNextTick = pending.length - spent.rows_started;
   console.log(
-    `[dispatch] Done: dispatched=${dispatched} errored=${errored} deferred=${deferred} total=${pending.length}`,
+    `[dispatch] Done: dispatched=${dispatched} errored=${errored} deferred=${deferred} total=${pending.length}` +
+      ` started=${spent.rows_started} handoffs=${spent.handoffs} left=${leftForNextTick}` +
+      ` elapsed_ms=${spent.elapsed_ms}${spent.stop ? ` budget_stop=${spent.stop}` : ""}`,
   );
   return new Response(
-    JSON.stringify({ dispatched, errored, deferred, held, total: pending.length }),
+    JSON.stringify({ dispatched, errored, deferred, held, total: pending.length, left: leftForNextTick, budget_stop: spent.stop }),
     { status: 200, headers: { "Content-Type": "application/json" } },
   );
 }

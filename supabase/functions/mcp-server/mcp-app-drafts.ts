@@ -1302,6 +1302,14 @@ function draftClosed(
   if (modelText) base.result.content = [{ type: "text", text: modelText }];
   const receipt = (base.result.structuredContent as { receipt: DraftReceiptFields }).receipt;
   receipt.headline = how === "sent" ? "This draft was already sent." : "This draft was discarded.";
+  // LOGGED as what happened (2026-12-13), while the card and the model keep
+  // the `draft_not_found` code they act on. Until then every read of a draft
+  // this server had sent or discarded went into activity_log as
+  // draft_not_found, the same as a draft that vanished in a mail app. Most of
+  // them are old draft cards checking their draft again each time a chat is
+  // reopened (one chat on 2026-12-11: 60 reads of five drafts sent four days
+  // earlier), so the error rate counted the card's bookkeeping, not failures.
+  base.logErrorCode = how === "sent" ? "draft_already_sent" : "draft_discarded";
   receipt.detail = how === "sent"
     ? "Nothing was changed. The message is in your Sent folder."
     : "It was removed from Drafts and nothing was sent.";
