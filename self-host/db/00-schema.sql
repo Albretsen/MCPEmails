@@ -3789,3 +3789,12 @@ RETURNS jsonb LANGUAGE sql STABLE SET search_path='' AS $$
 $$;
 REVOKE ALL ON FUNCTION public.personal_inbox_memory(uuid,uuid,uuid,text,uuid,text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.personal_inbox_memory(uuid,uuid,uuid,text,uuid,text) TO service_role;
+
+-- No hosted personal state in the self-hosted stack.
+CREATE OR REPLACE FUNCTION public.agent_inbox_context(p_workspace uuid,p_user uuid,p_ids uuid[],
+  p_selector text,p_catalog boolean,p_reminders boolean)
+RETURNS SETOF jsonb LANGUAGE sql STABLE SET search_path='' AS $$
+  SELECT '{}'::jsonb WHERE false
+$$;
+REVOKE ALL ON FUNCTION public.agent_inbox_context(uuid,uuid,uuid[],text,boolean,boolean) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.agent_inbox_context(uuid,uuid,uuid[],text,boolean,boolean) TO service_role;

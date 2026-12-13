@@ -1273,7 +1273,6 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
       )}
       {planSummaryVisible && <PlanSummaryCard flowB={flowB} surface="overview" businessShaped={businessShaped} />}
 
-      <InboxMemory inboxes={inboxes} onGoToAutomations={onGoToAutomations} />
       {/* First 14 days after the first payment, owner only. Renders nothing
           otherwise; see lib/onboarding/first-week-checklist.ts. */}
       <FirstWeekChecklist
@@ -1655,7 +1654,7 @@ const WORKFLOW_CARDS = [
   { title: 'Review scheduled sends', prompt: 'Review my pending scheduled sends. Highlight anything stale, ambiguous, or unusually broad. Do not create or cancel anything.', scope: 'Scheduled sends' },
 ];
 
-export function WorkflowsPage({ mcpUrl, userRole }) {
+export function WorkflowsPage({ mcpUrl, userRole, inboxes = [], onGoToAutomations }) {
   const { toast } = useToast();
   const [copied, setCopied] = useState('');
   const copy = async (title, prompt) => {
@@ -1673,6 +1672,7 @@ export function WorkflowsPage({ mcpUrl, userRole }) {
         <Icon name="zap" size={16} />
         <span><strong>Use them your way.</strong> Copy a routine into your agent today. Clients that support MCP prompts can also discover the starter library directly from <code className="workflow-url">{mcpUrl}</code>.</span>
       </div>
+      <InboxMemory inboxes={inboxes} onGoToAutomations={onGoToAutomations} />
       <div className="workflow-grid">
         {WORKFLOW_CARDS.map((card) => (
           <article key={card.title} className="card workflow-card">
