@@ -333,6 +333,71 @@
         "idempotency_key": "可选的不透明键，用于创建单次定时发送。仅在 24 小时内重试完全相同的创建请求时才可重复使用。"
       }
     },
+    "inbox_memory": {
+      "title": "inbox_memory",
+      "desc": "读取上次检查、当前时段和已保存的快捷方式。",
+      "params": {
+        "inbox_id": "邮箱 UUID",
+        "inbox": "邮箱地址"
+      }
+    },
+    "inbox_review_start": {
+      "title": "inbox_review_start",
+      "desc": "开始或继续检查。查看从 since 到 started_at 的所有页面。",
+      "params": {
+        "inbox_id": "邮箱 UUID",
+        "inbox": "邮箱地址"
+      }
+    },
+    "inbox_review_finish": {
+      "title": "inbox_review_finish",
+      "desc": "确认已检查完整时段，并将进度移至本次开始时间。",
+      "params": {
+        "inbox_id": "邮箱 UUID",
+        "inbox": "邮箱地址",
+        "id": "检查或快捷方式 UUID"
+      }
+    },
+    "inbox_review_discard": {
+      "title": "inbox_review_discard",
+      "desc": "放弃本次检查，不改变进度。",
+      "params": {
+        "inbox_id": "邮箱 UUID",
+        "inbox": "邮箱地址",
+        "id": "检查或快捷方式 UUID"
+      }
+    },
+    "inbox_shortcut_save": {
+      "title": "inbox_shortcut_save",
+      "desc": "保存文档搜索或手动流程。提供 id 可替换。",
+      "params": {
+        "inbox_id": "邮箱 UUID",
+        "inbox": "邮箱地址",
+        "id": "检查或快捷方式 UUID",
+        "kind": "document 或 workflow",
+        "name": "名称",
+        "query": "搜索词或指令",
+        "days": "文档搜索天数（1–365）"
+      }
+    },
+    "inbox_shortcut_remove": {
+      "title": "inbox_shortcut_remove",
+      "desc": "移除所选快捷方式。",
+      "params": {
+        "inbox_id": "邮箱 UUID",
+        "inbox": "邮箱地址",
+        "id": "检查或快捷方式 UUID"
+      }
+    },
+    "inbox_shortcut_use": {
+      "title": "inbox_shortcut_use",
+      "desc": "记录上次准备时间，不自动执行。",
+      "params": {
+        "inbox_id": "邮箱 UUID",
+        "inbox": "邮箱地址",
+        "id": "检查或快捷方式 UUID"
+      }
+    },
     "signature_get": {
       "title": "读取签名",
       "desc": "读取某个收件箱已配置的签名：其纯文本和 HTML、是否启用、回复/转发模式、其来源（'manual'、'gmail_import'，未设置时为 null），以及 sender_name，即收件人在 From 头中看到的显示名称。该签名会在每次发送、回复、转发、草稿和定时邮件时由服务器端追加。只读，没有 action 参数。需要 read:email。",

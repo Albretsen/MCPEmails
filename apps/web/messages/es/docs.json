@@ -375,6 +375,71 @@
         "id": "Id del recordatorio de reminder_list (acciones 'done' y 'cancel')."
       }
     },
+    "inbox_memory": {
+      "title": "inbox_memory",
+      "desc": "Consulta la última revisión, el periodo abierto y los accesos guardados.",
+      "params": {
+        "inbox_id": "UUID de la bandeja",
+        "inbox": "Dirección de la bandeja"
+      }
+    },
+    "inbox_review_start": {
+      "title": "inbox_review_start",
+      "desc": "Inicia o reanuda la revisión. Comprueba todas las páginas entre since y started_at.",
+      "params": {
+        "inbox_id": "UUID de la bandeja",
+        "inbox": "Dirección de la bandeja"
+      }
+    },
+    "inbox_review_finish": {
+      "title": "inbox_review_finish",
+      "desc": "Confirma la revisión completa y avanza hasta su inicio.",
+      "params": {
+        "inbox_id": "UUID de la bandeja",
+        "inbox": "Dirección de la bandeja",
+        "id": "UUID de revisión o acceso"
+      }
+    },
+    "inbox_review_discard": {
+      "title": "inbox_review_discard",
+      "desc": "Descarta la revisión sin avanzar.",
+      "params": {
+        "inbox_id": "UUID de la bandeja",
+        "inbox": "Dirección de la bandeja",
+        "id": "UUID de revisión o acceso"
+      }
+    },
+    "inbox_shortcut_save": {
+      "title": "inbox_shortcut_save",
+      "desc": "Guarda una búsqueda o flujo manual. Incluye id para reemplazarlo.",
+      "params": {
+        "inbox_id": "UUID de la bandeja",
+        "inbox": "Dirección de la bandeja",
+        "id": "UUID de revisión o acceso",
+        "kind": "document o workflow",
+        "name": "Nombre del acceso",
+        "query": "Términos o instrucciones",
+        "days": "Periodo de búsqueda en días (1–365)"
+      }
+    },
+    "inbox_shortcut_remove": {
+      "title": "inbox_shortcut_remove",
+      "desc": "Elimina el acceso elegido.",
+      "params": {
+        "inbox_id": "UUID de la bandeja",
+        "inbox": "Dirección de la bandeja",
+        "id": "UUID de revisión o acceso"
+      }
+    },
+    "inbox_shortcut_use": {
+      "title": "inbox_shortcut_use",
+      "desc": "Registra la última preparación del acceso. No se ejecuta automáticamente.",
+      "params": {
+        "inbox_id": "UUID de la bandeja",
+        "inbox": "Dirección de la bandeja",
+        "id": "UUID de revisión o acceso"
+      }
+    },
     "signature_get": {
       "title": "Leer firma",
       "desc": "Lee la firma configurada de una bandeja: su texto plano y su HTML, si está habilitada, el modo de respuesta/reenvío, su origen ('manual', 'gmail_import' o null cuando no hay ninguna) y sender_name, el nombre que los destinatarios ven en la cabecera From. La firma se añade del lado del servidor en cada envío, respuesta, reenvío, borrador y mensaje programado. Solo lectura, sin argumento action. Necesita read:email.",

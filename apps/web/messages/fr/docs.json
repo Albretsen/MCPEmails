@@ -375,6 +375,71 @@
         "id": "Id du rappel renvoyé par reminder_list (actions 'done' et 'cancel')."
       }
     },
+    "inbox_memory": {
+      "title": "inbox_memory",
+      "desc": "Consulter la dernière revue, la période en cours et les raccourcis.",
+      "params": {
+        "inbox_id": "UUID de la boîte",
+        "inbox": "Adresse de la boîte"
+      }
+    },
+    "inbox_review_start": {
+      "title": "inbox_review_start",
+      "desc": "Ouvrir ou reprendre la revue. Vérifier toutes les pages entre since et started_at.",
+      "params": {
+        "inbox_id": "UUID de la boîte",
+        "inbox": "Adresse de la boîte"
+      }
+    },
+    "inbox_review_finish": {
+      "title": "inbox_review_finish",
+      "desc": "Confirmer la revue complète et avancer au début de cette revue.",
+      "params": {
+        "inbox_id": "UUID de la boîte",
+        "inbox": "Adresse de la boîte",
+        "id": "UUID de la revue ou du raccourci"
+      }
+    },
+    "inbox_review_discard": {
+      "title": "inbox_review_discard",
+      "desc": "Abandonner la revue sans avancer.",
+      "params": {
+        "inbox_id": "UUID de la boîte",
+        "inbox": "Adresse de la boîte",
+        "id": "UUID de la revue ou du raccourci"
+      }
+    },
+    "inbox_shortcut_save": {
+      "title": "inbox_shortcut_save",
+      "desc": "Enregistrer une recherche ou une procédure manuelle. Préciser id pour remplacer.",
+      "params": {
+        "inbox_id": "UUID de la boîte",
+        "inbox": "Adresse de la boîte",
+        "id": "UUID de la revue ou du raccourci",
+        "kind": "document ou workflow",
+        "name": "Nom du raccourci",
+        "query": "Termes ou instructions",
+        "days": "Période de recherche en jours (1–365)"
+      }
+    },
+    "inbox_shortcut_remove": {
+      "title": "inbox_shortcut_remove",
+      "desc": "Supprimer le raccourci choisi.",
+      "params": {
+        "inbox_id": "UUID de la boîte",
+        "inbox": "Adresse de la boîte",
+        "id": "UUID de la revue ou du raccourci"
+      }
+    },
+    "inbox_shortcut_use": {
+      "title": "inbox_shortcut_use",
+      "desc": "Enregistrer la dernière préparation. Aucune exécution automatique.",
+      "params": {
+        "inbox_id": "UUID de la boîte",
+        "inbox": "Adresse de la boîte",
+        "id": "UUID de la revue ou du raccourci"
+      }
+    },
     "signature_get": {
       "title": "Lecture de la signature",
       "desc": "Lire la signature configurée d'une boîte : son texte brut et son HTML, si elle est activée, le mode de réponse/transfert, sa source ('manual', 'gmail_import' ou null quand aucune n'est définie), et sender_name, le nom affiché que les destinataires voient dans l'en-tête From. La signature est ajoutée côté serveur à chaque envoi, réponse, transfert, brouillon et message programmé. En lecture seule, sans argument action. Nécessite read:email.",

@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { Btn } from '../Primitives';
 import { useAppLocale } from '../i18n/AppLocaleProvider';
 import { memoryCopy } from './inbox-memory-copy.mjs';
-import styles from './InboxMemory.module.css';
 
 const tabs = ['review', 'waiting', 'documents', 'workflows'];
 export function InboxMemory({ inboxes, onGoToAutomations }) {
@@ -15,8 +14,8 @@ export function InboxMemory({ inboxes, onGoToAutomations }) {
   const inbox = active.find((i) => i.id === selected) ?? active[0];
   if (!inbox) return null;
   return (
-    <section className={'card ' + styles.box} aria-label={t.title}>
-      <div className={styles.header}>
+    <section className={'card mcpe-memory-box'} aria-label={t.title}>
+      <div className={'mcpe-memory-header'}>
         <strong>{t.title}</strong>
         {active.length > 1 ? (
           <select aria-label={t.inbox} className="input" value={inbox.id} onChange={(e) => setSelected(e.target.value)}>
@@ -44,6 +43,7 @@ function InboxPanel({ inbox, t, locale, manage }) {
   const [edit, setEdit] = useState(null);
   const [preview, setPreview] = useState('');
   const [copied, setCopied] = useState(false);
+  const [confirmFinish, setConfirmFinish] = useState(false);
   const [remove, setRemove] = useState('');
   const load = useCallback(
     async (signal) => {
@@ -72,6 +72,7 @@ function InboxPanel({ inbox, t, locale, manage }) {
     return () => ctrl.abort();
   }, [load]);
   function reset() {
+    setConfirmFinish(false);
     setPreview('');
     setCopied(false);
     setEdit(null);
@@ -122,7 +123,7 @@ function InboxPanel({ inbox, t, locale, manage }) {
   }
   const text = tab === 'review' ? prompt : preview;
   const actions = (r) => (
-    <div className={styles.actions}>
+    <div className={'mcpe-memory-actions'}>
       <Btn size="sm" variant="secondary" disabled={busy} onClick={() => show(t.followPrompt(address, r.id))}>
         {t.draft}
       </Btn>
@@ -140,7 +141,7 @@ function InboxPanel({ inbox, t, locale, manage }) {
   );
   return (
     <>
-      <div className={styles.tabs}>
+      <div className={'mcpe-memory-tabs'}>
         {tabs.map((k) => (
           <button
             type="button"
@@ -168,7 +169,7 @@ function InboxPanel({ inbox, t, locale, manage }) {
       {!data && !error && <p>{t.loading}</p>}
       {data && tab === 'review' && (
         <>
-          <div className={styles.row}>
+          <div className={'mcpe-memory-row'}>
             <div>
               <strong>{m.finished_at ? t.last + ' ' + date(m.finished_at) : t.first}</strong>
               <p>
@@ -204,7 +205,7 @@ function InboxPanel({ inbox, t, locale, manage }) {
                       {t[status]} · {rows.length}
                     </strong>
                     {rows.map((r) => (
-                      <div className={styles.row} key={r.id}>
+                      <div className={'mcpe-memory-row'} key={r.id}>
                         <div>
                           <bdi>{r.subject || t.noSubject}</bdi>
                           <p>{date(r.replied_at || r.due_at)}</p>
@@ -227,7 +228,7 @@ function InboxPanel({ inbox, t, locale, manage }) {
         <>
           <p>{kind === 'document' ? t.docHelp : t.flowHelp}</p>
           {list.map((s) => (
-            <div key={s.id} className={styles.row}>
+            <div key={s.id} className={'mcpe-memory-row'}>
               <div>
                 <strong>{s.name}</strong>
                 <p>
@@ -240,7 +241,7 @@ function InboxPanel({ inbox, t, locale, manage }) {
                   </small>
                 )}
               </div>
-              <div className={styles.actions}>
+              <div className={'mcpe-memory-actions'}>
                 <Btn
                   size="sm"
                   variant="secondary"
@@ -296,7 +297,7 @@ function InboxPanel({ inbox, t, locale, manage }) {
             </Btn>
           ) : (
             <form
-              className={styles.form}
+              className={'mcpe-memory-form'}
               onSubmit={(e) => {
                 e.preventDefault();
                 void change('save', edit);
@@ -337,7 +338,7 @@ function InboxPanel({ inbox, t, locale, manage }) {
                   />
                 </label>
               )}
-              <div className={styles.actions}>
+              <div className={'mcpe-memory-actions'}>
                 <Btn size="sm" type="submit" disabled={busy || !edit.name.trim() || !edit.query.trim()}>
                   {t.save}
                 </Btn>
@@ -347,40 +348,15 @@ function InboxPanel({ inbox, t, locale, manage }) {
               </div>
             </form>
           )}
-          {kind === 'workflow' && (
-            <div className={styles.schedule}>
-              <strong>{t.scheduled}</strong>
-              {data.rules.map((r) => (
-                <p key={r.id}>
-                  {r.name} ·{' '}
-                  {r.enabled && !r.paused_reason && !r.disabled_reason
-                    ? t.every + ' ' + r.interval_minutes + ' ' + t.minutes
-                    : t.paused}
-                </p>
-              ))}
-              {data.brief && (
-                <p>
-                  {t.brief} ·{' '}
-                  {data.brief.paused_at
-                    ? t.paused
-                    : String(data.brief.hour).padStart(2, '0') + ':00 ' + data.brief.timezone}
-                </p>
-              )}
-              {!data.rules.length && !data.brief && <p>{t.empty}</p>}
-              <Btn size="sm" variant="secondary" onClick={manage}>
-                {t.manage}
-              </Btn>
-            </div>
-          )}
         </>
       )}
       {text && (
-        <div className={styles.prompt}>
+        <div className={'mcpe-memory-prompt'}>
           <label>
             {t.paste}
             <textarea className="input" rows={4} value={text} readOnly onFocus={(e) => e.target.select()} />
           </label>
-          <div className={styles.actions}>
+          <div className={'mcpe-memory-actions'}>
             <Btn size="sm" onClick={() => copy(text)}>
               {copied ? t.copied : t.copy}
             </Btn>
@@ -390,9 +366,9 @@ function InboxPanel({ inbox, t, locale, manage }) {
                   size="sm"
                   variant="secondary"
                   disabled={busy}
-                  onClick={() => change('finish', { id: m.review_id })}
+                  onClick={() => (confirmFinish ? change('finish', { id: m.review_id }) : setConfirmFinish(true))}
                 >
-                  {t.finish}
+                  {confirmFinish ? t.checked : t.finish}
                 </Btn>
                 <Btn size="sm" variant="ghost" disabled={busy} onClick={() => change('discard', { id: m.review_id })}>
                   {t.discard}
@@ -400,6 +376,31 @@ function InboxPanel({ inbox, t, locale, manage }) {
               </>
             )}
           </div>
+        </div>
+      )}
+      {data && tab === 'workflows' && (
+        <div className={'mcpe-memory-schedule'}>
+          <strong>{t.scheduled}</strong>
+          {data.rules.map((r) => (
+            <p key={r.id}>
+              {r.name} ·{' '}
+              {r.enabled && !r.paused_reason && !r.disabled_reason
+                ? t.every + ' ' + r.interval_minutes + ' ' + t.minutes
+                : t.paused}
+            </p>
+          ))}
+          {data.brief && (
+            <p>
+              {t.brief} ·{' '}
+              {data.brief.paused_at
+                ? t.paused
+                : String(data.brief.hour).padStart(2, '0') + ':00 ' + data.brief.timezone}
+            </p>
+          )}
+          {!data.rules.length && !data.brief && <p>{t.empty}</p>}
+          <Btn size="sm" variant="secondary" onClick={manage}>
+            {t.manage}
+          </Btn>
         </div>
       )}
     </>

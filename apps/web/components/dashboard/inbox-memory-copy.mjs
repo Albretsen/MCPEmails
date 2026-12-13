@@ -1,5 +1,6 @@
 export const memoryCopy = {
   en: {
+    checked: 'I checked the full period',
     title: 'My inbox',
     inbox: 'Inbox',
     review: 'Review',
@@ -83,6 +84,7 @@ export const memoryCopy = {
       ' for a reply. If still unanswered, show me a proposed follow-up here. Do not send anything.',
   },
   nb: {
+    checked: 'Jeg har sjekket hele perioden',
     title: 'Min innboks',
     inbox: 'Innboks',
     review: 'Gjennomgang',
@@ -165,6 +167,7 @@ export const memoryCopy = {
       ' har fått svar. Hvis ikke, foreslå en oppfølging her. Ikke send noe.',
   },
   fr: {
+    checked: 'J’ai vérifié toute la période',
     title: 'Ma boîte de réception',
     inbox: 'Boîte',
     review: 'Revue',
@@ -252,6 +255,7 @@ export const memoryCopy = {
       '. Sans réponse, propose une relance ici. N’envoie rien.',
   },
   es: {
+    checked: 'He revisado todo el periodo',
     title: 'Mi bandeja',
     inbox: 'Bandeja',
     review: 'Revisión',
@@ -334,6 +338,7 @@ export const memoryCopy = {
       '. Si no la hay, propón un seguimiento aquí. No envíes nada.',
   },
   de: {
+    checked: 'Gesamten Zeitraum geprüft',
     title: 'Mein Posteingang',
     inbox: 'Posteingang',
     review: 'Durchsicht',

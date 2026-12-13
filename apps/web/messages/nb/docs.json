@@ -375,6 +375,71 @@
         "id": "Påminnelses-id fra reminder_list (action 'done' og 'cancel')."
       }
     },
+    "inbox_memory": {
+      "title": "inbox_memory",
+      "desc": "Hent siste gjennomgang, åpen periode og lagrede snarveier.",
+      "params": {
+        "inbox_id": "Innboksens UUID",
+        "inbox": "Innboksadresse"
+      }
+    },
+    "inbox_review_start": {
+      "title": "inbox_review_start",
+      "desc": "Start eller fortsett en gjennomgang. Sjekk alle sider fra since til started_at.",
+      "params": {
+        "inbox_id": "Innboksens UUID",
+        "inbox": "Innboksadresse"
+      }
+    },
+    "inbox_review_finish": {
+      "title": "inbox_review_finish",
+      "desc": "Bekreft full gjennomgang og flytt grensen til starttidspunktet.",
+      "params": {
+        "inbox_id": "Innboksens UUID",
+        "inbox": "Innboksadresse",
+        "id": "UUID for gjennomgang eller snarvei"
+      }
+    },
+    "inbox_review_discard": {
+      "title": "inbox_review_discard",
+      "desc": "Avbryt gjennomgangen uten å flytte grensen.",
+      "params": {
+        "inbox_id": "Innboksens UUID",
+        "inbox": "Innboksadresse",
+        "id": "UUID for gjennomgang eller snarvei"
+      }
+    },
+    "inbox_shortcut_save": {
+      "title": "inbox_shortcut_save",
+      "desc": "Lagre et dokumentsøk eller en manuell arbeidsflyt. Oppgi id for å erstatte.",
+      "params": {
+        "inbox_id": "Innboksens UUID",
+        "inbox": "Innboksadresse",
+        "id": "UUID for gjennomgang eller snarvei",
+        "kind": "document eller workflow",
+        "name": "Navn på snarvei",
+        "query": "Søkeord eller instruksjoner",
+        "days": "Antall dager tilbake for dokumentsøk (1–365)"
+      }
+    },
+    "inbox_shortcut_remove": {
+      "title": "inbox_shortcut_remove",
+      "desc": "Fjern valgt snarvei.",
+      "params": {
+        "inbox_id": "Innboksens UUID",
+        "inbox": "Innboksadresse",
+        "id": "UUID for gjennomgang eller snarvei"
+      }
+    },
+    "inbox_shortcut_use": {
+      "title": "inbox_shortcut_use",
+      "desc": "Registrer siste klargjøring av snarveien. Ingenting kjøres automatisk.",
+      "params": {
+        "inbox_id": "Innboksens UUID",
+        "inbox": "Innboksadresse",
+        "id": "UUID for gjennomgang eller snarvei"
+      }
+    },
     "signature_get": {
       "title": "Les signatur",
       "desc": "Les signaturen som er konfigurert for én innboks: teksten og HTML-en, om den er aktivert, svar-/videresendingsmodusen, kilden ('manual', 'gmail_import' eller null når ingen er satt) og sender_name, visningsnavnet mottakerne ser i From-feltet. Signaturen legges til på serversiden ved hver sending, hvert svar, hver videresending, hvert utkast og hver planlagt melding. Kun lesing, uten action-argument. Trenger read:email.",

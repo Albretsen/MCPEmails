@@ -375,6 +375,71 @@
         "id": "reminder_list에서 얻은 리마인더 id입니다(action 'done'과 'cancel')."
       }
     },
+    "inbox_memory": {
+      "title": "inbox_memory",
+      "desc": "Read your last review, open window and saved shortcuts.",
+      "params": {
+        "inbox_id": "Inbox UUID",
+        "inbox": "Inbox address"
+      }
+    },
+    "inbox_review_start": {
+      "title": "inbox_review_start",
+      "desc": "Start or resume a review. Check all pages from since through started_at.",
+      "params": {
+        "inbox_id": "Inbox UUID",
+        "inbox": "Inbox address"
+      }
+    },
+    "inbox_review_finish": {
+      "title": "inbox_review_finish",
+      "desc": "Confirm full coverage and advance to the start of this review.",
+      "params": {
+        "inbox_id": "Inbox UUID",
+        "inbox": "Inbox address",
+        "id": "Review or shortcut UUID"
+      }
+    },
+    "inbox_review_discard": {
+      "title": "inbox_review_discard",
+      "desc": "Discard an open review without advancing.",
+      "params": {
+        "inbox_id": "Inbox UUID",
+        "inbox": "Inbox address",
+        "id": "Review or shortcut UUID"
+      }
+    },
+    "inbox_shortcut_save": {
+      "title": "inbox_shortcut_save",
+      "desc": "Save a document search or a manual workflow. Include id to replace it.",
+      "params": {
+        "inbox_id": "Inbox UUID",
+        "inbox": "Inbox address",
+        "id": "Review or shortcut UUID",
+        "kind": "document or workflow",
+        "name": "Shortcut name",
+        "query": "Search terms or instructions",
+        "days": "Document lookback in days (1–365)"
+      }
+    },
+    "inbox_shortcut_remove": {
+      "title": "inbox_shortcut_remove",
+      "desc": "Remove the selected shortcut.",
+      "params": {
+        "inbox_id": "Inbox UUID",
+        "inbox": "Inbox address",
+        "id": "Review or shortcut UUID"
+      }
+    },
+    "inbox_shortcut_use": {
+      "title": "inbox_shortcut_use",
+      "desc": "Record when a shortcut was last prepared. Nothing runs automatically.",
+      "params": {
+        "inbox_id": "Inbox UUID",
+        "inbox": "Inbox address",
+        "id": "Review or shortcut UUID"
+      }
+    },
     "signature_get": {
       "title": "서명 조회",
       "desc": "메일함 하나에 설정된 서명을 읽습니다. 일반 텍스트와 HTML, 사용 여부, 답장/전달 모드, 출처('manual', 'gmail_import', 설정된 서명이 없으면 null), 그리고 받는 사람이 From 헤더에서 보게 되는 표시 이름인 sender_name을 반환합니다. 서명은 모든 발송, 답장, 전달, 초안, 예약 메일에 서버 측에서 덧붙습니다. 읽기 전용이며 action 인수가 없습니다. read:email이 필요합니다.",

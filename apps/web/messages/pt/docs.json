@@ -375,6 +375,71 @@
         "id": "Id do lembrete obtido de reminder_list (ações 'done' e 'cancel')."
       }
     },
+    "inbox_memory": {
+      "title": "inbox_memory",
+      "desc": "Read your last review, open window and saved shortcuts.",
+      "params": {
+        "inbox_id": "Inbox UUID",
+        "inbox": "Inbox address"
+      }
+    },
+    "inbox_review_start": {
+      "title": "inbox_review_start",
+      "desc": "Start or resume a review. Check all pages from since through started_at.",
+      "params": {
+        "inbox_id": "Inbox UUID",
+        "inbox": "Inbox address"
+      }
+    },
+    "inbox_review_finish": {
+      "title": "inbox_review_finish",
+      "desc": "Confirm full coverage and advance to the start of this review.",
+      "params": {
+        "inbox_id": "Inbox UUID",
+        "inbox": "Inbox address",
+        "id": "Review or shortcut UUID"
+      }
+    },
+    "inbox_review_discard": {
+      "title": "inbox_review_discard",
+      "desc": "Discard an open review without advancing.",
+      "params": {
+        "inbox_id": "Inbox UUID",
+        "inbox": "Inbox address",
+        "id": "Review or shortcut UUID"
+      }
+    },
+    "inbox_shortcut_save": {
+      "title": "inbox_shortcut_save",
+      "desc": "Save a document search or a manual workflow. Include id to replace it.",
+      "params": {
+        "inbox_id": "Inbox UUID",
+        "inbox": "Inbox address",
+        "id": "Review or shortcut UUID",
+        "kind": "document or workflow",
+        "name": "Shortcut name",
+        "query": "Search terms or instructions",
+        "days": "Document lookback in days (1–365)"
+      }
+    },
+    "inbox_shortcut_remove": {
+      "title": "inbox_shortcut_remove",
+      "desc": "Remove the selected shortcut.",
+      "params": {
+        "inbox_id": "Inbox UUID",
+        "inbox": "Inbox address",
+        "id": "Review or shortcut UUID"
+      }
+    },
+    "inbox_shortcut_use": {
+      "title": "inbox_shortcut_use",
+      "desc": "Record when a shortcut was last prepared. Nothing runs automatically.",
+      "params": {
+        "inbox_id": "Inbox UUID",
+        "inbox": "Inbox address",
+        "id": "Review or shortcut UUID"
+      }
+    },
     "signature_get": {
       "title": "Ler assinatura",
       "desc": "Lê a assinatura configurada para uma caixa de entrada: o texto simples e o HTML, se ela está ativada, o modo para respostas/encaminhamentos, a origem ('manual', 'gmail_import' ou null quando não há nenhuma) e sender_name, o nome de exibição que os destinatários veem no cabeçalho From. A assinatura é adicionada no servidor em todo envio, resposta, encaminhamento, rascunho e mensagem agendada. Somente leitura, sem argumento action. Exige read:email.",
