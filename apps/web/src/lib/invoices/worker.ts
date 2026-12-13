@@ -1,7 +1,7 @@
 import { previewLimit } from './limits.ts';
 import { createResend } from '@/lib/email/resend';
 import { classify, nextMonday, plans, requireInput, validateSettings } from './policy.ts';
-import { deliverInvoice, scanInvoices, type InvoiceCandidate } from './engine.ts';
+import { deliverInvoice, enrichInvoice, scanInvoices, type InvoiceCandidate } from './engine.ts';
 import {
   access,
   allowed,
@@ -48,7 +48,9 @@ export async function sendDocument(c: Context, row: Collector, doc: Document, ma
   requireInput(manual || (row.enabled && s.mode === 'automatic' && doc.auto_revision === row.revision));
   const payload = open<Payload>(c.workspace, doc.payload);
   requireInput(
-    payload.item.attachmentId && ['ready', 'review', 'failed'].includes(doc.status),
+    payload.item.attachmentId &&
+      (manual || (payload.item.attachmentId !== 'body' && payload.item.reason !== 'ocr_review')) &&
+      ['ready', 'review', 'failed'].includes(doc.status),
     'Document cannot be sent.',
   );
   const update = (values: Partial<Document>) =>
@@ -70,7 +72,8 @@ export async function sendDocument(c: Context, row: Collector, doc: Document, ma
       const key = JSON.stringify(target);
       if (payload.delivered.includes(key)) continue;
       const fresh = await collector(c);
-      if (!fresh || fresh.revision !== row.revision || (!manual && !fresh.enabled)) throw new Error('Changed');
+      if (!fresh || fresh.revision !== row.revision || (!manual && !fresh.enabled))
+        throw new Error('Changed');
       await deliverInvoice(
         { workspaceId: c.workspace, userId: c.user, inboxId: doc.inbox_id },
         payload.item,
@@ -93,12 +96,18 @@ export async function sendDocument(c: Context, row: Collector, doc: Document, ma
   }
 }
 
-async function record(c: Context, row: Collector, job: Job, item: InvoiceCandidate, full: boolean) {
+async function record(
+  c: Context,
+  row: Collector,
+  job: Job,
+  item: InvoiceCandidate,
+  full: boolean,
+  deadline: number,
+) {
   const inbox = job.inboxIds[0];
   const key = (...parts: string[]) => fingerprint(c.workspace, ...parts);
   const source = key(inbox, item.messageId, item.attachmentId);
   const hash = item.hash ? key(item.hash) : source;
-  const business = item.number ? key(item.sender.toLowerCase(), item.kind, item.number.toLowerCase()) : null;
   // Distinguish the same message from a second copy and a supplier
   // reissuing the same invoice number with different bytes.
   const docs = () =>
@@ -108,14 +117,48 @@ async function record(c: Context, row: Collector, job: Job, item: InvoiceCandida
       .eq('workspace_id', c.workspace);
   const original = checked(await docs().eq('fingerprint', hash).neq('status', 'duplicate').maybeSingle());
   const existing = original?.source_key === source ? original : null;
+  const retryImage = job.preview && existing?.status === 'review' && existing.reason === 'image';
   // Only a user-initiated scan can revive a previously disabled category.
   // Explicitly skipped files and previously sent files stay where they are.
   if (
     existing &&
+    !retryImage &&
     !(job.preview && existing.status === 'skipped' && ['disabled_kind', 'excluded'].includes(existing.reason))
   )
     return 'known';
   const duplicate = !!original && !existing;
+  // Only fetch bytes for a new scan or an explicit retry. The provider
+  // and the web worker both check the digest before recognition.
+  if (!duplicate && item.reason === 'image') {
+    const enriched = await enrichInvoice(
+      { workspaceId: c.workspace, userId: c.user, inboxId: inbox },
+      item,
+      job.company,
+      deadline,
+    );
+    if (!enriched) return 'ignored';
+    item = enriched;
+  }
+  const business = item.number ? key(item.sender.toLowerCase(), item.kind, item.number.toLowerCase()) : null;
+  if (retryImage && existing) {
+    if (item.reason === 'ocr_review') {
+      checked(
+        await c.db
+          .from('invoice_documents')
+          .update({
+            reason: item.reason,
+            payload: seal(c.workspace, { item, delivered: [] }),
+            business_key: business,
+            updated_at: time(),
+          })
+          .eq('workspace_id', c.workspace)
+          .eq('id', existing.id)
+          .eq('status', 'review')
+          .eq('reason', 'image'),
+      );
+    }
+    return 'known';
+  }
   const similar =
     !!business &&
     !duplicate &&
@@ -288,7 +331,7 @@ export async function runCollector(db: Db, workspace: string, budget = 165000) {
       );
       let full = false;
       for (const item of page.items) {
-        const outcome = await record(c, row, job, item, count >= cap);
+        const outcome = await record(c, row, job, item, count >= cap, end);
         if (outcome === 'full') {
           full = true;
           break;

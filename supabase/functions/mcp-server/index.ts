@@ -41285,7 +41285,8 @@ async function handleInvoiceCollection(req: Request): Promise<Response> {
             return {
               messages: summaries.map((m) => ({
                 id: encodeImapId("INBOX", m.uid), date: dates.get(m.uid) ?? "",
-                sender: m.envelope.from[0]?.email ?? "", subject: decodeEnvelopeSubject(m.envelope.subject),
+                sender: m.envelope.from[0]?.email ?? "", supplier: decodeEncodedWords(m.envelope.from[0]?.name ?? ""),
+                subject: decodeEnvelopeSubject(m.envelope.subject),
                 hasAttachments: m.hasAttachments,
               })),
               more: offset + page.length < uids.length,
@@ -41302,10 +41303,19 @@ async function handleInvoiceCollection(req: Request): Promise<Response> {
         const result = await searchMessagesForProvider(inbox, filter, limit, offset, [gmail ? "INBOX" : "inbox"]);
         return {
           messages: result.messages.map((m) => ({
-            id: m.id, date: m.date, subject: m.subject, sender: m.from.email, hasAttachments: m.has_attachments,
+            id: m.id, date: m.date, subject: m.subject, sender: m.from.email, supplier: m.from.name, hasAttachments: m.has_attachments,
           })),
           more: result.has_more,
         };
+      },
+      async readBody(id) {
+        // Fetch only for likely standalone billing mail. HTML is read solely
+        // to reject quote markers, never rendered, followed or retained.
+        const m = inbox.provider === "gmail" ? await readGmailMessage(inbox, id, true, false, false)
+          : inbox.provider === "outlook" ? await readOutlookMessage(inbox, id, true, false, false)
+          : await readImapMessage(inbox, id, true, false, false);
+        return { sender: m.from.email, subject: m.subject, text: m.body_text, html: m.body_html,
+          reply: Boolean(m.in_reply_to || m.references.length || m.body_truncated) };
       },
       attachments: (id) => readAttachmentSource(inbox, id),
       async verified(message) {
@@ -41324,7 +41334,8 @@ async function handleInvoiceCollection(req: Request): Promise<Response> {
         if (!manual && !(await autoAllowed())) throw new Error("approval_required");
         if (destination.type !== "email") {
           const args = parseCloudSaveArgs({
-            message_id: body.source.messageId, attachment_index: Number(body.source.attachmentId),
+            message_id: body.source.messageId,
+            attachment_index: body.source.attachmentId === "body" ? null : Number(body.source.attachmentId),
             destination: destination.type, folder: destination.value, save_as: file.hash.slice(0, 12) + "-" + file.filename,
           });
           if (!args.ok) throw new Error("invalid_folder");

@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { after, NextRequest, NextResponse } from 'next/server';
+import { invoiceCsv, invoiceFilter, recurring } from '@/lib/invoices/bookkeeping';
 import { zipSync } from 'fflate';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -77,7 +78,8 @@ function file(bytes: Uint8Array, type: string, filename: string, inline = false)
       ...headers,
       'Content-Type': type,
       'Content-Security-Policy': "default-src 'none'; sandbox",
-      'Content-Disposition': (inline ? 'inline' : 'attachment') + "; filename*=UTF-8''" + encodeURIComponent(safe),
+      'Content-Disposition':
+        (inline ? 'inline' : 'attachment') + "; filename*=UTF-8''" + encodeURIComponent(safe),
     },
   });
 }
@@ -106,26 +108,62 @@ export async function GET(request: NextRequest) {
       return file(bytes, item.contentType, item.filename, true);
     }
     const cursor = request.nextUrl.searchParams.get('cursor');
-    let query = c.db
-      .from('invoice_documents')
-      .select('*')
-      .eq('workspace_id', c.workspace)
-      .in(
-        'inbox_id',
-        c.inboxes.map((i) => i.id),
-      )
-      .order('created_at', { ascending: false })
-      .order('id', { ascending: false })
-      .limit(101);
-    if (cursor) {
-      const [last] = await selected(c, ids([cursor]));
-      query = query.or(
-        'created_at.lt.' + last.created_at + ',and(created_at.eq.' + last.created_at + ',id.lt.' + last.id + ')',
-      );
+    const search = request.headers.get('x-invoice-search') ?? '';
+    const month = request.nextUrl.searchParams.get('month') ?? '';
+    const matches = invoiceFilter(search, month);
+    const busy = !!row && (!!row.job || Date.parse(row.lease_until) > Date.now());
+    const history =
+      !busy && !cursor && !month && !search && row?.last_scan && !row.error_code
+        ? recurring(new Date(), cfg.settings.excludedSenders)
+        : null;
+    const items = [];
+    let last: Pick<Document, 'id' | 'created_at'> | undefined = cursor
+      ? (await selected(c, ids([cursor])))[0]
+      : undefined;
+    // Keep the searchable fields encrypted at rest. Page through authorized
+    // rows in stable order and only return a cursor for a matching record.
+    while (c.inboxes.length) {
+      const historyOnly = items.length > 100;
+      if (historyOnly && (!history || !last || Date.parse(last.created_at) < +history.first)) break;
+      const size = history || month || search ? 500 : 101;
+      let query = c.db
+        .from('invoice_documents')
+        .select('id,workspace_id,inbox_id,created_at,payload,status,reason,updated_at')
+        .eq('workspace_id', c.workspace)
+        .in(
+          'inbox_id',
+          c.inboxes.map((i) => i.id),
+        )
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .limit(size);
+      if (historyOnly && history)
+        query = query.eq('counted', true).gte('created_at', history.first.toISOString());
+      if (last) {
+        query = query.or(
+          'created_at.lt.' +
+            last.created_at +
+            ',and(created_at.eq.' +
+            last.created_at +
+            ',id.lt.' +
+            last.id +
+            ')',
+        );
+      }
+      const docs = checked(await query) ?? [];
+      for (const doc of docs) {
+        const item = publicItem(doc);
+        if (history && cfg.settings.inboxIds.includes(item.inboxId)) history.add(item);
+        if (items.length <= 100 && matches(item)) items.push(item);
+      }
+      if (docs.length < size) break;
+      last = docs[docs.length - 1];
     }
-    const docs = c.inboxes.length ? (checked(await query) ?? []) : [];
     const cloudEmails = Object.fromEntries(
-      Object.entries(c.storage).map(([key, id]) => [key, id.split(':')[1] === 'null' ? null : id.split(':')[1]]),
+      Object.entries(c.storage).map(([key, id]) => [
+        key,
+        id.split(':')[1] === 'null' ? null : id.split(':')[1],
+      ]),
     );
     return json({
       canManage,
@@ -142,16 +180,24 @@ export async function GET(request: NextRequest) {
       recognizedDomains,
       lastScan: row?.last_scan ?? null,
       errorCode: row?.error_code ?? null,
-      busy: !!row && (!!row.job || Date.parse(row.lease_until) > Date.now()),
-      items: docs.slice(0, 100).map(publicItem),
-      nextCursor: docs.length > 100 ? docs[99].id : null,
+      busy,
+      missing: history?.missing() ?? [],
+      items: items.slice(0, 100),
+      nextCursor: items.length > 100 ? items[99].id : null,
     });
   } catch (e) {
     return failure(e);
   }
 }
 
-async function verify(c: Context, row: Collector, cfg: Config, address: string, code: unknown, request: boolean) {
+async function verify(
+  c: Context,
+  row: Collector,
+  cfg: Config,
+  address: string,
+  code: unknown,
+  request: boolean,
+) {
   requireInput(c.plan !== 'free' && row.user_id === c.user);
   if (request) {
     requireInput(
@@ -193,13 +239,17 @@ async function verify(c: Context, row: Collector, cfg: Config, address: string, 
 
 async function archive(c: Context, docs: Document[]) {
   const entries: Record<string, Uint8Array> = {};
+  const manifest = [];
   let total = 0;
   for (const doc of docs) {
     const { bytes, item } = await attachment(c, doc);
     total += bytes.length;
     requireInput(total <= 50 * 1024 * 1024, 'Choose fewer documents. ZIP files can contain up to 50 MB.');
-    entries[doc.id.slice(0, 12) + '-' + item.filename.replace(/[^\p{L}\p{N}._ -]/gu, '_')] = bytes;
+    const filename = doc.id.slice(0, 12) + '-' + item.filename.replace(/[^\p{L}\p{N}._ -]/gu, '_');
+    entries[filename] = bytes;
+    manifest.push({ item: publicItem(doc), filename });
   }
+  entries['invoices.csv'] = invoiceCsv(manifest);
   const bytes = zipSync(entries, { level: 0 });
   await event(c.db, c.workspace, 'zip');
   return file(bytes, 'application/zip', 'invoices-' + time().slice(0, 10) + '.zip');
@@ -274,7 +324,9 @@ export async function POST(request: NextRequest) {
           ),
         'Check your sources and destinations.',
       );
-      cfg.verified = cfg.verified.filter((a) => s.destinations.some((d) => d.type === 'email' && d.value === a));
+      cfg.verified = cfg.verified.filter((a) =>
+        s.destinations.some((d) => d.type === 'email' && d.value === a),
+      );
       cfg.settings = s;
       cfg.storage = c.storage;
       await change(c, row, {

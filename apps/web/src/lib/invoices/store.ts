@@ -46,7 +46,12 @@ export function checked<T>(result: { data: T; error: unknown }) {
 }
 export async function access(db: Db, workspace: string, user: string) {
   const [member, planResult, visible, mail, cloud] = await Promise.all([
-    db.from('workspace_members').select('role').eq('workspace_id', workspace).eq('user_id', user).maybeSingle(),
+    db
+      .from('workspace_members')
+      .select('role')
+      .eq('workspace_id', workspace)
+      .eq('user_id', user)
+      .maybeSingle(),
     db.rpc('invoice_plan', { p_workspace: workspace }),
     visibleInboxIds(db, workspace, user),
     db
@@ -89,7 +94,9 @@ export async function collector(c: Context, initialize = false) {
         { onConflict: 'workspace_id', ignoreDuplicates: true },
       ),
     );
-  return checked(await c.db.from('invoice_collectors').select('*').eq('workspace_id', c.workspace).maybeSingle());
+  return checked(
+    await c.db.from('invoice_collectors').select('*').eq('workspace_id', c.workspace).maybeSingle(),
+  );
 }
 export function config(row: Collector | null): Config {
   if (!row) return { settings: defaults, verified: [], storage: {} };
@@ -129,12 +136,17 @@ export async function used(c: Context) {
   checked(result);
   return result.count ?? 0;
 }
-export function publicItem(row: Document) {
+export function publicItem(
+  row: Pick<Document, 'workspace_id' | 'id' | 'inbox_id' | 'payload' | 'status' | 'reason' | 'updated_at'>,
+) {
   const { item, delivered } = open<Payload>(row.workspace_id, row.payload);
   return {
     id: row.id,
     inboxId: row.inbox_id,
     sender: item.sender,
+    supplier: item.supplier ?? null,
+    sourceType:
+      item.attachmentId === 'body' ? 'email_body' : item.reason === 'ocr_review' ? 'ocr' : 'attachment',
     filename: item.filename,
     receivedAt: item.date,
     kind: item.kind,

@@ -163,8 +163,28 @@ function growthCacheGeneration() {
   return hash.digest('hex').slice(0, 16);
 }
 
+const invoiceOcrFiles = [
+  './src/lib/invoices/ocr-worker.mjs',
+  ...[
+    '@hyzyla/pdfium',
+    '@hyzyla/pdfium/package.json',
+    '@hyzyla/pdfium/pdfium.wasm',
+    'tesseract.js-core/package.json',
+    'tesseract.js-core/tesseract-core-simd-lstm.wasm.js',
+    '@tesseract.js-data/eng/package.json',
+    '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz',
+  ].map(id => path.relative(__dirname, require.resolve(id))),
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Worker threads resolve these files themselves, outside Next's module graph.
+  // Trace only the offline runtime and model in the two collection functions.
+  outputFileTracingRoot: path.resolve(__dirname, '../..'),
+  outputFileTracingIncludes: {
+    '/api/invoices': invoiceOcrFiles,
+    '/api/internal/invoices/dispatch': invoiceOcrFiles,
+  },
   env: {
     GROWTH_CACHE_GENERATION: growthCacheGeneration(),
   },

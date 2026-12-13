@@ -8,7 +8,7 @@
     "dev:staging": "node scripts/dev-staging.mjs",
     "start": "next start",
     "lint": "eslint . --max-warnings 0",
-    "test:invoices": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/invoices/engine.test.ts src/lib/invoices/policy.test.ts src/lib/invoices/landing.test.mjs",
+    "test:invoices": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/invoices/engine.test.ts src/lib/invoices/ocr.test.ts src/lib/invoices/policy.test.ts src/lib/invoices/landing.test.mjs",
     "test:invoices-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/invoices-ui.test.mjs",
     "test:analytics": "node --test src/lib/analytics.test.mjs src/lib/analytics/inbox-paywall.test.mjs",
     "test:billing": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/billing/upgrade-intent.test.mjs src/lib/billing/inbox-cap-offer.test.mjs src/lib/billing/inbox-cap-offer-copy.test.mjs src/lib/billing/checkout-reassurance.test.mjs src/lib/segment/consumer-domains.test.mjs src/lib/analytics/billing-funnel.test.ts src/lib/analytics/checkout-feedback.test.ts src/lib/analytics/checkout-feedback-email.test.ts src/lib/stripe/annual-offer.test.ts src/lib/stripe/seasonal-offer.test.ts",
@@ -268,8 +268,10 @@
     "test:no-approval": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs src/lib/approvals/no-approval.test.ts app/api/no-approval-rules/routes.test.ts"
   },
   "dependencies": {
+    "@hyzyla/pdfium": "3.0.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.118.0",
+    "@tesseract.js-data/eng": "1.0.0",
     "@tiptap/extension-color": "^3.32.0",
     "@tiptap/extension-image": "^3.32.0",
     "@tiptap/extension-link": "^3.32.0",
@@ -291,6 +293,7 @@
     "resend": "^6.34.1",
     "stripe": "~23.0.0",
     "swr": "^2.5.1",
+    "tesseract.js-core": "6.1.2",
     "ws": "^8.23.1"
   },
   "devDependencies": {
@@ -302,6 +305,7 @@
     "eslint": "^10.13.0",
     "eslint-config-next": "^16.4.5",
     "jsdom": "^30.1.3",
+    "sharp": "0.35.5",
     "typescript": "^7.0.2",
     "typescript6": "npm:typescript@^6.0.3"
   }

@@ -35,6 +35,11 @@ export function InvoiceSkeleton({ title, label }) {
         <div className="inv-inline"><Block width={142} height={36} /><Block width={108} height={36} /></div>
       </div>
       <div className="inv-inline inv-meta inv-placeholder-line"><Block width={170} /><Block width={102} /></div>
+      <div className="inv-filters" aria-hidden="true">
+        <Block width="100%" height={36} />
+        <Block width={185} height={36} />
+        <Block width={80} height={36} />
+      </div>
       <InvoiceRowsSkeleton />
     </div>
   </div>;
