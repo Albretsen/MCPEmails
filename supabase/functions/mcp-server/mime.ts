@@ -472,11 +472,21 @@ export function parseEmailJoined(
   };
 }
 
+/** Same indexes as parseEmailJoined, including files in inline forwarded
+ * messages. A null renderer skips decoding and joining the displayed body. */
+export function parseEmailAttachments(raw: string): MimeAttachment[] {
+  const { headerBlock, body } = splitHeadersBody(raw);
+  const headers = parseHeaders(headerBlock);
+  const out: JoinedWalk = { headers, text: null, html: null, attachments: [], embeddedAttachments: [] };
+  joinedPart(headers, body, out, null, 0);
+  return [...out.attachments, ...out.embeddedAttachments];
+}
+
 function joinedPart(
   headers: Map<string, string[]>,
   body: string,
   out: JoinedWalk,
-  htmlToText: (html: string) => string,
+  htmlToText: ((html: string) => string) | null,
   depth: number,
 ): ShownBody {
   const ct = parseContentType(getHeader(headers, "content-type"));
@@ -493,7 +503,7 @@ function joinedPart(
       const { headerBlock, body: subBody } = splitHeadersBody(sub);
       return joinedPart(parseHeaders(headerBlock), subBody, out, htmlToText, depth);
     });
-    return joinShownParts(ct.mediaType, children, htmlToText);
+    return htmlToText ? joinShownParts(ct.mediaType, children, htmlToText) : NOTHING_SHOWN;
   }
 
   if (ct.mediaType === "message/rfc822" && !isAttachment && depth < MAX_EMBEDDED_MESSAGE_DEPTH) {
@@ -506,6 +516,7 @@ function joinedPart(
     const header = (name: string) =>
       decodeEncodedWords(decodeRawHeaderOctets(getHeader(embeddedHeaders, name) ?? ""));
     const inner = joinedPart(embeddedHeaders, embeddedBody, out, htmlToText, depth + 1);
+    if (!htmlToText) return NOTHING_SHOWN;
     return embeddedMessageBody(
       { from: header("from"), date: header("date"), subject: header("subject"), to: header("to") },
       inner,
@@ -519,6 +530,7 @@ function joinedPart(
     );
     return NOTHING_SHOWN;
   }
+  if (!htmlToText) return NOTHING_SHOWN;
   const bytes = decodeContent(body, cte);
   const charset = ct.params["charset"] ?? "";
   if (ct.mediaType === "text/plain") return { text: decodeCharset(bytes, charset), html: null };

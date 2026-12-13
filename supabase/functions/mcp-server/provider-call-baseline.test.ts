@@ -91,9 +91,12 @@ const GRAPH_SELECT =
 const gmailFullUrl = (id: string) => `GET ${GMAIL}/messages/${id}?format=full`;
 const graphReadUrl = (id: string) => `GET ${GRAPH}/me/messages/${id}?${GRAPH_SELECT}`;
 const draftMetaUrl = (id: string) =>
-  `GET ${GMAIL}/messages/${id}?format=metadata&metadataHeaders=Subject&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Date`;
+  `GET ${GMAIL}/messages/${id}?format=metadata&metadataHeaders=Subject&metadataHeaders=To&metadataHeaders=Cc&fields=internalDate,payload(headers)`;
+const summaryFields = new URLSearchParams({
+  fields: "id,threadId,labelIds,internalDate,snippet,payload(headers,mimeType,parts(filename))",
+});
 const listMetaUrl = (id: string) =>
-  `GET ${GMAIL}/messages/${id}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Subject&metadataHeaders=Date`;
+  `GET ${GMAIL}/messages/${id}?format=metadata&${summaryFields}&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Subject&metadataHeaders=Date`;
 
 const GMAIL_AUTH_FAILED =
   "Unable to access the gmail inbox: its OAuth token has been revoked or expired, so the inbox has been marked 'error'. " +
@@ -134,7 +137,7 @@ function ids(prefix: string, count: number): string[] {
 // draft_list — Gmail
 // ═══════════════════════════════════════════════════════════════════════════
 
-const DRAFT_LIST_URL = (max: number) => `GET ${GMAIL}/drafts?maxResults=${max}`;
+const DRAFT_LIST_URL = (max: number) => `GET ${GMAIL}/drafts?maxResults=${max}&fields=drafts(id,message(id))`;
 
 interface FakeDraft {
   id: string;
@@ -1627,7 +1630,7 @@ function expectedRow(id: string, folder = "INBOX"): Record<string, unknown> {
 }
 
 const listUrl = (query: string) => `GET ${GMAIL}/messages?${query}`;
-const LABEL_URL = `GET ${GMAIL}/labels/INBOX`;
+const LABEL_URL = `GET ${GMAIL}/labels/INBOX?fields=messagesTotal,messagesUnread`;
 
 async function listInbox(s: ListScenario, args: Record<string, unknown> = {}) {
   const inbox = await inboxRow("gmail");

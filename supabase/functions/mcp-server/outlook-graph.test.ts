@@ -27,6 +27,7 @@ import {
   graphCopyMessage,
   graphEnsureParentFolders,
   graphFolderLabels,
+  GraphFolderLookup,
   graphImmutableMessageIds,
   graphListAttachmentMeta,
   GRAPH_DRAFT_EXACT_SIZE_MAX_BYTES,
@@ -603,7 +604,7 @@ Deno.test("mergeResponseBody puts HTML after <body> and prepends plain text to a
 
 Deno.test("a large attachment goes through an upload session in 320 KiB-multiple chunks, without auth", async () => {
   const size = 700 * 1024;
-  const bytes = new Uint8Array(size).map((_, i) => i % 251);
+  const bytes = new Uint8Array(size + 20).map((_, i) => i % 251).subarray(13, 13 + size);
   const chunk = 320 * 1024;
   const uploadUrl = "https://outlook.office.com/api/v2.0/Users('x')/Messages('d')/AttachmentSessions('s')?authtoken=abc";
   const calls = await withFetch(
@@ -634,13 +635,16 @@ Deno.test("a large attachment goes through an upload session in 320 KiB-multiple
     `bytes ${chunk}-${2 * chunk - 1}/${size}`,
     `bytes ${2 * chunk}-${size - 1}/${size}`,
   ]);
-  for (const p of puts) {
+  for (const [i, p] of puts.entries()) {
     assertEquals(p.method, "PUT");
     assertEquals(p.url, uploadUrl);
     assertEquals(p.headers["authorization"], undefined, "the uploadUrl is pre-authenticated");
+    assert(p.body instanceof Uint8Array);
+    assert(p.body.buffer === bytes.buffer);
+    assertEquals(p.body.byteOffset, bytes.byteOffset + i * chunk);
+    assertEquals(p.body.length, Math.min(chunk, size - i * chunk));
+    assertEquals(p.headers["content-length"], String(p.body.length));
   }
-  assertEquals((puts[0].body as Uint8Array).length, chunk);
-  assertEquals((puts[2].body as Uint8Array)[0], bytes[2 * chunk]);
 });
 
 Deno.test("a chunk size that is not a 320 KiB multiple is refused before any request", async () => {
@@ -1124,6 +1128,44 @@ Deno.test("search rows are labelled with their real folder: INBOX for the inbox,
   assertEquals(labels.get("f-gone"), "f-gone", "an unreadable folder keeps its id, never a made-up name");
 });
 
+Deno.test("concurrent siblings share one parent GET; a failed parent can recover on the next walk", async () => {
+  let parents = 0;
+  const lookup = new GraphFolderLookup();
+  await withFetch(
+    (call) => {
+      const id = new URL(call.url).pathname.split("/").pop();
+      if (id === "inbox" || id === "msgfolderroot") return json(200, { id });
+      if (id === "parent") {
+        if (++parents === 1) return empty(403);
+        return json(200, { displayName: "Receipts", parentFolderId: "msgfolderroot" });
+      }
+      return json(200, { displayName: id, parentFolderId: "parent" });
+    },
+    async () => {
+      const first = await graphFolderLabels("tok", ["A", "B"], lookup);
+      assertEquals([...first.values()], ["A", "B"]);
+      const second = await graphFolderLabels("tok", ["A", "B"], lookup);
+      assertEquals([...second.values()], ["Receipts/A", "Receipts/B"]);
+    },
+  );
+  assertEquals(parents, 2);
+});
+
+Deno.test("list reuses Inbox identity and localized path segments from folder counters", async () => {
+  const lookup = new GraphFolderLookup();
+  lookup.remember("inbox", { id: "I", displayName: "Innboks", parentFolderId: "R" });
+  const calls = await withFetch([], async () => {
+    assertEquals((await graphFolderLabels("tok", ["I"], lookup)).get("I"), "INBOX");
+  });
+  assertEquals(calls.length, 0);
+  lookup.remember("C", { id: "C", displayName: "Barn", parentFolderId: "I" });
+  const nested = await withFetch(() => json(200, { id: "R" }), async () => {
+    assertEquals((await graphFolderLabels("tok", ["C"], lookup)).get("C"), "Innboks/Barn");
+  });
+  assertEquals(nested.length, 1);
+  assertStringIncludes(nested[0].url, "/mailFolders/msgfolderroot?");
+});
+
 // ── nested folder create ─────────────────────────────────────────────────────
 
 Deno.test("splitOutlookFolderPath reads Parent/Child as a path", () => {
@@ -1297,7 +1339,10 @@ Deno.test("index.ts: Outlook search returns immutable ids and real folder labels
 Deno.test("index.ts: Outlook list rows carry the folder label, not the raw id or well-known name", async () => {
   const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
   const list = indexFunction(src, "listOutlookMessages");
-  assertStringIncludes(list, "graphFolderLabels(accessToken, [c.id])");
+  assertStringIncludes(list, "graphFolderLabels(accessToken, [c.id], c.lookup)");
+  const counts = indexFunction(src, "outlookFolderCounts");
+  assertStringIncludes(counts, "totalItemCount,unreadItemCount,displayName,parentFolderId");
+  assertStringIncludes(counts, "lookup.remember(folderSegment, d)");
   assertStringIncludes(list, "folder: label || folder,");
   assert(!/\n\s+folder,\n/.test(list), "the argument is not echoed back as the label");
 });
@@ -1498,26 +1543,27 @@ Deno.test("graphCanonicalFanoutFolders: a single folder costs no request; over t
   assertEquals(none.length, 0);
 
   let out = { ids: [] as string[], labels: new Map<string, string>() };
-  await withFetch(
+  const calls = await withFetch(
     (c) => {
       const m = c.url.match(/\/mailFolders\/([^?]+)\?\$select=(.*)$/);
       if (!m) throw new Error(`unexpected ${c.url}`);
       const id = decodeURIComponent(m[1]);
-      const sel = m[2];
-      if (sel === "id") {
-        if (id === "inbox") return json(200, { id: "INBOX-ID" });
-        if (id === "msgfolderroot") return json(200, { id: "ROOT" });
-        if (id === "sentitems") return json(200, { id: "SENT-ID" });
-        return empty(404);
-      }
+      if (id === "inbox") return json(200, { id: "INBOX-ID" });
+      if (id === "msgfolderroot") return json(200, { id: "ROOT" });
+      if (id === "sentitems") return json(200, { id: "SENT-ID", displayName: "Sendte elementer", parentFolderId: "ROOT" });
       const names: Record<string, string> = { "SENT-ID": "Sendte elementer", F1: "Kvitteringer", F2: "2024", F3: "Kunder" };
       const parents: Record<string, string> = { F2: "F1" };
       return json(200, { displayName: names[id], parentFolderId: parents[id] ?? "ROOT" });
     },
     async () => {
-      out = await graphCanonicalFanoutFolders("tok", ["inbox", "sentitems", "F1", "F2", "F3", "SENT-ID"], 4);
+      const lookup = new GraphFolderLookup();
+      out = await graphCanonicalFanoutFolders("tok", ["inbox", "sentitems", "F1", "F2", "F3", "SENT-ID"], 4, lookup);
+      const page = await graphFolderLabels("tok", ["SENT-ID", "F2"], lookup);
+      assertEquals(page.get("SENT-ID"), "Sendte elementer");
+      assertEquals(page.get("F2"), "Kvitteringer/2024");
     },
   );
+  assertEquals(calls.length, 6, "two aliases, root and three folder ids, each read once across planning and results");
   assertEquals(out.ids, ["INBOX-ID", "SENT-ID", "F1", "F2", "F3"]);
   assertEquals(out.labels.get("INBOX-ID"), "INBOX");
   assertEquals(out.labels.get("F2"), "Kvitteringer/2024");

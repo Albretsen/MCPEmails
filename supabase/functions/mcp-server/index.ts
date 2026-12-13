@@ -179,6 +179,7 @@ import {
   graphCopyMessage,
   graphEnsureParentFolders,
   graphFolderLabels,
+  GraphFolderLookup,
   graphImmutableMessageIds,
   graphJson,
   graphSendFailure,
@@ -186,6 +187,7 @@ import {
   splitOutlookFolderPath,
   outlookListTotal,
   OutlookGraphError,
+  type GraphAttachmentMeta,
   graphListAttachmentMeta,
   graphPatchMessage,
   graphConversationIndexIsResponse,
@@ -922,7 +924,7 @@ import { listImapFoldersWithCounts } from "./imap-folder-counts.ts";
 import { newMessageIdsFor, succeededBulkRow, unknownNewIdNote } from "./imap-copyuid.ts";
 import { relocateFromGmailAllMail } from "./imap-gmail-relocate.ts";
 import { dedupeMessageIds } from "./message-id-dedupe.ts";
-import { type ImapFetchedThisCall, imapRawMessageOnce } from "./imap-fetch-once.ts";
+import { imapAttachmentsOnce } from "./imap-fetch-once.ts";
 import {
   buildFilteredNoMatchReport,
   hasInboxFilter,
@@ -14376,6 +14378,30 @@ interface GmailMessageMeta {
   };
 }
 
+// Build the same partial-response query once per page. List and search
+// need the MIME hints for gmailHasAttachments and optional thread headers.
+function gmailPageMetadata(
+  accessToken: string,
+  refs: readonly { id: string }[],
+  mode: "summary" | "contact",
+): Promise<GmailMessageMeta[]> {
+  const fields = mode === "summary"
+    ? "id,threadId,labelIds,internalDate,snippet,payload(headers,mimeType,parts(filename))"
+    : "internalDate,payload(headers)";
+  const headers = mode === "summary"
+    ? ["From", "To", "Subject", "Date", ...threadMetadataHeaders()]
+    : ["From", "To", "Cc"];
+  const params = new URLSearchParams({ format: "metadata", fields });
+  for (const header of headers) params.append("metadataHeaders", header);
+  const query = params.toString();
+  return Promise.all(refs.map(({ id }) =>
+    fetch(
+      `https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?${query}`,
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+    ).then((r) => r.json() as Promise<GmailMessageMeta>)
+  ));
+}
+
 /**
  * Heuristic attachment check.
  * `format=metadata` does not return body content, but does return the top-
@@ -14490,7 +14516,7 @@ async function listGmailMessages(
     try {
       if (label && !label.includes(" ")) {
         const labelResp = await fetch(
-          `https://gmail.googleapis.com/gmail/v1/users/me/labels/${encodeURIComponent(label)}`,
+          `https://gmail.googleapis.com/gmail/v1/users/me/labels/${encodeURIComponent(label)}?fields=messagesTotal,messagesUnread`,
           { headers: { Authorization: `Bearer ${accessToken}` } },
         );
         if (labelResp.ok) {
@@ -14545,19 +14571,7 @@ async function listGmailMessages(
 
   // Fetch message metadata in parallel.
   // format=metadata returns headers + snippet without downloading body content.
-  const metaLookup = Promise.all(
-    pageRefs.map(({ id }) => {
-      const mp = new URLSearchParams({ format: "metadata" });
-      // Multiple metadataHeaders values must be repeated params.
-      for (const h of ["From", "To", "Subject", "Date", ...threadMetadataHeaders()]) {
-        mp.append("metadataHeaders", h);
-      }
-      return fetch(
-        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?${mp}`,
-        { headers: { Authorization: `Bearer ${accessToken}` } },
-      ).then((r) => r.json() as Promise<GmailMessageMeta>);
-    }),
-  );
+  const metaLookup = gmailPageMetadata(accessToken, pageRefs, "summary");
   // labels.get first, then the rows: the order they used to complete in. If a
   // row get fails, the failure is still thrown from here, and only after
   // labels.get has settled, so no request is left running behind an error.
@@ -14722,8 +14736,7 @@ interface OutlookMessage {
 /**
  * Implements `email_list` for Outlook using Microsoft Graph.
  *
- * Single API call returns all required fields including the attachment flag.
- * Graph's `$count=true` is used to get an accurate total message count.
+ * The folder counts request also supplies the folder's own path segment.
  */
 async function listOutlookMessages(
   inbox: InboxRow,
@@ -14769,7 +14782,7 @@ async function listOutlookMessages(
       let label: string | undefined;
       if (c?.id) {
         try {
-          label = (await graphFolderLabels(accessToken, [c.id])).get(c.id);
+          label = (await graphFolderLabels(accessToken, [c.id], c.lookup)).get(c.id);
         } catch (e) {
           if (e instanceof Error && e.name === "OutlookNoMailboxError") throw e;
         }
@@ -14819,19 +14832,23 @@ async function listOutlookMessages(
 async function outlookFolderCounts(
   accessToken: string,
   folderSegment: string,
-): Promise<{ total: number; unread: number; id: string | null } | null> {
+): Promise<{ total: number; unread: number; id: string | null; lookup: GraphFolderLookup } | null> {
   try {
     const r = await graphFetch(
       accessToken,
-      `/me/mailFolders/${folderSegment}?$select=id,totalItemCount,unreadItemCount`,
+      `/me/mailFolders/${folderSegment}?$select=id,totalItemCount,unreadItemCount,displayName,parentFolderId`,
     );
     if (!r.ok) {
       await r.body?.cancel().catch(() => {});
       return null;
     }
-    const d = (await r.json()) as { id?: string; totalItemCount?: number; unreadItemCount?: number };
+    const d = (await r.json()) as {
+      id?: string; totalItemCount?: number; unreadItemCount?: number; displayName?: string; parentFolderId?: string;
+    };
     if (typeof d.totalItemCount !== "number" || typeof d.unreadItemCount !== "number") return null;
-    return { total: d.totalItemCount, unread: d.unreadItemCount, id: d.id ?? null };
+    const lookup = new GraphFolderLookup();
+    lookup.remember(folderSegment, d);
+    return { total: d.totalItemCount, unread: d.unreadItemCount, id: d.id ?? null, lookup };
   } catch (e) {
     if (e instanceof Error && e.name === "OutlookNoMailboxError") throw e;
     return null;
@@ -14918,8 +14935,7 @@ const ATTACHMENT_DATA_BUDGET = BULK_INLINE_TOTAL_MAX_BYTES;
  * a heavy message can never base64-encode several megabytes at once and OOM the
  * shared isolate. Large files are fetched one at a time via the single-file
  * download path (email_read action: attachment), which has its own 25 MB cap and
- * encodes exactly one file. Does NOT apply when a specific attachment is selected
- * (select_only_index) — that path is already bounded to one file.
+ * encodes exactly one file.
  */
 const BULK_ATTACHMENT_MAX_BYTES = BULK_INLINE_FILE_MAX_BYTES;
 
@@ -15093,8 +15109,6 @@ async function readImapMessage(
   includeHtml: boolean,
   includeAttachments: boolean,
   markAsRead: boolean,
-  attachmentBudgetBytes: number = ATTACHMENT_DATA_BUDGET,
-  selectOnlyIndex?: number,
   /**
    * Reuse the caller's connection instead of opening one.
    *
@@ -15106,23 +15120,6 @@ async function readImapMessage(
    * reply quoting path) that only ever read one.
    */
   sharedSession?: ImapSession<ImapClient>,
-  /**
-   * Override the per-file ceiling that would otherwise be derived from
-   * `attachmentBudgetBytes` and `selectOnlyIndex`.
-   *
-   * Lifts the bulk preview clamp for a caller that needs the bytes themselves
-   * rather than a preview of them. No caller sets it since the forward moved
-   * to relaying the raw original (forward-relay.ts); kept for that next caller.
-   */
-  perFileMaxBytes?: number,
-  /**
-   * Raw messages THIS tool call has already downloaded. Only email_attachment
-   * passes it: its two passes read the same message, and the second one is
-   * served from here instead of from a second connection and a second full
-   * download. A local of one handler, never kept past it; see
-   * imap-fetch-once.ts.
-   */
-  fetchedThisCall?: ImapFetchedThisCall,
   /**
    * Return the DISPLAYED body: the inline text parts of a multipart/mixed
    * joined in order, so a forwarded message reads back with its original text
@@ -15142,13 +15139,8 @@ async function readImapMessage(
 
   const session = sharedSession ?? new ImapSession(imapSessionOpener(inbox));
   try {
-    const select = () => session.select(imapMailboxForServerFolder(folder));
-    const { message: msg, client } = await imapRawMessageOnce(
-      fetchedThisCall,
-      messageId,
-      uid,
-      select,
-    );
+    const client = await session.select(imapMailboxForServerFolder(folder));
+    const msg = await client.fetchMessageRaw(uid);
     if (!msg) throw new Error("message_not_found");
 
     // One decode path for MCP and client-api: `msg.raw` is exact octets.
@@ -15169,27 +15161,13 @@ async function readImapMessage(
     const referencesHeader = getHeader(h, "references") ?? "";
 
     if (markAsRead && !msg.flags.includes("\\Seen")) {
-      await (client ?? await select()).markSeen(uid);
+      await client.markSeen(uid);
     }
 
-    // IMAP parses the whole message locally, so the budget is applied per
-    // attachment. On the bulk path the per-file cap is clamped to 2 MB so a heavy
-    // message never base64-encodes several MB at once (OOM); the single-file path
-    // (selectOnlyIndex set) encodes ONLY that attachment up to its 25 MB cap.
-    // The forward path overrides the clamp (perFileMaxBytes) because it is going
-    // to transmit these bytes, not preview them.
-    const perFileCap = perFileMaxBytes ?? (selectOnlyIndex === undefined
-      ? Math.min(attachmentBudgetBytes, BULK_ATTACHMENT_MAX_BYTES)
-      : attachmentBudgetBytes);
-    // Gmail and Outlook have always spent a RUNNING budget across the message;
-    // IMAP only ever checked the per-file cap, so with the clamp lifted a
-    // message of several large files could encode well past attachmentBudgetBytes
-    // in one isolate. Spend the same budget here.
-    let budgetRemaining = attachmentBudgetBytes;
-    const attachments: ReadEmailAttachmentMeta[] = parsed.attachments.map((a, i) => {
+    let budgetRemaining = ATTACHMENT_DATA_BUDGET;
+    const attachments: ReadEmailAttachmentMeta[] = parsed.attachments.map((a) => {
       const wanted = includeAttachments &&
-        (selectOnlyIndex === undefined || i === selectOnlyIndex) &&
-        a.size <= perFileCap &&
+        a.size <= BULK_ATTACHMENT_MAX_BYTES &&
         a.size <= budgetRemaining;
       if (wanted) budgetRemaining -= a.size;
       return {
@@ -16363,7 +16341,7 @@ function walkGmailPayload(part: GmailFullPart): {
  * an attachment and its text is used only when the message shows nothing else,
  * which is what walkGmailPayload's first-wins descent already did.
  */
-function walkGmailPayloadJoined(root: GmailFullPart): {
+function walkGmailPayloadJoined(root: GmailFullPart, attachmentsOnly = false): {
   textPlain: string | null;
   textHtml: string | null;
   attachments: GmailAttachmentRef[];
@@ -16380,10 +16358,14 @@ function walkGmailPayloadJoined(root: GmailFullPart): {
         inlineData: part.body?.data ?? null,
         attachmentId: part.body?.attachmentId ?? null,
       });
-    } else if (part.mimeType === "text/plain" && part.body?.data) {
+    } else if (!attachmentsOnly && part.mimeType === "text/plain" && part.body?.data) {
       own = { text: base64urlToUtf8(part.body.data), html: null };
-    } else if (part.mimeType === "text/html" && part.body?.data) {
+    } else if (!attachmentsOnly && part.mimeType === "text/html" && part.body?.data) {
       own = { text: null, html: base64urlToUtf8(part.body.data) };
+    }
+    if (attachmentsOnly) {
+      for (const child of part.parts ?? []) walk(child);
+      return own;
     }
     const children = (part.parts ?? []).map(walk);
     if (children.length === 0) return own;
@@ -16404,39 +16386,7 @@ function walkGmailPayloadJoined(root: GmailFullPart): {
   return { textPlain: shown.text, textHtml: shown.html, attachments };
 }
 
-/**
- * Implements `email_read` for Gmail.
- *
- * Flow:
- *   1. GET /users/me/messages/{id}?format=full → full MIME payload
- *   2. Walk payload to extract text/plain, text/html, and attachment refs
- *   3. If include_attachments: fetch each attachment's content in parallel
- *   4. If mark_as_read: PATCH to remove UNREAD label
- *   5. Assemble ReadEmailResult
- */
-async function readGmailMessage(
-  inbox: InboxRow,
-  messageId: string,
-  includeHtml: boolean,
-  includeAttachments: boolean,
-  markAsRead: boolean,
-  attachmentBudgetBytes: number = ATTACHMENT_DATA_BUDGET,
-  selectOnlyIndex?: number,
-  /**
-   * Override the per-file ceiling that would otherwise be derived from
-   * `attachmentBudgetBytes` and `selectOnlyIndex`.
-   *
-   * Lifts the bulk preview clamp for a caller that needs the bytes themselves
-   * rather than a preview of them. No caller sets it since the forward moved
-   * to relaying the raw original (forward-relay.ts); kept for that next caller.
-   */
-  perFileMaxBytes?: number,
-  /** As on readImapMessage: the displayed body, for the read tools only. */
-  joinInlineParts = false,
-): Promise<ReadEmailResult> {
-  const accessToken = await withFreshGmailToken(inbox);
-
-  // Step 1: Fetch the full message.
+async function fetchGmailFullMessage(accessToken: string, messageId: string): Promise<GmailFullMessage> {
   const msgResp = await fetch(
     `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(messageId)}?format=full`,
     { headers: { Authorization: `Bearer ${accessToken}` } },
@@ -16455,7 +16405,52 @@ async function readGmailMessage(
     throw new Error(await gmailErrorMessage("Gmail API error", msgResp));
   }
 
-  const msg = (await msgResp.json()) as GmailFullMessage;
+  return await msgResp.json();
+}
+
+async function fetchGmailAttachment(
+  accessToken: string,
+  messageId: string,
+  ref: GmailAttachmentRef,
+): Promise<string | null> {
+  if (ref.inlineData) return base64urlToBase64(ref.inlineData);
+  if (!ref.attachmentId) return null;
+  // Reserve room for the provider's base64url JSON and decode it as it arrives.
+  await reserveForIncomingBytes(Math.ceil((ref.sizeBytes * 4) / 3));
+  const resp = await fetch(
+    `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(ref.attachmentId)}`,
+    { headers: { Authorization: `Bearer ${accessToken}` } },
+  );
+  if (!resp.ok) {
+    await resp.body?.cancel().catch(() => {});
+    return null;
+  }
+  const bytes = await decodeGmailBase64UrlField(resp.body, "data", ref.sizeBytes);
+  return bytes ? attachmentData(bytes, bytesToBase64) : null;
+}
+
+/**
+ * Implements `email_read` for Gmail.
+ *
+ * Flow:
+ *   1. GET /users/me/messages/{id}?format=full → full MIME payload
+ *   2. Walk payload to extract text/plain, text/html, and attachment refs
+ *   3. If include_attachments: fetch each attachment's content in parallel
+ *   4. If mark_as_read: PATCH to remove UNREAD label
+ *   5. Assemble ReadEmailResult
+ */
+async function readGmailMessage(
+  inbox: InboxRow,
+  messageId: string,
+  includeHtml: boolean,
+  includeAttachments: boolean,
+  markAsRead: boolean,
+  /** As on readImapMessage: the displayed body, for the read tools only. */
+  joinInlineParts = false,
+): Promise<ReadEmailResult> {
+  const accessToken = await withFreshGmailToken(inbox);
+
+  const msg = await fetchGmailFullMessage(accessToken, messageId);
 
   // Step 2: Parse headers.
   const hdrs: Record<string, string> = {};
@@ -16468,90 +16463,18 @@ async function readGmailMessage(
     ? walkGmailPayloadJoined(msg.payload ?? {})
     : walkGmailPayload(msg.payload ?? {});
 
-  // Step 4: Fetch attachment content if requested. Budget defaults to 10 MB for
-  // a whole-message read; the single-file download path raises it so one file
-  // up to its own cap can be fetched. On the bulk path the per-file ceiling is
-  // clamped to 2 MB so a heavy message can't OOM the isolate.
-  let budgetRemaining = attachmentBudgetBytes;
-  const perFileCap = perFileMaxBytes ?? (selectOnlyIndex === undefined
-    ? Math.min(attachmentBudgetBytes, BULK_ATTACHMENT_MAX_BYTES)
-    : attachmentBudgetBytes);
-
+  // Spend the shared budget in message order before issuing parallel reads.
+  let budgetRemaining = ATTACHMENT_DATA_BUDGET;
   const attachments: ReadEmailAttachmentMeta[] = await Promise.all(
-    attachmentRefs.map(async (ref, idx) => {
-      // Skip content for non-selected attachments on the single-file path so we
-      // never fetch/encode every attachment (memory-safe for large messages),
-      // and skip oversized files on the bulk path (fetch them individually).
-      if (
-        !includeAttachments ||
-        (selectOnlyIndex !== undefined && idx !== selectOnlyIndex) ||
-        ref.sizeBytes > perFileCap
-      ) {
-        return {
-          filename: ref.filename,
-          mime_type: ref.mimeType,
-          size_bytes: ref.sizeBytes,
-          data: null,
-        };
-      }
-
-      if (ref.sizeBytes > budgetRemaining) {
-        return {
-          filename: ref.filename,
-          mime_type: ref.mimeType,
-          size_bytes: ref.sizeBytes,
-          data: null,
-        };
-      }
-      budgetRemaining -= ref.sizeBytes;
-
-      // Prefer inline data (small attachments); use attachment API for large ones.
-      if (ref.inlineData) {
-        return {
-          filename: ref.filename,
-          mime_type: ref.mimeType,
-          size_bytes: ref.sizeBytes,
-          data: base64urlToBase64(ref.inlineData),
-        };
-      }
-
-      if (!ref.attachmentId) {
-        return {
-          filename: ref.filename,
-          mime_type: ref.mimeType,
-          size_bytes: ref.sizeBytes,
-          data: null,
-        };
-      }
-
-      // Room in the isolate first (byte-budget.ts): the body is base64url JSON,
-      // a third larger than the file.
-      await reserveForIncomingBytes(Math.ceil((ref.sizeBytes * 4) / 3));
-      const attResp = await fetch(
-        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(ref.attachmentId)}`,
-        { headers: { Authorization: `Bearer ${accessToken}` } },
-      );
-
-      if (!attResp.ok) {
-        return {
-          filename: ref.filename,
-          mime_type: ref.mimeType,
-          size_bytes: ref.sizeBytes,
-          data: null,
-        };
-      }
-
-      // The body is {"size": n, "data": "<base64url>"}. Decoded as it streams
-      // in, straight to bytes, and encoded once (gmail-base64url-stream.ts,
-      // MCPE-34): JSON.parse, two regex swaps and the padding concat held the
-      // file's base64 five times over, and 20 MB Gmail downloads died of
-      // memory on staging.
-      const attBytes = await decodeGmailBase64UrlField(attResp.body, "data", ref.sizeBytes);
+    attachmentRefs.map(async (ref) => {
+      const wanted = includeAttachments && ref.sizeBytes <= BULK_ATTACHMENT_MAX_BYTES &&
+        ref.sizeBytes <= budgetRemaining;
+      if (wanted) budgetRemaining -= ref.sizeBytes;
       return {
         filename: ref.filename,
         mime_type: ref.mimeType,
         size_bytes: ref.sizeBytes,
-        data: attBytes ? attachmentData(attBytes, bytesToBase64) : null,
+        data: wanted ? await fetchGmailAttachment(accessToken, messageId, ref) : null,
       };
     }),
   );
@@ -16636,12 +16559,56 @@ function gmailFolderOfLabels(labelIds: readonly string[]): string {
 // Outlook provider — email_read
 // ---------------------------------------------------------------------------
 
+async function fetchOutlookMessage<T>(accessToken: string, messageId: string, selectFields: string): Promise<T> {
+  const msgResp = await graphFetch(
+    accessToken,
+    `/me/messages/${encodeURIComponent(messageId)}?$select=${selectFields}`,
+  );
+
+  if (!msgResp.ok) {
+    if (msgResp.status === 404) {
+      await msgResp.body?.cancel().catch(() => {});
+      throw new Error("message_not_found");
+    }
+    throw await graphErrorFromResponse(msgResp, "Outlook read message");
+  }
+
+  return await msgResp.json();
+}
+
+async function listOutlookAttachmentMeta(
+  inbox: InboxRow,
+  accessToken: string,
+  messageId: string,
+): Promise<GraphAttachmentMeta[]> {
+  try {
+    return await graphListAttachmentMeta(accessToken, messageId);
+  } catch (e) {
+    // Keep partial reads available on a listing failure, except on dead credentials.
+    if (e instanceof Error && e.message === "outlook_auth_failed") throw e;
+    console.warn("[mcp-server] outlook_attachment_list_failed", {
+      inbox_id: inbox.id,
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return [];
+  }
+}
+
+function outlookAttachmentFields(att: GraphAttachmentMeta) {
+  return {
+    // Graph serves attached messages as MIME via $value.
+    filename: att.kind === "item" && !/\.eml$/i.test(att.name) ? `${att.name}.eml` : att.name,
+    mime_type: att.contentType,
+    size_bytes: att.size,
+  };
+}
+
 /**
  * Implements `email_read` for Outlook via Microsoft Graph.
  *
  * Flow:
  *   1. GET /me/messages/{id}?$select=... → message with body
- *   2. If include_attachments: GET /me/messages/{id}/attachments
+ *   2. Load folder label and attachment metadata together when required
  *   3. If mark_as_read: PATCH /me/messages/{id} with { isRead: true }
  *   4. Assemble ReadEmailResult
  */
@@ -16651,17 +16618,6 @@ async function readOutlookMessage(
   includeHtml: boolean,
   includeAttachments: boolean,
   markAsRead: boolean,
-  attachmentBudgetBytes: number = ATTACHMENT_DATA_BUDGET,
-  selectOnlyIndex?: number,
-  /**
-   * Override the per-file ceiling that would otherwise be derived from
-   * `attachmentBudgetBytes` and `selectOnlyIndex`.
-   *
-   * Lifts the bulk preview clamp for a caller that needs the bytes themselves
-   * rather than a preview of them. No caller sets it since the forward moved
-   * to relaying the raw original (forward-relay.ts); kept for that next caller.
-   */
-  perFileMaxBytes?: number,
 ): Promise<ReadEmailResult> {
   const accessToken = await withFreshOutlookToken(inbox);
 
@@ -16690,19 +16646,6 @@ async function readOutlookMessage(
     ...(wantsFlagged() ? ["parentFolderId"] : []),
   ].join(",");
 
-  const msgResp = await graphFetch(
-    accessToken,
-    `/me/messages/${encodeURIComponent(messageId)}?$select=${selectFields}`,
-  );
-
-  if (!msgResp.ok) {
-    if (msgResp.status === 404) {
-      await msgResp.body?.cancel().catch(() => {});
-      throw new Error("message_not_found");
-    }
-    throw await graphErrorFromResponse(msgResp, "Outlook read message");
-  }
-
   type GraphAddress = { emailAddress?: { name?: string; address?: string } };
   interface OutlookFullMessage {
     id: string;
@@ -16723,22 +16666,22 @@ async function readOutlookMessage(
     parentFolderId?: string;
   }
 
-  const msg = (await msgResp.json()) as OutlookFullMessage;
+  const msg = await fetchOutlookMessage<OutlookFullMessage>(accessToken, messageId, selectFields);
 
-  // client-api only: the folder as a list row labels it ("INBOX", "Archive",
-  // a path). One extra Graph read, made only when the store asks for it; a
-  // failure falls back to the raw folder id, which is still a valid
-  // destination.
-  let firstPartyFolder = "";
-  if (wantsFlagged() && msg.parentFolderId) {
-    firstPartyFolder = msg.parentFolderId;
-    try {
-      firstPartyFolder = (await graphFolderLabels(accessToken, [msg.parentFolderId])).get(msg.parentFolderId) ??
-        msg.parentFolderId;
-    } catch (e) {
-      if (e instanceof Error && e.name === "OutlookNoMailboxError") throw e;
-    }
+  // Only the client asks for a folder label. Both lookups depend solely
+  // on the message. Settle both and preserve folder-first error precedence.
+  const folderId = wantsFlagged() ? msg.parentFolderId : undefined;
+  const [folder, metadata] = await Promise.allSettled([
+    folderId ? graphFolderLabels(accessToken, [folderId]) : undefined,
+    msg.hasAttachments ? listOutlookAttachmentMeta(inbox, accessToken, messageId) : [],
+  ]);
+  if (folder.status === "rejected" && folder.reason instanceof Error && folder.reason.name === "OutlookNoMailboxError") {
+    throw folder.reason;
   }
+  if (metadata.status === "rejected") throw metadata.reason;
+  const firstPartyFolder = folderId && folder.status === "fulfilled"
+    ? folder.value?.get(folderId) ?? folderId
+    : folderId ?? "";
 
   const iHeaders: Record<string, string> = {};
   for (const h of msg.internetMessageHeaders ?? []) {
@@ -16768,57 +16711,25 @@ async function readOutlookMessage(
   // $select used to pull every attachment's bytes just to print its name.
   // `hasAttachments` is false for a message whose only attachments are inline
   // images, so it gates the listing exactly as before.
-  let budgetRemaining = attachmentBudgetBytes;
+  let budgetRemaining = ATTACHMENT_DATA_BUDGET;
   const attachments: ReadEmailAttachmentMeta[] = [];
 
-  if (msg.hasAttachments) {
-    let metas: Awaited<ReturnType<typeof graphListAttachmentMeta>> = [];
-    try {
-      metas = await graphListAttachmentMeta(accessToken, messageId);
-    } catch (e) {
-      // As before the rewrite: a failed attachment LISTING does not fail the
-      // read of the message itself, except when the token is dead.
-      if (e instanceof Error && e.message === "outlook_auth_failed") throw e;
-      console.warn("[mcp-server] outlook_attachment_list_failed", {
-        inbox_id: inbox.id,
-        error: e instanceof Error ? e.message : String(e),
-      });
+  for (const att of metadata.value) {
+    const perFileCap = Math.min(budgetRemaining, BULK_ATTACHMENT_MAX_BYTES);
+    let data: string | null = null;
+    if (
+      includeAttachments &&
+      // A referenceAttachment is a link to a cloud file: there are no bytes
+      // to hand over, so it is listed with data: null, never skipped.
+      att.kind !== "reference" &&
+      att.size <= perFileCap
+    ) {
+      await reserveForIncomingBytes(att.size);
+      const bytes = await graphDownloadAttachment(accessToken, messageId, att.id);
+      budgetRemaining -= bytes.length;
+      data = attachmentData(bytes, bytesToBase64);
     }
-    for (const att of metas) {
-      // Output index = position in this list (matches the attachment_index
-      // stamped later), so the single-file path can target one.
-      const outIndex = attachments.length;
-      const sizeBytes = att.size;
-      // Bulk path clamps the per-file ceiling to 2 MB (large files fetched
-      // individually); the single-file path allows up to its 25 MB cap.
-      const perFileCap = perFileMaxBytes === undefined
-        ? (selectOnlyIndex === undefined
-          ? Math.min(budgetRemaining, BULK_ATTACHMENT_MAX_BYTES)
-          : budgetRemaining)
-        : Math.min(perFileMaxBytes, budgetRemaining);
-      let data: string | null = null;
-      if (
-        includeAttachments &&
-        // A referenceAttachment is a link to a cloud file: there are no bytes
-        // to hand over, so it is listed with data: null, never skipped.
-        att.kind !== "reference" &&
-        (selectOnlyIndex === undefined || outIndex === selectOnlyIndex) &&
-        sizeBytes <= perFileCap
-      ) {
-        await reserveForIncomingBytes(sizeBytes);
-        const bytes = await graphDownloadAttachment(accessToken, messageId, att.id);
-        budgetRemaining -= bytes.length;
-        data = attachmentData(bytes, bytesToBase64);
-      }
-      attachments.push({
-        // An attached email (itemAttachment) is served as its MIME by $value,
-        // so it is named like the .eml it effectively is.
-        filename: att.kind === "item" && !/\.eml$/i.test(att.name) ? `${att.name}.eml` : att.name,
-        mime_type: att.contentType,
-        size_bytes: sizeBytes,
-        data,
-      });
-    }
+    attachments.push({ ...outlookAttachmentFields(att), data });
   }
 
   // Mark as read if requested. AWAITED: a fire-and-forget PATCH is abandoned
@@ -17015,20 +16926,6 @@ async function readOneMessage(
     include_attachments: boolean;
     mark_as_read: boolean;
     /**
-     * Max bytes to download for attachment content. Defaults to the 10 MB
-     * whole-message budget; the single-file download path (email_attachment)
-     * raises it so one file up to its own cap can be fetched on its own.
-     */
-    attachment_max_bytes?: number;
-    /**
-     * When set, ONLY the attachment at this zero-based index has its bytes
-     * fetched/encoded; all others return data:null (metadata still listed).
-     * The single-file download path uses this so a multi-attachment message
-     * never base64-encodes (and JSON-serialises) every attachment at once —
-     * which OOM-kills the isolate on large mail (see email_attachment).
-     */
-    select_only_index?: number;
-    /**
      * Bound the two bodies and attach continuation fields. OMITTED means no
      * windowing at all, and that default is load-bearing: the reply/forward
      * quoting paths and readMessageForSummary call the provider readers
@@ -17054,17 +16951,8 @@ async function readOneMessage(
      * Outlook readers, which have no connection to share.
      */
     imap_session?: ImapSession<ImapClient>;
-    /**
-     * IMAP only: raw messages this tool call has already downloaded, so a
-     * second read of the same message costs no connection and no download.
-     * Only `email_attachment` passes it. Ignored by the Gmail and Outlook
-     * readers. See imap-fetch-once.ts.
-     */
-    imap_fetched?: ImapFetchedThisCall;
   },
 ): Promise<ReadEmailResult> {
-  const attachmentBudgetBytes = opts.attachment_max_bytes ?? ATTACHMENT_DATA_BUDGET;
-  const selectOnlyIndex = opts.select_only_index;
   let result: ReadEmailResult;
   switch (inbox.provider) {
     case "gmail":
@@ -17074,9 +16962,6 @@ async function readOneMessage(
         opts.include_html,
         opts.include_attachments,
         opts.mark_as_read,
-        attachmentBudgetBytes,
-        selectOnlyIndex,
-        undefined,
         true,
       );
       break;
@@ -17088,8 +16973,6 @@ async function readOneMessage(
         opts.include_html,
         opts.include_attachments,
         opts.mark_as_read,
-        attachmentBudgetBytes,
-        selectOnlyIndex,
       );
       break;
     case "imap":
@@ -17099,11 +16982,7 @@ async function readOneMessage(
         opts.include_html,
         opts.include_attachments,
         opts.mark_as_read,
-        attachmentBudgetBytes,
-        selectOnlyIndex,
         opts.imap_session,
-        undefined,
-        opts.imap_fetched,
         true,
       );
       break;
@@ -17116,10 +16995,9 @@ async function readOneMessage(
   // Centralised here so every provider reader gets consistent indices. On a bulk
   // include_attachments read, attach a note to any file whose bytes were omitted
   // (too large for bulk, or over budget) so the agent knows to fetch it singly.
-  const bulkRead = opts.include_attachments && selectOnlyIndex === undefined;
   result.attachments = result.attachments.map((a, i) => {
     const stamped: ReadEmailAttachmentMeta = { ...a, attachment_index: i };
-    if (bulkRead && stamped.data === null) {
+    if (opts.include_attachments && stamped.data === null) {
       stamped.note =
         `Not included inline (${stamped.size_bytes} bytes exceeds the ` +
         `${BULK_ATTACHMENT_MAX_BYTES}-byte bulk limit or the per-call budget). ` +
@@ -18120,8 +17998,7 @@ async function keyPersonId(apiKey: ApiKeyRow): Promise<string | null> {
 
 /**
  * Executes `email_save_to_cloud`. The bytes come from the same readers the
- * download tools use: `fetchReferencedAttachment` (two passes, the second with
- * `select_only_index`) for one attachment, `readOriginalMessage` for the .eml.
+ * download tools use: `fetchReferencedAttachment` for one attachment, `readOriginalMessage` for the .eml.
  * They go to the provider and never into the result.
  */
 async function executeSaveToCloud(
@@ -18279,18 +18156,67 @@ async function executeSaveToCloud(
 // ---------------------------------------------------------------------------
 
 /**
- * The compact per-attachment metadata a selector is resolved against, and that
- * a disambiguation error hands back so the caller can choose.
+ * A single, request-local provider snapshot. Only the public manifest goes to
+ * selectAttachment (and thus to disambiguation errors). The provider ids and
+ * lazy file contents stay private. Call load only after selection and size
+ * checks, so a request for one file never encodes its siblings.
  */
-function attachmentManifest(
-  attachments: readonly ReadEmailAttachmentMeta[],
-): AttachmentManifestEntry[] {
-  return attachments.map((a, index) => ({
-    index,
-    filename: a.filename,
-    mime_type: a.mime_type,
-    size_bytes: a.size_bytes,
-  }));
+interface AttachmentSource {
+  manifest: AttachmentManifestEntry[];
+  load(index: number): Promise<string | null>;
+}
+
+async function readAttachmentSource(inbox: InboxRow, messageId: string): Promise<AttachmentSource> {
+  switch (inbox.provider) {
+    case "gmail": {
+      const token = await withFreshGmailToken(inbox);
+      const msg = await fetchGmailFullMessage(token, messageId);
+      const { attachments } = walkGmailPayloadJoined(msg.payload ?? {}, true);
+      return {
+        manifest: attachments.map((ref, index) => ({
+          index,
+          filename: neutralizeMaybe(ref.filename),
+          mime_type: ref.mimeType,
+          size_bytes: ref.sizeBytes,
+        })),
+        load: (index) => fetchGmailAttachment(token, messageId, attachments[index]),
+      };
+    }
+    case "outlook": {
+      const token = await withFreshOutlookToken(inbox);
+      // Preserve the read tool's treatment of inline-only messages and 404s.
+      const msg = await fetchOutlookMessage<{ hasAttachments?: boolean }>(token, messageId, "hasAttachments");
+      const attachments = msg.hasAttachments ? await listOutlookAttachmentMeta(inbox, token, messageId) : [];
+      return {
+        manifest: attachments.map((att, index) => {
+          const fields = outlookAttachmentFields(att);
+          return { index, ...fields, filename: neutralizeMaybe(fields.filename) };
+        }),
+        load: async (index) => {
+          const att = attachments[index];
+          if (att.kind === "reference") return null;
+          await reserveForIncomingBytes(att.size);
+          return attachmentData(await graphDownloadAttachment(token, messageId, att.id), bytesToBase64);
+        },
+      };
+    }
+    case "imap": {
+      if (!imapConfigured(inbox)) throw new Error("imap_auth_failed");
+      const { folder, uid } = decodeImapId(messageId);
+      const attachments = await imapAttachmentsOnce(imapSessionOpener(inbox), folder, uid);
+      return {
+        manifest: attachments.map((att, index) => ({
+          index,
+          filename: neutralizeMaybe(att.filename),
+          mime_type: att.mimeType,
+          size_bytes: att.size,
+        })),
+        load: (index) => Promise.resolve(partData(attachments[index], bytesToBase64)),
+      };
+    }
+    default:
+      throw new Error("unsupported_provider");
+  }
 }
 
 /**
@@ -18306,12 +18232,8 @@ function attachmentManifest(
  * closes the loop server-side: the caller names the file, the server moves it.
  *
  * ── It is the download path, not a copy of it ───────────────────────────────
- * Two passes, exactly as executeReadAttachment does them, and for the same
- * reasons: pass 1 is metadata-only because encoding every attachment of a large
- * message OOM-kills the isolate, and pass 2 uses `select_only_index` with a
- * budget of the size pass 1 measured, so one file is fetched and nothing is
- * authorised to allocate the full 25 MB ceiling. The selection rule is the
- * shared one in attachment-reference.ts.
+ * As in executeReadAttachment, select against a manifest first, then load only
+ * the chosen file from that same snapshot, within its single-file ceiling.
  *
  * ── Scope, stated rather than assumed ──────────────────────────────────────
  * This reads a message's attachment on a `send:email` call, which does not
@@ -18337,14 +18259,7 @@ async function fetchReferencedAttachment(
 ): Promise<{ filename: string; mime_type: string; data: string; size_bytes: number }> {
   const messageId = reference.source_message_id;
 
-  // Pass 1: metadata only, to list the attachments and resolve the selector.
-  const meta = await readOneMessage(inbox, messageId, {
-    include_html: false,
-    include_attachments: false,
-    mark_as_read: false,
-  });
-  const manifest = attachmentManifest(meta.attachments);
-
+  const { manifest, load } = await readAttachmentSource(inbox, messageId);
   const selection = selectAttachment(messageId, manifest, {
     attachment_index: reference.attachment_index ?? null,
     filename: reference.filename ?? null,
@@ -18371,16 +18286,8 @@ async function fetchReferencedAttachment(
     }));
   }
 
-  // Pass 2: the bytes of ONLY the selected file, budgeted to its measured size.
-  const content = await readOneMessage(inbox, messageId, {
-    include_html: false,
-    include_attachments: true,
-    mark_as_read: false,
-    attachment_max_bytes: Math.min(selected.size_bytes, SINGLE_ATTACHMENT_MAX_BYTES),
-    select_only_index: selection.index,
-  });
-  const fetched = content.attachments[selection.index];
-  if (!fetched || fetched.data === null) {
+  const data = await load(selection.index);
+  if (data === null) {
     throw new MessageBuildError(JSON.stringify({
       error: "attachment_unavailable",
       source_message_id: messageId,
@@ -18394,10 +18301,10 @@ async function fetchReferencedAttachment(
   }
 
   return {
-    filename: fetched.filename,
-    mime_type: fetched.mime_type,
-    data: fetched.data,
-    size_bytes: fetched.size_bytes,
+    filename: selected.filename,
+    mime_type: selected.mime_type,
+    data,
+    size_bytes: selected.size_bytes,
   };
 }
 
@@ -18521,8 +18428,7 @@ async function resolveAttachmentSpecs(
  * `attachment_index` (preferred) or `filename`, and returns it as base64 `data`.
  * When the message has a single attachment, both selectors may be omitted.
  *
- * Reuses the per-provider readers (readOneMessage with include_attachments) so
- * attachment fetching/decoding lives in one place. Never throws — all failures
+ * Shares readAttachmentSource with sends by reference. Provider failures
  * are returned as structured tool errors.
  */
 async function executeReadAttachment(
@@ -18729,30 +18635,13 @@ async function executeReadAttachment(
     };
   }
 
-  // ── Pass 1: metadata-only read to list attachments and resolve the selector ─
-  // Deliberately NOT include_attachments: encoding every attachment of a large
-  // message OOM-kills the isolate. We fetch the chosen file's bytes in pass 2.
-  //
-  // On IMAP both passes read the whole raw message. `imapFetched` lets pass 2
-  // parse the bytes pass 1 downloaded instead of opening a second connection
-  // and downloading them again. It lives for this call only.
-  const imapFetched: ImapFetchedThisCall = new Map();
-  let readResult: ReadEmailResult;
+  let source: AttachmentSource;
   try {
-    readResult = await readOneMessage(inbox, messageId, {
-      include_html: false,
-      include_attachments: false,
-      mark_as_read: false,
-      imap_fetched: imapFetched,
-    });
+    source = await readAttachmentSource(inbox, messageId);
   } catch (err) {
     return mapReadError(err);
   }
-
-  const attachments = readResult.attachments;
-
-  // Compact metadata used in disambiguation / error messages.
-  const manifest = attachmentManifest(attachments);
+  const { manifest } = source;
 
   // ── Select the target attachment ──────────────────────────────────────────
   // The selection rule lives in attachment-reference.ts because an
@@ -18768,7 +18657,7 @@ async function executeReadAttachment(
   }
   const selectedIndex = selection.index;
 
-  const selectedMeta = attachments[selectedIndex];
+  const selectedMeta = manifest[selectedIndex];
 
   // ── Enforce the single-attachment size cap (from metadata, before fetching) ─
   const maxBytes = forExtract?.maxBytes ?? SINGLE_ATTACHMENT_MAX_BYTES;
@@ -18789,41 +18678,14 @@ async function executeReadAttachment(
     );
   }
 
-  // ── Pass 2: fetch the bytes of ONLY the selected attachment ─────────────────
-  // select_only_index ensures the provider reader encodes just this one file,
-  // so a 5 MB multi-attachment message never blows the isolate's memory.
-  //
-  // The byte budget handed to pass 2 is the size pass 1 actually measured, not
-  // the blanket 25 MB ceiling. Every provider reader compares this budget
-  // against the very same size_bytes value pass 1 reported, so the selected file
-  // still passes (the comparison is inclusive at the boundary), while a message
-  // whose parts are far smaller than the cap no longer authorises the reader to
-  // allocate up to 25 MB. Stored messages are immutable per provider ID, so the
-  // two passes cannot legitimately disagree about the size.
-  const passTwoAttachmentBudget = Math.min(selectedMeta.size_bytes, maxBytes);
-  let contentResult: ReadEmailResult;
+  let data: string | null;
   try {
-    contentResult = await readOneMessage(inbox, messageId, {
-      include_html: false,
-      include_attachments: true,
-      mark_as_read: false,
-      attachment_max_bytes: passTwoAttachmentBudget,
-      select_only_index: selectedIndex,
-      imap_fetched: imapFetched,
-    });
+    data = await source.load(selectedIndex);
   } catch (err) {
     return mapReadError(err);
   }
-
-  // The raw message has done its job: let it go before the result is built,
-  // so it is not still held while the base64 is copied into the response.
-  imapFetched.clear();
   sampleMemoryNow();
-
-  // The message is unchanged between the two reads, so indices line up. Fall
-  // back to the metadata entry if the array somehow shrank (defensive).
-  const selected = contentResult.attachments[selectedIndex] ?? selectedMeta;
-
+  const selected = { ...selectedMeta, data };
   if (selected.data === null) {
     // Provider returned metadata but no bytes (fetch failed or JMAP returns
     // metadata only without a separate blob download path here).
@@ -18858,7 +18720,7 @@ async function executeReadAttachment(
     message_id: messageId,
     inbox_id: inboxId,
     attachment_index: selectedIndex,
-    total_attachments: attachments.length,
+    total_attachments: manifest.length,
     filename: selected.filename,
     mime_type: selected.mime_type,
     size_bytes: selected.size_bytes,
@@ -23606,7 +23468,7 @@ async function gmailLabelNamesById(
   accessToken: string,
 ): Promise<Record<string, string>> {
   const resp = await fetch(
-    "https://gmail.googleapis.com/gmail/v1/users/me/labels",
+    "https://gmail.googleapis.com/gmail/v1/users/me/labels?fields=labels(id,name)",
     { headers: { Authorization: `Bearer ${accessToken}` } },
   );
   if (!resp.ok) {
@@ -23736,18 +23598,7 @@ async function searchGmailMessages(
   }
 
   // Fetch message metadata in parallel.
-  const metaResults = await Promise.all(
-    pageRefs.map(({ id }) => {
-      const mp = new URLSearchParams({ format: "metadata" });
-      for (const h of ["From", "To", "Subject", "Date", ...threadMetadataHeaders()]) {
-        mp.append("metadataHeaders", h);
-      }
-      return fetch(
-        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?${mp}`,
-        { headers: { Authorization: `Bearer ${accessToken}` } },
-      ).then((r) => r.json() as Promise<GmailMessageMeta>);
-    }),
-  );
+  const metaResults = await gmailPageMetadata(accessToken, pageRefs, "summary");
 
   const messages: SearchEmailSummary[] = metaResults.map((msg, i) => {
     const hdrs: Record<string, string> = {};
@@ -23861,7 +23712,8 @@ async function searchOutlookMessages(
   // actually was.
   // Aliases and display names of one folder collapse to one id first, and the
   // over-cap note names folders by path, not by Graph id.
-  const canonical = await graphCanonicalFanoutFolders(accessToken, includeFolders, OUTLOOK_FOLDER_FANOUT_CAP);
+  const folderLookup = new GraphFolderLookup();
+  const canonical = await graphCanonicalFanoutFolders(accessToken, includeFolders, OUTLOOK_FOLDER_FANOUT_CAP, folderLookup);
   const fanout = planOutlookFolderFanout(canonical.ids, OUTLOOK_FOLDER_FANOUT_CAP, canonical.labels);
   // The whole-mailbox leg has no folder of its own: every row there is
   // labelled from its parentFolderId below, never "INBOX" by default.
@@ -23977,6 +23829,7 @@ async function searchOutlookMessages(
     graphFolderLabels(
       accessToken,
       merged.page.map(({ message }) => message.parentFolderId ?? "").filter(Boolean),
+      folderLookup,
     ),
   ]);
 
@@ -24970,7 +24823,7 @@ async function gmailListFolders(inbox: InboxRow): Promise<FolderEntry[]> {
   const accessToken = await withFreshGmailToken(inbox);
 
   const listResp = await fetch(
-    "https://gmail.googleapis.com/gmail/v1/users/me/labels",
+    "https://gmail.googleapis.com/gmail/v1/users/me/labels?fields=labels(id,name)",
     { headers: { Authorization: `Bearer ${accessToken}` } },
   );
   if (!listResp.ok) {
@@ -24978,7 +24831,7 @@ async function gmailListFolders(inbox: InboxRow): Promise<FolderEntry[]> {
     throw new Error(`Gmail labels.list failed: ${listResp.statusText}`);
   }
   const listData = (await listResp.json()) as {
-    labels?: { id: string; name: string; type?: string }[];
+    labels?: { id: string; name: string }[];
   };
   // Return EVERY label — never silently drop folders (a dropped label makes a
   // valid move/rename target look nonexistent). The per-label detail fan-out
@@ -24992,7 +24845,7 @@ async function gmailListFolders(inbox: InboxRow): Promise<FolderEntry[]> {
   const detailResults = await Promise.allSettled(
     labels.slice(0, enrichCount).map(async (lbl) => {
       const dr = await fetch(
-        `https://gmail.googleapis.com/gmail/v1/users/me/labels/${encodeURIComponent(lbl.id)}`,
+        `https://gmail.googleapis.com/gmail/v1/users/me/labels/${encodeURIComponent(lbl.id)}?fields=messagesTotal,messagesUnread`,
         { headers: { Authorization: `Bearer ${accessToken}` } },
       );
       if (!dr.ok) return null;
@@ -25577,7 +25430,7 @@ function imapFolderReferences(mailboxes: ImapMailboxInfo[]): FolderReference[] {
 async function gmailListLabelRefs(inbox: InboxRow): Promise<{ id: string; name: string }[]> {
   const accessToken = await withFreshGmailToken(inbox);
   const resp = await fetch(
-    "https://gmail.googleapis.com/gmail/v1/users/me/labels",
+    "https://gmail.googleapis.com/gmail/v1/users/me/labels?fields=labels(id,name)",
     { headers: { Authorization: `Bearer ${accessToken}` } },
   );
   if (!resp.ok) {
@@ -26764,7 +26617,7 @@ async function gmailFindLabelIdByName(
   name: string,
 ): Promise<string | null> {
   const resp = await fetch(
-    "https://gmail.googleapis.com/gmail/v1/users/me/labels",
+    "https://gmail.googleapis.com/gmail/v1/users/me/labels?fields=labels(id,name)",
     { headers: { Authorization: `Bearer ${accessToken}` } },
   );
   if (!resp.ok) {
@@ -31530,7 +31383,7 @@ async function gmailListDrafts(
 ): Promise<DraftSummary[]> {
   const token = await withFreshGmailToken(inbox);
   const listResp = await fetch(
-    `https://gmail.googleapis.com/gmail/v1/users/me/drafts?maxResults=${limit}`,
+    `https://gmail.googleapis.com/gmail/v1/users/me/drafts?maxResults=${limit}&fields=drafts(id,message(id))`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   if (!listResp.ok) {
@@ -31554,7 +31407,7 @@ async function gmailListDrafts(
       try {
         const msgResp = await fetch(
           `https://gmail.googleapis.com/gmail/v1/users/me/messages/${d.message.id}` +
-          `?format=metadata&metadataHeaders=Subject&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Date`,
+          `?format=metadata&metadataHeaders=Subject&metadataHeaders=To&metadataHeaders=Cc&fields=internalDate,payload(headers)`,
           { headers: { Authorization: `Bearer ${token}` } },
         );
         if (!msgResp.ok) return null;
@@ -31608,7 +31461,7 @@ async function gmailGetDraft(
   const token = await withFreshGmailToken(inbox);
   const resp = await fetch(
     `https://gmail.googleapis.com/gmail/v1/users/me/drafts/${encodeURIComponent(draftId)}` +
-        `?format=metadata&metadataHeaders=Subject&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Bcc&metadataHeaders=In-Reply-To&metadataHeaders=References`,
+        `?format=metadata&metadataHeaders=Subject&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Bcc&metadataHeaders=In-Reply-To&metadataHeaders=References&fields=message(threadId,payload(headers))`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   if (!resp.ok) {
@@ -31785,7 +31638,7 @@ async function gmailUpdateDraft(
 async function gmailDraftRecipients(token: string, draftId: string): Promise<string[]> {
   const resp = await fetch(
     `https://gmail.googleapis.com/gmail/v1/users/me/drafts/${encodeURIComponent(draftId)}` +
-      "?format=metadata&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Bcc",
+      "?format=metadata&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Bcc&fields=message(payload(headers))",
     { headers: { Authorization: `Bearer ${token}` } },
   );
   if (!resp.ok) {
@@ -35394,6 +35247,7 @@ async function gmailSearchContacts(
   const listParams = new URLSearchParams({
     q: `from:${q} OR to:${q} OR cc:${q}`,
     maxResults: String(cap),
+    fields: "messages(id),nextPageToken",
   });
 
   const listResp = await fetch(
@@ -35414,17 +35268,8 @@ async function gmailSearchContacts(
   // is matching mail we did not look at.
   const capped = !!listData.nextPageToken || refs.length >= cap;
 
-  // Fetch From/To/Cc/Date headers in parallel (no body download).
-  const metas = await Promise.all(
-    refs.map(({ id }) => {
-      const mp = new URLSearchParams({ format: "metadata" });
-      for (const h of ["From", "To", "Cc", "Date"]) mp.append("metadataHeaders", h);
-      return fetch(
-        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?${mp}`,
-        { headers: { Authorization: `Bearer ${accessToken}` } },
-      ).then((r) => r.json() as Promise<GmailMessageMeta>);
-    }),
-  );
+  // Fetch address headers and internalDate without downloading bodies.
+  const metas = await gmailPageMetadata(accessToken, refs, "contact");
 
   const queryLc = query.toLowerCase();
   const acc = new Map<string, ContactHit & { _newestDate: string }>();
@@ -42818,7 +42663,7 @@ async function handleApprovalOriginal(req: Request): Promise<Response> {
     }
     // On the same connection: some hosts cap connections per account.
     const message = session
-      ? await readImapMessage(inbox, location.id, false, false, false, ATTACHMENT_DATA_BUDGET, undefined, session)
+      ? await readImapMessage(inbox, location.id, false, false, false, session)
       : await readMessageForSummary(inbox, location.id);
     return json({
       status: "ok",
@@ -45142,6 +44987,9 @@ export { draftEnvelopeRecipients, formatAddressEntry };
 // against the same fakes, so the forwarded-message fix is pinned on the tool
 // result of `email_read` as well as of `email_read_batch`.
 export { executeReadEmail };
+
+// Exercise both single-file entry points against the same fake providers.
+export { executeReadAttachment, fetchReferencedAttachment };
 
 // For inbox-instructions-serving.test.ts: the drafting/sending note step that
 // handleToolsCall runs after dispatch, driven on a built result.

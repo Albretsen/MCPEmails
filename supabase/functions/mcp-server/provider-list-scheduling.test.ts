@@ -95,7 +95,7 @@ Deno.test("email_list (gmail): labels.get shares a round with the row gets: 2 ro
     // Still issued in the order it always was: the listing, the label, the rows.
     assertEquals(requestSequence(run.world).slice(0, 2), [
       `GET ${GMAIL}/messages?labelIds=INBOX&maxResults=${limit}`,
-      `GET ${GMAIL}/labels/INBOX`,
+      `GET ${GMAIL}/labels/INBOX?fields=messagesTotal,messagesUnread`,
     ]);
   }
 });
