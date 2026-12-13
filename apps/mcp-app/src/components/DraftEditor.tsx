@@ -1343,7 +1343,9 @@ export function DraftEditor(props: Props) {
     const timer = setTimeout(() => stashNow.current(), UNSAVED_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [stashKey]);
-  useEffect(() => {
+  // Preact 11 defers passive cleanup. Clear this editor's stash during
+  // unmount so a later cleanup cannot erase the next editor's edits.
+  useLayoutEffect(() => {
     const flushOut = () => stashNow.current();
     window.addEventListener("pagehide", flushOut);
     document.addEventListener("visibilitychange", flushOut);

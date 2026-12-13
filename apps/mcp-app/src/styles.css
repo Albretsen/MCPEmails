@@ -602,6 +602,8 @@ body {
 .btn:hover:not(:disabled) { background: var(--bg-2); }
 .btn:active:not(:disabled) { background: var(--bg-3); }
 
+.more-chip:focus-visible,
+.chip.att-wanted:focus-visible,
 .btn:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 1px;
@@ -759,7 +761,6 @@ body {
   white-space: nowrap;
 }
 .menu-item:hover { background: var(--bg-2); }
-.menu-item:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .menu-item[data-tone="danger"] { color: var(--fg-danger); }
 .menu-item[aria-disabled="true"] { opacity: 0.55; cursor: default; }
 /* Shown only at narrow widths: see the container query above `.ed-links`. */
@@ -847,6 +848,7 @@ body {
   font-weight: var(--w-semibold);
 }
 
+.menu-item:focus-visible,
 .segmented > button:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
@@ -1184,7 +1186,6 @@ body {
   cursor: pointer;
 }
 .more-chip:hover { color: var(--fg); }
-.more-chip:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
 
 /* Recipient suggestions: an overlay under the field's box, over the rows below
    it, like the "⋯" menu (live re-test, 2026-10-17: in the flow, they pushed
@@ -1240,7 +1241,6 @@ body {
 .chip.att[data-new="true"] { border-style: dashed; }
 /* A file the agent asked for (files_wanted): a dashed button. */
 .chip.att-wanted { border-style: dashed; background: transparent; cursor: pointer; font-family: inherit; }
-.chip.att-wanted:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
 .chip-x.att-undo { font-size: var(--fs-sm); text-decoration: underline; margin-right: 0; }
 
 .chip-x:focus-visible {
