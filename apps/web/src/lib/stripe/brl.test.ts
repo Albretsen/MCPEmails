@@ -27,6 +27,9 @@ test('only Brazil, only with the switch on, never under STRIPE_FORCE_USD', () =>
   assert.equal(brlCandidate(null, on), false);
   assert.equal(brlCandidate('BR', {}), false);
   assert.equal(brlCandidate('BR', on, true), false);
+  // Staging's tester override.
+  assert.equal(brlCandidate('NO', { ...on, STRIPE_BRL_TEST_COUNTRIES: 'no, xx' }), true);
+  assert.equal(brlCandidate('NO', { STRIPE_BRL_TEST_COUNTRIES: 'NO' }), false);
 });
 
 test('the BRL amount comes from Stripe, and any failure means USD', async () => {
