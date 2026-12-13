@@ -112,6 +112,15 @@
           "approvals": "Versandprüfung und Freigabe"
         }
       },
+      "invoices": {
+        "label": "Rechnungen sammeln",
+        "rows": {
+          "documents": "Dokumente pro Monat",
+          "scanDays": "Suchzeitraum (Tage)",
+          "destinations": "Exportziele",
+          "teamReview": "Gemeinsame Prüfung durch Admins"
+        }
+      },
       "providers": {
         "label": "E-Mail-Anbieter",
         "rows": {
@@ -175,6 +184,8 @@
       "burstPersonal": "120 / Min.",
       "burstSolo": "300 / Min.",
       "burstPro": "1.000 / Min.",
+      "invoicePreview": "Vorschau für bis zu {count}",
+      "invoiceNoExport": "Kein Export",
       "history30": "30 Tage",
       "history90": "90 Tage",
       "history2y": "2 Jahre"
@@ -190,7 +201,7 @@
       },
       {
         "q": "Was bietet Personal zusätzlich zu Free?",
-        "a": "Zwei weitere verbundene Postfächer, unbegrenzte E-Mail-Aktionen (Fair Use gilt), die doppelte Burst-Grenze (120 Anfragen pro Minute statt 60), 90 statt 30 Tage Analyseverlauf und bevorzugten E-Mail-Support, während Free das Hilfecenter und den normalen E-Mail-Support hat. Das ist die ganze Liste. Alles, was Sie täglich nutzen, ist auch in Free enthalten: lesen, suchen, organisieren, entwerfen, senden und Sendungen planen, die Versandprüfung und Freigabe pro Postfach und das Dashboard zur Nutzungsanalyse. Die Funktionen, die bei geschlossenem Chat weiterarbeiten, etwa Nachfass-Erinnerungen, Zurückstellen und das Morgen-Briefing, gehören zu Pro."
+        "a": "Zwei weitere verbundene Postfächer, unbegrenzte E-Mail-Aktionen (Fair Use gilt), die doppelte Burst-Grenze (120 Anfragen pro Minute statt 60), 90 statt 30 Tage Analyseverlauf und bevorzugten E-Mail-Support, während Free das Hilfecenter und den normalen E-Mail-Support hat. Mit Personal können Sie auch Rechnungen automatisch sammeln und an ein Ziel weiterleiten. Alles, was Sie täglich nutzen, ist auch in Free enthalten: lesen, suchen, organisieren, entwerfen, senden und Sendungen planen, die Versandprüfung und Freigabe pro Postfach und das Dashboard zur Nutzungsanalyse. Die Funktionen, die bei geschlossenem Chat weiterarbeiten, etwa Nachfass-Erinnerungen, Zurückstellen und das Morgen-Briefing, gehören zu Pro."
       },
       {
         "q": "Was zählt als E-Mail-Aktion?",

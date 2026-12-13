@@ -3769,5 +3769,17 @@ GRANT EXECUTE ON FUNCTION public.acquire_imap_connection_lease(text, integer, in
 GRANT EXECUTE ON FUNCTION public.report_imap_connection_refused(uuid, integer) TO service_role;
 GRANT ALL ON public.imap_mailbox_cap_overrides TO service_role;
 
+-- Invoice collection lives in the hosted dashboard. The self-host stack
+-- has no collector or invoice records and must never query a hosted workspace.
+CREATE OR REPLACE FUNCTION public.invoice_status(p_workspace uuid, p_inbox uuid, p_user uuid)
+RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT NULL::jsonb $$;
+REVOKE ALL ON FUNCTION public.invoice_status(uuid,uuid,uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.invoice_status(uuid,uuid,uuid) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.invoice_auto_allowed(p_workspace uuid, p_inbox uuid, p_user uuid, p_revision uuid DEFAULT NULL)
+RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT false $$;
+REVOKE ALL ON FUNCTION public.invoice_auto_allowed(uuid,uuid,uuid,uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.invoice_auto_allowed(uuid,uuid,uuid,uuid) TO service_role;
+
 -- PostgREST caches the schema at startup; tell it to re-read after `make migrate`.
 NOTIFY pgrst, 'reload schema';

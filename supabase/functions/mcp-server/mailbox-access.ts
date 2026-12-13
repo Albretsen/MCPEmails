@@ -39,6 +39,7 @@ export const READ_LEVEL_OPERATIONS: ReadonlySet<string> = new Set([
   "email_extract",
   "email_original",
   // Reads MCPEmails' own send records (send-status.ts), never the mailbox.
+  "invoice_status",
   "send_status",
   // Reads one message and writes only into the caller's own Drive/OneDrive.
   "email_save_to_cloud",

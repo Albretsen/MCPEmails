@@ -1,4 +1,5 @@
 import { MetadataRoute } from 'next';
+import { PATH as INVOICE_PATH, LOCALES as INVOICE_LOCALES, UPDATED as INVOICE_UPDATED } from '@/lib/invoices/landing.mjs';
 import { localePath, languageAlternates, languageAlternatesFor } from '@/i18n/seo';
 import { releasedProviders } from '@/lib/connect/release.mjs';
 import { CLIENTS } from '@/lib/clients/clients.mjs';
@@ -45,7 +46,7 @@ const MARKETING_PAGES: {
   priority: number;
 }[] = [
   { path: '', lastModified: '2026-09-20', changeFrequency: 'weekly', priority: 1.0 },
-  { path: '/pricing', lastModified: '2026-10-20', changeFrequency: 'monthly', priority: 0.9 },
+  { path: '/pricing', lastModified: '2026-12-13', changeFrequency: 'monthly', priority: 0.9 },
   { path: '/docs', lastModified: '2026-08-27', changeFrequency: 'weekly', priority: 0.8 },
   // The provider compatibility matrix: the page written to be cited, and the
   // one whose value depends on being re-verified, hence the higher priority
@@ -71,7 +72,7 @@ const MARKETING_PAGES: {
   // changes daily even when nothing ships.
   { path: '/status', lastModified: '2026-09-08', changeFrequency: 'daily', priority: 0.6 },
   { path: '/help', lastModified: '2026-10-30', changeFrequency: 'monthly', priority: 0.6 },
-  { path: '/privacy', lastModified: '2026-10-20', changeFrequency: 'yearly', priority: 0.3 },
+  { path: '/privacy', lastModified: '2026-12-13', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/terms', lastModified: '2026-10-20', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/withdrawal', lastModified: '2026-10-20', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/dpa', lastModified: '2026-10-30', changeFrequency: 'yearly', priority: 0.3 },
@@ -203,6 +204,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.7,
       locales: VERTICAL_LOCALES,
     })),
+    { path: INVOICE_PATH, lastModified: INVOICE_UPDATED, priority: 0.9, locales: INVOICE_LOCALES },
     // The free IMAP/SMTP settings lookup. No zh content file (zh is frozen).
     { path: LOOKUP_PATH, lastModified: LOOKUP_MODIFIED, priority: 0.7, locales: LOOKUP_LOCALES },
     // One guide per assistant under the top provider pages

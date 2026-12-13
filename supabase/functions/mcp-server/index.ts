@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { performInvoiceOperation } from "./invoice-collection.ts";
 import { isServiceRoleBearer } from "./service-bearer.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -1106,6 +1107,7 @@ import {
   CLOUD_SAVE_TOOL_NAME,
   cloudMicrosoftTenant,
   type CloudConnectionRow,
+  type CloudSaveDeps,
   emlFileName,
   parseCloudSaveArgs,
   rawSubjectOf,
@@ -5943,13 +5945,13 @@ const INBOX_ID_PROPERTY = {
   // the per-operation surface), so every character is paid that many times.
   // `inbox` says it is the alternative; a conflicting pair is refused with an
   // error that says so.
-  description: "Inbox UUID (inbox_list). Optional with one inbox.",
+  description: "Inbox UUID. Optional with one inbox.",
 } as const;
 
 /** Shared `inbox` property — the email-address alternative to `inbox_id`. */
 const INBOX_PROPERTY = {
   type: "string",
-  description: "Inbox email address, an alternative to inbox_id.",
+  description: "Inbox email instead of inbox_id.",
 } as const;
 
 /**
@@ -6545,6 +6547,18 @@ const LEGACY_TOOLS: ToolDefinition[] = [
         },
       },
       required: ["message_id"],
+      additionalProperties: false,
+    },
+  },
+
+  {
+    name: "invoice_status",
+    title: "Check Invoice Collection",
+    description: "For workspace owners and admins, count collected documents by status in one inbox. Sent means submitted, not booked. No scan or delivery.",
+    requiredScope: "read:email",
+    inputSchema: {
+      type: "object",
+      properties: { inbox_id: INBOX_ID_PROPERTY, inbox: INBOX_PROPERTY },
       additionalProperties: false,
     },
   },
@@ -9414,6 +9428,7 @@ const TOOL_OUTPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
   email_search_and_delete: BULK_RESULT_SCHEMA,
   [CLOUD_SAVE_TOOL_NAME]: CLOUD_SAVE_OUTPUT_SCHEMA,
   // MCPE-21. Loose at the top level, as every new output schema is.
+  invoice_status: { type: "object", additionalProperties: true },
   send_status: {
     type: "object",
     properties: {
@@ -9778,6 +9793,7 @@ const TOOL_ANNOTATIONS: Record<
   email_attachment: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   email_extract: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   email_original: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  invoice_status: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   send_status: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   signature_get: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   automation_list: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -10058,6 +10074,11 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
         legacy: "email_original",
         scope: "read:email",
         hint: "the whole stored message as a base64 .eml, with its sha256",
+      },
+      invoice_status: {
+        legacy: "invoice_status",
+        scope: "read:email",
+        hint: "counts by invoice collection status for one inbox, owner/admin only",
       },
       // MCPE-21. send:email as an alternative so a send-only script key can
       // check its own sends; the action reads our records and sends nothing.
@@ -17655,6 +17676,31 @@ async function handleDownloadLink(req: Request, id: string | null): Promise<Resp
   });
 }
 
+// Resolve exactly one mailbox with the key's narrowed scope, then count only
+// that mailbox. Never expose a workspace-wide count to a restricted key.
+async function executeInvoiceStatus(rawArgs: unknown, apiKey: ApiKeyRow) {
+  const resolved = await resolveInboxArg((rawArgs ?? {}) as Record<string, unknown>, apiKey);
+  if (!resolved.ok) return inboxResolutionError(resolved, "invoice_status");
+  const person = await keyPersonId(apiKey);
+  const { data, error } = await supabase.rpc("invoice_status", {
+    p_workspace: apiKey.workspace_id, p_user: person, p_inbox: resolved.inbox.id,
+  });
+  const counts: Record<string, number> = {};
+  for (const status of ["ready", "review", "sent", "skipped", "duplicate", "failed", "sending"]) {
+    if (error || !Number.isSafeInteger(data?.[status]) || data[status] < 0) {
+      return {
+        result: { isError: true, content: [{ type: "text", text: "Invoice status unavailable. Only workspace owners and admins can view it." }] },
+        logStatus: "error" as const, logErrorCode: "invoice_status_unavailable",
+      };
+    }
+    counts[status] = data[status];
+  }
+  return {
+    result: jsonOk({ counts, review_url: APP_URL.replace(/\/$/, "") + "/dashboard/invoices" }),
+    logStatus: "success" as const, logErrorCode: null,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // email_read { action: "send_status" } (MCPE-21): did this send happen?
 //
@@ -17928,6 +17974,52 @@ async function keyPersonId(apiKey: ApiKeyRow): Promise<string | null> {
   return (data as { owner_id?: string } | null)?.owner_id ?? null;
 }
 
+function cloudConnectionDeps(workspaceId: string, personId: string | null, inboxId: string): Omit<CloudSaveDeps, "readAttachment" | "readOriginal"> {
+  const connections = () => supabase.from("cloud_storage_connections");
+  return {
+    appUrl: APP_URL,
+    inboxId,
+    fetch: (input, init) => fetch(input, init),
+    decrypt: decryptStoredToken,
+    encrypt: encryptForStorage,
+    // A dedicated client when configured, else the mail client of the same
+    // provider (staging). See apps/web/src/lib/cloud-storage/config.ts.
+    google: {
+      clientId: Deno.env.get("CLOUD_STORAGE_GOOGLE_CLIENT_ID") || Deno.env.get("GMAIL_CLIENT_ID"),
+      clientSecret: Deno.env.get("CLOUD_STORAGE_GOOGLE_CLIENT_SECRET") || Deno.env.get("GMAIL_CLIENT_SECRET"),
+    },
+    microsoft: {
+      clientId: Deno.env.get("CLOUD_STORAGE_MICROSOFT_CLIENT_ID") || Deno.env.get("OUTLOOK_CLIENT_ID"),
+      clientSecret: Deno.env.get("CLOUD_STORAGE_MICROSOFT_CLIENT_SECRET") || Deno.env.get("OUTLOOK_CLIENT_SECRET"),
+      // `common` unless CLOUD_STORAGE_MICROSOFT_TENANT says otherwise, never
+      // OUTLOOK_TENANT_ID: personal OneDrive must connect even where mailbox
+      // sign-in is pinned to one tenant. Same rule as the web connect flow.
+      tenant: cloudMicrosoftTenant(Deno.env.get("CLOUD_STORAGE_MICROSOFT_TENANT")),
+    },
+    async loadConnections() {
+      if (!personId) return [];
+      const { data, error } = await connections()
+        .select(CLOUD_CONNECTION_COLUMNS)
+        .eq("workspace_id", workspaceId)
+        .eq("user_id", personId);
+      if (error) throw new Error(`cloud_storage_connections: ${error.message}`);
+      return (data ?? []) as unknown as CloudConnectionRow[];
+    },
+    async persist(id, patch) {
+      const { error } = await connections().update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id);
+      if (error) throw new Error(error.message);
+    },
+    async markError(id, message) {
+      await connections()
+        .update({ status: "error", last_error: message, updated_at: new Date().toISOString() })
+        .eq("id", id);
+    },
+    async touch(id) {
+      await connections().update({ last_used_at: new Date().toISOString() }).eq("id", id);
+    },
+  };
+}
+
 /**
  * Executes `email_save_to_cloud`. The bytes come from the same readers the
  * download tools use: `fetchReferencedAttachment` for one attachment, `readOriginalMessage` for the .eml.
@@ -17998,49 +18090,9 @@ async function executeSaveToCloud(
   };
 
   const personId = await keyPersonId(apiKey);
-  const connections = () => supabase.from("cloud_storage_connections");
   try {
     return await runCloudSave(args, {
-      appUrl: APP_URL,
-      inboxId: inbox.id,
-      fetch: (input, init) => fetch(input, init),
-      decrypt: decryptStoredToken,
-      encrypt: encryptForStorage,
-      // A dedicated client when configured, else the mail client of the same
-      // provider (staging). See apps/web/src/lib/cloud-storage/config.ts.
-      google: {
-        clientId: Deno.env.get("CLOUD_STORAGE_GOOGLE_CLIENT_ID") || Deno.env.get("GMAIL_CLIENT_ID"),
-        clientSecret: Deno.env.get("CLOUD_STORAGE_GOOGLE_CLIENT_SECRET") || Deno.env.get("GMAIL_CLIENT_SECRET"),
-      },
-      microsoft: {
-        clientId: Deno.env.get("CLOUD_STORAGE_MICROSOFT_CLIENT_ID") || Deno.env.get("OUTLOOK_CLIENT_ID"),
-        clientSecret: Deno.env.get("CLOUD_STORAGE_MICROSOFT_CLIENT_SECRET") || Deno.env.get("OUTLOOK_CLIENT_SECRET"),
-        // `common` unless CLOUD_STORAGE_MICROSOFT_TENANT says otherwise, never
-        // OUTLOOK_TENANT_ID: personal OneDrive must connect even where mailbox
-        // sign-in is pinned to one tenant. Same rule as the web connect flow.
-        tenant: cloudMicrosoftTenant(Deno.env.get("CLOUD_STORAGE_MICROSOFT_TENANT")),
-      },
-      async loadConnections() {
-        if (!personId) return [];
-        const { data, error } = await connections()
-          .select(CLOUD_CONNECTION_COLUMNS)
-          .eq("workspace_id", apiKey.workspace_id)
-          .eq("user_id", personId);
-        if (error) throw new Error(`cloud_storage_connections: ${error.message}`);
-        return (data ?? []) as unknown as CloudConnectionRow[];
-      },
-      async persist(id, patch) {
-        const { error } = await connections().update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id);
-        if (error) throw new Error(error.message);
-      },
-      async markError(id, message) {
-        await connections()
-          .update({ status: "error", last_error: message, updated_at: new Date().toISOString() })
-          .eq("id", id);
-      },
-      async touch(id) {
-        await connections().update({ last_used_at: new Date().toISOString() }).eq("id", id);
-      },
+      ...cloudConnectionDeps(apiKey.workspace_id, personId, inbox.id),
       async readAttachment(messageId, selector) {
         try {
           const reference: AttachmentReferenceInput = { source_message_id: messageId };
@@ -37395,6 +37447,7 @@ async function runExecutor(
   if (dispatchName === "email_read_batch") return await executeReadEmails(rawArgs, apiKey);
   if (dispatchName === "email_attachment") return await executeReadAttachment(rawArgs, apiKey);
   if (dispatchName === "email_original") return await executeReadOriginal(rawArgs, apiKey);
+  if (dispatchName === "invoice_status") return await executeInvoiceStatus(rawArgs, apiKey);
   if (dispatchName === "send_status") return await executeSendStatus(rawArgs, apiKey);
   if (dispatchName === CLOUD_SAVE_TOOL_NAME) return await executeSaveToCloud(rawArgs, apiKey);
   if (dispatchName === "email_extract") return await executeExtractAttachment(rawArgs, apiKey);
@@ -41171,6 +41224,158 @@ function automationDepsFor(apiKey: ApiKeyRow): AutomationDeps {
   };
 }
 
+// Private service endpoint used only by the dashboard and its scheduled runner.
+// The web app owns plans, opt-in, verification, review and delivery claims. Here
+// we recheck the acting person's live access and the mailbox's outbound gates.
+async function handleInvoiceCollection(req: Request): Promise<Response> {
+  if (req.method !== "POST") return new Response(null, { status: 405 });
+  const bearer = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+  if (!(await isServiceRoleBearer(bearer, { supabaseUrl, ownServiceKey: supabaseServiceKey }))) {
+    return new Response(null, { status: 401 });
+  }
+  const body = await req.json().catch(() => null);
+  const { workspaceId, inboxId, userId } = body ?? {};
+  if (![workspaceId, inboxId, userId].every((id) => typeof id === "string" && UUID_SHAPE.test(id))) {
+    return new Response(null, { status: 400 });
+  }
+  try {
+    const level = body.operation === "deliver" && body.destination?.type === "email" ? "send" : "read";
+    const autoAllowed = async () => {
+      if (body.operation === "deliver" && !UUID_SHAPE.test(body.revision)) return false;
+      const { data, error } = await supabase.rpc("invoice_auto_allowed", {
+        p_workspace: workspaceId, p_inbox: inboxId, p_user: userId,
+        ...(body.operation === "deliver" ? { p_revision: body.revision } : {}),
+      });
+      return !error && data === true;
+    };
+    const [membership, row, allowed, automatic] = await Promise.all([
+      supabase.from("workspace_members").select("role").eq("workspace_id", workspaceId).eq("user_id", userId).maybeSingle(),
+      supabase.from("inboxes").select(INBOX_SELECT_COLUMNS).eq("id", inboxId)
+        .eq("workspace_id", workspaceId).eq("status", "active").is("parked_at", null).is("deleted_at", null)
+        .maybeSingle<InboxRow>(),
+      userCanReachInbox(supabase, workspaceId, userId, inboxId, level),
+      body.operation === "scan" ? autoAllowed() : true,
+    ]);
+    const inbox = row.data;
+    if (!allowed || !inbox || !["owner", "admin"].includes(membership.data?.role) ||
+      (inbox.visibility === "private" && inbox.owner_user_id !== userId)) {
+      return new Response(null, { status: 403 });
+    }
+    return await performInvoiceOperation({
+      email: inbox.email_address,
+      approvalRequired: inbox.send_approval_required || !automatic,
+      async search(since, until, limit, offset) {
+        if (isImapProvider(inbox)) {
+          // IMAP SEARCH has day granularity. Bound the window generously and
+          // filter by the server's INTERNALDATE, never a sender-supplied Date.
+          // Paginate UID order before fetching envelopes to bound deep scans.
+          const session = new ImapSession(imapSessionOpener(inbox));
+          try {
+            await session.select("INBOX");
+            const client = await session.client();
+            const uids = await client.uidSearch(toImapSearch({
+              since: new Date(since - 86400000).toISOString(),
+              before: new Date(until + 2 * 86400000).toISOString(),
+            }));
+            const page = uids.sort((a, b) => b - a).slice(offset, offset + limit);
+            if (!page.length) return { messages: [], more: false };
+            const summaries = await client.fetchSummaries(page, { includePreview: false });
+            const headers = await client.fetchHeaderFields(page, ["Date"]);
+            const dates = new Map(headers.map((r) => [r.uid, r.internalDate]));
+            return {
+              messages: summaries.map((m) => ({
+                id: encodeImapId("INBOX", m.uid), date: dates.get(m.uid) ?? "",
+                sender: m.envelope.from[0]?.email ?? "", subject: decodeEnvelopeSubject(m.envelope.subject),
+                hasAttachments: m.hasAttachments,
+              })),
+              more: offset + page.length < uids.length,
+            };
+          } finally {
+            await session.close();
+          }
+        }
+        const gmail = inbox.provider === "gmail";
+        // Numeric Gmail operands originate exclusively from parsed timestamps.
+        const filter = gmail
+          ? { raw: `after:${Math.floor(since / 1000) - 1} before:${Math.floor(until / 1000) + 1}` }
+          : { since: new Date(since).toISOString(), before: new Date(until + 1).toISOString() };
+        const result = await searchMessagesForProvider(inbox, filter, limit, offset, [gmail ? "INBOX" : "inbox"]);
+        return {
+          messages: result.messages.map((m) => ({
+            id: m.id, date: m.date, subject: m.subject, sender: m.from.email, hasAttachments: m.has_attachments,
+          })),
+          more: result.has_more,
+        };
+      },
+      attachments: (id) => readAttachmentSource(inbox, id),
+      async verified(message) {
+        if (!isValidEmailAddress(message.sender)) return false;
+        const headers = await readSenderHeaders(inbox, message.id, null);
+        return senderVerdict(trustedAuthResults(headers.authResults, headers.received, {
+          provider: inbox.provider === "gmail" ? "gmail" : inbox.provider === "outlook" ? "outlook" : "imap",
+          imapHost: inbox.imap_host,
+        }), message.sender) === "verified";
+      },
+      decode: base64ToBytes,
+      extract: (file) => runExtraction(file.bytes, file.filename, file.contentType, attachmentExtractDeps()),
+      async deliver(file, destination, manual) {
+        // Recheck after the potentially long attachment read, immediately
+        // before any external side effect. An RPC failure always holds.
+        if (!manual && !(await autoAllowed())) throw new Error("approval_required");
+        if (destination.type !== "email") {
+          const args = parseCloudSaveArgs({
+            message_id: body.source.messageId, attachment_index: Number(body.source.attachmentId),
+            destination: destination.type, folder: destination.value, save_as: file.hash.slice(0, 12) + "-" + file.filename,
+          });
+          if (!args.ok) throw new Error("invalid_folder");
+          // Bind consent to the connected account. A reconnect can change it
+          // between the dashboard check and this read of the actual token.
+          const storage = cloudConnectionDeps(workspaceId, userId, inboxId);
+          const saved = await runCloudSave(args.value, {
+            ...storage,
+            async loadConnections() {
+              const rows = await storage.loadConnections();
+              return rows.filter((c) => c.status === "active" && c.id + ":" + c.account_email === body.expectedStorage);
+            },
+            readAttachment: () => Promise.resolve({
+              bytes: file.bytes, filename: file.filename, mimeType: file.contentType, attachmentIndex: args.value.attachmentIndex,
+            }),
+            readOriginal: () => Promise.reject(new Error("original_not_supported")),
+          });
+          if (saved.logStatus !== "success") throw new Error("invoice_upload_failed");
+          return;
+        }
+        const address = destination.value.trim();
+        if (!isValidEmailAddress(address) || address.toLowerCase() === inbox.email_address.toLowerCase()) {
+          throw new Error("invalid_destination");
+        }
+        const rule = await readAllowedRecipientDomains(workspaceId);
+        if (!rule.ok || (rule.domains && recipientsOutsideDomains(rule.domains, [address]).length)) {
+          throw new Error("invoice_recipient_denied");
+        }
+        // Never relay the conversation, other attachments, or a signature.
+        const params: SendEmailParams = {
+          to: [address], cc: [], bcc: [], subject: "MCPEmails document " + file.hash.slice(0, 12),
+          textBody: "The requested document is attached.",
+          attachments: [{ filename: file.filename, mime_type: file.contentType, data: bytesToBase64(file.bytes) }],
+        };
+        const deps = DEFAULT_SCHEDULED_DISPATCH_DEPS;
+        const brake = await deps.outboundBrake!(workspaceId, inbox, params, manual, false);
+        if (brake.kind !== "allow") throw new Error("invoice_outbound_blocked");
+        try {
+          await deps.sendViaProvider(inbox, params);
+        } catch (error) {
+          await noteProviderRefusal(workspaceId, inboxId, error, ["invoice", params.subject, address]);
+          throw error;
+        }
+      },
+    }, body);
+  } catch {
+    // Do not log provider messages, content, service credentials or addresses.
+    return new Response(null, { status: 502 });
+  }
+}
+
 /**
  * Entry point: POST /triage-preview
  * Caller:      apps/web/app/api/automations/preview/route.ts (server side only)
@@ -43880,6 +44085,8 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
     }
     return handleMorningBriefDispatch();
   }
+
+  if (reqUrl.pathname.endsWith("/invoice-collection")) return await handleInvoiceCollection(req);
 
   // ── Automations preview route ─────────────────────────────────────────────
   // Called by the dashboard's server route, NOT by pg_cron, which is why it is

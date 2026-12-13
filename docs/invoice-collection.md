@@ -1,0 +1,90 @@
+# Hosted invoice collection
+
+The public entry point is `/invoice-collection`. English, Norwegian Bokmål,
+French, German and Spanish pages share a directory with the dashboard.
+Each guide links to the vendor's instructions. An intake domain is only a
+hint. The customer copies and confirms the complete address. An ordinary
+email destination requires a six-digit code for automatic submission.
+
+## Operation
+
+A workspace owner or admin starts a date-bounded preview from
+`/dashboard/invoices`. Preview reads selected inboxes only. Enabling
+collection starts a new checkpoint. Historical results always require
+manual export. Owners and admins on Business can review copies from
+mailboxes they can access. Only the configuring person can change
+settings or export to their connected storage.
+
+The service checks the incoming inbox folder, including selected shared
+mailboxes. It does not crawl archives or log into supplier sites. The
+worker reopens the attachment by source reference and compares its
+digest before preview or delivery. A changed or missing source cannot
+be delivered. PDFs are parsed locally. JPEG and PNG attachments, scanned
+PDFs, locked files and portal notices need review when recognized.
+There is no OCR. Each source file is limited to 15 MiB. A ZIP contains
+at most 25 files and 50 MiB of source data.
+
+An automatic match needs an unambiguous invoice identity, date, total,
+currency, matching customer name, authenticated sender and permission to
+send. A supplier list can narrow eligibility. It cannot remove those
+checks. Exact copies are suppressed inside a workspace. A matching
+supplier, category and document number with different bytes requires
+review. An email submission does not prove that accounting software
+accepted or posted a bill.
+
+The scheduler checks for work every minute. Enabled collections normally
+run every 15 minutes. Weekly batches become eligible on Monday at 00:00 UTC.
+A configuration change or pause sends pending automatic files to review.
+In-flight submissions may finish. Failed or interrupted exports never
+retry automatically. Check the destination first, then retry manually.
+Successful destinations recorded on a partially delivered document are
+skipped on retry.
+
+Plan allowances are defined in `apps/web/src/lib/invoices/limits.ts`.
+Allowances reset at UTC month boundaries. Free preview files do not use
+the paid allowance after an upgrade. There are no metered overage charges.
+If a manual scan stops at the limit, repeat it after the allowance resets
+or the plan changes. The continuous checkpoint stays behind unprocessed
+mail so collection can catch up.
+
+## Deployment order
+
+1. Apply the invoice collection and invoice status migrations together.
+   The existing Vault entries `app_base_url` and `dispatch_secret` must
+   point to the same installation as the web worker. Verify the three
+   invoice cron jobs exist.
+2. Deploy the matching MCP server, then the web application. The private
+   bridge uses the existing Supabase service role. The web app also uses
+   its existing encryption key, dispatch secret, transactional email
+   sender and cloud OAuth clients. Self-hosted MCP has no hosted collector.
+3. In an isolated test workspace use synthetic invoices and controlled
+   destinations. Check preview, two copies across mailboxes, company
+   mismatch, a held mailbox, revoked send rights, a weekly pause and
+   a disconnected cloud account. Confirm actual intake in each accounting
+   destination, including any sender restrictions.
+4. Validate classification on independently labelled, permissioned
+   examples before making accuracy claims. Track false automatic matches
+   separately from missed invoices and the rate sent to review. The
+   synthetic regression suite does not establish a production precision
+   rate.
+
+## Monitoring and retention
+
+`/admin/growth#invoices` shows anonymous landing actions by selected
+region, preview and activation counts, paid adoption after a free preview,
+destination usage, duplicate and review counts, delivery errors and
+stalled collections. Landing clicks are events, not unique people.
+The paid count is a current-plan observation, not attributed revenue.
+
+Document details and destination configuration are encrypted. The collector
+does not store attachment bytes. Document metadata and usage events expire
+after 365 days. Disconnecting an inbox clears document records for it.
+Customers should keep required accounting records at their destination.
+
+## Local verification
+
+Run `npm run test:invoices -w web`, `npm run test:invoices-ui -w web`
+and `supabase test db supabase/tests/invoice_collection.sql` against
+a local database with all migrations. The edge tests are in
+`supabase/functions/mcp-server/invoice-collection.test.ts` and
+`invoice-status.test.ts`.

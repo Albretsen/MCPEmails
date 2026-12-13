@@ -125,7 +125,7 @@ Copy‑paste instructions per client, including where each one keeps its config 
 | Tool | Actions | Scope(s) |
 | --- | --- | --- |
 | `inbox_list` | *(single action)* | `read:email` |
-| `email_read` | `list`, `read`, `read_batch`, `search`, `attachment`, `extract`, `original` | `read:email` (`search` also accepts `search:email`) |
+| `email_read` | `list`, `read`, `read_batch`, `search`, `attachment`, `extract`, `original`, `invoice_status` | `read:email` (`search` also accepts `search:email`) |
 | `email_save_to_cloud` | *(single action)* | `manage:folders` |
 | `email_organize` | `move`, `move_batch`, `copy`, `copy_batch`, `flag`, `archive` | `manage:folders` |
 | `email_search_and_move` | *(single action)* | `manage:folders` |
@@ -156,6 +156,7 @@ Notes:
 - Batch actions cap at 50 (`email_read`'s `read_batch`) to 500 (move/delete/flag) messages per call.
 - For a targeted mutation, first use `email_read` with `action: "search"`, then pass the returned `message_id` or `message_ids` to `email_organize` or `email_delete`. Search fields are accepted only by `email_search_and_move` and `email_delete`'s `search_and_delete` action.
 - `contact_search` scans recent mail live, so there is no stored address book.
+- In hosted workspaces, `email_read` with `action: "invoice_status"` (`invoice_status` on per-operation clients) lets owners and admins check document counts by status for one authorized inbox. It returns a dashboard review link and no vendor names, payment details, or destination addresses. It cannot trigger collection or send files. Sent means submitted to the destination and does not confirm bookkeeping.
 - `email_read`'s `original` action returns one complete provider-stored MIME message as a portable `.eml` file (up to 25 MB). It is read-only and never marks the message as read.
 - `draft`'s `send` action requires `send:email`, not `manage:drafts`, so a key that can only manage drafts can't use them to bypass the send‑mail consent.
 - `draft`'s `reply` action creates an unsent, provider-native reply in the source conversation. It needs both `manage:drafts` and `read:email`, and defaults to replying only to the sender.

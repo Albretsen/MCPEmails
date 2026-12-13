@@ -1,0 +1,50 @@
+import { createHash } from 'node:crypto';
+import type { InvoiceSource, InvoiceCandidate, InvoiceDestination, InvoiceScan, InvoiceContext } from '../../../../../supabase/functions/mcp-server/invoice-classifier.ts';
+
+export type { InvoiceSource, InvoiceCandidate, InvoiceDestination, InvoiceScan, InvoiceContext };
+
+// Only the server can reach this private transport. Keep the workspace and acting
+// person attached to every request, including each export and download. Never
+// forward upstream error details or log a payload containing mailbox metadata.
+async function request(ctx: InvoiceContext, payload: Record<string, unknown>): Promise<Response> {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !key) throw new Error('invoice_service_unavailable');
+  const response = await fetch(`${base}/functions/v1/mcp-server/invoice-collection`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...payload, workspaceId: ctx.workspaceId, userId: ctx.userId, inboxId: ctx.inboxId }),
+    cache: 'no-store',
+    redirect: 'error',
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => {});
+    throw new Error(response.status === 403 ? 'invoice_access_denied' : response.status === 409 ? 'invoice_source_changed' : 'invoice_service_failed');
+  }
+  return response;
+}
+
+export async function scanInvoices(ctx: InvoiceContext, scan: InvoiceScan): Promise<{ items: InvoiceCandidate[]; cursor: string | null }> {
+  const response = await request(ctx, { operation: 'scan', scan });
+  const page = await response.json();
+  if (!Array.isArray(page?.items) || !(page.cursor === null || typeof page.cursor === 'string')) throw new Error('invoice_service_failed');
+  return page;
+}
+
+function reference(source: InvoiceSource) {
+  if (!source.attachmentId || !/^[a-f0-9]{64}$/.test(source.hash)) throw new Error('invoice_unavailable');
+  return { messageId: source.messageId, attachmentId: source.attachmentId, hash: source.hash };
+}
+
+export async function readInvoice(ctx: InvoiceContext, source: InvoiceSource): Promise<Buffer> {
+  const response = await request(ctx, { operation: 'read', source: reference(source) });
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (createHash('sha256').update(bytes).digest('hex') !== source.hash) throw new Error('invoice_source_changed');
+  return bytes;
+}
+
+export async function deliverInvoice(ctx: InvoiceContext, source: InvoiceSource, destination: InvoiceDestination, manual = false, expectedStorage?: string, revision?: string): Promise<void> {
+  const response = await request(ctx, { operation: 'deliver', source: reference(source), destination, manual, expectedStorage, revision });
+  if (response.status !== 204) throw new Error('invoice_delivery_unconfirmed');
+}

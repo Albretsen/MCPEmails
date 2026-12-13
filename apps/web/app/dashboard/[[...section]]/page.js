@@ -53,6 +53,7 @@ import { dismissedNoticeList } from '@/lib/notices/dismissed-notices';
 import { reviewAskDue } from '@/lib/notices/review-card.mjs';
 import { loadWelcomeFacts } from '@/lib/onboarding/welcome-facts';
 import '../../../styles/dashboard.css';
+import '../../../styles/invoices.css';
 import '../../../styles/theme.css';
 import '../../../styles/help.css';
 

@@ -151,6 +151,7 @@ Deno.test("an OpenAI key is listed exactly one tool per operation", async () => 
       "email_attachment",
       "email_extract",
       "email_original",
+      "invoice_status",
       "send_status",
       "email_save_to_cloud",
       "email_move",

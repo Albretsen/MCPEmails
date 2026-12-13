@@ -118,6 +118,7 @@ export function Sidebar({ route, setRoute, counts, user, workspace, workspaces =
     { id: "usage",    label: tr('sidebar.navUsage'),    icon: "zap" },
     { id: "workflows", label: tr('sidebar.navWorkflows'), icon: "activity" },
     { id: "approvals", label: tr('sidebar.navApprovals'), icon: "shield", count: counts.approvals },
+    { id: "invoices", label: tr('sidebar.navInvoices'), icon: "invoice" },
     { id: "automations", label: tr('sidebar.navAutomations'), icon: "zap" },
   ];
   const settings = [
@@ -413,6 +414,7 @@ export function Topbar({ route, workspace, mcpUrl, onMenuOpen, onOpenSearch, sid
     usage:    tr('sidebar.navUsage'),
     workflows: 'Workflows',
     approvals: tr('sidebar.navApprovals'),
+    invoices: tr('sidebar.navInvoices'),
     automations: tr('sidebar.navAutomations'),
     invite: tr('sidebar.navInvite'),
     settings: tr('sidebar.navSettings'),

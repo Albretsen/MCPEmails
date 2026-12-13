@@ -1,0 +1,253 @@
+import { assert, assertEquals, assertRejects } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { classifyInvoice, documentKind, invoiceFilename, invoiceMedia } from "./invoice-classifier.ts";
+import { type InvoiceMailbox, performInvoiceOperation, scanInvoicePage } from "./invoice-collection.ts";
+import { SEND_MAX_BYTES } from "./file-limits.ts";
+
+const text = "Invoice\nInvoice number: A-102\nBill to: Demo Widgets AS\nInvoice date: 2026-10-13\nTotal: NOK 1 203,50";
+const evidence = { text, subject: "Invoice", filename: "invoice.pdf", company: "Demo Widgets AS", verified: true };
+
+Deno.test("only a complete, verified, unambiguous company invoice is automatic", () => {
+  assertEquals(classifyInvoice(evidence), {
+    kind: "invoice",
+    number: "A-102",
+    issueDate: "2026-10-13",
+    amount: "1 203,50",
+    currency: "NOK",
+    confident: true,
+    reason: "matched",
+  });
+  for (
+    const [input, reason] of [
+      [{ verified: false }, "unverified_sender"],
+      [{ company: "Widgets AS" }, "company_mismatch"],
+      [{ company: "" }, "company_mismatch"],
+      [{ text: "" }, "incomplete"],
+      [{ text: text.replace("2026-10-13", "2026-02-30") }, "incomplete"],
+      [{ text: text + "\nInvoice number: A-103" }, "incomplete"],
+      [{ text: text + "\nTotal: USD 155.00" }, "incomplete"],
+      [{ text: text.replace("NOK", "") }, "incomplete"],
+      [{ approvalRequired: true }, "approval_required"],
+      [{ obstacle: "locked" }, "locked"],
+    ] as const
+  ) {
+    const c = classifyInvoice({ ...evidence, ...input });
+    assertEquals(c?.reason, reason);
+    assertEquals(c?.confident, false);
+  }
+  for (
+    const subject of ["Payment reminder", "Pro forma invoice", "Order confirmation", "Purring", "Angebot", "Payroll payslip"]
+  ) {
+    assertEquals(classifyInvoice({ ...evidence, subject }), null);
+  }
+});
+
+Deno.test("regional document detection and decimal separators", () => {
+  for (
+    const label of ["Invoice", "Faktura", "Rechnung", "Factura", "Facture", "Fattura", "Fatura", "請求書", "发票", "청구서"]
+  ) {
+    assertEquals(documentKind(label), "invoice");
+  }
+  for (const label of ["Credit note", "Kreditnota", "Gutschrift", "Avoir"]) assertEquals(documentKind(label), "credit");
+  for (const label of ["Receipt", "Kvittering", "Quittung", "Recibo", "Reçu"]) assertEquals(documentKind(label), "receipt");
+  const nordic = classifyInvoice({
+    ...evidence,
+    text: "Faktura\nFakturanr. 20301\nKunde: Demo Widgets AS\nFakturadato 20.11.2026\nÅ betale 1.209,60 NOK",
+  });
+  assert(nordic?.confident);
+  assertEquals(nordic.amount, "1.209,60");
+  const german = classifyInvoice({
+    ...evidence,
+    text:
+      "Rechnung\nRechnungsnummer: 20301\nRechnung an: Demo Widgets AS\nRechnungsdatum 20.11.2026\nGesamtbetrag 1.209,60 €",
+  });
+  assert(german?.confident);
+  assertEquals(german.currency, "EUR");
+});
+
+Deno.test("media checks use bytes and strip malicious filenames", () => {
+  assertEquals(invoiceMedia(new TextEncoder().encode("<script>")), null);
+  assertEquals(invoiceMedia(new Uint8Array([255, 216, 255]))?.contentType, "image/jpeg");
+  assertEquals(invoiceMedia(new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]))?.contentType, "image/png");
+  assertEquals(invoiceFilename("../foo\r\nX-A:a.html", "pdf"), "_foo_X-A_a.pdf");
+});
+
+const scan = { since: "2026-10-01T00:00:00Z", until: "2026-10-31T23:59:59Z", company: evidence.company };
+const message = {
+  id: "m",
+  date: "2026-10-14T12:00:00Z",
+  subject: "Invoice",
+  sender: "info@example.test",
+  hasAttachments: true,
+};
+const entry = { index: 0, filename: "invoice.pdf", mime_type: "application/pdf", size_bytes: 25 };
+const pdf = "%PDF-1.7\nsynthetic";
+function mailbox(overrides: Partial<InvoiceMailbox> = {}): InvoiceMailbox {
+  return {
+    email: "account@example.test",
+    approvalRequired: false,
+    verified: () => Promise.resolve(true),
+    search: () => Promise.resolve({ messages: [message], more: false }),
+    attachments: () => Promise.resolve({ manifest: [entry], load: () => Promise.resolve(btoa(pdf)) }),
+    extract: () => Promise.resolve({ text, truncated: false, outcome: "ok", warnings: [] }),
+    decode: (s) => new TextEncoder().encode(atob(s)),
+    deliver: () => Promise.reject(new Error("unexpected delivery")),
+    ...overrides,
+  };
+}
+
+Deno.test("multiple file cursor continues within a message without missing or duplicating files", async () => {
+  const box = mailbox({
+    attachments: () =>
+      Promise.resolve({
+        manifest: Array.from({ length: 9 }, (_, index) => ({ ...entry, index })),
+        load: (n) => Promise.resolve(btoa(pdf + n)),
+      }),
+  });
+  const page = await scanInvoicePage(box, scan);
+  assert(page.cursor);
+  const next = await scanInvoicePage(box, { ...scan, cursor: page.cursor });
+  assertEquals(next.cursor, null);
+  const items = page.items.concat(next.items);
+  assertEquals(items.length, 9);
+  assertEquals(new Set(items.map((d) => d.hash)).size, 9);
+  assertEquals(new Set(items.map((d) => d.attachmentId)).size, 9);
+  assert(!JSON.stringify(items).includes("Bill to"));
+  await assertRejects(() => scanInvoicePage(box, { ...scan, cursor: "-1" }));
+});
+
+Deno.test("do not fetch outside period, self-sends, portals, unsupported or oversized attachments", async () => {
+  const box = mailbox({
+    search: () =>
+      Promise.resolve({
+        messages: [
+          { ...message, date: "2025-01-01" },
+          { ...message, sender: "account@example.test" },
+          { ...message, hasAttachments: false },
+          { ...message, id: "large" },
+        ],
+        more: false,
+      }),
+    attachments: (id) => {
+      assertEquals(id, "large");
+      return Promise.resolve({
+        manifest: [{ ...entry, size_bytes: SEND_MAX_BYTES + 1 }, {
+          ...entry,
+          index: 1,
+          filename: "invoice.exe",
+          mime_type: "application/octet-stream",
+        }],
+        load: () => Promise.reject(new Error("unwanted download")),
+      });
+    },
+  });
+  const page = await scanInvoicePage(box, scan);
+  assertEquals(page.items.map((i) => i.reason), ["portal", "too_large"]);
+  assert(page.items.every((i) => !i.attachmentId && !i.confident));
+});
+
+Deno.test("failed authentication, password-protected and scanned PDFs are held", async () => {
+  const unverifiable = mailbox({ verified: () => Promise.reject(new Error("unavailable")) });
+  assertEquals((await scanInvoicePage(unverifiable, scan)).items[0].reason, "unverified_sender");
+  const locked = mailbox({
+    extract: () => Promise.resolve({ outcome: "failed", warnings: ["password-protected"], text: "", truncated: false }),
+  });
+  assertEquals((await scanInvoicePage(locked, scan)).items[0].reason, "locked");
+  const scanned = mailbox({
+    extract: () => Promise.resolve({ outcome: "empty", warnings: [], text: "", truncated: false }),
+  });
+  assertEquals((await scanInvoicePage(scanned, scan)).items[0].reason, "image");
+});
+
+Deno.test("download and all delivery paths pin bytes, respect approval, and pass one file only", async () => {
+  const sent: string[] = [];
+  const box = mailbox({
+    deliver: (file, d) => {
+      assertEquals(new TextDecoder().decode(file.bytes), pdf);
+      sent.push(d.type);
+      return Promise.resolve();
+    },
+  });
+  const source = (await scanInvoicePage(box, scan)).items[0];
+  const read = await performInvoiceOperation(box, { operation: "read", source });
+  assertEquals(await read.text(), pdf);
+  assertEquals(read.headers.get("cache-control"), "no-store");
+  for (const type of ["email", "google_drive", "onedrive"]) {
+    const args = { operation: "deliver", source, destination: { type, value: "demo" } };
+    assertEquals((await performInvoiceOperation(box, { ...args, source: { ...source, hash: "0".repeat(64) } })).status, 409);
+    assertEquals((await performInvoiceOperation({ ...box, approvalRequired: true }, args)).status, 403);
+    assertEquals((await performInvoiceOperation({ ...box, approvalRequired: true }, { ...args, manual: true })).status, 204);
+  }
+  assertEquals(sent, ["email", "google_drive", "onedrive"]);
+});
+
+Deno.test("flattened PDF fields match only a complete recipient and an explicit issue date", () => {
+  for (
+    const sample of [
+      "Invoice number: XX-501 Date of issue December 12, 2026 Bill to Demo Widgets AS Amount due EUR 250.00",
+      "Tax Invoice Bill to: Demo Widgets AS Invoice # A220 Invoice date 12/23/2026 Total due GBP 120.00",
+      "Faktura Kunde Demo Widgets AS Fakturanr 520101 Fakturadato 20.04.2026 Å betale 1 250,00 NOK",
+      "Rechnung Rechnung an Demo Widgets AS Rechnungsnummer: DE-77 Rechnungsdatum: 20.01.2026 Gesamtbetrag: 123,00 €",
+      "Invoice # INV-322 Billing department\nInvoice date 11 Dec 2026\nBill to\nDemo Widgets AS\nAmount due 10.25 USD",
+    ]
+  ) {
+    const result = classifyInvoice({ ...evidence, text: sample });
+    assert(result?.confident, sample + " " + JSON.stringify(result));
+  }
+  for (
+    const sample of [
+      text + "\nBill to: Another Company",
+      text.replace("Demo Widgets AS", "Demo Widgets AS Consulting"),
+      text.replace("Invoice date", "Due date"),
+      text.replace("Invoice date", "Payment date"),
+      text.replace("2026-10-13", "February 30, 2026"),
+      text.replace("NOK", "$"),
+      text.replace("Bill to", "Supplier"),
+    ]
+  ) {
+    assert(!classifyInvoice({ ...evidence, text: sample })?.confident, sample);
+  }
+});
+
+Deno.test("a real locally parsed PDF travels from mailbox to typed invoice with the original hash", async () => {
+  const { makePdf } = await import("./extract/test-fixtures.ts");
+  const { runLocal } = await import("./extract/service.ts");
+  const { sha256Hex } = await import("./cloud-save.ts");
+  const line = "Invoice # INV-325 Bill to Demo AS Invoice date 2026-10-13 Total NOK 230";
+  const fixture = makePdf(Array.from(new TextEncoder().encode(line), (b) => b.toString(16).padStart(2, "0")).join(""));
+  // Fit the complete line on the fixture page without changing stream length.
+  const bytes = new TextEncoder().encode(new TextDecoder().decode(fixture).replace("18 Tf", "10 Tf"));
+  const box = mailbox({
+    decode: () => bytes,
+    extract: (file) =>
+      runLocal(
+        file.bytes,
+        file.filename,
+        file.contentType,
+        async () => (await import("npm:unpdf@2.2.2")) as unknown as import("./extract/types.ts").PdfLib,
+      ),
+  });
+  const result = (await scanInvoicePage(box, { ...scan, company: "Demo AS" })).items[0];
+  assertEquals(result?.number, "INV-325");
+  assertEquals(result?.confident, true);
+  assertEquals(result?.hash, await sha256Hex(bytes));
+});
+
+Deno.test("regional currency symbols require a matching code and payment terms do not change the document kind", () => {
+  for (
+    const [value, currency] of [
+      ["$99.00 USD", "USD"],
+      ["$99.00 CAD", "CAD"],
+      ["£99.00 GBP", "GBP"],
+      ["¥99 JPY", "JPY"],
+      ["kr 99,00 NOK", "NOK"],
+    ]
+  ) {
+    const c = classifyInvoice({ ...evidence, text: text.replace("NOK 1 203,50", value) + "\nDue upon receipt" });
+    assertEquals(c?.kind, "invoice");
+    assertEquals(c?.currency, currency);
+    assert(c?.confident);
+  }
+  for (const value of ["$99.00", "$99.00 GBP", "¥99", "£99.00 USD", "kr 99,00"]) {
+    assert(!classifyInvoice({ ...evidence, text: text.replace("NOK 1 203,50", value) })?.confident);
+  }
+});

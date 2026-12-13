@@ -97,6 +97,7 @@
  * board carries neither table and must not gain one.
  */
 
+import { InvoiceGrowth } from '../../../components/admin/growth/board/invoices';
 import { Suspense } from 'react';
 import { requireAdmin } from '@/lib/admin/require-admin';
 import {
@@ -164,6 +165,7 @@ const BANDS = [
   { id: 'money', title: 'Money', question: 'what have we earned' },
   { id: 'usage-cap', title: 'Usage cap', question: 'who is near the wall' },
   { id: 'draft-card', title: 'Draft card', question: 'is it used, and is it worth keeping' },
+  { id: 'invoices', title: 'Invoices', question: 'who collects and exports documents' },
   { id: 'onboarding', title: 'Onboarding', question: 'does the new setup help, and is the test sound' },
   { id: 'milestones', title: 'Milestones', question: 'how far, and how fast' },
   { id: 'growth', title: 'Growth', question: 'who is arriving' },
@@ -283,6 +285,11 @@ export default async function GrowthBoardPage({
             }
           >
             <DraftCardSection days={days} />
+          </Suspense>
+
+          <Band id="invoices" title="Invoices" question="who collects and exports documents" />
+          <Suspense fallback={<Skeleton span={12} />}>
+            <InvoiceGrowth days={days} />
           </Suspense>
 
           <Band id="onboarding" title="Onboarding" question="does the new setup help, and is the test sound" />

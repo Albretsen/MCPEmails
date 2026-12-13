@@ -527,3 +527,17 @@ test('help header: the server-read session paints Dashboard first; a signed-out 
   await waitFor(() => !view.hasDashboard());
   assert.equal(view.container.textContent.includes(home.nav.getStarted), true);
 });
+
+test('invoice comparison matches preview, export and review policies across all four plans', async (t) => {
+  const view = await renderPricing(t);
+  const rows = [...view.container.querySelectorAll('.comparison-tbl tbody tr')];
+  const row = (label) => {
+    const match = rows.find(tr => tr.firstElementChild.textContent === label);
+    assert.ok(match, label);
+    return [...match.children].slice(1).map(td => td.querySelector('svg') ? 'check' : td.textContent);
+  };
+  assert.deepEqual(row('Documents per month'), ['Preview up to 100', '50', '200', '500']);
+  assert.deepEqual(row('Scan history (days)'), ['30', '90', '365', '730']);
+  assert.deepEqual(row('Export destinations'), ['No export', '1', '8', '8']);
+  assert.deepEqual(row('Team review by admins'), ['–', '–', '–', 'check']);
+});

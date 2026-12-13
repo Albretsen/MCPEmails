@@ -232,6 +232,14 @@ settings — see its block, which is the one place in this file a
 - **destructiveHint:** It copies the message out. The stored message is not altered or removed.
 - **openWorldHint:** The message comes from the connected mailbox and goes only to the caller.
 
+## invoice_status (readOnly: true, destructive: false, openWorld: false)
+
+**Submitted text.**
+
+- **readOnlyHint:** It reads invoice collection counts for one authorized inbox. Only workspace owners and admins can see them.
+- **destructiveHint:** It leaves the mailbox, documents and delivery settings unchanged.
+- **openWorldHint:** It reads only MCPEmails' own records. It never contacts a supplier, mailbox provider or accounting system.
+
 ## send_status (readOnly: true, destructive: false, openWorld: false)
 
 **Submitted text.**
