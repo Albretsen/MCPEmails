@@ -46,7 +46,6 @@ import {
   threadMetadataHeaders,
   wantsFlagged,
   wantsReplyRecipients,
-  wantsTrashIds,
 } from "./first-party.ts";
 import {
   actionSelectorDescription,
@@ -5956,7 +5955,8 @@ const INCLUDE_FOLDERS_DESCRIPTION =
 
 /** Description for the legacy `query` raw escape-hatch field. */
 const RAW_QUERY_DESCRIPTION =
-  "Provider-native raw query (escape hatch); prefer the structured fields. " +
+  "Provider-native raw query; prefer the structured fields. It is the way to " +
+  "find a label or keyword: Gmail label:<name>, IMAP KEYWORD <name>. " +
   "Ignored on Fastmail.";
 
 /** Shared `inbox_id` property — the standard copy inlined across most tools. */
@@ -6873,7 +6873,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
     title: "Delete Folder or Label",
     description:
       "Permanently delete a folder (or label, for Gmail). " +
-      "Irreversible: depending on the provider, the messages inside are lost with it. folder_id comes from folder_list.",
+      "Irreversible: depending on the provider, the messages inside are lost with it (on IMAP they are deleted with the folder, not moved to Trash). folder_id comes from folder_list.",
     requiredScope: "manage:folders",
     inputSchema: {
       type: "object",
@@ -10390,6 +10390,7 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
       "Delete messages in one inbox. Flagged DESTRUCTIVE so your MCP client can " +
       "ask for confirmation first. Deleted mail goes to Trash and stays " +
       "recoverable unless you pass permanent: true, which is irreversible. " +
+      "On IMAP a batch result row's new_message_id is the message's id in Trash. " +
       "search_and_delete is bounded by limit: has_more: true means matches were left behind. Needs the delete:email scope.",
     // Destructive by definition. openWorldHint: false: it destroys mail inside
     // the connected mailbox and reaches nothing outside it.
@@ -10477,8 +10478,8 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
     description:
       "Create, rename and delete mailbox folders, which are labels on Gmail: " +
       "the arguments say 'folder' for cross-provider compatibility, but Gmail " +
-      "manages labels (type: 'label'). Deleting is irreversible, and on Gmail " +
-      "it strips the label from every message carrying it. Every action needs " +
+      "manages labels (type: 'label'). Deleting is irreversible: on Gmail " +
+      "it strips the label from every message carrying it, and on IMAP the messages inside are deleted with the folder, not moved to Trash. Every action needs " +
       "manage:folders. folder_list returns the folders that exist and the folder_id these actions take.",
     // destructiveHint follows the DELETE action, because a consolidated tool is
     // annotated once for everything it can do and the client reads the
@@ -15846,6 +15847,7 @@ async function sendImapMessage(
     bcc: params.bcc.map((e) => parseEmailAddress(e)),
     subject: params.subject,
     status: "sent",
+    attachments_sent: params.attachments.length,
   };
 }
 
@@ -15979,6 +15981,7 @@ async function replyImapMessage(
     ...replyExtrasForResult(params),
     subject: replySubject,
     status: "sent",
+    attachments_sent: params.attachments.length,
   };
 }
 
@@ -19582,6 +19585,13 @@ interface SendEmailResult {
   subject: string;
   /** Always "sent" on success. */
   status: "sent";
+  /**
+   * Files on the outgoing message: the resolved list handed to the MIME
+   * builder (Gmail, IMAP) or to the Graph draft (Outlook), so a by-reference
+   * attachment counts once it was fetched and attached. Inline signature
+   * images are not counted.
+   */
+  attachments_sent: number;
   /** email_send only: whether the inbox signature went into the body. */
   signature?: SignatureOutcome;
 }
@@ -19711,6 +19721,7 @@ async function sendGmailMessage(
     bcc: params.bcc.map((e) => parseEmailAddress(e)),
     subject: params.subject,
     status: "sent",
+    attachments_sent: params.attachments.length,
   };
 }
 
@@ -19810,6 +19821,7 @@ async function sendOutlookMessage(
     bcc: params.bcc.map((e) => parseEmailAddress(e)),
     subject: params.subject,
     status: "sent" as const,
+    attachments_sent: params.attachments.length,
   };
 
   // STAGE "compose" still: the draft and its attachments exist only in the
@@ -19902,6 +19914,8 @@ interface ReplyToEmailResult {
   subject: string;
   /** Always "sent" on success. */
   status: "sent";
+  /** Files on the outgoing reply, counted as SendEmailResult.attachments_sent. */
+  attachments_sent: number;
 }
 
 /** The caller's extra reply recipients: the strings of an array, trimmed, deduplicated. */
@@ -20167,6 +20181,7 @@ async function replyGmailMessage(
     ...replyExtrasForResult(params),
     subject: replySubject,
     status: "sent",
+    attachments_sent: params.attachments.length,
   };
 }
 
@@ -20323,6 +20338,7 @@ async function replyOutlookMessage(
     ...replyExtrasForResult(params),
     subject: replySubject,
     status: "sent",
+    attachments_sent: params.attachments.length,
   };
 }
 
@@ -28727,12 +28743,12 @@ function imapBulkDelete(
   // had before. The name stays valid if runImapFolderGroups invalidates the
   // session and reconnects between groups.
   let trash: ImapRoleTarget | null = null;
-  // client-api only (first-party.ts `trashIds`): where each message landed in
-  // Trash, so the client can undo. Read once, up front. For MCP traffic it is
-  // false and the result has no `newMessageIds` key. Where each message landed
-  // is still collected (from the COPYUID the move already returned, no extra
-  // command) and handed back as `undoIds`, for the result card's Undo only.
-  const reportIds = wantsTrashIds() && !permanent;
+  // Where each message landed in Trash, from the COPYUID the move already
+  // returned (no extra command). Reported to every caller since 2026-12-13
+  // (blind test: a delete_batch gave no way to restore what it trashed), as
+  // each succeeded row's new_message_id; client-api reads it for its undo, the
+  // result card's Undo reads `undoIds`. Not on a permanent delete.
+  const reportIds = !permanent;
   const newMessageIds: Record<string, string> = {};
   return imapBulkByFolderGroup(inbox, messageIds, runId, opts, async (client, group) => {
     const uids = group.items.map((i) => i.uid);
@@ -29930,7 +29946,7 @@ async function executeBulkDelete(
     inbox.id,
     { permanent },
     partialFieldsFor("email_delete_batch", messageIds, bulkResult, budget, permanent),
-    // Set only by imapBulkDelete on a client-api call; undefined for MCP.
+    // IMAP soft deletes: each trashed row gains new_message_id, its id in Trash.
     bulkResult.newMessageIds,
   );
 }
