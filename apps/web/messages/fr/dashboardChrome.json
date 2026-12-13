@@ -417,6 +417,7 @@
     "businessFeatureWorkspaces": "Plusieurs espaces de travail sur un seul abonnement",
     "fix": {
       "heading": "Comment résoudre le problème",
+      "differentInbox": "Connecter une autre boîte",
       "testAgain": "Tester à nouveau",
       "useOutlook": "Utiliser la connexion Microsoft",
       "receiveOnly": "Connecter en lecture seule",

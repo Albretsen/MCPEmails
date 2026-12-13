@@ -417,6 +417,7 @@
     "businessFeatureWorkspaces": "구독 하나로 여러 워크스페이스 사용",
     "fix": {
       "heading": "해결 방법",
+      "differentInbox": "다른 메일함 연결",
       "testAgain": "다시 테스트",
       "useOutlook": "Microsoft 로그인 사용",
       "receiveOnly": "읽기 전용으로 연결",

@@ -417,6 +417,7 @@
     "businessFeatureWorkspaces": "Mehrere Workspaces in einem Abonnement",
     "fix": {
       "heading": "So beheben Sie es",
+      "differentInbox": "Anderes Postfach verbinden",
       "testAgain": "Erneut testen",
       "useOutlook": "Mit Microsoft anmelden",
       "receiveOnly": "Nur zum Lesen verbinden",

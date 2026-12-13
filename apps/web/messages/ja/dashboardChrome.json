@@ -417,6 +417,7 @@
     "businessFeatureWorkspaces": "1つのサブスクリプションで複数のワークスペース",
     "fix": {
       "heading": "解決方法",
+      "differentInbox": "別の受信トレイを接続",
       "testAgain": "もう一度テスト",
       "useOutlook": "Microsoftでログインする",
       "receiveOnly": "閲覧専用で接続",

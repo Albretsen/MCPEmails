@@ -417,6 +417,7 @@
     "businessFeatureWorkspaces": "Several workspaces on one subscription",
     "fix": {
       "heading": "How to fix it",
+      "differentInbox": "Connect a different inbox",
       "testAgain": "Test again",
       "useOutlook": "Use Microsoft sign-in",
       "receiveOnly": "Connect for reading only",

@@ -417,6 +417,7 @@
     "businessFeatureWorkspaces": "Flere arbeidsområder på ett abonnement",
     "fix": {
       "heading": "Slik fikser du det",
+      "differentInbox": "Koble til en annen innboks",
       "testAgain": "Test på nytt",
       "useOutlook": "Bruk Microsoft-pålogging",
       "receiveOnly": "Koble til bare for lesing",
