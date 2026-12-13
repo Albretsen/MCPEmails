@@ -49,6 +49,7 @@ import {
 } from './MemberAccess';
 import { companyMailboxes, managesMailbox } from './member-access.mjs';
 import { WebhooksPanel } from './WebhooksPanel';
+import { InboxMemory } from './InboxMemory';
 import { FirstWeekChecklist } from './FirstWeekChecklist';
 import { ReviewCard } from './ReviewCard';
 import { showReviewCard } from '@/lib/notices/review-card.mjs';
@@ -1272,6 +1273,7 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
       )}
       {planSummaryVisible && <PlanSummaryCard flowB={flowB} surface="overview" businessShaped={businessShaped} />}
 
+      <InboxMemory inboxes={inboxes} onGoToAutomations={onGoToAutomations} />
       {/* First 14 days after the first payment, owner only. Renders nothing
           otherwise; see lib/onboarding/first-week-checklist.ts. */}
       <FirstWeekChecklist

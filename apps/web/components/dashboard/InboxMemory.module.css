@@ -1,0 +1,85 @@
+.box {
+  margin-bottom: 14px;
+  padding: 18px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.box p,
+.box small,
+.header span {
+  color: var(--fg-2);
+  margin: 5px 0 10px;
+  line-height: 1.5;
+}
+.header,
+.row,
+.tabs,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.header,
+.row {
+  justify-content: space-between;
+}
+.header strong {
+  font-size: 16px;
+}
+.header select {
+  width: auto;
+  max-width: 100%;
+}
+.row {
+  padding: 10px 0;
+}
+.row > div:first-child {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.row + .row,
+.schedule {
+  border-top: 1px solid var(--border-1);
+}
+.tabs {
+  margin: 14px 0 8px;
+  border-bottom: 1px solid var(--border-1);
+  gap: 0 16px;
+}
+.tabs button {
+  cursor: pointer;
+  font: inherit;
+  font-weight: 500;
+  color: var(--fg-2);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 8px 0;
+}
+.tabs button[aria-pressed='true'] {
+  border-color: var(--brand);
+  color: var(--fg-1);
+}
+.form,
+.prompt,
+.schedule {
+  padding-top: 14px;
+  margin-top: 8px;
+}
+.form label,
+.prompt label {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.box textarea {
+  height: auto;
+  resize: vertical;
+  line-height: 1.5;
+  width: 100%;
+}
+.box input {
+  width: 100%;
+  min-width: 0;
+}
