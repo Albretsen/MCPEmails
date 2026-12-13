@@ -189,7 +189,7 @@ Deno.test("move / archive / delete (imap): one result shape, with the id each me
 
 Deno.test("move (imap without UIDPLUS): the move succeeds and new_message_id is null, never the stale id", async () => {
   const boxes = imapBoxes();
-  const pool = new FakeDialPool(() => Object.assign(new FakeImapServer({ mailboxes: boxes, uidplus: false }), { advertised: ["IMAP4REV1"] }));
+  const pool = new FakeDialPool(() => Object.assign(new FakeImapServer({ mailboxes: boxes, uidplus: false }), { advertised: ["IMAP4REV1", "MOVE"] }));
   const app = await realApp({ pool });
   const { value } = await harness.runTool(await imapInbox(), none, () => app.mail("move", { message_ids: ["INBOX:1"], destination_folder_id: "Receipts" }));
   assertEquals(value.body.results, [{ message_id: "INBOX:1", success: true, new_message_id: null }]);

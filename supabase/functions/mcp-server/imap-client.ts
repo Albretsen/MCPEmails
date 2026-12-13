@@ -705,10 +705,13 @@ export class ImapClient {
    * its reply to the authentication carried no capability list. Read off that
    * reply and nothing else: the list in the greeting describes the
    * unauthenticated state and routinely omits extensions such as LIST-STATUS.
-   * No CAPABILITY command is ever issued to fill this in; an unknown list just
-   * means the extension is not used.
+   * Only `uidMove` issues a CAPABILITY command to fill this in (see
+   * {@link moveAdvertisedUnlocked}); elsewhere an unknown list just means the
+   * extension is not used.
    */
   private capabilities: Set<string> | null = null;
+  /** Set once `moveAdvertisedUnlocked` has sent its CAPABILITY, answered or not. */
+  private capabilityAsked = false;
   /**
    * The idle budget in force for the command currently being read.
    *
@@ -2369,7 +2372,8 @@ export class ImapClient {
 
   /**
    * UID MOVE messages to a destination mailbox (RFC 6851).
-   * Falls back to COPY + STORE \\Deleted + UID EXPUNGE on servers that lack MOVE.
+   * Uses COPY + STORE \\Deleted + UID EXPUNGE on servers that do not advertise
+   * MOVE or refuse it.
    * Accepts bulk UID sets.
    *
    * The whole sequence (MOVE, or the COPY→STORE→EXPUNGE fallback) runs inside a
@@ -2386,24 +2390,60 @@ export class ImapClient {
     if (uids.length === 0) return Promise.resolve(new Map());
     return this.runExclusive(async () => {
       const uidSet = toUidSet(uids);
-      const moveTag = this.nextTag();
-      await this.write(`${moveTag} UID MOVE ${uidSet} ${quoteMailbox(targetMailbox)}${CRLF}`);
-      const moveResp = await this.readTagged(moveTag);
-      if (moveResp.status === "OK") {
-        return parseCopyUid([moveResp.text, ...moveResp.untagged], uids);
+      const tryMove = async (): Promise<Map<number, number> | null> => {
+        const moveTag = this.nextTag();
+        await this.write(`${moveTag} UID MOVE ${uidSet} ${quoteMailbox(targetMailbox)}${CRLF}`);
+        const moveResp = await this.readTagged(moveTag);
+        return moveResp.status === "OK" ? parseCopyUid([moveResp.text, ...moveResp.untagged], uids) : null;
+      };
+      // MOVE only where the server advertises it (RFC 6851 section 3). A server
+      // can accept an unadvertised UID MOVE and still never tell its other
+      // sessions: on mail.mailo.com (2026-12) messages moved that way left
+      // Thunderbird and iOS Mail showing them, while the COPY + EXPUNGE that
+      // those clients use themselves reached every session. An unknown list
+      // keeps the old order: MOVE first.
+      const advertised = await this.moveAdvertisedUnlocked();
+      if (advertised !== false) {
+        const moved = await tryMove();
+        if (moved) return moved;
       }
-      // Server doesn't support RFC 6851 MOVE — fall back: COPY → \\Deleted → EXPUNGE.
+      // No RFC 6851 MOVE: COPY → \\Deleted → EXPUNGE.
       // Without UIDPLUS the EXPUNGE may have to be folder-wide; refuse here,
       // before the COPY, when that would take other messages with it.
       if (!this.hasCapability("UIDPLUS")) {
         const others = await this.otherDeletedUnlocked(uids);
-        if (others.length > 0) throw new ExpungeWouldRemoveOthersError(others.length);
+        if (others.length > 0) {
+          // An unadvertised MOVE is still better than refusing: it removes
+          // only our messages. Skipped above, so try it once now.
+          if (advertised === false) {
+            const moved = await tryMove();
+            if (moved) return moved;
+          }
+          throw new ExpungeWouldRemoveOthersError(others.length);
+        }
       }
       const copied = await this.uidCopyUnlocked(uids, targetMailbox);
       await this.uidStoreUnlocked(uids, ["\\Deleted"], "add");
       await this.uidExpungeUnlocked(uids);
       return copied;
     });
+  }
+
+  /**
+   * Does the server advertise MOVE? Read off the capability list from the
+   * authentication; when that carried none, asked for once with CAPABILITY and
+   * remembered. Null when the server will not say (the CAPABILITY failed).
+   * Only call while holding the command lock.
+   */
+  private async moveAdvertisedUnlocked(): Promise<boolean | null> {
+    if (this.capabilities === null && !this.capabilityAsked) {
+      this.capabilityAsked = true;
+      const tag = this.nextTag();
+      await this.write(`${tag} CAPABILITY${CRLF}`);
+      const resp = await this.readTagged(tag);
+      if (resp.status === "OK") this.capabilities = parseImapCapabilities([...resp.untagged, resp.text]);
+    }
+    return this.capabilities === null ? null : this.capabilities.has("MOVE");
   }
 
   /**

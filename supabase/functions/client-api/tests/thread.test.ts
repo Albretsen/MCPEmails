@@ -95,7 +95,7 @@ async function rig(
   } = {},
 ) {
   const boxes = options.boxes ?? world();
-  const advertised = options.advertised ?? ["IMAP4REV1"];
+  const advertised = options.advertised ?? ["IMAP4REV1", "MOVE"];
   // One options object for every connection: a rate limit counts across them.
   const shared = { ...(options.server ?? {}) };
   const pool = new FakeDialPool(() =>
@@ -244,7 +244,7 @@ Deno.test("MCP list (imap): the FETCH command and the rows are what they were (n
 
   // And through the real MCP entry point: no new key on a row.
   const inbox = await imapInbox();
-  const pool = new FakeDialPool(() => Object.assign(new FakeImapServer({ mailboxes: boxes }), { advertised: ["IMAP4REV1"] }));
+  const pool = new FakeDialPool(() => Object.assign(new FakeImapServer({ mailboxes: boxes }), { advertised: ["IMAP4REV1", "MOVE"] }));
   const app = await realApp({ pool });
   const viaClient = await harness.runTool(inbox, noHandler, () => app.mail("list", { folder: "inbox", limit: 10 }));
   const keys = Object.keys(viaClient.value.body.messages[0]);
@@ -589,7 +589,7 @@ Deno.test("thread (imap): the same message filed in two folders comes back once;
 
 Deno.test("thread (imap): a folder the server refuses is skipped and reported as partial; a missing anchor is not_found", async () => {
   const boxes = world();
-  const advertised = ["IMAP4REV1"];
+  const advertised = ["IMAP4REV1", "MOVE"];
   const pool = new FakeDialPool(() =>
     Object.assign(
       new FakeImapServer({ mailboxes: boxes, refuse: (command) => (/^SELECT "?Sent/.test(command) ? "NO [SERVERBUG] try later" : null) }),
@@ -618,7 +618,7 @@ Deno.test("thread: argument validation, and a viewer may call it (it is a read)"
   assertEquals(big.value.status, 400);
   await pool.closeAll();
 
-  const viewerPool = new FakeDialPool(() => Object.assign(new FakeImapServer({ mailboxes: world() }), { advertised: ["IMAP4REV1"] }));
+  const viewerPool = new FakeDialPool(() => Object.assign(new FakeImapServer({ mailboxes: world() }), { advertised: ["IMAP4REV1", "MOVE"] }));
   const viewer = await realApp({ pool: viewerPool, role: "viewer" });
   const ok = await harness.runTool(await imapInbox(), noHandler, () => viewer.mail("thread", { message_id: "INBOX:3" }));
   assertEquals(ok.value.status, 200);
@@ -627,7 +627,7 @@ Deno.test("thread: argument validation, and a viewer may call it (it is a read)"
 
 // ── Gmail over IMAP (X-GM-EXT-1) ────────────────────────────────────────────
 
-const GM_CAPS = ["IMAP4REV1", "X-GM-EXT-1", "SPECIAL-USE"];
+const GM_CAPS = ["IMAP4REV1", "MOVE", "X-GM-EXT-1", "SPECIAL-USE"];
 const ALL_MAIL = "[Gmail]/All Mail";
 const GM_SENT = "[Gmail]/Sent Mail";
 
@@ -1292,7 +1292,7 @@ Deno.test("thread (imap): a server that refuses CHARSET and a subject with no AS
     rawMail(uid, [`Date: 0${uid} Sep 2026 10:00:00 +0000`, 'From: "Maya" <maya@example.com>', "To: <owner@example.com>", `Subject: ${wire(subject)}`, `Message-ID: <${id}>`, ...(refs ? [`References: ${refs.map((r) => `<${r}>`).join(" ")}`] : [])]);
   // A CJK subject has no ASCII folding: the search is not run for something else.
   const boxes: FakeMailbox[] = [{ name: "INBOX", messages: [mk(1, "r@example.com", "請求書"), mk(2, "s@example.com", "Re: 請求書", ["r@example.com"])] }];
-  const advertised = ["IMAP4REV1"];
+  const advertised = ["IMAP4REV1", "MOVE"];
   const pool = new FakeDialPool(() =>
     Object.assign(new FakeImapServer({ mailboxes: boxes, capabilities: advertised, headerSearchBroken: true, rejectCharset: true }), { advertised })
   );

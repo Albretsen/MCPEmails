@@ -176,9 +176,16 @@ class FakeImapConn {
   close(): void {}
 }
 
-function clientOn(conn: FakeImapConn): ImapClient {
+/**
+ * `capabilities` stands in for what the login would have learned (it is
+ * skipped here): uidMove sends UID MOVE only when MOVE is advertised, and asks
+ * with CAPABILITY when nothing was learned (pass null for that).
+ */
+function clientOn(conn: FakeImapConn, capabilities: string[] | null = ["IMAP4REV1", "MOVE"]): ImapClient {
   const ctor = ImapClient as unknown as { new (conn: unknown): ImapClient };
-  return new ctor(conn);
+  const client = new ctor(conn);
+  (client as unknown as { capabilities: Set<string> | null }).capabilities = capabilities && new Set(capabilities);
+  return client;
 }
 
 Deno.test("uidMove returns the COPYUID mapping from the untagged OK (RFC 6851)", async () => {
@@ -225,7 +232,7 @@ Deno.test("uidMove COPY+EXPUNGE fallback takes COPYUID from the UID COPY", async
   });
   const client = clientOn(conn);
   // COPYUID implies UIDPLUS; a client that knows it skips the DELETED pre-check.
-  (client as unknown as { capabilities: Set<string> }).capabilities = new Set(["IMAP4REV1", "UIDPLUS"]);
+  (client as unknown as { capabilities: Set<string> }).capabilities = new Set(["IMAP4REV1", "MOVE", "UIDPLUS"]);
   const moved = await client.uidMove([7], "Archive");
   assertEquals([...moved], [[7, 1234]]);
   assert(conn.chunks.some((c) => c.startsWith("A00004 UID EXPUNGE 7")), "fallback still expunges");
@@ -255,6 +262,65 @@ Deno.test("uidMove without MOVE or UIDPLUS goes ahead when only its own message 
   });
   await clientOn(conn).uidMove([7], "Archive");
   assert(conn.chunks.some((c) => c.startsWith("A00007 EXPUNGE")), "plain EXPUNGE once only ours is flagged");
+});
+
+// ── MOVE only where advertised (MCPE-6K4TRQ, mail.mailo.com) ──
+
+Deno.test("uidMove on a server that does not advertise MOVE uses COPY + STORE + UID EXPUNGE, never UID MOVE", async () => {
+  const conn = new FakeImapConn((chunk, c) => {
+    if (chunk.startsWith("A00001 UID COPY 7 ")) c.send("A00001 OK [COPYUID 77 7 900] Copy completed\r\n");
+    else if (chunk.startsWith("A00002 UID STORE 7 +FLAGS")) c.send("A00002 OK Store completed\r\n");
+    else if (chunk.startsWith("A00003 UID EXPUNGE 7")) c.send("* 1 EXPUNGE\r\nA00003 OK Expunge completed\r\n");
+  });
+  const moved = await clientOn(conn, ["IMAP4REV1", "UIDPLUS"]).uidMove([7], "Trash");
+  assertEquals([...moved], [[7, 900]]);
+  assert(!conn.chunks.some((c) => / UID MOVE /.test(c)), "no unadvertised UID MOVE");
+});
+
+Deno.test("uidMove with no capability list from the login asks CAPABILITY once and goes by it", async () => {
+  const conn = new FakeImapConn((chunk, c) => {
+    if (chunk.startsWith("A00001 CAPABILITY")) {
+      c.send("* CAPABILITY IMAP4rev1 MOVE UIDPLUS\r\nA00001 OK done\r\n");
+    } else if (chunk.startsWith("A00002 UID MOVE 5 ")) {
+      c.send("* OK [COPYUID 1 5 50] Moved\r\nA00002 OK Done\r\n");
+    } else if (chunk.startsWith("A00003 UID MOVE 6 ")) {
+      c.send("* OK [COPYUID 1 6 60] Moved\r\nA00003 OK Done\r\n");
+    }
+  });
+  const client = clientOn(conn, null);
+  assertEquals([...(await client.uidMove([5], "Trash"))], [[5, 50]]);
+  assertEquals([...(await client.uidMove([6], "Trash"))], [[6, 60]]);
+  assertEquals(conn.chunks.filter((c) => / CAPABILITY/.test(c)).length, 1, "asked once");
+});
+
+Deno.test("uidMove with no capability list and a CAPABILITY that lacks MOVE takes the COPY path", async () => {
+  const conn = new FakeImapConn((chunk, c) => {
+    if (chunk.startsWith("A00001 CAPABILITY")) c.send("* CAPABILITY IMAP4rev1 ID LITERAL+ UIDPLUS\r\nA00001 OK done\r\n");
+    else if (chunk.startsWith("A00002 UID COPY 7 ")) c.send("A00002 OK Copy completed\r\n");
+    else if (chunk.startsWith("A00003 UID STORE 7 +FLAGS")) c.send("A00003 OK Store completed\r\n");
+    else if (chunk.startsWith("A00004 UID EXPUNGE 7")) c.send("* 1 EXPUNGE\r\nA00004 OK Expunge completed\r\n");
+  });
+  await clientOn(conn, null).uidMove([7], "Trash");
+  assert(!conn.chunks.some((c) => / UID MOVE /.test(c)), "no unadvertised UID MOVE");
+  assert(conn.chunks.some((c) => c.startsWith("A00004 UID EXPUNGE 7")));
+});
+
+Deno.test("uidMove with no capability list and a refused CAPABILITY keeps the old order: MOVE first", async () => {
+  const conn = new FakeImapConn((chunk, c) => {
+    if (chunk.startsWith("A00001 CAPABILITY")) c.send("A00001 BAD no\r\n");
+    else if (chunk.startsWith("A00002 UID MOVE 5 ")) c.send("A00002 OK Done\r\n");
+  });
+  await clientOn(conn, null).uidMove([5], "Trash");
+  assert(conn.chunks.some((c) => c.startsWith("A00002 UID MOVE 5 ")));
+});
+
+Deno.test("uidMove without advertised MOVE or UIDPLUS, others flagged \\Deleted: tries the unadvertised MOVE before refusing", async () => {
+  const conn = new FakeImapConn((chunk, c) => {
+    if (chunk.startsWith("A00001 UID SEARCH DELETED")) c.send("* SEARCH 3 7\r\nA00001 OK Search done\r\n");
+    else if (chunk.startsWith("A00002 UID MOVE 7 ")) c.send("* 1 EXPUNGE\r\nA00002 OK Done\r\n");
+  });
+  await clientOn(conn, ["IMAP4REV1"]).uidMove([7], "Trash");
+  assert(!conn.chunks.some((c) => / UID COPY | STORE |^A\d+ EXPUNGE/.test(c)), "nothing copied, flagged or expunged");
 });
 
 Deno.test("uidExpunge without UIDPLUS: others flagged \\Deleted means no EXPUNGE, and our flag comes back off", async () => {

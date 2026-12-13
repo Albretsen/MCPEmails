@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-13',
+    kind: 'fixed',
+    title: 'Deleted and moved mail now updates in other mail apps on servers without MOVE',
+    body:
+      'On IMAP mail servers that do not offer the MOVE command, MCPEmails now deletes and moves messages the way standard mail apps do there, so the change reaches other apps you have open. Before, on some of these servers the mail left the server correctly, but apps such as Thunderbird or iOS Mail kept showing it until a manual resync.',
+  },
+  {
     date: '2026-12-09',
     kind: 'fixed',
     title: 'Mailboxes on servers without PLAIN sign-in now connect',

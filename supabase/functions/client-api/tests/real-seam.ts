@@ -50,7 +50,7 @@ export class FakeDialPool extends ImapPool<PoolableClient> {
     const client = server.client();
     // `client()` skips the login exchange, which is where a real connection
     // learns the server's capabilities.
-    (client as unknown as { capabilities: Set<string> }).capabilities = new Set(server.advertised ?? ["IMAP4REV1"]);
+    (client as unknown as { capabilities: Set<string> }).capabilities = new Set(server.advertised ?? ["IMAP4REV1", "MOVE"]);
     return Promise.resolve(client as unknown as ImapClient);
   };
 }
@@ -58,7 +58,7 @@ export class FakeDialPool extends ImapPool<PoolableClient> {
 export function imapServer(mailboxes: FakeMailbox[]): () => FakeImapServer & { advertised: string[] } {
   // One mailbox state shared by every connection, as on a real server.
   const condstore = mailboxes.some((box) => box.modSeq !== undefined);
-  const advertised = condstore ? ["IMAP4REV1", "CONDSTORE"] : ["IMAP4REV1"];
+  const advertised = condstore ? ["IMAP4REV1", "MOVE", "CONDSTORE"] : ["IMAP4REV1", "MOVE"];
   return () => Object.assign(new FakeImapServer({ mailboxes, capabilities: advertised }), { advertised });
 }
 
