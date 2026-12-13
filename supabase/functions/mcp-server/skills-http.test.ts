@@ -46,6 +46,17 @@ Deno.test("server/discover declares the skills extension beside resources", asyn
   assert(caps.resources !== undefined);
 });
 
+Deno.test("server/discover instructions point at every skill by its skill:// URI", async () => {
+  const out = await run(world(), modern("server/discover"), ALL);
+  const skills = out.body.result.instructions.split("\n\n").find((p: string) => p.startsWith("SKILLS:"));
+  assert(skills, "SKILLS paragraph");
+  assert(skills.includes("skill://<name>/SKILL.md"), skills);
+  const names = [...new Set(Object.keys(SKILL_FILES).map((k) => k.split("/")[0]))];
+  for (const name of names) assert(skills.includes(name), name);
+  // OpenAI clients get PER_OPERATION_SERVER_INSTRUCTIONS with no pointer
+  // (modern-protocol-http.test.ts): the skills name consolidated tools.
+});
+
 Deno.test("skills/list: every bundled skill, manifests matching the bytes resources/read serves", async () => {
   const out = await run(world(), modern("skills/list"), ALL);
   assertEquals(out.status, 200);
@@ -59,6 +70,8 @@ Deno.test("skills/list: every bundled skill, manifests matching the bytes resour
   assertEquals(skills.map((s: { uri: string }) => s.uri), [
     "skill://attachments/SKILL.md",
     "skill://finding-mail/SKILL.md",
+    "skill://organizing-mail/SKILL.md",
+    "skill://rules/SKILL.md",
     "skill://sending-mail/SKILL.md",
   ]);
   for (const skill of skills) {
@@ -99,6 +112,7 @@ Deno.test("MCP_SKILLS=off: not declared, skills/* is -32601, skill:// reads are 
   const env = { ...ALL, MCP_SKILLS: "off" };
   const discover = await run(world(), modern("server/discover"), env);
   assertEquals(SKILLS in discover.body.result.capabilities.extensions, false);
+  assertEquals(discover.body.result.instructions.includes("SKILLS:"), false);
   const list = await run(world(), modern("skills/list"), env);
   assertEquals(list.body.error.code, -32601);
   const read = await run(world(), modern("resources/read", { uri: "skill://finding-mail/SKILL.md" }), env);
