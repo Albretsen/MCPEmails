@@ -54,13 +54,13 @@ function toolsWithAFilter(): { name: string; description: string }[] {
 /**
  * The field names a schema description advertises.
  *
- * The descriptions all read "...the same structured criteria email_search
+ * The descriptions all read "...the same structured criteria a mail search
  * takes: from, to, cc, ... before." The anchor is asserted rather than
  * defaulted: a description that stops naming its fields must fail this test,
  * not quietly pass it with an empty list.
  */
 function advertisedFields(description: string): string[] {
-  const anchor = "email_search takes:";
+  const anchor = "a mail search takes:";
   const at = description.indexOf(anchor);
   assert(at !== -1, `the filter description no longer says "${anchor}", so it cannot be checked`);
   const listStart = at + anchor.length;
