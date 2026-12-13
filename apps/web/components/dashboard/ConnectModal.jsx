@@ -3721,7 +3721,10 @@ export function ConnectModal({
                 lineHeight: 1.5,
                 color: 'var(--fg-2)',
               }}>
-                {tr(SHORT_HINT_KEYS[provider] ?? 'connect.short.generic')}
+                {/* With Sign in with Fastmail offered just below (and its own
+                    note), "Needs an app password" would contradict it; the
+                    app-password form still says so on the next step. */}
+                {!(provider === 'fastmail' && fastmailOauthAllowed) && tr(SHORT_HINT_KEYS[provider] ?? 'connect.short.generic')}
                 {provider === 'outlook' && onAdminConsentLink && (
                   <>
                     {' '}

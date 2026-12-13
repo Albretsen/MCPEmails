@@ -1236,7 +1236,18 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       gmail: '/auth/gmail',
       outlook: '/auth/outlook',
     };
-    if (inbox.hasImap) {
+    // IMAP inboxes connected with a provider sign-in (no password) restart
+    // that sign-in; the callback upserts the same row by address.
+    const imapOAuthRoutes = {
+      fastmail: '/auth/fastmail',
+      zoho: '/auth/zoho',
+      yahoo: '/auth/mail-oauth?provider=yahoo',
+      aol: '/auth/mail-oauth?provider=aol',
+    };
+    const imapOAuthRoute = inbox.imapOAuth ? imapOAuthRoutes[inbox.service] : null;
+    if (imapOAuthRoute) {
+      window.location.href = imapOAuthRoute;
+    } else if (inbox.hasImap) {
       // Re-open the SAME connect form this inbox was created with, pre-filled and
       // identity-locked. Previously this navigated EVERY IMAP inbox to the
       // Fastmail app-password page regardless of its real provider/host, which

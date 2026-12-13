@@ -3997,7 +3997,7 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
 
   // OAuth providers authenticate with a token; IMAP/Fastmail use an app
   // password (surfaced by hasImap). This is what "OAuth token status" maps to.
-  const usesOauth = !inbox.hasImap;
+  const usesOauth = !inbox.hasImap || !!inbox.imapOAuth;
   const compatibility = compatibilityForInbox(inbox.provider);
 
   const refused = loginRefused(inbox);
