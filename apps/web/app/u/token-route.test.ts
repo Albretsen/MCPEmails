@@ -451,6 +451,17 @@ async function preview(token: string, headers: Record<string, string>) {
   return res;
 }
 
+test('the buyer\'s country reaches the core, as on the web checkout (JPY, BRL + Pix, EUR)', async () => {
+  for (const [header, expected] of [['JP', 'JP'], ['br', 'BR'], ['', undefined], ['XX1', undefined]] as const) {
+    coreCalls.length = 0;
+    const token = newToken();
+    addLink(token);
+    await open(token, header ? { 'x-vercel-ip-country': header } : {});
+    assert.equal(coreCalls.length, 1, header);
+    assert.equal(coreCalls[0].input.country, expected, header);
+  }
+});
+
 test('an unfurler, an empty User-Agent or a prefetch gets a blank page and touches nothing', async () => {
   const token = newToken();
   addLink(token);
