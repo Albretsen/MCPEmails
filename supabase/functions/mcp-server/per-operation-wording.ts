@@ -23,6 +23,7 @@
 
 /** Exact phrase on the consolidated surface → its per-operation wording. */
 export const PER_OPERATION_REWORDINGS: ReadonlyArray<readonly [string, string]> = [
+  ["For scheduled rules use automation_read with action 'list'.", "For scheduled rules use automation_list."],
   [
     "then fetch the one file you need with action: attachment by its attachment_index",
     "then fetch the one file you need with email_attachment by its attachment_index",
