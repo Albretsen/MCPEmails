@@ -200,6 +200,11 @@
       "claudeAfter": "Klicken Sie in Claude auf Weiter, dann auf Hinzufügen und dann auf Verbinden.",
       "commandAfter": "Starten Sie dann {client} und melden Sie sich bei MCPEmails an, wenn Sie gefragt werden.",
       "configLead": "Fügen Sie dies in {file} ein, laden Sie {client} neu und melden Sie sich bei MCPEmails an, wenn Sie gefragt werden.",
+      "muse": {
+        "label": "In einen Muse-Chat einfügen",
+        "prompt": "Erstelle einen benutzerdefinierten Konnektor namens MCPEmails für den MCP-Server unter {url} mit Streamable HTTP und OAuth. Zeige mir den Anmeldelink. Liste nach der Anmeldung meine Posteingänge auf, ohne E-Mails zu öffnen oder zu ändern.",
+        "after": "Melden Sie sich auf mcpemails.com an. Wählen Sie zunächst ein Postfach mit Lesezugriff."
+      },
       "genericOauth": "Fügen Sie in {client} einen MCP-Server vom Typ HTTP hinzu, fügen Sie die URL unten ein und melden Sie sich bei MCPEmails an, wenn Sie gefragt werden.",
       "manual": "Von Hand einrichten",
       "continue": "Ist hinzugefügt",
@@ -293,6 +298,7 @@
       "title": "{client} hat sich noch nicht verbunden",
       "claude": "Laden Sie claude.ai neu und starten Sie einen neuen Chat. Beenden Sie Claude Desktop ganz und öffnen Sie es neu.",
       "chatgpt": "Öffnen Sie einen neuen Chat in ChatGPT, tippen Sie @ und wählen Sie Any Mailbox (oder MCPEmails, wenn Sie es als eigenen MCP-Server hinzugefügt haben).",
+      "muse": "Bitten Sie Muse erneut um den Anmeldelink für MCPEmails und schließen Sie die Anmeldung auf mcpemails.com ab.",
       "editor": "Laden Sie das Fenster von {client} neu und prüfen Sie, ob MCPEmails in der MCP-Liste als verbunden erscheint. Wenn nicht, fügen Sie die URL noch einmal ein.",
       "cli": "Beenden Sie {client}, starten Sie es neu und prüfen Sie, ob MCPEmails aufgeführt und verbunden ist.",
       "api": "Senden Sie die Anfrage noch einmal und prüfen Sie, ob der Authorization-Header Ihren Schlüssel enthält."

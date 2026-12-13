@@ -60,6 +60,8 @@ Permissions are scoped per key, so you can hand an agent `read:email` only, or g
 
 **ChatGPT:** install **Any Mailbox** (our ChatGPT listing) from the [ChatGPT plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e), or add `https://mcpemails.com/api/mcp` as a custom connector. Steps: [mcpemails.com/docs/chatgpt](https://mcpemails.com/docs/chatgpt).
 
+**Meta Muse:** Ask Muse to create a custom connector for `https://mcpemails.com/api/mcp` with Streamable HTTP and OAuth. Choose read-only access to try a search. [Copy the prompt or set up Muse Code](https://mcpemails.com/docs/muse).
+
 **Other OAuth clients:** add a remote MCP server pointing at `https://mcpemails.com/api/mcp` and approve the consent screen. Pick the scopes the agent should have.
 
 **API key (any MCP client):** create a key in the dashboard, choose its scopes and (optionally) restrict it to specific inboxes, then send it as a bearer token:
@@ -82,7 +84,7 @@ The protocol is JSON‑RPC 2.0 over HTTP (MCP `2025-06-18`, Streamable transport
 
 Copy‑paste instructions per client, including where each one keeps its config file: **[mcpemails.com/docs/clients](https://mcpemails.com/docs/clients)**.
 
-[Claude](https://mcpemails.com/docs/claude) · [Claude Code](https://mcpemails.com/docs/claude-code) · [ChatGPT](https://mcpemails.com/docs/chatgpt) · [Cursor](https://mcpemails.com/docs/cursor) · [VS Code](https://mcpemails.com/docs/vscode) · [Cline](https://mcpemails.com/docs/cline) · [Windsurf](https://mcpemails.com/docs/windsurf) · [Gemini CLI](https://mcpemails.com/docs/gemini-cli) · [Zed](https://mcpemails.com/docs/zed) · [JetBrains](https://mcpemails.com/docs/jetbrains) · [Raycast](https://mcpemails.com/docs/raycast) · [Warp](https://mcpemails.com/docs/warp) · [curl](https://mcpemails.com/docs/curl)
+[Claude](https://mcpemails.com/docs/claude) · [Claude Code](https://mcpemails.com/docs/claude-code) · [ChatGPT](https://mcpemails.com/docs/chatgpt) · [Meta Muse](https://mcpemails.com/docs/muse) · [Cursor](https://mcpemails.com/docs/cursor) · [VS Code](https://mcpemails.com/docs/vscode) · [Cline](https://mcpemails.com/docs/cline) · [Windsurf](https://mcpemails.com/docs/windsurf) · [Gemini CLI](https://mcpemails.com/docs/gemini-cli) · [Zed](https://mcpemails.com/docs/zed) · [JetBrains](https://mcpemails.com/docs/jetbrains) · [Raycast](https://mcpemails.com/docs/raycast) · [Warp](https://mcpemails.com/docs/warp) · [curl](https://mcpemails.com/docs/curl)
 
 ## Capabilities
 

@@ -42,6 +42,11 @@
       "step2": "Choose \"HTTP (HTTP or Server-Sent Events)\", paste the URL above and enter MCPEmails as the server ID.",
       "step3": "Pick \"Global\", then \"Copilot Global\" (saved to ~/.copilot/mcp-config.json), and approve the sign-in prompt with MCPEmails."
     },
+    "muse": {
+      "step1": "In a chat at muse.ai, ask Muse to create a custom MCPEmails connector using the URL above, Streamable HTTP and OAuth.",
+      "step2": "Sign in on mcpemails.com. Choose one inbox and read-only access to start.",
+      "step3": "Ask Muse to list your connected inboxes."
+    },
     "cline": {
       "step1": "In the Cline panel, click the MCP Servers icon, then open the \"Remote Servers\" tab.",
       "step2": "Enter a name and paste the URL above.",

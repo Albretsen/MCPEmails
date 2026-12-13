@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://www.meta.com/help/superintelligence/1687253048996149/",
+    "https://dev.meta.ai/docs/muse-code/extending",
+    "Muse Code 1.4.28 CLI (2026-12-13), https://dev.meta.ai/docs/muse-code/changelog",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/components/auth/AuthorizeApp.jsx"
+  ],
+  "meta": {
+    "title": "Conecta tu correo a Meta Muse y Muse Code con MCP",
+    "description": "Configura un conector de correo en Meta Muse. Copia el mensaje para el chat o el comando de Muse Code, inicia sesión con OAuth y prueba el acceso de solo lectura."
+  },
+  "hero": {
+    "eyebrow": "Meta Muse",
+    "titleLine1": "Conecta tu correo",
+    "titleLine2": "a Meta Muse",
+    "lead": "Busca la última factura en tu correo de trabajo o pregunta qué mensajes requieren respuesta. MCPEmails conecta Muse a Outlook, Microsoft 365, Gmail, iCloud y otros buzones IMAP.",
+    "meta1": "Inicio de sesión con OAuth",
+    "answer": "Pide a Muse que cree un conector personalizado para https://mcpemails.com/api/mcp. Inicia sesión en MCPEmails y elige los buzones que podrá usar Muse."
+  },
+  "method": {
+    "title": "¿Qué puede hacer Muse?",
+    "body": "Empieza con acceso de solo lectura para leer y buscar. El envío requiere <code>send:email</code>. También puedes exigir que una persona apruebe cada mensaje antes del envío."
+  },
+  "prompt": {
+    "intro": "Usa el mensaje de abajo en un chat con Muse. Si usas la terminal, ve a Muse Code.",
+    "label": "Pega esto en Muse",
+    "text": "Crea un conector personalizado llamado MCPEmails para el servidor MCP remoto en {url} con Streamable HTTP y OAuth. Muéstrame el enlace para iniciar sesión. Una vez conectado, enumera mis buzones sin abrir ni modificar ningún correo."
+  },
+  "setup": [
+    {
+      "h": "Conecta un buzón",
+      "p": "Inicia sesión en MCPEmails y añade una cuenta en Buzones."
+    },
+    {
+      "h": "Abre Muse",
+      "p": "Copia el mensaje de abajo en un chat nuevo en <code>muse.ai</code>."
+    },
+    {
+      "h": "Revisa el acceso",
+      "p": "Comprueba que la página de inicio de sesión sea de <code>mcpemails.com</code>. Elige un buzón y acceso de solo lectura."
+    },
+    {
+      "h": "Comprueba el resultado",
+      "p": "Confirma que Muse muestra el buzón correcto. Pídele que busque la última factura por el asunto."
+    }
+  ],
+  "fallback": {
+    "eyebrow": "Muse Code",
+    "title": "Configura el correo en Muse Code",
+    "sub": "La terminal utiliza una conexión independiente.",
+    "steps": [
+      {
+        "h": "Abre la terminal",
+        "p": "Comprueba la versión con <code>muse --version</code>."
+      },
+      {
+        "h": "Añade el servidor",
+        "p": "Ejecuta el comando de abajo. La opción <code>--user</code> guarda el servidor en tus ajustes de usuario."
+      },
+      {
+        "h": "Inicia sesión",
+        "p": "Ejecuta <code>muse mcp login mcpemails --scope read:email</code> y aprueba el acceso en el navegador."
+      },
+      {
+        "h": "Comprueba las herramientas",
+        "p": "Ejecuta <code>/mcp</code> en Muse Code y busca <code>inbox_list</code>."
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "Muse pide una contraseña o una clave",
+      "p": "Evita compartir credenciales en el chat. Pide un enlace de inicio de sesión OAuth para el servidor MCP remoto. Detente si no reconoces el dominio."
+    },
+    {
+      "h": "Muse Code muestra el error 401",
+      "p": "Vuelve a ejecutar <code>muse mcp login mcpemails --scope read:email</code>. Si falla el registro, comprueba si has desactivado <code>mcp_oauth_dynamic_client_registration</code>."
+    }
+  ],
+  "faq": [
+    {
+      "q": "¿Tiene que aparecer en el directorio?",
+      "a": "No. Pide a Muse que cree un conector personalizado en el chat. Meta no revisa estos conectores, así que comprueba los permisos solicitados antes de aprobarlos."
+    },
+    {
+      "q": "¿Cómo desconecto Muse?",
+      "a": "Revoca el acceso OAuth correspondiente en Claves API en el panel de MCPEmails. Para cerrar la sesión local en Muse Code, ejecuta <code>muse mcp logout mcpemails</code>."
+    }
+  ],
+  "ctaBand": {
+    "title": "Prueba Muse con un buzón",
+    "sub": "Empieza con una búsqueda en modo de solo lectura. Puedes cambiar los permisos más adelante."
+  }
+}

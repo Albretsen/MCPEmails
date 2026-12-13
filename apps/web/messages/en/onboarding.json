@@ -200,6 +200,11 @@
       "claudeAfter": "In Claude, click Continue, then Add, then Connect.",
       "commandAfter": "Then start {client} and sign in to MCPEmails when it asks.",
       "configLead": "Add this to {file}, then reload {client} and sign in to MCPEmails when it asks.",
+      "muse": {
+        "label": "Paste this into a Muse chat",
+        "prompt": "Create a custom connector called MCPEmails for the remote MCP server at {url} using Streamable HTTP and OAuth. Show me the sign-in link. Once connected, list my inboxes without opening or changing any mail.",
+        "after": "Sign in on mcpemails.com. Choose one inbox and read-only access to start."
+      },
       "genericOauth": "In {client}, add an MCP server of type HTTP, paste the URL below, and sign in to MCPEmails when it asks.",
       "manual": "Set it up by hand",
       "continue": "I added it",
@@ -293,6 +298,7 @@
       "title": "{client} has not connected yet",
       "claude": "Reload claude.ai and start a new chat. In Claude Desktop, quit the app fully and open it again.",
       "chatgpt": "Open a new chat in ChatGPT, type @ and pick Any Mailbox (or MCPEmails, if you added it as a custom MCP server).",
+      "muse": "Ask Muse for the MCPEmails sign-in link again and finish signing in on mcpemails.com.",
       "editor": "Reload the {client} window and check that MCPEmails shows as connected in its MCP list. If it does not, paste the URL again.",
       "cli": "Quit and restart {client}, then check that MCPEmails is listed and connected.",
       "api": "Send the request again and check that the Authorization header carries your key."

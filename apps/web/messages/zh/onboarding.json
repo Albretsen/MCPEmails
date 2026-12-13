@@ -200,6 +200,11 @@
       "claudeAfter": "在 Claude 中点击继续，再点击添加，然后点击连接。",
       "commandAfter": "然后启动 {client}，在提示时登录 MCPEmails。",
       "configLead": "把这段加入 {file}，重新加载 {client}，在提示时登录 MCPEmails。",
+      "muse": {
+        "label": "粘贴到 Muse 对话中",
+        "prompt": "请为 {url} 的远程 MCP 服务器创建一个名为 MCPEmails 的自定义连接器，使用 Streamable HTTP 和 OAuth。请显示登录链接。连接后，列出我的收件箱，不要打开或更改邮件。",
+        "after": "在 mcpemails.com 登录。建议先选择一个收件箱并授予只读权限。"
+      },
       "genericOauth": "在 {client} 中添加一个 HTTP 类型的 MCP 服务器，粘贴下面的 URL，在提示时登录 MCPEmails。",
       "manual": "手动设置",
       "continue": "我已添加",
@@ -293,6 +298,7 @@
       "title": "{client} 尚未连接",
       "claude": "刷新 claude.ai 并开始新对话。如果使用 Claude Desktop，请完全退出应用后重新打开。",
       "chatgpt": "在 ChatGPT 中开始新对话，输入 @ 并选择 Any Mailbox（如果你添加的是自定义 MCP 服务器，则选择 MCPEmails）。",
+      "muse": "请 Muse 再次提供 MCPEmails 登录链接，然后在 mcpemails.com 完成登录。",
       "editor": "重新加载 {client} 窗口，检查 MCPEmails 在 MCP 列表中显示为已连接。如果没有，请重新粘贴 URL。",
       "cli": "退出并重新启动 {client}，然后检查 MCPEmails 已列出并已连接。",
       "api": "重新发送请求，并检查 Authorization 请求头中带有你的密钥。"

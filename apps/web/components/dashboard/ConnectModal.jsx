@@ -83,6 +83,7 @@ export function resetConnectCheckMemoryForTests() {
 /** Display names for the client the post-connect screen names. */
 const CLIENT_NAMES = {
   claude: 'Claude', chatgpt: 'ChatGPT', cursor: 'Cursor', vscode: 'VS Code', cline: 'Cline',
+  muse: 'Muse',
   windsurf: 'Windsurf', gemini: 'Gemini', zed: 'Zed', jetbrains: 'JetBrains', raycast: 'Raycast', warp: 'Warp',
 };
 

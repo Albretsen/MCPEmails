@@ -82,6 +82,7 @@ Claude
 ChatGPT
 Cursor
 VS Code
+Muse
 Cline
 Windsurf
 Gemini CLI
@@ -94,6 +95,7 @@ Claude
 ChatGPT
 Cursor
 VS Code
+Muse
 Cline
 Windsurf
 Gemini CLI
@@ -106,6 +108,7 @@ Claude
 ChatGPT
 Cursor
 VS Code
+Muse
 Cline
 Windsurf
 Gemini CLI
@@ -118,6 +121,7 @@ Claude
 ChatGPT
 Cursor
 VS Code
+Muse
 Cline
 Windsurf
 Gemini CLI
@@ -130,6 +134,7 @@ Claude
 ChatGPT
 Cursor
 VS Code
+Muse
 Cline
 Windsurf
 Gemini CLI
@@ -142,6 +147,7 @@ Claude
 ChatGPT
 Cursor
 VS Code
+Muse
 Cline
 Windsurf
 Gemini CLI

@@ -37,6 +37,10 @@ test('aiClientFromRequest: utm_source, then ref/source, then the Referer host', 
   assert.equal(aiClientFromRequest(at('/'), 'https://www.perplexity.ai/search?q=x'), 'perplexity');
   assert.equal(aiClientFromRequest(at('/'), 'https://gemini.google.com/app'), 'gemini');
   assert.equal(aiClientFromRequest(at('/pricing'), 'https://chatgpt.com/'), 'chatgpt');
+  assert.equal(aiClientFromRequest(at('/'), 'https://muse.ai/'), 'muse');
+  assert.equal(aiClientFromRequest(at('/?utm_source=muse'), 'https://claude.ai/'), 'muse');
+  assert.equal(aiClientFromRequest(at('/?ref=muse.ai'), null), 'muse');
+  assert.equal(aiClientFromRequest(at('/'), 'https://muse.ai.example.org/'), null);
   // Not assistants.
   assert.equal(aiClientFromRequest(at('/'), 'https://www.google.com/'), null);
   assert.equal(aiClientFromRequest(at('/?utm_source=newsletter'), null), null);
