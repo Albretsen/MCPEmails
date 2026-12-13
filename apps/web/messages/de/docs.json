@@ -375,6 +375,71 @@
         "id": "Erinnerungs-id aus reminder_list (Aktionen 'done' und 'cancel')."
       }
     },
+    "inbox_memory": {
+      "title": "inbox_memory",
+      "desc": "Letzte Durchsicht, offenen Zeitraum und gespeicherte Kurzbefehle abrufen.",
+      "params": {
+        "inbox_id": "Postfach-UUID",
+        "inbox": "Postfachadresse"
+      }
+    },
+    "inbox_review_start": {
+      "title": "inbox_review_start",
+      "desc": "Durchsicht starten oder fortsetzen. Alle Seiten von since bis started_at prüfen.",
+      "params": {
+        "inbox_id": "Postfach-UUID",
+        "inbox": "Postfachadresse"
+      }
+    },
+    "inbox_review_finish": {
+      "title": "inbox_review_finish",
+      "desc": "Vollständige Prüfung bestätigen und bis zum Beginn dieser Durchsicht vorrücken.",
+      "params": {
+        "inbox_id": "Postfach-UUID",
+        "inbox": "Postfachadresse",
+        "id": "UUID der Durchsicht oder des Kurzbefehls"
+      }
+    },
+    "inbox_review_discard": {
+      "title": "inbox_review_discard",
+      "desc": "Durchsicht ohne Fortschritt verwerfen.",
+      "params": {
+        "inbox_id": "Postfach-UUID",
+        "inbox": "Postfachadresse",
+        "id": "UUID der Durchsicht oder des Kurzbefehls"
+      }
+    },
+    "inbox_shortcut_save": {
+      "title": "inbox_shortcut_save",
+      "desc": "Dokumentsuche oder manuellen Ablauf speichern. Zum Ersetzen id angeben.",
+      "params": {
+        "inbox_id": "Postfach-UUID",
+        "inbox": "Postfachadresse",
+        "id": "UUID der Durchsicht oder des Kurzbefehls",
+        "kind": "document oder workflow",
+        "name": "Name des Kurzbefehls",
+        "query": "Suchbegriffe oder Anweisungen",
+        "days": "Suchzeitraum in Tagen (1-365)"
+      }
+    },
+    "inbox_shortcut_remove": {
+      "title": "inbox_shortcut_remove",
+      "desc": "Gewählten Kurzbefehl löschen.",
+      "params": {
+        "inbox_id": "Postfach-UUID",
+        "inbox": "Postfachadresse",
+        "id": "UUID der Durchsicht oder des Kurzbefehls"
+      }
+    },
+    "inbox_shortcut_use": {
+      "title": "inbox_shortcut_use",
+      "desc": "Letzte Vorbereitung vermerken. Keine automatische Ausführung.",
+      "params": {
+        "inbox_id": "Postfach-UUID",
+        "inbox": "Postfachadresse",
+        "id": "UUID der Durchsicht oder des Kurzbefehls"
+      }
+    },
     "signature_get": {
       "title": "Signatur lesen",
       "desc": "Liest die für ein Postfach konfigurierte Signatur: ihren Klartext und ihr HTML, ob sie aktiviert ist, den Modus für Antworten und Weiterleitungen, ihre Quelle ('manual', 'gmail_import' oder null, wenn keine gesetzt ist) und sender_name, den Anzeigenamen, den Empfänger im From-Header sehen. Die Signatur wird serverseitig an jede gesendete Nachricht, Antwort, Weiterleitung, jeden Entwurf und jede geplante Nachricht angefügt. Nur lesend, ohne action-Argument. Braucht read:email.",

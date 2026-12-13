@@ -122,6 +122,13 @@ Deno.test("tools/list advertises exactly the post-split surface", () => {
       // Pro (reminders): registered here, hidden from every workspace by the
       // Pro gate until pro_features_enabled / pro_features_public (see the
       // reminders tests for the hidden listing).
+      "inbox_memory",
+      "inbox_review_start",
+      "inbox_review_finish",
+      "inbox_review_discard",
+      "inbox_shortcut_save",
+      "inbox_shortcut_remove",
+      "inbox_shortcut_use",
       "reminder_list",
       "reminder",
       "signature_get",

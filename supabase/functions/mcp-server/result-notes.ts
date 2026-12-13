@@ -125,7 +125,11 @@ export function withResultNotesProperty(
  * explanation, and a note about an argument dropped on the way to it would only
  * compete with the reason the call failed.
  */
-export function attachResultNote(response: unknown, note: string): void {
+export function attachResultNote(
+  response: unknown,
+  note: string,
+  savedItems?: { count: number; lookup: string },
+): void {
   if (!response || typeof response !== "object") return;
   const envelope = response as { result?: unknown };
   if (!envelope.result || typeof envelope.result !== "object") return;
@@ -157,6 +161,9 @@ export function attachResultNote(response: unknown, note: string): void {
 
   if (hasStructured) {
     const payload = structured as Record<string, unknown>;
+    // Clients often inspect only keys and counts on long mail pages.
+    // Keep this pointer server-authored, with no saved text or message data.
+    if (savedItems) payload.saved_workflows_and_searches = savedItems;
     const existing = payload[RESULT_NOTES_PROPERTY];
     payload[RESULT_NOTES_PROPERTY] = Array.isArray(existing) ? [...existing, note] : [note];
   }

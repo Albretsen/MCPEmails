@@ -49,6 +49,7 @@ import {
 } from './MemberAccess';
 import { companyMailboxes, managesMailbox } from './member-access.mjs';
 import { WebhooksPanel } from './WebhooksPanel';
+import { InboxMemory } from './InboxMemory';
 import { FirstWeekChecklist } from './FirstWeekChecklist';
 import { ReviewCard } from './ReviewCard';
 import { showReviewCard } from '@/lib/notices/review-card.mjs';
@@ -1653,7 +1654,7 @@ const WORKFLOW_CARDS = [
   { title: 'Review scheduled sends', prompt: 'Review my pending scheduled sends. Highlight anything stale, ambiguous, or unusually broad. Do not create or cancel anything.', scope: 'Scheduled sends' },
 ];
 
-export function WorkflowsPage({ mcpUrl, userRole }) {
+export function WorkflowsPage({ mcpUrl, userRole, inboxes = [], onGoToAutomations }) {
   const { toast } = useToast();
   const [copied, setCopied] = useState('');
   const copy = async (title, prompt) => {
@@ -1671,6 +1672,7 @@ export function WorkflowsPage({ mcpUrl, userRole }) {
         <Icon name="zap" size={16} />
         <span><strong>Use them your way.</strong> Copy a routine into your agent today. Clients that support MCP prompts can also discover the starter library directly from <code className="workflow-url">{mcpUrl}</code>.</span>
       </div>
+      <InboxMemory inboxes={inboxes} onGoToAutomations={onGoToAutomations} />
       <div className="workflow-grid">
         {WORKFLOW_CARDS.map((card) => (
           <article key={card.title} className="card workflow-card">
