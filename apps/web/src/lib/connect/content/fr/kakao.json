@@ -1,0 +1,102 @@
+{
+  "_sources": [
+    "https://www.dktechin.com/inquiry/1721?service=131&tag=136&tab=143",
+    "https://www.dktechin.com/inquiry/1720?service=131&tag=136&tab=143",
+    "https://www.dktechin.com/inquiry/1708?service=131&tag=136&tab=143",
+    "https://www.dktechin.com/inquiry/1785?service=131&tag=133&tab=140",
+    "https://www.dktechin.com/inquiry/1710?service=131&tag=136&tab=143",
+    "https://cs.kakao.com/helps_html/1073200223?locale=ko"
+  ],
+  "auth": {
+    "method": "app-password",
+    "label": "Mot de passe d'application Kakao (앱 비밀번호)",
+    "helpUrl": "https://cs.kakao.com/helps_html/1073200223?locale=ko",
+    "usernameForm": "Votre identifiant Kakao Mail (카카오메일 아이디). Essayez d'abord l'adresse @kakao.com complète.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Kakao Mail dans Claude : mot de passe d'app et IMAP",
+    "description": "Connectez Kakao Mail à Claude ou tout client MCP sur imap.kakao.com:993. Activez IMAP dans les réglages de Kakao Mail et utilisez un mot de passe d'application."
+  },
+  "hero": {
+    "eyebrow": "Kakao Mail + IA",
+    "titleLine1": "Connectez Kakao Mail à Claude,",
+    "titleLine2": "Cursor, ChatGPT, tout client MCP",
+    "lead": "Offrez à votre agent IA une vraie boîte Kakao Mail. Lisez, recherchez, envoyez, répondez, planifiez et organisez votre courrier kakao.com en IMAP, en vous connectant avec le mot de passe d'application que Kakao exige pour les logiciels de messagerie.",
+    "answer": "Claude ne peut pas accéder seul à Kakao Mail. MCPEmails est un serveur MCP hébergé qui le connecte en IMAP sur imap.kakao.com, port 993, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. Deux choses passent avant. IMAP doit être activé dans les paramètres de Kakao Mail, et le mot de passe doit être un mot de passe d'application Kakao : depuis le 2 janvier 2025, Kakao exige la validation en deux étapes pour les connexions IMAP et refuse le mot de passe habituel du compte. Une boîte est gratuite, pour toujours.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "Mot de passe d'application Kakao, IMAP activé",
+    "meta2": "E-mails récupérés en direct, jamais stockés"
+  },
+  "method": {
+    "title": "Comment Kakao Mail se connecte : IMAP activé, puis un mot de passe d'application",
+    "body": "L'aide de Kakao Mail donne <code>imap.kakao.com</code> sur le port 993 en SSL comme serveur de réception et <code>smtp.kakao.com</code> sur le port 465 en SSL comme serveur d'envoi. L'identifiant est votre identifiant Kakao Mail. Pour le mot de passe, l'aide est explicite : pas votre mot de passe existant, mais un mot de passe d'application créé séparément. Celui-ci se crée dans votre compte Kakao, sous <b>계정 보안</b>, <b>2단계 인증</b>, <b>앱 비밀번호</b>, et IMAP lui-même est un réglage de Kakao Mail sur le web."
+  },
+  "setup": [
+    {
+      "h": "Créez votre compte MCPEmails gratuit",
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte pour toujours et ne demande aucune carte bancaire."
+    },
+    {
+      "h": "Activez IMAP dans Kakao Mail",
+      "p": "Dans Kakao Mail sur ordinateur, ouvrez <b>설정</b> (paramètres), puis <b>IMAP/POP3</b>. Dans le réglage IMAP, choisissez <b>IMAP 사용하기</b> (utiliser IMAP) et cliquez sur <b>저장하기</b> (enregistrer)."
+    },
+    {
+      "h": "Créez un mot de passe d'application dans votre compte Kakao",
+      "p": "Sur accounts.kakao.com, ouvrez <b>계정 보안</b>, puis <b>2단계 인증</b>, puis <b>앱 비밀번호</b>, et créez-en un. Dans KakaoTalk, la même page se trouve sous <b>더보기</b>, <b>설정</b>, <b>카카오계정</b>, <b>2단계 인증</b>, <b>앱 비밀번호</b>. Copiez le mot de passe affiché."
+    },
+    {
+      "h": "Saisissez l'adresse et le mot de passe d'application dans MCPEmails",
+      "p": "Choisissez IMAP / SMTP, saisissez votre adresse @kakao.com et collez le mot de passe d'application. Si les serveurs ne sont pas renseignés automatiquement, indiquez <code>imap.kakao.com</code> sur le port 993 et <code>smtp.kakao.com</code> sur le port 465."
+    },
+    {
+      "h": "Collez l'URL MCP dans votre client IA",
+      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier Kakao Mail."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Le réglage IMAP se désactive tout seul après 90 jours sans utilisation",
+      "p": "L'aide de Kakao indique qu'après 90 jours sans accès, ni sur le web ni en IMAP/POP3, la boîte passe en sommeil : le courrier n'arrive plus et, par sécurité, les réglages IMAP et POP3 repassent sur non utilisé. Si une connexion qui fonctionnait se met à échouer, vérifiez le réglage IMAP avant le mot de passe."
+    },
+    {
+      "h": "« Authentication failed (insufficient authority) » signifie qu'IMAP est désactivé",
+      "p": "Kakao documente cette réponse exacte du serveur pour les comptes où IMAP/POP3 est réglé sur <b>사용하지 않기</b> (ne pas utiliser). Cela ressemble à un problème de mot de passe, mais ce n'en est pas un. Activez IMAP et réessayez avec le même mot de passe d'application."
+    },
+    {
+      "h": "Si l'adresse complète est refusée, utilisez l'identifiant seul",
+      "p": "L'aide de Kakao appelle le nom d'utilisateur l'identifiant Kakao Mail, sans dire si le domaine en fait partie. Si la connexion avec name@kakao.com échoue alors qu'IMAP est activé et que le mot de passe d'application vient d'être créé, ouvrez Paramètres avancés dans MCPEmails et saisissez uniquement la partie avant l'arobase comme nom d'utilisateur distinct."
+    }
+  ],
+  "limits": [
+    "Kakao indique qu'un e-mail envoyé en SMTP peut atteindre 25 Mo.",
+    "Une boîte Kakao Mail offre 15 Go par défaut.",
+    "Kakao fournit SMTP pour les logiciels de messagerie personnels et indique que l'envoi automatisé ou en masse sort de ce qu'il prend en charge, avec de possibles limites de volume et de vitesse. Le serveur annonce MOVE mais pas IDLE : le nouveau courrier est donc détecté par relève périodique."
+  ],
+  "faq": [
+    {
+      "q": "Claude fonctionne-t-il avec Kakao Mail ?",
+      "a": "Pas seul. Claude n'a pas de connecteur Kakao Mail intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude accès à ce courrier, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+    },
+    {
+      "q": "Quels sont les réglages IMAP et SMTP de Kakao Mail ?",
+      "a": "IMAP : imap.kakao.com sur le port 993 en SSL. SMTP : smtp.kakao.com sur le port 465 en SSL. Le mot de passe est un mot de passe d'application Kakao, et IMAP doit être activé dans les paramètres de Kakao Mail. Les deux serveurs ont été confirmés par une connexion TLS réelle à la date indiquée sur cette page."
+    },
+    {
+      "q": "Pourquoi mon mot de passe Kakao est-il refusé ?",
+      "a": "Kakao exige la validation en deux étapes pour les connexions IMAP et POP3 depuis le 2 janvier 2025 : le mot de passe du compte ne fonctionne donc plus dans les logiciels de messagerie. Créez un mot de passe d'application sous 계정 보안, 2단계 인증, 앱 비밀번호 et utilisez celui-là."
+    },
+    {
+      "q": "Un mot de passe d'application Daum Mail, est-ce la même chose ?",
+      "a": "Non. L'aide de Kakao indique que les mots de passe d'application Daum Mail sont gérés à part depuis que Daum est devenu une société distincte, le 1er décembre 2025. Une boîte kakao.com utilise un mot de passe d'application issu de votre compte Kakao."
+    },
+    {
+      "q": "Mon courrier Kakao Mail est-il stocké sur vos serveurs ?",
+      "a": "Non. Les messages sont récupérés en direct chez Kakao en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le corps des messages n'est pas conservé."
+    }
+  ],
+  "ctaBand": {
+    "title": "Offrez une boîte Kakao Mail à votre IA",
+    "sub": "Connectez Kakao Mail en quelques minutes avec les réglages que Kakao publie. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

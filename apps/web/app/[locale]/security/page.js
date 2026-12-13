@@ -1,29 +1,33 @@
 import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { metaAlternates, localePath, OG_LOCALE, OG_IMAGE, pageJsonLd } from '@/i18n/seo';
+import { Link } from '@/i18n/navigation';
 import { Nav, Footer } from '../../../components/marketing/Sections';
+import { requireLocale } from '@/i18n/require-locale';
+import { pageTitle } from '@/lib/seo/title.mjs';
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
+  requireLocale(locale);
   const t = await getTranslations({ locale, namespace: 'security' });
   const title = t.has('meta.title') ? t('meta.title') : 'Security & Trust';
   const description = t.has('meta.description')
     ? t('meta.description')
     : 'How MCPEmails protects your email: fetched live and never stored, credentials encrypted, and code you can read or self-host.';
   return {
-    title,
+    title: pageTitle(title),
     description,
     alternates: metaAlternates(locale, '/security'),
     openGraph: {
       type: 'website',
       url: localePath(locale, '/security'),
-      title: `${title} · mcpemails`,
+      title: `${title} · MCPEmails`,
       description,
       locale: OG_LOCALE[locale],
       images: [OG_IMAGE],
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${title} · mcpemails`,
+      title: `${title} · MCPEmails`,
       description,
       images: [OG_IMAGE.url],
     },
@@ -33,6 +37,7 @@ export async function generateMetadata({ params }) {
 /* ─── Constants ──────────────────────────────────────────────── */
 
 const SECURITY_EMAIL = 'security@mcpemails.com';
+const SUPPORT_EMAIL = 'support@mcpemails.com';
 const REPO_URL = 'https://github.com/Albretsen/MCPEmails';
 const SELFHOST_URL = 'https://github.com/Albretsen/MCPEmails/tree/main/self-host';
 const LICENSE_URL = 'https://github.com/Albretsen/MCPEmails/blob/main/LICENSE';
@@ -43,6 +48,7 @@ const GOOGLE_POLICY_URL = 'https://developers.google.com/terms/api-services-user
 
 export default async function SecurityPage({ params }) {
   const { locale } = await params;
+  requireLocale(locale);
   setRequestLocale(locale);
   const t = await getTranslations('security');
   const title = t.has('meta.title') ? t('meta.title') : 'AI Email Agent Security';
@@ -155,7 +161,7 @@ export default async function SecurityPage({ params }) {
               <p>{t('selfhost.p1')}</p>
               <p>{t('selfhost.p2')}</p>
               <p style={{ margin: 0 }}>
-                <a href="/self-hosting">{t('selfhost.cta')}</a>
+                <Link href="/self-hosting">{t('selfhost.cta')}</Link>
                 {' · '}
                 <a href={LICENSE_URL} target="_blank" rel="noopener noreferrer">AGPL-3.0</a>
               </p>
@@ -182,7 +188,39 @@ export default async function SecurityPage({ params }) {
               </ul>
             </LegalSection>
 
-            {/* 6 - Google verification */}
+            {/* 6 - Deletion schedule. Every row matches the code:
+                 lib/account/soft-delete-account.ts (at once),
+                 migration 20261208150000 _erase_account() (29 to 30 days),
+                 lib/account/erasure-notices.ts (Stripe, second email).
+                 The DPA section 8 table says the same. Change them together. */}
+            <LegalSection id="deletion" title={t('deletion.title')}>
+              <p>{t('deletion.intro')}</p>
+              <div className="legal-table-wrap">
+                <table className="legal-table">
+                  <thead>
+                    <tr>
+                      <th>{t('deletion.thWhat')}</th>
+                      <th>{t('deletion.thWhen')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {t.raw('deletion.rows').map((row, i) => (
+                      <tr key={i}>
+                        <td><strong>{row.what}</strong></td>
+                        <td>{row.when}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p>
+                {t.rich('deletion.outro', {
+                  supportEmail: () => <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>,
+                })}
+              </p>
+            </LegalSection>
+
+            {/* 7 - Google verification */}
             <LegalSection id="google-verification" title={t('google.title')}>
               <p>{t('google.p1')}</p>
               <p>
@@ -195,9 +233,9 @@ export default async function SecurityPage({ params }) {
               <p>{t('google.p3')}</p>
             </LegalSection>
 
-            {/* 7 - Subprocessors */}
+            {/* 8 - Subprocessors */}
             <LegalSection id="subprocessors" title={t('subprocessors.title')}>
-              <p>{t('subprocessors.intro')}</p>
+              <p>{t.rich('subprocessors.intro', { dpa: (c) => <Link href="/dpa">{c}</Link> })}</p>
               <div className="legal-table-wrap">
                 <table className="legal-table">
                   <thead>
@@ -220,7 +258,7 @@ export default async function SecurityPage({ params }) {
               </div>
             </LegalSection>
 
-            {/* 8 - Vulnerability disclosure */}
+            {/* 9 - Vulnerability disclosure */}
             <LegalSection id="report-a-vulnerability" title={t('report.title')}>
               <p>{t('report.p1')}</p>
               <ul>
@@ -246,14 +284,14 @@ export default async function SecurityPage({ params }) {
                       <code>{c}</code>
                     </a>
                   ),
-                  about: (c) => <a href="/about">{c}</a>,
-                  terms: (c) => <a href="/terms">{c}</a>,
+                  about: (c) => <Link href="/about">{c}</Link>,
+                  terms: (c) => <Link href="/terms">{c}</Link>,
                 })}
               </p>
               <p>
                 {t.rich('operator.p2', {
                   ...richTags,
-                  selfhostpage: (c) => <a href="/self-hosting">{c}</a>,
+                  selfhostpage: (c) => <Link href="/self-hosting">{c}</Link>,
                 })}
               </p>
               <p style={{ margin: 0 }}>{t('operator.p3')}</p>
@@ -272,9 +310,9 @@ export default async function SecurityPage({ params }) {
             <a className="btn btn-primary btn-lg" href={`mailto:${SECURITY_EMAIL}`}>
               {t('cta.contactBtn')}
             </a>
-            <a className="btn btn-on-dark btn-lg" href="/privacy">
+            <Link className="btn btn-on-dark btn-lg" href="/privacy">
               {t('cta.privacyBtn')}
-            </a>
+            </Link>
           </div>
         </div>
       </section>

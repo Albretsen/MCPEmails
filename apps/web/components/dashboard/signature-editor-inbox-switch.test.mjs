@@ -35,6 +35,11 @@ import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { installDom, mount, flush, waitFor } from '../../scripts/test-dom.mjs';
 
+// These cases cover the legacy inbox detail modal, which stays as the rollback
+// path (NEXT_PUBLIC_INBOX_SETTINGS_LEGACY=1) until the side panel release is
+// settled. The panel has its own suite: inbox-settings-panel-ui.test.mjs.
+process.env.NEXT_PUBLIC_INBOX_SETTINGS_LEGACY = '1';
+
 const window = installDom();
 
 // Idle preloading is driven by hand here (see `idle()`), never by a timer.
@@ -808,7 +813,9 @@ test('placeholder (table signature): the HTML source frame, because that is the 
 test('idle preload: the dashboard asks for the editor once it is idle, not during mount', async (t) => {
   const view = await renderInboxes(t);
   assert.equal(warmCalls, 0, 'nothing is fetched while the dashboard is mounting');
-  assert.equal(idleCallbacks.filter(Boolean).length, 1, 'one idle callback is scheduled');
+  // Two: this editor preload and the dashboard read-cache prefetch (App.jsx),
+  // which now also covers Help & support.
+  assert.equal(idleCallbacks.filter(Boolean).length, 2, 'two idle callbacks are scheduled');
   await flush(() => { for (const cb of idleCallbacks.splice(0)) cb?.({ didTimeout: false, timeRemaining: () => 10 }); });
   assert.equal(warmCalls, 1, 'idle: the load starts, before anyone has pointed at an inbox');
   assert.equal(view.title(), null, 'and nothing is opened by it');
@@ -816,7 +823,7 @@ test('idle preload: the dashboard asks for the editor once it is idle, not durin
 
 test('idle preload: leaving the dashboard before it is idle cancels it', async (t) => {
   const view = await renderInboxes(t);
-  assert.equal(idleCallbacks.filter(Boolean).length, 1);
+  assert.equal(idleCallbacks.filter(Boolean).length, 2);
   await view.unmount();
   assert.equal(idleCallbacks.filter(Boolean).length, 0, 'cancelled on unmount');
   assert.equal(warmCalls, 0);

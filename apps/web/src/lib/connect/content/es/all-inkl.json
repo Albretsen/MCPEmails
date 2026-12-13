@@ -1,0 +1,97 @@
+{
+  "_sources": [
+    "https://all-inkl.com/wichtig/faq/",
+    "https://all-inkl.com/wichtig/anleitungen/kas/e-mail/mail-adresse-autoresponder-weiterleitung/e-mail-konto-anlegen_98.html",
+    "https://all-inkl.com/wichtig/anleitungen/programme/e-mail/aktualisierung-ssl-zertifikat-e-mail-einstellungen/e-mail-einstellungen-fuer-verschluesselte-verbindung-per-ssltlsstarttls_384.html",
+    "https://all-inkl.com/wichtig/anleitungen/programme/e-mail/em-client/e-mail-konto-einrichten_612.html",
+    "https://all-inkl.com/en/terms-and-conditions"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "La contraseña del buzón que definiste en KAS, en E-Mail, E-Mail-Postfach",
+    "helpUrl": "https://all-inkl.com/wichtig/anleitungen/kas/e-mail/mail-adresse-autoresponder-weiterleitung/e-mail-konto-anlegen_98.html",
+    "usernameForm": "Tu dirección de correo completa, como hace la guía de ALL-INKL para programas de correo. KAS también muestra un Benutzername para cada buzón.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Correo de ALL-INKL.COM en Claude: tu host kasserver.com",
+    "description": "Conecta un buzón de ALL-INKL.COM a Claude u otro cliente MCP. El servidor es tu login de KAS más .kasserver.com, puerto 993, con la contraseña del buzón."
+  },
+  "hero": {
+    "eyebrow": "ALL-INKL.COM + IA",
+    "titleLine1": "Conecta el correo de ALL-INKL.COM a Claude,",
+    "titleLine2": "Cursor, ChatGPT y cualquier cliente MCP",
+    "lead": "Dale a tu agente de IA el buzón que tienes alojado en ALL-INKL.COM. Lee, busca, envía, responde, programa y organiza el correo de tu propio dominio por IMAP, con el nombre de servidor y la contraseña que ya están en tu KAS.",
+    "answer": "Claude no puede acceder por sí solo a un buzón de ALL-INKL.COM. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en el puerto 993, autenticándose con la dirección de correo y la contraseña del buzón, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. ALL-INKL no tiene un servidor de correo único para todos. El tuyo es tu login de KAS seguido de .kasserver.com, por ejemplo w0123456.kasserver.com, y el mismo nombre sirve para IMAP y SMTP. No hay contraseña de aplicación ni nada que activar antes. Una bandeja es gratis, para siempre.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "Contraseña del buzón, tu host kasserver.com",
+    "meta2": "El correo se obtiene en vivo, nunca se almacena"
+  },
+  "method": {
+    "title": "Cómo se conecta el correo de ALL-INKL.COM: tu login de KAS como nombre del servidor",
+    "body": "Las preguntas frecuentes de ALL-INKL dan como servidor de correo, tanto para POP3/IMAP como para SMTP, tu login seguido de <code>.kasserver.com</code>, y aclaran que se refieren al nombre de usuario de tu KAS (technische Verwaltung), por ejemplo w0123456. Los puertos son el 993 para IMAPS y el 465 para SMTPS, con el 587 como alternativa para STARTTLS. La contraseña es la definida para el buzón en KAS, en <b>E-Mail</b>, <b>E-Mail-Postfach</b>. La guía de ALL-INKL para eM Client inicia sesión con la dirección de correo como usuario."
+  },
+  "setup": [
+    {
+      "h": "Crea tu cuenta gratis en MCPEmails",
+      "p": "Regístrate en mcpemails.com. El plan gratuito conecta una bandeja para siempre y no pide tarjeta."
+    },
+    {
+      "h": "Consulta en KAS el nombre de tu servidor y los datos del buzón",
+      "p": "Inicia sesión en KAS y abre <b>E-Mail</b> y luego <b>E-Mail-Postfach</b>. Al editar un buzón se muestran su usuario, su contraseña y los servidores de entrada y de salida. ¿Aún no tienes buzón? Elige <b>Neues Postfach anlegen</b> (crear buzón nuevo), rellena los datos y guarda. ALL-INKL dice que un buzón nuevo está activo en un plazo de 5 a 15 minutos."
+    },
+    {
+      "h": "Introduce la dirección, la contraseña y tu host en MCPEmails",
+      "p": "Elige IMAP / SMTP e introduce la dirección de correo y la contraseña del buzón. Escribe tu nombre de kasserver.com como servidor IMAP, puerto 993, y como servidor SMTP, puerto 465."
+    },
+    {
+      "h": "Pega la URL MCP en tu cliente de IA",
+      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de ALL-INKL.COM."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Usar tu propio dominio como servidor da un error de certificado",
+      "p": "Es tentador escribir mail.yourdomain.de. La página de ALL-INKL sobre conexiones cifradas explica que eso falla porque el certificado no está emitido para tu dominio. El certificado cubre el nombre de kasserver.com, así que escribe ese."
+    },
+    {
+      "h": "IMAP empieza en el plan ALL-INKL Privat",
+      "p": "La guía de ALL-INKL para programas de correo dice que IMAP está disponible a partir del plan ALL-INKL Privat y recomienda POP3 a los clientes con un plan inferior. MCPEmails necesita IMAP. Si la conexión se rechaza en un plan pequeño o muy antiguo, comprueba el plan antes que la contraseña."
+    },
+    {
+      "h": "El login de KAS no es el del buzón",
+      "p": "Tu login de KAS, la w seguida de cifras, forma parte del nombre del servidor. No es con lo que inicias sesión en el buzón, y la contraseña de KAS no abre el buzón. Usa la dirección de correo y la contraseña de ese buzón concreto. ALL-INKL exige que las contraseñas de buzón tengan entre 10 y 30 caracteres."
+    }
+  ],
+  "limits": [
+    "Las preguntas frecuentes de ALL-INKL dicen que los adjuntos de correo no deberían superar los 100 MB.",
+    "Las condiciones de ALL-INKL prohíben enviar correos masivos o gestionar un servicio de boletines desde su alojamiento compartido. Que un agente responda tu correo no supone ningún problema; las campañas masivas deben ir en un servicio dedicado.",
+    "El nombre del servidor es distinto para cada cuenta, así que esta página no enumera capacidades del servidor. MCPEmails las lee al conectarse."
+  ],
+  "faq": [
+    {
+      "q": "¿Funciona Claude con el correo de ALL-INKL.COM?",
+      "a": "No por sí solo. Claude no tiene un conector integrado para el correo de ALL-INKL.COM y no puede abrir una conexión IMAP por sí mismo. Conectar un servidor MCP como MCPEmails al buzón por IMAP le da a Claude acceso a ese correo, y la misma conexión funciona desde Cursor, ChatGPT y otros clientes MCP."
+    },
+    {
+      "q": "¿Cuál es la configuración IMAP y SMTP de ALL-INKL.COM?",
+      "a": "Los dos servidores son tu login de KAS seguido de .kasserver.com, por ejemplo w0123456.kasserver.com. IMAP usa el puerto 993 con SSL/TLS y SMTP usa el puerto 465 con SSL/TLS, o el 587 con STARTTLS. Inicia sesión con la dirección de correo y la contraseña del buzón."
+    },
+    {
+      "q": "¿Dónde encuentro mi nombre de kasserver.com?",
+      "a": "Es el nombre de usuario con el que entras en KAS, la administración técnica, con .kasserver.com añadido. KAS también muestra los servidores de entrada y de salida cuando editas un buzón en E-Mail, E-Mail-Postfach."
+    },
+    {
+      "q": "¿Puedo usar mail.mydomain.de como servidor?",
+      "a": "Con cifrado, no. ALL-INKL dice que el certificado no está emitido para tu dominio, así que un programa de correo da un error de certificado. Usa el nombre de kasserver.com."
+    },
+    {
+      "q": "¿Se almacena mi correo de ALL-INKL.COM en sus servidores?",
+      "a": "No. Los mensajes se obtienen en vivo de ALL-INKL.COM por IMAP en cada solicitud y se pasan a tu cliente de IA. Las credenciales se cifran en reposo y el cuerpo de los mensajes no se conserva."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a tu IA una bandeja de correo de ALL-INKL.COM",
+    "sub": "Conecta el correo de ALL-INKL.COM en minutos con la configuración que publica ALL-INKL.COM. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

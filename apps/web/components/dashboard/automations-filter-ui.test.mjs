@@ -26,7 +26,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
-import { installDom, mount, flush } from '../../scripts/test-dom.mjs';
+import { installDom, mount, flush, waitFor } from '../../scripts/test-dom.mjs';
 
 installDom();
 globalThis.self ??= globalThis.window;
@@ -287,4 +287,89 @@ test('a filter every provider can run leaves Save alone', async (t) => {
 
   assert.equal(dialog.textContent.includes(REFUSAL_OPENING), false);
   assert.equal(saveButton(dialog).disabled, false);
+});
+
+// ---------------------------------------------------------------------------
+// Loading without jumps. The standalone panel, its list GET held open: the
+// page chrome (title, New button, safety note, the viewer note, which the
+// role alone decides) is there at once; the list region shows the real table
+// head over two skeleton rows; no empty-state copy and no health banner until
+// the data says so, and then the banner lands inside the same region.
+// ---------------------------------------------------------------------------
+
+const { NextIntlClientProvider } = await import('next-intl');
+const { ToastProvider } = await import('./Toast.jsx');
+const { DashboardDataProvider } = await import('./data/dashboardData.jsx');
+const { AutomationsPanel } = await import('./AutomationsPanel.jsx');
+
+function holdList(t) {
+  let resolve;
+  const held = new Promise((r) => { resolve = r; });
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (String(url) === '/api/automations') {
+      const body = await held;
+      return { ok: true, status: 200, json: async () => body };
+    }
+    return { ok: true, status: 200, json: async () => ({}) };
+  };
+  t.after(() => { globalThis.fetch = previousFetch; });
+  return resolve;
+}
+
+async function mountPanel(t, userRole) {
+  const view = await mount(createElement(NextIntlClientProvider, { locale: 'en', messages: { dashboard } },
+    createElement(ToastProvider, null,
+      createElement(DashboardDataProvider, { workspaceId: WORKSPACE_ID },
+        createElement(AutomationsPanel, { userRole, inboxes: INBOXES, keys: KEYS })))));
+  t.after(() => view.unmount());
+  await flush();
+  return view;
+}
+
+const A = dashboard.automations;
+
+test('loading: chrome and table head at once, no empty state before the data', async (t) => {
+  const release = holdList(t);
+  const view = await mountPanel(t, 'owner');
+  const text = () => view.container.textContent;
+
+  assert.ok(view.container.querySelector('.page-title').textContent.includes(A.title), 'the title');
+  assert.ok([...view.container.querySelectorAll('button')].some((b) => b.textContent.trim() === A.newButton), 'the New button');
+  assert.ok(text().includes(A.trust.headline), 'the safety note');
+  const block = view.container.querySelector('[data-stable-block="automations-list"]');
+  assert.equal(block?.getAttribute('aria-busy'), 'true', 'the list region is loading');
+  assert.ok(block.querySelector(`[aria-label="${A.loadingLabel}"]`), 'the skeleton');
+  const heads = [...block.querySelectorAll('thead th')].map((th) => th.textContent);
+  assert.deepEqual(heads, [A.table.name, A.table.inbox, A.table.cadence, A.table.action, A.table.enabled, A.table.lastRun, A.table.actionsCol], 'the real table head');
+  assert.equal(block.querySelectorAll('tbody tr').length, 2, 'two subtle rows, not a tall block');
+  assert.equal(text().includes(A.empty.title), false, 'no empty state before the data');
+
+  await flush(() => { release({ automations: [] }); });
+  await waitFor(() => text().includes(A.empty.title), { message: 'the empty state' });
+});
+
+test('loading: a viewer note shows from the first paint, and a health banner only inside the list region', async (t) => {
+  const release = holdList(t);
+  const view = await mountPanel(t, 'member');
+  const text = () => view.container.textContent;
+  assert.ok(text().includes(A.viewerNotice), 'the role decides the note, before the data');
+  assert.equal(view.container.querySelectorAll('.alert-error').length, 0, 'no banner before the data');
+
+  await flush(() => {
+    release({
+      automations: [{
+        id: 'au-0001', name: 'Tidy', inbox_id: 'ib-0001', interval_minutes: 60, enabled: true,
+        consecutive_failures: 2, last_run: { status: 'failed', error_code: null, started_at: '2026-12-01T10:00:00.000Z' },
+        action: { type: 'mark_read' }, filter: {},
+      }],
+    });
+  });
+  const block = await waitFor(() => {
+    const b = view.container.querySelector('[data-stable-block="automations-list"]');
+    return b && !b.getAttribute('aria-busy') ? b : null;
+  }, { message: 'the loaded list' });
+  const banner = [...view.container.querySelectorAll('[role="status"]')].find((el) => el.textContent.includes('1 automation is failing.'));
+  assert.ok(banner, 'the failing banner');
+  assert.ok(block.contains(banner), 'inside the region that held its place while loading');
 });

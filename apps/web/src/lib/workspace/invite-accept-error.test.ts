@@ -69,7 +69,7 @@ test('seat limit is 403 and carries what the upgrade prompt needs', () => {
   assert.equal(mapped!.status, 403);
   assert.equal(mapped!.body.error_code, 'member_limit_reached');
   assert.equal(mapped!.body.upgrade_url, '/pricing');
-  assert.match(mapped!.body.error, /Team plan/);
+  assert.match(mapped!.body.error, /Business plan/);
 });
 
 test('a deleted workspace is 410 GONE, not 404', () => {
@@ -100,6 +100,14 @@ test('the other five sentinels keep the statuses the client already handles', ()
     mapInviteAcceptError(wrapped('invite_email_mismatch'))!.body.error_code,
     'invite_email_mismatch',
   );
+});
+
+test('every state the invite page has a screen for carries its sentinel as error_code', () => {
+  // InviteAcceptUI refreshes the page on these codes, so the server renders
+  // the expired / used / wrong-account screen instead of a one-line error.
+  for (const sentinel of ['invite_not_found', 'invite_already_accepted', 'invite_expired', 'invite_email_mismatch', 'already_a_member']) {
+    assert.equal(mapInviteAcceptError(wrapped(sentinel))!.body.error_code, sentinel);
+  }
 });
 
 test('matching survives the PostgREST envelope', () => {

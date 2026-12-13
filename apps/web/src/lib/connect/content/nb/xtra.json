@@ -12,14 +12,14 @@
   },
   "meta": {
     "title": "Spark Xtra Mail til Claude: intet app-passord nødvendig",
-    "description": "Koble Spark Xtra Mail til Claude og enhver MCP-klient via IMAP på imap.xtra.co.nz:993. Xtra-passordet ditt virker: Spark utsteder ingen app-passord for klienter."
+    "description": "Koble Spark Xtra Mail til Claude og MCP-klienter via IMAP på imap.xtra.co.nz:993. Xtra-passordet ditt virker: Spark utsteder ingen app-passord for klienter."
   },
   "hero": {
     "eyebrow": "Spark Xtra Mail + AI",
     "titleLine1": "Koble Xtra Mail-innboksen din",
     "titleLine2": "til Claude, Cursor, enhver MCP-klient",
-    "lead": "Xtra Mail tar et vanlig passord via IMAP, uten app-passord å generere og uten noen andre faktor i veien. mcpemails kobler den til, slik at AI-agenten din kan lese, søke, sende, svare og arkivere den e-posten.",
-    "answer": "Claude når ikke en Xtra Mail-innboks på egen hånd. mcpemails er en hostet MCP-server som kobler til via IMAP på imap.xtra.co.nz port 993 og logger inn med hele xtra.co.nz-adressen din og det vanlige Xtra Mail-passordet ditt. Spark utsteder ingen programspesifikke passord for Xtra Mail og sier at totrinnsbekreftelsen deres bare gjelder i webmail-portalen og ikke for e-postklienter, så et riktig passord autentiserer direkte selv med totrinnsbekreftelse på. Når den er koblet til, kan Claude, Cursor eller enhver annen MCP-klient lese, søke, sende og organisere den e-posten. Én innboks er gratis, for alltid.",
+    "lead": "Xtra Mail tar et vanlig passord via IMAP, uten app-passord å generere og uten noen andre faktor i veien. MCPEmails kobler den til, slik at AI-agenten din kan lese, søke, sende, svare og arkivere den e-posten.",
+    "answer": "Claude når ikke en Xtra Mail-innboks på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på imap.xtra.co.nz port 993 og logger inn med hele xtra.co.nz-adressen din og det vanlige Xtra Mail-passordet ditt. Spark utsteder ingen programspesifikke passord for Xtra Mail og sier at totrinnsbekreftelsen deres bare gjelder i webmail-portalen og ikke for e-postklienter, så et riktig passord autentiserer direkte selv med totrinnsbekreftelse på. Når den er koblet til, kan Claude, Cursor eller enhver annen MCP-klient lese, søke, sende og organisere den e-posten. Én innboks er gratis, for alltid.",
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "Xtra-passordet ditt, ikke app-passord",
     "meta2": "E-post hentes direkte, lagres aldri"
@@ -30,7 +30,7 @@
   },
   "setup": [
     {
-      "h": "Opprett en gratis mcpemails-konto",
+      "h": "Opprett en gratis MCPEmails-konto",
       "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks og ber ikke om kort."
     },
     {
@@ -39,7 +39,7 @@
     },
     {
       "h": "Skriv inn hele adressen og Xtra Mail-passordet ditt",
-      "p": "I mcpemails velger du IMAP / SMTP og skriver inn adressen nøyaktig slik Spark skriver den, for eksempel <code>joe.bloggs@xtra.co.nz</code>, med passordet du bruker til å logge inn i Xtra-webmail. Vertene og portene over er forhåndsutfylt og ble verifisert via en direkte TLS-tilkobling."
+      "p": "I MCPEmails velger du IMAP / SMTP og skriver inn adressen nøyaktig slik Spark skriver den, for eksempel <code>joe.bloggs@xtra.co.nz</code>, med passordet du bruker til å logge inn i Xtra-webmail. Vertene og portene over er forhåndsutfylt og ble verifisert via en direkte TLS-tilkobling."
     },
     {
       "h": "Lim MCP-URL-en inn i AI-en",
@@ -60,19 +60,19 @@
       "p": "Sparks oppsettside oppgir utgående server som <code>send.xtra.co.nz</code> på port <b>587</b> med StartTLS. Tilkoblingen vi verifiserte på samme vert, er port <b>465</b> med implisitt TLS, som fullførte et håndtrykk og tilbød PLAIN og LOGIN. Begge er ekte. Tabellen på denne siden viser det vi testet; insisterer en klient på den dokumenterte kombinasjonen, er 587 med STARTTLS Sparks publiserte svar og bør også virke."
     },
     {
-      "h": "Ingen SASL-IR, ingen IDLE, ingen MOVE og ingen SPECIAL-USE",
-      "p": "Xtra-serveren annonserer en kort liste: IMAP4rev1, UIDPLUS, NAMESPACE, ID, og mekanismene PLAIN og LOGIN. Uten SASL-IR avviser den autentiseringen i ett steg som de fleste klienter prøver først, og det kommer tilbake som en naken avvisning som ser ut som et feil passord. Uten IDLE finnes det ingen push, så ny e-post oppdages ved polling. Uten MOVE kjøres arkivering som COPY, så STORE, så EXPUNGE. Uten SPECIAL-USE matches Sent og Trash etter navn. UIDPLUS finnes, så en kopiert melding rapporterer sin nye ID."
+      "h": "SASL-IR og IDLE annonseres nå; MOVE og SPECIAL-USE fortsatt ikke",
+      "p": "Da denne verten først ble testet i august, annonserte den en minimal liste: IMAP4rev1, UIDPLUS, NAMESPACE, ID og mekanismene PLAIN og LOGIN, uten SASL-IR og uten IDLE. På datoen som vises på denne siden svarte samme vert i stedet med en kapabilitetsliste i Dovecot-stil: SASL-IR og IDLE til stede, PLAIN og LOGIN som mekanismer, og UIDPLUS ikke lenger annonsert før innlogging. Dermed godtas autentisering i ett steg, og ny e-post kan oppdages på en åpen tilkobling. Det som ikke har endret seg: ingen MOVE, så arkivering kjøres som COPY, så STORE, så EXPUNGE, og ingen SPECIAL-USE, så Sendt og Papirkurv matches etter navn. Spark kunngjorde ikke endringen; det er det serveren sier i dag, og tabellen over følger serveren."
     }
   ],
   "limits": [
     "Sparks SMTP-vert annonserer en maksimal meldingsstørrelse på omtrent 100 MB, som er rundhåndet, men en større sending avvises likevel før den går ut.",
-    "Ingen IDLE, så ny e-post oppdages ved polling i stedet for å bli pushet.",
-    "Flyttinger er ikke atomiske, og mapperoller matches etter navn, fordi MOVE og SPECIAL-USE ikke er implementert på denne serveren."
+    "MOVE er ikke implementert, så en flytting er ikke atomisk. Faller tilkoblingen midt i operasjonen, kan en melding en kort stund finnes i begge mapper.",
+    "Mapperoller matches etter navn fordi SPECIAL-USE ikke annonseres. Har du gitt Sendt eller Papirkurv nytt navn, nevn mappen når du ber om en flytting."
   ],
   "faq": [
     {
       "q": "Fungerer Claude med Xtra Mail?",
-      "a": "Ikke direkte. Claude har ingen innebygd Spark- eller Xtra-kobling. Kobler du en MCP-server som mcpemails til postkassen via IMAP, får Claude tilgang til å lese, søke, sende, svare, planlegge og organisere xtra.co.nz-e-posten din, og samme tilkobling fungerer i Cursor, ChatGPT og andre MCP-klienter."
+      "a": "Ikke direkte. Claude har ingen innebygd Spark- eller Xtra-kobling. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til å lese, søke, sende, svare, planlegge og organisere xtra.co.nz-e-posten din, og samme tilkobling fungerer i Cursor, ChatGPT og andre MCP-klienter."
     },
     {
       "q": "Hva er IMAP- og SMTP-innstillingene for Xtra Mail?",

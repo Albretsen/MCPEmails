@@ -39,6 +39,19 @@ export const IDENTITY_SCOPES = ['openid', 'email'] as const;
 /** The claims the userinfo endpoint can return, in the order OIDC names them. */
 export const SUPPORTED_CLAIMS = ['sub', 'email', 'email_verified'] as const;
 
+/**
+ * Cache-Control for the three OAuth discovery documents.
+ *
+ * Each body depends only on NEXT_PUBLIC_APP_URL, a deploy-time constant, and
+ * on nothing in the request (app/.well-known/discovery-documents.test.ts
+ * proves it), so a shared cache may hold them. `s-maxage` lets Vercel's CDN
+ * answer them without running a function; a deploy purges the CDN, so a
+ * changed document is not served across deploys. Clients still keep their own
+ * copy for one hour, as before.
+ */
+export const DISCOVERY_CACHE_CONTROL =
+  'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800';
+
 export function issuerBase(): string {
   return process.env.NEXT_PUBLIC_APP_URL ?? 'https://mcpemails.com';
 }
@@ -59,9 +72,18 @@ export function authorizationServerMetadata(base = issuerBase()) {
     response_types_supported: ['code'],
     grant_types_supported: ['authorization_code', 'refresh_token'],
     code_challenge_methods_supported: ['S256'],
-    token_endpoint_auth_methods_supported: ['none'],
-    revocation_endpoint_auth_methods_supported: ['none'],
+    // 'none' first: DCR and CIMD clients are public, and a client that picks
+    // the first listed method must keep picking 'none'. The two secret
+    // methods are for admin-registered confidential clients only
+    // (lib/oauth/client-secret.ts); /api/oauth/register never issues a secret.
+    token_endpoint_auth_methods_supported: ['none', 'client_secret_basic', 'client_secret_post'],
+    // Revocation authorizes by possession of the token; a confidential client
+    // may still send its credentials the way it does at the token endpoint.
+    revocation_endpoint_auth_methods_supported: ['none', 'client_secret_basic', 'client_secret_post'],
     client_id_metadata_document_supported: true,
+    // RFC 9207. With this set, clients reject an authorization response that
+    // has no `iss`: see lib/oauth/authorization-response.ts.
+    authorization_response_iss_parameter_supported: true,
   };
 }
 

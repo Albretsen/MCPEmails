@@ -1,0 +1,115 @@
+{
+  "_sources": [
+    "https://developers.google.com/gmail/api/guides",
+    "https://cloud.google.com/blog/products/ai-machine-learning/announcing-official-mcp-support-for-google-services",
+    "https://support.google.com/a/answer/7281227",
+    "https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server",
+    "https://claude.com/connectors/gmail"
+  ],
+  "auth": {
+    "method": "app-password",
+    "label": "Password per le app",
+    "helpUrl": "https://support.google.com/accounts/answer/185833",
+    "usernameForm": "Il tuo indirizzo Gmail completo, per esempio you@gmail.com. La password per le app sostituisce la tua normale password Google; quella normale non funziona.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Server MCP Gmail per Claude, Cursor e ChatGPT",
+    "description": "Server MCP Gmail per Claude, ChatGPT e Cursor. Collega Gmail con una password per le app di Google: leggi, cerca, invia e programma email. 1 casella gratis."
+  },
+  "hero": {
+    "eyebrow": "Gmail + AI",
+    "titleLine1": "Il server MCP per Gmail",
+    "titleLine2": "per Claude, Cursor e ChatGPT",
+    "lead": "Dai al tuo agente AI una vera casella Gmail in pochi minuti. Leggi, cerca, invia, rispondi, programma e organizza la posta con una password per le app di Google, e usa la stessa casella in tutti i client MCP, non in uno solo.",
+    "meta0": "1 casella gratis, per sempre",
+    "meta1": "Si collega con una password per le app di Google",
+    "meta2": "Email lette in tempo reale, mai salvate",
+    "answer": "L'URL del server MCP per Gmail è https://mcpemails.com/api/mcp. MCPEmails è un server MCP gestito: crea una password per le app di Google, collega Gmail una volta dalla dashboard, poi incolla quell'URL in Claude, ChatGPT o Cursor. In Cursor, aggiungilo sotto mcpServers in ~/.cursor/mcp.json nel campo url: Cursor ti chiede di accedere, senza chiave API. Il piano Free collega una casella Gmail, per sempre, senza carta di credito, e funziona con un account Google personale o con Google Workspace."
+  },
+  "method": {
+    "title": "Come si collega Gmail: una password per le app di Google",
+    "body": "Gmail si collega con una <b>password per le app di Google</b> via IMAP e SMTP. Google offre le password per le app solo sugli account con la <b>verifica in due passaggi attiva</b>: attivala prima, poi crea una password su <b>myaccount.google.com/apppasswords</b>. È composta da 16 lettere minuscole in quattro gruppi e la incolli al posto della tua normale password Google, che non funziona. Puoi revocarla in qualsiasi momento dalla stessa pagina di Google, oppure eliminare la casella in MCPEmails."
+  },
+  "setup": [
+    {
+      "h": "Crea un account gratuito",
+      "p": "Registrati su MCPEmails, senza carta di credito. Il piano Free collega una casella, per sempre."
+    },
+    {
+      "h": "Crea una password per le app di Google",
+      "p": "Attiva la verifica in due passaggi nel tuo Account Google, se non è già attiva, poi vai su myaccount.google.com/apppasswords e creane una. Incolla i 16 caratteri in MCPEmails insieme al tuo indirizzo Gmail completo. Gli spazi nel codice non contano."
+    },
+    {
+      "h": "Incolla l'URL MCP nella tua AI",
+      "p": "Incolla https://mcpemails.com/api/mcp in Claude, Cursor o ChatGPT, autorizza, e il tuo agente ha accesso alla casella."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Gmail ha già un connettore ufficiale e un server MCP. Perché usare MCPEmails?",
+      "p": "Claude ha un connettore Gmail integrato, realizzato da Google, che legge, cerca e invia da un solo account Google, e ChatGPT ha una sua app Gmail. Il server MCP per Gmail di Google, su <code>gmailmcp.googleapis.com</code>, è pensato per gli sviluppatori: lo abiliti nel tuo progetto Google Cloud con il tuo client OAuth. Se ti basta un solo account Gmail dentro Claude o ChatGPT, usa il connettore integrato. MCPEmails serve per tutto il resto: più account Gmail, oppure Gmail accanto a Outlook, iCloud, Yahoo o alle caselle IMAP aziendali, dietro <b>un solo</b> URL MCP che si comporta allo stesso modo in Claude, ChatGPT e Cursor."
+    },
+    {
+      "h": "Per inviare da un altro indirizzo serve un indirizzo Invia come verificato",
+      "p": "Una casella collegata con una password per le app invia dal proprio indirizzo. Per permettere al tuo agente di inviare da un alias o da un altro indirizzo di tua proprietà, aggiungilo in <b>Indirizzi Invia come</b> nelle impostazioni della casella in MCPEmails. Inviamo a quell'indirizzo un codice di 6 cifre e, una volta inserito il codice, l'indirizzo diventa utilizzabile. Anche Gmail deve accettare l'indirizzo, quindi configuralo prima in Gmail come indirizzo <b>Invia messaggio come</b>. Un indirizzo mittente che non è quello della casella e non è verificato viene rifiutato, non riscritto in silenzio."
+    },
+    {
+      "h": "Gmail ha etichette, non cartelle: spostare non è davvero spostare",
+      "p": "Gmail salva etichette, non cartelle. Via IMAP ogni etichetta appare come una cartella, quindi un messaggio può avere più etichette contemporaneamente e comparire in più cartelle. Spostarlo significa aggiungere un'etichetta e toglierne un'altra, e archiviarlo significa semplicemente togliere <code>INBOX</code>. Eliminare mette il messaggio nel Cestino di Gmail invece di cancellarlo. Se chiedi a un agente di mettere la posta in una cartella che non esiste ancora, prima va creata l'etichetta, che poi comparirà in Gmail su tutti i dispositivi."
+    },
+    {
+      "h": "Un amministratore di Google Workspace può disattivare le password per le app",
+      "p": "Su un account Google personale l'unico requisito è la verifica in due passaggi. Su un account Google Workspace un amministratore può disattivare le password per le app per l'intero dominio: in quel caso myaccount.google.com/apppasswords semplicemente non è disponibile per te e dall'interno della casella non puoi farci nulla. Chiedi al tuo amministratore, oppure collega un'altra casella."
+    }
+  ],
+  "limits": [
+    "MCPEmails accede solo alla posta: la password per le app viene usata soltanto per IMAP e SMTP. Drive, Calendar, Chat e Documenti restano fuori.",
+    "Un amministratore di Google Workspace può disattivare le password per le app per il dominio dalla Console di amministrazione. Solo un amministratore può cambiare questa decisione.",
+    "Eliminare sposta il messaggio nel Cestino di Gmail. L'eliminazione definitiva segue le impostazioni IMAP di Gmail: per impostazione predefinita rimuove solo l'etichetta da cui il messaggio è stato eliminato, mentre un expunge dal Cestino lo cancella."
+  ],
+  "faq": [
+    {
+      "q": "Claude funziona con Gmail?",
+      "a": "Sì, purché tra i due ci sia qualcosa che parli con Gmail per conto di Claude. MCPEmails è una di queste soluzioni: crei una password per le app di Google, incolli un solo URL MCP e Claude può leggere, cercare, inviare, rispondere, inoltrare e programmare email. Google pubblica anche un server MCP ufficiale per Workspace che copre Gmail. La differenza pratica è che MCPEmails non è limitato a Google, quindi lo stesso URL serve anche le tue altre caselle."
+    },
+    {
+      "q": "Qual è l'URL del server MCP per Gmail, ed è gratis?",
+      "a": "L'URL è https://mcpemails.com/api/mcp, lo stesso in Claude, ChatGPT, Cursor e in ogni altro client MCP. Il piano Free collega una casella Gmail senza carta di credito, per sempre. I piani a pagamento aggiungono altre caselle."
+    },
+    {
+      "q": "Esiste un server MCP ufficiale di Google per Gmail?",
+      "a": "Sì. Google ha annunciato il supporto ufficiale a MCP per i suoi servizi, con un server MCP per Workspace che copre Gmail, Drive, Calendar e Chat. Usalo quando Gmail è l'unica casella coinvolta e il tuo client lo supporta. Scegli un server di terze parti come MCPEmails quando vuoi più provider dietro un unico URL MCP, o quando vuoi lo stesso identico comportamento in Claude, Cursor e ChatGPT."
+    },
+    {
+      "q": "Mi serve una password per le app per Gmail?",
+      "a": "Sì. Gmail si collega via IMAP e SMTP con una password per le app di Google, non con la tua normale password Google. Google mostra le password per le app solo sugli account con la verifica in due passaggi attiva: attivala prima, poi crea la password su myaccount.google.com/apppasswords. Ci vuole circa un minuto."
+    },
+    {
+      "q": "Perché non riesco a creare una password per le app sul mio account di lavoro?",
+      "a": "Google offre le password per le app solo sugli account con la verifica in due passaggi attiva, quindi controlla prima questo. Su un account Google Workspace un amministratore può anche disattivare le password per le app per l'intero dominio, e allora myaccount.google.com/apppasswords resta non disponibile qualunque cosa tu faccia dentro la casella. Solo il tuo amministratore può cambiare questa impostazione. A un account Gmail personale basta la verifica in due passaggi."
+    },
+    {
+      "q": "Funziona con un dominio personalizzato su Google Workspace?",
+      "a": "Sì. Una casella Workspace sul tuo dominio si collega con una password per le app esattamente come un indirizzo gmail.com e poi si comporta allo stesso modo. L'unica condizione sono i criteri dell'amministratore: il dominio deve consentire le password per le app e l'accesso IMAP."
+    },
+    {
+      "q": "La mia posta Gmail viene salvata sui vostri server?",
+      "a": "No. I messaggi vengono letti in tempo reale da Google a ogni richiesta e passati al tuo client AI. La tua password per le app è cifrata a riposo e il contenuto dei messaggi non viene conservato. Revocare la password per le app nel tuo Account Google, o eliminare la casella in MCPEmails, interrompe subito il collegamento."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dai alla tua AI una casella Gmail",
+    "sub": "Collega Gmail in pochi minuti. Una casella gratis per sempre, senza carta di credito."
+  },
+  "guide": {
+    "intro": "Preferisci una guida passo passo con screenshot?",
+    "label": "Come collegare Gmail a Claude",
+    "href": "/blog/connect-gmail-to-claude"
+  },
+  "seeAlso": {
+    "intro": "Hai una casella aziendale su Google Workspace, sul tuo dominio?",
+    "label": "Collega Google Workspace, e le impostazioni dell'amministratore che fanno la differenza",
+    "href": "/connect/google-workspace"
+  }
+}

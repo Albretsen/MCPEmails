@@ -1,0 +1,97 @@
+{
+  "_sources": [
+    "https://all-inkl.com/wichtig/faq/",
+    "https://all-inkl.com/wichtig/anleitungen/kas/e-mail/mail-adresse-autoresponder-weiterleitung/e-mail-konto-anlegen_98.html",
+    "https://all-inkl.com/wichtig/anleitungen/programme/e-mail/aktualisierung-ssl-zertifikat-e-mail-einstellungen/e-mail-einstellungen-fuer-verschluesselte-verbindung-per-ssltlsstarttls_384.html",
+    "https://all-inkl.com/wichtig/anleitungen/programme/e-mail/em-client/e-mail-konto-einrichten_612.html",
+    "https://all-inkl.com/en/terms-and-conditions"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Das Postfach-Passwort, das Sie im KAS unter E-Mail, E-Mail-Postfach vergeben haben",
+    "helpUrl": "https://all-inkl.com/wichtig/anleitungen/kas/e-mail/mail-adresse-autoresponder-weiterleitung/e-mail-konto-anlegen_98.html",
+    "usernameForm": "Ihre vollständige E-Mail-Adresse, so wie sie ALL-INKL in der eigenen Anleitung für Mailprogramme verwendet. Das KAS zeigt zu jedem Postfach außerdem einen Benutzernamen an.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "ALL-INKL.COM E-Mail mit Claude verbinden: kasserver.com",
+    "description": "ALL-INKL.COM Postfach mit Claude oder jedem MCP-Client verbinden. Der Server ist Ihr KAS-Login plus .kasserver.com, Port 993, dazu das Postfach-Passwort."
+  },
+  "hero": {
+    "eyebrow": "ALL-INKL.COM + KI",
+    "titleLine1": "ALL-INKL.COM E-Mail mit Claude verbinden,",
+    "titleLine2": "mit Cursor, ChatGPT und jedem MCP-Client",
+    "lead": "Geben Sie Ihrem KI-Agenten das Postfach, das Sie bei ALL-INKL.COM hosten. E-Mails auf Ihrer eigenen Domain lesen, suchen, senden, beantworten, planen und ablegen, per IMAP, mit dem Servernamen und dem Passwort, die bereits in Ihrem KAS stehen.",
+    "answer": "Claude kann ein Postfach bei ALL-INKL.COM nicht von sich aus erreichen. MCPEmails ist ein gehosteter MCP-Server, der es per IMAP auf Port 993 anbindet und sich mit der E-Mail-Adresse und dem Passwort des Postfachs anmeldet. Danach können Claude, Cursor oder jeder andere MCP-Client diese E-Mails lesen, suchen, senden und sortieren. Einen gemeinsamen Mailserver für alle Kunden gibt es bei ALL-INKL nicht. Ihrer besteht aus Ihrem KAS-Login, gefolgt von .kasserver.com, zum Beispiel w0123456.kasserver.com, und derselbe Name gilt für IMAP und SMTP. Ein App-Passwort gibt es nicht, und Sie müssen vorher nichts freischalten. Ein Postfach ist kostenlos, dauerhaft.",
+    "meta0": "1 Postfach kostenlos, dauerhaft",
+    "meta1": "Postfach-Passwort, Ihr kasserver.com-Server",
+    "meta2": "E-Mails live abgerufen, nie gespeichert"
+  },
+  "method": {
+    "title": "So verbindet sich ALL-INKL.COM: Ihr KAS-Login als Servername",
+    "body": "Die FAQ von ALL-INKL nennt als Mailserver, für POP3/IMAP ebenso wie für SMTP, Ihren Login, gefolgt von <code>.kasserver.com</code>. Gemeint ist laut ALL-INKL der Loginname Ihres KAS (technische Verwaltung), zum Beispiel w0123456. Die Ports sind 993 für IMAPS und 465 für SMTPS, alternativ 587 für STARTTLS. Das Passwort ist dasjenige, das im KAS unter <b>E-Mail</b>, <b>E-Mail-Postfach</b> für das Postfach vergeben wurde. Die ALL-INKL-Anleitung für eM Client meldet sich mit der E-Mail-Adresse als Benutzername an."
+  },
+  "setup": [
+    {
+      "h": "Kostenloses MCPEmails-Konto anlegen",
+      "p": "Registrieren Sie sich auf mcpemails.com. Der Free-Tarif verbindet ein Postfach dauerhaft und fragt nicht nach einer Kreditkarte."
+    },
+    {
+      "h": "Servername und Postfachdaten im KAS nachsehen",
+      "p": "Melden Sie sich im KAS an und öffnen Sie <b>E-Mail</b>, dann <b>E-Mail-Postfach</b>. Beim Bearbeiten eines Postfachs sehen Sie Benutzername, Passwort sowie Posteingangs- und Postausgangsserver. Noch kein Postfach vorhanden? Wählen Sie <b>Neues Postfach anlegen</b>, füllen Sie das Formular aus und speichern Sie. Laut ALL-INKL ist ein neues Postfach innerhalb von 5 bis 15 Minuten aktiv."
+    },
+    {
+      "h": "Adresse, Passwort und Server in MCPEmails eintragen",
+      "p": "Wählen Sie IMAP / SMTP und geben Sie die E-Mail-Adresse und das Postfach-Passwort ein. Tragen Sie Ihren kasserver.com-Namen sowohl als IMAP-Server mit Port 993 als auch als SMTP-Server mit Port 465 ein."
+    },
+    {
+      "h": "MCP-URL in Ihren KI-Client einfügen",
+      "p": "Fügen Sie https://mcpemails.com/api/mcp in Claude, Cursor oder ChatGPT ein und autorisieren Sie den Zugriff. Danach kann Ihr Agent Ihre E-Mails bei ALL-INKL.COM lesen, suchen, senden, beantworten, weiterleiten, planen und ablegen."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Die eigene Domain als Server führt zu einem Zertifikatsfehler",
+      "p": "Es liegt nahe, mail.ihredomain.de einzutragen. Die ALL-INKL-Seite zu verschlüsselten Verbindungen erklärt, warum das scheitert: Das Zertifikat ist nicht auf Ihre Domain ausgestellt. Es gilt für den kasserver.com-Namen, also tragen Sie diesen ein."
+    },
+    {
+      "h": "IMAP gibt es ab dem Tarif ALL-INKL Privat",
+      "p": "Laut der ALL-INKL-Anleitung für Mailprogramme steht IMAP ab dem Tarif ALL-INKL Privat zur Verfügung; Kunden mit einem kleineren Tarif sollen POP3 wählen. MCPEmails braucht IMAP. Wird die Verbindung bei einem kleinen oder sehr alten Tarif abgelehnt, prüfen Sie zuerst den Tarif und erst dann das Passwort."
+    },
+    {
+      "h": "Der KAS-Login ist nicht der Postfach-Login",
+      "p": "Ihr KAS-Login, das w mit den Ziffern dahinter, ist Teil des Servernamens. Am Postfach melden Sie sich damit nicht an, und das KAS-Passwort öffnet das Postfach nicht. Verwenden Sie die E-Mail-Adresse und das Passwort genau dieses einen Postfachs. ALL-INKL legt für Postfach-Passwörter 10 bis 30 Zeichen fest."
+    }
+  ],
+  "limits": [
+    "Laut der FAQ von ALL-INKL sollten E-Mail-Anhänge 100 MB nicht überschreiten.",
+    "Die AGB von ALL-INKL untersagen es, vom Shared Hosting aus Massen-E-Mails zu versenden oder einen Newsletter-Dienst zu betreiben. Ein Agent, der Ihre E-Mails beantwortet, ist in Ordnung; Massenkampagnen gehören zu einem dafür vorgesehenen Dienst.",
+    "Der Servername ist bei jedem Account ein anderer, deshalb führt diese Seite keine Serverfähigkeiten auf. MCPEmails liest sie beim Verbinden aus."
+  ],
+  "faq": [
+    {
+      "q": "Funktioniert Claude mit E-Mail von ALL-INKL.COM?",
+      "a": "Nicht von sich aus. Claude hat keinen eingebauten Konnektor für ALL-INKL.COM und kann selbst keine IMAP-Verbindung aufbauen. Verbinden Sie einen MCP-Server wie MCPEmails per IMAP mit dem Postfach, erhält Claude Zugriff auf diese E-Mails, und dieselbe Verbindung funktioniert in Cursor, ChatGPT und anderen MCP-Clients."
+    },
+    {
+      "q": "Wie lauten die IMAP- und SMTP-Einstellungen von ALL-INKL.COM?",
+      "a": "Beide Server sind Ihr KAS-Login, gefolgt von .kasserver.com, zum Beispiel w0123456.kasserver.com. IMAP nutzt Port 993 mit SSL/TLS, SMTP Port 465 mit SSL/TLS oder 587 mit STARTTLS. Sie melden sich mit der E-Mail-Adresse und dem Postfach-Passwort an."
+    },
+    {
+      "q": "Wo finde ich meinen kasserver.com-Namen?",
+      "a": "Es ist der Loginname, mit dem Sie sich im KAS, der technischen Verwaltung, anmelden, ergänzt um .kasserver.com. Das KAS zeigt Posteingangs- und Postausgangsserver außerdem an, wenn Sie unter E-Mail, E-Mail-Postfach ein Postfach bearbeiten."
+    },
+    {
+      "q": "Kann ich mail.meinedomain.de als Server verwenden?",
+      "a": "Nicht verschlüsselt. Laut ALL-INKL ist das Zertifikat nicht auf Ihre Domain ausgestellt, ein Mailprogramm meldet deshalb einen Zertifikatsfehler. Verwenden Sie den kasserver.com-Namen."
+    },
+    {
+      "q": "Werden meine E-Mails von ALL-INKL.COM auf Ihren Servern gespeichert?",
+      "a": "Nein. Nachrichten werden bei jeder Anfrage live per IMAP von ALL-INKL.COM abgerufen und an Ihren KI-Client übergeben. Zugangsdaten liegen verschlüsselt, Nachrichteninhalte werden nicht aufbewahrt."
+    }
+  ],
+  "ctaBand": {
+    "title": "Geben Sie Ihrer KI ein Postfach bei ALL-INKL.COM",
+    "sub": "ALL-INKL.COM E-Mail in wenigen Minuten verbinden, mit den Einstellungen, die ALL-INKL.COM veröffentlicht. Ein Postfach dauerhaft kostenlos, ohne Kreditkarte."
+  }
+}

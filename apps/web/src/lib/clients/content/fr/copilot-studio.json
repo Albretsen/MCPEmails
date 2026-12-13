@@ -1,0 +1,96 @@
+{
+  "_sources": [
+    "https://learn.microsoft.com/microsoft-copilot-studio/mcp-add-existing-server-to-agent",
+    "https://learn.microsoft.com/en-us/microsoft-copilot-studio/agent-extend-action-mcp",
+    "https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-troubleshooting",
+    "https://learn.microsoft.com/microsoft-365/copilot/connectors/set-up-custom-Federated-connectors",
+    "https://learn.microsoft.com/microsoft-365/copilot/connectors/submit-Federated-connector",
+    "https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/build-mcp-plugins",
+    "apps/web/app/api/oauth/register/route.ts (public clients, token_endpoint_auth_method none)"
+  ],
+  "meta": {
+    "title": "Connecter l'e-mail à Copilot Studio : guide MCP",
+    "description": "Ajoutez MCPEmails à un agent Copilot Studio comme outil MCP et publiez-le dans Microsoft 365 Copilot. Toute boîte IMAP, Gmail ou Microsoft 365."
+  },
+  "hero": {
+    "eyebrow": "Microsoft Copilot Studio + e-mail",
+    "titleLine1": "Connectez votre boîte à un agent Copilot Studio",
+    "titleLine2": "comme outil MCP",
+    "lead": "Pour les administrateurs et les créateurs qui conçoivent des agents dans Microsoft Copilot Studio. Ajoutez MCPEmails une fois comme serveur MCP et l'agent pourra lire, rechercher, rédiger et envoyer depuis les boîtes que votre équipe connecte, y compris des boîtes IMAP et des domaines personnalisés en dehors de Microsoft 365.",
+    "meta0": "Streamable HTTP, comme l'exige Copilot Studio",
+    "meta1": "OAuth avec enregistrement dynamique, ou une clé à portée limitée",
+    "meta2": "E-mails récupérés en direct, jamais stockés",
+    "answer": "Dans Copilot Studio, ouvrez votre agent puis allez dans Tools, Add a tool, New tool, Model Context Protocol. Saisissez le nom de serveur MCPEmails, une description et l'URL https://mcpemails.com/api/mcp, choisissez OAuth 2.0 avec Dynamic discovery, puis créez la connexion et connectez-vous."
+  },
+  "method": {
+    "title": "Comment Copilot Studio se connecte : OAuth avec découverte dynamique",
+    "body": "L'assistant MCP de Copilot Studio propose <b>OAuth 2.0 Dynamic discovery</b>, qui trouve notre serveur d'autorisation à partir de l'URL et s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b> : aucun client ID ni secret à créer. Chaque utilisateur qui exécute l'agent se connecte à MCPEmails et approuve les autorisations sur notre écran de consentement. L'autre option est <b>API key</b> : une clé à portée limitée issue du tableau de bord, envoyée dans l'en-tête <code>Authorization</code>."
+  },
+  "setup": [
+    {
+      "h": "Créez l'espace de travail MCPEmails",
+      "p": "Inscrivez-vous sur mcpemails.com et connectez dans Dashboard, Inboxes les boîtes que l'agent doit atteindre. Pour une équipe, le forfait Business ajoute des membres avec des rôles : chacun connecte sa propre boîte et un administrateur décide qui peut utiliser les boîtes partagées."
+    },
+    {
+      "h": "Ajoutez l'outil MCP",
+      "p": "Dans Copilot Studio, ouvrez l'agent et vérifiez que l'orchestration générative est activée. Allez dans <b>Tools</b>, <b>Add a tool</b>, <b>New tool</b>, <b>Model Context Protocol</b>. Saisissez <b>Server name</b> MCPEmails, une <b>Server description</b> comme Read, search, draft and send email, et <b>Server URL</b> <code>https://mcpemails.com/api/mcp</code>."
+    },
+    {
+      "h": "Choisissez OAuth 2.0, Dynamic discovery",
+      "p": "Réglez l'authentification sur <b>OAuth 2.0</b> et choisissez <b>Dynamic discovery</b>. Créez l'outil, puis une connexion : une fenêtre du navigateur ouvre l'écran de consentement de MCPEmails, où vous approuvez les autorisations que l'agent détiendra."
+    },
+    {
+      "h": "Testez, puis publiez",
+      "p": "Dans le volet de test, demandez à l'agent de lister vos boîtes. Quand cela fonctionne, publiez l'agent sur les canaux que vous utilisez, comme Teams et Microsoft 365 Copilot."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Laissez de côté les outils dont vous n'avez pas besoin",
+      "p": "Copilot Studio transmet tous les outils à l'orchestrateur. Dans les paramètres de l'outil, vous pouvez désactiver des outils individuels, par exemple tout ce qui envoie, supprime ou exécute des automatisations, pour un agent qui doit seulement lire et rédiger."
+    },
+    {
+      "h": "Les changements d'outils apparaissent avec retard",
+      "p": "Microsoft indique que les changements dans la liste d'outils d'un serveur peuvent mettre 12 à 24 heures à apparaître après la republication du connecteur. Un nouvel outil MCPEmails n'apparaîtra donc pas tout de suite dans un agent."
+    },
+    {
+      "h": "Les connecteurs Microsoft 365 Copilot sont une autre voie",
+      "p": "Les connecteurs qu'un administrateur crée dans le centre d'administration Microsoft 365 enregistrent OAuth avec un client ID et un secret fixes. MCPEmails enregistre des clients publics sans secret : créez donc l'agent dans Copilot Studio et publiez-le dans Microsoft 365 Copilot."
+    },
+    {
+      "h": "Les e-mails professionnels peuvent nécessiter une fois un administrateur informatique",
+      "p": "Si l'agent doit atteindre des boîtes Microsoft 365, celles-ci se connectent à MCPEmails via la connexion Microsoft. Un tenant qui bloque le consentement des utilisateurs a besoin qu'un administrateur approuve MCPEmails une fois. Le guide du consentement administrateur Microsoft 365 explique comment."
+    }
+  ],
+  "limits": [
+    "Les requêtes sont limitées à 100 par minute, 1 000 par heure et 10 000 par jour et par clé.",
+    "Le serveur fonctionne uniquement en requête-réponse. Il n'y a ni webhooks ni événements déclenchés par le serveur, donc un nouveau message ne réveille jamais votre agent de lui-même. Pour réagir au courrier entrant, interrogez la boîte à intervalles réguliers.",
+    "Le courrier est récupéré en direct chez votre fournisseur à chaque appel et n'est jamais stocké. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, donc un jeton révoqué ou un mot de passe de boîte modifié coupe l'accès immédiatement."
+  ],
+  "faq": [
+    {
+      "q": "MCPEmails fonctionne-t-il avec Microsoft Copilot Studio ?",
+      "a": "C'est un serveur MCP distant sur Streamable HTTP, le transport pris en charge par Copilot Studio, avec un OAuth qui utilise l'enregistrement dynamique de client. Ajoutez-le dans Tools, Add a tool, New tool, Model Context Protocol."
+    },
+    {
+      "q": "Puis-je l'utiliser dans Microsoft 365 Copilot ?",
+      "a": "Oui, via un agent : créez-le dans Copilot Studio avec MCPEmails comme outil, puis publiez l'agent dans Microsoft 365 Copilot. Les connecteurs du centre d'administration pour Microsoft 365 Copilot exigent un client OAuth confidentiel, que MCPEmails n'émet pas."
+    },
+    {
+      "q": "Quel forfait convient à une entreprise ?",
+      "a": "Business. Il ajoute des membres avec des rôles, garde privées les boîtes de chacun, permet à un administrateur de décider qui peut lire ou envoyer depuis les boîtes partagées et conserve un journal d'activité. Les membres ne coûtent rien de plus."
+    },
+    {
+      "q": "L'agent peut-il envoyer un e-mail sans qu'une personne vérifie ?",
+      "a": "Seulement si vous l'y autorisez. Activez la validation pour une boîte et chaque envoi attend dans le tableau de bord que quelqu'un l'approuve, ou désactivez les outils d'envoi dans Copilot Studio."
+    },
+    {
+      "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",
+      "a": "Non. Chaque message est récupéré en direct chez votre fournisseur pour la requête qui l'a demandé, puis transmis directement à votre agent. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, pour que les appels suivants puissent s'authentifier. Supprimer la boîte dans le tableau de bord, ou révoquer l'accès chez votre fournisseur, coupe la connexion aussitôt."
+    }
+  ],
+  "ctaBand": {
+    "title": "Donnez une vraie boîte à votre agent Copilot Studio",
+    "sub": "Un outil MCP, n'importe quel hébergeur de messagerie. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

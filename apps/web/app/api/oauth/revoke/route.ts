@@ -19,12 +19,13 @@ import type { Json } from '@/types/database.types';
  *
  * ── No client authentication ────────────────────────────────────────────────
  *
- * Our authorization server advertises `token_endpoint_auth_methods_supported:
- * ["none"]`: every client here is a PUBLIC client and has no secret to
- * present. RFC 7009 §2.1 allows a server to require client authentication, and
- * requiring it would mean rejecting every revocation any of our clients could
+ * Almost every client here is a PUBLIC client (DCR or CIMD) with no secret
+ * to present. RFC 7009 §2.1 allows a server to require client authentication,
+ * and requiring it would mean rejecting every revocation those clients could
  * ever make. So possession of the token IS the authorisation, which is the
- * same standard the rest of this server holds a bearer token to.
+ * same standard the rest of this server holds a bearer token to. A
+ * confidential client may send its Basic header or client_secret; neither is
+ * needed, and neither is checked, since the token alone already suffices.
  *
  * `client_id`, when a client sends one, is read for the audit log and NOT used
  * as a filter. A mismatch must never turn revocation into a silent no-op: the

@@ -22,7 +22,7 @@ body { background: var(--bg-page); }
   padding: 18px 14px;
 }
 .sidebar .brand {
-  display: flex; align-items: center; gap: 10px;
+  display: flex; text-decoration: none; align-items: center; gap: 10px;
   padding: 6px 8px 18px;
 }
 .sidebar .brand img { height: 30px; }
@@ -103,6 +103,16 @@ body { background: var(--bg-page); }
 }
 .nav-item.active .count { background: rgba(37,71,229,0.12); color: var(--cobalt-700); }
 
+/* The referral entry pinned above the account footer (Sidebar.jsx). */
+.sidebar .invite-promo {
+  margin-top: auto; margin-bottom: 8px; height: auto; padding: 8px 10px;
+  align-items: flex-start;
+}
+.sidebar .invite-promo + .footer-user { margin-top: 0; }
+.invite-promo-icon { margin-top: 2px; flex-shrink: 0; }
+.invite-promo-text { display: flex; flex-direction: column; min-width: 0; }
+.invite-promo-title { font-size: 13.5px; font-weight: 500; }
+.invite-promo-sub { font-size: 11.5px; font-weight: 400; color: var(--fg-3); line-height: 1.35; }
 .sidebar .footer-user {
   margin-top: auto; padding: 10px;
   display: flex; align-items: center; gap: 10px;
@@ -123,7 +133,8 @@ body { background: var(--bg-page); }
   display: flex; align-items: center; gap: 16px;
 }
 .topbar .crumbs { font-family: var(--font-sans); font-size: 14px; color: var(--fg-3); display:flex; align-items:center; gap:8px; }
-.topbar .crumbs .here { color: var(--fg-1); font-weight: 600; }
+.topbar .crumbs .here { color: var(--fg-1); font-weight: 600; white-space: nowrap; }
+.topbar .crumbs > span:first-child { white-space: nowrap; }
 .topbar .crumbs .sep { color: var(--fg-4); }
 .topbar .grow { flex: 1; }
 .topbar .search {
@@ -171,6 +182,44 @@ body { background: var(--bg-page); }
 .page-title { font-family: var(--font-sans); font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
 .page-sub   { font-family: var(--font-sans); font-size: 14px; color: var(--fg-3); margin-top: 6px; }
 
+/* === Page banners (above .page, outside its scroll) ===
+ * One gutter for every banner stacked over the page: the same side padding as
+ * .page, 16px between stacked banners, and .page's own top padding below the
+ * last one. Narrow screens use .page's 16px gutter (see the 767px block). */
+.dash-banner-slot { padding: 16px 32px 0; }
+.dash-banner {
+  display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap;
+  padding: 12px 12px 12px 16px; border-radius: 10px; border: 1px solid;
+  font-family: var(--font-sans); font-size: 13px; line-height: 1.5;
+}
+.dash-banner-amber { background: var(--amber-50); border-color: var(--amber-200); color: var(--amber-800); }
+.dash-banner-text { flex: 1 1 320px; min-width: 0; }
+.dash-banner-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.dash-banner-close {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent;
+  color: inherit; font-size: 18px; line-height: 1; cursor: pointer;
+}
+.dash-banner-close:hover { background: rgba(0,0,0,0.06); }
+.dash-banner-close:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+
+/* === Pending invite: the link to send by hand (Members) === */
+.invite-row { scroll-margin: 96px 0 200px; }
+.invite-link-box {
+  display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap;
+  margin-top: 8px; max-width: 560px;
+}
+.invite-link-url {
+  flex: 1 1 260px; min-width: 0; padding: 5px 8px;
+  font-family: var(--font-mono, monospace); font-size: 12px; font-weight: 400; line-height: 1.5;
+  color: var(--fg-2); background: var(--bg-sunken); border: 1px solid var(--border-1); border-radius: 6px;
+  overflow-wrap: anywhere; word-break: break-all; user-select: all;
+}
+
+/* === Welcome checklist (WelcomeChecklist.jsx) === */
+.welcome-steps { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.welcome-step-body { display: flex; flex-direction: column; gap: 10px; padding-left: 34px; }
+
 /* === Stat card === */
 .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 .stat {
@@ -194,15 +243,16 @@ body { background: var(--bg-page); }
 .card-body { padding: 18px 20px; }
 
 /* === Table === */
-.tbl { width: 100%; border-collapse: collapse; font-family: var(--font-sans); font-size: 14px; }
-.tbl th {
+.tbl, .data-table { width: 100%; border-collapse: collapse; font-family: var(--font-sans); font-size: 14px; }
+.tbl th, .data-table th {
   text-align: left; font-weight: 500; font-size: 12px; color: var(--fg-3);
   padding: 12px 20px; border-bottom: 1px solid var(--border-1);
   letter-spacing: 0.04em; text-transform: uppercase;
 }
-.tbl td { padding: 14px 20px; border-bottom: 1px solid var(--border-1); color: var(--fg-1); vertical-align: middle; }
-.tbl tr:last-child td { border-bottom: none; }
-.tbl tr:hover td { background: var(--ink-25); }
+.tbl td, .data-table td { padding: 14px 20px; border-bottom: 1px solid var(--border-1); color: var(--fg-1); vertical-align: middle; }
+.tbl tr:last-child td, .data-table tr:last-child td { border-bottom: none; }
+.tbl tr:hover td, .data-table tbody tr:hover td { background: var(--ink-25); }
+.data-table .right { text-align: right; }
 .tbl .mono { font-family: var(--font-mono); font-size: 13px; color: var(--fg-2); }
 .tbl .right { text-align: right; }
 
@@ -300,6 +350,7 @@ body { background: var(--bg-page); }
   display: flex; align-items: center; justify-content: center; z-index: 50;
   animation: fade 200ms var(--ease-out);
 }
+.scrim-setup { z-index: 1000; background: rgba(11,16,32,0.38); backdrop-filter: blur(3px); }
 .modal {
   width: 480px; max-width: 92vw;
   /* Cap height so a tall modal never clips its title or action buttons off
@@ -416,6 +467,13 @@ body { background: var(--bg-page); }
 .input:hover { border-color: var(--border-2); }
 .input:focus { border-color: var(--brand); box-shadow: var(--shadow-focus); }
 .input.mono { font-family: var(--font-mono); font-size: 13px; }
+/* iOS Safari zooms the page when a focused field is under 16px. Phones get 16px
+   on the shared dashboard and auth fields; desktop keeps 14px. Never cap zoom instead. */
+@media (max-width: 640px) {
+  .input,
+  .input.mono,
+  .form-input { font-size: 16px; }
+}
 
 /* Bare buttons that carry only inline styles (a modal's close X, a disclosure
    toggle, the password reveal) had no focus style of their own, so they fell
@@ -479,66 +537,81 @@ body { background: var(--bg-page); }
 .empty h3 { margin: 0; font-family: var(--font-sans); font-size: 16px; font-weight: 600; }
 .empty p  { margin: 0; font-family: var(--font-sans); font-size: 13.5px; color: var(--fg-3); max-width: 360px; }
 
-/* Approval is an infrequent, high-trust workflow. Its empty state gives the
-   all-clear a clear home, while keeping the one-time setup instructions close
-   to the action that starts them. */
+/* The queue is the page: a compact all-clear when nothing waits, settings
+   below as one line each. */
 .approvals-card { min-height: 0; }
-.approval-list-skeleton { min-width: 720px; }
-.approval-skeleton-row {
-  display: grid; grid-template-columns: 1fr 1.5fr 1.5fr 1fr 132px;
-  align-items: center; gap: 20px; min-height: 58px; padding: 0 20px;
-  border-bottom: 1px solid var(--border-1);
-}
-.approval-skeleton-heading {
-  min-height: 42px; background: var(--ink-25);
-}
-.approval-skeleton-row:last-child { border-bottom: 0; }
 .approvals-empty {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.62fr);
-  align-items: stretch;
-}
-.approvals-empty-summary {
-  display: flex; align-items: flex-start; gap: 18px;
-  padding: 40px;
+  display: flex; align-items: center; gap: 14px;
+  padding: 18px 20px;
 }
 .approvals-empty-icon {
-  width: 48px; height: 48px; flex: 0 0 48px;
+  width: 36px; height: 36px; flex: 0 0 36px;
   display: flex; align-items: center; justify-content: center;
   color: var(--brand); background: var(--cobalt-50);
-  border: 1px solid rgba(37,71,229,0.16); border-radius: 14px;
+  border: 1px solid rgba(37,71,229,0.16); border-radius: 10px;
 }
-.approvals-empty-copy { max-width: 490px; }
-.approvals-empty-kicker {
-  display: block; margin-bottom: 6px;
-  color: var(--mint-700); font-family: var(--font-sans); font-size: 12px;
-  font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
-}
+.approvals-empty-copy { flex: 1; min-width: 0; }
 .approvals-empty-copy h2 {
-  margin: 0; font-family: var(--font-sans); font-size: 20px;
-  font-weight: 600; letter-spacing: -0.015em;
+  margin: 0; font-family: var(--font-sans); font-size: 15px;
+  font-weight: 600; letter-spacing: -0.01em;
 }
-.approvals-empty-copy p {
-  margin: 8px 0 20px; color: var(--fg-3); font-family: var(--font-sans);
-  font-size: 14px; line-height: 1.55;
+.approvals-empty-steps {
+  display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 6px 0 0; padding: 0; list-style: none;
+  color: var(--fg-3); font-family: var(--font-sans); font-size: 12.5px;
 }
-.approvals-empty-guide {
-  padding: 32px 36px; background: var(--ink-25);
-  border-left: 1px solid var(--border-1);
-}
-.approvals-empty-guide-title {
-  font-family: var(--font-sans); font-size: 13px; font-weight: 600;
-}
-.approvals-empty-guide ol {
-  display: grid; gap: 13px; margin: 18px 0 0; padding: 0; list-style: none;
-  color: var(--fg-2); font-family: var(--font-sans); font-size: 13px;
-}
-.approvals-empty-guide li { display: flex; align-items: center; gap: 10px; }
-.approvals-empty-guide li span {
-  display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center;
+.approvals-empty-steps li { display: flex; align-items: center; gap: 6px; }
+.approvals-empty-steps li span {
+  display: inline-flex; width: 16px; height: 16px; flex: 0 0 16px; align-items: center; justify-content: center;
   border: 1px solid var(--border-1); border-radius: 999px; background: var(--bg-surface);
-  color: var(--fg-3); font-family: var(--font-mono); font-size: 10px;
+  color: var(--fg-3); font-family: var(--font-mono); font-size: 9px;
 }
+.approvals-empty-action { flex: 0 0 auto; text-decoration: none; }
+/* The queue's first-load skeleton: the all-clear's own boxes with shimmer bars. */
+.approvals-empty-sk-icon { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 10px; }
+.approvals-empty-sk-bar { display: inline-block; height: 10px; vertical-align: middle; }
+.approvals-empty-sk-action { width: 148px; height: 28px; border-radius: 8px; }
+/* The viewer note under the queue (it needs the rows to know). */
+.approvals-viewer-note { margin-top: 12px; }
+
+/* Webhooks card (API keys page) while its list loads: the Add button's place
+   is held invisibly, and the skeleton line is as tall as the one-line
+   "No webhooks yet" it usually turns into. */
+.webhooks-add-reserve { visibility: hidden; pointer-events: none; }
+.webhooks-sk-line { display: flex; align-items: center; height: 20px; }
+
+/* Settings: one row each, label left, control right. */
+.approvals-settings { margin-top: 24px; }
+.approvals-settings-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.approvals-settings-head h2 { margin-top: 0; }
+.approvals-settings-note { font-family: var(--font-sans); font-size: 12px; color: var(--fg-3); margin-bottom: 8px; }
+.approvals-settings-list:empty { display: none; }
+.approvals-setting {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+  min-height: 52px; padding: 8px 16px;
+  border-bottom: 1px solid var(--border-1);
+  font-family: var(--font-sans); font-size: 13.5px; color: var(--fg-1);
+}
+.approvals-setting:last-child { border-bottom: 0; }
+.approvals-setting-label { flex: 1 1 140px; min-width: 0; font-weight: 500; }
+.approvals-setting-control { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 0; }
+.approvals-setting-control select.input { width: auto; min-width: 120px; height: 32px; }
+.approvals-setting-number.input { width: 72px; height: 30px; padding: 0 8px; margin: 0 2px; }
+.approvals-setting-value { font-weight: 600; }
+.approvals-setting-muted { color: var(--fg-3); font-weight: 400; }
+.approvals-setting-webhook { min-width: 0; overflow-wrap: anywhere; }
+.approvals-setting-help {
+  display: inline-flex; width: 18px; height: 18px; flex: 0 0 18px; align-items: center; justify-content: center;
+  border: 1px solid var(--border-1); border-radius: 999px;
+  color: var(--fg-3); font-size: 11px; font-weight: 600; text-decoration: none;
+}
+.approvals-setting-help:hover { color: var(--brand); border-color: var(--brand); }
+.approvals-setting-more { flex: 1 1 100%; display: grid; gap: 8px; padding-bottom: 6px; }
+.approvals-slack-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.approvals-slack-form .input { flex: 1 1 280px; min-width: 0; height: 32px; }
+.approvals-slack-how { font-size: 12.5px; color: var(--fg-3); }
+.approvals-slack-how summary { cursor: pointer; }
+.approvals-slack-how ol { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.approvals-setting-error { flex: 1 1 100%; font-size: 12.5px; color: var(--red-700); }
 
 /* Subtle dot grid backdrop for the hero / empty illustrations */
 .dotgrid {
@@ -878,10 +951,30 @@ body { background: var(--bg-page); }
   /* colour set per-variant below */
 }
 
+/* Message text and the optional action, side by side */
+.toast-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 /* Message text */
 .toast-msg {
   flex: 1;
   line-height: var(--lh-base);
+}
+
+/* A long message with an action: the button goes under the text */
+.toast-stacked {
+  align-items: flex-start;
+  max-width: 400px;
+}
+.toast-stacked .toast-body {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
 }
 
 /* Optional inline action button */
@@ -1175,6 +1268,19 @@ body { background: var(--bg-page); }
   gap: 8px;
 }
 
+/* A form field whose value is still loading: the real input stays in place
+   (disabled, empty) with a shimmer bar where its text will be. */
+.input-sk-wrap { position: relative; display: grid; }
+.input-sk-wrap > .input-sk {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  height: 12px;
+  max-width: calc(100% - 40px);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
 /* Skeleton table row: matches .tbl td pattern */
 .sk-row {
   display: flex;
@@ -1245,6 +1351,32 @@ body { background: var(--bg-page); }
 .inbox-sending-details summary { align-items: center; cursor: pointer; display: flex; font: 600 13px var(--font-sans); justify-content: space-between; min-height: 46px; color: var(--fg-1); }
 .inbox-sending-details summary span:last-child { color: var(--fg-3); font-size: 12px; font-weight: 400; }
 .inbox-sending-details > p { margin: 0 0 12px; color: var(--fg-2); font: 13px/1.5 var(--font-sans); }
+.inbox-advanced-details { margin: 8px 0 16px; }
+.inbox-advanced-details summary span:only-child { color: var(--fg-1); font-size: 13px; font-weight: 600; }
+.inbox-advanced-details [data-folder-overrides] { padding: 0 0 12px; }
+.inbox-advanced-details [data-connection-type] { padding: 0 0 14px; }
+.inbox-advanced-details [data-inbox-instructions] { padding: 0 0 14px; }
+.inbox-instructions-text { font: 13px/1.5 var(--font-sans); min-height: 96px; padding: 8px; resize: vertical; }
+/* Settings > Workspace > Company mailboxes. .input fixes height at 36px, which
+   held these to two lines whatever `rows` said; the rows attribute sizes them. */
+.company-mail-text { height: auto; line-height: 1.5; padding: 8px 12px; resize: vertical; }
+.inbox-instructions-actions { align-items: center; display: flex; gap: 10px; justify-content: space-between; margin-top: 6px; }
+.inbox-instructions-count { font: 12px var(--font-sans); }
+.inbox-instructions-upsell a { color: var(--fg-1); text-decoration: underline; }
+.folder-override-control input.input { flex: 1 1 200px; height: 32px; max-width: 100%; min-width: 0; padding: 0 8px; }
+.folder-overrides-title { margin: 0 0 2px; color: var(--fg-1); font: 600 13.5px var(--font-sans); }
+.folder-overrides-help { margin: 0 0 10px; color: var(--fg-2); font: 12.5px/1.5 var(--font-sans); }
+.folder-override-row { align-items: center; display: grid; gap: 4px 12px; grid-template-columns: 76px minmax(0, 1fr); padding: 5px 0; }
+.folder-override-row > label { color: var(--fg-1); font: 500 13px var(--font-sans); }
+.folder-override-control { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 10px; min-width: 0; }
+.folder-override-control select { flex: 1 1 200px; height: 32px; max-width: 100%; min-width: 0; padding: 0 8px; }
+.folder-override-control select.folder-override-automatic { color: var(--fg-3); }
+.folder-override-control select option { color: var(--fg-1); }
+.folder-override-reset { background: none; border: 0; color: var(--fg-2); cursor: pointer; font: 12.5px var(--font-sans); padding: 0; text-decoration: underline; }
+.folder-override-reset:disabled { cursor: default; opacity: 0.5; }
+@media (max-width: 480px) {
+  .folder-override-row { grid-template-columns: minmax(0, 1fr); }
+}
 .inbox-detail-summary { margin-bottom: 4px; }
 
 /* === Form inputs: always full-width ===================================== */
@@ -1409,17 +1541,8 @@ select.input:disabled {
    the column count below with the rest of the mobile stat-grid rules. */
 .usage-stat-grid { grid-template-columns: repeat(3, 1fr); }
 
-/* Native language labels stay legible by wrapping within the card on narrow
-   screens instead of widening the mobile viewport. */
-.language-selector {
-  display: flex;
-  gap: 0;
-  align-self: flex-start;
-  border-radius: 8px;
-  border: 1px solid var(--border-1);
-  overflow: hidden;
-  width: fit-content;
-}
+/* Settings > Language: one select, sized to the longest autonym. */
+.language-select { max-width: 280px; }
 
 /* === Hamburger / menu button (hidden on desktop) ======================== */
 .menu-btn {
@@ -1531,6 +1654,12 @@ select.input:disabled {
   .page {
     padding: 20px 16px;
   }
+  .dash-banner-slot { padding-left: 16px; padding-right: 16px; }
+  .dash-banner-text { flex-basis: 100%; }
+  .dash-banner-actions { margin-left: 0; width: 100%; }
+  .dash-banner-close { margin-left: auto; }
+  .welcome-steps { padding: 16px; }
+  .welcome-step-body { padding-left: 0; }
 
   /* Page header: allow action button to wrap below the title */
   .page-header {
@@ -1538,13 +1667,10 @@ select.input:disabled {
     gap: 12px;
   }
 
-  .approvals-empty {
-    grid-template-columns: 1fr;
-  }
-  .approvals-empty-guide {
-    border-top: 1px solid var(--border-1);
-    border-left: 0;
-  }
+  .approvals-empty { flex-wrap: wrap; align-items: flex-start; }
+  .approvals-empty-copy { flex-basis: calc(100% - 50px); }
+  .approvals-empty-steps { flex-direction: column; }
+  .approvals-empty-action { margin-left: 50px; }
 
   /* Stat grid: two columns on mobile */
   .stat-grid {
@@ -1583,10 +1709,6 @@ select.input:disabled {
     grid-template-columns: 1fr;
   }
 
-  .language-selector {
-    flex-wrap: wrap;
-    width: 100%;
-  }
 
   /* Reduce card body padding */
   .card-body {
@@ -1666,6 +1788,7 @@ select.input:disabled {
   .inbox-mobile-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; color: var(--fg-2); font: 12px var(--font-sans); }
   .inbox-mobile-meta span { display: inline-flex; align-items: center; gap: 5px; }
   .inbox-mobile-error { margin: 10px 0 0; color: var(--red-700); font: 12px/1.45 var(--font-sans); }
+  .inbox-mobile-parked { margin: 10px 0 0; color: var(--fg-3); font: 12px/1.45 var(--font-sans); }
   .inbox-mobile-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
   /* 44px, not the 36px this bump started at. It is more specific than the
      `.btn` minimum in the touch-target rules above, so leaving it at 36 would
@@ -2032,43 +2155,45 @@ select.input:disabled {
 .review-shell {
   min-height: 100vh;
   background: var(--bg-page);
-  padding: 32px 16px 64px;
+  padding: 40px 16px 64px;
 }
-.review-wrap { max-width: 680px; margin: 0 auto; }
-.review-brand { display: inline-flex; margin-bottom: 20px; }
-.review-brand img { height: 26px; }
+.review-wrap { max-width: 640px; margin: 0 auto; }
+.review-brand { display: inline-flex; margin-bottom: 28px; }
+.review-brand img { height: 24px; }
 .review-card { padding: 24px; }
 .review-card-narrow { padding: 20px; }
 
 .review-head { margin-bottom: 20px; }
 .review-kicker {
-  display: inline-block; margin-bottom: 8px;
-  font-family: var(--font-mono); font-size: 11px; font-weight: 600;
-  letter-spacing: 0.08em; text-transform: uppercase; color: var(--brand);
+  display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px;
+  font-family: var(--font-sans); font-size: 12.5px; font-weight: 600; color: var(--brand);
+}
+.review-kicker::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--brand);
 }
 .review-head h1 {
-  margin: 0; font-family: var(--font-sans); font-size: 21px; font-weight: 650;
-  letter-spacing: -0.01em; line-height: 1.25; color: var(--fg-1);
+  margin: 0; font-family: var(--font-sans); font-size: 26px; font-weight: 650;
+  letter-spacing: -0.02em; line-height: 1.2; color: var(--fg-1);
 }
 .review-head .sub {
-  margin: 8px 0 0; font-family: var(--font-sans); font-size: 13.5px;
+  margin: 8px 0 0; font-family: var(--font-sans); font-size: 14.5px;
   line-height: 1.55; color: var(--fg-3);
 }
 .review-provenance {
-  margin: -8px 0 20px; font-family: var(--font-sans); font-size: 12.5px; color: var(--fg-3);
+  margin: -8px 0 16px; font-family: var(--font-sans); font-size: 12.5px; color: var(--fg-3);
 }
 
 .review-banner {
   display: flex; gap: 12px; align-items: flex-start;
-  padding: 12px 14px; margin-bottom: 20px; border-radius: 10px;
+  padding: 14px 16px; margin-bottom: 16px; border-radius: 12px;
   border: 1px solid var(--border-1); background: var(--ink-50);
 }
 .review-banner strong {
-  display: block; font-family: var(--font-sans); font-size: 14px;
+  display: block; font-family: var(--font-sans); font-size: 15px;
   font-weight: 600; color: var(--fg-1);
 }
 .review-banner p {
-  margin: 4px 0 0; font-family: var(--font-sans); font-size: 13px;
+  margin: 4px 0 0; font-family: var(--font-sans); font-size: 13.5px;
   line-height: 1.5; color: var(--fg-2);
 }
 .review-banner-icon { flex-shrink: 0; margin-top: 1px; }
@@ -2076,68 +2201,95 @@ select.input:disabled {
 .review-banner-warn { background: var(--amber-100); border-color: rgba(240,165,62,0.36); }
 .review-banner-neutral { background: var(--ink-50); }
 
-.review-rows { margin: 0; display: grid; gap: 0; }
-.review-row {
-  display: grid; grid-template-columns: 132px minmax(0, 1fr);
-  gap: 16px; padding: 11px 0; border-top: 1px solid var(--border-1);
+/* The email itself, laid out the way a mail client shows one. */
+.review-mail { padding: 20px 24px 24px; }
+.review-envelope { margin: 0; display: grid; gap: 6px; }
+.review-envelope .review-row {
+  display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px;
 }
-.review-row:first-child { border-top: 0; padding-top: 0; }
-.review-row dt {
-  font-family: var(--font-sans); font-size: 12.5px; color: var(--fg-3);
-}
-.review-row dd {
+.review-envelope dt { font-family: var(--font-sans); font-size: 13px; color: var(--fg-3); }
+.review-envelope dd {
   margin: 0; min-width: 0;
   font-family: var(--font-sans); font-size: 13.5px; line-height: 1.5; color: var(--fg-2);
 }
+.review-hint { font-size: 12.5px; margin-top: 2px; }
+.review-subject {
+  margin: 18px 0 0; padding-top: 18px; border-top: 1px solid var(--border-1);
+  font-family: var(--font-sans); font-size: 19px; font-weight: 650;
+  letter-spacing: -0.01em; line-height: 1.3; color: var(--fg-1);
+}
+.review-subject.review-muted { color: var(--fg-3); font-weight: 500; }
+/* Plain text only, never rendered HTML: rendering would load remote images and
+   report the reviewer's IP and read-time back to whoever composed the message. */
+.review-body {
+  margin: 12px 0 0; max-height: 480px; overflow: auto;
+  font-family: var(--font-sans); font-size: 15px; line-height: 1.65; color: var(--fg-1);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.review-body-note {
+  margin: 10px 0 0; font-family: var(--font-sans); font-size: 12.5px;
+  line-height: 1.5; color: var(--fg-3);
+}
+.review-attachments { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.review-file {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%;
+  padding: 6px 10px; border: 1px solid var(--border-1); border-radius: 8px;
+  font-family: var(--font-sans); font-size: 12.5px; color: var(--fg-2);
+}
+
 .review-strong { color: var(--fg-1); font-weight: 550; }
 .review-muted { color: var(--fg-3); }
 .review-wrapany { overflow-wrap: anywhere; }
+
+/* Facts for the curious, folded away so the email is what the page is about. */
+.review-details { margin-top: 12px; }
+.review-details summary {
+  cursor: pointer; padding: 6px 2px; width: fit-content;
+  font-family: var(--font-sans); font-size: 13px; color: var(--fg-3);
+}
+.review-details summary:hover { color: var(--fg-2); }
+.review-details[open] summary { margin-bottom: 4px; }
+.review-rows { margin: 0; padding: 4px 2px 0; display: grid; }
+.review-rows .review-row {
+  display: grid; grid-template-columns: 120px minmax(0, 1fr);
+  gap: 16px; padding: 8px 0; border-top: 1px solid var(--border-1);
+}
+.review-rows .review-row:first-child { border-top: 0; }
+.review-rows dt { font-family: var(--font-sans); font-size: 12.5px; color: var(--fg-3); }
+.review-rows dd {
+  margin: 0; min-width: 0;
+  font-family: var(--font-sans); font-size: 13px; line-height: 1.5; color: var(--fg-2);
+}
 .review-route { margin-top: 2px; font-family: var(--font-mono); font-size: 12px; overflow-wrap: anywhere; }
 .review-caveats {
   margin: 6px 0 0; padding-left: 16px;
   font-size: 12.5px; line-height: 1.5; color: var(--fg-3);
 }
-.review-attachments { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
-.review-attachments li {
-  display: flex; align-items: center; gap: 6px; min-width: 0;
-  font-size: 13px; color: var(--fg-2);
-}
-
-.review-message { margin-top: 22px; }
-.review-message h2 {
-  margin: 0 0 8px; font-family: var(--font-sans); font-size: 13px; font-weight: 600;
-  letter-spacing: 0.02em; text-transform: uppercase; color: var(--fg-3);
-}
-/* Plain text only, never rendered HTML: rendering would load remote images and
-   report the reviewer's IP and read-time back to whoever composed the message. */
-.review-body {
-  margin: 0; padding: 14px 16px; max-height: 420px; overflow: auto;
-  background: var(--bg-sunken, var(--ink-50)); border: 1px solid var(--border-1);
-  border-radius: 10px;
-  font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; color: var(--fg-1);
+.review-html { margin-top: 12px; }
+.review-source {
+  margin: 8px 0 0; padding: 12px 14px; max-height: 260px; overflow: auto;
+  background: var(--bg-sunken, var(--ink-50)); border: 1px solid var(--border-1); border-radius: 10px;
+  font-family: var(--font-mono); font-size: 12px; line-height: 1.55; color: var(--fg-2);
   white-space: pre-wrap; overflow-wrap: anywhere;
 }
-.review-body-source { margin-top: 8px; max-height: 260px; color: var(--fg-2); }
-.review-body-note {
-  margin: 8px 0 0; font-family: var(--font-sans); font-size: 12.5px;
-  line-height: 1.5; color: var(--fg-3);
-}
-.review-html { margin-top: 12px; }
 
+.review-wrap > .alert { margin-top: 16px; }
 .review-actions {
-  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px;
-  margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border-1);
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 20px;
 }
+.review-actions .btn { min-height: 42px; padding-left: 18px; padding-right: 18px; }
 .review-note {
-  margin: 14px 0 0; font-family: var(--font-sans); font-size: 12.5px;
-  line-height: 1.55; color: var(--fg-3);
+  margin: 16px 0 0; font-family: var(--font-sans); font-size: 12.5px;
+  line-height: 1.55; color: var(--fg-3); text-align: right;
 }
 
 @media (max-width: 560px) {
-  .review-shell { padding: 20px 12px 48px; }
+  .review-shell { padding: 24px 16px 48px; }
   .review-card { padding: 18px 16px; }
-  .review-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-  .review-head h1 { font-size: 19px; }
+  .review-mail { padding: 16px; }
+  .review-rows .review-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .review-head h1 { font-size: 22px; }
+  .review-note { text-align: left; }
   /* Full-width targets on a phone; the buttons must never be pushed off-screen
      the way the signature Save button once was. */
   .review-actions { flex-direction: column-reverse; align-items: stretch; }
@@ -2145,6 +2297,59 @@ select.input:disabled {
 }
 
 /* === Approvals: decided history ================================ */
+/* ── The approvals queue ──────────────────────────────────────────────── */
+.approvals-source { font-weight: 500; overflow-wrap: anywhere; }
+.approvals-source-kind { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 400; color: var(--fg-3); }
+.approvals-cell-sub { display: block; margin-top: 2px; font-size: 12.5px; color: var(--fg-3); overflow-wrap: anywhere; }
+.approvals-wrap { overflow-wrap: anywhere; }
+.approvals-time-left { white-space: nowrap; }
+.approvals-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.approvals-rule-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  padding: 12px 20px; border-bottom: 1px solid var(--border-1);
+  font-family: var(--font-sans); font-size: 13.5px; color: var(--fg-2);
+}
+.approvals-rule-bar > span { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+.approvals-outcome { display: block; font-weight: 500; }
+.approvals-outcome-failed { color: var(--red-500); }
+.approvals-outcome-reason { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 400; color: var(--fg-3); max-width: 340px; }
+.approvals-result-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-family: var(--font-sans); font-size: 13.5px; }
+.approvals-result-list li { display: flex; justify-content: space-between; gap: 12px; overflow-wrap: anywhere; }
+.approvals-result-list li > span:last-child { flex: none; color: var(--fg-3); }
+
+/* The original of a held forward, written by its sender. */
+.original-message { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-1); font-family: var(--font-sans); font-size: 13.5px; color: var(--fg-1); }
+.original-message-title { font-size: 12.5px; color: var(--fg-3); margin-bottom: 8px; }
+.original-message dl { margin: 0; display: grid; gap: 6px; }
+.original-message dl > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; }
+.original-message dt { color: var(--fg-3); }
+.original-message dd { margin: 0; overflow-wrap: anywhere; }
+.original-message-preview { unicode-bidi: isolate; white-space: pre-wrap; overflow-wrap: anywhere; }
+.original-message-files { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.original-message-files li { display: flex; gap: 8px; align-items: baseline; overflow-wrap: anywhere; min-width: 0; }
+.original-message-files li > span:first-child { min-width: 0; unicode-bidi: isolate; }
+.original-message-files li > span:last-child { flex: none; color: var(--fg-3); }
+.original-message-note { margin: 8px 0 0; font-size: 12.5px; color: var(--fg-3); }
+
+/* Too narrow for five columns: each row becomes a block, with its label above the value. */
+@media (max-width: 1000px) {
+  .approvals-table thead { display: none; }
+  .approvals-table, .approvals-table tbody, .approvals-table tr, .approvals-table td { display: block; width: 100%; }
+  .approvals-table tr { padding: 12px 16px; border-bottom: 1px solid var(--border-1); }
+  .approvals-table tr:last-child { border-bottom: 0; }
+  .approvals-table td, .approvals-table td.right { padding: 4px 0; border: 0; text-align: left; }
+  .approvals-table tbody tr:hover td { background: transparent; }
+  .approvals-table td[data-label]:not([data-label=""])::before {
+    content: attr(data-label); display: block; font-size: 12px; color: var(--fg-3);
+  }
+  .approvals-actions { justify-content: stretch; margin-top: 8px; }
+  .approvals-actions .btn { flex: 1 1 auto; justify-content: center; }
+  .approvals-time-left { white-space: normal; }
+  .approvals-rule-bar { padding: 12px 16px; }
+  .approvals-rule-bar .btn { width: 100%; justify-content: center; }
+  .original-message dl > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+
 .approvals-decided { margin-top: 20px; }
 .approvals-decided-title {
   font-family: var(--font-sans); font-size: 13px; font-weight: 600;
@@ -2200,3 +2405,182 @@ select.input:disabled {
  * still governs phones, and the run tables scroll inside their own `.tbl-wrap`
  * rather than pushing the page sideways.
  */
+
+/* A parked inbox (over a lower plan's inbox cap, see src/lib/billing/parking.ts):
+   still listed and openable, visibly not in use. */
+.inbox-row-parked { opacity: 0.6; }
+
+/* === Workflows page ============================================ */
+.workflow-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.workflow-card { display: flex; flex-direction: column; padding: 18px 20px; gap: 12px; }
+.workflow-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.workflow-card-head h2 { margin: 0; font-family: var(--font-sans); font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--fg-1); }
+.workflow-prompt {
+  margin: 0; flex: 1; padding: 12px 14px; border-radius: 8px;
+  background: var(--ink-25); border: 1px solid var(--border-1);
+  font-family: var(--font-sans); font-size: 13px; line-height: 1.55; color: var(--fg-2);
+}
+.workflow-card-foot { display: flex; justify-content: flex-end; }
+.workflow-url { font-family: var(--font-mono); font-size: 12.5px; color: var(--fg-1); word-break: break-all; }
+
+/* An on/off switch built on a plain checkbox, so it keeps native keyboard and
+   form behaviour. Used by the automations table. */
+.switch-row { display: inline-flex; align-items: center; gap: 8px; }
+input.switch {
+  -webkit-appearance: none; appearance: none; margin: 0; flex: none;
+  width: 30px; height: 18px; border-radius: 999px; position: relative;
+  background: var(--ink-200, #d5d8e0); transition: background 120ms var(--ease-out); cursor: inherit;
+}
+input.switch::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+  border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(11,16,32,0.2);
+  transition: transform 120ms var(--ease-out);
+}
+input.switch:checked { background: var(--brand); }
+input.switch:checked::after { transform: translateX(12px); }
+input.switch:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
+input.switch:disabled { opacity: 0.55; }
+
+/* === Settings: sticky section list + one 640px column of cards ===
+ * The list jumps within the one scrolling .page; each card keeps its own save.
+ * Cards carry their own marginTop 14 inline (that is the gap between them);
+ * the first card under a group label starts flush. Below 1000px the list becomes a chip row. */
+.settings-layout { display: grid; grid-template-columns: 168px minmax(0, 640px); gap: 40px; align-items: start; }
+.settings-nav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 2px; padding-top: 4px; }
+.settings-nav button {
+  text-align: left; padding: 7px 10px; border: 0; border-radius: 7px; background: transparent; cursor: pointer;
+  font-family: var(--font-sans); font-size: 13.5px; font-weight: 500; color: var(--fg-2);
+}
+.settings-nav button:hover { background: var(--ink-25); color: var(--fg-1); }
+.settings-nav button[aria-current="true"] { background: var(--brand-soft); color: var(--brand); }
+.settings-nav button.settings-nav-danger { color: var(--red-700); }
+.settings-nav button.settings-nav-danger[aria-current="true"] { background: var(--red-100); }
+.settings-main { min-width: 0; }
+.settings-section { scroll-margin-top: 8px; }
+.settings-group-label {
+  font-family: var(--font-sans); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--fg-3); margin: 0 0 10px;
+}
+.settings-section > .settings-group-label { margin-top: 26px; }
+.settings-main > .settings-group-label:first-child { margin-top: 4px; }
+.settings-section > .settings-group-label + .card,
+.settings-main > .settings-group-label + .settings-section > .card:first-child { margin-top: 0 !important; }
+@media (max-width: 1000px) {
+  .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .settings-nav { position: static; flex-direction: row; flex-wrap: wrap; gap: 6px; padding-top: 0; }
+  .settings-nav button { padding: 5px 10px; border: 1px solid var(--border-1); }
+}
+
+/* === Inbox settings side panel ==============================================
+   components/dashboard/InboxSettings.jsx. */
+.inbox-health { display: grid; gap: 14px; }
+/* Name, actions, close: one row, and the close button has its own column, so
+   it can never sit on top of an action. Phones: name and close, then actions. */
+.inbox-health-top {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: start; gap: 12px 16px;
+  grid-template-areas: "id actions close";
+}
+.inbox-health-top > .inbox-health-id { grid-area: id; }
+.inbox-health-top > .inbox-health-actions { grid-area: actions; }
+.inbox-health-top > .inbox-panel-close { grid-area: close; }
+.inbox-health-id { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.inbox-health-logo {
+  width: 48px; height: 48px; flex-shrink: 0; display: grid; place-items: center;
+  border: 1px solid var(--border-1); border-radius: 12px; background: var(--bg-surface);
+}
+.inbox-health-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.inbox-health-title h2 {
+  margin: 0; font: 600 20px/1.25 var(--font-sans); letter-spacing: -0.01em; color: var(--fg-1);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+}
+.inbox-health-address { margin-top: 3px; font: 12.5px var(--font-mono); color: var(--fg-3); overflow-wrap: anywhere; }
+.inbox-health-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.inbox-health-error {
+  padding: 10px 12px; border-radius: 8px; background: var(--red-100);
+  border: 1px solid rgba(229,72,77,0.25); color: var(--red-700); font: 12.5px/1.5 var(--font-sans);
+}
+.inbox-health-facts {
+  margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1px; background: var(--border-1); border: 1px solid var(--border-1); border-radius: 10px; overflow: hidden;
+}
+.inbox-health-facts > div { background: var(--bg-surface); padding: 10px 12px; min-width: 0; }
+.inbox-health-facts dt { font: 12px var(--font-sans); color: var(--fg-3); }
+.inbox-health-facts dd { margin: 3px 0 0; font: 500 13.5px var(--font-sans); color: var(--fg-1); overflow-wrap: anywhere; }
+.inbox-compat { border-radius: 10px; }
+.inbox-compat summary {
+  display: inline-flex; align-items: center; gap: 10px; cursor: pointer;
+  font: 500 13px var(--font-sans); color: var(--fg-2);
+}
+.inbox-compat summary:hover { color: var(--fg-1); }
+.inbox-compat ul { margin: 10px 0 6px; padding-left: 18px; font: 13px/1.55 var(--font-sans); color: var(--fg-2); }
+.inbox-compat-profile { font: 11.5px var(--font-mono); color: var(--fg-3); }
+.inbox-manage-note { margin: 0; font: 12.5px var(--font-sans); color: var(--fg-3); }
+
+.inbox-section-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.inbox-save-status { margin: 0 auto 0 0; font: 12.5px var(--font-sans); color: var(--amber-700, var(--fg-2)); }
+.inbox-save-status.is-error { color: var(--red-700); margin: 0; }
+.inbox-section-rule { border: 0; border-top: 1px solid var(--border-1); margin: 16px 0; }
+.inbox-choice-list { display: grid; gap: 8px; }
+.inbox-choice-list [data-workspace-instructions-opt-in] { margin-top: 4px; font-size: 12.5px !important; }
+.inbox-danger-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.inbox-danger-row p { margin: 0; flex: 1 1 260px; font: 13px/1.5 var(--font-sans); color: var(--fg-2); }
+/* The review choice has the section title already. */
+.inbox-panel-section .review-mode { margin-top: 0; }
+
+/* The whole panel scrolls; the tabs stick. */
+/* padding 0: on phones .scrim pads dialogs into a sheet; the panel goes edge to edge. */
+.inbox-panel-scrim { justify-content: flex-end; align-items: stretch; padding: 0; }
+.inbox-panel {
+  width: min(760px, 100vw); height: 100dvh; overflow-y: auto; outline: none;
+  background: var(--bg-surface); border-left: 1px solid var(--border-1); box-shadow: var(--shadow-4);
+  animation: inbox-panel-in 220ms var(--ease-out);
+}
+@keyframes inbox-panel-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .inbox-panel { animation: none; } }
+.inbox-panel-head { position: relative; padding: 22px 28px 0; }
+.inbox-panel-close {
+  margin: -2px -6px 0 0; padding: 6px; border: 0; background: transparent;
+  border-radius: 8px; color: var(--fg-3); cursor: pointer; line-height: 1;
+}
+.inbox-panel-close:hover { background: var(--bg-sunken); color: var(--fg-1); }
+.inbox-tabs {
+  position: sticky; top: 0; z-index: 1; display: flex; gap: 2px;
+  /* Scrolls sideways only if a translation is too wide, without a scrollbar. */
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  margin: 18px -28px 0; padding: 0 28px; background: var(--bg-surface); border-bottom: 1px solid var(--border-1);
+}
+.inbox-tabs::-webkit-scrollbar { display: none; }
+.inbox-tabs button {
+  flex-shrink: 0; padding: 12px 12px 11px; border: 0; border-bottom: 2px solid transparent; background: transparent;
+  font: 500 13.5px var(--font-sans); color: var(--fg-3); cursor: pointer; margin-bottom: -1px;
+}
+.inbox-tabs button:hover { color: var(--fg-1); }
+.inbox-tabs button.is-active { color: var(--fg-1); border-bottom-color: var(--brand); }
+.inbox-panel-body { padding: 24px 28px 40px; display: grid; gap: 28px; }
+.inbox-panel-section h3 { margin: 0; font: 600 15px var(--font-sans); color: var(--fg-1); }
+.inbox-panel-desc { margin: 4px 0 16px; font: 13px/1.55 var(--font-sans); color: var(--fg-3); }
+.inbox-panel-section.is-danger {
+  padding: 16px; border: 1px solid rgba(229,72,77,0.35); border-radius: 12px;
+}
+.inbox-panel-section.is-danger h3 { color: var(--red-700); margin-bottom: 10px; }
+.inbox-summary { display: grid; border: 1px solid var(--border-1); border-radius: 10px; overflow: hidden; margin-top: 12px; }
+.inbox-summary-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto 14px; align-items: center; gap: 12px;
+  padding: 12px 14px; border: 0; border-top: 1px solid var(--border-1); background: var(--bg-surface);
+  text-align: left; cursor: pointer; font: 13.5px var(--font-sans); color: var(--fg-1);
+}
+.inbox-summary-row:first-child { border-top: 0; }
+.inbox-summary-row:hover { background: var(--bg-sunken); }
+.inbox-summary-row > span:nth-child(2) { color: var(--fg-3); max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inbox-summary-row svg { color: var(--fg-3); }
+@media (max-width: 640px) {
+  .inbox-panel-head { padding: 18px 18px 0; }
+  .inbox-health-top { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "id close" "actions actions"; }
+  .inbox-health-actions { width: 100%; flex-wrap: nowrap; }
+  .inbox-tabs button { padding: 12px 9px 11px; }
+  .inbox-health-actions .btn { flex: 1 1 0; min-width: 0; justify-content: center; }
+  .inbox-health-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inbox-health-facts > div { padding: 8px 10px; }
+  .inbox-tabs { margin: 14px -18px 0; padding: 0 18px; }
+  .inbox-panel-body { padding: 20px 18px 32px; }
+}

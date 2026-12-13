@@ -152,7 +152,7 @@ export function useListInteractions(options: ListInteractionOptions): ListIntera
     const act = (name: string, key: MessageKey) => {
       if (name === "check") tick(key);
       else if (name === "star") {
-        if (refuseWrite()) return;
+        if (refuseWrite(key)) return;
         // The star of a conversation row is the conversation's.
         if (opts.current.getRow(key)) void mailActions.star(conversationKeys(key), !conversationStarred(key));
       } else if (name === "trace") {
@@ -195,7 +195,7 @@ export function useListInteractions(options: ListInteractionOptions): ListIntera
       }
       getPlatform().haptics.tick();
       const run = () => {
-        if (!canWrite()) return;
+        if (!canWrite(key)) return;
         const all = conversationKeys(key);
         void (action === "archive" ? mailActions.archive(all) : mailActions.trash(all));
         // The row normally unmounts with the cache write. If it stays (the
@@ -307,7 +307,7 @@ export function useListInteractions(options: ListInteractionOptions): ListIntera
           y0: t.clientY,
           // One layout read per touch, in the handler, never during render.
           width: rowEl.offsetWidth,
-          allowed: swipeAllowed(row?.folder_role ?? null, !o.phone || isGhost || ticking() || !!actOf(e.target) || !canWrite()),
+          allowed: swipeAllowed(row?.folder_role ?? null, !o.phone || isGhost || ticking() || !!actOf(e.target) || !canWrite(key)),
           intent: null,
           dx: 0,
           px: t.clientX,

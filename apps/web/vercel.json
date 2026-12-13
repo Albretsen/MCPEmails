@@ -1,16 +1,22 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "bash scripts/vercel-ignore.sh",
   "functions": {
-    "app/api/mcp/route.ts": { "regions": ["iad1"] },
     "app/api/automations/preview/route.ts": { "regions": ["iad1"] },
     "app/api/inboxes/imap/route.ts": { "regions": ["iad1"] },
     "app/api/inboxes/app-password/route.ts": { "regions": ["iad1"] },
     "app/api/inboxes/fastmail-app-password/route.ts": { "regions": ["iad1"] },
     "app/api/inboxes/[id]/check/route.ts": { "regions": ["iad1"] },
+    "app/api/inboxes/[id]/connection/route.ts": { "regions": ["iad1"] },
+    "app/api/inboxes/[id]/folders/route.ts": { "regions": ["iad1"] },
     "app/api/inboxes/[id]/route.ts": { "regions": ["iad1"] },
+    "app/api/internal/legacy-tls/route.ts": { "regions": ["iad1"] },
+    "app/api/onboarding/inbox-proof/route.ts": { "regions": ["iad1"] },
     "app/auth/gmail/callback/route.ts": { "regions": ["iad1"] },
     "app/auth/outlook/callback/route.ts": { "regions": ["iad1"] },
     "app/auth/outlook/admin-consent/route.ts": { "regions": ["iad1"] },
+    "app/auth/zoho/callback/route.ts": { "regions": ["iad1"] },
+    "app/auth/fastmail/callback/route.ts": { "regions": ["iad1"] },
     "app/.well-known/**": { "regions": ["iad1"] },
     "app/api/**": { "regions": ["arn1"] },
     "app/admin/**": { "regions": ["arn1"] },
@@ -20,7 +26,16 @@
     "app/approvals/**": { "regions": ["arn1"] },
     "app/invite/**": { "regions": ["arn1"] },
     "app/signup/**": { "regions": ["arn1"] },
+    "app/onboarding/**": { "regions": ["arn1"] },
+    "app/r/**": { "regions": ["arn1"] },
     "app/(auth)/**": { "regions": ["arn1"] },
-    "app/**": { "regions": ["iad1"] }
+    "app/u/**": { "regions": ["arn1"] },
+    "app/upgrade/done/**": { "regions": ["arn1"] },
+    "app/robots.ts": { "regions": ["iad1"] },
+    "app/sitemap.ts": { "regions": ["iad1"] },
+    "app/**": { "regions": ["arn1"] }
+  },
+  "schedules": {
+    "outage-watch": { "schedule": "* * * * *", "path": "/api/internal/outage-watch", "requestMethod": "GET", "jitter": 1 }
   }
 }

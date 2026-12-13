@@ -38,6 +38,7 @@ interface WireError {
   code: string;
   message: string;
   retryable: boolean;
+  tool_code?: string;
 }
 
 interface Failure {
@@ -60,20 +61,22 @@ const ALLOWED: Record<string, readonly string[]> = {
   archive: ["message_ids", "idempotency_key"],
   delete: ["message_ids", "permanent", "idempotency_key"],
   send: ["to", "cc", "bcc", "subject", "body", "html_body", "reply_to", "from", "include_signature", "attachments", "idempotency_key"],
-  reply: ["message_id", "to", "body", "html_body", "reply_all", "cc", "bcc", "from", "include_signature", "attachments", "idempotency_key"],
+  reply: ["message_id", "to", "body", "html_body", "reply_all", "cc", "bcc", "from", "include_signature", "attachments", "send_anyway", "idempotency_key"],
   forward: ["message_id", "to", "cc", "bcc", "body", "html_body", "include_attachments", "as_attachment", "from", "include_signature", "idempotency_key"],
   draft_list: ["limit"],
   draft_read: ["draft_id", "include_html"],
   draft_create: ["to", "cc", "bcc", "subject", "body", "html_body", "include_signature", "message_id", "reply_all", "idempotency_key"],
   draft_update: ["draft_id", "to", "cc", "bcc", "subject", "body", "html_body", "include_signature", "idempotency_key"],
   draft_delete: ["draft_id", "idempotency_key"],
-  draft_send: ["draft_id", "to", "cc", "bcc", "idempotency_key"],
+  draft_send: ["draft_id", "to", "cc", "bcc", "send_anyway", "idempotency_key"],
   schedule_list: ["limit"],
   schedule_create: ["to", "cc", "bcc", "subject", "body", "html_body", "reply_to", "send_at", "attachments", "idempotency_key"],
   schedule_cancel: ["id"],
   contacts: ["query", "limit", "offset"],
   attachment: ["message_id", "attachment_index", "filename"],
 };
+/** Ops refused on an inbox the person can only read (403 `mailbox_read_only`). */
+const SEND_LEVEL = new Set(["send", "reply", "forward", "draft_send", "schedule_create", "schedule_cancel", "flag", "move", "archive", "delete"]);
 /** Ops that may be called without an inbox. */
 const NO_INBOX = new Set(["schedule_list", "schedule_cancel", "contacts"]);
 
@@ -104,6 +107,7 @@ export function fakeInbox(id: string, email: string, provider: Inbox["provider"]
     // Every `/session` inbox carries these two (app.ts, `sessionInboxList`).
     status: "ok",
     status_reason: null,
+    access: "send",
   };
 }
 
@@ -419,6 +423,12 @@ export class FakeBackend {
     };
   }
 
+  /** `/session` access for one inbox from now on. "read" makes every
+   *  send-level op on it answer 403 `mailbox_read_only`, as the server does. */
+  setInboxAccess(inbox_id: string, access: "read" | "send"): void {
+    this.inboxes = this.inboxes.map((i) => (i.inbox_id === inbox_id ? { ...i, access } : i));
+  }
+
   /** What `/session` says about one inbox from now on, as the server's
    *  `health.state` would: "ok" (reason null), "reconnect_required" with
    *  password_refused | access_revoked | sender_identity, or "error" with
@@ -674,6 +684,14 @@ export class FakeBackend {
     if (reason && REFUSING.has(reason)) {
       this.refusedCalls.push(c);
       throw { code: "reconnect_required", message: "Reconnect this mailbox in the dashboard.", retryable: false } satisfies WireError;
+    }
+    if (SEND_LEVEL.has(c.op) && this.inboxes.find((i) => i.inbox_id === inbox_id)?.access === "read") {
+      throw {
+        code: "forbidden",
+        message: "You can read this mailbox but not send from it.",
+        retryable: false,
+        tool_code: "mailbox_read_only",
+      } satisfies WireError;
     }
     const a = c.args ?? {};
     const all = this.messages.get(inbox_id) ?? [];

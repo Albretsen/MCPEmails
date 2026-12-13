@@ -13,6 +13,14 @@ import { useTranslations } from 'next-intl';
  *  - After accept: redirect to /dashboard?joined=1.
  */
 
+const STATE_CHANGED = new Set([
+  'invite_not_found',
+  'invite_already_accepted',
+  'invite_expired',
+  'invite_email_mismatch',
+  'already_a_member',
+]);
+
 function maskEmail(email) {
   const [local, domain] = email.split('@');
   if (!domain) return email;
@@ -51,6 +59,12 @@ export function InviteAcceptUI({
       const res = await fetch(`/api/workspaces/invite/${token}/accept`, { method: 'POST' });
       const data = await res.json();
       if (!res.ok) {
+        // The invite changed state while the page was open (expired, used,
+        // cancelled, wrong account): the server page has a screen for each.
+        if (STATE_CHANGED.has(data.error_code)) {
+          router.refresh();
+          return;
+        }
         setError(data.error ?? t('invite.errorAccept'));
         return;
       }
@@ -75,7 +89,7 @@ export function InviteAcceptUI({
     }}>
       {/* Logo */}
       <div style={{ marginBottom: 32 }}>
-        <img className="logo-light" src="/logo-wordmark.svg" width="280" height="48" alt="MCP Emails" style={{ height: 28, opacity: 0.9 }} /><img className="logo-dark" src="/logo-wordmark-dark.svg" width="280" height="48" alt="MCP Emails" style={{ height: 28, opacity: 0.9 }} />
+        <img className="logo-light" src="/logo-wordmark.svg" width="280" height="48" alt="MCPEmails" style={{ height: 28, opacity: 0.9 }} /><img className="logo-dark" src="/logo-wordmark-dark.svg" width="280" height="48" alt="MCPEmails" style={{ height: 28, opacity: 0.9 }} />
       </div>
 
       {/* Card */}

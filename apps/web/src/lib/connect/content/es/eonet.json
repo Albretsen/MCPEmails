@@ -1,0 +1,94 @@
+{
+  "_sources": [
+    "https://support.eonet.jp/setup/mail/imap/another/setup_imap.html",
+    "https://support.eonet.jp/usqa/mail/3001262_14141.html"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "eo メールパスワード, impresa en tu 登録証",
+    "helpUrl": "https://support.eonet.jp/setup/mail/imap/another/setup_imap.html",
+    "usernameForm": "Tu dirección de correo completa de eo. La página de servidores de eo indica como cuenta お客さまのメールアドレス.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Correo de eo en Claude: IMAP y la conservación de 60 días",
+    "description": "Conecta eo (eonet.ne.jp) a Claude o clientes MCP en imaps.eonet.ne.jp:993 con la メールパスワード. Amplía el buzón para conservar el correo más de 60 días."
+  },
+  "hero": {
+    "eyebrow": "eo + IA",
+    "titleLine1": "Conecta el correo de eo a Claude,",
+    "titleLine2": "Cursor, ChatGPT y cualquier cliente MCP",
+    "lead": "Dale a tu agente de IA una bandeja real de eonet.ne.jp. Lee, busca, envía, responde, programa y organiza correo por IMAP con los ajustes que eo publica, sin nada que activar antes.",
+    "answer": "Claude no puede acceder por sí solo al correo de eo. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en imaps.eonet.ne.jp en el puerto 993, autenticándose con tu dirección de correo completa de eo y la メールパスワード, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. eo publica sus ajustes IMAP y recomienda IMAP a quienes usan el correo en varios dispositivos. Lo que conviene saber antes de depender de él es la conservación: en el buzón predeterminado de 200 MB, el correo se borra 60 días después de llegar. Una bandeja es gratis, para siempre.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "メールパスワード, dirección completa como usuario",
+    "meta2": "El correo se obtiene en vivo, nunca se almacena"
+  },
+  "method": {
+    "title": "Cómo se conecta el correo de eo: IMAP con SSL y la contraseña de correo",
+    "body": "La página de servidores de eo indica <code>imaps.eonet.ne.jp</code> en el puerto 993, como IMAP4 sobre SSL, y <code>smtps.eonet.ne.jp</code> en el puerto 465 con SSL/TLS y autenticación. La cuenta es <b>お客さまのメールアドレス</b>, es decir, tu dirección completa, y la <b>メールパスワード</b> se introduce tanto en el servidor de recepción como en el de envío. eo dice que la contraseña de correo tiene 8 caracteres en su estado inicial y que los datos que necesitas están en tu <b>登録証</b>. No hay ningún permiso que conceder antes ni una contraseña de aplicación aparte. Fíjate en la letra s de ambos nombres de servidor: no son los nombres imap y smtp a secas que un cliente de correo suele suponer."
+  },
+  "setup": [
+    {
+      "h": "Crea tu cuenta gratis en MCPEmails",
+      "p": "Regístrate en mcpemails.com. El plan gratuito conecta una bandeja para siempre y no pide tarjeta. Deja la pestaña abierta; la parte de eo lleva unos minutos."
+    },
+    {
+      "h": "Localiza tu dirección de correo y tu contraseña de correo",
+      "p": "Ambas están en el <b>登録証</b> que eo envió cuando se dio de alta la línea. La que hay que usar es la <b>メールパスワード</b>, de 8 caracteres salvo que la hayas cambiado. Si la has cambiado, usa la actual."
+    },
+    {
+      "h": "Introduce la dirección completa y la contraseña de correo en MCPEmails",
+      "p": "Elige IMAP / SMTP, introduce tu dirección de correo completa de eo y pega la メールパスワード. Los servidores y puertos ya vienen rellenados y se confirmaron con una conexión TLS real."
+    },
+    {
+      "h": "Pega la URL MCP en tu cliente de IA",
+      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de eo."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "El correo de más de 60 días se borra salvo que amplíes el buzón",
+      "p": "El buzón predeterminado de eo es de 200 MB con un periodo de conservación de 60 días, y eo avisa directamente a quienes usan IMAP: con los ajustes iniciales, el correo desaparece cuando tiene más de 60 días. Como IMAP guarda el correo en el servidor y en ningún otro sitio, un agente al que se pregunte por un mensaje de hace unos meses no encuentra nada que leer. eo ofrece una ampliación gratuita a 5 GB, que se solicita en eoマイページ y que hace ilimitado el periodo de conservación. La 迷惑メールフォルダー y la ゴミ箱フォルダー mantienen su límite de 60 días incluso entonces."
+    },
+    {
+      "h": "El único método de inicio de sesión que indica el servidor es LOGIN, sin IDLE ni MOVE",
+      "p": "Antes de iniciar sesión, <code>imaps.eonet.ne.jp</code> anuncia <code>IMAP4 IMAP4rev1 UIDPLUS AUTH=LOGIN</code> y nada más. No hay <code>AUTH=PLAIN</code> ni <code>SASL-IR</code>, así que un cliente que solo admite PLAIN no tiene ningún mecanismo que pueda usar. MCPEmails inicia sesión con el comando LOGIN normal. Sin <code>IDLE</code>, el correo nuevo se detecta consultando periódicamente, y sin <code>MOVE</code>, mover un mensaje se ejecuta como una copia, una marca y un expunge."
+    },
+    {
+      "h": "Por encima de su capacidad, el buzón no guarda correo nuevo",
+      "p": "eo indica que, una vez que el buzón supera su capacidad, no se puede guardar más correo. Los 200 MB predeterminados se llenan rápido con adjuntos, así que, si piensas seguir usando el buzón por IMAP, conviene solicitar pronto la ampliación a 5 GB, tanto por el espacio como por la conservación."
+    }
+  ],
+  "limits": [
+    "El buzón predeterminado tiene 200 MB y conserva el correo 60 días. La ampliación gratuita a 5 GB hace ilimitada la conservación, salvo en las carpetas de spam y papelera, que siguen en 60 días.",
+    "No hay soporte de IDLE, así que el correo se consulta periódicamente. Tu agente ve un mensaje nuevo la próxima vez que revisa, no en el momento en que llega.",
+    "No hay contraseña de aplicación ni OAuth, así que la credencial guardada es la メールパスワード. Si la cambias, el buzón se desconecta hasta que introduzcas la nueva."
+  ],
+  "faq": [
+    {
+      "q": "¿Funciona Claude con el correo de eo?",
+      "a": "No por sí solo. Claude no tiene un conector integrado para eo y no puede abrir una conexión IMAP por sí mismo. Conectar un servidor MCP como MCPEmails al buzón por IMAP le da a Claude acceso para leer, buscar, enviar, responder, reenviar, programar y organizar, y la misma conexión funciona desde Cursor, ChatGPT y otros clientes MCP."
+    },
+    {
+      "q": "¿Cuáles son los ajustes IMAP y SMTP del correo de eo?",
+      "a": "IMAP es imaps.eonet.ne.jp en el puerto 993 con SSL. SMTP es smtps.eonet.ne.jp en el puerto 465 con SSL/TLS y autenticación. El usuario es tu dirección de correo completa de eo y la contraseña es la メールパスワード. Ambos servidores se confirmaron con una conexión TLS real en la fecha que figura en esta página."
+    },
+    {
+      "q": "¿Por qué ha desaparecido correo antiguo de mi buzón de eo?",
+      "a": "En su estado inicial, el buzón conserva el correo 60 días, y con IMAP la única copia está en el servidor. Solicita la ampliación gratuita a 5 GB en eoマイページ y el periodo de conservación pasa a ser ilimitado, salvo en las carpetas de spam y papelera."
+    },
+    {
+      "q": "¿Hay que activar antes IMAP en eo?",
+      "a": "La página de servidores de eo indica los ajustes IMAP sin ningún requisito previo y sin nada que habilitar. Si el inicio de sesión se rechaza, comprueba que el usuario sea la dirección de correo completa y que la contraseña sea la メールパスワード."
+    },
+    {
+      "q": "¿Se almacena mi correo de eo en sus servidores?",
+      "a": "No. Los mensajes se obtienen en vivo de eo por IMAP en cada solicitud y se pasan a tu cliente de IA. Las credenciales se cifran en reposo y el cuerpo de los mensajes no se conserva."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a tu IA una bandeja de correo de eo",
+    "sub": "Conecta el correo de eo en minutos con los ajustes que eo publica. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

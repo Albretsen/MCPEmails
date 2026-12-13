@@ -1,0 +1,127 @@
+{
+  "meta": {
+    "title": "Connettori email di Claude e ChatGPT vs server MCP",
+    "description": "Cosa sanno fare i connettori email integrati di Claude e ChatGPT e i server MCP di Fastmail e Zoho, a confronto con MCPEmails. Con fonti e date."
+  },
+  "hero": {
+    "eyebrow": "Connettori nativi vs MCP",
+    "titleLine1": "I connettori integrati ora inviano email.",
+    "titleLine2": "Ecco dove si fermano.",
+    "lead": "Claude e ChatGPT possono leggere e inviare la posta di Gmail e di Microsoft, e Fastmail e Zoho hanno i propri server MCP. Ognuno copre un solo provider o funziona dentro una sola app. MCPEmails mette tutte le tue caselle di posta dietro un unico collegamento che funziona in qualsiasi client MCP.",
+    "updated": "Informazioni su terze parti verificate il {date}. Ogni affermazione rimanda alla sua fonte.",
+    "ctaPrimary": "Collega una casella gratis",
+    "ctaSecondary": "Leggi la documentazione"
+  },
+  "kinds": {
+    "title": "Due tipi di soluzione nativa",
+    "sub": "Spesso vengono messi insieme, ma si distinguono proprio nelle due cose che contano: quali caselle raggiungono e in quali app funzionano.",
+    "apps": {
+      "h": "Connettori integrati in un'app AI",
+      "p": "I connettori Gmail e Microsoft 365 di Claude e le app Gmail e Outlook di ChatGPT. Non c'è niente da installare, e ora inviano email. Funzionano solo dentro quella singola app, e il connettore Microsoft 365 di Claude accetta un account personale Outlook.com o Hotmail solo con i piani Free, Pro, Max e Ultra, non con Team o Enterprise."
+    },
+    "provider": {
+      "h": "Il server MCP di un provider di posta",
+      "p": "Fastmail e Zoho Mail hanno ciascuno un server MCP ufficiale, e il server MCP per Gmail di Google è in anteprima per sviluppatori. Funzionano in qualsiasi client MCP, ma ognuno raggiunge solo le caselle del proprio provider."
+    }
+  },
+  "axes": {
+    "title": "In cosa un server MCP gestito si distingue ancora",
+    "sub": "Tre differenze che trovano conferma nelle pagine che abbiamo letto. Dove le opzioni integrate hanno recuperato terreno, lo dice la tabella qui sotto.",
+    "items": {
+      "coverage": {
+        "tag": "Copertura",
+        "h": "Tutte le caselle, un solo collegamento",
+        "p": "MCPEmails collega Gmail, Outlook (compreso Outlook.com personale), iCloud, Yahoo, Fastmail, Zoho, Yandex e qualsiasi casella IMAP, anche più di una alla volta dietro un unico URL MCP. Un connettore integrato raggiunge Gmail e la posta di Microsoft, e il server di un provider raggiunge quel provider."
+      },
+      "actions": {
+        "tag": "Controllo",
+        "h": "Programma, metti in attesa e organizza",
+        "p": "I connettori integrati inviano, rispondono e inoltrano. MCPEmails in più programma gli invii per un momento successivo, può mettere la posta in uscita in attesa della tua approvazione casella per casella, e sposta, copia, contrassegna, archivia ed elimina in ogni casella collegata."
+      },
+      "portable": {
+        "tag": "Portabilità",
+        "h": "Una configurazione, tutte le app AI",
+        "p": "I connettori di Claude e di ChatGPT funzionano solo dentro la propria app. MCPEmails è un server MCP standard streamable-http con OAuth 2.1, registrazione dinamica del client e PKCE, quindi le stesse caselle funzionano in Claude, ChatGPT, Cursor, VS Code, n8n e in qualsiasi altro client MCP."
+      }
+    }
+  },
+  "table": {
+    "title": "A confronto",
+    "featureCol": "Funzionalità",
+    "appsCol": "Connettori di Claude e ChatGPT",
+    "providerCol": "Server MCP del provider",
+    "usCol": "MCPEmails",
+    "notStated": "Non indicato",
+    "rows": {
+      "reach": "Caselle che raggiunge",
+      "several": "Più provider in un solo collegamento",
+      "send": "Inviare, rispondere e inoltrare",
+      "organize": "Spostare, etichettare, archiviare o eliminare",
+      "schedule": "Programmare un invio per un momento successivo",
+      "approval": "Approvazione prima dell'invio",
+      "portable": "Funziona in altre app AI"
+    },
+    "values": {
+      "reachApps": "Gmail. Account di lavoro Microsoft 365 in Claude, più un account Microsoft personale con i piani individuali di Claude. Outlook in ChatGPT.",
+      "reachProvider": "Solo quel provider: Fastmail, Zoho, oppure Gmail nell'anteprima di Google.",
+      "reachUs": "Gmail, Outlook e Outlook.com, iCloud, Yahoo, Fastmail, Zoho, Yandex, qualsiasi casella IMAP.",
+      "sendProvider": "Fastmail e Zoho inviano. Il server in anteprima di Google crea solo bozze.",
+      "organizeApps": "Etichette e Cestino nel connettore Gmail di Claude.",
+      "organizeProvider": "Fastmail e Zoho, sì.",
+      "approvalApps": "Per impostazione predefinita Claude chiede conferma prima di ogni invio. ChatGPT può chiedere conferma prima di un'azione.",
+      "approvalUs": "Messa in attesa facoltativa per singola casella, in tutti i piani, più un permesso di invio separato."
+    },
+    "footnote": "Le celle sulle terze parti si basano sulle fonti qui sotto, lette il {date}. \"Non indicato\" significa che le pagine che abbiamo letto non rispondevano alla domanda, non che la funzionalità manchi. Questi prodotti cambiano spesso: se una cella non è aggiornata, il link alla fonte è il posto in cui verificare."
+  },
+  "faq": {
+    "title": "Connettori nativi vs MCP: le risposte",
+    "sub": "Comprese le risposte che non ti portano da noi.",
+    "items": [
+      {
+        "q": "Claude o ChatGPT possono già inviare email dal mio Gmail?",
+        "a": "Sì. Il connettore Gmail di Claude invia, risponde e inoltra, e per impostazione predefinita chiede la tua approvazione prima di ciascuna di queste azioni. ChatGPT può preparare bozze e inviare tramite un account Gmail o Outlook collegato, sul web, con i piani Plus, Pro, Business ed Enterprise. Se Gmail è la tua unica casella e usi solo una di queste app, il connettore integrato potrebbe essere tutto ciò che ti serve."
+      },
+      {
+        "q": "Il mio provider di posta ha un proprio server MCP. Mi serve altro?",
+        "a": "Forse no. Fastmail e Zoho Mail hanno server MCP ufficiali che funzionano in qualsiasi client MCP, e il server MCP per Gmail di Google è in anteprima per sviluppatori. Ognuno raggiunge solo il proprio provider. MCPEmails serve per avere più caselle dietro un solo collegamento, per iCloud, Yahoo, Yandex e altri host IMAP, e per un account personale Outlook.com con un piano Team o Enterprise di Claude, dove il connettore Microsoft 365 di Claude non offre gli account personali."
+      },
+      {
+        "q": "Cosa può fare MCPEmails che i connettori integrati non possono fare?",
+        "a": "Raggiungere caselle di più provider tramite un unico URL MCP, programmare un invio per un momento successivo, mettere la posta in uscita in attesa di un'approvazione umana casella per casella, e funzionare allo stesso modo in Claude, ChatGPT, Cursor, VS Code e n8n. Nessuna delle opzioni integrate che abbiamo verificato menziona l'invio programmato."
+      },
+      {
+        "q": "Se lo configuro per Claude, funziona anche in Cursor o ChatGPT?",
+        "a": "Sì. MCPEmails è un server MCP standard streamable-http con OAuth 2.1, registrazione dinamica del client e PKCE, quindi una sola configurazione funziona in Claude, ChatGPT, Cursor, VS Code, Windsurf, n8n e in qualsiasi altro client MCP. I connettori integrati di Claude e di ChatGPT funzionano solo dentro la propria app."
+      },
+      {
+        "q": "Se MCPEmails collega la mia casella, la mia posta viene salvata?",
+        "a": "No. I messaggi vengono letti in tempo reale dal tuo provider a ogni richiesta e scartati una volta inviata la risposta. Restano salvati un token OAuth o una password per le app, cifrati, perché le richieste successive possano accedere, e gli eventuali messaggi che programmi, conservati cifrati fino all'invio. Puoi revocare l'accesso in qualsiasi momento."
+      }
+    ]
+  },
+  "sources": {
+    "title": "Fonti",
+    "sub": "Ogni pagina qui sotto è stata letta il {date}.",
+    "items": {
+      "claudeGoogle": "Centro assistenza di Claude: connettori Google Workspace",
+      "claudeGmailListing": "Scheda del connettore Gmail di Claude",
+      "claudeM365": "Centro assistenza di Claude: connettore Microsoft 365",
+      "chatgptReleaseNotes": "Note di rilascio di ChatGPT (invio da Gmail o Outlook)",
+      "chatgptApps": "Centro assistenza di OpenAI: app in ChatGPT",
+      "fastmailMcp": "Fastmail: collegare strumenti AI tramite il server MCP di Fastmail",
+      "zohoMcp": "Zoho Mail MCP: primi passi",
+      "googleGmailMcp": "Google for Developers: configurare il server MCP per Gmail"
+    }
+  },
+  "guide": {
+    "h": "Ti serve la mappa completa delle opzioni?",
+    "p": "Connettori integrati, servizi MCP gestiti, app desktop, self-hosting e strumenti di automazione, per Yahoo, IMAP, domini personalizzati e più caselle, con date e fonti.",
+    "link": "Leggi: come collegare qualsiasi account email a Claude o ChatGPT"
+  },
+  "ctaBand": {
+    "title": "Dai alla tua AI tutte le tue caselle",
+    "sub": "Collega una casella di posta in pochi minuti. Una casella gratis, senza carta di credito.",
+    "ctaPrimary": "Collega una casella gratis",
+    "ctaSecondary": "Leggi la documentazione"
+  }
+}

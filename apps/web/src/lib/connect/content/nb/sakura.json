@@ -1,0 +1,88 @@
+{
+  "_sources": [
+    "https://help.sakura.ad.jp/mail/2114/"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Passordet som ble satt da e-postadressen ble opprettet i Sakuras kontrollpanel",
+    "helpUrl": "https://help.sakura.ad.jp/mail/2114/",
+    "usernameForm": "Selve e-postadressen. Sakuras hjelpeside sier at e-postadressen også er kontonavnet for sending og mottak.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Sakura Internet Mail i Claude: IMAP på 初期ドメイン",
+    "description": "Koble e-post fra さくらのレンタルサーバ eller さくらのメールボックス til Claude eller MCP-klienter. Serveren er 初期ドメイン (〇〇.sakura.ne.jp), port 993."
+  },
+  "hero": {
+    "eyebrow": "Sakura Internet + AI",
+    "titleLine1": "Koble Sakura Internet-e-post til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din postkassen du har hos Sakura Internet. Les, søk, send, svar, planlegg og organiser e-post via IMAP, enten adressen ligger på ditt eget domene eller på et sakura.ne.jp-navn.",
+    "answer": "Claude når ikke en Sakura Internet-postkasse på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på port 993 og autentiserer med e-postadressen og passordet til den, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. Sakura har ingen e-postvert som alle deler. For mottak og sending er servernavnet 初期ドメイン, altså 〇〇.sakura.ne.jp-navnet du valgte da du bestilte, og det gjelder enten e-postadressen ligger på det navnet eller på ditt eget domene. Innstillingene er de samme for さくらのレンタルサーバ og さくらのメールボックス. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "Passordet til e-postadressen, 初期ドメイン som vert",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler Sakura Internet-e-post seg til: 初期ドメイン er e-postserveren",
+    "body": "Sakuras hjelpeside oppgir ett navn for både mottaks- og sendeserveren: <b>初期ドメイン</b>, skrevet 〇〇.sakura.ne.jp. Det er domenenavnet du selv skrev inn da du bestilte, og det står i e-posten <b>ログイン情報と仮登録完了のお知らせ</b> eller <b>登録完了のお知らせ</b>. Kryptert IMAP (IMAP4S) er port 993, og sending er port 587, eller 465 når du bruker SMTPS (SMTP over SSL). Kontonavnet er e-postadressen, og passordet er det som ble satt da adressen ble opprettet. Kjenner du det ikke, ber Sakura deg sette et nytt e-postpassord. Sending krever SMTP-autentisering. Siden dekker abonnementene ライト, スタンダード, プレミアム, ビジネス, ビジネスプロ og マネージド, samt メールボックス og ビジネスメール."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort. La den stå åpen; Sakura Internet-delen tar noen minutter."
+    },
+    {
+      "h": "Finn 初期ドメイン og e-postpassordet",
+      "p": "Åpne e-posten <b>ログイン情報と仮登録完了のお知らせ</b> eller <b>登録完了のお知らせ</b> fra Sakura Internet og noter <b>初期ドメイン</b>, navnet som slutter på sakura.ne.jp. Ha passordet til e-postadressen klart også. Kjenner du det ikke, setter du et nytt i kontrollpanelet."
+    },
+    {
+      "h": "Skriv inn adressen, passordet og 初期ドメイン i MCPEmails",
+      "p": "Velg IMAP / SMTP og skriv inn e-postadressen og passordet til den. Skriv inn 初期ドメイン som både IMAP- og SMTP-server, med port 993 for IMAP og port 465 for SMTP."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere Sakura Internet-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Med kryptering må servernavnet være 初期ドメイン",
+      "p": "I Sakuras innstillingstabell er ditt eget domene tillatt som servernavn bare når tilkoblingen er ukryptert. SSL/TLS-tilkoblingen som MCPEmails bruker, krever <b>初期ドメイン</b>. Sakura sier også at når sende- og mottaksserveren er satt til noe annet enn 初期ドメイン, kan noen e-postprogrammer vise en advarsel om å legge til et sikkerhetsunntak. E-postadressen din kan bli på ditt eget domene. Bare serverfeltet skal ha sakura.ne.jp-navnet."
+    },
+    {
+      "h": "Mapper opprettes under INBOX",
+      "p": "Sakuras IMAP-innstillinger oppgir <code>INBOX</code> som <b>IMAPパス接頭辞</b>, som betyr at mapper lagres under innboksen på serveren. Sakura legger til at hvis e-posten ikke synkroniseres når INBOX er skrevet inn, bør du fjerne det og prøve igjen. Når du ber en agent arkivere e-post, oppgir du mappenavnet nøyaktig slik e-postprogrammet ditt viser det."
+    }
+  ],
+  "limits": [
+    "Servernavnet varierer fra avtale til avtale, så det fylles ikke inn automatisk. Du finner 初期ドメイン i registreringse-posten fra Sakura Internet.",
+    "Det finnes ikke noe app-passord og ingen OAuth, så den lagrede påloggingen er e-postpassordet. Endrer du det i kontrollpanelet, kobles postkassen fra til du legger inn det nye."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med Sakura Internet-e-post?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd Sakura Internet-kobling og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til å lese, søke, sende, svare, videresende, planlegge og organisere, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for Sakura Internet?",
+      "a": "Begge serverne er 初期ドメイン, altså 〇〇.sakura.ne.jp-navnet i registreringse-posten din. Kryptert IMAP er port 993, og SMTP er port 587, eller 465 for SMTP over SSL. Brukernavnet er e-postadressen, og passordet er det som ble satt da adressen ble opprettet."
+    },
+    {
+      "q": "Kan jeg skrive inn mitt eget domene som navn på e-postserveren?",
+      "a": "Bare uten kryptering, ifølge Sakuras innstillingstabell. En kryptert tilkobling krever 初期ドメイン som servernavn, så bruk sakura.ne.jp-navnet."
+    },
+    {
+      "q": "Er innstillingene de samme for さくらのメールボックス?",
+      "a": "Ja. Sakuras innstillingsside dekker メールボックス og ビジネスメール sammen med abonnementene for leid server, med samme server, porter og kontonavn."
+    },
+    {
+      "q": "Lagres Sakura Internet-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra Sakura Internet via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en Sakura Internet-postkasse",
+    "sub": "Koble til Sakura Internet-e-posten din på minutter når du kjenner 初期ドメイン. Én innboks gratis for alltid, uten kort."
+  }
+}

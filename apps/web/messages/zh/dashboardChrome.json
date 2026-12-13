@@ -3,6 +3,7 @@
     "connectedSuccess": "{provider} 收件箱已成功连接。",
     "inboxLimitReached": "你在 {plan} 套餐上已达收件箱数量上限。升级套餐即可连接更多邮箱。",
     "tokenExchangeFailed": "无法连接收件箱。与提供商的令牌交换失败。请重试。",
+    "gmailOauthUnavailable": "此工作区无法通过 Google 登录添加新的 Gmail 收件箱。请改用应用专用密码连接 Gmail，所有套餐均可使用。",
     "connectionCancelled": "收件箱连接已取消。",
     "adminConsentRequired": "你的组织必须先批准邮箱访问权限，你才能连接 Outlook。Microsoft 不允许员工自行批准。",
     "adminConsentAction": "获取发给 IT 管理员的链接",
@@ -10,10 +11,14 @@
     "adminConsentGrantedAction": "连接 Outlook",
     "adminConsentFailed": "Microsoft 未确认批准，Outlook 仍被阻止。批准需要 Microsoft 365 管理员帐户；请把批准链接发送给你的 IT 管理员。",
     "adminConsentFailedAction": "获取批准链接",
-    "outlookEmailMissing": "你的 Microsoft 帐户没有向我们提供电子邮件地址，因此无法连接。请换一个 Microsoft 帐户试试，或通过 hello@mcpemails.com 联系支持团队。",
+    "outlookEmailMissing": "你的 Microsoft 帐户没有向我们提供电子邮件地址，因此无法连接。请换一个 Microsoft 帐户试试，或通过 support@mcpemails.com 联系支持团队。",
     "inboxExistsOtherProvider": "该地址已通过其他方式（例如 IMAP、Gmail 或 Outlook）连接，因此我们没有改动那个收件箱。如需更换连接方式，请先移除该收件箱，然后重新连接。",
-    "outlookNoMailbox": "此 Microsoft 帐户没有 Outlook 邮箱（Exchange Online），因此没有可连接的内容。这常见于没有 Exchange 许可证的管理员帐户，或组织的邮件托管在其他地方。如果你的邮件在其他服务器上，请改用 IMAP 连接该地址。",
+    "outlookNoMailbox": "此 Microsoft 帐户没有 Outlook 邮箱（Exchange Online），因此没有可连接的内容。这常见于没有 Exchange 许可证的管理员帐户，或组织的邮件托管在其他地方。如果你的邮件在其他服务器上，请改用 IMAP 连接该地址。如果登录了错误的 Microsoft 帐户，请重新连接 Outlook 并选择正确的帐户。",
+    "zohoImapDisabled": "已通过 Zoho 登录，但此账户的 IMAP 访问已关闭，因此未添加收件箱。请在 Zoho Mail 的“设置”、“邮件账户”、“IMAP 访问”中开启 IMAP，然后重试。Zoho Mail Free 不包含 IMAP。",
+    "fastmailImapRefused": "已通过 Fastmail 登录，但这次登录无法打开你的邮箱，因此未添加收件箱。请改用应用专用密码连接，或稍后重试。",
+    "zohoNoMailbox": "已通过 Zoho 登录，但此 Zoho 账户没有 Zoho Mail 邮箱，因此未添加收件箱。请先为该账户设置 Zoho Mail，然后重试。通过 IMAP 连接还需要付费的 Zoho Mail 套餐。",
     "connectionFailed": "收件箱连接失败（{error}）。请重试。",
+    "contactSupport": "联系支持团队",
     "checkoutSuccess": "欢迎使用 {plan}。您的订阅正在激活中，这可能需要一点时间。",
     "checkoutSuccessPlanFallback": "您的新套餐",
     "checkoutFeedback": {
@@ -36,6 +41,8 @@
     "checkoutPanel": {
       "title": "您已开通 {plan}",
       "subtitle": "付款已收到。收据将很快发送到您的邮箱。",
+      "subtitleEur": "您的套餐已生效。如果您使用银行扣款付款，扣款可能需要几个工作日完成，在此期间您可以使用全部功能。",
+      "subtitleProcessing": "您的银行扣款正在处理中，可能需要几个工作日。在此期间您可以使用全部功能。",
       "close": "关闭",
       "planLabel": "套餐",
       "priceLabel": "价格",
@@ -51,6 +58,7 @@
       "activatingTitle": "马上就好",
       "activating": "正在激活您的订阅。这需要几秒钟，页面会自动更新。",
       "activatingSlow": "您的付款已成功。套餐激活比平时慢一些，稍等片刻，如果页面仍未更新，请重新加载。",
+      "activatingSlowNeutral": "套餐激活比平时慢一些，稍等片刻，如果页面仍未更新，请重新加载。",
       "billingDetailsNote": "您的价格和续订日期可在账单页面查看。",
       "connectCta": "再连接一个收件箱",
       "billingCta": "查看账单"
@@ -68,6 +76,7 @@
     "connectionCheckFailedRetry": "连接检查失败，请重试。",
     "connectionHealthy": "连接状态正常。",
     "inboxConnectedSuccess": "{label} 已成功连接。",
+    "inboxConnectedHost": "{label} 已通过 {host}（服务器证书上的名称）连接。",
     "inboxConnectedAdjusted": "{label} 已连接。你的服务器接受了 IMAP {imapPort}（{imapSecurity}）和 SMTP {smtpPort}（{smtpSecurity}），我们保存的就是这些。",
     "inboxConnectedAdjustedImap": "{label} 已连接。你的服务器接受了 IMAP {imapPort}（{imapSecurity}），我们保存的就是这个。",
     "inboxConnectedAdjustedSmtp": "{label} 已连接。你的服务器接受了 SMTP {smtpPort}（{smtpSecurity}），我们保存的就是这个。",
@@ -91,10 +100,17 @@
     "densityLabel": "密度",
     "densityCompact": "紧凑",
     "densitySpacious": "宽松",
-    "firstRunTitle": "欢迎使用 mcpemails",
+    "firstRunTitle": "欢迎使用 MCPEmails",
     "firstRunBody": "连接您的第一个收件箱，不到一分钟即可获得可用的 MCP 端点。",
     "firstRunCta": "连接收件箱",
-    "inviteSentNotDelivered": "已为 {email} 创建邀请，但邮件未能发送。请在待处理的邀请上点击“重新发送”。",
+    "paymentIssueDeclined": "您最近一次付款未成功。我们重试期间，您的套餐仍然有效。",
+    "paymentIssueDeclinedCta": "更新付款方式",
+    "paymentIssueConfirm": "您的银行需要您确认最近一次付款。您的套餐仍然有效。",
+    "paymentIssueConfirmCta": "确认付款",
+    "inboxAlertOne": "{address} 需要重新连接。其登录已失效，因此您的 AI 应用无法在其中读取、起草或发送邮件。",
+    "inboxAlertMany": "{count} 个收件箱需要重新连接。其登录已失效，因此您的 AI 应用无法使用它们。",
+    "inboxAlertReconnect": "重新连接",
+    "inboxAlertOpenInboxes": "打开收件箱",
     "inviteResent": "已向 {email} 重新发送邀请。",
     "inviteResendFailed": "重新发送邀请失败。",
     "workspaceLeaveFailed": "退出工作区失败。",
@@ -105,7 +121,7 @@
     "workspacesLabel": "工作区",
     "memberSuffix": "成员",
     "newWorkspace": "新建工作区",
-    "newWorkspaceUpsell": "工作区是 Team 功能。查看套餐",
+    "newWorkspaceUpsell": "工作区是 Business 功能。查看套餐",
     "sectionWorkspace": "工作区",
     "sectionAccount": "账户",
     "navOverview": "概览",
@@ -125,7 +141,9 @@
     "searchPlaceholder": "搜索页面、收件箱、成员…",
     "openSearch": "打开搜索（Command K）",
     "navWorkflows": "工作流",
-    "navAutomations": "自动化"
+    "navAutomations": "自动化",
+    "navInvite": "邀请好友",
+    "invitePromo": "送一个月，得一个月"
   },
   "topbar": {
     "mcpLabel": "MCP 端点",
@@ -135,12 +153,18 @@
   },
   "connect": {
     "subOutlook": "Outlook.com · Microsoft 365",
-    "hintOutlook": "Outlook.com、Hotmail、Live 和 MSN 帐户可以直接登录。工作或学校的 Microsoft 365 帐户可能需要 IT 管理员先批准 MCP Emails 一次；管理员无需 MCP Emails 帐户即可完成批准。",
-    "subFastmail": "应用专用密码",
+    "hintOutlook": "Outlook.com、Hotmail、Live 和 MSN 帐户可以直接登录。工作或学校的 Microsoft 365 帐户可能需要 IT 管理员先批准 MCPEmails 一次；管理员无需 MCPEmails 帐户即可完成批准。",
+    "subFastmail": "登录授权或应用专用密码",
     "subAppPassword": "应用专用密码",
     "subGeneric": "任意邮箱 · 推荐",
     "genericLabel": "IMAP / SMTP",
     "connectWithGoogle": "使用 Google 连接",
+    "connectWithZoho": "使用 Zoho 登录",
+    "connectWithFastmail": "使用 Fastmail 登录",
+    "zohoOauthNote": "无需应用专用密码。你的 Zoho 套餐需要包含 IMAP 访问，Zoho Mail Free 不包含。",
+    "fastmailOauthNote": "你在 Fastmail 自己的页面上登录，无需应用专用密码。",
+    "zohoOauthRegionLabel": "Zoho 账户区域",
+    "zohoOauthRegionAuto": "自动",
     "connectWithMicrosoft": "使用 Microsoft 连接",
     "enterCredentials": "输入凭据",
     "providerInboxFallback": "收件箱",
@@ -175,6 +199,7 @@
     "errorUnreachableShort": "无法连接到该服务器。",
     "errorTimeoutShort": "服务器未能及时响应。",
     "errorSecurityShort": "安全模式与端口不匹配。",
+    "errorCertNameShort": "服务器名称与其证书不匹配。",
     "errorLoginTakenShort": "该邮箱登录名已连接。",
     "errorInboxOtherProviderShort": "该地址已通过其他方式连接。请先移除该收件箱再切换。",
     "errorProtocolShort": "邮件服务器返回了意外的响应。",
@@ -221,19 +246,24 @@
     "titleLimitReached": "再添加一个收件箱",
     "titleConnectProvider": "连接 {provider}",
     "titleReconnectProvider": "重新连接 {provider}",
-    "reconnectHint": "正在重新连接此收件箱：地址和服务器已锁定。只需重新输入应用专用密码即可恢复访问。",
+    "reconnectWhyPassword": "已保存的密码已失效。请输入当前密码以恢复访问。",
+    "reconnectWhyAppPassword": "已保存的应用专用密码已失效。请输入新的应用专用密码以恢复访问。",
+    "reconnectUpdatePassword": "请输入当前密码以更新此连接。",
+    "reconnectUpdateAppPassword": "请输入应用专用密码以更新此连接。",
+    "reconnectServerSettings": "服务器设置",
+    "reconnectAction": "重新连接",
     "titleConnectInbox": "连接收件箱",
     "subLimitReached": "{plan} 可连接 {max, plural, other {# 个收件箱}}。你已连接 {count} 个。",
     "subLimitReachedNoCount": "你的 {plan} 套餐已达到可连接的收件箱数量上限。",
-    "subChooseProvider": "选择一个提供商。凭据在存储前会被加密，且绝不会被共享。",
+    "subChooseProvider": "请选择服务商。我们会先加密再保存你的凭据，用于连接你的邮箱服务商。",
     "subGenericForm": "输入您的邮件服务器设置和密码。",
     "close": "关闭",
-    "upgradeTitle": "Pro 可连接你拥有的每一个邮箱",
-    "upgradeBody": "你正准备再连接一个收件箱。Pro 每月 $15 即可取消该限制：工作、个人和每一项副业都归入同一个智能体。",
-    "featureInboxes": "无限量连接收件箱",
+    "upgradeTitle": "Pro 最多可连接 10 个邮箱",
+    "upgradeBody": "你正准备再连接一个收件箱。Pro 每月 $19，可将上限提高到 10 个：工作、个人和每一项副业都归入同一个智能体。",
+    "featureInboxes": "可连接 10 个收件箱",
     "featureRateLimit": "突发速率上限提升 5 倍",
     "featureTeam": "随时取消，本周期剩余时间照旧有效",
-    "featureSupport": "邮件支持",
+    "featureSupport": "优先邮件支持",
     "personalUpgradeTitle": "Personal 可连接三个邮箱",
     "personalUpgradeBody": "你正准备再连接一个收件箱。Personal 每月 $9 让你连到三个：工作、私人，再加一个。",
     "personalUpgradeCta": "升级到 Personal，$9/月",
@@ -242,9 +272,9 @@
     "businessUpgradeTitle": "把公司其余的邮箱也连上",
     "businessUpgradeBody": "你在为公司管理 info@、sales@ 和 invoices@ 这类邮箱吗？免费版只能连接一个邮箱。选一个能覆盖其余邮箱的套餐。",
     "businessPersonalPitch": "每月 $9 连接三个邮箱，足够覆盖 info@、sales@ 和你自己的邮箱。",
-    "businessProPitch": "每月 $15，公司使用的每一个邮箱都归入同一个智能体：财务、销售、客服、info，还有你自己的邮箱。",
+    "businessProPitch": "每月 $19，最多 10 个公司邮箱归入同一个智能体：财务、销售、客服、info，还有你自己的邮箱。",
     "recommendedBadge": "推荐",
-    "fastmailTabAppPassword": "App Password",
+    "fastmailTabAppPassword": "应用密码",
     "howToGenerate": "如何生成",
     "zohoRegionLabel": "数据中心区域",
     "zohoRegionHint": "如果不确定，请在 Zoho → Settings → Mail Accounts 中查找。",
@@ -278,11 +308,11 @@
     "smtpPortLabel": "SMTP 端口",
     "passwordLabel": "密码",
     "appPasswordLabel": "应用专用密码",
-    "passwordHint": "请使用您的邮箱密码。如果您的提供商启用了两步验证（例如 Gmail、iCloud、Yahoo），请改为生成应用专用密码。该凭据在存储前会被加密。",
+    "passwordHint": "填写邮箱密码；如果已开启两步验证，请填写应用专用密码。密码会加密存储。",
     "showPassword": "显示密码",
     "hidePassword": "隐藏密码",
     "cancel": "取消",
-    "viewUpgradeOptions": "升级到 Pro，$15/月",
+    "viewUpgradeOptions": "升级到 Pro，$19/月",
     "intervalLabel": "结算周期",
     "intervalMonthly": "按月",
     "intervalAnnual": "按年",
@@ -298,7 +328,17 @@
     "discardBody": "您输入的信息尚未保存。如果现在关闭，这些信息将会丢失。",
     "keepEditing": "继续编辑",
     "discardConfirm": "放弃",
-    "imapLeadTitle": "适用于任意邮箱",
+    "moreHelp": "更多帮助",
+    "short": {
+      "generic": "任何支持 IMAP 和 SMTP 的邮箱。",
+      "gmail": "需要应用专用密码，而不是 Google 密码。",
+      "icloud": "需要 App 专用密码，而不是 Apple 账户密码。",
+      "yahoo": "需要应用专用密码，而不是 Yahoo 密码。",
+      "zoho": "请先在 Zoho 中开启 IMAP。若已开启双重认证，请使用应用专用密码。",
+      "yandex": "请先在 Yandex Mail 中开启 IMAP 和应用密码。",
+      "fastmail": "需要应用专用密码，而不是 Fastmail 密码。",
+      "outlook": "使用 Microsoft 登录。工作帐户可能需要 IT 管理员批准一次。"
+    },
     "imapLeadBody": "IMAP 与 SMTP 直接连接到你的邮件服务器，中间没有第三方授权页面。适用于工作邮箱、自定义域名，或此处未列出的任何服务商。",
     "googleStepsTitle": "Google 将会显示的内容",
     "googleStepsIntro": "对于未经审核的应用，Google 会先显示一个警告页面。以下是你将看到的内容以及继续的方法。",
@@ -307,13 +347,14 @@
     "googleStep2": "在标题为“Google hasn’t verified this app”的页面上，选择“高级”。",
     "googleStep3": "选择“转至 mcpemails.com（不安全）”，然后选择“继续”。",
     "googleStepsWhy": "“不安全”是 Google 对未经其审核的开发者的标准措辞，并非针对本应用的结论。通过 Google 审核需要一份收费的第三方安全评估，我们选择不购买。",
-    "googleStepsDuration": "连接完成后，邮箱会保持连接。访问权限会在后台自动续期，只有当你在 Google 账号中撤销授权时才会中断。",
+    "googleStepsDuration": "你可以在 Google 账号中撤销授权。如果授权过期，请重新连接收件箱。",
     "gmailOauthToggle": "更想用 Google 登录？",
-    "gmailOauthBody": "Google 登录仍然可用，也没有任何改动。它会把你带到 Google 的授权页面；由于本应用未通过 Google 验证，该页面会显示一条你必须点击跳过的警告。应用专用密码则全程留在这个窗口里。",
+    "gmailOauthBody": "使用 Google 登录时会显示授权页面。如果改用应用密码，MCPEmails 会将其加密保存以连接 Gmail。",
     "hintGeneric": "适用于任何支持 IMAP 和 SMTP 的邮箱。",
     "hintGmail": "需要开启两步验证。你的常用 Google 密码将无法使用。",
     "hintIcloud": "iCloud 需要开启双重认证并生成 App 专用密码。你的 Apple 账户密码会被拒绝。",
     "hintYahoo": "Yahoo 需要生成的应用密码。你平常的 Yahoo 密码会被拒绝。请先开启两步验证，然后创建应用密码。",
+    "yahooNotice": "部分 Yahoo 账户已不再提供应用密码。如果你的账户没有“生成应用密码”选项，目前还无法连接。",
     "hintZoho": "请先在 Zoho 中开启 IMAP 访问：设置 → 邮件账户 → IMAP 访问默认为关闭。若已开启双重认证，还需生成应用专用密码。",
     "hintYandex": "在 Yandex Mail → 设置中开启 IMAP，并启用应用密码和 OAuth 令牌，两者缺一不可。然后在 Yandex ID 中生成应用密码。",
     "hintFastmail": "Fastmail 使用生成的应用密码连接。你平常的 Fastmail 密码会被拒绝。",
@@ -339,7 +380,226 @@
     "outlookAdminLink": "获取发给管理员的批准链接",
     "microsoftAddressNotice": "这是 Microsoft 帐户。Microsoft 帐户需通过“使用 Microsoft 登录”连接；使用密码的 IMAP 方式已不再适用于这类帐户。",
     "microsoftAddressAction": "使用 Microsoft 登录",
-    "errorMicrosoftAccountShort": "Microsoft 已不再接受此帐户使用密码登录。请改用 Outlook 卡片连接。"
+    "errorMicrosoftAccountShort": "Microsoft 已不再接受此帐户使用密码登录。请改用 Outlook 卡片连接。",
+    "businessCapTitle": "Business 可连接 10 个以上的邮箱",
+    "businessCapBody": "Pro 可连接 10 个邮箱。Business 每月 $39，包含 10 个邮箱，每增加一个邮箱每月 $3，成员数量不限且不额外收费。",
+    "businessCapCta": "升级到 Business，$39/月",
+    "businessFeatureInboxes": "包含 10 个邮箱，每多一个每月 $3",
+    "businessFeatureMembers": "成员数量不限，不额外收费，每人的邮箱保持私有",
+    "businessFeatureApprovals": "由管理员审批暂缓发送的邮件",
+    "businessFeatureWorkspaces": "一个订阅即可使用多个工作区",
+    "fix": {
+      "heading": "解决方法",
+      "differentInbox": "连接其他邮箱",
+      "testAgain": "重新测试",
+      "useOutlook": "使用 Microsoft 登录",
+      "receiveOnly": "仅以只读方式连接",
+      "useSuggestedHost": "使用 {host}",
+      "progressLogin": "正在检查登录...",
+      "progressSending": "正在检查发信...",
+      "progressSlow": "仍在检查。有些邮件服务器最长需要一分钟才会响应。",
+      "gmail": {
+        "twoStep": "为你的 Google 账号开启两步验证。",
+        "create": "在 myaccount.google.com/apppasswords 创建一个应用专用密码，命名为 MCPEmails。",
+        "paste": "将这 16 个字母粘贴到密码栏。包含空格也没关系。",
+        "workspace": "在工作或学校账号上，如果管理员关闭了应用专用密码，这个选项可能不会出现。这种情况下，请让管理员允许使用应用专用密码。",
+        "imapDisabled": "你的 Google Workspace 管理员已为你的账号关闭 IMAP，因此任何密码都无法使用。",
+        "imapDisabledAdmin": "请将以下内容发给 IT 管理员：请在 Google 管理控制台的 应用、Google Workspace、Gmail、最终用户访问权限 中为我的账号开启 IMAP 访问。"
+      },
+      "appPassword": {
+        "normalRejected": "这里不接受你平时的 {provider} 密码，只能使用应用专用密码。",
+        "paste": "将它粘贴到密码栏，然后点击重新测试。"
+      },
+      "yahoo": {
+        "create": "在 Yahoo 的账号安全页面，于外部连接下选择创建应用密码，命名为 MCPEmails 并生成。"
+      },
+      "aol": {
+        "create": "在 AOL 的账号安全页面生成一个应用密码，命名为 MCPEmails。如果没有该选项，请先开启两步验证。"
+      },
+      "icloud": {
+        "create": "在 account.apple.com 打开登录和安全，再打开 App 专用密码，创建一个名为 MCPEmails 的密码。必须已开启双重认证。"
+      },
+      "ionos": {
+        "password": "IONOS 需要的是这个邮箱地址的密码，而不是你登录 IONOS 时使用的密码。",
+        "platform": "IONOS 在美国和欧洲使用不同的邮件服务器。如果你的 IONOS 合同在欧洲，请使用你所在国家的服务器，例如 imap.ionos.de 或 imap.ionos.co.uk，而不是 imap.ionos.com。"
+      },
+      "fullAddress": "请使用完整的邮箱地址作为用户名。",
+      "tOnline": {
+        "password": "Telekom 在这里只接受 Passwort für E-Mail-Programme，不接受你的 Telekom Login 密码。",
+        "where": "请在 E-Mail Center 的 Einstellungen、Passwörter、Passwort für E-Mail-Programme 中设置。"
+      },
+      "mailRu": {
+        "create": "在 Mail.ru 中打开设置、全部设置、安全，再打开外部应用密码，创建一个拥有完整邮件访问权限的密码。"
+      },
+      "qq": {
+        "service": "在 QQ 邮箱中打开 设置，再打开 账号与安全，开启 POP3/IMAP/SMTP 服务。",
+        "code": "生成授权码，并将其粘贴到密码栏。QQ 密码无法使用。"
+      },
+      "mailCom": {
+        "imap": "在 mail.com 开启 IMAP：Email、Settings、POP3 and IMAP，然后勾选 Enable access to this account via POP3 and IMAP。IMAP 需要 mail.com Premium 套餐。",
+        "twoFactor": "如果开启了双重认证，请在 Security Options 中创建应用专用密码并使用它。"
+      },
+      "infomaniak": {
+        "password": "Infomaniak 在这里不接受你的 Manager 密码。请在 Manager 中打开 Mail Service、你的地址、设备，添加一个设备以获得设备密码。"
+      },
+      "orange": {
+        "imap": "在 Orange 邮箱中开启 POP/IMAP：齿轮图标、tous les paramètres、Sécurité、Protocoles POP ou IMAP，然后 Activer POP/IMAP。",
+        "password": "然后使用 Espace client 中 Connexion et sécurité 下的 mot de passe dédié。"
+      },
+      "seznam": {
+        "password": "如果开启了双重认证（dvoufázové ověření），Seznam 密码在这里将无法使用。请在 Zabezpečení účtu 中设置 Heslo pro aplikace 并使用它。"
+      },
+      "aruba": {
+        "password": "Aruba 校验的是这个邮箱的密码，即在 Aruba 面板的 Gestione caselle 中设置的密码，而不是你登录 Aruba 客户区的密码。2017 年 6 月之前开通的 Hosting Basic 套餐中，IMAP 是单独的附加服务，必须在域名上处于启用状态。"
+      },
+      "libero": {
+        "password": "开启 Password Sicura 后，Libero 和 Virgilio 会在邮件应用中拒绝你的普通密码。请打开账户区域的 Password per App，使用那里显示的 16 位 Password Specifica per Applicazioni；你连接的所有应用共用这一个密码。"
+      },
+      "tim": {
+        "line": "TIM 只允许绑定了有效 TIM 固话或手机线路的邮箱使用邮件应用。没有绑定时，TIM 只接受来自其自有网络的邮件应用，而 MCPEmails 不在其中。"
+      },
+      "tiscali": {
+        "password": "Tiscali 需要你的 Tiscali Mail 密码和完整的邮箱地址。其帮助只针对网页邮箱登录说明了双重认证，没有提到邮件应用，所以如果已开启且登录失败，请先检查这一点。"
+      },
+      "arubaPec": {
+        "password": "开启 verifica in 2 passaggi 后，Aruba PEC 会在邮件应用中拒绝邮箱密码。请在 Gestione account PEC 的 Sicurezza 中生成一个 Password per programmi di posta 并使用它。该密码六个月后过期。"
+      },
+      "legalmail": {
+        "password": "Legalmail 使用 User ID 或 PEC 地址加邮箱密码登录；User ID 填写在高级设置的用户名中。如果改用 Application Password，请在账户设置的 Password applicative 中创建一个 16 位的；每个都有自己的到期日期，请确认它没有过期。"
+      },
+      "postecert": {
+        "password": "在 PEC Postecertifica 中，打开 PEC 管理面板，选择 Genera password 并使用这个客户端密码；网页邮箱密码永远不会被接受，客户端密码每 90 天过期一次。"
+      },
+      "centrum": {
+        "password": "开启 dvoufaktorové ověření 后，Centrum、Atlas 和 Volný 会在邮件应用中拒绝你的密码。请在电脑上进入网页设置的 Dvoufaktorové ověření 部分生成一个 aplikační heslo 并使用它。",
+        "smtp": "发信需要免费的扩容邮箱（navýšení schránky）：在网页设置中确认一个手机号码，然后再测试一次。"
+      },
+      "wp": {
+        "imap": "在 {provider} 中开启 IMAP：Opcje，IMAP/POP 标签页，然后开启 IMAP（pobieraj i wysyłaj wiadomości）。",
+        "twoStep": "开启 logowanie dwustopniowe 后，请在 Bezpieczeństwo 的 Logowanie dwustopniowe 中创建一个 hasło do programu pocztowego，用它代替你的 {provider} 密码。"
+      },
+      "onet": {
+        "protocols": "在 Onet Poczta 中解除 IMAP 和 SMTP 的屏蔽：Ustawienia（齿轮图标）、Konto、Konto Główne 标签页，然后打开各协议卡片上的开关。",
+        "appPassword": "开启 weryfikacja dwuetapowa 后，请在 Onet Konto 的 Bezpieczeństwo 中生成一个 hasło do aplikacji，用它代替你的 Onet 密码。"
+      },
+      "interia": {
+        "program": "在 Interia 中打开 Ustawienia、Ustawienia główne、Parametry 标签页，把 korzystam z programu pocztowego 设为 TAK。",
+        "twoStep": "只要 logowanie dwuetapowe 处于开启状态，Interia 就会屏蔽邮件程序，而且没有应用密码。请关闭它再连接。"
+      },
+      "gmx": {
+        "imap": "{provider} 默认关闭 POP3 和 IMAP 访问。请在 E-Mail-Einstellungen 的 POP3/IMAP 中开启。",
+        "twoFactor": "如果开启了双重认证，请使用应用密码代替平时的密码。"
+      },
+      "zoho": {
+        "imap": "在 Zoho Mail 的设置、邮件账户、IMAP 访问中开启 IMAP 访问。",
+        "twoFactor": "如果使用双重认证、联合登录或 SAML，请生成应用专用密码并使用它。"
+      },
+      "yandex": {
+        "create": "在 id.yandex.com 打开安全，再打开应用密码，创建一个类型为邮件的密码。",
+        "imap": "在 Yandex Mail 设置中打开邮件客户端，同时开启 IMAP 访问以及应用密码和 OAuth 令牌。"
+      },
+      "office365": {
+        "useOutlook": "Microsoft 365 的工作和学校邮箱不接受邮件应用的密码。请改用 Microsoft 登录连接。"
+      },
+      "smtp": {
+        "readingOk": "你的服务器接受了用于读取邮件的登录，但拒绝了用于发信的登录。",
+        "username": "如果服务商为发信提供了单独的登录名，请在高级设置的用户名中填写。",
+        "readOnly": "也可以现在以只读方式连接，之后在收件箱设置中添加发信。"
+      },
+      "unreachable": {
+        "tried": "我们尝试了 {host}，但服务器没有响应。",
+        "notFound": "找不到名为 {host} 的邮件服务器。",
+        "suggest": "你的地址属于 {provider}，其服务器是 {host}。",
+        "check": "请在服务商的设置页面核对服务器名称，然后重新测试。",
+        "blocked": "你的邮件服务器不接受来自我们服务器的连接。学校和公司的邮件服务器常有这种情况。",
+        "blockedNext": "请让 IT 部门允许外部访问，或连接其他地址。"
+      },
+      "certName": {
+        "for": "该证书属于 {certHost}，而不是 {host}。",
+        "next": "请向服务商确认邮件服务器名称，然后再次测试。"
+      },
+      "tls": {
+        "tried": "我们尝试了使用 TLS 的端口 {tlsPort} 和使用 STARTTLS 的端口 {starttlsPort}，两者的安全连接都失败了。",
+        "next": "如果服务商提供了其他端口或安全设置，请在此修改后重新测试。"
+      },
+      "link": {
+        "twoStep": "打开两步验证",
+        "appPasswords": "打开 {provider} 的应用密码页面",
+        "imapSetting": "如何在 {provider} 开启 IMAP",
+        "providerHelp": "{provider} 帮助页面",
+        "adminGuide": "Google 为管理员提供的指南",
+        "emailCenter": "打开 {provider} E-Mail Center"
+      },
+      "outlookConsent": {
+        "line1": "Microsoft 会显示一个授权页面，列出 MCPEmails 可以做的事：读取和更改邮件、发送邮件以及保持连接。",
+        "line2": "接受即可连接。你的 Microsoft 密码只在 Microsoft 的页面上输入。",
+        "line3": "工作账号可能会要求管理员批准。如果出现这种情况，请回到这里获取发给管理员的链接。"
+      },
+      "outlookCancelled": {
+        "title": "你在 Microsoft 页面上取消了",
+        "body": "没有连接任何内容。要连接 Outlook 收件箱，请在 Microsoft 显示授权页面时选择接受。",
+        "tryAgain": "重试",
+        "adminBody": "使用的是工作或学校帐户？如果 Microsoft 提示需要管理员批准，则需要 IT 管理员批准 MCPEmails 一次。请把批准链接发给管理员。",
+        "adminAction": "获取给 IT 的链接"
+      },
+      "done": {
+        "title": "收件箱已连接",
+        "body": "现在连接你的 AI 应用，让它可以使用这个收件箱。",
+        "bodyClient": "现在连接 {client}，让它可以使用这个收件箱。",
+        "openGuide": "告诉我怎么做",
+        "later": "稍后"
+      },
+      "mailbox": {
+        "password": "{provider} 需要的是这个邮箱地址的密码，而不是你登录 {provider} 账户所用的密码。"
+      },
+      "uol": {
+        "imap": "在开启 IMAP 之前，UOL 会拒绝邮件应用。请在 UOL 网页邮箱中打开 Configurações，选择 Ativar IMAP，然后再测试一次。"
+      },
+      "yahooJapan": {
+        "access": "Yahoo! JAPAN 没有应用专用密码。请在 Yahoo! JAPAN 邮箱设置中允许其他邮件应用访问，并同时开启 IMAP 和 SMTP。",
+        "password": "然后使用你平时的 Yahoo! JAPAN ID 密码。如果你不用密码登录（通行密钥或短信），请先设置一个密码。"
+      },
+      "docomo": {
+        "setting": "在 My docomo 中依次打开 メール設定、dアカウントの利用設定，并开启 dアカウントでドコモメールを利用する。此设置只能通过移动网络更改，不能通过 Wi-Fi。",
+        "login": "然后在高级设置的 用户名（可选） 中填入 My docomo 显示的 IMAP専用ID，并把 IMAP専用パスワード 作为密码。"
+      },
+      "nifty": {
+        "imap": "在 @nifty 邮箱设置中把 メールソフト接続許可（IMAP） 设为 許可中（允许），然后再测试一次。"
+      },
+      "soNet": {
+        "option": "So-net 邮箱只有在开通付费的 IMAP 服务选项（IMAPサービス）后才能在邮件应用中通过 IMAP 使用。请先把它加入你的 So-net 合同。"
+      },
+      "plala": {
+        "imap": "请先在 plala Webmail 中开启 IMAPを利用する（使用 IMAP），然后再测试一次。"
+      },
+      "freenet": {
+        "imap": "在 freenet Mail 设置中启用 POP3、IMAP 和 SMTP 之前，freenet 会拒绝邮件应用。请启用后再测试一次。"
+      }
+    },
+    "errorYahooJapanShort": "Yahoo! JAPAN 邮箱是与 Yahoo Mail 不同的服务，没有应用专用密码。请返回并选择 IMAP / SMTP。",
+    "errorMicrosoft365HostShort": "Microsoft 365 邮箱不接受在此处输入密码。请使用“使用 Microsoft 登录”。",
+    "microsoft365Notice": "此地址使用 Microsoft 365，它不接受邮件应用的密码登录。请通过“使用 Microsoft 登录”连接。",
+    "mxHint": {
+      "gateway": "此域名的邮件会经过安全网关（{provider}），因此看不到真正的邮件服务器。请向 IT 团队询问 IMAP 和 SMTP 服务器名称。如果你的公司使用 Microsoft 365，请改用“使用 Microsoft 登录”。",
+      "whereSiteground": "此域名的邮件由 {provider} 托管。请在 Site Tools 的 Email、Accounts、Mail Configuration 中复制服务器名称。密码使用邮箱密码。",
+      "whereKrystal": "此域名的邮件由 {provider} 托管。服务器是 mail.yourdomain，或 cPanel 中显示的服务器名称。密码使用邮箱密码。"
+    },
+    "step0": {
+      "title": "连接之前",
+      "openSettings": "打开 {provider} 设置",
+      "twoStep": "为你的 {provider} 账户开启两步验证。",
+      "imap": "在 {provider} 邮箱设置中，为邮件应用开启 IMAP 访问。",
+      "appPassword": "创建一个应用密码并粘贴到下方。你平时用的 {provider} 密码无法使用。",
+      "appPasswordIfTwoStep": "使用你的 {provider} 密码。如果已开启两步验证，请创建一个应用密码并改用它。",
+      "code": "粘贴 {provider} 显示给你的授权码。你的登录密码无法使用。",
+      "mailboxPassword": "请使用此邮箱地址的密码，它在 {provider} 账户的 Email 下设置，不是你登录 {provider} 时用的密码。",
+      "tOnline": "请使用在 Telekom E-Mail Center 中为邮件程序单独设置的密码。你的 Telekom 登录密码无法使用。",
+      "virginMedia": "在 My Virgin Media 应用中（Account details，然后 Virgin Media Mail）创建一个应用密码并粘贴到下方。你平时用的密码无法使用。",
+      "accountPassword": "然后使用你平时用的 {provider} 密码。",
+      "domeneshopUsername": "请使用 Domeneshop 邮箱用户名（例如 name1），而不是邮箱地址。在高级设置的用户名中填写。",
+      "attKey": "在 AT&T 个人资料中（Settings，然后 Add secure mail key）创建一个 secure mail key 并粘贴到下方。你的 AT&T 密码无法使用。",
+      "yahooHosted": "此地址的邮件运行在 Yahoo 的服务器上。如果密码被拒绝，请在邮箱账户的安全设置中创建应用密码或 mail key，并改用它。"
+    }
   },
   "commandPalette": {
     "pageOverview": "概览",
@@ -350,6 +610,7 @@
     "pageApprovals": "审批",
     "pageSettings": "设置",
     "pageSecurity": "安全",
+    "pageHelp": "帮助与支持",
     "groupTitlePage": "页面",
     "actionConnectInbox": "连接收件箱",
     "groupTitleAction": "操作",
@@ -391,7 +652,7 @@
   },
   "adminConsentLink": {
     "title": "把此链接发送给你的 IT 管理员",
-    "body": "把此链接发送给你的 Microsoft 365 管理员。管理员使用其 Microsoft 管理员帐户登录并批准一次即可，无需 MCP Emails 帐户。之后，你所在组织的所有人都可以连接 Outlook。",
+    "body": "把此链接发送给你的 Microsoft 365 管理员。管理员使用其 Microsoft 管理员帐户登录并批准一次即可，无需 MCPEmails 帐户。之后，你所在组织的所有人都可以连接 Outlook。",
     "label": "批准链接",
     "loading": "正在创建链接...",
     "copy": "复制",
@@ -404,20 +665,31 @@
   },
   "adminConsentResult": {
     "grantedTitle": "已批准",
-    "grantedBody": "你的团队现在可以在 MCP Emails 中连接 Outlook。无需再批准其他内容：每个人在连接自己的邮箱时使用 Microsoft 登录即可。",
+    "grantedBody": "你的团队现在可以在 MCPEmails 中连接 Outlook。无需再批准其他内容：每个人在连接自己的邮箱时使用 Microsoft 登录即可。",
     "cancelledTitle": "未批准",
     "cancelledBody": "批准已在 Microsoft 页面上取消，因此没有任何更改。准备好后请再次打开该链接。",
     "failedTitle": "批准未完成",
     "failedBody": "Microsoft 未确认批准。批准需要 Microsoft 365 管理员帐户，例如全局管理员或云应用程序管理员。请使用此类帐户登录并再次打开该链接。",
     "link_invalidTitle": "此链接无效",
-    "link_invalidBody": "批准链接不完整或已被修改。请让发送者从其 MCP Emails 控制台重新获取一个链接。",
+    "link_invalidBody": "批准链接不完整或已被修改。请让发送者从其 MCPEmails 控制台重新获取一个链接。",
     "link_expiredTitle": "此链接已过期",
-    "link_expiredBody": "批准链接的有效期为 7 天。请让发送者从其 MCP Emails 控制台重新获取一个链接。",
+    "link_expiredBody": "批准链接的有效期为 7 天。请让发送者从其 MCPEmails 控制台重新获取一个链接。",
     "timed_outTitle": "请重新开始",
     "timed_outBody": "批准耗时过长，或在其他浏览器中完成。请在此浏览器中重新打开批准链接。",
     "unavailableTitle": "出现问题",
     "unavailableBody": "我们无法启动批准流程。请几分钟后重试。",
-    "closeHint": "有疑问？请发邮件至 hello@mcpemails.com。",
-    "openApp": "打开 MCP Emails"
+    "closeHint": "有疑问？请发邮件至 support@mcpemails.com。",
+    "openApp": "打开 MCPEmails"
+  },
+  "onboardingEntry": {
+    "finishSetup": "完成设置",
+    "resetTitle": "重置入门流程",
+    "resetBody": "仅限内部账户。清除此工作区的设置进度和首次调用标记，以便重新运行设置流程。收件箱和密钥保持连接。",
+    "resetButton": "重置入门流程",
+    "resetFailed": "无法重置入门流程。请重试。"
+  },
+  "help": {
+    "loading": "正在加载帮助…",
+    "loadError": "无法加载帮助。请刷新页面，或发送邮件至 support@mcpemails.com。"
   }
 }

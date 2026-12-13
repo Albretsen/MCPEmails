@@ -518,3 +518,17 @@
     transition: none;
   }
 }
+
+/* The open message's mailbox is shared with this person as "can read". */
+.readOnlyBadge {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--border-1);
+  border-radius: 999px;
+  color: var(--fg-2);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+}

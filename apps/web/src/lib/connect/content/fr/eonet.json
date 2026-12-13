@@ -1,0 +1,94 @@
+{
+  "_sources": [
+    "https://support.eonet.jp/setup/mail/imap/another/setup_imap.html",
+    "https://support.eonet.jp/usqa/mail/3001262_14141.html"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "eo メールパスワード, imprimé sur votre 登録証",
+    "helpUrl": "https://support.eonet.jp/setup/mail/imap/another/setup_imap.html",
+    "usernameForm": "Votre adresse e-mail eo complète. La page des serveurs de eo donne comme compte お客さまのメールアドレス.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "eo Mail dans Claude : IMAP et la conservation de 60 jours",
+    "description": "Connectez eo (eonet.ne.jp) à Claude ou tout client MCP sur imaps.eonet.ne.jp:993 avec le メールパスワード. Étendez la boîte pour garder le courrier plus de 60 jours."
+  },
+  "hero": {
+    "eyebrow": "eo + IA",
+    "titleLine1": "Connectez la messagerie eo à Claude,",
+    "titleLine2": "Cursor, ChatGPT, tout client MCP",
+    "lead": "Offrez à votre agent IA une vraie boîte eonet.ne.jp. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier en IMAP avec les réglages que eo publie, sans rien à activer d'abord.",
+    "answer": "Claude ne peut pas accéder seul à la messagerie eo. MCPEmails est un serveur MCP hébergé qui la connecte en IMAP sur imaps.eonet.ne.jp, port 993, en s'authentifiant avec votre adresse e-mail eo complète et le メールパスワード, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. eo publie ses réglages IMAP et recommande IMAP à ceux qui consultent leur courrier sur plusieurs appareils. Ce qu'il faut savoir avant de s'y fier, c'est la durée de conservation : sur la boîte de 200 Mo par défaut, le courrier est supprimé 60 jours après son arrivée. Une boîte est gratuite, pour toujours.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "メールパスワード, adresse complète comme identifiant",
+    "meta2": "E-mails récupérés en direct, jamais stockés"
+  },
+  "method": {
+    "title": "Comment la messagerie eo se connecte : IMAP en SSL avec le mot de passe mail",
+    "body": "La page des serveurs de eo indique <code>imaps.eonet.ne.jp</code> sur le port 993, en IMAP4 sur SSL, et <code>smtps.eonet.ne.jp</code> sur le port 465 avec SSL/TLS et authentification. Le compte est <b>お客さまのメールアドレス</b>, c'est-à-dire votre adresse complète, et le <b>メールパスワード</b> se saisit pour le serveur de réception comme pour le serveur d'envoi. eo indique que le mot de passe mail compte 8 caractères dans son état initial et que les informations nécessaires figurent sur votre <b>登録証</b>. Il n'y a aucune autorisation à accorder d'abord et aucun mot de passe d'application distinct. Notez la lettre s dans les deux noms de serveur : ce ne sont pas les simples noms imap et smtp qu'un client de messagerie a tendance à deviner."
+  },
+  "setup": [
+    {
+      "h": "Créez votre compte MCPEmails gratuit",
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte pour toujours et ne demande aucune carte bancaire. Gardez la page ouverte ; le côté eo prend quelques minutes."
+    },
+    {
+      "h": "Retrouvez votre adresse e-mail et votre mot de passe mail",
+      "p": "Les deux figurent sur le <b>登録証</b> que eo a envoyé à l'ouverture de la ligne. Celui à utiliser est le <b>メールパスワード</b>, 8 caractères sauf si vous l'avez changé. Si vous l'avez changé, utilisez le mot de passe actuel."
+    },
+    {
+      "h": "Saisissez l'adresse complète et le mot de passe mail dans MCPEmails",
+      "p": "Choisissez IMAP / SMTP, saisissez votre adresse e-mail eo complète et collez le メールパスワード. Les serveurs et les ports sont préremplis et ont été confirmés par une connexion TLS réelle."
+    },
+    {
+      "h": "Collez l'URL MCP dans votre client IA",
+      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier eo."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Le courrier de plus de 60 jours est supprimé, sauf si vous étendez la boîte",
+      "p": "La boîte par défaut de eo fait 200 Mo avec une durée de conservation de 60 jours, et eo avertit directement les utilisateurs d'IMAP : avec les réglages initiaux, le courrier disparaît dès qu'il a plus de 60 jours. Comme IMAP garde le courrier sur le serveur et nulle part ailleurs, un agent interrogé sur un message vieux de quelques mois ne trouve plus rien à lire. eo propose une extension gratuite à 5 Go, à demander dans eoマイページ, qui rend la durée de conservation illimitée. Le 迷惑メールフォルダー et le ゴミ箱フォルダー gardent leur limite de 60 jours même dans ce cas."
+    },
+    {
+      "h": "La seule méthode de connexion que le serveur annonce est LOGIN, sans IDLE ni MOVE",
+      "p": "Avant la connexion, <code>imaps.eonet.ne.jp</code> annonce <code>IMAP4 IMAP4rev1 UIDPLUS AUTH=LOGIN</code> et rien d'autre. Il n'y a ni <code>AUTH=PLAIN</code> ni <code>SASL-IR</code> : un client qui ne prend en charge que PLAIN n'a donc aucun mécanisme utilisable. MCPEmails se connecte avec la commande LOGIN ordinaire. Sans <code>IDLE</code>, le nouveau courrier est détecté par relève périodique, et sans <code>MOVE</code>, déplacer un message s'effectue par copie, drapeau et expunge."
+    },
+    {
+      "h": "Au-delà de sa capacité, la boîte ne stocke plus de nouveau courrier",
+      "p": "eo précise qu'une fois la capacité de la boîte dépassée, plus aucun courrier ne peut être stocké. Les 200 Mo par défaut se remplissent vite avec les pièces jointes : si vous comptez continuer à utiliser la boîte en IMAP, l'extension à 5 Go mérite d'être demandée tôt, pour l'espace autant que pour la conservation."
+    }
+  ],
+  "limits": [
+    "La boîte par défaut contient 200 Mo et conserve le courrier 60 jours. L'extension gratuite à 5 Go rend la conservation illimitée, sauf dans les dossiers de courrier indésirable et de corbeille, qui restent à 60 jours.",
+    "IDLE n'est pas pris en charge : le courrier est donc relevé périodiquement. Votre agent voit un nouveau message à sa prochaine vérification, pas au moment où il arrive.",
+    "Il n'y a ni mot de passe d'application ni OAuth : l'identifiant enregistré est donc le メールパスワード. Le changer déconnecte la boîte jusqu'à ce que vous saisissiez le nouveau."
+  ],
+  "faq": [
+    {
+      "q": "Claude fonctionne-t-il avec la messagerie eo ?",
+      "a": "Pas seul. Claude n'a pas de connecteur eo intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude un accès en lecture, recherche, envoi, réponse, transfert, planification et organisation, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+    },
+    {
+      "q": "Quels sont les réglages IMAP et SMTP de la messagerie eo ?",
+      "a": "IMAP : imaps.eonet.ne.jp sur le port 993 avec SSL. SMTP : smtps.eonet.ne.jp sur le port 465 avec SSL/TLS et authentification. Le nom d'utilisateur est votre adresse e-mail eo complète et le mot de passe est le メールパスワード. Les deux serveurs ont été confirmés par une connexion TLS réelle à la date indiquée sur cette page."
+    },
+    {
+      "q": "Pourquoi d'anciens messages ont-ils disparu de ma boîte eo ?",
+      "a": "Dans son état initial, la boîte conserve le courrier 60 jours, et avec IMAP la seule copie est sur le serveur. Demandez l'extension gratuite à 5 Go dans eoマイページ et la durée de conservation devient illimitée, hormis pour les dossiers de courrier indésirable et de corbeille."
+    },
+    {
+      "q": "Faut-il d'abord activer IMAP chez eo ?",
+      "a": "La page des serveurs de eo donne les réglages IMAP sans prérequis et sans rien à activer. Si la connexion est refusée, vérifiez que le nom d'utilisateur est l'adresse e-mail complète et que le mot de passe est le メールパスワード."
+    },
+    {
+      "q": "Mon courrier eo est-il stocké sur vos serveurs ?",
+      "a": "Non. Les messages sont récupérés en direct depuis eo en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le corps des messages n'est pas conservé."
+    }
+  ],
+  "ctaBand": {
+    "title": "Offrez une boîte eo à votre IA",
+    "sub": "Connectez la messagerie eo en quelques minutes avec les réglages que eo publie. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "_sources": [
+    "https://pomoc.home.pl/baza-wiedzy/gdzie-znajde-adresy-serwerow-pocztowych-dla-skrzynki-email",
+    "https://pomoc.home.pl/baza-wiedzy/co-to-jest-nazwa-poczta-imap",
+    "https://pomoc.home.pl/baza-wiedzy/numery-portow-uzywane-w-konfiguracji-serwera-home-pl",
+    "https://pomoc.home.pl/baza-wiedzy/jak-zmienic-haslo-dostepu-do-skrzynki-email/",
+    "https://pomoc.home.pl/baza-wiedzy/parametry-bezpieczenstwa-serwerow-home-pl"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Postkassepassordet som er satt i Panel Klienta home.pl",
+    "helpUrl": "https://pomoc.home.pl/baza-wiedzy/gdzie-znajde-adresy-serwerow-pocztowych-dla-skrzynki-email",
+    "usernameForm": "Hele adressen til postkassen, for eksempel biuro@example.pl.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "home.pl-e-post i Claude: IMAP på din serwer-vert",
+    "description": "Koble en home.pl-postkasse til Claude eller MCP-klienter. Bruk serveradressen din (serwer123456.home.pl), port 993 og postkassepassordet."
+  },
+  "hero": {
+    "eyebrow": "home.pl + AI",
+    "titleLine1": "Koble home.pl-e-post til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din postkassen du har hos home.pl. Les, søk, send, svar, planlegg og organiser e-post på ditt eget domene via IMAP, med serveradressen Panel Klienta viser.",
+    "answer": "Claude når ikke en home.pl-postkasse på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på port 993 og autentiserer med hele adressen til postkassen og passordet til den, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. home.pl har ikke én felles e-postvert for alle. Serveren er adressen til din egen home.pl-server, skrevet som serwer123456.home.pl, og Panel Klienta viser den for hver postkasse under Serwery pocztowe. Det finnes ikke noe app-passord. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "Postkassepassord, din serwer-vert",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler home.pl-e-post seg til: serverens adresse for IMAP og SMTP",
+    "body": "home.pls hjelpesider forklarer at IMAP-navnet i grunnoppsettet er adressen til serveren din som er registrert hos home.pl, for eksempel <code>serwer123456.home.pl</code>, og at samme adresse er SMTP-serveren. Med SSL er portene 993 for IMAP og 465 for SMTP. Brukernavnet er hele adressen til postkassen, og home.pl ber om at SMTP-autorisasjon slås på for sending, noe MCPEmails alltid gjør. For å lese av de nøyaktige navnene logger du inn i Panel Klienta home.pl, klikker <b>Poczta</b>, åpner alternativene for postkassen og velger <b>Serwery pocztowe</b>."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort."
+    },
+    {
+      "h": "Slå opp serveradressen og sjekk passordet",
+      "p": "I Panel Klienta home.pl klikker du <b>Poczta</b>, åpner alternativene for postkassen og velger <b>Serwery pocztowe</b>. Noter <b>Serwer IMAP</b> og <b>Serwer SMTP</b>. Det nåværende passordet kan ikke vises. For å sette et nytt klikker du på navnet til postkassen eller velger <b>Opcje</b>, <b>Edytuj konto pocztowe</b>, skriver det inn i <b>Zmień hasło</b> og klikker <b>Zapisz</b>."
+    },
+    {
+      "h": "Skriv inn adressen, passordet og serveren i MCPEmails",
+      "p": "Velg IMAP / SMTP og skriv inn hele adressen til postkassen og passordet til den. Skriv inn serveradressen din som IMAP-vert på port 993 og som SMTP-vert på port 465."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere home.pl-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Ditt eget domene som server krever ditt eget sertifikat",
+      "p": "home.pl sier at IMAP-navnet også kan ha form av domenet ditt. For en kryptert tilkobling krever det et SSL-sertifikat for domenet. Sertifikatet home.pl leverer, dekker serwer-navnet, så med mindre du har installert ditt eget, skriver du inn serwer-adressen."
+    },
+    {
+      "h": "Port 587 hos home.pl er den ukrypterte",
+      "p": "home.pls porttabell fører opp SMTP på 587 i kolonnen uten SSL og på 465 i kolonnen med SSL. Mange veiledninger andre steder omtaler 587 som det sikre valget. Hos home.pl bruker du 465 for sending og 993 for IMAP."
+    },
+    {
+      "h": "Ingen polske bokstaver i passordet",
+      "p": "Når du setter et postkassepassord, advarer home.pl mot å bruke polske diakritiske tegn. Et passord som inneholder dem, er en vanlig årsak til at innlogging fra e-postprogrammer blir avvist. Bytt til et passord som består av vanlige bokstaver, sifre og symboler."
+    }
+  ],
+  "limits": [
+    "home.pls hostingparametere gir én enkelt postkasse mellom 69 GB og 100 GB avhengig av abonnementet, og høyst 500 000 meldinger.",
+    "Meldinger sendt fra home.pls webmail er begrenset til 100 MB. home.pl sier at den grensen ikke gjelder når du bruker et e-postprogram.",
+    "Vertsnavnet er forskjellig for hver kunde, så denne siden lister ingen serverfunksjoner. MCPEmails leser dem når den kobler til."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med home.pl-e-post?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd kobling for home.pl-e-post og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til den e-posten, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for home.pl?",
+      "a": "Begge serverne er home.pl-serveradressen din, for eksempel serwer123456.home.pl. IMAP bruker port 993 med SSL, og SMTP bruker port 465 med SSL. Brukernavnet er hele adressen til postkassen, og passordet er postkassepassordet."
+    },
+    {
+      "q": "Hvor finner jeg home.pl-serveradressen min?",
+      "a": "I Panel Klienta home.pl, under Poczta. Åpne alternativene for postkassen og velg Serwery pocztowe. Panelet viser da IMAP-, SMTP- og POP3-serverne for den postkassen."
+    },
+    {
+      "q": "Kan jeg se det nåværende postkassepassordet mitt?",
+      "a": "Nei. home.pl sier at det nåværende passordet ikke kan vises. Sett et nytt i Panel Klienta, og oppdater det deretter på alle enheter som bruker postkassen."
+    },
+    {
+      "q": "Lagres home.pl-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra home.pl via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en home.pl-innboks",
+    "sub": "Koble til home.pl-e-post på minutter med innstillingene home.pl publiserer. Én innboks gratis for alltid, uten kort."
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://www.meta.com/help/superintelligence/1687253048996149/",
+    "https://dev.meta.ai/docs/muse-code/extending",
+    "Muse Code 1.4.28 CLI (2026-12-13), https://dev.meta.ai/docs/muse-code/changelog",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/components/auth/AuthorizeApp.jsx"
+  ],
+  "meta": {
+    "title": "Koble e-post til Meta Muse og Muse Code med MCP",
+    "description": "Sett opp en egen e-postkobling i Meta Muse. Kopier teksten til chatten eller kommandoen for Muse Code, logg inn med OAuth og prøv lesetilgang."
+  },
+  "hero": {
+    "eyebrow": "Meta Muse",
+    "titleLine1": "Koble innboksen din",
+    "titleLine2": "til Meta Muse",
+    "lead": "Finn den siste fakturaen i jobbposten eller spør hvilke meldinger du bør svare på. MCPEmails kobler Muse til Outlook, Microsoft 365, Gmail, iCloud og andre IMAP-kontoer.",
+    "meta1": "Logg inn med OAuth",
+    "answer": "Be Muse lage en egen kobling til https://mcpemails.com/api/mcp. Logg inn på MCPEmails og velg hvilke innbokser Muse skal få tilgang til."
+  },
+  "method": {
+    "title": "Hva kan Muse gjøre?",
+    "body": "Begynn med lesetilgang for å lese og søke. Sending krever <code>send:email</code>. Du kan også kreve at en person godkjenner hver melding før den sendes."
+  },
+  "prompt": {
+    "intro": "Bruk teksten nedenfor i en chat med Muse. Bruker du terminalen, gå til Muse Code.",
+    "label": "Lim inn i Muse",
+    "text": "Lag en egendefinert kobling med navnet MCPEmails til den eksterne MCP-serveren på {url} med Streamable HTTP og OAuth. Vis meg innloggingslenken. Når tilkoblingen er klar, vis innboksene mine uten å åpne eller endre e-post."
+  },
+  "setup": [
+    {
+      "h": "Koble til en innboks",
+      "p": "Logg inn på MCPEmails og legg til en konto under Innbokser."
+    },
+    {
+      "h": "Åpne Muse",
+      "p": "Kopier teksten nedenfor til en ny chat på <code>muse.ai</code>."
+    },
+    {
+      "h": "Sjekk tilgangen",
+      "p": "Sjekk at innloggingssiden ligger på <code>mcpemails.com</code>. Velg én innboks og bare lesetilgang."
+    },
+    {
+      "h": "Sjekk resultatet",
+      "p": "Sjekk at Muse viser riktig innboks. Be deretter Muse søke etter den siste fakturaen i emnefeltet."
+    }
+  ],
+  "fallback": {
+    "eyebrow": "Muse Code",
+    "title": "Sett opp e-post i Muse Code",
+    "sub": "Terminalen bruker en egen tilkobling.",
+    "steps": [
+      {
+        "h": "Åpne terminalen",
+        "p": "Sjekk versjonen med <code>muse --version</code>."
+      },
+      {
+        "h": "Legg til serveren",
+        "p": "Kjør kommandoen nedenfor. Valget <code>--user</code> lagrer serveren i brukerinnstillingene."
+      },
+      {
+        "h": "Logg inn",
+        "p": "Kjør <code>muse mcp login mcpemails --scope read:email</code> og godkjenn tilgangen i nettleseren."
+      },
+      {
+        "h": "Sjekk verktøyene",
+        "p": "Kjør <code>/mcp</code> i Muse Code og se etter <code>inbox_list</code>."
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "Muse ber om passord eller nøkkel",
+      "p": "Hold innloggingsinformasjon utenfor chatten. Be om en OAuth-lenke til den eksterne MCP-serveren. Stopp hvis du ikke kjenner igjen domenet."
+    },
+    {
+      "h": "Muse Code viser feilkode 401",
+      "p": "Kjør <code>muse mcp login mcpemails --scope read:email</code> på nytt. Hvis registreringen mislykkes, sjekk om du har slått av <code>mcp_oauth_dynamic_client_registration</code>."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Må koblingen stå i katalogen?",
+      "a": "Nei. Be Muse lage en egen kobling i chatten. Meta kontrollerer ikke egendefinerte koblinger, så sjekk tillatelsene før du godkjenner."
+    },
+    {
+      "q": "Hvordan kobler jeg fra Muse?",
+      "a": "Trekk tilbake OAuth-tilgangen under API-nøkler i MCPEmails. Kjør <code>muse mcp logout mcpemails</code> for å logge ut lokalt i Muse Code."
+    }
+  ],
+  "ctaBand": {
+    "title": "Prøv Muse med én innboks",
+    "sub": "Start med et søk med lesetilgang. Du kan endre tillatelsene senere."
+  }
+}

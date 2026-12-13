@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://wiki.ukr.net/ManageIMAPAccess",
+    "https://wiki.ukr.net/AttachFile",
+    "https://wiki.ukr.net/WriteMessage"
+  ],
+  "auth": {
+    "method": "app-password",
+    "label": "Et passord opprettet under «Керування IMAP-доступом» (administrer IMAP-tilgang)",
+    "helpUrl": "https://wiki.ukr.net/ManageIMAPAccess",
+    "usernameForm": "Hele adressen din med bare små bokstaver, for eksempel user@ukr.net.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "UKR.NET-e-post i Claude: IMAP-tilgang og eget passord",
+    "description": "Koble UKR.NET-e-post til Claude eller MCP-klienter på imap.ukr.net:993. Slå først på tilgang for eksterne programmer og opprett et eget IMAP-passord."
+  },
+  "hero": {
+    "eyebrow": "UKR.NET + AI",
+    "titleLine1": "Koble UKR.NET-e-post til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din en ekte UKR.NET-innboks. Les, søk, send, svar, planlegg og organiser e-post via IMAP, innlogget med det egne passordet UKR.NET utsteder for eksterne programmer.",
+    "answer": "Claude når ikke UKR.NET-e-post på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på imap.ukr.net port 993, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. Siden 18. februar 2020 har ikke UKR.NET godtatt hovedpassordet til kontoen din over IMAP. Du slår på tilgang for eksterne programmer i innstillingene til postkassen og oppretter et passord der, og det er det passordet du limer inn. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "IMAP-passord fra innstillingene, hele adressen",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler UKR.NET-e-post seg til: et passord laget for eksterne programmer",
+    "body": "UKR.NETs hjelpesider oppgir innkommende server som <code>imap.ukr.net</code> på port 993 med SSL, og utgående server som <code>smtp.ukr.net</code> på port 465, med 2525 som alternativ når 465 er blokkert. Brukernavnet er hele e-postadressen, skrevet med bare små bokstaver. Passordet er ikke kontopassordet ditt: det er et som genereres i innstillingene til postkassen, i delen <b>Керування IMAP-доступом</b>. UKR.NET krever også at avsenderadressen er den samme som brukernavnet du logger inn på SMTP-serveren med."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort."
+    },
+    {
+      "h": "Slå på IMAP-tilgang og opprett et passord",
+      "p": "I UKR.NET-webmail åpner du innstillingene, ikonet med tre vannrette streker øverst til høyre. I delen <b>Налаштування безпеки</b> velger du <b>Керування IMAP-доступом</b>. Slå på bryteren i feltet <b>Доступ для зовнішніх програм</b>, bekreft med hovedpassordet til kontoen, gi programmet et navn og klikk <b>Створити пароль</b>. Kopier passordet som vises."
+    },
+    {
+      "h": "Skriv inn hele adressen og det nye passordet i MCPEmails",
+      "p": "Velg IMAP / SMTP, skriv inn adressen din med små bokstaver og lim inn det genererte passordet. Er ikke serverne fylt ut for deg, skriver du inn <code>imap.ukr.net</code> på port 993 og <code>smtp.ukr.net</code> på port 465."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere UKR.NET-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Det vanlige passordet ditt avvises over IMAP",
+      "p": "UKR.NETs hjelpesider slår fast at e-posttjenesten fra 18.02.2020 ikke tillater hovedpassordet til kontoen når eksterne programmer kobler til over IMAP. En avvist innlogging med riktig kontopassord er altså som forventet. Opprett et passord under <b>Керування IMAP-доступом</b> og bruk det."
+    },
+    {
+      "h": "Skriv adressen med små bokstaver",
+      "p": "Hjelpesiden sier at adressen bare skal skrives med små bokstaver. En adresse skrevet med stor bokstav kan bli avvist selv om e-post til den kommer fram. Avsenderadressen må også være den samme adressen som du logger inn med."
+    },
+    {
+      "h": "Større vedlegg blir til lenker bare i webmail",
+      "p": "I webmail lar UKR.NET deg legge ved opptil 1 024 filer på til sammen 18 MB og gjør større filer om til nedlastingslenker. Over SMTP skjer ingen slik omgjøring: meldingen må holde seg under serverens størrelsesgrense."
+    }
+  ],
+  "limits": [
+    "Sendeserveren annonserte en maksimal meldingsstørrelse på 26 214 400 byte (25 MB) da vi testet den.",
+    "UKR.NETs hjelpesider tillater opptil 20 adresser til sammen i feltene Til, Kopi og Blindkopi i én melding.",
+    "Serveren annonserer IDLE før innlogging, men ikke MOVE, så en flytting utføres som kopiering og deretter sletting."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med UKR.NET-e-post?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd kobling for UKR.NET-e-post og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til den e-posten, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for UKR.NET?",
+      "a": "IMAP er imap.ukr.net på port 993 med SSL. SMTP er smtp.ukr.net på port 465 med SSL, eller port 2525 hvis 465 er blokkert. Brukernavnet er hele adressen din med små bokstaver, og passordet er det som er opprettet under Керування IMAP-доступом. Begge vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+    },
+    {
+      "q": "Hvorfor avviser UKR.NET passordet mitt?",
+      "a": "Fordi hovedpassordet til kontoen ikke har virket over IMAP siden 18. februar 2020. Slå på tilgang for eksterne programmer i innstillingene til postkassen og opprett et passord der. Det genererte passordet er det eneste et e-postprogram kan bruke."
+    },
+    {
+      "q": "Kan jeg opprette mer enn ett IMAP-passord?",
+      "a": "Ja. UKR.NETs side beskriver hvordan du oppretter enda et passord med samme knapp, Створити пароль, når tilgangen er slått på, hvert med sitt eget programnavn, så MCPEmails kan ha sitt eget."
+    },
+    {
+      "q": "Lagres UKR.NET-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra UKR.NET via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en UKR.NET-innboks",
+    "sub": "Koble til UKR.NET-e-post på minutter med innstillingene UKR.NET publiserer. Én innboks gratis for alltid, uten kort."
+  }
+}

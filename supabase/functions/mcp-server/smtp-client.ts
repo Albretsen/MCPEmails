@@ -18,6 +18,14 @@
 
 import { connectGuardedTcp } from "./host-guard.ts";
 import {
+  isLegacyTlsHandshakeFailure,
+  legacyTlsHost,
+  openLegacyTlsConn,
+  upgradeAfterStartTls,
+} from "./legacy-tls-bridge.ts";
+import { assertOutboundRecipientsAllowed } from "./outbound-allowlist.ts";
+import { saslXoauth2Token, xoauth2AccessToken } from "./imap-xoauth2.ts";
+import {
   connectThroughRelay,
   guardRelayTarget,
   isIpLiteralHost,
@@ -29,6 +37,10 @@ import {
   relayForFallback,
   relayOnlyHost,
   relayConfigured,
+  relayLoginListed,
+  directOnlyRoute,
+  pinnedRelayFor,
+  type RelayMode,
   relayRouteFor,
   RelayUnavailableError,
 } from "./smtp-relay.ts";
@@ -101,6 +113,79 @@ export class SmtpSenderRefusedError extends SmtpNotSentError {
   }
 }
 
+/**
+ * The server refused the message itself as spam or against its content policy.
+ *
+ * Raised for a 5xx answer to the end of DATA whose wording is about spam or
+ * content (Rackspace's `550 5.7.1 ... detected sending high likelyhood spam`,
+ * Infomaniak's `550 5.2.0 Spam message rejected`). A 5xx there is a permanent
+ * refusal (RFC 5321 4.2.5), so nothing was accepted for delivery. Not
+ * retryable: the same message is refused the same way, and every refusal
+ * counts towards the provider-refusal pause (outbound-brakes.ts). Before
+ * 2026-11-12 this was a bare Error, so the agent read "delivery status
+ * unknown" and resent the same draft three times in 26 seconds.
+ */
+/**
+ * The mail server's own message size limit, not ours (MCPE-34): either the
+ * EHLO `SIZE` it advertised is below this message, or it answered 552 / 5.3.4
+ * after the data. Not retryable, and the message says so in numbers, because
+ * "provider error" left the user guessing whether MCPEmails was the limit.
+ */
+export class SmtpMessageTooLargeError extends SmtpNotSentError {
+  constructor(readonly messageBytes: number, readonly limitBytes: number | null) {
+    super(
+      limitBytes
+        ? `The mail server accepts messages up to ${mb(limitBytes)} MB (its SIZE limit); this message is ` +
+          `${mb(messageBytes)} MB once encoded for sending, so it was not sent. Attachments grow by about a ` +
+          `third when encoded: send fewer or smaller files, or share a link instead.`
+        : `The mail server refused this ${mb(messageBytes)} MB message as too large (552 5.3.4), so it was not ` +
+          "sent. Attachments grow by about a third when encoded: send fewer or smaller files, or share a link instead.",
+      false,
+    );
+    this.name = "SmtpMessageTooLargeError";
+  }
+}
+
+function mb(bytes: number): string {
+  return (bytes / (1024 * 1024)).toFixed(1).replace(/\.0$/, "");
+}
+
+/** The EHLO `SIZE` limit in bytes, or null when the server did not state one (or stated 0). */
+export function advertisedSizeLimit(lines: readonly string[]): number | null {
+  for (const line of lines) {
+    const m = /^SIZE(?:\s+(\d+))?\s*$/i.exec(line.trim());
+    if (m && m[1]) {
+      const n = Number(m[1]);
+      return Number.isFinite(n) && n > 0 ? n : null;
+    }
+  }
+  return null;
+}
+
+/** 552 (or 5.3.4) after DATA: the message itself is too big for this server. */
+function isSizeRefusal(reply: { code: number; text: string }): boolean {
+  return reply.code === 552 && !/mailbox|quota|storage|full/i.test(reply.text) || /\b5\.3\.4\b/.test(reply.text);
+}
+
+export class SmtpContentRefusedError extends SmtpNotSentError {
+  constructor(message: string) {
+    super(message, false);
+    this.name = "SmtpContentRefusedError";
+  }
+}
+
+const CONTENT_REFUSAL_RE =
+  /\bspam\b|unsolicited|\bphish|content (?:policy|restrictions?|filter)|(?:message|content) (?:was )?(?:rejected|blocked) (?:due to|because|as)|policy (?:violation|reasons?)|violates? (?:our|the) policy|suspicious/i;
+
+/** Wording about the connecting address, which is not a verdict on the content. */
+const ORIGIN_WORDING_RE = /\bACR\d+\b|client host|\bIP\b|ip address/i;
+
+/** True for a 5xx end-of-DATA reply that refuses the message as spam or by content policy. */
+export function isContentRefusal(reply: Pick<SmtpReply, "code" | "text">): boolean {
+  return reply.code >= 500 && reply.code < 600 &&
+    CONTENT_REFUSAL_RE.test(reply.text) && !ORIGIN_WORDING_RE.test(reply.text);
+}
+
 const SENDER_OWNERSHIP_RE = new RegExp(
   [
     String.raw`not (?:one of )?your (?:own )?address`,
@@ -131,6 +216,11 @@ export interface SmtpConfig {
   email: string;
   /** Decrypted app password. */
   password: string;
+  /**
+   * The mailbox's connection route, `inboxes.relay_mode` (smtp-relay.ts,
+   * RelayMode). Absent means "auto", what every caller had before.
+   */
+  relayMode?: RelayMode;
 }
 
 export interface SmtpMessage {
@@ -196,6 +286,9 @@ export async function sendViaSmtp(cfg: SmtpConfig, msg: SmtpMessage): Promise<vo
   if (msg.recipients.length === 0) {
     throw new Error("SMTP send: no recipients");
   }
+  // A test deploy's recipient allowlist (outbound-allowlist.ts). Every SMTP
+  // send passes here; unset in production, where this does nothing.
+  assertOutboundRecipientsAllowed(msg.recipients);
   // Before any connection: an address that could break its command line is
   // refused here, deterministically and with nothing written to a socket.
   assertEnvelopeSafe(msg);
@@ -208,9 +301,21 @@ export async function sendViaSmtp(cfg: SmtpConfig, msg: SmtpMessage): Promise<vo
     // The second attempt goes through the relay when the first one failed in a
     // way a different egress address can fix (see shouldRetrySmtpThroughRelay).
     // Otherwise it is the plain fresh-connection retry it always was.
-    const viaFallback = attempt > 1 && shouldRetrySmtpThroughRelay(cfg.host, lastErr);
+    // A listed CBC-only host (legacy-tls-bridge.ts) whose direct TLS handshake just
+    // failed is retried through the web app's TLS instead, and nothing else is.
+    // A direct-only mailbox (MAIL_DIRECT_ONLY_LOGINS or relay_mode "direct")
+    // never earns the relay retry or the bridge. A mailbox pinned to the relay
+    // (relay_mode "relay") is relayed on every attempt already, and never
+    // leaves the relay's address for the bridge.
+    const directOnly = directOnlyRoute(cfg.email, cfg.relayMode);
+    const pinned = pinnedRelayFor(cfg.email, cfg.relayMode) !== null;
+    const viaLegacyTls = attempt > 1 && !directOnly && !pinned && legacyTlsHost(cfg.host) &&
+      lastErr instanceof SmtpNotSentError &&
+      isLegacyTlsHandshakeFailure(lastErr);
+    const viaFallback = !viaLegacyTls && !directOnly && !pinned && attempt > 1 &&
+      shouldRetrySmtpThroughRelay(cfg.host, lastErr);
     try {
-      await submitOnce(cfg, msg, viaFallback ? "fallback" : "auto");
+      await submitOnce(cfg, msg, viaLegacyTls ? "legacy_tls" : viaFallback ? "fallback" : "auto");
       if (viaFallback) learnRelayHost(cfg.host, "smtp", relayReason(lastErr));
       return;
     } catch (err) {
@@ -230,7 +335,7 @@ export async function sendViaSmtp(cfg: SmtpConfig, msg: SmtpMessage): Promise<vo
       // earns the relay retry and nothing else.
       const last = attempt === SMTP_SUBMIT_ATTEMPTS;
       const retryable = (err instanceof SmtpNotSentError && err.retryable) ||
-        (err instanceof SmtpAuthError && shouldRetrySmtpThroughRelay(cfg.host, err));
+        (err instanceof SmtpAuthError && !directOnly && !pinned && shouldRetrySmtpThroughRelay(cfg.host, err));
       if (last || !retryable) throw err;
       await new Promise((resolve) => setTimeout(resolve, SMTP_RETRY_DELAY_MS));
     }
@@ -303,9 +408,32 @@ export function shouldRetrySmtpThroughRelay(host: string, err: unknown): boolean
  * hosts and the one-off retry; see {@link relayOnlyTransport} for the
  * relay-only list, which has always had the same rule.
  */
-export function relayedTransport(cfg: SmtpConfig): SmtpConfig {
+export function relayedTransport(
+  cfg: SmtpConfig,
+  relayCarries465: boolean = relayCarries465FromEnv(),
+): SmtpConfig {
   if (cfg.port !== 465 || cfg.security !== "tls") return cfg;
+  // A host with no submission port but 465 (Aruba Business, out.postassl.it:
+  // 587 closed, checked 2026-12-11) stays on 465 once the relay box can
+  // reach it. Everything else keeps the 587 rule it has always had.
+  if (relayCarries465 && IMPLICIT_TLS_ONLY_HOSTS.has(cfg.host.trim().toLowerCase())) return cfg;
   return { ...cfg, port: 587, security: "starttls" };
+}
+
+/** Hosts that accept authenticated submission on 465 only. */
+export const IMPLICIT_TLS_ONLY_HOSTS: ReadonlySet<string> = new Set(["out.postassl.it"]);
+
+/**
+ * True once outbound 465 is open on the relay box (Hetzner blocks it until
+ * asked). Off by default: set SMTP_RELAY_CARRIES_465=on only after checking
+ * a 465 connect from the box.
+ */
+function relayCarries465FromEnv(): boolean {
+  try {
+    return (Deno.env.get("SMTP_RELAY_CARRIES_465") ?? "").trim().toLowerCase() === "on";
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -349,7 +477,13 @@ async function submitOnce(
 
   let opened: OpenedSmtpConn;
   try {
-    opened = await connectWithTimeout(relayOnlyTransport(storedCfg), mode);
+    // A direct-only mailbox keeps its stored transport: no relay-only rewrite.
+    opened = await connectWithTimeout(
+      mode === "auto" && directOnlyRoute(storedCfg.email, storedCfg.relayMode)
+        ? storedCfg
+        : relayOnlyTransport(storedCfg),
+      mode,
+    );
   } catch (err) {
     // Not one byte of the message existed on the wire.
     throw new SmtpNotSentError(errorText(err), true);
@@ -366,8 +500,9 @@ async function submitOnce(
 
     if (cfg.security === "starttls") {
       await session.command("STARTTLS", 220);
-      // In this branch `conn` is the plain TCP connection from Deno.connect.
-      conn = await Deno.startTls(conn as Deno.TcpConn, { hostname: cfg.host });
+      // In this branch `conn` is the plain TCP connection from Deno.connect,
+      // or the legacy TLS bridge, which upgrades on its own side.
+      conn = await upgradeAfterStartTls(conn, cfg.host);
       session.upgrade(conn);
       // Re-read capabilities under TLS: servers withhold password mechanisms
       // until the session is encrypted (Exchange only adds LOGIN after STARTTLS).
@@ -377,7 +512,13 @@ async function submitOnce(
     // A refused mechanism costs one round trip and leaves the session usable,
     // so fall back in place rather than reconnecting.
     let auth: SmtpReply | null = null;
-    for (const mechanism of mechanismOrder(advertisedMechanisms(capabilities.lines))) {
+    // An OAuth sign-in (Fastmail): the access token rides in the password
+    // slot (imap-xoauth2.ts) and is only ever sent with XOAUTH2, never as a
+    // PLAIN/LOGIN password.
+    const oauthToken = xoauth2AccessToken(cfg.password);
+    if (oauthToken !== null) {
+      auth = await session.authXoauth2(cfg.email, oauthToken);
+    } else for (const mechanism of mechanismOrder(advertisedMechanisms(capabilities.lines))) {
       auth = mechanism === "PLAIN"
         ? await session.authPlain(cfg.email, cfg.password)
         : await session.authLogin(cfg.email, cfg.password);
@@ -394,6 +535,10 @@ async function submitOnce(
     // RFC 6152: declare an 8-bit body when the server can take one. A relayed
     // original with `Content-Transfer-Encoding: 8bit` parts is exactly that;
     // everything our own builder writes is base64 and stays 7-bit.
+    const sizeLimit = advertisedSizeLimit(capabilities.lines);
+    if (sizeLimit !== null && msg.rawMessage.length > sizeLimit) {
+      throw new SmtpMessageTooLargeError(msg.rawMessage.length, sizeLimit);
+    }
     const eightBit = messageHasEightBit(msg.rawMessage) && advertises8BitMime(capabilities.lines);
     const mailFromLine = `MAIL FROM:<${msg.from}>${eightBit ? " BODY=8BITMIME" : ""}`;
     const mailFrom = await session.commandRaw(mailFromLine);
@@ -401,7 +546,7 @@ async function submitOnce(
       if (isSenderOwnershipRefusal(mailFrom)) {
         throw new SmtpSenderRefusedError(`SMTP MAIL FROM <${msg.from}> refused: ${mailFrom.code} ${mailFrom.text}`);
       }
-      throw new Error(`SMTP: "MAIL" expected 250, got ${mailFrom.code} ${mailFrom.text}`);
+      throw mailFromRefusal(msg.from, mailFrom);
     }
     for (const rcpt of msg.recipients) {
       // 250 = accepted, 251 = forwarded.
@@ -409,7 +554,7 @@ async function submitOnce(
       if (r.code !== 250 && r.code !== 251) {
         throw new SmtpNotSentError(
           `SMTP RCPT TO <${rcpt}> rejected: ${r.code} ${r.text}`,
-          !isRecipientAddressRejection(r),
+          isRetryableEnvelopeRefusal(r),
         );
       }
     }
@@ -422,6 +567,10 @@ async function submitOnce(
       if (isSenderOwnershipRefusal(accepted)) {
         throw new SmtpSenderRefusedError(`SMTP message from <${msg.from}> refused: ${accepted.code} ${accepted.text}`);
       }
+      if (isContentRefusal(accepted)) {
+        throw new SmtpContentRefusedError(`SMTP: expected 250, got ${accepted.code} ${accepted.text}`);
+      }
+      if (isSizeRefusal(accepted)) throw new SmtpMessageTooLargeError(msg.rawMessage.length, sizeLimit);
       throw new Error(`SMTP: expected 250, got ${accepted.code} ${accepted.text}`);
     }
 
@@ -447,6 +596,52 @@ async function submitOnce(
   } finally {
     session.close();
   }
+}
+
+/**
+ * A MAIL FROM answer other than 250, as a not-sent envelope verdict.
+ *
+ * Worded like the RCPT TO refusal so shouldRetrySmtpThroughRelay can tell the
+ * server judged the envelope and only sends it through the relay when the
+ * reply blames where we connect from (an ACR04, a listed IP). A plain policy
+ * refusal (`550 5.7.1 ... Command rejected`) fails the same from any address.
+ * Before 2026-10-21 this was a bare Error that submitOnce wrapped as a
+ * retryable not-sent error without the "MAIL FROM" words, so every MAIL-stage
+ * refusal earned a relay retry.
+ *
+ * Retryable or not by {@link isRetryableEnvelopeRefusal}, the same rule as a
+ * refused RCPT TO.
+ */
+export function mailFromRefusal(from: string, reply: SmtpReply): SmtpNotSentError {
+  return new SmtpNotSentError(
+    `SMTP MAIL FROM <${from}> refused: ${reply.code} ${reply.text}`,
+    isRetryableEnvelopeRefusal(reply),
+  );
+}
+
+/**
+ * Can a refused MAIL FROM or RCPT TO succeed if it is tried again later?
+ *
+ * A 4xx reply is transient by definition (greylisting, a rate limit), so yes,
+ * unless it names a bad address (5.1.x). A 5xx reply is permanent (RFC 5321
+ * 4.2.1) with one exception: an origin block whose own words blame the address
+ * we connect from (the ACR04 family, relay-registry.ts isOriginRefusalText).
+ * That one is about the egress IP, so the relay retry or a later attempt from
+ * a fresh isolate can get through.
+ *
+ * Before 2026-10-29 every 5xx without a 5.1.x class was retryable. On
+ * 2026-10-28 one provider refused 48 scheduled sends at RCPT TO with
+ * `550 Outgoing mail from <address> blocked`, an account-level block, and the
+ * dispatcher retried each one once a minute for its whole defer window.
+ */
+export function isRetryableEnvelopeRefusal(reply: SmtpReply): boolean {
+  // Origin first: Aruba (out.postassl.it) refuses our egress address as
+  // `550 5.1.0 <from> Connection from <ip> temporarily rejected`. The 5.1.0
+  // class reads as a bad address, but the words blame where we connect from,
+  // and the same login sends from another address minutes later.
+  if (isOriginRefusalText(reply.text)) return true;
+  if (isRecipientAddressRejection(reply)) return false;
+  return reply.code < 500;
 }
 
 function errorText(err: unknown): string {
@@ -675,6 +870,17 @@ class SmtpSession {
   }
 
   /**
+   * SASL XOAUTH2 with the initial response inline. A refused token is answered
+   * with "334 <base64 JSON error>", to which the client sends an empty line
+   * and then gets the final 5xx.
+   */
+  async authXoauth2(username: string, accessToken: string): Promise<SmtpReply> {
+    const first = await this.commandRaw(`AUTH XOAUTH2 ${saslXoauth2Token(username, accessToken)}`);
+    if (first.code !== 334) return first;
+    return await this.commandRaw("");
+  }
+
+  /**
    * SASL LOGIN: `AUTH LOGIN` → base64 username → base64 password, each a
    * separate line answered with a 334 challenge. The username is not sent as an
    * initial response because that is the form Exchange is inconsistent about.
@@ -788,6 +994,41 @@ class SmtpSession {
  * to either must be made to the other.
  */
 async function openGuardedSmtpConn(cfg: SmtpConfig, mode: SmtpConnectMode): Promise<OpenedSmtpConn> {
+  if (mode === "legacy_tls") {
+    const conn = await openLegacyTlsConn({
+      host: cfg.host,
+      port: cfg.port,
+      protocol: "smtp",
+      mode: cfg.security === "starttls" ? "starttls" : "tls",
+    });
+    return { conn, cfg, route: null };
+  }
+  // A direct-only mailbox (MAIL_DIRECT_ONLY_LOGINS or relay_mode "direct"): the
+  // stored host, port and TLS mode, dialled directly, whatever the relay lists
+  // or registry say.
+  if (mode === "auto" && directOnlyRoute(cfg.email, cfg.relayMode)) {
+    const tcp = await connectGuardedTcp({ host: cfg.host, port: cfg.port, protocol: "smtp" });
+    return { conn: await upgradeImplicitTls(tcp, cfg), cfg, route: null };
+  }
+  // A mailbox pinned to the relay (relay_mode "relay"): always tunnelled, on a
+  // transport the relay can carry, and a relay that cannot carry it fails the
+  // attempt (SmtpNotSentError upstream): never a direct dial from our cloud
+  // address, which the customer's host would refuse.
+  const pinned = mode === "auto" ? pinnedRelayFor(cfg.email, cfg.relayMode) : null;
+  if (pinned) {
+    return await openFallbackSmtpConn(cfg, pinned, "listed");
+  }
+  // One mailbox login carried by the relay whatever its host (MAIL_RELAY_LOGINS;
+  // see relayLoginListed). Same transport as the one-off retry (465 becomes
+  // 587, which the relay can carry); a relay that is down falls back to direct.
+  if (mode === "auto" && relayRouteFor(cfg.host, "smtp") === null && relayLoginListed(cfg.email)) {
+    try {
+      return { ...(await openFallbackSmtpConn(cfg)), route: "listed" };
+    } catch (err) {
+      if (!(err instanceof RelayUnavailableError)) throw err;
+      console.warn("[mcp-server] relay: smtp login falling back to direct egress", { host: cfg.host, error: err.message });
+    }
+  }
   const relayed = mode === "fallback" ? await openFallbackSmtpConn(cfg) : await openRelayedSmtpConn(cfg);
   if (relayed) return relayed;
 
@@ -800,7 +1041,7 @@ async function openGuardedSmtpConn(cfg: SmtpConfig, mode: SmtpConnectMode): Prom
  * is the one retry through the relay after a direct attempt failed (see
  * shouldRetrySmtpThroughRelay), and never dials directly.
  */
-type SmtpConnectMode = "auto" | "fallback";
+type SmtpConnectMode = "auto" | "fallback" | "legacy_tls";
 
 /** An open submission socket, the transport it speaks, and how it was reached. */
 interface OpenedSmtpConn {
@@ -882,14 +1123,19 @@ async function openRelayedSmtpConn(storedCfg: SmtpConfig): Promise<OpenedSmtpCon
  * carry it is reported as it is, never answered with a direct dial: the direct
  * dial is what just failed.
  */
-async function openFallbackSmtpConn(storedCfg: SmtpConfig): Promise<OpenedSmtpConn> {
-  const relay = relayForFallback();
+async function openFallbackSmtpConn(
+  storedCfg: SmtpConfig,
+  // A mailbox pinned to the relay passes its relay (pinnedRelayFor, which
+  // ignores the breaker) and is recorded as "listed".
+  relay: RelayConfig | null = relayForFallback(),
+  route: RelayRoute = "fallback",
+): Promise<OpenedSmtpConn> {
   if (!relay) throw new RelayUnavailableError("relay not configured or suspended");
   const cfg = relayedTransport(storedCfg);
   const startedMs = Date.now();
   try {
     const conn = await tunnelSmtp(relay, cfg);
-    return { conn, cfg, route: "fallback" };
+    return { conn, cfg, route };
   } catch (err) {
     if (err instanceof RelayUnavailableError) {
       const relayDown = relayFailureIsRelayDown(err);
@@ -897,7 +1143,7 @@ async function openFallbackSmtpConn(storedCfg: SmtpConfig): Promise<OpenedSmtpCo
       recordRelayUse({
         protocol: "smtp",
         host: cfg.host,
-        route: "fallback",
+        route,
         outcome: relayDown ? "relay_down" : "host_refused",
         ms: Date.now() - startedMs,
         detail: err.message,

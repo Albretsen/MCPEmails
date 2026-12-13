@@ -1,0 +1,97 @@
+{
+  "_sources": [
+    "https://all-inkl.com/wichtig/faq/",
+    "https://all-inkl.com/wichtig/anleitungen/kas/e-mail/mail-adresse-autoresponder-weiterleitung/e-mail-konto-anlegen_98.html",
+    "https://all-inkl.com/wichtig/anleitungen/programme/e-mail/aktualisierung-ssl-zertifikat-e-mail-einstellungen/e-mail-einstellungen-fuer-verschluesselte-verbindung-per-ssltlsstarttls_384.html",
+    "https://all-inkl.com/wichtig/anleitungen/programme/e-mail/em-client/e-mail-konto-einrichten_612.html",
+    "https://all-inkl.com/en/terms-and-conditions"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "The mailbox password you set in KAS under E-Mail, E-Mail-Postfach",
+    "helpUrl": "https://all-inkl.com/wichtig/anleitungen/kas/e-mail/mail-adresse-autoresponder-weiterleitung/e-mail-konto-anlegen_98.html",
+    "usernameForm": "Your full email address, as ALL-INKL's own mail program guide uses. KAS also shows a Benutzername for each mailbox.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "ALL-INKL.COM Mail in Claude: Your kasserver.com Host",
+    "description": "Connect an ALL-INKL.COM mailbox to Claude or any MCP client. The server is your KAS login plus .kasserver.com, port 993, with the mailbox password."
+  },
+  "hero": {
+    "eyebrow": "ALL-INKL.COM + AI",
+    "titleLine1": "Connect ALL-INKL.COM mail to Claude,",
+    "titleLine2": "Cursor, ChatGPT, any MCP client",
+    "lead": "Give your AI agent the mailbox you host at ALL-INKL.COM. Read, search, send, reply, schedule and organize mail on your own domain over IMAP, with the server name and password your KAS already holds.",
+    "answer": "Claude cannot reach an ALL-INKL.COM mailbox on its own. MCPEmails is a hosted MCP server that connects it over IMAP on port 993, authenticating with the email address and the mailbox password, so Claude, Cursor or any MCP client can read, search, send and organize that mail. ALL-INKL has no single mail host for everyone. Yours is your KAS login followed by .kasserver.com, for example w0123456.kasserver.com, and the same name serves IMAP and SMTP. There is no app password and nothing to enable first. One inbox is free, forever.",
+    "meta0": "1 inbox free, forever",
+    "meta1": "Mailbox password, your kasserver.com host",
+    "meta2": "Email fetched live, never stored"
+  },
+  "method": {
+    "title": "How ALL-INKL.COM mail connects: your KAS login as the server name",
+    "body": "ALL-INKL's FAQ gives the mail server, for POP3/IMAP and for SMTP alike, as your login followed by <code>.kasserver.com</code>, and says the login meant is the login name of your KAS (technische Verwaltung), for example w0123456. The ports are 993 for IMAPS and 465 for SMTPS, with 587 as the alternative for STARTTLS. The password is the one set for the mailbox in KAS under <b>E-Mail</b>, <b>E-Mail-Postfach</b>. ALL-INKL's guide for eM Client signs in with the email address as the username."
+  },
+  "setup": [
+    {
+      "h": "Create your free MCPEmails account",
+      "p": "Sign up at mcpemails.com. The free plan connects one inbox forever and asks for no card."
+    },
+    {
+      "h": "Read your server name and mailbox details in KAS",
+      "p": "Sign in to KAS and open <b>E-Mail</b>, then <b>E-Mail-Postfach</b>. Editing a mailbox shows its username, password and the incoming and outgoing server. No mailbox yet? Choose <b>Neues Postfach anlegen</b>, fill it in and save. ALL-INKL says a new mailbox is active within 5 to 15 minutes."
+    },
+    {
+      "h": "Enter the address, the password and your host in MCPEmails",
+      "p": "Choose IMAP / SMTP and enter the email address and the mailbox password. Type your kasserver.com name as both the IMAP host, port 993, and the SMTP host, port 465."
+    },
+    {
+      "h": "Paste the MCP URL into your AI client",
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your ALL-INKL.COM mail."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Using your own domain as the server gives a certificate error",
+      "p": "It is tempting to enter mail.yourdomain.de. ALL-INKL's page on encrypted connections explains that this fails because the certificate is not issued to your domain. The certificate covers the kasserver.com name, so enter that."
+    },
+    {
+      "h": "IMAP starts with the ALL-INKL Privat plan",
+      "p": "ALL-INKL's mail program guide says IMAP is available from the ALL-INKL Privat plan upwards and tells customers on a smaller plan to choose POP3. MCPEmails needs IMAP. If the connection is refused on a small or very old plan, check the plan before the password."
+    },
+    {
+      "h": "The KAS login is not the mailbox login",
+      "p": "Your KAS login, the w followed by digits, is part of the server name. It is not what you sign in to the mailbox with, and the KAS password does not open the mailbox. Use the email address and the password of that one mailbox. ALL-INKL sets mailbox passwords at 10 to 30 characters."
+    }
+  ],
+  "limits": [
+    "ALL-INKL's FAQ says email attachments should not exceed 100 MB.",
+    "ALL-INKL's terms prohibit sending mass emails or running a newsletter service from its shared hosting. An agent answering your mail is fine; bulk campaigns belong on a dedicated service.",
+    "The host name is different for every account, so this page lists no server capabilities. MCPEmails reads them when it connects."
+  ],
+  "faq": [
+    {
+      "q": "Does Claude work with ALL-INKL.COM mail?",
+      "a": "Not on its own. Claude has no built-in ALL-INKL.COM mail connector and cannot open an IMAP connection by itself. Connecting an MCP server such as MCPEmails to the mailbox over IMAP gives Claude access to that mail, and the same connection works from Cursor, ChatGPT and other MCP clients."
+    },
+    {
+      "q": "What are the ALL-INKL.COM IMAP and SMTP settings?",
+      "a": "Both servers are your KAS login followed by .kasserver.com, for example w0123456.kasserver.com. IMAP uses port 993 with SSL/TLS and SMTP uses port 465 with SSL/TLS, or 587 with STARTTLS. Sign in with the email address and the mailbox password."
+    },
+    {
+      "q": "Where do I find my kasserver.com name?",
+      "a": "It is the login name you use for KAS, the technical administration, with .kasserver.com added. KAS also shows the incoming and outgoing server when you edit a mailbox under E-Mail, E-Mail-Postfach."
+    },
+    {
+      "q": "Can I use mail.mydomain.de as the server?",
+      "a": "Not with encryption. ALL-INKL says the certificate is not issued to your domain, so a mail program reports a certificate error. Use the kasserver.com name."
+    },
+    {
+      "q": "Is my ALL-INKL.COM mail stored on your servers?",
+      "a": "No. Messages are fetched live from ALL-INKL.COM over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
+    }
+  ],
+  "ctaBand": {
+    "title": "Give your AI an ALL-INKL.COM inbox",
+    "sub": "Connect ALL-INKL.COM mail in minutes with the settings ALL-INKL.COM publishes. One inbox free forever, no card required."
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "_sources": [
+    "https://www.xserver.ne.jp/manual/man_mail_setting.php"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "La contraseña que definiste para la cuenta de correo en el panel del servidor de Xserver",
+    "helpUrl": "https://www.xserver.ne.jp/manual/man_mail_setting.php",
+    "usernameForm": "La dirección de correo completa, dominio incluido, por ejemplo info@example.com, tal como especifica el manual de Xserver.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Correo de Xserver en Claude: IMAP en tu host sv",
+    "description": "Conecta el correo de Xserver de tu dominio a Claude o clientes MCP. Usa el host de tu servidor (sv***.xserver.jp), el puerto 993 y la contraseña de la cuenta."
+  },
+  "hero": {
+    "eyebrow": "Xserver + IA",
+    "titleLine1": "Conecta el correo de Xserver a Claude,",
+    "titleLine2": "Cursor, ChatGPT y cualquier cliente MCP",
+    "lead": "Dale a tu agente de IA el buzón que gestionas en Xserver. Lee, busca, envía, responde, programa y organiza el correo de tu propio dominio por IMAP, con el nombre de host y la contraseña que ya están en el panel de tu servidor.",
+    "answer": "Claude no puede acceder por sí solo a un buzón de Xserver. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en el puerto 993 en el nombre de host de tu servidor, autenticándose con la dirección de correo completa y la contraseña definida para esa cuenta de correo, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. Xserver no tiene un único servidor de correo para todos: cada cuenta está en un servidor numerado, escrito sv***.xserver.jp, y ese nombre es a la vez el servidor IMAP y el SMTP. No hay contraseña de aplicación ni nada que habilitar antes. Una bandeja es gratis, para siempre.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "Contraseña de la cuenta de correo, tu host sv***.xserver.jp",
+    "meta2": "El correo se obtiene en vivo, nunca se almacena"
+  },
+  "method": {
+    "title": "Cómo se conecta el correo de Xserver: el nombre de host de tu servidor para IMAP y SMTP",
+    "body": "El manual de Xserver te indica que introduzcas, como servidor POP/IMAP y como servidor SMTP, el <b>メールサーバー</b> que figura en tu 設定完了メール. Es el mismo que el nombre de host que aparece en <b>サーバー情報</b> en el panel del servidor y tiene la forma <code>sv***.xserver.jp</code>. Con SSL/TLS los puertos son 993 para IMAP y 465 para SMTP; con STARTTLS son 143 y 587. El usuario es la dirección de correo que creaste en <b>メールアカウントの追加</b>, dominio incluido, y la contraseña es la que elegiste ahí. Si ya no la conoces, el manual te remite a <b>メールアカウントのパスワード変更</b>. Los ajustes son los mismos para las cuentas de correo de tu propio dominio."
+  },
+  "setup": [
+    {
+      "h": "Crea tu cuenta gratis en MCPEmails",
+      "p": "Regístrate en mcpemails.com. El plan gratuito conecta una bandeja para siempre y no pide tarjeta. Deja la pestaña abierta; la parte de Xserver lleva unos minutos."
+    },
+    {
+      "h": "Consulta el nombre de host de tu servidor y la contraseña de la cuenta de correo",
+      "p": "Abre el panel del servidor de Xserver y mira el nombre de host en <b>サーバー情報</b>. El mismo nombre está en la línea <b>メールサーバー</b> de tu 設定完了メール. Ten también a mano la contraseña de la cuenta de correo; si no la conoces, restablécela con <b>メールアカウントのパスワード変更</b>."
+    },
+    {
+      "h": "Introduce la dirección, la contraseña y el nombre de host en MCPEmails",
+      "p": "Elige IMAP / SMTP e introduce la dirección de correo completa y su contraseña. Escribe tu nombre de host sv como servidor IMAP y como servidor SMTP, con el puerto 993 para IMAP y el puerto 465 para SMTP."
+    },
+    {
+      "h": "Pega la URL MCP en tu cliente de IA",
+      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de Xserver."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "El servidor de correo es el nombre de host sv, no mail.tudominio",
+      "p": "Como la dirección está en tu propio dominio, es tentador introducir como servidor el dominio, o el dominio con mail. delante. Lo que el manual de Xserver especifica para recibir y para enviar es el nombre de host del servidor, <code>sv***.xserver.jp</code>. Otro nombre puede llegar igualmente al mismo servidor, pero el certificado puede no coincidir con él. El manual enlaza una pregunta frecuente para los programas de correo que muestran 「識別情報を確認できない」 o 「証明書が不正」. Usa el nombre que aparece en <b>サーバー情報</b>."
+    },
+    {
+      "h": "No mezcles POP e IMAP en el mismo buzón",
+      "p": "Xserver dice que no recomienda usar POP e IMAP a la vez, porque el correo puede comportarse de forma anómala, y que, si usas su WEBメール, tus programas de correo deberían usar IMAP sin excepción. Cuando un cliente POP de otro ordenador descarga los mensajes y los borra del servidor, desaparecen para todo lo demás, incluido tu agente. Antes de conectar, comprueba que ningún dispositivo antiguo siga recogiendo este buzón por POP."
+    },
+    {
+      "h": "El envío necesita autenticación SMTP",
+      "p": "Xserver recomienda la autenticación SMTP (SMTP-AUTH) para enviar, y señala que el método antiguo POP before SMTP no se puede usar en los servidores numerados a partir de sv150. MCPEmails autentica cada envío con la misma dirección de correo y contraseña que usa para IMAP, así que no hay nada más que configurar."
+    }
+  ],
+  "limits": [
+    "El nombre de host cambia de un servidor a otro, así que no se rellena automáticamente. Cópialo de サーバー情報 en el panel del servidor.",
+    "No hay contraseña de aplicación ni OAuth, así que la credencial guardada es la contraseña de la cuenta de correo. Si la cambias en el panel del servidor, el buzón se desconecta hasta que introduzcas la nueva."
+  ],
+  "faq": [
+    {
+      "q": "¿Funciona Claude con el correo de Xserver?",
+      "a": "No por sí solo. Claude no tiene un conector integrado para Xserver y no puede abrir una conexión IMAP por sí mismo. Conectar un servidor MCP como MCPEmails al buzón por IMAP le da a Claude acceso para leer, buscar, enviar, responder, reenviar, programar y organizar, y la misma conexión funciona desde Cursor, ChatGPT y otros clientes MCP."
+    },
+    {
+      "q": "¿Cuáles son los ajustes IMAP y SMTP de Xserver?",
+      "a": "Ambos servidores son el nombre de host que aparece en サーバー情報 en el panel del servidor, con la forma sv***.xserver.jp. Con SSL/TLS, IMAP es el puerto 993 y SMTP es el puerto 465; con STARTTLS son 143 y 587. El usuario es la dirección de correo completa y la contraseña es la definida para esa cuenta de correo."
+    },
+    {
+      "q": "¿Dónde encuentro el nombre de mi servidor de correo de Xserver?",
+      "a": "En el panel del servidor, en サーバー情報, como nombre de host. El 設定完了メール que te envió Xserver también lo indica, como メールサーバー. El mismo nombre se usa para recibir y para enviar."
+    },
+    {
+      "q": "¿Puedo usar mi propio dominio como nombre del servidor de correo?",
+      "a": "El manual de Xserver te indica que introduzcas el nombre de host del servidor, no tu dominio. Tu dirección de correo sigue en tu propio dominio; solo el campo del servidor lleva el nombre que empieza por sv."
+    },
+    {
+      "q": "¿Se almacena mi correo de Xserver en sus servidores?",
+      "a": "No. Los mensajes se obtienen en vivo de Xserver por IMAP en cada solicitud y se pasan a tu cliente de IA. Las credenciales se cifran en reposo y el cuerpo de los mensajes no se conserva."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a tu IA un buzón de Xserver",
+    "sub": "Conecta tu correo de Xserver en minutos con el nombre de host del panel de tu servidor. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

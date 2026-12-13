@@ -772,8 +772,9 @@ export const useAssistantStore = create<AssistantState>((set, get) => {
       // Held in the compose view, or only announced by the notice.
       const approval_id = held?.approval_id ?? get().push?.approval_id;
       if (!approval_id) return;
-      // A read-only member cannot send: approving explains, rejecting works.
-      if (decision !== "reject" && refuseWrite()) return;
+      // Read-only access cannot send: approving explains, rejecting works. A
+      // held draft is checked against its own mailbox.
+      if (decision !== "reject" && refuseWrite(held ? store.compose?.inbox_id : undefined)) return;
       if (held) store.patch({ held: undefined });
       if (get().push?.approval_id === approval_id) set({ push: null });
       const transport = getAssistantTransport();

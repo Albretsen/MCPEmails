@@ -28,6 +28,8 @@ import {
   unappliedSearchFields,
   type NormalizedSearch,
 } from '../../../../../supabase/functions/mcp-server/search-translate.ts';
+import { isForbiddenMoveDestination } from '../../../../../supabase/functions/mcp-server/triage-forbidden-destinations.ts';
+import { canAccessInbox, canSendFromInbox } from '../inboxes/visibility.ts';
 
 /** Cadences the dispatcher understands. Mirrors the interval_minutes CHECK. */
 export const ALLOWED_INTERVALS = [15, 30, 60, 180, 360, 720, 1440] as const;
@@ -72,14 +74,13 @@ export const MAX_MESSAGES_PER_RUN = 200;
 const DELETE_SHAPED = ['delete', 'trash', 'purge', 'remove', 'destroy', 'erase', 'expunge'];
 
 // Move destinations refused because moving mail there is deletion wearing a
-// different hat: every provider auto-purges trash and junk on a timer, so an
-// unattended move to Trash is a delete with a delayed fuse. Kept in step with
-// TRIAGE_FORBIDDEN_MOVE_DESTINATIONS in
-// supabase/functions/mcp-server/triage-engine.ts, which is the enforcing copy.
-const FORBIDDEN_MOVE_DESTINATIONS = [
-  'trash', 'bin', 'deleted', 'deleted items', 'deleted messages', 'junk', 'spam',
-];
-
+// different hat: every provider auto-purges trash on a timer, so an unattended
+// move to Trash is a delete with a delayed fuse. Junk and spam are allowed.
+// IMPORTED from the edge function rather than copied: the refused names are
+// derived from the folder resolver's localized trash names (Papierkorb, Корзина,
+// Éléments supprimés, ...), and a copy here is how this list stayed English
+// while the resolver learned 42 languages. Pure and import-free apart from
+// imap-folder-target.ts, for the reason given above unrunnableFilterFields.
 /**
  * The date shape a stored filter may hold.
  *
@@ -106,11 +107,6 @@ export function isIsoDateOrDateTime(value: string): boolean {
   const [, date, time, zone] = match;
   const normalized = time === undefined ? `${date}T00:00:00Z` : `${date}T${time}${zone ?? 'Z'}`;
   return !Number.isNaN(new Date(normalized).getTime());
-}
-
-function folderLeaf(folder: string): string {
-  const leaf = folder.split(/[/.\\]/).filter(Boolean).pop() ?? folder;
-  return leaf.trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
 export type ValidationResult<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -248,10 +244,10 @@ export function validateAction(raw: unknown): ValidationResult<StoredAction> {
     const folder = typeof input.folder === 'string' ? input.folder.trim() : '';
     if (!folder) return fail('Choose the folder to move matching mail into.');
     if (folder.length > 200) return fail('A folder name can be at most 200 characters.');
-    if (FORBIDDEN_MOVE_DESTINATIONS.includes(folderLeaf(folder))) {
+    if (isForbiddenMoveDestination(folder)) {
       return fail(
-        'Automations cannot move mail into trash or junk. Those folders are emptied '
-        + 'automatically, so it would be a delete on a timer. Choose a folder you own.',
+        'Automations cannot move mail into the trash. It is emptied automatically, '
+        + 'so it would be a delete on a timer. Choose a folder you own.',
       );
     }
     return { ok: true, value: { type: 'move', folder } };
@@ -297,12 +293,19 @@ export function validateAction(raw: unknown): ValidationResult<StoredAction> {
   return { ok: true, value: { type: 'draft_reply', template } };
 }
 
+/** Off by default: a rule starts with mail that arrives after it is first turned on. */
+export function validateIncludePastMail(value: unknown): ValidationResult<boolean> {
+  if (value === undefined) return { ok: true, value: false };
+  if (typeof value !== 'boolean') return fail('Include past mail must be true or false.');
+  return { ok: true, value };
+}
+
 /** Columns the dashboard reads. Never selects anything holding message content. */
 export const RULE_COLUMNS =
-  'id, workspace_id, inbox_id, api_key_id, name, enabled, filter, action, interval_minutes, max_messages_per_run, next_run_at, last_run_at, running_since, consecutive_failures, disabled_reason, created_at, updated_at';
+  'id, workspace_id, inbox_id, api_key_id, name, enabled, filter, action, interval_minutes, max_messages_per_run, include_past_mail, active_from, next_run_at, last_run_at, running_since, consecutive_failures, disabled_reason, created_at, updated_at';
 
 export const RUN_COLUMNS =
-  'id, rule_id, status, trigger, started_at, completed_at, duration_ms, matched, processed, succeeded, failed, skipped, error_code, error_detail';
+  'id, rule_id, status, trigger, started_at, completed_at, duration_ms, matched, processed, succeeded, queued, failed, skipped, error_code, error_detail';
 
 export const RUN_ITEM_COLUMNS =
   'id, run_id, outcome, subject_redacted, sender_redacted, detail, undone_at, created_at';
@@ -413,6 +416,10 @@ export async function assertWorkspaceResources(
   workspaceId: string,
   inboxId: string,
   apiKeyId: string,
+  // The signed-in caller. When given, the inbox must also be visible to them
+  // (the Business privacy model, migration 20261111190000): nobody points an
+  // automation at someone else's private inbox, owners and admins included.
+  userId?: string,
 ): Promise<{ error: string; status: number } | null> {
   const { data: inbox } = await db.from('inboxes')
     .select('id, deleted_at')
@@ -420,6 +427,14 @@ export async function assertWorkspaceResources(
     .eq('workspace_id', workspaceId)
     .maybeSingle();
   if (!inbox || inbox.deleted_at) return { error: 'That inbox is not available in this workspace.', status: 400 };
+  if (userId !== undefined && !(await canAccessInbox(db, inboxId, userId))) {
+    return { error: 'That inbox is not available in this workspace.', status: 400 };
+  }
+  // An automation acts on the mailbox with nobody watching: "can send" only
+  // (MCPE-3). A person who can only read it cannot set one up.
+  if (userId !== undefined && !(await canSendFromInbox(db, inboxId, userId))) {
+    return { error: 'You can read this mailbox but not change it, so you cannot add an automation to it.', status: 403 };
+  }
 
   const { data: key } = await db.from('api_keys')
     .select('id, scopes, inbox_ids, deleted_at')
@@ -434,6 +449,63 @@ export async function assertWorkspaceResources(
     return { error: 'That API key is not allowed to use the selected inbox.', status: 400 };
   }
   return null;
+}
+
+// ---------------------------------------------------------------------------
+// Can this key run this action?
+//
+// Kept in step with TRIAGE_ACTION_SCOPES in triage-engine.ts, the enforcing copy
+// (rules.test.ts compares them). Without this check the dashboard saved a forward
+// rule on a key that could not send, and the first run failed `scope_denied`.
+// ---------------------------------------------------------------------------
+
+export const ACTION_SCOPES: Record<StoredAction['type'], string> = {
+  move: 'manage:folders',
+  label: 'manage:folders',
+  mark_read: 'manage:folders',
+  forward: 'send:email',
+  draft_reply: 'manage:drafts',
+};
+
+/** The scopes this action needs and the key lacks. Empty when the key can run it. */
+export function missingActionScopes(actionType: unknown, scopes: unknown): string[] {
+  const needed = ACTION_SCOPES[actionType as StoredAction['type']];
+  if (!needed) return [];
+  const held = Array.isArray(scopes) ? scopes : [];
+  const required = actionType === 'draft_reply' ? [needed, 'read:email'] : [needed];
+  return required.filter((scope) => !held.includes(scope));
+}
+
+/** Machine-readable reason, so the form can say it in the reader's language. */
+export const KEY_MISSING_SCOPE_CODE = 'key_missing_scope';
+
+/**
+ * Refuses a key that could not run this action, or null when it can.
+ *
+ * Only a key this workspace owns is judged. A key that cannot be read is left to
+ * assertWorkspaceResources, which has its own message for it.
+ */
+export async function assertKeyCanRunAction(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  db: any,
+  workspaceId: string,
+  apiKeyId: string,
+  action: { type?: unknown } | null,
+): Promise<{ error: string; status: number; code: string } | null> {
+  if (!action) return null;
+  const { data: key } = await db.from('api_keys')
+    .select('scopes')
+    .eq('id', apiKeyId)
+    .eq('workspace_id', workspaceId)
+    .maybeSingle();
+  if (!key) return null;
+  const missing = missingActionScopes(action.type, key.scopes);
+  if (missing.length === 0) return null;
+  return {
+    error: `This API key does not have the ${missing.join(' and ')} permission this action needs. Choose a key that has it.`,
+    status: 400,
+    code: KEY_MISSING_SCOPE_CODE,
+  };
 }
 
 // ---------------------------------------------------------------------------

@@ -1,6 +1,10 @@
 import { neutralizeList, neutralizeNullable, neutralizeText } from '@/lib/textSafety';
-import { canDecide, isExpired } from './decide';
-import { bccFromPayload, draftSnapshotFrom, isUnsendableLegacyDraft, readPayload } from './payload';
+import { isExpired } from './decide';
+import { bccFromPayload, draftSnapshotFrom, isUnsendableLegacyDraft, readPayload, readSummary } from './payload';
+import { approvalAccess, embeddedInbox, holdReasonOf } from './access';
+import { canAccessInbox } from '@/lib/inboxes/visibility';
+import { deliveryFromScheduledSend, loadScheduledSendsByApproval, type ApprovalDelivery } from './delivery';
+import { withApprovalOrigin, type ApprovalKind } from './origin';
 
 export { reviewerBccFor } from './payload';
 
@@ -95,7 +99,7 @@ export interface ReviewBody {
   html: string | null;
   truncated: boolean;
   /** Why there is no body to show, when there isn't one. */
-  unavailable: null | 'withheld_role' | 'stored_with_provider' | 'decrypt_failed' | 'absent';
+  unavailable: null | 'withheld_role' | 'withheld_private' | 'stored_with_provider' | 'decrypt_failed' | 'absent';
 }
 
 export interface ReviewAttachment {
@@ -149,6 +153,13 @@ export interface ApprovalReviewModel {
   canDecide: boolean;
   /** Recipients/subject are resolved at send time, not stored on the approval. */
   recipientsResolvedAtSend: boolean;
+  /** A rule forward or an AI send, and which rule. */
+  kind: ApprovalKind;
+  rule_name: string | null;
+  /** What happened after approval; null for any other state. */
+  delivery: ApprovalDelivery | null;
+  /** Why a no-approval rule did not send this one, while it waits. */
+  wait_reason: string | null;
 }
 
 /**
@@ -255,7 +266,7 @@ export async function loadApprovalForReview(
 ): Promise<ApprovalReviewModel | ReviewLoadFailure> {
   const { data: approval } = await db
     .from('send_approvals')
-    .select('*, inboxes(id, email_address, display_name, provider, service, smtp_host, smtp_port)')
+    .select('*, inboxes(id, email_address, display_name, provider, service, smtp_host, smtp_port, owner_user_id, visibility)')
     .eq('id', approvalId)
     .maybeSingle();
 
@@ -273,7 +284,21 @@ export async function loadApprovalForReview(
 
   const role = String(membership.role ?? 'viewer');
   const inbox = approval.inboxes ?? {};
-  const summary = (approval.summary ?? {}) as Record<string, unknown>;
+
+  // Privacy model (./access.ts): someone else's private inbox is the same
+  // not_found for a member; an owner or admin may decide it but sees only the
+  // delivery metadata, never recipients, subject, attachments or body.
+  const access = approvalAccess(
+    role,
+    userId,
+    embeddedInbox(approval),
+    holdReasonOf(approval),
+    approval.inbox_id ? await canAccessInbox(db, approval.inbox_id, userId) : undefined,
+  );
+  if (access.hidden) return 'not_found';
+  const privateHidden = access.redacted;
+  const withhold = role === 'viewer' || privateHidden;
+  const summary = readSummary(approval.summary);
   const state = effectiveState(approval);
 
   let decidedByLabel: string | null = null;
@@ -295,10 +320,13 @@ export async function loadApprovalForReview(
   if (role === 'viewer') {
     body = { text: null, html: null, truncated: false, unavailable: 'withheld_role' };
   }
+  if (privateHidden) {
+    body = { text: null, html: null, truncated: false, unavailable: 'withheld_private' };
+  }
 
   let payload: Record<string, unknown> | null = null;
   let draftSnapshot: Record<string, any> | null = null;
-  if (role !== 'viewer') {
+  if (!withhold) {
     payload = readPayload(approval);
     draftSnapshot = isDraftSend ? draftSnapshotFrom(payload) : null;
     if (!payload && approval.payload) {
@@ -321,23 +349,23 @@ export async function loadApprovalForReview(
   const summaryCc = neutralizeList(summary.cc).filter(Boolean);
   const payloadTo = neutralizeList(payload?.to).filter(Boolean);
   const payloadCc = neutralizeList(payload?.cc).filter(Boolean);
-  const to = summaryTo.length ? summaryTo : payloadTo;
-  const cc = summaryCc.length ? summaryCc : payloadCc;
-  const subject = neutralizeText(
+  const to = privateHidden ? [] : summaryTo.length ? summaryTo : payloadTo;
+  const cc = privateHidden ? [] : summaryCc.length ? summaryCc : payloadCc;
+  const subject = privateHidden ? '' : neutralizeText(
     (typeof summary.subject === 'string' && summary.subject) ||
       (typeof payload?.subject === 'string' && (payload!.subject as string)) ||
       '',
   );
 
-  const attachments = draftSnapshot ? draftAttachmentsFrom(draftSnapshot) : attachmentsFrom(payload);
+  const attachments = privateHidden ? [] : draftSnapshot ? draftAttachmentsFrom(draftSnapshot) : attachmentsFrom(payload);
   // A draft's files are not arguments, so the summary counts none of them.
-  const attachmentCount = draftSnapshot
+  const attachmentCount = privateHidden ? 0 : draftSnapshot
     ? attachments.length
     : typeof summary.attachment_count === 'number'
       ? (summary.attachment_count as number)
       : attachments.length;
-  const bcc = role === 'viewer' ? [] : bccFromPayload(approval.operation, payload);
-  const replyTo = role === 'viewer'
+  const bcc = withhold ? [] : bccFromPayload(approval.operation, payload);
+  const replyTo = withhold
     ? []
     : neutralizeList(
         draftSnapshot
@@ -349,7 +377,17 @@ export async function loadApprovalForReview(
   // Decided from the payload itself, not from the role-dependent body above,
   // so a viewer's read-only page and an admin's page agree on it.
   const approvable = !isUnsendableLegacyDraft(approval, payload ?? readPayload(approval));
-  const summaryBccCount = typeof summary.bcc_count === 'number' ? (summary.bcc_count as number) : 0;
+  const summaryBccCount = !privateHidden && typeof summary.bcc_count === 'number' ? (summary.bcc_count as number) : 0;
+  const origin = withApprovalOrigin({
+    triage_rule_id: approval.triage_rule_id,
+    triage_rule_name: approval.triage_rule_name,
+  });
+  const delivery = approval.status === 'approved'
+    ? deliveryFromScheduledSend(
+        (await loadScheduledSendsByApproval(db, approval.workspace_id, [approval.id])).get(approval.id),
+        approval.send_at,
+      )
+    : null;
 
   return {
     id: approval.id,
@@ -358,13 +396,20 @@ export async function loadApprovalForReview(
     state,
     created_at: approval.created_at ?? null,
     decided_at: approval.decided_at ?? null,
-    decided_via: approval.decided_via ?? null,
-    decided_by_label: decidedByLabel,
+    // Older expired rows may carry the surface that noticed. Nobody decided them.
+    decided_via: state === 'expired' ? null : approval.decided_via ?? null,
+    decided_by_label: state === 'expired' ? null : decidedByLabel,
     expires_at: approval.expires_at ?? null,
     send_at: approval.send_at ?? null,
     identity: {
       inbox_id: inbox.id ?? approval.inbox_id ?? null,
-      email_address: neutralizeNullable(inbox.email_address ?? null),
+      // The Send As address when the request names one (payload is null for
+      // a viewer, who then sees the inbox's own address).
+      email_address: neutralizeNullable(
+        (typeof payload?.from === 'string' && payload.from.trim() ? payload.from.trim() : null) ??
+          inbox.email_address ??
+          null,
+      ),
       display_name: neutralizeNullable(inbox.display_name ?? null),
       provider: inbox.provider ?? null,
       service: inbox.service ?? null,
@@ -387,7 +432,12 @@ export async function loadApprovalForReview(
     body,
     provider: providerRouteFor(inbox),
     role,
-    canDecide: canDecide(role),
+    canDecide: access.canDecide,
+    kind: origin.kind,
+    // A rule's name can describe the mail it forwards; withheld like the subject.
+    rule_name: privateHidden ? null : neutralizeNullable(origin.rule_name),
+    delivery,
+    wait_reason: typeof approval.no_approval_wait_reason === 'string' ? approval.no_approval_wait_reason : null,
     // Used to mean "an empty To is expected here". It no longer is: since
     // `buildApprovalSummary` (supabase/functions/mcp-server/index.ts) resolves
     // the real recipients and subject at queue time, a reply and a draft-send
@@ -401,6 +451,7 @@ export async function loadApprovalForReview(
     // absent recipient on an email_send) and the copy behind it was rewritten
     // to say so.
     recipientsResolvedAtSend:
+      !privateHidden &&
       to.length === 0 &&
       (approval.operation === 'email_reply' || approval.operation === 'draft_send'),
   };

@@ -5,6 +5,9 @@ import { routing } from '@/i18n/routing';
 import { metaAlternates, localePath, APP_URL, OG_LOCALE, OG_IMAGE } from '@/i18n/seo';
 import { Nav, Footer } from '../../../../components/marketing/Sections';
 import { EVIDENCE_LINKS, readOnlyAccessCopy } from './content.mjs';
+import { withReadingLang } from '@/i18n/reading-lang.mjs';
+import { requireLocale } from '@/i18n/require-locale';
+import { pageTitle } from '@/lib/seo/title.mjs';
 
 /**
  * What a read-only connection can and cannot do, and how each limit is
@@ -24,22 +27,23 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
+  requireLocale(locale);
   const { meta } = readOnlyAccessCopy(locale);
   return {
-    title: meta.title,
+    title: pageTitle(meta.title),
     description: meta.description,
     alternates: metaAlternates(locale, PATH),
     openGraph: {
       type: 'article',
       url: localePath(locale, PATH),
-      title: `${meta.title} · mcpemails`,
+      title: `${meta.title} · MCPEmails`,
       description: meta.description,
       locale: OG_LOCALE[locale],
       images: [OG_IMAGE],
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${meta.title} · mcpemails`,
+      title: `${meta.title} · MCPEmails`,
       description: meta.description,
       images: [OG_IMAGE.url],
     },
@@ -61,6 +65,7 @@ function Inline({ text }) {
 
 export default async function ReadOnlyAccessPage({ params }) {
   const { locale } = await params;
+  requireLocale(locale);
   setRequestLocale(locale);
   const copy = readOnlyAccessCopy(locale);
   const url = localePath(locale, PATH);
@@ -82,7 +87,7 @@ export default async function ReadOnlyAccessPage({ params }) {
         '@type': 'BreadcrumbList',
         '@id': `${url}#breadcrumb`,
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'mcpemails', item: localePath(locale, '') },
+          { '@type': 'ListItem', position: 1, name: 'MCPEmails', item: localePath(locale, '') },
           { '@type': 'ListItem', position: 2, name: 'Docs', item: localePath(locale, '/docs') },
           { '@type': 'ListItem', position: 3, name: copy.breadcrumb },
         ],
@@ -138,8 +143,8 @@ export default async function ReadOnlyAccessPage({ params }) {
           <div className="container">
             <h2>{copy.cta.title}</h2>
             <p className="sub">{copy.cta.sub}</p>
-            <div className="hero-cta" style={{ justifyContent: 'center' }}>
-              <Link className="btn btn-primary btn-lg" href="/signup">{copy.cta.button}</Link>
+            <div className="hero-cta">
+              <a className="btn btn-primary btn-lg" href={withReadingLang('/signup', locale)}>{copy.cta.button}</a>
               <Link className="btn btn-secondary btn-lg" href="/docs/providers">{copy.cta.providers}</Link>
             </div>
           </div>

@@ -10,7 +10,7 @@ import { usePrefersReducedMotion } from "../../lib/hooks";
 import { isTypingTarget, modKey } from "../../lib/platform";
 import { revealAssistant, useAssistantStore } from "../../state/assistant-store";
 import { type ComposeAttachment, type ComposeState, isAiDraftEdited, useComposeStore } from "../../state/compose-store";
-import { READ_ONLY_EXPLANATION, canWrite, refuseWrite, useCanWrite } from "../../state/permissions";
+import { MAILBOX_READ_ONLY_DRAFT_NOTE, canWrite, refuseWrite, useCanWrite, useRefusal } from "../../state/permissions";
 import { showToast } from "../../state/toast-store";
 import { useUiStore } from "../../state/ui-store";
 import { Button, IconButton, Kbd, LogoMark, Menu, MenuItem, MenuLabel, MenuSeparator, Spinner } from "../../ui";
@@ -52,7 +52,12 @@ let attachmentSeq = 0;
  *  held send. */
 export function ComposeCard({ inline }: ComposeCardProps) {
   const c = useComposeStore((x) => x.compose);
+  // Drafts: the workspace check. Send, schedule and approve: the From mailbox,
+  // which may be shared with this person as "can read" only.
   const mayWrite = useCanWrite();
+  const sendRefusal = useRefusal(c?.inbox_id);
+  const maySend = sendRefusal == null;
+  const readOnlyMailbox = mayWrite && !maySend;
   const opened = useComposeStore((x) => x.openSeq);
   const patch = useComposeStore((x) => x.patch);
   const scheduleOpen = useUiStore((u) => u.menu === "schedule");
@@ -161,7 +166,7 @@ export function ComposeCard({ inline }: ComposeCardProps) {
   const sendNow = async () => {
     await settleAutosave();
     const cur = live();
-    if (!cur || cur.streaming || refuseWrite()) return;
+    if (!cur || cur.streaming || refuseWrite(cur.inbox_id)) return;
     if (cur.held) void useAssistantStore.getState().resolveApproval("approve");
     else actions.send(cur, { undoWindowMs: UNDO_SEND_MS });
   };
@@ -169,7 +174,7 @@ export function ComposeCard({ inline }: ComposeCardProps) {
     closeMenu();
     await settleAutosave();
     const cur = live();
-    if (!cur || cur.streaming || refuseWrite()) return;
+    if (!cur || cur.streaming || refuseWrite(cur.inbox_id)) return;
     void actions.schedule(cur, at.toISOString(), describeSchedule(at).full);
   };
   const discard = async () => {
@@ -378,8 +383,8 @@ export function ComposeCard({ inline }: ComposeCardProps) {
             <Button
               variant="primary"
               shortcut="Meta+Enter Control+Enter"
-              disabled={!mayWrite}
-              title={mayWrite ? `Approve and send (${sendHint})` : READ_ONLY_EXPLANATION}
+              disabled={!maySend}
+              title={sendRefusal ?? `Approve and send (${sendHint})`}
               onClick={() => void useAssistantStore.getState().resolveApproval("approve")}
             >
               Approve and send
@@ -387,8 +392,8 @@ export function ComposeCard({ inline }: ComposeCardProps) {
             </Button>
             <Button
               className={s.heldEdit}
-              disabled={!mayWrite}
-              title={mayWrite ? undefined : READ_ONLY_EXPLANATION}
+              disabled={!maySend}
+              title={sendRefusal}
               onClick={() => {
                 void useAssistantStore.getState().resolveApproval("edit");
                 setTimeout(() => bodyRef.current?.focus(), 40);
@@ -403,28 +408,36 @@ export function ComposeCard({ inline }: ComposeCardProps) {
         </div>
       ) : (
         <div className={s.foot}>
-          <Button
-            variant="primary"
-            disabled={!!streaming || !mayWrite}
-            shortcut="Meta+Enter Control+Enter"
-            title={mayWrite ? `Send (${sendHint})` : READ_ONLY_EXPLANATION}
-            onClick={() => void sendNow()}
-          >
-            Send
-            {!phone ? <Kbd variant="bare">{sendGlyph}</Kbd> : null}
-          </Button>
-          <IconButton
-            label="Schedule send"
-            className={s.scheduleButton}
-            disabled={!!streaming || !mayWrite}
-            title={mayWrite ? undefined : READ_ONLY_EXPLANATION}
-            aria-haspopup="menu"
-            aria-expanded={scheduleOpen}
-            onClick={() => useUiStore.getState().toggleMenu("schedule")}
-          >
-            <Clock size={15} aria-hidden="true" />
-          </IconButton>
-          <Menu open={scheduleOpen && mayWrite} onClose={closeMenu} label="Schedule send" className={s.scheduleMenu}>
+          {readOnlyMailbox ? (
+            <span className={s.readOnlyNote} data-read-only-note="">
+              {MAILBOX_READ_ONLY_DRAFT_NOTE}
+            </span>
+          ) : (
+            <>
+              <Button
+                variant="primary"
+                disabled={!!streaming || !maySend}
+                shortcut="Meta+Enter Control+Enter"
+                title={sendRefusal ?? `Send (${sendHint})`}
+                onClick={() => void sendNow()}
+              >
+                Send
+                {!phone ? <Kbd variant="bare">{sendGlyph}</Kbd> : null}
+              </Button>
+              <IconButton
+                label="Schedule send"
+                className={s.scheduleButton}
+                disabled={!!streaming || !maySend}
+                title={sendRefusal}
+                aria-haspopup="menu"
+                aria-expanded={scheduleOpen}
+                onClick={() => useUiStore.getState().toggleMenu("schedule")}
+              >
+                <Clock size={15} aria-hidden="true" />
+              </IconButton>
+            </>
+          )}
+          <Menu open={scheduleOpen && maySend} onClose={closeMenu} label="Schedule send" className={s.scheduleMenu}>
             <MenuLabel>Schedule send</MenuLabel>
             {picking ? (
               <form

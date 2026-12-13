@@ -1,0 +1,96 @@
+{
+  "_sources": [
+    "https://help-centre.talktalk.co.uk/Email/Check_settings/Email_settings_to_access_TalkTalk_emails",
+    "https://help-centre.talktalk.co.uk/Email/Find_info_or_guidance_about_my_product/Email_Transition_FAQs",
+    "https://help-centre.talktalk.co.uk/Email/Find_info_or_guidance_about_my_Email/Login_is_disabled_email_error_message",
+    "https://help-centre.talktalk.co.uk/Email/Find_info_or_guidance_about_my_Email/TalkTalk_Mail_webmail_Storage_Quota"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "La contraseña de tu correo de TalkTalk, la que usas en el webmail",
+    "helpUrl": "https://help-centre.talktalk.co.uk/Email/Check_settings/Email_settings_to_access_TalkTalk_emails",
+    "usernameForm": "Tu dirección de correo de TalkTalk completa.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "TalkTalk Mail en Claude: IMAP en mail.talktalk.net",
+    "description": "Conecta TalkTalk Mail a Claude u otro cliente MCP en mail.talktalk.net:993. Entra con tu dirección de correo y su contraseña. Sin contraseña de aplicación."
+  },
+  "hero": {
+    "eyebrow": "TalkTalk + IA",
+    "titleLine1": "Conecta TalkTalk Mail a Claude,",
+    "titleLine2": "Cursor, ChatGPT y cualquier cliente MCP",
+    "lead": "Dale a tu agente de IA una bandeja real de TalkTalk. Lee, busca, envía, responde, programa y organiza correo por IMAP con los servidores que TalkTalk publica para las aplicaciones de correo.",
+    "answer": "Claude no puede acceder por sí solo a TalkTalk Mail. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en mail.talktalk.net en el puerto 993, autenticándose con tu dirección de correo y la contraseña que usas en el webmail de TalkTalk, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. TalkTalk no pide contraseña de aplicación y no hay que activar nada antes. Si ya no eres cliente de banda ancha de TalkTalk, comprueba que el buzón pasó al servicio de pago Everymail, porque los buzones sin suscripción se cerraron en julio de 2026. Una bandeja es gratis, para siempre.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "Contraseña del correo, dirección completa como usuario",
+    "meta2": "El correo se obtiene en vivo, nunca se almacena"
+  },
+  "method": {
+    "title": "Cómo se conecta TalkTalk Mail: IMAP en el 993, envío en el 587",
+    "body": "La página de configuración de TalkTalk da <code>mail.talktalk.net</code> en el puerto 993 con SSL/TLS para el correo entrante y <code>smtp.talktalk.net</code> en el puerto 587 con STARTTLS para el saliente. Sus guías de configuración dicen que pongas tu dirección de correo como usuario, con la misma contraseña con la que entras en el webmail. TalkTalk señala que el cifrado de contraseñas MD5 ya no se admite, así que la contraseña se envía tal cual dentro de la conexión cifrada. Así es como inicia sesión MCPEmails."
+  },
+  "setup": [
+    {
+      "h": "Crea tu cuenta gratis en MCPEmails",
+      "p": "Regístrate en mcpemails.com. El plan gratuito conecta una bandeja para siempre y no pide tarjeta."
+    },
+    {
+      "h": "Comprueba que el buzón está activo y que sabes su contraseña",
+      "p": "Inicia sesión en el webmail de TalkTalk con la dirección y la contraseña. Si funciona, la misma pareja sirve aquí. Si TalkTalk muestra un mensaje de que ha bloqueado la cuenta por actividad sospechosa, restablece primero la contraseña: hasta entonces las aplicaciones de correo siguen sin poder entrar."
+    },
+    {
+      "h": "Introduce la dirección y su contraseña en MCPEmails",
+      "p": "Elige IMAP / SMTP e introduce tu dirección de correo completa y tu contraseña. Si los servidores no aparecen ya rellenados, introduce <code>mail.talktalk.net</code> en el puerto 993 para IMAP y <code>smtp.talktalk.net</code> en el puerto 587 para SMTP."
+    },
+    {
+      "h": "Pega la URL MCP en tu cliente de IA",
+      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de TalkTalk Mail."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Los antiguos clientes tuvieron que pasar a Everymail en 2026",
+      "p": "Las preguntas frecuentes de TalkTalk sobre la transición se dirigen a quienes ya no son clientes de banda ancha y a quienes tienen Mail Plus. Los buzones que no estaban suscritos a Everymail el 16 de junio de 2026 dejaron de poder enviar, y el 7 de julio de 2026 la cuenta ya estaba cerrada definitivamente. A los clientes actuales de banda ancha de TalkTalk no les afecta. A quienes se suscribieron, TalkTalk les dice que la dirección y el inicio de sesión siguen igual y que no hace falta ninguna migración."
+    },
+    {
+      "h": "Un bloqueo de seguridad detiene todas las aplicaciones de correo",
+      "p": "Cuando TalkTalk detecta actividad sospechosa, bloquea la cuenta y las aplicaciones de correo informan de que el inicio de sesión está desactivado. Restablecer la contraseña levanta el bloqueo. TalkTalk añade que un buzón bloqueado se elimina definitivamente si no se vuelve a acceder a él en 6 meses."
+    },
+    {
+      "h": "Un buzón lleno no puede recibir ni enviar",
+      "p": "TalkTalk te avisa al 80 % y al 90 % de la cuota de almacenamiento. Cuando el buzón está lleno ya no puedes recibir ni enviar, y a quien te escribe le llega un rebote por cuota superada. Un agente puede liberar espacio rápido: pídele que liste los mensajes más grandes y más antiguos y que borre los que tú elijas."
+    }
+  ],
+  "limits": [
+    "TalkTalk incluye hasta 5 buzones para los clientes de banda ancha y fibra. Cada uno se conecta como una bandeja independiente.",
+    "Al sondearlo, el servidor de envío anunció un tamaño máximo de mensaje de 104.857.600 bytes (100 MB). Las páginas de ayuda de TalkTalk no indican un límite propio para los adjuntos.",
+    "El servidor anuncia IDLE antes de iniciar sesión, pero no MOVE, así que mover un mensaje se hace copiándolo y borrando después el original."
+  ],
+  "faq": [
+    {
+      "q": "¿Funciona Claude con TalkTalk Mail?",
+      "a": "No por sí solo. Claude no tiene un conector integrado para TalkTalk Mail y no puede abrir una conexión IMAP por sí mismo. Conectar un servidor MCP como MCPEmails al buzón por IMAP le da a Claude acceso a ese correo, y la misma conexión funciona desde Cursor, ChatGPT y otros clientes MCP."
+    },
+    {
+      "q": "¿Cuál es la configuración IMAP y SMTP de TalkTalk Mail?",
+      "a": "IMAP es mail.talktalk.net en el puerto 993 con SSL/TLS. SMTP es smtp.talktalk.net en el puerto 587 con STARTTLS. El usuario es tu dirección de correo y la contraseña es la de tu correo. Ambos servidores se confirmaron con una conexión TLS real en la fecha que figura en esta página."
+    },
+    {
+      "q": "¿Necesito una contraseña de aplicación para TalkTalk Mail?",
+      "a": "No. Las páginas de ayuda de TalkTalk no mencionan ninguna contraseña de aplicación. Las aplicaciones de correo inician sesión con la misma dirección y contraseña que el webmail."
+    },
+    {
+      "q": "¿Sigue funcionando mi dirección de TalkTalk después de dejar la banda ancha de TalkTalk?",
+      "a": "Solo si pasó a Everymail, el servicio de pago que sustituyó a Mail Plus. Las preguntas frecuentes de TalkTalk dicen que los buzones sin suscripción se cerraron definitivamente el 7 de julio de 2026. Si todavía puedes entrar en el webmail, el buzón está activo y se puede conectar."
+    },
+    {
+      "q": "¿Se almacena mi correo de TalkTalk Mail en sus servidores?",
+      "a": "No. Los mensajes se obtienen en vivo de TalkTalk por IMAP en cada solicitud y se pasan a tu cliente de IA. Las credenciales se cifran en reposo y el cuerpo de los mensajes no se conserva."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a tu IA una bandeja de TalkTalk Mail",
+    "sub": "Conecta TalkTalk Mail en minutos con la configuración que publica TalkTalk. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

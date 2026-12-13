@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "https://www.au.com/mobile/service/email/other/"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Passordet på aus skjerm メール設定情報, som au genererer hver gang du henter det",
+    "helpUrl": "https://www.au.com/mobile/service/email/other/",
+    "usernameForm": "Ikke adressen din. Bruk det faste ユーザー名 som au viser på skjermen メール設定情報, og skriv det inn i Brukernavn (valgfritt) under Avanserte innstillinger.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "au Mail i Claude: IMAP med påloggingen au genererer",
+    "description": "Koble au-e-post (au.com, ezweb.ne.jp) til Claude eller MCP-klienter på imap.ezweb.ne.jp:993, med brukernavnet og passordet fra aus skjerm メール設定情報."
+  },
+  "hero": {
+    "eyebrow": "au + AI",
+    "titleLine1": "Koble au-e-post til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din en ekte au-innboks. Les, søk, send, svar, planlegg og organiser e-post via IMAP med innstillingene au deler ut for andre e-postapper.",
+    "answer": "Claude når ikke au-e-post på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på imap.ezweb.ne.jp port 993, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. au støtter dette for au-smarttelefoner: du logger inn med au ID-en din, trykker på メール設定情報を取得する, og au viser serverinnstillingene dine sammen med et fast brukernavn og et passord som genereres for deg. Ingen av dem er adressen din eller passordet til au ID-en. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "Brukernavn og passord fra aus メール設定情報",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler au-e-post seg til: innstillinger, et brukernavn og et passord som au genererer",
+    "body": "au oppgir ikke e-postserverne sine på en offentlig hjelpeside. Veiledningen deres for andre e-postapper sender deg til <b>メール設定情報を取得する</b>, der du logger inn med au ID-en din og får dine egne IMAP-innstillinger, og den ber deg lagre dem med et skjermbilde eller et notat. <b>ユーザー名</b> på den skjermen er en fast verdi du ikke kan endre, og <b>パスワード</b> genereres av aus system hver gang innstillingene hentes. aus e-postservere svarer på <code>imap.ezweb.ne.jp</code> port 993 og <code>smtp.ezweb.ne.jp</code> port 465, begge over SSL/TLS, og begge ble bekreftet via en direkte TLS-tilkobling; port 587 med STARTTLS svarte også. Viser innstillingsskjermen din andre verdier, bruker du dine. au begrenser dette til au-smarttelefoner på 5G eller 4G LTE: iPad, ケータイ og Android-nettbrett er unntatt."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort. La den stå åpen; au-delen tar noen minutter."
+    },
+    {
+      "h": "Hent メール設定情報 fra au",
+      "p": "Åpne aus veiledning for bruk av au-e-post i andre apper, trykk på <b>メール設定情報を取得する</b> og logg inn med au ID-en din. Lagre skjermen, slik au anbefaler: du trenger <b>ユーザー名</b>, <b>パスワード</b> og servernavnene. Et passord genereres hver gang du henter innstillingene, så bruk det fra det siste besøket ditt."
+    },
+    {
+      "h": "Skriv inn adressen, brukernavnet og passordet i MCPEmails",
+      "p": "Velg IMAP / SMTP og skriv inn au-e-postadressen din. Åpne Avanserte innstillinger, legg aus ユーザー名 i Brukernavn (valgfritt), og lim inn det genererte passordet. Vertene og portene er forhåndsutfylt og ble bekreftet via en direkte TLS-tilkobling."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere au-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Verken brukernavnet eller passordet er noe du har valgt selv",
+      "p": "au opplyser at <b>ユーザー名</b> er en fast verdi, at <b>パスワード</b> genereres av systemet deres hver gang メール設定情報 hentes, og at ingen av dem kan endres til en streng du velger selv. E-postadressen din, au ID-en din og passordet til au ID-en feiler alle her med en vanlig autentiseringsfeil. au sier også at du etter å ha endret e-postadresse må hente innstillingene på nytt og sette opp den andre appen på nytt, så en adresseendring kobler postkassen fra til du gjentar stegene."
+    },
+    {
+      "h": "Utgående meldinger stopper på omtrent 3 MB",
+      "p": "<code>smtp.ezweb.ne.jp</code> annonserer en maksimal meldingsstørrelse på 3 145 728 byte, en av de laveste på dette nettstedet. Grensen gjelder den kodede meldingen, og base64 gjør et vedlegg omtrent en tredjedel større enn filen på disk, så et vedlegg på 2 MB er nær taket. En agent som blir bedt om å videresende noe større, avvises ved sending. Del en lenke i stedet."
+    },
+    {
+      "h": "Serveren beholder et begrenset utvalg av e-posten",
+      "p": "aus merknader oppgir serverlagringen til 400 MB eller 5 000 meldinger, der den eldste e-posten slettes automatisk når det overskrides, og sier at e-post i papirkurven slettes fra serveren 45 dager etter at den ble mottatt. Når oppsettet fullføres første gang, blir bare e-posten som allerede ligger på serveren, opptil de siste 30 dagene, 200 MB eller 500 meldinger, synlig for andre apper. E-post som bare var lagret på telefonen før det, blir liggende i en 過去メール-mappe inne i aus e-postapp og kan ikke nås via IMAP."
+    }
+  ],
+  "limits": [
+    "Overgangen til serversynkronisert IMAP går bare én vei: au sier at du ikke kan gå tilbake til å lagre e-post på enheten etterpå.",
+    "au støtter dette bare på au-smarttelefoner (5G og 4G LTE), og gir ingen garanti for e-postapper de ikke leverer selv.",
+    "Serveren annonserer ingen IDLE, så e-post hentes ved polling. Agenten ser en ny melding neste gang den sjekker, ikke i det øyeblikket den kommer."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med au-e-post?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd au-kobling og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til å lese, søke, sende, svare, videresende, planlegge og organisere, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for au-e-post?",
+      "a": "IMAP er imap.ezweb.ne.jp på port 993 med SSL/TLS, og SMTP er smtp.ezweb.ne.jp på port 465 med SSL/TLS. Brukernavnet og passordet er de som står på aus skjerm メール設定情報. au viser serververdiene på den skjermen også, så sjekk dine mot disse. Begge vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+    },
+    {
+      "q": "Kan jeg logge inn med passordet til au ID-en min?",
+      "a": "Nei. au ID-en får deg bare fram til skjermen メール設定情報. E-postserverne godtar det faste ユーザー名 og det genererte パスワード som vises der, og ingenting annet."
+    },
+    {
+      "q": "Fungerer dette på en iPad eller en enkel mobiltelefon?",
+      "a": "Ikke ifølge au. Veiledningen deres oppgir au-smarttelefoner på 5G eller 4G LTE som støttede enheter og sier at iPad, ケータイ (4G LTE) og Android-nettbrett ikke kan bruke det."
+    },
+    {
+      "q": "Lagres au-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra au via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en au-innboks",
+    "sub": "Koble til au-e-post på minutter med innstillingene au genererer for andre apper. Én innboks gratis for alltid, uten kort."
+  }
+}

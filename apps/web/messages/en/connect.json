@@ -5,7 +5,7 @@
   },
   "settings": {
     "title": "The exact {provider} IMAP and SMTP settings",
-    "sub": "Copy these into the connect form. mcpemails prefills them where it can, and retries the other standard transport if the first does not answer.",
+    "sub": "Copy these into the connect form. MCPEmails prefills them where it can, and retries the other standard transport if the first does not answer.",
     "colHost": "Server",
     "colPort": "Port",
     "colProtocol": "Protocol",
@@ -24,7 +24,7 @@
   "caps": {
     "eyebrow": "What your AI can do",
     "title": "{article, select, an {An} other {A}} {provider} inbox your agent can actually use",
-    "sub": "Seventeen action-based MCP tools: send, reply, forward, schedule, and organize. Your agent finishes the job inside {provider}."
+    "sub": "{toolCount} action-based MCP tools: send, reply, forward, schedule, and organize. Your agent finishes the job inside {provider}."
   },
   "capabilities": [
     {
@@ -51,7 +51,8 @@
   "how": {
     "eyebrow": "Setup",
     "title": "Connect {provider} in four steps",
-    "sub": "From sign-up to first AI email in a couple of minutes."
+    "sub": "From sign-up to first AI email in a couple of minutes.",
+    "alternative": "How to use a different mailbox"
   },
   "gotchas": {
     "eyebrow": "Before you start",
@@ -66,7 +67,7 @@
   },
   "related": {
     "title": "Connect a different mailbox",
-    "sub": "Same MCP server, same seventeen tools, a different provider.",
+    "sub": "Same MCP server, same {toolCount} tools, a different provider.",
     "link": "Connect {provider}",
     "all": "See every supported email provider"
   },
@@ -76,22 +77,26 @@
   },
   "verificationNote": {
     "title": "Google shows an unverified app screen",
-    "body": "Google reviews apps that request Gmail access, and mcpemails.com has not been through that review. You will see an <b>unverified app</b> screen during sign-in, with the steps to continue. The connection itself is not time-limited: once connected, an inbox stays connected until you revoke it."
+    "body": "This applies only to Google sign-in, which is offered on Pro and Business; the default app password connection shows no Google screen. Google reviews apps that request Gmail access, and mcpemails.com has not been through that review, so Google sign-in shows an <b>unverified app</b> screen, with the steps to continue. The connection itself is not time-limited: once connected, an inbox stays connected until you revoke it."
   },
   "hub": {
     "meta": {
-      "title": "Connect Any Email Provider to Claude & MCP Clients",
-      "description": "IMAP and SMTP settings for {count} email providers, each verified from a live connection, plus how to give Claude, Cursor or ChatGPT access to that mailbox."
+      "title": "Email Provider Setup Guides for Claude and MCP Clients",
+      "description": "Browse {count} email guides for Claude, Cursor and ChatGPT. Find verified IMAP and SMTP settings, sign-in instructions and alternatives for unsupported providers."
     },
     "breadcrumb": "Email providers",
     "eyebrow": "Every provider",
-    "title": "Connect any mailbox to your AI",
-    "lead": "mcpemails speaks plain IMAP and SMTP, so it connects almost any mailbox. Below is every provider with a setup guide: the exact hosts and ports, whether you need an app password, and what tends to go wrong.",
-    "answer": "mcpemails connects to any email provider that offers IMAP and SMTP access, which is nearly all of them. Each guide below lists that provider's verified hostnames, ports and authentication requirements, and one inbox is free forever.",
-    "verifiedIntro": "Every hostname on these pages was checked on {date} by opening a real TLS connection to it.",
+    "title": "Connect your mailbox to your AI",
+    "lead": "Choose your email provider to see how to sign in, which server settings to use and how to fix common connection problems.",
+    "answer": "MCPEmails works with Gmail, Outlook and mailboxes that support IMAP and SMTP. If your provider blocks direct access, its guide explains your options.",
+    "verifiedIntro": "We verified the listed server addresses over TLS. Each settings table shows the verification date.",
     "countLabel": "{count} providers",
     "genericTitle": "Provider not listed?",
     "genericSub": "Any mailbox with IMAP access works. The generic guide covers finding your own host and port.",
     "genericCta": "Connect any IMAP mailbox"
+  },
+  "badges": {
+    "free": "1 inbox free · {count} email actions per month",
+    "live": "Mail fetched live from your provider"
   }
 }

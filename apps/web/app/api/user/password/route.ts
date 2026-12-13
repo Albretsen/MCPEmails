@@ -14,6 +14,15 @@ import { createClient } from '@/lib/supabase/server';
  *   4. Update the password via supabase.auth.updateUser({ password: newPassword }).
  *   5. Return { success: true }.
  *
+ * Setting a FIRST password (MCPE-16): an account made with Google or GitHub
+ * has no password, so it has no current one to give. A request without
+ * currentPassword is accepted only when public.my_has_password() says the
+ * account has none; if that lookup fails, the current password stays required.
+ * If Supabase refuses the update because it wants a fresh sign-in
+ * ("secure password change", off on both projects as of 2026-12-04), a first
+ * password falls back to a recovery link sent to the account email, and the
+ * response is { success: true, emailSent: true }.
+ *
  * Security:
  *   - Requires a valid session cookie (authenticated dashboard user).
  *   - Verifies the current password before allowing any change, preventing
@@ -22,6 +31,13 @@ import { createClient } from '@/lib/supabase/server';
  *     client-side validation).
  *   - Passwords are never logged.
  */
+// Supabase error codes for "sign in again before changing the password".
+const REAUTH_CODES = new Set([
+  'reauthentication_needed',
+  'reauthentication_not_valid',
+  'current_password_required',
+]);
+
 export async function PATCH(request: NextRequest): Promise<NextResponse> {
   const supabase = await createClient();
 
@@ -52,11 +68,17 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     newPassword?: unknown;
   };
 
-  if (typeof currentPassword !== 'string' || currentPassword.length === 0) {
-    return NextResponse.json(
-      { error: 'Current password is required.' },
-      { status: 400 },
-    );
+  const currentGiven = typeof currentPassword === 'string' && currentPassword.length > 0;
+  let settingFirstPassword = false;
+  if (!currentGiven) {
+    const { data: hasPassword, error: lookupError } = await supabase.rpc('my_has_password');
+    settingFirstPassword = !lookupError && hasPassword === false;
+    if (!settingFirstPassword) {
+      return NextResponse.json(
+        { error: 'Current password is required.' },
+        { status: 400 },
+      );
+    }
   }
 
   if (typeof newPassword !== 'string' || newPassword.length === 0) {
@@ -73,14 +95,14 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  if (currentPassword === newPassword) {
+  if (!settingFirstPassword && currentPassword === newPassword) {
     return NextResponse.json(
       { error: 'New password must be different from your current password.' },
       { status: 400 },
     );
   }
 
-  if (!user.email) {
+  if (!settingFirstPassword && !user.email) {
     // OAuth-only accounts have no password to change.
     return NextResponse.json(
       { error: 'Password change is not available for accounts without an email/password login.' },
@@ -92,10 +114,12 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
   //    This proves the caller knows the existing credential before we allow a change.
   //    On success, signInWithPassword refreshes the user's session cookies,
   //    an acceptable side-effect that keeps the session alive post-change.
-  const { error: signInError } = await supabase.auth.signInWithPassword({
-    email: user.email,
-    password: currentPassword,
-  });
+  const { error: signInError } = settingFirstPassword
+    ? { error: null }
+    : await supabase.auth.signInWithPassword({
+        email: user.email as string,
+        password: currentPassword as string,
+      });
 
   if (signInError) {
     // Do not reveal whether the account exists or describe the exact failure.
@@ -109,6 +133,17 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
   const { error: updateError } = await supabase.auth.updateUser({
     password: newPassword,
   });
+
+  if (updateError && settingFirstPassword && user.email && REAUTH_CODES.has(updateError.code ?? '')) {
+    const origin = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(user.email, {
+      redirectTo: `${origin}/auth/callback?next=/reset-password`,
+    });
+    if (!resetError) {
+      return NextResponse.json({ success: true, emailSent: true }, { status: 200 });
+    }
+    console.error('[password-change] recovery link fallback failed:', resetError.message);
+  }
 
   if (updateError) {
     console.error('[password-change] updateUser failed:', updateError.message);

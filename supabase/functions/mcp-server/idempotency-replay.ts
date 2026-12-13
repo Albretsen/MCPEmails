@@ -42,6 +42,8 @@
  */
 const REPLAYABLE_SCALAR_FIELDS = [
   "id",
+  // The send's own id (send-status.ts), so a replay names the same send.
+  "send_id",
   "message_id",
   "thread_id",
   "draft_id",

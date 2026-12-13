@@ -1,0 +1,99 @@
+{
+  "_sources": [
+    "https://open.work.weixin.qq.com/help2/pc/19886",
+    "https://open.work.weixin.qq.com/help2/pc/19902",
+    "https://open.work.weixin.qq.com/help2/pc/19855"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "La contraseña de tu buzón, o una contraseña específica para clientes (客户端专用密码) si el inicio de sesión seguro está activado",
+    "helpUrl": "https://open.work.weixin.qq.com/help2/pc/19886",
+    "usernameForm": "Tu dirección de Exmail completa, por ejemplo name@yourcompany.com.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Tencent Exmail en Claude: IMAP en imap.exmail.qq.com",
+    "description": "Conecta Tencent Exmail a Claude u otro cliente MCP en imap.exmail.qq.com:993. Con el inicio de sesión seguro activado, entra con una contraseña para clientes."
+  },
+  "hero": {
+    "eyebrow": "Tencent Exmail + IA",
+    "titleLine1": "Conecta Tencent Exmail a Claude,",
+    "titleLine2": "Cursor, ChatGPT y cualquier cliente MCP",
+    "lead": "Dale a tu agente de IA la bandeja de Tencent Exmail de tu empresa. Lee, busca, envía, responde, programa y organiza correo por IMAP con los servidores que Tencent publica para 腾讯企业邮箱.",
+    "answer": "Claude no puede acceder por sí solo a Tencent Exmail. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en imap.exmail.qq.com en el puerto 993, autenticándose con la dirección completa de tu buzón, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. Qué contraseña funciona depende de un ajuste. Si el inicio de sesión seguro (安全登录) está activado, los programas de correo necesitan una contraseña específica para clientes generada en el buzón web. Si está desactivado, sirve la contraseña del buzón. Además, tu administrador tiene que permitir el servicio IMAP. Una bandeja es gratis, para siempre.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "Contraseña del buzón o específica para clientes",
+    "meta2": "El correo se obtiene en vivo, nunca se almacena"
+  },
+  "method": {
+    "title": "Cómo se conecta Tencent Exmail: IMAP, con contraseña para clientes si hay inicio de sesión seguro",
+    "body": "La ayuda de Tencent para clientes de correo da como servidor de recepción <code>imap.exmail.qq.com</code> con SSL en el puerto 993 y como servidor de envío <code>smtp.exmail.qq.com</code> con SSL en el puerto 465. El usuario es la dirección completa del buzón. La contraseña es la del buzón, salvo que el buzón tenga activado el inicio de sesión seguro; en ese caso obtienes una contraseña para clientes en el buzón web, en <b>设置</b>, <b>邮箱绑定</b>. Las preguntas frecuentes de Tencent añaden que los buzones que se usan fuera de China continental no necesitan nombres de servidor especiales: valen los servidores estándar."
+  },
+  "setup": [
+    {
+      "h": "Crea tu cuenta gratis en MCPEmails",
+      "p": "Regístrate en mcpemails.com. El plan gratuito conecta una bandeja para siempre y no pide tarjeta."
+    },
+    {
+      "h": "Comprueba que IMAP está permitido y activado",
+      "p": "Hay dos interruptores. El administrador define quién puede usar IMAP/SMTP en la consola de administración de WeCom, en <b>协作</b>, <b>邮件</b>, <b>安全管理</b>, <b>客户端访问权限</b>. Después, cada miembro activa el servicio en el buzón web, en <b>设置</b>, <b>收发信设置</b>, <b>开启服务</b>. Si el administrador no lo ha permitido, el miembro no puede activarlo."
+    },
+    {
+      "h": "Consigue la contraseña correcta",
+      "p": "Si el inicio de sesión seguro está desactivado, usa la contraseña de tu buzón. Si está activado, inicia sesión en el buzón web, abre <b>设置</b>, <b>邮箱绑定</b> y elige <b>生成新密码</b> en <b>客户端专用密码</b>. Copia la contraseña que te muestra."
+    },
+    {
+      "h": "Introduce la dirección y la contraseña en MCPEmails",
+      "p": "Elige IMAP / SMTP e introduce la dirección completa del buzón y la contraseña del paso anterior. Si los servidores no aparecen ya rellenados, introduce <code>imap.exmail.qq.com</code> en el puerto 993 y <code>smtp.exmail.qq.com</code> en el puerto 465."
+    },
+    {
+      "h": "Pega la URL MCP en tu cliente de IA",
+      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de Tencent Exmail."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Un error de contraseña suele significar que el inicio de sesión seguro está activado",
+      "p": "Con el inicio de sesión seguro activado, Tencent dice que al buzón web solo se puede entrar escaneando con WeChat y que los clientes de correo deben iniciar sesión con una contraseña específica para clientes. La contraseña normal del buzón se rechaza entonces y el cliente indica que es incorrecta. Genera una contraseña para clientes en <b>邮箱绑定</b>."
+    },
+    {
+      "h": "Desactivar el inicio de sesión seguro anula todas las contraseñas para clientes",
+      "p": "La ayuda de Tencent dice que, cuando se desactiva el inicio de sesión seguro, todas las contraseñas específicas para clientes generadas para el buzón dejan de funcionar. Después de ese cambio, vuelve a conectar la bandeja en MCPEmails con la contraseña del buzón."
+    },
+    {
+      "h": "Solo se ofrece el correo reciente hasta que amplías el intervalo",
+      "p": "La ayuda de Tencent para clientes explica que los programas de correo reciben solo el correo del último mes, aproximadamente, salvo que el intervalo de recepción de <b>设置</b>, <b>收发信设置</b> esté puesto en <b>全部</b>. Si tu agente no encuentra mensajes antiguos que tú sí ves en la web, cambia ese ajuste."
+    }
+  ],
+  "limits": [
+    "Tencent limita cada mensaje a 50 MB, incluidos los adjuntos normales.",
+    "El envío al exterior tiene un tope por organización: 500 mensajes al día en la edición básica, y 200 al día multiplicados por el número de cuentas compradas en la edición profesional. Todos los miembros comparten el cupo.",
+    "El servidor anuncia MOVE e IDLE, así que mover un mensaje requiere un solo comando."
+  ],
+  "faq": [
+    {
+      "q": "¿Funciona Claude con Tencent Exmail?",
+      "a": "No por sí solo. Claude no tiene un conector integrado para Tencent Exmail y no puede abrir una conexión IMAP por sí mismo. Conectar un servidor MCP como MCPEmails al buzón por IMAP le da a Claude acceso a ese correo, y la misma conexión funciona desde Cursor, ChatGPT y otros clientes MCP."
+    },
+    {
+      "q": "¿Cuál es la configuración IMAP y SMTP de Tencent Exmail?",
+      "a": "IMAP es imap.exmail.qq.com en el puerto 993 con SSL. SMTP es smtp.exmail.qq.com en el puerto 465 con SSL. El usuario es la dirección completa del buzón. Ambos servidores se confirmaron con una conexión TLS real en la fecha que figura en esta página."
+    },
+    {
+      "q": "¿Qué contraseña necesita Tencent Exmail?",
+      "a": "La del buzón cuando el inicio de sesión seguro está desactivado. Cuando está activado, una contraseña específica para clientes generada en el buzón web, en 设置, 邮箱绑定. La ayuda de Tencent señala el error de contraseña incorrecta como el síntoma habitual de que el inicio de sesión seguro está activado."
+    },
+    {
+      "q": "¿Necesito otros servidores fuera de China?",
+      "a": "No. Las preguntas frecuentes de Tencent responden que el uso en el extranjero no requiere el prefijo hw en los nombres de servidor: valen los estándar, imap.exmail.qq.com y smtp.exmail.qq.com."
+    },
+    {
+      "q": "¿Se almacena mi correo de Tencent Exmail en sus servidores?",
+      "a": "No. Los mensajes se obtienen en vivo de Tencent por IMAP en cada solicitud y se pasan a tu cliente de IA. Las credenciales se cifran en reposo y el cuerpo de los mensajes no se conserva."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a tu IA una bandeja de Tencent Exmail",
+    "sub": "Conecta Tencent Exmail en minutos con la configuración que publica Tencent. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

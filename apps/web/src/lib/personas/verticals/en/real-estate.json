@@ -1,0 +1,121 @@
+{
+  "_rules": "Every claim here must be backed by code or an existing page: approval hold, scheduled send, follow-up reminders, triage automations (no delete, no LLM), several mailboxes on one login, sender name and signature per mailbox. No claims about MLS, CRM or portal integrations we do not have. Prompts use example.com style names only.",
+  "meta": {
+    "title": "AI Email for Real Estate Agents: Claude and ChatGPT",
+    "description": "Let Claude or ChatGPT work your real inbox: answer buyer enquiries, chase paperwork and schedule follow-ups. Sends can wait for your approval. Any email host."
+  },
+  "hero": {
+    "eyebrow": "For real estate agents and brokerages",
+    "titleLine1": "Answer every enquiry from the inbox",
+    "titleLine2": "you already use",
+    "lead": "Agents live in email: portal leads, showing requests, lender updates, the inspection report, the buyer who wrote at 11pm. MCPEmails connects your real mailbox to Claude, ChatGPT or any MCP client, so your assistant can find who is still waiting, draft the reply in your voice and line up the follow-up. You choose whether it may send, and every message can wait for your approval.",
+    "ctaPrimary": "Connect your inbox free",
+    "ctaSecondary": "See what it does"
+  },
+  "pains": {
+    "eyebrow": "The job",
+    "title": "Speed to lead, and a dozen threads per deal",
+    "sub": "The first agent to answer often wins the client, and every transaction runs through a pile of emails from people who all need something by Friday.",
+    "items": [
+      {
+        "tag": "Leads",
+        "h": "See who is still waiting",
+        "p": "Ask your assistant to <b>list every enquiry from this week that has no reply yet</b>. It reads the mailbox live and gives you one list, with a draft reply for each if you want one."
+      },
+      {
+        "tag": "Deals",
+        "h": "One timeline per property",
+        "p": "Ask for <b>everything about 14 Harbour Road since the offer was accepted</b>: the lender, the inspector, the other agent, the title company. The assistant reads the threads and tells you what is still open."
+      },
+      {
+        "tag": "Follow-up",
+        "h": "Follow-ups that do not depend on memory",
+        "p": "Schedule a message to go out later, or set a follow-up reminder on a thread so it comes back to you if nobody answers. Both run on our server, so they happen even when your laptop is closed."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "A working day",
+    "title": "Prompts agents type",
+    "sub": "You talk to the AI client you already use. It works inside the real mailbox.",
+    "prompts": [
+      "List every buyer enquiry from this week that I have not answered, newest first.",
+      "Draft a friendly reply to the showing request for 14 Harbour Road offering Saturday at 10am or 2pm. Save it as a draft.",
+      "Find the inspection report for the Maple Street listing and summarise the issues it raises.",
+      "Which emails about the Oak Lane closing still need something from me?",
+      "Schedule the price-drop email to buyer@example.com for 8am on Monday.",
+      "If the lender has not replied to my last email by Thursday, remind me."
+    ]
+  },
+  "safety": {
+    "eyebrow": "Control",
+    "title": "You stay the one who presses send",
+    "sub": "These limits are enforced on our server, not suggested to the model.",
+    "items": [
+      {
+        "icon": "shield",
+        "h": "Approval hold on outgoing mail",
+        "p": "Turn it on per mailbox and every send, reply, forward and scheduled send from your AI client waits in your dashboard until you approve or reject it. Included on every plan, Free too."
+      },
+      {
+        "icon": "mail",
+        "h": "Mail leaves from your own address",
+        "p": "Messages go out through your own provider or mail server, with your sender name and signature, so replies come back to you and nothing looks like it came from a bulk tool."
+      },
+      {
+        "icon": "refresh",
+        "h": "Routine filing on a schedule",
+        "p": "Triage automations run a saved search plus one fixed action, such as moving portal notifications into a folder, with no AI model involved. An automation can never delete mail."
+      },
+      {
+        "icon": "ghost",
+        "h": "Mail is read live, not copied",
+        "p": "Messages are fetched from your provider for each request and handed to your AI client. We keep the encrypted credential, and content only for features that need it, such as a scheduled send until it goes out."
+      }
+    ],
+    "link": "Read how security works"
+  },
+  "providers": {
+    "eyebrow": "Any host",
+    "title": "Personal address, brokerage address, or both",
+    "sub": "Connect the brokerage mailbox and your own side by side, and every request names the one it acts on. Any mailbox that speaks IMAP and SMTP connects with its address and password. Microsoft 365 connects by signing in with Microsoft, where a brokerage's IT admin may need to approve MCPEmails once. Gmail and Google Workspace connect with a Google app password.",
+    "ctas": [
+      { "label": "Connect Gmail or Google Workspace", "href": "/connect/gmail" },
+      { "label": "Connect Microsoft 365", "href": "/connect/office365" },
+      { "label": "Connect any IMAP mailbox", "href": "/connect/imap" }
+    ],
+    "matrix": "See how each provider connects"
+  },
+  "faq": {
+    "eyebrow": "Questions",
+    "title": "What agents ask before connecting",
+    "items": [
+      {
+        "q": "Will it answer leads on its own?",
+        "a": "Only if you let it. By default your assistant writes and sends when you ask it to in the conversation. Turn on the approval hold and every outgoing message waits for you, or connect it without the send permission so it can only read and save drafts."
+      },
+      {
+        "q": "Does it connect to my CRM or the MLS?",
+        "a": "No. MCPEmails handles email only. Many AI clients can connect several tools at once, so your assistant can use MCPEmails alongside other connectors you already have."
+      },
+      {
+        "q": "Can I use it from my phone?",
+        "a": "You use it inside your AI client. Where that client's mobile app offers the connectors you set up on the web, the email tools come with them."
+      },
+      {
+        "q": "Can my assistant or transaction coordinator use it too?",
+        "a": "Yes, on the Business plan: members get their own login and role, their own mailboxes stay private, and you choose who can read or send from a shared address."
+      },
+      {
+        "q": "Is my email stored on your servers?",
+        "a": "The mail your assistant reads is fetched live and not kept. We store the encrypted credential for each mailbox, plus content only for features that need it, such as a scheduled send until it goes out. The security page lists each one."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Find out who is still waiting for a reply",
+    "sub": "Connect one mailbox free, no card required, and ask your assistant that question.",
+    "ctaPrimary": "Connect your inbox free",
+    "ctaSecondary": "Read the docs"
+  }
+}

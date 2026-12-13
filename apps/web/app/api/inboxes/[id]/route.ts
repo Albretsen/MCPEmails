@@ -1,7 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
+import { syncMailboxAddonForWorkspace } from '@/lib/stripe/mailbox-addon';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { decryptToken } from '@/lib/crypto';
+import { cancelQueuedMail, revokeGoogleGrant, revokeOutlookToken } from '@/lib/inboxes/teardown';
 import {
   sanitizeSignatureHtml,
   SIGNATURE_HTML_MAX_LENGTH,
@@ -12,12 +14,14 @@ import {
   selectTolerantly,
 } from '@/lib/approvals/columns';
 import { normalizeSenderName } from '@/lib/inboxes/sender-name';
+import { isRelayMode } from '@/lib/email/relay-mode';
 import { CARD_LISTING_STALE } from '@/lib/mcp/card-listing';
 import {
-  canManageInboxes,
+  canManageMailbox,
   canManageWorkspace,
   fetchWorkspaceRole,
   insufficientRoleBody,
+  mailboxManageRefusal,
 } from '@/lib/workspace/roles';
 import type { Database } from '@/types/database.types';
 
@@ -52,27 +56,9 @@ type InboxUpdate = Database['public']['Tables']['inboxes']['Update'];
  * that reference the inbox id.
  */
 
-// ─── Provider revocation helpers ─────────────────────────────────────────────
-// Each is best-effort: awaited, but all errors are caught at the call site so a
+// Provider revocation lives in lib/inboxes/teardown.ts, shared with workspace
+// and account deletion. Best effort: errors are caught at the call site so a
 // provider outage never blocks local cleanup.
-
-async function revokeGoogleGrant(token: string): Promise<void> {
-  // Google's revocation endpoint revokes the entire grant when given the
-  // refresh token (preferred) or just the one access token. Either is accepted
-  // as the `token` query parameter.
-  await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(token)}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-  });
-}
-
-async function revokeOutlookToken(): Promise<void> {
-  // Microsoft offers no token revocation endpoint; tokens are invalidated by
-  // expiry (1 hour). The logout endpoint is called for completeness only.
-  await fetch('https://login.microsoftonline.com/common/oauth2/v2.0/logout', {
-    method: 'GET',
-  });
-}
 
 // ─── Route handler ────────────────────────────────────────────────────────────
 
@@ -103,14 +89,35 @@ export async function DELETE(
   //    deleted, so a returned row authorizes the disconnect. Non-secret
   //    columns only: authenticated cannot read the encrypted credentials
   //    (20261016160200); step 3 reads them with the service-role client.
-  const { data: inbox, error: fetchError } = await supabase
+  const { data: visibleInbox } = await supabase
     .from('inboxes')
-    .select('id, workspace_id, provider, imap_host')
+    .select('id, workspace_id, provider, imap_host, visibility, owner_user_id')
     .eq('id', inboxId)
     .is('deleted_at', null)
     .single();
 
-  if (fetchError || !inbox) {
+  // 2a. A COMPANY mailbox shared with chosen people the caller is not one of
+  //     is hidden from the RLS read above, but a workspace owner or admin
+  //     controls it and may still disconnect it (the Inboxes page lists it
+  //     for them). The row is read with the service role and the caller's
+  //     role is checked in ITS workspace. Someone else's PERSONAL mailbox is
+  //     never reachable this way: only the person who connected it may
+  //     disconnect it. Anyone else gets the same 404 as a missing id.
+  let inbox = visibleInbox;
+  if (!inbox) {
+    const { data: hidden } = await createServiceRoleClient()
+      .from('inboxes')
+      .select('id, workspace_id, provider, imap_host, visibility, owner_user_id')
+      .eq('id', inboxId)
+      .is('deleted_at', null)
+      .maybeSingle();
+    const hiddenRole = hidden && hidden.visibility === 'company'
+      ? await fetchWorkspaceRole(supabase, hidden.workspace_id, user.id)
+      : null;
+    if (hidden && hidden.visibility === 'company' && canManageWorkspace(hiddenRole)) inbox = hidden;
+  }
+
+  if (!inbox) {
     return NextResponse.json({ error: 'Inbox not found.' }, { status: 404 });
   }
 
@@ -124,12 +131,12 @@ export async function DELETE(
   //     found", which is the answer of a route that never consulted role; a
   //     real id would have destroyed the connection). Viewers are read-only.
   //     See lib/workspace/roles.ts for where the inbox line is drawn and why.
+  //     Since per-mailbox access (20261201220000) the role alone is not
+  //     enough either: a company mailbox is disconnected by owner/admin only,
+  //     a personal one by the person who connected it (canManageMailbox).
   const callerRole = await fetchWorkspaceRole(supabase, workspaceId, user.id);
-  if (!canManageInboxes(callerRole)) {
-    return NextResponse.json(
-      insufficientRoleBody('Workspace viewers cannot disconnect an inbox.'),
-      { status: 403 },
-    );
+  if (!canManageMailbox(callerRole, inbox, user.id)) {
+    return NextResponse.json(mailboxManageRefusal(inbox), { status: 403 });
   }
 
   const service = createServiceRoleClient();
@@ -193,6 +200,17 @@ export async function DELETE(
     console.error('[disconnect-inbox] Failed to disconnect inbox:', updateError.message);
     return NextResponse.json({ error: 'Failed to disconnect inbox.' }, { status: 500 });
   }
+
+  // 4b. Mail still queued for this inbox is cancelled and its stored message
+  //     removed (lib/inboxes/teardown.ts). Before 2026-10-30 a queued send
+  //     failed at send time, or went out after all if the inbox was reconnected
+  //     first. Best effort: the disconnect itself has already happened.
+  await cancelQueuedMail(service, { inboxIds: [inboxId] }, 'disconnect-inbox');
+
+  // One mailbox fewer on a Business bill from the next renewal (no credit for
+  // the current period; see src/lib/stripe/mailbox-addon.ts). After the
+  // response, never awaited by it.
+  after(() => syncMailboxAddonForWorkspace(workspaceId).then(() => undefined));
 
   // 5. Audit log: best-effort (a logging failure does not fail the request).
   const { error: auditError } = await service.from('auth_logs').insert({
@@ -366,8 +384,25 @@ export async function PATCH(
     update.display_name = normalized.value;
   }
 
-  // Three-way review mode: off | inline | dashboard.
+  // Connection route (lib/email/relay-mode.ts): 'auto', 'direct' (never
+  // through the relay) or 'relay' (always through its fixed address). Read by
+  // the edge function on every IMAP and SMTP connection, and by the connect
+  // check. Whoever manages the mailbox may change it, like its other settings.
+  if ('relay_mode' in input) {
+    if (!isRelayMode(input.relay_mode)) {
+      return NextResponse.json(
+        { error: "relay_mode must be one of 'auto', 'direct', 'relay'." },
+        { status: 400 }
+      );
+    }
+    update.relay_mode = input.relay_mode;
+  }
+
+  // Review mode: off | chat | inline | dashboard.
   //  - off        → the assistant sends without a human decision
+  //  - chat       → the assistant must show the message and get a yes in the
+  //                 conversation first (mcp-server chat-confirm.ts). Nothing
+  //                 is held, so `send_approval_required` stays false.
   //  - inline     → a review card appears in the AI conversation; approving it
   //                 still opens the authenticated /approvals/[id] page
   //  - dashboard  → no card; decisions happen in the dashboard only
@@ -375,16 +410,16 @@ export async function PATCH(
   // still gates on the boolean. Drop the mirroring once it reads the mode.
   if ('send_review_mode' in input) {
     const mode = input.send_review_mode;
-    if (mode !== 'off' && mode !== 'inline' && mode !== 'dashboard') {
+    if (mode !== 'off' && mode !== 'chat' && mode !== 'inline' && mode !== 'dashboard') {
       return NextResponse.json(
-        { error: "send_review_mode must be one of 'off', 'inline', 'dashboard'." },
+        { error: "send_review_mode must be one of 'off', 'chat', 'inline', 'dashboard'." },
         { status: 400 }
       );
     }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (update as any).send_review_mode = mode;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (update as any).send_approval_required = mode !== 'off';
+    (update as any).send_approval_required = mode === 'inline' || mode === 'dashboard';
   } else if ('send_approval_required' in input) {
     if (typeof input.send_approval_required !== 'boolean') {
       return NextResponse.json({ error: 'send_approval_required must be a boolean.' }, { status: 400 });
@@ -435,7 +470,7 @@ export async function PATCH(
   //    to the owner/admin-only review gate below.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: inbox, error: fetchError } = await selectTolerantly<any>(
-    ['id', 'workspace_id', 'send_approval_required', 'send_review_mode'],
+    ['id', 'workspace_id', 'visibility', 'owner_user_id', 'send_approval_required', 'send_review_mode'],
     PENDING_INBOX_COLUMNS,
     (columns) =>
       supabase
@@ -455,21 +490,19 @@ export async function PATCH(
   // 2b. Role gate. Two levels, because this handler writes two very different
   //     kinds of setting through one body:
   //
-  //     - Signature fields are operational, so any operator (owner, admin or
-  //       member) may edit them. A viewer may not: it is a write, and the
-  //       signature is appended to every message the workspace sends.
+  //     - Signature fields: whoever manages the mailbox (canManageMailbox:
+  //       owner/admin on a company mailbox, the owner of a personal one).
   //     - `send_review_mode` / `send_approval_required` govern the outbound
   //       APPROVAL GATE. Switching review off removes the human check on every
   //       send from this mailbox, and deciding an approval is owner/admin-only
   //       by design (see the SECURITY note in lib/approvals/decide.ts). A
   //       member who could turn review off could approve their own sends by
   //       abolishing approval, so that pair requires canManageWorkspace.
+  //     Per mailbox (canManageMailbox): a company mailbox's settings are
+  //     owner/admin only, a personal mailbox's are its owner's only.
   const callerRole = await fetchWorkspaceRole(supabase, workspaceId, user.id);
-  if (!canManageInboxes(callerRole)) {
-    return NextResponse.json(
-      insufficientRoleBody('Workspace viewers cannot change inbox settings.'),
-      { status: 403 },
-    );
+  if (!canManageMailbox(callerRole, inbox, user.id)) {
+    return NextResponse.json(mailboxManageRefusal(inbox), { status: 403 });
   }
   //
   //     "Touches" means CHANGES. The dashboard's signature form sends the
@@ -481,7 +514,8 @@ export async function PATCH(
   if ('send_review_mode' in reviewUpdate || 'send_approval_required' in reviewUpdate) {
     const storedApproval = inbox.send_approval_required === true;
     const storedMode =
-      inbox.send_review_mode === 'off' || inbox.send_review_mode === 'inline' || inbox.send_review_mode === 'dashboard'
+      inbox.send_review_mode === 'off' || inbox.send_review_mode === 'chat' ||
+      inbox.send_review_mode === 'inline' || inbox.send_review_mode === 'dashboard'
         ? inbox.send_review_mode
         : storedApproval ? 'dashboard' : 'off';
     if (reviewUpdate.send_review_mode === storedMode && reviewUpdate.send_approval_required === storedApproval) {
@@ -495,6 +529,24 @@ export async function PATCH(
       insufficientRoleBody('Only workspace owners and admins can change the send review setting.'),
       { status: 403 },
     );
+  }
+
+  // "Ask in the chat first": a change TO it needs the workspace's rollout flag
+  // (`workspaces.chat_send_confirm_enabled`), on for every workspace since
+  // 2026-10-27 and kept as a kill switch. An unchanged 'chat' was dropped
+  // above, so this never blocks a signature save.
+  if (reviewUpdate.send_review_mode === 'chat') {
+    const { data: ws } = await supabase
+      .from('workspaces')
+      .select('chat_send_confirm_enabled')
+      .eq('id', workspaceId)
+      .maybeSingle();
+    if (ws?.chat_send_confirm_enabled !== true) {
+      return NextResponse.json(
+        { error: "send_review_mode must be one of 'off', 'inline', 'dashboard'." },
+        { status: 400 },
+      );
+    }
   }
 
   // 3. Signature edits pin the signature as user-owned; approval is independent.
@@ -519,11 +571,11 @@ export async function PATCH(
         ['signature_text', 'signature_html', 'signature_enabled', 'signature_reply_mode',
           'signature_embed_images',
           'signature_source', 'signature_updated_at', 'send_approval_required', 'send_review_mode',
-          'display_name'],
+          'display_name', 'relay_mode'],
         // Only the READ-BACK tolerates a missing `signature_embed_images`. The
         // write does not: a patch that carries it fails loudly rather than
         // answering 200 for a preference that was never stored.
-        [...PENDING_INBOX_COLUMNS, 'signature_embed_images'],
+        [...PENDING_INBOX_COLUMNS, 'signature_embed_images', 'relay_mode'],
         (columns) =>
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           (service as any)
@@ -569,5 +621,8 @@ export async function PATCH(
     // The sender display name after normalisation; null when unset/cleared.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     display_name: (saved as any).display_name ?? null,
+    // The connection route as stored; 'auto' before its migration lands.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    relay_mode: (saved as any).relay_mode ?? 'auto',
   });
 }

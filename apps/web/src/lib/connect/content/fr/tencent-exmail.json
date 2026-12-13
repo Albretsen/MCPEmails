@@ -1,0 +1,99 @@
+{
+  "_sources": [
+    "https://open.work.weixin.qq.com/help2/pc/19886",
+    "https://open.work.weixin.qq.com/help2/pc/19902",
+    "https://open.work.weixin.qq.com/help2/pc/19855"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Le mot de passe de votre boîte, ou un mot de passe réservé aux clients (客户端专用密码) si la connexion sécurisée est activée",
+    "helpUrl": "https://open.work.weixin.qq.com/help2/pc/19886",
+    "usernameForm": "Votre adresse Exmail complète, par exemple name@yourcompany.com.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Tencent Exmail dans Claude : IMAP sur imap.exmail.qq.com",
+    "description": "Connectez Tencent Exmail à Claude ou tout client MCP sur imap.exmail.qq.com:993. Connexion sécurisée activée : utilisez un mot de passe réservé aux clients."
+  },
+  "hero": {
+    "eyebrow": "Tencent Exmail + IA",
+    "titleLine1": "Connectez Tencent Exmail à Claude,",
+    "titleLine2": "Cursor, ChatGPT, tout client MCP",
+    "lead": "Offrez à votre agent IA la boîte Tencent Exmail de votre entreprise. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier en IMAP avec les serveurs que Tencent publie pour 腾讯企业邮箱.",
+    "answer": "Claude ne peut pas accéder seul à Tencent Exmail. MCPEmails est un serveur MCP hébergé qui le connecte en IMAP sur imap.exmail.qq.com, port 993, en s'authentifiant avec l'adresse complète de votre boîte, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. Le mot de passe à utiliser dépend d'un seul réglage. Si la connexion sécurisée (安全登录) est activée, les logiciels de messagerie ont besoin d'un mot de passe réservé aux clients, généré dans le webmail. Si elle est désactivée, le mot de passe de la boîte fonctionne. Votre administrateur doit aussi autoriser le service IMAP. Une boîte est gratuite, pour toujours.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "Mot de passe de la boîte ou mot de passe réservé aux clients",
+    "meta2": "E-mails récupérés en direct, jamais stockés"
+  },
+  "method": {
+    "title": "Comment Tencent Exmail se connecte : IMAP, avec un mot de passe client si la connexion sécurisée est activée",
+    "body": "L'aide de Tencent pour les clients de messagerie donne <code>imap.exmail.qq.com</code> en SSL sur le port 993 comme serveur de réception et <code>smtp.exmail.qq.com</code> en SSL sur le port 465 comme serveur d'envoi. Le nom d'utilisateur est l'adresse complète de la boîte. Le mot de passe est celui de la boîte, sauf si la connexion sécurisée y est activée : vous obtenez alors un mot de passe client dans le webmail, sous <b>设置</b>, <b>邮箱绑定</b>. La FAQ de Tencent ajoute que les boîtes utilisées hors de Chine continentale n'ont pas besoin de noms d'hôte particuliers : les serveurs standard s'appliquent."
+  },
+  "setup": [
+    {
+      "h": "Créez votre compte MCPEmails gratuit",
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte pour toujours et ne demande aucune carte bancaire."
+    },
+    {
+      "h": "Vérifiez qu'IMAP est autorisé et activé",
+      "p": "Il y a deux réglages. L'administrateur définit qui peut utiliser IMAP/SMTP dans la console d'administration WeCom, sous <b>协作</b>, <b>邮件</b>, <b>安全管理</b>, <b>客户端访问权限</b>. Chaque membre active ensuite le service dans le webmail, sous <b>设置</b>, <b>收发信设置</b>, <b>开启服务</b>. Si l'administrateur ne l'a pas autorisé, le membre ne peut pas l'activer."
+    },
+    {
+      "h": "Procurez-vous le bon mot de passe",
+      "p": "Si la connexion sécurisée est désactivée, utilisez le mot de passe de votre boîte. Si elle est activée, connectez-vous au webmail, ouvrez <b>设置</b>, <b>邮箱绑定</b> et choisissez <b>生成新密码</b> (générer un nouveau mot de passe) sous <b>客户端专用密码</b>. Copiez le mot de passe affiché."
+    },
+    {
+      "h": "Saisissez l'adresse et le mot de passe dans MCPEmails",
+      "p": "Choisissez IMAP / SMTP, puis saisissez l'adresse complète de la boîte et le mot de passe de l'étape précédente. Si les serveurs ne sont pas renseignés automatiquement, indiquez <code>imap.exmail.qq.com</code> sur le port 993 et <code>smtp.exmail.qq.com</code> sur le port 465."
+    },
+    {
+      "h": "Collez l'URL MCP dans votre client IA",
+      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier Tencent Exmail."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Une erreur de mot de passe signifie le plus souvent que la connexion sécurisée est activée",
+      "p": "Quand la connexion sécurisée est activée, Tencent indique que l'on n'entre dans le webmail qu'en scannant un code avec WeChat, et que les clients de messagerie doivent se connecter avec un mot de passe réservé aux clients. Le mot de passe ordinaire de la boîte est alors refusé et le client signale un mot de passe erroné. Générez un mot de passe client sous <b>邮箱绑定</b>."
+    },
+    {
+      "h": "Désactiver la connexion sécurisée annule tous les mots de passe client",
+      "p": "L'aide de Tencent précise que lorsque la connexion sécurisée est désactivée, tous les mots de passe réservés aux clients générés pour la boîte cessent de fonctionner. Après ce changement, reconnectez la boîte dans MCPEmails avec le mot de passe de la boîte."
+    },
+    {
+      "h": "Seul le courrier récent est proposé tant que vous n'élargissez pas la plage",
+      "p": "L'aide de Tencent pour les clients explique que les logiciels de messagerie ne reçoivent qu'un mois de courrier environ, le plus récent, sauf si la plage de réception sous <b>设置</b>, <b>收发信设置</b> est réglée sur <b>全部</b> (tout). Si votre agent ne trouve pas d'anciens messages que vous voyez sur le web, modifiez ce réglage."
+    }
+  ],
+  "limits": [
+    "Tencent limite un message à 50 Mo, pièces jointes ordinaires comprises.",
+    "L'envoi vers l'extérieur est plafonné par organisation : 500 messages par jour avec l'édition de base, et 200 par jour multipliés par le nombre de comptes achetés avec l'édition professionnelle. Le quota est partagé entre tous les membres.",
+    "Le serveur annonce MOVE et IDLE : déplacer un message ne prend donc qu'une commande."
+  ],
+  "faq": [
+    {
+      "q": "Claude fonctionne-t-il avec Tencent Exmail ?",
+      "a": "Pas seul. Claude n'a pas de connecteur Tencent Exmail intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude accès à ce courrier, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+    },
+    {
+      "q": "Quels sont les réglages IMAP et SMTP de Tencent Exmail ?",
+      "a": "IMAP : imap.exmail.qq.com sur le port 993 en SSL. SMTP : smtp.exmail.qq.com sur le port 465 en SSL. Le nom d'utilisateur est l'adresse complète de la boîte. Les deux serveurs ont été confirmés par une connexion TLS réelle à la date indiquée sur cette page."
+    },
+    {
+      "q": "Quel mot de passe faut-il pour Tencent Exmail ?",
+      "a": "Celui de la boîte quand la connexion sécurisée est désactivée. Quand elle est activée, un mot de passe réservé aux clients, généré dans le webmail sous 设置, 邮箱绑定. L'aide de Tencent cite l'erreur de mot de passe comme le signe habituel d'une connexion sécurisée activée."
+    },
+    {
+      "q": "Faut-il d'autres serveurs hors de Chine ?",
+      "a": "Non. La FAQ de Tencent répond que l'utilisation à l'étranger ne demande aucun préfixe hw sur les noms de serveur : les noms standard imap.exmail.qq.com et smtp.exmail.qq.com s'appliquent."
+    },
+    {
+      "q": "Mon courrier Tencent Exmail est-il stocké sur vos serveurs ?",
+      "a": "Non. Les messages sont récupérés en direct chez Tencent en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le corps des messages n'est pas conservé."
+    }
+  ],
+  "ctaBand": {
+    "title": "Offrez une boîte Tencent Exmail à votre IA",
+    "sub": "Connectez Tencent Exmail en quelques minutes avec les réglages que Tencent publie. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

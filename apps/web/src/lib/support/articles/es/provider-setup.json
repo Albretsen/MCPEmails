@@ -1,0 +1,210 @@
+{
+  "area": "provider-setup",
+  "title": "Configurar tu proveedor de correo",
+  "lead": "Qué hay que activar y qué contraseña usar en los proveedores por los que más nos preguntan.",
+  "articles": [
+    {
+      "id": "microsoft-365-admin-approval",
+      "title": "Microsoft 365: consigue que tu administrador de TI apruebe MCPEmails",
+      "summary": "Envía a tu administrador el enlace de aprobación; lo aprueba una vez para todos. Muchas cuentas de trabajo o escuela no pueden aprobar una aplicación por sí mismas.",
+      "keywords": "microsoft 365 office 365 outlook cuenta trabajo escuela aprobación del administrador consentimiento administrador de ti enlace tenant entra bloqueado admin approval",
+      "steps": [
+        "Elige Conectar bandeja, luego Outlook y luego Conectar con Microsoft.",
+        "Si Microsoft dice que necesitas la aprobación de un administrador, vuelve y elige Obtener el enlace de aprobación para tu administrador.",
+        "Elige Copiar y envía el enlace a tu administrador de Microsoft 365. Funciona durante 7 días.",
+        "Tu administrador abre el enlace, inicia sesión con su cuenta de administrador de Microsoft y aprueba una sola vez.",
+        "Elige Conectar con Microsoft de nuevo e inicia sesión."
+      ],
+      "body": [
+        "Tu administrador no necesita una cuenta de MCPEmails y, tras la aprobación, todas las personas de tu organización pueden conectar Outlook. Dile a TI qué cubre el consentimiento: MCPEmails puede leer y modificar correo, enviar correo y mantenerse conectado, en cada caso para la persona que inicia sesión.",
+        "Un buzón de Microsoft 365 no acepta una contraseña desde aplicaciones de correo, así que IMAP / SMTP no sirve para esquivar este paso."
+      ],
+      "links": [
+        { "label": "Guía de consentimiento del administrador", "href": "/docs/microsoft-365-admin-consent" },
+        { "label": "Guía de Microsoft 365", "href": "/connect/office365" }
+      ]
+    },
+    {
+      "id": "gmail-app-password",
+      "title": "Gmail: crea una contraseña de aplicación",
+      "summary": "Gmail rechaza aquí tu contraseña normal. Activa primero la verificación en dos pasos y luego crea una contraseña de aplicación de 16 caracteres.",
+      "keywords": "gmail google contraseña de aplicación verificación en dos pasos 2fa apppasswords contraseña rechazada 16 caracteres protección avanzada workspace app password",
+      "steps": [
+        "Activa la verificación en dos pasos en tu cuenta de Google.",
+        "Abre myaccount.google.com/apppasswords y crea una contraseña de aplicación.",
+        "Elige Conectar bandeja, luego Gmail, y pega los 16 caracteres. Los espacios se ignoran."
+      ],
+      "body": [
+        "Google dice que la opción de contraseñas de aplicación puede no aparecer cuando la verificación en dos pasos está configurada solo con llaves de seguridad, cuando has iniciado sesión en una cuenta de trabajo, de un centro educativo o de otra organización, o cuando la cuenta tiene la Protección Avanzada. En una cuenta de trabajo, pregunta a tu administrador.",
+        "Google revoca las contraseñas de aplicación cuando cambias la contraseña de tu cuenta de Google. Crea una nueva y elige Reconectar en Bandejas de entrada."
+      ],
+      "links": [
+        { "label": "Guía de Gmail", "href": "/connect/gmail" },
+        { "label": "Guía de Google Workspace", "href": "/connect/google-workspace" }
+      ]
+    },
+    {
+      "id": "ionos-mailbox-password",
+      "title": "IONOS: usa la contraseña del buzón, no tu acceso de IONOS",
+      "summary": "Cada dirección de IONOS tiene su propia contraseña, que se define en Email dentro de tu cuenta de IONOS. El acceso de la cuenta se rechaza.",
+      "keywords": "ionos 1and1 1&1 contraseña del buzón acceso ionos número de cliente contraseña rechazada imap.ionos.com imap.ionos.de cambiar contraseña",
+      "steps": [
+        "Inicia sesión en tu cuenta de IONOS y abre Email.",
+        "En la fila de la dirección, haz clic en los tres puntos de Tasks y elige Change password.",
+        "Define una contraseña nueva y guárdala.",
+        "En MCPEmails, elige Conectar bandeja, luego IMAP / SMTP, e introduce la dirección y esa contraseña."
+      ],
+      "body": [
+        "Los servidores dependen de dónde se contrató el buzón: imap.ionos.com y smtp.ionos.com, imap.ionos.de y smtp.ionos.de, o imap.ionos.co.uk y smtp.ionos.co.uk. IMAP usa el puerto 993 y SMTP el puerto 465.",
+        "Una dirección de reenvío no tiene contraseña y no se puede conectar. Conecta el buzón al que reenvía."
+      ],
+      "links": [
+        { "label": "Guía de IONOS", "href": "/connect/ionos" },
+        { "label": "¿Contraseña rechazada?", "href": "/help#article-imap-password-rejected" }
+      ]
+    },
+    {
+      "id": "yahoo-custom-domain-app-password",
+      "title": "Tu propio dominio en Yahoo: usa una contraseña de aplicación",
+      "summary": "El correo de empresa alojado por Yahoo (Turbify) rechaza la contraseña del buzón en las aplicaciones de correo. Genera una contraseña de aplicación en los ajustes de la cuenta.",
+      "keywords": "yahoo small business turbify correo de empresa dominio propio yahoodns contraseña de aplicación bizmail smtp.bizmail.yahoo.com contraseña rechazada verizon",
+      "steps": [
+        "Inicia sesión en tu correo de empresa en la web, haz clic en el icono de tu perfil y elige Manage your account.",
+        "En Security & Privacy, haz clic en Manage App Passwords.",
+        "Elige Other, haz clic en Generate y copia la contraseña.",
+        "En MCPEmails, elige Conectar bandeja, luego IMAP / SMTP, e introduce tu dirección de empresa completa y la contraseña de aplicación.",
+        "Si los servidores están vacíos, introduce imap.mail.yahoo.com en el puerto 993 y smtp.bizmail.yahoo.com en el puerto 465."
+      ],
+      "body": [
+        "Estos son los nombres que muestra Turbify, la empresa que gestiona el correo de empresa de Yahoo. Una dirección terminada en yahoo.com es otro caso: para esa, elige la tarjeta Yahoo."
+      ],
+      "links": [
+        { "label": "Guía de Yahoo Mail", "href": "/connect/yahoo" },
+        { "label": "Ayuda con contraseñas de aplicación", "href": "/help#article-app-password-required" }
+      ]
+    },
+    {
+      "id": "gmx-web-de-enable-imap",
+      "title": "GMX y WEB.DE: activa el acceso POP3/IMAP",
+      "summary": "Los dos tienen IMAP desactivado hasta que lo permites en los ajustes del correo. Hasta entonces se rechaza cualquier inicio de sesión, incluso con la contraseña correcta.",
+      "keywords": "gmx web.de webde pop3 imap acceso activar habilitar zugriff erlauben contraseña rechazada app-passwort dos factores 2fa gmx.net gmx.com",
+      "steps": [
+        "Inicia sesión en GMX o WEB.DE en un navegador y haz clic en el círculo con tus iniciales.",
+        "Abre E-Mail-Einstellungen y elige POP3/IMAP en E-Mail empfangen.",
+        "Mueve el control deslizante a POP3- und IMAP-Zugriff erlauben y resuelve el puzle.",
+        "En MCPEmails, elige Conectar bandeja, luego IMAP / SMTP, e introduce tu dirección y tu contraseña.",
+        "Con el inicio de sesión en dos factores activado, crea un App-Passwort en Account verwalten, Login & Sicherheit, y pega ese."
+      ],
+      "body": [
+        "En gmx.com, la ruta es la pestaña Email, Settings, POP3 & IMAP, luego Enable access to this account via POP3 and IMAP, y Save.",
+        "GMX y WEB.DE vuelven a desactivar el acceso cuando ningún programa de correo lo ha usado durante bastante tiempo. Si una conexión que funcionaba deja de hacerlo, comprueba primero este ajuste."
+      ],
+      "links": [
+        { "label": "Guía de GMX", "href": "/connect/gmx" },
+        { "label": "Guía de WEB.DE", "href": "/connect/web-de" }
+      ]
+    },
+    {
+      "id": "t-online-email-password",
+      "title": "T-Online: usa la Passwort für E-Mail-Programme",
+      "summary": "Telekom tiene una contraseña aparte para los programas de correo. La contraseña de tu Telekom Login se rechaza.",
+      "keywords": "t-online telekom magenta e-mail-passwort passwort für e-mail-programme telekom login contraseña rechazada secureimap securesmtp email center kundencenter",
+      "steps": [
+        "Abre el E-Mail Center en email.t-online.de y haz clic en el icono del engranaje.",
+        "Elige Alle Einstellungen anzeigen, luego Passwörter y luego Passwort für E-Mail-Programme.",
+        "Define una contraseña. Telekom recomienda que sea distinta de la de tu Telekom Login.",
+        "En MCPEmails, elige Conectar bandeja, luego IMAP / SMTP, e introduce tu dirección completa y esa contraseña."
+      ],
+      "body": [
+        "El mismo ajuste está en el Kundencenter, en Profil verwalten, Login-Daten, Weitere Passwörter. Los servidores son secureimap.t-online.de en el puerto 993 y securesmtp.t-online.de en el puerto 465."
+      ],
+      "links": [
+        { "label": "Guía de T-Online", "href": "/connect/t-online" }
+      ]
+    },
+    {
+      "id": "qq-163-authorization-code",
+      "title": "QQ Mail y 163/126: activa IMAP y usa el código de autorización",
+      "summary": "Estos buzones rechazan tu contraseña de acceso en las aplicaciones de correo. Activa el servicio IMAP/SMTP y pega el código de autorización de 16 caracteres (授权码).",
+      "keywords": "qq mail qq邮箱 163 126 netease 网易 foxmail 授权码 código de autorización authorization code imap smtp 开启 activar contraseña rechazada",
+      "steps": [
+        "QQ Mail: en la web, abre 设置 y luego 账号与安全.",
+        "Busca POP3/IMAP/SMTP/Exchange/CardDAV服务, actívalo (开启) y supera la comprobación por SMS. Copia el 授权码 de 16 caracteres.",
+        "163 o 126: en la web, abre 设置, elige POP3/SMTP/IMAP, activa IMAP/SMTP y haz clic en 继续开启.",
+        "Envía el SMS de verificación y copia el 授权码. Solo se muestra una vez.",
+        "En MCPEmails, elige Conectar bandeja, luego IMAP / SMTP, y pega el código como contraseña."
+      ],
+      "body": [
+        "Usa tu dirección completa como usuario. Al cambiar tu contraseña de QQ caducan sus códigos de autorización: crea uno nuevo y elige Reconectar en Bandejas de entrada."
+      ],
+      "links": [
+        { "label": "Guía de QQ Mail", "href": "/connect/qq" },
+        { "label": "Guía de 163 Mail", "href": "/connect/netease-163" },
+        { "label": "Guía de 126 Mail", "href": "/connect/netease-126" }
+      ]
+    },
+    {
+      "id": "uk-provider-mail",
+      "title": "Correo de BT, Sky, Virgin Media y TalkTalk",
+      "summary": "Cada proveedor británico pide una contraseña distinta. Virgin Media necesita una contraseña de aplicación; los demás usan la del buzón o la de la cuenta.",
+      "keywords": "bt btinternet btopenworld talk21 sky sky.com sky yahoo virgin media ntlworld blueyonder talktalk tiscali reino unido contraseña de aplicación contraseña rechazada",
+      "steps": [
+        "BT: tu dirección completa y la contraseña de tu correo de BT. BT Email Basic es solo webmail.",
+        "Sky: tu dirección de Sky completa y la contraseña de tu Sky iD. Sky ya no emite contraseñas de aplicación.",
+        "Virgin Media: en la aplicación My Virgin Media, abre Account settings, luego Account details, y elige Generate new App password.",
+        "TalkTalk: tu dirección de correo y la contraseña que usas en el webmail.",
+        "Elige Conectar bandeja, luego IMAP / SMTP, e introduce la dirección y esa contraseña."
+      ],
+      "links": [
+        { "label": "Guía de BT Mail", "href": "/connect/bt" },
+        { "label": "Guía de Sky", "href": "/connect/sky" },
+        { "label": "Guía de Virgin Media", "href": "/connect/virgin-media" },
+        { "label": "Guía de TalkTalk", "href": "/connect/talktalk" }
+      ]
+    },
+    {
+      "id": "french-box-mail",
+      "title": "Correo de Orange, SFR, Free y Bouygues",
+      "summary": "Orange exige activar el acceso POP/IMAP y tiene una contraseña dedicada. SFR, Free y Bouygues usan tu contraseña habitual.",
+      "keywords": "orange wanadoo sfr neuf free free.fr bouygues bbox box fai francia mot de passe dédié contraseña dedicada activar imap protocoles pop imap contraseña rechazada",
+      "steps": [
+        "Orange: en el webmail, abre tous les paramètres, luego Sécurité, luego Protocoles POP ou IMAP, y activa el acceso.",
+        "Orange: usa el mot de passe dédié de tu Espace client, en Connexion et sécurité.",
+        "SFR y Free: tu dirección completa y tu contraseña de correo habitual.",
+        "Bouygues: tu dirección @bbox.fr y la contraseña de tu Espace Client.",
+        "Elige Conectar bandeja, luego IMAP / SMTP, e introduce la dirección y esa contraseña."
+      ],
+      "body": [
+        "En Orange, que se rechace el inicio de sesión con la contraseña correcta suele significar que el acceso POP/IMAP está desactivado en los ajustes del buzón."
+      ],
+      "links": [
+        { "label": "Guía de Orange", "href": "/connect/orange-fr" },
+        { "label": "Guía de SFR", "href": "/connect/sfr" },
+        { "label": "Guía de Free", "href": "/connect/free-fr" },
+        { "label": "Guía de Bouygues", "href": "/connect/bouygues" }
+      ]
+    },
+    {
+      "id": "yahoo-japan-carrier-mail",
+      "title": "Yahoo! JAPAN y el correo de las operadoras japonesas",
+      "summary": "Yahoo! JAPAN exige activar el acceso para otras aplicaciones de correo. docomo, au y SoftBank emiten cada una su propio acceso para aplicaciones de correo.",
+      "keywords": "yahoo japan japón yahoo.co.jp ymail.ne.jp docomo au ezweb softbank i.softbank.jp operadora キャリアメール ドコモメール imap 設定 許可する 利用する contraseña rechazada",
+      "steps": [
+        "Yahoo! JAPAN: en los ajustes del correo (設定), abre IMAP/POP/SMTPアクセス, elige 許可する y pon IMAP, POP y SMTP en 利用する.",
+        "Yahoo! JAPAN: después, usa la contraseña de tu Yahoo! JAPAN ID. No hay contraseñas de aplicación.",
+        "docomo: en My docomo, activa dアカウントでドコモメールを利用する y luego usa el IMAP専用ID y la IMAP専用パスワード.",
+        "au: toma el ユーザー名 y la パスワード de メール設定情報を取得する. SoftBank: usa la contraseña de Eメール(i) de My SoftBank.",
+        "Elige Conectar bandeja y luego IMAP / SMTP. Un usuario aparte va en Usuario (opcional), dentro de Configuración avanzada."
+      ],
+      "body": [
+        "Yahoo! JAPAN es un servicio distinto de Yahoo Mail, así que no uses la tarjeta Yahoo. El ajuste de docomo solo se puede cambiar por la red móvil, no por Wi-Fi."
+      ],
+      "links": [
+        { "label": "Guía de Yahoo! JAPAN", "href": "/connect/yahoo-japan" },
+        { "label": "Guía de docomo", "href": "/connect/docomo" },
+        { "label": "Guía de au", "href": "/connect/au" },
+        { "label": "Guía de SoftBank", "href": "/connect/softbank" }
+      ]
+    }
+  ]
+}

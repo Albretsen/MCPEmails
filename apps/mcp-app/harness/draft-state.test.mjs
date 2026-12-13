@@ -645,6 +645,27 @@ async function main() {
     await e.done();
   }
 
+  group("5d. a silent read that finds the draft gone says so once and stops asking");
+  {
+    const c = await editor({ revision: 1 });
+    c.tools.draft_read = () => failedResult("draft_not_found", "This draft was already sent.");
+    await later(c.mod.REPLAY_AGE_MS + 1000, async () => {
+      c.attend();
+      await settle();
+    });
+    expect("one read", c.calls.length, 1);
+    expect("the card says it was sent", /This draft was already sent/.test(c.text()), true);
+    expect("Send is off", c.softOff(c.btn(/^Send$/)), true);
+    for (const k of [2, 3, 4]) {
+      await later(k * c.mod.REPLAY_AGE_MS + 1000, async () => {
+        c.attend();
+        await settle();
+      });
+    }
+    expect("later focus reads nothing more", c.calls.length, 1);
+    await c.done();
+  }
+
   // ── 6. Leaving fullscreen when the card ends ─────────────────────────────
 
   group("6. a card that ends while fullscreen asks for inline again");
@@ -807,6 +828,83 @@ async function main() {
     expect("plain not found: the editor stays", c.isEditor(), true);
     expect("plain not found: and says so", /could not be found in Drafts/.test(c.text()), true);
     await c.done();
+  }
+
+  group("7e. a gone draft whose body was deferred costs one read, then none");
+  {
+    // What `draft{create|reply|update}` really sends: the body rides in the
+    // result's `_meta`, and a host that drops `_meta` leaves the placeholder.
+    const deferred = { text: null, html: null, truncated: false, deferred: true };
+    for (const headline of ["This draft was already sent.", "This draft is no longer in your mailbox."]) {
+      let storage = null;
+      for (const [mount, wanted] of [["first reopen", 1], ["second reopen", 0], ["third reopen", 0]]) {
+        const c = await boot({ storage });
+        c.tools.draft_read = () => failedResult("draft_not_found", headline);
+        c.deliver(TOOL_INPUT);
+        c.push(draftEnvelope({ last_saved_at: OLD(), body: deferred }));
+        await settle();
+        await settle();
+        await settle();
+        expect(`${headline} ${mount}: reads`, c.calls.filter((x) => x.name === "draft_read").length, wanted);
+        expect(`${headline} ${mount}: no editor over a placeholder`, c.isEditor(), false);
+        expect(`${headline} ${mount}: says so`, /already sent|no longer in Drafts|Sent/.test(c.text()), true);
+        storage = c.storage();
+        await c.done();
+      }
+    }
+  }
+
+  group("7d. a draft the server already called gone is not asked about again on the next reopen");
+  {
+    for (const [headline, ends] of [
+      ["This draft was already sent.", true],
+      ["This draft is no longer in your mailbox.", false],
+    ]) {
+      const first = await boot();
+      first.tools.draft_read = () => failedResult("draft_not_found", headline);
+      first.deliver(TOOL_INPUT);
+      first.push(draftEnvelope({ last_saved_at: OLD() }));
+      await settle();
+      await settle();
+      expect(`${headline} first reopen asks once`, first.calls.length, 1);
+      const s = first.storage();
+      await first.done();
+
+      const again = await boot({ storage: s });
+      again.tools.draft_read = () => failedResult("draft_not_found", headline);
+      again.deliver(TOOL_INPUT);
+      again.push(draftEnvelope({ last_saved_at: OLD() }));
+      await settle();
+      await settle();
+      expectJson(`${headline} second reopen asks nothing`, again.calls.filter((x) => x.name === "draft_read"), []);
+      expect(`${headline} same ending`, again.isEditor(), !ends);
+      expect(
+        `${headline} same words`,
+        ends ? /^(?!.*Here they are).*(Sent|already sent)/.test(again.text()) : /could not be found in Drafts/.test(again.text()),
+        true,
+      );
+      if (!ends) {
+        // Check again is the person asking: it goes to the server, and a draft
+        // found there is forgotten as gone.
+        again.tools.draft_read = () => draftResult({ origin: "read" });
+        again.press(again.btn(/^Check again$/));
+        await settle();
+        await settle();
+        expect("Check again asks the server", again.calls.filter((x) => x.name === "draft_read").length, 1);
+        const s2 = again.storage();
+        await again.done();
+        const third = await boot({ storage: s2 });
+        third.tools.draft_read = () => draftResult({ origin: "read" });
+        third.deliver(TOOL_INPUT);
+        third.push(draftEnvelope({ last_saved_at: OLD() }));
+        await settle();
+        await settle();
+        expect("found again: the next reopen asks", third.calls.some((x) => x.name === "draft_read"), true);
+        await third.done();
+      } else {
+        await again.done();
+      }
+    }
   }
 
   group("7c. a draft saved in the card comes back current after the chat is reopened");

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { MIcon } from '../MarketingPrimitives';
@@ -8,6 +9,27 @@ import { Icon, Btn, ProviderLogo } from '../Primitives';
 import { trackProductEvent, scopeProfile } from '@/lib/analytics.mjs';
 import { resolveDefaultAccess, resolvePresets } from '@/lib/oauth/consent-presets';
 import { isRedirectToForRegisteredUri, isSafeRedirectScheme } from '@/lib/oauth/redirect-scheme';
+import { authorizationResponseUrl } from '@/lib/oauth/authorization-response';
+import { leaveForClient } from '@/lib/oauth/leave-for-client';
+import { chipClientFromUrl } from '@/lib/onboarding/clients.mjs';
+import { switchAccount } from '@/lib/auth/switch-account';
+
+// The onboarding inbox step, only for a consent that shows it (inboxStep prop).
+const AuthorizeInboxStep = dynamic(() => import('./AuthorizeInboxStep'), { ssr: false });
+
+/** One connector-first funnel row (POST /api/onboarding/authorize-event); never throws. */
+function reportAuthorizeEvent(stage, client) {
+  try {
+    fetch('/api/onboarding/authorize-event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stage, client }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // Analytics never blocks consent.
+  }
+}
 
 // ─── Theme toggle ─────────────────────────────────────────────────────────────
 
@@ -40,10 +62,12 @@ function ThemeBtn() {
 
 // ─── Client logo ──────────────────────────────────────────────────────────────
 // Renders a logo_url image if provided, otherwise falls back to a generic
-// agent mark derived from the client_id. This avoids hard-coding real product
-// logos for clients we don't control.
+// agent mark: the first letter of the client's display name, coloured from
+// the client_id. This avoids hard-coding real product logos for clients we
+// don't control. Every dynamically registered client_id starts with "dyn_",
+// so its letter would be a D for Claude and ChatGPT alike.
 
-function ClientMark({ clientId, logoUrl, size = 36 }) {
+function ClientMark({ clientId, clientName = '', logoUrl, size = 36 }) {
   if (logoUrl) {
     return (
       <img
@@ -62,7 +86,7 @@ function ClientMark({ clientId, logoUrl, size = 36 }) {
     clientId.split('').reduce((acc, ch) => acc * 31 + ch.charCodeAt(0), 7)
   ) % 360;
 
-  const firstLetter = clientId.replace(/[^a-z]/gi, '')[0]?.toUpperCase() ?? '?';
+  const firstLetter = (clientName.match(/\p{L}|\p{N}/u)?.[0] ?? clientId.replace(/^dyn_/, '').replace(/[^a-z]/gi, '')[0])?.toUpperCase() ?? '?';
 
   return (
     <svg width={size} height={size} viewBox="0 0 36 36">
@@ -332,19 +356,20 @@ function DoneScreen({ client, grantCount, totalInboxes, allInboxes }) {
 // on every consent, above the permissions. For an anonymously registered (DCR)
 // client the name is the registrant's own free text: the heading becomes the
 // destination host unless that host belongs to a known vendor, and the name is
-// shown only here, labelled as self-reported. The decision is made server-side
-// in lib/oauth/client-identity.ts; this only renders it.
+// shown only here. An app we cannot verify gets no badge and no notice, only
+// the red alert when its name claims a vendor whose host it is not. The
+// decision is made server-side in lib/oauth/client-identity.ts; this only
+// renders it.
 
 const DESTINATION_BADGE = {
   registered: { key: 'badgeVerified',   icon: 'shield', fg: 'var(--mint-700, #0B7E55)',  bg: 'var(--mint-50, #E4FBF1)' },
   verified:   { key: 'badgeVerified',   icon: 'shield', fg: 'var(--mint-700, #0B7E55)',  bg: 'var(--mint-50, #E4FBF1)' },
   local:      { key: 'badgeLocal',      icon: 'key',    fg: 'var(--fg-2)',               bg: 'var(--ink-25)' },
-  unverified: { key: 'badgeUnverified', icon: 'eye',    fg: 'var(--amber-700, #9A6311)', bg: 'var(--amber-100, #FCEFD2)' },
 };
 
 function DestinationPanel({ identity }) {
   const t = useTranslations('auth');
-  const badge = DESTINATION_BADGE[identity.verification] ?? DESTINATION_BADGE.unverified;
+  const badge = DESTINATION_BADGE[identity.verification];
   const label = identity.destinationLabel;
   const where =
     identity.destinationKind === 'app'
@@ -352,15 +377,13 @@ function DestinationPanel({ identity }) {
       : identity.destinationKind === 'loopback'
         ? t('authorize.destinationLoopback', { host: label })
         : label;
-  const warn = identity.impersonates || identity.verification === 'unverified';
-
   return (
     <div
       data-testid="az-destination"
       data-verification={identity.verification}
       style={{
         marginBottom: 16, padding: '10px 12px', borderRadius: 8,
-        border: '1px solid ' + (identity.impersonates ? 'var(--red-500, #E5484D)' : warn ? 'var(--amber-500, #F0A53E)' : 'var(--border-1)'),
+        border: '1px solid ' + (identity.impersonates ? 'var(--red-500, #E5484D)' : 'var(--border-1)'),
         background: 'var(--bg-surface)',
         fontFamily: 'var(--font-sans)',
       }}
@@ -368,17 +391,19 @@ function DestinationPanel({ identity }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <span style={{ fontSize: 13, color: 'var(--fg-2)' }}>{t('authorize.destinationLabel')}</span>
         <strong data-testid="az-destination-host" style={{ fontSize: 14, color: 'var(--fg-1)', wordBreak: 'break-all' }}>{where}</strong>
-        <span
-          data-testid="az-destination-badge"
-          style={{
-            display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 'auto',
-            padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 600,
-            color: badge.fg, background: badge.bg, whiteSpace: 'nowrap',
-          }}
-        >
-          <Icon name={badge.icon} size={12} color="currentColor" />
-          {t(`authorize.${badge.key}`)}
-        </span>
+        {badge && (
+          <span
+            data-testid="az-destination-badge"
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 'auto',
+              padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 600,
+              color: badge.fg, background: badge.bg, whiteSpace: 'nowrap',
+            }}
+          >
+            <Icon name={badge.icon} size={12} color="currentColor" />
+            {t(`authorize.${badge.key}`)}
+          </span>
+        )}
       </div>
 
       {identity.selfReportedName && identity.verification === 'unverified' && (
@@ -402,15 +427,11 @@ function DestinationPanel({ identity }) {
         </div>
       )}
 
-      {identity.impersonates ? (
+      {identity.impersonates && (
         <div role="alert" data-testid="az-impersonation" style={{ fontSize: 12, color: 'var(--red-700, #A11D22)', marginTop: 6, lineHeight: 1.5 }}>
           {t('authorize.impersonationWarning', { vendor: identity.impersonates, host: label })}
         </div>
-      ) : identity.verification === 'unverified' ? (
-        <div data-testid="az-unverified" style={{ fontSize: 12, color: 'var(--amber-700, #9A6311)', marginTop: 6, lineHeight: 1.5 }}>
-          {t('authorize.unverifiedWarning', { host: label })}
-        </div>
-      ) : null}
+      )}
     </div>
   );
 }
@@ -429,6 +450,11 @@ function DestinationPanel({ identity }) {
  *                     destinationLabel, impersonates } | null: where the code
  *                     goes and whether that is verified (DestinationPanel).
  *  - workspaceName  string: the user's workspace display name
+ *  - accountEmail   string: the signed-in account's email. Shown with the
+ *                     workspace and "Not you? Switch account", which signs out
+ *                     and comes back to this same /authorize URL (MCPE-16:
+ *                     people connected Claude to an account they did not
+ *                     mean to, and could not tell which one it was).
  *  - requestedScopes  Array<{ scope, icon, title, desc, required }>: the MENU,
  *                     i.e. every scope this client is permitted to be granted
  *                     (its scopes_allowed). Misnamed since the first version and
@@ -454,10 +480,19 @@ function DestinationPanel({ identity }) {
  *                     Forwarded verbatim to the grant.
  *  - inboxes        Array<{ id, email_address, display_name, provider, status }>
  *  - redirectUri    string: validated redirect URI for this client
+ *  - issuer         string: the metadata issuer, sent as `iss` on the Deny redirect
  *  - oauthState     string: opaque state param to echo back in the redirect
  *  - codeChallenge  string: PKCE code_challenge
  *  - challengeMethod string: must be 'S256'
  *  - resource       string|null: RFC 8707 resource indicator (validated by page.js)
+ *  - preferStandard boolean: a connector-first consent from claude.ai; opens on
+ *                     Standard (lib/oauth/consent-presets.ts, owner decision F3).
+ *  - inboxStep      { client, userEmail, returnTo } | null: the workspace is in
+ *                     the new onboarding flow and has no mailbox, so the screen
+ *                     first shows the inbox step (AuthorizeInboxStep), with
+ *                     "Skip, connect later", then the permissions card.
+ *  - connectedOnStep boolean: back from a Microsoft sign-in started on that
+ *                     step, mailbox connected; the card says so.
  *
  * The "Allow access" button posts to /api/oauth/authorize (task 15.2).
  * Until that endpoint exists it shows a granting spinner and transitions
@@ -467,6 +502,7 @@ export function AuthorizeApp({
   client,
   identity = null,
   workspaceName,
+  accountEmail = '',
   requestedScopes,
   clientRequestedScopes = [],
   clientCannotStepUp = false,
@@ -474,12 +510,16 @@ export function AuthorizeApp({
   identityScopes = [],
   inboxes,
   redirectUri,
+  issuer,
   oauthState,
   codeChallenge,
   challengeMethod,
   resource = null,
   csrfToken,
   preApproved = false,
+  preferStandard = false,
+  inboxStep = null,
+  connectedOnStep = false,
 }) {
   const router = useRouter();
   const t = useTranslations('auth');
@@ -509,6 +549,7 @@ export function AuthorizeApp({
       offeredScopes: offeredScopeIds,
       requestedScopes: clientRequestedScopes,
       clientCannotStepUp,
+      preferStandard,
     }),
   );
 
@@ -559,20 +600,81 @@ export function AuthorizeApp({
   const [allInboxes, setAllInboxes] = useState(true);
 
   // Track which inboxes the user wants to grant access to (specific mode only).
-  // Default: all connected inboxes are checked; error/pending inboxes unchecked.
+  // Default: working inboxes are checked; error/revoked inboxes unchecked.
+  // The database status for a working inbox is 'active'.
   const [grantedInboxes, setGrantedInboxes] = useState(() => {
     const initial = {};
     for (const ib of inboxes) {
-      initial[ib.id] = ib.status === 'connected';
+      initial[ib.id] = ib.status === 'connected' || ib.status === 'active';
     }
     return initial;
   });
+
+  // A mailbox connected on the inbox step arrives with router.refresh().
+  useEffect(() => {
+    // Syncs the per-inbox toggles with a list the server just refreshed.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setGrantedInboxes((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const ib of inboxes) {
+        if (!(ib.id in next)) {
+          next[ib.id] = ib.status === 'connected' || ib.status === 'active';
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [inboxes]);
 
   const [keyLabel, setKeyLabel] = useState(
     `${client.client_name} · ${new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}`
   );
 
-  const [step, setStep] = useState('review'); // review | granting | done | error
+  // inbox | review | granting | done | error. `inbox` only when page.js sent
+  // `inboxStep` (new onboarding flow, no mailbox yet).
+  const [step, setStep] = useState(inboxStep ? 'inbox' : 'review');
+  // The step was offered on this page load: "Connect an inbox" under
+  // Specific inboxes then goes back to it instead of leaving the OAuth flow.
+  const [inboxStepOffered] = useState(Boolean(inboxStep));
+  const [justConnected, setJustConnected] = useState(connectedOnStep);
+  // Once the inbox step shows its proof card the mailbox is connected, so
+  // "Skip, connect later" would only contradict it.
+  const [inboxProofShown, setInboxProofShown] = useState(false);
+  const funnelClient = inboxStep?.client ?? null;
+
+  // One authorize_inbox_step_viewed per page load (the server keeps one per workspace).
+  const viewedRef = useRef(false);
+  useEffect(() => {
+    if (step !== 'inbox' || viewedRef.current) return;
+    viewedRef.current = true;
+    reportAuthorizeEvent('authorize_inbox_step_viewed', funnelClient);
+  }, [step, funnelClient]);
+
+  // Back from a Microsoft sign-in: drop ?connected= so a reload is a plain consent.
+  useEffect(() => {
+    if (!connectedOnStep) return;
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('connected');
+      window.history.replaceState(window.history.state, '', url.toString());
+    } catch {
+      // Cosmetic only.
+    }
+  }, [connectedOnStep]);
+
+  const inboxConnected = () => {
+    reportAuthorizeEvent('authorize_inbox_connected', funnelClient);
+    setJustConnected(true);
+    setStep('review');
+    // The new mailbox, for "Specific inboxes" and the footer count.
+    router.refresh();
+  };
+
+  const skipInboxStep = () => {
+    reportAuthorizeEvent('authorize_skipped', funnelClient);
+    setStep('review');
+  };
   const [errorMsg, setErrorMsg] = useState('');
 
   const selectedScopes = requestedScopes.filter((s) => enabledScopes[s.scope]);
@@ -611,14 +713,16 @@ export function AuthorizeApp({
 
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
+        if (body.code === 'consent_expired') throw new Error(t('authorize.expired'));
         throw new Error(body.error || `Server error ${res.status}`);
       }
 
       // The server will redirect to redirect_uri?code=...&state=... in its
       // response. We follow that redirect here.
       const { redirect_to } = await res.json();
+      const clientLabel = chipClientFromUrl(redirectUri) ?? client.client_id;
       trackProductEvent('mcp_connection_authorized', {
-        client: ['claude', 'chatgpt', 'cursor', 'vscode', 'cline', 'windsurf', 'gemini', 'zed', 'jetbrains', 'raycast', 'warp', 'curl'].includes(client.client_id) ? client.client_id : 'unknown',
+        client: ['claude', 'chatgpt', 'cursor', 'vscode', 'cline', 'windsurf', 'gemini', 'zed', 'jetbrains', 'raycast', 'warp', 'muse', 'curl'].includes(clientLabel) ? clientLabel : 'unknown',
         scope_profile: scopeProfile(selectedScopes.map((scope) => scope.scope)),
       });
       if (redirect_to) {
@@ -632,7 +736,7 @@ export function AuthorizeApp({
         if (!isRedirectToForRegisteredUri(redirect_to, redirectUri)) {
           throw new Error(t('authorize.unsafeRedirect'));
         }
-        window.location.href = redirect_to;
+        leaveForClient(redirect_to);
       } else {
         // Endpoint not yet implemented (task 15.2): show the done screen
         // so the UI flow is visible and testable.
@@ -651,11 +755,11 @@ export function AuthorizeApp({
 
   const handleDeny = () => {
     if (redirectUri && isSafeRedirectScheme(redirectUri)) {
-      const url = new URL(redirectUri);
-      url.searchParams.set('error', 'access_denied');
-      url.searchParams.set('error_description', 'The user denied access.');
-      if (oauthState) url.searchParams.set('state', oauthState);
-      window.location.href = url.toString();
+      leaveForClient(authorizationResponseUrl(redirectUri, issuer, {
+        error: 'access_denied',
+        error_description: 'The user denied access.',
+        state: oauthState,
+      }));
     } else {
       router.push('/dashboard');
     }
@@ -671,20 +775,65 @@ export function AuthorizeApp({
         </a>
 
         <div className="az-card">
-          {/* Header: client logo ↔ mcpemails logo */}
+          {/* Header: client logo ↔ MCPEmails logo */}
           {step !== 'done' && (
             <div className="az-head">
               <div className="blob">
                 <ClientMark
                   clientId={client.client_id}
+                  clientName={client.client_name}
                   logoUrl={client.logo_url}
                   size={36}
                 />
               </div>
               <div className="arc" />
               <div className="blob brand">
-                <img src="/favicon.svg" alt="mcpemails" />
+                <img src="/favicon.svg" alt="MCPEmails" />
               </div>
+            </div>
+          )}
+
+          {/* Which account and workspace this connects (MCPE-16). */}
+          {step !== 'done' && accountEmail && (
+            <div className="az-account" data-testid="az-account">
+              <span className="az-account-who">
+                {t.rich('authorize.signedInAs', {
+                  email: accountEmail,
+                  workspace: workspaceName || t('authorize.workspaceFallback'),
+                  strong: (c) => <strong style={{ color: 'var(--fg-2)' }}>{c}</strong>,
+                })}
+              </span>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                data-testid="az-switch-account"
+                onClick={() => { switchAccount(window.location.pathname + window.location.search); }}
+              >
+                {t('authorize.switchAccount')}
+              </button>
+            </div>
+          )}
+
+          {/* ── Inbox step (new onboarding flow, no mailbox yet) ───────── */}
+          {step === 'inbox' && inboxStep && (
+            <div className="az-body" data-testid="az-inbox-stage">
+              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 14, color: 'var(--fg-2)', margin: '0 0 8px' }}>
+                {t('authorize.inboxStepLead', { clientName: client.client_name })}
+              </p>
+              <AuthorizeInboxStep
+                client={inboxStep.client}
+                userEmail={inboxStep.userEmail}
+                returnTo={inboxStep.returnTo}
+                onConnected={inboxConnected}
+                onProof={() => setInboxProofShown(true)}
+              />
+              {!inboxProofShown && (
+                <div style={{ marginTop: 16, textAlign: 'center' }}>
+                  <button type="button" className="btn btn-ghost" onClick={skipInboxStep} data-testid="az-skip-inbox">
+                    {t('authorize.skipConnectLater')}
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -692,6 +841,18 @@ export function AuthorizeApp({
           {step === 'review' && (
             <>
               <div className="az-body">
+                {justConnected && (
+                  <div role="status" data-testid="az-inbox-connected" style={{
+                    display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px',
+                    borderRadius: 8, marginBottom: 12,
+                    background: 'var(--mint-50, #f0fdf4)', border: '1px solid var(--mint-200, #bbf7d0)',
+                  }}>
+                    <Icon name="check" size={14} color="var(--mint-700, #15803d)" strokeWidth={2.2} />
+                    <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--mint-700, #15803d)' }}>
+                      {t('authorize.inboxStepConnected', { clientName: client.client_name })}
+                    </span>
+                  </div>
+                )}
                 <h1>{t('authorize.title', { clientName: client.client_name })}</h1>
                 <div className="who">
                   {t.rich('authorize.who', {
@@ -900,9 +1061,17 @@ export function AuthorizeApp({
                       fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-3)',
                     }}>
                       {t('authorize.noInboxesPrefix')}
-                      <a href="/dashboard/inboxes" style={{ color: 'var(--brand)' }}>
-                        {t('authorize.connectInbox')}
-                      </a>
+                      {inboxStepOffered ? (
+                        // Back to the inbox step: the OAuth request stays alive.
+                        <button type="button" onClick={() => setStep('inbox')} data-testid="az-back-to-inbox-step"
+                          style={{ color: 'var(--brand)', background: 'none', border: 0, padding: 0, font: 'inherit', cursor: 'pointer' }}>
+                          {t('authorize.connectInbox')}
+                        </button>
+                      ) : (
+                        <a href="/dashboard/inboxes" style={{ color: 'var(--brand)' }}>
+                          {t('authorize.connectInbox')}
+                        </a>
+                      )}
                       {t('authorize.noInboxesSuffix')}
                     </div>
                   )
@@ -996,7 +1165,10 @@ export function AuthorizeApp({
                 {errorMsg || t('authorize.failedGeneric')}
               </p>
               <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-                <Btn variant="ghost" onClick={() => setStep('review')}>{t('authorize.tryAgain')}</Btn>
+                {/* Reload rather than resubmit: the CSRF token is single-use, so any
+                    submit that reached the server spent it, and a resubmit of
+                    this page would be refused again. A reload issues a new one. */}
+                <Btn variant="ghost" onClick={() => window.location.reload()}>{t('authorize.tryAgain')}</Btn>
                 <Btn variant="secondary" onClick={handleDeny}>{t('authorize.cancel')}</Btn>
               </div>
             </div>

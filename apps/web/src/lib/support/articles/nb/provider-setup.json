@@ -1,0 +1,288 @@
+{
+  "area": "provider-setup",
+  "title": "Sett opp e-postleverandøren din",
+  "lead": "Hva du må slå på, og hvilket passord du skal bruke, hos leverandørene folk spør mest om.",
+  "articles": [
+    {
+      "id": "microsoft-365-admin-approval",
+      "title": "Microsoft 365: få IT-administratoren til å godkjenne MCPEmails",
+      "summary": "Mange jobb- og skolekontoer kan ikke godkjenne en app selv. Send godkjenningslenken til administratoren, som godkjenner én gang for alle.",
+      "keywords": "microsoft 365 office 365 outlook jobb skole konto administrator godkjenning samtykke need admin approval it-administrator godkjenningslenke tenant entra blokkert",
+      "steps": [
+        "Velg Koble til innboks, så Outlook, så Koble til med Microsoft.",
+        "Sier Microsoft at du trenger godkjenning fra en administrator, går du tilbake og velger Få godkjenningslenken til administratoren.",
+        "Velg Kopier og send lenken til Microsoft 365-administratoren din. Den virker i 7 dager.",
+        "Administratoren åpner lenken, logger inn med Microsoft-administratorkontoen sin og godkjenner én gang.",
+        "Velg Koble til med Microsoft igjen og logg inn."
+      ],
+      "body": [
+        "Administratoren trenger ikke en MCPEmails-konto, og etter godkjenningen kan alle i organisasjonen koble til Outlook. Fortell IT hva samtykket dekker: MCPEmails kan lese og endre e-post, sende e-post og holde seg tilkoblet, alt på vegne av den som logger inn.",
+        "En Microsoft 365-postkasse godtar ikke passord fra e-postapper, så IMAP / SMTP er ingen vei rundt dette."
+      ],
+      "links": [
+        {
+          "label": "Veiledning for administratorsamtykke",
+          "href": "/docs/microsoft-365-admin-consent"
+        },
+        {
+          "label": "Veiledning for Microsoft 365",
+          "href": "/connect/office365"
+        }
+      ]
+    },
+    {
+      "id": "gmail-app-password",
+      "title": "Gmail: lag et app-passord",
+      "summary": "Gmail avviser det vanlige passordet ditt her. Slå først på totrinnsbekreftelse, og lag så et app-passord på 16 tegn.",
+      "keywords": "gmail google app-passord app password totrinnsbekreftelse 2-step verification tofaktor 2fa apppasswords passord avvist feil passord 16 tegn advanced protection workspace",
+      "steps": [
+        "Slå på totrinnsbekreftelse i Google-kontoen din.",
+        "Åpne myaccount.google.com/apppasswords og lag et app-passord.",
+        "Velg Koble til innboks, så Gmail, og lim inn de 16 tegnene. Mellomrom ignoreres."
+      ],
+      "body": [
+        "Google sier at valget for app-passord kan mangle når totrinnsbekreftelse bare er satt opp for sikkerhetsnøkler, når du er logget inn på en jobb-, skole- eller annen organisasjonskonto, eller når kontoen har Advanced Protection. Spør administratoren hvis det er en jobbkonto.",
+        "Google trekker tilbake app-passord når du bytter passordet til Google-kontoen. Lag et nytt, og velg så Koble til på nytt i Innbokser."
+      ],
+      "links": [
+        {
+          "label": "Veiledning for Gmail",
+          "href": "/connect/gmail"
+        },
+        {
+          "label": "Veiledning for Google Workspace",
+          "href": "/connect/google-workspace"
+        }
+      ]
+    },
+    {
+      "id": "ionos-mailbox-password",
+      "title": "IONOS: bruk postkassepassordet, ikke IONOS-innloggingen",
+      "summary": "Hver IONOS-e-postadresse har sitt eget passord, som settes under Email i IONOS-kontoen. Innloggingen til kontoen avvises.",
+      "keywords": "ionos 1and1 1&1 postkassepassord e-postpassord mailbox password ionos-innlogging kundenummer passord avvist imap.ionos.com imap.ionos.de bytte passord change password",
+      "steps": [
+        "Logg inn på IONOS-kontoen din og åpne Email.",
+        "På raden til adressen klikker du på de tre prikkene under Tasks og velger Change password.",
+        "Sett et nytt passord og lagre det.",
+        "I MCPEmails velger du Koble til innboks, så IMAP / SMTP, og skriver inn adressen og det passordet."
+      ],
+      "body": [
+        "Serverne avhenger av hvor postkassen ble kjøpt: imap.ionos.com og smtp.ionos.com, imap.ionos.de og smtp.ionos.de, eller imap.ionos.co.uk og smtp.ionos.co.uk. IMAP bruker port 993 og SMTP port 465.",
+        "En videresendingsadresse har ikke noe passord og kan ikke kobles til. Koble til postkassen den videresender til."
+      ],
+      "links": [
+        {
+          "label": "Veiledning for IONOS",
+          "href": "/connect/ionos"
+        },
+        {
+          "label": "Passordet avvist?",
+          "href": "/help#article-imap-password-rejected"
+        }
+      ]
+    },
+    {
+      "id": "yahoo-custom-domain-app-password",
+      "title": "Eget domene hos Yahoo: bruk et app-passord",
+      "summary": "Bedrifts-e-post hos Yahoo (Turbify) avviser postkassepassordet i e-postapper. Generer et app-passord i kontoinnstillingene.",
+      "keywords": "yahoo small business turbify bedrifts-e-post business mail eget domene custom domain yahoodns app-passord app password bizmail smtp.bizmail.yahoo.com passord avvist verizon",
+      "steps": [
+        "Logg inn på bedrifts-e-posten din på nettet, klikk på profilikonet og velg Manage your account.",
+        "Under Security & Privacy klikker du Manage App Passwords.",
+        "Velg Other, klikk Generate og kopier passordet.",
+        "I MCPEmails velger du Koble til innboks, så IMAP / SMTP, og skriver inn hele bedriftsadressen din og app-passordet.",
+        "Er serverne tomme, skriver du inn imap.mail.yahoo.com på port 993 og smtp.bizmail.yahoo.com på port 465."
+      ],
+      "body": [
+        "Dette er etikettene Turbify viser, selskapet som driver Yahoos bedrifts-e-post. En adresse som slutter på yahoo.com, er noe annet: velg Yahoo-kortet for den."
+      ],
+      "links": [
+        {
+          "label": "Veiledning for Yahoo Mail",
+          "href": "/connect/yahoo"
+        },
+        {
+          "label": "Hjelp med app-passord",
+          "href": "/help#article-app-password-required"
+        }
+      ]
+    },
+    {
+      "id": "gmx-web-de-enable-imap",
+      "title": "GMX og WEB.DE: slå på POP3/IMAP-tilgang",
+      "summary": "Begge holder IMAP avslått til du tillater det i e-postinnstillingene. Før det avvises all innlogging, selv med riktig passord.",
+      "keywords": "gmx web.de webde pop3 imap tilgang abruf zugriff erlauben einschalten slå på aktivere imap passord avvist app-passwort tofaktor 2fa gmx.net gmx.com",
+      "steps": [
+        "Logg inn på GMX eller WEB.DE i en nettleser og klikk på sirkelen med initialene dine.",
+        "Åpne E-Mail-Einstellungen og velg POP3/IMAP under E-Mail empfangen.",
+        "Flytt glidebryteren til POP3- und IMAP-Zugriff erlauben og løs puslespillet.",
+        "I MCPEmails velger du Koble til innboks, så IMAP / SMTP, og skriver inn adressen og passordet ditt.",
+        "Har du tofaktorinnlogging på, lager du et App-Passwort under Account verwalten, Login & Sicherheit, og limer inn det."
+      ],
+      "body": [
+        "På gmx.com er veien fanen Email, Settings, POP3 & IMAP, så Enable access to this account via POP3 and IMAP, og Save.",
+        "GMX og WEB.DE slår av tilgangen igjen når ingen e-postprogrammer har brukt den på en god stund. Stopper en tilkobling som har virket, sjekker du denne innstillingen først."
+      ],
+      "links": [
+        {
+          "label": "Veiledning for GMX",
+          "href": "/connect/gmx"
+        },
+        {
+          "label": "Veiledning for WEB.DE",
+          "href": "/connect/web-de"
+        }
+      ]
+    },
+    {
+      "id": "t-online-email-password",
+      "title": "T-Online: bruk Passwort für E-Mail-Programme",
+      "summary": "Telekom har et eget passord for e-postprogrammer. Passordet til Telekom Login avvises.",
+      "keywords": "t-online telekom magenta e-mail-passwort passwort für e-mail-programme telekom login passord avvist eget e-postpassord secureimap securesmtp email center kundencenter",
+      "steps": [
+        "Åpne E-Mail Center på email.t-online.de og klikk på tannhjulet.",
+        "Velg Alle Einstellungen anzeigen, så Passwörter, så Passwort für E-Mail-Programme.",
+        "Sett et passord. Telekom anbefaler at det er forskjellig fra Telekom Login.",
+        "I MCPEmails velger du Koble til innboks, så IMAP / SMTP, og skriver inn hele adressen din og det passordet."
+      ],
+      "body": [
+        "Samme innstilling finnes i Kundencenter under Profil verwalten, Login-Daten, Weitere Passwörter. Serverne er secureimap.t-online.de på port 993 og securesmtp.t-online.de på port 465."
+      ],
+      "links": [
+        {
+          "label": "Veiledning for T-Online",
+          "href": "/connect/t-online"
+        }
+      ]
+    },
+    {
+      "id": "qq-163-authorization-code",
+      "title": "QQ Mail og 163/126: slå på IMAP og bruk autorisasjonskoden",
+      "summary": "Disse postkassene avviser innloggingspassordet i e-postapper. Slå på IMAP/SMTP-tjenesten og lim inn autorisasjonskoden på 16 tegn (授权码).",
+      "keywords": "qq mail qq邮箱 163 126 netease 网易 foxmail 授权码 autorisasjonskode authorization code auth code imap smtp 开启 slå på aktivere passord avvist innlogging feilet",
+      "steps": [
+        "QQ Mail: på nettet åpner du 设置, så 账号与安全.",
+        "Finn POP3/IMAP/SMTP/Exchange/CardDAV服务, slå den på (开启) og fullfør SMS-kontrollen. Kopier 授权码 på 16 tegn.",
+        "163 eller 126: på nettet åpner du 设置, velger POP3/SMTP/IMAP, slår på IMAP/SMTP og klikker 继续开启.",
+        "Send bekreftelses-SMS-en og kopier 授权码. Den vises bare én gang.",
+        "I MCPEmails velger du Koble til innboks, så IMAP / SMTP, og limer inn koden som passord."
+      ],
+      "body": [
+        "Bruk hele adressen din som brukernavn. Bytter du QQ-passordet, utløper autorisasjonskodene: lag en ny, og velg så Koble til på nytt i Innbokser."
+      ],
+      "links": [
+        {
+          "label": "Veiledning for QQ Mail",
+          "href": "/connect/qq"
+        },
+        {
+          "label": "Veiledning for 163 Mail",
+          "href": "/connect/netease-163"
+        },
+        {
+          "label": "Veiledning for 126 Mail",
+          "href": "/connect/netease-126"
+        }
+      ]
+    },
+    {
+      "id": "uk-provider-mail",
+      "title": "E-post fra BT, Sky, Virgin Media og TalkTalk",
+      "summary": "Hver britisk leverandør vil ha sitt passord. Virgin Media krever app-passord, de andre bruker passordet til postkassen eller kontoen.",
+      "keywords": "bt btinternet btopenworld talk21 sky sky.com sky yahoo virgin media ntlworld blueyonder talktalk tiscali britisk bredbånd e-post app-passord app password passord avvist",
+      "steps": [
+        "BT: hele adressen din og BT-e-postpassordet. Basic BT Email er bare webmail.",
+        "Sky: hele Sky-adressen din og Sky iD-passordet. Sky utsteder ikke lenger app-passord.",
+        "Virgin Media: i appen My Virgin Media åpner du Account settings, så Account details, og velger Generate new App password.",
+        "TalkTalk: e-postadressen din og passordet du bruker i webmail.",
+        "Velg Koble til innboks, så IMAP / SMTP, og skriv inn adressen og det passordet."
+      ],
+      "links": [
+        {
+          "label": "Veiledning for BT Mail",
+          "href": "/connect/bt"
+        },
+        {
+          "label": "Veiledning for Sky",
+          "href": "/connect/sky"
+        },
+        {
+          "label": "Veiledning for Virgin Media",
+          "href": "/connect/virgin-media"
+        },
+        {
+          "label": "Veiledning for TalkTalk",
+          "href": "/connect/talktalk"
+        }
+      ]
+    },
+    {
+      "id": "french-box-mail",
+      "title": "E-post fra Orange, SFR, Free og Bouygues",
+      "summary": "Orange krever at POP/IMAP-tilgang slås på, og har et eget passord. SFR, Free og Bouygues bruker det vanlige passordet ditt.",
+      "keywords": "orange wanadoo sfr neuf free free.fr bouygues bbox box internet fai mot de passe dédié activer imap protocoles pop imap slå på eget passord passord avvist frankrike fransk",
+      "steps": [
+        "Orange: i webmail åpner du tous les paramètres, så Sécurité, så Protocoles POP ou IMAP, og slår på tilgangen.",
+        "Orange: bruk mot de passe dédié fra Espace client, under Connexion et sécurité.",
+        "SFR og Free: hele adressen din og det vanlige e-postpassordet ditt.",
+        "Bouygues: @bbox.fr-adressen din og passordet til Espace Client.",
+        "Velg Koble til innboks, så IMAP / SMTP, og skriv inn adressen og det passordet."
+      ],
+      "body": [
+        "Hos Orange betyr en innlogging som avvises med riktig passord, som regel at POP/IMAP-tilgang er slått av i innstillingene til postkassen."
+      ],
+      "links": [
+        {
+          "label": "Veiledning for Orange",
+          "href": "/connect/orange-fr"
+        },
+        {
+          "label": "Veiledning for SFR",
+          "href": "/connect/sfr"
+        },
+        {
+          "label": "Veiledning for Free",
+          "href": "/connect/free-fr"
+        },
+        {
+          "label": "Veiledning for Bouygues",
+          "href": "/connect/bouygues"
+        }
+      ]
+    },
+    {
+      "id": "yahoo-japan-carrier-mail",
+      "title": "Yahoo! JAPAN og e-post fra japanske mobiloperatører",
+      "summary": "Yahoo! JAPAN krever at tilgang for andre e-postapper slås på. docomo, au og SoftBank har hver sin egen innlogging for e-postapper.",
+      "keywords": "yahoo japan yahoo.co.jp ymail.ne.jp docomo au ezweb softbank i.softbank.jp japansk mobiloperatør キャリアメール ドコモメール imap 設定 許可する 利用する passord avvist",
+      "steps": [
+        "Yahoo! JAPAN: i e-postinnstillingene (設定) åpner du IMAP/POP/SMTPアクセス, velger 許可する og setter IMAP, POP og SMTP til 利用する.",
+        "Yahoo! JAPAN: bruk deretter passordet til Yahoo! JAPAN ID-en din. Det finnes ingen app-passord.",
+        "docomo: i My docomo slår du på dアカウントでドコモメールを利用する, og bruker så IMAP専用ID og IMAP専用パスワード.",
+        "au: hent ユーザー名 og パスワード fra メール設定情報を取得する. SoftBank: bruk Eメール(i)-passordet fra My SoftBank.",
+        "Velg Koble til innboks, så IMAP / SMTP. En egen innlogging skrives inn i Brukernavn (valgfritt) under Avanserte innstillinger."
+      ],
+      "body": [
+        "Yahoo! JAPAN er en annen tjeneste enn Yahoo Mail, så ikke bruk Yahoo-kortet. docomo-innstillingen kan bare endres over mobilnettet, ikke på Wi-Fi."
+      ],
+      "links": [
+        {
+          "label": "Veiledning for Yahoo! JAPAN",
+          "href": "/connect/yahoo-japan"
+        },
+        {
+          "label": "Veiledning for docomo",
+          "href": "/connect/docomo"
+        },
+        {
+          "label": "Veiledning for au",
+          "href": "/connect/au"
+        },
+        {
+          "label": "Veiledning for SoftBank",
+          "href": "/connect/softbank"
+        }
+      ]
+    }
+  ]
+}

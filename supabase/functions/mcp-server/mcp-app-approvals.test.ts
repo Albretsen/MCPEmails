@@ -23,6 +23,10 @@ import {
   APPROVAL_TOOL_DEFINITIONS,
   APPROVAL_TOOL_NAMES,
   APPROVAL_TTL_MS,
+  approvalTtlMsForHours,
+  approvalTtlMs,
+  isRuleForwardApproval,
+  RULE_FORWARD_APPROVAL_TTL_MS,
   approvalLapsedBeforeDecision,
   approvalReviewUrl,
   type ApprovalCaller,
@@ -186,6 +190,12 @@ const OTHER_INBOX = "66666666-6666-4666-8666-666666666666";
 const KEY = "77777777-7777-4777-8777-777777777777";
 
 const CIPHER_PREFIX = "cipher:";
+
+/** The stored summary, decrypted with the fake cipher (sealed since 2026-10-30). */
+// deno-lint-ignore no-explicit-any
+function storedSummary(row: any): Record<string, any> {
+  return JSON.parse(String(row.summary.data).slice(CIPHER_PREFIX.length));
+}
 const SECRET_BODY = "Wire the funds to account 12345. SENTINEL-BODY-TEXT";
 
 const SNAPSHOT = {
@@ -243,7 +253,7 @@ function inboxRow(overrides: Row = {}): Row {
     smtp_host: null,
     smtp_port: null,
     signature_enabled: true,
-    signature_text: "--\nAsgeir, MCP Emails",
+    signature_text: "--\nAsgeir, MCPEmails",
     signature_html: null,
     signature_source: "manual",
     ...overrides,
@@ -527,6 +537,39 @@ Deno.test("expiry helpers key the dispatcher gate on the decision, not the deliv
     "a decision after the window does not resurrect it",
   );
   assertEquals(APPROVAL_TTL_MS, 24 * 60 * 60 * 1000, "24h TTL");
+});
+
+Deno.test("approvalTtlMsForHours: the four workspace windows, anything else is 24h", () => {
+  const H = 60 * 60 * 1000;
+  assertEquals(approvalTtlMsForHours(24), 24 * H, "24h window");
+  assertEquals(approvalTtlMsForHours(72), 72 * H, "72h window");
+  assertEquals(approvalTtlMsForHours(168), 168 * H, "168h window");
+  assertEquals(approvalTtlMsForHours(336), 336 * H, "336h window");
+  for (const bad of [null, undefined, 0, 1, 48, 337, 10_000, "168", NaN]) {
+    assertEquals(approvalTtlMsForHours(bad), APPROVAL_TTL_MS, `unknown window ${String(bad)} falls back to 24h`);
+  }
+});
+
+Deno.test("rule forwards wait 7 days; an AI send keeps 24 hours", () => {
+  const rule = { id: "r", name: "Invoices" };
+  assertEquals(RULE_FORWARD_APPROVAL_TTL_MS, 7 * 24 * 60 * 60 * 1000, "window");
+  assertEquals(approvalTtlMs(rule), RULE_FORWARD_APPROVAL_TTL_MS, "window");
+  assertEquals(approvalTtlMs(undefined), APPROVAL_TTL_MS, "window");
+  // The workspace's own window: an AI send follows it, a rule forward keeps the longer.
+  const H = 60 * 60 * 1000;
+  assertEquals(approvalTtlMs(undefined, 72 * H), 72 * H, "window");
+  assertEquals(approvalTtlMs(rule, 72 * H), RULE_FORWARD_APPROVAL_TTL_MS, "window");
+  assertEquals(approvalTtlMs(rule, 336 * H), 336 * H, "window");
+  // The web's Forward again uses the same window, by its own constant.
+  const web = Deno.readTextFileSync(new URL("../../../apps/web/src/lib/approvals/forward-again.ts", import.meta.url));
+  assertEquals(web.includes("RULE_FORWARD_APPROVAL_TTL_MS = 7 * 24 * 60 * 60 * 1000"), true, "window");
+});
+
+Deno.test("a rule forward is known by either link column, and only for a forward", () => {
+  assertEquals(isRuleForwardApproval({ operation: "email_forward", triage_rule_id: "r" }), true, "window");
+  assertEquals(isRuleForwardApproval({ operation: "email_forward", triage_rule_id: null, triage_rule_name: "Old" }), true, "window");
+  assertEquals(isRuleForwardApproval({ operation: "email_forward", triage_rule_id: null, triage_rule_name: null }), false, "window");
+  assertEquals(isRuleForwardApproval({ operation: "email_send", triage_rule_id: "r" }), false, "window");
 });
 
 // ---------------------------------------------------------------------------
@@ -822,7 +865,7 @@ Deno.test("an envelope that cannot be built degrades to exactly the old payload"
   assertEquals(result.structuredContent, payload, "the pre-card payload, unchanged");
   assertEquals(
     result.content[0].text,
-    JSON.stringify(payload, null, 2),
+    JSON.stringify(payload),
     "the pre-card content text, unchanged",
   );
 });
@@ -941,10 +984,13 @@ Deno.test("approval_update re-encrypts the snapshot AND refreshes the summary", 
   });
 
   const row = store.send_approvals[0];
-  assertEquals(row.summary.subject, "Edited subject", "summary subject refreshed");
-  assertEquals(row.summary.to, ["a@x.com"], "recipients preserved");
-  assertEquals(row.summary.bcc_count, 1, "bcc count preserved");
-  assertEquals(row.summary.attachment_count, 1, "attachment count preserved");
+  // Stored encrypted since 2026-10-30, like the payload.
+  assertEquals(row.summary.v, 1, "summary stored as the encrypted wrapper");
+  const summary = storedSummary(row);
+  assertEquals(summary.subject, "Edited subject", "summary subject refreshed");
+  assertEquals(summary.to, ["a@x.com"], "recipients preserved");
+  assertEquals(summary.bcc_count, 1, "bcc count preserved");
+  assertEquals(summary.attachment_count, 1, "attachment count preserved");
   assertEquals(row.payload_encrypted, true, "still encrypted at rest");
 
   const stored = JSON.parse(String(row.payload.data).slice(CIPHER_PREFIX.length));
@@ -1017,7 +1063,7 @@ Deno.test("a text-only edit keeps the signature at exactly one", async () => {
   // A real held email_send: signed at enqueue, in both parts. The reviewer edits
   // the signed text they were shown, so their replacement text carries the
   // signature — and nothing here may add a second one.
-  const inbox = { signature_enabled: true, signature_text: "Asgeir\nMCP Emails", signature_html: null };
+  const inbox = { signature_enabled: true, signature_text: "Asgeir\nMCPEmails", signature_html: null };
   const composed = applySignature({ textBody: "Original wording.", htmlBody: undefined }, inbox);
   const store = freshStore();
   store.send_approvals[0].payload = {
@@ -1272,8 +1318,37 @@ Deno.test("approval_update preserves a reply's resolved summary end to end", asy
     body_text: "edited reply body",
   });
   const row = store.send_approvals[0];
-  assertEquals(row.summary.to, ["ada@x.com"], "recipients survive the edit");
-  assertEquals(row.summary.subject, "Re: Q3 numbers", "subject survives the edit");
+  assertEquals(storedSummary(row).to, ["ada@x.com"], "recipients survive the edit");
+  assertEquals(storedSummary(row).subject, "Re: Q3 numbers", "subject survives the edit");
+});
+
+Deno.test("an encrypted summary renders on the card, and an edit keeps it encrypted", async () => {
+  // Rows written since 2026-10-30 hold the summary as {v, data}; older rows
+  // (the test above) hold the plain object. Both must render the same.
+  const sealed = {
+    v: 1,
+    data: CIPHER_PREFIX + JSON.stringify({
+      to: ["ada@x.com"],
+      cc: [],
+      bcc_count: 0,
+      subject: "Re: sealed numbers",
+      attachment_count: 0,
+    }),
+  };
+  const store = freshStore({
+    operation: "email_reply",
+    payload: { v: 1, data: CIPHER_PREFIX + JSON.stringify({ message_id: "m1", body: "original" }) },
+    summary: sealed,
+  });
+  const result = await runApprovalUpdate(makeDeps(store), caller, {
+    approval_id: APPROVAL_ID,
+    body_text: "edited reply body",
+  });
+  const envelope = envelopeOf(result);
+  assertEquals(envelope.outbound.subject, "Re: sealed numbers", "card subject from the sealed summary");
+  const row = store.send_approvals[0];
+  assertEquals(row.summary.v, 1, "still the encrypted wrapper");
+  assertEquals(storedSummary(row).to, ["ada@x.com"], "recipients survive the edit");
 });
 
 Deno.test("the outbound envelope neutralises every field a reviewer scans", async () => {
@@ -1733,4 +1808,12 @@ Deno.test("an edit built on a revision that moved underneath it writes nothing",
   assertEquals(result.logErrorCode, "approval_changed", "said why");
   assertEquals(store.send_approvals[0].summary.subject, "Someone else's", "the other edit stands");
   assert(!String(store.send_approvals[0].payload.data).includes("Mine"), "this edit was not written");
+});
+
+Deno.test("approval_review shows a held send's Send As address (MCPE-FNV9WC)", async () => {
+  const store = freshStore({
+    payload: { v: 1, data: CIPHER_PREFIX + JSON.stringify({ ...SNAPSHOT, from: "alias@example.org" }) },
+  });
+  const result = await runApprovalReview(makeDeps(store), caller, { approval_id: APPROVAL_ID });
+  assertEquals(envelopeOf(result).outbound.identity.email_address, "alias@example.org", "send as identity");
 });

@@ -39,6 +39,9 @@ import {
   modelAndAppReviewCardToolMeta,
   modelAndAppUnmountedToolMeta,
   DRAFT_EDITOR_UNMOUNTED_TOOL_NAMES,
+  SUBSCRIPTION_CARD_TOOL_NAMES,
+  AUTOMATION_APP_TOOL_NAMES,
+  AUTOMATION_CARD_TOOL_NAMES,
 } from "./mcp-app-resources.ts";
 import { REVIEW_CARD_BUILD_ID, REVIEW_CARD_HTML } from "./ui/review-card.html.ts";
 import { createHash } from "node:crypto";
@@ -255,7 +258,7 @@ Deno.test("resources/read answers a previous build's fingerprint with today's ca
   // The production bug of 2026-10-13. Claude's host keeps its tools/list across
   // a card deploy and ignores list_changed, so it goes on reading the URI of
   // the build before: f53069d8832a was asked for while 6f24045a029e was live,
-  // and -32002 rendered as "cannot reach MCP Emails" in every chat.
+  // and -32002 rendered as "cannot reach MCPEmails" in every chat.
   for (const staleBuild of ["f53069d8832a", "6f24045a029e", "000000000000", "07359906cb80"]) {
     // Guard the fixture: if a build ever hashes to one of these the loop would
     // be testing the canonical path and proving nothing about stale ones.
@@ -909,8 +912,8 @@ Deno.test("the review card is a small, self-contained HTML5 document", () => {
   // codegen.mjs, which exits non-zero above it — if you are raising one, raise
   // both, and re-read Q3 first.
   assert(
-    REVIEW_CARD_HTML.length < 175 * 1024,
-    `review card is ${REVIEW_CARD_HTML.length} bytes; budget is 175 KB raw (raised from 150 KB on 2026-10-17, see codegen.mjs)`,
+    REVIEW_CARD_HTML.length < 178 * 1024,
+    `review card is ${REVIEW_CARD_HTML.length} bytes; budget is 178 KB raw (150 KB until 2026-10-17, 175 KB until 2026-10-29, see codegen.mjs)`,
   );
 
   // The published CSP is empty on every axis, so any subresource request would
@@ -1227,5 +1230,56 @@ Deno.test("the listing on the wire still goes through serializeToolForList", asy
     for (const key of Object.keys(tool)) {
       assert(allowed.has(key), `${tool.name} leaks ${key} onto the tools/list wire`);
     }
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Subscription cleanup (contract §9): gated per workspace, model-and-app.
+// ---------------------------------------------------------------------------
+
+Deno.test("subscription tools carry the card, model-and-app, only with the subscriptions gate open", () => {
+  const shut = { outbound: true, bulk: true, drafts: true };
+  for (const name of SUBSCRIPTION_CARD_TOOL_NAMES) {
+    for (const surface of ["consolidated", "per_operation"] as const) {
+      assertEquals(reviewCardMetaForListing(name, shut, surface), undefined, `${name} ${surface} shut`);
+      assertEquals(
+        reviewCardMetaForListing(name, { ...shut, subscriptions: true }, surface),
+        modelAndAppReviewCardToolMeta(),
+        `${name} ${surface} open`,
+      );
+    }
+    assert(isCardBearingToolName(name), `${name} is card-bearing`);
+  }
+});
+
+Deno.test("the tools/list on the wire drops the subscription tools when the workspace flag is off", async () => {
+  // Introspection mode has no database, so the workspace flag reads as off.
+  const tools = await realToolsListResponse();
+  for (const name of SUBSCRIPTION_CARD_TOOL_NAMES) {
+    assert(!tools.some((tool) => tool.name === name), `${name} is hidden with the flag off`);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// The automation card
+// ---------------------------------------------------------------------------
+
+Deno.test("automation card: on its gate, consolidated surface only", () => {
+  const off = { outbound: true, bulk: true, drafts: true, automations: false };
+  const on = { ...off, automations: true };
+  for (const name of AUTOMATION_CARD_TOOL_NAMES) {
+    assertEquals(reviewCardMetaForListing(name, on), reviewCardToolMeta(), `${name} mounts the card`);
+    assertEquals(reviewCardMetaForListing(name, off), undefined, `${name} gated out`);
+    assertEquals(reviewCardMetaForListing(name, on, "per_operation"), undefined, `${name} not per-operation`);
+    assert(isCardBearingToolName(name), `${name} is card-bearing`);
+  }
+  for (const name of AUTOMATION_APP_TOOL_NAMES) {
+    assertEquals(reviewCardMetaForListing(name, on), appOnlyReviewCardToolMeta(), `${name} is app-only`);
+    assertEquals(reviewCardMetaForListing(name, off), undefined, `${name} gated out`);
+    assertEquals(reviewCardMetaForListing(name, on, "per_operation"), undefined, `${name} never per-operation`);
+  }
+  // The per-operation spellings of the automation tools stay card-less.
+  for (const name of ["automation_preview", "automation_get", "automation_disable"]) {
+    assertEquals(reviewCardMetaForListing(name, on, "per_operation"), undefined, `${name} card-less`);
   }
 });

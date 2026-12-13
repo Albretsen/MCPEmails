@@ -86,6 +86,18 @@ export class RelayTargetRefusedError extends RelayUnavailableError {
   }
 }
 
+/**
+ * True when the relay answered CONNECT with tinyproxy's "500 Unable to connect":
+ * the relay is up, but its own dial to the target failed (the target refused,
+ * was unreachable or did not resolve). That is the target's state, not the
+ * relay's, so it is a {@link RelayTargetRefusedError}. On 2026-12-06
+ * imap.free.fr refused our relay this way, and each refusal suspended the relay
+ * for a minute for every host in the isolate.
+ */
+export function relayCouldNotReachTarget(code: number, reason: string): boolean {
+  return code === 500 && /unable to connect/i.test(reason);
+}
+
 /** True when a relay failure means the relay itself is unwell. See {@link RelayTargetRefusedError}. */
 export function relayFailureIsRelayDown(err: unknown): boolean {
   return err instanceof RelayUnavailableError && !(err instanceof RelayTargetRefusedError);
@@ -378,6 +390,11 @@ export async function connectThroughRelay(
         `relay ${relay.host} will not carry ${target.host}:${target.port}: ${status.code} ${status.reason}`,
       );
     }
+    if (relayCouldNotReachTarget(status.code, status.reason)) {
+      throw new RelayTargetRefusedError(
+        `relay ${relay.host} could not reach ${target.host}:${target.port}: ${status.code} ${status.reason}`,
+      );
+    }
     if (status.code < 200 || status.code > 299) {
       throw new RelayUnavailableError(
         `relay ${relay.host} refused CONNECT ${target.host}:${target.port}: ${status.code} ${status.reason}`,
@@ -518,6 +535,99 @@ export function relayForFallback(now: number = Date.now()): RelayConfig | null {
   const config = currentConfig();
   if (!config || relaySuspended(now)) return null;
   return config;
+}
+
+/**
+ * Parse `MAIL_RELAY_LOGINS`: comma- or whitespace-separated SASL logins
+ * (normally email addresses), lower-cased.
+ */
+export function parseRelayLogins(raw: string | null | undefined): Set<string> {
+  return new Set(
+    String(raw ?? "").split(/[\s,]+/).map((login) => login.trim().toLowerCase()).filter((login) => login.length > 0),
+  );
+}
+
+/**
+ * True when this one mailbox login is always carried by the relay, for IMAP
+ * and SMTP, whatever its host.
+ *
+ * For a mailbox whose provider refuses a correct password from our address
+ * but not from the relay's, without wording that says so (a GMX mailbox
+ * accepted from the web app and refused from the edge, 2026-11-09). Its host
+ * cannot be listed: every other mailbox there works directly and would only
+ * get slower. The list is the `MAIL_RELAY_LOGINS` secret, never this repo,
+ * because it holds customer addresses. Read on every call so a change to the
+ * secret needs no deploy; the lookup is a string split.
+ *
+ * Only a preference: if the relay is down the login is dialled directly.
+ */
+export function relayLoginListed(login: string | null | undefined): boolean {
+  if (!login || !currentConfig()) return false;
+  return parseRelayLogins(Deno.env.get("MAIL_RELAY_LOGINS")).has(login.trim().toLowerCase());
+}
+
+/**
+ * True when this one mailbox login must never touch the relay or a guessed
+ * transport: every IMAP and SMTP connection is dialled directly from our own
+ * egress, on exactly the host, port and TLS mode stored for the inbox.
+ *
+ * For a customer who asks that a provider's login throttle stops the attempt
+ * rather than being retried from another address (an Online.no prospect,
+ * 2026-12-07). Overrides every relay route: host lists, learned hosts,
+ * `MAIL_RELAY_LOGINS` and the one-off fallback retry. The list is the
+ * `MAIL_DIRECT_ONLY_LOGINS` secret (same format as `MAIL_RELAY_LOGINS`), never
+ * this repo, because it holds customer addresses; the web app reads the same
+ * secret for the connect form. Read on every call so a change needs no deploy.
+ */
+export function directOnlyLogin(login: string | null | undefined): boolean {
+  if (!login) return false;
+  return parseRelayLogins(Deno.env.get("MAIL_DIRECT_ONLY_LOGINS")).has(login.trim().toLowerCase());
+}
+
+/**
+ * The per-mailbox connection route, `inboxes.relay_mode` (MCPE-19). The
+ * customer picks it on the inbox's settings or the connect form; the web app
+ * reads the same column (apps/web/src/lib/email/relay-mode.ts).
+ *
+ *   - "auto": what every mailbox always had. Host lists, learned hosts,
+ *     `MAIL_RELAY_LOGINS` and the one-off fallback retry decide.
+ *   - "direct": exactly {@link directOnlyLogin} for this one mailbox: never the
+ *     relay, never a guessed transport, never the legacy TLS bridge, and a
+ *     refusal is final.
+ *   - "relay": always through the relay, whatever the host, so the customer's
+ *     mail host only ever sees the relay's one fixed address and can allowlist
+ *     it. NO direct fallback when the relay is down: the host would refuse a
+ *     cloud address anyway, and the customer asked for one address. No legacy
+ *     TLS bridge either (it dials from the web app's cloud address).
+ */
+export type RelayMode = "auto" | "direct" | "relay";
+
+/** Any stored or passed value as a {@link RelayMode}; unknown values are "auto". */
+export function normalizeRelayMode(value: unknown): RelayMode {
+  return value === "direct" || value === "relay" ? value : "auto";
+}
+
+/**
+ * True when this connection must stay off the relay: the login is on
+ * `MAIL_DIRECT_ONLY_LOGINS`, or the mailbox's own route is "direct". Every
+ * place that consulted {@link directOnlyLogin} asks this instead, so the env
+ * list and the per-mailbox setting can never disagree.
+ */
+export function directOnlyRoute(login: string | null | undefined, mode?: RelayMode | null): boolean {
+  return mode === "direct" || directOnlyLogin(login);
+}
+
+/**
+ * The relay this connection is pinned to (route "relay"), or null when it is
+ * not pinned. Ignores the breaker on purpose: a pinned mailbox has no direct
+ * dial to fall back to, so the relay is tried every time. Null when no relay
+ * is configured (a self-hosted stack): there is no fixed address to pin to,
+ * and the mailbox is dialled as before. A login on `MAIL_DIRECT_ONLY_LOGINS`
+ * is never pinned: the operator's direct-only list wins.
+ */
+export function pinnedRelayFor(login: string | null | undefined, mode?: RelayMode | null): RelayConfig | null {
+  if (mode !== "relay" || directOnlyLogin(login)) return null;
+  return currentConfig();
 }
 
 /**

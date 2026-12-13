@@ -3,7 +3,7 @@
 **Owner: the orchestrating session. Every phase agent reads this file and does not change it
 unilaterally.** If you need a shape changed, say so in your report and stop; do not fork the shape.
 
-This defines the wire payloads exchanged between the MCP Emails server and the single `ui://` review-card
+This defines the wire payloads exchanged between the MCPEmails server and the single `ui://` review-card
 resource. It is deliberately narrow: the card renders exactly these fields and nothing else.
 
 Related: `phase-0-protocol-findings.md` (protocol-level facts) and the plan at
@@ -117,7 +117,7 @@ single object with a discriminator. The card switches on `card`.
 ```jsonc
 {
   "schema_version": "review-card-v1",
-  "card": "outbound_review" | "bulk_plan" | "receipt",
+  "card": "outbound_review" | "bulk_plan" | "receipt" | "draft_editor" | "subscription_plan",
   "dashboard_url": "https://mcpemails.com/dashboard/approvals",  // absolute, always present
   "state": "pending" | "sent" | "scheduled" | "rejected" | "expired" | "decided_elsewhere"
          | "executed" | "cancelled" | "error",
@@ -217,7 +217,7 @@ Three consequences, all of them things a future change must not quietly undo:
 
 * **A quiet line, never a warning.** These states are not failures and must not be dressed as ones. The
   shape is the same one-line header every other nothing-to-show state uses, with a neutral dot and the
-  dashboard link when one is known: `MCP Emails: no preview for this result.`, `… cancelled.`,
+  dashboard link when one is known: `MCPEmails: no preview for this result.`, `… cancelled.`,
   `… not shown here.`, `… nothing to show here.` The label is the dispatched tool name when the host
   sends `toolInfo` and the product name when it does not, which in Claude is always.
 * **`observeSize()` starts at mount, not after the handshake.** It used to start inside connect()'s
@@ -290,7 +290,7 @@ Returned **by the gated send itself** (`email_compose` / `draft` / `schedule`, w
   "signature": {                         // what will be appended at send time
     "will_append": true,
     "source": "manual" | "gmail_import" | null,
-    "preview_text": "—\nAsgeir, MCP Emails"
+    "preview_text": "—\nAsgeir, MCPEmails"
   },
 
   "requested_by": {                      // provenance of the agent that asked
@@ -791,7 +791,7 @@ the current fingerprint and the bare legacy URI, so a host renders an old bundle
 not at all.
 
 Every bundle ever shipped answers an unknown `schema_version` the same way: `isSupportedVersion`
-is an equality test against `"review-card-v1"`, and a miss renders "Update the MCP Emails
+is an equality test against `"review-card-v1"`, and a miss renders "Update the MCPEmails
 connector" with the envelope-level `dashboard_url` (§1) before any editor is drawn. So the deferred
 envelope is published under a version old bundles do not know, and the unsafe rendering becomes
 that screen. Bumping the shared constant instead would put that screen over every held send and
@@ -1015,7 +1015,7 @@ is true with the editor off ("Where the draft editor card is on, …"), and both
 **What the card tells the model.** After a successful save the card calls `ui/update-model-context` with a complete, body-free
 statement of the draft's current state (the spec says each call overwrites the last):
 
-> The user saved edits to a draft in the MCP Emails card at 2026-10-13T10:04:00Z. Its current
+> The user saved edits to a draft in the MCPEmails card at 2026-10-13T10:04:00Z. Its current
 > draft_id is Drafts:3. Subject: "…". To 1, cc 1, bcc 0. Body 412 words. The body now differs
 > from the text the agent last wrote, and draft_read returns the current text.
 
@@ -1085,7 +1085,7 @@ is the one thing every host shows the model. So:
   id of the line into "this draft", names no id, and quotes the subject the current result
   already carries, e.g.:
 
-  > Before this call, the MCP Emails draft editor (the card in which the user can edit, save and
+  > Before this call, the MCPEmails draft editor (the card in which the user can edit, save and
   > send a draft) recorded changes to this draft ("Q3 numbers") that may not appear in this
   > conversation. It was saved there 2 times, last at 2026-10-15T11:59:30Z, changing the
   > subject, To and Cc. After that save it had To 1, Cc 2, Bcc 0. draft_read returns its current
@@ -1543,3 +1543,102 @@ message read-only in place (`components/SentMessage.tsx`, the same view a send h
   a frame; the receipt is now held for as long as `priorReceipt` is.
 
 Pinned by `apps/mcp-app/harness/draft-ended.test.mjs`.
+
+---
+
+## 9. `subscription_plan`: newsletter senders to unsubscribe from (internal only)
+
+Added 2026-10-24 (subscription cleanup, Phase 3). The server half is `subscriptions_scan` and
+`subscriptions_cleanup` in `supabase/functions/mcp-server`; the card half is
+`apps/mcp-app/src/components/SubscriptionPlan.tsx`.
+
+### Gate
+
+`workspaces.subscription_cleanup_enabled boolean not null default false`, seeded true for the internal
+workspaces only. When false both tools are absent from `tools/list` and refused with `isError` if called.
+Neither tool is in `BILLABLE_TOOL_NAMES`. Both are model-visible: a client without cards uses them in chat.
+
+### Envelope
+
+The §1 envelope with `card: "subscription_plan"`, `state: "pending" | "executed" | "expired" | "error"`,
+`actor { can_decide, reason }`, and:
+
+```jsonc
+"subscriptions": {
+  "plan_id": "uuid", "expires_at": "ISO",            // server-held, 60 min TTL
+  "inbox": { "inbox_id": "uuid", "email_address": "you@example.com", "provider": "gmail" },
+  "window_days": 90, "scanned": 1840, "truncated": false,
+  "summary": { "senders": 41, "one_click": 20, "mailto": 9, "link": 5, "none": 7, "unsafe": 4 },
+  "senders": [ { "sender_key": "list:news.example.com", "display_name": "Example News",
+                 "from_address": "news@example.com", "domain": "example.com", "list_id": "news.example.com" | null,
+                 "message_count": 212, "unread_count": 208, "read_share": 0.02, "last_received_at": "ISO",
+                 "method": "one_click" | "mailto" | "link" | "none", "safe": true,
+                 "unsafe_reason": null | "in_junk" | "dkim_fail" | "mixed_sender_domains" | "auth_unverified",
+                 "url_host": "example.com" | null, "suggested": true } ],   // at most 200
+  // state "executed" only:
+  "results": [ { "sender_key": "...", "display_name": "...",
+                 "status": "requested" | "failed" | "draft_ready" | "needs_user" | "filtered"
+                         | "skipped_unsafe" | "already_done",
+                 "method": "...", "detail": "short server-written reason" | null,
+                 "draft_id": "id" | null, "link": "https://..." | null,      // link only on needs_user, https only
+                 "mailto_address": "leave@example.com" | null } ],           // mailto sender on needs_user (no draft)
+  "backlog": { "action": "archive" | "keep", "destination": "Archive" | null,
+               "moved": 306, "remaining": 0, "has_more": false } | null
+}
+```
+
+`subscriptions_scan` returns it in `structuredContent` with `_meta.ui` pointing at the §0 resource, the same
+mechanism as a bulk plan.
+
+### The tool the card calls
+
+| Tool | Arguments | Returns |
+| --- | --- | --- |
+| `subscriptions_cleanup` | `{ plan_id, sender_keys: string[], backlog: "archive" \| "keep" }` | the envelope, `state: "executed"`, with `results` and `backlog` |
+| `subscriptions_cleanup` (continue) | `{ plan_id, sender_keys: [], backlog: "archive", continue: true }` | the same, with the backlog moved further |
+
+* Confirm sends the ticked keys only, in plan order, and the backlog choice (Archive existing mail, the
+  default, or Keep existing mail). The card has no `folder` option.
+* Continue sends **no** sender keys: with `continue: true` the unsubscribe part never re-runs and the
+  results are replayed from the ledger, so the keys would mean nothing. The server must accept an empty
+  `sender_keys` when `continue` is true.
+* A failure may come back as this envelope with `state: "expired" | "error"` (the card renders the plan
+  with a notice and everything off) or as a §4 failed receipt (the card shows the receipt, as for a bulk
+  plan).
+
+### Security
+
+* The card only ever sends `plan_id` and sender keys that were in the plan it rendered. The server
+  rejects any key not in the plan, whoever calls it (§6: the model can call this tool too).
+* Display names, addresses and `detail` come from email: hostile text. The card renders them as text
+  only, never as HTML, and they are neutralised at the boundary like every other string (`store.ts`).
+* The plan carries hosts, never URLs. The one raw URL is `results[].link` on `needs_user`, and it is
+  always https; the card shows its host and opens it with `ui/open-link`, never as a rendered anchor.
+* A mailto-only sender that could not get a draft (the key lacks `manage:drafts`, or the run ran out of
+  time) comes back `needs_user` with `link: null` and `mailto_address`: the plain address, already
+  checked to be one mailbox. The card shows "Email <address> to unsubscribe" as selectable text (no
+  link, no button) and `detail` tells the model the same: email that address with the word unsubscribe.
+* Nothing is sent from the user's address. A mailto-only sender gets a draft; the card says so.
+
+### Card behaviour (as built)
+
+* One real `<input type="checkbox">` with a `<label>` per sender, pre-ticked when `suggested`. An unsafe
+  sender (`safe: false`) shows "Archive only" and its reason: it cannot be unsubscribed, and ticking it
+  only archives its backlog. The exception is `unsafe_reason: "auth_unverified"` (the user's provider
+  wrote no Authentication-Results header the server trusts): it keeps its method pill and says "sender
+  not verified", because the server still runs the draft or link rung for it, never the one-click
+  POST. Select all / Select none, and "N of M selected".
+* The list scrolls inside the card inline (up to 200 rows; the one exception to "no nested scrolling")
+  and not in fullscreen.
+* "Clean up N senders" is off at 0, when `actor.can_decide` is false, and when the state is not
+  `pending` or the plan has expired. It has a fixed width at the right edge so its label can change
+  without moving it, and one call is in flight at a time (a ref in App.tsx, since `busy` is state and a
+  double click lands before the re-render).
+* The results view: one line per sender (Requested, Draft ready with "Draft saved in your Drafts folder",
+  Open link to finish with an "Open <host>" link only when an https link exists, "Email to unsubscribe"
+  with "Email <address> to unsubscribe" as selectable text for `mailto_address`, Failed with the
+  detail, Skipped (not safe to unsubscribe), Already done), the backlog line, "Continue archiving (N left)" when `has_more`, and
+  "Senders usually stop within 2 days. We check again in 3 days."
+* Model context after a cleanup: counts per status and messages archived. Never a sender name.
+* A remount keeps only the card kind and state (`persist.ts`): there is no reader for a plan, so it
+  shows the one line with the dashboard link, like a bulk plan.

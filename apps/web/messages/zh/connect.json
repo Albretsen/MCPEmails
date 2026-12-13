@@ -5,7 +5,7 @@
   },
   "settings": {
     "title": "{provider} 的准确 IMAP 与 SMTP 设置",
-    "sub": "把它们复制到连接表单中。mcpemails 会尽可能自动填写，并在第一种传输方式无响应时改用另一种标准方式重试。",
+    "sub": "把它们复制到连接表单中。MCPEmails 会尽可能自动填写，并在第一种传输方式无响应时改用另一种标准方式重试。",
     "colHost": "服务器",
     "colPort": "端口",
     "colProtocol": "协议",
@@ -24,7 +24,7 @@
   "caps": {
     "eyebrow": "你的 AI 能做什么",
     "title": "一个代理真正能用的 {provider} 收件箱",
-    "sub": "十七个基于动作的 MCP 工具：发送、回复、转发、定时和整理。代理在 {provider} 内即可完成整件事。"
+    "sub": "{toolCount} 个基于动作的 MCP 工具：发送、回复、转发、定时和整理。代理在 {provider} 内即可完成整件事。"
   },
   "capabilities": [
     {
@@ -51,7 +51,8 @@
   "how": {
     "eyebrow": "设置",
     "title": "四步连接 {provider}",
-    "sub": "从注册到第一封 AI 邮件，仅需几分钟。"
+    "sub": "从注册到第一封 AI 邮件，仅需几分钟。",
+    "alternative": "如何使用其他邮箱"
   },
   "gotchas": {
     "eyebrow": "开始之前",
@@ -66,7 +67,7 @@
   },
   "related": {
     "title": "连接另一个邮箱",
-    "sub": "同一个 MCP 服务器、同样十七个工具，换一家服务商。",
+    "sub": "同一个 MCP 服务器、同样 {toolCount} 个工具，换一家服务商。",
     "link": "连接 {provider}",
     "all": "查看全部受支持的邮箱服务商"
   },
@@ -76,22 +77,26 @@
   },
   "verificationNote": {
     "title": "Google 会显示应用未经验证的提示",
-    "body": "Google 会审核请求 Gmail 访问权限的应用，而 mcpemails.com 尚未通过该审核。登录时会看到<b>应用未经验证</b>的提示页面，并附有继续操作的步骤。连接本身没有有效期：一旦连接成功，邮箱会保持连接，直到你撤销授权。"
+    "body": "这只适用于 Pro 和 Business 套餐提供的 Google 登录方式；默认的应用专用密码连接不会出现任何 Google 页面。Google 会审核请求 Gmail 访问权限的应用，而 mcpemails.com 尚未通过该审核，因此使用 Google 登录时会看到<b>应用未经验证</b>的提示页面，并附有继续操作的步骤。连接本身没有有效期：一旦连接成功，邮箱会保持连接，直到你撤销授权。"
   },
   "hub": {
     "meta": {
-      "title": "将任意邮箱服务商连接到 Claude 与 MCP 客户端",
-      "description": "{count} 家邮箱服务商的 IMAP 与 SMTP 设置，均经真实连接验证。附 Claude、Cursor、ChatGPT 接入方法，1 个收件箱永久免费。"
+      "title": "Claude 和其他 MCP 客户端的邮箱设置指南",
+      "description": "查看适用于 Claude、Cursor 和 ChatGPT 的 {count} 篇邮箱设置指南，了解已验证的 IMAP 和 SMTP 设置、登录方法以及无法直连时的替代方案。"
     },
     "breadcrumb": "邮箱服务商",
     "eyebrow": "全部服务商",
-    "title": "把任意邮箱连接到你的 AI",
-    "lead": "mcpemails 使用标准的 IMAP 与 SMTP，因此几乎能连接任意邮箱。下面列出了每一家有配置指南的服务商：准确的主机名与端口、是否需要应用专用密码，以及通常会在哪里出问题。",
-    "answer": "mcpemails 可连接任何提供 IMAP 与 SMTP 访问的邮箱服务商，也就是几乎所有服务商。下面每份指南都列出了该服务商经过验证的主机名、端口与认证要求，1 个收件箱永久免费。",
-    "verifiedIntro": "这些页面上的每个主机名，都已在 {date} 通过建立真实 TLS 连接完成核实。",
+    "title": "将邮箱连接到 AI 助手",
+    "lead": "选择邮件服务商，查看登录方法、服务器设置和常见连接问题的解决办法。",
+    "answer": "MCPEmails 支持 Gmail、Outlook 以及支持 IMAP 和 SMTP 的邮箱。如果服务商禁止直接访问，请查看对应指南中的替代方案。",
+    "verifiedIntro": "我们已通过 TLS 连接验证所列的服务器地址。每张设置表下方均标有验证日期。",
     "countLabel": "{count} 家服务商",
     "genericTitle": "没有找到你的服务商？",
     "genericSub": "任何开放 IMAP 访问的邮箱都能用。通用指南会教你如何找到自己的主机名与端口。",
     "genericCta": "连接任意 IMAP 邮箱"
+  },
+  "badges": {
+    "free": "免费连接 1 个收件箱，每月可执行 {count} 次邮件操作",
+    "live": "从邮件服务商实时获取邮件"
   }
 }

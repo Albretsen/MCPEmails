@@ -2,6 +2,7 @@
   "_sources": [
     "https://cs.kakao.com/helps_html/1073209983",
     "https://cs.daum.net/faq/service/43/category/9234/detail/24081",
+    "https://cs.daum.net/faq/service/43/category/9234/detail/31143",
     "https://cs.daum.net/faq/43/9234.html",
     "https://hanmail-notice.daum.net/list/907?index=1"
   ],
@@ -21,7 +22,7 @@
     "titleLine1": "将 Daum Mail 连接到 Claude，",
     "titleLine2": "以及 Cursor、ChatGPT、任意 MCP 客户端",
     "lead": "为你的 AI 代理接入一个真正的 Daum 或 Hanmail 收件箱。使用 Kakao 应用专用密码，通过 IMAP 读取、搜索、发送、回复、定时与整理邮件，可在所有 MCP 客户端中使用而不止一个。",
-    "answer": "Claude 无法自行访问 Daum Mail。mcpemails 是一个托管 MCP 服务器，通过 imap.daum.net 端口 993 的 IMAP 与之连接，使用 Kakao 应用专用密码（앱 비밀번호）而不是你的 Kakao 账户密码进行认证。自 2025 年 1 月 2 日起，Daum 要求邮箱背后的 Kakao 账户开启两步验证，并要求每次 IMAP 和 POP3 登录都使用应用专用密码，因此普通密码在任何邮件客户端中都已无效。IMAP 本身是 Daum Mail 设置中的另一个开关，也必须打开。1 个收件箱免费。",
+    "answer": "Claude 无法自行访问 Daum Mail。MCPEmails 是一个托管 MCP 服务器，通过 imap.daum.net 端口 993 的 IMAP 与之连接，使用 Kakao 应用专用密码（앱 비밀번호）而不是你的 Kakao 账户密码进行认证。自 2025 年 1 月 2 日起，Daum 要求邮箱背后的 Kakao 账户开启两步验证，并要求每次 IMAP 和 POP3 登录都使用应用专用密码，因此普通密码在任何邮件客户端中都已无效。IMAP 本身是 Daum Mail 设置中的另一个开关，也必须打开。1 个收件箱免费。",
     "meta0": "1 个收件箱永久免费",
     "meta1": "Kakao 应用专用密码，而非你的密码",
     "meta2": "邮件实时获取，绝不存储"
@@ -32,7 +33,7 @@
   },
   "setup": [
     {
-      "h": "创建免费的 mcpemails 账户",
+      "h": "创建免费的 MCPEmails 账户",
       "p": "在 mcpemails.com 注册。免费套餐可连接一个收件箱并永久免费，无需信用卡。接下来的两步分别在两个不同的 Kakao 产品中进行，需要在两者之间切换。"
     },
     {
@@ -41,7 +42,7 @@
     },
     {
       "h": "在 Kakao 账户中生成应用专用密码",
-      "p": "前往 accounts.kakao.com，依次打开 계정 보안（账户安全）、2단계 인증（两步验证）、앱 비밀번호（应用专用密码）。在 KakaoTalk 中也可以通过 설정、카카오계정、2단계 인증、앱 비밀번호 进入同一页面。必须先开启两步验证，才能创建应用专用密码。生成一个密码，然后在 mcpemails 中选择 IMAP / SMTP，输入完整的 Daum 或 Hanmail 地址，并粘贴应用专用密码，而不是你的 Kakao 密码。"
+      "p": "前往 accounts.kakao.com，依次打开 계정 보안（账户安全）、2단계 인증（两步验证）、앱 비밀번호（应用专用密码）。在 KakaoTalk 中也可以通过 설정、카카오계정、2단계 인증、앱 비밀번호 进入同一页面。必须先开启两步验证，才能创建应用专用密码。生成一个密码，然后在 MCPEmails 中选择 IMAP / SMTP，输入完整的 Daum 或 Hanmail 地址，并粘贴应用专用密码，而不是你的 Kakao 密码。自 2025 年 12 月 1 日 Daum 服务分拆后，Kakao 的帮助文档说明 Daum Mail 的应用专用密码设置需在 Daum 会员管理（다음 회원 관리）中查看；如果在 Kakao 账户中找不到该选项，请到那里查看。"
     },
     {
       "h": "将 MCP URL 粘贴到你的 AI 客户端",
@@ -51,7 +52,7 @@
   "gotchas": [
     {
       "h": "凭据已移到 Kakao，而 Daum 自己的设置页对此只字未提",
-      "p": "Daum Mail 的 IMAP 设置页告诉你服务器、端口以及如何开启协议，但密码并不从那里来。自从 Daum 账户变成 Kakao 账户后，应用专用密码要在 accounts.kakao.com 的 계정 보안 下创建，而只有 Kakao 的帮助文档提到这一点。人们在 Daum 中启用 IMAP，试了 Kakao 密码，被拒绝后又回到 Daum 设置页去找一个根本不存在的错误。如果你正在寻找 Daum 的应用专用密码页面，那你就找错网站了。"
+      "p": "Daum Mail 的 IMAP 设置页告诉你服务器、端口以及如何开启协议，但密码并不从那里来。自从 Daum 账户变成 Kakao 账户后，应用专用密码要在 accounts.kakao.com 的 계정 보안 下创建，而只有 Kakao 的帮助文档提到这一点。人们在 Daum 中启用 IMAP，试了 Kakao 密码，被拒绝后又回到 Daum 设置页去找一个根本不存在的错误。此后有一点变化：自 2025 年 12 月 1 日 Daum 服务分拆后，Kakao 的帮助文档让 Daum Mail 用户到 Daum 会员管理（다음 회원 관리）中查看应用专用密码设置。"
     },
     {
       "h": "自 2025 年 1 月 2 日起，两步验证是强制的，而非可选",
@@ -74,7 +75,7 @@
   "faq": [
     {
       "q": "Claude 能用于 Daum Mail 吗？",
-      "a": "不能直接使用。Claude 没有内置的 Daum 连接器，也无法自行建立 IMAP 连接。将 mcpemails 这样的 MCP 服务器连接到你的 Daum 邮箱后，Claude 就能读取、搜索、发送、回复、转发、定时和整理其中的邮件，而且同一个连接也可在 Cursor 和其他 MCP 客户端中使用。"
+      "a": "不能直接使用。Claude 没有内置的 Daum 连接器，也无法自行建立 IMAP 连接。将 MCPEmails 这样的 MCP 服务器连接到你的 Daum 邮箱后，Claude 就能读取、搜索、发送、回复、转发、定时和整理其中的邮件，而且同一个连接也可在 Cursor 和其他 MCP 客户端中使用。"
     },
     {
       "q": "Daum Mail 的 IMAP 和 SMTP 设置是什么？",
@@ -86,7 +87,7 @@
     },
     {
       "q": "在哪里创建 Daum 应用专用密码？",
-      "a": "不在 Daum。登录 accounts.kakao.com，依次打开 계정 보안、2단계 인증、앱 비밀번호。在 KakaoTalk 中的路径是 설정、카카오계정、2단계 인증、앱 비밀번호。必须先开启两步验证，否则不会出现应用专用密码选项。把生成的密码复制到客户端的密码字段中。"
+      "a": "Daum 的帮助文档给出的是 Kakao 账户中的路径。登录 accounts.kakao.com，依次打开 계정 보안、2단계 인증、앱 비밀번호。在 KakaoTalk 中的路径是 설정、카카오계정、2단계 인증、앱 비밀번호。必须先开启两步验证，否则不会出现应用专用密码选项。把生成的密码复制到客户端的密码字段中。自 2025 年 12 月 1 日 Daum 服务分拆后，Kakao 的帮助文档说明 Daum Mail 的应用专用密码设置需在 Daum 会员管理（다음 회원 관리）中查看。"
     },
     {
       "q": "hanmail.net 地址使用相同的设置吗？",

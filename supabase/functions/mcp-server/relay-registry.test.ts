@@ -33,7 +33,13 @@ import {
   RelayUnavailableError,
   resetRelayStateForTests,
 } from "./smtp-relay.ts";
-import { relayedTransport, shouldRetrySmtpThroughRelay, SmtpAuthError, SmtpNotSentError } from "./smtp-client.ts";
+import {
+  mailFromRefusal,
+  relayedTransport,
+  shouldRetrySmtpThroughRelay,
+  SmtpAuthError,
+  SmtpNotSentError,
+} from "./smtp-client.ts";
 import {
   failedAfterPassword,
   ImapAuthError,
@@ -92,6 +98,9 @@ Deno.test("origin refusal text: the measured cases match, the ordinary refusals 
       "535 5.7.0 Authentication disabled due to threshold limitation",
       "550 Service refused, please try later. OFR105_103",
       "554 5.7.1 Client host rejected: listed at zen.spamhaus.org",
+      "554 5.7.1 - ERROR: Mail refused - <104.28.1.2> blocked - See https://www.spectrum.net/support/internet/understanding-email-error-codes AUP#Out-1130",
+      "SMTP MAIL FROM <a@twc.com> refused: 554 5.7.1 <104.28.1.2> blocked AUP#O-1010",
+      "SMTP MAIL FROM <a@b.it> refused: 550 5.1.0 <a@b.it> Connessione da 3.239.182.61 temporaneamente rifiutata / Connection from 3.239.182.61 temporarily rejected",
     ]
   ) assert(isOriginRefusalText(text), text);
   for (
@@ -100,6 +109,10 @@ Deno.test("origin refusal text: the measured cases match, the ordinary refusals 
       "535 5.7.8 Error: authentication failed:",
       "NO [ALERT] Application-specific password required: https://support.google.com/accounts/answer/185833 (Failure)",
       "SMTP RCPT TO <x@sis.uz> rejected: 550 The account or domain may not exist, they may be blacklisted, or missing the proper dns entries.",
+      "SMTP: expected 250, got 554 5.7.1 Message rejected due to content restrictions",
+      "554 5.7.1 Message refused as spam AUP#In-1000",
+      "SMTP authentication failed: 535 5.7.8 Authentication credentials invalid",
+      "AUP#Outlook-1130",
     ]
   ) assert(!isOriginRefusalText(text), text);
 });
@@ -192,6 +205,21 @@ Deno.test("smtp: what earns the relay retry", async () => {
       !shouldRetrySmtpThroughRelay(host, new SmtpNotSentError("SMTP RCPT TO <x@y.z> rejected: 452 4.2.2 mailbox full", true)),
       "an envelope refusal that does not name our address",
     );
+    assert(
+      !shouldRetrySmtpThroughRelay(host, mailFromRefusal("a@b.no", { code: 550, text: "5.7.1 <a@b.no>... Command rejected", lines: [] })),
+      "a MAIL FROM policy refusal that does not name our address",
+    );
+    assert(
+      shouldRetrySmtpThroughRelay(
+        host,
+        mailFromRefusal("a@b.no", { code: 550, text: "[ACR04] Amazon AWS IP 1.2.3.4 may not use this server", lines: [] }),
+      ),
+      "a MAIL FROM refusal that names our address",
+    );
+    assert(
+      !mailFromRefusal("a@b.no", { code: 553, text: "5.1.8 sender domain does not exist", lines: [] }).retryable,
+      "a MAIL FROM refusal of the sender address itself repeats on every attempt",
+    );
     assert(!shouldRetrySmtpThroughRelay(host, new SmtpAuthError("SMTP authentication failed: 535 5.7.8 bad")), "a wrong password");
     assert(!shouldRetrySmtpThroughRelay(host, new Error("after DATA: connection reset")), "possibly delivered");
     assert(
@@ -221,6 +249,10 @@ Deno.test("smtp: a relayed 465 row is submitted on 587, everything else is untou
   const base = { host: "smtp.telstra.com", email: "a@b", password: "p" };
   assertEquals(relayedTransport({ ...base, port: 465, security: "tls" }), { ...base, port: 587, security: "starttls" });
   assertEquals(relayedTransport({ ...base, port: 587, security: "starttls" }), { ...base, port: 587, security: "starttls" });
+  const aruba = { ...base, host: "out.postassl.it", port: 465, security: "tls" as const };
+  assertEquals(relayedTransport(aruba, false), { ...aruba, port: 587, security: "starttls" }, "465 stays off until the box carries it");
+  assertEquals(relayedTransport(aruba, true), aruba, "Aruba Business keeps 465 once the box carries it");
+  assertEquals(relayedTransport({ ...base, port: 465, security: "tls" }, true), { ...base, port: 587, security: "starttls" }, "other hosts keep the 587 rule");
 });
 
 Deno.test("imap: what earns the relay retry", async () => {

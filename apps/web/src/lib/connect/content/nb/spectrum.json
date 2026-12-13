@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://www.spectrum.net/support/internet/mobile-email-setup",
+    "https://www.spectrum.net/support/internet/spectrum-email-quota-and-settings-bhn-and-twc",
+    "https://www.spectrum.net/support/internet/create-spectrum-email-account"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Passordet til e-postadressen du har fra Spectrum",
+    "helpUrl": "https://www.spectrum.net/support/internet/mobile-email-setup",
+    "usernameForm": "Hele e-postadressen du har fra Spectrum, for eksempel name@twc.com, name@charter.net eller name@tampabay.rr.com.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Spectrum-e-post i Claude: rr.com, twc.com, charter.net",
+    "description": "Koble Spectrum-e-post til Claude eller MCP-klienter via IMAP på port 993. Serveren avhenger av domenet: mail.twc.com, mobile.charter.net eller Brighthouse."
+  },
+  "hero": {
+    "eyebrow": "Spectrum + AI",
+    "titleLine1": "Koble Spectrum-e-post til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din en ekte Spectrum-innboks. Les, søk i og organiser e-post fra Roadrunner, TWC, Charter og Bright House via IMAP, med serveren Spectrum tildeler adressedomenet ditt.",
+    "answer": "Claude når ikke Spectrum-e-post på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på port 993 og autentiserer med hele e-postadressen du har fra Spectrum, og passordet til den, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke i og organisere den e-posten, og sende gjennom Spectrums server på port 587. Spectrum har tre e-postservere, og adressedomenet ditt avgjør hvilken som er din: mail.twc.com, mobile.charter.net eller mail.brighthouse.com. Du trenger ikke app-passord. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "E-postpassord, serveren følger domenet ditt",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler Spectrum-e-post seg til: tre servere, valgt etter domene",
+    "body": "Spectrums oppsettsside oppgir de samme innstillingene for alle, IMAP med SSL på, innkommende port 993, utgående port 587 og krav om autentisering, og ett servernavn for begge retninger som avhenger av domenet. Adresser på charter.net, spectrum.net og bresnan.net bruker <code>mobile.charter.net</code>. Adresser på brighthouse.com og på bak.rr.com, bham.rr.com, cfl.rr.com, emore.rr.com, eufala.rr.com, indy.rr.com, mi.rr.com, panhandle.rr.com og tampabay.rr.com bruker <code>mail.brighthouse.com</code>. Spectrum tildeler <code>mail.twc.com</code> til twc.com og til alle domener som slutter på .rr.com og ikke står i den listen. Brukernavnet er hele adressen, og passordet er e-postpassordet."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort."
+    },
+    {
+      "h": "Finn serveren for adressedomenet ditt",
+      "p": "Se på det som står etter krøllalfaen i adressen din, og finn det i listen over. De fleste Roadrunner-adresser, som de på nc.rr.com, hører til <code>mail.twc.com</code>. Har du ikke logget inn på lenge, logger du først inn på Spectrum.net, for Spectrum låser postkasser etter 180 dager uten aktivitet."
+    },
+    {
+      "h": "Skriv inn adressen, passordet og serveren din i MCPEmails",
+      "p": "Velg IMAP / SMTP og skriv inn hele adressen og e-postpassordet. Skriv inn serveren din som IMAP-vert på port 993 og det samme navnet som SMTP-vert på port 587, med mindre de allerede er riktig fylt ut for domenet ditt."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere Spectrum-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Feil server av de tre avviser et riktig passord",
+      "p": "Hver server kjenner bare sine egne domener. En charter.net-adresse på <code>mail.twc.com</code> feiler som om passordet var feil. Sjekk serveren mot Spectrums liste før du tilbakestiller et passord. Alle tre navnene svarte på IMAP-testen vår på port 993."
+    },
+    {
+      "h": "Postkasser låses etter 180 dager og kan tømmes etter 400",
+      "p": "Spectrum sier at postkassen låses og innkommende meldinger avvises etter 180 dager uten aktivitet, og at innholdet kan bli slettet permanent etter 400 dager. Du låser den opp ved å logge inn på Spectrum.net. E-post som ble sendt til deg mens den var låst, kan ikke gjenopprettes."
+    },
+    {
+      "h": "Spectrum oppretter ikke lenger e-postadresser",
+      "p": "Spectrums side sier at webmailtjenesten ikke lenger er tilgjengelig for nye kunder, og at du ikke kan opprette en adresse hvis du ikke allerede har en fra Spectrum. Eksisterende adresser virker som før. Blir internettabonnementet avsluttet, sier Spectrum at alle postkasser og alt innhold kan bli slettet."
+    }
+  ],
+  "limits": [
+    "Spectrum gir hver adresse 5 GB lagring og begrenser innkommende og utgående meldinger til 30 MB.",
+    "Spectrum sletter meldinger i Trash etter 3 dager og i Spam etter 14 dager. Be agenten flytte e-post den skal ta vare på, til en annen mappe enn Trash.",
+    "Serverne annonserer MOVE, men ikke IDLE, så en flytting tar én kommando, og ny e-post finnes ved polling. De oppgir ingen innloggingsmekanismer, så den vanlige LOGIN-kommandoen brukes inne i TLS-tilkoblingen."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med Spectrum-e-post?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd kobling for Spectrum-e-post og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til den e-posten, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for Spectrum-e-post?",
+      "a": "IMAP på port 993 med SSL og SMTP på port 587 med autentisering, på samme servernavn: mail.twc.com, mobile.charter.net eller mail.brighthouse.com, avhengig av adressedomenet ditt. Brukernavnet er hele adressen. De tre IMAP-vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+    },
+    {
+      "q": "Hvilken server bruker rr.com-adressen min?",
+      "a": "Spectrum oppgir ni regionale rr.com-domener på mail.brighthouse.com: bak, bham, cfl, emore, eufala, indy, mi, panhandle og tampabay. Alle andre domener som slutter på .rr.com, bruker mail.twc.com."
+    },
+    {
+      "q": "Trenger jeg et app-passord for Spectrum-e-post?",
+      "a": "Nei. Spectrums oppsettsside ber om passordet til e-postadressen du har fra Spectrum, og nevner verken app-passord eller noen innstilling som må slås på."
+    },
+    {
+      "q": "Lagres Spectrum-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra Spectrum via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en Spectrum-innboks",
+    "sub": "Koble til Spectrum-e-post på minutter med innstillingene Spectrum publiserer. Én innboks gratis for alltid, uten kort."
+  }
+}

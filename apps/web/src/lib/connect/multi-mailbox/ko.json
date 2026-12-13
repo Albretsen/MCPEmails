@@ -1,0 +1,10 @@
+{
+  "eyebrow": "여러 메일함",
+  "title": "회사의 모든 {provider} 메일함을 에이전트 하나로",
+  "body": "회사에서 {provider} 주소를 info@, sales@, invoices@처럼 여러 개 운영한다면 각 주소를 같은 MCPEmails 워크스페이스에 연결하세요. 그러면 AI 클라이언트가 Claude, ChatGPT, Cursor를 비롯한 어떤 MCP 클라이언트에서든 MCP URL 하나로 모든 메일함에 접근합니다. 도구 호출마다 대상 메일함을 지정하고, 메일함마다 보낸 사람 이름과 서명을 따로 유지하며, 답장은 해당 메일이 속한 메일함에서 발송됩니다.",
+  "plans": "Free는 메일함 1개, Personal은 3개, Pro는 최대 10개, Business는 필요한 만큼 연결할 수 있으며, 모두 로그인 하나로 사용합니다.",
+  "pricingLink": "요금제와 요금제별 연결 가능한 메일함 수 비교",
+  "link": "한 사람이 에이전트 하나로 회사의 모든 메일함을 운영하는 방법",
+  "faqQ": "여러 {provider} 메일함을 같은 AI 에이전트에 연결할 수 있나요?",
+  "faqA": "네. 각 {provider} 주소를 하나의 MCPEmails 워크스페이스에 연결하면 AI 클라이언트가 같은 MCP URL로 모든 메일함에 접근합니다. 도구 호출마다 대상 메일함을 지정하므로, sales@로 온 메일에 대한 답장은 sales@에서 발송됩니다. Free는 메일함 1개, Personal은 3개, Pro는 최대 10개, Business는 필요한 만큼 연결할 수 있습니다."
+}

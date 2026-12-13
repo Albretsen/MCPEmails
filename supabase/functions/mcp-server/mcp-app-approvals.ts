@@ -53,6 +53,7 @@ import { neutralizeList, neutralizeMaybe, neutralizeText } from "./text-safety.t
 import { plainTextBodyToHtml } from "./signature-compose.ts";
 import { EMAIL_HTML_MAX_LENGTH } from "./signature-sanitizer.ts";
 import { approvedDraftSnapshotFrom } from "./draft-send-snapshot.ts";
+import { openApprovalSummary, sealApprovalSummary } from "./approval-summary.ts";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -62,17 +63,67 @@ import { approvedDraftSnapshotFrom } from "./draft-send-snapshot.ts";
 export const CARD_SCHEMA_VERSION = "review-card-v1";
 
 /**
- * How long a queued send stays decidable. After this, no human and no tool can
- * turn it into a delivery: the decide paths refuse it, the tools here retire
- * the row, and the scheduled-send dispatcher re-checks it before running the
- * original operation.
+ * The DEFAULT time a queued send stays decidable. After its window, no human
+ * and no tool can turn it into a delivery: the decide paths refuse it, the
+ * tools here retire the row, and the scheduled-send dispatcher re-checks it
+ * before running the original operation.
  *
- * 24h is chosen to match the `outbound_idempotency` retention window, so a
- * caller retrying with the same `idempotency_key` after an approval lapses
- * always finds either a live approval or a clean slate — never a dead record
- * it cannot get past.
+ * A workspace may choose a longer window on the Approvals page
+ * (`workspaces.approval_window_hours`, migration 20261114110000); see
+ * `approvalTtlMsForHours`. 24h matches the `outbound_idempotency` retention
+ * window, and a longer approval stretches its idempotency record to the same
+ * deadline, so a caller retrying with the same `idempotency_key` always finds
+ * either a live approval or a clean slate, never a dead record it cannot get
+ * past.
  */
 export const APPROVAL_TTL_MS = 24 * 60 * 60 * 1000;
+
+/** The windows a workspace may pick, in hours. Mirrors the DB CHECK. */
+export const APPROVAL_WINDOW_HOURS = [24, 72, 168, 336] as const;
+
+/**
+ * The approval TTL for a stored `approval_window_hours`. Anything that is not
+ * one of the allowed windows (a missing column, null, garbage) is the 24h
+ * default: an unreadable setting must never lengthen the window.
+ */
+export function approvalTtlMsForHours(hours: unknown): number {
+  return typeof hours === "number" && (APPROVAL_WINDOW_HOURS as readonly number[]).includes(hours)
+    ? hours * 60 * 60 * 1000
+    : APPROVAL_TTL_MS;
+}
+
+/**
+ * How long a forward held by an automation rule stays decidable. Nobody is
+ * waiting on the other side of a rule, so a day was too short for a weekend.
+ *
+ * This outlives the 24h ledger window on purpose, and it is safe because of
+ * where a rule forward's ledger row is written: at DISPATCH, not at queue time.
+ * The runner has no caller key and no retrying caller, so nothing depends on a
+ * row surviving the wait, and a row claimed when the approved send runs lives
+ * its full 24h from that moment, however late the approval came. See
+ * `prepareRuleForward` in index.ts.
+ */
+export const RULE_FORWARD_APPROVAL_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * The decision window for a new approval. The rule is a label; see
+ * queueSendApproval. `workspaceTtlMs` is the workspace's own approval window
+ * (approvalTtlMsForHours); a rule forward keeps at least 7 days, and the longer
+ * of the two when the workspace chose 14.
+ */
+export function approvalTtlMs(rule: unknown, workspaceTtlMs: number = APPROVAL_TTL_MS): number {
+  return rule ? Math.max(RULE_FORWARD_APPROVAL_TTL_MS, workspaceTtlMs) : workspaceTtlMs;
+}
+
+/** A forward an automation rule queued, by either link column (see origin.ts on the web). */
+export function isRuleForwardApproval(row: {
+  operation?: unknown;
+  triage_rule_id?: unknown;
+  triage_rule_name?: unknown;
+}): boolean {
+  return row.operation === "email_forward" &&
+    (typeof row.triage_rule_id === "string" || typeof row.triage_rule_name === "string");
+}
 
 /** Contract §2: each body is clipped at 64 KB and the clip is flagged. */
 const BODY_CLIP_BYTES = 64 * 1024;
@@ -260,6 +311,27 @@ export const PENDING_APPROVAL_COLUMNS = [
   "expires_at",
 ] as const;
 
+/**
+ * The rule link on a held forward (migration 20261031150000).
+ *
+ * The only columns a rule forward's insert may drop. Not added to the list
+ * above, because `writeTolerantly` drops every listed key it finds: a database
+ * behind on this migration would also lose `expires_at`, and a request with no
+ * expiry never lapses. Losing the link only loses the label.
+ */
+export const APPROVAL_RULE_LINK_COLUMNS = ["triage_rule_id", "triage_rule_name"] as const;
+
+/** Which automation rule queued a held send. Labels the row; grants nothing. */
+export interface ApprovalRuleOrigin {
+  id: string;
+  name: string;
+}
+
+/** The insert columns for an origin. An AI send has none and writes neither. */
+export function approvalRuleLinkColumns(rule?: ApprovalRuleOrigin): Record<string, string> {
+  return rule ? { triage_rule_id: rule.id, triage_rule_name: rule.name } : {};
+}
+
 // ---------------------------------------------------------------------------
 // Envelope builders (contract §§1-5)
 // ---------------------------------------------------------------------------
@@ -397,7 +469,8 @@ interface ApprovalRow {
   operation: string;
   payload: unknown;
   payload_encrypted: boolean | null;
-  summary: Record<string, unknown> | null;
+  /** Stored shape: the `{v,data}` wrapper, or a plain object on older rows. */
+  summary: unknown;
   send_at: string | null;
   status: string;
   created_at: string | null;
@@ -533,7 +606,7 @@ async function loadPendingApproval(
           outcome: "expired",
           headline: "This request expired before it was decided.",
           detail:
-            "Pending sends stay decidable for 24 hours. Nothing was sent. Ask the agent to compose it again if it is still wanted.",
+            "It was not decided before its deadline. Nothing was sent. Ask the agent to compose it again if it is still wanted.",
           affected_count: 0,
           dashboard_url: `${deps.appUrl}/dashboard/approvals`,
           error_code: null,
@@ -742,13 +815,20 @@ export function summaryFromSnapshot(
   }, typeof prev.forward_carries_original === "boolean" ? "email_forward" : undefined);
 }
 
+/** The `from` (Send As) address a held request will send as, if it names one. */
+export function heldSenderAddress(snapshot: Record<string, unknown> | null | undefined): string | null {
+  const from = snapshot?.from;
+  return typeof from === "string" && from.trim() ? from.trim() : null;
+}
+
 async function buildOutboundEnvelope(
   deps: ApprovalDeps,
   caller: ApprovalCaller,
   row: ApprovalRow,
 ): Promise<Record<string, unknown>> {
   const snapshot = await readSnapshot(deps, row);
-  const summary = (row.summary ?? {}) as Record<string, unknown>;
+  // Encrypted since 2026-10-30; older rows hold the plain object (both read).
+  const summary = await openApprovalSummary(row.summary, deps.decrypt);
 
   const { data: inbox } = await deps.db
     .from("inboxes")
@@ -849,7 +929,9 @@ async function buildOutboundEnvelope(
       review_url: approvalReviewUrl(deps.appUrl, row.id),
       identity: {
         inbox_id: inboxRow.id ?? row.inbox_id,
-        email_address: neutralizeMaybe(inboxRow.email_address ?? null),
+        // The Send As address when the request names one (email_send stores
+        // it since 2026-11-23; reply and forward keep their raw arguments).
+        email_address: neutralizeMaybe(heldSenderAddress(snapshot) ?? inboxRow.email_address ?? null),
         display_name: neutralizeMaybe(inboxRow.display_name ?? null),
         provider: inboxRow.provider ?? null,
         service: inboxRow.service ?? null,
@@ -960,7 +1042,7 @@ export function heldSendToolResult(
   envelope: Record<string, unknown> | null,
 ): { content: { type: string; text: string }[]; structuredContent: Record<string, unknown> } {
   return {
-    content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
+    content: [{ type: "text", text: JSON.stringify(payload) }],
     structuredContent: envelope ? { ...payload, ...envelope } : payload,
   };
 }
@@ -1373,7 +1455,10 @@ export async function runApprovalUpdate(
         // Refreshing the summary is not cosmetic: it is what the dashboard queue
         // and the approve page render. `row.summary` is passed so a reply's
         // provider-resolved recipients and subject survive a body-only edit.
-        summary: summaryFromSnapshot(updated, row.summary),
+        summary: await sealApprovalSummary(
+          summaryFromSnapshot(updated, await openApprovalSummary(row.summary, deps.decrypt)),
+          deps.encrypt,
+        ),
       })
       .eq("id", row.id)
       .eq("workspace_id", caller.workspace_id)

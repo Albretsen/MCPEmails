@@ -1,0 +1,96 @@
+{
+  "_sources": [
+    "https://www.123-reg.co.uk/help/use-imap-settings-to-add-my-professional-email-to-a-client-32204",
+    "https://www.123-reg.co.uk/support/email/how-do-i-set-up-an-email-client-with-123-mail/",
+    "https://www.123-reg.co.uk/support/email/pop3-vs-imap-which-one-should-you-choose/",
+    "https://www.123-reg.co.uk/terms/professional-email-drive/"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Le mot de passe de votre boîte mail",
+    "helpUrl": "https://www.123-reg.co.uk/help/use-imap-settings-to-add-my-professional-email-to-a-client-32204",
+    "usernameForm": "Votre adresse e-mail complète sur votre propre domaine, par exemple hello@example.co.uk.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "E-mail 123 Reg dans Claude : IMAP pour votre domaine",
+    "description": "Connectez 123 Reg Professional Email à Claude ou tout client MCP sur imap.secureserver.net:993, avec votre adresse e-mail et le mot de passe de la boîte."
+  },
+  "hero": {
+    "eyebrow": "123 Reg + IA",
+    "titleLine1": "Connectez votre messagerie 123 Reg à Claude,",
+    "titleLine2": "Cursor, ChatGPT, tout client MCP",
+    "lead": "Offrez à votre agent IA la boîte que vous hébergez chez 123 Reg. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier de votre propre domaine en IMAP avec les serveurs que 123 Reg publie.",
+    "answer": "Claude ne peut pas accéder seul à une boîte 123 Reg. MCPEmails est un serveur MCP hébergé qui la connecte en IMAP sur imap.secureserver.net, port 993, en s'authentifiant avec votre adresse e-mail et le mot de passe de la boîte, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. 123 Reg appelle Generation 2 les boîtes hébergées sur ces serveurs. Les boîtes Generation 1, plus anciennes, étaient configurées avec imap.123-reg.co.uk, un nom qui a répondu à notre test comme le même serveur. Une boîte est gratuite, pour toujours.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "Mot de passe de la boîte, adresse complète comme identifiant",
+    "meta2": "E-mails récupérés en direct, jamais stockés"
+  },
+  "method": {
+    "title": "Comment la messagerie 123 Reg se connecte : les serveurs secureserver.net",
+    "body": "Le guide Professional Email de 123 Reg donne <code>imap.secureserver.net</code> sur le port 993 en SSL/TLS comme serveur entrant, et <code>smtpout.secureserver.net</code> sur le port 465, ou 587 en STARTTLS, comme serveur sortant. Le nom d'utilisateur est votre adresse e-mail et le mot de passe est celui de votre messagerie. Ce sont les serveurs de messagerie que GoDaddy, maison mère de 123 Reg, exploite aussi pour ses propres clients. L'article de 123 Reg sur POP et IMAP distingue les deux plateformes par le nom du serveur : les boîtes Generation 2 utilisent <code>imap.secureserver.net</code> et les boîtes Generation 1 utilisent <code>imap.123-reg.co.uk</code>."
+  },
+  "setup": [
+    {
+      "h": "Créez votre compte MCPEmails gratuit",
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte pour toujours et ne demande aucune carte bancaire."
+    },
+    {
+      "h": "Munissez-vous du mot de passe de la boîte, pas de celui du compte 123 Reg",
+      "p": "Chaque boîte a son propre mot de passe, distinct de celui qui vous sert à ouvrir votre panneau de contrôle 123 Reg. Si vous ne le connaissez pas, réinitialisez-le avant de commencer, à l'endroit du panneau de contrôle où vos boîtes sont listées."
+    },
+    {
+      "h": "Saisissez l'adresse et son mot de passe dans MCPEmails",
+      "p": "Choisissez IMAP / SMTP, puis saisissez l'adresse e-mail complète et le mot de passe de la boîte. Si les serveurs ne sont pas renseignés automatiquement, indiquez <code>imap.secureserver.net</code> sur le port 993 et <code>smtpout.secureserver.net</code> sur le port 465."
+    },
+    {
+      "h": "Collez l'URL MCP dans votre client IA",
+      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier 123 Reg."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Deux générations, que seul le nom du serveur distingue",
+      "p": "Le seul critère que donne 123 Reg pour savoir sur quelle plateforme se trouve une boîte est le serveur entrant qu'utilise une application de messagerie déjà configurée : <code>imap.secureserver.net</code> signifie Generation 2, <code>imap.123-reg.co.uk</code> signifie Generation 1. Quand nous nous sommes connectés aux deux noms, ils ont renvoyé le même message d'accueil : commencez donc par les réglages secureserver.net."
+    },
+    {
+      "h": "Avec la double authentification, il faut parfois un mot de passe d'application",
+      "p": "L'article de configuration de 123 Reg indique que si votre compte utilise l'authentification à deux facteurs, un mot de passe propre à l'application peut être nécessaire. Il ne donne aucune étape pour en créer un. Si le mot de passe de la boîte est refusé alors que la double authentification est active, cherchez l'option de mot de passe d'application dans les paramètres de sécurité de la boîte elle-même."
+    },
+    {
+      "h": "Un compte resté en POP prive tous les autres lecteurs du courrier",
+      "p": "123 Reg qualifie POP de service dépassé et demande à ses clients de rajouter le compte en IMAP. Ici, cela compte : un client POP qui télécharge puis supprime les messages les retire du serveur, et votre agent ne les voit donc jamais. Vérifiez qu'aucun ancien appareil ne relève encore la boîte en POP."
+    }
+  ],
+  "limits": [
+    "Les conditions de Professional Email de 123 Reg fixent à 30 Mo la taille d'un e-mail et à moins de 25 Mo celle des pièces jointes. Lors de notre test, le serveur d'envoi a annoncé 30 000 000 octets, ce qui concorde.",
+    "Les mêmes conditions autorisent 30 connexions IMAP simultanées par boîte depuis une même adresse IP source.",
+    "Le serveur annonce IDLE avant la connexion mais pas MOVE : un déplacement se fait donc par copie puis suppression."
+  ],
+  "faq": [
+    {
+      "q": "Claude fonctionne-t-il avec la messagerie 123 Reg ?",
+      "a": "Pas seul. Claude n'a pas de connecteur 123 Reg intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude accès à ce courrier, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+    },
+    {
+      "q": "Quels sont les réglages IMAP et SMTP de 123 Reg ?",
+      "a": "IMAP : imap.secureserver.net sur le port 993 en SSL/TLS. SMTP : smtpout.secureserver.net sur le port 465 en SSL/TLS, ou 587 en STARTTLS. Le nom d'utilisateur est votre adresse e-mail et le mot de passe est celui de la boîte. Les deux serveurs ont été confirmés par une connexion TLS réelle à la date indiquée sur cette page."
+    },
+    {
+      "q": "Mon application de messagerie utilise imap.123-reg.co.uk. Est-ce une erreur ?",
+      "a": "Non. 123 Reg donne ce nom pour les boîtes Generation 1. Il a répondu à notre test avec le même message d'accueil qu'imap.secureserver.net : l'un comme l'autre mène au service. Les noms en secureserver.net sont ceux des guides actuels de 123 Reg."
+    },
+    {
+      "q": "Est-ce la même chose que la messagerie GoDaddy ?",
+      "a": "Les serveurs, oui. 123 Reg fait partie de GoDaddy et son offre Professional Email tourne sur la plateforme de messagerie secureserver.net. Vous gérez toujours la boîte et son mot de passe dans votre compte 123 Reg."
+    },
+    {
+      "q": "Mon courrier 123 Reg est-il stocké sur vos serveurs ?",
+      "a": "Non. Les messages sont récupérés en direct chez 123 Reg en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le corps des messages n'est pas conservé."
+    }
+  ],
+  "ctaBand": {
+    "title": "Offrez une boîte 123 Reg à votre IA",
+    "sub": "Connectez votre messagerie 123 Reg en quelques minutes avec les réglages que 123 Reg publie. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

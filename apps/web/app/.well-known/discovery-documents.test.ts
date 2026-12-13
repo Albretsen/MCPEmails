@@ -51,7 +51,7 @@ const EXPECTED_GET_HEADERS: Array<[string, string]> = [
   ['access-control-allow-headers', 'Content-Type'],
   ['access-control-allow-methods', 'GET, OPTIONS'],
   ['access-control-allow-origin', '*'],
-  ['cache-control', 'max-age=3600'],
+  ['cache-control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800'],
   ['content-type', 'application/json'],
 ];
 
@@ -72,8 +72,9 @@ function expectedBodies(base: string) {
     `"registration_endpoint":"${base}/api/oauth/register","revocation_endpoint":"${base}/api/oauth/revoke",` +
     `"userinfo_endpoint":"${base}/api/oauth/userinfo","scopes_supported":[${SCOPES},"openid","email"],` +
     `"response_types_supported":["code"],"grant_types_supported":["authorization_code","refresh_token"],` +
-    `"code_challenge_methods_supported":["S256"],"token_endpoint_auth_methods_supported":["none"],` +
-    `"revocation_endpoint_auth_methods_supported":["none"],"client_id_metadata_document_supported":true`;
+    `"code_challenge_methods_supported":["S256"],"token_endpoint_auth_methods_supported":["none","client_secret_basic","client_secret_post"],` +
+    `"revocation_endpoint_auth_methods_supported":["none","client_secret_basic","client_secret_post"],"client_id_metadata_document_supported":true,` +
+    `"authorization_response_iss_parameter_supported":true`;
   return {
     authorizationServer: `${authorizationServerBody}}`,
     protectedResource:

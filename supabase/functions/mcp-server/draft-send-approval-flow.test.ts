@@ -139,6 +139,19 @@ async function holdDraftSend(draft: FakeDraft, args: Row = {}) {
 }
 
 /** A Supabase client for the dispatcher: applies eq/is/lt/lte, mutates on update. */
+/**
+ * credential_inbox_scope (inbox visibility, migration 20261111190000): nothing
+ * in these fixtures is anyone's hidden private inbox, so every key is
+ * unrestricted. scheduled-send-tenancy.test.ts covers the refusals.
+ */
+function visibilityRpc(name: string, args: Record<string, unknown>) {
+  return Promise.resolve(
+    name === "credential_inbox_scope"
+      ? { data: { restricted: false, inbox_ids: args.p_inbox_ids ?? null }, error: null }
+      : { data: null, error: { message: `unexpected rpc ${name}` } },
+  );
+}
+
 function recordingClient(tables: Record<string, Row[]>) {
   const from = (table: string) => {
     const eq: Array<[string, unknown]> = [];
@@ -164,6 +177,7 @@ function recordingClient(tables: Record<string, Row[]>) {
       is: (c: string, v: unknown) => (is.push([c, v]), builder),
       lt: (c: string, v: unknown) => (lt.push([c, v]), builder),
       lte: (c: string, v: unknown) => (lte.push([c, v]), builder),
+      or: () => builder,
       order: () => builder,
       limit: () => builder,
       single: () => {
@@ -176,7 +190,7 @@ function recordingClient(tables: Record<string, Row[]>) {
     };
     return builder;
   };
-  return { from };
+  return { from, rpc: visibilityRpc };
 }
 
 /** Run the dispatcher over one approved approval whose payload is `payload` (encrypted as stored). */
@@ -254,8 +268,12 @@ Deno.test("held draft send: the approval records the draft, Bcc and body include
   assertEquals(snapshot.subject, "Q3 notes");
   assert(String(snapshot.body_text).includes("See you Thursday."), "the body the reviewer reads");
   assert(/^[0-9a-f]{64}$/.test(String(payload.draft_digest)), "a digest to check at dispatch");
-  // The plaintext summary (dashboard queue, model channel) keeps Bcc as a count.
-  const summary = row.summary as Row;
+  // The summary (dashboard queue, model channel) keeps Bcc as a count. It is
+  // stored encrypted like the payload, never in clear (2026-10-30).
+  const sealed = row.summary as Row;
+  assertEquals(sealed.v, 1, "summary stored as the encrypted wrapper");
+  assert(!JSON.stringify(sealed).includes("Q3 notes"), "no subject in clear");
+  const summary = await decryptStored(String(sealed.data));
   assertEquals(summary.bcc_count, 1);
   assertEquals(summary.subject, "Q3 notes");
   assert(!JSON.stringify(summary).includes("audit@example.com"), "no Bcc address in the summary");

@@ -1,0 +1,96 @@
+{
+  "_sources": [
+    "https://www.virginmedia.com/help/broadband/manage-email-settings",
+    "https://www.virginmedia.com/help/email-1/email-service-change",
+    "https://www.virginmedia.com/help/billing-and-payments/how-to-send-an-email",
+    "https://support.junara.com/hc/en-au/articles/17992301363983-Frequently-Asked-Questions-FAQ-for-Virgin-Media-customers"
+  ],
+  "auth": {
+    "method": "app-password",
+    "label": "Mot de passe d'application Virgin Media Mail",
+    "helpUrl": "https://www.virginmedia.com/help/broadband/manage-email-settings",
+    "usernameForm": "Votre adresse e-mail Virgin Media complète, par exemple name@virginmedia.com, name@ntlworld.com ou name@blueyonder.co.uk.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Virgin Media Mail dans Claude : mot de passe d'app et IMAP",
+    "description": "Connectez Virgin Media Mail à Claude ou tout client MCP sur imap.virginmedia.com:993, avec un mot de passe d'application Virgin Media Mail, pas l'habituel."
+  },
+  "hero": {
+    "eyebrow": "Virgin Media + IA",
+    "titleLine1": "Connectez Virgin Media Mail à Claude,",
+    "titleLine2": "Cursor, ChatGPT, tout client MCP",
+    "lead": "Offrez à votre agent IA une vraie boîte Virgin Media. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier en IMAP, en vous connectant avec le mot de passe d'application que Virgin Media délivre pour les applications de messagerie.",
+    "answer": "Claude ne peut pas accéder seul à Virgin Media Mail. MCPEmails est un serveur MCP hébergé qui le connecte en IMAP sur imap.virginmedia.com, port 993, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. Virgin Media n'accepte pas ici votre mot de passe My Virgin Media. Les applications de messagerie se connectent avec un mot de passe d'application Virgin Media Mail distinct, que vous générez dans My Virgin Media, sous Account settings puis Account details. Une boîte est gratuite, pour toujours.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "Mot de passe d'application Virgin Media Mail, adresse complète",
+    "meta2": "E-mails récupérés en direct, jamais stockés"
+  },
+  "method": {
+    "title": "Comment Virgin Media Mail se connecte : IMAP avec un mot de passe d'application",
+    "body": "La page d'aide de Virgin Media donne <code>imap.virginmedia.com</code> en SSL sur le port 993 pour la réception et <code>smtp.virginmedia.com</code> en SSL sur le port 465 pour l'envoi. Le nom d'utilisateur est votre adresse e-mail Virgin Media complète. Pour le mot de passe, dans tous les cas, la page demande d'utiliser votre mot de passe d'application de messagerie Virgin Media. Elle explique pourquoi : IMAP et POP ne peuvent pas demander de seconde étape de connexion, les applications de messagerie reçoivent donc leur propre mot de passe. Le webmail et My Virgin Media gardent votre mot de passe habituel. La même page couvre les adresses @ntlworld.com, @blueyonder.co.uk et @virgin.net."
+  },
+  "setup": [
+    {
+      "h": "Créez votre compte MCPEmails gratuit",
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte pour toujours et ne demande aucune carte bancaire."
+    },
+    {
+      "h": "Générez un mot de passe d'application Virgin Media Mail",
+      "p": "Connectez-vous à My Virgin Media dans l'application. Allez dans <b>Account settings</b>, puis <b>Account details</b>. Sous <b>Virgin Media Mail</b>, touchez <b>Manage</b> à côté de <b>Manage your Virgin Media Mail app password</b>, puis <b>Generate new App password</b>, et suivez les instructions. Copiez le mot de passe affiché."
+    },
+    {
+      "h": "Saisissez l'adresse complète et le mot de passe d'application dans MCPEmails",
+      "p": "Choisissez IMAP / SMTP, saisissez votre adresse e-mail complète et collez le mot de passe d'application. Si les serveurs ne sont pas renseignés automatiquement, indiquez <code>imap.virginmedia.com</code> sur le port 993 et <code>smtp.virginmedia.com</code> sur le port 465."
+    },
+    {
+      "h": "Collez l'URL MCP dans votre client IA",
+      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier Virgin Media Mail."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Un seul mot de passe d'application pour toutes vos applications",
+      "p": "Virgin Media indique que le mot de passe généré sert à toutes les applications qui accèdent à votre messagerie, et que si vous en créez un nouveau, vous devez mettre à jour toutes vos applications existantes. En générer un neuf pour MCPEmails déconnecte donc aussi l'application de messagerie de votre téléphone. Si vous en avez déjà un enregistré quelque part, utilisez celui-là."
+    },
+    {
+      "h": "La messagerie Virgin Media passe chez Junara",
+      "p": "Virgin Media transfère son service de messagerie à une société nommée Junara. Il indique qu'après le transfert, une boîte ouverte dans une application tierce aura le même aspect et que vous ne devriez pas avoir à changer de réglages. Les guides de configuration de Junara donnent <code>imap.junara.com</code> et <code>smtp.junara.com</code>. Si la connexion s'interrompt après le transfert de votre boîte, reconnectez-la avec les réglages que Junara vous fournit."
+    },
+    {
+      "h": "Plus de nouvelles adresses Virgin Media",
+      "p": "Virgin Media indique ne pas pouvoir créer de nouvelles adresses e-mail Virgin Media pour ses nouveaux clients. Les adresses existantes continuent de fonctionner, et cette page les concerne."
+    }
+  ],
+  "limits": [
+    "Virgin Media indique que les fichiers ne peuvent pas dépasser 25 Mo, données d'encodage comprises, et que des pièces jointes de 22 à 25 Mo sont parfois trop volumineuses.",
+    "Le mot de passe d'application est commun à toutes les applications. Le remplacer déconnecte les autres jusqu'à leur mise à jour.",
+    "Le serveur annonce IDLE avant la connexion mais pas MOVE : un déplacement se fait donc par copie puis suppression."
+  ],
+  "faq": [
+    {
+      "q": "Claude fonctionne-t-il avec Virgin Media Mail ?",
+      "a": "Pas seul. Claude n'a pas de connecteur Virgin Media Mail intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude accès à ce courrier, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+    },
+    {
+      "q": "Quels sont les réglages IMAP et SMTP de Virgin Media Mail ?",
+      "a": "IMAP : imap.virginmedia.com sur le port 993 en SSL. SMTP : smtp.virginmedia.com sur le port 465 en SSL. Le nom d'utilisateur est votre adresse e-mail complète et le mot de passe est votre mot de passe d'application Virgin Media Mail. Les deux serveurs ont été confirmés par une connexion TLS réelle à la date indiquée sur cette page."
+    },
+    {
+      "q": "Pourquoi mon mot de passe Virgin Media est-il refusé ?",
+      "a": "Parce que les applications de messagerie ne l'utilisent pas. La page de Virgin Media donne comme mot de passe IMAP et SMTP votre mot de passe d'application de messagerie Virgin Media, distinct de celui de My Virgin Media. Générez-en un dans My Virgin Media, sous Account settings puis Account details."
+    },
+    {
+      "q": "Les adresses ntlworld.com et blueyonder.co.uk fonctionnent-elles ?",
+      "a": "Oui. Virgin Media compte @virginmedia.com, @blueyonder.co.uk, @virgin.net et @ntlworld.com parmi ses adresses e-mail et ne publie qu'un seul jeu de serveurs. Connectez-vous avec l'adresse telle qu'elle s'écrit."
+    },
+    {
+      "q": "Mon courrier Virgin Media Mail est-il stocké sur vos serveurs ?",
+      "a": "Non. Les messages sont récupérés en direct chez Virgin Media en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le corps des messages n'est pas conservé."
+    }
+  ],
+  "ctaBand": {
+    "title": "Offrez une boîte Virgin Media Mail à votre IA",
+    "sub": "Connectez Virgin Media Mail en quelques minutes avec les réglages que Virgin Media publie. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

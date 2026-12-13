@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+import { permanentRedirect } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import {
   metaAlternatesFor,
@@ -10,6 +10,8 @@ import {
 } from '@/i18n/seo';
 import * as C from '@/lib/compare/email-mcp-servers.mjs';
 import EmailMcpServersView from '../../../components/marketing/EmailMcpServersView';
+import { requireLocale } from '@/i18n/require-locale';
+import { pageTitle } from '@/lib/seo/title.mjs';
 
 /**
  * /best-email-mcp-servers: the ranked field of MCP email servers.
@@ -17,8 +19,8 @@ import EmailMcpServersView from '../../../components/marketing/EmailMcpServersVi
  * Sibling of /native-connectors-vs-mcp, which answers the other axis (built-in
  * connectors inside one vendor's app). The two link to each other rather than
  * restating each other, and neither may repeat the "native connectors are
- * draft-only" claim: Anthropic shipped native Gmail send, reply and forward on
- * 18 August 2026.
+ * draft-only" claim: Claude's Gmail connector sends, replies and forwards (see
+ * rule 4 in src/lib/compare/email-mcp-servers.mjs).
  *
  * Why this slug
  * -------------
@@ -38,8 +40,8 @@ import EmailMcpServersView from '../../../components/marketing/EmailMcpServersVi
  * of places a claim can drift from its source without multiplying the number of
  * people re-checking them. Same mechanism the provider pages use
  * (metaAlternatesFor + a narrow generateStaticParams), so hreflang advertises
- * only the locale that exists and the others 404 rather than serving an
- * untranslated page under a translated URL.
+ * only the locale that exists, and the other locales redirect to the English
+ * page rather than serving an untranslated page under a translated URL.
  */
 const LOCALES = ['en'];
 
@@ -49,23 +51,24 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
+  requireLocale(locale);
   if (!LOCALES.includes(locale)) return {};
   const { title, description } = C.meta;
   return {
-    title,
+    title: pageTitle(title),
     description,
     alternates: metaAlternatesFor(locale, C.PATH, LOCALES),
     openGraph: {
       type: 'article',
       url: localePath(locale, C.PATH),
-      title: `${title} · mcpemails`,
+      title: `${title} · MCPEmails`,
       description,
       locale: OG_LOCALE[locale],
       images: [OG_IMAGE],
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${title} · mcpemails`,
+      title: `${title} · MCPEmails`,
       description,
       images: [OG_IMAGE.url],
     },
@@ -74,7 +77,11 @@ export async function generateMetadata({ params }) {
 
 export default async function BestEmailMcpServersPage({ params }) {
   const { locale } = await params;
-  if (!LOCALES.includes(locale)) notFound();
+  requireLocale(locale);
+  // Google kept trying /es, /fr and /nb/best-email-mcp-servers (reached via the
+  // old localized /email-mcp-servers-compared URLs), which 404ed. The page is
+  // English only, so a localized URL is a permanent redirect to it.
+  if (!LOCALES.includes(locale)) permanentRedirect(C.PATH);
   setRequestLocale(locale);
 
   const url = localePath(locale, C.PATH);
@@ -83,10 +90,19 @@ export default async function BestEmailMcpServersPage({ params }) {
     title: C.meta.title,
     description: C.meta.description,
   });
+  // Dates go on the page's own WebPage node, from the same constants the
+  // visible "Updated" line and the sitemap read. Answer engines weigh freshness
+  // on comparison pages, and an undated comparison reads as an old one.
+  const [webPage, ...restOfBase] = base['@graph'];
   const jsonLd = {
     ...base,
     '@graph': [
-      ...base['@graph'],
+      {
+        ...webPage,
+        datePublished: C.DATE_PUBLISHED,
+        dateModified: C.PAGE_UPDATED,
+      },
+      ...restOfBase,
       // The ranking, as data. Position here must match the order rendered on
       // the page; an ItemList that disagrees with its own prose is a quality
       // signal pointed the wrong way. Our own entry is an internal URL, the
@@ -141,7 +157,7 @@ export default async function BestEmailMcpServersPage({ params }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <EmailMcpServersView />
+      <EmailMcpServersView locales={LOCALES} />
     </>
   );
 }

@@ -1,12 +1,14 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { Resolver } from 'node:dns/promises';
 import { createClient } from '@/lib/supabase/server';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { createServiceRoleClient } from '@/lib/supabase/service';
+import { logAutofillLookup } from '@/lib/email-providers/autofill-log';
 import {
-  autodiscoverMailSettings,
+  autodiscoverMail,
   isPublicMailDomain,
   normalizeDomain,
-  type AutodiscoveredSettings,
+  type AutodiscoverResult,
   type MxRecord,
   type SrvRecord,
 } from '@/lib/email-providers/autodiscover';
@@ -47,9 +49,9 @@ const TOTAL_TIMEOUT_MS = 4000;
 const CACHE_TTL_HIT_MS = 10 * 60 * 1000;
 const CACHE_TTL_MISS_MS = 60 * 1000;
 const CACHE_MAX_ENTRIES = 500;
-const cache = new Map<string, { expires: number; value: AutodiscoveredSettings | null }>();
+const cache = new Map<string, { expires: number; value: AutodiscoverResult }>();
 
-function cacheGet(domain: string): { value: AutodiscoveredSettings | null } | null {
+function cacheGet(domain: string): { value: AutodiscoverResult } | null {
   const entry = cache.get(domain);
   if (!entry) return null;
   if (entry.expires < Date.now()) {
@@ -59,7 +61,7 @@ function cacheGet(domain: string): { value: AutodiscoveredSettings | null } | nu
   return { value: entry.value };
 }
 
-function cacheSet(domain: string, value: AutodiscoveredSettings | null): void {
+function cacheSet(domain: string, value: AutodiscoverResult): void {
   // Plain FIFO eviction on a Map, which preserves insertion order. There is no
   // hit-rate case worth an LRU here: the working set is one domain per user
   // per minute.
@@ -67,13 +69,13 @@ function cacheSet(domain: string, value: AutodiscoveredSettings | null): void {
     const oldest = cache.keys().next();
     if (!oldest.done) cache.delete(oldest.value);
   }
-  cache.set(domain, { expires: Date.now() + (value ? CACHE_TTL_HIT_MS : CACHE_TTL_MISS_MS), value });
+  cache.set(domain, { expires: Date.now() + (value.settings || value.hint ? CACHE_TTL_HIT_MS : CACHE_TTL_MISS_MS), value });
 }
 
 /** Resolve, but never for longer than `ms`, and never by throwing. */
-function withTimeout<T>(work: Promise<T>, ms: number, fallback: T): Promise<T> {
+function withTimeout<T>(work: Promise<T>, ms: number, fallback: T, onTimeout?: () => void): Promise<T> {
   return new Promise<T>((resolve) => {
-    const timer = setTimeout(() => resolve(fallback), ms);
+    const timer = setTimeout(() => { onTimeout?.(); resolve(fallback); }, ms);
     work.then(
       (value) => { clearTimeout(timer); resolve(value); },
       () => { clearTimeout(timer); resolve(fallback); }
@@ -138,18 +140,40 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Not a valid mail domain.', error_code: 'domain_invalid' }, { status: 400 });
   }
 
+  // Every answer is logged per user, cached or not: the hit rate is about what
+  // the user saw, and the memo is shared across users.
+  // A hint (Microsoft 365, a security gateway, a per-account host) is logged
+  // as source none with the hint in `kind`, which the table already has.
+  const logAnswer = ({ settings, hint }: AutodiscoverResult, timedOut = false) =>
+    after(() => logAutofillLookup(createServiceRoleClient, user.id, {
+      surface: 'connect_modal',
+      domain,
+      source: settings?.source ?? (timedOut ? 'timeout' : 'none'),
+      kind: settings ? null : hint ? (hint.kind === 'microsoft365' ? hint.kind : `${hint.kind}:${hint.id}`) : null,
+      imapHost: settings?.imapHost,
+      smtpHost: settings?.smtpHost,
+    }));
+  /**
+   * `hint` rides along only with found: false. It says why there are no
+   * settings, so the form can say what to do instead (mx-hints.ts).
+   */
+  const answer = ({ settings, hint }: AutodiscoverResult) =>
+    settings ? { found: true, settings } : hint ? { found: false, hint } : { found: false };
+
   const cached = cacheGet(domain);
   if (cached) {
+    logAnswer(cached.value);
     return NextResponse.json(
-      cached.value ? { found: true, settings: cached.value } : { found: false },
+      answer(cached.value),
       { headers: { 'Cache-Control': 'no-store' } }
     );
   }
 
   const resolver = makeResolver();
 
-  const settings = await withTimeout(
-    autodiscoverMailSettings(domain, {
+  let timedOut = false;
+  const result = await withTimeout<AutodiscoverResult>(
+    autodiscoverMail(domain, {
       resolveSrv: async (name) => (await resolver.resolveSrv(name)) as SrvRecord[],
       resolveMx: async (name) => (await resolver.resolveMx(name)) as MxRecord[],
       fetchIspdb: async (url) => {
@@ -171,13 +195,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       },
     }),
     TOTAL_TIMEOUT_MS,
-    null
+    { settings: null, hint: null },
+    () => { timedOut = true; }
   );
 
-  cacheSet(domain, settings);
+  cacheSet(domain, result);
+  logAnswer(result, timedOut);
 
   return NextResponse.json(
-    settings ? { found: true, settings } : { found: false },
+    answer(result),
     { headers: { 'Cache-Control': 'no-store' } }
   );
 }

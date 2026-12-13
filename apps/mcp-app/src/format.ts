@@ -98,6 +98,9 @@ export function relativeExpiry(iso: string | null | undefined): string {
   if (ms <= 0) return "expired";
   const min = Math.round(ms / 60000);
   if (min < 60) return `expires in ${min} min`;
+  // 60 to 119 min: rounding to whole hours would call 110 minutes "1h", and a
+  // 60-minute plan (subscriptions) spends its whole first hour in this band.
+  if (min < 120) return `expires in 1h${min > 60 ? ` ${min - 60} min` : ""}`;
   const hours = Math.round(min / 60);
   if (hours < 48) return `expires in ${hours}h`;
   return `expires ${formatDate(iso)}`;
@@ -415,6 +418,23 @@ export function quotePreview(quote: string): string {
   const first = firstLine(quote);
   if (!first || first.startsWith(">") || /^_+$/.test(first)) return "Earlier message";
   return first;
+}
+
+/**
+ * The opened quote: the quote without its leading blank lines, and without its
+ * attribution line when the collapsed row already shows it ("On ..., Dana
+ * wrote:" read twice, one under the other; live re-test, 2026-10-17). Only a
+ * line ending in ":" is dropped: Outlook's "From: Dana" opens a header block
+ * that reads wrong without its first line.
+ */
+export function quoteBody(quote: string): string {
+  const text = quote.replace(/^(?:[ \t]*\r?\n)+/, "");
+  const preview = quotePreview(quote);
+  const nl = text.search(/\r?\n/);
+  const first = (nl === -1 ? text : text.slice(0, nl)).trim();
+  if (first !== preview || !first.endsWith(":") || nl === -1) return text;
+  const rest = text.slice(nl).replace(/^(?:[ \t]*\r?\n)+/, "");
+  return rest.length > 0 ? rest : text;
 }
 
 /**

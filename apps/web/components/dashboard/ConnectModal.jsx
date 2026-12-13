@@ -6,14 +6,21 @@ import { useTranslations } from 'next-intl';
 import { Icon, Btn, ProviderLogo } from '../Primitives';
 import { trackProductEvent } from '@/lib/analytics.mjs';
 import { useInboxPaywallView } from '@/lib/analytics/use-inbox-paywall.mjs';
+import { parseConnectEntryPoint } from '@/lib/analytics/connect-entry-point.mjs';
 import { OAUTH_VERIFICATION_PENDING } from '@/lib/oauth/verification-status';
 import { Link } from '@/i18n/navigation';
 import { pricingCompareHref } from '@/lib/billing/upgrade-intent.mjs';
 import { inboxCapOffer, splitSharedFeatures } from '@/lib/billing/inbox-cap-offer.mjs';
-import { formatPriceCents } from '@/lib/stripe/annual-offer';
+import { formatAmountCents, formatPriceCents } from '@/lib/stripe/annual-offer';
+import { founderCapCopy } from '@/lib/billing/founder-cap-copy.mjs';
+import FounderPriceNote from './FounderPriceNote';
+import { CheckoutReassurance } from '../CheckoutReassurance';
+import { useAppLocale } from '../i18n/AppLocaleProvider';
 import UpgradeIntervalChoice, {
   annualOfferForPlan,
   PlanCheckoutLink,
+  ProPriceAppNotice,
+  SeasonalOfferNote,
   SharedIntervalChoice,
 } from './UpgradeIntervalChoice';
 import { planDisplayName } from './Pages';
@@ -29,18 +36,63 @@ import {
   securityForPort,
   normalizeAppPassword,
 } from '@/lib/email-providers/imap-presets';
+import { ZOHO_DATA_CENTERS } from '@/lib/email-providers/zoho-oauth';
 // The server's port allowlist, imported rather than restated. It lives in its
 // own module because host-guard.ts, where the policy is enforced, depends on
 // node:dns and cannot be pulled into a client bundle.
 import { ALLOWED_MAIL_PORTS, allowedMailPorts } from '@/lib/email/mail-ports';
 import { useToast } from './Toast';
-import { emailDomain, prefillFromDomain } from '@/lib/email-providers/host-presets';
-import { isMicrosoftConsumerAddress } from '@/lib/email-providers/microsoft-accounts';
+import { emailDomain, findMailHostPreset, prefillFromDomain } from '@/lib/email-providers/host-presets';
+import { isMicrosoftConsumerAddress, isMicrosoftMailHost } from '@/lib/email-providers/microsoft-accounts';
+import { inboxHealth } from '@/lib/inboxes/health';
+import { parseMxHint, ownHostWhereKey } from '@/lib/email-providers/mx-hints';
+import { findStepZeroGuide, stepZeroLines } from '@/lib/email/connect-step-zero';
 import {
   identifyAppPasswordProvider,
   checkAppPasswordShape,
 } from '@/lib/email-providers/app-password';
-import { authFailureHelp } from '@/lib/email/auth-failure-help';
+import { authFailureHelp, connectFix } from '@/lib/email/auth-failure-help';
+import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
+import { CONNECTION_ADDRESSES_PATH } from '@/lib/email/outbound-addresses';
+
+/**
+ * The connect check that outlives the modal.
+ *
+ * A check runs 20 to 40 seconds with the relay, and people close the modal
+ * while it runs and open it again. The request keeps going either way (see
+ * `mountedRef`), so its answer is kept here, at module scope, for the next
+ * modal to pick up: a failure reopens on the same form with the same fix, and
+ * a check still in flight shows its progress line again instead of a blank
+ * form. The password is never kept.
+ *
+ *   pending  { snapshot, startedAt }  a check is in flight
+ *   outcome  { snapshot, kind, status, data, at }  a check answered while no modal was open
+ *   listener the open modal that wants the in-flight answer, if any
+ */
+const checkMemory = { pending: null, outcome: null, listener: null };
+/** How long a kept failure is still worth reopening on. */
+const CHECK_MEMORY_TTL_MS = 15 * 60 * 1000;
+
+/** Exported for tests only. */
+export function resetConnectCheckMemoryForTests() {
+  checkMemory.pending = null;
+  checkMemory.outcome = null;
+  checkMemory.listener = null;
+}
+
+/** Display names for the client the post-connect screen names. */
+const CLIENT_NAMES = {
+  claude: 'Claude', chatgpt: 'ChatGPT', cursor: 'Cursor', vscode: 'VS Code', cline: 'Cline',
+  muse: 'Muse',
+  windsurf: 'Windsurf', gemini: 'Gemini', zed: 'Zed', jetbrains: 'JetBrains', raycast: 'Raycast', warp: 'Warp',
+};
+
+/**
+ * Generated tokens from providers outside the six app-password policies that
+ * are still shown in groups, so a pasted space is never part of the secret.
+ * T-Online is not here: its mail-program password is chosen by the user.
+ */
+const GENERATED_TOKEN_PRESETS = new Set(['aol', 'qq', 'mail-ru', 'infomaniak']);
 
 /**
  * Zoho serves personal (@zohomail.com) and organization (paid custom-domain)
@@ -63,6 +115,73 @@ const HINT_KEYS = {
   yandex: 'connect.hintYandex',
   fastmail: 'connect.hintFastmail',
 };
+
+/**
+ * One short line per provider, under the picker and as the credentials step's
+ * subtitle. The longer HINT_KEYS copy is still shown, behind "More help" on the
+ * picker and in the detail of a failed connect.
+ */
+const SHORT_HINT_KEYS = {
+  generic: 'connect.short.generic',
+  gmail: 'connect.short.gmail',
+  icloud: 'connect.short.icloud',
+  yahoo: 'connect.short.yahoo',
+  zoho: 'connect.short.zoho',
+  yandex: 'connect.short.yandex',
+  fastmail: 'connect.short.fastmail',
+  outlook: 'connect.short.outlook',
+};
+
+/**
+ * The modal's one disclosure style: chevron, 12.5px label, content below.
+ * Content is mounted only while open, like the Advanced toggle, so no
+ * aria-controls (it would point at nothing while shut).
+ */
+function Disclosure({ open, onToggle, label, children, testId, gap = 8 }) {
+  return (
+    <div data-testid={testId}>
+      <button
+        type="button"
+        className="plain-focus"
+        onClick={onToggle}
+        aria-expanded={open}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 6,
+          background: 'transparent',
+          border: 'none',
+          padding: 0,
+          cursor: 'pointer',
+          fontFamily: 'var(--font-sans)',
+          fontSize: 12.5,
+          fontWeight: 500,
+          color: 'var(--fg-2)',
+          width: 'fit-content',
+        }}
+      >
+        <span style={{ display: 'inline-flex', transform: open ? 'rotate(90deg)' : 'none', transition: 'transform 120ms ease' }}>
+          <Icon name="chevron" size={12} />
+        </span>
+        {label}
+      </button>
+      {open && (
+        <div style={{
+          marginTop: 10,
+          display: 'flex',
+          flexDirection: 'column',
+          gap,
+          fontFamily: 'var(--font-sans)',
+          fontSize: 12.5,
+          lineHeight: 1.55,
+          color: 'var(--fg-2)',
+        }}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /**
  * Where the credential is actually generated, and what one looks like, now
@@ -145,11 +264,23 @@ const ERROR_HEADLINE_KEYS = {
   // 409: the address is already connected through Gmail or Outlook OAuth,
   // and the route refused to convert it. See lib/inboxes/provider-conflict.ts.
   inbox_exists_other_provider: 'connect.errorInboxOtherProviderShort',
+  // 409: the address is somebody else's private mailbox in this workspace
+  // (lib/inboxes/visibility.ts); the route refused to overwrite it.
+  inbox_owned_by_other: 'connect.errorInboxOwnedByOtherShort',
+  // 402: Business per-person private mailbox cap; not an upgrade case.
+  private_inbox_limit_reached: 'connect.errorPrivateInboxLimitShort',
   // 422: a personal Microsoft address (outlook.com, hotmail.*, live.*,
   // msn.com) on the IMAP or app-password form. Microsoft turned off password
   // sign-in for those on 2024-09-16, so no server or password can make it
   // work; the inline notice under the address points at the Outlook card.
   microsoft_account_use_outlook: 'connect.errorMicrosoftAccountShort',
+  // 422: a Microsoft 365 host (outlook.office365.com) typed into the generic
+  // form. Exchange Online refuses passwords; the notice under the host fields
+  // points at Microsoft sign-in, and the client stops the submit first.
+  microsoft365_use_outlook: 'connect.errorMicrosoft365HostShort',
+  // 422: a Yahoo! JAPAN address (@yahoo.co.jp) on the Yahoo card. A separate
+  // service with no app passwords; the generic form has its servers.
+  yahoo_japan_use_generic: 'connect.errorYahooJapanShort',
   // ── The SSRF guard's own refusals (lib/email/host-guard.ts) ──────────────
   // All three were reaching the user as "Connection failed. Please try again."
   // with the guard's actual sentence folded behind a disclosure that stayed
@@ -192,17 +323,17 @@ const SESSION_EXPIRED_CODE = 'session_expired';
 /**
  * The "Still stuck? Contact support" target for a failed connect.
  *
- * /help reads `topic`, `provider` and `code` to preselect the contact form and
- * `#contact` scrolls to it. Each value is URL-encoded, and an empty one is left
- * out rather than sent as `provider=`, so /help never has to tell "unknown"
- * from "blank". The path has no locale prefix: the caller renders it through
- * the locale-aware Link, which adds /nb, /es, ... from the app's own locale.
+ * The dashboard's own help section, since the person is already in the app.
+ * It reads `topic`, `provider` and `code` to preselect the contact form and
+ * `#contact` opens it. Each value is URL-encoded, and an empty one is left out
+ * rather than sent as `provider=`, so the form never has to tell "unknown"
+ * from "blank". No locale prefix: the dashboard is not under app/[locale].
  */
 export function supportContactHref(provider, code) {
   const params = [['topic', 'connect'], ['provider', provider], ['code', code]]
     .filter(([, v]) => typeof v === 'string' && v.trim() !== '')
     .map(([k, v]) => `${k}=${encodeURIComponent(v.trim())}`);
-  return `/help?${params.join('&')}#contact`;
+  return `/dashboard/help?${params.join('&')}#contact`;
 }
 
 /**
@@ -536,6 +667,8 @@ const FOCUSABLE_SELECTOR =
 const OAUTH_ROUTES = {
   gmail: '/auth/gmail',
   outlook: '/auth/outlook',
+  zoho: '/auth/zoho',
+  fastmail: '/auth/fastmail',
 };
 
 /**
@@ -575,7 +708,23 @@ const OAUTH_ROUTES = {
  *   typed into it. At the Free cap it turns the Personal-only panel into
  *   Personal and Pro side by side; everywhere else it changes nothing.
  */
-export function ConnectModal({
+export function ConnectModal(props) {
+  // Back keeps the form for edits. Switching mailboxes must discard the
+  // entire attempt, including password refs, server overrides and routing.
+  const [attempt, setAttempt] = useState(0);
+  return (
+    <ConnectAttempt
+      key={attempt}
+      {...props}
+      preselect={attempt ? { card: 'generic' } : props.preselect}
+      returnNotice={attempt ? null : props.returnNotice}
+      onDifferentInbox={() => setAttempt(n => n + 1)}
+    />
+  );
+}
+
+function ConnectAttempt({
+  onDifferentInbox,
   onClose,
   onConnect,
   atInboxLimit = false,
@@ -585,11 +734,60 @@ export function ConnectModal({
   stripePrices = null,
   reconnect = null,
   businessShaped = false,
+  // Onboarding Flow B (onb_convert = on): the cap panel's dismiss reads
+  // "Continue on Free" at full button weight.
+  continueOnFree = false,
+  // Whether "Prefer to sign in with Google?" is offered on the Gmail card:
+  // Pro and Business only, and only while the unverified Google client has
+  // lifetime slots left (src/lib/oauth/gmail-oauth-gate.ts, decided by the
+  // dashboard page). /auth/gmail enforces the same rule server-side.
+  gmailOauthAllowed = false,
+  // Whether "Sign in with Zoho" is offered on the Zoho card: only once the
+  // Zoho OAuth client is configured (zohoOAuthConfigured, decided by the
+  // dashboard page). /auth/zoho answers 404 on the same check.
+  zohoOauthAllowed = false,
+  // Whether "Sign in with Fastmail" is offered on the Fastmail card: only once
+  // FASTMAIL_CLIENT_ID is set (fastmailOAuthConfigured, decided by the
+  // dashboard page). /auth/fastmail answers 404 on the same check.
+  fastmailOauthAllowed = false,
   onAdminConsentLink = null,
   preselect = null,
-  supportVisible = false, // SUPPORT_RELEASE_GATE
+  // Which control opened this modal: one name from the closed list in
+  // lib/analytics/connect-entry-point.mjs, set by App.jsx's `openConnect`. It
+  // rides on the rows this modal already writes and changes nothing on screen.
+  entryPoint = null,
+  // Called with the help href on a plain click of "Contact support", so the
+  // dashboard can switch to its help section without a reload. Without it the
+  // link is an ordinary navigation to the same place.
+  onContactSupport = null,
+  // 'outlook_cancelled' when the Outlook callback came back with the person
+  // having declined Microsoft's consent screen (App.jsx reads ?error=).
+  returnNotice = null,
+  // True for the workspace's first inbox: after it connects, the modal stays
+  // open on a "Now connect your AI app" screen instead of closing.
+  showNextStepAfterConnect = false,
+  // Opens the Overview client guide (GettingStartedGuide / ClientGuideModal)
+  // with the given client preselected. Called from that last screen.
+  onOpenClientGuide = null,
+  // The client chosen during onboarding, when the page already knows it.
+  onboardingClient = null,
 }) {
   const tr = useTranslations('dashboardChrome');
+  const tConvert = useTranslations('convert');
+  const { locale: appLocale } = useAppLocale();
+  /**
+   * A check this modal should pick up from a previous one (see checkMemory):
+   * read once, on mount, and only for an ordinary connect. Seeds the initial
+   * provider, step and form below so the form is back before the first paint.
+   */
+  const [restored] = useState(() => {
+    if (reconnect != null || preselect || atInboxLimit || returnNotice) return null;
+    if (checkMemory.outcome && Date.now() - checkMemory.outcome.at < CHECK_MEMORY_TTL_MS) {
+      return { kind: 'outcome', ...checkMemory.outcome };
+    }
+    if (checkMemory.pending) return { kind: 'pending', ...checkMemory.pending };
+    return null;
+  });
   // The toast lives in ToastProvider, above this modal in App.jsx, so it
   // survives the modal being closed. That is what makes it safe to let someone
   // walk away from a verification that is still running: see `deliverOutcome`.
@@ -617,17 +815,26 @@ export function ConnectModal({
     ? preselect
     : null;
   const seedForm = seed?.card === 'generic' ? (seed.form ?? null) : null;
-  const [provider, setProvider] = useState(reconnectProvider ?? seed?.card ?? 'generic');
-  const [step, setStep] = useState(isReconnect ? 2 : 1);
+  const restoredSnapshot = restored?.snapshot ?? null;
+  const [provider, setProvider] = useState(
+    reconnectProvider ?? seed?.card ?? restoredSnapshot?.provider ?? (returnNotice === 'outlook_cancelled' ? 'outlook' : 'generic')
+  );
+  // 1 = provider, 2 = credentials, 3 = connected ("Now connect your AI app").
+  const [step, setStep] = useState(isReconnect || restoredSnapshot ? 2 : 1);
   /**
    * Which halves of a generic IMAP/SMTP mailbox this connection carries:
    * 'both', 'imap' (receive only) or 'smtp' (send only). A receive-only
    * mailbox has no SMTP server to give and a send-only one has no IMAP server,
    * and requiring both shut either out. A reconnect keeps the mode the inbox
-   * was stored with, for the same reason it keeps the hosts.
+   * was stored with, for the same reason it keeps the hosts: Reconnect means
+   * "re-enter my password". The type is changed on the inbox itself, under
+   * Advanced > Connection type (ConnectionTypeEditor.jsx).
    */
-  const [connectionMode, setConnectionMode] = useState(reconnect?.connectionMode ?? 'both');
-  const [form, setForm] = useState(() => ({
+  const [connectionMode, setConnectionMode] = useState(reconnect?.connectionMode ?? restoredSnapshot?.connectionMode ?? 'both');
+  // Connection route (lib/email/relay-mode.ts): 'auto', 'direct' or 'relay'.
+  // Sent only when not 'auto'; a reconnect keeps the stored route and shows it.
+  const [relayMode, setRelayMode] = useState(reconnect?.relayMode ?? restoredSnapshot?.relayMode ?? 'auto');
+  const [form, setForm] = useState(() => restoredSnapshot ? { ...restoredSnapshot.form, password: '' } : ({
     email: reconnect?.address ?? '',
     username: reconnect?.username ?? '',
     password: '',
@@ -657,17 +864,20 @@ export function ConnectModal({
    * host falls back to the same defaults a fresh connect starts from.
    */
   const reconnectZoho = isReconnect ? zohoSettingsFromHost(reconnect?.imapHost) : null;
-  const [zohoRegion, setZohoRegion] = useState(reconnectZoho?.region ?? DEFAULT_ZOHO_REGION);
+  const [zohoRegion, setZohoRegion] = useState(reconnectZoho?.region ?? restoredSnapshot?.zohoRegion ?? DEFAULT_ZOHO_REGION);
+  // Where "Sign in with Zoho" starts: '' lets /auth/zoho guess from the
+  // country, a location code ('eu', 'in', ...) starts at that data center.
+  const [zohoOauthDc, setZohoOauthDc] = useState('');
   const [zohoAccountType, setZohoAccountType] = useState(
-    reconnectZoho?.accountType ?? DEFAULT_ZOHO_ACCOUNT_TYPE
+    reconnectZoho?.accountType ?? restoredSnapshot?.zohoAccountType ?? DEFAULT_ZOHO_ACCOUNT_TYPE
   );
   // Optional login override for Yandex 360 custom-domain accounts whose IMAP
   // login differs from the email address. Blank → authenticate with the email.
   // On a reconnect of a Yandex inbox, seed it with the stored login.
   const [yandexLogin, setYandexLogin] = useState(
-    isReconnect && reconnectProvider === 'yandex' ? (reconnect.username ?? '') : ''
+    isReconnect && reconnectProvider === 'yandex' ? (reconnect.username ?? '') : (restoredSnapshot?.yandexLogin ?? '')
   );
-  const [yandexAccountType, setYandexAccountType] = useState('personal');
+  const [yandexAccountType, setYandexAccountType] = useState(restoredSnapshot?.yandexAccountType ?? 'personal');
   const [lastFailure, setLastFailure] = useState({ code: null, count: 0 });
   // Set when a connect route answers 402 inbox_limit_reached. The client-side
   // `atInboxLimit` prop is computed from the inbox list this page loaded with,
@@ -677,7 +887,19 @@ export function ConnectModal({
   // prop would have shown, rather than printing the route's unlocalised
   // fallback sentence as a form error.
   const [serverLimit, setServerLimit] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
+  // A check still in flight from a modal that was closed shows as running here.
+  const [submitting, setSubmitting] = useState(restored?.kind === 'pending');
+  /** When the running check started, for the progress line. */
+  const [checkStartedAt, setCheckStartedAt] = useState(restored?.kind === 'pending' ? restored.startedAt : null);
+  /** Ticks once a second while a check runs, so the progress line can move on. */
+  const [checkNow, setCheckNow] = useState(() => Date.now());
+  /**
+   * What the last failure was about, for the fix table: the route's code,
+   * auth_reason, phase, host and relay flags. Cleared with the error.
+   */
+  const [failureContext, setFailureContext] = useState(null);
+  /** The client named on the "Now connect your AI app" screen. */
+  const [doneClient, setDoneClient] = useState(onboardingClient);
   const [formError, setFormError] = useState(null);
   /**
    * The fields the last failed submit was actually about.
@@ -747,6 +969,10 @@ export function ConnectModal({
   // it is three paragraphs that nobody taking the default has to read.
   const [gmailOauthOpen, setGmailOauthOpen] = useState(false);
   const [appPwHelpOpen, setAppPwHelpOpen] = useState(false);
+  // "More help" under the provider picker, and the locked server fields on a
+  // reconnect. Both start shut.
+  const [moreHelpOpen, setMoreHelpOpen] = useState(false);
+  const [reconnectDetailsOpen, setReconnectDetailsOpen] = useState(false);
   // Set when the address the user typed identified a known mail provider and we
   // filled the server fields in for them. Shape:
   // { label, requiresAppPassword, appPasswordHelpUrl }.
@@ -756,11 +982,18 @@ export function ConnectModal({
   const [hostPrefill, setHostPrefill] = useState(() => (seedForm
     ? {
         label: seed.label,
+        provider: seed.provider ?? null,
         requiresAppPassword: seed.requiresAppPassword === true,
         appPasswordHelpUrl: seed.appPasswordHelpUrl ?? null,
         source: 'table',
       }
     : null));
+  /**
+   * What the domain's MX said when it did not lead to settings
+   * (lib/email-providers/mx-hints.ts): Microsoft 365, a security gateway, or a
+   * host whose server name is per account. Null otherwise.
+   */
+  const [mxHint, setMxHint] = useState(null);
   // Which of the credential situations the last rejection was, from the route's
   // `auth_reason` (or decided here, before submitting, for a password that
   // cannot be this provider's app password). Null whenever the last failure was
@@ -944,7 +1177,14 @@ export function ConnectModal({
   // whether the cap was known up front (prop) or learned from a 402 (state).
   // The server's numbers win when present: they were counted at the moment of
   // the refusal, the prop's were counted at page load.
-  const showLimitPanel = atInboxLimit || serverLimit !== null;
+  //
+  // Step 3 is only reached by a connect that just succeeded in this modal. The
+  // parent adds that inbox to its list in onConnect, so on Free (cap 1) the
+  // prop flips to true while the user is on "Now connect your AI app". That is
+  // not an attempt to add a second inbox, and the panel must not replace the
+  // next step: about half of Free first connects saw it in November 2026.
+  const propAtLimit = atInboxLimit && step !== 3;
+  const showLimitPanel = propAtLimit || serverLimit !== null;
 
   // Record the panel being shown, once per modal-open. Both routes into it are
   // counted (the prop's up-front gate and the 402 fallback) because both put
@@ -953,7 +1193,7 @@ export function ConnectModal({
   // `plan_limit` failure of its own to join against. A reconnect never reaches
   // the panel and is excluded at the source rather than relied on to be
   // impossible.
-  useInboxPaywallView({ isReconnect, atInboxLimit, serverLimitReached: serverLimit !== null });
+  useInboxPaywallView({ isReconnect, atInboxLimit: propAtLimit, serverLimitReached: serverLimit !== null, entryPoint });
 
   const limitPlanName = serverLimit?.planName ?? planName;
   const limitInboxCount = serverLimit?.inboxCount ?? inboxCount;
@@ -968,7 +1208,15 @@ export function ConnectModal({
   // `businessShaped` only ever matters at the Free cap, where it widens the
   // offer from Personal alone to Personal and Pro side by side. The rule that
   // decides that is inboxCapOffer's, not this component's.
-  const upgradeCopy = inboxCapOffer(limitMaxInboxes, { businessShaped });
+  const upgradeCopy = inboxCapOffer(limitMaxInboxes, { businessShaped, seatPricing: Boolean(stripePrices?.pro?.perPerson) });
+  // The Business founder price swaps the $39 sentences for founder ones
+  // while it is open; every other offer keeps its own keys.
+  const capCopy = founderCapCopy(upgradeCopy, stripePrices);
+  // "Charged today. Cancel any time. 14-day refund." only at the Free cap:
+  // there the buy button opens a new subscription. Above it (Personal or Pro
+  // at their cap) the account usually already pays, the click becomes an
+  // in-place plan change, and the 14-day refund does not cover that.
+  const limitIsNewPurchase = (limitMaxInboxes ?? 1) <= 1;
 
   // MONTHLY, deliberately, and it stays monthly unless the person picks
   // otherwise. This panel used to have no interval at all and always bought
@@ -1082,6 +1330,7 @@ export function ConnectModal({
     // entirely, on exactly the providers whose password rules are the problem.
     setHostPrefill({
       label: match.label,
+      provider: match.provider ?? null,
       requiresAppPassword: match.requiresAppPassword,
       appPasswordHelpUrl: match.appPasswordHelpUrl,
       source: match.source ?? 'table',
@@ -1141,6 +1390,7 @@ export function ConnectModal({
     const run = detectRunRef.current + 1;
     detectRunRef.current = run;
 
+    setMxHint(null);
     const local = prefillFromDomain(domain);
     if (local) { applyDiscovery({ ...local, source: 'table' }, run); return; }
 
@@ -1160,7 +1410,12 @@ export function ConnectModal({
         if (!response.ok) { detectedDomainRef.current = null; return null; }
         return response.json();
       })
-      .then(data => { applyDiscovery(data?.found ? data.settings : null, run); })
+      .then(data => {
+        applyDiscovery(data?.found ? data.settings : null, run);
+        if (run !== detectRunRef.current) return;
+        const hint = data?.found ? null : parseMxHint(data?.hint);
+        setMxHint(hint ? { ...hint, domain } : null);
+      })
       .catch(() => {
         /* detection is an assist, never a gate */
         detectedDomainRef.current = null;
@@ -1307,6 +1562,7 @@ export function ConnectModal({
     setAuthReason(null);
     setSessionExpired(false);
     setShownFailureCode(null);
+    setFailureContext(null);
   };
 
   /**
@@ -1408,11 +1664,12 @@ export function ConnectModal({
    * is valuable.
    */
   const recordProviderSelected = (chosen) => {
-    trackProductEvent('inbox_connect_started', { provider: chosen === 'generic' ? 'imap' : chosen });
+    const entry = parseConnectEntryPoint(entryPoint);
+    trackProductEvent('inbox_connect_started', { provider: chosen === 'generic' ? 'imap' : chosen, entry_point: entry ?? 'other' });
     try {
       fetch('/api/onboarding', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'provider_selected', provider: chosen === 'generic' ? 'generic_imap' : chosen }),
+        body: JSON.stringify({ action: 'provider_selected', provider: chosen === 'generic' ? 'generic_imap' : chosen, ...(entry ? { entry_point: entry } : {}) }),
         keepalive: true,
       }).catch(() => { /* the connection remains available if analytics is unavailable */ });
     } catch { /* the connection remains available if analytics is unavailable */ }
@@ -1429,6 +1686,21 @@ export function ConnectModal({
     // OAuth paths (Outlook, Fastmail OAuth) navigate to the server-side
     // initiation route. The page reloads after the provider redirects back.
     window.location.href = OAUTH_ROUTES[provider];
+  };
+
+  /** Zoho sign-in: OAuth over IMAP, no app password (lib/email-providers/zoho-oauth.ts). */
+  const handleZohoOauth = () => {
+    recordProviderSelected('zoho');
+    window.location.href = zohoOauthDc ? `${OAUTH_ROUTES.zoho}?dc=${encodeURIComponent(zohoOauthDc)}` : OAUTH_ROUTES.zoho;
+  };
+
+  /** Fastmail sign-in: OAuth over IMAP/SMTP, no app password (lib/email-providers/fastmail-oauth.ts). */
+  const handleFastmailOauth = () => {
+    recordProviderSelected('fastmail');
+    // A full navigation, like the other providers: /auth/fastmail is a route
+    // handler that redirects off-site, not a page the router can push.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = OAUTH_ROUTES.fastmail;
   };
 
   /** The secondary Gmail route: Google sign-in, unchanged, one click down. */
@@ -1508,6 +1780,83 @@ export function ConnectModal({
     providerLabel: appPasswordProvider,
   });
 
+  /**
+   * The fix table's input for one failure (lib/email/auth-failure-help.ts
+   * connectFix): the route's code, reason, phase, host and relay flags, and
+   * what is typed in the form now. Never the password.
+   */
+  const fixInputFor = context => ({
+    card: provider,
+    errorCode: context?.code ?? null,
+    reason: context?.reason ?? null,
+    phase: context?.phase ?? null,
+    host: context?.host ?? null,
+    email: form.email,
+    username: isGeneric ? form.username : null,
+    imapHost: isGeneric ? form.imapHost : null,
+    smtpHost: isGeneric ? form.smtpHost : null,
+    relayFailed: context?.relayFailed === true,
+    imapOk: context?.imapOk === true,
+    certHost: context?.certHost ?? null,
+    connectionMode: isGeneric ? connectionMode : null,
+    providerLabel: appPasswordProvider,
+  });
+  /** The one fix block under the error, or null. */
+  const fix = failureContext ? connectFix(fixInputFor(failureContext)) : null;
+  const fixEventFields = fix
+    ? { provider: fix.analyticsProvider, authReason: failureContext?.reason ?? null, phase: failureContext?.phase ?? null }
+    : null;
+
+  // connect_fix_shown, once per failure that renders a fix (errorSeq moves on
+  // every failure, including a repeat of the same one).
+  const fixShownForSeq = useRef(null);
+  const fixRow = fix?.row ?? null;
+  useEffect(() => {
+    if (!fixRow || !fixEventFields || fixShownForSeq.current === errorSeq) return;
+    fixShownForSeq.current = errorSeq;
+    recordActivationEvent('connect_fix_shown', fixEventFields);
+    // fixEventFields is derived from the same failure as fixRow and errorSeq.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fixRow, errorSeq]);
+
+  const onFixLinkClick = () => {
+    if (fixEventFields) recordActivationEvent('connect_fix_link_clicked', fixEventFields);
+  };
+
+  // The progress line moves on while a check runs; see `checkProgressKey`.
+  useEffect(() => {
+    if (!submitting) return undefined;
+    const id = window.setInterval(() => setCheckNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [submitting]);
+
+  /**
+   * Pick up a check from a modal that was closed while it ran (checkMemory).
+   * A kept failure is shown as if it had just come back; a check still in
+   * flight registers this modal to receive its answer. State is written from
+   * a timer or the callback, never in the effect body.
+   */
+  const handleCheckResultRef = useRef(null);
+  useEffect(() => {
+    if (!restored) return undefined;
+    if (restored.kind === 'outcome') {
+      checkMemory.outcome = null;
+      const id = window.setTimeout(() => handleCheckResultRef.current?.(restored.result, restored.email), 0);
+      return () => window.clearTimeout(id);
+    }
+    const listener = (result, email) => {
+      if (checkMemory.listener === listener) checkMemory.listener = null;
+      if (!mountedRef.current) return;
+      setSubmitting(false);
+      setCheckStartedAt(null);
+      handleCheckResultRef.current?.(result, email);
+    };
+    checkMemory.listener = listener;
+    return () => {
+      if (checkMemory.listener === listener) checkMemory.listener = null;
+    };
+  }, [restored]);
+
   // ── The notices, as text ───────────────────────────────────────────────────
   // Computed once, here, rather than inline in the JSX, because each of them is
   // needed twice: once for the span the user reads and once for the announcer
@@ -1554,7 +1903,13 @@ export function ConnectModal({
 
   // ── Step 2: credentials submission ─────────────────────────────────────────
 
-  const handleAppPasswordSubmit = async () => {
+  /**
+   * `overrides.mode` lets "Connect for reading only" submit as receive-only in
+   * the same click, before the mode change has rendered. Called from an
+   * onClick it receives the click event, which has no `mode`.
+   */
+  const handleAppPasswordSubmit = async (overrides) => {
+    const submitMode = typeof overrides?.mode === 'string' ? overrides.mode : connectionMode;
     showError(null);
 
     const email = form.email.trim().toLowerCase();
@@ -1570,8 +1925,14 @@ export function ConnectModal({
     // spaces out of it is as right there as on the branded card. A generic
     // mailbox we cannot identify keeps its whitespace: that value is a real
     // account password and a space in it may well be deliberate.
+    // The generated tokens of the providers the fix table names (AOL, QQ,
+    // Mail.ru, Infomaniak) get the same treatment once the address or host
+    // identifies one.
+    const generatedToken = isGeneric && GENERATED_TOKEN_PRESETS.has(
+      findMailHostPreset({ email: form.email, host: form.imapHost })?.id ?? ''
+    );
     const appPassword =
-      isGeneric && !activePolicy?.requiresAppPassword
+      isGeneric && !activePolicy?.requiresAppPassword && !generatedToken
         ? form.password.trim()
         : normalizeAppPassword(form.password);
 
@@ -1614,8 +1975,8 @@ export function ConnectModal({
       // Digits that cannot be used as a port were just stripped off a host
       // field. Submitting anyway would connect on the default port, which is
       // not what the user asked for, so stop and say which ports are accepted.
-      const withImap = connectionMode !== 'smtp';
-      const withSmtp = connectionMode !== 'imap';
+      const withImap = submitMode !== 'smtp';
+      const withSmtp = submitMode !== 'imap';
       // A half the connection type leaves out is neither checked nor sent: its
       // fields are hidden, and anything still in them was typed before the
       // user switched type.
@@ -1645,6 +2006,14 @@ export function ConnectModal({
         );
         return;
       }
+      // Microsoft 365 refuses a password over IMAP whatever the port, so
+      // there is nothing to check: the notice under the address has the way
+      // in. Only the IMAP host decides: SMTP AUTH can still be on for a
+      // tenant, so an Office 365 SMTP host next to another IMAP host is sent.
+      if (withImap && isMicrosoftMailHost(imapHost)) {
+        failValidation(tr('connect.errorMicrosoft365HostShort'), ['imapHost']);
+        return;
+      }
       if ((withImap && !imapPort) || (withSmtp && !smtpPort)) {
         failValidation(
           tr(withImap && withSmtp ? 'connect.errorPortRequired' : withImap ? 'connect.errorImapPortRequired' : 'connect.errorSmtpPortRequired'),
@@ -1662,7 +2031,8 @@ export function ConnectModal({
       // sent with implicit TLS and fail the handshake.
       const imapSecurity = (imapParsed.port !== null ? securityForPort('imap', imapPort) : null) ?? form.imapSecurity;
       const smtpSecurity = (smtpParsed.port !== null ? securityForPort('smtp', smtpPort) : null) ?? form.smtpSecurity;
-      body = { email, username, appPassword, mode: connectionMode };
+      body = { email, username, appPassword, mode: submitMode };
+      if (!isReconnect && relayMode !== 'auto') body.relayMode = relayMode;
       if (withImap) Object.assign(body, { imapHost, imapPort, imapSecurity });
       if (withSmtp) Object.assign(body, { smtpHost, smtpPort, smtpSecurity });
     }
@@ -1703,15 +2073,68 @@ export function ConnectModal({
       return;
     }
 
+    // Kept for the next modal if this one is closed mid-check (checkMemory).
+    // Never the password. A reconnect is not kept: it reopens from its row.
+    const startedAt = Date.now();
+    const snapshot = isReconnect
+      ? null
+      : {
+          provider,
+          connectionMode: submitMode,
+          relayMode,
+          form: { ...form, password: '' },
+          zohoRegion,
+          zohoAccountType,
+          yandexLogin,
+          yandexAccountType,
+        };
+    if (snapshot) {
+      checkMemory.pending = { snapshot, startedAt };
+      checkMemory.outcome = null;
+    }
     setSubmitting(true);
+    setCheckStartedAt(startedAt);
+    setCheckNow(startedAt);
+    let result;
     try {
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
-
       const data = await response.json();
+      result = { ok: response.ok, status: response.status, data };
+    } catch {
+      result = { network: true };
+    }
+    if (snapshot && checkMemory.pending?.snapshot === snapshot) checkMemory.pending = null;
+
+    if (mountedRef.current) {
+      setSubmitting(false);
+      setCheckStartedAt(null);
+      handleCheckResult(result, email);
+      return;
+    }
+    // Closed mid-check, and a new modal is open waiting for this answer.
+    if (snapshot && checkMemory.listener) {
+      checkMemory.listener(result, email);
+      return;
+    }
+    // Closed and not reopened: the toast (and onConnect) below, and the
+    // failure kept for the next open.
+    handleCheckResult(result, email);
+    if (snapshot && !result.ok) checkMemory.outcome = { snapshot, result, email, at: Date.now() };
+  };
+
+  /**
+   * Turn one connect answer into what the user sees. Called by the modal that
+   * sent it, or by a newer modal that picked the check up (checkMemory).
+   */
+  const handleCheckResult = (result, email) => {
+    try {
+      if (result.network) throw new Error('network');
+      const data = result.data ?? {};
+      const response = { ok: result.ok, status: result.status };
 
       if (!response.ok) {
         // A plan cap is not a credential problem. Rendering `data.error` here
@@ -1753,15 +2176,19 @@ export function ConnectModal({
           code === 'auth_failed' && AUTH_REASON_HEADLINE_KEYS[data.auth_reason]
             ? data.auth_reason
             : null;
+        // The certificate names another server: say that, not "security mode".
+        const certHost = typeof data.cert_host === 'string' ? data.cert_host : null;
         const headline = reason
           ? tr(AUTH_REASON_HEADLINE_KEYS[reason], { provider: appPasswordProvider })
-          : tr(ERROR_HEADLINE_KEYS[code] ?? 'connect.errorConnectionFailed');
+          : certHost
+            ? tr('connect.errorCertNameShort')
+            : tr(ERROR_HEADLINE_KEYS[code] ?? 'connect.errorConnectionFailed');
         const details = [];
         // The route's own sentence is English-only (it is the validator's
         // message, not a catalogue key). When we have a classified reason the
         // disclosure already carries a localised sentence that says more, so
         // the untranslated one is dropped rather than stacked on top of it.
-        if (!reason && typeof data.error === 'string' && data.error.trim()) details.push(data.error.trim());
+        if (!reason && !certHost && typeof data.error === 'string' && data.error.trim()) details.push(data.error.trim());
         if (count >= 2) details.push(tr('connect.errorRepeatHint'));
         const detail = details.length > 0 ? details.join(' ') : null;
 
@@ -1779,6 +2206,19 @@ export function ConnectModal({
 
         setLastFailure({ code, count });
         setAuthReason(reason);
+        const context = {
+          code,
+          reason: typeof data.auth_reason === 'string' ? data.auth_reason : null,
+          phase: typeof data.phase === 'string' ? data.phase : null,
+          host: typeof data.host === 'string' ? data.host : null,
+          relayFailed: data.relay_failed === true,
+          imapOk: data.imap_ok === true,
+          certHost,
+        };
+        setFailureContext(context);
+        // The row the panel will show, decided here as well so the password
+        // field is cleared only when the password is the thing to replace.
+        const nextFix = connectFix(fixInputFor(context));
         setSessionExpired(code === SESSION_EXPIRED_CODE);
         setShownFailureCode(code);
         setFormError(headline);
@@ -1815,7 +2255,7 @@ export function ConnectModal({
 
         // A transport failure is fixed by a port (already on screen) or by a
         // security mode (not), so open the section holding the second one.
-        if (isGeneric && TRANSPORT_ERROR_CODES.has(code)) setAdvancedOpen(true);
+        if (isGeneric && TRANSPORT_ERROR_CODES.has(code) && !certHost) setAdvancedOpen(true);
         // A rejected password whose advice is "clear the Username field" has to
         // have that field on screen, and it lives in the same section.
         if (reason === 'password_rejected' && isGeneric && form.username.trim()) setAdvancedOpen(true);
@@ -1840,7 +2280,15 @@ export function ConnectModal({
         // rather than edited, so hand the field back ready to overwrite. Only
         // for auth failures: stealing focus when the fix is a host or a port
         // would move the user away from the field they need.
-        if (code === 'auth_failed' && reason !== 'provider_refused_signin' && passwordRef.current) {
+        if (nextFix?.passwordProblem) {
+          // The fix row says the password is the problem (an account password
+          // where an app password belongs, or a plain rejection): clear only
+          // that field and put the cursor in it, ready for the new one. Every
+          // other field keeps what was typed, so "Test again" re-sends it.
+          setForm(f => ({ ...f, password: '' }));
+          shapeWarnedFor.current = null;
+          if (passwordRef.current) passwordRef.current.focus();
+        } else if (code === 'auth_failed' && reason !== 'provider_refused_signin' && passwordRef.current) {
           // Arm the one-shot select first: taking focus fires the focus
           // handler, which spends the flag, so the contents are selected
           // exactly once per rejection and never on an ordinary click-back.
@@ -1875,6 +2323,11 @@ export function ConnectModal({
        * ordinary path the numbers are the ones the user submitted, and reciting
        * them back is noise on top of a success.
        */
+      // The server name we saved, when the route replaced the typed one with
+      // the name on the server's certificate.
+      const savedHost = data?.host_adjusted === true
+        ? (typeof data.imap_host === 'string' ? data.imap_host : typeof data.smtp_host === 'string' ? data.smtp_host : null)
+        : null;
       const transport =
         data?.transport_adjusted === true
           ? {
@@ -1900,13 +2353,34 @@ export function ConnectModal({
       // inbox list and the success toast, and it is still on screen either way:
       // a connection that succeeded after the user walked away is still a
       // connection, and the row has to appear.
+      // A first inbox ends on "Now connect your AI app" rather than a bare
+      // list, so the modal stays open (keepOpen) and moves to step 3. Only
+      // when it is still on screen: a check that lands after the modal closed
+      // behaves as before.
+      const keepOpen = Boolean(showNextStepAfterConnect) && mountedRef.current;
+      checkMemory.outcome = null;
       onConnect({
         provider: optimisticProvider,
         address: email,
         label: optimisticLabel,
         connectionMethod,
         transport,
+        savedHost,
+        keepOpen,
+        connectedElsewhere: data?.connected_elsewhere === true,
       });
+      if (keepOpen) {
+        showError(null);
+        setStep(3);
+        if (!doneClient) {
+          fetch('/api/onboarding', { headers: { Accept: 'application/json' } })
+            .then(res => (res.ok ? res.json() : null))
+            .then(row => {
+              if (mountedRef.current && typeof row?.onboarding_client === 'string') setDoneClient(row.onboarding_client);
+            })
+            .catch(() => { /* the screen works without a named client */ });
+        }
+      }
     } catch {
       // A dropped connection or an aborted request. Same rule as above: say so
       // where the user can see it, wherever that now is.
@@ -1918,9 +2392,52 @@ export function ConnectModal({
           variant: 'error',
         });
       }
-    } finally {
-      if (mountedRef.current) setSubmitting(false);
     }
+  };
+
+  useEffect(() => {
+    handleCheckResultRef.current = handleCheckResult;
+  });
+
+  /**
+   * What the progress line says while a check runs.
+   *
+   * The browser cannot see which half the server is on, so this follows the
+   * order the routes check in (login, then sending) on a clock: an IMAP login
+   * answers in a few seconds when it answers at all, so after six seconds the
+   * check is most likely on the sending half. Past 25 seconds it says the
+   * check is slow rather than guessing further. A receive-only connection has
+   * no sending step, and a send-only one has no login step of its own here.
+   */
+  const checkElapsed = submitting && checkStartedAt ? Math.max(0, checkNow - checkStartedAt) : 0;
+  const checksLogin = !(isGeneric && connectionMode === 'smtp');
+  const checksSending = !(isGeneric && connectionMode === 'imap');
+  const checkProgressKey = checkElapsed >= 25000
+    ? 'connect.fix.progressSlow'
+    : checksSending && (!checksLogin || checkElapsed >= 6000)
+      ? 'connect.fix.progressSending'
+      : 'connect.fix.progressLogin';
+
+  /** "Use imap.example.com": put the documented servers in, then Test again. */
+  const applySuggestedHost = () => {
+    const suggestion = fix?.suggestedHost;
+    if (!suggestion) return;
+    setForm(f => ({
+      ...f,
+      imapHost: suggestion.imapHost,
+      imapPort: suggestion.imapPort,
+      imapSecurity: suggestion.imapSecurity,
+      smtpHost: suggestion.smtpHost,
+      smtpPort: suggestion.smtpPort,
+      smtpSecurity: suggestion.smtpSecurity,
+    }));
+  };
+
+  /** "Connect for reading only": switch the type and test again in one click. */
+  const connectReadOnly = () => {
+    setConnectionMode('imap');
+    setAdvancedOpen(true);
+    handleAppPasswordSubmit({ mode: 'imap' });
   };
 
   const handleBackToProviders = () => {
@@ -1936,6 +2453,40 @@ export function ConnectModal({
    * form still submits, and the route answers with the same explanation.
    */
   const microsoftAddress = step === 2 && isMicrosoftConsumerAddress(String(form.email ?? '').trim());
+  /**
+   * Microsoft 365, known before anything is sent: the domain's MX is
+   * <tenant>.mail.protection.outlook.com, or a Microsoft host was typed into
+   * the server fields. Exchange Online refuses passwords over IMAP and SMTP,
+   * so the notice offers Microsoft sign-in, and a typed Microsoft host also
+   * stops the submit (the route refuses it too, with microsoft365_use_outlook).
+   */
+  const currentMxHint =
+    step === 2 && isGeneric && !isReconnect && mxHint && mxHint.domain === emailDomain(String(form.email ?? '').trim())
+      ? mxHint
+      : null;
+  const microsoftHostTyped =
+    step === 2 && isGeneric && !isReconnect && connectionMode !== 'smtp' && isMicrosoftMailHost(form.imapHost);
+  const microsoft365Notice = !microsoftAddress && (microsoftHostTyped || currentMxHint?.kind === 'microsoft365');
+  /** One line for a gateway or per-account-host MX, or null. */
+  const mxHintNote = (() => {
+    if (!currentMxHint || currentMxHint.kind === 'microsoft365') return null;
+    if (currentMxHint.kind === 'gateway') return tr('connect.mxHint.gateway', { provider: currentMxHint.label });
+    const whereKey = ownHostWhereKey(currentMxHint.id);
+    return whereKey ? tr(whereKey, { provider: currentMxHint.label }) : null;
+  })();
+  /**
+   * "Before you connect": the switch to turn on and the password that works,
+   * for a provider the card, the address, the host or the domain's DNS has
+   * named (lib/email/connect-step-zero.ts). Shown above the password field.
+   */
+  const stepZero = step === 2 && provider !== 'outlook'
+    ? findStepZeroGuide({
+        card: isGeneric ? null : provider,
+        email: form.email,
+        host: isGeneric ? form.imapHost : null,
+        detectedProvider: isGeneric ? hostPrefill?.provider ?? null : null,
+      })
+    : null;
   const handleUseOutlook = () => {
     setProvider('outlook');
     setStep(1);
@@ -2166,644 +2717,59 @@ export function ConnectModal({
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
-  return (
-    <div className="scrim" onClick={requestClose} onKeyDown={handleDialogKeyDown}>
-      <div
-        className="modal"
-        ref={dialogRef}
-        onClick={e => e.stopPropagation()}
-        style={{ width: 468 }}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="cm-title"
-        // Focus target on open, so the dialog is announced and Escape works
-        // from the provider step, which autofocuses nothing.
-        tabIndex={-1}
-        /**
-         * Out of reach entirely while the discard confirmation is up.
-         *
-         * Two `aria-modal="true"` dialogs were live at once. `aria-modal` is a
-         * claim, not a mechanism: it asks assistive technology to ignore
-         * everything outside the dialog, and with a nested dialog rendered
-         * INSIDE this one "outside" does not include this one. The Tab trap
-         * already redirected the keyboard, but a screen reader's virtual
-         * cursor is not the keyboard, and it could still read and operate the
-         * form the prompt is asking whether to discard.
-         *
-         * `inert` is the mechanism: it removes the subtree from the
-         * accessibility tree and from hit-testing together, which is what
-         * `aria-hidden` alone would not do. React 19 passes it through as a
-         * real attribute (verified in the rendered DOM), so no fallback is
-         * needed here.
-         */
-        inert={confirmingClose}
-      >
-        {/* The three announcers. Mounted for the life of the dialog and empty
-            most of it; see SR_ONLY for why they cannot be the visible spans.
+  // ── Blocks of the credentials form, placed differently on a reconnect ──
 
-            Inside the dialog, so `aria-modal` above does not put them out of
-            reach, which means they are inert along with everything else while
-            the discard prompt is up. The one notice that can land in that
-            window is a check answering, and that answer also takes the prompt
-            away; `announce` writes on the following frame, by which time React
-            has removed the attribute. */}
-        <div aria-live="polite" aria-atomic="true" style={SR_ONLY}>{live.detect}</div>
-        <div aria-live="polite" aria-atomic="true" style={SR_ONLY}>{live.port}</div>
-        <div aria-live="assertive" aria-atomic="true" style={SR_ONLY}>{live.portError}</div>
-        <div aria-live="assertive" aria-atomic="true" style={SR_ONLY}>{live.error}</div>
+  // A refusal about a locked field opens Server settings, so the field it
+  // names (and focuses) is on screen.
+  const reconnectDetailsVisible = reconnectDetailsOpen ||
+    ['email', 'username', 'imapHost', 'imapPort', 'smtpHost', 'smtpPort'].some(isInvalid);
+  // The "why" line says the saved credential stopped working only when it did
+  // (the Inboxes page's needsReconnect rule). Reconnect is also offered on a
+  // healthy inbox, from its detail panel, to update the credential.
+  const reconnectFailing = isReconnect && (
+    reconnect.status === 'error' ||
+    inboxHealth({ provider: reconnect.provider, status: reconnect.status, last_error: reconnect.lastError }) === 'reconnect_required'
+  );
+  const reconnectLogoKind = PROVIDERS.find(p => p.k === provider)?.logoKind ?? 'imap';
+  const reconnectServers = isReconnect
+    ? [connectionMode !== 'smtp' ? form.imapHost : null, connectionMode !== 'imap' ? form.smtpHost : null]
+        .filter(Boolean)
+        .filter((host, i, all) => all.indexOf(host) === i)
+        .join(' · ')
+    : '';
 
-        {/* Header */}
-        <div className="modal-h">
-          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-            <div>
-              <h2 id="cm-title" style={{ margin: 0 }}>
-                {showLimitPanel
-                  ? tr('connect.titleLimitReached')
-                  : isReconnect
-                    ? tr('connect.titleReconnectProvider', { provider: providerLabel() })
-                    : step === 2
-                      ? tr('connect.titleConnectProvider', { provider: providerLabel() })
-                      : tr('connect.titleConnectInbox')}
-              </h2>
-              <div className="sub" style={{ marginTop: 4 }}>
-                {showLimitPanel
-                  ? (typeof limitInboxCount === 'number' && typeof limitMaxInboxes === 'number'
-                      ? tr('connect.subLimitReached', { plan: limitPlanName, count: limitInboxCount, max: limitMaxInboxes })
-                      : tr('connect.subLimitReachedNoCount', { plan: limitPlanName }))
-                  : step === 1
-                    ? tr('connect.subChooseProvider')
-                    : isGeneric
-                      ? tr('connect.subGenericForm')
-                      : tr(HINT_KEYS[provider] ?? 'connect.hintGeneric')}
-              </div>
-            </div>
-            <button
-              type="button"
-              // Same guard as the scrim and Escape: this discards exactly the
-              // same typed credentials, so it cannot be the one way out that
-              // skips the confirmation.
-              onClick={requestClose}
-              aria-label={tr('connect.close')}
-              className="plain-focus"
-              /**
-               * A 44x44 target around a 16px icon, with the growth taken back
-               * out again in margin.
-               *
-               * It was `padding: 4` around that icon: a 24px square, which is
-               * a comfortable click with a mouse and a coin toss with a thumb.
-               * 44px is the documented minimum and this is the control that
-               * throws away a half-filled credential form, so a mis-hit is not
-               * a cheap mistake either way it goes.
-               *
-               * The negative margin is what makes this invisible. The border
-               * box grows by 20px in each direction and the margin pulls 10px
-               * back off every side, so the button occupies exactly the 24x24
-               * it did before in the header's flex row and the X does not move
-               * by a pixel. Only the hit area changed.
-               */
-              style={{
-                background: 'transparent',
-                border: 'none',
-                cursor: 'pointer',
-                color: 'var(--fg-3)',
-                padding: 14,
-                margin: -10,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-                lineHeight: 1,
-              }}
-            >
-              <Icon name="x" size={16} />
-            </button>
-          </div>
+  // A personal Microsoft address on a password form: Microsoft no longer
+  // accepts one. Under the address field, or under the reconnect card.
+  const microsoftAddressNotice = (
+        <div
+          id="cm-email-microsoft"
+          style={{
+            marginTop: 6,
+            padding: '10px 12px',
+            background: 'var(--amber-100)',
+            border: '1px solid rgba(240,165,62,0.3)',
+            borderRadius: 8,
+            fontFamily: 'var(--font-sans)',
+            fontSize: 12.5,
+            lineHeight: 1.5,
+            color: 'var(--amber-700)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'flex-start',
+            gap: 8,
+          }}
+        >
+          <span>{tr('connect.microsoftAddressNotice')}</span>
+          {!isReconnect && (
+            <Btn variant="secondary" size="sm" onClick={handleUseOutlook}>
+              {tr('connect.microsoftAddressAction')}
+            </Btn>
+          )}
         </div>
+  );
 
-        {/* Body */}
-        <div className="modal-body">
-
-          {/* ─── Plan limit: upgrade prompt ────────────────────────────────── */}
-          {showLimitPanel && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              {/* Icon + copy */}
-              <div style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 10,
-                padding: '8px 0 4px',
-                textAlign: 'center',
-              }}>
-                <div style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 12,
-                  background: 'var(--brand-soft)',
-                  border: '1px solid rgba(37,71,229,0.18)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}>
-                  <Icon name="zap" size={22} color="var(--brand)" />
-                </div>
-                <div>
-                  <div style={{
-                    fontFamily: 'var(--font-sans)',
-                    fontSize: 15,
-                    fontWeight: 600,
-                    color: 'var(--fg-1)',
-                    marginBottom: 4,
-                  }}>
-                    {tr(upgradeCopy.titleKey)}
-                  </div>
-                  <div style={{
-                    fontFamily: 'var(--font-sans)',
-                    fontSize: 13,
-                    color: 'var(--fg-3)',
-                    lineHeight: 1.5,
-                  }}>
-                    {tr(upgradeCopy.bodyKey)}
-                  </div>
-                </div>
-              </div>
-
-              {/* TWO PLANS, SIDE BY SIDE: a business-shaped workspace at the
-                  Free cap. Pro first, badged and with the filled button (it is
-                  what an operator with a company's mailboxes needs, and a
-                  company with info@, sales@ and invoices@ is at Personal's
-                  ceiling on day one); Personal beside it with an outlined
-                  button, still one click away. inboxCapOffer decides which is
-                  `recommended`. Each card carries its own buy button, so the
-                  footer below drops its single CTA in this mode.
-
-                  The interval control sits ABOVE the cards because it governs
-                  both of them. It still starts on Monthly and still renders
-                  nothing when either plan has no yearly price.
-
-                  `flex: 1 1 190px` is the whole responsive story: two cards
-                  fit the 432px modal body, and at a phone's ~300px they stack
-                  one per row with nothing clipped. */}
-              {upgradeCopy.dual && (
-                <>
-                  <div style={{ display: 'flex', justifyContent: 'center' }}>
-                    <SharedIntervalChoice
-                      annualOffers={upgradeCopy.offers.map(o => annualByPlan[o.plan])}
-                      value={upgradeInterval}
-                      onChange={setUpgradeInterval}
-                    />
-                  </div>
-                  <div
-                    data-cap-offer="dual"
-                    style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'stretch' }}
-                  >
-                    {upgradeCopy.offers.map(o => {
-                      const planAnnual = annualByPlan[o.plan];
-                      return (
-                        <div
-                          key={o.plan}
-                          style={{
-                            flex: '1 1 190px',
-                            minWidth: 0,
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: 8,
-                            padding: 12,
-                            background: 'var(--bg-surface)',
-                            border: o.recommended ? '2px solid var(--brand)' : '1px solid var(--border-1)',
-                            borderRadius: 10,
-                          }}
-                          data-cap-offer-recommended={o.recommended ? 'true' : undefined}
-                        >
-                          <div style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            flexWrap: 'wrap',
-                            gap: 6,
-                            fontFamily: 'var(--font-sans)',
-                            fontSize: 14,
-                            fontWeight: 600,
-                            color: 'var(--fg-1)',
-                          }}>
-                            {planDisplayName(o.plan)}
-                            {o.recommended && (
-                              <span style={{
-                                padding: '1px 7px',
-                                borderRadius: 999,
-                                background: 'var(--brand-soft)',
-                                color: 'var(--brand)',
-                                fontSize: 11,
-                                fontWeight: 600,
-                                lineHeight: 1.6,
-                              }}>
-                                {tr('connect.recommendedBadge')}
-                              </span>
-                            )}
-                          </div>
-                          <div style={{
-                            fontFamily: 'var(--font-sans)',
-                            fontSize: 12.5,
-                            color: 'var(--fg-3)',
-                            lineHeight: 1.5,
-                          }}>
-                            {tr(o.pitchKey)}
-                          </div>
-                          {dualFeatures.byPlan[o.plan].map(fKey => (
-                            <div key={fKey} style={{
-                              display: 'flex',
-                              alignItems: 'flex-start',
-                              gap: 6,
-                              fontFamily: 'var(--font-sans)',
-                              fontSize: 12.5,
-                              color: 'var(--fg-2)',
-                              lineHeight: 1.4,
-                            }}>
-                              <span style={{ flexShrink: 0, paddingTop: 2 }}>
-                                <Icon name="check" size={12} color="var(--mint-600)" />
-                              </span>
-                              {tr(fKey)}
-                            </div>
-                          ))}
-                          {/* `marginTop: auto` pins the button to the bottom
-                              of the card, so the two buy buttons line up even
-                              when one pitch wraps to more lines than the
-                              other. */}
-                          <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 4 }}>
-                            {/* What the annual button actually charges, said
-                                before the click, per plan. */}
-                            {upgradeInterval === 'year' && planAnnual && (
-                              <div style={{
-                                fontFamily: 'var(--font-sans)',
-                                fontSize: 11.5,
-                                color: 'var(--fg-3)',
-                                lineHeight: 1.4,
-                              }}>
-                                {tr('connect.intervalAnnualNote', {
-                                  price: formatPriceCents(planAnnual.yearlyPriceCents),
-                                })}
-                              </div>
-                            )}
-                            <PlanCheckoutLink
-                              plan={o.plan}
-                              planName={planDisplayName(o.plan)}
-                              monthlyLabel={tr(o.ctaKey)}
-                              annualOffer={planAnnual}
-                              interval={upgradeInterval}
-                              variant={o.recommended ? 'primary' : 'secondary'}
-                              block
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  {/* What both plans include, said once instead of twice. */}
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px', justifyContent: 'center' }}>
-                    {dualFeatures.shared.map(fKey => (
-                      <div key={fKey} style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        fontFamily: 'var(--font-sans)',
-                        fontSize: 12.5,
-                        color: 'var(--fg-3)',
-                      }}>
-                        <Icon name="check" size={12} color="var(--mint-600)" />
-                        {tr(fKey)}
-                      </div>
-                    ))}
-                  </div>
-                </>
-              )}
-
-              {/* Feature highlights. The inbox count leads in both variants: it
-                  is the thing they were just blocked on, and the rest is
-                  supporting detail. */}
-              {!upgradeCopy.dual && upgradeCopy.featureKeys.map(fKey => (
-                <div key={fKey} style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  fontFamily: 'var(--font-sans)',
-                  fontSize: 13,
-                  color: 'var(--fg-2)',
-                }}>
-                  <Icon name="check" size={13} color="var(--mint-600)" />
-                  {tr(fKey)}
-                </div>
-              ))}
-
-              {/* The interval choice, under the offer it applies to and above
-                  the button that acts on it. Renders nothing at all when the
-                  plan has no yearly price to sell. The dual panel has its own,
-                  above its cards. */}
-              {!upgradeCopy.dual && (
-                <UpgradeIntervalChoice
-                  offer={annual}
-                  value={upgradeInterval}
-                  onChange={setUpgradeInterval}
-                />
-              )}
-            </div>
-          )}
-
-          {/* ─── Step 1: Provider selection ─────────────────────────────────── */}
-          {!showLimitPanel && step === 1 && (
-            <>
-              <div className="provider-grid" role="radiogroup" aria-label={tr('connect.subChooseProvider')}>
-                {PROVIDERS.map(p => (
-                  <div
-                    key={p.k}
-                    ref={el => { chipRefs.current[p.k] = el; }}
-                    className={'provider-chip' + (provider === p.k ? ' sel' : '')}
-                    onClick={() => setProvider(p.k)}
-                    role="radio"
-                    aria-checked={provider === p.k}
-                    // Roving tab stop: the group is one stop, not eight. Only
-                    // the checked chip is tabbable and the arrows move from
-                    // there, which is the behaviour role="radiogroup" promises.
-                    tabIndex={provider === p.k ? 0 : -1}
-                    onKeyDown={e => handleChipKeyDown(e, p)}
-                  >
-                    <ProviderLogo kind={p.logoKind} size={26} />
-                    <div className="pn">{p.label}</div>
-                    <div className="ps">{tr(p.subKey)}</div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Gmail: Google sign-in, kept and demoted.
-
-                  The app password above is the default because OAuth here has
-                  a hard ceiling: an unverified Google app may only ever be
-                  granted consent by 100 accounts in its lifetime, the counter
-                  cannot be reset, and 71 of those are already spent. Removing
-                  OAuth would strand the people who prefer it and the 56
-                  inboxes already connected that way, so it stays, one click
-                  down, with the walkthrough of Google's screens intact. */}
-              {provider === 'gmail' && (
-                <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--border-1)' }}>
-                  <button
-                    type="button"
-                    onClick={() => setGmailOauthOpen(open => !open)}
-                    aria-expanded={gmailOauthOpen}
-                    // No aria-controls, for the same reason the Advanced
-                    // toggle has none: the panel is only in the DOM while it
-                    // is open, so the id would be absent exactly when the
-                    // attribute mattered.
-                    className="plain-focus"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      background: 'transparent',
-                      border: 'none',
-                      padding: 0,
-                      cursor: 'pointer',
-                      fontFamily: 'var(--font-sans)',
-                      fontSize: 13,
-                      fontWeight: 500,
-                      color: 'var(--fg-2)',
-                      width: 'fit-content',
-                    }}
-                  >
-                    <span style={{
-                      display: 'inline-flex',
-                      transform: gmailOauthOpen ? 'rotate(90deg)' : 'none',
-                      transition: 'transform 120ms ease',
-                    }}>
-                      <Icon name="chevron" size={13} />
-                    </span>
-                    {tr('connect.gmailOauthToggle')}
-                  </button>
-
-                  {gmailOauthOpen && (
-                    <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                      <p style={{
-                        margin: 0,
-                        fontFamily: 'var(--font-sans)',
-                        fontSize: 12.5,
-                        lineHeight: 1.55,
-                        color: 'var(--fg-2)',
-                      }}>
-                        {tr('connect.gmailOauthBody')}
-                      </p>
-
-                      {OAUTH_VERIFICATION_PENDING && (
-                        <div
-                          role="note"
-                          style={{
-                            padding: 14,
-                            background: 'var(--bg-sunken)',
-                            border: '1px solid var(--border-1)',
-                            borderRadius: 8,
-                            fontFamily: 'var(--font-sans)',
-                          }}
-                        >
-                          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg-1)', marginBottom: 4 }}>
-                            {tr('connect.googleStepsTitle')}
-                          </div>
-                          <p style={{ margin: '0 0 12px', fontSize: 12.5, lineHeight: 1.55, color: 'var(--fg-2)' }}>
-                            {tr('connect.googleStepsIntro')}
-                          </p>
-
-                          {/* This asset is the icon registered on our Google OAuth
-                              consent screen, so it is the mark the user is about to see
-                              on Google's own page. Shown at badge size next to a line
-                              saying exactly that: it helps the user confirm they are in
-                              the right flow. It is deliberately NOT presented as a
-                              screenshot of Google's screen, which is not what it is. */}
-                          <div style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 10,
-                            marginBottom: 12,
-                            padding: '8px 10px',
-                            background: 'var(--bg-surface)',
-                            border: '1px solid var(--border-1)',
-                            borderRadius: 6,
-                          }}>
-                            <img
-                              src="/google-consent-logo.png"
-                              alt=""
-                              width={28}
-                              height={28}
-                              style={{ flexShrink: 0, borderRadius: 4 }}
-                            />
-                            <span style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--fg-2)' }}>
-                              {tr('connect.googleConsentAlt')}
-                            </span>
-                          </div>
-
-                          <ol style={{
-                            margin: 0,
-                            paddingLeft: 18,
-                            fontSize: 12.5,
-                            lineHeight: 1.55,
-                            color: 'var(--fg-2)',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: 6,
-                          }}>
-                            <li>{tr('connect.googleStep1')}</li>
-                            <li>{tr('connect.googleStep2')}</li>
-                            <li>{tr('connect.googleStep3')}</li>
-                          </ol>
-
-                          <p style={{
-                            margin: '12px 0 0',
-                            paddingTop: 12,
-                            borderTop: '1px solid var(--border-1)',
-                            fontSize: 12,
-                            lineHeight: 1.55,
-                            color: 'var(--fg-3)',
-                          }}>
-                            {tr('connect.googleStepsWhy')}
-                          </p>
-                          {/* The old copy claimed access expired "roughly every 7 days".
-                              It does not. Access tokens last an hour and are renewed by
-                              a background job the user never sees; the refresh token
-                              behind them is only invalidated if the user revokes it.
-                              Production bears this out: the oldest Gmail inbox has been
-                              connected and healthy for 82 days, and of 41 Gmail inboxes
-                              the only 3 in an error state were explicit revocations.
-                              The 7-day figure applies to Google projects left in
-                              "Testing" publishing status, which is a different thing
-                              from being unverified. */}
-                          <p style={{ margin: '8px 0 0', fontSize: 12, lineHeight: 1.55, color: 'var(--fg-3)' }}>
-                            {tr('connect.googleStepsDuration')}
-                          </p>
-                        </div>
-                      )}
-
-                      <Btn variant="secondary" onClick={handleGmailOauth}>
-                        {tr('connect.connectWithGoogle')}
-                      </Btn>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Generic IMAP is the lead option, so it gets a short case
-                  for itself rather than a bare one-liner. */}
-              {isGeneric && (
-                <div style={{
-                  marginTop: 16,
-                  padding: 14,
-                  background: 'var(--bg-sunken)',
-                  border: '1px solid var(--border-1)',
-                  borderRadius: 8,
-                  fontFamily: 'var(--font-sans)',
-                }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg-1)', marginBottom: 4 }}>
-                    {tr('connect.imapLeadTitle')}
-                  </div>
-                  <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.55, color: 'var(--fg-2)' }}>
-                    {tr('connect.imapLeadBody')}
-                  </p>
-                </div>
-              )}
-
-              {/* Outlook: say up front who can sign in straight away and who
-                  may be stopped by their organisation's consent policy, so a
-                  work account meeting Microsoft's "Need admin approval"
-                  screen is expected rather than a surprise. The approval link
-                  is offered here as well as in the toast after a refusal, so
-                  someone who already knows their tenant needs it can send it
-                  before trying. */}
-              {provider === 'outlook' && (
-                <p style={{
-                  margin: '12px 0 0',
-                  fontFamily: 'var(--font-sans)',
-                  fontSize: 12,
-                  color: 'var(--fg-3)',
-                  lineHeight: 1.5,
-                }}>
-                  {tr('connect.hintOutlook')}
-                  {onAdminConsentLink && (
-                    <>
-                      {' '}
-                      <button
-                        type="button"
-                        onClick={onAdminConsentLink}
-                        style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'var(--brand)', textDecoration: 'underline', cursor: 'pointer' }}
-                      >
-                        {tr('connect.outlookAdminLink')}
-                      </button>
-                    </>
-                  )}
-                </p>
-              )}
-
-              {/* App-password providers: guidance + a link straight to the page
-                  that generates the credential. */}
-              {(isPreset || provider === 'fastmail') && appPasswordUrl && (
-                <p style={{
-                  margin: '12px 0 0',
-                  fontFamily: 'var(--font-sans)',
-                  fontSize: 12,
-                  color: 'var(--fg-3)',
-                  lineHeight: 1.5,
-                }}>
-                  {tr(HINT_KEYS[provider])}{' '}
-                  <a
-                    href={appPasswordUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ color: 'var(--brand)' }}
-                  >
-                    {tr('connect.howToGenerate')}
-                  </a>.
-                </p>
-              )}
-            </>
-          )}
-
-          {/* ─── Step 2: Credentials form ───────────────────────────────────── */}
-          {!showLimitPanel && step === 2 && (
-            // A real form, so Enter submits from the email, host and username
-            // fields too. It used to work only from the password box, because
-            // that box had the only keydown handler. The submit button stays in
-            // the footer outside the form and keeps its own onClick, so the
-            // existing path is untouched; the hidden submit below is what makes
-            // implicit submission fire.
-            <form
-              onSubmit={e => { e.preventDefault(); if (!submitting) handleAppPasswordSubmit(); }}
-              /**
-               * The fields carry `required` so that assistive technology
-               * announces them as required, and this turns off the browser's
-               * own enforcement of it.
-               *
-               * Without `noValidate` the two ways of submitting this form would
-               * disagree: Enter goes through the hidden submit button and would
-               * be stopped by a native bubble in the browser's own wording,
-               * while the footer's Connect button lives OUTSIDE the form and
-               * calls the handler directly, so it would sail past the same
-               * check and produce the modal's own message. One refusal, in one
-               * place, in the user's own language.
-               */
-              noValidate
-              style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
-            >
-              {isReconnect && (
-                <div
-                  role="note"
-                  style={{
-                    marginBottom: 4,
-                    padding: '10px 12px',
-                    background: 'var(--brand-soft)',
-                    border: '1px solid rgba(37,71,229,0.18)',
-                    borderRadius: 8,
-                    fontFamily: 'var(--font-sans)',
-                    fontSize: 12.5,
-                    color: 'var(--fg-2)',
-                    lineHeight: 1.5,
-                  }}
-                >
-                  {tr('connect.reconnectHint')}
-                </div>
-              )}
-
+  const identityFields = (
+    <>
               {provider === 'zoho' && (
                 <div className="field">
                   <label htmlFor="cm-zoho-account-type">{tr('connect.zohoAccountTypeLabel')}</label>
@@ -2874,6 +2840,8 @@ export function ConnectModal({
                   aria-invalid={isInvalid('email') || undefined}
                   aria-describedby={describedBy(
                     microsoftAddress ? 'cm-email-microsoft' : null,
+                    microsoft365Notice ? 'cm-email-microsoft365' : null,
+                    mxHintNote ? 'cm-email-mx-hint' : null,
                     hostPrefillNote ? 'cm-email-detected' : null,
                     hostPrefillAppPasswordNote ? 'cm-email-credential' : null,
                     isInvalid('email') ? 'cm-form-error' : null
@@ -2925,9 +2893,14 @@ export function ConnectModal({
                     answer does not depend on the password: Microsoft no
                     longer accepts one for these accounts. Custom domains are
                     never matched (lib/email-providers/microsoft-accounts.ts). */}
-                {microsoftAddress && (
+                {!isReconnect && microsoftAddress && microsoftAddressNotice}
+                {/* Microsoft 365 on a custom domain (its MX), or a Microsoft
+                    host typed into the server fields. Same notice style as
+                    the personal-account one above, same way out. */}
+                {microsoft365Notice && (
                   <div
-                    id="cm-email-microsoft"
+                    id="cm-email-microsoft365"
+                    data-testid="cm-microsoft365-notice"
                     style={{
                       marginTop: 6,
                       padding: '10px 12px',
@@ -2944,13 +2917,18 @@ export function ConnectModal({
                       gap: 8,
                     }}
                   >
-                    <span>{tr('connect.microsoftAddressNotice')}</span>
-                    {!isReconnect && (
-                      <Btn variant="secondary" size="sm" onClick={handleUseOutlook}>
-                        {tr('connect.microsoftAddressAction')}
-                      </Btn>
-                    )}
+                    <span>{tr('connect.microsoft365Notice')}</span>
+                    <Btn variant="secondary" size="sm" onClick={handleUseOutlook}>
+                      {tr('connect.microsoftAddressAction')}
+                    </Btn>
                   </div>
+                )}
+                {/* A security gateway or a per-account host: we cannot fill
+                    the server in, so say who can. One muted line. */}
+                {mxHintNote && (
+                  <span id="cm-email-mx-hint" data-testid="cm-mx-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+                    {mxHintNote}
+                  </span>
                 )}
               </div>
 
@@ -3063,7 +3041,10 @@ export function ConnectModal({
                           port beside it, a hint nested inside the host field would
                           be indented under a column rather than under the pair it
                           describes. */}
-                      <span id="cm-host-paste-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)', marginTop: -6 }}>
+                      {/* Read out with the host fields, not printed: pasting
+                          host:port still works, it just does not need a line of
+                          its own on screen. */}
+                      <span id="cm-host-paste-hint" style={SR_ONLY}>
                         {tr('connect.hostPasteHint')}
                       </span>
                       {/* Neither of these carries a live role any longer: both were
@@ -3145,6 +3126,1031 @@ export function ConnectModal({
                     </>
                   )}
                 </>
+              )}
+    </>
+  );
+
+  const advancedSection = (
+    <>
+              {/* ── Advanced settings (generic IMAP only) ──────────────────
+                  What is left in here after the ports moved up to the host
+                  rows: the connection type, the two transport security modes
+                  and the optional login username.
+
+                  Closed by default, but opened automatically whenever it holds
+                  a value that differs from the default, and whenever a failure
+                  comes back that is fixed by one of the controls inside it.
+                  Nothing that is about to be submitted is ever hidden. */}
+              {isGeneric && (
+                <div style={{ borderTop: '1px solid var(--border-1)', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <button
+                    type="button"
+                    onClick={() => setAdvancedOpen(open => !open)}
+                    aria-expanded={advancedOpen}
+                    // No aria-controls: the panel is only in the DOM while it
+                    // is open, so the id it pointed at was absent exactly when
+                    // the attribute mattered, and a reference to nothing is
+                    // worse than no reference. Keeping the panel mounted and
+                    // hidden instead would put two transport selects and a
+                    // login-name box into the form for every mailbox that never
+                    // needs them, which is the thing the disclosure exists to
+                    // avoid. aria-expanded on the button is the part that
+                    // carries the state.
+                    className="plain-focus"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      background: 'transparent',
+                      border: 'none',
+                      padding: 0,
+                      cursor: 'pointer',
+                      fontFamily: 'var(--font-sans)',
+                      fontSize: 12.5,
+                      fontWeight: 500,
+                      color: 'var(--fg-2)',
+                      width: 'fit-content',
+                    }}
+                  >
+                    <span style={{
+                      display: 'inline-flex',
+                      transform: advancedOpen ? 'rotate(90deg)' : 'none',
+                      transition: 'transform 120ms ease',
+                    }}>
+                      <Icon name="chevron" size={12} />
+                    </span>
+                    {tr('connect.advancedToggle')}
+                  </button>
+
+                  {advancedOpen && (
+                    <div id="cm-advanced" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                      <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)', lineHeight: 1.5 }}>
+                        {tr('connect.advancedHint')}
+                      </span>
+
+                      {/* Connection type. Most mailboxes are both, and the form
+                          opens that way, which is why the choice lives in here
+                          and not on the form itself. A receive-only mailbox has
+                          no SMTP server to give and a send-only one (a
+                          transactional sender, a relay account) has no IMAP
+                          server; choosing one hides the other half's host row
+                          above, so nobody is asked for a server they do not have. */}
+                      <div className="field">
+                        <label htmlFor="cm-connection-mode">{tr('connect.connectionModeLabel')}</label>
+                        <select
+                          id="cm-connection-mode"
+                          className="input"
+                          value={connectionMode}
+                          onChange={e => { setPortNote(null); setPortRangeError(null); setConnectionMode(e.target.value); }}
+                          disabled={isReconnect}
+                          aria-describedby="cm-connection-mode-hint"
+                        >
+                          <option value="both">{tr('connect.connectionModeBoth')}</option>
+                          <option value="imap">{tr('connect.connectionModeImap')}</option>
+                          <option value="smtp">{tr('connect.connectionModeSmtp')}</option>
+                        </select>
+                        <span id="cm-connection-mode-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+                          {tr(connectionMode === 'imap' ? 'connect.connectionModeImapHint' : connectionMode === 'smtp' ? 'connect.connectionModeSmtpHint' : 'connect.connectionModeBothHint')}
+                        </span>
+                      </div>
+
+                      {/* Connection route (MCPE-19): for a mail host that only
+                          accepts allowlisted addresses, or a mailbox that must
+                          never go through the relay. */}
+                      <div className="field">
+                        <label htmlFor="cm-relay-mode">{tr('connect.relayMode.label')}</label>
+                        <select
+                          id="cm-relay-mode"
+                          className="input"
+                          value={relayMode}
+                          onChange={e => setRelayMode(e.target.value)}
+                          disabled={isReconnect}
+                          aria-describedby="cm-relay-mode-hint"
+                        >
+                          <option value="auto">{tr('connect.relayMode.auto')}</option>
+                          <option value="direct">{tr('connect.relayMode.direct')}</option>
+                          <option value="relay">{tr('connect.relayMode.relay')}</option>
+                        </select>
+                        <span id="cm-relay-mode-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+                          {tr(`connect.relayMode.${relayMode}Hint`)}{' '}
+                          <a href={CONNECTION_ADDRESSES_PATH} target="_blank" rel="noopener noreferrer" data-relay-mode-link>
+                            {tr('connect.fix.link.connectionAddresses')}
+                          </a>
+                        </span>
+                      </div>
+
+                      <div className="field">
+                        <label htmlFor="cm-username">{tr('connect.usernameLabel')}</label>
+                        <input
+                          id="cm-username"
+                          ref={bindField('username')}
+                          className="input"
+                          type="text"
+                          placeholder={tr('connect.usernamePlaceholder')}
+                          aria-invalid={isInvalid('username') || undefined}
+                          aria-describedby={describedBy(
+                            'cm-username-hint',
+                            isInvalid('username') ? 'cm-form-error' : null
+                          )}
+                          value={form.username}
+                          onChange={e => setForm(prev => ({ ...prev, username: e.target.value }))}
+                          // The SASL login the MAIL server issued. Named
+                          // `username` with autoComplete="username" it was the
+                          // third of the three fields that made this look like a
+                          // sign-in form, and it is the field the wrong-mailbox
+                          // incident was traced to.
+                          name="mcpe-mailbox-login"
+                          {...NOT_A_LOGIN_FIELD}
+                          // Locked on reconnect: this was the root cause of the
+                          // wrong-mailbox bug — a blank username field autofilled with
+                          // another account's saved login. Identity stays fixed.
+                          readOnly={isReconnect}
+                          aria-readonly={isReconnect || undefined}
+                        />
+                        <span id="cm-username-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+                          {tr('connect.usernameHint')}
+                        </span>
+                      </div>
+
+                      {/* One control each, but still one fieldset each. The
+                          two security selects used to sit at opposite ends of
+                          the form with nothing saying which half either
+                          governed, and losing the legends when the ports moved
+                          out to the host rows would put that ambiguity back. */}
+                      {connectionMode !== 'smtp' && (
+                        <fieldset style={{ border: '1px solid var(--border-1)', borderRadius: 8, padding: 12, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                          <legend style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--fg-2)', padding: '0 6px' }}>
+                            {tr('connect.imapSectionLabel')}
+                          </legend>
+                          <div className="field">
+                            <label htmlFor="cm-imap-security">{tr('connect.imapSecurityLabel')}</label>
+                            <select id="cm-imap-security" className="input" value={form.imapSecurity} onChange={e => setSecurity('imap', e.target.value)} disabled={isReconnect} aria-describedby="cm-imap-security-hint">
+                              <option value="tls">{tr('connect.securityTls')}</option>
+                              <option value="starttls">{tr('connect.securityStarttls')}</option>
+                            </select>
+                            <span id="cm-imap-security-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+                              {tr('connect.securityPortNote')}
+                            </span>
+                          </div>
+                        </fieldset>
+                      )}
+
+                      {connectionMode !== 'imap' && (
+                        <fieldset style={{ border: '1px solid var(--border-1)', borderRadius: 8, padding: 12, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                          <legend style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--fg-2)', padding: '0 6px' }}>
+                            {tr('connect.smtpSectionLabel')}
+                          </legend>
+                          <div className="field">
+                            <label htmlFor="cm-smtp-security">{tr('connect.smtpSecurityLabel')}</label>
+                            <select id="cm-smtp-security" className="input" value={form.smtpSecurity} onChange={e => setSecurity('smtp', e.target.value)} disabled={isReconnect} aria-describedby="cm-smtp-security-hint">
+                              <option value="tls">{tr('connect.securityTls')}</option>
+                              <option value="starttls">{tr('connect.securityStarttls')}</option>
+                            </select>
+                            <span id="cm-smtp-security-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+                              {tr('connect.securityPortNote')}
+                            </span>
+                          </div>
+                        </fieldset>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+    </>
+  );
+
+  return (
+    <div className="scrim" onClick={requestClose} onKeyDown={handleDialogKeyDown}>
+      <div
+        className="modal"
+        ref={dialogRef}
+        onClick={e => e.stopPropagation()}
+        // The two-plan cap offer gets a wider dialog: at 468px each card was
+        // ~200px, so pitches ran five lines and the buy buttons wrapped.
+        style={{ width: showLimitPanel && upgradeCopy.dual ? 600 : 468 }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cm-title"
+        // Which control opened this modal (closed list). Read by the UI tests
+        // and by anyone inspecting a session; it changes nothing on screen.
+        data-connect-entry={parseConnectEntryPoint(entryPoint) ?? undefined}
+        // Focus target on open, so the dialog is announced and Escape works
+        // from the provider step, which autofocuses nothing.
+        tabIndex={-1}
+        /**
+         * Out of reach entirely while the discard confirmation is up.
+         *
+         * Two `aria-modal="true"` dialogs were live at once. `aria-modal` is a
+         * claim, not a mechanism: it asks assistive technology to ignore
+         * everything outside the dialog, and with a nested dialog rendered
+         * INSIDE this one "outside" does not include this one. The Tab trap
+         * already redirected the keyboard, but a screen reader's virtual
+         * cursor is not the keyboard, and it could still read and operate the
+         * form the prompt is asking whether to discard.
+         *
+         * `inert` is the mechanism: it removes the subtree from the
+         * accessibility tree and from hit-testing together, which is what
+         * `aria-hidden` alone would not do. React 19 passes it through as a
+         * real attribute (verified in the rendered DOM), so no fallback is
+         * needed here.
+         */
+        inert={confirmingClose}
+      >
+        {/* The three announcers. Mounted for the life of the dialog and empty
+            most of it; see SR_ONLY for why they cannot be the visible spans.
+
+            Inside the dialog, so `aria-modal` above does not put them out of
+            reach, which means they are inert along with everything else while
+            the discard prompt is up. The one notice that can land in that
+            window is a check answering, and that answer also takes the prompt
+            away; `announce` writes on the following frame, by which time React
+            has removed the attribute. */}
+        <div aria-live="polite" aria-atomic="true" style={SR_ONLY}>{live.detect}</div>
+        <div aria-live="polite" aria-atomic="true" style={SR_ONLY}>{live.port}</div>
+        <div aria-live="assertive" aria-atomic="true" style={SR_ONLY}>{live.portError}</div>
+        <div aria-live="assertive" aria-atomic="true" style={SR_ONLY}>{live.error}</div>
+
+        {/* Header */}
+        <div className="modal-h">
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+            <div>
+              <h2 id="cm-title" style={{ margin: 0 }}>
+                {showLimitPanel
+                  ? tr('connect.titleLimitReached')
+                  : isReconnect
+                    ? tr('connect.titleReconnectProvider', { provider: providerLabel() })
+                    : step === 3
+                      ? tr('connect.fix.done.title')
+                      : step === 2
+                      ? tr('connect.titleConnectProvider', { provider: providerLabel() })
+                      : tr('connect.titleConnectInbox')}
+              </h2>
+              <div className="sub" style={{ marginTop: 4 }}>
+                {showLimitPanel
+                  ? (typeof limitInboxCount === 'number' && typeof limitMaxInboxes === 'number'
+                      ? tr('connect.subLimitReached', { plan: limitPlanName, count: limitInboxCount, max: limitMaxInboxes })
+                      : tr('connect.subLimitReachedNoCount', { plan: limitPlanName }))
+                  : step === 3
+                    ? (CLIENT_NAMES[doneClient]
+                        ? tr('connect.fix.done.bodyClient', { client: CLIENT_NAMES[doneClient] })
+                        : tr('connect.fix.done.body'))
+                  : step === 1
+                    ? tr('connect.subChooseProvider')
+                    : isReconnect
+                      ? tr(reconnectFailing
+                          ? (needsAppPassword ? 'connect.reconnectWhyAppPassword' : 'connect.reconnectWhyPassword')
+                          : (needsAppPassword ? 'connect.reconnectUpdateAppPassword' : 'connect.reconnectUpdatePassword'))
+                      : isGeneric
+                        ? tr('connect.subGenericForm')
+                        : tr(SHORT_HINT_KEYS[provider] ?? 'connect.short.generic')}
+              </div>
+            </div>
+            <button
+              type="button"
+              // Same guard as the scrim and Escape: this discards exactly the
+              // same typed credentials, so it cannot be the one way out that
+              // skips the confirmation.
+              onClick={requestClose}
+              aria-label={tr('connect.close')}
+              className="plain-focus"
+              /**
+               * A 44x44 target around a 16px icon, with the growth taken back
+               * out again in margin.
+               *
+               * It was `padding: 4` around that icon: a 24px square, which is
+               * a comfortable click with a mouse and a coin toss with a thumb.
+               * 44px is the documented minimum and this is the control that
+               * throws away a half-filled credential form, so a mis-hit is not
+               * a cheap mistake either way it goes.
+               *
+               * The negative margin is what makes this invisible. The border
+               * box grows by 20px in each direction and the margin pulls 10px
+               * back off every side, so the button occupies exactly the 24x24
+               * it did before in the header's flex row and the X does not move
+               * by a pixel. Only the hit area changed.
+               */
+              style={{
+                background: 'transparent',
+                border: 'none',
+                cursor: 'pointer',
+                color: 'var(--fg-3)',
+                padding: 14,
+                margin: -10,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                lineHeight: 1,
+              }}
+            >
+              <Icon name="x" size={16} />
+            </button>
+          </div>
+        </div>
+
+        {/* Body */}
+        <div className="modal-body">
+
+          {/* ─── Plan limit: upgrade prompt ────────────────────────────────── */}
+          {showLimitPanel && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: upgradeCopy.dual ? 18 : 16 }}>
+              {/* Icon + copy. The dual panel drops the icon: the header above
+                  already says what happened, and the two cards need the room. */}
+              <div style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 10,
+                padding: upgradeCopy.dual ? '4px 0 0' : '8px 0 4px',
+                textAlign: 'center',
+              }}>
+                {!upgradeCopy.dual && <div style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 12,
+                  background: 'var(--brand-soft)',
+                  border: '1px solid rgba(37,71,229,0.18)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}>
+                  <Icon name="zap" size={22} color="var(--brand)" />
+                </div>}
+                <div style={upgradeCopy.dual ? { maxWidth: 460 } : undefined}>
+                  <div style={{
+                    fontFamily: 'var(--font-sans)',
+                    fontSize: upgradeCopy.dual ? 16 : 15,
+                    fontWeight: 600,
+                    color: 'var(--fg-1)',
+                    marginBottom: upgradeCopy.dual ? 6 : 4,
+                  }}>
+                    {tr(upgradeCopy.titleKey)}
+                  </div>
+                  <div style={{
+                    fontFamily: 'var(--font-sans)',
+                    fontSize: 13,
+                    color: 'var(--fg-3)',
+                    lineHeight: 1.5,
+                  }}>
+                    {tr(capCopy.bodyKey)}
+                  </div>
+                  {!upgradeCopy.dual && (
+                    <ProPriceAppNotice plans={[upgradeCopy.plan]} style={{ marginTop: 6 }} />
+                  )}
+                  <FounderPriceNote founder={capCopy.founder} />
+                </div>
+              </div>
+
+              {/* TWO PLANS, SIDE BY SIDE: a business-shaped workspace at the
+                  Free cap. Pro first, badged and with the filled button (it is
+                  what an operator with a company's mailboxes needs, and a
+                  company with info@, sales@ and invoices@ is at Personal's
+                  ceiling on day one); Personal beside it with an outlined
+                  button, still one click away. inboxCapOffer decides which is
+                  `recommended`. Each card carries its own buy button, so the
+                  footer below drops its single CTA in this mode.
+
+                  The interval control sits ABOVE the cards because it governs
+                  both of them. It still starts on Monthly and still renders
+                  nothing when either plan has no yearly price.
+
+                  `flex: 1 1 190px` is the whole responsive story: two cards
+                  fit the 432px modal body, and at a phone's ~300px they stack
+                  one per row with nothing clipped. */}
+              {upgradeCopy.dual && (
+                <>
+                  <div style={{ display: 'flex', justifyContent: 'center' }}>
+                    <SharedIntervalChoice
+                      annualOffers={upgradeCopy.offers.map(o => annualByPlan[o.plan])}
+                      value={upgradeInterval}
+                      onChange={setUpgradeInterval}
+                    />
+                  </div>
+                  <div
+                    data-cap-offer="dual"
+                    style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'stretch' }}
+                  >
+                    {upgradeCopy.offers.map(o => {
+                      const planAnnual = annualByPlan[o.plan];
+                      return (
+                        <div
+                          key={o.plan}
+                          style={{
+                            flex: '1 1 220px',
+                            minWidth: 0,
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 10,
+                            // 1px less padding on the 2px-bordered card keeps
+                            // both cards' contents on the same lines.
+                            padding: o.recommended ? 17 : 18,
+                            background: 'var(--bg-surface)',
+                            border: o.recommended ? '2px solid var(--brand)' : '1px solid var(--border-1)',
+                            borderRadius: 12,
+                            boxShadow: o.recommended ? '0 4px 14px rgba(37,71,229,0.10)' : 'none',
+                          }}
+                          data-cap-offer-recommended={o.recommended ? 'true' : undefined}
+                        >
+                          <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            flexWrap: 'wrap',
+                            gap: 6,
+                            fontFamily: 'var(--font-sans)',
+                            fontSize: 14,
+                            fontWeight: 600,
+                            color: 'var(--fg-1)',
+                          }}>
+                            {planDisplayName(o.plan)}
+                            {o.recommended && (
+                              <span style={{
+                                padding: '1px 7px',
+                                borderRadius: 999,
+                                background: 'var(--brand-soft)',
+                                color: 'var(--brand)',
+                                fontSize: 11,
+                                fontWeight: 600,
+                                lineHeight: 1.6,
+                              }}>
+                                {tr('connect.recommendedBadge')}
+                              </span>
+                            )}
+                          </div>
+                          <div style={{
+                            fontFamily: 'var(--font-sans)',
+                            fontSize: 13,
+                            color: 'var(--fg-3)',
+                            lineHeight: 1.5,
+                            marginBottom: 2,
+                          }}>
+                            {tr(o.pitchKey)}
+                          </div>
+                          {dualFeatures.byPlan[o.plan].map(fKey => (
+                            <div key={fKey} style={{
+                              display: 'flex',
+                              alignItems: 'flex-start',
+                              gap: 6,
+                              fontFamily: 'var(--font-sans)',
+                              fontSize: 12.5,
+                              color: 'var(--fg-2)',
+                              lineHeight: 1.4,
+                            }}>
+                              <span style={{ flexShrink: 0, paddingTop: 2 }}>
+                                <Icon name="check" size={12} color="var(--mint-600)" />
+                              </span>
+                              {tr(fKey)}
+                            </div>
+                          ))}
+                          {/* `marginTop: auto` pins the button to the bottom
+                              of the card, so the two buy buttons line up even
+                              when one pitch wraps to more lines than the
+                              other. */}
+                          <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 6 }}>
+                            <ProPriceAppNotice plans={[o.plan]} />
+                            {/* What the annual button actually charges, said
+                                before the click, per plan. */}
+                            {upgradeInterval === 'year' && planAnnual?.firstYear && (
+                              <SeasonalOfferNote offer={planAnnual.firstYear} size="sm" />
+                            )}
+                            {upgradeInterval === 'year' && planAnnual && !planAnnual.firstYear && (
+                              <div style={{
+                                fontFamily: 'var(--font-sans)',
+                                fontSize: 11.5,
+                                color: 'var(--fg-3)',
+                                lineHeight: 1.4,
+                              }}>
+                                {tr('connect.intervalAnnualNote', {
+                                  price: formatPriceCents(planAnnual.yearlyPriceCents),
+                                })}
+                              </div>
+                            )}
+                            <PlanCheckoutLink
+                              plan={o.plan}
+                              planName={planDisplayName(o.plan)}
+                              monthlyLabel={tr(o.ctaKey)}
+                              annualOffer={planAnnual}
+                              interval={upgradeInterval}
+                              variant={o.recommended ? 'primary' : 'secondary'}
+                              block
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {/* What both plans include, said once instead of twice.
+                      "Cancel any time" is left out when the reassurance line
+                      below already says it, so it is not said twice either. */}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px', justifyContent: 'center', marginBottom: -8 }}>
+                    {dualFeatures.shared
+                      .filter(fKey => !(limitIsNewPurchase && fKey === 'connect.featureTeam'))
+                      .map(fKey => (
+                      <div key={fKey} style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        fontFamily: 'var(--font-sans)',
+                        fontSize: 12.5,
+                        color: 'var(--fg-3)',
+                      }}>
+                        <Icon name="check" size={12} color="var(--mint-600)" />
+                        {tr(fKey)}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {/* Feature highlights. The inbox count leads in both variants: it
+                  is the thing they were just blocked on, and the rest is
+                  supporting detail. */}
+              {!upgradeCopy.dual && upgradeCopy.featureKeys.map(fKey => (
+                <div key={fKey} style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  fontFamily: 'var(--font-sans)',
+                  fontSize: 13,
+                  color: 'var(--fg-2)',
+                }}>
+                  <Icon name="check" size={13} color="var(--mint-600)" />
+                  {tr(fKey)}
+                </div>
+              ))}
+
+              {/* The interval choice, under the offer it applies to and above
+                  the button that acts on it. Renders nothing at all when the
+                  plan has no yearly price to sell. The dual panel has its own,
+                  above its cards. */}
+              {!upgradeCopy.dual && (
+                <UpgradeIntervalChoice
+                  offer={annual}
+                  value={upgradeInterval}
+                  onChange={setUpgradeInterval}
+                />
+              )}
+
+              {/* Said once for the whole panel, just above the footer's buy
+                  button (or under the two plan cards). */}
+              {limitIsNewPurchase && (
+                <CheckoutReassurance
+                  locale={appLocale}
+                  align={upgradeCopy.dual ? 'center' : 'left'}
+                />
+              )}
+            </div>
+          )}
+
+          {/* ─── Step 1: Provider selection ─────────────────────────────────── */}
+          {!showLimitPanel && step === 1 && (
+            <>
+              <div className="provider-grid" role="radiogroup" aria-label={tr('connect.subChooseProvider')}>
+                {PROVIDERS.map(p => (
+                  <div
+                    key={p.k}
+                    ref={el => { chipRefs.current[p.k] = el; }}
+                    className={'provider-chip' + (provider === p.k ? ' sel' : '')}
+                    onClick={() => setProvider(p.k)}
+                    role="radio"
+                    aria-checked={provider === p.k}
+                    // Roving tab stop: the group is one stop, not eight. Only
+                    // the checked chip is tabbable and the arrows move from
+                    // there, which is the behaviour role="radiogroup" promises.
+                    tabIndex={provider === p.k ? 0 : -1}
+                    onKeyDown={e => handleChipKeyDown(e, p)}
+                  >
+                    <ProviderLogo kind={p.logoKind} size={26} />
+                    <div className="pn">{p.label}</div>
+                    <div className="ps">{tr(p.subKey)}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Under the grid, in this order: one short line about the chosen
+                  provider, the sign-in alternatives some providers have, then
+                  everything else behind "More help". The longer copy is all
+                  still there, one click away. */}
+              <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <p data-testid="cm-provider-line" style={{
+                margin: 0,
+                fontFamily: 'var(--font-sans)',
+                fontSize: 12.5,
+                lineHeight: 1.5,
+                color: 'var(--fg-2)',
+              }}>
+                {/* With Sign in with Fastmail offered just below (and its own
+                    note), "Needs an app password" would contradict it; the
+                    app-password form still says so on the next step. */}
+                {!(provider === 'fastmail' && fastmailOauthAllowed) && tr(SHORT_HINT_KEYS[provider] ?? 'connect.short.generic')}
+                {provider === 'outlook' && onAdminConsentLink && (
+                  <>
+                    {' '}
+                    <button
+                      type="button"
+                      onClick={onAdminConsentLink}
+                      style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'var(--brand)', textDecoration: 'underline', cursor: 'pointer' }}
+                    >
+                      {tr('connect.outlookAdminLink')}
+                    </button>
+                  </>
+                )}
+              </p>
+
+              {/* Gmail: Google sign-in, kept and demoted.
+
+                  The app password above is the default because OAuth here has
+                  a hard ceiling: an unverified Google app may only ever be
+                  granted consent by 100 accounts in its lifetime, the counter
+                  cannot be reset, and 95 of those were already spent on
+                  2026-10-26. Since then it is offered only on Pro and Business,
+                  and hidden for everyone once fewer than 5 slots remain
+                  (`gmailOauthAllowed`, src/lib/oauth/gmail-oauth-gate.ts).
+                  Inboxes already connected this way keep working and
+                  reconnect from the Inboxes page. */}
+              {provider === 'gmail' && gmailOauthAllowed && (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setGmailOauthOpen(open => !open)}
+                    aria-expanded={gmailOauthOpen}
+                    // No aria-controls, for the same reason the Advanced
+                    // toggle has none: the panel is only in the DOM while it
+                    // is open, so the id would be absent exactly when the
+                    // attribute mattered.
+                    className="plain-focus"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      background: 'transparent',
+                      border: 'none',
+                      padding: 0,
+                      cursor: 'pointer',
+                      fontFamily: 'var(--font-sans)',
+                      fontSize: 12.5,
+                      fontWeight: 500,
+                      color: 'var(--fg-2)',
+                      width: 'fit-content',
+                    }}
+                  >
+                    <span style={{
+                      display: 'inline-flex',
+                      transform: gmailOauthOpen ? 'rotate(90deg)' : 'none',
+                      transition: 'transform 120ms ease',
+                    }}>
+                      <Icon name="chevron" size={12} />
+                    </span>
+                    {tr('connect.gmailOauthToggle')}
+                  </button>
+
+                  {gmailOauthOpen && (
+                    <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                      <p style={{
+                        margin: 0,
+                        fontFamily: 'var(--font-sans)',
+                        fontSize: 12.5,
+                        lineHeight: 1.55,
+                        color: 'var(--fg-2)',
+                      }}>
+                        {tr('connect.gmailOauthBody')}
+                      </p>
+
+                      {OAUTH_VERIFICATION_PENDING && (
+                        <div
+                          role="note"
+                          style={{
+                            padding: 14,
+                            background: 'var(--bg-sunken)',
+                            border: '1px solid var(--border-1)',
+                            borderRadius: 8,
+                            fontFamily: 'var(--font-sans)',
+                          }}
+                        >
+                          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg-1)', marginBottom: 4 }}>
+                            {tr('connect.googleStepsTitle')}
+                          </div>
+                          <p style={{ margin: '0 0 12px', fontSize: 12.5, lineHeight: 1.55, color: 'var(--fg-2)' }}>
+                            {tr('connect.googleStepsIntro')}
+                          </p>
+
+                          {/* This asset is the icon registered on our Google OAuth
+                              consent screen, so it is the mark the user is about to see
+                              on Google's own page. Shown at badge size next to a line
+                              saying exactly that: it helps the user confirm they are in
+                              the right flow. It is deliberately NOT presented as a
+                              screenshot of Google's screen, which is not what it is. */}
+                          <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 10,
+                            marginBottom: 12,
+                            padding: '8px 10px',
+                            background: 'var(--bg-surface)',
+                            border: '1px solid var(--border-1)',
+                            borderRadius: 6,
+                          }}>
+                            <img
+                              src="/google-consent-logo.png"
+                              alt=""
+                              width={28}
+                              height={28}
+                              style={{ flexShrink: 0, borderRadius: 4 }}
+                            />
+                            <span style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--fg-2)' }}>
+                              {tr('connect.googleConsentAlt')}
+                            </span>
+                          </div>
+
+                          <ol style={{
+                            margin: 0,
+                            paddingLeft: 18,
+                            fontSize: 12.5,
+                            lineHeight: 1.55,
+                            color: 'var(--fg-2)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 6,
+                          }}>
+                            <li>{tr('connect.googleStep1')}</li>
+                            <li>{tr('connect.googleStep2')}</li>
+                            <li>{tr('connect.googleStep3')}</li>
+                          </ol>
+
+                          <p style={{
+                            margin: '12px 0 0',
+                            paddingTop: 12,
+                            borderTop: '1px solid var(--border-1)',
+                            fontSize: 12,
+                            lineHeight: 1.55,
+                            color: 'var(--fg-3)',
+                          }}>
+                            {tr('connect.googleStepsWhy')}
+                          </p>
+                          {/* The old copy claimed access expired "roughly every 7 days".
+                              It does not. Access tokens last an hour and are renewed by
+                              a background job the user never sees; the refresh token
+                              behind them is only invalidated if the user revokes it.
+                              Production bears this out: the oldest Gmail inbox has been
+                              connected and healthy for 82 days, and of 41 Gmail inboxes
+                              the only 3 in an error state were explicit revocations.
+                              The 7-day figure applies to Google projects left in
+                              "Testing" publishing status, which is a different thing
+                              from being unverified. */}
+                          <p style={{ margin: '8px 0 0', fontSize: 12, lineHeight: 1.55, color: 'var(--fg-3)' }}>
+                            {tr('connect.googleStepsDuration')}
+                          </p>
+                        </div>
+                      )}
+
+                      <Btn variant="secondary" onClick={handleGmailOauth}>
+                        {tr('connect.connectWithGoogle')}
+                      </Btn>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Zoho: sign in with Zoho instead of an app password, once the
+                  Zoho OAuth client is configured. It still needs IMAP on the
+                  Zoho side, which Zoho Mail Free does not have, so the one
+                  line under the button says so. The app password path below
+                  stays as it was. */}
+              {provider === 'zoho' && zohoOauthAllowed && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {/* Zoho's sign-in page must be the one of the person's own
+                      data center (an EU account could not use "Sign in with
+                      Google" on accounts.zoho.com). Automatic guesses from the
+                      country; the domains are what people see in Zoho's URL. */}
+                  <div className="field" style={{ margin: 0 }}>
+                    <label htmlFor="cm-zoho-oauth-dc">{tr('connect.zohoOauthRegionLabel')}</label>
+                    <select
+                      id="cm-zoho-oauth-dc"
+                      className="input"
+                      value={zohoOauthDc}
+                      onChange={e => setZohoOauthDc(e.target.value)}
+                    >
+                      <option value="">{tr('connect.zohoOauthRegionAuto')}</option>
+                      {ZOHO_DATA_CENTERS.map(d => (
+                        <option key={d.location} value={d.location}>{d.accounts.replace('https://accounts.', '')}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <Btn variant="secondary" onClick={handleZohoOauth}>
+                    {tr('connect.connectWithZoho')}
+                  </Btn>
+                  <p style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 12, lineHeight: 1.5, color: 'var(--fg-3)' }}>
+                    {tr('connect.zohoOauthNote')}
+                  </p>
+                </div>
+              )}
+
+              {/* Fastmail: sign in with Fastmail instead of an app password,
+                  once the Fastmail OAuth client is configured. The app
+                  password form below stays as it was. */}
+              {provider === 'fastmail' && fastmailOauthAllowed && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <Btn variant="secondary" onClick={handleFastmailOauth}>
+                    {tr('connect.connectWithFastmail')}
+                  </Btn>
+                  <p style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 12, lineHeight: 1.5, color: 'var(--fg-3)' }}>
+                    {tr('connect.fastmailOauthNote')}
+                  </p>
+                </div>
+              )}
+
+              {/* Outlook: say up front who can sign in straight away and who
+                  may be stopped by their organisation's consent policy, so a
+                  work account meeting Microsoft's "Need admin approval"
+                  screen is expected rather than a surprise. The approval link
+                  is offered here as well as in the toast after a refusal, so
+                  someone who already knows their tenant needs it can send it
+                  before trying. */}
+              {/* Back from Microsoft's consent screen with "cancelled". Said
+                  plainly, with the retry right here, instead of a toast. */}
+              {provider === 'outlook' && returnNotice === 'outlook_cancelled' && (
+                <div
+                  role="status"
+                  className="cm-outlook-cancelled"
+                  style={{
+                    padding: '10px 12px',
+                    background: 'var(--bg-sunken)',
+                    border: '1px solid var(--border-1)',
+                    borderRadius: 8,
+                    fontFamily: 'var(--font-sans)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
+                  }}
+                >
+                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg-1)' }}>{tr('connect.fix.outlookCancelled.title')}</span>
+                  <span style={{ fontSize: 12.5, lineHeight: 1.5, color: 'var(--fg-2)' }}>{tr('connect.fix.outlookCancelled.body')}</span>
+                  <div>
+                    <Btn variant="secondary" size="sm" icon="refresh" onClick={handleConnect} className="cm-outlook-try-again">
+                      {tr('connect.fix.outlookCancelled.tryAgain')}
+                    </Btn>
+                  </div>
+                  {/* Most of these returns are work accounts that met
+                      Microsoft's "Need admin approval" screen and backed out:
+                      69 of the 79 failed Outlook workspaces in 90 days. No
+                      retry helps them; their IT admin approving once does. */}
+                  {onAdminConsentLink && (
+                    <div data-testid="cm-outlook-admin-followup" style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 4, paddingTop: 8, borderTop: '1px solid var(--border-1)' }}>
+                      <span style={{ fontSize: 12.5, lineHeight: 1.5, color: 'var(--fg-2)' }}>{tr('connect.fix.outlookCancelled.adminBody')}</span>
+                      <div>
+                        <Btn variant="secondary" size="sm" onClick={onAdminConsentLink} className="cm-outlook-admin-link">
+                          {tr('connect.fix.outlookCancelled.adminAction')}
+                        </Btn>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+
+              <Disclosure
+                open={moreHelpOpen}
+                onToggle={() => setMoreHelpOpen(open => !open)}
+                label={tr('connect.moreHelp')}
+                testId="cm-more-help"
+              >
+                {isGeneric && <p style={{ margin: 0 }}>{tr('connect.imapLeadBody')}</p>}
+                {provider === 'outlook' && (
+                  <>
+                    <ul
+                      className="cm-outlook-consent"
+                      style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 2 }}
+                    >
+                      <li>{tr('connect.fix.outlookConsent.line1')}</li>
+                      <li>{tr('connect.fix.outlookConsent.line2')}</li>
+                      <li>{tr('connect.fix.outlookConsent.line3')}</li>
+                    </ul>
+                    <p style={{ margin: 0, color: 'var(--fg-3)' }}>{tr('connect.hintOutlook')}</p>
+                  </>
+                )}
+                {(isPreset || provider === 'fastmail') && (
+                  <p style={{ margin: 0 }}>
+                    {tr(HINT_KEYS[provider])}
+                    {appPasswordUrl && (
+                      <>
+                        {' '}
+                        <a href={appPasswordUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--brand)' }}>
+                          {tr('connect.howToGenerate')}
+                        </a>.
+                      </>
+                    )}
+                  </p>
+                )}
+                {/* Yahoo no longer shows "Generate app password" on some
+                    accounts (help.yahoo.com SLN15241), and there is no OAuth
+                    path until Yahoo approves our mail access (MCPE-20). It is
+                    said again, unfolded, on the Yahoo credentials step. */}
+                {provider === 'yahoo' && (
+                  <p data-testid="cm-yahoo-notice" style={{ margin: 0, color: 'var(--fg-3)' }}>
+                    {tr('connect.yahooNotice')}
+                  </p>
+                )}
+              </Disclosure>
+              </div>
+            </>
+          )}
+
+          {/* ─── Step 2: Credentials form ───────────────────────────────────── */}
+          {!showLimitPanel && step === 2 && (
+            // A real form, so Enter submits from the email, host and username
+            // fields too. It used to work only from the password box, because
+            // that box had the only keydown handler. The submit button stays in
+            // the footer outside the form and keeps its own onClick, so the
+            // existing path is untouched; the hidden submit below is what makes
+            // implicit submission fire.
+            <form
+              onSubmit={e => { e.preventDefault(); if (!submitting) handleAppPasswordSubmit(); }}
+              /**
+               * The fields carry `required` so that assistive technology
+               * announces them as required, and this turns off the browser's
+               * own enforcement of it.
+               *
+               * Without `noValidate` the two ways of submitting this form would
+               * disagree: Enter goes through the hidden submit button and would
+               * be stopped by a native bubble in the browser's own wording,
+               * while the footer's Connect button lives OUTSIDE the form and
+               * calls the handler directly, so it would sail past the same
+               * check and produce the modal's own message. One refusal, in one
+               * place, in the user's own language.
+               */
+              noValidate
+              style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
+            >
+              {/* Reconnect: which inbox, in one card. The address and servers are
+                  the row's identity and are never edited here; the fields that hold
+                  them sit under Server settings below the password. */}
+              {isReconnect && (
+                <div
+                  data-testid="cm-reconnect-card"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    padding: '10px 12px',
+                    background: 'var(--bg-sunken)',
+                    border: '1px solid var(--border-1)',
+                    borderRadius: 8,
+                    fontFamily: 'var(--font-sans)',
+                    minWidth: 0,
+                  }}
+                >
+                  <ProviderLogo kind={reconnectLogoKind} size={22} />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg-1)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {form.email}
+                    </span>
+                    {reconnectServers && (
+                      <span className="mono" style={{ fontSize: 11.5, color: 'var(--fg-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {reconnectServers}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+              {isReconnect && microsoftAddress && microsoftAddressNotice}
+              {!isReconnect && identityFields}
+
+              {/* Step zero: what to do on the provider's side before the
+                  password will work (lib/email/connect-step-zero.ts). At most
+                  three short lines and one link to the provider's own page. */}
+              {stepZero && (
+                <div
+                  data-testid="cm-step-zero"
+                  data-guide={stepZero.id}
+                  style={{
+                    padding: '10px 12px',
+                    background: 'var(--bg-sunken)',
+                    border: '1px solid var(--border-1)',
+                    borderRadius: 8,
+                    fontFamily: 'var(--font-sans)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
+                  }}
+                >
+                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg-1)' }}>{tr('connect.step0.title')}</span>
+                  <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, lineHeight: 1.5, color: 'var(--fg-2)', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    {stepZeroLines(stepZero).map(line => (
+                      <li key={line.key}>{tr(line.key, line.values)}</li>
+                    ))}
+                  </ol>
+                  {stepZero.url && (
+                    <a
+                      href={stepZero.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="cm-step-zero-link"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600, color: 'var(--brand)', width: 'fit-content' }}
+                    >
+                      {tr('connect.step0.openSettings', { provider: stepZero.label })}
+                      <Icon name="external" size={12} />
+                    </a>
+                  )}
+                </div>
               )}
 
               <div className="field">
@@ -3254,7 +4260,7 @@ export function ConnectModal({
                     The old layout printed ~90 words between the password box
                     and the submit button, which is what made this modal read
                     as a wall of text. */}
-                {appPasswordUrl && needsAppPassword && (
+                {appPasswordUrl && needsAppPassword && !stepZero?.url && (
                   <a
                     href={appPasswordUrl}
                     target="_blank"
@@ -3337,167 +4343,35 @@ export function ConnectModal({
                     )}
                   </div>
                 )}
+                {(provider === 'yahoo' || activePolicy?.provider === 'yahoo') && (
+                  <p data-testid="cm-yahoo-notice-form" style={{
+                    margin: '8px 0 0',
+                    fontFamily: 'var(--font-sans)',
+                    fontSize: 12,
+                    lineHeight: 1.5,
+                    color: 'var(--fg-3)',
+                  }}>
+                    {tr('connect.yahooNotice')}
+                  </p>
+                )}
               </div>
 
-              {/* ── Advanced settings (generic IMAP only) ──────────────────
-                  What is left in here after the ports moved up to the host
-                  rows: the connection type, the two transport security modes
-                  and the optional login username.
-
-                  Closed by default, but opened automatically whenever it holds
-                  a value that differs from the default, and whenever a failure
-                  comes back that is fixed by one of the controls inside it.
-                  Nothing that is about to be submitted is ever hidden. */}
-              {isGeneric && (
-                <div style={{ borderTop: '1px solid var(--border-1)', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <button
-                    type="button"
-                    onClick={() => setAdvancedOpen(open => !open)}
-                    aria-expanded={advancedOpen}
-                    // No aria-controls: the panel is only in the DOM while it
-                    // is open, so the id it pointed at was absent exactly when
-                    // the attribute mattered, and a reference to nothing is
-                    // worse than no reference. Keeping the panel mounted and
-                    // hidden instead would put two transport selects and a
-                    // login-name box into the form for every mailbox that never
-                    // needs them, which is the thing the disclosure exists to
-                    // avoid. aria-expanded on the button is the part that
-                    // carries the state.
-                    className="plain-focus"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      background: 'transparent',
-                      border: 'none',
-                      padding: 0,
-                      cursor: 'pointer',
-                      fontFamily: 'var(--font-sans)',
-                      fontSize: 13,
-                      fontWeight: 500,
-                      color: 'var(--fg-2)',
-                      width: 'fit-content',
-                    }}
-                  >
-                    <span style={{
-                      display: 'inline-flex',
-                      transform: advancedOpen ? 'rotate(90deg)' : 'none',
-                      transition: 'transform 120ms ease',
-                    }}>
-                      <Icon name="chevron" size={13} />
-                    </span>
-                    {tr('connect.advancedToggle')}
-                  </button>
-
-                  {advancedOpen && (
-                    <div id="cm-advanced" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                      <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)', lineHeight: 1.5 }}>
-                        {tr('connect.advancedHint')}
-                      </span>
-
-                      {/* Connection type. Most mailboxes are both, and the form
-                          opens that way, which is why the choice lives in here
-                          and not on the form itself. A receive-only mailbox has
-                          no SMTP server to give and a send-only one (a
-                          transactional sender, a relay account) has no IMAP
-                          server; choosing one hides the other half's host row
-                          above, so nobody is asked for a server they do not have. */}
-                      <div className="field">
-                        <label htmlFor="cm-connection-mode">{tr('connect.connectionModeLabel')}</label>
-                        <select
-                          id="cm-connection-mode"
-                          className="input"
-                          value={connectionMode}
-                          onChange={e => { setPortNote(null); setPortRangeError(null); setConnectionMode(e.target.value); }}
-                          disabled={isReconnect}
-                          aria-describedby="cm-connection-mode-hint"
-                        >
-                          <option value="both">{tr('connect.connectionModeBoth')}</option>
-                          <option value="imap">{tr('connect.connectionModeImap')}</option>
-                          <option value="smtp">{tr('connect.connectionModeSmtp')}</option>
-                        </select>
-                        <span id="cm-connection-mode-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-                          {tr(connectionMode === 'imap' ? 'connect.connectionModeImapHint' : connectionMode === 'smtp' ? 'connect.connectionModeSmtpHint' : 'connect.connectionModeBothHint')}
-                        </span>
-                      </div>
-
-                      <div className="field">
-                        <label htmlFor="cm-username">{tr('connect.usernameLabel')}</label>
-                        <input
-                          id="cm-username"
-                          ref={bindField('username')}
-                          className="input"
-                          type="text"
-                          placeholder={tr('connect.usernamePlaceholder')}
-                          aria-invalid={isInvalid('username') || undefined}
-                          aria-describedby={describedBy(
-                            'cm-username-hint',
-                            isInvalid('username') ? 'cm-form-error' : null
-                          )}
-                          value={form.username}
-                          onChange={e => setForm(prev => ({ ...prev, username: e.target.value }))}
-                          // The SASL login the MAIL server issued. Named
-                          // `username` with autoComplete="username" it was the
-                          // third of the three fields that made this look like a
-                          // sign-in form, and it is the field the wrong-mailbox
-                          // incident was traced to.
-                          name="mcpe-mailbox-login"
-                          {...NOT_A_LOGIN_FIELD}
-                          // Locked on reconnect: this was the root cause of the
-                          // wrong-mailbox bug — a blank username field autofilled with
-                          // another account's saved login. Identity stays fixed.
-                          readOnly={isReconnect}
-                          aria-readonly={isReconnect || undefined}
-                        />
-                        <span id="cm-username-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-                          {tr('connect.usernameHint')}
-                        </span>
-                      </div>
-
-                      {/* One control each, but still one fieldset each. The
-                          two security selects used to sit at opposite ends of
-                          the form with nothing saying which half either
-                          governed, and losing the legends when the ports moved
-                          out to the host rows would put that ambiguity back. */}
-                      {connectionMode !== 'smtp' && (
-                        <fieldset style={{ border: '1px solid var(--border-1)', borderRadius: 8, padding: 12, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                          <legend style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--fg-2)', padding: '0 6px' }}>
-                            {tr('connect.imapSectionLabel')}
-                          </legend>
-                          <div className="field">
-                            <label htmlFor="cm-imap-security">{tr('connect.imapSecurityLabel')}</label>
-                            <select id="cm-imap-security" className="input" value={form.imapSecurity} onChange={e => setSecurity('imap', e.target.value)} disabled={isReconnect} aria-describedby="cm-imap-security-hint">
-                              <option value="tls">{tr('connect.securityTls')}</option>
-                              <option value="starttls">{tr('connect.securityStarttls')}</option>
-                            </select>
-                            <span id="cm-imap-security-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-                              {tr('connect.securityPortNote')}
-                            </span>
-                          </div>
-                        </fieldset>
-                      )}
-
-                      {connectionMode !== 'imap' && (
-                        <fieldset style={{ border: '1px solid var(--border-1)', borderRadius: 8, padding: 12, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                          <legend style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--fg-2)', padding: '0 6px' }}>
-                            {tr('connect.smtpSectionLabel')}
-                          </legend>
-                          <div className="field">
-                            <label htmlFor="cm-smtp-security">{tr('connect.smtpSecurityLabel')}</label>
-                            <select id="cm-smtp-security" className="input" value={form.smtpSecurity} onChange={e => setSecurity('smtp', e.target.value)} disabled={isReconnect} aria-describedby="cm-smtp-security-hint">
-                              <option value="tls">{tr('connect.securityTls')}</option>
-                              <option value="starttls">{tr('connect.securityStarttls')}</option>
-                            </select>
-                            <span id="cm-smtp-security-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-                              {tr('connect.securityPortNote')}
-                            </span>
-                          </div>
-                        </fieldset>
-                      )}
-                    </div>
-                  )}
-                </div>
+              {/* Reconnect: the locked identity and server fields, out of the way
+                  but one click from view. Opened on its own when a refusal points
+                  at one of them, so focus never lands on a hidden control. */}
+              {isReconnect && (
+                <Disclosure
+                  open={reconnectDetailsVisible}
+                  onToggle={() => setReconnectDetailsOpen(open => !open)}
+                  label={tr('connect.reconnectServerSettings')}
+                  testId="cm-reconnect-details"
+                  gap={12}
+                >
+                  {identityFields}
+                  {advancedSection}
+                </Disclosure>
               )}
+              {!isReconnect && advancedSection}
 
               {/* What is happening, while it happens.
                   The only feedback used to be a disabled button that LOST its
@@ -3531,7 +4405,7 @@ export function ConnectModal({
                   }}
                 >
                   <span className="cm-check-spinner" aria-hidden="true" />
-                  {tr('connect.verifyingStep')}
+                  {tr(checkProgressKey)}
                 </div>
               )}
 
@@ -3598,7 +4472,70 @@ export function ConnectModal({
                     </a>
                   )}
 
-                  {(errorDetail || appPasswordUrl || authHelp.lines.length > 0) && (
+                  {/* The fix: one block from the fix table
+                      (lib/email/auth-failure-help.ts connectFix), chosen by
+                      provider, reason, phase and host. The steps, the exact
+                      links, and a way to retry in place. */}
+                  {fix && (
+                    <div className="cm-fix" data-fix-row={fix.row} style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12.5, lineHeight: 1.55 }}>
+                      <span style={{ fontWeight: 600 }}>{tr('connect.fix.heading')}</span>
+                      {fix.steps.length > 0 && (
+                        <ol style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                          {fix.steps.map(line => (
+                            <li key={line.key}>{tr(line.key, line.values)}</li>
+                          ))}
+                        </ol>
+                      )}
+                      {fix.links.map(link => (
+                        <a
+                          key={link.id}
+                          href={link.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          data-fix-link={link.id}
+                          onClick={onFixLinkClick}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--red-700)', fontWeight: 600, width: 'fit-content' }}
+                        >
+                          <Icon name="external" size={12} />
+                          {tr(link.labelKey, link.values)}
+                        </a>
+                      ))}
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+                        {fix.action === 'use_outlook' ? (
+                          <Btn variant="secondary" size="sm" onClick={handleUseOutlook}>{tr('connect.fix.useOutlook')}</Btn>
+                        ) : (
+                          <Btn
+                            variant="secondary"
+                            size="sm"
+                            icon="refresh"
+                            busy={submitting}
+                            disabled={submitting || (fix.passwordProblem && !form.password)}
+                            onClick={() => handleAppPasswordSubmit()}
+                            className="cm-fix-test-again"
+                          >
+                            {tr('connect.fix.testAgain')}
+                          </Btn>
+                        )}
+                        {!isReconnect && fix.passwordProblem && (
+                          <Btn variant="ghost" size="sm" disabled={submitting} onClick={onDifferentInbox}>
+                            {tr('connect.fix.differentInbox')}
+                          </Btn>
+                        )}
+                        {fix.suggestedHost && (
+                          <Btn variant="ghost" size="sm" onClick={applySuggestedHost} className="cm-fix-suggested-host">
+                            {tr('connect.fix.useSuggestedHost', { host: fix.suggestedHost.host })}
+                          </Btn>
+                        )}
+                        {fix.offerReceiveOnly && (
+                          <Btn variant="ghost" size="sm" disabled={submitting} onClick={connectReadOnly} className="cm-fix-receive-only">
+                            {tr('connect.fix.receiveOnly')}
+                          </Btn>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {(fix ? Boolean(errorDetail) : (errorDetail || appPasswordUrl || authHelp.lines.length > 0)) && (
                     <>
                       <button
                         type="button"
@@ -3645,14 +4582,16 @@ export function ConnectModal({
                               is already printed beside the password field, and
                               for a login-name or IMAP-disabled failure it is
                               not the next step at all. */}
-                          {authHelp.lines.map(line => (
+                          {/* With a fix block above, it already says all of
+                              this; only the route's own sentence is left. */}
+                          {!fix && authHelp.lines.map(line => (
                             <span key={line.key}>{tr(line.key, line.values)}</span>
                           ))}
-                          {!isGeneric && !authReason && (
+                          {!fix && !isGeneric && !authReason && (
                             <span>{tr(HINT_KEYS[provider] ?? 'connect.hintGeneric')}</span>
                           )}
                           {errorDetail && <span>{errorDetail}</span>}
-                          {appPasswordUrl && (
+                          {!fix && appPasswordUrl && (
                             <a
                               href={appPasswordUrl}
                               target="_blank"
@@ -3674,15 +4613,17 @@ export function ConnectModal({
                     </>
                   )}
 
-                  {/* SUPPORT_RELEASE_GATE: at release drop the condition and the prop. */}
-                  {supportVisible && (
-                    <Link
-                      href={supportContactHref(provider, shownFailureCode)}
-                      style={{ color: 'var(--red-700)', fontSize: 12.5, width: 'fit-content' }}
-                    >
-                      {tr('connect.errorContactSupport')}
-                    </Link>
-                  )}
+                  <a
+                    href={supportContactHref(provider, shownFailureCode)}
+                    style={{ color: 'var(--red-700)', fontSize: 12.5, width: 'fit-content' }}
+                    onClick={(e) => {
+                      if (!onContactSupport || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                      e.preventDefault();
+                      onContactSupport(e.currentTarget.getAttribute('href'));
+                    }}
+                  >
+                    {tr('connect.errorContactSupport')}
+                  </a>
                 </div>
               )}
 
@@ -3738,7 +4679,14 @@ export function ConnectModal({
               can be routed at Personal from here. */}
           {showLimitPanel && (
             <>
-              <Btn variant="ghost" onClick={onClose}>{tr('connect.cancel')}</Btn>
+              {/* Onboarding Flow B: "Continue on Free" as visible as the buy
+                  button (same size, outlined), where the click would start a
+                  new purchase. Everyone else keeps the ghost Cancel. */}
+              {continueOnFree && limitIsNewPurchase ? (
+                <Btn variant="secondary" className="continue-on-free" onClick={onClose}>{tConvert('planSummary.continueFree')}</Btn>
+              ) : (
+                <Btn variant="ghost" onClick={onClose}>{tr('connect.cancel')}</Btn>
+              )}
               {/* Locale-aware Link, unlike the checkout CTA below, and the
                   same treatment the identical link on the Inboxes page already
                   had: /pricing is an ordinary page with no side effects, so
@@ -3771,7 +4719,11 @@ export function ConnectModal({
                 <PlanCheckoutLink
                   plan={upgradeCopy.plan}
                   planName={planDisplayName(upgradeCopy.plan)}
-                  monthlyLabel={tr(upgradeCopy.ctaKey)}
+                  monthlyLabel={
+                    capCopy.founder
+                      ? tr(capCopy.ctaKey, { price: formatAmountCents(capCopy.founder.monthlyCents) })
+                      : tr(upgradeCopy.ctaKey)
+                  }
                   annualOffer={annual}
                   interval={upgradeInterval}
                 >
@@ -3787,6 +4739,24 @@ export function ConnectModal({
               <Btn variant="ghost" onClick={onClose}>{tr('connect.cancel')}</Btn>
               <Btn variant="primary" icon="shield" onClick={handleConnect}>
                 {connectLabel()}
+              </Btn>
+            </>
+          )}
+
+          {/* Connected: the next step is the AI app, not a bare list. */}
+          {!showLimitPanel && step === 3 && (
+            <>
+              <Btn variant="ghost" onClick={onClose}>{tr('connect.fix.done.later')}</Btn>
+              <Btn
+                variant="primary"
+                icon="zap"
+                className="cm-done-open-guide"
+                onClick={() => {
+                  if (onOpenClientGuide) onOpenClientGuide(CLIENT_NAMES[doneClient] || doneClient === 'curl' ? doneClient : null);
+                  else onClose();
+                }}
+              >
+                {tr('connect.fix.done.openGuide')}
               </Btn>
             </>
           )}
@@ -3815,7 +4785,7 @@ export function ConnectModal({
                 busy={submitting}
                 onClick={handleAppPasswordSubmit}
               >
-                {submitting ? tr('connect.verifying') : tr('connect.connectInbox')}
+                {submitting ? tr('connect.verifying') : isReconnect ? tr('connect.reconnectAction') : tr('connect.connectInbox')}
               </Btn>
             </>
           )}

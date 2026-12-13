@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "https://www.au.com/mobile/service/email/other/"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Le mot de passe de l'écran メール設定情報 de au, généré par au chaque fois que vous le récupérez",
+    "helpUrl": "https://www.au.com/mobile/service/email/other/",
+    "usernameForm": "Pas votre adresse. Utilisez le ユーザー名 fixe que au affiche sur l'écran メール設定情報 et saisissez-le dans Nom d'utilisateur (facultatif), sous Paramètres avancés.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "au Mail dans Claude : IMAP avec l'identifiant généré par au",
+    "description": "Connectez la messagerie au (au.com, ezweb.ne.jp) à Claude ou tout client MCP sur imap.ezweb.ne.jp:993, avec l'identifiant et le mot de passe de l'écran メール設定情報."
+  },
+  "hero": {
+    "eyebrow": "au + IA",
+    "titleLine1": "Connectez la messagerie au à Claude,",
+    "titleLine2": "Cursor, ChatGPT, tout client MCP",
+    "lead": "Offrez à votre agent IA une vraie boîte de messagerie au. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier en IMAP avec les réglages que au fournit pour les autres applications de messagerie.",
+    "answer": "Claude ne peut pas accéder seul à la messagerie au. MCPEmails est un serveur MCP hébergé qui la connecte en IMAP sur imap.ezweb.ne.jp, port 993, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. au prend cet usage en charge pour les smartphones au : vous vous connectez avec votre au ID, vous touchez メール設定情報を取得する, et au affiche vos réglages de serveur avec un nom d'utilisateur fixe et un mot de passe qu'il génère pour vous. Ni l'un ni l'autre n'est votre adresse ou le mot de passe de votre au ID. Une boîte est gratuite, pour toujours.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "Nom d'utilisateur et mot de passe des メール設定情報 de au",
+    "meta2": "E-mails récupérés en direct, jamais stockés"
+  },
+  "method": {
+    "title": "Comment la messagerie au se connecte : des réglages, un nom d'utilisateur et un mot de passe générés par au",
+    "body": "au n'indique pas ses serveurs de messagerie sur une page d'aide publique. Son guide pour les autres applications de messagerie vous envoie vers <b>メール設定情報を取得する</b>, où vous vous connectez avec votre au ID et recevez vos propres réglages IMAP, et il vous dit de les conserver par une capture d'écran ou une note. Le <b>ユーザー名</b> de cet écran est une valeur fixe que vous ne pouvez pas modifier, et le <b>パスワード</b> est généré par le système de au à chaque récupération des réglages. Les serveurs de messagerie au répondent sur <code>imap.ezweb.ne.jp</code>, port 993, et <code>smtp.ezweb.ne.jp</code>, port 465, tous deux en SSL/TLS, et tous deux ont été confirmés par une connexion TLS réelle ; le port 587 avec STARTTLS a répondu lui aussi. Si votre écran de réglages affiche d'autres valeurs, utilisez les vôtres. au limite cet usage aux smartphones au en 5G ou 4G LTE : l'iPad, les ケータイ et les tablettes Android en sont exclus."
+  },
+  "setup": [
+    {
+      "h": "Créez votre compte MCPEmails gratuit",
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte pour toujours et ne demande aucune carte bancaire. Gardez la page ouverte ; le côté au prend quelques minutes."
+    },
+    {
+      "h": "Récupérez vos メール設定情報 auprès de au",
+      "p": "Ouvrez le guide de au pour utiliser la messagerie au dans d'autres applications, touchez <b>メール設定情報を取得する</b> et connectez-vous avec votre au ID. Conservez l'écran, comme au le conseille : il vous faut le <b>ユーザー名</b>, le <b>パスワード</b> et les noms des serveurs. Un mot de passe est généré à chaque récupération des réglages, utilisez donc celui de votre dernière visite."
+    },
+    {
+      "h": "Saisissez l'adresse, le nom d'utilisateur et le mot de passe dans MCPEmails",
+      "p": "Choisissez IMAP / SMTP et saisissez votre adresse de messagerie au. Ouvrez Paramètres avancés, mettez le ユーザー名 de au dans Nom d'utilisateur (facultatif) et collez le mot de passe généré. Les serveurs et les ports sont préremplis et ont été confirmés par une connexion TLS réelle."
+    },
+    {
+      "h": "Collez l'URL MCP dans votre client IA",
+      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier au."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Ni le nom d'utilisateur ni le mot de passe ne sont de votre choix",
+      "p": "au précise que le <b>ユーザー名</b> est une valeur fixe et que le <b>パスワード</b> est généré par son système à chaque récupération des メール設定情報, et qu'aucun des deux ne peut être remplacé par une chaîne de votre choix. Votre adresse e-mail, votre au ID et le mot de passe de votre au ID échouent tous ici avec une erreur d'authentification ordinaire. au indique aussi qu'après un changement d'adresse e-mail vous devez récupérer de nouveau les réglages et reconfigurer l'autre application : un changement d'adresse déconnecte donc la boîte jusqu'à ce que vous refassiez les étapes."
+    },
+    {
+      "h": "Les messages sortants s'arrêtent à environ 3 Mo",
+      "p": "<code>smtp.ezweb.ne.jp</code> annonce une taille maximale de message de 3 145 728 octets, l'une des plus basses de ce site. La limite porte sur le message encodé, et le base64 rend une pièce jointe environ un tiers plus grosse que le fichier sur disque, si bien qu'une pièce jointe de 2 Mo est proche du plafond. Un agent à qui l'on demande de transférer quelque chose de plus gros est refusé au moment de l'envoi. Partagez plutôt un lien."
+    },
+    {
+      "h": "Le serveur ne garde qu'une fenêtre limitée de courrier",
+      "p": "Les notes de au donnent un stockage serveur de 400 Mo ou 5 000 messages, le courrier le plus ancien étant supprimé automatiquement une fois ce seuil dépassé, et indiquent que le courrier de la corbeille est supprimé du serveur 45 jours après sa réception. Quand la configuration est terminée pour la première fois, seul le courrier déjà présent sur le serveur, dans la limite des 30 derniers jours, de 200 Mo ou de 500 messages, devient visible pour les autres applications. Le courrier qui n'était stocké que sur le téléphone avant cela reste dans un dossier 過去メール de l'application de messagerie au et n'est pas accessible en IMAP."
+    }
+  ],
+  "limits": [
+    "Le passage à l'IMAP synchronisé avec le serveur est à sens unique : au indique que vous ne pouvez pas revenir ensuite au stockage du courrier sur l'appareil.",
+    "au ne prend cet usage en charge que sur les smartphones au (5G et 4G LTE), et ne garantit pas les applications de messagerie qu'il ne fournit pas.",
+    "Le serveur n'annonce pas IDLE : le courrier est donc relevé périodiquement. Votre agent voit un nouveau message à sa prochaine vérification, pas au moment où il arrive."
+  ],
+  "faq": [
+    {
+      "q": "Claude fonctionne-t-il avec la messagerie au ?",
+      "a": "Pas seul. Claude n'a pas de connecteur au intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude un accès en lecture, recherche, envoi, réponse, transfert, planification et organisation, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+    },
+    {
+      "q": "Quels sont les réglages IMAP et SMTP de la messagerie au ?",
+      "a": "IMAP : imap.ezweb.ne.jp sur le port 993 avec SSL/TLS. SMTP : smtp.ezweb.ne.jp sur le port 465 avec SSL/TLS. Le nom d'utilisateur et le mot de passe sont ceux de l'écran メール設定情報 de au. au affiche aussi les valeurs de serveur sur cet écran, comparez donc les vôtres à celles-ci. Les deux serveurs ont été confirmés par une connexion TLS réelle à la date indiquée sur cette page."
+    },
+    {
+      "q": "Puis-je me connecter avec le mot de passe de mon au ID ?",
+      "a": "Non. L'au ID ne sert qu'à accéder à l'écran メール設定情報. Les serveurs de messagerie acceptent le ユーザー名 fixe et le パスワード généré qui y sont affichés, et rien d'autre."
+    },
+    {
+      "q": "Cela fonctionne-t-il sur un iPad ou un téléphone mobile classique ?",
+      "a": "Pas d'après au. Son guide cite les smartphones au en 5G ou 4G LTE comme appareils pris en charge et indique que l'iPad, les ケータイ (4G LTE) et les tablettes Android ne peuvent pas l'utiliser."
+    },
+    {
+      "q": "Mon courrier au est-il stocké sur vos serveurs ?",
+      "a": "Non. Les messages sont récupérés en direct depuis au en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le corps des messages n'est pas conservé."
+    }
+  ],
+  "ctaBand": {
+    "title": "Offrez une boîte au à votre IA",
+    "sub": "Connectez la messagerie au en quelques minutes avec les réglages que au génère pour les autres applications. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

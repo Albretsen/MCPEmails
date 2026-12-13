@@ -13,26 +13,33 @@
 // Two things follow from that rule and must be kept:
 //
 //  1. `auth` is per client and is not guessable. Claude, ChatGPT, Cursor,
-//     VS Code, Windsurf, Gemini CLI, Zed, Raycast and Warp run the OAuth 2.1
+//     VS Code, Devin Desktop (formerly Windsurf), Gemini CLI, Antigravity, Zed, Raycast and Warp run the OAuth 2.1
 //     browser flow against /.well-known/oauth-authorization-server (RFC 7591
 //     dynamic registration, authorization code + PKCE with S256, public
-//     clients only). Cline, JetBrains and raw HTTP callers do not, and paste a
+//     clients only). Cline, JetBrains, n8n and raw HTTP callers do not, and paste a
 //     scoped API key into an Authorization header instead. Publishing the
 //     wrong one of those two for a client sends the reader down a path that
 //     cannot complete.
 //
 //  2. The config field names differ per client and are not interchangeable:
 //     Cursor wants `url` under `mcpServers`, VS Code wants `type` + `url`
-//     under `servers`, Windsurf wants `serverUrl`, Gemini CLI wants `httpUrl`,
-//     and Zed wants `url` under `context_servers`.
+//     under `mcpServers` in ~/.copilot/mcp-config.json (the older
+//     .vscode/mcp.json used `servers` and is now labelled deprecated),
+//     Devin Desktop (formerly Windsurf) and Antigravity want `serverUrl`,
+//     Gemini CLI wants `httpUrl`, and Zed wants `url` under `context_servers`.
 //
 // Prose lives in src/lib/clients/content/<locale>/<slug>.json, deliberately
 // NOT in a next-intl namespace: src/i18n/request.ts hands every marketing
-// namespace to every marketing page, so putting thirteen clients' copy there
+// namespace to every marketing page, so putting every client's copy there
 // would put all of it in the bundle of the home page too.
 
-/** The endpoint every one of these pages tells the reader to paste. */
-export const MCP_URL = 'https://mcpemails.com/api/mcp';
+/**
+ * The endpoint every one of these pages tells the reader to paste. Defined in
+ * mcp-url.mjs (built from NEXT_PUBLIC_APP_URL, so staging points at staging)
+ * and shared with install-links.mjs.
+ */
+export { MCP_URL } from './mcp-url.mjs';
+import { CHATGPT_DIRECTORY_LISTING_URL } from '../connect/chatgpt.mjs';
 
 export const CLIENT_CATEGORIES = [
   { id: 'assistant', label: 'AI assistants', anchor: 'assistants' },
@@ -40,7 +47,7 @@ export const CLIENT_CATEGORIES = [
   { id: 'terminal', label: 'Terminals, CLIs and scripts', anchor: 'terminals' },
 ];
 
-export const CLIENTS = [
+export const ALL_CLIENTS = [
   {
     slug: 'claude',
     name: 'Claude',
@@ -52,7 +59,8 @@ export const CLIENTS = [
     configFile: null,
     config: null,
     guide: 'https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp',
-    locales: ['en', 'nb', 'es', 'fr', 'zh'],
+    post: { key: 'claude', href: '/blog/connect-claude-to-email' },
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja', 'it', 'ko'],
   },
   {
     slug: 'claude-code',
@@ -65,12 +73,26 @@ export const CLIENTS = [
     configFile: 'terminal',
     config: (url) => `claude mcp add --transport http mcpemails ${url}`,
     guide: 'https://code.claude.com/docs/en/mcp',
-    locales: ['en', 'nb', 'es', 'fr', 'zh'],
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'],
+  },
+  {
+    slug: 'codex',
+    name: 'OpenAI Codex',
+    shortName: 'Codex',
+    surface: 'the Codex CLI, IDE extension and ChatGPT desktop app',
+    category: 'terminal',
+    logo: 'openai',
+    color: '#000000',
+    auth: 'oauth',
+    configFile: 'terminal',
+    config: (url) => `codex mcp add mcpemails --url ${url}`,
+    guide: 'https://learn.chatgpt.com/docs/extend/mcp?surface=cli',
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
   },
   {
     slug: 'chatgpt',
     name: 'ChatGPT',
-    surface: 'ChatGPT Apps and connectors, developer mode',
+    surface: 'ChatGPT, through the Any Mailbox plugin or a custom MCP server on chatgpt.com',
     category: 'assistant',
     logo: 'chatgpt',
     color: '#000000',
@@ -78,7 +100,92 @@ export const CLIENTS = [
     configFile: null,
     config: null,
     guide: 'https://help.openai.com/en/articles/12584461',
-    locales: ['en', 'nb', 'es', 'fr', 'zh'],
+    // The Any Mailbox listing in the ChatGPT plugin directory (null hides the
+    // link and the page's directory steps; src/lib/connect/chatgpt.mjs).
+    listingUrl: CHATGPT_DIRECTORY_LISTING_URL,
+    post: { key: 'chatgpt', href: '/blog/connect-chatgpt-to-email' },
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja', 'it', 'ko'],
+  },
+  {
+    slug: 'cowork',
+    name: 'Claude Cowork',
+    surface: 'Cowork in Claude Desktop and on the web',
+    category: 'assistant',
+    logo: 'claude',
+    color: '#D97757',
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    guide: 'https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp',
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko'],
+  },
+  {
+    slug: 'gemini',
+    name: 'Gemini',
+    surface: 'the Gemini app, Customize, Connectors',
+    category: 'assistant',
+    logo: 'gemini',
+    color: '#8E75B2',
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    guide: 'https://support.google.com/gemini/answer/17209137',
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+  },
+  {
+    slug: 'grok',
+    name: 'Grok',
+    surface: 'Grok custom connectors on grok.com',
+    category: 'assistant',
+    logo: 'grok',
+    color: '#000000',
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    guide: 'https://docs.x.ai/grok/connectors',
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+  },
+  {
+    slug: 'le-chat',
+    name: 'Mistral Vibe (Le Chat)',
+    shortName: 'Vibe',
+    surface: 'Mistral Vibe at chat.mistral.ai, formerly Le Chat',
+    category: 'assistant',
+    logo: 'mistral',
+    color: '#FA520F',
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    guide: 'https://docs.mistral.ai/le-chat/knowledge-integrations/connectors/mcp-connectors',
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+  },
+  {
+    slug: 'muse',
+    name: 'Muse',
+    surface: 'Meta Muse custom connectors and Muse Code',
+    category: 'assistant',
+    logo: 'muse',
+    color: '#0866FF',
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    guide: 'https://www.meta.com/help/superintelligence/1687253048996149/',
+    fallbackCommand: (url) => `muse mcp add mcpemails --url ${url} --user`,
+    fallbackGuide: 'https://dev.meta.ai/docs/muse-code/extending',
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+  },
+  {
+    slug: 'perplexity',
+    name: 'Perplexity',
+    surface: 'perplexity.ai custom connectors',
+    category: 'assistant',
+    logo: 'perplexity',
+    color: '#1FB8CD',
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    guide: 'https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors',
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
   },
   {
     slug: 'cursor',
@@ -97,7 +204,8 @@ export const CLIENTS = [
   }
 }`,
     guide: 'https://cursor.com/docs/mcp',
-    locales: ['en', 'nb', 'es', 'fr', 'zh'],
+    post: { key: 'editors', href: '/blog/email-for-ai-agents-cursor-cline-vscode' },
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'],
   },
   {
     slug: 'vscode',
@@ -107,9 +215,9 @@ export const CLIENTS = [
     logo: 'vscode',
     color: '#0078D4',
     auth: 'oauth',
-    configFile: '.vscode/mcp.json',
+    configFile: '~/.copilot/mcp-config.json',
     config: (url) => `{
-  "servers": {
+  "mcpServers": {
     "mcpemails": {
       "type": "http",
       "url": "${url}"
@@ -117,7 +225,8 @@ export const CLIENTS = [
   }
 }`,
     guide: 'https://code.visualstudio.com/docs/copilot/customization/mcp-servers',
-    locales: ['en', 'nb', 'es', 'fr', 'zh'],
+    post: { key: 'editors', href: '/blog/email-for-ai-agents-cursor-cline-vscode' },
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'],
   },
   {
     slug: 'cline',
@@ -130,17 +239,20 @@ export const CLIENTS = [
     configFile: null,
     config: null,
     guide: 'https://docs.cline.bot/mcp/configuring-mcp-servers',
-    locales: ['en', 'nb', 'es', 'fr', 'zh'],
+    post: { key: 'editors', href: '/blog/email-for-ai-agents-cursor-cline-vscode' },
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'],
   },
   {
     slug: 'windsurf',
     name: 'Windsurf',
-    surface: 'Cascade in Windsurf',
+    surface: 'Cascade in Devin Desktop, formerly Windsurf',
     category: 'editor',
     logo: 'windsurf',
     color: '#0B100F',
     auth: 'oauth',
-    configFile: '~/.codeium/windsurf/mcp_config.json',
+    // macOS and Linux path; on Windows it is %APPDATA%\devin\mcp_config.json.
+    // Windsurf was renamed Devin Desktop on 2026-06-02; the slug stays.
+    configFile: '~/.config/devin/mcp_config.json',
     config: (url) => `{
   "mcpServers": {
     "mcpemails": {
@@ -148,8 +260,9 @@ export const CLIENTS = [
     }
   }
 }`,
-    guide: 'https://docs.windsurf.com/windsurf/cascade/mcp',
-    locales: ['en', 'nb', 'es', 'fr', 'zh'],
+    guide: 'https://docs.devin.ai/desktop/cascade/mcp',
+    post: { key: 'editors', href: '/blog/email-for-ai-agents-cursor-cline-vscode' },
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'],
   },
   {
     slug: 'gemini-cli',
@@ -168,7 +281,26 @@ export const CLIENTS = [
   }
 }`,
     guide: 'https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md',
-    locales: ['en', 'nb', 'es', 'fr', 'zh'],
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'],
+  },
+  {
+    slug: 'antigravity',
+    name: 'Antigravity',
+    surface: 'Google Antigravity (app, IDE and CLI)',
+    category: 'editor',
+    logo: 'gemini',
+    color: '#8E75B2',
+    auth: 'oauth',
+    configFile: '~/.gemini/config/mcp_config.json',
+    config: (url) => `{
+  "mcpServers": {
+    "mcpemails": {
+      "serverUrl": "${url}"
+    }
+  }
+}`,
+    guide: 'https://antigravity.google/docs/mcp',
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'],
   },
   {
     slug: 'zed',
@@ -187,7 +319,7 @@ export const CLIENTS = [
   }
 }`,
     guide: 'https://zed.dev/docs/ai/mcp',
-    locales: ['en', 'nb', 'es', 'fr', 'zh'],
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'],
   },
   {
     slug: 'jetbrains',
@@ -200,7 +332,7 @@ export const CLIENTS = [
     configFile: null,
     config: null,
     guide: 'https://www.jetbrains.com/help/ai-assistant/configure-an-mcp-server.html',
-    locales: ['en', 'nb', 'es', 'fr', 'zh'],
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'],
   },
   {
     slug: 'raycast',
@@ -213,7 +345,7 @@ export const CLIENTS = [
     configFile: null,
     config: null,
     guide: 'https://manual.raycast.com/ai/model-context-protocol',
-    locales: ['en', 'nb', 'es', 'fr', 'zh'],
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'],
   },
   {
     slug: 'warp',
@@ -226,7 +358,179 @@ export const CLIENTS = [
     configFile: null,
     config: null,
     guide: 'https://docs.warp.dev/agent-platform/capabilities/mcp/',
-    locales: ['en', 'nb', 'es', 'fr', 'zh'],
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'],
+  },
+  {
+    slug: 'n8n',
+    name: 'n8n',
+    surface: 'the AI Agent node in n8n workflows',
+    category: 'terminal',
+    logo: 'n8n',
+    color: '#EA4B71',
+    auth: 'apikey',
+    configFile: null,
+    config: null,
+    guide: 'https://docs.n8n.io/integrations/builtin/cluster-nodes/sub-nodes/n8n-nodes-langchain.toolmcp/',
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+  },
+  {
+    slug: 'openclaw',
+    name: 'OpenClaw',
+    surface: 'OpenClaw agents, via the Gateway',
+    category: 'assistant',
+    logo: 'openclaw',
+    color: '#E05540',
+    auth: 'oauth',
+    configFile: 'terminal',
+    config: (url) => `openclaw mcp add mcpemails --url ${url} --transport streamable-http --auth oauth`,
+    guide: 'https://docs.openclaw.ai/tools/mcp',
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+  },
+  // Added 2026-12-07 and held (HELD_CLIENTS below) until a real connection
+  // test passes. Steps, field names and auth were read that day from each
+  // client's own docs (URLs in `guide` and in the content files' _sources).
+  // None has a glyph in components/dashboard/clientLogos.js, so the page shows
+  // no logo tile rather than an invented one.
+  {
+    slug: 'kiro',
+    name: 'Kiro',
+    surface: 'the Kiro IDE and CLI',
+    category: 'editor',
+    logo: 'kiro',
+    color: '#18181B',
+    // Kiro registers by DCR and opens the browser sign-in (IDE and CLI). Kiro
+    // Web and Mobile use headers instead; the page says so.
+    auth: 'oauth',
+    configFile: '~/.kiro/settings/mcp.json',
+    config: (url) => `{
+  "mcpServers": {
+    "mcpemails": {
+      "url": "${url}"
+    }
+  }
+}`,
+    guide: 'https://kiro.dev/docs/mcp/configuration/',
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+  },
+  {
+    slug: 'goose',
+    name: 'Goose',
+    surface: 'Goose, through a remote Streamable HTTP extension',
+    category: 'terminal',
+    logo: 'goose',
+    color: '#18181B',
+    // Goose gets a client ID by CIMD or DCR and signs in on a 127.0.0.1
+    // callback. The field is `uri`, not `url`. Windows path:
+    // %APPDATA%\Block\goose\config\config.yaml.
+    auth: 'oauth',
+    configFile: '~/.config/goose/config.yaml',
+    config: (url) => `extensions:
+  "mcpemails":
+    type: streamable_http
+    name: MCPEmails
+    enabled: true
+    uri: "${url}"
+    headers: {}
+    env_keys: []
+    envs: {}
+    timeout: 300`,
+    guide: 'https://goose-docs.ai/docs/getting-started/using-extensions',
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+  },
+  {
+    slug: 'open-webui',
+    name: 'Open WebUI',
+    surface: 'an MCP (Streamable HTTP) tool server in Open WebUI',
+    category: 'assistant',
+    logo: 'open-webui',
+    color: '#18181B',
+    // Auth "OAuth 2.1" is DCR. Its redirect is the instance's own address, so
+    // a private-network instance falls back to Bearer with an API key.
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    guide: 'https://docs.openwebui.com/features/extensibility/mcp',
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+  },
+  {
+    slug: 'lm-studio',
+    name: 'LM Studio',
+    surface: 'mcp.json in LM Studio 0.3.17 or later',
+    category: 'assistant',
+    logo: 'lm-studio',
+    color: '#18181B',
+    // LM Studio's docs show a remote server with a headers object only and do
+    // not mention OAuth, so this page uses a key.
+    auth: 'apikey',
+    configFile: 'mcp.json',
+    config: (url) => `{
+  "mcpServers": {
+    "mcpemails": {
+      "url": "${url}",
+      "headers": {
+        "Authorization": "Bearer mcpe_YOUR_API_KEY"
+      }
+    }
+  }
+}`,
+    guide: 'https://lmstudio.ai/docs/app/mcp',
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+  },
+  {
+    slug: 'hermes',
+    name: 'Hermes Agent',
+    shortName: 'Hermes',
+    surface: 'Hermes Agent by Nous Research',
+    category: 'assistant',
+    logo: null,
+    color: '#1F2937',
+    auth: 'oauth',
+    configFile: 'terminal',
+    config: (url) => `hermes mcp add mcpemails --url ${url} --auth oauth`,
+    guide: 'https://hermesagent.com/docs/user-guide/features/mcp',
+    locales: ['en', 'nb', 'es', 'fr'],
+  },
+  {
+    slug: 'manus',
+    name: 'Manus',
+    surface: 'Manus custom MCP servers',
+    category: 'assistant',
+    logo: null,
+    color: '#111111',
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    guide: 'https://manus.im/docs/integrations/custom-mcp',
+    // Released 2026-12-07: Add MCP by URL, OAuth via DCR, inbox_list called from a task.
+    locales: ['en', 'nb', 'es', 'fr'],
+  },
+  {
+    slug: 'copilot-studio',
+    name: 'Microsoft Copilot Studio',
+    shortName: 'Copilot Studio',
+    surface: 'Copilot Studio agents, published to Microsoft 365 Copilot and Teams',
+    category: 'assistant',
+    logo: null,
+    color: '#0F6CBD',
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    guide: 'https://learn.microsoft.com/microsoft-copilot-studio/mcp-add-existing-server-to-agent',
+    locales: ['en', 'nb', 'es', 'fr'],
+  },
+  {
+    slug: 'playmcp',
+    name: 'Kakao PlayMCP',
+    shortName: 'PlayMCP',
+    surface: 'ChatGPT, Claude or OpenClaw, next to your PlayMCP toolbox',
+    category: 'assistant',
+    logo: null,
+    color: '#FEE500',
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    guide: 'https://www.kakaocorp.com/page/detail/11817?lang=ENG',
+    locales: ['en', 'nb', 'es', 'fr', 'ko'],
   },
   {
     slug: 'curl',
@@ -243,9 +547,28 @@ export const CLIENTS = [
   -H "Content-Type: application/json" \\
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`,
     guide: null,
-    locales: ['en', 'nb', 'es', 'fr', 'zh'],
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'],
   },
 ];
+
+/**
+ * Clients whose page is written but not public yet.
+ *
+ * A held client keeps its entry and copy in the repo, so the parity tests
+ * keep checking them, but it has no route, no sitemap entry, no hub card
+ * and no search entry. Hold a page only when its steps are known to be
+ * wrong; remove the slug once they are fixed.
+ *
+ * Nothing is held. On 2026-12-07 the owner decided that a page written
+ * from the client's own current docs ships without waiting for a live test:
+ * the server follows the MCP spec, so a client that follows it connects.
+ * Copy never says whether a client was tested. kiro, goose, open-webui,
+ * lm-studio, hermes, copilot-studio and playmcp were released that day.
+ */
+export const HELD_CLIENTS = new Set([]);
+
+/** Every public client, in registry order. */
+export const CLIENTS = ALL_CLIENTS.filter((c) => !HELD_CLIENTS.has(c.slug));
 
 const BY_SLUG = new Map(CLIENTS.map((c) => [c.slug, c]));
 

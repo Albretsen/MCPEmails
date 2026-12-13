@@ -34,7 +34,7 @@ import { isUnsendableLegacyDraft } from './payload';
  */
 
 /** Where the human made the call. Persisted for audit provenance. */
-export type DecisionSurface = 'dashboard' | 'review_page';
+export type DecisionSurface = 'dashboard' | 'review_page' | 'email' | 'slack';
 
 export type ApprovalDecision = 'approve' | 'reject';
 
@@ -43,6 +43,7 @@ export type DecisionFailureCode =
   | 'expired'
   | 'changed'
   | 'not_sendable'
+  | 'usage_limit'
   | 'queue_failed'
   | 'write_failed';
 
@@ -76,6 +77,16 @@ export function isExpired(approval: { expires_at?: string | null } | null): bool
   return Number.isFinite(at) && at <= Date.now();
 }
 
+/** Ask the scheduled-send dispatcher to run now. Never throws. */
+export async function kickDispatch(db: any): Promise<void> {
+  try {
+    const { error } = await db.rpc('dispatch_scheduled_sends');
+    if (error) console.warn('[approvals] dispatch_kick_failed', error.message);
+  } catch (err) {
+    console.warn('[approvals] dispatch_kick_failed', err instanceof Error ? err.message : String(err));
+  }
+}
+
 export interface DecideArgs {
   /** Service-role client. RLS would reject the status write from a user client. */
   db: any;
@@ -90,6 +101,30 @@ export interface DecideArgs {
    * it. Required to approve; null approves nothing.
    */
   revision: number | null;
+  /**
+   * When an approved send should go, where that is not "now" or the time on the
+   * approval. "Approve all" paces its rows with this (approve-all.ts).
+   */
+  dispatchAt?: string;
+  /** False when the caller asks the dispatcher to run itself, once, for many rows. */
+  kick?: boolean;
+}
+
+/**
+ * True when an approval is a rule's forward and the allowance has nothing left.
+ *
+ * Reads the one definition of the allowance (`workspace_action_allowance`), so
+ * this and the edge function's reservation agree. Exempt, in grace and failed
+ * lookups are all "no": the allowance is a plan rule, and an outage in it must not
+ * stop a person approving a send. The dispatcher's reservation is what enforces.
+ */
+async function ruleForwardOverAllowance(db: any, approval: any, workspaceId: string): Promise<boolean> {
+  if (approval.operation !== 'email_forward' || typeof approval.triage_rule_name !== 'string') return false;
+  const { data, error } = await db
+    .rpc('workspace_action_allowance', { p_workspace_id: workspaceId })
+    .maybeSingle();
+  if (error || !data) return false;
+  return !data.exempt && !data.in_grace && data.cap !== null && data.remaining !== null && data.remaining <= 0;
 }
 
 /**
@@ -107,6 +142,8 @@ export async function decideApproval({
   decision,
   via,
   revision,
+  dispatchAt,
+  kick = true,
 }: DecideArgs): Promise<DecisionOutcome> {
   const { data: approval, error } = await db
     .from('send_approvals')
@@ -129,14 +166,15 @@ export async function decideApproval({
 
   // An expired request must never be sendable, even by an authorised human
   // arriving from a stale review card. Retire the row so the next visit reads
-  // a terminal state rather than a live one.
+  // a terminal state rather than a live one. Dated at its own deadline, with no
+  // `decided_via`, because nobody decided it: pressing a button afterwards changed
+  // nothing. (The MCP tools and retention write it the same way.)
   if (isExpired(approval)) {
-    await runTolerantly(
-      { status: 'expired', decided_at: now, decided_via: via },
-      PENDING_APPROVAL_COLUMNS,
-      (patch) =>
-        db.from('send_approvals').update(patch).eq('id', approvalId).eq('status', 'pending'),
-    );
+    await db
+      .from('send_approvals')
+      .update({ status: 'expired', decided_at: approval.expires_at })
+      .eq('id', approvalId)
+      .eq('status', 'pending');
     return {
       ok: false,
       code: 'expired',
@@ -161,6 +199,19 @@ export async function decideApproval({
         status: 409,
         error:
           'This draft send was prepared before a copy of the draft was recorded, so it cannot be sent. Reject it and send the draft again.',
+      };
+    }
+    // A rule's forward counts when it is sent, so this is the moment the allowance
+    // is its business. Refused here it stays pending and can be approved once the
+    // allowance is back, inside its expiry. The dispatcher checks again, for the
+    // approvals that pass this together.
+    if (await ruleForwardOverAllowance(db, approval, workspaceId)) {
+      return {
+        ok: false,
+        code: 'usage_limit',
+        status: 409,
+        error:
+          'This workspace has used its included actions for this period, so this forward cannot be sent yet. It stays here until it expires.',
       };
     }
     // Atomic claim: only one caller can move pending → approved, and only for
@@ -207,7 +258,7 @@ export async function decideApproval({
       inbox_id: approval.inbox_id,
       payload: { approval_id: approval.id },
       payload_encrypted: false,
-      send_at: approval.send_at ?? now,
+      send_at: approval.send_at ?? dispatchAt ?? now,
       status: 'pending',
     });
 
@@ -225,6 +276,15 @@ export async function decideApproval({
         status: 500,
         error: 'Could not queue this approved email.',
       };
+    }
+
+    // Send now rather than on the next per-minute cron tick: the person just
+    // pressed Approve and is watching. `dispatch_scheduled_sends()` is what the
+    // cron calls (pg_net POST to the mcp-server dispatcher, returns at once),
+    // and the dispatcher's pending -> sending claim makes racing the cron safe.
+    // A failure here is logged only: the row is queued and the cron sends it.
+    if (kick && (!approval.send_at || Date.parse(approval.send_at) <= Date.now())) {
+      await kickDispatch(db);
     }
 
     return { ok: true, decision: 'approve' };

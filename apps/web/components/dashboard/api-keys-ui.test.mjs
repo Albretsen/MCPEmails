@@ -44,6 +44,9 @@ async function renderKeys(t, { userRole, userId = ME, keys }) {
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
     requests.push({ url: String(url), method: init.method ?? 'GET' });
+    if (url === '/api/api-keys' && init.method === 'POST') {
+      return { ok: true, status: 201, json: async () => ({ ...apiKey('new', ME), rawKey: 'secret-for-test' }) };
+    }
     return { ok: true, status: 200, json: async () => ({}) };
   };
   const view = await mount(createElement(AppLocaleProvider, null,
@@ -137,4 +140,21 @@ test('a key whose creator has left may keep its write scope but not gain another
   const box = (scope) => [...dialog.querySelectorAll('label')].find(l => l.textContent.includes(scope)).querySelector('input');
   assert.equal(box('send:email').disabled, false, 'a held scope can still be unticked');
   assert.equal(box('delete:email').disabled, true);
+});
+
+test('the Claude setup step offers only the server URL, separate from the API key configuration', async (t) => {
+  const { container } = await renderKeys(t, { userRole: 'owner', keys: [] });
+  const button = (label) => [...container.querySelectorAll('button')].find(b => b.textContent.trim() === label);
+  await flush(() => button(en.apiKeys.newKey).click());
+  const name = container.querySelector('#key-name');
+  await flush(() => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(name, 'Test key');
+    name.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  await flush(() => button(en.apiKeys.createModal.selectAll).click());
+  await flush(() => button(en.apiKeys.createModal.createKey).click());
+  const modal = container.querySelector('[aria-labelledby="reveal-key-dialog-title"]');
+  assert.ok(modal.textContent.includes('Bearer secret-for-test'));
+  assert.equal(modal.querySelector('ol code').textContent, 'https://mcpemails.com/api/mcp');
+  assert.ok(!modal.querySelector('ol').textContent.includes('secret-for-test'));
 });

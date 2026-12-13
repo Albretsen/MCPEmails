@@ -1,0 +1,25 @@
+{
+  "eyebrow": "ChatGPT",
+  "title": "ChatGPT에서 {provider} 사용하기",
+  "sub": "ChatGPT는 커스텀 MCP 서버를 통해 {provider}에 접근합니다. 커스텀 MCP 서버는 유료 요금제에서 chatgpt.com을 통해 추가합니다.",
+  "steps": [
+    "위의 단계에 따라 {provider}을(를) MCPEmails에 연결하세요.",
+    "chatgpt.com에서 Plugins, Personal을 열고 Add를 클릭한 다음 Add custom MCP server를 선택하세요.",
+    "이름을 MCPEmails로 입력하고 Connection에 <code>https://mcpemails.com/api/mcp</code>를 붙여넣은 뒤, OAuth를 선택하고 확인한 다음 Create as a plugin을 클릭해 MCPEmails에 로그인하세요.",
+    "채팅에서 <b>@</b>를 입력하고 MCPEmails를 선택하세요. 이어지는 질문에 메일이 필요하면 다시 선택하세요."
+  ],
+  "docsLink": "ChatGPT 설정 가이드 전체 보기",
+  "blogLink": "ChatGPT를 이메일에 연결하는 방법",
+  "faqQ": "ChatGPT가 내 {provider} 메일을 읽을 수 있나요?",
+  "faqQMailName": "ChatGPT가 내 {provider}을(를) 읽을 수 있나요?",
+  "faqA": "네, {provider}을(를) MCPEmails에 연결하면 가능합니다. chatgpt.com에서 URL https://mcpemails.com/api/mcp 주소와 OAuth 로그인으로 커스텀 MCP 서버를 추가하세요. 유료 요금제가 필요합니다. OpenAI 도움말은 Business와 Enterprise/Edu에서 전체 기능을, Pro에서 읽기 전용 도구를 지원한다고 안내합니다. ChatGPT는 승인한 접근 권한만 갖게 되며, 메일은 실시간으로 가져오고 저장하지 않습니다.",
+  "directorySub": "ChatGPT는 ChatGPT 플러그인 디렉터리에 있는 MCPEmails 플러그인 Any Mailbox를 통해 {provider}에 접근합니다.",
+  "directorySteps": [
+    "위의 단계에 따라 {provider}을(를) MCPEmails에 연결하세요.",
+    "ChatGPT에서 Plugins를 열고 플러그인 디렉터리에서 Any Mailbox를 찾아 Install plugin을 클릭한 다음 Connect를 클릭하세요.",
+    "MCPEmails에 로그인하고 ChatGPT가 접근할 메일함을 선택하세요. 채팅에서 <b>@</b>를 입력하고 Any Mailbox를 선택하세요."
+  ],
+  "directoryLink": "ChatGPT 플러그인 디렉터리의 Any Mailbox",
+  "directoryFaqA": "네, {provider}을(를) MCPEmails에 연결하면 가능합니다. ChatGPT 플러그인 디렉터리에서 Any Mailbox를 설치하고 MCPEmails에 로그인하세요. ChatGPT는 승인한 접근 권한만 갖게 되며, 메일은 실시간으로 가져오고 저장하지 않습니다.",
+  "listedLine": "MCPEmails는 ChatGPT 플러그인 디렉터리에 Any Mailbox라는 이름으로 등록되어 있습니다."
+}

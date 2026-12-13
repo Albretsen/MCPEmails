@@ -26,7 +26,7 @@
 // Run: deno test supabase/functions/mcp-server/
 // ---------------------------------------------------------------------------
 
-import { assert, assertStringIncludes } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 
 const INDEX_SOURCE = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
 
@@ -118,10 +118,20 @@ Deno.test("the move destination is resolved strictly first, so 'verified' means 
   const deps = triageDepsSource();
   assertStringIncludes(
     deps,
-    "{ strict: true, session: imap }",
+    "strict: true,\n          session: imap,",
     "the first resolve must be the one that only answers from the provider's listing",
   );
   assertStringIncludes(deps, "verified: true", "and a strict hit is what verified means");
+});
+
+Deno.test("the resolved destination carries the trash role its SPECIAL-USE flags give it", () => {
+  // A mailbox flagged \\Trash under a name no list knows ("Müll") passes
+  // validateTriageAction; this is the only place the run can still see it.
+  const deps = triageDepsSource();
+  assertStringIncludes(deps, "imapMailboxes: mailboxes", "the strict resolve reads the listing the flags come from");
+  assertStringIncludes(deps, "purgedRoleFromFlags(", "the flags of the resolved mailbox are checked");
+  assertStringIncludes(deps, "verified: true, forbiddenRole: forbiddenRole(id)", "on the verified branch");
+  assertStringIncludes(deps, "verified: false, forbiddenRole: forbiddenRole(id)", "and on the pass-through");
 });
 
 Deno.test("only a missing folder falls back to the pass-through, and it is marked unverified", () => {
@@ -153,5 +163,27 @@ Deno.test("the fallback re-uses resolveFolderId rather than reimplementing it", 
     deps,
     "await resolveFolderId(inboxRow, nameOrId, { session: imap })",
     "the unverified branch must call the real resolver with no strict flag",
+  );
+});
+
+Deno.test("a queued forward records its rule, and the rule never reaches the gate", () => {
+  const forward = functionSource("applyTriageAction");
+  assertStringIncludes(forward, '"email_forward",\n        input.rule,\n', "the forward must pass its rule");
+  assertStringIncludes(
+    forward,
+    "{ ...inboxRow, send_approval_required: true }",
+    "a rule forward stays forced through the hold",
+  );
+
+  // The first statement of queueSendApproval decides the hold from the inbox and
+  // the key alone. The link is only spread into the insert, further down.
+  const queue = functionSource("queueSendApproval");
+  assertStringIncludes(queue, "if (!sendWillBeHeld(inbox, apiKey)) return null;");
+  const beforeGate = queue.slice(queue.indexOf("{\n"), queue.indexOf("if (!sendWillBeHeld"));
+  assertEquals(beforeGate.includes("rule"), false, "nothing before the gate reads the rule");
+  assertStringIncludes(queue, "...approvalRuleLinkColumns(rule),", "the rule is written to the row");
+  assert(
+    !/send_approval_required\s*[:=]/.test(queue),
+    "queueSendApproval must not set the gate flag itself",
   );
 });

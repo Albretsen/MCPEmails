@@ -1,29 +1,53 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { useTranslations } from 'next-intl';
+import { DashboardDataProvider, useDashboardData, usePrefetchDashboardData } from './data/dashboardData';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { useTweaks, TweakSection, TweakRadio, TweakToggle, TweaksPanel } from '../tweaks-panel';
 import { Icon, Btn } from '../Primitives';
 import { Sidebar, Topbar } from './Sidebar';
 import { sectionToPath, pathSegmentToSection } from './routes';
-import { OverviewPage, InboxesPage, KeysPage, UsagePage, SettingsPage, SecurityPage, MembersPage, WorkflowsPage, ApprovalsPage, AutomationsPage, planDisplayName, PLAN_LADDER } from './Pages';
-import { ConnectModal } from './ConnectModal';
+import { waitingApprovals, waitingLabel } from '@/lib/approvals/waiting';
+import { OverviewPage, InboxesPage, KeysPage, UsagePage, SettingsPage, SecurityPage, MembersPage, WorkflowsPage, ApprovalsPage, AutomationsPage, InvitePage, planDisplayName, PLAN_LADDER } from './Pages';
+import { ConnectModal, supportContactHref } from './ConnectModal';
+import { HelpSection, helpDataUrl } from './HelpSection';
+import { companyMailVisible } from './CompanyMailSection';
+import { morningBriefAvailable } from './MorningBriefSection';
+import { ssoUiEnabled } from '@/lib/sso/ui-flag.mjs';
+import { parseConnectEntryPoint } from '@/lib/analytics/connect-entry-point.mjs';
 import { CheckoutSuccessPanel } from './CheckoutSuccessPanel';
 import { CheckoutCancelFeedback } from './CheckoutCancelFeedback';
+import { CheckoutReturnPassCard, PassEndingBanner } from './PersonalPass';
+import { FinishSetupLink } from './OnboardingEntry';
+import { WelcomeChecklist } from './WelcomeChecklist';
+import { welcomeShowsAtLoad } from '@/lib/onboarding/welcome-checklist';
+import { PaymentIssueBanner } from './PaymentIssueBanner';
+import { BrokenInboxBanner, brokenInboxBannerState } from './BrokenInboxBanner';
+import { otherAccountDismissKey, OtherAccountBanner, ConnectedElsewhereNotice } from './OtherAccountBanner';
+import { arrivedWithNotice } from '@/lib/notices/review-card.mjs';
+import { switchAccount } from '@/lib/auth/switch-account';
+import { AnnualSwitchNotice } from './AnnualSwitch';
 import { AdminConsentLinkDialog } from './AdminConsentLinkDialog';
 import { CommandPalette } from './CommandPalette';
 import { ToastProvider, useToast } from './Toast';
 import { warmSignatureEditor } from './signature-editor-loader.mjs';
 import { trackProductEvent } from '@/lib/analytics.mjs';
 import { parseUpgradeIntent } from '@/lib/billing/upgrade-intent.mjs';
+import { pricesWithFounder } from '@/lib/stripe/founder-offer';
+import { useAppLocale } from '../i18n/AppLocaleProvider';
 import { isBusinessShapedWorkspace } from '@/lib/segment/consumer-domains.mjs';
+import { applySavedAccess } from './member-access.mjs';
 import {
   connectIntentStorage,
   takeConnectIntent,
+  takeConnectSettings,
   withoutConnectIntent,
 } from '@/lib/connect/intent-carry.mjs';
 import { findMailHostPreset } from '@/lib/email-providers/host-presets';
+import { backToChatPath, rememberChatReturn, takeChatReturn, withoutChatLinkParams } from '@/lib/onboarding/chat-return.mjs';
+
 
 /* App.jsx: dashboard root. Owns state, route, modals.
    firstrun param auto-opens the connect modal.
@@ -70,7 +94,9 @@ function securityLabel(tr, security) {
  * called and says so directly.
  */
 function connectionMethodForCallback(provider) {
-  if (provider === 'gmail' || provider === 'outlook') return 'oauth';
+  // ?connected=zoho / fastmail only ever come from those sign-in callbacks
+  // (the Fastmail app-password form connects in-app, not by redirect).
+  if (provider === 'gmail' || provider === 'outlook' || provider === 'zoho' || provider === 'fastmail') return 'oauth';
   return provider === 'generic' || provider === 'imap' ? 'imap' : 'app_password';
 }
 
@@ -125,21 +151,74 @@ function rememberCheckoutAcknowledged(planId) {
 export function DashboardApp(props) {
   return (
     <ToastProvider>
-      <DashboardInner {...props} />
+      <DashboardDataProvider workspaceId={props.workspace?.id ?? null}>
+        <DashboardInner {...props} />
+      </DashboardDataProvider>
     </ToastProvider>
   );
 }
+
+// The setup flow (onboarding), a dialog over the dashboard. Loaded only when
+// the page came with `?setup=1` for a workspace in the new flow.
+const SetupModal = dynamic(() => import('../onboarding/SetupModal'), { ssr: false });
+
+/** Query params that belong to the setup dialog, dropped when it closes. */
+const SETUP_PARAMS = ['setup', 'client', 'provider', 'step', 'from', 'exp', 'sig', 'connected', 'outlook_error'];
 
 /**
  * DashboardInner: holds all dashboard state and routing logic.
  * Calls useToast() for user-facing feedback on all mutating actions.
  */
-function DashboardInner({ initialRoute = 'overview', user, workspace: serverWorkspace, workspaces = [], activeWorkspaceId, canCreateWorkspace = false, mcpUrl, userRole, planLimits, actionAllowance = null, inboxesGrandfathered = false, stripePrices, overviewStats, activityFeed, inboxes: serverInboxes, apiKeys: serverApiKeys, usageData, auditLog, members: serverMembers, pendingInvites: serverPendingInvites, firstToolEvent = null, supportVisible = false /* SUPPORT_RELEASE_GATE */ }) {
+function DashboardInner({ initialRoute = 'overview', user, workspace: serverWorkspace, workspaces = [], activeWorkspaceId, canCreateWorkspace = false, mcpUrl, userRole, planLimits, actionAllowance = null, inboxesGrandfathered = false, stripePrices: serverStripePrices, passState = null, overviewStats, activityFeed, inboxes: serverInboxes, apiKeys: serverApiKeys, usageData, auditLog, members: serverMembers, pendingInvites: serverPendingInvites, firstToolEvent = null, referralTileFacts = null, chatReturn = null, setup = null }) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const tr = useTranslations('dashboardChrome');
+  // The Business founder price, when the server attached it: priced in here,
+  // once, for the viewer's language (zh keeps the normal price), so every
+  // surface below quotes what checkout charges.
+  const { locale: appLocale } = useAppLocale();
+  const stripePrices = useMemo(
+    () => pricesWithFounder(serverStripePrices, appLocale),
+    [serverStripePrices, appLocale],
+  );
   const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
   const firstrun = readQuery(searchParams, "firstrun") === "1";
+  // A signed chat connect link (`from=chat`, page.js verified it): connect
+  // only, then "Go back to <client> and ask again" on /onboarding/back-to-chat.
+  const [chatDone, setChatDone] = useState(null);
+  useEffect(() => {
+    if (chatDone) router.push(backToChatPath(chatDone.client));
+  }, [chatDone, router]);
+  useEffect(() => {
+    if (!chatReturn) return;
+    rememberChatReturn(chatReturn);
+    try {
+      const stripped = withoutChatLinkParams(window.location.href);
+      if (stripped !== window.location.href) window.history.replaceState(window.history.state, '', stripped);
+    } catch { /* cosmetic */ }
+  }, [chatReturn]);
+  // The setup dialog: open while `setup` came from the server and it has not
+  // been closed. Closing drops its params and re-reads the server props, so
+  // an inbox connected inside it shows up here.
+  const [setupOpen, setSetupOpen] = useState(Boolean(setup));
+  // The dialog's code loads after the page paints. Until it has mounted, a
+  // server-rendered scrim covers the dashboard so it does not flash first.
+  const [setupMounted, setSetupMounted] = useState(false);
+  const onSetupMounted = useCallback(() => setSetupMounted(true), []);
+  const closeSetup = useCallback((href) => {
+    setSetupOpen(false);
+    if (typeof href === 'string') {
+      router.push(href);
+      return;
+    }
+    try {
+      const url = new URL(window.location.href);
+      for (const key of SETUP_PARAMS) url.searchParams.delete(key);
+      router.replace(url.pathname + url.search, { scroll: false });
+    } catch {
+      router.refresh();
+    }
+  }, [router]);
   const returnedOnboardingClient = readQuery(searchParams, 'onboarding_client');
   const upgradePlan = readQuery(searchParams, 'upgrade');
   const upgradeInterval = readQuery(searchParams, 'interval');
@@ -149,6 +228,33 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
   // Initial section comes from the URL (resolved server-side by the catch-all
   // route); firstrun still forces the inboxes section for the connect flow.
   const [route, setRouteState] = useState(firstrun ? "inboxes" : initialRoute);
+  // Right after the first paint, fill the cache for every page in the
+  // sidebar, so a click renders the page from memory instead of a loading
+  // state. Live lists are included for the instant paint: their pages still
+  // refresh on open, and their actions wait for that refresh. Only reads this
+  // role and plan may make; nothing per-inbox and nothing that talks to a
+  // mail server.
+  const prefetchLocale = useLocale();
+  const isAdmin = userRole === 'owner' || userRole === 'admin';
+  const wsId = serverWorkspace?.id ? encodeURIComponent(serverWorkspace.id) : null;
+  usePrefetchDashboardData([
+    '/api/user/profile',
+    '/api/webhook-endpoints',
+    '/api/automations',
+    '/api/no-approval-rules',
+    '/api/approvals',
+    '/api/approvals/settings',
+    '/api/approvals/slack',
+    '/api/workflows/runs',
+    '/api/security/sessions',
+    helpDataUrl(prefetchLocale, ''),
+    isAdmin ? '/api/security/audit-log?source=events&pageSize=25' : null,
+    isAdmin && ssoUiEnabled() ? '/api/sso' : null,
+    serverWorkspace?.isOwner === true ? '/api/billing/invoice-recipients' : null,
+    serverWorkspace?.referralEnabled === true ? '/api/referrals' : null,
+    wsId && companyMailVisible({ userRole, plan: serverWorkspace?.plan }) ? `/api/workspaces/${wsId}/mail-settings` : null,
+    wsId && morningBriefAvailable(serverWorkspace?.proFeatures) ? `/api/workspaces/${wsId}/morning-brief` : null,
+  ]);
   // Mobile sidebar drawer state
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -158,13 +264,46 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
   const setRoute = (r) => {
     setRouteState(r);
     setSidebarOpen(false);
+    // The rule filter belongs to one visit to Approvals, not to the whole session.
+    setApprovalsRule(null);
     try {
       const path = sectionToPath(r);
-      if (window.location.pathname !== path) {
-        window.history.pushState({ route: r }, '', path + window.location.search);
+      const params = new URLSearchParams(window.location.search);
+      const hadFilter = params.has('rule');
+      params.delete('rule');
+      if (window.location.pathname !== path || hadFilter) {
+        const search = params.toString();
+        window.history.pushState({ route: r }, '', path + (search ? `?${search}` : ''));
       }
     } catch { /* SSR / unsupported history: state still updates */ }
   };
+
+  // Approvals filtered to one automation: /dashboard/approvals?rule=<id>. The
+  // link from an automation row and the link in the notice email both land here.
+  const [approvalsRule, setApprovalsRule] = useState(() => readQuery(searchParams, 'rule'));
+  const openApprovalsForRule = (ruleId) => {
+    setRouteState('approvals');
+    setSidebarOpen(false);
+    setApprovalsRule(ruleId);
+    try {
+      window.history.pushState({ route: 'approvals' }, '', `${sectionToPath('approvals')}?rule=${encodeURIComponent(ruleId)}`);
+    } catch { /* SSR / unsupported history: state still updates */ }
+  };
+
+  // The one list of waiting approvals: the dashboard's shared cache of
+  // GET /api/approvals (data/dashboardData). The sidebar, the automation rows
+  // and the queue all count from it, and the queue writes its decisions
+  // through the same cache, so every count moves at once. It refreshes on
+  // mount and when the tab comes back, like every other cached read.
+  const approvalsQueue = useDashboardData('/api/approvals');
+  const pendingApprovals = useMemo(
+    () => (Array.isArray(approvalsQueue.data?.approvals) ? approvalsQueue.data.approvals : []),
+    [approvalsQueue.data],
+  );
+
+  // Bumped to remount the help section when the connect modal sends someone
+  // there with a new topic, so it refetches with the new form seed.
+  const [helpKey, setHelpKey] = useState(0);
 
   // Fetch the signature editor once the dashboard has gone idle.
   //
@@ -194,6 +333,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       const segment = window.location.pathname.replace(/^\/dashboard\/?/, '').split('/')[0];
       const resolved = pathSegmentToSection(segment);
       setRouteState(resolved ?? 'overview');
+      setApprovalsRule(new URLSearchParams(window.location.search).get('rule'));
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -201,6 +341,27 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
   // Make workspace stateful so that a rename (PATCH /api/workspaces/[id])
   // is immediately reflected in the sidebar name + breadcrumb without a page reload.
   const [editedWorkspace, setWorkspace] = useState(serverWorkspace ?? null);
+  // Other people's personal mailboxes (metadata, owners/admins only). Kept in
+  // state so a removal that moves someone's mailboxes out updates the
+  // Members page counts without a reload.
+  const [hiddenInboxes, setHiddenInboxes] = useState(serverWorkspace?.hiddenInboxes ?? []);
+  // Company mailboxes with who can read or send (MCPE-3) and personal
+  // mailboxes as a count per person (MCPE-4), from the page. State, so a save
+  // on the Members page shows without a reload; adopted again when a
+  // router.refresh() hands down new ones.
+  const [mailboxAccess, setMailboxAccess] = useState(serverWorkspace?.mailboxAccess ?? null);
+  const [personalCounts, setPersonalCounts] = useState(serverWorkspace?.personalCounts ?? {});
+  const [accessSyncedFrom, setAccessSyncedFrom] = useState({ access: serverWorkspace?.mailboxAccess, counts: serverWorkspace?.personalCounts, hidden: serverWorkspace?.hiddenInboxes });
+  if (
+    accessSyncedFrom.access !== serverWorkspace?.mailboxAccess ||
+    accessSyncedFrom.counts !== serverWorkspace?.personalCounts ||
+    accessSyncedFrom.hidden !== serverWorkspace?.hiddenInboxes
+  ) {
+    setAccessSyncedFrom({ access: serverWorkspace?.mailboxAccess, counts: serverWorkspace?.personalCounts, hidden: serverWorkspace?.hiddenInboxes });
+    setMailboxAccess(serverWorkspace?.mailboxAccess ?? null);
+    setPersonalCounts(serverWorkspace?.personalCounts ?? {});
+    setHiddenInboxes(serverWorkspace?.hiddenInboxes ?? []);
+  }
 
   /**
    * The workspace as displayed: locally edited fields, but the plan always as
@@ -222,6 +383,47 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
   // Initialise from server-fetched data; fallback to empty array so the
   // empty-state UI renders correctly on first run or when fetch fails.
   const [inboxes, setInboxes] = useState(serverInboxes ?? []);
+  // The invite welcome checklist (WelcomeChecklist.jsx): whether it is on
+  // screen (the Overview then hides its getting-started guide), and how it
+  // reports a mailbox's Just for me / For the workspace choice. Starts from
+  // the facts the server read for this page, so neither the card nor the
+  // guide it replaces appears or vanishes after the first paint.
+  const [welcomeVisible, setWelcomeVisible] = useState(() => (
+    userRole !== 'owner' && Boolean(user?.id) && welcomeShowsAtLoad(serverWorkspace?.welcome, {
+      workspaceId: serverWorkspace?.id ?? '',
+      ownInboxCount: (serverInboxes ?? []).filter((i) => (i.ownerUserId ?? i.owner_user_id) === user.id).length,
+    })
+  ));
+  // Dismissed notices (src/lib/notices/dismissed-notices.ts), read on the
+  // server so a dismissed banner is never painted. A dismissal hides at once
+  // and is saved to the person's account, so it holds on every device.
+  const [dismissedNotices, setDismissedNotices] = useState(() => user?.dismissedNotices ?? []);
+  const dismissNotices = useCallback((keys) => {
+    if (!Array.isArray(keys) || keys.length === 0) return;
+    setDismissedNotices((xs) => [...new Set([...xs, ...keys])]);
+    fetch('/api/user/dismissed-notices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ keys }),
+    }).catch(() => { /* hidden for this visit; saved again next time it is dismissed */ });
+  }, []);
+  // The Trustpilot ask gives way to every other notice (lib/notices/
+  // review-card.mjs). What was up on arrival stays counted for the whole
+  // visit, so closing one thing never brings the ask up in its place.
+  const [noticeOnArrival] = useState(() => (
+    arrivedWithNotice(searchParams)
+    || Boolean(setup)
+    || (() => {
+      const key = otherAccountDismissKey(serverWorkspace?.otherAccount);
+      return key !== null && !(user?.dismissedNotices ?? []).includes(key);
+    })()
+  ));
+  // The welcome checklist saw the first call land: re-read the server data so
+  // the Overview's call counts and activity show it without a reload.
+  const onWelcomeFirstCall = useCallback(() => { router.refresh(); }, [router]);
+  const onInboxVisibilityChanged = useCallback((id, visibility) => {
+    setInboxes(xs => xs.map(x => (x.id === id ? { ...x, visibility } : x)));
+  }, []);
   // Does this workspace already hold a mailbox on a company domain? Decided
   // ONCE, here, from the live inbox list, and handed as the same boolean to the
   // two surfaces that sell at the inbox cap (the ConnectModal's panel and the
@@ -269,24 +471,57 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
     if (syncedFrom.invites !== serverPendingInvites) setPendingInvites(serverPendingInvites ?? []);
   }
   const [showConnect, setShowConnect] = useState(false);
+  // Which control opened the connect modal, from the closed list in
+  // lib/analytics/connect-entry-point.mjs. Every opener goes through
+  // `openConnect` so none of them can open the modal without naming itself:
+  // the funnel used to see nine paywall views seconds after a first connect
+  // and could not say which button had been pressed. A value that is not on
+  // the list (a click event handed straight to `onConnect`, say) is 'other'.
+  const [connectEntry, setConnectEntry] = useState(null);
+  const openConnect = useCallback((entry) => {
+    setConnectEntry(parseConnectEntryPoint(entry) ?? 'other');
+    setShowConnect(true);
+  }, []);
   // The provider a /connect/<slug> landing page sent this person for, resolved
   // into what the ConnectModal preselects. Set at most once per page load (see
   // the first-run effect below) and dropped when the modal closes, so every
   // later opening of the modal is the ordinary one.
   const [connectPreselect, setConnectPreselect] = useState(null);
+  // A notice the connect modal opens with, e.g. 'outlook_cancelled'.
+  const [connectNotice, setConnectNotice] = useState(null);
   // undefined = not looked at yet, null = nothing (or already spent).
   const connectIntentSlug = useRef(undefined);
+  // Servers carried from /tools/email-settings-lookup (intent-carry.mjs).
+  const connectIntentSettings = useRef(null);
   // The shareable Microsoft 365 admin-consent link (AdminConsentLinkDialog).
   const [showAdminLink, setShowAdminLink] = useState(false);
   // When set, the ConnectModal opens in reconnect mode for this existing inbox
   // (identity pre-filled and locked; only the password is re-entered).
   const [reconnectInbox, setReconnectInbox] = useState(null);
+
+  // "Still stuck? Contact support" in the connect modal: close the modal and
+  // open the help section in place, keeping the modal's query (topic,
+  // provider, code) and the #contact anchor in the URL for the section to read.
+  const openHelpFromConnect = (href) => {
+    setShowConnect(false);
+    setReconnectInbox(null);
+    setConnectPreselect(null);
+    setSidebarOpen(false);
+    try {
+      window.history.pushState({ route: 'help' }, '', href);
+    } catch { /* the section still opens; it just has no seed */ }
+    setHelpKey((k) => k + 1);
+    setRouteState('help');
+  };
   const [showCommand, setShowCommand] = useState(false);
   // { planId, interval } while the post-checkout confirmation panel is open.
   const [checkoutSuccess, setCheckoutSuccess] = useState(null);
   // The "what stopped you?" card shown on return from a cancelled checkout.
   const [checkoutCancelled, setCheckoutCancelled] = useState(false);
   const dismissCheckoutCancelled = useCallback(() => setCheckoutCancelled(false), []);
+  // Which plan the abandoned checkout was for. Only a Personal one can show the
+  // 3-month pass card (treatment arm only; see PersonalPass.jsx).
+  const [cancelledPlan, setCancelledPlan] = useState(null);
   const [onboardingClient, setOnboardingClient] = useState(returnedOnboardingClient);
   const [guideResumeKey, setGuideResumeKey] = useState(0);
 
@@ -370,16 +605,18 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       let slug = null;
       try {
         slug = takeConnectIntent({ search: window.location.search, storage: connectIntentStorage() });
+        connectIntentSettings.current = takeConnectSettings(connectIntentStorage());
         const stripped = withoutConnectIntent(window.location.href);
         if (stripped !== window.location.href) window.history.replaceState({}, '', stripped);
       } catch { /* a hint is never worth an error */ }
       connectIntentSlug.current = slug;
     }
     const slug = connectIntentSlug.current;
+    const carried = connectIntentSettings.current;
 
-    if (!slug) {
-      if (firstrun) {
-        const id = setTimeout(() => setShowConnect(true), 400);
+    if (!slug && !carried) {
+      if (firstrun || chatReturn) {
+        const id = setTimeout(() => openConnect(firstrun ? 'first_run' : 'other'), 400);
         return () => clearTimeout(id);
       }
       return;
@@ -391,13 +628,14 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
     let cancelled = false;
     const welcome = new Promise(resolve => setTimeout(resolve, firstrun ? 400 : 0));
     const resolved = import('@/lib/connect/intent.mjs')
-      .then(({ resolveConnectIntent, connectPreselectFor }) =>
-        connectPreselectFor(resolveConnectIntent(slug), findMailHostPreset))
+      .then(({ resolveConnectIntent, connectPreselectFor, withCarriedSettings }) =>
+        withCarriedSettings(connectPreselectFor(resolveConnectIntent(slug), findMailHostPreset), carried, findMailHostPreset))
       // Failing to load a hint must leave the dashboard exactly as it was.
       .catch(() => null);
     Promise.all([resolved, welcome]).then(([preselect]) => {
       if (cancelled) return;
       connectIntentSlug.current = null;
+      connectIntentSettings.current = null;
       // An unknown, unreleased or unsupported provider resolves to null. So
       // does nothing at all: a first run still gets its modal, and an ordinary
       // sign-in gets the dashboard and no modal.
@@ -407,9 +645,9 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
         && (serverInboxes?.length ?? 0) >= planLimits.maxInboxes;
       if (preselect && !atCap) {
         setConnectPreselect(preselect);
-        setShowConnect(true);
-      } else if (firstrun) {
-        setShowConnect(true);
+        openConnect('provider_intent');
+      } else if (firstrun || chatReturn) {
+        openConnect(firstrun ? 'first_run' : 'other');
       }
     });
     return () => { cancelled = true; };
@@ -419,13 +657,33 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
   }, [firstrun]);
 
   // Handle ?connected=<provider> and ?error=<code> params injected by OAuth callbacks.
+  // "Contact support" on a connect failure that a retry will not fix: the
+  // in-app help form, seeded with the provider and error code.
+  const contactSupportAction = (provider, code) => ({
+    label: tr('app.contactSupport'),
+    onClick: () => {
+      window.location.assign(supportContactHref(provider, code));
+    },
+  });
+
+  // MCPE-16: the mailbox just connected is also connected in another
+  // MCPEmails account (whose is never said). A warning; the connect stands.
+  const connectedElsewhereToast = () => toast({
+    message: tr('app.connectedElsewhere'),
+    variant: 'warning',
+    duration: 0,
+    action: { label: tr('app.switchAccount'), onClick: () => { switchAccount('/dashboard'); } },
+  });
+
   useEffect(() => {
     const connectedParam = readQuery(searchParams, 'connected');
     const errorParam = readQuery(searchParams, 'error');
     const adminConsentParam = readQuery(searchParams, 'admin_consent');
     const signupMethod = readQuery(searchParams, 'signup_method');
 
-    if (signupMethod === 'google' || signupMethod === 'github') {
+    // A browser beacon only; signups are counted from the database
+    // (product_funnel_events stage 'signup_completed'), see src/lib/analytics.mjs.
+    if (signupMethod === 'google' || signupMethod === 'github' || signupMethod === 'microsoft') {
       trackProductEvent('signup_completed', { method: signupMethod });
     }
 
@@ -436,9 +694,21 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       });
       const label = connectedParam.charAt(0).toUpperCase() + connectedParam.slice(1);
       toast({ message: tr('app.connectedSuccess', { provider: label }), variant: 'success' });
+      if (readQuery(searchParams, 'elsewhere') === '1') connectedElsewhereToast();
       // Routes once off the ?connected= param the OAuth callback redirects back with.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setRouteState(returnedOnboardingClient ? 'overview' : 'inboxes');
+      // Came from a chat link before the Microsoft sign-in: back to the chat.
+      // The setup dialog handles a chat link's return itself.
+      const fromChat = setup ? null : takeChatReturn();
+      if (fromChat) setChatDone(fromChat);
+    } else if (readQuery(searchParams, 'connect') === 'second_inbox') {
+      // Onboarding Flow B, B1: "Connect your other inbox" on It works, for a
+      // workspace already at its inbox cap. The modal opens on the existing
+      // upgrade panel (consumer or business wording, monthly with annual
+      // beside it, Continue on Free). No toast: nothing went wrong.
+      setRouteState('inboxes');
+      openConnect('second_inbox');
     } else if (errorParam === 'inbox_limit_reached') {
       // The provider OAuth callbacks redirect here carrying the error code and
       // nothing else, so this path must not depend on a count or a max.
@@ -452,7 +722,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       // checkouts we have both came from people pushed at a card form before
       // they wanted anything. The offer belongs where the intent already is.
       setRouteState('inboxes');
-      setShowConnect(true);
+      openConnect('other');
     } else if (errorParam === 'admin_consent_required') {
       // Microsoft refused before the user ever saw a consent screen: their
       // organisation's default policy does not let employees approve mailbox
@@ -462,7 +732,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       // the person has to take somewhere else.
       //
       // The action opens a dialog with a real, copyable link: the admin who
-      // can clear this usually has no MCP Emails account, so "send it to them"
+      // can clear this usually has no MCPEmails account, so "send it to them"
       // has to produce something that can be sent.
       toast({
         message: tr('app.adminConsentRequired'),
@@ -493,7 +763,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       // Microsoft signed the person in but returned no usable email address to
       // attach the inbox to. Retrying the same account fails the same way, so
       // the message points at another account or support, and stays open.
-      toast({ message: tr('app.outlookEmailMissing'), variant: 'error', duration: 0 });
+      toast({ message: tr('app.outlookEmailMissing'), variant: 'error', duration: 0, action: contactSupportAction('outlook', errorParam) });
       setRouteState('inboxes');
     } else if (errorParam === 'inbox_exists_other_provider') {
       // The address is already connected through a different provider (e.g.
@@ -503,11 +773,25 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       // the fix is an action elsewhere on the page.
       toast({ message: tr('app.inboxExistsOtherProvider'), variant: 'warning', duration: 0 });
       setRouteState('inboxes');
+    } else if (errorParam === 'private_inbox_limit_reached') {
+      // Business per-person cap on PRIVATE mailboxes (lib/plans/
+      // check-private-inbox-limit.ts). Upgrading does not lift it; making a
+      // mailbox company-wide does, so no upgrade panel.
+      toast({ message: tr('app.privateInboxLimitReached'), variant: 'warning', duration: 0 });
+      setRouteState('inboxes');
+    } else if (errorParam === 'inbox_owned_by_other') {
+      // The address is already connected in this workspace as somebody
+      // else's private mailbox (lib/inboxes/visibility.ts). The callback
+      // refused rather than overwrite their connection; nothing changed.
+      toast({ message: tr('app.inboxOwnedByOther'), variant: 'warning', duration: 0 });
+      setRouteState('inboxes');
     } else if (errorParam === 'outlook_no_mailbox') {
       // Microsoft signed the person in, but the account has no Exchange Online
-      // mailbox, so no inbox was created. Signing in again gives the same
-      // answer, so the message points at IMAP rather than a retry.
-      toast({ message: tr('app.outlookNoMailbox'), variant: 'error', duration: 0 });
+      // mailbox, so no inbox was created. The same account gives the same
+      // answer, so the message points at IMAP; a first connect shows
+      // Microsoft's account picker, so it also says to retry with the right
+      // account in case the wrong one was chosen.
+      toast({ message: tr('app.outlookNoMailbox'), variant: 'error', duration: 0, action: contactSupportAction('outlook', errorParam) });
       setRouteState('inboxes');
     } else if (adminConsentParam === 'granted') {
       // The tenant-wide approval went through. That grants nothing by itself:
@@ -519,30 +803,65 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
         duration: 0,
         action: {
           label: tr('app.adminConsentGrantedAction'),
-          onClick: () => setShowConnect(true),
+          onClick: () => openConnect('other'),
         },
       });
       setRouteState('inboxes');
+    } else if (errorParam === 'gmail_oauth_unavailable') {
+      // /auth/gmail refused a NEW Gmail connection through Google sign-in: it
+      // is Pro and Business only, and closes when the unverified Google
+      // client's lifetime cap is nearly spent (src/lib/oauth/gmail-oauth-gate.ts).
+      // Open the modal on the Gmail card, where the app password path works on
+      // every plan.
+      toast({ message: tr('app.gmailOauthUnavailable'), variant: 'info', duration: 0 });
+      setConnectPreselect({ card: 'gmail' });
+      openConnect('other');
+      setRouteState('inboxes');
     } else if (errorParam === 'token_exchange_failed') {
-      toast({ message: tr('app.tokenExchangeFailed'), variant: 'error' });
+      toast({ message: tr('app.tokenExchangeFailed'), variant: 'error', duration: 0, action: contactSupportAction(null, errorParam) });
       setRouteState('inboxes');
     } else if (errorParam === 'insufficient_role') {
       // The provider OAuth callbacks redirect here when a workspace VIEWER
       // completes a connect flow. Read-only members cannot attach a mailbox.
       toast({ message: tr('app.insufficientRole'), variant: 'error' });
       setRouteState('inboxes');
+    } else if (errorParam === 'outlook_cancelled') {
+      // Declined on Microsoft's consent screen. Reopen the connect modal on
+      // the Outlook card with a panel that says so and retries in place,
+      // rather than a four-second toast.
+      setConnectNotice('outlook_cancelled');
+      openConnect('other');
+      setRouteState('inboxes');
+    } else if (errorParam === 'zoho_imap_disabled') {
+      // Signed in with Zoho, but IMAP is off for the account (or its plan has
+      // none, like Zoho Mail Free), so no inbox was created.
+      toast({ message: tr('app.zohoImapDisabled'), variant: 'error', duration: 0, action: contactSupportAction(null, errorParam) });
+      setRouteState('inboxes');
+    } else if (errorParam === 'fastmail_imap_refused') {
+      // Signed in with Fastmail, but the token could not open IMAP, so no
+      // inbox was created. The app-password form still works.
+      toast({ message: tr('app.fastmailImapRefused'), variant: 'error', duration: 0, action: contactSupportAction(null, errorParam) });
+      setRouteState('inboxes');
+    } else if (errorParam === 'zoho_no_mailbox') {
+      // Signed in with Zoho, but the Zoho account has no Zoho Mail mailbox
+      // (Zoho answers the account lookup with HTTP 500 until Mail is set up),
+      // so no inbox was created.
+      toast({ message: tr('app.zohoNoMailbox'), variant: 'error', duration: 0, action: contactSupportAction(null, errorParam) });
+      setRouteState('inboxes');
     } else if (errorParam === 'cancelled') {
       toast({ message: tr('app.connectionCancelled'), variant: 'info' });
       setRouteState('inboxes');
     } else if (errorParam) {
-      toast({ message: tr('app.connectionFailed', { error: errorParam }), variant: 'error' });
+      toast({ message: tr('app.connectionFailed', { error: errorParam }), variant: 'error', duration: 0, action: contactSupportAction(null, errorParam) });
       setRouteState('inboxes');
     }
 
-    if (connectedParam || errorParam || adminConsentParam || signupMethod) {
+    if (connectedParam || errorParam || adminConsentParam || signupMethod || readQuery(searchParams, 'connect') === 'second_inbox') {
       try {
         const url = new URL(window.location.href);
+        url.searchParams.delete('connect');
         url.searchParams.delete('connected');
+        url.searchParams.delete('elsewhere');
         url.searchParams.delete('error');
         url.searchParams.delete('admin_consent');
         url.searchParams.delete('signup_method');
@@ -582,14 +901,33 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
         // starts appending it, the panel picks it up and shows price and
         // renewal date; until then it renders without those two rows.
         const intervalParam = readQuery(searchParams, 'interval');
+        // A Business founder purchase (checkout-core adds offer=founder). The
+        // panel may only quote a price when the founder amounts are on this
+        // page; once the plan has landed they are not, and the price rows are
+        // left out rather than showing the $39 nobody was charged.
+        const founderPurchase = readQuery(searchParams, 'offer') === 'founder';
+        const priceKnown =
+          !founderPurchase ||
+          Boolean(stripePrices?.pro?.founder) ||
+          stripePrices?.pro?.founderSubscriber === true;
         // The return URL is a one-shot signal that only exists on the client,
         // and the panel is an overlay: deriving it during render instead would
         // put a server render that shows nothing against a client render that
         // shows a dialog, which is a hydration mismatch.
+        // `currency=eur` is an optional hint a EUR checkout can append to its
+        // return URL; allow-listed, anything else keeps the USD wording.
+        const currencyParam = readQuery(searchParams, 'currency');
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setCheckoutSuccess({
           planId: planParam,
-          interval: intervalParam === 'month' || intervalParam === 'year' ? intervalParam : null,
+          // A BRL (Brazil), JPY (Japan) or INR (India) checkout was charged in
+          // that currency: the USD price rows would quote a price nobody paid,
+          // so they are left out.
+          interval:
+            priceKnown && currencyParam !== 'brl' && currencyParam !== 'jpy' && currencyParam !== 'inr' && (intervalParam === 'month' || intervalParam === 'year')
+              ? intervalParam
+              : null,
+          currency: currencyParam === 'eur' ? 'eur' : 'usd',
         });
         rememberCheckoutAcknowledged(planParam);
       } else if (!isPaidPlan) {
@@ -602,6 +940,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       // One-shot signal from the return URL, client only: same reasoning as
       // the success panel above.
       setCheckoutCancelled(true);
+      setCancelledPlan(readQuery(searchParams, 'plan'));
     }
     // Clean up the query params from the URL without a reload, so a refresh
     // does not replay the confirmation.
@@ -610,6 +949,8 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       url.searchParams.delete('checkout');
       url.searchParams.delete('plan');
       url.searchParams.delete('interval');
+      url.searchParams.delete('offer');
+      url.searchParams.delete('currency');
       window.history.replaceState({}, '', url.toString());
     } catch { /* ignore */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -634,7 +975,16 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
     document.documentElement.setAttribute("data-density", t.density);
   }, [t.density]);
 
-  const counts = { inboxes: inboxes.length, keys: keys.length, members: members.length };
+  const counts = {
+    inboxes: inboxes.length,
+    keys: keys.length,
+    members: members.length,
+    approvals: waitingLabel(waitingApprovals(pendingApprovals).length, pendingApprovals.length),
+  };
+  // Inboxes that hold a slot under the plan's inbox cap. A parked inbox
+  // (src/lib/billing/parking.ts) is still listed but does not, matching the
+  // server's checkInboxLimit.
+  const activeInboxCount = inboxes.filter((ib) => !ib.parked).length;
 
   /**
    * Disconnects an inbox by calling DELETE /api/inboxes/[id].
@@ -668,6 +1018,35 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       // Re-throw so the confirmation dialog knows to stay open.
       throw err;
     }
+  };
+
+  /**
+   * "Make active" on a parked inbox: POST /api/inboxes/swap-parked. The
+   * parked inbox comes back and `activeInboxId` (when given) is parked in its
+   * place, at most once a day per workspace. Resolves { ok, error,
+   * nextSwapAt } for the dialog, which shows a failure as one line; on
+   * success local state takes the server's active/parked lists.
+   */
+  const onSwapParkedInbox = async (parkedInboxId, activeInboxId) => {
+    let data = {};
+    try {
+      const res = await fetch('/api/inboxes/swap-parked', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ parkedInboxId, activeInboxId: activeInboxId ?? null }),
+      });
+      try { data = await res.json(); } catch { /* ignore JSON parse failure */ }
+      if (!res.ok) return { ok: false, error: data?.error ?? 'swap_failed', nextSwapAt: data?.next_swap_at ?? null };
+    } catch {
+      return { ok: false, error: 'swap_failed', nextSwapAt: null };
+    }
+    const active = new Set(Array.isArray(data.active) ? data.active : []);
+    const parked = new Set(Array.isArray(data.parked) ? data.parked : []);
+    setInboxes(xs => xs.map(x => (
+      active.has(x.id) ? { ...x, parked: false } : parked.has(x.id) ? { ...x, parked: true } : x
+    )));
+    refreshServerData();
+    return { ok: true, error: null, nextSwapAt: data.next_swap_at ?? null };
   };
 
   /**
@@ -718,7 +1097,9 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
    * (so the modal reflects source = 'manual' and the saved values) and shows a
    * success toast. On failure: shows an error toast and re-throws.
    */
-  const onSaveSignature = async (id, patch) => {
+  // `options.successMessage`: the review setting saves through this same PATCH
+  // on its own (inbox settings page), and "Signature saved" would misreport it.
+  const onSaveSignature = async (id, patch, options = {}) => {
     let data = {};
     try {
       const res = await fetch(`/api/inboxes/${id}`, {
@@ -754,7 +1135,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
           }
         : x
     )));
-    toast({ message: tr('app.signatureSaved'), variant: 'success' });
+    toast({ message: options.successMessage ?? tr('app.signatureSaved'), variant: 'success' });
   };
 
   /**
@@ -837,6 +1218,15 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
   };
 
   /**
+   * Merges a saved connection-type change (Advanced > Connection type, which
+   * calls PATCH /api/inboxes/[id]/connection itself) into the inbox list, so
+   * the detail view and the row read the new type without a reload.
+   */
+  const onInboxConnectionChanged = (id, fields) => {
+    setInboxes(xs => xs.map(x => (x.id === id ? { ...x, ...fields, hasImap: true } : x)));
+  };
+
+  /**
    * Restarts the OAuth (or app-password) flow for an errored inbox.
    *
    * For OAuth inboxes: navigate to the provider's server-side initiation
@@ -851,16 +1241,31 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       gmail: '/auth/gmail',
       outlook: '/auth/outlook',
     };
-    if (inbox.hasImap) {
+    // IMAP inboxes connected with a provider sign-in (no password) restart
+    // that sign-in; the callback upserts the same row by address.
+    const imapOAuthRoutes = {
+      fastmail: '/auth/fastmail',
+      zoho: '/auth/zoho',
+    };
+    const imapOAuthRoute = inbox.imapOAuth ? imapOAuthRoutes[inbox.service] : null;
+    if (imapOAuthRoute) {
+      window.location.href = imapOAuthRoute;
+    } else if (inbox.hasImap) {
       // Re-open the SAME connect form this inbox was created with, pre-filled and
       // identity-locked. Previously this navigated EVERY IMAP inbox to the
       // Fastmail app-password page regardless of its real provider/host, which
       // both showed the wrong form and left an empty login field for the browser
       // to autofill with another account's saved login (the wrong-mailbox bug).
       setReconnectInbox(inbox);
-      setShowConnect(true);
+      openConnect('reconnect');
     } else {
-      window.location.href = oauthRoutes[inbox.provider] ?? '/auth/gmail';
+      // The inbox id marks this as a reconnect: /auth/gmail pre-selects the
+      // account and skips the gate that applies to NEW Gmail sign-in
+      // connections (src/lib/oauth/gmail-oauth-gate.ts).
+      const route = oauthRoutes[inbox.provider] ?? '/auth/gmail';
+      window.location.href = route === '/auth/gmail' && inbox.id
+        ? `${route}?inbox=${encodeURIComponent(inbox.id)}`
+        : route;
     }
   };
 
@@ -941,7 +1346,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
    * @param {object|null} [transport] - Present only when the route reports that
    *   the settings it connected on are not the ones that were submitted.
    */
-  const onConnect = ({ label, provider, address, connectionMethod, transport }) => {
+  const onConnect = ({ label, provider, address, connectionMethod, transport, savedHost = null, keepOpen = false, connectedElsewhere = false }) => {
     // This used to say 'app_password' unconditionally, which is wrong for the
     // generic IMAP connector: 'imap' is the largest provider bucket on this
     // event, so the connection-method split was wrong for most of the rows it
@@ -964,9 +1369,20 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       }
       return [...xs, next];
     });
+    // Came from a chat link: the next step is the chat, not the client guide.
+    if (reconnectInbox == null) {
+      const fromChat = takeChatReturn();
+      if (fromChat) setChatDone(fromChat);
+    }
     setReconnectInbox(null);
-    setShowConnect(false);
-    setConnectPreselect(null);
+    // `keepOpen`: a first inbox, and the modal moves on to its "Now connect
+    // your AI app" screen; it closes from there (onOpenClientGuide or Later).
+    if (!keepOpen) {
+      setShowConnect(false);
+      setConnectEntry(null);
+      setConnectPreselect(null);
+      setConnectNotice(null);
+    }
     // Say which settings the mailbox is actually on, when they are not the ones
     // the user submitted. All three connect routes autodetect the transport and
     // store what worked, and they have always reported it back; nothing read
@@ -977,7 +1393,12 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
     // The settings are stated, not apologised for: nothing went wrong, and the
     // only person who needs the sentence is the one who would otherwise find a
     // different number on the Inboxes page later and have to work out why.
-    if (transport) {
+    if (savedHost) {
+      // The typed server name failed the certificate check and we connected
+      // with the name the certificate is for. The Inboxes page will show it,
+      // so say why once.
+      toast({ message: tr('app.inboxConnectedHost', { label, host: savedHost }), variant: 'success', duration: 10000 });
+    } else if (transport) {
       // A receive-only or send-only connection has one half, and its other
       // port comes back null; reciting "SMTP null" would be worse than nothing.
       const hasImapPort = transport.imapPort != null;
@@ -1002,7 +1423,8 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
     } else {
       toast({ message: tr('app.inboxConnectedSuccess', { label }), variant: 'success' });
     }
-    if (firstrun || onboardingClient) {
+    if (connectedElsewhere) connectedElsewhereToast();
+    if (!keepOpen && (firstrun || onboardingClient)) {
       // Continue the chosen-client guide instead of dropping every provider
       // into a generic API-key screen.
       setGuideResumeKey(value => value + 1);
@@ -1074,14 +1496,17 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       role:      data.role,
       expiresAt: data.expiresAt,
       createdAt: data.createdAt,
-      // The invite row is stored even when Resend refuses the send, so a 201
-      // is not proof the person was told. Carry the server's verdict onto the
-      // row so MembersPage can flag it and put Resend in front of the admin
-      // now, rather than after seven days of silence.
-      emailDelivered: data.emailDelivered !== false,
+      // The invite row is stored even when the email did not go out (refused
+      // by Resend, or skipped by a test environment's allowlist), so a 201 is
+      // not proof the person was told. The server's verdict rides on the row,
+      // and so does the accept link, so MembersPage can say why and let the
+      // admin copy the link instead of waiting seven days for an accept.
+      emailStatus: data.emailStatus ?? (data.emailDelivered === false ? 'failed' : 'sent'),
+      emailError:  data.emailError ?? null,
+      inviteUrl:   data.inviteUrl ?? null,
     }, ...xs]);
     if (data.emailDelivered === false) {
-      toast({ message: tr('app.inviteSentNotDelivered', { email }), variant: 'warning' });
+      toast({ message: tr('app.inviteNotEmailed', { email }), variant: 'warning' });
     } else {
       toast({ message: tr('app.inviteSent', { email }), variant: 'success' });
     }
@@ -1095,13 +1520,52 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       body: JSON.stringify({ workspaceId: workspace.id }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error ?? tr('app.inviteResendFailed'));
+    // A resend whose email did not go out still minted a new link: keep it on
+    // the row with the reason, so the admin can copy it.
+    if (!res.ok && data.error_code !== 'invite_email_failed') {
+      throw new Error(data.error ?? tr('app.inviteResendFailed'));
+    }
     // The resend mints a NEW token and a fresh 7-day window, so the row's
-    // expiry moves and its delivery flag is cleared.
+    // expiry moves and its delivery state is replaced.
     setPendingInvites(xs => xs.map(x => (
-      x.id === inviteId ? { ...x, expiresAt: data.expiresAt ?? x.expiresAt, emailDelivered: true } : x
+      x.id === inviteId ? {
+        ...x,
+        expiresAt:   data.expiresAt ?? x.expiresAt,
+        emailStatus: data.emailStatus ?? (res.ok ? 'sent' : 'failed'),
+        emailError:  data.emailError ?? null,
+        inviteUrl:   data.inviteUrl ?? null,
+      } : x
     )));
-    toast({ message: tr('app.inviteResent', { email: data.email ?? '' }), variant: 'success' });
+    if (res.ok) {
+      toast({ message: tr('app.inviteResent', { email: data.email ?? '' }), variant: 'success' });
+    } else {
+      toast({ message: tr('app.inviteNotEmailed', { email: data.email ?? '' }), variant: 'warning' });
+    }
+  };
+
+  /**
+   * A fresh accept link for the admin to share by hand, no email (the resend
+   * route with sendEmail: false). Only the token's hash is stored, so an old
+   * link cannot be shown again; links in earlier emails stop working.
+   */
+  const onCopyInviteLink = async (inviteId) => {
+    const res = await fetch(`/api/workspaces/invite-resend/${inviteId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ workspaceId: workspace.id, sendEmail: false }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.inviteUrl) throw new Error(data.error ?? tr('app.inviteLinkFailed'));
+    setPendingInvites(xs => xs.map(x => (
+      x.id === inviteId ? {
+        ...x,
+        expiresAt:   data.expiresAt ?? x.expiresAt,
+        emailStatus: 'link',
+        emailError:  null,
+        inviteUrl:   data.inviteUrl,
+      } : x
+    )));
+    return data.inviteUrl;
   };
 
   /** Cancel a pending invite via DELETE /api/workspaces/invite/[token]. */
@@ -1133,7 +1597,67 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error ?? tr('app.memberRemoveFailed'));
     setMembers(xs => xs.filter(x => x.userId !== userId));
-    toast({ message: tr('app.memberRemoved'), variant: 'info' });
+    // Their personal mailboxes left with them; company ones they connected
+    // stay, and their own access rows go (the DB drops them on leaving).
+    setPersonalCounts(counts => {
+      const next = { ...counts };
+      delete next[userId];
+      return next;
+    });
+    setMailboxAccess(list => (Array.isArray(list)
+      ? list.map(m => (Array.isArray(m.grants) ? { ...m, grants: m.grants.filter(g => g.userId !== userId) } : m))
+      : list));
+    if (data.mailboxesMoved > 0) {
+      setInboxes(xs => xs.filter(x => !(x.ownerUserId === userId && x.visibility === 'private')));
+      setHiddenInboxes(xs => xs.filter(x => x.ownerUserId !== userId));
+    }
+    toast({
+      message: data.mailboxesMoved > 0
+        ? tr('app.memberRemovedWithMailboxes', { count: data.mailboxesMoved })
+        : tr('app.memberRemoved'),
+      variant: 'info',
+    });
+  };
+
+  /**
+   * Who can read and who can send from a company mailbox, via
+   * PUT /api/inboxes/[id]/access with only the changed rows (owner/admin).
+   * When the caller's own access flips (an admin adding themselves), the
+   * page is refreshed so the Inboxes list follows.
+   */
+  const onSaveMailboxAccess = async (mailbox, body) => {
+    const res = await fetch(`/api/inboxes/${mailbox.id}/access`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(typeof data.error === 'string' ? data.error : tr('app.accessSaveFailed'));
+    const saved = applySavedAccess(mailbox, data, user?.id ?? null);
+    setMailboxAccess(list => (Array.isArray(list) ? list.map(m => (m.id === mailbox.id ? saved : m)) : list));
+    toast({ message: tr('app.accessSaved'), variant: 'success' });
+    if (Boolean(saved.myAccess) !== Boolean(mailbox.myAccess)) router.refresh();
+  };
+
+  /**
+   * Hand a company mailbox to one member as their personal mailbox (owner/
+   * admin) via PATCH /api/inboxes/[id]/visibility.
+   */
+  const onMakeMailboxPersonal = async (mailbox, newOwnerId) => {
+    const res = await fetch(`/api/inboxes/${mailbox.id}/visibility`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ visibility: 'private', owner_user_id: newOwnerId }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(typeof data.error === 'string' ? data.error : tr('app.makePersonalFailed'));
+    setMailboxAccess(list => (Array.isArray(list) ? list.filter(m => m.id !== mailbox.id) : list));
+    setPersonalCounts(counts => ({ ...counts, [newOwnerId]: (counts[newOwnerId] ?? 0) + 1 }));
+    setHiddenInboxes(xs => xs.filter(x => x.id !== mailbox.id));
+    setInboxes(xs => (newOwnerId === user?.id
+      ? xs.map(x => (x.id === mailbox.id ? { ...x, visibility: 'private', ownerUserId: newOwnerId } : x))
+      : xs.filter(x => x.id !== mailbox.id)));
+    toast({ message: tr('app.madePersonal'), variant: 'success' });
   };
 
   /** Change a member's role via PATCH /api/workspaces/members/[userId]. */
@@ -1147,6 +1671,22 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
     if (!res.ok) throw new Error(data.error ?? tr('app.roleUpdateFailed'));
     setMembers(xs => xs.map(x => x.userId === userId ? { ...x, role } : x));
     toast({ message: tr('app.roleUpdated'), variant: 'success' });
+  };
+
+  /**
+   * Hand the workspace to another member (owner only). Reloads: the caller is
+   * now an admin, which changes what every panel may show and do.
+   */
+  const onTransferOwnership = async (newOwnerId) => {
+    const res = await fetch(`/api/workspaces/${workspace.id}/transfer-ownership`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: newOwnerId }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error ?? tr('app.ownershipTransferFailed'));
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = '/dashboard/members';
   };
 
   /**
@@ -1169,6 +1709,8 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
 
   return (
     <div className="shell" data-screen-label={"Dashboard / " + route}>
+      {setupOpen && setup && !setupMounted && <div className="scrim scrim-setup" aria-hidden="true" data-testid="setup-pending" />}
+      {setupOpen && setup && <SetupModal setup={setup} mcpUrl={mcpUrl} flowB={serverWorkspace?.flowB ?? null} onClose={closeSetup} onMounted={onSetupMounted} />}
       <Sidebar
         route={route}
         setRoute={setRoute}
@@ -1178,27 +1720,77 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
         workspaces={workspaces}
         activeWorkspaceId={activeWorkspaceId}
         canCreateWorkspace={canCreateWorkspace}
-        supportVisible={supportVisible} // SUPPORT_RELEASE_GATE
+        referralVisible={workspace?.referralEnabled === true}
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
       />
       <div className="main-col">
         <Topbar route={route} workspace={workspace} mcpUrl={mcpUrl} onMenuOpen={() => setSidebarOpen(true)} onOpenSearch={() => setShowCommand(true)} sidebarOpen={sidebarOpen} />
 
-        {firstrun && inboxes.length === 0 && route === "inboxes" && !showConnect && (
-          <FirstRunBanner onConnect={() => setShowConnect(true)} />
+        {/* Owner only, while the renewal payment is failing. Not dismissible. */}
+        <PaymentIssueBanner
+          isOwner={serverWorkspace?.isOwner === true}
+          subscriptionStatus={serverWorkspace?.subscriptionStatus ?? null}
+          lastDeclineCode={serverWorkspace?.lastDeclineCode ?? null}
+        />
+        {/* MCPE-16: another account this person provably owns (OtherAccountBanner.jsx). */}
+        <OtherAccountBanner notice={serverWorkspace?.otherAccount ?? null} dismissed={dismissedNotices} onDismiss={dismissNotices} />
+        {route === "inboxes" && <ConnectedElsewhereNotice inboxes={inboxes} dismissed={dismissedNotices} onDismiss={dismissNotices} />}
+        {/* Broken-inbox alert arm only (src/lib/retention/inbox-alert.ts): every page but Inboxes. */}
+        <BrokenInboxBanner
+          enabled={serverWorkspace?.inboxAlertBanner === true}
+          route={route}
+          userRole={userRole}
+          inboxes={inboxes}
+          onReconnect={onReconnectInbox}
+          onOpenInboxes={() => setRoute("inboxes")}
+        />
+        {/* The /onboarding flow, not finished yet: a way back (OnboardingEntry.jsx). */}
+        <FinishSetupLink onboarding={serverWorkspace?.onboarding} />
+        {cancelledPlan === 'personal' && (
+          <CheckoutReturnPassCard
+            workspaceId={workspace?.id}
+            stripePrices={stripePrices}
+            onDismiss={() => setCancelledPlan(null)}
+          />
+        )}
+        {route !== "settings" && (
+          <PassEndingBanner passState={passState} workspaceId={workspace?.id} onOpenBilling={() => setRoute("settings")} />
+        )}
+        {/* Owner on monthly, decided on the server (annual-switch.ts). */}
+        {route === "overview" && (
+          <AnnualSwitchNotice
+            annualSwitch={serverWorkspace?.annualSwitch ?? null}
+            stripePrices={stripePrices}
+            workspaceId={workspace?.id ?? null}
+            onOpenBilling={() => setRoute("settings")}
+          />
         )}
 
-        {route === "overview" && <OverviewPage key={guideResumeKey} userRole={userRole} inboxes={inboxes} apiKeys={keys} activity={activityFeed ?? SEED_ACTIVITY} stats={overviewStats} usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} plan={workspace?.plan ?? 'free'} mcpUrl={mcpUrl} memberCount={members.length} onConnect={() => setShowConnect(true)} onGoToKeys={() => setRoute("keys")} onGoToMembers={() => setRoute("members")} onboardingClient={onboardingClient} onClientSelected={selectOnboardingClient} businessShaped={businessShaped} />}
-        {route === "inboxes"  && <InboxesPage  inboxes={inboxes} planLimits={planLimits} stripePrices={stripePrices} businessShaped={businessShaped} onConnect={() => setShowConnect(true)} onRemove={onRemoveInbox} onReconnect={onReconnectInbox} onCheck={onCheckInbox} onSaveSignature={onSaveSignature} onSaveSenderName={onSaveSenderName} onSaveDraftEditorHidden={onSaveDraftEditorHidden} draftEditorRolledOut={workspace?.draftEditorEnabled === true} draftEditorWorkspaceHidden={workspace?.draftEditorHidden === true} userRole={userRole} onGoToKeys={() => setRoute("keys")} />}
-        {route === "keys"     && <KeysPage     keys={keys} inboxes={inboxes} mcpUrl={mcpUrl} onCreate={onCreateKey} onKeyCreated={onKeyCreated} onRevoke={onRevokeKey} onUpdate={onUpdateKey} userRole={userRole} currentUserId={user?.id} members={members} />}
-        {route === "members"  && <MembersPage  members={members} pendingInvites={pendingInvites} planLimits={planLimits} userRole={userRole} currentUserId={user?.id} workspaceName={workspace?.displayName ?? workspace?.display_name ?? workspace?.slug ?? ''} onInvite={onInviteMember} onCancelInvite={onCancelInvite} onResendInvite={onResendInvite} onRemove={onRemoveMember} onChangeRole={onChangeRole} onLeave={onLeaveWorkspace} />}
-        {route === "usage"    && <UsagePage usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} stripePrices={stripePrices} onConnect={() => setShowConnect(true)} onGoToKeys={() => setRoute("keys")} />}
+        {firstrun && inboxes.length === 0 && route === "inboxes" && !showConnect && (
+          <FirstRunBanner onConnect={() => openConnect('first_run')} />
+        )}
+
+        {route === "overview" && <OverviewPage key={guideResumeKey} userRole={userRole} inboxes={inboxes} apiKeys={keys} activity={activityFeed ?? SEED_ACTIVITY} stats={overviewStats} usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} plan={workspace?.plan ?? 'free'} mcpUrl={mcpUrl} memberCount={members.length} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onGoToMembers={() => setRoute("members")} onboardingClient={onboardingClient} onClientSelected={selectOnboardingClient} businessShaped={businessShaped} onReconnect={onReconnectInbox} onGoToInboxes={() => setRoute("inboxes")} onGoToAutomations={() => setRoute("automations")} firstToolUsed={workspace?.firstToolUsed === true} referralEnabled={workspace?.referralEnabled === true} referralTileFacts={referralTileFacts} heardAboutPending={serverWorkspace?.heardAboutPending === true} reviewAskPending={serverWorkspace?.reviewAskPending === true} dismissedNotices={dismissedNotices} onDismissNotices={dismissNotices} shellNotices={[
+          noticeOnArrival,
+          serverWorkspace?.isOwner === true && ['past_due', 'unpaid'].includes(serverWorkspace?.subscriptionStatus),
+          brokenInboxBannerState({ enabled: serverWorkspace?.inboxAlertBanner === true, route, userRole, inboxes }),
+          serverWorkspace?.onboarding?.finishSetup,
+          passState?.inLastWeek,
+          serverWorkspace?.annualSwitch?.noticeVisible,
+          welcomeVisible,
+        ]} isOwner={serverWorkspace?.isOwner === true} onGoToInvite={() => setRoute("invite")} flowB={serverWorkspace?.flowB ?? null} onGoToUsage={() => setRoute("usage")} welcomeActive={welcomeVisible} welcome={<WelcomeChecklist key={workspace?.id ?? ''} initialFacts={serverWorkspace?.welcome} workspaceId={workspace?.id ?? ''} myInboxAccess={serverWorkspace?.myInboxAccess ?? {}} workspaceName={workspace?.displayName ?? ''} userRole={userRole} currentUserId={user?.id ?? null} inboxes={inboxes} mcpUrl={mcpUrl} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onVisibilityChanged={onInboxVisibilityChanged} onVisibleChange={setWelcomeVisible} onFirstCall={onWelcomeFirstCall} />} />}
+        {route === "inboxes"  && <InboxesPage  inboxes={inboxes} planLimits={planLimits} stripePrices={stripePrices} businessShaped={businessShaped} onConnect={openConnect} onRemove={onRemoveInbox} onSwapParked={onSwapParkedInbox} onReconnect={onReconnectInbox} onCheck={onCheckInbox} onSaveSignature={onSaveSignature} onSaveSenderName={onSaveSenderName} onSaveDraftEditorHidden={onSaveDraftEditorHidden} onConnectionChanged={onInboxConnectionChanged} draftEditorRolledOut={workspace?.draftEditorEnabled === true} draftEditorWorkspaceHidden={workspace?.draftEditorHidden === true} chatConfirmRolledOut={workspace?.chatConfirmEnabled === true} proFeatures={workspace?.proFeatures ?? null} userRole={userRole} onGoToKeys={() => setRoute("keys")} onContactSupport={openHelpFromConnect} hiddenInboxes={hiddenInboxes} currentUserId={user?.id ?? null} myInboxAccess={serverWorkspace?.myInboxAccess ?? {}} showVisibilityControl={workspace?.plan === 'pro' || members.length > 1} multiMember={members.length > 1} onVisibilityChanged={(id, visibility) => setInboxes(xs => xs.map(x => (x.id === id ? { ...x, visibility } : x)))} />}
+        {route === "keys"     && <KeysPage     keys={keys} workspaceId={workspace?.id} inboxes={inboxes} mcpUrl={mcpUrl} onCreate={onCreateKey} onKeyCreated={onKeyCreated} onRevoke={onRevokeKey} onUpdate={onUpdateKey} userRole={userRole} currentUserId={user?.id} members={members} />}
+        {route === "members"  && <MembersPage  members={members} pendingInvites={pendingInvites} planLimits={planLimits} userRole={userRole} currentUserId={user?.id} workspaceName={workspace?.displayName ?? workspace?.display_name ?? workspace?.slug ?? ''} onInvite={onInviteMember} onCancelInvite={onCancelInvite} onResendInvite={onResendInvite} onRemove={onRemoveMember} onChangeRole={onChangeRole} onLeave={onLeaveWorkspace} onTransferOwnership={onTransferOwnership} inboxes={inboxes} mailboxAccess={mailboxAccess} personalCounts={personalCounts} myInboxAccess={serverWorkspace?.myInboxAccess ?? {}} onSaveMailboxAccess={onSaveMailboxAccess} onMakeMailboxPersonal={onMakeMailboxPersonal} onCopyInviteLink={onCopyInviteLink} />}
+        {route === "usage"    && <UsagePage usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} stripePrices={stripePrices} workspaceId={workspace?.id} onConnect={() => openConnect('other')} onGoToKeys={() => setRoute("keys")} />}
         {route === "workflows" && <WorkflowsPage mcpUrl={mcpUrl} userRole={userRole} />}
-        {route === "approvals" && <ApprovalsPage userRole={userRole} />}
-        {route === "automations" && <AutomationsPage userRole={userRole} inboxes={inboxes} keys={keys} />}
-        {route === "settings" && <SettingsPage user={user} workspace={workspace} workspaces={workspaces} userRole={userRole} stripePrices={stripePrices} upgradeIntent={upgradeIntent} planLimits={planLimits} actionAllowance={actionAllowance} inboxCount={inboxes.length} grandfathered={inboxesGrandfathered} businessShaped={businessShaped} onWorkspaceUpdate={setWorkspace} />}
-        {route === "security" && <SecurityPage auditLog={auditLog} />}
+        {route === "approvals" && <ApprovalsPage userRole={userRole} ruleFilter={approvalsRule} onClearRuleFilter={() => setRoute('approvals')} />}
+        {route === "automations" && <AutomationsPage userRole={userRole} inboxes={inboxes} keys={keys} pendingApprovals={pendingApprovals} onOpenApprovalsForRule={openApprovalsForRule} />}
+        {route === "invite" && workspace?.referralEnabled === true && <InvitePage />}
+        {route === "settings" && <SettingsPage user={user} workspace={workspace} workspaces={workspaces} userRole={userRole} inboxes={inboxes} proFeatures={workspace?.proFeatures ?? null} stripePrices={stripePrices} passState={passState} upgradeIntent={upgradeIntent} planLimits={planLimits} actionAllowance={actionAllowance} inboxCount={activeInboxCount} grandfathered={inboxesGrandfathered} businessShaped={businessShaped} onboarding={serverWorkspace?.onboarding ?? null} onWorkspaceUpdate={setWorkspace} onGoToInvite={() => setRoute("invite")} />}
+        {route === "security" && <SecurityPage auditLog={auditLog} userRole={userRole} />}
+        {route === "help" && <HelpSection key={helpKey} onNavigateSection={setRoute} />}
       </div>
 
       {/* atInboxLimit is false whenever maxInboxes is null, which is how every
@@ -1212,17 +1804,38 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       {showConnect && (
         <ConnectModal
           reconnect={reconnectInbox}
-          onClose={() => { setShowConnect(false); setReconnectInbox(null); setConnectPreselect(null); }}
+          onClose={() => { setShowConnect(false); setReconnectInbox(null); setConnectPreselect(null); setConnectEntry(null); setConnectNotice(null); }}
+          returnNotice={reconnectInbox == null ? connectNotice : null}
+          showNextStepAfterConnect={reconnectInbox == null && inboxes.length === 0 && !chatReturn}
+          onboardingClient={onboardingClient}
+          onOpenClientGuide={(client) => {
+            setShowConnect(false);
+            setConnectEntry(null);
+            setConnectPreselect(null);
+            setConnectNotice(null);
+            if (client) setOnboardingClient(client);
+            // Remounts the Overview guide, which opens ClientGuideModal for
+            // `onboardingClient` when one is set.
+            setGuideResumeKey(value => value + 1);
+            setRoute('overview');
+          }}
+          entryPoint={connectEntry}
           onConnect={onConnect}
           preselect={reconnectInbox == null ? connectPreselect : null}
-          atInboxLimit={reconnectInbox == null && planLimits != null && planLimits.maxInboxes != null && inboxes.length >= planLimits.maxInboxes}
+          atInboxLimit={reconnectInbox == null && planLimits != null && planLimits.maxInboxes != null && activeInboxCount >= planLimits.maxInboxes}
           planName={planDisplayName(workspace?.plan)}
-          inboxCount={inboxes.length}
+          inboxCount={activeInboxCount}
           maxInboxes={planLimits?.maxInboxes ?? null}
           stripePrices={stripePrices}
           businessShaped={businessShaped}
+          // Onboarding Flow B: at the Free cap the panel's dismiss button
+          // reads "Continue on Free" at the buy button's size.
+          continueOnFree={serverWorkspace?.onboarding?.convert === 'on'}
+          gmailOauthAllowed={workspace?.gmailOAuthAllowed === true}
+          zohoOauthAllowed={workspace?.zohoOAuthAllowed === true}
+          fastmailOauthAllowed={workspace?.fastmailOAuthAllowed === true}
           onAdminConsentLink={() => setShowAdminLink(true)}
-          supportVisible={supportVisible} // SUPPORT_RELEASE_GATE
+          onContactSupport={openHelpFromConnect}
         />
       )}
 
@@ -1240,10 +1853,11 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
           interval={checkoutSuccess.interval}
           livePlan={serverWorkspace?.plan ?? null}
           maxInboxes={planLimits?.maxInboxes ?? null}
-          inboxCount={inboxes.length}
+          inboxCount={activeInboxCount}
           stripePrices={stripePrices}
+          currency={checkoutSuccess.currency}
           onRefreshPlan={refreshServerData}
-          onConnectInbox={() => { setCheckoutSuccess(null); setRoute('inboxes'); setShowConnect(true); }}
+          onConnectInbox={() => { setCheckoutSuccess(null); setRoute('inboxes'); openConnect('post_checkout'); }}
           onViewBilling={() => { setCheckoutSuccess(null); setRoute('settings'); }}
           onDismiss={() => setCheckoutSuccess(null)}
         />
@@ -1255,7 +1869,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
         open={showCommand}
         onClose={() => setShowCommand(false)}
         setRoute={setRoute}
-        onConnect={() => setShowConnect(true)}
+        onConnect={() => openConnect('command_palette')}
         inboxes={inboxes}
         members={members}
         keys={keys}
@@ -1276,7 +1890,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
 function FirstRunBanner({ onConnect }) {
   const tr = useTranslations('dashboardChrome');
   return (
-    <div style={{ padding: "16px 32px 0" }}>
+    <div className="dash-banner-slot">
       <div style={{
         background: "linear-gradient(180deg, var(--cobalt-50) 0%, transparent 100%)",
         border: "1px solid rgba(37,71,229,0.18)", borderRadius: 12, padding: "20px 24px",

@@ -31,7 +31,7 @@
 // ---------------------------------------------------------------------------
 
 import { decodeEncodedWords, decodeRawHeaderOctets, parseContentType, parseHeaders } from "./mime.ts";
-import { encodeMimeHeaderValue, encodeTextAsBase64Lines } from "./mime-build.ts";
+import { chunkBase64, encodeMimeHeaderValue, encodeTextAsBase64Lines } from "./mime-build.ts";
 
 /**
  * Ceiling on the original a forward will carry.
@@ -43,7 +43,8 @@ import { encodeMimeHeaderValue, encodeTextAsBase64Lines } from "./mime-build.ts"
  * of itself. The number is set by the 256 MB isolate, not by any provider:
  * Gmail, Yahoo and Outlook all stop at 25 MB per message anyway.
  */
-export const FORWARD_RELAY_MAX_BYTES = 25 * 1024 * 1024;
+export { FORWARD_MAX_BYTES as FORWARD_RELAY_MAX_BYTES } from "./file-limits.ts";
+import { FORWARD_MAX_BYTES as FORWARD_RELAY_MAX_BYTES } from "./file-limits.ts";
 
 const ASCII = new TextEncoder();
 const CRLF = "\r\n";
@@ -413,6 +414,18 @@ export interface RelayForwardInput {
   includeAttachments: boolean;
   /** Wrap the whole original as message/rfc822 instead of relaying its body inline. */
   asAttachment: boolean;
+  /**
+   * Extra `Name: value` header lines for the outer message. Our own, never
+   * message-derived: a rule's forward marks itself here, on the outside, so the
+   * original's bytes below stay untouched.
+   */
+  extraHeaders?: readonly string[];
+  /**
+   * Files the caller adds (MCPE-36), as base64. Each becomes its own
+   * attachment part of the outer multipart/mixed, AFTER the original, whose
+   * bytes are not touched.
+   */
+  extraAttachments?: readonly { filename: string; mime_type: string; data: string }[];
 }
 
 export interface RelayForwardResult {
@@ -461,6 +474,7 @@ export function buildRelayForwardMime(input: RelayForwardInput): RelayForwardRes
   head.push(`Subject: ${encodeMimeHeaderValue(input.subject)}`);
   head.push(`Date: ${new Date().toUTCString()}`);
   head.push(`Message-ID: <${input.messageId}@mcpemails.com>`);
+  for (const line of input.extraHeaders ?? []) head.push(line);
   head.push("MIME-Version: 1.0");
   head.push(`Content-Type: multipart/mixed; boundary="${outer}"`);
   head.push("");
@@ -516,10 +530,28 @@ export function buildRelayForwardMime(input: RelayForwardInput): RelayForwardRes
     head.push("");
   }
 
+  // ── parts 3..n: files the caller added ──────────────────────────────────
+  // Base64 is all ASCII outside the boundary alphabet's dashes, and the
+  // boundary was chosen not to occur in the original, so it cannot occur here.
+  const extra: string[] = [];
+  for (const att of input.extraAttachments ?? []) {
+    const name = encodeMimeHeaderValue(att.filename);
+    extra.push(`--${outer}`);
+    extra.push(`Content-Type: ${encodeMimeHeaderValue(att.mime_type)}; name="${name}"`);
+    extra.push(`Content-Disposition: attachment; filename="${name}"`);
+    extra.push("Content-Transfer-Encoding: base64");
+    extra.push("");
+    extra.push(chunkBase64(att.data));
+  }
+
   const bytes = concatBytes([
     ASCII.encode(head.join(CRLF) + CRLF),
     payload,
-    ASCII.encode(`${CRLF}--${outer}--${CRLF}`),
+    ASCII.encode(
+      extra.length > 0
+        ? `${CRLF}${extra.join(CRLF)}${CRLF}--${outer}--${CRLF}`
+        : `${CRLF}--${outer}--${CRLF}`,
+    ),
   ]);
   return { bytes, droppedAttachments, eightBit: hasEightBitBytes(bytes) };
 }

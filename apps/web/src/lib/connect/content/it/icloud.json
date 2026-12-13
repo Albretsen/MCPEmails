@@ -1,0 +1,111 @@
+{
+  "_sources": [
+    "https://support.apple.com/en-us/102525",
+    "https://support.apple.com/en-us/102654"
+  ],
+  "auth": {
+    "method": "app-password",
+    "label": "Password specifica per l'app",
+    "helpUrl": "https://support.apple.com/en-us/102654",
+    "usernameForm": "Apple indica come nome utente la parte del tuo indirizzo iCloud che precede la @: johnappleseed e non johnappleseed@icloud.com. Se viene rifiutato, usa l'indirizzo completo.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "MCP per iCloud e Apple Mail con Claude e ChatGPT",
+    "description": "Usa da Claude o ChatGPT la casella iCloud che leggi in Apple Mail. Collegala in 2 minuti con una password specifica per l'app. Senza Mac. 1 casella gratis."
+  },
+  "hero": {
+    "eyebrow": "iCloud Mail + AI",
+    "titleLine1": "Il server MCP per iCloud",
+    "titleLine2": "per Claude, Cursor e ChatGPT",
+    "lead": "Dai a Claude, ChatGPT o a qualsiasi client MCP la casella iCloud che leggi in Apple Mail, compresi gli indirizzi con dominio personalizzato di iCloud+, accanto alle tue caselle Gmail, Outlook o di lavoro in un unico connettore. Leggi, cerca, scrivi bozze, invia, programma e organizza la posta con una password specifica per l'app di Apple. È un servizio gestito, quindi il tuo Mac può restare spento.",
+    "meta0": "1 casella gratis, per sempre",
+    "meta1": "Password specifica per l'app, niente OAuth",
+    "meta2": "Email lette in tempo reale, mai salvate",
+    "answer": "Apple non offre OAuth per iCloud Mail e Claude non ha un connettore iCloud integrato. MCPEmails collega la tua casella iCloud via IMAP con una password specifica per l'app di Apple e la mette a disposizione di Claude, ChatGPT, Cursor o di qualsiasi client MCP attraverso un unico connettore che può contenere anche le tue altre caselle. La posta inviata a un dominio personalizzato di iCloud+ arriva nella stessa casella. La configurazione richiede circa due minuti e una casella è gratis."
+  },
+  "method": {
+    "title": "Come si collega iCloud: una password specifica per l'app",
+    "body": "iCloud Mail si collega via IMAP/SMTP con una <b>password specifica per l'app di Apple</b>. Generane una su account.apple.com in Accesso e sicurezza → Password specifiche per le app (serve l'autenticazione a due fattori), poi incollala in MCPEmails insieme al tuo indirizzo iCloud."
+  },
+  "setup": [
+    {
+      "h": "Crea un account gratuito",
+      "p": "Registrati su MCPEmails, senza carta di credito. Il piano Free collega una casella, per sempre."
+    },
+    {
+      "h": "Genera una password specifica per l'app",
+      "p": "Su account.apple.com vai in Accesso e sicurezza → Password specifiche per le app e creane una (l'autenticazione a due fattori deve essere attiva)."
+    },
+    {
+      "h": "Incollala in MCPEmails",
+      "p": "Aggiungi il tuo indirizzo iCloud e la password specifica per l'app per collegare la casella in modo sicuro."
+    },
+    {
+      "h": "Incolla l'URL MCP nella tua AI",
+      "p": "Incolla https://mcpemails.com/api/mcp in Claude, Cursor o ChatGPT, autorizza, e il tuo agente ha accesso alla casella."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "L'autenticazione a due fattori è un requisito, non una preferenza",
+      "p": "Apple rilascia le password specifiche per le app solo a un Account Apple protetto dall'autenticazione a due fattori. Se in Accesso e sicurezza su account.apple.com manca Password specifiche per le app, il motivo è questo: attivare l'autenticazione a due fattori è il primo passo, non una misura di sicurezza facoltativa. Non c'è un'altra strada: Apple non offre OAuth per iCloud Mail e la normale password del tuo Account Apple non autentica un client di posta in nessuna configurazione."
+    },
+    {
+      "h": "Di solito il nome utente non è il tuo indirizzo email completo",
+      "p": "Apple indica come nome utente per la posta in arrivo la <b>parte dell'indirizzo iCloud che precede la @</b>, per esempio <code>johnappleseed</code> e non <code>johnappleseed@icloud.com</code>. È il contrario di quasi tutti gli altri provider di questo sito, e trae in inganno chi copia l'indirizzo per abitudine. I vecchi indirizzi <code>@me.com</code> e <code>@mac.com</code> e gli indirizzi con dominio personalizzato di iCloud+ accedono tutti con lo stesso nome dell'account principale. Se la forma breve viene rifiutata, la documentazione di Apple indica l'indirizzo completo come alternativa."
+    },
+    {
+      "h": "La posta in uscita usa STARTTLS sulla 587, e prima del passaggio a TLS non viene offerto nulla",
+      "p": "Il server di invio di Apple è <code>smtp.mail.me.com</code> sulla porta 587: la connessione parte in chiaro e passa a TLS con STARTTLS. La maggior parte dei provider elencati su questo sito usa invece TLS implicito sulla 465, quindi un client che dà per scontata la 465 con iCloud resta semplicemente bloccato. Nello stesso punto c'è una seconda trappola: quando abbiamo interrogato il server, prima di STARTTLS non annunciava <b>nessun meccanismo di autenticazione</b>. Un client che legge troppo presto l'elenco dei meccanismi conclude che l'autenticazione non è supportata e rinuncia, quando in realtà bastava passare prima alla connessione cifrata."
+    },
+    {
+      "h": "Il server IMAP di Apple annuncia pochissimo, e questo cambia il modo in cui la posta si sposta",
+      "p": "L'elenco delle capacità che abbiamo letto da <code>imap.mail.me.com</code> è insolitamente scarno. Non c'è <code>MOVE</code>, quindi lo spostamento di un messaggio avviene come copia, aggiornamento dei flag ed expunge anziché come un unico comando atomico, e una connessione che cade a metà può lasciare il messaggio in entrambe le cartelle. Non c'è <code>IDLE</code>, quindi nulla può esserti notificato in push e la nuova posta si scopre andando a controllare. Non c'è <code>UIDPLUS</code>, quindi l'identificatore di un messaggio copiato non viene restituito e va trovato cercando nella cartella di destinazione. E non c'è <code>SPECIAL-USE</code>, quindi le cartelle Posta inviata, Bozze, Cestino e Posta indesiderata vengono riconosciute dal nome e non dal ruolo: su una casella creata in un'altra lingua, indica la cartella in modo esplicito e il tuo agente la troverà."
+    }
+  ],
+  "limits": [
+    "iCloud non supporta IDLE, quindi la nuova posta viene trovata quando il tuo agente controlla, non notificata nel momento in cui arriva.",
+    "Poiché manca l'estensione MOVE, uno spostamento non è atomico. Una connessione che cade durante l'operazione può lasciare per breve tempo un messaggio in due cartelle.",
+    "Apple non offre OAuth per iCloud Mail. Una password specifica per l'app è l'unico modo per accedere, e revocarla nel tuo Account Apple scollega subito la casella."
+  ],
+  "faq": [
+    {
+      "q": "Claude funziona con iCloud Mail?",
+      "a": "Sì, tramite un connettore personalizzato. Claude non ha un connettore iCloud integrato e Apple non pubblica un'interfaccia OAuth per iCloud Mail. Collega la casella a MCPEmails via IMAP con una password specifica per l'app di Apple, aggiungi MCPEmails a Claude come connettore personalizzato, e Claude può leggere, cercare, scrivere bozze, inviare, programmare e organizzare quella posta. Lo stesso collegamento funziona da ChatGPT e Cursor."
+    },
+    {
+      "q": "Claude può collegarsi ad Apple Mail?",
+      "a": "Non all'app, e non ne ha bisogno. Apple Mail mostra caselle che risiedono presso un provider. Se il tuo è un indirizzo iCloud, collegalo qui con una password specifica per l'app e Claude o ChatGPT vede le stesse cartelle e gli stessi messaggi, a parte le cartelle che esistono solo in Sul mio Mac. Se Apple Mail mostra un account Gmail, Outlook, Yahoo o di lavoro, collega invece quel provider. MCPEmails è un servizio gestito, quindi il tuo Mac non deve restare acceso."
+    },
+    {
+      "q": "Quali sono le impostazioni IMAP e SMTP di iCloud Mail?",
+      "a": "IMAP è imap.mail.me.com sulla porta 993 con TLS implicito. SMTP è smtp.mail.me.com sulla porta 587 con STARTTLS, non TLS implicito sulla 465. La password è in entrambi i casi una password specifica per l'app di Apple. Apple indica come nome utente per la posta in arrivo la parte del tuo indirizzo che precede la @. Entrambi gli host sono stati confermati con una connessione TLS reale nella data indicata in questa pagina."
+    },
+    {
+      "q": "Perché la mia password Apple viene rifiutata?",
+      "a": "Perché iCloud non accetta mai la password dell'Account Apple da un client di posta. Ti serve una password specifica per l'app creata su account.apple.com in Accesso e sicurezza, e quella sezione compare solo quando l'autenticazione a due fattori è attiva. Se la password è giusta e l'accesso continua a fallire, prova come nome utente la parte del tuo indirizzo che precede la @ invece dell'indirizzo completo."
+    },
+    {
+      "q": "Funziona con @me.com, @mac.com o un dominio personalizzato di iCloud+?",
+      "a": "Sì. Sono tutti la stessa casella iCloud, raggiunta tramite gli stessi host con la stessa password specifica per l'app. Un indirizzo con dominio personalizzato di iCloud+ è un alias del tuo account iCloud e non una casella separata, quindi si autentica con il nome del tuo account principale e la sua posta arriva nelle stesse cartelle."
+    },
+    {
+      "q": "La mia posta iCloud viene salvata sui vostri server?",
+      "a": "No. I messaggi vengono letti in tempo reale da Apple via IMAP a ogni richiesta e passati al tuo client AI. Le credenziali sono cifrate a riposo e il contenuto dei messaggi non viene conservato. Revocare la password specifica per l'app nel tuo Account Apple interrompe subito il collegamento dal lato di Apple."
+    },
+    {
+      "q": "In cosa è diverso dal plugin iCloud Mail di ChatGPT?",
+      "a": "Il plugin iCloud Mail di OpenAI collega una casella iCloud a ChatGPT. MCPEmails la collega una volta sola per Claude, ChatGPT, Cursor e gli altri client MCP, funziona con gli indirizzi con dominio personalizzato di iCloud+ e tiene iCloud accanto alle caselle Gmail, Outlook, Yahoo o di lavoro in un unico connettore. Salva le bozze nella cartella Bozze di iCloud, programma gli invii e sposta, contrassegna e archivia la posta. Gestisce solo la posta, non Calendario, Contatti o iCloud Drive."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dai alla tua AI una casella iCloud",
+    "sub": "Collega iCloud Mail in pochi minuti. Una casella gratis per sempre, senza carta di credito."
+  },
+  "guide": {
+    "intro": "Vuoi collegare anche Fastmail o un altro host IMAP?",
+    "label": "Come collegare iCloud, Fastmail o qualsiasi casella IMAP a Claude",
+    "href": "/blog/connect-icloud-fastmail-imap-to-claude"
+  }
+}

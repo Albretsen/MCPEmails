@@ -94,7 +94,7 @@ export function openDeepLink(link: DeepLink): void {
       // Approve only the send that is actually being held, and only when the
       // user pressed Approve. Anything else (Review, a tap on the body, an id
       // that no longer matches) just shows the draft: unanswered means not sent.
-      if (link.action === NOTIFICATION_ACTION.approve && canWrite()) void useAssistantStore.getState().resolveApproval("approve");
+      if (link.action === NOTIFICATION_ACTION.approve && canWrite(compose.inbox_id)) void useAssistantStore.getState().resolveApproval("approve");
       return;
     }
     // Stale approval: fall through and just open the location.

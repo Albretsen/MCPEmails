@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * mcpemails - stdio bridge to the hosted MCP Emails server.
+ * mcpemails - stdio bridge to the hosted MCPEmails server.
  *
  * Many MCP clients (Claude Desktop, Cursor, Cline, Windsurf) can only launch a
- * local subprocess and talk JSON-RPC over stdin/stdout. MCP Emails is a hosted
+ * local subprocess and talk JSON-RPC over stdin/stdout. MCPEmails is a hosted
  * server that speaks JSON-RPC over HTTPS. This bridge sits between the two and
  * does nothing else: every message read from stdin is POSTed verbatim to the
  * server, and every response is written back to stdout verbatim.
@@ -13,12 +13,15 @@
  *   - It does not synthesise, rewrite, filter or reorder JSON-RPC messages.
  *   - It does not implement initialize, tools/list or any other method itself.
  *   - It adds no fields to requests and strips none from responses.
+ * HTTP headers are the one thing stdio has no place for. For a message that
+ * names its own protocol version (MCP 2026-07-28 and later), the headers the
+ * HTTP transport requires are copied from the message body.
  * The only message this process ever authors is a JSON-RPC error reply for a
  * request whose HTTP call failed, because the alternative is a client that
  * hangs forever waiting on an id that will never come back.
  *
  * The API key is read from the environment or a CLI flag, sent only in the
- * Authorization header to the configured MCP Emails endpoint, and never
+ * Authorization header to the configured MCPEmails endpoint, and never
  * written to disk, to stdout, or to the diagnostic log on stderr.
  *
  * Requires Node 18+ for global fetch. No dependencies.
@@ -38,7 +41,7 @@ const KEY_PATTERN = /^mcpe_[0-9a-f]{64}$/;
 
 const USAGE = `mcpemails ${PACKAGE_VERSION}
 
-  Bridges a stdio MCP client to the hosted MCP Emails server.
+  Bridges a stdio MCP client to the hosted MCPEmails server.
 
 Usage
   npx -y mcpemails [options]
@@ -146,6 +149,54 @@ function createStdoutWriter() {
     queue.push(`${JSON.stringify(message)}\n`);
     flush();
   };
+}
+
+const PROTOCOL_VERSION_META = 'io.modelcontextprotocol/protocolVersion';
+
+// The methods whose target the HTTP transport mirrors in Mcp-Name, and the
+// params field it is read from.
+const NAME_PARAM = new Map([
+  ['tools/call', 'name'],
+  ['prompts/get', 'name'],
+  ['resources/read', 'uri'],
+]);
+
+/** True when `value` can travel as an HTTP header value exactly as written:
+ *  printable ASCII, space or tab, with no whitespace at either end. */
+function isHeaderSafe(value) {
+  return /^[\t\x20-\x7e]*$/.test(value) && !/^[\t ]|[\t ]$/.test(value);
+}
+
+/** Encode a Mcp-Name value. Anything not header safe, and anything that already
+ *  looks like the sentinel, is sent as =?base64?<UTF-8 bytes>?= so the server
+ *  can recover the exact string from the body. */
+function encodeNameHeader(value) {
+  const looksEncoded = value.startsWith('=?base64?') && value.endsWith('?=');
+  if (isHeaderSafe(value) && !looksEncoded) return value;
+  return `=?base64?${Buffer.from(value, 'utf8').toString('base64')}?=`;
+}
+
+/**
+ * The headers a message with its own protocol version needs, all read from the
+ * message itself. Empty for every other message (including batches), whose
+ * headers stay as they are for the initialize-based protocol versions.
+ *
+ * A version or method that cannot be a header is left out: fetch would refuse
+ * to send it, and the server's own answer is more useful than that failure.
+ */
+function perRequestHeaders(message) {
+  const params = message && message.params;
+  const version = params && params._meta && params._meta[PROTOCOL_VERSION_META];
+  if (typeof version !== 'string') return {};
+
+  const headers = {};
+  if (isHeaderSafe(version)) headers['MCP-Protocol-Version'] = version;
+  if (typeof message.method === 'string' && isHeaderSafe(message.method)) {
+    headers['Mcp-Method'] = message.method;
+  }
+  const name = params[NAME_PARAM.get(message.method)];
+  if (typeof name === 'string') headers['Mcp-Name'] = encodeNameHeader(name);
+  return headers;
 }
 
 /**
@@ -262,7 +313,8 @@ function main() {
 
   // The protocol version the client and server settled on during initialize.
   // MCP requires it on subsequent HTTP requests, and it is observed rather than
-  // chosen here so the bridge never pins a version of its own.
+  // chosen here so the bridge never pins a version of its own. A message that
+  // names its own version overrides it for that request only.
   let negotiatedProtocolVersion = null;
 
   let inFlight = 0;
@@ -286,6 +338,7 @@ function main() {
     if (negotiatedProtocolVersion) {
       headers['MCP-Protocol-Version'] = negotiatedProtocolVersion;
     }
+    Object.assign(headers, perRequestHeaders(message));
 
     try {
       const response = await fetch(endpoint, {
@@ -318,7 +371,7 @@ function main() {
             id,
             error: {
               code: -32603,
-              message: `MCP Emails returned HTTP ${response.status} with no response body.`,
+              message: `MCPEmails returned HTTP ${response.status} with no response body.`,
             },
           });
         }
@@ -332,7 +385,7 @@ function main() {
           id,
           // -32603 Internal error: the request was well-formed and the failure
           // is on the transport, which is exactly what the client should retry.
-          error: { code: -32603, message: `Could not reach MCP Emails: ${detail}` },
+          error: { code: -32603, message: `Could not reach MCPEmails: ${detail}` },
         });
       }
       // A failed notification has no id to answer on. Report it on stderr so it

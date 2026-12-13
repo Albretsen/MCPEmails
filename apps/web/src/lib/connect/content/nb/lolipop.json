@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "https://lolipop.jp/manual/mail/w-outlook-new/",
+    "https://lolipop.jp/manual/mail/gmail/"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Adressens メールパスワード, fra Lolipops ユーザー専用ページ",
+    "helpUrl": "https://lolipop.jp/manual/mail/w-outlook-new/",
+    "usernameForm": "E-postadressen din. Lolipops brukerveiledninger ber deg skrive inn e-postadressen, som skjermen for e-postinnstillinger oppgir som メールアカウント.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Lolipop Mail i Claude: IMAP på imap.lolipop.jp",
+    "description": "Koble e-post fra ロリポップ！レンタルサーバー til Claude eller MCP-klienter på imap.lolipop.jp:993. Alle domener bruker de samme vertene og メールパスワード."
+  },
+  "hero": {
+    "eyebrow": "Lolipop + AI",
+    "titleLine1": "Koble Lolipop-e-post til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din postkassen du har hos Lolipop. Les, søk, send, svar, planlegg og organiser e-post på ditt eget domene via IMAP, med ett serverpar som alle kunder deler.",
+    "answer": "Claude når ikke en Lolipop-postkasse på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på imap.lolipop.jp port 993 og autentiserer med e-postadressen og dens メールパスワード, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. I motsetning til de fleste selskaper som leier ut servere, lar Lolipop alle bruke de samme vertsnavnene, uansett hvilket domene e-postadressen ligger på. Passordet settes per e-postadresse og kan slås opp i ユーザー専用ページ. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "メールパスワード, samme verter for alle domener",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler Lolipop-e-post seg til: felles verter og et passord per adresse",
+    "body": "For alle postkasser oppgir Lolipops brukerveiledninger <code>imap.lolipop.jp</code> port 993 for mottak og <code>smtp.lolipop.jp</code> port 465 for sending, begge med SSL/TLS. Brukernavnet er e-postadressen, og passordet er det <b>メールパスワード</b> som er satt for den adressen. Lolipop sier at opplysningene du må skrive inn, kan sjekkes i ユーザー専用ページ, under <b>メール設定／ロリポップ！webメーラー</b>, i <b>メール設定</b>. Før innlogging annonserer IMAP-serveren <code>PLAIN</code>, <code>LOGIN</code> og <code>CRAM-MD5</code> som innloggingsmetoder, og <code>IDLE</code> i tillegg."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort. La den stå åpen; Lolipop-delen tar noen minutter."
+    },
+    {
+      "h": "Slå opp e-postpassordet på brukersiden",
+      "p": "Logg inn på Lolipops ユーザー専用ページ, åpne <b>メール設定／ロリポップ！webメーラー</b> og gå til <b>メール設定</b>. Opplysningene du må skrive inn, som <b>メールパスワード</b> og servernavnene, kan sjekkes der."
+    },
+    {
+      "h": "Skriv inn e-postadressen og e-postpassordet i MCPEmails",
+      "p": "Velg IMAP / SMTP, skriv inn hele e-postadressen og lim inn メールパスワード. Fylles ikke vertene inn automatisk, skriver du inn imap.lolipop.jp og smtp.lolipop.jp. Begge ble bekreftet via en direkte TLS-tilkobling."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere Lolipop-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Servernavnet er ikke ditt eget domene",
+      "p": "En Lolipop-e-postadresse ligger på ditt eget domene, men det gjør ikke e-postserverne. Brukerveiledningene gir alle <code>imap.lolipop.jp</code> og <code>smtp.lolipop.jp</code>. Sertifikatet på de serverne er utstedt for lolipop.jp-navn, så et navn som mail.dittdomene kan feile i TLS-verifiseringen selv om det lar seg slå opp. Skriv inn Lolipop-vertsnavnene som de er."
+    },
+    {
+      "h": "Passordet hører til e-postadressen, ikke til Lolipop-innloggingen din",
+      "p": "Hver e-postadresse har sitt eget <b>メールパスワード</b>. Det er adskilt fra passordet du logger inn på ユーザー専用ページ med, og skriver du inn det, avviser e-postserveren det med en vanlig autentiseringsfeil. Sjekk e-postpassordet under <b>メール設定</b>, eller sett et nytt der."
+    },
+    {
+      "h": "IDLE støttes, MOVE støttes ikke",
+      "p": "Før innlogging annonserer <code>imap.lolipop.jp</code> <code>IDLE</code>, <code>UIDPLUS</code> og <code>QUOTA</code>, men ikke <code>MOVE</code> eller <code>SPECIAL-USE</code>. Flytting av en melding kjøres derfor som kopi, flagg og expunge, og mappene for sendt, utkast og papirkurv finnes etter navn, ikke etter en rolle serveren oppgir. Legger en agent noe i feil mappe, oppgir du mappen i instruksjonen din."
+    }
+  ],
+  "limits": [
+    "Serveren annonserer ikke MOVE, så en flytting er ikke atomisk. Brytes tilkoblingen midt i en flytting, kan en melding kortvarig ligge i to mapper.",
+    "Det finnes ikke noe app-passord og ingen OAuth, så den lagrede påloggingen er メールパスワード. Endrer du det på brukersiden, kobles postkassen fra til du legger inn det nye."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med Lolipop-e-post?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd Lolipop-kobling og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til å lese, søke, sende, svare, videresende, planlegge og organisere, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for Lolipop?",
+      "a": "IMAP er imap.lolipop.jp på port 993 med SSL/TLS. SMTP er smtp.lolipop.jp på port 465 med SSL/TLS. Brukernavnet er e-postadressen, og passordet er dens メールパスワード. Begge vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+    },
+    {
+      "q": "Bruker jeg mitt eget domene som navn på e-postserveren?",
+      "a": "Nei. Lolipops brukerveiledninger oppgir imap.lolipop.jp og smtp.lolipop.jp for alle postkasser, uansett hvilket domene e-postadressen ligger på."
+    },
+    {
+      "q": "Hvor finner jeg Lolipop-e-postpassordet?",
+      "a": "I ユーザー専用ページ, under メール設定／ロリポップ！webメーラー og deretter メール設定. Det settes per e-postadresse og er adskilt fra passordet til selve brukersiden."
+    },
+    {
+      "q": "Lagres Lolipop-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra Lolipop via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en Lolipop-postkasse",
+    "sub": "Koble til Lolipop-e-posten din på minutter med vertene alle Lolipop-postkasser deler. Én innboks gratis for alltid, uten kort."
+  }
+}

@@ -20,14 +20,25 @@ import { SHORTCUTS, getShortcut, paletteActions, useGlobalShortcuts } from "../f
 import { SidebarPane } from "../features/sidebar";
 import { useAssistantStore } from "./assistant-store";
 import { useComposeStore } from "./compose-store";
-import { READ_ONLY_EXPLANATION, canWrite, guardWrite, refuseWrite } from "./permissions";
+import {
+  MAILBOX_READ_ONLY_DRAFT_NOTE,
+  MAILBOX_READ_ONLY_EXPLANATION,
+  READ_ONLY_EXPLANATION,
+  READ_ONLY_LABEL,
+  canSendFrom,
+  canWrite,
+  guardWrite,
+  inboxAccess,
+  refuseWrite,
+} from "./permissions";
 import { useSelectionStore } from "./selection-store";
 import { useToastStore } from "./toast-store";
 import { useUiStore } from "./ui-store";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-function signInAs(role: WorkspaceRole | null): void {
+/** `access`: inbox id -> what `/session` says about it (absent = no field). */
+function signInAs(role: WorkspaceRole | null, access: Record<string, "read" | "send" | undefined> = {}): void {
   if (role == null) {
     useSessionStore.setState(EMPTY_SESSION);
     return;
@@ -37,7 +48,7 @@ function signInAs(role: WorkspaceRole | null): void {
     workspaces: [{ id: "ws-1", display_name: "Acme", role, plan: "solo", web_client_enabled: true }],
     workspace_id: "ws-1",
     role,
-    inboxes: [],
+    inboxes: Object.entries(access).map(([inbox_id, a]) => (a ? { inbox_id, access: a } : { inbox_id })),
     allowance: {},
   } as unknown as SessionInfo;
   useSessionStore.setState({ session, status: "ready", fromCache: false, errorCode: null });
@@ -251,7 +262,7 @@ describe("rendered controls", () => {
     expect(compose.title).toBe(READ_ONLY_EXPLANATION);
 
     const badge = host.querySelector<HTMLElement>("[data-read-only]")!;
-    expect(badge.textContent).toContain("Read-only");
+    expect(badge.textContent).toContain(READ_ONLY_LABEL);
     expect(badge.title).toBe(READ_ONLY_EXPLANATION);
 
     const tools = toolbar();
@@ -300,5 +311,141 @@ describe("rendered controls", () => {
     expect(button("Compose")!.disabled).toBe(false);
     expect(host.querySelector("[data-read-only]")).toBeNull();
     for (const t of toolbar()) expect(t.disabled).toBe(false);
+  });
+});
+
+describe("per-mailbox access", () => {
+  it("reads access per inbox; a missing field (older server) is send", () => {
+    signInAs("member", { a: "read", b: "send", c: undefined });
+    expect(inboxAccess("a")).toBe("read");
+    expect(inboxAccess("a:m1")).toBe("read");
+    expect(inboxAccess("b")).toBe("send");
+    expect(inboxAccess("c")).toBe("send");
+    expect(inboxAccess("unknown")).toBe("send");
+  });
+
+  it("a target is allowed only when every inbox in it is", () => {
+    signInAs("member", { a: "read", b: "send" });
+    expect(canSendFrom("b")).toBe(true);
+    expect(canSendFrom(["b:m1", "b:m2"])).toBe(true);
+    expect(canSendFrom("a")).toBe(false);
+    expect(canSendFrom(["b:m1", "a:m2"])).toBe(false);
+    // No target: the workspace check, which drafts use.
+    expect(canWrite()).toBe(true);
+  });
+
+  it("refuseWrite says the mailbox is read only; a viewer still gets the workspace line", () => {
+    signInAs("member", { a: "read" });
+    expect(refuseWrite("a:m1")).toBe(true);
+    expect(toastText()).toBe(MAILBOX_READ_ONLY_EXPLANATION);
+    signInAs("viewer", { a: "send" });
+    expect(refuseWrite("a")).toBe(true);
+    expect(toastText()).toBe(READ_ONLY_EXPLANATION);
+  });
+
+  it("mail actions on a read inbox never reach the API; drafts still save", async () => {
+    vi.restoreAllMocks();
+    signInAs("member", { a: "read", b: "send" });
+    const api = getMailApi();
+    const flags = vi.spyOn(api, "setFlags");
+    const moves = vi.spyOn(api, "archiveMessages");
+    const sends = vi.spyOn(api, "sendMessage");
+    const drafts = vi.spyOn(api, "createDraft").mockResolvedValue({ inbox_id: "a", draft_id: "d1" });
+    await mailActions.archive(["a:m1"]);
+    await mailActions.star(["a:m1", "b:m1"], true);
+    await mailActions.markRead(["a:m1"], true, { silent: true });
+    expect(mailActions.send({ inbox_id: "a", to: "x@example.com" } as never)).toBe(false);
+    mailActions.startReply("a:m1", "reply");
+    expect(useComposeStore.getState().compose).toBeNull();
+    expect(flags).not.toHaveBeenCalled();
+    expect(moves).not.toHaveBeenCalled();
+    expect(sends).not.toHaveBeenCalled();
+    expect(toastText()).toBe(MAILBOX_READ_ONLY_EXPLANATION);
+
+    mailActions.newCompose({ inbox_id: "a", to: "x@example.com", body: "hi" });
+    expect(useComposeStore.getState().compose?.inbox_id).toBe("a");
+    await mailActions.saveDraft({ silent: true });
+    expect(drafts).toHaveBeenCalledTimes(1);
+  });
+
+  it("shortcuts act on the selected rows' mailbox", () => {
+    signInAs("member", { a: "read", b: "send" });
+    useSelectionStore.setState({ selectedKey: "a:m1" });
+    getShortcut("archive")!.run();
+    getShortcut("reply")!.run();
+    expect(calls()).toBe(0);
+    expect(toastText()).toBe(MAILBOX_READ_ONLY_EXPLANATION);
+    useSelectionStore.setState({ selectedKey: "b:m1" });
+    getShortcut("archive")!.run();
+    expect(spies.archive).toHaveBeenCalledWith(["b:m1"]);
+    // Compose is a draft: allowed with a read inbox in the workspace.
+    getShortcut("compose")!.run();
+    expect(spies.newCompose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("per-mailbox rendered controls", () => {
+  let host: HTMLDivElement;
+  let root: Root;
+
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    host.remove();
+  });
+
+  async function render(node: React.ReactNode): Promise<void> {
+    host = document.createElement("div");
+    document.body.appendChild(host);
+    root = createRoot(host);
+    await act(async () => {
+      root.render(<QueryClientProvider client={queryClient}>{node}</QueryClientProvider>);
+    });
+    await settle(60);
+  }
+
+  it("a read inbox: reader tools disabled with the mailbox line and a Read only label; sidebar marks it; no mark-read", async () => {
+    const page = await getMailApi().listMessages({ scope: "all", folder: { role: "inbox" }, limit: 50 });
+    const unread = page.rows.find((m) => !m.is_read) ?? page.rows[0]!;
+    const inboxes = await getMailApi().listInboxes();
+    signInAs("member", Object.fromEntries(inboxes.map((i) => [i.inbox_id, i.inbox_id === unread.inbox_id ? "read" : "send"])));
+    queryClient.setQueryData<ListData>(keys.messages(listMeta("all", { role: "inbox" })), { pages: [page], pageParams: [null] });
+    useSelectionStore.setState({ selectedKey: unread.key });
+    await render(
+      <>
+        <SidebarPane />
+        <ReaderPane />
+      </>,
+    );
+
+    // Compose stays: drafts are allowed.
+    expect(host.querySelector<HTMLButtonElement>('button[aria-label="Compose"]')!.disabled).toBe(false);
+    // The workspace badge is for the retired viewer role only.
+    expect(host.querySelector("[data-read-only]")).toBeNull();
+    const tags = host.querySelectorAll("[data-mailbox-read-only]");
+    // One in the sidebar row, one in the reader toolbar.
+    expect(tags.length).toBe(2);
+    for (const t of tags) expect(t.textContent).toBe(READ_ONLY_LABEL);
+    const tools = [...host.querySelectorAll<HTMLButtonElement>('[role="toolbar"] button')];
+    expect(tools.length).toBe(7);
+    for (const t of tools) {
+      expect(t.disabled).toBe(true);
+      expect(t.title).toBe(MAILBOX_READ_ONLY_EXPLANATION);
+    }
+    expect(spies.markRead).not.toHaveBeenCalled();
+  });
+
+  it("compose from a read inbox: the Send row is one line, the draft still saves", async () => {
+    // jsdom has no matchMedia (the composer asks for reduced motion).
+    window.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    const { ComposeCard } = await import("../features/compose/ComposeCard");
+    const inboxes = await getMailApi().listInboxes();
+    const id = inboxes[0]!.inbox_id;
+    signInAs("member", { [id]: "read" });
+    useComposeStore.getState().open({ inbox_id: id, mode: "new" });
+    await render(<ComposeCard />);
+    expect([...host.querySelectorAll("button")].some((b) => b.textContent?.startsWith("Send"))).toBe(false);
+    expect(host.querySelector('button[aria-label="Schedule send"]')).toBeNull();
+    expect(host.querySelector("[data-read-only-note]")?.textContent).toBe(MAILBOX_READ_ONLY_DRAFT_NOTE);
+    expect(host.querySelector('button[aria-label="Discard draft"]')).not.toBeNull();
   });
 });

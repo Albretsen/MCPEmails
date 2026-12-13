@@ -19,8 +19,10 @@
 
 import { firstPartyContext, type FirstPartyContext } from "../../mcp-server/first-party.ts";
 import { buildReplayEnvelope } from "../../mcp-server/idempotency-replay.ts";
+import { collisionMetaOf, REPLY_COLLISION_ERROR_CODE } from "../../mcp-server/reply-collision.ts";
 import { settleAfterResponse } from "../../mcp-server/request-pipeline.ts";
 import { ApiError, executorError, forbidden, invalidRequest } from "../errors.ts";
+import { MAILBOX_READ_ONLY_CODE, operationAccess } from "../../mcp-server/mailbox-access.ts";
 import { type ImapPool, isLoginRefusal, isSearchThrottle, poolKey, type PoolableClient } from "../imap-pool.ts";
 import type { ApiKeyRow, ExecutorOutcome, InboxRow, McpSeam } from "../seam.ts";
 import { type HealthRow, type InboxHealth, reconnectMessage } from "./health.ts";
@@ -68,8 +70,22 @@ export interface MailEnv {
   inboxes: InboxRowCache;
   /** The workspace's hidden key, marked `firstPartyHuman`. */
   apiKey: ApiKeyRow;
-  /** May this caller run write and send ops. */
+  /** May this caller run write and send ops (their workspace role). */
   canWrite: boolean;
+  /**
+   * May this caller send from, and otherwise change, this inbox ("can send",
+   * MCPE-3). Absent: no per-mailbox rule (tests, the watcher). The executors
+   * enforce the same rule through the key's `send_inbox_ids`; this answers
+   * first, with the reason.
+   */
+  canSend?: (inboxId: string) => boolean;
+  /**
+   * May this caller see this inbox (the visibility rule, ../visibility.ts).
+   * Checked before anything else touches an inbox id, the shared row and
+   * health caches included. Absent: no per-person rule (the new-mail watcher,
+   * which acts for the workspace and filters its recipients instead).
+   */
+  canSee?: (inboxId: string) => boolean;
   /** Runs a task after the response; failures go to `onBackgroundError`. */
   onBackgroundError?: (name: string, error: unknown) => void;
   /**
@@ -84,6 +100,13 @@ export interface MailEnv {
   onLoginRefused?: (inboxId: string) => void;
   /** A login this request dialled worked for an inbox whose row carries a refusal marker: clear it. */
   onLoginAccepted?: (inboxId: string) => void;
+  /**
+   * The executor answered that this inbox is gone or needs reconnecting (for
+   * example it was disconnected in the dashboard). The row cache is already
+   * evicted; this lets the caller drop what else it holds for the workspace,
+   * such as its inbox list.
+   */
+  onInboxGone?: (inboxId: string) => void;
   /**
    * When this request arrived, as `pool.arrival()` taken at the top of the
    * handler: its place in every per-inbox IMAP queue it joins. Absent (tests,
@@ -121,6 +144,36 @@ function isThrottledSearchResult(outcome: ExecutorOutcome): boolean {
   return at !== -1 && isSearchThrottle(new Error(resultText(outcome.result).slice(at)));
 }
 
+/** The executor's own answer for an inbox id that does not resolve, word for word. */
+const INBOX_NOT_FOUND_TEXT = "No inbox matches the given inbox_id/inbox. Call inbox_list to see " +
+  "the available inboxes (each with its inbox_id and email address).";
+
+/**
+ * Refuse an inbox this person may not see with exactly the answer a
+ * non-existent inbox gets, so the response says nothing about whether it exists.
+ */
+export function assertVisible(env: MailEnv, inboxId: string | null): void {
+  if (!inboxId || !env.canSee) return;
+  if (!env.canSee(inboxId.toLowerCase())) throw executorError("inbox_not_found", INBOX_NOT_FOUND_TEXT);
+}
+
+/**
+ * "Can read" vs "can send" (mcp-server/mailbox-access.ts, the same table the
+ * MCP server uses): an op is send-level when any executor it runs is. Drafts
+ * are read-level. Refused with 403 `forbidden`, tool_code
+ * `mailbox_read_only`, before anything touches the mailbox.
+ */
+export function assertCanSend(env: MailEnv, spec: OpSpec, calls: ExecutorCall[], inboxId: string | null): void {
+  if (!inboxId || !env.canSend || spec.special) return;
+  const sendLevel = calls.some((call) => operationAccess(call.tool) === "send");
+  if (!sendLevel || env.canSend(inboxId.toLowerCase())) return;
+  throw new ApiError(403, "forbidden", READ_ONLY_TEXT, { toolCode: MAILBOX_READ_ONLY_CODE });
+}
+
+const READ_ONLY_TEXT =
+  "You can read this mailbox but not send from it or change it. Reading, searching and saving drafts work. " +
+  "A workspace owner or admin can give you \"can send\" in the dashboard under Members.";
+
 /**
  * Refuse, without contacting the mail host, an inbox that is already known to
  * need reconnecting: its row says so, or a login with the credentials it has
@@ -128,6 +181,7 @@ function isThrottledSearchResult(outcome: ExecutorOutcome): boolean {
  * the marker on the row, in any other). See mail/health.ts.
  */
 export function assertReachable(env: MailEnv, inboxId: string | null): void {
+  assertVisible(env, inboxId);
   if (!inboxId || !env.health) return;
   const workspaceId = env.apiKey.workspace_id;
   const state = env.health.state(inboxId, workspaceId);
@@ -159,6 +213,16 @@ export function mailError(env: MailEnv, inboxId: string | null, outcome: Executo
     });
   }
   if (outcome.logErrorCode === "transport_not_configured") return partialConnectionError(outcome.result);
+  if (outcome.logErrorCode === REPLY_COLLISION_ERROR_CODE) {
+    // A shared mailbox where someone else already replied in this conversation
+    // (mcp-server/reply-collision.ts). The person's sentence, not the agent's;
+    // the client offers "Send anyway", which repeats with `send_anyway: true`.
+    const meta = collisionMetaOf(outcome.result);
+    return new ApiError(409, "conflict", `${meta?.message ?? "Someone else replied to this conversation."} Send anyway?`, {
+      toolCode: REPLY_COLLISION_ERROR_CODE,
+      extra: { reply_collision: { replied_by: meta?.replied_by ?? null, replied_at: meta?.replied_at ?? null } },
+    });
+  }
   if (outcome.logErrorCode !== "auth_failed") return executorError(outcome.logErrorCode, resultText(outcome.result));
   let provider = inboxId ? env.health?.provider(inboxId, env.apiKey.workspace_id) ?? null : null;
   // The row was never seen by this isolate's health map: the tool layer's own
@@ -195,6 +259,11 @@ function partialConnectionError(result: unknown): ApiError {
 export type MailOutcome =
   | { type: "json"; result: unknown; timings: OpTimings }
   | { type: "binary"; body: Uint8Array<ArrayBuffer>; contentType: string; filename: string; timings: OpTimings };
+
+/** Tool error codes after which a cached `inboxes` row must be read again. */
+const INBOX_ROW_EVICT_CODES = new Set(["auth_failed", "inbox_not_found", "inbox_needs_reconnect"]);
+/** Tool error codes that mean the inbox is no longer usable as listed. */
+const INBOX_GONE_CODES = new Set(["inbox_not_found", "inbox_needs_reconnect"]);
 
 /** `inboxes` rows, per isolate, for at most `ttlMs`. Keyed by inbox id, checked against the workspace. */
 export class InboxRowCache {
@@ -274,8 +343,12 @@ export function firstPartyFor(
     trashIds: true,
     listPreviewBytes: options.previewBytes,
     threadHeaders: options.threads === true,
-    inboxRow: options.fresh ? undefined : (id, workspaceId) => env.inboxes.get(id, workspaceId),
+    // The shared row cache answers only for an inbox this caller may see.
+    inboxRow: options.fresh
+      ? undefined
+      : (id, workspaceId) => (env.canSee && !env.canSee(String(id).toLowerCase()) ? null : env.inboxes.get(id, workspaceId)),
     rememberInboxRow: (row) => {
+      if (env.canSee && !env.canSee(String((row as InboxRow).id).toLowerCase())) return;
       env.inboxes.remember(row as InboxRow);
       env.health?.observe(row as HealthRow);
     },
@@ -395,6 +468,7 @@ export async function runExecutor(
   },
 ): Promise<ExecutorOutcome> {
   const apiKey = options.apiKey ?? env.apiKey;
+  assertVisible(env, options.inboxId);
   assertReachable(env, options.inboxId);
   const args: Record<string, unknown> = { ...call.args };
   if (options.inboxId) args["inbox_id"] = options.inboxId;
@@ -521,8 +595,11 @@ export async function runExecutor(
 
     if (isErrorOutcome(outcome)) {
       const code = outcome.logErrorCode;
-      if (options.inboxId && (code === "auth_failed" || code === "inbox_not_found")) {
+      if (options.inboxId && INBOX_ROW_EVICT_CODES.has(String(code))) {
         env.inboxes.forget(options.inboxId);
+      }
+      if (options.inboxId && INBOX_GONE_CODES.has(String(code))) {
+        env.onInboxGone?.(options.inboxId);
       }
     }
     return outcome;
@@ -588,9 +665,11 @@ export async function runMailOp(
   timings: OpTimings = newTimings(),
 ): Promise<MailOutcome> {
   const { spec, calls, inboxId, idempotencyKey } = planMailRequest(request);
+  assertVisible(env, inboxId);
   if (spec.kind !== "read" && !env.canWrite) {
     throw forbidden("Your role in this workspace is read-only.");
   }
+  assertCanSend(env, spec, calls, inboxId);
 
   const work = (async (): Promise<MailOutcome> => {
     if (spec.special === "status") {

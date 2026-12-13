@@ -1,0 +1,113 @@
+{
+  "_sources": [
+    "https://guide.aruba.it/hosting-e-domini/email/configurazione-posta/parametri-configurazione-posta",
+    "https://guide.aruba.it/hosting-e-domini/email/gestione-email/caratteristiche-acquisto-gestione/caratteristiche-caselle-posta-dominio"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Password della casella",
+    "helpUrl": "https://guide.aruba.it/hosting-e-domini/email/configurazione-posta/parametri-configurazione-posta",
+    "usernameForm": "Il tuo indirizzo completo, dominio incluso: nome@tuodominio.it, oppure nome@aruba.it per una casella gratuita.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Server MCP per Aruba: collega la posta Aruba a Claude",
+    "description": "Server MCP per la posta Aruba. Collega le caselle del tuo dominio Aruba a Claude e ChatGPT via IMAP su imaps.aruba.it:993 con la password della casella."
+  },
+  "hero": {
+    "eyebrow": "Email Aruba + AI",
+    "titleLine1": "Server MCP per la posta Aruba:",
+    "titleLine2": "tutte le caselle del tuo dominio, in Claude e ChatGPT",
+    "lead": "Gestisci info@, amministrazione@ e la casella a tuo nome su un dominio ospitato da Aruba? Collega ogni casella a un unico workspace e il tuo agente AI lavora su tutte. Leggi, cerca, invia, rispondi, programma e organizza la posta via IMAP con la password della casella, non con il login dell'area clienti Aruba.",
+    "answer": "Claude non può raggiungere da solo una casella Aruba. MCPEmails è un server MCP gestito che la collega via IMAP a imaps.aruba.it sulla porta 993, accedendo con l'indirizzo completo e la password impostata su quella casella, così Claude, Cursor o qualsiasi client MCP può leggere, cercare, inviare e organizzare la posta. La guida di Aruba indica esattamente questi host per una casella sul tuo dominio, con smtps.aruba.it sulla porta 465 per l'invio e autenticazione sempre obbligatoria. Una casella gratuita @aruba.it usa invece imap.aruba.it e smtp.aruba.it. Una casella è gratis, per sempre.",
+    "meta0": "Prima casella gratis, piani per le altre",
+    "meta1": "Password della casella, non il login cliente",
+    "meta2": "Email lette in tempo reale, mai salvate"
+  },
+  "settingsTop": {
+    "rows": [
+      { "label": "IMAP, casella gratuita @aruba.it", "host": "imap.aruba.it", "port": 993, "security": "tls" },
+      { "label": "SMTP, casella gratuita @aruba.it", "host": "smtp.aruba.it", "port": 465, "security": "tls" }
+    ],
+    "lookup": {
+      "intro": "Le prime due righe valgono per una casella sul tuo dominio, le due sotto per una casella gratuita @aruba.it. Entrambe le coppie sono state verificate con una connessione TLS reale. Per qualsiasi altro indirizzo, usa la",
+      "label": "ricerca delle impostazioni email",
+      "href": "/tools/email-settings-lookup"
+    }
+  },
+  "persona": {
+    "intro": "Hai più caselle sul tuo dominio Aruba?",
+    "label": "Scopri cosa puoi collegare con ogni piano",
+    "href": "/pricing"
+  },
+  "method": {
+    "title": "Come si collega Aruba: IMAP su TLS e la password della casella",
+    "body": "Aruba serve IMAP per le caselle su dominio a <code>imaps.aruba.it</code> sulla porta 993 e SMTP a <code>smtps.aruba.it</code> sulla porta 465, entrambi con TLS implicito, e la sua guida precisa che il server SMTP richiede sempre l'autenticazione con l'indirizzo e la relativa password. Il nome utente è l'indirizzo completo: Aruba dice di scrivere nel campo nome utente l'intero indirizzo email, mai la sola parte prima della @. La password è quella impostata sulla casella nel pannello di controllo Aruba, che non è la password con cui accedi all'area clienti Aruba. Aruba documenta anche un'alternativa non cifrata sul nome del tuo dominio (<code>imap.tuodominio.it</code> sulla porta 143, <code>smtp.tuodominio.it</code> sulla 587 o sulla 25), ma il suo requisito TLS è esplicito: un client deve supportare almeno TLS 1.2, e i nomi aruba.it sono quelli con un certificato corrispondente, quindi sono quelli che MCPEmails usa."
+  },
+  "setup": [
+    {
+      "h": "Crea il tuo account MCPEmails gratuito",
+      "p": "Registrati su mcpemails.com. Il piano Free collega una casella, per sempre, e non chiede la carta di credito."
+    },
+    {
+      "h": "Trova o imposta la password della casella nel pannello di controllo Aruba",
+      "p": "Accedi al pannello di controllo Aruba, apri il servizio email del dominio e vai su <b>Caselle di posta</b>. Lì ogni indirizzo ha la propria password, nel riquadro <b>Gestione caselle</b>, con <b>Modifica</b> accanto. Se non la conosci, impostane una nuova per quella casella; il login dell'area clienti è una credenziale diversa e IMAP lo rifiuta."
+    },
+    {
+      "h": "Verifica che IMAP sia attivo sul dominio, sui piani più vecchi",
+      "p": "La guida di Aruba dice che IMAP funziona solo se sul dominio è attivo il servizio aggiuntivo IMAP. È incluso in tutti i pacchetti attuali, quindi riguarda solo un piano Hosting Basic attivato prima di giugno 2017, dove IMAP andava acquistato a parte. Su un piano del genere, un accesso rifiutato dipende dal servizio aggiuntivo, non dalla password."
+    },
+    {
+      "h": "Incolla indirizzo e password in MCPEmails",
+      "p": "Scegli IMAP / SMTP, inserisci l'indirizzo completo, per esempio info@tuodominio.it, e inserisci la password della casella. Host e porte sono già compilati con i valori verificati di questa pagina. Poi incolla https://mcpemails.com/api/mcp in Claude, Cursor o ChatGPT, autorizza, e il tuo agente ha accesso alla casella."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Due password, e funziona solo quella della casella",
+      "p": "I clienti Aruba accedono all'area clienti con login e password, ed è la coppia a cui quasi tutti pensano per prima. IMAP controlla la password della singola casella, impostata sotto Caselle di posta nel pannello di controllo (solo la casella postmaster nasce con la password dell'account Aruba). Sono due credenziali separate, quindi un accesso rifiutato su un indirizzo Aruba di solito è la password dell'area clienti incollata in un modulo che voleva quella della casella."
+    },
+    {
+      "h": "Le caselle gratuite @aruba.it usano host diversi",
+      "p": "Una casella sul tuo dominio usa <code>imaps.aruba.it</code> e <code>smtps.aruba.it</code>. Le caselle gratuite @aruba.it stanno su <code>imap.aruba.it</code> e <code>smtp.aruba.it</code>, stesse porte e stesso TLS. Oggi entrambe le coppie rispondono con lo stesso banner Dovecot, ma Aruba le documenta separatamente, e le impostazioni compilate qui seguono l'indirizzo che scrivi."
+    },
+    {
+      "h": "I vecchi piani Hosting Basic richiedono il servizio aggiuntivo IMAP",
+      "p": "Aruba è esplicita: una configurazione IMAP va a buon fine solo quando il servizio IMAP è attivo sul dominio. È incluso in tutti i pacchetti attuali; su un piano Hosting Basic precedente a giugno 2017 va acquistato a parte. Se su un vecchio dominio ogni password che provi viene rifiutata, controlla il servizio aggiuntivo prima di reimpostare qualsiasi cosa."
+    },
+    {
+      "h": "Un limite di 100 MB per messaggio, applicato al momento dell'invio",
+      "p": "Aruba limita un messaggio a 100 MB in entrata e in uscita, allegati codificati inclusi. Il server SMTP annuncia un limite più alto, ma vale la regola della casella, quindi un file grande viene rifiutato all'invio, non ridotto."
+    }
+  ],
+  "limits": [
+    "Aruba non annuncia SPECIAL-USE, quindi le cartelle vengono riconosciute dal nome e non dal ruolo. Su una casella in italiano di solito sono Posta in arrivo, Posta inviata, Bozze e Cestino. Se hai rinominato una cartella, indicane il nome quando chiedi uno spostamento.",
+    "Una casella su dominio parte da 1 GB (5 GB con l'opzione GigaMail). Una casella piena smette di ricevere, quindi chiedi all'agente di archiviare o eliminare quando compare un avviso di quota."
+  ],
+  "faq": [
+    {
+      "q": "Claude funziona con la posta Aruba?",
+      "a": "Non direttamente. Claude non ha un connettore Aruba integrato e non può aprire da solo una connessione IMAP. Collegando un server MCP come MCPEmails alla tua casella Aruba, Claude può leggere, cercare, inviare, rispondere, programmare e organizzare la posta, e lo stesso collegamento funziona in Cursor e negli altri client MCP."
+    },
+    {
+      "q": "Quali sono le impostazioni IMAP e SMTP di Aruba?",
+      "a": "Per una casella sul tuo dominio, IMAP è imaps.aruba.it sulla porta 993 con TLS implicito e SMTP è smtps.aruba.it sulla porta 465, anche questo con TLS implicito, con autenticazione obbligatoria. Per una casella gratuita @aruba.it gli host sono imap.aruba.it e smtp.aruba.it sulle stesse porte. Il nome utente è il tuo indirizzo completo. Tutti e quattro gli host sono stati confermati con una connessione TLS reale."
+    },
+    {
+      "q": "Perché la mia password Aruba viene rifiutata in un client di posta?",
+      "a": "Di solito perché è la password dell'area clienti e non quella della casella. IMAP controlla la password impostata sul singolo indirizzo sotto Caselle di posta nel pannello di controllo. Su un piano Hosting Basic precedente a giugno 2017 l'altra causa è il servizio aggiuntivo IMAP, che deve essere attivo sul dominio."
+    },
+    {
+      "q": "Posso collegare allo stesso modo una casella Aruba PEC?",
+      "a": "Sì, su host diversi. Aruba PEC usa imaps.pec.aruba.it e smtps.pec.aruba.it e, una volta attivata la verifica in due passaggi, vuole una password separata per i programmi di posta. MCPEmails ha una pagina su come collegare le caselle PEC, Aruba PEC inclusa, con questi dettagli."
+    },
+    {
+      "q": "La mia posta Aruba viene salvata sui vostri server?",
+      "a": "No. I messaggi vengono letti in tempo reale da Aruba via IMAP a ogni richiesta e passati al tuo client AI. Le credenziali sono cifrate a riposo e il contenuto dei messaggi non viene conservato."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dai alla tua AI le tue caselle Aruba",
+    "sub": "Collega la posta Aruba in pochi minuti. Una casella gratis per sempre, senza carta di credito."
+  }
+}

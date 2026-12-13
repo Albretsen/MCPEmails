@@ -1,0 +1,107 @@
+{
+  "_sources": [
+    "Tested 2026-12-07 on a Free plan at chat.mistral.ai: Connectors, New connector, Add custom connector (Server, Title, Description, Authentication Method auto-detected as OAuth2.1), Add connector, MCPEmails consent, connection shown as Valid, Try now chat called inbox_list",
+    "https://docs.mistral.ai/le-chat/knowledge-integrations/connectors/mcp-connectors",
+    "https://docs.mistral.ai/le-chat/knowledge-integrations/connectors",
+    "https://mistral.ai/news/le-chat-mcp-connectors-memories/",
+    "https://mistral.ai/products/vibe/",
+    "https://docs.mistral.ai/vibe/work/connectors/mcp-connectors",
+    "https://docs.mistral.ai/vibe/work/safety-and-approvals",
+    "https://docs.mistral.ai/vibe/choose-chat-work-code",
+    "https://help.mistral.ai/en/articles/393572-configuring-a-custom-connector",
+    "https://developers.make.com/mcp-server/connect-using-oauth/usage-with-mistral-ai (third party: Authentication Method dropdown, OAuth2.1)",
+    "https://docs.bko.finologee.com/docs/mcp-mistral (third party: empty client secret makes Le Chat use dynamic client registration)",
+    "https://docs.qonto.com/mcp/install/mistral (third party: workspace Admin adds custom connectors)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/clients/content/en/raycast.json (shared server facts: limits, scopes, approval, storage)"
+  ],
+  "meta": {
+    "title": "Conectar e-mail ao Mistral Vibe (Le Chat): MCP",
+    "description": "Adicione uma caixa de entrada real ao Mistral Vibe, antigo Le Chat, como conector personalizado. Cole uma URL e faça login. Sem chave de API. Uma caixa grátis."
+  },
+  "hero": {
+    "eyebrow": "Mistral Vibe (Le Chat) + e-mail",
+    "titleLine1": "Conecte sua caixa de entrada ao Mistral Vibe",
+    "titleLine2": "antigo Le Chat, como conector personalizado",
+    "lead": "Pergunte ao assistente da Mistral sobre seus e-mails e peça que ele aja sobre eles. Leia, pesquise, envie, responda, encaminhe, agende e organize e-mails em todas as caixas de entrada que você conectou.",
+    "meta0": "1 caixa de entrada grátis, para sempre",
+    "meta1": "OAuth, sem chave de API",
+    "meta2": "E-mails buscados ao vivo, nunca armazenados",
+    "answer": "No Mistral Vibe (antigo Le Chat), em chat.mistral.ai, abra Connectors, clique em New connector, escolha Add custom connector, informe https://mcpemails.com/api/mcp como Server e MCPEmails como Title, clique em Add connector e aprove o acesso na tela de consentimento do MCPEmails."
+  },
+  "method": {
+    "title": "Como o Mistral Vibe se conecta: OAuth, sem chave de API",
+    "body": "Quando você informa o Server, o Mistral Vibe detecta como o servidor autentica. A Mistral pede que servidores OAuth respondam a uma solicitação sem autenticação com <b>401</b> e um header <code>WWW-Authenticate</code>, e este servidor faz isso, apontando para os seus metadados OAuth, então o Vibe executa o OAuth 2.1 em vez de pedir um token bearer. Ele se registra com <b>registro dinâmico de cliente RFC 7591</b>, então não há client ID para criar, e autoriza com <b>authorization code mais PKCE</b> usando S256. Nenhum client secret é transmitido, e o token carrega só os escopos que você aprova na nossa tela de consentimento. O token de acesso que ele recebe dura uma hora e se renova sozinho; ele aparece no painel, em Chaves de API, como <code>OAuth:</code> seguido do nome do cliente, e é ali que você revoga a conexão."
+  },
+  "setup": [
+    {
+      "h": "Crie uma conta grátis e conecte uma caixa de correio",
+      "p": "Crie sua conta em mcpemails.com, sem cartão, e conecte sua caixa de correio no painel, em Caixas de entrada. Uma caixa de entrada é grátis, para sempre."
+    },
+    {
+      "h": "Abra Add custom connector",
+      "p": "Em chat.mistral.ai, abra <b>Connectors</b> pela barra lateral, clique em <b>New connector</b> e escolha <b>Add custom connector</b>. Adicionar um conector é um recurso de administrador; nos planos Free, Pro ou Student, o dono da conta é o administrador."
+    },
+    {
+      "h": "Informe o servidor",
+      "p": "Cole <code>https://mcpemails.com/api/mcp</code> em <b>Server</b>, digite MCPEmails como <b>Title</b> e, se quiser, adicione uma <b>Description</b>. <b>Authentication Method</b> é preenchido sozinho como OAuth2.1; deixe Advanced OAuth Settings desativado."
+    },
+    {
+      "h": "Adicione e faça login",
+      "p": "Clique em <b>Add connector</b>. A tela de consentimento do MCPEmails abre: escolha quanto acesso o Vibe recebe e a quais caixas de entrada ele pode chegar, e clique em <b>Allow access</b>. Em Connections, o conector passa a aparecer como Valid."
+    },
+    {
+      "h": "Use num chat",
+      "p": "Na página do conector, clique em <b>Try now</b> para abrir um chat com o MCPEmails ativado e peça que ele liste suas caixas de entrada."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "O Le Chat agora se chama Vibe",
+      "p": "A Mistral renomeou o Le Chat para Vibe. O endereço continua sendo chat.mistral.ai, e o conector que você adiciona ali funciona nos chats do Vibe. Guias antigos que mencionam uma aba Custom MCP Connector descrevem o layout anterior da mesma página."
+    },
+    {
+      "h": "Num plano Team ou Enterprise, um administrador adiciona",
+      "p": "Custom MCP Connectors são um recurso só para administradores. Nos planos Free, Pro e Student, o dono da conta é o administrador, então você mesmo pode adicionar. Num espaço de trabalho Team ou Enterprise, peça a um administrador do espaço de trabalho para adicionar o conector; ele então aparece na lista da organização para que os membros o ativem nos próprios chats. Administradores da organização também podem desativar os MCP Connectors num espaço de trabalho."
+    },
+    {
+      "h": "Mantenha o envio com aprovação manual",
+      "p": "O Le Chat pergunta antes de um conector agir, com <b>Continue</b>, <b>Always allow</b> e <b>Decline</b>. Para pré-autorizar uma função de vez, abra Connectors, My Connectors, o card do conector, Functions, e ative a chave <b>Always allow</b> dela. Liberar as ferramentas de leitura economiza cliques. Deixe as ferramentas de envio, resposta e encaminhamento com aprovação manual, ou deixe <code>send:email</code> totalmente fora desta conexão."
+    }
+  ],
+  "limits": [
+    "As solicitações têm limite de 100 por minuto, 1.000 por hora e 10.000 por dia por chave.",
+    "O servidor funciona só com solicitação e resposta. Não há webhooks nem eventos iniciados pelo servidor, então um e-mail novo nunca acorda seu agente sozinho. Para reagir a e-mails que chegam, faça polling em intervalos programados.",
+    "Os e-mails são buscados ao vivo no seu provedor a cada chamada e nunca armazenados. Só o token OAuth ou a senha de app criptografados ficam guardados, então um token revogado ou uma senha da caixa de correio alterada encerra o acesso na hora."
+  ],
+  "faq": [
+    {
+      "q": "Como conecto o e-mail ao Mistral Vibe ou ao Le Chat?",
+      "a": "Em chat.mistral.ai, abra Connectors, clique em New connector, escolha Add custom connector, informe https://mcpemails.com/api/mcp como Server, clique em Add connector e aprove o acesso na tela de consentimento do MCPEmails."
+    },
+    {
+      "q": "Preciso de uma chave de API para o Le Chat?",
+      "a": "Não. O Le Chat executa o fluxo OAuth com registro dinâmico de cliente, então nada secreto é digitado no formulário do conector. Uma chave bearer está disponível para outros clientes que não conseguem fazer isso."
+    },
+    {
+      "q": "Funciona no plano gratuito?",
+      "a": "Sim. Numa conta Free, o dono da conta é o administrador que adiciona conectores personalizados. Nos planos Team e Enterprise, um administrador do espaço de trabalho o adiciona para a organização."
+    },
+    {
+      "q": "Quais caixas de correio o Le Chat alcança assim?",
+      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez; Gmail, iCloud, Fastmail (ou entrando com a conta Fastmail), Yahoo, Zoho e Yandex com uma senha específica de app; e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. Seu agente chama inbox_list primeiro para descobrir cada caixa conectada e o id dela, então não há UUIDs para colar em lugar nenhum."
+    },
+    {
+      "q": "O Le Chat pode enviar e-mails sem eu ver?",
+      "a": "Só se você deixar. O envio depende do escopo send:email, então um token sem esse escopo não consegue enviar nada, e o Le Chat pede aprovação antes de um conector agir, a menos que você tenha escolhido Always allow para aquela função. Além disso, o dono de uma caixa de entrada pode exigir aprovação humana no painel, que segura todo envio, resposta, encaminhamento, envio de rascunho e envio agendado até que uma pessoa libere."
+    },
+    {
+      "q": "Meus e-mails ficam armazenados nos seus servidores?",
+      "a": "Não. Cada mensagem é buscada ao vivo no seu provedor para a solicitação que a pediu e entregue direto ao seu cliente. Só o token OAuth ou a senha de app criptografados ficam guardados, para que as próximas chamadas possam autenticar. Excluir a caixa de entrada no painel, ou revogar o acesso no seu provedor, encerra a conexão na hora."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dê ao Le Chat sua caixa de entrada",
+    "sub": "Um conector, um login. Uma caixa de entrada grátis para sempre, sem cartão."
+  }
+}

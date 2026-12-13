@@ -1,0 +1,210 @@
+{
+  "area": "provider-setup",
+  "title": "メールプロバイダーごとの設定",
+  "lead": "お問い合わせの多いプロバイダーについて、有効にする設定と、使うパスワードをまとめました。",
+  "articles": [
+    {
+      "id": "microsoft-365-admin-approval",
+      "title": "Microsoft 365: IT管理者にMCPEmailsを承認してもらう",
+      "summary": "職場や学校のアカウントの多くは、自分でアプリを承認できません。管理者に承認リンクを送れば、1回の承認で全員が使えます。",
+      "keywords": "microsoft 365 office 365 outlook 職場 学校 アカウント 管理者 承認 同意 管理者の承認が必要 情シス 承認リンク テナント entra ブロック admin approval consent",
+      "steps": [
+        "「受信トレイを接続」、Outlook、「Microsoftで接続」の順に選びます。",
+        "Microsoftに管理者の承認が必要と表示されたら、元の画面に戻り、「管理者用の承認リンクを取得」を選びます。",
+        "「コピー」を選び、リンクをMicrosoft 365の管理者に送ります。リンクは7日間有効です。",
+        "管理者がリンクを開き、Microsoftの管理者アカウントでサインインして、1回承認します。",
+        "もう一度「Microsoftで接続」を選び、サインインします。"
+      ],
+      "body": [
+        "管理者がMCPEmailsのアカウントを作る必要はありません。承認が済めば、組織内の全員がOutlookを接続できます。IT部門には同意の範囲を伝えてください。MCPEmailsはメールの閲覧と変更、メールの送信、接続の維持を行えますが、いずれもサインインした本人の分に限られます。",
+        "Microsoft 365のメールボックスはメールアプリからのパスワードを受け付けないため、IMAP / SMTPで回避することはできません。"
+      ],
+      "links": [
+        { "label": "管理者の同意ガイド", "href": "/docs/microsoft-365-admin-consent" },
+        { "label": "Microsoft 365ガイド", "href": "/connect/office365" }
+      ]
+    },
+    {
+      "id": "gmail-app-password",
+      "title": "Gmail: アプリ パスワードを作成する",
+      "summary": "Gmailはここでは通常のパスワードを受け付けません。2 段階認証プロセスを有効にしてから、16文字のアプリ パスワードを作成します。",
+      "keywords": "gmail google グーグル アプリ パスワード アプリパスワード 2段階認証 二段階認証 2fa apppasswords パスワード 拒否 間違い 16文字 高度な保護機能 workspace app password",
+      "steps": [
+        "Google アカウントで2 段階認証プロセスを有効にします。",
+        "myaccount.google.com/apppasswordsを開き、アプリ パスワードを作成します。",
+        "「受信トレイを接続」、Gmailの順に選び、16文字を貼り付けます。スペースは無視されます。"
+      ],
+      "body": [
+        "Googleによると、2 段階認証プロセスをセキュリティ キーのみで設定している場合、職場や学校などの組織のアカウントでログインしている場合、アカウントで高度な保護機能プログラムを利用している場合は、アプリ パスワードの項目が表示されないことがあります。職場のアカウントの場合は管理者に確認してください。",
+        "Google アカウントのパスワードを変更すると、アプリ パスワードは取り消されます。新しく作成してから、「受信トレイ」で「再接続」を選んでください。"
+      ],
+      "links": [
+        { "label": "Gmailガイド", "href": "/connect/gmail" },
+        { "label": "Google Workspaceガイド", "href": "/connect/google-workspace" }
+      ]
+    },
+    {
+      "id": "ionos-mailbox-password",
+      "title": "IONOS: IONOSのログインではなくメールボックスのパスワードを使う",
+      "summary": "IONOSのメールアドレスにはそれぞれ専用のパスワードがあり、IONOSアカウントのEmailで設定します。アカウントのログイン情報は拒否されます。",
+      "keywords": "ionos 1and1 1&1 メールボックス パスワード メールパスワード ionos ログイン 顧客番号 パスワード 拒否 imap.ionos.com imap.ionos.de パスワード変更 change password",
+      "steps": [
+        "IONOSアカウントにログインし、Emailを開きます。",
+        "対象のアドレスの行で、Tasksの下にある3点アイコンをクリックし、Change passwordを選びます。",
+        "新しいパスワードを設定して保存します。",
+        "MCPEmailsで「受信トレイを接続」、IMAP / SMTPの順に選び、アドレスとそのパスワードを入力します。"
+      ],
+      "body": [
+        "サーバーはメールボックスを購入した地域によって異なり、imap.ionos.comとsmtp.ionos.com、imap.ionos.deとsmtp.ionos.de、imap.ionos.co.ukとsmtp.ionos.co.ukのいずれかです。IMAPはポート993、SMTPはポート465を使います。",
+        "転送専用アドレスにはパスワードがないため、接続できません。転送先のメールボックスを接続してください。"
+      ],
+      "links": [
+        { "label": "IONOSガイド", "href": "/connect/ionos" },
+        { "label": "パスワードが拒否される場合", "href": "/help#article-imap-password-rejected" }
+      ]
+    },
+    {
+      "id": "yahoo-custom-domain-app-password",
+      "title": "Yahooで運用する独自ドメイン: アプリ パスワードを使う",
+      "summary": "Yahoo（Turbify）がホストするビジネスメールは、メールアプリでメールボックスのパスワードを受け付けません。アカウント設定でアプリ パスワードを生成します。",
+      "keywords": "yahoo small business turbify ビジネスメール 独自ドメイン カスタムドメイン yahoodns アプリ パスワード bizmail smtp.bizmail.yahoo.com パスワード 拒否 verizon app password",
+      "steps": [
+        "Web上でビジネスメールにログインし、プロフィールアイコンをクリックしてManage your accountを選びます。",
+        "Security & Privacyの下にあるManage App Passwordsをクリックします。",
+        "Otherを選び、Generateをクリックして、パスワードをコピーします。",
+        "MCPEmailsで「受信トレイを接続」、IMAP / SMTPの順に選び、ビジネス用のメールアドレス全体とアプリ パスワードを入力します。",
+        "サーバー欄が空の場合は、imap.mail.yahoo.com（ポート993）とsmtp.bizmail.yahoo.com（ポート465）を入力します。"
+      ],
+      "body": [
+        "ここに挙げたのは、Yahooのビジネスメールを運営するTurbifyの画面に表示される項目名です。yahoo.comで終わるアドレスは別の扱いになるため、Yahooのカードを選んでください。"
+      ],
+      "links": [
+        { "label": "Yahoo Mailガイド", "href": "/connect/yahoo" },
+        { "label": "アプリ パスワードのヘルプ", "href": "/help#article-app-password-required" }
+      ]
+    },
+    {
+      "id": "gmx-web-de-enable-imap",
+      "title": "GMXとWEB.DE: POP3/IMAPアクセスを有効にする",
+      "summary": "どちらも、メール設定で許可するまでIMAPは無効です。それまでは、正しいパスワードでもログインはすべて拒否されます。",
+      "keywords": "gmx web.de webde pop3 imap アクセス 有効にする 許可 abruf zugriff erlauben パスワード 拒否 ログインできない app-passwort 2段階認証 2fa gmx.net gmx.com",
+      "steps": [
+        "ブラウザでGMXまたはWEB.DEにログインし、イニシャルの入った丸いアイコンをクリックします。",
+        "E-Mail-Einstellungenを開き、E-Mail empfangenの下にあるPOP3/IMAPを選びます。",
+        "スライダーをPOP3- und IMAP-Zugriff erlaubenに切り替え、パズル認証を解きます。",
+        "MCPEmailsで「受信トレイを接続」、IMAP / SMTPの順に選び、アドレスとパスワードを入力します。",
+        "2要素認証を有効にしている場合は、Account verwalten、Login & Sicherheitの順に開いてApp-Passwortを作成し、それを貼り付けます。"
+      ],
+      "body": [
+        "gmx.comでは、Emailタブ、Settings、POP3 & IMAPの順に開き、Enable access to this account via POP3 and IMAPを選んでSaveをクリックします。",
+        "GMXとWEB.DEは、メールアプリからの利用が長期間ないと、このアクセスを再び無効にします。それまで使えていた接続が切れたときは、まずこの設定を確認してください。"
+      ],
+      "links": [
+        { "label": "GMXガイド", "href": "/connect/gmx" },
+        { "label": "WEB.DEガイド", "href": "/connect/web-de" }
+      ]
+    },
+    {
+      "id": "t-online-email-password",
+      "title": "T-Online: Passwort für E-Mail-Programmeを使う",
+      "summary": "Telekomにはメールアプリ専用のパスワードがあります。Telekom Loginのパスワードは拒否されます。",
+      "keywords": "t-online telekom ドイツテレコム magenta e-mail-passwort passwort für e-mail-programme telekom login メールアプリ用パスワード パスワード 拒否 secureimap securesmtp email center kundencenter",
+      "steps": [
+        "email.t-online.deでE-Mail Centerを開き、歯車アイコンをクリックします。",
+        "Alle Einstellungen anzeigen、Passwörter、Passwort für E-Mail-Programmeの順に選びます。",
+        "パスワードを設定します。Telekomは、Telekom Loginとは別のパスワードにすることを勧めています。",
+        "MCPEmailsで「受信トレイを接続」、IMAP / SMTPの順に選び、メールアドレス全体とそのパスワードを入力します。"
+      ],
+      "body": [
+        "同じ設定は、KundencenterのProfil verwalten、Login-Daten、Weitere Passwörterにもあります。サーバーはsecureimap.t-online.de（ポート993）とsecuresmtp.t-online.de（ポート465）です。"
+      ],
+      "links": [
+        { "label": "T-Onlineガイド", "href": "/connect/t-online" }
+      ]
+    },
+    {
+      "id": "qq-163-authorization-code",
+      "title": "QQメールと163/126: IMAPを有効にして認証コードを使う",
+      "summary": "これらのメールボックスは、メールアプリでログインパスワードを受け付けません。IMAP/SMTPサービスを有効にして、16文字の認証コード（授权码）を貼り付けます。",
+      "keywords": "qq mail qqメール qq邮箱 163 126 netease 网易 foxmail 授权码 認証コード 承認コード authorization code imap smtp 开启 有効にする パスワード 拒否 ログイン失敗",
+      "steps": [
+        "QQメール: Web版で设置を開き、账号与安全に進みます。",
+        "POP3/IMAP/SMTP/Exchange/CardDAV服务を探して有効にし（开启）、SMS認証を済ませます。16文字の授权码をコピーします。",
+        "163または126: Web版で设置を開き、POP3/SMTP/IMAPを選び、IMAP/SMTPをオンにして继续开启をクリックします。",
+        "認証用のSMSを送信し、授权码をコピーします。表示されるのは一度だけです。",
+        "MCPEmailsで「受信トレイを接続」、IMAP / SMTPの順に選び、パスワード欄にコードを貼り付けます。"
+      ],
+      "body": [
+        "ユーザー名にはメールアドレス全体を使ってください。QQのパスワードを変更すると、その認証コードは無効になります。新しく作成してから、「受信トレイ」で「再接続」を選んでください。"
+      ],
+      "links": [
+        { "label": "QQメールガイド", "href": "/connect/qq" },
+        { "label": "163メールガイド", "href": "/connect/netease-163" },
+        { "label": "126メールガイド", "href": "/connect/netease-126" }
+      ]
+    },
+    {
+      "id": "uk-provider-mail",
+      "title": "BT、Sky、Virgin Media、TalkTalkのメール",
+      "summary": "英国の各プロバイダーで、使うパスワードが異なります。Virgin Mediaはアプリ パスワード、ほかはメールボックスかアカウントのパスワードです。",
+      "keywords": "bt btinternet btopenworld talk21 sky sky.com sky yahoo virgin media ntlworld blueyonder talktalk tiscali 英国 イギリス プロバイダー メール アプリ パスワード パスワード 拒否",
+      "steps": [
+        "BT: メールアドレス全体とBTメールのパスワード。Basic BT EmailはWebメール専用です。",
+        "Sky: Skyのメールアドレス全体とSky iDのパスワード。Skyはアプリ パスワードの発行を終了しています。",
+        "Virgin Media: My Virgin MediaアプリでAccount settings、Account detailsの順に開き、Generate new App passwordを選びます。",
+        "TalkTalk: メールアドレスと、Webメールで使っているパスワード。",
+        "「受信トレイを接続」、IMAP / SMTPの順に選び、アドレスとそのパスワードを入力します。"
+      ],
+      "links": [
+        { "label": "BT Mailガイド", "href": "/connect/bt" },
+        { "label": "Skyガイド", "href": "/connect/sky" },
+        { "label": "Virgin Mediaガイド", "href": "/connect/virgin-media" },
+        { "label": "TalkTalkガイド", "href": "/connect/talktalk" }
+      ]
+    },
+    {
+      "id": "french-box-mail",
+      "title": "Orange、SFR、Free、Bouyguesのメール",
+      "summary": "OrangeはPOP/IMAPアクセスを有効にする必要があり、専用のパスワードを使います。SFR、Free、Bouyguesは普段のパスワードです。",
+      "keywords": "orange wanadoo sfr neuf free free.fr bouygues bbox フランス プロバイダー メール mot de passe dédié 専用パスワード imap 有効にする protocoles pop imap パスワード 拒否",
+      "steps": [
+        "Orange: Webメールでtous les paramètres、Sécurité、Protocoles POP ou IMAPの順に開き、アクセスを有効にします。",
+        "Orange: Espace clientのConnexion et sécuritéにあるmot de passe dédiéを使います。",
+        "SFRとFree: メールアドレス全体と、普段のメールのパスワード。",
+        "Bouygues: @bbox.frのアドレスと、Espace Clientのパスワード。",
+        "「受信トレイを接続」、IMAP / SMTPの順に選び、アドレスとそのパスワードを入力します。"
+      ],
+      "body": [
+        "Orangeで正しいパスワードなのにログインが拒否される場合、たいていはメールボックスの設定でPOP/IMAPアクセスが無効になっています。"
+      ],
+      "links": [
+        { "label": "Orangeガイド", "href": "/connect/orange-fr" },
+        { "label": "SFRガイド", "href": "/connect/sfr" },
+        { "label": "Freeガイド", "href": "/connect/free-fr" },
+        { "label": "Bouyguesガイド", "href": "/connect/bouygues" }
+      ]
+    },
+    {
+      "id": "yahoo-japan-carrier-mail",
+      "title": "Yahoo!メールとキャリアメール（ドコモ、au、ソフトバンク）",
+      "summary": "Yahoo!メールは、ほかのメールアプリからのアクセスを有効にする必要があります。ドコモ、au、ソフトバンクは、メールアプリ用のログイン情報をそれぞれ発行しています。",
+      "keywords": "yahoo japan ヤフーメール yahoo!メール yahoo.co.jp ymail.ne.jp docomo ドコモメール au ezweb auメール softbank ソフトバンク i.softbank.jp キャリアメール imap 設定 許可する 利用する パスワード 拒否",
+      "steps": [
+        "Yahoo! JAPAN: メールの「設定」で「IMAP/POP/SMTPアクセス」を開き、「許可する」を選んで、IMAP、POP、SMTPをそれぞれ「利用する」にします。",
+        "Yahoo! JAPAN: そのうえで、Yahoo! JAPAN IDのパスワードを使います。アプリ パスワードはありません。",
+        "ドコモ: My docomoで「dアカウントでドコモメールを利用する」をオンにし、「IMAP専用ID」と「IMAP専用パスワード」を使います。",
+        "au: 「メール設定情報を取得する」で「ユーザー名」と「パスワード」を確認します。ソフトバンク: My SoftBankで確認できる「Eメール(i)」のパスワードを使います。",
+        "「受信トレイを接続」、IMAP / SMTPの順に選びます。メールアドレスと異なるログイン名は、「詳細設定」の「ユーザー名（任意）」に入力します。"
+      ],
+      "body": [
+        "Yahoo! JAPANのメールはYahoo Mailとは別のサービスなので、Yahooのカードは使わないでください。ドコモの設定は、Wi-Fiではなくモバイルネットワーク経由でのみ変更できます。"
+      ],
+      "links": [
+        { "label": "Yahoo! JAPANガイド", "href": "/connect/yahoo-japan" },
+        { "label": "ドコモガイド", "href": "/connect/docomo" },
+        { "label": "auガイド", "href": "/connect/au" },
+        { "label": "ソフトバンクガイド", "href": "/connect/softbank" }
+      ]
+    }
+  ]
+}

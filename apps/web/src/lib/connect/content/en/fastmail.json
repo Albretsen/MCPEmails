@@ -3,7 +3,8 @@
     "https://www.fastmail.com/blog/an-mcp-server-for-fastmail/",
     "https://www.fastmail.help/hc/en-us/articles/360058752854-App-passwords",
     "https://www.fastmail.help/hc/en-us/articles/1500000279921-IMAP-POP-and-SMTP",
-    "https://www.fastmail.help/hc/en-us/articles/1500000278342-Server-names-and-ports"
+    "https://www.fastmail.help/hc/en-us/articles/1500000278342-Server-names-and-ports",
+    "https://www.fastmail.help/hc/en-us/articles/15869557281295"
   ],
   "auth": {
     "method": "app-password",
@@ -13,35 +14,35 @@
     "status": "active"
   },
   "meta": {
-    "title": "Connect Fastmail to Claude, Cursor & MCP Clients",
-    "description": "Connect Fastmail to Claude, Cursor, ChatGPT and any MCP client over IMAP at imap.fastmail.com:993 with a Fastmail app password. One inbox free, forever."
+    "title": "Fastmail MCP Server for Claude, ChatGPT & Cursor",
+    "description": "Fastmail MCP server for Claude, ChatGPT and Cursor. Connect Fastmail by sign-in or app password, next to your other mailboxes. One inbox free, forever."
   },
   "hero": {
     "eyebrow": "Fastmail + AI",
-    "titleLine1": "Connect Fastmail to Claude,",
-    "titleLine2": "and Cursor, ChatGPT, any MCP client",
-    "lead": "Give your AI agent a real Fastmail inbox in minutes. Read, search, send, reply, schedule and organize mail with a single app password, and use the same inbox in every MCP client, not just one.",
+    "titleLine1": "The Fastmail MCP server",
+    "titleLine2": "for Claude, Cursor, ChatGPT and any MCP client",
+    "lead": "Give your AI agent a real Fastmail inbox in minutes. Read, search, send, reply, schedule and organize mail after one Fastmail sign-in or with an app password, and use the same inbox in every MCP client, not just one.",
     "meta0": "1 inbox free, forever",
-    "meta1": "App password, no OAuth setup",
+    "meta1": "Fastmail sign-in or app password",
     "meta2": "Email fetched live, never stored",
-    "answer": "Claude cannot reach Fastmail on its own. mcpemails is a hosted MCP server that connects it over IMAP at imap.fastmail.com on port 993, authenticating with a Fastmail app password rather than your account password, so Claude, Cursor or any MCP client can read, search, send and organize the mail. Fastmail runs a first-party MCP server for Fastmail alone; the reason to use this one instead is that a single URL covers your other mailboxes too. One inbox is free, forever."
+    "answer": "Claude cannot reach Fastmail on its own. MCPEmails is a hosted MCP server that connects it over IMAP at imap.fastmail.com on port 993, authenticating with Sign in with Fastmail or a Fastmail app password, never your account password, so Claude, Cursor or any MCP client can read, search, send and organize the mail. Fastmail runs a first-party MCP server for Fastmail alone; the reason to use this one instead is that a single URL covers your other mailboxes too. One inbox is free, forever."
   },
   "method": {
-    "title": "How Fastmail connects: an app password",
-    "body": "Fastmail connects over IMAP/SMTP using a <b>Fastmail app password</b>. Generate one in Fastmail under Settings → Privacy & Security → Connected apps & API tokens → Manage app passwords and access → New app password, paste it into mcpemails, and you're connected. No OAuth dance, no browser pop-ups."
+    "title": "How Fastmail connects: sign in or an app password",
+    "body": "Fastmail connects over IMAP/SMTP in one of two ways. Choose <b>Sign in with Fastmail</b> and approve access on Fastmail's own page, with no password to copy. Or use a <b>Fastmail app password</b>: generate one in Fastmail under Settings → Privacy & Security → Connected apps & API tokens → Manage app passwords and access → New app password and paste it into MCPEmails."
   },
   "setup": [
     {
       "h": "Create a free account",
-      "p": "Sign up for mcpemails, no card required. The free plan connects one inbox, forever."
+      "p": "Sign up for MCPEmails, no card required. The free plan connects one inbox, forever."
     },
     {
-      "h": "Generate a Fastmail app password",
-      "p": "In Fastmail, go to Settings → Privacy & Security → Connected apps & API tokens → Manage app passwords and access → New app password and create one for mail (IMAP/SMTP)."
+      "h": "Sign in with Fastmail, or create an app password",
+      "p": "In MCPEmails, choose Fastmail and click Sign in with Fastmail. Prefer an app password? In Fastmail, go to Settings → Privacy & Security → Connected apps & API tokens → Manage app passwords and access → New app password and create one for mail (IMAP/SMTP)."
     },
     {
-      "h": "Paste it into mcpemails",
-      "p": "Add your Fastmail address and the app password to connect the inbox securely."
+      "h": "Approve access, or paste the app password",
+      "p": "Approve the request on Fastmail's page, or add your Fastmail address and the app password, to connect the inbox securely."
     },
     {
       "h": "Paste the MCP URL into your AI",
@@ -50,8 +51,8 @@
   ],
   "gotchas": [
     {
-      "h": "Fastmail ships its own MCP server, and it is a good one",
-      "p": "In April 2026 Fastmail launched a first-party MCP server at <code>https://api.fastmail.com/mcp</code>, authenticated with OAuth, offering read-only, write or send access and covering mail, calendar and contacts. If Fastmail is the only mailbox you want an assistant to reach, that is the most direct route available and we will say so plainly. mcpemails answers a different question: <b>one</b> MCP URL that holds your Fastmail account and your iCloud, Zoho, Yahoo, GMX or company IMAP mailbox at the same time, with the same tools over all of them, so an agent can search across mailboxes and you configure one server rather than five. Being useful to you matters more here than being flattering to us."
+      "h": "Fastmail already has an official MCP server. Why use MCPEmails?",
+      "p": "It does: in April 2026 Fastmail launched a first-party MCP server at <code>https://api.fastmail.com/mcp</code>. You sign in with OAuth and grant read, write or send access to mail, contacts and calendars. If Fastmail is the only mailbox you want an assistant to reach, that is the most direct route, and we will say so plainly. Fastmail's own help page names two limits: attachments cannot be read through its MCP server, and Claude cannot add more than one Fastmail account. MCPEmails connects Fastmail over IMAP, with Sign in with Fastmail or an app password, and puts it behind <b>one</b> MCP URL together with your other Fastmail accounts and your iCloud, Gmail, Yahoo or company IMAP mailboxes, with the same tools over all of them, attachment reads included."
     },
     {
       "h": "Fastmail Basic accounts cannot use IMAP at all",
@@ -64,20 +65,20 @@
   ],
   "limits": [
     "Fastmail Basic does not include IMAP or SMTP, so a Basic mailbox cannot be connected. Standard and Professional can.",
-    "Fastmail's submission server announces a message ceiling of roughly 71 MB. Attachment reads through mcpemails are capped at 25 MB per request, so anything larger has to be fetched in Fastmail itself."
+    "Fastmail's submission server announces a message ceiling of roughly 71 MB. Attachment reads through MCPEmails are capped at 25 MB per request, so anything larger has to be fetched in Fastmail itself."
   ],
   "faq": [
     {
       "q": "Does Claude work with Fastmail?",
-      "a": "Yes, by two different routes. Fastmail runs its own MCP server that Claude can be pointed at directly with OAuth. Alternatively mcpemails connects the same mailbox over IMAP with an app password and exposes it, together with any other mailboxes you add, through a single MCP URL that also works in Cursor and ChatGPT. Either way Claude can read, search, send, reply and organize the mail."
+      "a": "Yes, by two different routes. Fastmail runs its own MCP server that Claude can be pointed at directly with OAuth. Alternatively MCPEmails connects the same mailbox over IMAP, with Sign in with Fastmail or an app password, and exposes it, together with any other mailboxes you add, through a single MCP URL that also works in Cursor and ChatGPT. Either way Claude can read, search, send, reply and organize the mail."
     },
     {
       "q": "Should I use Fastmail's own MCP server or this one?",
-      "a": "Use Fastmail's if Fastmail is your only mailbox and your client supports it: it is first-party, uses OAuth, and lets you pick read-only, write or send access. Use mcpemails if you want more than one provider behind one URL, if you also have an iCloud, Zoho or work IMAP mailbox, or if you want the same tools to behave identically across several MCP clients."
+      "a": "Use Fastmail's if Fastmail is your only mailbox and your client supports it: it is first-party, uses OAuth, and lets you pick read-only, write or send access. Use MCPEmails if you want more than one provider behind one URL, if you also have an iCloud, Zoho or work IMAP mailbox, or if you want the same tools to behave identically across several MCP clients."
     },
     {
       "q": "What are the Fastmail IMAP and SMTP settings?",
-      "a": "IMAP is imap.fastmail.com on port 993 with implicit TLS. SMTP is smtp.fastmail.com on port 465, also implicit TLS. The username is your full Fastmail address and the password is an app password, never your account password. Both hosts were confirmed from a live TLS connection on the date shown on this page."
+      "a": "IMAP is imap.fastmail.com on port 993 with implicit TLS. SMTP is smtp.fastmail.com on port 465, also implicit TLS. The username is your full Fastmail address and the password is an app password, never your account password. With Sign in with Fastmail there is nothing to type in. Both hosts were confirmed from a live TLS connection on the date shown on this page."
     },
     {
       "q": "Why is my Fastmail password rejected?",
@@ -89,7 +90,7 @@
     },
     {
       "q": "Is my Fastmail mail stored on your servers?",
-      "a": "No. Messages are fetched live from Fastmail over IMAP for each request and handed to your AI client. Credentials are encrypted at rest and message bodies are not retained. Deleting the app password in Fastmail cuts the connection off at their end immediately."
+      "a": "No. Messages are fetched live from Fastmail over IMAP for each request and handed to your AI client. Credentials are encrypted at rest and message bodies are not retained. Deleting the app password in Fastmail, or removing MCPEmails from your connected apps there, cuts the connection off at their end immediately."
     }
   ],
   "ctaBand": {

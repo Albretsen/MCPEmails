@@ -114,7 +114,17 @@ ALTER TABLE public.workspaces
   ADD COLUMN IF NOT EXISTS free_action_cap_exempt             boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS draft_editor_enabled               boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS draft_editor_hidden                boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS bulk_undo_hidden                   boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS card_diagnostics                   boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS chat_send_confirm_enabled          boolean NOT NULL DEFAULT true,
+  ADD COLUMN IF NOT EXISTS pro_features_enabled               boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS subscription_cleanup_enabled       boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS sends_frozen_at                    timestamptz,
+  ADD COLUMN IF NOT EXISTS fanout_recipient_limit             integer CHECK (fanout_recipient_limit IS NULL OR fanout_recipient_limit > 0),
+  ADD COLUMN IF NOT EXISTS payment_issue_since                timestamptz,
+  ADD COLUMN IF NOT EXISTS payment_issue_kind                 text CHECK (payment_issue_kind IS NULL OR payment_issue_kind IN ('declined', 'confirm')),
+  ADD COLUMN IF NOT EXISTS payment_notice_shown_on            date,
+  ADD COLUMN IF NOT EXISTS chat_checkout_link_enabled         boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS analytics_first_tool_name          text,
   ADD COLUMN IF NOT EXISTS analytics_first_tool_provider      text,
   ADD COLUMN IF NOT EXISTS analytics_first_tool_client        text,
@@ -123,8 +133,27 @@ ALTER TABLE public.workspaces
   ADD COLUMN IF NOT EXISTS onboarding_stage                   text NOT NULL DEFAULT 'started',
   ADD COLUMN IF NOT EXISTS onboarding_client                  text,
   ADD COLUMN IF NOT EXISTS onboarding_technical_activated_at  timestamptz,
-  ADD COLUMN IF NOT EXISTS onboarding_value_activated_at      timestamptz;
+  ADD COLUMN IF NOT EXISTS onboarding_value_activated_at      timestamptz,
+  ADD COLUMN IF NOT EXISTS onboarding_welcome_shown_at        timestamptz;
 CREATE INDEX IF NOT EXISTS idx_workspaces_owner_id ON public.workspaces (owner_id);
+
+-- First-result welcome line (hosted: 20261026221917_onboarding_connect_steps.sql).
+-- Hosted, it shows to internal accounts only; self-host has none, so never.
+CREATE OR REPLACE FUNCTION public.claim_onboarding_welcome(p_workspace_id uuid) RETURNS boolean
+    LANGUAGE sql STABLE
+    AS $$ SELECT false; $$;
+-- Onboarding Flow B (hosted: 20261026233917_onboarding_flow_b.sql). Hosted, it
+-- runs for workspaces in the onb_convert experiment arm; self-host has none.
+CREATE OR REPLACE FUNCTION public.onboarding_convert_on(p_workspace_id uuid) RETURNS boolean
+    LANGUAGE sql STABLE
+    AS $$ SELECT false; $$;
+CREATE OR REPLACE FUNCTION public.claim_usage_meter_note(p_workspace_id uuid, p_level integer, p_period_start timestamptz) RETURNS boolean
+    LANGUAGE sql STABLE
+    AS $$ SELECT false; $$;
+CREATE OR REPLACE FUNCTION public.usage_month_summary(p_workspace_id uuid, p_since timestamptz)
+    RETURNS TABLE (reads integer, drafts integer, sends integer)
+    LANGUAGE sql STABLE
+    AS $$ SELECT 0, 0, 0 WHERE false; $$;
 CREATE OR REPLACE TRIGGER workspaces_updated_at
   BEFORE UPDATE ON public.workspaces
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -144,6 +173,7 @@ CREATE TABLE IF NOT EXISTS public.inboxes (
   oauth_refresh_token     text,
   oauth_token_expires_at  timestamptz,
   oauth_scope             text,
+  oauth_refresh_lock_until timestamptz,                     -- refresh lease, rotating refresh tokens (Fastmail)
   -- IMAP/SMTP providers
   imap_host               text,
   imap_port               integer,
@@ -201,11 +231,130 @@ ALTER TABLE public.inboxes
     CONSTRAINT inboxes_smtp_security_check CHECK (smtp_security IN ('tls', 'starttls')),
   ADD COLUMN IF NOT EXISTS send_approval_required boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS send_review_mode       text NOT NULL DEFAULT 'off'
-    CONSTRAINT inboxes_send_review_mode_check CHECK (send_review_mode IN ('off', 'inline', 'dashboard')),
+    CONSTRAINT inboxes_send_review_mode_check CHECK (send_review_mode IN ('off', 'chat', 'inline', 'dashboard')),
   ADD COLUMN IF NOT EXISTS bulk_review_mode       text NOT NULL DEFAULT 'off'
     CONSTRAINT inboxes_bulk_review_mode_check CHECK (bulk_review_mode IN ('off', 'plan')),
   ADD COLUMN IF NOT EXISTS draft_editor_hidden    boolean NOT NULL DEFAULT false,
-  ADD COLUMN IF NOT EXISTS signature_embed_images boolean NOT NULL DEFAULT false;  -- send signature images inline (cid:) instead of as https URLs
+  ADD COLUMN IF NOT EXISTS signature_embed_images boolean NOT NULL DEFAULT false,  -- send signature images inline (cid:) instead of as https URLs
+  ADD COLUMN IF NOT EXISTS folder_overrides       jsonb,  -- per-role IMAP folder picked by the user, NULL = automatic (20261020230000)
+  ADD COLUMN IF NOT EXISTS ai_instructions        text,   -- owner's standing instructions for AI clients, Pro feature (20261024235300)
+  ADD COLUMN IF NOT EXISTS ai_instructions_updated_at timestamp with time zone,
+  ADD COLUMN IF NOT EXISTS parked_at              timestamptz,  -- NULL = active; set when a lower plan parks the inbox (20261024173000)
+  ADD COLUMN IF NOT EXISTS parked_reason          text;         -- 'plan_limit' while parked, else NULL
+-- Connection route (20261208170000): auto, direct (never via the mail relay) or
+-- relay (always via its fixed address). A self-host stack has no relay unless
+-- SMTP_RELAY_URL is set; without one all three values dial directly.
+ALTER TABLE public.inboxes
+  ADD COLUMN IF NOT EXISTS relay_mode             text NOT NULL DEFAULT 'auto'
+    CONSTRAINT inboxes_relay_mode_check CHECK (relay_mode IN ('auto', 'direct', 'relay'));
+-- Inbox ownership and visibility (20261111190000). Single-tenant self-host
+-- defaults to 'company' so every key in the workspace keeps every inbox.
+ALTER TABLE public.inboxes
+  ADD COLUMN IF NOT EXISTS owner_user_id          uuid REFERENCES public.users(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS visibility             text NOT NULL DEFAULT 'company'
+                                                    CHECK (visibility IN ('private', 'company'));
+-- Per-mailbox access (20261201220000). Self-host keeps every mailbox open to
+-- every key: company-wide, everyone can send, no per-person rows.
+ALTER TABLE public.inboxes
+  ADD COLUMN IF NOT EXISTS everyone_access        text DEFAULT 'send'
+                                                    CHECK (everyone_access IS NULL OR everyone_access IN ('read', 'send'));
+CREATE TABLE IF NOT EXISTS public.inbox_access (
+  inbox_id    uuid NOT NULL REFERENCES public.inboxes(id) ON DELETE CASCADE,
+  user_id     uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  access      text NOT NULL CHECK (access IN ('read', 'send')),
+  granted_by  uuid REFERENCES public.users(id) ON DELETE SET NULL,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (inbox_id, user_id)
+);
+-- Workspace AI instructions and the company signature
+-- (20261201210000_workspace_instructions_and_company_signature).
+ALTER TABLE public.inboxes
+  ADD COLUMN IF NOT EXISTS workspace_instructions_opt_in boolean NOT NULL DEFAULT false;
+ALTER TABLE public.users
+  ADD COLUMN IF NOT EXISTS signature_title        text,  -- {title} in the company signature
+  ADD COLUMN IF NOT EXISTS signature_phone        text;  -- {phone} in the company signature
+CREATE TABLE IF NOT EXISTS public.workspace_mail_settings (
+  workspace_id     uuid PRIMARY KEY REFERENCES public.workspaces(id) ON DELETE CASCADE,
+  ai_instructions  text CHECK (ai_instructions IS NULL OR char_length(ai_instructions) BETWEEN 1 AND 2000),
+  signature_html   text,
+  signature_text   text,
+  updated_at       timestamptz NOT NULL DEFAULT now(),
+  updated_by       uuid REFERENCES public.users(id) ON DELETE SET NULL
+);
+-- The rules for folder_overrides, as in the hosted migration 20261020230000:
+-- keys sent/drafts/trash/spam/archive, string values of 1 to 512 characters,
+-- never INBOX, never one folder for two roles.
+CREATE OR REPLACE FUNCTION public.inbox_folder_overrides_valid(overrides jsonb)
+RETURNS boolean
+LANGUAGE sql
+IMMUTABLE
+SET search_path = ''
+AS $$
+  SELECT overrides IS NULL OR (
+    jsonb_typeof(overrides) = 'object'
+    AND (overrides - ARRAY['sent', 'drafts', 'trash', 'spam', 'archive']) = '{}'::jsonb
+    AND NOT EXISTS (
+      SELECT 1
+        FROM jsonb_each(overrides) AS e(key, value)
+       WHERE jsonb_typeof(e.value) <> 'string'
+          OR char_length(e.value #>> '{}') NOT BETWEEN 1 AND 512
+          OR upper(e.value #>> '{}') = 'INBOX'
+    )
+    AND (SELECT count(*) FROM jsonb_each(overrides))
+      = (SELECT count(DISTINCT e.value) FROM jsonb_each(overrides) AS e(key, value))
+  );
+$$;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+     WHERE conrelid = 'public.inboxes'::regclass
+       AND conname = 'inboxes_folder_overrides_check'
+  ) THEN
+    ALTER TABLE public.inboxes
+      ADD CONSTRAINT inboxes_folder_overrides_check
+      CHECK (public.inbox_folder_overrides_valid(folder_overrides));
+  END IF;
+END
+$$;
+-- The rule for ai_instructions, as in the hosted migration 20261024235300:
+-- trimmed, 1 to 2000 characters, or NULL.
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+     WHERE conrelid = 'public.inboxes'::regclass
+       AND conname = 'inboxes_ai_instructions_check'
+  ) THEN
+    ALTER TABLE public.inboxes
+      ADD CONSTRAINT inboxes_ai_instructions_check
+      CHECK (
+        ai_instructions IS NULL
+        OR (char_length(ai_instructions) BETWEEN 1 AND 2000
+            AND ai_instructions = btrim(ai_instructions, E' \t\r\n'))
+      );
+  END IF;
+END
+$$;
+-- Parking, as in the hosted migration 20261024173000: both NULL, or both set
+-- with a known reason.
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+     WHERE conrelid = 'public.inboxes'::regclass
+       AND conname = 'inboxes_parked_reason_check'
+  ) THEN
+    ALTER TABLE public.inboxes
+      ADD CONSTRAINT inboxes_parked_reason_check
+      CHECK (
+        (parked_at IS NULL AND parked_reason IS NULL)
+        OR (parked_at IS NOT NULL AND parked_reason IS NOT NULL AND parked_reason IN ('plan_limit'))
+      );
+  END IF;
+END
+$$;
 CREATE INDEX IF NOT EXISTS idx_inboxes_workspace_id_status   ON public.inboxes (workspace_id, status);
 CREATE INDEX IF NOT EXISTS idx_inboxes_workspace_id_provider ON public.inboxes (workspace_id, provider);
 -- Full (non-partial) unique index so `provision-inbox` can upsert by this pair
@@ -240,6 +389,7 @@ CREATE TABLE IF NOT EXISTS public.api_keys (
 -- Columns the server reads or writes that postdate the first self-host release.
 ALTER TABLE public.api_keys
   ADD COLUMN IF NOT EXISTS card_build_notified text,  -- card build last announced on tools/list
+  ADD COLUMN IF NOT EXISTS card_listed         boolean,  -- last tools/list carried the draft card
   ADD COLUMN IF NOT EXISTS kind                text
     CONSTRAINT api_keys_kind_check CHECK (kind IS NULL OR kind = 'web_client');
 CREATE INDEX IF NOT EXISTS idx_api_keys_workspace_id_active ON public.api_keys (workspace_id) WHERE deleted_at IS NULL;
@@ -269,9 +419,25 @@ CREATE TABLE IF NOT EXISTS public.activity_log (
 );
 ALTER TABLE public.activity_log
   ADD COLUMN IF NOT EXISTS error_details jsonb;
+-- The person the call acted as (hosted migration 20261111190100). The hosted
+-- trigger that fills it for a key with no creator is not needed here: the
+-- server writes the key's creator, and a NULL means the workspace owner.
+ALTER TABLE public.activity_log
+  ADD COLUMN IF NOT EXISTS user_id uuid;
 CREATE INDEX IF NOT EXISTS idx_activity_log_workspace_created ON public.activity_log (workspace_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_activity_log_api_key_created   ON public.activity_log (api_key_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_activity_log_tool_created      ON public.activity_log (tool_name, created_at);
+-- An outbound call's send record (hosted migration 20261208160000, MCPE-21):
+-- read by email_read { action: "send_status" }. Ids only, never content.
+ALTER TABLE public.activity_log
+  ADD COLUMN IF NOT EXISTS send_id uuid,
+  ADD COLUMN IF NOT EXISTS message_id text,
+  ADD COLUMN IF NOT EXISTS idempotency_key_digest text,
+  ADD COLUMN IF NOT EXISTS approval_id uuid,
+  ADD COLUMN IF NOT EXISTS scheduled_send_id uuid;
+CREATE INDEX IF NOT EXISTS idx_activity_log_send_id ON public.activity_log (workspace_id, send_id) WHERE send_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_activity_log_idempotency_digest ON public.activity_log (workspace_id, idempotency_key_digest, created_at DESC) WHERE idempotency_key_digest IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_activity_log_message_id ON public.activity_log (workspace_id, message_id) WHERE message_id IS NOT NULL;
 
 -- ============================================================
 -- TABLE: scheduled_sends  (future-delivery queue)
@@ -290,6 +456,14 @@ CREATE TABLE IF NOT EXISTS public.scheduled_sends (
   created_at        timestamptz NOT NULL DEFAULT now(),
   updated_at        timestamptz NOT NULL DEFAULT now()
 );
+-- Who the send acts as at dispatch time (20261111190000). NULL = the workspace owner.
+ALTER TABLE public.scheduled_sends ADD COLUMN IF NOT EXISTS created_by uuid REFERENCES public.users(id) ON DELETE SET NULL;
+-- When a row an outbound brake deferred may be tried again (20261203140000).
+ALTER TABLE public.scheduled_sends
+  ADD COLUMN IF NOT EXISTS retry_after timestamptz;
+-- When the dispatcher handed a row to the provider (20261213120000).
+ALTER TABLE public.scheduled_sends
+  ADD COLUMN IF NOT EXISTS handed_off_at timestamptz;
 CREATE INDEX IF NOT EXISTS scheduled_sends_pending_idx   ON public.scheduled_sends (send_at ASC) WHERE status = 'pending';
 CREATE INDEX IF NOT EXISTS scheduled_sends_workspace_idx ON public.scheduled_sends (workspace_id, send_at ASC) WHERE status IN ('pending', 'sending');
 CREATE INDEX IF NOT EXISTS scheduled_sends_inbox_idx     ON public.scheduled_sends (inbox_id, created_at DESC);
@@ -337,6 +511,438 @@ END;
 $$;
 
 -- ============================================================
+-- Outbound abuse brakes: outbound_send_events, inbox_send_brakes,
+-- outbound_send_gate(), outbound_send_refusal()
+-- (migrations 20261024130000_outbound_abuse_brakes.sql and
+-- 20261103120000_fanout_brake_scope.sql). The hosted
+-- schema runs purge_outbound_send_events() hourly with pg_cron; self-host has
+-- no pg_cron, so run it from your own scheduler to keep the table small.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS public.outbound_send_events (
+  id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  workspace_id   uuid NOT NULL REFERENCES public.workspaces(id) ON DELETE CASCADE,
+  inbox_id       uuid NOT NULL REFERENCES public.inboxes(id) ON DELETE CASCADE,
+  kind           text NOT NULL CHECK (kind IN ('message', 'recipient', 'refusal')),
+  messages       integer NOT NULL DEFAULT 1 CHECK (messages >= 1),
+  content_hash   text CHECK (content_hash IS NULL OR content_hash ~ '^[0-9a-f]{64}$'),
+  recipient_hash text CHECK (recipient_hash IS NULL OR recipient_hash ~ '^[0-9a-f]{64}$'),
+  created_at     timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_outbound_send_events_inbox_kind_time
+  ON public.outbound_send_events (inbox_id, kind, created_at);
+CREATE INDEX IF NOT EXISTS idx_outbound_send_events_inbox_content_time
+  ON public.outbound_send_events (inbox_id, content_hash, created_at)
+  WHERE kind = 'recipient';
+CREATE INDEX IF NOT EXISTS idx_outbound_send_events_created_at
+  ON public.outbound_send_events (created_at);
+CREATE INDEX IF NOT EXISTS idx_outbound_send_events_workspace_id
+  ON public.outbound_send_events (workspace_id);
+
+ALTER TABLE public.outbound_send_events ENABLE ROW LEVEL SECURITY;
+
+-- Current brake state per inbox. A row exists only once a brake has tripped.
+CREATE TABLE IF NOT EXISTS public.inbox_send_brakes (
+  inbox_id            uuid PRIMARY KEY REFERENCES public.inboxes(id) ON DELETE CASCADE,
+  workspace_id        uuid NOT NULL REFERENCES public.workspaces(id) ON DELETE CASCADE,
+  fanout_hold_until   timestamptz,
+  fanout_content_hash text CHECK (fanout_content_hash IS NULL OR fanout_content_hash ~ '^[0-9a-f]{64}$'),
+  refusal_pause_until timestamptz,
+  updated_at          timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_inbox_send_brakes_workspace_id
+  ON public.inbox_send_brakes (workspace_id);
+
+ALTER TABLE public.inbox_send_brakes ENABLE ROW LEVEL SECURITY;
+
+-- ── outbound_send_gate ──────────────────────────────────────────────────────
+-- Decide one send and, when it is allowed and p_commit is true, record it, in
+-- one transaction serialised per inbox (advisory lock), so two concurrent
+-- sends cannot both slip under a ceiling.
+--
+-- Returns jsonb { decision, retry_at?, newly_tripped? } where decision is one
+-- of: allow | frozen | paused | daily_limit | hold.
+--
+-- p_human_approved: the send is already a human's decision (an approved send
+-- being dispatched). It skips the fan-out brake, which exists to put a human
+-- in the loop, and is still counted and still subject to the other three.
+CREATE OR REPLACE FUNCTION public.outbound_send_gate(
+  p_workspace_id     uuid,
+  p_inbox_id         uuid,
+  p_messages         integer,
+  p_content_hash     text,
+  p_recipient_hashes text[],
+  p_daily_limit      integer,
+  p_fanout_limit     integer,
+  p_fanout_window_ms bigint,
+  p_human_approved   boolean,
+  p_commit           boolean
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_now        timestamptz := now();
+  v_messages   integer := GREATEST(COALESCE(p_messages, 1), 1);
+  v_frozen     timestamptz;
+  v_brake      public.inbox_send_brakes%ROWTYPE;
+  v_sent       bigint;
+  v_oldest     timestamptz;
+  v_distinct   bigint;
+  v_hold_until timestamptz;
+  v_limit      integer;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('outbound_send_gate:' || p_inbox_id::text, 0));
+
+  SELECT sends_frozen_at, COALESCE(fanout_recipient_limit, p_fanout_limit)
+    INTO v_frozen, v_limit
+    FROM public.workspaces WHERE id = p_workspace_id;
+  v_limit := COALESCE(v_limit, p_fanout_limit);
+  IF v_frozen IS NOT NULL THEN
+    RETURN jsonb_build_object('decision', 'frozen');
+  END IF;
+
+  SELECT * INTO v_brake FROM public.inbox_send_brakes WHERE inbox_id = p_inbox_id;
+  IF v_brake.refusal_pause_until IS NOT NULL AND v_brake.refusal_pause_until > v_now THEN
+    RETURN jsonb_build_object('decision', 'paused', 'retry_at', v_brake.refusal_pause_until);
+  END IF;
+
+  SELECT COALESCE(sum(messages), 0), min(created_at) INTO v_sent, v_oldest
+    FROM public.outbound_send_events
+   WHERE inbox_id = p_inbox_id AND kind = 'message' AND created_at > v_now - interval '24 hours';
+  IF v_sent + v_messages > p_daily_limit THEN
+    RETURN jsonb_build_object(
+      'decision', 'daily_limit',
+      'retry_at', COALESCE(v_oldest, v_now) + interval '24 hours'
+    );
+  END IF;
+
+  IF NOT COALESCE(p_human_approved, false) THEN
+    -- Only the message that tripped the brake is held. Other mail from the
+    -- inbox goes out. A row from before fanout_content_hash existed has no
+    -- hash, so it holds nothing.
+    IF v_brake.fanout_hold_until IS NOT NULL AND v_brake.fanout_hold_until > v_now
+       AND p_content_hash IS NOT NULL AND v_brake.fanout_content_hash = p_content_hash THEN
+      RETURN jsonb_build_object('decision', 'hold', 'reason', 'fanout', 'retry_at', v_brake.fanout_hold_until, 'newly_tripped', false);
+    END IF;
+
+    IF p_content_hash IS NOT NULL AND COALESCE(cardinality(p_recipient_hashes), 0) > 0 THEN
+      SELECT count(*) INTO v_distinct FROM (
+        SELECT recipient_hash FROM public.outbound_send_events
+         WHERE inbox_id = p_inbox_id
+           AND kind = 'recipient'
+           AND content_hash = p_content_hash
+           AND created_at > v_now - (p_fanout_window_ms || ' milliseconds')::interval
+        UNION
+        SELECT unnest(p_recipient_hashes)
+      ) AS recipients;
+      IF v_distinct > v_limit THEN
+        -- Held for one window, the same span the count looks back over.
+        v_hold_until := v_now + (p_fanout_window_ms || ' milliseconds')::interval;
+        INSERT INTO public.inbox_send_brakes (inbox_id, workspace_id, fanout_hold_until, fanout_content_hash, updated_at)
+        VALUES (p_inbox_id, p_workspace_id, v_hold_until, p_content_hash, v_now)
+        ON CONFLICT (inbox_id) DO UPDATE
+          SET fanout_hold_until = EXCLUDED.fanout_hold_until,
+              fanout_content_hash = EXCLUDED.fanout_content_hash,
+              updated_at = v_now;
+        RETURN jsonb_build_object('decision', 'hold', 'reason', 'fanout', 'retry_at', v_hold_until, 'newly_tripped', true);
+      END IF;
+    END IF;
+  END IF;
+
+  IF COALESCE(p_commit, true) THEN
+    INSERT INTO public.outbound_send_events (workspace_id, inbox_id, kind, messages)
+    VALUES (p_workspace_id, p_inbox_id, 'message', v_messages);
+    IF p_content_hash IS NOT NULL AND COALESCE(cardinality(p_recipient_hashes), 0) > 0 THEN
+      INSERT INTO public.outbound_send_events (workspace_id, inbox_id, kind, content_hash, recipient_hash)
+      SELECT p_workspace_id, p_inbox_id, 'recipient', p_content_hash, r
+        FROM (SELECT DISTINCT unnest(p_recipient_hashes) AS r) AS distinct_recipients
+       WHERE r IS NOT NULL;
+    END IF;
+  END IF;
+
+  RETURN jsonb_build_object('decision', 'allow');
+END;
+$$;
+
+-- ── outbound_send_refusal ───────────────────────────────────────────────────
+-- Count one provider spam/policy refusal for an inbox. The p_threshold-th
+-- refusal inside p_window_ms pauses the inbox for p_pause_ms. Returns jsonb
+-- { paused, newly_tripped, retry_at? }.
+CREATE OR REPLACE FUNCTION public.outbound_send_refusal(
+  p_workspace_id uuid,
+  p_inbox_id     uuid,
+  p_threshold    integer,
+  p_window_ms    bigint,
+  p_pause_ms     bigint
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_now    timestamptz := now();
+  v_count  bigint;
+  v_until  timestamptz;
+  v_active timestamptz;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('outbound_send_gate:' || p_inbox_id::text, 0));
+
+  INSERT INTO public.outbound_send_events (workspace_id, inbox_id, kind)
+  VALUES (p_workspace_id, p_inbox_id, 'refusal');
+
+  SELECT refusal_pause_until INTO v_active FROM public.inbox_send_brakes WHERE inbox_id = p_inbox_id;
+  IF v_active IS NOT NULL AND v_active > v_now THEN
+    RETURN jsonb_build_object('paused', true, 'newly_tripped', false, 'retry_at', v_active);
+  END IF;
+
+  SELECT count(*) INTO v_count FROM public.outbound_send_events
+   WHERE inbox_id = p_inbox_id AND kind = 'refusal'
+     AND created_at > v_now - (p_window_ms || ' milliseconds')::interval;
+  IF v_count < p_threshold THEN
+    RETURN jsonb_build_object('paused', false, 'newly_tripped', false);
+  END IF;
+
+  v_until := v_now + (p_pause_ms || ' milliseconds')::interval;
+  INSERT INTO public.inbox_send_brakes (inbox_id, workspace_id, refusal_pause_until, updated_at)
+  VALUES (p_inbox_id, p_workspace_id, v_until, v_now)
+  ON CONFLICT (inbox_id) DO UPDATE
+    SET refusal_pause_until = EXCLUDED.refusal_pause_until, updated_at = v_now;
+  RETURN jsonb_build_object('paused', true, 'newly_tripped', true, 'retry_at', v_until);
+END;
+$$;
+
+-- ── outbound_send_refusal (with a message key) ─────────────────────────────
+-- Same as the five-argument version, but one message refused several times
+-- counts once. p_message_key is a SHA-256 hex digest of what identifies the
+-- message (mcp-server/outbound-brakes.ts#refusalMessageKey): a draft id, a
+-- forwarded message id plus recipients, or a subject, body and recipients.
+-- A refusal whose key is already counted inside the window records nothing
+-- and answers { paused, newly_tripped: false, duplicate: true }. A null key
+-- counts every refusal, as before.
+CREATE OR REPLACE FUNCTION public.outbound_send_refusal(
+  p_workspace_id uuid,
+  p_inbox_id     uuid,
+  p_threshold    integer,
+  p_window_ms    bigint,
+  p_pause_ms     bigint,
+  p_message_key  text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_now    timestamptz := now();
+  v_window timestamptz := now() - (p_window_ms || ' milliseconds')::interval;
+  v_count  bigint;
+  v_until  timestamptz;
+  v_active timestamptz;
+  v_key    text := CASE WHEN p_message_key ~ '^[0-9a-f]{64}$' THEN p_message_key END;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('outbound_send_gate:' || p_inbox_id::text, 0));
+
+  SELECT refusal_pause_until INTO v_active FROM public.inbox_send_brakes WHERE inbox_id = p_inbox_id;
+
+  IF v_key IS NOT NULL AND EXISTS (
+    SELECT 1 FROM public.outbound_send_events
+     WHERE inbox_id = p_inbox_id AND kind = 'refusal' AND content_hash = v_key AND created_at > v_window
+  ) THEN
+    IF v_active IS NOT NULL AND v_active > v_now THEN
+      RETURN jsonb_build_object('paused', true, 'newly_tripped', false, 'retry_at', v_active, 'duplicate', true);
+    END IF;
+    RETURN jsonb_build_object('paused', false, 'newly_tripped', false, 'duplicate', true);
+  END IF;
+
+  INSERT INTO public.outbound_send_events (workspace_id, inbox_id, kind, content_hash)
+  VALUES (p_workspace_id, p_inbox_id, 'refusal', v_key);
+
+  IF v_active IS NOT NULL AND v_active > v_now THEN
+    RETURN jsonb_build_object('paused', true, 'newly_tripped', false, 'retry_at', v_active);
+  END IF;
+
+  SELECT count(*) INTO v_count FROM public.outbound_send_events
+   WHERE inbox_id = p_inbox_id AND kind = 'refusal' AND created_at > v_window;
+  IF v_count < p_threshold THEN
+    RETURN jsonb_build_object('paused', false, 'newly_tripped', false);
+  END IF;
+
+  v_until := v_now + (p_pause_ms || ' milliseconds')::interval;
+  INSERT INTO public.inbox_send_brakes (inbox_id, workspace_id, refusal_pause_until, updated_at)
+  VALUES (p_inbox_id, p_workspace_id, v_until, v_now)
+  ON CONFLICT (inbox_id) DO UPDATE
+    SET refusal_pause_until = EXCLUDED.refusal_pause_until, updated_at = v_now;
+  RETURN jsonb_build_object('paused', true, 'newly_tripped', true, 'retry_at', v_until);
+END;
+$$;
+
+
+CREATE OR REPLACE FUNCTION public.purge_outbound_send_events()
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_events bigint;
+  v_brakes bigint;
+BEGIN
+  DELETE FROM public.outbound_send_events WHERE created_at < now() - interval '2 days';
+  GET DIAGNOSTICS v_events = ROW_COUNT;
+  DELETE FROM public.inbox_send_brakes
+   WHERE COALESCE(fanout_hold_until, '-infinity') < now() - interval '1 day'
+     AND COALESCE(refusal_pause_until, '-infinity') < now() - interval '1 day';
+  GET DIAGNOSTICS v_brakes = ROW_COUNT;
+  RETURN jsonb_build_object('outbound_send_events', v_events, 'inbox_send_brakes', v_brakes);
+END;
+$$;
+
+-- ============================================================
+-- Send history retention: purge_send_history()
+-- (migration 20261030120000_retention_low_risk.sql, identical body). Clears
+-- the stored message of finished scheduled sends and decided approvals after
+-- 7 days, deletes approvals after 90 days, and drops expired idempotency keys
+-- and bulk plans. The hosted schema runs it daily from pg_cron; self-host has
+-- no pg_cron, so run `SELECT public.purge_send_history();` daily from your own
+-- scheduler. Some tables it names are created further down; plpgsql
+-- resolves names at call time, so that order is fine.
+-- ============================================================
+CREATE OR REPLACE FUNCTION public.purge_send_history()
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  c_batch    constant integer := 1000;
+  v_n        integer;
+  v_sends    integer := 0;
+  v_retired  integer := 0;
+  v_cleared  integer := 0;
+  v_deleted  integer := 0;
+  v_idem     integer := 0;
+  v_plans    integer := 0;
+BEGIN
+  -- scheduled_sends: message body of finished sends.
+  LOOP
+    UPDATE public.scheduled_sends
+    SET    payload = '{}'::jsonb,
+           payload_encrypted = true
+    WHERE  id IN (
+      SELECT s.id
+      FROM   public.scheduled_sends s
+      WHERE  s.status IN ('sent', 'error', 'cancelled')
+        AND  s.updated_at < now() - interval '7 days'
+        AND  s.payload <> '{}'::jsonb
+        AND  NOT (s.payload_encrypted = false
+                  AND jsonb_typeof(s.payload) = 'object'
+                  AND s.payload ? 'approval_id')
+      LIMIT  c_batch
+    );
+    GET DIAGNOSTICS v_n = ROW_COUNT;
+    v_sends := v_sends + v_n;
+    EXIT WHEN v_n < c_batch;
+  END LOOP;
+
+  -- send_approvals: retire requests that expired while nobody looked.
+  UPDATE public.send_approvals
+  SET    status = 'expired',
+         decided_at = coalesce(expires_at, created_at + interval '24 hours')
+  WHERE  status = 'pending'
+    AND  coalesce(expires_at, created_at + interval '24 hours') < now() - interval '1 day';
+  GET DIAGNOSTICS v_retired = ROW_COUNT;
+
+  -- send_approvals: message body 7 days after the decision.
+  LOOP
+    UPDATE public.send_approvals
+    SET    payload = '{}'::jsonb
+    WHERE  id IN (
+      SELECT a.id
+      FROM   public.send_approvals a
+      WHERE  a.status IN ('approved', 'rejected', 'cancelled', 'expired')
+        AND  coalesce(a.decided_at, a.created_at) < now() - interval '7 days'
+        AND  a.payload <> '{}'::jsonb
+        AND  NOT EXISTS (
+               SELECT 1 FROM public.scheduled_sends s
+               WHERE  s.status IN ('pending', 'sending')
+                 AND  (s.id = a.dispatch_scheduled_send_id
+                       OR (s.payload_encrypted = false
+                           AND jsonb_typeof(s.payload) = 'object'
+                           AND s.payload ->> 'approval_id' = a.id::text))
+             )
+      LIMIT  c_batch
+    );
+    GET DIAGNOSTICS v_n = ROW_COUNT;
+    v_cleared := v_cleared + v_n;
+    EXIT WHEN v_n < c_batch;
+  END LOOP;
+
+  -- send_approvals: the record itself after 90 days.
+  LOOP
+    DELETE FROM public.send_approvals
+    WHERE  id IN (
+      SELECT a.id
+      FROM   public.send_approvals a
+      WHERE  a.status <> 'pending'
+        AND  a.created_at < now() - interval '90 days'
+        AND  NOT EXISTS (
+               SELECT 1 FROM public.scheduled_sends s
+               WHERE  s.status IN ('pending', 'sending')
+                 AND  (s.id = a.dispatch_scheduled_send_id
+                       OR (s.payload_encrypted = false
+                           AND jsonb_typeof(s.payload) = 'object'
+                           AND s.payload ->> 'approval_id' = a.id::text))
+             )
+      LIMIT  c_batch
+    );
+    GET DIAGNOSTICS v_n = ROW_COUNT;
+    v_deleted := v_deleted + v_n;
+    EXIT WHEN v_n < c_batch;
+  END LOOP;
+
+  LOOP
+    DELETE FROM public.outbound_idempotency
+    WHERE  id IN (
+      SELECT id FROM public.outbound_idempotency
+      WHERE  expires_at < now() - interval '1 day'
+      LIMIT  c_batch * 5
+    );
+    GET DIAGNOSTICS v_n = ROW_COUNT;
+    v_idem := v_idem + v_n;
+    EXIT WHEN v_n < c_batch * 5;
+  END LOOP;
+
+  LOOP
+    DELETE FROM public.bulk_plans
+    WHERE  id IN (
+      SELECT id FROM public.bulk_plans
+      WHERE  expires_at < now() - interval '7 days'
+      LIMIT  c_batch * 5
+    );
+    GET DIAGNOSTICS v_n = ROW_COUNT;
+    v_plans := v_plans + v_n;
+    EXIT WHEN v_n < c_batch * 5;
+  END LOOP;
+
+  RETURN jsonb_build_object(
+    'scheduled_sends_cleared', v_sends,
+    'send_approvals_retired', v_retired,
+    'send_approvals_cleared', v_cleared,
+    'send_approvals_deleted', v_deleted,
+    'outbound_idempotency', v_idem,
+    'bulk_plans', v_plans
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.purge_send_history() FROM PUBLIC, anon, authenticated;
+
+-- ============================================================
 -- The rest of the data plane, copied from the hosted schema (pg_dump of
 -- public, 2026-10-15) with RLS policies, grants to anon/authenticated and
 -- auth.users foreign keys removed (they point at public.users here).
@@ -345,8 +951,9 @@ $$;
 --                    usage_limit_events, workspace_usage_exemptions,
 --                    user_usage_entitlements, user_billing
 --   send review      send_approvals, outbound_idempotency
---   drafts           draft_lineage, draft_card_activity
+--   drafts           draft_lineage, draft_card_activity, draft_events
 --   bulk operations  bulk_plans, bulk_runs
+--   subscriptions    subscription_plans, unsubscribe_requests
 --   automations      triage_rules, triage_runs, triage_run_items,
 --                    triage_seen_messages
 --   clients          mcp_client_capabilities, workspace_members
@@ -401,6 +1008,11 @@ CREATE TABLE IF NOT EXISTS public.usage_limit_events (
     CONSTRAINT usage_limit_events_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS usage_limit_events_occurred_idx ON public.usage_limit_events (occurred_at DESC);
+-- limit_kind: 'actions' (the MCP action cap) or 'inboxes' (the hosted Pro
+-- inbox cap). mcp-server filters on it; an install created before the column
+-- existed gets it here.
+ALTER TABLE public.usage_limit_events
+  ADD COLUMN IF NOT EXISTS limit_kind text DEFAULT 'actions' NOT NULL;
 CREATE INDEX IF NOT EXISTS usage_limit_events_workspace_occurred_idx ON public.usage_limit_events (workspace_id, occurred_at DESC);
 
 CREATE TABLE IF NOT EXISTS public.user_billing (
@@ -413,11 +1025,22 @@ CREATE TABLE IF NOT EXISTS public.user_billing (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     current_period_start timestamp with time zone,
+    -- Pause / downgrade state (20261024233000). Hosted-only in practice (a
+    -- self-host stack has no Stripe), mirrored because
+    -- workspace_action_allowance() reads paused_from.
+    paused_from timestamp with time zone,
+    pause_resumes_at timestamp with time zone,
+    pending_plan text,
+    pending_plan_effective_at timestamp with time zone,
+    inbox_keep_order jsonb,
+    pause_history jsonb DEFAULT '[]'::jsonb NOT NULL,
     CONSTRAINT user_billing_pkey PRIMARY KEY (user_id),
     CONSTRAINT user_billing_stripe_customer_id_key UNIQUE (stripe_customer_id),
     CONSTRAINT user_billing_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_user_billing_stripe_customer_id ON public.user_billing (stripe_customer_id) WHERE (stripe_customer_id IS NOT NULL);
+ALTER TABLE public.user_billing
+  ADD COLUMN IF NOT EXISTS last_decline_code text;
 
 CREATE TABLE IF NOT EXISTS public.user_usage_entitlements (
     user_id uuid NOT NULL,
@@ -430,11 +1053,23 @@ CREATE TABLE IF NOT EXISTS public.user_usage_entitlements (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     unlimited_inboxes boolean DEFAULT false NOT NULL,
-    CONSTRAINT user_usage_entitlements_kind_check CHECK ((kind = ANY (ARRAY['standard'::text, 'comped_scale'::text]))),
-    CONSTRAINT user_usage_entitlements_source_check CHECK ((source = ANY (ARRAY['migration'::text, 'support'::text, 'promotion'::text]))),
+    referral_personal_until timestamp with time zone,
+    CONSTRAINT user_usage_entitlements_kind_check CHECK ((kind = ANY (ARRAY['standard'::text, 'comped_scale'::text, 'referral_personal'::text]))),
+    CONSTRAINT user_usage_entitlements_source_check CHECK ((source = ANY (ARRAY['migration'::text, 'support'::text, 'promotion'::text, 'referral'::text]))),
     CONSTRAINT user_usage_entitlements_pkey PRIMARY KEY (user_id),
     CONSTRAINT user_usage_entitlements_granted_by_fkey FOREIGN KEY (granted_by) REFERENCES public.users(id) ON DELETE SET NULL,
     CONSTRAINT user_usage_entitlements_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE
+);
+
+
+-- Runtime switches (hosted: 20261019150000). The server reads
+-- pro_features_public through workspace_pro_features(); a missing row is off.
+CREATE TABLE IF NOT EXISTS public.pricing_switches (
+    key text NOT NULL,
+    enabled boolean NOT NULL,
+    note text,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT pricing_switches_pkey PRIMARY KEY (key)
 );
 
 
@@ -625,6 +1260,27 @@ CREATE TABLE IF NOT EXISTS public.send_approvals (
 CREATE INDEX IF NOT EXISTS send_approvals_pending_expiry_idx ON public.send_approvals (expires_at) WHERE (status = 'pending'::text);
 CREATE INDEX IF NOT EXISTS send_approvals_workspace_pending_idx ON public.send_approvals (workspace_id, created_at DESC) WHERE (status = 'pending'::text);
 
+-- Business recipient rule (hosted migration 20261111190100). NULL = any
+-- recipient; otherwise a send outside these exact domains is held for approval.
+ALTER TABLE public.workspaces
+  ADD COLUMN IF NOT EXISTS allowed_recipient_domains text[];
+
+-- Hours a held send stays decidable (hosted migration 20261114110000).
+ALTER TABLE public.workspaces
+  ADD COLUMN IF NOT EXISTS approval_window_hours integer NOT NULL DEFAULT 24;
+
+-- Why a send was held and whose it is (hosted migration 20261111190100).
+ALTER TABLE public.send_approvals
+  ADD COLUMN IF NOT EXISTS hold_reason  text CHECK (hold_reason IS NULL OR hold_reason IN ('recipient_rule')),
+  ADD COLUMN IF NOT EXISTS requested_by uuid REFERENCES public.users(id) ON DELETE SET NULL;
+
+-- Fan-out brake: one held copy per send (hosted migration 20261117120000).
+ALTER TABLE public.send_approvals
+  ADD COLUMN IF NOT EXISTS dedupe_key text CHECK (dedupe_key IS NULL OR dedupe_key ~ '^[0-9a-f]{64}$');
+CREATE INDEX IF NOT EXISTS send_approvals_pending_dedupe_idx
+  ON public.send_approvals (inbox_id, dedupe_key)
+  WHERE status = 'pending' AND dedupe_key IS NOT NULL;
+
 -- Single-use approval dispatch (hosted migration 20261016160400). The
 -- dispatcher binds an approval to the one scheduled_sends row allowed to send
 -- it, and refuses (defers) every approved send while this column is missing.
@@ -790,7 +1446,7 @@ CREATE TABLE IF NOT EXISTS public.draft_card_activity (
     bcc_count smallint,
     reported_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT draft_card_activity_action_check CHECK ((action = ANY (ARRAY['saved'::text, 'sent'::text]))),
+    CONSTRAINT draft_card_activity_action_check CHECK ((action = ANY (ARRAY['saved'::text, 'sent'::text, 'deleted'::text]))),
     CONSTRAINT draft_card_activity_draft_id_check CHECK (((char_length(draft_id) >= 1) AND (char_length(draft_id) <= 1024))),
     CONSTRAINT draft_card_activity_fields_check CHECK ((fields <@ ARRAY['to'::text, 'cc'::text, 'bcc'::text, 'subject'::text, 'body'::text])),
     CONSTRAINT draft_card_activity_revision_check CHECK (((revision IS NULL) OR (revision >= 0))),
@@ -805,6 +1461,29 @@ CREATE TABLE IF NOT EXISTS public.draft_card_activity (
 CREATE INDEX IF NOT EXISTS draft_card_activity_unreported_idx ON public.draft_card_activity (api_key_id, inbox_id, occurred_at) WHERE reported_at IS NULL;
 CREATE INDEX IF NOT EXISTS draft_card_activity_occurred_idx ON public.draft_card_activity (occurred_at);
 CREATE INDEX IF NOT EXISTS draft_card_activity_workspace_idx ON public.draft_card_activity (workspace_id);
+
+-- Draft events (hosted migration 20261027120000): drafted / saved / sent /
+-- deleted / hidden, with via_card, for the hosted growth board. Ids only.
+CREATE TABLE IF NOT EXISTS public.draft_events (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    occurred_at timestamp with time zone DEFAULT now() NOT NULL,
+    workspace_id uuid NOT NULL,
+    inbox_id uuid,
+    api_key_id uuid,
+    line_id uuid,
+    event text NOT NULL,
+    via_card boolean DEFAULT false NOT NULL,
+    card_offered boolean,
+    source text DEFAULT 'live'::text NOT NULL,
+    CONSTRAINT draft_events_event_check CHECK ((event = ANY (ARRAY['drafted'::text, 'saved'::text, 'sent'::text, 'deleted'::text, 'hidden'::text]))),
+    CONSTRAINT draft_events_source_check CHECK ((source = ANY (ARRAY['live'::text, 'backfill'::text]))),
+    CONSTRAINT draft_events_pkey PRIMARY KEY (id),
+    CONSTRAINT draft_events_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE,
+    CONSTRAINT draft_events_inbox_id_fkey FOREIGN KEY (inbox_id) REFERENCES public.inboxes(id) ON DELETE SET NULL,
+    CONSTRAINT draft_events_api_key_id_fkey FOREIGN KEY (api_key_id) REFERENCES public.api_keys(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS draft_events_occurred_idx ON public.draft_events (occurred_at);
+CREATE INDEX IF NOT EXISTS draft_events_workspace_idx ON public.draft_events (workspace_id, occurred_at);
 
 -- Mail relay registry (hosted migration 20261015180000). Read and written only
 -- when the server has a relay configured (SMTP_RELAY_URL), which a self-hosted
@@ -874,7 +1553,7 @@ CREATE TABLE IF NOT EXISTS public.bulk_plans (
     CONSTRAINT bulk_plans_affected_count_check CHECK (((affected_count IS NULL) OR (affected_count >= 0))),
     CONSTRAINT bulk_plans_match_count_check CHECK ((match_count >= 0)),
     CONSTRAINT bulk_plans_operation_check CHECK ((operation = ANY (ARRAY['email_delete'::text, 'email_organize'::text]))),
-    CONSTRAINT bulk_plans_scope_kind_check CHECK ((scope_kind = ANY (ARRAY['explicit_ids'::text, 'search'::text]))),
+    CONSTRAINT bulk_plans_scope_kind_check CHECK ((scope_kind = ANY (ARRAY['explicit_ids'::text, 'search'::text, 'undo'::text]))),
     CONSTRAINT bulk_plans_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'executing'::text, 'executed'::text, 'cancelled'::text, 'expired'::text, 'failed'::text]))),
     CONSTRAINT bulk_plans_pkey PRIMARY KEY (id),
     CONSTRAINT bulk_plans_api_key_id_fkey FOREIGN KEY (api_key_id) REFERENCES public.api_keys(id) ON DELETE SET NULL,
@@ -939,6 +1618,11 @@ CREATE TABLE IF NOT EXISTS public.triage_rules (
     deleted_at timestamp with time zone,
     paused_reason text,
     paused_until timestamp with time zone,
+    include_past_mail boolean DEFAULT false NOT NULL,
+    active_from timestamp with time zone,
+    deep_scan_floor timestamp with time zone,
+    scan_drained_at timestamp with time zone,
+    CONSTRAINT triage_rules_paused_reason_check CHECK (((paused_reason IS NULL) OR (paused_reason = ANY (ARRAY['plan_limit'::text, 'inbox_parked'::text])))),
     CONSTRAINT triage_rules_interval_minutes_check CHECK ((interval_minutes = ANY (ARRAY[15, 30, 60, 180, 360, 720, 1440]))),
     CONSTRAINT triage_rules_interval_required_check CHECK ((interval_minutes IS NOT NULL)),
     CONSTRAINT triage_rules_max_messages_check CHECK (((max_messages_per_run >= 1) AND (max_messages_per_run <= 200))),
@@ -968,6 +1652,7 @@ CREATE TABLE IF NOT EXISTS public.triage_runs (
     skipped integer DEFAULT 0 NOT NULL,
     error_code text,
     error_detail text,
+    queued integer DEFAULT 0 NOT NULL,
     CONSTRAINT triage_runs_completed_at_check CHECK (((status = 'running'::text) = (completed_at IS NULL))),
     CONSTRAINT triage_runs_status_check CHECK ((status = ANY (ARRAY['running'::text, 'completed'::text, 'completed_with_errors'::text, 'failed'::text, 'skipped'::text]))),
     CONSTRAINT triage_runs_trigger_check CHECK ((trigger = ANY (ARRAY['schedule'::text, 'manual'::text]))),
@@ -976,6 +1661,43 @@ CREATE TABLE IF NOT EXISTS public.triage_runs (
     CONSTRAINT triage_runs_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS triage_runs_rule_idx ON public.triage_runs (rule_id, started_at DESC);
+
+-- When a rule starts, and when the dedupe ledger's coverage resets. See
+-- supabase/migrations/20261031210000_triage_engine_start_and_ledger.sql. The
+-- ledger has no age-based delete: it lasts as long as the rule.
+CREATE OR REPLACE FUNCTION public.triage_rules_set_start()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    NEW.active_from := CASE WHEN NEW.enabled THEN now() ELSE NULL END;
+    NEW.scan_drained_at := NULL;
+    RETURN NEW;
+  END IF;
+  IF NEW.active_from IS NULL AND NEW.enabled AND (
+       NOT OLD.enabled
+       OR (OLD.include_past_mail AND NOT NEW.include_past_mail)
+     ) THEN
+    NEW.active_from := now();
+  END IF;
+  IF NEW.filter IS DISTINCT FROM OLD.filter
+     OR NEW.inbox_id IS DISTINCT FROM OLD.inbox_id
+     OR NEW.include_past_mail IS DISTINCT FROM OLD.include_past_mail THEN
+    NEW.scan_drained_at := NULL;
+  END IF;
+  IF NEW.include_past_mail AND NOT OLD.include_past_mail THEN
+    NEW.deep_scan_floor := NULL;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS triage_rules_set_start ON public.triage_rules;
+CREATE TRIGGER triage_rules_set_start
+  BEFORE INSERT OR UPDATE ON public.triage_rules
+  FOR EACH ROW EXECUTE FUNCTION public.triage_rules_set_start();
 
 CREATE TABLE IF NOT EXISTS public.triage_run_items (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -989,12 +1711,23 @@ CREATE TABLE IF NOT EXISTS public.triage_run_items (
     undo_state jsonb,
     undone_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT triage_run_items_outcome_check CHECK ((outcome = ANY (ARRAY['applied'::text, 'queued_for_approval'::text, 'failed'::text, 'skipped_duplicate'::text]))),
+    CONSTRAINT triage_run_items_outcome_check CHECK ((outcome = ANY (ARRAY['applied'::text, 'queued_for_approval'::text, 'failed'::text, 'skipped_duplicate'::text, 'skipped_loop'::text]))),
     CONSTRAINT triage_run_items_pkey PRIMARY KEY (id),
     CONSTRAINT triage_run_items_rule_id_fkey FOREIGN KEY (rule_id) REFERENCES public.triage_rules(id) ON DELETE CASCADE,
     CONSTRAINT triage_run_items_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.triage_runs(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS triage_run_items_run_idx ON public.triage_run_items (run_id, created_at);
+
+-- The rule that queued a held forward (hosted migration 20261031150000). Added
+-- here because send_approvals is created before triage_rules.
+ALTER TABLE public.send_approvals
+  ADD COLUMN IF NOT EXISTS triage_rule_id uuid REFERENCES public.triage_rules(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS triage_rule_name text;
+CREATE INDEX IF NOT EXISTS send_approvals_triage_rule_idx ON public.send_approvals (triage_rule_id, status, created_at DESC) WHERE (triage_rule_id IS NOT NULL);
+-- "Forward again" on an expired rule forward (hosted migration 20261031170000).
+ALTER TABLE public.send_approvals
+  ADD COLUMN IF NOT EXISTS reforward_of uuid REFERENCES public.send_approvals(id) ON DELETE SET NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS send_approvals_reforward_of_key ON public.send_approvals (reforward_of) WHERE (reforward_of IS NOT NULL);
 
 CREATE TABLE IF NOT EXISTS public.triage_seen_messages (
     rule_id uuid NOT NULL,
@@ -1026,6 +1759,62 @@ CREATE TABLE IF NOT EXISTS public.inbox_sender_aliases (
 CREATE UNIQUE INDEX IF NOT EXISTS inbox_sender_aliases_inbox_address_key
   ON public.inbox_sender_aliases (inbox_id, lower(email_address));
 
+-- Subscription cleanup (20261024210000). senders and progress are ciphertext.
+CREATE TABLE IF NOT EXISTS public.subscription_plans (
+  id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  workspace_id         uuid NOT NULL REFERENCES public.workspaces(id) ON DELETE CASCADE,
+  inbox_id             uuid NOT NULL REFERENCES public.inboxes(id) ON DELETE CASCADE,
+  api_key_id           uuid REFERENCES public.api_keys(id) ON DELETE SET NULL,
+  senders              jsonb NOT NULL,
+  senders_encrypted    boolean NOT NULL DEFAULT true,
+  sender_count         integer NOT NULL CHECK (sender_count >= 0),
+  summary              jsonb NOT NULL DEFAULT '{}'::jsonb,
+  window_days          integer NOT NULL CHECK (window_days BETWEEN 1 AND 365),
+  scanned              integer NOT NULL DEFAULT 0 CHECK (scanned >= 0),
+  truncated            boolean NOT NULL DEFAULT false,
+  created_at           timestamptz NOT NULL DEFAULT now(),
+  expires_at           timestamptz NOT NULL,
+  used_at              timestamptz,
+  used_by_api_key_id   uuid REFERENCES public.api_keys(id) ON DELETE SET NULL,
+  progress             jsonb,
+  backlog_action       text CHECK (backlog_action IS NULL OR backlog_action IN ('archive', 'keep')),
+  backlog_moved        integer NOT NULL DEFAULT 0 CHECK (backlog_moved >= 0),
+  backlog_remaining    integer NOT NULL DEFAULT 0 CHECK (backlog_remaining >= 0),
+  backlog_leased_until timestamptz
+);
+CREATE INDEX IF NOT EXISTS subscription_plans_workspace_created_idx
+  ON public.subscription_plans (workspace_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS public.unsubscribe_requests (
+  id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  workspace_id     uuid NOT NULL REFERENCES public.workspaces(id) ON DELETE CASCADE,
+  inbox_id         uuid NOT NULL REFERENCES public.inboxes(id) ON DELETE CASCADE,
+  plan_id          uuid REFERENCES public.subscription_plans(id) ON DELETE SET NULL,
+  api_key_id       uuid REFERENCES public.api_keys(id) ON DELETE SET NULL,
+  sender_key       text NOT NULL,
+  sender_domain    text,
+  display_name     text,
+  from_address     text,
+  method           text NOT NULL CHECK (method IN ('one_click', 'mailto', 'link', 'none')),
+  status           text NOT NULL CHECK (status IN ('pending', 'requested', 'failed', 'draft_ready', 'needs_user', 'filtered', 'skipped_unsafe', 'stopped', 'still_sending')),
+  http_status      integer,
+  error            text,
+  url_host         text,
+  draft_id         text,
+  idempotency_key  text NOT NULL UNIQUE,
+  requested_at     timestamptz,
+  check_after      timestamptz,
+  checked_at       timestamptz,
+  check_leased_at  timestamptz,
+  check_attempts   integer NOT NULL DEFAULT 0,
+  claimed_at       timestamptz,
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  updated_at       timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS unsubscribe_requests_follow_up_idx
+  ON public.unsubscribe_requests (check_after)
+  WHERE checked_at IS NULL AND check_after IS NOT NULL;
+
 
 CREATE OR REPLACE TRIGGER billing_email_sends_updated_at
   BEFORE UPDATE ON public.billing_email_sends
@@ -1047,6 +1836,28 @@ CREATE OR REPLACE TRIGGER user_usage_entitlements_updated_at
 -- RPCs the server calls. Bodies match the hosted functions; only
 -- emit_system_event differs (see its comment).
 -- ============================================================
+
+-- Pro feature gate inputs (hosted: 20261024235100_pro_features_gate.sql).
+CREATE OR REPLACE FUNCTION public.workspace_pro_features(p_workspace_id uuid) RETURNS TABLE(plan text, comped_scale boolean, rollout_enabled boolean, public_launch boolean)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  SELECT
+    CASE WHEN e.kind = 'comped_scale'
+      AND (e.expires_at IS NULL OR e.expires_at > now()) THEN 'pro'
+      ELSE w.plan
+    END AS plan,
+    COALESCE(e.kind = 'comped_scale' AND (e.expires_at IS NULL OR e.expires_at > now()), false) AS comped_scale,
+    w.pro_features_enabled AS rollout_enabled,
+    COALESCE(
+      (SELECT s.enabled FROM public.pricing_switches s WHERE s.key = 'pro_features_public'),
+      false
+    ) AS public_launch
+  FROM public.workspaces w
+  LEFT JOIN public.user_usage_entitlements e ON e.user_id = w.owner_id
+  WHERE w.id = p_workspace_id
+    AND w.deleted_at IS NULL;
+$$;
 
 CREATE OR REPLACE FUNCTION public.workspace_action_allowance(p_workspace_id uuid) RETURNS TABLE(plan text, owner_id uuid, exempt boolean, exempt_reason text, cap integer, period_start timestamp with time zone, period_end timestamp with time zone, grace_ends_at timestamp with time zone, in_grace boolean, used integer, remaining integer)
     LANGUAGE plpgsql STABLE SECURITY DEFINER
@@ -1086,6 +1897,7 @@ DECLARE
   v_remaining       integer;
   v_ub_start        timestamptz;
   v_ub_end          timestamptz;
+  v_paused_from     timestamptz;
 BEGIN
   -- (a) The workspace. deleted_at is irrelevant: a soft-deleted workspace
   -- cannot make tool calls, and if it is restored its allowance must not have
@@ -1173,7 +1985,13 @@ BEGIN
     v_grace_ends_at := v_created_at + c_grace;
     v_in_grace := v_now < v_grace_ends_at;
     v_period_end := v_month_end;
-    v_period_start := LEAST(GREATEST(v_month_start, v_grace_ends_at), v_month_end);
+    -- A paused subscriber's window opens no earlier than paused_from
+    -- (20261024233000). Always NULL on a self-host stack.
+    SELECT ub.paused_from INTO v_paused_from
+    FROM public.user_billing ub
+    WHERE ub.user_id = v_owner_id AND ub.paused_from <= v_now
+    LIMIT 1;
+    v_period_start := LEAST(GREATEST(v_month_start, v_grace_ends_at, v_paused_from), v_month_end);
     v_cap := c_free_cap;
   END IF;
 
@@ -1201,6 +2019,114 @@ BEGIN
     v_used, v_remaining;
 END;
 $$;
+
+-- tools/call pre-handler reads in one round trip (migration 20261020100000).
+CREATE OR REPLACE FUNCTION public.mcp_tools_call_preflight(
+  p_key_hash text,
+  p_key_window_starts timestamptz[],
+  p_workspace_window_start timestamptz,
+  p_include_allowance boolean
+)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_key           jsonb;
+  v_key_id        uuid;
+  v_workspace_id  uuid;
+  v_workspace     jsonb;
+  v_owner_id      uuid;
+  v_entitlement   jsonb;
+  v_allowance     jsonb;
+  v_key_counts    jsonb;
+  v_ws_count      bigint;
+BEGIN
+  -- (a) The key. key_hash is UNIQUE, so at most one row.
+  SELECT jsonb_build_object(
+           'id', k.id,
+           'workspace_id', k.workspace_id,
+           'created_by', k.created_by,
+           'name', k.name,
+           'key_prefix', k.key_prefix,
+           'key_hash', k.key_hash,
+           'scopes', k.scopes,
+           'inbox_ids', k.inbox_ids,
+           'expires_at', k.expires_at,
+           'last_used_at', k.last_used_at,
+           'deleted_at', k.deleted_at,
+           'created_at', k.created_at,
+           'card_build_notified', k.card_build_notified
+         ),
+         k.id,
+         k.workspace_id
+    INTO v_key, v_key_id, v_workspace_id
+  FROM public.api_keys k
+  WHERE k.key_hash = p_key_hash
+    AND k.deleted_at IS NULL
+    AND (k.expires_at IS NULL OR k.expires_at > now());
+
+  IF v_key IS NULL THEN
+    RETURN jsonb_build_object('key', NULL);
+  END IF;
+
+  -- (b) Per-key activity_log counts, one per window start, in the caller's
+  -- order. Same filter as checkRateLimit's HEAD count=exact queries.
+  SELECT COALESCE(jsonb_agg(c.n ORDER BY c.ord), '[]'::jsonb)
+    INTO v_key_counts
+  FROM (
+    SELECT t.ord,
+           (SELECT count(*) FROM public.activity_log a
+             WHERE a.api_key_id = v_key_id AND a.created_at >= t.s) AS n
+    FROM unnest(p_key_window_starts) WITH ORDINALITY AS t(s, ord)
+  ) c;
+
+  -- (c) The workspace row checkPlanQuota reads, with the two activation
+  -- markers markFirstProductUse rides on.
+  SELECT jsonb_build_object(
+           'plan', w.plan,
+           'grandfathered', w.grandfathered,
+           'owner_id', w.owner_id,
+           'analytics_first_tool_used_at', w.analytics_first_tool_used_at,
+           'onboarding_value_activated_at', w.onboarding_value_activated_at
+         ),
+         w.owner_id
+    INTO v_workspace, v_owner_id
+  FROM public.workspaces w
+  WHERE w.id = v_workspace_id;
+
+  IF v_workspace IS NOT NULL THEN
+    -- (d) The owner's entitlement (user_id is the primary key).
+    SELECT jsonb_build_object('kind', e.kind, 'expires_at', e.expires_at)
+      INTO v_entitlement
+    FROM public.user_usage_entitlements e
+    WHERE e.user_id = v_owner_id;
+
+    -- (e) The workspace's trailing-minute count for the plan ceiling.
+    SELECT count(*) INTO v_ws_count
+    FROM public.activity_log a
+    WHERE a.workspace_id = v_workspace_id
+      AND a.created_at >= p_workspace_window_start;
+  END IF;
+
+  -- (f) The allowance row, only when the call may be metered.
+  IF p_include_allowance THEN
+    SELECT to_jsonb(a) INTO v_allowance
+    FROM public.workspace_action_allowance(v_workspace_id) a
+    LIMIT 1;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'key', v_key,
+    'key_counts', v_key_counts,
+    'workspace', v_workspace,
+    'entitlement', v_entitlement,
+    'workspace_count', v_ws_count,
+    'allowance', v_allowance
+  );
+END;
+$function$;
 
 CREATE OR REPLACE FUNCTION public.reserve_action_usage(p_workspace_id uuid, p_tool_name text, p_meter_version integer, p_cap integer, p_period_start timestamp with time zone, p_period_end timestamp with time zone) RETURNS TABLE(reservation_id uuid, allowed boolean, used_actions integer)
     LANGUAGE plpgsql SECURITY DEFINER
@@ -1385,13 +2311,25 @@ BEGIN
              AND a.tool_name <> 'contact_search'
          END;
 
+  -- Unattended IMAP work: automation runs that got past the provider search.
+  IF p_protocol = 'imap' THEN
+    SELECT v_calls + count(*)
+      INTO v_calls
+      FROM public.triage_runs r
+      JOIN public.triage_rules t ON t.id = r.rule_id
+      JOIN public.inboxes i ON i.id = t.inbox_id
+     WHERE r.started_at > v_since
+       AND r.status IN ('completed', 'completed_with_errors', 'skipped')
+       AND lower(i.imap_host) = v_host;
+  END IF;
+
   -- Successes the relay carried are not evidence that the host works directly.
   SELECT COALESCE(sum(s.count), 0)
     INTO v_rescued
     FROM public.mail_relay_stats s
    WHERE s.host = v_host
      AND s.protocol = p_protocol
-     AND s.route = 'fallback'
+     AND s.route IN ('fallback', 'learned')
      AND s.outcome = 'ok'
      AND s.hour >= date_trunc('hour', v_since);
 
@@ -1569,6 +2507,264 @@ AS $$
 $$;
 
 -- ============================================================
+-- TABLE: reminders  (Pro follow-ups and snoozes; hosted migration
+-- 20261024235200). message_ref and summary are AES-256-GCM wrappers
+-- {"v":1,"data":...} under ENCRYPTION_KEY. The hosted pg_cron job that drives
+-- /reminders-dispatch is not part of self-host: POST that route with
+-- X-Dispatch-Secret from your own scheduler (every minute) to run reminders.
+-- =====================================================
+
+-- ============================================================
+CREATE TABLE IF NOT EXISTS public.reminders (
+  id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  workspace_id         uuid NOT NULL REFERENCES public.workspaces(id) ON DELETE CASCADE,
+  inbox_id             uuid NOT NULL REFERENCES public.inboxes(id) ON DELETE CASCADE,
+  api_key_id           uuid REFERENCES public.api_keys(id) ON DELETE SET NULL,
+  kind                 text NOT NULL CHECK (kind IN ('follow_up', 'snooze')),
+  status               text NOT NULL DEFAULT 'pending'
+                         CHECK (status IN ('pending', 'due', 'replied', 'returned', 'done', 'cancelled', 'failed')),
+  condition            text NOT NULL DEFAULT 'always' CHECK (condition IN ('always', 'no_reply')),
+  due_at               timestamptz NOT NULL,
+  next_check_at        timestamptz,
+  message_digest       text NOT NULL,
+  message_ref          jsonb NOT NULL,
+  summary              jsonb,
+  folder               text,
+  claimed_at           timestamptz,
+  lease_token          uuid,
+  consecutive_failures integer NOT NULL DEFAULT 0,
+  last_error_code      text,
+  last_checked_at      timestamptz,
+  replied_at           timestamptz,
+  returned_at          timestamptz,
+  completed_at         timestamptz,
+  created_at           timestamptz NOT NULL DEFAULT now(),
+  updated_at           timestamptz NOT NULL DEFAULT now()
+);
+-- Who set the reminder up (20261111190000). NULL = the key's creator.
+ALTER TABLE public.reminders
+  ADD COLUMN IF NOT EXISTS created_by uuid REFERENCES public.users(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS reminders_due_idx ON public.reminders (next_check_at)
+  WHERE status IN ('pending', 'due') AND claimed_at IS NULL AND next_check_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS reminders_inbox_open_idx ON public.reminders (inbox_id, next_check_at)
+  WHERE status IN ('pending', 'due');
+CREATE INDEX IF NOT EXISTS reminders_workspace_status_idx ON public.reminders (workspace_id, status, due_at);
+CREATE UNIQUE INDEX IF NOT EXISTS reminders_open_message_uniq ON public.reminders (inbox_id, kind, message_digest)
+  WHERE status IN ('pending', 'due', 'failed');
+CREATE OR REPLACE TRIGGER reminders_updated_at
+  BEFORE UPDATE ON public.reminders
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+
+-- ── Re-arm on reconnect ─────────────────────────────────────────────────────
+-- A snooze never goes 'failed' on an auth, inbox or transport error: it backs
+-- off (5 min, 15 min, 1 h, 4 h, then daily) and keeps trying, because giving up
+-- would leave the message hidden. When the user reconnects or re-authorises the
+-- inbox, every backed-off reminder of it is due again at once, so a snoozed
+-- message comes back within a minute of the fix rather than at the next daily
+-- retry. Snoozes only once their own time has come; open follow-ups always.
+-- Fires on the inbox becoming active, or on a new password / refresh token
+-- while active. Harmless when nothing has failed (no row matches).
+CREATE OR REPLACE FUNCTION public.reminders_rearm_on_reconnect()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  UPDATE public.reminders
+     SET next_check_at = now()
+   WHERE inbox_id = NEW.id
+     AND status IN ('pending', 'due')
+     AND consecutive_failures > 0
+     AND claimed_at IS NULL
+     AND next_check_at > now()
+     AND (kind = 'follow_up' OR due_at <= now());
+  RETURN NEW;
+END;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.reminders_rearm_on_reconnect() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS reminders_rearm_on_reconnect ON public.inboxes;
+CREATE TRIGGER reminders_rearm_on_reconnect
+  AFTER UPDATE OF status, imap_password, oauth_refresh_token ON public.inboxes
+  FOR EACH ROW
+  WHEN (
+    NEW.status = 'active' AND (
+      OLD.status IS DISTINCT FROM NEW.status
+      OR OLD.imap_password IS DISTINCT FROM NEW.imap_password
+      OR OLD.oauth_refresh_token IS DISTINCT FROM NEW.oauth_refresh_token
+    )
+  )
+  EXECUTE FUNCTION public.reminders_rearm_on_reconnect();
+-- ============================================================
+-- Checkout link in the Free-cap refusal (hosted migrations
+-- 20260903120000_experiments and 20261024180000_chat_checkout_links).
+--
+-- The seeded workspace is exempt from the Free cap, so a self-host install
+-- never refuses for it and never reaches these. They are here because the
+-- server names them (self-host-schema.test.ts holds every .from/.rpc to this
+-- file), and so an operator who sets CHAT_CHECKOUT_LINK by mistake gets a
+-- quiet "no link" instead of a PostgREST error on every refusal. Only the
+-- columns and functions the server uses; the hosted read-out and redeem RPCs
+-- belong to the web app and are not copied.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS public.experiments (
+  key                   text PRIMARY KEY CHECK (key ~ '^[a-z0-9_]{2,64}$'),
+  name                  text NOT NULL,
+  description           text,
+  status                text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'running', 'concluded')),
+  variants              jsonb NOT NULL,
+  winner_variant_id     text,
+  retention_goal        text NOT NULL DEFAULT 'mailbox_activity',
+  retention_window_days int NOT NULL DEFAULT 7,
+  created_at            timestamptz NOT NULL DEFAULT now(),
+  updated_at            timestamptz NOT NULL DEFAULT now(),
+  started_at            timestamptz,
+  concluded_at          timestamptz
+);
+ALTER TABLE public.experiments ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.experiments FROM anon, authenticated;
+
+CREATE TABLE IF NOT EXISTS public.experiment_assignments (
+  experiment_key    text NOT NULL REFERENCES public.experiments(key) ON DELETE CASCADE,
+  subject_id        text NOT NULL CHECK (subject_id ~ '^[a-f0-9]{32}$'),
+  variant_id        text NOT NULL,
+  first_assigned_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (experiment_key, subject_id)
+);
+ALTER TABLE public.experiment_assignments ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.experiment_assignments FROM anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.experiment_assign(p_key text, p_subject_id text, p_variant_id text)
+RETURNS text
+LANGUAGE plpgsql
+VOLATILE
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_stored text;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.experiments e, jsonb_array_elements(e.variants) AS v(value)
+    WHERE e.key = p_key AND v.value ->> 'id' = p_variant_id
+  ) THEN
+    RAISE EXCEPTION 'variant % is not part of experiment %', p_variant_id, p_key
+      USING ERRCODE = 'check_violation';
+  END IF;
+  INSERT INTO public.experiment_assignments (experiment_key, subject_id, variant_id)
+  VALUES (p_key, p_subject_id, p_variant_id)
+  ON CONFLICT (experiment_key, subject_id) DO NOTHING;
+  SELECT a.variant_id INTO v_stored FROM public.experiment_assignments a
+  WHERE a.experiment_key = p_key AND a.subject_id = p_subject_id;
+  RETURN v_stored;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.experiment_assign(text, text, text) FROM PUBLIC, anon, authenticated;
+
+CREATE TABLE IF NOT EXISTS public.checkout_links (
+  id                        uuid PRIMARY KEY,
+  token_hash                bytea NOT NULL UNIQUE CHECK (octet_length(token_hash) = 32),
+  workspace_id              uuid NOT NULL REFERENCES public.workspaces(id) ON DELETE CASCADE,
+  owner_user_id             uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  plan_id                   text NOT NULL DEFAULT 'personal' CHECK (plan_id IN ('personal')),
+  billing_interval          text NOT NULL DEFAULT 'month' CHECK (billing_interval IN ('month')),
+  client_label              text NOT NULL DEFAULT 'unknown' CHECK (client_label ~ '^[a-z0-9_.-]{1,40}$'),
+  blocked_tool              text CHECK (blocked_tool IS NULL OR blocked_tool ~ '^[a-z0-9_]{1,64}$'),
+  variant                   text NOT NULL DEFAULT 'link' CHECK (variant ~ '^[a-z0-9_]{1,32}$'),
+  created_at                timestamptz NOT NULL DEFAULT now(),
+  expires_at                timestamptz NOT NULL,
+  first_opened_at           timestamptz,
+  open_count                int NOT NULL DEFAULT 0,
+  stripe_session_id         text,
+  stripe_session_expires_at timestamptz,
+  completed_at              timestamptz
+);
+CREATE INDEX IF NOT EXISTS checkout_links_workspace_live_idx ON public.checkout_links (workspace_id, expires_at DESC);
+ALTER TABLE public.checkout_links ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.checkout_links FROM anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.checkout_link_issue(
+  p_id uuid,
+  p_token_hash bytea,
+  p_workspace_id uuid,
+  p_owner_user_id uuid,
+  p_client_label text,
+  p_blocked_tool text,
+  p_variant text,
+  p_ttl_minutes int DEFAULT 30
+)
+RETURNS TABLE (id uuid, expires_at timestamptz, reused boolean)
+LANGUAGE plpgsql
+VOLATILE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_id uuid;
+  v_expires timestamptz;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('checkout_link:' || p_workspace_id::text, 0));
+  SELECT l.id, l.expires_at INTO v_id, v_expires
+  FROM public.checkout_links l
+  WHERE l.workspace_id = p_workspace_id
+    AND l.owner_user_id = p_owner_user_id
+    AND l.completed_at IS NULL
+    AND l.expires_at > now() + interval '2 minutes'
+  ORDER BY l.expires_at DESC
+  LIMIT 1;
+  IF v_id IS NOT NULL THEN
+    RETURN QUERY SELECT v_id, v_expires, true;
+    RETURN;
+  END IF;
+  INSERT INTO public.checkout_links
+    (id, token_hash, workspace_id, owner_user_id, client_label, blocked_tool, variant, expires_at)
+  VALUES
+    (p_id, p_token_hash, p_workspace_id, p_owner_user_id,
+     coalesce(nullif(p_client_label, ''), 'unknown'), p_blocked_tool,
+     coalesce(nullif(p_variant, ''), 'link'),
+     now() + make_interval(mins => greatest(5, least(p_ttl_minutes, 60))))
+  RETURNING checkout_links.expires_at INTO v_expires;
+  RETURN QUERY SELECT p_id, v_expires, false;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.checkout_link_issue(uuid, bytea, uuid, uuid, text, text, text, int) FROM PUBLIC, anon, authenticated;
+
+-- ============================================================
+-- TABLE: morning_briefs  (Pro daily brief settings and schedule; hosted
+-- migration 20261024235400). The hosted pg_cron job that drives
+-- /morning-brief-dispatch is not part of self-host: POST that route with
+-- X-Dispatch-Secret from your own scheduler (every 5 minutes).
+-- ============================================================
+CREATE TABLE IF NOT EXISTS public.morning_briefs (
+  workspace_id         uuid PRIMARY KEY REFERENCES public.workspaces(id) ON DELETE CASCADE,
+  enabled              boolean NOT NULL DEFAULT false,
+  hour                 smallint NOT NULL DEFAULT 7 CHECK (hour BETWEEN 0 AND 23),
+  timezone             text NOT NULL DEFAULT 'UTC',
+  locale               text NOT NULL DEFAULT 'en' CHECK (locale IN ('en', 'nb', 'fr', 'es', 'de')),
+  inbox_id             uuid REFERENCES public.inboxes(id) ON DELETE SET NULL,
+  vip_senders          text[] NOT NULL DEFAULT '{}',
+  next_due_at          timestamptz,
+  last_local_date      date,
+  last_sent_at         timestamptz,
+  last_run_at          timestamptz,
+  last_outcome         text,
+  last_error_code      text,
+  consecutive_failures integer NOT NULL DEFAULT 0,
+  paused_at            timestamptz,
+  claimed_at           timestamptz,
+  lease_token          uuid,
+  created_at           timestamptz NOT NULL DEFAULT now(),
+  updated_at           timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS morning_briefs_due_idx ON public.morning_briefs (next_due_at NULLS FIRST)
+  WHERE enabled AND paused_at IS NULL AND claimed_at IS NULL;
+CREATE OR REPLACE TRIGGER morning_briefs_updated_at
+  BEFORE UPDATE ON public.morning_briefs
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+-- ============================================================
 -- Grants, service_role bypasses RLS and owns the data plane.
 -- ============================================================
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
@@ -1578,6 +2774,185 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO service_role;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO service_role;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO service_role;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO service_role;
+
+-- ============================================================
+-- Inbox visibility (hosted migration 20261111190000). What a credential acting
+-- as p_user_id may reach; see the hosted migration for the contract. NULL user
+-- acts as the workspace owner.
+-- ============================================================
+CREATE OR REPLACE FUNCTION public.inbox_level_of(
+  p_visibility text,
+  p_owner_user_id uuid,
+  p_everyone_access text,
+  p_grant text,
+  p_user_id uuid
+)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+SET search_path = public
+AS $$
+  SELECT CASE
+           WHEN p_user_id IS NULL THEN NULL
+           WHEN p_visibility = 'private' THEN
+             CASE WHEN p_owner_user_id = p_user_id THEN 'send' END
+           WHEN p_visibility = 'company' THEN
+             COALESCE(p_grant, p_everyone_access)
+         END;
+$$;
+
+-- Hosted 20261201220000: adds send_restricted / send_inbox_ids when the user
+-- can only read some mailbox the key reaches.
+CREATE OR REPLACE FUNCTION public.credential_inbox_scope(
+  p_workspace_id uuid,
+  p_user_id uuid,
+  p_inbox_ids uuid[]
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SET search_path = public
+AS $$
+DECLARE
+  v_user      uuid;
+  v_hidden    uuid[];
+  v_readonly  uuid[];
+  v_ids       uuid[];
+  v_send      uuid[];
+  v_out       jsonb;
+BEGIN
+  SELECT COALESCE(p_user_id, w.owner_id) INTO v_user
+    FROM public.workspaces w WHERE w.id = p_workspace_id;
+  IF v_user IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.workspace_members wm
+     WHERE wm.workspace_id = p_workspace_id AND wm.user_id = v_user
+  ) THEN
+    RETURN jsonb_build_object('restricted', true, 'inbox_ids', '[]'::jsonb);
+  END IF;
+  SELECT
+    COALESCE(array_agg(i.id) FILTER (WHERE public.inbox_level_of(i.visibility, i.owner_user_id, i.everyone_access, a.access, v_user) IS NULL), '{}'),
+    COALESCE(array_agg(i.id) FILTER (WHERE public.inbox_level_of(i.visibility, i.owner_user_id, i.everyone_access, a.access, v_user) = 'read'), '{}')
+    INTO v_hidden, v_readonly
+    FROM public.inboxes i
+    LEFT JOIN public.inbox_access a ON a.inbox_id = i.id AND a.user_id = v_user
+   WHERE i.workspace_id = p_workspace_id;
+  IF cardinality(v_hidden) = 0 THEN
+    v_out := jsonb_build_object('restricted', false, 'inbox_ids', to_jsonb(p_inbox_ids));
+    IF p_inbox_ids IS NOT NULL AND cardinality(p_inbox_ids) > 0 THEN
+      v_ids := p_inbox_ids;
+    ELSE
+      v_ids := ARRAY(SELECT i.id FROM public.inboxes i WHERE i.workspace_id = p_workspace_id ORDER BY i.id);
+    END IF;
+  ELSE
+    IF p_inbox_ids IS NOT NULL AND cardinality(p_inbox_ids) > 0 THEN
+      v_ids := ARRAY(SELECT x FROM unnest(p_inbox_ids) AS x WHERE NOT (x = ANY (v_hidden)));
+    ELSE
+      v_ids := ARRAY(SELECT i.id FROM public.inboxes i
+                      WHERE i.workspace_id = p_workspace_id AND NOT (i.id = ANY (v_hidden))
+                      ORDER BY i.id);
+    END IF;
+    v_out := jsonb_build_object('restricted', true, 'inbox_ids', to_jsonb(v_ids));
+  END IF;
+  IF cardinality(v_readonly) > 0 THEN
+    v_send := ARRAY(SELECT x FROM unnest(v_ids) AS x WHERE NOT (x = ANY (v_readonly)));
+    v_out := v_out || jsonb_build_object('send_restricted', true, 'send_inbox_ids', to_jsonb(v_send));
+  END IF;
+  RETURN v_out;
+END;
+$$;
+
+-- The same scope looked up by the bearer key's hash (asked alongside the
+-- tools/call gate). NULL for an unknown, revoked or expired key.
+CREATE OR REPLACE FUNCTION public.credential_inbox_scope_for_key(p_key_hash text)
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SET search_path = public
+AS $$
+  SELECT public.credential_inbox_scope(k.workspace_id, k.created_by, k.inbox_ids)
+         || jsonb_build_object('key_id', k.id)
+    FROM public.api_keys k
+   WHERE k.key_hash = p_key_hash
+     AND k.deleted_at IS NULL
+     AND (k.expires_at IS NULL OR k.expires_at > now())
+   LIMIT 1;
+$$;
+
+-- ============================================================
+-- Upload slots for email attachments (20261119120000_attachment_uploads).
+-- The self-host stack has no Storage service, so 'upload_link' answers
+-- "uploads are unavailable"; the table exists so the lookups stay valid.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS public.attachment_uploads (
+  id                  uuid PRIMARY KEY,
+  workspace_id        uuid NOT NULL REFERENCES public.workspaces(id) ON DELETE CASCADE,
+  api_key_id          uuid REFERENCES public.api_keys(id) ON DELETE SET NULL,
+  inbox_id            uuid REFERENCES public.inboxes(id) ON DELETE SET NULL,
+  filename            text NOT NULL,
+  mime_type           text NOT NULL,
+  declared_size_bytes bigint,
+  storage_path        text NOT NULL UNIQUE,
+  created_at          timestamptz NOT NULL DEFAULT now(),
+  expires_at          timestamptz NOT NULL DEFAULT now() + interval '2 hours',
+  consumed_at         timestamptz
+);
+CREATE INDEX IF NOT EXISTS attachment_uploads_expires_idx ON public.attachment_uploads (expires_at);
+
+-- Durable attach-route counts (20261206170000_attachment_usage_events).
+-- mcp-server writes the ChatGPT `files` rows; the hosted triggers that count
+-- upload slots are left out, since self-host has no upload storage.
+CREATE TABLE IF NOT EXISTS public.attachment_usage_events (
+  id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  occurred_at  timestamptz NOT NULL DEFAULT now(),
+  workspace_id uuid,
+  source       text NOT NULL,
+  event        text NOT NULL,
+  tool         text,
+  size_bytes   bigint,
+  reason       text
+);
+
+-- ============================================================
+-- Download links for files too large to inline (20261207120000_download_links).
+-- A reference to a file in the mailbox, fetched live when the link is opened.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS public.download_links (
+  id               text PRIMARY KEY,
+  workspace_id     uuid NOT NULL REFERENCES public.workspaces(id) ON DELETE CASCADE,
+  api_key_id       uuid NOT NULL REFERENCES public.api_keys(id) ON DELETE CASCADE,
+  inbox_id         uuid NOT NULL REFERENCES public.inboxes(id) ON DELETE CASCADE,
+  message_id       text NOT NULL,
+  attachment_index integer,
+  content_id       text,
+  sha_prefix       text NOT NULL,
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  expires_at       timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS download_links_expires_idx ON public.download_links (expires_at);
+
+-- ============================================================
+-- Google Drive / OneDrive grants for email_save_to_cloud
+-- (20261206213000_cloud_storage_connections). The self-host stack has no
+-- connect flow for them, so the table stays empty and the tool answers
+-- "not connected"; it exists so the lookup stays valid.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS public.cloud_storage_connections (
+  id                     uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  workspace_id           uuid NOT NULL REFERENCES public.workspaces(id) ON DELETE CASCADE,
+  user_id                uuid NOT NULL,
+  provider               text NOT NULL CHECK (provider IN ('google_drive', 'onedrive')),
+  account_email          text,
+  oauth_access_token     text NOT NULL,
+  oauth_refresh_token    text NOT NULL,
+  oauth_token_expires_at timestamptz,
+  oauth_scope            text,
+  status                 text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'error')),
+  last_error             text,
+  last_used_at           timestamptz,
+  created_at             timestamptz NOT NULL DEFAULT now(),
+  updated_at             timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (workspace_id, user_id, provider)
+);
 
 -- ============================================================
 -- Seed: one operator user + one workspace (fixed UUIDs).
@@ -1602,6 +2977,797 @@ WHERE id = '00000000-0000-0000-0000-000000000001' AND NOT free_action_cap_exempt
 INSERT INTO public.workspace_members (workspace_id, user_id, role)
 VALUES ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', 'owner')
 ON CONFLICT (workspace_id, user_id) DO NOTHING;
+
+-- Reply collision check (hosted migration 20261201170000, mcp-server/reply-collision.ts).
+CREATE TABLE IF NOT EXISTS public.reply_thread_sends (
+  id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  workspace_id uuid NOT NULL REFERENCES public.workspaces(id) ON DELETE CASCADE,
+  inbox_id     uuid NOT NULL REFERENCES public.inboxes(id) ON DELETE CASCADE,
+  thread_hash  text NOT NULL CHECK (thread_hash ~ '^[0-9a-f]{64}$'),
+  sent_by      uuid REFERENCES public.users(id) ON DELETE SET NULL,
+  api_key_id   uuid,
+  sent_at      timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_reply_thread_sends_inbox_thread_time
+  ON public.reply_thread_sends (inbox_id, thread_hash, sent_at);
+CREATE INDEX IF NOT EXISTS idx_reply_thread_sends_sent_at
+  ON public.reply_thread_sends (sent_at);
+CREATE INDEX IF NOT EXISTS idx_reply_thread_sends_workspace_id
+  ON public.reply_thread_sends (workspace_id);
+CREATE INDEX IF NOT EXISTS idx_reply_thread_sends_sent_by
+  ON public.reply_thread_sends (sent_by);
+
+ALTER TABLE public.reply_thread_sends ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.reply_thread_sends FROM PUBLIC, anon, authenticated;
+
+-- ── inbox_reply_shared ─────────────────────────────────────────────────────
+-- Can more than one person send from this mailbox? A live company-wide
+-- mailbox in a workspace with at least two members.
+CREATE OR REPLACE FUNCTION public.inbox_reply_shared(p_inbox_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+      FROM public.inboxes i
+     WHERE i.id = p_inbox_id
+       AND i.deleted_at IS NULL
+       AND i.visibility = 'company'
+       AND (SELECT count(*) FROM public.workspace_members wm WHERE wm.workspace_id = i.workspace_id) >= 2
+  );
+$$;
+REVOKE EXECUTE ON FUNCTION public.inbox_reply_shared(uuid) FROM PUBLIC, anon, authenticated;
+GRANT  EXECUTE ON FUNCTION public.inbox_reply_shared(uuid) TO service_role;
+
+-- ── reply_thread_recent ────────────────────────────────────────────────────
+-- Replies by someone else in this conversation after p_since (at most 24
+-- hours back), newest first, with the sender's name. "Someone else" is a
+-- different person; a row with no person (deleted user, unattended send) is
+-- someone else unless it came from the same key.
+CREATE OR REPLACE FUNCTION public.reply_thread_recent(
+  p_inbox_id    uuid,
+  p_thread_hash text,
+  p_since       timestamptz,
+  p_user_id     uuid,
+  p_api_key_id  uuid
+)
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+           'sent_at', r.sent_at,
+           'sent_by', r.sent_by,
+           'name', nullif(btrim(coalesce(u.display_name, '')), ''),
+           'email', u.email
+         ) ORDER BY r.sent_at DESC), '[]'::jsonb)
+    FROM (
+      SELECT * FROM public.reply_thread_sends s
+       WHERE s.inbox_id = p_inbox_id
+         AND s.thread_hash = p_thread_hash
+         AND s.sent_at > greatest(coalesce(p_since, now() - interval '24 hours'), now() - interval '24 hours')
+         AND CASE
+               WHEN s.sent_by IS NOT NULL AND p_user_id IS NOT NULL THEN s.sent_by <> p_user_id
+               WHEN s.api_key_id IS NOT NULL AND p_api_key_id IS NOT NULL THEN s.api_key_id <> p_api_key_id
+               ELSE true
+             END
+       ORDER BY s.sent_at DESC
+       LIMIT 5
+    ) r
+    LEFT JOIN public.users u ON u.id = r.sent_by;
+$$;
+REVOKE EXECUTE ON FUNCTION public.reply_thread_recent(uuid, text, timestamptz, uuid, uuid) FROM PUBLIC, anon, authenticated;
+GRANT  EXECUTE ON FUNCTION public.reply_thread_recent(uuid, text, timestamptz, uuid, uuid) TO service_role;
+
+-- ── reply_thread_record ────────────────────────────────────────────────────
+-- Record one sent reply, and prune this mailbox's rows older than 7 days.
+CREATE OR REPLACE FUNCTION public.reply_thread_record(
+  p_workspace_id uuid,
+  p_inbox_id     uuid,
+  p_thread_hash  text,
+  p_user_id      uuid,
+  p_api_key_id   uuid
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  INSERT INTO public.reply_thread_sends (workspace_id, inbox_id, thread_hash, sent_by, api_key_id)
+  SELECT p_workspace_id, p_inbox_id, p_thread_hash,
+         (SELECT u.id FROM public.users u WHERE u.id = p_user_id),
+         p_api_key_id;
+  DELETE FROM public.reply_thread_sends
+   WHERE inbox_id = p_inbox_id
+     AND sent_at < now() - interval '7 days';
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION public.reply_thread_record(uuid, uuid, text, uuid, uuid) FROM PUBLIC, anon, authenticated;
+GRANT  EXECUTE ON FUNCTION public.reply_thread_record(uuid, uuid, text, uuid, uuid) TO service_role;
+
+-- ============================================================
+-- No-approval rules. A self-hosted install has no dashboard to set one in, so these
+-- tables stay empty and every rule forward waits for approval. The functions are
+-- here because mcp-server calls them. See 20261031230000_no_approval_rules.sql.
+-- ============================================================
+CREATE OR REPLACE FUNCTION public.no_approval_recipients_valid(p_recipients text[])
+RETURNS boolean
+LANGUAGE sql
+IMMUTABLE
+SET search_path = ''
+AS $fn$
+  SELECT cardinality(p_recipients) BETWEEN 1 AND 20
+     AND NOT EXISTS (
+       SELECT 1 FROM unnest(p_recipients) AS r(address)
+       WHERE address IS NULL
+          OR char_length(address) > 254
+          OR address <> lower(btrim(address))
+          OR address !~ '^[a-z0-9.!#$&''+^_`{|}~-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$'
+     );
+$fn$;
+
+CREATE TABLE IF NOT EXISTS public.no_approval_rules (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  workspace_id uuid NOT NULL REFERENCES public.workspaces(id) ON DELETE CASCADE,
+  name         text NOT NULL CHECK (char_length(btrim(name)) BETWEEN 1 AND 80),
+  recipients   text[] NOT NULL CHECK (public.no_approval_recipients_valid(recipients)),
+  scope        text NOT NULL DEFAULT 'all_automations'
+               CHECK (scope IN ('all_automations', 'chosen_automations')),
+  -- NULL: every inbox in the workspace.
+  inbox_ids    uuid[],
+  daily_limit  integer NOT NULL DEFAULT 25 CHECK (daily_limit BETWEEN 1 AND 100),
+  -- The zone "today" is counted in, taken from the browser of the person saving.
+  -- Workspaces have no zone of their own.
+  time_zone    text NOT NULL DEFAULT 'UTC' CHECK (char_length(time_zone) BETWEEN 1 AND 64),
+  verified_senders_only boolean NOT NULL DEFAULT true,
+  enabled      boolean NOT NULL DEFAULT false,
+  -- Mail dated before this keeps waiting: turning a rule on never sends old mail.
+  enabled_at   timestamptz,
+  -- Set when repeated send failures stop this rule. A person resumes it.
+  paused_at    timestamptz,
+  paused_reason text,
+  consecutive_failures integer NOT NULL DEFAULT 0,
+  created_by   uuid REFERENCES public.users(id) ON DELETE SET NULL,
+  updated_by   uuid REFERENCES public.users(id) ON DELETE SET NULL,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  updated_at   timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.no_approval_rule_automations (
+  no_approval_rule_id uuid NOT NULL REFERENCES public.no_approval_rules(id) ON DELETE CASCADE,
+  triage_rule_id      uuid NOT NULL REFERENCES public.triage_rules(id) ON DELETE CASCADE,
+  workspace_id        uuid NOT NULL REFERENCES public.workspaces(id) ON DELETE CASCADE,
+  fingerprint         text NOT NULL,
+  confirmed_by        uuid REFERENCES public.users(id) ON DELETE SET NULL,
+  confirmed_at        timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (no_approval_rule_id, triage_rule_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.no_approval_usage (
+  no_approval_rule_id uuid NOT NULL REFERENCES public.no_approval_rules(id) ON DELETE CASCADE,
+  day                 date NOT NULL,
+  used                integer NOT NULL DEFAULT 0 CHECK (used >= 0),
+  PRIMARY KEY (no_approval_rule_id, day)
+);
+
+CREATE TABLE IF NOT EXISTS public.no_approval_workspace_state (
+  workspace_id uuid PRIMARY KEY REFERENCES public.workspaces(id) ON DELETE CASCADE,
+  paused_at    timestamptz,
+  paused_by    uuid REFERENCES public.users(id) ON DELETE SET NULL,
+  updated_at   timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.send_approvals
+  ADD COLUMN IF NOT EXISTS no_approval_rule_id uuid REFERENCES public.no_approval_rules(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS no_approval_rule_name text,
+  ADD COLUMN IF NOT EXISTS no_approval_usage jsonb,
+  ADD COLUMN IF NOT EXISTS no_approval_wait_reason text,
+  ADD COLUMN IF NOT EXISTS receipt_notice_id uuid;
+ALTER TABLE public.send_approvals DROP CONSTRAINT IF EXISTS send_approvals_decided_via_check;
+ALTER TABLE public.send_approvals ADD CONSTRAINT send_approvals_decided_via_check
+  CHECK (decided_via IS NULL OR decided_via IN ('dashboard', 'review_page', 'mcp_app', 'no_approval_rule'));
+
+CREATE OR REPLACE FUNCTION public.triage_rule_fingerprint(
+  p_filter jsonb, p_action jsonb, p_inbox_id uuid, p_api_key_id uuid
+)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+SET search_path = ''
+AS $fn$
+  SELECT encode(
+    pg_catalog.sha256(convert_to(jsonb_build_array(p_filter, p_action, p_inbox_id, p_api_key_id)::text, 'UTF8')),
+    'hex'
+  );
+$fn$;
+
+CREATE OR REPLACE FUNCTION public.no_approval_evaluate(
+  p_triage_rule_id uuid,
+  p_recipients     text[],
+  p_sender_verdict text DEFAULT NULL,
+  p_message_date   timestamptz DEFAULT NULL,
+  p_check_limit    boolean DEFAULT false
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $fn$
+DECLARE
+  v_rule       record;
+  v_candidate  record;
+  v_recipients text[];
+  v_to         text[];
+  v_remaining  text[];
+  v_reachable  text[] := '{}';
+  v_chosen     uuid[] := '{}';
+  v_primary    record;
+  v_has_primary boolean := false;
+  v_voided     boolean := false;
+  v_over       boolean := false;
+  v_unverified boolean := false;
+  v_past       boolean := false;
+  v_paused     boolean := false;
+  v_paused_all boolean;
+  v_off        text[];
+  v_used       integer;
+  v_reason     text;
+BEGIN
+  SELECT id, workspace_id, inbox_id, api_key_id, filter, action, deleted_at
+    INTO v_rule
+    FROM public.triage_rules
+   WHERE id = p_triage_rule_id;
+  IF NOT FOUND OR v_rule.deleted_at IS NOT NULL THEN
+    RETURN jsonb_build_object('covered', false, 'reason', 'rule_gone');
+  END IF;
+
+  SELECT coalesce(array_agg(DISTINCT lower(btrim(r))), '{}') INTO v_recipients
+    FROM unnest(p_recipients) AS r WHERE r IS NOT NULL AND btrim(r) <> '';
+  IF cardinality(v_recipients) = 0 THEN
+    RETURN jsonb_build_object('covered', false, 'reason', NULL);
+  END IF;
+
+  IF v_rule.action->>'type' IS DISTINCT FROM 'forward' THEN
+    RETURN jsonb_build_object('covered', false, 'reason', NULL);
+  END IF;
+  IF jsonb_typeof(v_rule.action->'to') = 'array' THEN
+    SELECT coalesce(array_agg(lower(btrim(value))), '{}') INTO v_to
+      FROM jsonb_array_elements_text(v_rule.action->'to');
+  ELSE
+    v_to := '{}';
+  END IF;
+  IF NOT (v_recipients <@ v_to) THEN
+    RETURN jsonb_build_object('covered', false, 'reason', 'recipients_changed');
+  END IF;
+
+  -- Pause all stops everything, but it only explains a wait for a forward that
+  -- would otherwise have gone: checked at the very end, below.
+  v_paused_all := EXISTS (SELECT 1 FROM public.no_approval_workspace_state s
+                          WHERE s.workspace_id = v_rule.workspace_id AND s.paused_at IS NOT NULL);
+
+  v_remaining := v_recipients;
+  FOR v_candidate IN
+    SELECT r.*
+      FROM public.no_approval_rules r
+     WHERE r.workspace_id = v_rule.workspace_id
+       AND r.enabled
+       AND (r.inbox_ids IS NULL OR v_rule.inbox_id = ANY (r.inbox_ids))
+       AND r.recipients && v_recipients
+     ORDER BY r.created_at, r.id
+  LOOP
+    IF v_candidate.scope = 'chosen_automations' THEN
+      -- Not on the list: this rule says nothing about this automation.
+      CONTINUE WHEN NOT EXISTS (
+        SELECT 1 FROM public.no_approval_rule_automations a
+         WHERE a.no_approval_rule_id = v_candidate.id AND a.triage_rule_id = v_rule.id
+      );
+    END IF;
+    v_reachable := v_reachable || v_candidate.recipients;
+
+    IF p_sender_verdict = 'unverified' AND v_candidate.verified_senders_only THEN
+      v_unverified := true;
+      CONTINUE;
+    END IF;
+
+    IF v_candidate.scope = 'chosen_automations' AND NOT EXISTS (
+      SELECT 1 FROM public.no_approval_rule_automations a
+       WHERE a.no_approval_rule_id = v_candidate.id
+         AND a.triage_rule_id = v_rule.id
+         AND a.fingerprint = public.triage_rule_fingerprint(v_rule.filter, v_rule.action, v_rule.inbox_id, v_rule.api_key_id)
+    ) THEN
+      v_voided := true;
+      CONTINUE;
+    END IF;
+    IF v_candidate.paused_at IS NOT NULL THEN
+      v_paused := true;
+      CONTINUE;
+    END IF;
+    IF p_message_date IS NOT NULL AND (v_candidate.enabled_at IS NULL OR p_message_date < v_candidate.enabled_at) THEN
+      v_past := true;
+      CONTINUE;
+    END IF;
+    IF p_check_limit THEN
+      SELECT u.used INTO v_used
+        FROM public.no_approval_usage u
+       WHERE u.no_approval_rule_id = v_candidate.id
+         AND u.day = (now() AT TIME ZONE v_candidate.time_zone)::date;
+      IF coalesce(v_used, 0) >= v_candidate.daily_limit THEN
+        v_over := true;
+        CONTINUE;
+      END IF;
+    END IF;
+
+    -- Greedy: the oldest rule that still adds an address. A rule adding nothing
+    -- is not counted against.
+    IF v_remaining && v_candidate.recipients THEN
+      v_chosen := v_chosen || v_candidate.id;
+      v_remaining := ARRAY(SELECT unnest(v_remaining) EXCEPT SELECT unnest(v_candidate.recipients));
+      IF NOT v_has_primary THEN
+        v_primary := v_candidate;
+        v_has_primary := true;
+      END IF;
+    END IF;
+  END LOOP;
+
+  IF cardinality(v_remaining) > 0 THEN
+    -- What a rule that is switched off would add. It covers nothing; it only says
+    -- why this forward waits.
+    SELECT coalesce(array_agg(DISTINCT x.address), '{}') INTO v_off
+      FROM public.no_approval_rules r, unnest(r.recipients) AS x(address)
+     WHERE r.workspace_id = v_rule.workspace_id
+       AND NOT r.enabled
+       AND (r.inbox_ids IS NULL OR v_rule.inbox_id = ANY (r.inbox_ids))
+       AND (r.scope = 'all_automations' OR EXISTS (
+             SELECT 1 FROM public.no_approval_rule_automations a
+              WHERE a.no_approval_rule_id = r.id AND a.triage_rule_id = v_rule.id));
+    IF NOT (v_recipients <@ (v_reachable || v_off)) THEN
+      -- Nothing to say about an address nobody trusted, unless another was trusted.
+      v_reason := CASE WHEN v_recipients && (v_reachable || v_off) THEN 'address_not_covered' END;
+    -- A person has to see these whatever else is in the way, so they come first: a
+    -- failed sender over the daily limit must not read as only over the limit, and
+    -- then be approved in bulk.
+    ELSIF p_sender_verdict = 'failed' THEN v_reason := 'sender_failed';
+    ELSIF p_sender_verdict = 'unreadable' OR v_unverified THEN v_reason := 'sender_unverified';
+    ELSIF NOT (v_recipients <@ v_reachable) THEN v_reason := 'coverage_off';
+    ELSIF v_voided THEN v_reason := 'coverage_voided';
+    ELSIF v_paused THEN v_reason := 'coverage_paused';
+    ELSIF v_past THEN v_reason := 'past_mail';
+    ELSIF v_over THEN v_reason := 'daily_limit';
+    END IF;
+    RETURN jsonb_build_object('covered', false, 'reason', v_reason);
+  END IF;
+
+  -- Fails whatever the setting. A verdict that could not be read fails closed.
+  IF p_sender_verdict = 'failed' THEN
+    RETURN jsonb_build_object('covered', false, 'reason', 'sender_failed');
+  END IF;
+  IF p_sender_verdict = 'unreadable' THEN
+    RETURN jsonb_build_object('covered', false, 'reason', 'sender_unverified');
+  END IF;
+
+  -- Covered in every way but this. After the sender checks, so a mail that failed
+  -- them says so, and stays out of "Approve all", whatever the pause says.
+  IF v_paused_all THEN
+    RETURN jsonb_build_object('covered', false, 'reason', 'paused_all');
+  END IF;
+
+  RETURN jsonb_build_object(
+    'covered', true,
+    'reason', NULL,
+    'rule_ids', to_jsonb(v_chosen),
+    'primary_rule_id', v_primary.id,
+    'primary_rule_name', v_primary.name
+  );
+END;
+$fn$;
+
+CREATE OR REPLACE FUNCTION public.no_approval_auto_decide(
+  p_approval_id    uuid,
+  p_revision       integer,
+  p_recipients     text[],
+  p_sender_verdict text,
+  p_message_date   timestamptz
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $fn$
+DECLARE
+  v_approval public.send_approvals%ROWTYPE;
+  v_result   jsonb;
+  v_rule_id  uuid;
+  v_rule     public.no_approval_rules%ROWTYPE;
+  v_day      date;
+  v_usage    jsonb := '[]'::jsonb;
+BEGIN
+  IF p_sender_verdict IS NULL THEN
+    RETURN jsonb_build_object('decided', false, 'reason', 'sender_unverified');
+  END IF;
+
+  SELECT * INTO v_approval FROM public.send_approvals WHERE id = p_approval_id FOR UPDATE;
+  IF NOT FOUND
+     OR v_approval.status <> 'pending'
+     OR v_approval.operation <> 'email_forward'
+     OR v_approval.triage_rule_id IS NULL
+     OR v_approval.reforward_of IS NOT NULL
+     OR v_approval.revision IS DISTINCT FROM p_revision
+     OR (v_approval.expires_at IS NOT NULL AND v_approval.expires_at <= now()) THEN
+    RETURN jsonb_build_object('decided', false, 'reason', NULL);
+  END IF;
+
+  -- Serialises the daily count for this workspace. Always the same order.
+  PERFORM 1 FROM public.no_approval_rules
+    WHERE workspace_id = v_approval.workspace_id ORDER BY id FOR UPDATE;
+
+  v_result := public.no_approval_evaluate(v_approval.triage_rule_id, p_recipients, p_sender_verdict, p_message_date, true);
+  IF NOT coalesce((v_result->>'covered')::boolean, false) THEN
+    UPDATE public.send_approvals
+       SET no_approval_wait_reason = v_result->>'reason'
+     WHERE id = p_approval_id;
+    RETURN jsonb_build_object('decided', false, 'reason', v_result->>'reason');
+  END IF;
+
+  FOR v_rule_id IN SELECT (value #>> '{}')::uuid FROM jsonb_array_elements(v_result->'rule_ids') LOOP
+    SELECT * INTO v_rule FROM public.no_approval_rules WHERE id = v_rule_id;
+    v_day := (now() AT TIME ZONE v_rule.time_zone)::date;
+    INSERT INTO public.no_approval_usage (no_approval_rule_id, day, used)
+    VALUES (v_rule_id, v_day, 1)
+    ON CONFLICT (no_approval_rule_id, day) DO UPDATE SET used = public.no_approval_usage.used + 1;
+    v_usage := v_usage || jsonb_build_object('rule_id', v_rule_id, 'day', v_day);
+  END LOOP;
+
+  UPDATE public.send_approvals
+     SET status = 'approved',
+         decided_at = now(),
+         decided_by = NULL,
+         decided_via = 'no_approval_rule',
+         no_approval_rule_id = (v_result->>'primary_rule_id')::uuid,
+         no_approval_rule_name = v_result->>'primary_rule_name',
+         no_approval_usage = v_usage,
+         no_approval_wait_reason = NULL
+   WHERE id = p_approval_id;
+
+  -- The same marker decide.ts writes. The dispatcher takes it from here.
+  INSERT INTO public.scheduled_sends (workspace_id, inbox_id, payload, payload_encrypted, send_at, status)
+  VALUES (
+    v_approval.workspace_id,
+    v_approval.inbox_id,
+    jsonb_build_object('approval_id', v_approval.id),
+    false,
+    now(),
+    'pending'
+  );
+
+  RETURN jsonb_build_object(
+    'decided', true,
+    'rule_id', v_result->>'primary_rule_id',
+    'rule_name', v_result->>'primary_rule_name'
+  );
+END;
+$fn$;
+
+CREATE OR REPLACE FUNCTION public.no_approval_recheck(p_approval_id uuid, p_recipients text[])
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $fn$
+DECLARE
+  v_approval public.send_approvals%ROWTYPE;
+BEGIN
+  SELECT * INTO v_approval FROM public.send_approvals WHERE id = p_approval_id;
+  IF NOT FOUND OR v_approval.triage_rule_id IS NULL THEN
+    RETURN jsonb_build_object('covered', false, 'reason', 'rule_gone');
+  END IF;
+  RETURN public.no_approval_evaluate(v_approval.triage_rule_id, p_recipients, NULL, NULL, false);
+END;
+$fn$;
+
+CREATE OR REPLACE FUNCTION public.no_approval_return_to_waiting(
+  p_approval_id uuid,
+  p_scheduled_send_id uuid,
+  p_reason text
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $fn$
+DECLARE
+  v_approval public.send_approvals%ROWTYPE;
+  v_entry    jsonb;
+BEGIN
+  SELECT * INTO v_approval FROM public.send_approvals WHERE id = p_approval_id FOR UPDATE;
+  IF NOT FOUND OR v_approval.status <> 'approved' OR v_approval.decided_via IS DISTINCT FROM 'no_approval_rule' THEN
+    RETURN false;
+  END IF;
+
+  FOR v_entry IN SELECT value FROM jsonb_array_elements(coalesce(v_approval.no_approval_usage, '[]'::jsonb)) LOOP
+    UPDATE public.no_approval_usage
+       SET used = greatest(used - 1, 0)
+     WHERE no_approval_rule_id = (v_entry->>'rule_id')::uuid
+       AND day = (v_entry->>'day')::date;
+  END LOOP;
+
+  UPDATE public.send_approvals
+     SET status = 'pending',
+         decided_at = NULL,
+         decided_by = NULL,
+         decided_via = NULL,
+         dispatch_scheduled_send_id = NULL,
+         no_approval_rule_id = NULL,
+         no_approval_rule_name = NULL,
+         no_approval_usage = NULL,
+         no_approval_wait_reason = left(p_reason, 60)
+   WHERE id = p_approval_id;
+
+  UPDATE public.scheduled_sends
+     SET status = 'cancelled',
+         error_detail = 'back to waiting for approval: ' || left(p_reason, 60),
+         updated_at = now()
+   WHERE id = p_scheduled_send_id AND status IN ('pending', 'sending');
+
+  RETURN true;
+END;
+$fn$;
+
+CREATE OR REPLACE FUNCTION public.no_approval_note_send_result(p_approval_id uuid, p_ok boolean)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $fn$
+DECLARE
+  v_approval public.send_approvals%ROWTYPE;
+  v_entry    jsonb;
+  v_rule_id  uuid;
+  v_rule     public.no_approval_rules%ROWTYPE;
+BEGIN
+  SELECT * INTO v_approval FROM public.send_approvals WHERE id = p_approval_id;
+  IF NOT FOUND OR v_approval.decided_via IS DISTINCT FROM 'no_approval_rule' THEN
+    RETURN;
+  END IF;
+  FOR v_entry IN SELECT value FROM jsonb_array_elements(coalesce(v_approval.no_approval_usage, '[]'::jsonb)) LOOP
+    v_rule_id := (v_entry->>'rule_id')::uuid;
+    IF p_ok THEN
+      UPDATE public.no_approval_rules SET consecutive_failures = 0
+       WHERE id = v_rule_id AND consecutive_failures <> 0;
+      CONTINUE;
+    END IF;
+    UPDATE public.no_approval_rules
+       SET consecutive_failures = consecutive_failures + 1,
+           paused_at = CASE WHEN consecutive_failures + 1 >= 3 THEN coalesce(paused_at, now()) ELSE paused_at END,
+           paused_reason = CASE WHEN consecutive_failures + 1 >= 3 THEN 'send_failures' ELSE paused_reason END
+     WHERE id = v_rule_id
+     RETURNING * INTO v_rule;
+  END LOOP;
+END;
+$fn$;
+
+CREATE OR REPLACE FUNCTION public.no_approval_workspace_coverage(p_workspace_id uuid)
+RETURNS TABLE (triage_rule_id uuid, runs_without_approval boolean, reason text, rule_names text[])
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $fn$
+DECLARE
+  v_rule   record;
+  v_to     text[];
+  v_result jsonb;
+BEGIN
+  -- Nothing configured, so nothing to work out: the usual case, and self-host.
+  IF NOT EXISTS (SELECT 1 FROM public.no_approval_rules r WHERE r.workspace_id = p_workspace_id) THEN
+    RETURN;
+  END IF;
+  FOR v_rule IN
+    SELECT t.id, t.action FROM public.triage_rules t
+     WHERE t.workspace_id = p_workspace_id AND t.deleted_at IS NULL AND t.action->>'type' = 'forward'
+  LOOP
+    IF jsonb_typeof(v_rule.action->'to') <> 'array' THEN CONTINUE; END IF;
+    SELECT coalesce(array_agg(value), '{}') INTO v_to FROM jsonb_array_elements_text(v_rule.action->'to');
+    v_result := public.no_approval_evaluate(v_rule.id, v_to, NULL, NULL, false);
+    triage_rule_id := v_rule.id;
+    runs_without_approval := coalesce((v_result->>'covered')::boolean, false);
+    reason := v_result->>'reason';
+    rule_names := CASE WHEN runs_without_approval THEN ARRAY(
+      SELECT r.name FROM public.no_approval_rules r
+       WHERE r.id IN (SELECT (value #>> '{}')::uuid FROM jsonb_array_elements(v_result->'rule_ids'))
+       ORDER BY r.created_at, r.id
+    ) ELSE '{}'::text[] END;
+    RETURN NEXT;
+  END LOOP;
+END;
+$fn$;
+
+-- ── imap_connection_leases ────────────────────────────────────────────────
+-- Per-mailbox IMAP connection slots shared by every edge isolate
+-- (supabase/migrations/20261206120000_imap_connection_leases.sql).
+CREATE TABLE IF NOT EXISTS public.imap_connection_leases (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  mailbox_key text NOT NULL,
+  acquired_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS imap_connection_leases_key_idx
+  ON public.imap_connection_leases (mailbox_key, expires_at);
+
+ALTER TABLE public.imap_connection_leases ENABLE ROW LEVEL SECURITY;
+-- No policies: only the service role (which bypasses RLS) touches it.
+REVOKE ALL ON public.imap_connection_leases FROM anon, authenticated;
+
+-- Take one lease for `p_key` if fewer than `p_max` live ones exist.
+-- Returns the lease id, or NULL when the mailbox is at its limit.
+CREATE OR REPLACE FUNCTION public.acquire_imap_connection_lease(
+  p_key text,
+  p_max integer,
+  p_ttl_seconds integer
+) RETURNS uuid
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $fn$
+DECLARE
+  v_live integer;
+  v_id uuid;
+BEGIN
+  -- Serialises acquirers of the same mailbox only; other mailboxes never wait.
+  PERFORM pg_advisory_xact_lock(hashtextextended('imap_lease:' || p_key, 0));
+
+  DELETE FROM public.imap_connection_leases
+   WHERE mailbox_key = p_key AND expires_at <= now();
+
+  SELECT count(*) INTO v_live
+    FROM public.imap_connection_leases
+   WHERE mailbox_key = p_key;
+
+  IF v_live >= GREATEST(p_max, 1) THEN
+    RETURN NULL;
+  END IF;
+
+  INSERT INTO public.imap_connection_leases (mailbox_key, expires_at)
+  VALUES (p_key, now() + make_interval(secs => GREATEST(p_ttl_seconds, 1)))
+  RETURNING id INTO v_id;
+
+  -- Self-trimming for keys nobody acquires again, about once in 500 calls.
+  IF random() < 0.002 THEN
+    DELETE FROM public.imap_connection_leases WHERE expires_at < now() - interval '1 hour';
+  END IF;
+
+  RETURN v_id;
+END;
+$fn$;
+
+CREATE OR REPLACE FUNCTION public.release_imap_connection_lease(p_id uuid)
+RETURNS void
+LANGUAGE sql
+SECURITY INVOKER
+SET search_path = ''
+AS $fn$
+  DELETE FROM public.imap_connection_leases WHERE id = p_id;
+$fn$;
+
+REVOKE ALL ON FUNCTION public.acquire_imap_connection_lease(text, integer, integer) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.release_imap_connection_lease(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.acquire_imap_connection_lease(text, integer, integer) TO service_role;
+GRANT EXECUTE ON FUNCTION public.release_imap_connection_lease(uuid) TO service_role;
+GRANT ALL ON public.imap_connection_leases TO service_role;
+
+-- ── imap_mailbox_cap_overrides ──────────────────────────────────────────────
+-- A mailbox whose host refused us inside our limit gets a lower limit for a
+-- while (supabase/migrations/20261206150000_imap_connection_refusal_cap.sql).
+CREATE TABLE IF NOT EXISTS public.imap_mailbox_cap_overrides (
+  mailbox_key text PRIMARY KEY,
+  cap integer NOT NULL CHECK (cap >= 1),
+  expires_at timestamptz NOT NULL
+);
+
+ALTER TABLE public.imap_mailbox_cap_overrides ENABLE ROW LEVEL SECURITY;
+-- No policies: only the service role (which bypasses RLS) touches it.
+REVOKE ALL ON public.imap_mailbox_cap_overrides FROM anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.acquire_imap_connection_lease(
+  p_key text,
+  p_max integer,
+  p_ttl_seconds integer
+) RETURNS uuid
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $fn$
+DECLARE
+  v_max integer := GREATEST(p_max, 1);
+  v_override integer;
+  v_live integer;
+  v_id uuid;
+BEGIN
+  -- Serialises acquirers of the same mailbox only; other mailboxes never wait.
+  PERFORM pg_advisory_xact_lock(hashtextextended('imap_lease:' || p_key, 0));
+
+  SELECT cap INTO v_override
+    FROM public.imap_mailbox_cap_overrides
+   WHERE mailbox_key = p_key AND expires_at > now();
+  IF v_override IS NOT NULL THEN
+    v_max := LEAST(v_max, v_override);
+  END IF;
+
+  DELETE FROM public.imap_connection_leases
+   WHERE mailbox_key = p_key AND expires_at <= now();
+
+  SELECT count(*) INTO v_live
+    FROM public.imap_connection_leases
+   WHERE mailbox_key = p_key;
+
+  IF v_live >= v_max THEN
+    RETURN NULL;
+  END IF;
+
+  INSERT INTO public.imap_connection_leases (mailbox_key, expires_at)
+  VALUES (p_key, now() + make_interval(secs => GREATEST(p_ttl_seconds, 1)))
+  RETURNING id INTO v_id;
+
+  -- Self-trimming for keys nobody acquires again, about once in 500 calls.
+  IF random() < 0.002 THEN
+    DELETE FROM public.imap_connection_leases WHERE expires_at < now() - interval '1 hour';
+    DELETE FROM public.imap_mailbox_cap_overrides WHERE expires_at < now() - interval '1 hour';
+  END IF;
+
+  RETURN v_id;
+END;
+$fn$;
+
+-- The host refused the connection lease `p_id` was taken for. Drops the lease
+-- and caps the mailbox at the leases still live (never below 1) for
+-- `p_cap_seconds`. A lease that is already gone (expired, released) is a no-op.
+CREATE OR REPLACE FUNCTION public.report_imap_connection_refused(
+  p_id uuid,
+  p_cap_seconds integer
+) RETURNS void
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $fn$
+DECLARE
+  v_key text;
+  v_live integer;
+BEGIN
+  SELECT mailbox_key INTO v_key FROM public.imap_connection_leases WHERE id = p_id;
+  IF v_key IS NULL THEN
+    RETURN;
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtextextended('imap_lease:' || v_key, 0));
+
+  DELETE FROM public.imap_connection_leases WHERE id = p_id;
+
+  SELECT count(*) INTO v_live
+    FROM public.imap_connection_leases
+   WHERE mailbox_key = v_key AND expires_at > now();
+
+  INSERT INTO public.imap_mailbox_cap_overrides (mailbox_key, cap, expires_at)
+  VALUES (v_key, GREATEST(v_live, 1), now() + make_interval(secs => GREATEST(p_cap_seconds, 1)))
+  ON CONFLICT (mailbox_key) DO UPDATE
+    SET cap = EXCLUDED.cap,
+        expires_at = EXCLUDED.expires_at;
+END;
+$fn$;
+
+REVOKE ALL ON FUNCTION public.acquire_imap_connection_lease(text, integer, integer) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.report_imap_connection_refused(uuid, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.acquire_imap_connection_lease(text, integer, integer) TO service_role;
+GRANT EXECUTE ON FUNCTION public.report_imap_connection_refused(uuid, integer) TO service_role;
+GRANT ALL ON public.imap_mailbox_cap_overrides TO service_role;
 
 -- PostgREST caches the schema at startup; tell it to re-read after `make migrate`.
 NOTIFY pgrst, 'reload schema';

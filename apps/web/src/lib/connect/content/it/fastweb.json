@@ -1,0 +1,94 @@
+{
+  "_sources": [
+    "https://www.fastweb.it/fastmail/guida/mail_POPeIMAP",
+    "https://www.fastweb.it/fastmail/guida/?version=2021"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "La password del tuo account FASTMail",
+    "helpUrl": "https://www.fastweb.it/fastmail/guida/mail_POPeIMAP",
+    "usernameForm": "Lo username del tuo account FASTMail che, come indica Fastweb, in genere è completo del suffisso @fastwebnet.it.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Fastweb Mail in Claude: IMAP su imap.fastwebnet.it",
+    "description": "Collega una casella fastwebnet.it a Claude o a qualsiasi client MCP su imap.fastwebnet.it:993. Accedi con username e password di FASTMail."
+  },
+  "hero": {
+    "eyebrow": "Fastweb + AI",
+    "titleLine1": "Collega la posta Fastweb a Claude,",
+    "titleLine2": "Cursor, ChatGPT e qualsiasi client MCP",
+    "lead": "Dai al tuo agente AI una vera casella Fastweb. Leggi, cerca, invia, rispondi, programma e organizza la tua posta fastwebnet.it via IMAP, con i server che Fastweb pubblica per FASTMail.",
+    "answer": "Claude non può raggiungere da solo la posta Fastweb. MCPEmails è un server MCP gestito che la collega via IMAP a imap.fastwebnet.it sulla porta 993, accedendo con username e password di FASTMail, così Claude, Cursor o qualsiasi client MCP può leggere, cercare, inviare e organizzare quella posta. FASTMail è il nome che Fastweb dà al suo servizio di posta per i clienti privati. Non ha nulla a che vedere con il provider australiano Fastmail, e non richiede né una password per le app né un'impostazione da attivare. Una casella è gratis, per sempre.",
+    "meta0": "1 casella gratis, per sempre",
+    "meta1": "Password FASTMail, username @fastwebnet.it",
+    "meta2": "Email lette in tempo reale, mai salvate"
+  },
+  "method": {
+    "title": "Come si collega la posta Fastweb: FASTMail via IMAP e SMTP autenticato",
+    "body": "La guida di Fastweb all'accesso a FASTMail indica come server IMAP <code>imap.fastwebnet.it</code> sulla porta 993 con SSL attivo, e come server in uscita <code>smtp.fastwebnet.it</code> con autenticazione abilitata, sulla porta 465 con SSL oppure sulla porta 587 con TLS. Il nome account è lo username del tuo account FASTMail, in genere completo del suffisso @fastwebnet.it, e la password è quella che usi per accedere a FASTMail."
+  },
+  "setup": [
+    {
+      "h": "Crea il tuo account MCPEmails gratuito",
+      "p": "Registrati su mcpemails.com. Il piano Free collega una casella, per sempre, e non chiede la carta di credito."
+    },
+    {
+      "h": "Verifica username e password di FASTMail nella webmail",
+      "p": "Accedi a FASTMail dal web. Lo username e la password che funzionano lì sono quelli da usare qui. Se ti serve una nuova password, cambiala nelle impostazioni della webmail FASTMail prima di collegare la casella."
+    },
+    {
+      "h": "Inserisci l'indirizzo e la sua password in MCPEmails",
+      "p": "Scegli IMAP / SMTP e inserisci il tuo indirizzo @fastwebnet.it completo e la password. Se i server non vengono compilati in automatico, inserisci <code>imap.fastwebnet.it</code> sulla porta 993 e <code>smtp.fastwebnet.it</code> sulla porta 465."
+    },
+    {
+      "h": "Incolla l'URL MCP nel tuo client AI",
+      "p": "Incolla https://mcpemails.com/api/mcp in Claude, Cursor o ChatGPT, autorizza, e il tuo agente può leggere, cercare, inviare, rispondere, inoltrare, programmare e organizzare la tua posta Fastweb."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Lo username di solito è l'indirizzo completo, ma non sempre",
+      "p": "La guida di Fastweb dice che lo username in genere è completo del suffisso @fastwebnet.it. Alcune sue guide di configurazione più vecchie inseriscono solo la parte prima della chiocciola. Se l'indirizzo completo viene rifiutato con una password che sai essere giusta, apri Impostazioni avanzate in MCPEmails e inserisci la forma breve come nome utente separato."
+    },
+    {
+      "h": "FASTMail non è Fastmail",
+      "p": "Le guide per Fastmail, il provider di fastmail.com, parlano di password per le app e di altri server. Niente di tutto questo vale per una casella fastwebnet.it. FASTMail di Fastweb usa i server fastwebnet.it e la tua normale password FASTMail."
+    },
+    {
+      "h": "La posta aziendale Fastweb usa altri server",
+      "p": "Le impostazioni di questa pagina valgono per gli indirizzi @fastwebnet.it dei clienti privati. I prodotti di posta aziendale di Fastweb sono documentati a parte, con i propri nomi host. Se il tuo indirizzo è su un dominio aziendale gestito da Fastweb, prendi i server dalle pagine di assistenza per le aziende."
+    }
+  ],
+  "limits": [
+    "Interrogato direttamente, il server di invio ha annunciato una dimensione massima del messaggio di 30.000.000 di byte (30 MB). La guida all'accesso a FASTMail non indica un limite proprio.",
+    "Il server annuncia MOVE e IDLE, quindi per spostare un messaggio basta un solo comando.",
+    "L'invio richiede l'autenticazione su entrambe le porte documentate. MCPEmails autentica ogni invio con lo stesso username e la stessa password che usa per IMAP."
+  ],
+  "faq": [
+    {
+      "q": "Claude funziona con la posta Fastweb?",
+      "a": "Non direttamente. Claude non ha un connettore integrato per la posta Fastweb e non può aprire da solo una connessione IMAP. Collegando un server MCP come MCPEmails alla casella via IMAP, Claude ha accesso a quella posta, e lo stesso collegamento funziona in Cursor, ChatGPT e negli altri client MCP."
+    },
+    {
+      "q": "Quali sono le impostazioni IMAP e SMTP di Fastweb?",
+      "a": "IMAP è imap.fastwebnet.it sulla porta 993 con SSL. SMTP è smtp.fastwebnet.it sulla porta 465 con SSL, oppure sulla 587 con TLS, con autenticazione. Lo username è quello del tuo account FASTMail e la password è la tua password FASTMail. Entrambi gli host sono stati confermati con una connessione TLS reale nella data indicata in questa pagina."
+    },
+    {
+      "q": "Mi serve una password per le app per la posta Fastweb?",
+      "a": "No. La guida di Fastweb chiede la password che usi per accedere al tuo account FASTMail e non parla di password per le app."
+    },
+    {
+      "q": "FASTMail di Fastweb è la stessa cosa di Fastmail?",
+      "a": "No. FASTMail è il nome che Fastweb dà al servizio di posta per i suoi clienti italiani, su fastwebnet.it. Fastmail è un'altra società, con server e regole di accesso diversi."
+    },
+    {
+      "q": "La mia posta Fastweb viene salvata sui vostri server?",
+      "a": "No. I messaggi vengono letti in tempo reale da Fastweb via IMAP a ogni richiesta e passati al tuo client AI. Le credenziali sono cifrate a riposo e il contenuto dei messaggi non viene conservato."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dai alla tua AI una casella Fastweb",
+    "sub": "Collega la posta Fastweb in pochi minuti con le impostazioni che Fastweb pubblica. Una casella gratis per sempre, senza carta di credito."
+  }
+}

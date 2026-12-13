@@ -1,21 +1,30 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { checkMemberLimit } from '@/lib/plans/check-member-limit';
+import { syncBusinessSeatsForWorkspace } from '@/lib/stripe/business-seats';
+import { syncMailboxAddonForWorkspace } from '@/lib/stripe/mailbox-addon';
+import { parkMovedMailboxes } from '@/lib/workspace/park-moved-mailboxes';
 import { canManageWorkspace, fetchWorkspaceRole } from '@/lib/workspace/roles';
+import { recordWorkspaceAuditEvent } from '@/lib/workspace/audit-events';
 import {
   demotionRevocationNotice,
   removeWorkspaceMember,
   revokeApiKeysBeyondViewerScopes,
 } from '@/lib/workspace/membership';
 
-const VALID_ASSIGNABLE_ROLES = new Set(['admin', 'member', 'viewer']);
+// The Viewer role is retired (20261201220000): "can read" is set per mailbox.
+// An old client sending 'viewer' is mapped to 'member' (the DB trigger would
+// do the same, adding read rows; here the per-mailbox access is left alone).
+const VALID_ASSIGNABLE_ROLES = new Set(['admin', 'member']);
 
 /**
  * DELETE /api/workspaces/members/[userId]
  *
  * Removes a member from a workspace. Caller must be owner or admin.
- * Soft-revokes all of the removed member's API keys in the workspace.
+ * Soft-revokes all of the removed member's API keys in the workspace. Their
+ * private mailboxes move to a workspace they own (same ids); company
+ * mailboxes they connected stay and pass to the workspace owner.
  *
  * Query params: workspaceId
  *
@@ -102,14 +111,51 @@ export async function DELETE(
   //      membership row. Shared with the leave flow so the two cannot drift:
   //      an ex-member holding a live MCP credential is the same hole whichever
   //      side ended the membership.
-  const { error: removeError } = await removeWorkspaceMember(service, workspaceId, targetUserId);
+  const { error: removeError, mailboxes } = await removeWorkspaceMember(service, workspaceId, targetUserId);
 
   if (removeError) {
     console.error('[members/remove] Delete failed:', removeError.message);
     return NextResponse.json({ error: 'Failed to remove member.' }, { status: 500 });
   }
 
-  return NextResponse.json({ removed: true, userId: targetUserId });
+  // Business billed per person: a removed member with a mailbox stops being
+  // billed (business-seats.ts). After the response; never throws.
+  // Moved mailboxes count against the plan of the workspace they landed in:
+  // above its inbox cap they are parked, as on a downgrade (never deleted).
+  const parkedInboxIds = mailboxes?.movedInboxIds.length
+    ? await parkMovedMailboxes(service, mailboxes.targetWorkspaceId, mailboxes.movedInboxIds)
+    : [];
+
+  // Moved mailboxes change the mailbox count on both sides.
+  after(async () => {
+    await syncBusinessSeatsForWorkspace(workspaceId);
+    if (mailboxes?.movedInboxIds.length) {
+      await syncMailboxAddonForWorkspace(workspaceId);
+      if (mailboxes.targetWorkspaceId) await syncMailboxAddonForWorkspace(mailboxes.targetWorkspaceId);
+    }
+  });
+
+  // Security audit view (never throws).
+  await recordWorkspaceAuditEvent(service, {
+    workspaceId,
+    actorUserId: user.id,
+    kind: 'member_removed',
+    target: targetUserId,
+    details: {
+      role: targetMember.role,
+      mailboxes_moved: mailboxes?.movedInboxIds.length ?? 0,
+      mailboxes_parked: parkedInboxIds.length,
+      company_mailboxes_handed_over: mailboxes?.companyInboxesHandedOver ?? 0,
+    },
+  });
+
+  return NextResponse.json({
+    removed: true,
+    userId: targetUserId,
+    mailboxesMoved: mailboxes?.movedInboxIds.length ?? 0,
+    mailboxesParked: parkedInboxIds.length,
+    companyMailboxesHandedOver: mailboxes?.companyInboxesHandedOver ?? 0,
+  });
 }
 
 /**
@@ -118,7 +164,7 @@ export async function DELETE(
  * Changes a member's role. Caller must be the workspace owner.
  * (Only the owner may promote/demote; admins cannot change roles.)
  *
- * Body: { workspaceId: string, role: 'admin' | 'member' | 'viewer' }
+ * Body: { workspaceId: string, role: 'admin' | 'member' } ('viewer' is read as 'member')
  *
  * Guards:
  *  - Cannot change the owner's role.
@@ -148,7 +194,8 @@ export async function PATCH(
     return NextResponse.json({ error: 'Request body must be a JSON object.' }, { status: 400 });
   }
 
-  const { workspaceId, role: newRole } = body as Record<string, unknown>;
+  const { workspaceId, role: rawRole } = body as Record<string, unknown>;
+  const newRole = rawRole === 'viewer' ? 'member' : rawRole;
 
   if (typeof workspaceId !== 'string' || !workspaceId) {
     return NextResponse.json({ error: 'workspaceId is required.' }, { status: 400 });
@@ -198,7 +245,7 @@ export async function PATCH(
   if (!memberLimit.teamRolesEnabled && newRole !== 'member') {
     return NextResponse.json(
       {
-        error: 'The Admin and Viewer roles need the Team plan. On this plan everyone is a Member.',
+        error: 'The Admin role needs the Business plan. On this plan everyone is a Member.',
         error_code: 'team_roles_not_available',
         upgrade_url: '/pricing',
       },
@@ -236,6 +283,22 @@ export async function PATCH(
   if (updateError) {
     console.error('[members/patch] Update failed:', updateError.message);
     return NextResponse.json({ error: 'Failed to update member role.' }, { status: 500 });
+  }
+
+  // Business billed per person: a viewer is never billed and a member or
+  // admin with a mailbox is, so a role change can move the seat count
+  // (business-seats.ts). After the response; never throws.
+  after(() => syncBusinessSeatsForWorkspace(workspaceId).then(() => undefined));
+
+  // Security audit view (never throws).
+  if (targetMember.role !== newRole) {
+    await recordWorkspaceAuditEvent(service, {
+      workspaceId,
+      actorUserId: user.id,
+      kind: 'role_changed',
+      target: targetUserId,
+      details: { from: targetMember.role, to: newRole },
+    });
   }
 
   // 6. A role change has to reach the credentials the member is already

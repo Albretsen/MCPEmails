@@ -21,12 +21,23 @@
  */
 
 import { bytesToByteString } from "./byte-string.ts";
+import { Buffer } from "node:buffer";
+import { recordStage, reserveForIncomingBytes } from "./byte-budget.ts";
+
+const ABOVE_ONE_OCTET_TEXT = /[^\x00-\xff]/;
+import { IMAP_MAX_LITERAL_BYTES } from "./file-limits.ts";
 import { decodeRawHeaderOctets } from "./mime.ts";
 import {
   cleanPreviewFromBodyPart,
   type PreviewPartInfo,
 } from "./text-extract.ts";
 import { connectGuardedTcp, MailHostBlockedError } from "./host-guard.ts";
+import {
+  isLegacyTlsHandshakeFailure,
+  legacyTlsHost,
+  openLegacyTlsConn,
+  upgradeAfterStartTls,
+} from "./legacy-tls-bridge.ts";
 import {
   connectThroughRelay,
   guardRelayTarget,
@@ -35,6 +46,10 @@ import {
   noteRelayFailure,
   relayFailureIsRelayDown,
   relayForFallback,
+  relayLoginListed,
+  directOnlyRoute,
+  pinnedRelayFor,
+  type RelayMode,
   relayOnlyHost,
   relayConfigured,
   relayRouteFor,
@@ -52,6 +67,7 @@ import {
 } from "./relay-registry.ts";
 import {
   firstPartyContext,
+  summaryPreviewBytes,
   summaryPreviewItem,
   summaryReferencesItem,
   wantsThreadHeaders,
@@ -62,12 +78,23 @@ import { imapSelectCommand } from "./imap-read-only.ts";
 import { IMAP_CLIENT_ID, imapServerWantsId } from "./imap-id.ts";
 import {
   chooseImapPasswordMechanism,
+  shouldRetryPlainWithLogin,
   cramMd5Response,
   imapLoginArgument,
   type ImapPasswordMechanism,
   parseImapCapabilities,
   redactImapAuthText,
+  saslPlainToken,
 } from "./imap-auth.ts";
+import { saslXoauth2Token, xoauth2AccessToken } from "./imap-xoauth2.ts";
+import {
+  acquireImapLease,
+  connectionCapFor,
+  type ImapLease,
+  ImapMailboxBusyError,
+  LEASE_WAIT_MS,
+  leaseClock,
+} from "./imap-connection-lease.ts";
 import {
   currentImapTimings,
   type ImapCallTimings,
@@ -92,6 +119,23 @@ export class ImapConnectionLimitError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "ImapConnectionLimitError";
+  }
+}
+
+/**
+ * Thrown instead of a folder-wide EXPUNGE that would permanently remove other
+ * messages: the server cannot expunge single messages (no UIDPLUS) and other
+ * messages in the folder are already flagged \\Deleted. Nothing was removed.
+ * See ImapClient.uidExpunge.
+ */
+export class ExpungeWouldRemoveOthersError extends Error {
+  constructor(readonly otherCount: number) {
+    super(
+      `EXPUNGE refused: this mail server cannot remove a single message (no UIDPLUS), and ${otherCount} other ` +
+        `message${otherCount === 1 ? " is" : "s are"} in this folder already marked deleted, which a folder-wide ` +
+        `EXPUNGE would remove permanently. Nothing was removed.`,
+    );
+    this.name = "ExpungeWouldRemoveOthersError";
   }
 }
 
@@ -297,10 +341,18 @@ export interface ImapConnectConfig {
   port: number;
   /** Full email address — the SASL username. */
   email: string;
-  /** Decrypted app password. */
+  /**
+   * Decrypted app password, or an OAuth access token wrapped by
+   * `xoauth2Credential` (imap-xoauth2.ts), which signs in with XOAUTH2.
+   */
   password: string;
   /** Defaults to implicit TLS for backwards compatibility. */
   security?: "tls" | "starttls";
+  /**
+   * The mailbox's connection route, `inboxes.relay_mode` (smtp-relay.ts,
+   * RelayMode). Absent means "auto", what every caller had before.
+   */
+  relayMode?: RelayMode;
 }
 
 export interface ImapAddress {
@@ -346,9 +398,25 @@ export interface ImapMessageSummary {
   gmLabels?: string[];
 }
 
+/** One row of {@link ImapClient.fetchHeaderFields}. */
+export interface ImapHeaderFieldsRow {
+  uid: number;
+  flags: string[];
+  /** INTERNALDATE as ISO 8601, or null when the server sent none we can read. */
+  internalDate: string | null;
+  /** The raw `Name: value` lines (folded as sent), 8-bit octets decoded. "" when absent. */
+  headers: string;
+}
+
 export interface ImapRawMessage {
   raw: string;
   flags: string[];
+  /**
+   * The message's octets, when the caller asked for bytes (`asBytes`). `raw`
+   * is then "" for a large message: building the byte string only to turn
+   * it back into bytes held the whole message twice (MCPE-34).
+   */
+  rawBytes?: Uint8Array;
 }
 
 /** Returned by {@link ImapClient.listMailboxes}. */
@@ -385,6 +453,55 @@ const COMMAND_TIMEOUT_MS = 15_000;
  * still leaves the relay retry time inside the tool call. See dialDirect.
  */
 export const IMAP_TCP_CONNECT_TIMEOUT_MS = 10_000;
+
+/**
+ * Direct dials made for one connect while the host answers with a TCP reset
+ * ("connection refused"). On 2026-12-06 imap.free.fr's load balancer reset
+ * most connections at random, from every network, while some got through: a
+ * few redials turned most failed reads into successes. A refusal costs one
+ * round trip, so the whole run stays well inside the connect timeout.
+ *
+ * Kept small on purpose. Free told us (2026-12-07) the resets were rate limits
+ * on connections from outside France, added after brute-force campaigns, and
+ * that heavy connection volume from a service risks its IPs. Three dials, half
+ * a second apart, is the most we send a refusing host before the relay retry.
+ */
+export const IMAP_REFUSED_DIAL_ATTEMPTS = 3;
+/** Pause between refused dials, so retries do not land as a burst. */
+export const IMAP_REFUSED_DIAL_GAP_MS = 500;
+
+/** True for a TCP reset at connect: nothing reached the mail server. */
+export function isConnectionRefused(err: unknown): boolean {
+  if (err instanceof Deno.errors.ConnectionRefused) return true;
+  return err instanceof Error && /connection refused|os error 111|econnrefused/i.test(err.message);
+}
+
+/**
+ * Runs `dial` again while it fails with a connection refusal, up to `attempts`
+ * times in all. Any other error, or the last refusal, is thrown as is.
+ */
+export async function dialRetryingRefusals<T>(
+  dial: () => Promise<T>,
+  opts: {
+    attempts?: number;
+    gapMs?: number;
+    sleep?: (ms: number) => Promise<void>;
+    onRefused?: (attempt: number) => void;
+  } = {},
+): Promise<T> {
+  const attempts = Math.max(1, opts.attempts ?? IMAP_REFUSED_DIAL_ATTEMPTS);
+  const gapMs = opts.gapMs ?? IMAP_REFUSED_DIAL_GAP_MS;
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await dial();
+    } catch (err) {
+      if (attempt >= attempts || !isConnectionRefused(err)) throw err;
+      opts.onRefused?.(attempt);
+      await sleep(gapMs);
+    }
+  }
+}
 
 /**
  * How many STATUS commands go out in one write when a folder listing asks for
@@ -429,15 +546,14 @@ const SEARCH_IDLE_TIMEOUT_MS = 25_000;
 /**
  * Default ceiling on a single IMAP literal (one FETCH body, one long header).
  *
- * Sized off what the product actually supports rather than off a round number:
- * callers allow attachments up to 25MB, and a 25MB attachment is roughly 34MB
- * once base64-encoded, before headers and sibling parts. 40MB therefore clears
- * the largest currently-legal message with room to spare while still bounding
- * the allocation. Callers doing cheap work (summaries, flags, folder listings)
- * should pass a much tighter budget: the ceiling is a per-command parameter
- * precisely so a listing operation never pays a fetch-sized worst case.
+ * Sized off what the product actually supports (file-limits.ts): it clears the
+ * message that carries the largest downloadable attachment and the largest
+ * .eml, while still bounding the allocation. Callers doing cheap work
+ * (summaries, flags, folder listings) should pass a much tighter budget: the
+ * ceiling is a per-command parameter precisely so a listing operation never
+ * pays a fetch-sized worst case.
  */
-export const DEFAULT_MAX_LITERAL_BYTES = 40 * 1024 * 1024;
+export const DEFAULT_MAX_LITERAL_BYTES = IMAP_MAX_LITERAL_BYTES;
 
 /** Starting size of the shared line buffer, and the size we shrink back to. */
 const INITIAL_BUFFER_BYTES = 64 * 1024;
@@ -487,6 +603,13 @@ function literalPlaceholder(index: number): string {
  * attribute through this regardless of whether the server used a literal or a
  * plain quoted string.
  */
+/** The literal index a capture-mode placeholder names, or null. */
+function literalIndex(value: string): number | null {
+  if (!value.startsWith(LITERAL_PLACEHOLDER_PREFIX) || !value.endsWith(LITERAL_PLACEHOLDER_SUFFIX)) return null;
+  const n = Number(value.slice(LITERAL_PLACEHOLDER_PREFIX.length, value.length - LITERAL_PLACEHOLDER_SUFFIX.length));
+  return Number.isInteger(n) ? n : null;
+}
+
 function resolveLiteral(value: string, literals: string[]): string {
   if (
     !value.startsWith(LITERAL_PLACEHOLDER_PREFIX) ||
@@ -533,7 +656,42 @@ interface ReadTaggedOptions {
    * one command needs its own budget and why nothing else gets one.
    */
   idleTimeoutMs?: number;
+  /**
+   * Keep only the first this-many octets of any literal and drain the rest,
+   * instead of failing the command. Takes precedence over `maxLiteralBytes`.
+   *
+   * For commands whose literals are previews and envelope strings, where a
+   * prefix is as good as the whole. The summary FETCH asks for
+   * `BODY.PEEK[1]<0.2048>`, but a server that ignores the partial range (or
+   * a message whose subject is a megabyte literal) answers with the whole
+   * part. Without a cut that literal was escaped into the logical line,
+   * tokenized and then decoded in full to show 2 KB, a page of such rows
+   * reached the isolate's 256 MB ceiling, and the worker died under every
+   * other tenant's request sharing it (2026-11-04: 546s from one mail.ru
+   * inbox's email_search/email_list).
+   */
+  truncateLiteralBytes?: number;
+  /**
+   * Called with a captured literal's octet count before its bytes are read,
+   * so the caller can wait for room in the isolate's byte budget
+   * (byte-budget.ts). A throw leaves the literal unread; the caller then
+   * drops the connection.
+   */
+  beforeLiteral?: (octets: number) => Promise<void>;
+  /**
+   * Capture mode only: a large literal is read as bytes into this array, at
+   * the index its placeholder names, and its `literals[]` entry is "".
+   */
+  literalBytes?: Uint8Array[];
 }
+
+/**
+ * Per-literal cut for summary FETCHes (ENVELOPE, BODYSTRUCTURE, the 2 KB
+ * preview, and the preview extension up to {@link PREVIEW_EXTENDED_BYTES}).
+ * Far above anything a compliant reply carries, far below what a page of
+ * whole body parts adds up to.
+ */
+export const SUMMARY_LITERAL_TRUNCATE_BYTES = 64 * 1024;
 
 /** A live, authenticated IMAP session over implicit TLS. */
 export class ImapClient {
@@ -580,6 +738,25 @@ export class ImapClient {
    * close raises into the ordinary end-of-connection path.
    */
   private destroyed = false;
+  /**
+   * Gives back this connection's mailbox lease (imap-connection-lease.ts).
+   * Called from {@link close}, which every way out (logout, destroy) reaches.
+   */
+  private releaseLease: (() => void) | null = null;
+  /**
+   * Gives the lease back as a REFUSAL instead, which lowers the mailbox's cap
+   * to the live lease count for a few seconds. {@link close} picks it when the
+   * server hung up in the middle of a command ({@link peerHungUp}).
+   *
+   * Amazon WorkMail, 2026-12-06: inside our cap of 3 it accepted LOGIN, then
+   * dropped the socket on the SELECT that followed (184 draft_read failures in
+   * 3.5 h, "IMAP connection closed before tagged response"). Released as a
+   * normal close, the slot went straight to the next queued call, which met
+   * the same hang-up. Handed back as a refusal, the queue shrinks instead.
+   */
+  private refuseLease: (() => void) | null = null;
+  /** The server closed the socket before answering a command (not destroy(), not LOGOUT). */
+  private peerHungUp = false;
   /**
    * Commands queued or running on this socket. Counted rather than a boolean:
    * a queued-but-not-yet-started command owes the socket just as much work as
@@ -708,7 +885,84 @@ export class ImapClient {
     // errors in two minutes.
     const pooled = firstPartyContext.getStore()?.imapConnect;
     if (pooled) return await pooled(cfg, () => ImapClient.dial(cfg));
-    return await ImapClient.dial(cfg);
+
+    // What stands in for that pool on the MCP path, for hosts with a low
+    // per-account cap only: a per-mailbox lease held in Postgres, so parallel
+    // calls on one mailbox queue for a slot instead of each dialling and being
+    // refused at LOGIN (imap-connection-lease.ts). Every other host dials
+    // exactly as it always has, with no database call.
+    const cap = connectionCapFor(cfg.host);
+    if (cap === null) return await ImapClient.dial(cfg);
+    return await ImapClient.leasedConnect(cfg, cap);
+  }
+
+  /** Pause after a refusal while holding a lease, before queueing again: 2 s, then 4 s. */
+  private static readonly LEASED_REFUSAL_PAUSE_MS = [2_000, 4_000];
+
+  /**
+   * {@link connectWithRetry} for a queued host: up to 3 logins, each one under
+   * a lease, and the lease is given back (as a refusal, which lowers the
+   * mailbox's cap) BEFORE the pause, so a refused call never sits on a slot
+   * other calls could use. All attempts share one wait budget. A store that is
+   * missing or failing hands back no-op leases, and then the pause is the old
+   * 5 s / 10 s back-off, so the host sees exactly the old pattern.
+   */
+  private static async leasedConnect(cfg: ImapConnectConfig, cap: number): Promise<ImapClient> {
+    const timing = currentImapTimings();
+    const startedMs = imapClockMs();
+    const deadlineMs = leaseClock.now() + LEASE_WAIT_MS;
+    const maxAttempts = 3;
+    let lastErr: unknown;
+    if (relayConfigured()) await refreshLearnedRelayHosts();
+    try {
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        let lease: ImapLease;
+        const queuedFromMs = leaseClock.now();
+        try {
+          lease = await acquireImapLease(cfg.host, cfg.email, { max: cap, deadlineMs });
+        } catch (err) {
+          if (err instanceof ImapMailboxBusyError) {
+            // Recorded on the failure too, so a give-up shows its wait in the log line.
+            if (timing) timing.leaseWaitMs += Math.max(0, leaseClock.now() - queuedFromMs);
+            throw new ImapConnectionLimitError(err.message);
+          }
+          throw err;
+        }
+        if (timing) timing.leaseWaitMs += lease.waitedMs;
+        try {
+          if (timing) timing.connectAttempts += 1;
+          const client = await ImapClient.connectOnceWithRelayFallback(cfg, timing);
+          if (timing) timing.connects += 1;
+          client.releaseLease = () => lease.release();
+          client.refuseLease = () => lease.refused();
+          return client;
+        } catch (err) {
+          lastErr = err;
+          if (!(err instanceof ImapConnectionLimitError)) {
+            lease.release();
+            throw err;
+          }
+          lease.refused();
+          if (attempt === maxAttempts) break;
+          const waitMs = lease.held
+            ? ImapClient.LEASED_REFUSAL_PAUSE_MS[attempt - 1]
+            : 5_000 * Math.pow(2, attempt - 1);
+          // Never sleep past the budget only to give up: say so now.
+          if (lease.held && leaseClock.now() + waitMs > deadlineMs) break;
+          const sleptFromMs = imapClockMs();
+          await new Promise((r) => setTimeout(r, waitMs));
+          if (timing) timing.backoffMs += imapClockMs() - sleptFromMs;
+        }
+      }
+    } finally {
+      if (timing) timing.connectMs += imapClockMs() - startedMs;
+    }
+    throw new ImapConnectionLimitError(
+      `IMAP connection limit reached for ${cfg.host}: the server refused the connection ` +
+        `(often the account's own mail apps hold its connections). ${
+          lastErr instanceof Error ? lastErr.message : String(lastErr)
+        }`,
+    );
   }
 
   /** The dial {@link connect} has always performed: timed connect-with-retry. */
@@ -783,7 +1037,19 @@ export class ImapClient {
     try {
       return await ImapClient.connectOnce(cfg, timing, "auto");
     } catch (err) {
-      if (!shouldRetryImapThroughRelay(cfg.host, err)) throw err;
+      // A listed CBC-only host (legacy-tls-bridge.ts) whose direct handshake just
+      // failed is carried by the web app's TLS instead. Never for any other
+      // host, and never before the normal attempt above.
+      // A direct-only mailbox stays on our own egress, so never the bridge
+      // either; a mailbox pinned to the relay never leaves the relay's address.
+      const directOnly = directOnlyRoute(cfg.email, cfg.relayMode);
+      const pinned = pinnedRelayFor(cfg.email, cfg.relayMode) !== null;
+      if (!directOnly && !pinned && legacyTlsHost(cfg.host) && isLegacyTlsHandshakeFailure(err)) {
+        return await ImapClient.connectViaLegacyTls(cfg, timing);
+      }
+      // A direct-only mailbox (MAIL_DIRECT_ONLY_LOGINS or relay_mode "direct")
+      // never earns the relay retry, and a pinned one was relayed already.
+      if (directOnly || pinned || !shouldRetryImapThroughRelay(cfg.host, err)) throw err;
       try {
         const client = await ImapClient.connectOnce(cfg, timing, "fallback");
         learnRelayHost(cfg.host, "imap", relayReason(err));
@@ -797,6 +1063,30 @@ export class ImapClient {
         });
         throw err;
       }
+    }
+  }
+
+  /**
+   * The session through the legacy TLS bridge (legacy-tls-bridge.ts): the bridge
+   * speaks TLS to the mail host, this side speaks plain IMAP to the bridge.
+   */
+  private static async connectViaLegacyTls(
+    cfg: ImapConnectConfig,
+    timing: ImapCallTimings | null,
+  ): Promise<ImapClient> {
+    const conn = await openLegacyTlsConn({
+      host: cfg.host,
+      port: cfg.port,
+      protocol: "imap",
+      mode: cfg.security === "starttls" ? "starttls" : "tls",
+    });
+    const client = new ImapClient(conn);
+    try {
+      return await ImapClient.greetAndLogin(client, conn as Deno.TcpConn, cfg, timing, imapClockMs());
+    } catch (err) {
+      client.close();
+      if (client.passwordSent) markAfterPassword(err);
+      throw err;
     }
   }
 
@@ -864,10 +1154,25 @@ export class ImapClient {
     mode: "auto" | "fallback",
   ): Promise<{ conn: Deno.TcpConn; route: RelayRoute | null }> {
     const target = { host: cfg.host, port: cfg.port };
-    const relay = mode === "fallback" ? relayForFallback() : imapRelayFor(cfg.host);
+    // A direct-only mailbox (MAIL_DIRECT_ONLY_LOGINS or relay_mode "direct") is
+    // dialled directly in "auto", whatever the host lists, the registry or
+    // MAIL_RELAY_LOGINS say.
+    const directOnly = mode === "auto" && directOnlyRoute(cfg.email, cfg.relayMode);
+    // A mailbox pinned to the relay (relay_mode "relay") is always tunnelled,
+    // and a relay that cannot carry it is final: see the throw below.
+    const pinnedRelay = mode === "auto" ? pinnedRelayFor(cfg.email, cfg.relayMode) : null;
+    const hostRelay = mode === "fallback" || directOnly ? null : pinnedRelay ?? imapRelayFor(cfg.host);
+    // One mailbox login carried by the relay whatever its host (MAIL_RELAY_LOGINS;
+    // see relayLoginListed). A preference: a relay that is down falls back below.
+    const loginRelay = mode === "auto" && !directOnly && !hostRelay && relayLoginListed(cfg.email);
+    const relay = mode === "fallback" || loginRelay ? relayForFallback() : hostRelay;
     if (mode === "fallback" && !relay) throw new RelayUnavailableError("relay not configured or suspended");
     if (relay) {
-      const route: RelayRoute = mode === "fallback" ? "fallback" : relayRouteFor(cfg.host, "imap") ?? "listed";
+      const route: RelayRoute = mode === "fallback"
+        ? "fallback"
+        : loginRelay
+        ? "listed"
+        : relayRouteFor(cfg.host, "imap") ?? "listed";
       await guardRelayTarget(target, "imap");
       const startedMs = Date.now();
       try {
@@ -885,7 +1190,7 @@ export class ImapClient {
           ms: Date.now() - startedMs,
           detail: err.message,
         });
-        if (mode === "fallback" || relayOnlyHost(cfg.host)) throw err;
+        if (mode === "fallback" || pinnedRelay || relayOnlyHost(cfg.host)) throw err;
         console.warn("[mcp-server] relay: imap falling back to direct egress", { host: cfg.host, error: err.message });
       }
     }
@@ -902,7 +1207,14 @@ export class ImapClient {
    * the same way all along (SMTP_TIMEOUT_MS in smtp-client.ts).
    */
   private static async dialDirect(cfg: ImapConnectConfig): Promise<Deno.TcpConn> {
-    const dial = connectGuardedTcp({ host: cfg.host, port: cfg.port, protocol: "imap" });
+    let refused = 0;
+    const dial = dialRetryingRefusals(
+      () => connectGuardedTcp({ host: cfg.host, port: cfg.port, protocol: "imap" }),
+      { onRefused: () => refused++ },
+    ).then((conn) => {
+      if (refused > 0) console.log("[mcp-server] imap: connected after refused dials", { host: cfg.host, refused });
+      return conn;
+    });
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(
@@ -1011,7 +1323,7 @@ export class ImapClient {
         client.close();
         throw new Error("IMAP server refused STARTTLS");
       }
-      conn = await Deno.startTls(conn as Deno.TcpConn, { hostname: cfg.host });
+      conn = await upgradeAfterStartTls(conn, cfg.host) as Deno.TlsConn;
       client.conn = conn;
     }
 
@@ -1028,7 +1340,7 @@ export class ImapClient {
       client.close();
       // Nothing the server says goes into an error unredacted: a server that
       // echoes the rejected command would otherwise hand back the credential.
-      const text = redactImapAuthText(resp.text, [cfg.email, cfg.password, sent]);
+      const text = redactImapAuthText(resp.text, [cfg.email, cfg.password, xoauth2AccessToken(cfg.password), sent]);
       // Some servers report a connection-limit refusal as a NO/BYE on AUTH
       // rather than at the greeting (text like [OVERQUOTA]/[UNAVAILABLE]/
       // "too many connections"). Treat those as retryable; everything else is
@@ -1046,6 +1358,17 @@ export class ImapClient {
           `IMAP connection refused at auth: ${text}`,
         );
       }
+      // The server's own words for a refused login were never kept anywhere,
+      // so "wrong password" could not be told from "not from your address"
+      // (a GMX mailbox that the web app could sign in to and this runtime
+      // could not, 2026-11-09). `text` is already redacted of the address, the
+      // password and the token; the tools/call line that follows names the inbox.
+      console.warn("[imap] login refused", {
+        host: cfg.host,
+        mechanism,
+        status: resp.status,
+        text: text.slice(0, 200),
+      });
       throw new ImapAuthError(
         mechanism === "PLAIN"
           ? `IMAP authentication failed: ${text}`
@@ -1094,8 +1417,13 @@ export class ImapClient {
   ): Promise<{
     resp: { status: "OK" | "NO" | "BAD"; text: string };
     sent: string;
-    mechanism: ImapPasswordMechanism;
+    mechanism: ImapPasswordMechanism | "XOAUTH2";
   }> {
+    // An OAuth sign-in (Zoho): no mechanism choice, no capability round trip.
+    const accessToken = xoauth2AccessToken(password);
+    if (accessToken !== null) {
+      return { ...(await this.authenticateXoauth2(username, accessToken)), mechanism: "XOAUTH2" };
+    }
     let caps = greeting ? parseImapCapabilities([greeting]) : null;
     if (!caps) {
       const capTag = this.nextTag();
@@ -1106,7 +1434,60 @@ export class ImapClient {
         : null;
     }
     const mechanism = chooseImapPasswordMechanism(caps);
-    return { ...(await this.authenticatePassword(mechanism, username, password)), mechanism };
+    const first = await this.authenticatePassword(mechanism, username, password);
+    // A PLAIN refused as a mechanism (T-Online) never reached the password
+    // check: LOGIN on the same connection is the first real one.
+    if (mechanism === "PLAIN" && shouldRetryPlainWithLogin(caps, first.resp.status, first.resp.text)) {
+      return { ...(await this.authenticatePassword("LOGIN", username, password)), mechanism: "LOGIN" };
+    }
+    return { ...first, mechanism };
+  }
+
+  /**
+   * SASL XOAUTH2 with an OAuth access token. The initial response goes inline
+   * (SASL-IR, which Zoho advertises). A server that wants it on its own line
+   * answers a bare "+"; a refused token is answered, per the mechanism, with
+   * "+ <base64 JSON error>", to which the client must send an empty line
+   * before the tagged NO arrives. Only called from connectOnce, before the
+   * session is handed to anyone, so it does not take the command lock.
+   */
+  private async authenticateXoauth2(
+    username: string,
+    accessToken: string,
+  ): Promise<{ resp: { status: "OK" | "NO" | "BAD"; text: string; untagged: string[] }; sent: string }> {
+    this.passwordSent = true;
+    const token = saslXoauth2Token(username, accessToken);
+    const untagged: string[] = [];
+    const tag = this.nextTag();
+    await this.write(`${tag} AUTHENTICATE XOAUTH2 ${token}${CRLF}`);
+    let tokenResent = false;
+    for (let i = 0; i < 100; i++) {
+      const line = await this.readLine();
+      if (line.startsWith(`${tag} `)) {
+        const m = /^\S+\s+(OK|NO|BAD)\s*(.*)$/.exec(line);
+        const status = (m?.[1] as "OK" | "NO" | "BAD") ?? "BAD";
+        const text = serverText(m?.[2] ?? line);
+        // Untagged CAPABILITY lines ride along for capabilitiesAfterAuth.
+        return { resp: { status, text, untagged }, sent: token };
+      }
+      if (line.startsWith("* ")) {
+        untagged.push(line);
+        continue;
+      }
+      if (line.startsWith("+")) {
+        const payload = line.slice(1).trim();
+        if (payload === "" && !tokenResent) {
+          tokenResent = true;
+          await this.write(`${token}${CRLF}`);
+        } else {
+          // The error challenge: answer with an empty response.
+          await this.write(CRLF);
+        }
+        continue;
+      }
+      if (this.eofReached) throw new Error("IMAP connection closed during XOAUTH2");
+    }
+    throw new Error("IMAP server never answered XOAUTH2");
   }
 
   /**
@@ -1171,11 +1552,22 @@ export class ImapClient {
       return { resp: await this.readTagged(tag), sent: response };
     }
 
-    // SASL PLAIN: base64("\x00" + user + "\x00" + pass). Unchanged on the wire.
-    const token = btoa(`\x00${username}\x00${password}`);
+    // SASL PLAIN, UTF-8 octets (see saslPlainToken).
+    const token = saslPlainToken(username, password);
     const tag = this.nextTag();
     await this.write(`${tag} AUTHENTICATE PLAIN ${token}${CRLF}`);
-    let resp = await this.readTagged(tag);
+    // A server without SASL-IR may ignore the inline token, answer "+" and
+    // wait for it on its own line. SurgeMail 8.2 does (probed 2026-11-24: no
+    // answer in 30s to the inline form, a tagged NO in 0.5s to the two-step
+    // one), and waiting only for the tagged line turned that into a timeout.
+    const first = await this.readLiteralContinuation(tag);
+    let resp: { status: "OK" | "NO" | "BAD"; text: string };
+    if (first === null) {
+      await this.write(`${token}${CRLF}`);
+      resp = await this.readTagged(tag);
+    } else {
+      resp = first;
+    }
 
     // A tagged BAD rejects the command rather than the credentials: the server
     // does not implement RFC 4959 (SASL-IR) and will not take the initial
@@ -1187,6 +1579,15 @@ export class ImapClient {
       await this.write(`${retryTag} AUTHENTICATE PLAIN${CRLF}`);
       // Continuation is a bare "+" on Yandex, so don't require "+ ".
       const cont = await this.readLine();
+      // A tagged answer instead of "+" refuses the mechanism itself (Coremail:
+      // "NO AUTHENTICATE Not support mechanism", imap.lzu.edu.cn, 2026-12-09).
+      // Hand it back so login() can try LOGIN on the same connection.
+      const tagged = cont.startsWith(`${retryTag} `)
+        ? /^\S+\s+(OK|NO|BAD)\s*(.*)$/.exec(cont)
+        : null;
+      if (tagged) {
+        return { resp: { status: tagged[1] as "OK" | "NO" | "BAD", text: serverText(tagged[2]) }, sent: token };
+      }
       if (!cont.startsWith("+")) {
         this.close();
         throw new ImapAuthError(
@@ -1574,16 +1975,61 @@ export class ImapClient {
     );
     const resp = await this.readTagged(tag, {
       maxLiteralBytes: options.maxLiteralBytes,
+      truncateLiteralBytes: SUMMARY_LITERAL_TRUNCATE_BYTES,
     });
     const summaries: ImapMessageSummary[] = [];
+    const prefixBytes = previewPart === "" ? 0 : summaryPreviewBytes();
+    const cut = new Map<number, PreviewCut>();
     if (resp.status === "OK") {
       for (const line of resp.untagged) {
         if (!/^\* \d+ FETCH /.test(line)) continue;
-        const parsed = parseFetchLine(line, options.includeCc === true);
+        const parsed = parseFetchLine(line, options.includeCc === true, prefixBytes > 0 ? { prefixBytes, cut } : undefined);
         if (parsed) summaries.push(parsed);
       }
     }
+    if (cut.size > 0) await this.extendCutPreviewsUnlocked(summaries, cut, prefixBytes);
     return { status: resp.status, text: resp.text, summaries };
+  }
+
+  /**
+   * The second look a preview gets when the prefix held no text at all.
+   *
+   * An HTML-only newsletter very often opens with 5-30 KB of `<style>`, so its
+   * 2 KB prefix is CSS from end to end and previews as "" (CSS is never shown).
+   * For those rows only, ONE more UID FETCH asks for the octets that follow
+   * the prefix, up to {@link PREVIEW_EXTENDED_BYTES} in all, and the preview is
+   * decoded again from prefix + continuation. Rows whose prefix had text cost
+   * nothing, and a page of them costs one round trip, not one per row: that
+   * is the bound that matters on Yahoo, where a round trip dominates. A row
+   * still empty after it stays "": there is no text early enough to show.
+   *
+   * Failure here never fails the listing. A NO/BAD reply leaves the rows as
+   * they were; a broken connection still throws, as any command would.
+   */
+  private async extendCutPreviewsUnlocked(
+    summaries: ImapMessageSummary[],
+    cut: Map<number, PreviewCut>,
+    prefixBytes: number,
+  ): Promise<void> {
+    const more = PREVIEW_EXTENDED_BYTES - prefixBytes;
+    if (more <= 0) return;
+    const tag = this.nextTag();
+    await this.write(`${tag} UID FETCH ${[...cut.keys()].join(",")} (UID BODY.PEEK[1]<${prefixBytes}.${more}>)${CRLF}`);
+    const resp = await this.readTagged(tag, {
+      maxLiteralBytes: PREVIEW_EXTENDED_BYTES * 2,
+      truncateLiteralBytes: more,
+    });
+    if (resp.status !== "OK") return;
+    const byUid = new Map(summaries.map((s) => [s.uid, s]));
+    for (const line of resp.untagged) {
+      if (!/^\* \d+ FETCH /.test(line)) continue;
+      const continuation = parseContinuationLine(line);
+      if (continuation === null) continue;
+      const entry = cut.get(continuation.uid);
+      const summary = byUid.get(continuation.uid);
+      if (!entry || !summary) continue;
+      summary.preview = cleanPreviewFromBodyPart(entry.source + continuation.source, entry.part);
+    }
   }
 
   /**
@@ -1603,14 +2049,19 @@ export class ImapClient {
    */
   fetchMessageRaw(
     uid: number,
-    options: { maxLiteralBytes?: number } = {},
+    options: { maxLiteralBytes?: number; asBytes?: boolean } = {},
   ): Promise<ImapRawMessage | null> {
     return this.runExclusive(async () => {
       const tag = this.nextTag();
       await this.write(`${tag} UID FETCH ${uid} (FLAGS BODY.PEEK[])${CRLF}`);
+      const literalBytes: Uint8Array[] | undefined = options.asBytes ? [] : undefined;
       const resp = await this.readTagged(tag, {
         maxLiteralBytes: options.maxLiteralBytes,
         captureLiterals: true,
+        literalBytes,
+        // A whole message is the one literal big enough to matter: reserve
+        // room for it in the isolate before reading it (MCPE-34).
+        beforeLiteral: reserveForIncomingBytes,
       });
       if (resp.status !== "OK") {
         throw new Error(`UID FETCH failed: ${resp.text}`);
@@ -1624,6 +2075,7 @@ export class ImapClient {
       const attrs = Array.isArray(tokens[0]) ? tokens[0] : tokens;
 
       let raw = "";
+      let rawBytes: Uint8Array | undefined;
       let flags: string[] = [];
       for (let i = 0; i < attrs.length; i++) {
         const key = attrs[i];
@@ -1635,10 +2087,13 @@ export class ImapClient {
         ) {
           // In capture mode this is a placeholder standing in for the literal;
           // servers that answer with a plain quoted string come back unchanged.
-          raw = resolveLiteral(attrs[i + 1] as string, resp.literals);
+          const value = attrs[i + 1] as string;
+          raw = resolveLiteral(value, resp.literals);
+          const index = literalIndex(value);
+          if (literalBytes && index !== null) rawBytes = literalBytes[index];
         }
       }
-      return { raw, flags };
+      return rawBytes ? { raw, flags, rawBytes } : { raw, flags };
     }, "fetch");
   }
 
@@ -1682,6 +2137,47 @@ export class ImapClient {
         const threadId = /\bX-GM-THRID (\d+)/.exec(line)?.[1];
         const messageId = /\bX-GM-MSGID (\d+)/.exec(line)?.[1];
         if (uid && threadId) out.push({ uid: Number(uid), threadId, messageId: messageId ?? "" });
+      }
+      return out;
+    }, "fetch");
+  }
+
+  /**
+   * `UID FETCH <uids> (UID FLAGS INTERNALDATE BODY.PEEK[HEADER.FIELDS (...)])`:
+   * the named header fields of each message, as one raw header block, with its
+   * flags and arrival time. Subscription cleanup's scan (subscription-scan.ts)
+   * is the only caller; it asks for From, the list headers, DKIM-Signature and
+   * Authentication-Results, every instance of each, in message order.
+   *
+   * PEEK, so nothing is marked read. Field names are checked against the
+   * RFC 5322 field-name grammar before they reach the command line. A NO/BAD
+   * reply throws, as `fetchSummaries` does; a header block over
+   * `maxLiteralBytes` throws {@link ImapMessageTooLargeError} with the socket
+   * left aligned, so the caller may carry on with the next set.
+   */
+  fetchHeaderFields(
+    uids: number[],
+    fields: readonly string[],
+    options: { maxLiteralBytes?: number } = {},
+  ): Promise<ImapHeaderFieldsRow[]> {
+    if (uids.length === 0) return Promise.resolve([]);
+    if (fields.length === 0 || fields.some((f) => !/^[A-Za-z0-9-]+$/.test(f))) {
+      return Promise.reject(new Error("fetchHeaderFields: invalid field name"));
+    }
+    return this.runExclusive(async () => {
+      const tag = this.nextTag();
+      await this.write(
+        `${tag} UID FETCH ${toUidSet(uids)} (UID FLAGS INTERNALDATE BODY.PEEK[HEADER.FIELDS (${
+          fields.map((f) => f.toUpperCase()).join(" ")
+        })])${CRLF}`,
+      );
+      const resp = await this.readTagged(tag, { maxLiteralBytes: options.maxLiteralBytes ?? 1024 * 1024 });
+      if (resp.status !== "OK") throw new Error(`UID FETCH failed: ${resp.text}`);
+      const out: ImapHeaderFieldsRow[] = [];
+      for (const line of resp.untagged) {
+        if (!/^\* \d+ FETCH /.test(line)) continue;
+        const row = parseHeaderFieldsFetchLine(line);
+        if (row) out.push(row);
       }
       return out;
     }, "fetch");
@@ -1823,6 +2319,27 @@ export class ImapClient {
   }
 
   /**
+   * Gmail over IMAP (X-GM-EXT-1) only: add or remove Gmail LABELS on messages
+   * of the selected mailbox, `UID STORE <set> ±X-GM-LABELS.SILENT (<labels>)`.
+   * System labels go as Gmail spells them (`\\Inbox`); any other label is sent
+   * as a quoted, modified-UTF-7 encoded name. The message keeps its UID in the
+   * selected mailbox, which is what makes this the way to archive a message
+   * addressed by its All Mail UID (imap-gmail-relocate.ts).
+   */
+  uidStoreGmailLabels(uids: number[], labels: string[], mode: "add" | "remove"): Promise<void> {
+    if (uids.length === 0 || labels.length === 0) return Promise.resolve();
+    const list = labels.map((label) => (/^\\[A-Za-z]+$/.test(label) ? label : quoteMailbox(label))).join(" ");
+    return this.runExclusive(async () => {
+      const tag = this.nextTag();
+      await this.write(`${tag} UID STORE ${toUidSet(uids)} ${mode === "add" ? "+" : "-"}X-GM-LABELS.SILENT (${list})${CRLF}`);
+      const resp = await this.readTagged(tag);
+      if (resp.status !== "OK") {
+        throw new Error(`UID STORE failed: ${resp.text}`);
+      }
+    });
+  }
+
+  /**
    * UID COPY messages to a destination mailbox.
    * Accepts bulk UID sets.
    *
@@ -1876,6 +2393,12 @@ export class ImapClient {
         return parseCopyUid([moveResp.text, ...moveResp.untagged], uids);
       }
       // Server doesn't support RFC 6851 MOVE — fall back: COPY → \\Deleted → EXPUNGE.
+      // Without UIDPLUS the EXPUNGE may have to be folder-wide; refuse here,
+      // before the COPY, when that would take other messages with it.
+      if (!this.hasCapability("UIDPLUS")) {
+        const others = await this.otherDeletedUnlocked(uids);
+        if (others.length > 0) throw new ExpungeWouldRemoveOthersError(others.length);
+      }
       const copied = await this.uidCopyUnlocked(uids, targetMailbox);
       await this.uidStoreUnlocked(uids, ["\\Deleted"], "add");
       await this.uidExpungeUnlocked(uids);
@@ -1885,7 +2408,15 @@ export class ImapClient {
 
   /**
    * Expunge only the given UIDs (RFC 4315 UID EXPUNGE).
-   * Falls back to a plain EXPUNGE on servers that don't support the extension.
+   *
+   * A server without UIDPLUS refuses UID EXPUNGE, and its only alternative, a
+   * plain EXPUNGE, permanently removes EVERY message in the folder flagged
+   * \\Deleted, including ones another mail client flagged and has not yet
+   * expunged. So the plain EXPUNGE runs only when a UID SEARCH DELETED shows
+   * nothing but our own UIDs flagged. Otherwise our \\Deleted flags are taken
+   * back off and {@link ExpungeWouldRemoveOthersError} is thrown: nothing is
+   * removed. (Another client could flag a message between that SEARCH and the
+   * EXPUNGE; the window is one round trip.)
    * The calling code must have already marked the UIDs \\Deleted before calling this.
    */
   uidExpunge(uids: number[]): Promise<void> {
@@ -1900,11 +2431,27 @@ export class ImapClient {
     await this.write(`${tag} UID EXPUNGE ${uidSet}${CRLF}`);
     const resp = await this.readTagged(tag);
     if (resp.status !== "OK") {
-      // RFC 4315 UID EXPUNGE not supported — fall back to plain EXPUNGE.
+      // RFC 4315 UID EXPUNGE not supported. A plain EXPUNGE is safe only when
+      // nothing but our own UIDs is flagged \\Deleted in this folder.
+      const others = await this.otherDeletedUnlocked(uids);
+      if (others.length > 0) {
+        await this.uidStoreUnlocked(uids, ["\\Deleted"], "remove").catch(() => {});
+        throw new ExpungeWouldRemoveOthersError(others.length);
+      }
       const fallbackTag = this.nextTag();
       await this.write(`${fallbackTag} EXPUNGE${CRLF}`);
       await this.readTagged(fallbackTag).catch(() => {});
     }
+  }
+
+  /**
+   * UIDs flagged \\Deleted in the selected folder other than `uids`: what a
+   * plain EXPUNGE would remove beyond the caller's own messages. A SEARCH that
+   * fails throws, so the caller never falls through to the EXPUNGE blind.
+   */
+  private async otherDeletedUnlocked(uids: number[]): Promise<number[]> {
+    const mine = new Set(uids);
+    return (await this.uidSearchAsciiUnlocked("DELETED")).filter((uid) => !mine.has(uid));
   }
 
   /**
@@ -2267,6 +2814,10 @@ export class ImapClient {
     } catch {
       // already closed
     }
+    const release = this.peerHungUp ? this.refuseLease : this.releaseLease;
+    this.releaseLease = null;
+    this.refuseLease = null;
+    release?.();
   }
 
   // ── Low-level IO ────────────────────────────────────────────────────────────
@@ -2415,8 +2966,13 @@ export class ImapClient {
     // that buffer to the size of the message (plus a transient copy of the old
     // one), and then keep it that big for the life of the connection.
     if (n > LITERAL_STREAM_THRESHOLD_BYTES) {
+      const t0 = performance.now();
       const bytes = await this.readExactBytes(n);
-      return bytesToByteString(bytes);
+      const t1 = performance.now();
+      recordStage("literal_read", t0);
+      const text = bytesToByteString(bytes);
+      recordStage("latin1", t1);
+      return text;
     }
     while (this.bufEnd - this.bufStart < n) {
       const ok = await this.fill();
@@ -2523,7 +3079,20 @@ export class ImapClient {
         let litMatch = /\{(\d+)\}$/.exec(line);
         while (litMatch) {
           const n = Number(litMatch[1]);
-          if (oversized !== null || n > maxLiteralBytes) {
+          const keep = options.truncateLiteralBytes;
+          if (oversized === null && keep !== undefined && n > keep) {
+            const literal = await this.readExact(keep);
+            await this.discardExact(n - keep);
+            const cont = await this.readLine();
+            if (options.captureLiterals) {
+              line = line.slice(0, litMatch.index) +
+                `"${literalPlaceholder(literals.length)}"` + cont;
+              literals.push(literal);
+            } else {
+              line = line.slice(0, litMatch.index) +
+                `"${escapeQuoted(literal)}"` + cont;
+            }
+          } else if (oversized !== null || n > maxLiteralBytes) {
             if (oversized === null) oversized = n;
             await this.discardExact(n);
             const cont = await this.readLine();
@@ -2531,7 +3100,26 @@ export class ImapClient {
             // well-formed enough for the literal scan below to terminate.
             line = line.slice(0, litMatch.index) + '""' + cont;
           } else if (options.captureLiterals) {
-            const literal = await this.readExact(n);
+            if (options.beforeLiteral) {
+              try {
+                await options.beforeLiteral(n);
+              } catch (err) {
+                // The literal is still on the wire, so this connection can
+                // never be byte-aligned again: close it rather than let a
+                // LOGOUT read the message it was told not to read.
+                this.destroy();
+                throw err;
+              }
+            }
+            let literal: string;
+            if (options.literalBytes && n > LITERAL_STREAM_THRESHOLD_BYTES) {
+              const t0 = performance.now();
+              options.literalBytes[literals.length] = await this.readExactBytes(n);
+              recordStage("literal_read", t0);
+              literal = "";
+            } else {
+              literal = await this.readExact(n);
+            }
             const cont = await this.readLine();
             line = line.slice(0, litMatch.index) +
               `"${literalPlaceholder(literals.length)}"` + cont;
@@ -2560,6 +3148,7 @@ export class ImapClient {
           // it for us. Without this the loop would spin on empty lines forever,
           // burning the isolate.
           if (this.destroyed) throw destroyedError();
+          this.peerHungUp = true;
           throw new Error("IMAP connection closed before tagged response");
         }
         // Nothing downstream will look at this response once it is doomed, so
@@ -2937,6 +3526,13 @@ const CP1252_HIGH: Map<number, number> = (() => {
  * string and turned back into bytes is the message that was on the wire.
  */
 export function singleByteTextToBytes(text: string): Uint8Array {
+  // A whole message (an .eml download, a forward): when every character is
+  // one octet, node:buffer's native latin1 copy does in a few ms what the loop
+  // below takes a few hundred on the edge for 50 MB (MCPE-34).
+  if (text.length > 64 * 1024 && !ABOVE_ONE_OCTET_TEXT.test(text)) {
+    const buf = Buffer.from(text, "latin1");
+    return new Uint8Array(buf.buffer, buf.byteOffset, buf.length);
+  }
   const octets = new Uint8Array(text.length);
   for (let i = 0; i < text.length; i++) {
     const code = text.charCodeAt(i);
@@ -3175,8 +3771,111 @@ async function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 
 type Token = string | Token[];
 
-/** Parse a single "* N FETCH (...)" line into a summary. */
-function parseFetchLine(line: string, includeCc = false): ImapMessageSummary | null {
+/**
+ * Everything a preview needs to be decoded again from a longer source: the
+ * prefix the summary FETCH returned and what BODYSTRUCTURE says part one is.
+ */
+interface PreviewCut {
+  source: string;
+  part: PreviewPartInfo | null;
+}
+
+/**
+ * How far into part one a preview may look, in octets, when its prefix held no
+ * text: the bounded scan window of `extendCutPreviewsUnlocked`. 32 KB covers
+ * the stylesheet of the newsletter templates seen in real mail (Mailchimp,
+ * Klaviyo, HubSpot: 6-25 KB) and caps a page of 25 such rows at 800 KB.
+ */
+export const PREVIEW_EXTENDED_BYTES = 32 * 1024;
+
+/**
+ * `* N FETCH (UID u BODY[1]<offset> {n} ...)`: the continuation of a cut
+ * preview, or null when the line carries no UID or no body string.
+ */
+function parseContinuationLine(line: string): { uid: number; source: string } | null {
+  const open = line.indexOf("(");
+  if (open === -1) return null;
+  const tokens = tokenize(line.slice(open));
+  const attrs = Array.isArray(tokens[0]) ? tokens[0] : tokens;
+  let uid = 0;
+  let source: string | null = null;
+  for (let i = 0; i < attrs.length; i++) {
+    const key = attrs[i];
+    if (key === "UID" && typeof attrs[i + 1] === "string") uid = Number(attrs[++i]);
+    else if (typeof key === "string" && key.startsWith("BODY[") && typeof attrs[i + 1] === "string") {
+      source = attrs[++i] as string;
+    }
+  }
+  return uid > 0 && source !== null ? { uid, source } : null;
+}
+
+const INTERNALDATE_MONTHS: Record<string, number> = {
+  jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+};
+
+/** RFC 3501 date-time ("17-Jul-1996 02:44:25 -0700") as ISO 8601, or null. */
+export function parseInternalDate(value: string): string | null {
+  const m = /^\s*(\d{1,2})-([A-Za-z]{3})-(\d{4}) (\d{2}):(\d{2}):(\d{2}) ([+-])(\d{2})(\d{2})\s*$/.exec(value);
+  if (!m) {
+    const ms = Date.parse(value);
+    return Number.isNaN(ms) ? null : new Date(ms).toISOString();
+  }
+  const month = INTERNALDATE_MONTHS[m[2].toLowerCase()];
+  if (month === undefined) return null;
+  const offsetMin = (Number(m[8]) * 60 + Number(m[9])) * (m[7] === "-" ? -1 : 1);
+  const ms = Date.UTC(Number(m[3]), month, Number(m[1]), Number(m[4]), Number(m[5]), Number(m[6])) -
+    offsetMin * 60_000;
+  return new Date(ms).toISOString();
+}
+
+/**
+ * One `* N FETCH (UID u FLAGS (...) INTERNALDATE "..." BODY[HEADER.FIELDS
+ * (...)] {n} ...)` line as a {@link ImapHeaderFieldsRow}, or null without a
+ * UID. Items may come in any order. Exported for subscription-scan.test.ts.
+ */
+export function parseHeaderFieldsFetchLine(line: string): ImapHeaderFieldsRow | null {
+  const open = line.indexOf("(");
+  if (open === -1) return null;
+  const tokens = tokenize(line.slice(open));
+  const attrs = Array.isArray(tokens[0]) ? tokens[0] : tokens;
+  let uid = 0;
+  let flags: string[] = [];
+  let internalDate: string | null = null;
+  let headers = "";
+  for (let i = 0; i < attrs.length; i++) {
+    const key = attrs[i];
+    if (key === "UID" && typeof attrs[i + 1] === "string") {
+      uid = Number(attrs[++i]);
+    } else if (key === "FLAGS" && Array.isArray(attrs[i + 1])) {
+      flags = (attrs[++i] as Token[]).filter((t): t is string => typeof t === "string");
+    } else if (key === "INTERNALDATE" && typeof attrs[i + 1] === "string") {
+      internalDate = parseInternalDate(attrs[++i] as string);
+    } else if (
+      // Tokenizes as the atom "BODY[HEADER.FIELDS", the field list, the atom
+      // "]", then the value (see the same branch in parseFetchLine).
+      key === "BODY[HEADER.FIELDS" && Array.isArray(attrs[i + 1]) && attrs[i + 2] === "]" &&
+      typeof attrs[i + 3] === "string"
+    ) {
+      const value = attrs[i + 3] as string;
+      headers = value === "NIL" ? "" : decodeRawHeaderOctets(value);
+      i += 3;
+    }
+  }
+  return Number.isInteger(uid) && uid > 0 ? { uid, flags, internalDate, headers } : null;
+}
+
+/**
+ * Parse a single "* N FETCH (...)" line into a summary.
+ *
+ * `previewCut`, when given, collects the rows whose preview came out "" from a
+ * prefix the fetch cut (exactly `prefixBytes` octets of a longer text part),
+ * for `extendCutPreviewsUnlocked` to look further into.
+ */
+function parseFetchLine(
+  line: string,
+  includeCc = false,
+  previewCut?: { prefixBytes: number; cut: Map<number, PreviewCut> },
+): ImapMessageSummary | null {
   const open = line.indexOf("(");
   if (open === -1) return null;
   const tokens = tokenize(line.slice(open));
@@ -3243,8 +3942,22 @@ function parseFetchLine(line: string, includeCc = false): ImapMessageSummary | n
       previewSource = attrs[i + 1] as string;
     }
   }
+  // A server that ignored `<0.N>` sent the whole part: keep the N octets a
+  // compliant one would have, so the preview and the cut test below see the
+  // same input either way and the decoder never walks a whole body.
+  if (previewSource !== null && previewCut !== undefined && previewSource.length > previewCut.prefixBytes) {
+    previewSource = previewSource.slice(0, previewCut.prefixBytes);
+  }
   if (previewSource !== null) {
-    preview = cleanPreviewFromBodyPart(previewSource, structure ? partOneOfStructure(structure) : null);
+    const part = structure ? partOneOfStructure(structure) : null;
+    preview = cleanPreviewFromBodyPart(previewSource, part);
+    if (
+      preview === "" && uid && previewCut !== undefined && previewSource.length >= previewCut.prefixBytes &&
+      // A text part, or a nested multipart (part null), that goes on past the prefix.
+      (part === null ? structure !== null : part.type === "text" && (part.size == null || part.size > previewSource.length))
+    ) {
+      previewCut.cut.set(uid, { source: previewSource, part });
+    }
   }
 
   if (!uid) return null;

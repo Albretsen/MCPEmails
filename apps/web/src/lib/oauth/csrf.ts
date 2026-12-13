@@ -2,7 +2,10 @@ import crypto from 'node:crypto';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { sha256hex } from './crypto';
 
-const TTL_MS = 10 * 60 * 1000; // 10 minutes
+// 60 minutes. People read the consent screen, pick a preset and narrow the
+// inboxes; 10 minutes was too short (a 2026-12-01 support case submitted 62 s
+// after expiry). The token is still HMAC-signed, bound to the user and single-use.
+export const CSRF_TTL_MS = 60 * 60 * 1000;
 
 function getKey(): Buffer {
   const hex = process.env.CSRF_SECRET;
@@ -16,7 +19,7 @@ function getKey(): Buffer {
  * Stores the token hash in oauth_csrf_tokens for single-use enforcement.
  */
 export async function issueCsrfToken(userId: string): Promise<string> {
-  const expiry = Date.now() + TTL_MS;
+  const expiry = Date.now() + CSRF_TTL_MS;
   const nonce  = crypto.randomBytes(16).toString('hex');
   const payload = `${userId}:${expiry}:${nonce}`;
   const hmac    = crypto.createHmac('sha256', getKey()).update(payload).digest('hex');

@@ -170,3 +170,31 @@ test('verify: a viewer cannot smuggle write or identity scopes through the scope
   assert.equal(res.status, 403);
   assert.equal(db.table('oauth_auth_codes').length, 0);
 });
+
+// ── PKCE: optional only for a confidential client ───────────────────────────
+
+test('public client: no code_challenge is still refused, nothing written', async () => {
+  const res = await POST(consent(['read:email'], { code_challenge: '', challenge_method: '' }));
+  assert.equal(res.status, 400);
+  const body = await res.json() as { error: string };
+  assert.match(body.error, /code_challenge is required/);
+  assert.equal(db.table('oauth_auth_codes').length, 0);
+});
+
+test('confidential client: no code_challenge is allowed and stored as null', async () => {
+  db.table('oauth_clients')[0].client_type = 'confidential';
+  const res = await POST(consent(['read:email'], { code_challenge: '', challenge_method: 'S256' }));
+  assert.equal(res.status, 200);
+  const [code] = db.table('oauth_auth_codes');
+  assert.equal(code.code_challenge, null);
+  assert.equal(code.code_challenge_method, null);
+});
+
+test('confidential client: a sent code_challenge is kept (S256)', async () => {
+  db.table('oauth_clients')[0].client_type = 'confidential';
+  const res = await POST(consent(['read:email']));
+  assert.equal(res.status, 200);
+  const [code] = db.table('oauth_auth_codes');
+  assert.equal(code.code_challenge, 'challenge');
+  assert.equal(code.code_challenge_method, 'S256');
+});

@@ -1,0 +1,10 @@
+{
+  "eyebrow": "Più caselle di posta",
+  "title": "Tutte le caselle {provider} della tua azienda, su un solo agente",
+  "body": "Se la tua azienda usa più indirizzi su {provider}, per esempio info@, vendite@ e fatture@, collegali tutti allo stesso workspace MCPEmails. Il tuo client AI li raggiunge poi tutti dallo stesso URL MCP, in Claude, ChatGPT, Cursor o qualsiasi altro client MCP. Ogni chiamata indica la casella su cui agisce, ogni casella mantiene il proprio nome del mittente e la propria firma, e una risposta parte dalla casella a cui appartiene.",
+  "plans": "Free collega una casella di posta, Personal tre, Pro fino a 10 e Business tutte quelle che ti servono, sempre con un solo accesso.",
+  "pricingLink": "Confronta i piani e quante caselle collega ciascuno",
+  "link": "Come una sola persona gestisce tutte le caselle aziendali da un solo agente",
+  "faqQ": "Posso collegare più caselle {provider} allo stesso agente AI?",
+  "faqA": "Sì. Collega ogni indirizzo {provider} a un solo workspace MCPEmails e il tuo client AI li raggiunge tutti dallo stesso URL MCP. Ogni chiamata indica la casella su cui agisce, quindi una risposta a un messaggio arrivato a vendite@ parte da vendite@. Free collega una casella di posta, Personal tre, Pro fino a 10 e Business tutte quelle che ti servono."
+}

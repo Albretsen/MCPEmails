@@ -1,0 +1,98 @@
+{
+  "_sources": [
+    "https://support.biglobe.ne.jp/settei/mailer/imap.html",
+    "https://autoconfig.thunderbird.net/v1.1/biglobe.ne.jp"
+  ],
+  "auth": {
+    "method": "account-password",
+    "label": "BIGLOBEパスワード",
+    "helpUrl": "https://support.biglobe.ne.jp/settei/mailer/imap.html",
+    "usernameForm": "BIGLOBEのメールアドレス全体（name@xxx.biglobe.ne.jp）。BIGLOBEの案内でアカウントと表記されている欄に入力します。",
+    "status": "active"
+  },
+  "meta": {
+    "title": "BIGLOBEメールをClaudeで使う：IMAPとSMTPが1つのホスト",
+    "description": "BIGLOBEのメールボックスをmail.biglobe.ne.jp:993でClaudeやあらゆるMCPクライアントに接続。1つのホストがIMAPとSMTPをSSLで提供し、BIGLOBEのメールアドレスとBIGLOBEパスワードでログインします。"
+  },
+  "hero": {
+    "eyebrow": "BIGLOBE + AI",
+    "titleLine1": "BIGLOBEメールをClaudeに接続、",
+    "titleLine2": "そしてCursor、ChatGPT、あらゆるMCPクライアントにも",
+    "lead": "AIエージェントに、ふだん使っているBIGLOBEの受信トレイをそのまま任せられます。BIGLOBEが公開している設定のままで、先に有効にすべき項目もなく、IMAP経由でメールの閲覧、検索、送信、返信、予約送信、整理ができます。",
+    "answer": "Claude単体ではBIGLOBEメールにアクセスできません。MCPEmailsはホスト型のMCPサーバーで、mail.biglobe.ne.jpのポート993にIMAPで接続し、BIGLOBEのメールアドレスとBIGLOBEパスワードで認証するので、Claude、Cursor、その他のMCPクライアントからメールの閲覧、検索、送信、整理ができます。BIGLOBEは日本のISPの中でも接続が簡単な部類です。同じホストが受信と送信の両方を担い、パスワードはふだんのBIGLOBEパスワードで、ウェブメールで先に探すべき設定もありません。受信トレイ1つはずっと無料です。",
+    "meta0": "受信トレイ1つはずっと無料",
+    "meta1": "BIGLOBEパスワード、有効化は不要",
+    "meta2": "メールはその場で取得、保存はしません"
+  },
+  "method": {
+    "title": "BIGLOBEの接続方法：送受信ともにmail.biglobe.ne.jp",
+    "body": "BIGLOBEの案内では、サーバー名は受信も送信も1つです。IMAPは<code>mail.biglobe.ne.jp</code>のポート993（SSL）、SMTPは同じ<code>mail.biglobe.ne.jp</code>のポート465（SSL）です。案内にはSSLなしの143と587も載っていますが、MCPEmailsは暗号化された組み合わせを使います。ユーザー名はBIGLOBEが<b>アカウント</b>と表記する欄に入れるBIGLOBEのメールアドレスで、パスワードは<b>BIGLOBEパスワード</b>です。BIGLOBEのIMAPの案内には前提条件も専用のメールパスワードもなく、この点は、国内のほかのISPの一部と異なります。サーバー自体について1つ知っておくべきことがあります。接続直後の応答には認証方式が含まれないため、通知された認証方式の一覧を待つクライアントには空の一覧しか見えません。MCPEmailsは問い合わせを行い、<code>PLAIN</code>、<code>LOGIN</code>、<code>CRAM-MD5</code>の返答を受け取ってログインします。BIGLOBEでは自動設定も失敗します。公開されているMozillaのデータベースにはbiglobe.ne.jpのPOPしか登録されていないからです。"
+  },
+  "setup": [
+    {
+      "h": "MCPEmailsの無料アカウントを作成する",
+      "p": "mcpemails.comで新規登録します。Freeプランでは受信トレイ1つをずっと接続でき、カードは不要です。画面は開いたままにしておいてください。BIGLOBE側の準備は数分で終わります。"
+    },
+    {
+      "h": "BIGLOBEのメールアドレスとパスワードを用意する",
+      "p": "ユーザー名はBIGLOBEのメールアドレス、パスワードはBIGLOBEパスワードで、BIGLOBEの案内でメールソフトに入力するよう指示されているものと同じです。別途作成する認証情報も、ウェブメールで先に有効にする設定もありません。"
+    },
+    {
+      "h": "MCPEmailsに入力する",
+      "p": "IMAP / SMTPを選び、メールアドレスとパスワードを入力します。BIGLOBEのホストとポートは入力済みで、実際のTLS接続で確認した値です。"
+    },
+    {
+      "h": "MCP URLをAIクライアントに貼り付ける",
+      "p": "https://mcpemails.com/api/mcpをClaude、Cursor、ChatGPTに貼り付けて認可すれば、エージェントがBIGLOBEメールの閲覧、検索、送信、返信、転送、予約送信、整理をできるようになります。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "接続直後の応答に機能一覧がなく、そこであきらめるツールがあります",
+      "p": "<code>mail.biglobe.ne.jp</code>が接続直後に返す応答は<code>* OK IMAP4rev1 server ready</code>だけで、機能一覧も<code>SASL-IR</code>もありません。明示的にCAPABILITYを要求して初めて、サーバーは<code>AUTH=PLAIN</code>、<code>AUTH=LOGIN</code>、<code>AUTH=CRAM-MD5</code>を列挙します。この最初の応答だけを読み、認証方式が示されていなければ先へ進まないライブラリは、Thunderbirdなら問題なくログインできるのに、BIGLOBEに接続できないと報告します。MCPEmailsは判断する前に問い合わせるので、この点は自動的に処理されます。"
+    },
+    {
+      "h": "MOVEはありますが、IDLEはありません",
+      "p": "調査時、BIGLOBEは<code>MOVE</code>と<code>UIDPLUS</code>を通知していたので、メッセージの振り分けはコピー、フラグ更新、expungeの組み合わせではなく1つのアトミックなコマンドで済みます。<code>IDLE</code>は通知していなかったため、新着メールはプッシュではなくポーリングで見つかります。エージェントが新しいメッセージに気づくのは、届いた瞬間ではなく次に確認したときです。<code>SPECIAL-USE</code>もないので、送信済み、下書き、ゴミ箱のフォルダーは名前で照合されます。エージェントが間違ったフォルダーに振り分けたら、指示の中でフォルダー名を指定してください。"
+    },
+    {
+      "h": "メールクライアントがPOPしか提示しないことがあります。公開データベースがそうなっているからです",
+      "p": "多くのクライアントが参照するMozillaの自動設定データベースには、biglobe.ne.jpのPOP3しか登録されていないため、設定を自動入力するクライアントは、IMAPではなくダウンロードして削除する方式のアカウントを黙って作ってしまうことがあります。BIGLOBEの案内にはポート993のIMAPが載っています。手動で入力するか、MCPEmailsの自動入力に任せてください。"
+    }
+  ],
+  "limits": [
+    "IDLEに対応していないため、メールはプッシュではなくポーリングで取得します。エージェントが新しいメッセージに気づくのは、届いた瞬間ではなく次に確認したときです。",
+    "SMTPサーバーは100 MBまでのメッセージを受け付けますが、これは余裕のある値で、受信側のサーバーには独自の上限があります。多くは10 MBから50 MBの間なので、BIGLOBEが受け付けた大きな添付ファイルでも相手側から戻ってくることがあります。",
+    "アプリ パスワードもOAuthもないため、保存される認証情報はBIGLOBEパスワードです。変更すると、新しいパスワードを入力するまでメールボックスは切断されます。"
+  ],
+  "faq": [
+    {
+      "q": "ClaudeでBIGLOBEメールは使えますか？",
+      "a": "Claude単体では使えません。ClaudeにはBIGLOBE用のコネクタが内蔵されておらず、自分でIMAP接続を開くこともできません。MCPEmailsのようなMCPサーバーをIMAPでメールボックスにつなぐと、Claudeからメールの閲覧、検索、送信、返信、転送、予約送信、整理ができるようになります。同じ接続はCursor、ChatGPT、その他のMCPクライアントからも使えます。"
+    },
+    {
+      "q": "BIGLOBEメールのIMAP・SMTPの設定値は？",
+      "a": "IMAPはmail.biglobe.ne.jpのポート993、SSLです。SMTPはmail.biglobe.ne.jpのポート465、SSLです。ユーザー名はBIGLOBEのメールアドレス、パスワードはBIGLOBEパスワードです。ホストは、このページに記載の日付に実際のTLS接続で確認しています。"
+    },
+    {
+      "q": "BIGLOBEメールではどのパスワードを使いますか？",
+      "a": "BIGLOBEパスワードです。BIGLOBEのIMAPの案内でメールソフトに入力するよう指示されているものです。案内には専用のメールパスワードもアプリ パスワードも載っていません。"
+    },
+    {
+      "q": "先にBIGLOBEでIMAPを有効にする必要がありますか？",
+      "a": "BIGLOBEのIMAP設定の案内には前提条件がありません。サーバー、ポート、認証情報が書かれているだけで、有効にすべき項目はありません。ログインが拒否されたら、設定を探す前にメールアドレスとパスワードを確認してください。"
+    },
+    {
+      "q": "メールクライアントがBIGLOBEにPOPを提案するのはなぜですか？",
+      "a": "公開の自動設定データベースに、biglobe.ne.jpのPOP3しか登録されていないからです。IMAPにも対応しており、BIGLOBEはmail.biglobe.ne.jpのポート993（SSL）を案内しています。手動で入力するか、MCPEmailsの自動入力に任せてください。"
+    },
+    {
+      "q": "BIGLOBEメールはMCPEmailsのサーバーに保存されますか？",
+      "a": "保存されません。メッセージはリクエストのたびにBIGLOBEからIMAPで取得し、AIクライアントに渡します。認証情報は暗号化して保存し、メッセージ本文は保持しません。"
+    }
+  ],
+  "ctaBand": {
+    "title": "AIにBIGLOBEの受信トレイを任せる",
+    "sub": "BIGLOBEメールを数分で接続できます。受信トレイ1つはずっと無料、カード不要。"
+  }
+}

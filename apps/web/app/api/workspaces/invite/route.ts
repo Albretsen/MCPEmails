@@ -3,20 +3,25 @@ import crypto from 'node:crypto';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { checkMemberLimit } from '@/lib/plans/check-member-limit';
-import { sendInviteEmail } from '@/lib/email/send-invite';
+import { inviteAcceptUrl, sendInviteEmail } from '@/lib/email/send-invite';
+import { deliveryColumns } from '@/lib/workspace/invite-delivery';
 import { canManageWorkspace, fetchWorkspaceRole } from '@/lib/workspace/roles';
+import { recordWorkspaceAuditEvent } from '@/lib/workspace/audit-events';
 
 /**
  * POST /api/workspaces/invite
  *
  * Sends a workspace invite email and stores the pending invite.
  *
- * Body: { workspaceId: string, email: string, role: 'admin' | 'member' | 'viewer' }
+ * Body: { workspaceId: string, email: string, role: 'admin' | 'member' }
+ *
+ * The Viewer role is retired (20261201220000): "can read" is set per mailbox
+ * instead. An old client sending 'viewer' gets a member invite.
  *
  * Caller must be the workspace owner or an admin.
  */
 
-const VALID_INVITE_ROLES = new Set(['admin', 'member', 'viewer']);
+const VALID_INVITE_ROLES = new Set(['admin', 'member']);
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -62,7 +67,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Request body must be a JSON object.' }, { status: 400 });
   }
 
-  const { workspaceId, email, role } = body as Record<string, unknown>;
+  const { workspaceId, email, role: rawRole } = body as Record<string, unknown>;
+  const role = rawRole === 'viewer' ? 'member' : rawRole;
 
   if (typeof workspaceId !== 'string' || !workspaceId) {
     return NextResponse.json({ error: 'workspaceId is required.' }, { status: 400 });
@@ -153,7 +159,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!memberLimit.teamRolesEnabled && role !== 'member') {
     return NextResponse.json(
       {
-        error: 'Assigning the Admin and Viewer roles needs the Team plan. On this plan collaborators join as Member.',
+        error: 'Assigning the Admin role needs the Business plan. On this plan collaborators join as Member.',
         error_code: 'team_roles_not_available',
         upgrade_url: '/pricing',
       },
@@ -216,10 +222,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   const inviterName = inviter?.display_name || inviter?.email || 'A teammate';
 
-  // 9. Fetch workspace display_name for the email.
+  // 9. Fetch workspace display_name for the email, and its signup language:
+  //    the invited person has no account yet, so the invite is written in the
+  //    language of the workspace they are joining.
   const { data: workspace } = await service
     .from('workspaces')
-    .select('display_name')
+    .select('display_name, acquisition_locale')
     .eq('id', workspaceId)
     .single();
 
@@ -242,6 +250,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     console.error('[invite] Insert failed:', insertError?.message);
     return NextResponse.json({ error: 'Failed to create invite.' }, { status: 500 });
   }
+
+  // Security audit view (never throws).
+  await recordWorkspaceAuditEvent(service, {
+    workspaceId,
+    actorUserId: user.id,
+    kind: 'invite_sent',
+    target: normalizedEmail,
+    details: { role },
+  });
 
   // 11. Send the invite email.
   //
@@ -267,18 +284,29 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   //     fresh token and tries again, and this response reports honestly whether
   //     the email left the building so the dashboard can flag the invite and
   //     put the Resend action in front of the admin immediately.
-  let emailDelivered = true;
-  try {
-    await sendInviteEmail({
-      to: normalizedEmail,
-      inviterName,
-      workspaceName,
-      role,
-      rawToken,
-    });
-  } catch (emailErr) {
-    emailDelivered = false;
-    console.error('[invite] Email send failed:', emailErr);
+  //
+  //     "Left the building" is read from Resend's answer, not from the absence
+  //     of a throw (MCPE-8): off production a recipient outside the allowlist
+  //     is skipped with an accepted-looking answer, which used to read as
+  //     "Invite sent". The outcome is stored on the row so the Members page
+  //     still shows it after a reload, and the accept link goes back to the
+  //     admin so an invite that was not emailed can be shared by hand.
+  const delivery = await sendInviteEmail({
+    to: normalizedEmail,
+    inviterName,
+    workspaceName,
+    role,
+    rawToken,
+    locale: workspace?.acquisition_locale ?? null,
+  });
+
+  const { error: statusError } = await service
+    .from('workspace_invites')
+    .update(deliveryColumns(delivery))
+    .eq('id', invite.id);
+  if (statusError) {
+    // The invite itself is fine; only the stored flag is missing.
+    console.error('[invite] Could not store the email outcome:', statusError.message);
   }
 
   return NextResponse.json(
@@ -288,7 +316,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       role: invite.role,
       expiresAt: invite.expires_at,
       createdAt: invite.created_at,
-      emailDelivered,
+      emailDelivered: delivery.status === 'sent',
+      emailStatus: delivery.status,
+      emailError: delivery.error,
+      inviteUrl: inviteAcceptUrl(rawToken),
     },
     { status: 201 },
   );

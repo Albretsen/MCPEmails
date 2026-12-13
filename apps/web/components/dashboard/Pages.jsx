@@ -4,29 +4,80 @@ import { useState, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { trackProductEvent, scopeProfile } from '@/lib/analytics.mjs';
 import { Icon, Badge, Btn, Avatar, ProviderLogo } from '../Primitives';
-import { useAppLocale } from '../i18n/AppLocaleProvider';
+import { preferredAppLocale, useAppLocale } from '../i18n/AppLocaleProvider';
 import { routing } from '@/i18n/routing';
+import { languageTag } from '@/i18n/locale-policy.mjs';
 import { Link } from '@/i18n/navigation';
 import { CLIENT_LOGOS } from './clientLogos';
 import { useToast } from './Toast';
+import { SignInMethodsSection, SetPasswordSection } from './SignInMethods';
 import { loadSignatureEditor, peekSignatureEditor, warmSignatureEditor } from './signature-editor-loader.mjs';
 import { normalizeSenderName } from '@/lib/inboxes/sender-name';
+import { inboxHealth, lastErrorForDisplay } from '@/lib/inboxes/health';
 import { canChangeApiKey, keyScopeCap } from '@/lib/api-keys/key-authority';
 import { VIEWER_SCOPES } from '@/lib/api-keys/scopes';
 import { canOperateWorkspace } from '@/lib/workspace/roles';
+import { startVisiblePoll } from '@/lib/polling/visible-poll';
+import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
+import { getInstallAction } from '@/lib/clients/install-links.mjs';
+import {
+  FIRST_CALL_POLL_MAX_MS,
+  FIRST_CALL_POLL_MS,
+  FIRST_CALL_PROMPT_KEYS,
+  clientToggleKey,
+  guideStep2Mode,
+} from '@/lib/onboarding/first-call-prompts.mjs';
 import {
   hiddenFromShown,
   inboxDraftEditorControl,
   workspaceDraftEditorControl,
 } from '@/lib/drafts/editor-preference';
 import { ApprovalsPanel } from './ApprovalsPanel';
+import PlanChangeBlock from './PlanChangeBlock';
+import { AnnualSwitchCard } from './AnnualSwitch';
 import { AutomationsPanel } from './AutomationsPanel';
+import { InvitePanel, OverviewReferral, BillingReferralCredit, BillingReferralCode, referralTileEligible } from './InvitePanel';
+import { InvoiceEmailSection } from './InvoiceEmailSection';
+import {
+  CompanyMailboxesCard,
+  MailboxAccessDialog,
+  MemberReachDialog,
+  MyAccessCard,
+  OwnershipCard,
+  ReachCell,
+  RolesGuide,
+} from './MemberAccess';
+import { companyMailboxes, managesMailbox } from './member-access.mjs';
+import { WebhooksPanel } from './WebhooksPanel';
+import { FirstWeekChecklist } from './FirstWeekChecklist';
+import { ReviewCard } from './ReviewCard';
+import { showReviewCard } from '@/lib/notices/review-card.mjs';
+import { HeardAboutCard } from './HeardAboutCard';
+import { SsoSettingsSection } from './SsoSettingsSection';
+import { RecipientRuleSection } from './RecipientRuleSection';
+import { CompanyMailSection } from './CompanyMailSection';
+import { AuditExportLink, AuditTeamChanges, personLabel } from './AuditTeamChanges';
+import { FolderOverridesEditor } from './FolderOverridesEditor';
+import { useShortCopy } from './ShortCopy';
+import { InboxSettingsPanel, inboxSettingsLayout } from './InboxSettings';
+import { MorningBriefSection } from './MorningBriefSection';
+import { CloudStorageSection } from './CloudStorageSection';
+import { ResetOnboardingCard } from './OnboardingEntry';
+import { InboxInstructionsEditor } from './InboxInstructionsEditor';
+import { ConnectionTypeEditor, connectionTypeAvailable } from './ConnectionTypeEditor';
+import { supportContactHref } from './ConnectModal';
 import { usePricingView } from '@/lib/analytics/use-pricing-view.mjs';
 import { PLANS as CATALOGUE } from '@/lib/stripe/plans';
+import { trimLeadingQuietDays } from '@/lib/analytics/retention';
 import { formatAmountCents, formatPriceCents } from '@/lib/stripe/annual-offer';
 import { pricingCompareHref } from '@/lib/billing/upgrade-intent.mjs';
 import { inboxCapOffer } from '@/lib/billing/inbox-cap-offer.mjs';
+import { founderCapCopy } from '@/lib/billing/founder-cap-copy.mjs';
+import FounderPriceNote from './FounderPriceNote';
 import { multiInboxPromptVariant } from '@/lib/onboarding/multi-inbox-prompt.mjs';
+import { graceEndNote, showPlanSummary, usageMeterLevel as flowBMeterLevel } from '@/lib/onboarding/flow-b.mjs';
+import { PlanSummaryCard } from '../convert/PlanSummaryCard';
+import { GraceEndNote, UsageMeterNote } from '../convert/FlowBNotes';
 import {
   usageCapCheckoutHref,
   usageCapCompareHref,
@@ -38,20 +89,26 @@ import {
   allowanceTone,
   showUsageCapBanner,
 } from '@/lib/usage/allowance-view.mjs';
+import { PassBillingPanel, PassOfferLine } from './PersonalPass';
+import { CheckoutReassurance } from '../CheckoutReassurance';
 import UpgradeIntervalChoice, {
   IntervalToggle,
+  SeasonalOfferNote,
   PlanCheckoutLink,
+  ProPriceAppNotice,
   SharedIntervalChoice,
   annualOfferForPlan,
   upgradeCtaLabel,
 } from './UpgradeIntervalChoice';
+import { liveSeasonalOffer, seasonalOfferValues } from '@/lib/billing/seasonal-offer-view.mjs';
+import { DashboardFetchError, DataPlaceholder, SkeletonTableRows, StableBlock, useDashboardData, useDashboardLoadedAt, useDashboardMutate } from './data/dashboardData';
 
 /* Pages.jsx: Overview, Inboxes, Keys, Usage, Settings, Security. */
 
 // Display names for the inbox Provider column, keyed by the provider/brand
 // value (generic IMAP is 'imap'; branded IMAP surfaces its service). Avoids the
 // naive CSS capitalize that would render "Imap" / "ICloud".
-const PROVIDER_LABELS = {
+export const PROVIDER_LABELS = {
   gmail: 'Gmail',
   outlook: 'Outlook',
   fastmail: 'Fastmail',
@@ -76,7 +133,7 @@ export const PLAN_DISPLAY_NAMES = {
   free: 'Free',
   personal: 'Personal',
   solo: 'Pro',
-  pro: 'Team',
+  pro: 'Business',
 };
 
 /** Customer-facing name for a plan id, never the raw id. */
@@ -112,49 +169,26 @@ export function planRank(planId) {
 // Mirrors the server-side Compatibility Profile contract. The dashboard does
 // not run mailbox probes: these are safe connector semantics, not customer
 // email data. Branded app-password providers all use the IMAP baseline.
-function compatibilityForInbox(provider) {
-  if (provider === 'gmail') {
-    return {
-      status: 'Compatible with differences',
-      tone: 'amber',
-      profile: 'gmail-v1',
-      notes: [
-        'Uses labels rather than folders.',
-        'Moving adds a label and removes INBOX; other labels remain.',
-        'Body search is whole-message search.',
-      ],
-    };
-  }
-  if (provider === 'outlook') {
-    return {
-      status: 'Compatible with differences',
-      tone: 'amber',
-      profile: 'outlook-v1',
-      notes: [
-        'Uses folders and Microsoft Graph search semantics.',
-        'A text search cannot be combined with the unread, attachment, flagged or date filters; the result says which were not applied.',
-        'Has folders, not labels; the label tools are Gmail-only.',
-      ],
-    };
-  }
-  return {
-    status: 'Compatible with differences',
-    tone: 'amber',
-    profile: 'imap-baseline-v1',
-    notes: [
-      'Uses the IMAP protocol baseline; individual servers can differ.',
-      'Attachment-only search is unavailable.',
-      'Move can fall back to copy and delete when MOVE is unavailable.',
-    ],
-  };
+export function compatibilityForInbox(provider) {
+  // Every provider is supported; the notes say how it behaves. Neutral tone on
+  // purpose: these are facts about the provider, not a warning. Copy lives in
+  // inboxes.settings.compat.<key>.1..3 and inboxes.settings.compatSupported.
+  const key = provider === 'gmail' ? 'gmail' : provider === 'outlook' ? 'outlook' : 'imap';
+  const profile = key === 'gmail' ? 'gmail-v1' : key === 'outlook' ? 'outlook-v1' : 'imap-baseline-v1';
+  return { key, tone: 'neutral', profile, noteKeys: ['1', '2', '3'] };
 }
 
-export function ApprovalsPage({ userRole }) {
-  return <ApprovalsPanel userRole={userRole} />;
+export function ApprovalsPage({ userRole, ruleFilter, onClearRuleFilter }) {
+  return <ApprovalsPanel userRole={userRole} ruleFilter={ruleFilter} onClearRuleFilter={onClearRuleFilter} />;
 }
 
-export function AutomationsPage({ userRole, inboxes, keys }) {
-  return <AutomationsPanel userRole={userRole} inboxes={inboxes} keys={keys} />;
+export function AutomationsPage({ userRole, inboxes, keys, pendingApprovals, onOpenApprovalsForRule }) {
+  return <AutomationsPanel userRole={userRole} inboxes={inboxes} keys={keys} pendingApprovals={pendingApprovals} onOpenApprovalsForRule={onOpenApprovalsForRule} />;
+}
+
+/** The referral program's Invite page (InvitePanel.jsx). */
+export function InvitePage() {
+  return <InvitePanel />;
 }
 
 // Rich-text tag handlers shared across pages (inline code + bold).
@@ -245,7 +279,7 @@ function CopyField({ value, label, multiline = false, onCopy }) {
  * white on a rounded square tile in the client's brand colour. `logo` is a key
  * into CLIENT_LOGOS (official path data from Simple Icons / Codicons / Lobe).
  */
-function ClientLogo({ color, logo, size = 34 }) {
+export function ClientLogo({ color, logo, size = 34 }) {
   const g = CLIENT_LOGOS[logo];
   const glyph = Math.round(size * 0.56);
   return (
@@ -257,7 +291,7 @@ function ClientLogo({ color, logo, size = 34 }) {
     }}>
       {g ? (
         <svg width={glyph} height={glyph} viewBox={g.viewBox} fill="#fff" aria-hidden="true">
-          <path d={g.d} />
+          <path d={g.d} fillRule={g.fillRule} />
         </svg>
       ) : null}
     </div>
@@ -278,7 +312,7 @@ function ClientLogo({ color, logo, size = 34 }) {
  * `note`   → optional caveat shown beneath the steps.
  * `guide`  → official documentation URL for connecting a remote MCP server.
  */
-const MCP_CLIENTS = [
+export const MCP_CLIENTS = [
   {
     k: 'claude',
     name: 'Claude',
@@ -292,11 +326,11 @@ const MCP_CLIENTS = [
   {
     k: 'chatgpt',
     name: 'ChatGPT',
-    sub: 'Apps · dev mode',
+    sub: 'Plugins',
     color: '#000000',
     logo: 'chatgpt',
     oauth: true,
-    guide: 'https://help.openai.com/en/articles/12584461',
+    guide: 'https://help.openai.com/en/articles/20001256',
     stepKeys: ['clients.chatgpt.step1', 'clients.chatgpt.step2', 'clients.chatgpt.step3', 'clients.chatgpt.step4', 'clients.chatgpt.step5'],
     noteKey: 'clients.chatgpt.note',
   },
@@ -327,15 +361,25 @@ const MCP_CLIENTS = [
     oauth: true,
     guide: 'https://code.visualstudio.com/docs/copilot/customization/mcp-servers',
     stepKeys: ['clients.vscode.step1', 'clients.vscode.step2', 'clients.vscode.step3'],
-    config: (url) => `// .vscode/mcp.json
+    config: (url) => `// ~/.copilot/mcp-config.json
 {
-  "servers": {
+  "mcpServers": {
     "mcpemails": {
       "type": "http",
       "url": "${url}"
     }
   }
 }`,
+  },
+  {
+    k: 'muse',
+    name: 'Muse',
+    sub: 'Meta',
+    color: '#0866FF',
+    logo: 'muse',
+    oauth: true,
+    guide: 'https://www.meta.com/help/superintelligence/1687253048996149/',
+    stepKeys: ['clients.muse.step1', 'clients.muse.step2', 'clients.muse.step3'],
   },
   {
     k: 'cline',
@@ -350,14 +394,14 @@ const MCP_CLIENTS = [
   },
   {
     k: 'windsurf',
-    name: 'Windsurf',
+    name: 'Devin Desktop (Windsurf)',
     sub: 'Cascade',
     color: '#0B100F',
     logo: 'windsurf',
     oauth: true,
-    guide: 'https://docs.windsurf.com/windsurf/cascade/mcp',
+    guide: 'https://docs.devin.ai/desktop/cascade/mcp',
     stepKeys: ['clients.windsurf.step1', 'clients.windsurf.step2', 'clients.windsurf.step3'],
-    config: (url) => `// ~/.codeium/windsurf/mcp_config.json
+    config: (url) => `// ~/.config/devin/mcp_config.json (Windows: %APPDATA%\\devin\\mcp_config.json)
 {
   "mcpServers": {
     "mcpemails": {
@@ -444,11 +488,55 @@ const MCP_CLIENTS = [
     guide: null,
     stepKeys: ['clients.api.step1', 'clients.api.step2'],
     config: (url) => `curl -X POST ${url} \\
-  -H "Authorization: Bearer mcpe_live_YOUR_KEY" \\
+  -H "Authorization: Bearer mcpe_YOUR_KEY_HERE" \\
   -H "Content-Type: application/json" \\
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`,
   },
 ];
+
+/**
+ * The one-click install action above a client's manual steps
+ * (lib/clients/install-links.mjs): a deep-link button for Claude, Cursor and
+ * VS Code, a copyable command for terminal clients, nothing otherwise. Every
+ * click or copy writes an `install_link_clicked` funnel row for the client.
+ */
+function InstallAction({ client, mcpUrl }) {
+  const locale = useAppLocale()?.locale ?? 'en';
+  const action = getInstallAction(client.k, { locale, mcpUrl });
+  if (!action || action.kind === 'steps') return null;
+  const clientId = onboardingClientOf(client);
+  const record = () => {
+    recordActivationEvent('install_link_clicked', { client: clientId });
+    trackProductEvent('mcp_connection_started', { client: clientId });
+  };
+  if (action.kind === 'command') {
+    return <CopyField value={action.command} label={action.label} onCopy={record} />;
+  }
+  // claude.ai opens in a new tab; cursor:// and vscode: hand off to the app.
+  const external = action.href.startsWith('https:');
+  return (
+    <div data-install-action={action.client} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <a
+          className="btn btn-primary"
+          href={action.href}
+          onClick={record}
+          {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+        >
+          {action.label}
+        </a>
+        {action.alt ? (
+          <a href={action.alt.href} onClick={record} style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-3)' }}>
+            {action.alt.label}
+          </a>
+        ) : null}
+      </div>
+      {action.note ? (
+        <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)', lineHeight: 1.5 }}>{action.note}</div>
+      ) : null}
+    </div>
+  );
+}
 
 /**
  * Per-client connection guide modal. Highlights the live MCP URL (copyable),
@@ -456,7 +544,7 @@ const MCP_CLIENTS = [
  * and links to the client's official guide. For non-OAuth clients it surfaces
  * a shortcut to create an API key.
  */
-function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = null, canCheckConnection = true }) {
+export function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = null, canCheckConnection = true }) {
   const t = useTranslations('dashboard');
   const steps = client.stepKeys.map((k) => t(k));
   const config = client.config ? client.config(mcpUrl) : null;
@@ -496,6 +584,8 @@ function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = null, c
 
         {/* Body */}
         <div className="modal-body">
+          <InstallAction client={client} mcpUrl={mcpUrl} />
+
           <CopyField value={mcpUrl} label={t('clients.mcpServerUrl')} onCopy={() => trackProductEvent('mcp_connection_started', { client: client.k === 'api' ? 'curl' : client.k })} />
 
           <ol style={{ margin: '4px 0 0', padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -567,27 +657,209 @@ function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = null, c
   );
 }
 
+/** MCP_CLIENTS uses 'api' for the curl tile; onboarding state calls it 'curl'. */
+function onboardingClientOf(c) {
+  return c.k === 'api' ? 'curl' : c.k;
+}
+
+/** Small marker for a sub-step of guide step 2: a check when done, a dot otherwise. */
+function SubStepDot({ done }) {
+  return (
+    <div style={{
+      width: 18, height: 18, borderRadius: '50%', flexShrink: 0, marginTop: 1,
+      background: done ? 'var(--live-soft)' : 'var(--bg-surface)',
+      border: `1px solid ${done ? 'rgba(31,203,139,0.28)' : 'var(--border-1)'}`,
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+    }}>
+      {done ? <Icon name="check" size={10} color="var(--mint-600)" /> : null}
+    </div>
+  );
+}
+
+/**
+ * One suggested first prompt with a copy button. Copying records
+ * `first_call_prompt_copied` with the client the guide is pointed at.
+ */
+export function FirstCallPrompt({ text, client }) {
+  const t = useTranslations('dashboard');
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    recordActivationEvent('first_call_prompt_copied', { client: client ?? 'unknown' });
+    navigator.clipboard?.writeText(text).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }).catch(() => {});
+  };
+  return (
+    <li data-first-call-prompt style={{
+      display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px 8px 12px',
+      background: 'var(--bg-surface)', border: '1px solid var(--border-1)', borderRadius: 8,
+    }}>
+      <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-1)', lineHeight: 1.5 }}>{text}</span>
+      <button
+        type="button"
+        onClick={copy}
+        aria-label={copied ? t('copy.copied') : t('guide.copyPrompt')}
+        title={copied ? t('copy.copied') : t('guide.copyPrompt')}
+        style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 4, display: 'flex', alignItems: 'center', flexShrink: 0 }}
+      >
+        <Icon name={copied ? 'check' : 'copy'} size={14} color={copied ? 'var(--mint-600)' : 'var(--fg-3)'} />
+      </button>
+    </li>
+  );
+}
+
 /**
  * Getting-started guide shown on the Overview page until the workspace has
  * connected an inbox AND a client has made its first MCP call. Two steps:
- * connect an inbox, then connect an MCP client (the URL is highlighted and a
- * per-client guide opens on click).
+ * connect an inbox, then connect an MCP client.
+ *
+ * Step 2 has three versions (lib/onboarding/first-call-prompts.mjs,
+ * guideStep2Mode):
+ *   setup    the MCP URL and a client picker that opens a per-client guide.
+ *   waiting  once an inbox exists and no tool call has ever been made:
+ *            (a) connect your AI app, done when a credential exists (an API
+ *            key row, which OAuth grants create too), and (b) ask it
+ *            something, three copyable prompts plus the in-chat switch the
+ *            chosen app needs. GET /api/onboarding is polled every 10 s while
+ *            the tab is visible, for at most 15 minutes, so the step flips by
+ *            itself when the first call lands.
+ *   works    the first call landed while the page was open.
  */
-function GettingStartedGuide({ inboxes, inboxCount, callsThisMonth, mcpUrl, onConnect, onGoToKeys, initialClient = null, onClientSelected, businessShaped = false, atInboxLimit = false, canCheckConnection = true }) {
+export function GettingStartedGuide({
+  inboxes, inboxCount, callsThisMonth, mcpUrl, onConnect, onGoToKeys,
+  initialClient = null, onClientSelected, canCheckConnection = true,
+  apiKeys = [], firstToolUsed = false,
+  pollMs = FIRST_CALL_POLL_MS, pollMaxMs = FIRST_CALL_POLL_MAX_MS,
+}) {
   const t = useTranslations('dashboard');
-  const [activeClient, setActiveClient] = useState(() => MCP_CLIENTS.find(c => (c.k === 'api' ? 'curl' : c.k) === initialClient) ?? null);
-  // Business-domain workspaces with one mailbox get an optional row asking
-  // for the rest (see lib/onboarding/multi-inbox-prompt). Null for everyone
-  // else, which renders exactly the guide they had before.
-  const multiInbox = multiInboxPromptVariant({ businessShaped, inboxCount, atInboxLimit });
-  useMultiInboxPromptBeacon(multiInbox !== null);
+  const [activeClient, setActiveClient] = useState(() => MCP_CLIENTS.find(c => onboardingClientOf(c) === initialClient) ?? null);
+  // The second-work-mailbox invitation used to be the last row of this guide.
+  // It is not here any more: see MultiInboxInvite, below, for where it went
+  // and why. This guide is the two numbered steps and nothing else.
+
+  // The client this workspace said it uses: picked here, or stored on the
+  // workspace (onboarding_client, read back by the poll below).
+  const [pickedClient, setPickedClient] = useState(initialClient);
+  const [pollStopped, setPollStopped] = useState(false);
+
+  // GET /api/onboarding through the dashboard cache ('live': the MCP server
+  // writes it). Read only while the waiting state is possible, so a workspace
+  // that called before, or has no inbox, never asks. The cached copy means
+  // coming back to the Overview shows "It works" at once instead of falling
+  // back to "waiting" until the poll answers again. The poll below is the
+  // refresh clock (with its own lifetime), so the cache adds no second one.
+  // When this dashboard visit started (survives this card remounting, not
+  // leaving the dashboard).
+  const dashboardLoadedAt = useDashboardLoadedAt();
+  const { data: onboarding, mutate: refreshOnboarding } = useDashboardData(
+    inboxCount > 0 && !firstToolUsed ? '/api/onboarding' : null,
+    { tier: 'live', refreshMs: 0 },
+  );
+  const savedClient = typeof onboarding?.onboarding_client === 'string' && onboarding.onboarding_client !== 'unknown'
+    ? onboarding.onboarding_client
+    : null;
+  // Only a credential issued after the dashboard loaded is news: one issued
+  // earlier and since revoked is already reflected in `apiKeys`. The page's
+  // load, not this card's mount, so leaving the Overview and coming back keeps
+  // a credential issued in between.
+  const issuedAt = Date.parse(onboarding?.onboarding_credential_issued_at ?? '');
+  const credentialLive = Number.isFinite(issuedAt) && issuedAt >= dashboardLoadedAt - 60_000;
+  // Set by the MCP server on the workspace's first tool call, in the same
+  // update as analytics_first_tool_used_at.
+  const activatedLive = Boolean(onboarding?.onboarding_technical_activated_at);
+
+  const mode = guideStep2Mode({ inboxCount, firstToolUsed, activatedLive });
+  const waiting = mode === 'waiting';
+  const client = pickedClient ?? savedClient ?? null;
+  const hasCredential = (apiKeys?.length ?? 0) > 0 || credentialLive;
 
   const step1Done = inboxCount > 0;
-  const step2Done = callsThisMonth > 0;
+  const step2Done = callsThisMonth > 0 || activatedLive;
   const allDone   = step1Done && step2Done;
 
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const started = Date.now();
+    let loop = null;
+    const poll = async () => {
+      if (Date.now() - started >= pollMaxMs) {
+        loop?.stop();
+        setPollStopped(true);
+        return;
+      }
+      // Refetch through the cache; the answer re-renders this card.
+      await refreshOnboarding();
+    };
+    // Not immediate: mounting the read above already fetched it.
+    loop = startVisiblePoll({ poll, intervalMs: () => pollMs });
+    return () => loop.stop();
+  }, [waiting, pollMs, pollMaxMs, refreshOnboarding]);
+
+  const shownRecorded = useRef(false);
+  useEffect(() => {
+    if (!waiting || shownRecorded.current) return;
+    shownRecorded.current = true;
+    recordActivationEvent('waiting_state_shown', { client: initialClient ?? 'unknown' });
+  }, [waiting, initialClient]);
+
+  const pickClient = (c) => {
+    const picked = onboardingClientOf(c);
+    trackProductEvent('mcp_connection_started', { client: picked });
+    onClientSelected?.(picked);
+    setPickedClient(picked);
+    setActiveClient(c);
+  };
+
+  const clientPicker = (
+    <>
+      <CopyField value={mcpUrl} label={t('guide.mcpServerUrl')} />
+      <div>
+        <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--fg-3)', marginBottom: 8 }}>
+          {t('guide.chooseClient')}
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 8 }}>
+          {MCP_CLIENTS.map((c) => {
+            const selected = waiting && onboardingClientOf(c) === client;
+            return (
+              <button
+                key={c.k}
+                data-client-tile={onboardingClientOf(c)}
+                aria-pressed={waiting ? selected : undefined}
+                onClick={() => pickClient(c)}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px',
+                  background: 'var(--bg-surface)', border: `1px solid ${selected ? 'var(--brand)' : 'var(--border-1)'}`,
+                  borderRadius: 10, cursor: 'pointer', textAlign: 'left',
+                  transition: 'border-color var(--dur-1) var(--ease-out)',
+                }}
+                onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--brand)'; }}
+                onMouseLeave={e => { if (!selected) e.currentTarget.style.borderColor = 'var(--border-1)'; }}
+              >
+                <ClientLogo color={c.color} logo={c.logo} />
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--fg-1)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</div>
+                  <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--fg-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.sub}</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </>
+  );
+
+  const toggleKey = clientToggleKey(client);
+  const subTitle = (done) => ({ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: done ? 'var(--fg-3)' : 'var(--fg-1)' });
+  const subDesc = { fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-3)', marginTop: 2, lineHeight: 1.5 };
+
+  let step2Title = t('guide.step2Title');
+  let step2Desc = t('guide.step2Desc');
+  if (mode === 'waiting') { step2Title = t('guide.waitingTitle'); step2Desc = t('guide.waitingDesc'); }
+  if (mode === 'works') { step2Title = t('guide.itWorksTitle'); step2Desc = t('guide.itWorksDesc'); }
+
   return (
-    <div className="card" style={{ marginTop: 16 }}>
+    <div className="card" style={{ marginTop: 16 }} data-guide-step2={mode}>
       <div className="card-h">
         <div>
           <div className="title">{t('guide.title')}</div>
@@ -619,12 +891,12 @@ function GettingStartedGuide({ inboxes, inboxCount, callsThisMonth, mcpUrl, onCo
           </div>
           {!step1Done ? (
             <div style={{ flexShrink: 0 }}>
-              <Btn variant="primary" size="sm" icon="plus" onClick={onConnect}>{t('guide.connectInbox')}</Btn>
+              <Btn variant="primary" size="sm" icon="plus" onClick={() => onConnect('guide')}>{t('guide.connectInbox')}</Btn>
             </div>
           ) : null}
         </div>
 
-        {/* Step 2: connect an MCP client */}
+        {/* Step 2: connect an MCP client, then make the first call */}
         <div style={{
           display: 'flex', flexDirection: 'column', gap: 14, padding: '16px',
           background: 'var(--bg-sunken)', borderRadius: 10, border: '1px solid var(--border-1)',
@@ -632,75 +904,59 @@ function GettingStartedGuide({ inboxes, inboxCount, callsThisMonth, mcpUrl, onCo
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
             <StepDot num={2} done={step2Done} />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13.5, fontWeight: 600, color: 'var(--fg-1)' }}>
-                {t('guide.step2Title')}
+              <div data-guide-step2-title style={{ fontFamily: 'var(--font-sans)', fontSize: 13.5, fontWeight: 600, color: 'var(--fg-1)' }}>
+                {step2Title}
               </div>
               <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-3)', marginTop: 2, lineHeight: 1.5 }}>
-                {t('guide.step2Desc')}
+                {step2Desc}
               </div>
             </div>
           </div>
 
-          <CopyField value={mcpUrl} label={t('guide.mcpServerUrl')} />
+          {mode === 'setup' ? clientPicker : null}
 
-          <div>
-            <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--fg-3)', marginBottom: 8 }}>
-              {t('guide.chooseClient')}
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 8 }}>
-              {MCP_CLIENTS.map((c) => (
-                <button
-                  key={c.k}
-                  onClick={() => { const client = c.k === 'api' ? 'curl' : c.k; trackProductEvent('mcp_connection_started', { client }); onClientSelected?.(client); setActiveClient(c); }}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px',
-                    background: 'var(--bg-surface)', border: '1px solid var(--border-1)',
-                    borderRadius: 10, cursor: 'pointer', textAlign: 'left',
-                    transition: 'border-color var(--dur-1) var(--ease-out)',
-                  }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--brand)'; }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border-1)'; }}
-                >
-                  <ClientLogo color={c.color} logo={c.logo} />
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--fg-1)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</div>
-                    <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--fg-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.sub}</div>
+          {mode === 'waiting' ? (
+            <>
+              {/* (a) connect your AI app */}
+              <div data-guide-substep="connect" data-done={hasCredential ? 'true' : 'false'} style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                <SubStepDot done={hasCredential} />
+                <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <div>
+                    <div style={subTitle(hasCredential)}>{t('guide.connectAppTitle')}</div>
+                    <div style={subDesc}>{hasCredential ? t('guide.connectAppDone') : t('guide.connectAppDesc')}</div>
                   </div>
-                </button>
-              ))}
-            </div>
-          </div>
+                  {!hasCredential ? clientPicker : null}
+                </div>
+              </div>
+
+              {/* (b) ask it something */}
+              <div data-guide-substep="ask" style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                <SubStepDot done={false} />
+                <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div>
+                    <div style={subTitle(false)}>{t('guide.askTitle')}</div>
+                    <div style={subDesc}>{t('guide.askDesc')}</div>
+                  </div>
+                  <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {FIRST_CALL_PROMPT_KEYS.map((k) => (
+                      <FirstCallPrompt key={k} text={t(k)} client={client} />
+                    ))}
+                  </ul>
+                  {toggleKey ? (
+                    <div data-client-toggle={client} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-2)', lineHeight: 1.5 }}>
+                      <Icon name="zap" size={13} color="var(--brand)" style={{ flexShrink: 0, marginTop: 2 }} />
+                      <span>{t(toggleKey)}</span>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+
+              <div role="status" data-guide-poll={pollStopped ? 'stopped' : 'live'} style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+                {pollStopped ? t('guide.waitingStopped') : t('guide.waitingLive')}
+              </div>
+            </>
+          ) : null}
         </div>
-        {/* Optional: the company's other mailboxes. After the two numbered
-            steps on purpose, so wiring up a client stays the next thing to
-            do; see lib/onboarding/multi-inbox-prompt for who sees it. */}
-        {multiInbox && (
-          <div data-multi-inbox-prompt={multiInbox} style={{
-            display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 14, padding: '14px 16px',
-            background: 'var(--bg-page)', borderRadius: 10, border: '1px dashed var(--border-2, var(--border-1))',
-          }}>
-            <Icon name="plus" size={16} color="var(--brand)" />
-            <div style={{ flex: '1 1 260px', minWidth: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-sans)', fontSize: 13.5, fontWeight: 600, color: 'var(--fg-1)' }}>
-                {t('guide.multiInboxTitle')}
-                <Badge tone="neutral">{t('guide.multiInboxOptional')}</Badge>
-              </div>
-              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-3)', marginTop: 2, lineHeight: 1.5 }}>
-                {t(multiInbox === 'upgrade' ? 'guide.multiInboxDescUpgrade' : 'guide.multiInboxDesc')}
-              </div>
-            </div>
-            <div style={{ flexShrink: 0 }}>
-              <Btn
-                variant="secondary"
-                size="sm"
-                icon="plus"
-                onClick={() => { sendMultiInboxPromptBeacon('clicked'); onConnect(); }}
-              >
-                {t('guide.multiInboxCta')}
-              </Btn>
-            </div>
-          </div>
-        )}
       </div>
 
       {activeClient ? (
@@ -737,15 +993,140 @@ function sendMultiInboxPromptBeacon(action) {
   }
 }
 
-/** Records `shown` once per mount of the guide while the prompt is on screen. */
-function useMultiInboxPromptBeacon(visible) {
+/**
+ * Records `shown` once per mount, and only once the invitation has actually
+ * been on screen.
+ *
+ * It used to fire from a bare mount effect, when the invitation was the last
+ * row of the getting-started guide, far below the fold. So "shown" was booked
+ * for 43 workspaces, 33 of them within 30 seconds of their first connect (the
+ * dashboard routes to the Overview right after one), and none of them clicked:
+ * the row measured page loads, not eyes. Now it waits for an
+ * IntersectionObserver to report at least half of the element inside the
+ * viewport. Where there is no IntersectionObserver the mount is the best
+ * signal there is, so it falls back to the old behaviour.
+ *
+ * The server still keeps one `started` row per workspace, however many mounts
+ * and placements report.
+ */
+function useMultiInboxSeenBeacon(ref) {
   const sent = useRef(false);
   useEffect(() => {
-    if (!visible || sent.current) return;
-    sent.current = true;
-    const id = setTimeout(() => sendMultiInboxPromptBeacon('shown'), 0);
-    return () => clearTimeout(id);
-  }, [visible]);
+    if (sent.current) return undefined;
+    const node = ref.current;
+    let timer = null;
+    const report = () => {
+      if (sent.current) return;
+      sent.current = true;
+      // Deferred past paint, like the paywall beacon.
+      timer = setTimeout(() => sendMultiInboxPromptBeacon('shown'), 0);
+    };
+    if (!node || typeof IntersectionObserver !== 'function') {
+      report();
+      return () => clearTimeout(timer);
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      report();
+    }, { threshold: 0.5 });
+    observer.observe(node);
+    // The timer is deliberately not cleared here: once the element has been
+    // seen, leaving the page a moment later does not make it unseen.
+    return () => observer.disconnect();
+  }, [ref]);
+}
+
+/**
+ * The second-work-mailbox invitation. Who sees it and in which of its two
+ * variants is decided by lib/onboarding/multi-inbox-prompt (business-shaped
+ * workspace, exactly one mailbox); callers render this only for a non-null
+ * variant, so a consumer workspace never mounts it.
+ *
+ * WHERE, AND WHY IT MOVED (2026-10-04). It was the last row of the
+ * getting-started guide: under the stat grid, both numbered steps, the URL
+ * field and a twelve-tile client grid, and gone for good at the first tool
+ * call because the guide is. 43 workspaces were "shown" it and none clicked.
+ * Meanwhile the people who did want a second mailbox pressed the header's
+ * "Connect inbox" or went to the Inboxes page. So it now sits in those two
+ * places and does not depend on the guide:
+ *
+ *   placement 'overview'  one compact line directly under the Overview header,
+ *                         beside the action it is about.
+ *   placement 'inboxes'   a row under the mailbox list, where the second
+ *                         mailbox would go.
+ *
+ * Each page renders exactly one, and the guide no longer renders any, so two
+ * copies can never share a screen.
+ *
+ * WHAT IT MUST STAY. Optional and quiet: neutral colours, an "Optional" badge,
+ * a small secondary button, no number, never the page's primary action, and it
+ * never opens anything by itself. An earlier Overview presented the upgrade as
+ * the next step and pulled people to a paywall seconds after their first
+ * connect. The 'upgrade' variant says in words that a second mailbox is on a
+ * paid plan before the button is pressed, because at the cap the button opens
+ * the connect modal on its paywall panel. Rendering this fires no
+ * `paywall_reached`: that stage counts the panel, and only the modal shows it.
+ *
+ * `onConnect` receives the entry point, so the modal's own funnel rows say
+ * which of the two placements was pressed.
+ */
+function MultiInboxInvite({ variant, placement, onConnect }) {
+  const t = useTranslations('dashboard');
+  const tc = useTranslations('convert.multiInbox');
+  const ref = useRef(null);
+  useMultiInboxSeenBeacon(ref);
+  const compact = placement === 'overview';
+  // Flow B's consumer variants (multi-inbox-prompt.mjs): their own wording,
+  // the same quiet row.
+  const consumer = variant === 'consumer_open' || variant === 'consumer_upgrade';
+  const upgrade = variant === 'upgrade' || variant === 'consumer_upgrade';
+  const title = consumer ? tc('title') : t('guide.multiInboxTitle');
+  const desc = consumer
+    ? tc(upgrade ? 'descUpgrade' : 'desc')
+    : compact
+      ? t(upgrade ? 'guide.multiInboxCompactUpgrade' : 'guide.multiInboxCompact')
+      : t(upgrade ? 'guide.multiInboxDescUpgrade' : 'guide.multiInboxDesc');
+  return (
+    <div
+      ref={ref}
+      data-multi-inbox-prompt={variant}
+      data-multi-inbox-placement={placement}
+      style={{
+        display: 'flex', alignItems: 'center', flexWrap: 'wrap',
+        gap: compact ? 10 : 14,
+        padding: compact ? '8px 12px' : '14px 16px',
+        marginTop: compact ? 0 : 12,
+        marginBottom: compact ? 12 : 0,
+        background: 'var(--bg-surface)', borderRadius: 10,
+        border: '1px dashed var(--border-2, var(--border-1))',
+      }}
+    >
+      <Icon name="plus" size={compact ? 14 : 16} color="var(--fg-3)" />
+      <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, fontFamily: 'var(--font-sans)', fontSize: compact ? 13 : 13.5, fontWeight: 600, color: 'var(--fg-1)' }}>
+          {title}
+          <Badge tone="neutral">{t('guide.multiInboxOptional')}</Badge>
+        </div>
+        <div style={{ fontFamily: 'var(--font-sans)', fontSize: compact ? 12 : 12.5, color: 'var(--fg-3)', marginTop: 2, lineHeight: 1.5 }}>
+          {desc}
+        </div>
+      </div>
+      <div style={{ flexShrink: 0 }}>
+        <Btn
+          variant="secondary"
+          size="sm"
+          icon="plus"
+          onClick={() => {
+            sendMultiInboxPromptBeacon('clicked');
+            onConnect(compact ? 'multi_inbox_overview' : 'multi_inbox_inboxes');
+          }}
+        >
+          {t('guide.multiInboxCta')}
+        </Btn>
+      </div>
+    </div>
+  );
 }
 
 /** Step indicator dot: number, or a mint check when done. */
@@ -766,8 +1147,12 @@ function StepDot({ num, done }) {
 }
 
 /* ---------------- Overview ---------------- */
-export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData, planLimits, actionAllowance = null, plan: _plan = 'free', mcpUrl, memberCount = 0, onConnect, onGoToKeys, onGoToMembers, onboardingClient = null, onClientSelected, businessShaped = false, userRole }) {
+export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData, planLimits, actionAllowance = null, plan: _plan = 'free', mcpUrl, memberCount = 0, onConnect, onGoToKeys, onGoToMembers, onboardingClient = null, onClientSelected, businessShaped = false, userRole, onReconnect, onGoToInboxes, onGoToAutomations, firstToolUsed = false, referralEnabled = false, referralTileFacts = null, onGoToInvite, flowB = null, onGoToUsage, heardAboutPending = false, isOwner = false, welcome = null, welcomeActive = false, reviewAskPending = false, shellNotices = [], dismissedNotices = [], onDismissNotices }) {
   const t = useTranslations('dashboard');
+  // Onboarding Flow B (src/lib/onboarding/flow-b.mjs): `flowB` is null unless
+  // this workspace is in the onb_convert arm and on Free. The clock is read
+  // once per mount so a render stays pure.
+  const [flowBNow] = useState(() => Date.now());
   // Counted off the same live arrays the sidebar counts, never off the server
   // stats snapshot. `stats.inboxCount` was a separate server-side query taken
   // at page load, so the moment a mailbox was connected (or removed) without a
@@ -780,7 +1165,9 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
   // non-deleted inbox, so a mailbox whose credentials had expired was invisible
   // here and still occupied a slot against the cap.
   const inboxCount = inboxes?.length ?? 0;
-  const activeInboxCount = (inboxes ?? []).filter((i) => i.status === 'active').length;
+  // An 'active' row whose password the mail server refused is not active:
+  // the mcp-server reports it as reconnect_required (src/lib/inboxes/health.ts).
+  const activeInboxCount = (inboxes ?? []).filter((i) => i.status === 'active' && inboxRowHealth(i) === 'ok').length;
   // The overview strip shows at most a fortnight, but it cannot show more days
   // than the plan's analytics window actually contains: on Free that window is
   // 7 days, so slicing a flat 14 would label a 7-bar chart "last 14 days".
@@ -813,7 +1200,9 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
 
   // Show the getting-started guide until an inbox is connected AND a client has
   // made its first MCP call (callsThisMonth > 0 means a client is wired up).
-  const showGuide = inboxCount === 0 || callsThisMonth === 0;
+  // The invite welcome checklist (WelcomeChecklist.jsx) covers the same
+  // ground for a new member, so the two are never shown together.
+  const showGuide = !welcomeActive && (inboxCount === 0 || callsThisMonth === 0);
 
   // Whether "Connect inbox" can still connect an inbox. At the cap it cannot:
   // it opens the modal on its upgrade panel instead. This page is where a user
@@ -829,17 +1218,91 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
   const atInboxLimit =
     planLimits?.maxInboxes != null && inboxCount >= planLimits.maxInboxes;
 
+  // Business-shaped workspace with exactly one mailbox: the optional
+  // invitation to add the others (see MultiInboxInvite). Null for everyone
+  // else, who get exactly the page they had. It does not depend on
+  // `showGuide`, so it is still here after the first tool call.
+  // A viewer cannot connect a mailbox (the connect routes refuse it), so a
+  // viewer is never invited to.
+  const multiInbox = userRole === 'viewer' ? null : multiInboxPromptVariant({ businessShaped, inboxCount, atInboxLimit, convert: flowB ? 'on' : 'off' });
+
+  // Flow B's three quiet surfaces, each null outside the convert arm: the
+  // plan summary for the first 3 days after the first call (B2), the one
+  // grace-end note (B3a), and the usage meter at 50/80/100% (B3b).
+  const planSummaryVisible = userRole !== 'viewer' && showPlanSummary({ flowB, now: flowBNow });
+  const graceNote = graceEndNote({ flowB, allowance: actionAllowance, dailyCounts: usageData?.dailyCounts ?? [], now: flowBNow });
+  const meterLevel = flowB ? flowBMeterLevel(allowance) : null;
+
+  // The Trustpilot ask (lib/notices/review-card.mjs) gives way to anything
+  // about the account or setup, and takes the place of the two optional cards,
+  // "How did you hear" and the referral tile. It keeps the slot for the whole
+  // visit, so answering it does not bring another card up.
+  const reviewHasSlot = showReviewCard({
+    due: reviewAskPending,
+    blockers: [...shellNotices, multiInbox, graceNote, meterLevel, planSummaryVisible, showGuide],
+  });
+
   return (
     <div className="page">
       <PageHeader
         title={t('overview.title')}
         sub={t('overview.sub')}
         action={
-          <Btn variant={atInboxLimit ? "secondary" : "primary"} icon="plus" onClick={onConnect}>
+          <Btn variant={atInboxLimit ? "secondary" : "primary"} icon="plus" onClick={() => onConnect('header')}>
             {t('overview.connectInbox')}
           </Btn>
         }
       />
+
+      {/* After accepting an invite: "Welcome to <workspace>" (MCPE-7). */}
+      {welcome}
+
+      {multiInbox && <MultiInboxInvite variant={multiInbox} placement="overview" onConnect={onConnect} />}
+
+      {graceNote && <GraceEndNote note={graceNote} onGoToUsage={onGoToUsage} />}
+      {meterLevel && (
+        <UsageMeterNote
+          level={meterLevel}
+          used={allowance.used}
+          cap={allowance.cap}
+          resetsAt={actionAllowance.monthly.resets_at}
+          periodStart={actionAllowance.monthly.period_start}
+          onSeePlans={onGoToUsage}
+        />
+      )}
+      {planSummaryVisible && <PlanSummaryCard flowB={flowB} surface="overview" businessShaped={businessShaped} />}
+
+      {/* First 14 days after the first payment, owner only. Renders nothing
+          otherwise; see lib/onboarding/first-week-checklist.ts. */}
+      <FirstWeekChecklist
+        inboxes={inboxes}
+        maxInboxes={planLimits?.maxInboxes ?? null}
+        userRole={userRole}
+        onReconnect={onReconnect}
+        onGoToInboxes={onGoToInboxes}
+        onGoToAutomations={onGoToAutomations}
+        onConnect={onConnect}
+      />
+      {/* Once per workspace, owner only, after the first inbox: where they
+          heard about us. See lib/onboarding/heard-about.mjs. */}
+      {!reviewHasSlot && <HeardAboutCard pending={heardAboutPending} inboxCount={inboxCount} isOwner={isOwner} />}
+      {/* The referral program, while workspaces.referral_enabled is on: the
+          tile once it is earned (the code field is in Settings > Billing). The
+          Free branch counts active days off the same usage series the chart
+          below draws; the paid branch needs the two facts the page read on
+          the server (successful sends, first paid checkout). */}
+      {!reviewHasSlot && referralEnabled && (
+        <OverviewReferral
+          eligible={referralTileEligible({
+            plan: _plan,
+            successfulSends: referralTileFacts?.successfulSends ?? 0,
+            paidSince: referralTileFacts?.paidSince ?? null,
+            dailyCounts: usageData?.dailyCounts ?? [],
+          })}
+          onOpenInvite={onGoToInvite}
+        />
+      )}
+      {reviewHasSlot && <ReviewCard dismissed={dismissedNotices} onDismiss={onDismissNotices} />}
 
       <div className="stat-grid">
         <div className="stat">
@@ -959,9 +1422,9 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
           onConnect={onConnect}
           onGoToKeys={onGoToKeys}
           initialClient={onboardingClient}
+          apiKeys={apiKeys}
+          firstToolUsed={firstToolUsed}
           onClientSelected={onClientSelected}
-          businessShaped={businessShaped}
-          atInboxLimit={atInboxLimit}
         />
       ) : (
         <div className="overview-grid" style={{ marginTop: 16 }}>
@@ -998,7 +1461,7 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
                   <div className="act-row" key={a.id ?? a.tool + a.time}>
                     <span className={"dot " + (a.ok ? "live" : "red")}></span>
                     <span className="tool">{a.tool}()</span>
-                    <span className="meta">· {a.account}</span>
+                    <span className="meta">· {a.account ?? t('overview.recentActivityAllInboxes')}</span>
                     <span className="time">{a.time}</span>
                   </div>
                 ))
@@ -1124,11 +1587,12 @@ function UsageBars({ dailyCounts }) {
 }
 
 /**
- * 30-day bar chart that renders real daily call counts from `activity_log`.
+ * Daily bar chart that renders real call counts from `activity_log`.
  *
  * Props:
- *   dailyCounts: array of 30 { date: "YYYY-MM-DD", count: number } objects,
- *                 oldest first (index 0 = 29 days ago, index 29 = today).
+ *   dailyCounts: array of { date: "YYYY-MM-DD", count: number } objects,
+ *                 oldest first, last = today. At least 30 entries for a real
+ *                 workspace (see trimLeadingQuietDays), up to the plan window.
  */
 function UsageChart30({ dailyCounts }) {
   const t = useTranslations('dashboard');
@@ -1149,11 +1613,13 @@ function UsageChart30({ dailyCounts }) {
   }
 
   const max = Math.max(...dailyCounts.map((d) => d.count), 1);
-  const total = dailyCounts.length; // always 30
+  const total = dailyCounts.length; // 30 to 730 days, depending on plan and history
 
-  // Show a date label every 5 bars; always show the last bar's label.
+  // A date label every `step` bars (every 5 up to 40 days, then about eight in
+  // all so a long window does not print a hundred dates); always the last.
+  const step = Math.max(5, Math.ceil(total / 8));
   const labels = dailyCounts.map((d, i) => {
-    if (i === 0 || i % 5 === 4 || i === total - 1) return formatBarDate(d.date);
+    if (i === 0 || i % step === step - 1 || i === total - 1) return formatBarDate(d.date);
     return '';
   });
 
@@ -1199,17 +1665,23 @@ export function WorkflowsPage({ mcpUrl, userRole }) {
     } catch { toast({ message: 'Could not copy the prompt.', variant: 'error' }); }
   };
   return (
-    <main className="page" style={{ maxWidth: 1040 }}>
+    <main className="page">
       <PageHeader title="Workflows" sub="Reliable email routines you can run in any MCP client. Prompts never add permissions; your connection’s scopes still control every action." />
-      <div style={{ background: 'var(--brand-soft, #eef4ff)', border: '1px solid var(--border)', borderRadius: 14, padding: 18, marginBottom: 20, color: 'var(--fg-2)', lineHeight: 1.55 }}>
-        <strong style={{ color: 'var(--fg-1)' }}>Use them your way.</strong> Copy a routine into your agent today. Clients that support MCP prompts can also discover the starter library directly from {mcpUrl}.
+      <div className="alert" role="note" style={{ marginBottom: 20, alignItems: 'flex-start' }}>
+        <Icon name="zap" size={16} />
+        <span><strong>Use them your way.</strong> Copy a routine into your agent today. Clients that support MCP prompts can also discover the starter library directly from <code className="workflow-url">{mcpUrl}</code>.</span>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))', gap: 14 }}>
+      <div className="workflow-grid">
         {WORKFLOW_CARDS.map((card) => (
-          <article key={card.title} style={{ border: '1px solid var(--border)', borderRadius: 14, padding: 18, background: 'var(--bg-1)', display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div><h2 style={{ margin: 0, fontSize: 16, color: 'var(--fg-1)' }}>{card.title}</h2><span style={{ fontSize: 12, color: 'var(--fg-3)' }}>{card.scope}</span></div>
-            <p style={{ margin: 0, color: 'var(--fg-2)', fontSize: 13, lineHeight: 1.55 }}>{card.prompt}</p>
-            <Btn onClick={() => copy(card.title, card.prompt)} icon={copied === card.title ? 'check' : 'copy'} style={{ marginTop: 'auto', alignSelf: 'flex-start' }}>{copied === card.title ? 'Copied' : 'Copy prompt'}</Btn>
+          <article key={card.title} className="card workflow-card">
+            <div className="workflow-card-head">
+              <h2>{card.title}</h2>
+              <Badge tone={card.scope === 'Read only' ? 'neutral' : 'brand'}>{card.scope}</Badge>
+            </div>
+            <p className="workflow-prompt">{card.prompt}</p>
+            <div className="workflow-card-foot">
+              <Btn size="sm" variant="secondary" onClick={() => copy(card.title, card.prompt)} icon={copied === card.title ? 'check' : 'copy'}>{copied === card.title ? 'Copied' : 'Copy prompt'}</Btn>
+            </div>
           </article>
         ))}
       </div>
@@ -1242,8 +1714,23 @@ export function WorkflowsPage({ mcpUrl, userRole }) {
  * not on its status: an IMAP row re-opens the connect form it was created
  * with, an OAuth row goes to /auth/gmail or /auth/outlook.
  */
-function needsReconnect(status) {
-  return status === 'error';
+function needsReconnect(ib) {
+  return ib.status === 'error' || inboxRowHealth(ib) === 'reconnect_required';
+}
+
+/**
+ * The mcp-server's rule (src/lib/inboxes/health.ts) on a dashboard inbox
+ * object. Catches the case `status` alone misses: an 'active' row whose
+ * password the mail server refused, which AI clients are told needs
+ * reconnecting and which used to show a green "Connected" here.
+ */
+function inboxRowHealth(ib) {
+  return inboxHealth({ provider: ib.provider, status: ib.status, last_error: ib.lastError });
+}
+
+/** 'active' on the row, but the server refused its password. */
+export function loginRefused(ib) {
+  return ib.status === 'active' && inboxRowHealth(ib) === 'reconnect_required';
 }
 
 // `businessShaped` is computed ONCE in App.jsx (isBusinessShapedWorkspace) and
@@ -1251,22 +1738,44 @@ function needsReconnect(status) {
 // and the modal's panel cannot classify one workspace two ways. It only changes
 // anything at the Free cap, where inboxCapOffer widens Personal alone to
 // Personal and Pro.
-export function InboxesPage({ inboxes, planLimits, stripePrices = null, businessShaped = false, onConnect, onRemove, onReconnect, onCheck, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, userRole, onGoToKeys }) {
+/**
+ * "Reconnect not working?" on the Inboxes error banner. It opens the contact
+ * form on the connect topic, naming the provider when every errored inbox
+ * shares one.
+ */
+export function reconnectSupportHref(erroredInboxes) {
+  const providers = [...new Set(erroredInboxes.map(ib => ib.provider).filter(Boolean))];
+  return supportContactHref(providers.length === 1 ? providers[0] : null, null);
+}
+
+export function InboxesPage({ inboxes, planLimits, stripePrices = null, businessShaped = false, onConnect, onRemove, onSwapParked, onReconnect, onCheck, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, userRole, onGoToKeys, onContactSupport = null, hiddenInboxes = [], currentUserId = null, myInboxAccess = {}, showVisibilityControl = false, multiMember = false, onVisibilityChanged = null }) {
   // The analytics window this plan buys. Every per-inbox call count on this
   // page is scoped to it server-side, so the label has to quote the same
   // number or the column silently means something different per plan.
   const historyDays = planLimits?.historyDays ?? 30;
   const t = useTranslations('dashboard');
+  const { locale: appLocale } = useAppLocale();
   // The cap notice's interval copy and its annual buy label live beside the
   // modal's, in dashboardChrome, so the two surfaces cannot word the same
   // choice differently. They are read inside UpgradeIntervalChoice,
   // SharedIntervalChoice and PlanCheckoutLink, which both surfaces share.
   // Count errored inboxes to conditionally show a page-level warning banner.
-  const erroredCount = inboxes.filter(ib => ib.status === "error").length;
+  // Same rule as the Reconnect button: 'error' rows and refused passwords.
+  const erroredInboxes = inboxes.filter(ib => needsReconnect(ib) && !ib.parked);
+  const erroredCount = erroredInboxes.length;
+  // Parked inboxes (src/lib/billing/parking.ts) are listed, greyed, but do not
+  // hold a slot under the cap: the same count the server's checkInboxLimit uses.
+  // Other people's private inboxes (owner/admin only, metadata): listed under
+  // the table with Disconnect as their only action. Removed locally the moment
+  // a disconnect succeeds; the server refresh then drops them for good.
+  const [removedHiddenIds, setRemovedHiddenIds] = useState([]);
+  const hiddenList = (hiddenInboxes ?? []).filter(ib => !removedHiddenIds.includes(ib.id));
+  // They still hold a slot under the cap, so they count here too.
+  const activeCount = inboxes.filter(ib => !ib.parked).length + hiddenList.filter(ib => !ib.parked).length;
 
   // Determine if the workspace is at its inbox cap.
   const maxInboxes = planLimits?.maxInboxes ?? null; // null = unlimited
-  const atInboxLimit = maxInboxes !== null && inboxes.length >= maxInboxes;
+  const atInboxLimit = maxInboxes !== null && activeCount >= maxInboxes;
   // MONTHLY by default, and the notice buys monthly for anyone who does not
   // touch the choice: exactly what this CTA did before the choice existed.
   // Hoisted to the component body rather than kept inside the notice, because
@@ -1286,6 +1795,12 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
   const detailInboxLive = detailInbox
     ? (inboxes.find(ib => ib.id === detailInbox.id) ?? detailInbox)
     : null;
+  // The settings side panel (InboxSettings.jsx). 'modal' only when the
+  // rollback switch NEXT_PUBLIC_INBOX_SETTINGS_LEGACY=1 is set.
+  const detailLayout = inboxSettingsLayout();
+  const openDetail = (ib) => setDetailInbox(ib);
+  const closeDetail = () => setDetailInbox(null);
+
 
   // Viewers are read-only: checking, reconnecting and disconnecting an inbox
   // are operator actions the server refuses them (403 from /check and DELETE
@@ -1293,7 +1808,35 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
   // callbacks; lib/workspace/roles.ts). The buttons are shown disabled with
   // the reason instead of failing on click.
   const canManage = userRole !== 'viewer';
+  // Disconnect, reconnect and settings are per mailbox (managesMailbox):
+  // owner and admin on a company mailbox, the person who connected it on a
+  // personal one. A member with "Can send" uses a company mailbox, but does
+  // not run it. Checking the connection stays open to every operator.
+  const canManageIb = (ib) => managesMailbox(ib, userRole, currentUserId);
+  const manageNoteFor = (ib) => (canManageIb(ib)
+    ? undefined
+    : !canManage
+      ? viewerNote
+      : ib?.visibility === 'private'
+        ? t('inboxes.personalOwnerOnlyNote')
+        : t('inboxes.companyAdminOnlyNote'));
+  // Swapping which inbox is parked changes what the workspace can reach, so
+  // it is owner/admin only, as the server's /api/inboxes/swap-parked checks.
+  const canSwap = Boolean(onSwapParked) && (userRole === 'owner' || userRole === 'admin');
+  // parked inbox whose "Make active" dialog is open, or null
+  const [swapInbox, setSwapInbox] = useState(null);
   const viewerNote = t('inboxes.viewerActionsNote');
+  // Who can use each mailbox, at a glance (Business or a shared workspace;
+  // a one-person workspace has nobody to hide a mailbox from).
+  // A company mailbox you can only read (and draft in) says so (MCPE-3).
+  const visibilityBadge = (ib) => (showVisibilityControl || multiMember) && (ib.visibility === 'private' || ib.visibility === 'company') ? (
+    <span style={{ marginLeft: 8, verticalAlign: 'middle' }} data-visibility={ib.visibility}>
+      <Badge tone="neutral">{ib.visibility === 'private' ? t('inboxes.visibility.private') : t('inboxes.visibility.company')}</Badge>
+      {ib.visibility === 'company' && myInboxAccess?.[ib.id] === 'read' ? (
+        <> <span data-access="read"><Badge tone="neutral">{t('inboxes.visibility.readOnly')}</Badge></span></>
+      ) : null}
+    </span>
+  ) : null;
   const checkTitle = canManage ? t('inboxes.checkConnection') : viewerNote;
 
   const handleCheck = async (inbox) => {
@@ -1307,7 +1850,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
   };
 
   const handleDisconnectRequest = (inbox) => {
-    if (!canManage) return;
+    if (!canManage || (!inbox.hiddenFromViewer && !canManageIb(inbox))) return;
     setConfirmInbox(inbox);
   };
 
@@ -1321,6 +1864,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
     try {
       await onRemove(confirmInbox.id);
       // onRemove resolves on success; App.jsx handles state update and toast.
+      if (confirmInbox.hiddenFromViewer) setRemovedHiddenIds(ids => [...ids, confirmInbox.id]);
       setConfirmInbox(null);
     } catch {
       // onRemove rejects on API error; App.jsx already showed an error toast.
@@ -1338,11 +1882,42 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
   // two competing primary buttons where one of them silently means "buy" is
   // how a connect button becomes a bait-and-switch.
   const connectAction = (
-    <Btn variant={atInboxLimit ? "secondary" : "primary"} icon="plus" onClick={onConnect}>
+    <Btn variant={atInboxLimit ? "secondary" : "primary"} icon="plus" onClick={() => onConnect('inboxes_page')}>
       {t('inboxes.connectInbox')}
     </Btn>
   );
+  // Same rule and same component as the Overview: a business-shaped workspace
+  // with exactly one mailbox is invited, under the list, to add the others.
+  // Counted off the live `inboxes` array, like the cap above.
+  // Never for a viewer, who cannot connect one.
+  const multiInbox = canManage ? multiInboxPromptVariant({ businessShaped, inboxCount: activeCount, atInboxLimit }) : null;
 
+  // The same props the legacy modal takes.
+  const detailProps = detailInboxLive ? {
+    inbox: detailInboxLive,
+    checking: checkingId === detailInboxLive.id,
+    onClose: closeDetail,
+    onReconnect: (ib) => { closeDetail(); onReconnect(ib); },
+    onCheck: (ib) => handleCheck(ib),
+    onDisconnect: (ib) => { closeDetail(); handleDisconnectRequest(ib); },
+    onSaveSignature,
+    onSaveSenderName,
+    onSaveDraftEditorHidden,
+    onConnectionChanged,
+    draftEditorRolledOut,
+    chatConfirmRolledOut,
+    draftEditorWorkspaceHidden,
+    proFeatures,
+    canManageInbox: canManageIb(detailInboxLive),
+    canCheck: canManage,
+    manageNote: canManage ? manageNoteFor(detailInboxLive) : null,
+    canManageReview: userRole !== 'viewer' && userRole !== 'member',
+    historyDays,
+    visibilityEditable: (showVisibilityControl || multiMember)
+      && userRole !== 'viewer' && Boolean(currentUserId) && detailInboxLive.ownerUserId === currentUserId
+      && (detailInboxLive.visibility !== 'company' || userRole === 'owner' || userRole === 'admin'),
+    onVisibilityChanged,
+  } : null;
   return (
     <div className="page">
       <PageHeader
@@ -1350,8 +1925,8 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
         sub={
           maxInboxes !== null
             ? (maxInboxes === 1
-                ? t('inboxes.subWithCountSingular', { count: inboxes.length, max: maxInboxes })
-                : t('inboxes.subWithCount', { count: inboxes.length, max: maxInboxes }))
+                ? t('inboxes.subWithCountSingular', { count: activeCount, max: maxInboxes })
+                : t('inboxes.subWithCount', { count: activeCount, max: maxInboxes }))
             : t('inboxes.sub')
         }
         action={connectAction}
@@ -1401,7 +1976,9 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
         // interval choice. Everything below maps
         // over `offer.offers`, which has exactly one entry in every other
         // case, so the single-plan notice is the same code with one button.
-        const offer = inboxCapOffer(maxInboxes, { businessShaped });
+        const offer = inboxCapOffer(maxInboxes, { businessShaped, seatPricing: Boolean(stripePrices?.pro?.perPerson) });
+        // Founder keys for Business while the founder price is open.
+        const capCopy = founderCapCopy(offer, stripePrices);
         // Null when annual cannot be sold for this plan, in which case the
         // notice keeps the monthly-only shape it has always had.
         const annual = annualOfferForPlan(stripePrices, offer.plan);
@@ -1437,8 +2014,10 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                 color: 'var(--fg-3)',
                 lineHeight: 1.5,
               }}>
-                {t(offer.noticeBodyKey)}
+                {t(capCopy.noticeBodyKey)}
               </div>
+              <ProPriceAppNotice plans={offer.offers.map(o => o.plan)} style={{ marginTop: 6 }} />
+              <FounderPriceNote founder={capCopy.founder} size="sm" />
               {/* The same choice, in the same words, as the modal's panel.
                   Renders nothing when the plan has no yearly price. */}
               {!offer.dual && annual && (
@@ -1463,6 +2042,20 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                     onChange={setCapInterval}
                     size="sm"
                   />
+                </div>
+              )}
+              {/* Black Week: the buttons carry no amount on annual, so each
+                  plan's first-year and renewal price is stated here. */}
+              {offer.dual && capInterval === 'year' && offer.offers.some(o => annualByPlan[o.plan]?.firstYear) && (
+                <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {offer.offers.filter(o => annualByPlan[o.plan]?.firstYear).map(o => (
+                    <div key={o.plan}>
+                      <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--fg-2)', marginBottom: 2 }}>
+                        {planDisplayName(o.plan)}
+                      </div>
+                      <SeasonalOfferNote offer={annualByPlan[o.plan]?.firstYear} size="sm" />
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -1509,7 +2102,11 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                   key={o.plan}
                   plan={o.plan}
                   planName={planDisplayName(o.plan)}
-                  monthlyLabel={t(o.noticeCtaKey)}
+                  monthlyLabel={
+                    capCopy.founder && o.plan === 'pro'
+                      ? t(capCopy.noticeCtaKey, { price: formatAmountCents(capCopy.founder.monthlyCents) })
+                      : t(o.noticeCtaKey)
+                  }
                   annualOffer={annualByPlan[o.plan]}
                   interval={capInterval}
                   variant={offer.dual && !o.recommended ? 'secondary' : 'primary'}
@@ -1517,6 +2114,12 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                 />
               ))}
             </div>
+            {/* Only at the Free cap, where the button opens a new
+                subscription. Above it the click is usually an in-place plan
+                change, which the 14-day refund does not cover. */}
+            {(maxInboxes ?? 1) <= 1 && (
+              <CheckoutReassurance locale={appLocale} align="right" style={{ flexBasis: '100%' }} />
+            )}
           </div>
         );
       })()}
@@ -1541,13 +2144,13 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
           }}>
             <div style={{
               height: '100%',
-              width: `${Math.min(100, (inboxes.length / maxInboxes) * 100)}%`,
-              background: inboxes.length / maxInboxes >= 0.8 ? 'var(--amber-500, #f59e0b)' : 'var(--brand)',
+              width: `${Math.min(100, (activeCount / maxInboxes) * 100)}%`,
+              background: activeCount / maxInboxes >= 0.8 ? 'var(--amber-500, #f59e0b)' : 'var(--brand)',
               borderRadius: 2,
               transition: 'width 0.3s',
             }} />
           </div>
-          <span>{maxInboxes === 1 ? t('inboxes.usedSingular', { count: inboxes.length, max: maxInboxes }) : t('inboxes.usedPlural', { count: inboxes.length, max: maxInboxes })}</span>
+          <span>{maxInboxes === 1 ? t('inboxes.usedSingular', { count: activeCount, max: maxInboxes }) : t('inboxes.usedPlural', { count: activeCount, max: maxInboxes })}</span>
         </div>
       )}
 
@@ -1572,6 +2175,19 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
               ? t('inboxes.errorBannerOne')
               : t('inboxes.errorBannerMany', { count: erroredCount })}
           </span>
+          <a
+            href={reconnectSupportHref(erroredInboxes)}
+            onClick={(e) => {
+              // The help center opens in place (App switches sections); a
+              // modified click is left to the browser.
+              if (!onContactSupport || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              e.preventDefault();
+              onContactSupport(e.currentTarget.getAttribute('href'));
+            }}
+            style={{ marginLeft: 'auto', color: 'var(--red-700)', textDecoration: 'underline', whiteSpace: 'nowrap' }}
+          >
+            {t('inboxes.errorBannerSupport')}
+          </a>
         </div>
       )}
 
@@ -1594,7 +2210,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
               {inboxes.map(ib => (
                 <tr
                   key={ib.id}
-                  onClick={() => setDetailInbox(ib)}
+                  onClick={() => openDetail(ib)}
                   // The modal this opens holds the signature editor, which is
                   // fetched on demand. Pointing at or tabbing to the row is
                   // the earliest sign it is wanted, so start the fetch here
@@ -1605,9 +2221,13 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                   tabIndex={0}
                   role="button"
                   aria-label={t('inboxes.detail.openAria', { label: ib.label })}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDetailInbox(ib); } }}
+                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(ib); } }}
+                  className={ib.parked ? 'inbox-row-parked' : undefined}
                 >
-                  <td><strong style={{ fontWeight: 600 }}>{ib.label}</strong></td>
+                  <td>
+                    <strong style={{ fontWeight: 600 }}>{ib.label}</strong>
+                    {visibilityBadge(ib)}
+                  </td>
                   <td className="mono">{ib.address}</td>
                   <td>
                     <span style={{ display:"inline-flex", alignItems:"center", gap:8 }}>
@@ -1616,11 +2236,19 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                     </span>
                   </td>
                   <td>
-                    {ib.status === "active"  ? <Badge tone="live"    dot="live">{t('inboxes.statusConnected')}</Badge>  : null}
-                    {ib.status === "pending" ? <Badge tone="neutral">{t('inboxes.statusPending')}</Badge>               : null}
-                    {ib.status === "error"   ? (
+                    {ib.parked ? (
                       <div>
-                        <Badge tone="red" dot="red">{t('inboxes.statusError')}</Badge>
+                        <Badge tone="neutral">{t('inboxes.statusParked')}</Badge>
+                        <div style={{ marginTop: 4, fontSize: 11, color: "var(--fg-3)", maxWidth: 220, lineHeight: 1.4 }}>
+                          {t('inboxes.parkedNote')}
+                        </div>
+                      </div>
+                    ) : null}
+                    {!ib.parked && ib.status === "active" && !loginRefused(ib) ? <Badge tone="live" dot="live">{t('inboxes.statusConnected')}</Badge> : null}
+                    {!ib.parked && ib.status === "pending" ? <Badge tone="neutral">{t('inboxes.statusPending')}</Badge>               : null}
+                    {!ib.parked && (ib.status === "error" || loginRefused(ib)) ? (
+                      <div>
+                        <Badge tone="red" dot="red">{loginRefused(ib) ? t('inboxes.statusNeedsReconnect') : t('inboxes.statusError')}</Badge>
                         {ib.lastError ? (
                           <div style={{
                             marginTop: 4,
@@ -1630,7 +2258,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                             lineHeight: 1.4,
                             fontFamily: "var(--font-sans)",
                           }}>
-                            {ib.lastError}
+                            {lastErrorForDisplay(ib.lastError)}
                           </div>
                         ) : null}
                       </div>
@@ -1638,13 +2266,18 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                   </td>
                   <td className="mono">{ib.calls.toLocaleString()}</td>
                   <td className="right" onClick={e => e.stopPropagation()}>
-                    {needsReconnect(ib.status) ? (
+                    {ib.parked && canSwap ? (
+                      <Btn variant="secondary" size="sm" onClick={() => setSwapInbox(ib)}>
+                        {t('inboxes.makeActive')}
+                      </Btn>
+                    ) : null}
+                    {needsReconnect(ib) ? (
                       <Btn
                         variant="secondary"
                         size="sm"
                         icon="refresh"
-                        disabled={!canManage}
-                        title={canManage ? undefined : viewerNote}
+                        disabled={!canManageIb(ib)}
+                        title={manageNoteFor(ib)}
                         onClick={() => onReconnect(ib)}
                       >
                         {t('inboxes.reconnect')}
@@ -1663,17 +2296,17 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                         {""}
                       </Btn>
                     )}
-                    <Btn
-                      variant="ghost"
-                      size="sm"
-                      icon="trash"
-                      aria-label={t('inboxes.disconnectInbox')}
-                      disabled={!canManage}
-                      title={canManage ? undefined : viewerNote}
-                      onClick={() => handleDisconnectRequest(ib)}
-                    >
-                      {""}
-                    </Btn>
+                    {canManageIb(ib) ? (
+                      <Btn
+                        variant="ghost"
+                        size="sm"
+                        icon="trash"
+                        aria-label={t('inboxes.disconnectInbox')}
+                        onClick={() => handleDisconnectRequest(ib)}
+                      >
+                        {""}
+                      </Btn>
+                    ) : null}
                   </td>
                 </tr>
               ))}
@@ -1682,27 +2315,30 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
           </div>
           <div className="inbox-list-mobile">
             {inboxes.map(ib => {
-              const isError = ib.status === 'error';
-              const canReconnect = needsReconnect(ib.status);
-              const status = ib.status === 'active' ? <Badge tone="live" dot="live">{t('inboxes.statusConnected')}</Badge>
+              const refused = loginRefused(ib);
+              const isError = ib.status === 'error' || refused;
+              const canReconnect = needsReconnect(ib);
+              const status = ib.parked ? <Badge tone="neutral">{t('inboxes.statusParked')}</Badge>
+                : refused ? <Badge tone="red" dot="red">{t('inboxes.statusNeedsReconnect')}</Badge>
+                : ib.status === 'active' ? <Badge tone="live" dot="live">{t('inboxes.statusConnected')}</Badge>
                 : ib.status === 'pending' ? <Badge tone="neutral">{t('inboxes.statusPending')}</Badge>
                 : isError ? <Badge tone="red" dot="red">{t('inboxes.statusError')}</Badge>
                 : <Badge tone="neutral">{ib.status}</Badge>;
               return (
                 <article
-                  className="inbox-mobile-card"
+                  className={ib.parked ? 'inbox-mobile-card inbox-row-parked' : 'inbox-mobile-card'}
                   key={ib.id}
-                  onClick={() => setDetailInbox(ib)}
+                  onClick={() => openDetail(ib)}
                   onMouseEnter={warmSignatureEditor}
                   onFocus={warmSignatureEditor}
                   tabIndex={0}
                   role="button"
                   aria-label={t('inboxes.detail.openAria', { label: ib.label })}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDetailInbox(ib); } }}
+                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(ib); } }}
                 >
                   <div className="inbox-mobile-card-top">
                     <div className="inbox-mobile-identity">
-                      <strong>{ib.label}</strong>
+                      <strong>{ib.label}{visibilityBadge(ib)}</strong>
                       <span className="mono">{ib.address}</span>
                     </div>
                     {status}
@@ -1711,15 +2347,21 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                     <span><ProviderLogo kind={ib.provider} size={16} /> {PROVIDER_LABELS[ib.provider] ?? ib.provider}</span>
                     <span>{ib.calls.toLocaleString()} calls</span>
                   </div>
-                  {isError && ib.lastError ? <p className="inbox-mobile-error">{ib.lastError}</p> : null}
+                  {ib.parked ? <p className="inbox-mobile-parked">{t('inboxes.parkedNote')}</p> : null}
+                  {!ib.parked && isError && ib.lastError ? <p className="inbox-mobile-error">{lastErrorForDisplay(ib.lastError)}</p> : null}
                   <div className="inbox-mobile-actions" onClick={e => e.stopPropagation()}>
-                    <Btn variant="secondary" size="sm" onClick={() => setDetailInbox(ib)}>View details</Btn>
+                    <Btn variant="secondary" size="sm" onClick={() => openDetail(ib)}>View details</Btn>
+                    {ib.parked && canSwap ? (
+                      <Btn variant="secondary" size="sm" onClick={() => setSwapInbox(ib)}>{t('inboxes.makeActive')}</Btn>
+                    ) : null}
                     {canReconnect ? (
-                      <Btn variant="secondary" size="sm" icon="refresh" disabled={!canManage} title={canManage ? undefined : viewerNote} onClick={() => onReconnect(ib)}>{t('inboxes.reconnect')}</Btn>
+                      <Btn variant="secondary" size="sm" icon="refresh" disabled={!canManageIb(ib)} title={manageNoteFor(ib)} onClick={() => onReconnect(ib)}>{t('inboxes.reconnect')}</Btn>
                     ) : (
                       <Btn variant="ghost" size="sm" icon="refresh" className={checkingId === ib.id ? 'is-checking' : ''} disabled={!canManage || checkingId === ib.id} title={checkTitle} onClick={() => handleCheck(ib)}>{t('inboxes.checkConnection')}</Btn>
                     )}
-                    <Btn variant="ghost" size="sm" icon="trash" aria-label={t('inboxes.disconnectInbox')} disabled={!canManage} title={canManage ? undefined : viewerNote} onClick={() => handleDisconnectRequest(ib)}>{t('inboxes.detail.disconnect')}</Btn>
+                    {canManageIb(ib) ? (
+                      <Btn variant="ghost" size="sm" icon="trash" aria-label={t('inboxes.disconnectInbox')} onClick={() => handleDisconnectRequest(ib)}>{t('inboxes.detail.disconnect')}</Btn>
+                    ) : null}
                   </div>
                 </article>
               );
@@ -1732,7 +2374,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
             <h3>{t('inboxes.emptyTitle')}</h3>
             <p>{t('inboxes.emptyDesc')}</p>
             <div style={{ marginTop: 8 }}>
-              <Btn variant="primary" icon="plus" onClick={onConnect}>{t('inboxes.connectInbox')}</Btn>
+              <Btn variant="primary" icon="plus" onClick={() => onConnect('inboxes_page')}>{t('inboxes.connectInbox')}</Btn>
             </div>
             {/* Closing the connect modal landed the user here, where the only
                 control reopened the modal they had just backed out of. Anyone
@@ -1772,8 +2414,22 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
         )}
       </div>
 
-      {/* Inbox detail / diagnostics modal */}
-      {detailInboxLive && (
+      {hiddenList.length > 0 && (
+        <HiddenInboxesSection
+          inboxes={hiddenList}
+          canManage={canManage}
+          onDisconnect={(ib) => handleDisconnectRequest({ ...ib, hiddenFromViewer: true })}
+          t={t}
+        />
+      )}
+
+      {multiInbox && <MultiInboxInvite variant={multiInbox} placement="inboxes" onConnect={onConnect} />}
+
+      {/* Inbox settings: the side panel, or the legacy modal on rollback */}
+      {detailInboxLive && detailLayout === 'panel' && (
+        <InboxSettingsPanel {...detailProps} />
+      )}
+      {detailInboxLive && detailLayout === 'modal' && (
         <InboxDetailModal
           inbox={detailInboxLive}
           checking={checkingId === detailInboxLive.id}
@@ -1784,16 +2440,41 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
           onSaveSignature={onSaveSignature}
           onSaveSenderName={onSaveSenderName}
           onSaveDraftEditorHidden={onSaveDraftEditorHidden}
+          onConnectionChanged={onConnectionChanged}
           draftEditorRolledOut={draftEditorRolledOut}
+          chatConfirmRolledOut={chatConfirmRolledOut}
           draftEditorWorkspaceHidden={draftEditorWorkspaceHidden}
-          canManageInbox={userRole !== 'viewer'}
+          proFeatures={proFeatures}
+          canManageInbox={canManageIb(detailInboxLive)}
+          canCheck={canManage}
+          manageNote={canManage ? manageNoteFor(detailInboxLive) : null}
           // The review gate is owner/admin-only (lib/workspace/roles.ts).
           canManageReview={userRole !== 'viewer' && userRole !== 'member'}
           historyDays={historyDays}
+          visibilityEditable={
+            // Business, or any workspace with more than one member (a
+            // downgraded team can still change it).
+            (showVisibilityControl || multiMember)
+            && userRole !== 'viewer' && Boolean(currentUserId) && detailInboxLive.ownerUserId === currentUserId
+            // Only owner and admins turn a company mailbox back into a
+            // personal one (MCPE-4); the person who connected it can always
+            // hand a personal one to the company.
+            && (detailInboxLive.visibility !== 'company' || userRole === 'owner' || userRole === 'admin')
+          }
+          onVisibilityChanged={onVisibilityChanged}
         />
       )}
 
       {/* Disconnect confirmation dialog */}
+      {swapInbox && (
+        <SwapParkedDialog
+          inbox={swapInbox}
+          activeInboxes={inboxes.filter(ib => !ib.parked)}
+          maxInboxes={maxInboxes}
+          onSwap={onSwapParked}
+          onClose={() => setSwapInbox(null)}
+        />
+      )}
       {confirmInbox && (
         <DisconnectDialog
           inbox={confirmInbox}
@@ -1802,6 +2483,92 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
           onCancel={handleDisconnectCancel}
         />
       )}
+    </div>
+  );
+}
+
+/**
+ * "Make active" on a parked inbox (src/lib/billing/parking.ts). At the plan's
+ * cap the customer picks the active inbox that is parked in its place; with a
+ * free slot there is nothing to pick. One swap a day per workspace, enforced
+ * by /api/inboxes/swap-parked; a refusal is one line here.
+ */
+function SwapParkedDialog({ inbox, activeInboxes, maxInboxes, onSwap, onClose }) {
+  const t = useTranslations('dashboard');
+  const needsPick = maxInboxes !== null && activeInboxes.length >= maxInboxes;
+  const [pick, setPick] = useState(needsPick && activeInboxes[0] ? activeInboxes[0].id : '');
+  const [swapping, setSwapping] = useState(false);
+  const [error, setError] = useState(null);
+
+  const handleConfirm = async () => {
+    if (swapping) return;
+    if (needsPick && !pick) return;
+    setSwapping(true);
+    setError(null);
+    const result = await onSwap(inbox.id, needsPick ? pick : null);
+    setSwapping(false);
+    if (result?.ok) {
+      onClose();
+      return;
+    }
+    if (result?.error === 'swap_limit' && result.nextSwapAt) {
+      setError(t('inboxes.swapDialog.errorLimit', { time: new Date(result.nextSwapAt).toLocaleString() }));
+    } else {
+      setError(t('inboxes.swapDialog.errorFailed'));
+    }
+  };
+
+  return (
+    <div className="scrim" onClick={swapping ? undefined : onClose}>
+      <div
+        className="modal"
+        onClick={e => e.stopPropagation()}
+        style={{ width: 420 }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="swap-dialog-title"
+      >
+        <div className="modal-h">
+          <h2 id="swap-dialog-title" style={{ margin: 0 }}>
+            {t('inboxes.swapDialog.title', { label: inbox.label })}
+          </h2>
+          <div className="sub" style={{ marginTop: 4 }}>
+            {needsPick ? t('inboxes.swapDialog.pickLead') : t('inboxes.swapDialog.freeSlot')}
+          </div>
+        </div>
+        <div className="modal-body">
+          {needsPick ? (
+            <label style={{ display: 'block', marginBottom: 16 }}>
+              <span style={{ display: 'block', fontSize: 12.5, color: 'var(--fg-2)', marginBottom: 6 }}>
+                {t('inboxes.swapDialog.pickLabel')}
+              </span>
+              <select
+                className="input"
+                value={pick}
+                onChange={e => setPick(e.target.value)}
+                disabled={swapping}
+                data-testid="swap-pick"
+              >
+                {activeInboxes.map(ib => (
+                  <option key={ib.id} value={ib.id}>{ib.label} ({ib.address})</option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          <p style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--fg-3)' }}>{t('inboxes.swapDialog.onceADay')}</p>
+          {error ? (
+            <p role="alert" data-testid="swap-error" style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--red-700)' }}>{error}</p>
+          ) : null}
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+            <Btn variant="secondary" onClick={onClose} disabled={swapping}>
+              {t('inboxes.swapDialog.cancel')}
+            </Btn>
+            <Btn variant="primary" onClick={handleConfirm} disabled={swapping || (needsPick && !pick)}>
+              {swapping ? t('inboxes.swapDialog.swapping') : t('inboxes.swapDialog.confirm')}
+            </Btn>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -1946,6 +2713,7 @@ function htmlToPlainSeed(html) {
  * (e.g. Gmail) image-block hosted images by default.
  */
 function SignaturePreview({ html, tooBig, state = 'ready', t }) {
+  const short = useShortCopy();
   return (
     <div className="sig-preview" aria-live="polite">
       <div className="sig-preview-label">{t('inboxes.detail.signature.previewTitle')}</div>
@@ -1979,9 +2747,11 @@ function SignaturePreview({ html, tooBig, state = 'ready', t }) {
           </>
         )}
       </div>
-      <div className="sig-preview-note">
-        {t('inboxes.detail.signature.imageNote')}
-      </div>
+      {!short && (
+        <div className="sig-preview-note">
+          {t('inboxes.detail.signature.imageNote')}
+        </div>
+      )}
     </div>
   );
 }
@@ -2074,7 +2844,10 @@ function SignatureEditorPlaceholder({ sourceMode, t }) {
 }
 
 /** Order matters: this is the order the options are offered in. */
-const REVIEW_MODES = ['off', 'inline', 'dashboard'];
+const REVIEW_MODES = ['off', 'chat', 'inline', 'dashboard'];
+
+/** The modes that hold a send for a signed-in approver. 'chat' does not. */
+export const HOLDING_REVIEW_MODES = ['inline', 'dashboard'];
 
 /**
  * Resolves an inbox's review mode.
@@ -2090,7 +2863,7 @@ export function resolveReviewMode(inbox) {
 }
 
 /**
- * Three-way "review before sending" selector.
+ * "Review before sending" selector: off, chat, inline, dashboard.
  *
  * COPY RULE: do not write anything that claims the assistant "cannot" call a
  * tool. `_meta.ui.visibility` is a host UI hint, not an authorisation boundary
@@ -2099,14 +2872,46 @@ export function resolveReviewMode(inbox) {
  * here, is that nothing is delivered until a signed-in owner or admin approves
  * it in the browser, which holds in both `inline` and `dashboard`.
  */
-function ReviewModeSelector({ value, onChange, disabled, lockedNote = null }) {
+/**
+ * Shown while the fan-out brake holds one message from this inbox
+ * (mcp-server/outbound-brakes.ts). Without it a held send looks like the
+ * review setting failed. The limit itself is deliberately not named.
+ */
+export function FanoutHoldNotice({ until }) {
   const t = useTranslations('dashboard');
+  if (!until) return null;
+  const end = new Date(until);
+  // The page loads only holds that are still active.
+  if (isNaN(end.getTime())) return null;
+  const time = end.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
   return (
-    <div className="review-mode">
-      <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--fg-1)' }}>
-        {t('approvals.mode.label')}
-      </div>
-      {REVIEW_MODES.map(mode => (
+    <div
+      role="status"
+      style={{
+        fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-2)',
+        background: 'var(--bg-sunken)', border: '1px solid var(--border-1)', borderRadius: 8, padding: '8px 10px', marginBottom: 10,
+      }}
+    >
+      {t('approvals.mode.fanoutHold', { time })}
+    </div>
+  );
+}
+
+export function ReviewModeSelector({ value, onChange, disabled, lockedNote = null, chatRolledOut = false, showLabel = true }) {
+  const short = useShortCopy();
+  const t = useTranslations('dashboard');
+  // 'chat' follows workspaces.chat_send_confirm_enabled, on for every workspace
+  // since 2026-10-27 and kept as a kill switch.
+  // Still shown when it is the stored value, so the radio never lies.
+  const modes = REVIEW_MODES.filter(mode => mode !== 'chat' || chatRolledOut || value === 'chat');
+  return (
+    <div className="review-mode" role="radiogroup" aria-label={t('approvals.mode.label')}>
+      {showLabel && (
+        <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--fg-1)' }}>
+          {t('approvals.mode.label')}
+        </div>
+      )}
+      {modes.map(mode => (
         <label key={mode} className={`review-mode-option${value === mode ? ' is-active' : ''}`}>
           <input
             type="radio"
@@ -2118,12 +2923,12 @@ function ReviewModeSelector({ value, onChange, disabled, lockedNote = null }) {
           />
           <span>
             <strong>{t(`approvals.mode.${mode}`)}</strong>
-            <span>{t(`approvals.mode.${mode}Hint`)}</span>
+            <span>{short ? t(`inboxes.settings.short.mode.${mode}`) : t(`approvals.mode.${mode}Hint`)}</span>
           </span>
         </label>
       ))}
       {lockedNote ? <p className="review-mode-note">{lockedNote}</p> : null}
-      <p className="review-mode-note">{t('approvals.mode.guarantee')}</p>
+      <p className="review-mode-note">{short ? t('inboxes.settings.short.guarantee') : t('approvals.mode.guarantee')}</p>
     </div>
   );
 }
@@ -2136,7 +2941,8 @@ function ReviewModeSelector({ value, onChange, disabled, lockedNote = null }) {
    it. Normalisation (control chars and angle brackets stripped, whitespace
    collapsed, 100-char cap) is shared with the PATCH route so the preview and
    the stored value never disagree. */
-function SenderNameEditor({ inbox, onSave, t, readOnly = false }) {
+export function SenderNameEditor({ inbox, onSave, t, readOnly = false }) {
+  const short = useShortCopy();
   const [value, setValue] = useState(inbox.displayName ?? '');
   const [saving, setSaving] = useState(false);
 
@@ -2176,9 +2982,11 @@ function SenderNameEditor({ inbox, onSave, t, readOnly = false }) {
       >
         {t('inboxes.detail.senderName.title')}
       </label>
-      <div style={{ ...label, marginBottom: 8, color: 'var(--fg-2)' }}>
-        {t('inboxes.detail.senderName.help')}
-      </div>
+      {!short && (
+        <div style={{ ...label, marginBottom: 8, color: 'var(--fg-2)' }}>
+          {t('inboxes.detail.senderName.help')}
+        </div>
+      )}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <input
@@ -2223,7 +3031,7 @@ function SenderNameEditor({ inbox, onSave, t, readOnly = false }) {
           {t('inboxes.detail.senderName.tooLong')}
         </div>
       )}
-      {normalized.ok && !nextName && (
+      {!short && normalized.ok && !nextName && (
         <div style={{ ...label, marginTop: 4 }}>
           {t('inboxes.detail.senderName.emptyHint', { localPart })}
         </div>
@@ -2245,25 +3053,42 @@ const SEND_AS_ERRORS = new Set([
   'mail_failed', 'unsupported_provider',
 ]);
 
-export function SendAsEditor({ inbox, t, readOnly = false }) {
-  const [aliases, setAliases] = useState(null);
+export function SendAsEditor({ inbox, t, readOnly = false, onTrack = null }) {
+  const short = useShortCopy();
   const [address, setAddress] = useState('');
   const [codes, setCodes] = useState({});
   const [busy, setBusy] = useState(null);
-  const [error, setError] = useState(null);
+  const [actionError, setError] = useState(null);
   const endpoint = `/api/inboxes/${encodeURIComponent(inbox.id)}/send-as`;
 
-  useEffect(() => {
-    let live = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setAliases(null);
+  // The list, through the dashboard cache ('settled': only this person adds,
+  // verifies or removes an address). Reopening the inbox shows it at once.
+  const { data, error: loadError, mutate } = useDashboardData(endpoint);
+  // null until the first copy; a failed first load shows an empty list and
+  // the generic error, as before.
+  const aliases = data !== undefined
+    ? (Array.isArray(data?.aliases) ? data.aliases : [])
+    : (loadError ? [] : null);
+  const error = actionError ?? (loadError ? 'generic' : null);
+
+  // An error from an action is about the inbox it happened on.
+  const [errorEndpoint, setErrorEndpoint] = useState(endpoint);
+  if (errorEndpoint !== endpoint) {
+    setErrorEndpoint(endpoint);
     setError(null);
-    fetch(endpoint)
-      .then(res => (res.ok ? res.json() : Promise.reject(new Error('load'))))
-      .then(body => { if (live) setAliases(Array.isArray(body.aliases) ? body.aliases : []); })
-      .catch(() => { if (live) { setAliases([]); setError('generic'); } });
-    return () => { live = false; };
-  }, [endpoint]);
+  }
+
+  const setAliases = (update) => mutate(current => {
+    const list = Array.isArray(current?.aliases) ? current.aliases : [];
+    return { ...(current ?? {}), aliases: update(list) };
+  }, { revalidate: false });
+
+  // A failed load, counted for the inbox settings release (panel only).
+  useEffect(() => {
+    if (loadError) onTrack?.('load_failed', 'send_as');
+    // onTrack is a module-level function (or null); it never changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadError]);
 
   const call = async (key, init, url = endpoint) => {
     setBusy(key);
@@ -2273,23 +3098,25 @@ export function SendAsEditor({ inbox, t, readOnly = false }) {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(SEND_AS_ERRORS.has(body.error) ? body.error : 'generic');
+        onTrack?.('setting_saved', 'send_as', 'failure');
         return null;
       }
+      onTrack?.('setting_saved', 'send_as', 'success');
       return body;
     } catch {
       setError('generic');
+      onTrack?.('setting_saved', 'send_as', 'failure');
       return null;
     } finally {
       setBusy(null);
     }
   };
 
-  const upsert = alias => setAliases(list => {
-    const current = list ?? [];
-    return current.some(a => a.id === alias.id)
+  const upsert = alias => setAliases(current => (
+    current.some(a => a.id === alias.id)
       ? current.map(a => (a.id === alias.id ? alias : a))
-      : [...current, alias];
-  });
+      : [...current, alias]
+  ));
 
   const post = payload => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
 
@@ -2308,7 +3135,7 @@ export function SendAsEditor({ inbox, t, readOnly = false }) {
   };
   const handleRemove = async alias => {
     const body = await call(`remove:${alias.id}`, { method: 'DELETE' }, `${endpoint}?alias_id=${encodeURIComponent(alias.id)}`);
-    if (body) setAliases(list => (list ?? []).filter(a => a.id !== alias.id));
+    if (body) setAliases(list => list.filter(a => a.id !== alias.id));
   };
 
   const label = { fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-2)' };
@@ -2319,7 +3146,7 @@ export function SendAsEditor({ inbox, t, readOnly = false }) {
       <label htmlFor={inputId} style={{ display: 'block', margin: '0 0 2px', fontFamily: 'var(--font-sans)', fontSize: 13.5, fontWeight: 600, color: 'var(--fg-1)' }}>
         {t('inboxes.detail.sendAs.title')}
       </label>
-      <div style={{ ...label, marginBottom: 8 }}>{t('inboxes.detail.sendAs.help')}</div>
+      <div style={{ ...label, marginBottom: 8 }}>{short ? t('inboxes.settings.short.sendAs') : t('inboxes.detail.sendAs.help')}</div>
 
       {aliases === null ? (
         <div style={label}>{t('inboxes.detail.sendAs.loading')}</div>
@@ -2395,7 +3222,8 @@ export function SendAsEditor({ inbox, t, readOnly = false }) {
  * review gate is theirs alone, so for a member the selector is disabled with
  * the reason, and the save only sends the review fields when they changed.
  */
-function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageReview = true }) {
+export function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageReview = true, chatConfirmRolledOut = false, includeReview = true }) {
+  const short = useShortCopy();
   const wasImported = inbox.signatureSource === 'gmail_import';
 
   const [enabled, setEnabled] = useState(inbox.signatureEnabled ?? true);
@@ -2642,11 +3470,15 @@ function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageReview =
         // Sent only when the selection changed: the review gate is
         // owner/admin-only, and a member saving a signature must not be
         // refused for restating it. Both columns go together:
-        // `send_review_mode` is the three-way setting, `send_approval_required`
-        // the boolean the edge function still gates on. The API keeps them
-        // consistent; remove the boolean once the server reads the mode.
-        ...(reviewMode !== resolveReviewMode(inbox)
-          ? { send_review_mode: reviewMode, send_approval_required: reviewMode !== 'off' }
+        // `send_review_mode` is the setting, `send_approval_required` the
+        // boolean the edge function holds sends on ('chat' holds nothing).
+        // The API keeps them consistent.
+        // With includeReview off the review choice lives in its own section
+        // with its own save, and this form must never restate it: its
+        // reviewMode state is seeded once per inbox and would revert a newer
+        // choice saved there.
+        ...(includeReview && reviewMode !== resolveReviewMode(inbox)
+          ? { send_review_mode: reviewMode, send_approval_required: HOLDING_REVIEW_MODES.includes(reviewMode) }
           : {}),
       });
     } catch {
@@ -2686,16 +3518,21 @@ function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageReview =
         </label>
       </div>
 
-      <ReviewModeSelector
-        value={reviewMode}
-        onChange={setReviewMode}
-        disabled={locked || !canManageReview}
-        lockedNote={!readOnly && !canManageReview ? t('approvals.mode.ownerAdminOnly') : null}
-      />
+      {includeReview && <FanoutHoldNotice until={inbox.fanoutHoldUntil} />}
+
+      {includeReview && (
+        <ReviewModeSelector
+          value={reviewMode}
+          onChange={setReviewMode}
+          chatRolledOut={chatConfirmRolledOut}
+          disabled={locked || !canManageReview}
+          lockedNote={!readOnly && !canManageReview ? t('approvals.mode.ownerAdminOnly') : null}
+        />
+      )}
 
       {wasImported && (
         <div style={{ ...label, marginBottom: 8, color: 'var(--fg-2)' }}>
-          {t('inboxes.detail.signature.importedHint')}
+          {short ? t('inboxes.settings.short.imported') : t('inboxes.detail.signature.importedHint')}
         </div>
       )}
 
@@ -2783,7 +3620,7 @@ function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageReview =
             {t('inboxes.detail.signature.embedImages')}
           </label>
           <div style={{ ...label, marginTop: 4, color: 'var(--fg-3)' }}>
-            {t('inboxes.detail.signature.embedImagesHint')}
+            {short ? t('inboxes.settings.short.embedImages') : t('inboxes.detail.signature.embedImagesHint')}
           </div>
         </div>
       )}
@@ -2836,9 +3673,10 @@ function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageReview =
  *     workspace "off" beats an inbox "on"
  *   - otherwise                         -> an editable checkbox
  */
-function DraftEditorInboxPreference({
-  inbox, rolledOut, workspaceHidden, canManage, onSave, t,
+export function DraftEditorInboxPreference({
+  inbox, rolledOut, workspaceHidden, canManage, onSave, t, lockedNote = null, bare = false,
 }) {
+  const short = useShortCopy();
   const [saving, setSaving] = useState(false);
   const control = inboxDraftEditorControl({
     rolledOut,
@@ -2866,7 +3704,8 @@ function DraftEditorInboxPreference({
 
   return (
     <div
-      style={{
+      data-draft-editor-pref
+      style={bare ? undefined : {
         padding: '12px',
         marginBottom: 16,
         border: '1px solid var(--border-1)',
@@ -2878,7 +3717,7 @@ function DraftEditorInboxPreference({
         {t('inboxes.detail.draftEditor.title')}
       </div>
       <div style={{ ...label, marginBottom: 9, color: 'var(--fg-2)', lineHeight: 1.5 }}>
-        {t('inboxes.detail.draftEditor.help')}
+        {short ? t('inboxes.settings.short.draftCard') : t('inboxes.detail.draftEditor.help')}
       </div>
       <label
         htmlFor={checkboxId}
@@ -2906,11 +3745,204 @@ function DraftEditorInboxPreference({
           {t('inboxes.detail.draftEditor.workspaceOff')}
         </div>
       )}
-      {control.lockedBy === 'role' && (
+      {/* A per-mailbox reason (lockedNote) is already stated once above the
+          modal's buttons, so it is not repeated here. */}
+      {control.lockedBy === 'role' && !lockedNote && (
         <div style={{ ...label, marginTop: 7, color: 'var(--fg-2)', lineHeight: 1.5 }}>
           {t('inboxes.detail.draftEditor.viewerNote')}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Private / Company-wide for an inbox the viewer connected (the Business
+ * privacy model, migration 20261111190000). Only the inbox's owner sees it;
+ * PATCH /api/inboxes/[id]/visibility refuses everyone else as well.
+ */
+export function InboxVisibilityControl({ inbox, onChanged, t, variant = 'select', onTrack = null }) {
+  const short = useShortCopy();
+  const [value, setValue] = useState(inbox.visibility);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const mutateDashboardData = useDashboardMutate();
+
+  const change = async (next) => {
+    if (next === value || saving) return;
+    const previous = value;
+    setValue(next);
+    setSaving(true);
+    setError('');
+    try {
+      const res = await fetch(`/api/inboxes/${inbox.id}/visibility`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visibility: next }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || (data.visibility !== 'private' && data.visibility !== 'company')) throw new Error('save');
+      setValue(data.visibility);
+      // The cached GET of this route carries the visibility too.
+      mutateDashboardData(`/api/inboxes/${inbox.id}/visibility`, current => (current ? { ...current, visibility: data.visibility } : current), { revalidate: false });
+      onTrack?.('setting_saved', 'visibility', 'success');
+      onChanged?.(inbox.id, data.visibility);
+    } catch {
+      onTrack?.('setting_saved', 'visibility', 'failure');
+      setValue(previous);
+      setError(t('inboxes.visibility.saveError'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // The inbox settings page and panel: the same two choices as radio cards,
+  // each with its consequence, since the hint is the part people need.
+  if (variant === 'radios') {
+    return (
+      <div className="inbox-choice-list" role="radiogroup" aria-label={t('inboxes.visibility.label')}>
+        {['private', 'company'].map(option => (
+          <label key={option} className={`review-mode-option${value === option ? ' is-active' : ''}`}>
+            <input
+              type="radio"
+              name={`inbox-visibility-${inbox.id}`}
+              value={option}
+              checked={value === option}
+              disabled={saving}
+              onChange={() => change(option)}
+            />
+            <span>
+              <strong>{t(`inboxes.visibility.${option}`)}</strong>
+              <span>{short && option === 'company' ? t('inboxes.settings.short.company') : t(`inboxes.visibility.${option}Hint`)}</span>
+            </span>
+          </label>
+        ))}
+        {error ? <p className="inbox-save-status is-error" role="alert">{error}</p> : null}
+        {value === 'private' && <WorkspaceInstructionsOptIn inbox={inbox} t={t} onTrack={onTrack} />}
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ display: 'grid', gap: 4, justifyItems: 'end' }}>
+      <select
+        aria-label={t('inboxes.visibility.label')}
+        value={value}
+        disabled={saving}
+        onChange={e => change(e.target.value)}
+        style={{
+          padding: '4px 8px',
+          border: '1px solid var(--border-1)',
+          borderRadius: 8,
+          fontSize: 12.5,
+          fontFamily: 'var(--font-sans)',
+          background: 'var(--bg-input, var(--bg-card))',
+          color: 'var(--fg-1)',
+        }}
+      >
+        <option value="private">{t('inboxes.visibility.private')}</option>
+        <option value="company">{t('inboxes.visibility.company')}</option>
+      </select>
+      <span style={{ fontSize: 11.5, color: error ? 'var(--red-700)' : 'var(--fg-3)' }} role={error ? 'alert' : undefined}>
+        {error || (value === 'company' ? t('inboxes.visibility.companyHint') : t('inboxes.visibility.privateHint'))}
+      </span>
+      {value === 'private' && <WorkspaceInstructionsOptIn inbox={inbox} t={t} />}
+    </div>
+  );
+}
+
+/**
+ * A private mailbox follows the workspace AI instructions only when its owner
+ * says so (MCPE-13). Company-wide mailboxes always do, so the box shows for a
+ * private one only. Read from GET /api/inboxes/[id]/visibility; hidden until
+ * that answers, and when the setting does not exist yet.
+ */
+export function WorkspaceInstructionsOptIn({ inbox, t, onTrack = null }) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(false);
+
+  // Through the dashboard cache ('settled': only the owner changes it).
+  const { data, isLoading, mutate } = useDashboardData(`/api/inboxes/${inbox.id}/visibility`);
+  const checked = typeof data?.workspace_instructions_opt_in === 'boolean' ? data.workspace_instructions_opt_in : null;
+  const setChecked = (value) => mutate(current => ({ ...(current ?? {}), workspace_instructions_opt_in: value }), { revalidate: false });
+
+  // One line tall while the first copy loads, so the hint above does not jump.
+  if (checked === null) return isLoading ? <DataPlaceholder height={16} /> : null;
+
+  const toggle = async (next) => {
+    if (saving) return;
+    setSaving(true);
+    setError(false);
+    setChecked(next);
+    try {
+      const res = await fetch(`/api/inboxes/${inbox.id}/visibility`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ workspace_instructions_opt_in: next }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || typeof body.workspace_instructions_opt_in !== 'boolean') throw new Error('save');
+      setChecked(body.workspace_instructions_opt_in);
+      onTrack?.('setting_saved', 'workspace_instructions', 'success');
+    } catch {
+      onTrack?.('setting_saved', 'workspace_instructions', 'failure');
+      setChecked(!next);
+      setError(true);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: error ? 'var(--red-700)' : 'var(--fg-2)' }} data-workspace-instructions-opt-in>
+      <input type="checkbox" checked={checked} disabled={saving} onChange={e => toggle(e.target.checked)} />
+      {error ? t('inboxes.visibility.saveError') : t('inboxes.visibility.workspaceInstructionsOptIn')}
+    </label>
+  );
+}
+
+/**
+ * Company mailboxes shared with chosen people the owner or admin is not one
+ * of: address, who connected it and status from workspace_inbox_directory,
+ * and Disconnect as the only action here (they can add themselves on the
+ * Members page). Never anyone's personal mailbox (MCPE-4).
+ */
+export function HiddenInboxesSection({ inboxes, canManage, onDisconnect, t }) {
+  return (
+    <div className="approvals-decided">
+      <div className="approvals-decided-title">{t('inboxes.visibility.othersTitle')}</div>
+      <p style={{ margin: '0 0 8px', fontSize: 12.5, color: 'var(--fg-3)' }}>{t('inboxes.visibility.othersNote')}</p>
+      <div className="card" style={{ overflowX: 'auto' }}>
+        <table className="tbl">
+          <tbody>
+            {inboxes.map(ib => (
+              <tr key={ib.id}>
+                <td className="mono">{ib.address}</td>
+                <td style={{ color: 'var(--fg-3)' }}>
+                  {ib.ownerName ? t('inboxes.visibility.ownedBy', { name: ib.ownerName }) : null}
+                </td>
+                <td>
+                  <Badge tone="neutral">{t('inboxes.visibility.company')}</Badge>
+                  {ib.parked ? <> <Badge tone="neutral">{t('inboxes.statusParked')}</Badge></> : null}
+                  {!ib.parked && ib.status === 'error' ? <> <Badge tone="red" dot="red">{t('inboxes.statusError')}</Badge></> : null}
+                </td>
+                <td className="right">
+                  <Btn
+                    variant="ghost"
+                    size="sm"
+                    icon="trash"
+                    aria-label={t('inboxes.disconnectInbox')}
+                    disabled={!canManage}
+                    onClick={() => onDisconnect(ib)}
+                  >
+                    {""}
+                  </Btn>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -2922,22 +3954,74 @@ const InboxDetailRow = ({ label, children }) => (
   </div>
 );
 
-function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDisconnect, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, canManageInbox = true, canManageReview = true, historyDays = 30 }) {
+/**
+ * Folder choice applies to an inbox that reads over IMAP with a password, on
+ * implicit TLS (the dashboard's IMAP client does not speak STARTTLS). Gmail
+ * and Outlook API inboxes file Sent themselves, and a send-only inbox has no
+ * folders. The route checks the same on the stored row.
+ */
+export function folderChoiceAvailable(inbox) {
+  return !!inbox.hasImap
+    && (inbox.connectionMode === 'both' || inbox.connectionMode === 'imap')
+    && inbox.imapSecurity !== 'starttls'
+    && inbox.status !== 'pending';
+}
+
+/**
+ * "Instructions for your AI" (Pro feature inbox_instructions) shows only when
+ * the feature is VISIBLE for the workspace (internal rollout or the launch
+ * switch, lib/plans/pro-features.ts), for any connected inbox. Before launch a
+ * customer gets nothing new here, not even a request.
+ */
+export function inboxInstructionsAvailable(inbox, proFeatures) {
+  return proFeatures?.visible === true && inbox.status !== 'pending';
+}
+
+/** Whether the inbox detail has anything to show under Advanced. */
+export function inboxAdvancedAvailable(inbox, proFeatures = null) {
+  return folderChoiceAvailable(inbox) || connectionTypeAvailable(inbox) || inboxInstructionsAvailable(inbox, proFeatures);
+}
+
+/**
+ * The collapsed "Advanced" section of the inbox detail: connection type for a
+ * generic IMAP/SMTP inbox, then folder choice. Its contents mount only while
+ * it is open, so opening an inbox never dials its mail server.
+ */
+export function InboxAdvancedSection({ inbox, t, onConnectionChanged, proFeatures = null }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="inbox-sending-details inbox-advanced-details" onToggle={e => setOpen(e.currentTarget.open)}>
+      <summary><span>{t('inboxes.detail.advanced')}</span></summary>
+      {open && connectionTypeAvailable(inbox) && <ConnectionTypeEditor inbox={inbox} t={t} onChanged={onConnectionChanged} />}
+      {open && folderChoiceAvailable(inbox) && <FolderOverridesEditor inbox={inbox} t={t} />}
+      {open && inboxInstructionsAvailable(inbox, proFeatures) && (
+        <InboxInstructionsEditor inbox={inbox} t={t} allowed={proFeatures?.allowed === true} />
+      )}
+    </details>
+  );
+}
+
+function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDisconnect, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, canManageInbox = true, canCheck = true, manageNote = null, canManageReview = true, historyDays = 30, visibilityEditable = false, onVisibilityChanged = null }) {
   const t = useTranslations('dashboard');
   if (!inbox) return null;
 
   // OAuth providers authenticate with a token; IMAP/Fastmail use an app
   // password (surfaced by hasImap). This is what "OAuth token status" maps to.
-  const usesOauth = !inbox.hasImap;
+  const usesOauth = !inbox.hasImap || !!inbox.imapOAuth;
   const compatibility = compatibilityForInbox(inbox.provider);
 
+  const refused = loginRefused(inbox);
   const statusLabel =
+    inbox.parked               ? t('inboxes.statusParked')    :
+    refused                    ? t('inboxes.statusNeedsReconnect') :
     inbox.status === 'active'  ? t('inboxes.statusConnected') :
     inbox.status === 'pending' ? t('inboxes.statusPending')   :
     inbox.status === 'error'   ? t('inboxes.statusError')     :
     inbox.status;
 
   const statusBadge =
+    inbox.parked               ? <Badge tone="neutral">{statusLabel}</Badge> :
+    refused                    ? <Badge tone="red"     dot="red">{statusLabel}</Badge> :
     inbox.status === 'active'  ? <Badge tone="live"    dot="live">{statusLabel}</Badge> :
     inbox.status === 'pending' ? <Badge tone="neutral">{statusLabel}</Badge> :
     inbox.status === 'error'   ? <Badge tone="red"     dot="red">{statusLabel}</Badge> :
@@ -2989,6 +4073,11 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
               </InboxDetailRow>
             )}
             <InboxDetailRow label={t('inboxes.detail.connectedOn')}>{formatDate(inbox.createdAt)}</InboxDetailRow>
+            {visibilityEditable && (inbox.visibility === 'private' || inbox.visibility === 'company') && (
+              <InboxDetailRow label={t('inboxes.visibility.label')}>
+                <InboxVisibilityControl inbox={inbox} onChanged={onVisibilityChanged} t={t} />
+              </InboxDetailRow>
+            )}
             <InboxDetailRow label={t('inboxes.detail.lastCall')}>
               {inbox.lastCallAt ? formatLastUsed(inbox.lastCallAt, t) : t('inboxes.detail.lastCallNone', { days: historyDays })}
             </InboxDetailRow>
@@ -2996,7 +4085,7 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
 
           {/* Surface the most recent error prominently so a broken connection
               is self-explanatory. */}
-          {inbox.status === 'error' && inbox.lastError && (
+          {(inbox.status === 'error' || refused) && inbox.lastError && (
             <div style={{
               padding: '10px 12px',
               marginBottom: 16,
@@ -3008,7 +4097,7 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
               color: 'var(--red-700)',
               lineHeight: 1.5,
             }}>
-              {inbox.lastError}
+              {lastErrorForDisplay(inbox.lastError)}
             </div>
           )}
 
@@ -3023,13 +4112,13 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
               <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--fg-1)' }}>
                 Compatibility profile
               </span>
-              <Badge tone={compatibility.tone}>{compatibility.status}</Badge>
+              <Badge tone={compatibility.tone}>{t('inboxes.settings.compatSupported')}</Badge>
             </div>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--fg-3)', marginBottom: 7 }}>
               {compatibility.profile} · connector semantics
             </div>
             <ul style={{ margin: 0, paddingLeft: 18, fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-2)', lineHeight: 1.55 }}>
-              {compatibility.notes.map(note => <li key={note}>{note}</li>)}
+              {compatibility.noteKeys.map(n => <li key={n}>{t(`inboxes.settings.compat.${compatibility.key}.${n}`)}</li>)}
             </ul>
           </div>
 
@@ -3038,6 +4127,7 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
             rolledOut={draftEditorRolledOut}
             workspaceHidden={draftEditorWorkspaceHidden}
             canManage={canManageInbox}
+            lockedNote={manageNote}
             onSave={onSaveDraftEditorHidden}
             t={t}
           />
@@ -3050,36 +4140,38 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
               </summary>
               <p>Set the sender name and signature, and choose where a prepared send waits for a human decision.</p>
               {!canManageInbox ? (
-                <p className="review-mode-note" role="note">{t('inboxes.viewerActionsNote')}</p>
+                <p className="review-mode-note" role="note">{manageNote || t('inboxes.viewerActionsNote')}</p>
               ) : null}
               {onSaveSenderName && <SenderNameEditor inbox={inbox} onSave={onSaveSenderName} t={t} readOnly={!canManageInbox} />}
               {/* IMAP inboxes that can send. Gmail's own Send As list comes
                   from Google; Outlook has none yet. */}
               {inbox.hasImap && inbox.connectionMode !== 'imap' && <SendAsEditor inbox={inbox} t={t} readOnly={!canManageInbox} />}
-              <SignatureEditor inbox={inbox} onSave={onSaveSignature} t={t} readOnly={!canManageInbox} canManageReview={canManageInbox && canManageReview} />
+              <SignatureEditor inbox={inbox} onSave={onSaveSignature} t={t} readOnly={!canManageInbox} canManageReview={canManageInbox && canManageReview} chatConfirmRolledOut={chatConfirmRolledOut} />
             </details>
           )}
 
+          {canManageInbox && inboxAdvancedAvailable(inbox, proFeatures) && <InboxAdvancedSection inbox={inbox} t={t} onConnectionChanged={onConnectionChanged} proFeatures={proFeatures} />}
+
           {!canManageInbox ? (
-            <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-3)', textAlign: 'right' }}>
-              {t('inboxes.viewerActionsNote')}
+            <p data-testid="inbox-manage-note" style={{ margin: 0, fontSize: 12, color: 'var(--fg-3)', textAlign: 'right' }}>
+              {manageNote || t('inboxes.viewerActionsNote')}
             </p>
           ) : null}
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-            <Btn
-              variant="ghost"
-              icon="trash"
-              disabled={!canManageInbox}
-              title={canManageInbox ? undefined : t('inboxes.viewerActionsNote')}
-              onClick={() => onDisconnect(inbox)}
-            >
-              {t('inboxes.detail.disconnect')}
-            </Btn>
+            {canManageInbox ? (
+              <Btn
+                variant="ghost"
+                icon="trash"
+                onClick={() => onDisconnect(inbox)}
+              >
+                {t('inboxes.detail.disconnect')}
+              </Btn>
+            ) : null}
             <Btn
               variant="secondary"
               icon="refresh"
-              disabled={checking || !canManageInbox}
-              title={canManageInbox ? undefined : t('inboxes.viewerActionsNote')}
+              disabled={checking || !canCheck}
+              title={canCheck ? undefined : t('inboxes.viewerActionsNote')}
               onClick={() => onCheck(inbox)}
             >
               {t('inboxes.checkConnection')}
@@ -3088,7 +4180,7 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
               variant="primary"
               icon="refresh"
               disabled={!canManageInbox}
-              title={canManageInbox ? undefined : t('inboxes.viewerActionsNote')}
+              title={canManageInbox ? undefined : (manageNote || t('inboxes.viewerActionsNote'))}
               onClick={() => onReconnect(inbox)}
             >
               {t('inboxes.reconnect')}
@@ -3106,7 +4198,7 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
  * Formats a UTC ISO timestamp as a short absolute date, e.g. "24 May 2026".
  * Returns "–" for null/undefined values (e.g. last_used_at before first use).
  */
-function formatDate(iso) {
+export function formatDate(iso) {
   if (!iso) return '–';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '–';
@@ -3140,7 +4232,7 @@ function formatUtcDate(iso) {
  * Formats last_used_at as a relative time when recent, falling back to
  * absolute date for older entries. Returns "Never" when null.
  */
-function formatLastUsed(iso, t) {
+export function formatLastUsed(iso, t) {
   if (!iso) return t('apiKeys.never');
   const diffMs = Date.now() - new Date(iso).getTime();
   const diffSec = Math.floor(diffMs / 1000);
@@ -3805,7 +4897,6 @@ function KeyRevealModal({ rawKey, keyName, mcpUrl, scopes, onDone }) {
   const t = useTranslations('dashboard');
   const [copied, setCopied] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
-  const [visible, setVisible] = useState(false);
 
   // Activation funnel: an API key was just created and shown. This is the
   // step immediately before "connect it in Claude", so it pinpoints where
@@ -3814,10 +4905,18 @@ function KeyRevealModal({ rawKey, keyName, mcpUrl, scopes, onDone }) {
     trackProductEvent('api_key_revealed', { scope_profile: scopeProfile(scopes) });
   }, [scopes]);
 
+  // Copying the key (or the config that contains it) is the acknowledgement:
+  // it ticks the box, so the usual path is copy, then Done.
   const handleCopy = () => {
     navigator.clipboard?.writeText(rawKey).catch(() => {});
     setCopied(true);
+    setAcknowledged(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const label = {
+    fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600,
+    color: 'var(--fg-3)', marginBottom: 6, letterSpacing: '0.01em',
   };
 
   return (
@@ -3825,177 +4924,106 @@ function KeyRevealModal({ rawKey, keyName, mcpUrl, scopes, onDone }) {
       <div
         className="modal"
         onClick={e => e.stopPropagation()}
-        style={{ width: 520 }}
+        style={{ width: 560 }}
         role="dialog"
         aria-modal="true"
         aria-labelledby="reveal-key-dialog-title"
       >
-        {/* Header */}
         <div className="modal-h">
-          <div>
-            <h2 id="reveal-key-dialog-title" style={{ margin: 0 }}>
-              {t('apiKeys.revealModal.title')}
-            </h2>
-            <div className="sub" style={{ marginTop: 4 }}>
-              {t('apiKeys.revealModal.sub')}
-            </div>
+          <h2 id="reveal-key-dialog-title">{t('apiKeys.revealModal.title')}</h2>
+          <div className="sub">
+            <span style={{ fontWeight: 600, color: 'var(--fg-1)' }}>{keyName}</span>
+            {' '}{t('apiKeys.revealModal.createdJustNow')}
           </div>
         </div>
 
-        <div className="modal-body">
-          {/* Key name context */}
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: 10,
-            padding: '10px 12px', marginBottom: 16,
-            background: 'var(--brand-soft)',
-            border: '1px solid rgba(37,71,229,0.15)', borderRadius: 8,
-          }}>
-            <Icon name="key" size={16} color="var(--brand)" />
-            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13.5, fontWeight: 600, color: 'var(--fg-1)' }}>
-              {keyName}
-            </span>
-            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)', marginLeft: 2 }}>
-              {t('apiKeys.revealModal.createdJustNow')}
-            </span>
-          </div>
-
-          {/* Key value */}
-          <div style={{
-            position: 'relative', marginBottom: 16,
-            background: 'var(--bg-inverse)', borderRadius: 10,
-            padding: '14px 50px 14px 16px',
-          }}>
-            <code style={{
-              fontFamily: 'var(--font-mono)', fontSize: 13,
-              color: '#E6EAFB', lineHeight: 1.5, wordBreak: 'break-all',
-              filter: visible ? 'none' : 'blur(5px)',
-              userSelect: visible ? 'text' : 'none',
-              transition: 'filter 200ms',
-              display: 'block',
+        <div className="modal-body" style={{ gap: 18 }}>
+          {/* The key itself: shown in full, the copy button is the main action. */}
+          <div>
+            <div style={label}>{t('apiKeys.revealModal.keyLabel')}</div>
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 10,
+              padding: '8px 8px 8px 14px',
+              background: 'var(--bg-sunken)', border: '1px solid var(--border-1)', borderRadius: 10,
             }}>
-              {rawKey}
-            </code>
-            {/* Show/hide toggle */}
-            <button
-              onClick={() => setVisible(v => !v)}
-              title={visible ? t('copy.hideKey') : t('copy.showKey')}
-              style={{
-                position: 'absolute', right: 44, top: '50%', transform: 'translateY(-50%)',
-                background: 'transparent', border: 'none', cursor: 'pointer',
-                color: 'rgba(230,234,251,0.55)', padding: '4px',
-                display: 'flex', alignItems: 'center',
-              }}
-            >
-              <Icon name={visible ? 'eyeoff' : 'eye'} size={15} color="rgba(230,234,251,0.55)" />
-            </button>
-            {/* Copy button */}
-            <button
-              onClick={handleCopy}
-              title={t('copy.copyKey')}
-              style={{
-                position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
-                background: 'transparent', border: 'none', cursor: 'pointer',
-                color: copied ? 'var(--mint-500)' : 'rgba(230,234,251,0.55)', padding: '4px',
-                display: 'flex', alignItems: 'center',
-              }}
-            >
-              <Icon name={copied ? 'check' : 'copy'} size={15} color={copied ? 'var(--mint-500)' : 'rgba(230,234,251,0.55)'} />
-            </button>
+              <code data-testid="reveal-key-value" style={{
+                flex: 1, minWidth: 0,
+                fontFamily: 'var(--font-mono)', fontSize: 13, lineHeight: 1.5,
+                color: 'var(--fg-1)', wordBreak: 'break-all',
+              }}>
+                {rawKey}
+              </code>
+              <Btn variant={copied ? 'secondary' : 'primary'} size="sm" icon={copied ? 'check' : 'copy'} onClick={handleCopy}>
+                {copied ? t('copy.copied') : t('copy.copy')}
+              </Btn>
+            </div>
+            <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-3)', lineHeight: 1.5 }}>
+              {t('apiKeys.revealModal.sub')}
+            </div>
           </div>
 
           {/* Keep credentials in the Authorization header, never in a URL. */}
           {mcpUrl ? (
-            <div style={{ marginBottom: 16 }}>
-              <CopyField
-                value={JSON.stringify({
-                  url: mcpUrl,
-                  headers: { Authorization: `Bearer ${rawKey}` },
-                }, null, 2)}
-                label={t('apiKeys.revealModal.urlLabel')}
-                multiline
-              />
-            </div>
+            <CopyField
+              value={JSON.stringify({
+                url: mcpUrl,
+                headers: { Authorization: `Bearer ${rawKey}` },
+              }, null, 2)}
+              label={t('apiKeys.revealModal.urlLabel')}
+              multiline
+              onCopy={() => setAcknowledged(true)}
+            />
           ) : null}
 
-          {/* Next-step payoff: the moment of highest intent. Tell the user
-              exactly how to connect in Claude and what to ask first, so the key
-              they just created turns into a real tool call instead of a dead
-              copy. */}
-          <div style={{
-            marginBottom: 20, padding: '12px 14px',
-            background: 'var(--mint-50)', border: '1px solid rgba(48,164,108,0.22)',
-            borderRadius: 10,
-          }}>
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8,
-              fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--fg-1)',
-            }}>
-              <Icon name="zap" size={14} color="var(--mint-600)" />
-              {t('apiKeys.revealModal.nextTitle')}
+          {mcpUrl && (
+            <div>
+              <div style={label}>{t('apiKeys.revealModal.nextTitle')}</div>
+              <ol style={{
+                margin: '0 0 8px', paddingLeft: 18,
+                fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-2)', lineHeight: 1.6,
+              }}>
+                <li>{t('apiKeys.revealModal.nextStep1')}</li>
+                <li>
+                  {t('apiKeys.revealModal.nextStep2')}
+                  <CopyField value={mcpUrl} label={t('clients.mcpServerUrl')} />
+                </li>
+                <li>
+                  {t('apiKeys.revealModal.nextStep3')}{' '}
+                  <span style={{ fontStyle: 'italic', color: 'var(--fg-1)' }}>&ldquo;{t(FIRST_CALL_PROMPT_KEYS[0])}&rdquo;</span>
+                </li>
+              </ol>
+              <a
+                href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 5,
+                  fontFamily: 'var(--font-sans)', fontSize: 12.5, fontWeight: 600,
+                  color: 'var(--brand)', textDecoration: 'none',
+                }}
+              >
+                {t('apiKeys.revealModal.nextGuide')}
+                <Icon name="chevron" size={12} color="var(--brand)" />
+              </a>
             </div>
-            <ol style={{
-              margin: '0 0 10px', paddingLeft: 18,
-              fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-2)', lineHeight: 1.6,
-            }}>
-              <li>{t('apiKeys.revealModal.nextStep1')}</li>
-              <li>{t('apiKeys.revealModal.nextStep2')}</li>
-              <li>
-                {t('apiKeys.revealModal.nextStep3')}{' '}
-                <span style={{
-                  fontStyle: 'italic', color: 'var(--fg-1)',
-                }}>&ldquo;{t('apiKeys.revealModal.nextPrompt')}&rdquo;</span>
-              </li>
-            </ol>
-            <a
-              href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: 5,
-                fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600,
-                color: 'var(--brand)', textDecoration: 'none',
-              }}
-            >
-              {t('apiKeys.revealModal.nextGuide')}
-              <Icon name="chevron" size={12} color="var(--brand)" />
-            </a>
-          </div>
+          )}
+        </div>
 
-          {/* Warning */}
-          <div style={{
-            display: 'flex', gap: 8, alignItems: 'flex-start',
-            padding: '10px 12px', marginBottom: 20,
-            background: 'var(--amber-100)', border: '1px solid rgba(240,165,62,0.25)',
-            borderRadius: 8,
-          }}>
-            <Icon name="zap" size={14} color="var(--amber-700)" style={{ flexShrink: 0, marginTop: 1 }} />
-            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--amber-700)', lineHeight: 1.5 }}>
-              {t('apiKeys.revealModal.warning')}
-            </span>
-          </div>
-
-          {/* Acknowledge checkbox */}
-          <label style={{
-            display: 'flex', alignItems: 'flex-start', gap: 10,
-            marginBottom: 20, cursor: 'pointer',
-          }}>
+        <div className="modal-foot" style={{ alignItems: 'center', gap: 16 }}>
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginRight: 'auto', cursor: 'pointer' }}>
             <input
               type="checkbox"
               checked={acknowledged}
               onChange={e => setAcknowledged(e.target.checked)}
-              style={{ marginTop: 2, accentColor: 'var(--brand)', flexShrink: 0 }}
+              style={{ marginTop: 3, accentColor: 'var(--brand)', flexShrink: 0 }}
             />
-            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-2)', lineHeight: 1.5 }}>
+            <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-2)', lineHeight: 1.5 }}>
               {t('apiKeys.revealModal.acknowledge')}
             </span>
           </label>
-
-          {/* Done button: only enabled after acknowledge */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <Btn variant="primary" onClick={onDone} disabled={!acknowledged}>
-              {t('apiKeys.revealModal.done')}
-            </Btn>
-          </div>
+          <Btn variant="primary" onClick={onDone} disabled={!acknowledged}>
+            {t('apiKeys.revealModal.done')}
+          </Btn>
         </div>
       </div>
     </div>
@@ -4075,7 +5103,7 @@ function RevokeDialog({ apiKey, revoking, onConfirm, onCancel }) {
 }
 
 /* ---------------- API Keys ---------------- */
-export function KeysPage({ keys, inboxes = [], mcpUrl, onCreate, onKeyCreated, onRevoke, onUpdate, userRole, currentUserId, members = [] }) {
+export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCreate, onKeyCreated, onRevoke, onUpdate, userRole, currentUserId, members = [] }) {
   const t = useTranslations('dashboard');
   // Edit and Revoke are offered only on keys this person may change: any key
   // for an owner/admin, otherwise only their own. Same rule the two routes
@@ -4251,7 +5279,7 @@ export function KeysPage({ keys, inboxes = [], mcpUrl, onCreate, onKeyCreated, o
             clients do not always do it, so the row above can still be a live
             credential. This page is where access actually ends.
           */}
-          <p style={{ margin: "12px 2px 0", fontFamily: "var(--font-sans)", fontSize: 12.5, color: "var(--fg-3)", lineHeight: 1.6 }}>
+          <p data-testid="revoke-reality" style={{ margin: 0, padding: "12px 20px 14px", borderTop: "1px solid var(--border-1)", fontFamily: "var(--font-sans)", fontSize: 12.5, color: "var(--fg-3)", lineHeight: 1.6 }}>
             {t('apiKeys.revokeReality')}
           </p>
           </>
@@ -4293,6 +5321,9 @@ export function KeysPage({ keys, inboxes = [], mcpUrl, onCreate, onKeyCreated, o
           />
         </div>
       </div>
+
+      {/* Webhooks for new mail sit with the keys: both are how your own agents use MCPEmails. */}
+      <WebhooksPanel workspaceId={workspaceId} inboxes={inboxes} planName={planDisplayName} />
 
       {confirmKey && (
         <RevokeDialog
@@ -4342,55 +5373,80 @@ export function KeysPage({ keys, inboxes = [], mcpUrl, onCreate, onKeyCreated, o
 // Stop is an operator action (owner/admin/member). Viewers are read-only, and
 // PATCH /api/workflows/runs refuses them with a 403, so for a viewer the button
 // is shown disabled with the reason beside it instead of failing on click.
+export const BULK_RUNS_ACTIVE_POLL_MS = 5_000;
+export const BULK_RUNS_IDLE_POLL_MS = 60_000;
+const isActiveBulkRun = (run) => run.status === 'running' || run.status === 'cancelling';
+
+const BULK_RUNS_HEAD = <thead><tr><th>Action</th><th>Inbox</th><th>Progress</th><th>Status</th><th>Started</th><th /></tr></thead>;
+
 function BulkRunsPanel({ userRole }) {
   const t = useTranslations('dashboard');
   const canStop = canOperateWorkspace(userRole);
-  const [runs, setRuns] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [actionError, setError] = useState('');
   const [cancelling, setCancelling] = useState(null);
 
-  const load = async () => {
-    try {
-      const response = await fetch('/api/workflows/runs', { cache: 'no-store' });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || 'Failed to load runs.');
-      setRuns(payload.runs || []); setError('');
-    } catch (err) { setError(err instanceof Error ? err.message : 'Failed to load runs.'); }
-    finally { setLoading(false); }
-  };
-
-  useEffect(() => {
-    // Initial load plus a 5s poll; the fetch it runs necessarily sets state.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
-    const id = window.setInterval(load, 5000);
-    return () => window.clearInterval(id);
-  }, []);
+  // Through the dashboard cache ('live': runs start from an MCP client, not
+  // this page). The cached list shows at once on coming back; a refresh runs
+  // on every visit, then every 5 s while a run is in flight and 60 s while
+  // idle, paused while the tab is hidden and refreshed the moment it is shown.
+  // The idle refresh is what notices a new run. A cadence change restarts
+  // the clock from the answer that changed it.
+  const [lastActive, setLastActive] = useState(false);
+  const { data, error: loadError, isLoading: loading, isFresh, mutate } = useDashboardData('/api/workflows/runs', {
+    tier: 'live',
+    refreshMs: lastActive ? BULK_RUNS_ACTIVE_POLL_MS : BULK_RUNS_IDLE_POLL_MS,
+  });
+  const runs = data?.runs || [];
+  const anyActive = runs.some(isActiveBulkRun);
+  if (data !== undefined && anyActive !== lastActive) setLastActive(anyActive);
+  // A failed Stop is cleared by the next answer that changes the list.
+  const [errorFor, setErrorFor] = useState(data);
+  if (errorFor !== data) {
+    setErrorFor(data);
+    if (actionError) setError('');
+  }
+  const error = actionError
+    || (loadError ? (typeof loadError.body?.error === 'string' ? loadError.body.error : 'Failed to load runs.') : '');
 
   const cancel = async (id) => {
     setCancelling(id);
+    setError('');
     try {
       const response = await fetch('/api/workflows/runs', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || 'Could not request cancellation.');
-      await load();
+      await mutate();
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not request cancellation.'); }
     finally { setCancelling(null); }
   };
 
   return <section style={{ marginTop: 28 }}>
-    <h2 style={{ margin: '0 0 6px', fontSize: 18 }}>Large-work controls</h2>
-    <p style={{ color: 'var(--fg-2)', margin: '0 0 14px' }}>See bulk inbox work as it happens. Stop prevents work that has not started; it does not undo messages already changed.</p>
-    {error && <div className="alert alert-error" role="alert">{error}</div>}
+    {error && <div className="alert alert-error" role="alert" style={{ marginBottom: 12 }}>{error}</div>}
     {!canStop && <div className="alert" role="status" data-testid="bulk-runs-viewer-notice" style={{ marginBottom: 12 }}>{t('workflows.bulkRuns.viewerNotice')}</div>}
-    <div className="card" style={{ overflowX: 'auto' }}>
-      {loading ? <p style={{ color: 'var(--fg-3)' }}>Loading runs…</p> : runs.length === 0 ? <div className="empty-state"><Icon name="activity" size={24} /><h3>No large-work runs yet</h3><p>Bulk move and flag actions will appear here while they run.</p></div> :
-        <table className="data-table"><thead><tr><th>Action</th><th>Inbox</th><th>Progress</th><th>Status</th><th>Started</th><th /></tr></thead><tbody>{runs.map((run) => {
-          const active = run.status === 'running' || run.status === 'cancelling';
+    <div className="card">
+      <div className="card-h">
+        <div className="grow">
+          <div className="title">Large-work controls</div>
+          <div className="sub">See bulk inbox work as it happens. Stop prevents work that has not started; it does not undo messages already changed.</div>
+        </div>
+      </div>
+      {/* The card and its title never wait; only the rows do. While the
+          first copy loads, the table head shows over shimmer rows inside a
+          block that keeps the height the list last had. */}
+      <StableBlock
+        id="workflows-runs"
+        className="tbl-wrap"
+        loading={loading}
+        skeleton={<table className="tbl" data-testid="bulk-runs-skeleton">{BULK_RUNS_HEAD}<SkeletonTableRows columns={['55%', '70%', '60%', '45%', '65%', null]} rows={3} cellHeight={20} /></table>}
+      >
+      {data === undefined ? null : runs.length === 0 ? <div className="empty"><div className="ico"><Icon name="activity" size={20} /></div><h3>No large-work runs yet</h3><p>Bulk move and flag actions will appear here while they run.</p></div> :
+        <table className="tbl">{BULK_RUNS_HEAD}<tbody>{runs.map((run) => {
+          const active = isActiveBulkRun(run);
           const label = run.operation.replaceAll('_', ' ');
-          return <tr key={run.id}><td style={{ textTransform: 'capitalize' }}>{label}</td><td>{run.inbox}</td><td>{run.processed} / {run.total} processed · {run.succeeded} changed{run.failed ? ` · ${run.failed} failed` : ''}</td><td><Badge tone={run.status === 'completed' ? 'live' : run.status === 'cancelled_partial' ? 'warning' : active ? 'neutral' : 'danger'}>{run.status.replaceAll('_', ' ')}</Badge></td><td>{new Date(run.createdAt).toLocaleString()}</td><td className="right">{active && <Btn variant="secondary" size="sm" disabled={!canStop || run.status === 'cancelling' || cancelling === run.id} title={canStop ? undefined : t('workflows.bulkRuns.stopViewerTitle')} onClick={canStop ? () => cancel(run.id) : undefined}>{run.status === 'cancelling' ? 'Stopping…' : 'Stop'}</Btn>}</td></tr>;
+          const status = run.status.replaceAll('_', ' ');
+          return <tr key={run.id}><td style={{ fontWeight: 500 }}>{label.charAt(0).toUpperCase() + label.slice(1).toLowerCase()}</td><td>{run.inbox}</td><td><span style={{ fontVariantNumeric: 'tabular-nums' }}>{run.processed} / {run.total}</span> <span className="sub">processed · {run.succeeded} changed{run.failed ? ` · ${run.failed} failed` : ''}</span></td><td><Badge tone={run.status === 'completed' ? 'live' : run.status === 'cancelled_partial' ? 'amber' : active ? 'brand' : 'red'}>{status.charAt(0).toUpperCase() + status.slice(1)}</Badge></td><td className="sub" style={{ whiteSpace: 'nowrap' }}>{new Date(run.createdAt).toLocaleString()}</td><td className="right">{active && <Btn variant="secondary" size="sm" disabled={!canStop || !isFresh || run.status === 'cancelling' || cancelling === run.id} title={canStop ? undefined : t('workflows.bulkRuns.stopViewerTitle')} onClick={canStop ? () => cancel(run.id) : undefined}>{run.status === 'cancelling' ? 'Stopping…' : 'Stop'}</Btn>}</td></tr>;
         })}</tbody></table>}
+      </StableBlock>
     </div>
   </section>;
 }
@@ -4418,7 +5474,7 @@ function BulkRunsPanel({ userRole }) {
  *   byTool       Array<{ tool: string, count: number, pct: number }>, sorted desc
  *   byInbox      Array<{ inboxId: string, label: string, address: string, count: number, pct: number }>, sorted desc
  */
-export function UsagePage({ usageData, planLimits, actionAllowance = null, stripePrices = null, onConnect, onGoToKeys }) {
+export function UsagePage({ usageData, planLimits, actionAllowance = null, stripePrices = null, workspaceId = null, onConnect, onGoToKeys }) {
   const t = useTranslations('dashboard');
   // The banner's annual CTA label lives beside the modal's, in dashboardChrome.
   const trc = useTranslations('dashboardChrome');
@@ -4426,6 +5482,7 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
   // in the banner can switch it. Hoisted here because the banner renders from
   // a conditional and hooks cannot live inside it.
   const [capInterval, setCapInterval] = useState('month');
+  const { locale } = useAppLocale();
   const allowanceState = allowanceTileState(actionAllowance);
   const allowance = allowanceProgress(actionAllowance);
   const {
@@ -4435,13 +5492,18 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
     byInbox = [],
   } = usageData ?? {};
 
-  // The analytics window this plan buys (Free 7, Personal 30, Pro 90, Team
-  // 365). Every figure on this page comes from a query scoped to it, so the
-  // average has to divide by the same number and the copy has to quote it.
+  // The analytics window this plan buys (Free 30, Personal 90, Pro and
+  // Business 730). Every figure on this page comes from a query scoped to it.
   const historyDays = planLimits?.historyDays ?? 30;
+  // What is drawn: the window minus the quiet days before the first call, never
+  // under 30. Rows past 90 days were deleted on every plan until 2026-10-20, so
+  // a 730-day window would otherwise chart ~640 empty days and divide the
+  // average by days that never had data. The labels quote what is drawn.
+  const shownCounts = trimLeadingQuietDays(dailyCounts);
+  const shownDays = shownCounts.length || historyDays;
 
   // Derived stats
-  const avgPerDay = totalCalls > 0 ? Math.round(totalCalls / historyDays) : 0;
+  const avgPerDay = totalCalls > 0 ? Math.round(totalCalls / shownDays) : 0;
   const busiestDay = dailyCounts.reduce(
     (best, d) => (d.count > best.count ? d : best),
     { date: '', count: 0 },
@@ -4454,7 +5516,7 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
     <div className="page">
       <PageHeader
         title={t('usage.title')}
-        sub={t('usage.sub', { days: historyDays })}
+        sub={t('usage.sub', { days: shownDays })}
       />
 
       {/* The allowance strip: bar plus one sentence for a metered Free
@@ -4572,7 +5634,7 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
                 {t('usage.capCompare')}
               </Link>
               <a
-                href={usageCapCheckoutHref(offer.plan, capInterval === 'year')}
+                href={usageCapCheckoutHref(offer.plan, capInterval === 'year', locale)}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -4597,6 +5659,13 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
                 })}
               </a>
             </div>
+            {/* The action allowance is a Free-plan limit, so this button
+                always opens a new subscription. */}
+            <CheckoutReassurance locale={locale} align="right" style={{ flexBasis: '100%' }} />
+            {/* The 3-month pass, below the subscription offer, only once the
+                server says this workspace has been at a cap for 72 hours and
+                is in the pass arm (PersonalPass.jsx, pass-offer.ts). */}
+            <PassOfferLine surface="cap_banner" workspaceId={workspaceId} enabled={allowance.atLimit} />
           </div>
         );
       })()}
@@ -4647,7 +5716,7 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
           {/* Summary stats */}
           <div className="stat-grid usage-stat-grid">
             <div className="stat">
-              <div className="label">{t('usage.totalCalls', { days: historyDays })}</div>
+              <div className="label">{t('usage.totalCalls', { days: shownDays })}</div>
               <div className="value">{totalCalls.toLocaleString()}</div>
               <div className="delta">{t('usage.totalCallsDelta')}</div>
             </div>
@@ -4670,11 +5739,11 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
             <div className="card-h">
               <div>
                 <div className="title">{t('usage.callsPerDayTitle')}</div>
-                <div className="sub">{t('usage.callsPerDaySub', { days: historyDays })}</div>
+                <div className="sub">{t('usage.callsPerDaySub', { days: shownDays })}</div>
               </div>
             </div>
             <div className="card-body">
-              <UsageChart30 dailyCounts={dailyCounts} />
+              <UsageChart30 dailyCounts={shownCounts} />
             </div>
           </div>
 
@@ -4820,6 +5889,31 @@ function ProfileSection({ displayName: initialDisplayName, email }) {
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
 
+  // Title and phone for the company signature ({title}, {phone}; MCPE-15).
+  // Read from GET /api/user/profile through the dashboard cache ('settled':
+  // only this person changes it). The two fields are in the layout from the
+  // first frame, disabled and empty with a shimmer until it answers, so the
+  // card never grows when the answer lands.
+  const { data: profile, isLoading: profileLoading, mutate: mutateProfile } = useDashboardData('/api/user/profile');
+  const sigSaved = profile
+    ? { title: profile.signatureTitle ?? '', phone: profile.signaturePhone ?? '' }
+    : null;
+  const [sigTitle, setSigTitle] = useState('');
+  const [sigPhone, setSigPhone] = useState('');
+  // The saved values the two inputs were last filled from. The inputs follow
+  // a newer saved copy only while they still hold the old one, so a
+  // background refresh never overwrites what is being typed.
+  const [sigSeed, setSigSeed] = useState(null);
+  if (sigSaved && (sigSeed === null || sigSeed.title !== sigSaved.title || sigSeed.phone !== sigSaved.phone)) {
+    const untouched = sigSeed === null || (sigTitle.trim() === sigSeed.title && sigPhone.trim() === sigSeed.phone);
+    if (untouched) {
+      setSigSeed(sigSaved);
+      setSigTitle(sigSaved.title);
+      setSigPhone(sigSaved.phone);
+    }
+  }
+  const sigDirty = sigSaved !== null && (sigTitle.trim() !== sigSaved.title || sigPhone.trim() !== sigSaved.phone);
+
   // Email change is its own self-contained flow: it does not write the users
   // table directly — POST /api/user/email starts a confirmation flow and the
   // address only changes once the user clicks the link sent to the new inbox.
@@ -4864,7 +5958,7 @@ function ProfileSection({ displayName: initialDisplayName, email }) {
   };
 
   // True when there is a pending unsaved change
-  const isDirty = name.trim() !== (initialDisplayName ?? '').trim();
+  const isDirty = name.trim() !== (initialDisplayName ?? '').trim() || sigDirty;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -4886,7 +5980,10 @@ function ProfileSection({ displayName: initialDisplayName, email }) {
       const res = await fetch('/api/user/profile', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ displayName: trimmed }),
+        body: JSON.stringify({
+          displayName: trimmed,
+          ...(sigSaved !== null ? { signatureTitle: sigTitle, signaturePhone: sigPhone } : {}),
+        }),
       });
 
       if (!res.ok) {
@@ -4899,6 +5996,18 @@ function ProfileSection({ displayName: initialDisplayName, email }) {
         return;
       }
 
+      if (sigSaved !== null) {
+        // Write the server's answer through, so coming back shows it.
+        const answer = await res.json().catch(() => null);
+        const next = {
+          title: typeof answer?.signatureTitle === 'string' ? answer.signatureTitle : (answer?.signatureTitle === null ? '' : sigTitle.trim()),
+          phone: typeof answer?.signaturePhone === 'string' ? answer.signaturePhone : (answer?.signaturePhone === null ? '' : sigPhone.trim()),
+        };
+        await mutateProfile(current => ({ ...(current ?? {}), signatureTitle: next.title, signaturePhone: next.phone }), { revalidate: false });
+        // The inputs now hold the saved values (maybe with spaces the server
+        // trimmed): later saved copies may fill them again.
+        setSigSeed(next);
+      }
       toast({ message: t('settings.profile.updated'), variant: 'success' });
     } catch {
       toast({ message: t('settings.profile.networkError'), variant: 'error' });
@@ -4909,6 +6018,11 @@ function ProfileSection({ displayName: initialDisplayName, email }) {
 
   const handleCancel = () => {
     setName(initialDisplayName ?? '');
+    if (sigSaved !== null) {
+      setSigSeed(sigSaved);
+      setSigTitle(sigSaved.title);
+      setSigPhone(sigSaved.phone);
+    }
   };
 
   return (
@@ -4949,6 +6063,53 @@ function ProfileSection({ displayName: initialDisplayName, email }) {
               style={{ width: '100%', boxSizing: 'border-box' }}
               autoComplete="name"
             />
+          </div>
+
+          {/* Title and phone: what {title} and {phone} become in a company signature */}
+          <div className="field" data-profile-signature-fields aria-busy={profileLoading || undefined}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+                <label htmlFor="profile-signature-title" style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500, color: 'var(--fg-2)', marginBottom: 6 }}>
+                  {t('settings.profile.signatureTitle')}
+                </label>
+                <div className="input-sk-wrap">
+                  <input
+                    id="profile-signature-title"
+                    className="input"
+                    type="text"
+                    value={sigTitle}
+                    onChange={e => setSigTitle(e.target.value)}
+                    disabled={saving || sigSaved === null}
+                    maxLength={100}
+                    autoComplete="organization-title"
+                    style={{ width: '100%', boxSizing: 'border-box' }}
+                  />
+                  {profileLoading && <span className="sk input-sk" aria-hidden="true" style={{ width: '45%' }} />}
+                </div>
+              </div>
+              <div style={{ flex: '1 1 160px', minWidth: 0 }}>
+                <label htmlFor="profile-signature-phone" style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500, color: 'var(--fg-2)', marginBottom: 6 }}>
+                  {t('settings.profile.signaturePhone')}
+                </label>
+                <div className="input-sk-wrap">
+                  <input
+                    id="profile-signature-phone"
+                    className="input"
+                    type="tel"
+                    value={sigPhone}
+                    onChange={e => setSigPhone(e.target.value)}
+                    disabled={saving || sigSaved === null}
+                    maxLength={40}
+                    autoComplete="tel"
+                    style={{ width: '100%', boxSizing: 'border-box' }}
+                  />
+                  {profileLoading && <span className="sk input-sk" aria-hidden="true" style={{ width: '55%' }} />}
+                </div>
+              </div>
+            </div>
+            <span style={{ display: 'block', marginTop: 4, fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+              {t('settings.profile.signatureHint')}
+            </span>
           </div>
 
           {/* Email: editable via a confirmation flow */}
@@ -5225,6 +6386,8 @@ function PasswordSection() {
 /* ------------------------------------------------------------------ */
 function DeleteAccountSection({ email }) {
   const t = useTranslations('dashboard');
+  // The confirmation email is written in the interface language.
+  const { locale } = useAppLocale();
   const [open, setOpen] = useState(false);
   const [confirmValue, setConfirmValue] = useState('');
   const [deleting, setDeleting] = useState(false);
@@ -5254,7 +6417,7 @@ function DeleteAccountSection({ email }) {
       const res = await fetch('/api/user/delete-account', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ confirmEmail: confirmValue.trim() }),
+        body: JSON.stringify({ confirmEmail: confirmValue.trim(), locale }),
       });
       if (!res.ok) {
         let msg = t('settings.deleteAccount.errFailed');
@@ -5492,16 +6655,23 @@ const BILLING_PLANS = [
   {
     id: 'solo',
     name: PLAN_DISPLAY_NAMES.solo,
-    featureKeys: ['billing.plans.soloFeature1', 'billing.plans.soloFeature2', 'billing.plans.soloFeature3', 'billing.plans.soloFeature4'],
-    // Pro is the highlighted plan: unlimited inboxes for one person is the
-    // upgrade nearly everyone here actually wants. Team only pays off once
-    // other people need in.
+    // soloFeatureChatClosed / soloFeatureAllInboxes: the Pro features, new at
+    // launch and gated to Pro and Business (see PLANS.solo.features).
+    featureKeys: ['billing.plans.soloFeature1', 'billing.plans.soloFeature2', 'billing.plans.soloFeature3', 'billing.plans.soloFeatureChatClosed', 'billing.plans.soloFeatureAllInboxes', 'billing.plans.soloFeature4'],
+    // Pro is the highlighted plan: ten mailboxes for one person running a
+    // business is the upgrade nearly everyone here actually wants. Business
+    // pays off past ten mailboxes or once other people need in.
     highlighted: true,
   },
   {
     id: 'pro',
     name: PLAN_DISPLAY_NAMES.pro,
-    featureKeys: ['billing.plans.teamFeature1', 'billing.plans.teamFeature2', 'billing.plans.teamFeature3', 'billing.plans.teamFeature4', 'billing.plans.teamFeature5', 'billing.plans.teamFeature6'],
+    // Only what Business does today: see the features note on PLANS.pro.
+    featureKeys: ['billing.plans.businessFeature1', 'billing.plans.businessFeature2', 'billing.plans.businessFeature3', 'billing.plans.businessFeature4', 'billing.plans.businessFeature5'],
+    // Business billed per person (stripePrices.pro.perPerson): "members at no
+    // extra cost" and the flat mailbox line stop being true, so these replace
+    // the list above. Numbers pinned by business-seat-copy.test.ts.
+    seatFeatureKeys: ['billing.plans.businessFeature1', 'billing.plans.businessSeatFeaturePrivate', 'billing.plans.businessSeatFeatureCompany', 'billing.plans.businessSeatFeatureRoles', 'billing.plans.businessFeature4', 'billing.plans.businessSeatFeatureRules', 'billing.plans.businessSeatFeatureAudit'],
     highlighted: false,
   },
 ];
@@ -5515,6 +6685,19 @@ const BILLING_PLANS = [
  * runtime rejects the currency code, because a confirmation dialog that cannot
  * render its own number is worse than an unstyled one.
  */
+/** Whole rupees from paise, with the rupee sign: "₹499", "₹4,799". */
+function formatInr(paise, locale) {
+  try {
+    return new Intl.NumberFormat(locale === 'en' ? 'en-IN' : locale, {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0,
+    }).format(Math.round(paise / 100));
+  } catch {
+    return `₹${Math.round(paise / 100)}`;
+  }
+}
+
 function formatMoney(cents, currency, locale) {
   const code = (currency || 'usd').toUpperCase();
   try {
@@ -5580,6 +6763,9 @@ function formatRenewalDate(unixSeconds, locale) {
  *                 arrives here as null and is never quoted. Null itself (the
  *                 RPC failed) states nothing.
  */
+/** The checkout route's pass refusals; each has a billing.checkoutError sentence. */
+const PASS_ERROR_CODES = new Set(['pass_unavailable', 'already_subscribed', 'pass_already_queued', 'pass_monthly_not_yet']);
+
 function BillingSection({
   currentPlan,
   compedScale = false,
@@ -5588,16 +6774,26 @@ function BillingSection({
   maxInboxes = null,
   inboxCount = 0,
   grandfathered = false,
+  proInboxesKept = false,
   actionAllowance = null,
   businessShaped = false,
+  passState = null,
+  workspaceId = null,
+  seasonalSwitch = null,
+  annualSwitch = null,
 }) {
   const t = useTranslations('dashboard');
+  const trc = useTranslations('dashboardChrome');
   // Matches the pricing page, where annual is preselected. An upgrade intent
   // arriving from /pricing overrides this with whatever the visitor actually
   // chose there.
   const [interval, setInterval] = useState('year');
   const [upgrading, setUpgrading] = useState(null); // planId while loading
   const [openingPortal, setOpeningPortal] = useState(false);
+  // Business billed per person (stripePrices.pro.perPerson, only while the
+  // business_seat_pricing switch is on). Nothing to choose: checkout bills
+  // max(minimum, people who connect a mailbox), and the bill follows them.
+  const businessMinPeople = stripePrices?.pro?.perPerson?.minPeople ?? null;
   const automaticUpgradeStarted = useRef(false);
   const { locale } = useAppLocale();
   // The quote an existing subscriber must accept before their live
@@ -5657,7 +6853,7 @@ function BillingSection({
    * One click used to be enough to re-price a live subscription with the
    * amount never shown.
    */
-  const handleUpgrade = async (planId, checkoutInterval = interval) => {
+  const handleUpgrade = async (planId, checkoutInterval = interval, source = null) => {
     if (upgrading) return;
     setUpgrading(planId);
     let handingOff = false;
@@ -5665,16 +6861,25 @@ function BillingSection({
       const res = await fetch('/api/stripe/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planId, interval: checkoutInterval }),
+        // The buyer's language picks the hosted page's (the locales with a
+        // deck in checkout-locale.ts, else English). Read at call time, not
+        // from `locale`: the ?upgrade= effect below calls this on mount,
+        // before the provider has resolved the stored choice into context.
+        body: JSON.stringify({ planId, interval: checkoutInterval, locale: preferredAppLocale() }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
-        const message =
-          typeof data?.error === 'string'
-            ? data.error
-            : t('billing.errCheckoutFailed');
+        // A pause or switch is booked: the billing card's own sentence, which
+        // points at Resume / Keep, instead of the server's English.
+        const message = data?.error_code === 'plan_change_pending'
+          ? t('billing.planChange.pendingCheckout')
+          : PASS_ERROR_CODES.has(data?.error_code)
+            ? t(`billing.checkoutError.${data.error_code}`)
+            : typeof data?.error === 'string'
+              ? data.error
+              : t('billing.errCheckoutFailed');
         toast({ message, variant: 'error' });
         return;
       }
@@ -5691,6 +6896,9 @@ function BillingSection({
           planName: data.plan,
           interval: data.interval ?? checkoutInterval,
           preview: data.preview ?? null,
+          quotedPriceId: typeof data.quoted_price_id === 'string' ? data.quoted_price_id : null,
+          // Which card asked, for the funnel only (annual-switch.ts).
+          source,
         });
       } else {
         toast({ message: t('billing.errCheckoutUnexpected'), variant: 'error' });
@@ -5724,14 +6932,26 @@ function BillingSection({
           planId: pendingChange.planId,
           interval: pendingChange.interval,
           confirm: true,
+          // The offer this quote was priced with. If it has ended by now the
+          // server charges nothing and sends a fresh quote (handled below).
+          ...(pendingChange.preview?.seasonalOffer?.offerId
+            ? { offer: pendingChange.preview.seasonalOffer.offerId }
+            : {}),
+          // The plan price this quote was priced with. If a different price
+          // applies by now, the server charges nothing and quotes again.
+          ...(pendingChange.quotedPriceId ? { quotedPriceId: pendingChange.quotedPriceId } : {}),
+          ...(pendingChange.source === 'annual_switch' ? { source: 'annual_switch' } : {}),
         }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
-        const message =
-          typeof data?.error === 'string'
+        // A pause or switch is booked: the billing card's own sentence, which
+        // points at Resume / Keep, instead of the server's English.
+        const message = data?.error_code === 'plan_change_pending'
+          ? t('billing.planChange.pendingCheckout')
+          : typeof data?.error === 'string'
             ? data.error
             : t('billing.errCheckoutFailed');
         toast({ message, variant: 'error' });
@@ -5769,6 +6989,19 @@ function BillingSection({
           planName: data.plan,
           invoiceUrl: typeof data.invoice_url === 'string' ? data.invoice_url : null,
         });
+      } else if (data?.confirmation_required === true) {
+        // The quoted seasonal offer ended between the quote and the click.
+        // Nothing was charged; show the new quote and let them decide again.
+        setPendingChange({
+          planId: data.plan_id ?? pendingChange.planId,
+          planName: data.plan ?? pendingChange.planName,
+          interval: data.interval ?? pendingChange.interval,
+          preview: data.preview ?? null,
+          offerEnded: data.seasonal_offer_ended === true,
+          priceChanged: data.price_changed === true,
+          quotedPriceId: typeof data.quoted_price_id === 'string' ? data.quoted_price_id : null,
+          source: pendingChange.source ?? null,
+        });
       } else {
         toast({ message: t('billing.errCheckoutUnexpected'), variant: 'error' });
         setPendingChange(null);
@@ -5796,7 +7029,7 @@ function BillingSection({
   // back: the grant lifts `maxInboxes` and nothing else, it survives onto a
   // paid plan (nothing clears the entitlement when a subscription activates),
   // and Personal raises their burst rate 60/min to 120/min and adds the
-  // billing portal and email support. (The Free action allowance is not a
+  // billing portal and priority email support. (The Free action allowance is not a
   // delta for this cohort: every workspace from before 2026-09-12 is exempt
   // from it for good.) So it is a strict upgrade for them, and hiding the
   // card meant the cohort could not buy at all: the card was the only way to
@@ -5842,6 +7075,15 @@ function BillingSection({
     isOnPaidPlan && !compedScale
       ? (offeredPlans.find(plan => plan.id === currentPlan)?.id ?? null)
       : null;
+
+  // The Black Week switch card. Only for the plan this account pays for, on
+  // the same self-service path as any interval switch, and only while live.
+  const switchOffer =
+    intervalSwitchPlanId !== null &&
+    seasonalSwitch?.planId === intervalSwitchPlanId
+      ? liveSeasonalOffer(seasonalSwitch)
+      : null;
+  const switchValues = switchOffer ? seasonalOfferValues(switchOffer, locale) : null;
 
   // A paid-plan CTA on the pricing page is a direct request to begin Stripe
   // Checkout. The URL carries only a validated plan and interval; remove it
@@ -5898,6 +7140,28 @@ function BillingSection({
     statusParamsHandled.current = true;
 
     const params = new URLSearchParams(window.location.search);
+    // From the annual renewal reminder email: "switch to monthly before the
+    // renewal". The plan already paid for, at the other interval, through the
+    // same quote dialog as every change, so nothing is charged from the link.
+    if (params.get('switch_interval') === 'month') {
+      window.history.replaceState(window.history.state, '', '/dashboard/settings');
+      // Applies the one-shot URL intent once, like ?upgrade= above; it only quotes.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (intervalSwitchPlanId !== null) handleUpgrade(intervalSwitchPlanId, 'month');
+      return;
+    }
+    // Back from a 3-month pass Checkout. A cancelled one needs no word; a paid
+    // one is confirmed and the page reloads once the webhook has had a moment
+    // to record the pass and project Personal.
+    const passReturn = params.get('pass');
+    if (passReturn === 'started' || passReturn === 'cancelled') {
+      window.history.replaceState(window.history.state, '', '/dashboard/settings');
+      if (passReturn === 'started') {
+        toast({ message: t('billing.pass.started'), variant: 'success' });
+        window.setTimeout(() => window.location.reload(), 3500);
+      }
+      return;
+    }
     const checkoutError = params.get('checkout_error');
     const billingStatus = params.get('billing');
     const billingChanged = billingStatus === 'changed';
@@ -6030,6 +7294,21 @@ function BillingSection({
               {t('billing.inboxesCount', { count: inboxCount })}
             </div>
           )}
+          {/* Pro bought before the 2026-10 cap keeps unlimited inboxes. Said
+              once, here, so the "10 mailboxes" on the pricing page does not
+              read as a change to their own plan. */}
+          {proInboxesKept && (
+            <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+              {t('billing.proInboxesKept')}
+            </div>
+          )}
+          {/* Business bills mailboxes above the included ten, across every
+              workspace on the subscription. Comped accounts pay nothing. */}
+          {currentPlan === 'pro' && !compedScale && (
+            <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+              {t('billing.businessMailboxRate')}
+            </div>
+          )}
           {allowanceLine && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-sans)', fontSize: 13.5, color: 'var(--fg-1)' }}>
               <Icon name="check" size={13} color="var(--mint-600)" />
@@ -6058,7 +7337,18 @@ function BillingSection({
           </div>
         )}
 
-        {isOnPaidPlan && (
+        {passState && (
+          /* A 3-month pass holder: no subscription to manage, so the pass and
+             the ways to keep Personal take the portal box's place. */
+          <PassBillingPanel
+            passState={passState}
+            stripePrices={stripePrices}
+            onSubscribe={(planId, checkoutInterval) => handleUpgrade(planId, checkoutInterval)}
+            busy={upgrading}
+          />
+        )}
+
+        {isOnPaidPlan && !passState && (
           /* Paid plan: show active subscription summary + portal button */
           <div style={{
             padding: '16px',
@@ -6138,7 +7428,71 @@ function BillingSection({
                 </div>
               ))}
             </div>
+
+            {/* "Send invoices to": a copy of every paid invoice to a
+                bookkeeping address (InvoiceEmailSection.jsx). */}
+            <InvoiceEmailSection />
           </div>
+        )}
+
+        {/* Pause, switch to Personal, switch to Free, and the banners for a
+            change already booked. Renders nothing while both flags are off
+            for this account (its routes answer 404). */}
+        <PlanChangeBlock toast={toast} />
+
+        {/* Black Week 2026: monthly Personal or Pro owners only. The server
+            decided eligibility from the live subscription (current monthly
+            price, never redeemed, see src/lib/stripe/seasonal-switch.ts);
+            this only re-checks the plan and that the window has not closed
+            on this clock. The button goes through the same two-step quote as
+            every other plan change, so nothing is charged from this card. */}
+        {switchOffer && switchValues && !passState && (
+          <div
+            data-seasonal-switch={switchOffer.planId}
+            style={{
+              padding: '14px 16px',
+              background: 'var(--brand-soft)',
+              border: '1px solid rgba(37,71,229,0.18)',
+              borderRadius: 10,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12,
+              flexWrap: 'wrap',
+              fontFamily: 'var(--font-sans)',
+            }}
+          >
+            <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+              <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--fg-1)', lineHeight: 1.5 }}>
+                {trc('seasonal.switchBody', switchValues)}
+              </div>
+              <div style={{ fontSize: 11.5, color: 'var(--fg-3)', marginTop: 4 }}>
+                {trc('seasonal.ends', { date: switchValues.date, time: switchValues.time })}
+              </div>
+            </div>
+            <Btn
+              variant="primary"
+              onClick={() => handleUpgrade(switchOffer.planId, 'year')}
+              disabled={upgrading !== null}
+            >
+              {upgrading === switchOffer.planId ? trc('seasonal.switchBusy') : trc('seasonal.switchCta')}
+            </Btn>
+          </div>
+        )}
+
+        {/* Monthly-to-annual, permanent, for an owner on the current monthly
+            price (src/lib/billing/annual-switch.ts). Hidden while the Black
+            Week card shows: the server never sends both. Same two-step quote
+            as every plan change, so nothing is charged from this card. */}
+        {!switchOffer && !passState && intervalSwitchPlanId !== null &&
+          annualSwitch?.planId === intervalSwitchPlanId && (
+          <AnnualSwitchCard
+            annualSwitch={annualSwitch}
+            stripePrices={stripePrices}
+            workspaceId={workspaceId}
+            onSwitch={(planId) => handleUpgrade(planId, 'year', 'annual_switch')}
+            busy={upgrading === annualSwitch.planId}
+            disabled={upgrading !== null}
+          />
         )}
 
         {upgradablePlans.length > 0 && (
@@ -6191,6 +7545,7 @@ function BillingSection({
 
                 const isCurrentPlanMatch = currentPlan === plan.id;
                 const isLoading = upgrading === plan.id;
+                const perPerson = plan.id === 'pro' && businessMinPeople != null;
                 return (
                   <div
                     key={plan.id}
@@ -6242,20 +7597,50 @@ function BillingSection({
                         </span>
                         {!isCustom && (
                           <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-                            {t('billing.perMonth')}
+                            {t(perPerson ? 'billing.perPersonPerMonth' : 'billing.perMonth')}
                           </span>
                         )}
                       </div>
+                      {perPerson && !isCustom && (
+                        <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--fg-3)', marginTop: 4, lineHeight: 1.4 }}>
+                          {t('billing.businessPerPersonNote', {
+                            price: formatAmountCents(monthlyCents, locale),
+                            min: businessMinPeople,
+                          })}
+                        </div>
+                      )}
                       {!isCustom && interval === 'year' && (
                         <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--fg-3)', marginTop: 2 }}>
                           {t('billing.billedYearly', { total: yearlyAnnualTotal })}
                         </div>
                       )}
+                      {/* India (inr.ts): the INR price checkout charges, when on. */}
+                      {!isCustom && stripePrices?.[plan.id]?.inr && (
+                        <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--fg-2)', marginTop: 4, lineHeight: 1.4 }}>
+                          {t(interval === 'year' ? 'billing.indiaPriceYearly' : 'billing.indiaPriceMonthly', {
+                            price: formatInr(
+                              interval === 'year'
+                                ? stripePrices[plan.id].inr.yearlyCents
+                                : stripePrices[plan.id].inr.monthlyCents,
+                              locale,
+                            ),
+                          })}
+                        </div>
+                      )}
+                      {/* Black Week 2026: annual Personal and Pro only. */}
+                      {!isCustom && interval === 'year' && liveSeasonalOffer(stripePrices?.[plan.id]?.seasonalOffer) && (
+                        <div style={{ marginTop: 8 }}>
+                          <SeasonalOfferNote offer={stripePrices[plan.id].seasonalOffer} size="sm" />
+                        </div>
+                      )}
+                      {plan.id === 'pro' && (
+                        <FounderPriceNote founder={stripePrices?.pro?.founder} size="sm" />
+                      )}
                     </div>
 
                     {/* Feature list */}
                     <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 5 }}>
-                      {plan.featureKeys.map(featKey => (
+                      {(perPerson && plan.seatFeatureKeys ? plan.seatFeatureKeys : plan.featureKeys).map(featKey => (
                         <li key={featKey} style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
                           <Icon name="check" size={12} color="var(--mint-600)" style={{ flexShrink: 0, marginTop: 2 }} />
                           <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-2)', lineHeight: 1.4 }}>
@@ -6307,6 +7692,17 @@ function BillingSection({
               }}>
                 {t('billing.redirectNote')}
               </p>
+            )}
+            {/* Same rule as the redirect note: only a first subscription.
+                A pass holder's Personal starts at the pass end, so the pass
+                panel above says so instead. */}
+            {!isOnPaidPlan && !passState && (
+              <CheckoutReassurance locale={locale} />
+            )}
+            {/* The 3-month pass, below every subscription option, for a Free
+                workspace the server says has been at a cap for 72 hours. */}
+            {currentPlan === 'free' && !compedScale && (
+              <PassOfferLine surface="cap_banner" workspaceId={workspaceId} />
             )}
             <p style={{ fontSize: 12, color: 'var(--fg-3)', lineHeight: 1.5, marginTop: 4 }}>
               {t('billing.customNote')} <a href="mailto:sales@mcpemails.com" style={{ color: 'var(--brand)', fontWeight: 600 }}>{t('billing.contactUs')}</a>.
@@ -6398,6 +7794,7 @@ function SummaryRow({ label, value, strong = false }) {
 
 function PlanChangeDialog({ change, currentPlanId, currentPlanName, locale, busy, onConfirm, onCancel }) {
   const t = useTranslations('dashboard');
+  const trc = useTranslations('dashboardChrome');
   const { preview } = change;
 
   // Compared by id, not by display name: the names are translated in one place
@@ -6490,6 +7887,14 @@ function PlanChangeDialog({ change, currentPlanId, currentPlanName, locale, busy
                   label={t('billing.confirmThen')}
                   value={`${recurring} ${intervalLabel}`}
                 />
+                {/* Business above ten mailboxes: the figure is the base price
+                    plus the extras, so say so rather than show a number that
+                    is not the list price without a reason. */}
+                {preview.extraMailboxes > 0 && (
+                  <div style={{ marginTop: 6, fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+                    {t('billing.confirmExtraMailboxes', { count: preview.extraMailboxes })}
+                  </div>
+                )}
               </div>
             )}
             {/* The date in the preview is the end of the period being left. It
@@ -6499,6 +7904,32 @@ function PlanChangeDialog({ change, currentPlanId, currentPlanName, locale, busy
               <SummaryRow label={t('billing.confirmRenews')} value={renewalDate} />
             )}
           </div>
+
+          {/* Black Week 2026: the quote already includes the first-year
+              price (checkout-core prices the swap with the coupon). */}
+          {preview?.seasonalOffer && <SeasonalOfferNote offer={preview.seasonalOffer} />}
+          {change.offerEnded && !preview?.seasonalOffer && (
+            <p data-seasonal-ended="true" style={{
+              margin: 0,
+              fontFamily: 'var(--font-sans)',
+              fontSize: 13,
+              color: 'var(--fg-1)',
+              lineHeight: 1.5,
+            }}>
+              {trc('seasonal.ended')}
+            </p>
+          )}
+          {change.priceChanged && !change.offerEnded && (
+            <p data-price-changed="true" style={{
+              margin: 0,
+              fontFamily: 'var(--font-sans)',
+              fontSize: 13,
+              color: 'var(--fg-1)',
+              lineHeight: 1.5,
+            }}>
+              {trc('founder.priceChanged')}
+            </p>
+          )}
 
           <p style={{
             margin: 0,
@@ -6626,36 +8057,27 @@ function LanguageSection() {
 
   // Each language is shown by its own native name (autonym) so the option is
   // recognizable regardless of the current interface language.
-  const LOCALE_LABELS = { en: 'English', nb: 'Norsk', es: 'Español', fr: 'Français', zh: '中文' };
+  const LOCALE_LABELS = { en: 'English', nb: 'Norsk', es: 'Español', fr: 'Français', zh: '中文', de: 'Deutsch', pt: 'Português (Brasil)', ja: '日本語', it: 'Italiano', ko: '한국어' };
   const options = routing.locales.map((value) => ({ value, label: LOCALE_LABELS[value] || value }));
 
   return (
     <div className="card" style={{ maxWidth: 640, marginTop: 14 }}>
       <div className="card-h"><div className="title">{t('settings.languageHeading')}</div></div>
       <div className="card-body">
-        <div className="language-selector">
-          {options.map(opt => (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => setLocale(opt.value)}
-              aria-pressed={locale === opt.value}
-              style={{
-                padding: '6px 16px',
-                fontFamily: 'var(--font-sans)',
-                fontSize: 12.5,
-                fontWeight: 500,
-                border: 'none',
-                cursor: 'pointer',
-                background: locale === opt.value ? 'var(--brand)' : 'transparent',
-                color: locale === opt.value ? '#fff' : 'var(--fg-2)',
-                transition: 'background 120ms, color 120ms',
-              }}
-            >
+        {/* A select, not a segmented control: nine autonyms overflowed the
+            card and stacked CJK names one glyph per line. */}
+        <select
+          className="input language-select"
+          value={locale}
+          onChange={(e) => setLocale(e.target.value)}
+          aria-label={t('settings.languageHeading')}
+        >
+          {options.map((opt) => (
+            <option key={opt.value} value={opt.value} lang={languageTag(opt.value)}>
               {opt.label}
-            </button>
+            </option>
           ))}
-        </div>
+        </select>
       </div>
     </div>
   );
@@ -7180,26 +8602,29 @@ function DeleteWorkspaceSection({ workspace, isOwner, isOnlyWorkspace }) {
  * the whole account and which affect only the current workspace.
  */
 function SettingsSectionLabel({ children }) {
-  return (
-    <div
-      style={{
-        fontFamily: 'var(--font-sans)',
-        fontSize: 12,
-        fontWeight: 600,
-        letterSpacing: '0.04em',
-        textTransform: 'uppercase',
-        color: 'var(--fg-3, var(--fg-2))',
-        margin: '28px 0 2px',
-        maxWidth: 640,
-      }}
-    >
-      {children}
-    </div>
-  );
+  return <div className="settings-group-label">{children}</div>;
 }
 
-export function SettingsPage({ user, workspace, workspaces = [], userRole, stripePrices, upgradeIntent, planLimits, actionAllowance = null, inboxCount = 0, grandfathered = false, businessShaped = false, onWorkspaceUpdate }) {
+/**
+ * The settings page is one scrolling page with a sticky section list on the
+ * left (stacked chips on narrow screens). Every card keeps its own save
+ * button; the list only jumps and shows where you are. Destructive actions
+ * sit together at the end, and the internal-only reset comes last.
+ */
+const SETTINGS_SECTIONS = [
+  { id: 'profile', label: 'settings.nav.profile' },
+  { id: 'sign-in', label: 'settings.nav.signIn' },
+  { id: 'language', label: 'settings.nav.language' },
+  { id: 'billing', label: 'settings.nav.billing' },
+  { id: 'workspace', label: 'settings.sections.workspace' },
+  { id: 'danger', label: 'settings.sections.dangerZone', danger: true },
+  { id: 'internal', label: 'settings.nav.internal', internalOnly: true },
+];
+
+export function SettingsPage({ user, workspace, workspaces = [], userRole, inboxes = [], proFeatures = null, stripePrices, passState = null, upgradeIntent, planLimits, actionAllowance = null, inboxCount = 0, grandfathered = false, businessShaped = false, onboarding = null, onWorkspaceUpdate, onGoToInvite }) {
   const t = useTranslations('dashboard');
+  const pageRef = useRef(null);
+  const [active, setActive] = useState('profile');
 
   // The active workspace is owned by the user when either the server-resolved
   // role is "owner" or the workspace's owner flag is set.
@@ -7207,65 +8632,141 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, strip
   // A user always keeps at least one workspace; deleting the only one is blocked
   // (they delete their account instead).
   const isOnlyWorkspace = (workspaces?.length ?? 0) <= 1;
+  const showInternal = onboarding?.canReset === true;
+  const sections = SETTINGS_SECTIONS.filter(s => !s.internalOnly || showInternal);
+
+  // Scroll spy: the active entry is the last section whose top has passed the
+  // top of the scrolling page (or the last one, once the page hits bottom).
+  useEffect(() => {
+    const page = pageRef.current;
+    if (!page) return undefined;
+    const onScroll = () => {
+      const top = page.getBoundingClientRect().top + 48;
+      let current = sections[0].id;
+      for (const s of sections) {
+        const el = page.querySelector(`#settings-${s.id}`);
+        if (el && el.getBoundingClientRect().top <= top) current = s.id;
+      }
+      if (page.scrollTop + page.clientHeight >= page.scrollHeight - 2) current = sections[sections.length - 1].id;
+      setActive(current);
+    };
+    page.addEventListener('scroll', onScroll, { passive: true });
+    return () => page.removeEventListener('scroll', onScroll);
+  }, [showInternal]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const jump = (id) => {
+    setActive(id);
+    pageRef.current?.querySelector(`#settings-${id}`)?.scrollIntoView({ block: 'start' });
+  };
 
   return (
-    <div className="page">
+    <div className="page" ref={pageRef}>
       <PageHeader title={t('settings.title')} sub={t('settings.sub')} />
 
-      {/* ── Account: settings that affect your whole account ─────────────── */}
-      <SettingsSectionLabel>{t('settings.sections.account')}</SettingsSectionLabel>
+      <div className="settings-layout">
+        <nav className="settings-nav" aria-label={t('settings.nav.label')}>
+          {sections.map(s => (
+            <button
+              key={s.id}
+              type="button"
+              className={s.danger ? 'settings-nav-danger' : undefined}
+              aria-current={active === s.id ? 'true' : undefined}
+              onClick={() => jump(s.id)}
+            >
+              {t(s.label)}
+            </button>
+          ))}
+        </nav>
 
-      {/* Profile section: display name + read-only email */}
-      <ProfileSection
-        displayName={user?.displayName ?? ''}
-        email={user?.email ?? ''}
-      />
+        <div className="settings-main">
+          {/* ── Account: settings that affect your whole account ─────────── */}
+          <SettingsSectionLabel>{t('settings.sections.account')}</SettingsSectionLabel>
 
-      {/* Password change section */}
-      <PasswordSection />
+          <section id="settings-profile" className="settings-section">
+            <ProfileSection
+              displayName={user?.displayName ?? ''}
+              email={user?.email ?? ''}
+            />
+          </section>
 
-      {/* Language selector */}
-      <LanguageSection />
+          <section id="settings-sign-in" className="settings-section">
+            {/* Sign-in methods (MCPE-16): link Google/GitHub to this account. */}
+            <SignInMethodsSection email={user?.email ?? ''} hasPassword={user?.hasPassword ?? null} />
+            {/* Password: change it, or set one when the account has none (a
+                Google or GitHub signup). */}
+            {user?.hasPassword === false ? <SetPasswordSection /> : <PasswordSection />}
+          </section>
 
-      {/* Billing section: current plan + upgrade (account-level subscription) */}
-      <BillingSection
-        currentPlan={workspace?.plan ?? 'free'}
-        compedScale={workspace?.compedScale ?? false}
-        stripePrices={stripePrices}
-        upgradeIntent={upgradeIntent}
-        maxInboxes={planLimits?.maxInboxes ?? null}
-        inboxCount={inboxCount}
-        grandfathered={grandfathered}
-        actionAllowance={actionAllowance}
-        businessShaped={businessShaped}
-      />
+          <section id="settings-language" className="settings-section">
+            <LanguageSection />
+          </section>
 
-      {/* ── Workspace: settings that affect only the current workspace ───── */}
-      <SettingsSectionLabel>{t('settings.sections.workspace')}</SettingsSectionLabel>
+          {/* Billing: current plan + upgrade (account-level subscription), then
+              referral credit and the code field while workspaces.referral_enabled
+              is on (InvitePanel.jsx). */}
+          <section id="settings-billing" className="settings-section">
+            <BillingSection
+              currentPlan={workspace?.plan ?? 'free'}
+              compedScale={workspace?.compedScale ?? false}
+              stripePrices={stripePrices}
+              upgradeIntent={upgradeIntent}
+              maxInboxes={planLimits?.maxInboxes ?? null}
+              inboxCount={inboxCount}
+              grandfathered={grandfathered}
+              proInboxesKept={planLimits?.proInboxesKept ?? false}
+              actionAllowance={actionAllowance}
+              businessShaped={businessShaped}
+              passState={passState}
+              workspaceId={workspace?.id ?? null}
+              seasonalSwitch={isOwner ? (workspace?.seasonalSwitch ?? null) : null}
+              annualSwitch={isOwner ? (workspace?.annualSwitch ?? null) : null}
+            />
+            {workspace?.referralEnabled === true && <BillingReferralCredit onOpenInvite={onGoToInvite} />}
+            {workspace?.referralEnabled === true && <BillingReferralCode />}
+          </section>
 
-      {/* Workspace section: rename the workspace display name */}
-      <WorkspaceSection workspace={workspace} onWorkspaceUpdate={onWorkspaceUpdate} />
+          {/* ── Workspace: settings that affect only the current workspace ─ */}
+          <section id="settings-workspace" className="settings-section">
+            <SettingsSectionLabel>{t('settings.sections.workspace')}</SettingsSectionLabel>
+            <WorkspaceSection workspace={workspace} onWorkspaceUpdate={onWorkspaceUpdate} />
+            {/* Draft editor card: renders nothing unless gated into the rollout. */}
+            <DraftEditorSection
+              workspace={workspace}
+              userRole={userRole}
+              onWorkspaceUpdate={onWorkspaceUpdate}
+            />
+            {/* Company mailboxes: AI instructions and the company signature
+                (owner/admin on Business only). */}
+            <CompanyMailSection workspace={workspace} userRole={userRole} />
+            {/* The Business recipient rule (owner/admin on Business only). */}
+            <RecipientRuleSection workspace={workspace} userRole={userRole} />
+            {/* Morning brief (Pro): renders nothing unless the feature is visible. */}
+            <MorningBriefSection workspace={workspace} inboxes={inboxes} proFeatures={proFeatures} userRole={userRole} />
+            {/* Google Drive / OneDrive for email_save_to_cloud (MCPE-33): the
+                signed-in person's own drives in this workspace. */}
+            <CloudStorageSection />
+          </section>
 
-      {/* Draft editor card: workspace-wide opt-out. Renders nothing unless this
-          workspace is gated into the rollout. */}
-      <DraftEditorSection
-        workspace={workspace}
-        userRole={userRole}
-        onWorkspaceUpdate={onWorkspaceUpdate}
-      />
+          {/* ── Danger zone: this workspace, then the whole account ───────── */}
+          <section id="settings-danger" className="settings-section">
+            <SettingsSectionLabel>{t('settings.sections.dangerZone')}</SettingsSectionLabel>
+            <DeleteWorkspaceSection
+              workspace={workspace}
+              isOwner={isOwner}
+              isOnlyWorkspace={isOnlyWorkspace}
+            />
+            <DeleteAccountSection email={user?.email ?? ''} />
+          </section>
 
-      {/* Delete THIS workspace only (owner-only) */}
-      <DeleteWorkspaceSection
-        workspace={workspace}
-        isOwner={isOwner}
-        isOnlyWorkspace={isOnlyWorkspace}
-      />
-
-      {/* ── Danger zone: deletes your entire account ─────────────────────── */}
-      <SettingsSectionLabel>{t('settings.sections.dangerZone')}</SettingsSectionLabel>
-
-      {/* Delete account: removes the account and every workspace you own */}
-      <DeleteAccountSection email={user?.email ?? ''} />
+          {/* Internal accounts only: rerun the setup flow (OnboardingEntry.jsx). */}
+          {showInternal && (
+            <section id="settings-internal" className="settings-section">
+              <SettingsSectionLabel>{t('settings.nav.internal')}</SettingsSectionLabel>
+              <ResetOnboardingCard onboarding={onboarding} />
+            </section>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -7312,45 +8813,79 @@ function deviceIcon(os) {
  * The DELETE /api/security/sessions endpoint revokes all refresh tokens except
  * the current session, so the user stays logged in on this device.
  */
+function SessionsHead({ t }) {
+  return (
+    <thead>
+      <tr>
+        <th>{t('security.colDevice')}</th>
+        <th>{t('security.colIp')}</th>
+        <th>{t('security.colSignedIn')}</th>
+        <th>{t('security.colLastActive')}</th>
+        <th style={{ minWidth: 80 }}>{t('security.colStatus')}</th>
+      </tr>
+    </thead>
+  );
+}
+
+/** The sessions table at its real size: same head, rows shaped like a session. */
+function SessionsSkeleton({ t }) {
+  return (
+    <div className="tbl-wrap" data-testid="security-sessions-skeleton">
+      <table className="tbl">
+        <SessionsHead t={t} />
+        <tbody aria-hidden="true">
+          {[0, 1].map(i => (
+            <tr key={i}>
+              <td>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span className="sk" style={{ width: 32, height: 32, borderRadius: 8 }} />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <span className="sk" style={{ width: 72, height: 13 }} />
+                    <span className="sk" style={{ width: 52, height: 11 }} />
+                  </div>
+                </div>
+              </td>
+              <td><span className="sk" style={{ width: 88, height: 12 }} /></td>
+              <td><span className="sk" style={{ width: 64, height: 12 }} /></td>
+              <td><span className="sk" style={{ width: 64, height: 12 }} /></td>
+              <td><span className="sk sk-pill" style={{ width: 76, height: 20 }} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function ActiveSessionsSection() {
   const t = useTranslations('dashboard');
-  const [sessions, setSessions] = useState(null);   // null = loading
-  const [fetchErr, setFetchErr] = useState(null);
   const [signingOut, setSigningOut] = useState(false);
   // Tracks which individual session IDs are currently being revoked.
   const [revokingIds, setRevokingIds] = useState(new Set());
   const { toast } = useToast();
 
-  // Fetch sessions on first render
-  const loadSessions = async () => {
-    setFetchErr(null);
-    setSessions(null);
-    try {
-      const res = await fetch('/api/security/sessions');
-      if (!res.ok) {
-        let msg = t('security.errLoadSessions');
-        try { const d = await res.json(); if (typeof d?.error === 'string') msg = d.error; } catch { /* ignore */ }
-        setFetchErr(msg);
-        return;
-      }
-      const data = await res.json();
-      setSessions(data.sessions ?? []);
-    } catch {
-      setFetchErr(t('security.networkError'));
-    }
-  };
-
-  // Load on mount
-  // Loads the session list on mount; the fetch sets state.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { loadSessions(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Through the dashboard cache ('live': other devices sign in and out). The
+  // last list shows at once; Revoke and "Sign out others" wait until this
+  // visit has refreshed it, so nobody acts on a session that is already gone.
+  const { data, error, isFresh, mutate } = useDashboardData('/api/security/sessions', { tier: 'live' });
+  const sessions = data === undefined ? null : (data?.sessions ?? []);   // null = loading
+  const fetchErr = !error
+    ? null
+    : (typeof error.body?.error === 'string'
+      ? error.body.error
+      : t(error instanceof DashboardFetchError ? 'security.errLoadSessions' : 'security.networkError'));
+  const setSessions = (update) => mutate(
+    current => ({ ...(current ?? {}), sessions: update(current?.sessions ?? []) }),
+    { revalidate: false },
+  );
+  const loadSessions = () => { mutate(); };
 
   const otherSessionCount = sessions
     ? sessions.filter(s => !s.isCurrent).length
     : 0;
 
   const handleSignOutOthers = async () => {
-    if (signingOut || otherSessionCount === 0) return;
+    if (signingOut || !isFresh || otherSessionCount === 0) return;
     setSigningOut(true);
     try {
       const res = await fetch('/api/security/sessions', { method: 'DELETE' });
@@ -7360,8 +8895,8 @@ function ActiveSessionsSection() {
         toast({ message: msg, variant: 'error' });
         return;
       }
-      // Remove all non-current sessions from local state
-      setSessions(prev => (prev ?? []).filter(s => s.isCurrent));
+      // Remove all non-current sessions from the cached list
+      setSessions(prev => prev.filter(s => s.isCurrent));
       toast({
         message: otherSessionCount === 1
           ? t('security.signedOutOne')
@@ -7377,7 +8912,7 @@ function ActiveSessionsSection() {
 
   // Per-row revoke: calls DELETE /api/security/sessions with the session id.
   const handleRevokeSession = async (sessionId) => {
-    if (revokingIds.has(sessionId)) return;
+    if (!isFresh || revokingIds.has(sessionId)) return;
     setRevokingIds(prev => new Set([...prev, sessionId]));
     try {
       const res = await fetch('/api/security/sessions', {
@@ -7391,7 +8926,7 @@ function ActiveSessionsSection() {
         toast({ message: msg, variant: 'error' });
         return;
       }
-      setSessions(prev => (prev ?? []).filter(s => s.id !== sessionId));
+      setSessions(prev => prev.filter(s => s.id !== sessionId));
       toast({ message: 'Session revoked.', variant: 'success' });
     } catch {
       toast({ message: t('security.networkError'), variant: 'error' });
@@ -7415,7 +8950,7 @@ function ActiveSessionsSection() {
               variant="danger"
               size="sm"
               onClick={handleSignOutOthers}
-              disabled={signingOut}
+              disabled={signingOut || !isFresh}
             >
               {signingOut
                 ? t('security.signingOut')
@@ -7424,21 +8959,6 @@ function ActiveSessionsSection() {
           </div>
         )}
       </div>
-
-      {/* Loading skeleton */}
-      {sessions === null && !fetchErr && (
-        <div style={{ padding: '20px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {[1, 2].map(i => (
-            <div key={i} style={{
-              height: 48, borderRadius: 8,
-              background: 'var(--ink-100)',
-              animation: 'pulse 1.4s ease-in-out infinite',
-              opacity: 0.6,
-            }} />
-          ))}
-          <style>{`@keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:.9} }`}</style>
-        </div>
-      )}
 
       {/* Fetch error */}
       {fetchErr && (
@@ -7461,7 +8981,14 @@ function ActiveSessionsSection() {
         </div>
       )}
 
-      {/* Sessions list */}
+      {/* Sessions list. The card and its header never wait; while the first
+          copy loads, the table head shows over shimmer rows in a block that
+          keeps the height the list last had. */}
+      <StableBlock
+        id="security-sessions"
+        loading={sessions === null && !fetchErr}
+        skeleton={<SessionsSkeleton t={t} />}
+      >
       {sessions !== null && sessions.length === 0 && (
         <div className="empty">
           <div className="ico"><Icon name="shield" size={20} /></div>
@@ -7473,15 +9000,7 @@ function ActiveSessionsSection() {
       {sessions !== null && sessions.length > 0 && (
         <div className="tbl-wrap">
         <table className="tbl">
-          <thead>
-            <tr>
-              <th>{t('security.colDevice')}</th>
-              <th>{t('security.colIp')}</th>
-              <th>{t('security.colSignedIn')}</th>
-              <th>{t('security.colLastActive')}</th>
-              <th style={{ minWidth: 80 }}>{t('security.colStatus')}</th>
-            </tr>
-          </thead>
+          <SessionsHead t={t} />
           <tbody>
             {sessions.map(session => (
               <tr key={session.id}>
@@ -7554,7 +9073,7 @@ function ActiveSessionsSection() {
                         variant="danger"
                         size="sm"
                         onClick={() => handleRevokeSession(session.id)}
-                        disabled={revokingIds.has(session.id) || signingOut}
+                        disabled={!isFresh || revokingIds.has(session.id) || signingOut}
                       >
                         {revokingIds.has(session.id) ? 'Revoking…' : 'Revoke'}
                       </Btn>
@@ -7567,6 +9086,7 @@ function ActiveSessionsSection() {
         </table>
         </div>
       )}
+      </StableBlock>
     </div>
   );
 }
@@ -7629,6 +9149,7 @@ function AuditTable({ entries }) {
       <thead>
         <tr>
           <th>{t('security.colTool')}</th>
+          <th>{t('security.colPerson')}</th>
           <th>{t('security.colInbox')}</th>
           <th>{t('security.colApiKey')}</th>
           <th>{t('security.colTimestamp')}</th>
@@ -7647,6 +9168,22 @@ function AuditTable({ entries }) {
               >
                 {entry.tool}
               </code>
+              {/* An outbound call's send id and Message-ID (MCPE-21). */}
+              {entry.sendId && (
+                <div style={{ marginTop: 3, fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--fg-4)', wordBreak: 'break-all' }}>
+                  <div title={t('security.sendIdLabel')}>{t('security.sendIdLabel')}: {entry.sendId}</div>
+                  {entry.messageId && (
+                    <div title={t('security.messageIdLabel')}>{t('security.messageIdLabel')}: {entry.messageId}</div>
+                  )}
+                </div>
+              )}
+            </td>
+
+            {/* Person the call acted as (activity_log.user_id) */}
+            <td>
+              <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: entry.person ? 'var(--fg-2)' : 'var(--fg-4)' }}>
+                {entry.person ? personLabel(entry.person, t) : '–'}
+              </span>
             </td>
 
             {/* Inbox */}
@@ -7743,8 +9280,9 @@ function AuditTable({ entries }) {
  *
  * Subsequent pages are fetched client-side from GET /api/security/audit-log.
  */
-export function SecurityPage({ auditLog }) {
+export function SecurityPage({ auditLog, userRole }) {
   const t = useTranslations('dashboard');
+  const canManageAudit = userRole === 'owner' || userRole === 'admin';
   const initialEntries = auditLog?.entries ?? [];
   const initialTotal   = auditLog?.total    ?? 0;
   const pageSize       = auditLog?.pageSize ?? PAGE_SIZE;
@@ -7754,6 +9292,10 @@ export function SecurityPage({ auditLog }) {
   const [page,     setPage]     = useState(0);
   const [loading,  setLoading]  = useState(false);
   const [fetchErr, setFetchErr] = useState(null);
+  // One send by its send id or Message-ID (MCPE-21). `query` is what the
+  // table shows; `draftQuery` is what is typed.
+  const [draftQuery, setDraftQuery] = useState('');
+  const [query,      setQuery]      = useState('');
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -7761,13 +9303,14 @@ export function SecurityPage({ auditLog }) {
    * Fetches a page from the API and updates local state.
    * Does nothing when already loading or when the page hasn't changed.
    */
-  const loadPage = async (nextPage) => {
+  const loadPage = async (nextPage, nextQuery = query) => {
     if (loading) return;
     setLoading(true);
     setFetchErr(null);
     try {
+      const q = nextQuery ? `&q=${encodeURIComponent(nextQuery)}` : '';
       const res = await fetch(
-        `/api/security/audit-log?page=${nextPage}&pageSize=${pageSize}`,
+        `/api/security/audit-log?page=${nextPage}&pageSize=${pageSize}${q}`,
       );
       if (!res.ok) {
         let msg = t('security.errLoadAudit');
@@ -7782,6 +9325,7 @@ export function SecurityPage({ auditLog }) {
       setEntries(data.entries ?? []);
       setTotal(data.total ?? 0);
       setPage(nextPage);
+      setQuery(nextQuery);
     } catch {
       setFetchErr(t('security.networkError'));
     } finally {
@@ -7805,6 +9349,9 @@ export function SecurityPage({ auditLog }) {
       {/* Active sessions: loaded client-side */}
       <ActiveSessionsSection />
 
+      {/* Team changes and the CSV export: owners and admins only. */}
+      {canManageAudit && <AuditTeamChanges />}
+
       <div className="card" style={{ marginTop: 14 }}>
         <div className="card-h">
           <div>
@@ -7815,6 +9362,7 @@ export function SecurityPage({ auditLog }) {
                 : t('security.auditSub')}
             </div>
           </div>
+          {canManageAudit && totalPages <= 1 && <AuditExportLink source="calls" />}
           {/* Pagination controls: only shown when there is more than one page */}
           {totalPages > 1 && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto' }}>
@@ -7846,9 +9394,40 @@ export function SecurityPage({ auditLog }) {
               >
                 {''}
               </Btn>
+              {canManageAudit && <AuditExportLink source="calls" />}
             </div>
           )}
         </div>
+
+        {/* Find one send by its send id or Message-ID (MCPE-21). */}
+        <form
+          onSubmit={(e) => { e.preventDefault(); loadPage(0, draftQuery.trim()); }}
+          style={{ display: 'flex', gap: 8, padding: '10px 20px', borderBottom: '1px solid var(--border-1)' }}
+        >
+          <input
+            className="input"
+            type="search"
+            value={draftQuery}
+            onChange={(e) => setDraftQuery(e.target.value)}
+            placeholder={t('security.sendSearchPlaceholder')}
+            aria-label={t('security.sendSearchPlaceholder')}
+            style={{ flex: 1, minWidth: 0, fontSize: 13 }}
+          />
+          <Btn variant="secondary" size="sm" type="submit" disabled={loading}>
+            {t('security.sendSearch')}
+          </Btn>
+          {query && (
+            <Btn
+              variant="ghost"
+              size="sm"
+              type="button"
+              disabled={loading}
+              onClick={() => { setDraftQuery(''); loadPage(0, ''); }}
+            >
+              {t('security.sendSearchClear')}
+            </Btn>
+          )}
+        </form>
 
         {/* Loading overlay: subtle opacity shift while fetching subsequent pages */}
         <div style={{ opacity: loading ? 0.55 : 1, transition: 'opacity 150ms' }}>
@@ -7908,6 +9487,11 @@ export function SecurityPage({ auditLog }) {
           </div>
         )}
       </div>
+
+      {/* SAML single sign-on: owner/admin on the enterprise plan only. Last on
+          the page: whether it shows is known only once GET /api/sso answers,
+          so it must never appear above content already on screen. */}
+      <SsoSettingsSection userRole={userRole} />
     </div>
   );
 }
@@ -7952,6 +9536,27 @@ function MemberInitials({ displayName, email }) {
   return <Avatar initials={initials} />;
 }
 
+/**
+ * The one-line note under a pending invite's address, from the stored outcome
+ * of its last email (MCPE-8). Null when the email went out (or the row is
+ * older than the column).
+ */
+function inviteEmailNote(inv) {
+  switch (inv.emailStatus) {
+    case 'skipped': return { key: 'members.inviteEmailSkipped', warn: true };
+    case 'bounced': return { key: 'members.inviteEmailBounced', warn: true };
+    case 'failed':
+      return { key: inv.emailError === 'invalid_recipient' ? 'members.inviteEmailInvalid' : 'members.inviteEmailFailed', warn: true };
+    case 'link': return { key: 'members.inviteSharedByLink', warn: false };
+    default: return null;
+  }
+}
+
+/** Same rule as src/lib/workspace/invite-delivery.ts emailReachedInvitee. */
+function emailReachedInvitee(status) {
+  return status !== 'failed' && status !== 'skipped' && status !== 'bounced';
+}
+
 export function MembersPage({
   members,
   pendingInvites,
@@ -7962,12 +9567,25 @@ export function MembersPage({
   onInvite,
   onCancelInvite,
   onResendInvite,
+  onCopyInviteLink,
   onRemove,
   onChangeRole,
   onLeave,
+  onTransferOwnership,
+  inboxes = [],
+  mailboxAccess = null,
+  personalCounts = {},
+  myInboxAccess = {},
+  onSaveMailboxAccess = null,
+  onMakeMailboxPersonal = null,
 }) {
   const t = useTranslations('dashboard');
   const { toast } = useToast();
+
+  // Who-can-reach-what dialogs (MCPE-5): a member, or a company mailbox
+  // (editable for owner/admin, MCPE-3).
+  const [reachMember,  setReachMember]  = useState(null);
+  const [reachMailbox, setReachMailbox] = useState(null);
 
   // Invite form state
   const [inviteEmail, setInviteEmail] = useState('');
@@ -7984,28 +9602,47 @@ export function MembersPage({
 
   // Invite resend in-flight (invite id or null).
   const [resending, setResending] = useState(null);
+  // "Copy link" in flight (invite id or null), and the rows whose link the
+  // admin asked to see (it is always shown when the email did not go out).
+  const [copyingLink, setCopyingLink] = useState(null);
+  const [shownLinks, setShownLinks] = useState(() => new Set());
+  // The address just invited: its pending row is brought to the middle of the
+  // screen, clear of the toast in the bottom corner, so its link and actions
+  // can be used at once.
+  const justInvitedRef = useRef(null);
+  useEffect(() => {
+    const email = justInvitedRef.current;
+    if (!email) return;
+    const inv = pendingInvites.find((x) => x.email === email);
+    if (!inv) return;
+    justInvitedRef.current = null;
+    const row = typeof document !== 'undefined' ? document.querySelector(`[data-invite-row="${inv.id}"]`) : null;
+    row?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  }, [pendingInvites]);
 
   // Confirm-leave dialog state.
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [leaving,      setLeaving]      = useState(false);
 
   const canManage = userRole === 'owner' || userRole === 'admin';
+  // Company mailboxes and who can use them; built from the inbox list when the
+  // page did not load the access list (member-access.mjs).
+  const companyAccess = companyMailboxes(mailboxAccess, inboxes);
   // Inviting members is a paid capability: Free is single-user (maxMembers: 1),
   // so once the owner fills the only seat there are no invites. Paid plans are
   // unlimited (maxMembers === null). Backend enforces this too (checkMemberLimit).
   const seatLimit = planLimits?.maxMembers ?? null; // null = unlimited
   const atSeatLimit = seatLimit !== null && members.length >= seatLimit;
   const canInvite = canManage && !atSeatLimit;
-  // Team roles (Admin/Viewer) are a separate paid capability. When invites ARE
+  // Team roles (Admin) are a separate paid capability. When invites ARE
   // allowed but roles aren't (e.g. Agent), everyone joins as a plain Member.
   const teamRolesEnabled = planLimits?.teamRolesEnabled ?? false;
   const canChangeRoles = userRole === 'owner' && teamRolesEnabled;
-  // Anyone but the owner can walk out. The owner cannot: ownership transfer
-  // does not exist, so a workspace whose owner left would have nobody who can
-  // delete it, manage its billing or change its roles. The server enforces the
-  // same rule (POST /api/workspaces/[id]/leave); this only hides a control that
-  // would always fail.
+  // Anyone but the owner can walk out. The owner hands the workspace to
+  // another member first (OwnershipCard), then leaves as an admin. The server
+  // enforces the same rule (POST /api/workspaces/[id]/leave).
   const canLeave = Boolean(onLeave) && userRole !== 'owner';
+  const canTransfer = Boolean(onTransferOwnership) && userRole === 'owner' && members.length > 1;
 
   const handleInviteSubmit = async (e) => {
     e.preventDefault();
@@ -8013,9 +9650,12 @@ export function MembersPage({
     setInviting(true);
     setInviteError(null);
     try {
-      await onInvite(inviteEmail.trim().toLowerCase(), inviteRole);
+      const invitedEmail = inviteEmail.trim().toLowerCase();
+      justInvitedRef.current = invitedEmail;
+      await onInvite(invitedEmail, inviteRole);
       setInviteEmail('');
     } catch (err) {
+      justInvitedRef.current = null;
       setInviteError(err.message ?? t('members.errInviteFailed'));
     } finally {
       setInviting(false);
@@ -8066,6 +9706,37 @@ export function MembersPage({
     }
   };
 
+  const copyText = async (text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  // The link is known on rows created or resent in this session; after a
+  // reload only its hash exists, so a fresh one is minted (no email).
+  const handleCopyInviteLink = async (inv) => {
+    if (copyingLink) return;
+    setShownLinks(prev => new Set(prev).add(inv.id));
+    if (inv.inviteUrl) {
+      const ok = await copyText(inv.inviteUrl);
+      toast({ message: ok ? t('members.inviteLinkCopied') : t('members.inviteLinkShown'), variant: ok ? 'success' : 'info' });
+      return;
+    }
+    setCopyingLink(inv.id);
+    try {
+      const url = await onCopyInviteLink(inv.id);
+      const ok = await copyText(url);
+      toast({ message: ok ? t('members.inviteNewLinkCopied') : t('members.inviteLinkShown'), variant: ok ? 'success' : 'info' });
+    } catch (err) {
+      toast({ message: err.message ?? t('members.inviteLinkFailed'), variant: 'error' });
+    } finally {
+      setCopyingLink(null);
+    }
+  };
+
   const handleLeaveConfirm = async () => {
     if (leaving) return;
     setLeaving(true);
@@ -8085,6 +9756,9 @@ export function MembersPage({
         title={t('members.title')}
         sub={`${members.length === 1 ? t('members.subOne') : t('members.subMany', { count: members.length })}${planLimits?.maxMembers ? t('members.seatLimit', { max: planLimits.maxMembers }) : ''}`}
       />
+
+      {/* ── What I can reach (members) ─────────────────────────────────────── */}
+      {!canManage && <MyAccessCard currentUserId={currentUserId} inboxes={inboxes} myInboxAccess={myInboxAccess} />}
 
       {/* ── Invite form (owner/admin only) ─────────────────────────────────── */}
       {canManage && (
@@ -8124,29 +9798,36 @@ export function MembersPage({
                 />
                 {teamRolesEnabled && (
                   <select
+                    className="input"
                     value={inviteRole}
                     onChange={e => setInviteRole(e.target.value)}
                     disabled={inviting}
                     style={{
-                      padding: '8px 12px',
+                      width: 'auto',
+                      height: 'auto',
+                      padding: '8px 32px 8px 12px',
                       border: '1px solid var(--border-1)',
                       borderRadius: 8,
                       fontSize: 13.5,
                       fontFamily: 'var(--font-sans)',
-                      background: 'var(--bg-input, var(--bg-card))',
+                      backgroundColor: 'var(--bg-input, var(--bg-card))',
                       color: 'var(--fg-1)',
                       cursor: 'pointer',
                     }}
                   >
                     {canChangeRoles && <option value="admin">{t('members.roleAdmin')}</option>}
                     <option value="member">{t('members.roleMember')}</option>
-                    <option value="viewer">{t('members.roleViewer')}</option>
                   </select>
                 )}
                 <Btn variant="primary" type="submit" disabled={inviting || !inviteEmail.trim()}>
                   {inviting ? t('members.sending') : t('members.sendInvite')}
                 </Btn>
               </form>
+            )}
+            {canInvite && teamRolesEnabled && (
+              <div style={{ marginTop: 8, fontSize: 12.5, color: 'var(--fg-3)' }} data-testid="invite-role-hint">
+                {t(`members.roles.${inviteRole}`)}
+              </div>
             )}
             {canInvite && !teamRolesEnabled && (
               <div style={{ marginTop: 8, fontSize: 12.5, color: 'var(--fg-3)' }}>
@@ -8170,6 +9851,7 @@ export function MembersPage({
               <tr>
                 <th>{t('members.colMember')}</th>
                 <th>{t('members.colRole')}</th>
+                {canManage && <th>{t('members.access.colReach')}</th>}
                 <th>{t('members.colJoined')}</th>
                 {canManage && <th className="right">{''}</th>}
               </tr>
@@ -8218,12 +9900,16 @@ export function MembersPage({
                         >
                           <option value="admin">{t('members.roleAdmin')}</option>
                           <option value="member">{t('members.roleMember')}</option>
-                          <option value="viewer">{t('members.roleViewer')}</option>
                         </select>
                       ) : (
                         <RoleBadge role={m.role} />
                       )}
                     </td>
+                    {canManage && (
+                      <td>
+                        <ReachCell member={m} mailboxAccess={companyAccess} personalCounts={personalCounts} onOpen={setReachMember} />
+                      </td>
+                    )}
                     <td style={{ color: 'var(--fg-3)', fontSize: 13 }}>
                       {new Date(m.joinedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                     </td>
@@ -8249,6 +9935,11 @@ export function MembersPage({
         </div>
       </div>
 
+      {/* ── Company mailboxes and who can use them (owner/admin) ───────────── */}
+      {canManage && (
+        <CompanyMailboxesCard mailboxAccess={companyAccess} personalCounts={personalCounts} members={members} onOpenMailbox={setReachMailbox} />
+      )}
+
       {/* ── Pending invites ──────────────────────────────────────────────────── */}
       {canManage && pendingInvites.length > 0 && (
         <div className="card">
@@ -8271,20 +9962,40 @@ export function MembersPage({
               </thead>
               <tbody>
                 {pendingInvites.map(inv => (
-                  <tr key={inv.id}>
+                  <tr key={inv.id} data-invite-row={inv.id} className="invite-row">
                     <td style={{ color: 'var(--fg-1)', fontWeight: 500 }}>
                       {inv.email}
-                      {/* A stored invite whose email never left the building is
-                          indistinguishable from a delivered one on the row
-                          alone, and the recipient has no way to tell us. The
-                          POST response reports delivery, so say so here rather
-                          than letting the admin wait seven days for an accept
-                          that cannot arrive. Session-scoped: the invite table
-                          has no column for delivery state, so a reload loses
-                          the flag. Resend is on every row for that reason. */}
-                      {inv.emailDelivered === false && (
-                        <div style={{ marginTop: 2, fontSize: 12, fontWeight: 400, color: 'var(--amber-600, #d97706)' }}>
-                          {t('members.inviteNotDelivered')}
+                      {/* What happened to the invite email (MCPE-8), stored on
+                          the row so it survives a reload. A row whose email
+                          did not go out shows its link to copy and send by
+                          hand; so does any row whose link the admin asked for. */}
+                      {inviteEmailNote(inv) && (
+                        <div style={{ marginTop: 4, fontSize: 12, fontWeight: 400, lineHeight: 1.5, maxWidth: 520, color: inviteEmailNote(inv).warn ? 'var(--amber-800)' : 'var(--fg-3)' }}>
+                          {t(inviteEmailNote(inv).key)}
+                        </div>
+                      )}
+                      {inv.inviteUrl && (!emailReachedInvitee(inv.emailStatus) || shownLinks.has(inv.id)) && (
+                        <div className="invite-link-box" data-invite-link={inv.id}>
+                          {/* The whole link, wrapped, never cut off: it is what
+                              the admin sends by hand. One click selects it. */}
+                          <span
+                            className="invite-link-url"
+                            role="textbox"
+                            aria-readonly="true"
+                            aria-label={t('members.inviteLinkLabel', { email: inv.email })}
+                            tabIndex={0}
+                          >
+                            {inv.inviteUrl}
+                          </span>
+                          <Btn
+                            variant="secondary"
+                            size="sm"
+                            icon="copy"
+                            onClick={() => handleCopyInviteLink(inv)}
+                            aria-label={t('members.copyInviteLinkAria', { email: inv.email })}
+                          >
+                            {t('members.copyInviteLink')}
+                          </Btn>
                         </div>
                       )}
                     </td>
@@ -8295,7 +10006,19 @@ export function MembersPage({
                     <td style={{ color: 'var(--fg-3)', fontSize: 13 }}>
                       {new Date(inv.expiresAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     </td>
-                    <td className="right">
+                    <td className="right" style={{ whiteSpace: 'nowrap' }}>
+                      {onCopyInviteLink && (
+                        <Btn
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleCopyInviteLink(inv)}
+                          disabled={copyingLink === inv.id}
+                          aria-label={t('members.copyInviteLinkAria', { email: inv.email })}
+                          title={t('members.copyInviteLinkTitle')}
+                        >
+                          {t('members.copyInviteLink')}
+                        </Btn>
+                      )}
                       <Btn
                         variant="ghost"
                         size="sm"
@@ -8321,6 +10044,13 @@ export function MembersPage({
             </table>
           </div>
         </div>
+      )}
+
+      <div style={{ marginTop: 16 }}><RolesGuide /></div>
+
+      {/* ── Hand over ownership (owner only) ─────────────────────────────────── */}
+      {canTransfer && (
+        <OwnershipCard members={members} currentUserId={currentUserId} onTransfer={onTransferOwnership} />
       )}
 
       {/* ── Leave workspace (everyone except the owner) ──────────────────────── */}
@@ -8367,6 +10097,21 @@ export function MembersPage({
             </div>
           </div>
         </div>
+      )}
+
+      {reachMember && (
+        <MemberReachDialog member={reachMember} mailboxAccess={companyAccess} personalCounts={personalCounts} currentUserId={currentUserId} onClose={() => setReachMember(null)} />
+      )}
+      {reachMailbox && onSaveMailboxAccess && (
+        <MailboxAccessDialog
+          key={reachMailbox.id}
+          mailbox={reachMailbox}
+          members={members}
+          currentUserId={currentUserId}
+          onSave={onSaveMailboxAccess}
+          onMakePersonal={onMakeMailboxPersonal}
+          onClose={() => setReachMailbox(null)}
+        />
       )}
 
       {/* ── Confirm-remove dialog ────────────────────────────────────────────── */}

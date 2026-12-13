@@ -1,0 +1,88 @@
+{
+  "_sources": [
+    "https://help.sakura.ad.jp/mail/2114/"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "The password set when the mail address was created in Sakura's control panel",
+    "helpUrl": "https://help.sakura.ad.jp/mail/2114/",
+    "usernameForm": "The mail address itself. Sakura's help says the mail address is also the account name for sending and receiving.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Sakura Internet Mail in Claude: IMAP on Your 初期ドメイン",
+    "description": "Connect さくらのレンタルサーバ or さくらのメールボックス mail to Claude or any MCP client. The server is your 初期ドメイン (〇〇.sakura.ne.jp), port 993."
+  },
+  "hero": {
+    "eyebrow": "Sakura Internet + AI",
+    "titleLine1": "Connect Sakura Internet mail to Claude,",
+    "titleLine2": "Cursor, ChatGPT, any MCP client",
+    "lead": "Give your AI agent the mailbox you host with Sakura Internet. Read, search, send, reply, schedule and organize mail over IMAP, whether the address is on your own domain or on a sakura.ne.jp name.",
+    "answer": "Claude cannot reach a Sakura Internet mailbox on its own. MCPEmails is a hosted MCP server that connects it over IMAP on port 993, authenticating with the mail address and its password, so Claude, Cursor or any MCP client can read, search, send and organize that mail. Sakura has no mail host shared by everyone. For receiving and for sending, the server name is your 初期ドメイン, the 〇〇.sakura.ne.jp name you chose when you applied, and that holds whether the mail address is on that name or on your own domain. The settings are the same for さくらのレンタルサーバ and さくらのメールボックス. One inbox is free, forever.",
+    "meta0": "1 inbox free, forever",
+    "meta1": "Mail address password, your 初期ドメイン as host",
+    "meta2": "Email fetched live, never stored"
+  },
+  "method": {
+    "title": "How Sakura Internet mail connects: the 初期ドメイン is the mail server",
+    "body": "Sakura's help page gives one name for both the receiving and the sending server: the <b>初期ドメイン</b>, written 〇〇.sakura.ne.jp. It is the domain name you entered yourself when you applied, and it is stated in the <b>ログイン情報と仮登録完了のお知らせ</b> or <b>登録完了のお知らせ</b> mail. Encrypted IMAP (IMAP4S) is port 993, and sending is port 587, or 465 when you use SMTPS (SMTP over SSL). The account name is the mail address and the password is the one set when the address was created. If you do not know it, Sakura tells you to set a new mail password. Sending requires SMTP authentication. The page covers the ライト, スタンダード, プレミアム, ビジネス, ビジネスプロ and マネージド plans, plus メールボックス and ビジネスメール."
+  },
+  "setup": [
+    {
+      "h": "Create your free MCPEmails account",
+      "p": "Sign up at mcpemails.com. The free plan connects one inbox forever and asks for no card. Leave it open; the Sakura Internet side takes a few minutes."
+    },
+    {
+      "h": "Find your 初期ドメイン and the mail password",
+      "p": "Open the <b>ログイン情報と仮登録完了のお知らせ</b> or <b>登録完了のお知らせ</b> mail from Sakura Internet and note the <b>初期ドメイン</b>, the name ending in sakura.ne.jp. Have the password of the mail address ready too. If you do not know it, set a new one in the control panel."
+    },
+    {
+      "h": "Enter the address, the password and the 初期ドメイン in MCPEmails",
+      "p": "Choose IMAP / SMTP and enter the mail address and its password. Type the 初期ドメイン as both the IMAP and the SMTP server, with port 993 for IMAP and port 465 for SMTP."
+    },
+    {
+      "h": "Paste the MCP URL into your AI client",
+      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your Sakura Internet mail."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "With encryption, the server name has to be the 初期ドメイン",
+      "p": "In Sakura's settings table, your own domain is allowed as the server name only when the connection is unencrypted. The SSL/TLS connection that MCPEmails uses needs the <b>初期ドメイン</b>. Sakura also says that when the sending and receiving server is set to anything other than the 初期ドメイン, some mail software may show a warning about adding a security exception. Your mail address can stay on your own domain. Only the server field takes the sakura.ne.jp name."
+    },
+    {
+      "h": "Folders are created under INBOX",
+      "p": "Sakura's IMAP settings list <code>INBOX</code> as the <b>IMAPパス接頭辞</b>, which means folders are stored beneath the inbox on the server. Sakura adds that if mail does not synchronize with INBOX entered, you should remove it and try again. When you ask an agent to file mail, give it the folder name exactly as your mail software shows it."
+    }
+  ],
+  "limits": [
+    "The server name differs from one contract to the next, so it is not filled in automatically. Find the 初期ドメイン in the registration mail from Sakura Internet.",
+    "There is no app password and no OAuth, so the stored credential is the mail password. Change it in the control panel and the mailbox disconnects until you enter the new one."
+  ],
+  "faq": [
+    {
+      "q": "Does Claude work with Sakura Internet mail?",
+      "a": "Not on its own. Claude has no built-in Sakura Internet connector and cannot open an IMAP connection by itself. Connecting an MCP server such as MCPEmails to the mailbox over IMAP gives Claude read, search, send, reply, forward, schedule and organize access to it, and the same connection works from Cursor, ChatGPT and other MCP clients."
+    },
+    {
+      "q": "What are the Sakura Internet IMAP and SMTP settings?",
+      "a": "Both servers are your 初期ドメイン, the 〇〇.sakura.ne.jp name in your registration mail. Encrypted IMAP is port 993, and SMTP is port 587, or 465 for SMTP over SSL. The username is the mail address and the password is the one set when the address was created."
+    },
+    {
+      "q": "Can I enter my own domain as the mail server name?",
+      "a": "Only without encryption, according to Sakura's settings table. An encrypted connection needs the 初期ドメイン as the server name, so use the sakura.ne.jp name."
+    },
+    {
+      "q": "Are the settings the same for さくらのメールボックス?",
+      "a": "Yes. Sakura's settings page covers メールボックス and ビジネスメール alongside the rental server plans, with the same server, ports and account name."
+    },
+    {
+      "q": "Is my Sakura Internet mail stored on your servers?",
+      "a": "No. Messages are fetched live from Sakura Internet over IMAP for each request and passed to your AI client. Credentials are encrypted at rest and message bodies are not retained."
+    }
+  ],
+  "ctaBand": {
+    "title": "Give your AI a Sakura Internet mailbox",
+    "sub": "Connect your Sakura Internet mail in minutes once you know your 初期ドメイン. One inbox free forever, no card required."
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "_sources": [
+    "https://datatracker.ietf.org/doc/html/rfc8314",
+    "https://datatracker.ietf.org/doc/html/rfc6186",
+    "https://datatracker.ietf.org/doc/html/rfc6154",
+    "https://datatracker.ietf.org/doc/html/rfc6851",
+    "https://datatracker.ietf.org/doc/html/rfc4959",
+    "https://wiki.mozilla.org/Thunderbird:Autoconfiguration"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Password della casella",
+    "helpUrl": null,
+    "usernameForm": "Quasi sempre il tuo indirizzo email completo. Alcuni provider vogliono solo la parte prima della @, e iCloud di Apple è documentato così.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Server MCP IMAP: collega qualsiasi casella a Claude",
+    "description": "Server MCP IMAP per qualsiasi casella: collega la posta IMAP della tua azienda a Claude, Cursor e ChatGPT con host e password. Porte e TLS rilevati per te."
+  },
+  "hero": {
+    "eyebrow": "IMAP + AI",
+    "titleLine1": "Il server MCP IMAP per qualsiasi casella,",
+    "titleLine2": "in Claude, Cursor, ChatGPT e in qualsiasi client MCP",
+    "lead": "Collega tutte le caselle di posta della tua azienda, chiunque le ospiti: info@, vendite@, fatture@ e la tua. Il tuo agente AI legge, cerca, invia, risponde, programma e organizza quella posta con i normali IMAP e SMTP, e le stesse caselle funzionano in ogni client MCP, non in uno solo.",
+    "meta0": "1 casella gratis, per sempre",
+    "meta1": "Qualsiasi host IMAP, senza configurare OAuth",
+    "meta2": "Email lette in tempo reale, mai salvate",
+    "answer": "Claude non ha un client IMAP integrato. MCPEmails è un server MCP IMAP gestito che accede al tuo server di posta via IMAP e SMTP con l'indirizzo, l'host e la password che il tuo provider ti ha già dato, così Claude, Cursor o qualsiasi client MCP può leggere, cercare, inviare e organizzare quella posta. Funziona qualsiasi host che parli IMAP, gli indirizzi aziendali generici si collegano come quello personale, e una casella è gratis."
+  },
+  "persona": {
+    "intro": "Gestisci più caselle aziendali?",
+    "label": "Scopri come una sola persona segue tutti gli indirizzi dell'azienda da un unico agente",
+    "href": "/for/business"
+  },
+  "method": {
+    "title": "Come si collega una casella IMAP generica",
+    "body": "Ti servono quattro cose: il tuo indirizzo, l'host di posta, la password e, se il tuo provider la richiede, una password per le app. Scrivi prima l'indirizzo: MCPEmails riconosce i provider di hosting più diffusi e compila per te entrambi gli host, entrambe le porte e le modalità di sicurezza. Se il trasporto che prova non risponde, prova da solo l'altro standard, <b>993 o 143</b> per IMAP e <b>465 o 587</b> per SMTP, così nessuno deve tirare a indovinare su STARTTLS."
+  },
+  "setup": [
+    {
+      "h": "Crea un account gratuito",
+      "p": "Registrati su MCPEmails, senza carta di credito. Il piano Free collega una casella, per sempre. I piani a pagamento aggiungono il resto: tre caselle con Personal, fino a 10 con Pro e tutte quelle che ti servono con Business."
+    },
+    {
+      "h": "Recupera le tue impostazioni IMAP e SMTP",
+      "p": "Le pubblica il tuo provider, il più delle volte come imap.yourdomain.com e smtp.yourdomain.com sulle porte 993 e 465. Se il tuo provider richiede una password per le app per i client di posta, generala adesso."
+    },
+    {
+      "h": "Incollale in MCPEmails",
+      "p": "Scegli IMAP / SMTP, aggiungi il tuo indirizzo, i due host e la password. Porte e modalità di sicurezza si trovano sotto Avanzate, già compilate con i valori standard."
+    },
+    {
+      "h": "Incolla l'URL MCP nella tua AI",
+      "p": "Incolla https://mcpemails.com/api/mcp in Claude, Cursor o ChatGPT, autorizza, e il tuo agente ha accesso alla casella."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Trovare il tuo vero hostname, nell'ordine che funziona davvero",
+      "p": "Ci sono quattro posti in cui guardare, dal meno faticoso in poi. <b>Uno</b>, la pagina di assistenza del tuo provider, cercando il nome del provider seguito da impostazioni IMAP; le altre pagine dei provider su questo sito esistono proprio per questo. <b>Due</b>, il pannello di controllo: in cPanel è Email Accounts, poi Connect Devices, poi il riquadro delle impostazioni manuali; in Plesk è Mail, poi l'indirizzo, poi la schermata di collegamento alla casella; quasi tutti i pannelli di hosting hanno una schermata equivalente, ed è quella che fa fede per il tuo account. <b>Tre</b>, il DNS: un provider che segue la RFC 6186 pubblica un record SRV <code>_imaps._tcp.yourdomain.com</code> che indica host e porta in modo esplicito. <b>Quattro</b>, il tuo record MX, che indica la macchina che riceve la tua posta e molto spesso appartiene alla stessa famiglia di nomi dell'host IMAP. Quello che non funziona è ipotizzare <code>imap.yourdomain.com</code> e sperare: moltissimi provider servono la tua posta su un nome che non ha niente a che vedere con il tuo dominio."
+    },
+    {
+      "h": "È il certificato a far fallire un hostname sul tuo dominio",
+      "p": "Quasi tutte le società di hosting ti lasciano volentieri puntare <code>mail.yourdomain.com</code> al loro server di posta, e in un client che non controlla con attenzione funziona. Il server presenta un certificato emesso per il nome della società di hosting, qualcosa come <code>server24.hostingprovider.net</code> o un wildcard sul loro dominio, non per il tuo. Un client che valida correttamente TLS rifiuta la connessione per <b>mancata corrispondenza dell'hostname</b>, un errore diverso da una password rifiutata, anche se la maggior parte delle interfacce confonde le due cose. Disattivare la validazione non è una soluzione accettabile per una casella da cui un agente AI può inviare. Il rimedio è collegarsi all'hostname condiviso per cui il certificato è davvero emesso, che è il nome documentato dal tuo provider ed è quello che usiamo noi."
+    },
+    {
+      "h": "993 o 143, 465 o 587, e che cosa intende un provider con \"SSL\" o \"TLS\"",
+      "p": "La RFC 8314 chiede ai provider di preferire il TLS implicito, cioè una connessione cifrata fin dal primo byte: porta <code>993</code> per IMAP e <code>465</code> per l'invio. Le configurazioni più vecchie usano <code>143</code> e <code>587</code>, che partono in chiaro e passano alla cifratura con STARTTLS. I provider usano etichette incoerenti, e sono proprio le etichette la prima fonte di confusione: \"SSL/TLS\" in una tabella di impostazioni significa quasi sempre TLS implicito su 993 o 465, mentre \"TLS\" o \"STARTTLS\" significa quasi sempre 143 o 587. Non devi venirne a capo tu. Scrivi il tuo indirizzo e MCPEmails compila entrambi gli host, entrambe le porte ed entrambe le modalità di sicurezza per gli host che riconosce, e se il trasporto che prova non risponde riprova da solo con l'altro trasporto standard."
+    },
+    {
+      "h": "Tre capacità del server decidono come si comporta la tua casella, e non ci sono due server uguali",
+      "p": "<b>SASL-IR</b> (RFC 4959): un server che non la annuncia rifiuta le credenziali inviate sulla stessa riga del comando <code>AUTHENTICATE</code> e risponde con un semplice <code>BAD</code> senza spiegazioni, che sembra in tutto e per tutto una password sbagliata. MCPEmails se ne accorge e riprova con lo scambio in due passaggi, ed è per questo che alcuni host qui funzionano e con altri strumenti no. <b>MOVE</b> (RFC 6851): senza, un messaggio non può essere spostato in modo atomico, quindi uno spostamento diventa una copia, un aggiornamento di flag e un expunge, e una connessione caduta a metà può lasciare il messaggio in entrambe le cartelle. <b>SPECIAL-USE</b> (RFC 6154): senza, il server non etichetta per ruolo Posta inviata, Bozze, Cestino e Posta indesiderata, quindi le cartelle vengono riconosciute dal nome, e una casella creata in tedesco, norvegese o russo ha cartelle di sistema con nomi che il tuo agente non riconosce se non glieli indichi tu. Quando un'operazione sulle cartelle si comporta in modo strano, di solito il motivo è una di queste tre."
+    }
+  ],
+  "limits": [
+    "Il server deve essere raggiungibile dalla rete Internet pubblica. Una casella su una rete privata, dietro una VPN o su un indirizzo IP privato viene rifiutata di proposito: l'hostname viene risolto e qualsiasi indirizzo in un intervallo privato viene scartato.",
+    "Vengono contattate solo le porte di posta standard: 143 e 993 per IMAP, 25, 465 e 587 per SMTP. Un server in ascolto su una porta personalizzata non può essere collegato.",
+    "Una casella che richiede OAuth e non accetta una password via IMAP non può essere collegata in questo modo. Microsoft 365 e Outlook.com sono i casi più frequenti: collegale con l'opzione Outlook (Accedi con Microsoft) invece che con IMAP."
+  ],
+  "faq": [
+    {
+      "q": "Claude funziona con qualsiasi casella IMAP?",
+      "a": "Claude non ha un client IMAP integrato, quindi non direttamente. Punta un server MCP come MCPEmails sulla casella con il tuo indirizzo, l'host e la password e Claude può leggere, cercare, inviare, rispondere, programmare e organizzare quella posta. Funziona qualsiasi server che parli IMAP e SMTP sulle porte standard, chiunque lo ospiti, e lo stesso collegamento funziona poi anche da Cursor e ChatGPT."
+    },
+    {
+      "q": "Come trovo le impostazioni del mio server IMAP?",
+      "a": "Parti dalla pagina di assistenza del tuo provider, poi dal pannello di controllo dell'hosting: cPanel e Plesk mostrano entrambi host e porte esatti per ogni indirizzo. Se non hai né l'una né l'altro, un provider che segue la RFC 6186 pubblica un record SRV _imaps._tcp per il tuo dominio, e il tuo record MX indica la macchina che accetta la tua posta, di solito legata all'host IMAP. Non tirare a indovinare partendo dal nome del dominio."
+    },
+    {
+      "q": "Devo usare la porta 993 o la 143?",
+      "a": "Usa la 993, a meno che il tuo provider non dica altrimenti. La porta 993 è TLS implicito, cifrata fin dal primo byte, ed è quella raccomandata dagli standard attuali. La porta 143 parte senza cifratura e passa a TLS con STARTTLS: funziona ancora, ma è lo schema più vecchio. Per l'invio la stessa distinzione vale tra la 465 per il TLS implicito e la 587 per STARTTLS. MCPEmails prova la coppia standard e ripiega da solo sull'altra."
+    },
+    {
+      "q": "Perché il mio client di posta si collega ma questo accesso fallisce?",
+      "a": "Le cause abituali sono tre. Il tuo client punta a un hostname sul tuo dominio il cui certificato è emesso per un altro nome, e non lo valida in modo rigoroso. Il tuo provider richiede una password per le app per tutto ciò che non è la sua app. Oppure il server rifiuta l'autenticazione SASL in un solo passaggio e risponde con un semplice BAD che sembra un errore di credenziali. Prova l'hostname documentato dal tuo provider invece di uno costruito a partire dal tuo dominio."
+    },
+    {
+      "q": "Mi serve una password per le app?",
+      "a": "Dipende interamente dal provider. iCloud di Apple, Yahoo, AOL, Fastmail, Yandex e Mail.ru rifiutano tutti la password dell'account da un client di posta e ne richiedono una dedicata. Zoho la richiede quando è attiva l'autenticazione a due fattori. La maggior parte dei provider di hosting indipendenti e dei server cPanel accetta direttamente la password della casella. Se una password che sembra corretta viene rifiutata, l'obbligo di una password per le app è la prima cosa da verificare."
+    },
+    {
+      "q": "La mia posta viene salvata sui vostri server?",
+      "a": "No. I messaggi vengono letti in tempo reale dal tuo server via IMAP a ogni richiesta e passati al tuo client AI. Le credenziali sono cifrate a riposo e il contenuto dei messaggi non viene conservato. Se cambi la password della casella presso il tuo provider, la casella resta scollegata finché non inserisci quella nuova: è il modo più rapido per togliere l'accesso."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dai alla tua AI le caselle che la tua azienda usa già",
+    "sub": "Collega qualsiasi casella IMAP in pochi minuti. Una casella gratis per sempre, senza carta di credito."
+  },
+  "guide": {
+    "intro": "Preferisci una guida passo passo con screenshot?",
+    "label": "Connettore IMAP per Claude: collega qualsiasi casella IMAP a Claude",
+    "href": "/blog/claude-imap-connector"
+  },
+  "seeAlso": {
+    "intro": "Hai una casella Outlook.com, Hotmail o Microsoft 365?",
+    "label": "Collegala con Accedi con Microsoft invece che con IMAP",
+    "href": "/connect/outlook"
+  }
+}

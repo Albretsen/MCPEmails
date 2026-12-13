@@ -3,6 +3,7 @@
     "connectedSuccess": "{provider}-innboks koblet til.",
     "inboxLimitReached": "Du har nådd innboksgrensen på {plan}. Oppgrader for å koble til flere postkasser.",
     "tokenExchangeFailed": "Kunne ikke koble til innboksen. Token-utvekslingen med leverandøren mislyktes. Prøv igjen.",
+    "gmailOauthUnavailable": "Pålogging med Google er ikke tilgjengelig for en ny Gmail-innboks i dette arbeidsområdet. Koble til Gmail med et app-passord i stedet. Det fungerer på alle abonnementer.",
     "connectionCancelled": "Tilkobling av innboks avbrutt.",
     "adminConsentRequired": "Organisasjonen din må godkjenne postkassetilgang før du kan koble til Outlook. Microsoft hindrer ansatte i å godkjenne det selv.",
     "adminConsentAction": "Få en lenke til IT-ansvarlig",
@@ -10,10 +11,16 @@
     "adminConsentGrantedAction": "Koble til Outlook",
     "adminConsentFailed": "Microsoft bekreftet ikke godkjenningen, så Outlook er fortsatt blokkert. Godkjenningen krever en administratorkonto i Microsoft 365; send godkjenningslenken til IT-ansvarlig.",
     "adminConsentFailedAction": "Få godkjenningslenken",
-    "outlookEmailMissing": "Microsoft-kontoen din ga oss ingen e-postadresse, så vi kunne ikke koble den til. Prøv en annen Microsoft-konto, eller kontakt support på hello@mcpemails.com.",
+    "outlookEmailMissing": "Microsoft-kontoen din ga oss ingen e-postadresse, så vi kunne ikke koble den til. Prøv en annen Microsoft-konto, eller kontakt support på support@mcpemails.com.",
     "inboxExistsOtherProvider": "Den adressen er allerede koblet til med en annen metode (for eksempel IMAP, Gmail eller Outlook), så vi rørte ikke den innboksen. Vil du bytte tilkoblingsmetode, må du først fjerne den innboksen og så koble den til på nytt.",
-    "outlookNoMailbox": "Denne Microsoft-kontoen har ingen Outlook-postkasse (Exchange Online), så det er ingenting å koble til. Det er vanlig for administratorkontoer uten Exchange-lisens, eller når organisasjonens e-post ligger hos en annen leverandør. Ligger e-posten din på en annen server, kobler du adressen til med IMAP i stedet.",
+    "inboxOwnedByOther": "Noen andre i arbeidsområdet har allerede koblet til den adressen som en privat innboks, så ingenting ble endret.",
+    "privateInboxLimitReached": "Du har allerede så mange private innbokser som hver person kan ha. Gjør én av dem tilgjengelig for hele bedriften, og koble deretter til denne.",
+    "outlookNoMailbox": "Denne Microsoft-kontoen har ingen Outlook-postkasse (Exchange Online), så det er ingenting å koble til. Det er vanlig for administratorkontoer uten Exchange-lisens, eller når organisasjonens e-post ligger hos en annen leverandør. Ligger e-posten din på en annen server, kobler du adressen til med IMAP i stedet. Logget inn med feil Microsoft-konto? Koble til Outlook på nytt og velg riktig konto.",
+    "zohoImapDisabled": "Zoho logget deg inn, men IMAP-tilgang er slått av for denne kontoen, så ingen innboks ble lagt til. Slå på IMAP i Zoho Mail under Innstillinger, E-postkontoer, IMAP-tilgang, og prøv igjen. Zoho Mail Free har ikke IMAP.",
+    "fastmailImapRefused": "Fastmail logget deg inn, men innloggingen kunne ikke åpne postkassen din, så ingen innboks ble lagt til. Koble til med et app-passord i stedet, eller prøv igjen senere.",
+    "zohoNoMailbox": "Zoho logget deg inn, men denne Zoho-kontoen har ingen Zoho Mail-postkasse, så ingen innboks ble lagt til. Sett opp Zoho Mail for kontoen først, og prøv igjen. Tilkobling over IMAP krever også et betalt Zoho Mail-abonnement.",
     "connectionFailed": "Tilkobling av innboks mislyktes ({error}). Prøv igjen.",
+    "contactSupport": "Kontakt kundestøtte",
     "checkoutSuccess": "Velkommen til {plan}. Abonnementet ditt aktiveres nå; dette kan ta et øyeblikk.",
     "checkoutSuccessPlanFallback": "det nye abonnementet ditt",
     "checkoutFeedback": {
@@ -36,6 +43,8 @@
     "checkoutPanel": {
       "title": "Du er nå på {plan}",
       "subtitle": "Betalingen er mottatt. Kvitteringen er på vei til e-posten din.",
+      "subtitleEur": "Abonnementet er aktivt. Hvis du betalte med bankbelastning, kan det ta noen virkedager før den er gjennomført, og du har full tilgang i mellomtiden.",
+      "subtitleProcessing": "Bankbelastningen behandles, og det kan ta noen virkedager. Du har full tilgang i mellomtiden.",
       "close": "Lukk",
       "planLabel": "Abonnement",
       "priceLabel": "Pris",
@@ -51,6 +60,7 @@
       "activatingTitle": "Nesten i mål",
       "activating": "Abonnementet aktiveres nå. Det tar noen sekunder, og siden oppdateres av seg selv.",
       "activatingSlow": "Betalingen gikk gjennom. Aktiveringen tar lengre tid enn vanlig. Last inn siden på nytt om litt hvis den fortsatt ser uendret ut.",
+      "activatingSlowNeutral": "Aktiveringen tar lengre tid enn vanlig. Last inn siden på nytt om litt hvis den fortsatt ser uendret ut.",
       "billingDetailsNote": "Pris og fornyelsesdato finner du under Fakturering.",
       "connectCta": "Koble til en innboks til",
       "billingCta": "Gå til fakturering"
@@ -68,6 +78,7 @@
     "connectionCheckFailedRetry": "Tilkoblingssjekken mislyktes. Prøv igjen.",
     "connectionHealthy": "Tilkoblingen er i orden.",
     "inboxConnectedSuccess": "{label} koblet til.",
+    "inboxConnectedHost": "{label} koblet til via {host}, navnet på serverens sertifikat.",
     "inboxConnectedAdjusted": "{label} koblet til. Serveren din godtok IMAP {imapPort} ({imapSecurity}) og SMTP {smtpPort} ({smtpSecurity}), så det er det vi lagret.",
     "inboxConnectedAdjustedImap": "{label} koblet til. Serveren din godtok IMAP {imapPort} ({imapSecurity}), så det er det vi lagret.",
     "inboxConnectedAdjustedSmtp": "{label} koblet til. Serveren din godtok SMTP {smtpPort} ({smtpSecurity}), så det er det vi lagret.",
@@ -91,21 +102,48 @@
     "densityLabel": "Tetthet",
     "densityCompact": "Kompakt",
     "densitySpacious": "Romslig",
-    "firstRunTitle": "Velkommen til mcpemails",
+    "firstRunTitle": "Velkommen til MCPEmails",
     "firstRunBody": "Koble til din første innboks for å få et fungerende MCP-endepunkt på under ett minutt.",
     "firstRunCta": "Koble til innboks",
-    "inviteSentNotDelivered": "Invitasjonen til {email} ble opprettet, men e-posten kunne ikke sendes. Bruk Send på nytt på den ventende invitasjonen.",
+    "paymentIssueDeclined": "Den siste betalingen din gikk ikke gjennom. Planen din er fortsatt aktiv mens vi prøver på nytt.",
+    "paymentIssueDeclinedCta": "Oppdater betaling",
+    "paymentIssueConfirm": "Banken din vil at du skal bekrefte den siste betalingen. Planen din er fortsatt aktiv.",
+    "paymentIssueConfirmCta": "Bekreft betaling",
+    "inboxAlertOne": "{address} må kobles til på nytt. Innloggingen virker ikke lenger, så AI-appen din kan ikke lese, skrive utkast eller sende fra den.",
+    "inboxAlertMany": "{count} innbokser må kobles til på nytt. Innloggingen virker ikke lenger, så AI-appen din kan ikke bruke dem.",
+    "inboxAlertReconnect": "Koble til på nytt",
+    "inboxAlertOpenInboxes": "Åpne innbokser",
     "inviteResent": "Invitasjonen ble sendt på nytt til {email}.",
     "inviteResendFailed": "Kunne ikke sende invitasjonen på nytt.",
     "workspaceLeaveFailed": "Kunne ikke forlate arbeidsområdet.",
-    "insufficientRole": "Du har ikke tillatelse til å koble til en innboks i dette arbeidsområdet."
+    "insufficientRole": "Du har ikke tillatelse til å koble til en innboks i dette arbeidsområdet.",
+    "ownershipTransferFailed": "Kunne ikke overføre eierskapet.",
+    "memberRemovedWithMailboxes": "Medlemmet er fjernet. {count, plural, one {Den personlige postkassen deres ble} other {De # personlige postkassene deres ble}} med dem.",
+    "accessSaved": "Tilgang lagret.",
+    "accessSaveFailed": "Kunne ikke lagre tilgangen.",
+    "madePersonal": "Postkassen er nå personlig.",
+    "makePersonalFailed": "Kunne ikke gjøre denne postkassen personlig.",
+    "inviteNotEmailed": "Invitasjonen til {email} er opprettet, men e-posten ble ikke sendt. Den ventende invitasjonen viser hvorfor og har lenken du kan kopiere.",
+    "inviteLinkFailed": "Kunne ikke lage en invitasjonslenke.",
+    "connectedElsewhere": "Denne innboksen er koblet til en annen MCPEmails-konto. Vil du logge inn der i stedet?",
+    "switchAccount": "Bytt konto",
+    "inboxConnectedElsewhere": "{address} er også koblet til en annen MCPEmails-konto. Vil du logge inn der i stedet?",
+    "inboxesConnectedElsewhere": "{count} av innboksene dine er også koblet til en annen MCPEmails-konto. Vil du logge inn der i stedet?",
+    "otherAccountMailboxes": "Du har en annen MCPEmails-konto ({email}) med {mailboxes, plural, one {# innboks} other {# innbokser}}. Logg inn der, eller koble sammen innloggingsmåtene dine så du alltid havner i samme konto.",
+    "otherAccountPaid": "Du har en annen MCPEmails-konto ({email}) med et betalt abonnement og {mailboxes, plural, =0 {ingen innbokser} one {# innboks} other {# innbokser}}. Logg inn der, eller koble sammen innloggingsmåtene dine så du alltid havner i samme konto.",
+    "otherAccountHeld": "Du har en annen MCPEmails-konto ({email}) med {held, plural, one {# utsending} other {# utsendinger}} som venter på godkjenning. Logg inn der for å se gjennom, eller koble sammen innloggingsmåtene dine.",
+    "otherAccountHeldPaid": "Du har en annen MCPEmails-konto ({email}) med et betalt abonnement og {held, plural, one {# utsending} other {# utsendinger}} som venter på godkjenning. Logg inn der for å se gjennom, eller koble sammen innloggingsmåtene dine.",
+    "otherAccountLoginConnected": "Innloggingsadressen din er koblet til som innboks i en annen MCPEmails-konto. Hvis den kontoen er din, logg inn der og koble sammen innloggingsmåtene dine.",
+    "otherAccountSignInThere": "Logg inn der",
+    "otherAccountLink": "Koble innloggingsmåter",
+    "otherAccountDismiss": "Lukk"
   },
   "sidebar": {
     "planSuffix": "{plan}-abonnement",
     "workspacesLabel": "Arbeidsområder",
     "memberSuffix": "medlem",
     "newWorkspace": "Nytt arbeidsområde",
-    "newWorkspaceUpsell": "Arbeidsområder er en Team-funksjon. Se abonnementene",
+    "newWorkspaceUpsell": "Arbeidsområder er en Business-funksjon. Se abonnementene",
     "sectionWorkspace": "Arbeidsområde",
     "sectionAccount": "Konto",
     "navOverview": "Oversikt",
@@ -125,7 +163,9 @@
     "searchPlaceholder": "Søk i sider, innbokser, medlemmer…",
     "openSearch": "Åpne søk (Command K)",
     "navWorkflows": "Arbeidsflyter",
-    "navAutomations": "Automatiseringer"
+    "navAutomations": "Automatiseringer",
+    "navInvite": "Inviter en venn",
+    "invitePromo": "Gi en måned, få en måned"
   },
   "topbar": {
     "mcpLabel": "MCP-endepunkt",
@@ -135,12 +175,18 @@
   },
   "connect": {
     "subOutlook": "Outlook.com · Microsoft 365",
-    "hintOutlook": "Outlook.com-, Hotmail-, Live- og MSN-kontoer logger på med en gang. En Microsoft 365-konto fra jobb eller skole kan trenge at IT-administratoren godkjenner MCP Emails én gang; de trenger ikke en MCP Emails-konto for å gjøre det.",
-    "subFastmail": "App-passord",
+    "hintOutlook": "Outlook.com-, Hotmail-, Live- og MSN-kontoer logger på med en gang. En Microsoft 365-konto fra jobb eller skole kan trenge at IT-administratoren godkjenner MCPEmails én gang; de trenger ikke en MCPEmails-konto for å gjøre det.",
+    "subFastmail": "Pålogging eller app-passord",
     "subAppPassword": "App-passord",
     "subGeneric": "Alle postkasser · anbefalt",
     "genericLabel": "IMAP / SMTP",
     "connectWithGoogle": "Koble til med Google",
+    "connectWithZoho": "Logg inn med Zoho",
+    "connectWithFastmail": "Logg inn med Fastmail",
+    "zohoOauthNote": "Du trenger ikke app-passord. Zoho-abonnementet ditt må ha IMAP-tilgang, og det har ikke Zoho Mail Free.",
+    "fastmailOauthNote": "Du logger inn på Fastmails egen side, så du trenger ikke app-passord.",
+    "zohoOauthRegionLabel": "Region for Zoho-kontoen",
+    "zohoOauthRegionAuto": "Automatisk",
     "connectWithMicrosoft": "Koble til med Microsoft",
     "enterCredentials": "Skriv inn legitimasjon",
     "providerInboxFallback": "innboks",
@@ -175,8 +221,11 @@
     "errorUnreachableShort": "Fikk ikke kontakt med serveren.",
     "errorTimeoutShort": "Serveren svarte ikke i tide.",
     "errorSecurityShort": "Sikkerhetsmodusen passer ikke med porten.",
+    "errorCertNameShort": "Servernavnet stemmer ikke med sertifikatet.",
     "errorLoginTakenShort": "Denne postkasseinnloggingen er allerede koblet til.",
     "errorInboxOtherProviderShort": "Den adressen er allerede koblet til med en annen metode. Fjern den innboksen først for å bytte.",
+    "errorInboxOwnedByOtherShort": "Noen andre i arbeidsområdet har allerede koblet til denne adressen som en privat innboks.",
+    "errorPrivateInboxLimitShort": "Du har allerede så mange private innbokser som hver person kan ha. Gjør én tilgjengelig for hele bedriften først.",
     "errorProtocolShort": "E-postserveren sendte et uventet svar.",
     "errorHostNotFoundShort": "Det servernavnet finnes ikke.",
     "errorWhatToCheck": "Hva du bør sjekke",
@@ -221,11 +270,16 @@
     "titleLimitReached": "Legg til enda en innboks",
     "titleConnectProvider": "Koble til {provider}",
     "titleReconnectProvider": "Koble til {provider} på nytt",
-    "reconnectHint": "Kobler til denne innboksen på nytt. Adressen og serveren er låst. Skriv inn app-passordet på nytt for å gjenopprette tilgangen.",
+    "reconnectWhyPassword": "Det lagrede passordet virker ikke lenger. Skriv inn det gjeldende passordet for å få tilgangen tilbake.",
+    "reconnectWhyAppPassword": "Det lagrede app-passordet virker ikke lenger. Skriv inn et nytt for å få tilgangen tilbake.",
+    "reconnectUpdatePassword": "Skriv inn det gjeldende passordet for å oppdatere denne tilkoblingen.",
+    "reconnectUpdateAppPassword": "Skriv inn et app-passord for å oppdatere denne tilkoblingen.",
+    "reconnectServerSettings": "Serverinnstillinger",
+    "reconnectAction": "Koble til på nytt",
     "titleConnectInbox": "Koble til en innboks",
     "subLimitReached": "{plan} kobler til {max, plural, one {# innboks} other {# innbokser}}. Du har {count}.",
     "subLimitReachedNoCount": "Du har nådd grensen for tilkoblede innbokser på {plan}-planen din.",
-    "subChooseProvider": "Velg en leverandør. Legitimasjon krypteres før lagring og deles aldri.",
+    "subChooseProvider": "Velg en leverandør. Vi krypterer innloggingsopplysningene før vi lagrer dem og bruker dem til å koble til leverandøren din.",
     "subGenericForm": "Skriv inn innstillingene for e-postserveren og passordet ditt.",
     "close": "Lukk",
     "personalUpgradeTitle": "Personal kobler til tre postkasser",
@@ -236,14 +290,14 @@
     "businessUpgradeTitle": "Koble til resten av bedriftens postkasser",
     "businessUpgradeBody": "Håndterer du post@, salg@ og faktura@ for bedriften din? Gratis kobler til én postkasse. Velg planen som dekker resten.",
     "businessPersonalPitch": "Tre postkasser for $9 i måneden, nok til post@, salg@ og din egen.",
-    "businessProPitch": "Alle postkassene bedriften din bruker, på én agent, for $15 i måneden: økonomi, salg, support, post og din egen.",
+    "businessProPitch": "Opptil 10 av bedriftens postkasser på én agent, for $19 i måneden: økonomi, salg, support, post og din egen.",
     "recommendedBadge": "Anbefalt",
-    "upgradeTitle": "Pro kobler til alle postkassene du eier",
-    "upgradeBody": "Du var i ferd med å koble til enda en innboks. Pro fjerner grensen for $15 i måneden: jobb, privat og hvert sideprosjekt på samme agent.",
-    "featureInboxes": "Ubegrenset antall tilkoblede innbokser",
+    "upgradeTitle": "Pro kobler til opptil 10 postkasser",
+    "upgradeBody": "Du var i ferd med å koble til enda en innboks. Pro hever grensen til 10 for $19 i måneden: jobb, privat og hvert sideprosjekt på samme agent.",
+    "featureInboxes": "10 tilkoblede innbokser",
     "featureRateLimit": "5x høyere burst-grense",
     "featureTeam": "Si opp når som helst, behold resten av perioden",
-    "featureSupport": "E-poststøtte",
+    "featureSupport": "Prioritert e-poststøtte",
     "fastmailTabAppPassword": "App-passord",
     "howToGenerate": "Slik genererer du ett",
     "zohoRegionLabel": "Datasenterregion",
@@ -278,11 +332,11 @@
     "smtpPortLabel": "SMTP-port",
     "passwordLabel": "Passord",
     "appPasswordLabel": "App-passord",
-    "passwordHint": "Bruk passordet til postkassen din. Hvis leverandøren din har totrinnsbekreftelse (f.eks. Gmail, iCloud, Yahoo), genererer du heller et app-passord. Legitimasjonen krypteres før lagring.",
+    "passwordHint": "Passordet til postkassen, eller et app-passord hvis totrinnsbekreftelse er slått på. Lagres kryptert.",
     "showPassword": "Vis passord",
     "hidePassword": "Skjul passord",
     "cancel": "Avbryt",
-    "viewUpgradeOptions": "Oppgrader til Pro, $15/md",
+    "viewUpgradeOptions": "Oppgrader til Pro, $19/md",
     "intervalLabel": "Faktureringsintervall",
     "intervalMonthly": "Månedlig",
     "intervalAnnual": "Årlig",
@@ -298,7 +352,17 @@
     "discardBody": "Du har skrevet inn opplysninger som ennå ikke er lagret. Hvis du lukker nå, går de tapt.",
     "keepEditing": "Fortsett å redigere",
     "discardConfirm": "Forkast",
-    "imapLeadTitle": "Virker med alle postkasser",
+    "moreHelp": "Mer hjelp",
+    "short": {
+      "generic": "Alle postkasser med IMAP og SMTP.",
+      "gmail": "Krever et app-passord, ikke Google-passordet ditt.",
+      "icloud": "Krever et appspesifikt passord, ikke passordet til Apple-kontoen din.",
+      "yahoo": "Krever et app-passord, ikke Yahoo-passordet ditt.",
+      "zoho": "Slå på IMAP i Zoho først. Med tofaktor på bruker du et app-passord.",
+      "yandex": "Slå på IMAP og app-passord i Yandex Mail først.",
+      "fastmail": "Krever et app-passord, ikke Fastmail-passordet ditt.",
+      "outlook": "Logg på med Microsoft. Jobbkontoer kan trenge én godkjenning fra IT."
+    },
     "imapLeadBody": "IMAP og SMTP kobler direkte til e-postserveren din, uten noen samtykkeskjerm fra en tredjepart i veien. Bruk dette for en jobbpostkasse, et eget domene eller en leverandør som ikke står på listen.",
     "googleStepsTitle": "Dette viser Google deg",
     "googleStepsIntro": "Google viser en advarselsskjerm før den gir tilgang til apper den ikke har gjennomgått. Slik ser den ut, og slik kommer du videre.",
@@ -307,13 +371,14 @@
     "googleStep2": "På skjermen «Google hasn’t verified this app», velg Avansert.",
     "googleStep3": "Velg «Gå til mcpemails.com (usikker)», og deretter Fortsett.",
     "googleStepsWhy": "«Usikker» er Googles standardformulering for en utvikler de ikke har gjennomgått. Det er ikke en konklusjon om denne appen. Googles gjennomgang krever en betalt sikkerhetsvurdering fra tredjepart som vi har valgt å ikke kjøpe.",
-    "googleStepsDuration": "Når postkassen først er koblet til, forblir den tilkoblet. Tilgangen fornyes automatisk i bakgrunnen og opphører bare hvis du trekker den tilbake fra Google-kontoen din.",
+    "googleStepsDuration": "Du kan trekke tilbake tilgangen i Google-kontoen din. Koble til innboksen på nytt hvis tilgangen utløper.",
     "gmailOauthToggle": "Vil du heller logge inn med Google?",
-    "gmailOauthBody": "Google-pålogging virker fortsatt, og ingenting ved den er endret. Den sender deg til Googles samtykkeskjerm, og siden denne appen ikke er verifisert av Google, har den skjermen en advarsel du må klikke deg forbi. Et app-passord holder deg i dette vinduet.",
+    "gmailOauthBody": "Google viser hvilke tillatelser du gir når du logger inn. Bruker du et app-passord i stedet, lagrer MCPEmails det kryptert for å koble til Gmail.",
     "hintGeneric": "Virker med alle postkasser som støtter IMAP og SMTP.",
     "hintGmail": "Krever at totrinnsbekreftelse er slått på. Det vanlige Google-passordet ditt vil ikke fungere.",
     "hintIcloud": "iCloud krever tofaktorautentisering og et apspesifikt passord. Passordet til Apple-kontoen din blir avvist.",
     "hintYahoo": "Yahoo krever et generert apppassord. Det vanlige Yahoo-passordet ditt blir avvist. Slå på totrinnsbekreftelse først, og lag så apppassordet.",
+    "yahooNotice": "Noen Yahoo-kontoer tilbyr ikke lenger app-passord. Hvis din mangler valget Generer app-passord, kan den ikke kobles til ennå.",
     "hintZoho": "Slå på IMAP-tilgang i Zoho først: Innstillinger → E-postkontoer → IMAP-tilgang er av som standard. Med tofaktor på må du også lage et appspesifikt passord.",
     "hintYandex": "I Yandex Mail → Innstillinger, slå på IMAP og aktiver apppassord og OAuth-tokener. Begge kreves. Lag så et apppassord i Yandex ID.",
     "hintFastmail": "Fastmail kobles til med et generert apppassord. Det vanlige Fastmail-passordet ditt blir avvist.",
@@ -339,7 +404,248 @@
     "outlookAdminLink": "Få godkjenningslenken til administratoren",
     "microsoftAddressNotice": "Dette er en Microsoft-konto. Microsoft-kontoer kobles til med Logg på med Microsoft; IMAP med passord fungerer ikke lenger for dem.",
     "microsoftAddressAction": "Bruk Logg på med Microsoft",
-    "errorMicrosoftAccountShort": "Microsoft godtar ikke lenger passord for denne kontoen. Koble den til med Outlook-kortet i stedet."
+    "errorMicrosoftAccountShort": "Microsoft godtar ikke lenger passord for denne kontoen. Koble den til med Outlook-kortet i stedet.",
+    "businessCapTitle": "Business kobler til mer enn 10 postkasser",
+    "businessCapBody": "Pro kobler til 10 postkasser. Business inkluderer 10 for $39 i måneden og legger til hver ekstra postkasse for $3 i måneden, med ubegrenset antall medlemmer uten ekstra kostnad.",
+    "businessCapCta": "Oppgrader til Business, $39/md",
+    "businessFeatureInboxes": "10 postkasser inkludert, $3 i måneden for hver ekstra",
+    "businessFeatureMembers": "Ubegrenset antall medlemmer uten ekstra kostnad, hver med private postkasser",
+    "businessFeatureApprovals": "Administratorer godkjenner tilbakeholdte sendinger",
+    "businessFeatureWorkspaces": "Flere arbeidsområder på ett abonnement",
+    "fix": {
+      "heading": "Slik fikser du det",
+      "differentInbox": "Koble til en annen innboks",
+      "testAgain": "Test på nytt",
+      "useOutlook": "Bruk Microsoft-pålogging",
+      "receiveOnly": "Koble til bare for lesing",
+      "useSuggestedHost": "Bruk {host}",
+      "progressLogin": "Sjekker påloggingen...",
+      "progressSending": "Sjekker sending...",
+      "progressSlow": "Sjekker fortsatt. Noen e-postservere bruker opptil ett minutt på å svare.",
+      "gmail": {
+        "twoStep": "Slå på totrinnsbekreftelse for Google-kontoen din.",
+        "create": "Opprett et appassord på myaccount.google.com/apppasswords og kall det MCPEmails.",
+        "paste": "Lim inn de 16 bokstavene i passordfeltet. Mellomrom gjør ingenting.",
+        "workspace": "På en jobb- eller skolekonto kan valget for appassord mangle fordi administratoren har slått det av. Be i så fall administratoren om å tillate appassord.",
+        "imapDisabled": "Google Workspace-administratoren din har slått av IMAP for kontoen din, så ingen passord kan fungere.",
+        "imapDisabledAdmin": "Send dette til IT: Slå på IMAP-tilgang for kontoen min i Googles administrasjonskonsoll, under Apper, Google Workspace, Gmail, Tilgang for sluttbrukere."
+      },
+      "appPassword": {
+        "normalRejected": "Det vanlige {provider}-passordet ditt blir avvist her. Bare et appassord fungerer.",
+        "paste": "Lim det inn i passordfeltet og trykk Test på nytt."
+      },
+      "yahoo": {
+        "create": "På Yahoos side for kontosikkerhet, under Eksterne tilkoblinger, velger du Opprett appassord, kaller det MCPEmails og genererer det."
+      },
+      "aol": {
+        "create": "På AOLs side for kontosikkerhet genererer du et appassord og kaller det MCPEmails. Mangler valget, slår du først på totrinnsbekreftelse."
+      },
+      "icloud": {
+        "create": "På account.apple.com åpner du Pålogging og sikkerhet, deretter Appspesifikke passord, og oppretter ett som heter MCPEmails. Tofaktorautentisering må være på."
+      },
+      "ionos": {
+        "password": "IONOS vil ha passordet til denne e-postadressen, ikke det du bruker for å logge inn hos IONOS.",
+        "platform": "IONOS har egne e-postservere for USA og for Europa. Hvis IONOS-avtalen din er europeisk, bruk serveren for ditt land, for eksempel imap.ionos.de eller imap.ionos.co.uk, i stedet for imap.ionos.com."
+      },
+      "fullAddress": "Bruk hele e-postadressen din som brukernavn.",
+      "tOnline": {
+        "password": "Telekom godtar bare Passwort für E-Mail-Programme her, ikke Telekom Login-passordet ditt.",
+        "where": "Sett det i E-Mail Center under Einstellungen, deretter Passwörter, deretter Passwort für E-Mail-Programme."
+      },
+      "mailRu": {
+        "create": "I Mail.ru åpner du Innstillinger, Alle innstillinger, Sikkerhet, deretter Passord for eksterne programmer, og oppretter ett med full tilgang til e-posten."
+      },
+      "qq": {
+        "service": "I QQ Mail åpner du 设置 (Innstillinger), deretter 账号与安全 (Konto og sikkerhet), og slår på POP3/IMAP/SMTP-tjenesten.",
+        "code": "Generer en autorisasjonskode (授权码) og lim den inn i passordfeltet. QQ-passordet ditt fungerer ikke."
+      },
+      "mailCom": {
+        "imap": "Slå på IMAP hos mail.com: Email, Settings, POP3 and IMAP, og huk av for Enable access to this account via POP3 and IMAP. IMAP krever et mail.com Premium-abonnement.",
+        "twoFactor": "Med tofaktorautentisering på oppretter du et programspesifikt passord under Security Options og bruker det."
+      },
+      "infomaniak": {
+        "password": "Infomaniak godtar ikke Manager-passordet ditt her. I Manager åpner du Mail Service, adressen din, deretter Enheter, og legger til en enhet for å få et enhetspassord."
+      },
+      "orange": {
+        "imap": "Slå på POP/IMAP i Orange-innboksen: tannhjulet, tous les paramètres, Sécurité, Protocoles POP ou IMAP, deretter Activer POP/IMAP.",
+        "password": "Bruk deretter mot de passe dédié fra Espace client, under Connexion et sécurité."
+      },
+      "seznam": {
+        "password": "Hvis tofaktorautentisering (dvoufázové ověření) er på, slutter Seznam-passordet ditt å virke her. Sett et Heslo pro aplikace under Zabezpečení účtu og bruk det."
+      },
+      "aruba": {
+        "password": "Aruba sjekker passordet til denne postkassen, satt under Gestione caselle i Aruba-panelet, ikke innloggingen til Aruba-kundeområdet. På en Hosting Basic-plan fra før juni 2017 er IMAP et eget tillegg som må være aktivt på domenet."
+      },
+      "libero": {
+        "password": "Med Password Sicura på avviser Libero og Virgilio det vanlige passordet i e-postapper. Åpne Password per App i kontoområdet og bruk Password Specifica per Applicazioni på 16 tegn som vises der; det er ett passord for alle appene du kobler til."
+      },
+      "tim": {
+        "line": "TIM tillater e-postapper bare på en postkasse som er knyttet til en aktiv TIM-fastlinje eller -mobillinje. Uten det slipper TIM e-postapper inn kun fra sitt eget nett, og det er ikke MCPEmails."
+      },
+      "tiscali": {
+        "password": "Tiscali vil ha Tiscali Mail-passordet ditt sammen med hele adressen. Hjelpesidene beskriver tofaktorautentisering bare for innlogging i webmailen og sier ingenting om e-postapper, så er den på og innloggingen feiler, er det det første du bør sjekke."
+      },
+      "arubaPec": {
+        "password": "Med verifica in 2 passaggi på avviser Aruba PEC postkassepassordet i e-postapper. Generer en Password per programmi di posta under Gestione account PEC, deretter Sicurezza, og bruk den. Den utløper etter seks måneder."
+      },
+      "legalmail": {
+        "password": "Legalmail logger inn med User ID eller PEC-adressen og postkassens passord; en User ID skrives i feltet Brukernavn under Avanserte innstillinger. Bruker du heller et Application Password, oppretter du et 16-sifret under Password applicative i kontoinnstillingene; hvert av dem har sin egen utløpsdato, så sjekk at det ikke har gått ut."
+      },
+      "postecert": {
+        "password": "På PEC Postecertifica åpner du PEC-dashbordet, velger Genera password og bruker det klientpassordet; webmail-passordet godtas aldri, og klientpassordet utløper hver 90. dag."
+      },
+      "centrum": {
+        "password": "Med dvoufaktorové ověření på avviser Centrum, Atlas og Volný passordet ditt i e-postapper. Generer et aplikační heslo i seksjonen Dvoufaktorové ověření i webinnstillingene, på en datamaskin, og bruk det.",
+        "smtp": "Sending krever den gratis utvidede postkassen (navýšení schránky): bekreft et telefonnummer i webinnstillingene, og test så på nytt."
+      },
+      "wp": {
+        "imap": "Slå på IMAP i {provider}: Opcje, fanen IMAP/POP, deretter IMAP (pobieraj i wysyłaj wiadomości).",
+        "twoStep": "Med logowanie dwustopniowe på oppretter du et hasło do programu pocztowego under Bezpieczeństwo, Logowanie dwustopniowe, og bruker det i stedet for {provider}-passordet ditt."
+      },
+      "onet": {
+        "protocols": "Lås opp IMAP og SMTP i Onet Poczta: Ustawienia (tannhjulet), Konto, fanen Konto Główne, deretter bryteren på flisen til hver protokoll.",
+        "appPassword": "Med weryfikacja dwuetapowa på genererer du et hasło do aplikacji under Bezpieczeństwo i Onet Konto og bruker det i stedet for Onet-passordet ditt."
+      },
+      "interia": {
+        "program": "I Interia åpner du Ustawienia, Ustawienia główne, fanen Parametry, og setter korzystam z programu pocztowego til TAK.",
+        "twoStep": "Interia blokkerer e-postprogrammer så lenge logowanie dwuetapowe er på, og har ingen app-passord. Slå det av for å koble til."
+      },
+      "gmx": {
+        "imap": "{provider} slår av POP3- og IMAP-tilgang som standard. Slå det på under E-Mail-Einstellungen, deretter POP3/IMAP.",
+        "twoFactor": "Med tofaktorautentisering på bruker du et appassord i stedet for det vanlige passordet."
+      },
+      "zoho": {
+        "imap": "Slå på IMAP-tilgang i Zoho Mail under Innstillinger, E-postkontoer, IMAP-tilgang.",
+        "twoFactor": "Med tofaktorautentisering, føderert pålogging eller SAML genererer du et programspesifikt passord og bruker det."
+      },
+      "yandex": {
+        "create": "På id.yandex.com åpner du Sikkerhet, deretter Appassord, og oppretter ett av typen E-post.",
+        "imap": "I innstillingene for Yandex Mail åpner du E-postprogrammer og slår på både IMAP-tilgang og Appassord og OAuth-tokener."
+      },
+      "office365": {
+        "useOutlook": "Microsoft 365-innbokser fra jobb eller skole godtar ikke passord fra e-postapper. Koble den til med Microsoft-pålogging i stedet."
+      },
+      "smtp": {
+        "readingOk": "Serveren godtok påloggingen for å lese e-post, men avviste den for sending.",
+        "username": "Hvis leverandøren gir deg en egen pålogging for sending, skriver du den under Avanserte innstillinger, Brukernavn.",
+        "readOnly": "Eller koble til bare for lesing nå, og legg til sending senere i innstillingene for innboksen."
+      },
+      "unreachable": {
+        "tried": "Vi prøvde {host}, og serveren svarte ikke.",
+        "notFound": "Vi fant ingen e-postserver som heter {host}.",
+        "suggest": "Adressen din er hos {provider}, og serveren deres er {host}.",
+        "check": "Sjekk servernavnet på innstillingssiden til leverandøren din, og test på nytt.",
+        "blocked": "E-postserveren din godtar ikke tilkoblinger fra serverne våre. Det er vanlig for e-postservere i skoler og bedrifter.",
+        "blockedNext": "Be IT om å tillate tilgang utenfra, eller koble til en annen adresse."
+      },
+      "certName": {
+        "for": "Sertifikatet gjelder {certHost}, ikke {host}.",
+        "next": "Spør leverandøren om navnet på e-postserveren, og test igjen."
+      },
+      "tls": {
+        "tried": "Vi prøvde port {tlsPort} med TLS og port {starttlsPort} med STARTTLS, og den sikre tilkoblingen feilet på begge.",
+        "next": "Hvis leverandøren oppgir en annen port eller sikkerhetsinnstilling, endrer du den her og tester på nytt."
+      },
+      "link": {
+        "twoStep": "Åpne totrinnsbekreftelse",
+        "appPasswords": "Åpne siden for appassord hos {provider}",
+        "imapSetting": "Slik slår du på IMAP hos {provider}",
+        "providerHelp": "Hjelpesiden til {provider}",
+        "adminGuide": "Googles veiledning for administratoren din",
+        "emailCenter": "Åpne E-Mail Center hos {provider}",
+        "connectionAddresses": "Adresser som må tillates"
+      },
+      "outlookConsent": {
+        "line1": "Microsoft viser en samtykkeside med det MCPEmails får lov til: lese og endre e-post, sende e-post og holde seg tilkoblet.",
+        "line2": "Godta for å koble til. Microsoft-passordet skriver du bare inn på Microsofts side.",
+        "line3": "En jobbkonto kan be om godkjenning fra en administrator i stedet. Skjer det, kommer du tilbake hit og henter lenken til administratoren."
+      },
+      "outlookCancelled": {
+        "title": "Du avbrøt på Microsofts side",
+        "body": "Ingenting ble koblet til. For å koble til Outlook-innboksen godtar du samtykkesiden når Microsoft viser den.",
+        "tryAgain": "Prøv igjen",
+        "adminBody": "Bruker du en jobb- eller skolekonto? Hvis Microsoft sa at du trenger godkjenning fra en administrator, må IT-administratoren godkjenne MCPEmails én gang. Send dem godkjenningslenken.",
+        "adminAction": "Hent lenken til IT"
+      },
+      "done": {
+        "title": "Innboksen er koblet til",
+        "body": "Koble nå til AI-appen din, så den kan bruke denne innboksen.",
+        "bodyClient": "Koble nå til {client}, så den kan bruke denne innboksen.",
+        "openGuide": "Vis meg hvordan",
+        "later": "Senere"
+      },
+      "mailbox": {
+        "password": "{provider} vil ha passordet til denne e-postadressen, ikke det du bruker for å logge inn på {provider}-kontoen din."
+      },
+      "uol": {
+        "imap": "UOL avviser e-postapper til IMAP er slått på. Åpne Configurações i UOL-webmailen og velg Ativar IMAP, og test på nytt."
+      },
+      "yahooJapan": {
+        "access": "Yahoo! JAPAN har ikke apppassord. I e-postinnstillingene hos Yahoo! JAPAN tillater du tilgang fra andre e-postapper og slår på både IMAP og SMTP.",
+        "password": "Bruk deretter det vanlige passordet til Yahoo! JAPAN ID-en din. Logger du inn uten passord (passnøkkel eller SMS), må du først lage et passord."
+      },
+      "docomo": {
+        "setting": "Åpne メール設定 i My docomo, deretter dアカウントの利用設定, og slå på dアカウントでドコモメールを利用する. Dette fungerer bare over mobilnettet, ikke Wi-Fi.",
+        "login": "Skriv deretter inn IMAP専用ID fra My docomo i Brukernavn (valgfritt) under Avanserte innstillinger, og IMAP専用パスワード som passord."
+      },
+      "nifty": {
+        "imap": "Sett メールソフト接続許可（IMAP） til 許可中 (tillatt) i e-postinnstillingene hos @nifty, og test på nytt."
+      },
+      "soNet": {
+        "option": "So-net-e-post fungerer i e-postapper over IMAP bare med betalingstillegget IMAP-tjeneste (IMAPサービス). Legg det til So-net-avtalen din først."
+      },
+      "plala": {
+        "imap": "Slå på IMAPを利用する (bruk IMAP) i plala Webmail først, og test på nytt."
+      },
+      "freenet": {
+        "imap": "freenet avviser e-postapper til POP3, IMAP og SMTP er aktivert i innstillingene for freenet Mail. Slå dem på, og test på nytt."
+      },
+      "originRefused": "E-postleverandøren din avviste adressen MCPEmails kobler til fra. Be leverandøren eller IT-avdelingen om å tillate den faste adressen vår, velg deretter Gjennom den faste adressen vår under Tilkoblingsrute i Avansert, og test på nytt."
+    },
+    "businessCapBodyFounder": "Pro kobler til 10 postkasser. Business inkluderer 10, med ubegrenset antall medlemmer uten ekstra kostnad.",
+    "businessCapCtaFounder": "Oppgrader til Business, ${price}/md",
+    "businessCapBodySeat": "Pro kobler til 10 postkasser. På Business kobler hver person til opptil 10 egne postkasser, private for dem, og 10 felles postkasser for hele firmaet er inkludert, deretter $3 i måneden per stykk. Faktureres per person som kobler til en postkasse, minst 2 personer.",
+    "businessCapCtaSeat": "Oppgrader til Business",
+    "businessSeatFeaturePrivate": "Private postkasser for hver person, opptil 10 hver",
+    "businessSeatFeatureCompany": "10 felles postkasser for hele firmaet inkludert, $3 i måneden for hver ekstra",
+    "businessSeatFeatureRules": "Mottakerregler for utgående e-post",
+    "errorYahooJapanShort": "Yahoo! JAPAN-e-post er en annen tjeneste enn Yahoo Mail og har ikke apppassord. Gå tilbake og velg IMAP / SMTP i stedet.",
+    "errorMicrosoft365HostShort": "Microsoft 365-postkasser godtar ikke passord her. Bruk Logg på med Microsoft.",
+    "microsoft365Notice": "Denne adressen bruker Microsoft 365, som ikke godtar passord fra e-postapper. Koble den til med Logg på med Microsoft.",
+    "mxHint": {
+      "gateway": "E-post til dette domenet går gjennom en sikkerhetsgateway ({provider}) som skjuler den egentlige e-postserveren. Spør IT-avdelingen om navnene på IMAP- og SMTP-serveren. Hvis bedriften bruker Microsoft 365, bruker du Logg på med Microsoft i stedet.",
+      "whereSiteground": "{provider} er vert for e-posten til dette domenet. Kopier servernavnet fra Site Tools: Email, Accounts, Mail Configuration. Bruk passordet til postkassen.",
+      "whereKrystal": "{provider} er vert for e-posten til dette domenet. Serveren er mail.yourdomain, eller servernavnet som vises i cPanel. Bruk passordet til postkassen."
+    },
+    "step0": {
+      "title": "Før du kobler til",
+      "openSettings": "Åpne innstillingene hos {provider}",
+      "twoStep": "Slå på totrinnsbekreftelse for {provider}-kontoen din.",
+      "imap": "Slå på IMAP-tilgang for e-postapper i e-postinnstillingene hos {provider}.",
+      "appPassword": "Lag et app-passord og lim det inn nedenfor. Det vanlige {provider}-passordet ditt virker ikke.",
+      "appPasswordIfTwoStep": "Bruk {provider}-passordet ditt. Hvis totrinnsbekreftelse er slått på, lager du et app-passord og bruker det i stedet.",
+      "code": "Lim inn autorisasjonskoden {provider} viser deg. Innloggingspassordet ditt virker ikke.",
+      "mailboxPassword": "Bruk passordet til denne e-postadressen, som settes under Email i {provider}-kontoen din. Det er ikke passordet du logger inn hos {provider} med.",
+      "tOnline": "Bruk det egne passordet for e-postprogrammer fra Telekom E-Mail Center. Innloggingspassordet ditt hos Telekom virker ikke.",
+      "virginMedia": "Lag et app-passord i appen My Virgin Media (Account details, deretter Virgin Media Mail) og lim det inn nedenfor. Det vanlige passordet ditt virker ikke.",
+      "accountPassword": "Bruk deretter det vanlige {provider}-passordet ditt.",
+      "domeneshopUsername": "Bruk brukernavnet til Domeneshop-postkassen (for eksempel name1), ikke e-postadressen. Skriv det inn i Brukernavn under Avanserte innstillinger.",
+      "attKey": "Lag en secure mail key i AT&T-profilen din (Settings, deretter Add secure mail key) og lim den inn nedenfor. AT&T-passordet ditt virker ikke.",
+      "yahooHosted": "E-posten til denne adressen ligger på Yahoos servere. Hvis passordet blir avvist, lager du et app-passord eller en mail key i sikkerhetsinnstillingene til e-postkontoen og bruker det."
+    },
+    "relayMode": {
+      "label": "Tilkoblingsrute",
+      "auto": "Automatisk",
+      "direct": "Bare direkte",
+      "relay": "Gjennom den faste adressen vår",
+      "autoHint": "MCPEmails kobler til direkte, og bruker den faste adressen vår hvis e-postleverandøren avviser den direkte tilkoblingen. Passer for de fleste innbokser.",
+      "directHint": "Aldri gjennom den faste adressen vår. Hvis e-postleverandøren avviser en tilkobling, prøver vi ikke igjen fra en annen adresse.",
+      "relayHint": "Alle tilkoblinger kommer fra én fast adresse som e-postleverandøren kan tillate. Hvis den adressen ikke kan nås, mislykkes tilkoblingen i stedet for å bruke en annen.",
+      "help": "Hvordan MCPEmails kobler til e-postserveren din. Endre dette hvis leverandøren bare godtar adresser den har tillatt.",
+      "save": "Lagre rute",
+      "saved": "Tilkoblingsruten er lagret.",
+      "saveError": "Kunne ikke lagre tilkoblingsruten. Prøv igjen."
+    }
   },
   "commandPalette": {
     "pageOverview": "Oversikt",
@@ -350,6 +656,7 @@
     "pageApprovals": "Godkjenninger",
     "pageSettings": "Innstillinger",
     "pageSecurity": "Sikkerhet",
+    "pageHelp": "Hjelp og kundestøtte",
     "groupTitlePage": "Side",
     "actionConnectInbox": "Koble til innboks",
     "groupTitleAction": "Handling",
@@ -391,7 +698,7 @@
   },
   "adminConsentLink": {
     "title": "Send denne lenken til IT-ansvarlig",
-    "body": "Send denne lenken til Microsoft 365-administratoren din. De logger på med administratorkontoen sin hos Microsoft og godkjenner én gang; de trenger ikke en MCP Emails-konto. Etter det kan alle i organisasjonen din koble til Outlook.",
+    "body": "Send denne lenken til Microsoft 365-administratoren din. De logger på med administratorkontoen sin hos Microsoft og godkjenner én gang; de trenger ikke en MCPEmails-konto. Etter det kan alle i organisasjonen din koble til Outlook.",
     "label": "Godkjenningslenke",
     "loading": "Lager lenke...",
     "copy": "Kopier",
@@ -404,20 +711,56 @@
   },
   "adminConsentResult": {
     "grantedTitle": "Godkjent",
-    "grantedBody": "Teamet ditt kan nå koble til Outlook i MCP Emails. Ingen trenger å godkjenne noe mer: hver person logger på med Microsoft når de kobler til sin egen postkasse.",
+    "grantedBody": "Teamet ditt kan nå koble til Outlook i MCPEmails. Ingen trenger å godkjenne noe mer: hver person logger på med Microsoft når de kobler til sin egen postkasse.",
     "cancelledTitle": "Ikke godkjent",
     "cancelledBody": "Godkjenningen ble avbrutt i Microsofts vindu, så ingenting er endret. Åpne lenken igjen når du er klar.",
     "failedTitle": "Godkjenningen gikk ikke gjennom",
     "failedBody": "Microsoft bekreftet ikke godkjenningen. Det krever en administratorkonto i Microsoft 365, for eksempel global administrator eller administrator for skyprogrammer. Logg på med en slik konto og åpne lenken igjen.",
     "link_invalidTitle": "Denne lenken er ikke gyldig",
-    "link_invalidBody": "Godkjenningslenken er ufullstendig eller har blitt endret. Be personen som sendte den om en ny fra MCP Emails-dashbordet sitt.",
+    "link_invalidBody": "Godkjenningslenken er ufullstendig eller har blitt endret. Be personen som sendte den om en ny fra MCPEmails-dashbordet sitt.",
     "link_expiredTitle": "Denne lenken har utløpt",
-    "link_expiredBody": "Godkjenningslenker virker i 7 dager. Be personen som sendte den om en ny fra MCP Emails-dashbordet sitt.",
+    "link_expiredBody": "Godkjenningslenker virker i 7 dager. Be personen som sendte den om en ny fra MCPEmails-dashbordet sitt.",
     "timed_outTitle": "Start på nytt",
     "timed_outBody": "Godkjenningen tok for lang tid eller ble fullført i en annen nettleser. Åpne godkjenningslenken igjen i denne nettleseren.",
     "unavailableTitle": "Noe gikk galt",
     "unavailableBody": "Vi kunne ikke starte godkjenningen. Prøv igjen om noen minutter.",
-    "closeHint": "Spørsmål? Skriv til hello@mcpemails.com.",
-    "openApp": "Åpne MCP Emails"
+    "closeHint": "Spørsmål? Skriv til support@mcpemails.com.",
+    "openApp": "Åpne MCPEmails"
+  },
+  "seasonal": {
+    "badge": "Black Week",
+    "line": "Black Week: ${firstYear} det første året, deretter ${renewal} i året. Du sparer ${saving}.",
+    "ends": "Slutter {date} kl. {time} norsk tid.",
+    "ctaAnnual": "Oppgrader til {plan} årlig",
+    "switchBody": "Black Week: bytt til årlig for ${firstYear} det første året, deretter ${renewal} i året. Ubrukte dager i inneværende måned trekkes fra, så du betaler litt mindre enn det i dag.",
+    "switchCta": "Bytt til årlig",
+    "switchBusy": "Klargjør...",
+    "ended": "Black Week-tilbudet er over, så ingenting ble belastet. Beløpene over er vanlig pris."
+  },
+  "annualSwitch": {
+    "title": "Bytt til årlig fakturering",
+    "body": "Betal for {plan} én gang i året og spar {percent} % sammenlignet med månedlig betaling.",
+    "current": "De ubrukte dagene i inneværende måned blir kreditert, så dagens belastning blir litt lavere enn et helt år. Du ser det nøyaktige beløpet før noe blir belastet.",
+    "cta": "Bytt til årlig",
+    "busy": "Forbereder...",
+    "noticeBody": "Du betaler for {plan} hver måned. Årlig fakturering koster {percent} % mindre.",
+    "noticeCta": "Se årlig fakturering",
+    "close": "Lukk"
+  },
+  "founder": {
+    "line": "Grunnleggerpris: ${price} i måneden, og den beholder du så lenge abonnementet løper. Gjelder de {total} første selskapene eller frem til 31. desember 2026, det som kommer først. Ekstra postkasser koster ${addon} i måneden hver.",
+    "places": "{left} av {total} plasser igjen",
+    "priceChanged": "Prisen endret seg før du bekreftet, så ingenting ble belastet. Beløpene over er prisen som gjelder nå."
+  },
+  "onboardingEntry": {
+    "finishSetup": "Fullfør oppsettet",
+    "resetTitle": "Tilbakestill oppstarten",
+    "resetBody": "Kun for interne kontoer. Nullstiller fremdriften i oppsettet og markørene for første kall i dette arbeidsområdet, slik at du kan gå gjennom oppsettet på nytt. Innbokser og nøkler forblir tilkoblet.",
+    "resetButton": "Tilbakestill oppstarten",
+    "resetFailed": "Kunne ikke tilbakestille oppstarten. Prøv igjen."
+  },
+  "help": {
+    "loading": "Laster hjelp…",
+    "loadError": "Kunne ikke laste hjelp. Last inn siden på nytt eller send e-post til support@mcpemails.com."
   }
 }

@@ -20,11 +20,17 @@ import { createElement } from 'react';
 import { useTranslations } from 'next-intl';
 import { installDom, mount, flush, waitFor } from '../../scripts/test-dom.mjs';
 
+// These cases cover the legacy inbox detail modal, which stays as the rollback
+// path (NEXT_PUBLIC_INBOX_SETTINGS_LEGACY=1) until the side panel release is
+// settled. The panel has its own suite: inbox-settings-panel-ui.test.mjs.
+process.env.NEXT_PUBLIC_INBOX_SETTINGS_LEGACY = '1';
+
 installDom();
 
 const { default: AppLocaleProvider } = await import('../i18n/AppLocaleProvider.jsx');
 const { DashboardApp } = await import('./App.jsx');
 const { SendAsEditor } = await import('./Pages.jsx');
+const { DashboardDataProvider } = await import('./data/dashboardData.jsx');
 const en = (await import('../../messages/en/dashboard.json', { with: { type: 'json' } })).default;
 const S = en.inboxes.detail.sendAs;
 
@@ -81,7 +87,8 @@ function Editor({ inbox, readOnly }) {
 }
 
 async function renderEditor(t, { readOnly = false } = {}) {
-  const view = await mount(createElement(AppLocaleProvider, null, createElement(Editor, { inbox: INBOX, readOnly })));
+  const view = await mount(createElement(AppLocaleProvider, null,
+    createElement(DashboardDataProvider, { workspaceId: WORKSPACE_ID }, createElement(Editor, { inbox: INBOX, readOnly }))));
   t.after(() => view.unmount());
   await waitFor(() => !view.container.textContent.includes(S.loading), { message: 'aliases loaded' });
   return view;
@@ -101,7 +108,7 @@ test('every locale has every Send As key, without < or an em dash', async () => 
   const keys = (obj, prefix = '') =>
     Object.entries(obj).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, `${prefix}${k}.`) : [`${prefix}${k}`]));
   const want = keys(S).sort();
-  for (const locale of ['en', 'es', 'fr', 'nb', 'zh']) {
+  for (const locale of ['en', 'es', 'fr', 'nb', 'zh', 'de']) {
     const messages = (await import(`../../messages/${locale}/dashboard.json`, { with: { type: 'json' } })).default;
     const copy = messages.inboxes.detail.sendAs;
     assert.deepEqual(keys(copy).sort(), want, `${locale} has the same keys`);

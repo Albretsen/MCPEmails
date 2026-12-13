@@ -1,0 +1,114 @@
+{
+  "_sources": [
+    "https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/deprecation-of-basic-authentication-exchange-online",
+    "https://mc.merill.net/message/MC1163922",
+    "https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-user-consent"
+  ],
+  "auth": {
+    "method": "oauth",
+    "label": "Accedi con Microsoft (OAuth 2.0), può servire l'approvazione dell'amministratore IT",
+    "helpUrl": "https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-user-consent",
+    "usernameForm": "Niente da digitare. Accedi con il tuo account Microsoft aziendale o scolastico sulla pagina di Microsoft e approvi l'accesso: qui non inserisci né password né password per le app. Le impostazioni IMAP e SMTP pubblicate per Microsoft 365 non valgono: MCPEmails si collega tramite Microsoft Graph.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Collega la posta Microsoft 365 a Claude e ChatGPT",
+    "description": "Collega una casella Microsoft 365 aziendale o scolastica a Claude, ChatGPT o Cursor. Accedi con Microsoft; spesso serve l'approvazione dell'amministratore IT."
+  },
+  "hero": {
+    "eyebrow": "Microsoft 365 + AI",
+    "titleLine1": "Collega la posta Microsoft 365",
+    "titleLine2": "a Claude, ChatGPT e Cursor",
+    "lead": "Dai al tuo agente AI la tua casella Outlook aziendale o scolastica. Accedi con Microsoft e, se la tua organizzazione lo richiede, invia al tuo amministratore IT un link per approvare MCPEmails per tutti.",
+    "meta0": "1 casella gratis, per sempre",
+    "meta1": "Accedi con Microsoft, senza password per le app",
+    "meta2": "Link di approvazione per l'amministratore IT incluso",
+    "answer": "Sì, a una condizione che dipende dalla tua organizzazione. MCPEmails collega le caselle Microsoft 365 aziendali e scolastiche tramite Microsoft Graph: fai clic su Collega con Microsoft e accedi con il tuo account aziendale. In molte organizzazioni, però, un amministratore IT deve prima approvare l'app una volta, perché i criteri di consenso predefiniti di Microsoft, in vigore dalla fine del 2025, impediscono ai dipendenti di approvare da soli i permessi di lettura della posta. Se succede, la dashboard ti dà un link di approvazione da inviare al tuo amministratore IT. L'amministratore lo apre, accede con il suo account Microsoft aziendale e approva MCPEmails una volta per tutta l'organizzazione, senza bisogno di un account MCPEmails; da quel momento tu e i tuoi colleghi vi collegate normalmente. Poi incolla un solo URL in Claude, ChatGPT, Cursor o in qualsiasi client MCP. Una casella è gratis, per sempre."
+  },
+  "method": {
+    "title": "Come si collega Microsoft 365: accesso con Microsoft, a volte con l'approvazione dell'amministratore",
+    "body": "Microsoft 365 si collega tramite <b>Microsoft Graph</b> con OAuth 2.0, non via IMAP. Accedi sulla pagina di Microsoft e approvi i permessi richiesti da MCPEmails: leggere e modificare la posta (<b>Mail.ReadWrite</b>), inviare posta (<b>Mail.Send</b>), restare collegato (<b>offline_access</b>) e il tuo profilo di base con l'indirizzo email. Microsoft indica che MCPEmails proviene da un autore verificato. È la tua organizzazione a decidere se puoi approvare tu quei permessi. Dalla fine del 2025 i criteri di consenso predefiniti di Microsoft non permettono più agli utenti normali di approvare i permessi di posta per un'app, quindi in molte organizzazioni alla prima persona che si collega viene chiesta l'approvazione dell'amministratore. Un amministratore approva una volta per tutta l'organizzazione, non una volta per persona."
+  },
+  "setup": [
+    {
+      "h": "Crea un account gratuito",
+      "p": "Registrati su MCPEmails, senza carta di credito. Il piano Free collega una casella, per sempre."
+    },
+    {
+      "h": "Scegli Outlook e collega con Microsoft",
+      "p": "Nella dashboard apri Collega casella, scegli Outlook, fai clic su Collega con Microsoft e accedi con il tuo account aziendale o scolastico."
+    },
+    {
+      "h": "Approva l'accesso, oppure invia il link all'amministratore",
+      "p": "Se Microsoft ti permette di approvare, accetta i permessi e la casella si collega. Se la tua organizzazione richiede l'approvazione dell'amministratore, la dashboard ti dà un link di approvazione da inviare al tuo amministratore IT. L'amministratore lo apre, accede con Microsoft e approva l'app una volta per tutta l'organizzazione; non ha bisogno di un account MCPEmails. Poi fai di nuovo clic su Collega con Microsoft."
+    },
+    {
+      "h": "Incolla l'URL MCP nella tua AI",
+      "p": "Incolla https://mcpemails.com/api/mcp in Claude, Cursor o ChatGPT, autorizza, e il tuo agente ha accesso alla casella."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Le password e le password per le app non funzionano: per questo usiamo Microsoft Graph",
+      "p": "Nel 2022 Microsoft ha rimosso l'autenticazione di base per IMAP e POP in tutti i tenant Exchange Online, e non può essere riattivata. Un accesso con password fallisce in un modo identico a quello di una password sbagliata, ed è per questo che tante persone reimpostano credenziali che erano corrette fin dall'inizio. MCPEmails non usa IMAP per Microsoft 365: accede con Microsoft e dialoga con Microsoft Graph, quindi non c'è nessuna password da digitare e nessuna impostazione del server da sbagliare."
+    },
+    {
+      "h": "L'approvazione dell'amministratore la decide la tua organizzazione, e un autore verificato non la aggira",
+      "p": "Con la modifica che Microsoft ha distribuito da fine ottobre 2025, i permessi di posta di Exchange rientrano nei criteri di consenso predefiniti gestiti da Microsoft: un utente che prova ad approvare un'app di posta vede invece una richiesta di approvazione dell'amministratore. Essere un autore verificato non cambia le cose. Il tuo amministratore IT può approvare MCPEmails per tutta l'organizzazione tramite il link di approvazione che la dashboard ti dà da inviargli, e deve farlo una sola volta."
+    },
+    {
+      "h": "Un account senza casella Exchange Online viene rifiutato",
+      "p": "Alcuni account Microsoft 365 non hanno una casella Exchange Online, per esempio un account amministratore senza licenza Exchange, o un'organizzazione la cui posta è ospitata altrove. In quel caso Microsoft Graph non ha nulla da aprire: MCPEmails rifiuta il collegamento e te lo dice. Se la tua posta si trova su un altro server, collega l'indirizzo con IMAP."
+    },
+    {
+      "h": "Se l'approvazione non è andata a buon fine, l'amministratore riapre il link",
+      "p": "La dashboard considera approvata la tua organizzazione solo quando Microsoft lo conferma. Se Microsoft non conferma l'approvazione, per esempio perché l'amministratore ha chiuso la pagina o ha rifiutato, Outlook resta bloccato e la dashboard te lo dice. Chiedi al tuo amministratore IT di riaprire il link di approvazione."
+    }
+  ],
+  "limits": [
+    "Outlook organizza la posta in cartelle, comprese le sottocartelle. Gli strumenti per le etichette valgono solo per Gmail, ma l'azione etichetta di un'automazione applica al messaggio una categoria di Outlook.",
+    "Microsoft Graph non può combinare una ricerca testuale con i filtri per non lette, allegati, contrassegnate o data. Quando una ricerca include del testo, quei filtri non vengono applicati e il risultato indica quali sono stati esclusi.",
+    "In invio sono ammessi fino a 10 MB di allegati per messaggio; il download degli allegati e l'inoltro dei messaggi originali funzionano fino a 25 MB.",
+    "La versione self-hosted si collega solo via IMAP e SMTP. L'accesso con Microsoft fa parte del servizio gestito."
+  ],
+  "faq": [
+    {
+      "q": "Claude funziona con la posta Microsoft 365?",
+      "a": "Sì. Collega la tua casella aziendale o scolastica a MCPEmails accedendo con Microsoft, incolla un solo URL MCP in Claude e Claude può leggere, cercare, inviare, rispondere, inoltrare, programmare e smistare la tua posta. Se la tua organizzazione richiede l'approvazione dell'amministratore, il tuo amministratore IT approva prima MCPEmails una volta, con il link che ti dà la dashboard."
+    },
+    {
+      "q": "Perché mi viene chiesta l'approvazione dell'amministratore?",
+      "a": "Per via dei criteri di consenso della tua organizzazione. Dalla fine del 2025 i criteri predefiniti di Microsoft impediscono ai dipendenti di approvare da soli i permessi di lettura della posta per le app, quindi al momento dell'accesso viene chiesta l'approvazione dell'amministratore. Non è un problema del tuo account. La dashboard ti dà un link di approvazione da inviare al tuo amministratore IT."
+    },
+    {
+      "q": "Che cosa deve fare il mio amministratore IT?",
+      "a": "Aprire il link di approvazione che gli invii, accedere con il suo account Microsoft aziendale e approvare l'app per l'organizzazione nella schermata di consenso di Microsoft, dove MCPEmails compare come autore verificato. Non ha bisogno di un account MCPEmails. Si fa una volta sola per tutta l'organizzazione. Dopo, tutti nell'organizzazione si collegano normalmente con Collega con Microsoft."
+    },
+    {
+      "q": "Mi servono una password per le app o le impostazioni IMAP?",
+      "a": "No. MCPEmails collega Microsoft 365 tramite Microsoft Graph dopo l'accesso con Microsoft, quindi non c'è nessuna password per le app da creare e nessun server IMAP o SMTP da inserire. Una password non funzionerebbe comunque: l'autenticazione di base è stata rimossa da Exchange Online nel 2022 e non può essere riattivata."
+    },
+    {
+      "q": "Che cosa può fare la mia AI in Microsoft 365?",
+      "a": "Leggere, cercare, inviare, rispondere e inoltrare; lavorare con le bozze; creare e usare cartelle, comprese le sottocartelle; spostare, copiare e archiviare; contrassegnare; eliminare spostando nel Cestino o in modo definitivo; inviare fino a 10 MB di allegati per messaggio e scaricare allegati o inoltrare messaggi originali fino a 25 MB; programmare gli invii; eseguire regole di automazione; gestire la tua firma."
+    },
+    {
+      "q": "La mia posta viene salvata sui vostri server?",
+      "a": "No. I messaggi vengono letti in tempo reale da Microsoft a ogni richiesta e passati al tuo client AI. Il token OAuth ottenuto con l'accesso Microsoft è cifrato a riposo e il contenuto dei messaggi non viene conservato. Eliminare la casella in MCPEmails interrompe subito il collegamento."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dai alla tua AI la tua casella Microsoft 365",
+    "sub": "Accedi con Microsoft. Se la tua organizzazione richiede l'approvazione dell'amministratore, basta un link al tuo amministratore IT per tutti. Una casella gratis per sempre."
+  },
+  "seeAlso": {
+    "intro": "Hai un indirizzo personale Outlook.com, Hotmail o Live?",
+    "label": "Collega Outlook.com",
+    "href": "/connect/outlook"
+  },
+  "guide": {
+    "intro": "Preferisci una guida passo passo?",
+    "label": "Collegare Outlook e Microsoft 365 al tuo agente AI tramite MCP",
+    "href": "/blog/connect-outlook-microsoft-365-ai-agent-mcp"
+  }
+}

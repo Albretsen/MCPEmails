@@ -95,6 +95,19 @@ type Row = Record<string, unknown>;
  * different query from `.is("deleted_at", null)`. Collapsing the two here would
  * make that defect invisible.
  */
+/**
+ * credential_inbox_scope (inbox visibility, migration 20261111190000): nothing
+ * in these fixtures is anyone's hidden private inbox, so every key is
+ * unrestricted. scheduled-send-tenancy.test.ts covers the refusals.
+ */
+function visibilityRpc(name: string, args: Record<string, unknown>) {
+  return Promise.resolve(
+    name === "credential_inbox_scope"
+      ? { data: { restricted: false, inbox_ids: args.p_inbox_ids ?? null }, error: null }
+      : { data: null, error: { message: `unexpected rpc ${name}` } },
+  );
+}
+
 function recordingClient(tables: Record<string, Row[]>) {
   const queries: RecordedQuery[] = [];
 
@@ -167,6 +180,9 @@ function recordingClient(tables: Record<string, Row[]>) {
         q.lte.push([column, value]);
         return builder;
       },
+      or() {
+        return builder;
+      },
       order() {
         return builder;
       },
@@ -199,7 +215,7 @@ function recordingClient(tables: Record<string, Row[]>) {
     return builder;
   };
 
-  return { client: { from }, queries, tables };
+  return { client: { from, rpc: visibilityRpc }, queries, tables };
 }
 
 /** A row as production stores it, projected down to what these paths read. */
@@ -209,6 +225,7 @@ function inboxRow(overrides: Row = {}): Row {
     workspace_id: WORKSPACE,
     status: "active",
     deleted_at: null,
+    parked_at: null,
     // No supported branch matches this, so the dispatcher's own
     // unsupported-provider throw becomes the "the gate passed" witness and
     // nothing ever opens a socket. See the header.
@@ -486,6 +503,8 @@ function triageHarness(inboxes: Row[], overrides: Partial<TriageDeps> = {}) {
       reclaimStaleLease: () => Promise.resolve(),
       listDueRules: () => Promise.resolve([]),
       claimRule: () => Promise.resolve(true),
+      inboxLeaseHeld: () => Promise.resolve(false),
+      abandonClaim: () => Promise.resolve(),
       releaseRule: (_id: string, update: Record<string, unknown>) => {
         released.push(update);
         return Promise.resolve();
@@ -607,4 +626,69 @@ Deno.test("the failing rule counts toward auto-disable rather than retrying fore
   assertEquals(release.consecutive_failures, 5);
   assertEquals(release.enabled, false);
   assertStringIncludes(String(release.disabled_reason), "inbox_unavailable");
+});
+
+Deno.test("an inbox switched to receive only fails with what is true, not a credential error", async () => {
+  // Reconnect can change a generic inbox from send-and-receive to receive only
+  // in place, with sends still queued against it. Those must not reach SMTP and
+  // come back as `imap_auth_failed`, which reads as revoked credentials.
+  const { summary, send } = await dispatchAgainst([
+    inboxRow({ provider: "imap", imap_host: "imap.example.com", imap_port: 993, smtp_host: null, smtp_port: null }),
+  ]);
+  assertEquals(summary.errored, 1);
+  assertEquals(summary.deferred, 0);
+  assertEquals(send.status, "error");
+  assertStringIncludes(String(send.error_detail), "receiving only");
+  assertStringIncludes(String(send.error_detail), "Nothing was sent");
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Parked inboxes (parked-inbox.ts)
+// ═══════════════════════════════════════════════════════════════════════════
+
+const PARKED_AT = "2026-11-01T00:00:00.000Z";
+
+Deno.test("a send scheduled BEFORE its inbox was parked is still delivered", async () => {
+  // The customer scheduled it while the plan covered the inbox (decision D4).
+  const { send } = await dispatchAgainst(
+    [inboxRow({ parked_at: PARKED_AT, parked_reason: "plan_limit" })],
+    { created_at: "2020-01-01T00:00:00.000Z" },
+  );
+  // Past every gate, stopped only by the unsupported provider: the witness.
+  assertStringIncludes(String(send.error_detail), "is not supported by the scheduled-send dispatcher");
+});
+
+Deno.test("a send created AFTER its inbox was parked fails with a clear detail", async () => {
+  const { summary, send } = await dispatchAgainst(
+    [inboxRow({ parked_at: PARKED_AT, parked_reason: "plan_limit" })],
+    { created_at: "2026-11-02T00:00:00.000Z" },
+  );
+  assertEquals(summary.errored, 1);
+  assertEquals(send.status, "error");
+  assertEquals(send.sent_at, null);
+  assertStringIncludes(String(send.error_detail), "is parked");
+  assertStringIncludes(String(send.error_detail), "Nothing was sent");
+});
+
+Deno.test("the dispatcher reads parked_at but does not filter on it in SQL", async () => {
+  const { queries } = await dispatchAgainst([inboxRow()]);
+  const [q] = queries.filter((query) => query.table === "inboxes");
+  const projection = (q.projection ?? "").split(",").map((c) => c.trim());
+  assert(projection.includes("parked_at"), "the parking rule needs parked_at in the projection");
+  assert(
+    !q.is.some(([column]) => column === "parked_at"),
+    "a SQL filter on parked_at would drop sends scheduled before parking",
+  );
+});
+
+Deno.test("the triage loader refuses a parked inbox, in SQL", async () => {
+  const { row, queries } = await loadForTriage([
+    inboxRow({ provider: "imap", parked_at: PARKED_AT, parked_reason: "plan_limit" }),
+  ]);
+  assertEquals(row, null);
+  const [q] = queries.filter((query) => query.table === "inboxes");
+  assert(
+    q.is.some(([column, value]) => column === "parked_at" && value === null),
+    "the loader must filter `parked_at is null`",
+  );
 });

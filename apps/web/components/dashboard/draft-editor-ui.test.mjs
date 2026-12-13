@@ -32,6 +32,11 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { installDom, mount, flush } from '../../scripts/test-dom.mjs';
 
+// These cases cover the legacy inbox detail modal, which stays as the rollback
+// path (NEXT_PUBLIC_INBOX_SETTINGS_LEGACY=1) until the side panel release is
+// settled. The panel has its own suite: inbox-settings-panel-ui.test.mjs.
+process.env.NEXT_PUBLIC_INBOX_SETTINGS_LEGACY = '1';
+
 installDom();
 
 const { default: AppLocaleProvider } = await import('../i18n/AppLocaleProvider.jsx');
@@ -65,6 +70,9 @@ function workspace(overrides = {}) {
 function inbox(overrides = {}) {
   return {
     id: INBOX_ID,
+    // Ada's own personal mailbox: she manages it whatever her role.
+    visibility: 'private',
+    ownerUserId: 'u-0001',
     label: 'work',
     address: 'work@acme.com',
     provider: 'imap',
@@ -388,6 +396,30 @@ test('inbox: a member may hide one mailbox even though the workspace switch is n
   assert.equal(box.disabled, false, 'hiding one mailbox affects only that mailbox');
   await click(box);
   assert.deepEqual(view.patches()[0].body, { draft_editor_hidden: true });
+});
+
+test('inbox: a member on a company mailbox sees the owner/admin reason once, not again in the draft editor box', async (t) => {
+  const NOTE = en.inboxes.companyAdminOnlyNote;
+  const view = await renderDashboard(t, {
+    route: 'inboxes',
+    userRole: 'member',
+    ws: workspace({ isOwner: false }),
+    inboxes: [inbox({ visibility: 'company', ownerUserId: 'u-0002' })],
+  });
+  await openInboxModal(view);
+  const box = inboxBox(view);
+
+  assert.equal(box.disabled, true, 'the per-mailbox setting belongs to whoever runs the mailbox');
+  // Text outside the collapsed "Signature & sending" panel, which repeats it
+  // only once opened.
+  const visible = [...view.container.querySelectorAll('[role="dialog"], .modal')]
+    .map((el) => {
+      const copy = el.cloneNode(true);
+      copy.querySelectorAll('details').forEach((d) => d.remove());
+      return copy.textContent;
+    })
+    .join('');
+  assert.equal(visible.split(NOTE).length - 1, 1, 'the reason is stated exactly once');
 });
 
 test('inbox: a mailbox outside the rollout gets no control at all', async (t) => {

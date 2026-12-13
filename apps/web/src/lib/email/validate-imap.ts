@@ -1,12 +1,16 @@
 import * as net from 'net';
+import { certFromNameMismatch, certNameMessage, type CertNameSource } from './cert-host-alias.ts';
 import * as tls from 'tls';
 import { sanitizeAuthDiagnostic } from './connection-config.ts';
+import { legacyTlsOptions } from './legacy-tls.ts';
 import {
   chooseImapPasswordMechanism,
+  shouldRetryPlainWithLogin,
   cramMd5Response,
   imapLoginArgument,
   parseImapCapabilities,
   type ImapPasswordMechanism,
+  saslPlainToken,
 } from './imap-auth.ts';
 
 export const IMAP_VALIDATION_TIMEOUT_MS = 10_000;
@@ -33,6 +37,11 @@ export type ImapValidationResult =
        * contains the credential or the address, and is safe to persist.
        */
       detail?: string;
+      /**
+       * The certificate the server presented, when the only problem was that it
+       * names a different host (see cert-host-alias.ts). Public data.
+       */
+      cert?: CertNameSource;
     };
 
 export interface ImapCredential {
@@ -167,36 +176,6 @@ function readTaggedResponse(socket: net.Socket, tag: string): Promise<TaggedResp
 }
 
 /**
- * Wait for a SASL continuation line. Servers send a bare "+" or "+ <base64>";
- * Yandex sends the bare form, so the space must not be required.
- */
-function readContinuation(socket: net.Socket): Promise<void> {
-  return new Promise((resolve, reject) => {
-    let buffer = '';
-    const cleanup = () => {
-      socket.removeListener('data', onData);
-      socket.removeListener('error', onError);
-      socket.removeListener('close', onClose);
-    };
-    const onData = (chunk: Buffer) => {
-      buffer += chunk.toString('utf8');
-      let newline = buffer.indexOf('\r\n');
-      while (newline >= 0) {
-        const line = buffer.slice(0, newline);
-        buffer = buffer.slice(newline + 2);
-        if (line.startsWith('+')) { cleanup(); resolve(); return; }
-        newline = buffer.indexOf('\r\n');
-      }
-    };
-    const onError = (error: Error) => { cleanup(); reject(error); };
-    const onClose = () => { cleanup(); reject(new Error('Socket closed before a SASL continuation.')); };
-    socket.on('data', onData);
-    socket.on('error', onError);
-    socket.on('close', onClose);
-  });
-}
-
-/**
  * Perform SASL PLAIN, tolerating servers that do not implement RFC 4959.
  *
  * RFC 4959 (SASL-IR) lets the base64 initial response ride along on the
@@ -210,20 +189,38 @@ function readContinuation(socket: net.Socket): Promise<void> {
  * exchange is retried on the same connection: send `AUTHENTICATE PLAIN`, wait
  * for the continuation, then send the token on its own line. A `NO` is a genuine
  * credential rejection and is never retried.
+ *
+ * A server that does not implement SASL-IR may instead ignore the inline
+ * response and answer with a "+" continuation, then wait for it on its own
+ * line. SurgeMail 8.2 does this (probed 2026-11-24 with a made-up account: no
+ * answer in 30s to the inline form, a tagged NO in 0.5s to the two-step one).
+ * Reading only for the tagged line turned that wait into a timeout, so a "+"
+ * is answered with the same token.
  */
 async function authenticatePlain(
   socket: net.Socket,
   username: string,
   password: string
 ): Promise<TaggedResponse & { token: string }> {
-  const token = Buffer.from(`\x00${username}\x00${password}`, 'utf8').toString('base64');
+  const token = saslPlainToken(username, password);
 
   await socketWrite(socket, `A0001 AUTHENTICATE PLAIN ${token}\r\n`);
-  const inline = await readTaggedResponse(socket, 'A0001');
+  const first = await readContinuationOrTagged(socket, 'A0001');
+  if ('continuation' in first) {
+    await socketWrite(socket, `${token}\r\n`);
+    return { ...(await readTaggedResponse(socket, 'A0001')), token };
+  }
+  const inline = first;
   if (inline.status !== 'BAD') return { ...inline, token };
 
   await socketWrite(socket, 'A0002 AUTHENTICATE PLAIN\r\n');
-  await readContinuation(socket);
+  // A server that does not offer PLAIN at all answers the bare form with a
+  // tagged NO instead of "+". Coremail does ("A0002 NO AUTHENTICATE Not support
+  // mechanism", imap.lzu.edu.cn, 2026-12-09); waiting only for "+" hung until
+  // the socket timeout and was reported as CONNECTION_TIMEOUT. Returning the
+  // refusal lets the caller fall back to LOGIN on the same connection.
+  const second = await readContinuationOrTagged(socket, 'A0002');
+  if (!('continuation' in second)) return { ...second, token };
   await socketWrite(socket, `${token}\r\n`);
   return { ...(await readTaggedResponse(socket, 'A0002')), token };
 }
@@ -348,12 +345,18 @@ export async function authenticateImapPassword(
   username: string,
   password: string
 ): Promise<TaggedResponse & { token: string; mechanism: ImapPasswordMechanism }> {
-  const mechanism = chooseImapPasswordMechanism(await readCapabilities(socket, greeting));
+  const caps = await readCapabilities(socket, greeting);
+  const mechanism = chooseImapPasswordMechanism(caps);
   const result = mechanism === 'LOGIN'
     ? await authenticateLogin(socket, username, password)
     : mechanism === 'CRAM-MD5'
       ? await authenticateCramMd5(socket, username, password)
       : await authenticatePlain(socket, username, password);
+  // A PLAIN refused as a mechanism (T-Online) never reached the password
+  // check: LOGIN on the same connection is the first real one.
+  if (mechanism === 'PLAIN' && shouldRetryPlainWithLogin(caps, result.status, result.text)) {
+    return { ...(await authenticateLogin(socket, username, password)), mechanism: 'LOGIN' };
+  }
   return { ...result, mechanism };
 }
 
@@ -378,7 +381,8 @@ function connectTls(host: string, port: number, servername: string, onSocket: (s
     // match. Splitting them is what lets the pinned address be an IP without
     // weakening certificate validation: Node's checkServerIdentity prefers
     // `servername` over `host`.
-    const socket = tls.connect({ host, port, servername, rejectUnauthorized: true });
+    // legacyTlsOptions is empty except for docomo's exact hosts (legacy-tls.ts).
+    const socket = tls.connect({ host, port, servername, rejectUnauthorized: true, ...legacyTlsOptions(servername) });
     onSocket(socket);
     socket.once('secureConnect', () => { socket.removeListener('error', reject); resolve(socket); });
     socket.once('error', reject);
@@ -387,7 +391,7 @@ function connectTls(host: string, port: number, servername: string, onSocket: (s
 
 function upgradeTls(host: string, plain: net.Socket, onSocket: (socket: net.Socket) => void): Promise<tls.TLSSocket> {
   return new Promise((resolve, reject) => {
-    const socket = tls.connect({ socket: plain, servername: host, rejectUnauthorized: true });
+    const socket = tls.connect({ socket: plain, servername: host, rejectUnauthorized: true, ...legacyTlsOptions(host) });
     onSocket(socket);
     socket.once('secureConnect', () => { socket.removeListener('error', reject); resolve(socket); });
     socket.once('error', reject);
@@ -473,6 +477,10 @@ export async function validateImapCredential(cred: ImapCredential): Promise<Imap
       // "that server name does not exist" is the only useful thing to say.
       if (error.code === 'ENOTFOUND' || error.code === 'EAI_AGAIN') return { ok: false, code: 'HOST_NOT_FOUND', message: IMAP_VALIDATION_MESSAGES.HOST_NOT_FOUND, phase };
       const tlsError = phase === 'tls' || error.code?.startsWith('ERR_TLS') || error.code?.includes('CERT');
+      // A certificate for another name: the server is fine, the name typed is
+      // an alias. The route can retry with the certificate's name.
+      const cert = certFromNameMismatch(caught);
+      if (cert) return { ok: false, code: 'TLS_HANDSHAKE_FAILED', message: certNameMessage(cred.host, cert), phase: 'tls', cert };
       return tlsError
         ? { ok: false, code: 'TLS_HANDSHAKE_FAILED', message: IMAP_VALIDATION_MESSAGES.TLS_HANDSHAKE_FAILED, phase }
         : { ok: false, code: 'IMAP_PROTOCOL_ERROR', message: IMAP_VALIDATION_MESSAGES.IMAP_PROTOCOL_ERROR, phase };

@@ -104,7 +104,7 @@ const ORIGINAL = octets(MARKETING);
 
 function relay(overrides: Partial<Parameters<typeof buildRelayForwardMime>[0]> = {}) {
   return buildRelayForwardMime({
-    from: "MCP Emails <hello@mcpemails.com>",
+    from: "MCPEmails <hello@mcpemails.com>",
     to: ["archive@example.com"],
     subject: "Fwd: Big sale – today",
     messageId: "test-relay-1",
@@ -172,7 +172,7 @@ Deno.test("a standard parser sees the HTML, the cid image and the PDF in the for
 Deno.test("the outer message is what a mail client would build: mixed, intro first, original second", () => {
   const { bytes } = relay();
   const head = bytesToSingleByteString(bytes.subarray(0, 600));
-  assertStringIncludes(head, "From: MCP Emails <hello@mcpemails.com>\r\n");
+  assertStringIncludes(head, "From: MCPEmails <hello@mcpemails.com>\r\n");
   assertStringIncludes(head, "To: archive@example.com\r\n");
   assertStringIncludes(head, "Subject: =?UTF-8?B?");
   assertStringIncludes(head, "Message-ID: <test-relay-1@mcpemails.com>\r\n");
@@ -326,4 +326,46 @@ Deno.test("singleByteTextToBytes is the exact inverse of the IMAP literal decode
   const asRead = new TextDecoder("latin1").decode(all);
   assertNotEquals(asRead.charCodeAt(0x85), 0x85, "the decoder really does remap 0x80-0x9F");
   assertEquals(singleByteTextToBytes(asRead), all, "and every octet comes back");
+});
+
+Deno.test("a rule's forward carries its marker on the outer message, and the original's bytes are untouched", () => {
+  const original = new TextEncoder().encode(
+    "From: a@example.com\r\nSubject: Invoice\r\nContent-Type: text/plain\r\n\r\nBody bytes\r\n",
+  );
+  const base = {
+    from: "x@example.com",
+    to: ["y@example.com"],
+    subject: "Fwd: Invoice",
+    messageId: "m",
+    introText: "intro",
+    original,
+    includeAttachments: true,
+    asAttachment: false,
+  };
+  const marked = new TextDecoder().decode(
+    buildRelayForwardMime({ ...base, extraHeaders: ["X-MCPEmails-Rule-Forward: 1"] }).bytes,
+  );
+  const [outer] = marked.split("\r\n\r\n");
+  if (!outer.includes("X-MCPEmails-Rule-Forward: 1")) throw new Error("marker not on the outer headers");
+  if (!marked.includes("Body bytes")) throw new Error("original body lost");
+  const plain = new TextDecoder().decode(buildRelayForwardMime(base).bytes);
+  if (plain.includes("X-MCPEmails-Rule-Forward")) throw new Error("an ordinary forward is not marked");
+});
+
+// ── files the caller adds (MCPE-36) ─────────────────────────────────────────
+
+Deno.test("added files follow the original as their own parts; the original is untouched", () => {
+  const extra = Uint8Array.from([0, 1, 2, 250, 251, 252, 37, 80, 68, 70]);
+  let binary = "";
+  for (const b of extra) binary += String.fromCharCode(b);
+  const { bytes } = relay({
+    extraAttachments: [{ filename: "added.pdf", mime_type: "application/pdf", data: btoa(binary) }],
+  });
+  const { body: originalBody } = splitRawMessage(ORIGINAL);
+  assertEquals(splitRawMessage(outerPart(bytes, 1)).body, originalBody, "original still byte for byte");
+  const parsed = parseEmail(bytesToSingleByteString(bytes));
+  assertEquals(parsed.attachments.map((a) => a.filename).sort(), ["added.pdf", "logo.png", "terms.pdf"]);
+  const added = parsed.attachments.find((a) => a.filename === "added.pdf")!;
+  assertEquals([...added.content], [...extra]);
+  assertEquals(added.mimeType, "application/pdf");
 });

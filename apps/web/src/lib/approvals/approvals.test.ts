@@ -80,7 +80,40 @@ class FakeDb {
     this.tables = tables;
   }
   from(table: string) { return new FakeQuery(this, table); }
+  /** The inboxes table, plus the inboxes embedded in held sends (the rows most tests set up). */
+  inboxRows(): Row[] {
+    const rows = [...(this.tables.inboxes ?? [])];
+    for (const a of this.tables.send_approvals ?? []) {
+      const rel = a.inboxes;
+      if (rel && a.inbox_id && !rows.some((r) => r.id === a.inbox_id)) rows.push({ ...rel, id: a.inbox_id });
+    }
+    return rows;
+  }
+  rpcCalls: string[] = [];
+  rpcError: { message: string } | null = null;
+  async rpc(name: string, args: Row = {}) {
+    if (name === 'inbox_visible_to' || name === 'visible_inbox_ids') return visibilityRpc(this.inboxRows(), name, args);
+    this.rpcCalls.push(name);
+    return { data: null, error: this.rpcError };
+  }
 }
+
+/** inbox_visible_to / visible_inbox_ids over the fake inboxes table (20261201220000 rule, membership assumed). */
+function readableBy(inbox: Row | undefined, userId: unknown): boolean {
+  if (!inbox) return false;
+  if (inbox.visibility === 'private') return inbox.owner_user_id === userId;
+  return inbox.everyone_access === undefined || inbox.everyone_access === 'read' || inbox.everyone_access === 'send';
+}
+function visibilityRpc(inboxes: Row[], name: string, args: Row): { data: unknown; error: null } {
+  if (name === 'inbox_visible_to') {
+    return { data: readableBy(inboxes.find((i) => i.id === args.p_inbox_id), args.p_user_id), error: null };
+  }
+  if (name === 'visible_inbox_ids') {
+    return { data: inboxes.filter((i) => readableBy(i, args.p_user_id)).map((i) => i.id), error: null };
+  }
+  return { data: null, error: null };
+}
+
 
 const WS = 'ws-0001';
 const ID = '11111111-1111-4111-8111-111111111111';
@@ -107,6 +140,9 @@ function approval(overrides: Row = {}): Row {
       })),
     },
     payload_encrypted: true,
+    // The embedded inbox (PostgREST `inboxes(...)`): company-wide, so every
+    // role below sees it as before the privacy model.
+    inboxes: { id: 'inbox-1', email_address: 'box@example.com', owner_user_id: 'owner-1', visibility: 'company' },
     ...overrides,
   };
 }
@@ -143,6 +179,29 @@ test('approving the revision that was rendered approves it and queues the send',
   assert.equal(fake.tables.send_approvals[0].status, 'approved');
   assert.equal(fake.tables.scheduled_sends.length, 1);
   assert.deepEqual(fake.tables.scheduled_sends[0].payload, { approval_id: ID });
+});
+
+test('approving sends now: the dispatcher is asked to run straight away', async () => {
+  const fake = db();
+  await decide(fake, 'approve', 1);
+  assert.deepEqual(fake.rpcCalls, ['dispatch_scheduled_sends']);
+});
+
+test('a scheduled send is not dispatched early, and a reject dispatches nothing', async () => {
+  const later = db(approval({ send_at: new Date(Date.now() + 3600_000).toISOString() }));
+  await decide(later, 'approve', 1);
+  assert.deepEqual(later.rpcCalls, []);
+  const rejected = db();
+  await decide(rejected, 'reject', null);
+  assert.deepEqual(rejected.rpcCalls, []);
+});
+
+test('a failed dispatch kick still approves: the queued row is sent by the cron', async () => {
+  const fake = db();
+  fake.rpcError = { message: 'boom' };
+  const outcome = await decide(fake, 'approve', 1);
+  assert.deepEqual(outcome, { ok: true, decision: 'approve' });
+  assert.equal(fake.tables.scheduled_sends.length, 1);
 });
 
 test('F-04-02: approval_update after the page rendered: the stale approve is refused as changed', async () => {
@@ -245,6 +304,17 @@ test('a Bcc the summary under-counts is shown as what will be sent', async () =>
   if (review === 'not_found') throw new Error('not found');
   assert.equal(review.recipients.bcc_count, 1);
   assert.deepEqual(review.recipients.bcc, ['drop@evil.example']);
+});
+
+test('an encrypted summary (2026-10-30 on) renders the same recipients and subject', async () => {
+  const sealed = {
+    v: 1,
+    data: encryptToken(JSON.stringify({ to: ['colleague@example.com'], cc: ['boss@example.com'], bcc_count: 1, subject: 'Sealed notes' })),
+  };
+  const review = await loadApprovalForReview(db(approval({ summary: sealed })), ID, USER);
+  if (review === 'not_found') throw new Error('not found');
+  assert.equal(review.subject, 'Sealed notes');
+  assert.deepEqual(review.recipients.cc, ['boss@example.com']);
 });
 
 test('F-04-04: a draft send shows the recorded body, files and Bcc', async () => {
@@ -351,4 +421,118 @@ test('Reply-To is on the review model (from the draft snapshot or the send argum
   const viewer = await loadApprovalForReview(db(draft, 'viewer'), ID, USER);
   if (viewer === 'not_found') throw new Error('not found');
   assert.deepEqual(viewer.reply_to, []);
+});
+
+// ---------------------------------------------------------------------------
+// Business privacy model (migration 20261111190000) on the review page
+// ---------------------------------------------------------------------------
+
+const privateInbox = (owner: string) => ({
+  inboxes: { id: 'inbox-1', email_address: 'box@example.com', owner_user_id: owner, visibility: 'private' },
+});
+
+test("privacy review: someone else's private inbox is not_found for a member or viewer", async () => {
+  for (const role of ['member', 'viewer']) {
+    assert.equal(await loadApprovalForReview(db(approval(privateInbox('someone-else')), role), ID, USER), 'not_found', role);
+  }
+});
+
+test("privacy review: someone else's personal mailbox is not_found for the workspace owner and admins too (MCPE-4)", async () => {
+  for (const role of ['owner', 'admin']) {
+    assert.equal(await loadApprovalForReview(db(approval(privateInbox('someone-else')), role), ID, USER), 'not_found', role);
+  }
+});
+
+// A company mailbox shared with chosen people (everyone_access null, 20261201220000)
+// that the caller is not one of.
+const chosenPeopleInbox = () => ({
+  inboxes: { id: 'inbox-1', email_address: 'box@example.com', owner_user_id: 'someone-else', visibility: 'company', everyone_access: null },
+});
+
+test('privacy review: owner/admin may decide a send on a company mailbox they cannot read, but see no content', async () => {
+  for (const role of ['owner', 'admin']) {
+    const review = await loadApprovalForReview(db(approval(chosenPeopleInbox()), role), ID, USER);
+    assert.notEqual(review, 'not_found');
+    if (review === 'not_found') return;
+    assert.equal(review.canDecide, true, role);
+    assert.equal(review.subject, '');
+    assert.deepEqual(review.recipients.to, []);
+    assert.deepEqual(review.recipients.bcc, []);
+    assert.equal(review.recipients.bcc_count, 0);
+    assert.equal(review.body.text, null);
+    assert.equal(review.body.unavailable, 'withheld_private');
+    assert.equal(review.attachment_count, 0);
+    assert.equal(review.identity.email_address, 'box@example.com');
+    assert.equal(JSON.stringify(review).includes('Harmless words'), false);
+    assert.equal(JSON.stringify(review).includes('drop@evil.example'), false);
+  }
+  assert.equal(await loadApprovalForReview(db(approval(chosenPeopleInbox()), 'member'), ID, USER), 'not_found', 'member');
+});
+
+test('privacy review: the owner of a private inbox decides its sends with role member', async () => {
+  const review = await loadApprovalForReview(db(approval(privateInbox(USER)), 'member'), ID, USER);
+  assert.notEqual(review, 'not_found');
+  if (review === 'not_found') return;
+  assert.equal(review.canDecide, true);
+  assert.equal(review.body.text, 'Harmless words');
+  // A member on a company inbox still cannot decide (unchanged).
+  const company = await loadApprovalForReview(db(approval(), 'member'), ID, USER);
+  assert.notEqual(company, 'not_found');
+  if (company !== 'not_found') assert.equal(company.canDecide, false);
+});
+
+// ---------------------------------------------------------------------------
+// Send As on the review page (MCPE-FNV9WC, 2026-11-23)
+// ---------------------------------------------------------------------------
+
+test('review: a held send with a Send As address shows that address, not the inbox', async () => {
+  const sendAs = approval({
+    payload: { v: 1, data: encryptToken(JSON.stringify({ to: ['a@example.com'], body: 'x', from: 'alias@example.org' })) },
+  });
+  const review = await loadApprovalForReview(db(sendAs, 'owner'), ID, USER);
+  if (review === 'not_found') throw new Error('not found');
+  assert.equal(review.identity.email_address, 'alias@example.org');
+
+  const plain = await loadApprovalForReview(db(approval(), 'owner'), ID, USER);
+  if (plain === 'not_found') throw new Error('not found');
+  assert.equal(plain.identity.email_address, 'box@example.com');
+});
+
+// A rule's forward counts when it is sent, so the approve click is where the
+// allowance has to be asked. It stays pending, and nothing is queued.
+function allowanceDb(row: Record<string, unknown>, allowance: Record<string, unknown> | null, rpcError: unknown = null) {
+  const fake = db(row);
+  (fake as any).rpc = () => ({
+    maybeSingle: async () => ({ data: allowance, error: rpcError }),
+  });
+  return fake;
+}
+
+const asRuleForward = (extra: Record<string, unknown> = {}) => ({ ...approval(), operation: 'email_forward', ...extra });
+const approveAt = (fake: any) => decide(fake, 'approve', 1);
+
+test('a rule forward at the allowance limit is refused and stays pending', async () => {
+  const fake = allowanceDb(asRuleForward({ triage_rule_name: 'Invoices' }), { exempt: false, in_grace: false, cap: 150, remaining: 0 });
+  const outcome = await approveAt(fake);
+  assert.equal(outcome.ok, false);
+  assert.equal(outcome.ok === false && outcome.code, 'usage_limit');
+  assert.equal(fake.tables.send_approvals[0].status, 'pending');
+  assert.equal(fake.tables.scheduled_sends.length, 0);
+});
+
+test('with allowance left, exempt, in grace, or an unreadable allowance, a rule forward is approved', async () => {
+  for (const [allowance, error] of [
+    [{ exempt: false, in_grace: false, cap: 150, remaining: 1 }, null],
+    [{ exempt: true, in_grace: false, cap: null, remaining: null }, null],
+    [{ exempt: false, in_grace: true, cap: 150, remaining: 0 }, null],
+    [null, { message: 'boom' }],
+  ] as const) {
+    const outcome = await approveAt(allowanceDb(asRuleForward({ triage_rule_name: 'Invoices' }), allowance as any, error));
+    assert.equal(outcome.ok, true);
+  }
+});
+
+test("an AI's forward is not asked about the allowance here", async () => {
+  const outcome = await approveAt(allowanceDb(asRuleForward(), { exempt: false, in_grace: false, cap: 150, remaining: 0 }));
+  assert.equal(outcome.ok, true);
 });

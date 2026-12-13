@@ -9,7 +9,10 @@
  *
  * Key properties:
  * - Only S256 PKCE is supported; "plain" is intentionally omitted.
- * - Only public clients (token_endpoint_auth_method: "none") are supported.
+ * - DCR and CIMD clients are public (token_endpoint_auth_method "none", listed
+ *   first). client_secret_basic and client_secret_post are for confidential
+ *   clients an admin registers on /admin/oauth-clients (Slack, M365, Copilot
+ *   Studio); /api/oauth/register never issues a secret.
  * - All scopes the MCP server enforces are advertised here so clients can
  *   request them up front during the authorization flow, plus the two OIDC
  *   identity scopes (`openid`, `email`) that grant no mailbox access and only
@@ -28,9 +31,9 @@
  *   endpoint stays because every client that already registered through it
  *   keeps working, and clients that do not implement CIMD still need it.
  *
- * No authentication required. Cached for 1 hour.
+ * No authentication required. Cached for 1 hour by clients, 1 day by the CDN.
  */
-import { authorizationServerMetadata } from '@/lib/oauth/metadata';
+import { authorizationServerMetadata, DISCOVERY_CACHE_CONTROL } from '@/lib/oauth/metadata';
 
 // CORS — discovery documents must be readable cross-origin by browser-based
 // MCP clients during the OAuth flow. Unauthenticated, no cookies → wildcard.
@@ -50,7 +53,7 @@ export async function GET() {
   return Response.json(authorizationServerMetadata(), {
     headers: {
       ...CORS_HEADERS,
-      'Cache-Control': 'max-age=3600',
+      'Cache-Control': DISCOVERY_CACHE_CONTROL,
     },
   });
 }

@@ -168,7 +168,7 @@ Deno.test("executeListInbox resolves on a session, passes it to the lister, and 
 
 Deno.test("listImapMessages takes the resolved connection, or opens one, and still owns the close", () => {
   const body = functionSource("listImapMessages");
-  assert(body.includes("client = resolvedOn?.take() ?? await ImapClient.connect({"));
+  assert(body.includes("client = resolvedOn?.take() ?? await connectInboxImap(inbox, password);"));
   assert(/\} finally \{[\s\S]*if \(client\) await /.test(body), "one owner, one close");
 });
 

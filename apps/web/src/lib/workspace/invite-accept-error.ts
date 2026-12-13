@@ -62,13 +62,13 @@ export function mapInviteAcceptError(message: string): InviteAcceptErrorResponse
   const msg = message ?? '';
 
   if (msg.includes('invite_not_found')) {
-    return { status: 404, body: { error: 'Invite not found.' } };
+    return { status: 404, body: { error: 'Invite not found.', error_code: 'invite_not_found' } };
   }
   if (msg.includes('invite_already_accepted')) {
-    return { status: 409, body: { error: 'This invite has already been accepted.' } };
+    return { status: 409, body: { error: 'This invite has already been accepted.', error_code: 'invite_already_accepted' } };
   }
   if (msg.includes('invite_expired')) {
-    return { status: 410, body: { error: 'This invite has expired.' } };
+    return { status: 410, body: { error: 'This invite has expired.', error_code: 'invite_expired' } };
   }
   if (msg.includes('invite_email_mismatch')) {
     return {
@@ -80,7 +80,7 @@ export function mapInviteAcceptError(message: string): InviteAcceptErrorResponse
     };
   }
   if (msg.includes('already_a_member')) {
-    return { status: 409, body: { error: 'You are already a member of this workspace.' } };
+    return { status: 409, body: { error: 'You are already a member of this workspace.', error_code: 'already_a_member' } };
   }
 
   // Both of these are re-checks the RPC performs at REDEMPTION time, because an
@@ -91,7 +91,7 @@ export function mapInviteAcceptError(message: string): InviteAcceptErrorResponse
     return {
       status: 403,
       body: {
-        error: 'This workspace has no seat available. Its owner needs the Team plan to add collaborators.',
+        error: 'This workspace has no seat available. Its owner needs the Business plan to add collaborators.',
         error_code: 'member_limit_reached',
         upgrade_url: '/pricing',
       },

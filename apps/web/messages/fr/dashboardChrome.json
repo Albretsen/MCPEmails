@@ -3,6 +3,7 @@
     "connectedSuccess": "Boîte {provider} connectée avec succès.",
     "inboxLimitReached": "Vous avez atteint la limite de boîtes sur {plan}. Passez à la formule supérieure pour en connecter davantage.",
     "tokenExchangeFailed": "Impossible de connecter la boîte. L'échange de jeton avec le fournisseur a échoué. Veuillez réessayer.",
+    "gmailOauthUnavailable": "La connexion avec Google n'est pas disponible pour une nouvelle boîte Gmail dans cet espace de travail. Connectez plutôt Gmail avec un mot de passe d'application, qui fonctionne avec toutes les offres.",
     "connectionCancelled": "Connexion de la boîte annulée.",
     "adminConsentRequired": "Votre organisation doit autoriser l'accès à la boîte avant que vous puissiez connecter Outlook. Microsoft empêche les employés de l'autoriser eux-mêmes.",
     "adminConsentAction": "Obtenir un lien pour votre administrateur informatique",
@@ -10,10 +11,16 @@
     "adminConsentGrantedAction": "Connecter Outlook",
     "adminConsentFailed": "Microsoft n'a pas confirmé l'approbation : Outlook reste donc bloqué. L'approbation nécessite un compte administrateur Microsoft 365 ; envoyez le lien d'approbation à votre administrateur informatique.",
     "adminConsentFailedAction": "Obtenir le lien d'approbation",
-    "outlookEmailMissing": "Votre compte Microsoft ne nous a transmis aucune adresse e-mail, nous n'avons donc pas pu le connecter. Essayez avec un autre compte Microsoft ou contactez le support à hello@mcpemails.com.",
+    "outlookEmailMissing": "Votre compte Microsoft ne nous a transmis aucune adresse e-mail, nous n'avons donc pas pu le connecter. Essayez avec un autre compte Microsoft ou contactez le support à support@mcpemails.com.",
     "inboxExistsOtherProvider": "Cette adresse est déjà connectée par une autre méthode (par exemple IMAP, Gmail ou Outlook) : nous n'avons pas touché à cette boîte. Pour changer de méthode de connexion, supprimez d'abord cette boîte, puis connectez-la à nouveau.",
-    "outlookNoMailbox": "Ce compte Microsoft n'a pas de boîte aux lettres Outlook (Exchange Online), il n'y a donc rien à connecter. C'est fréquent pour les comptes administrateur sans licence Exchange, ou lorsque la messagerie de l'organisation est hébergée ailleurs. Si votre messagerie est sur un autre serveur, connectez l'adresse en IMAP.",
+    "inboxOwnedByOther": "Une autre personne de cet espace de travail a déjà connecté cette adresse comme boîte privée, rien n'a donc été modifié.",
+    "privateInboxLimitReached": "Vous avez déjà le nombre maximal de boîtes privées par personne. Rendez-en une accessible à toute l'entreprise, puis connectez celle-ci.",
+    "outlookNoMailbox": "Ce compte Microsoft n'a pas de boîte aux lettres Outlook (Exchange Online), il n'y a donc rien à connecter. C'est fréquent pour les comptes administrateur sans licence Exchange, ou lorsque la messagerie de l'organisation est hébergée ailleurs. Si votre messagerie est sur un autre serveur, connectez l'adresse en IMAP. Connecté avec le mauvais compte Microsoft ? Connectez Outlook à nouveau et choisissez le bon compte.",
+    "zohoImapDisabled": "Zoho vous a connecté, mais l'accès IMAP est désactivé pour ce compte, donc aucune boîte n'a été ajoutée. Activez IMAP dans Zoho Mail, sous Paramètres, Comptes de messagerie, Accès IMAP, puis réessayez. Zoho Mail Free n'inclut pas IMAP.",
+    "fastmailImapRefused": "Fastmail vous a connecté, mais cette connexion n'a pas pu ouvrir votre boîte mail, donc aucune boîte n'a été ajoutée. Utilisez plutôt un mot de passe d'application, ou réessayez plus tard.",
+    "zohoNoMailbox": "Zoho vous a connecté, mais ce compte Zoho n'a pas de boîte Zoho Mail, donc aucune boîte n'a été ajoutée. Configurez d'abord Zoho Mail pour ce compte, puis réessayez. La connexion en IMAP nécessite aussi une offre Zoho Mail payante.",
     "connectionFailed": "Échec de la connexion de la boîte ({error}). Veuillez réessayer.",
+    "contactSupport": "Contacter le support",
     "checkoutSuccess": "Bienvenue dans {plan}. Votre abonnement s'active maintenant ; cela peut prendre un moment.",
     "checkoutSuccessPlanFallback": "votre nouvelle formule",
     "checkoutFeedback": {
@@ -36,6 +43,8 @@
     "checkoutPanel": {
       "title": "Vous êtes maintenant sur {plan}",
       "subtitle": "Paiement reçu. Un reçu part vers votre adresse e-mail.",
+      "subtitleEur": "Votre forfait est actif. Si vous avez payé par prélèvement bancaire, il peut prendre quelques jours ouvrés, et vous avez un accès complet en attendant.",
+      "subtitleProcessing": "Votre prélèvement bancaire est en cours de traitement, ce qui peut prendre quelques jours ouvrés. Vous avez un accès complet en attendant.",
       "close": "Fermer",
       "planLabel": "Formule",
       "priceLabel": "Prix",
@@ -51,6 +60,7 @@
       "activatingTitle": "Presque terminé",
       "activating": "Activation de votre abonnement en cours. Cela prend quelques secondes et la page se met à jour toute seule.",
       "activatingSlow": "Votre paiement a bien été effectué. L'activation prend plus de temps que d'habitude ; rechargez la page dans un instant si rien n'a changé.",
+      "activatingSlowNeutral": "L'activation prend plus de temps que d'habitude ; rechargez la page dans un instant si rien n'a changé.",
       "billingDetailsNote": "Votre prix et votre date de renouvellement se trouvent dans Facturation.",
       "connectCta": "Connecter une autre boîte",
       "billingCta": "Voir la facturation"
@@ -68,6 +78,7 @@
     "connectionCheckFailedRetry": "La vérification de la connexion a échoué. Veuillez réessayer.",
     "connectionHealthy": "La connexion est saine.",
     "inboxConnectedSuccess": "{label} connecté avec succès.",
+    "inboxConnectedHost": "{label} connecté via {host}, le nom figurant sur le certificat de votre serveur.",
     "inboxConnectedAdjusted": "{label} connecté. Votre serveur a accepté IMAP {imapPort} ({imapSecurity}) et SMTP {smtpPort} ({smtpSecurity}) : c’est ce que nous avons enregistré.",
     "inboxConnectedAdjustedImap": "{label} connecté. Votre serveur a accepté IMAP {imapPort} ({imapSecurity}) : c’est ce que nous avons enregistré.",
     "inboxConnectedAdjustedSmtp": "{label} connecté. Votre serveur a accepté SMTP {smtpPort} ({smtpSecurity}) : c’est ce que nous avons enregistré.",
@@ -91,21 +102,48 @@
     "densityLabel": "Densité",
     "densityCompact": "Compacte",
     "densitySpacious": "Spacieuse",
-    "firstRunTitle": "Bienvenue sur mcpemails",
+    "firstRunTitle": "Bienvenue sur MCPEmails",
     "firstRunBody": "Connectez votre première boîte pour obtenir un point de terminaison MCP fonctionnel en moins d'une minute.",
     "firstRunCta": "Connecter une boîte",
-    "inviteSentNotDelivered": "Invitation créée pour {email}, mais l'e-mail n'a pas pu être envoyé. Utilisez Renvoyer sur l'invitation en attente.",
+    "paymentIssueDeclined": "Votre dernier paiement n'a pas abouti. Votre offre reste active pendant que nous réessayons.",
+    "paymentIssueDeclinedCta": "Mettre à jour le paiement",
+    "paymentIssueConfirm": "Votre banque vous demande de confirmer le dernier paiement. Votre offre reste active.",
+    "paymentIssueConfirmCta": "Confirmer le paiement",
+    "inboxAlertOne": "{address} doit être reconnectée. Sa connexion ne fonctionne plus : votre application d'IA ne peut plus lire, rédiger ni envoyer depuis cette boîte.",
+    "inboxAlertMany": "{count} boîtes doivent être reconnectées. Leur connexion ne fonctionne plus : votre application d'IA ne peut plus les utiliser.",
+    "inboxAlertReconnect": "Reconnecter",
+    "inboxAlertOpenInboxes": "Ouvrir les boîtes",
     "inviteResent": "Invitation renvoyée à {email}.",
     "inviteResendFailed": "Impossible de renvoyer l'invitation.",
     "workspaceLeaveFailed": "Impossible de quitter l'espace de travail.",
-    "insufficientRole": "Vous n'avez pas l'autorisation de connecter une boîte mail dans cet espace de travail."
+    "insufficientRole": "Vous n'avez pas l'autorisation de connecter une boîte mail dans cet espace de travail.",
+    "ownershipTransferFailed": "Impossible de transférer la propriété.",
+    "memberRemovedWithMailboxes": "Membre retiré. {count, plural, one {Sa boîte personnelle est partie} other {Ses # boîtes personnelles sont parties}} avec cette personne.",
+    "accessSaved": "Accès enregistré.",
+    "accessSaveFailed": "Impossible d'enregistrer l'accès.",
+    "madePersonal": "La boîte est maintenant personnelle.",
+    "makePersonalFailed": "Impossible de rendre cette boîte personnelle.",
+    "inviteNotEmailed": "Invitation créée pour {email}, mais l'e-mail n'a pas été envoyé. L'invitation en attente indique pourquoi et contient le lien à copier.",
+    "inviteLinkFailed": "Impossible de créer un lien d'invitation.",
+    "connectedElsewhere": "Cette boîte mail est connectée dans un autre compte MCPEmails. Vous connecter plutôt à ce compte ?",
+    "switchAccount": "Changer de compte",
+    "inboxConnectedElsewhere": "{address} est aussi connectée dans un autre compte MCPEmails. Vous connecter plutôt à ce compte ?",
+    "inboxesConnectedElsewhere": "{count} de vos boîtes mail sont aussi connectées dans un autre compte MCPEmails. Vous connecter plutôt à ce compte ?",
+    "otherAccountMailboxes": "Vous avez un autre compte MCPEmails ({email}) avec {mailboxes, plural, one {# boîte mail} other {# boîtes mail}}. Connectez-vous à ce compte, ou liez vos méthodes de connexion pour toujours arriver dans le même compte.",
+    "otherAccountPaid": "Vous avez un autre compte MCPEmails ({email}) avec une offre payante et {mailboxes, plural, =0 {aucune boîte mail} one {# boîte mail} other {# boîtes mail}}. Connectez-vous à ce compte, ou liez vos méthodes de connexion pour toujours arriver dans le même compte.",
+    "otherAccountHeld": "Vous avez un autre compte MCPEmails ({email}) avec {held, plural, one {# envoi} other {# envois}} en attente de votre validation. Connectez-vous à ce compte pour les examiner, ou liez vos méthodes de connexion.",
+    "otherAccountHeldPaid": "Vous avez un autre compte MCPEmails ({email}) avec une offre payante et {held, plural, one {# envoi} other {# envois}} en attente de votre validation. Connectez-vous à ce compte pour les examiner, ou liez vos méthodes de connexion.",
+    "otherAccountLoginConnected": "Votre adresse de connexion est connectée comme boîte mail dans un autre compte MCPEmails. Si ce compte est le vôtre, connectez-vous-y et liez vos méthodes de connexion.",
+    "otherAccountSignInThere": "Me connecter à ce compte",
+    "otherAccountLink": "Lier mes méthodes de connexion",
+    "otherAccountDismiss": "Fermer"
   },
   "sidebar": {
     "planSuffix": "formule {plan}",
     "workspacesLabel": "Espaces de travail",
     "memberSuffix": "membre",
     "newWorkspace": "Nouvel espace de travail",
-    "newWorkspaceUpsell": "Les espaces de travail sont une fonctionnalité Team. Voir les formules",
+    "newWorkspaceUpsell": "Les espaces de travail sont une fonctionnalité Business. Voir les formules",
     "sectionWorkspace": "Espace de travail",
     "sectionAccount": "Compte",
     "navOverview": "Aperçu",
@@ -125,7 +163,9 @@
     "searchPlaceholder": "Rechercher des pages, des boîtes, des membres…",
     "openSearch": "Ouvrir la recherche (Command K)",
     "navWorkflows": "Workflows",
-    "navAutomations": "Automatisations"
+    "navAutomations": "Automatisations",
+    "navInvite": "Inviter un ami",
+    "invitePromo": "Offrez un mois, recevez un mois"
   },
   "topbar": {
     "mcpLabel": "Point de terminaison MCP",
@@ -135,12 +175,18 @@
   },
   "connect": {
     "subOutlook": "Outlook.com · Microsoft 365",
-    "hintOutlook": "Les comptes Outlook.com, Hotmail, Live et MSN se connectent directement. Un compte Microsoft 365 professionnel ou scolaire peut nécessiter que votre administrateur informatique approuve MCP Emails une fois ; il n'a pas besoin d'un compte MCP Emails pour le faire.",
-    "subFastmail": "Mot de passe d'application",
+    "hintOutlook": "Les comptes Outlook.com, Hotmail, Live et MSN se connectent directement. Un compte Microsoft 365 professionnel ou scolaire peut nécessiter que votre administrateur informatique approuve MCPEmails une fois ; il n'a pas besoin d'un compte MCPEmails pour le faire.",
+    "subFastmail": "Connexion ou mot de passe d'application",
     "subAppPassword": "Mot de passe d'application",
     "subGeneric": "Toute boîte mail · recommandé",
     "genericLabel": "IMAP / SMTP",
     "connectWithGoogle": "Se connecter avec Google",
+    "connectWithZoho": "Se connecter avec Zoho",
+    "connectWithFastmail": "Se connecter avec Fastmail",
+    "zohoOauthNote": "Aucun mot de passe d'application n'est nécessaire. Votre offre Zoho doit inclure l'accès IMAP, ce qui n'est pas le cas de Zoho Mail Free.",
+    "fastmailOauthNote": "Vous vous connectez sur la page de Fastmail, donc aucun mot de passe d'application n'est nécessaire.",
+    "zohoOauthRegionLabel": "Région du compte Zoho",
+    "zohoOauthRegionAuto": "Automatique",
     "connectWithMicrosoft": "Se connecter avec Microsoft",
     "enterCredentials": "Saisir les identifiants",
     "providerInboxFallback": "boîte",
@@ -175,8 +221,11 @@
     "errorUnreachableShort": "Impossible de joindre ce serveur.",
     "errorTimeoutShort": "Le serveur n’a pas répondu à temps.",
     "errorSecurityShort": "Le mode de sécurité ne correspond pas au port.",
+    "errorCertNameShort": "Le nom du serveur ne correspond pas à son certificat.",
     "errorLoginTakenShort": "Cet identifiant de boîte mail est déjà connecté.",
     "errorInboxOtherProviderShort": "Cette adresse est déjà connectée par une autre méthode. Supprimez d'abord cette boîte pour changer.",
+    "errorInboxOwnedByOtherShort": "Une autre personne de cet espace de travail a déjà connecté cette adresse comme boîte privée.",
+    "errorPrivateInboxLimitShort": "Vous avez déjà le nombre maximal de boîtes privées par personne. Rendez-en d'abord une accessible à toute l'entreprise.",
     "errorProtocolShort": "Le serveur de messagerie a envoyé une réponse inattendue.",
     "errorHostNotFoundShort": "Ce nom de serveur n'existe pas.",
     "errorWhatToCheck": "À vérifier",
@@ -221,19 +270,24 @@
     "titleLimitReached": "Ajouter une autre boîte",
     "titleConnectProvider": "Connecter {provider}",
     "titleReconnectProvider": "Reconnecter {provider}",
-    "reconnectHint": "Reconnexion de cette boîte : l'adresse et le serveur sont verrouillés. Saisissez à nouveau votre mot de passe d'application pour rétablir l'accès.",
+    "reconnectWhyPassword": "Le mot de passe enregistré ne fonctionne plus. Saisissez votre mot de passe actuel pour rétablir l'accès.",
+    "reconnectWhyAppPassword": "Le mot de passe d'application enregistré ne fonctionne plus. Saisissez-en un nouveau pour rétablir l'accès.",
+    "reconnectUpdatePassword": "Saisissez votre mot de passe actuel pour mettre à jour cette connexion.",
+    "reconnectUpdateAppPassword": "Saisissez un mot de passe d'application pour mettre à jour cette connexion.",
+    "reconnectServerSettings": "Paramètres du serveur",
+    "reconnectAction": "Reconnecter",
     "titleConnectInbox": "Connecter une boîte",
     "subLimitReached": "{plan} connecte {max, plural, one {# boîte} other {# boîtes}}. Vous en avez {count}.",
     "subLimitReachedNoCount": "Vous avez atteint la limite de boîtes de votre formule {plan}.",
-    "subChooseProvider": "Choisissez un fournisseur. Les identifiants sont chiffrés avant stockage et jamais partagés.",
+    "subChooseProvider": "Choisissez un fournisseur. Nous chiffrons vos identifiants avant de les enregistrer et les utilisons pour nous connecter à votre fournisseur.",
     "subGenericForm": "Saisissez les paramètres de votre serveur de messagerie et votre mot de passe.",
     "close": "Fermer",
-    "upgradeTitle": "Pro connecte toutes les boîtes que vous possédez",
-    "upgradeBody": "Vous alliez connecter une autre boîte. Pro supprime la limite pour 15 $ par mois : le travail, le personnel et chaque activité annexe sur le même agent.",
-    "featureInboxes": "Boîtes connectées illimitées",
+    "upgradeTitle": "Pro connecte jusqu'à 10 boîtes",
+    "upgradeBody": "Vous alliez connecter une autre boîte. Pro relève la limite à 10 pour 19 $ par mois : le travail, le personnel et chaque activité annexe sur le même agent.",
+    "featureInboxes": "10 boîtes connectées",
     "featureRateLimit": "Limite de pointe 5x plus élevée",
     "featureTeam": "Annulez à tout moment, gardez le reste de la période",
-    "featureSupport": "Support par e-mail",
+    "featureSupport": "Support prioritaire par e-mail",
     "personalUpgradeTitle": "Personal connecte trois boîtes",
     "personalUpgradeBody": "Vous alliez connecter une autre boîte. Personal vous en donne trois pour 9 $ par mois : le travail, le personnel et une de plus.",
     "personalUpgradeCta": "Passer à Personal, 9 $/mois",
@@ -242,7 +296,7 @@
     "businessUpgradeTitle": "Ajoutez les autres boîtes de votre entreprise",
     "businessUpgradeBody": "Vous gérez info@, ventes@ et factures@ pour votre entreprise ? L'offre gratuite connecte une boîte. Choisissez la formule qui couvre les autres.",
     "businessPersonalPitch": "Trois boîtes pour 9 $ par mois, de quoi couvrir info@, ventes@ et la vôtre.",
-    "businessProPitch": "Toutes les boîtes de votre entreprise, sur un seul agent, pour 15 $ par mois : finance, ventes, support, info et la vôtre.",
+    "businessProPitch": "Jusqu'à 10 boîtes de votre entreprise sur un seul agent, pour 19 $ par mois : finance, ventes, support, info et la vôtre.",
     "recommendedBadge": "Recommandé",
     "fastmailTabAppPassword": "Mot de passe d'application",
     "howToGenerate": "Comment en générer un",
@@ -278,11 +332,11 @@
     "smtpPortLabel": "Port SMTP",
     "passwordLabel": "Mot de passe",
     "appPasswordLabel": "Mot de passe d'application",
-    "passwordHint": "Utilisez le mot de passe de votre boîte mail. Si votre fournisseur utilise la validation en deux étapes (p. ex. Gmail, iCloud, Yahoo), générez plutôt un mot de passe d'application. L'identifiant est chiffré avant stockage.",
+    "passwordHint": "Le mot de passe de votre boîte mail, ou un mot de passe d'application si la validation en deux étapes est activée. Stocké chiffré.",
     "showPassword": "Afficher le mot de passe",
     "hidePassword": "Masquer le mot de passe",
     "cancel": "Annuler",
-    "viewUpgradeOptions": "Passer à Pro, 15 $/mois",
+    "viewUpgradeOptions": "Passer à Pro, 19 $/mois",
     "intervalLabel": "Intervalle de facturation",
     "intervalMonthly": "Mensuel",
     "intervalAnnual": "Annuel",
@@ -298,7 +352,17 @@
     "discardBody": "Vous avez saisi des informations qui n'ont pas encore été enregistrées. Si vous fermez maintenant, elles seront perdues.",
     "keepEditing": "Continuer la modification",
     "discardConfirm": "Abandonner",
-    "imapLeadTitle": "Fonctionne avec toute boîte mail",
+    "moreHelp": "Plus d'aide",
+    "short": {
+      "generic": "Toute boîte mail avec IMAP et SMTP.",
+      "gmail": "Il faut un mot de passe d'application, pas votre mot de passe Google.",
+      "icloud": "Il faut un mot de passe pour application, pas celui de votre compte Apple.",
+      "yahoo": "Il faut un mot de passe d'application, pas votre mot de passe Yahoo.",
+      "zoho": "Activez d'abord IMAP dans Zoho. Avec la double authentification, utilisez un mot de passe d'application.",
+      "yandex": "Activez d'abord IMAP et les mots de passe d'application dans Yandex Mail.",
+      "fastmail": "Il faut un mot de passe d'application, pas votre mot de passe Fastmail.",
+      "outlook": "Connectez-vous avec Microsoft. Un compte professionnel peut nécessiter une approbation unique de votre service informatique."
+    },
     "imapLeadBody": "IMAP et SMTP se connectent directement à votre serveur de messagerie, sans écran de consentement tiers. À utiliser pour une boîte professionnelle, un domaine personnalisé ou tout fournisseur absent de cette liste.",
     "googleStepsTitle": "Ce que Google va afficher",
     "googleStepsIntro": "Google affiche un écran d’avertissement avant d’accorder l’accès à une application qu’il n’a pas examinée. Voici ce que vous verrez et comment continuer.",
@@ -307,13 +371,14 @@
     "googleStep2": "Sur l’écran « Google n’a pas validé cette application », choisissez Paramètres avancés.",
     "googleStep3": "Choisissez « Accéder à mcpemails.com (non sécurisé) », puis Continuer.",
     "googleStepsWhy": "« Non sécurisé » est la formulation habituelle de Google pour un développeur qu’il n’a pas examiné. Ce n’est pas un constat sur cette application. La validation de Google exige une évaluation de sécurité externe payante que nous avons choisi de ne pas acheter.",
-    "googleStepsDuration": "Une fois connectée, la boîte reste connectée. L’accès se renouvelle automatiquement en arrière-plan et ne s’interrompt que si vous le révoquez depuis votre compte Google.",
+    "googleStepsDuration": "Vous pouvez révoquer l’accès dans votre compte Google. S’il expire, reconnectez votre boîte mail.",
     "gmailOauthToggle": "Vous préférez vous connecter avec Google ?",
-    "gmailOauthBody": "La connexion Google fonctionne toujours et rien n'y a changé. Elle vous envoie sur l'écran de consentement de Google et, cette application n'étant pas vérifiée par Google, cet écran affiche un avertissement qu'il faut franchir. Un mot de passe d'application reste dans cette fenêtre.",
+    "gmailOauthBody": "Google vous présente les autorisations demandées à la connexion. Si vous utilisez un mot de passe d’application, MCPEmails le conserve sous forme chiffrée pour se connecter à Gmail.",
     "hintGeneric": "Fonctionne avec toute boîte mail prenant en charge IMAP et SMTP.",
     "hintGmail": "Nécessite la validation en deux étapes. Votre mot de passe Google habituel ne fonctionnera pas.",
     "hintIcloud": "iCloud exige la double authentification et un mot de passe pour application. Le mot de passe de votre compte Apple sera refusé.",
     "hintYahoo": "Yahoo exige un mot de passe d’application généré. Votre mot de passe Yahoo habituel sera refusé. Activez d’abord la validation en deux étapes, puis créez le mot de passe d’application.",
+    "yahooNotice": "Certains comptes Yahoo ne proposent plus de mot de passe d’application. Si le vôtre n’a pas l’option Générer un mot de passe d’application, il ne peut pas encore être connecté.",
     "hintZoho": "Activez d’abord l’accès IMAP dans Zoho : Paramètres → Comptes de messagerie → l’accès IMAP est désactivé par défaut. Avec la double authentification, générez aussi un mot de passe spécifique à l’application.",
     "hintYandex": "Dans Yandex Mail → Paramètres, activez IMAP ainsi que les mots de passe d’application et les jetons OAuth. Les deux sont nécessaires. Générez ensuite un mot de passe d’application dans Yandex ID.",
     "hintFastmail": "Fastmail se connecte avec un mot de passe d’application généré. Votre mot de passe Fastmail habituel sera refusé.",
@@ -339,7 +404,248 @@
     "outlookAdminLink": "Obtenir le lien d'approbation pour votre administrateur",
     "microsoftAddressNotice": "Il s'agit d'un compte Microsoft. Les comptes Microsoft se connectent avec Se connecter avec Microsoft ; l'IMAP avec mot de passe ne fonctionne plus pour eux.",
     "microsoftAddressAction": "Utiliser Se connecter avec Microsoft",
-    "errorMicrosoftAccountShort": "Microsoft n'accepte plus de mot de passe pour ce compte. Connectez-le plutôt avec la carte Outlook."
+    "errorMicrosoftAccountShort": "Microsoft n'accepte plus de mot de passe pour ce compte. Connectez-le plutôt avec la carte Outlook.",
+    "businessCapTitle": "Business connecte plus de 10 boîtes",
+    "businessCapBody": "Pro connecte 10 boîtes. Business en inclut 10 pour 39 $ par mois et ajoute chaque boîte supplémentaire pour 3 $ par mois, avec des membres illimités sans surcoût.",
+    "businessCapCta": "Passer à Business, 39 $/mois",
+    "businessFeatureInboxes": "10 boîtes incluses, 3 $ par mois pour chaque boîte en plus",
+    "businessFeatureMembers": "Membres illimités sans surcoût, chacun avec ses boîtes privées",
+    "businessFeatureApprovals": "Les administrateurs approuvent les envois en attente",
+    "businessFeatureWorkspaces": "Plusieurs espaces de travail sur un seul abonnement",
+    "fix": {
+      "heading": "Comment résoudre le problème",
+      "differentInbox": "Connecter une autre boîte",
+      "testAgain": "Tester à nouveau",
+      "useOutlook": "Utiliser la connexion Microsoft",
+      "receiveOnly": "Connecter en lecture seule",
+      "useSuggestedHost": "Utiliser {host}",
+      "progressLogin": "Vérification de la connexion...",
+      "progressSending": "Vérification de l’envoi...",
+      "progressSlow": "Vérification en cours. Certains serveurs de messagerie mettent jusqu’à une minute à répondre.",
+      "gmail": {
+        "twoStep": "Activez la validation en deux étapes de votre compte Google.",
+        "create": "Créez un mot de passe d’application sur myaccount.google.com/apppasswords et nommez-le MCPEmails.",
+        "paste": "Collez les 16 lettres dans le champ du mot de passe. Les espaces ne posent pas de problème.",
+        "workspace": "Sur un compte professionnel ou scolaire, l’option des mots de passe d’application peut manquer si votre administrateur l’a désactivée. Dans ce cas, demandez-lui d’autoriser les mots de passe d’application.",
+        "imapDisabled": "L’administrateur de votre Google Workspace a désactivé IMAP pour votre compte, aucun mot de passe ne peut donc fonctionner.",
+        "imapDisabledAdmin": "Envoyez ceci à votre service informatique : merci d’activer l’accès IMAP pour mon compte dans la console d’administration Google, sous Applications, Google Workspace, Gmail, Accès des utilisateurs finaux."
+      },
+      "appPassword": {
+        "normalRejected": "Votre mot de passe {provider} habituel est refusé ici. Seul un mot de passe d’application fonctionne.",
+        "paste": "Collez-le dans le champ du mot de passe et cliquez sur Tester à nouveau."
+      },
+      "yahoo": {
+        "create": "Sur la page Sécurité du compte de Yahoo, sous Connexions externes, choisissez Créer un mot de passe d’application, nommez-le MCPEmails et générez-le."
+      },
+      "aol": {
+        "create": "Sur la page Sécurité du compte d’AOL, générez un mot de passe d’application et nommez-le MCPEmails. Si l’option manque, activez d’abord la validation en deux étapes."
+      },
+      "icloud": {
+        "create": "Sur account.apple.com, ouvrez Connexion et sécurité, puis Mots de passe pour app, et créez-en un nommé MCPEmails. L’identification à deux facteurs doit être activée."
+      },
+      "ionos": {
+        "password": "IONOS attend le mot de passe de cette adresse e-mail, pas celui qui sert à vous connecter à IONOS.",
+        "platform": "IONOS a des serveurs de messagerie distincts pour les États-Unis et pour l'Europe. Si votre contrat IONOS est européen, utilisez le serveur de votre pays, par exemple imap.ionos.fr ou imap.ionos.de, au lieu de imap.ionos.com."
+      },
+      "fullAddress": "Utilisez votre adresse e-mail complète comme identifiant.",
+      "tOnline": {
+        "password": "Telekom n’accepte ici que votre Passwort für E-Mail-Programme, pas votre mot de passe Telekom Login.",
+        "where": "Définissez-le dans l’E-Mail Center sous Einstellungen, puis Passwörter, puis Passwort für E-Mail-Programme."
+      },
+      "mailRu": {
+        "create": "Dans Mail.ru, ouvrez Paramètres, Tous les paramètres, Sécurité, puis Mots de passe pour applications externes, et créez-en un avec un accès complet au courrier."
+      },
+      "qq": {
+        "service": "Dans QQ Mail, ouvrez 设置 (Paramètres), puis 账号与安全 (Compte et sécurité), et activez le service POP3/IMAP/SMTP.",
+        "code": "Générez un code d’autorisation (授权码) et collez-le dans le champ du mot de passe. Votre mot de passe QQ ne fonctionne pas."
+      },
+      "mailCom": {
+        "imap": "Activez IMAP sur mail.com : Email, Settings, POP3 and IMAP, puis cochez Enable access to this account via POP3 and IMAP. IMAP nécessite une offre mail.com Premium.",
+        "twoFactor": "Si l’authentification à deux facteurs est activée, créez un mot de passe spécifique à l’application dans Security Options et utilisez-le."
+      },
+      "infomaniak": {
+        "password": "Infomaniak n’accepte pas ici votre mot de passe du Manager. Dans le Manager, ouvrez Service Mail, votre adresse, puis Appareils, et ajoutez un appareil pour obtenir un mot de passe d’appareil."
+      },
+      "orange": {
+        "imap": "Activez POP/IMAP dans votre boîte Orange : la roue crantée, tous les paramètres, Sécurité, Protocoles POP ou IMAP, puis Activer POP/IMAP.",
+        "password": "Utilisez ensuite le mot de passe dédié de votre Espace client, rubrique Connexion et sécurité."
+      },
+      "seznam": {
+        "password": "Si l’authentification à deux facteurs (dvoufázové ověření) est activée, votre mot de passe Seznam ne fonctionne plus ici. Définissez un Heslo pro aplikace sous Zabezpečení účtu et utilisez-le."
+      },
+      "aruba": {
+        "password": "Aruba vérifie le mot de passe de cette boîte, défini sous Gestione caselle dans le panneau Aruba, pas celui de votre espace client Aruba. Sur un plan Hosting Basic antérieur à juin 2017, IMAP est une option à part qui doit être active sur le domaine."
+      },
+      "libero": {
+        "password": "Avec Password Sicura activée, Libero et Virgilio refusent votre mot de passe habituel dans les applications de messagerie. Ouvrez Password per App dans l’espace compte et utilisez la Password Specifica per Applicazioni de 16 caractères qui s’y affiche : c’est un seul mot de passe pour toutes les applications que vous connectez."
+      },
+      "tim": {
+        "line": "TIM n’autorise les applications de messagerie que sur une boîte liée à une ligne fixe ou mobile TIM active. Sans cela, TIM ne les accepte que depuis son propre réseau, ce que MCPEmails n’est pas."
+      },
+      "tiscali": {
+        "password": "Tiscali attend votre mot de passe Tiscali Mail avec l’adresse complète. Son aide ne documente l’authentification à deux facteurs que pour la connexion au webmail et ne dit rien des applications de messagerie : si elle est activée et que la connexion échoue, c’est la première chose à vérifier."
+      },
+      "arubaPec": {
+        "password": "Avec la verifica in 2 passaggi activée, Aruba PEC refuse le mot de passe de la boîte dans les applications de messagerie. Générez une Password per programmi di posta sous Gestione account PEC, puis Sicurezza, et utilisez-la. Elle expire au bout de six mois."
+      },
+      "legalmail": {
+        "password": "Legalmail se connecte avec le User ID ou l’adresse PEC et le mot de passe de la boîte ; un User ID se saisit dans le champ Nom d’utilisateur, sous Paramètres avancés. Si vous préférez une Application Password, créez-en une à 16 chiffres sous Password applicative dans les paramètres du compte ; chacune a sa propre date d’expiration, vérifiez donc qu’elle n’est pas dépassée."
+      },
+      "postecert": {
+        "password": "Sur PEC Postecertifica, ouvrez le tableau de bord PEC, choisissez Genera password et utilisez ce mot de passe client ; le mot de passe du webmail n’est jamais accepté et le mot de passe client expire tous les 90 jours."
+      },
+      "centrum": {
+        "password": "Avec dvoufaktorové ověření activé, Centrum, Atlas et Volný refusent votre mot de passe dans les applications de messagerie. Générez un aplikační heslo dans la section Dvoufaktorové ověření des réglages web, depuis un ordinateur, et utilisez-le.",
+        "smtp": "L’envoi exige la boîte agrandie gratuite (navýšení schránky) : confirmez un numéro de téléphone dans les réglages web, puis testez à nouveau."
+      },
+      "wp": {
+        "imap": "Activez IMAP chez {provider} : Opcje, l’onglet IMAP/POP, puis IMAP (pobieraj i wysyłaj wiadomości).",
+        "twoStep": "Avec logowanie dwustopniowe activé, créez un hasło do programu pocztowego sous Bezpieczeństwo, Logowanie dwustopniowe, et utilisez-le à la place de votre mot de passe {provider}."
+      },
+      "onet": {
+        "protocols": "Débloquez IMAP et SMTP dans Onet Poczta : Ustawienia (la roue dentée), Konto, l’onglet Konto Główne, puis l’interrupteur sur la vignette de chaque protocole.",
+        "appPassword": "Avec weryfikacja dwuetapowa activée, générez un hasło do aplikacji sous Bezpieczeństwo dans Onet Konto et utilisez-le à la place de votre mot de passe Onet."
+      },
+      "interia": {
+        "program": "Dans Interia, ouvrez Ustawienia, Ustawienia główne, l’onglet Parametry, et réglez korzystam z programu pocztowego sur TAK.",
+        "twoStep": "Interia bloque les logiciels de messagerie tant que logowanie dwuetapowe est activé et n’a pas de mot de passe d’application. Désactivez-le pour vous connecter."
+      },
+      "gmx": {
+        "imap": "{provider} désactive par défaut l’accès POP3 et IMAP. Activez-le sous E-Mail-Einstellungen, puis POP3/IMAP.",
+        "twoFactor": "Si l’authentification à deux facteurs est activée, utilisez un mot de passe d’application au lieu de votre mot de passe habituel."
+      },
+      "zoho": {
+        "imap": "Activez l’accès IMAP dans Zoho Mail sous Paramètres, Comptes de messagerie, Accès IMAP.",
+        "twoFactor": "Avec l’authentification à deux facteurs, une connexion fédérée ou SAML, générez un mot de passe spécifique à l’application et utilisez-le."
+      },
+      "yandex": {
+        "create": "Sur id.yandex.com, ouvrez Sécurité, puis Mots de passe d’application, et créez-en un de type Mail.",
+        "imap": "Dans les paramètres de Yandex Mail, ouvrez Clients de messagerie et activez à la fois l’accès IMAP et les mots de passe d’application et jetons OAuth."
+      },
+      "office365": {
+        "useOutlook": "Les boîtes Microsoft 365 professionnelles et scolaires n’acceptent pas les mots de passe venant d’applications de messagerie. Connectez-la plutôt avec la connexion Microsoft."
+      },
+      "smtp": {
+        "readingOk": "Votre serveur a accepté la connexion pour lire le courrier mais l’a refusée pour l’envoi.",
+        "username": "Si votre fournisseur vous donne un identifiant distinct pour l’envoi, saisissez-le dans Paramètres avancés, Nom d’utilisateur.",
+        "readOnly": "Ou connectez-vous maintenant en lecture seule et ajoutez l’envoi plus tard dans les paramètres de la boîte."
+      },
+      "unreachable": {
+        "tried": "Nous avons essayé {host} et le serveur n’a pas répondu.",
+        "notFound": "Nous n’avons trouvé aucun serveur de messagerie nommé {host}.",
+        "suggest": "Votre adresse est chez {provider}, dont le serveur est {host}.",
+        "check": "Vérifiez le nom du serveur sur la page de paramètres de votre fournisseur, puis testez à nouveau.",
+        "blocked": "Votre serveur de messagerie n’accepte pas les connexions venant de nos serveurs. C’est fréquent avec les serveurs des écoles et des entreprises.",
+        "blockedNext": "Demandez à votre service informatique d’autoriser l’accès depuis l’extérieur, ou connectez une autre adresse."
+      },
+      "certName": {
+        "for": "Le certificat est émis pour {certHost}, pas pour {host}.",
+        "next": "Demandez à votre fournisseur le nom du serveur de messagerie, puis testez à nouveau."
+      },
+      "tls": {
+        "tried": "Nous avons essayé le port {tlsPort} en TLS et le port {starttlsPort} en STARTTLS, et la connexion sécurisée a échoué sur les deux.",
+        "next": "Si votre fournisseur indique un autre port ou un autre réglage de sécurité, modifiez-le ici et testez à nouveau."
+      },
+      "link": {
+        "twoStep": "Ouvrir la validation en deux étapes",
+        "appPasswords": "Ouvrir la page des mots de passe d’application de {provider}",
+        "imapSetting": "Comment activer IMAP chez {provider}",
+        "providerHelp": "Page d’aide de {provider}",
+        "adminGuide": "Le guide de Google pour votre administrateur",
+        "emailCenter": "Ouvrir l'E-Mail Center de {provider}",
+        "connectionAddresses": "Adresses à autoriser"
+      },
+      "outlookConsent": {
+        "line1": "Microsoft affichera un écran de consentement indiquant ce que MCPEmails peut faire : lire et modifier le courrier, envoyer du courrier et rester connecté.",
+        "line2": "Acceptez-le pour vous connecter. Vous saisissez votre mot de passe Microsoft uniquement sur la page de Microsoft.",
+        "line3": "Un compte professionnel peut demander l’approbation d’un administrateur. Dans ce cas, revenez ici pour obtenir le lien à envoyer à votre administrateur."
+      },
+      "outlookCancelled": {
+        "title": "Vous avez annulé sur la page de Microsoft",
+        "body": "Rien n’a été connecté. Pour connecter votre boîte Outlook, acceptez l’écran de consentement quand Microsoft l’affiche.",
+        "tryAgain": "Réessayer",
+        "adminBody": "Vous utilisez un compte professionnel ou scolaire ? Si Microsoft a indiqué qu'une approbation de l'administrateur est nécessaire, votre administrateur informatique doit approuver MCPEmails une fois. Envoyez-lui le lien d'approbation.",
+        "adminAction": "Obtenir le lien pour l'informatique"
+      },
+      "done": {
+        "title": "Boîte connectée",
+        "body": "Connectez maintenant votre application d’IA pour qu’elle puisse utiliser cette boîte.",
+        "bodyClient": "Connectez maintenant {client} pour qu’il puisse utiliser cette boîte.",
+        "openGuide": "Montrez-moi comment",
+        "later": "Plus tard"
+      },
+      "mailbox": {
+        "password": "{provider} demande le mot de passe de cette adresse e-mail, pas celui que vous utilisez pour vous connecter à votre compte {provider}."
+      },
+      "uol": {
+        "imap": "UOL refuse les applications de messagerie tant qu'IMAP n'est pas activé. Dans le webmail UOL, ouvrez Configurações et choisissez Ativar IMAP, puis testez à nouveau."
+      },
+      "yahooJapan": {
+        "access": "Yahoo! JAPAN n'a pas de mots de passe d'application. Dans les réglages de messagerie Yahoo! JAPAN, autorisez l'accès depuis d'autres applications et activez IMAP et SMTP.",
+        "password": "Utilisez ensuite le mot de passe habituel de votre Yahoo! JAPAN ID. Si vous vous connectez sans mot de passe (clé d'accès ou SMS), créez d'abord un mot de passe."
+      },
+      "docomo": {
+        "setting": "Dans My docomo, ouvrez メール設定, puis dアカウントの利用設定, et activez dアカウントでドコモメールを利用する. Cela ne fonctionne que via le réseau mobile, pas en Wi-Fi.",
+        "login": "Saisissez ensuite l'IMAP専用ID de My docomo dans Nom d'utilisateur (facultatif), sous Paramètres avancés, et l'IMAP専用パスワード comme mot de passe."
+      },
+      "nifty": {
+        "imap": "Dans les réglages de messagerie @nifty, réglez メールソフト接続許可（IMAP） sur 許可中 (autorisé), puis testez à nouveau."
+      },
+      "soNet": {
+        "option": "La messagerie So-net ne fonctionne en IMAP dans les applications qu'avec l'option payante service IMAP (IMAPサービス). Ajoutez-la d'abord à votre contrat So-net."
+      },
+      "plala": {
+        "imap": "Activez d'abord IMAPを利用する (utiliser IMAP) dans plala Webmail, puis testez à nouveau."
+      },
+      "freenet": {
+        "imap": "freenet refuse les applications de messagerie tant que POP3, IMAP et SMTP ne sont pas activés dans les réglages de freenet Mail. Activez-les, puis testez à nouveau."
+      },
+      "originRefused": "Votre hébergeur de messagerie a refusé l'adresse depuis laquelle MCPEmails se connecte. Demandez à votre hébergeur ou à votre service informatique d'autoriser notre adresse fixe, puis choisissez Via notre adresse fixe dans Route de connexion, sous Avancé, et testez à nouveau."
+    },
+    "businessCapBodyFounder": "Pro connecte 10 boîtes. Business en inclut 10, avec des membres illimités sans surcoût.",
+    "businessCapCtaFounder": "Passer à Business, {price} $/mois",
+    "businessCapBodySeat": "Pro connecte 10 boîtes. Avec Business, chaque personne connecte jusqu'à 10 boîtes à elle, en privé, et 10 boîtes partagées avec toute l'entreprise sont incluses, puis 3 $ par mois chacune. Facturé pour chaque personne qui connecte une boîte, 2 personnes minimum.",
+    "businessCapCtaSeat": "Passer à Business",
+    "businessSeatFeaturePrivate": "Des boîtes privées pour chaque personne, jusqu'à 10 chacune",
+    "businessSeatFeatureCompany": "10 boîtes partagées avec toute l'entreprise incluses, 3 $ par mois pour chaque boîte en plus",
+    "businessSeatFeatureRules": "Règles de destinataires pour le courrier sortant",
+    "errorYahooJapanShort": "La messagerie Yahoo! JAPAN est un service distinct de Yahoo Mail, sans mots de passe d'application. Revenez en arrière et choisissez IMAP / SMTP.",
+    "errorMicrosoft365HostShort": "Les boîtes Microsoft 365 n'acceptent pas de mot de passe ici. Utilisez Se connecter avec Microsoft.",
+    "microsoft365Notice": "Cette adresse utilise Microsoft 365, qui n'accepte pas les mots de passe des applications de messagerie. Connectez-la avec Se connecter avec Microsoft.",
+    "mxHint": {
+      "gateway": "Le courrier de ce domaine passe par une passerelle de sécurité ({provider}) qui masque le véritable serveur de messagerie. Demandez à votre équipe informatique les noms des serveurs IMAP et SMTP. Si votre entreprise utilise Microsoft 365, utilisez plutôt Se connecter avec Microsoft.",
+      "whereSiteground": "{provider} héberge le courrier de ce domaine. Copiez le nom du serveur depuis Site Tools : Email, Accounts, Mail Configuration. Utilisez le mot de passe de la boîte mail.",
+      "whereKrystal": "{provider} héberge le courrier de ce domaine. Le serveur est mail.yourdomain, ou le nom de serveur affiché dans cPanel. Utilisez le mot de passe de la boîte mail."
+    },
+    "step0": {
+      "title": "Avant de connecter",
+      "openSettings": "Ouvrir les réglages {provider}",
+      "twoStep": "Activez la validation en deux étapes sur votre compte {provider}.",
+      "imap": "Dans les réglages de messagerie {provider}, activez l'accès IMAP pour les applications de messagerie.",
+      "appPassword": "Créez un mot de passe d'application et collez-le ci-dessous. Votre mot de passe {provider} habituel ne fonctionnera pas.",
+      "appPasswordIfTwoStep": "Utilisez votre mot de passe {provider}. Si la validation en deux étapes est activée, créez un mot de passe d'application et utilisez-le à la place.",
+      "code": "Collez le code d'autorisation que {provider} vous affiche. Votre mot de passe de connexion ne fonctionnera pas.",
+      "mailboxPassword": "Utilisez le mot de passe de cette adresse e-mail, défini sous Email dans votre compte {provider}. Ce n'est pas le mot de passe avec lequel vous vous connectez à {provider}.",
+      "tOnline": "Utilisez le mot de passe distinct pour les logiciels de messagerie, créé dans le Telekom E-Mail Center. Votre mot de passe de connexion Telekom ne fonctionnera pas.",
+      "virginMedia": "Créez un mot de passe d'application dans l'application My Virgin Media (Account details, puis Virgin Media Mail) et collez-le ci-dessous. Votre mot de passe habituel ne fonctionnera pas.",
+      "accountPassword": "Utilisez ensuite votre mot de passe {provider} habituel.",
+      "domeneshopUsername": "Utilisez le nom d'utilisateur de votre boîte Domeneshop (par exemple name1), pas votre adresse e-mail. Saisissez-le dans Nom d'utilisateur, sous Paramètres avancés.",
+      "attKey": "Créez une secure mail key dans votre profil AT&T (Settings, puis Add secure mail key) et collez-la ci-dessous. Votre mot de passe AT&T ne fonctionnera pas.",
+      "yahooHosted": "Le courrier de cette adresse est géré par les serveurs de Yahoo. Si votre mot de passe est refusé, créez un mot de passe d'application ou une mail key dans les réglages de sécurité de votre compte e-mail et utilisez-le."
+    },
+    "relayMode": {
+      "label": "Route de connexion",
+      "auto": "Automatique",
+      "direct": "Directe uniquement",
+      "relay": "Via notre adresse fixe",
+      "autoHint": "MCPEmails se connecte directement et passe par notre adresse fixe si votre hébergeur refuse la connexion directe. Convient à la plupart des boîtes.",
+      "directHint": "Jamais via notre adresse fixe. Si votre hébergeur refuse une connexion, aucune nouvelle tentative n'est faite depuis une autre adresse.",
+      "relayHint": "Chaque connexion part d'une seule adresse fixe que votre hébergeur peut autoriser. Si cette adresse est injoignable, la connexion échoue au lieu d'en utiliser une autre.",
+      "help": "Comment MCPEmails se connecte à votre serveur de messagerie. Changez ce réglage si votre hébergeur n'accepte que les adresses qu'il a autorisées.",
+      "save": "Enregistrer la route",
+      "saved": "Route de connexion enregistrée.",
+      "saveError": "Impossible d'enregistrer la route de connexion. Réessayez."
+    }
   },
   "commandPalette": {
     "pageOverview": "Aperçu",
@@ -350,6 +656,7 @@
     "pageApprovals": "Approbations",
     "pageSettings": "Paramètres",
     "pageSecurity": "Sécurité",
+    "pageHelp": "Aide et support",
     "groupTitlePage": "Page",
     "actionConnectInbox": "Connecter une boîte",
     "groupTitleAction": "Action",
@@ -391,7 +698,7 @@
   },
   "adminConsentLink": {
     "title": "Envoyez ce lien à votre administrateur informatique",
-    "body": "Envoyez ce lien à votre administrateur Microsoft 365. Il se connecte avec son compte administrateur Microsoft et approuve une seule fois ; il n'a pas besoin d'un compte MCP Emails. Ensuite, tout le monde dans votre organisation peut connecter Outlook.",
+    "body": "Envoyez ce lien à votre administrateur Microsoft 365. Il se connecte avec son compte administrateur Microsoft et approuve une seule fois ; il n'a pas besoin d'un compte MCPEmails. Ensuite, tout le monde dans votre organisation peut connecter Outlook.",
     "label": "Lien d'approbation",
     "loading": "Création du lien...",
     "copy": "Copier",
@@ -404,20 +711,56 @@
   },
   "adminConsentResult": {
     "grantedTitle": "Approuvé",
-    "grantedBody": "Votre équipe peut maintenant connecter Outlook dans MCP Emails. Personne n'a rien d'autre à approuver : chacun se connecte avec Microsoft au moment de connecter sa propre boîte.",
+    "grantedBody": "Votre équipe peut maintenant connecter Outlook dans MCPEmails. Personne n'a rien d'autre à approuver : chacun se connecte avec Microsoft au moment de connecter sa propre boîte.",
     "cancelledTitle": "Non approuvé",
     "cancelledBody": "L'approbation a été annulée sur l'écran de Microsoft, rien n'a donc changé. Ouvrez à nouveau le lien quand vous serez prêt.",
     "failedTitle": "L'approbation n'a pas abouti",
     "failedBody": "Microsoft n'a pas confirmé l'approbation. Il faut un compte administrateur Microsoft 365, par exemple Administrateur général ou Administrateur d'applications cloud. Connectez-vous avec l'un d'eux et ouvrez à nouveau le lien.",
     "link_invalidTitle": "Ce lien n'est pas valide",
-    "link_invalidBody": "Le lien d'approbation est incomplet ou a été modifié. Demandez-en un nouveau à la personne qui vous l'a envoyé, depuis son tableau de bord MCP Emails.",
+    "link_invalidBody": "Le lien d'approbation est incomplet ou a été modifié. Demandez-en un nouveau à la personne qui vous l'a envoyé, depuis son tableau de bord MCPEmails.",
     "link_expiredTitle": "Ce lien a expiré",
-    "link_expiredBody": "Les liens d'approbation restent valables 7 jours. Demandez-en un nouveau à la personne qui vous l'a envoyé, depuis son tableau de bord MCP Emails.",
+    "link_expiredBody": "Les liens d'approbation restent valables 7 jours. Demandez-en un nouveau à la personne qui vous l'a envoyé, depuis son tableau de bord MCPEmails.",
     "timed_outTitle": "Veuillez recommencer",
     "timed_outBody": "L'approbation a pris trop de temps ou s'est terminée dans un autre navigateur. Ouvrez à nouveau le lien d'approbation dans ce navigateur.",
     "unavailableTitle": "Un problème est survenu",
     "unavailableBody": "Impossible de lancer l'approbation. Réessayez dans quelques minutes.",
-    "closeHint": "Des questions ? Écrivez à hello@mcpemails.com.",
-    "openApp": "Ouvrir MCP Emails"
+    "closeHint": "Des questions ? Écrivez à support@mcpemails.com.",
+    "openApp": "Ouvrir MCPEmails"
+  },
+  "seasonal": {
+    "badge": "Black Week",
+    "line": "Black Week : {firstYear} $ la première année, puis {renewal} $ par an. Vous économisez {saving} $.",
+    "ends": "Se termine le {date} à {time}, heure d'Oslo.",
+    "ctaAnnual": "Passer à {plan} en annuel",
+    "switchBody": "Black Week : passez à l'annuel pour {firstYear} $ la première année, puis {renewal} $ par an. Les jours non utilisés de votre mois en cours sont déduits, vous payez donc un peu moins aujourd'hui.",
+    "switchCta": "Passer à l'annuel",
+    "switchBusy": "Préparation...",
+    "ended": "L'offre Black Week est terminée, rien n'a donc été débité. Les montants ci-dessus correspondent au prix habituel."
+  },
+  "annualSwitch": {
+    "title": "Passer à la facturation annuelle",
+    "body": "Payez {plan} une fois par an et économisez {percent} % par rapport au paiement mensuel.",
+    "current": "Les jours non utilisés de votre mois en cours sont crédités, donc le montant prélevé aujourd'hui est un peu inférieur à une année complète. Vous voyez le montant exact avant tout prélèvement.",
+    "cta": "Passer à l'annuel",
+    "busy": "Préparation...",
+    "noticeBody": "Vous payez {plan} chaque mois. La facturation annuelle coûte {percent} % de moins.",
+    "noticeCta": "Voir la facturation annuelle",
+    "close": "Fermer"
+  },
+  "founder": {
+    "line": "Prix fondateur : {price} $ par mois, conservé tant que votre abonnement reste actif. Réservé aux {total} premières entreprises ou jusqu'au 31 décembre 2026, selon ce qui arrive en premier. Chaque boîte supplémentaire coûte {addon} $ par mois.",
+    "places": "Places restantes : {left} sur {total}",
+    "priceChanged": "Le prix a changé avant votre confirmation, rien n'a donc été facturé. Les montants ci-dessus sont le prix qui s'applique maintenant."
+  },
+  "onboardingEntry": {
+    "finishSetup": "Terminer la configuration",
+    "resetTitle": "Réinitialiser la prise en main",
+    "resetBody": "Comptes internes uniquement. Efface la progression de la configuration et les marqueurs du premier appel de cet espace de travail pour refaire le parcours. Les boîtes de réception et les clés restent connectées.",
+    "resetButton": "Réinitialiser la prise en main",
+    "resetFailed": "Impossible de réinitialiser la prise en main. Réessayez."
+  },
+  "help": {
+    "loading": "Chargement de l’aide…",
+    "loadError": "Impossible de charger l’aide. Rechargez la page ou écrivez à support@mcpemails.com."
   }
 }

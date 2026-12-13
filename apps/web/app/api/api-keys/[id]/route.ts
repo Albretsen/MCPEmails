@@ -4,7 +4,9 @@ import { createServiceRoleClient } from '@/lib/supabase/service';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { VALID_SCOPES, VIEWER_SCOPES, isValidScope, type Scope } from '@/lib/api-keys/scopes';
 import { insufficientRoleBody } from '@/lib/workspace/roles';
+import { allVisible, visibleInboxIds } from '@/lib/inboxes/visibility';
 import { canChangeApiKey, keyScopeCap, scopeBeyondCap } from '@/lib/api-keys/key-authority';
+import { isIdentityScope } from '@/lib/oauth/grant-role';
 
 /**
  * PATCH /api/api-keys/[id]
@@ -86,8 +88,14 @@ export async function PATCH(
     );
   }
 
+  // The OIDC identity scopes (`openid`, `email`) ride on OAuth keys whose
+  // client asked for them. The edit dialog sends back every scope the key
+  // holds, so they arrive here too. They are not editable tool scopes: skip
+  // them on input and carry over whichever ones the key already held (step
+  // 3c), so editing a ChatGPT key neither fails nor drops them.
   const sanitizedScopes: Scope[] = [];
   for (const s of scopes) {
+    if (typeof s === 'string' && isIdentityScope(s)) continue;
     if (!isValidScope(s)) {
       return NextResponse.json(
         { error: `Unknown scope: ${String(s)}. Valid scopes: ${VALID_SCOPES.join(', ')}.` },
@@ -95,6 +103,13 @@ export async function PATCH(
       );
     }
     if (!sanitizedScopes.includes(s)) sanitizedScopes.push(s);
+  }
+
+  if (sanitizedScopes.length === 0) {
+    return NextResponse.json(
+      { error: 'At least one scope is required.' },
+      { status: 400 },
+    );
   }
 
   // inboxIds: null (or omitted) = all inboxes; otherwise a non-empty UUID array.
@@ -218,6 +233,13 @@ export async function PATCH(
     );
   }
 
+  // 3c. Keep the identity scopes the key already holds. Never adds one the
+  //     client did not ask for at consent.
+  const heldIdentityScopes = (key.scopes ?? []).filter(
+    (s: string) => isIdentityScope(s),
+  );
+  const storedScopes: string[] = [...sanitizedScopes, ...heldIdentityScopes];
+
   // 4. When an explicit inbox allowlist is given, verify every id belongs to
   //    this workspace and is not deleted. This prevents granting access to
   //    inboxes outside the workspace by injecting arbitrary UUIDs.
@@ -242,6 +264,21 @@ export async function PATCH(
         { status: 400 },
       );
     }
+
+    // 4b. Business privacy model (20261111190000): every listed inbox must be
+    //     visible to the caller, owners and admins included, so nobody lists
+    //     someone else's private inbox on a key. The key itself acts as its
+    //     creator, and the MCP server intersects the list with what the
+    //     creator may see at request time (credential_inbox_scope), so a list
+    //     an admin writes onto a member's key never widens that member's
+    //     reach. Answered exactly like a foreign id: no oracle for private
+    //     inbox ids.
+    if (!allVisible(sanitizedInboxIds, await visibleInboxIds(service, workspaceId, user.id))) {
+      return NextResponse.json(
+        { error: 'One or more selected inboxes do not belong to this workspace.' },
+        { status: 400 },
+      );
+    }
   }
 
   // 5. Update the key. Scoped to id + workspace_id; the deleted_at guard means a
@@ -250,7 +287,7 @@ export async function PATCH(
   //    cannot be raced by the row changing hands in between.
   let update = service
     .from('api_keys')
-    .update({ scopes: sanitizedScopes, inbox_ids: sanitizedInboxIds })
+    .update({ scopes: storedScopes, inbox_ids: sanitizedInboxIds })
     .eq('id', keyId)
     .eq('workspace_id', workspaceId)
     .is('deleted_at', null)
@@ -274,7 +311,7 @@ export async function PATCH(
   //    legacy key-recreation path would reintroduce the old values.
   const { error: rtSyncError } = await service
     .from('oauth_refresh_tokens')
-    .update({ scopes: sanitizedScopes, inbox_ids: sanitizedInboxIds })
+    .update({ scopes: storedScopes, inbox_ids: sanitizedInboxIds })
     .eq('api_key_id', keyId)
     .eq('workspace_id', workspaceId)
     .is('revoked_at', null);

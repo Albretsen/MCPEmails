@@ -1,0 +1,405 @@
+{
+  "area": "account-team",
+  "title": "Konto, team og fakturering",
+  "articles": [
+    {
+      "id": "switch-workspace",
+      "title": "Bytt eller gi nytt navn til et arbeidsområde",
+      "summary": "Hvert arbeidsområde har egne innbokser, API-nøkler og medlemmer. Bytt øverst i sidepanelet.",
+      "keywords": "arbeidsområde bytt endre gi nytt navn navn sidepanel meny arbeidsområder kunde bedrift workspace",
+      "steps": [
+        "Klikk navnet på arbeidsområdet øverst i sidepanelet.",
+        "Velg et annet arbeidsområde under Arbeidsområder.",
+        "For å gi det nytt navn, åpne Innstillinger og endre Navn på arbeidsområde, så Lagre endringer.",
+        "Bare eieren eller en administrator kan gi et arbeidsområde nytt navn."
+      ],
+      "links": [
+        {
+          "label": "Innstillinger",
+          "href": "/dashboard/settings"
+        }
+      ]
+    },
+    {
+      "id": "create-workspace",
+      "title": "Opprett et nytt arbeidsområde",
+      "summary": "Flere arbeidsområder er en Business-funksjon. Et nytt arbeidsområde arver planen din.",
+      "keywords": "nytt arbeidsområde opprett legg til andre kunde bedrift team-plan flere arbeidsområder workspace",
+      "steps": [
+        "Klikk navnet på arbeidsområdet øverst i sidepanelet.",
+        "Velg Nytt arbeidsområde.",
+        "Skriv inn et Navn på arbeidsområde og velg Opprett arbeidsområde."
+      ],
+      "body": [
+        "Planen hører til kontoen din, så alle arbeidsområder du eier, deler den. På andre planer lenker Nytt arbeidsområde til planene i stedet."
+      ],
+      "links": [
+        {
+          "label": "Planer og priser",
+          "href": "/pricing"
+        }
+      ]
+    },
+    {
+      "id": "invite-member",
+      "title": "Inviter noen til arbeidsområdet ditt",
+      "summary": "Eiere og administratorer inviterer folk fra Medlemmer. Invitasjoner krever Business-planen.",
+      "keywords": "inviter medlem kollega samarbeidspartner team legg til bruker plass e-post send på nytt avbryt invitasjon kopier lenke",
+      "steps": [
+        "Åpne Medlemmer.",
+        "Under Inviter en samarbeidspartner skriver du inn e-postadressen deres og velger en rolle.",
+        "Velg Send invitasjon. Godtakelseslenken gjelder i 7 dager.",
+        "Kom ikke e-posten frem? Velg Send på nytt, eller Kopier lenke og send lenken selv.",
+        "For å trekke den tilbake, velg Avbryt invitasjon."
+      ],
+      "body": [
+        "Et nytt medlem ser firmapostkassene som er delt med dem, aldri andres personlige postkasser."
+      ],
+      "links": [
+        {
+          "label": "Medlemmer",
+          "href": "/dashboard/members"
+        }
+      ]
+    },
+    {
+      "id": "accept-invite",
+      "title": "Godta en invitasjon til et arbeidsområde",
+      "summary": "Åpne lenken i invitasjonen og logg inn med adressen invitasjonen ble sendt til.",
+      "keywords": "godta invitasjon bli med arbeidsområde invitasjonslenke utløpt annen e-post feil konto",
+      "steps": [
+        "Åpne godtakelseslenken i invitasjonen innen 7 dager.",
+        "Logg inn eller registrer deg med nøyaktig den adressen invitasjonen ble sendt til.",
+        "Utløpt lenke? Be en eier eller administrator velge Send på nytt. Eldre lenker slutter da å virke."
+      ]
+    },
+    {
+      "id": "member-roles",
+      "title": "Hva eiere, administratorer og medlemmer kan gjøre",
+      "summary": "Tre roller: Eier, Administrator og Medlem. Tilgang til hver firmapostkasse settes per person.",
+      "keywords": "rolle roller tillatelser eier administrator medlem tilgang rettigheter hva kan hver rolle",
+      "steps": [
+        "Eier: styrer personer, firmapostkasser og fakturering. Én per arbeidsområde, og bare eieren endrer roller.",
+        "Administrator: styrer personer og firmapostkasser, og bestemmer hvem som kan lese eller sende fra hver.",
+        "Medlem: bruker sine egne postkasser og firmapostkassene som er delt med dem.",
+        "Ingen, heller ikke eier og administratorer, kan åpne andres personlige postkasse.",
+        "Medlemmer ser sin egen tilgang under Hva du har tilgang til, på Medlemmer."
+      ],
+      "links": [
+        {
+          "label": "Medlemmer",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Velg hvem som kan lese eller sende",
+          "href": "/help#article-mailbox-access-levels"
+        }
+      ]
+    },
+    {
+      "id": "share-mailbox-with-company",
+      "title": "Gjør en postkasse personlig eller felles for hele bedriften",
+      "summary": "Nye postkasser starter private. Den som koblet til en postkasse, kan dele den med arbeidsområdet.",
+      "keywords": "personlig privat hele bedriften firmapostkasse delt dele team synlighet hvem kan bruke den gjør personlig",
+      "steps": [
+        "I Innbokser klikker du på postkassen for å åpne detaljene.",
+        "Under Hvem kan bruke den velger du Hele bedriften. Da kan alle i arbeidsområdet sende fra den.",
+        "En eier eller administrator kan begrense det på Medlemmer, under Firmapostkasser.",
+        "For å gi en firmapostkasse tilbake til én person åpner en eier eller administrator den der, og velger Avansert, Gjør personlig."
+      ],
+      "body": [
+        "En Privat postkasse kan bare brukes av den som koblet den til. Eiere og administratorer ser hvor mange hver person har, aldri adressene eller e-posten."
+      ],
+      "links": [
+        {
+          "label": "Innbokser",
+          "href": "/dashboard/inboxes"
+        },
+        {
+          "label": "Medlemmer",
+          "href": "/dashboard/members"
+        }
+      ]
+    },
+    {
+      "id": "mailbox-access-levels",
+      "title": "Velg hvem som kan lese eller sende fra en firmapostkasse",
+      "summary": "Eiere og administratorer setter Kan lese eller Kan sende for hver person, på Medlemmer.",
+      "keywords": "kan lese kan sende skrivebeskyttet tilgang delt med utvalgte personer alle firmapostkasse tillatelser legg til meg",
+      "steps": [
+        "Åpne Medlemmer. Under Firmapostkasser klikker du på postkassens oppføring i kolonnen Hvem kan bruke den.",
+        "Sett Delt med til Bare utvalgte personer, Alle kan lese eller Alle kan sende.",
+        "Under Personer velger du nivå for hver person: Ingen tilgang, Kan lese eller Kan sende.",
+        "Velg Lagre. Det gjelder med en gang for AI-klientene, API-nøklene og webklienten deres."
+      ],
+      "body": [
+        "Kan lese dekker lesing, søk, vedlegg og utkast. Sending, svar, flytting, sletting og resten krever Kan sende. Webklienten viser en slik postkasse som Read only.",
+        "Eiere og administratorer er ikke med på en postkasse med Bare utvalgte personer automatisk. Legg til meg legger deg til, og revisjonsloggen registrerer det."
+      ],
+      "links": [
+        {
+          "label": "Medlemmer",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Lesetilgang i detalj",
+          "href": "/docs/read-only-access"
+        }
+      ]
+    },
+    {
+      "id": "setup-two-people-shared-mailbox",
+      "title": "To personer som deler én postkasse",
+      "summary": "Dere holder hver deres egne postkasser private, og begge sender fra den delte.",
+      "keywords": "to personer partnere separate firmaer dele én postkasse delt innboks oppsett eksempel kollega",
+      "steps": [
+        "Eieren inviterer den andre fra Medlemmer, som Medlem.",
+        "Dere kobler hver til deres egne postkasser. De starter som Privat, så bare du kan bruke dine.",
+        "Den som koblet til den delte postkassen, åpner den i Innbokser og setter Hvem kan bruke den til Hele bedriften.",
+        "Nå kan dere begge sende fra den. Ingenting annet deles."
+      ],
+      "links": [
+        {
+          "label": "Medlemmer",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Innbokser",
+          "href": "/dashboard/inboxes"
+        }
+      ]
+    },
+    {
+      "id": "setup-support-team",
+      "title": "Sett opp et supportteam på én postkasse",
+      "summary": "Del support@ med de som svarer på den, og velg hvem som får sende.",
+      "keywords": "supportteam kundeservice delt postkasse support@ agenter oppsett eksempel hvem kan sende skrivebeskyttet",
+      "steps": [
+        "Koble til support@, åpne den i Innbokser og sett Hvem kan bruke den til Hele bedriften.",
+        "Inviter hver person fra Medlemmer, som Medlem.",
+        "Under Firmapostkasser åpner du support@ og setter Delt med til Bare utvalgte personer.",
+        "Gi de som svarer Kan sende, og de som bare leser eller lager utkast Kan lese. Velg Lagre.",
+        "Vil du se over svar før de sendes, slår du på gjennomgang for support@."
+      ],
+      "links": [
+        {
+          "label": "Medlemmer",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Gå gjennom e-post før den sendes",
+          "href": "/help#article-turn-on-send-review"
+        }
+      ]
+    },
+    {
+      "id": "manage-members",
+      "title": "Endre en rolle, fjern et medlem eller forlat",
+      "summary": "Endringer gjelder med en gang. Personlige postkasser følger personen, firmapostkasser blir værende.",
+      "keywords": "endre rolle fjern medlem kast ut forlat arbeidsområde opphev tilgang forfrem degrader personlige postkasser flytt",
+      "steps": [
+        "I Medlemmer endrer eieren roller i Rolle-kolonnen.",
+        "Fjern noen med knappen på raden deres, og bekreft med Fjern medlem. Administratorer kan ikke fjerne andre administratorer.",
+        "For å forlate, velg Forlat arbeidsområdet. API-nøklene dine for det oppheves.",
+        "Dine personlige postkasser flyttes til ditt eget arbeidsområde. Firmapostkasser blir værende og går til eieren.",
+        "Eieren overfører eierskapet først, eller sletter arbeidsområdet i Innstillinger."
+      ],
+      "body": [
+        "Hvis din egen plan har plass til færre postkasser, settes de ekstra på vent til du oppgraderer. Ingenting slettes."
+      ],
+      "links": [
+        {
+          "label": "Medlemmer",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Overfør eierskap",
+          "href": "/help#article-transfer-ownership"
+        },
+        {
+          "label": "Slett et arbeidsområde",
+          "href": "/help#article-disconnect-or-delete"
+        }
+      ]
+    },
+    {
+      "id": "transfer-ownership",
+      "title": "Overfør et arbeidsområde til en annen",
+      "summary": "Eieren gjør et annet medlem til eier og blir selv administrator.",
+      "keywords": "overfør eierskap eier gi fra seg ny eier gjør til eier forlat overlevering",
+      "steps": [
+        "Åpne Medlemmer som eier.",
+        "Under Overfør eierskap velger du Ny eier.",
+        "Velg Gjør til eier, og bekreft.",
+        "Du blir administrator og kan deretter forlate. Faktureringen blir værende i arbeidsområdet."
+      ],
+      "body": [
+        "Bare den nye eieren kan angre dette."
+      ],
+      "links": [
+        {
+          "label": "Medlemmer",
+          "href": "/dashboard/members"
+        }
+      ]
+    },
+    {
+      "id": "profile-email-language",
+      "title": "Endre navn, e-post eller språk",
+      "summary": "Endre profilen og språket i dashbordet i Innstillinger, under Konto.",
+      "keywords": "profil visningsnavn e-postadresse endre språk norsk engelsk innstillinger konto",
+      "steps": [
+        "Åpne Innstillinger.",
+        "Endre Visningsnavn og velg Lagre endringer.",
+        "Velg Endre e-post og skriv inn den nye adressen.",
+        "Klikk bekreftelseslenken som sendes til den nye adressen for å fullføre.",
+        "Velg et språk under Språk."
+      ],
+      "links": [
+        {
+          "label": "Innstillinger",
+          "href": "/dashboard/settings"
+        }
+      ]
+    },
+    {
+      "id": "password-and-sign-in",
+      "title": "Endre eller tilbakestill passordet",
+      "summary": "Endre det i Innstillinger, eller tilbakestill det med Glemt passord? på innloggingssiden.",
+      "keywords": "passord endre tilbakestill glemt logg inn innlogging magisk lenke google github",
+      "steps": [
+        "I Innstillinger fyller du inn Nåværende passord og Nytt passord, og velger Oppdater passord.",
+        "Bruk minst 8 tegn.",
+        "Glemt det? Velg Glemt passord? på innloggingssiden. Lenken varer i 60 minutter.",
+        "Du kan også logge inn med Google, GitHub eller en magisk lenke."
+      ],
+      "links": [
+        {
+          "label": "Innstillinger",
+          "href": "/dashboard/settings"
+        }
+      ]
+    },
+    {
+      "id": "active-sessions",
+      "title": "Logg ut de andre enhetene dine",
+      "summary": "Sikkerhet viser alle enheter som er logget inn på kontoen din. Du forblir logget inn på denne.",
+      "keywords": "økter enheter logg ut andre enheter nettlesere sikkerhet stjålet pc",
+      "steps": [
+        "Åpne Sikkerhet.",
+        "Sjekk listen under Aktive økter.",
+        "Velg utloggingsknappen der for å avslutte alle økter unntatt denne."
+      ],
+      "links": [
+        {
+          "label": "Sikkerhet",
+          "href": "/dashboard/security"
+        }
+      ]
+    },
+    {
+      "id": "audit-log",
+      "title": "Se hvilke verktøykall som ble kjørt",
+      "summary": "Revisjonsloggen under Sikkerhet viser hvert MCP-verktøykall, med innboks, API-nøkkel og status.",
+      "keywords": "revisjonslogg aktivitet historikk verktøykall hvem hva når api-nøkkel sikkerhet spor audit log",
+      "steps": [
+        "Åpne Sikkerhet.",
+        "Bla ned til Revisjonslogg.",
+        "Hver rad viser verktøy, innboks, API-nøkkel, status, tidspunkt og varighet."
+      ],
+      "body": [
+        "Loggen lagrer aldri emner, innhold eller mottakere fra e-post."
+      ],
+      "links": [
+        {
+          "label": "Sikkerhet",
+          "href": "/dashboard/security"
+        }
+      ]
+    },
+    {
+      "id": "choose-a-plan",
+      "title": "Velg riktig plan",
+      "summary": "Tell først postkassene, så hvor mange som skal logge inn.",
+      "keywords": "plan planer free personal pro business team sammenlign hvilken plan innbokser brukere oppgrader pris abonnement",
+      "steps": [
+        "Free: én innboks og 150 e-posthandlinger i måneden.",
+        "Personal: opptil 3 innbokser og ubegrensede e-posthandlinger.",
+        "Pro: opptil 10 innbokser for én person.",
+        "Business: 10 innbokser eller flere, flere personer som hver holder sine egne postkasser private, og et arbeidsområde per kunde.",
+        "Se Priser for priser og full sammenligning."
+      ],
+      "links": [
+        {
+          "label": "Planer og priser",
+          "href": "/pricing"
+        }
+      ]
+    },
+    {
+      "id": "change-plan-or-interval",
+      "title": "Hva en plan- eller faktureringsendring koster",
+      "summary": "Du ser nøyaktig beløp og bekrefter det før noe endres.",
+      "keywords": "oppgrader nedgrader bytt plan årlig månedlig intervall forholdsmessig kreditt belastning betaling ikke fullført avvist faktura",
+      "steps": [
+        "I Innstillinger, under Fakturering og abonnement, velger du Månedlig eller Årlig, og så Velg-knappen for planen.",
+        "Nye abonnenter betaler hos Stripe. Eksisterende abonnenter ser beløpet først, og bekrefter så.",
+        "En planendring beregnes forholdsmessig. Fornyelsesdatoen forblir den samme.",
+        "Bytte mellom månedlig og årlig krediterer ubrukt tid. Faktureringsperioden starter på nytt den dagen.",
+        "Betalingen ikke fullført? Planen er uendret. Velg Betal faktura for å fullføre."
+      ],
+      "links": [
+        {
+          "label": "Innstillinger",
+          "href": "/dashboard/settings"
+        },
+        {
+          "label": "Si opp eller få refusjon",
+          "href": "/help#article-change-or-cancel-plan"
+        }
+      ]
+    },
+    {
+      "id": "data-and-privacy",
+      "title": "Hva vi lagrer om e-posten din",
+      "summary": "E-postinnhold lagres aldri, unntatt planlagte og holdte sendinger. Postkassepassord er kryptert.",
+      "keywords": "personvern data lagret lagring kryptering kryptert gdpr eu trening opplæring påloggingsdata passord token slett eksport",
+      "steps": [
+        "E-post assistenten leser eller sender nå, hentes direkte og lagres aldri.",
+        "En planlagt eller holdt melding lagres til den er sendt eller avgjort. Innholdet slettes 7 dager etter det, og holdte forespørsler slettes etter 90 dager.",
+        "Postkassepassord og tokener krypteres med AES-256-GCM.",
+        "Kontodata lagres i EU, i Stockholm. E-posten din brukes aldri til å trene AI-modeller.",
+        "For å be om en kopi av dataene dine, skriv til oss."
+      ],
+      "links": [
+        {
+          "label": "Personvernerklæring",
+          "href": "/privacy"
+        },
+        {
+          "label": "Sikkerhet",
+          "href": "/security"
+        },
+        {
+          "label": "Kontakt support",
+          "href": "/help#contact"
+        }
+      ]
+    },
+    {
+      "id": "self-hosting",
+      "title": "Kjør MCPEmails selv",
+      "summary": "Det er åpen kildekode (AGPL-3.0) og kjører med docker-compose, for IMAP- og SMTP-postkasser.",
+      "keywords": "selvhosting selv hoste self-host åpen kildekode open source agpl docker docker-compose egen server lokalt",
+      "body": [
+        "Påloggingsdataene dine krypteres med en nøkkel bare du har. Gmail- og Outlook-innlogging og dashbordet blir værende på den hostede tjenesten."
+      ],
+      "links": [
+        {
+          "label": "Veiledning for selvhosting",
+          "href": "/self-hosting"
+        }
+      ]
+    }
+  ]
+}

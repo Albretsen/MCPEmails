@@ -27,7 +27,7 @@ import { memoryLineageStore } from "./draft-lineage-fake.ts";
 import { applySignature } from "./signature-compose.ts";
 
 const RICH_SIGNATURE_HTML =
-  '<table><tr><td><img src="https://mcpemails.com/logo.png" alt="MCP Emails"></td>' +
+  '<table><tr><td><img src="https://mcpemails.com/logo.png" alt="MCPEmails"></td>' +
   '<td><b>Asgeir Albretsen</b><br><a href="https://mcpemails.com">mcpemails.com</a></td></tr></table>';
 
 const INBOX: DraftEditorProviderInbox = {
@@ -444,6 +444,9 @@ Deno.test("a draft that was sent or discarded says so, in words", async () => {
       assertEquals(out.result.isError, true);
       assertEquals(receiptOf(out).error_code, "draft_not_found", "the machine code is unchanged");
       assertEquals(receiptOf(out).headline, headline);
+      // Logged as what happened, so activity_log's draft_not_found counts only
+      // drafts that really went missing (2026-12-13).
+      assertEquals(out.logErrorCode, how === "sent" ? "draft_already_sent" : "draft_discarded");
     }
     assertEquals(m.writes.length, 1, "nothing written after the line closed");
   }

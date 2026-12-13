@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "https://www.sky.com/help/articles/getting-started-with-sky-yahoo-mail"
+  ],
+  "auth": {
+    "method": "account-password",
+    "label": "Sky iD-passordet ditt",
+    "helpUrl": "https://www.sky.com/help/articles/getting-started-with-sky-yahoo-mail",
+    "usernameForm": "Hele Sky-e-postadressen din, for eksempel username@sky.com.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Sky-e-post i Claude: IMAP på imap.tools.sky.com",
+    "description": "Koble Sky Yahoo Mail til Claude eller MCP-klienter på imap.tools.sky.com:993. Logg inn med hele Sky-adressen din og Sky iD-passordet."
+  },
+  "hero": {
+    "eyebrow": "Sky Mail + AI",
+    "titleLine1": "Koble Sky Yahoo Mail til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din en ekte Sky-innboks. Les, søk, send, svar, planlegg og organiser sky.com-e-posten din via IMAP med serverne Sky oppgir for andre e-postapper.",
+    "answer": "Claude når ikke Sky Yahoo Mail på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på imap.tools.sky.com port 993 og autentiserer med hele Sky-e-postadressen din og Sky iD-passordet ditt, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. Sky utstedte tidligere app-passord på 16 tegn for e-postapper, men gjør det ikke lenger. Et du opprettet tidligere, virker fortsatt, og alle andre logger inn med Sky iD-passordet. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "Sky iD-passord, hele Sky-adressen",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler Sky-e-post seg til: Skys egne vertsnavn, Sky iD-passordet",
+    "body": "Under <b>Other email apps</b> oppgir Skys hjelpeside innkommende server som <code>imap.tools.sky.com</code> med sikkerhetstype SSL på port 993, og utgående server som <code>smtp.tools.sky.com</code> med SSL på port 465. Brukernavnet er hele Sky-e-postadressen din, og passordet er Sky iD-passordet ditt. Tjenesten kjører på Yahoos e-postplattform, og derfor heter den Sky Yahoo Mail, men du bruker verken Yahoos vertsnavn eller en Yahoo-konto: alt går gjennom Skys navn og din Sky iD."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort."
+    },
+    {
+      "h": "Ha Sky iD-passordet ditt klart",
+      "p": "Det er passordet du logger inn med på sky.com. Satte du tidligere opp en e-postapp med et app-passord på 16 tegn og har det fortsatt, virker det også. Skys side sier at tjenesten for å opprette app-passord ikke tilbys lenger, så det er ikke noe nytt å generere."
+    },
+    {
+      "h": "Skriv inn hele adressen og passordet i MCPEmails",
+      "p": "Velg IMAP / SMTP og skriv inn hele Sky-adressen din og passordet. Er ikke serverne fylt ut for deg, skriver du inn <code>imap.tools.sky.com</code> på port 993 og <code>smtp.tools.sky.com</code> på port 465."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere Sky Yahoo Mail-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Sky oppretter ikke lenger app-passord",
+      "p": "Eldre veiledninger, og eldre svar på Skys eget forum, ber deg generere et passord på 16 tegn for e-postapper. Skys nåværende hjelpeside sier at den tjenesten ikke tilbys lenger. For en ny tilkobling er passordet Sky iD-passordet ditt. Et app-passord som ble laget før endringen, virker helt til du fjerner det."
+    },
+    {
+      "h": "Bytter du Sky iD-passord, kobles e-postapper fra",
+      "p": "Skys side viser til en lenke, <b>Unlock your emails</b>, som synkroniserer et nytt Sky iD-passord med e-postappene dine. Etter at du har byttet passordet, bruker du den lenken, åpner Innbokser i MCPEmails og velger Koble til på nytt for å skrive inn det nye. En tilkobling som er satt opp med et gammelt app-passord, påvirkes ikke."
+    },
+    {
+      "h": "Sky oppgir innstillingene, men gir bare støtte for appene på listen sin",
+      "p": "Hjelpesiden sier at Sky for øyeblikket ikke gir støtte for e-postapper som ikke er omtalt der. Innstillingene virker i enhver IMAP-klient, men Skys kundestøtte feilsøker ikke en klient som ikke står på listen. Slutter e-posten å komme, er Skys eget råd å fjerne kontoen og legge den til på nytt."
+    }
+  ],
+  "limits": [
+    "Sendeserveren annonserte en maksimal meldingsstørrelse på 41 697 280 byte, litt under 40 MB, da vi testet den.",
+    "Serveren annonserer MOVE, IDLE og SPECIAL-USE, så en flytting tar én kommando, og serveren peker selv ut mappene for sendt e-post, utkast og papirkurv.",
+    "Sky oppretter ikke lenger nye Sky-e-postkontoer. Denne siden gjelder adresser som allerede finnes."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med Sky Yahoo Mail?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd kobling for Sky Yahoo Mail og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til den e-posten, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for Sky-e-post?",
+      "a": "IMAP er imap.tools.sky.com på port 993 med SSL. SMTP er smtp.tools.sky.com på port 465 med SSL. Brukernavnet er hele Sky-e-postadressen din, og passordet er Sky iD-passordet ditt. Begge vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+    },
+    {
+      "q": "Trenger jeg et app-passord for Sky-e-post?",
+      "a": "Nei, og du kan ikke lenger opprette et. Skys hjelpeside sier at app-passord ikke tilbys lenger. Bruk Sky iD-passordet ditt. Har du fortsatt et app-passord på 16 tegn fra et tidligere oppsett, virker det fremdeles."
+    },
+    {
+      "q": "Er Sky Yahoo Mail det samme som Yahoo Mail?",
+      "a": "Den kjører på Yahoos plattform, og Skys sendeserver presenterte seg med et Yahoo-navn da vi koblet til. Kontoen er likevel en Sky-konto: du logger inn med Sky iD-passordet ditt og Skys vertsnavn, ikke med en Yahoo-konto."
+    },
+    {
+      "q": "Lagres Sky Yahoo Mail-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra Sky via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en Sky Yahoo Mail-innboks",
+    "sub": "Koble til Sky Yahoo Mail på minutter med innstillingene Sky publiserer. Én innboks gratis for alltid, uten kort."
+  }
+}

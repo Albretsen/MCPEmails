@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://www.assistance.bouyguestelecom.fr/s/article/logiciel-messagerie-emails-bbox",
+    "https://www.assistance.bouyguestelecom.fr/s/article/envoi-reception-emails-bbox",
+    "https://www.assistance.bouyguestelecom.fr/s/article/creer-email-bbox-supplementaire"
+  ],
+  "auth": {
+    "method": "account-password",
+    "label": "Bouygues Telecom-passordet ditt, det samme som for Espace Client",
+    "helpUrl": "https://www.assistance.bouyguestelecom.fr/s/article/logiciel-messagerie-emails-bbox",
+    "usernameForm": "Hele @bbox.fr-e-postadressen din.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Bouygues Bbox-e-post i Claude: IMAP på imap.bbox.fr",
+    "description": "Koble en bbox.fr-postkasse til Claude eller MCP-klienter på imap.bbox.fr:993. Logg inn med @bbox.fr-adressen og passordet du bruker i Espace Client."
+  },
+  "hero": {
+    "eyebrow": "Bbox-e-post + AI",
+    "titleLine1": "Koble Bouygues Telecom-e-post til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din en ekte bbox.fr-innboks. Les, søk, send, svar, planlegg og organiser Bouygues Telecom-e-posten din via IMAP med serverne Bouygues publiserer for e-postprogrammer.",
+    "answer": "Claude når ikke Bouygues Telecom-e-post på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på imap.bbox.fr port 993 og autentiserer med @bbox.fr-adressen din og passordet til den, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. Bouygues bruker ett passord for postkassen og for Espace Client: bytter du det ene, har du byttet det andre. Det finnes ikke noe app-passord, og ingenting må slås på først. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "Espace Client-passord, @bbox.fr-adresse",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler bbox.fr-e-post seg til: IMAP på 993, sending på 465",
+    "body": "Bouygues Telecoms veiledning for e-postprogrammer oppgir kontotypen som IMAP, serveren som <code>imap.bbox.fr</code> på port 993 med SSL, og sendeserveren som <code>smtp.bbox.fr</code> på port 465 med SSL. Du skriver inn @bbox-adressen din og passordet som hører til. Det passordet gjelder også for kundesidene dine: veiledningen om passordbytte sier at du automatisk bytter passordet til <b>espace client</b>, fordi de to er identiske."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort."
+    },
+    {
+      "h": "Sørg for at du kan passordet til adressen",
+      "p": "For hovedadressen er det Bouygues Telecom-passordet ditt. For å bytte det på nettet åpner du <b>Mes informations perso</b> og bruker blyanten ved siden av <b>Mot de passe</b>; Bouygues bekrefter med en kode sendt på SMS og e-post. For en sekundæradresse er det bare innehaveren av hovedadressen som kan sette det, under <b>Options</b>, <b>Gérer mes adresses e-mail</b>, <b>Modifier le mot de passe</b>."
+    },
+    {
+      "h": "Skriv inn adressen og passordet til den i MCPEmails",
+      "p": "Velg IMAP / SMTP og skriv inn @bbox.fr-adressen og passordet til den. Er ikke serverne fylt ut for deg, skriver du inn <code>imap.bbox.fr</code> på port 993 og <code>smtp.bbox.fr</code> på port 465."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere Bouygues Telecom-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Serveren er imap.bbox.fr, uten 4-tall",
+      "p": "Noen e-postapper finner <code>imap4.bbox.fr</code> på egen hånd. Bouygues' instruksjoner for iPhone ber deg fjerne 4-tallet etter imap i feltet for innkommende server. Begge navnene svarte på testen vår, men <code>imap.bbox.fr</code> er det Bouygues dokumenterer."
+    },
+    {
+      "h": "Et passordbytte logger ut alle apper og endrer innloggingen til Espace Client",
+      "p": "Fordi postkassen og kundesidene deler ett passord, gjelder et bytte for den ene også for den andre. Bouygues opplyser at du blir bedt om å logge inn på nytt med det nye passordet. Etter et bytte åpner du Innbokser i MCPEmails og velger Koble til på nytt."
+    },
+    {
+      "h": "E-posten er tilgjengelig i 6 måneder etter at du sier opp",
+      "p": "Bouygues sier at Bbox-e-posten din er tilgjengelig i 6 måneder etter at linjen er sagt opp. Skal du forlate Bouygues, er det tiden en agent har til å hjelpe deg med å sortere og videresende det du vil beholde."
+    }
+  ],
+  "limits": [
+    "Bouygues gir 1 GB e-postlagring med et Bbox-abonnement og 5 GB med Bbox Pro og Pro+, og selger et tillegg som øker et Bbox-abonnement til 5 GB.",
+    "Sendeserveren annonserte en maksimal meldingsstørrelse på 28 735 780 byte, omtrent 27 MB, da vi testet den. Hjelpesidene vi leste, oppgir ingen grense for vedlegg.",
+    "Serveren annonserer verken MOVE eller IDLE før innlogging, så en flytting utføres som kopiering og deretter sletting, og ny e-post finnes ved polling."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med Bouygues Telecom-e-post?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd kobling for Bouygues Telecom-e-post og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til den e-posten, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for bbox.fr?",
+      "a": "IMAP er imap.bbox.fr på port 993 med SSL. SMTP er smtp.bbox.fr på port 465 med SSL. Du logger inn med @bbox.fr-adressen din og passordet til den. Begge vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+    },
+    {
+      "q": "Finnes det et eget passord for Bouygues-e-post?",
+      "a": "Nei. Bouygues sier at passordet til postkassen og passordet til Espace Client er identiske, og at et bytte av det ene også bytter det andre."
+    },
+    {
+      "q": "Kan jeg koble til en sekundær @bbox.fr-adresse?",
+      "a": "Ja. Bouygues tillater opptil 9 ekstra adresser, hver med sitt eget passord som innehaveren av hovedadressen setter. Koble til hver av dem som en egen innboks."
+    },
+    {
+      "q": "Lagres Bouygues Telecom-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra Bouygues Telecom via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en Bouygues Telecom-innboks",
+    "sub": "Koble til Bouygues Telecom-e-post på minutter med innstillingene Bouygues Telecom publiserer. Én innboks gratis for alltid, uten kort."
+  }
+}

@@ -2,6 +2,7 @@
   "_sources": [
     "https://cs.kakao.com/helps_html/1073209983",
     "https://cs.daum.net/faq/service/43/category/9234/detail/24081",
+    "https://cs.daum.net/faq/service/43/category/9234/detail/31143",
     "https://cs.daum.net/faq/43/9234.html",
     "https://hanmail-notice.daum.net/list/907?index=1"
   ],
@@ -13,15 +14,15 @@
     "status": "active"
   },
   "meta": {
-    "title": "Conecta Daum Mail a Claude con una contraseña de Kakao",
-    "description": "Conecta Daum Mail (daum.net, hanmail.net) a Claude o a cualquier cliente MCP por IMAP en imap.daum.net:993. Desde enero de 2025 pide una contraseña de aplicación de Kakao."
+    "title": "Daum Mail en Claude con contraseña de aplicación de Kakao",
+    "description": "Conecta Daum Mail (daum.net, hanmail.net) a Claude o clientes MCP por IMAP en imap.daum.net:993. Desde enero de 2025 pide una contraseña de aplicación de Kakao."
   },
   "hero": {
     "eyebrow": "Daum Mail + IA",
     "titleLine1": "Conecta Daum Mail a Claude,",
     "titleLine2": "Cursor, ChatGPT y cualquier cliente MCP",
     "lead": "Dale a tu agente de IA una bandeja real de Daum o Hanmail. Lee, busca, envía, responde, programa y organiza correo por IMAP con una contraseña de aplicación de Kakao, en todos los clientes MCP y no solo en uno.",
-    "answer": "Claude no puede acceder por sí solo a Daum Mail. mcpemails es un servidor MCP alojado que lo conecta por IMAP en imap.daum.net en el puerto 993, autenticándose con una contraseña de aplicación de Kakao (앱 비밀번호) y no con la contraseña de tu cuenta de Kakao. Desde el 2 de enero de 2025, Daum exige la verificación en dos pasos en la cuenta de Kakao asociada al buzón y una contraseña de aplicación para cada inicio de sesión IMAP y POP3, así que la contraseña normal ya no funciona en ningún cliente de correo. IMAP es además un interruptor aparte dentro de los ajustes de Daum Mail, y también hay que activarlo. Una bandeja es gratis.",
+    "answer": "Claude no puede acceder por sí solo a Daum Mail. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en imap.daum.net en el puerto 993, autenticándose con una contraseña de aplicación de Kakao (앱 비밀번호) y no con la contraseña de tu cuenta de Kakao. Desde el 2 de enero de 2025, Daum exige la verificación en dos pasos en la cuenta de Kakao asociada al buzón y una contraseña de aplicación para cada inicio de sesión IMAP y POP3, así que la contraseña normal ya no funciona en ningún cliente de correo. IMAP es además un interruptor aparte dentro de los ajustes de Daum Mail, y también hay que activarlo. Una bandeja es gratis.",
     "meta0": "1 bandeja gratis, para siempre",
     "meta1": "Contraseña de aplicación de Kakao, no tu contraseña",
     "meta2": "El correo se obtiene en vivo, nunca se almacena"
@@ -32,7 +33,7 @@
   },
   "setup": [
     {
-      "h": "Crea tu cuenta gratis en mcpemails",
+      "h": "Crea tu cuenta gratis en MCPEmails",
       "p": "Regístrate en mcpemails.com. El plan gratuito conecta una bandeja y sigue siendo gratis, sin tarjeta. Los dos pasos siguientes se hacen en dos servicios distintos de Kakao, así que tendrás que moverte entre ellos."
     },
     {
@@ -41,7 +42,7 @@
     },
     {
       "h": "Genera una contraseña de aplicación en tu cuenta de Kakao",
-      "p": "Ve a accounts.kakao.com y abre 계정 보안 (seguridad de la cuenta), luego 2단계 인증 (verificación en dos pasos), luego 앱 비밀번호 (contraseña de aplicación). A la misma pantalla se llega en KakaoTalk desde 설정, 카카오계정, 2단계 인증, 앱 비밀번호. La verificación en dos pasos tiene que estar activada antes de poder crear una contraseña de aplicación. Genera una y, en mcpemails, elige IMAP / SMTP, introduce tu dirección completa de Daum o Hanmail y pega la contraseña de aplicación, no tu contraseña de Kakao."
+      "p": "Ve a accounts.kakao.com y abre 계정 보안 (seguridad de la cuenta), luego 2단계 인증 (verificación en dos pasos), luego 앱 비밀번호 (contraseña de aplicación). A la misma pantalla se llega en KakaoTalk desde 설정, 카카오계정, 2단계 인증, 앱 비밀번호. La verificación en dos pasos tiene que estar activada antes de poder crear una contraseña de aplicación. Genera una y, en MCPEmails, elige IMAP / SMTP, introduce tu dirección completa de Daum o Hanmail y pega la contraseña de aplicación, no tu contraseña de Kakao. Desde la separación del servicio Daum el 1 de diciembre de 2025, la ayuda de Kakao indica que el ajuste de contraseña de aplicación de Daum Mail está en la gestión de miembros de Daum (다음 회원 관리), así que búscalo ahí si la opción no aparece en tu cuenta de Kakao."
     },
     {
       "h": "Pega la URL MCP en tu cliente de IA",
@@ -51,7 +52,7 @@
   "gotchas": [
     {
       "h": "La credencial se trasladó a Kakao, y los ajustes de Daum nunca lo mencionan",
-      "p": "La página de ajustes IMAP de Daum Mail te indica el servidor, el puerto y cómo activar el protocolo. No es de donde sale la contraseña. Desde que las cuentas de Daum pasaron a ser cuentas de Kakao, la contraseña de aplicación se crea en accounts.kakao.com, en 계정 보안, y la ayuda de Kakao es el único sitio que lo dice. La gente activa IMAP en Daum, prueba su contraseña de Kakao, recibe un rechazo y vuelve a la página de ajustes de Daum buscando un error que no está ahí. Si estás buscando una pantalla de contraseña de aplicación de Daum, estás en el sitio equivocado."
+      "p": "La página de ajustes IMAP de Daum Mail te indica el servidor, el puerto y cómo activar el protocolo. No es de donde sale la contraseña. Desde que las cuentas de Daum pasaron a ser cuentas de Kakao, la contraseña de aplicación se crea en accounts.kakao.com, en 계정 보안, y la ayuda de Kakao es el único sitio que lo dice. La gente activa IMAP en Daum, prueba su contraseña de Kakao, recibe un rechazo y vuelve a la página de ajustes de Daum buscando un error que no está ahí. Algo cambió después: desde la separación del servicio Daum el 1 de diciembre de 2025, la ayuda de Kakao remite a los usuarios de Daum Mail a la gestión de miembros de Daum (다음 회원 관리) para el ajuste de contraseña de aplicación."
     },
     {
       "h": "La verificación en dos pasos es obligatoria desde el 2 de enero de 2025, no opcional",
@@ -74,7 +75,7 @@
   "faq": [
     {
       "q": "¿Funciona Claude con Daum Mail?",
-      "a": "No directamente. Claude no tiene un conector integrado para Daum y no puede abrir una conexión IMAP por sí mismo. Conectar un servidor MCP como mcpemails a tu buzón de Daum le da a Claude acceso para leer, buscar, enviar, responder, reenviar, programar y organizar, y la misma conexión funciona desde Cursor y otros clientes MCP."
+      "a": "No directamente. Claude no tiene un conector integrado para Daum y no puede abrir una conexión IMAP por sí mismo. Conectar un servidor MCP como MCPEmails a tu buzón de Daum le da a Claude acceso para leer, buscar, enviar, responder, reenviar, programar y organizar, y la misma conexión funciona desde Cursor y otros clientes MCP."
     },
     {
       "q": "¿Cuáles son los ajustes IMAP y SMTP de Daum Mail?",
@@ -86,7 +87,7 @@
     },
     {
       "q": "¿Dónde creo la contraseña de aplicación de Daum?",
-      "a": "No en Daum. Inicia sesión en accounts.kakao.com y abre 계정 보안, luego 2단계 인증, luego 앱 비밀번호. En KakaoTalk la ruta es 설정, 카카오계정, 2단계 인증, 앱 비밀번호. La verificación en dos pasos ya tiene que estar activada o la opción de contraseña de aplicación no aparecerá. Copia la contraseña generada en el campo de contraseña del cliente."
+      "a": "La ayuda de Daum indica la ruta de la cuenta de Kakao. Inicia sesión en accounts.kakao.com y abre 계정 보안, luego 2단계 인증, luego 앱 비밀번호. En KakaoTalk la ruta es 설정, 카카오계정, 2단계 인증, 앱 비밀번호. La verificación en dos pasos ya tiene que estar activada o la opción de contraseña de aplicación no aparecerá. Copia la contraseña generada en el campo de contraseña del cliente. Desde la separación del servicio Daum el 1 de diciembre de 2025, la ayuda de Kakao indica que el ajuste de contraseña de aplicación de Daum Mail se consulta en la gestión de miembros de Daum (다음 회원 관리)."
     },
     {
       "q": "¿Usan las direcciones hanmail.net los mismos ajustes?",

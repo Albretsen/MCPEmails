@@ -43,6 +43,7 @@ import {
   runBodylessDraftUpdate,
 } from "./mcp-app-drafts.ts";
 import { PER_OPERATION_REWORDINGS } from "./per-operation-wording.ts";
+import { CLOSED_PRO_GATE, decideProFeatureAccess, hideProFeaturesFromListing } from "./pro-features.ts";
 
 // See the note in tool-surface.test.ts: the environment is arranged before the
 // dynamic import because index.ts reads it at module load.
@@ -123,7 +124,7 @@ async function call(
     { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } },
     1,
     key,
-    { ipAddress: null, userAgent: null },
+    { userAgent: null },
   ) as CallResponse;
 }
 
@@ -150,6 +151,8 @@ Deno.test("an OpenAI key is listed exactly one tool per operation", async () => 
       "email_attachment",
       "email_extract",
       "email_original",
+      "send_status",
+      "email_save_to_cloud",
       "email_move",
       "email_move_batch",
       "email_copy",
@@ -224,7 +227,15 @@ Deno.test("no other client is listed a per-operation tool", async () => {
   );
   assertEquals(
     (listed.result as { tools: Array<{ name: string }> }).tools.map((tool) => tool.name),
-    toolsForListing(claude(["read:email"])).map((tool) => tool.name),
+    // Pro tools are hidden until the features are visible (the gate's read
+    // fails closed here), exactly as for every customer before launch; and
+    // minus the subscription tools: tools/list drops them for a workspace
+    // without subscription_cleanup_enabled, which introspection mode is. And
+    // minus card_automation, listed only while the automation card is (its
+    // gate is closed in introspection mode).
+    hideProFeaturesFromListing(toolsForListing(claude(["read:email"])), decideProFeatureAccess(CLOSED_PRO_GATE))
+      .map((tool) => tool.name)
+      .filter((name) => !name.startsWith("subscriptions_") && name !== "card_automation"),
   );
   const names = (listed.result as { tools: Array<{ name: string }> }).tools.map((tool) => tool.name);
   for (const name of PER_OPERATION_ONLY_TOOLS.keys()) {
@@ -289,8 +300,20 @@ Deno.test("the listing stays inside its size budget", () => {
   // the consolidated listing. Bytes are what a test can count without a
   // tokenizer; the budget is the measured 114 KB plus room for a few edits.
   // Legacy output schemas put back on this surface would be 163 KB.
-  const bytes = JSON.stringify(PER_OPERATION_LISTING.map(serializeToolForList)).length;
-  assert(bytes < 120_000, `the per-operation listing is ${bytes} bytes`);
+  // What a customer is shown before launch: the Pro tools hidden.
+  const closed = decideProFeatureAccess(CLOSED_PRO_GATE);
+  const bytes = JSON.stringify(hideProFeaturesFromListing(PER_OPERATION_LISTING, closed).map(serializeToolForList))
+    .length;
+  // 119.3 KB before email_save_to_cloud was listed (2026-12-07, MCPE-33); the
+  // tool adds 1.7 KB, so the room above that moved up by 2 KB with it.
+  // send_status (MCPE-21, 2026-12-08) adds about 1.4 KB with the line it
+  // adds to the idempotency_key description; room moved up 2 KB again.
+  assert(bytes < 124_000, `the per-operation listing is ${bytes} bytes`);
+  // With the Pro tools visible (reminders, 2026-10-24). Measure tokens again
+  // before pro_features_public is switched on.
+  const launched = JSON.stringify(PER_OPERATION_LISTING.map(serializeToolForList)).length;
+  // Also 2 KB up for email_save_to_cloud (125.8 KB before it, 2026-12-07).
+  assert(launched < 130_000, `the launched per-operation listing is ${launched} bytes`);
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -308,6 +331,11 @@ Deno.test("destructiveHint is false only on writes that purely add", () => {
     "folder_create",
     "draft_create",
     "draft_reply",
+    // Pro: stores one tracking row; a repeat returns the same row.
+    "reminder_follow_up",
+    // A new file in the user's own Drive or OneDrive; a taken name gets a
+    // suffix, so nothing is overwritten (MCPE-33).
+    "email_save_to_cloud",
   ];
   const nonDestructiveWrites = listedMailTools()
     .filter((tool) => (tool.annotations as Record<string, unknown>).readOnlyHint === false)
@@ -350,7 +378,7 @@ Deno.test("no listed text points at a consolidated tool or an action selector", 
   // Names that exist only on the consolidated listing, and the ways the legacy
   // prose refers to choosing an action on one.
   const stale =
-    /email_organize|email_compose|automation_read|action: |\(action |by action '|the (draft|folder|schedule|automation|signature) tool|Use action '/;
+    /email_organize|email_compose|automation_read|action: |\(action |by action '|the (draft|folder|schedule|automation|signature|reminder) tool|Use action '/;
   const found: string[] = [];
   for (const tool of listedMailTools()) {
     for (const [path, text] of strings(tool, tool.name as string)) {
@@ -552,7 +580,8 @@ Deno.test("every card-claiming operation is one the listing actually has", () =>
 // ═══════════════════════════════════════════════════════════════════════════
 
 /** The draft writes that take ChatGPT files (draft-attachments.ts). */
-const FILE_PARAM_TOOL_NAMES = ["draft_create", "draft_reply", "draft_update"];
+// MCPE-36: a send, reply and forward take ChatGPT files too (compose-files.ts).
+const FILE_PARAM_TOOL_NAMES = ["draft_create", "draft_reply", "draft_update", "email_send", "email_reply", "email_forward"];
 function fileParamsMeta(name: string): Record<string, unknown> {
   return FILE_PARAM_TOOL_NAMES.includes(name) ? { "openai/fileParams": ["files"] } : {};
 }
@@ -595,7 +624,9 @@ Deno.test("draft_update is listed with body optional, and says what an update wi
   assertEquals(schema.properties.body.type, "string", "the type did not move, only `required`");
   assertEquals(
     schema.properties.body.description,
-    "Updated plain-text body. Omit to keep the stored body text.",
+    "Updated plain-text body, your text only: a reply's quoted original " +
+      "is kept and the signature added by the server. Not markdown (no ** or #): " +
+      "formatting goes in html_body. Omit to keep the stored body text.",
   );
   const description = update.description as string;
   assert(
@@ -656,7 +687,7 @@ Deno.test("the draft tools point at tools this surface lists, and say a card may
   );
   const list = tools.get("draft_list")!.description as string;
   assert(list.includes("and no body: draft_read returns one draft's text."), list);
-  assert(list.includes("with draft_read, draft_update, draft_send or draft_delete"), list);
+  assert(list.includes("what draft_read, draft_update, draft_send and draft_delete take"), list);
   const save = tools.get("draft_editor_save")!.description as string;
   assert(save.includes("unlike draft_update when it is given a body"), save);
 
@@ -693,10 +724,38 @@ Deno.test("draft_read and draft_editor_hide follow the annotation rules every mo
   const hide = tools.get("draft_editor_hide")!.annotations as Record<string, unknown>;
   assertEquals(hide.readOnlyHint, false);
   assertEquals(hide.destructiveHint, true);
-  // Still app-only, and deliberately left false: see the open question on it
-  // in docs/openai-tool-annotation-justifications.md.
+  // App-only, and an overwrite of a stored draft: OpenAI's scan of 2026-11-02
+  // flagged false, so this listing says true. The consolidated listing (Claude
+  // and every other client) keeps false so the card's Save does not prompt.
   const save = tools.get("draft_editor_save")!.annotations as Record<string, unknown>;
-  assertEquals(save.destructiveHint, false);
+  assertEquals(save.destructiveHint, true);
+  assertEquals(save.readOnlyHint, false);
+  const consolidated = TOOL_REGISTRY.find((tool) => tool.name === "draft_editor_save")!;
+  assertEquals(consolidated.annotations?.destructiveHint, false);
+  assertEquals(consolidated.annotations?.readOnlyHint, false);
+});
+
+Deno.test("the subscription tools the scan flagged are unlisted for OpenAI, and still callable", async () => {
+  const listed = PER_OPERATION_LISTING.map((tool) => tool.name);
+  for (const name of ["subscriptions_scan", "subscriptions_cleanup"]) {
+    assert(!listed.includes(name), `${name} is listed to OpenAI clients`);
+    // Still registered for everyone else, and still resolvable by name.
+    assert(TOOL_REGISTRY.some((tool) => tool.name === name), `${name} left the registry`);
+    const response = await call(chatGpt(["read:email"]), name, {});
+    assert(response.error?.code !== -32601, `${name} became an unknown tool`);
+  }
+});
+
+Deno.test("email_save_to_cloud is listed for OpenAI, open-world and additive (MCPE-33)", () => {
+  const tool = PER_OPERATION_LISTING.find((candidate) => candidate.name === "email_save_to_cloud");
+  assert(tool, "email_save_to_cloud is not listed to OpenAI clients");
+  assertEquals(tool.annotations, {
+    title: "Save to Google Drive or OneDrive",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: true,
+  });
 });
 
 Deno.test("the per-operation instructions keep the audit's two corrections", () => {
@@ -707,8 +766,7 @@ Deno.test("the per-operation instructions keep the audit's two corrections", () 
   assertEquals(
     appOnly,
     "APP-ONLY: `approval_*` (a held send), `bulk_*` (a bulk plan) and " +
-      "`draft_editor_save` back the in-chat cards. The host drives them, not " +
-      "you.",
+      "`draft_editor_save` back the in-chat cards. The host calls them.",
   );
   assert(!PER_OPERATION_SERVER_INSTRUCTIONS.includes("draft_editor_hide"));
 });

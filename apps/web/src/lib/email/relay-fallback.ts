@@ -54,6 +54,7 @@ import {
   type TransportAttemptOutcome,
   type TransportCandidate,
 } from './transport-autodetect.ts';
+import { directOnlyRoute, pinnedRoute, type RelayMode } from './relay-mode.ts';
 
 export type RelayProtocol = 'imap' | 'smtp';
 export type RelayRoute = 'listed' | 'learned' | 'fallback';
@@ -150,7 +151,9 @@ const ORIGIN_REFUSAL_PATTERN = new RegExp(
     String.raw`\b(spamhaus|pbl|dnsbl|rbl)\b`,
     String.raw`\bACR0\d\b`,
     String.raw`\bOFR\d*_\d+\b`,
+    String.raw`\bAUP#(Out|O)-\d+\b`,
     String.raw`\bservice refused\b`,
+    String.raw`\bconnection from \S+ (temporarily )?(rejected|refused|blocked)\b`,
   ].join('|'),
   'i'
 );
@@ -283,6 +286,13 @@ export interface RelayDetection<R> {
   detection: TransportAttemptOutcome<R>;
   /** How the winning (or reported) attempt was reached; null for a direct dial. */
   route: RelayRoute | null;
+  /**
+   * True when a relayed attempt also reached no usable answer from the host
+   * (the relay itself was up). The connect panel uses it to say plainly that
+   * the mail server does not accept connections from our servers. Never true
+   * for a relay that was down, or when the relay was never tried.
+   */
+  relayAlsoFailed?: boolean;
 }
 
 /**
@@ -308,6 +318,19 @@ export async function detectWithRelay<R extends DirectFailure & { ok: boolean }>
   requested: { port: number; security: MailSecurity };
   relay: MailRelayConfig | null;
   db: AnyClient | null;
+  /**
+   * The SASL login being validated. A login on MAIL_DIRECT_ONLY_LOGINS
+   * (direct-only-logins.ts) is dialled directly on exactly the requested
+   * transport: no relay of any kind, no autodetect, no learning.
+   */
+  login?: string | null;
+  /**
+   * The mailbox's connection route (relay-mode.ts). 'direct' behaves exactly
+   * like a login on MAIL_DIRECT_ONLY_LOGINS. 'relay' checks only through the
+   * relay, on the one transport it carries, and a relay that is down is the
+   * answer: no direct dial from our cloud address.
+   */
+  relayMode?: RelayMode | null;
   authReasonOf: (result: NoInfer<R>) => string | null;
   attempt: (
     candidate: TransportCandidate,
@@ -352,10 +375,29 @@ export async function detectWithRelay<R extends DirectFailure & { ok: boolean }>
     return { detection, relayDown: relayDown !== null };
   };
 
+  if (directOnlyRoute(opts.login, opts.relayMode)) {
+    const only = await detectTransport<R>(
+      [{ port: requested.port, security: requested.security, requested: true }],
+      (candidate, timeoutMs) => opts.attempt(candidate, timeoutMs, undefined)
+    );
+    return { detection: only, route: null };
+  }
+
+  if (relay && pinnedRoute(opts.login, opts.relayMode)) {
+    const pinned = await viaRelay(relay, 'listed');
+    return { detection: pinned.detection, route: 'listed' };
+  }
+
   const knownRoute = relay ? relayRouteForHost(host, protocol) : null;
   if (relay && knownRoute) {
     const relayed = await viaRelay(relay, knownRoute);
-    if (!relayed.relayDown || knownRoute === 'listed') return { detection: relayed.detection, route: knownRoute };
+    if (!relayed.relayDown || knownRoute === 'listed') {
+      const failedThere =
+        !relayed.relayDown &&
+        !relayed.detection.result.ok &&
+        String(relayed.detection.result.code).toUpperCase() !== 'AUTH_FAILED';
+      return { detection: relayed.detection, route: knownRoute, ...(failedThere ? { relayAlsoFailed: true } : {}) };
+    }
   }
 
   const direct = await detectTransport<R>(transportPlan(protocol, requested), (candidate, timeoutMs) =>
@@ -374,5 +416,5 @@ export async function detectWithRelay<R extends DirectFailure & { ok: boolean }>
   if (!retried.relayDown && String(retried.detection.result.code).toUpperCase() === 'AUTH_FAILED') {
     return { detection: retried.detection, route: 'fallback' };
   }
-  return { detection: direct, route: null };
+  return { detection: direct, route: null, ...(retried.relayDown ? {} : { relayAlsoFailed: true }) };
 }

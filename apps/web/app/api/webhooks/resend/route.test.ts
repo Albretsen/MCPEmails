@@ -22,6 +22,8 @@ const nodeMock = mock as unknown as {
 
 type User = { id: string; email: string; unsubscribed_at: string | null };
 const users: User[] = [];
+type Invite = { id: string; email_message_id: string | null; accepted_at: string | null; email_status: string | null; email_error: string | null };
+const invites: Invite[] = [];
 let updates = 0;
 
 /** Just enough of PostgREST for SupabaseSuppressionStore. */
@@ -49,11 +51,11 @@ function fakeServiceClient() {
         return builder;
       };
       builder.then = (resolve: (v: unknown) => unknown) => {
-        const rows = (table === 'users' ? users : []) as unknown as Array<Record<string, unknown>>;
+        const rows = (table === 'users' ? users : table === 'workspace_invites' ? invites : []) as unknown as Array<Record<string, unknown>>;
         const hit = rows.filter((r) => filters.every((f) => f(r)));
         if (patch) {
           for (const r of hit) Object.assign(r, patch);
-          updates += hit.length;
+          if (table === 'users') updates += hit.length;
         }
         return resolve({ data: hit.map((r) => ({ id: r.id, user_id: r.user_id })), error: null });
       };
@@ -104,6 +106,8 @@ test.beforeEach(() => {
   users.push({ id: 'u1', email: 'owner@example.test', unsubscribed_at: null });
   users.push({ id: 'u2', email: 'other@example.test', unsubscribed_at: null });
   updates = 0;
+  invites.length = 0;
+  invites.push({ id: 'i1', email_message_id: 'em_inv', accepted_at: null, email_status: 'sent', email_error: null });
 });
 
 test('an unsigned request is rejected and writes nothing', async () => {
@@ -166,4 +170,26 @@ test('other event types get a 2xx and write nothing', async () => {
     assert.equal(res.status, 200);
   }
   assert.equal(updates, 0);
+});
+
+test('MCPE-8: a permanent bounce of an invite email flags the pending invite; a transient one does not', async () => {
+  const transient = await deliver({
+    type: 'email.bounced',
+    data: { email_id: 'em_inv', to: ['nobody@example.test'], bounce: { type: 'Transient', subType: 'MailboxFull' } },
+  });
+  assert.equal(transient.status, 200);
+  assert.equal(invites[0].email_status, 'sent');
+
+  const hard = await deliver({
+    type: 'email.bounced',
+    data: { email_id: 'em_inv', to: ['nobody@example.test'], bounce: { type: 'Permanent', subType: 'General' } },
+  });
+  assert.equal(hard.status, 200);
+  assert.equal(invites[0].email_status, 'bounced');
+  assert.equal(invites[0].email_error, 'hard_bounce');
+});
+
+test('MCPE-8: a complaint never marks an invite bounced', async () => {
+  await deliver({ ...complaint, data: { ...complaint.data, email_id: 'em_inv' } });
+  assert.equal(invites[0].email_status, 'sent');
 });

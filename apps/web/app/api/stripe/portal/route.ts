@@ -3,6 +3,8 @@ import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { stripe } from '@/lib/stripe/client';
 import { verifyPortalCustomerOwnership } from '@/lib/stripe/portal-customer';
+import { portalConfigurationFor } from '@/lib/stripe/portal-configuration';
+import { countryFromHeaders } from '@/lib/acquisition-country.mjs';
 import {
   planCategory,
   primaryWorkspaceId,
@@ -39,7 +41,7 @@ import {
  *     customer id found only on a workspace row is used after Stripe confirms
  *     it belongs to this user, so a user cannot open another customer's portal.
  */
-export async function POST(_request: NextRequest): Promise<NextResponse> {
+export async function POST(request: NextRequest): Promise<NextResponse> {
   // ── 1. Authenticate ────────────────────────────────────────────────────────
   const supabase = await createClient();
   const {
@@ -128,7 +130,23 @@ export async function POST(_request: NextRequest): Promise<NextResponse> {
   // changes go through our own checkout instead, where the copy is ours. The
   // portal still covers invoices, payment method, tax ID, and cancellation
   // (at period end, matching the published refund policy).
-  const portalConfiguration = process.env.STRIPE_PORTAL_CONFIGURATION_ID;
+  //
+  // Customers we know are outside Europe get a second configuration that also
+  // asks why they cancel; see src/lib/stripe/portal-configuration.ts for why
+  // Europe keeps the one without the question.
+  const portalConfiguration = portalConfigurationFor({
+    requestCountry: countryFromHeaders(request.headers),
+    signupCountry: await signupCountry(supabase, user.id),
+  });
+
+  // Both pinned configurations let the customer edit name, address and tax
+  // ID, which is how a company name and VAT ID reach future invoices (the
+  // dashboard's "Send invoices to" hint points here). The account default
+  // belongs to the other product and does NOT offer tax ID, so an unset env
+  // var is worth a log line.
+  if (!portalConfiguration) {
+    console.error('[portal] STRIPE_PORTAL_CONFIGURATION_ID is unset: falling back to the account default, which has no tax ID field.');
+  }
 
   try {
     const session = await stripe.billingPortal.sessions.create({
@@ -202,11 +220,14 @@ export async function POST(_request: NextRequest): Promise<NextResponse> {
       (message.toLowerCase().includes('configuration') && stripeCode === 'invalid_request_error');
 
     if (isPortalUnconfigured) {
+      // An operator fix (Stripe dashboard > Settings > Billing > Customer
+      // portal), so the log says how and the customer is pointed at support.
+      console.error('[portal] Stripe Customer Portal is not configured: enable it at https://dashboard.stripe.com/settings/billing/portal');
       return NextResponse.json(
         {
           error:
-            'The Stripe Customer Portal has not been configured. ' +
-            'Visit https://dashboard.stripe.com/settings/billing/portal to enable it.',
+            'Billing management is not available right now. ' +
+            'Write to support@mcpemails.com and we will sort it out.',
         },
         { status: 503 },
       );
@@ -214,7 +235,7 @@ export async function POST(_request: NextRequest): Promise<NextResponse> {
 
     // ── 5c. Genuinely unexpected error
     return NextResponse.json(
-      { error: 'Failed to open the billing portal. Please try again.' },
+      { error: 'Failed to open the billing portal. Please try again. If it keeps failing, write to support@mcpemails.com.' },
       { status: 500 },
     );
   }
@@ -310,4 +331,26 @@ async function verifiedWorkspaceCustomerId(user: {
     if (verdict.reason !== 'no_proof') await clearCandidate(candidate, verdict.reason);
   }
   return null;
+}
+
+/**
+ * The country recorded when the user's first workspace was created, or null.
+ * Any failure reads as unknown, which keeps the base portal configuration.
+ */
+async function signupCountry(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+): Promise<string | null> {
+  try {
+    const { data } = await supabase
+      .from('workspaces')
+      .select('acquisition_country')
+      .eq('owner_id', userId)
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    return data?.acquisition_country ?? null;
+  } catch {
+    return null;
+  }
 }

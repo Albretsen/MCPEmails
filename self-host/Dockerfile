@@ -1,4 +1,4 @@
-# MCP Emails, self-host server image.
+# MCPEmails, self-host server image.
 #
 # Runs the exact same Deno MCP server that powers mcpemails.com
 # (supabase/functions/mcp-server), plus the provisioning CLI. No build step or
@@ -18,6 +18,12 @@ COPY self-host/cli/ ./cli/
 # so startup is offline and fast. Tolerate registry hiccups, Deno re-fetches
 # at runtime if needed.
 RUN deno cache mcp-server/index.ts ./cli/mcpe.ts || true
+
+# email_extract's PDF reader (pdf.js via unpdf). mcp-server loads it with a
+# dynamic import that `deno cache` above cannot see, and at runtime the deno
+# user cannot write the cache, so without this line every PDF returns
+# outcome "failed". Keep the version in step with extract/ and index.ts.
+RUN deno cache npm:unpdf@2.2.2
 
 # Drop root.
 USER deno

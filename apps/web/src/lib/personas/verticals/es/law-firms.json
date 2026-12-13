@@ -1,0 +1,137 @@
+{
+  "_rules": "Every claim here must be backed by code or an existing page: approval hold (dashboard, every plan), read-only keys (/docs/read-only-access), key limited to chosen mailboxes, live fetch with the stored exceptions listed on /security section 2, database in Stockholm with edge functions in US East (/privacy), self-host (/self-hosting). No compliance, certification, privilege or ethics-rule claims. Prompts use example.com style names only.",
+  "meta": {
+    "title": "IA y correo para despachos de abogados: Claude y ChatGPT",
+    "description": "Claude o ChatGPT leen, buscan y redactan en los buzones del despacho. Los envíos pueden esperar la aprobación de un abogado. IMAP, Gmail o Microsoft 365."
+  },
+  "hero": {
+    "eyebrow": "Para abogados y despachos",
+    "titleLine1": "Tu asistente de IA en el correo del despacho,",
+    "titleLine2": "y un abogado que pulsa enviar",
+    "lead": "Muchos abogados ya usan un asistente de IA, pero no ve el correo donde de verdad está el asunto. MCPEmails conecta los buzones que ya tienes con Claude, ChatGPT o cualquier cliente MCP, para que el asistente encuentre el hilo, resuma la correspondencia y redacte la respuesta. Tú decides a qué buzones llega y si puede enviar, y cada mensaje puede esperar tu aprobación antes de salir.",
+    "ctaPrimary": "Conecta un buzón gratis",
+    "ctaSecondary": "Mira lo que hace"
+  },
+  "pains": {
+    "eyebrow": "El trabajo",
+    "title": "La correspondencia es el expediente, y está enterrada",
+    "sub": "Un asunto vive en el correo: el encargo, los borradores, el letrado contrario, el juzgado, la respuesta tardía del cliente. Encontrar el mensaje que importa lleva tiempo, y pegar hilos en una ventana de chat es la forma en que la información acaba donde no debe.",
+    "items": [
+      {
+        "tag": "Buscar",
+        "h": "Pide el hilo, no la palabra clave",
+        "p": "Pide a tu asistente que <b>encuentre todo lo que ha enviado el letrado contrario sobre el litigio del arrendamiento desde marzo</b>. Busca en vivo en el buzón conectado y lee los resultados, así que recibes los mensajes y no una lista de coincidencias que abrir una a una."
+      },
+      {
+        "tag": "Resumir",
+        "h": "Ponte al día de un asunto con una pregunta",
+        "p": "Antes de una llamada, pide <b>una cronología de la correspondencia con el cliente en un asunto</b>. El asistente lee los mensajes reales y los adjuntos que puede abrir, y cita las fechas y los remitentes en los que se basa para que puedas comprobarlos."
+      },
+      {
+        "tag": "Redactar",
+        "h": "Los borradores llegan a tu propia carpeta de Borradores",
+        "p": "La respuesta que escribe el asistente se guarda como <b>borrador en tu buzón</b>. La editas y la envías desde tu programa de correo habitual, o la liberas desde MCPEmails cuando la apruebas. Nada sale porque un modelo lo haya decidido."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Un día de trabajo",
+    "title": "Lo que escriben los abogados y sus asistentes",
+    "sub": "Hablas con el cliente de IA que ya usas. Trabaja dentro del buzón real.",
+    "prompts": [
+      "Busca todos los correos del letrado contrario sobre el asunto del arrendamiento de Northwind desde el 1 de marzo y dame una cronología con fechas.",
+      "¿Qué correos de clientes de esta semana siguen sin respuesta nuestra? Ordénalos por asunto.",
+      "Redacta una respuesta al cliente confirmando la fecha de la vista y los documentos que todavía necesitamos. Guárdala como borrador, no la envíes.",
+      "Busca en el buzón la hoja de encargo firmada de contoso.example y dime en qué mensaje llegó.",
+      "Mueve todo lo del asunto Fabrikam, ya cerrado, a su carpeta.",
+      "Resume los últimos diez mensajes con el letrado de la Administración de Justicia y señala todo lo que tenga un plazo."
+    ]
+  },
+  "safety": {
+    "eyebrow": "Control",
+    "title": "Límites que aplica nuestro servidor, no sugerencias al modelo",
+    "sub": "Dejar entrar software en el buzón de un abogado solo funciona si los límites se mantienen incluso cuando el modelo se equivoca.",
+    "items": [
+      {
+        "icon": "shield",
+        "h": "Aprobación antes de cada envío",
+        "p": "Actívala por buzón y cada envío, respuesta, reenvío, envío de borrador y envío programado desde un cliente de IA espera en tu panel hasta que una persona lo aprueba o lo rechaza. Incluida en todos los planes, también en Free."
+      },
+      {
+        "icon": "lock",
+        "h": "Acceso de solo lectura cuando no quieres dar más",
+        "p": "Da al asistente una clave o un inicio de sesión sin el permiso de envío y podrá buscar, leer y redactar, pero no enviar nada. Una clave también puede limitarse a los buzones que elijas, de modo que la clave de un buzón no alcanza otro."
+      },
+      {
+        "icon": "ghost",
+        "h": "El correo se lee en vivo, no se copia a una base de datos",
+        "p": "Los mensajes se obtienen de tu proveedor para la petición que los solicitó y se entregan a tu cliente de IA. Guardamos la credencial cifrada, además del contenido de las pocas funciones que lo necesitan para funcionar: envíos programados y retenidos, seguimientos y el registro de ejecuciones de las automatizaciones. La página de seguridad enumera cada una y cuánto tiempo se conserva."
+      },
+      {
+        "icon": "check",
+        "h": "Un registro de lo que hizo el asistente",
+        "p": "Los envíos, las aprobaciones y otras acciones quedan registrados en tu panel, para que veas qué cliente y qué clave hizo cada cosa, y cuándo."
+      }
+    ],
+    "link": "Lee cómo funciona la seguridad"
+  },
+  "data": {
+    "eyebrow": "Adónde va el correo",
+    "title": "Los hechos, sin adornos, para tu revisión de TI o de riesgos",
+    "items": [
+      "Los datos de cuenta y de configuración se almacenan en la UE, en Estocolmo (Suecia), para todos los clientes.",
+      "Las funciones que se conectan a tu buzón se ejecutan en Estados Unidos (US East). El correo pasa por ellas para responder a una petición y no se almacena allí.",
+      "Las contraseñas de los buzones y los tokens de OAuth se cifran con AES-256-GCM antes de escribirse en la base de datos.",
+      "El cliente de IA que elijas (Claude, ChatGPT u otro) recibe los mensajes que tu asistente pide leer, bajo las condiciones de ese proveedor. Revisa esas condiciones, y tus propias normas profesionales, antes de conectar correo de clientes.",
+      "MCPEmails no dispone de un informe SOC 2 ni de ninguna certificación del sector jurídico. Si tu despacho necesita que el correo permanezca en sus propios servidores, todo el sistema puede alojarse en ellos."
+    ],
+    "links": [
+      { "label": "Política de privacidad", "href": "/privacy" },
+      { "label": "Acuerdo de tratamiento de datos", "href": "/dpa" },
+      { "label": "Alojamiento propio", "href": "/self-hosting" }
+    ]
+  },
+  "providers": {
+    "eyebrow": "Cualquier proveedor",
+    "title": "Funciona con el correo que el despacho ya tiene",
+    "sub": "Cualquier buzón con IMAP y SMTP se conecta con su dirección y su contraseña, lo que cubre la mayor parte del correo de despachos alojado en proveedores de hosting y registradores de dominios. Microsoft 365 se conecta iniciando sesión con Microsoft, y puede que el administrador de TI tenga que aprobar MCPEmails una vez para el despacho. Gmail y Google Workspace se conectan con una contraseña de aplicación de Google.",
+    "ctas": [
+      { "label": "Conectar Microsoft 365", "href": "/connect/office365" },
+      { "label": "Conectar cualquier buzón IMAP", "href": "/connect/imap" },
+      { "label": "Conectar Gmail o Google Workspace", "href": "/connect/gmail" }
+    ],
+    "matrix": "Mira cómo se conecta cada proveedor"
+  },
+  "faq": {
+    "eyebrow": "Preguntas",
+    "title": "Lo que preguntan los abogados antes de conectar",
+    "items": [
+      {
+        "q": "¿Puede el asistente enviar un correo a un cliente sin mí?",
+        "a": "Solo si se lo permites. Activa la aprobación de envíos en el buzón y cada mensaje saliente espera en tu panel hasta que una persona lo aprueba. O conecta el asistente sin el permiso de envío, y no podrá enviar nada: solo leer, buscar y guardar borradores."
+      },
+      {
+        "q": "¿Se almacena el correo de los clientes en vuestros servidores?",
+        "a": "El correo que lee tu asistente se obtiene en vivo y no se conserva. Guardamos la credencial cifrada de cada buzón, y contenido solo para las funciones que lo necesitan: un mensaje programado o retenido para aprobación se conserva cifrado hasta que se envía o se decide, y después se borra en los plazos que indica la página de seguridad."
+      },
+      {
+        "q": "¿Con esto nuestro uso de la IA cumple las normas deontológicas de la abogacía?",
+        "a": "Ninguna herramienta puede prometer eso. MCPEmails te da controles (aprobación antes de enviar, acceso de solo lectura, claves limitadas a los buzones elegidos, un registro de acciones) y te dice exactamente adónde van los datos. Si conectar correo de clientes a un proveedor de IA concreto encaja con vuestros deberes profesionales es algo que debe decidir el despacho."
+      },
+      {
+        "q": "¿Con qué asistentes de IA funciona?",
+        "a": "Claude, ChatGPT, Gemini, Le Chat, Cursor y otros clientes MCP. El buzón se conecta una vez a MCPEmails y todos los clientes que conectes ven las mismas herramientas."
+      },
+      {
+        "q": "¿Pueden usarlo varias personas del despacho?",
+        "a": "Sí. El plan Business añade miembros con roles, mantiene privados los buzones de cada persona y permite que un administrador elija quién puede leer o enviar desde buzones compartidos, como una dirección asuntos@."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Conecta un buzón y pruébalo con un asunto ya cerrado",
+    "sub": "Un buzón es gratis, sin tarjeta. Activa la aprobación de envíos antes de conectar tu cliente de IA.",
+    "ctaPrimary": "Conecta un buzón gratis",
+    "ctaSecondary": "Lee la documentación"
+  }
+}

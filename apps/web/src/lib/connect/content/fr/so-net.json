@@ -1,0 +1,94 @@
+{
+  "_sources": [
+    "https://www.so-net.ne.jp/option/mail/imap/",
+    "https://support.so-net.ne.jp/supportsitedetailpage?id=000011999"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "So-net メールアドレスパスワード, sur une boîte qui dispose de l'option payante IMAPサービス",
+    "helpUrl": "https://www.so-net.ne.jp/option/mail/imap/",
+    "usernameForm": "Votre adresse e-mail So-net complète, par exemple taro_s@aa2.so-net.ne.jp, telle que la page de réglages de So-net la montre.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "So-net Mail dans Claude : IMAP est une option payante",
+    "description": "Connectez So-net à Claude ou tout client MCP sur imap.so-net.ne.jp:993. IMAP exige l'option payante IMAPサービス ; utilisez le メールアドレスパスワード."
+  },
+  "hero": {
+    "eyebrow": "So-net + IA",
+    "titleLine1": "Connectez la messagerie So-net à Claude,",
+    "titleLine2": "Cursor, ChatGPT, tout client MCP",
+    "lead": "Offrez à votre agent IA une vraie boîte So-net. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier en IMAP, une fois que la boîte dispose de l'option IMAP de So-net et que vous avez le mot de passe de son adresse e-mail.",
+    "answer": "Claude ne peut pas accéder seul à la messagerie So-net. MCPEmails est un serveur MCP hébergé qui la connecte en IMAP sur imap.so-net.ne.jp, port 993, en s'authentifiant avec votre adresse So-net complète et le メールアドレスパスワード, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. Un point passe avant tout : chez So-net, IMAP ne fait pas partie de la boîte standard. C'est une option payante nommée IMAPサービス, à demander pour chaque compte de messagerie, et une boîte qui ne l'a pas ne peut être lue par un logiciel de messagerie qu'en POP. Côté MCPEmails, une boîte est gratuite, pour toujours.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "メールアドレスパスワード, option IMAPサービス requise",
+    "meta2": "E-mails récupérés en direct, jamais stockés"
+  },
+  "method": {
+    "title": "Comment So-net se connecte : l'option IMAP, puis des serveurs distincts pour la réception et l'envoi",
+    "body": "So-net documente IMAP sur <code>imap.so-net.ne.jp</code>, port 993 avec SSL, et l'envoi sur <code>mail.so-net.ne.jp</code>, port 587 avec STARTTLS et authentification SMTP. Le nom de compte, des deux côtés, est l'adresse e-mail, et le mot de passe est le <b>メールアドレスパスワード</b>, qui n'est pas le mot de passe de votre So-net ユーザーID. La partie IMAP est soumise à une condition. La page de réglages de So-net indique que <b>IMAPサービス</b> doit être demandé à l'avance, que c'est une option payante, et que chaque compte de messagerie a besoin de sa propre demande. Une boîte dotée de l'option contient 3 Go. So-net précise aussi que l'option ne peut pas être utilisée avec メールサービス（G）."
+  },
+  "setup": [
+    {
+      "h": "Créez votre compte MCPEmails gratuit",
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte pour toujours et ne demande aucune carte bancaire. Gardez la page ouverte ; le côté So-net prend quelques minutes."
+    },
+    {
+      "h": "Demandez IMAPサービス et vérifiez le mot de passe de l'adresse e-mail",
+      "p": "Sur la page <b>IMAPサービス</b> de So-net, utilisez <b>お申し込み</b> pour le compte de messagerie que vous voulez connecter. Assurez-vous ensuite de connaître le <b>メールアドレスパスワード</b> de ce compte. Si ce n'est pas le cas, le site d'assistance de So-net a une page pour le consulter ou le réinitialiser."
+    },
+    {
+      "h": "Saisissez l'adresse complète et le mot de passe de l'adresse e-mail dans MCPEmails",
+      "p": "Choisissez IMAP / SMTP, saisissez l'adresse complète, par exemple taro_s@aa2.so-net.ne.jp, et collez le メールアドレスパスワード. Les serveurs et les ports sont préremplis, y compris le serveur d'envoi distinct, et ont été confirmés par une connexion TLS réelle."
+    },
+    {
+      "h": "Collez l'URL MCP dans votre client IA",
+      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier So-net."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Sans l'option IMAP, la boîte ne fonctionne qu'en POP",
+      "p": "Ce que So-net documente pour sa boîte standard, c'est POP sur <code>pop.so-net.ne.jp</code>. IMAP n'existe que sous la forme de l'option payante IMAPサービス, et la demande se fait par compte de messagerie : avoir l'option sur une adresse ne change rien pour une seconde. Si la connexion IMAP est refusée alors que la même adresse et le même mot de passe vous ouvrent So-net Webメール, vérifiez que l'option est active sur ce compte précis avant de changer quoi que ce soit d'autre."
+    },
+    {
+      "h": "Le serveur ne recherche pas dans le corps des messages",
+      "p": "Parmi les notes de sa page IMAP, So-net indique qu'il ne fournit pas de recherche côté serveur dans le corps des messages. Un agent peut toujours retrouver du courrier par expéditeur, objet ou date, mais une recherche de mots qui n'apparaissent que dans le corps d'un message peut ne rien renvoyer sur cette boîte. Donnez à l'agent un expéditeur, un objet ou une plage de dates comme point de départ."
+    },
+    {
+      "h": "L'envoi passe par un autre serveur, sur le port 587 avec STARTTLS",
+      "p": "So-net envoie par <code>mail.so-net.ne.jp</code>, pas par le serveur IMAP, et documente le port 587 avec STARTTLS. Le port 465 n'a pas répondu lors de notre sondage. Un client qui copie le serveur entrant dans le champ sortant, ou qui suppose SSL/TLS sur le port 465, peut lire le courrier puis échoue au premier envoi. MCPEmails préremplit les deux serveurs."
+    }
+  ],
+  "limits": [
+    "La boîte IMAP contient 3 Go, et So-net note que les logiciels de messagerie n'affichent aucun avertissement quand la boîte approche de cette limite.",
+    "IMAPサービス est une option payante à demander pour chaque compte de messagerie, et elle n'est pas disponible pour メールサービス（G）.",
+    "Il n'y a ni mot de passe d'application ni OAuth : l'identifiant enregistré est donc le メールアドレスパスワード. Le changer déconnecte la boîte jusqu'à ce que vous saisissiez le nouveau."
+  ],
+  "faq": [
+    {
+      "q": "Claude fonctionne-t-il avec la messagerie So-net ?",
+      "a": "Pas seul. Claude n'a pas de connecteur So-net intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude un accès en lecture, recherche, envoi, réponse, transfert, planification et organisation, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+    },
+    {
+      "q": "Quels sont les réglages IMAP et SMTP de So-net ?",
+      "a": "IMAP : imap.so-net.ne.jp sur le port 993 avec SSL. SMTP : mail.so-net.ne.jp sur le port 587 avec STARTTLS et authentification SMTP. Le nom d'utilisateur est votre adresse e-mail So-net complète et le mot de passe est le メールアドレスパスワード. Les deux serveurs ont été confirmés par une connexion TLS réelle à la date indiquée sur cette page."
+    },
+    {
+      "q": "IMAP est-il inclus dans une boîte So-net ?",
+      "a": "Non. So-net propose IMAP sous le nom IMAPサービス, une option payante à demander à l'avance pour chaque compte de messagerie. Sans elle, la boîte se lit en POP ou dans So-net Webメール, et MCPEmails ne prend en charge ni l'un ni l'autre."
+    },
+    {
+      "q": "Quel mot de passe So-net une application de messagerie utilise-t-elle ?",
+      "a": "Le メールアドレスパスワード attaché à l'adresse e-mail. Il est distinct du mot de passe de votre So-net ユーザーID, celui que So-net demande à la première ouverture de son application pour les membres. Les serveurs de messagerie n'acceptent pas le mot de passe du ユーザーID."
+    },
+    {
+      "q": "Mon courrier So-net est-il stocké sur vos serveurs ?",
+      "a": "Non. Les messages sont récupérés en direct depuis So-net en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le corps des messages n'est pas conservé."
+    }
+  ],
+  "ctaBand": {
+    "title": "Offrez une boîte So-net à votre IA",
+    "sub": "Connectez la messagerie So-net en quelques minutes une fois l'option IMAP active. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

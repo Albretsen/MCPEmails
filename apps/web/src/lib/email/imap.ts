@@ -27,13 +27,17 @@ import type * as net from 'net';
 import * as tls from 'tls';
 import { mailRelayConfigFromEnv, openMailRelayTunnel, relayForMailHost } from './mail-relay.ts';
 import { relayRouteForHost } from './relay-fallback.ts';
+import { directOnlyRoute, pinnedRoute, type RelayMode } from './relay-mode.ts';
 import { decodeModifiedUtf7, encodeModifiedUtf7 } from './utf7.ts';
+import { legacyTlsOptions } from './legacy-tls.ts';
 import {
   chooseImapPasswordMechanism,
+  shouldRetryPlainWithLogin,
   cramMd5Response,
   imapLoginArgument,
   parseImapCapabilities,
   redactImapAuthText,
+  saslPlainToken,
 } from './imap-auth.ts';
 
 // ── Error codes ───────────────────────────────────────────────────────────────
@@ -144,6 +148,11 @@ export interface ImapConfig {
    * certificate validation is unchanged.
    */
   pinnedAddress?: string;
+  /**
+   * The mailbox's connection route, `inboxes.relay_mode` (relay-mode.ts).
+   * Absent means 'auto', what every caller had before.
+   */
+  relayMode?: RelayMode | null;
 }
 
 export interface ImapMessage {
@@ -215,6 +224,25 @@ export interface ImapSession {
    * @param pattern - Mailbox name with wildcards, e.g. '*' for all mailboxes
    */
   list(refName: string, pattern: string): Promise<ImapMailboxInfo[]>;
+
+  /**
+   * APPEND one RFC 5322 message to a mailbox (RFC 3501 6.3.11), sent as a
+   * synchronizing literal. `flags` are system flags such as '\\Draft'.
+   *
+   * Used by exactly one caller today: the first-30-days note, which saves a
+   * draft into our own mailbox (src/lib/retention/first-30-days-draft.ts).
+   *
+   * @throws ImapNoError when the server refuses the literal or the APPEND
+   */
+  append(mailbox: string, message: string, flags?: string[]): Promise<void>;
+
+  /**
+   * STATUS for one mailbox (RFC 3501 6.3.10), without selecting it, e.g.
+   * status('INBOX', ['MESSAGES', 'UIDNEXT']) -> { MESSAGES: 231, UIDNEXT: 4429 }.
+   * Numeric items only. Used by the onboarding proof card
+   * (app/api/onboarding/inbox-proof).
+   */
+  status(mailbox: string, items: readonly string[]): Promise<Record<string, number>>;
 
   /**
    * Send LOGOUT and destroy the socket.
@@ -367,27 +395,6 @@ async function readTaggedResponse(
 }
 
 /**
- * Wait for a SASL continuation line. Servers send a bare "+" or "+ <base64>";
- * Yandex sends the bare form, so the trailing space must not be required.
- */
-async function readSaslContinuation(reader: LineReader): Promise<void> {
-  const deadline = Date.now() + TIMEOUT.AUTHENTICATE;
-  while (true) {
-    const remaining = deadline - Date.now();
-    if (remaining <= 0) {
-      throw new McpEmailsError('CONNECTION_TIMEOUT', 'IMAP server did not send a SASL continuation');
-    }
-    const line = await Promise.race([
-      reader.readLine(),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new McpEmailsError('CONNECTION_TIMEOUT', 'IMAP response timeout')), remaining)
-      ),
-    ]);
-    if (line.startsWith('+')) return;
-  }
-}
-
-/**
  * Wait for a continuation or the tagged completion of `tag`, whichever comes
  * first. Returns the continuation line, or the tagged response when the
  * server refused (a refused mechanism or literal answers NO/BAD, not "+").
@@ -426,17 +433,6 @@ async function readContinuationOrTagged(
 function buildXOAuth2Token(email: string, accessToken: string): string {
   const raw = `user=${email}\x01auth=Bearer ${accessToken}\x01\x01`;
   return Buffer.from(raw, 'utf-8').toString('base64');
-}
-
-/**
- * Build the base64-encoded PLAIN token for IMAP AUTH=PLAIN.
- *
- * Format (before encoding): "\x00<username>\x00<password>"
- * Transmitted over TLS; the PLAIN label does not imply plaintext transport.
- */
-function buildPlainAuthToken(username: string, password: string): string {
-  const raw = `\x00${username}\x00${password}`;
-  return Buffer.from(raw, 'binary').toString('base64');
 }
 
 // ── Private: FETCH response parser ───────────────────────────────────────────
@@ -608,6 +604,25 @@ function tokeniseImap(raw: string): Array<string | string[]> {
   }
 
   return result;
+}
+
+/**
+ * The attribute pairs of an untagged `* STATUS <mailbox> (MESSAGES 231 UIDNEXT 4429)`
+ * line, numeric values only. Exported for tests.
+ */
+export function parseStatusResponse(untaggedLines: readonly string[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  const line = untaggedLines.find((l) => /^\* STATUS /i.test(l));
+  if (!line) return out;
+  const open = line.lastIndexOf('(');
+  const close = line.lastIndexOf(')');
+  if (open < 0 || close < open) return out;
+  const tokens = line.slice(open + 1, close).trim().split(/\s+/);
+  for (let i = 0; i + 1 < tokens.length; i += 2) {
+    const value = Number(tokens[i + 1]);
+    if (/^[A-Za-z]+$/.test(tokens[i]) && Number.isFinite(value)) out[tokens[i].toUpperCase()] = value;
+  }
+  return out;
 }
 
 /** Decode IMAP encoded-word in subject etc. (rudimentary; mailparser handles full decode). */
@@ -796,8 +811,14 @@ export async function openImapSession(config: ImapConfig): Promise<ImapSession> 
   // relay registry learned (relay-fallback.ts; the caller refreshes the list)
   // is tunnelled too, but falls back to a direct dial when the relay cannot
   // carry it, which is no worse than before it was learned.
-  const relayOnly = relayForMailHost(config.host);
-  const relay = relayOnly ?? (relayRouteForHost(config.host, 'imap') === 'learned' ? mailRelayConfigFromEnv() : null);
+  // A login on MAIL_DIRECT_ONLY_LOGINS, or a mailbox whose route is 'direct',
+  // is never relayed. A mailbox whose route is 'relay' is always relayed and,
+  // like a relay-only host, never falls back to a direct dial (relay-mode.ts).
+  const login = config.username ?? config.email;
+  const directOnly = directOnlyRoute(login, config.relayMode);
+  const pinned = !directOnly && pinnedRoute(login, config.relayMode) ? mailRelayConfigFromEnv() : null;
+  const relayOnly = directOnly ? null : pinned ?? relayForMailHost(config.host);
+  const relay = directOnly ? null : relayOnly ?? (relayRouteForHost(config.host, 'imap') === 'learned' ? mailRelayConfigFromEnv() : null);
   let tunnel: net.Socket | null = null;
   if (relay) {
     try {
@@ -827,6 +848,8 @@ export async function openImapSession(config: ImapConfig): Promise<ImapSession> 
           // never the pinned address: checkServerIdentity prefers `servername`,
           // so pinning an IP does not weaken validation.
           servername: config.host,
+          // Empty except for docomo's exact hosts; see legacy-tls.ts.
+          ...legacyTlsOptions(config.host),
         },
         () => resolve(s)
       );
@@ -882,7 +905,7 @@ export async function openImapSession(config: ImapConfig): Promise<ImapSession> 
 
   // 4. Authenticate
   await closeOnError(async () => {
-    const authTag = nextTag();
+    let authTag = nextTag();
 
     if (config.authMethod === 'XOAUTH2') {
       if (!config.accessToken) {
@@ -943,7 +966,56 @@ export async function openImapSession(config: ImapConfig): Promise<ImapSession> 
           ? parseImapCapabilities([...capResult.untagged, capResult.text])
           : null;
       }
-      const mechanism = chooseImapPasswordMechanism(caps);
+      let mechanism = chooseImapPasswordMechanism(caps);
+
+      // AUTH PLAIN, unchanged on the wire. A PLAIN refused as a mechanism
+      // (T-Online) never reached the password check, so it falls through to
+      // LOGIN on the same connection; see shouldRetryPlainWithLogin.
+      if (mechanism === 'PLAIN') {
+        const payload = saslPlainToken(username, password);
+        await socketWrite(socket, `${authTag} AUTHENTICATE PLAIN ${payload}\r\n`);
+
+        // A server without SASL-IR may ignore the inline token, answer "+" and
+        // wait for it on its own line (SurgeMail 8.2, 2026-11-24). Send it.
+        const firstReply = await readContinuationOrTagged(reader, authTag);
+        let authResult: TaggedResponse;
+        if ('continuation' in firstReply) {
+          await socketWrite(socket, `${payload}\r\n`);
+          authResult = await readTaggedResponse(reader, authTag, TIMEOUT.AUTHENTICATE);
+        } else {
+          authResult = firstReply;
+        }
+
+        // A tagged BAD rejects the command, not the credentials: the server does
+        // not implement RFC 4959 (SASL-IR) and will not accept the initial
+        // response inline. Yandex is the preset that behaves this way. Retry the
+        // RFC 3501 two-step form on the same connection; NO is a real credential
+        // rejection and falls straight through.
+        if (authResult.status === 'BAD') {
+          const retryTag = nextTag();
+          await socketWrite(socket, `${retryTag} AUTHENTICATE PLAIN\r\n`);
+          // A server that does not offer PLAIN answers this with a tagged NO,
+          // not "+" (Coremail: "NO AUTHENTICATE Not support mechanism",
+          // imap.lzu.edu.cn, 2026-12-09). Keep that answer so LOGIN follows.
+          const retryReply = await readContinuationOrTagged(reader, retryTag);
+          if ('continuation' in retryReply) {
+            await socketWrite(socket, `${payload}\r\n`);
+            authResult = await readTaggedResponse(reader, retryTag, TIMEOUT.AUTHENTICATE);
+          } else {
+            authResult = retryReply;
+          }
+        }
+
+        if (authResult.status === 'OK') return;
+        if (!shouldRetryPlainWithLogin(caps, authResult.status, authResult.text)) {
+          socket.destroy();
+          throw new ImapAuthError(
+            `PLAIN authentication rejected: ${redactImapAuthText(authResult.text, [...secrets, payload])}`
+          );
+        }
+        mechanism = 'LOGIN';
+        authTag = nextTag();
+      }
 
       if (mechanism === 'LOGIN') {
         // RFC 3501 LOGIN. Quoted strings, or synchronizing literals for
@@ -994,31 +1066,6 @@ export async function openImapSession(config: ImapConfig): Promise<ImapSession> 
         return;
       }
 
-      // AUTH PLAIN, unchanged on the wire.
-      const payload = buildPlainAuthToken(username, password);
-      await socketWrite(socket, `${authTag} AUTHENTICATE PLAIN ${payload}\r\n`);
-
-      let authResult = await readTaggedResponse(reader, authTag, TIMEOUT.AUTHENTICATE);
-
-      // A tagged BAD rejects the command, not the credentials: the server does
-      // not implement RFC 4959 (SASL-IR) and will not accept the initial
-      // response inline. Yandex is the preset that behaves this way. Retry the
-      // RFC 3501 two-step form on the same connection; NO is a real credential
-      // rejection and falls straight through.
-      if (authResult.status === 'BAD') {
-        const retryTag = nextTag();
-        await socketWrite(socket, `${retryTag} AUTHENTICATE PLAIN\r\n`);
-        await readSaslContinuation(reader);
-        await socketWrite(socket, `${payload}\r\n`);
-        authResult = await readTaggedResponse(reader, retryTag, TIMEOUT.AUTHENTICATE);
-      }
-
-      if (authResult.status !== 'OK') {
-        socket.destroy();
-        throw new ImapAuthError(
-          `PLAIN authentication rejected: ${redactImapAuthText(authResult.text, [...secrets, payload])}`
-        );
-      }
     }
   });
 
@@ -1120,6 +1167,48 @@ export async function openImapSession(config: ImapConfig): Promise<ImapSession> 
       }
 
       return parseListResponse(result.untagged);
+    },
+
+    async append(mailbox: string, message: string, flags: string[] = []): Promise<void> {
+      // Flags are atoms like \Draft. Anything else could smuggle syntax into
+      // the command line, so it is refused rather than escaped.
+      for (const flag of flags) {
+        if (!/^\\?[A-Za-z]+$/.test(flag)) {
+          throw new McpEmailsError('IMAP_PROTOCOL_ERROR', 'Invalid APPEND flag');
+        }
+      }
+      const bytes = Buffer.from(message, 'utf8');
+      const appendTag = nextTag();
+      const flagList = flags.length > 0 ? ` (${flags.join(' ')})` : '';
+      await socketWrite(socket, `${appendTag} APPEND ${quoteMailbox(mailbox)}${flagList} {${bytes.length}}\r\n`);
+      const reply = await readContinuationOrTagged(reader, appendTag);
+      if (!('continuation' in reply)) {
+        throw new ImapNoError(`APPEND ${reply.status}: ${reply.text}`);
+      }
+      await socketWrite(socket, bytes);
+      await socketWrite(socket, '\r\n');
+      const result = await readTaggedResponse(reader, appendTag, TIMEOUT.COMMAND);
+      if (result.status === 'NO') {
+        throw new ImapNoError(`APPEND NO: ${result.text}`);
+      }
+      if (result.status === 'BAD') {
+        throw new ImapBadError(`APPEND BAD: ${result.text}`);
+      }
+    },
+
+    async status(mailbox: string, items: readonly string[]): Promise<Record<string, number>> {
+      const wanted = items.filter((item) => /^[A-Z]+$/.test(item));
+      if (wanted.length === 0) return {};
+      const statusTag = nextTag();
+      await socketWrite(socket, `${statusTag} STATUS ${quoteMailbox(mailbox)} (${wanted.join(' ')})\r\n`);
+      const result = await readTaggedResponse(reader, statusTag, TIMEOUT.COMMAND);
+      if (result.status === 'NO') {
+        throw new ImapNoError(`STATUS NO: ${result.text}`);
+      }
+      if (result.status === 'BAD') {
+        throw new ImapBadError(`STATUS BAD: ${result.text}`);
+      }
+      return parseStatusResponse(result.untagged);
     },
 
     async logout(): Promise<void> {

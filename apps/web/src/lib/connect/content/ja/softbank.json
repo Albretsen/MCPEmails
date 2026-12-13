@@ -1,0 +1,96 @@
+{
+  "_sources": [
+    "https://www.softbank.jp/mobile/service/mail-address-portability/email-i/",
+    "https://www.softbank.jp/mobile/service/mail-address-portability/mms/",
+    "https://www.softbank.jp/mobile/support/mail/setting/iphone/email-changepass/",
+    "https://www.softbank.jp/support/faq/view/10136"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "My SoftBankで確認できるEメール(i)のパスワード（My SoftBankのログインパスワードではありません）",
+    "helpUrl": "https://www.softbank.jp/mobile/service/mail-address-portability/email-i/",
+    "usernameForm": "@i.softbank.jpのメールアドレス全体。ソフトバンクの設定手順でも、ユーザー名にはメールアドレスを入力します。",
+    "status": "active"
+  },
+  "meta": {
+    "title": "ソフトバンクのメールをClaudeで使う：Eメール(i)をIMAPで接続",
+    "description": "ソフトバンクのEメール(i)（i.softbank.jp）をimap.softbank.jp:993でClaudeやあらゆるMCPクライアントに接続。メールアドレス全体と、My SoftBankで確認できるEメール(i)のパスワードでログインします。"
+  },
+  "hero": {
+    "eyebrow": "ソフトバンク + AI",
+    "titleLine1": "ソフトバンクのメールをClaudeに接続、",
+    "titleLine2": "そしてCursor、ChatGPT、あらゆるMCPクライアントにも",
+    "lead": "AIエージェントに、ふだん使っているi.softbank.jpの受信トレイをそのまま任せられます。My SoftBankに表示されるEメール(i)のメールアドレスとパスワードで、IMAP経由でメールの閲覧、検索、送信、返信、予約送信、整理ができます。",
+    "answer": "Claude単体ではソフトバンクのメールにアクセスできません。MCPEmailsはホスト型のMCPサーバーで、imap.softbank.jpのポート993にIMAPで接続し、@i.softbank.jpのメールアドレス全体とEメール(i)のパスワードで認証するので、Claude、Cursor、その他のMCPクライアントからメールの閲覧、検索、送信、整理ができます。つまずきやすいのはパスワードです。使うのはソフトバンクがメールボックスに割り当てた専用のパスワードで、My SoftBankで確認や再設定ができます。My SoftBankにログインするときのパスワードではありません。受信トレイ1つはずっと無料です。",
+    "meta0": "受信トレイ1つはずっと無料",
+    "meta1": "Eメール(i)のパスワード、ユーザー名はアドレス全体",
+    "meta2": "メールはその場で取得、保存はしません"
+  },
+  "method": {
+    "title": "ソフトバンクのメールの接続方法：IMAPとEメール(i)のパスワード",
+    "body": "ソフトバンクのEメール(i)の設定手順では、受信メールサーバが<code>imap.softbank.jp</code>、送信メールサーバが<code>smtp.softbank.jp</code>で、ユーザー名はどちらもメールアドレスです。実際のTLS接続で、ポート993と465で応答することを確認しています。メールアドレスとパスワードは、My SoftBankの<b>メール管理</b>で<b>Eメール(i)</b>、<b>設定情報</b>の順に開くと確認できます。このパスワードはiPhoneやiPadの契約時に自動で割り当てられてSMSで通知されるもので、初期値は6桁から12桁のランダムな英数字です。My SoftBankのログインとは関係ありません。Eメール(i)は@i.softbank.jpのメールボックスです。@softbank.ne.jpのアドレスはS!メール（MMS）という別のメールボックスで、ソフトバンクは「メールアドレス持ち運び」の設定手順で<code>imap.softbank.ne.jp</code>と<code>smtp.softbank.ne.jp</code>を案内しています。"
+  },
+  "setup": [
+    {
+      "h": "MCPEmailsの無料アカウントを作成する",
+      "p": "mcpemails.comで新規登録します。Freeプランでは受信トレイ1つをずっと接続でき、カードは不要です。画面は開いたままにしておいてください。ソフトバンク側の準備は数分で終わります。"
+    },
+    {
+      "h": "My SoftBankでEメール(i)のパスワードを確認または再設定する",
+      "p": "My SoftBankにログインして<b>メール管理</b>を選びます。6桁の確認番号を求められたら入力します。<b>Eメール(i)</b>の<b>設定情報</b>を開くと、メールアドレスとパスワードが表示されます。パスワードが表示されない場合や、手元のパスワードに自信がない場合は、<b>メールアカウントのパスワード変更</b>で<b>変更する</b>、<b>パスワードを変更する</b>の順にタップすると、ランダムな新しいパスワードが発行されて画面に表示されます。"
+    },
+    {
+      "h": "MCPEmailsにアドレス全体とEメール(i)のパスワードを入力する",
+      "p": "IMAP / SMTPを選び、@i.softbank.jpのアドレス全体を入力して、Eメール(i)のパスワードを貼り付けます。ホストとポートは入力済みで、実際のTLS接続で確認した値です。"
+    },
+    {
+      "h": "MCP URLをAIクライアントに貼り付ける",
+      "p": "https://mcpemails.com/api/mcpをClaude、Cursor、ChatGPTに貼り付けて認可すれば、エージェントがソフトバンクのメールの閲覧、検索、送信、返信、転送、予約送信、整理をできるようになります。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "パスワードを変更すると、iPhoneの標準メールアプリも再設定が必要になります",
+      "p": "いまのパスワードを確認できるかどうかは、ソフトバンクのページによって説明が食い違っています。「メールアドレス持ち運び」の設定手順では<b>設定情報</b>で確認するとされていますが、サポートのFAQには、パスワードは変更のみで確認はできないと書かれています。変更はいつでもでき、忘れた場合も同じ手順で再設定できますが、新しいパスワードはすべての端末で古いものと入れ替わります。ソフトバンクの手順にも、変更後にWi-FiをオフにしてiPhoneを設定し直す項目が続いています。確認のためだけに再設定する場合は、その手間も見込んでおいてください。"
+    },
+    {
+      "h": "サーバーが認証方式を通知しないため、接続できないツールがあります",
+      "p": "ログイン前に機能一覧を問い合わせると、<code>imap.softbank.jp</code>は<code>IMAP4rev1 UIDPLUS NAMESPACE QUOTA ID</code>と返します。<code>AUTH=</code>の項目も<code>SASL-IR</code>もなく、<code>LOGINDISABLED</code>もありません。つまり、通常のIMAPの<code>LOGIN</code>コマンドでログインすることになります。通知されたSASL方式でしか認証しないライブラリは、認証情報を送る前にあきらめてしまいます。iPhoneからはつながるのに、一部のIMAPツールがソフトバンクに接続できないと報告するのはこのためです。MCPEmailsはLOGINコマンドを使います。同じ一覧には<code>IDLE</code>も<code>MOVE</code>もないため、新着メールはポーリングで確認し、メールの移動はコピー、フラグ更新、expungeの組み合わせで行います。"
+    },
+    {
+      "h": "i.softbank.jp、softbank.ne.jp、Y!mobileは、それぞれ別のメールボックスです",
+      "p": "このページのホストは、@i.softbank.jpのEメール(i)用です。@softbank.ne.jpのアドレスはS!メール（MMS）で、ソフトバンクの「メールアドレス持ち運び」の設定手順では<code>imap.softbank.ne.jp</code>と<code>smtp.softbank.ne.jp</code>が案内されています。メールアドレスとパスワードは、My SoftBankの<b>S!メール（MMS）</b>の<b>設定情報</b>で確認します。どちらのホストも、ポート993と465でTLS接続に応答することを確認しました。Y!mobileのメールは専用のサーバーを使うまた別のサービスで、このページの内容は当てはまりません。あるメールボックスのパスワードを別のメールボックスのサーバーに入力しても、パスワードを間違えたときと同じように拒否されます。"
+    }
+  ],
+  "limits": [
+    "i.softbank.jp用のSMTPサーバーが通知するメッセージの最大サイズはおよそ4 MB、softbank.ne.jp用はおよそ2.7 MBです。それより大きいメールの転送は送信時に拒否されます。",
+    "IDLEに対応していないため、新着メールはプッシュではなくポーリングで確認します。エージェントが新しいメッセージに気づくのは、届いた瞬間ではなく次に確認したときです。",
+    "アプリ パスワードもOAuthもないため、保存される認証情報はEメール(i)のパスワードです。My SoftBankで変更すると、新しいパスワードを入力するまでメールボックスは切断されます。"
+  ],
+  "faq": [
+    {
+      "q": "Claudeでソフトバンクのメールは使えますか？",
+      "a": "Claude単体では使えません。Claudeにはソフトバンク用のコネクタが内蔵されておらず、自分でIMAP接続を開くこともできません。MCPEmailsのようなMCPサーバーをIMAPでメールボックスにつなぐと、Claudeからメールの閲覧、検索、送信、返信、転送、予約送信、整理ができるようになります。同じ接続はCursor、ChatGPT、その他のMCPクライアントからも使えます。"
+    },
+    {
+      "q": "ソフトバンクのメールのIMAP・SMTPの設定値は？",
+      "a": "@i.softbank.jpのアドレスの場合、IMAPはimap.softbank.jpのポート993、SMTPはsmtp.softbank.jpのポート465で、どちらもSSLです。ユーザー名はメールアドレス全体、パスワードはMy SoftBankで確認できるEメール(i)のパスワードです。どちらのホストも、このページに記載の日付に実際のTLS接続で確認しています。"
+    },
+    {
+      "q": "メールアプリにはソフトバンクのどのパスワードを使いますか？",
+      "a": "Eメール(i)のパスワードです。ソフトバンクがメールボックスに割り当てたもので、My SoftBankのメール管理で確認や再設定ができます。My SoftBankのログインパスワードやSoftBank IDは、メールサーバーでは使えません。"
+    },
+    {
+      "q": "@softbank.ne.jpのアドレスも接続できますか？",
+      "a": "ソフトバンクは「メールアドレス持ち運び」の設定手順で、S!メール（MMS）のIMAP設定としてimap.softbank.ne.jpとsmtp.softbank.ne.jpを案内しています。メールアドレスとパスワードは、My SoftBankのS!メール（MMS）に表示されるものです。MCPEmailsには、softbank.ne.jpのアドレスとそのパスワードを入力してください。"
+    },
+    {
+      "q": "ソフトバンクのメールはMCPEmailsのサーバーに保存されますか？",
+      "a": "保存されません。メッセージはリクエストのたびにソフトバンクからIMAPで取得し、AIクライアントに渡します。認証情報は暗号化して保存し、メッセージ本文は保持しません。"
+    }
+  ],
+  "ctaBand": {
+    "title": "AIにソフトバンクのメールの受信トレイを任せる",
+    "sub": "Eメール(i)のパスワードがあれば、i.softbank.jpのメールボックスを数分で接続できます。受信トレイ1つはずっと無料、カード不要。"
+  }
+}

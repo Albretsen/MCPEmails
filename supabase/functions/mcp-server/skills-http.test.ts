@@ -1,0 +1,119 @@
+// The MCP Skills extension end to end, through the real handleRequest
+// (http-harness-fake.ts): declared in server/discover for modern requests
+// only, skills/list, skills/get and resources/read on skill:// in the
+// 2026-07-28 shape, -32602 for unknown skills and files, MCP_SKILLS=off as the
+// kill switch, and a legacy client that sees nothing new.
+
+import { assert, assertEquals } from "jsr:@std/assert@1";
+import { rpc, type RpcOptions, run, world } from "./http-harness-fake.ts";
+import { SERVER_VERSION } from "./server-version.ts";
+import { SKILL_FILES } from "./skills-bundle.generated.ts";
+
+const ALL = { MCP_MODERN: "all", MCP_FILES_EXTENSION: null, FILES_REQUEST_STATE_SECRET: null, MCP_SKILLS: null };
+const SERVER_INFO = { name: "mcpemails", version: SERVER_VERSION };
+const SKILLS = "io.modelcontextprotocol/skills";
+
+function modern(method: string, params: Record<string, unknown> = {}, opts: RpcOptions = {}): Request {
+  const body: Record<string, unknown> = {
+    ...params,
+    _meta: {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientInfo": { name: "claude-code", version: "2.1.331" },
+      "io.modelcontextprotocol/clientCapabilities": {},
+    },
+  };
+  const name = method === "resources/read" ? body.uri : body.name;
+  return rpc(method, body, {
+    ...opts,
+    headers: {
+      "mcp-protocol-version": "2026-07-28",
+      "mcp-method": method,
+      ...(typeof name === "string" ? { "mcp-name": name } : {}),
+      ...(opts.headers ?? {}),
+    },
+  });
+}
+
+async function sha(text: string): Promise<string> {
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+  return "sha256:" + Array.from(hash, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+Deno.test("server/discover declares the skills extension beside resources", async () => {
+  const out = await run(world(), modern("server/discover"), ALL);
+  const caps = out.body.result.capabilities;
+  assertEquals(caps.extensions[SKILLS], {});
+  assert(caps.resources !== undefined);
+});
+
+Deno.test("skills/list: every bundled skill, manifests matching the bytes resources/read serves", async () => {
+  const out = await run(world(), modern("skills/list"), ALL);
+  assertEquals(out.status, 200);
+  const { skills, ...rest } = out.body.result;
+  assertEquals(rest, {
+    resultType: "complete",
+    _meta: { "io.modelcontextprotocol/serverInfo": SERVER_INFO },
+    ttlMs: 300_000,
+    cacheScope: "public",
+  });
+  assertEquals(skills.map((s: { uri: string }) => s.uri), [
+    "skill://attachments/SKILL.md",
+    "skill://finding-mail/SKILL.md",
+    "skill://sending-mail/SKILL.md",
+  ]);
+  for (const skill of skills) {
+    assertEquals(skill.resources[0].uri, skill.uri);
+    for (const resource of skill.resources) {
+      const read = await run(world(), modern("resources/read", { uri: resource.uri }), ALL);
+      assertEquals(read.status, 200, resource.uri);
+      const [content] = read.body.result.contents;
+      assertEquals(content.mimeType, "text/markdown");
+      assertEquals(resource.digest, await sha(content.text), resource.uri);
+      assertEquals(resource.size, new TextEncoder().encode(content.text).byteLength, resource.uri);
+      assertEquals(read.body.result.resultType, "complete");
+      assertEquals([read.body.result.ttlMs, read.body.result.cacheScope], [3_600_000, "public"]);
+    }
+  }
+});
+
+Deno.test("skills/get: one entry, same as the list; unknown skill is -32602", async () => {
+  const list = await run(world(), modern("skills/list"), ALL);
+  const out = await run(world(), modern("skills/get", { uri: "skill://finding-mail/SKILL.md" }), ALL);
+  assertEquals(out.body.result.skill, list.body.result.skills[1]);
+  assertEquals([out.body.result.resultType, out.body.result.ttlMs, out.body.result.cacheScope], ["complete", 300_000, "public"]);
+  const missing = await run(world(), modern("skills/get", { uri: "skill://nope/SKILL.md" }), ALL);
+  assertEquals(missing.status, 200);
+  assertEquals(missing.body.error.code, -32602);
+});
+
+Deno.test("resources/read on an unknown skill file is -32602", async () => {
+  const out = await run(world(), modern("resources/read", { uri: "skill://finding-mail/nope.md" }), ALL);
+  assertEquals(out.body.error, {
+    code: -32602,
+    message: "Resource not found: skill://finding-mail/nope.md",
+    data: { uri: "skill://finding-mail/nope.md" },
+  });
+});
+
+Deno.test("MCP_SKILLS=off: not declared, skills/* is -32601, skill:// reads are not found", async () => {
+  const env = { ...ALL, MCP_SKILLS: "off" };
+  const discover = await run(world(), modern("server/discover"), env);
+  assertEquals(SKILLS in discover.body.result.capabilities.extensions, false);
+  const list = await run(world(), modern("skills/list"), env);
+  assertEquals(list.body.error.code, -32601);
+  const read = await run(world(), modern("resources/read", { uri: "skill://finding-mail/SKILL.md" }), env);
+  assertEquals(read.body.error.code, -32602);
+});
+
+Deno.test("legacy clients see no change: no skills/* methods and no skill:// files", async () => {
+  for (const env of [{}, ALL]) {
+    const list = await run(world(), rpc("skills/list", {}), env);
+    assertEquals(list.body, { jsonrpc: "2.0", id: 1, error: { code: -32601, message: "Method not found: skills/list" } });
+    const read = await run(world(), rpc("resources/read", { uri: "skill://finding-mail/SKILL.md" }), env);
+    assertEquals(read.body.error.code, -32002);
+    const init = await run(world(), rpc("initialize", { protocolVersion: "2025-11-25", capabilities: {} }), env);
+    assertEquals(JSON.stringify(init.body).includes(SKILLS), false);
+  }
+  // And the files are really there for a modern client.
+  assert(Object.keys(SKILL_FILES).includes("finding-mail/SKILL.md"));
+});

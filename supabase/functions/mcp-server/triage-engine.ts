@@ -19,7 +19,7 @@
 //      human between the injection and the send.
 //
 //   2. EVERY ACTION IS REVERSIBLE OR HUMAN-GATED. move / label / mark_read are
-//      reversible and record `undo_state`. forward is ALWAYS routed through
+//      reversible and record `undo_state`. forward is ALWAYS written through
 //      send_approvals, regardless of `inboxes.send_approval_required`, because
 //      the inbox-level switch expresses "a human is watching this mailbox's
 //      sends", which is exactly the assumption an unattended runner breaks.
@@ -46,6 +46,7 @@
 // ---------------------------------------------------------------------------
 
 import { neutralizeMaybe, neutralizeText } from "./text-safety.ts";
+import { isForbiddenMoveDestination } from "./triage-forbidden-destinations.ts";
 // The SAME date predicate the tool schema enforces, imported rather than
 // re-expressed. A stored rule must not be allowed to hold a date shape an
 // interactive search would have refused: see the note in validateTriageFilter.
@@ -71,6 +72,7 @@ import { labelTargetFor } from "./label-target.ts";
 // labelTargetFor is, so the runner and the interactive tools cannot drift into
 // two different accounts of what went wrong.
 import { classifyProviderError, providerErrorLogCode } from "./provider-error.ts";
+import { RULE_FORWARD_APPROVAL_TTL_MS } from "./mcp-app-approvals.ts";
 
 // ---------------------------------------------------------------------------
 // Budgets and constants
@@ -83,6 +85,21 @@ import { classifyProviderError, providerErrorLogCode } from "./provider-error.ts
  * leases on hundreds of rules is one crash away from a large stale-lease sweep.
  */
 export const MAX_RULES_PER_INVOCATION = 20;
+
+/**
+ * How many /triage-dispatch invocations pg_cron may fire in the same minute.
+ * Keep in step with c_max_requests in public.dispatch_triage_rules().
+ *
+ * One invocation is time-bound, not count-bound: at 3 to 5 seconds a rule it
+ * gets through about ten inside TRIAGE_TIME_BUDGET_MS, while the enabled rules
+ * ask for about 1,500 runs an hour. So the cron function fans out when the
+ * backlog is deep, and each invocation lists a window this many batches wide.
+ * Invocations that start in the same second all list the same oldest rules; a
+ * window only one batch wide would have them fight over the same twenty and
+ * cap the whole fleet at twenty a minute. The CAS sorts out who runs what, and
+ * MAX_RULES_PER_INVOCATION still bounds what any one invocation claims.
+ */
+export const TRIAGE_DISPATCH_FANOUT = 4;
 
 /**
  * Hard wall-clock budget. The Edge Function has its own execution ceiling, and
@@ -128,6 +145,37 @@ export const TRIAGE_MAX_FORWARD_RECIPIENTS = 10;
  * front of mail leaving the account.
  */
 export const TRIAGE_MAX_FORWARD_NOTE_CHARS = 500;
+
+/**
+ * The first search a run makes, in matches. A rule with a lower per-run limit
+ * still looks this far, so a run usually learns what is below the limit without
+ * a second search.
+ */
+export const TRIAGE_SCAN_FIRST_WINDOW = 25;
+
+/** Each further search asks for this many times the last one. */
+export const TRIAGE_SCAN_GROWTH = 4;
+
+/**
+ * The most matches one run looks through. A rule whose newest matches are all
+ * handled and which has more than this may never reach what lies below them, and
+ * is treated as caught up rather than rescanning the same mail on every run.
+ */
+export const TRIAGE_SCAN_MAX_MATCHES = 1600;
+
+/** How long a run may spend looking, out of the invocation's TRIAGE_TIME_BUDGET_MS. */
+export const TRIAGE_SCAN_BUDGET_MS = 15_000;
+
+/**
+ * Stamped on every forward a rule sends, and looked for before a rule forwards.
+ *
+ * NOT the "Fwd:" subject prefix, which a person forwarding an invoice also
+ * writes. Two mailboxes whose rules forward to each other would otherwise pass
+ * one message back and forth, one approval at a time. A header survives delivery
+ * as it is, and a person forwarding the message on by hand starts a new message
+ * without it, so only our own forward is refused.
+ */
+export const RULE_FORWARD_HEADER = "X-MCPEmails-Rule-Forward";
 
 /** Consecutive failed runs before the rule disables itself. */
 export const TRIAGE_MAX_CONSECUTIVE_FAILURES = 5;
@@ -203,38 +251,10 @@ export const TRIAGE_FORBIDDEN_ACTION_TYPES = [
   "erase",
 ];
 
-/**
- * Move destinations that are refused because moving mail there is deletion
- * wearing a different hat.
- *
- * `TRIAGE_FORBIDDEN_ACTION_TYPES` blocks an action literally named "delete",
- * but every provider also auto-purges its trash folder on a timer, so a rule
- * with {type:'move', folder:'Trash'} is an unattended delete with a 30-day
- * fuse. We advertise that Automations never delete mail, and that claim has to
- * survive somebody typing "Trash" into the folder box.
- *
- * Matching is on the normalized leaf name, so "Trash", "[Gmail]/Trash",
- * "INBOX.Trash" and "Deleted Items" are all caught. Moving mail OUT of trash is
- * unaffected: only the destination is checked.
- */
-export const TRIAGE_FORBIDDEN_MOVE_DESTINATIONS = [
-  "trash",
-  "bin",
-  "deleted",
-  "deleted items",
-  "deleted messages",
-  "junk",
-  "spam",
-];
-
-/**
- * Reduce a user-supplied folder path to its comparable leaf name.
- * "[Gmail]/Trash" -> "trash";  "INBOX.Deleted Items" -> "deleted items".
- */
-export function triageFolderLeaf(folder: string): string {
-  const leaf = folder.split(/[/.\\]/).filter(Boolean).pop() ?? folder;
-  return leaf.trim().toLowerCase().replace(/\s+/g, " ");
-}
+// Move destinations refused because moving mail there is deletion wearing a
+// different hat. Derived from IMAP_ALIAS_ALTERNATE_NAMES so every language the
+// folder resolver knows is refused too; see triage-forbidden-destinations.ts.
+export { TRIAGE_FORBIDDEN_MOVE_DESTINATIONS } from "./triage-forbidden-destinations.ts";
 
 /** The scope a key must hold for each action, identical to the interactive tool. */
 export const TRIAGE_ACTION_SCOPES: Record<TriageActionType, string> = {
@@ -481,10 +501,10 @@ export function validateTriageAction(raw: unknown): TriageValidation<TriageActio
       if (!folder) return fail("action.folder is required for a move action.");
       if (folder.length > 200) return fail("action.folder must be at most 200 characters.");
       // See TRIAGE_FORBIDDEN_MOVE_DESTINATIONS: a move to trash is a delete on a timer.
-      if (TRIAGE_FORBIDDEN_MOVE_DESTINATIONS.includes(triageFolderLeaf(folder))) {
+      if (isForbiddenMoveDestination(folder)) {
         return fail(
           `action.folder '${folder}' is not available to automations. Every provider ` +
-            "empties its trash and junk folders on a timer, so moving mail there " +
+            "empties its trash on a timer, so moving mail there " +
             "unattended is a delete with a delayed fuse, and automations do not delete " +
             "mail. Move it to a folder you own and review it there.",
         );
@@ -683,6 +703,18 @@ export interface TriageRuleRow {
    */
   paused_reason?: string | null;
   paused_until?: string | null;
+  /**
+   * Whether the rule acts on mail from before `active_from`. False is the
+   * default for new rules. Absent counts as true, the behaviour of a rule that
+   * predates this.
+   */
+  include_past_mail?: boolean;
+  /** When it was first turned on. Stamped by a database trigger. */
+  active_from?: string | null;
+  /** See the column comment in migration 20261031210000. */
+  deep_scan_floor?: string | null;
+  /** See the column comment in migration 20261031210000. */
+  scan_drained_at?: string | null;
 }
 
 /** The authority a run acts with. Projected from `api_keys`. */
@@ -748,6 +780,22 @@ export interface TriageMatch {
   from_email: string;
   date: string;
   folder?: string;
+  /**
+   * When the mailbox received it, where that differs from `date`: on IMAP `date`
+   * is the sender's Date header, and this is INTERNALDATE. Gmail and Outlook
+   * already report arrival in `date` and leave this out.
+   */
+  received_at?: string | null;
+  /** Carries {@link RULE_FORWARD_HEADER}. Undefined means not looked at yet. */
+  own_rule_forward?: boolean;
+}
+
+/** What a search needs to fetch beyond the summary. Both cost one more IMAP FETCH. */
+export interface TriageSearchOptions {
+  /** Set `received_at`. */
+  arrival?: boolean;
+  /** Set `own_rule_forward` where the provider can answer in the same pass. */
+  ownForwardHeader?: boolean;
 }
 
 /** What a provider action reports back. */
@@ -773,7 +821,13 @@ export interface TriageStore {
   /** Rules whose lease is older than the cutoff. Global, as befits a cron sweep. */
   listStaleLeases(cutoffIso: string): Promise<{ id: string }[]>;
   /** Release a stale lease and fail its open run. Never re-queues the run. */
-  reclaimStaleLease(ruleId: string, nowIso: string): Promise<void>;
+  /**
+   * Both writes are conditioned on the cutoff, so a reclaim that loses a race
+   * is a no-op. Several invocations can sweep at once: if one releases a stale
+   * lease and another claims the rule afresh, a third still holding the stale
+   * listing must not fail that new run or drop its lease.
+   */
+  reclaimStaleLease(ruleId: string, nowIso: string, cutoffIso: string): Promise<void>;
   /** Due, enabled, undeleted, unleased rules, oldest first. */
   listDueRules(nowIso: string, limit: number): Promise<TriageRuleRow[]>;
   /**
@@ -786,6 +840,22 @@ export interface TriageStore {
    * -> executing), and a zero-row update is an unambiguous "somebody else got it".
    */
   claimRule(ruleId: string, nowIso: string): Promise<boolean>;
+  /**
+   * True when some OTHER rule on this inbox holds a lease right now.
+   *
+   * One mailbox, one scheduled run at a time. With a single invocation per
+   * minute that held by construction; with several in flight it has to be
+   * checked, because a mailbox with forty rules would otherwise have up to
+   * TRIAGE_DISPATCH_FANOUT IMAP sessions opened against it at once, which is
+   * exactly what trips Yahoo's per-account connection limit.
+   */
+  inboxLeaseHeld(inboxId: string, exceptRuleId: string): Promise<boolean>;
+  /**
+   * Give back a lease this caller won but must not use. Matches on the claim
+   * timestamp so it can only ever undo its own claim, and writes nothing else:
+   * the rule stays due and the next tick picks it up.
+   */
+  abandonClaim(ruleId: string, claimedAtIso: string): Promise<void>;
   /**
    * Release the lease and write the post-run scheduling state.
    *
@@ -805,6 +875,8 @@ export interface TriageStore {
       disabled_reason?: string | null;
       paused_reason?: string | null;
       paused_until?: string | null;
+      /** Omitted leaves it as it is. */
+      scan_drained_at?: string | null;
     },
   ): Promise<void>;
   createRun(input: {
@@ -822,6 +894,8 @@ export interface TriageStore {
       succeeded: number;
       failed: number;
       skipped: number;
+      /** Forwards held for approval. Not in `succeeded`: nothing has happened yet. */
+      queued?: number;
       error_code?: string | null;
       error_detail?: string | null;
     },
@@ -836,13 +910,20 @@ export interface TriageStore {
    * mail twice, which is the most damaging failure this feature could have.
    */
   claimMessage(ruleId: string, digest: string): Promise<boolean>;
+  /**
+   * Which of these digests the ledger already holds for this rule. A read, used
+   * to look past handled mail without logging it; `claimMessage` stays what
+   * decides. Optional: without it every match reaches the claim, which still
+   * refuses a duplicate.
+   */
+  seenDigests?(ruleId: string, digests: readonly string[]): Promise<Set<string>>;
   writeRunItem(input: {
     run_id: string | null;
     rule_id: string;
     message_digest: string;
     subject_redacted: string | null;
     sender_redacted: string | null;
-    outcome: "applied" | "queued_for_approval" | "failed" | "skipped_duplicate";
+    outcome: "applied" | "queued_for_approval" | "failed" | "skipped_duplicate" | "skipped_loop";
     detail: Record<string, unknown>;
     undo_state: Record<string, unknown> | null;
   }): Promise<void>;
@@ -915,6 +996,13 @@ export interface TriageFolderTarget {
    * 100), but is not evidence the folder is there.
    */
   verified: boolean;
+  /**
+   * Set when the provider says the resolved folder IS its trash, even though
+   * the rule's name for it passed validateTriageAction: an IMAP mailbox flagged
+   * \\Trash under a name nobody listed ("Müll"). The run
+   * refuses the move, for the reason TRIAGE_FORBIDDEN_MOVE_DESTINATIONS gives.
+   */
+  forbiddenRole?: "trash" | null;
 }
 
 export interface TriageDeps {
@@ -923,8 +1011,20 @@ export interface TriageDeps {
   digest(providerMessageId: string): Promise<string>;
   /** AES-256-GCM, the same helper scheduled_sends.payload uses. */
   encrypt(plaintext: string): Promise<string>;
-  /** Run a stored NormalizedSearch through the interactive search path. */
-  search(inbox: TriageInbox, filter: NormalizedSearch, limit: number): Promise<TriageMatch[]>;
+  /** Run a stored NormalizedSearch through the interactive search path, newest first. */
+  search(
+    inbox: TriageInbox,
+    filter: NormalizedSearch,
+    limit: number,
+    options?: TriageSearchOptions,
+  ): Promise<TriageMatch[]>;
+  /**
+   * Does this message carry {@link RULE_FORWARD_HEADER}? Asked before a forward
+   * for a match whose search could not say (Gmail and Outlook: one request per
+   * message, so only for the ones about to be queued). Optional, and a throw
+   * leaves the message for the next run: an unknown answer does not queue it.
+   */
+  isOwnRuleForward?(inbox: TriageInbox, match: TriageMatch): Promise<boolean>;
   /** Resolve a folder/label name to a provider-native id. */
   resolveFolder(
     inbox: TriageInbox,
@@ -936,6 +1036,8 @@ export interface TriageDeps {
     inbox: TriageInbox;
     apiKey: TriageApiKey;
     action: TriageAction;
+    /** The rule being run, so a queued forward can record which one queued it. */
+    rule: { id: string; name: string };
     match: TriageMatch;
     /** Pre-resolved provider-native destination for move; null otherwise. */
     destinationId: string | null;
@@ -993,6 +1095,11 @@ export interface TriageDeps {
     errorCode: string | null;
     durationMs: number;
     reservationId?: string | null;
+    /**
+     * False: audit only, no usage row. A queued forward has done nothing yet, and
+     * counts when the dispatcher sends it. Absent means true.
+     */
+    billable?: boolean;
   }): Promise<void>;
   /**
    * The allowance gate, asked ONCE per rule after the lease is won and before
@@ -1131,7 +1238,7 @@ export function checkTriageAuthority(
         error_code: "api_key_expired",
         error_detail:
           "The connection this automation runs as has been disconnected or has expired. " +
-          "Reconnect MCP Emails in your MCP client, then switch the automation back on.",
+          "Reconnect MCPEmails in your MCP client, then switch the automation back on.",
       };
     }
     // Live grant, stale access token: this is rotation, not revocation. Fall
@@ -1143,7 +1250,8 @@ export function checkTriageAuthority(
     return {
       ok: false,
       error_code: "scope_denied",
-      error_detail: `The API key no longer holds the '${needed}' scope this automation needs.`,
+      // "does not hold", never "no longer holds": we cannot know it ever did.
+      error_detail: `The API key does not hold the '${needed}' scope this automation needs.`,
     };
   }
   // draft_reply derives recipients and threading from the original message, so
@@ -1152,7 +1260,7 @@ export function checkTriageAuthority(
     return {
       ok: false,
       error_code: "scope_denied",
-      error_detail: "The API key no longer holds the 'read:email' scope draft replies need.",
+      error_detail: "The API key does not hold the 'read:email' scope draft replies need.",
     };
   }
   if (apiKey.inbox_ids && !apiKey.inbox_ids.includes(inboxId)) {
@@ -1358,6 +1466,11 @@ export async function runTriageRule(
    */
   let destinationMissingFailures = 0;
 
+  /** Forwards held for approval. Not in `succeeded`: nothing has happened yet. */
+  let queuedCount = 0;
+  /** Messages refused as our own forwards. They are news, once, unlike handled mail. */
+  let loopRefused = 0;
+
   /**
    * Terminal failure: release the lease, count it, auto-disable at the ceiling.
    *
@@ -1531,13 +1644,21 @@ export async function runTriageRule(
     Math.max(rule.max_messages_per_run, TRIAGE_MIN_MESSAGES_PER_RUN),
     TRIAGE_MAX_MESSAGES_PER_RUN,
   );
-  let matches: TriageMatch[];
+  let scan: TriageScan;
   try {
-    matches = await deps.search(inbox, filterCheck.value, cap);
+    scan = await scanForUnhandled(deps, rule, inbox, filterCheck.value, cap, {
+      ownForwardHeader: action.type === "forward",
+      deadlineMs: opts.deadlineMs,
+    });
   } catch (error) {
     return await failRun("search_failed", redactErrorDetail(error));
   }
-  matched = matches.length;
+  matched = scan.matched;
+  // Handled mail is counted, and logged nowhere: a healthy rule would otherwise
+  // write one row per old message on every run.
+  skipped = scan.handled;
+  /** A message this run could not decide about, left unclaimed for the next. */
+  let leftUnclaimed = false;
 
   // ── One provider connection for the whole run ─────────────────────────────
   // Opened AFTER the search, which owns a connection of its own for as long as
@@ -1573,13 +1694,26 @@ export async function runTriageRule(
     let destinationId: string | null = null;
     let destinationVerified = false;
     if (action.type === "move") {
+      let target: TriageFolderTarget;
       try {
-        const target = await deps.resolveFolder(inbox, action.folder, session);
-        destinationId = target.id;
-        destinationVerified = target.verified;
+        target = await deps.resolveFolder(inbox, action.folder, session);
       } catch (error) {
         return await failRun("folder_unresolved", redactErrorDetail(error));
       }
+      // The name passed validation; the folder it RESOLVED to is checked too,
+      // by its provider-native id ("TRASH", "deleteditems", "[Gmail]/Bin") and
+      // by the role the provider advertises for it.
+      if (target.forbiddenRole || isForbiddenMoveDestination(target.id)) {
+        return await failRun(
+          "invalid_action",
+          `action.folder '${action.folder}' resolves to this mailbox's ` +
+            "trash folder. Every provider empties its trash on a timer, so automations " +
+            "do not move mail there.",
+          "Point the rule at a folder you own.",
+        );
+      }
+      destinationId = target.id;
+      destinationVerified = target.verified;
     }
 
     /**
@@ -1605,6 +1739,7 @@ export async function runTriageRule(
         succeeded,
         failed,
         skipped,
+        queued: queuedCount,
         error_code: TRIAGE_PAUSE_REASON_PLAN_LIMIT,
         error_detail: `Stopped after ${processed} of ${matched} matches: the workspace has used ` +
           `${limit.used} of ${limit.cap} email actions this period. The automation is paused ` +
@@ -1651,6 +1786,7 @@ export async function runTriageRule(
         succeeded,
         failed,
         skipped,
+        queued: queuedCount,
         error_code: TRIAGE_STOP_REASON_TIME_BUDGET,
         error_detail: `Stopped after ${processed} of ${matched} matches: this invocation ran ` +
           `out of time. Nothing was left half-applied and the remaining matches are ` +
@@ -1683,7 +1819,8 @@ export async function runTriageRule(
     };
 
     // ── Act, message by message ───────────────────────────────────────────────
-    for (const match of matches.slice(0, cap)) {
+    const actionable = scan.unhandled.slice(0, cap);
+    for (const { match, digest } of actionable) {
       // THE BUDGET, BEFORE THE MESSAGE. Checked here and not merely between
       // rules, which is where the dispatcher used to check it and nowhere
       // else. A rule may match up to TRIAGE_MAX_MESSAGES_PER_RUN messages and
@@ -1699,7 +1836,49 @@ export async function runTriageRule(
         return await stopForBudget();
       }
 
-      const digest = await deps.digest(match.id);
+      // A rule never forwards a forward a rule sent. Before the reservation and
+      // the claim, so it costs nothing, and claimed so it is decided once.
+      if (action.type === "forward") {
+        let ownForward: boolean;
+        try {
+          ownForward = match.own_rule_forward ??
+            (deps.isOwnRuleForward ? await deps.isOwnRuleForward(inbox, match) : false);
+        } catch (error) {
+          console.warn("[triage] own_forward_check_failed", {
+            rule_id: rule.id,
+            error: redactErrorDetail(error),
+          });
+          leftUnclaimed = true;
+          failed++;
+          await store.writeRunItem({
+            run_id: runId,
+            rule_id: rule.id,
+            message_digest: digest,
+            subject_redacted: redactForRunLog(match.subject),
+            sender_redacted: redactForRunLog(match.from_email),
+            outcome: "failed",
+            detail: { error_code: "own_forward_check_failed" },
+            undo_state: null,
+          });
+          continue;
+        }
+        if (ownForward) {
+          await store.claimMessage(rule.id, digest);
+          skipped++;
+          loopRefused++;
+          await store.writeRunItem({
+            run_id: runId,
+            rule_id: rule.id,
+            message_digest: digest,
+            subject_redacted: redactForRunLog(match.subject),
+            sender_redacted: redactForRunLog(match.from_email),
+            outcome: "skipped_loop",
+            detail: { reason: "own_rule_forward" },
+            undo_state: null,
+          });
+          continue;
+        }
+      }
 
       // RESERVE BEFORE CLAIMING. Each unattended action is metered against the
       // workspace's allowance exactly like an interactive one, and the
@@ -1708,8 +1887,12 @@ export async function runTriageRule(
       // the other order loses a message per pause). A throw is read as
       // "allowed, unmetered": the allowance is a plan rule, and an
       // infrastructure error in it must not become a rule failure.
+      //
+      // Not a forward: queueing one takes no action. It counts when it is sent,
+      // and the dispatcher takes the reservation then, so being queued cannot get
+      // a forward past the cap.
       let reservationId: string | null = null;
-      if (deps.reserveAction) {
+      if (deps.reserveAction && action.type !== "forward") {
         let reservation: TriageActionReservation = { allowed: true, reservation_id: null };
         try {
           reservation = await deps.reserveAction({
@@ -1768,6 +1951,7 @@ export async function runTriageRule(
           inbox,
           apiKey: key,
           action,
+          rule: { id: rule.id, name: rule.name },
           match,
           destinationId,
           destinationVerified,
@@ -1826,6 +2010,7 @@ export async function runTriageRule(
         errorCode: outcome.ok ? null : (outcome.error_code ?? "provider_error"),
         durationMs: nowMs(deps) - actionStartMs,
         reservationId,
+        billable: action.type !== "forward",
       });
 
       if (!outcome.ok) {
@@ -1852,11 +2037,12 @@ export async function runTriageRule(
         continue;
       }
 
-      succeeded++;
       // forward stops at an approval row: nothing has happened to the mailbox and
       // nothing will until a human decides. That is a distinct terminal outcome,
       // not a success, which is why the migration gave it its own value.
       const queued = typeof outcome.approval_id === "string" && outcome.approval_id.length > 0;
+      if (queued) queuedCount++;
+      else succeeded++;
       let undoState: Record<string, unknown> | null = null;
       if (outcome.undo) {
         // Provider message ids ARE message identifiers, so the narrow carve-out
@@ -1909,11 +2095,11 @@ export async function runTriageRule(
     }
 
     // ── Settle ────────────────────────────────────────────────────────────────
-    // 'skipped' is a distinct status from 'completed' because a rule that only
-    // ever skips is a misconfigured filter, and that is worth surfacing.
+    // 'skipped' reads as "Nothing new" in the dashboard: this run found only mail
+    // already handled, or none. A filter that cannot run fails above instead.
     const status: TriageRunSummary["status"] = failed > 0
       ? "completed_with_errors"
-      : processed === 0
+      : processed === 0 && loopRefused === 0
       ? "skipped"
       : "completed";
     const endedMs = nowMs(deps);
@@ -1925,12 +2111,23 @@ export async function runTriageRule(
       succeeded,
       failed,
       skipped,
+      queued: queuedCount,
       error_code: null,
       error_detail: null,
     });
+    // Everything the filter matches has now been handled: from here on a window
+    // holding one handled message says nothing older needs a look. Left below the
+    // limit, the next run has to look past handled mail again.
+    const leftOver = scan.unhandled.length - actionable.length;
+    const drainedAt = leftOver > 0
+      ? null
+      : scan.covered && !leftUnclaimed
+      ? (rule.scan_drained_at ?? new Date(endedMs).toISOString())
+      : (rule.scan_drained_at ?? null);
     await store.releaseRule(rule.id, {
       next_run_at: new Date(endedMs + rule.interval_minutes * 60_000).toISOString(),
       last_run_at: new Date(endedMs).toISOString(),
+      scan_drained_at: drainedAt,
       // A run that completed, even with per-message errors, proves the mailbox and
       // the key are reachable. The failure counter tracks RUN failures, not
       // individual provider hiccups, so it resets here.
@@ -1976,6 +2173,192 @@ export async function runTriageRule(
 }
 
 // ---------------------------------------------------------------------------
+// What a run looks at
+// ---------------------------------------------------------------------------
+
+/** When the mailbox received a message, as far as the search could tell. NaN when unknown. */
+export function matchArrivalMs(match: Pick<TriageMatch, "received_at" | "date">): number {
+  return Date.parse(match.received_at || match.date || "");
+}
+
+/**
+ * The moment before which a rule leaves mail alone, or null when it has none.
+ *
+ * A rule that has not started has no `active_from`, and nothing has arrived after
+ * a start that has not happened, so "now" is the honest answer. A preview of a
+ * rule that is still off uses this too.
+ */
+export function ruleStartMs(
+  rule: Pick<TriageRuleRow, "include_past_mail" | "active_from">,
+  nowMillis: number,
+): number | null {
+  if (rule.include_past_mail !== false) return null;
+  const start = rule.active_from ? Date.parse(rule.active_from) : NaN;
+  return Number.isFinite(start) ? start : nowMillis;
+}
+
+/**
+ * True when this message arrived before the rule's start. An unknown arrival is
+ * past mail: a rule acts on a message only when it knows it arrived after the
+ * start. So a message delayed in transit runs (it ARRIVED after the start), and a
+ * Date header written to look recent does not (on IMAP arrival is INTERNALDATE).
+ */
+export function isPastMail(match: Pick<TriageMatch, "received_at" | "date">, startMs: number | null): boolean {
+  if (startMs === null) return false;
+  const arrived = matchArrivalMs(match);
+  return !Number.isFinite(arrived) || arrived < startMs;
+}
+
+/**
+ * The filter a rule with a start date searches with, so an old mailbox costs an
+ * old rule nothing.
+ *
+ * A day earlier than the start, on purpose. IMAP SINCE and Gmail's after: take a
+ * date, read in a time zone we do not control (the server's, Pacific time), so an
+ * exact date could lose mail that arrived just after the start. This only narrows
+ * what is fetched. `isPastMail` decides, on the exact time.
+ */
+export function narrowFilterToStart(filter: NormalizedSearch, startMs: number): NormalizedSearch {
+  const floor = new Date(startMs - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const own = filter.since ? Date.parse(filter.since) : NaN;
+  if (filter.since && (!Number.isFinite(own) || own >= Date.parse(floor))) return filter;
+  return { ...filter, since: floor };
+}
+
+export interface TriageScan {
+  /** Matches the rule may act on: past mail and anything below a floor left out. */
+  matched: number;
+  /** How many of those the ledger already holds. */
+  handled: number;
+  /** The rest, oldest first. */
+  unhandled: { match: TriageMatch; digest: string }[];
+  /** True when nothing unhandled can be left outside what this scan saw. */
+  covered: boolean;
+}
+
+/**
+ * Finds what a run should act on: the oldest matches the ledger does not hold.
+ *
+ * A search limited to the run's cap and handed newest first starves older mail:
+ * limit 2 with 4 matches handles the newest 2, and from then on those two fill
+ * the page on every run. So this looks past handled mail, growing the window, and
+ * returns the unhandled matches oldest first. The cap decides how many of them
+ * this run takes, and the rest are there for the next.
+ *
+ * What stops it, in the order that matters for cost:
+ *   - the search ran out of matches;
+ *   - it reached mail older than the rule looks at;
+ *   - the rule was caught up last time and this window holds handled mail, so
+ *     nothing older needs a look. That is every ordinary run: one search, the same
+ *     cost as before this existed;
+ *   - TRIAGE_SCAN_MAX_MATCHES, or too little of TRIAGE_SCAN_BUDGET_MS left for the
+ *     next search. A growing search that fails keeps what the last one found.
+ *
+ * Reads only. Nothing is claimed here; the act loop's claim still decides.
+ */
+export async function scanForUnhandled(
+  deps: TriageDeps,
+  rule: TriageRuleRow,
+  inbox: TriageInbox,
+  filter: NormalizedSearch,
+  cap: number,
+  opts: { ownForwardHeader?: boolean; deadlineMs?: number } = {},
+): Promise<TriageScan> {
+  const startedMs = nowMs(deps);
+  const startMs = ruleStartMs(rule, startedMs);
+  const floorParsed = rule.deep_scan_floor ? Date.parse(rule.deep_scan_floor) : NaN;
+  const floorMs = startMs === null && Number.isFinite(floorParsed) ? floorParsed : null;
+  const searchFilter = startMs === null ? filter : narrowFilterToStart(filter, startMs);
+  const searchOptions: TriageSearchOptions = {
+    arrival: startMs !== null || floorMs !== null,
+    ownForwardHeader: opts.ownForwardHeader === true,
+  };
+  const scanDeadline = Math.min(startedMs + TRIAGE_SCAN_BUDGET_MS, opts.deadlineMs ?? Infinity);
+
+  const digests = new Map<string, string>();
+  const seen = new Set<string>();
+  const looked = new Set<string>();
+
+  let window = Math.max(cap, TRIAGE_SCAN_FIRST_WINDOW);
+  let kept: TriageMatch[] = [];
+  let covered = false;
+  let searches = 0;
+
+  while (true) {
+    const searchStartedMs = nowMs(deps);
+    let found: TriageMatch[];
+    try {
+      found = await deps.search(inbox, searchFilter, window, searchOptions);
+    } catch (error) {
+      if (searches === 0) throw error;
+      console.warn("[triage] scan_stopped_on_search_error", {
+        rule_id: rule.id,
+        error: redactErrorDetail(error),
+      });
+      break;
+    }
+    searches++;
+    const page = found.slice(0, window);
+
+    // A rule from before include_past_mail keeps the newest matches it always
+    // saw, whatever their age, and goes no further back than its own creation.
+    const belowFloor = (match: TriageMatch, index: number) => {
+      if (floorMs === null || index < cap) return false;
+      const arrived = matchArrivalMs(match);
+      return !Number.isFinite(arrived) || arrived < floorMs;
+    };
+    kept = page.filter((match, index) => !isPastMail(match, startMs) && !belowFloor(match, index));
+
+    for (const match of kept) {
+      if (!digests.has(match.id)) digests.set(match.id, await deps.digest(match.id));
+    }
+    const fresh = kept.map((match) => digests.get(match.id) as string).filter((digest) => !looked.has(digest));
+    if (fresh.length > 0 && deps.store.seenDigests) {
+      try {
+        for (const digest of await deps.store.seenDigests(rule.id, fresh)) seen.add(digest);
+      } catch (error) {
+        // The claim still refuses a duplicate. It only logs one more item.
+        console.warn("[triage] seen_lookup_failed", { rule_id: rule.id, error: redactErrorDetail(error) });
+      }
+    }
+    for (const digest of fresh) looked.add(digest);
+
+    const holdsHandled = kept.some((match) => seen.has(digests.get(match.id) as string));
+    if (
+      page.length < window ||
+      page.some((match) => isPastMail(match, startMs)) ||
+      page.some(belowFloor) ||
+      (rule.scan_drained_at && holdsHandled)
+    ) {
+      covered = true;
+      break;
+    }
+    if (window >= TRIAGE_SCAN_MAX_MATCHES) {
+      // Nothing to do in the newest matches we are willing to read. Reading them
+      // again on every run will not change that.
+      covered = kept.every((match) => seen.has(digests.get(match.id) as string));
+      if (covered) console.info("[triage] scan_limit_reached", { rule_id: rule.id });
+      break;
+    }
+    const searchMs = nowMs(deps) - searchStartedMs;
+    if (nowMs(deps) + searchMs * TRIAGE_SCAN_GROWTH > scanDeadline) break;
+    window = Math.min(window * TRIAGE_SCAN_GROWTH, TRIAGE_SCAN_MAX_MATCHES);
+  }
+
+  const unhandled = kept
+    .map((match) => ({ match, digest: digests.get(match.id) as string }))
+    .filter(({ digest }) => !seen.has(digest));
+  // Oldest first, keeping the search's order where arrival is the same or unknown.
+  const order = (m: TriageMatch) => {
+    const arrived = matchArrivalMs(m);
+    return Number.isFinite(arrived) ? arrived : 0;
+  };
+  unhandled.sort((a, b) => order(a.match) - order(b.match));
+
+  return { matched: kept.length, handled: kept.length - unhandled.length, unhandled, covered };
+}
+
+// ---------------------------------------------------------------------------
 // The dispatcher
 // ---------------------------------------------------------------------------
 
@@ -2002,7 +2385,7 @@ export async function handleTriageDispatch(deps: TriageDeps): Promise<Response> 
   try {
     const stale = await store.listStaleLeases(staleCutoff);
     for (const row of stale) {
-      await store.reclaimStaleLease(row.id, nowIso);
+      await store.reclaimStaleLease(row.id, nowIso, staleCutoff);
       reclaimed++;
     }
   } catch (error) {
@@ -2013,7 +2396,7 @@ export async function handleTriageDispatch(deps: TriageDeps): Promise<Response> 
 
   let due: TriageRuleRow[];
   try {
-    due = await store.listDueRules(nowIso, MAX_RULES_PER_INVOCATION);
+    due = await store.listDueRules(nowIso, MAX_RULES_PER_INVOCATION * TRIAGE_DISPATCH_FANOUT);
   } catch (error) {
     console.error("[triage-dispatch] failed to list due rules:", redactErrorDetail(error));
     return new Response(
@@ -2026,9 +2409,14 @@ export async function handleTriageDispatch(deps: TriageDeps): Promise<Response> 
   let failedRuns = 0;
   let contended = 0;
   let paused = 0;
+  let inboxBusy = 0;
+  let claimedCount = 0;
   let budgetExhausted = false;
 
   for (const rule of due) {
+    // The window is wider than one batch (see TRIAGE_DISPATCH_FANOUT); what
+    // one invocation may hold is not.
+    if (claimedCount >= MAX_RULES_PER_INVOCATION) break;
     if (nowMs(deps) - startedMs >= TRIAGE_TIME_BUDGET_MS) {
       // Return cleanly rather than being killed mid-rule. pg_cron re-invokes in
       // under a minute and the remaining rules are still due, so nothing is lost.
@@ -2036,11 +2424,24 @@ export async function handleTriageDispatch(deps: TriageDeps): Promise<Response> 
       break;
     }
 
+    // One mailbox, one scheduled run at a time. A cheap look first, so a busy
+    // mailbox costs one read rather than a claim and an undo.
+    try {
+      if (await store.inboxLeaseHeld(rule.inbox_id, rule.id)) {
+        inboxBusy++;
+        continue;
+      }
+    } catch (error) {
+      console.warn("[triage-dispatch] inbox lease check failed for rule", rule.id, redactErrorDetail(error));
+      continue;
+    }
+
     // Optimistic CAS. A zero-row update means a concurrent invocation claimed it
     // first; skip without touching the mailbox and without counting it.
+    const claimedAtIso = new Date(nowMs(deps)).toISOString();
     let claimed = false;
     try {
-      claimed = await store.claimRule(rule.id, new Date(nowMs(deps)).toISOString());
+      claimed = await store.claimRule(rule.id, claimedAtIso);
     } catch (error) {
       console.warn("[triage-dispatch] could not claim rule", rule.id, redactErrorDetail(error));
       continue;
@@ -2049,6 +2450,31 @@ export async function handleTriageDispatch(deps: TriageDeps): Promise<Response> 
       contended++;
       continue;
     }
+
+    // The look above is not atomic with the claim: two invocations can each see
+    // the mailbox idle and each claim a different rule on it. So look again now
+    // that our claim is committed. Of two such claims, whichever looks second
+    // is bound to see the other and backs off; if both see each other, both
+    // back off and the rules wait a minute. Never both run. A failed look is
+    // treated as a collision: skipping a rule for a minute is cheap.
+    let collision = true;
+    try {
+      collision = await store.inboxLeaseHeld(rule.inbox_id, rule.id);
+    } catch (error) {
+      console.warn("[triage-dispatch] inbox lease re-check failed for rule", rule.id, redactErrorDetail(error));
+    }
+    if (collision) {
+      inboxBusy++;
+      try {
+        await store.abandonClaim(rule.id, claimedAtIso);
+      } catch (error) {
+        // The lease stays until the stale sweep releases it. No run was
+        // created, so the sweep has nothing to fail forward.
+        console.warn("[triage-dispatch] could not abandon claim on rule", rule.id, redactErrorDetail(error));
+      }
+      continue;
+    }
+    claimedCount++;
 
     // THE ALLOWANCE, BEFORE THE MAILBOX. A workspace with nothing left this
     // period gets its rule paused here, holding the lease we just won, rather
@@ -2100,6 +2526,7 @@ export async function handleTriageDispatch(deps: TriageDeps): Promise<Response> 
 
   console.log(
     `[triage-dispatch] Done: ran=${ran} failed=${failedRuns} contended=${contended} paused=${paused} ` +
+      `inbox_busy=${inboxBusy} ` +
       `reclaimed=${reclaimed} due=${due.length} budget_exhausted=${budgetExhausted}`,
   );
   return new Response(
@@ -2108,6 +2535,7 @@ export async function handleTriageDispatch(deps: TriageDeps): Promise<Response> 
       failed: failedRuns,
       contended,
       paused,
+      inbox_busy: inboxBusy,
       reclaimed,
       due: due.length,
       budget_exhausted: budgetExhausted,
@@ -2175,15 +2603,23 @@ export interface AutomationDeps {
   resolveInbox(
     args: Record<string, unknown>,
   ): Promise<{ ok: true; inbox: TriageInbox } | { ok: false; message: string }>;
-  /** Read-only dry run of a filter. Applies nothing. */
+  /** Read-only dry run of a filter. Applies nothing. Sets `received_at` where it differs from `date`. */
   preview(inbox: TriageInbox, filter: NormalizedSearch, limit: number): Promise<TriageMatch[]>;
+  /** Where a person approves a held forward. Defaults to production's page. */
+  approvalsUrl?: string;
+  /**
+   * The workspace's automations that currently run without approval, because an
+   * owner or admin set a no-approval rule in the dashboard. Read-only. A failure or
+   * its absence reads as none: the note then says "held", which is the safe side.
+   */
+  noApprovalCoverage?(): Promise<ReadonlySet<string>>;
   now?(): number;
 }
 
 function toolOk(payload: Record<string, unknown>): TriageToolResult {
   return {
     result: {
-      content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
+      content: [{ type: "text", text: JSON.stringify(payload) }],
       structuredContent: payload,
       isError: false,
     },
@@ -2224,7 +2660,8 @@ function hasInboxSelector(args: Record<string, unknown>): boolean {
 export const AUTOMATION_PUBLIC_COLUMNS =
   "id, name, enabled, inbox_id, filter, action, interval_minutes, " +
   "max_messages_per_run, next_run_at, last_run_at, consecutive_failures, " +
-  "disabled_reason, paused_reason, paused_until, created_at, updated_at";
+  "disabled_reason, paused_reason, paused_until, created_at, updated_at, " +
+  "include_past_mail, active_from";
 
 /**
  * What loadAutomation reads: the public columns plus `api_key_id`, the key the
@@ -2237,7 +2674,7 @@ export const AUTOMATION_LOAD_COLUMNS =
   "id, name, enabled, inbox_id, filter, action, interval_minutes, " +
   "max_messages_per_run, next_run_at, last_run_at, consecutive_failures, " +
   "disabled_reason, paused_reason, paused_until, created_at, updated_at, " +
-  "api_key_id";
+  "include_past_mail, active_from, api_key_id";
 
 /**
  * Validates the create/update body as a whole.
@@ -2283,6 +2720,7 @@ export function validateAutomationBody(
   action?: TriageAction;
   interval_minutes?: number;
   max_messages_per_run?: number;
+  include_past_mail?: boolean;
 }> {
   const out: Record<string, unknown> = {};
 
@@ -2333,6 +2771,10 @@ export function validateAutomationBody(
     if (!check.ok) return fail(check.error);
     out.max_messages_per_run = check.value;
   }
+  if (args["include_past_mail"] !== undefined) {
+    if (typeof args["include_past_mail"] !== "boolean") return fail("include_past_mail must be true or false.");
+    out.include_past_mail = args["include_past_mail"];
+  }
   return { ok: true, value: out };
 }
 
@@ -2370,13 +2812,73 @@ function labelAppliedNote(action: TriageAction | undefined, provider: string | n
  * nothing. A caller that enables it and then reports "invoices are now being
  * forwarded" is wrong in a way nobody discovers until the approvals pile up.
  */
-function forwardApprovalNote(action: TriageAction | undefined): string | null {
+function forwardApprovalNote(
+  action: TriageAction | undefined,
+  approvalsUrl?: string,
+  runsWithoutApproval = false,
+): string | null {
   if (!action || action.type !== "forward") return null;
+  if (runsWithoutApproval) {
+    return (
+      `Forwards from this rule to ${action.to.join(", ")} run without approval right now: an owner ` +
+      "or admin has allowed those addresses with a no-approval rule in the dashboard. Change the " +
+      "addresses and they wait for approval again. No tool or API key can set or widen a no-approval rule."
+    );
+  }
   return (
-    "A forward rule is ALWAYS held for human approval: each match creates an " +
-    "approval a person has to accept before anything is sent, whatever this " +
-    "inbox's approval setting says. Nothing leaves the mailbox unattended."
+    "This forward rule is held for human approval: each match creates an approval a person " +
+    "has to accept before anything is sent, whatever this inbox's approval setting says. " +
+    "Nothing leaves the mailbox unattended unless an owner or admin allows every address " +
+    "with a no-approval rule in the dashboard, and none covers this rule right now. " +
+    forwardApprovalWhere(approvalsUrl)
   );
+}
+
+/** Which automations run without approval now. Anything going wrong reads as none. */
+async function coveredAutomations(deps: AutomationDeps): Promise<ReadonlySet<string>> {
+  try {
+    return deps.noApprovalCoverage ? await deps.noApprovalCoverage() : new Set<string>();
+  } catch (error) {
+    console.warn("[automation] no_approval_coverage_failed", { error: redactErrorDetail(error) });
+    return new Set<string>();
+  }
+}
+
+/** A forward rule says whether it runs without approval. That, and nothing more. */
+// deno-lint-ignore no-explicit-any
+function withCoverage(rule: any, covered: ReadonlySet<string>): any {
+  return rule?.action?.type === "forward"
+    ? { ...rule, runs_without_approval: covered.has(String(rule.id)) }
+    : rule;
+}
+
+const DEFAULT_APPROVALS_URL = "https://mcpemails.com/dashboard/approvals";
+
+/** "24 hours", "7 days": how long a held forward waits, from the constant that decides it. */
+export function approvalWindowText(ms: number): string {
+  const hours = Math.round(ms / (60 * 60 * 1000));
+  if (hours % 24 === 0) {
+    const days = hours / 24;
+    return days === 1 ? "24 hours" : `${days} days`;
+  }
+  return `${hours} hours`;
+}
+
+/** Where a person approves a held forward, and by when. Copy must match the code. */
+export function forwardApprovalWhere(approvalsUrl: string = DEFAULT_APPROVALS_URL): string {
+  return (
+    `A workspace owner or admin approves each forward at ${approvalsUrl} , within ` +
+    `${approvalWindowText(RULE_FORWARD_APPROVAL_TTL_MS)} of it being queued. After that it expires unsent. ` +
+    "An AI assistant cannot approve one."
+  );
+}
+
+/** Where a new rule starts, said when the rule is written and when it is turned on. */
+function pastMailNote(rule: { include_past_mail?: unknown }): string {
+  return rule.include_past_mail === true
+    ? "It also acts on mail already in the inbox that matches the filter (include_past_mail is on)."
+    : "It only acts on mail that arrives after it is first enabled. Mail already in the inbox " +
+      "is left alone unless include_past_mail is set to true.";
 }
 
 /**
@@ -2529,7 +3031,7 @@ async function unresolvedRuleInbox(
   }
   const { data } = await deps.db
     .from("inboxes")
-    .select("status, deleted_at")
+    .select("status, deleted_at, parked_at")
     .eq("id", rule.inbox_id)
     .eq("workspace_id", deps.caller.workspace_id)
     .maybeSingle();
@@ -2538,6 +3040,16 @@ async function unresolvedRuleInbox(
       "automation update: this automation's inbox has been removed from the workspace, so the " +
         "rule can no longer run. Delete the automation (action 'delete'). Nothing was changed.",
       "inbox_removed",
+    );
+  }
+  if (data.parked_at) {
+    // Parked (parked-inbox.ts): the plan includes fewer inboxes. The rule is
+    // paused, not broken, and resumes by itself when the inbox is restored.
+    return toolErr(
+      "automation update: this automation's inbox is parked because the workspace's MCPEmails " +
+        "plan includes fewer inboxes than are connected. The automation is paused and resumes by " +
+        "itself when the inbox is restored from the billing page. Nothing was changed.",
+      "inbox_parked",
     );
   }
   if (data.status !== "active") {
@@ -2620,6 +3132,7 @@ export async function runAutomationTool(
           filter: body.value.filter,
           action: body.value.action,
           interval_minutes: body.value.interval_minutes,
+          include_past_mail: body.value.include_past_mail === true,
           ...(body.value.max_messages_per_run !== undefined
             ? { max_messages_per_run: body.value.max_messages_per_run }
             : {}),
@@ -2635,18 +3148,21 @@ export async function runAutomationTool(
         return toolErr(`automation create: could not save the rule (${error?.code ?? "unknown"}).`, "db_error");
       }
       const createNote = labelAppliedNote(body.value.action, resolved.inbox.provider);
-      const approvalNote = forwardApprovalNote(body.value.action);
+      const createCovered = await coveredAutomations(deps);
+      const createRuns = createCovered.has(String((data as { id?: unknown }).id));
+      const approvalNote = forwardApprovalNote(body.value.action, deps.approvalsUrl, createRuns);
       return toolOk({
-        automation: data,
+        automation: withCoverage(data, createCovered),
         enabled: false,
         ...(createNote ? { label_applied_as: createNote } : {}),
         // Machine-readable half of the same statement, so a client does not
-        // have to parse prose to know this rule cannot send on its own.
-        ...(approvalNote ? { held_for_approval: true } : {}),
+        // have to parse prose to know whether this rule can send on its own.
+        ...(approvalNote ? { held_for_approval: !createRuns, runs_without_approval: createRuns } : {}),
         message:
           "Created and DISABLED. Nothing will run until you call automation with " +
           "action 'enable'. Call action 'preview' first to see what the filter matches." +
           (createNote ? ` ${createNote}` : "") +
+          ` ${pastMailNote({ include_past_mail: body.value.include_past_mail })}` +
           (approvalNote ? ` ${approvalNote}` : ""),
       });
     }
@@ -2672,7 +3188,13 @@ export async function runAutomationTool(
       const visible = ((data ?? []) as any[]).filter((row) =>
         automationVisibleToCaller(deps.caller, row?.inbox_id)
       );
-      return toolOk({ automations: visible, count: visible.length });
+      const listCovered = visible.some((row) => row?.action?.type === "forward")
+        ? await coveredAutomations(deps)
+        : new Set<string>();
+      return toolOk({
+        automations: visible.map((row) => withCoverage(row, listCovered)),
+        count: visible.length,
+      });
     }
 
     case "get": {
@@ -2680,7 +3202,7 @@ export async function runAutomationTool(
       if (!rule) return toolErr("automation get: no automation with that id in this workspace.", "not_found");
       const getMismatch = await ruleInboxMismatch(deps, rule, args, "get");
       if (getMismatch) return getMismatch;
-      return toolOk({ automation: publicAutomation(rule) });
+      return toolOk({ automation: withCoverage(publicAutomation(rule), await coveredAutomations(deps)) });
     }
 
     case "update": {
@@ -2698,7 +3220,7 @@ export async function runAutomationTool(
       const body = validateAutomationBody(args, provider, true);
       if (!body.ok) return toolErr(`automation update: ${body.error}`, "-32602");
       if (Object.keys(body.value).length === 0) {
-        return toolErr("automation update: supply at least one of name, filter, action, interval_minutes, max_messages_per_run.", "-32602");
+        return toolErr("automation update: supply at least one of name, filter, action, interval_minutes, max_messages_per_run, include_past_mail.", "-32602");
       }
       if (body.value.action) {
         const needed = TRIAGE_ACTION_SCOPES[body.value.action.type];
@@ -2719,11 +3241,21 @@ export async function runAutomationTool(
       if (error || !data) return toolErr("automation update: could not save the change.", "db_error");
       const updateNote = labelAppliedNote(body.value.action, provider);
       const updateRebound = Object.keys(updateRebind.patch).length > 0;
-      const updateMessage = [updateNote, updateRebound ? REBOUND_NOTE : null]
+      const updateCovered = await coveredAutomations(deps);
+      const updateMessage = [
+        updateNote,
+        forwardApprovalNote(
+          body.value.action,
+          deps.approvalsUrl,
+          updateCovered.has(String((data as { id?: unknown }).id)),
+        ),
+        body.value.include_past_mail !== undefined ? pastMailNote(body.value) : null,
+        updateRebound ? REBOUND_NOTE : null,
+      ]
         .filter((part): part is string => part !== null)
         .join(" ");
       return toolOk({
-        automation: publicAutomation(data),
+        automation: withCoverage(publicAutomation(data), updateCovered),
         ...(updateNote ? { label_applied_as: updateNote } : {}),
         ...(updateMessage ? { message: updateMessage } : {}),
       });
@@ -2764,10 +3296,19 @@ export async function runAutomationTool(
         .select(AUTOMATION_PUBLIC_COLUMNS)
         .maybeSingle();
       if (error || !data) return toolErr("automation enable: could not enable the automation.", "db_error");
+      const enableCovered = await coveredAutomations(deps);
       return toolOk({
-        automation: publicAutomation(data),
+        automation: withCoverage(publicAutomation(data), enableCovered),
         enabled: true,
-        ...(Object.keys(enableRebind.patch).length > 0 ? { message: REBOUND_NOTE } : {}),
+        message: [
+          pastMailNote(data),
+          forwardApprovalNote(
+            actionCheck.value,
+            deps.approvalsUrl,
+            enableCovered.has(String((data as { id?: unknown }).id)),
+          ),
+          Object.keys(enableRebind.patch).length > 0 ? REBOUND_NOTE : null,
+        ].filter((part): part is string => part !== null).join(" "),
       });
     }
 
@@ -2832,7 +3373,7 @@ export async function runAutomationTool(
       if (runsMismatch) return runsMismatch;
       const { data, error } = await deps.db
         .from("triage_runs")
-        .select("id, status, trigger, started_at, completed_at, duration_ms, matched, processed, succeeded, failed, skipped, error_code, error_detail")
+        .select("id, status, trigger, started_at, completed_at, duration_ms, matched, processed, succeeded, queued, failed, skipped, error_code, error_detail")
         .eq("rule_id", ruleIdArg)
         .eq("workspace_id", deps.caller.workspace_id)
         .order("started_at", { ascending: false })
@@ -2868,6 +3409,9 @@ export async function runAutomationTool(
       let filter: NormalizedSearch;
       const selector: Record<string, unknown> = args;
       let defaultSelector: Record<string, unknown> | null = null;
+      // What Preview marks as past mail: the stored rule's start, or for an unsaved
+      // filter the same default a new rule gets. `include_past_mail` asks "what if".
+      let startRule: Pick<TriageRuleRow, "include_past_mail" | "active_from"> = { include_past_mail: false };
 
       if (args["automation_id"] !== undefined) {
         if (!UUID_RE.test(ruleIdArg)) return toolErr("automation preview: automation_id must be a UUID.", "-32602");
@@ -2876,6 +3420,7 @@ export async function runAutomationTool(
         const check = validateTriageFilter(rule.filter);
         if (!check.ok) return toolErr(`automation preview: the stored filter is invalid (${check.error})`, "invalid_filter");
         filter = check.value;
+        startRule = { include_past_mail: rule.include_past_mail, active_from: rule.active_from };
         if (!hasInboxSelector(args) && rule.inbox_id) {
           defaultSelector = { inbox_id: rule.inbox_id };
         }
@@ -2912,12 +3457,18 @@ export async function runAutomationTool(
         ? [buildUnappliedSearchNote(resolved.inbox.provider, unapplied)]
         : [];
 
+      if (typeof args["include_past_mail"] === "boolean") {
+        startRule = { ...startRule, include_past_mail: args["include_past_mail"] };
+      }
+      const startMs = ruleStartMs(startRule, deps.now ? deps.now() : Date.now());
+
       let matches: TriageMatch[];
       try {
         matches = await deps.preview(resolved.inbox, filter, cap);
       } catch (error) {
         return toolErr(`automation preview: the search failed (${redactErrorDetail(error)}).`, "search_failed");
       }
+      const pastCount = matches.filter((m) => isPastMail(m, startMs)).length;
       return toolOk({
         applied: false,
         inbox_id: resolved.inbox.id,
@@ -2930,9 +3481,15 @@ export async function runAutomationTool(
           from: redactForRunLog(m.from_email),
           date: m.date,
           folder: m.folder ?? null,
+          ...(isPastMail(m, startMs) ? { past_mail: true } : {}),
         })),
+        ...(pastCount > 0 ? { past_mail_count: pastCount } : {}),
         untrusted_content: true,
-        message: "Dry run. Nothing was changed and no message was claimed in the deduplication ledger.",
+        message: "Dry run. Nothing was changed and no message was claimed in the deduplication ledger." +
+          (pastCount > 0
+            ? ` ${pastCount} of these arrived before this rule's start and will not run ` +
+              "unless include_past_mail is true."
+            : ""),
         // A preview DISCLOSES where create/update refuses. It changes nothing,
         // so the read-only reasoning in consolidated-arguments.ts applies, and
         // it is the one surface on which a caller can see what the provider

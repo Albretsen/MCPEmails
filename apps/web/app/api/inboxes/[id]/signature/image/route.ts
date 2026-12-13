@@ -4,9 +4,9 @@ import { createServiceRoleClient } from '@/lib/supabase/service';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { sniffImageType } from '@/lib/inboxes/image-sniff';
 import {
-  canManageInboxes,
+  canManageMailbox,
   fetchWorkspaceRole,
-  insufficientRoleBody,
+  mailboxManageRefusal,
 } from '@/lib/workspace/roles';
 
 /**
@@ -108,7 +108,7 @@ export async function POST(
   //    upload (the SELECT policy enforces workspace membership + not deleted).
   const { data: inbox, error: fetchError } = await supabase
     .from('inboxes')
-    .select('id, workspace_id')
+    .select('id, workspace_id, visibility, owner_user_id')
     .eq('id', inboxId)
     .is('deleted_at', null)
     .single();
@@ -122,11 +122,9 @@ export async function POST(
   // 2b. Membership is not permission: the uploaded image ends up in the
   //     signature appended to every message the workspace sends.
   const callerRole = await fetchWorkspaceRole(supabase, workspaceId, user.id);
-  if (!canManageInboxes(callerRole)) {
-    return NextResponse.json(
-      insufficientRoleBody('Workspace viewers cannot change inbox settings.'),
-      { status: 403 },
-    );
+  //     Owner/admin on a company mailbox, the owner of a personal one.
+  if (!canManageMailbox(callerRole, inbox, user.id)) {
+    return NextResponse.json(mailboxManageRefusal(inbox), { status: 403 });
   }
 
   // Light per-inbox abuse guard: at most 30 uploads per 10 minutes. Fails open

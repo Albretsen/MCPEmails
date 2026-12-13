@@ -105,3 +105,39 @@ export function microsoftAccountErrorBody(): { error: string; error_code: string
     error_code: MICROSOFT_ACCOUNT_USE_OUTLOOK,
   };
 }
+
+/**
+ * Microsoft 365 / Outlook mail hosts. Exchange Online and Outlook.com refuse
+ * password sign-in over IMAP, POP and SMTP, so a mailbox on any of these
+ * connects only through Microsoft sign-in (the Outlook card). Unlike the
+ * consumer DOMAIN list above, this is about the SERVER the user typed: a
+ * business on its own domain that types outlook.office365.com into the IMAP
+ * form has told us its mail is in Microsoft 365. 21 workspaces did exactly
+ * that in the 90 days to 2026-12-02, and none connected.
+ */
+const MICROSOFT_MAIL_HOSTS: ReadonlySet<string> = new Set([
+  'outlook.office365.com',
+  'smtp.office365.com',
+  'outlook.office.com',
+  'imap-mail.outlook.com',
+  'smtp-mail.outlook.com',
+]);
+
+/** True for a Microsoft 365 / Outlook.com mail host (or any *.office365.com name). */
+export function isMicrosoftMailHost(value: string | null | undefined): boolean {
+  const host = String(value ?? '').trim().toLowerCase().replace(/\.$/, '');
+  return Boolean(host) && (MICROSOFT_MAIL_HOSTS.has(host) || host.endsWith('.office365.com'));
+}
+
+/** The error code the IMAP route answers with for a Microsoft 365 host. */
+export const MICROSOFT365_USE_OUTLOOK = 'microsoft365_use_outlook';
+
+/** The route's 422 body for a Microsoft 365 host on the IMAP form. */
+export function microsoft365HostErrorBody(): { error: string; error_code: string } {
+  return {
+    error:
+      'Microsoft 365 does not accept a password over IMAP or SMTP. Connect this mailbox with the ' +
+      'Outlook card ("Sign in with Microsoft") instead.',
+    error_code: MICROSOFT365_USE_OUTLOOK,
+  };
+}

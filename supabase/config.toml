@@ -123,7 +123,18 @@ verify_jwt = false
 [functions.client-api]
 verify_jwt = false
 
+# email_extract's document reader. Only mcp-server calls it, with the
+# service-role key, which the handler checks itself.
+[functions.attachment-extract]
+verify_jwt = false
+
 # Cron-only. pg_cron posts without a Supabase JWT, so the gateway check is off
 # and the function authenticates the X-Dispatch-Secret header itself.
 [functions.outlook-token-refresh]
+verify_jwt = false
+
+# Called by the emit_system_event trigger through pg_net, which sends no
+# Supabase JWT. The function checks its own x-system-notify-token header
+# against SYSTEM_NOTIFY_TOKEN, so the gateway check is off (as deployed).
+[functions.system-notify]
 verify_jwt = false

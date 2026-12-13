@@ -1,0 +1,94 @@
+{
+  "_sources": [
+    "https://cs.myjcom.jp/knowledgeDetail?an=000477744",
+    "https://cs.myjcom.jp/articles/%E5%88%9D%E6%9C%9F%E8%A8%AD%E5%AE%9A/%E3%83%A1%E3%83%BC%E3%83%AB%E5%88%9D%E6%9C%9F%E8%A8%AD%E5%AE%9A%E6%96%B9%E6%B3%95-imapoutlook-new/67f6154550bf39797b7dcfbb"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Le mot de passe défini pour votre adresse e-mail J:COM",
+    "helpUrl": "https://cs.myjcom.jp/knowledgeDetail?an=000477744",
+    "usernameForm": "Votre adresse J:COM complète, se terminant par @jcom.zaq.ne.jp ou @jcom.home.ne.jp.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "J:COM Mail dans Claude : IMAP pour les deux domaines J:COM",
+    "description": "Connectez J:COM à Claude ou tout client MCP sur imap.jcom.zaq.ne.jp:993. @jcom.zaq.ne.jp et @jcom.home.ne.jp se connectent avec l'adresse et son mot de passe."
+  },
+  "hero": {
+    "eyebrow": "J:COM + IA",
+    "titleLine1": "Connectez la messagerie J:COM à Claude,",
+    "titleLine2": "Cursor, ChatGPT, tout client MCP",
+    "lead": "Offrez à votre agent IA une vraie boîte J:COM. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier en IMAP avec les serveurs que J:COM publie pour ses deux domaines d'adresses.",
+    "answer": "Claude ne peut pas accéder seul à la messagerie J:COM. MCPEmails est un serveur MCP hébergé qui la connecte en IMAP sur imap.jcom.zaq.ne.jp, port 993, en s'authentifiant avec votre adresse J:COM complète et son mot de passe, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. J:COM publie un seul jeu de serveurs pour @jcom.zaq.ne.jp comme pour @jcom.home.ne.jp, et ses guides de configuration IMAP ne mentionnent rien à activer au préalable. Ce qu'il faut prévoir, c'est la durée de conservation : le courrier laissé dans les dossiers présents dès l'origine est supprimé au bout de 365 jours. Une boîte est gratuite, pour toujours.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "Mot de passe de l'adresse e-mail, adresse complète comme identifiant",
+    "meta2": "E-mails récupérés en direct, jamais stockés"
+  },
+  "method": {
+    "title": "Comment la messagerie J:COM se connecte : une seule paire de serveurs pour les deux domaines",
+    "body": "Les spécifications de la messagerie J:COM donnent <code>imap.jcom.zaq.ne.jp</code> comme serveur IMAP et <code>smtpa.jcom.zaq.ne.jp</code>, port 465, comme serveur d'envoi, et ses guides de configuration IMAP indiquent le port 993 pour la réception et SSL/TLS des deux côtés. Les mêmes serveurs desservent les adresses en @jcom.zaq.ne.jp, attribuées aux inscriptions depuis septembre 2013 environ, et les adresses plus anciennes en @jcom.home.ne.jp. Vous vous connectez avec l'adresse e-mail et son mot de passe. J:COM a deux types d'adresse : pour la <b>連絡用メールアドレス</b>, le mot de passe est le mot de passe initial ou celui par lequel vous l'avez remplacé, et pour une <b>ユーザーメールアドレス</b>, c'est celui que vous avez enregistré, long de 8 à 16 caractères. Les deux peuvent être consultés ou changés sur la page <b>メールアドレス確認・パスワード変更</b> de J:COM."
+  },
+  "setup": [
+    {
+      "h": "Créez votre compte MCPEmails gratuit",
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte pour toujours et ne demande aucune carte bancaire. Gardez la page ouverte ; le côté J:COM prend quelques minutes."
+    },
+    {
+      "h": "Vérifiez l'adresse et son mot de passe",
+      "p": "Décidez si vous connectez la <b>連絡用メールアドレス</b> ou une <b>ユーザーメールアドレス</b>. Chaque adresse a son propre mot de passe. Si vous ne le connaissez pas, la page <b>メールアドレス確認・パスワード変更</b> de J:COM affiche les adresses de votre contrat et vous permet de définir un nouveau mot de passe."
+    },
+    {
+      "h": "Saisissez l'adresse complète et son mot de passe dans MCPEmails",
+      "p": "Choisissez IMAP / SMTP, saisissez l'adresse complète et collez son mot de passe. Les serveurs et les ports sont préremplis pour les deux domaines J:COM et ont été confirmés par une connexion TLS réelle."
+    },
+    {
+      "h": "Collez l'URL MCP dans votre client IA",
+      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier J:COM."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Le courrier des dossiers d'origine est supprimé au bout de 365 jours",
+      "p": "Les spécifications de J:COM donnent une durée de conservation de 365 jours pour le courrier envoyé et reçu. Les messages des dossiers initiaux sont supprimés automatiquement une fois ce délai écoulé, alors que le courrier déplacé dans un dossier que vous avez créé est conservé aussi longtemps que vous gardez le service. Le guide de configuration IMAP répète l'avertissement pour la boîte de réception et vous dit d'enregistrer le courrier important dans un nouveau dossier. C'est une tâche qu'un agent accomplit bien : demandez-lui de classer ce qui doit être gardé dans un dossier à vous."
+    },
+    {
+      "h": "Une adresse jcom.home.ne.jp utilise quand même les serveurs jcom.zaq.ne.jp",
+      "p": "Les noms de serveur contiennent jcom.zaq.ne.jp quel que soit le domaine de votre adresse. Un client de messagerie qui déduit le serveur d'une adresse @jcom.home.ne.jp cherche un nom que J:COM ne documente pas. Utilisez <code>imap.jcom.zaq.ne.jp</code> et <code>smtpa.jcom.zaq.ne.jp</code> pour les deux domaines. Le serveur d'envoi s'écrit smtpa, avec un a à la fin."
+    },
+    {
+      "h": "Le serveur n'annonce aucune méthode de connexion, mais il prend bien en charge MOVE",
+      "p": "Interrogé sur ses capacités avant la connexion, <code>imap.jcom.zaq.ne.jp</code> répond <code>IMAP4rev1 UIDPLUS NAMESPACE QUOTA MOVE ID</code>. Il n'y a ni entrée <code>AUTH=</code> ni <code>LOGINDISABLED</code> : la commande IMAP <code>LOGIN</code> simple est donc la voie d'entrée, et c'est celle que MCPEmails utilise. <code>MOVE</code> est annoncé, si bien que déplacer un message ne prend qu'une seule commande. <code>IDLE</code> ne l'est pas, le nouveau courrier est donc détecté par relève périodique."
+    }
+  ],
+  "limits": [
+    "J:COM limite un message à 25 Mo pièces jointes comprises, et à 100 destinataires au total entre À, Cc et Cci.",
+    "Le courrier des dossiers initiaux est supprimé 365 jours après son envoi ou sa réception. Le courrier déplacé dans des dossiers que vous avez créés est conservé.",
+    "IDLE n'est pas pris en charge : le courrier est donc relevé périodiquement. Votre agent voit un nouveau message à sa prochaine vérification, pas au moment où il arrive."
+  ],
+  "faq": [
+    {
+      "q": "Claude fonctionne-t-il avec la messagerie J:COM ?",
+      "a": "Pas seul. Claude n'a pas de connecteur J:COM intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude un accès en lecture, recherche, envoi, réponse, transfert, planification et organisation, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+    },
+    {
+      "q": "Quels sont les réglages IMAP et SMTP de la messagerie J:COM ?",
+      "a": "IMAP : imap.jcom.zaq.ne.jp sur le port 993 avec SSL/TLS. SMTP : smtpa.jcom.zaq.ne.jp sur le port 465 avec SSL/TLS. Le nom d'utilisateur est votre adresse J:COM complète et le mot de passe est celui défini pour cette adresse. Les deux serveurs ont été confirmés par une connexion TLS réelle à la date indiquée sur cette page."
+    },
+    {
+      "q": "Les adresses @jcom.home.ne.jp utilisent-elles d'autres serveurs ?",
+      "a": "Non. J:COM donne les mêmes serveurs IMAP et SMTP pour les adresses @jcom.zaq.ne.jp et @jcom.home.ne.jp. Seule l'adresse avec laquelle vous vous connectez diffère."
+    },
+    {
+      "q": "Quelle est la taille d'une boîte J:COM ?",
+      "a": "Les spécifications de J:COM donnent 15 Go par adresse e-mail, avec une limite de 25 Mo par message. Le courrier des dossiers initiaux est supprimé au bout de 365 jours, quel que soit l'espace restant."
+    },
+    {
+      "q": "Mon courrier J:COM est-il stocké sur vos serveurs ?",
+      "a": "Non. Les messages sont récupérés en direct depuis J:COM en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le corps des messages n'est pas conservé."
+    }
+  ],
+  "ctaBand": {
+    "title": "Offrez une boîte J:COM à votre IA",
+    "sub": "Connectez la messagerie J:COM en quelques minutes avec les serveurs que J:COM publie. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "_sources": [
+    "https://all-inkl.com/wichtig/faq/",
+    "https://all-inkl.com/wichtig/anleitungen/kas/e-mail/mail-adresse-autoresponder-weiterleitung/e-mail-konto-anlegen_98.html",
+    "https://all-inkl.com/wichtig/anleitungen/programme/e-mail/aktualisierung-ssl-zertifikat-e-mail-einstellungen/e-mail-einstellungen-fuer-verschluesselte-verbindung-per-ssltlsstarttls_384.html",
+    "https://all-inkl.com/wichtig/anleitungen/programme/e-mail/em-client/e-mail-konto-einrichten_612.html",
+    "https://all-inkl.com/en/terms-and-conditions"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Postkassepassordet du har satt i KAS under E-Mail, E-Mail-Postfach",
+    "helpUrl": "https://all-inkl.com/wichtig/anleitungen/kas/e-mail/mail-adresse-autoresponder-weiterleitung/e-mail-konto-anlegen_98.html",
+    "usernameForm": "Hele e-postadressen din, slik ALL-INKLs egen veiledning for e-postprogrammer bruker. KAS viser også et Benutzername for hver postkasse.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "ALL-INKL.COM-e-post i Claude: din kasserver.com-vert",
+    "description": "Koble en ALL-INKL.COM-postkasse til Claude eller MCP-klienter. Serveren er KAS-innloggingen din pluss .kasserver.com, port 993, med postkassepassordet."
+  },
+  "hero": {
+    "eyebrow": "ALL-INKL.COM + AI",
+    "titleLine1": "Koble ALL-INKL.COM-e-post til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din postkassen du har hos ALL-INKL.COM. Les, søk, send, svar, planlegg og organiser e-post på ditt eget domene via IMAP, med servernavnet og passordet som allerede ligger i KAS.",
+    "answer": "Claude når ikke en ALL-INKL.COM-postkasse på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på port 993 og autentiserer med e-postadressen og postkassepassordet, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. ALL-INKL har ikke én felles e-postvert for alle. Din er KAS-innloggingen din etterfulgt av .kasserver.com, for eksempel w0123456.kasserver.com, og samme navn betjener IMAP og SMTP. Det finnes ikke noe app-passord, og ingenting må aktiveres først. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "Postkassepassord, din kasserver.com-vert",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler ALL-INKL.COM-e-post seg til: KAS-innloggingen som servernavn",
+    "body": "ALL-INKLs spørsmål og svar oppgir e-postserveren, både for POP3/IMAP og for SMTP, som innloggingen din etterfulgt av <code>.kasserver.com</code>, og sier at innloggingen det er snakk om, er innloggingsnavnet til KAS (technische Verwaltung), for eksempel w0123456. Portene er 993 for IMAPS og 465 for SMTPS, med 587 som alternativ for STARTTLS. Passordet er det som er satt for postkassen i KAS under <b>E-Mail</b>, <b>E-Mail-Postfach</b>. ALL-INKLs veiledning for eM Client logger inn med e-postadressen som brukernavn."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort."
+    },
+    {
+      "h": "Les av servernavnet og postkassedetaljene i KAS",
+      "p": "Logg inn i KAS og åpne <b>E-Mail</b> og deretter <b>E-Mail-Postfach</b>. Når du redigerer en postkasse, ser du brukernavnet, passordet og innkommende og utgående server. Har du ingen postkasse ennå? Velg <b>Neues Postfach anlegen</b>, fyll ut og lagre. ALL-INKL sier at en ny postkasse er aktiv innen 5 til 15 minutter."
+    },
+    {
+      "h": "Skriv inn adressen, passordet og verten din i MCPEmails",
+      "p": "Velg IMAP / SMTP og skriv inn e-postadressen og postkassepassordet. Skriv inn kasserver.com-navnet ditt både som IMAP-vert, port 993, og som SMTP-vert, port 465."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere ALL-INKL.COM-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Bruker du ditt eget domene som server, får du en sertifikatfeil",
+      "p": "Det er fristende å skrive inn mail.yourdomain.de. ALL-INKLs side om krypterte tilkoblinger forklarer at det feiler fordi sertifikatet ikke er utstedt til domenet ditt. Sertifikatet dekker kasserver.com-navnet, så skriv inn det."
+    },
+    {
+      "h": "IMAP begynner med abonnementet ALL-INKL Privat",
+      "p": "ALL-INKLs veiledning for e-postprogrammer sier at IMAP er tilgjengelig fra og med abonnementet ALL-INKL Privat, og ber kunder med et mindre abonnement velge POP3. MCPEmails trenger IMAP. Blir tilkoblingen avvist på et lite eller svært gammelt abonnement, sjekker du abonnementet før passordet."
+    },
+    {
+      "h": "KAS-innloggingen er ikke innloggingen til postkassen",
+      "p": "KAS-innloggingen din, en w etterfulgt av sifre, er en del av servernavnet. Den er ikke det du logger inn i postkassen med, og KAS-passordet åpner ikke postkassen. Bruk e-postadressen og passordet til akkurat den postkassen. ALL-INKL krever at postkassepassord er på 10 til 30 tegn."
+    }
+  ],
+  "limits": [
+    "ALL-INKLs spørsmål og svar sier at e-postvedlegg ikke bør overstige 100 MB.",
+    "ALL-INKLs vilkår forbyr masseutsending av e-post og drift av nyhetsbrevtjenester fra delt hosting. En agent som svarer på e-posten din, er greit; massekampanjer hører hjemme på en egen tjeneste.",
+    "Vertsnavnet er forskjellig for hver konto, så denne siden lister ingen serverfunksjoner. MCPEmails leser dem når den kobler til."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med ALL-INKL.COM-e-post?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd kobling for ALL-INKL.COM-e-post og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til den e-posten, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for ALL-INKL.COM?",
+      "a": "Begge serverne er KAS-innloggingen din etterfulgt av .kasserver.com, for eksempel w0123456.kasserver.com. IMAP bruker port 993 med SSL/TLS, og SMTP bruker port 465 med SSL/TLS, eller 587 med STARTTLS. Logg inn med e-postadressen og postkassepassordet."
+    },
+    {
+      "q": "Hvor finner jeg kasserver.com-navnet mitt?",
+      "a": "Det er innloggingsnavnet du bruker i KAS, den tekniske administrasjonen, med .kasserver.com lagt til. KAS viser også innkommende og utgående server når du redigerer en postkasse under E-Mail, E-Mail-Postfach."
+    },
+    {
+      "q": "Kan jeg bruke mail.mydomain.de som server?",
+      "a": "Ikke med kryptering. ALL-INKL sier at sertifikatet ikke er utstedt til domenet ditt, så et e-postprogram melder om sertifikatfeil. Bruk kasserver.com-navnet."
+    },
+    {
+      "q": "Lagres ALL-INKL.COM-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra ALL-INKL.COM via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en ALL-INKL.COM-innboks",
+    "sub": "Koble til ALL-INKL.COM-e-post på minutter med innstillingene ALL-INKL.COM publiserer. Én innboks gratis for alltid, uten kort."
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "_sources": [
+    "https://all-inkl.com/wichtig/faq/",
+    "https://all-inkl.com/wichtig/anleitungen/kas/e-mail/mail-adresse-autoresponder-weiterleitung/e-mail-konto-anlegen_98.html",
+    "https://all-inkl.com/wichtig/anleitungen/programme/e-mail/aktualisierung-ssl-zertifikat-e-mail-einstellungen/e-mail-einstellungen-fuer-verschluesselte-verbindung-per-ssltlsstarttls_384.html",
+    "https://all-inkl.com/wichtig/anleitungen/programme/e-mail/em-client/e-mail-konto-einrichten_612.html",
+    "https://all-inkl.com/en/terms-and-conditions"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Le mot de passe de la boîte, défini dans le KAS sous E-Mail, E-Mail-Postfach",
+    "helpUrl": "https://all-inkl.com/wichtig/anleitungen/kas/e-mail/mail-adresse-autoresponder-weiterleitung/e-mail-konto-anlegen_98.html",
+    "usernameForm": "Votre adresse e-mail complète, comme dans le guide d'ALL-INKL pour les logiciels de messagerie. Le KAS affiche aussi un Benutzername pour chaque boîte.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "ALL-INKL.COM dans Claude : votre hôte kasserver.com",
+    "description": "Connectez une boîte ALL-INKL.COM à Claude ou tout client MCP. Le serveur : votre identifiant KAS suivi de .kasserver.com, port 993, mot de passe de la boîte."
+  },
+  "hero": {
+    "eyebrow": "ALL-INKL.COM + IA",
+    "titleLine1": "Connectez votre messagerie ALL-INKL.COM à Claude,",
+    "titleLine2": "Cursor, ChatGPT, tout client MCP",
+    "lead": "Offrez à votre agent IA la boîte que vous hébergez chez ALL-INKL.COM. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier de votre propre domaine en IMAP, avec le nom de serveur et le mot de passe déjà présents dans votre KAS.",
+    "answer": "Claude ne peut pas accéder seul à une boîte ALL-INKL.COM. MCPEmails est un serveur MCP hébergé qui la connecte en IMAP sur le port 993, en s'authentifiant avec l'adresse e-mail et le mot de passe de la boîte, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. ALL-INKL n'a pas d'hôte de messagerie unique pour tous ses clients. Le vôtre est votre identifiant KAS suivi de .kasserver.com, par exemple w0123456.kasserver.com, et le même nom sert pour IMAP et pour SMTP. Il n'y a pas de mot de passe d'application, et rien à activer au préalable. Une boîte est gratuite, pour toujours.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "Mot de passe de la boîte, votre hôte kasserver.com",
+    "meta2": "E-mails récupérés en direct, jamais stockés"
+  },
+  "method": {
+    "title": "Comment la messagerie ALL-INKL.COM se connecte : votre identifiant KAS comme nom de serveur",
+    "body": "La FAQ d'ALL-INKL donne comme serveur de messagerie, pour POP3/IMAP comme pour SMTP, votre identifiant suivi de <code>.kasserver.com</code>, et précise qu'il s'agit de l'identifiant de connexion de votre KAS (technische Verwaltung), par exemple w0123456. Les ports sont 993 pour IMAPS et 465 pour SMTPS, avec 587 en STARTTLS comme autre possibilité. Le mot de passe est celui défini pour la boîte dans le KAS, sous <b>E-Mail</b>, <b>E-Mail-Postfach</b>. Le guide d'ALL-INKL pour eM Client se connecte avec l'adresse e-mail comme nom d'utilisateur."
+  },
+  "setup": [
+    {
+      "h": "Créez votre compte MCPEmails gratuit",
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte pour toujours et ne demande aucune carte bancaire."
+    },
+    {
+      "h": "Relevez le nom de votre serveur et les informations de la boîte dans le KAS",
+      "p": "Connectez-vous au KAS et ouvrez <b>E-Mail</b>, puis <b>E-Mail-Postfach</b>. En modifiant une boîte, vous voyez son nom d'utilisateur, son mot de passe et les serveurs entrant et sortant. Pas encore de boîte ? Choisissez <b>Neues Postfach anlegen</b> (créer une nouvelle boîte), remplissez le formulaire et enregistrez. ALL-INKL indique qu'une nouvelle boîte est active sous 5 à 15 minutes."
+    },
+    {
+      "h": "Saisissez l'adresse, le mot de passe et votre hôte dans MCPEmails",
+      "p": "Choisissez IMAP / SMTP, puis saisissez l'adresse e-mail et le mot de passe de la boîte. Indiquez votre nom kasserver.com à la fois comme hôte IMAP, port 993, et comme hôte SMTP, port 465."
+    },
+    {
+      "h": "Collez l'URL MCP dans votre client IA",
+      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier ALL-INKL.COM."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Mettre votre propre domaine comme serveur provoque une erreur de certificat",
+      "p": "Il est tentant de saisir mail.yourdomain.de. La page d'ALL-INKL sur les connexions chiffrées explique que cela échoue parce que le certificat n'est pas émis pour votre domaine. Le certificat couvre le nom kasserver.com : c'est donc lui qu'il faut saisir."
+    },
+    {
+      "h": "IMAP commence avec l'offre ALL-INKL Privat",
+      "p": "Le guide d'ALL-INKL pour les logiciels de messagerie indique qu'IMAP est disponible à partir de l'offre ALL-INKL Privat et demande aux clients d'une offre inférieure de choisir POP3. MCPEmails a besoin d'IMAP. Si la connexion est refusée avec une petite offre ou une offre très ancienne, vérifiez l'offre avant le mot de passe."
+    },
+    {
+      "h": "L'identifiant KAS n'est pas celui de la boîte",
+      "p": "Votre identifiant KAS, le w suivi de chiffres, fait partie du nom du serveur. Ce n'est pas avec lui que vous vous connectez à la boîte, et le mot de passe du KAS n'ouvre pas la boîte. Utilisez l'adresse e-mail et le mot de passe de cette boîte précise. ALL-INKL impose des mots de passe de boîte de 10 à 30 caractères."
+    }
+  ],
+  "limits": [
+    "La FAQ d'ALL-INKL indique que les pièces jointes ne devraient pas dépasser 100 Mo.",
+    "Les conditions d'ALL-INKL interdisent l'envoi d'e-mails en masse et l'exploitation d'un service de newsletter depuis son hébergement mutualisé. Un agent qui répond à votre courrier ne pose aucun problème ; les campagnes en masse relèvent d'un service dédié.",
+    "Le nom d'hôte diffère pour chaque compte : cette page ne liste donc aucune capacité serveur. MCPEmails les lit au moment de la connexion."
+  ],
+  "faq": [
+    {
+      "q": "Claude fonctionne-t-il avec la messagerie ALL-INKL.COM ?",
+      "a": "Pas seul. Claude n'a pas de connecteur ALL-INKL.COM intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude accès à ce courrier, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+    },
+    {
+      "q": "Quels sont les réglages IMAP et SMTP d'ALL-INKL.COM ?",
+      "a": "Les deux serveurs sont votre identifiant KAS suivi de .kasserver.com, par exemple w0123456.kasserver.com. IMAP utilise le port 993 en SSL/TLS et SMTP le port 465 en SSL/TLS, ou 587 en STARTTLS. Connectez-vous avec l'adresse e-mail et le mot de passe de la boîte."
+    },
+    {
+      "q": "Où trouver mon nom kasserver.com ?",
+      "a": "C'est l'identifiant avec lequel vous vous connectez au KAS, l'administration technique, suivi de .kasserver.com. Le KAS affiche aussi les serveurs entrant et sortant quand vous modifiez une boîte sous E-Mail, E-Mail-Postfach."
+    },
+    {
+      "q": "Puis-je utiliser mail.mydomain.de comme serveur ?",
+      "a": "Pas en connexion chiffrée. ALL-INKL indique que le certificat n'est pas émis pour votre domaine : un logiciel de messagerie signale donc une erreur de certificat. Utilisez le nom kasserver.com."
+    },
+    {
+      "q": "Mon courrier ALL-INKL.COM est-il stocké sur vos serveurs ?",
+      "a": "Non. Les messages sont récupérés en direct chez ALL-INKL.COM en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le corps des messages n'est pas conservé."
+    }
+  ],
+  "ctaBand": {
+    "title": "Offrez une boîte ALL-INKL.COM à votre IA",
+    "sub": "Connectez votre messagerie ALL-INKL.COM en quelques minutes avec les réglages que publie ALL-INKL.COM. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

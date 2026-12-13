@@ -85,7 +85,7 @@ export const REVIEW_CARD_LEGACY_RESOURCE_URI = "ui://mcpemails/review-card.html"
  * `notifications/tools/list_changed`, and goes on asking `resources/read` for
  * the PREVIOUS build's URI, in new chats too. Measured 2026-10-13: the client
  * asked for `review-card.f53069d8832a.html` while the server was on
- * `6f24045a029e`, got `-32002`, and showed "cannot reach MCP Emails" where the
+ * `6f24045a029e`, got `-32002`, and showed "cannot reach MCPEmails" where the
  * card belongs, until the tool list was refreshed by hand. Every card deploy
  * did this to every connected client.
  *
@@ -204,7 +204,8 @@ const MCP_APP_RESOURCES: readonly McpAppResource[] = [
     description:
       "Interactive review surface for outbound and bulk mailbox operations: " +
       "shows exactly what will be sent, deleted, or moved before it happens. " +
-      "Also the draft editor, where the user reads and edits an unsent draft.",
+      "Also the draft editor, where the user reads and edits an unsent draft, " +
+      "and the automation card, which shows a rule and switches it on or off.",
     html: REVIEW_CARD_HTML,
   },
 ];
@@ -312,6 +313,14 @@ export function buildResourceTemplatesListResult(): {
  * which is what the stuck loading skeleton under `email_compose` actually was.
  * The list is therefore applied at `tools/list` time, per key, through
  * `reviewCardMetaForListing` below — see the gate note in `handleToolsList`.
+ *
+ * UPDATED 2026-10-27: the gate for these two is now "this key can send or
+ * schedule" (index.ts#keyCanSendOutbound), not the approval opt-in. The card
+ * renders an ordinary non-held result as a one-line receipt, and every other
+ * non-envelope result as one line (apps/mcp-app/src/plain-result.ts), so the
+ * empty-card problem above no longer needs the opt-in to avoid it. The opt-in
+ * gate was read once per chat, and hosts keep that listing, so approvals
+ * switched on mid-chat never got the card.
  *
  * The `approval_*` tools are not listed here: they are defined in
  * `mcp-app-approvals.ts` and carry `appOnlyReviewCardToolMeta()` instead,
@@ -476,6 +485,8 @@ export const DRAFT_EDITOR_UNMOUNTED_TOOL_NAMES: readonly string[] = [
  * that asymmetry is gone.)
  *
  * These emit a plan only when the target inbox has `bulk_review_mode = 'plan'`.
+ * Every bulk move/delete result also carries the result card with Undo
+ * (mcp-app-undo.ts) unless the workspace set `bulk_undo_hidden`.
  *
  * `email_search_and_move` is here because it is the same handler under a second
  * name: since 2026-09-09 it is advertised on its own as well as reachable as
@@ -495,6 +506,23 @@ export const BULK_PLAN_CARD_TOOL_NAMES: readonly string[] = [
 ];
 
 /**
+ * The subscription cleanup tools (`subscriptions_scan`, `subscriptions_cleanup`),
+ * which return a `subscription_plan` card (contract §9).
+ *
+ * Gated per WORKSPACE on `workspaces.subscription_cleanup_enabled`
+ * (`ReviewCardGates.subscriptions`), and gated harder than the other card
+ * tools: with the flag off they are not listed at all (`handleToolsList`
+ * drops them), so the metadata below only ever reaches a key whose workspace
+ * is rolled out. Both are model-visible and the card calls the second, so
+ * they carry `visibility: ["model", "app"]`. The same names on both surfaces:
+ * neither is an operation of a consolidated tool.
+ */
+export const SUBSCRIPTION_CARD_TOOL_NAMES: readonly string[] = [
+  "subscriptions_scan",
+  "subscriptions_cleanup",
+];
+
+/**
  * The same three gates on the per-operation surface (the listing OpenAI
  * clients get, PER_OPERATION_LISTING in index.ts), keyed by the operation
  * rather than by the consolidated tool it belongs to.
@@ -507,7 +535,7 @@ export const BULK_PLAN_CARD_TOOL_NAMES: readonly string[] = [
  * read carry nothing, where their consolidated parents have to.
  */
 export const PER_OPERATION_CARD_TOOL_NAMES: Readonly<
-  Record<keyof ReviewCardGates, readonly string[]>
+  Record<"outbound" | "bulk" | "drafts", readonly string[]>
 > = {
   outbound: ["email_send", "email_reply", "email_forward", "schedule_create"],
   bulk: [
@@ -518,6 +546,22 @@ export const PER_OPERATION_CARD_TOOL_NAMES: Readonly<
   ],
   drafts: ["draft_create", "draft_reply", "draft_update", "draft_send", "draft_delete"],
 };
+
+/**
+ * The automation card (mcp-app-automation.ts), on the CONSOLIDATED surface only.
+ *
+ * Both tools, because `_meta.ui` is per tool and the rule a person most wants
+ * to see is the one they are about to enable (`automation_read` 'preview') or
+ * just created or switched (`automation`). Every other result of these two
+ * (list, runs, delete, an error) gets one line in the card, never an empty
+ * frame. Not on the per-operation surface: OpenAI clients are not shown
+ * create, update or enable at all (index.ts#PER_OPERATION_UNLISTED), and an
+ * app tool that switches a rule on would put that back.
+ */
+export const AUTOMATION_CARD_TOOL_NAMES: readonly string[] = ["automation", "automation_read"];
+
+/** The card's own tool. App-only, listed only while the card is. */
+export const AUTOMATION_APP_TOOL_NAMES: readonly string[] = ["card_automation"];
 
 /** Which listing a tool is being serialised for. See PER_OPERATION_LISTING. */
 export type ToolSurface = "consolidated" | "per_operation";
@@ -563,8 +607,11 @@ export function isCardBearingToolName(name: string): boolean {
   return (
     REVIEW_CARD_TOOL_NAMES.includes(name) ||
     BULK_PLAN_CARD_TOOL_NAMES.includes(name) ||
+    SUBSCRIPTION_CARD_TOOL_NAMES.includes(name) ||
     DRAFT_EDITOR_CARD_TOOL_NAMES.includes(name) ||
     DRAFT_EDITOR_APP_TOOL_NAMES.includes(name) ||
+    AUTOMATION_CARD_TOOL_NAMES.includes(name) ||
+    AUTOMATION_APP_TOOL_NAMES.includes(name) ||
     Object.values(PER_OPERATION_CARD_TOOL_NAMES).some((names) => names.includes(name))
   );
 }
@@ -667,7 +714,10 @@ export function modelAndAppUnmountedToolMeta(): {
  * decision below stays pure and testable while the query stays in `index.ts`.
  */
 export interface ReviewCardGates {
-  /** True when the key can reach an inbox with `send_approval_required`. */
+  /**
+   * True when the key can send or schedule (index.ts#keyCanSendOutbound).
+   * Until 2026-10-27: "can reach an inbox with `send_approval_required`".
+   */
   outbound: boolean;
   /** True when the key can reach an inbox with `bulk_review_mode = 'plan'`. */
   bulk: boolean;
@@ -687,6 +737,18 @@ export interface ReviewCardGates {
    * `workspaces`.
    */
   drafts: boolean;
+  /**
+   * True when `workspaces.subscription_cleanup_enabled` is set for the key's
+   * workspace. Optional so the three-gate literals elsewhere stay valid; absent
+   * reads as false. See SUBSCRIPTION_CARD_TOOL_NAMES.
+   */
+  subscriptions?: boolean;
+  /**
+   * The automation card: the key holds `manage:automations` and may reach an
+   * inbox. A scope fact, like the other gates since 2026-10-27 (#357); there is
+   * no setting for this card. Absent reads as false.
+   */
+  automations?: boolean;
 }
 
 /**
@@ -715,6 +777,15 @@ export function reviewCardMetaForListing(
   gates: ReviewCardGates,
   surface: ToolSurface = "consolidated",
 ): { ui: { resourceUri?: string; visibility?: string[] } } | undefined {
+  // Same tools, same metadata on both surfaces.
+  if (SUBSCRIPTION_CARD_TOOL_NAMES.includes(toolName)) {
+    return gates.subscriptions === true ? modelAndAppReviewCardToolMeta() : undefined;
+  }
+  if (AUTOMATION_APP_TOOL_NAMES.includes(toolName)) {
+    return surface === "consolidated" && gates.automations === true
+      ? appOnlyReviewCardToolMeta()
+      : undefined;
+  }
   if (surface === "per_operation") {
     // Checked INSTEAD of the consolidated lists, not as well as them:
     // `email_delete` is on the bulk list above as the consolidated tool, and
@@ -741,6 +812,9 @@ export function reviewCardMetaForListing(
   }
   if (DRAFT_EDITOR_CARD_TOOL_NAMES.includes(toolName)) {
     return gates.drafts ? reviewCardToolMeta() : undefined;
+  }
+  if (AUTOMATION_CARD_TOOL_NAMES.includes(toolName)) {
+    return gates.automations === true ? reviewCardToolMeta() : undefined;
   }
   // The draft editor's own three: same gate, plus a `visibility` list. They
   // are no longer stamped in the registry, so `undefined` here really does mean

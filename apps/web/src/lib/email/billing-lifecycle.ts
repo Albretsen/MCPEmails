@@ -2,10 +2,11 @@
  * Billing lifecycle email: dunning, card expiry, cancellation save, win-back,
  * and the Free allowance notices.
  *
- * Twelve templates in two categories, and the split between them is the most
+ * Fourteen templates in two categories, and the split between them is the most
  * important thing in this file.
  *
- * TRANSACTIONAL (dunning_1/3/7/14, card_expiry_30/7, cancel_ask)
+ * TRANSACTIONAL (dunning_1/3/7/14, card_expiry_30/7, cancel_ask,
+ * payment_failed_restart)
  *   Service messages about a broken or about-to-break payment on a contract the
  *   customer is already in. They need no opt-in and they are NOT suppressible.
  *   A customer who unsubscribed from a win-back in March must still be told in
@@ -22,8 +23,25 @@
  *   at all, so these rows carry `workspace_id` and `period_start` instead of
  *   `stripe_customer_id`, and the Resend Idempotency-Key is built from those.
  *   "Your service is about to stop" is account status, so they are not
- *   suppressible and carry no unsubscribe header. The upgrade line in each is
- *   secondary to the numbers, which is what keeps them out of marketing.
+ *   suppressible. Since 2026-11-24 each is composed in one of three arms
+ *   (src/lib/email/cap-email-arm.ts): `control` (kill switch only, the original
+ *   copy, where the upgrade line is secondary to the numbers), `notice` (Europe, unknown
+ *   and everyone without consent outside the US: facts, then both options as
+ *   facts, no button, no unsubscribe) and `promote` (consented owners and
+ *   known-US owners: facts first, then a Checkout button, the yearly price,
+ *   and a one-click opt-out from upgrade offers, after which they get
+ *   `notice`). The subject is the account fact in every arm.
+ *
+ * TRANSACTIONAL, PLAN ENDING (plan_ending_5d)
+ *   The customer scheduled their subscription to stop; it stops in 4 to 6
+ *   days. The date, what Free means, and two links to the billing page (keep
+ *   the plan, or pause instead). Queued by the daily reminder job behind
+ *   PLAN_ENDING_REMINDER_ENABLED (src/lib/billing/plan-ending-reminder.ts).
+ *
+ * TRANSACTIONAL, PASS NOTICES (pass_ending_7d, pass_ended)
+ *   The 3-month Personal pass ends in 7 days, or has ended. About the end of a
+ *   fixed-term contract the customer bought, so no consent and no unsubscribe;
+ *   queued at purchase by src/lib/billing/pass-notices.ts, two per pass.
  *
  * MARKETING-ADJACENT (winback_14, winback_30)
  *   Sent to somebody who has already left. Carries List-Unsubscribe and
@@ -52,22 +70,21 @@
  * win-backs go out from the lifecycle address instead, so a reply to one lands
  * with a person rather than in the support mailbox.
  *
- * THAT SPLIT DOES NOT ISOLATE SENDER REPUTATION, and an earlier version of this
- * comment claimed it did. Mailbox providers score the sending DOMAIN, and
- * Resend has only `mcpemails.com` verified (checked 2026-09-07), so hello@ and
- * asgeir@ share one domain and one DKIM key. Spam complaints on a win-back
- * would follow the purchase confirmation. Real isolation needs a separate
- * subdomain verified in Resend with its own DKIM. At two win-backs to a handful
- * of churned customers that is not yet worth the DNS, but nothing here should
- * be read as protection that exists.
+ * Sender reputation is split by DOMAIN, not by address. Since 2026-10-30
+ * production sets LIFECYCLE_EMAIL_FROM to asgeir@updates.mcpemails.com, a
+ * sending-only subdomain verified in Resend with its own DKIM key, so spam
+ * complaints on a win-back stay off the root domain that carries receipts and
+ * the real Migadu mailboxes. Replies go to lifecycleReplyTo(), since the
+ * subdomain has no mailbox. Without that env var both senders share the root
+ * domain and one DKIM key again.
  *
  * ENVIRONMENT (all read at call time, never at module load):
  *   RESEND_API_KEY        Resend API key. Missing = no send, logged, not thrown.
- *   BILLING_EMAIL_FROM    OPTIONAL. Default: MCP Emails <hello@mcpemails.com>.
+ *   BILLING_EMAIL_FROM    OPTIONAL. Default: MCPEmails <hello@mcpemails.com>.
  *   LIFECYCLE_EMAIL_FROM  OPTIONAL, read via lifecycleFrom() in
  *                         src/lib/email/lifecycle.ts. The win-back sender.
  *   CANCEL_REPLY_TO       OPTIONAL. Where "what stopped working for you?" lands.
- *                         Default: hello@mcpemails.com.
+ *                         Default: support@mcpemails.com.
  *
  * The win-backs additionally require the recipient's `users.unsubscribe_token`
  * in the payload. Without one, composition returns null and nothing is sent:
@@ -75,10 +92,14 @@
  * fail in.
  *   NEXT_PUBLIC_APP_URL   Base URL for the dashboard links.
  *
- * LOCALE. English only, for the same reason as the purchase confirmation: the
- * customer's interface language never reaches the server and a Stripe webhook
- * has no request context to read one from. The usage notices are queued by
- * the edge function, which has no interface locale either.
+ * LOCALE. Every template exists in en, nb, de, pt, ja, es, fr, it and ko
+ * (src/lib/email/billing-copy, one file per language; zh reads English). The
+ * language is the owner's `workspaces.acquisition_locale`, looked up by the
+ * dispatcher at send time and handed in as `payload.locale`
+ * (src/lib/email/email-locale.ts). The interface language itself never reaches
+ * the server, and a Stripe webhook has no request to read one from, so the
+ * signup language is the signal. Absent or unknown composes English, byte for
+ * byte what this file sent before it was translated.
  *
  * THE FREE ALLOWANCE IS PUBLIC; THE PAID CEILINGS ARE NOT. Since 2026-09-12
  * the Free plan has a stated allowance of 150 email actions a month, and the
@@ -89,19 +110,37 @@
  * they were handed in the payload.
  */
 
-import { Resend } from 'resend';
+import type { Resend } from 'resend';
+import { createResend } from '@/lib/email/resend';
 
-import { PLANS, planDisplayName, type PlanId } from '@/lib/stripe/plans';
+import { FREE_ACTION_ALLOWANCE, PERSONAL_PASS_3M, PLANS, type PlanId } from '@/lib/stripe/plans';
 import { formatAmount } from '@/lib/email/purchase-confirmation';
-import { lifecycleFrom, unsubscribeUrl } from '@/lib/email/lifecycle';
-import { POSTAL_ADDRESS_LINE } from '@/lib/email/legal';
+import { lifecycleFrom, lifecycleReplyTo, unsubscribeUrl } from '@/lib/email/lifecycle';
+import type { CapEmailArm } from '@/lib/email/cap-email-arm';
+import { CANCEL_PATH, POSTAL_ADDRESS_LINE, WITHDRAWAL_PATH } from '@/lib/email/legal';
+import {
+  amountIn,
+  emailLocale,
+  expiryMonthIn,
+  longDateIn,
+  planNameIn,
+  priceIn,
+  upperIn,
+  type EmailLocale,
+} from '@/lib/email/email-locale';
+import { billingCopy, type BillingCopy, type BillingTextKey } from '@/lib/email/billing-copy/index';
+import { CANCEL_REASONS } from '@/lib/billing/cancel-reasons';
+import { issueFeedbackToken } from '@/lib/billing/feedback-token';
+import { STRIPE_RETRY_WINDOW_DAYS, finalNoticeDayOffset, retryDaysLeft } from '@/lib/billing/retry-window';
+import { planActionUrl, planEndingLinksOn } from '@/lib/billing/plan-action-links';
 
 // ---------------------------------------------------------------------------
 // Configuration
 // ---------------------------------------------------------------------------
 
-const SUPPORT_ADDRESS = 'hello@mcpemails.com';
-const DEFAULT_BILLING_FROM = `MCP Emails <${SUPPORT_ADDRESS}>`;
+// Replies and "write to" links go to the support mailbox; the sender stays hello@.
+const SUPPORT_ADDRESS = 'support@mcpemails.com';
+const DEFAULT_BILLING_FROM = `MCPEmails <hello@mcpemails.com>`;
 const DEFAULT_APP_URL = 'https://mcpemails.com';
 
 function appUrl(): string {
@@ -125,6 +164,13 @@ export const BILLING_TEMPLATES = [
   'usage_warning_80',
   'usage_limit_reached',
   'automation_paused_limit',
+  'pass_ending_7d',
+  'pass_ended',
+  'pause_started',
+  'pause_ending_3',
+  'payment_failed_restart',
+  'plan_ending_5d',
+  'annual_renewal_30',
 ] as const;
 
 export type BillingTemplate = (typeof BILLING_TEMPLATES)[number];
@@ -142,6 +188,30 @@ export function isUsageTemplate(template: string): template is UsageTemplate {
   return (USAGE_TEMPLATES as ReadonlyArray<string>).includes(template);
 }
 
+/**
+ * The two service notices of a 3-month Personal pass (migration
+ * 20261025010100, src/lib/billing/pass-notices.ts). Keyed on the Stripe
+ * customer with scope_key = the user_passes id. Transactional: they are about
+ * the end of a contract the customer bought, so no consent and no unsubscribe.
+ */
+export const PASS_TEMPLATES = ['pass_ending_7d', 'pass_ended'] as const satisfies ReadonlyArray<BillingTemplate>;
+
+export type PassTemplate = (typeof PASS_TEMPLATES)[number];
+
+export function isPassTemplate(template: string): template is PassTemplate {
+  return (PASS_TEMPLATES as ReadonlyArray<string>).includes(template);
+}
+
+/**
+ * The notice 30 days before an ANNUAL subscription renews (migration
+ * 20261111140200, src/lib/billing/annual-renewal-reminder.ts). Keyed on the
+ * Stripe customer with scope_key `${subscriptionId}:${periodEndSeconds}`, one
+ * per subscription and period. Transactional: it is about the customer's own
+ * upcoming charge, so no consent and no unsubscribe. No upsell, no refund
+ * line: the 14-day refund in the terms (5.4) covers a FIRST charge only.
+ */
+export const ANNUAL_RENEWAL_TEMPLATE = 'annual_renewal_30' as const satisfies BillingTemplate;
+
 export type BillingCategory = 'transactional' | 'marketing';
 
 /**
@@ -156,13 +226,31 @@ export function categoryOf(template: BillingTemplate): BillingCategory {
   return template.startsWith('winback_') ? 'marketing' : 'transactional';
 }
 
-/** Offsets from the triggering event, in days. Row 0 is queued due immediately. */
+/**
+ * Offsets from the triggering event, in days. Row 0 is queued due immediately.
+ *
+ * The last row keeps its template id `dunning_14` (the ledger, the unique index
+ * and the admin board key on it) but is timed from the Stripe retry window:
+ * the last week of it (src/lib/billing/retry-window.ts). With the 28-day
+ * window that is day 21. Its copy reads its own day off this table, so moving
+ * the window moves the sentence with it.
+ */
 export const DUNNING_SCHEDULE: ReadonlyArray<{ template: BillingTemplate; dayOffset: number }> = [
   { template: 'dunning_1', dayOffset: 0 },
   { template: 'dunning_3', dayOffset: 3 },
   { template: 'dunning_7', dayOffset: 7 },
-  { template: 'dunning_14', dayOffset: 14 },
+  { template: 'dunning_14', dayOffset: finalNoticeDayOffset() },
 ];
+
+/** The scheduled day of a dunning template, from DUNNING_SCHEDULE. */
+function dunningDay(template: BillingTemplate): number {
+  return DUNNING_SCHEDULE.find((s) => s.template === template)?.dayOffset ?? 0;
+}
+
+/** Days of retries left on the day `template` is scheduled; the copy phrases it ("about 27 days"). */
+function retriesLeftOn(template: BillingTemplate): number {
+  return retryDaysLeft(dunningDay(template), STRIPE_RETRY_WINDOW_DAYS);
+}
 
 /** Offsets from the date the paid period ENDS, in days. */
 export const WINBACK_SCHEDULE: ReadonlyArray<{ template: BillingTemplate; dayOffset: number }> = [
@@ -175,9 +263,10 @@ export const WINBACK_SCHEDULE: ReadonlyArray<{ template: BillingTemplate; dayOff
 // ---------------------------------------------------------------------------
 
 /**
- * Stripe decline code to a sentence a human wrote.
+ * Stripe decline code to a sentence a human wrote. The sentences live in the
+ * copy files (src/lib/email/billing-copy), one set per language.
  *
- * Two rules govern this table.
+ * Two rules govern that table.
  *
  * SAY ONLY WHAT THE BANK SAID. Stripe's decline codes are the issuer's own
  * reason, relayed. Where the code is specific and safe we repeat it, because a
@@ -192,90 +281,35 @@ export const WINBACK_SCHEDULE: ReadonlyArray<{ template: BillingTemplate; dayOff
  * and to try another one, which is the actionable part and is true either way.
  */
 interface DeclineCopy {
-  /** One sentence, lower case start, completes "Your bank said: ...". */
+  /** One clause, lower case start, completes "Your bank said: ...". */
   reason: string;
   /** What the customer should actually do about it. */
   fix: string;
 }
 
-const DECLINE_COPY: Record<string, DeclineCopy> = {
-  insufficient_funds: {
-    reason: 'there was not enough in the account',
-    fix: 'Topping the account up is usually enough, and the retry will pick it up on its own. If you would rather use a different card, you can swap it here.',
-  },
-  expired_card: {
-    reason: 'the card has expired',
-    fix: 'The card needs replacing with the current one. It takes about a minute.',
-  },
-  incorrect_cvc: {
-    reason: 'the security code did not match',
-    fix: 'Re-entering the card with the CVC from the back of it fixes this.',
-  },
-  invalid_cvc: {
-    reason: 'the security code did not match',
-    fix: 'Re-entering the card with the CVC from the back of it fixes this.',
-  },
-  incorrect_number: {
-    reason: 'the card number was not recognised',
-    fix: 'Re-entering the card number fixes this.',
-  },
-  invalid_expiry_month: {
-    reason: 'the expiry date on the card did not match',
-    fix: 'Re-entering the card with the correct expiry fixes this.',
-  },
-  invalid_expiry_year: {
-    reason: 'the expiry date on the card did not match',
-    fix: 'Re-entering the card with the correct expiry fixes this.',
-  },
-  authentication_required: {
-    reason: 'they want you to confirm this one personally',
-    fix: 'Your bank needs you to approve the charge, usually in their app or by SMS. Starting the payment again from the link below will trigger that prompt.',
-  },
-  card_not_supported: {
-    reason: 'this card cannot be used for a recurring subscription',
-    fix: 'Another card, or a card from a different issuer, will work. Some prepaid and virtual cards refuse subscriptions outright.',
-  },
-  currency_not_supported: {
-    reason: 'the card cannot be charged in US dollars',
-    fix: 'A card that accepts USD will work. Most do, but some regional cards do not.',
-  },
-  withdrawal_count_limit_exceeded: {
-    reason: 'the card has hit a spending limit',
-    fix: 'The limit usually resets on its own, and the retry will pick it up. A different card works immediately.',
-  },
-  do_not_honor: {
-    reason: 'they declined it without giving a reason',
-    fix: 'This one is worth a call to your bank, because we cannot see anything more than you can. A different card will also work.',
-  },
-  transaction_not_allowed: {
-    reason: 'they declined it without giving a reason',
-    fix: 'This one is worth a call to your bank, because we cannot see anything more than you can. A different card will also work.',
-  },
-  try_again_later: {
-    reason: 'to try again shortly',
-    fix: 'This one often clears itself on the next retry, so you may not need to do anything at all.',
-  },
-  processing_error: {
-    reason: 'to try again shortly',
-    fix: 'This one often clears itself on the next retry, so you may not need to do anything at all.',
-  },
+type DeclineKey = keyof BillingCopy['decline']['codes'];
+
+const DECLINE_KEYS: Record<string, DeclineKey> = {
+  insufficient_funds: 'insufficient_funds',
+  expired_card: 'expired_card',
+  incorrect_cvc: 'incorrect_cvc',
+  invalid_cvc: 'incorrect_cvc',
+  incorrect_number: 'incorrect_number',
+  invalid_expiry_month: 'invalid_expiry',
+  invalid_expiry_year: 'invalid_expiry',
+  authentication_required: 'authentication_required',
+  card_not_supported: 'card_not_supported',
+  currency_not_supported: 'currency_usd',
+  withdrawal_count_limit_exceeded: 'spending_limit',
+  do_not_honor: 'no_reason',
+  transaction_not_allowed: 'no_reason',
+  try_again_later: 'try_again',
+  processing_error: 'try_again',
   // Neutral by design. See NEVER ACCUSE above.
-  lost_card: {
-    reason: 'this card can no longer be charged',
-    fix: 'A different card will work.',
-  },
-  stolen_card: {
-    reason: 'this card can no longer be charged',
-    fix: 'A different card will work.',
-  },
-  pickup_card: {
-    reason: 'this card can no longer be charged',
-    fix: 'A different card will work.',
-  },
-  fraudulent: {
-    reason: 'this card can no longer be charged',
-    fix: 'A different card will work.',
-  },
+  lost_card: 'unusable_card',
+  stolen_card: 'unusable_card',
+  pickup_card: 'unusable_card',
+  fraudulent: 'unusable_card',
 };
 
 /**
@@ -286,9 +320,18 @@ const DECLINE_COPY: Record<string, DeclineCopy> = {
  * under a heading that promises a reason is worse than printing no heading, so
  * the composer omits the whole block instead.
  */
-export function declineCopy(code: string | null | undefined): DeclineCopy | null {
-  if (!code) return null;
-  return DECLINE_COPY[code] ?? null;
+export function declineCopy(
+  code: string | null | undefined,
+  currency?: string | null,
+  locale: EmailLocale = 'en',
+): DeclineCopy | null {
+  if (!code || !Object.prototype.hasOwnProperty.call(DECLINE_KEYS, code)) return null;
+  const codes = billingCopy(locale).decline.codes;
+  const key = DECLINE_KEYS[code];
+  // The one decline that names a currency names the one actually charged: a
+  // EUR subscription is not refused "in US dollars".
+  if (key === 'currency_usd' && (currency ?? 'usd').toLowerCase() === 'eur') return codes.currency_eur;
+  return codes[key];
 }
 
 // ---------------------------------------------------------------------------
@@ -338,6 +381,12 @@ export type LifecyclePayload = {
   currency?: string | null;
   /** Stripe decline code from the failed payment intent, when there was one. */
   declineCode?: string | null;
+  /**
+   * The payment method on the failed attempt (a Stripe pm_ id), when known.
+   * Never printed in an email: the webhook compares it with the method that
+   * finally paid, to tell a customer fix from a silent retry (recovered_by).
+   */
+  failedPaymentMethodId?: string | null;
   /** Stripe hosted invoice page: lets them pay the exact invoice in one click. */
   hostedInvoiceUrl?: string | null;
   /** ISO date the paid period ends (cancellation) or ended (win-back). */
@@ -353,6 +402,18 @@ export type LifecyclePayload = {
    * cannot leave a dead opt-out link in an email that goes out a month later.
    */
   unsubscribeToken?: string | null;
+  /**
+   * The language to compose in (src/lib/email/email-locale.ts), from the
+   * owner's `workspaces.acquisition_locale`. Injected by the dispatcher at send
+   * time, like the token, and never stored. Absent or unknown composes English.
+   */
+  locale?: string | null;
+  /**
+   * Usage notices only: which version to compose (src/lib/email/cap-email-arm.ts).
+   * Decided and injected by the dispatcher at send time. Absent or 'control'
+   * composes the pre-2026-11-24 email unchanged.
+   */
+  capArm?: CapEmailArm | null;
   /**
    * True when the user carries the 2026-08-19 repricing grandfather
    * (`user_usage_entitlements.unlimited_inboxes`). They keep unlimited inboxes
@@ -383,6 +444,78 @@ export type LifecyclePayload = {
   /** The triage rule that was paused (automation_paused_limit only). */
   rule_id?: string | null;
   rule_name?: string | null;
+
+  // ── Pause ────────────────────────────────────────────────────────────────
+
+  /** ISO: when the paid plan stops and the pause begins. */
+  pauseStartsAt?: string | null;
+  /** ISO: the renewal that bills again (pause_collection.resumes_at + 1h). */
+  billingResumesAt?: string | null;
+  /** True when the pause replaced a scheduled cancellation. */
+  replacedCancel?: boolean;
+
+  // ── Plan-ending reminder (plan_ending_5d) ────────────────────────────────
+  //
+  // `periodEnd` is the scheduled stop. Both flags are decided at queue time
+  // (src/lib/billing/plan-ending-reminder.ts) and default to the quiet side.
+
+  /** Print the Free allowance: false for cap-exempt and grandfathered owners. */
+  freeActionCapApplies?: boolean;
+  /** Offer "Pause instead": pause is on for this account and the plan may pause. */
+  pauseOffered?: boolean;
+
+
+  // ── Cancellation confirmation (cancel_ask) ─────────────────────────────
+  //
+  // All optional, so every row queued before these existed still composes.
+
+  /** 'month' | 'year' when the queue wrote it; otherwise inferred from the amount. */
+  interval?: 'month' | 'year' | null;
+  /**
+   * What led to the cancellation. 'billing_switch_free' (the Billing card's
+   * switch to Free) leaves out the pause/smaller-plan paragraph: the customer
+   * has just chosen the smallest option there is.
+   */
+  source?: string | null;
+  /** ISO time of the subscription's first charge, when known (withdrawal window). */
+  firstChargeAt?: string | null;
+  /**
+   * Decision D3 (src/lib/billing/park-on-cancel.ts). Set at queue time only
+   * when this subscription's end will park inboxes: the largest number of
+   * active inboxes in one workspace above Free's cap. Above 1, the
+   * confirmation adds one factual sentence about parking. Absent on every row
+   * queued before D3, and for anyone the marker does not cover.
+   */
+  parkInboxCount?: number | null;
+  /**
+   * The cancellation's identity for the signed /billing/feedback links. Not
+   * stored in the queued payload: sendInputForQueueRow fills them from the
+   * row's stripe_customer_id and scope_key (`${subscriptionId}:${periodEnd}`).
+   */
+  subscriptionId?: string | null;
+  stripeCustomerId?: string | null;
+  /** Unix seconds; the period end half of the scope key. */
+  periodEndSeconds?: number | null;
+
+  // ── Dunning close-out and the restart email ──────────────────────────────
+
+  /**
+   * Set on a pending `dunning_14` when the webhook brings it forward because
+   * Stripe has already closed the subscription. The email then says the plan
+   * has closed instead of "the retries end in about a week".
+   */
+  subscriptionClosed?: boolean;
+  /**
+   * payment_failed_restart: true when the ended subscription's price was
+   * checked at queue time and the restart link will keep it
+   * (src/lib/billing/payment-restart.ts). False or absent: the copy promises
+   * nothing about the price and says the checkout page shows it.
+   */
+  restartKeepsPrice?: boolean;
+  /** payment_failed_restart: the plan's billing interval, for the link. */
+  restartInterval?: 'month' | 'year' | null;
+  /** payment_failed_restart: the ended subscription, carried in the link. */
+  restartFromSubscriptionId?: string | null;
 };
 
 export interface ComposedLifecycleEmail {
@@ -390,8 +523,14 @@ export interface ComposedLifecycleEmail {
   body: string;
   htmlBody: string;
   category: BillingCategory;
-  /** Present on marketing templates only. */
+  /** Present on marketing templates, and on the `promote` arm of the usage notices. */
   unsubscribeUrl?: string;
+  /**
+   * True on the `promote` arm of the usage notices (cap-email-arm.ts): a
+   * transactional template carrying an upgrade offer, so it gets the one-click
+   * List-Unsubscribe header too.
+   */
+  promotional?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -406,6 +545,26 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
+/** Everything a composer needs to speak one language. */
+interface Lang {
+  locale: EmailLocale;
+  c: BillingCopy;
+}
+
+function lang(locale: EmailLocale): Lang {
+  return { locale, c: billingCopy(locale) };
+}
+
+/** The plain-text wording of a sentence, where a language has a separate one. */
+function plain(l: Lang, key: BillingTextKey, fallback: string): string {
+  return l.c.text?.[key] ?? fallback;
+}
+
+/** A plain-text section heading: the HTML heading in upper case. */
+function heading(l: Lang, text: string): string {
+  return upperIn(l.locale, text);
+}
+
 /**
  * The plan's display name, or null when the price could not be resolved to one.
  *
@@ -415,30 +574,16 @@ function escapeHtml(value: string): string {
  * Team subscriber at $79 being told about their "Personal plan" in an email
  * about their money. Naming no plan is honest; naming the cheapest one is not.
  */
-function planName(planId: PlanId | null | undefined): string | null {
-  return planId ? planDisplayName(planId) : null;
+function planName(planId: PlanId | null | undefined, locale: EmailLocale): string | null {
+  return planId ? planNameIn(locale, planId) : null;
 }
 
-/** "your Personal plan", or just "your plan" when the plan is unknown. */
-function yourPlanPhrase(name: string | null): string {
-  return name ? `your ${name} plan` : 'your plan';
-}
-
-function amountLabel(payload: LifecyclePayload): string | null {
+function amountLabel(payload: LifecyclePayload, locale: EmailLocale): string | null {
   if (payload.amountCents == null || payload.amountCents <= 0) return null;
-  return formatAmount(payload.amountCents, payload.currency ?? 'usd');
-}
-
-function longDate(iso: string | null | undefined): string | null {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+  const currency = payload.currency ?? 'usd';
+  return locale === 'en'
+    ? formatAmount(payload.amountCents, currency)
+    : amountIn(locale, payload.amountCents, currency);
 }
 
 /**
@@ -449,7 +594,7 @@ function longDate(iso: string | null | undefined): string | null {
  * Free. Telling 151 grandfathered users their agent is about to lose inboxes it
  * will in fact keep would be the single most damaging sentence in this file.
  */
-function consequenceLine(payload: LifecyclePayload): string | null {
+function consequenceLine(payload: LifecyclePayload, c: BillingCopy): string | null {
   // No resolved plan means no honest sentence about what is lost. Silence beats
   // describing the wrong plan's limits.
   if (!payload.planId) return null;
@@ -458,27 +603,24 @@ function consequenceLine(payload: LifecyclePayload): string | null {
 
   const freeRpm = PLANS.free.limits.maxRequestsPerMinute;
   const paidRpm = plan.limits.maxRequestsPerMinute;
-  const rateClause =
-    paidRpm > freeRpm ? ` and the rate limit drops from ${paidRpm} to ${freeRpm} requests a minute` : '';
+  const rateDrops = paidRpm > freeRpm;
 
   if (payload.grandfathered) {
     // They keep unlimited inboxes free forever, so only the rate limit moves.
-    return rateClause
-      ? `Your account goes back to Free. Your connected inboxes stay (you are on the permanent grandfathered allowance)${rateClause}.`
-      : null;
+    return rateDrops ? c.consequence.grandfathered(paidRpm, freeRpm) : null;
   }
 
   const paidInboxes = plan.limits.maxInboxes;
-  const freeInboxes = PLANS.free.limits.maxInboxes;
-  const inboxClause = Number.isFinite(paidInboxes)
-    ? `your agent keeps ${freeInboxes} connected ${freeInboxes === 1 ? 'inbox' : 'inboxes'} instead of ${paidInboxes}`
-    : `your agent keeps ${freeInboxes} connected ${freeInboxes === 1 ? 'inbox' : 'inboxes'} instead of as many as you like`;
-
-  return `Your account goes back to Free: ${inboxClause}${rateClause}.`;
+  return c.consequence.standard({
+    freeInboxes: PLANS.free.limits.maxInboxes,
+    paidInboxes: Number.isFinite(paidInboxes) ? paidInboxes : null,
+    rate: rateDrops ? { paid: paidRpm, free: freeRpm } : null,
+  });
 }
 
 /** "09/2026" to "September 2026". Falls back to the input on anything odd. */
-function monthName(expiry: string): string {
+function monthName(expiry: string, locale: EmailLocale): string {
+  if (locale !== 'en') return expiryMonthIn(locale, expiry);
   const match = /^(\d{1,2})\/(\d{4})$/.exec(expiry.trim());
   if (!match) return expiry;
   const month = Number(match[1]);
@@ -517,16 +659,26 @@ function wholeNumber(value: unknown): number | null {
 interface UsageFacts {
   used: number;
   cap: number;
-  /** YYYY-MM-DD, UTC, the day the count resets. */
+  /**
+   * The day the count resets (UTC): YYYY-MM-DD in English, as these notices
+   * have always printed it, and the long date in every other language.
+   */
   resetsOn: string;
 }
 
-function usageFacts(payload: LifecyclePayload): UsageFacts | null {
+function usageFacts(payload: LifecyclePayload, locale: EmailLocale): UsageFacts | null {
   const used = wholeNumber(payload.used);
   const cap = wholeNumber(payload.cap);
-  const resetsOn = isoDate(payload.period_end);
-  if (used == null || cap == null || cap <= 0 || !resetsOn) return null;
+  const iso = isoDate(payload.period_end);
+  if (used == null || cap == null || cap <= 0 || !iso) return null;
+  const resetsOn = locale === 'en' ? iso : longDateIn(locale, `${iso}T00:00:00Z`) ?? iso;
   return { used, cap, resetsOn };
+}
+
+/** "$9", "$86.40", "$29": whole dollars when whole, from the catalogue. */
+function dollars(cents: number, locale: EmailLocale = 'en'): string {
+  if (locale !== 'en') return priceIn(locale, cents);
+  return cents % 100 === 0 ? `$${cents / 100}` : formatAmount(cents, 'usd');
 }
 
 /**
@@ -534,9 +686,10 @@ function usageFacts(payload: LifecyclePayload): UsageFacts | null {
  * stale number in an email. Whole dollars when the price is whole, otherwise
  * the usual two decimals.
  */
-function personalMonthlyPrice(): string {
-  const cents = PLANS.personal.monthlyPriceCents;
-  return cents % 100 === 0 ? `$${cents / 100}` : formatAmount(cents, 'usd');
+// USD on purpose: these go to Free workspaces, which have never been charged,
+// so there is no charged currency to follow.
+export function personalMonthlyPrice(locale: EmailLocale = 'en'): string {
+  return dollars(PLANS.personal.monthlyPriceCents, locale);
 }
 
 /**
@@ -549,29 +702,75 @@ function personalMonthlyPrice(): string {
  * stays monthly. `offer=usage_cap` names the surface for attribution and is
  * ignored by consumers that do not read it.
  */
-function usageUpgradeUrl(base: string): string {
+export function usageUpgradeUrl(base: string): string {
   return `${base}/dashboard/settings?upgrade=personal&interval=month&offer=usage_cap`;
 }
 
-/** Nothing is ever deleted on a downgrade, and saying so removes real anxiety. */
-const NOTHING_DELETED =
-  'Nothing is deleted either way. Your inbox connections, API keys and settings stay exactly where they are, and reconnecting is one click if you come back.';
+/** Decision D3: the one sentence about parking, stated as a fact (English). */
+export const CANCEL_PARKING_SENTENCE = billingCopy('en').cancel.parking;
+
+/** True when the cancel confirmation carries the parking sentence. */
+function cancelMentionsParking(payload: LifecyclePayload): boolean {
+  return typeof payload.parkInboxCount === 'number' && payload.parkInboxCount > 1 && payload.grandfathered !== true;
+}
+
+// ---------------------------------------------------------------------------
+// Pass notice helpers
+// ---------------------------------------------------------------------------
+
+/**
+ * The three ways to keep Personal, as links to the checkout start route. A
+ * Personal subscription bought by a pass holder is anchored to the pass end
+ * by checkout-core, so nobody pays twice for the same days.
+ */
+function passOptions(base: string, firstChargeOn: string | null, l: Lang) {
+  const monthly = dollars(PLANS.personal.monthlyPriceCents, l.locale);
+  const yearlyCents = PLANS.personal.yearlyPriceCents;
+  const options: Array<{ label: string; url: string }> = [
+    {
+      label: l.c.pass.optionMonthly(monthly, firstChargeOn),
+      url: `${base}/api/stripe/checkout/start?plan=personal&interval=month`,
+    },
+  ];
+  if (yearlyCents) {
+    options.push({
+      label: l.c.pass.optionYearly(dollars(yearlyCents, l.locale), firstChargeOn),
+      url: `${base}/api/stripe/checkout/start?plan=personal&interval=year`,
+    });
+  }
+  options.push({
+    label: l.c.pass.optionAgain(dollars(PERSONAL_PASS_3M.priceCents, l.locale)),
+    url: `${base}/api/stripe/checkout/start?product=personal_pass_3m&arm=holder&from=pass_reminder`,
+  });
+  return options;
+}
 
 // ---------------------------------------------------------------------------
 // The HTML shell
 // ---------------------------------------------------------------------------
 
-interface ShellOptions {
+/** Shared with src/lib/email/referral-emails.ts, so every transactional email looks alike. */
+export interface ShellOptions {
   title: string;
   /** Blocks of already-escaped HTML. */
   html: string;
   ctaUrl?: string;
   ctaLabel?: string;
+  /** Already-escaped HTML rendered under the button. */
+  afterCta?: string;
   footerNote: string;
   unsubscribe?: string | null;
+  /** Plain text: why this reader gets the email. Defaults to the win-back reason. */
+  unsubscribeReason?: string;
+  /** Plain text: the link label. Defaults to "Unsubscribe from these". */
+  unsubscribeLabel?: string;
+  /** Plain text after the link. Defaults to the win-back promise. */
+  unsubscribeAfter?: string;
+  /** The document language (the `lang` attribute). Defaults to English. */
+  lang?: string;
 }
 
-function shell(options: ShellOptions): string {
+export function shell(options: ShellOptions): string {
   const cta =
     options.ctaUrl && options.ctaLabel
       ? `<table cellpadding="0" cellspacing="0" style="margin:0 0 28px;">
@@ -585,16 +784,17 @@ function shell(options: ShellOptions): string {
               </table>`
       : '';
 
+  const english = billingCopy('en').unsubscribe;
   const unsub = options.unsubscribe
     ? `<p style="margin:12px 0 0;font-size:12px;color:#94a3b8;line-height:1.6;">
-                You are getting this because you had an MCPEmails subscription.
-                <a href="${options.unsubscribe}" style="color:#94a3b8;text-decoration:underline;">Unsubscribe from these</a>
-                and you will not hear from us again. Billing and account notices are not affected.
+                ${escapeHtml(options.unsubscribeReason ?? english.reason)}
+                <a href="${options.unsubscribe}" style="color:#94a3b8;text-decoration:underline;">${escapeHtml(options.unsubscribeLabel ?? english.label)}</a>
+                ${escapeHtml(options.unsubscribeAfter ?? english.after)}
               </p>`
     : '';
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${escapeHtml(options.lang ?? 'en')}">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
@@ -616,7 +816,7 @@ function shell(options: ShellOptions): string {
                 ${escapeHtml(options.title)}
               </p>
               ${options.html}
-              ${cta}
+              ${cta}${options.afterCta ?? ''}
             </td>
           </tr>
           <tr>
@@ -634,7 +834,7 @@ function shell(options: ShellOptions): string {
 </html>`;
 }
 
-function p(text: string): string {
+export function p(text: string): string {
   return `<p style="margin:0 0 16px;font-size:15px;color:#334155;line-height:1.6;">${escapeHtml(text)}</p>`;
 }
 
@@ -668,36 +868,739 @@ function facts(rows: Array<[string, string]>): string {
  * The human footers. Neither carries the postal address: `shell()` renders
  * POSTAL_ADDRESS_LINE beneath whichever of these it was given, and every
  * plain-text body ends with the same line, so the legal identifier reaches all
- * nine templates from one place instead of nine. Adding it to the copy here
- * would put a registration number in the middle of a sentence written to sound
- * like a person.
+ * the templates from one place. Adding it to the copy would put a registration
+ * number in the middle of a sentence written to sound like a person.
+ *
+ * The cancellation email gets its own footer (`support.cancelFooter`), because
+ * the standard one ends in a question ("is this a bad time?") and that email is
+ * asking exactly one question on purpose. A second question mark in a message
+ * whose whole value is the reply gives the reader two things to answer and
+ * reliably gets neither. The unit test asserts the body contains one question
+ * mark, which is how this was found.
  */
-const SUPPORT_FOOTER = `Something look wrong, or is this a bad time? Reply to this email or write to <a href="mailto:${SUPPORT_ADDRESS}" style="color:#3b82f6;">${SUPPORT_ADDRESS}</a>. A person reads it, and at our size that person is the one who wrote the software.`;
+function supportFooterText(c: BillingCopy): string {
+  return c.support.footer(SUPPORT_ADDRESS);
+}
 
-const SUPPORT_FOOTER_TEXT = `Something look wrong, or is this a bad time? Reply to this email or write to ${SUPPORT_ADDRESS}. A person reads it, and at our size that person is the one who wrote the software.`;
+/** The same sentence with the address as a mailto link. */
+function supportFooterHtml(c: BillingCopy): string {
+  return escapeHtml(c.support.footer(SUPPORT_ADDRESS)).replace(
+    SUPPORT_ADDRESS,
+    `<a href="mailto:${SUPPORT_ADDRESS}" style="color:#3b82f6;">${SUPPORT_ADDRESS}</a>`,
+  );
+}
+
+/** The end of every plain-text body: the footer, our name, the site, the legal line. */
+function signOff(c: BillingCopy, base: string): string[] {
+  return [supportFooterText(c), '', 'MCPEmails', base, '', POSTAL_ADDRESS_LINE];
+}
+
+/** `Label: value` with the language's own colon. */
+function labelled(c: BillingCopy, label: string, value: string): string {
+  return `${label}${c.common.colon}${value}`;
+}
+
+/** A line that ends in a colon, before a link or a list on the next line. */
+function opening(c: BillingCopy, label: string): string {
+  return `${label}${c.common.colon.trimEnd()}`;
+}
+
+/** Drops a blank line that follows a blank line. */
+function collapse(lines: string[]): string {
+  return lines.filter((line, i, all) => !(line === '' && all[i - 1] === '')).join('\n');
+}
+
+// ---------------------------------------------------------------------------
+// Cancellation confirmation helpers (cancel_ask only)
+// ---------------------------------------------------------------------------
+
+const WITHDRAWAL_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
 
 /**
- * The cancellation email gets its own footer, because the standard one ends in
- * a question ("is this a bad time?") and that email is asking exactly one
- * question on purpose. A second question mark in a message whose whole value is
- * the reply gives the reader two things to answer and reliably gets neither.
- * The unit test asserts the body contains one question mark, which is how this
- * was found.
+ * The withdrawal sentence, without its link, or null when it must not show.
+ *
+ * When the payload says when the first charge was (`firstChargeAt`), the line
+ * shows only inside the 14-day window and says so plainly. When it does not
+ * (every row queued today), the conditional wording stays, because the line is
+ * also the customer's written pointer to the stronger remedy.
  */
-const CANCEL_FOOTER = `Replies come straight to a person, not a ticket queue. Written by Asgeir, who builds MCPEmails.`;
+function cancelWithdrawalSentence(payload: LifecyclePayload, nowMs: number, c: BillingCopy): string | null {
+  const first = payload.firstChargeAt ? new Date(payload.firstChargeAt).getTime() : Number.NaN;
+  if (Number.isNaN(first)) return c.cancel.withdrawalMaybe;
+  return nowMs - first < WITHDRAWAL_WINDOW_MS ? c.cancel.withdrawalInWindow : null;
+}
+
+/** Unix seconds of the cancelled period's end, from the queue scope or the payload. */
+function cancelPeriodEndSeconds(payload: LifecyclePayload): number | null {
+  if (typeof payload.periodEndSeconds === 'number' && Number.isInteger(payload.periodEndSeconds)) {
+    return payload.periodEndSeconds;
+  }
+  if (!payload.periodEnd) return null;
+  const ms = new Date(payload.periodEnd).getTime();
+  return Number.isNaN(ms) ? null : Math.floor(ms / 1000);
+}
+
+/**
+ * The seven one-tap reason links, or null when no signed token can be made
+ * (no subscription id on the row, or no usable secret). The links only OPEN
+ * /billing/feedback with the reason preselected; nothing is recorded until the
+ * reader presses Send there, because mail scanners prefetch every link.
+ */
+function cancelReasonLinks(
+  base: string,
+  payload: LifecyclePayload,
+  c: BillingCopy,
+): Array<{ label: string; url: string }> | null {
+  if (!payload.subscriptionId) return null;
+  const token = issueFeedbackToken({
+    subscriptionId: payload.subscriptionId,
+    customerId: payload.stripeCustomerId ?? null,
+    periodEnd: cancelPeriodEndSeconds(payload),
+  });
+  if (!token) return null;
+  return CANCEL_REASONS.map((reason) => ({
+    label: c.cancel.reasons[reason],
+    url: `${base}/billing/feedback?t=${encodeURIComponent(token)}&r=${reason}`,
+  }));
+}
+
+/**
+ * Monthly or not. `interval` when the queue wrote it; otherwise read off the
+ * charged amount, which is far below half a year's price on every monthly
+ * price we have sold (including the older Personal and Pro prices) and above
+ * it on every annual one. Unknown means not monthly: the paragraph is left out
+ * rather than shown to an annual customer.
+ */
+function cancelIsMonthly(payload: LifecyclePayload): boolean {
+  if (payload.interval) return payload.interval === 'month';
+  if (!payload.planId || payload.amountCents == null || payload.amountCents <= 0) return false;
+  const plan = PLANS[payload.planId];
+  if (!plan?.yearlyPriceCents) return false;
+  return payload.amountCents < plan.yearlyPriceCents / 2;
+}
+
+/**
+ * The one neutral paragraph about pausing or a smaller plan, or null.
+ *
+ * Shown only when BILLING_PAUSE_ENABLED is 'on' (read at call time, so the
+ * switch needs no deploy), on a monthly Personal or Pro plan, and never after a
+ * cancellation that came from switching to Free (`source` 'billing_switch_free').
+ * Pro gets both options; Personal is already the smallest paid plan, so it gets
+ * the pause only. Business and annual plans get nothing.
+ */
+function cancelRetentionOffer(
+  base: string,
+  payload: LifecyclePayload,
+  l: Lang,
+): { text: string; url: string } | null {
+  if (process.env.BILLING_PAUSE_ENABLED !== 'on') return null;
+  if (payload.source === 'billing_switch_free') return null;
+  if (payload.planId !== 'personal' && payload.planId !== 'solo') return null;
+  if (!cancelIsMonthly(payload)) return null;
+  // With the plan-ending links on, the link opens the pause dialog directly
+  // and the pause it leads to is attributed to this email.
+  const url = planEndingLinksOn()
+    ? planActionUrl(base, 'pause', 'cancel_email')
+    : `${base}/dashboard/settings?src=cancel_email#billing`;
+  const text =
+    payload.planId === 'solo'
+      ? l.c.cancel.offerPauseOrSmaller(planNameIn(l.locale, 'personal'))
+      : l.c.cancel.offerPause;
+  return { text, url };
+}
+
+// ---------------------------------------------------------------------------
+// Confirm-the-payment variant (SCA / 3DS)
+// ---------------------------------------------------------------------------
+
+/**
+ * Stripe's code for a renewal the customer's bank wants them to approve in
+ * person (EU Strong Customer Authentication). Set either by the decline code
+ * on the failed payment intent or, forced, by `invoice.payment_action_required`.
+ */
+export const CONFIRM_PAYMENT_DECLINE_CODE = 'authentication_required';
+
+/** True when this dunning payload is a bank approval, not a declined card. */
+export function isConfirmPayment(payload: LifecyclePayload): boolean {
+  return payload.declineCode === CONFIRM_PAYMENT_DECLINE_CODE;
+}
+
+/**
+ * dunning_1/3/7 for a renewal the bank wants approved.
+ *
+ * The card works, so nothing here asks for a new one, and Stripe's automatic
+ * retries cannot answer a 3DS challenge, so nothing here promises a retry will
+ * fix it. The CTA is the hosted invoice page, which runs the challenge.
+ */
+function composeConfirmPayment(
+  template: 'dunning_1' | 'dunning_3' | 'dunning_7',
+  ctx: {
+    l: Lang;
+    category: BillingCategory;
+    base: string;
+    payUrl: string;
+    plan: string | null;
+    amount: string | null;
+    consequence: string | null;
+  },
+): ComposedLifecycleEmail {
+  const { l, category, base, payUrl, plan, amount, consequence } = ctx;
+  const { c } = l;
+  const end = ['', ...signOff(c, base)];
+
+  if (template === 'dunning_1') {
+    const t = c.confirm.d1;
+    const lead = t.lead(plan, amount);
+
+    return {
+      subject: t.subject,
+      category,
+      body: collapse([
+        lead,
+        '',
+        heading(l, c.common.nothingStopped),
+        t.running,
+        '',
+        heading(l, t.whyHeading),
+        t.why,
+        consequence ?? '',
+        '',
+        heading(l, t.howHeading),
+        plain(l, 'confirmD1How', t.how),
+        payUrl,
+        '',
+        t.stop,
+        ...end,
+      ]),
+      htmlBody: shell({
+        lang: c.lang,
+        title: t.title,
+        html:
+          p(lead) +
+          h(c.common.nothingStopped) +
+          p(t.running) +
+          h(t.whyHeading) +
+          p(t.why) +
+          (consequence ? p(consequence) : '') +
+          h(t.howHeading) +
+          p(t.how) +
+          p(t.stop),
+        ctaUrl: payUrl,
+        ctaLabel: c.common.confirmPayment,
+        footerNote: supportFooterHtml(c),
+      }),
+    };
+  }
+
+  if (template === 'dunning_3') {
+    const t = c.confirm.d3;
+    const lead = t.lead(plan, amount);
+
+    return {
+      subject: t.subject,
+      category,
+      body: collapse([lead, '', t.running, '', t.fixLine, payUrl, '', t.stop, ...end]),
+      htmlBody: shell({
+        lang: c.lang,
+        title: t.title,
+        html: p(lead) + p(t.running) + p(t.stop),
+        ctaUrl: payUrl,
+        ctaLabel: c.common.confirmPayment,
+        footerNote: supportFooterHtml(c),
+      }),
+    };
+  }
+
+  const t = c.confirm.d7;
+  const lead = t.lead(plan);
+  const running = c.common.stillRunningToday;
+  return {
+    subject: t.subject,
+    category,
+    body: collapse([
+      lead,
+      '',
+      running,
+      '',
+      consequence ? heading(l, c.common.whenItCloses) : '',
+      consequence ?? '',
+      consequence ? c.common.nothingDeleted : '',
+      consequence ? '' : '',
+      t.fixLine,
+      payUrl,
+      ...end,
+    ]),
+    htmlBody: shell({
+      lang: c.lang,
+      title: t.title,
+      html:
+        p(lead) +
+        p(running) +
+        (consequence ? h(c.common.whenItCloses) + p(consequence) + p(c.common.nothingDeleted) : ''),
+      ctaUrl: payUrl,
+      ctaLabel: c.common.confirmPayment,
+      footerNote: supportFooterHtml(c),
+    }),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// The final dunning notice, in the last week of the retry window
+// ---------------------------------------------------------------------------
+
+/**
+ * `dunning_14` on its scheduled day: the last reminder while the plan is
+ * still running. Days are read from the retry window constant, never written
+ * down, so this sentence moves with the Stripe setting.
+ */
+function composeFinalDunningNotice(ctx: {
+  l: Lang;
+  category: BillingCategory;
+  base: string;
+  payUrl: string;
+  plan: string | null;
+  consequence: string | null;
+  confirm: boolean;
+}): ComposedLifecycleEmail {
+  const { l, category, base, payUrl, plan, consequence, confirm } = ctx;
+  const { c } = l;
+  const t = c.finalNotice;
+  const left = retriesLeftOn('dunning_14');
+  const lead = confirm ? t.leadConfirm(plan, left) : t.lead(plan, left);
+  const running = c.common.stillRunningToday;
+  const fix = confirm ? t.fixConfirm : t.fix;
+
+  const body = collapse([
+    lead,
+    '',
+    running,
+    '',
+    consequence ? heading(l, c.common.whenItCloses) : '',
+    consequence ?? '',
+    consequence ? c.common.nothingDeleted : '',
+    consequence ? '' : '',
+    fix,
+    payUrl,
+    '',
+    t.stop,
+    '',
+    ...signOff(c, base),
+  ]);
+
+  return {
+    subject: confirm ? t.subjectConfirm : t.subject,
+    category,
+    body,
+    htmlBody: shell({
+      lang: c.lang,
+      title: t.title,
+      html:
+        p(lead) +
+        p(running) +
+        (consequence ? h(c.common.whenItCloses) + p(consequence) + p(c.common.nothingDeleted) : '') +
+        p(t.stop),
+      ctaUrl: payUrl,
+      ctaLabel: confirm ? c.common.confirmPayment : c.common.updateCard,
+      footerNote: supportFooterHtml(c),
+    }),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// The restart email (payment_failed_restart)
+// ---------------------------------------------------------------------------
+
+/**
+ * The restart link: the checkout start route with the same plan and interval
+ * and the ended subscription, which lets checkout keep the old price when it
+ * still may (src/lib/billing/payment-restart.ts). Null without a plan or an
+ * interval: a link to the wrong plan is worse than the pricing page.
+ */
+export function paymentRestartUrl(base: string, payload: LifecyclePayload): string | null {
+  const interval = payload.restartInterval;
+  if (!payload.planId || payload.planId === 'free') return null;
+  if (interval !== 'month' && interval !== 'year') return null;
+  const params = new URLSearchParams({ plan: payload.planId, interval });
+  if (payload.restartFromSubscriptionId) params.set('restart', payload.restartFromSubscriptionId);
+  return `${base}/api/stripe/checkout/start?${params.toString()}`;
+}
+
+/**
+ * The plan ended because the card payment did not go through. Plain and
+ * factual: what happened, that nothing is deleted, one link to restart the
+ * same plan. No threat, no discount, no other plan.
+ */
+function composePaymentRestart(ctx: {
+  l: Lang;
+  category: BillingCategory;
+  base: string;
+  payload: LifecyclePayload;
+  name: string | null;
+  amount: string | null;
+}): ComposedLifecycleEmail {
+  const { l, category, base, payload, name, amount } = ctx;
+  const { c } = l;
+  const t = c.restart;
+  const url = paymentRestartUrl(base, payload) ?? `${base}/pricing`;
+  const lead = t.lead(name);
+  const priceLine =
+    payload.restartKeepsPrice && amount
+      ? t.priceKept(amount, payload.restartInterval === 'year' ? 'year' : 'month')
+      : payload.restartKeepsPrice
+        ? t.priceKeptNoAmount
+        : t.priceShown;
+
+  const body = [
+    lead,
+    '',
+    t.free,
+    c.common.nothingDeleted,
+    '',
+    t.noAction,
+    '',
+    priceLine,
+    url,
+    '',
+    ...signOff(c, base),
+  ].join('\n');
+
+  return {
+    subject: t.subject(name),
+    category,
+    body,
+    htmlBody: shell({
+      lang: c.lang,
+      title: t.title,
+      html: p(lead) + p(t.free) + p(c.common.nothingDeleted) + p(t.noAction) + p(priceLine),
+      ctaUrl: url,
+      ctaLabel: t.cta(name),
+      footerNote: supportFooterHtml(c),
+    }),
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Composition
 // ---------------------------------------------------------------------------
 
+/** The plan-ending reminder (plan_ending_5d). Composed by composeBillingEmail. */
+function composePlanEnding(
+  payload: LifecyclePayload,
+  ctx: {
+    l: Lang;
+    category: BillingCategory;
+    base: string;
+    name: string | null;
+    endsOn: string;
+    consequence: string | null;
+  },
+): ComposedLifecycleEmail {
+  const { l, category, base, name, endsOn, consequence } = ctx;
+  const { c } = l;
+  const t = c.planEnding;
+  const keepUrl = planActionUrl(base, 'keep', 'plan_ending_email');
+  const pauseUrl = payload.pauseOffered ? planActionUrl(base, 'pause', 'plan_ending_email') : null;
+
+  const lead = t.lead(name, endsOn);
+  const free = consequence ?? t.backToFree;
+  const allowance = payload.freeActionCapApplies ? t.allowance(FREE_ACTION_ALLOWANCE) : null;
+
+  const factRows: Array<[string, string]> = [];
+  if (name) factRows.push([c.common.plan, name]);
+  factRows.push([t.endsOnLabel, endsOn]);
+
+  const body = [
+    lead,
+    '',
+    ...factRows.map(([label, value]) => labelled(c, label, value)),
+    '',
+    free,
+    ...(allowance ? [allowance] : []),
+    c.common.nothingDeleted,
+    '',
+    t.keepText,
+    labelled(c, t.keepCta, keepUrl),
+    '',
+    ...(pauseUrl ? [t.pauseText, labelled(c, t.pauseLabel, pauseUrl), ''] : []),
+    t.nothingToDo,
+    '',
+    ...signOff(c, base),
+  ].join('\n');
+
+  return {
+    subject: t.subject(name, endsOn),
+    category,
+    body,
+    htmlBody: shell({
+      lang: c.lang,
+      title: t.title(endsOn),
+      html:
+        p(lead) +
+        facts(factRows) +
+        p(free) +
+        (allowance ? p(allowance) : '') +
+        p(c.common.nothingDeleted) +
+        p(t.keepText),
+      ctaUrl: escapeHtml(keepUrl),
+      ctaLabel: t.keepCta,
+      // The pause link and the closing line sit under the button.
+      afterCta: (pauseUrl ? pLink(t.pauseText, pauseUrl) : '') + p(t.nothingToDo),
+      footerNote: supportFooterHtml(c),
+    }),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Usage notices, 2026-11-24 versions (src/lib/email/cap-email-arm.ts)
+// ---------------------------------------------------------------------------
+
 /**
- * Build one lifecycle email.
+ * Straight to Stripe Checkout for Personal. The start route bounces a signed-out
+ * reader through /login and back, and a link scanner creates nothing (see
+ * app/api/stripe/checkout/start/route.ts). `from` and `arm` are not read by
+ * the plan path of that route today; they only make the click identifiable in
+ * request logs. Attribution is billing_email_sends.payload.cap_arm.
+ */
+export function capCheckoutUrl(
+  base: string,
+  interval: 'month' | 'year',
+  template: UsageTemplate,
+  arm: 'promote' | 'notice',
+): string {
+  return `${base}/api/stripe/checkout/start?plan=personal&interval=${interval}&from=${template}&arm=${arm}`;
+}
+
+/** "$86.40 a year, 20% less than monthly", from the catalogue, or null without a yearly price. */
+function personalYearlyLine(locale: EmailLocale): { price: string; saving: number | null } | null {
+  const yearly = PLANS.personal.yearlyPriceCents;
+  if (!yearly) return null;
+  const monthlyYear = PLANS.personal.monthlyPriceCents * 12;
+  const saving = monthlyYear > yearly ? Math.round((1 - yearly / monthlyYear) * 100) : null;
+  return { price: dollars(yearly, locale), saving: saving && saving > 0 ? saving : null };
+}
+
+/** A sentence followed by a link with a readable label, never a raw URL. */
+function pLabelLink(text: string, label: string, url: string, small = false): string {
+  const size = small ? '14px' : '15px';
+  const color = small ? '#475569' : '#334155';
+  return `<p style="margin:0 0 14px;font-size:${size};color:${color};line-height:1.6;">${escapeHtml(text)} <a href="${escapeHtml(url)}" style="color:#2563eb;font-weight:600;text-decoration:underline;">${escapeHtml(label)}</a></p>`;
+}
+
+/** Short checklist of what Personal changes. Facts from the catalogue only. */
+function personalBullets(grandfathered: boolean, c: BillingCopy): string[] {
+  const inboxes = PLANS.personal.limits.maxInboxes;
+  // A grandfathered Free owner already has unlimited inboxes, so "up to 3"
+  // would read as a downgrade.
+  const inboxLine = grandfathered || !Number.isFinite(inboxes) ? [] : [c.usage.promote.bulletInboxes(inboxes)];
+  return [c.usage.promote.bulletNoCap, ...inboxLine, c.usage.promote.bulletCancel];
+}
+
+function bulletList(items: string[]): string {
+  const rows = items
+    .map(
+      (item) => `<tr>
+                  <td style="padding:0 10px 8px 0;font-size:15px;color:#16a34a;vertical-align:top;">&#10003;</td>
+                  <td style="padding:0 0 8px;font-size:15px;color:#334155;line-height:1.5;">${escapeHtml(item)}</td>
+                </tr>`,
+    )
+    .join('');
+  return `<table cellpadding="0" cellspacing="0" style="margin:0 0 22px;">${rows}</table>`;
+}
+
+/**
+ * The `promote` and `notice` versions of the three usage notices.
  *
- * Returns null when the email must not be sent at all. Today that is exactly
- * one case: a marketing template whose recipient has no
- * `users.unsubscribe_token`, so no one-click opt-out link can be offered.
- * Sending marketing mail without a working unsubscribe is worse than not
- * sending it.
+ * Both keep the transactional shape: the subject is the account fact (never an
+ * offer) and the numbers come first. That ordering is what keeps a CAN-SPAM
+ * primary purpose transactional (16 CFR 316.3(a)(2)) for the US owners who get
+ * `promote` without having ticked the consent box.
+ *
+ *   promote  primary button = Personal monthly, straight to Checkout; yearly
+ *            and "or just wait" right under it; List-Unsubscribe plus a footer
+ *            opt-out ('lifecycle'), after which the owner gets `notice`.
+ *   notice   no button, no selling copy: "Your options" states both choices
+ *            as facts, the paid one as a plain labelled link to Checkout.
+ */
+function composeCapArmEmail(
+  template: UsageTemplate,
+  usage: UsageFacts,
+  payload: LifecyclePayload,
+  base: string,
+  category: BillingCategory,
+  l: Lang,
+): ComposedLifecycleEmail {
+  const { c, locale } = l;
+  const u = c.usage;
+  const unsub =
+    payload.capArm === 'promote' && payload.unsubscribeToken
+      ? unsubscribeUrl(payload.unsubscribeToken, 'lifecycle')
+      : null;
+  // No working opt-out means no offer: fall back to the notice.
+  const arm: 'promote' | 'notice' = unsub ? 'promote' : 'notice';
+
+  const monthly = personalMonthlyPrice(locale);
+  const yearly = personalYearlyLine(locale);
+  const monthUrl = capCheckoutUrl(base, 'month', template, arm);
+  const yearUrl = capCheckoutUrl(base, 'year', template, arm);
+  const usageUrl = `${base}/dashboard/usage`;
+  const automationsUrl = `${base}/dashboard/automations`;
+  const { used, cap, resetsOn } = usage;
+  const ruleName = payload.rule_name?.trim() || u.unnamedAutomation;
+
+  // ── The account facts, identical in both arms ──────────────────────────
+  let subject: string;
+  let title: string;
+  let lead: string;
+  let factRows: Array<[string, string]>;
+  let after: string; // what happens if they do nothing
+  if (template === 'usage_warning_80') {
+    subject = u.warning.subject(used, cap);
+    title = subject;
+    lead = u.warning.lead(used, cap, resetsOn);
+    factRows = [
+      [u.usedLabel, u.usedOf(used, cap)],
+      [u.resetsOnLabel, resetsOn],
+    ];
+    after = u.warning.after(cap, resetsOn);
+  } else if (template === 'usage_limit_reached') {
+    subject = u.limit.subject(used, cap, resetsOn);
+    title = subject;
+    lead = u.limit.lead(cap, resetsOn);
+    factRows = [
+      [u.usedLabel, u.usedOf(used, cap)],
+      [u.resetsOnLabel, resetsOn],
+    ];
+    after = u.limit.after(resetsOn);
+  } else {
+    subject = u.automation.subject(ruleName, resetsOn);
+    title = u.automation.title(resetsOn);
+    lead = u.automation.lead(ruleName, used, cap, resetsOn);
+    factRows = [
+      [u.automationLabel, ruleName],
+      [u.usedLabel, u.usedOf(used, cap)],
+      [u.resumesOnLabel, resetsOn],
+    ];
+    after = u.automation.after(resetsOn);
+  }
+
+  const secondary =
+    template === 'automation_paused_limit'
+      ? { text: u.onAutomationsPage, label: u.openAutomations, url: automationsUrl }
+      : { text: u.onUsagePage, label: u.openUsage, url: usageUrl };
+
+  const yearlyText = yearly ? u.promote.yearly(yearly.price, yearly.saving) : null;
+
+  const footer = ['', ...signOff(c, base)];
+
+  if (arm === 'promote') {
+    const headingText = template === 'usage_warning_80' ? u.promote.headingWarning(cap) : u.promote.heading;
+    const pitch =
+      template === 'usage_warning_80' ? u.promote.pitchWarning(monthly, cap) : u.promote.pitch(monthly);
+    const ctaLabel = u.promote.cta(monthly);
+    const bullets = personalBullets(payload.grandfathered === true, c);
+
+    const body = [
+      lead,
+      '',
+      u.usedLine(used, cap, resetsOn),
+      '',
+      heading(l, headingText),
+      pitch,
+      ...bullets.map((b) => `- ${b}`),
+      '',
+      opening(c, ctaLabel),
+      monthUrl,
+      ...(yearlyText ? ['', yearlyText, yearUrl] : []),
+      '',
+      after,
+      '',
+      secondary.text,
+      secondary.url,
+      ...footer,
+      '',
+      `${u.promote.unsubReason} ${labelled(c, u.promote.unsubLabel, unsub!)} ${u.promote.unsubAfter}`,
+    ].join('\n');
+
+    return {
+      subject,
+      category,
+      body,
+      unsubscribeUrl: unsub!,
+      promotional: true,
+      htmlBody: shell({
+        lang: c.lang,
+        title,
+        html: p(lead) + facts(factRows) + h(headingText) + p(pitch) + bulletList(bullets),
+        ctaUrl: escapeHtml(monthUrl),
+        ctaLabel,
+        afterCta:
+          (yearlyText ? pLabelLink(yearlyText, u.promote.payYearly, yearUrl, true) : '') +
+          p(after) +
+          pLabelLink(secondary.text, secondary.label, secondary.url, true),
+        footerNote: supportFooterHtml(c),
+        unsubscribe: escapeHtml(unsub!),
+        unsubscribeReason: u.promote.unsubReason,
+        unsubscribeLabel: u.promote.unsubLabel,
+        unsubscribeAfter: u.promote.unsubAfter,
+      }),
+    };
+  }
+
+  // ── notice ─────────────────────────────────────────────────────────────
+  const waitOption =
+    template === 'usage_warning_80'
+      ? u.notice.waitWarning(cap, resetsOn)
+      : template === 'automation_paused_limit'
+        ? u.notice.waitAutomations(resetsOn)
+        : u.notice.waitActions(resetsOn);
+  const paidOption = u.notice.paid(monthly);
+
+  const body = [
+    lead,
+    '',
+    u.usedLine(used, cap, resetsOn),
+    '',
+    heading(l, u.notice.heading),
+    waitOption,
+    paidOption,
+    monthUrl,
+    '',
+    u.keeps,
+    '',
+    secondary.text,
+    secondary.url,
+    ...footer,
+  ].join('\n');
+
+  return {
+    subject,
+    category,
+    body,
+    htmlBody: shell({
+      lang: c.lang,
+      title,
+      html:
+        p(lead) +
+        facts(factRows) +
+        h(u.notice.heading) +
+        p(waitOption) +
+        pLabelLink(paidOption, u.notice.switchLabel, monthUrl) +
+        p(u.keeps) +
+        pLabelLink(secondary.text, secondary.label, secondary.url, true),
+      footerNote: supportFooterHtml(c),
+    }),
+  };
+}
+
+/**
+ * Build one lifecycle email, in the language named by `payload.locale`
+ * (English when it is absent or unknown).
+ *
+ * Returns null when the email must not be sent at all: a marketing template
+ * whose recipient has no `users.unsubscribe_token`, so no one-click opt-out
+ * link can be offered (sending marketing mail without a working unsubscribe is
+ * worse than not sending it), or a payload without the facts the template is
+ * about (an end date, the usage numbers).
  */
 export function composeBillingEmail(
   template: BillingTemplate,
@@ -707,6 +1610,8 @@ export function composeBillingEmail(
   const base = appUrl();
   const billingUrl = `${base}/dashboard/settings`;
   const payUrl = payload.hostedInvoiceUrl ?? billingUrl;
+  const l = lang(emailLocale(payload.locale));
+  const { c, locale } = l;
 
   let unsub: string | null = null;
   if (category === 'marketing') {
@@ -724,12 +1629,31 @@ export function composeBillingEmail(
     }
   }
 
-  const name = planName(payload.planId);
-  const yourPlan = yourPlanPhrase(name);
-  const amount = amountLabel(payload);
-  const decline = declineCopy(payload.declineCode);
-  const consequence = consequenceLine(payload);
-  const endsOn = longDate(payload.periodEnd);
+  const name = planName(payload.planId, locale);
+  const amount = amountLabel(payload, locale);
+  const decline = declineCopy(payload.declineCode, payload.currency, locale);
+  const consequence = consequenceLine(payload, c);
+  const endsOn = longDateIn(locale, payload.periodEnd);
+  const cancelLine = `${c.common.cancelWithoutSignIn} ${base}${CANCEL_PATH}`;
+
+  // A renewal the bank wants approved (EU SCA / 3DS) gets its own copy for the
+  // first three dunning emails. The card is fine and Stripe's retries cannot
+  // answer a 3DS challenge, so "update the card" and "the retry picks it up"
+  // are both false here. dunning_14 is the same for every decline code.
+  if (
+    isConfirmPayment(payload) &&
+    (template === 'dunning_1' || template === 'dunning_3' || template === 'dunning_7')
+  ) {
+    return composeConfirmPayment(template, {
+      l,
+      category,
+      base,
+      payUrl,
+      plan: name,
+      amount,
+      consequence,
+    });
+  }
 
   switch (template) {
     // ─────────────────────────────────────────────────────────────────────
@@ -739,35 +1663,25 @@ export function composeBillingEmail(
     // tell them what they owe.
     // ─────────────────────────────────────────────────────────────────────
     case 'dunning_1': {
-      const subject = 'Your MCPEmails payment did not go through';
-      const lead = amount
-        ? `Your bank declined the card we have on file, so the ${amount} renewal for ${yourPlan} did not go through.`
-        : `Your bank declined the card we have on file, so the renewal for ${yourPlan} did not go through.`;
-
+      const t = c.dunning1;
+      const lead = t.lead(name, amount);
+      const keepsFailing = t.keepsFailing(STRIPE_RETRY_WINDOW_DAYS);
       const lines: string[] = [lead, ''];
       const blocks: string[] = [p(lead)];
 
       if (decline) {
-        lines.push('WHY', `Your bank said: ${decline.reason}.`, decline.fix, '');
-        blocks.push(h('Why'), p(`Your bank said: ${decline.reason}.`), p(decline.fix));
+        lines.push(heading(l, c.decline.why), c.decline.bankSaid(decline.reason), decline.fix, '');
+        blocks.push(h(c.decline.why), p(c.decline.bankSaid(decline.reason)), p(decline.fix));
       }
 
       lines.push(
-        'NOTHING HAS STOPPED WORKING',
-        'Your plan is still running and your agent has not lost anything. We keep',
-        'paid access on while the card is being retried, so there is no rush in the',
-        'next hour.',
+        heading(l, c.common.nothingStopped),
+        plain(l, 'dunning1Running', t.running),
         '',
-        'IF IT KEEPS FAILING',
-        'The card gets retried automatically over the next two weeks. If it never',
-        'goes through, the subscription closes.',
+        heading(l, t.keepsFailingHeading),
+        keepsFailing,
       );
-      blocks.push(
-        h('Nothing has stopped working'),
-        p('Your plan is still running and your agent has not lost anything. We keep paid access on while the card is being retried, so there is no rush in the next hour.'),
-        h('If it keeps failing'),
-        p('The card gets retried automatically over the next two weeks. If it never goes through, the subscription closes.'),
-      );
+      blocks.push(h(c.common.nothingStopped), p(t.running), h(t.keepsFailingHeading), p(keepsFailing));
       if (consequence) {
         lines.push(consequence);
         blocks.push(p(consequence));
@@ -775,172 +1689,149 @@ export function composeBillingEmail(
 
       lines.push(
         '',
-        'FIX IT IN ABOUT A MINUTE',
-        'Update the card here. The next retry picks it up on its own, and you do not',
-        'need to tell us:',
+        heading(l, t.fixHeading),
+        plain(l, 'dunning1Fix', t.fix),
         payUrl,
         '',
-        'And if you meant to stop, you do not have to do anything or reply to this.',
-        'Leave it and it closes itself.',
+        plain(l, 'dunning1Stop', t.stop),
         '',
-        SUPPORT_FOOTER_TEXT,
-        '',
-        'MCPEmails',
-        base,
-        '',
-        POSTAL_ADDRESS_LINE,
+        ...signOff(c, base),
       );
-      blocks.push(
-        h('Fix it in about a minute'),
-        p('Update the card and the next retry picks it up on its own. You do not need to tell us.'),
-      );
+      blocks.push(h(t.fixHeading), p(t.fix));
 
       return {
-        subject,
+        subject: t.subject,
         category,
         body: lines.join('\n'),
         htmlBody: shell({
-          title: 'Your payment did not go through',
-          html:
-            blocks.join('') +
-            p('And if you meant to stop, you do not have to do anything or reply to this. Leave it and it closes itself.'),
+          lang: c.lang,
+          title: t.title,
+          html: blocks.join('') + p(t.stop),
           ctaUrl: payUrl,
-          ctaLabel: 'Update the card',
-          footerNote: SUPPORT_FOOTER,
+          ctaLabel: c.common.updateCard,
+          footerNote: supportFooterHtml(c),
         }),
       };
     }
 
     case 'dunning_3': {
-      const subject = 'The card on your MCPEmails account is still being declined';
-      const lead = amount
-        ? `Three days on, the ${amount} for ${yourPlan} still has not gone through.`
-        : `Three days on, the renewal for ${yourPlan} still has not gone through.`;
-      const body = [
+      const t = c.dunning3;
+      const lead = t.lead(name, amount);
+      const stillRunning = t.stillRunning(retriesLeftOn('dunning_3'));
+      const body = collapse([
         lead,
         '',
-        'Your plan is still running. We do not cut access off while a card is being',
-        'retried, and there are about eleven days of retries left.',
+        stillRunning,
         '',
-        decline ? `Your bank is still saying: ${decline.reason}.` : '',
+        decline ? c.decline.bankStillSays(decline.reason) : '',
         decline ? decline.fix : '',
         decline ? '' : '',
-        'Updating the card is the whole fix, and the retry picks it up automatically:',
+        t.fixLine,
         payUrl,
         '',
-        'If you would rather stop paying for this, that is a completely fine answer',
-        'and you can just ignore this. It closes on its own.',
+        plain(l, 'dunning3Stop', t.stop),
         '',
-        SUPPORT_FOOTER_TEXT,
-        '',
-        'MCPEmails',
-        base,
-        '',
-        POSTAL_ADDRESS_LINE,
-      ]
-        .filter((line, i, all) => !(line === '' && all[i - 1] === ''))
-        .join('\n');
+        ...signOff(c, base),
+      ]);
 
       return {
-        subject,
+        subject: t.subject,
         category,
         body,
         htmlBody: shell({
-          title: 'The card is still being declined',
+          lang: c.lang,
+          title: t.title,
           html:
             p(lead) +
-            p('Your plan is still running. We do not cut access off while a card is being retried, and there are about eleven days of retries left.') +
-            (decline ? p(`Your bank is still saying: ${decline.reason}. ${decline.fix}`) : '') +
-            p('If you would rather stop paying for this, that is a completely fine answer and you can ignore this. It closes on its own.'),
+            p(stillRunning) +
+            (decline ? p(`${c.decline.bankStillSays(decline.reason)} ${decline.fix}`) : '') +
+            p(t.stop),
           ctaUrl: payUrl,
-          ctaLabel: 'Update the card',
-          footerNote: SUPPORT_FOOTER,
+          ctaLabel: c.common.updateCard,
+          footerNote: supportFooterHtml(c),
         }),
       };
     }
 
     case 'dunning_7': {
-      const subject = 'A week of failed payments on your MCPEmails account';
-      const lead = `It has been a week of the card being declined on ${yourPlan}, and there is about a week of retries left before the subscription closes.`;
-      const body = [
+      const t = c.dunning7;
+      const lead = t.lead(name, retriesLeftOn('dunning_7'));
+      const body = collapse([
         lead,
         '',
-        'Your plan is still running today. Nothing has been taken away yet.',
+        c.common.stillRunningToday,
         '',
-        consequence ? 'WHEN IT CLOSES' : '',
+        consequence ? heading(l, c.common.whenItCloses) : '',
         consequence ?? '',
-        consequence ? NOTHING_DELETED : '',
+        consequence ? c.common.nothingDeleted : '',
         consequence ? '' : '',
-        'One card update ends this:',
+        t.fixLine,
         payUrl,
         '',
-        SUPPORT_FOOTER_TEXT,
-        '',
-        'MCPEmails',
-        base,
-        '',
-        POSTAL_ADDRESS_LINE,
-      ]
-        .filter((line, i, all) => !(line === '' && all[i - 1] === ''))
-        .join('\n');
+        ...signOff(c, base),
+      ]);
 
       return {
-        subject,
+        subject: t.subject,
         category,
         body,
         htmlBody: shell({
-          title: 'A week of failed payments',
+          lang: c.lang,
+          title: t.title,
           html:
             p(lead) +
-            p('Your plan is still running today. Nothing has been taken away yet.') +
-            (consequence ? h('When it closes') + p(consequence) + p(NOTHING_DELETED) : ''),
+            p(c.common.stillRunningToday) +
+            (consequence ? h(c.common.whenItCloses) + p(consequence) + p(c.common.nothingDeleted) : ''),
           ctaUrl: payUrl,
-          ctaLabel: 'Update the card',
-          footerNote: SUPPORT_FOOTER,
+          ctaLabel: c.common.updateCard,
+          footerNote: supportFooterHtml(c),
         }),
       };
     }
 
     case 'dunning_14': {
-      const subject = 'Last note about your MCPEmails payment';
-      const lead = `This is the last email about the declined card on ${yourPlan}. The retries are finished, so the subscription is closing.`;
-      const body = [
+      // Two moments, one template id. Scheduled, it goes out in the last week
+      // of Stripe's retry window while the plan is still running (the
+      // ordinary case). Brought forward by the webhook because Stripe has
+      // already closed the subscription, it says so (`subscriptionClosed`).
+      if (!payload.subscriptionClosed) {
+        return composeFinalDunningNotice({
+          l,
+          category,
+          base,
+          payUrl,
+          plan: name,
+          consequence,
+          confirm: isConfirmPayment(payload),
+        });
+      }
+      const t = c.closed;
+      const lead = t.lead(name);
+      const body = collapse([
         lead,
         '',
         consequence ?? '',
-        NOTHING_DELETED,
+        c.common.nothingDeleted,
         '',
-        'If you still want the plan, this link starts it again and takes about a',
-        'minute:',
+        plain(l, 'closedRestartLine', t.restartLine),
         `${base}/pricing`,
         '',
-        'And if the price is the thing that stopped working, say so in a reply. At',
-        'the size we are, that is a conversation and not a form.',
+        plain(l, 'closedPrice', t.price),
         '',
-        SUPPORT_FOOTER_TEXT,
-        '',
-        'MCPEmails',
-        base,
-        '',
-        POSTAL_ADDRESS_LINE,
-      ]
-        .filter((line, i, all) => !(line === '' && all[i - 1] === ''))
-        .join('\n');
+        ...signOff(c, base),
+      ]);
 
       return {
-        subject,
+        subject: t.subject,
         category,
         body,
         htmlBody: shell({
-          title: 'Last note about your payment',
-          html:
-            p(lead) +
-            (consequence ? p(consequence) : '') +
-            p(NOTHING_DELETED) +
-            p('And if the price is the thing that stopped working, say so in a reply. At the size we are, that is a conversation and not a form.'),
+          lang: c.lang,
+          title: t.title,
+          html: p(lead) + (consequence ? p(consequence) : '') + p(c.common.nothingDeleted) + p(t.price),
           ctaUrl: `${base}/pricing`,
-          ctaLabel: 'Start the plan again',
-          footerNote: SUPPORT_FOOTER,
+          ctaLabel: t.cta,
+          footerNote: supportFooterHtml(c),
         }),
       };
     }
@@ -952,40 +1843,90 @@ export function composeBillingEmail(
     // ─────────────────────────────────────────────────────────────────────
     case 'card_expiry_30':
     case 'card_expiry_7': {
+      const t = c.cardExpiry;
       const soon = template === 'card_expiry_7';
-      const card =
-        payload.cardBrand && payload.cardLast4
-          ? `${payload.cardBrand} ending ${payload.cardLast4}`
-          : 'the card on your account';
+      const card = payload.cardBrand && payload.cardLast4 ? t.cardName(payload.cardBrand, payload.cardLast4) : null;
       // "expires at the end of 09/2026" reads like a form field. The fact box
       // below keeps the numeric form, which is what somebody comparing it
       // against the card in their hand actually wants; the sentence gets the
       // month by name.
-      const when = payload.cardExpiry
-        ? ` expires at the end of ${monthName(payload.cardExpiry)}`
-        : ' is about to expire';
-      const subject = soon
-        ? 'Your MCPEmails card expires next week'
-        : 'The card on your MCPEmails account expires next month';
-      const lead = `Nothing is wrong. ${card.charAt(0).toUpperCase()}${card.slice(1)}${when}, and ${yourPlan} renews on it.`;
-      const nudge = soon
-        ? 'After that the renewal will be declined and we will have to email you about it, which is a worse email than this one.'
-        : 'Replacing it now means the renewal simply goes through and you never hear from us about it.';
+      const lead = t.lead({
+        card,
+        expiryMonth: payload.cardExpiry ? monthName(payload.cardExpiry, locale) : null,
+        plan: name,
+      });
+      const nudge = soon ? t.nudgeSoon : t.nudge;
 
       const rows: Array<[string, string]> = [];
-      if (payload.cardBrand && payload.cardLast4) rows.push(['Card', card]);
-      if (payload.cardExpiry) rows.push(['Expires', payload.cardExpiry]);
-      if (amount) rows.push(['Renews at', amount]);
+      if (card) rows.push([t.cardLabel, card]);
+      if (payload.cardExpiry) rows.push([t.expiresLabel, payload.cardExpiry]);
+      if (amount) rows.push([t.renewsAtLabel, amount]);
+
+      const body = [lead, '', nudge, '', t.updateHere, billingUrl, '', ...signOff(c, base)].join('\n');
+
+      return {
+        subject: soon ? t.subjectSoon : t.subject,
+        category,
+        body,
+        htmlBody: shell({
+          lang: c.lang,
+          title: soon ? t.titleSoon : t.title,
+          html: p(lead) + (rows.length ? facts(rows) : '') + p(nudge),
+          ctaUrl: billingUrl,
+          ctaLabel: c.common.updateCard,
+          footerNote: supportFooterHtml(c),
+        }),
+      };
+    }
+
+    // The plan ended on a failed card, and the owner is still using the
+    // product. Transactional: it is about this customer's own bill and the
+    // contract that just ended, with one link back to the same plan.
+    case 'payment_failed_restart':
+      return composePaymentRestart({ l, category, base, payload, name, amount });
+
+    // ─────────────────────────────────────────────────────────────────────
+    // Cancellation confirmed. The template keeps its NAME (`cancel_ask`): the
+    // unique index, the tombstones and cancelOpenSequence all key on it.
+    //
+    // Order is fixed (Documents/plans/pause-downgrade-20261024.md, section 5):
+    // the confirmation, the withdrawal line, the optional one-tap reason, and
+    // LAST, after a divider, one neutral paragraph about pausing or a smaller
+    // plan. Nothing is keyed to a reason, nothing asks "are you sure", and no
+    // discount: the email confirms what the customer did.
+    // ─────────────────────────────────────────────────────────────────────
+    case 'cancel_ask': {
+      const t = c.cancel;
+      const lead = t.lead(name, endsOn);
+      const parking = cancelMentionsParking(payload) ? t.parking : null;
+
+      const withdrawalUrl = `${base}${WITHDRAWAL_PATH}`;
+      const withdrawalText = cancelWithdrawalSentence(payload, Date.now(), c);
+
+      const reasonLinks = cancelReasonLinks(base, payload, c);
+      const reasonLead = reasonLinks ? t.reasonLead : t.reasonLeadReply;
+
+      const offer = cancelRetentionOffer(base, payload, l);
+      // "Keep my plan", right under the facts, only with PLAN_ENDING_REMINDER_ENABLED
+      // on. The confirmation, withdrawal line and reasons are unchanged.
+      const keep = planEndingLinksOn()
+        ? { text: t.keep(endsOn), url: planActionUrl(base, 'keep', 'cancel_email') }
+        : null;
 
       const body = [
         lead,
+        ...(parking ? [parking] : []),
+        c.common.nothingDeleted,
         '',
-        nudge,
+        ...(keep ? [keep.text, keep.url, ''] : []),
+        ...(withdrawalText ? [labelled(c, withdrawalText, withdrawalUrl), ''] : []),
+        reasonLead,
+        ...(reasonLinks
+          ? [...reasonLinks.map(({ label, url }) => labelled(c, label, url)), t.replyLine]
+          : []),
         '',
-        'Update it here:',
-        billingUrl,
-        '',
-        SUPPORT_FOOTER_TEXT,
+        ...(offer ? ['----------', '', offer.text, offer.url, ''] : []),
+        c.support.cancelFooter,
         '',
         'MCPEmails',
         base,
@@ -993,63 +1934,213 @@ export function composeBillingEmail(
         POSTAL_ADDRESS_LINE,
       ].join('\n');
 
+      const reasonHtml = reasonLinks
+        ? h(reasonLead) +
+          `<ul style="margin:0 0 12px;padding:0 0 0 20px;font-size:15px;color:#334155;line-height:1.9;">${reasonLinks
+            .map(
+              ({ label, url }) =>
+                `<li><a href="${escapeHtml(url)}" style="color:#3b82f6;">${escapeHtml(label)}</a></li>`,
+            )
+            .join('')}</ul>` +
+          p(t.replyLine)
+        : p(reasonLead);
+
       return {
-        subject,
+        subject: t.subject,
         category,
         body,
         htmlBody: shell({
-          title: soon ? 'Your card expires next week' : 'Your card expires next month',
-          html: p(lead) + (rows.length ? facts(rows) : '') + p(nudge),
-          ctaUrl: billingUrl,
-          ctaLabel: 'Update the card',
-          footerNote: SUPPORT_FOOTER,
+          lang: c.lang,
+          title: t.title,
+          html:
+            p(lead) +
+            (parking ? p(parking) : '') +
+            p(c.common.nothingDeleted) +
+            (keep ? pLink(keep.text, keep.url) : '') +
+            (withdrawalText ? pLink(`${withdrawalText}${c.common.fullStop}`, withdrawalUrl) : '') +
+            reasonHtml +
+            (offer
+              ? '<hr style="border:0;border-top:1px solid #e2e8f0;margin:24px 0;"/>' + pLink(offer.text, offer.url)
+              : ''),
+          footerNote: escapeHtml(c.support.cancelFooter),
         }),
       };
     }
 
     // ─────────────────────────────────────────────────────────────────────
-    // Cancellation. ONE question, and no discount.
-    //
-    // A discount here buys a month and destroys the only thing worth having
-    // from five customers, which is the sentence that explains why the sixth
-    // one left. It also teaches the customer that the price is negotiable,
-    // which is a bad thing to teach at $5.
+    // Pause. Both transactional: they are about money on a contract that is
+    // still running. The receipt says what stays active and when billing
+    // comes back; the reminder 3 days before says it again, with the cancel
+    // route, so nobody is charged by surprise after a quiet few months.
     // ─────────────────────────────────────────────────────────────────────
-    case 'cancel_ask': {
-      const subject = 'What stopped working for you?';
-      const until = endsOn
-        ? `You keep everything until ${endsOn}, which you have already paid for.`
-        : 'You keep everything until the end of the period you have already paid for.';
-      const lead = `You cancelled ${yourPlan}, and that is fine. I am not going to try to talk you out of it.`;
-      const ask =
-        'I would like to know one thing though: what stopped working for you? One line is plenty. Reply straight to this email and it comes to me.';
+    case 'pause_started': {
+      const t = c.pauseStarted;
+      const startsOn = longDateIn(locale, payload.pauseStartsAt);
+      const resumesOn = longDateIn(locale, payload.billingResumesAt);
+      const lead = t.lead(name);
+      const replaced = payload.replacedCancel ? t.replaced : null;
+      const untilStart = t.untilStart(startsOn);
+      const whileLines = [
+        payload.grandfathered ? null : t.whileInbox,
+        t.whileAllowance(FREE_ACTION_ALLOWANCE),
+        t.whileScheduled,
+        t.whileKeys,
+      ].filter((line): line is string => line !== null);
+      const resumes = t.resumes(resumesOn, amount);
+
+      const factRows: Array<[string, string]> = [];
+      if (name) factRows.push([c.common.plan, name]);
+      if (startsOn) factRows.push([t.pauseStartsLabel, startsOn]);
+      if (resumesOn) factRows.push([c.common.billingResumes, resumesOn]);
+      if (amount) factRows.push([t.thenBilledLabel, amount]);
 
       const body = [
         lead,
         '',
-        ask,
+        ...factRows.map(([label, value]) => labelled(c, label, value)),
         '',
-        until,
-        NOTHING_DELETED,
+        ...(replaced ? [replaced, ''] : []),
+        untilStart,
         '',
-        CANCEL_FOOTER,
+        opening(c, t.whileHeading),
+        ...whileLines.map((line) => `- ${line}`),
         '',
-        'MCPEmails',
-        base,
+        resumes,
         '',
-        POSTAL_ADDRESS_LINE,
+        `${t.options} ${billingUrl}`,
+        cancelLine,
+        '',
+        ...signOff(c, base),
       ].join('\n');
 
       return {
-        subject,
+        subject: t.subject(startsOn),
         category,
         body,
         htmlBody: shell({
-          title: 'What stopped working for you?',
-          html: p(lead) + p(ask) + p(until) + p(NOTHING_DELETED),
-          footerNote: escapeHtml(CANCEL_FOOTER),
+          lang: c.lang,
+          title: t.title,
+          html:
+            p(lead) +
+            (factRows.length > 0 ? facts(factRows) : '') +
+            (replaced ? p(replaced) : '') +
+            p(untilStart) +
+            h(t.whileHeading) +
+            whileLines.map((line) => p(line)).join('') +
+            p(resumes) +
+            pLink(t.options, billingUrl) +
+            pLink(c.common.cancelWithoutSignIn, `${base}${CANCEL_PATH}`),
+          ctaUrl: billingUrl,
+          ctaLabel: c.common.openBilling,
+          footerNote: supportFooterHtml(c),
         }),
       };
+    }
+
+    case 'annual_renewal_30': {
+      const t = c.annualRenewal;
+      const renewsOn = longDateIn(locale, payload.periodEnd);
+      // Without a date and an amount this email has nothing true to say.
+      if (!renewsOn || !amount) return null;
+      // Opens the billing page's quote for the same plan, billed monthly
+      // (BillingSection reads ?switch_interval=month). No plan id in the URL.
+      const monthlyUrl = `${billingUrl}?switch_interval=month`;
+      const lead = t.lead(name, renewsOn, amount);
+      const cancelText = t.cancelText(renewsOn);
+      const monthlyText = t.monthlyText(renewsOn);
+
+      const factRows: Array<[string, string]> = [];
+      if (name) factRows.push([c.common.plan, t.planBilledYearly(name)]);
+      factRows.push([t.renewsOnLabel, renewsOn]);
+      factRows.push([c.common.amount, amount]);
+
+      const body = [
+        lead,
+        '',
+        t.nothing,
+        '',
+        `${cancelText} ${billingUrl}`,
+        `${monthlyText} ${monthlyUrl}`,
+        cancelLine,
+        '',
+        ...signOff(c, base),
+      ].join('\n');
+
+      return {
+        subject: t.subject(name, renewsOn),
+        category,
+        body,
+        htmlBody: shell({
+          lang: c.lang,
+          title: t.title,
+          html:
+            p(lead) +
+            facts(factRows) +
+            p(t.nothing) +
+            pLink(cancelText, billingUrl) +
+            pLink(monthlyText, monthlyUrl) +
+            pLink(c.common.cancelWithoutSignIn, `${base}${CANCEL_PATH}`),
+          ctaUrl: billingUrl,
+          ctaLabel: c.common.openBilling,
+          footerNote: supportFooterHtml(c),
+        }),
+      };
+    }
+
+    case 'pause_ending_3': {
+      const t = c.pauseEnding;
+      const resumesOn = longDateIn(locale, payload.billingResumesAt);
+      const lead = t.lead(name, resumesOn, amount);
+
+      const factRows: Array<[string, string]> = [];
+      if (name) factRows.push([c.common.plan, name]);
+      if (resumesOn) factRows.push([c.common.billingResumes, resumesOn]);
+      if (amount) factRows.push([c.common.amount, amount]);
+
+      const body = [
+        lead,
+        '',
+        t.nothing,
+        '',
+        `${t.options} ${billingUrl}`,
+        cancelLine,
+        '',
+        ...signOff(c, base),
+      ].join('\n');
+
+      return {
+        subject: t.subject(resumesOn),
+        category,
+        body,
+        htmlBody: shell({
+          lang: c.lang,
+          title: t.title,
+          html:
+            p(lead) +
+            (factRows.length > 0 ? facts(factRows) : '') +
+            p(t.nothing) +
+            pLink(t.options, billingUrl) +
+            pLink(c.common.cancelWithoutSignIn, `${base}${CANCEL_PATH}`),
+          ctaUrl: billingUrl,
+          ctaLabel: c.common.openBilling,
+          footerNote: supportFooterHtml(c),
+        }),
+      };
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // Plan ending in 4 to 6 days. Transactional: it is about the end of the
+    // customer's own subscription, on a date they chose. Facts first (plan,
+    // date, what Free means, nothing deleted), then two links to the billing
+    // page. No discount, no price, no "are you sure": the last line says that
+    // doing nothing is a fine answer.
+    // ─────────────────────────────────────────────────────────────────────
+    case 'plan_ending_5d': {
+      if (!endsOn) {
+        console.error(`[billing-email] ${template} not composed: no end date in the payload.`);
+        return null;
+      }
+      return composePlanEnding(payload, { l, category, base, name, endsOn, consequence });
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -1059,21 +2150,18 @@ export function composeBillingEmail(
     // is not an imposition.
     // ─────────────────────────────────────────────────────────────────────
     case 'winback_14': {
-      const subject = 'Your MCPEmails setup is still here';
-      const lead = `It has been a couple of weeks since ${yourPlan} ended.`;
+      const t = c.winback14;
+      const lead = t.lead(name);
       const body = [
         lead,
         '',
-        'Your inbox connections, API keys and settings are all still on the account.',
-        'Nothing was deleted, so picking it back up is one click rather than a setup',
-        'session:',
+        plain(l, 'winback14StillThere', t.stillThere),
         `${base}/pricing`,
         '',
-        'If it was not doing what you needed, I would genuinely rather hear that than',
-        'have you back. Reply and tell me what was missing.',
+        plain(l, 'winback14TellMe', t.tellMe),
         '',
-        `Unsubscribe from these: ${unsub}`,
-        'Billing and account notices are separate and are not affected.',
+        labelled(c, c.unsubscribe.label, unsub ?? ''),
+        c.unsubscribe.separate,
         '',
         'MCPEmails',
         base,
@@ -1082,39 +2170,37 @@ export function composeBillingEmail(
       ].join('\n');
 
       return {
-        subject,
+        subject: t.subject,
         category,
         unsubscribeUrl: unsub ?? undefined,
         body,
         htmlBody: shell({
-          title: 'Your setup is still here',
-          html:
-            p(lead) +
-            p('Your inbox connections, API keys and settings are all still on the account. Nothing was deleted, so picking it back up is one click rather than a setup session.') +
-            p('If it was not doing what you needed, I would genuinely rather hear that than have you back. Reply and tell me what was missing.'),
+          lang: c.lang,
+          title: t.title,
+          html: p(lead) + p(t.stillThere) + p(t.tellMe),
           ctaUrl: `${base}/pricing`,
-          ctaLabel: 'Pick it back up',
-          footerNote: SUPPORT_FOOTER,
+          ctaLabel: t.cta,
+          footerNote: supportFooterHtml(c),
           unsubscribe: unsub,
+          unsubscribeReason: c.unsubscribe.reason,
+          unsubscribeLabel: c.unsubscribe.label,
+          unsubscribeAfter: c.unsubscribe.after,
         }),
       };
     }
 
     case 'winback_30': {
-      const subject = 'Last email from MCPEmails';
-      const lead = 'This is the last one. After this you will not hear from me again unless you write first, or something happens on your account that you need to know about.';
+      const t = c.winback30;
       const body = [
-        lead,
+        t.lead,
         '',
-        'Your account and your inbox connections stay where they are, at no cost, on',
-        'the Free plan. There is no expiry on that and nothing to do about it.',
+        plain(l, 'winback30Stays', t.stays),
         '',
-        'If you ever want the paid plan back it is here, and if you want to tell me',
-        'what went wrong, that reply is still open:',
+        plain(l, 'winback30Back', t.back),
         `${base}/pricing`,
         '',
-        `Unsubscribe from these: ${unsub}`,
-        'Billing and account notices are separate and are not affected.',
+        labelled(c, c.unsubscribe.label, unsub ?? ''),
+        c.unsubscribe.separate,
         '',
         'MCPEmails',
         base,
@@ -1123,20 +2209,67 @@ export function composeBillingEmail(
       ].join('\n');
 
       return {
-        subject,
+        subject: t.subject,
         category,
         unsubscribeUrl: unsub ?? undefined,
         body,
         htmlBody: shell({
-          title: 'Last email from MCPEmails',
+          lang: c.lang,
+          title: t.title,
+          html: p(t.lead) + p(t.stays) + p(t.back),
+          ctaUrl: `${base}/pricing`,
+          ctaLabel: t.cta,
+          footerNote: supportFooterHtml(c),
+          unsubscribe: unsub,
+          unsubscribeReason: c.unsubscribe.reason,
+          unsubscribeLabel: c.unsubscribe.label,
+          unsubscribeAfter: c.unsubscribe.after,
+        }),
+      };
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // 3-month Personal pass. Two service notices per pass, nothing after:
+    // the date, what Free means, what stays, and the same three options.
+    // No countdown, no urgency, no discount, never the word trial.
+    // ─────────────────────────────────────────────────────────────────────
+    case 'pass_ending_7d':
+    case 'pass_ended': {
+      if (!endsOn) {
+        console.error(`[billing-email] ${template} not composed: no end date in the payload.`);
+        return null;
+      }
+      const t = c.pass;
+      const ending = template === 'pass_ending_7d';
+      // What Free means after a pass, from the catalogue.
+      const free = { actions: FREE_ACTION_ALLOWANCE, inboxes: PLANS.free.limits.maxInboxes };
+      const lead = ending ? t.leadEnding(endsOn, free) : t.leadEnded(endsOn, free);
+      const ask = ending ? t.askEnding : t.askEnded;
+      // The first charge lands on the pass end only while the pass still runs.
+      const options = passOptions(base, ending ? endsOn : null, l);
+      const body = [
+        lead,
+        '',
+        ask,
+        '',
+        ...options.flatMap((option) => [opening(c, option.label), option.url, '']),
+        ...signOff(c, base),
+      ].join('\n');
+
+      return {
+        subject: ending ? t.subjectEnding(endsOn) : t.subjectEnded,
+        category,
+        body,
+        htmlBody: shell({
+          lang: c.lang,
+          title: ending ? t.titleEnding(endsOn) : t.titleEnded,
           html:
             p(lead) +
-            p('Your account and your inbox connections stay where they are, at no cost, on the Free plan. There is no expiry on that and nothing to do about it.') +
-            p('If you ever want the paid plan back it is here, and if you want to tell me what went wrong, that reply is still open.'),
-          ctaUrl: `${base}/pricing`,
-          ctaLabel: 'See the plans',
-          footerNote: SUPPORT_FOOTER,
-          unsubscribe: unsub,
+            p(ask) +
+            options.slice(1).map((option) => pLink(opening(c, option.label), option.url)).join(''),
+          ctaUrl: options[0].url,
+          ctaLabel: options[0].label,
+          footerNote: supportFooterHtml(c),
         }),
       };
     }
@@ -1151,47 +2284,51 @@ export function composeBillingEmail(
     case 'usage_warning_80':
     case 'usage_limit_reached':
     case 'automation_paused_limit': {
-      const usage = usageFacts(payload);
+      const usage = usageFacts(payload, locale);
       if (!usage) {
         console.error(
           `[billing-email] ${template} not composed: payload is missing used, cap or period_end, so there are no numbers to print.`,
         );
         return null;
       }
+      // The 2026-11-24 versions (cap-email-arm.ts). Absent or 'control' falls
+      // through to the original copy below, unchanged (kill switch).
+      if (payload.capArm === 'promote' || payload.capArm === 'notice') {
+        return composeCapArmEmail(template, usage, payload, base, category, l);
+      }
+
+      const u = c.usage;
+      const { used, cap, resetsOn } = usage;
       const usageUrl = `${base}/dashboard/usage`;
       const automationsUrl = `${base}/dashboard/automations`;
       const upgradeUrl = usageUpgradeUrl(base);
-      const upgradeLine = `Personal removes the monthly cap for ${personalMonthlyPrice()} a month.`;
-      const counted = `${usage.used} of ${usage.cap} email actions`;
+      const upgradeLine = u.upgradeLine(personalMonthlyPrice(locale));
+      const usedRows: Array<[string, string]> = [
+        [u.usedLabel, u.usedOf(used, cap)],
+        [u.resetsOnLabel, resetsOn],
+      ];
 
       if (template === 'usage_warning_80') {
-        const subject = `${counted} used this month`;
-        const lead = `${counted} have been used on your Free workspace this month. The count resets on ${usage.resetsOn}.`;
-        const stops =
-          `At ${usage.cap}, email actions are refused until the reset, and any automations pause and resume automatically on ${usage.resetsOn}.`;
-        const keeps =
-          'The inbox list, the dashboard and your data are not affected. Nothing is deleted.';
+        const t = u.warning;
+        const subject = t.subject(used, cap);
+        const lead = t.leadControl(used, cap, resetsOn);
+        const stops = t.stops(cap, resetsOn);
         const body = [
           lead,
           '',
-          `WHAT STOPS AT ${usage.cap}`,
+          heading(l, t.whatStops(cap)),
           stops,
           '',
-          'WHAT DOES NOT',
-          keeps,
+          heading(l, t.whatDoesNot),
+          u.keeps,
           '',
-          'The current count is on the usage page:',
+          t.currentCount,
           usageUrl,
           '',
           upgradeLine,
           upgradeUrl,
           '',
-          SUPPORT_FOOTER_TEXT,
-          '',
-          'MCPEmails',
-          base,
-          '',
-          POSTAL_ADDRESS_LINE,
+          ...signOff(c, base),
         ].join('\n');
 
         return {
@@ -1199,50 +2336,42 @@ export function composeBillingEmail(
           category,
           body,
           htmlBody: shell({
+            lang: c.lang,
             title: subject,
             html:
               p(lead) +
-              facts([
-                ['Used', `${usage.used} of ${usage.cap}`],
-                ['Resets on', usage.resetsOn],
-              ]) +
-              h(`What stops at ${usage.cap}`) +
+              facts(usedRows) +
+              h(t.whatStops(cap)) +
               p(stops) +
-              h('What does not') +
-              p(keeps) +
-              pLink('The current count is on the usage page:', usageUrl) +
+              h(t.whatDoesNot) +
+              p(u.keeps) +
+              pLink(t.currentCount, usageUrl) +
               pLink(upgradeLine, upgradeUrl),
             ctaUrl: usageUrl,
-            ctaLabel: 'See the current count',
-            footerNote: SUPPORT_FOOTER,
+            ctaLabel: t.ctaControl,
+            footerNote: supportFooterHtml(c),
           }),
         };
       }
 
       if (template === 'usage_limit_reached') {
-        const subject = `${counted} used, paused until ${usage.resetsOn}`;
-        const lead = `${counted} have been used on your Free workspace this month, so email actions are refused until the count resets on ${usage.resetsOn}. Retrying will not help before then.`;
-        const automations = `Any automations are paused and resume automatically on ${usage.resetsOn}.`;
-        const keeps =
-          'The inbox list, the dashboard and your data are not affected. Nothing is deleted.';
+        const t = u.limit;
+        const subject = t.subject(used, cap, resetsOn);
+        const lead = t.leadControl(used, cap, resetsOn);
+        const automations = t.automationsControl(resetsOn);
         const body = [
           lead,
           '',
           automations,
-          keeps,
+          u.keeps,
           '',
-          'The count and the reset date are on the usage page:',
+          u.onUsagePage,
           usageUrl,
           '',
           upgradeLine,
           upgradeUrl,
           '',
-          SUPPORT_FOOTER_TEXT,
-          '',
-          'MCPEmails',
-          base,
-          '',
-          POSTAL_ADDRESS_LINE,
+          ...signOff(c, base),
         ].join('\n');
 
         return {
@@ -1250,68 +2379,60 @@ export function composeBillingEmail(
           category,
           body,
           htmlBody: shell({
+            lang: c.lang,
             title: subject,
             html:
               p(lead) +
-              facts([
-                ['Used', `${usage.used} of ${usage.cap}`],
-                ['Resets on', usage.resetsOn],
-              ]) +
+              facts(usedRows) +
               p(automations) +
-              p(keeps) +
-              pLink('The count and the reset date are on the usage page:', usageUrl) +
+              p(u.keeps) +
+              pLink(u.onUsagePage, usageUrl) +
               pLink(upgradeLine, upgradeUrl),
             ctaUrl: usageUrl,
-            ctaLabel: 'See the usage page',
-            footerNote: SUPPORT_FOOTER,
+            ctaLabel: t.ctaControl,
+            footerNote: supportFooterHtml(c),
           }),
         };
       }
 
       // automation_paused_limit
-      const ruleName = payload.rule_name?.trim() || 'Unnamed automation';
-      const subject = `Automation "${ruleName}" paused until ${usage.resetsOn}`;
-      const lead = `The automation "${ruleName}", and any other automation in this workspace, is paused because the workspace reached its monthly allowance (${counted}). They resume automatically on ${usage.resetsOn}.`;
-      const keeps =
-        'Nothing was deleted. Your rules, their settings and everything they already did are unchanged, and no other part of the account is affected.';
+      const t = u.automation;
+      const ruleName = payload.rule_name?.trim() || u.unnamedAutomation;
+      const lead = t.lead(ruleName, used, cap, resetsOn);
       const body = [
         lead,
         '',
-        keeps,
+        t.keepsControl,
         '',
-        'The rule is on the automations page:',
+        u.onAutomationsPage,
         automationsUrl,
         '',
         upgradeLine,
         upgradeUrl,
         '',
-        SUPPORT_FOOTER_TEXT,
-        '',
-        'MCPEmails',
-        base,
-        '',
-        POSTAL_ADDRESS_LINE,
+        ...signOff(c, base),
       ].join('\n');
 
       return {
-        subject,
+        subject: t.subject(ruleName, resetsOn),
         category,
         body,
         htmlBody: shell({
-          title: `Automation paused until ${usage.resetsOn}`,
+          lang: c.lang,
+          title: t.title(resetsOn),
           html:
             p(lead) +
             facts([
-              ['Automation', ruleName],
-              ['Used', `${usage.used} of ${usage.cap}`],
-              ['Resumes on', usage.resetsOn],
+              [u.automationLabel, ruleName],
+              [u.usedLabel, u.usedOf(used, cap)],
+              [u.resumesOnLabel, resetsOn],
             ]) +
-            p(keeps) +
-            pLink('The rule is on the automations page:', automationsUrl) +
+            p(t.keepsControl) +
+            pLink(u.onAutomationsPage, automationsUrl) +
             pLink(upgradeLine, upgradeUrl),
           ctaUrl: automationsUrl,
-          ctaLabel: 'See the automation',
-          footerNote: SUPPORT_FOOTER,
+          ctaLabel: t.ctaControl,
+          footerNote: supportFooterHtml(c),
         }),
       };
     }
@@ -1324,7 +2445,7 @@ export function composeBillingEmail(
 
 function getResend(): Resend | null {
   const key = process.env.RESEND_API_KEY;
-  return key ? new Resend(key) : null;
+  return key ? createResend(key) : null;
 }
 
 /** Keep anything unexpected out of the logs verbatim; short safe strings only. */
@@ -1380,7 +2501,27 @@ export function sendInputForQueueRow(row: LifecycleQueueRowInput): SendBillingEm
     scopeKey: row.scope_key,
     workspaceId: row.workspace_id ?? null,
     periodStart: row.period_start ?? null,
-    payload: row.payload ?? {},
+    payload: payloadForQueueRow(row),
+  };
+}
+
+/**
+ * The payload a queued row composes from. For `cancel_ask` it adds the
+ * cancellation's identity, which the queue writer already put in the row
+ * (queueCancellationSequence: scope_key `${subscriptionId}:${periodEndSeconds}`
+ * or just the subscription id), so the signed reason links can be made without
+ * storing anything new. Values already in the payload win. Pure.
+ */
+export function payloadForQueueRow(row: LifecycleQueueRowInput): LifecyclePayload {
+  const payload = row.payload ?? {};
+  if (row.template !== 'cancel_ask') return payload;
+  const match = /^(sub_[A-Za-z0-9]+)(?::(\d+))?$/.exec(row.scope_key);
+  if (!match) return payload;
+  return {
+    ...payload,
+    subscriptionId: payload.subscriptionId ?? match[1],
+    stripeCustomerId: payload.stripeCustomerId ?? row.stripe_customer_id,
+    periodEndSeconds: payload.periodEndSeconds ?? (match[2] ? Number(match[2]) : null),
   };
 }
 
@@ -1456,18 +2597,22 @@ export async function sendBillingLifecycleEmail(
         ? lifecycleFrom()
         : process.env.BILLING_EMAIL_FROM ?? DEFAULT_BILLING_FROM;
 
-    // The cancellation question is the one email whose entire purpose is the
-    // reply, so it can be pointed somewhere other than the support address.
+    // Win-backs go out from the founder sender, so a reply goes back to the
+    // founder (lifecycleReplyTo), never to support@. Transactional mail keeps
+    // support@. The cancellation question is the one transactional email whose
+    // entire purpose is the reply, so it can be pointed elsewhere.
     const replyTo =
-      input.template === 'cancel_ask'
-        ? process.env.CANCEL_REPLY_TO ?? SUPPORT_ADDRESS
-        : SUPPORT_ADDRESS;
+      category === 'marketing'
+        ? lifecycleReplyTo()
+        : input.template === 'cancel_ask'
+          ? process.env.CANCEL_REPLY_TO ?? SUPPORT_ADDRESS
+          : SUPPORT_ADDRESS;
 
     // List-Unsubscribe on MARKETING ONLY. Putting it on a payment-failure
     // notice would advertise an opt-out from a message the customer is not
     // permitted to opt out of, and some clients surface it as a one-tap button.
     const headers: Record<string, string> = {};
-    if (category === 'marketing' && composed.unsubscribeUrl) {
+    if ((category === 'marketing' || composed.promotional) && composed.unsubscribeUrl) {
       headers['List-Unsubscribe'] = `<${composed.unsubscribeUrl}>`;
       headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';
     }

@@ -1,13 +1,18 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { encryptToken } from '@/lib/crypto';
 import { exchangeOutlookCode, OutlookEmailMissingError, probeOutlookMailboxAtConnect, type OutlookTokens } from '@/lib/email-providers/outlook';
 import { findOtherProviderInbox, INBOX_EXISTS_OTHER_PROVIDER } from '@/lib/inboxes/provider-conflict';
 import { checkInboxLimit, inboxExistsForEmail } from '@/lib/plans/check-inbox-limit';
+import { checkConnectTarget, INBOX_OWNED_BY_OTHER_CODE, PRIVATE_INBOX_LIMIT_CODE } from '@/lib/inboxes/visibility';
+import { checkPrivateInboxLimit } from '@/lib/plans/check-private-inbox-limit';
+import { recordInboxCapHit } from '@/lib/plans/inbox-cap-events';
+import { syncMailboxAddonForWorkspace } from '@/lib/stripe/mailbox-addon';
 import { canManageInboxes, fetchWorkspaceRole, INSUFFICIENT_ROLE_REDIRECT_CODE } from '@/lib/workspace/roles';
 import { recordOAuthCallbackFailure, recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
 import { clientGuidePath } from '@/lib/onboarding/state';
+import { ONBOARDING_RETURN_COOKIE, onboardingReturnLocation, onboardingReturnTarget } from '@/lib/onboarding/outlook-return';
 import {
   ADMIN_CONSENT_STATE_COOKIE,
   adminConsentCallbackRedirect,
@@ -21,6 +26,9 @@ import {
   isAdminConsentState,
   OUTLOOK_SCOPES,
 } from '@/lib/email-providers/outlook-oauth';
+import { connectedInAnotherAccount, CONNECTED_ELSEWHERE_PARAM } from '@/lib/accounts/other-accounts';
+import { isCloudStorageState } from '@/lib/cloud-storage/config';
+import { handleCloudStorageCallback } from '@/lib/cloud-storage/oauth';
 
 // ---------------------------------------------------------------------------
 // Route config
@@ -59,7 +67,7 @@ export const maxDuration = 15;
  * URI. Those responses carry `admin_consent=True&tenant=...` (or an error)
  * and a state with ADMIN_CONSENT_STATE_PREFIX, never a code, and are handled
  * by `handleAdminConsent` before anything below runs. That branch needs no
- * MCP Emails session: the admin usually has none.
+ * MCPEmails session: the admin usually has none.
  *
  * Token security:
  *   - Tokens are never logged.
@@ -93,7 +101,7 @@ async function recordDeniedAuthorization(state: string | null): Promise<void> {
  * lives inside Microsoft.
  *
  * The person here is usually an administrator who opened a shared link and
- * has no MCP Emails session, so nothing below may depend on one. Integrity
+ * has no MCPEmails session, so nothing below may depend on one. Integrity
  * comes from two things instead: the state must be an unexpired, single-use
  * oauth_states row (minted when the link was opened), AND it must equal the
  * HttpOnly cookie set on the same browser at that moment. Without the cookie
@@ -169,7 +177,34 @@ async function handleAdminConsent(request: NextRequest, searchParams: URLSearchP
   );
 }
 
+/**
+ * A sign-in started on /onboarding (cookie set by /auth/outlook?from=onboarding)
+ * returns there instead of to the dashboard. See lib/onboarding/outlook-return.ts.
+ */
 export async function GET(request: NextRequest): Promise<NextResponse> {
+  // A OneDrive connect (MCPE-33) shares this redirect URI; its state carries
+  // the `cs.` prefix, which a mailbox state never has. Routed away before the
+  // onboarding-return handling, which is about mailboxes only.
+  if (isCloudStorageState(new URL(request.url).searchParams.get('state'))) {
+    return handleCloudStorageCallback(request, 'onedrive');
+  }
+  const response = await handleCallback(request);
+  const returnCookie = request.cookies.get(ONBOARDING_RETURN_COOKIE)?.value;
+  if (!returnCookie) return response;
+  const target = onboardingReturnLocation(
+    response.headers.get('location'),
+    process.env.NEXT_PUBLIC_APP_URL!,
+    onboardingReturnTarget(returnCookie),
+  );
+  if (!target) return response;
+  const redirect = NextResponse.redirect(target);
+  for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+  redirect.cookies.set(ONBOARDING_RETURN_COOKIE, '', { path: '/auth/outlook', maxAge: 0 });
+  redirect.headers.set('Cache-Control', 'no-store');
+  return redirect;
+}
+
+async function handleCallback(request: NextRequest): Promise<NextResponse> {
   const { searchParams } = new URL(request.url);
 
   // 0. Tenant admin consent shares this redirect URI; route it away first so
@@ -206,7 +241,12 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   if (providerError === 'cancelled') {
     await recordOAuthCallbackFailure(serviceClientForFailure, state, 'outlook', 'provider_denied');
     await recordDeniedAuthorization(state);
-    return NextResponse.redirect(`${DASHBOARD_INBOXES}?error=cancelled`);
+    // Its own code (not the shared `cancelled`) so the dashboard can reopen
+    // the connect modal on the Outlook card with a "you cancelled on
+    // Microsoft's page" panel, rather than a toast that is gone in four
+    // seconds. Not `?provider=`: that parameter is the landing-page connect
+    // intent. Gmail's cancel keeps the shared code and its toast.
+    return NextResponse.redirect(`${DASHBOARD_INBOXES}?error=outlook_cancelled`);
   }
 
   if (providerError) {
@@ -314,8 +354,21 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return redirectWithError(INBOX_EXISTS_OTHER_PROVIDER);
   }
 
+  // Business privacy model: an address already connected in this workspace
+  // as somebody else's PRIVATE inbox is refused, never overwritten (the upsert
+  // below would replace that person's tokens). Service role: the RLS read
+  // cannot see that row at all.
+  const target = await checkConnectTarget(serviceClient, oauthState.workspace_id, tokens.email, user.id, callerRole);
+  if (!target.ok) {
+    // 'not_admin': the address is a company mailbox, and only owners and
+    // admins may reconnect one (it replaces the login for everyone).
+    if (target.reason === 'not_admin') return redirectWithError(INSUFFICIENT_ROLE_REDIRECT_CODE);
+    return redirectWithError(target.reason === 'owned_by_other' ? INBOX_OWNED_BY_OTHER_CODE : 'save_failed');
+  }
+
+  // The service role here too: a hidden inbox still holds a plan slot.
   const alreadyConnected = await inboxExistsForEmail(
-    supabase,
+    serviceClient,
     oauthState.workspace_id,
     tokens.email
   );
@@ -340,11 +393,16 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   //    reconnect (the email already has a non-deleted inbox) reuses the
   //    existing row via upsert, so it must be allowed even at the cap.
   if (!alreadyConnected) {
-    const inboxLimit = await checkInboxLimit(supabase, oauthState.workspace_id);
+    const inboxLimit = await checkInboxLimit(supabase, oauthState.workspace_id, serviceClient);
     if (inboxLimit.atLimit) {
       await recordProductFunnelEvent(createServiceRoleClient(), { workspaceId: oauthState.workspace_id, stage: 'inbox_connection', outcome: 'failure', category: 'outlook', errorCategory: 'plan_limit', phase: 'persistence', connectionType: 'first_connect' });
+      await recordInboxCapHit(oauthState.workspace_id, inboxLimit);
       return redirectWithError('inbox_limit_reached');
     }
+    // Business per person: at most ten PRIVATE mailboxes each. A new
+    // connection starts private, so it counts. A reconnect adds nothing.
+    const privateLimit = await checkPrivateInboxLimit({ db: serviceClient, workspaceId: oauthState.workspace_id, userId: user.id });
+    if (privateLimit.atLimit) return redirectWithError(PRIVATE_INBOX_LIMIT_CODE);
   }
 
   // 8. Encrypt tokens before they touch the database.
@@ -367,6 +425,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     {
       workspace_id: oauthState.workspace_id,
       provider: 'outlook',
+      // The person connecting owns it. visibility is left to the column default
+      // (company while business_seat_pricing is off, private when on). A DB
+      // trigger keeps the owner of a live row on reconnect, and gives another
+      // person reconnecting a disconnected address a fresh row.
+      owner_user_id: user.id,
       email_address: tokens.email,
       oauth_access_token: encryptedAccessToken,
       oauth_refresh_token: encryptedRefreshToken,
@@ -391,8 +454,16 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   // 9. Redirect to the Inboxes page with a success indicator.
   await recordProductFunnelEvent(serviceClient, { workspaceId: oauthState.workspace_id, stage: 'inbox_connection', outcome: 'success', category: 'outlook', phase: 'complete', connectionType: alreadyConnected ? 'reconnect' : 'first_connect' });
+  // Business bills mailboxes past ten: bring the add-on quantity in step.
+  // After the response, never awaited by it (src/lib/stripe/mailbox-addon.ts).
+  if (!alreadyConnected) after(() => syncMailboxAddonForWorkspace(oauthState.workspace_id).then(() => undefined));
   const { data: onboarding } = await serviceClient.from('workspaces').select('onboarding_client').eq('id', oauthState.workspace_id).maybeSingle();
   const guide = new URL(clientGuidePath(onboarding?.onboarding_client), DASHBOARD_INBOXES);
   guide.searchParams.set('connected', 'outlook');
+  // MCPE-16: also live in an account this person is not a member of (usually
+  // their own second account). The dashboard warns; the connect stands.
+  if (await connectedInAnotherAccount(serviceClient, user.id, tokens.email)) {
+    guide.searchParams.set(CONNECTED_ELSEWHERE_PARAM, '1');
+  }
   return NextResponse.redirect(guide.toString());
 }

@@ -46,6 +46,8 @@
 //     https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow#refresh-the-access-token
 // ---------------------------------------------------------------------------
 
+import { assertOutboundRecipientsAllowed, outboundAllowlist } from "./outbound-allowlist.ts";
+
 export const GRAPH_BASE = "https://graph.microsoft.com/v1.0";
 
 /**
@@ -579,6 +581,46 @@ export async function graphImmutableMessageIds(
 // Folder labels for message rows
 // ─────────────────────────────────────────────────────────────────────────────
 
+type FolderPathNode = { name: string; parent: string | null };
+
+/** One mailbox, one list/search operation. Share successful lookups between
+ * fan-out planning and row labelling, never across requests or mailboxes. */
+export class GraphFolderLookup {
+  readonly wellKnownIds = new Map<string, string>();
+  readonly nodes = new Map<string, FolderPathNode>();
+
+  remember(segment: string, folder: Partial<RawGraphFolder>): void {
+    if (!folder.id) return;
+    const alias = segment.toLowerCase();
+    if (GRAPH_WELL_KNOWN_FOLDERS.has(alias)) this.wellKnownIds.set(alias, folder.id);
+    // Partial responses must still fall through to the ordinary path lookup.
+    if (typeof folder.displayName === "string" && typeof folder.parentFolderId === "string") {
+      this.nodes.set(folder.id, { name: folder.displayName, parent: folder.parentFolderId });
+    }
+  }
+
+  async resolveAlias(accessToken: string, name: string): Promise<string | null> {
+    const known = this.wellKnownIds.get(name);
+    if (known) return known;
+    try {
+      // The root terminates a path. Other aliases, including the localized
+      // Inbox when it is an ancestor, can contribute a visible segment.
+      const fields = name === "msgfolderroot" ? "id" : "id,displayName,parentFolderId";
+      const r = await graphFetch(accessToken, `/me/mailFolders/${encodeURIComponent(name)}?$select=${fields}`);
+      if (!r.ok) {
+        await r.body?.cancel().catch(() => {});
+        return null;
+      }
+      const folder = await r.json() as Partial<RawGraphFolder>;
+      this.remember(name, folder);
+      return folder.id ?? null;
+    } catch (e) {
+      if (e instanceof OutlookNoMailboxError) throw e;
+      return null;
+    }
+  }
+}
+
 /**
  * The `folder` label for each of `folderIds` (a message's parentFolderId): the
  * folder's path the way folder_list names it ("Arkiver", "Innboks/Kvitteringer"),
@@ -594,30 +636,22 @@ export async function graphImmutableMessageIds(
 export async function graphFolderLabels(
   accessToken: string,
   folderIds: readonly string[],
+  lookup = new GraphFolderLookup(),
 ): Promise<Map<string, string>> {
   const labels = new Map<string, string>();
   const wanted = [...new Set(folderIds.filter((f) => !!f))];
   if (wanted.length === 0) return labels;
 
-  const wellKnownId = async (name: string): Promise<string | null> => {
-    try {
-      const r = await graphFetch(accessToken, `/me/mailFolders/${name}?$select=id`);
-      if (!r.ok) {
-        await r.body?.cancel().catch(() => {});
-        return null;
-      }
-      return ((await r.json()) as { id?: string }).id ?? null;
-    } catch (e) {
-      if (e instanceof OutlookNoMailboxError) throw e;
-      return null;
-    }
-  };
-  const [inboxId, rootId] = await Promise.all([wellKnownId("inbox"), wellKnownId("msgfolderroot")]);
+  // A list by Inbox already returned the Inbox id alongside its counts.
+  if (wanted.length === 1 && wanted[0] === lookup.wellKnownIds.get("inbox")) {
+    return labels.set(wanted[0], "INBOX");
+  }
+  const [inboxId, rootId] = await Promise.all([
+    lookup.resolveAlias(accessToken, "inbox"),
+    lookup.resolveAlias(accessToken, "msgfolderroot"),
+  ]);
 
-  const nodes = new Map<string, { name: string; parent: string | null } | null>();
-  const readNode = async (id: string) => {
-    if (nodes.has(id)) return nodes.get(id)!;
-    let node: { name: string; parent: string | null } | null = null;
+  const fetchNode = async (id: string): Promise<FolderPathNode | null> => {
     try {
       const r = await graphFetch(
         accessToken,
@@ -625,15 +659,27 @@ export async function graphFolderLabels(
       );
       if (r.ok) {
         const d = (await r.json()) as { displayName?: string; parentFolderId?: string };
-        node = { name: d.displayName ?? id, parent: d.parentFolderId ?? null };
+        const node = { name: d.displayName ?? id, parent: d.parentFolderId ?? null };
+        lookup.nodes.set(id, node);
+        return node;
       } else {
         await r.body?.cancel().catch(() => {});
       }
     } catch (e) {
       if (e instanceof OutlookNoMailboxError) throw e;
     }
-    nodes.set(id, node);
-    return node;
+    return null;
+  };
+
+  // Siblings in the same parallel batch may reach their parent before its
+  // GET finishes. Share even an unsuccessful result for this walk only.
+  const reads = new Map<string, Promise<FolderPathNode | null>>();
+  const readNode = (id: string) => {
+    const known = lookup.nodes.get(id) ?? reads.get(id);
+    if (known) return known;
+    const read = fetchNode(id);
+    reads.set(id, read);
+    return read;
   };
 
   const pathOf = async (id: string): Promise<string> => {
@@ -686,37 +732,25 @@ const GRAPH_WELL_KNOWN_FOLDERS = new Set([
  * has more than one entry and contains one) so "trash" and "Slettede elementer"
  * collapse into ONE leg instead of taking two of the four fan-out slots and
  * returning every Deleted Items row twice. A name Graph will not resolve is
- * kept as it was; the search leg reports it. Labels are only fetched when the
+ * kept as it was; the search leg reports it. Paths are only walked when the
  * set is larger than `labelWhenOver`, i.e. when a note will actually name them.
  */
 export async function graphCanonicalFanoutFolders(
   accessToken: string,
   folders: readonly string[],
   labelWhenOver: number,
+  lookup = new GraphFolderLookup(),
 ): Promise<{ ids: string[]; labels: Map<string, string> }> {
   const labels = new Map<string, string>();
   if (folders.length <= 1) return { ids: [...folders], labels };
-  const wellKnown = [...new Set(folders.filter((f) => GRAPH_WELL_KNOWN_FOLDERS.has(f.toLowerCase())))];
-  const idOf = new Map<string, string>();
+  const wellKnown = [...new Set(folders.map((f) => f.toLowerCase()).filter((f) => GRAPH_WELL_KNOWN_FOLDERS.has(f)))];
   for (let i = 0; i < wellKnown.length; i += OUTLOOK_FOLDER_WALK_LIMITS.concurrency) {
     const batch = wellKnown.slice(i, i + OUTLOOK_FOLDER_WALK_LIMITS.concurrency);
-    await Promise.all(batch.map(async (name) => {
-      try {
-        const r = await graphFetch(accessToken, `/me/mailFolders/${encodeURIComponent(name)}?$select=id`);
-        if (!r.ok) {
-          await r.body?.cancel().catch(() => {});
-          return;
-        }
-        const id = ((await r.json()) as { id?: string }).id;
-        if (id) idOf.set(name, id);
-      } catch (e) {
-        if (e instanceof OutlookNoMailboxError) throw e;
-      }
-    }));
+    await Promise.all(batch.map((name) => lookup.resolveAlias(accessToken, name)));
   }
-  const ids = [...new Set(folders.map((f) => idOf.get(f) ?? f))];
+  const ids = [...new Set(folders.map((f) => lookup.wellKnownIds.get(f.toLowerCase()) ?? f))];
   if (ids.length > labelWhenOver) {
-    for (const [id, label] of await graphFolderLabels(accessToken, ids)) labels.set(id, label);
+    for (const [id, label] of await graphFolderLabels(accessToken, ids, lookup)) labels.set(id, label);
   }
   return { ids, labels };
 }
@@ -1683,7 +1717,9 @@ export async function graphUploadLargeAttachment(
 
   for (let start = 0; start < bytes.length; start += chunkBytes) {
     const end = Math.min(start + chunkBytes, bytes.length);
-    const chunk = bytes.slice(start, end);
+    // Send the view itself. Its backing buffer can contain other chunks or
+    // unrelated data when the supplied attachment already has a byte offset.
+    const chunk = bytes.subarray(start, end);
     // The uploadUrl is pre-authenticated. Sending the bearer token to it is
     // documented as a cause of 401s, so this PUT goes out WITHOUT graphFetch.
     const put = await fetchWithGraphRetry(uploadUrl, {
@@ -1693,7 +1729,8 @@ export async function graphUploadLargeAttachment(
         "Content-Length": String(chunk.length),
         "Content-Range": `bytes ${start}-${end - 1}/${bytes.length}`,
       },
-      body: chunk.buffer as ArrayBuffer,
+      // Fetch only accepts non-shared views.
+      body: chunk.buffer instanceof ArrayBuffer ? chunk as Uint8Array<ArrayBuffer> : chunk.slice(),
     });
     if (!put.ok) {
       // Abandon the session so the half-written attachment does not linger.
@@ -1777,12 +1814,32 @@ export async function graphPatchMessage(
   await resp.body?.cancel().catch(() => {});
 }
 
+/** The to, cc and bcc addresses on a Graph message (a draft about to be sent). */
+export async function graphDraftRecipients(accessToken: string, draftId: string): Promise<string[]> {
+  const resp = await graphFetch(
+    accessToken,
+    `/me/messages/${encodeURIComponent(draftId)}?$select=toRecipients,ccRecipients,bccRecipients`,
+  );
+  if (!resp.ok) throw await graphErrorFromResponse(resp, "Outlook read draft recipients");
+  type Recipient = { emailAddress?: { address?: string } };
+  const body = (await resp.json()) as Record<string, Recipient[] | undefined>;
+  return ["toRecipients", "ccRecipients", "bccRecipients"]
+    .flatMap((key) => body[key] ?? [])
+    .map((r) => r.emailAddress?.address ?? "")
+    .filter(Boolean);
+}
+
 /**
  * `POST /me/messages/{id}/send`. Returns the raw response so the caller keeps
  * its own status mapping: this is the transmission step, and what a failure
  * here means for delivery is the caller's to say.
  */
-export function graphSendDraft(accessToken: string, draftId: string): Promise<Response> {
+export async function graphSendDraft(accessToken: string, draftId: string): Promise<Response> {
+  // Every Outlook send (new mail, reply, forward, a saved draft) ends here, so
+  // this is where a test deploy's recipient allowlist is checked. Graph built
+  // the recipients of a reply or forward itself, so they are read back first.
+  const allowlist = outboundAllowlist();
+  if (allowlist) assertOutboundRecipientsAllowed(await graphDraftRecipients(accessToken, draftId), allowlist);
   return graphFetch(accessToken, `/me/messages/${encodeURIComponent(draftId)}/send`, {
     method: "POST",
     headers: { "Content-Length": "0" },
@@ -1833,6 +1890,19 @@ export async function graphDeleteDraftQuietly(accessToken: string, draftId: stri
 }
 
 /**
+ * A Graph recipient's display name, or "" when it is only the address again.
+ * Graph fills `name` with the address for a recipient saved without one, and
+ * passing that on made every chip read "a@example.com <a@example.com>".
+ */
+export function graphRecipientName(
+  emailAddress: { name?: string | null; address?: string | null } | null | undefined,
+): string {
+  const name = emailAddress?.name ?? "";
+  const address = emailAddress?.address ?? "";
+  return name.trim().toLowerCase() === address.trim().toLowerCase() ? "" : name;
+}
+
+/**
  * `createReply` / `createReplyAll` / `createForward` on `messageId`: a draft
  * that Graph threads natively (its own In-Reply-To / References, conversation
  * id, and the quoted original in the body).
@@ -1841,6 +1911,12 @@ export async function graphCreateResponseDraft(
   accessToken: string,
   messageId: string,
   kind: "createReply" | "createReplyAll" | "createForward",
+  /**
+   * `x-` headers for the draft. Graph takes them only when the draft is created,
+   * and if it refuses them here the draft is created without: a forward must not
+   * fail for a marker.
+   */
+  customHeaders?: readonly { name: string; value: string }[],
 ): Promise<{
   id: string;
   conversationId: string | null;
@@ -1849,12 +1925,18 @@ export async function graphCreateResponseDraft(
   createdDateTime: string | null;
   toRecipients: { name: string; email: string }[];
 }> {
-  const resp = await graphJson(
+  const path = `/me/messages/${encodeURIComponent(messageId)}/${kind}`;
+  let resp = await graphJson(
     accessToken,
-    `/me/messages/${encodeURIComponent(messageId)}/${kind}`,
+    path,
     "POST",
-    {},
+    customHeaders?.length ? { message: { internetMessageHeaders: customHeaders } } : {},
   );
+  if (!resp.ok && resp.status === 400 && customHeaders?.length) {
+    await resp.body?.cancel().catch(() => {});
+    console.warn("[outlook-graph] custom_headers_refused", { kind });
+    resp = await graphJson(accessToken, path, "POST", {});
+  }
   if (!resp.ok) {
     if (resp.status === 404) {
       await resp.body?.cancel().catch(() => {});
@@ -1872,7 +1954,7 @@ export async function graphCreateResponseDraft(
   };
   return {
     toRecipients: (data.toRecipients ?? []).map((r) => ({
-      name: r.emailAddress?.name ?? "",
+      name: graphRecipientName(r.emailAddress),
       email: r.emailAddress?.address ?? "",
     })),
     id: data.id,
@@ -1909,6 +1991,8 @@ export async function graphPrepareResponseDraft(
     attachments?: readonly GraphAttachmentInput[];
     /** Forward with include_attachments: false — drop the original's files. */
     removeFileAttachments?: boolean;
+    /** See {@link graphCreateResponseDraft}. */
+    customHeaders?: readonly { name: string; value: string }[];
   },
 ): Promise<{
   id: string;
@@ -1917,7 +2001,7 @@ export async function graphPrepareResponseDraft(
   toRecipients: { name: string; email: string }[];
   createdDateTime: string | null;
 }> {
-  const draft = await graphCreateResponseDraft(accessToken, opts.messageId, opts.kind);
+  const draft = await graphCreateResponseDraft(accessToken, opts.messageId, opts.kind, opts.customHeaders);
   try {
     await graphPatchMessage(accessToken, draft.id, {
       ...opts.patch,
@@ -1949,6 +2033,28 @@ export async function graphPrepareResponseDraft(
     toRecipients: draft.toRecipients,
     createdDateTime: draft.createdDateTime,
   };
+}
+
+/**
+ * Whether a Graph message is a reply or forward, from its `conversationIndex`.
+ *
+ * Graph exposes no In-Reply-To header on a draft (internetMessageHeaders is
+ * empty until it is sent), so a draft made by createReply looked unthreaded to
+ * every reader here, although Exchange threads it natively and adds the RFC
+ * headers on send (persona test, 2026-10-26). The PidTagConversationIndex
+ * layout is a 22-byte header for the first message of a conversation plus one
+ * 5-byte block per response, so anything longer than 22 bytes answers a
+ * message. Unknown or unreadable is false: never claim a thread on a guess.
+ */
+export function graphConversationIndexIsResponse(value: unknown): boolean {
+  if (typeof value !== "string" || value.length === 0) return false;
+  let bytes: number;
+  try {
+    bytes = atob(value).length;
+  } catch {
+    return false;
+  }
+  return bytes > 22 && (bytes - 22) % 5 === 0;
 }
 
 function escapeHtml(value: string): string {
@@ -2084,6 +2190,55 @@ export async function graphListAttachmentMeta(
     url = data["@odata.nextLink"];
   }
   return out;
+}
+
+/**
+ * Up to this many bytes in all (Graph's `size`), a draft's attachment list is
+ * read a second time with `contentBytes` so each file reports its real size.
+ */
+export const GRAPH_DRAFT_EXACT_SIZE_MAX_BYTES = 1024 * 1024;
+
+/**
+ * A draft's attachments as the editor card and draft_read list them.
+ *
+ * Graph's `size` is the attachment ITEM, property overhead included: a 19-byte
+ * notes.txt reads as 183 bytes, while draft_create reported the 19 it wrote.
+ * So a small list is read again without `$select`, which returns each
+ * fileAttachment's `contentBytes`, and the size is the decoded length of that.
+ * Past the ceiling, or for an item/reference attachment (no bytes), Graph's
+ * size stands: the overhead is noise there. Any failed read throws.
+ */
+export async function graphDraftAttachmentList(
+  accessToken: string,
+  draftId: string,
+): Promise<{ filename: string; size_bytes: number | null; mime_type: string | null }[]> {
+  type Row = { name?: string; size?: number; contentType?: string; contentBytes?: string };
+  const read = async (query: string): Promise<Row[]> => {
+    const resp = await graphFetch(
+      accessToken,
+      `/me/messages/${encodeURIComponent(draftId)}/attachments${query}`,
+      { headers: {} },
+    );
+    if (!resp.ok) {
+      await resp.body?.cancel().catch(() => {});
+      throw new Error(`Outlook attachment list error: ${resp.status}`);
+    }
+    return ((await resp.json()) as { value?: Row[] }).value ?? [];
+  };
+  let rows = await read("?$select=name,size,contentType");
+  const total = rows.reduce((sum, a) => sum + (typeof a.size === "number" ? a.size : 0), 0);
+  // The second read only sharpens sizes; if it fails, Graph's sizes from the
+  // first read are still a usable list, so the card does not fail over it.
+  if (rows.length > 0 && total <= GRAPH_DRAFT_EXACT_SIZE_MAX_BYTES) {
+    rows = await read("").catch(() => rows);
+  }
+  return rows.map((a) => ({
+    filename: typeof a.name === "string" ? a.name : "attachment",
+    size_bytes: typeof a.contentBytes === "string"
+      ? base64DecodedLength(a.contentBytes)
+      : typeof a.size === "number" ? a.size : null,
+    mime_type: typeof a.contentType === "string" ? a.contentType : null,
+  }));
 }
 
 /**

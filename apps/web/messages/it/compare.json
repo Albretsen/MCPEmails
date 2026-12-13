@@ -1,0 +1,17 @@
+{
+  "links": {
+    "compare": "Confronti",
+    "connectHeading": "Collega",
+    "connectAll": "Tutti i provider di posta",
+    "connectImap": "Collega qualsiasi casella IMAP",
+    "connectGmail": "Collega Gmail",
+    "connectOutlook": "Collega Outlook",
+    "connectFastmail": "Collega Fastmail",
+    "connectIcloud": "Collega iCloud",
+    "connectYahoo": "Collega Yahoo",
+    "connectZoho": "Collega Zoho",
+    "connectYandex": "Collega Yandex",
+    "connectGoogleWorkspace": "Collega Google Workspace",
+    "vsNative": "rispetto ai connettori nativi"
+  }
+}

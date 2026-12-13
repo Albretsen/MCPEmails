@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
+import NextLink from 'next/link';
 import { Link } from '@/i18n/navigation';
 import { Nav, Footer } from './Sections';
 
@@ -14,16 +15,23 @@ function fmtDate(iso, locale) {
   });
 }
 
-function PostCard({ post, t, locale }) {
+/** How many of the newest posts the "Latest guides" row links. */
+const LATEST_COUNT = 4;
+
+function PostCard({ post, t, locale, tagLabels }) {
+  // A post with no translation in this locale lives at its English URL only
+  // (the localized one 308s there), so link straight to it. next-intl's Link
+  // would add the current locale; its `locale` prop would emit /en/..., a 307.
+  const CardLink = post.canonicalLocale === locale ? Link : NextLink;
   return (
-    <Link href={`/blog/${post.slug}`} className="blog-card">
+    <CardLink href={`/blog/${post.slug}`} className="blog-card">
       <div className="blog-card-media">
         <img src={post.cover} alt={post.coverAlt} loading="lazy" decoding="async" />
       </div>
       <div className="blog-card-body">
         <div className="blog-card-tags">
           {post.tags.slice(0, 2).map((tag) => (
-            <span className="blog-tag" key={tag}>{tag}</span>
+            <span className="blog-tag" key={tag}>{tagLabels?.[tag] ?? tag}</span>
           ))}
         </div>
         <h2 className="blog-card-title">{post.title}</h2>
@@ -43,11 +51,11 @@ function PostCard({ post, t, locale }) {
           <span>{t('index.minRead', { minutes: post.readingMinutes })}</span>
         </div>
       </div>
-    </Link>
+    </CardLink>
   );
 }
 
-export default function BlogIndexClient({ posts }) {
+export default function BlogIndexClient({ posts, tagLabels = {} }) {
   const t = useTranslations('blog');
   const locale = useLocale();
   // Distinct tags across all posts, ordered by how often they appear so the
@@ -59,6 +67,15 @@ export default function BlogIndexClient({ posts }) {
     }
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t);
   }, [posts]);
+
+  // The newest posts by publication date. The grid is in relevance order
+  // (posts.js RELEVANCE_ORDER), which can leave a new post far down the page;
+  // this row links the newest ones from the top of the index so crawlers and
+  // readers reach them first.
+  const latest = useMemo(
+    () => [...posts].sort((a, b) => (b.publishedAt > a.publishedAt ? 1 : b.publishedAt < a.publishedAt ? -1 : 0)).slice(0, LATEST_COUNT),
+    [posts],
+  );
 
   const [active, setActive] = useState('All');
   const filtered = useMemo(
@@ -76,6 +93,16 @@ export default function BlogIndexClient({ posts }) {
           <div className="eye-label">{t('index.eyebrow')}</div>
           <h1 className="blog-index-h1">{t('index.title')}</h1>
           <p className="blog-index-lead">{t('index.lead')}</p>
+
+          <nav className="blog-latest" aria-label={t('index.latest')}>
+            <span className="blog-latest-label">{t('index.latest')}:</span>
+            {latest.map((p) => {
+              const PostLink = p.canonicalLocale === locale ? Link : NextLink;
+              return (
+                <PostLink key={p.slug} href={`/blog/${p.slug}`} className="blog-latest-link">{p.title}</PostLink>
+              );
+            })}
+          </nav>
 
           {/* Tag filter */}
           <div className="blog-filter" role="tablist" aria-label={t('index.filterAria')}>
@@ -98,7 +125,7 @@ export default function BlogIndexClient({ posts }) {
                 className={'blog-chip' + (active === t ? ' is-active' : '')}
                 onClick={() => setActive(t)}
               >
-                {t}
+                {tagLabels[t] ?? t}
               </button>
             ))}
           </div>
@@ -110,11 +137,11 @@ export default function BlogIndexClient({ posts }) {
         <div className="container">
           <div className="blog-grid">
             {filtered.map((p) => (
-              <PostCard key={p.slug} post={p} t={t} locale={locale} />
+              <PostCard key={p.slug} post={p} t={t} locale={locale} tagLabels={tagLabels} />
             ))}
           </div>
           {filtered.length === 0 && (
-            <p className="blog-empty">{t('index.empty', { tag: active })}</p>
+            <p className="blog-empty">{t('index.empty', { tag: tagLabels[active] ?? active })}</p>
           )}
         </div>
       </section>
@@ -127,6 +154,17 @@ export default function BlogIndexClient({ posts }) {
           border-bottom: 1px solid var(--border-1);
         }
         .blog-index-head .container { max-width: 1120px; }
+        .blog-latest {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px 16px;
+          margin: 16px 0 20px;
+          font-size: 14px;
+          line-height: 1.5;
+        }
+        .blog-latest-label { color: var(--fg-3); font-weight: 600; }
+        .blog-latest-link { color: var(--cobalt-600); text-decoration: none; }
+        .blog-latest-link:hover { text-decoration: underline; }
         .blog-index-h1 {
           font-size: clamp(30px, 4.5vw, 44px);
           font-weight: 800;

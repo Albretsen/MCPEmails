@@ -33,6 +33,11 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { installDom, mount, flush, waitFor } from '../../scripts/test-dom.mjs';
 
+// These cases cover the legacy inbox detail modal, which stays as the rollback
+// path (NEXT_PUBLIC_INBOX_SETTINGS_LEGACY=1) until the side panel release is
+// settled. The panel has its own suite: inbox-settings-panel-ui.test.mjs.
+process.env.NEXT_PUBLIC_INBOX_SETTINGS_LEGACY = '1';
+
 const window = installDom();
 
 const { default: AppLocaleProvider } = await import('../i18n/AppLocaleProvider.jsx');
@@ -50,6 +55,9 @@ const INBOX_ID = 'ib-0001';
 function inbox(overrides = {}) {
   return {
     id: INBOX_ID,
+    // Ada's own personal mailbox: she manages it whatever her role.
+    visibility: 'private',
+    ownerUserId: 'u-0001',
     label: 'work',
     address: 'work@acme.com',
     provider: 'imap',
@@ -78,7 +86,7 @@ const STORED_TEXT = 'Ada Lovelace\nacme.com';
  * A PATCH is answered the way the route answers it: the saved signature echoed
  * back under `signature`, which App.jsx merges into the inbox.
  */
-async function renderInboxes(t, { inboxes = [inbox()], respond, userRole = 'owner' } = {}) {
+async function renderInboxes(t, { inboxes = [inbox()], respond, userRole = 'owner', chatConfirmEnabled = false } = {}) {
   const requests = [];
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
@@ -87,9 +95,18 @@ async function renderInboxes(t, { inboxes = [inbox()], respond, userRole = 'owne
     if (String(url).endsWith('/send-as') && (init.method ?? 'GET') === 'GET') {
       return { ok: true, status: 200, json: async () => ({ aliases: [] }) };
     }
+    // The dashboard's waiting count, loaded on every section. Same treatment.
+    if (String(url) === '/api/approvals') {
+      return { ok: true, status: 200, json: async () => ({ approvals: [], decided: [] }) };
+    }
     let body = null;
     if (typeof init.body === 'string') body = JSON.parse(init.body);
     const request = { url: String(url), method: init.method ?? 'GET', body, raw: init.body };
+    // Analytics beacons are not what this suite counts. The fixture is a
+    // business-domain workspace with one mailbox, so the Inboxes page shows the
+    // second-mailbox invitation, and with no IntersectionObserver in this DOM
+    // its `shown` beacon fires on mount (covered in inbox-cap-offer-ui.test.mjs).
+    if (request.url.startsWith('/api/analytics/')) return { ok: true, status: 204, json: async () => ({}) };
     requests.push(request);
     if (respond) return respond(request);
     return {
@@ -103,7 +120,7 @@ async function renderInboxes(t, { inboxes = [inbox()], respond, userRole = 'owne
     createElement(DashboardApp, {
       initialRoute: 'inboxes',
       user: { displayName: 'Ada', email: 'ada@acme.com', initials: 'A', id: 'u-0001' },
-      workspace: { id: WORKSPACE_ID, slug: 'acme', plan: 'pro', compedScale: null, displayName: 'Acme', isOwner: userRole === 'owner' },
+      workspace: { id: WORKSPACE_ID, slug: 'acme', plan: 'pro', compedScale: null, displayName: 'Acme', isOwner: userRole === 'owner', chatConfirmEnabled },
       workspaces: [],
       activeWorkspaceId: WORKSPACE_ID,
       mcpUrl: 'https://mcpemails.com/api/mcp',
@@ -274,7 +291,12 @@ test('load: a text-only signature becomes one paragraph per line', async (t) => 
   await view.openReady();
   // The blank line is `<br>` from textToHtml, which TipTap wraps in its own
   // paragraph: a hard break plus ProseMirror's trailing break in the DOM.
-  assert.equal(view.pm().innerHTML, '<p>Ada &lt;Lovelace&gt;</p><p><br><br class="ProseMirror-trailingBreak"></p><p>Acme &amp; Co</p>');
+  // prosemirror-view >= 1.42.6 also puts a `ProseMirror-separator` <img> in
+  // front of an inline atom at the start of a block on Safari and Firefox, and
+  // jsdom reports `navigator.vendor` "Apple Computer, Inc.", so it counts as
+  // Safari here. That node is editor DOM only: the preview below (the saved
+  // HTML) has no separator.
+  assert.equal(view.pm().innerHTML, '<p>Ada &lt;Lovelace&gt;</p><p><img class="ProseMirror-separator" alt=""><br><br class="ProseMirror-trailingBreak"></p><p>Acme &amp; Co</p>');
   await waitFor(() => view.preview().innerHTML === '<p>Ada &lt;Lovelace&gt;</p><p><br></p><p>Acme &amp; Co</p>',
     { message: 'the preview to show the text-seeded signature' });
 });
@@ -436,7 +458,7 @@ test('formatting: an uploaded image is inserted by its returned URL', async (t) 
   await pick(new window.File(['x'], 'notes.txt', { type: 'text/plain' }));
   assert.equal(view.container.querySelector('.sig-editor-error').textContent,
     'Unsupported image type. Use PNG, JPEG, GIF or WebP.');
-  assert.equal(view.requests.length, 0, 'an unsupported file is never uploaded');
+  assert.equal(view.requests.filter((r) => r.url.endsWith('/signature/image')).length, 0, 'an unsupported file is never uploaded');
 
   await pick(new window.File(['x'], 'logo.png', { type: 'image/png' }));
   await waitFor(() => view.pm().querySelector('img'), { message: 'the uploaded image' });
@@ -790,7 +812,7 @@ test('member: can save a signature; the review fields are not sent, and the sele
   await view.openReady();
 
   const radios = reviewRadios(view);
-  assert.equal(radios.length, 3);
+  assert.equal(radios.length, 3, 'outside the chat rollout: off, inline, dashboard');
   for (const r of radios) assert.equal(r.disabled, true, 'a member cannot change the review gate');
   assert.ok(view.container.textContent.includes(en.approvals.mode.ownerAdminOnly), 'the reason is shown');
   assert.equal(view.button(COPY.save).disabled, false, 'a member can still save');
@@ -810,6 +832,23 @@ test('admin: the review selector is enabled and a changed mode is sent', async (
   const patch = await view.save();
   assert.equal(patch.body.send_review_mode, 'inline');
   assert.equal(patch.body.send_approval_required, true);
+});
+
+test('outside the internal rollout, "Confirm in chat" is not offered', async (t) => {
+  const view = await renderInboxes(t, { userRole: 'admin', inboxes: [inbox({ signatureHtml: STORED_HTML, signatureText: STORED_TEXT })] });
+  await view.openReady();
+  assert.equal(reviewRadios(view).length, 3);
+  assert.equal(view.container.querySelectorAll('input[name="send-review-mode"][value="chat"]').length, 0);
+});
+
+test('admin: "Confirm in chat" is sent as the chat mode and holds nothing', async (t) => {
+  const view = await renderInboxes(t, { userRole: 'admin', chatConfirmEnabled: true, inboxes: [inbox({ signatureHtml: STORED_HTML, signatureText: STORED_TEXT })] });
+  await view.openReady();
+  assert.ok(view.container.textContent.includes(en.approvals.mode.chat), 'the option is labelled');
+  await view.click(view.container.querySelector('input[name="send-review-mode"][value="chat"]'));
+  const patch = await view.save();
+  assert.equal(patch.body.send_review_mode, 'chat');
+  assert.equal(patch.body.send_approval_required, false, 'chat mode never holds a send for approval');
 });
 
 test('viewer: sender name and signature are read-only with the reason, and nothing is saved', async (t) => {

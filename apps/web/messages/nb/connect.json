@@ -5,7 +5,7 @@
   },
   "settings": {
     "title": "Nøyaktige IMAP- og SMTP-innstillinger for {provider}",
-    "sub": "Kopier disse inn i tilkoblingsskjemaet. mcpemails fyller dem ut der det er mulig, og prøver den andre standardtransporten hvis den første ikke svarer.",
+    "sub": "Kopier disse inn i tilkoblingsskjemaet. MCPEmails fyller dem ut der det er mulig, og prøver den andre standardtransporten hvis den første ikke svarer.",
     "colHost": "Server",
     "colPort": "Port",
     "colProtocol": "Protokoll",
@@ -24,7 +24,7 @@
   "caps": {
     "eyebrow": "Hva AI-en din kan gjøre",
     "title": "En {provider}-innboks agenten faktisk kan bruke",
-    "sub": "Sytten handlingsbaserte MCP-verktøy: send, svar, videresend, planlegg og organiser. Agenten fullfører jobben inne i {provider}."
+    "sub": "{toolCount} handlingsbaserte MCP-verktøy: send, svar, videresend, planlegg og organiser. Agenten fullfører jobben inne i {provider}."
   },
   "capabilities": [
     {
@@ -51,7 +51,8 @@
   "how": {
     "eyebrow": "Oppsett",
     "title": "Koble til {provider} i fire steg",
-    "sub": "Fra registrering til første AI-e-post på et par minutter."
+    "sub": "Fra registrering til første AI-e-post på et par minutter.",
+    "alternative": "Slik bruker du en annen innboks"
   },
   "gotchas": {
     "eyebrow": "Før du starter",
@@ -66,7 +67,7 @@
   },
   "related": {
     "title": "Koble til en annen postkasse",
-    "sub": "Samme MCP-server, samme sytten verktøy, en annen leverandør.",
+    "sub": "Samme MCP-server, samme {toolCount} verktøy, en annen leverandør.",
     "link": "Koble til {provider}",
     "all": "Se alle støttede e-postleverandører"
   },
@@ -76,22 +77,26 @@
   },
   "verificationNote": {
     "title": "Google viser et skjermbilde om en ikke-verifisert app",
-    "body": "Google går gjennom apper som ber om Gmail-tilgang, og mcpemails.com har ikke vært gjennom den gjennomgangen. Du får et skjermbilde om en <b>ikke-verifisert app</b> under innlogging, med stegene for å fortsette. Selve tilkoblingen har ingen utløpstid: når den først er koblet til, står postkassen tilkoblet til du trekker tilbake tilgangen."
+    "body": "Dette gjelder bare pålogging med Google, som tilbys på Pro og Business; standardtilkoblingen med app-passord viser ingen Google-skjerm. Google går gjennom apper som ber om Gmail-tilgang, og mcpemails.com har ikke vært gjennom den gjennomgangen, så pålogging med Google viser et skjermbilde om en <b>ikke-verifisert app</b>, med stegene for å fortsette. Selve tilkoblingen har ingen utløpstid: når den først er koblet til, står postkassen tilkoblet til du trekker tilbake tilgangen."
   },
   "hub": {
     "meta": {
-      "title": "Koble enhver e-postleverandør til Claude og MCP",
-      "description": "IMAP- og SMTP-innstillinger for {count} e-postleverandører, hver verifisert mot en ekte tilkobling, pluss hvordan du gir Claude, Cursor eller ChatGPT tilgang."
+      "title": "E-postoppsett for Claude og andre MCP-klienter",
+      "description": "Se {count} e-postveiledninger for Claude, Cursor og ChatGPT. Finn bekreftede IMAP- og SMTP-innstillinger, hjelp til innlogging og alternativer."
     },
     "breadcrumb": "E-postleverandører",
     "eyebrow": "Alle leverandører",
-    "title": "Koble enhver postkasse til AI-en din",
-    "lead": "mcpemails snakker vanlig IMAP og SMTP, så det kobler til nesten enhver postkasse. Under finner du alle leverandører med oppsettsguide: nøyaktige verter og porter, om du trenger et app-passord, og hva som pleier å gå galt.",
-    "answer": "mcpemails kobler til enhver e-postleverandør som tilbyr IMAP- og SMTP-tilgang, altså nesten alle. Hver guide under lister leverandørens verifiserte vertsnavn, porter og autentiseringskrav, og én innboks er gratis for alltid.",
-    "verifiedIntro": "Hvert vertsnavn på disse sidene ble sjekket {date} ved å åpne en ekte TLS-tilkobling til det.",
+    "title": "Koble innboksen til KI-assistenten din",
+    "lead": "Velg e-postleverandøren din for å se hvordan du logger inn, hvilke serverinnstillinger du trenger og hvordan du løser vanlige tilkoblingsproblemer.",
+    "answer": "MCPEmails fungerer med Gmail, Outlook og innbokser som støtter IMAP og SMTP. Hvis leverandøren sperrer for direkte tilgang, viser veiledningen hvilke alternativer du har.",
+    "verifiedIntro": "Vi har kontrollert serveradressene med TLS. Datoen for kontrollen står ved hver innstillingstabell.",
     "countLabel": "{count} leverandører",
     "genericTitle": "Står ikke leverandøren din på listen?",
     "genericSub": "Enhver postkasse med IMAP-tilgang fungerer. Den generelle guiden viser hvordan du finner din egen vert og port.",
     "genericCta": "Koble til enhver IMAP-postkasse"
+  },
+  "badges": {
+    "free": "1 gratis innboks · {count} e-posthandlinger i måneden",
+    "live": "E-post hentes direkte fra leverandøren"
   }
 }

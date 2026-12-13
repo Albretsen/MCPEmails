@@ -1,0 +1,96 @@
+{
+  "_sources": [
+    "https://www.fasthosts.co.uk/guides#/articles/how-to-set-up-your-email-pop3-and-imap-settings----49fec748-e569-4714-aa44-6192d804cd85",
+    "https://www.fasthosts.co.uk/guides#/articles/how-to-change-your-fasthosts-mailbox-password----206db0f4-8e6b-4de7-b50c-1667fe0391e9",
+    "https://www.fasthosts.co.uk/blog/introducing-our-brand-new-mail-platform/",
+    "https://www.fasthosts.co.uk/email-hosting"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "La contraseña de tu buzón, no la del panel de control de Fasthosts",
+    "helpUrl": "https://www.fasthosts.co.uk/guides#/articles/how-to-set-up-your-email-pop3-and-imap-settings----49fec748-e569-4714-aa44-6192d804cd85",
+    "usernameForm": "La dirección de tu buzón, completa.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Correo de Fasthosts en Claude: IMAP en mail.livemail.co.uk",
+    "description": "Conecta un buzón de Fasthosts a Claude o a otro cliente MCP en mail.livemail.co.uk:993. Entra con la dirección del buzón y su propia contraseña de buzón."
+  },
+  "hero": {
+    "eyebrow": "Fasthosts + IA",
+    "titleLine1": "Conecta el correo de Fasthosts a Claude,",
+    "titleLine2": "Cursor, ChatGPT y cualquier cliente MCP",
+    "lead": "Dale a tu agente de IA el buzón que tienes alojado en Fasthosts. Lee, busca, envía, responde, programa y organiza el correo de tu propio dominio por IMAP con los servidores livemail que publica Fasthosts.",
+    "answer": "Claude no puede acceder por sí solo a un buzón de Fasthosts. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en mail.livemail.co.uk en el puerto 993, autenticándose con la dirección del buzón y la contraseña del buzón, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. La contraseña es la definida para ese buzón, y Fasthosts insiste en que no es la de tu panel de control. Todos los buzones de Fasthosts usan los mismos dos nombres de servidor, sea cual sea tu dominio. Una bandeja es gratis, para siempre.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "Contraseña del buzón, dirección del buzón como usuario",
+    "meta2": "El correo se obtiene en vivo, nunca se almacena"
+  },
+  "method": {
+    "title": "Cómo se conecta el correo de Fasthosts: los servidores livemail para todos los dominios",
+    "body": "La guía de configuración de Fasthosts da <code>mail.livemail.co.uk</code> en el puerto 993 con SSL/TLS para IMAP y <code>smtp.livemail.co.uk</code> en el puerto 465 con SSL/TLS para el envío, y exige TLS 1.2 o superior. La alternativa son los puertos 143 y 587 con STARTTLS. El usuario es la dirección de tu buzón y la contraseña es la de tu buzón. Cuando Fasthosts trasladó los buzones a su nueva plataforma de correo, dijo que la configuración de los servidores IMAP, POP y SMTP no cambiaba, así que estos nombres valen tanto para los buzones antiguos como para los nuevos."
+  },
+  "setup": [
+    {
+      "h": "Crea tu cuenta gratis en MCPEmails",
+      "p": "Regístrate en mcpemails.com. El plan gratuito conecta una bandeja para siempre y no pide tarjeta."
+    },
+    {
+      "h": "Define o restablece la contraseña del buzón en el panel de control",
+      "p": "En el panel de control de Fasthosts, ve a <b>Hosting & Domains</b>. Si tienes un paquete de alojamiento, elige <b>Web Hosting</b>, abre el paquete y selecciona la pestaña <b>Email</b>. Si tienes un paquete solo de correo, elige <b>Email & Microsoft 365</b>. Haz clic en el buzón y, en <b>Mailbox password</b>, haz clic en <b>Change</b> y en <b>Save</b>. Sáltate este paso si ya sabes la contraseña."
+    },
+    {
+      "h": "Introduce la dirección del buzón y su contraseña en MCPEmails",
+      "p": "Elige IMAP / SMTP e introduce la dirección y la contraseña del buzón. Si los servidores no aparecen ya rellenados, introduce <code>mail.livemail.co.uk</code> en el puerto 993 y <code>smtp.livemail.co.uk</code> en el puerto 465."
+    },
+    {
+      "h": "Pega la URL MCP en tu cliente de IA",
+      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de Fasthosts."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Una contraseña nueva puede tardar hasta 30 minutos en funcionar",
+      "p": "Fasthosts dice que los cambios de contraseña pueden tardar hasta 30 minutos en surtir efecto. Si acabas de restablecer la contraseña del buzón y la conexión se rechaza, espera y vuelve a intentarlo antes de restablecerla otra vez."
+    },
+    {
+      "h": "Un dispositivo antiguo con la contraseña anterior puede bloquear el buzón",
+      "p": "Fasthosts advierte de que, tras un cambio de contraseña, un dispositivo que siga usando la anterior provoca intentos fallidos de inicio de sesión repetidos que podrían bloquear tu buzón. Actualiza o quita el buzón en todos los móviles y ordenadores que lo tengan antes de conectarlo aquí."
+    },
+    {
+      "h": "Los buzones de Exchange y Microsoft 365 son otro producto",
+      "p": "Fasthosts también vende buzones de Microsoft Exchange y Microsoft 365. De Exchange dice que IMAP se admite, pero que no ofrece todas las funciones. Un buzón de Microsoft 365 comprado a través de Fasthosts es una cuenta de Microsoft: conéctalo con la opción Outlook de MCPEmails e inicia sesión con Microsoft."
+    }
+  ],
+  "limits": [
+    "Los planes de Fasthosts dan 2 GB por buzón en Mail Basic y 50 GB en Mail Business.",
+    "Al sondearlo, el servidor anunció un límite de 104.857.600 bytes (100 MB) por mensaje, tanto para guardarlo en una carpeta como para enviarlo. Las guías de Fasthosts no indican un límite propio para los adjuntos.",
+    "El servidor anuncia MOVE, IDLE y SPECIAL-USE, así que mover un mensaje requiere un solo comando y es el propio servidor el que identifica las carpetas de enviados, borradores y papelera."
+  ],
+  "faq": [
+    {
+      "q": "¿Funciona Claude con el correo de Fasthosts?",
+      "a": "No por sí solo. Claude no tiene un conector integrado para el correo de Fasthosts y no puede abrir una conexión IMAP por sí mismo. Conectar un servidor MCP como MCPEmails al buzón por IMAP le da a Claude acceso a ese correo, y la misma conexión funciona desde Cursor, ChatGPT y otros clientes MCP."
+    },
+    {
+      "q": "¿Cuál es la configuración IMAP y SMTP de Fasthosts?",
+      "a": "IMAP es mail.livemail.co.uk en el puerto 993 con SSL/TLS. SMTP es smtp.livemail.co.uk en el puerto 465 con SSL/TLS. El usuario es la dirección del buzón y la contraseña es la del buzón. Ambos servidores se confirmaron con una conexión TLS real en la fecha que figura en esta página."
+    },
+    {
+      "q": "¿Uso mi propio dominio como servidor de correo?",
+      "a": "No. Fasthosts da mail.livemail.co.uk y smtp.livemail.co.uk para todos los buzones. Tu dominio solo aparece en la dirección del buzón."
+    },
+    {
+      "q": "¿Qué contraseña usa el correo de Fasthosts?",
+      "a": "La del buzón. La guía de Fasthosts dice que no es la contraseña de tu panel de control de Fasthosts. La defines para cada buzón en el panel de control, en Mailbox password."
+    },
+    {
+      "q": "¿Se almacena mi correo de Fasthosts en sus servidores?",
+      "a": "No. Los mensajes se obtienen en vivo de Fasthosts por IMAP en cada solicitud y se pasan a tu cliente de IA. Las credenciales se cifran en reposo y el cuerpo de los mensajes no se conserva."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a tu IA una bandeja de correo de Fasthosts",
+    "sub": "Conecta el correo de Fasthosts en minutos con la configuración que publica Fasthosts. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

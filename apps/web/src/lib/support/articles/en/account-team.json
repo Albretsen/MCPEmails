@@ -1,0 +1,405 @@
+{
+  "area": "account-team",
+  "title": "Account, team and billing",
+  "articles": [
+    {
+      "id": "switch-workspace",
+      "title": "Switch or rename a workspace",
+      "summary": "Each workspace has its own inboxes, API keys and members. Switch at the top of the sidebar.",
+      "keywords": "workspace switch change rename name sidebar menu workspaces client business",
+      "steps": [
+        "Click the workspace name at the top of the sidebar.",
+        "Pick another workspace under Workspaces.",
+        "To rename it, open Settings and edit Workspace name, then Save changes.",
+        "Only the owner or an admin can rename a workspace."
+      ],
+      "links": [
+        {
+          "label": "Settings",
+          "href": "/dashboard/settings"
+        }
+      ]
+    },
+    {
+      "id": "create-workspace",
+      "title": "Create another workspace",
+      "summary": "Extra workspaces are a Business feature. A new workspace inherits your plan.",
+      "keywords": "new workspace create add second client business team plan multiple workspaces",
+      "steps": [
+        "Click the workspace name at the top of the sidebar.",
+        "Choose New workspace.",
+        "Enter a Workspace name and choose Create workspace."
+      ],
+      "body": [
+        "Your plan belongs to your account, so every workspace you own shares it. On other plans, New workspace links to the plans instead."
+      ],
+      "links": [
+        {
+          "label": "Plans and pricing",
+          "href": "/pricing"
+        }
+      ]
+    },
+    {
+      "id": "invite-member",
+      "title": "Invite someone to your workspace",
+      "summary": "Owners and admins invite people from Members. Inviting needs the Business plan.",
+      "keywords": "invite member colleague collaborator team add user seat email resend cancel invite copy link",
+      "steps": [
+        "Open Members.",
+        "Under Invite a collaborator, enter their email address and pick a role.",
+        "Choose Send invite. The accept link is valid for 7 days.",
+        "Email did not arrive? Choose Resend, or Copy link and send the link yourself.",
+        "To withdraw it, choose Cancel invite."
+      ],
+      "body": [
+        "A new member sees the company mailboxes shared with them, never anyone's personal ones."
+      ],
+      "links": [
+        {
+          "label": "Members",
+          "href": "/dashboard/members"
+        }
+      ]
+    },
+    {
+      "id": "accept-invite",
+      "title": "Accept a workspace invite",
+      "summary": "Open the link in the invite email and sign in with the address the invite was sent to.",
+      "keywords": "accept invite join workspace invitation link expired different email wrong account",
+      "steps": [
+        "Open the accept link in the invite email within 7 days.",
+        "Sign in or sign up with the exact address the invite was sent to.",
+        "Link expired? Ask an owner or admin to choose Resend. Older links then stop working."
+      ]
+    },
+    {
+      "id": "member-roles",
+      "title": "What owners, admins and members can do",
+      "summary": "Three roles: Owner, Admin and Member. Access to each company mailbox is set per person.",
+      "keywords": "role roles permissions owner admin member access rights what can each role do",
+      "steps": [
+        "Owner: manages people, company mailboxes and billing. One per workspace, and only the owner changes roles.",
+        "Admin: manages people and company mailboxes, and decides who can read or send from each.",
+        "Member: uses their own mailboxes and the company mailboxes shared with them.",
+        "Nobody, owner and admins included, can open someone else's personal mailbox.",
+        "Members see their own access under What you can reach, on Members."
+      ],
+      "links": [
+        {
+          "label": "Members",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Choose who can read or send",
+          "href": "/help#article-mailbox-access-levels"
+        }
+      ]
+    },
+    {
+      "id": "share-mailbox-with-company",
+      "title": "Make a mailbox personal or company-wide",
+      "summary": "New mailboxes start private. The person who connected one can share it with the workspace.",
+      "keywords": "personal private company-wide company mailbox shared share team visibility who can use it make personal",
+      "steps": [
+        "In Inboxes, click the mailbox to open its details.",
+        "Under Who can use it, pick Company-wide. Everyone in the workspace can then send from it.",
+        "An owner or admin can narrow that on Members, under Company mailboxes.",
+        "To give a company mailbox back to one person, an owner or admin opens it there, then Advanced, Make personal."
+      ],
+      "body": [
+        "A Private mailbox can only be used by the person who connected it. Owners and admins see how many each person has, never the addresses or the mail."
+      ],
+      "links": [
+        {
+          "label": "Inboxes",
+          "href": "/dashboard/inboxes"
+        },
+        {
+          "label": "Members",
+          "href": "/dashboard/members"
+        }
+      ]
+    },
+    {
+      "id": "mailbox-access-levels",
+      "title": "Choose who can read or send from a company mailbox",
+      "summary": "Owners and admins set Can read or Can send for each person, on Members.",
+      "keywords": "can read can send read only access shared with chosen people everyone company mailbox permissions add me",
+      "steps": [
+        "Open Members. Under Company mailboxes, click the mailbox's entry in the Who can use it column.",
+        "Set Shared with to Chosen people only, Everyone can read or Everyone can send.",
+        "Under People, pick a level for each person: No access, Can read or Can send.",
+        "Choose Save. It applies at once to their AI clients, API keys and the web client."
+      ],
+      "body": [
+        "Can read covers reading, searching, attachments and drafts. Sending, replying, moving, deleting and the rest need Can send. The web client shows such a mailbox as Read only.",
+        "Owners and admins are not on a Chosen people only mailbox by default. Add me adds you, and the audit log records it."
+      ],
+      "links": [
+        {
+          "label": "Members",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Read-only access in detail",
+          "href": "/docs/read-only-access"
+        }
+      ]
+    },
+    {
+      "id": "setup-two-people-shared-mailbox",
+      "title": "Two people sharing one mailbox",
+      "summary": "Each of you keeps your own mailboxes private, and you both send from the shared one.",
+      "keywords": "two people partners separate businesses share one mailbox shared inbox setup example colleague",
+      "steps": [
+        "The owner invites the other person from Members, as Member.",
+        "Each of you connects your own mailboxes. They start Private, so only you can use yours.",
+        "Whoever connected the shared mailbox opens it in Inboxes and sets Who can use it to Company-wide.",
+        "You can both send from it now. Nothing else is shared."
+      ],
+      "links": [
+        {
+          "label": "Members",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Inboxes",
+          "href": "/dashboard/inboxes"
+        }
+      ]
+    },
+    {
+      "id": "setup-support-team",
+      "title": "Set up a support team on one mailbox",
+      "summary": "Share support@ with the people who answer it, and choose who may send.",
+      "keywords": "support team helpdesk shared mailbox support@ agents setup example who can send read only",
+      "steps": [
+        "Connect support@, open it in Inboxes and set Who can use it to Company-wide.",
+        "Invite each person from Members, as Member.",
+        "Under Company mailboxes, open support@ and set Shared with to Chosen people only.",
+        "Give the people who answer Can send, and anyone who only reads or drafts Can read. Choose Save.",
+        "To check replies before they go out, turn on review for support@."
+      ],
+      "links": [
+        {
+          "label": "Members",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Review emails before they are sent",
+          "href": "/help#article-turn-on-send-review"
+        }
+      ]
+    },
+    {
+      "id": "manage-members",
+      "title": "Change a role, remove a member or leave",
+      "summary": "Changes apply at once. Personal mailboxes go with the person, company mailboxes stay.",
+      "keywords": "change role remove member kick leave workspace revoke access promote demote personal mailboxes move",
+      "steps": [
+        "In Members, the owner changes roles in the Role column.",
+        "Remove someone with the button on their row, then confirm Remove member. Admins cannot remove other admins.",
+        "To leave, choose Leave workspace. Your API keys for it are revoked.",
+        "Your personal mailboxes move to your own workspace. Company mailboxes stay and pass to the owner.",
+        "The owner hands over ownership first, or deletes the workspace in Settings."
+      ],
+      "body": [
+        "If your own plan includes fewer mailboxes, the extra ones are parked until you upgrade. Nothing is deleted."
+      ],
+      "links": [
+        {
+          "label": "Members",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Hand over ownership",
+          "href": "/help#article-transfer-ownership"
+        },
+        {
+          "label": "Delete a workspace",
+          "href": "/help#article-disconnect-or-delete"
+        }
+      ]
+    },
+    {
+      "id": "transfer-ownership",
+      "title": "Hand over a workspace to someone else",
+      "summary": "The owner makes another member the owner, and becomes an admin.",
+      "keywords": "transfer ownership owner hand over new owner make owner leave company handover",
+      "steps": [
+        "Open Members as the owner.",
+        "Under Hand over ownership, pick the New owner.",
+        "Choose Make owner, then confirm.",
+        "You become an admin and can then leave. Billing stays with the workspace."
+      ],
+      "body": [
+        "Only the new owner can undo this."
+      ],
+      "links": [
+        {
+          "label": "Members",
+          "href": "/dashboard/members"
+        }
+      ]
+    },
+    {
+      "id": "profile-email-language",
+      "title": "Change your name, email or language",
+      "summary": "Edit your profile and dashboard language in Settings, under Account.",
+      "keywords": "profile display name email address change language locale norsk settings account",
+      "steps": [
+        "Open Settings.",
+        "Edit Display name and choose Save changes.",
+        "Choose Change email and enter the new address.",
+        "Click the confirmation link sent to the new address to finish.",
+        "Pick a language under Language."
+      ],
+      "links": [
+        {
+          "label": "Settings",
+          "href": "/dashboard/settings"
+        }
+      ]
+    },
+    {
+      "id": "password-and-sign-in",
+      "title": "Change or reset your password",
+      "summary": "Change it in Settings, or reset it from Forgot password? on the sign-in page.",
+      "keywords": "password change reset forgot sign in login magic link google github",
+      "steps": [
+        "In Settings, fill in Current password and New password, then Update password.",
+        "Use at least 8 characters.",
+        "Forgot it? Choose Forgot password? on the sign-in page. The link lasts 60 minutes.",
+        "You can also sign in with Google, GitHub or a magic link."
+      ],
+      "links": [
+        {
+          "label": "Settings",
+          "href": "/dashboard/settings"
+        }
+      ]
+    },
+    {
+      "id": "active-sessions",
+      "title": "Sign out your other devices",
+      "summary": "Security lists every device signed in to your account. You stay signed in on this one.",
+      "keywords": "sessions devices sign out log out other devices browsers security stolen laptop",
+      "steps": [
+        "Open Security.",
+        "Check the list under Active sessions.",
+        "Choose the sign-out button there to end every session except this one."
+      ],
+      "links": [
+        {
+          "label": "Security",
+          "href": "/dashboard/security"
+        }
+      ]
+    },
+    {
+      "id": "audit-log",
+      "title": "See which tool calls ran",
+      "summary": "The audit log on Security lists every MCP tool call, with its inbox, API key and status.",
+      "keywords": "audit log activity history tool calls who what when api key security trail",
+      "steps": [
+        "Open Security.",
+        "Scroll to Audit log.",
+        "Each row shows the tool, inbox, API key, status, timestamp and duration."
+      ],
+      "body": [
+        "The log never records email subjects, bodies or recipients."
+      ],
+      "links": [
+        {
+          "label": "Security",
+          "href": "/dashboard/security"
+        }
+      ]
+    },
+    {
+      "id": "choose-a-plan",
+      "title": "Choose the right plan",
+      "summary": "Count the mailboxes first, then the people who sign in.",
+      "keywords": "plan plans free personal pro business team compare which plan inboxes seats upgrade price",
+      "steps": [
+        "Free: one inbox and 150 email actions a month.",
+        "Personal: up to 3 inboxes and unlimited email actions.",
+        "Pro: up to 10 inboxes for one person.",
+        "Business: 10 inboxes or more, several people who each keep their own mailboxes private, and a workspace per client.",
+        "See Pricing for prices and the full comparison."
+      ],
+      "links": [
+        {
+          "label": "Plans and pricing",
+          "href": "/pricing"
+        }
+      ]
+    },
+    {
+      "id": "change-plan-or-interval",
+      "title": "What a plan or billing change costs",
+      "summary": "You see the exact charge and confirm it before anything changes.",
+      "keywords": "upgrade downgrade switch plan annual monthly yearly interval proration credit charge payment not completed declined invoice",
+      "steps": [
+        "In Settings, under Billing & plan, pick Monthly or Annual, then the plan's Get button.",
+        "New subscribers pay on Stripe. Existing subscribers see the charge first, then confirm.",
+        "A plan change is prorated. Your renewal date stays the same.",
+        "Switching monthly and annual credits unused time. Your billing period restarts that day.",
+        "Payment not completed? Your plan is unchanged. Choose Pay invoice to finish."
+      ],
+      "links": [
+        {
+          "label": "Settings",
+          "href": "/dashboard/settings"
+        },
+        {
+          "label": "Cancel or get a refund",
+          "href": "/help#article-change-or-cancel-plan"
+        }
+      ]
+    },
+    {
+      "id": "data-and-privacy",
+      "title": "What we store about your email",
+      "summary": "Email content is never stored, except scheduled or held sends. Mailbox passwords are encrypted.",
+      "keywords": "privacy data stored storage encryption encrypted gdpr eu training credentials password token delete export",
+      "steps": [
+        "Mail your assistant reads or sends now is fetched live and never stored.",
+        "A scheduled or held message is stored until it is sent or decided. Its content is cleared 7 days after that, and held requests are deleted after 90 days.",
+        "Mailbox passwords and tokens are encrypted with AES-256-GCM.",
+        "Account data is stored in the EU, in Stockholm. Your email never trains AI models.",
+        "To request a copy of your data, write to us."
+      ],
+      "links": [
+        {
+          "label": "Privacy policy",
+          "href": "/privacy"
+        },
+        {
+          "label": "Security",
+          "href": "/security"
+        },
+        {
+          "label": "Contact support",
+          "href": "/help#contact"
+        }
+      ]
+    },
+    {
+      "id": "self-hosting",
+      "title": "Host MCPEmails yourself",
+      "summary": "It is open source (AGPL-3.0) and runs with docker-compose, for IMAP and SMTP mailboxes.",
+      "keywords": "self host self-host open source agpl docker docker-compose own server on premise",
+      "body": [
+        "Your credentials are encrypted under a key only you hold. Gmail and Outlook sign-in and the dashboard stay on the hosted service."
+      ],
+      "links": [
+        {
+          "label": "Self-hosting guide",
+          "href": "/self-hosting"
+        }
+      ]
+    }
+  ]
+}

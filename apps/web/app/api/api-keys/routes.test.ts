@@ -73,15 +73,20 @@ function seed() {
       key('k-revoked-member', MEMBER, ['read:email'], { deleted_at: '2026-10-01T00:00:00.000Z' }),
       key('k-webclient', null, ['read:email', 'send:email'], { kind: 'web_client' }),
       key('k-outsider', OUTSIDER, ['read:email'], { workspace_id: OTHER_WS }),
+      // An OAuth key whose client (ChatGPT) asked for the OIDC identity scopes.
+      key('k-oidc', MEMBER, ['read:email', 'send:email', 'openid', 'email'], { inbox_ids: ['ib-1'] }),
     ],
     inboxes: [
       { id: 'ib-1', workspace_id: WS, deleted_at: null },
       { id: 'ib-2', workspace_id: WS, deleted_at: null },
+      // MEMBER2's private mailbox (the Business privacy model).
+      { id: 'ib-private-m2', workspace_id: WS, deleted_at: null, visibility: 'private', owner_user_id: MEMBER2 },
       { id: 'ib-foreign', workspace_id: OTHER_WS, deleted_at: null },
     ],
     oauth_refresh_tokens: [
       { id: 'rt-owner', api_key_id: 'k-owner', workspace_id: WS, revoked_at: null, scopes: ['read:email'], inbox_ids: null },
       { id: 'rt-member', api_key_id: 'k-member', workspace_id: WS, revoked_at: null, scopes: ['read:email'], inbox_ids: null },
+      { id: 'rt-oidc', api_key_id: 'k-oidc', workspace_id: WS, revoked_at: null, scopes: ['read:email', 'send:email', 'openid', 'email'], inbox_ids: ['ib-1'] },
       { id: 'rt-revoked-member', api_key_id: 'k-revoked-member', workspace_id: WS, revoked_at: null, scopes: ['read:email'], inbox_ids: null },
     ],
   };
@@ -112,7 +117,21 @@ let nextId = 1;
 function fakeClient(kind: 'user' | 'service') {
   return {
     auth: { getUser: async () => ({ data: { user: world.user }, error: null }) },
-    rpc: async () => ({ data: [{ plan: 'free', comped_scale: false, unlimited_inboxes: false }], error: null }),
+    rpc: async (name: string, args: Record<string, string>) => {
+      // visible_inbox_ids() (20261111190000): member of the workspace AND
+      // (company OR owned by the user).
+      if (name === 'visible_inbox_ids') {
+        const member = world.db.workspace_members.some((m) => m.workspace_id === args.p_workspace_id && m.user_id === args.p_user_id);
+        const ids = member
+          ? world.db.inboxes
+              .filter((i) => i.workspace_id === args.p_workspace_id)
+              .filter((i) => (i.visibility ?? 'company') === 'company' || i.owner_user_id === args.p_user_id)
+              .map((i) => i.id)
+          : [];
+        return { data: ids, error: null };
+      }
+      return { data: [{ plan: 'free', comped_scale: false, unlimited_inboxes: false }], error: null };
+    },
     from(table: string) {
       const filters: Array<(r: Row) => boolean> = [];
       let op: 'select' | 'insert' | 'update' | 'delete' = 'select';
@@ -594,4 +613,68 @@ test('verify: an admin cannot launder a send scope onto a creatorless legacy key
   const res = await edit('k-legacy', { scopes: ['read:email', 'send:email'], inboxIds: null });
   assert.equal(res.status, 403);
   assert.deepEqual(keyRow('k-legacy').scopes, ['read:email']);
+});
+
+// ===========================================================================
+// Business privacy model (migration 20261111190000)
+// ===========================================================================
+
+test('privacy: a member cannot list another member\'s private inbox on their key', async () => {
+  as(MEMBER);
+  const res = await edit('k-member', { scopes: ['read:email'], inboxIds: ['ib-1', 'ib-private-m2'] });
+  assert.equal(res.status, 400);
+  // The same answer as a foreign id: no oracle.
+  assert.match((await res.json()).error, /do not belong to this workspace/);
+  assert.equal(keyRow('k-member').inbox_ids, null);
+});
+
+test('privacy: owner and admin cannot list someone else\'s private inbox either', async () => {
+  for (const who of [OWNER, ADMIN]) {
+    as(who);
+    const res = await edit('k-member2', { scopes: ['read:email'], inboxIds: ['ib-private-m2'] });
+    assert.equal(res.status, 400, who);
+    assert.equal(keyRow('k-member2').inbox_ids, null);
+  }
+});
+
+test('privacy: the inbox owner can list their own private inbox', async () => {
+  as(MEMBER2);
+  const res = await edit('k-member2', { scopes: ['read:email'], inboxIds: ['ib-private-m2', 'ib-1'] });
+  assert.equal(res.status, 200);
+  assert.deepEqual(keyRow('k-member2').inbox_ids, ['ib-private-m2', 'ib-1']);
+});
+
+test('privacy: inboxIds null (every inbox the creator can see) is still accepted', async () => {
+  as(MEMBER);
+  const res = await edit('k-member', { scopes: ['read:email'], inboxIds: null });
+  assert.equal(res.status, 200);
+  assert.equal(keyRow('k-member').inbox_ids, null);
+});
+
+test('edit: a key holding openid/email saves when the dialog sends them back, and keeps them', async () => {
+  as(MEMBER);
+  const res = await edit('k-oidc', { scopes: ['read:email', 'send:email', 'openid', 'email'], inboxIds: ['ib-1', 'ib-2'] });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.deepEqual(body.scopes, ['read:email', 'send:email', 'openid', 'email']);
+  assert.deepEqual(body.inboxIds, ['ib-1', 'ib-2']);
+  assert.deepEqual(keyRow('k-oidc').inbox_ids, ['ib-1', 'ib-2']);
+  assert.deepEqual(rt('rt-oidc').scopes, ['read:email', 'send:email', 'openid', 'email']);
+  assert.deepEqual(rt('rt-oidc').inbox_ids, ['ib-1', 'ib-2']);
+});
+
+test('edit: identity scopes are kept even when the body leaves them out, and never added', async () => {
+  as(MEMBER);
+  assert.equal((await edit('k-oidc', { scopes: ['read:email'], inboxIds: null })).status, 200);
+  assert.deepEqual(keyRow('k-oidc').scopes, ['read:email', 'openid', 'email']);
+
+  assert.equal((await edit('k-member', { scopes: ['read:email', 'openid'], inboxIds: null })).status, 200);
+  assert.deepEqual(keyRow('k-member').scopes, ['read:email']);
+});
+
+test('edit: identity scopes alone are not a grant', async () => {
+  as(MEMBER);
+  const res = await edit('k-oidc', { scopes: ['openid', 'email'], inboxIds: null });
+  assert.equal(res.status, 400);
+  assert.deepEqual(keyRow('k-oidc').scopes, ['read:email', 'send:email', 'openid', 'email']);
 });

@@ -14,12 +14,21 @@
  * exactly once, with the charset the part declares.
  */
 
+import { canonicalBase64, decodeBase64Lenient } from "./fast-base64.ts";
+import { recordStage } from "./byte-budget.ts";
+
 export interface MimeAttachment {
   filename: string;
   mimeType: string;
   size: number;
   /** Decoded binary content. */
   content: Uint8Array;
+  /**
+   * The content as standard base64, taken straight from a plain base64 body
+   * (line breaks removed) without decoding it, or null when the part is not
+   * plain base64 and the caller must encode `content` (MCPE-34).
+   */
+  readonly base64?: string | null;
   /**
    * The part's Content-ID without angle brackets, when it has one. A named
    * part the HTML shows through `cid:` is an inline image, not a file, and a
@@ -155,20 +164,20 @@ function parsePart(
     return;
   }
 
-  // Leaf part.
-  const bytes = decodeContent(body, cte);
-
   if (isAttachment) {
     const contentId = (getHeader(headers, "content-id") ?? "").trim().replace(/^<|>$/g, "");
-    out.attachments.push({
-      filename: attachmentFilename(ct, disposition),
-      mimeType: ct.mediaType,
-      size: bytes.length,
-      content: bytes,
-      ...(contentId ? { contentId } : {}),
-    });
+    out.attachments.push(attachmentPart(
+      attachmentFilename(ct, disposition),
+      ct.mediaType,
+      body,
+      cte,
+      contentId || undefined,
+    ));
     return;
   }
+
+  // Leaf part.
+  const bytes = decodeContent(body, cte);
 
   // No charset parameter is passed on as "": `decodeCharset` then looks at the
   // octets instead of assuming.
@@ -250,6 +259,51 @@ function collectLeaves(headers: Map<string, string[]>, body: string, out: MimeLe
     flowed: (ct.params["format"] ?? "").toLowerCase() === "flowed",
     ...(contentId ? { contentId } : {}),
   });
+}
+
+// ---------------------------------------------------------------------------
+// Parts with a Content-ID (2026-12-06, MCPE-36).
+//
+// An inline image is usually a part with a Content-ID and NO name, which
+// `parseEmail` does not list at all (it has no slot for a nameless non-text
+// leaf). A draft rebuild has to carry those parts, and `email_attachment`
+// fetches one by its cid, so this walks the same tree with the same splitting
+// and returns every non-text, non-multipart leaf that has a Content-ID, named
+// or not, with its bytes decoded lazily like an attachment's.
+// ---------------------------------------------------------------------------
+
+/** Every leaf with a Content-ID that is not a text part, in document order. */
+export function contentIdParts(raw: string): MimeAttachment[] {
+  const { headerBlock, body } = splitHeadersBody(raw);
+  const out: MimeAttachment[] = [];
+  collectContentIdParts(parseHeaders(headerBlock), body, out);
+  return out;
+}
+
+function collectContentIdParts(headers: Map<string, string[]>, body: string, out: MimeAttachment[]): void {
+  const ct = parseContentType(getHeader(headers, "content-type"));
+  if (ct.mediaType.startsWith("multipart/")) {
+    const boundary = ct.params["boundary"];
+    if (!boundary) return;
+    for (const sub of splitMultipart(body, boundary)) {
+      const { headerBlock, body: subBody } = splitHeadersBody(sub);
+      collectContentIdParts(parseHeaders(headerBlock), subBody, out);
+    }
+    return;
+  }
+  if (ct.mediaType.startsWith("text/")) return;
+  const contentId = (getHeader(headers, "content-id") ?? "").trim().replace(/^<|>$/g, "");
+  if (!contentId) return;
+  const cte = (getHeader(headers, "content-transfer-encoding") ?? "7bit").toLowerCase();
+  const disposition = getHeader(headers, "content-disposition") ?? "";
+  const named = !!ct.params["name"] || /filename/i.test(disposition);
+  out.push(attachmentPart(
+    named ? attachmentFilename(ct, disposition) : "",
+    ct.mediaType,
+    body,
+    cte,
+    contentId,
+  ));
 }
 
 // ---------------------------------------------------------------------------
@@ -418,11 +472,21 @@ export function parseEmailJoined(
   };
 }
 
+/** Same indexes as parseEmailJoined, including files in inline forwarded
+ * messages. A null renderer skips decoding and joining the displayed body. */
+export function parseEmailAttachments(raw: string): MimeAttachment[] {
+  const { headerBlock, body } = splitHeadersBody(raw);
+  const headers = parseHeaders(headerBlock);
+  const out: JoinedWalk = { headers, text: null, html: null, attachments: [], embeddedAttachments: [] };
+  joinedPart(headers, body, out, null, 0);
+  return [...out.attachments, ...out.embeddedAttachments];
+}
+
 function joinedPart(
   headers: Map<string, string[]>,
   body: string,
   out: JoinedWalk,
-  htmlToText: (html: string) => string,
+  htmlToText: ((html: string) => string) | null,
   depth: number,
 ): ShownBody {
   const ct = parseContentType(getHeader(headers, "content-type"));
@@ -439,7 +503,7 @@ function joinedPart(
       const { headerBlock, body: subBody } = splitHeadersBody(sub);
       return joinedPart(parseHeaders(headerBlock), subBody, out, htmlToText, depth);
     });
-    return joinShownParts(ct.mediaType, children, htmlToText);
+    return htmlToText ? joinShownParts(ct.mediaType, children, htmlToText) : NOTHING_SHOWN;
   }
 
   if (ct.mediaType === "message/rfc822" && !isAttachment && depth < MAX_EMBEDDED_MESSAGE_DEPTH) {
@@ -452,6 +516,7 @@ function joinedPart(
     const header = (name: string) =>
       decodeEncodedWords(decodeRawHeaderOctets(getHeader(embeddedHeaders, name) ?? ""));
     const inner = joinedPart(embeddedHeaders, embeddedBody, out, htmlToText, depth + 1);
+    if (!htmlToText) return NOTHING_SHOWN;
     return embeddedMessageBody(
       { from: header("from"), date: header("date"), subject: header("subject"), to: header("to") },
       inner,
@@ -459,16 +524,14 @@ function joinedPart(
     );
   }
 
-  const bytes = decodeContent(body, cte);
   if (isAttachment) {
-    (depth === 0 ? out.attachments : out.embeddedAttachments).push({
-      filename: attachmentFilename(ct, disposition),
-      mimeType: ct.mediaType,
-      size: bytes.length,
-      content: bytes,
-    });
+    (depth === 0 ? out.attachments : out.embeddedAttachments).push(
+      attachmentPart(attachmentFilename(ct, disposition), ct.mediaType, body, cte),
+    );
     return NOTHING_SHOWN;
   }
+  if (!htmlToText) return NOTHING_SHOWN;
+  const bytes = decodeContent(body, cte);
   const charset = ct.params["charset"] ?? "";
   if (ct.mediaType === "text/plain") return { text: decodeCharset(bytes, charset), html: null };
   if (ct.mediaType === "text/html") return { text: null, html: decodeCharset(bytes, charset) };
@@ -625,15 +688,148 @@ function splitMultipart(body: string, boundary: string): string[] {
   for (const seg of segments) {
     // Skip the preamble (before first boundary), the closing "--", and epilogue.
     if (seg === "" || seg.startsWith("--")) continue;
-    // Each part begins right after the boundary's CRLF.
-    parts.push(seg.replace(/^\r?\n/, "").replace(/\r?\n$/, ""));
+    // Each part begins right after the boundary's CRLF and ends before the
+    // next one's. Sliced by hand: a `$`-anchored regex over a 30 MB part
+    // scanned all of it (MCPE-34).
+    let start = 0;
+    if (seg.startsWith("\r\n")) start = 2;
+    else if (seg.startsWith("\n")) start = 1;
+    let end = seg.length;
+    if (end - start >= 2 && seg.endsWith("\r\n")) end -= 2;
+    else if (end - start >= 1 && seg.endsWith("\n")) end -= 1;
+    parts.push(seg.slice(start, end));
   }
   return parts;
 }
 
 /** Decode a part body (a byte string) into bytes per its transfer encoding. */
+/**
+ * An attachment whose bytes are decoded the first time `content` is read.
+ *
+ * Most reads never touch the bytes: email_read reports each file's name and
+ * size and returns no data unless asked. Decoding every attachment anyway is
+ * what made one message with a 25 MB file cost about 100 MB of heap to parse
+ * (the cleaned base64 copy, `atob`'s string and the byte array, all live at
+ * once). The function runs in a 256 MB isolate shared by concurrent requests,
+ * so two such reads at once killed the worker and every request in it
+ * ("Memory limit exceeded", HTTP 546; 69 in 18 minutes on 2026-10-28).
+ *
+ * The size comes from {@link base64DecodedLength}, which equals the decoded
+ * length exactly. A body that function cannot vouch for, and every non-base64
+ * body, is decoded at once as before. The getter caches, so a caller that
+ * reads `content` twice decodes once.
+ */
+function attachmentPart(
+  filename: string,
+  mimeType: string,
+  body: string,
+  cte: string,
+  contentId?: string,
+): MimeAttachment {
+  const size = cte === "base64" ? base64DecodedLength(body) : null;
+  const meta = { filename, mimeType, ...(contentId ? { contentId } : {}) };
+  if (size === null) {
+    const bytes = decodeContent(body, cte);
+    return { ...meta, size: bytes.length, content: bytes };
+  }
+  let decoded: Uint8Array | null = null;
+  const part = { ...meta, size } as MimeAttachment;
+  Object.defineProperty(part, "content", {
+    enumerable: true,
+    configurable: true,
+    get: () => (decoded ??= decodeContent(body, "base64")),
+  });
+  Object.defineProperty(part, "base64", {
+    enumerable: false,
+    configurable: true,
+    get: () => {
+      const started = performance.now();
+      const text = canonicalBase64(body);
+      recordStage("passthrough", started);
+      return text;
+    },
+  });
+  return part;
+}
+
+/**
+ * What `decodeContent(body, "base64").length` will be, read without
+ * allocating, or null when the decode would not take its `atob` path (a `=`
+ * anywhere but the last two places of the whole quanta makes `atob` throw and
+ * `decodeContent` fall back to the raw octets). Mirrors decodeContent: only
+ * base64 alphabet characters count, and a partial trailing quantum is dropped.
+ */
+export function base64DecodedLength(body: string): number | null {
+  const fast = plainBase64DecodedLength(body);
+  if (fast !== undefined) return fast;
+  let n = 0;
+  // Positions (in alphabet characters) of the first few `=`. More than a
+  // handful means the body is not plain padded base64; let the decode decide.
+  const pads: number[] = [];
+  for (let i = 0; i < body.length; i++) {
+    const c = body.charCodeAt(i);
+    if (
+      (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) ||
+      c === 43 || c === 47
+    ) {
+      n++;
+    } else if (c === 61) {
+      if (pads.length === 8) return null;
+      pads.push(n++);
+    }
+  }
+  const whole = n - (n % 4);
+  const counted = pads.filter((p) => p < whole);
+  if (counted.length > 2) return null;
+  for (let k = 0; k < counted.length; k++) {
+    if (counted[k] !== whole - counted.length + k) return null;
+  }
+  return (whole / 4) * 3 - counted.length;
+}
+
+const NOT_PLAIN_BASE64 = /[^A-Za-z0-9+/=\r\n]/;
+const ONLY_PADDING_TAIL = /^[=\r\n]*$/;
+
+/**
+ * base64DecodedLength for the ordinary body (alphabet, CRLF line breaks, `=`
+ * only at the very end), answered by native string scans instead of a
+ * charCodeAt loop: the loop was 230 ms of CPU for a 25 MB attachment, the
+ * whole of its parse (MCPE-34). Same result as the loop; `undefined` when the
+ * body is not that ordinary shape and the loop must decide.
+ */
+function plainBase64DecodedLength(body: string): number | null | undefined {
+  if (NOT_PLAIN_BASE64.test(body)) return undefined;
+  const firstPad = body.indexOf("=");
+  let alphabetEnd = body.length;
+  let pads = 0;
+  if (firstPad !== -1) {
+    const tail = body.slice(firstPad);
+    if (!ONLY_PADDING_TAIL.test(tail)) return undefined;
+    for (let i = 0; i < tail.length; i++) if (tail.charCodeAt(i) === 61) pads++;
+    if (pads > 8) return undefined;
+    alphabetEnd = firstPad;
+  }
+  let breaks = 0;
+  for (let i = body.indexOf("\n"); i !== -1 && i < alphabetEnd; i = body.indexOf("\n", i + 1)) breaks++;
+  for (let i = body.indexOf("\r"); i !== -1 && i < alphabetEnd; i = body.indexOf("\r", i + 1)) breaks++;
+  const alphabet = alphabetEnd - breaks;
+  const n = alphabet + pads;
+  const whole = n - (n % 4);
+  // Pads sit at alphabet positions alphabet .. alphabet + pads - 1.
+  const counted = Math.max(0, Math.min(pads, whole - alphabet));
+  if (counted > 2) return null;
+  return (whole / 4) * 3 - counted;
+}
+
 function decodeContent(body: string, cte: string): Uint8Array {
   if (cte === "base64") {
+    // One pass over the body for the ordinary case (MCPE-34: the regex clean,
+    // atob and copy loop below cost a 25 MB attachment its CPU budget). Odd
+    // bodies return null and take the lenient path below, unchanged.
+    const started = performance.now();
+    const fast = decodeBase64Lenient(body);
+    recordStage("decode", started);
+    if (fast) return fast;
     const clean = body.replace(/[^A-Za-z0-9+/=]/g, "");
     // Trim to a whole quantum. A complete part is always a multiple of four
     // here, but a PARTIAL fetch is not: the preview path asks for the first 2KB

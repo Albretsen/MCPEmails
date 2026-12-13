@@ -1,0 +1,96 @@
+{
+  "_sources": [
+    "https://help-centre.talktalk.co.uk/Email/Check_settings/Email_settings_to_access_TalkTalk_emails",
+    "https://help-centre.talktalk.co.uk/Email/Find_info_or_guidance_about_my_product/Email_Transition_FAQs",
+    "https://help-centre.talktalk.co.uk/Email/Find_info_or_guidance_about_my_Email/Login_is_disabled_email_error_message",
+    "https://help-centre.talktalk.co.uk/Email/Find_info_or_guidance_about_my_Email/TalkTalk_Mail_webmail_Storage_Quota"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Votre mot de passe de messagerie TalkTalk, celui du webmail",
+    "helpUrl": "https://help-centre.talktalk.co.uk/Email/Check_settings/Email_settings_to_access_TalkTalk_emails",
+    "usernameForm": "Votre adresse e-mail TalkTalk complète.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "TalkTalk Mail dans Claude : IMAP sur mail.talktalk.net",
+    "description": "Connectez TalkTalk Mail à Claude ou tout client MCP sur mail.talktalk.net:993, avec votre adresse e-mail et son mot de passe. Sans mot de passe d'application."
+  },
+  "hero": {
+    "eyebrow": "TalkTalk + IA",
+    "titleLine1": "Connectez TalkTalk Mail à Claude,",
+    "titleLine2": "Cursor, ChatGPT, tout client MCP",
+    "lead": "Offrez à votre agent IA une vraie boîte TalkTalk. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier en IMAP avec les serveurs que TalkTalk publie pour les applications de messagerie.",
+    "answer": "Claude ne peut pas accéder seul à TalkTalk Mail. MCPEmails est un serveur MCP hébergé qui le connecte en IMAP sur mail.talktalk.net, port 993, en s'authentifiant avec votre adresse e-mail et le mot de passe de votre webmail TalkTalk, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. TalkTalk ne demande aucun mot de passe d'application, et il n'y a rien à activer au préalable. Si vous n'êtes plus client haut débit TalkTalk, vérifiez que la boîte est bien passée au service payant Everymail : les boîtes non abonnées ont été fermées en juillet 2026. Une boîte est gratuite, pour toujours.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "Mot de passe de messagerie, adresse complète comme identifiant",
+    "meta2": "E-mails récupérés en direct, jamais stockés"
+  },
+  "method": {
+    "title": "Comment TalkTalk Mail se connecte : IMAP sur 993, envoi sur 587",
+    "body": "La page de réglages de TalkTalk donne <code>mail.talktalk.net</code> sur le port 993 en SSL/TLS pour le courrier entrant et <code>smtp.talktalk.net</code> sur le port 587 en STARTTLS pour le courrier sortant. Ses guides de configuration demandent de saisir votre adresse e-mail comme nom d'utilisateur, avec le mot de passe de votre webmail. TalkTalk précise que le chiffrement MD5 du mot de passe n'est plus pris en charge : le mot de passe est donc envoyé tel quel, à l'intérieur de la connexion chiffrée. C'est ainsi que MCPEmails se connecte."
+  },
+  "setup": [
+    {
+      "h": "Créez votre compte MCPEmails gratuit",
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte pour toujours et ne demande aucune carte bancaire."
+    },
+    {
+      "h": "Vérifiez que la boîte est active et que vous connaissez son mot de passe",
+      "p": "Connectez-vous au webmail TalkTalk avec l'adresse et le mot de passe. Si cela fonctionne, le même couple fonctionne ici. Si TalkTalk affiche un message indiquant que le compte est bloqué pour activité suspecte, réinitialisez d'abord le mot de passe : d'ici là, les applications de messagerie restent bloquées."
+    },
+    {
+      "h": "Saisissez l'adresse et son mot de passe dans MCPEmails",
+      "p": "Choisissez IMAP / SMTP, puis saisissez votre adresse e-mail complète et votre mot de passe. Si les serveurs ne sont pas renseignés automatiquement, indiquez <code>mail.talktalk.net</code> sur le port 993 pour IMAP et <code>smtp.talktalk.net</code> sur le port 587 pour SMTP."
+    },
+    {
+      "h": "Collez l'URL MCP dans votre client IA",
+      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier TalkTalk Mail."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Les anciens clients ont dû passer à Everymail en 2026",
+      "p": "La FAQ de transition de TalkTalk concerne les personnes qui ne sont plus clientes haut débit et celles qui avaient Mail Plus. Les boîtes non abonnées à Everymail au 16 juin 2026 ne pouvaient plus envoyer, et au 7 juillet 2026 le compte était définitivement fermé. Les clients haut débit actuels de TalkTalk ne sont pas concernés. Pour ceux qui se sont abonnés, TalkTalk indique que l'adresse et les identifiants restent les mêmes et qu'aucune migration n'est nécessaire."
+    },
+    {
+      "h": "Un blocage de sécurité arrête toutes les applications de messagerie",
+      "p": "Quand TalkTalk détecte une activité suspecte, il bloque le compte et les applications de messagerie signalent que la connexion est désactivée. Réinitialiser le mot de passe lève le blocage. TalkTalk ajoute qu'une boîte bloquée est définitivement supprimée si personne n'y accède de nouveau dans les 6 mois."
+    },
+    {
+      "h": "Une boîte pleine ne peut ni recevoir ni envoyer",
+      "p": "TalkTalk vous avertit à 80 % puis à 90 % du quota de stockage. Une fois la boîte pleine, vous ne pouvez plus ni recevoir ni envoyer, et vos correspondants reçoivent un message de rejet pour quota dépassé. Un agent libère vite de la place : demandez-lui de lister les messages les plus volumineux et les plus anciens, puis de supprimer ceux que vous choisissez."
+    }
+  ],
+  "limits": [
+    "TalkTalk inclut jusqu'à 5 boîtes pour les clients haut débit et fibre. Chacune se connecte comme une boîte distincte.",
+    "Lors de notre test, le serveur d'envoi a annoncé une taille maximale de message de 104 857 600 octets (100 Mo). Les pages d'aide de TalkTalk ne donnent pas de limite propre pour les pièces jointes.",
+    "Le serveur annonce IDLE avant la connexion mais pas MOVE : un déplacement se fait donc par copie puis suppression."
+  ],
+  "faq": [
+    {
+      "q": "Claude fonctionne-t-il avec TalkTalk Mail ?",
+      "a": "Pas seul. Claude n'a pas de connecteur TalkTalk Mail intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude accès à ce courrier, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+    },
+    {
+      "q": "Quels sont les réglages IMAP et SMTP de TalkTalk Mail ?",
+      "a": "IMAP : mail.talktalk.net sur le port 993 en SSL/TLS. SMTP : smtp.talktalk.net sur le port 587 en STARTTLS. Le nom d'utilisateur est votre adresse e-mail et le mot de passe est celui de votre messagerie. Les deux serveurs ont été confirmés par une connexion TLS réelle à la date indiquée sur cette page."
+    },
+    {
+      "q": "Faut-il un mot de passe d'application pour TalkTalk Mail ?",
+      "a": "Non. Les pages d'aide de TalkTalk ne mentionnent aucun mot de passe d'application. Les applications de messagerie se connectent avec la même adresse et le même mot de passe que le webmail."
+    },
+    {
+      "q": "Mon adresse TalkTalk fonctionne-t-elle encore après mon départ de TalkTalk haut débit ?",
+      "a": "Seulement si elle est passée à Everymail, le service payant qui a remplacé Mail Plus. La FAQ de TalkTalk indique que les boîtes non abonnées ont été fermées pour de bon le 7 juillet 2026. Si le webmail vous laisse encore entrer, la boîte est active et peut être connectée."
+    },
+    {
+      "q": "Mon courrier TalkTalk Mail est-il stocké sur vos serveurs ?",
+      "a": "Non. Les messages sont récupérés en direct chez TalkTalk en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le corps des messages n'est pas conservé."
+    }
+  ],
+  "ctaBand": {
+    "title": "Offrez une boîte TalkTalk Mail à votre IA",
+    "sub": "Connectez TalkTalk Mail en quelques minutes avec les réglages que TalkTalk publie. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

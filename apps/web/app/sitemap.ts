@@ -2,8 +2,22 @@ import { MetadataRoute } from 'next';
 import { localePath, languageAlternates, languageAlternatesFor } from '@/i18n/seo';
 import { releasedProviders } from '@/lib/connect/release.mjs';
 import { CLIENTS } from '@/lib/clients/clients.mjs';
+import {
+  CLIENT_GUIDE_PROVIDERS,
+  CLIENT_GUIDE_CLIENTS,
+  CLIENT_GUIDES_UPDATED,
+  clientGuidePath,
+  clientGuideLocales,
+} from '@/lib/connect/client-guides.mjs';
+import { clientHubLocales } from '@/lib/clients/content.mjs';
+import { VERTICALS, VERTICAL_LOCALES, VERTICAL_SLUGS, verticalPath } from '@/lib/personas/verticals.mjs';
 import { getAllPosts, getPostLocales } from '@/lib/blog/posts';
 import { blogPostLanguageAlternates } from '@/lib/blog/seo.mjs';
+import { PATH as COMPARE_PATH, PAGE_UPDATED as COMPARE_UPDATED } from '@/lib/compare/email-mcp-servers.mjs';
+import { DATE_MODIFIED as NATIVE_MODIFIED } from '@/lib/compare/native-connectors.mjs';
+import { PATH as ARABIC_GUIDE_PATH, DATE_MODIFIED as ARABIC_GUIDE_MODIFIED } from './[locale]/docs/claude-email-arabic/content.mjs';
+import { PATH as CUSTOM_DOMAIN_PATH, DATE_MODIFIED as CUSTOM_DOMAIN_MODIFIED, LOCALES as CUSTOM_DOMAIN_LOCALES } from './[locale]/connect/custom-domain/content.mjs';
+import { PATH as LOOKUP_PATH, DATE_MODIFIED as LOOKUP_MODIFIED, LOCALES as LOOKUP_LOCALES } from '@/lib/tools/email-settings-lookup.mjs';
 
 /**
  * The provider pages are gated by a release schedule (lib/connect/release.mjs)
@@ -20,8 +34,8 @@ export const revalidate = 3600;
  * Only public marketing pages are included; dashboard, auth, and API routes
  * are private and must not appear in search indexes.
  *
- * Each entry lists its hreflang alternates so search engines discover the
- * Norwegian (/nb/...) variants. The canonical `url` is the default-locale URL.
+ * Each page is listed once per locale it exists in, and every one of those
+ * entries lists the same hreflang alternates (see withLocaleVariants).
  */
 const MARKETING_PAGES: {
   path: string;
@@ -31,35 +45,66 @@ const MARKETING_PAGES: {
   priority: number;
 }[] = [
   { path: '', lastModified: '2026-09-20', changeFrequency: 'weekly', priority: 1.0 },
-  { path: '/pricing', lastModified: '2026-09-20', changeFrequency: 'monthly', priority: 0.9 },
+  { path: '/pricing', lastModified: '2026-10-20', changeFrequency: 'monthly', priority: 0.9 },
   { path: '/docs', lastModified: '2026-08-27', changeFrequency: 'weekly', priority: 0.8 },
   // The provider compatibility matrix: the page written to be cited, and the
   // one whose value depends on being re-verified, hence the higher priority
   // and the visible last-verified date on the page itself.
   { path: '/docs/providers', lastModified: '2026-08-30', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/docs/read-only-access', lastModified: '2026-10-16', changeFrequency: 'monthly', priority: 0.7 },
-  { path: '/native-connectors-vs-mcp', lastModified: '2026-08-27', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/docs/api', lastModified: '2026-10-24', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/docs/microsoft-365-admin-consent', lastModified: '2026-10-29', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/docs/connection-addresses', lastModified: '2026-12-08', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/developers', lastModified: '2026-10-24', changeFrequency: 'monthly', priority: 0.8 },
+  { path: '/native-connectors-vs-mcp', lastModified: NATIVE_MODIFIED, changeFrequency: 'monthly', priority: 0.7 },
   { path: '/self-hosting', lastModified: '2026-08-27', changeFrequency: 'monthly', priority: 0.7 },
-  { path: '/security', lastModified: '2026-08-27', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/security', lastModified: '2026-10-20', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/trust', lastModified: '2026-12-08', changeFrequency: 'monthly', priority: 0.6 },
   { path: '/about', lastModified: '2026-08-29', changeFrequency: 'yearly', priority: 0.5 },
   { path: '/for/founders', lastModified: '2026-08-27', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/for/business', lastModified: '2026-09-20', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/connect', lastModified: '2026-09-26', changeFrequency: 'weekly', priority: 0.9 },
   { path: '/blog', lastModified: '2026-08-02', changeFrequency: 'weekly', priority: 0.7 },
   // Bump lastModified whenever a changelog entry is added.
-  { path: '/changelog', lastModified: '2026-09-08', changeFrequency: 'weekly', priority: 0.6 },
+  { path: '/changelog', lastModified: '2026-10-20', changeFrequency: 'weekly', priority: 0.6 },
   // The monitor writes a new run every five minutes, so the page's content
   // changes daily even when nothing ships.
   { path: '/status', lastModified: '2026-09-08', changeFrequency: 'daily', priority: 0.6 },
-  { path: '/privacy', lastModified: '2026-08-27', changeFrequency: 'yearly', priority: 0.3 },
-  { path: '/terms', lastModified: '2026-07-28', changeFrequency: 'yearly', priority: 0.3 },
+  { path: '/help', lastModified: '2026-10-30', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/privacy', lastModified: '2026-10-20', changeFrequency: 'yearly', priority: 0.3 },
+  { path: '/terms', lastModified: '2026-10-20', changeFrequency: 'yearly', priority: 0.3 },
+  { path: '/withdrawal', lastModified: '2026-10-20', changeFrequency: 'yearly', priority: 0.3 },
+  { path: '/dpa', lastModified: '2026-10-30', changeFrequency: 'yearly', priority: 0.3 },
+  { path: '/cancel', lastModified: '2026-10-20', changeFrequency: 'yearly', priority: 0.3 },
 ];
 
+/** The later of two ISO dates (YYYY-MM-DD...); ISO strings compare as dates. */
+const later = (a: string, b: string) => (b > a ? b : a);
+
+/** A provider page's lastmod: the later of its probe and its last copy edit. */
+function providerLastModified(p: ReturnType<typeof releasedProviders>[number]): string {
+  const probed = p.evidence.verifiedOn;
+  const edited = (p as { contentUpdatedOn?: string }).contentUpdatedOn;
+  return edited && edited > probed ? edited : probed;
+}
+
 export default function sitemap(): MetadataRoute.Sitemap {
+  // The two hubs list their children, so their content changes whenever a
+  // child is added: the blog index with each post, the /connect hub with each
+  // provider wave. A hand-kept date left /blog at 2026-08-02 with posts
+  // published every week since.
+  const indexPosts = getAllPosts().filter((post) => !post.noindex);
+  const newestPost = indexPosts.reduce(
+    (acc, post) => later(acc, new Date(post.updatedAt ?? post.publishedAt).toISOString().slice(0, 10)),
+    '1970-01-01',
+  );
+  const newestProvider = releasedProviders().reduce((acc, p) => later(acc, providerLastModified(p)), '1970-01-01');
+  const derived: Record<string, string> = { '/blog': newestPost, '/connect': newestProvider };
+
   const staticEntries: MetadataRoute.Sitemap = MARKETING_PAGES.map(
     ({ path, lastModified, changeFrequency, priority }) => ({
       url: localePath('en', path),
-      lastModified: new Date(`${lastModified}T00:00:00.000Z`),
+      lastModified: new Date(`${derived[path] ? later(lastModified, derived[path]) : lastModified}T00:00:00.000Z`),
       changeFrequency,
       priority,
       alternates: { languages: languageAlternates(path) },
@@ -70,8 +115,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // which locale/provider pages exist at all. They were hand-listed here while
   // there were six of them; at 106 a hand-maintained list is a list that drifts,
   // and a sitemap that promises a URL the router does not generate is worse
-  // than one that omits it. `languageAlternatesFor` is what keeps the hreflang
-  // honest for the long tail that ships in English only.
+  // than one that omits it. `languageAlternatesFor` keeps the hreflang honest
+  // when a provider is missing a locale: zh is frozen (src/i18n/locale-policy.mjs),
+  // so a provider added after the freeze may have no zh page.
   //
   // Priority follows how much the page can be expected to earn: the generic
   // IMAP page is the largest and best-retaining cohort of connected inboxes,
@@ -84,12 +130,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
   };
   const providerEntries: MetadataRoute.Sitemap = releasedProviders().map((p) => {
     const path = `/connect/${p.slug}`;
-    // The later of the probe date and the last substantive copy change. ISO
-    // dates compare correctly as strings. Outlook and Microsoft 365 were
-    // rewritten for the Graph connector launch long after their IMAP probe.
-    const probed = p.evidence.verifiedOn;
-    const edited = (p as { contentUpdatedOn?: string }).contentUpdatedOn;
-    const lastModified = edited && edited > probed ? edited : probed;
+    // The later of the probe date and the last substantive copy change.
+    // Outlook and Microsoft 365 were rewritten for the Graph connector launch
+    // long after their IMAP probe.
+    const lastModified = providerLastModified(p);
     return {
       url: localePath('en', path),
       lastModified: new Date(`${lastModified}T00:00:00.000Z`),
@@ -122,35 +166,105 @@ export default function sitemap(): MetadataRoute.Sitemap {
     });
 
   // Per-client setup pages and their hub, plus the comparison against the other
-  // email MCP servers. All English-only, so they must use
-  // `languageAlternatesFor` rather than the `languageAlternates` the static map
-  // applies: the latter would advertise hreflang for four locales whose routes
-  // deliberately 404, which is a worse signal than omitting them.
-  const englishOnlyEntries: MetadataRoute.Sitemap = [
-    { path: '/docs/clients', lastModified: '2026-09-08', priority: 0.9 },
+  // email MCP servers. Each lists only the locales its page really exists in,
+  // through `languageAlternatesFor` rather than the five-locale
+  // `languageAlternates` the static map applies: advertising a locale whose
+  // route 404s is a worse signal than omitting it. The client pages take their
+  // list from the same registry their routes are generated from (all five
+  // today; zh may be absent for a client added after the freeze). The
+  // comparison is English-only by design.
+  const partialLocaleEntries: MetadataRoute.Sitemap = [
+    { path: '/docs/clients', lastModified: '2026-12-13', priority: 0.9, locales: clientHubLocales() },
     // 2026-09-26: every client page now names Outlook / Microsoft 365 among the
     // mailboxes it can reach.
     ...CLIENTS.map((c) => ({
       path: `/docs/${c.slug}`,
-      lastModified: '2026-09-26',
+      lastModified: c.slug === 'muse' ? '2026-12-13' : '2026-09-26',
       priority: 0.8,
+      locales: c.locales,
     })),
-    // Dated factual claims about named competitors. Re-verify the sources on
-    // the page before moving this date. The old /email-mcp-servers-compared
+    // Dated factual claims about named competitors. The date is the page's own
+    // PAGE_UPDATED, the same constant behind its visible "Updated" line and its
+    // JSON-LD dateModified. The old /email-mcp-servers-compared
     // slug is deliberately absent: it is a 308 to this one, and a redirect in
     // a sitemap is an instruction to crawl a URL we have just said is wrong.
     {
-      path: '/best-email-mcp-servers',
-      lastModified: '2026-09-12',
+      path: COMPARE_PATH,
+      lastModified: COMPARE_UPDATED,
       priority: 0.8,
+      locales: ['en'],
     },
-  ].map(({ path, lastModified, priority }) => ({
+    // The open provider dataset, English only. Its rows come from the same
+    // probe as the /connect pages; move this date when the probe is re-run.
+    { path: '/docs/providers/data', lastModified: '2026-10-20', priority: 0.7, locales: ['en'] },
+    ...VERTICAL_SLUGS.map((slug) => ({
+      path: verticalPath(slug),
+      lastModified: VERTICALS[slug].lastModified,
+      priority: 0.7,
+      locales: VERTICAL_LOCALES,
+    })),
+    // The free IMAP/SMTP settings lookup. No zh content file (zh is frozen).
+    { path: LOOKUP_PATH, lastModified: LOOKUP_MODIFIED, priority: 0.7, locales: LOOKUP_LOCALES },
+    // One guide per assistant under the top provider pages
+    // (/connect/yahoo/claude ...), in the locales each one exists in.
+    ...CLIENT_GUIDE_PROVIDERS.flatMap((provider) =>
+      CLIENT_GUIDE_CLIENTS.map((client) => ({
+        path: clientGuidePath(provider, client),
+        lastModified: CLIENT_GUIDES_UPDATED,
+        priority: 0.8,
+        locales: clientGuideLocales(provider, client),
+      })),
+    ).filter((e) => e.locales.length > 0),
+    // The own-domain email hub, English only (see its content.mjs).
+    { path: CUSTOM_DOMAIN_PATH, lastModified: CUSTOM_DOMAIN_MODIFIED, priority: 0.8, locales: CUSTOM_DOMAIN_LOCALES },
+  ].map(({ path, lastModified, priority, locales }) => ({
     url: localePath('en', path),
     lastModified: new Date(`${lastModified}T00:00:00.000Z`),
     changeFrequency: 'monthly' as const,
     priority,
-    alternates: { languages: languageAlternatesFor(path, ['en']) },
+    alternates: { languages: languageAlternatesFor(path, locales) },
   }));
 
-  return [...staticEntries, ...providerEntries, ...postEntries, ...englishOnlyEntries];
+  // The Arabic setup guide: one URL under the English route, declared as Arabic.
+  const arabicGuideUrl = localePath('en', ARABIC_GUIDE_PATH);
+  const arabicGuideEntry: MetadataRoute.Sitemap[number] = {
+    url: arabicGuideUrl,
+    lastModified: new Date(`${ARABIC_GUIDE_MODIFIED}T00:00:00.000Z`),
+    changeFrequency: 'monthly',
+    priority: 0.6,
+    alternates: { languages: { ar: arabicGuideUrl } },
+  };
+
+  return withLocaleVariants([...staticEntries, ...providerEntries, ...postEntries, ...partialLocaleEntries, arabicGuideEntry]);
+}
+
+/**
+ * One <url> per language version, each carrying the same full alternate set.
+ *
+ * Google's hreflang sitemap guidance asks for a <url> element for every
+ * language version, not one English <url> whose alternates are the only place
+ * the /nb, /es, /fr, /zh and /de URLs appear. The entries above are built with
+ * the English URL; this copies each one to every locale URL in its own
+ * alternates, so a page that exists only in English (the comparison, the
+ * provider dataset) stays English only, and a post translated into two
+ * locales gets exactly two more entries.
+ */
+function withLocaleVariants(entries: MetadataRoute.Sitemap): MetadataRoute.Sitemap {
+  const out: MetadataRoute.Sitemap = [];
+  const seen = new Set<string>();
+  for (const entry of entries) {
+    const languages = entry.alternates?.languages ?? {};
+    const urls = [
+      entry.url,
+      ...Object.entries(languages)
+        .filter(([lang]) => lang !== 'x-default')
+        .map(([, url]) => url as string),
+    ];
+    for (const url of urls) {
+      if (!url || seen.has(url)) continue;
+      seen.add(url);
+      out.push({ ...entry, url });
+    }
+  }
+  return out;
 }

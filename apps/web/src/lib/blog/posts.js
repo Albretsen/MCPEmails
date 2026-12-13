@@ -9,14 +9,41 @@
  * <time> elements.
  */
 
-/** Author records, keyed by id, reused across posts and for E-E-A-T author markup. */
+/**
+ * Author records, keyed by id, reused across posts and for E-E-A-T author
+ * markup. `role` and `bio` are per-locale maps (resolved by getAuthor), because
+ * the byline and the author card render on every translated post: /de, /pt and
+ * /ja showed them in English under a translated article.
+ */
 export const AUTHORS = {
   asgeir: {
     id: 'asgeir',
     name: 'Asgeir Albretsen',
-    role: 'Founder & Engineer, MCPEmails',
+    role: {
+      en: 'Founder & Engineer, MCPEmails',
+      nb: 'Gründer og utvikler, MCPEmails',
+      es: 'Fundador e ingeniero, MCPEmails',
+      fr: 'Fondateur et ingénieur, MCPEmails',
+      de: 'Gründer und Entwickler, MCPEmails',
+      pt: 'Fundador e engenheiro, MCPEmails',
+      ja: 'MCPEmails 創業者・エンジニア',
+      it: 'Fondatore e ingegnere, MCPEmails',
+      ko: 'MCPEmails 창업자 겸 엔지니어',
+      zh: 'MCPEmails 创始人兼工程师',
+    },
     avatar: '/blog/author-asgeir.svg',
-    bio: 'Asgeir builds MCPEmails — the bridge that lets AI agents read, search, and send real email over the Model Context Protocol. He writes about agents, email infrastructure, and developer experience.',
+    bio: {
+      en: 'Asgeir builds MCPEmails, the bridge that lets AI agents read, search and send real email over the Model Context Protocol. He writes about agents, email infrastructure and developer experience.',
+      nb: 'Asgeir bygger MCPEmails, broen som lar AI-agenter lese, søke i og sende ekte e-post over Model Context Protocol. Han skriver om agenter, e-postinfrastruktur og utvikleropplevelse.',
+      es: 'Asgeir desarrolla MCPEmails, el puente que permite a los agentes de IA leer, buscar y enviar correo real a través del Model Context Protocol. Escribe sobre agentes, infraestructura de correo y experiencia de desarrollo.',
+      fr: "Asgeir développe MCPEmails, la passerelle qui permet aux agents IA de lire, rechercher et envoyer de vrais e-mails via le Model Context Protocol. Il écrit sur les agents, l'infrastructure e-mail et l'expérience développeur.",
+      de: 'Asgeir entwickelt MCPEmails, die Brücke, über die KI-Agenten echte E-Mails per Model Context Protocol lesen, durchsuchen und senden. Er schreibt über Agenten, E-Mail-Infrastruktur und Developer Experience.',
+      pt: 'Asgeir desenvolve o MCPEmails, a ponte que permite a agentes de IA ler, pesquisar e enviar e-mails de verdade pelo Model Context Protocol. Ele escreve sobre agentes, infraestrutura de e-mail e experiência do desenvolvedor.',
+      ja: 'Asgeirは、AIエージェントがModel Context Protocolを通じて実際のメールを読み、検索し、送信できるようにする橋渡し役、MCPEmailsを開発しています。エージェント、メールインフラ、開発者体験について執筆しています。',
+      it: "Asgeir sviluppa MCPEmails, il ponte che permette agli agenti AI di leggere, cercare e inviare email vere tramite il Model Context Protocol. Scrive di agenti, infrastruttura email ed esperienza degli sviluppatori.",
+      ko: 'Asgeir는 AI 에이전트가 Model Context Protocol을 통해 실제 이메일을 읽고, 검색하고, 보낼 수 있게 해 주는 MCPEmails를 만들고 있습니다. 에이전트, 이메일 인프라, 개발자 경험에 대해 글을 씁니다.',
+      zh: 'Asgeir 开发 MCPEmails，一座让 AI 智能体通过 Model Context Protocol 读取、搜索和发送真实邮件的桥梁。他撰写关于智能体、邮件基础设施和开发者体验的文章。',
+    },
     url: 'https://mcpemails.com/blog',
     // No `twitter` handle: @mcpemails does not exist on X, so the
     // author-card link is intentionally omitted rather than pointing at a
@@ -53,8 +80,24 @@ import connectChatgptToEmail from './posts/connect-chatgpt-to-email';
 import manageMultipleEmailAccounts from './posts/manage-multiple-email-accounts-with-ai';
 import automatedEmailTriageRules from './posts/automated-email-triage-rules';
 import connectBusinessCustomDomain from './posts/connect-business-email-custom-domain-to-ai-agent';
+import sharedInbox from './posts/shared-inbox-chatgpt-claude';
 import aiEmailForAgencies from './posts/ai-email-for-agencies-and-client-work';
 import multipleAccountsClaudeChatgpt from './posts/multiple-email-accounts-in-claude-and-chatgpt';
+import canClaudeReadMyEmail from './posts/can-claude-read-my-email';
+import claudeCustomConnectorsExplained from './posts/claude-custom-connectors-explained';
+import whatIsAnAppPassword from './posts/what-is-an-app-password';
+import scheduleEmailWithClaudeAndChatgpt from './posts/schedule-email-with-claude-and-chatgpt';
+import connectClaudeOutlookComHotmail from './posts/connect-claude-to-outlook-com-hotmail';
+import connectClaudeToAppleMail from './posts/connect-claude-to-apple-mail';
+import chatgptIcloudMailPlugin from './posts/chatgpt-icloud-mail-plugin';
+import connectYahooMailToChatgptAndClaude from './posts/connect-yahoo-mail-to-chatgpt-and-claude';
+import connectChatgptOutlookComHotmail from './posts/connect-chatgpt-to-outlook-com-hotmail';
+import dailyEmailBriefing from './posts/daily-email-briefing-with-claude-and-chatgpt';
+import multipleAccountsClaudeCowork from './posts/multiple-email-accounts-in-claude-cowork';
+import connectAnyEmailToClaudeAndChatgpt from './posts/connect-any-email-to-claude-and-chatgpt';
+import canGeminiReadMyEmail from './posts/can-gemini-read-my-email';
+import canChatgptReadMyEmail from './posts/can-chatgpt-read-my-email';
+import canGrokReadMyEmail from './posts/can-grok-read-my-email';
 
 // Sidecar translations: { [slug]: { [locale]: { title, description, coverAlt, content } } }.
 import TRANSLATIONS from './translations';
@@ -89,17 +132,33 @@ const MODULE_POSTS = [
   manageMultipleEmailAccounts,
   automatedEmailTriageRules,
   connectBusinessCustomDomain,
+  sharedInbox,
   aiEmailForAgencies,
   multipleAccountsClaudeChatgpt,
+  canClaudeReadMyEmail,
+  claudeCustomConnectorsExplained,
+  whatIsAnAppPassword,
+  scheduleEmailWithClaudeAndChatgpt,
+  connectClaudeOutlookComHotmail,
+  connectClaudeToAppleMail,
+  chatgptIcloudMailPlugin,
+  connectYahooMailToChatgptAndClaude,
+  connectChatgptOutlookComHotmail,
+  dailyEmailBriefing,
+  multipleAccountsClaudeCowork,
+  connectAnyEmailToClaudeAndChatgpt,
+  canGeminiReadMyEmail,
+  canChatgptReadMyEmail,
+  canGrokReadMyEmail,
 ];
 
 /** @type {Array<import('./types').Post>} */
 export const POSTS = [
   {
     slug: 'give-your-ai-agent-an-inbox',
-    title: 'Give your AI agent an inbox: a practical guide to email over MCP',
+    title: 'Give Your AI Agent an Inbox: Email over MCP',
     description:
-      'Why connecting email to your AI agent is harder than it looks — and how the Model Context Protocol makes Gmail, Outlook, and IMAP a single, secure endpoint your agent can actually use.',
+      'Why connecting email to your AI agent is harder than it looks, and how the Model Context Protocol makes Gmail, Outlook and IMAP one secure endpoint.',
     cover: '/blog/cover-agent-inbox.svg',
     coverAlt: 'Give your AI agent an inbox — MCPEmails',
     authorId: 'asgeir',
@@ -115,7 +174,7 @@ This post walks through why that last mile is deceptively hard, and how the [Mod
 
 Email looks like a solved problem. It is not — at least not for an autonomous agent. Three things get in the way:
 
-1. **Auth is provider-specific.** Gmail wants OAuth with the right scopes. Outlook wants Microsoft identity. Fastmail wants an app password. Each has its own token lifecycle and failure modes.
+1. **Auth is provider-specific.** Gmail wants an app password and 2-Step Verification. Outlook wants Microsoft identity. Fastmail wants its own sign-in or an app password. Each has its own token lifecycle and failure modes.
 2. **Credentials are radioactive.** You do not want a mailbox password sitting in a chat transcript, a log line, or a vector store. Ever.
 3. **The "shape" of email is messy.** MIME, threading, HTML vs. plain text, attachments, folders that are really labels. An agent needs a clean, predictable interface — not raw RFC 5322.
 
@@ -189,8 +248,32 @@ Give your agent verbs, not passwords — and let it get to work.`,
  * reorder; any post not listed falls to the end (newest publishedAt first).
  */
 const RELEVANCE_ORDER = [
-  'approve-ai-agent-email-sends',
-  'ai-agent-email-workflows-and-prompts',
+  // The three posts search actually sends people to lead (GSC, 28 days to
+  // 2026-10-17: 79, 42 and 20 clicks, together 58% of blog clicks), and the
+  // first one turns signups into payers better than any provider page (5 of
+  // 42 in 90 days). Before 2026-10-20 they sat 10th to 12th, behind posts with
+  // no clicks. blog-order.test.mjs pins the first three.
+  'connect-claude-to-email',
+  'claude-imap-connector',
+  // `openai-mcp` is the best-converting MCP client we have (16% of those
+  // workspaces pay, against 8% for claude-code).
+  'connect-chatgpt-to-email',
+  'multiple-email-accounts-in-claude-and-chatgpt',
+  'shared-inbox-chatgpt-claude',
+  // Added 2026-11-11: the roundup for "connect my Yahoo / IMAP / custom domain
+  // / several mailboxes to Claude or ChatGPT", the questions answer engines
+  // were answering with other vendors' names.
+  'connect-any-email-to-claude-and-chatgpt',
+  'multiple-email-accounts-in-claude-cowork',
+  'can-claude-read-my-email',
+  // Added 2026-12-07: the Gemini twin of the post above, English only.
+  'can-gemini-read-my-email',
+  // Added 2026-12-07: the same question for ChatGPT and Grok.
+  'can-chatgpt-read-my-email',
+  'can-grok-read-my-email',
+  'connect-email-to-ai-agent-under-2-minutes',
+  'connect-claude-to-apple-mail',
+  'claude-custom-connectors-explained',
   // Multi-mailbox is the buyer profile: every paying workspace to date runs two
   // or more inboxes, and inbox COUNT is the value metric the plans are priced
   // on, so this is the highest-intent page on the blog.
@@ -199,23 +282,28 @@ const RELEVANCE_ORDER = [
   // and a custom-domain mailbox is the thing that identifies them, so this sits
   // directly behind the multi-mailbox page.
   'connect-business-email-custom-domain-to-ai-agent',
+  'what-is-an-app-password',
   // Agencies are the multi-mailbox buyer at its most extreme: a workspace per
   // client, and the only segment that needs Team.
   'ai-email-for-agencies-and-client-work',
+  // Led the index until 2026-10-20 with no search clicks and no signups.
+  'approve-ai-agent-email-sends',
+  'ai-agent-email-workflows-and-prompts',
   'extract-email-attachments-for-ai',
   'prevent-duplicate-ai-agent-email-sends',
   'gmail-labels-vs-imap-folders-ai-agents',
-  'connect-email-to-ai-agent-under-2-minutes',
-  'connect-claude-to-email',
-  // Sits beside the Claude setup guide because `openai-mcp` is the
-  // best-converting MCP client we have (16% of those workspaces pay, against
-  // 8% for claude-code), and until now nothing on the blog served it.
-  'connect-chatgpt-to-email',
-  'claude-imap-connector',
   // Retention content for the heaviest free users: the two largest free
   // workspaces run 70 and 57 standing triage rules between them.
   'automated-email-triage-rules',
+  'schedule-email-with-claude-and-chatgpt',
+  'daily-email-briefing-with-claude-and-chatgpt',
   'connect-gmail-to-claude',
+  'connect-claude-to-outlook-com-hotmail',
+  // Added 2026-10-29: provider-in-ChatGPT queries the built-in plugins miss
+  // (iCloud beyond the new plugin, Yahoo, personal Outlook.com).
+  'connect-chatgpt-to-outlook-com-hotmail',
+  'connect-yahoo-mail-to-chatgpt-and-claude',
+  'chatgpt-icloud-mail-plugin',
   'email-signatures-for-claude',
   'inbox-zero-with-ai-claude',
   'how-to-give-your-ai-agent-email-access',
@@ -254,9 +342,18 @@ export function getPost(slug) {
   return POSTS.find((p) => p.slug === slug);
 }
 
-/** Resolve a post's author record. */
-export function getAuthor(post) {
-  return AUTHORS[post.authorId];
+/**
+ * A post's author with `role` and `bio` resolved to strings for `locale`
+ * (English when the locale has none). Without a locale the English record.
+ */
+export function getAuthor(post, locale = 'en') {
+  const author = AUTHORS[post.authorId];
+  if (!author) return author;
+  return {
+    ...author,
+    role: resolveLocalized(author.role, locale),
+    bio: resolveLocalized(author.bio, locale),
+  };
 }
 
 // ---------------------------------------------------------------------------

@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://www.assistance.bouyguestelecom.fr/s/article/logiciel-messagerie-emails-bbox",
+    "https://www.assistance.bouyguestelecom.fr/s/article/envoi-reception-emails-bbox",
+    "https://www.assistance.bouyguestelecom.fr/s/article/creer-email-bbox-supplementaire"
+  ],
+  "auth": {
+    "method": "account-password",
+    "label": "Tu contraseña de Bouygues Telecom, la misma que la del Espace Client",
+    "helpUrl": "https://www.assistance.bouyguestelecom.fr/s/article/logiciel-messagerie-emails-bbox",
+    "usernameForm": "Tu dirección de correo @bbox.fr, completa.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Correo Bbox de Bouygues en Claude: IMAP en imap.bbox.fr",
+    "description": "Conecta un buzón de bbox.fr a Claude u otro cliente MCP en imap.bbox.fr:993. Entra con tu dirección @bbox.fr y la contraseña que usas en el Espace Client."
+  },
+  "hero": {
+    "eyebrow": "Correo Bbox + IA",
+    "titleLine1": "Conecta el correo de Bouygues Telecom a Claude,",
+    "titleLine2": "Cursor, ChatGPT y cualquier cliente MCP",
+    "lead": "Dale a tu agente de IA una bandeja real de bbox.fr. Lee, busca, envía, responde, programa y organiza tu correo de Bouygues Telecom por IMAP con los servidores que Bouygues publica para los programas de correo.",
+    "answer": "Claude no puede acceder por sí solo al correo de Bouygues Telecom. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en imap.bbox.fr en el puerto 993, autenticándose con tu dirección @bbox.fr y su contraseña, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. Bouygues usa una sola contraseña para el buzón y para el Espace Client: si cambias una, has cambiado la otra. No hay contraseña de aplicación ni nada que activar antes. Una bandeja es gratis, para siempre.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "Contraseña del Espace Client, dirección @bbox.fr",
+    "meta2": "El correo se obtiene en vivo, nunca se almacena"
+  },
+  "method": {
+    "title": "Cómo se conecta el correo de bbox.fr: IMAP en el 993, envío en el 465",
+    "body": "La guía de Bouygues Telecom para programas de correo indica IMAP como tipo de cuenta, <code>imap.bbox.fr</code> en el puerto 993 con SSL como servidor, y <code>smtp.bbox.fr</code> en el puerto 465 con SSL como servidor de envío. Introduces tu dirección @bbox y la contraseña que le corresponde. Esa contraseña es también la de tu área de cliente: la guía para cambiarla dice que cambias automáticamente la contraseña del <b>espace client</b>, porque las dos son idénticas."
+  },
+  "setup": [
+    {
+      "h": "Crea tu cuenta gratis en MCPEmails",
+      "p": "Regístrate en mcpemails.com. El plan gratuito conecta una bandeja para siempre y no pide tarjeta."
+    },
+    {
+      "h": "Asegúrate de que sabes la contraseña de la dirección",
+      "p": "Para la dirección principal es tu contraseña de Bouygues Telecom. Para cambiarla en la web, abre <b>Mes informations perso</b> y usa el lápiz que hay junto a <b>Mot de passe</b>; Bouygues lo confirma con un código enviado por SMS y por correo. En una dirección secundaria, solo el titular de la dirección principal puede definirla, en <b>Options</b>, <b>Gérer mes adresses e-mail</b>, <b>Modifier le mot de passe</b>."
+    },
+    {
+      "h": "Introduce la dirección y su contraseña en MCPEmails",
+      "p": "Elige IMAP / SMTP e introduce la dirección @bbox.fr y su contraseña. Si los servidores no aparecen ya rellenados, introduce <code>imap.bbox.fr</code> en el puerto 993 y <code>smtp.bbox.fr</code> en el puerto 465."
+    },
+    {
+      "h": "Pega la URL MCP en tu cliente de IA",
+      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de Bouygues Telecom."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "El servidor es imap.bbox.fr, sin un 4",
+      "p": "Algunas aplicaciones de correo detectan <code>imap4.bbox.fr</code> por su cuenta. Las instrucciones de Bouygues para iPhone te dicen que quites el 4 que sigue a imap en el campo del servidor de entrada. Los dos nombres respondieron a nuestro sondeo, pero <code>imap.bbox.fr</code> es el que documenta Bouygues."
+    },
+    {
+      "h": "Cambiar la contraseña cierra la sesión en todas las aplicaciones y cambia tu acceso al Espace Client",
+      "p": "Como el buzón y el área de cliente comparten una sola contraseña, un cambio hecho en cualquiera de los dos se aplica a ambos. Bouygues señala que se te pedirá que vuelvas a iniciar sesión con la contraseña nueva. Después de un cambio, abre Bandejas de entrada en MCPEmails y elige Reconectar."
+    },
+    {
+      "h": "El correo sigue accesible 6 meses después de darte de baja",
+      "p": "Bouygues dice que, una vez dada de baja la línea, tus correos de Bbox siguen accesibles durante 6 meses. Si vas a dejar Bouygues, ese es el margen que tienes para que un agente te ayude a ordenar y reenviar lo que quieras conservar."
+    }
+  ],
+  "limits": [
+    "Bouygues da 1 GB de almacenamiento de correo con una oferta Bbox y 5 GB con Bbox Pro y Pro+, y vende una opción que sube una oferta Bbox a 5 GB.",
+    "Al sondearlo, el servidor de envío anunció un tamaño máximo de mensaje de 28.735.780 bytes, unos 27 MB. Las páginas de ayuda que leímos no indican ningún límite para los adjuntos.",
+    "El servidor no anuncia ni MOVE ni IDLE antes de iniciar sesión, así que mover un mensaje se hace copiándolo y borrando después el original, y el correo nuevo se detecta consultando periódicamente."
+  ],
+  "faq": [
+    {
+      "q": "¿Funciona Claude con el correo de Bouygues Telecom?",
+      "a": "No por sí solo. Claude no tiene un conector integrado para el correo de Bouygues Telecom y no puede abrir una conexión IMAP por sí mismo. Conectar un servidor MCP como MCPEmails al buzón por IMAP le da a Claude acceso a ese correo, y la misma conexión funciona desde Cursor, ChatGPT y otros clientes MCP."
+    },
+    {
+      "q": "¿Cuál es la configuración IMAP y SMTP de bbox.fr?",
+      "a": "IMAP es imap.bbox.fr en el puerto 993 con SSL. SMTP es smtp.bbox.fr en el puerto 465 con SSL. Inicias sesión con tu dirección @bbox.fr y su contraseña. Ambos servidores se confirmaron con una conexión TLS real en la fecha que figura en esta página."
+    },
+    {
+      "q": "¿Hay una contraseña aparte para el correo de Bouygues?",
+      "a": "No. Bouygues dice que la contraseña del buzón y la del Espace Client son idénticas, y que cambiar una cambia la otra."
+    },
+    {
+      "q": "¿Puedo conectar una dirección @bbox.fr secundaria?",
+      "a": "Sí. Bouygues permite hasta 9 direcciones adicionales, cada una con su propia contraseña, que define el titular de la dirección principal. Conecta cada una como una bandeja independiente."
+    },
+    {
+      "q": "¿Se almacena mi correo de Bouygues Telecom en sus servidores?",
+      "a": "No. Los mensajes se obtienen en vivo de Bouygues Telecom por IMAP en cada solicitud y se pasan a tu cliente de IA. Las credenciales se cifran en reposo y el cuerpo de los mensajes no se conserva."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a tu IA una bandeja de correo de Bouygues Telecom",
+    "sub": "Conecta el correo de Bouygues Telecom en minutos con la configuración que publica Bouygues Telecom. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

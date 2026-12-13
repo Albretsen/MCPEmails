@@ -904,11 +904,14 @@ async function main() {
     expect("current again: Send on", c.softOff(c.btn(/^Send$/)), false);
     expect("no fold notice", /Newer version below|kept here/.test(c.text()), false);
     const claims = bus.claims();
-    expect("one claim", claims.length, 1);
-    expect("naming the newer card's id, so that card folds", claims[0]?.ids?.includes(c.mod.signalTag("Drafts:103")), true);
-    expect("and the id it holds now", claims[0]?.ids?.includes(c.mod.signalTag("Drafts:104")), true);
-    expect("with the revision it was mounted with", claims[0]?.mounted, 1);
-    expect("and no draft text", /My own|rewrite|Quarterly|dana@|Drafts:/.test(JSON.stringify(claims[0])), false);
+    expect("two claims: one at the press, one at the answer", claims.length, 2);
+    expect("the first is pending", claims[0]?.pending, true);
+    expect("and already names the newer card's id, so that card folds", claims[0]?.ids?.includes(c.mod.signalTag("Drafts:103")), true);
+    expect("the second is settled", claims[1]?.pending, undefined);
+    expect("naming the newer card's id, so that card folds", claims[1]?.ids?.includes(c.mod.signalTag("Drafts:103")), true);
+    expect("and the id it holds now", claims[1]?.ids?.includes(c.mod.signalTag("Drafts:104")), true);
+    expect("with the revision it was mounted with", claims[1]?.mounted, 1);
+    expect("and no draft text", /My own|rewrite|Quarterly|dana@|Drafts:/.test(JSON.stringify(claims)), false);
     bus.close();
     await c.done();
   }
@@ -966,6 +969,77 @@ async function main() {
     await c.done();
   }
 
+  // ── 4l-4m. The claim goes out at the PRESS of Save (re-test 2026-10-17) ──
+  //
+  // Live, the newer card kept Send on for ~3.5 s (Outlook) to ~5 s (Gmail)
+  // after Save was pressed in the older card, folding only when the save's
+  // answer landed. Now a pending claim goes out at the press, and a save that
+  // does not store withdraws it.
+
+  group("4l. Save sends a pending claim before its answer, and a failed save releases it");
+  {
+    const bus = listen();
+    const c = await card({ revision: 1 }, { channel: true });
+    bus.heard.length = 0;
+    let answer;
+    c.tools.draft_editor_save = () => new Promise((r) => { answer = r; });
+    c.input("d-subject", "My own subject");
+    await settle();
+    c.press(c.btn(/^Save$/));
+    await settle();
+    const early = bus.claims();
+    expect("a claim is out while the save is in flight", early.length, 1);
+    expect("marked pending", early[0]?.pending, true);
+    expect("naming this draft", early[0]?.ids?.includes(c.mod.signalTag("Drafts:102")), true);
+    answer(failedResult("draft_changed", "This draft changed somewhere else."));
+    await settle();
+    await settle();
+    const after2 = bus.heard.filter((m) => m.kind === "release");
+    expect("a refused save releases the claim", after2.length, 1);
+    expect("from the same frame", after2[0]?.from, early[0]?.from);
+    expect("no settled claim follows", bus.claims().length, 1);
+    expect("and no draft text", /My own|Quarterly|dana@|Drafts:/.test(JSON.stringify(bus.heard)), false);
+    bus.close();
+    await c.done();
+  }
+
+  group("4m. a pending claim folds this card at once; only its own release unfolds it");
+  {
+    const c = await card({ revision: 2, draft_id: "Drafts:103", resolved_from: "Drafts:102" });
+    const pendingFrom = (from, kind = "claim") =>
+      c.w.dispatchEvent(new c.w.StorageEvent("storage", {
+        key: c.mod.SIGNAL_KEY,
+        newValue: JSON.stringify({
+          t: "mcpemails-draft/1", from, kind, ...(kind === "claim" ? { pending: true } : {}),
+          ids: [c.mod.signalTag("Drafts:102")], inbox: c.mod.signalTag(INBOX), revision: 1, mounted: 1,
+        }),
+      }));
+    expect("before: Send on", c.softOff(c.btn(/^Send$/)), false);
+    pendingFrom("frame-a");
+    await settle();
+    expect("folded at the press, before any save answers", c.isEditor(), false);
+    expect("no Send", !!c.btn(/^Send$/), false);
+    pendingFrom("frame-a"); // the second carrier's copy of the same claim
+    await settle();
+    pendingFrom("frame-b", "release");
+    await settle();
+    expect("another frame's release does nothing", c.isEditor(), false);
+    pendingFrom("frame-a", "release");
+    await settle();
+    expect("its own release unfolds it", c.isEditor(), true);
+    expect("Send on again", c.softOff(c.btn(/^Send$/)), false);
+    expectJson("no read at any point", c.calls, []);
+    // A settled claim after a pending one: a later release changes nothing.
+    pendingFrom("frame-a");
+    await settle();
+    claimFrom(c, ["Drafts:102", "Drafts:104"], 1, 3);
+    await settle();
+    pendingFrom("frame-a", "release");
+    await settle();
+    expect("after a settled claim, a release leaves it folded", c.isEditor(), false);
+    await c.done();
+  }
+
   group("4k. a model's draft_read mount announces nothing");
   {
     const bus = listen();
@@ -974,6 +1048,183 @@ async function main() {
     expect("no hint for a read", bus.heard.length, 0);
     bus.close();
     await c.done();
+  }
+
+  // ── 9. ChatGPT lists one tool per operation, and refuses `draft` ─────────
+  //
+  // Live, 2026-11-02: Send pressed in ChatGPT went to its backend as tools/call
+  // `draft`, the backend answered 404 {"detail":"MCP Resource not found"}, and
+  // the call never reached the server. The card read it as a lost answer.
+
+  const NOT_LISTED = { error: { code: -32000, message: '{"detail":"MCP Resource not found"}' } };
+  const SAID_SO = { per_operation_tools: true };
+  const opCard = async (field = {}) => {
+    const c = await boot();
+    c.mod.setSendUndoMs(UNDO);
+    c.deliver(TOOL_INPUT);
+    c.push({ ...draftEnvelope(), ...field });
+    await settle();
+    return c;
+  };
+  const named = (c) => c.calls.map((x) => x.name);
+  const pressSend = async (c) => {
+    c.press(c.btn(/^Send$/));
+    await pastUndo();
+    await settle();
+  };
+  const pressDelete = async (c) => {
+    c.press(c.btn(/^Delete draft$/));
+    await settle();
+    c.press(c.btn(/^Yes, delete$/));
+    await settle();
+    await settle();
+  };
+
+  group("9a. A draft the server says came from a per-operation tool sends with draft_send");
+  {
+    const c = await opCard(SAID_SO);
+    c.tools.draft_send = () => sentResult();
+    await pressSend(c);
+    expectJson("one call, by the listed name", named(c), ["draft_send"]);
+    expect("no action argument: the tool has none", "action" in c.calls[0].args, false);
+    expect("base_revision still marks it as the card's send", Number.isInteger(c.calls[0].args.base_revision), true);
+    expect("with the draft and the inbox", `${c.calls[0].args.draft_id} ${c.calls[0].args.inbox_id}`, `Drafts:102 ${INBOX}`);
+    expect("and it ends on the receipt", c.mod.getState().envelope?.receipt?.outcome, "sent");
+    await c.done();
+  }
+
+  group("9b. And Delete draft with draft_delete");
+  {
+    const c = await opCard(SAID_SO);
+    c.tools.draft_delete = () => discardedResult();
+    await pressDelete(c);
+    expectJson("one call, by the listed name", named(c), ["draft_delete"]);
+    expect("no action argument", "action" in c.calls[0].args, false);
+    expect("base_revision marks it as the card's", Number.isInteger(c.calls[0].args.base_revision), true);
+    expect("and it ends on the receipt", c.mod.getState().envelope?.receipt?.outcome, "discarded");
+    await c.done();
+  }
+
+  group("9c. A host that lists `draft` is not touched: same name, same action");
+  {
+    const c = await opCard();
+    c.tools.draft = () => sentResult();
+    await pressSend(c);
+    expectJson("send", c.calls.map((x) => [x.name, x.args.action]), [["draft", "send"]]);
+    await c.done();
+    const d = await opCard();
+    d.tools.draft = () => discardedResult();
+    await pressDelete(d);
+    expectJson("delete", d.calls.map((x) => [x.name, x.args.action]), [["draft", "delete"]]);
+    await d.done();
+  }
+
+  group("9d. The signal survives a save, whose answer does not carry it");
+  {
+    const c = await opCard(SAID_SO);
+    c.tools.draft_editor_save = () => draftResult({ subject: "Edited", revision: 2 });
+    c.tools.draft_send = () => sentResult();
+    c.input("d-subject", "Edited");
+    await settle();
+    await pressSend(c);
+    expectJson("saved, then sent by the listed name", named(c), ["draft_editor_save", "draft_send"]);
+    await c.done();
+  }
+
+  group("9e. No signal (an older result): the host's own refusal is the only proof that allows a second name");
+  {
+    const c = await opCard();
+    c.tools.draft = () => NOT_LISTED;
+    c.tools.draft_send = () => sentResult();
+    await pressSend(c);
+    expectJson("`draft`, refused, then draft_send", named(c), ["draft", "draft_send"]);
+    expect("the second call carries no action", "action" in c.calls[1].args, false);
+    expect("and it ends on the receipt, with no doubt on screen", c.mod.getState().envelope?.receipt?.outcome, "sent");
+    await c.done();
+    const d = await opCard();
+    d.tools.draft = () => NOT_LISTED;
+    d.tools.draft_delete = () => discardedResult();
+    await pressDelete(d);
+    expectJson("delete the same way", named(d), ["draft", "draft_delete"]);
+    expect("and it ends on the receipt", d.mod.getState().envelope?.receipt?.outcome, "discarded");
+    await d.done();
+  }
+
+  group("9f. The other way round: a host that has only `draft` cached");
+  {
+    const c = await opCard(SAID_SO);
+    c.tools.draft_send = () => NOT_LISTED;
+    c.tools.draft = () => sentResult();
+    await pressSend(c);
+    expectJson("draft_send, refused, then `draft`", c.calls.map((x) => [x.name, x.args.action ?? null]), [["draft_send", null], ["draft", "send"]]);
+    expect("and it ends on the receipt", c.mod.getState().envelope?.receipt?.outcome, "sent");
+    await c.done();
+  }
+
+  group("9g. NEVER A SECOND SEND: anything but that refusal stays a lost answer");
+  for (const [label, answer] of [
+    ["a dropped connection", { error: { code: -32603, message: "Failed to fetch" } }],
+    ["a host timeout", { error: { code: -32000, message: "Request timed out" } }],
+    ["a 404 with other words", { error: { code: -32000, message: '{"detail":"Not found"}' } }],
+    ["our server's internal error", { error: { code: -32603, message: "Internal error executing tool 'draft'." } }],
+    ["the words inside a longer message", { error: { code: -32000, message: 'upstream said {"detail":"MCP Resource not found"} after sending' } }],
+    ["the same words as an answer, not a refusal", { isError: true, content: [{ type: "text", text: '{"detail":"MCP Resource not found"}' }] }],
+    ["an answer nobody can read", { content: [{ type: "text", text: "hello" }] }],
+  ]) {
+    const c = await opCard();
+    c.tools.draft = () => answer;
+    c.tools.draft_send = () => sentResult();
+    c.tools.draft_read = () => draftResult();
+    await pressSend(c);
+    expectJson(`${label}: one send call and no other name`, named(c).filter((n) => n !== "draft_read"), ["draft"]);
+    // An isError answer is the server refusing, read by textRefusalCode.
+    if (!answer.isError) expect(`${label}: the card still doubts it`, /Check your Sent folder/.test(c.text()), true);
+    await c.done();
+  }
+
+  group("9h. A second refusal stops there: two names, two calls, and a lost answer");
+  {
+    const c = await opCard();
+    c.tools.draft = () => NOT_LISTED;
+    c.tools.draft_send = () => NOT_LISTED;
+    c.tools.draft_read = () => draftResult();
+    await pressSend(c);
+    expectJson("no third call", named(c).filter((n) => n !== "draft_read"), ["draft", "draft_send"]);
+    await c.done();
+  }
+
+  group("9i. draft_send answers are read the way `draft` answers are");
+  {
+    const quota = { isError: true, content: [{ type: "text", text: "draft_send: sending quota reached." }] };
+    const c = await opCard(SAID_SO);
+    c.tools.draft_send = () => quota;
+    await pressSend(c);
+    expect("a bare refusal is a refusal, in a person's words", /reached its sending limit/.test(c.text()), true);
+    expect("not a lost connection", /connection dropped|Could not reach the server/.test(c.text()), false);
+    expect("Send is not held back", c.softOff(c.btn(/^Send$/)), false);
+    expectJson("and no second name", named(c), ["draft_send"]);
+    await c.done();
+
+    const unknown = {
+      isError: true,
+      delivery_status: "unknown",
+      content: [{ type: "text", text: "draft_send: the message may or may not have been delivered." }],
+    };
+    const d = await opCard(SAID_SO);
+    d.tools.draft_send = () => unknown;
+    d.tools.draft_read = () => draftResult();
+    await pressSend(d);
+    expect("delivery unknown stays a lost answer", /Check your Sent folder/.test(d.text()), true);
+    expectJson("and no second name", named(d).filter((n) => n !== "draft_read"), ["draft_send"]);
+    await d.done();
+
+    const gone = { isError: true, content: [{ type: "text", text: "draft_delete: draft not found." }] };
+    const e = await opCard(SAID_SO);
+    e.tools.draft_delete = () => gone;
+    await pressDelete(e);
+    expect("a delete of a draft already gone ends the card", e.mod.getState().envelope?.card, "receipt");
+    expectJson("with one call", named(e), ["draft_delete"]);
+    await e.done();
   }
 
   report(null);

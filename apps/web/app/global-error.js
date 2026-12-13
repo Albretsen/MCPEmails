@@ -40,7 +40,7 @@ export default function GlobalError({ reset }) {
           <div className="auth-wrap">
             {/* Brand */}
             <div className="auth-brand">
-              <img className="logo-light" src="/logo-wordmark.svg" width="280" height="48" alt="mcpemails" /><img className="logo-dark" src="/logo-wordmark-dark.svg" width="280" height="48" alt="mcpemails" />
+              <img className="logo-light" src="/logo-wordmark.svg" width="280" height="48" alt="MCPEmails" /><img className="logo-dark" src="/logo-wordmark-dark.svg" width="280" height="48" alt="MCPEmails" />
             </div>
 
             {/* Card */}
@@ -134,8 +134,6 @@ export default function GlobalError({ reset }) {
               >
                 Go to homepage
               </a>
-              {/* SUPPORT_RELEASE_GATE: a plain link to /help at release. English label,
-                  like the rest of this page. */}
               <SupportHelpLink
                 style={{ display: 'block', marginTop: 14, textAlign: 'center', color: 'var(--fg-3)', fontFamily: 'var(--font-sans)', fontSize: 13 }}
               />

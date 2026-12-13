@@ -1,0 +1,137 @@
+{
+  "_rules": "Every claim here must be backed by code or an existing page: approval hold (dashboard, every plan), read-only keys (/docs/read-only-access), key limited to chosen mailboxes, live fetch with the stored exceptions listed on /security section 2, database in Stockholm with edge functions in US East (/privacy), self-host (/self-hosting). No compliance, certification, privilege or ethics-rule claims. Prompts use example.com style names only.",
+  "meta": {
+    "title": "KI und E-Mail für Kanzleien: Claude und ChatGPT im Postfach",
+    "description": "Claude oder ChatGPT lesen, suchen und entwerfen in den Postfächern Ihrer Kanzlei. Der Versand kann auf anwaltliche Freigabe warten. IMAP, Gmail, Microsoft 365."
+  },
+  "hero": {
+    "eyebrow": "Für Anwältinnen, Anwälte und Kanzleien",
+    "titleLine1": "Ihr KI-Assistent im Kanzleipostfach,",
+    "titleLine2": "und ein Anwalt drückt auf Senden",
+    "lead": "Viele Anwältinnen und Anwälte nutzen bereits einen KI-Assistenten, doch er sieht die E-Mails nicht, in denen das Mandat tatsächlich steckt. MCPEmails verbindet die Postfächer, die Sie bereits haben, mit Claude, ChatGPT oder einem anderen MCP-Client. So kann der Assistent den Vorgang finden, die Korrespondenz zusammenfassen und die Antwort entwerfen. Sie entscheiden, welche Postfächer er erreicht und ob er überhaupt senden darf, und jede Nachricht kann auf Ihre Freigabe warten, bevor sie hinausgeht.",
+    "ctaPrimary": "Postfach kostenlos verbinden",
+    "ctaSecondary": "Ansehen, was er kann"
+  },
+  "pains": {
+    "eyebrow": "Der Alltag",
+    "title": "Die Korrespondenz ist die Akte, und sie ist vergraben",
+    "sub": "Ein Mandat lebt in E-Mails: die Weisungen des Mandanten, Entwürfe, die Gegenseite, das Gericht, die späte Antwort des Mandanten. Die eine entscheidende Nachricht zu finden kostet Zeit, und wer Verläufe in ein Chatfenster kopiert, gibt Informationen aus der Hand.",
+    "items": [
+      {
+        "tag": "Finden",
+        "h": "Fragen Sie nach dem Vorgang, nicht nach dem Stichwort",
+        "p": "Bitten Sie Ihren Assistenten, <b>alles zu finden, was der gegnerische Anwalt seit März zum Mietstreit geschrieben hat</b>. Er durchsucht das verbundene Postfach live und liest die Ergebnisse. Sie erhalten die Nachrichten selbst und keine Trefferliste, die Sie einzeln öffnen müssen."
+      },
+      {
+        "tag": "Zusammenfassen",
+        "h": "Mit einer Frage auf dem Stand des Mandats",
+        "p": "Lassen Sie sich vor einem Telefonat <b>eine Chronologie der Korrespondenz mit dem Mandanten zu einem Mandat</b> geben. Der Assistent liest die tatsächlichen Nachrichten und die Anhänge, die er öffnen kann, und nennt die Daten und Absender, auf die er sich stützt, damit Sie sie prüfen können."
+      },
+      {
+        "tag": "Entwerfen",
+        "h": "Entwürfe landen in Ihrem eigenen Entwurfsordner",
+        "p": "Eine Antwort, die der Assistent schreibt, wird als <b>Entwurf in Ihrem Postfach</b> gespeichert. Sie bearbeiten und senden sie aus Ihrem gewohnten E-Mail-Programm oder geben sie in MCPEmails frei. Nichts geht hinaus, weil ein Modell das so entschieden hat."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Ein Arbeitstag",
+    "title": "Was Anwälte und ihr Sekretariat eintippen",
+    "sub": "Sie sprechen mit dem KI-Client, den Sie bereits nutzen. Er arbeitet im echten Postfach.",
+    "prompts": [
+      "Finde alle E-Mails des gegnerischen Anwalts in der Mietsache Northwind seit dem 1. März und gib mir eine Chronologie mit Datum.",
+      "Welche Mandanten-E-Mails aus dieser Woche haben wir noch nicht beantwortet? Liste sie nach Mandat auf.",
+      "Entwirf eine Antwort an den Mandanten, die den Verhandlungstermin bestätigt und die Unterlagen nennt, die uns noch fehlen. Speichere sie als Entwurf, nicht senden.",
+      "Suche im Postfach nach der unterschriebenen Mandatsvereinbarung von contoso.example und sag mir, mit welcher Nachricht sie kam.",
+      "Verschiebe alles zum abgeschlossenen Mandat Fabrikam in den zugehörigen Mandatsordner.",
+      "Fasse die letzten zehn Nachrichten mit der Geschäftsstelle des Gerichts zusammen und markiere alles, was eine Frist enthält."
+    ]
+  },
+  "safety": {
+    "eyebrow": "Kontrolle",
+    "title": "Grenzen, die unser Server durchsetzt, keine Bitten an das Modell",
+    "sub": "Software in ein Anwaltspostfach zu lassen funktioniert nur, wenn die Grenzen auch dann halten, wenn das Modell etwas falsch macht.",
+    "items": [
+      {
+        "icon": "shield",
+        "h": "Freigabe vor jedem Versand",
+        "p": "Schalten Sie sie pro Postfach ein, und jede Sendung, Antwort, Weiterleitung, jeder Entwurfsversand und jede geplante Sendung aus einem KI-Client wartet in Ihrem Dashboard, bis ein Mensch sie freigibt oder ablehnt. In jedem Tarif enthalten, auch in Free."
+      },
+      {
+        "icon": "lock",
+        "h": "Nur-Lese-Zugriff, wenn Sie nicht mehr wollen",
+        "p": "Geben Sie dem Assistenten einen Schlüssel oder eine Anmeldung ohne Sendeberechtigung. Dann kann er suchen, lesen und entwerfen, aber nichts senden. Ein Schlüssel lässt sich außerdem auf die Postfächer beschränken, die Sie auswählen, sodass ein Schlüssel für ein Postfach kein anderes erreicht."
+      },
+      {
+        "icon": "ghost",
+        "h": "E-Mails werden live gelesen, nicht in eine Datenbank kopiert",
+        "p": "Nachrichten werden für die jeweilige Anfrage bei Ihrem Anbieter abgerufen und an Ihren KI-Client übergeben. Wir speichern die verschlüsselten Zugangsdaten sowie Inhalte für die wenigen Funktionen, die sie zum Arbeiten brauchen: geplante Sendungen und Sendungen, die auf Freigabe warten, Nachfass-Erinnerungen und das Ausführungsprotokoll der Automatisierungen. Die Sicherheitsseite führt jede einzeln auf, mit Aufbewahrungsdauer."
+      },
+      {
+        "icon": "check",
+        "h": "Ein Protokoll dessen, was der Assistent getan hat",
+        "p": "Sendungen, Freigaben und andere Aktionen werden in Ihrem Dashboard protokolliert. So sehen Sie, welcher Client und welcher Schlüssel was getan hat, und wann."
+      }
+    ],
+    "link": "So funktioniert die Sicherheit"
+  },
+  "data": {
+    "eyebrow": "Wohin die E-Mails gehen",
+    "title": "Die nüchternen Fakten für Ihre IT- oder Risikoprüfung",
+    "items": [
+      "Konto- und Konfigurationsdaten werden für alle Kunden in der EU gespeichert, in Stockholm, Schweden.",
+      "Die Funktionen, die sich mit Ihrem Postfach verbinden, laufen in den USA (US East). E-Mails durchlaufen sie, um eine Anfrage zu beantworten, und werden dort nicht gespeichert.",
+      "Postfach-Passwörter und OAuth-Tokens werden mit AES-256-GCM verschlüsselt, bevor sie in die Datenbank geschrieben werden.",
+      "Der KI-Client, den Sie wählen (Claude, ChatGPT oder ein anderer), erhält die Nachrichten, die Ihr Assistent lesen möchte, zu den Bedingungen dieses Anbieters. Prüfen Sie diese Bedingungen und Ihr eigenes Berufsrecht, bevor Sie Mandantenpost verbinden.",
+      "MCPEmails verfügt weder über einen SOC-2-Bericht noch über eine Zertifizierung für die Rechtsbranche. Wenn Ihre Kanzlei verlangt, dass die E-Mails auf eigenen Servern bleiben, lässt sich das gesamte System selbst hosten."
+    ],
+    "links": [
+      { "label": "Datenschutzerklärung", "href": "/privacy" },
+      { "label": "Auftragsverarbeitungsvertrag", "href": "/dpa" },
+      { "label": "Self-Hosting", "href": "/self-hosting" }
+    ]
+  },
+  "providers": {
+    "eyebrow": "Jeder Anbieter",
+    "title": "Funktioniert mit den E-Mails, die die Kanzlei schon hat",
+    "sub": "Jedes Postfach mit IMAP und SMTP wird mit Adresse und Passwort verbunden. Das deckt die meisten Kanzleipostfächer bei Webhostern und Domain-Anbietern ab. Microsoft 365 wird über die Anmeldung mit Microsoft verbunden, wobei Ihr IT-Administrator MCPEmails möglicherweise einmal für die Kanzlei freigeben muss. Gmail und Google Workspace werden mit einem Google-App-Passwort verbunden.",
+    "ctas": [
+      { "label": "Microsoft 365 verbinden", "href": "/connect/office365" },
+      { "label": "IMAP-Postfach verbinden", "href": "/connect/imap" },
+      { "label": "Gmail oder Google Workspace verbinden", "href": "/connect/gmail" }
+    ],
+    "matrix": "So wird jeder Anbieter verbunden"
+  },
+  "faq": {
+    "eyebrow": "Fragen",
+    "title": "Was Anwälte vor dem Verbinden fragen",
+    "items": [
+      {
+        "q": "Kann der Assistent ohne mich eine E-Mail an einen Mandanten senden?",
+        "a": "Nur wenn Sie es zulassen. Schalten Sie die Freigabe für das Postfach ein, und jede ausgehende Nachricht wartet in Ihrem Dashboard, bis ein Mensch sie freigibt. Oder verbinden Sie den Assistenten ohne Sendeberechtigung. Dann kann er gar nicht senden, sondern nur lesen, suchen und Entwürfe speichern."
+      },
+      {
+        "q": "Werden E-Mails unserer Mandanten auf Ihren Servern gespeichert?",
+        "a": "Die E-Mails, die Ihr Assistent liest, werden live abgerufen und nicht aufbewahrt. Wir speichern die verschlüsselten Zugangsdaten jedes Postfachs und Inhalte nur für Funktionen, die sie brauchen: Eine geplante oder auf Freigabe wartende Nachricht bleibt verschlüsselt gespeichert, bis sie gesendet oder entschieden ist, und wird dann nach den Fristen gelöscht, die auf der Sicherheitsseite stehen."
+      },
+      {
+        "q": "Ist unser KI-Einsatz damit mit dem anwaltlichen Berufsrecht vereinbar?",
+        "a": "Das kann kein Werkzeug zusagen. MCPEmails gibt Ihnen Kontrollen (Freigabe vor dem Versand, Nur-Lese-Zugriff, auf ausgewählte Postfächer beschränkte Schlüssel, ein Aktionsprotokoll) und sagt Ihnen genau, wohin die Daten gehen. Ob es mit Ihren Berufspflichten vereinbar ist, Mandantenpost mit einem bestimmten KI-Anbieter zu verbinden, muss Ihre Kanzlei selbst entscheiden."
+      },
+      {
+        "q": "Mit welchen KI-Assistenten funktioniert es?",
+        "a": "Claude, ChatGPT, Gemini, Le Chat, Cursor und andere MCP-Clients. Das Postfach wird einmal mit MCPEmails verbunden, und jeder Client, den Sie verbinden, sieht dieselben Werkzeuge."
+      },
+      {
+        "q": "Können mehrere Personen in der Kanzlei es nutzen?",
+        "a": "Ja. Der Business-Tarif bringt Mitglieder mit Rollen, hält die eigenen Postfächer jeder Person privat und lässt einen Administrator festlegen, wer aus gemeinsamen Postfächern wie einer mandate@-Adresse lesen oder senden darf."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Ein Postfach verbinden und an einem abgeschlossenen Mandat testen",
+    "sub": "Ein Postfach ist kostenlos, ohne Kreditkarte. Schalten Sie die Freigabe ein, bevor Sie Ihren KI-Client verbinden.",
+    "ctaPrimary": "Postfach kostenlos verbinden",
+    "ctaSecondary": "Dokumentation lesen"
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://www.spectrum.net/support/internet/mobile-email-setup",
+    "https://www.spectrum.net/support/internet/spectrum-email-quota-and-settings-bhn-and-twc",
+    "https://www.spectrum.net/support/internet/create-spectrum-email-account"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "La contraseña de tu correo proporcionado por Spectrum",
+    "helpUrl": "https://www.spectrum.net/support/internet/mobile-email-setup",
+    "usernameForm": "Tu dirección de correo proporcionada por Spectrum, completa, por ejemplo nombre@twc.com, nombre@charter.net o nombre@tampabay.rr.com.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Correo de Spectrum en Claude: rr.com, twc.com, charter.net",
+    "description": "Conecta Spectrum a Claude u otro cliente MCP por IMAP en el puerto 993. El servidor depende del dominio: mail.twc.com, mobile.charter.net o Brighthouse."
+  },
+  "hero": {
+    "eyebrow": "Spectrum + IA",
+    "titleLine1": "Conecta el correo de Spectrum a Claude,",
+    "titleLine2": "Cursor, ChatGPT y cualquier cliente MCP",
+    "lead": "Dale a tu agente de IA una bandeja real de Spectrum. Lee, busca y organiza correo de Roadrunner, TWC, Charter y Bright House por IMAP, con el servidor que Spectrum asigna al dominio de tu dirección.",
+    "answer": "Claude no puede acceder por sí solo al correo de Spectrum. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en el puerto 993, autenticándose con tu dirección de correo de Spectrum completa y su contraseña, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar y organizar ese correo, y enviar a través del servidor de Spectrum en el puerto 587. Spectrum tiene tres servidores de correo y el dominio de tu dirección decide cuál es el tuyo: mail.twc.com, mobile.charter.net o mail.brighthouse.com. No hace falta ninguna contraseña de aplicación. Una bandeja es gratis, para siempre.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "Contraseña del correo, servidor según tu dominio",
+    "meta2": "El correo se obtiene en vivo, nunca se almacena"
+  },
+  "method": {
+    "title": "Cómo se conecta el correo de Spectrum: tres servidores, según el dominio",
+    "body": "La página de configuración de Spectrum da los mismos ajustes para todos, IMAP con SSL activado, puerto de entrada 993, puerto de salida 587 y autenticación obligatoria, y un único nombre de servidor para ambos sentidos que depende del dominio. Las direcciones de charter.net, spectrum.net y bresnan.net usan <code>mobile.charter.net</code>. Las de brighthouse.com y las de bak.rr.com, bham.rr.com, cfl.rr.com, emore.rr.com, eufala.rr.com, indy.rr.com, mi.rr.com, panhandle.rr.com y tampabay.rr.com usan <code>mail.brighthouse.com</code>. Spectrum asigna <code>mail.twc.com</code> a twc.com y a cualquier dominio terminado en .rr.com que no esté en esa lista. El usuario es la dirección completa y la contraseña es la del correo."
+  },
+  "setup": [
+    {
+      "h": "Crea tu cuenta gratis en MCPEmails",
+      "p": "Regístrate en mcpemails.com. El plan gratuito conecta una bandeja para siempre y no pide tarjeta."
+    },
+    {
+      "h": "Averigua qué servidor corresponde al dominio de tu dirección",
+      "p": "Mira lo que va después de la arroba en tu dirección y búscalo en la lista de arriba. La mayoría de las direcciones de Roadrunner, como las de nc.rr.com, corresponden a <code>mail.twc.com</code>. Si llevas mucho tiempo sin iniciar sesión, entra primero en Spectrum.net, porque Spectrum bloquea los buzones tras 180 días de inactividad."
+    },
+    {
+      "h": "Introduce la dirección, la contraseña y tu servidor en MCPEmails",
+      "p": "Elige IMAP / SMTP e introduce tu dirección completa y la contraseña del correo. Pon tu servidor como servidor IMAP en el puerto 993 y el mismo nombre como servidor SMTP en el puerto 587, salvo que ya aparezcan rellenados correctamente para tu dominio."
+    },
+    {
+      "h": "Pega la URL MCP en tu cliente de IA",
+      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de Spectrum."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Si te equivocas de servidor entre los tres, rechaza una contraseña correcta",
+      "p": "Cada servidor conoce solo sus propios dominios. Una dirección de charter.net en <code>mail.twc.com</code> falla como si la contraseña fuera incorrecta. Antes de restablecer una contraseña, comprueba el servidor con la lista de Spectrum. Los tres nombres respondieron a nuestro sondeo IMAP en el puerto 993."
+    },
+    {
+      "h": "Los buzones se bloquean a los 180 días y pueden vaciarse a los 400",
+      "p": "Spectrum dice que tras 180 días de inactividad el buzón se bloquea y los mensajes entrantes se rechazan, y que a partir de los 400 días su contenido puede eliminarse definitivamente. Iniciar sesión en Spectrum.net lo desbloquea. El correo que te enviaron mientras estaba bloqueado no se puede recuperar."
+    },
+    {
+      "h": "Spectrum ya no crea direcciones de correo",
+      "p": "La página de Spectrum dice que su servicio de webmail ya no está disponible para clientes nuevos y que, si no tienes ya una dirección proporcionada por Spectrum, no puedes crear una. Las direcciones que ya existen siguen funcionando. Si se da de baja el servicio de Internet, Spectrum dice que todos los buzones y su contenido pueden eliminarse."
+    }
+  ],
+  "limits": [
+    "Spectrum da a cada dirección 5 GB de almacenamiento y limita los mensajes entrantes y salientes a 30 MB.",
+    "Spectrum borra los mensajes de la papelera a los 3 días y los de spam a los 14 días. Dile a tu agente que mueva el correo que deba conservar a otra carpeta, no a la papelera.",
+    "Los servidores anuncian MOVE pero no IDLE, así que mover un mensaje requiere un solo comando y el correo nuevo se detecta consultando periódicamente. No indican ningún mecanismo de inicio de sesión, así que se usa el comando LOGIN simple dentro de la conexión TLS."
+  ],
+  "faq": [
+    {
+      "q": "¿Funciona Claude con el correo de Spectrum?",
+      "a": "No por sí solo. Claude no tiene un conector integrado para el correo de Spectrum y no puede abrir una conexión IMAP por sí mismo. Conectar un servidor MCP como MCPEmails al buzón por IMAP le da a Claude acceso a ese correo, y la misma conexión funciona desde Cursor, ChatGPT y otros clientes MCP."
+    },
+    {
+      "q": "¿Cuál es la configuración IMAP y SMTP del correo de Spectrum?",
+      "a": "IMAP en el puerto 993 con SSL y SMTP en el puerto 587 con autenticación, en el mismo nombre de servidor: mail.twc.com, mobile.charter.net o mail.brighthouse.com, según el dominio de tu dirección. El usuario es la dirección completa. Los tres servidores IMAP se confirmaron con una conexión TLS real en la fecha que figura en esta página."
+    },
+    {
+      "q": "¿Qué servidor usa mi dirección de rr.com?",
+      "a": "Spectrum sitúa nueve dominios regionales de rr.com en mail.brighthouse.com: bak, bham, cfl, emore, eufala, indy, mi, panhandle y tampabay. Cualquier otro dominio terminado en .rr.com usa mail.twc.com."
+    },
+    {
+      "q": "¿Necesito una contraseña de aplicación para el correo de Spectrum?",
+      "a": "No. La página de configuración de Spectrum pide la contraseña de tu correo proporcionado por Spectrum y no menciona ninguna contraseña de aplicación ni ningún ajuste que activar."
+    },
+    {
+      "q": "¿Se almacena mi correo de Spectrum en sus servidores?",
+      "a": "No. Los mensajes se obtienen en vivo de Spectrum por IMAP en cada solicitud y se pasan a tu cliente de IA. Las credenciales se cifran en reposo y el cuerpo de los mensajes no se conserva."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a tu IA una bandeja de correo de Spectrum",
+    "sub": "Conecta el correo de Spectrum en minutos con la configuración que publica Spectrum. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

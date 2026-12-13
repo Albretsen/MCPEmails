@@ -1,5 +1,5 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowUp, ChevronDown, Inbox as InboxIcon, Pause, PenLine, Search, X } from "lucide-react";
+import { ArrowUp, Bell, ChevronDown, Inbox as InboxIcon, Pause, PenLine, Search, X } from "lucide-react";
 import {
   type ChangeEvent,
   type KeyboardEvent,
@@ -37,10 +37,10 @@ import { useAssistantStore } from "../../state/assistant-store";
 import { setConversationList, useThreadStore } from "../../state/conversation-store";
 import { selectHasMulti, setVisibleKeys, useSelectionStore } from "../../state/selection-store";
 import { selectConversationView, useUiStore } from "../../state/ui-store";
-import { Button, EmptyState, Kbd, Skeleton, Spinner } from "../../ui";
-import { SEARCH_INPUT_ATTR, useShell } from "../shell";
+import { Button, EmptyState, IconButton, Kbd, Skeleton, Spinner } from "../../ui";
+import { SEARCH_INPUT_ATTR, SHELL_MENU, useShell } from "../shell";
 import s from "./List.module.css";
-import { READ_ONLY_EXPLANATION, useCanWrite } from "../../state/permissions";
+import { READ_ONLY_EXPLANATION, refusalIn, useCanWrite, usePermissionSession } from "../../state/permissions";
 import { openRow } from "./open-row";
 import { Row, rowDomId } from "./Row";
 import {
@@ -86,6 +86,8 @@ export function ListPane() {
   const selectedKey = useSelectionStore((x) => x.selectedKey);
   const multi = useSelectionStore(selectHasMulti);
   const mayWrite = useCanWrite();
+  // Each row's mailbox may be shared with this person as "can read" only.
+  const permissions = usePermissionSession();
   // Search as you type: the field stays instant; the list (and the server:
   // one search per mailbox, which cannot be cancelled there) follows once the
   // typing pauses. Clearing the field restores the folder at once.
@@ -446,7 +448,7 @@ export function ListPane() {
                       unread={conv.unread}
                       starred={conv.starred}
                       canStar={view.canStar}
-                      readOnly={!mayWrite}
+                      readOnly={refusalIn(permissions, row.inbox_id) ?? undefined}
                       attachable={!view.outgoing}
                       hasAttachment={conv.hasAttachment}
                       boxName={boxNames[row.inbox_id] ?? ""}
@@ -595,6 +597,16 @@ const PhoneNav = memo(function PhoneNav({ scope, folderId, isInbox, inboxes, fol
         </select>
         <ChevronDown size={16} aria-hidden="true" className={s.phoneChevron} />
       </label>
+      {/* Phones have no sidebar and so no account menu: this is the way to the
+          Notifications settings (turn off, per mailbox, quiet hours, test), and
+          the only way back to "Turn on" once the install card is dismissed. */}
+      <IconButton
+        label="Notifications"
+        className={s.phoneBell}
+        onClick={() => useUiStore.getState().setMenu(SHELL_MENU.notifications)}
+      >
+        <Bell size={18} aria-hidden="true" />
+      </IconButton>
     </div>
   );
 });

@@ -1,0 +1,94 @@
+{
+  "_sources": [
+    "https://www.kpn.com/service/ugs/instellen-e-mail-laptop-pc",
+    "https://community.kpn.com/kpn-mail-en-cloud-10/kpn-mail-en-cloud-dit-verandert-er-voor-jou-657572"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Votre mot de passe de messagerie XS4ALL (e-mailwachtwoord)",
+    "helpUrl": "https://www.kpn.com/service/ugs/instellen-e-mail-laptop-pc",
+    "usernameForm": "Votre adresse e-mail XS4ALL, en entier.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "XS4ALL Mail dans Claude : IMAP sur imap.xs4all.nl",
+    "description": "Connectez XS4ALL à Claude ou tout client MCP sur imap.xs4all.nl:993. XS4ALL garde ses propres serveurs chez KPN. Utilisez votre mot de passe e-mail XS4ALL."
+  },
+  "hero": {
+    "eyebrow": "XS4ALL + IA",
+    "titleLine1": "Connectez la messagerie XS4ALL à Claude,",
+    "titleLine2": "Cursor, ChatGPT, tout client MCP",
+    "lead": "Offrez à votre agent IA une vraie boîte XS4ALL. Lisez, recherchez, envoyez, répondez, planifiez et organisez votre courrier xs4all.nl en IMAP avec les serveurs XS4ALL que KPN publie toujours.",
+    "answer": "Claude ne peut pas accéder seul à la messagerie XS4ALL. MCPEmails est un serveur MCP hébergé qui la connecte en IMAP sur imap.xs4all.nl, port 993, en s'authentifiant avec votre adresse e-mail XS4ALL et votre mot de passe de messagerie XS4ALL, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. XS4ALL fait désormais partie de KPN, mais ses boîtes ne sont pas sur les serveurs de messagerie de KPN : la page d'aide de KPN donne des réglages XS4ALL à part. Aucun mot de passe d'application n'entre en jeu. Une boîte est gratuite, pour toujours.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "Mot de passe de messagerie XS4ALL, adresse XS4ALL",
+    "meta2": "E-mails récupérés en direct, jamais stockés"
+  },
+  "method": {
+    "title": "Comment la messagerie XS4ALL se connecte : ses propres serveurs, pas ceux de KPN",
+    "body": "La page d'aide de KPN sur la configuration de la messagerie comporte une section pour les adresses XS4ALL. Elle donne <code>imap.xs4all.nl</code> en SSL sur le port 993 comme serveur entrant et <code>smtp.xs4all.nl</code> comme serveur sortant, sur le port 465 en TLS/SSL ou sur le port 587 en STARTTLS. Le nom d'utilisateur est <b>je XS4ALL e-mailadres</b> (votre adresse e-mail XS4ALL) et le mot de passe est <b>je XS4ALL e-mailwachtwoord</b> (votre mot de passe de messagerie XS4ALL). Les adresses propres à KPN utilisent d'autres noms, imap.kpnmail.nl et smtp.kpnmail.nl, qui ne desservent pas les boîtes XS4ALL."
+  },
+  "setup": [
+    {
+      "h": "Créez votre compte MCPEmails gratuit",
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte pour toujours et ne demande aucune carte bancaire."
+    },
+    {
+      "h": "Ayez votre mot de passe de messagerie XS4ALL sous la main",
+      "p": "C'est le mot de passe de la boîte, celui du webmail XS4ALL. Ce n'est pas votre KPN ID. La page de KPN demande aussi de vérifier d'abord si l'adresse est bloquée, car une adresse bloquée ne peut être configurée dans aucun logiciel de messagerie."
+    },
+    {
+      "h": "Saisissez l'adresse et son mot de passe dans MCPEmails",
+      "p": "Choisissez IMAP / SMTP, puis saisissez votre adresse XS4ALL et le mot de passe de la messagerie. Si les serveurs ne sont pas renseignés automatiquement, indiquez <code>imap.xs4all.nl</code> sur le port 993 et <code>smtp.xs4all.nl</code> sur le port 465."
+    },
+    {
+      "h": "Collez l'URL MCP dans votre client IA",
+      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier XS4ALL."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Les réglages par défaut de KPN ne conviennent pas à une adresse xs4all.nl",
+      "p": "Les résultats de recherche et la page de KPN elle-même mettent en avant imap.kpnmail.nl. C'est le serveur des adresses KPN. Une adresse XS4ALL se connecte sur <code>imap.xs4all.nl</code> et envoie par <code>smtp.xs4all.nl</code>, indiqués plus bas sur la même page."
+    },
+    {
+      "h": "KPN déplace sa messagerie vers KPN Mail en Cloud, mais pas encore XS4ALL",
+      "p": "La page affiche un avis : ses réglages ne s'appliquent plus aux personnes dont la messagerie KPN est passée à KPN Mail en Cloud ni à celles devenues clientes après le 26 octobre 2026. Sur le forum communautaire de KPN, ses équipes ont écrit que la migration se fait par phases et que, pour les clients XS4ALL, elles cherchent encore une solution adaptée. Au 2 décembre 2026, les serveurs XS4ALL ci-dessus sont ceux qui sont documentés. Si KPN déplace votre boîte, reconnectez-la avec les réglages qu'il vous fournit."
+    },
+    {
+      "h": "Une boîte pleine bloque le courrier dans les deux sens",
+      "p": "La page de KPN indique qu'avec une boîte pleine vous ne pouvez plus ni envoyer ni recevoir d'e-mails. Elle ne donne aucune taille pour les boîtes XS4ALL. Si l'envoi commence à échouer, demandez à votre agent de lister les messages les plus volumineux pour libérer de la place."
+    }
+  ],
+  "limits": [
+    "Lors de notre test, le serveur d'envoi a annoncé une taille maximale de message de 52 428 800 octets (50 Mo). La page de KPN ne donne aucune limite pour XS4ALL.",
+    "Le serveur annonce IDLE avant la connexion mais pas MOVE : un déplacement se fait donc par copie puis suppression.",
+    "Les nouveaux abonnements XS4ALL sont vendus par KPN. Cette page concerne les boîtes xs4all.nl qui existent déjà."
+  ],
+  "faq": [
+    {
+      "q": "Claude fonctionne-t-il avec la messagerie XS4ALL ?",
+      "a": "Pas seul. Claude n'a pas de connecteur XS4ALL intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude accès à ce courrier, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+    },
+    {
+      "q": "Quels sont les réglages IMAP et SMTP de XS4ALL ?",
+      "a": "IMAP : imap.xs4all.nl sur le port 993 en SSL. SMTP : smtp.xs4all.nl sur le port 465 en TLS/SSL, ou 587 en STARTTLS. Le nom d'utilisateur est votre adresse e-mail XS4ALL et le mot de passe est votre mot de passe de messagerie XS4ALL. Les deux serveurs ont été confirmés par une connexion TLS réelle à la date indiquée sur cette page."
+    },
+    {
+      "q": "Puis-je utiliser les serveurs de messagerie de KPN pour mon adresse xs4all.nl ?",
+      "a": "Non. KPN donne imap.kpnmail.nl pour les adresses KPN et une paire distincte, imap.xs4all.nl et smtp.xs4all.nl, pour les adresses XS4ALL."
+    },
+    {
+      "q": "Dois-je me connecter avec mon KPN ID ?",
+      "a": "Non. La page de KPN donne l'adresse e-mail XS4ALL comme nom d'utilisateur et le mot de passe de messagerie XS4ALL comme mot de passe."
+    },
+    {
+      "q": "Mon courrier XS4ALL est-il stocké sur vos serveurs ?",
+      "a": "Non. Les messages sont récupérés en direct chez KPN en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le corps des messages n'est pas conservé."
+    }
+  ],
+  "ctaBand": {
+    "title": "Offrez une boîte XS4ALL à votre IA",
+    "sub": "Connectez la messagerie XS4ALL en quelques minutes avec les réglages que KPN publie. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

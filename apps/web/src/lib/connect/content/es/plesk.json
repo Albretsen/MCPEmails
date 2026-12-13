@@ -14,14 +14,14 @@
   },
   "meta": {
     "title": "Correo de Plesk en Claude: configuración IMAP y acceso MCP",
-    "description": "Los buzones de Plesk se conectan a Claude por IMAP 993. Usa el propio dominio, no mail.domain.com: sin SNI, el subdominio mail recibe otro certificado."
+    "description": "Los buzones de Plesk se conectan a Claude por IMAP 993. Usa el propio dominio, no mail.domain.com, que recibe el certificado por defecto si no asignas uno."
   },
   "hero": {
     "eyebrow": "Plesk + IA",
     "titleLine1": "Conecta un buzón de Plesk a Claude,",
     "titleLine2": "Cursor, ChatGPT, cualquier cliente MCP",
     "lead": "Dale a tu agente de IA un buzón de Plesk real. Lee, busca, envía, responde, programa y organiza correo por IMAP, en cualquier servidor con Plesk Obsidian, lo aloje quien lo aloje.",
-    "answer": "Claude no puede llegar a un buzón de Plesk por su cuenta. mcpemails es un servidor MCP alojado que lo conecta por IMAP estándar en el puerto 993, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. Plesk es un software de panel de control y no una empresa de alojamiento, así que no hay un nombre de servidor compartido: el servidor de correo es tu propio dominio, o el nombre del servidor, y Plesk muestra el par exacto en Mail Accounts, luego Mail Client Setup. La autenticación usa la contraseña que se configura en el buzón en Plesk, no el acceso al panel, y una bandeja es gratis.",
+    "answer": "Claude no puede acceder a un buzón de Plesk por sí solo. MCPEmails es un servidor MCP alojado que lo conecta por IMAP estándar en el puerto 993, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. Plesk es un software de panel de control y no una empresa de alojamiento, así que no hay un nombre de servidor compartido: el servidor de correo es tu propio dominio, o el nombre del servidor, y Plesk muestra el par exacto en Mail Accounts, luego Mail Client Setup. La autenticación usa la contraseña que se configura en el buzón en Plesk, no el acceso al panel, y una bandeja es gratis.",
     "meta0": "1 bandeja gratis, para siempre",
     "meta1": "Contraseña del buzón configurada en Plesk",
     "meta2": "El correo se obtiene en vivo, nunca se almacena"
@@ -32,7 +32,7 @@
   },
   "setup": [
     {
-      "h": "Crea una cuenta gratis de mcpemails",
+      "h": "Crea una cuenta gratis de MCPEmails",
       "p": "Regístrate en mcpemails.com. El plan gratuito conecta una bandeja y no necesita tarjeta."
     },
     {
@@ -50,8 +50,8 @@
   ],
   "gotchas": [
     {
-      "h": "IMAP y SMTP no admiten SNI, así que mail.tudominio.com recibe el certificado por defecto del servidor",
-      "p": "HTTPS elige el certificado correcto porque el navegador anuncia el nombre del servidor durante el handshake. Los protocolos de correo no funcionan así: el daemon no tiene una forma fiable de saber qué nombre marcaste, así que sirve un certificado por conexión pase lo que pase. En una instalación estándar de Plesk eso significa que solo el propio dominio y el nombre del servidor están bien protegidos, y <code>mail.example.com</code> presenta el que sea el certificado por defecto del servidor. La discrepancia de nombre resultante no es un error de configuración por tu parte, es cómo funciona el protocolo."
+      "h": "El correo usa el certificado por defecto del servidor hasta que asignas uno por dominio, así que mail.tudominio.com suele fallar",
+      "p": "Plesk puede servir un certificado distinto por dominio en IMAP y SMTP, porque los clientes de correo indican el nombre al que se conectan durante el handshake TLS (SNI), igual que los navegadores. Solo lo hace para un dominio cuyo certificado se ha asignado al correo, y requiere Postfix y Dovecot en Linux o MailEnable 10.20 o posterior en Windows. Hasta entonces cada conexión de correo recibe el certificado por defecto del servidor, así que <code>mail.example.com</code> falla la comprobación del nombre mientras que el propio dominio o el nombre del servidor pueden pasarla. La discrepancia es una asignación pendiente en el panel, no un ataque, y no algo que debas aceptar sin más."
     },
     {
       "h": "La solución es una casilla al emitir el certificado, y es fácil pasarla por alto",
@@ -69,7 +69,7 @@
   "faq": [
     {
       "q": "¿Claude funciona con un buzón de Plesk?",
-      "a": "No directamente. Claude no tiene un conector para servidores Plesk. Conectar un servidor MCP como mcpemails al buzón por IMAP le da a Claude acceso para leer, buscar, enviar, responder, programar y organizar. Como el correo de Plesk es IMAP y SMTP normales, funciona igual en cualquier proveedor que use Plesk."
+      "a": "No directamente. Claude no tiene un conector para servidores Plesk. Conectar un servidor MCP como MCPEmails al buzón por IMAP le da a Claude acceso para leer, buscar, enviar, responder, programar y organizar. Como el correo de Plesk es IMAP y SMTP normales, funciona igual en cualquier proveedor que use Plesk."
     },
     {
       "q": "¿Cuál es la configuración IMAP y SMTP de Plesk?",
@@ -77,7 +77,7 @@
     },
     {
       "q": "¿Por qué el correo de Plesk da un error de nombre de certificado?",
-      "a": "Porque los protocolos de correo no admiten SNI como HTTPS, así que el servidor presenta un solo certificado por conexión. Por defecto cubre el dominio y el nombre del servidor, no mail.tudominio.com. Emite un certificado con la opción de asignarlo al dominio de correo y luego selecciónalo en los Mail Settings del dominio para el TLS del correo."
+      "a": "Porque tu dominio no tiene un certificado asignado al correo, así que el servidor presenta su certificado por defecto, que cubre el nombre del servidor y no mail.tudominio.com. Plesk admite un certificado por dominio para el correo (SNI) con Postfix y Dovecot y con MailEnable 10.20 o posterior. Emite un certificado con la opción de asignarlo al dominio de correo y luego selecciónalo en los Mail Settings del dominio para el TLS del correo, o conéctate con el nombre que cubre el certificado actual."
     },
     {
       "q": "¿Dónde encuentro la configuración de correo en Plesk?",

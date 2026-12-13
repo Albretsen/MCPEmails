@@ -1,0 +1,93 @@
+{
+  "_sources": [
+    "https://lolipop.jp/manual/mail/w-outlook-new/",
+    "https://lolipop.jp/manual/mail/gmail/"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "Le メールパスワード de l'adresse, depuis la ユーザー専用ページ de Lolipop",
+    "helpUrl": "https://lolipop.jp/manual/mail/w-outlook-new/",
+    "usernameForm": "Votre adresse e-mail. Les manuels de Lolipop vous font saisir l'adresse e-mail, que son écran de réglages de messagerie désigne comme le メールアカウント.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Lolipop Mail dans Claude : IMAP sur imap.lolipop.jp",
+    "description": "Connectez ロリポップ！レンタルサーバー à Claude ou tout client MCP sur imap.lolipop.jp:993. Tous les domaines utilisent les mêmes serveurs et le メールパスワード."
+  },
+  "hero": {
+    "eyebrow": "Lolipop + IA",
+    "titleLine1": "Connectez la messagerie Lolipop à Claude,",
+    "titleLine2": "Cursor, ChatGPT, tout client MCP",
+    "lead": "Offrez à votre agent IA la boîte que vous hébergez chez Lolipop. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier de votre propre domaine en IMAP, avec une seule paire de serveurs que tous les clients partagent.",
+    "answer": "Claude ne peut pas accéder seul à une boîte Lolipop. MCPEmails est un serveur MCP hébergé qui la connecte en IMAP sur imap.lolipop.jp, port 993, en s'authentifiant avec l'adresse e-mail et son メールパスワード, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. Contrairement à la plupart des hébergeurs mutualisés, Lolipop fait utiliser à tout le monde les mêmes noms de serveur, quel que soit le domaine de l'adresse e-mail. Le mot de passe est défini par adresse e-mail et peut être consulté dans la ユーザー専用ページ. Une boîte est gratuite, pour toujours.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "メールパスワード, mêmes serveurs pour tous les domaines",
+    "meta2": "E-mails récupérés en direct, jamais stockés"
+  },
+  "method": {
+    "title": "Comment la messagerie Lolipop se connecte : des serveurs partagés et un mot de passe par adresse",
+    "body": "Pour chaque boîte, les manuels de Lolipop donnent <code>imap.lolipop.jp</code>, port 993, pour la réception et <code>smtp.lolipop.jp</code>, port 465, pour l'envoi, tous deux avec SSL/TLS. Le nom d'utilisateur est l'adresse e-mail et le mot de passe est le <b>メールパスワード</b> défini pour cette adresse. Lolipop indique que les informations à saisir peuvent être consultées dans la ユーザー専用ページ, sous <b>メール設定／ロリポップ！webメーラー</b>, dans <b>メール設定</b>. Avant la connexion, le serveur IMAP annonce <code>PLAIN</code>, <code>LOGIN</code> et <code>CRAM-MD5</code> comme méthodes de connexion, ainsi que <code>IDLE</code>."
+  },
+  "setup": [
+    {
+      "h": "Créez votre compte MCPEmails gratuit",
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte pour toujours et ne demande aucune carte bancaire. Gardez la page ouverte ; le côté Lolipop prend quelques minutes."
+    },
+    {
+      "h": "Consultez le mot de passe mail dans la page utilisateur",
+      "p": "Connectez-vous à la ユーザー専用ページ de Lolipop, ouvrez <b>メール設定／ロリポップ！webメーラー</b> et allez dans <b>メール設定</b>. Les informations à saisir, comme le <b>メールパスワード</b> et les noms des serveurs, peuvent y être consultées."
+    },
+    {
+      "h": "Saisissez l'adresse e-mail et le mot de passe mail dans MCPEmails",
+      "p": "Choisissez IMAP / SMTP, saisissez l'adresse e-mail complète et collez le メールパスワード. Si les serveurs ne sont pas remplis automatiquement, saisissez imap.lolipop.jp et smtp.lolipop.jp. Les deux ont été confirmés par une connexion TLS réelle."
+    },
+    {
+      "h": "Collez l'URL MCP dans votre client IA",
+      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier Lolipop."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Le nom du serveur n'est pas votre propre domaine",
+      "p": "Une adresse e-mail Lolipop est sur votre propre domaine, mais pas les serveurs de messagerie. Les manuels donnent à tout le monde <code>imap.lolipop.jp</code> et <code>smtp.lolipop.jp</code>. Le certificat de ces serveurs est émis pour des noms en lolipop.jp : un nom comme mail.votredomaine peut donc échouer à la vérification TLS même s'il est résolu. Saisissez les noms de serveur Lolipop tels quels."
+    },
+    {
+      "h": "Le mot de passe appartient à l'adresse e-mail, pas à votre connexion Lolipop",
+      "p": "Chaque adresse e-mail a son propre <b>メールパスワード</b>. Il est distinct du mot de passe avec lequel vous vous connectez à la ユーザー専用ページ, et si vous saisissez celui-là, le serveur de messagerie le refuse avec une erreur d'authentification ordinaire. Consultez le mot de passe mail sous <b>メール設定</b>, ou définissez-en un nouveau au même endroit."
+    },
+    {
+      "h": "IDLE est pris en charge, MOVE ne l'est pas",
+      "p": "Avant la connexion, <code>imap.lolipop.jp</code> annonce <code>IDLE</code>, <code>UIDPLUS</code> et <code>QUOTA</code>, mais ni <code>MOVE</code> ni <code>SPECIAL-USE</code>. Déplacer un message s'effectue donc par copie, drapeau et expunge, et les dossiers Envoyés, Brouillons et Corbeille sont retrouvés par leur nom, pas par un rôle déclaré par le serveur. Si un agent classe quelque chose dans le mauvais dossier, nommez le dossier dans votre consigne."
+    }
+  ],
+  "limits": [
+    "Le serveur n'annonce pas MOVE, un déplacement n'est donc pas atomique. Si la connexion tombe en cours de déplacement, un message peut brièvement se trouver dans deux dossiers.",
+    "Il n'y a ni mot de passe d'application ni OAuth : l'identifiant enregistré est donc le メールパスワード. Le changer dans la page utilisateur déconnecte la boîte jusqu'à ce que vous saisissiez le nouveau."
+  ],
+  "faq": [
+    {
+      "q": "Claude fonctionne-t-il avec la messagerie Lolipop ?",
+      "a": "Pas seul. Claude n'a pas de connecteur Lolipop intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude un accès en lecture, recherche, envoi, réponse, transfert, planification et organisation, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+    },
+    {
+      "q": "Quels sont les réglages IMAP et SMTP de Lolipop ?",
+      "a": "IMAP : imap.lolipop.jp sur le port 993 avec SSL/TLS. SMTP : smtp.lolipop.jp sur le port 465 avec SSL/TLS. Le nom d'utilisateur est l'adresse e-mail et le mot de passe est son メールパスワード. Les deux serveurs ont été confirmés par une connexion TLS réelle à la date indiquée sur cette page."
+    },
+    {
+      "q": "Dois-je utiliser mon propre domaine comme nom de serveur de messagerie ?",
+      "a": "Non. Les manuels de Lolipop donnent imap.lolipop.jp et smtp.lolipop.jp pour chaque boîte, quel que soit le domaine de l'adresse e-mail."
+    },
+    {
+      "q": "Où trouver le mot de passe mail Lolipop ?",
+      "a": "Dans la ユーザー専用ページ, sous メール設定／ロリポップ！webメーラー puis メール設定. Il est défini par adresse e-mail et il est distinct du mot de passe de la page utilisateur elle-même."
+    },
+    {
+      "q": "Mon courrier Lolipop est-il stocké sur vos serveurs ?",
+      "a": "Non. Les messages sont récupérés en direct depuis Lolipop en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le corps des messages n'est pas conservé."
+    }
+  ],
+  "ctaBand": {
+    "title": "Offrez une boîte Lolipop à votre IA",
+    "sub": "Connectez votre messagerie Lolipop en quelques minutes avec les serveurs que toutes les boîtes Lolipop partagent. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

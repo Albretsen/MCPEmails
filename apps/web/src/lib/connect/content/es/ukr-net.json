@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://wiki.ukr.net/ManageIMAPAccess",
+    "https://wiki.ukr.net/AttachFile",
+    "https://wiki.ukr.net/WriteMessage"
+  ],
+  "auth": {
+    "method": "app-password",
+    "label": "Una contraseña creada en «Керування IMAP-доступом» (gestión del acceso IMAP)",
+    "helpUrl": "https://wiki.ukr.net/ManageIMAPAccess",
+    "usernameForm": "Tu dirección completa, solo en minúsculas, por ejemplo user@ukr.net.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Correo de UKR.NET en Claude: acceso IMAP y su contraseña",
+    "description": "Conecta UKR.NET a Claude u otro cliente MCP en imap.ukr.net:993. Antes, activa el acceso para programas externos y crea una contraseña IMAP aparte."
+  },
+  "hero": {
+    "eyebrow": "UKR.NET + IA",
+    "titleLine1": "Conecta el correo de UKR.NET a Claude,",
+    "titleLine2": "Cursor, ChatGPT y cualquier cliente MCP",
+    "lead": "Dale a tu agente de IA una bandeja real de UKR.NET. Lee, busca, envía, responde, programa y organiza correo por IMAP, con la contraseña aparte que UKR.NET emite para los programas externos.",
+    "answer": "Claude no puede acceder por sí solo al correo de UKR.NET. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en imap.ukr.net en el puerto 993, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. Desde el 18 de febrero de 2020, UKR.NET no acepta la contraseña principal de tu cuenta por IMAP. Activas el acceso para programas externos en los ajustes del buzón, creas allí una contraseña y esa es la que pegas. Una bandeja es gratis, para siempre.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "Contraseña IMAP de los ajustes, dirección completa",
+    "meta2": "El correo se obtiene en vivo, nunca se almacena"
+  },
+  "method": {
+    "title": "Cómo se conecta el correo de UKR.NET: una contraseña creada para programas externos",
+    "body": "La ayuda de UKR.NET da como servidor de entrada <code>imap.ukr.net</code> en el puerto 993 con SSL, y como servidor de salida <code>smtp.ukr.net</code> en el puerto 465, con el 2525 como alternativa cuando el 465 está bloqueado. El usuario es la dirección de correo completa, escrita solo en minúsculas. La contraseña no es la de tu cuenta: es una que se genera en los ajustes del buzón, en la sección <b>Керування IMAP-доступом</b>. UKR.NET exige además que la dirección del remitente coincida con el usuario con el que inicias sesión en el servidor SMTP."
+  },
+  "setup": [
+    {
+      "h": "Crea tu cuenta gratis en MCPEmails",
+      "p": "Regístrate en mcpemails.com. El plan gratuito conecta una bandeja para siempre y no pide tarjeta."
+    },
+    {
+      "h": "Activa el acceso IMAP y crea una contraseña",
+      "p": "En el webmail de UKR.NET, abre los ajustes, el icono de tres líneas horizontales de arriba a la derecha. En la sección <b>Налаштування безпеки</b>, elige <b>Керування IMAP-доступом</b>. Activa el interruptor del campo <b>Доступ для зовнішніх програм</b>, confirma con la contraseña principal de tu cuenta, ponle un nombre al programa y haz clic en <b>Створити пароль</b>. Copia la contraseña que te muestra."
+    },
+    {
+      "h": "Introduce la dirección completa y la contraseña nueva en MCPEmails",
+      "p": "Elige IMAP / SMTP, introduce tu dirección en minúsculas y pega la contraseña generada. Si los servidores no aparecen ya rellenados, introduce <code>imap.ukr.net</code> en el puerto 993 y <code>smtp.ukr.net</code> en el puerto 465."
+    },
+    {
+      "h": "Pega la URL MCP en tu cliente de IA",
+      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de UKR.NET."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Tu contraseña normal se rechaza por IMAP",
+      "p": "La ayuda de UKR.NET dice que, desde el 18.02.2020, el servicio de correo no permite usar la contraseña principal de la cuenta para conectar programas externos por IMAP. Que se rechace el inicio de sesión con la contraseña correcta de la cuenta es lo esperado. Crea una contraseña en <b>Керування IMAP-доступом</b> y usa esa."
+    },
+    {
+      "h": "Escribe la dirección en minúsculas",
+      "p": "La página de ayuda dice que la dirección se escriba solo en minúsculas. Una dirección escrita con una mayúscula puede rechazarse aunque el correo que se le envía llegue. La dirección del remitente también tiene que ser la misma con la que inicias sesión."
+    },
+    {
+      "h": "Los adjuntos grandes solo se convierten en enlaces en el webmail",
+      "p": "En el webmail, UKR.NET te deja adjuntar hasta 1.024 archivos que sumen 18 MB y convierte los archivos más grandes en enlaces de descarga. Por SMTP no existe esa conversión: el mensaje tiene que caber dentro del límite de tamaño del servidor."
+    }
+  ],
+  "limits": [
+    "Al sondearlo, el servidor de envío anunció un tamaño máximo de mensaje de 26.214.400 bytes (25 MB).",
+    "La ayuda de UKR.NET permite hasta 20 direcciones entre los campos Para, CC y CCO de un mensaje.",
+    "El servidor anuncia IDLE antes de iniciar sesión, pero no MOVE, así que mover un mensaje se hace copiándolo y borrando después el original."
+  ],
+  "faq": [
+    {
+      "q": "¿Funciona Claude con el correo de UKR.NET?",
+      "a": "No por sí solo. Claude no tiene un conector integrado para el correo de UKR.NET y no puede abrir una conexión IMAP por sí mismo. Conectar un servidor MCP como MCPEmails al buzón por IMAP le da a Claude acceso a ese correo, y la misma conexión funciona desde Cursor, ChatGPT y otros clientes MCP."
+    },
+    {
+      "q": "¿Cuál es la configuración IMAP y SMTP de UKR.NET?",
+      "a": "IMAP es imap.ukr.net en el puerto 993 con SSL. SMTP es smtp.ukr.net en el puerto 465 con SSL, o en el puerto 2525 si el 465 está bloqueado. El usuario es tu dirección completa en minúsculas y la contraseña es la creada en Керування IMAP-доступом. Ambos servidores se confirmaron con una conexión TLS real en la fecha que figura en esta página."
+    },
+    {
+      "q": "¿Por qué UKR.NET rechaza mi contraseña?",
+      "a": "Porque la contraseña principal de la cuenta no funciona por IMAP desde el 18 de febrero de 2020. Activa el acceso para programas externos en los ajustes del buzón y crea allí una contraseña. Esa contraseña generada es la única que puede usar un programa de correo."
+    },
+    {
+      "q": "¿Puedo crear más de una contraseña IMAP?",
+      "a": "Sí. La página de UKR.NET explica cómo crear otra contraseña con el mismo control Створити пароль una vez activado el acceso, cada una con su propio nombre de programa, así que MCPEmails puede tener la suya."
+    },
+    {
+      "q": "¿Se almacena mi correo de UKR.NET en sus servidores?",
+      "a": "No. Los mensajes se obtienen en vivo de UKR.NET por IMAP en cada solicitud y se pasan a tu cliente de IA. Las credenciales se cifran en reposo y el cuerpo de los mensajes no se conserva."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a tu IA una bandeja de correo de UKR.NET",
+    "sub": "Conecta el correo de UKR.NET en minutos con la configuración que publica UKR.NET. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

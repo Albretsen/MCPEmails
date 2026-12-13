@@ -1,0 +1,128 @@
+{
+  "_sources": [
+    "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "https://help.openai.com/en/articles/12584461",
+    "https://help.openai.com/en/articles/20001256 (Plugins in ChatGPT: the plugin directory, Install plugin, Connect, @)",
+    "apps/web/app/authorize/page.js + apps/web/components/auth/AuthorizeApp.jsx + apps/web/messages/*/auth.json (authorize.*: the consent screen labels)",
+    "https://help.openai.com/en/articles/6825453 (ChatGPT release notes, read 2026-12-07: on 2026-07-09 \"We're also replacing the App Directory with the Plugin Directory\")",
+    "https://help.openai.com/en/articles/12515353 (Building with the Apps SDK, read 2026-12-07: the Apps SDK \"is built on the Model Context Protocol (MCP)\") + https://help.openai.com/en/articles/11487775 (a plugin \"can include one or more apps, skills, or both\")"
+  ],
+  "meta": {
+    "title": "E-Mail mit ChatGPT verbinden: App und Plugin",
+    "description": "Geben Sie ChatGPT ein echtes Postfach: Any Mailbox aus dem Plugin-Verzeichnis (früher App-Verzeichnis) installieren, anmelden, Postfächer wählen. Gratis."
+  },
+  "hero": {
+    "eyebrow": "ChatGPT + E-Mail",
+    "titleLine1": "Verbinden Sie Ihr Postfach mit ChatGPT",
+    "titleLine2": "mit dem Plugin Any Mailbox",
+    "lead": "Installieren Sie Any Mailbox, die MCPEmails-App im Plugin-Verzeichnis von ChatGPT, melden Sie sich an, und ChatGPT kann Ihre echten E-Mails lesen, suchen, senden, beantworten, weiterleiten, planen und organisieren.",
+    "meta0": "1 Postfach kostenlos, dauerhaft",
+    "meta1": "OAuth, kein API-Schlüssel nötig",
+    "meta2": "E-Mails werden live abgerufen, nie gespeichert",
+    "answer": "Öffnen Sie in ChatGPT „Plugins“, suchen Sie Any Mailbox von MCPEmails im Plugin-Verzeichnis und klicken Sie auf „Install plugin“, dann auf „Connect“. Melden Sie sich bei MCPEmails an und wählen Sie, welche Postfächer ChatGPT erreichen darf und wie viel Zugriff es bekommt. Tippen Sie im Chat @ und wählen Sie Any Mailbox. Ohne das Plugin fügen Sie auf chatgpt.com einen benutzerdefinierten MCP-Server mit der URL https://mcpemails.com/api/mcp und OAuth hinzu; OpenAI führt das für Business und Enterprise/Edu auf, mit reinem Lesezugriff in Pro, im Browser."
+  },
+  "method": {
+    "title": "So verbindet sich ChatGPT: OAuth, kein API-Schlüssel",
+    "body": "ChatGPT durchläuft mit diesem Server den standardmäßigen MCP-OAuth-Ablauf. Der Client registriert sich selbst per <b>dynamischer Client-Registrierung nach RFC 7591</b>, Sie müssen also keine Client-ID anlegen, und autorisiert sich per <b>Autorisierungscode mit PKCE</b> (S256). Ein Client-Secret wird nie übertragen, und das Token enthält nur die Scopes, die Sie auf unserem Zustimmungsbildschirm freigeben. Das Zugriffstoken gilt eine Stunde und erneuert sich selbst. Sie finden es unter Dashboard, API-Schlüssel als <code>OAuth:</code> mit dem Namen des Clients dahinter, und dort widerrufen Sie die Verbindung auch."
+  },
+  "setup": [
+    {
+      "h": "Kostenloses Konto erstellen und Postfach verbinden",
+      "p": "Registrieren Sie sich auf mcpemails.com, ohne Kreditkarte, und verbinden Sie Ihr Postfach unter Dashboard, Postfächer. Outlook und Microsoft 365 verbinden sich per Sign in with Microsoft; Gmail, iCloud, Fastmail (oder per Fastmail-Anmeldung), Yahoo, Zoho und Yandex brauchen ein App-Passwort; alles andere verbindet sich über IMAP und SMTP. Ein Postfach ist dauerhaft kostenlos."
+    },
+    {
+      "h": "Any Mailbox aus dem Plugin-Verzeichnis installieren",
+      "p": "Any Mailbox ist das Plugin, das MCPEmails im Plugin-Verzeichnis von ChatGPT veröffentlicht, das am 9. Juli 2026 das App-Verzeichnis ersetzt hat. Öffnen Sie in ChatGPT <b>Plugins</b> in der Seitenleiste, suchen Sie Any Mailbox (oder öffnen Sie den unten verlinkten Eintrag), klicken Sie auf <b>Install plugin</b> und dann auf <b>Connect</b>. Das Verzeichnis ist in jedem ChatGPT-Tarif sichtbar, im Web, auf dem Desktop und mobil; ob sich ein Plugin installieren lässt, hängt von Tarif, Workspace, Rolle und Region ab."
+    },
+    {
+      "h": "Bei MCPEmails anmelden",
+      "p": "ChatGPT leitet Sie zu MCPEmails. Melden Sie sich mit dem Konto an, das Ihre Postfächer enthält. Sind Sie schon angemeldet, landen Sie direkt auf dem Zustimmungsbildschirm."
+    },
+    {
+      "h": "Postfächer und Zugriff wählen, dann mit @ nutzen",
+      "p": "Der Zustimmungsbildschirm fragt, wie viel Zugriff ChatGPT bekommt: Nur-Lese-Zugriff, Standard, Vollzugriff oder Benutzerdefiniert, um Berechtigungen einzeln zu wählen. Wählen Sie Alle Postfächer oder Bestimmte Postfächer und klicken Sie auf <b>Zugriff erlauben</b>. Zurück in ChatGPT tippen Sie im Chat <b>@</b> und wählen Any Mailbox, oder fragen einfach nach Ihren E-Mails: ChatGPT nutzt installierte Plugins, wenn sie zur Anfrage passen. Beginnen Sie einen Prompt in ChatGPT mit \"Any Mailbox\", zeigt ChatGPT das Plugin im Chat an und nutzt den passenden Kontext für die Aufgabe. Beim ersten Mal fordert ChatGPT Sie zum Verbinden auf, damit Sie sehen, welche Daten geteilt werden können."
+    }
+  ],
+  "listingLink": "Any Mailbox im Plugin-Verzeichnis von ChatGPT",
+  "fallback": {
+    "eyebrow": "Ohne das Plugin",
+    "title": "Denselben Server als benutzerdefinierten MCP-Server hinzufügen",
+    "sub": "Wenn Any Mailbox in Ihrem ChatGPT-Konto oder Workspace nicht verfügbar ist, fügen Sie MCPEmails stattdessen als benutzerdefinierten MCP-Server hinzu. Er erreicht dieselben Postfächer. Die Hilfeseite von OpenAI führt benutzerdefinierte MCP-Server für Business und Enterprise/Edu auf chatgpt.com auf, in Pro nur mit Lese- und Abruf-Tools; Go und Plus werden nicht erwähnt.",
+    "steps": [
+      {
+        "h": "„Benutzerdefinierten MCP-Server hinzufügen“ öffnen",
+        "p": "Öffnen Sie auf chatgpt.com <b>Plugins</b> und dann <b>Persönlich</b>, klicken Sie oben rechts auf <b>Hinzufügen</b> und wählen Sie <b>Benutzerdefinierten MCP-Server hinzufügen</b>. Das geht nur im Web: In der Mobil-App lässt sich kein Server hinzufügen."
+      },
+      {
+        "h": "Server eintragen",
+        "p": "Nennen Sie ihn MCPEmails und fügen Sie <code>https://mcpemails.com/api/mcp</code> unter <b>Verbindung</b> ein."
+      },
+      {
+        "h": "OAuth wählen und anmelden",
+        "p": "Wählen Sie <b>OAuth</b>, setzen Sie das Häkchen bei <b>Ich verstehe und möchte fortfahren</b>, klicken Sie auf <b>Als Plugin erstellen</b>, melden Sie sich dann bei MCPEmails an und geben Sie die Scopes frei, die ChatGPT erhalten soll."
+      },
+      {
+        "h": "Im Chat erwähnen",
+        "p": "Tippen Sie im Chat <b>@</b> und wählen Sie MCPEmails. Die Auswahl gilt für diese eine Nachricht, erwähnen Sie MCPEmails also erneut mit @, wenn eine Folgefrage Ihre E-Mails braucht."
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "Einmal installieren, dann prüfen, ob der Chat es nutzt",
+      "p": "Ob Sie ein Plugin installieren können, hängt von Ihrem ChatGPT-Tarif, Workspace, Ihrer Rolle und Region ab. Bei Business und Enterprise muss eventuell erst ein Admin das Plugin für den Workspace freigeben. Den benutzerdefinierten MCP-Server, die Alternative, gibt es nur im Web, und er braucht einen kostenpflichtigen Tarif: OpenAI führt ihn für Business und Enterprise/Edu auf, in Pro nur mit Lese- und Abruf-Tools. In beiden Fällen liegt der übersehene Schritt im Chat: Antwortet ChatGPT, ohne in Ihre E-Mails zu schauen, tippen Sie <b>@</b> und wählen Any Mailbox (oder MCPEmails beim benutzerdefinierten Server), damit diese Nachricht es nutzt."
+    },
+    {
+      "h": "Wählen Sie beim Erstellen des Konnektors OAuth, nicht „keine Authentifizierung“",
+      "p": "Das Konnektor-Formular fragt nach der Authentifizierung. Dieser Server lehnt anonyme Aufrufe ab: Eine nicht authentifizierte Anfrage erhält eine 401 mit einem Verweis auf die OAuth-Discovery, dem ein konformer Client folgt, um den Ablauf zu starten. Mit „keine Authentifizierung“ entsteht ein Konnektor, der erst beim ersten Tool-Aufruf scheitert statt beim Einrichten, und das ist die verwirrendere Reihenfolge. Das Plugin überspringt diese Frage: Es meldet sich immer mit OAuth an."
+    },
+    {
+      "h": "Nur-Lese-Zugriff ist eine echte Option und oft der richtige Anfang",
+      "p": "Auf dem Zustimmungsbildschirm können Sie ChatGPT nur <code>read:email</code> und <code>search:email</code> geben. Das reicht zum Sichten, Zusammenfassen und Finden und nimmt jede unumkehrbare Aktion vom Tisch, während Sie entscheiden, wie weit Sie gehen wollen."
+    }
+  ],
+  "limits": [
+    "Anfragen werden je Schlüssel in Minuten-, Stunden- und Tagesfenstern begrenzt, die nach Ihrem Tarif bemessen sind. Ein 429 trägt Retry-After.",
+    "Der Server arbeitet rein nach Anfrage und Antwort. Es gibt keine Webhooks und keine vom Server ausgelösten Ereignisse, neue E-Mails wecken Ihren Agenten also nie von selbst. Um auf eingehende E-Mails zu reagieren, fragen Sie in festen Abständen ab.",
+    "E-Mails werden bei jedem Aufruf live von Ihrem Anbieter abgerufen und nie gespeichert. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort. Ein widerrufenes Token oder ein geändertes Postfachpasswort beendet den Zugriff deshalb sofort."
+  ],
+  "faq": [
+    {
+      "q": "Kann ChatGPT meine E-Mails lesen und senden?",
+      "a": "Ja. Installieren Sie Any Mailbox, das MCPEmails-Plugin im Plugin-Verzeichnis von ChatGPT, oder fügen Sie MCPEmails als benutzerdefinierten MCP-Server hinzu. In beiden Fällen bekommt ChatGPT Tools zum Lesen, Suchen, Senden, Beantworten, Weiterleiten, Organisieren und Planen von E-Mails, beschränkt auf den Zugriff, den Sie bei der Anmeldung freigeben."
+    },
+    {
+      "q": "Ist Any Mailbox dasselbe wie MCPEmails?",
+      "a": "Ja. Any Mailbox ist der Name von MCPEmails im Plugin-Verzeichnis von ChatGPT, veröffentlicht von MCPEmails. Es nutzt dasselbe Konto, dieselben Postfächer und denselben Zustimmungsbildschirm wie ein benutzerdefinierter MCP-Server unter https://mcpemails.com/api/mcp, Sie brauchen also nur eines von beiden."
+    },
+    {
+      "q": "Ist Any Mailbox eine ChatGPT-App oder ein Plugin?",
+      "a": "Beides passt. OpenAI nennt das, was ChatGPT mit einem externen Dienst verbindet, eine App, und ein Plugin bündelt eine oder mehrere Apps und Skills zum Installieren. Apps basieren auf MCP, dem Standard, den das Apps SDK von OpenAI nutzt, und Any Mailbox ist der MCPEmails-MCP-Server in dieser Form. Am 9. Juli 2026 hat OpenAI das App-Verzeichnis durch das Plugin-Verzeichnis ersetzt. Anleitungen, die vom App-Verzeichnis von ChatGPT sprechen, meinen also das Plugin-Verzeichnis unter Plugins in der Seitenleiste."
+    },
+    {
+      "q": "Warum kann ich in ChatGPT keinen benutzerdefinierten MCP-Server hinzufügen?",
+      "a": "Benutzerdefinierte MCP-Server werden auf chatgpt.com hinzugefügt: Die Mobil-App bietet das nicht an. Die Hilfeseite von OpenAI nennt Business und Enterprise/Edu für die volle Unterstützung, wo nur ein Admin oder Owner einen Server hinzufügen und veröffentlichen kann, und Pro nur für Lese- und Abruf-Tools; Go und Plus werden nicht erwähnt. Das Plugin Any Mailbox ist der einfachere Weg, wenn Ihr Konto es installieren kann: Es gibt keine URL einzufügen. Ist MCPEmails hinzugefügt, wird aber nicht genutzt, tippen Sie im Chat <b>@</b> und wählen Sie MCPEmails; die Auswahl gilt jeweils für eine Nachricht."
+    },
+    {
+      "q": "Brauche ich für ChatGPT einen API-Schlüssel?",
+      "a": "Nein. Wählen Sie beim Erstellen des Konnektors OAuth, dann registriert sich ChatGPT selbst und durchläuft einen Ablauf mit Autorisierungscode und PKCE. API-Schlüssel sind für Clients gedacht, die das nicht können, und für Skripte."
+    },
+    {
+      "q": "Welche Postfächer erreicht ChatGPT auf diesem Weg?",
+      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss; Gmail, iCloud, Fastmail (oder per Fastmail-Anmeldung), Yahoo, Zoho und Yandex mit einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. Der Client sieht alle über dieselbe Verbindung: Ihr Agent ruft zuerst inbox_list auf und findet so jedes verbundene Postfach samt ID. Sie müssen also nirgends UUIDs einfügen."
+    },
+    {
+      "q": "Kann ChatGPT E-Mails senden, ohne dass ich es mitbekomme?",
+      "a": "Nur wenn Sie es zulassen. Senden erfordert den Scope send:email, ein Schlüssel oder Token ohne diesen Scope kann also überhaupt nicht senden. Zusätzlich kann der Inhaber eines Postfachs im Dashboard eine menschliche Freigabe verlangen. Dann wartet jedes Senden, Antworten, Weiterleiten, Senden eines Entwurfs und geplante Senden, bis eine Person es freigibt."
+    },
+    {
+      "q": "Werden meine E-Mails auf Ihren Servern gespeichert?",
+      "a": "Nein. Jede Nachricht wird für die Anfrage, die sie anfordert, live von Ihrem Anbieter abgerufen und direkt an Ihren Client übergeben. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort, damit spätere Aufrufe sich authentifizieren können. Wenn Sie das Postfach im Dashboard löschen oder den Zugriff bei Ihrem Anbieter widerrufen, endet die Verbindung sofort."
+    }
+  ],
+  "ctaBand": {
+    "title": "Geben Sie ChatGPT ein echtes Postfach",
+    "sub": "Ein Plugin für jedes verbundene Postfach. Ein Postfach dauerhaft kostenlos."
+  }
+}

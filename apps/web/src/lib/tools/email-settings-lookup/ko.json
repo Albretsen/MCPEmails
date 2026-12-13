@@ -1,0 +1,163 @@
+{
+  "meta": {
+    "title": "이메일 주소로 IMAP·SMTP 설정 조회",
+    "description": "이메일 주소를 입력하면 IMAP·SMTP 서버, 포트, 보안 방식과 커스텀 도메인의 메일 서비스를 알려 드립니다. 무료, 브라우저에서 실행."
+  },
+  "hero": {
+    "eyebrow": "무료 도구",
+    "title": "IMAP 및 SMTP 설정 조회",
+    "lead": "어떤 이메일 주소든 IMAP 및 SMTP 설정을 찾아 드립니다. 주소, 도메인 또는 메일 서버 이름을 입력하면 수신(IMAP) 및 발신(SMTP) 서버, 포트, 보안 설정을 알려 줍니다. 회사 도메인의 주소라면 도메인의 MX 레코드를 읽어 실제로 메일함을 운영하는 서비스를 보여 줍니다.",
+    "updated": "표준 및 타사 관련 사실은 {date}에 확인했습니다."
+  },
+  "tool": {
+    "label": "이메일 주소, 도메인 또는 메일 서버",
+    "placeholder": "you@yourcompany.com",
+    "submit": "설정 조회",
+    "checking": "DNS 레코드 확인 중...",
+    "privacy": "브라우저에서 실행됩니다. @ 앞부분은 이 페이지 밖으로 나가지 않습니다. 도메인이 저희 표에 없으면 도메인만 Cloudflare의 공개 DNS 리졸버와 Mozilla의 Thunderbird 자동 설정 데이터베이스로 전송됩니다.",
+    "invalid": "you@example.com 같은 이메일 주소, 도메인 또는 서버 이름을 입력하세요.",
+    "examplesLabel": "예시:",
+    "examples": ["you@gmx.net", "ex4.mail.ovh.net", "you@purelymail.com"],
+    "provider": "서비스",
+    "providerUnknown": "확인되지 않음",
+    "incoming": "수신 메일(IMAP)",
+    "outgoing": "발신 메일(SMTP)",
+    "server": "서버",
+    "port": "포트",
+    "security": "보안",
+    "securityTls": "SSL/TLS",
+    "securityStarttls": "STARTTLS",
+    "username": "사용자 이름",
+    "usernameValue": "보통 전체 이메일 주소",
+    "mxTitle": "{domain}의 MX 레코드",
+    "mxNote": "이 서버들은 도메인의 메일을 수신합니다. 메일 앱이 로그인하는 서버는 아닙니다.",
+    "source": {
+      "registry": "MCPEmails가 이 서비스의 서버에 TLS로 연결해 검증한 설정입니다.",
+      "host": "입력한 서버 이름으로 확인했습니다.",
+      "table": "MCPEmails의 서비스별 설정 표에서 가져왔습니다.",
+      "srv": "{domain}이(가) DNS 서비스 레코드(RFC 6186)에 직접 게시한 설정입니다.",
+      "mx": "{provider}을(를) 가리키는 MX 레코드를 바탕으로 찾았습니다.",
+      "ispdb": "Mozilla Thunderbird의 자동 설정 데이터베이스에서 가져왔습니다."
+    },
+    "appPassword": "{provider}은(는) 메일 앱에서 앱 비밀번호를 요구합니다. 평소 쓰는 비밀번호가 거부되면 앱 비밀번호를 만들어 대신 사용하세요.",
+    "appPasswordCreate": "앱 비밀번호 만들기",
+    "appPasswordGeneric": "이 설정으로 평소 쓰는 비밀번호가 거부된다면 앱 비밀번호가 필요할 가능성이 높습니다.",
+    "appPasswordLearn": "앱 비밀번호란?",
+    "microsoftOutlook": "개인 Microsoft 계정(Outlook.com, Hotmail, Live 또는 MSN)입니다. Microsoft는 2024년 9월 16일부터 이 계정에서 메일 앱의 비밀번호 로그인을 받지 않으므로, 서버 설정과 비밀번호로는 로그인할 수 없습니다. 이제 메일 앱과 커넥터는 Microsoft 계정으로 로그인합니다.",
+    "microsoftOffice365": "{domain}의 MX 레코드가 Microsoft를 가리키므로 이 메일함은 Microsoft 365에 있습니다. Exchange Online은 더 이상 IMAP에서 비밀번호를 받지 않으므로, 메일 앱과 커넥터는 Microsoft로 로그인합니다.",
+    "microsoftCta": "Microsoft로 연결",
+    "limited": "{provider}에는 다른 컴퓨터의 앱이 로그인할 수 있는 IMAP 또는 SMTP 서버가 없어 보여 드릴 설정이 없습니다.",
+    "limitedLink": "{provider}을(를) 연결할 수 없는 이유",
+    "notFound": "{domain}의 설정을 찾지 못했습니다. 메일 서비스 레코드를 게시하지 않았고, Mozilla 데이터베이스에 등록되어 있지 않으며, MX 레코드가 저희가 아는 서비스를 가리키지 않습니다.",
+    "notFoundMx": "도메인 관리자에게 어느 호스트가 메일함을 운영하는지 문의하거나, 해당 호스트의 제어판에서 확인하세요.",
+    "notFoundNoMx": "{domain}에는 게시된 MX 레코드가 없어 설정을 읽어 올 메일 서비스가 없습니다. 철자를 확인하세요.",
+    "dnsFailed": "{domain}에 대한 DNS 조회에 응답이 없어 아직 메일 설정을 알 수 없습니다. 잠시 후 다시 시도하세요.",
+    "ctaTitle": "이 메일함을 Claude, ChatGPT, Cursor에서 사용하기",
+    "ctaBody": "MCPEmails는 이 설정으로 {provider}을(를) AI 어시스턴트에 연결하고, 연결할 때 IMAP 및 SMTP 로그인을 확인합니다. 연결 양식에 서버 정보가 자동으로 채워집니다.",
+    "ctaBodyGeneric": "MCPEmails는 어떤 IMAP 메일함이든 AI 어시스턴트에 연결하고, 연결할 때 IMAP 및 SMTP 로그인을 확인합니다. 연결 양식에 서버 정보가 자동으로 채워집니다.",
+    "ctaButton": "{provider} 연결",
+    "ctaButtonGeneric": "이 메일함 연결",
+    "guideLink": "{provider} 설정 가이드"
+  },
+  "explain": {
+    "title": "각 설정의 의미",
+    "sub": "모든 메일 앱과 커넥터는 똑같은 여섯 가지 값을 요구합니다. 각각의 역할은 다음과 같습니다.",
+    "items": [
+      {
+        "h": "IMAP은 읽기, SMTP는 보내기",
+        "p": "IMAP(Internet Message Access Protocol)은 앱이 메일함을 원래 위치에서 그대로 읽게 해 줍니다. 폴더, 읽음 및 읽지 않음 표시, 이동 내역이 웹메일이나 휴대폰과 동기화된 상태로 유지됩니다. SMTP(Simple Mail Transfer Protocol)는 앱이 새 메일을 메일 서비스에 넘겨 전송하게 하는 방식입니다. 메일함에는 둘 다 필요하며, <code>imap.gmx.net</code>과 <code>mail.gmx.net</code>처럼 서로 다른 서버에서 운영되는 경우가 많습니다."
+      },
+      {
+        "h": "포트와 보안",
+        "p": "포트와 보안 설정은 짝을 이룹니다. <b>SSL/TLS</b>(암시적 TLS라고도 함)는 첫 바이트부터 연결을 암호화하며 IMAP은 993번, SMTP는 465번 포트를 씁니다. <b>STARTTLS</b>는 143번 또는 587번 포트로 연결한 뒤 암호화로 전환합니다. RFC 8314는 읽기와 보내기 모두에 암시적 TLS를 권장합니다. 포트와 보안 설정을 잘못 짝지으면 보통 명확한 메시지 없이 시간 초과나 모호한 TLS 오류로 끝납니다."
+      },
+      {
+        "h": "사용자 이름과 비밀번호",
+        "p": "사용자 이름은 거의 항상 전체 이메일 주소입니다. 연결 실패는 대부분 비밀번호에서 생깁니다. Gmail, iCloud, Yahoo, AOL, Fastmail, Yandex는 메일 앱에서 평소 쓰는 계정 비밀번호를 거부하고 [앱 비밀번호](appPassword)를 요구하며, Zoho도 2단계 인증이나 SSO를 켜면 마찬가지입니다. 개인 Microsoft 계정은 둘 다 받지 않으며 Microsoft 로그인이 필요합니다."
+      },
+      {
+        "h": "커스텀 도메인과 MX 레코드",
+        "p": "자체 도메인의 주소만으로는 메일함이 어디에 있는지 알 수 없습니다. 도메인의 MX 레코드가 알려 줍니다. MX 레코드는 그 도메인의 메일을 수신하는 서버를 가리키며, 그 서버의 운영자가 IMAP 및 SMTP 서버도 운영하는 경우가 거의 대부분입니다. <code>aspmx.l.google.com</code>은 Google Workspace, <code>*.mail.protection.outlook.com</code>은 Microsoft 365, <code>aspmx1.migadu.com</code>은 Migadu를 뜻합니다. MX가 스팸 필터를 가리키면 메일함 호스트가 그 뒤에 가려져 있으므로 도메인 관리자에게 문의해야 합니다. [커스텀 도메인 가이드](customDomain)에서 자주 쓰이는 호스트를 차례로 설명합니다."
+      },
+      {
+        "h": "이 조회 도구의 동작 방식",
+        "p": "다음 순서로 확인합니다. MCPEmails가 각 서버에 연결해 검증한 [서비스별 설정](providers), 실제 연결 실패 사례를 바탕으로 만든 호스팅 업체 표, 도메인 자체의 RFC 6186 서비스 레코드, 위 표들과 대조한 MX 레코드, 그리고 Mozilla Thunderbird의 자동 설정 데이터베이스입니다. IMAP과 SMTP 양쪽을 모두 찾았을 때만 결과를 보여 줍니다. 서비스별 설정은 공개 [데이터셋](dataset)으로도 게시되어 있습니다."
+      }
+    ]
+  },
+  "ports": {
+    "title": "표준 이메일 포트",
+    "colPort": "포트",
+    "colProtocol": "프로토콜",
+    "colSecurity": "보안",
+    "colUse": "용도",
+    "rows": [
+      { "port": "993", "protocol": "IMAP", "security": "SSL/TLS", "use": "메일 읽기. 거의 모든 곳의 기본값입니다." },
+      { "port": "143", "protocol": "IMAP", "security": "STARTTLS", "use": "993번 포트가 없는 서버에서 메일 읽기." },
+      { "port": "465", "protocol": "SMTP", "security": "SSL/TLS", "use": "메일 앱에서 보내기. RFC 8314가 권장합니다." },
+      { "port": "587", "protocol": "SMTP", "security": "STARTTLS", "use": "메일 앱에서 보내기(메시지 제출, RFC 6409)." },
+      { "port": "25", "protocol": "SMTP", "security": "STARTTLS 또는 없음", "use": "메일 서버 간 전송. 일부 네트워크는 발신 연결에서 이 포트를 차단합니다." }
+    ],
+    "note": "MCPEmails는 SSL/TLS 또는 STARTTLS로만 연결하며, 평문으로는 연결하지 않습니다."
+  },
+  "faq": {
+    "title": "자주 묻는 질문",
+    "items": [
+      {
+        "q": "제 이메일 주소의 IMAP 및 SMTP 설정은 어떻게 찾나요?",
+        "a": "위 조회 도구에 주소를 입력하세요. @gmx.net이나 @yahoo.com 같은 메일 서비스 주소라면 해당 서비스의 IMAP 및 SMTP 서버, 포트, 보안 설정을 바로 알려 줍니다. 자체 도메인의 주소라면 도메인의 DNS 레코드를 읽어 메일함을 운영하는 서비스를 찾고 그 서비스의 설정을 알려 줍니다. 아무것도 찾지 못하면 함께 표시되는 MX 레코드로 도메인의 메일을 누가 수신하는지 알 수 있으며, 그곳에 문의하면 됩니다."
+      },
+      {
+        "q": "OVH Hosted Exchange(ex4.mail.ovh.net)의 SMTP 설정은 무엇인가요?",
+        "a": "발신 메일은 수신과 같은 번호가 붙은 호스트(예: <code>ex4.mail.ovh.net</code>)를 587번 포트와 STARTTLS로 사용합니다. IMAP은 같은 호스트의 993번 포트에서 SSL/TLS를 사용합니다. Hosted Exchange에서는 465번 포트가 응답하지 않으므로, OVH 공유 호스팅 설정(<code>ssl0.ovh.net</code>, 465번 포트)을 그대로 복사하면 시간 초과가 날 때까지 멈춰 있습니다. 호스트 이름의 번호는 서비스마다 다르며 OVHcloud Control Panel에 표시됩니다. 자세한 내용은 [OVH 페이지](ovh)를 참고하세요."
+      },
+      {
+        "q": "Purelymail의 IMAP 및 SMTP 설정은 무엇인가요?",
+        "a": "IMAP은 <code>imap.purelymail.com</code>, 993번 포트, SSL/TLS이고, SMTP는 <code>smtp.purelymail.com</code>, 465번 포트, SSL/TLS입니다. 사용자 이름은 메일함의 전체 이메일 주소입니다. 설정 방법은 [Purelymail 페이지](purelymail)에 있습니다."
+      },
+      {
+        "q": "SMTP에는 465번과 587번 포트 중 무엇을 써야 하나요?",
+        "a": "메일 서비스가 안내하는 포트를 쓰세요. 465번 포트는 처음부터 암호화하며 RFC 8314가 권장하는 방식입니다. 587번 포트는 평문으로 시작한 뒤 STARTTLS로 전환합니다. 둘 다 제공하는 서비스가 많습니다. 중요한 것은 각 포트를 알맞은 보안 설정과 짝짓는 것입니다. 465번은 SSL/TLS, 587번은 STARTTLS입니다."
+      },
+      {
+        "q": "설정은 맞는데 비밀번호가 거부됩니다. 왜 그런가요?",
+        "a": "많은 서비스가 메일 앱에서 평소 쓰는 계정 비밀번호를 거부합니다. Gmail, iCloud, Yahoo, AOL, Fastmail, Yandex는 계정의 보안 설정에서 만드는 [앱 비밀번호](appPassword)를 요구하며, Zoho도 2단계 인증이나 SSO를 켜면 마찬가지입니다. 개인 Microsoft 계정은 2024년 9월 16일부터 메일 앱의 비밀번호를 받지 않으며 Microsoft 로그인이 필요합니다."
+      },
+      {
+        "q": "이 도구로 로그인을 테스트할 수 있나요?",
+        "a": "아니요. 웹 페이지는 IMAP이나 SMTP 연결을 열 수 없고, 애초에 조회 페이지에 메일함 비밀번호를 입력해서는 안 됩니다. MCPEmails는 AI 어시스턴트에 [메일함을 연결](imap)할 때 IMAP 및 SMTP 로그인을 테스트하고, 어느 쪽이 실패했는지 알려 줍니다."
+      }
+    ]
+  },
+  "related": {
+    "title": "관련 가이드",
+    "items": {
+      "imap": "어떤 IMAP 메일함이든 Claude나 ChatGPT에 연결하기",
+      "customDomain": "자체 도메인 이메일을 AI 에이전트에 연결하기",
+      "appPassword": "앱 비밀번호란?",
+      "providers": "서비스별 호환성 표",
+      "dataset": "공개 IMAP 및 SMTP 서비스 데이터셋",
+      "connect": "모든 서비스의 설정 가이드"
+    }
+  },
+  "sources": {
+    "title": "출처",
+    "sub": "{date}에 확인했습니다.",
+    "items": {
+      "rfc8314": "RFC 8314: 이메일 제출 및 접근에 TLS 사용",
+      "rfc6186": "RFC 6186: 이메일 서비스 위치 확인을 위한 SRV 레코드 사용",
+      "rfc6409": "RFC 6409: 메일 메시지 제출",
+      "rfc5068": "RFC 5068: 이메일 제출 운영",
+      "msBasicAuth": "Microsoft 지원: 이제 다른 앱에서 Outlook.com을 쓰려면 최신 인증이 필요합니다",
+      "msExchangeOnline": "Microsoft Learn: Exchange Online의 기본 인증 사용 중단",
+      "ispdb": "Mozilla Thunderbird 자동 설정 데이터베이스(ISPDB)",
+      "cloudflareDoh": "Cloudflare: DNS over HTTPS JSON API"
+    }
+  },
+  "ctaBand": {
+    "title": "설정을 찾으셨나요? 이제 AI 어시스턴트에 메일함을 맡기세요",
+    "sub": "MCPEmails는 Gmail, Outlook, iCloud 및 모든 IMAP 메일함을 Claude, ChatGPT, Cursor와 그 밖의 MCP 클라이언트에 연결합니다. 메일은 실시간으로 가져오며 저장하지 않습니다.",
+    "ctaPrimary": "메일함 연결",
+    "ctaSecondary": "서비스 둘러보기"
+  }
+}

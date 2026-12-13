@@ -23,8 +23,11 @@
 //   draft{action:"send"} with    recorded as `sent`. The card is the caller
 //   base_revision                that passes base_revision; the dispatcher's
 //                                re-run of an approved send is excluded.
+//   draft{action:"delete"} with  recorded as `deleted` (since 2026-10-26).
+//   base_revision                The card's Discard passes base_revision
+//                                exactly as its Send does.
 //
-// Neither is PROOF that a person acted in a card. `base_revision` is in the
+// None is PROOF that a person acted in a card. `base_revision` is in the
 // model-visible `draft` schema, and `draft_editor_save`'s app-only visibility
 // is a host hint that a host may ignore. An MCP request carries nothing a model
 // cannot also send (the card's calls arrive through the host with the same
@@ -34,9 +37,20 @@
 // editor") and never who did it. That is true whoever the caller was, and it
 // is enough to stop a model saying "I never sent it" or quoting an old subject.
 //
-// A discard (`draft{action:"delete"}`) carries nothing that tells the card's
-// call from the model's, so it is not recorded, and the model's own delete
-// result already says the draft is gone.
+// A discard used to carry nothing that told the card's call from the model's,
+// so it was not recorded, and after a Discard in the card Claude said it could
+// not tell what had happened to the draft (live test 2026-10-26). The card now
+// sends base_revision with it, the same marker as its Send, and the delete is
+// recorded. A model's own delete (no base_revision) is not: its result already
+// says the draft is gone.
+//
+// ── A draft the editor deleted: told on the not-found ERROR ───────────────
+// After a Discard every model call naming the draft fails (draft_not_found),
+// and result notes are never attached to errors (result-notes.ts). So a
+// failed `draft_read`, `draft_update`, `draft_send` or `draft_delete` that
+// names a draft whose line has a recorded `deleted` gets the note appended to
+// its error text (`goneNoteTargetDraftId`). Read only, never claimed, like
+// `draft_read` above: the card's own reads of a discarded draft look the same.
 //
 // ── Which results carry the note ───────────────────────────────────────────
 // `noteTargetDraftId`: draft calls a model makes over MCP that NAME A DRAFT
@@ -53,6 +67,21 @@
 //     The claim lives in `handleToolsCall`, which client-api never calls;
 //   * a non-draft tool: this costs a database round trip, and the draft tools
 //     are where a model goes to find out about a draft.
+//
+// ── A model's draft_read: told, NOT claimed (re-test 2026-10-17) ───────────
+// Live in claude.ai the card's `ui/update-model-context` reached the model
+// neither on the next turn nor later (see apps/mcp-app/src/model-context.ts),
+// and the descriptions send a model to `draft_read` before it states a
+// draft's state, so that read is where the model actually looks. Its result
+// shows the current subject and recipients but not WHAT the editor changed,
+// which is what "what did I change in the card?" asks. So a successful
+// `draft_read` carries the same note about its own draft's line
+// (`peekTargetDraftId`), but only READS the rows: the card makes `draft_read`
+// calls too (restore, deferred body, the focus re-check), with the same
+// arguments, and a claim there would hand the note to a result no model sees.
+// The note therefore stays for the next model draft call that claims it, and
+// may be told on every model read until then. Same scope as above: one key,
+// one inbox, one draft's line, no ids.
 //
 // ── Per key ────────────────────────────────────────────────────────────────
 // A row carries the API key the editor call came in on, and only a call on
@@ -96,7 +125,7 @@
 
 import { neutralizeText } from "./text-safety.ts";
 
-export type CardActivityAction = "saved" | "sent";
+export type CardActivityAction = "saved" | "sent" | "deleted";
 
 /** The fields an editor save can change, as `draft_editor_save` takes them. */
 export type CardSavedField = "to" | "cc" | "bcc" | "subject" | "body";
@@ -156,6 +185,12 @@ export interface CardActivityStore {
     target: CardActivityTarget,
     since: string,
     at: string,
+  ): Promise<CardActivityRow[]>;
+  /** The same rows `claim` would return, left unreported. */
+  peek(
+    scope: CardActivityScope,
+    target: CardActivityTarget,
+    since: string,
   ): Promise<CardActivityRow[]>;
 }
 
@@ -242,15 +277,16 @@ function draftName(subject: string | null | undefined): string {
  */
 export function cardActivityNote(
   rows: readonly CardActivityEvent[],
-  opts: { subject?: string | null } = {},
+  opts: { subject?: string | null; read?: boolean } = {},
 ): string | null {
   if (rows.length === 0) return null;
   const sorted = [...rows].sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt));
   const saves = sorted.filter((r) => r.action === "saved");
   const send = sorted.filter((r) => r.action === "sent").at(-1) ?? null;
+  const deleted = sorted.filter((r) => r.action === "deleted").at(-1) ?? null;
   const name = draftName(opts.subject);
   const parts: string[] = [
-    `Before this call, the MCP Emails draft editor (the card in which the user can edit, save and ` +
+    `Before this call, the MCPEmails draft editor (the card in which the user can edit, save and ` +
     `send a draft) recorded changes to ${name} that may not appear in this conversation.`,
   ];
   if (saves.length > 0) {
@@ -274,8 +310,18 @@ export function cardActivityNote(
   if (send) {
     const at = instant(send.occurredAt) ?? "an unrecorded time";
     parts.push(`At ${at} it was sent, so it is no longer a draft.`);
+  } else if (deleted) {
+    const at = instant(deleted.occurredAt) ?? "an unrecorded time";
+    parts.push(
+      `At ${at} it was deleted there: it was removed from Drafts without being sent, ` +
+        `so it no longer exists and nothing went out.`,
+    );
   } else if (saves.length > 0) {
-    parts.push("draft_read returns its current subject, recipients and text.");
+    parts.push(
+      opts.read
+        ? "This result shows its current subject, recipients and text."
+        : "draft_read returns its current subject, recipients and text.",
+    );
   }
   return parts.join(" ");
 }
@@ -313,6 +359,40 @@ export async function takeCardActivityNote(
 }
 
 /**
+ * Word the unreported editor actions of ONE draft for a model's `draft_read`,
+ * without claiming them (see "A model's draft_read"), or null. Never throws.
+ */
+export async function peekCardActivityNote(
+  store: CardActivityStore | null | undefined,
+  scope: CardActivityScope,
+  target: CardActivityTarget,
+  opts: { subject?: string | null; nowMs?: number; log?: Logger } = {},
+): Promise<string | null> {
+  const log = opts.log ?? defaultLog;
+  const nowMs = opts.nowMs ?? Date.now();
+  const draftIds = [...new Set(target.draftIds.filter((id) => typeof id === "string" && id.length > 0))];
+  if (!store || (!target.lineId && draftIds.length === 0)) return null;
+  try {
+    const since = new Date(nowMs - CARD_ACTIVITY_WINDOW_MS).toISOString();
+    const rows = await store.peek(scope, { lineId: target.lineId, draftIds }, since);
+    return cardActivityNote(rows, { subject: opts.subject, read: true });
+  } catch (error) {
+    log("draft_card_activity_peek_failed", { inbox_id: scope.inboxId, error: message(error) });
+    return null;
+  }
+}
+
+/**
+ * The draft a successful `draft_read` names, whose note it carries without
+ * claiming it (see "A model's draft_read"), or null.
+ */
+export function peekTargetDraftId(dispatchName: string, args: unknown): string | null {
+  if (dispatchName !== "draft_read") return null;
+  const a = args && typeof args === "object" && !Array.isArray(args) ? args as Record<string, unknown> : {};
+  return typeof a["draft_id"] === "string" && a["draft_id"].length > 0 ? a["draft_id"] : null;
+}
+
+/**
  * The draft this tool call's result may carry a note about, or null for none.
  *
  * Draft calls a model makes that name a draft. `base_revision` on a send marks
@@ -339,6 +419,56 @@ export function noteTargetDraftId(
     default:
       return null;
   }
+}
+
+/**
+ * The draft a FAILED model draft call names, whose `deleted` record (if any)
+ * its error text is told (see "A draft the editor deleted"), or null. A call
+ * with base_revision is the card's own and is skipped.
+ */
+export function goneNoteTargetDraftId(
+  dispatchName: string,
+  args: unknown,
+  opts: { approvalDispatch: boolean },
+): string | null {
+  if (opts.approvalDispatch) return null;
+  if (!["draft_read", "draft_update", "draft_send", "draft_delete"].includes(dispatchName)) return null;
+  const a = args && typeof args === "object" && !Array.isArray(args) ? args as Record<string, unknown> : {};
+  if (a["base_revision"] !== undefined && a["base_revision"] !== null) return null;
+  return typeof a["draft_id"] === "string" && a["draft_id"].length > 0 ? a["draft_id"] : null;
+}
+
+/**
+ * The note for a failed call on a draft the editor deleted, or null when no
+ * `deleted` is recorded for it. Read, never claimed. Never throws.
+ */
+export async function peekCardDeletedNote(
+  store: CardActivityStore | null | undefined,
+  scope: CardActivityScope,
+  target: CardActivityTarget,
+  opts: { nowMs?: number; log?: Logger } = {},
+): Promise<string | null> {
+  const log = opts.log ?? defaultLog;
+  const nowMs = opts.nowMs ?? Date.now();
+  const draftIds = [...new Set(target.draftIds.filter((id) => typeof id === "string" && id.length > 0))];
+  if (!store || (!target.lineId && draftIds.length === 0)) return null;
+  try {
+    const since = new Date(nowMs - CARD_ACTIVITY_WINDOW_MS).toISOString();
+    const rows = await store.peek(scope, { lineId: target.lineId, draftIds }, since);
+    if (!rows.some((r) => r.action === "deleted")) return null;
+    return cardActivityNote(rows, {});
+  } catch (error) {
+    log("draft_card_activity_peek_failed", { inbox_id: scope.inboxId, error: message(error) });
+    return null;
+  }
+}
+
+/** Append `note` to an error tool result's text, as its own content block. */
+export function appendNoteToErrorResult(result: unknown, note: string): void {
+  if (!result || typeof result !== "object") return;
+  const r = result as { isError?: unknown; content?: unknown };
+  if (r.isError !== true || !Array.isArray(r.content)) return;
+  r.content.push({ type: "text", text: note });
 }
 
 /**
@@ -415,7 +545,7 @@ function cardActivityRowFrom(r: Record<string, unknown>): CardActivityRow {
     id: String(r.id),
     draftId: String(r.draft_id),
     lineId: typeof r.line_id === "string" ? r.line_id : null,
-    action: r.action === "sent" ? "sent" : "saved",
+    action: r.action === "sent" || r.action === "deleted" ? r.action : "saved",
     occurredAt: String(r.occurred_at),
     revision: n(r.revision),
     fields: Array.isArray(r.fields)
@@ -486,6 +616,26 @@ export function postgrestCardActivityStore(
       const seen = new Set<string>();
       return rows.filter((r) => !seen.has(r.id) && (seen.add(r.id), true));
     },
+    // `claim`'s filters exactly, as a select: nothing is marked.
+    async peek(scope, target, since) {
+      const peekBy = async (column: "line_id" | "draft_id", values: string[]) => {
+        let q = client
+          .from("draft_card_activity")
+          .select(CARD_ACTIVITY_COLUMNS)
+          .eq("workspace_id", scope.workspaceId)
+          .eq("inbox_id", scope.inboxId)
+          .eq("api_key_id", scope.apiKeyId);
+        q = values.length === 1 ? q.eq(column, values[0]) : q.in(column, values);
+        const { data, error } = await q.is("reported_at", null).gte("occurred_at", since);
+        if (error) throw new Error(error.message);
+        return ((data ?? []) as Record<string, unknown>[]).map(cardActivityRowFrom);
+      };
+      const rows: CardActivityRow[] = [];
+      if (target.lineId) rows.push(...await peekBy("line_id", [target.lineId]));
+      if (target.draftIds.length > 0) rows.push(...await peekBy("draft_id", target.draftIds));
+      const seen = new Set<string>();
+      return rows.filter((r) => !seen.has(r.id) && (seen.add(r.id), true));
+    },
   };
 }
 
@@ -510,6 +660,15 @@ export class FakeCardActivityStore implements CardActivityStore {
     since: string,
     at: string,
   ): Promise<CardActivityRow[]> {
+    return this.match(scope, target, since, at);
+  }
+
+  private match(
+    scope: CardActivityScope,
+    target: CardActivityTarget,
+    since: string,
+    at: string | null,
+  ): Promise<CardActivityRow[]> {
     if (this.failing) return Promise.reject(new Error("relation does not exist"));
     const out: CardActivityRow[] = [];
     for (const r of this.rows) {
@@ -519,10 +678,14 @@ export class FakeCardActivityStore implements CardActivityStore {
         target.draftIds.includes(r.draftId);
       if (!ofTarget) continue;
       if (r.reportedAt !== null || Date.parse(r.occurredAt) < Date.parse(since)) continue;
-      r.reportedAt = at;
+      if (at !== null) r.reportedAt = at;
       const { workspaceId: _w, inboxId: _i, apiKeyId: _k, reportedAt: _r, ...row } = r;
       out.push(row);
     }
     return Promise.resolve(out);
+  }
+
+  peek(scope: CardActivityScope, target: CardActivityTarget, since: string): Promise<CardActivityRow[]> {
+    return this.match(scope, target, since, null);
   }
 }

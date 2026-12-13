@@ -1,0 +1,121 @@
+{
+  "_rules": "Every claim here must be backed by code or an existing page: approval hold, scheduled send, follow-up reminders, triage automations (no delete, no LLM), several mailboxes on one login, sender name and signature per mailbox. No claims about MLS, CRM or portal integrations we do not have. Prompts use example.com style names only.",
+  "meta": {
+    "title": "AI og e-post for eiendomsmeglere: Claude og ChatGPT",
+    "description": "La Claude eller ChatGPT jobbe i innboksen din: svar interessenter, purr på dokumenter og planlegg oppfølging. Sendinger kan vente på din godkjenning."
+  },
+  "hero": {
+    "eyebrow": "For eiendomsmeglere og meglerkontorer",
+    "titleLine1": "Svar på alle henvendelser fra innboksen",
+    "titleLine2": "du allerede bruker",
+    "lead": "Meglere lever i e-post: henvendelser fra boligportalene, visningspåmeldinger, beskjeder fra banken, tilstandsrapporten, interessenten som skrev klokken 23. MCPEmails kobler den virkelige postkassen din til Claude, ChatGPT eller en annen MCP-klient, slik at assistenten kan finne hvem som fortsatt venter, skrive svaret slik du ville skrevet det og sette opp oppfølgingen. Du velger om den får sende, og hver melding kan vente på din godkjenning.",
+    "ctaPrimary": "Koble til innboksen gratis",
+    "ctaSecondary": "Se hva den gjør"
+  },
+  "pains": {
+    "eyebrow": "Hverdagen",
+    "title": "Raskt svar til interessenten, og et titalls tråder per salg",
+    "sub": "Megleren som svarer først, får ofte kunden, og hvert salg går gjennom en bunke e-poster fra folk som alle trenger noe innen fredag.",
+    "items": [
+      {
+        "tag": "Henvendelser",
+        "h": "Se hvem som fortsatt venter",
+        "p": "Be assistenten <b>liste opp alle henvendelser fra denne uken som ikke har fått svar</b>. Den leser postkassen i sanntid og gir deg én liste, med et utkast til svar på hver hvis du vil."
+      },
+      {
+        "tag": "Salg",
+        "h": "Én tidslinje per bolig",
+        "p": "Be om <b>alt som gjelder Havneveien 14 siden budet ble akseptert</b>: banken, takstmannen, kjøpers megler, oppgjørsavdelingen. Assistenten leser trådene og forteller deg hva som fortsatt står åpent."
+      },
+      {
+        "tag": "Oppfølging",
+        "h": "Oppfølging som ikke avhenger av hukommelsen",
+        "p": "Planlegg en melding som skal sendes senere, eller sett en påminnelse på en tråd, så kommer den tilbake til deg hvis ingen svarer. Begge deler kjører på serveren vår, så det skjer selv om PC-en din er lukket."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "En arbeidsdag",
+    "title": "Dette skriver meglere",
+    "sub": "Du snakker med AI-klienten du allerede bruker. Den jobber i den virkelige postkassen.",
+    "prompts": [
+      "List opp alle henvendelser fra interessenter denne uken som jeg ikke har svart på, nyeste først.",
+      "Skriv et vennlig svar på visningsforespørselen for Havneveien 14, og tilby lørdag klokken 10 eller 14. Lagre det som utkast.",
+      "Finn tilstandsrapporten for boligen i Lønneveien, og oppsummer avvikene den peker på.",
+      "Hvilke e-poster om overtakelsen i Eikeveien venter fortsatt på noe fra meg?",
+      "Planlegg e-posten om prisnedsettelsen til kjoper@example.com til mandag klokken 08.",
+      "Minn meg på det hvis banken ikke har svart på den siste e-posten min innen torsdag."
+    ]
+  },
+  "safety": {
+    "eyebrow": "Kontroll",
+    "title": "Det er fortsatt du som trykker send",
+    "sub": "Disse grensene håndheves på serveren vår. De er ikke forslag til modellen.",
+    "items": [
+      {
+        "icon": "shield",
+        "h": "Godkjenning av utgående e-post",
+        "p": "Slå det på per postkasse, så venter hver sending, hvert svar, hver videresending og planlagte sending fra AI-klienten din i dashbordet til du godkjenner eller avviser den. Inkludert i alle planer, også Free."
+      },
+      {
+        "icon": "mail",
+        "h": "E-posten går fra din egen adresse",
+        "p": "Meldinger sendes gjennom din egen leverandør eller e-postserver, med ditt avsendernavn og din signatur. Svarene kommer tilbake til deg, og ingenting ser ut som det kommer fra et masseutsendelsesverktøy."
+      },
+      {
+        "icon": "refresh",
+        "h": "Rutinemessig sortering etter tidsplan",
+        "p": "Sorteringsautomatiseringer kjører et lagret søk pluss én fast handling, for eksempel å flytte varsler fra boligportalene til en mappe, uten at en AI-modell er involvert. En automatisering kan aldri slette e-post."
+      },
+      {
+        "icon": "ghost",
+        "h": "E-posten leses i sanntid, ikke kopiert",
+        "p": "Meldinger hentes fra leverandøren din for hver forespørsel og gis videre til AI-klienten din. Vi lagrer den krypterte påloggingsinformasjonen, og innhold bare for funksjoner som trenger det, for eksempel en planlagt sending til den er sendt."
+      }
+    ],
+    "link": "Les hvordan sikkerheten fungerer"
+  },
+  "providers": {
+    "eyebrow": "Alle leverandører",
+    "title": "Privat adresse, meglerkontorets adresse, eller begge",
+    "sub": "Koble til meglerkontorets postkasse og din egen side om side, så oppgir hver forespørsel hvilken den gjelder. Alle postkasser som støtter IMAP og SMTP, kobles til med adresse og passord. Microsoft 365 kobles til ved å logge inn med Microsoft, og da kan det hende meglerkontorets IT-administrator må godkjenne MCPEmails én gang. Gmail og Google Workspace kobles til med et app-passord fra Google.",
+    "ctas": [
+      { "label": "Koble til Gmail eller Google Workspace", "href": "/connect/gmail" },
+      { "label": "Koble til Microsoft 365", "href": "/connect/office365" },
+      { "label": "Koble til en IMAP-postkasse", "href": "/connect/imap" }
+    ],
+    "matrix": "Se hvordan hver leverandør kobles til"
+  },
+  "faq": {
+    "eyebrow": "Spørsmål",
+    "title": "Det meglere spør om før de kobler til",
+    "items": [
+      {
+        "q": "Svarer den på henvendelser på egen hånd?",
+        "a": "Bare hvis du tillater det. Som standard skriver og sender assistenten når du ber den om det i samtalen. Slå på godkjenning, så venter hver utgående melding på deg, eller koble den til uten sendetillatelse, slik at den bare kan lese og lagre utkast."
+      },
+      {
+        "q": "Kobler den seg til CRM-et eller meglersystemet mitt?",
+        "a": "Nei. MCPEmails tar seg bare av e-post. Mange AI-klienter kan koble til flere verktøy samtidig, så assistenten kan bruke MCPEmails sammen med andre koblinger du allerede har."
+      },
+      {
+        "q": "Kan jeg bruke det fra mobilen?",
+        "a": "Du bruker det i AI-klienten din. Der klientens mobilapp tilbyr koblingene du har satt opp på nett, følger e-postverktøyene med."
+      },
+      {
+        "q": "Kan assistenten min eller oppgjørsmedarbeideren bruke det også?",
+        "a": "Ja, i Business-planen: medlemmer får egen innlogging og rolle, deres egne postkasser forblir private, og du velger hvem som kan lese eller sende fra en felles adresse."
+      },
+      {
+        "q": "Lagres e-posten min på serverne deres?",
+        "a": "E-posten assistenten leser, hentes i sanntid og lagres ikke. Vi lagrer den krypterte påloggingsinformasjonen for hver postkasse, pluss innhold bare for funksjoner som trenger det, for eksempel en planlagt sending til den er sendt. Sikkerhetssiden lister opp hver av dem."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Finn ut hvem som fortsatt venter på svar",
+    "sub": "Koble til én postkasse gratis, uten betalingskort, og still assistenten det spørsmålet.",
+    "ctaPrimary": "Koble til innboksen gratis",
+    "ctaSecondary": "Les dokumentasjonen"
+  }
+}

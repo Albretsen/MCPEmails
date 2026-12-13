@@ -17,6 +17,7 @@
 // mime-build.test.ts for the assertions that hold it in place.
 // ---------------------------------------------------------------------------
 
+import { encodeBase64, encodeBase64Url } from "./fast-base64.ts";
 import {
   headerSafeAddress,
   parseMailbox,
@@ -30,11 +31,7 @@ import {
  * Content-Transfer-Encoding: base64.
  */
 export function encodeTextAsBase64Lines(text: string): string {
-  const bytes = new TextEncoder().encode(text);
-  const binaryStr = Array.from(bytes)
-    .map((b) => String.fromCharCode(b))
-    .join("");
-  const b64 = btoa(binaryStr);
+  const b64 = encodeBase64(new TextEncoder().encode(text));
   return b64.match(/.{1,76}/g)?.join("\r\n") ?? b64;
 }
 
@@ -55,11 +52,7 @@ export function encodeMimeHeaderValue(value: string): string {
   if (/^[\x00-\x7F]*$/.test(sanitized)) {
     return sanitized;
   }
-  const bytes = new TextEncoder().encode(sanitized);
-  const binaryStr = Array.from(bytes)
-    .map((b) => String.fromCharCode(b))
-    .join("");
-  return `=?UTF-8?B?${btoa(binaryStr)}?=`;
+  return `=?UTF-8?B?${encodeBase64(new TextEncoder().encode(sanitized))}?=`;
 }
 
 /**
@@ -128,7 +121,7 @@ export function encodeMimeDisplayName(name: string): string {
 }
 
 function encodedWord(bytes: number[]): string {
-  return `=?UTF-8?B?${btoa(bytes.map((b) => String.fromCharCode(b)).join(""))}?=`;
+  return `=?UTF-8?B?${encodeBase64(Uint8Array.from(bytes))}?=`;
 }
 
 /**
@@ -189,8 +182,12 @@ function headerMsgIdToken(value: string): string {
  * Strips existing whitespace before re-chunking.
  */
 export function chunkBase64(b64: string): string {
-  const clean = b64.replace(/\s/g, "");
-  return clean.match(/.{1,76}/g)?.join("\r\n") ?? clean;
+  const clean = /\s/.test(b64) ? b64.replace(/\s/g, "") : b64;
+  // Slices joined once: a whole-string `match(/.{1,76}/g)` ran a regex over
+  // every character of a multi-megabyte attachment (MCPE-34).
+  const lines: string[] = [];
+  for (let i = 0; i < clean.length; i += 76) lines.push(clean.slice(i, i + 76));
+  return lines.join("\r\n");
 }
 
 export interface MimeMessageParams {
@@ -461,14 +458,10 @@ export function buildMimeMessage(params: MimeMessageParams): string {
  * The message must already use \r\n line endings (per MIME spec).
  */
 export function mimeMessageToBase64url(mimeText: string): string {
-  const bytes = new TextEncoder().encode(mimeText);
-  const binaryStr = Array.from(bytes)
-    .map((b) => String.fromCharCode(b))
-    .join("");
-  return btoa(binaryStr)
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=/g, "");
+  // One pass (fast-base64.ts). The old Array.from(bytes).map(fromCharCode)
+  // made one JS string per octet: for a 14 MB message, 14 million of them,
+  // hundreds of MB of heap and seconds of CPU in the edge worker (MCPE-34).
+  return encodeBase64Url(new TextEncoder().encode(mimeText));
 }
 
 /**
@@ -500,7 +493,8 @@ export function buildDraftMime(params: MimeMessageParams): string {
  */
 /**
  * The octets `draft_send` transmits (and files in Sent) for a stored IMAP
- * draft: the draft as it is in the mailbox, minus its Bcc header.
+ * draft: the draft as it is in the mailbox, minus its Bcc header, dated at
+ * send time (setDateHeader).
  *
  * `rawMime` is a byte string, one character per octet, as the IMAP reader
  * returns it. It goes back to bytes octet for octet. Sending the string
@@ -512,8 +506,8 @@ export function buildDraftMime(params: MimeMessageParams): string {
  * A string holding anything that is not an octet cannot have come from the
  * reader; it is encoded as text, which is what happened to every draft before.
  */
-export function draftSendBytes(rawMime: string): Uint8Array {
-  const stripped = stripBccHeader(rawMime);
+export function draftSendBytes(rawMime: string, sentAt: Date = new Date()): Uint8Array {
+  const stripped = setDateHeader(stripBccHeader(rawMime), sentAt);
   const bytes = new Uint8Array(stripped.length);
   for (let i = 0; i < stripped.length; i++) {
     const code = stripped.charCodeAt(i);
@@ -521,6 +515,38 @@ export function draftSendBytes(rawMime: string): Uint8Array {
     bytes[i] = code;
   }
   return bytes;
+}
+
+/**
+ * Give the message its send time as its Date. A draft keeps the Date it was
+ * saved with, and sending it unchanged (found 2026-10-26) dated the mail, and
+ * its place in the recipient's inbox, to whenever the draft was written.
+ * Only the Date header is touched: Message-ID, In-Reply-To and References stay
+ * as they are, so threading is unchanged. A draft with no Date header is left
+ * alone; the receiving server stamps one.
+ */
+export function setDateHeader(rawMime: string, sentAt: Date): string {
+  const sep = rawMime.search(/\r?\n\r?\n/);
+  if (sep === -1) return rawMime;
+  const headerLines = rawMime.slice(0, sep).split(/\r?\n/);
+  const rest = rawMime.slice(sep);
+  const kept: string[] = [];
+  let replaced = false;
+  let skipping = false;
+  for (const line of headerLines) {
+    if (skipping && /^[ \t]/.test(line)) continue;
+    skipping = false;
+    if (/^date[ \t]*:/i.test(line)) {
+      skipping = true;
+      if (replaced) continue; // a second Date header goes too
+      kept.push(`Date: ${sentAt.toUTCString()}`);
+      replaced = true;
+      continue;
+    }
+    kept.push(line);
+  }
+  if (!replaced) return rawMime;
+  return kept.join("\r\n") + rest;
 }
 
 export function stripBccHeader(rawMime: string): string {

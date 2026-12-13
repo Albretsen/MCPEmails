@@ -10,6 +10,7 @@ import {
   formatWhen,
   joinBody,
   normalizeEol,
+  quoteBody,
   quotePreview,
   repeatsSignOff,
   splitBody,
@@ -39,9 +40,12 @@ import {
   CARD_UPLOAD_MAX_BYTES,
   type FileEdits,
   fileEditsPatch,
+  type FileSlots,
+  fileSlotsFrom,
   hasFileEdits,
   humanSize,
   NO_FILE_EDITS,
+  openFileSlots,
   readAsBase64,
   rebaseFileEdits,
   type RemovedFile,
@@ -79,8 +83,12 @@ export interface DraftPatch {
 export interface DraftActions {
   /** Resolves true when the server stored the change. */
   save: (patch: DraftPatch) => Promise<boolean>;
-  /** A non-null patch means save first, and send only if that save worked. */
-  send: (patch: DraftPatch | null) => void | Promise<void>;
+  /**
+   * A non-null patch means save first, and send only if that save worked.
+   * `onSaved` runs once that save is stored, before the send itself: the
+   * files it carried are on the draft from then on (see `dropCarriedFiles`).
+   */
+  send: (patch: DraftPatch | null, onSaved?: () => void, opts?: { sendAnyway?: boolean }) => void | Promise<void>;
   /**
    * The person checked their Sent folder after a send whose answer was lost and
    * wants Send back. See `sendDoubt`. Optional so a host of this component that
@@ -436,6 +444,9 @@ export const SLOW_WRITE_MS = 4_000;
  * pointer, and which never sits where Save or Send are (`CONFIRM_GUARD_MS`).
  */
 export const SEND_UNDO_MS = 5_000;
+
+/** Why a countdown ended without sending, from either of the two checks. */
+const SEND_CHANGED_NOTE = "Not sent, because the draft changed. Press Send again to send it.";
 let sendUndoMs = SEND_UNDO_MS;
 /**
  * Harness only: the undo window, shortened so the suites that send do not each
@@ -964,6 +975,11 @@ export function DraftEditor(props: Props) {
   };
   /** A sentence about the last file picked, when it could not be attached. */
   const [fileNote, setFileNote] = useState<string | null>(null);
+  /**
+   * Files the agent asked for. Set by an envelope that carries `files_wanted`
+   * and kept through the saves after it, whose envelopes do not.
+   */
+  const [fileSlots, setFileSlots] = useState<FileSlots | null>(() => fileSlotsFrom(d));
   useEffect(() => {
     const away = () => {
       setShowMore(false);
@@ -1195,6 +1211,8 @@ export function DraftEditor(props: Props) {
     // A removal names a file by its place in the list, and the list may have
     // moved: follow each file to its new place, or drop it when it is gone.
     setFiles(rebaseFileEdits(filesRef.current, d.attachments ?? []));
+    const slots = fileSlotsFrom(d);
+    if (slots) setFileSlots(slots);
     // A boundary pinned into the old body may describe nothing in the new one.
     // Dropped rather than re-validated.
     setSigPin(null);
@@ -1217,6 +1235,8 @@ export function DraftEditor(props: Props) {
   // Save must be pressable for it so that pressing it either commits it or says
   // why it cannot (`readyToWrite`), instead of doing nothing.
   const typedPending = FIELDS.some((f) => edit.typed[f].trim().length > 0);
+  /** Anything here a Save would act on, including text it would refuse. */
+  const pending = dirty || typedPending;
   const patchKey = JSON.stringify(patch);
 
   // The server content and version of the LATEST render, readable from a
@@ -1404,7 +1424,7 @@ export function DraftEditor(props: Props) {
   // working here. It stays open with Send off until a Save here
   // (`openAnyway`; reset by the effect above if nothing newer turned up).
   const refreshHere = () => {
-    if (dirty || typedPending || restored) setOpenAnyway(true);
+    if (pending || restored) setOpenAnyway(true);
     actions.refresh();
   };
 
@@ -1550,23 +1570,27 @@ export function DraftEditor(props: Props) {
     flush();
   };
 
-  /** Typing in an address field: keep the warning about it current. */
+  /**
+   * Typing in an address field. A warning about the field goes while it is
+   * being corrected and comes back, if still due, on the next commit (comma,
+   * semicolon, Enter, blur, Save): "ex is not a complete email address yet"
+   * under a half-typed word was a warning about typing (live re-test,
+   * 2026-10-17). The note about the address just added stays until real text
+   * is typed: the space people type after a comma used to erase "X is already
+   * in To." the moment it appeared, so the address vanished without a word.
+   */
   const onAddrInput = (field: Field, value: string) => {
     update({ typed: { ...editRef.current.typed, [field]: value } });
-    setAddrNote(null);
-    setAddrWarning((w) => {
-      if (!w || w.field !== field) return w;
-      const bad = value.trim() ? firstInvalid(value) : null;
-      if (!bad) return null;
-      return { field, text: `${bad} is not a complete email address yet.` };
-    });
+    if (value.trim()) setAddrNote(null);
+    setAddrWarning((w) => (w && w.field === field ? null : w));
   };
 
   /**
    * The people the recipient fields suggest (contacts.ts says why these and
    * not the server's `contact_search`): the person this draft answers, its
-   * recipients as stored, addresses removed in this card, and the sender.
-   * Never one already on the draft, in any field.
+   * recipients as stored, and addresses removed in this card. Never one
+   * already on the draft, in any field, and never the address the draft is
+   * sent from (live re-test, 2026-10-17: it offered the sender's own inbox).
    */
   const removedHere = useRef<string[]>([]);
   const knownNow = useRef<() => ContactSuggestion[]>(() => []);
@@ -1577,10 +1601,8 @@ export function DraftEditor(props: Props) {
       ...FIELDS.flatMap((f) => server[f]),
       ...removedHere.current,
     ];
+    if (d.identity?.email_address) onDraft.add(addressKey(d.identity.email_address));
     const list = raw.map(parseNamedAddress).filter((s): s is ContactSuggestion => s !== null);
-    if (d.identity?.email_address) {
-      list.push({ address: d.identity.email_address, name: d.identity.display_name ?? null });
-    }
     return list.filter((s) => !onDraft.has(addressKey(s.address)));
   };
   const suggest = useRef<ContactSource>(localContactSource(() => knownNow.current()));
@@ -1734,22 +1756,35 @@ export function DraftEditor(props: Props) {
     dropTimer();
     setPendingSend(null);
     if (changed) {
-      setSendNote("Not sent, because the draft changed. Press Send again to send it.");
+      setSendNote(SEND_CHANGED_NOTE);
       return;
     }
     if (!canSend || busy !== null || folded || confirm !== null) {
       setSendNote("Not sent. The draft is unchanged.");
       return;
     }
+    sendNow();
+  };
+  /** Save what is on screen if needed, then send. `sendAnyway`: see onSendAnyway. */
+  const sendNow = (sendAnyway?: boolean) => {
     const next = readyToWrite();
     if (!next) return;
-    const p = { ...patchFrom(next), ...fileEditsPatch(filesRef.current) };
+    const sentFiles = filesRef.current;
+    const p = { ...patchFrom(next), ...fileEditsPatch(sentFiles) };
     sent.current = { version, edit: next };
     void Promise.resolve(
-      actions.send(Object.keys(p).length > 0 ? p : null),
+      actions.send(Object.keys(p).length > 0 ? p : null, () => dropCarriedFiles(sentFiles), sendAnyway ? { sendAnyway } : undefined),
     ).finally(() => {
       if (sent.current?.edit === next) sent.current = null;
     });
+  };
+  /**
+   * "Send anyway" on a `reply_collision` notice: someone else on this shared
+   * mailbox already replied in the conversation, the notice said who and when,
+   * and the person chose to send. Sent at once (the notice was the pause).
+   */
+  const onSendAnyway = () => {
+    if (!pendingNow.current && canSend && busy === null && confirmNow.current === null) sendNow(true);
   };
   const onSendSlot = () => {
     if (pendingNow.current) {
@@ -1795,7 +1830,7 @@ export function DraftEditor(props: Props) {
     // (a typed address that became a chip), so that is the state to hold.
     if (armedKey.current === null) armedKey.current = sendKey;
     if (armedKey.current !== sendKey) {
-      cancelSend("Not sent, because the draft changed. Press Send again to send it.");
+      cancelSend(SEND_CHANGED_NOTE);
     } else if (!canSend || busy !== null || folded || confirm !== null) {
       cancelSend("Not sent. The draft is unchanged.");
     }
@@ -1856,9 +1891,19 @@ export function DraftEditor(props: Props) {
   // byte and no box can reach it. When the text in the editor does not end in
   // that tail (unsaved edits from before this existed), there is no tail and
   // the editor behaves exactly as it did.
+  //
+  // Every quote this editor has been handed is remembered too (live re-test,
+  // 2026-10-17): a folded card's kept edits sit over the NEWER version Claude
+  // wrote, whose quote may differ by a byte or be missing, and then the edits
+  // no longer ended in "the server's" quote, so the whole quote fell back into
+  // the Signature row. The edits still end in the quote they were made over.
   const serverQuote = splitQuote(server.bodyText, d.body?.quoted);
+  const heldQuotes = useRef<string[]>([]);
+  if (serverQuote && !heldQuotes.current.includes(serverQuote.quote)) {
+    heldQuotes.current = [serverQuote.quote, ...heldQuotes.current].slice(0, 4);
+  }
   const quoteTail =
-    serverQuote && edit.bodyText.endsWith(serverQuote.quote) ? serverQuote.quote : "";
+    [serverQuote?.quote, ...heldQuotes.current].find((q) => !!q && edit.bodyText.endsWith(q)) ?? "";
   const headText = quoteTail
     ? edit.bodyText.slice(0, edit.bodyText.length - quoteTail.length)
     : edit.bodyText;
@@ -1877,7 +1922,13 @@ export function DraftEditor(props: Props) {
   // with no warning (2026-10-13). So the card warns as soon as the signature box
   // opens, and once the signature differs locally the old formatted preview is
   // no longer offered: it would show a signature that saving is about to drop.
-  const storedSplit = splitBody(serverQuote ? serverQuote.head : server.bodyText);
+  const storedSplit = splitBody(
+    serverQuote
+      ? serverQuote.head
+      : quoteTail && server.bodyText.endsWith(quoteTail)
+      ? server.bodyText.slice(0, server.bodyText.length - quoteTail.length)
+      : server.bodyText,
+  );
   const sigEdited =
     storedSplit.signature !== null &&
     (split.signature === null ||
@@ -1995,6 +2046,25 @@ export function DraftEditor(props: Props) {
     setFileNote(said.length > 0 ? said.join(" ") : null);
   };
 
+  /**
+   * The file changes a stored save carried are on the draft now, so they stop
+   * being edits. By id, not by name: a draft can hold two files with one name,
+   * and the one left must not inherit the removal. Run by Save AND by the save
+   * that Send makes first: until 2026-11-18 only Save did, so a file attached
+   * and then sent showed twice while the send ran (the stored chip, and the
+   * dashed "not saved yet" chip for the same file).
+   */
+  const dropCarriedFiles = (carried: FileEdits) => {
+    const went = new Set([...carried.added, ...carried.removed].map((f) => f.id));
+    const cur = filesRef.current;
+    setFiles({
+      removed: cur.removed.filter((r) => !went.has(r.id)),
+      added: cur.added.filter((f) => !went.has(f.id)),
+    });
+    // A note about an earlier pick (too large) is stale once saved.
+    setFileNote(null);
+  };
+
   /** Save: also what "Try again" in a failure notice runs. */
   const onSave = () => {
     if (!canEdit || !verified || pendingNow.current || confirmNow.current !== null) return;
@@ -2006,15 +2076,7 @@ export function DraftEditor(props: Props) {
     sent.current = { version, edit: next };
     void actions.save(p).then((ok) => {
       if (ok) {
-        // The file changes this save carried are on the draft now, so they
-        // stop being edits. By id, not by name: a draft can hold two files
-        // with one name, and the one left must not inherit the removal.
-        const went = new Set([...sentFiles.added, ...sentFiles.removed].map((f) => f.id));
-        const cur = filesRef.current;
-        setFiles({
-          removed: cur.removed.filter((r) => !went.has(r.id)),
-          added: cur.added.filter((f) => !went.has(f.id)),
-        });
+        dropCarriedFiles(sentFiles);
         // Saved on purpose, so they are no longer "put back" edits.
         restoredKeys.current = [];
         setRestored(false);
@@ -2061,7 +2123,7 @@ export function DraftEditor(props: Props) {
   if (
     props.superseded === true && !openAnyway && editVersion.current === version && busy === null
   ) {
-    const kept = dirty || typedPending || restored;
+    const kept = pending || restored;
     return (
       <Superseded
         fullscreen={fullscreen}
@@ -2091,7 +2153,14 @@ export function DraftEditor(props: Props) {
   // "Still saving. … · Saved to Drafts" during a save (live QA, 2026-10-17).
   // Both now read this one word. The header carries the WHEN ("Saved 12:45 by
   // the assistant") when there is nothing newer to say.
-  const unsaved = dirty || typedPending;
+  // Text left in an address field after a commit is only what was refused (a
+  // commit turns every good address into a chip), and while the refusal is on
+  // screen it is not unsaved work: a save would write nothing new. It used to
+  // flip the status to "Unsaved changes" over a recipient that was NOT added
+  // (persona test, 2026-10-26). Typing in the field again clears the warning
+  // and counts. Save stays pressable throughout (`pending`), so
+  // pressing it says why it cannot.
+  const unsaved = dirty || (typedPending && !addrWarning);
   const statusWord = saving
     ? "Saving…"
     : sending
@@ -2177,7 +2246,7 @@ export function DraftEditor(props: Props) {
       <p class="line" id="d-off-q">
         Turn off draft cards? Drafts keep working, the assistant just describes
         them in text. To turn the cards back on, use "Show the draft editor
-        card" in the MCP Emails dashboard.
+        card" in the MCPEmails dashboard.
       </p>
       <div class="pop-btns">
         <Btn soft btnRef={safeChoice} onClick={() => closeConfirm()}>
@@ -2306,7 +2375,7 @@ export function DraftEditor(props: Props) {
         <div class="hdr ed-hdr">
           <div class="hdr-l">
             <b>Draft</b>
-            <span class="muted hdr-from">{edit.subject.trim() || "No subject"}</span>
+            <span class="muted hdr-from" dir="auto">{edit.subject.trim() || "No subject"}</span>
             {unsaved && <span class="hdr-status">Unsaved changes</span>}
           </div>
           <div class="hdr-r">
@@ -2370,7 +2439,15 @@ export function DraftEditor(props: Props) {
         <p class="line">
           Replying to {d.in_reply_to.from || "an earlier message"}
           {d.in_reply_to.subject ? ` · ${d.in_reply_to.subject}` : ""}
-          {d.in_reply_to.date ? ` · ${formatDateTime(d.in_reply_to.date)}` : ""}
+          {/* The date in one piece: at 360px it broke as "Sep" / "15, 2026". */}
+          {d.in_reply_to.date ? (
+            <>
+              {" · "}
+              <span class="nowrap">{formatDateTime(d.in_reply_to.date)}</span>
+            </>
+          ) : (
+            ""
+          )}
         </p>
       )}
 
@@ -2407,6 +2484,7 @@ export function DraftEditor(props: Props) {
           <input
             id="d-subject"
             class="subj grow"
+            dir="auto"
             aria-label="Subject"
             placeholder="No subject"
             value={edit.subject}
@@ -2525,7 +2603,7 @@ export function DraftEditor(props: Props) {
             onClick={() => canEdit && startEditingSig()}
           >
             <span class="lbl">Signature</span>
-            <span class="sig-text">{signaturePreview(split.signature)}</span>
+            <span class="sig-text" dir="auto">{signaturePreview(split.signature)}</span>
             {canEdit && (
               <TextLink
                 btnRef={sigEditLink}
@@ -2567,7 +2645,7 @@ export function DraftEditor(props: Props) {
             }}
           >
             <span class="lbl">Quoted</span>
-            <span class="sig-text">{quotePreview(quoteTail)}</span>
+            <span class="sig-text" dir="auto">{quotePreview(quoteTail)}</span>
             <TextLink
               onClick={() => setShowQuote((v) => !v)}
               expanded={showQuote}
@@ -2580,8 +2658,8 @@ export function DraftEditor(props: Props) {
             </TextLink>
           </div>
           {showQuote && (
-            <div id="d-quoted" class="quote-text" role="region" aria-label="Quoted message, read only">
-              {quoteTail.replace(/^(?:[ \t]*\r?\n)+/, "")}
+            <div id="d-quoted" class="quote-text" dir="auto" role="region" aria-label="Quoted message, read only">
+              {quoteBody(quoteTail)}
             </div>
           )}
         </>
@@ -2622,6 +2700,7 @@ export function DraftEditor(props: Props) {
         onDropAdded={dropAdded}
         onPick={(picked) => void pickFiles(picked)}
         note={fileNote}
+        wanted={openFileSlots(fileSlots, (d.attachments ?? []).length, files)}
       />
 
 
@@ -2680,7 +2759,7 @@ export function DraftEditor(props: Props) {
           {failed?.action === "refresh" && failed.at !== undefined && (
             <> Last checked {formatClockSeconds(failed.at)}.</>
           )}
-          {err.retry && canEdit && verified && (dirty || typedPending) && (
+          {err.retry && canEdit && verified && pending && (
             <>
               {" "}
               <TextLink soft disabled={busy !== null} onClick={onSave}>
@@ -2708,6 +2787,14 @@ export function DraftEditor(props: Props) {
             <>
               {" "}
               <TextLink onClick={copyText}>{copyLabel(copied)}</TextLink>
+            </>
+          )}
+          {err.sendAnyway && canSend && (
+            <>
+              {" "}
+              <TextLink disabled={busy !== null} onClick={onSendAnyway}>
+                Send anyway
+              </TextLink>
             </>
           )}
         </Notice>
@@ -2853,7 +2940,7 @@ export function DraftEditor(props: Props) {
             soft
             slot
             disabled={
-              !canEdit || !unsaved || !verified || pendingSend !== null || confirm !== null
+              !canEdit || !pending || !verified || pendingSend !== null || confirm !== null
             }
             busy={saving}
             title={

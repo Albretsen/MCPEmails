@@ -37,6 +37,9 @@ interface World {
   signedIn: boolean;
   visible: boolean;
   role: string | null;
+  /** The mailbox kind the RLS read returns: the member's own personal one by default. */
+  visibility?: 'private' | 'company';
+  ownerUserId?: string;
   provider: string;
   aliases: Array<Record<string, unknown>>;
   calls: Call[];
@@ -60,7 +63,7 @@ function resolve(call: Call): { data: unknown; error: unknown } {
   if (call.table === 'inboxes' && call.client === 'user') {
     if (!world.visible) return { data: null, error: { message: 'no rows' } };
     return {
-      data: { id: INBOX, workspace_id: WS, provider: world.provider, email_address: 'primary@icloud.example', smtp_host: 'smtp.mail.me.com' },
+      data: { id: INBOX, workspace_id: WS, provider: world.provider, email_address: 'primary@icloud.example', smtp_host: 'smtp.mail.me.com', visibility: world.visibility ?? 'private', owner_user_id: world.ownerUserId ?? USER.id },
       error: null,
     };
   }
@@ -248,6 +251,18 @@ test('viewer: may list, every write is 403 and nothing is mailed or written', as
   assert.equal((await del('al-1')).status, 403);
   assert.equal(world.mails.length, 0);
   assert.equal(aliasCalls('service').filter((c) => c.op !== 'select').length, 0);
+});
+
+test('a company mailbox: a member may list, every write is 403; an admin may add', async () => {
+  reset({ visibility: 'company' });
+  assert.equal((await get()).status, 200);
+  const res = await post({ action: 'add', email_address: 'b@icloud.example' });
+  assert.equal(res.status, 403);
+  assert.match((await res.json()).error, /owners and admins/);
+  assert.equal((await del('al-1')).status, 403);
+  assert.equal(world.mails.length, 0);
+  reset({ visibility: 'company', role: 'admin' });
+  assert.equal((await post({ action: 'add', email_address: 'b@icloud.example' })).status, 200);
 });
 
 test('a non-member is refused like a viewer', async () => {

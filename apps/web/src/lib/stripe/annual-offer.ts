@@ -124,25 +124,53 @@ export function annualOfferFromPlan(plan: Plan): AnnualOffer | null {
 /**
  * Render a cent amount as the price the copy around it already speaks.
  *
- * Whole dollars print as "$48", not "$48.00": every price on these surfaces is
- * whole today ($5, $15, $48, $144) and the neighbouring sentences write them
+ * `currency` defaults to USD, the integration currency; pass the currency the
+ * buyer is actually charged in (a Stripe subscription or session currency,
+ * 'eur' for an EU buyer once EUR prices are on) to format that instead.
+ *
+ * Whole dollars print as "$48", not "$48.00": every monthly price on these
+ * surfaces is whole ($9, $19, $39) and the neighbouring sentences write them
  * that way. A fractional amount keeps its cents rather than being rounded into
  * a number nobody is charged.
  */
-export function formatPriceCents(cents: number, locale = 'en-US'): string {
+export function formatPriceCents(cents: number, locale = 'en-US', currency = 'usd'): string {
   const whole = cents % 100 === 0;
+  const code = (currency || 'usd').toUpperCase();
   try {
     return new Intl.NumberFormat(locale, {
       style: 'currency',
-      currency: 'USD',
+      currency: code,
       minimumFractionDigits: whole ? 0 : 2,
       maximumFractionDigits: whole ? 0 : 2,
     }).format(cents / 100);
   } catch {
     // A runtime that rejects the locale must still produce a price, not a gap
     // in a sentence that reads "Billed  once a year".
-    return whole ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`;
+    const amount = whole ? String(cents / 100) : (cents / 100).toFixed(2);
+    if (code === 'EUR') return `€${amount}`;
+    return code === 'USD' ? `$${amount}` : `${amount} ${code}`;
   }
+}
+
+/** The locales whose copy writes the dollar sign after the number ("86,40 $"). */
+const TRAILING_DOLLAR_LOCALES = new Set(['fr']);
+
+/**
+ * A USD amount the way this site's copy in `locale` writes it: the locale's
+ * decimal separator (formatAmountCents) with the dollar sign where
+ * messages/<locale> puts it. "$86,40" in nb, es and de, "US$ 86,40" in pt, "86,40 $" in fr,
+ * "$86.40" in en, ja and zh. Not Intl's currency style on purpose: that gives
+ * "86,40 USD" in Norwegian and "US$ 86,40" in Portuguese on a card whose
+ * neighbouring copy says "$9". Used for the price cards; the EUR branch keeps
+ * formatMoneyCents, whose Intl output ("86,40 €") is what the EUR copy uses.
+ */
+export function formatUsdCopy(cents: number, locale = 'en-US'): string {
+  const amount = formatAmountCents(cents, locale);
+  const lang = String(locale).toLowerCase().split('-')[0];
+  if (TRAILING_DOLLAR_LOCALES.has(lang)) return `${amount} $`;
+  // Brazilian copy writes "US$ 9": a bare "$" reads as reais (R$) there.
+  if (lang === 'pt') return `US$ ${amount}`;
+  return `$${amount}`;
 }
 
 /**

@@ -302,6 +302,31 @@ Deno.test("the raw message is the wire octets, one character each", async () => 
   assertEquals(singleByteTextToBytes(raw), octetsOf(msg.raw));
 });
 
+Deno.test("asBytes hands a large message back as its exact octets, in split reads too", async () => {
+  const all = Uint8Array.from({ length: 256 }, (_, i) => i)
+    .map((b) => (b === 0x0d || b === 0x0a ? 0x20 : b));
+  const msg = message(12, {
+    contentType: "application/octet-stream",
+    encoding: "binary",
+    wireBody: byteString(all).repeat(400), // ~100 KB: over the 64 KB stream threshold
+  });
+  for (const maxRead of [undefined, 4099]) {
+    const client = clientFor([msg], maxRead);
+    await client.selectMailbox("INBOX");
+    const fetched = await client.fetchMessageRaw(msg.uid, { asBytes: true });
+    assert(fetched?.rawBytes, "a large literal comes back as bytes");
+    assertEquals(fetched.rawBytes, octetsOf(msg.raw));
+    assertEquals(fetched.raw, "");
+  }
+  // A small message keeps the string path (nothing to save there).
+  const small = message(13, { contentType: "text/plain", encoding: "7bit", wireBody: "hi" });
+  const client = clientFor([small]);
+  await client.selectMailbox("INBOX");
+  const fetched = await client.fetchMessageRaw(small.uid, { asBytes: true });
+  assertEquals(fetched?.rawBytes, undefined);
+  assertEquals(fetched?.raw, small.raw);
+});
+
 // ── charset defaults ───────────────────────────────────────────────────────
 
 Deno.test("a part with no charset is UTF-8 when it is valid UTF-8", async () => {

@@ -1,0 +1,210 @@
+{
+  "area": "provider-setup",
+  "title": "Configurer votre fournisseur de messagerie",
+  "lead": "Ce qu’il faut activer, et quel mot de passe utiliser, chez les fournisseurs qui reviennent le plus souvent.",
+  "articles": [
+    {
+      "id": "microsoft-365-admin-approval",
+      "title": "Microsoft 365 : faire approuver MCPEmails par votre administrateur",
+      "summary": "Un compte professionnel ou scolaire ne peut souvent pas approuver une application. Envoyez le lien d’approbation à votre administrateur : il approuve une fois pour tous.",
+      "keywords": "microsoft 365 office 365 outlook compte professionnel scolaire approbation administrateur consentement admin approval need admin approval lien service informatique tenant entra bloqué",
+      "steps": [
+        "Choisissez Connecter la boîte, puis Outlook, puis Se connecter avec Microsoft.",
+        "Si Microsoft indique qu’il faut l’approbation d’un administrateur, revenez et choisissez Obtenir le lien d’approbation pour votre administrateur.",
+        "Choisissez Copier et envoyez le lien à votre administrateur Microsoft 365. Il est valable 7 jours.",
+        "Votre administrateur ouvre le lien, se connecte avec son compte administrateur Microsoft et approuve une seule fois.",
+        "Choisissez de nouveau Se connecter avec Microsoft et connectez-vous."
+      ],
+      "body": [
+        "Votre administrateur n’a pas besoin de compte MCPEmails, et une fois l’approbation donnée, tout le monde dans votre organisation peut connecter Outlook. Indiquez au service informatique ce que couvre le consentement : MCPEmails peut lire et modifier le courrier, en envoyer et rester connecté, à chaque fois pour la personne qui se connecte.",
+        "Une boîte Microsoft 365 n’accepte pas de mot de passe venant d’une application de messagerie : IMAP / SMTP ne permet donc pas de contourner cette étape."
+      ],
+      "links": [
+        { "label": "Guide du consentement administrateur", "href": "/docs/microsoft-365-admin-consent" },
+        { "label": "Guide Microsoft 365", "href": "/connect/office365" }
+      ]
+    },
+    {
+      "id": "gmail-app-password",
+      "title": "Gmail : créer un mot de passe d’application",
+      "summary": "Gmail refuse ici votre mot de passe habituel. Activez d’abord la validation en deux étapes, puis créez un mot de passe d’application de 16 caractères.",
+      "keywords": "gmail google mot de passe d’application app password validation en deux étapes double authentification 2fa apppasswords mot de passe refusé incorrect 16 caractères protection avancée workspace",
+      "steps": [
+        "Activez la validation en deux étapes dans votre compte Google.",
+        "Ouvrez myaccount.google.com/apppasswords et créez un mot de passe d’application.",
+        "Choisissez Connecter la boîte, puis Gmail, et collez les 16 caractères. Les espaces sont ignorés."
+      ],
+      "body": [
+        "Google indique que l’option des mots de passe d’application peut être absente quand la validation en deux étapes n’est configurée que pour des clés de sécurité, quand vous êtes connecté à un compte professionnel, scolaire ou d’une autre organisation, ou quand le compte bénéficie de la Protection Avancée. Sur un compte professionnel, adressez-vous à votre administrateur.",
+        "Google révoque les mots de passe d’application quand vous changez le mot de passe de votre compte Google. Créez-en un nouveau, puis choisissez Reconnecter dans Boîtes."
+      ],
+      "links": [
+        { "label": "Guide Gmail", "href": "/connect/gmail" },
+        { "label": "Guide Google Workspace", "href": "/connect/google-workspace" }
+      ]
+    },
+    {
+      "id": "ionos-mailbox-password",
+      "title": "IONOS : utiliser le mot de passe de la boîte, pas celui du compte IONOS",
+      "summary": "Chaque adresse e-mail IONOS a son propre mot de passe, défini sous Email dans votre compte IONOS. L’identifiant du compte est refusé.",
+      "keywords": "ionos 1and1 1&1 mot de passe boîte mail mot de passe e-mail identifiant ionos numéro client mot de passe refusé imap.ionos.com imap.ionos.de changer mot de passe",
+      "steps": [
+        "Connectez-vous à votre compte IONOS et ouvrez Email.",
+        "Sur la ligne de l’adresse, cliquez sur les trois points sous Tasks et choisissez Change password.",
+        "Définissez un nouveau mot de passe et enregistrez-le.",
+        "Dans MCPEmails, choisissez Connecter la boîte, puis IMAP / SMTP, et saisissez l’adresse et ce mot de passe."
+      ],
+      "body": [
+        "Les serveurs dépendent du pays où la boîte a été achetée : imap.ionos.com et smtp.ionos.com, imap.ionos.de et smtp.ionos.de, ou imap.ionos.co.uk et smtp.ionos.co.uk. IMAP utilise le port 993 et SMTP le port 465.",
+        "Une adresse de redirection n’a pas de mot de passe et ne peut pas être connectée. Connectez la boîte vers laquelle elle redirige."
+      ],
+      "links": [
+        { "label": "Guide IONOS", "href": "/connect/ionos" },
+        { "label": "Mot de passe refusé ?", "href": "/help#article-imap-password-rejected" }
+      ]
+    },
+    {
+      "id": "yahoo-custom-domain-app-password",
+      "title": "Votre propre domaine chez Yahoo : utiliser un mot de passe d’application",
+      "summary": "La messagerie professionnelle hébergée par Yahoo (Turbify) refuse le mot de passe de la boîte dans les applications. Générez un mot de passe d’application dans les paramètres du compte.",
+      "keywords": "yahoo small business turbify messagerie professionnelle domaine personnalisé propre domaine yahoodns mot de passe d’application app password bizmail smtp.bizmail.yahoo.com refusé verizon",
+      "steps": [
+        "Connectez-vous à votre messagerie professionnelle sur le web, cliquez sur l’icône de votre profil et choisissez Manage your account.",
+        "Sous Security & Privacy, cliquez sur Manage App Passwords.",
+        "Sélectionnez Other, cliquez sur Generate et copiez le mot de passe.",
+        "Dans MCPEmails, choisissez Connecter la boîte, puis IMAP / SMTP, et saisissez votre adresse professionnelle complète et le mot de passe d’application.",
+        "Si les serveurs sont vides, saisissez imap.mail.yahoo.com sur le port 993 et smtp.bizmail.yahoo.com sur le port 465."
+      ],
+      "body": [
+        "Ce sont les libellés qu’affiche Turbify, la société qui exploite la messagerie professionnelle de Yahoo. Une adresse en yahoo.com est un autre cas : choisissez alors la carte Yahoo."
+      ],
+      "links": [
+        { "label": "Guide Yahoo Mail", "href": "/connect/yahoo" },
+        { "label": "Aide sur les mots de passe d’application", "href": "/help#article-app-password-required" }
+      ]
+    },
+    {
+      "id": "gmx-web-de-enable-imap",
+      "title": "GMX et WEB.DE : activer l’accès POP3/IMAP",
+      "summary": "IMAP reste désactivé tant que vous ne l’autorisez pas dans les paramètres de messagerie. D’ici là, toute connexion est refusée, même avec le bon mot de passe.",
+      "keywords": "gmx web.de webde pop3 imap accès abruf zugriff erlauben einschalten activer imap enable imap mot de passe refusé app-passwort double authentification 2fa gmx.net gmx.com",
+      "steps": [
+        "Connectez-vous à GMX ou WEB.DE dans un navigateur et cliquez sur le cercle portant vos initiales.",
+        "Ouvrez E-Mail-Einstellungen et choisissez POP3/IMAP sous E-Mail empfangen.",
+        "Placez le curseur sur POP3- und IMAP-Zugriff erlauben et résolvez le puzzle.",
+        "Dans MCPEmails, choisissez Connecter la boîte, puis IMAP / SMTP, et saisissez votre adresse et votre mot de passe.",
+        "Si la double authentification est active, créez un App-Passwort sous Account verwalten, Login & Sicherheit, et collez-le."
+      ],
+      "body": [
+        "Sur gmx.com, le chemin est l’onglet Email, Settings, POP3 & IMAP, puis Enable access to this account via POP3 and IMAP, et Save.",
+        "GMX et WEB.DE désactivent de nouveau l’accès quand aucun logiciel de messagerie ne l’a utilisé depuis un certain temps. Si une connexion qui fonctionnait s’arrête, vérifiez d’abord ce réglage."
+      ],
+      "links": [
+        { "label": "Guide GMX", "href": "/connect/gmx" },
+        { "label": "Guide WEB.DE", "href": "/connect/web-de" }
+      ]
+    },
+    {
+      "id": "t-online-email-password",
+      "title": "T-Online : utiliser le Passwort für E-Mail-Programme",
+      "summary": "Telekom a un mot de passe distinct pour les logiciels de messagerie. Celui de votre Telekom Login est refusé.",
+      "keywords": "t-online telekom magenta e-mail-passwort passwort für e-mail-programme telekom login mot de passe refusé logiciel de messagerie secureimap securesmtp email center kundencenter",
+      "steps": [
+        "Ouvrez l’E-Mail Center sur email.t-online.de et cliquez sur l’icône d’engrenage.",
+        "Choisissez Alle Einstellungen anzeigen, puis Passwörter, puis Passwort für E-Mail-Programme.",
+        "Définissez un mot de passe. Telekom conseille qu’il soit différent de celui de votre Telekom Login.",
+        "Dans MCPEmails, choisissez Connecter la boîte, puis IMAP / SMTP, et saisissez votre adresse complète et ce mot de passe."
+      ],
+      "body": [
+        "Le même réglage se trouve dans le Kundencenter, sous Profil verwalten, Login-Daten, Weitere Passwörter. Les serveurs sont secureimap.t-online.de sur le port 993 et securesmtp.t-online.de sur le port 465."
+      ],
+      "links": [
+        { "label": "Guide T-Online", "href": "/connect/t-online" }
+      ]
+    },
+    {
+      "id": "qq-163-authorization-code",
+      "title": "QQ Mail et 163/126 : activer IMAP et utiliser le code d’autorisation",
+      "summary": "Ces boîtes refusent votre mot de passe de connexion dans les applications. Activez le service IMAP/SMTP et collez le code d’autorisation de 16 caractères (授权码).",
+      "keywords": "qq mail qq邮箱 163 126 netease 网易 foxmail 授权码 code d’autorisation authorization code imap smtp 开启 activer mot de passe refusé échec de connexion",
+      "steps": [
+        "QQ Mail : sur le web, ouvrez 设置, puis 账号与安全.",
+        "Repérez POP3/IMAP/SMTP/Exchange/CardDAV服务, activez-le (开启) et passez la vérification par SMS. Copiez le 授权码 de 16 caractères.",
+        "163 ou 126 : sur le web, ouvrez 设置, choisissez POP3/SMTP/IMAP, activez IMAP/SMTP et cliquez sur 继续开启.",
+        "Envoyez le SMS de vérification et copiez le 授权码. Il ne s’affiche qu’une seule fois.",
+        "Dans MCPEmails, choisissez Connecter la boîte, puis IMAP / SMTP, et collez le code comme mot de passe."
+      ],
+      "body": [
+        "Utilisez votre adresse complète comme nom d’utilisateur. Changer votre mot de passe QQ fait expirer ses codes d’autorisation : créez-en un nouveau, puis choisissez Reconnecter dans Boîtes."
+      ],
+      "links": [
+        { "label": "Guide QQ Mail", "href": "/connect/qq" },
+        { "label": "Guide 163 Mail", "href": "/connect/netease-163" },
+        { "label": "Guide 126 Mail", "href": "/connect/netease-126" }
+      ]
+    },
+    {
+      "id": "uk-provider-mail",
+      "title": "Messageries BT, Sky, Virgin Media et TalkTalk",
+      "summary": "Chaque opérateur britannique veut un mot de passe différent. Virgin Media exige un mot de passe d’application ; les autres, celui de la boîte ou du compte.",
+      "keywords": "bt btinternet btopenworld talk21 sky sky.com sky yahoo virgin media ntlworld blueyonder talktalk tiscali opérateur britannique royaume-uni mot de passe d’application app password refusé",
+      "steps": [
+        "BT : votre adresse complète et votre mot de passe de messagerie BT. BT Email Basic se limite au webmail.",
+        "Sky : votre adresse Sky complète et votre mot de passe Sky iD. Sky ne délivre plus de mots de passe d’application.",
+        "Virgin Media : dans l’application My Virgin Media, ouvrez Account settings, puis Account details, et choisissez Generate new App password.",
+        "TalkTalk : votre adresse e-mail et le mot de passe de votre webmail.",
+        "Choisissez Connecter la boîte, puis IMAP / SMTP, et saisissez l’adresse et ce mot de passe."
+      ],
+      "links": [
+        { "label": "Guide BT Mail", "href": "/connect/bt" },
+        { "label": "Guide Sky", "href": "/connect/sky" },
+        { "label": "Guide Virgin Media", "href": "/connect/virgin-media" },
+        { "label": "Guide TalkTalk", "href": "/connect/talktalk" }
+      ]
+    },
+    {
+      "id": "french-box-mail",
+      "title": "Messageries Orange, SFR, Free et Bouygues",
+      "summary": "Chez Orange, activez l’accès POP/IMAP et utilisez le mot de passe dédié. SFR, Free et Bouygues gardent votre mot de passe habituel.",
+      "keywords": "orange wanadoo sfr neuf free free.fr bouygues bbox box internet fai opérateur messagerie mot de passe dédié activer imap protocoles pop imap mot de passe refusé espace client france",
+      "steps": [
+        "Orange : dans le webmail, ouvrez tous les paramètres, puis Sécurité, puis Protocoles POP ou IMAP, et activez l’accès.",
+        "Orange : utilisez le mot de passe dédié de votre Espace client, rubrique Connexion et sécurité.",
+        "SFR et Free : votre adresse complète et votre mot de passe de messagerie habituel.",
+        "Bouygues : votre adresse @bbox.fr et le mot de passe de votre Espace Client.",
+        "Choisissez Connecter la boîte, puis IMAP / SMTP, et saisissez l’adresse et ce mot de passe."
+      ],
+      "body": [
+        "Chez Orange, si la connexion est refusée alors que le mot de passe est bon, c’est le plus souvent que l’accès POP/IMAP est désactivé dans les paramètres de la boîte."
+      ],
+      "links": [
+        { "label": "Guide Orange", "href": "/connect/orange-fr" },
+        { "label": "Guide SFR", "href": "/connect/sfr" },
+        { "label": "Guide Free", "href": "/connect/free-fr" },
+        { "label": "Guide Bouygues", "href": "/connect/bouygues" }
+      ]
+    },
+    {
+      "id": "yahoo-japan-carrier-mail",
+      "title": "Yahoo! JAPAN et messageries des opérateurs japonais",
+      "summary": "Yahoo! JAPAN demande d’activer l’accès pour les autres applications de messagerie. docomo, au et SoftBank délivrent chacun leurs propres identifiants.",
+      "keywords": "yahoo japan yahoo.co.jp ymail.ne.jp docomo au ezweb softbank i.softbank.jp opérateur japonais japon キャリアメール ドコモメール imap 設定 許可する 利用する mot de passe refusé",
+      "steps": [
+        "Yahoo! JAPAN : dans les paramètres de messagerie (設定), ouvrez IMAP/POP/SMTPアクセス, choisissez 許可する et réglez IMAP, POP et SMTP sur 利用する.",
+        "Yahoo! JAPAN : utilisez ensuite le mot de passe de votre Yahoo! JAPAN ID. Il n’y a pas de mots de passe d’application.",
+        "docomo : dans My docomo, activez dアカウントでドコモメールを利用する, puis utilisez l’IMAP専用ID et l’IMAP専用パスワード.",
+        "au : reprenez le ユーザー名 et le パスワード de メール設定情報を取得する. SoftBank : utilisez le mot de passe Eメール(i) de My SoftBank.",
+        "Choisissez Connecter la boîte, puis IMAP / SMTP. Un identifiant distinct se saisit dans Nom d’utilisateur (facultatif), sous Paramètres avancés."
+      ],
+      "body": [
+        "Yahoo! JAPAN est un service distinct de Yahoo Mail : n’utilisez donc pas la carte Yahoo. Le réglage docomo ne peut être modifié que sur le réseau mobile, pas en Wi-Fi."
+      ],
+      "links": [
+        { "label": "Guide Yahoo! JAPAN", "href": "/connect/yahoo-japan" },
+        { "label": "Guide docomo", "href": "/connect/docomo" },
+        { "label": "Guide au", "href": "/connect/au" },
+        { "label": "Guide SoftBank", "href": "/connect/softbank" }
+      ]
+    }
+  ]
+}

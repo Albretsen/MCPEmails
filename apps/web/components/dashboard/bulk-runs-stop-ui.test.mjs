@@ -45,6 +45,8 @@ const RUNNING = {
 
 async function renderWorkflows(t, { userRole, runs = [RUNNING] }) {
   const requests = [];
+  // While set, GET /api/workflows/runs waits on this promise before answering.
+  const stub = { listGate: null };
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
     const method = init.method ?? 'GET';
@@ -53,6 +55,7 @@ async function renderWorkflows(t, { userRole, runs = [RUNNING] }) {
       if (method === 'PATCH') {
         return { ok: true, status: 200, json: async () => ({ run: { id: RUNNING.id, status: 'cancelling' } }) };
       }
+      if (stub.listGate) await stub.listGate;
       return { ok: true, status: 200, json: async () => ({ runs }) };
     }
     return { ok: true, status: 200, json: async () => ({}) };
@@ -84,7 +87,7 @@ async function renderWorkflows(t, { userRole, runs = [RUNNING] }) {
     globalThis.fetch = previousFetch;
   });
 
-  return { ...view, requests, patches: () => requests.filter((r) => r.url.startsWith('/api/workflows/runs') && r.method === 'PATCH') };
+  return { ...view, stub, requests, patches: () => requests.filter((r) => r.url.startsWith('/api/workflows/runs') && r.method === 'PATCH') };
 }
 
 function stopButton(view) {
@@ -133,4 +136,34 @@ test('viewer with no runs: the notice still explains, and no Stop button exists'
   await waitFor(() => /No large-work runs yet/.test(view.container.textContent), { message: 'empty state' });
   assert.ok(notice(view));
   assert.equal(stopButton(view), null);
+});
+
+const navLink = (view, section) =>
+  view.container.querySelector(`nav a[href="${section === 'overview' ? '/dashboard' : `/dashboard/${section}`}"]`);
+const listGets = (view) => view.requests.filter((r) => r.url.startsWith('/api/workflows/runs') && r.method === 'GET').length;
+
+test('coming back to Workflows shows the last runs at once; Stop waits for this visit\'s refresh', async (t) => {
+  const view = await renderWorkflows(t, { userRole: 'owner' });
+  await waitFor(() => stopButton(view), { message: 'the run on first load' });
+
+  // Leave for the Overview through the sidebar, inside the same dashboard.
+  await flush(async () => { navLink(view, 'overview').click(); });
+  assert.equal(stopButton(view), null, 'the workflows page is gone');
+
+  // Past the cache's two-second dedupe window, so coming back really refetches.
+  await new Promise((resolve) => { setTimeout(resolve, 2_100); });
+  let release;
+  view.stub.listGate = new Promise((resolve) => { release = resolve; });
+  const before = listGets(view);
+  await flush(async () => { navLink(view, 'workflows').click(); });
+
+  // The refresh has not answered: everything on screen came from the cache.
+  assert.match(view.container.textContent, /40 \/ 200 processed/, 'the cached run shows without waiting');
+  assert.equal(view.container.textContent.includes('Loading runs'), false, 'no loading line over cached data');
+  assert.equal(view.container.textContent.includes('No large-work runs yet'), false, 'never the empty state');
+  assert.equal(stopButton(view).disabled, true, 'Stop waits until the list is fresh');
+  await waitFor(() => listGets(view) > before, { message: 'it still refetches' });
+
+  await flush(async () => { release(); });
+  await waitFor(() => stopButton(view)?.disabled === false, { message: 'Stop once the refresh answered' });
 });

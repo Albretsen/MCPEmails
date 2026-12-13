@@ -12,7 +12,8 @@
 // This renders the real `ConnectProviderView` with the real copy, for every
 // released provider in every locale it is published in, and pins:
 //
-//   - both signup buttons carry that page's own slug, and nothing else;
+//   - blocked providers link to the directory instead of signup;
+//   - both signup buttons for supported providers carry that page's own slug, and nothing else;
 //   - the href is the same on /nb, /es, /fr and /zh as on the English page.
 //     /signup is not a localised route (it lives at app/signup, outside
 //     [locale]), so a locale prefix on it is a 404, and next-intl's `locale`
@@ -88,6 +89,21 @@ async function signupAnchors(locale, provider) {
   );
   const html = renderToStaticMarkup(cloneElement(page, {}, ...kept));
   const { document } = new JSDOM(html).window;
+  const messages = messagesFor(locale);
+  if (provider.category === 'blocked') {
+    const links = [...document.querySelectorAll('.hero-cta .btn-primary')];
+    assert.equal(links.length, 2);
+    for (const link of links) {
+      assert.equal(link.getAttribute('href'), '/connect');
+      assert.equal(link.textContent, messages.related.all);
+    }
+    assert.equal(document.querySelector('#how h2').textContent, messages.how.alternative);
+    assert.equal(document.querySelector('.principles'), null);
+  } else {
+    const badges = document.querySelector('.hero-meta').textContent;
+    assert.ok(badges.includes(messages.badges.free.replace('{count}', '150')));
+    assert.ok(badges.includes(messages.badges.live));
+  }
   return [...document.querySelectorAll('a')]
     .filter((a) => /(^|\/)signup(\?|$|\/)/.test(a.getAttribute('href') ?? ''))
     .map((a) => ({
@@ -99,19 +115,31 @@ async function signupAnchors(locale, provider) {
 }
 
 test('the locales under test are the ones the site routes', () => {
-  assert.deepEqual([...LOCALES], ['en', 'nb', 'es', 'fr', 'zh']);
+  assert.deepEqual([...LOCALES], ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja', 'it', 'ko']);
   assert.equal(routing.defaultLocale, 'en');
   assert.equal(routing.localePrefix, 'as-needed');
 });
 
+/**
+ * The signup href a page in `locale` gives `slug`: the provider, plus the
+ * page's language on a translated page so the form opens in it
+ * (src/i18n/reading-lang.mjs). English adds nothing.
+ */
+function expectedHref(locale, slug) {
+  return locale === 'en' ? `/signup?provider=${slug}` : `/signup?provider=${slug}&lang=${locale}`;
+}
+
 for (const locale of LOCALES) {
-  test(`${locale}: /connect/ionos sends both signup buttons to /signup?provider=ionos`, async () => {
-    const ionos = PROVIDERS.find((p) => p.slug === 'ionos');
-    const anchors = await signupAnchors(locale, ionos);
+  // IONOS is not translated into every scoped locale (pt, ja): those check
+  // Gmail, which every locale has.
+  const ionos = PROVIDERS.find((p) => p.slug === 'ionos');
+  const provider = ionos.locales.includes(locale) ? ionos : PROVIDERS.find((p) => p.slug === 'gmail');
+  test(`${locale}: /connect/${provider.slug} sends both signup buttons to /signup?provider=${provider.slug}`, async () => {
+    const anchors = await signupAnchors(locale, provider);
     assert.equal(anchors.length, 2, 'the hero and the closing band each have one signup button');
-    const label = messagesFor(locale).cta.primary.replace('{provider}', ionos.name);
+    const label = messagesFor(locale).cta.primary.replace('{provider}', provider.name);
     for (const a of anchors) {
-      assert.equal(a.href, '/signup?provider=ionos');
+      assert.equal(a.href, expectedHref(locale, provider.slug));
       assert.equal(a.text, label);
       // A plain anchor: no locale prefix is ever added to it.
       assert.equal(a.intlLink, false);
@@ -120,16 +148,17 @@ for (const locale of LOCALES) {
   });
 }
 
-test('every released provider page carries its own slug, identically in every locale', async () => {
+test('every released provider page offers the right next step in every locale', async () => {
   const released = releasedProviders(NOW);
   assert.ok(released.length > 90, `expected the whole released set, got ${released.length}`);
   let pages = 0;
   for (const provider of released) {
     for (const locale of provider.locales) {
       const anchors = await signupAnchors(locale, provider);
-      assert.equal(anchors.length, 2, `${locale}/${provider.slug}`);
+      assert.equal(anchors.length, provider.category === 'blocked' ? 0 : 2, `${locale}/${provider.slug}`);
       for (const a of anchors) {
-        assert.equal(a.href, `/signup?${CONNECT_INTENT_PARAM}=${provider.slug}`, `${locale}/${provider.slug}`);
+        assert.equal(CONNECT_INTENT_PARAM, 'provider');
+        assert.equal(a.href, expectedHref(locale, provider.slug), `${locale}/${provider.slug}`);
         assert.equal(a.intlLink, false, `${locale}/${provider.slug}`);
       }
       pages += 1;
@@ -154,5 +183,5 @@ test('the slug is the only thing the link carries, and it needs no escaping', ()
 test('no bare /signup is left on the page for the hint to be lost through', () => {
   const source = readFileSync(new URL('./ConnectProviderView.jsx', import.meta.url), 'utf8');
   assert.equal(source.match(/href="\/signup"/g), null);
-  assert.equal(source.match(/href=\{`\/signup\?provider=\$\{provider\.slug\}`\}/g)?.length, 2);
+  assert.equal(source.match(/href=\{withReadingLang\(`\/signup\?provider=\$\{provider\.slug\}`, locale\)\}/g)?.length, 1);
 });

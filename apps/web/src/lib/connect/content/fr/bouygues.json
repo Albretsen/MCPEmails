@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://www.assistance.bouyguestelecom.fr/s/article/logiciel-messagerie-emails-bbox",
+    "https://www.assistance.bouyguestelecom.fr/s/article/envoi-reception-emails-bbox",
+    "https://www.assistance.bouyguestelecom.fr/s/article/creer-email-bbox-supplementaire"
+  ],
+  "auth": {
+    "method": "account-password",
+    "label": "Votre mot de passe Bouygues Telecom, le même que pour l'Espace Client",
+    "helpUrl": "https://www.assistance.bouyguestelecom.fr/s/article/logiciel-messagerie-emails-bbox",
+    "usernameForm": "Votre adresse e-mail @bbox.fr, en entier.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "Messagerie Bbox dans Claude : IMAP sur imap.bbox.fr",
+    "description": "Connectez une boîte bbox.fr à Claude ou tout client MCP sur imap.bbox.fr:993, avec votre adresse @bbox.fr et le mot de passe de votre Espace Client."
+  },
+  "hero": {
+    "eyebrow": "Messagerie Bbox + IA",
+    "titleLine1": "Connectez votre messagerie Bouygues Telecom à Claude,",
+    "titleLine2": "Cursor, ChatGPT, tout client MCP",
+    "lead": "Offrez à votre agent IA une vraie boîte bbox.fr. Lisez, recherchez, envoyez, répondez, planifiez et classez votre courrier Bouygues Telecom en IMAP, avec les serveurs que Bouygues publie pour les logiciels de messagerie.",
+    "answer": "Claude ne peut pas accéder seul à la messagerie Bouygues Telecom. MCPEmails est un serveur MCP hébergé qui la connecte en IMAP sur imap.bbox.fr, port 993, en s'authentifiant avec votre adresse @bbox.fr et son mot de passe, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et classer ce courrier. Chez Bouygues, la boîte mail et l'Espace Client partagent un seul mot de passe : changer l'un, c'est changer l'autre. Il n'y a pas de mot de passe d'application, et rien à activer au préalable. Une boîte est gratuite, pour toujours.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "Mot de passe de l'Espace Client, adresse @bbox.fr",
+    "meta2": "E-mails récupérés en direct, jamais stockés"
+  },
+  "method": {
+    "title": "Comment la messagerie bbox.fr se connecte : IMAP sur 993, envoi sur 465",
+    "body": "Le guide de Bouygues Telecom pour les logiciels de messagerie indique IMAP comme type de compte, <code>imap.bbox.fr</code> sur le port 993 en SSL comme serveur, et <code>smtp.bbox.fr</code> sur le port 465 en SSL comme serveur d'envoi. Vous saisissez votre adresse @bbox et le mot de passe associé. Ce mot de passe est aussi celui de votre compte client : le guide consacré à son changement précise que vous modifiez automatiquement celui de l'<b>espace client</b>, puisque les deux sont identiques."
+  },
+  "setup": [
+    {
+      "h": "Créez votre compte MCPEmails gratuit",
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte pour toujours et ne demande aucune carte bancaire."
+    },
+    {
+      "h": "Assurez-vous de connaître le mot de passe de l'adresse",
+      "p": "Pour l'adresse principale, c'est votre mot de passe Bouygues Telecom. Pour le changer sur le web, ouvrez <b>Mes informations perso</b> et cliquez sur le crayon à côté de <b>Mot de passe</b> ; Bouygues confirme par un code envoyé par SMS et par e-mail. Pour une adresse secondaire, seul le titulaire de l'adresse principale peut le définir, dans <b>Options</b>, <b>Gérer mes adresses e-mail</b>, <b>Modifier le mot de passe</b>."
+    },
+    {
+      "h": "Saisissez l'adresse et son mot de passe dans MCPEmails",
+      "p": "Choisissez IMAP / SMTP, puis saisissez l'adresse @bbox.fr et son mot de passe. Si les serveurs ne sont pas renseignés automatiquement, indiquez <code>imap.bbox.fr</code> sur le port 993 et <code>smtp.bbox.fr</code> sur le port 465."
+    },
+    {
+      "h": "Collez l'URL MCP dans votre client IA",
+      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et classer votre courrier Bouygues Telecom."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Le serveur est imap.bbox.fr, sans 4",
+      "p": "Certaines applications de messagerie détectent d'elles-mêmes <code>imap4.bbox.fr</code>. Les instructions de Bouygues pour iPhone demandent de retirer le 4 après imap dans le champ du serveur de réception. Les deux noms ont répondu à notre test, mais <code>imap.bbox.fr</code> est celui que Bouygues documente."
+    },
+    {
+      "h": "Changer le mot de passe déconnecte toutes vos applications et modifie l'accès à l'Espace Client",
+      "p": "La boîte mail et l'Espace Client partageant un seul mot de passe, un changement fait pour l'un vaut pour l'autre. Bouygues précise que vous devrez vous reconnecter avec le nouveau mot de passe. Après un changement, ouvrez Boîtes dans MCPEmails et choisissez Reconnecter."
+    },
+    {
+      "h": "Vos e-mails restent accessibles 6 mois après la résiliation",
+      "p": "Bouygues indique qu'après la résiliation de la ligne, vos e-mails Bbox restent accessibles pendant 6 mois. Si vous quittez Bouygues, c'est le délai dont dispose un agent pour vous aider à trier et à transférer ce que vous voulez garder."
+    }
+  ],
+  "limits": [
+    "Bouygues offre 1 Go de stockage avec une offre Bbox et 5 Go avec Bbox Pro et Pro+, et vend une option qui porte une offre Bbox à 5 Go.",
+    "Lors de notre test, le serveur d'envoi a annoncé une taille maximale de message de 28 735 780 octets, soit environ 27 Mo. Les pages d'aide que nous avons lues ne donnent aucune limite pour les pièces jointes.",
+    "Le serveur n'annonce ni MOVE ni IDLE avant la connexion : un déplacement se fait donc par copie puis suppression, et le nouveau courrier est détecté par relève périodique."
+  ],
+  "faq": [
+    {
+      "q": "Claude fonctionne-t-il avec la messagerie Bouygues Telecom ?",
+      "a": "Pas seul. Claude n'a pas de connecteur Bouygues Telecom intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude accès à ce courrier, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+    },
+    {
+      "q": "Quels sont les paramètres IMAP et SMTP de bbox.fr ?",
+      "a": "IMAP : imap.bbox.fr sur le port 993 en SSL. SMTP : smtp.bbox.fr sur le port 465 en SSL. Vous vous connectez avec votre adresse @bbox.fr et son mot de passe. Les deux serveurs ont été confirmés par une connexion TLS réelle à la date indiquée sur cette page."
+    },
+    {
+      "q": "Y a-t-il un mot de passe distinct pour la messagerie Bouygues ?",
+      "a": "Non. Bouygues indique que le mot de passe de la boîte mail et celui de l'Espace Client sont identiques, et que changer l'un change l'autre."
+    },
+    {
+      "q": "Puis-je connecter une adresse @bbox.fr secondaire ?",
+      "a": "Oui. Bouygues autorise jusqu'à 9 adresses supplémentaires, chacune avec son propre mot de passe, défini par le titulaire de l'adresse principale. Connectez chacune comme une boîte distincte."
+    },
+    {
+      "q": "Mon courrier Bouygues Telecom est-il stocké sur vos serveurs ?",
+      "a": "Non. Les messages sont récupérés en direct chez Bouygues Telecom en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le corps des messages n'est pas conservé."
+    }
+  ],
+  "ctaBand": {
+    "title": "Offrez une boîte Bouygues Telecom à votre IA",
+    "sub": "Connectez votre messagerie Bouygues Telecom en quelques minutes avec les réglages que publie Bouygues Telecom. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

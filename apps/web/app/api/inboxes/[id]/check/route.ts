@@ -1,9 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { decryptToken } from '@/lib/crypto';
+import { decryptToken, encryptToken } from '@/lib/crypto';
 import { withFreshGmailToken, verifyGmailAccess, InboxAuthError } from '@/lib/email-providers/gmail';
 import { checkOutlookMailbox, OutlookAuthError } from '@/lib/email-providers/outlook';
 import { OUTLOOK_NO_MAILBOX_REASON } from '@/lib/email-providers/outlook-oauth';
+import { freshZohoAccessToken, ZohoAuthError } from '@/lib/email-providers/zoho';
+import { zohoDataCenterForImapHost } from '@/lib/email-providers/zoho-oauth';
+import {
+  FastmailAuthError,
+  fastmailClientId,
+  isFastmailOAuthRow,
+  refreshFastmailUnderLease,
+} from '@/lib/email-providers/fastmail-oauth';
 import { openImapSession, McpEmailsError, ImapAuthError } from '@/lib/email/imap';
 import { guardMailHost } from '@/lib/email/host-guard';
 import { validateSmtpCredential } from '@/lib/email/validate-smtp';
@@ -28,6 +36,7 @@ import {
 import type { Tables } from '@/types/database.types';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
+import { normalizeRelayMode } from '@/lib/email/relay-mode';
 import {
   canManageInboxes,
   fetchWorkspaceRole,
@@ -145,8 +154,96 @@ export async function POST(
     await refreshLearnedRelayHosts(service);
   }
 
+  // Sign in with Zoho: an IMAP row with OAuth tokens and no password
+  // (lib/email-providers/zoho-oauth.ts).
+  const isZohoOAuth =
+    inbox.provider === 'imap' &&
+    !inbox.imap_password &&
+    !!inbox.oauth_refresh_token &&
+    zohoDataCenterForImapHost(inbox.imap_host) !== null;
+
+  // Sign in with Fastmail: same shape, but its refresh tokens rotate, so a
+  // refresh here takes the same row lease as the MCP server
+  // (lib/email-providers/fastmail-oauth.ts).
+  const isFastmailOAuth = isFastmailOAuthRow(inbox);
+
   try {
-    if (isAppPassword) {
+    if (isFastmailOAuth) {
+      const clientId = fastmailClientId();
+      if (!clientId) throw new FastmailAuthError('FASTMAIL_CLIENT_ID is not configured', false);
+      const accessToken = await refreshFastmailUnderLease({
+        clientId,
+        decrypt: decryptToken,
+        encrypt: encryptToken,
+        store: {
+          reload: async () => {
+            const { data } = await service
+              .from('inboxes')
+              .select('oauth_access_token, oauth_refresh_token, oauth_token_expires_at')
+              .eq('id', inboxId)
+              .eq('workspace_id', workspaceId)
+              .maybeSingle();
+            return data;
+          },
+          claim: async (expected, untilIso, nowIso) => {
+            const { data } = await service
+              .from('inboxes')
+              .update({ oauth_refresh_lock_until: untilIso })
+              .eq('id', inboxId)
+              .eq('workspace_id', workspaceId)
+              .eq('oauth_refresh_token', expected)
+              .or(`oauth_refresh_lock_until.is.null,oauth_refresh_lock_until.lt."${nowIso}"`)
+              .select('id');
+            return (data ?? []).length === 1;
+          },
+          commit: async (expected, patch) => {
+            const { data } = await service
+              .from('inboxes')
+              .update({ ...patch, oauth_refresh_lock_until: null, updated_at: new Date().toISOString() })
+              .eq('id', inboxId)
+              .eq('workspace_id', workspaceId)
+              .eq('oauth_refresh_token', expected)
+              .select('id');
+            return (data ?? []).length === 1;
+          },
+          release: async (expected) => {
+            await service
+              .from('inboxes')
+              .update({ oauth_refresh_lock_until: null })
+              .eq('id', inboxId)
+              .eq('workspace_id', workspaceId)
+              .eq('oauth_refresh_token', expected);
+          },
+        },
+      });
+      const session = await openImapSession({
+        host: inbox.imap_host!,
+        port: inbox.imap_port ?? 993,
+        email: inbox.email_address,
+        relayMode: normalizeRelayMode(inbox.relay_mode),
+        authMethod: 'XOAUTH2',
+        accessToken,
+      });
+      await session.logout();
+      healthy = true;
+    } else if (isZohoOAuth) {
+      const { accessToken, patch } = await freshZohoAccessToken(inbox);
+      if (patch) {
+        await service.from('inboxes').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', inboxId).eq('workspace_id', workspaceId);
+      }
+      const session = await openImapSession({
+        host: inbox.imap_host!,
+        port: inbox.imap_port ?? 993,
+        email: inbox.email_address,
+        // The connection route (lib/email/relay-mode.ts): the check dials the
+        // way the edge function will.
+        relayMode: normalizeRelayMode(inbox.relay_mode),
+        authMethod: 'XOAUTH2',
+        accessToken,
+      });
+      await session.logout();
+      healthy = true;
+    } else if (isAppPassword) {
       // SSRF guard on a STORED host. The row was written by a request body, and
       // rows predating the guard were never checked at all; a name that was a
       // real mail host when it was saved can also be repointed at 127.0.0.1 or
@@ -170,6 +267,9 @@ export async function POST(
         pinnedAddress: guard.address,
         port: inbox.imap_port ?? 993,
         email: inbox.email_address,
+        // The connection route (lib/email/relay-mode.ts): the check dials the
+        // way the edge function will.
+        relayMode: normalizeRelayMode(inbox.relay_mode),
         authMethod: 'PLAIN',
         appPassword: decryptToken(inbox.imap_password!),
       });
@@ -302,6 +402,8 @@ export async function POST(
     if (
       err instanceof InboxAuthError ||
       err instanceof OutlookAuthError ||
+      err instanceof ZohoAuthError ||
+      (err instanceof FastmailAuthError && err.permanent) ||
       err instanceof ImapAuthError ||
       (err instanceof McpEmailsError &&
         (err.code === 'AUTH_FAILED' ||

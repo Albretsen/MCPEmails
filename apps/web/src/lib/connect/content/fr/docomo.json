@@ -1,0 +1,96 @@
+{
+  "_sources": [
+    "https://www.docomo.ne.jp/service/docomo_mail/other/",
+    "https://www.docomo.ne.jp/service/docomo_mail/other/set_up/index.html",
+    "https://www.docomo.ne.jp/service/docomo_mail/security/",
+    "https://www.docomo.ne.jp/service/docomo_mail/notice/"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "IMAP専用パスワード de My docomo, une fois dアカウントの利用設定 activé",
+    "helpUrl": "https://www.docomo.ne.jp/service/docomo_mail/other/",
+    "usernameForm": "Pas votre adresse e-mail. Utilisez le ユーザID que My docomo affiche sous IMAP用ID・パスワードの確認 (le tableau de réglages de docomo l'appelle votre dアカウントID) et saisissez-le dans Nom d'utilisateur (facultatif), sous Paramètres avancés.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "docomo Mail dans Claude : le mot de passe réservé à IMAP",
+    "description": "Connectez docomo (docomo.ne.jp) à Claude ou tout client MCP sur imap.spmode.ne.jp:993. Activez dアカウントの利用設定 dans My docomo, puis utilisez le IMAP専用パスワード."
+  },
+  "hero": {
+    "eyebrow": "docomo + IA",
+    "titleLine1": "Connectez la messagerie docomo à Claude,",
+    "titleLine2": "Cursor, ChatGPT, tout client MCP",
+    "lead": "Offrez à votre agent IA une vraie boîte docomo.ne.jp. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier en IMAP, une fois un réglage activé dans My docomo et avec le mot de passe réservé à IMAP que docomo délivre pour les applications de messagerie.",
+    "answer": "Claude ne peut pas accéder seul à la messagerie docomo. MCPEmails est un serveur MCP hébergé qui la connecte en IMAP sur imap.spmode.ne.jp, port 993, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. docomo documente cet usage pour les applications de messagerie qu'il n'édite pas, à trois conditions : dアカウントの利用設定 doit être activé dans My docomo, l'identifiant de connexion est un ID affiché dans My docomo et non votre adresse, et le mot de passe est le IMAP専用パスワード, pas celui de votre d ACCOUNT. Une boîte est gratuite, pour toujours.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "IMAP専用パスワード, réglage My docomo activé",
+    "meta2": "E-mails récupérés en direct, jamais stockés"
+  },
+  "method": {
+    "title": "Comment la messagerie docomo se connecte : un réglage My docomo, un ID et un mot de passe réservé à IMAP",
+    "body": "docomo documente IMAP sur <code>imap.spmode.ne.jp</code>, port 993, et SMTP sur <code>smtp.spmode.ne.jp</code>, port 465, tous deux avec <b>TLS 1.2</b> (l'iPhone et l'iPad se voient attribuer <code>imap2.spmode.ne.jp</code> pour la réception). Aucun des deux ne répond à une connexion tant que <b>dアカウントの利用設定</b>, dans My docomo, n'est pas réglé sur <b>dアカウントでドコモメールを利用する</b>, une étape que docomo demande de faire sur le réseau mobile, Wi-Fi et partage de connexion coupés. Valider ce réglage génère le <b>IMAP専用パスワード</b>, une chaîne aléatoire créée par docomo, et My docomo l'affiche ensuite avec votre ユーザID sous <b>IMAP用ID・パスワードの確認</b>. Le tableau de réglages de docomo donne le ユーザID comme votre dアカウントID, et docomo précise qu'une fois qu'un IMAP専用パスワード existe, le mot de passe du d ACCOUNT ne permet plus de connecter une application de messagerie."
+  },
+  "setup": [
+    {
+      "h": "Créez votre compte MCPEmails gratuit",
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte pour toujours et ne demande aucune carte bancaire. Gardez la page ouverte ; le côté docomo prend quelques minutes."
+    },
+    {
+      "h": "Activez dアカウントの利用設定 et relevez l'ID et le mot de passe",
+      "p": "Sur le téléphone qui porte la ligne docomo, Wi-Fi coupé, ouvrez My docomo et allez dans <b>メール・各種設定</b>, <b>メール設定</b>, <b>設定を確認・変更する</b>. Connectez-vous avec votre <b>ネットワーク暗証番号</b> à 4 chiffres, touchez <b>dアカウントの利用設定</b>, sélectionnez <b>dアカウントでドコモメールを利用する</b>, puis touchez <b>確認する</b> et <b>確定する</b>. De retour sur l'écran des réglages de messagerie, touchez <b>IMAP用ID・パスワードの確認</b> et notez le ユーザID et le IMAP専用パスワード."
+    },
+    {
+      "h": "Saisissez l'adresse, l'ID et le mot de passe réservé à IMAP dans MCPEmails",
+      "p": "Choisissez IMAP / SMTP et saisissez votre adresse docomo.ne.jp. Ouvrez Paramètres avancés, mettez le ユーザID dans Nom d'utilisateur (facultatif) et collez le IMAP専用パスワード comme mot de passe. Les serveurs et les ports sont préremplis et ont été confirmés par une connexion TLS réelle."
+    },
+    {
+      "h": "Collez l'URL MCP dans votre client IA",
+      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier docomo."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "L'identifiant est un ID fourni par My docomo, pas votre adresse e-mail",
+      "p": "La plupart des fournisseurs vous connectent avec l'adresse. Pas docomo : son tableau de réglages donne comme identifiant utilisateur <b>お客さまのdアカウントID</b>, les étapes pour Gmail de la même page l'appellent IMAP専用ID, et la valeur à retenir est le ユーザID que My docomo affiche sous <b>IMAP用ID・パスワードの確認</b>. Une application de messagerie qui envoie l'adresse docomo.ne.jp comme nom d'utilisateur est refusée exactement comme si le mot de passe était faux. Dans MCPEmails, le champ d'adresse garde votre adresse docomo.ne.jp, et l'ID va dans Nom d'utilisateur (facultatif), sous Paramètres avancés."
+    },
+    {
+      "h": "My docomo ne laisse modifier le réglage que sur le réseau mobile",
+      "p": "Les instructions de docomo demandent de faire l'étape dアカウントの利用設定 sur le réseau mobile, Wi-Fi et partage de connexion coupés, et sous iOS avec le Relais privé iCloud désactivé. Cette restriction ne concerne que l'étape de configuration : une fois le réglage activé, la boîte répond depuis n'importe quel réseau. Le même écran permet de l'annuler. docomo prévient que choisir <b>利用しない</b> coupe toutes les applications de messagerie IMAP, sur les autres téléphones, les tablettes et les ordinateurs ; si une connexion qui marchait hier s'arrête, vérifiez donc d'abord cet écran."
+    },
+    {
+      "h": "Les serveurs exigent une négociation TLS que les logiciels récents refusent par défaut",
+      "p": "<code>imap.spmode.ne.jp</code> et <code>smtp.spmode.ne.jp</code> parlent TLS 1.2 mais ne prennent pas en charge la renégociation sécurisée (RFC 5746). Un logiciel bâti sur OpenSSL 3 avec les réglages par défaut interrompt la négociation avant qu'une seule commande IMAP soit envoyée, et signale une erreur TLS ou de connexion qui ne ressemble en rien à un problème de mot de passe. C'est pourquoi certains scripts et bibliothèques ne parviennent pas à joindre la messagerie docomo alors que les téléphones se connectent sans difficulté. MCPEmails autorise cette négociation pour les noms de serveur de docomo et pour rien d'autre, et vérifie toujours le certificat par rapport au nom du serveur."
+    }
+  ],
+  "limits": [
+    "Le serveur SMTP accepte les messages jusqu'à environ 15 Mo après encodage : une pièce jointe d'environ 11 Mo est donc déjà à la limite.",
+    "docomo ne garantit pas les logiciels de messagerie qu'il ne fournit pas, et note que le courrier ou les dossiers créés dans un autre logiciel peuvent ne pas s'afficher correctement dans l'application de messagerie docomo ou dans la version navigateur.",
+    "Régénérer le IMAP専用パスワード dans My docomo remplace l'ancien. La boîte se déconnecte jusqu'à ce que vous saisissiez le nouveau mot de passe."
+  ],
+  "faq": [
+    {
+      "q": "Claude fonctionne-t-il avec la messagerie docomo ?",
+      "a": "Pas seul. Claude n'a pas de connecteur docomo intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude un accès en lecture, recherche, envoi, réponse, transfert, planification et organisation, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+    },
+    {
+      "q": "Quels sont les réglages IMAP et SMTP de la messagerie docomo ?",
+      "a": "IMAP : imap.spmode.ne.jp sur le port 993. SMTP : smtp.spmode.ne.jp sur le port 465. Les deux avec TLS 1.2. Le nom d'utilisateur est le ユーザID affiché dans My docomo, que le tableau de docomo appelle votre dアカウントID, et le mot de passe est le IMAP専用パスワード. Les deux serveurs ont été confirmés par une connexion TLS réelle à la date indiquée sur cette page."
+    },
+    {
+      "q": "Où trouver le IMAP専用パスワード ?",
+      "a": "Dans My docomo, sous メール・各種設定, メール設定, 設定を確認・変更する, après vous être connecté avec votre ネットワーク暗証番号. IMAP用ID・パスワードの確認 affiche le ユーザID et le mot de passe. Si aucun n'a encore été délivré, activer dアカウントの利用設定 en génère un."
+    },
+    {
+      "q": "Puis-je utiliser le mot de passe de mon d ACCOUNT à la place ?",
+      "a": "Plus dès qu'un IMAP専用パスワード a été délivré. docomo précise qu'à partir de là les applications de messagerie doivent être configurées avec le IMAP専用パスワード, et que le mot de passe du d ACCOUNT n'est plus accepté pour la messagerie docomo."
+    },
+    {
+      "q": "Mon courrier docomo est-il stocké sur vos serveurs ?",
+      "a": "Non. Les messages sont récupérés en direct depuis docomo en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le corps des messages n'est pas conservé."
+    }
+  ],
+  "ctaBand": {
+    "title": "Offrez une boîte docomo à votre IA",
+    "sub": "Connectez la messagerie docomo en quelques minutes une fois le réglage My docomo activé. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

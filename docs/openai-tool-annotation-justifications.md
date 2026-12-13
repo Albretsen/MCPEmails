@@ -20,6 +20,13 @@ stored rule whose action is run later by the server, so they are withheld from
 OpenAI clients (`PER_OPERATION_UNLISTED`) and have no block below. The reads,
 `automation_disable` and `automation_delete` passed and are listed.
 
+**The two subscription tools are not on it either.** The scan of 2026-11-02
+answered `subscriptions_scan` with "This new tool definition needs further
+review before it can be published." They get the same remedy
+(`PER_OPERATION_UNLISTED`): not listed for OpenAI clients, still callable by
+name, unchanged for every other client, and no block below. The feature is
+internal-rollout only (`subscription_cleanup_enabled`) in any case.
+
 **The portal no longer asks for these strings.** Since the move to ZIP upload
 the listing comes from the plugin package and the annotations are judged by
 the scan alone. The submitted text below is kept, and still tested, because it
@@ -224,6 +231,30 @@ settings — see its block, which is the one place in this file a
 - **readOnlyHint:** It returns one stored message whole, as a base64 .eml with its sha256.
 - **destructiveHint:** It copies the message out. The stored message is not altered or removed.
 - **openWorldHint:** The message comes from the connected mailbox and goes only to the caller.
+
+## send_status (readOnly: true, destructive: false, openWorld: false)
+
+**Submitted text.**
+
+- **readOnlyHint:** It reads MCPEmails' own record of a past send and reports whether it went out. It never sends.
+- **destructiveHint:** Nothing is changed: no mail, no record and no send is created or altered.
+- **openWorldHint:** It reads only MCPEmails' own records of the caller's sends. The mail provider is not contacted.
+
+**Reasoning.** Listed to OpenAI clients from 2026-12-08 (MCPE-21). A caller
+that lost a send's answer to a timeout asks this instead of sending again.
+
+## email_save_to_cloud (readOnly: false, destructive: false, openWorld: true)
+
+**Submitted text.**
+
+- **readOnlyHint:** It creates a new file in the user's own Google Drive or OneDrive.
+- **destructiveHint:** It only adds a file. Nothing is overwritten: a name already taken gets a new one, and the email is not changed.
+- **openWorldHint:** It writes to the user's Google Drive or OneDrive, a service outside the mailbox.
+
+**Reasoning.** Listed to OpenAI clients from 2026-12-07 (MCPE-33). The server
+copies the bytes from the mailbox to the drive, so the file never passes
+through the model, at any size up to 25 MB. Each call makes another copy, so
+idempotentHint is false.
 
 ## email_move (readOnly: false, destructive: true, openWorld: false)
 
@@ -582,6 +613,78 @@ openWorld stays false. `draft_update` ADDS files and keeps the stored ones.
   delivery to outside recipients. Cancelling does the reverse and addresses
   nobody.
 
+## reminder_list (readOnly: true, destructive: false, openWorld: false)
+
+Pro feature, not listed to any client until it launches. Written ahead so the
+strings exist when it does.
+
+**Submitted text.**
+
+- **readOnlyHint:** It lists the follow-ups and snoozes this workspace has set, with the id done and cancel take.
+- **destructiveHint:** It is a read. No reminder is changed and no message is moved by listing.
+- **openWorldHint:** The reminders are this workspace's own stored data; nothing is transmitted by reading them.
+
+**Reasoning.**
+
+- **readOnly true:** a select over the workspace's own reminders.
+- **destructive false:** it is a read.
+- **openWorld false:** workspace data only.
+
+## reminder_follow_up (readOnly: false, destructive: false, openWorld: false)
+
+**Submitted text.**
+
+- **readOnlyHint:** It stores a new reminder that tracks one sent message until a reply arrives or it falls due.
+- **destructiveHint:** It only adds a tracking record. No message is changed, moved or sent, and a repeat returns the same record.
+- **openWorldHint:** It reads the user's own connected mailbox for a reply. Nothing is sent to anyone.
+
+**Reasoning.**
+
+- **destructive false:** purely additive: one new row, and the same message is
+  tracked once.
+- **openWorld false:** the later reply checks read the same one mailbox.
+
+## reminder_snooze (readOnly: false, destructive: true, openWorld: false)
+
+**Submitted text.**
+
+- **readOnlyHint:** It moves one message out of the inbox into a snooze folder and stores when to bring it back.
+- **destructiveHint:** It moves the message out of the inbox now. The server moves it back at the chosen time, or on cancel.
+- **openWorldHint:** It moves a message inside the user's own mailbox. Nothing is sent to anyone.
+
+**Reasoning.**
+
+- **destructive true:** a move is not additive, by the same rule as `email_move`.
+- **openWorld false:** one connected mailbox.
+
+## reminder_done (readOnly: false, destructive: true, openWorld: false)
+
+**Submitted text.**
+
+- **readOnlyHint:** It marks one reminder, named by id, as done.
+- **destructiveHint:** It ends a reminder the user set; tracking it again means setting a new one. No message is moved.
+- **openWorldHint:** It changes this workspace's own stored reminder. Nothing is transmitted.
+
+**Reasoning.**
+
+- **destructive true:** it ends something the user created, like
+  `schedule_cancel`.
+- **openWorld false:** workspace data only.
+
+## reminder_cancel (readOnly: false, destructive: true, openWorld: false)
+
+**Submitted text.**
+
+- **readOnlyHint:** It cancels one reminder, named by id, and moves a snoozed message back to the inbox.
+- **destructiveHint:** It ends a reminder the user set, and a snoozed message is moved back now. Setting it again means a new reminder.
+- **openWorldHint:** It changes this workspace's own reminder and moves a message inside the user's own mailbox. Nothing is sent.
+
+**Reasoning.**
+
+- **destructive true:** it ends something the user created and may move a
+  message.
+- **openWorld false:** one connected mailbox and workspace data.
+
 ## signature_get (readOnly: true, destructive: false, openWorld: false)
 
 **Submitted text.**
@@ -887,7 +990,7 @@ openWorld stays false. `draft_update` ADDS files and keeps the stored ones.
   `send_approval_required` and never looks at `draft_editor_hidden`. None of
   that is a permission boundary; the scope and inbox checks are.
 
-## draft_editor_save (readOnly: false, destructive: false, openWorld: false)
+## draft_editor_save (readOnly: false, destructive: true, openWorld: false)
 
 **Submitted text.**
 
@@ -898,7 +1001,7 @@ openWorld stays false. `draft_update` ADDS files and keeps the stored ones.
 **Reasoning.**
 
 - **readOnly false:** it saves the fields a person edited in the draft editor.
-- **destructive false, and the loudest thing it does stated first:** when
+- **destructive true (2026-11-02), and the loudest thing it does stated first:** when
   `body_text` is supplied, DIFFERS from the stored text, and the stored draft
   has an HTML part, that HTML part is REGENERATED from the new plain text
   through `plainTextBodyToHtml`. Whatever
@@ -908,15 +1011,21 @@ openWorld stays false. `draft_update` ADDS files and keeps the stored ones.
   were written independently, most clients rendered the stale HTML, and the
   recipient read the sentence that had been replaced. Between losing formatting
   and silently sending wording the user replaced, this tool loses the
-  formatting. It is still annotated `destructiveHint: false` because what it
-  overwrites is an UNSENT draft in the user's own mailbox, with text a person
-  typed into the card themselves, and because nothing is transmitted and no
-  stored mail is touched. OPEN QUESTION since 2026-10-13: `draft_update`, the
-  model-callable overwrite of the same draft, is now `true` under the
-  additive-only rule, and this app-only tool was left `false` because the scan
-  that flagged `signature_set` did not flag it and a host that prompts on every
-  destructive call would prompt on every Save in the editor. If a later scan
-  flags it, the value to change is in `mcp-app-drafts.ts`. The regenerated part is DROPPED,
+  formatting. OpenAI's scan of 2026-11-02 flagged `destructiveHint: false` here
+  ("its behavior appears to cause material loss or a hard-to-reverse change"),
+  which is the OPEN QUESTION this note carried since 2026-10-13: `draft_update`,
+  the model-callable overwrite of the same draft, is `true` under the
+  additive-only rule. So the per-operation listing, which is what OpenAI scans,
+  now publishes `true` (`index.ts`, where the card tools join that listing).
+  The consolidated listing every other client gets keeps `false`, unchanged:
+  the tool is app-only (`visibility: ["app"]`), but that is a host UI hint and
+  the server cannot tell a card call from a model call, so the annotation is
+  what a host that prompts on destructive calls would act on, and Claude's Save
+  in the editor must not start to prompt. What it overwrites is an UNSENT draft
+  in the user's own mailbox, with text a person typed into the card, nothing is
+  transmitted and no stored mail is touched; the value is `true` on the
+  OpenAI listing because an overwrite is destructive under that rule, not
+  because more is lost than described. The regenerated part is DROPPED,
   leaving the message text/plain, in two cases: when it would exceed the HTML
   body limit (escaping can multiply the input), and when it is empty — a
   cleared body should leave a message with no HTML part, not one carrying an
@@ -997,8 +1106,9 @@ openWorld stays false. `draft_update` ADDS files and keeps the stored ones.
   destructive, and says being able to undo an action does not justify false;
   this tool overwrites a stored setting and its `false` rested on exactly that
   reversibility. And it became model-callable, so it is no longer one of the
-  card-only tools that rule was left unapplied to (compare the open question on
-  `draft_editor_save`, which is still app-only and still `false`). What the
+  card-only tools that rule was left unapplied to (compare
+  `draft_editor_save`, which is app-only and `false` on the consolidated
+  listing, `true` on the per-operation one). What the
   write touches is unchanged: nothing is lost from the mailbox and nothing is
   sent. It changes only whether the draft editor card is rendered; drafts,
   sending and every other tool behave identically either way, and the result of

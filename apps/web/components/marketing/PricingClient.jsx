@@ -5,22 +5,35 @@ import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { Nav, Footer } from './Sections';
+import { useSignedInUser } from './useSignedInUser';
 import { MIcon } from '../MarketingPrimitives';
-import { createClient } from '@/lib/supabase/client';
 import { parseUpgradeIntent, pricingUpgradeHref } from '@/lib/billing/upgrade-intent.mjs';
+import { withReadingLang } from '@/i18n/reading-lang.mjs';
 import { usePricingView } from '@/lib/analytics/use-pricing-view.mjs';
 import { PLANS as CATALOGUE } from '@/lib/stripe/plans';
-import { formatAmountCents, formatPriceCents } from '@/lib/stripe/annual-offer';
+import { formatAmountCents, formatUsdCopy } from '@/lib/stripe/annual-offer';
+import { BLACK_WEEK_2026 } from '@/lib/stripe/seasonal-offer';
+import {
+  seasonalOfferForPlan,
+  seasonalOfferValues,
+  shouldFetchSeasonalOffers,
+} from '@/lib/billing/seasonal-offer-view.mjs';
+import ProPriceNotice, { useProPriceNoticeVisible } from '../ProPriceNotice';
+import { CheckoutReassurance } from '../CheckoutReassurance';
+import { proPriceNoticeCopy } from '@/lib/stripe/pro-price-notice-copy.mjs';
+import { euroizeAmounts, eurCentsFor, formatMoneyCents } from '@/lib/stripe/eur-prices';
+import { useDisplayCurrency } from './useDisplayCurrency';
 
 /* ─── Plan data ─────────────────────────────────────────────── */
 // The value metric is CONNECTED INBOXES. Free is one inbox, Personal is three
-// for one person, Pro is every inbox you own, Team adds people. Since
+// for one person, Pro is up to 10 for one person running a business, and
+// Business includes 10, sells each extra mailbox and adds people. Since
 // 2026-09-12 Free also carries a public allowance of 150 email actions a
 // calendar month (first 3 days uncounted), stated in the table and the FAQ;
 // paid tiers have no monthly cap and their fair-use ceilings stay silent
 // (see src/lib/stripe/plans.ts, FREE_ACTION_ALLOWANCE / FREE_ACTION_GRACE_DAYS).
 //
-// NOTE: the "Pro" tier keeps the internal key `solo` and "Team" keeps `pro`, so
+// NOTE: the "Pro" tier keeps the internal key `solo` and "Business" keeps `pro`, so
 // live Stripe prices (keyed by plan id) resolve correctly. Only the display
 // names changed. `personal` is the one id that matches its own display name.
 // User-facing copy (name, desc, cta, features) is read from the `pricing`
@@ -65,7 +78,7 @@ const PLANS = [
 // Plan-availability matrix only. Labels (section + feature names) and string
 // values are resolved from the message bundle by key.
 
-// Column order is the ladder order: free, personal, solo ("Pro"), pro ("Team").
+// Column order is the ladder order: free, personal, solo ("Pro"), pro ("Business").
 // EVERY row must carry all four keys. A missing key renders an empty cell
 // instead of failing the build, so new rows have to be checked by eye.
 
@@ -73,22 +86,25 @@ const TABLE_SECTIONS = [
   {
     key: 'usage',
     rows: [
-      // Pro's cell says company mailboxes out loud. Pro is the plan a business
-      // with a mailbox per department wants, and a bare "Unlimited" next to a
-      // single seat read as "one person's own mailboxes" and sent companies to
-      // Team.
-      { key: 'inboxes',  free: 'values.oneInbox',  personal: 'values.threeInboxes', solo: 'values.unlimitedCompany', pro: 'values.unlimited' },
+      // Pro is capped at PRO_INBOX_CAP and Business includes
+      // BUSINESS_INCLUDED_INBOXES plus a per-mailbox price (src/lib/stripe/plans.ts).
+      // Pro workspaces from before the 2026-10 cap keep unlimited; the dashboard
+      // says so, this public table quotes what a new customer buys.
+      { key: 'inboxes',  free: 'values.oneInbox',  personal: 'values.threeInboxes', solo: 'values.tenMailboxes', pro: 'values.businessMailboxes' },
       // Free's allowance is public and must match FREE_ACTION_ALLOWANCE /
       // FREE_ACTION_GRACE_DAYS in src/lib/stripe/plans.ts. Paid tiers never
       // print a number: they have no monthly cap, subject to fair use.
       { key: 'actions',  free: 'values.actionsFree', personal: 'values.actionsPaid', solo: 'values.actionsPaid', pro: 'values.actionsPaid' },
       { key: 'keys',     free: 'values.unlimited', personal: 'values.unlimited',    solo: 'values.unlimited', pro: 'values.unlimited' },
-      // Personal and Pro are deliberately single-seat: sharing inboxes with
-      // other people is what Team is for. The row is labelled "Seats" and the
-      // value is a count, not "Just you": the old wording was true about logins
-      // and read as "not for a company", which is wrong about the buyer.
+      // `webhooksEnabled` in src/lib/stripe/plans.ts, enforced by the
+      // /api/webhook-endpoints routes and by webhooks_plan_allowed() in SQL.
+      { key: 'webhooks', free: false, personal: false, solo: true, pro: true },
+      // Personal and Pro are deliberately single-seat: other people signing in
+      // is what Business is for, at no per-person price. The value is a count,
+      // not "Just you": the old wording was true about logins and read as "not
+      // for a company", which is wrong about the buyer.
       // src/lib/personas/business-copy.test.ts keeps "Just you" from returning.
-      { key: 'members',  free: 'values.oneSeat', personal: 'values.oneSeat',     solo: 'values.oneSeat', pro: 'values.unlimited' },
+      { key: 'members',  free: 'values.oneSeat', personal: 'values.oneSeat',     solo: 'values.oneSeat', pro: 'values.unlimitedPeople' },
       { key: 'burst',    free: 'values.burstFree', personal: 'values.burstPersonal', solo: 'values.burstSolo', pro: 'values.burstPro' },
       // On every tier, and broken out as its own row on purpose. It is an
       // inbox setting (`inboxes.send_review_mode`) with no plan gate anywhere,
@@ -121,20 +137,39 @@ const TABLE_SECTIONS = [
       { name: 'draft',          free: true, personal: true, solo: true, pro: true },
       { name: 'schedule',       free: true, personal: true, solo: true, pro: true },
       { name: 'contact_search', free: true, personal: true, solo: true, pro: true },
+      // Pro feature tools (pro-features.ts PRO_FEATURE_TOOLS): listed to every
+      // key since launch, refused with an upgrade note below Pro.
+      { name: 'reminder',       free: false, personal: false, solo: true, pro: true },
+      { name: 'reminder_list',  free: false, personal: false, solo: true, pro: true },
+    ],
+  },
+  {
+    // The Pro features. All new at launch: nothing here was ever on Free or
+    // Personal. Each row is gated to Pro and Business (`solo`, `pro`) in
+    // mcp-server/pro-features.ts and apps/web/src/lib/plans/pro-features.ts.
+    key: 'chatClosed',
+    rows: [
+      { key: 'followUps',    free: false, personal: false, solo: true, pro: true },
+      { key: 'snooze',       free: false, personal: false, solo: true, pro: true },
+      { key: 'brief',        free: false, personal: false, solo: true, pro: true },
+      { key: 'searchAll',    free: false, personal: false, solo: true, pro: true },
+      { key: 'instructions', free: false, personal: false, solo: true, pro: true },
     ],
   },
   {
     key: 'analytics',
     rows: [
       { key: 'dashboard', free: true,              personal: true,                 solo: true,               pro: true },
-      { key: 'roles',     free: false,             personal: false,                solo: false,              pro: true },
-      { key: 'sso',       free: false,             personal: false,                solo: false,              pro: true },
-      { key: 'audit',     free: false,             personal: false,                solo: false,              pro: true },
+      // Only what Business really does today. No SSO, audit-log or priority
+      // support rows: none of those exist on any plan.
+      { key: 'roles',          free: false, personal: false, solo: false, pro: true },
+      { key: 'adminApprovals', free: false, personal: false, solo: false, pro: true },
+      { key: 'workspaces',     free: false, personal: false, solo: false, pro: true },
       // The ONLY analytics difference between the tiers. The dashboard itself
       // is on every plan, so listing "usage analytics" as a paid feature was
       // the claim this row replaces. Values mirror `analyticsRetentionDays` in
       // src/lib/stripe/plans.ts, enforced via src/lib/analytics/retention.ts.
-      { key: 'history',   free: 'values.history30', personal: 'values.history30',   solo: 'values.history90', pro: 'values.history365' },
+      { key: 'history',   free: 'values.history30', personal: 'values.history90',   solo: 'values.history2y', pro: 'values.history2y' },
     ],
   },
   {
@@ -148,11 +183,47 @@ const TABLE_SECTIONS = [
     key: 'support',
     rows: [
       { key: 'community', free: true,  personal: true,  solo: true,  pro: true },
-      { key: 'email',     free: false, personal: true,  solo: true,  pro: true },
-      { key: 'priority',  free: false, personal: false, solo: false, pro: true },
+      { key: 'email',     free: true,  personal: true,  solo: true,  pro: true },
+      { key: 'priority',  free: false, personal: true,  solo: true,  pro: true },
     ],
   },
 ];
+
+/* ─── Business per person ───────────────────────────────────── */
+// While `business_seat_pricing` is on, the page server hands PricingClient
+// `businessSeat` (src/lib/billing/business-seat-copy.ts) and the table reads
+// as below. Off, TABLE_SECTIONS is rendered untouched.
+//
+// Rows that exist only then, inserted after "Admins approve sends held for
+// review". Private mailboxes and recipient rules are Business-only in the
+// code (inboxes.visibility, workspaces.allowed_recipient_domains). The audit
+// log and its CSV export are not gated by plan, so that row is checked
+// everywhere.
+const SEAT_ROWS = [
+  { key: 'privateMailboxes', free: false, personal: false, solo: false, pro: true },
+  { key: 'recipientRules',   free: false, personal: false, solo: false, pro: true },
+  { key: 'auditExport',      free: true,  personal: true,  solo: true,  pro: true },
+];
+
+/**
+ * TABLE_SECTIONS with Business priced per person: the two Business cells
+ * that described the flat price become literal text, and SEAT_ROWS join the
+ * analytics section. Labels for the new rows are literal text too.
+ */
+function seatTableSections(sections, seat) {
+  if (!seat) return sections;
+  return sections.map((section) => {
+    const rows = section.rows.map((row) => {
+      if (row.key === 'inboxes') return { ...row, pro: { text: seat.values.inboxes } };
+      if (row.key === 'members') return { ...row, pro: { text: seat.values.members } };
+      return row;
+    });
+    if (section.key !== 'analytics') return { ...section, rows };
+    const at = rows.findIndex((row) => row.key === 'adminApprovals') + 1;
+    const added = SEAT_ROWS.map((row) => ({ ...row, label: seat.rows[row.key] }));
+    return { ...section, rows: [...rows.slice(0, at), ...added, ...rows.slice(at)] };
+  });
+}
 
 /* ─── Sub-components ─────────────────────────────────────────── */
 
@@ -212,11 +283,102 @@ function UpgradeIntentReader({ onIntent }) {
 }
 
 /**
- * @param {{ annual: boolean, stripePrices?: import('@/lib/stripe/getPrices').StripePricesMap }} props
+ * The live seasonal first-year offers (Black Week 2026), or null.
+ *
+ * WHY AFTER MOUNT. This page is prerendered and CDN cached, and its HTML must
+ * not change for the offer: the titles, meta description and JSON-LD stay
+ * exactly what crawlers already read. So the offer is fetched from
+ * /api/seasonal-offer once the page is in the browser, and it switches on and
+ * off at the window boundaries with no deploy and no revalidation of the page.
+ * Outside a margin around the window no request is made at all. The server
+ * render and the first client render both show no offer, so hydration agrees.
+ *
+ * A tab left open past the end drops the line at `endsAt` rather than at the
+ * next reload.
  */
-function PlanCards({ annual, stripePrices, user, highlightPlan }) {
+function useSeasonalOffers() {
+  const [offers, setOffers] = useState(null);
+  useEffect(() => {
+    if (!shouldFetchSeasonalOffers(BLACK_WEEK_2026, Date.now(), process.env.NODE_ENV)) return undefined;
+    let cancelled = false;
+    let timer = null;
+    fetch('/api/seasonal-offer')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.offers || typeof data.offers !== 'object') return;
+        setOffers(data.offers);
+        const ends = Object.values(data.offers)
+          .map((o) => Date.parse(o?.endsAt))
+          .filter(Number.isFinite);
+        const wait = ends.length ? Math.min(...ends) + 1000 - Date.now() : -1;
+        if (wait > 0 && wait < 2 ** 31 - 1) {
+          timer = setTimeout(() => { if (!cancelled) setOffers({}); }, wait);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+  return offers;
+}
+
+/**
+ * The Black Week line under an annual price: the first-year price, the renewal
+ * price in the same sentence, the computed saving, and the fixed end date.
+ * Every number comes from the offer object. Renders nothing without one.
+ */
+function SeasonalOfferLine({ offer, planKey }) {
   const t = useTranslations('pricing');
   const locale = useLocale();
+  const values = seasonalOfferValues(offer, locale);
+  if (!values) return null;
+  return (
+    <div className="price-seasonal" data-seasonal-offer={planKey}>
+      <p>{t('seasonal.line', values)}</p>
+      <p className="price-seasonal-ends">{t('seasonal.ends', { date: values.date, time: values.time })}</p>
+    </div>
+  );
+}
+
+function FounderNote({ founder, currency }) {
+  const t = useTranslations('pricing');
+  const locale = useLocale();
+  const money = (text) => currency === 'eur' ? euroizeAmounts(text, locale) : text;
+  return (
+    <>
+      <p className="price-annual-note" data-founder-line="">
+        {money(
+          t('founder.line', {
+            price: formatAmountCents(founder.monthlyCents, locale),
+            addon: formatAmountCents(founder.addonMonthlyCents, locale),
+            total: founder.placesTotal,
+          }),
+        )}
+      </p>
+      <p className="price-annual-note" data-founder-places="">
+        {t('founder.places', { left: founder.placesLeft, total: founder.placesTotal })}
+      </p>
+    </>
+  );
+}
+
+// Indices in the existing translated feature lists. Put mailbox capacity first.
+const HIGHLIGHTS = {
+  free: [0, 1, 3],
+  personal: [1, 0, 4],
+  solo: [1, 0, 4],
+  pro: [1, 2, 3],
+};
+
+function PlanCards({ compact, annual, stripePrices, user, highlightPlan, currency = 'usd', seasonalOffers = null, businessSeat = null }) {
+  const t = useTranslations('pricing');
+  const locale = useLocale();
+  // EUR (an EU visitor, STRIPE_EUR_PRICES on): same digits, euro sign in the
+  // reader's format, VAT included. USD keeps today's rendering exactly.
+  const eur = currency === 'eur';
+  const money = (text) => (eur ? euroizeAmounts(text, locale) : text);
   // No entitlement is read here any more. The Personal CTA used to become a
   // non-interactive status line for a visitor holding `unlimited_inboxes`,
   // matching a 409 in checkout-core. Both are gone: the grant lifts only
@@ -245,18 +407,43 @@ function PlanCards({ annual, stripePrices, user, highlightPlan }) {
 
         // Formatted, never rounded to whole dollars: Personal's $86.40 a year
         // is $7.20 a month, and Math.round would print a $7 nobody is charged.
-        const priceDisplay =
-          monthlyCents === 0
-            ? '$0'
-            : annual && yearlyCents
-            ? formatPriceCents(Math.round(yearlyCents / 12))
-            : formatPriceCents(monthlyCents);
+        // The decimal separator follows the page's locale (/de and /pt showed
+        // "$7.20" next to copy that writes "$86,40"); see formatUsdCopy.
+        let priceDisplay;
+        if (eur) {
+          // Stripe's EUR currency option, else the same digits as USD.
+          const eurMonthly = eurCentsFor(stripePrices?.[plan.key]?.eurMonthlyCents, monthlyCents);
+          const eurYearly = eurCentsFor(stripePrices?.[plan.key]?.eurYearlyCents, yearlyCents);
+          priceDisplay =
+            monthlyCents === 0
+              ? formatMoneyCents(0, 'eur', locale)
+              : annual && eurYearly
+              ? formatMoneyCents(Math.round(eurYearly / 12), 'eur', locale)
+              : formatMoneyCents(eurMonthly, 'eur', locale);
+        } else {
+          priceDisplay =
+            monthlyCents === 0
+              ? (String(locale).startsWith('pt') ? formatUsdCopy(0, locale) : '$0')
+              : annual && yearlyCents
+              ? formatUsdCopy(Math.round(yearlyCents / 12), locale)
+              : formatUsdCopy(monthlyCents, locale);
+        }
 
-        // The message writes its own currency sign, so it gets the bare amount.
-        const liveAnnualTotal = yearlyCents ? formatAmountCents(yearlyCents, locale) : null;
+        // The message writes its own currency sign, so it gets the bare amount
+        // (and `money` swaps that sign for the euro when EUR is shown).
+        const eurYearlyTotal = eur ? eurCentsFor(stripePrices?.[plan.key]?.eurYearlyCents, yearlyCents) : null;
+        const annualTotalCents = eur ? eurYearlyTotal : yearlyCents;
+        const liveAnnualTotal = annualTotalCents ? formatAmountCents(annualTotalCents, locale) : null;
 
-        const perDisplay = liveMonthly === 0 ? t(plan.perKey) : t('card.perMonth');
-        const features = t.raw(`plans.${plan.key}.features`);
+        // Business billed per person: set only while business_seat_pricing is on.
+        const seat = plan.key === 'pro' ? businessSeat?.card ?? null : null;
+        const perDisplay = liveMonthly === 0 ? t(plan.perKey) : seat ? seat.per : t('card.perMonth');
+        // Set only on Business, only while the founder offer is open.
+        const founder = plan.key === 'pro' ? stripePrices?.pro?.founder ?? null : null;
+        const features = (seat ? seat.features : t.raw(`plans.${plan.key}.features`)).map(money);
+
+        const highlights = seat ? [2, 1, 3] : HIGHLIGHTS[plan.key];
+        const visibleFeatures = compact ? highlights.map(i => features[i]) : features;
 
         // The card the visitor was quoted at an in-product paywall, if they
         // arrived from one. It gets the ring .featured already uses and NOT the
@@ -274,28 +461,60 @@ function PlanCards({ annual, stripePrices, user, highlightPlan }) {
         return (
           <div
             className={'price' + (plan.featured ? ' featured' : '') + (chosen ? ' price-chosen' : '')}
+            data-badge={plan.featured ? t('mostPopular') : undefined}
             key={plan.key}
           >
             <div>
               <h4>{t(`plans.${plan.key}.name`)}</h4>
-              <div className="num">
+              {/* Price and unit stay on one line. The lengths feed the CSS
+                  that shrinks the figure only when a card is too narrow for
+                  both (Business: "/person/month"), so it never wraps. */}
+              <div
+                className="num"
+                style={{ '--price-ch': String(priceDisplay).length, '--unit-ch': perDisplay ? perDisplay.length : 0 }}
+              >
                 {priceDisplay}
                 {perDisplay && <small> {perDisplay}</small>}
               </div>
-              {annual && liveMonthly > 0 && (
-                <p className="price-annual-note">{t('card.billedYearly', { total: liveAnnualTotal })}</p>
+              {eur && liveMonthly > 0 && (
+                <p className="price-annual-note">{t('card.inclVat')}</p>
               )}
-              <p className="price-desc">{t(`plans.${plan.key}.desc`)}</p>
+              {annual && liveMonthly > 0 && (
+                <p className="price-annual-note">
+                  {money(seat ? seat.billedYearly : t('card.billedYearly', { total: liveAnnualTotal }))}
+                </p>
+              )}
+              {/* Business per person: the minimum, and who is free. */}
+              {seat && (
+                <p className="price-annual-note" data-business-seat-minimum="">{seat.minimum}</p>
+              )}
+              {/* Annual Personal and Pro only, inside the window only.
+                  Business and monthly never get one: the offer map has no
+                  entry for them, and the monthly view does not ask. */}
+              {annual && seasonalOffers && (
+                <SeasonalOfferLine offer={seasonalOfferForPlan(seasonalOffers, plan.key)} planKey={plan.key} />
+              )}
+              {!compact && founder && <FounderNote founder={founder} currency={currency} />}
+              {compact ? (
+                <p className="price-tagline">{t(`compact.${plan.key}`)}</p>
+              ) : (
+                <>
+                  {t.has(`plans.${plan.key}.tagline`) && (
+                    <p className="price-tagline">{t(`plans.${plan.key}.tagline`)}</p>
+                  )}
+                  <p className="price-desc">{seat ? seat.desc : t(`plans.${plan.key}.desc`)}</p>
+                </>
+              )}
             </div>
             <ul>
-              {features.map((f) => (
+              {visibleFeatures.map((f) => (
                 <li key={f}><MIcon name="check" size={14} color="var(--mint-600)" />{f}</li>
               ))}
             </ul>
             {plan.key === 'free' ? (
               <a
                 className={'btn btn-lg ' + (ctaPrimary ? 'btn-primary' : 'btn-secondary')}
-                href={user ? '/dashboard' : plan.ctaHref}
+                href={user ? '/dashboard' : withReadingLang(plan.ctaHref, locale)}
                 style={{ textAlign: 'center', justifyContent: 'center' }}
               >
                 {t(`plans.${plan.key}.cta`)}
@@ -306,14 +525,23 @@ function PlanCards({ annual, stripePrices, user, highlightPlan }) {
                  to point at /dashboard/settings?upgrade=, which server-rendered
                  and hydrated the entire dashboard before a client effect could
                  begin checkout. Keep this a plain <a>: a next/link <Link> would
-                 prefetch the checkout route. */
-              <a
-                className={'btn btn-lg ' + (ctaPrimary ? 'btn-primary' : 'btn-secondary')}
-                href={pricingUpgradeHref(plan.key, annual, Boolean(user))}
-                style={{ textAlign: 'center', justifyContent: 'center' }}
-              >
-                {t(`plans.${plan.key}.cta`)}
-              </a>
+                 prefetch the checkout route.
+
+                 The reassurance line sits under the button only, never in the
+                 page title or description (a snippet test owns those). */
+              <>
+                <a
+                  className={'btn btn-lg ' + (ctaPrimary ? 'btn-primary' : 'btn-secondary')}
+                  href={withReadingLang(pricingUpgradeHref(plan.key, annual, Boolean(user), locale), locale)}
+                  style={{ textAlign: 'center', justifyContent: 'center' }}
+                >
+                  {t(`plans.${plan.key}.cta`)}
+                </a>
+                {/* A sibling, not a wrapper: the button stays a direct child
+                    of .price. The negative margin pulls it to 8px under the
+                    button inside the card's 18px gap. */}
+                <CheckoutReassurance locale={locale} align="center" style={{ margin: '-10px 0 0' }} />
+              </>
             )}
           </div>
         );
@@ -336,11 +564,20 @@ function TableCell({ value }) {
   return <td className="tbl-val">{value}</td>;
 }
 
-function ComparisonTable() {
+function ComparisonTable({ currency = 'usd', businessSeat = null }) {
   const t = useTranslations('pricing');
+  const locale = useLocale();
   // String cell values are stored as message keys (e.g. "values.unlimited");
   // booleans render as check/dash. Translate keys, pass booleans through.
-  const cell = (v) => (typeof v === 'string' ? t(`comparison.${v}`) : v);
+  // "then $3 a month each" follows the visitor's currency like the cards do.
+  // A `{ text }` cell is literal copy (Business per person, see seatTableSections).
+  const cell = (v) => {
+    if (v && typeof v === 'object') return currency === 'eur' ? euroizeAmounts(v.text, locale) : v.text;
+    if (typeof v !== 'string') return v;
+    const text = t(`comparison.${v}`);
+    return currency === 'eur' ? euroizeAmounts(text, locale) : text;
+  };
+  const sections = seatTableSections(TABLE_SECTIONS, businessSeat?.pricing ?? null);
 
   return (
     <div className="comparison-wrap">
@@ -351,11 +588,11 @@ function ComparisonTable() {
             <th>{t('comparison.free')}</th>
             <th>{t('comparison.personal')}</th>
             <th className="featured-col">{t('comparison.solo')}</th>
-            <th>{t('comparison.team')}</th>
+            <th>{t('comparison.business')}</th>
           </tr>
         </thead>
         <tbody>
-          {TABLE_SECTIONS.map(section => (
+          {sections.map(section => (
             <Fragment key={section.key}>
               <tr className="tbl-section-head">
                 <td colSpan={5}>{t(`comparison.sections.${section.key}.label`)}</td>
@@ -365,7 +602,7 @@ function ComparisonTable() {
                 // translated feature label by `key`.
                 const featureLabel = row.name
                   ? row.name
-                  : t(`comparison.sections.${section.key}.rows.${row.key}`);
+                  : row.label ?? t(`comparison.sections.${section.key}.rows.${row.key}`);
                 return (
                   <tr key={row.name || row.key}>
                     <td className="feat-name">{featureLabel}</td>
@@ -402,9 +639,21 @@ function FaqItem({ q, a }) {
 /* ─── Page ───────────────────────────────────────────────────── */
 
 /**
- * @param {{ stripePrices?: import('@/lib/stripe/getPrices').StripePricesMap }} props
+ * @param {{
+ *   stripePrices?: import('@/lib/stripe/getPrices').StripePricesMap,
+ *   eurEnabled?: boolean,
+ *   businessSeat?: import('@/lib/billing/business-seat-copy').BusinessSeatPageCopy | null,
+ * }} props
+ *
+ * `businessSeat` is the per-person Business copy, set by the page server only
+ * while `business_seat_pricing` is on. Null (production today) renders the
+ * page exactly as before.
+ *
+ * `eurEnabled` is STRIPE_EUR_PRICES as the server read it. Off (the default),
+ * the page never asks for the visitor's country and renders USD exactly as
+ * before. On, an EU visitor sees the same digits in EUR with "incl. VAT".
  */
-export default function PricingClient({ stripePrices }) {
+export default function PricingClient({ compact = false, stripePrices, eurEnabled = false, businessSeat = null }) {
   // Annual is the default selection, not just an available option. Which
   // interval is preselected swings the annual mix far more than the size of
   // the discount does, and annual prepay is the cheapest working capital a
@@ -418,7 +667,8 @@ export default function PricingClient({ stripePrices }) {
   // one, and this page undoing that decision one click later showed the same
   // person two prices for the same plan minutes apart.
   const [annual, setAnnual] = useState(true);
-  const [user, setUser] = useState(null);
+  // Signed-in visitors see Dashboard in the Nav (resolved in the browser).
+  const user = useSignedInUser();
   // The plan an inbound paywall link named, or null for ordinary traffic.
   const [highlightPlan, setHighlightPlan] = useState(null);
   // Stable identity so the reader's effect runs on a URL change and nothing
@@ -430,32 +680,38 @@ export default function PricingClient({ stripePrices }) {
     setHighlightPlan(planId);
   }, []);
   const t = useTranslations('pricing');
-  const faqItems = t.raw('faq.items');
+  const locale = useLocale();
+  const currency = useDisplayCurrency(eurEnabled);
+  // Prices inside sentences follow the cards: the same digits, in EUR, for an
+  // EU visitor while the switch is on. Identity for everyone else.
+  const money = (text) => (currency === 'eur' ? euroizeAmounts(text, locale) : text);
+  // The dated Pro price question joins the FAQ only while the notice above
+  // the cards is up, so the two can never disagree about whether it applies.
+  const proPriceNotice = useProPriceNoticeVisible();
+  // Business per person rewrites the answers that quoted the flat price, by
+  // their index in faq.items (before the dated Pro question is prepended).
+  const seatAnswers = businessSeat?.pricing.faq ?? null;
+  const baseFaqItems = seatAnswers
+    ? t.raw('faq.items').map((item, i) => (seatAnswers[String(i)] ? { ...item, a: seatAnswers[String(i)] } : item))
+    : t.raw('faq.items');
+  const rawFaqItems = proPriceNotice
+    ? [proPriceNoticeCopy(locale).faq, ...baseFaqItems]
+    : baseFaqItems;
+  const faqItems =
+    currency === 'eur'
+      ? rawFaqItems.map((item) => ({ ...item, a: money(item.a) }))
+      : rawFaqItems;
 
   // Billing funnel. The endpoint ignores anonymous callers, so this records
   // only signed-in users revisiting /pricing, which is the population whose
   // non-conversion is actually diagnostic.
   usePricingView('pricing_page');
 
-  // Marketing pages are CDN-cached and therefore cannot render session state
-  // on the server. Resolve it client-side so signed-in visitors still see a
-  // clear account affordance without making the public page private.
-  useEffect(() => {
-    const supabase = createClient();
-    supabase.auth.getUser().then(({ data }) => setUser(data.user ?? null));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-    });
-    return () => subscription.unsubscribe();
-  }, []);
+  // Black Week 2026, fetched after mount (see useSeasonalOffers).
+  const seasonalOffers = useSeasonalOffers();
 
   return (
-    <div>
-      {/* Suspense is required, not decorative: useSearchParams suspends during
-          prerender, and this boundary is what keeps that confined to a leaf
-          that renders nothing, leaving the rest of the page statically
-          generated and CDN cacheable. The fallback is null because the reader
-          has no output of its own. */}
+    <div className={compact ? 'pricing-compact' : undefined}>
       <Suspense fallback={null}>
         <UpgradeIntentReader onIntent={applyIntent} />
       </Suspense>
@@ -473,11 +729,11 @@ export default function PricingClient({ stripePrices }) {
               rather than a per-month figure stripped of its commitment. */}
           <h1 className="pricing-page-h1">
             {t('hero.titleLine1')}<br />
-            {annual ? t('hero.titleLine2Yearly') : t('hero.titleLine2')}
+            {money(annual ? t('hero.titleLine2Yearly') : t('hero.titleLine2'))}
           </h1>
-          <p className="pricing-page-lead">
-            {t('hero.lead')}
-          </p>
+          {!compact && <p className="pricing-page-lead">
+            {money(businessSeat ? businessSeat.pricing.heroLead : t('hero.lead'))}
+          </p>}
           <BillingToggle annual={annual} onChange={setAnnual} />
         </div>
       </section>
@@ -485,36 +741,65 @@ export default function PricingClient({ stripePrices }) {
       {/* Plan cards */}
       <section className="pricing-page-cards">
         <div className="container">
-          <PlanCards annual={annual} stripePrices={stripePrices} user={user} highlightPlan={highlightPlan} />
-          <p className="pricing-footnote" style={{ textAlign: 'center', marginTop: 24 }}>
+          <ProPriceNotice
+            locale={locale}
+            where="pricing"
+            className="pricing-footnote"
+            style={{ margin: '0 0 24px', maxWidth: 720, color: 'var(--fg-2)' }}
+          />
+          <PlanCards compact={compact} annual={annual} stripePrices={stripePrices} user={user} highlightPlan={highlightPlan} currency={currency} seasonalOffers={seasonalOffers} businessSeat={businessSeat} />
+          {compact && stripePrices?.pro?.founder && (
+            <aside className="compact-founder">
+              <strong>{t('plans.pro.name')}</strong>
+              <FounderNote founder={stripePrices.pro.founder} currency={currency} />
+            </aside>
+          )}
+          <p className="pricing-footnote" style={{ marginTop: 24 }}>
             {t('cardsFootnote.all')}
           </p>
-          {/* A company reading these cards has to find out that Pro, not
-              Team, is the plan for one person running several company
-              mailboxes. The FAQ says so too; this is the line people see. */}
-          <p className="pricing-footnote" style={{ textAlign: 'center', marginTop: 8 }}>
+          {/* A company reading these cards has to find out that Pro is the
+              plan for one person running several company mailboxes. The FAQ
+              says so too; this is the line people see. */}
+          <p className="pricing-footnote" style={{ marginTop: 8 }}>
             {t.rich('cardsFootnote.business', {
               business: (chunks) => <Link href="/for/business">{chunks}</Link>,
             })}
           </p>
-          <p className="pricing-footnote" style={{ textAlign: 'center', marginTop: 8 }}>
-            {t.rich('cardsFootnote.custom', {
+          {/* Enterprise is a conversation, not a fifth card: a DPA, invoice
+              billing and Microsoft 365 admin help, all by email. */}
+          <p className="pricing-footnote" style={{ marginTop: 16 }}>
+            <strong>{t('enterprise.title')}</strong>{' '}
+            {t.rich('enterprise.body', {
               contact: (chunks) => <a href="mailto:hello@mcpemails.com">{chunks}</a>,
+              dpa: (chunks) => <Link href="/dpa">{chunks}</Link>,
+            })}
+          </p>
+          {/* Security reviewers start from the one-page summary (MCPE-14). */}
+          <p className="pricing-footnote" style={{ marginTop: 8 }}>
+            {t.rich('enterprise.trust', {
+              trust: (chunks) => <Link href="/trust">{chunks}</Link>,
             })}
           </p>
         </div>
       </section>
 
       {/* Comparison table */}
-      <section className="section" id="compare" style={{ paddingTop: 80, paddingBottom: 80 }}>
-        <div className="container">
-          <div className="section-head" style={{ marginBottom: 32 }}>
-            <div className="eye-label">{t('comparison.eyebrow')}</div>
-            <h2 style={{ fontSize: 36 }}>{t('comparison.title')}</h2>
+      {compact ? (
+        <details id="compare" className="container compact-comparison">
+          <summary>{t('compact.compare')}</summary>
+          <ComparisonTable currency={currency} businessSeat={businessSeat} />
+        </details>
+      ) : (
+        <section className="section" id="compare" style={{ paddingTop: 80, paddingBottom: 80 }}>
+          <div className="container">
+            <div className="section-head" style={{ marginBottom: 32 }}>
+              <div className="eye-label">{t('comparison.eyebrow')}</div>
+              <h2 style={{ fontSize: 36 }}>{t('comparison.title')}</h2>
+            </div>
+            <ComparisonTable currency={currency} businessSeat={businessSeat} />
           </div>
-          <ComparisonTable />
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* FAQ */}
       <section className="section" id="faq" style={{ paddingTop: 64, paddingBottom: 80, background: 'var(--bg-page)' }}>
@@ -536,10 +821,16 @@ export default function PricingClient({ stripePrices }) {
         <div className="container">
           <h2 className="pricing-cta-h">{t('ctaBand.title')}</h2>
           <p className="pricing-cta-sub">
-            {t('ctaBand.sub')}
+            {money(
+              businessSeat
+                ? businessSeat.pricing.ctaSub
+                : stripePrices?.pro?.founder
+                ? t('ctaBand.subFounder')
+                : t('ctaBand.sub'),
+            )}
           </p>
           <div className="pricing-cta-btns">
-            <a className="btn btn-primary btn-lg" href="/signup">{t('ctaBand.ctaPrimary')}</a>
+            <a className="btn btn-primary btn-lg" href={withReadingLang('/signup', locale)}>{t('ctaBand.ctaPrimary')}</a>
             <Link className="btn btn-on-dark btn-lg" href="/docs">{t('ctaBand.ctaSecondary')}</Link>
           </div>
         </div>

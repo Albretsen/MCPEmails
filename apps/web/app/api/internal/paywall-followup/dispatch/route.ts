@@ -16,6 +16,11 @@
  *                              is enabled. A query string can only make the
  *                              route quieter, never louder.
  *
+ * NEW ARMS (2026-11-11). LIFECYCLE_EXPANSION_START_AT and
+ * LIFECYCLE_EXPANSION_DRY_RUN (src/lib/email/lifecycle-region.ts) add the
+ * soft opt-in arm, the service notice and the 20% holdout for first paywalls
+ * at or after the start. Unset start = today's behaviour exactly.
+ *
  * AUTH. `X-Dispatch-Secret`, constant-time compared against DISPATCH_SECRET,
  * exactly as the billing lifecycle dispatcher. No body is read: the route
  * selects its own work, so even a caller holding the secret cannot choose who
@@ -27,11 +32,11 @@
  */
 
 import { timingSafeEqual } from 'node:crypto';
-import { Resend } from 'resend';
+import { createResend } from '@/lib/email/resend';
 
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { budgetExhausted } from '@/lib/billing/dispatch-freshness';
-import { lifecycleFrom } from '@/lib/email/lifecycle';
+import { lifecycleFrom, lifecycleReplyTo } from '@/lib/email/lifecycle';
 import {
   paywallFollowupMaxPerRun,
   paywallFollowupMode,
@@ -39,6 +44,9 @@ import {
   type Sender,
 } from '@/lib/email/paywall-followup';
 import { SupabasePaywallFollowupStore } from '@/lib/email/paywall-followup-store';
+import { expansionConfig } from '@/lib/email/lifecycle-region';
+import { paywallEmailPassLine, recordPassOfferShownOnce } from '@/lib/billing/pass-offer';
+import { resolveEmailLocale } from '@/lib/email/email-locale';
 
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -70,10 +78,11 @@ const resendSender: Sender = async (email) => {
   const key = process.env.RESEND_API_KEY;
   if (!key) return { ok: false, reason: 'no_api_key' };
   try {
-    const resend = new Resend(key);
+    const resend = createResend(key);
     const { data, error } = await resend.emails.send(
       {
         from: lifecycleFrom(),
+        replyTo: lifecycleReplyTo(),
         to: email.to,
         subject: email.subject,
         html: email.html,
@@ -102,7 +111,9 @@ export async function POST(request: Request): Promise<Response> {
   const mode = forceDry ? 'dry_run' : configured;
 
   const started = Date.now();
-  const store = new SupabasePaywallFollowupStore(createServiceRoleClient());
+  const service = createServiceRoleClient();
+  const store = new SupabasePaywallFollowupStore(service);
+  const expansion = expansionConfig();
 
   try {
     const report = await runPaywallFollowup({
@@ -110,12 +121,21 @@ export async function POST(request: Request): Promise<Response> {
       mode,
       send: mode === 'send' ? resendSender : undefined,
       maxSends: paywallFollowupMaxPerRun(),
+      expansion,
       outOfTime: () => budgetExhausted(started, Date.now()),
+      // The 3-month pass line on step 3, for the pass arm only (pass-offer.ts).
+      passOffer: (workspaceId, now) => paywallEmailPassLine(workspaceId, now),
+      // The owner's signup language (workspaces.acquisition_locale); English when unknown.
+      localeFor: (workspaceId, ownerId) => resolveEmailLocale(service, { workspaceId, userId: ownerId }),
+      onPassOfferShown: async (workspaceId) => {
+        await recordPassOfferShownOnce(createServiceRoleClient(), workspaceId, 'paywall_email_3');
+      },
     });
     const body = {
       ok: true,
       ...report,
       consentColumnMissing: store.consentColumnMissing,
+      expansion: { startAt: expansion.startAt?.toISOString() ?? null, live: expansion.live },
       // Per-candidate lines only in a dry run, where reviewing them is the point.
       entries: mode === 'dry_run' ? report.entries.slice(0, 200) : undefined,
     };

@@ -94,6 +94,7 @@ test('origin refusal text: the measured cases match, the ordinary refusals do no
     '535 5.7.0 Authentication disabled due to threshold limitation',
     '550 Service refused, please try later. OFR105_103',
     '554 5.7.1 Client host rejected: listed at zen.spamhaus.org',
+    '554 5.7.1 - ERROR: Mail refused - <104.28.1.2> blocked - See https://www.spectrum.net/support/internet/understanding-email-error-codes AUP#Out-1130',
   ]) {
     assert.equal(isOriginRefusalText(text), true, text);
   }
@@ -102,6 +103,8 @@ test('origin refusal text: the measured cases match, the ordinary refusals do no
     '535 5.7.8 Error: authentication failed:',
     'NO [ALERT] Application-specific password required: https://support.google.com/accounts/answer/185833 (Failure)',
     'NO [ALERT] You are yet to enable IMAP for your account. Please contact your administrator (Failure)',
+    '554 5.7.1 Message rejected due to content restrictions',
+    '535 5.7.8 Authentication credentials invalid',
     '550 The mail server could not deliver mail to x@sis.uz. The account or domain may not exist, they may be blacklisted, or missing the proper dns entries.',
     '',
     null,
@@ -298,4 +301,45 @@ test('no relay configured: the connect form behaves exactly as before', async ()
   assert.equal(out.route, null);
   assert.ok(seen.every((key) => key.startsWith('direct:')));
   assert.equal(calls.length, 0);
+  assert.equal(out.relayAlsoFailed, undefined, 'never claimed when the relay was not tried');
+});
+
+// ── relayAlsoFailed: what the connect panel's "does not accept connections
+// from our servers" sentence rests on ────────────────────────────────────────
+
+test('direct and relayed attempts both unanswered: the direct failure, flagged relayAlsoFailed', async () => {
+  resetRelayFallbackCacheForTests();
+  const { db } = fakeDb();
+  const { attempt } = scripted({});
+  const out = await detectWithRelay<Result>({
+    protocol: 'imap', host: 'mail.school.example', requested: { port: 993, security: 'tls' },
+    relay: RELAY, db, authReasonOf: () => null, attempt, openTunnel: tunnelOk,
+  });
+  assert.equal(out.route, null);
+  assert.equal(out.detection.result.code, 'CONNECTION_TIMEOUT');
+  assert.equal(out.relayAlsoFailed, true);
+});
+
+test('a relay that is down is not the host refusing us: no relayAlsoFailed', async () => {
+  resetRelayFallbackCacheForTests();
+  const { db } = fakeDb();
+  const { attempt } = scripted({});
+  const out = await detectWithRelay<Result>({
+    protocol: 'imap', host: 'mail.school.example', requested: { port: 993, security: 'tls' },
+    relay: RELAY, db, authReasonOf: () => null, attempt, openTunnel: tunnelDown,
+  });
+  assert.equal(out.route, null);
+  assert.equal(out.relayAlsoFailed, undefined);
+});
+
+test('a relayed attempt that worked is never flagged', async () => {
+  resetRelayFallbackCacheForTests();
+  const { db } = fakeDb();
+  const { attempt } = scripted({ 'relay:993': { ok: true } });
+  const out = await detectWithRelay<Result>({
+    protocol: 'imap', host: 'mail.allsimple.net', requested: { port: 993, security: 'tls' },
+    relay: RELAY, db, authReasonOf: () => null, attempt, openTunnel: tunnelOk,
+  });
+  assert.equal(out.detection.result.ok, true);
+  assert.equal(out.relayAlsoFailed, undefined);
 });

@@ -57,6 +57,13 @@ interface World {
   /** What the stubbed Gmail probe answers. */
   gmailOk: boolean;
   uploads: Array<{ key: string; contentType: string }>;
+  /** workspaces.chat_send_confirm_enabled: the internal rollout gate for 'chat'. */
+  chatRollout: boolean;
+  /** Callbacks scheduled with next/server after(). */
+  afters: Array<() => unknown>;
+  /** Every rpc() call, and what the next one answers. */
+  rpcs: Array<{ client: 'user' | 'service'; name: string; args: Record<string, unknown> }>;
+  rpcAnswer: { data: unknown; error: { message: string } | null };
 }
 
 let world: World;
@@ -95,6 +102,14 @@ function gmailRow(): Record<string, unknown> {
   };
 }
 
+/**
+ * The caller's own personal mailbox. Members manage only these
+ * (canManageMailbox): a company mailbox is owner/admin only.
+ */
+function mine(row: Record<string, unknown> = appPasswordRow()): Record<string, unknown> {
+  return { ...row, visibility: 'private', owner_user_id: USER.id };
+}
+
 function reset(overrides: Partial<World> = {}): void {
   world = {
     role: 'member',
@@ -105,6 +120,10 @@ function reset(overrides: Partial<World> = {}): void {
     fetches: [],
     gmailOk: true,
     uploads: [],
+    chatRollout: false,
+    afters: [],
+    rpcs: [],
+    rpcAnswer: { data: null, error: null },
     ...overrides,
   };
 }
@@ -140,6 +159,9 @@ function resolve(call: Call): { data: unknown; error: unknown } {
     return { data: { ...world.row, ...(call.payload as Record<string, unknown>) }, error: null };
   }
   if (call.table === 'workspaces' && call.op === 'update') return { data: [], error: null };
+  if (call.table === 'workspaces' && call.op === 'select') {
+    return { data: { chat_send_confirm_enabled: world.chatRollout }, error: null };
+  }
   return { data: null, error: null };
 }
 
@@ -182,6 +204,10 @@ function client(kind: 'user' | 'service') {
     auth: {
       getUser: async () => ({ data: { user: USER }, error: null }),
     },
+    rpc: async (name: string, args: Record<string, unknown>) => {
+      world.rpcs.push({ client: kind, name, args });
+      return world.rpcAnswer;
+    },
     storage: {
       from: () => ({
         upload: async (key: string, _bytes: Uint8Array, opts: { contentType: string }) => {
@@ -200,6 +226,36 @@ nodeMock.module('next/server', {
   namedExports: {
     NextRequest: Request,
     NextResponse: { json: (body: unknown, init?: ResponseInit) => Response.json(body, init) },
+    // The DELETE route schedules the Business mailbox add-on sync after the
+    // response; outside a request there is no "after", so run nothing.
+    after: (fn: () => unknown) => {
+      world.afters.push(fn);
+    },
+  },
+});
+// The Business mailbox add-on (and seat) sync, recorded rather than run.
+const syncCalls: string[] = [];
+let syncFails = false;
+nodeMock.module('@/lib/stripe/mailbox-addon', {
+  namedExports: {
+    syncMailboxAddonForWorkspace: async (workspaceId: string) => {
+      syncCalls.push(workspaceId);
+      if (syncFails) throw new Error('stripe down');
+      return { ok: true };
+    },
+  },
+});
+// The Business per-person private cap: no cap unless a test sets one.
+let privateLimit: { atLimit: boolean; currentCount: number; maxPrivateInboxes: number | null } = {
+  atLimit: false, currentCount: 0, maxPrivateInboxes: null,
+};
+const privateLimitCalls: Array<{ workspaceId: string; userId: string }> = [];
+nodeMock.module('@/lib/plans/check-private-inbox-limit', {
+  namedExports: {
+    checkPrivateInboxLimit: async (args: { workspaceId: string; userId: string }) => {
+      privateLimitCalls.push({ workspaceId: args.workspaceId, userId: args.userId });
+      return privateLimit;
+    },
   },
 });
 nodeMock.module('@/lib/crypto', {
@@ -384,8 +440,8 @@ test('disconnect: a viewer gets 403 and no token is read or revoked', async () =
   assertUserClientNeverTouchesSecretsOrWrites();
 });
 
-test('disconnect: a member disconnecting Gmail still revokes the grant, tokens read by the service role', async () => {
-  reset({ role: 'member', row: gmailRow() });
+test('disconnect: a member disconnecting their own Gmail still revokes the grant, tokens read by the service role', async () => {
+  reset({ role: 'member', row: mine(gmailRow()) });
   const res = await del();
   assert.equal(res.status, 200);
 
@@ -441,7 +497,7 @@ const patch = (body: unknown) =>
 const SIGNATURE = { signature_text: 'Regards', signature_enabled: true, signature_reply_mode: 'always' };
 
 test('PATCH: a member saves a signature that restates the stored review mode', async () => {
-  reset({ role: 'member' });
+  reset({ role: 'member', row: mine() });
   const res = await patch({ ...SIGNATURE, send_review_mode: 'dashboard', send_approval_required: true });
   assert.equal(res.status, 200);
   const write = inboxCalls('service').find((c) => c.op === 'update');
@@ -455,7 +511,7 @@ test('PATCH: a member saves a signature that restates the stored review mode', a
 });
 
 test('PATCH: a member saves a signature without review fields', async () => {
-  reset({ role: 'member' });
+  reset({ role: 'member', row: mine() });
   const res = await patch(SIGNATURE);
   assert.equal(res.status, 200);
 });
@@ -475,7 +531,7 @@ test('PATCH: a member flipping only the legacy boolean is refused', async () => 
 });
 
 test('PATCH: a legacy row (no mode) restated through its boolean is not a change', async () => {
-  reset({ role: 'member', row: { ...appPasswordRow(), send_review_mode: null, send_approval_required: true } });
+  reset({ role: 'member', row: mine({ ...appPasswordRow(), send_review_mode: null, send_approval_required: true }) });
   const res = await patch({ ...SIGNATURE, send_review_mode: 'dashboard', send_approval_required: true });
   assert.equal(res.status, 200);
 });
@@ -490,6 +546,35 @@ for (const role of ['owner', 'admin']) {
     assert.equal(payload.send_approval_required, false);
   });
 }
+
+test('PATCH: chat mode is stored without holding sends, whatever the client says', async () => {
+  reset({ role: 'owner', chatRollout: true });
+  const res = await patch({ send_review_mode: 'chat', send_approval_required: true });
+  assert.equal(res.status, 200);
+  const payload = inboxCalls('service').find((c) => c.op === 'update')!.payload as Record<string, unknown>;
+  assert.equal(payload.send_review_mode, 'chat');
+  assert.equal(payload.send_approval_required, false);
+});
+
+test('PATCH: chat mode is refused for a workspace outside the internal rollout', async () => {
+  reset({ role: 'owner', chatRollout: false });
+  const res = await patch({ send_review_mode: 'chat' });
+  assert.equal(res.status, 400);
+  assert.ok(noReviewWrite(), 'no update was written');
+});
+
+test('PATCH: an unchanged chat mode never blocks a signature save, even outside the rollout', async () => {
+  reset({ role: 'owner', chatRollout: false, row: { ...appPasswordRow(), send_review_mode: 'chat', send_approval_required: false } });
+  const res = await patch({ ...SIGNATURE, send_review_mode: 'chat', send_approval_required: false });
+  assert.equal(res.status, 200);
+});
+
+test('verify PATCH: a member sending chat over stored dashboard is refused', async () => {
+  reset({ role: 'member', chatRollout: true, row: { ...appPasswordRow(), send_review_mode: 'dashboard', send_approval_required: true } });
+  const res = await patch({ send_review_mode: 'chat' });
+  assert.equal(res.status, 403);
+  assert.ok(noReviewWrite());
+});
 
 test('PATCH: a viewer is refused even a signature-only save', async () => {
   reset({ role: 'viewer' });
@@ -537,7 +622,8 @@ test('image: a viewer gets 403 and nothing is uploaded', async () => {
 
 for (const role of ['owner', 'admin', 'member']) {
   test(`image: ${role} uploads a PNG; stored with the sniffed type, under the authorized workspace`, async () => {
-    reset({ role });
+    // Owner/admin on a company mailbox; a member on their own personal one.
+    reset({ role, row: role === 'member' ? mine() : appPasswordRow() });
     const res = await upload(PNG, 'image/png');
     assert.equal(res.status, 201);
     assert.equal(world.uploads.length, 1);
@@ -548,7 +634,7 @@ for (const role of ['owner', 'admin', 'member']) {
 
 test('image: an SVG or HTML file declared as image/png is refused', async () => {
   for (const bytes of [SVG, HTML]) {
-    reset({ role: 'member' });
+    reset({ role: 'member', row: mine() });
     const res = await upload(bytes, 'image/png');
     assert.equal(res.status, 400);
     assert.equal(world.uploads.length, 0);
@@ -556,7 +642,7 @@ test('image: an SVG or HTML file declared as image/png is refused', async () => 
 });
 
 test('image: a real JPEG declared as image/png is stored as what it is', async () => {
-  reset({ role: 'member' });
+  reset({ role: 'member', row: mine() });
   const res = await upload(JPEG, 'image/png');
   assert.equal(res.status, 201);
   assert.equal(world.uploads[0].contentType, 'image/jpeg');
@@ -615,13 +701,13 @@ test('verify PATCH: an inconsistent stored row (mode dashboard, boolean false) c
 });
 
 test('verify PATCH: legacy row (mode null, boolean false): member restating off is a no-op, turning review on is refused', async () => {
-  reset({ role: 'member', row: { ...appPasswordRow(), send_review_mode: null, send_approval_required: false } });
+  reset({ role: 'member', row: mine({ ...appPasswordRow(), send_review_mode: null, send_approval_required: false }) });
   const ok = await patch({ ...SIGNATURE, send_review_mode: 'off', send_approval_required: false });
   assert.equal(ok.status, 200);
   const payload = inboxCalls('service').find((c) => c.op === 'update')!.payload as Record<string, unknown>;
   assert.ok(!('send_review_mode' in payload) && !('send_approval_required' in payload));
 
-  reset({ role: 'member', row: { ...appPasswordRow(), send_review_mode: null, send_approval_required: false } });
+  reset({ role: 'member', row: mine({ ...appPasswordRow(), send_review_mode: null, send_approval_required: false }) });
   const refused = await patch({ ...SIGNATURE, send_review_mode: 'dashboard' });
   assert.equal(refused.status, 403);
   assert.ok(noReviewWrite());
@@ -637,3 +723,330 @@ for (const role of ['owner', 'admin']) {
     assert.equal(payload.send_approval_required, true);
   });
 }
+
+// ── Business privacy model (migration 20261111190000) ─────────────────────
+// `visible: false` is what the inboxes RLS policy now does for someone else's
+// private inbox: the user-session read finds no row.
+
+const OTHER = '00000000-0000-4000-8000-0000000000b2';
+const updates = () => world.calls.filter((c) => c.table === 'inboxes' && c.op === 'update');
+
+test("privacy: someone else's private inbox is 404 for check, settings PATCH and image upload, with nothing read or written", async () => {
+  for (const role of ['member', 'admin', 'owner']) {
+    reset({ role, visible: false });
+    assert.equal((await post()).status, 404, `check as ${role}`);
+    assert.equal((await patch(SIGNATURE)).status, 404, `PATCH as ${role}`);
+    assert.equal((await upload(PNG, 'image/png')).status, 404, `image as ${role}`);
+    assert.equal(inboxCalls('service').length, 0, 'no service-role read of the row');
+    assert.equal(world.imapLogins.length, 0);
+    assert.equal(world.uploads.length, 0);
+    assert.equal(updates().length, 0);
+  }
+});
+
+test("privacy: a member cannot disconnect someone else's private inbox (404, nothing revoked)", async () => {
+  reset({ role: 'member', visible: false });
+  const res = await del();
+  assert.equal(res.status, 404);
+  assert.equal(updates().length, 0);
+  assert.deepEqual(world.fetches, []);
+});
+
+test("privacy: owner and admin cannot disconnect someone else's private inbox either (404, nothing revoked)", async () => {
+  for (const role of ['owner', 'admin']) {
+    reset({ role, visible: false, row: { ...gmailRow(), visibility: 'private', owner_user_id: OTHER } });
+    const res = await del();
+    assert.equal(res.status, 404, role);
+    assert.equal(updates().length, 0);
+    assert.deepEqual(world.fetches, []);
+  }
+});
+
+test('privacy: owner and admin can disconnect a company mailbox shared with chosen people they are not one of', async () => {
+  for (const role of ['owner', 'admin']) {
+    reset({ role, visible: false, row: { ...gmailRow(), visibility: 'company', owner_user_id: OTHER } });
+    const res = await del();
+    assert.equal(res.status, 200, role);
+    const [update] = updates();
+    assert.ok(update, 'the soft delete ran');
+    assert.equal(update.client, 'service');
+    assertScopedToAuthorizedInbox(update);
+    assert.equal((update.payload as Record<string, unknown>).status, 'revoked');
+  }
+  reset({ role: 'member', visible: false, row: { ...gmailRow(), visibility: 'company', owner_user_id: OTHER } });
+  assert.equal((await del()).status, 404, 'a member it is hidden from gets 404');
+  assert.equal(updates().length, 0);
+});
+
+// ── Company mailboxes: disconnect and settings are owner/admin only ───────
+// Per-mailbox access (20261201220000) gives a member "can read" or "can
+// send" on a company mailbox. Neither lets them disconnect it for everyone
+// or change its settings (decided 2026-12-01, canManageMailbox).
+
+const companyRow = (owner = USER.id) => ({ ...gmailRow(), visibility: 'company', owner_user_id: owner });
+
+test('company mailbox: a member (even the one who connected it) cannot disconnect it; nothing read, revoked or written', async () => {
+  for (const owner of [USER.id, OTHER]) {
+    reset({ role: 'member', row: companyRow(owner) });
+    const res = await del();
+    assert.equal(res.status, 403);
+    const body = await res.json();
+    assert.equal(body.error_code, 'insufficient_role');
+    assert.match(body.error, /owners and admins/);
+    assert.equal(inboxCalls('service').length, 0, 'no token read');
+    assert.deepEqual(world.fetches, [], 'no grant revoked');
+    assert.equal(updates().length, 0);
+  }
+});
+
+test('company mailbox: a member cannot change its signature, sender name or editor setting, or upload an image', async () => {
+  for (const body of [SIGNATURE, { display_name: 'Support' }, { draft_editor_hidden: true }]) {
+    reset({ role: 'member', row: companyRow() });
+    const res = await patch(body);
+    assert.equal(res.status, 403, JSON.stringify(body));
+    assert.equal((await res.json()).error_code, 'insufficient_role');
+    assert.equal(updates().length, 0);
+  }
+  reset({ role: 'member', row: { ...appPasswordRow(), visibility: 'company', owner_user_id: OTHER } });
+  assert.equal((await upload(PNG, 'image/png')).status, 403);
+  assert.equal(world.uploads.length, 0);
+});
+
+test('company mailbox: owner and admin disconnect it and change its settings', async () => {
+  for (const role of ['owner', 'admin']) {
+    reset({ role, row: companyRow(OTHER) });
+    assert.equal((await patch(SIGNATURE)).status, 200, `PATCH as ${role}`);
+    reset({ role, row: companyRow(OTHER) });
+    assert.equal((await del()).status, 200, `DELETE as ${role}`);
+    assert.equal(updates()[0]?.client, 'service');
+  }
+});
+
+test("personal mailbox: only the person who connected it; an admin who can somehow see another's is refused", async () => {
+  reset({ role: 'member', row: mine() });
+  assert.equal((await patch(SIGNATURE)).status, 200);
+  reset({ role: 'member', row: mine() });
+  assert.equal((await del()).status, 200);
+  for (const role of ['owner', 'admin']) {
+    reset({ role, row: { ...appPasswordRow(), visibility: 'private', owner_user_id: OTHER } });
+    const res = await del();
+    assert.equal(res.status, 403, role);
+    assert.match((await res.json()).error, /personal mailbox/);
+    assert.equal(updates().length, 0);
+    reset({ role, row: { ...appPasswordRow(), visibility: 'private', owner_user_id: OTHER } });
+    assert.equal((await patch(SIGNATURE)).status, 403, role);
+  }
+});
+
+// ── PATCH /api/inboxes/[id]/visibility ────────────────────────────────────
+
+const visibilityRoute = await import('./[id]/visibility/route.ts');
+
+const setVisibility = (body: unknown, headers: Record<string, string> = {}) =>
+  visibilityRoute.PATCH(
+    new Request(`https://mcpemails.test/api/inboxes/${INBOX}/visibility`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', origin: 'https://mcpemails.test', host: 'mcpemails.test', ...headers },
+      body: typeof body === 'string' ? body : JSON.stringify(body),
+    }) as never,
+    params,
+  );
+
+function ownedRow(owner: string, visibility: 'private' | 'company'): Record<string, unknown> {
+  return { ...appPasswordRow(), owner_user_id: owner, visibility };
+}
+
+test('visibility: GET and PATCH are the only exported methods (any other is 405 from Next.js)', () => {
+  assert.deepEqual(Object.keys(visibilityRoute).filter((k) => /^[A-Z]+$/.test(k)).sort(), ['GET', 'PATCH']);
+});
+
+test('visibility: the inbox owner hands a personal mailbox to the company, as a member', async () => {
+  reset({ role: 'member', row: ownedRow(USER.id, 'private') });
+  const res = await setVisibility({ visibility: 'company' });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { visibility: 'company' });
+  const [update] = updates();
+  assert.equal(update.client, 'service');
+  assert.equal((update.payload as Record<string, unknown>).visibility, 'company');
+  assertScopedToAuthorizedInbox(update);
+  assert.ok(update.filters.some(([f, col, v]) => f === 'eq' && col === 'owner_user_id' && v === USER.id), 'pinned to the owner');
+
+  // Back to personal is for owner and admins only (MCPE-4), even for the
+  // member who connected it.
+  reset({ role: 'member', row: ownedRow(USER.id, 'company') });
+  const refused = await setVisibility({ visibility: 'private' });
+  assert.equal(refused.status, 403);
+  assert.deepEqual(await refused.json(), {
+    error: 'Only owners and admins can make a company mailbox personal.',
+    error_code: 'not_admin',
+  });
+  assert.equal(updates().length, 0);
+  assert.equal(world.rpcs.length, 0);
+});
+
+test('visibility: owner and admin make a company mailbox personal for a chosen member', async () => {
+  for (const role of ['owner', 'admin']) {
+    reset({ role, row: ownedRow(OTHER, 'company'), rpcAnswer: { data: { from_owner: OTHER, to_owner: OTHER }, error: null } });
+    const res = await setVisibility({ visibility: 'private', owner_user_id: OTHER });
+    assert.equal(res.status, 200, role);
+    assert.deepEqual(await res.json(), { visibility: 'private', owner_user_id: OTHER });
+    assert.deepEqual(world.rpcs, [
+      { client: 'service', name: 'make_inbox_personal', args: { p_inbox_id: INBOX, p_actor: USER.id, p_new_owner: OTHER } },
+    ]);
+    assert.equal(updates().length, 0, 'the RPC writes, not a direct update');
+  }
+});
+
+test('visibility: making a company mailbox personal names who keeps it, unless the caller connected it', async () => {
+  reset({ role: 'admin', row: ownedRow(OTHER, 'company') });
+  assert.equal((await setVisibility({ visibility: 'private' })).status, 400);
+  assert.equal((await setVisibility({ visibility: 'private', owner_user_id: 'not-a-uuid' })).status, 400);
+  assert.equal(world.rpcs.length, 0);
+
+  reset({ role: 'admin', row: ownedRow(USER.id, 'company') });
+  assert.equal((await setVisibility({ visibility: 'private' })).status, 200);
+  assert.equal(world.rpcs[0].args.p_new_owner, USER.id, 'defaults to the admin who connected it');
+});
+
+test('visibility: make_inbox_personal refusals map to one-line answers', async () => {
+  for (const [code, status] of [['not_member', 400], ['not_admin', 403], ['not_found', 404], ['not_company', 409]] as const) {
+    reset({ role: 'admin', row: ownedRow(OTHER, 'company'), rpcAnswer: { data: null, error: { message: code } } });
+    const res = await setVisibility({ visibility: 'private', owner_user_id: OTHER });
+    assert.equal(res.status, status, code);
+    assert.equal((await res.json()).error_code, code);
+  }
+});
+
+test("visibility: someone else's personal mailbox is 404 for owner and admin too (no oracle)", async () => {
+  for (const role of ['owner', 'admin']) {
+    reset({ role, row: ownedRow(OTHER, 'private'), visible: false });
+    assert.equal((await setVisibility({ visibility: 'company' })).status, 404, role);
+    assert.equal((await setVisibility({ visibility: 'private', owner_user_id: USER.id })).status, 404, role);
+    assert.equal(updates().length, 0);
+    assert.equal(world.rpcs.length, 0);
+  }
+  // Not a member of the mailbox's workspace at all.
+  reset({ role: null, row: ownedRow(OTHER, 'company') });
+  assert.equal((await setVisibility({ visibility: 'private', owner_user_id: OTHER })).status, 404);
+});
+
+test('visibility: a viewer is refused, an unchanged value writes nothing', async () => {
+  reset({ role: 'viewer', row: ownedRow(USER.id, 'private') });
+  assert.equal((await setVisibility({ visibility: 'company' })).status, 403);
+  reset({ role: 'member', row: ownedRow(USER.id, 'private') });
+  assert.deepEqual(await (await setVisibility({ visibility: 'private' })).json(), { visibility: 'private' });
+  assert.equal(updates().length, 0);
+});
+
+test('visibility: the owner of a private mailbox opts in to the workspace instructions; nobody else can', async () => {
+  reset({ role: 'member', row: ownedRow(USER.id, 'private') });
+  const res = await setVisibility({ workspace_instructions_opt_in: true });
+  assert.equal(res.status, 200);
+  const [update] = updates();
+  assert.equal(update.client, 'service');
+  assert.equal((update.payload as Record<string, unknown>).workspace_instructions_opt_in, true);
+  assert.equal((update.payload as Record<string, unknown>).visibility, undefined, 'visibility untouched');
+  assertScopedToAuthorizedInbox(update);
+  assert.ok(update.filters.some(([f, col, v]) => f === 'eq' && col === 'owner_user_id' && v === USER.id), 'pinned to the owner');
+
+  reset({ role: 'member', row: ownedRow(USER.id, 'private') });
+  assert.equal((await setVisibility({ workspace_instructions_opt_in: 'yes' })).status, 400);
+  for (const role of ['owner', 'admin']) {
+    reset({ role, row: ownedRow(OTHER, 'company') });
+    assert.equal((await setVisibility({ workspace_instructions_opt_in: true })).status, 403, role);
+  }
+  reset({ role: 'viewer', row: ownedRow(USER.id, 'private') });
+  assert.equal((await setVisibility({ workspace_instructions_opt_in: true })).status, 403);
+  reset({ role: 'member', row: ownedRow(USER.id, 'private') });
+  assert.equal((await setVisibility({ workspace_instructions_opt_in: true }, { origin: 'https://evil.example' })).status, 403);
+  assert.equal(updates().length, 0);
+});
+
+test('visibility: GET answers the owner only', async () => {
+  const getVisibility = () =>
+    visibilityRoute.GET(new Request(`https://mcpemails.test/api/inboxes/${INBOX}/visibility`) as never, params);
+  reset({ role: 'member', row: ownedRow(USER.id, 'private') });
+  const res = await getVisibility();
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).visibility, 'private');
+  reset({ role: 'admin', row: ownedRow(OTHER, 'company') });
+  assert.equal((await getVisibility()).status, 403);
+});
+
+test('visibility: cross-site, non-JSON and bad bodies are refused before any read', async () => {
+  reset({ role: 'member', row: ownedRow(USER.id, 'private') });
+  assert.equal((await setVisibility({ visibility: 'company' }, { origin: 'https://evil.example' })).status, 403);
+  assert.equal((await setVisibility({ visibility: 'company' }, { 'content-type': 'text/plain' })).status, 403);
+  assert.equal((await setVisibility({ visibility: 'everyone' })).status, 400);
+  assert.equal((await setVisibility('not json')).status, 400);
+  assert.equal(world.calls.length, 0);
+});
+
+test('visibility: making a mailbox private respects the per-person private cap; company-wide never checks it', async () => {
+  try {
+    privateLimit = { atLimit: true, currentCount: 10, maxPrivateInboxes: 10 };
+    privateLimitCalls.length = 0;
+    syncCalls.length = 0;
+    reset({ role: 'admin', row: ownedRow(USER.id, 'company') });
+    const res = await setVisibility({ visibility: 'private' });
+    assert.equal(res.status, 402);
+    const body = await res.json();
+    assert.equal(body.error_code, 'private_inbox_limit_reached');
+    assert.equal(body.max_private_inboxes, 10);
+    assert.equal(updates().length, 0, 'nothing written');
+    assert.equal(world.rpcs.length, 0, 'nothing moved');
+    assert.deepEqual(privateLimitCalls, [{ workspaceId: WS, userId: USER.id }]);
+    for (const fn of world.afters) await fn();
+    assert.deepEqual(syncCalls, [], 'no sync on a refusal');
+
+    privateLimitCalls.length = 0;
+    reset({ role: 'member', row: ownedRow(USER.id, 'private') });
+    assert.equal((await setVisibility({ visibility: 'company' })).status, 200);
+    assert.deepEqual(privateLimitCalls, [], 'company-wide is never capped here');
+
+    privateLimit = { atLimit: false, currentCount: 9, maxPrivateInboxes: 10 };
+    privateLimitCalls.length = 0;
+    reset({ role: 'admin', row: ownedRow(OTHER, 'company') });
+    assert.equal((await setVisibility({ visibility: 'private', owner_user_id: OTHER })).status, 200, 'under the cap');
+    assert.deepEqual(privateLimitCalls, [{ workspaceId: WS, userId: OTHER }], 'the cap is the new owner\'s');
+    for (const fn of world.afters) await fn();
+    assert.ok((syncCalls as string[]).includes(WS), 'the add-on and seats re-sync after the change');
+  } finally {
+    privateLimit = { atLimit: false, currentCount: 0, maxPrivateInboxes: null };
+  }
+});
+
+const runAfters = async () => {
+  for (const fn of world.afters) await fn();
+};
+
+test('visibility: a successful change re-syncs the mailbox add-on after the response; a refusal does not', async () => {
+  reset({ role: 'member', row: ownedRow(USER.id, 'private') });
+  syncCalls.length = 0;
+  assert.equal((await setVisibility({ visibility: 'company' })).status, 200);
+  await runAfters();
+  assert.deepEqual(syncCalls, [WS]);
+
+  syncCalls.length = 0;
+  reset({ role: 'member', row: ownedRow(OTHER, 'company') });
+  assert.equal((await setVisibility({ visibility: 'private' })).status, 403);
+  reset({ role: 'member', row: ownedRow(OTHER, 'private'), visible: false });
+  assert.equal((await setVisibility({ visibility: 'company' })).status, 404);
+  reset({ role: 'member', row: ownedRow(USER.id, 'private') });
+  assert.equal((await setVisibility({ visibility: 'private' })).status, 200, 'unchanged');
+  await runAfters();
+  assert.deepEqual(syncCalls, []);
+});
+
+test('visibility: a failed sync never fails the change', async () => {
+  reset({ role: 'member', row: ownedRow(USER.id, 'private') });
+  syncFails = true;
+  try {
+    const res = await setVisibility({ visibility: 'company' });
+    assert.equal(res.status, 200);
+    await runAfters();
+    assert.deepEqual(await res.json(), { visibility: 'company' });
+  } finally {
+    syncFails = false;
+  }
+});

@@ -24,6 +24,8 @@
 // deno-lint-ignore-file no-explicit-any
 
 import { parsePermanentFlags } from "./imap-client.ts";
+import { IMAP_ALIAS_ALTERNATE_NAMES } from "./imap-folder-target.ts";
+import { isForbiddenMoveDestination, purgedRoleFromFlags } from "./triage-forbidden-destinations.ts";
 import {
   labelTargetFor,
   MAX_IMAP_KEYWORD_CHARS,
@@ -32,14 +34,22 @@ import {
   permanentFlagsAllowKeyword,
 } from "./label-target.ts";
 import {
+  approvalWindowText,
   checkTriageAuthority,
+  forwardApprovalWhere,
   handleTriageDispatch,
+  isPastMail,
+  MAX_RULES_PER_INVOCATION,
+  narrowFilterToStart,
+  ruleStartMs,
+  TRIAGE_SCAN_MAX_MATCHES,
   redactForRunLog,
   renderTriageTemplate,
   reportedActionErrorCode,
   runTriageRule,
   TRIAGE_MAX_FORWARD_RECIPIENTS,
   TRIAGE_RUN_ERROR_DESTINATION_MISSING,
+  TRIAGE_DISPATCH_FANOUT,
   TRIAGE_STALE_LEASE_MS,
   TRIAGE_STOP_REASON_TIME_BUDGET,
   type TriageActionOutcome,
@@ -138,6 +148,16 @@ function fakeStore(state: FakeState): TriageStore {
       if (state.leases.has(ruleId)) return Promise.resolve(false);
       state.leases.set(ruleId, nowIso);
       return Promise.resolve(true);
+    },
+    inboxLeaseHeld: (inboxId, exceptRuleId) => {
+      const inboxOf = (id: string) => state.dueRules.find((r) => r.id === id)?.inbox_id ?? "inbox-1";
+      return Promise.resolve(
+        [...state.leases.keys()].some((id) => id !== exceptRuleId && inboxOf(id) === inboxId),
+      );
+    },
+    abandonClaim: (ruleId, claimedAtIso) => {
+      if (state.leases.get(ruleId) === claimedAtIso) state.leases.delete(ruleId);
+      return Promise.resolve();
     },
     releaseRule: (ruleId, update) => {
       state.leases.delete(ruleId);
@@ -276,6 +296,13 @@ Deno.test("a message already in the seen ledger is skipped and never acted on", 
   const skippedItem = state.runItems.find((i) => i.outcome === "skipped_duplicate");
   assert(!!skippedItem, "a skipped_duplicate run item is recorded, not silently dropped");
   assertEquals(skippedItem.message_digest, "digest-msg-a", "the skip names the right message");
+});
+
+Deno.test("every action is told which rule it runs for, so a queued forward can record it", async () => {
+  const applied = { calls: [] as any[] };
+  const rule = fakeRule();
+  await runTriageRule(fakeDeps(freshState(), [fakeMatch("msg-a")], applied), rule);
+  assertEquals(JSON.stringify(applied.calls[0].rule), JSON.stringify({ id: rule.id, name: rule.name }), "the action gets the rule");
 });
 
 Deno.test("re-running the same rule over the same mail acts zero further times", async () => {
@@ -653,6 +680,90 @@ Deno.test("two overlapping dispatches cannot both claim the same rule", async ()
   const secondBody = await second.json();
   assertEquals(secondBody.ran, 0, "the second dispatch runs nothing");
   assertEquals(secondBody.contended, 1, "and reports the contention rather than hiding it");
+});
+
+Deno.test("the dispatcher lists a fan-out-wide window but claims at most one batch", async () => {
+  const rules = Array.from({ length: 30 }, (_, i) => fakeRule({ id: `rule-${i}`, inbox_id: `inbox-${i}` }));
+  const state = freshState({ dueRules: rules });
+  const applied = { calls: [] as any[] };
+  const base = fakeDeps(state, [], applied);
+  let listedWith = 0;
+  const deps: TriageDeps = {
+    ...base,
+    store: {
+      ...base.store,
+      listDueRules: (nowIso, limit) => {
+        listedWith = limit;
+        return base.store.listDueRules(nowIso, limit);
+      },
+    },
+  };
+
+  const body = await (await handleTriageDispatch(deps)).json();
+  assertEquals(listedWith, MAX_RULES_PER_INVOCATION * TRIAGE_DISPATCH_FANOUT, "the window is fan-out wide");
+  assertEquals(body.ran, MAX_RULES_PER_INVOCATION, "but one invocation still claims at most one batch");
+});
+
+Deno.test("a rule is skipped while another rule on its inbox holds a lease", async () => {
+  const busy = fakeRule({ id: "rule-busy", inbox_id: "inbox-1" });
+  const waiting = fakeRule({ id: "rule-1", inbox_id: "inbox-1" });
+  const elsewhere = fakeRule({ id: "rule-2", inbox_id: "inbox-2" });
+  const state = freshState({ dueRules: [busy, waiting, elsewhere] });
+  // rule-busy is mid-run in another invocation.
+  state.leases.set("rule-busy", new Date(0).toISOString());
+  const applied = { calls: [] as any[] };
+
+  const body = await (await handleTriageDispatch(fakeDeps(state, [fakeMatch("msg-a")], applied))).json();
+  assertEquals(body.ran, 1, "only the rule on the idle inbox runs");
+  assertEquals(body.inbox_busy, 1, "the rule on the busy inbox waits");
+  assertEquals(body.contended, 1, "and the busy rule itself is contended, not re-run");
+  assertEquals(state.runs.map((r) => r.rule_id), ["rule-2"], "one run, on the idle inbox");
+});
+
+Deno.test("a claim that lost the inbox race after the CAS is given back, not run", async () => {
+  // Both invocations saw the inbox idle and both won a CAS on different rules.
+  // The re-check after the claim sees the other lease and backs off.
+  const state = freshState({ dueRules: [fakeRule({ id: "rule-1", inbox_id: "inbox-1" })] });
+  const applied = { calls: [] as any[] };
+  const base = fakeDeps(state, [fakeMatch("msg-a")], applied);
+  let looks = 0;
+  const abandoned: string[] = [];
+  const deps: TriageDeps = {
+    ...base,
+    store: {
+      ...base.store,
+      inboxLeaseHeld: () => Promise.resolve(++looks > 1),
+      abandonClaim: async (ruleId, claimedAtIso) => {
+        abandoned.push(ruleId);
+        await base.store.abandonClaim(ruleId, claimedAtIso);
+      },
+    },
+  };
+
+  const body = await (await handleTriageDispatch(deps)).json();
+  assertEquals(body.ran, 0, "the rule does not run");
+  assertEquals(body.inbox_busy, 1, "counted as a busy inbox");
+  assertEquals(abandoned, ["rule-1"], "its claim is given back");
+  assertEquals(state.leases.size, 0, "and no lease is left for the stale sweep");
+  assertEquals(state.runs.length, 0, "no run row is opened");
+});
+
+Deno.test("a failed re-check is treated as a collision", async () => {
+  const state = freshState({ dueRules: [fakeRule()] });
+  const applied = { calls: [] as any[] };
+  const base = fakeDeps(state, [fakeMatch("msg-a")], applied);
+  let looks = 0;
+  const deps: TriageDeps = {
+    ...base,
+    store: {
+      ...base.store,
+      inboxLeaseHeld: () => (++looks > 1 ? Promise.reject(new Error("db down")) : Promise.resolve(false)),
+    },
+  };
+
+  const body = await (await handleTriageDispatch(deps)).json();
+  assertEquals(body.ran, 0, "the rule does not run");
+  assertEquals(state.leases.size, 0, "the claim is given back");
 });
 
 Deno.test("a completed run releases the lease and schedules the next", async () => {
@@ -1664,7 +1775,7 @@ async function createForwardRule(): Promise<{ result: any; log: FakeDbLog }> {
   return { result, log };
 }
 
-Deno.test("a forward rule's create result says it is always held for approval", async () => {
+Deno.test("a forward rule's create result says it is held for approval", async () => {
   const { result } = await createForwardRule();
   assertEquals(result.logStatus, "success", "a forward rule is accepted");
   const payload = result.result.structuredContent as any;
@@ -1675,9 +1786,10 @@ Deno.test("a forward rule's create result says it is always held for approval", 
   );
   assert(message.includes("approval"), "and the approval hold is now stated too");
   assert(
-    /ALWAYS|always/.test(message),
-    "unconditionally: the inbox's own approval setting does not change it",
+    message.includes("whatever this inbox's approval setting says"),
+    "the inbox's own approval setting does not change it",
   );
+  assert(message.includes("no-approval rule"), "and it names the one thing that does");
   assertEquals(
     payload.held_for_approval,
     true,
@@ -1910,9 +2022,9 @@ Deno.test("PERMANENTFLAGS is parsed out of the SELECT response", () => {
   );
 });
 
-Deno.test("a move whose destination is trash or junk is refused", () => {
+Deno.test("a move whose destination is trash is refused", () => {
   // Blocking an action literally named "delete" is not enough on its own:
-  // every provider empties trash and junk on a timer, so a move there is an
+  // every provider empties trash on a timer, so a move there is an
   // unattended delete with a delayed fuse. The product claim is that
   // automations never delete mail, so the destination is checked too.
   for (
@@ -1924,8 +2036,6 @@ Deno.test("a move whose destination is trash or junk is refused", () => {
       "Deleted Items",
       "deleted  items",
       "Deleted Messages",
-      "Junk",
-      "Spam",
       // Provider-prefixed paths must resolve to the same leaf.
       "[Gmail]/Trash",
       "INBOX.Trash",
@@ -1935,7 +2045,7 @@ Deno.test("a move whose destination is trash or junk is refused", () => {
     const result = validateTriageAction({ type: "move", folder });
     assert(!result.ok, `move to '${folder}' must be refused`);
     assert(
-      !result.ok && /trash and junk/i.test(result.error),
+      !result.ok && /empties its trash/i.test(result.error),
       `refusal for '${folder}' must explain why, got: ${!result.ok ? result.error : ""}`,
     );
   }
@@ -1945,10 +2055,105 @@ Deno.test("a move to an ordinary folder is still allowed", () => {
   // The guard must not overreach: only the destination is checked, and only
   // against trash-like leaves. Moving mail OUT of trash, and any folder whose
   // name merely contains one of those words, stay allowed.
-  for (const folder of ["Archive", "Clients", "Receipts 2026", "Trashed drafts", "Junk mail leads"]) {
+  for (
+    const folder of [
+      "Archive", "Clients", "Receipts 2026", "Trashed drafts", "Junk mail leads",
+      // Junk and spam are ordinary destinations (decided 2026-10-20): filing
+      // unwanted mail there is a main reason people build automations.
+      "Junk", "Spam", "Junk Email", "JunkEmail", "Bulk", "Bulk Mail", "INBOX.Spam", "[Gmail]/Spam",
+      "Spamverdacht", "Courrier indésirable", "Correo no deseado", "迷惑メール",
+    ]
+  ) {
     const result = validateTriageAction({ type: "move", folder });
     assert(result.ok, `move to '${folder}' must be allowed, got: ${!result.ok ? result.error : ""}`);
   }
+});
+
+Deno.test("a move to a localized trash folder is refused", () => {
+  // Until 2026-10-20 the refused list was a few English words, so a rule moving
+  // mail to "Papierkorb" saved and then deleted it on the provider's timer. The
+  // set is now derived from the folder resolver's own localized names.
+  for (
+    const folder of [
+      "Papierkorb",
+      "INBOX.Papierkorb",
+      "Корзина",
+      "Éléments supprimés",
+      "INBOX/Éléments supprimés",
+      // NFD input (e + combining acute) must match the NFC list entry.
+      "E\u0301le\u0301ments supprime\u0301s",
+      "Gelöschte Elemente",
+      "Cestino",
+      "Prullenbak",
+      "Papirkurv",
+      "ごみ箱",
+      "휴지통",
+      "已删除邮件",
+      // Provider-native ids of the same folder.
+      "deleteditems",
+      "[Gmail]/Bin",
+    ]
+  ) {
+    const result = validateTriageAction({ type: "move", folder });
+    assert(!result.ok, `move to '${folder}' must be refused`);
+    assert(
+      !result.ok && /empties its trash/i.test(result.error),
+      `refusal for '${folder}' must explain why, got: ${!result.ok ? result.error : ""}`,
+    );
+  }
+});
+
+Deno.test("every localized trash name the resolver knows is refused", () => {
+  // The derivation itself: a name added to IMAP_ALIAS_ALTERNATE_NAMES for
+  // resolving is refused here with no second edit.
+  for (const name of IMAP_ALIAS_ALTERNATE_NAMES.trash) {
+    assert(isForbiddenMoveDestination(name), `trash name '${name}' must be refused`);
+    assert(isForbiddenMoveDestination(`INBOX/${name}`), `'INBOX/${name}' must be refused`);
+  }
+  // And the other roles are not: spam, Sent, Drafts and Archive are ordinary
+  // destinations for an automation.
+  for (const role of ["spam", "sent", "drafts", "archive"]) {
+    for (const name of IMAP_ALIAS_ALTERNATE_NAMES[role]) {
+      assert(!isForbiddenMoveDestination(name), `${role} name '${name}' must stay allowed`);
+    }
+  }
+});
+
+Deno.test("a destination the provider flags as trash is refused at run time", async () => {
+  // "Müll" is in no name list, so it passes validation; the IMAP server flags
+  // it \\Trash, so moving mail there is still a delete on a timer.
+  const state = freshState();
+  const applied = { calls: [] as any[] };
+  const deps = fakeDeps(state, [fakeMatch("msg-a")], applied, undefined, {
+    resolveFolder: (_inbox, name) => Promise.resolve({ id: name, verified: true, forbiddenRole: "trash" }),
+  });
+  const summary = await runTriageRule(deps, fakeRule({ action: { type: "move", folder: "Müll" } }));
+  assertEquals(summary.status, "failed", "the run fails");
+  assertEquals(summary.error_code, "invalid_action", "as an invalid rule");
+  assertEquals(applied.calls.length, 0, "and moves nothing");
+});
+
+Deno.test("a destination that resolves to a trash id is refused at run time", async () => {
+  // A rule's name can resolve to the provider's own trash by role, e.g. a Gmail
+  // alias landing on the TRASH system label.
+  for (const id of ["TRASH", "deleteditems", "[Gmail]/Trash", "INBOX.Papierkorb"]) {
+    const state = freshState();
+    const applied = { calls: [] as any[] };
+    const deps = fakeDeps(state, [fakeMatch("msg-a")], applied, undefined, {
+      resolveFolder: () => Promise.resolve({ id, verified: true }),
+    });
+    const summary = await runTriageRule(deps, fakeRule({ action: { type: "move", folder: "Clients" } }));
+    assertEquals(summary.error_code, "invalid_action", `resolved id '${id}' must be refused`);
+    assertEquals(applied.calls.length, 0, `nothing moved into '${id}'`);
+  }
+});
+
+Deno.test("only the SPECIAL-USE \\Trash flag is refused", () => {
+  assertEquals(purgedRoleFromFlags(["\\HasNoChildren", "\\Trash"]), "trash", "\\Trash");
+  assertEquals(purgedRoleFromFlags(["\\trash"]), "trash", "flags compare case-insensitively");
+  assertEquals(purgedRoleFromFlags(["\\Junk"]), null, "junk is an allowed destination");
+  assertEquals(purgedRoleFromFlags(["\\Archive"]), null, "archive is an ordinary destination");
+  assertEquals(purgedRoleFromFlags([]), null, "no flags, no role");
 });
 
 // ---------------------------------------------------------------------------
@@ -2646,4 +2851,338 @@ Deno.test("deps with no session support at all still run", async () => {
 
   assertEquals(summary.succeeded, 1, "the run works with no session seam implemented");
   assertEquals(applied.calls[0].session, null, "and the action is told there is no connection");
+});
+
+// ---------------------------------------------------------------------------
+// When a rule starts, what it looks at, what it counts
+// ---------------------------------------------------------------------------
+
+const T0 = Date.parse("2026-10-31T12:00:00Z");
+const before = (minutes: number) => new Date(T0 - minutes * 60_000).toISOString();
+const after = (minutes: number) => new Date(T0 + minutes * 60_000).toISOString();
+
+/** A store whose ledger can be read, as index.ts's can. */
+function ledgerStore(state: FakeState): TriageStore {
+  return {
+    ...fakeStore(state),
+    seenDigests: (ruleId, digests) =>
+      Promise.resolve(new Set(digests.filter((d) => state.seen.has(`${ruleId}:${d}`)))),
+  };
+}
+
+/** Searches like a provider: newest first, honouring the limit. */
+function listingDeps(state: FakeState, matches: TriageMatch[], applied: { calls: any[] }, overrides: Partial<TriageDeps> = {}) {
+  const searches: { limit: number; filter: any; options: any }[] = [];
+  const deps = fakeDeps(state, matches, applied, { ok: true, undo: null }, {
+    store: ledgerStore(state),
+    now: () => T0 + 60 * 60_000,
+    search: (_inbox, filter, limit, options) => {
+      searches.push({ limit, filter, options });
+      return Promise.resolve(matches.slice(0, limit));
+    },
+    ...overrides,
+  });
+  return { deps, searches };
+}
+
+Deno.test("row 2: a new rule leaves mail from before its start alone, to the minute", async () => {
+  const state = freshState();
+  const applied = { calls: [] as any[] };
+  const { deps, searches } = listingDeps(state, [
+    fakeMatch("after", { date: after(5) }),
+    // Same day, a minute before the rule was turned on: SINCE alone lets it through.
+    fakeMatch("same-day-before", { date: before(1) }),
+    fakeMatch("days-old", { date: before(60 * 24 * 3) }),
+  ], applied);
+  const summary = await runTriageRule(deps, fakeRule({ include_past_mail: false, active_from: new Date(T0).toISOString() }));
+  assertEquals(applied.calls.map((c) => c.match.id), ["after"], "only mail after the start");
+  assertEquals(summary.matched, 1, "past mail is not a match of this rule");
+  assertEquals(state.runItems.length, 1, "past mail logs nothing");
+  assertEquals(searches[0].filter.since, "2026-10-30", "narrowed a day early, by date");
+  assertEquals(searches[0].options.arrival, true, "asks for the arrival time");
+});
+
+Deno.test("row 2: arrival decides, not the sender's Date header", async () => {
+  const state = freshState();
+  const applied = { calls: [] as any[] };
+  const { deps } = listingDeps(state, [
+    // Delayed in transit: written before the start, delivered after it. It runs.
+    fakeMatch("delayed", { date: before(30), received_at: after(2) }),
+    // A Date header written to look new on old mail. It does not.
+    fakeMatch("forged", { date: after(30), received_at: before(60) }),
+    // Nothing we can read: not let through.
+    fakeMatch("unknown", { date: "garbage", received_at: null }),
+  ], applied);
+  await runTriageRule(deps, fakeRule({ include_past_mail: false, active_from: new Date(T0).toISOString() }));
+  assertEquals(applied.calls.map((c) => c.match.id), ["delayed"], "arrival, not Date");
+});
+
+Deno.test("row 2: Include past mail, and a rule from before the option, search as before", async () => {
+  for (const flags of [{ include_past_mail: true, active_from: new Date(T0).toISOString() }, {}]) {
+    const state = freshState();
+    const applied = { calls: [] as any[] };
+    const { deps, searches } = listingDeps(state, [fakeMatch("old", { date: before(60 * 24 * 365) })], applied);
+    await runTriageRule(deps, fakeRule(flags));
+    assertEquals(applied.calls.length, 1, "old mail runs");
+    assertEquals(searches[0].filter.since, undefined, "no narrowing");
+    assertEquals(searches[0].options.arrival, false, "no extra fetch");
+  }
+});
+
+Deno.test("row 2: start helpers", () => {
+  assertEquals(ruleStartMs({ include_past_mail: true, active_from: null }, 5), null, "opted in: no start");
+  assertEquals(ruleStartMs({}, 5), null, "from before the option: no start");
+  assertEquals(ruleStartMs({ include_past_mail: false, active_from: null }, 5), 5, "not started yet: now");
+  assertEquals(isPastMail({ date: before(1) }, T0), true, "before");
+  assertEquals(isPastMail({ date: new Date(T0).toISOString() }, T0), false, "at the start");
+  assertEquals(isPastMail({ date: before(1) }, null), false, "no start");
+  assertEquals(narrowFilterToStart({ from: "a" }, T0).since, "2026-10-30", "narrows");
+  assertEquals(narrowFilterToStart({ since: "2026-10-31T06:00:00Z" }, T0).since, "2026-10-31T06:00:00Z", "a later since stands");
+  assertEquals(narrowFilterToStart({ since: "2026-01-01" }, T0).since, "2026-10-30", "an earlier since is narrowed");
+});
+
+Deno.test("row 21: a limit of 2 with 4 matches works through all 4, oldest first, without starving", async () => {
+  const state = freshState();
+  const applied = { calls: [] as any[] };
+  const matches = [
+    fakeMatch("m4", { date: before(10) }),
+    fakeMatch("m3", { date: before(20) }),
+    fakeMatch("m2", { date: before(30) }),
+    fakeMatch("m1", { date: before(40) }),
+  ];
+  const { deps } = listingDeps(state, matches, applied);
+  let rule = fakeRule({ max_messages_per_run: 2 });
+
+  await runTriageRule(deps, rule);
+  assertEquals(applied.calls.map((c) => c.match.id), ["m1", "m2"], "oldest first");
+  assertEquals(state.released.at(-1).scan_drained_at, null, "two left: not caught up");
+
+  await runTriageRule(deps, rule);
+  assertEquals(applied.calls.map((c) => c.match.id), ["m1", "m2", "m3", "m4"], "the rest");
+  assert(typeof state.released.at(-1).scan_drained_at === "string", "now caught up");
+
+  rule = fakeRule({ max_messages_per_run: 2, scan_drained_at: state.released.at(-1).scan_drained_at });
+  const items = state.runItems.length;
+  const summary = await runTriageRule(deps, rule);
+  assertEquals(applied.calls.length, 4, "nothing done twice");
+  assertEquals(state.runItems.length, items, "row 24: no item rows for old mail");
+  assertEquals(summary.status, "skipped", "row 24: a healthy run with nothing new");
+  assertEquals(summary.skipped, 4, "still counted");
+});
+
+Deno.test("row 21: handled mail above a backlog is looked past, with a bound", async () => {
+  const state = freshState();
+  const applied = { calls: [] as any[] };
+  const matches = Array.from({ length: 150 }, (_, i) => fakeMatch(`m${i}`, { date: before(i + 1) }));
+  // The newest 120 are handled; the 30 below them are not.
+  for (let i = 0; i < 120; i++) state.seen.add(`rule-1:digest-m${i}`);
+  const { deps, searches } = listingDeps(state, matches, applied);
+  await runTriageRule(deps, fakeRule({ max_messages_per_run: 5 }));
+  assertEquals(applied.calls.map((c) => c.match.id), ["m149", "m148", "m147", "m146", "m145"], "oldest of the backlog");
+  assertEquals(searches.map((s) => s.limit), [25, 100, 400], "the window grows only until it runs out");
+
+  // Far more handled mail than a run will read: stops at the bound, and does not
+  // rescan the same mail forever.
+  const hugeState = freshState();
+  const huge = Array.from({ length: TRIAGE_SCAN_MAX_MATCHES + 50 }, (_, i) => fakeMatch(`h${i}`, { date: before(i + 1) }));
+  for (const m of huge) hugeState.seen.add(`rule-1:digest-${m.id}`);
+  const hugeRun = listingDeps(hugeState, huge, applied);
+  await runTriageRule(hugeRun.deps, fakeRule({ max_messages_per_run: 5 }));
+  assertEquals(hugeRun.searches.at(-1)?.limit, TRIAGE_SCAN_MAX_MATCHES, "bounded");
+  assert(typeof hugeState.released.at(-1).scan_drained_at === "string", "treated as caught up");
+});
+
+Deno.test("row 21: a caught-up rule costs one search; a slow one stops growing; a failed later search keeps what it had", async () => {
+  const applied = { calls: [] as any[] };
+  const many = Array.from({ length: 60 }, (_, i) => fakeMatch(`m${i}`, { date: before(i + 1) }));
+
+  const caught = freshState();
+  caught.seen.add("rule-1:digest-m3");
+  const one = listingDeps(caught, many, applied);
+  await runTriageRule(one.deps, fakeRule({ scan_drained_at: before(5) }));
+  assertEquals(one.searches.length, 1, "one search, as before");
+
+  // Each search takes 10 s of a 15 s budget, so a window four times the size will not fit.
+  const slowState = freshState();
+  const clock = fakeClock(T0);
+  const slow = listingDeps(slowState, many, applied, {
+    now: clock.now,
+    search: (_i, _f, limit) => {
+      clock.advance(10_000);
+      return Promise.resolve(many.slice(0, limit));
+    },
+  });
+  const summary = await runTriageRule(slow.deps, fakeRule());
+  assertEquals(summary.status, "completed", "works with what it found");
+  assertEquals(slowState.released.at(-1).scan_drained_at, null, "not caught up: it never saw the end");
+
+  let calls = 0;
+  const flakyState = freshState();
+  const flakyApplied = { calls: [] as any[] };
+  const flaky = listingDeps(flakyState, many, flakyApplied, {
+    search: (_i, _f, limit) => {
+      if (++calls > 1) return Promise.reject(new Error("search_timeout"));
+      return Promise.resolve(many.slice(0, limit));
+    },
+  });
+  const flakySummary = await runTriageRule(flaky.deps, fakeRule({ max_messages_per_run: 2 }));
+  assertEquals(flakySummary.status, "completed", "not a failed run");
+  assertEquals(flakyApplied.calls.length, 2, "acted on what the first search found");
+});
+
+Deno.test("row 21: a rule from before the option does not reach back past its own creation", async () => {
+  const state = freshState();
+  const applied = { calls: [] as any[] };
+  const matches = [
+    fakeMatch("after-created", { date: before(10) }),
+    fakeMatch("old-newest-1", { date: before(100) }),
+    ...Array.from({ length: 40 }, (_, i) => fakeMatch(`ancient${i}`, { date: before(1000 + i) })),
+  ];
+  const { deps, searches } = listingDeps(state, matches, applied);
+  // Limit 2: as before, the newest two run whatever their age. Nothing older does.
+  await runTriageRule(deps, fakeRule({ max_messages_per_run: 2, deep_scan_floor: before(50) }));
+  assertEquals(applied.calls.map((c) => c.match.id), ["old-newest-1", "after-created"], "the newest two only");
+  assertEquals(searches.length, 1, "the floor ends the scan");
+});
+
+Deno.test("row 24: a filter a provider cannot run still fails and warns", async () => {
+  const state = freshState();
+  const applied = { calls: [] as any[] };
+  const summary = await runTriageRule(
+    fakeDeps(state, [], applied),
+    fakeRule({ filter: { raw: "anything" } as any }),
+  );
+  assertEquals(summary.status, "failed", "not Nothing new");
+  assertEquals(state.released[0].consecutive_failures, 1, "counts toward the warning");
+});
+
+const FORWARD_ACTION = { type: "forward", to: ["staging-b@mcpemails.com"] };
+
+Deno.test("row 15: a rule refuses our own forward, says why, and decides once", async () => {
+  const state = freshState({
+    apiKey: { id: "key-1", workspace_id: "ws-1", name: "k", scopes: ["send:email", "read:email"], inbox_ids: null, expires_at: null, deleted_at: null },
+  });
+  const applied = { calls: [] as any[] };
+  const metered: any[] = [];
+  const { deps } = listingDeps(state, [
+    fakeMatch("ours", { subject: "Fwd: invoice", own_rule_forward: true, date: before(2) }),
+    // A person's forward has the same subject and no header. It runs.
+    fakeMatch("human", { subject: "Fwd: invoice", own_rule_forward: false, date: before(1) }),
+  ], applied, {
+    applyAction: (input) => {
+      applied.calls.push(input);
+      return Promise.resolve({ ok: true, approval_id: "appr-1" });
+    },
+    meter: (input) => {
+      metered.push(input);
+      return Promise.resolve();
+    },
+  });
+  const rule = fakeRule({ action: FORWARD_ACTION });
+  const summary = await runTriageRule(deps, rule);
+  assertEquals(applied.calls.map((c) => c.match.id), ["human"], "only the person's forward");
+  const item = state.runItems.find((i) => i.outcome === "skipped_loop");
+  assert(Boolean(item), "a run item says why");
+  assertEquals(item.detail.reason, "own_rule_forward", "the reason");
+  assertEquals(metered.length, 1, "the refusal is not metered");
+  assertEquals(summary.processed, 1, "the refusal is not processed");
+
+  const again = state.runItems.length;
+  await runTriageRule(deps, rule);
+  assertEquals(state.runItems.length, again, "not logged again");
+
+  // Only the refusal: that is worth more than "Nothing new", once.
+  const alone = freshState({ apiKey: state.apiKey });
+  const onlyOurs = listingDeps(alone, [fakeMatch("ours", { own_rule_forward: true, date: before(2) })], applied);
+  assertEquals((await runTriageRule(onlyOurs.deps, rule)).status, "completed", "says something happened");
+  assertEquals((await runTriageRule(onlyOurs.deps, rule)).status, "skipped", "then nothing new");
+});
+
+Deno.test("row 15: when the header cannot be read, nothing is queued and the message is retried", async () => {
+  const state = freshState({
+    apiKey: { id: "key-1", workspace_id: "ws-1", name: "k", scopes: ["send:email", "read:email"], inbox_ids: null, expires_at: null, deleted_at: null },
+  });
+  const applied = { calls: [] as any[] };
+  let answer: () => Promise<boolean> = () => Promise.reject(new Error("graph 503"));
+  const { deps } = listingDeps(state, [fakeMatch("m", { date: before(1) })], applied, {
+    isOwnRuleForward: () => answer(),
+    applyAction: (input) => {
+      applied.calls.push(input);
+      return Promise.resolve({ ok: true, approval_id: "appr-1" });
+    },
+  });
+  const rule = fakeRule({ action: FORWARD_ACTION });
+  const first = await runTriageRule(deps, rule);
+  assertEquals(applied.calls.length, 0, "not queued on an unknown answer");
+  assertEquals(first.failed, 1, "shown as a failed item");
+  assertEquals(state.released.at(-1).scan_drained_at, null, "not caught up");
+  answer = () => Promise.resolve(false);
+  await runTriageRule(deps, rule);
+  assertEquals(applied.calls.length, 1, "picked up on the next run");
+});
+
+Deno.test("row 16 and 25: a queued forward is counted as waiting, takes no reservation and writes no usage", async () => {
+  const state = freshState({
+    apiKey: { id: "key-1", workspace_id: "ws-1", name: "k", scopes: ["send:email", "read:email"], inbox_ids: null, expires_at: null, deleted_at: null },
+  });
+  const applied = { calls: [] as any[] };
+  const metered: any[] = [];
+  let reservations = 0;
+  const { deps } = listingDeps(state, [fakeMatch("a", { date: before(2) }), fakeMatch("b", { date: before(1) })], applied, {
+    applyAction: (input) => {
+      applied.calls.push(input);
+      return Promise.resolve({ ok: true, approval_id: `appr-${input.match.id}` });
+    },
+    reserveAction: () => {
+      reservations++;
+      return Promise.resolve({ allowed: true, reservation_id: "r" });
+    },
+    meter: (input) => {
+      metered.push(input);
+      return Promise.resolve();
+    },
+  });
+  const summary = await runTriageRule(deps, fakeRule({ action: FORWARD_ACTION }));
+  assertEquals(reservations, 0, "no reservation at queue");
+  assertEquals(metered.map((m) => m.billable), [false, false], "audit only");
+  assertEquals(state.runs[0].queued, 2, "two waiting");
+  assertEquals(state.runs[0].succeeded, 0, "none applied");
+  assertEquals(summary.status, "completed", "the run itself finished");
+});
+
+Deno.test("row 25: every other action is metered as before", async () => {
+  const state = freshState();
+  const applied = { calls: [] as any[] };
+  const metered: any[] = [];
+  let reservations = 0;
+  const deps = fakeDeps(state, [fakeMatch("a")], applied, { ok: true, undo: null }, {
+    reserveAction: () => {
+      reservations++;
+      return Promise.resolve({ allowed: true, reservation_id: "r" });
+    },
+    meter: (input) => {
+      metered.push(input);
+      return Promise.resolve();
+    },
+  });
+  await runTriageRule(deps, fakeRule());
+  assertEquals(reservations, 1, "reserved");
+  assertEquals(metered[0].billable, true, "billable");
+  assertEquals(metered[0].reservationId, "r", "finalised");
+});
+
+Deno.test("row 19: the AI is told where to approve and by when, from the constant that decides it", () => {
+  const where = forwardApprovalWhere("https://staging.example.test/dashboard/approvals");
+  assert(where.includes("https://staging.example.test/dashboard/approvals"), "where");
+  assert(where.includes("within 7 days"), "by when: the rule forward window");
+  assert(where.includes("cannot approve"), "an AI cannot");
+  assertEquals(approvalWindowText(7 * 24 * 60 * 60 * 1000), "7 days", "days");
+  assertEquals(approvalWindowText(24 * 60 * 60 * 1000), "24 hours", "one day reads as hours");
+});
+
+Deno.test("row 2: include_past_mail must be a boolean", () => {
+  const bad = validateAutomationBody({ include_past_mail: "yes" }, "imap", true);
+  assertEquals(bad.ok, false, "refused");
+  const good = validateAutomationBody({ include_past_mail: true }, "imap", true);
+  assertEquals(good.ok && good.value.include_past_mail, true, "kept");
 });

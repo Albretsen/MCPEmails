@@ -1,0 +1,96 @@
+{
+  "_sources": [
+    "https://help-centre.talktalk.co.uk/Email/Check_settings/Email_settings_to_access_TalkTalk_emails",
+    "https://help-centre.talktalk.co.uk/Email/Find_info_or_guidance_about_my_product/Email_Transition_FAQs",
+    "https://help-centre.talktalk.co.uk/Email/Find_info_or_guidance_about_my_Email/Login_is_disabled_email_error_message",
+    "https://help-centre.talktalk.co.uk/Email/Find_info_or_guidance_about_my_Email/TalkTalk_Mail_webmail_Storage_Quota"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "TalkTalk-e-postpassordet ditt, det du bruker i webmail",
+    "helpUrl": "https://help-centre.talktalk.co.uk/Email/Check_settings/Email_settings_to_access_TalkTalk_emails",
+    "usernameForm": "Hele TalkTalk-e-postadressen din.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "TalkTalk Mail i Claude: IMAP på mail.talktalk.net",
+    "description": "Koble TalkTalk Mail til Claude eller MCP-klienter på mail.talktalk.net:993. Logg inn med e-postadressen og passordet til den. Du trenger ikke app-passord."
+  },
+  "hero": {
+    "eyebrow": "TalkTalk + AI",
+    "titleLine1": "Koble TalkTalk Mail til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din en ekte TalkTalk-innboks. Les, søk, send, svar, planlegg og organiser e-post via IMAP med serverne TalkTalk publiserer for e-postapper.",
+    "answer": "Claude når ikke TalkTalk Mail på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på mail.talktalk.net port 993 og autentiserer med e-postadressen din og passordet du bruker i TalkTalk-webmail, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. TalkTalk krever ikke app-passord, og ingenting må slås på først. Er du ikke lenger bredbåndskunde hos TalkTalk, sjekker du at postkassen ble flyttet til betalingstjenesten Everymail, for postkasser uten abonnement ble stengt i juli 2026. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "E-postpassord, hele adressen som brukernavn",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler TalkTalk Mail seg til: IMAP på 993, sending på 587",
+    "body": "TalkTalks innstillingsside oppgir <code>mail.talktalk.net</code> på port 993 med SSL/TLS for innkommende e-post og <code>smtp.talktalk.net</code> på port 587 med STARTTLS for utgående e-post. Oppsettsveiledningene sier at du skal skrive inn e-postadressen som brukernavn, med samme passord som du logger inn i webmail med. TalkTalk opplyser at MD5-kryptering av passord ikke lenger støttes, så passordet sendes som det er, inne i den krypterte tilkoblingen. Slik logger MCPEmails inn."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort."
+    },
+    {
+      "h": "Bekreft at postkassen er aktiv og at du kan passordet",
+      "p": "Logg inn i TalkTalk-webmail med adressen og passordet. Virker det, virker det samme paret her. Viser TalkTalk en melding om at kontoen er blokkert på grunn av mistenkelig aktivitet, tilbakestiller du passordet først: e-postapper er utestengt til du har gjort det."
+    },
+    {
+      "h": "Skriv inn adressen og passordet til den i MCPEmails",
+      "p": "Velg IMAP / SMTP og skriv inn hele e-postadressen og passordet. Er ikke serverne fylt ut for deg, skriver du inn <code>mail.talktalk.net</code> på port 993 for IMAP og <code>smtp.talktalk.net</code> på port 587 for SMTP."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere TalkTalk Mail-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Tidligere kunder måtte flytte til Everymail i 2026",
+      "p": "TalkTalks spørsmål og svar om overgangen gjelder dem som ikke lenger er bredbåndskunder, og dem med Mail Plus. Postkasser som ikke hadde Everymail-abonnement innen 16. juni 2026, kunne ikke lenger sende, og innen 7. juli 2026 ble kontoen stengt permanent. Nåværende bredbåndskunder hos TalkTalk berøres ikke. For dem som tegnet abonnement, sier TalkTalk at adressen og innloggingen er som før, og at ingen migrering trengs."
+    },
+    {
+      "h": "En sikkerhetssperre stopper alle e-postapper",
+      "p": "Når TalkTalk ser mistenkelig aktivitet, blokkeres kontoen, og e-postapper melder at innlogging er deaktivert. Sperren oppheves når du tilbakestiller passordet. TalkTalk legger til at en blokkert postkasse slettes permanent hvis den ikke åpnes igjen innen 6 måneder."
+    },
+    {
+      "h": "En full postkasse kan verken motta eller sende",
+      "p": "TalkTalk varsler deg ved 80 % og ved 90 % av lagringskvoten. Når postkassen er full, kan du verken motta eller sende, og de som skriver til deg, får en retur om at kvoten er overskredet. En agent kan rydde plass raskt: be den liste de største og eldste meldingene, og slett dem du velger ut."
+    }
+  ],
+  "limits": [
+    "TalkTalk inkluderer opptil 5 postkasser for bredbånds- og fiberkunder. Hver av dem kobles til som sin egen innboks.",
+    "Sendeserveren annonserte en maksimal meldingsstørrelse på 104 857 600 byte (100 MB) da vi testet den. TalkTalks hjelpesider oppgir ingen egen grense for vedlegg.",
+    "Serveren annonserer IDLE før innlogging, men ikke MOVE, så en flytting utføres som kopiering og deretter sletting."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med TalkTalk Mail?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd kobling for TalkTalk Mail og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til den e-posten, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for TalkTalk Mail?",
+      "a": "IMAP er mail.talktalk.net på port 993 med SSL/TLS. SMTP er smtp.talktalk.net på port 587 med STARTTLS. Brukernavnet er e-postadressen din, og passordet er e-postpassordet ditt. Begge vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+    },
+    {
+      "q": "Trenger jeg et app-passord for TalkTalk Mail?",
+      "a": "Nei. TalkTalks hjelpesider nevner ikke noe app-passord. E-postapper logger inn med samme adresse og passord som webmail."
+    },
+    {
+      "q": "Virker TalkTalk-adressen min etter at jeg sa opp TalkTalk-bredbåndet?",
+      "a": "Bare hvis den ble flyttet til Everymail, betalingstjenesten som erstattet Mail Plus. TalkTalks spørsmål og svar sier at postkasser uten abonnement ble stengt for godt 7. juli 2026. Kommer du fortsatt inn i webmail, er postkassen aktiv og kan kobles til."
+    },
+    {
+      "q": "Lagres TalkTalk Mail-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra TalkTalk via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en TalkTalk Mail-innboks",
+    "sub": "Koble til TalkTalk Mail på minutter med innstillingene TalkTalk publiserer. Én innboks gratis for alltid, uten kort."
+  }
+}

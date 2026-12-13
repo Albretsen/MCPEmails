@@ -35,11 +35,15 @@ export const DEFERRED_BODY_SCHEMA_VERSION = "review-card-v2";
  */
 export const DRAFT_BODY_META_KEY = "mcpemails/draft_body";
 
+/** Result `_meta` key: up to five `{ from, subject }` rows under a bulk result card. */
+export const BULK_SAMPLE_META_KEY = "mcpemails/bulk_sample";
+
 export type CardKind =
   | "outbound_review"
   | "bulk_plan"
   | "receipt"
-  | "draft_editor";
+  | "draft_editor"
+  | "subscription_plan";
 
 export type CardState =
   | "pending"
@@ -292,10 +296,101 @@ export interface DraftEditorData {
    * `draft_editor_save` (`add_attachments`, `remove_attachments`; attachments.ts).
    */
   attachments?: Attachment[];
+  /**
+   * Files the agent asked the person to add, by a short name ("signed
+   * contract"). Only on the result of an agent's create, reply or update
+   * (server: files-to-attach.ts); each shows as an Attach button until that
+   * many files have been added (attachments.ts#openFileSlots). Agent-written
+   * text, rendered as text.
+   */
+  files_wanted?: string[];
   signature?: DraftSignature | null;
   in_reply_to?: InReplyTo | null;
+  /**
+   * The draft answers a message (its In-Reply-To header survived), whatever
+   * `in_reply_to` says: that is null on every read and save. store.ts#keepReplyContext.
+   */
+  threaded?: boolean;
   /** Key has send:email AND the draft has at least one recipient. */
   can_send?: boolean;
+}
+
+/**
+ * §9 `subscription_plan` (internal only, `workspaces.subscription_cleanup_enabled`).
+ * A scan of newsletter and list senders; the card ticks some and calls
+ * `subscriptions_cleanup`. Display names, addresses and `detail` are hostile
+ * text. The plan carries hosts only, never a URL; `results[].link` is the one
+ * raw URL (https only), present only for `needs_user`; a mailto sender that
+ * could not get a draft has `mailto_address` instead.
+ */
+export type SubscriptionMethod = "one_click" | "mailto" | "link" | "none";
+
+export interface SubscriptionSender {
+  sender_key: string;
+  display_name: string;
+  from_address: string;
+  domain: string;
+  list_id: string | null;
+  message_count: number;
+  unread_count: number;
+  read_share: number;
+  last_received_at: string;
+  method: SubscriptionMethod;
+  safe: boolean;
+  unsafe_reason: string | null;
+  url_host: string | null;
+  suggested: boolean;
+}
+
+export type SubscriptionStatus =
+  | "requested"
+  | "failed"
+  | "draft_ready"
+  | "needs_user"
+  | "filtered"
+  | "skipped_unsafe"
+  | "already_done";
+
+export interface SubscriptionResult {
+  sender_key: string;
+  display_name: string;
+  status: SubscriptionStatus;
+  method: SubscriptionMethod;
+  detail: string | null;
+  draft_id: string | null;
+  /** https only, on needs_user. */
+  link: string | null;
+  /** A mailto sender on needs_user (no draft): the address to email. */
+  mailto_address?: string | null;
+}
+
+export interface SubscriptionBacklog {
+  action: "archive" | "keep";
+  destination: string | null;
+  moved: number;
+  remaining: number;
+  has_more: boolean;
+}
+
+export interface Subscriptions {
+  plan_id: string;
+  expires_at: string;
+  inbox: { inbox_id: string; email_address: string; provider: string };
+  window_days: number;
+  scanned: number;
+  truncated: boolean;
+  summary: {
+    senders: number;
+    one_click: number;
+    mailto: number;
+    link: number;
+    none: number;
+    unsafe: number;
+  };
+  senders: SubscriptionSender[];
+  /** Present once executed. */
+  results?: SubscriptionResult[];
+  backlog?: SubscriptionBacklog | null;
 }
 
 export interface Receipt {
@@ -319,6 +414,13 @@ export interface Receipt {
     // question from whether the tool exists, and is open.
     | "cancelled";
   headline: string;
+  /**
+   * CLIENT-AUTHORED, never sent by the server: the muted text beside the
+   * headline on a receipt the card built from a plain send or schedule result
+   * (plain-result.ts), e.g. the subject. Not persisted (persist.ts keeps only
+   * the outcome).
+   */
+  subline?: string | null;
   detail?: string | null;
   affected_count?: number | null;
   dashboard_url?: string | null;
@@ -374,8 +476,16 @@ export interface Envelope {
    * `true` and nothing else turns it on (diagnostics.ts#diagnosticsEnabled).
    */
   diagnostics?: boolean;
+  /**
+   * `true` or absent: this draft result came from a per-operation tool, so the
+   * host lists `draft_send` and `draft_delete` (draft-tools.ts). Set at the end
+   * of `tools/call` dispatch (mcp-server/card-tool-surface.ts).
+   */
+  per_operation_tools?: boolean;
   outbound?: Outbound;
   plan?: Plan;
+  /** §9, on a `subscription_plan` card. */
+  subscriptions?: Subscriptions;
   /**
    * §8's draft payload on a `draft_editor` card.
    *
@@ -388,6 +498,14 @@ export interface Envelope {
    */
   draft?: DraftEditorData;
   receipt?: Receipt;
+  /**
+   * On a bulk move/delete receipt (mcp-server/mcp-app-undo.ts): present means
+   * the card offers Undo, which calls `bulk_undo` with this id. Every answer
+   * that has nothing left to undo comes without it, so the button goes away.
+   */
+  undo?: { undo_id: string; expires_at?: string };
+  /** CLIENT-SIDE: the result `_meta` sample rows, grafted on by store.ts#admit. */
+  bulk_sample?: Array<{ from?: string; subject?: string }>;
   /**
    * Not an envelope field: a published key of the `draft{action:"send"}`
    * payload, which §8 merges with the receipt envelope at the top level, so it

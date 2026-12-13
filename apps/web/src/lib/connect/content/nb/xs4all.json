@@ -1,0 +1,94 @@
+{
+  "_sources": [
+    "https://www.kpn.com/service/ugs/instellen-e-mail-laptop-pc",
+    "https://community.kpn.com/kpn-mail-en-cloud-10/kpn-mail-en-cloud-dit-verandert-er-voor-jou-657572"
+  ],
+  "auth": {
+    "method": "mail-password",
+    "label": "XS4ALL-e-postpassordet ditt (e-mailwachtwoord)",
+    "helpUrl": "https://www.kpn.com/service/ugs/instellen-e-mail-laptop-pc",
+    "usernameForm": "Hele XS4ALL-e-postadressen din.",
+    "status": "active"
+  },
+  "meta": {
+    "title": "XS4ALL-e-post i Claude: IMAP på imap.xs4all.nl",
+    "description": "Koble XS4ALL-e-post til Claude eller MCP-klienter på imap.xs4all.nl:993. XS4ALL har egne servere under KPN. Logg inn med XS4ALL-e-postpassordet ditt."
+  },
+  "hero": {
+    "eyebrow": "XS4ALL + AI",
+    "titleLine1": "Koble XS4ALL-e-post til Claude,",
+    "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
+    "lead": "Gi AI-agenten din en ekte XS4ALL-innboks. Les, søk, send, svar, planlegg og organiser xs4all.nl-e-posten din via IMAP med XS4ALL-serverne KPN fortsatt publiserer.",
+    "answer": "Claude når ikke XS4ALL-e-post på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på imap.xs4all.nl port 993 og autentiserer med XS4ALL-e-postadressen din og XS4ALL-e-postpassordet, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. XS4ALL er nå en del av KPN, men postkassene ligger ikke på KPNs e-postservere: KPNs egen hjelpeside oppgir egne XS4ALL-innstillinger. Du trenger ikke app-passord. Én innboks er gratis, for alltid.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "XS4ALL-e-postpassord, XS4ALL-adresse",
+    "meta2": "E-post hentes direkte, lagres aldri"
+  },
+  "method": {
+    "title": "Slik kobler XS4ALL-e-post seg til: egne servere, ikke KPNs",
+    "body": "KPNs hjelpeside for oppsett av e-post har en del om XS4ALL-adresser. Den oppgir innkommende server som <code>imap.xs4all.nl</code> med SSL på port 993 og utgående server som <code>smtp.xs4all.nl</code>, på port 465 med TLS/SSL eller port 587 med STARTTLS. Brukernavnet er <b>je XS4ALL e-mailadres</b>, og passordet er <b>je XS4ALL e-mailwachtwoord</b>. KPNs egne adresser bruker andre navn, imap.kpnmail.nl og smtp.kpnmail.nl, og de betjener ikke XS4ALL-postkasser."
+  },
+  "setup": [
+    {
+      "h": "Opprett din gratis MCPEmails-konto",
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks for alltid og ber ikke om kort."
+    },
+    {
+      "h": "Ha XS4ALL-e-postpassordet ditt klart",
+      "p": "Det er passordet til postkassen, det du bruker i XS4ALL-webmail. Det er ikke KPN ID-en din. KPNs side ber deg også sjekke først om adressen er blokkert, for en blokkert adresse kan ikke settes opp i noe e-postprogram."
+    },
+    {
+      "h": "Skriv inn adressen og passordet til den i MCPEmails",
+      "p": "Velg IMAP / SMTP og skriv inn XS4ALL-adressen din og e-postpassordet. Er ikke serverne fylt ut for deg, skriver du inn <code>imap.xs4all.nl</code> på port 993 og <code>smtp.xs4all.nl</code> på port 465."
+    },
+    {
+      "h": "Lim MCP-URL-en inn i AI-klienten",
+      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere XS4ALL-e-posten din."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "KPNs standardinnstillinger er feil for en xs4all.nl-adresse",
+      "p": "Søkeresultater og KPNs egen side nevner imap.kpnmail.nl først. Det er serveren for KPN-adresser. En XS4ALL-adresse logger inn på <code>imap.xs4all.nl</code> og sender gjennom <code>smtp.xs4all.nl</code>, som står lenger ned på samme side."
+    },
+    {
+      "h": "KPN flytter e-post til KPN Mail en Cloud, men ikke XS4ALL ennå",
+      "p": "Siden har et varsel om at innstillingene ikke lenger gjelder for dem som har fått KPN-e-posten flyttet til KPN Mail en Cloud, eller som ble kunder etter 26. oktober 2026. I KPNs brukerforum skrev de ansatte at flyttingen skjer i faser, og at de fortsatt jobber med en passende løsning for XS4ALL-kunder. Per 2. desember 2026 er XS4ALL-serverne over de som er dokumentert. Flytter KPN postkassen din, kobler du til på nytt med innstillingene de gir deg."
+    },
+    {
+      "h": "En full postkasse stopper e-post i begge retninger",
+      "p": "KPNs side sier at du verken kan sende eller motta e-post når postkassen er full. Den oppgir ingen størrelse for XS4ALL-postkasser. Begynner sending å feile, ber du agenten liste de største meldingene, så du kan rydde plass."
+    }
+  ],
+  "limits": [
+    "Sendeserveren annonserte en maksimal meldingsstørrelse på 52 428 800 byte (50 MB) da vi testet den. KPNs side oppgir ingen grense for XS4ALL.",
+    "Serveren annonserer IDLE før innlogging, men ikke MOVE, så en flytting utføres som kopiering og deretter sletting.",
+    "Nye XS4ALL-abonnementer selges gjennom KPN. Denne siden gjelder xs4all.nl-postkasser som allerede finnes."
+  ],
+  "faq": [
+    {
+      "q": "Fungerer Claude med XS4ALL-e-post?",
+      "a": "Ikke på egen hånd. Claude har ingen innebygd kobling for XS4ALL-e-post og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til den e-posten, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+    },
+    {
+      "q": "Hva er IMAP- og SMTP-innstillingene for XS4ALL?",
+      "a": "IMAP er imap.xs4all.nl på port 993 med SSL. SMTP er smtp.xs4all.nl på port 465 med TLS/SSL, eller 587 med STARTTLS. Brukernavnet er XS4ALL-e-postadressen din, og passordet er XS4ALL-e-postpassordet ditt. Begge vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+    },
+    {
+      "q": "Kan jeg bruke KPNs e-postservere for xs4all.nl-adressen min?",
+      "a": "Nei. KPN oppgir imap.kpnmail.nl for KPN-adresser og et eget par, imap.xs4all.nl og smtp.xs4all.nl, for XS4ALL-adresser."
+    },
+    {
+      "q": "Logger jeg inn med KPN ID-en min?",
+      "a": "Nei. KPNs side oppgir XS4ALL-e-postadressen som brukernavn og XS4ALL-e-postpassordet som passord."
+    },
+    {
+      "q": "Lagres XS4ALL-e-posten min på serverne deres?",
+      "a": "Nei. Meldinger hentes direkte fra KPN via IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi AI-en din en XS4ALL-innboks",
+    "sub": "Koble til XS4ALL-e-post på minutter med innstillingene KPN publiserer. Én innboks gratis for alltid, uten kort."
+  }
+}
