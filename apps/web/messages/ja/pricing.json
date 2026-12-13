@@ -1,4 +1,11 @@
 {
+  "compact": {
+    "free": "受信トレイ1つでお試し",
+    "personal": "個人向け",
+    "solo": "個人事業主向け",
+    "pro": "チーム向け",
+    "compare": "すべての機能を比較"
+  },
   "meta": {
     "title": "AIメールMCPサーバーの料金：Free、Personal、Pro、Businessプラン",
     "description": "Freeは受信トレイ1件。Personalは3件で月$9。Proは最大10件で$19。Businessはメールボックス10件と人数無制限で$39。"

@@ -1,4 +1,11 @@
 {
+  "compact": {
+    "free": "用一个邮箱试用",
+    "personal": "适合个人使用",
+    "solo": "适合独立经营者",
+    "pro": "适合团队",
+    "compare": "比较所有功能"
+  },
   "meta": {
     "title": "AI 邮件 MCP 服务器价格：免费、Personal、Pro 和 Business 套餐",
     "description": "免费版连接 1 个收件箱。Personal 每月 $9 连接 3 个。Pro 每月 $19 最多连接 10 个。Business 每月 $39，含 10 个邮箱，成员人数不限。"

@@ -1,4 +1,11 @@
 {
+  "compact": {
+    "free": "Try it with one inbox",
+    "personal": "For personal use",
+    "solo": "For solo business owners",
+    "pro": "For teams",
+    "compare": "Compare all features"
+  },
   "meta": {
     "title": "AI Email MCP Server Pricing: Free, Personal, Pro, Business",
     "description": "Free connects one inbox. Personal connects three for $9 a month. Pro connects up to 10 for $19. Business includes 10 mailboxes and any number of people for $39."

@@ -1,4 +1,11 @@
 {
+  "compact": {
+    "free": "받은편지함 하나로 체험",
+    "personal": "개인용",
+    "solo": "1인 사업자용",
+    "pro": "팀용",
+    "compare": "모든 기능 비교"
+  },
   "meta": {
     "title": "AI 이메일 MCP 서버 요금: 무료부터 Business",
     "description": "Free는 메일함 1개. Personal은 월 $9에 3개, Pro는 월 $19에 최대 10개. Business는 월 $39에 메일함 10개, 인원 제한 없음."

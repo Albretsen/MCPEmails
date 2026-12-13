@@ -1903,3 +1903,32 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
   .picks-dl dt { font-size: 13px; }
   .picks-dl dd:not(:last-child) { margin-bottom: 14px; }
 }
+
+/* Compact pricing experiment. Share rows so the buttons align even when
+   billing notes or translated highlights wrap onto another line. */
+.pricing-compact .pricing-page-hero { padding: 32px 0; }
+.pricing-compact .pricing-page-h1 { font-size: clamp(32px, 4vw, 44px); }
+.pricing-compact .pricing-page-cards { padding-top: 36px; }
+@supports (grid-template-rows: subgrid) {
+  .pricing-compact .price > div:first-child { container-type: inline-size; }
+  .pricing-compact .price {
+    container-type: normal;
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: 18px;
+  }
+}
+.compact-founder {
+  margin-top: 20px;
+  padding: 14px 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-1);
+  border-radius: 12px;
+  font-size: 14px;
+  color: var(--fg-2);
+}
+.compact-founder p { margin: 4px 0 0; }
+.compact-comparison { padding-block: 28px; }
+.compact-comparison summary { cursor: pointer; font-size: 20px; font-weight: 600; }
+.compact-comparison[open] summary { margin-bottom: 20px; }

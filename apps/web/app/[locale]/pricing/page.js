@@ -1,3 +1,4 @@
+import { getExperimentVariantForRequest } from '@/lib/experiments/request';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { fetchStripePrices } from '@/lib/stripe/getPrices';
 import { eurDisplayEnabled } from '@/lib/stripe/eur-launch';
@@ -52,7 +53,11 @@ export default async function PricingPage({ params }) {
   // Null outside the window, with the flag off, when every place is taken,
   // when the count cannot be read, and always in zh. Read per request; the
   // flag and the place count are each cached 60 s (founder-offer-server.ts).
-  const founder = await founderDisplayFor({ locale });
+  // Decide before rendering to avoid swapping the cards after first paint.
+  const [founder, variant] = await Promise.all([
+    founderDisplayFor({ locale }),
+    getExperimentVariantForRequest('pricing_compact_cards').catch(() => 'control'),
+  ]);
   // Business billed per person while `business_seat_pricing` is on: the
   // Business amounts become the per-person pair and `businessSeat` carries
   // the copy that goes with them (src/lib/billing/business-seat-copy.ts).
@@ -92,7 +97,7 @@ export default async function PricingPage({ params }) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <PricingClient stripePrices={stripePrices} eurEnabled={eurEnabled} businessSeat={businessSeat} />
+      <PricingClient compact={variant === 'compact'} stripePrices={stripePrices} eurEnabled={eurEnabled} businessSeat={businessSeat} />
     </>
   );
 }
