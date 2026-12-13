@@ -176,6 +176,8 @@ function inbox(id: string, workspace_id: string): Row {
     deleted_at: null,
     provider: "imap",
     email_address: `${id.slice(0, 4)}@example.com`,
+    // No company signature lookup against the offline PostgREST endpoint.
+    signature_enabled: false,
     signature_html: null,
     signature_text: null,
   };
