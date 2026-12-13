@@ -407,9 +407,32 @@ export function shouldRetrySmtpThroughRelay(host: string, err: unknown): boolean
  * hosts and the one-off retry; see {@link relayOnlyTransport} for the
  * relay-only list, which has always had the same rule.
  */
-export function relayedTransport(cfg: SmtpConfig): SmtpConfig {
+export function relayedTransport(
+  cfg: SmtpConfig,
+  relayCarries465: boolean = relayCarries465FromEnv(),
+): SmtpConfig {
   if (cfg.port !== 465 || cfg.security !== "tls") return cfg;
+  // A host with no submission port but 465 (Aruba Business, out.postassl.it:
+  // 587 closed, checked 2026-12-11) stays on 465 once the relay box can
+  // reach it. Everything else keeps the 587 rule it has always had.
+  if (relayCarries465 && IMPLICIT_TLS_ONLY_HOSTS.has(cfg.host.trim().toLowerCase())) return cfg;
   return { ...cfg, port: 587, security: "starttls" };
+}
+
+/** Hosts that accept authenticated submission on 465 only. */
+export const IMPLICIT_TLS_ONLY_HOSTS: ReadonlySet<string> = new Set(["out.postassl.it"]);
+
+/**
+ * True once outbound 465 is open on the relay box (Hetzner blocks it until
+ * asked). Off by default: set SMTP_RELAY_CARRIES_465=on only after checking
+ * a 465 connect from the box.
+ */
+function relayCarries465FromEnv(): boolean {
+  try {
+    return (Deno.env.get("SMTP_RELAY_CARRIES_465") ?? "").trim().toLowerCase() === "on";
+  } catch {
+    return false;
+  }
 }
 
 /**
