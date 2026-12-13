@@ -116,6 +116,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           locale,
           experimentArm: request.nextUrl.searchParams.get('arm'),
           surface: request.nextUrl.searchParams.get('from'),
+          ...(country ? { country } : {}),
         })
       : await runCheckout({
           planId,

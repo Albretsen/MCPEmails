@@ -115,7 +115,7 @@ export function formatMoneyCents(cents: number, currency: string = 'usd', locale
  * back unchanged.
  */
 const USD_AMOUNT =
-  /\$\s?(\d+(?:[.,]\d{1,2})?)(?!\d)|(^|[^\w.,])(\d+(?:[.,]\d{1,2})?)\s?(?:\$|美元|dollars?\b|USD\b)/g;
+  /(?:US)?\$\s?(\d+(?:[.,]\d{1,2})?)(?!\d)|(^|[^\w.,])(\d+(?:[.,]\d{1,2})?)\s?(?:\$|美元|dollars?\b|USD\b)/g;
 
 /**
  * Rewrite the USD amounts in a sentence as the same digits in EUR, formatted

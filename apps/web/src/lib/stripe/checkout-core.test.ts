@@ -190,6 +190,9 @@ const planChangeRows: Array<{
   failure: string | undefined;
 }> = [];
 
+/** Price ids the Stripe mock reports a BRL currency option for (Brazil tests). */
+const BRL_PRICED = new Set<string>();
+
 /** The Stripe calls a successful checkout makes, so a test can prove one happened. */
 const sessionsCreated: Array<Record<string, unknown>> = [];
 
@@ -380,7 +383,11 @@ nodeMock.module('@/lib/stripe/client', {
         },
       },
       prices: {
-        retrieve: async (id: string) => ({ unit_amount: id.startsWith('price_addon') ? 300 : 1500 }),
+        retrieve: async (id: string) => ({
+          unit_amount: id.startsWith('price_addon') ? 300 : 1500,
+          // Brazil (brl.ts): a price in BRL_PRICED carries a BRL option.
+          ...(BRL_PRICED.has(id) ? { currency: 'usd', currency_options: { brl: { unit_amount: 4900 } } } : {}),
+        }),
       },
     },
   },
@@ -2134,6 +2141,7 @@ const EUR_SWITCHES = [
   'STRIPE_FORCE_USD',
   'STRIPE_ADAPTIVE_PRICING',
   'STRIPE_PRICE_TWINS',
+  'STRIPE_BRL_PRICES',
 ] as const;
 
 /**
@@ -2550,6 +2558,7 @@ function livePass(id: string, startOffsetDays: number, endOffsetDays: number, st
 }
 
 async function passCheckout(opts: {
+  country?: string;
   mode?: string;
   price?: string | null;
   billing?: BillingRow;
@@ -2579,6 +2588,7 @@ async function passCheckout(opts: {
   sessionsCreated.length = 0;
   try {
     const outcome = await runPassCheckout({
+      ...(opts.country ? { country: opts.country } : {}),
       locale: opts.locale,
       experimentArm: opts.experimentArm,
       surface: opts.surface,
@@ -2998,4 +3008,91 @@ test('a new Pro yearly purchase from Personal is sold the $182.40 price', async 
   assert.deepEqual(subscriptionsUpdated[0].items, [
     { id: 'si_test_item', price: 'price_solo_year_18240' },
   ]);
+});
+
+// ---------------------------------------------------------------------------
+// Brazil: BRL + Pix (brl.ts, 2026-12-13)
+// ---------------------------------------------------------------------------
+
+test('Brazil, BRL switch off: the session is the one every other country gets', async () => {
+  BRL_PRICED.clear();
+  BRL_PRICED.add('price_personal_month');
+  try {
+    await withSwitches({}, async () => {
+      assert.deepEqual(await sessionFor('BR'), await sessionFor('US'));
+    });
+  } finally {
+    BRL_PRICED.clear();
+  }
+});
+
+test('Brazil, BRL switch on: BRL, card/Link/Pix, a Pix Automatico mandate, no PMC', async () => {
+  BRL_PRICED.clear();
+  BRL_PRICED.add('price_personal_month');
+  try {
+    await withSwitches({ STRIPE_BRL_PRICES: 'true', STRIPE_PMC_ID: 'pmc_test123' }, async () => {
+      const params = await sessionFor('BR');
+      assert.equal(params.currency, 'brl');
+      assert.deepEqual(params.allowed_payment_method_types, ['card', 'link', 'pix']);
+      assert.equal('payment_method_configuration' in params, false, 'Stripe refuses both together');
+      assert.deepEqual(params.payment_method_options, {
+        pix: { mandate_options: { amount: 4900, payment_schedule: 'monthly' } },
+      });
+      assert.match(String(params.success_url), /&currency=brl$/);
+      // Every other country is untouched by the BRL switch.
+      const us = await sessionFor('US');
+      assert.equal('currency' in us, false);
+      assert.equal(us.payment_method_configuration, 'pmc_test123');
+      assert.equal('payment_method_options' in us, false);
+    });
+  } finally {
+    BRL_PRICED.clear();
+  }
+});
+
+test('Brazil, BRL switch on, price without a BRL option: the USD session, never an error', async () => {
+  BRL_PRICED.clear();
+  await withSwitches({ STRIPE_BRL_PRICES: 'true' }, async () => {
+    const params = await sessionFor('BR');
+    assert.equal('currency' in params, false);
+    assert.equal('allowed_payment_method_types' in params, false);
+    assert.equal('payment_method_options' in params, false);
+  });
+});
+
+test('Brazil, STRIPE_FORCE_USD wins over the BRL switch', async () => {
+  BRL_PRICED.clear();
+  BRL_PRICED.add('price_personal_month');
+  try {
+    await withSwitches({ STRIPE_BRL_PRICES: 'true', STRIPE_FORCE_USD: 'true' }, async () => {
+      const params = await sessionFor('BR');
+      assert.equal(params.currency, 'usd');
+      assert.equal('payment_method_options' in params, false);
+    });
+  } finally {
+    BRL_PRICED.clear();
+  }
+});
+
+test('Brazil: the pass is sold in BRL with card and Pix when its price has a BRL option', async () => {
+  BRL_PRICED.clear();
+  BRL_PRICED.add('price_pass_3m');
+  try {
+    await withSwitches({ STRIPE_BRL_PRICES: 'true' }, async () => {
+      const br = await passCheckout({ country: 'BR' });
+      assert.equal(br.outcome.kind, 'checkout');
+      assert.equal(br.sessionsCreated[0].currency, 'brl');
+      assert.deepEqual(br.sessionsCreated[0].allowed_payment_method_types, ['card', 'pix']);
+      const us = await passCheckout({ country: 'US' });
+      assert.equal('currency' in us.sessionsCreated[0], false);
+      assert.deepEqual(us.sessionsCreated[0].allowed_payment_method_types, ['card']);
+    });
+    await withSwitches({}, async () => {
+      const off = await passCheckout({ country: 'BR' });
+      assert.deepEqual(off.sessionsCreated[0].allowed_payment_method_types, ['card']);
+      assert.equal('currency' in off.sessionsCreated[0], false);
+    });
+  } finally {
+    BRL_PRICED.clear();
+  }
 });

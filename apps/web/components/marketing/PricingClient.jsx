@@ -396,7 +396,7 @@ function PlanCards({ annual, stripePrices, user, highlightPlan, currency = 'usd'
         } else {
           priceDisplay =
             monthlyCents === 0
-              ? '$0'
+              ? (String(locale).startsWith('pt') ? formatUsdCopy(0, locale) : '$0')
               : annual && yearlyCents
               ? formatUsdCopy(Math.round(yearlyCents / 12), locale)
               : formatUsdCopy(monthlyCents, locale);
