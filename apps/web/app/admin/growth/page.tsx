@@ -98,6 +98,7 @@
  */
 
 import { InvoiceGrowth } from '../../../components/admin/growth/board/invoices';
+import { InboxGrowth } from '../../../components/admin/growth/board/inbox';
 import { Suspense } from 'react';
 import { requireAdmin } from '@/lib/admin/require-admin';
 import {
@@ -163,6 +164,7 @@ function Band({ id, title, question }: { id: string; title: string; question: st
 /** The bands, in page order. The header renders these as jump links. */
 const BANDS = [
   { id: 'money', title: 'Money', question: 'what have we earned' },
+  { id: 'inbox-health', title: 'Inbox health', question: 'are saved routines affecting MCP quality' },
   { id: 'usage-cap', title: 'Usage cap', question: 'who is near the wall' },
   { id: 'draft-card', title: 'Draft card', question: 'is it used, and is it worth keeping' },
   { id: 'invoices', title: 'Invoices', question: 'who collects and exports documents' },
@@ -256,6 +258,11 @@ export default async function GrowthBoardPage({
             }
           >
             <MoneySection days={days} />
+          </Suspense>
+
+          <Band id="inbox-health" title="Inbox health" question="are saved routines affecting MCP quality" />
+          <Suspense fallback={<Skeleton span={12} />}>
+            <InboxGrowth />
           </Suspense>
 
           <Band id="usage-cap" title="Usage cap" question="who is near the wall" />
