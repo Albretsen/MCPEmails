@@ -188,20 +188,12 @@ type RpcArgs = Record<string, number | string | string[] | Record<string, number
 /** Every RPC the generated schema knows about. A typo is a compile error. */
 type RpcName = keyof Database['public']['Functions'];
 
-/**
- * RPCs a staging migration added that the generated schema (read from
- * production) does not have yet. Remove a name here once its migration is on
- * production and database.types.ts has been regenerated.
- *   20261203120000_inbox_settings_events.sql
- */
-type PendingRpcName = 'growth_inbox_settings_daily' | 'growth_inbox_settings_breakdown';
-
-async function callRpc<T>(fn: RpcName | PendingRpcName, args: RpcArgs): Promise<T[]> {
+async function callRpc<T>(fn: RpcName, args: RpcArgs): Promise<T[]> {
   const service = createServiceRoleClient();
   // The NAME is checked against the schema; the ARGUMENTS cannot be, because
   // this helper dispatches ~45 different functions through one signature and
   // PostgrestClient.rpc wants the arg type of one named function.
-  const { data, error } = await service.rpc(fn as RpcName, args as never);
+  const { data, error } = await service.rpc(fn, args as never);
   if (error) throw new Error(error.message);
   // A `RETURNS TABLE` function comes back as an array. Tolerate a scalar/record
   // shape too, so a harmless change on the SQL side cannot blank a section.
@@ -210,7 +202,7 @@ async function callRpc<T>(fn: RpcName | PendingRpcName, args: RpcArgs): Promise<
 }
 
 function rpcRows<T>(
-  fn: RpcName | PendingRpcName,
+  fn: RpcName,
   tag: string,
   args: RpcArgs = {},
 ): Promise<GrowthResult<T[]>> {
