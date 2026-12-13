@@ -75,6 +75,8 @@ export default async function RootLayout({ children }) {
   return (
     <html lang={languageTag(locale)} suppressHydrationWarning>
       <head>
+        <link rel="index" type="text/plain" href="/llms.txt" />
+        <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
         {/*
           Sets data-theme before first paint so a dark-theme visitor never sees
           a white flash. It carries no `nonce`: `script-src` allows it by the

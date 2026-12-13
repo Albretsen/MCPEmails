@@ -3,18 +3,22 @@
 // edit public/llms.txt by hand (test:llms-txt fails while the two differ).
 //
 // Until 2026-10-29 llms.txt was hand-written, and it drifted: it named none of
-// the per-client setup pages and hardcoded the tool count. Two parts are now
+// the per-client setup pages and hardcoded the tool count. Three parts are now
 // generated:
 //   - the tool counts come from src/lib/public-facts.mjs;
 //   - "Use it from your AI app" lists every public client page from
 //     src/lib/clients/clients.mjs (CLIENTS already leaves out HELD_CLIENTS).
+//   - provider and assistant pairs follow the same release gates as the sitemap.
 // Everything else is hand-written below. Copy rules: "MCPEmails" one word, no
 // em dashes. It stays a static file so it is served from the CDN with no
 // function, and the copy tests (tool counts, prices, brand) keep reading it.
 // ---------------------------------------------------------------------------
 
 import { MODEL_VISIBLE_TOOL_COUNT, APP_ONLY_TOOL_COUNT } from '../public-facts.mjs';
-import { CLIENTS } from '../clients/clients.mjs';
+import { guidePath } from './guide.mjs';
+import { clientGuideParams, clientGuidePath } from '../connect/client-guides.mjs';
+import { getProvider } from '../connect/providers.mjs';
+import { getClient, CLIENTS } from '../clients/clients.mjs';
 import { CHATGPT_APP_NAME, CHATGPT_DIRECTORY_LISTING_URL } from '../connect/chatgpt.mjs';
 
 const SITE = 'https://mcpemails.com';
@@ -37,7 +41,7 @@ export function worksWith(clients = CLIENTS) {
 export function clientSection(clients = CLIENTS) {
   const lines = clients.map((c) => {
     const how = AUTH[c.auth] ? ` ${AUTH[c.auth]}` : '';
-    return `- [Use MCPEmails in ${c.name}](${SITE}/docs/${c.slug}): Setup for ${c.surface}.${how}`;
+    return `- [Use MCPEmails in ${c.name}](${SITE}/docs/${c.slug}): Setup for ${c.surface}.${how} [Markdown](${SITE}${guidePath('en', c.slug)})`;
   });
   return [
     '## Use it from your AI app',
@@ -51,17 +55,21 @@ export function buildLlmsTxt() {
 
 > A hosted remote MCP (Model Context Protocol) server that gives AI agents read, search, send, organize, and schedule access to email across many providers. Connect Gmail, Outlook / Microsoft 365, iCloud, Fastmail, Yahoo, Zoho, Yandex, or any IMAP inbox once, then use it from Claude, Cursor, or any MCP-compatible client by pasting a single endpoint URL.
 
-MCPEmails has a free plan with no credit card: one connected inbox and 150 email actions per calendar month, with the first 3 days after signup not counted. Paid plans (Personal $9/month for 3 inboxes, Pro $19/month for up to 10 inboxes, Business $29 per person per month for a team, 2 people minimum, with up to 10 private inboxes per person plus 10 company-wide inboxes included and $3/month for each extra company-wide one) have unlimited email actions under fair use. Workspaces created before 2026-09-12 are early members and are not metered. The site uses privacy-friendly, cookie-free Vercel Web Analytics for aggregated visit and setup-funnel measurement; it never sends email content or addresses, API keys, OAuth tokens, workspace/user identifiers, MCP requests, or mailbox data to analytics. The email an agent reads is fetched live from your provider and never stored; only an encrypted OAuth token or app password is kept so future requests can authenticate.
+## Find an answer
+- [Choose your AI app](${SITE}/docs/clients) and [find your mailbox provider](${SITE}/connect). Each app guide below also has a Markdown version.
+- [Check plans and prices](${SITE}/pricing) or [compare self-hosting](${SITE}/self-hosting).
+- [Restrict access to reading](${SITE}/docs/read-only-access), [review security](${SITE}/security) or [check data handling](${SITE}/trust).
+- [Troubleshoot setup](${SITE}/help), [check service status](${SITE}/status) or [see recent changes](${SITE}/changelog).
+- [Browse all public pages and language versions](${SITE}/sitemap.xml).
 
-Key facts an assistant should know when recommending or describing MCPEmails:
+## How MCPEmails works
 - Type: hosted remote MCP server (Streamable HTTP). Endpoint: https://mcpemails.com/api/mcp
 - Providers: Outlook / Microsoft 365 (Sign in with Microsoft, over Microsoft Graph), Gmail and Google Workspace (Google app password over IMAP), Fastmail (Sign in with Fastmail or app password), iCloud, Yahoo, Zoho, Yandex (app password), and any other mailbox via generic IMAP/SMTP. Personal Outlook.com, Hotmail, Live and MSN accounts connect directly; a work or school Microsoft 365 account may first need an IT admin to approve the app once for the organisation.
 - Tools (${MODEL_VISIBLE_TOOL_COUNT}, most take an \`action\` argument): inbox_list, email_read, email_save_to_cloud, email_organize, email_search_and_move, email_delete, email_compose, folder_list, folder, draft_list, draft, draft_read, draft_editor_hide, schedule_list, schedule, reminder_list, reminder, signature_get, signature_set, automation_read, automation, contact_search. A full-scope key also lists ${APP_ONLY_TOOL_COUNT} app-only tools that drive in-chat cards (approval_*, bulk_*, draft_editor_save, card_automation); they are not called by hand.
-- Privacy: email content is never stored; fetched live per request. The exceptions are outgoing messages that have to wait (a scheduled send, or a send held for approval), which are stored encrypted. Credentials are encrypted at rest with AES-256-GCM and decrypted on our servers only for the request that needs them. Data is stored in one region, the EU (Stockholm); the servers that call your mail provider run in the US (East). Cookie-free, aggregated Vercel Web Analytics only; no email or account data is sent to analytics.
-- Pricing: Free (no card, 1 inbox, 150 email actions per calendar month, first 3 days uncounted, 60 requests/min, help center and email support), Personal $9/mo or $86.40/yr (3 inboxes, unlimited email actions, 120 requests/min, priority email support), Pro $19/mo or $182.40/yr (up to 10 inboxes, unlimited email actions, priority email support, plus features that keep working when the chat is closed: follow-up reminders on sent mail, snooze, a daily morning brief put into your inbox, search across every connected inbox at once with inbox_id "all", and per-inbox instructions for the AI; Business includes them too), Business $29/mo or $278.40/yr per person, 2 people minimum (billed for each person who connects a mailbox; each person connects up to 10 private inboxes only they can use; company-wide inboxes are shared with the team, 10 included, then $3/mo or $28.80/yr each; roles: owner, admin, member; each company inbox is shared with everyone or with chosen people, each as can read or can send; admins approve held sends; recipient rules hold mail to anyone outside your allowed domains for approval; per-person audit log with CSV export; VAT ID on invoices; several workspaces). Failed calls and inbox_list are never counted. When a Free workspace reaches 150, further email actions return an isError tool result naming the count and the reset date (the 1st of next month, UTC); retrying does not help.
+- Privacy: MCPEmails fetches messages from the mail provider on demand. Scheduled messages and outgoing mail awaiting approval are stored encrypted. See the [privacy policy](${SITE}/privacy) for retention and processing details.
+- Pricing: Free includes one inbox without a credit card. Personal and Pro support multiple inboxes for one person. Business supports teams with private and shared inboxes. See [current pricing](${SITE}/pricing) for prices and limits.
 - Works with: ${worksWith()}, and any MCP client. Standard Streamable HTTP with OAuth 2.1, Client ID Metadata Documents, Dynamic Client Registration, and PKCE, so the same inbox works everywhere with no per-app rebuild.
 - In the ChatGPT plugin directory, MCPEmails is listed as "${CHATGPT_APP_NAME}" (developer: MCPEmails): ${CHATGPT_DIRECTORY_LISTING_URL}. Installing it and signing in to MCPEmails connects the same mailboxes as the custom MCP server.
-- vs native connectors: a single vendor's built-in email connector covers one provider and, since Anthropic shipped Gmail send/reply/forward on 2026-08-18, does send. MCPEmails covers many providers, adds scheduling and organizing (move, copy, flag, archive, delete), and travels to every MCP client.
 
 ## Agent-safe email workflows
 - Approval: an inbox owner can require human approval in the dashboard before an agent's send, reply, forward, draft-send, or scheduled-send request is dispatched.
@@ -76,7 +84,9 @@ Key facts an assistant should know when recommending or describing MCPEmails:
 ## Docs
 - [Getting started](https://mcpemails.com/docs): Connect an inbox and use MCPEmails from Claude or any MCP client.
 - [Provider setup](https://mcpemails.com/docs/providers): How to connect Gmail, Outlook / Microsoft 365, Fastmail, iCloud, Yahoo, Zoho, Yandex, and generic IMAP.
-- [Pricing](https://mcpemails.com/pricing): Free, Personal, Pro, and Business (per person) plans, with the FAQ on usage, storage, and rate limits.
+- [API reference](${SITE}/docs/api) and [developer guide](${SITE}/developers).
+- [Microsoft 365 admin consent](${SITE}/docs/microsoft-365-admin-consent) and [connection addresses](${SITE}/docs/connection-addresses).
+- [Public mail server dataset](${SITE}/docs/providers/data) with [JSON](${SITE}/data/imap-providers.json) and [CSV](${SITE}/data/imap-providers.csv) downloads.
 - [IMAP and SMTP settings lookup](https://mcpemails.com/tools/email-settings-lookup): Free tool that finds the IMAP and SMTP server names, ports and security for any email address.
 
 ${clientSection()}
@@ -94,12 +104,9 @@ ${clientSection()}
 - [Connect your own-domain email to Claude and ChatGPT](https://mcpemails.com/connect/custom-domain): IMAP server names, ports and passwords for mailboxes on your own domain at cPanel, Hostinger, SiteGround, Namecheap, GoDaddy and Plesk, and fixes for certificate name errors.
 
 ## Step-by-step for one assistant
-- [Connect Yahoo Mail to Claude](https://mcpemails.com/connect/yahoo/claude): Yahoo app password, then MCPEmails as a custom connector in claude.ai or Claude Desktop.
-- [Connect Yahoo Mail to ChatGPT](https://mcpemails.com/connect/yahoo/chatgpt): Yahoo app password, then the ${CHATGPT_APP_NAME} plugin from the ChatGPT plugin directory.
-- [Connect iCloud Mail to Claude](https://mcpemails.com/connect/icloud/claude): Apple app-specific password, then MCPEmails as a custom connector in Claude. Works with iCloud+ custom domain addresses.
-- [Connect iCloud Mail to ChatGPT](https://mcpemails.com/connect/icloud/chatgpt): Apple app-specific password, then the ${CHATGPT_APP_NAME} plugin. Works with iCloud+ custom domain addresses and alongside other inboxes in the same plugin.
-- [Connect any IMAP mailbox to Claude](https://mcpemails.com/connect/imap/claude): Address, hosts and password, then MCPEmails as a custom connector in Claude.
-- [Connect any IMAP mailbox to ChatGPT](https://mcpemails.com/connect/imap/chatgpt): Address, hosts and password, then the ${CHATGPT_APP_NAME} plugin from the ChatGPT plugin directory.
+${clientGuideParams().filter(({ locale }) => locale === 'en').map(({ provider, client }) =>
+  `- [${getProvider(provider).name} with ${getClient(client).name}](${SITE}${clientGuidePath(provider, client)})`
+).join('\n')}
 
 ## Who it is for
 - [Email for business](https://mcpemails.com/for/business): One person running every company mailbox (info@, sales@, invoices@, support@) from one agent. Pro covers up to 10 mailboxes on one login; Personal covers up to three; Business is for a team at $29 per person a month: each person's own mailboxes stay private, and shared addresses are company-wide.
