@@ -200,6 +200,23 @@ export async function skillsGetResult(params: unknown, catalog?: SkillEntry[]): 
   return { result: { skill } };
 }
 
+/**
+ * The skills' SKILL.md files as plain resources, for a modern `resources/list`.
+ * The extension does not require it (skills/list is the catalog) and does not
+ * forbid it; it helps a client that browses resources and never reads the
+ * instructions' pointer. Supporting files stay out: they are reached through
+ * the manifest.
+ */
+export async function skillResourceListEntries(catalog?: SkillEntry[]): Promise<Rec[]> {
+  const all = catalog ?? await bundledCatalog();
+  return all.map((s) => ({
+    uri: s.uri,
+    name: s.frontmatter.name,
+    description: s.frontmatter.description,
+    mimeType: "text/markdown",
+  }));
+}
+
 export function isSkillUri(uri: unknown): uri is string {
   return typeof uri === "string" && uri.startsWith(SKILL_URI_PREFIX);
 }

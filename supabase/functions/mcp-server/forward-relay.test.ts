@@ -21,6 +21,7 @@ import {
   contentHeaderLines,
   indexOfBytes,
   isAttachmentPart,
+  listAttachmentParts,
   normalizeCrlf,
   splitRawMessage,
   stripAttachmentParts,
@@ -368,4 +369,66 @@ Deno.test("added files follow the original as their own parts; the original is u
   const added = parsed.attachments.find((a) => a.filename === "added.pdf")!;
   assertEquals([...added.content], [...extra]);
   assertEquals(added.mimeType, "application/pdf");
+});
+
+// ── what the result and the sent card say went out (round-2 blind test) ─────
+
+const PDF_BYTES = atob("JVBERi0xLjQKJcOkw7zDtsOfCg==").length;
+
+Deno.test("files: the original's attachment with its decoded size, never the cid image", () => {
+  const { files, originalFiles } = relay();
+  assertEquals(files, [{ filename: "terms.pdf", size_bytes: PDF_BYTES }]);
+  assertEquals(originalFiles, 1);
+});
+
+Deno.test("files: none from the original when include_attachments is false", () => {
+  const { files, originalFiles } = relay({ includeAttachments: false });
+  assertEquals(files, []);
+  assertEquals(originalFiles, 0);
+});
+
+Deno.test("files: as_attachment carries one .eml the size of the original", () => {
+  const { files, originalFiles } = relay({ asAttachment: true });
+  assertEquals(files, [{ filename: "Big sale – today.eml", size_bytes: ORIGINAL.length }]);
+  assertEquals(originalFiles, 1);
+});
+
+Deno.test("files: added files are listed after the original's and not counted as forwarded", () => {
+  const { files, originalFiles } = relay({
+    extraAttachments: [{ filename: "added.txt", mime_type: "text/plain", data: btoa("hello world") }],
+  });
+  assertEquals(files.map((f) => f.filename), ["terms.pdf", "added.txt"]);
+  assertEquals(files[1].size_bytes, 11);
+  assertEquals(originalFiles, 1);
+});
+
+Deno.test("listAttachmentParts decodes RFC 2231 names and finds files in nested multiparts", () => {
+  const body = octets([
+    "--o",
+    'Content-Type: multipart/alternative; boundary="i"',
+    "",
+    "--i",
+    "Content-Type: text/plain",
+    "",
+    "hi",
+    "--i",
+    "Content-Type: application/octet-stream",
+    "Content-Disposition: attachment; filename*=UTF-8''r%C3%A9sum%C3%A9.bin",
+    "",
+    "12345",
+    "--i--",
+    "--o",
+    'Content-Type: application/zip; name="a.zip"',
+    "Content-Transfer-Encoding: base64",
+    "",
+    "AAAA",
+    "AAAA",
+    "--o--",
+    "",
+  ].join(CRLF));
+  assertEquals(listAttachmentParts(['Content-Type: multipart/mixed; boundary="o"'], body), [
+    { filename: "résumé.bin", size_bytes: 5 },
+    { filename: "a.zip", size_bytes: 6 },
+  ]);
+  assertEquals(listAttachmentParts(["Content-Type: text/plain"], octets("x")), []);
 });

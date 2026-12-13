@@ -24,7 +24,7 @@ A result may carry an `undo` object. It backs the Undo button on the result card
 ## Labels
 
 - Gmail: folders are labels. A move adds the destination label and removes INBOX.
-- IMAP: there are no labels, and `inbox_list` reports `labels: false`. To file a message under a name, move it to a folder (create one with `folder`). To keep it in INBOX as well, use `copy_batch` instead.
+- IMAP: `inbox_list` reports `labels: false` because there are no label folders; the `labels` on an IMAP read are keywords. To file a message under a name, move it to a folder (create one with `folder`). To keep it in INBOX as well, use `copy_batch` instead.
 - Only an automation applies a label without moving (a Gmail label, an Outlook category or an IMAP keyword); see the rules skill. To check an IMAP keyword, search with `query: "KEYWORD <name>"`.
 
 ## Check the result

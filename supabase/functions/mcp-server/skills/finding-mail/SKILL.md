@@ -24,7 +24,8 @@ Message ids are opaque. Reuse them exactly as a result gave them; never build or
 1. Start with `from` and a `since` a few days or weeks back. Add `subject` if you know a word in it.
 2. Use `body` or `text` only when the cheaper fields cannot find it. On plain IMAP servers they are much slower.
 3. Dates: `since` is on or after, `before` is strictly before. A day-first date like `01-08-2026` is refused. On IMAP, dates match whole days, so `since: "24 hours ago"` also returns mail from earlier that day; check each result's `date`.
-4. Read the matches with `action: "read"` (or `read_batch`) only after the search found the right ones.
+4. `has_attachment` is ignored on IMAP inboxes: search on the other fields, then keep the rows whose `has_attachments` is true.
+5. Read the matches with `action: "read"` (or `read_batch`) only after the search found the right ones.
 
 If a search times out, do not repeat it: list the folder, or search `from` or `subject` with a recent `since`.
 
