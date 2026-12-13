@@ -161,14 +161,14 @@ Deno.test("executeListInbox resolves on a session, passes it to the lister, and 
   const resolved = body.indexOf("listFolder = await resolveFolderId(");
   assert(opened !== -1 && opened < resolved, "the session exists before the folder is resolved");
   assert(/resolveFolderId\([^;]*?session: imapSession,\s*\}\);/.test(body), "and the resolve runs on it");
-  assert(/listImapMessages\(\s*inbox,\s*listFolder,\s*limit,\s*offset,\s*unread,\s*imapSession,\s*\)/.test(body));
+  assert(/listImapMessages\(\s*inbox,\s*listFolder,\s*limit,\s*offset,\s*unread,\s*imapSession,\s*apiKey,\s*\)/.test(body));
   assertEquals(body.split("await imapSession?.close();").length - 1, 2, "closed in the resolve catch and in the dispatch finally");
   assert(body.lastIndexOf("} finally {") > body.indexOf("await listImapMessages("));
 });
 
 Deno.test("listImapMessages takes the resolved connection, or opens one, and still owns the close", () => {
   const body = functionSource("listImapMessages");
-  assert(body.includes("client = resolvedOn?.take() ?? await connectInboxImap(inbox, password);"));
+  assert(body.includes("client = resolvedOn?.take() ?? await connectInboxImap(inbox, await imapLoginSecret(inbox));"));
   assert(/\} finally \{[\s\S]*if \(client\) await /.test(body), "one owner, one close");
 });
 

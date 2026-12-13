@@ -162,7 +162,20 @@ export class ByteTicket {
   forced = false;
   /** Refused for CPU: a key's third parallel heavy call on a worker near its limit. */
   cpuRefused = false;
+  sharedListing = false;
   summaryBytes = 0;
+  summaryRows = 0;
+  summaryParseCost = 0;
+  previewDiscarded = 0;
+  previewExtraBytes = 0;
+  sectionProbes = 0;
+  sectionProbeMs = 0;
+  sectionReasons: Record<string, number> = {};
+  sectionFallback(reason: "capability" | "single" | "uid" | "probe" | "shape" | "small" | "response" | "size" | "mime") {
+    const key = "section_fallback_" + reason;
+    this.sectionReasons[key] = (this.sectionReasons[key] ?? 0) + 1;
+    return null;
+  }
   chargedBytes = 0;
   graphAttempts = 0;
   graphPeakSlots = 0;
@@ -550,13 +563,32 @@ export async function chargeSummaryFetch(bytes: number, retained: number): Promi
   }
 }
 
+// The transfer model covers wire handling. Parsing is synchronous and can
+// dominate short FETCHes. Bound elapsed time (which can include preemption)
+// by rows and retained size. Charge it even when the input was below 4 MiB.
+export function finishSummaryParse(start: number, rows: number, retained: number) {
+  const ticket = currentByteTicket();
+  if (!ticket) return;
+  const elapsed = Math.max(0, performance.now() - start);
+  ticket.stages.summary_parse = (ticket.stages.summary_parse ?? 0) + elapsed;
+  ticket.summaryRows += rows;
+  const cost = Math.min(elapsed, 5 + 4 * rows + 150 * retained / MB);
+  ticket.summaryParseCost += cost;
+  workerCpuEstimateMs += cost;
+}
+
 /** Operation metrics, without addresses, IDs, URLs or message data. */
 export function operationMetrics(t = currentByteTicket()): Record<string, number> {
   if (!t) return {};
   return {
-    estimated_cpu_ms: Math.round(WORKER_CPU_MODEL.perCallMs +
+    estimated_cpu_ms: Math.round(WORKER_CPU_MODEL.perCallMs + t.summaryParseCost +
       (t.chargedBytes + t.summaryBytes) / MB * WORKER_CPU_MODEL.perRawMbMs),
     ...(t.summaryBytes ? { summary_wire_bytes: t.summaryBytes, ms_summary_parse: Math.round(t.stages.summary_parse ?? 0) } : {}),
+    ...(t.summaryRows ? { summary_rows: t.summaryRows, preview_discarded_bytes: t.previewDiscarded,
+      preview_extension_bytes: t.previewExtraBytes } : {}),
+    ...(t.sharedListing ? { shared_listing: 1 } : {}),
+    ...(t.sectionProbes ? { section_probes: t.sectionProbes, section_probe_ms: Math.round(t.sectionProbeMs) } : {}),
+    ...t.sectionReasons,
     ...(t.chargedBytes ? { large_transfer_bytes: t.chargedBytes } : {}),
     ...(t.selectiveReads ? { selective_reads: t.selectiveReads, skipped_attachment_bytes: t.skippedAttachmentBytes } : {}),
     ...(t.graphAttempts ? {

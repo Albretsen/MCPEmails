@@ -236,3 +236,29 @@ Deno.test("the connection-limit tool text names the cause and the remedy, and cl
   assert(text.includes("try again"));
   assert(!/nothing was (read|changed|sent)/i.test(text));
 });
+
+Deno.test("busy local IMAP callers poll in order without blocking a different mailbox", async () => {
+  const {store,calls}=memoryStore();
+  const clock=fakeClock();
+  const slept=Promise.withResolvers<void>();
+  const resume=Promise.withResolvers<void>();
+  leaseClock.sleep=()=>{slept.resolve();return resume.promise};
+  configureImapLeaseStore(store);
+  try{
+    const get=(name="a")=>acquireImapLease("test",name,{max:1});
+    const held=await get();
+    const first=get();
+    await slept.promise;
+    const second=get();
+    const other=await get("b");
+    other.release();
+    assertEquals(calls.acquire,3);
+    held.release();
+    resume.resolve();
+    (await first).release();
+    (await second).release();
+  } finally {
+    clock.restore();
+    configureImapLeaseStore(null);
+  }
+});

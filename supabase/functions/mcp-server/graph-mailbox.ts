@@ -1,12 +1,18 @@
 // Graph's limit is per application and mailbox. An unordered batch can
 // consume all four concurrent operations. Share one cross-worker lease
 // among the active requests in this worker, and never hold it over backoff.
+import { isGraphBackground } from "./graph-cooldown.ts";
 import { currentByteTicket } from "./byte-budget.ts";
 import { acquireImapLease } from "./imap-connection-lease.ts";
 
 type Lease = { release(): void; held: boolean };
 type Acquire = (identity: string) => Promise<Lease>;
-type Waiter = { slots: number; admit: () => void };
+type Waiter = {
+  slots: number;
+  background: boolean;
+  since: number;
+  admit: () => void;
+};
 type Lane = { used: number; waiting: Waiter[]; lease: Promise<Lease> };
 
 export class GraphMailboxQueue {
@@ -42,7 +48,21 @@ export class GraphMailboxQueue {
     const slots = batch ? 4 : 1;
     const current = lane;
     await new Promise<void>((admit) => {
-      current.waiting.push({ slots, admit });
+      const waiter = {
+        slots,
+        admit,
+        background: isGraphBackground(),
+        since: start,
+      };
+      // Interactive requests pass fresh background work. Age out priority
+      // after one second so a steady stream cannot starve a rule.
+      const at = waiter.background
+        ? -1
+        : current.waiting.findIndex((w) =>
+          w.background && start - w.since < 1000
+        );
+      if (at < 0) current.waiting.push(waiter);
+      else current.waiting.splice(at, 0, waiter);
       this.drain(current);
     });
     const lease = await lane.lease;

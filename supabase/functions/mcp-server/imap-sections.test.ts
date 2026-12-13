@@ -12,16 +12,16 @@ const body = "Hello\r\nworld!";
 const literal = (s: string) => "{" + s.length + "}\r\n" + s;
 const structure =
   'BODYSTRUCTURE (("TEXT" "PLAIN" NIL NIL NIL "7BIT" 13 2)("APPLICATION" "PDF" NIL NIL NIL "BASE64" 1048576 NIL ("ATTACHMENT" NIL)) "MIXED")';
-function server(size: string) {
+function server(size: string, tree = structure, root = header, part = file) {
   return new ScriptedWire(({ text, tag }) => {
     if (text.includes("BODYSTRUCTURE")) {
-      return "* 1 FETCH (UID 7 RFC822.SIZE 1050000 " + structure + ")\r\n" +
+      return "* 1 FETCH (UID 7 RFC822.SIZE 1050000 " + tree + ")\r\n" +
         tag + " OK probe\r\n";
     }
     if (text.includes("BINARY.SIZE")) {
-      return "* 1 FETCH (UID 7 FLAGS (\\Seen) BODY[HEADER] " + literal(header) +
+      return "* 1 FETCH (UID 7 FLAGS (\\Seen) BODY[HEADER] " + literal(root) +
         " BODY[1.MIME] " + literal(mime) + " BODY[1] " + literal(body) +
-        " BODY[2.MIME] " + literal(file) +
+        " BODY[2.MIME] " + literal(part) +
         " BINARY.SIZE[2] " + size + ")\r\n" + tag + " OK sections\r\n";
     }
     return tag + " OK done\r\n";
@@ -79,4 +79,65 @@ Deno.test("empty tagged UID fetch is distinguished from a protocol failure", asy
     null,
   );
   assertEquals(reason, "empty");
+});
+
+Deno.test("related inline images and text files match the full MIME walk; unnamed inline parts fall back", async () => {
+  for (
+    const [kind, disposition] of [["text/plain", "attachment"], [
+      "image/png",
+      "inline",
+    ]]
+  ) {
+    const root = header.replace("mixed", "related");
+    const part = file.replace("application/pdf", kind).replace(
+      "attachment",
+      disposition,
+    );
+    const full = parseEmailJoined(
+      root + "--abc\r\n" + mime + body + "\r\n--abc\r\n" + part +
+        "QQ==\r\n--abc--\r\n",
+      String,
+    );
+    const partial = parseBatchSections({
+      header: root,
+      mime,
+      body,
+      files: [{ mime: part, size: 1 }],
+    }, String);
+    assertEquals(partial, {
+      ...full,
+      attachments: full.attachments.map(({ filename, mimeType, size }) => ({
+        filename,
+        mimeType,
+        size,
+      })),
+    });
+    const tree = structure.replace("MIXED", "RELATED").replace(
+      '"APPLICATION" "PDF"',
+      kind === "text/plain" ? '"TEXT" "PLAIN"' : '"IMAGE" "PNG"',
+    )
+      .replace(
+        "1048576 NIL",
+        kind === "text/plain" ? "1048576 1 NIL" : "1048576 NIL",
+      ).replace("ATTACHMENT", disposition.toUpperCase());
+    const wire = server("786432", tree, root, part);
+    const client = wire.client<ImapClient>(ImapClient);
+    client.hasCapability = () => true;
+    const result = await client.batchSections(7, { uids: [7, 8] });
+    assert(result);
+    assertEquals(
+      parseBatchSections(result, String)?.attachments[0].mimeType,
+      kind,
+    );
+  }
+  const unnamed = file.replace(/attachment; filename="a.pdf"/, "inline");
+  assertEquals(
+    parseBatchSections({
+      header,
+      mime,
+      body,
+      files: [{ mime: unnamed, size: 1 }],
+    }, String),
+    null,
+  );
 });
