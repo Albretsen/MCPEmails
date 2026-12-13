@@ -43,7 +43,8 @@ export function serverSkillsSettings(): Rec {
  * skill (skills.test.ts).
  */
 export const SKILL_POINTER_HINTS: Readonly<Record<string, string>> = {
-  "organizing-mail": "move, label",
+  // Short on purpose: the paragraph shares SERVER_INSTRUCTIONS_MAX_BYTES.
+  "organizing-mail": "labels",
   rules: "automations",
 };
 
@@ -60,7 +61,7 @@ export const SKILL_POINTER_HINTS: Readonly<Record<string, string>> = {
 export function skillsInstructionsParagraph(files: Readonly<Record<string, string>> = SKILL_FILES): string {
   const names = [...new Set(Object.keys(files).map((key) => key.slice(0, key.indexOf("/"))))].sort();
   const listed = names.map((name) => Object.hasOwn(SKILL_POINTER_HINTS, name) ? `${name} (${SKILL_POINTER_HINTS[name]})` : name);
-  return `SKILLS: before a task, read its how-to at skill://<name>/SKILL.md: ${listed.join(", ")}.`;
+  return `SKILLS: read skill://<name>/SKILL.md before a task: ${listed.join(", ")}.`;
 }
 
 /** Instructions with the SKILLS paragraph appended. */

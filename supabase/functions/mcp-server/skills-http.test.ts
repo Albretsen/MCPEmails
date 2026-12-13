@@ -70,8 +70,10 @@ Deno.test("skills/list: every bundled skill, manifests matching the bytes resour
   assertEquals(skills.map((s: { uri: string }) => s.uri), [
     "skill://attachments/SKILL.md",
     "skill://finding-mail/SKILL.md",
+    "skill://held-sends/SKILL.md",
     "skill://organizing-mail/SKILL.md",
     "skill://rules/SKILL.md",
+    "skill://scheduling-mail/SKILL.md",
     "skill://sending-mail/SKILL.md",
   ]);
   for (const skill of skills) {
@@ -141,8 +143,10 @@ Deno.test("resources/list: a modern client sees each SKILL.md beside the card; l
   assertEquals(skillUris(out.body), [
     "skill://attachments/SKILL.md",
     "skill://finding-mail/SKILL.md",
+    "skill://held-sends/SKILL.md",
     "skill://organizing-mail/SKILL.md",
     "skill://rules/SKILL.md",
+    "skill://scheduling-mail/SKILL.md",
     "skill://sending-mail/SKILL.md",
   ]);
   const rules = listed.find((r: { uri: string }) => r.uri === "skill://rules/SKILL.md");

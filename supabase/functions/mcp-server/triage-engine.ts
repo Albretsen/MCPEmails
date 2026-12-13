@@ -86,6 +86,10 @@ import { RULE_FORWARD_APPROVAL_TTL_MS } from "./mcp-app-approvals.ts";
  */
 export const MAX_RULES_PER_INVOCATION = 20;
 
+/** The enable result's `first_run`: next_run_at there is "due now", not a finished run. */
+export const ENABLE_FIRST_RUN_NOTE =
+  "Due now: the first run starts within about a minute. next_run_at is when it became due; automation_read runs shows each run once it happens.";
+
 /**
  * How many /triage-dispatch invocations pg_cron may fire in the same minute.
  * Keep in step with c_max_requests in public.dispatch_triage_rules().
@@ -3311,6 +3315,10 @@ export async function runAutomationTool(
       return toolOk({
         automation: withCoverage(publicAutomation(data), enableCovered),
         enabled: true,
+        // next_run_at is the moment it became due (now), not a run that has
+        // happened; without this an agent read it as already run (blind test,
+        // 2026-12-13). Scheduler behaviour is unchanged.
+        first_run: ENABLE_FIRST_RUN_NOTE,
         message: [
           pastMailNote(data),
           forwardApprovalNote(
