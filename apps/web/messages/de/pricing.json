@@ -1,4 +1,11 @@
 {
+  "compact": {
+    "free": "Mit einem Postfach testen",
+    "personal": "Für den privaten Gebrauch",
+    "solo": "Für Selbstständige",
+    "pro": "Für Teams",
+    "compare": "Alle Funktionen vergleichen"
+  },
   "meta": {
     "title": "Preise für den KI-E-Mail-MCP-Server: Free bis Business",
     "description": "Free verbindet ein Postfach, Personal drei für $9 pro Monat, Pro bis zu 10 für $19. Business: 10 Postfächer und beliebig viele Personen für $39."

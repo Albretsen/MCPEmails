@@ -1,4 +1,11 @@
 {
+  "compact": {
+    "free": "Prøv med én innboks",
+    "personal": "Til privat bruk",
+    "solo": "For deg som driver alene",
+    "pro": "For team",
+    "compare": "Sammenlign alle funksjoner"
+  },
   "meta": {
     "title": "Priser for e-post-MCP: Gratis, Personal, Pro og Business",
     "description": "Gratis kobler til én innboks, Personal tre for $9 og Pro opptil 10 for $19. Business har 10 postkasser og så mange folk du vil for $39."

@@ -1,4 +1,11 @@
 {
+  "compact": {
+    "free": "Essayez avec une boîte mail",
+    "personal": "Pour un usage personnel",
+    "solo": "Pour les indépendants",
+    "pro": "Pour les équipes",
+    "compare": "Comparer toutes les fonctionnalités"
+  },
   "meta": {
     "title": "Tarifs MCP e-mail : Gratuit, Personal, Pro et Business",
     "description": "Gratuit connecte une boîte. Personal en connecte trois pour 9 $ par mois, Pro jusqu'à 10 pour 19 $. Business : 10 boîtes, personnes illimitées, pour 39 $."

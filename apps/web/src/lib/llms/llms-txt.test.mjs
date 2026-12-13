@@ -99,6 +99,8 @@ test('localized Markdown preserves public steps, answers and pasteable config', 
     assert.ok(md.startsWith(`# [${content.meta.title}](${canonical})`));
     for (const { h } of content.setup) assert.ok(md.includes(h));
     for (const { q } of content.faq ?? []) assert.ok(md.includes(q));
+    if (content.prompt) assert.ok(md.includes(content.prompt.text.replaceAll('{url}', MCP_URL)));
+    if (client.fallbackCommand) assert.ok(md.includes(client.fallbackCommand(MCP_URL)));
     if (client.config) assert.ok(md.includes(client.config(MCP_URL)));
     assert.doesNotMatch(md, /<\/?(?:b|code)>|\{client\}|_sources|undefined/);
   }

@@ -1,4 +1,11 @@
 {
+  "compact": {
+    "free": "Prova con una casella",
+    "personal": "Per uso personale",
+    "solo": "Per chi lavora in proprio",
+    "pro": "Per i team",
+    "compare": "Confronta tutte le funzionalità"
+  },
   "meta": {
     "title": "Prezzi server MCP per email: Free, Personal, Pro, Business",
     "description": "Free collega una casella. Personal ne collega tre a $9 al mese. Pro fino a 10 a $19. Business include 10 caselle e un numero illimitato di persone a $39."

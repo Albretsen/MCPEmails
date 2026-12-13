@@ -1,4 +1,11 @@
 {
+  "compact": {
+    "free": "Teste com uma caixa de entrada",
+    "personal": "Para uso pessoal",
+    "solo": "Para quem trabalha por conta própria",
+    "pro": "Para equipes",
+    "compare": "Comparar todos os recursos"
+  },
   "meta": {
     "title": "Preços do MCP de e-mail: Free, Personal, Pro e Business",
     "description": "O Free conecta uma caixa. O Personal conecta três por US$ 9 por mês, o Pro até 10 por US$ 19 e o Business 10 caixas com quantas pessoas quiser por US$ 39."

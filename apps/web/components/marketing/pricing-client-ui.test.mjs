@@ -379,14 +379,28 @@ const FOUNDER_PRICES = {
   },
 };
 
-function pricingHost(stripePrices) {
+function pricingHost(stripePrices, compact = false) {
   const html = renderToString(
-    createElement(NextIntlClientProvider, { locale: 'en', messages }, createElement(PricingClient, { stripePrices })),
+    createElement(NextIntlClientProvider, { locale: 'en', messages }, createElement(PricingClient, { stripePrices, compact })),
   );
   const host = document.createElement('div');
   host.innerHTML = html;
   return { host, card: host.querySelectorAll('.price-grid .price')[3] };
 }
+
+test('compact cards preserve pricing and checkout while moving details below the grid', () => {
+  const { host: control } = pricingHost(FOUNDER_PRICES);
+  const { host, card } = pricingHost(FOUNDER_PRICES, true);
+  const pricesAndLinks = root => [...root.querySelectorAll('.price-grid .price')].map(el => [
+    el.querySelector('.num').textContent, el.querySelector('a.btn').getAttribute('href'),
+  ]);
+  assert.deepEqual(pricesAndLinks(host), pricesAndLinks(control));
+  assert.deepEqual([...host.querySelectorAll('.price ul')].map(el => el.children.length), [3, 3, 3, 3]);
+  assert.ok(!card.querySelector('[data-founder-line]'));
+  assert.equal(host.querySelector('.compact-founder [data-founder-places]').textContent, '14 of 20 places left');
+  assert.ok(host.querySelector('details#compare .comparison-tbl'));
+  assert.ok(!host.querySelector('.pricing-page-lead'));
+});
 
 test('founder offer open: the Business card prints the founder line and places left', () => {
   const { host, card } = pricingHost(FOUNDER_PRICES);
