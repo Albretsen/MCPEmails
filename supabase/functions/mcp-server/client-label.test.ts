@@ -52,6 +52,9 @@ Deno.test("firstUseClientLabel prefers the handshake for OpenAI, the User-Agent 
 Deno.test("Muse and Muse Code report the Muse chip", () => {
   assertEquals(clientLabel("Muse/1.0"), "muse");
   assertEquals(firstUseClientLabel(null, "Muse Code", null), "muse");
+  assertEquals(firstUseClientLabel(null, "tbh", null), "muse");
+  assertEquals(firstUseClientLabel(null, null, "OAuth: Muse Code (2)"), "muse");
+  assertEquals(firstUseClientLabel(null, null, "OAuth: Museum"), "unknown");
   assertEquals(clientLabel("museum"), "unknown");
 });
 

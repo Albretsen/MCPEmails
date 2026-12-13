@@ -156,7 +156,8 @@ export function chipClientFromHandshakeName(name) {
   if (n.includes('claude-code') || n.includes('claude code') || n.includes('claude_code')) return 'claude_code';
   if (n.includes('claude') || n.includes('anthropic')) return 'claude';
   if (n.includes('openai') || n.includes('chatgpt')) return 'chatgpt';
-  if (/\bmuse\b/.test(n)) return 'muse';
+  // Muse Code 1.4.28 identifies itself as 'tbh' during MCP initialization.
+  if (n === 'tbh' || /\bmuse\b/.test(n)) return 'muse';
   if (n.includes('cursor')) return 'cursor';
   if (n.includes('windsurf') || n.includes('codeium')) return 'windsurf';
   if (n.includes('cline')) return 'cline';
