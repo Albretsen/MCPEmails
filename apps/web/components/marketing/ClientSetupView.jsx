@@ -1,7 +1,8 @@
+import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
 import { Nav, Footer } from './Sections';
-import { MIcon } from '../MarketingPrimitives';
+import SetupBadges from './SetupBadges';
 import RichText from './RichText';
 import { CLIENT_LOGOS } from '../dashboard/clientLogos';
 import { MCP_URL, getClient, relatedClients } from '@/lib/clients/clients.mjs';
@@ -9,7 +10,7 @@ import { orderClients, signupClientParam } from '@/lib/clients/preferred.mjs';
 import { withClientIntent } from '@/lib/connect/intent-carry.mjs';
 import { clientUi, fill } from '@/lib/clients/ui.mjs';
 import { docsPageInstallAction } from '@/lib/clients/install-links.mjs';
-import DocsInstallCta from './DocsInstallCta';
+import DocsInstallCta, { DocsCopyButton } from './DocsInstallCta';
 import ConnectFolds, { ConnectFold } from './ConnectFolds';
 import { ARABIC_GUIDE_PATH } from '@/lib/acquisition-browser-language.mjs';
 
@@ -22,12 +23,11 @@ const ARABIC_GUIDE_LABEL = 'دليل إعداد Claude بالعربية';
  * Server component on purpose. It has no state, no effects and no handlers,
  * and rendering it on the server is what lets the copy live in
  * src/lib/clients/content instead of a next-intl namespace that would ship to
- * every marketing page. Nav and Footer are the only things here that hydrate.
+ * every marketing page. Only navigation and interactive controls hydrate.
  *
  * Every class name used here already exists in styles/marketing.css, borrowed
- * from the provider landing pages and the docs page. The hero buttons are the
- * one client island (DocsInstallCta), for the click event, the copy button and
- * the phone check.
+ * from the provider landing pages and the docs page. DocsInstallCta handles install actions,
+ * clipboard access and the phone check.
  */
 
 /** The client's official logo glyph, white on a rounded tile in its brand colour. */
@@ -56,14 +56,14 @@ function ClientLogo({ color, logo, size = 44 }) {
   );
 }
 
-/** A read-only code block in the docs page's style. No copy button: this is a server component. */
-function CodeBlock({ label, code }) {
+function CodeBlock({ label, code, copyLabels, wrap = false }) {
   return (
     <div className="docs-code-wrap">
       <div className="docs-code-bar">
         <span className="docs-code-lang">{label}</span>
+        {copyLabels && <DocsCopyButton text={code} labels={copyLabels} />}
       </div>
-      <pre className="docs-pre"><code>{code}</code></pre>
+      <pre className="docs-pre" style={wrap ? { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } : undefined}><code>{code}</code></pre>
     </div>
   );
 }
@@ -83,7 +83,8 @@ export function relatedForVisitor(slug, locale, preferred) {
   return [extra, ...related.slice(0, Math.max(0, related.length - 1))];
 }
 
-export default function ClientSetupView({ locale, client, content, preferred = null }) {
+export default async function ClientSetupView({ locale, client, content, preferred = null }) {
+  const t = await getTranslations({ locale, namespace: 'connect' });
   const ui = clientUi(locale).page;
   const related = relatedForVisitor(client.slug, locale, preferred);
   // The signup buttons name this page's client, so onboarding starts on it.
@@ -121,13 +122,11 @@ export default function ClientSetupView({ locale, client, content, preferred = n
               <Link className="btn btn-secondary btn-lg" href="/docs">{ui.ctaSecondary}</Link>
             </div>
           )}
-          <div className="hero-meta">
-            {['meta0', 'meta1', 'meta2'].map((k) => content.hero[k] && (
-              <span className="item" key={k}>
-                <MIcon name="check" size={14} color="var(--mint-600)" /> {content.hero[k]}
-              </span>
-            ))}
-          </div>
+          <SetupBadges
+            t={t}
+            detail={content.hero.meta1}
+            extra={client.slug === 'n8n' ? content.hero.meta0 : null}
+          />
         </div>
       </section>
 
@@ -226,7 +225,7 @@ export default function ClientSetupView({ locale, client, content, preferred = n
           <div className="section-head">
             <div className="eye-label">{ui.how.eyebrow}</div>
             <h2>{fill(ui.how.title, { client: client.name })}</h2>
-            <p className="sub">{ui.how.sub}</p>
+            <p className="sub">{content.prompt?.intro ?? ui.how.sub}</p>
           </div>
           <div className="how-steps">
             {content.setup.map((s, i) => (
@@ -237,6 +236,10 @@ export default function ClientSetupView({ locale, client, content, preferred = n
               </div>
             ))}
           </div>
+
+          {content.prompt && (
+            <CodeBlock label={content.prompt.label} code={fill(content.prompt.text, { url: MCP_URL })} copyLabels={ui.install} wrap />
+          )}
 
           {/* The client's listing in its own directory (ChatGPT: Any Mailbox), when there is one. */}
           {client.listingUrl && content.listingLink && (
@@ -303,6 +306,14 @@ export default function ClientSetupView({ locale, client, content, preferred = n
                 </div>
               ))}
             </div>
+            {client.fallbackCommand && (
+              <CodeBlock label={ui.config.terminal} code={client.fallbackCommand(MCP_URL)} copyLabels={ui.install} />
+            )}
+            {client.fallbackGuide && (
+              <p className="how-guide-link">
+                <a href={client.fallbackGuide} target="_blank" rel="noopener noreferrer">{client.fallbackGuide}</a>
+              </p>
+            )}
           </div>
         </section>
       )}

@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://www.meta.com/help/superintelligence/1687253048996149/",
+    "https://dev.meta.ai/docs/muse-code/extending",
+    "Muse Code 1.4.28 CLI (2026-12-13), https://dev.meta.ai/docs/muse-code/changelog",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/components/auth/AuthorizeApp.jsx"
+  ],
+  "meta": {
+    "title": "Conecte seu e-mail ao Meta Muse e ao Muse Code com MCP",
+    "description": "Crie um conector de e-mail no Meta Muse. Copie a mensagem ou o comando do Muse Code, entre com OAuth e teste o acesso somente para leitura."
+  },
+  "hero": {
+    "eyebrow": "Meta Muse",
+    "titleLine1": "Conecte sua caixa de entrada",
+    "titleLine2": "ao Meta Muse",
+    "lead": "Encontre a última fatura no e-mail do trabalho ou pergunte quais mensagens precisam de resposta. O MCPEmails conecta o Muse ao Outlook, Microsoft 365, Gmail, iCloud e outras contas IMAP.",
+    "meta1": "Acesso com OAuth",
+    "answer": "Peça ao Muse para criar um conector personalizado para https://mcpemails.com/api/mcp. Entre no MCPEmails e escolha as caixas de entrada que o Muse pode usar."
+  },
+  "method": {
+    "title": "O que o Muse pode fazer?",
+    "body": "Comece com acesso somente para leitura para ler e pesquisar. O envio exige <code>send:email</code>. Você também pode exigir aprovação humana antes de cada envio."
+  },
+  "prompt": {
+    "intro": "Use a mensagem abaixo em uma conversa com o Muse. Para usar o terminal, vá para Muse Code.",
+    "label": "Cole no Muse",
+    "text": "Crie um conector personalizado chamado MCPEmails para o servidor MCP remoto em {url} com Streamable HTTP e OAuth. Mostre o link de acesso. Após conectar, liste minhas caixas de entrada sem abrir nem alterar mensagens."
+  },
+  "setup": [
+    {
+      "h": "Conecte uma conta",
+      "p": "Entre no MCPEmails e adicione uma conta em Caixas de entrada."
+    },
+    {
+      "h": "Abra o Muse",
+      "p": "Copie a mensagem abaixo para uma nova conversa em <code>muse.ai</code>."
+    },
+    {
+      "h": "Confira o acesso",
+      "p": "Verifique se a página de acesso está em <code>mcpemails.com</code>. Selecione uma caixa e acesso somente para leitura."
+    },
+    {
+      "h": "Confira o resultado",
+      "p": "Confirme que o Muse mostra a caixa correta. Peça para procurar a última fatura pelo assunto."
+    }
+  ],
+  "fallback": {
+    "eyebrow": "Muse Code",
+    "title": "Configure o e-mail no Muse Code",
+    "sub": "O terminal usa uma conexão separada.",
+    "steps": [
+      {
+        "h": "Abra o terminal",
+        "p": "Confira a versão com <code>muse --version</code>."
+      },
+      {
+        "h": "Adicione o servidor",
+        "p": "Execute o comando abaixo. A opção <code>--user</code> salva o servidor nas configurações do usuário."
+      },
+      {
+        "h": "Entre na conta",
+        "p": "Execute <code>muse mcp login mcpemails --scope read:email</code> e aprove o acesso no navegador."
+      },
+      {
+        "h": "Confira as ferramentas",
+        "p": "Execute <code>/mcp</code> no Muse Code e procure <code>inbox_list</code>."
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "O Muse pede uma senha ou chave",
+      "p": "Mantenha suas credenciais fora do chat. Peça um link de acesso OAuth para o servidor MCP remoto. Pare se não reconhecer o domínio."
+    },
+    {
+      "h": "O Muse Code mostra o erro 401",
+      "p": "Execute <code>muse mcp login mcpemails --scope read:email</code> novamente. Se o registro falhar, confira se <code>mcp_oauth_dynamic_client_registration</code> foi desativado."
+    }
+  ],
+  "faq": [
+    {
+      "q": "O conector precisa estar no diretório?",
+      "a": "Não. Peça ao Muse para criar um conector personalizado pelo chat. A Meta não analisa esses conectores. Confira as permissões antes de aprovar."
+    },
+    {
+      "q": "Como desconecto o Muse?",
+      "a": "Revogue o acesso OAuth correspondente em Chaves de API no painel do MCPEmails. No Muse Code, execute <code>muse mcp logout mcpemails</code> para sair localmente."
+    }
+  ],
+  "ctaBand": {
+    "title": "Experimente o Muse com uma conta",
+    "sub": "Faça uma busca somente para leitura. Você pode alterar as permissões depois."
+  }
+}

@@ -11,6 +11,7 @@ import { resolveDefaultAccess, resolvePresets } from '@/lib/oauth/consent-preset
 import { isRedirectToForRegisteredUri, isSafeRedirectScheme } from '@/lib/oauth/redirect-scheme';
 import { authorizationResponseUrl } from '@/lib/oauth/authorization-response';
 import { leaveForClient } from '@/lib/oauth/leave-for-client';
+import { chipClientFromUrl } from '@/lib/onboarding/clients.mjs';
 import { switchAccount } from '@/lib/auth/switch-account';
 
 // The onboarding inbox step, only for a consent that shows it (inboxStep prop).
@@ -719,8 +720,9 @@ export function AuthorizeApp({
       // The server will redirect to redirect_uri?code=...&state=... in its
       // response. We follow that redirect here.
       const { redirect_to } = await res.json();
+      const clientLabel = chipClientFromUrl(redirectUri) ?? client.client_id;
       trackProductEvent('mcp_connection_authorized', {
-        client: ['claude', 'chatgpt', 'cursor', 'vscode', 'cline', 'windsurf', 'gemini', 'zed', 'jetbrains', 'raycast', 'warp', 'curl'].includes(client.client_id) ? client.client_id : 'unknown',
+        client: ['claude', 'chatgpt', 'cursor', 'vscode', 'cline', 'windsurf', 'gemini', 'zed', 'jetbrains', 'raycast', 'warp', 'muse', 'curl'].includes(clientLabel) ? clientLabel : 'unknown',
         scope_profile: scopeProfile(selectedScopes.map((scope) => scope.scope)),
       });
       if (redirect_to) {

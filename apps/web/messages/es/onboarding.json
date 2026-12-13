@@ -111,7 +111,8 @@
         "username": "Nombre de usuario, si no es tu dirección de correo",
         "advanced": "Avanzado",
         "noteTOnline": "T-Online solo acepta aquí la Passwort für E-Mail-Programme, no la contraseña de Telekom Login. Configúrala en el E-Mail Center, en Einstellungen, luego Passwörter.",
-        "noteYahooJapan": "Yahoo! JAPAN no tiene contraseñas de aplicación. En los ajustes de correo de Yahoo! JAPAN, permite otras apps de correo y activa IMAP y SMTP; luego usa la contraseña de tu Yahoo! JAPAN ID."
+        "noteYahooJapan": "Yahoo! JAPAN no tiene contraseñas de aplicación. En los ajustes de correo de Yahoo! JAPAN, permite otras apps de correo y activa IMAP y SMTP; luego usa la contraseña de tu Yahoo! JAPAN ID.",
+        "fastmail": "Para esta configuración, Fastmail requiere una contraseña de aplicación con acceso a «Mail, Contacts & Calendars», incluso sin verificación en dos pasos."
       },
       "password": {
         "labelApp": "Contraseña de aplicación",
@@ -125,7 +126,7 @@
         "yahooNotice": "Algunas cuentas de Yahoo ya no ofrecen contraseñas de aplicación. Si la tuya no tiene la opción Generar contraseña de aplicación, todavía no se puede conectar."
       },
       "trust": {
-        "appPassword": "Una contraseña de aplicación solo abre tu correo. Se guarda cifrada en Estocolmo y puedes revocarla cuando quieras.",
+        "appPassword": "Guardamos tu contraseña de aplicación cifrada en Estocolmo. Puedes revocarla en cualquier momento desde tu proveedor.",
         "mailboxPassword": "Se guarda cifrada en Estocolmo. Desconéctala cuando quieras."
       },
       "connect": "Conectar",
@@ -199,6 +200,11 @@
       "claudeAfter": "En Claude, haz clic en Continuar, luego en Añadir y luego en Conectar.",
       "commandAfter": "Después abre {client} e inicia sesión en MCPEmails cuando te lo pida.",
       "configLead": "Añade esto a {file}, recarga {client} e inicia sesión en MCPEmails cuando te lo pida.",
+      "muse": {
+        "label": "Pega esto en un chat de Muse",
+        "prompt": "Crea un conector personalizado llamado MCPEmails para el servidor MCP de {url} con Streamable HTTP y OAuth. Muéstrame el enlace de inicio de sesión. Una vez conectado, enumera mis buzones sin abrir ni modificar mensajes.",
+        "after": "Inicia sesión en mcpemails.com. Para empezar, elige un buzón y acceso de solo lectura."
+      },
       "genericOauth": "En {client}, añade un servidor MCP de tipo HTTP, pega la URL de abajo e inicia sesión en MCPEmails cuando te lo pida.",
       "manual": "Configurarlo a mano",
       "continue": "Ya lo añadí",
@@ -211,7 +217,7 @@
       },
       "key": {
         "creating": "Creando una clave API para {client}",
-        "ready": "Hemos creado una clave API para {client} con acceso Estándar (leer, borradores, enviar). Cópiala ahora: solo se muestra una vez.",
+        "ready": "Hemos creado una clave API para {client} con acceso Estándar (leer, buscar y enviar correos, gestionar borradores y buscar contactos). Cópiala ahora: solo se muestra una vez.",
         "failed": "No se pudo crear la clave API. Crea una en el panel, en Claves API.",
         "limit": "Tu plan no tiene sitio para otra clave API. Elimina una en el panel y recarga esta página.",
         "retry": "Reintentar",
@@ -292,6 +298,7 @@
       "title": "{client} todavía no se ha conectado",
       "claude": "Recarga claude.ai y abre un chat nuevo. En Claude Desktop, cierra la app del todo y vuelve a abrirla.",
       "chatgpt": "Abre un chat nuevo en ChatGPT, escribe @ y elige Any Mailbox (o MCPEmails, si lo añadiste como servidor MCP personalizado).",
+      "muse": "Vuelve a pedir a Muse el enlace de acceso a MCPEmails y termina de iniciar sesión en mcpemails.com.",
       "editor": "Recarga la ventana de {client} y comprueba que MCPEmails aparece como conectado en su lista MCP. Si no, vuelve a pegar la URL.",
       "cli": "Cierra y vuelve a abrir {client}, y comprueba que MCPEmails aparece en la lista y conectado.",
       "api": "Vuelve a enviar la petición y comprueba que la cabecera Authorization lleva tu clave."

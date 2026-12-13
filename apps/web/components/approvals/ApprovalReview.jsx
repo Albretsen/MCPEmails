@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Btn, Icon } from '../Primitives';
 import { hasSenderWarning } from '@/lib/approvals/no-approval';
+import { LocalTime, useScheduledSend } from './ApprovalTime';
 import { OriginalMessage, formatBytes } from './OriginalMessage';
 import { deliveryInFlight, deliveryReasonText, formatTimeLeft, useNow } from './approvalDisplay';
 
@@ -27,37 +28,6 @@ import { deliveryInFlight, deliveryReasonText, formatTimeLeft, useNow } from './
  * CSRF token) and keeps the buttons disabled until that newer version is on
  * screen. The reviewer then decides on what will actually be sent.
  */
-
-const noopSubscribe = () => () => {};
-
-/**
- * True after hydration. Used instead of a setState-in-effect so the server and
- * the first client render agree, then the client upgrades to a local time.
- */
-function useIsClient() {
-  return useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
-}
-
-/**
- * A timestamp the reviewer can trust. Server-rendered as an explicit UTC
- * stamp (identical on both sides, so no hydration mismatch), then upgraded to
- * the viewer's own locale and timezone once hydrated.
- */
-function LocalTime({ iso, fallback }) {
-  const isClient = useIsClient();
-  if (!iso) return <>{fallback}</>;
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return <>{fallback}</>;
-  return (
-    <time dateTime={iso}>
-      {isClient ? parsed.toLocaleString() : `${iso.slice(0, 16).replace('T', ' ')} UTC`}
-    </time>
-  );
-}
 
 /** How often to look again while an approved send is on its way, and for how long. */
 const DELIVERY_POLL_MS = 3000;
@@ -97,6 +67,7 @@ function StatusBanner({ tone, icon, title, children }) {
 export function ApprovalReview({ review, csrfToken, linkToken = null, intent = null, linkDead = false }) {
   const t = useTranslations('dashboard');
   const router = useRouter();
+  const scheduled = useScheduledSend(review.send_at);
   const [submitting, setSubmitting] = useState(null);
   const [outcome, setOutcome] = useState(null);
   const [failure, setFailure] = useState(null);
@@ -202,13 +173,14 @@ export function ApprovalReview({ review, csrfToken, linkToken = null, intent = n
     </StatusBanner>
   ) : null;
 
+  const outcomeKey = outcome === 'reject' ? 'rejected' : scheduled ? 'scheduled' : 'approved';
   const banner = (decided && outcome === 'approve' && deliveryBanner) || (state === 'approved' && deliveryBanner) || (decided ? (
     <StatusBanner
       tone={outcome === 'approve' ? 'good' : 'neutral'}
       icon={outcome === 'approve' ? 'check' : 'x'}
-      title={t(outcome === 'approve' ? 'approvals.review.done.approvedTitle' : 'approvals.review.done.rejectedTitle')}
+      title={t(`approvals.review.done.${outcomeKey}Title`)}
     >
-      {t(outcome === 'approve' ? 'approvals.review.done.approvedBody' : 'approvals.review.done.rejectedBody')}
+      {t(`approvals.review.done.${outcomeKey}Body`)}
     </StatusBanner>
   ) : raced ? (
     <StatusBanner tone="warn" icon="alert-triangle" title={t('approvals.review.states.decidedElsewhereTitle')}>
@@ -224,7 +196,7 @@ export function ApprovalReview({ review, csrfToken, linkToken = null, intent = n
       icon={state === 'approved' ? 'check' : state === 'expired' ? 'alert-triangle' : 'x'}
       title={t(`approvals.review.states.${state}Title`)}
     >
-      {state === 'expired' ? t(expiredBodyKey) : t(`approvals.review.states.${state}Body`)}
+      {state === 'expired' ? t(expiredBodyKey) : state === 'approved' && scheduled ? t('approvals.review.done.scheduledBody') : t(`approvals.review.states.${state}Body`)}
     </StatusBanner>
   ) : null);
 
@@ -243,11 +215,11 @@ export function ApprovalReview({ review, csrfToken, linkToken = null, intent = n
         {live ? (
           <div className="review-head">
             <span className="review-kicker">{t('approvals.review.kicker')}</span>
-            <h1>{t(isRule ? 'approvals.review.titleRule' : 'approvals.review.title')}</h1>
+            <h1>{t(isRule ? 'approvals.review.titleRule' : scheduled ? 'approvals.review.scheduleTitle' : 'approvals.review.title')}</h1>
             <p className="sub">
               {isRule
                 ? t('approvals.review.subtitleRule', { rule: review.rule_name ?? t('approvals.panel.unnamedRule') })
-                : t('approvals.review.subtitle')}
+                : t(scheduled ? 'approvals.review.scheduleSub' : 'approvals.review.subtitle')}
             </p>
           </div>
         ) : null}
@@ -314,7 +286,8 @@ export function ApprovalReview({ review, csrfToken, linkToken = null, intent = n
 
             {review.send_at ? (
               <Row label={t('approvals.review.sendAt')}>
-                <span className="review-strong"><LocalTime iso={review.send_at} fallback="" /></span>
+                <span className="review-strong"><LocalTime iso={review.send_at} fallback={t('approvals.review.unknownTime')} /></span>
+                {live && !scheduled ? <div className="review-muted">{t('approvals.review.timePassed')}</div> : null}
               </Row>
             ) : null}
 
@@ -446,7 +419,7 @@ export function ApprovalReview({ review, csrfToken, linkToken = null, intent = n
               disabled={submitting !== null || awaitingFresh || review.approvable === false}
               onClick={() => decide('approve')}
             >
-              {submitting === 'approve' ? t('approvals.review.working') : t('approvals.review.approve')}
+              {submitting === 'approve' ? t('approvals.review.working') : t(scheduled ? 'approvals.review.schedule' : 'approvals.review.approve')}
             </Btn>
           </div>
         ) : (

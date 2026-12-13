@@ -22,7 +22,7 @@
 
 import { bytesToByteString } from "./byte-string.ts";
 import { Buffer } from "node:buffer";
-import { recordStage, reserveForIncomingBytes } from "./byte-budget.ts";
+import { chargeSummaryFetch, currentByteTicket, finishSummaryParse, recordStage, reserveForIncomingBytes } from "./byte-budget.ts";
 
 const ABOVE_ONE_OCTET_TEXT = /[^\x00-\xff]/;
 import { IMAP_MAX_LITERAL_BYTES } from "./file-limits.ts";
@@ -672,6 +672,8 @@ interface ReadTaggedOptions {
    * inbox's email_search/email_list).
    */
   truncateLiteralBytes?: number;
+  /** Only BODY[1] may be shortened to this limit. Preserve other literals. */
+  previewPrefixBytes?: number;
   /**
    * Called with a captured literal's octet count before its bytes are read,
    * so the caller can wait for room in the isolate's byte budget
@@ -1974,12 +1976,17 @@ export class ImapClient {
         this.gmailSummaryItems(options.gmailLabels === true)
       })${CRLF}`,
     );
+    const before = this.bytesRead;
+    const prefixBytes = previewPart === "" ? 0 : summaryPreviewBytes();
     const resp = await this.readTagged(tag, {
+      previewPrefixBytes: prefixBytes,
       maxLiteralBytes: options.maxLiteralBytes,
       truncateLiteralBytes: SUMMARY_LITERAL_TRUNCATE_BYTES,
     });
+    const retained = resp.untagged.reduce((n, line) => n + line.length, 0);
+    await chargeSummaryFetch(this.bytesRead - before, retained);
+    const parseStart = performance.now();
     const summaries: ImapMessageSummary[] = [];
-    const prefixBytes = previewPart === "" ? 0 : summaryPreviewBytes();
     const cut = new Map<number, PreviewCut>();
     if (resp.status === "OK") {
       for (const line of resp.untagged) {
@@ -1988,6 +1995,7 @@ export class ImapClient {
         if (parsed) summaries.push(parsed);
       }
     }
+    finishSummaryParse(parseStart, summaries.length, retained);
     if (cut.size > 0) await this.extendCutPreviewsUnlocked(summaries, cut, prefixBytes);
     return { status: resp.status, text: resp.text, summaries };
   }
@@ -2016,11 +2024,17 @@ export class ImapClient {
     if (more <= 0) return;
     const tag = this.nextTag();
     await this.write(`${tag} UID FETCH ${[...cut.keys()].join(",")} (UID BODY.PEEK[1]<${prefixBytes}.${more}>)${CRLF}`);
+    const before = this.bytesRead;
     const resp = await this.readTagged(tag, {
       maxLiteralBytes: PREVIEW_EXTENDED_BYTES * 2,
       truncateLiteralBytes: more,
     });
+    const retained = resp.untagged.reduce((n, line) => n + line.length, 0);
+    await chargeSummaryFetch(this.bytesRead - before, retained);
+    const parseStart = performance.now();
     if (resp.status !== "OK") return;
+    const ticket = currentByteTicket();
+    if (ticket) ticket.previewExtraBytes += this.bytesRead - before;
     const byUid = new Map(summaries.map((s) => [s.uid, s]));
     for (const line of resp.untagged) {
       if (!/^\* \d+ FETCH /.test(line)) continue;
@@ -2031,6 +2045,68 @@ export class ImapClient {
       if (!entry || !summary) continue;
       summary.preview = cleanPreviewFromBodyPart(entry.source + continuation.source, entry.part);
     }
+    finishSummaryParse(parseStart, cut.size, retained);
+  }
+
+  /** One metadata probe per batch/folder. BINARY.SIZE is the decoded size,
+   * unlike the wire octets reported by BODYSTRUCTURE. */
+  async batchSections(uid: number, batch: SectionBatch) {
+    const ticket = currentByteTicket();
+    const fallback = (reason: Parameters<NonNullable<typeof ticket>["sectionFallback"]>[0]) =>
+      ticket?.sectionFallback(reason) ?? null;
+    if (!this.hasCapability("BINARY")) return fallback("capability");
+    if (batch.uids.length < 2) return fallback("single");
+    if (!batch.uids.every(validUid) || !batch.uids.includes(uid)) return fallback("uid");
+    return await this.runExclusive(async () => {
+      if (batch.client !== this) {
+        batch.client = this;
+        batch.plans = new Map();
+        batch.small = new Set();
+        batch.failedProbe = false;
+        const start = performance.now();
+        const tag = this.nextTag();
+        await this.write(tag + " UID FETCH " + batch.uids.join(",") + " (UID RFC822.SIZE BODYSTRUCTURE)" + CRLF);
+        const before = this.bytesRead;
+        const probe = await this.readTagged(tag, { truncateLiteralBytes: SUMMARY_LITERAL_TRUNCATE_BYTES });
+        await chargeSummaryFetch(this.bytesRead - before, probe.untagged.reduce((n, line) => n + line.length, 0));
+        if (ticket) {
+          ticket.sectionProbes++;
+          ticket.sectionProbeMs += performance.now() - start;
+        }
+        if (probe.status !== "OK") batch.failedProbe = true;
+        for (const line of probe.untagged) {
+          const attrs = sectionAttributes(line);
+          if (Number(attrs.get("RFC822.SIZE")) <= 1024 * 1024) batch.small.add(Number(attrs.get("UID")));
+          const plan = sectionPlan(attrs);
+          if (plan) batch.plans.set(Number(attrs.get("UID")), plan);
+        }
+      }
+      const plan = batch.plans?.get(uid);
+      if (batch.failedProbe) return fallback("probe");
+      if (!plan) return fallback(batch.small?.has(uid) ? "small" : "shape");
+      const files = plan.map((_, i) => "BODY.PEEK[" + (i+2) + ".MIME] BINARY.SIZE[" + (i+2) + "]");
+      const tag = this.nextTag();
+      await this.write(tag + " UID FETCH " + uid +
+        " (UID FLAGS BODY.PEEK[HEADER] BODY.PEEK[1.MIME] BODY.PEEK[1] " + files.join(" ") + ")" + CRLF);
+      const resp = await this.readTagged(tag, { captureLiterals: true, beforeLiteral: reserveForIncomingBytes });
+      if (resp.status !== "OK") return fallback("response");
+      for (const line of resp.untagged) {
+        const attrs = sectionAttributes(line);
+        const flags = attrs.get("FLAGS");
+        if (attrs.get("UID") !== String(uid) || !Array.isArray(flags)) continue;
+        const part = (key: string) => {
+          const v = attrs.get("BODY[" + key + "]");
+          return typeof v === "string" && literalIndex(v) !== null ? resolveLiteral(v, resp.literals) : "";
+        };
+        const files = plan.map((encoded, i) => ({
+          mime: part((i+2) + ".MIME"), encoded, size: Number(attrs.get("BINARY.SIZE[" + (i+2) + "]")),
+        }));
+        if (!files.every(f => Number.isSafeInteger(f.size) && f.size > 0 && f.size <= f.encoded * 0.75)) return fallback("size");
+        return { flags: flags.filter((f): f is string => typeof f === "string"),
+          header: part("HEADER"), mime: part("1.MIME"), body: part("1"), files };
+      }
+      return fallback("response");
+    }, "fetch");
   }
 
   /**
@@ -2050,7 +2126,7 @@ export class ImapClient {
    */
   fetchMessageRaw(
     uid: number,
-    options: { maxLiteralBytes?: number; asBytes?: boolean } = {},
+    options: { maxLiteralBytes?: number; asBytes?: boolean; onMiss?: (reason: "empty" | "malformed") => void } = {},
   ): Promise<ImapRawMessage | null> {
     return this.runExclusive(async () => {
       const tag = this.nextTag();
@@ -2068,10 +2144,10 @@ export class ImapClient {
         throw new Error(`UID FETCH failed: ${resp.text}`);
       }
       const line = resp.untagged.find((l) => /^\* \d+ FETCH /.test(l));
-      if (!line) return null;
+      if (!line) { options.onMiss?.("empty"); return null; }
 
       const open = line.indexOf("(");
-      if (open === -1) return null;
+      if (open === -1) { options.onMiss?.("malformed"); return null; }
       const tokens = tokenize(line.slice(open));
       const attrs = Array.isArray(tokens[0]) ? tokens[0] : tokens;
 
@@ -3080,7 +3156,14 @@ export class ImapClient {
         let litMatch = /\{(\d+)\}$/.exec(line);
         while (litMatch) {
           const n = Number(litMatch[1]);
-          const keep = options.truncateLiteralBytes;
+          let keep = options.truncateLiteralBytes;
+          // A few servers return the whole part despite <0.N>. Drain it,
+          // but don't escape and tokenize bytes the preview will discard.
+          if (options.previewPrefixBytes && /(?:^|[ (])BODY\[1\](?:<0>)? \{\d+\}$/i.test(line.slice(-64))) {
+            keep = options.previewPrefixBytes;
+            const ticket = currentByteTicket();
+            if (ticket && n > keep) ticket.previewDiscarded += n - keep;
+          }
           if (oversized === null && keep !== undefined && n > keep) {
             const literal = await this.readExact(keep);
             await this.discardExact(n - keep);
@@ -4111,34 +4194,27 @@ function tokenize(input: string): Token[] {
   }
 
   function parseQuoted(): string {
-    i++; // consume opening quote
-    let s = "";
+    let start = ++i;
+    let value = "";
     while (i < input.length) {
-      const ch = input[i];
-      if (ch === "\\") {
-        s += input[i + 1] ?? "";
-        i += 2;
-        continue;
+      const ch = input[i++];
+      if (ch === '"') return value + input.slice(start, i - 1);
+      if (ch === "\\" && i < input.length) {
+        value += input.slice(start, i - 1) + input[i++];
+        start = i;
       }
-      if (ch === '"') {
-        i++;
-        return s;
-      }
-      s += ch;
-      i++;
     }
-    return s;
+    return value + input.slice(start);
   }
 
   function parseAtom(): string {
-    let s = "";
+    const start = i;
     while (i < input.length) {
       const ch = input[i];
       if (ch === " " || ch === "(" || ch === ")" || ch === '"') break;
-      s += ch;
       i++;
     }
-    return s;
+    return input.slice(start, i);
   }
 
   const result: Token[] = [];
@@ -4150,9 +4226,60 @@ function tokenize(input: string): Token[] {
       i++;
     } else if (ch === '"') {
       result.push(parseQuoted());
+    } else if (ch === ")") {
+      return []; // Unmatched close. parseAtom would consume zero characters.
     } else {
       result.push(parseAtom());
     }
   }
   return result;
+}
+
+export interface SectionBatch {
+  uids: number[];
+  selection?: number;
+  missing?: Set<number>;
+  small?: Set<number>;
+  failedProbe?: boolean;
+  client?: ImapClient;
+  plans?: Map<number, number[]>;
+}
+
+function validUid(uid: number) {
+  return Number.isSafeInteger(uid) && uid > 0 && uid <= 0xffffffff;
+}
+
+function sectionAttributes(line: string) {
+  const attrs = new Map<string, Token>();
+  if (!/^\* \d+ FETCH \(/i.test(line)) return attrs;
+  const list = tokenize(line.slice(line.indexOf("(")))[0];
+  if (Array.isArray(list)) {
+    for (let i = 0; i + 1 < list.length; i += 2) {
+      const name = list[i];
+      if (typeof name === "string") attrs.set(name.toUpperCase(), list[i+1]);
+    }
+  }
+  return attrs;
+}
+
+function sectionPlan(attrs: Map<string, Token>) {
+  const size = Number(attrs.get("RFC822.SIZE"));
+  const tree = attrs.get("BODYSTRUCTURE");
+  if (!Number.isSafeInteger(size) || size > DEFAULT_MAX_LITERAL_BYTES ||
+      !Array.isArray(tree) || !Array.isArray(tree[0])) return null;
+  const count = tree.findIndex(t => !Array.isArray(t));
+  if (count < 2 || count > 16 || !/^(mixed|related)$/i.test(String(tree[count]))) return null;
+  const bytes: number[] = [];
+  for (const part of tree.slice(1, count)) {
+    if (!Array.isArray(part) || typeof part[0] !== "string" ||
+        /^(multipart|message)$/i.test(part[0]) || String(part[5]).toUpperCase() !== "BASE64") return null;
+    // Text leaves include a line count before the extension fields.
+    const disposition = part[/^text$/i.test(part[0]) ? 9 : 8];
+    if (!Array.isArray(disposition) || !/^(attachment|inline)$/i.test(String(disposition[0]))) return null;
+    const n = Number(part[6]);
+    if (!Number.isSafeInteger(n) || n <= 0) return null;
+    bytes.push(n);
+  }
+  const total = bytes.reduce((a,b) => a+b, 0);
+  return total >= 1024 * 1024 && total < size ? bytes : null;
 }

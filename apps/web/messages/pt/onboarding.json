@@ -111,7 +111,8 @@
         "username": "Nome de login, se não for seu endereço de e-mail",
         "advanced": "Avançado",
         "noteTOnline": "O T-Online aceita aqui só a Passwort für E-Mail-Programme, não a senha do Telekom Login. Defina-a no E-Mail Center em Einstellungen, depois Passwörter.",
-        "noteYahooJapan": "O Yahoo! JAPAN não tem senhas de app. Nas configurações de e-mail do Yahoo! JAPAN, permita outros apps de e-mail e ative IMAP e SMTP; depois use a senha do seu Yahoo! JAPAN ID."
+        "noteYahooJapan": "O Yahoo! JAPAN não tem senhas de app. Nas configurações de e-mail do Yahoo! JAPAN, permita outros apps de e-mail e ative IMAP e SMTP; depois use a senha do seu Yahoo! JAPAN ID.",
+        "fastmail": "Nesta configuração, o Fastmail exige uma senha de app com acesso a “Mail, Contacts & Calendars”, mesmo sem verificação em duas etapas."
       },
       "password": {
         "labelApp": "Senha de app",
@@ -125,7 +126,7 @@
         "yahooNotice": "Algumas contas do Yahoo não oferecem mais senha de app. Se a sua não tem a opção Generate app password (gerar senha de app), ela ainda não pode ser conectada."
       },
       "trust": {
-        "appPassword": "Uma senha de app abre apenas seus e-mails. Guardada criptografada em Estocolmo, e você pode revogá-la quando quiser.",
+        "appPassword": "Armazenamos sua senha de app criptografada em Estocolmo. Você pode revogá-la a qualquer momento no seu provedor.",
         "mailboxPassword": "Guardada criptografada em Estocolmo. Desconecte quando quiser."
       },
       "connect": "Conectar",
@@ -199,6 +200,11 @@
       "claudeAfter": "No Claude, clique em Continue (continuar), depois em Add (adicionar) e em Connect (conectar).",
       "commandAfter": "Depois abra o {client} e entre no MCPEmails quando ele pedir.",
       "configLead": "Adicione isto a {file}, depois recarregue o {client} e entre no MCPEmails quando ele pedir.",
+      "muse": {
+        "label": "Cole isto em uma conversa com o Muse",
+        "prompt": "Crie um conector personalizado chamado MCPEmails para o servidor MCP em {url} com Streamable HTTP e OAuth. Mostre o link de acesso. Após a conexão, liste minhas caixas de entrada sem abrir nem alterar mensagens.",
+        "after": "Entre em mcpemails.com. Para começar, selecione uma caixa de entrada e acesso somente para leitura."
+      },
       "genericOauth": "No {client}, adicione um servidor MCP do tipo HTTP, cole a URL abaixo e entre no MCPEmails quando ele pedir.",
       "manual": "Configurar manualmente",
       "continue": "Já adicionei",
@@ -211,7 +217,7 @@
       },
       "key": {
         "creating": "Criando uma chave de API para o {client}",
-        "ready": "Criamos uma chave de API para o {client} com acesso Padrão (ler, rascunhos, enviar). Copie agora: ela é mostrada uma única vez.",
+        "ready": "Criamos uma chave de API para o {client} com acesso Padrão (ler, pesquisar e enviar e-mails, gerenciar rascunhos e buscar contatos). Copie agora: ela é mostrada uma única vez.",
         "failed": "Não foi possível criar uma chave de API. Crie uma no painel, em Chaves de API.",
         "limit": "Este plano não tem espaço para outra chave de API. Remova uma no painel e recarregue esta página.",
         "retry": "Tentar de novo",
@@ -292,6 +298,7 @@
       "title": "O {client} ainda não se conectou",
       "claude": "Recarregue o claude.ai e comece um chat novo. No Claude Desktop, feche o app por completo e abra de novo.",
       "chatgpt": "Abra um chat novo no ChatGPT, digite @ e escolha Any Mailbox (ou MCPEmails, se você o adicionou como servidor MCP personalizado).",
+      "muse": "Peça ao Muse o link de acesso ao MCPEmails novamente e conclua o login em mcpemails.com.",
       "editor": "Recarregue a janela do {client} e confira se o MCPEmails aparece como conectado na lista de MCP. Se não aparecer, cole a URL de novo.",
       "cli": "Feche e reabra o {client}, depois confira se o MCPEmails está listado e conectado.",
       "api": "Envie a requisição de novo e confira se o cabeçalho Authorization leva sua chave."

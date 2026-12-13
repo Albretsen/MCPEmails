@@ -32,6 +32,7 @@ const CLIENT_NEEDLES: ReadonlyArray<readonly [string, string]> = [
 
 export function clientLabel(userAgent: string | null): string {
   const ua = (userAgent ?? "").toLowerCase();
+  if (/\bmuse\b/.test(ua)) return "muse";
   for (const [needle, client] of CLIENT_NEEDLES) if (ua.includes(needle)) return client;
   return "unknown";
 }
@@ -85,6 +86,10 @@ export function firstUseClientLabel(
   if (openAi) return openAi;
   const fromUa = clientLabel(userAgent);
   if (fromUa !== "unknown") return fromUa;
+  // Muse Code 1.4.28 sends no User-Agent and initializes as "tbh".
+  // Prefer the OAuth registration name when the header is absent.
+  if (/^OAuth: Muse( Code)?( \(\d+\))?$/i.test((keyName ?? "").trim())) return "muse";
+  if (clientName === "tbh") return "muse";
   return clientName ? clientLabel(clientName) : "unknown";
 }
 

@@ -42,6 +42,11 @@
       "step2": "Scegli \"HTTP (HTTP or Server-Sent Events)\", incolla l'URL qui sopra e inserisci MCPEmails come ID del server.",
       "step3": "Scegli \"Global\", poi \"Copilot Global\" (salvato in ~/.copilot/mcp-config.json) e approva la richiesta di accesso con MCPEmails."
     },
+    "muse": {
+      "step1": "Su muse.ai, chiedi a Muse di creare un connettore personalizzato MCPEmails con l’URL qui sopra, Streamable HTTP e OAuth.",
+      "step2": "Accedi su mcpemails.com. Per iniziare, scegli una casella e consenti solo la lettura.",
+      "step3": "Chiedi a Muse di elencare le caselle collegate."
+    },
     "cline": {
       "step1": "Nel pannello di Cline, fai clic sull'icona MCP Servers, poi apri la scheda \"Remote Servers\".",
       "step2": "Inserisci un nome e incolla l'URL qui sopra.",
@@ -585,13 +590,13 @@
     "urlWarning": "Non inserire le chiavi API negli URL. Inviale solo in un'intestazione <code>Authorization: Bearer</code>:",
     "authHeaderLabel": "Configurazione del client MCP",
     "scopes": {
-      "readDesc": "Elencare, leggere e cercare le email",
+      "readDesc": "Elencare, leggere e cercare le email e cercare contatti",
       "searchDesc": "Cercare nel contenuto delle caselle",
       "sendDesc": "Inviare email e rispondere",
       "foldersDesc": "Creare, rinominare ed eliminare cartelle; spostare e copiare messaggi",
       "deleteDesc": "Eliminare email, anche in blocco",
       "draftsDesc": "Creare, modificare ed eliminare bozze",
-      "contactsDesc": "Cercare contatti nella posta recente",
+      "contactsDesc": "Cercare contatti nella posta recente. Incluso anche in read:email.",
       "scheduleDesc": "Programmare invii e gestire le email programmate",
       "automationsDesc": "Creare ed eseguire automazioni programmate che smistano la posta in autonomia"
     },
@@ -636,10 +641,10 @@
       "sub": "La chiave viene mostrata solo questa volta. Copiala adesso.",
       "createdJustNow": "· creata adesso",
       "keyLabel": "Chiave API",
-      "urlLabel": "Configurazione del client MCP (usa un'intestazione Authorization)",
-      "nextTitle": "Ora collegala in Claude",
+      "urlLabel": "Configurazione per i client che usano chiavi API (contiene la chiave segreta)",
+      "nextTitle": "Collega Claude con OAuth",
       "nextStep1": "In claude.ai o Claude Desktop, apri Personalizza → Connettori, fai clic su \"+ Aggiungi\" e poi su \"Aggiungi connettore personalizzato\".",
-      "nextStep2": "Incolla l'URL qui sopra. I client OAuth si collegano con un clic.",
+      "nextStep2": "Incolla solo l’URL del server qui sotto e accedi. A Claude non serve la tua chiave API.",
       "nextStep3": "Poi chiedi a Claude:",
       "nextGuide": "Guida passo passo",
       "acknowledge": "Ho copiato la mia chiave API e ho capito che non può essere mostrata di nuovo.",
@@ -851,10 +856,10 @@
     },
     "deleteAccount": {
       "title": "Elimina account",
-      "sub": "Elimina definitivamente tutto il tuo account e ogni workspace di cui sei proprietario, comprese tutte le caselle collegate e le chiavi API. L'operazione non può essere annullata.",
+      "sub": "Eliminando l’account rimuovi definitivamente tutti i workspace di cui sei proprietario e annulli subito i tuoi abbonamenti.",
       "button": "Elimina account",
       "dialogTitle": "Eliminare il tuo account?",
-      "dialogSub": "Vengono eliminati tutti i workspace di cui sei proprietario, scollegate tutte le caselle e revocate tutte le chiavi API. La sessione verrà chiusa e perderai l'accesso in modo definitivo. L'operazione non può essere annullata.",
+      "dialogSub": "Perderai subito l’accesso. Nei workspace di cui sei proprietario scollegheremo le caselle, revocheremo le chiavi API e annulleremo gli invii programmati e quelli in attesa di approvazione. Gli abbonamenti termineranno subito, senza rimborso automatico del periodo non utilizzato. L’operazione è irreversibile.",
       "typeToConfirm": "per confermare:",
       "typePrefix": "Digita",
       "cancel": "Annulla",
@@ -1464,7 +1469,7 @@
       "working": "Un attimo…",
       "toDashboard": "Apri la dashboard",
       "readOnly": "Puoi rivedere questo invio, ma solo un proprietario o un amministratore del workspace può approvarlo o rifiutarlo.",
-      "footnote": "Può approvare solo un proprietario o un amministratore del workspace che ha effettuato l'accesso. Il tuo assistente può preparare o rifiutare un invio, ma non può mai approvarlo.",
+      "footnote": "Solo il proprietario della casella può approvare le email personali. Le email aziendali vengono approvate da un proprietario o amministratore del workspace.",
       "backToConversation": "Puoi chiudere questa scheda e tornare alla conversazione.",
       "notFoundTitle": "Questa revisione non è disponibile",
       "notFoundBody": "Il link potrebbe non essere più valido, oppure appartiene a un workspace di cui non fai parte. Controlla di aver effettuato l'accesso con l'account giusto.",
@@ -1511,21 +1516,23 @@
         "expiredBodyRule": "Nessuno ha deciso in tempo, quindi non è stato inviato. Puoi inoltrarlo di nuovo dalla pagina Approvazioni."
       },
       "done": {
-        "approvedTitle": "Approvata. Invio in corso.",
-        "approvedBody": "Parte dalla tua casella tra pochi secondi.",
+        "approvedTitle": "Email approvata",
+        "approvedBody": "L’email è in coda per l’invio immediato.",
         "rejectedTitle": "Rifiutata. Non è stato inviato nulla.",
-        "rejectedBody": "Questa richiesta è chiusa e l'email non verrà recapitata."
+        "rejectedBody": "Questa richiesta è chiusa e l'email non verrà recapitata.",
+        "scheduledTitle": "Invio approvato e programmato",
+        "scheduledBody": "L’email è in coda per l’orario indicato sotto."
       },
       "errors": {
         "csrf": "Questa pagina è rimasta aperta troppo a lungo. Ricaricala e decidi di nuovo.",
         "role": "Solo un proprietario o un amministratore del workspace può decidere su questo invio.",
-        "generic": "Non è stato possibile registrare la decisione. Non è stato inviato nulla. Riprova.",
+        "generic": "Non è stato possibile confermare la decisione. Aggiorna la pagina e controlla lo stato prima di riprovare.",
         "link_used": "Questo link è già stato usato o è scaduto. Apri l'invio da Approvazioni."
       },
       "details": "Dettagli",
       "titleRule": "Inoltrare questa email?",
       "subtitleRule": "La regola \"{rule}\" ha preparato questo inoltro. Non viene inviato nulla finché non lo approvi.",
-      "footnoteRule": "Può approvare solo un proprietario o un amministratore del workspace che ha effettuato l'accesso. Un'automazione o un assistente AI non può approvare un invio.",
+      "footnoteRule": "Solo il proprietario della casella può approvare le email personali. Le email aziendali vengono approvate da un proprietario o amministratore del workspace.",
       "backToApprovals": "Puoi chiudere questa scheda. L'esito resta nella pagina Approvazioni.",
       "forwardNote": "Nota aggiunta sopra il messaggio inoltrato:",
       "delivery": {
@@ -1537,7 +1544,11 @@
         "sentBody": "È partito dalla tua casella.",
         "failedTitle": "Non inviato",
         "failedBody": "L'invio non è andato a buon fine."
-      }
+      },
+      "scheduleTitle": "Programmare questa email?",
+      "scheduleSub": "Verifica l’orario di invio e i destinatari prima di approvare.",
+      "schedule": "Approva e programma",
+      "timePassed": "L’orario programmato è passato. Se approvi, l’email verrà messa in coda per l’invio immediato."
     },
     "mode": {
       "label": "Revisione prima dell'invio",
@@ -1549,7 +1560,7 @@
       "inlineHint": "Una scheda nella conversazione con l'AI mostra esattamente cosa verrà inviato. Lì puoi rifiutare. Per approvare si apre mcpemails.com, dove devi aver effettuato l'accesso.",
       "dashboard": "Approva solo su mcpemails.com",
       "dashboardHint": "Nessuna scheda nella conversazione. L'assistente viene avvisato che l'invio è in attesa, e tu decidi qui.",
-      "guarantee": "In entrambe le modalità di revisione l'email viene preparata ma non recapitata. L'approvazione avviene solo in una sessione del browser con accesso effettuato da un proprietario o un amministratore del workspace, e l'assistente non ne ha una. La scheda di revisione è una comodità, non una barriera di autorizzazione.",
+      "guarantee": "Solo il proprietario della casella può approvare le email personali. Le email aziendali vengono approvate da un proprietario o amministratore del workspace.",
       "ownerAdminOnly": "Solo i proprietari e gli amministratori del workspace possono cambiare l'impostazione di revisione.",
       "fanoutHold": "Blocco di sicurezza automatico: un messaggio di questa casella ha raggiunto molti destinatari in un'ora, quindi le altre copie di quel messaggio restano in attesa di approvazione fino a {time}. Le altre email partono normalmente, qualunque sia l'impostazione qui sotto. Un proprietario o un amministratore può alzare questo limite nella pagina Approvazioni."
     },
@@ -1568,8 +1579,8 @@
       "detailsFailed": "Impossibile caricare i dettagli di questa richiesta. Non è stato inviato nulla. Puoi comunque rifiutarla, oppure chiudere e riprovare.",
       "loadingDetails": "Caricamento…",
       "approveAndSend": "Approva e invia",
-      "approveSub": "L'email preparata viene inviata subito.",
-      "approvedToast": "Email approvata. Invio in corso.",
+      "approveSub": "Se approvi, l’email verrà messa in coda per l’invio immediato.",
+      "approvedToast": "Email approvata e in coda per l’invio.",
       "privateHidden": "Nascosto (casella privata)",
       "settingsTitle": "Impostazioni",
       "settingsReadOnly": "Solo un proprietario o un amministratore può modificarle.",
@@ -1579,7 +1590,7 @@
       "guideTitle": "Come funzionano le approvazioni",
       "guide1": "Una regola di automazione o un assistente AI prepara un'email.",
       "guide2": "Resta in attesa qui e non viene ancora inviato nulla.",
-      "guide3": "Un proprietario o un amministratore la approva, altrimenti scade.",
+      "guide3": "Solo il proprietario della casella può approvare le email personali. Le email aziendali vengono approvate da un proprietario o amministratore del workspace.",
       "configureInbox": "Configura una casella",
       "cancel": "Annulla",
       "sub": "Rivedi gli invii di email preparati prima che lascino una casella.",

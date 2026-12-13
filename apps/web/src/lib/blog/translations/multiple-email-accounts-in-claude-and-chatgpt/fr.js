@@ -91,6 +91,8 @@ Activez **Vérifier avant d'envoyer** (Review before sending) sur n'importe quel
 
 Une entreprise avec info@, ventes@ et factures@ plus votre propre adresse, cela fait quatre boîtes, ce qui vous place sur Pro. Le nombre de boîtes et les prix actuels figurent sur la [page des tarifs](/pricing), et [MCPEmails pour les entreprises](/for/business) montre comment une seule personne gère toutes les boîtes de l'entreprise depuis un seul agent.
 
+Si deux personnes répondent depuis support@, [attribuez des droits à chacune sur cette boîte](/blog/shared-inbox-chatgpt-claude).
+
 ## FAQ
 
 **Claude peut-il utiliser plusieurs comptes e-mail à la fois ?**

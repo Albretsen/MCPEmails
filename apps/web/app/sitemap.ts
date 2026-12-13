@@ -175,12 +175,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // today; zh may be absent for a client added after the freeze). The
   // comparison is English-only by design.
   const partialLocaleEntries: MetadataRoute.Sitemap = [
-    { path: '/docs/clients', lastModified: '2026-09-08', priority: 0.9, locales: clientHubLocales() },
+    { path: '/docs/clients', lastModified: '2026-12-13', priority: 0.9, locales: clientHubLocales() },
     // 2026-09-26: every client page now names Outlook / Microsoft 365 among the
     // mailboxes it can reach.
     ...CLIENTS.map((c) => ({
       path: `/docs/${c.slug}`,
-      lastModified: '2026-09-26',
+      lastModified: c.slug === 'muse' ? '2026-12-13' : '2026-09-26',
       priority: 0.8,
       locales: c.locales,
     })),

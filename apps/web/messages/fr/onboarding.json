@@ -111,7 +111,8 @@
         "username": "Identifiant, s'il est différent de votre adresse e-mail",
         "advanced": "Avancé",
         "noteTOnline": "T-Online n'accepte ici que le Passwort für E-Mail-Programme, pas le mot de passe Telekom Login. Définissez-le dans l'E-Mail Center sous Einstellungen, puis Passwörter.",
-        "noteYahooJapan": "Yahoo! JAPAN n'a pas de mots de passe d'application. Dans les réglages de messagerie Yahoo! JAPAN, autorisez les autres applications et activez IMAP et SMTP, puis utilisez le mot de passe de votre Yahoo! JAPAN ID."
+        "noteYahooJapan": "Yahoo! JAPAN n'a pas de mots de passe d'application. Dans les réglages de messagerie Yahoo! JAPAN, autorisez les autres applications et activez IMAP et SMTP, puis utilisez le mot de passe de votre Yahoo! JAPAN ID.",
+        "fastmail": "Pour cette configuration, Fastmail exige un mot de passe d’application avec l’accès « Mail, Contacts & Calendars », même sans validation en deux étapes."
       },
       "password": {
         "labelApp": "Mot de passe d'application",
@@ -125,7 +126,7 @@
         "yahooNotice": "Certains comptes Yahoo ne proposent plus de mot de passe d’application. Si le vôtre n’a pas l’option Générer un mot de passe d’application, il ne peut pas encore être connecté."
       },
       "trust": {
-        "appPassword": "Un mot de passe d'application n'ouvre que votre messagerie. Stocké chiffré à Stockholm, révocable à tout moment.",
+        "appPassword": "Nous conservons votre mot de passe d’application sous forme chiffrée à Stockholm. Vous pouvez le révoquer à tout moment auprès de votre fournisseur.",
         "mailboxPassword": "Stocké chiffré à Stockholm. Déconnectable à tout moment."
       },
       "connect": "Connecter",
@@ -199,6 +200,11 @@
       "claudeAfter": "Dans Claude, cliquez sur Continuer, puis Ajouter, puis Connecter.",
       "commandAfter": "Lancez ensuite {client} et connectez-vous à MCPEmails quand on vous le demande.",
       "configLead": "Ajoutez ceci dans {file}, rechargez {client} et connectez-vous à MCPEmails quand on vous le demande.",
+      "muse": {
+        "label": "Collez ce texte dans une discussion avec Muse",
+        "prompt": "Crée un connecteur personnalisé nommé MCPEmails pour le serveur MCP à l’adresse {url} avec Streamable HTTP et OAuth. Affiche le lien de connexion. Une fois connecté, liste mes boîtes de réception sans ouvrir ni modifier les messages.",
+        "after": "Connectez-vous sur mcpemails.com. Pour commencer, choisissez une seule boîte en lecture seule."
+      },
       "genericOauth": "Dans {client}, ajoutez un serveur MCP de type HTTP, collez l'URL ci-dessous et connectez-vous à MCPEmails quand on vous le demande.",
       "manual": "Configurer à la main",
       "continue": "C'est ajouté",
@@ -211,7 +217,7 @@
       },
       "key": {
         "creating": "Création d'une clé API pour {client}",
-        "ready": "Nous avons créé une clé API pour {client} avec l'accès Standard (lecture, brouillons, envoi). Copiez-la maintenant : elle n'est affichée qu'une fois.",
+        "ready": "Nous avons créé une clé API pour {client} avec l'accès Standard (lire, rechercher et envoyer des e-mails, gérer les brouillons et rechercher des contacts). Copiez-la maintenant : elle n'est affichée qu'une fois.",
         "failed": "Impossible de créer une clé API. Créez-en une dans le tableau de bord, rubrique Clés API.",
         "limit": "Votre formule n'a plus de place pour une autre clé API. Supprimez-en une dans le tableau de bord, puis rechargez cette page.",
         "retry": "Réessayer",
@@ -292,6 +298,7 @@
       "title": "{client} ne s'est pas encore connecté",
       "claude": "Rechargez claude.ai et ouvrez une nouvelle conversation. Dans Claude Desktop, quittez complètement l'application et rouvrez-la.",
       "chatgpt": "Ouvrez une nouvelle conversation dans ChatGPT, tapez @ et choisissez Any Mailbox (ou MCPEmails, si vous l'avez ajouté comme serveur MCP personnalisé).",
+      "muse": "Redemandez à Muse le lien de connexion à MCPEmails et terminez la connexion sur mcpemails.com.",
       "editor": "Rechargez la fenêtre de {client} et vérifiez que MCPEmails apparaît comme connecté dans sa liste MCP. Sinon, collez l'URL à nouveau.",
       "cli": "Quittez et relancez {client}, puis vérifiez que MCPEmails est listé et connecté.",
       "api": "Renvoyez la requête et vérifiez que l'en-tête Authorization contient votre clé."

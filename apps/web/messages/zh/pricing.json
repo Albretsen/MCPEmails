@@ -1,4 +1,11 @@
 {
+  "compact": {
+    "free": "用一个邮箱试用",
+    "personal": "适合个人使用",
+    "solo": "适合独立经营者",
+    "pro": "适合团队",
+    "compare": "比较所有功能"
+  },
   "meta": {
     "title": "AI 邮件 MCP 服务器价格：免费、Personal、Pro 和 Business 套餐",
     "description": "免费版连接 1 个收件箱。Personal 每月 $9 连接 3 个。Pro 每月 $19 最多连接 10 个。Business 每月 $39，含 10 个邮箱，成员人数不限。"
@@ -6,8 +13,8 @@
   "hero": {
     "eyebrow": "价格",
     "titleLine1": "一个收件箱，免费。",
-    "titleLine2": "三个收件箱，$9。",
-    "titleLine2Yearly": "三个收件箱，每年 $86.40。",
+    "titleLine2": "邮件操作不限量，$9。",
+    "titleLine2Yearly": "邮件操作不限量，每年 $86.40。",
     "lead": "连接一个邮箱，你的智能体就能读取、搜索、整理、起草、定时和发送。免费版覆盖一个收件箱。Personal 每月 $9 覆盖三个。Pro 面向独自经营企业的人，一个登录账号最多覆盖 10 个。Business 含 10 个邮箱，之后每个每月 $3，团队所有人都能登录，不额外收费。"
   },
   "billing": {
@@ -39,13 +46,13 @@
     },
     "personal": {
       "name": "Personal",
-      "desc": "三个邮箱，适合一个人或一家小公司：工作、私人，或公司最初的几个地址。",
+      "desc": "即使只用一个收件箱，每月超过 150 次操作后，智能体也能继续处理邮件。",
       "cta": "获取 Personal",
       "ctaGrandfathered": "你已拥有无限量收件箱",
       "features": [
-        "包含免费版的全部功能",
+        "邮件操作不限量（须合理使用）",
         "3 个已连接收件箱",
-        "邮件操作不限量",
+        "包含免费版的全部功能",
         "突发速率上限提升 2 倍",
         "优先邮件支持"
       ]
@@ -245,7 +252,7 @@
       },
       {
         "q": "我可以自托管来代替付费吗？",
-        "a": "可以。MCPEmails 采用 AGPL-3.0 开源，可免费自托管。一个 docker-compose 栈运行同一个 MCP 服务器，你的邮箱凭据用只有你持有的密钥加密。自托管支持 IMAP 和 SMTP 邮箱。Gmail 和 Outlook 登录（OAuth）以及控制台只在托管服务中提供，并且在所有套餐（包括免费套餐）上都可用；成员与角色属于 Business，优先邮件支持包含在所有付费套餐中。"
+        "a": "可以。MCPEmails 采用 AGPL-3.0 开源，可免费自托管。一个 docker-compose 栈运行同一个 MCP 服务器，你的邮箱凭据用只有你持有的密钥加密。自托管支持 IMAP 和 SMTP 邮箱。所有托管套餐均提供控制台，支持通过应用专用密码连接 Gmail、通过 Microsoft 登录连接 Outlook。Pro 和 Business 用户在有名额时还可通过 Google 登录连接新的 Gmail 邮箱。"
       }
     ]
   },

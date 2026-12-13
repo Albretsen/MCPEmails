@@ -25,7 +25,7 @@ export const PRIMARY_CHIP_CLIENTS = Object.freeze(['claude', 'chatgpt', 'claude_
 
 /** Behind "More". Every other client the dashboard guide knows. */
 export const MORE_CHIP_CLIENTS = Object.freeze([
-  'cline', 'windsurf', 'gemini', 'zed', 'jetbrains', 'raycast', 'warp', 'curl',
+  'muse', 'cline', 'windsurf', 'gemini', 'zed', 'jetbrains', 'raycast', 'warp', 'curl',
 ]);
 
 export const CHIP_CLIENTS = Object.freeze([...PRIMARY_CHIP_CLIENTS, ...MORE_CHIP_CLIENTS]);
@@ -43,6 +43,7 @@ export const CHIP_CLIENT_LABELS = Object.freeze({
   claude_code: 'Claude Code',
   cursor: 'Cursor',
   vscode: 'VS Code',
+  muse: 'Muse',
   cline: 'Cline',
   windsurf: 'Windsurf',
   gemini: 'Gemini CLI',
@@ -115,6 +116,7 @@ export function chipClientFromUrl(value) {
   const is = (domain) => host === domain || host.endsWith(`.${domain}`);
   if (is('claude.ai') || is('claude.com') || is('anthropic.com')) return 'claude';
   if (is('chatgpt.com') || is('openai.com')) return 'chatgpt';
+  if (is('muse.ai') || host === 'agent.meta.ai') return 'muse';
   if (is('cursor.com') || is('cursor.sh')) return 'cursor';
   if (is('windsurf.com') || is('codeium.com')) return 'windsurf';
   if (is('raycast.com')) return 'raycast';
@@ -154,6 +156,8 @@ export function chipClientFromHandshakeName(name) {
   if (n.includes('claude-code') || n.includes('claude code') || n.includes('claude_code')) return 'claude_code';
   if (n.includes('claude') || n.includes('anthropic')) return 'claude';
   if (n.includes('openai') || n.includes('chatgpt')) return 'chatgpt';
+  // Muse Code 1.4.28 identifies itself as 'tbh' during MCP initialization.
+  if (n === 'tbh' || /\bmuse\b/.test(n)) return 'muse';
   if (n.includes('cursor')) return 'cursor';
   if (n.includes('windsurf') || n.includes('codeium')) return 'windsurf';
   if (n.includes('cline')) return 'cline';

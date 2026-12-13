@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Email MCP Server: Gmail, Outlook, IMAP & Claude",
-    "description": "Hosted email MCP server for Claude, ChatGPT and Cursor. Connect Gmail, Outlook or any IMAP mailbox, several at once. Mail is fetched live and never stored."
+    "title": "Email MCP Server for Gmail, Outlook & IMAP",
+    "description": "Connect Gmail, Outlook or IMAP to Claude, ChatGPT or Cursor. Search, draft and send email across multiple inboxes. Start free with one inbox."
   },
   "nav": {
     "features": "Features",
@@ -21,15 +21,11 @@
   },
   "hero": {
     "eyebrow": "Hosted email MCP server",
-    "titleLine1": "Give your AI",
-    "titleLine2": "agent an",
-    "titleAccent": "inbox.",
-    "lead": "Connect Gmail, Outlook, iCloud, Fastmail, or any IMAP inbox once. Paste one MCP endpoint URL into Claude, Cursor, VS Code, ChatGPT, Windsurf, n8n, Make, or any MCP client. OAuth clients connect in a click, no API key setup. Your agent reads, searches, and sends mail live, and the mail it reads is never stored.",
+    "lead": "Ask Claude, ChatGPT or Cursor to find unanswered emails, draft replies and send from your own address. Connect Gmail, Outlook or any supported IMAP mailbox.",
     "ctaPrimary": "Connect your inbox",
     "ctaSecondary": "Read the docs",
-    "metaFreeInbox": "1 inbox free, forever",
+    "metaFreeInbox": "One inbox free",
     "metaNoCard": "No card required",
-    "metaNeverStored": "Email fetched live",
     "businessLine": "Running info@, sales@ and invoices@ for a company? <business>All your work mailboxes in one agent</business>.",
     "pipe": {
       "flow": "How a call flows",
@@ -46,7 +42,9 @@
       "legendPipe": "MCPEmails (the pipe)",
       "legendLive": "live request",
       "legendData": "your data, your provider"
-    }
+    },
+    "title": "Connect your AI assistant to your <accent>inbox.</accent>",
+    "metaActions": "{count} email actions per month"
   },
   "trusted": {
     "label": "Works with every MCP-compatible agent and client"
@@ -140,8 +138,8 @@
         "outcome": "7 open enquiries across both inboxes, oldest first. Two have waited since Monday."
       },
       {
-        "prompt": "Unsubscribe me from every newsletter I haven’t opened in 3 months",
-        "outcome": "Archived 14 newsletters you haven’t touched since April."
+        "prompt": "Archive unread newsletters older than three months",
+        "outcome": "Archived 14 unread newsletters."
       },
       {
         "prompt": "Forward this month’s invoices from invoices@ to our accountant",
@@ -182,7 +180,7 @@
   "pricing": {
     "mostPopular": "Most popular",
     "eyebrow": "Pricing",
-    "title": "Priced by inbox. No metering on paid plans.",
+    "title": "Unlimited email actions on every paid plan",
     "sub": "Free connects one inbox with 150 email actions a month. Personal connects three. Pro connects up to 10 for one person running a business. Business includes 10 mailboxes, adds $3 a month for each extra, and has room for your whole team.",
     "perForever": "/forever",
     "perMonth": "/month",
@@ -193,6 +191,7 @@
         "desc": "Connect one inbox and give your agent a real mailbox.",
         "features": [
           "1 connected inbox",
+          "150 email actions a month, first 3 days uncounted",
           "Read, search, organise, draft, schedule and send",
           "Send review and approval hold",
           "Usage analytics",
@@ -204,10 +203,11 @@
       },
       "personal": {
         "name": "Personal",
-        "desc": "Three mailboxes for one person or one small business: work, personal, or your first company addresses.",
+        "desc": "Go beyond 150 email actions a month with up to three inboxes for yourself or your small business.",
         "features": [
-          "Everything in Free",
+          "Unlimited email actions (fair use applies)",
           "3 connected inboxes",
+          "Everything in Free",
           "2x higher burst rate limit",
           "Priority email support"
         ],
@@ -270,7 +270,7 @@
       },
       {
         "q": "Do you use analytics?",
-        "a": "We use privacy-preserving, cookieless product analytics to understand site and setup performance. We never collect email content, addresses, API keys, OAuth tokens, or MCP request data."
+        "a": "We use cookieless analytics to measure site traffic and a first-party cookie to see how changes to the website affect signups."
       },
       {
         "q": "Which AI clients does it work with?",
@@ -278,15 +278,15 @@
       },
       {
         "q": "Which email providers can I connect?",
-        "a": "Gmail and Google Workspace with a Google app password over IMAP, Outlook and Microsoft 365 by signing in with Microsoft (a work or school account may need its IT admin to approve the app once), Fastmail (or Sign in with Fastmail), iCloud, Yahoo, Zoho and Yandex with an app-specific password, and any other mailbox over a generic IMAP/SMTP connection. Connect as many inboxes as you like and label them by use case."
+        "a": "Gmail and Google Workspace with a Google app password over IMAP, Outlook and Microsoft 365 by signing in with Microsoft (a work or school account may need its IT admin to approve the app once), Fastmail (or Sign in with Fastmail), iCloud, Yahoo, Zoho and Yandex with an app-specific password, and any other mailbox over a generic IMAP/SMTP connection. Business includes 10 inboxes and lets you add more for a fee."
       },
       {
         "q": "Is my email stored anywhere?",
-        "a": "No. The mail your agent reads is fetched live from your provider on each request and never stored on our servers. The exceptions are outgoing messages that have to wait: a message you schedule for later, or a send held for your approval, is stored encrypted."
+        "a": "MCPEmails reads mail directly from your provider without making a copy of your inbox. We temporarily store encrypted messages for scheduled sends and approvals. Follow-ups, snoozes and automation logs also keep some message details."
       },
       {
         "q": "Is it really free?",
-        "a": "Yes. The free plan connects one inbox, forever, with no card required, and your agent can read, search, send, reply, schedule and organise in it. Personal is $9 a month for a second and third mailbox on the same agent, Pro covers up to 10 for $19, and Business is for more mailboxes or when other people need in."
+        "a": "Yes. Free includes one inbox and 150 email actions per calendar month. Actions in your first 3 days don’t count. No card required. Personal includes three inboxes for $9 a month, Pro includes up to 10 for $19, and Business supports teams and additional inboxes."
       },
       {
         "q": "What can the AI actually do with my inbox?",

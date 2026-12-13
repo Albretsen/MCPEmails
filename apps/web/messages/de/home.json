@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "E-Mail-MCP-Server: Gmail, Outlook, IMAP & Claude",
-    "description": "Gehosteter E-Mail-MCP-Server für Claude, ChatGPT und Cursor. Verbinden Sie Gmail, Outlook oder jedes IMAP-Postfach. Live abgerufen, nie gespeichert."
+    "title": "E-Mail-MCP-Server für Gmail, Outlook und IMAP",
+    "description": "Verbinden Sie Gmail, Outlook oder IMAP mit Claude, ChatGPT oder Cursor. E-Mails suchen, entwerfen und versenden. Ein Postfach ist kostenlos."
   },
   "nav": {
     "features": "Funktionen",
@@ -21,15 +21,11 @@
   },
   "hero": {
     "eyebrow": "Gehosteter E-Mail-MCP-Server",
-    "titleLine1": "Geben Sie Ihrem",
-    "titleLine2": "KI-Agenten ein",
-    "titleAccent": "Postfach.",
-    "lead": "Verbinden Sie Gmail, Outlook, iCloud, Fastmail oder jedes IMAP-Postfach einmal. Fügen Sie eine MCP-Endpunkt-URL in Claude, Cursor, VS Code, ChatGPT, Windsurf, n8n, Make oder einen beliebigen MCP-Client ein. OAuth-Clients verbinden sich mit einem Klick, ganz ohne API-Schlüssel. Ihr Agent liest, sucht und sendet E-Mails live, und was er liest, wird nie gespeichert.",
+    "lead": "Lassen Sie Claude, ChatGPT oder Cursor unbeantwortete E-Mails finden, Antworten entwerfen und von Ihrer Adresse senden. Verbinden Sie Gmail, Outlook oder ein unterstütztes IMAP-Postfach.",
     "ctaPrimary": "Postfach verbinden",
     "ctaSecondary": "Zur Doku",
-    "metaFreeInbox": "1 Postfach dauerhaft kostenlos",
+    "metaFreeInbox": "Ein Postfach gratis",
     "metaNoCard": "Keine Kreditkarte nötig",
-    "metaNeverStored": "E-Mails live abgerufen",
     "businessLine": "Sie betreuen info@, sales@ und invoices@ für ein Unternehmen? <business>Alle Geschäftspostfächer in einem Agenten</business>.",
     "pipe": {
       "flow": "So läuft ein Aufruf ab",
@@ -46,7 +42,9 @@
       "legendPipe": "MCPEmails (die Leitung)",
       "legendLive": "Live-Anfrage",
       "legendData": "Ihre Daten, Ihr Anbieter"
-    }
+    },
+    "title": "Verbinden Sie Ihre KI mit Ihrem <accent>Postfach.</accent>",
+    "metaActions": "{count} E-Mail-Aktionen pro Monat"
   },
   "trusted": {
     "label": "Funktioniert mit jedem MCP-kompatiblen Agenten und Client"
@@ -140,8 +138,8 @@
         "outcome": "7 offene Anfragen in beiden Postfächern, die älteste zuerst. Zwei warten seit Montag."
       },
       {
-        "prompt": "Melde mich von jedem Newsletter ab, den ich seit 3 Monaten nicht geöffnet habe",
-        "outcome": "14 Newsletter archiviert, die Sie seit April nicht angerührt haben."
+        "prompt": "Archiviere ungelesene Newsletter, die älter als drei Monate sind",
+        "outcome": "14 ungelesene Newsletter archiviert."
       },
       {
         "prompt": "Leite die Rechnungen dieses Monats aus invoices@ an unseren Steuerberater weiter",
@@ -182,7 +180,7 @@
   "pricing": {
     "mostPopular": "Am beliebtesten",
     "eyebrow": "Preise",
-    "title": "Preis pro Postfach. Keine Abrechnung nach Verbrauch in bezahlten Tarifen.",
+    "title": "Unbegrenzte E-Mail-Aktionen in allen kostenpflichtigen Tarifen",
     "sub": "Free verbindet ein Postfach mit 150 E-Mail-Aktionen pro Monat. Personal verbindet drei. Pro verbindet bis zu 10 für eine Person, die ein Unternehmen führt. Business enthält 10 Postfächer, jedes weitere kostet $3 pro Monat, und Platz für Ihr ganzes Team ist auch dabei.",
     "perForever": "/dauerhaft",
     "perMonth": "/Monat",
@@ -193,6 +191,7 @@
         "desc": "Verbinden Sie ein Postfach und geben Sie Ihrem Agenten eine echte Mailbox.",
         "features": [
           "1 verbundenes Postfach",
+          "150 E-Mail-Aktionen pro Monat, die ersten 3 Tage zählen nicht",
           "Lesen, suchen, organisieren, entwerfen, planen und senden",
           "Versandprüfung und Freigabe",
           "Nutzungsanalyse",
@@ -204,10 +203,11 @@
       },
       "personal": {
         "name": "Personal",
-        "desc": "Drei Postfächer für eine Person oder ein kleines Unternehmen: beruflich, privat oder die ersten Firmenadressen.",
+        "desc": "Ihr Agent kann auch nach 150 Aktionen im Monat weiterarbeiten, selbst wenn Sie nur ein Postfach nutzen.",
         "features": [
-          "Alles aus Free",
+          "Unbegrenzte E-Mail-Aktionen (Fair Use)",
           "3 verbundene Postfächer",
+          "Alles aus Free",
           "2x höheres Burst-Ratenlimit",
           "Bevorzugter E-Mail-Support"
         ],
@@ -270,7 +270,7 @@
       },
       {
         "q": "Nutzen Sie Analytics?",
-        "a": "Wir nutzen datenschutzfreundliche, cookielose Produktanalyse, um die Leistung der Website und der Einrichtung zu verstehen. E-Mail-Inhalte, Adressen, API-Schlüssel, OAuth-Tokens oder MCP-Anfragedaten erfassen wir nie."
+        "a": "Wir messen Seitenaufrufe ohne Cookies. Mit einem eigenen Cookie ermitteln wir, wie sich Änderungen an der Website auf Registrierungen auswirken."
       },
       {
         "q": "Mit welchen KI-Clients funktioniert es?",
@@ -278,15 +278,15 @@
       },
       {
         "q": "Welche E-Mail-Anbieter kann ich verbinden?",
-        "a": "Gmail und Google Workspace mit einem Google-App-Passwort über IMAP, Outlook und Microsoft 365 per Microsoft-Anmeldung (bei Arbeits- oder Schulkonten muss die IT-Administration die App eventuell einmal freigeben), Fastmail (oder per Fastmail-Anmeldung), iCloud, Yahoo, Zoho und Yandex mit app-spezifischem Passwort und jedes andere Postfach über eine generische IMAP/SMTP-Verbindung. Verbinden Sie so viele Postfächer, wie Sie möchten, und benennen Sie sie nach Einsatzzweck."
+        "a": "Gmail und Google Workspace mit einem Google-App-Passwort über IMAP, Outlook und Microsoft 365 per Microsoft-Anmeldung (bei Arbeits- oder Schulkonten muss die IT-Administration die App eventuell einmal freigeben), Fastmail (oder per Fastmail-Anmeldung), iCloud, Yahoo, Zoho und Yandex mit app-spezifischem Passwort und jedes andere Postfach über eine generische IMAP/SMTP-Verbindung. Business umfasst 10 Postfächer und lässt sich kostenpflichtig erweitern."
       },
       {
         "q": "Werden meine E-Mails irgendwo gespeichert?",
-        "a": "Nein. Die E-Mails, die Ihr Agent liest, werden bei jeder Anfrage live von Ihrem Anbieter abgerufen und nie auf unseren Servern gespeichert. Ausnahmen sind ausgehende Nachrichten, die warten müssen: Eine Nachricht, die Sie für später planen, oder eine Sendung, die auf Ihre Freigabe wartet, wird verschlüsselt gespeichert."
+        "a": "MCPEmails ruft E-Mails direkt beim Anbieter ab, ohne das Postfach zu kopieren. Geplante und zur Freigabe vorgelegte Nachrichten speichern wir vorübergehend verschlüsselt. Für Erinnerungen, zurückgestellte E-Mails und Automatisierungsprotokolle speichern wir einzelne Nachrichtendaten."
       },
       {
         "q": "Ist es wirklich kostenlos?",
-        "a": "Ja. Der Free-Tarif verbindet ein Postfach, dauerhaft und ohne Kreditkarte, und Ihr Agent kann darin lesen, suchen, senden, antworten, planen und organisieren. Personal kostet $9 pro Monat für ein zweites und drittes Postfach im selben Agenten, Pro deckt bis zu 10 für $19 ab, und Business ist für mehr Postfächer oder wenn weitere Personen Zugang brauchen."
+        "a": "Ja. Free umfasst ein Postfach und 150 E-Mail-Aktionen pro Kalendermonat. Die ersten 3 Tage zählen nicht. Keine Kreditkarte nötig. Personal bietet drei Postfächer für $9 im Monat, Pro bis zu 10 für $19. Business eignet sich für Teams und weitere Postfächer."
       },
       {
         "q": "Was kann die KI mit meinem Postfach tatsächlich tun?",

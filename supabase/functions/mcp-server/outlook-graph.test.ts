@@ -1581,3 +1581,23 @@ Deno.test("graphConversationIndexIsResponse: 22 bytes is a new message, 22 + 5n 
   assertEquals(graphConversationIndexIsResponse(undefined), false);
   assertEquals(graphConversationIndexIsResponse("not base64!!"), false);
 });
+
+Deno.test("batch subresponses respect the longest Retry-After and never replay over-budget waits",async()=>{
+  const hits=["a","b"].map((k,i)=>({id:AQMK(i),internetMessageId:"<"+k+"@x>",parentFolderId:"F"}));
+  for(const seconds of [3,90]){
+    const calls=await withFetch([
+      ()=>json(200,{responses:[
+        {id:"1",status:503,headers:{"Retry-After":"1"}},
+        {id:"0",status:429,headers:{"reTRY-after":String(seconds)}},
+      ]}),
+      ...(seconds===3?[()=>json(200,{value:[]}),()=>json(200,{value:[]})]:[]),
+    ], async()=>{
+      const result=await graphImmutableMessageIds("tok",hits);
+      for(const hit of hits)assertEquals(result.get(hit.id),hit.id);
+    });
+    const waits=(calls as Call[] & {sleeps:number[]}).sleeps;
+    assertEquals(calls.length,seconds===3?3:1);
+    if(seconds===3)assert(waits.length===1&&waits[0]>2900&&waits[0]<=3000);
+    else assertEquals(waits,[]);
+  }
+});

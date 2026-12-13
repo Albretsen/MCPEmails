@@ -108,12 +108,14 @@ test('exited records the step the dialog was closed on and refuses others', asyn
 });
 
 test('client_changed stores the chip choice and records it', async () => {
-  reset();
-  const res = await post({ action: 'client_changed', client: 'claude_code' });
-  assert.equal(res.status, 200);
-  assert.equal(updates[0]?.onboarding_client, 'claude_code');
-  assert.equal(funnel[0]?.stage, 'client_changed');
-  assert.equal(funnel[0]?.category, 'claude_code');
+  for (const client of ['claude_code', 'muse']) {
+    reset();
+    const res = await post({ action: 'client_changed', client });
+    assert.equal(res.status, 200);
+    assert.equal(updates[0]?.onboarding_client, client);
+    assert.equal(funnel[0]?.stage, 'client_changed');
+    assert.equal(funnel[0]?.category, client);
+  }
   assert.equal((await post({ action: 'client_changed', client: 'unknown' })).status, 400);
   assert.equal((await post({ action: 'client_changed', client: 'Robert' })).status, 400);
 });

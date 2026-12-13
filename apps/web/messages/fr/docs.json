@@ -72,7 +72,7 @@
     "sub": "Ce sont des capacités adaptées à chaque fournisseur au sein de la même interface MCP compacte et basée sur les actions, et non un catalogue d’outils distinct pour chaque cas particulier.",
     "approval": {
       "heading": "Approbation d’envoi appliquée par le serveur",
-      "body": "Activez l’approbation par boîte dans le tableau de bord pour retenir les envois, réponses, transferts, envois de brouillons et envois programmés. L’agent reçoit un résultat en attente, puis un membre de l’espace de travail l’approuve ou le rejette dans le tableau de bord avant tout envoi."
+      "body": "Activez l’approbation pour les envois, réponses, transferts, envois de brouillons et envois programmés. Seul le propriétaire d’une boîte privée peut approuver ses envois. Pour une boîte d’entreprise, le propriétaire ou un administrateur de l’espace de travail décide. Si l’heure prévue est passée, l’approbation met le message en file pour un envoi immédiat."
     },
     "portable": {
       "heading": "Profils de compatibilité des fournisseurs",

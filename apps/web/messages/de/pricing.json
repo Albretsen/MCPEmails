@@ -1,4 +1,11 @@
 {
+  "compact": {
+    "free": "Mit einem Postfach testen",
+    "personal": "Für den privaten Gebrauch",
+    "solo": "Für Selbstständige",
+    "pro": "Für Teams",
+    "compare": "Alle Funktionen vergleichen"
+  },
   "meta": {
     "title": "Preise für den KI-E-Mail-MCP-Server: Free bis Business",
     "description": "Free verbindet ein Postfach, Personal drei für $9 pro Monat, Pro bis zu 10 für $19. Business: 10 Postfächer und beliebig viele Personen für $39."
@@ -6,8 +13,8 @@
   "hero": {
     "eyebrow": "Preise",
     "titleLine1": "Ein Postfach, kostenlos.",
-    "titleLine2": "Drei Postfächer, $9.",
-    "titleLine2Yearly": "Drei Postfächer, $86,40 pro Jahr.",
+    "titleLine2": "Unbegrenzte E-Mail-Aktionen, $9.",
+    "titleLine2Yearly": "Unbegrenzte E-Mail-Aktionen, $86,40 pro Jahr.",
     "lead": "Verbinden Sie ein Postfach einmal, und Ihr Agent kann lesen, suchen, organisieren, entwerfen, planen und senden. Free umfasst ein Postfach. Personal umfasst drei für $9 pro Monat. Pro umfasst bis zu 10 für eine Person, die ein Unternehmen führt, mit einem Login. Business enthält 10 Postfächer, berechnet $3 pro Monat für jedes weitere, und Ihr ganzes Team kann sich ohne Aufpreis anmelden."
   },
   "billing": {
@@ -39,13 +46,13 @@
     },
     "personal": {
       "name": "Personal",
-      "desc": "Drei Postfächer für eine Person oder ein kleines Unternehmen: beruflich, privat oder die ersten Firmenadressen.",
+      "desc": "Ihr Agent kann auch nach 150 Aktionen im Monat weiterarbeiten, selbst wenn Sie nur ein Postfach nutzen.",
       "cta": "Personal wählen",
       "ctaGrandfathered": "Sie haben bereits unbegrenzt viele Postfächer",
       "features": [
-        "Alles aus Free",
+        "Unbegrenzte E-Mail-Aktionen (Fair Use)",
         "3 verbundene Postfächer",
-        "Unbegrenzte E-Mail-Aktionen",
+        "Alles aus Free",
         "2x höheres Burst-Ratenlimit",
         "Bevorzugter E-Mail-Support"
       ]
@@ -245,7 +252,7 @@
       },
       {
         "q": "Kann ich es selbst hosten, statt zu bezahlen?",
-        "a": "Ja. MCPEmails ist Open Source unter AGPL-3.0 und kostenlos selbst zu hosten. Ein docker-compose-Stack betreibt denselben MCP-Server, und Ihre Postfach-Zugangsdaten werden mit einem Schlüssel verschlüsselt, den nur Sie besitzen. Self-Hosting deckt IMAP- und SMTP-Postfächer ab. Gmail- und Outlook-Anmeldung (OAuth) und das Dashboard bleiben im gehosteten Dienst, wo sie in jedem Tarif funktionieren, auch in Free; Mitglieder und Rollen gibt es in Business, bevorzugten E-Mail-Support in jedem bezahlten Tarif."
+        "a": "Ja. MCPEmails ist Open Source unter AGPL-3.0 und kostenlos selbst zu hosten. Ein docker-compose-Stack betreibt denselben MCP-Server, und Ihre Postfach-Zugangsdaten werden mit einem Schlüssel verschlüsselt, den nur Sie besitzen. Self-Hosting deckt IMAP- und SMTP-Postfächer ab. Alle gehosteten Tarife bieten das Dashboard, Gmail per App-Passwort und Outlook per Microsoft-Anmeldung. Für neue Gmail-Verbindungen ist die Google-Anmeldung in Pro und Business je nach Verfügbarkeit möglich."
       }
     ]
   },

@@ -75,3 +75,17 @@ Deno.test("summary literal cap: the cut sits well above any compliant reply and 
   assert(SUMMARY_LITERAL_TRUNCATE_BYTES >= 32 * 1024, "covers the 32 KB preview extension");
   assert(SUMMARY_LITERAL_TRUNCATE_BYTES * 100 < 16 * 1024 * 1024, "a 100-row page stays far under the isolate");
 });
+
+Deno.test("only over-returned preview bytes are drained before tokenization", async () => {
+  const { withByteTicket, openCallByteTicket, operationMetrics } = await import("./byte-budget.ts");
+  const ticket = openCallByteTicket("test", "email_list", 1);
+  try {
+    const { rows } = await withByteTicket(ticket, () => list([message(1, "x".repeat(8192))], true));
+    assertEquals(rows[0].preview.length, 200);
+    assertEquals(operationMetrics(ticket).preview_discarded_bytes, 8192 - 2048);
+    assertEquals(operationMetrics(ticket).summary_rows, 1);
+  } finally {
+    ticket.endHandler();
+    ticket.release();
+  }
+});

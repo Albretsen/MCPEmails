@@ -6,6 +6,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   ImapAuthError,
   ImapClient,
+  type SectionBatch,
   type ImapMailboxInfo,
   ImapMessageSummary,
   ImapMessageTooLargeError,
@@ -438,6 +439,7 @@ import {
   joinShownParts,
   parseEmail,
   parseEmailJoined,
+  parseBatchSections,
   type ShownBody,
 } from "./mime.ts";
 import { contactDisplayName } from "./contact-display-name.ts";
@@ -853,6 +855,7 @@ import {
   remainingIds as idsNotYetProcessed,
   type WorkBudget,
 } from "./bulk-budget.ts";
+import { PendingListings } from "./imap-pending-list.ts";
 import { ImapSession, releaseImapClient } from "./imap-session.ts";
 import { fetchListHeaderRecords, type ListHeaderScanContext } from "./subscription-scan.ts";
 import { authservTrustFor } from "./list-unsubscribe.ts";
@@ -879,7 +882,7 @@ import {
 } from "./zoho-oauth.ts";
 import { fastmailAccessToken, isFastmailOAuthInbox } from "./fastmail-oauth.ts";
 import { sealApprovalSummary } from "./approval-summary.ts";
-import { isReadOnlyScopeSet, runWithImapReadOnly } from "./imap-read-only.ts";
+import { imapSelectCommand, isReadOnlyScopeSet, runWithImapReadOnly } from "./imap-read-only.ts";
 import { ImapCallTimings, imapClockMs, imapTimingStore } from "./imap-timing.ts";
 import { type AttachmentBytesSink, attachmentData, partData, withAttachmentBytesSink } from "./attachment-bytes.ts";
 import { decodeBase64Lenient, encodeBase64 } from "./fast-base64.ts";
@@ -906,6 +909,8 @@ import {
   holdRequestTickets,
   recordStage,
   sampleMemoryNow,
+  operationMetrics,
+  currentByteTicket,
   openCallByteTicket,
   releaseAtRequestEnd,
   reserveForIncomingBytes,
@@ -1036,6 +1041,7 @@ import { postgrestDraftEventStore, recordDraftEvent, type DraftEvent } from "./d
 import { htmlCarriesSignatureBlock } from "./signature-compose.ts";
 import { textPartMatchingHtml } from "./html-text-merge.ts";
 import { configureRelayRegistry } from "./relay-registry.ts";
+import { configureGraphCooldowns, runGraphBackground } from "./graph-cooldown.ts";
 import { configureImapLeaseStore, connectionLimitToolText, REFUSAL_CAP_SECONDS } from "./imap-connection-lease.ts";
 import { relayConfigured } from "./smtp-relay.ts";
 import { appendOriginRefusal, createRelayModeReader, isOriginRefusal } from "./connection-route.ts";
@@ -1228,6 +1234,23 @@ if (!INTROSPECTION_ONLY) {
 // on one mailbox queue for a slot instead of each being refused at LOGIN.
 // Both calls are best-effort; the module dials without a lease on any error.
 if (!INTROSPECTION_ONLY) {
+  // Same service-only expiring rows as the lease RPC, in a disjoint hashed
+  // namespace. No account identifiers or tokens are persisted.
+  configureGraphCooldowns({
+    async extend(key, seconds) {
+      const { error } = await supabase.rpc("acquire_imap_connection_lease", {
+        p_key: key, p_max: 2147483647, p_ttl_seconds: seconds,
+      }).abortSignal(AbortSignal.timeout(1000));
+      if (error) throw error;
+    },
+    async until(key) {
+      const { data, error } = await supabase.from("imap_connection_leases")
+        .select("expires_at").eq("mailbox_key", key).order("expires_at", { ascending: false })
+        .limit(1).abortSignal(AbortSignal.timeout(1000)).maybeSingle();
+      if (error) throw error;
+      return data ? Date.parse(data.expires_at) : 0;
+    },
+  });
   configureImapLeaseStore({
     async acquire(key, max, ttlSeconds) {
       const { data, error } = await supabase.rpc("acquire_imap_connection_lease", {
@@ -14037,6 +14060,11 @@ async function maybeImportGmailSignature(inbox: InboxRow): Promise<void> {
  */
 async function withFreshOutlookToken(inbox: InboxRow): Promise<string> {
   return await outlookAccessTokenForGraph(inbox, {
+    // Both production edge functions use the shared lease store. Local
+    // harnesses have no deployment and no shared database.
+    mailbox: Deno.env.get("DENO_DEPLOYMENT_ID") || "EdgeRuntime" in globalThis
+      ? inbox.email_address || inbox.id
+      : undefined,
     clientId: Deno.env.get("OUTLOOK_CLIENT_ID"),
     clientSecret: Deno.env.get("OUTLOOK_CLIENT_SECRET"),
     tenantId: Deno.env.get("OUTLOOK_TENANT_ID"),
@@ -14949,6 +14977,8 @@ function decodeEnvelopeAddress(
  * Throws "imap_auth_failed" on credential rejection so the dispatcher can emit
  * a reconnect prompt.
  */
+const pendingListings = new PendingListings<ListInboxResult>();
+
 async function listImapMessages(
   inbox: InboxRow,
   /**
@@ -14974,67 +15004,84 @@ async function listImapMessages(
    * Either way the connection is this function's to close.
    */
   resolvedOn?: ImapSession<ImapClient> | null,
+  caller?: ApiKeyRow,
 ): Promise<ListInboxResult> {
   if (!imapConfigured(inbox)) {
     throw new Error("imap_auth_failed");
   }
-  const password = await imapLoginSecret(inbox);
+  // Access was checked independently for each caller. Exclude first-party
+  // projections, OAuth refreshes, and sessions already holding a connection.
+  const key = caller?.id && currentByteTicket() && !firstPartyContext.getStore() &&
+      !resolvedOn?.connectCount && inbox.imap_password
+    ? JSON.stringify([caller.workspace_id, caller.id, caller.created_by, caller.scopes,
+        caller.inbox_ids, caller.send_inbox_ids, inbox.id, inbox.imap_host, inbox.imap_port,
+        inbox.imap_security, inbox.imap_tls, inbox.imap_username, inbox.email_address,
+        inbox.imap_password, imapSelectCommand(), folder, limit, offset, unread])
+    : null;
+  return await pendingListings.run(key, async (seal) => {
+    let client: ImapClient | null = null;
+    try {
+      client = resolvedOn?.take() ?? await connectInboxImap(inbox, await imapLoginSecret(inbox));
+      seal();
+      await client.selectMailbox(imapMailboxForServerFolder(folder));
 
-  let client: ImapClient | null = null;
-  try {
-    client = resolvedOn?.take() ?? await connectInboxImap(inbox, password);
-
-    await client.selectMailbox(imapMailboxForServerFolder(folder));
-
-    // Newest first: highest UID first. No `UID SEARCH ALL` any more: it
-    // returned every UID in the mailbox to keep the newest page of them.
-    const { total, pageUids, summaries } = await fetchImapListPage(client, {
-      limit,
-      offset,
-      unread,
-    });
-    // Preserve newest-first ordering (FETCH may return any order).
-    const byUid = new Map(summaries.map((s) => [s.uid, s]));
-
-    const messages: EmailSummary[] = [];
-    for (const uid of pageUids) {
-      const s = byUid.get(uid);
-      if (!s) continue;
-      messages.push({
-        id: encodeImapId(folder, s.uid),
-        from: decodeEnvelopeAddress(s.envelope.from[0] ?? { name: "", email: "" }),
-        to: s.envelope.to.map(decodeEnvelopeAddress),
-        subject: decodeEnvelopeSubject(s.envelope.subject),
-        date: s.envelope.date,
-        preview: tidyPreview(s.preview),
-        is_read: s.flags.includes("\\Seen"),
-        has_attachments: s.hasAttachments,
-        folder,
-        thread_id: String(s.uid),
-        ...flaggedField(() => s.flags.includes("\\Flagged")),
-        ...threadFields(() => ({ messageId: s.envelope.messageId, inReplyTo: s.envelope.inReplyTo, references: referencesOfHeaderBlock(s.referencesHeader) })),
-        ...gmailThreadField(() => s.gmThreadId),
+      // Newest first: highest UID first. No `UID SEARCH ALL` any more: it
+      // returned every UID in the mailbox to keep the newest page of them.
+      const { total, pageUids, summaries } = await fetchImapListPage(client, {
+        limit,
+        offset,
+        unread,
       });
-    }
+      // The page is detached from the socket. Start LOGOUT before formatting.
+      const finished = client;
+      client = null;
+      await releaseImapClient(finished);
+      // Preserve newest-first ordering (FETCH may return any order).
+      const byUid = new Map(summaries.map((s) => [s.uid, s]));
 
-    return {
-      messages,
-      total,
-      // IMAP reports an exact mailbox/search count, never an estimate.
-      total_is_estimate: false,
-      has_more: offset + limit < total,
-      next_offset: offset + limit,
-    };
-  } catch (err) {
-    if (err instanceof ImapAuthError) {
-      throw new Error("imap_auth_failed");
+      const messages: EmailSummary[] = [];
+      for (const uid of pageUids) {
+        const s = byUid.get(uid);
+        if (!s) continue;
+        messages.push({
+          id: encodeImapId(folder, s.uid),
+          from: decodeEnvelopeAddress(s.envelope.from[0] ?? { name: "", email: "" }),
+          to: s.envelope.to.map(decodeEnvelopeAddress),
+          subject: decodeEnvelopeSubject(s.envelope.subject),
+          date: s.envelope.date,
+          preview: tidyPreview(s.preview),
+          is_read: s.flags.includes("\\Seen"),
+          has_attachments: s.hasAttachments,
+          folder,
+          thread_id: String(s.uid),
+          ...flaggedField(() => s.flags.includes("\\Flagged")),
+          ...threadFields(() => ({ messageId: s.envelope.messageId, inReplyTo: s.envelope.inReplyTo, references: referencesOfHeaderBlock(s.referencesHeader) })),
+          ...gmailThreadField(() => s.gmThreadId),
+        });
+      }
+
+      return {
+        messages,
+        total,
+        // IMAP reports an exact mailbox/search count, never an estimate.
+        total_is_estimate: false,
+        has_more: offset + limit < total,
+        next_offset: offset + limit,
+      };
+    } catch (err) {
+      if (err instanceof ImapAuthError) {
+        throw new Error("imap_auth_failed");
+      }
+      throw err;
+    } finally {
+      // The page is built. Say goodbye, but do not make the caller wait for the
+      // server to answer it: see releaseImapClient.
+      if (client) await releaseImapClient(client);
     }
-    throw err;
-  } finally {
-    // The page is built. Say goodbye, but do not make the caller wait for the
-    // server to answer it: see releaseImapClient.
-    if (client) await releaseImapClient(client);
-  }
+  }, () => {
+    const ticket = currentByteTicket();
+    if (ticket) ticket.sharedListing = true;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -15082,6 +15129,7 @@ async function readImapMessage(
    * keep the first-part body they have always had.
    */
   joinInlineParts = false,
+  batches?: Map<string, SectionBatch>,
 ): Promise<ReadEmailResult> {
   if (!imapConfigured(inbox)) {
     throw new Error("imap_auth_failed");
@@ -15094,12 +15142,41 @@ async function readImapMessage(
   const session = sharedSession ?? new ImapSession(imapSessionOpener(inbox));
   try {
     const client = await session.select(imapMailboxForServerFolder(folder));
-    const msg = await client.fetchMessageRaw(uid);
+    let miss: "empty" | "malformed" | undefined;
+    const batch = batches?.get(folder);
+    // A SELECT after a folder switch can establish a new UIDVALIDITY.
+    // Never reuse an old miss or section plan across that boundary.
+    if (batch && batch.selection !== session.selectStats.issued) {
+      batch.selection = session.selectStats.issued;
+      batch.client = undefined;
+      batch.missing = new Set();
+    }
+    if (batch?.missing?.has(uid)) throw new Error("message_not_found");
+    const sections = batch && !includeAttachments && joinInlineParts && client.batchSections
+      ? await client.batchSections(uid, batch) : null;
+    const metadata = sections && parseBatchSections(sections, htmlPartToBodyText);
+    const ticket = currentByteTicket();
+    if (ticket && sections && !metadata) ticket.sectionFallback("mime");
+    if (ticket && metadata && sections) {
+      ticket.selectiveReads++;
+      ticket.skippedAttachmentBytes += sections.files.reduce((total, f) => total + f.encoded, 0);
+    }
+    const msg = metadata && sections ? { parsed: metadata, flags: sections.flags } :
+      await client.fetchMessageRaw(uid, { onMiss: (reason) => { miss = reason; } });
+    if (!msg && miss) {
+      if (batch && miss === "empty") batch.missing?.add(uid);
+      // Rotate daily. Scope the HMAC to the inbox and folder so even small
+      // UIDs cannot be correlated across mailboxes or enumerated offline.
+      const day = new Date().toISOString().slice(0, 10);
+      const fingerprint = await idempotencyDigest(JSON.stringify(["imap-miss", day, inbox.id, folder, uid]))
+        .then((hash) => hash.slice(0, 24)).catch(() => undefined);
+      console.info("[mcp-server] imap_uid_miss", { reason: miss, fingerprint, batch: !!sharedSession });
+    }
     if (!msg) throw new Error("message_not_found");
 
     // One decode path for MCP and client-api: `msg.raw` is exact octets.
     const parseStarted = performance.now();
-    const parsed = joinInlineParts
+    const parsed = "parsed" in msg ? msg.parsed : joinInlineParts
       ? parseEmailJoined(msg.raw, htmlPartToBodyText)
       : parseEmail(msg.raw);
     recordStage("parse", parseStarted);
@@ -15128,7 +15205,7 @@ async function readImapMessage(
         filename: a.filename,
         mime_type: a.mimeType,
         size_bytes: a.size,
-        data: wanted ? partData(a, bytesToBase64) : null,
+        data: wanted && "content" in a ? partData(a, bytesToBase64) : null,
       };
     });
 
@@ -15371,9 +15448,9 @@ async function searchImapMessages(
         pageByFolder.set(folder, uids);
       }
       const previews = new Map<string, ImapMessageSummary>();
-      for (const [folder, uids] of pageByFolder) {
-        // Usually a no-op: the preview pass almost always re-selects the mailbox
-        // the ranking pass left selected, and the session elides that SELECT.
+      // Preview the still-selected mailbox first. Only the I/O order changes:
+      // the ranked page below remains the authority for the response order.
+      for (const [folder, uids] of session.selectedFirst(pageByFolder)) {
         await session.select(folder);
         const summaries = await client.fetchSummaries(uids);
         for (const summary of summaries) previews.set(`${folder}\u0000${summary.uid}`, summary);
@@ -15922,6 +15999,7 @@ async function executeListInbox(
           offset,
           unread,
           imapSession,
+          apiKey,
         );
         break;
       default:
@@ -16904,6 +16982,7 @@ async function readOneMessage(
      * Outlook readers, which have no connection to share.
      */
     imap_session?: ImapSession<ImapClient>;
+    batches?: Map<string, SectionBatch>;
   },
 ): Promise<ReadEmailResult> {
   let result: ReadEmailResult;
@@ -16937,6 +17016,7 @@ async function readOneMessage(
         opts.mark_as_read,
         opts.imap_session,
         true,
+        opts.batches,
       );
       break;
     default:
@@ -17117,7 +17197,8 @@ async function executeReadEmail(
             text:
               `Message ${messageId} not found in inbox ${inboxId}. ` +
               "The message may have been deleted or the ID is stale — " +
-              "call email_list or email_search to get current message IDs.",
+              "call email_list or email_search to get current message IDs." +
+              (inbox.provider === "imap" ? " Check the current folder first. If the message moved, use its new folder and ID instead of retrying the old ID." : ""),
           }],
           isError: true,
         },
@@ -18990,6 +19071,15 @@ async function executeReadEmails(
   // large messages is slow anyway.
   const budget = createWorkBudget();
   const session = imapSessionFor(inbox);
+  const batches = new Map<string, SectionBatch>();
+  if (session) {
+    for (const id of messageIds) {
+      const { folder, uid } = decodeImapId(id);
+      const group = batches.get(folder) ?? { uids: [] as number[] };
+      group.uids.push(uid);
+      batches.set(folder, group);
+    }
+  }
   // Ids the budget ran out before reaching. Reported, not silently dropped —
   // "here are 31 of your 50" with no mention of the other 19 is how a model
   // ends up believing it has read mail it has not seen.
@@ -19029,6 +19119,7 @@ async function executeReadEmails(
             recovery: (next, html) => singleReadContinuation(messageId, next, html),
           },
           imap_session: session ?? undefined,
+          batches,
         });
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
@@ -19048,7 +19139,8 @@ async function executeReadEmails(
             message_id: messageId,
             error:
               "Message not found. The message may have been deleted or the ID is stale — " +
-              "call email_list or email_search to get current message IDs.",
+              "call email_list or email_search to get current message IDs." +
+              (inbox.provider === "imap" ? " Check the current folder first. If the message moved, use its new folder and ID instead of retrying the old ID." : ""),
           });
         } else {
           console.error("[mcp-server] email_read_batch: provider_error", {
@@ -38413,6 +38505,7 @@ async function handleToolsCall(
   // tool begins executing to the moment the result is ready, excluding the
   // log write itself (which is infrastructure overhead, not tool latency).
   const startMs = Date.now();
+  let callMetrics: Record<string, number> = {};
   // What that clock cannot see: everything between the request arriving and
   // this line (body read, authentication, the limiters, the allowance), as
   // wall time and as database round trips. Logged next to `duration_ms`, never
@@ -38662,6 +38755,7 @@ async function handleToolsCall(
       logStatus = "error";
       logErrorCode = BYTE_BUDGET_BUSY_CODE;
     }
+    callMetrics = operationMetrics(byteTicket);
     byteTicket.endHandler();
     releaseAtRequestEnd(byteTicket);
   }
@@ -38891,6 +38985,7 @@ async function handleToolsCall(
     // connection: connect (and its retries), SELECT, SEARCH, FETCH, LIST,
     // STATUS, LOGOUT. Durations, counts and byte totals only, never a host,
     // a folder or anything out of a message. See imap-timing.ts.
+    ...callMetrics,
     ...(imapTimingStore.getStore()?.logFields() ?? {}),
   });
 
@@ -44024,7 +44119,7 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
     // 40 s budget and pg_net waits only 5 s (dispatch-ack.ts).
     return acknowledgeThenRun(
       "triage_dispatch",
-      () => handleTriageDispatch(triageDeps()),
+      () => runGraphBackground(() => handleTriageDispatch(triageDeps())),
       (name, error) => console.error(`[triage-dispatch] ${name} failed`, error instanceof Error ? error.message.slice(0, 200) : "unknown"),
     );
   }

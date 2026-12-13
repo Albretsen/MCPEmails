@@ -393,7 +393,7 @@ export const PLANS: Record<PlanId, Plan> = {
   personal: {
     id: 'personal',
     name: 'Personal',
-    description: 'Three mailboxes for one person or one small business: work, personal, or your first company addresses.',
+    description: 'Go beyond 150 email actions a month with up to three inboxes for yourself or your small business.',
     limits: {
       maxInboxes: 3,
       maxDailyBurstCalls: Infinity,

@@ -937,3 +937,43 @@ test('review page: an expired rule forward does not say someone decided, and poi
   assert.equal(text.includes('Decided in'), false);
   root.unmount();
 });
+
+const future = '2099-03-21T17:36:00.000Z';
+
+test('review page: a future send has a schedule action and confirmation, even on email_send', async (t) => {
+  stubFetch(t, () => ({ body: { success: true } }));
+  const view = await mount(page({ review: review({ send_at: future }), csrfToken: 'tok-1' }));
+  t.after(() => view.unmount());
+  const copy = dashboard.approvals.review;
+  assert.ok(view.container.querySelector(`time[datetime="${future}"]`));
+  assert.ok(view.container.textContent.includes(copy.scheduleTitle));
+  assert.equal(button(view.container, copy.approve), undefined);
+  await click(button(view.container, copy.schedule));
+  await waitFor(() => view.container.textContent.includes(copy.done.scheduledTitle));
+  assert.ok(view.container.textContent.includes(copy.done.scheduledBody));
+  assert.ok(!view.container.textContent.includes(copy.done.approvedBody));
+});
+
+test('review page: a past schedule warns that approval queues an immediate send', async (t) => {
+  const view = await mount(page({
+    review: review({ operation: 'schedule_create', send_at: '2001-01-01T00:00:00Z' }),
+    csrfToken: 'tok-1',
+  }));
+  t.after(() => view.unmount());
+  assert.ok(view.container.textContent.includes(dashboard.approvals.review.timePassed));
+  assert.ok(button(view.container, dashboard.approvals.review.approve));
+});
+
+test('dashboard: schedule and Cc come from the reviewed revision, not the earlier list', async (t) => {
+  const { dialog, view } = await openDialog(t, (url, init) =>
+    isList(url, init) ? { body: { approvals: [pendingItem({ send_at: null })], decided: [] } }
+      : isDetails(url) ? { body: details({ send_at: future, cc: ['team@example.com'] }) }
+      : { body: { success: true } });
+  const copy = dashboard.approvals.review;
+  await waitFor(() => button(dialog, copy.schedule));
+  assert.match(dialog.textContent, /team@example\.com/);
+  assert.ok(dialog.querySelector(`time[datetime="${future}"]`));
+  assert.ok(!dialog.textContent.includes(dashboard.approvals.panel.approveSub));
+  await click(button(dialog, copy.schedule));
+  await waitFor(() => view.container.textContent.includes(copy.done.scheduledTitle));
+});

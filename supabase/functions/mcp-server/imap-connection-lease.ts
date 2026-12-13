@@ -181,6 +181,10 @@ export interface AcquireOptions {
   deadlineMs?: number;
 }
 
+// Only a busy mailbox needs a local queue. The database still governs
+// the actual connections across workers. Keep the first wave parallel.
+const pollTails = new Map<string, Promise<void>>();
+
 /**
  * Wait for a connection slot on this mailbox.
  *
@@ -206,59 +210,93 @@ export async function acquireImapLease(
     return NO_LEASE;
   }
 
-  let pause = POLL_MIN_MS;
-  let attempts = 0;
-  for (;;) {
-    attempts += 1;
-    let id: string | null;
+  // Only the head polls while the shared store is full. A waiter that
+  // expires must not open a hole in the queue for later arrivals.
+  let turn: ReturnType<typeof Promise.withResolvers<void>> | undefined;
+  let queued: Promise<void> | undefined;
+  const busy = () => {
+    const waited = leaseClock.now() - startedMs;
+    console.warn("[mcp-server] imap_lease: mailbox busy, gave up", { waited_ms: waited });
+    return new ImapMailboxBusyError(
+      `IMAP connection limit reached for ${host}: other requests ` +
+        `were already using this mailbox for ${Math.round(waited / 1000)} seconds. ` +
+        "Run fewer calls on this inbox at the same time, or try again shortly.",
+    );
+  };
+  const enqueue = async () => {
+    const previous = pollTails.get(key);
+    turn = Promise.withResolvers<void>();
+    const own = turn.promise;
+    const tail = queued = previous ? previous.then(() => own) : own;
+    pollTails.set(key, tail);
+    void tail.then(() => {
+      if (pollTails.get(key) === tail) pollTails.delete(key);
+    });
+    if (!previous) return false;
     try {
-      id = await withTimeout(
-        source.acquire(key, max, LEASE_TTL_SECONDS),
-        LEASE_RPC_TIMEOUT_MS,
-      );
-    } catch (err) {
-      console.warn("[mcp-server] imap_lease: acquire failed, dialling without a lease", {
-        error: err instanceof LeaseTimeout ? "timeout" : err instanceof Error ? err.message : String(err),
-      });
-      return NO_LEASE;
+      await withTimeout(previous, Math.max(0, deadlineMs - leaseClock.now()));
+    } catch {
+      throw busy();
     }
-
-    const waitedMs = leaseClock.now() - startedMs;
-    if (id) {
-      if (attempts > 1) {
-        console.log("[mcp-server] imap_lease: queued", { waited_ms: waitedMs, attempts });
-      }
-      let released = false;
-      const leaseId = id;
-      const settle = (how: "release" | "refused") => {
-        if (released) return;
-        released = true;
-        const task = (how === "refused" ? source.refused(leaseId) : source.release(leaseId)).catch((err) => {
-          console.warn(`[mcp-server] imap_lease: ${how} failed (expires on its own)`, {
-            error: err instanceof Error ? err.message : String(err),
-          });
+    return true;
+  };
+  try {
+    let pause = POLL_MIN_MS;
+    let attempts = 0;
+    for (;;) {
+      if (!turn && pollTails.has(key)) await enqueue();
+      if (queued && leaseClock.now() >= deadlineMs) throw busy();
+      attempts += 1;
+      let id: string | null;
+      try {
+        id = await withTimeout(
+          source.acquire(key, max, LEASE_TTL_SECONDS),
+          LEASE_RPC_TIMEOUT_MS,
+        );
+      } catch (err) {
+        console.warn("[mcp-server] imap_lease: acquire failed, dialling without a lease", {
+          error: err instanceof LeaseTimeout ? "timeout" : err instanceof Error ? err.message : String(err),
         });
-        keepAlive(task);
-      };
-      return {
-        held: true,
-        waitedMs,
-        release: () => settle("release"),
-        refused: () => settle("refused"),
-      };
-    }
+        return NO_LEASE;
+      }
 
-    if (leaseClock.now() + pause > deadlineMs) {
-      console.warn("[mcp-server] imap_lease: mailbox busy, gave up", { waited_ms: waitedMs, attempts });
-      throw new ImapMailboxBusyError(
-        `IMAP connection limit reached for ${host}: other requests ` +
-          `were already using this mailbox for ${Math.round(waitedMs / 1000)} seconds. ` +
-          `Run fewer calls on this inbox at the same time, or try again shortly.`,
-      );
+      const waitedMs = leaseClock.now() - startedMs;
+      if (id) {
+        if (attempts > 1) {
+          console.log("[mcp-server] imap_lease: queued", { waited_ms: waitedMs, attempts });
+        }
+        let released = false;
+        const leaseId = id;
+        const settle = (how: "release" | "refused") => {
+          if (released) return;
+          released = true;
+          const task = (how === "refused" ? source.refused(leaseId) : source.release(leaseId)).catch((err) => {
+            console.warn(`[mcp-server] imap_lease: ${how} failed (expires on its own)`, {
+              error: err instanceof Error ? err.message : String(err),
+            });
+          });
+          keepAlive(task);
+        };
+        return {
+          held: true,
+          waitedMs,
+          release: () => settle("release"),
+          refused: () => settle("refused"),
+        };
+      }
+
+      if (!turn && await enqueue()) continue;
+      if (leaseClock.now() + pause > deadlineMs) throw busy();
+      // Jitter so a burst of waiters does not ask again in lockstep.
+      await leaseClock.sleep(pause * (0.75 + leaseClock.random() * 0.5));
+      // Older cross-worker contenders poll a little sooner in the final
+      // quarter of their existing budget so new arrivals have less advantage.
+      pause = Math.min(deadlineMs - leaseClock.now() < LEASE_WAIT_MS / 4 ? 500 : POLL_MAX_MS, pause * 2);
     }
-    // Jitter so a burst of waiters does not ask again in lockstep.
-    await leaseClock.sleep(pause * (0.75 + leaseClock.random() * 0.5));
-    pause = Math.min(POLL_MAX_MS, pause * 2);
+  } finally {
+    if (turn) {
+      turn.resolve();
+    }
   }
 }
 

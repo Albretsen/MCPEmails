@@ -72,7 +72,7 @@
     "sub": "Estes são recursos adaptados a cada provedor dentro da mesma interface MCP compacta e baseada em ações, e não um catálogo separado de ferramentas para cada caso específico.",
     "approval": {
       "heading": "Aprovação de envio aplicada pelo servidor",
-      "body": "Ative a aprovação por caixa de entrada no painel para reter envios, respostas, encaminhamentos, envios de rascunho e envios agendados. O agente recebe um resultado pendente, e um membro do espaço de trabalho aprova ou rejeita no painel antes que qualquer coisa seja enviada."
+      "body": "Ative a aprovação de envios, respostas, encaminhamentos, envios de rascunhos e envios agendados. Em caixas privadas, só o titular pode aprovar. Em caixas da empresa, quem decide é um proprietário ou administrador do espaço de trabalho. Se o horário agendado já passou, a aprovação coloca a mensagem na fila para envio imediato."
     },
     "portable": {
       "heading": "Perfis de compatibilidade por provedor",

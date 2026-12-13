@@ -72,7 +72,7 @@
     "sub": "Dies sind anbieterbewusste Funktionen derselben kompakten, aktionsbasierten MCP-Schnittstelle, kein eigener Tool-Katalog für jeden Sonderfall.",
     "approval": {
       "heading": "Vom Server erzwungene Sendefreigabe",
-      "body": "Aktivieren Sie die Freigabe pro Postfach im Dashboard, um Sendungen, Antworten, Weiterleitungen, gesendete Entwürfe und geplante Sendungen zurückzuhalten. Der Agent erhält ein ausstehendes Ergebnis; ein Mitglied des Workspace genehmigt oder verwirft es im Dashboard, bevor etwas gesendet wird."
+      "body": "Aktivieren Sie die Freigabe für neue E-Mails, Antworten, Weiterleitungen, Entwürfe zum Versand und geplante Sendungen. Bei privaten Postfächern entscheidet nur der Postfachinhaber, bei Firmenpostfächern ein Inhaber oder Administrator des Arbeitsbereichs. Ist der geplante Zeitpunkt verstrichen, wird die E-Mail bei Freigabe zum sofortigen Versand eingereiht."
     },
     "portable": {
       "heading": "Kompatibilitätsprofile der Anbieter",

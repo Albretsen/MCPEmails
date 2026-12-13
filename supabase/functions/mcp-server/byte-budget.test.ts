@@ -3,6 +3,7 @@ import {
   ByteBudget,
   ByteBudgetBusyError,
   byteTicketLogFields,
+  chargeSummaryFetch, operationMetrics, finishSummaryParse,
   currentByteTicket,
   estimatePeakBytes,
   isByteBudgetBusy,
@@ -284,4 +285,32 @@ Deno.test("the CPU estimate makes a large transfer wait for the worker's other t
   } finally {
     resetWorkerCpuEstimate();
   }
+});
+
+Deno.test("summary CPU counts drained bytes while memory only counts retained bytes",async()=>{
+  resetWorkerCpuEstimate();
+  const t=budget().open("key","read");
+  const before=workerCpuEstimate();
+  await withByteTicket(t,()=>chargeSummaryFetch(10*MB,1024));
+  assertEquals(t.bytes,0);
+  assertEquals(workerCpuEstimate()-before,10*WORKER_CPU_MODEL.perRawMbMs);
+  assertEquals(operationMetrics(t).summary_wire_bytes,10*MB);
+  t.release();
+  resetWorkerCpuEstimate();
+});
+
+Deno.test("small summary pages contribute bounded measured parse cost to worker and call",async()=>{
+  const t=budget().open("key","read");
+  resetWorkerCpuEstimate();
+  const before=workerCpuEstimate();
+  await withByteTicket(t,async()=>{
+    await chargeSummaryFetch(4096,4096);
+    finishSummaryParse(performance.now()-5000,10,4096);
+  });
+  assert(t.summaryParseCost>=45&&t.summaryParseCost<46);
+  assert(workerCpuEstimate()>before+45);
+  assertEquals(operationMetrics(t).summary_rows,10);
+  assertEquals(operationMetrics(t).estimated_cpu_ms,61);
+  t.release();
+  resetWorkerCpuEstimate();
 });

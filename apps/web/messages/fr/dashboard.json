@@ -42,6 +42,11 @@
       "step2": "Choisissez « HTTP (HTTP or Server-Sent Events) », collez l'URL ci-dessus et saisissez MCPEmails comme identifiant du serveur.",
       "step3": "Choisissez « Global », puis « Copilot Global » (enregistré dans ~/.copilot/mcp-config.json), et acceptez la demande de connexion à MCPEmails."
     },
+    "muse": {
+      "step1": "Sur muse.ai, demandez à Muse de créer un connecteur personnalisé MCPEmails avec l’URL ci-dessus, Streamable HTTP et OAuth.",
+      "step2": "Connectez-vous sur mcpemails.com. Pour commencer, choisissez une seule boîte en lecture seule.",
+      "step3": "Demandez à Muse de lister vos boîtes connectées."
+    },
     "cline": {
       "step1": "Dans le panneau Cline, cliquez sur l'icône MCP Servers, puis ouvrez l'onglet « Remote Servers ».",
       "step2": "Saisissez un nom et collez l'URL ci-dessus.",
@@ -585,13 +590,13 @@
     "urlWarning": "Ne placez pas de clés API dans les URL. Envoyez-les uniquement dans un en-tête <code>Authorization: Bearer</code> :",
     "authHeaderLabel": "Configuration du client MCP",
     "scopes": {
-      "readDesc": "Lister, lire et rechercher des messages e-mail",
+      "readDesc": "Lister, lire et rechercher des e-mails et rechercher des contacts",
       "searchDesc": "Rechercher dans le contenu des boîtes",
       "sendDesc": "Envoyer des e-mails et y répondre",
       "foldersDesc": "Créer, renommer et supprimer des dossiers ; déplacer et copier des messages",
       "deleteDesc": "Supprimer des e-mails, y compris en masse",
       "draftsDesc": "Créer, modifier et supprimer des brouillons",
-      "contactsDesc": "Rechercher des contacts dans votre courrier récent",
+      "contactsDesc": "Rechercher des contacts dans les e-mails récents. Également inclus dans read:email.",
       "scheduleDesc": "Programmer des envois et gérer les e-mails programmés",
       "automationsDesc": "Créer et exécuter des automatisations programmées qui trient le courrier sans surveillance"
     },
@@ -636,10 +641,10 @@
       "sub": "C'est la seule fois que votre clé sera affichée. Copiez-la maintenant.",
       "createdJustNow": "· créée à l'instant",
       "keyLabel": "Clé API",
-      "urlLabel": "Configuration du client MCP (utilise un en-tête Authorization)",
-      "nextTitle": "Ensuite : connectez-le dans Claude",
+      "urlLabel": "Configuration des clients utilisant une clé API (contient votre clé secrète)",
+      "nextTitle": "Connecter Claude via OAuth",
       "nextStep1": "Dans claude.ai ou Claude Desktop, ouvrez Customize → Connectors, cliquez sur « + Add », puis sur « Add custom connector ».",
-      "nextStep2": "Collez l'URL ci-dessus. Les clients OAuth se connectent en un clic.",
+      "nextStep2": "Collez uniquement l’URL du serveur ci-dessous et connectez-vous. Claude n’a pas besoin de votre clé API.",
       "nextStep3": "Demandez ensuite à Claude :",
       "nextGuide": "Guide étape par étape",
       "acknowledge": "J'ai copié ma clé API et je comprends qu'elle ne peut plus être affichée.",
@@ -851,10 +856,10 @@
     },
     "deleteAccount": {
       "title": "Supprimer le compte",
-      "sub": "Supprime définitivement l'intégralité de votre compte et tous les espaces de travail que vous possédez, y compris toutes les boîtes connectées et les clés API. Cette action est irréversible.",
+      "sub": "La suppression de votre compte supprime définitivement tous les espaces de travail dont vous êtes propriétaire et met immédiatement fin à vos abonnements.",
       "button": "Supprimer le compte",
       "dialogTitle": "Supprimer votre compte ?",
-      "dialogSub": "Cela supprime tous les espaces de travail que vous possédez, déconnecte toutes les boîtes et révoque toutes les clés API. Vous serez déconnecté et perdrez l'accès définitivement. Cette action est irréversible.",
+      "dialogSub": "Vous perdrez immédiatement l’accès. Dans les espaces dont vous êtes propriétaire, nous déconnecterons les boîtes mail, révoquerons les clés API et annulerons les envois programmés ou en attente d’approbation. Vos abonnements prendront fin immédiatement, sans remboursement automatique de la période restante. Cette action est irréversible.",
       "typeToConfirm": "pour confirmer :",
       "typePrefix": "Tapez",
       "cancel": "Annuler",
@@ -1464,7 +1469,7 @@
       "working": "En cours…",
       "toDashboard": "Ouvrir le tableau de bord",
       "readOnly": "Vous pouvez consulter cet envoi, mais seul un propriétaire ou un administrateur de l'espace peut l'approuver ou le rejeter.",
-      "footnote": "Seul un propriétaire ou un administrateur de l'espace de travail connecté peut approuver. Votre assistant peut préparer ou refuser un envoi, mais jamais l'approuver.",
+      "footnote": "Seul le propriétaire de la boîte peut approuver les e-mails personnels. Un propriétaire ou un administrateur de l’espace de travail approuve les e-mails de l’entreprise.",
       "backToConversation": "Vous pouvez fermer cet onglet et revenir à votre conversation.",
       "notFoundTitle": "Cette revue n'est pas disponible",
       "notFoundBody": "Le lien est peut-être périmé, ou il appartient à un espace dont vous n'êtes pas membre. Vérifiez que vous êtes connecté avec le bon compte.",
@@ -1511,21 +1516,23 @@
         "expiredBodyRule": "Personne n'a décidé à temps, il n'a donc pas été envoyé. Vous pouvez le transférer à nouveau depuis la page Approbations."
       },
       "done": {
-        "approvedTitle": "Approuvé. Envoi en cours.",
-        "approvedBody": "Il part de votre boîte de réception dans quelques secondes.",
+        "approvedTitle": "E-mail approuvé",
+        "approvedBody": "L’e-mail est en file d’attente pour un envoi immédiat.",
         "rejectedTitle": "Rejeté. Rien n'a été envoyé.",
-        "rejectedBody": "Cette demande est close et l'e-mail ne sera pas remis."
+        "rejectedBody": "Cette demande est close et l'e-mail ne sera pas remis.",
+        "scheduledTitle": "Envoi approuvé et programmé",
+        "scheduledBody": "L’e-mail est en file d’attente pour l’heure indiquée ci-dessous."
       },
       "errors": {
         "csrf": "Cette page est ouverte depuis trop longtemps. Rechargez-la et décidez à nouveau.",
         "role": "Seul un propriétaire ou un administrateur de l'espace peut trancher cet envoi.",
-        "generic": "Cette décision n'a pas pu être enregistrée. Rien n'a été envoyé. Réessayez.",
+        "generic": "Impossible de confirmer votre décision. Actualisez la page et vérifiez le statut avant de réessayer.",
         "link_used": "Ce lien a déjà servi ou a expiré. Ouvrez l'envoi depuis Approbations."
       },
       "details": "Détails",
       "titleRule": "Transférer cet e-mail ?",
       "subtitleRule": "La règle « {rule} » a préparé ce transfert. Rien n'est envoyé tant que vous ne l'avez pas approuvé.",
-      "footnoteRule": "Seul un propriétaire ou un administrateur connecté de l'espace de travail peut approuver. Une automatisation ou un assistant IA ne peut pas approuver un envoi.",
+      "footnoteRule": "Seul le propriétaire de la boîte peut approuver les e-mails personnels. Un propriétaire ou un administrateur de l’espace de travail approuve les e-mails de l’entreprise.",
       "backToApprovals": "Vous pouvez fermer cet onglet. Le résultat reste sur la page Approbations.",
       "forwardNote": "Note ajoutée au-dessus du message transféré :",
       "delivery": {
@@ -1537,7 +1544,11 @@
         "sentBody": "Il est parti de votre boîte.",
         "failedTitle": "Non envoyé",
         "failedBody": "L'envoi n'a pas abouti."
-      }
+      },
+      "scheduleTitle": "Programmer cet e-mail ?",
+      "scheduleSub": "Vérifiez l’heure d’envoi et les destinataires avant d’approuver.",
+      "schedule": "Approuver et programmer",
+      "timePassed": "L’heure prévue est passée. Si vous approuvez cet e-mail, il sera mis en file d’attente pour un envoi immédiat."
     },
     "mode": {
       "label": "Revue avant envoi",
@@ -1549,7 +1560,7 @@
       "inlineHint": "Une carte dans la conversation avec l'IA montre exactement ce qui sera envoyé. Vous pouvez le refuser depuis la carte ; pour approuver, mcpemails.com s'ouvre et vous devez y être connecté.",
       "dashboard": "Approuver uniquement sur mcpemails.com",
       "dashboardHint": "Aucune carte dans la conversation. L'assistant est informé que l'envoi attend, et vous décidez ici.",
-      "guarantee": "Dans les deux modes de revue, l'e-mail est préparé mais pas remis. L'approbation n'a lieu que dans une session de navigateur connectée d'un propriétaire ou d'un administrateur de l'espace, ce dont l'assistant ne dispose pas. La carte de revue est un confort, pas une frontière de permissions.",
+      "guarantee": "Seul le propriétaire de la boîte peut approuver les e-mails personnels. Un propriétaire ou un administrateur de l’espace de travail approuve les e-mails de l’entreprise.",
       "ownerAdminOnly": "Seuls les propriétaires et administrateurs de l’espace de travail peuvent modifier le réglage de revue.",
       "fanoutHold": "Blocage de sécurité automatique : un message de cette boîte a atteint de nombreux destinataires en une heure, donc les autres copies de ce message attendent une approbation jusqu'à {time}. Les autres e-mails partent normalement, quel que soit le réglage ci-dessous. Un propriétaire ou un administrateur peut relever cette limite sur la page Approbations."
     },
@@ -1568,8 +1579,8 @@
       "detailsFailed": "Impossible de charger les détails de cette demande. Rien n’a été envoyé. Vous pouvez quand même la rejeter, ou fermer et réessayer.",
       "loadingDetails": "Chargement…",
       "approveAndSend": "Approuver et envoyer",
-      "approveSub": "Cela envoie l'e-mail préparé maintenant.",
-      "approvedToast": "E-mail approuvé. Envoi en cours.",
+      "approveSub": "L’approbation met cet e-mail en file d’attente pour un envoi immédiat.",
+      "approvedToast": "E-mail approuvé et mis en file d’attente pour envoi.",
       "privateHidden": "Masqué (boîte privée)",
       "settingsTitle": "Réglages",
       "settingsReadOnly": "Seul un propriétaire ou un administrateur peut modifier ces réglages.",
@@ -1579,7 +1590,7 @@
       "guideTitle": "Comment fonctionnent les approbations",
       "guide1": "Une règle d'automatisation ou un assistant IA prépare un e-mail.",
       "guide2": "Il attend ici, et rien n'est encore envoyé.",
-      "guide3": "Un propriétaire ou un administrateur l'approuve, sinon il expire.",
+      "guide3": "Seul le propriétaire de la boîte peut approuver les e-mails personnels. Un propriétaire ou un administrateur de l’espace de travail approuve les e-mails de l’entreprise.",
       "configureInbox": "Configurer une boîte",
       "cancel": "Annuler",
       "sub": "Vérifiez les envois préparés avant qu'ils ne quittent une boîte.",

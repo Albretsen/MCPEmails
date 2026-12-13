@@ -125,6 +125,7 @@ test('MCPEmails is flagged only at the start of a name, not as a platform label 
 test('large assistants are verified on their exact callback hosts and never raise the alert', () => {
   for (const [name, uri, vendor] of [
     ['Muse', 'https://agent.meta.ai/api/hatch/oauth/callback', 'meta'],
+    ['Muse', 'https://muse.ai/api/hatch/oauth/callback', 'meta'],
     ['Manus', 'https://manus.im/api/webhook/mcp/callback', 'manus'],
     ['Kimi', 'https://www.kimi.ai/mcp-oauth-callback', 'moonshot'],
     ['mistral-mcp-client', 'https://callback.mistral.ai/v1/integrations_auth/oauth2_callback', 'mistral'],
@@ -140,6 +141,21 @@ test('large assistants are verified on their exact callback hosts and never rais
   }
   // Names of these vendors are not impersonation-checked.
   for (const name of ['Meta AI', 'Kimi', 'Mistral', 'Manus']) assert.equal(vendorForName(name), null, name);
+});
+
+test('only the Muse HTTPS callback receives a verified label', () => {
+  for (const uri of [
+    'https://muse.ai/',
+    'https://agent.meta.ai/other',
+    'https://www.muse.ai/api/hatch/oauth/callback',
+    'https://muse.ai.example/api/hatch/oauth/callback',
+    'https://muse.ai/api/hatch/oauth/callback?next=elsewhere',
+    'https://muse.ai:8443/api/hatch/oauth/callback',
+    'http://muse.ai/api/hatch/oauth/callback',
+  ]) {
+    assert.equal(vendorForWebRedirect(uri), null, uri);
+    const id = describeClientIdentity({ clientId: 'dyn_test', clientName: 'Muse', isCimd: false, redirectUri: uri });    assert.equal(id.verification, 'unverified', uri);
+  }
 });
 
 test('vendorForHost matches exact hostnames only', () => {

@@ -3,6 +3,7 @@
   "claude": "Slik kobler du Claude til e-posten din",
   "imap": "Guide til Claude IMAP-koblingen",
   "moreIntro": "Flere guider:",
+  "sharedInbox": "Del en innboks i ChatGPT eller Claude",
   "personal": "Gjennomgang for private kontoer",
   "connectors": "Egendefinerte koblinger i Claude, forklart",
   "schedule": "Planlegg en e-post fra chatten",

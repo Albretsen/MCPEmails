@@ -53,7 +53,7 @@
       },
       {
         "data": "Envois retenus pour votre approbation",
-        "accessed": "Conservés jusqu'à ce qu'une personne les approuve ou les refuse, ou jusqu'à leur expiration : au bout de 24 heures pour un envoi d'un assistant IA, au bout de 7 jours pour un transfert d'une automatisation",
+        "accessed": "Nous conservons les envois, réponses, transferts et envois de brouillons en attente sous forme chiffrée jusqu’à l’approbation, au refus ou à l’expiration de la demande. Le délai d’approbation se règle dans l’espace de travail. Par défaut, il est de 24 heures et peut être porté à 14 jours. Il est d’au moins 7 jours pour les transferts automatiques.",
         "stored": "Oui, chiffrés au repos. Le contenu est effacé 7 jours après la décision ; la trace de l'approbation (destinataires et objet, chiffrés) est conservée 90 jours"
       },
       {

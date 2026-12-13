@@ -4,7 +4,7 @@ import { metaAlternatesFor, localePath, OG_LOCALE, OG_IMAGE, connectJsonLd } fro
 import { getProvider, providerLocales } from '@/lib/connect/providers.mjs';
 import { localizeProvider } from '@/lib/connect/display-name.mjs';
 import { isViewable } from '@/lib/connect/release.mjs';
-import { getProviderContent, providerParams } from '@/lib/connect/content.mjs';
+import { getProviderContent, providerParams, providerSetup } from '@/lib/connect/content.mjs';
 import { getMultiMailboxCopy, showsMultiMailbox } from '@/lib/connect/multi-mailbox.mjs';
 import { CHATGPT_BLOG_SLUG, chatgptBlogLink, getChatgptCopy, showsChatgpt } from '@/lib/connect/chatgpt.mjs';
 import { providerFaq } from '@/lib/connect/faq.mjs';
@@ -133,7 +133,7 @@ export default async function ConnectProviderPage({ params }) {
     path: `/connect/${slug}`,
     title: content.meta.title,
     description: content.meta.description,
-    howToName: t('how.title', { provider: provider.name }),
+    howToName: providerSetup(t, provider, content).howToName,
     steps: content.setup.map((s) => ({ h: s.h, p: stripTags(s.p) })),
     faq: faq.map((f) => ({ q: f.q, a: stripTags(f.a) })),
     connectLabel: t('hub.breadcrumb'),

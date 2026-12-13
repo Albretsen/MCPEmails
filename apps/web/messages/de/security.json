@@ -53,7 +53,7 @@
       },
       {
         "data": "Sendungen, die auf Ihre Freigabe warten",
-        "accessed": "Vorgehalten, bis jemand sie freigibt oder ablehnt, oder bis sie ablaufen: nach 24 Stunden beim Versand eines KI-Assistenten, nach 7 Tagen bei der Weiterleitung einer Automatisierung",
+        "accessed": "Wir speichern ausstehende Sendungen, Antworten, Weiterleitungen und Entwurfssendungen bis zur Freigabe, Ablehnung oder zum Fristablauf verschlüsselt. Die Freigabefrist beträgt standardmäßig 24 Stunden und lässt sich im Workspace auf bis zu 14 Tage verlängern. Für automatische Weiterleitungen beträgt sie mindestens 7 Tage.",
         "stored": "Ja, verschlüsselt gespeichert. Der Inhalt wird 7 Tage nach der Entscheidung gelöscht; der Freigabedatensatz (Empfänger und Betreff, verschlüsselt) bleibt 90 Tage erhalten"
       },
       {

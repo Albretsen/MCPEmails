@@ -22,7 +22,6 @@ import { trackProductEvent } from '@/lib/analytics.mjs';
  */
 export default function DocsInstallCta({ action, clientName, signupHref, labels }) {
   const phone = useSyncExternalStore(subscribeNothing, phoneSnapshot, desktopSnapshot);
-  const [copied, setCopied] = useState(false);
   const clicked = () => trackProductEvent('install_link_clicked', { client: action.client, surface: 'docs' });
   const web = /^https?:/i.test(action.href ?? '');
   const showLink = action.kind === 'link' && (web || !phone);
@@ -64,26 +63,13 @@ export default function DocsInstallCta({ action, clientName, signupHref, labels 
   }
 
   if (action.kind === 'command' && !phone) {
-    const copy = async () => {
-      try {
-        await navigator.clipboard.writeText(action.command);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1600);
-      } catch {
-        // No clipboard permission: the command is on screen to select by hand.
-      }
-      clicked();
-    };
     return (
       <>
         <div className="hero-cta" style={{ marginTop: 24 }}>{plain}</div>
         <div className="docs-code-wrap docs-install-command" data-testid="docs-install-command">
           <div className="docs-code-bar">
             <span className="docs-code-lang">{labels.command}</span>
-            <button type="button" className="copy-btn" onClick={copy} style={{ marginLeft: 'auto' }}>
-              <MIcon name="copy" size={12} color="var(--fg-3)" />
-              {copied ? labels.copied : labels.copy}
-            </button>
+            <DocsCopyButton text={action.command} labels={labels} onCopy={clicked} />
           </div>
           <pre className="docs-pre"><code>{action.command}</code></pre>
         </div>
@@ -97,3 +83,23 @@ export default function DocsInstallCta({ action, clientName, signupHref, labels 
 const subscribeNothing = () => () => {};
 const phoneSnapshot = () => isPhone(navigator.userAgent);
 const desktopSnapshot = () => false;
+
+export function DocsCopyButton({ text, labels, onCopy }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // No clipboard permission: the command is on screen to select by hand.
+    }
+    onCopy?.();
+  };
+  return (
+    <button type="button" className="copy-btn" onClick={copy} style={{ marginLeft: 'auto' }}>
+      <MIcon name="copy" size={12} color="var(--fg-3)" />
+      {copied ? labels.copied : labels.copy}
+    </button>
+  );
+}

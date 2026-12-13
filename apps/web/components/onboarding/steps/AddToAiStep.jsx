@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { claudeInstallHref, getInstallAction } from '@/lib/clients/install-links.mjs';
-import { ONBOARDING_KEY_SCOPES, addToAiDone, configSnippet, isPhone, usesApiKey } from '@/lib/onboarding/connect-steps.mjs';
+import { ONBOARDING_KEY_SCOPES, addToAiDone, configSnippet, isPhone, openClientHref, usesApiKey } from '@/lib/onboarding/connect-steps.mjs';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
 import { adaptiveCadence } from '../useOnboardingStatus';
 import { createOnboardingKey } from './assist-actions';
@@ -50,7 +50,7 @@ export function AddToAiStep({ step, status, setPolling, client, clientLabel, mcp
   let body;
   if (phone && client === 'claude') {
     body = <PhoneClaude mcpUrl={mcpUrl} />;
-  } else if (phone && !showHere) {
+  } else if (phone && client !== 'muse' && !showHere) {
     body = (
       <>
         <p className="onb-muted">{t('steps.add_to_ai.phone.otherBody', vars)}</p>
@@ -124,6 +124,18 @@ function InstallAction({ client, clientLabel, mcpUrl, locale }) {
       <>
         <CopyField label={action.label} value={action.command} testId="onb-command" onCopy={clicked} />
         <p className="onb-hint onb-after">{t('steps.add_to_ai.commandAfter', vars)}</p>
+      </>
+    );
+  }
+  if (client === 'muse') {
+    const href = openClientHref(client);
+    return (
+      <>
+        <CopyField label={t('steps.add_to_ai.muse.label')} value={t('steps.add_to_ai.muse.prompt', { url: mcpUrl })} multiline testId="onb-muse-prompt" />
+        <div className="onb-actions">
+          <a className="btn btn-primary" href={href} {...newTab(href)}>{t('steps.first_prompt.open', vars)}</a>
+        </div>
+        <p className="onb-hint onb-after">{t('steps.add_to_ai.muse.after')}</p>
       </>
     );
   }

@@ -53,9 +53,10 @@ export function clientKind(client) {
 
 /**
  * Which help text family a client's "not connected yet" tip uses:
- * 'claude' | 'chatgpt' | 'editor' | 'cli' | 'api'.
+ * 'claude' | 'chatgpt' | 'muse' | 'editor' | 'cli' | 'api'.
  */
 export function restartKind(client) {
+  if (client === 'muse') return 'muse';
   if (client === 'claude') return 'claude';
   if (client === 'chatgpt') return 'chatgpt';
   if (client === 'curl') return 'api';
@@ -142,6 +143,7 @@ export function curlFirstCall(mcpUrl, key) {
 /** Where "Open <client>" goes. Claude: a new chat (no prefill, see WaitPanel). */
 export function openClientHref(client) {
   if (client === 'claude') return 'https://claude.ai/new';
+  if (client === 'muse') return 'https://muse.ai/';
   if (client === 'chatgpt') return 'https://chatgpt.com/';
   return null;
 }

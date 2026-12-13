@@ -51,7 +51,8 @@
   "how": {
     "eyebrow": "Einrichtung",
     "title": "{provider} in vier Schritten verbinden",
-    "sub": "Von der Registrierung bis zur ersten KI-E-Mail in wenigen Minuten."
+    "sub": "Von der Registrierung bis zur ersten KI-E-Mail in wenigen Minuten.",
+    "alternative": "So nutzen Sie ein anderes Postfach"
   },
   "gotchas": {
     "eyebrow": "Bevor Sie starten",
@@ -80,18 +81,22 @@
   },
   "hub": {
     "meta": {
-      "title": "Jeden E-Mail-Anbieter mit Claude & MCP-Clients verbinden",
-      "description": "IMAP- und SMTP-Einstellungen für {count} E-Mail-Anbieter, live geprüft, und wie Sie Claude, Cursor oder ChatGPT Zugriff auf Ihr Postfach geben."
+      "title": "E-Mail für Claude und andere MCP-Clients einrichten",
+      "description": "{count} Anleitungen für Claude, Cursor und ChatGPT mit geprüften IMAP- und SMTP-Einstellungen, Anmeldehinweisen und Alternativen für nicht unterstützte Anbieter."
     },
     "breadcrumb": "E-Mail-Anbieter",
     "eyebrow": "Alle Anbieter",
-    "title": "Jedes Postfach mit Ihrer KI verbinden",
-    "lead": "MCPEmails spricht einfaches IMAP und SMTP und verbindet sich deshalb mit fast jedem Postfach. Unten finden Sie jeden Anbieter mit Einrichtungsanleitung: die genauen Hosts und Ports, ob Sie ein App-Passwort brauchen und was typischerweise schiefgeht.",
-    "answer": "MCPEmails verbindet sich mit jedem E-Mail-Anbieter, der IMAP- und SMTP-Zugang bietet, also mit fast allen. Jede Anleitung unten nennt die geprüften Hostnamen, Ports und Anforderungen an die Authentifizierung des jeweiligen Anbieters, und ein Postfach ist dauerhaft kostenlos.",
-    "verifiedIntro": "Jeder Hostname auf diesen Seiten wurde am {date} über eine echte TLS-Verbindung geprüft.",
+    "title": "Verbinden Sie Ihr Postfach mit Ihrer KI",
+    "lead": "Wählen Sie Ihren E-Mail-Anbieter. Die Anleitung zeigt, wie Sie sich anmelden, welche Servereinstellungen Sie brauchen und wie Sie häufige Verbindungsprobleme lösen.",
+    "answer": "MCPEmails unterstützt Gmail, Outlook und Postfächer mit IMAP und SMTP. Sperrt Ihr Anbieter den direkten Zugriff, finden Sie in der Anleitung Alternativen.",
+    "verifiedIntro": "Wir haben die aufgeführten Serveradressen über TLS geprüft. Das Prüfdatum steht bei der jeweiligen Einstellungstabelle.",
     "countLabel": "{count} Anbieter",
     "genericTitle": "Anbieter nicht dabei?",
     "genericSub": "Jedes Postfach mit IMAP-Zugang funktioniert. Die allgemeine Anleitung zeigt, wie Sie Ihren eigenen Host und Port finden.",
     "genericCta": "Beliebiges IMAP-Postfach verbinden"
+  },
+  "badges": {
+    "free": "1 kostenloses Postfach · {count} E-Mail-Aktionen pro Monat",
+    "live": "E-Mails direkt vom Anbieter abgerufen"
   }
 }

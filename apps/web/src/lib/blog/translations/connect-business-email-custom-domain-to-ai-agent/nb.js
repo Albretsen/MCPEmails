@@ -116,6 +116,8 @@ Nei. Innholdet i meldingene hentes live fra leverandøren din ved hver forespør
 **Er én postkasse nok på gratisplanen?**
 Free kobler til én postkasse. Personal legger til noen få for én person, og Pro flere igjen for den som driver en virksomhet. Gjeldende antall postkasser og priser står på [prissiden](/pricing).
 
+Håndterer du e-post for flere kunder? [Opprett ett arbeidsområde per kunde](/blog/ai-email-for-agencies-and-client-work).
+
 ## Neste steg
 
 [Opprett en gratis konto](/signup), koble til bedriftspostkassen, sett avsendernavnet og legg \`https://mcpemails.com/api/mcp\` inn i klienten din. Be den så kalle \`inbox_list\` og oppsummere gårsdagens uleste e-post før du gir den noe som kan sende. Har du mer enn én firmapostkasse? [Flere e-postkontoer i Claude og ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) viser hvordan de deler én kobling.`,

@@ -61,6 +61,10 @@ concurrency:
 # the week it starts. SAST lives in its own workflow (codeql.yml) because it
 # runs on a schedule as well as on pull requests.
 
+# Six runners per ref. Keep the longest suites independent and share setup
+# among shorter checks so concurrent PRs leave room for main and staging.
+# After successful setup, independent checks still run on a sibling failure.
+# A failed step fails its job and the aggregate gate.
 jobs:
   # Fails the build on any high or critical advisory in the dependency tree.
   #
@@ -85,8 +89,7 @@ jobs:
   #
   # WHY NO `npm install`. `npm audit` resolves the tree from package-lock.json
   # and asks the registry about it, so it needs no node_modules at all. That
-  # makes this the fastest job in the pipeline and keeps a red audit from being
-  # confused with a broken install.
+  # keeps a red audit distinct from a broken install.
   #
   # WHY NOT `--omit=dev`. The tempting argument is that only shipped code is
   # attackable, so dev dependencies are noise. That is wrong here for two
@@ -99,12 +102,13 @@ jobs:
   # started this job's life by quietly suppressing a finding it exists to
   # report. Audit everything the lockfile installs.
   audit:
-    name: Dependency Audit
+    name: Dependency Audit and npm Bridge Tests
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
+        id: node
         with:
           node-version-file: .nvmrc
       # DATED EXCEPTIONS (2026-10-03). `npm audit --audit-level=high` became
@@ -126,33 +130,10 @@ jobs:
       - name: npm audit (fails on high or critical, dated exceptions only)
         run: node scripts/audit-with-exceptions.mjs
 
-  typecheck:
-    name: Type Check
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: 'npm'
-      - run: npm ci
-      - name: Run TypeScript type check
-        run: cd apps/web && npx tsc --noEmit
-
-  lint:
-    name: Lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: 'npm'
-      - run: npm ci
-      - name: Run ESLint (zero warnings allowed)
-        run: cd apps/web && npm run lint
+      # No dependencies. Keep the bridge in an install-free job.
+      - name: npm Bridge Tests
+        if: "!cancelled() && steps.node.outcome == 'success'"
+        run: cd packages/mcpemails && npm test
 
   test:
     name: Unit Tests
@@ -216,7 +197,7 @@ jobs:
   # print. This does NOT type-check the harness — those are .mjs and outside
   # tsconfig's `include` — which is the honest remaining gap.
   card:
-    name: Draft Card Tests
+    name: Draft Card Tests and Web Client
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -226,6 +207,7 @@ jobs:
           node-version-file: .nvmrc
           cache: 'npm'
       - run: npm ci
+        id: install
       - name: Type check the card
         run: cd apps/mcp-app && npm run typecheck
       - name: Run card tests (harness/verify.mjs, DOM suites serial, the rest alongside)
@@ -262,39 +244,11 @@ jobs:
             exit 1
           fi
 
-  # The web mail client (apps/client, app.mcpemails.com): a Vite + React SPA.
-  # Same shape as the `card` job above and for the same reason: apps/client is
-  # an npm workspace with no lockfile of its own, so the root `npm ci` is what
-  # installs it. One step, three checks, in the order they fail fastest: the
-  # type check, the vitest suite (pure logic plus jsdom: router, stores, layout
-  # maths, the keyboard matcher, the palette ranker), then the production build.
-  client:
-    name: Web Client (typecheck, tests, build)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: 'npm'
-      - run: npm ci
+      # Both workspaces use the same root install. Build the client after
+      # checking card drift so client output cannot affect that check.
       - name: Type check, test and build the client
+        if: "!cancelled() && steps.install.outcome == 'success'"
         run: cd apps/client && npm run typecheck && npm test && npm run build
-
-  # The npm stdio bridge (packages/mcpemails). Not a workspace and it has no
-  # dependencies, so there is nothing to install.
-  bridge:
-    name: npm Bridge Tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-      - run: cd packages/mcpemails && npm test
 
   # The edge function is a separate runtime with a separate test suite, and
   # until now nothing ran it. That mattered more than it looked: the MCP server
@@ -399,17 +353,9 @@ jobs:
         run: deno test --node-modules-dir=none --allow-read supabase/functions/system-notify/
 
   build:
-    name: Build Check
+    name: Web Type Check, Lint and Build
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
-      NEXT_PUBLIC_APP_URL: https://mcpemails.com
-      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_placeholder
-      # Server-only secret read at module load by src/lib/stripe/client.ts.
-      # A placeholder is enough for `next build` (no network calls at build time).
-      STRIPE_SECRET_KEY: sk_test_placeholder
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -417,7 +363,24 @@ jobs:
           node-version-file: .nvmrc
           cache: 'npm'
       - run: npm ci
+        id: install
+      # Check the clean sources before Next writes generated types. Only
+      # the production build needs the placeholder service credentials.
+      - name: Run TypeScript type check
+        run: cd apps/web && npx tsc --noEmit
+      - name: Run ESLint (zero warnings allowed)
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        run: cd apps/web && npm run lint
       - name: Build Next.js app
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+          NEXT_PUBLIC_APP_URL: https://mcpemails.com
+          NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_placeholder
+          # Server-only secret read at module load by src/lib/stripe/client.ts.
+          # A placeholder is enough for `next build` (no network calls at build time).
+          STRIPE_SECRET_KEY: sk_test_placeholder
         run: cd apps/web && npm run build
 
   # Builds the database from supabase/migrations alone, then checks it.
@@ -497,7 +460,7 @@ jobs:
   ci-passed:
     name: CI passed
     if: always()
-    needs: [audit, typecheck, lint, test, card, client, bridge, deno, build, db]
+    needs: [audit, test, card, deno, build, db]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

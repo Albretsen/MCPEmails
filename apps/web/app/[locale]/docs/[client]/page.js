@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
-import { metaAlternatesFor, localePath, OG_LOCALE, OG_IMAGE, connectJsonLd } from '@/i18n/seo';
+import { guidePath } from '@/lib/llms/guide.mjs';
+import { APP_URL, metaAlternatesFor, localePath, OG_LOCALE, OG_IMAGE, connectJsonLd } from '@/i18n/seo';
 import { getClient, clientLocales } from '@/lib/clients/clients.mjs';
 import { getClientContent, clientParams } from '@/lib/clients/content.mjs';
 import { clientUi, fill } from '@/lib/clients/ui.mjs';
@@ -42,7 +43,10 @@ export async function generateMetadata({ params }) {
   return {
     title: pageTitle(title),
     description,
-    alternates: metaAlternatesFor(locale, path, clientLocales(slug)),
+    alternates: {
+      ...metaAlternatesFor(locale, path, clientLocales(slug)),
+      types: { 'text/markdown': APP_URL + guidePath(locale, slug) },
+    },
     openGraph: {
       type: 'website',
       url: localePath(locale, path),

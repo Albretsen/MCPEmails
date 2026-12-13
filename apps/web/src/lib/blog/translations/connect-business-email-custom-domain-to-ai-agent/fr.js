@@ -116,6 +116,8 @@ Non. Le contenu des messages est récupéré en direct auprès de votre fourniss
 **Une seule boîte suffit-elle sur le plan gratuit ?**
 Free connecte une boîte. Personal en ajoute quelques-unes pour une seule personne, et Pro davantage pour qui gère une activité professionnelle. Le nombre de boîtes et les tarifs à jour sont sur la page des [tarifs](/pricing).
 
+Vous gérez le courrier de plusieurs clients ? [Créez un espace de travail par client](/blog/ai-email-for-agencies-and-client-work).
+
 ## Prochaine étape
 
 [Créez un compte gratuit](/signup), connectez votre boîte professionnelle, définissez le nom d'expéditeur et ajoutez \`https://mcpemails.com/api/mcp\` à votre client. Demandez-lui ensuite d'appeler \`inbox_list\` et de résumer les messages non lus d'hier, avant de lui accorder quoi que ce soit qui envoie. Vous gérez plusieurs boîtes d'entreprise ? [Plusieurs comptes e-mail dans Claude et ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) montre comment elles partagent un seul connecteur.`,

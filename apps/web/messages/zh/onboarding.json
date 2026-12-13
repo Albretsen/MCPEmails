@@ -111,7 +111,8 @@
         "username": "登录名（如果不是你的邮箱地址）",
         "advanced": "高级",
         "noteTOnline": "T-Online 在这里只接受 Passwort für E-Mail-Programme，不接受 Telekom Login 密码。请在 E-Mail Center 的 Einstellungen、Passwörter 中设置。",
-        "noteYahooJapan": "Yahoo! JAPAN 没有应用专用密码。请在 Yahoo! JAPAN 邮箱设置中允许其他邮件应用并开启 IMAP 和 SMTP，然后使用你的 Yahoo! JAPAN ID 密码。"
+        "noteYahooJapan": "Yahoo! JAPAN 没有应用专用密码。请在 Yahoo! JAPAN 邮箱设置中允许其他邮件应用并开启 IMAP 和 SMTP，然后使用你的 Yahoo! JAPAN ID 密码。",
+        "fastmail": "在这里连接邮箱时，即使未开启两步验证，Fastmail 也需要具有“Mail, Contacts & Calendars”权限的应用密码。"
       },
       "password": {
         "labelApp": "应用专用密码",
@@ -125,7 +126,7 @@
         "yahooNotice": "部分 Yahoo 账户已不再提供应用密码。如果你的账户没有“生成应用密码”选项，目前还无法连接。"
       },
       "trust": {
-        "appPassword": "应用专用密码只能访问你的邮件。加密存储在斯德哥尔摩，可随时撤销。",
+        "appPassword": "我们将你的应用专用密码加密保存在斯德哥尔摩。你可以随时在邮箱服务商的设置中撤销该密码。",
         "mailboxPassword": "加密存储在斯德哥尔摩。可随时断开。"
       },
       "connect": "连接",
@@ -199,6 +200,11 @@
       "claudeAfter": "在 Claude 中点击继续，再点击添加，然后点击连接。",
       "commandAfter": "然后启动 {client}，在提示时登录 MCPEmails。",
       "configLead": "把这段加入 {file}，重新加载 {client}，在提示时登录 MCPEmails。",
+      "muse": {
+        "label": "粘贴到 Muse 对话中",
+        "prompt": "请为 {url} 的远程 MCP 服务器创建一个名为 MCPEmails 的自定义连接器，使用 Streamable HTTP 和 OAuth。请显示登录链接。连接后，列出我的收件箱，不要打开或更改邮件。",
+        "after": "在 mcpemails.com 登录。建议先选择一个收件箱并授予只读权限。"
+      },
       "genericOauth": "在 {client} 中添加一个 HTTP 类型的 MCP 服务器，粘贴下面的 URL，在提示时登录 MCPEmails。",
       "manual": "手动设置",
       "continue": "我已添加",
@@ -211,7 +217,7 @@
       },
       "key": {
         "creating": "正在为 {client} 创建 API 密钥",
-        "ready": "我们已为 {client} 创建了一个标准权限的 API 密钥（读取、草稿、发送）。请现在复制：它只显示一次。",
+        "ready": "我们已为 {client} 创建了一个标准权限的 API 密钥（读取、搜索和发送邮件，管理草稿，查找联系人）。请现在复制：它只显示一次。",
         "failed": "无法创建 API 密钥。请在控制台的 API 密钥页面创建一个。",
         "limit": "你的方案已没有空间再添加 API 密钥。请先在控制台删除一个，然后刷新此页面。",
         "retry": "重试",
@@ -292,6 +298,7 @@
       "title": "{client} 尚未连接",
       "claude": "刷新 claude.ai 并开始新对话。如果使用 Claude Desktop，请完全退出应用后重新打开。",
       "chatgpt": "在 ChatGPT 中开始新对话，输入 @ 并选择 Any Mailbox（如果你添加的是自定义 MCP 服务器，则选择 MCPEmails）。",
+      "muse": "请 Muse 再次提供 MCPEmails 登录链接，然后在 mcpemails.com 完成登录。",
       "editor": "重新加载 {client} 窗口，检查 MCPEmails 在 MCP 列表中显示为已连接。如果没有，请重新粘贴 URL。",
       "cli": "退出并重新启动 {client}，然后检查 MCPEmails 已列出并已连接。",
       "api": "重新发送请求，并检查 Authorization 请求头中带有你的密钥。"

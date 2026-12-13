@@ -111,7 +111,8 @@
         "username": "로그인 이름(이메일 주소와 다른 경우)",
         "advanced": "고급",
         "noteTOnline": "T-Online은 여기서 Telekom Login 비밀번호가 아닌 Passwort für E-Mail-Programme만 받습니다. E-Mail Center의 Einstellungen, Passwörter 순서로 들어가 설정하세요.",
-        "noteYahooJapan": "Yahoo! JAPAN에는 앱 비밀번호가 없습니다. Yahoo! JAPAN 메일 설정에서 다른 메일 앱을 허용하고 IMAP과 SMTP를 켠 다음 Yahoo! JAPAN ID 비밀번호를 사용하세요."
+        "noteYahooJapan": "Yahoo! JAPAN에는 앱 비밀번호가 없습니다. Yahoo! JAPAN 메일 설정에서 다른 메일 앱을 허용하고 IMAP과 SMTP를 켠 다음 Yahoo! JAPAN ID 비밀번호를 사용하세요.",
+        "fastmail": "여기서 Fastmail을 연결하려면 2단계 인증을 사용하지 않더라도 “Mail, Contacts & Calendars” 권한이 있는 앱 비밀번호를 사용하세요."
       },
       "password": {
         "labelApp": "앱 비밀번호",
@@ -125,7 +126,7 @@
         "yahooNotice": "일부 Yahoo 계정에서는 더 이상 앱 비밀번호를 만들 수 없습니다. 계정에 Generate app password 옵션이 없으면 아직 연결할 수 없습니다."
       },
       "trust": {
-        "appPassword": "앱 비밀번호로는 메일에만 접근할 수 있습니다. 암호화해 스톡홀름에 저장하며 언제든지 폐기할 수 있습니다.",
+        "appPassword": "앱 비밀번호는 암호화해 스톡홀름에 저장합니다. 이메일 서비스에서 언제든지 폐기할 수 있습니다.",
         "mailboxPassword": "암호화해 스톡홀름에 저장합니다. 언제든지 연결을 해제할 수 있습니다."
       },
       "connect": "연결",
@@ -199,6 +200,11 @@
       "claudeAfter": "Claude에서 Continue, Add, Connect를 차례로 클릭하세요.",
       "commandAfter": "그런 다음 {client} 앱을 실행하고, 요청이 나오면 MCPEmails에 로그인하세요.",
       "configLead": "{file}에 아래 내용을 추가한 다음 {client} 앱을 다시 불러오고, 요청이 나오면 MCPEmails에 로그인하세요.",
+      "muse": {
+        "label": "Muse 채팅에 붙여넣으세요",
+        "prompt": "{url}의 원격 MCP 서버에 Streamable HTTP와 OAuth로 연결하는 MCPEmails라는 사용자 지정 커넥터를 만들고 로그인 링크를 보여 주세요. 연결되면 메일을 열거나 변경하지 않고 받은편지함 목록을 보여 주세요.",
+        "after": "mcpemails.com에서 로그인하세요. 먼저 받은편지함 하나를 선택하고 읽기 전용 권한을 부여하세요."
+      },
       "genericOauth": "{client}에서 HTTP 유형의 MCP 서버를 추가하고 아래 URL을 붙여넣은 다음, 요청이 나오면 MCPEmails에 로그인하세요.",
       "manual": "직접 설정하기",
       "continue": "추가했습니다",
@@ -211,7 +217,7 @@
       },
       "key": {
         "creating": "{client}용 API 키를 만드는 중",
-        "ready": "{client}용 API 키를 표준 접근 권한(읽기, 초안, 보내기)으로 만들었습니다. 한 번만 표시되니 지금 복사하세요.",
+        "ready": "{client}용 API 키를 표준 접근 권한(메일 읽기, 검색 및 전송, 초안 관리, 연락처 검색)으로 만들었습니다. 한 번만 표시되니 지금 복사하세요.",
         "failed": "API 키를 만들지 못했습니다. 대시보드의 API 키에서 직접 만드세요.",
         "limit": "이 요금제에서는 API 키를 더 만들 수 없습니다. 대시보드에서 하나를 제거한 뒤 이 페이지를 새로 고치세요.",
         "retry": "다시 시도",
@@ -292,6 +298,7 @@
       "title": "{client} 연결이 아직 확인되지 않았습니다",
       "claude": "claude.ai를 새로 고치고 새 채팅을 시작하세요. Claude Desktop에서는 앱을 완전히 종료한 뒤 다시 여세요.",
       "chatgpt": "ChatGPT에서 새 채팅을 열고 @를 입력한 다음 Any Mailbox를 선택하세요(커스텀 MCP 서버로 추가했다면 MCPEmails).",
+      "muse": "Muse에 MCPEmails 로그인 링크를 다시 요청하고 mcpemails.com에서 로그인을 완료하세요.",
       "editor": "{client} 창을 다시 불러오고 MCP 목록에 MCPEmails가 연결된 상태로 표시되는지 확인하세요. 그렇지 않으면 URL을 다시 붙여넣으세요.",
       "cli": "{client} 앱을 종료하고 다시 시작한 다음 MCPEmails가 목록에 있고 연결되어 있는지 확인하세요.",
       "api": "요청을 다시 보내고 Authorization 헤더에 키가 들어 있는지 확인하세요."
