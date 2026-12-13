@@ -9928,7 +9928,7 @@ const TOOL_ANNOTATIONS: Record<
   email_original: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   inbox_memory: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   inbox_review_start: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-  inbox_review_finish: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  inbox_review_finish: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
   inbox_review_discard: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
   inbox_shortcut_save: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
   inbox_shortcut_remove: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },

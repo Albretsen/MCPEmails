@@ -1281,7 +1281,7 @@ Read your review checkpoint and personal shortcuts for this inbox. This operates
 
 Open or resume your review window on request. Search and read from since through started_at, paging fully and checking exact times. Ask before marking complete. This operates only on the signed-in member’s private MCPEmails state. It neither modifies mail nor contacts an external destination.
 
-## inbox_review_finish (readOnly: false, destructive: false, openWorld: false)
+## inbox_review_finish (readOnly: false, destructive: true, openWorld: false)
 
 **Submitted text.**
 
