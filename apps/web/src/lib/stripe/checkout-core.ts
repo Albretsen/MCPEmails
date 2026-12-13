@@ -15,6 +15,7 @@ import {
   brlUnitAmount,
   pixMandateOptions,
 } from '@/lib/stripe/brl';
+import { jpyCandidate, jpyUnitAmount } from '@/lib/stripe/jpy';
 import {
   checkoutCurrencyFor,
   checkoutPresentsEur,
@@ -1837,16 +1838,29 @@ async function checkoutFor(
     (planId === 'personal' || planId === 'solo')
       ? await brlUnitAmount(stripe, lineItems[0].price)
       : null;
-  const currency = brlAmount ? 'brl' : checkoutCurrencyFor(country, switchEnv);
+  // Japan (jpy.ts): JPY for the same one-line Personal or Pro session. The
+  // payment methods stay the account's configuration: Stripe drops any that
+  // does not take JPY.
+  const jpyAmount =
+    !brlAmount &&
+    jpyCandidate(country, switchEnv, forceUsd) &&
+    lineItems.length === 1 &&
+    typeof lineItems[0].price === 'string' &&
+    (planId === 'personal' || planId === 'solo')
+      ? await jpyUnitAmount(stripe, lineItems[0].price)
+      : null;
+  const currency = brlAmount ? 'brl' : jpyAmount ? 'jpy' : checkoutCurrencyFor(country, switchEnv);
   const paymentMethodConfiguration = paymentMethodConfigurationId(switchEnv);
   // The confirmation panel (components/dashboard/App.jsx) reads
   // `currency=eur` to word the amount in EUR. Only added when the page will
   // really be in EUR, so with every switch off the URL is unchanged. A BRL
-  // session says `currency=brl`, and the panel then leaves out the USD price
+  // (or JPY) session says `currency=brl` (`jpy`), and the panel then leaves out the USD price
   // rows rather than quote a price the buyer was not charged.
   const checkoutSuccessUrl = brlAmount
     ? `${successUrl}&currency=brl`
-    : checkoutPresentsEur(country, switchEnv)
+    : jpyAmount
+      ? `${successUrl}&currency=jpy`
+      : checkoutPresentsEur(country, switchEnv)
       ? `${successUrl}&currency=eur`
       : successUrl;
   try {
@@ -2327,6 +2341,11 @@ export async function runPassCheckout(input: {
   const passBrl =
     brlCandidate(sanitizedCountry(input.country), passEnv, forceUsdEnabled(passEnv)) &&
     (await brlUnitAmount(stripe, priceId)) !== null;
+  // Japan: the pass in JPY, cards only as everywhere else.
+  const passJpy =
+    !passBrl &&
+    jpyCandidate(sanitizedCountry(input.country), passEnv, forceUsdEnabled(passEnv)) &&
+    (await jpyUnitAmount(stripe, priceId)) !== null;
 
   const metadata = {
     user_id: user.id,
@@ -2355,7 +2374,7 @@ export async function runPassCheckout(input: {
       // Brazil adds Pix (brl.ts): it confirms within seconds of the scan, so
       // the session completes paid like a card does.
       allowed_payment_method_types: passBrl ? [...BRL_PASS_METHODS] : ['card'],
-      ...(passBrl ? { currency: 'brl' } : {}),
+      ...(passBrl ? { currency: 'brl' } : passJpy ? { currency: 'jpy' } : {}),
       billing_address_collection: 'auto',
       adaptive_pricing: adaptivePricingParam(),
       locale: stripeCheckoutLocale(locale),
