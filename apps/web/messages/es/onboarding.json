@@ -111,7 +111,8 @@
         "username": "Nombre de usuario, si no es tu dirección de correo",
         "advanced": "Avanzado",
         "noteTOnline": "T-Online solo acepta aquí la Passwort für E-Mail-Programme, no la contraseña de Telekom Login. Configúrala en el E-Mail Center, en Einstellungen, luego Passwörter.",
-        "noteYahooJapan": "Yahoo! JAPAN no tiene contraseñas de aplicación. En los ajustes de correo de Yahoo! JAPAN, permite otras apps de correo y activa IMAP y SMTP; luego usa la contraseña de tu Yahoo! JAPAN ID."
+        "noteYahooJapan": "Yahoo! JAPAN no tiene contraseñas de aplicación. En los ajustes de correo de Yahoo! JAPAN, permite otras apps de correo y activa IMAP y SMTP; luego usa la contraseña de tu Yahoo! JAPAN ID.",
+        "fastmail": "Para esta configuración, Fastmail requiere una contraseña de aplicación con acceso a «Mail, Contacts & Calendars», incluso sin verificación en dos pasos."
       },
       "password": {
         "labelApp": "Contraseña de aplicación",
@@ -125,7 +126,7 @@
         "yahooNotice": "Algunas cuentas de Yahoo ya no ofrecen contraseñas de aplicación. Si la tuya no tiene la opción Generar contraseña de aplicación, todavía no se puede conectar."
       },
       "trust": {
-        "appPassword": "Una contraseña de aplicación solo abre tu correo. Se guarda cifrada en Estocolmo y puedes revocarla cuando quieras.",
+        "appPassword": "Guardamos tu contraseña de aplicación cifrada en Estocolmo. Puedes revocarla en cualquier momento desde tu proveedor.",
         "mailboxPassword": "Se guarda cifrada en Estocolmo. Desconéctala cuando quieras."
       },
       "connect": "Conectar",
@@ -211,7 +212,7 @@
       },
       "key": {
         "creating": "Creando una clave API para {client}",
-        "ready": "Hemos creado una clave API para {client} con acceso Estándar (leer, borradores, enviar). Cópiala ahora: solo se muestra una vez.",
+        "ready": "Hemos creado una clave API para {client} con acceso Estándar (leer, buscar y enviar correos, gestionar borradores y buscar contactos). Cópiala ahora: solo se muestra una vez.",
         "failed": "No se pudo crear la clave API. Crea una en el panel, en Claves API.",
         "limit": "Tu plan no tiene sitio para otra clave API. Elimina una en el panel y recarga esta página.",
         "retry": "Reintentar",

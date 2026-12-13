@@ -53,7 +53,7 @@
       },
       {
         "data": "Envíos retenidos para tu aprobación",
-        "accessed": "Se conservan hasta que alguien los aprueba o rechaza, o caducan: a las 24 horas si es un envío de un asistente de IA, a los 7 días si es un reenvío de una automatización",
+        "accessed": "Guardamos cifrados los envíos, las respuestas, los reenvíos y los borradores pendientes de envío hasta que la solicitud se aprueba, se rechaza o caduca. El plazo de aprobación se configura en el espacio de trabajo. Es de 24 horas por defecto y se puede ampliar hasta 14 días. Los reenvíos automáticos tienen un plazo mínimo de 7 días.",
         "stored": "Sí, cifrados en reposo. El contenido se borra 7 días después de la decisión; el registro de la aprobación (destinatarios y asunto, cifrados) se conserva 90 días"
       },
       {

@@ -9,7 +9,7 @@ import {
   REVIEWS, REVIEW_SOURCES, featuredReview, initialsOf, reviewsAreListed, reviewSummary,
 } from './reviews.mjs';
 import { pricingUpgradeHref } from '@/lib/billing/upgrade-intent.mjs';
-import { PLANS as CATALOGUE } from '@/lib/stripe/plans';
+import { FREE_ACTION_ALLOWANCE, PLANS as CATALOGUE } from '@/lib/stripe/plans';
 import { formatUsdCopy } from '@/lib/stripe/annual-offer';
 import { euroizeAmounts, eurCentsFor, formatMoneyCents } from '@/lib/stripe/eur-prices';
 import { CheckoutReassurance } from '../CheckoutReassurance';
@@ -162,14 +162,10 @@ export function HeroTextBlock({ onGetStarted }) {
   const signupHref = useSignupHref();
   return (
     <div>
-      {/* The kicker is part of the H1 on purpose: it is the one place the page
-          names its own category ("email MCP server") in a heading. The
-          headline below it is unchanged, so the first screen still reads the
-          way it converted. The trailing space keeps the two apart in the
-          text a crawler or screen reader gets. */}
+      {/* Include the product category in the accessible heading. */}
       <h1 className="h1" style={{ marginTop: 0 }}>
         <span className="h1-kicker">{t('hero.eyebrow')}</span>{' '}
-        {t('hero.titleLine1')} <br/>{t('hero.titleLine2')} <span className="accent">{t('hero.titleAccent')}</span>
+        {t.rich('hero.title', { accent: (chunks) => <span className="accent">{chunks}</span> })}
       </h1>
       <p className="lead">{t('hero.lead')}</p>
       <div className="hero-cta">
@@ -178,14 +174,9 @@ export function HeroTextBlock({ onGetStarted }) {
       </div>
       <div className="hero-meta">
         <span className="item"><MIcon name="check" size={14} color="var(--mint-600)"/> {t('hero.metaFreeInbox')}</span>
+        <span className="item"><MIcon name="check" size={14} color="var(--mint-600)"/> {t('hero.metaActions', { count: FREE_ACTION_ALLOWANCE })}</span>
         <span className="item"><MIcon name="check" size={14} color="var(--mint-600)"/> {t('hero.metaNoCard')}</span>
-        <span className="item"><MIcon name="check" size={14} color="var(--mint-600)"/> {t('hero.metaNeverStored')}</span>
       </div>
-      {/* The company-mailbox operator, named above the fold. Business-domain
-          signups are about a quarter of signups and over half of payers, and
-          until this line the first screen spoke only of "an inbox". The H1
-          and lead stay as they are: they are what the consumer and search
-          traffic arrives on. */}
       <p className="hero-business-line">
         {t.rich('hero.businessLine', {
           business: (chunks) => <Link href="/for/business">{chunks}</Link>,

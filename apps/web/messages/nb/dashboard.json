@@ -585,13 +585,13 @@
     "urlWarning": "Ikke legg API-nøkler i URL-er. Send dem bare i en <code>Authorization: Bearer</code>-header:",
     "authHeaderLabel": "MCP-klientkonfigurasjon",
     "scopes": {
-      "readDesc": "List opp, les og søk i e-postmeldinger",
+      "readDesc": "Liste opp, lese og søke i e-post og slå opp kontakter",
       "searchDesc": "Søk på tvers av innboksinnhold",
       "sendDesc": "Send og svar på e-poster",
       "foldersDesc": "Opprett, gi nytt navn og slett mapper; flytt og kopier meldinger",
       "deleteDesc": "Slett e-postmeldinger, også i bulk",
       "draftsDesc": "Opprett, oppdater og slett utkast",
-      "contactsDesc": "Søk i kontakter fra din nylige e-post",
+      "contactsDesc": "Slå opp kontakter i nylige e-poster. Også inkludert i read:email.",
       "scheduleDesc": "Planlegg sending og administrer planlagte e-poster",
       "automationsDesc": "Opprett og kjør planlagte automatiseringer som rydder e-post uten tilsyn"
     },
@@ -636,10 +636,10 @@
       "sub": "Dette er eneste gang nøkkelen din vises. Kopier den nå.",
       "createdJustNow": "· opprettet akkurat nå",
       "keyLabel": "API-nøkkel",
-      "urlLabel": "MCP-klientkonfigurasjon (bruker en Authorization-header)",
-      "nextTitle": "Neste: koble den til i Claude",
+      "urlLabel": "Oppsett for klienter som bruker API-nøkkel (inneholder den hemmelige nøkkelen din)",
+      "nextTitle": "Koble til Claude med OAuth",
       "nextStep1": "I claude.ai eller Claude Desktop åpner du Customize → Connectors, klikker «+ Add» og så «Add custom connector».",
-      "nextStep2": "Lim inn URL-en over. OAuth-klienter kobler til med ett klikk.",
+      "nextStep2": "Lim inn bare serveradressen nedenfor og logg inn. Claude trenger ikke API-nøkkelen din.",
       "nextStep3": "Spør deretter Claude:",
       "nextGuide": "Trinn-for-trinn-guide",
       "acknowledge": "Jeg har kopiert API-nøkkelen min og forstår at den ikke kan vises igjen.",
@@ -851,10 +851,10 @@
     },
     "deleteAccount": {
       "title": "Slett konto",
-      "sub": "Sletter hele kontoen din og alle arbeidsområder du eier permanent, inkludert alle tilkoblede innbokser og API-nøkler. Dette kan ikke angres.",
+      "sub": "Når du sletter kontoen, slettes alle arbeidsområdene du eier permanent, og abonnementene dine avsluttes med én gang.",
       "button": "Slett konto",
       "dialogTitle": "Slette kontoen din?",
-      "dialogSub": "Dette sletter alle arbeidsområder du eier, kobler fra alle innbokser og opphever alle API-nøkler. Du blir logget ut og mister tilgang permanent. Dette kan ikke angres.",
+      "dialogSub": "Du mister tilgangen med én gang. I arbeidsområdene du eier kobler vi fra innbokser, tilbakekaller API-nøkler og avbryter planlagte sendinger og sendinger som venter på godkjenning. Abonnementene avsluttes straks, uten automatisk refusjon for tiden som gjenstår. Dette kan ikke angres.",
       "typeToConfirm": "for å bekrefte:",
       "typePrefix": "Skriv",
       "cancel": "Avbryt",
@@ -1464,7 +1464,7 @@
       "working": "Jobber…",
       "toDashboard": "Åpne dashbordet",
       "readOnly": "Du kan se gjennom denne utsendingen, men bare en eier eller administrator av arbeidsområdet kan godkjenne eller avvise den.",
-      "footnote": "Bare en innlogget eier eller administrator av arbeidsområdet kan godkjenne. Assistenten kan forberede eller avvise en sending, men aldri godkjenne den.",
+      "footnote": "Bare eieren av postboksen kan godkjenne personlig e-post. En eier eller administrator i arbeidsområdet godkjenner bedriftens e-post.",
       "backToConversation": "Du kan lukke denne fanen og gå tilbake til samtalen.",
       "notFoundTitle": "Denne gjennomgangen er ikke tilgjengelig",
       "notFoundBody": "Lenken kan være utdatert, eller den kan høre til et arbeidsområde du ikke er medlem av. Sjekk at du er logget inn med riktig konto.",
@@ -1511,21 +1511,23 @@
         "expiredBodyRule": "Ingen tok stilling i tide, så den ble ikke sendt. Du kan videresende den på nytt fra siden Godkjenninger."
       },
       "done": {
-        "approvedTitle": "Godkjent. Sendes nå.",
-        "approvedBody": "Den går ut fra innboksen din om noen sekunder.",
+        "approvedTitle": "E-post godkjent",
+        "approvedBody": "E-posten ligger i kø for umiddelbar sending.",
         "rejectedTitle": "Avvist. Ingenting ble sendt.",
-        "rejectedBody": "Denne forespørselen er lukket, og e-posten blir ikke levert."
+        "rejectedBody": "Denne forespørselen er lukket, og e-posten blir ikke levert.",
+        "scheduledTitle": "Godkjent og planlagt",
+        "scheduledBody": "E-posten ligger i kø for sending på tidspunktet nedenfor."
       },
       "errors": {
         "csrf": "Denne siden har vært åpen for lenge. Last den inn på nytt og bestem deg igjen.",
         "role": "Bare en eier eller administrator av arbeidsområdet kan avgjøre denne utsendingen.",
-        "generic": "Avgjørelsen kunne ikke registreres. Ingenting ble sendt. Prøv igjen.",
+        "generic": "Vi kunne ikke bekrefte valget ditt. Last inn siden på nytt og sjekk statusen før du prøver igjen.",
         "link_used": "Denne lenken er allerede brukt eller har utløpt. Åpne sendingen fra Godkjenninger."
       },
       "details": "Detaljer",
       "titleRule": "Videresende denne e-posten?",
       "subtitleRule": "Regelen \"{rule}\" forberedte denne videresendingen. Ingenting sendes før du godkjenner den.",
-      "footnoteRule": "Bare en innlogget eier eller administrator av arbeidsområdet kan godkjenne. En automatisering eller en AI-assistent kan ikke godkjenne en sending.",
+      "footnoteRule": "Bare eieren av postboksen kan godkjenne personlig e-post. En eier eller administrator i arbeidsområdet godkjenner bedriftens e-post.",
       "backToApprovals": "Du kan lukke denne fanen. Resultatet blir stående på siden Godkjenninger.",
       "forwardNote": "Notat over den videresendte meldingen:",
       "delivery": {
@@ -1537,7 +1539,11 @@
         "sentBody": "Den har gått ut fra innboksen din.",
         "failedTitle": "Ikke sendt",
         "failedBody": "Sendingen gikk ikke gjennom."
-      }
+      },
+      "scheduleTitle": "Planlegge sending av denne e-posten?",
+      "scheduleSub": "Sjekk tidspunktet og mottakerne før du godkjenner.",
+      "schedule": "Godkjenn og planlegg",
+      "timePassed": "Tidspunktet har passert. Hvis du godkjenner, legges e-posten i kø for sending med én gang."
     },
     "mode": {
       "label": "Gjennomgang før sending",
@@ -1549,7 +1555,7 @@
       "inlineHint": "Et kort i AI-samtalen viser nøyaktig hva som blir sendt. Du kan avvise det der. Å godkjenne åpner mcpemails.com, der du må være logget inn.",
       "dashboard": "Godkjenn bare på mcpemails.com",
       "dashboardHint": "Ingen kort i samtalen. Assistenten får beskjed om at utsendingen venter, og du bestemmer her.",
-      "guarantee": "I begge gjennomgangsmodusene forberedes e-posten uten å bli levert. Godkjenning skjer bare i en innlogget nettleserøkt hos en eier eller administrator av arbeidsområdet, noe assistenten ikke har. Gjennomgangskortet er en bekvemmelighet, ikke en tilgangsgrense.",
+      "guarantee": "Bare eieren av postboksen kan godkjenne personlig e-post. En eier eller administrator i arbeidsområdet godkjenner bedriftens e-post.",
       "ownerAdminOnly": "Bare eiere og administratorer i arbeidsområdet kan endre gjennomgangsinnstillingen.",
       "fanoutHold": "Automatisk sikkerhetsstopp: én melding fra denne innboksen gikk til mange mottakere i løpet av en time, så flere kopier av den meldingen venter på godkjenning til {time}. Annen e-post sendes som vanlig, uansett innstillingen nedenfor. En eier eller administrator kan øke denne grensen på siden Godkjenninger."
     },
@@ -1568,8 +1574,8 @@
       "detailsFailed": "Kunne ikke laste inn detaljene for denne forespørselen. Ingenting ble sendt. Du kan fortsatt avvise den, eller lukke dette og prøve igjen.",
       "loadingDetails": "Laster inn…",
       "approveAndSend": "Godkjenn og send",
-      "approveSub": "Dette sender den forberedte e-posten nå.",
-      "approvedToast": "E-posten er godkjent. Sendes nå.",
+      "approveSub": "Når du godkjenner, legges e-posten i kø for umiddelbar sending.",
+      "approvedToast": "E-posten er godkjent og lagt i kø for sending.",
       "privateHidden": "Skjult (privat innboks)",
       "settingsTitle": "Innstillinger",
       "settingsReadOnly": "Bare en eier eller administrator kan endre disse.",
@@ -1579,7 +1585,7 @@
       "guideTitle": "Slik fungerer godkjenninger",
       "guide1": "En automatiseringsregel eller en KI-assistent forbereder en e-post.",
       "guide2": "Den venter her, og ingenting er sendt ennå.",
-      "guide3": "En eier eller administrator godkjenner den, ellers utløper den.",
+      "guide3": "Bare eieren av postboksen kan godkjenne personlig e-post. En eier eller administrator i arbeidsområdet godkjenner bedriftens e-post.",
       "configureInbox": "Sett opp en innboks",
       "cancel": "Avbryt",
       "sub": "Se over forberedte e-poster før de forlater en innboks.",

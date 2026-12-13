@@ -66,6 +66,7 @@ body { margin: 0; }
   letter-spacing: 0.01em;
 }
 .h1 {
+  text-wrap: balance;
   font-family: var(--font-sans);
   font-weight: 600;
   font-size: clamp(48px, 5.4vw, 64px);
@@ -88,6 +89,7 @@ body { margin: 0; }
 }
 .hero-cta { margin-top: 28px; display: flex; gap: 10px; align-items: center; }
 .hero-meta {
+  flex-wrap: wrap;
   margin-top: 20px; display: flex; gap: 20px; align-items: center;
   font-family: var(--font-sans); font-size: 13px; color: var(--fg-3);
 }
@@ -1190,7 +1192,7 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
     gap: var(--space-2);
   }
   .hero-cta .btn { justify-content: center; }
-  .hero-meta { flex-wrap: wrap; gap: var(--space-2); }
+  .hero-meta { gap: var(--space-2); }
 
   /* === Trusted strip === */
   .marquee-item { font-size: 14px; margin-right: 36px; }

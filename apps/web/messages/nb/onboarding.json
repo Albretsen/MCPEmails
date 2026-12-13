@@ -111,7 +111,8 @@
         "username": "Brukernavn, hvis det ikke er e-postadressen din",
         "advanced": "Avansert",
         "noteTOnline": "T-Online godtar bare Passwort für E-Mail-Programme her, ikke passordet til Telekom Login. Sett det i E-Mail Center under Einstellungen, deretter Passwörter.",
-        "noteYahooJapan": "Yahoo! JAPAN har ikke apppassord. Tillat andre e-postapper og slå på IMAP og SMTP i e-postinnstillingene hos Yahoo! JAPAN, og bruk passordet til Yahoo! JAPAN ID-en din."
+        "noteYahooJapan": "Yahoo! JAPAN har ikke apppassord. Tillat andre e-postapper og slå på IMAP og SMTP i e-postinnstillingene hos Yahoo! JAPAN, og bruk passordet til Yahoo! JAPAN ID-en din.",
+        "fastmail": "I dette oppsettet krever Fastmail et app-passord med tilgang til Mail, Contacts & Calendars, selv om totrinnsbekreftelse er slått av."
       },
       "password": {
         "labelApp": "App-passord",
@@ -125,7 +126,7 @@
         "yahooNotice": "Noen Yahoo-kontoer tilbyr ikke lenger app-passord. Hvis din mangler valget Generer app-passord, kan den ikke kobles til ennå."
       },
       "trust": {
-        "appPassword": "Et app-passord gir bare tilgang til e-posten. Lagres kryptert i Stockholm, og du kan trekke det tilbake når som helst.",
+        "appPassword": "Vi lagrer app-passordet kryptert i Stockholm. Du kan når som helst trekke det tilbake hos leverandøren din.",
         "mailboxPassword": "Lagres kryptert i Stockholm. Koble fra når som helst."
       },
       "connect": "Koble til",
@@ -211,7 +212,7 @@
       },
       "key": {
         "creating": "Lager en API-nøkkel for {client}",
-        "ready": "Vi har laget en API-nøkkel for {client} med standardtilgang (lese, utkast, sende). Kopier den nå: den vises bare én gang.",
+        "ready": "Vi har laget en API-nøkkel for {client} med standardtilgang (lese, søke i og sende e-post, håndtere utkast og slå opp kontakter). Kopier den nå: den vises bare én gang.",
         "failed": "Kunne ikke lage en API-nøkkel. Lag en i dashbordet under API-nøkler.",
         "limit": "Abonnementet ditt har ikke plass til flere API-nøkler. Fjern en i dashbordet og last inn siden på nytt.",
         "retry": "Prøv igjen",

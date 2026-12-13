@@ -72,7 +72,7 @@
     "sub": "Sono funzionalità della stessa interfaccia MCP compatta e basata su azioni, che tengono conto delle differenze tra provider. Non un catalogo di strumenti a parte per ogni caso limite.",
     "approval": {
       "heading": "Approvazione degli invii imposta dal server",
-      "body": "Attiva l'approvazione per ogni casella nella dashboard per mettere in attesa invii, risposte, inoltri, invii di bozze e invii programmati. L'agente riceve un risultato in sospeso; un membro del workspace lo approva o lo rifiuta nella dashboard prima che parta qualsiasi email."
+      "body": "Attiva l’approvazione per invii, risposte, inoltri, invii di bozze e invii programmati. Per le caselle private decide solo il proprietario della casella. Per quelle aziendali decide un proprietario o amministratore del workspace. Se l’orario previsto è passato, l’approvazione mette il messaggio in coda per l’invio immediato."
     },
     "portable": {
       "heading": "Profili di compatibilità dei provider",

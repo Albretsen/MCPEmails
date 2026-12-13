@@ -72,7 +72,7 @@
     "sub": "Son capacidades conscientes del proveedor dentro de la misma interfaz MCP compacta y basada en acciones, no un catálogo de herramientas aparte para cada caso límite.",
     "approval": {
       "heading": "Aprobación de envío aplicada en el servidor",
-      "body": "Activa la aprobación por bandeja en el panel para retener envíos, respuestas, reenvíos, envíos de borradores y envíos programados. El agente recibe un resultado pendiente y un miembro del espacio de trabajo lo aprueba o lo rechaza en el panel antes de que se envíe nada."
+      "body": "Activa la aprobación para envíos, respuestas, reenvíos, borradores listos para enviar y envíos programados. Solo el titular de un buzón privado puede aprobar sus envíos. En buzones de empresa decide un propietario o administrador del espacio de trabajo. Si la hora prevista ya pasó, al aprobar el mensaje se pone en cola para su envío inmediato."
     },
     "portable": {
       "heading": "Perfiles de compatibilidad por proveedor",

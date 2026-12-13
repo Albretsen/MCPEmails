@@ -111,7 +111,8 @@
         "username": "登录名（如果不是你的邮箱地址）",
         "advanced": "高级",
         "noteTOnline": "T-Online 在这里只接受 Passwort für E-Mail-Programme，不接受 Telekom Login 密码。请在 E-Mail Center 的 Einstellungen、Passwörter 中设置。",
-        "noteYahooJapan": "Yahoo! JAPAN 没有应用专用密码。请在 Yahoo! JAPAN 邮箱设置中允许其他邮件应用并开启 IMAP 和 SMTP，然后使用你的 Yahoo! JAPAN ID 密码。"
+        "noteYahooJapan": "Yahoo! JAPAN 没有应用专用密码。请在 Yahoo! JAPAN 邮箱设置中允许其他邮件应用并开启 IMAP 和 SMTP，然后使用你的 Yahoo! JAPAN ID 密码。",
+        "fastmail": "在这里连接邮箱时，即使未开启两步验证，Fastmail 也需要具有“Mail, Contacts & Calendars”权限的应用密码。"
       },
       "password": {
         "labelApp": "应用专用密码",
@@ -125,7 +126,7 @@
         "yahooNotice": "部分 Yahoo 账户已不再提供应用密码。如果你的账户没有“生成应用密码”选项，目前还无法连接。"
       },
       "trust": {
-        "appPassword": "应用专用密码只能访问你的邮件。加密存储在斯德哥尔摩，可随时撤销。",
+        "appPassword": "我们将你的应用专用密码加密保存在斯德哥尔摩。你可以随时在邮箱服务商的设置中撤销该密码。",
         "mailboxPassword": "加密存储在斯德哥尔摩。可随时断开。"
       },
       "connect": "连接",
@@ -211,7 +212,7 @@
       },
       "key": {
         "creating": "正在为 {client} 创建 API 密钥",
-        "ready": "我们已为 {client} 创建了一个标准权限的 API 密钥（读取、草稿、发送）。请现在复制：它只显示一次。",
+        "ready": "我们已为 {client} 创建了一个标准权限的 API 密钥（读取、搜索和发送邮件，管理草稿，查找联系人）。请现在复制：它只显示一次。",
         "failed": "无法创建 API 密钥。请在控制台的 API 密钥页面创建一个。",
         "limit": "你的方案已没有空间再添加 API 密钥。请先在控制台删除一个，然后刷新此页面。",
         "retry": "重试",

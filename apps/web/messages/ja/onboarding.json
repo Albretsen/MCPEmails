@@ -111,7 +111,8 @@
         "username": "ログイン名（メールアドレスと異なる場合）",
         "advanced": "詳細設定",
         "noteTOnline": "T-Onlineでは Passwort für E-Mail-Programme だけが使えます。Telekom Login のパスワードは使えません。E-Mail Center の Einstellungen、Passwörter で設定してください。",
-        "noteYahooJapan": "Yahoo! JAPANにはアプリ パスワードがありません。Yahoo!メールの設定でほかのメールアプリを許可し、IMAPとSMTPを有効にしてから、Yahoo! JAPAN IDのパスワードを使ってください。"
+        "noteYahooJapan": "Yahoo! JAPANにはアプリ パスワードがありません。Yahoo!メールの設定でほかのメールアプリを許可し、IMAPとSMTPを有効にしてから、Yahoo! JAPAN IDのパスワードを使ってください。",
+        "fastmail": "ここでFastmailを接続するには、2段階認証が無効でも「Mail, Contacts & Calendars」へのアクセスを許可したアプリ パスワードを使ってください。"
       },
       "password": {
         "labelApp": "アプリ パスワード",
@@ -125,7 +126,7 @@
         "yahooNotice": "一部のYahooアカウントでは、アプリ パスワードが提供されなくなりました。Generate app password（アプリ パスワードを生成）の項目がない場合、現在は接続できません。"
       },
       "trust": {
-        "appPassword": "アプリ パスワードで開けるのはメールだけです。ストックホルムで暗号化して保存され、いつでも取り消せます。",
+        "appPassword": "アプリ パスワードは暗号化してストックホルムに保存します。プロバイダーの設定でいつでも取り消せます。",
         "mailboxPassword": "ストックホルムで暗号化して保存されます。接続解除はいつでも可能です。"
       },
       "connect": "接続",
@@ -211,7 +212,7 @@
       },
       "key": {
         "creating": "{client}用のAPIキーを作成しています",
-        "ready": "{client}用に標準アクセス（読み取り、下書き、送信）のAPIキーを作成しました。表示されるのは一度だけなので、今すぐコピーしてください。",
+        "ready": "{client}用に標準アクセス（メールの読み取り・検索・送信、下書きの管理、連絡先の検索）のAPIキーを作成しました。表示されるのは一度だけなので、今すぐコピーしてください。",
         "failed": "APIキーを作成できませんでした。ダッシュボードの「APIキー」から作成してください。",
         "limit": "このプランではこれ以上APIキーを追加できません。ダッシュボードで1つ削除してから、このページを再読み込みしてください。",
         "retry": "もう一度試す",

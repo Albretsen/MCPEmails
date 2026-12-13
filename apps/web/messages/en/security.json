@@ -53,7 +53,7 @@
       },
       {
         "data": "Sends held for your approval",
-        "accessed": "Held until a reviewer approves or rejects it, or it expires: after 24 hours for an AI assistant's send, after 7 days for an automation's forward",
+        "accessed": "We store outgoing messages held for review, including replies, forwards and drafts, in encrypted form until approval, rejection or expiry. The approval window defaults to 24 hours and can be extended to 14 days in workspace settings. Automated forwards get at least 7 days for review.",
         "stored": "Yes, encrypted at rest. The content is cleared 7 days after the decision; the approval record (recipients and subject, encrypted) is kept 90 days"
       },
       {

@@ -72,7 +72,7 @@
     "sub": "Dette er leverandørbevisste egenskaper i det samme kompakte, handlingsbaserte MCP-grensesnittet, ikke en egen verktøykatalog for hvert særtilfelle.",
     "approval": {
       "heading": "Sendegodkjenning håndhevet på serveren",
-      "body": "Slå på godkjenning per innboks i dashbordet for å holde tilbake sendinger, svar, videresendinger, utkastsendinger og planlagte sendinger. Agenten får et ventende resultat, og et medlem av arbeidsområdet godkjenner eller avviser det i dashbordet før noe sendes."
+      "body": "Slå på godkjenning for å holde tilbake sendinger, svar, videresendinger, utkast som skal sendes og planlagte sendinger. Bare eieren kan godkjenne e-post fra en privat innboks. For bedriftsinnbokser avgjør en eier eller administrator av arbeidsområdet. Har tidspunktet passert, legges e-posten i kø for umiddelbar sending ved godkjenning."
     },
     "portable": {
       "heading": "Kompatibilitetsprofiler for leverandører",

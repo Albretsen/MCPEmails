@@ -53,7 +53,7 @@
       },
       {
         "data": "Sendinger som venter på godkjenning",
-        "accessed": "Holdes til noen godkjenner eller avviser dem, eller de utløper: etter 24 timer for en sending fra en AI-assistent, etter 7 dager for en videresending fra en automatisering",
+        "accessed": "Vi lagrer sendinger, svar, videresendinger og utkast som venter på sending, kryptert til forespørselen godkjennes, avvises eller utløper. Fristen for godkjenning er som standard 24 timer og kan forlenges til 14 dager i arbeidsområdet. For automatiske videresendinger er fristen minst 7 dager.",
         "stored": "Ja, kryptert i hvile. Innholdet slettes 7 dager etter avgjørelsen; godkjenningsoppføringen (mottakere og emne, kryptert) beholdes i 90 dager"
       },
       {

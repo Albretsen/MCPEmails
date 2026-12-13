@@ -585,13 +585,13 @@
     "urlWarning": "Keep API keys out of URLs. Send them only in an <code>Authorization: Bearer</code> header:",
     "authHeaderLabel": "MCP client configuration",
     "scopes": {
-      "readDesc": "List, read and search email messages",
+      "readDesc": "List, read and search mail, and look up contacts",
       "searchDesc": "Search across inbox contents",
       "sendDesc": "Send and reply to emails",
       "foldersDesc": "Create, rename and delete folders; move and copy messages",
       "deleteDesc": "Delete and bulk-delete email messages",
       "draftsDesc": "Create, update and delete drafts",
-      "contactsDesc": "Search contacts from your recent mail",
+      "contactsDesc": "Look up contacts in recent mail. Also included in read:email.",
       "scheduleDesc": "Schedule sends and manage scheduled emails",
       "automationsDesc": "Create and run scheduled automations that sort mail unattended"
     },
@@ -636,10 +636,10 @@
       "sub": "This is the only time your key will be shown. Copy it now.",
       "createdJustNow": "· created just now",
       "keyLabel": "API key",
-      "urlLabel": "MCP client configuration (uses an Authorization header)",
-      "nextTitle": "Next: connect it in Claude",
+      "urlLabel": "Configuration for clients that use API keys (contains your secret key)",
+      "nextTitle": "Connect Claude with OAuth",
       "nextStep1": "In claude.ai or Claude Desktop, open Customize → Connectors, click \"+ Add\", then \"Add custom connector\".",
-      "nextStep2": "Paste the URL above. OAuth clients connect in one click.",
+      "nextStep2": "Paste only the server URL below and sign in. Claude doesn’t need your API key.",
       "nextStep3": "Then just ask Claude:",
       "nextGuide": "Step-by-step guide",
       "acknowledge": "I have copied my API key and understand it cannot be shown again.",
@@ -851,10 +851,10 @@
     },
     "deleteAccount": {
       "title": "Delete account",
-      "sub": "Permanently deletes your entire account and every workspace you own, including all connected inboxes and API keys. This cannot be undone.",
+      "sub": "Deleting your account permanently removes every workspace you own and ends your subscriptions immediately.",
       "button": "Delete account",
       "dialogTitle": "Delete your account?",
-      "dialogSub": "This deletes every workspace you own, disconnects all inboxes, and revokes all API keys. You'll be signed out and lose access permanently. This cannot be undone.",
+      "dialogSub": "You’ll lose access immediately. We’ll disconnect your inboxes, revoke API keys and cancel scheduled sends and messages awaiting approval in the workspaces you own. Your subscriptions end now, with no automatic refund for unused time. This cannot be undone.",
       "typeToConfirm": "to confirm:",
       "typePrefix": "Type",
       "cancel": "Cancel",
@@ -1464,7 +1464,7 @@
       "working": "Working…",
       "toDashboard": "Open the dashboard",
       "readOnly": "You can review this send, but only a workspace owner or admin can approve or reject it.",
-      "footnote": "Only a signed-in workspace owner or admin can approve. Your assistant can prepare or reject a send, but never approve one.",
+      "footnote": "Only the mailbox owner can approve personal mail. A workspace owner or admin approves company mail.",
       "backToConversation": "You can close this tab and go back to your conversation.",
       "notFoundTitle": "This review is not available",
       "notFoundBody": "The link may be out of date, or it may belong to a workspace you are not a member of. Check that you are signed in with the right account.",
@@ -1511,21 +1511,23 @@
         "expiredBodyRule": "It was not decided in time, so it was not sent. You can forward it again from the Approvals page."
       },
       "done": {
-        "approvedTitle": "Approved. Sending now.",
-        "approvedBody": "It goes out from your inbox in a few seconds.",
+        "approvedTitle": "Email approved",
+        "approvedBody": "The email is queued for immediate sending.",
         "rejectedTitle": "Rejected. Nothing was sent.",
-        "rejectedBody": "This request is closed and the email will not be delivered."
+        "rejectedBody": "This request is closed and the email will not be delivered.",
+        "scheduledTitle": "Approved and scheduled",
+        "scheduledBody": "The email is queued for the time shown below."
       },
       "errors": {
         "csrf": "This page has been open too long. Reload it and decide again.",
         "role": "Only a workspace owner or admin can decide this send.",
-        "generic": "That decision could not be recorded. Nothing was sent. Please try again.",
+        "generic": "We couldn’t confirm your decision. Refresh the page to check the status before trying again.",
         "link_used": "This link was already used or has expired. Open the send from Approvals."
       },
       "details": "Details",
       "titleRule": "Forward this email?",
       "subtitleRule": "The rule \"{rule}\" prepared this forward. Nothing is sent until you approve it.",
-      "footnoteRule": "Only a signed-in workspace owner or admin can approve. An automation or an AI assistant cannot approve a send.",
+      "footnoteRule": "Only the mailbox owner can approve personal mail. A workspace owner or admin approves company mail.",
       "backToApprovals": "You can close this tab. The outcome stays on the Approvals page.",
       "forwardNote": "Note added above the forwarded message:",
       "delivery": {
@@ -1537,7 +1539,11 @@
         "sentBody": "It has gone out from your inbox.",
         "failedTitle": "Not sent",
         "failedBody": "The send did not go through."
-      }
+      },
+      "scheduleTitle": "Schedule this email?",
+      "scheduleSub": "Check the send time and recipients before approving.",
+      "schedule": "Approve & schedule",
+      "timePassed": "The scheduled time has passed. Approval queues this email for immediate sending."
     },
     "mode": {
       "label": "Review before sending",
@@ -1549,7 +1555,7 @@
       "inlineHint": "A card in the AI conversation shows exactly what will be sent. You can reject it there; approving opens mcpemails.com, where you have to be signed in.",
       "dashboard": "Approve on mcpemails.com only",
       "dashboardHint": "No card in the conversation. The assistant is told the send is waiting, and you decide here.",
-      "guarantee": "In both review modes the email is prepared but not delivered. Approving happens only in a signed-in browser session held by a workspace owner or admin, which the assistant does not have. The review card is a convenience, not a permission boundary.",
+      "guarantee": "Only the mailbox owner can approve personal mail. A workspace owner or admin approves company mail.",
       "ownerAdminOnly": "Only workspace owners and admins can change the review setting.",
       "fanoutHold": "Automatic safety hold: one message from this inbox reached many recipients within an hour, so further copies of that message wait for approval until {time}. Other email sends normally, whatever the setting below. An owner or admin can raise this limit on the Approvals page."
     },
@@ -1568,8 +1574,8 @@
       "detailsFailed": "Could not load this request's details. Nothing was sent. You can still reject it, or close this and try again.",
       "loadingDetails": "Loading…",
       "approveAndSend": "Approve & send",
-      "approveSub": "This sends the prepared email now.",
-      "approvedToast": "Email approved. Sending now.",
+      "approveSub": "Approval queues this email for immediate sending.",
+      "approvedToast": "Email approved and queued for sending.",
       "privateHidden": "Hidden (private mailbox)",
       "settingsTitle": "Settings",
       "settingsReadOnly": "Only an owner or admin can change these.",
@@ -1579,7 +1585,7 @@
       "guideTitle": "How approvals work",
       "guide1": "An automation rule or an AI assistant prepares an email.",
       "guide2": "It waits here, and nothing is sent yet.",
-      "guide3": "An owner or admin approves it, or it expires.",
+      "guide3": "Only the mailbox owner can approve personal mail. A workspace owner or admin approves company mail.",
       "configureInbox": "Configure an inbox",
       "cancel": "Cancel",
       "sub": "Review prepared email sends before they leave an inbox.",

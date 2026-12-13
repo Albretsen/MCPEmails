@@ -34,3 +34,10 @@ export async function getProviderContent(locale, slug) {
 export function providerParams() {
   return releasedProviderParams();
 }
+
+/** Keep the visible setup heading and its HowTo markup in step. */
+export function providerSetup(t, provider, content) {
+  const connectable = Boolean(content.auth?.method) && content.auth.method !== 'none';
+  const howToName = connectable ? t('how.title', { provider: provider.name }) : t('how.alternative');
+  return { connectable, howToName };
+}

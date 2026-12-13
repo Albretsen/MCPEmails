@@ -234,7 +234,7 @@
       },
       {
         "q": "Puis-je l'héberger moi-même plutôt que de payer ?",
-        "a": "Oui. MCPEmails est open source sous AGPL-3.0 et gratuit à héberger soi-même. Une stack docker-compose exécute le même serveur MCP, avec les identifiants de votre boîte mail chiffrés sous une clé que vous seul détenez. L'auto-hébergement couvre les boîtes mail IMAP et SMTP. La connexion Gmail et Outlook (OAuth) et le tableau de bord restent sur le service hébergé, où ils fonctionnent avec tous les forfaits, Gratuit compris ; les membres et rôles sont sur Business, et le support prioritaire par e-mail sur tous les forfaits payants."
+        "a": "Oui. MCPEmails est open source sous AGPL-3.0 et gratuit à héberger soi-même. Une stack docker-compose exécute le même serveur MCP, avec les identifiants de votre boîte mail chiffrés sous une clé que vous seul détenez. L'auto-hébergement couvre les boîtes mail IMAP et SMTP. Tous les forfaits hébergés incluent le tableau de bord, Gmail avec un mot de passe d’application et Outlook avec la connexion Microsoft. Avec Pro ou Business, vous pouvez aussi connecter de nouvelles boîtes Gmail via Google selon les disponibilités."
       }
     ]
   },

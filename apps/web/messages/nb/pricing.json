@@ -234,7 +234,7 @@
       },
       {
         "q": "Kan jeg selvhoste den i stedet for å betale?",
-        "a": "Ja. MCPEmails er åpen kildekode under AGPL-3.0 og gratis å selvhoste. En docker-compose-stack kjører den samme MCP-serveren, med legitimasjonen til postkassen din kryptert under en nøkkel bare du har. Selvhosting dekker IMAP- og SMTP-postkasser. Gmail- og Outlook-innlogging (OAuth) og dashboardet finnes på den hostede tjenesten, der de fungerer på alle planer, også Gratis; medlemmer og roller hører til Business, og prioritert e-poststøtte følger med alle betalte planer."
+        "a": "Ja. MCPEmails er åpen kildekode under AGPL-3.0 og gratis å selvhoste. En docker-compose-stack kjører den samme MCP-serveren, med legitimasjonen til postkassen din kryptert under en nøkkel bare du har. Selvhosting dekker IMAP- og SMTP-postkasser. Alle planer på den driftede tjenesten inkluderer kontrollpanelet, Gmail med app-passord og Outlook med Microsoft-innlogging. På Pro og Business kan du koble til nye Gmail-kontoer med Google-innlogging når det er ledig kapasitet."
       }
     ]
   },

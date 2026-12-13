@@ -95,7 +95,7 @@ export const OG_IMAGE = {
   url: `${APP_URL}/opengraph-image`,
   width: 1200,
   height: 630,
-  alt: 'MCPEmails: Give your AI agent an inbox',
+  alt: 'MCPEmails: Connect your AI assistant to your inbox',
 } as const;
 
 export const OG_LOCALE: Record<string, string> = {

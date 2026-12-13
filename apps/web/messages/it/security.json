@@ -53,7 +53,7 @@
       },
       {
         "data": "Invii in attesa della tua approvazione",
-        "accessed": "Trattenuti finché un revisore non li approva o li rifiuta, oppure finché non scadono: dopo 24 ore per un invio di un assistente AI, dopo 7 giorni per l'inoltro di un'automazione",
+        "accessed": "Conserviamo cifrati gli invii, le risposte, gli inoltri e gli invii di bozze in attesa di approvazione fino all’approvazione, al rifiuto o alla scadenza della richiesta. Il termine per l’approvazione si configura nel workspace. È di 24 ore per impostazione predefinita e può essere esteso fino a 14 giorni. Per gli inoltri automatici è di almeno 7 giorni.",
         "stored": "Sì, cifrati a riposo. Il contenuto viene cancellato 7 giorni dopo la decisione; il record dell'approvazione (destinatari e oggetto, cifrati) è conservato 90 giorni"
       },
       {

@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Servidor MCP de correo: Gmail, Outlook e IMAP",
-    "description": "Servidor MCP de correo alojado para Claude, ChatGPT y Cursor. Conecta Gmail, Outlook o cualquier buzón IMAP, varios a la vez. Correo en vivo, nunca almacenado."
+    "title": "Servidor MCP de correo para Gmail, Outlook e IMAP",
+    "description": "Conecta Gmail, Outlook o IMAP a Claude, ChatGPT o Cursor. Busca, redacta y envía correos desde varias bandejas. Empieza con una gratis."
   },
   "nav": {
     "features": "Características",
@@ -21,15 +21,11 @@
   },
   "hero": {
     "eyebrow": "Servidor MCP de correo alojado",
-    "titleLine1": "Dale a tu agente",
-    "titleLine2": "de IA una",
-    "titleAccent": "bandeja de entrada.",
-    "lead": "Conecta Gmail, Outlook, iCloud, Fastmail o cualquier bandeja IMAP una sola vez. Pega una URL de endpoint MCP en Claude, Cursor, VS Code, ChatGPT, Windsurf, n8n, Make o cualquier cliente MCP. Los clientes OAuth se conectan con un clic, sin configurar claves de API. Tu agente lee, busca y envía correo en vivo, y el correo que lee nunca se almacena.",
+    "lead": "Pide a Claude, ChatGPT o Cursor que encuentre correos sin responder, prepare borradores y envíe respuestas desde tu dirección. Conecta Gmail, Outlook o una cuenta IMAP compatible.",
     "ctaPrimary": "Conecta tu bandeja de entrada",
     "ctaSecondary": "Lee la documentación",
-    "metaFreeInbox": "1 bandeja gratis, para siempre",
+    "metaFreeInbox": "Una bandeja gratis",
     "metaNoCard": "Sin tarjeta",
-    "metaNeverStored": "El correo se obtiene en vivo",
     "businessLine": "¿Llevas info@, ventas@ y facturas@ de una empresa? <business>Todos tus buzones de trabajo en un solo agente</business>.",
     "pipe": {
       "flow": "Cómo fluye una llamada",
@@ -46,7 +42,9 @@
       "legendPipe": "MCPEmails (la tubería)",
       "legendLive": "petición en vivo",
       "legendData": "tus datos, tu proveedor"
-    }
+    },
+    "title": "Conecta tu asistente de IA a tu <accent>correo.</accent>",
+    "metaActions": "{count} acciones de correo al mes"
   },
   "trusted": {
     "label": "Funciona con todos los agentes y clientes compatibles con MCP"
@@ -140,8 +138,8 @@
         "outcome": "7 consultas abiertas en ambas bandejas, la más antigua primero. Dos esperan desde el lunes."
       },
       {
-        "prompt": "Date de baja de todas las newsletters que no he abierto en 3 meses",
-        "outcome": "14 newsletters archivadas que no tocas desde abril."
+        "prompt": "Archiva los boletines sin leer de hace más de tres meses",
+        "outcome": "Se archivaron 14 boletines sin leer."
       },
       {
         "prompt": "Reenvía las facturas de este mes de invoices@ a nuestro contable",
@@ -193,6 +191,7 @@
         "desc": "Conecta una bandeja y dale a tu agente un buzón de verdad.",
         "features": [
           "1 bandeja conectada",
+          "150 acciones de correo al mes, los primeros 3 días no cuentan",
           "Leer, buscar, organizar, redactar, programar y enviar",
           "Aprobación antes de enviar",
           "Analíticas de uso",
@@ -271,7 +270,7 @@
       },
       {
         "q": "¿Usan analítica?",
-        "a": "Usamos analítica de producto sin cookies y respetuosa con la privacidad para comprender el sitio y la configuración. Nunca recopilamos contenido de correo, direcciones, claves API, tokens OAuth ni datos de solicitudes MCP."
+        "a": "Medimos el tráfico sin cookies. Usamos una cookie propia para saber cómo afectan los cambios del sitio a los registros."
       },
       {
         "q": "¿Con qué clientes de IA funciona?",
@@ -279,15 +278,15 @@
       },
       {
         "q": "¿Qué proveedores de correo puedo conectar?",
-        "a": "Gmail y Google Workspace con una contraseña de aplicación de Google por IMAP, Outlook y Microsoft 365 iniciando sesión con Microsoft (una cuenta profesional o educativa puede necesitar que su administrador de TI apruebe la aplicación una vez), Fastmail (o iniciando sesión con Fastmail), iCloud, Yahoo, Zoho y Yandex con una contraseña de aplicación, y cualquier otra bandeja mediante una conexión IMAP/SMTP genérica. Conecta tantas bandejas como quieras y etiquétalas por caso de uso."
+        "a": "Gmail y Google Workspace con una contraseña de aplicación de Google por IMAP, Outlook y Microsoft 365 iniciando sesión con Microsoft (una cuenta profesional o educativa puede necesitar que su administrador de TI apruebe la aplicación una vez), Fastmail (o iniciando sesión con Fastmail), iCloud, Yahoo, Zoho y Yandex con una contraseña de aplicación, y cualquier otra bandeja mediante una conexión IMAP/SMTP genérica. Business incluye 10 y permite añadir más por un coste adicional."
       },
       {
         "q": "¿Se almacena mi correo en algún sitio?",
-        "a": "No. El correo que lee tu agente se obtiene en vivo de tu proveedor en cada petición y nunca se almacena en nuestros servidores. Las excepciones son los mensajes salientes que tienen que esperar: un mensaje que programas para más tarde, o un envío retenido para tu aprobación, se guarda cifrado."
+        "a": "MCPEmails lee los mensajes directamente de tu proveedor sin copiar tu bandeja. Guardamos temporalmente los mensajes programados o pendientes de aprobación de forma cifrada. Los seguimientos, los correos pospuestos y los registros de automatización también conservan algunos datos de los mensajes."
       },
       {
         "q": "¿Es realmente gratis?",
-        "a": "Sí. El plan Gratis conecta una bandeja, para siempre y sin tarjeta, y tu agente puede leer, buscar, enviar, responder, programar y organizar en ella. Personal cuesta $9 al mes por un segundo y un tercer buzón en el mismo agente, Pro cubre hasta 10 por $19, y Business es para más buzones o para cuando otras personas necesiten acceso."
+        "a": "Sí. El plan gratuito incluye una bandeja y 150 acciones de correo al mes natural, sin tarjeta. Los primeros 3 días no cuentan. Personal incluye tres bandejas por $9 al mes y Pro hasta 10 por $19. Business permite añadir más bandejas y trabajar en equipo."
       },
       {
         "q": "¿Qué puede hacer realmente la IA con mi bandeja de entrada?",

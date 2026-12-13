@@ -72,7 +72,7 @@
     "sub": "These are provider-aware capabilities of the same compact, action-based MCP interface, not a separate tool catalogue for every edge case.",
     "approval": {
       "heading": "Server-enforced send approval",
-      "body": "Enable approval per inbox in the dashboard to hold sends, replies, forwards, draft sends, and scheduled sends. The agent receives a pending result; a workspace member approves or rejects it in the dashboard before anything is sent."
+      "body": "Turn on approval to hold sends, replies, forwards, draft sends and scheduled sends. Only the mailbox owner can approve mail from a private inbox. For company inboxes, a workspace owner or admin decides. If the scheduled time has passed, approval queues the email for immediate sending."
     },
     "portable": {
       "heading": "Provider compatibility profiles",

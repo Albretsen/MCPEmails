@@ -111,7 +111,8 @@
         "username": "Login name, if it is not your email address",
         "advanced": "Advanced",
         "noteTOnline": "T-Online accepts only the Passwort für E-Mail-Programme here, not your Telekom Login password. Set it in the E-Mail Center under Einstellungen, then Passwörter.",
-        "noteYahooJapan": "Yahoo! JAPAN has no app passwords. In Yahoo! JAPAN mail settings, allow other mail apps and turn on IMAP and SMTP, then use your Yahoo! JAPAN ID password."
+        "noteYahooJapan": "Yahoo! JAPAN has no app passwords. In Yahoo! JAPAN mail settings, allow other mail apps and turn on IMAP and SMTP, then use your Yahoo! JAPAN ID password.",
+        "fastmail": "For this setup, use a Fastmail app password with Mail, Contacts & Calendars access, even if two-step verification is off."
       },
       "password": {
         "labelApp": "App password",
@@ -125,7 +126,7 @@
         "yahooNotice": "Some Yahoo accounts no longer offer app passwords. If yours has no Generate app password option, it can't connect yet."
       },
       "trust": {
-        "appPassword": "An app password opens only your mail. Stored encrypted in Stockholm, and you can revoke it any time.",
+        "appPassword": "We store your app password encrypted in Stockholm. You can revoke it at any time with your provider.",
         "mailboxPassword": "Stored encrypted in Stockholm. Disconnect any time."
       },
       "connect": "Connect",
@@ -211,7 +212,7 @@
       },
       "key": {
         "creating": "Creating an API key for {client}",
-        "ready": "We created an API key for {client} with Standard access (read, drafts, send). Copy it now: it is shown only once.",
+        "ready": "We created an API key for {client} with Standard access (read and search mail, manage drafts, send mail and look up contacts). Copy it now: it is shown only once.",
         "failed": "Could not create an API key. Create one in the dashboard under API keys.",
         "limit": "This plan has no room for another API key. Remove one in the dashboard, then reload this page.",
         "retry": "Try again",

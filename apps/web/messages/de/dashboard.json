@@ -585,13 +585,13 @@
     "urlWarning": "API-Schlüssel gehören nicht in URLs. Senden Sie sie nur in einem Header <code>Authorization: Bearer</code>:",
     "authHeaderLabel": "MCP-Client-Konfiguration",
     "scopes": {
-      "readDesc": "E-Mails auflisten, lesen und durchsuchen",
+      "readDesc": "E-Mails auflisten, lesen und durchsuchen sowie Kontakte suchen",
       "searchDesc": "Postfachinhalte durchsuchen",
       "sendDesc": "E-Mails senden und beantworten",
       "foldersDesc": "Ordner erstellen, umbenennen und löschen; Nachrichten verschieben und kopieren",
       "deleteDesc": "E-Mails einzeln und in großen Mengen löschen",
       "draftsDesc": "Entwürfe erstellen, bearbeiten und löschen",
-      "contactsDesc": "Kontakte aus Ihren letzten E-Mails suchen",
+      "contactsDesc": "Kontakte in aktuellen E-Mails suchen. Auch in read:email enthalten.",
       "scheduleDesc": "Sendungen planen und geplante E-Mails verwalten",
       "automationsDesc": "Geplante Automatisierungen erstellen und ausführen, die E-Mails selbstständig sortieren"
     },
@@ -636,10 +636,10 @@
       "sub": "Ihr Schlüssel wird nur dieses eine Mal angezeigt. Kopieren Sie ihn jetzt.",
       "createdJustNow": "· gerade erstellt",
       "keyLabel": "API-Schlüssel",
-      "urlLabel": "MCP-Client-Konfiguration (mit Authorization-Header)",
-      "nextTitle": "Weiter: in Claude verbinden",
+      "urlLabel": "Konfiguration für Clients mit API-Schlüssel (enthält Ihren geheimen Schlüssel)",
+      "nextTitle": "Claude per OAuth verbinden",
       "nextStep1": "Öffnen Sie in claude.ai oder Claude Desktop „Customize“ → „Connectors“, klicken Sie auf „+ Add“ und dann auf „Add custom connector“.",
-      "nextStep2": "Fügen Sie die obige URL ein. OAuth-Clients verbinden sich mit einem Klick.",
+      "nextStep2": "Fügen Sie nur die folgende Server-URL ein und melden Sie sich an. Claude benötigt keinen API-Schlüssel.",
       "nextStep3": "Dann fragen Sie Claude einfach:",
       "nextGuide": "Schritt-für-Schritt-Anleitung",
       "acknowledge": "Ich habe meinen API-Schlüssel kopiert und verstehe, dass er nicht erneut angezeigt werden kann.",
@@ -851,10 +851,10 @@
     },
     "deleteAccount": {
       "title": "Konto löschen",
-      "sub": "Löscht Ihr gesamtes Konto und jeden Workspace, dessen Inhaber Sie sind, einschließlich aller verbundenen Postfächer und API-Schlüssel. Das lässt sich nicht rückgängig machen.",
+      "sub": "Wenn Sie Ihr Konto löschen, werden alle Ihre eigenen Arbeitsbereiche endgültig gelöscht und Ihre Abos sofort beendet.",
       "button": "Konto löschen",
       "dialogTitle": "Konto löschen?",
-      "dialogSub": "Alle Workspaces, deren Inhaber Sie sind, werden gelöscht, alle Postfächer getrennt und alle API-Schlüssel widerrufen. Sie werden abgemeldet und verlieren den Zugriff endgültig. Das lässt sich nicht rückgängig machen.",
+      "dialogSub": "Sie verlieren sofort den Zugriff. In Ihren eigenen Arbeitsbereichen trennen wir Postfächer, widerrufen API-Schlüssel und stornieren geplante Sendungen sowie Nachrichten, die auf Freigabe warten. Ihre Abos enden sofort. Für die Restlaufzeit gibt es keine automatische Erstattung. Dies lässt sich nicht rückgängig machen.",
       "typeToConfirm": "zur Bestätigung ein:",
       "typePrefix": "Geben Sie",
       "cancel": "Abbrechen",
@@ -1464,7 +1464,7 @@
       "working": "Wird verarbeitet…",
       "toDashboard": "Dashboard öffnen",
       "readOnly": "Sie können diese Sendung prüfen, aber nur ein Inhaber oder Admin des Workspace kann sie freigeben oder ablehnen.",
-      "footnote": "Nur angemeldete Inhaber oder Admins des Arbeitsbereichs können freigeben. Dein Assistent kann einen Versand vorbereiten oder ablehnen, aber nie freigeben.",
+      "footnote": "Private E-Mails gibt nur der Postfachinhaber frei. Geschäftliche E-Mails gibt ein Workspace-Inhaber oder -Administrator frei.",
       "backToConversation": "Sie können diesen Tab schließen und zu Ihrer Unterhaltung zurückkehren.",
       "notFoundTitle": "Diese Prüfung ist nicht verfügbar",
       "notFoundBody": "Der Link ist möglicherweise veraltet oder gehört zu einem Workspace, in dem Sie kein Mitglied sind. Prüfen Sie, ob Sie mit dem richtigen Konto angemeldet sind.",
@@ -1511,21 +1511,23 @@
         "expiredBodyRule": "Es wurde nicht rechtzeitig entschieden, daher wurde sie nicht gesendet. Du kannst sie auf der Seite Freigaben erneut weiterleiten."
       },
       "done": {
-        "approvedTitle": "Freigegeben. Wird jetzt gesendet.",
-        "approvedBody": "Sie geht in wenigen Sekunden aus deinem Postfach raus.",
+        "approvedTitle": "E-Mail freigegeben",
+        "approvedBody": "Die E-Mail ist für den sofortigen Versand vorgemerkt.",
         "rejectedTitle": "Abgelehnt. Es wurde nichts gesendet.",
-        "rejectedBody": "Diese Anfrage ist geschlossen, und die E-Mail wird nicht zugestellt."
+        "rejectedBody": "Diese Anfrage ist geschlossen, und die E-Mail wird nicht zugestellt.",
+        "scheduledTitle": "Freigegeben und eingeplant",
+        "scheduledBody": "Die E-Mail wird zum unten angegebenen Zeitpunkt zum Versand bereitgestellt."
       },
       "errors": {
         "csrf": "Diese Seite war zu lange geöffnet. Laden Sie sie neu und entscheiden Sie erneut.",
         "role": "Nur ein Inhaber oder Admin des Workspace kann über diese Sendung entscheiden.",
-        "generic": "Diese Entscheidung konnte nicht gespeichert werden. Es wurde nichts gesendet. Bitte versuchen Sie es erneut.",
+        "generic": "Ihre Entscheidung konnte nicht bestätigt werden. Laden Sie die Seite neu und prüfen Sie den Status, bevor Sie es erneut versuchen.",
         "link_used": "Dieser Link wurde schon benutzt oder ist abgelaufen. Öffne den Versand unter Freigaben."
       },
       "details": "Details",
       "titleRule": "Diese E-Mail weiterleiten?",
       "subtitleRule": "Die Regel \"{rule}\" hat diese Weiterleitung vorbereitet. Es wird nichts gesendet, bis du sie freigibst.",
-      "footnoteRule": "Nur ein angemeldeter Inhaber oder Admin des Workspace kann freigeben. Eine Automatisierung oder ein KI-Assistent kann keinen Versand freigeben.",
+      "footnoteRule": "Private E-Mails gibt nur der Postfachinhaber frei. Geschäftliche E-Mails gibt ein Workspace-Inhaber oder -Administrator frei.",
       "backToApprovals": "Du kannst diesen Tab schließen. Das Ergebnis bleibt auf der Seite Freigaben.",
       "forwardNote": "Notiz über der weitergeleiteten Nachricht:",
       "delivery": {
@@ -1537,7 +1539,11 @@
         "sentBody": "Sie ist aus deinem Postfach rausgegangen.",
         "failedTitle": "Nicht gesendet",
         "failedBody": "Der Versand ist nicht durchgegangen."
-      }
+      },
+      "scheduleTitle": "Diese E-Mail einplanen?",
+      "scheduleSub": "Prüfen Sie vor der Freigabe den Versandzeitpunkt und die Empfänger.",
+      "schedule": "Freigeben und einplanen",
+      "timePassed": "Der geplante Zeitpunkt ist vorbei. Mit der Freigabe wird die E-Mail für den sofortigen Versand vorgemerkt."
     },
     "mode": {
       "label": "Vor dem Senden prüfen",
@@ -1549,7 +1555,7 @@
       "inlineHint": "Eine Karte in der KI-Unterhaltung zeigt genau, was gesendet wird. Dort kannst du ablehnen; zum Freigeben öffnet sich mcpemails.com, wo du angemeldet sein musst.",
       "dashboard": "Nur auf mcpemails.com freigeben",
       "dashboardHint": "Keine Karte in der Unterhaltung. Der Assistent erfährt, dass die Sendung wartet, und Sie entscheiden hier.",
-      "guarantee": "In beiden Prüfmodi wird die E-Mail vorbereitet, aber nicht zugestellt. Freigeben ist nur in einer angemeldeten Browsersitzung eines Inhabers oder Admins des Workspace möglich, die der Assistent nicht hat. Die Prüfkarte dient der Bequemlichkeit und ist keine Berechtigungsgrenze.",
+      "guarantee": "Private E-Mails gibt nur der Postfachinhaber frei. Geschäftliche E-Mails gibt ein Workspace-Inhaber oder -Administrator frei.",
       "ownerAdminOnly": "Nur Inhaber und Admins des Workspace können die Prüfeinstellung ändern.",
       "fanoutHold": "Automatische Sicherheitssperre: Eine Nachricht aus diesem Postfach ging innerhalb einer Stunde an viele Empfänger. Weitere Kopien dieser Nachricht warten bis {time} auf Freigabe. Andere E-Mails werden normal gesendet, unabhängig von der Einstellung unten. Inhaber oder Admins können dieses Limit auf der Seite Freigaben erhöhen."
     },
@@ -1568,8 +1574,8 @@
       "detailsFailed": "Die Details dieser Anfrage konnten nicht geladen werden. Es wurde nichts gesendet. Sie können sie trotzdem ablehnen oder schließen und es erneut versuchen.",
       "loadingDetails": "Wird geladen…",
       "approveAndSend": "Freigeben und senden",
-      "approveSub": "Damit wird die vorbereitete E-Mail jetzt gesendet.",
-      "approvedToast": "E-Mail freigegeben. Wird jetzt gesendet.",
+      "approveSub": "Die Freigabe merkt diese E-Mail für den sofortigen Versand vor.",
+      "approvedToast": "E-Mail freigegeben und zum Versand vorgemerkt.",
       "privateHidden": "Ausgeblendet (privates Postfach)",
       "settingsTitle": "Einstellungen",
       "settingsReadOnly": "Nur Inhaber oder Admins können das ändern.",
@@ -1579,7 +1585,7 @@
       "guideTitle": "So funktionieren Freigaben",
       "guide1": "Eine Automatisierungsregel oder ein KI-Assistent bereitet eine E-Mail vor.",
       "guide2": "Sie wartet hier, und noch wird nichts gesendet.",
-      "guide3": "Ein Inhaber oder Admin gibt sie frei, sonst läuft sie ab.",
+      "guide3": "Private E-Mails gibt nur der Postfachinhaber frei. Geschäftliche E-Mails gibt ein Workspace-Inhaber oder -Administrator frei.",
       "configureInbox": "Postfach einrichten",
       "cancel": "Abbrechen",
       "sub": "Prüfe vorbereitete E-Mails, bevor sie ein Postfach verlassen.",

@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Servidor MCP de e-mail: Gmail, Outlook, IMAP e Claude",
-    "description": "Servidor MCP de e-mail hospedado para Claude, ChatGPT e Cursor. Conecte Gmail, Outlook ou qualquer caixa IMAP. O e-mail é buscado ao vivo e nunca armazenado."
+    "title": "Servidor MCP de e-mail para Gmail, Outlook e IMAP",
+    "description": "Conecte Gmail, Outlook ou IMAP ao Claude, ChatGPT ou Cursor. Pesquise, escreva e envie e-mails de várias caixas de entrada. Comece com uma grátis."
   },
   "nav": {
     "features": "Recursos",
@@ -21,15 +21,11 @@
   },
   "hero": {
     "eyebrow": "Servidor MCP de e-mail hospedado",
-    "titleLine1": "Dê ao seu agente",
-    "titleLine2": "de IA uma",
-    "titleAccent": "caixa de entrada.",
-    "lead": "Conecte Gmail, Outlook, iCloud, Fastmail ou qualquer caixa de entrada IMAP uma única vez. Cole uma URL de endpoint MCP no Claude, Cursor, VS Code, ChatGPT, Windsurf, n8n, Make ou em qualquer cliente MCP. Clientes com OAuth conectam em um clique, sem configurar chave de API. Seu agente lê, pesquisa e envia e-mails ao vivo, e o e-mail que ele lê nunca é armazenado.",
+    "lead": "Peça ao Claude, ChatGPT ou Cursor para encontrar e-mails sem resposta, preparar rascunhos e enviar respostas do seu endereço. Conecte o Gmail, o Outlook ou uma conta IMAP compatível.",
     "ctaPrimary": "Conectar sua caixa de entrada",
     "ctaSecondary": "Ler a documentação",
-    "metaFreeInbox": "1 caixa de entrada grátis, para sempre",
+    "metaFreeInbox": "Uma caixa grátis",
     "metaNoCard": "Sem cartão de crédito",
-    "metaNeverStored": "E-mail buscado ao vivo",
     "businessLine": "Cuida de info@, sales@ e invoices@ de uma empresa? <business>Todas as caixas de correio do trabalho em um só agente</business>.",
     "pipe": {
       "flow": "Como uma chamada flui",
@@ -46,7 +42,9 @@
       "legendPipe": "MCPEmails (o canal)",
       "legendLive": "requisição ao vivo",
       "legendData": "seus dados, seu provedor"
-    }
+    },
+    "title": "Conecte seu assistente de IA ao seu <accent>e-mail.</accent>",
+    "metaActions": "{count} ações de e-mail por mês"
   },
   "trusted": {
     "label": "Funciona com todo agente e cliente compatível com MCP"
@@ -140,8 +138,8 @@
         "outcome": "7 pedidos em aberto nas duas caixas de entrada, do mais antigo ao mais recente. Dois esperam desde segunda-feira."
       },
       {
-        "prompt": "Cancele a inscrição de toda newsletter que eu não abro há 3 meses",
-        "outcome": "14 newsletters que você não toca desde abril foram arquivadas."
+        "prompt": "Arquive as newsletters não lidas de mais de três meses atrás",
+        "outcome": "14 newsletters não lidas foram arquivadas."
       },
       {
         "prompt": "Encaminhe as notas fiscais deste mês de invoices@ para o nosso contador",
@@ -193,6 +191,7 @@
         "desc": "Conecte uma caixa de entrada e dê ao seu agente uma caixa de correio de verdade.",
         "features": [
           "1 caixa de entrada conectada",
+          "150 ações de e-mail por mês, os 3 primeiros dias não contam",
           "Ler, pesquisar, organizar, rascunhar, agendar e enviar",
           "Revisão de envios e retenção para aprovação",
           "Análise de uso",
@@ -271,7 +270,7 @@
       },
       {
         "q": "Vocês usam análise de dados?",
-        "a": "Usamos análise de produto sem cookies e com preservação de privacidade para entender o desempenho do site e da configuração. Nunca coletamos conteúdo de e-mail, endereços, chaves de API, tokens OAuth ou dados de requisições MCP."
+        "a": "Medimos o tráfego sem cookies. Usamos um cookie próprio para saber como as mudanças no site afetam os cadastros."
       },
       {
         "q": "Com quais clientes de IA ele funciona?",
@@ -279,15 +278,15 @@
       },
       {
         "q": "Quais provedores de e-mail posso conectar?",
-        "a": "Gmail e Google Workspace com uma senha de app do Google via IMAP, Outlook e Microsoft 365 entrando com a conta Microsoft (uma conta corporativa ou de estudante pode precisar que o administrador de TI aprove o app uma vez), Fastmail (ou entrando com a conta Fastmail), iCloud, Yahoo, Zoho e Yandex com uma senha específica de app, e qualquer outra caixa de correio por uma conexão IMAP/SMTP genérica. Conecte quantas caixas de entrada quiser e identifique cada uma pelo seu uso."
+        "a": "Gmail e Google Workspace com uma senha de app do Google via IMAP, Outlook e Microsoft 365 entrando com a conta Microsoft (uma conta corporativa ou de estudante pode precisar que o administrador de TI aprove o app uma vez), Fastmail (ou entrando com a conta Fastmail), iCloud, Yahoo, Zoho e Yandex com uma senha específica de app, e qualquer outra caixa de correio por uma conexão IMAP/SMTP genérica. O Business inclui 10 e permite adicionar mais por um valor extra."
       },
       {
         "q": "Meu e-mail fica armazenado em algum lugar?",
-        "a": "Não. O e-mail que seu agente lê é buscado ao vivo no seu provedor a cada requisição e nunca armazenado nos nossos servidores. As exceções são mensagens de saída que precisam esperar: uma mensagem que você agenda para depois, ou um envio retido para sua aprovação, fica armazenada criptografada."
+        "a": "O MCPEmails lê os e-mails diretamente no provedor sem copiar sua caixa de entrada. Guardamos temporariamente as mensagens agendadas ou pendentes de aprovação com criptografia. Lembretes, e-mails adiados e registros de automação também guardam alguns dados das mensagens."
       },
       {
         "q": "É grátis mesmo?",
-        "a": "Sim. O plano gratuito conecta uma caixa de entrada, para sempre, sem precisar de cartão, e seu agente pode ler, pesquisar, enviar, responder, agendar e organizar nela. O Personal custa US$ 9 por mês para uma segunda e uma terceira caixa de correio no mesmo agente, o Pro cobre até 10 por US$ 19, e o Business é para mais caixas de correio ou para quando outras pessoas precisam entrar."
+        "a": "Sim. O plano gratuito inclui uma caixa de entrada e 150 ações de e-mail por mês, sem cartão. Os primeiros 3 dias não contam. O Personal inclui três caixas por $9 ao mês e o Pro até 10 por $19. O Business atende equipes e permite adicionar mais caixas."
       },
       {
         "q": "O que a IA consegue fazer de fato com a minha caixa de entrada?",
