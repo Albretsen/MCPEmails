@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertStrictEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { actionSelectorDescription, advertisedInputSchema } from "./advertised-schema.ts";
+import { actionSelectorDescription, advertisedInputSchema, withoutSchemaDescriptions } from "./advertised-schema.ts";
 
 // The shape buildConsolidatedTool emits: one if/then rule per action.
 function consolidatedSchema() {
@@ -79,4 +79,41 @@ Deno.test("actionSelectorDescription without hints still lists every required ar
     "Operation to run. Required: get: automation_id; create: name, filter.",
   );
   assertEquals(actionSelectorDescription([{ name: "list", required: [] }]), "Operation to run.");
+});
+
+Deno.test("withoutSchemaDescriptions drops the keyword everywhere and keeps everything else", () => {
+  const schema = {
+    type: "object",
+    description: "top",
+    properties: {
+      // A property NAMED description must survive; only the keyword goes.
+      description: { type: "string", description: "a field called description" },
+      list: {
+        type: "array",
+        maxItems: 3,
+        description: "nested",
+        items: { type: "object", properties: { n: { type: ["integer", "null"], minimum: 0, description: "n" } }, required: ["n"] },
+      },
+      pick: { type: "string", enum: ["a", "b"], description: "pick one" },
+    },
+    required: ["pick"],
+    additionalProperties: false,
+  };
+  const before = JSON.stringify(schema);
+  assertEquals(withoutSchemaDescriptions(schema) as unknown, {
+    type: "object",
+    properties: {
+      description: { type: "string" },
+      list: {
+        type: "array",
+        maxItems: 3,
+        items: { type: "object", properties: { n: { type: ["integer", "null"], minimum: 0 } }, required: ["n"] },
+      },
+      pick: { type: "string", enum: ["a", "b"] },
+    },
+    required: ["pick"],
+    additionalProperties: false,
+  });
+  assertEquals(JSON.stringify(schema), before, "the input is not mutated");
+  assertEquals(withoutSchemaDescriptions(undefined), undefined);
 });

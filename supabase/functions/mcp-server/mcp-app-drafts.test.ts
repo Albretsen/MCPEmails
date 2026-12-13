@@ -3147,23 +3147,38 @@ Deno.test("body-less update and draft_editor_save write the same bytes for the s
   assertEquals(direct.writes.length, 1);
 });
 
-Deno.test("the save description no longer says update requires the whole body", () => {
+Deno.test("the save is listed as the card's tool, in one line, with no schema prose", () => {
+  // 2026-12-13: app-only, so its listing names the card and makes no claims a
+  // model would act on. The claims it used to make (no signature added, the
+  // refusals) are behaviour, pinned by the save tests above, not by prose.
   const save = DRAFT_EDITOR_TOOL_DEFINITIONS.find((d) => d.name === "draft_editor_save")!;
-  assert(!/requires the whole body/.test(save.description), save.description);
-  assert(/an omitted one keeps its stored value/.test(save.description));
-  assert(!/exactly/.test(save.description), "no description promises an exact copy");
-  assert(
-    /a draft with attachments, inline images other than its own signature images, or other extra parts is refused and left unchanged/
-      .test(save.description),
+  assertEquals(
     save.description,
+    "Called by the in-chat draft editor card, not by the model: saves the fields a person edited. Nothing is sent.",
   );
-  assert(/No signature is applied, unlike the draft tool's 'update' when it is given a body/.test(save.description));
-  // And `state` is described with the value hide and discard actually emit.
-  const state = ((save.outputSchema as any).properties.state.description) as string;
+  assert(!/requires the whole body/.test(save.description), save.description);
+  assert(!/exactly/.test(save.description), "no description promises an exact copy");
+  assert(!JSON.stringify(save.inputSchema).includes('"description"'), "no input prose");
+  assert(!JSON.stringify(save.outputSchema).includes('"description"'), "no output prose");
+  // The shapes the card and the host validate against are unchanged.
+  const input = save.inputSchema as any;
+  assertEquals(input.required, ["draft_id"]);
+  assertEquals(input.additionalProperties, false);
+  assertEquals(
+    Object.keys(input.properties),
+    ["inbox_id", "inbox", "draft_id", "to", "cc", "bcc", "subject", "body_text", "base_revision", "add_attachments", "remove_attachments"],
+  );
+  assertEquals(input.properties.add_attachments.items.required, ["filename", "mime_type", "data"]);
+  assertEquals(input.properties.remove_attachments.items.properties.size_bytes, { type: ["integer", "null"], minimum: 0 });
+  // The model-visible tools sharing its output schema keep their prose, and
+  // `state` is described with the value hide and discard actually emit.
+  const read = DRAFT_EDITOR_TOOL_DEFINITIONS.find((d) => d.name === "draft_read")!;
+  const state = ((read.outputSchema as any).properties.state.description) as string;
   assert(/cancelled/.test(state), state);
+  assert((read.inputSchema as any).properties.draft_id.description, "draft_read keeps its argument prose");
   for (const definition of DRAFT_EDITOR_TOOL_DEFINITIONS) {
     for (const [path, text] of everyString(definition)) {
-      assert(!text.includes("—"), `${definition.name}.${path} has an em dash`);
+      assert(!text.includes("\u2014"), `${definition.name}.${path} has an em dash`);
     }
   }
 });
