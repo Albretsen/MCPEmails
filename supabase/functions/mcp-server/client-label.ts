@@ -86,6 +86,10 @@ export function firstUseClientLabel(
   if (openAi) return openAi;
   const fromUa = clientLabel(userAgent);
   if (fromUa !== "unknown") return fromUa;
+  // Muse Code 1.4.28 sends no User-Agent and initializes as "tbh".
+  // Prefer the OAuth registration name when the header is absent.
+  if (/^OAuth: Muse( Code)?( \(\d+\))?$/i.test((keyName ?? "").trim())) return "muse";
+  if (clientName === "tbh") return "muse";
   return clientName ? clientLabel(clientName) : "unknown";
 }
 

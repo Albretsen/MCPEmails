@@ -47,6 +47,7 @@ test('Muse signup intent, OAuth callback, and handshakes keep the same chip', ()
   const callback = 'https://agent.meta.ai/api/hatch/oauth/callback';
   assert.deepEqual(authorizeSignupContext('/authorize?redirect_uri=' + encodeURIComponent(callback)), { app: 'Muse' });
   assert.equal(chipClientFromUrl('https://agent.meta.ai.example.org/'), null);
+  assert.equal(chipClientFromHandshakeName('tbh'), 'muse');
   assert.equal(chipClientFromHandshakeName('Muse Code'), 'muse');
   assert.equal(chipClientFromHandshakeName('museum'), null);
 });
