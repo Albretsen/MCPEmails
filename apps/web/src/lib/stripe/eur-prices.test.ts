@@ -55,6 +55,8 @@ test('euroizing changes the sign and format, never a number', () => {
   const nbsp = (s: string) => s.replace(/[  ]/g, ' ');
   assert.equal(euroizeAmounts('Three inboxes, $9.', 'en'), 'Three inboxes, €9.');
   assert.equal(euroizeAmounts('Billed $86.40/year', 'en'), 'Billed €86.40/year');
+  // pt writes "US$ 9"; the whole label becomes the euro amount, no stray "US".
+  assert.equal(nbsp(euroizeAmounts('Três caixas, US$ 9.', 'pt')), 'Três caixas, € 9.');
   assert.equal(nbsp(euroizeAmounts('Facturé 86,40 $/an', 'fr')), 'Facturé 86,40 €/an');
   assert.equal(nbsp(euroizeAmounts('Drei Postfächer, $9.', 'de')), 'Drei Postfächer, 9 €.');
   assert.equal(euroizeAmounts('每月 $9 连接', 'zh'), '每月 €9 连接');
