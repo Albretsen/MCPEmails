@@ -11468,10 +11468,9 @@ for (const tool of TOOL_REGISTRY) {
   } else {
     // The card's own tools: not operations of anything, listed as they are
     // apart from their prose. Two of them are the model's to call since
-    // 2026-10-13 (`draft_read`, `draft_editor_hide`), and `draft_editor_save`
-    // describes itself against "the draft tool's 'update'", which this
-    // surface lists as `draft_update`; so the description goes through the
-    // same rewording every other listed description does. Nothing else about
+    // 2026-10-13 (`draft_read`, `draft_editor_hide`), so the description goes
+    // through the same rewording every other listed description does, and a
+    // later edit that names a consolidated action is caught. Nothing else about
     // the entry changes, and a description with no such phrase comes back
     // identical.
     // OpenAI's scan of 2026-11-02 read draft_editor_save as destructive: it
@@ -37173,9 +37172,15 @@ async function handleToolsList(
   // New Pro tools and arguments are left out until the features are visible to
   // this workspace (pro-features.ts), so customers see no change before launch.
   const listed = subscriptionToolsVisible(toolsForListing(apiKey, perOperation), subscriptions)
-    // The card's own tool is listed only while the card is: without the card's
-    // metadata it would read to a model as one more plain tool.
-    .filter((tool) => tool.name !== AUTOMATION_CARD_TOOL || uiGates.automations);
+    // The cards' own tools are listed only while their card is: without the
+    // card's metadata they would read to a model as plain tools. That covers
+    // `draft_editor_save` too, which is the one draft-editor tool with nothing
+    // to offer outside the card: with the drafts gate shut (introspection, a
+    // key allowed no inbox, or no manage:drafts) its listing carried no
+    // `visibility` and its handler refuses. `draft_read` and
+    // `draft_editor_hide` stay listed: both are the model's to call.
+    .filter((tool) => tool.name !== AUTOMATION_CARD_TOOL || uiGates.automations)
+    .filter((tool) => tool.name !== "draft_editor_save" || uiGates.drafts);
   const visibleTools = withListingCardMeta(
     advertiseCrossInboxSearch(
       withProArgumentsListed(hideProFeaturesFromListing(listed, proAccess), proAccess),

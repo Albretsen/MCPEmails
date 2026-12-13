@@ -1197,6 +1197,8 @@ Deno.test("no draft-editor tool reaches the wire with _meta, named one by one", 
   const tools = await realToolsListResponse();
   const byName = new Map(tools.map((tool) => [tool.name as string, tool]));
   for (const name of [...DRAFT_EDITOR_CARD_TOOL_NAMES, ...DRAFT_EDITOR_APP_TOOL_NAMES]) {
+    // `draft_editor_save` is dropped with the drafts gate shut (next test).
+    if (name === "draft_editor_save") continue;
     const tool = byName.get(name);
     assert(tool !== undefined, `${name} is listed to a full-scope key`);
     assert(!("_meta" in tool!), `${name} must reach the wire with no _meta key at all`);
@@ -1204,6 +1206,39 @@ Deno.test("no draft-editor tool reaches the wire with _meta, named one by one", 
   // `draft` is model-visible and always listed, so this half is never vacuous.
   assert(byName.has("draft"), "draft is always listed");
   assert(!("_meta" in byName.get("draft")!), "draft must carry no _meta");
+});
+
+Deno.test("draft_editor_save is not on the wire with the drafts gate shut, like card_automation", async () => {
+  // 2026-12-13. With the gate shut its listing carried no `visibility`, so a
+  // host showed the model a plain tool whose handler refuses. It has nothing to
+  // offer outside the card, so it is dropped the way `card_automation` is;
+  // `draft_read` and `draft_editor_hide` stay, both being the model's to call.
+  const names = (await realToolsListResponse()).map((tool) => tool.name as string);
+  assert(!names.includes("draft_editor_save"), "draft_editor_save is dropped with the gate shut");
+  assert(!names.includes("card_automation"), "card_automation is dropped with its gate shut");
+  assert(names.includes("draft_read"), "draft_read stays listed");
+  assert(names.includes("draft_editor_hide"), "draft_editor_hide stays listed");
+});
+
+Deno.test("app-only tools are listed in one line naming their card, with no schema prose", async () => {
+  // 2026-12-13: these eight are called by the cards, not by the model, so the
+  // listing carries a one-line description and no property descriptions. Their
+  // types, enums and required lists are what the card and hosts rely on.
+  const tools = (await realToolsListResponse()).filter((tool) =>
+    /^(approval_|bulk_)/.test(tool.name as string)
+  );
+  assertEquals(tools.length, 6, "approval_* and bulk_* are listed with every gate shut");
+  for (const tool of tools) {
+    const description = tool.description as string;
+    assert(/^Called by the in-chat [a-z ]+ card, not by the model: /.test(description), description);
+    assert(!description.includes("\n") && description.length < 140, `${tool.name}: one line`);
+    assert(!JSON.stringify(tool.inputSchema).includes('"description"'), `${tool.name}: input prose`);
+    assert(!JSON.stringify(tool.outputSchema).includes('"description"'), `${tool.name}: output prose`);
+  }
+  const decide = tools.find((tool) => tool.name === "approval_decide")!;
+  const input = decide.inputSchema as { properties: { decision: { enum: string[] } }; required: string[] };
+  assertEquals(input.properties.decision.enum, ["reject"], "approve stays unreachable");
+  assertEquals(input.required, ["approval_id", "decision"], "required is unchanged");
 });
 
 Deno.test("the listing on the wire still goes through serializeToolForList", async () => {

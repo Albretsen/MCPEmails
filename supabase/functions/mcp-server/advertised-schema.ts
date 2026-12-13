@@ -143,6 +143,41 @@ export function advertisedInputSchema(
   return advertised;
 }
 
+/**
+ * A deep copy of a JSON Schema with every `description` keyword removed, for
+ * the app-only tools (approval_*, bulk_*, draft_editor_save, card_automation).
+ *
+ * Those tools are called by the in-chat cards, which build their arguments in
+ * code and read no schema prose, and hosts validate against types, enums and
+ * required lists only. Their property prose was about 840 of the 1,880 words
+ * the eight cost in every `tools/list` (2026-12-13), paid on every connection
+ * for text no model is meant to act on. Everything else in the schema is kept
+ * exactly, so validation is unchanged.
+ *
+ * Property NAMES are never touched: a property called `description` inside
+ * `properties` survives, only the keyword goes.
+ */
+export function withoutSchemaDescriptions<T>(schema: T): T {
+  return stripDescriptions(schema) as T;
+}
+
+function stripDescriptions(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stripDescriptions);
+  if (value === null || typeof value !== "object") return value;
+  const out: Record<string, unknown> = {};
+  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+    if (key === "description") continue;
+    if (key === "properties" && entry !== null && typeof entry === "object" && !Array.isArray(entry)) {
+      out[key] = Object.fromEntries(
+        Object.entries(entry as Record<string, unknown>).map(([name, sub]) => [name, stripDescriptions(sub)]),
+      );
+      continue;
+    }
+    out[key] = stripDescriptions(entry);
+  }
+  return out;
+}
+
 /** One action of a consolidated tool, as the selector description needs it. */
 export interface ActionSelectorEntry {
   name: string;

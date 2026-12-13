@@ -60,12 +60,6 @@ export const PER_OPERATION_REWORDINGS: ReadonlyArray<readonly [string, string]> 
     "what draft_read and the draft tool (action 'update', 'send' or 'delete') take",
     "what draft_read, draft_update, draft_send and draft_delete take",
   ],
-  // draft_editor_save, one of the card's own tools: listed on both surfaces
-  // from one definition, and its description compares itself to the update.
-  [
-    "unlike the draft tool's 'update' when it is given a body",
-    "unlike draft_update when it is given a body",
-  ],
   ["what the schedule tool (action 'cancel') takes", "what schedule_cancel takes"],
   [
     "The reminder tool takes an `id` from here to mark one done or cancel it.",

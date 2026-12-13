@@ -108,6 +108,7 @@ import { connectionLimitToolText } from "./imap-connection-lease.ts";
 import { attachResultNote } from "./result-notes.ts";
 import { clientSupportsUiExtension } from "./mcp-app-resources.ts";
 import { parseAttachmentInputs } from "./attachment-reference.ts";
+import { withoutSchemaDescriptions } from "./advertised-schema.ts";
 import {
   type CarriedAttachments,
   DRAFT_REBUILD_MAX_BYTES,
@@ -3330,20 +3331,20 @@ export const DRAFT_EDITOR_TOOL_DEFINITIONS: DraftEditorToolDefinition[] = [
   {
     name: "draft_editor_save",
     title: "Save an edited draft",
+    // App-only (2026-12-13): one line naming the card, and the schemas listed
+    // without their property prose, like approval_* and bulk_* (see the note
+    // above mcp-app-approvals.ts#APPROVAL_TOOL_DEFINITIONS). The card builds
+    // these arguments in code; types, limits and required lists are kept.
+    // What a save does, for maintainers: every field optional, an omitted one
+    // keeps its stored value; no signature is added (the text is what the
+    // person was shown); nothing is sent; on IMAP the save returns a NEW
+    // draft_id; on IMAP and Gmail a draft with attachments, inline images other
+    // than its signature's, or other extra parts is refused unchanged; a save
+    // against an older id or another base_revision is refused as draft_changed.
     description:
-      "Save the fields a person edited in the draft editor. Every field is " +
-      "optional and an omitted one keeps its stored value. No signature is " +
-      "applied, unlike the draft tool's 'update' when it is given a body: " +
-      "the text being saved is the text the person was shown, which already " +
-      "carries one if the inbox has one. Nothing is sent. On IMAP the save " +
-      "returns a NEW draft_id and the old one stops resolving. On IMAP and " +
-      "Gmail the save rebuilds the message from its text, so a draft with " +
-      "attachments, inline images other than its own signature images, or " +
-      "other extra parts is refused and left unchanged. A save against an " +
-      "older id of the draft, or against a revision other than base_revision, " +
-      "is refused as draft_changed and nothing is written.",
+      "Called by the in-chat draft editor card, not by the model: saves the fields a person edited. Nothing is sent.",
     requiredScope: "manage:drafts",
-    inputSchema: {
+    inputSchema: withoutSchemaDescriptions({
       type: "object",
       properties: {
         inbox_id: INBOX_ID_PROPERTY,
@@ -3410,8 +3411,8 @@ export const DRAFT_EDITOR_TOOL_DEFINITIONS: DraftEditorToolDefinition[] = [
       },
       required: ["draft_id"],
       additionalProperties: false,
-    },
-    outputSchema: DRAFT_CARD_OUTPUT_SCHEMA,
+    }),
+    outputSchema: withoutSchemaDescriptions(DRAFT_CARD_OUTPUT_SCHEMA),
     annotations: {
       title: "Save an edited draft",
       readOnlyHint: false,

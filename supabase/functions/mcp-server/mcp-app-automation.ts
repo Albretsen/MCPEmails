@@ -35,6 +35,7 @@
 
 import { CARD_SCHEMA_VERSION } from "./mcp-app-approvals.ts";
 import { neutralizeText } from "./text-safety.ts";
+import { withoutSchemaDescriptions } from "./advertised-schema.ts";
 import {
   type AutomationDeps,
   forwardApprovalWhere,
@@ -55,10 +56,11 @@ export const AUTOMATION_CARD_TOOL_DEFINITION = {
   name: AUTOMATION_CARD_TOOL,
   title: "Automation card",
   description:
-    "Used by the automation card. Reads one automation with a dry run of what it " +
-    "matches now, or turns it on or off. Pass automation_id, and enabled to switch it.",
+    "Called by the in-chat automation card, not by the model: reads one automation with a dry run, or turns it on or off.",
   requiredScope: "manage:automations" as const,
-  inputSchema: {
+  // Listed without its property prose, like the other app-only tools (see
+  // mcp-app-approvals.ts#APPROVAL_TOOL_DEFINITIONS).
+  inputSchema: withoutSchemaDescriptions({
     type: "object",
     properties: {
       automation_id: { type: "string", format: "uuid", description: "The automation's UUID." },
@@ -70,7 +72,7 @@ export const AUTOMATION_CARD_TOOL_DEFINITION = {
     },
     required: ["automation_id"],
     additionalProperties: false,
-  },
+  }),
   annotations: {
     title: "Automation card",
     readOnlyHint: false,
