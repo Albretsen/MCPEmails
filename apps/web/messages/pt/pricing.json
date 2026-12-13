@@ -111,6 +111,15 @@
           "approvals": "Revisão de envios e retenção para aprovação"
         }
       },
+      "invoices": {
+        "label": "Coleta de faturas",
+        "rows": {
+          "documents": "Documentos por mês",
+          "scanDays": "Histórico de busca (dias)",
+          "destinations": "Destinos de exportação",
+          "teamReview": "Revisão pelos administradores da equipe"
+        }
+      },
       "providers": {
         "label": "Provedores de e-mail",
         "rows": {
@@ -174,6 +183,8 @@
       "burstPersonal": "120 / min",
       "burstSolo": "300 / min",
       "burstPro": "1.000 / min",
+      "invoicePreview": "Prévia de até {count}",
+      "invoiceNoExport": "Sem exportação",
       "history30": "30 dias",
       "history90": "90 dias",
       "history2y": "2 anos"
@@ -189,7 +200,7 @@
       },
       {
         "q": "O que o Personal acrescenta em relação ao Free?",
-        "a": "Mais duas caixas de entrada conectadas, ações de e-mail ilimitadas (dentro do uso justo), o dobro do limite de pico (120 requisições por minuto em vez de 60), 90 dias de histórico de análise em vez de 30 e suporte prioritário por e-mail, enquanto o Free tem a central de ajuda e o suporte padrão por e-mail. É essa a lista completa. Todo o resto que você usa no dia a dia também está no Free: ler, pesquisar, organizar, rascunhar, enviar e agendar envios, a revisão de envios e a retenção para aprovação por caixa de entrada e o painel de análise de uso. Os recursos que continuam funcionando com o chat fechado, como lembretes de acompanhamento, adiamento de e-mails e o resumo matinal, estão no Pro."
+        "a": "Mais duas caixas de entrada conectadas, ações de e-mail ilimitadas (dentro do uso justo), o dobro do limite de pico (120 requisições por minuto em vez de 60), 90 dias de histórico de análise em vez de 30 e suporte prioritário por e-mail, enquanto o Free tem a central de ajuda e o suporte padrão por e-mail. O Personal também permite coletar faturas automaticamente e exportá-las para um destino. Todo o resto que você usa no dia a dia também está no Free: ler, pesquisar, organizar, rascunhar, enviar e agendar envios, a revisão de envios e a retenção para aprovação por caixa de entrada e o painel de análise de uso. Os recursos que continuam funcionando com o chat fechado, como lembretes de acompanhamento, adiamento de e-mails e o resumo matinal, estão no Pro."
       },
       {
         "q": "O que conta como ação de e-mail?",

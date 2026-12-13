@@ -10,6 +10,8 @@ import { MIcon } from '../MarketingPrimitives';
 import { parseUpgradeIntent, pricingUpgradeHref } from '@/lib/billing/upgrade-intent.mjs';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
 import { usePricingView } from '@/lib/analytics/use-pricing-view.mjs';
+import { destinationLimit, plans as invoicePlans, previewLimit } from '@/lib/invoices/limits';
+import { LOCALES as invoiceLocales, PATH as invoicePath } from '@/lib/invoices/landing.mjs';
 import { PLANS as CATALOGUE } from '@/lib/stripe/plans';
 import { formatAmountCents, formatUsdCopy } from '@/lib/stripe/annual-offer';
 import { BLACK_WEEK_2026 } from '@/lib/stripe/seasonal-offer';
@@ -111,6 +113,15 @@ const TABLE_SECTIONS = [
       // and a customer asked in 2026-09 whether it was a paid feature because
       // the Personal card used to list it as one.
       { key: 'approvals', free: true, personal: true, solo: true, pro: true },
+    ],
+  },
+  {
+    key: 'invoices',
+    rows: [
+      { key: 'documents', free: 'values.invoicePreview', personal: invoicePlans.personal.limit, solo: invoicePlans.pro.limit, pro: invoicePlans.business.limit },
+      { key: 'scanDays', free: invoicePlans.free.historyDays, personal: invoicePlans.personal.historyDays, solo: invoicePlans.pro.historyDays, pro: invoicePlans.business.historyDays },
+      { key: 'destinations', free: 'values.invoiceNoExport', personal: 1, solo: destinationLimit, pro: destinationLimit },
+      { key: 'teamReview', free: false, personal: false, solo: false, pro: true },
     ],
   },
   {
@@ -558,7 +569,9 @@ function ComparisonTable({ currency = 'usd', businessSeat = null }) {
   const cell = (v) => {
     if (v && typeof v === 'object') return currency === 'eur' ? euroizeAmounts(v.text, locale) : v.text;
     if (typeof v !== 'string') return v;
-    const text = t(`comparison.${v}`);
+    const text = v === 'values.invoicePreview'
+      ? t('comparison.values.invoicePreview', { count: previewLimit })
+      : t(`comparison.${v}`);
     return currency === 'eur' ? euroizeAmounts(text, locale) : text;
   };
   const sections = seatTableSections(TABLE_SECTIONS, businessSeat?.pricing ?? null);
@@ -579,7 +592,11 @@ function ComparisonTable({ currency = 'usd', businessSeat = null }) {
           {sections.map(section => (
             <Fragment key={section.key}>
               <tr className="tbl-section-head">
-                <td colSpan={5}>{t(`comparison.sections.${section.key}.label`)}</td>
+                <td colSpan={5}>
+                  {section.key === 'invoices' && invoiceLocales.includes(locale)
+                    ? <Link href={invoicePath}>{t('comparison.sections.invoices.label')}</Link>
+                    : t(`comparison.sections.${section.key}.label`)}
+                </td>
               </tr>
               {section.rows.map(row => {
                 // MCP tool rows carry a raw `name`; all others reference a

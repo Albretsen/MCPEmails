@@ -111,6 +111,15 @@
           "approvals": "Revisione prima dell'invio e attesa di approvazione"
         }
       },
+      "invoices": {
+        "label": "Raccolta fatture",
+        "rows": {
+          "documents": "Documenti al mese",
+          "scanDays": "Cronologia di ricerca (giorni)",
+          "destinations": "Destinazioni di esportazione",
+          "teamReview": "Verifica da parte degli amministratori del team"
+        }
+      },
       "providers": {
         "label": "Provider di posta",
         "rows": {
@@ -174,6 +183,8 @@
       "burstPersonal": "120 / min",
       "burstSolo": "300 / min",
       "burstPro": "1.000 / min",
+      "invoicePreview": "Anteprima fino a {count}",
+      "invoiceNoExport": "Nessuna esportazione",
       "history30": "30 giorni",
       "history90": "90 giorni",
       "history2y": "2 anni"
@@ -189,7 +200,7 @@
       },
       {
         "q": "Che cosa aggiunge Personal rispetto a Free?",
-        "a": "Altre due caselle collegate, azioni email illimitate (nel rispetto dell'uso corretto), il doppio del limite di picco (120 richieste al minuto invece di 60), 90 giorni di storico delle statistiche invece di 30 e assistenza prioritaria via email, mentre Free ha il centro assistenza e l'assistenza standard via email. L'elenco è tutto qui. Tutto il resto che usi ogni giorno c'è anche in Free: leggere, cercare, organizzare, scrivere bozze, inviare e programmare gli invii, la revisione prima dell'invio e l'attesa di approvazione per casella, e la dashboard con le statistiche di utilizzo. Le funzionalità che continuano a lavorare a chat chiusa, come i promemoria di follow-up, il posticipo e il riepilogo del mattino, sono in Pro."
+        "a": "Altre due caselle collegate, azioni email illimitate (nel rispetto dell'uso corretto), il doppio del limite di picco (120 richieste al minuto invece di 60), 90 giorni di storico delle statistiche invece di 30 e assistenza prioritaria via email, mentre Free ha il centro assistenza e l'assistenza standard via email. Personal permette anche di raccogliere le fatture automaticamente ed esportarle verso una destinazione. Tutto il resto che usi ogni giorno c'è anche in Free: leggere, cercare, organizzare, scrivere bozze, inviare e programmare gli invii, la revisione prima dell'invio e l'attesa di approvazione per casella, e la dashboard con le statistiche di utilizzo. Le funzionalità che continuano a lavorare a chat chiusa, come i promemoria di follow-up, il posticipo e il riepilogo del mattino, sono in Pro."
       },
       {
         "q": "Che cosa conta come azione email?",

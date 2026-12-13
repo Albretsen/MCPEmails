@@ -19,6 +19,7 @@ export const DASHBOARD_SECTIONS = [
   'usage',
   'workflows',
   'approvals',
+  'invoices',
   'automations',
   // The referral program. Behind workspaces.referral_enabled: the page 404s
   // the segment while the flag is off, and the sidebar hides the entry.

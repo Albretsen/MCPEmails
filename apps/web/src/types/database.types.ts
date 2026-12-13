@@ -3154,6 +3154,180 @@ export type Database = {
           },
         ]
       }
+      invoice_collectors: {
+        Row: {
+          checkpoint: string | null
+          config: string
+          config_version: string
+          enabled: boolean
+          error_code: string | null
+          job: string | null
+          last_scan: string | null
+          lease_until: string
+          next_run: string | null
+          revision: string
+          summary_month: string | null
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          checkpoint?: string | null
+          config: string
+          config_version?: string
+          enabled?: boolean
+          error_code?: string | null
+          job?: string | null
+          last_scan?: string | null
+          lease_until?: string
+          next_run?: string | null
+          revision?: string
+          summary_month?: string | null
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          checkpoint?: string | null
+          config?: string
+          config_version?: string
+          enabled?: boolean
+          error_code?: string | null
+          job?: string | null
+          last_scan?: string | null
+          lease_until?: string
+          next_run?: string | null
+          revision?: string
+          summary_month?: string | null
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_collectors_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "invoice_collectors_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_documents: {
+        Row: {
+          auto_revision: string | null
+          business_key: string | null
+          counted: boolean
+          created_at: string
+          deliver_after: string | null
+          fingerprint: string
+          free_preview: boolean
+          id: string
+          inbox_id: string
+          payload: string
+          reason: string
+          source_key: string
+          status: string
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auto_revision?: string | null
+          business_key?: string | null
+          counted?: boolean
+          created_at?: string
+          deliver_after?: string | null
+          fingerprint: string
+          free_preview?: boolean
+          id?: string
+          inbox_id: string
+          payload: string
+          reason: string
+          source_key: string
+          status: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          auto_revision?: string | null
+          business_key?: string | null
+          counted?: boolean
+          created_at?: string
+          deliver_after?: string | null
+          fingerprint?: string
+          free_preview?: boolean
+          id?: string
+          inbox_id?: string
+          payload?: string
+          reason?: string
+          source_key?: string
+          status?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_documents_inbox_id_fkey"
+            columns: ["inbox_id"]
+            isOneToOne: false
+            referencedRelation: "inboxes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_documents_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_collectors"
+            referencedColumns: ["workspace_id"]
+          },
+        ]
+      }
+      invoice_events: {
+        Row: {
+          created_at: string
+          event: string
+          id: number
+          region: string | null
+          workspace_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event: string
+          id?: never
+          region?: string | null
+          workspace_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          event?: string
+          id?: never
+          region?: string | null
+          workspace_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_events_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "invoice_events_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inboxes: {
         Row: {
           ai_instructions: string | null
@@ -7321,6 +7495,25 @@ export type Database = {
           recorded_revision: number
         }[]
       }
+      dispatch_invoice_collection: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      invoice_auto_allowed: {
+        Args: {
+          p_inbox: string
+          p_revision?: string
+          p_user: string
+          p_workspace: string
+        }
+        Returns: boolean
+      }
+      invoice_status: {
+        Args: { p_inbox: string; p_user: string; p_workspace: string }
+        Returns: Json
+      }
+      invoice_plan: { Args: { p_workspace: string }; Returns: string }
+      invoice_growth: { Args: { p_days: number }; Returns: Json }
       effective_workspace_plan: {
         Args: { p_workspace_id: string }
         Returns: {

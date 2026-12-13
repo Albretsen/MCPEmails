@@ -21,6 +21,7 @@ import { usePreferredClient } from './PreferredClient';
 import { languageSwitcherLinks } from '@/i18n/language-switcher.mjs';
 import { languageTag } from '@/i18n/locale-policy.mjs';
 import { CHATGPT_DIRECTORY_LISTING_URL, splitOnListingUrl } from '@/lib/connect/chatgpt.mjs';
+import { LOCALES as invoiceLocales, PATH as invoicePath } from '@/lib/invoices/landing.mjs';
 import { footerProviders, footerGuides } from '@/lib/connect/footer-providers.mjs';
 
 // Rich-text tag handlers shared across sections (inline code + bold).
@@ -41,15 +42,15 @@ export function useSignupHref() {
 }
 
 /**
- * @param {{ onSignIn?: () => void, onGetStarted?: () => void, user?: { email: string } | null, minimal?: boolean }} props
+ * @param {{ onSignIn?: () => void, onGetStarted?: () => void, user?: { email: string } | null, minimal?: boolean, authRedirect?: string }} props
  *   `minimal` renders the logo only: no links, no sign-up or sign-in buttons,
  *   no mobile menu. Used by /cancel, where nothing may pull the customer away
  *   from ending the contract (§312k BGB). The language switcher stays in the
  *   footer.
  */
-export function Nav({ onSignIn, onGetStarted, user, minimal = false }) {
+export function Nav({ onSignIn, onGetStarted, user, minimal = false, authRedirect }) {
   if (minimal) return <MinimalNav />;
-  return <FullNav onSignIn={onSignIn} onGetStarted={onGetStarted} user={user} />;
+  return <FullNav onSignIn={onSignIn} onGetStarted={onGetStarted} user={user} authRedirect={authRedirect} />;
 }
 
 function MinimalNav() {
@@ -62,13 +63,16 @@ function MinimalNav() {
   );
 }
 
-function FullNav({ onSignIn, onGetStarted, user }) {
+function FullNav({ onSignIn, onGetStarted, user, authRedirect }) {
   const t = useTranslations('home');
   const tc = useTranslations('compare');
   // /signup and /login are not localized by URL: say which language this page
   // was in, so the form and the dashboard after it open in that language.
   const locale = useLocale();
-  const signupHref = useSignupHref();
+  const defaultSignupHref = useSignupHref();
+  const authSuffix = authRedirect ? `?redirect=${encodeURIComponent(authRedirect)}` : '';
+  const signupHref = authRedirect ? withReadingLang(`/signup${authSuffix}`, locale) : defaultSignupHref;
+  const loginHref = withReadingLang(`/login${authSuffix}`, locale);
   const [mobileOpen, setMobileOpen] = useState(false);
   const menuId = 'mobile-nav-menu';
 
@@ -106,7 +110,7 @@ function FullNav({ onSignIn, onGetStarted, user }) {
             </>
           ) : (
             <>
-              <a className="btn btn-ghost" onClick={onSignIn} href={withReadingLang('/login', locale)}>{t('nav.signIn')}</a>
+              <a className="btn btn-ghost" onClick={onSignIn} href={loginHref}>{t('nav.signIn')}</a>
               <a className="btn btn-primary" onClick={onGetStarted} href={signupHref}>{t('nav.getStarted')}</a>
             </>
           )}
@@ -144,7 +148,7 @@ function FullNav({ onSignIn, onGetStarted, user }) {
               <a className="btn btn-primary" href="/dashboard" onClick={closeMenu}>{t('nav.dashboard')}</a>
             ) : (
               <>
-                <a className="btn btn-ghost" href={withReadingLang('/login', locale)} onClick={() => { onSignIn?.(); closeMenu(); }}>{t('nav.signIn')}</a>
+                <a className="btn btn-ghost" href={loginHref} onClick={() => { onSignIn?.(); closeMenu(); }}>{t('nav.signIn')}</a>
                 <a className="btn btn-primary" href={signupHref} onClick={() => { onGetStarted?.(); closeMenu(); }}>{t('nav.getStarted')}</a>
               </>
             )}
@@ -1545,6 +1549,7 @@ export function Footer({ locales } = {}) {
             <Link href="/self-hosting">{t('footer.linkSelfHost')}</Link>
             <Link href="/for/founders">{t('footer.linkFounders')}</Link>
             <Link href="/for/business">{t('footer.linkBusiness')}</Link>
+            {invoiceLocales.includes(locale) && <Link href={invoicePath}>{t('footer.linkInvoices')}</Link>}
             <Link href="/developers">{t('footer.linkDevelopers')}</Link>
           </div>
           <div>

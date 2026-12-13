@@ -159,6 +159,8 @@ export function DashboardApp(props) {
   );
 }
 
+const InvoicesPanel = dynamic(() => import('./InvoicesPanel'), { ssr: false });
+
 // The setup flow (onboarding), a dialog over the dashboard. Loaded only when
 // the page came with `?setup=1` for a workspace in the new flow.
 const SetupModal = dynamic(() => import('../onboarding/SetupModal'), { ssr: false });
@@ -479,6 +481,22 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
   // and could not say which button had been pressed. A value that is not on
   // the list (a click event handed straight to `onConnect`, say) is 'other'.
   const [connectEntry, setConnectEntry] = useState(null);
+  // An OAuth connection returns to the bare dashboard. Keep only a short-lived
+  // navigation hint in this tab, never any mailbox or invoice details.
+  useEffect(() => {
+    if (route !== 'invoices' || !showConnect) return;
+    const key = 'invoice-connect:' + wsId;
+    try {
+      const region = new URLSearchParams(window.location.search).get('region');
+      window.sessionStorage.setItem(key, JSON.stringify({
+        until: Date.now() + 900_000,
+        region: /^[A-Z]{2}$/.test(region) ? region : null,
+      }));
+    } catch { /* optional */ }
+    return () => {
+      try { window.sessionStorage.removeItem(key); } catch { /* optional */ }
+    };
+  }, [route, showConnect, wsId]);
   const openConnect = useCallback((entry) => {
     setConnectEntry(parseConnectEntryPoint(entry) ?? 'other');
     setShowConnect(true);
@@ -678,6 +696,15 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
 
   useEffect(() => {
     const connectedParam = readQuery(searchParams, 'connected');
+    let invoiceReturn = null;
+    if (connectedParam || readQuery(searchParams, 'error')) {
+      try {
+        const key = 'invoice-connect:' + wsId;
+        const hint = JSON.parse(window.sessionStorage.getItem(key) || 'null');
+        if (connectedParam && hint?.until > Date.now()) invoiceReturn = hint;
+        window.sessionStorage.removeItem(key);
+      } catch { /* Storage disabled. Use the normal inbox return. */ }
+    }
     const errorParam = readQuery(searchParams, 'error');
     const adminConsentParam = readQuery(searchParams, 'admin_consent');
     const signupMethod = readQuery(searchParams, 'signup_method');
@@ -698,7 +725,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       if (readQuery(searchParams, 'elsewhere') === '1') connectedElsewhereToast();
       // Routes once off the ?connected= param the OAuth callback redirects back with.
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setRouteState(returnedOnboardingClient ? 'overview' : 'inboxes');
+      setRouteState(invoiceReturn ? 'invoices' : returnedOnboardingClient ? 'overview' : 'inboxes');
       // Came from a chat link before the Microsoft sign-in: back to the chat.
       // The setup dialog handles a chat link's return itself.
       const fromChat = setup ? null : takeChatReturn();
@@ -876,9 +903,12 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
         url.searchParams.delete('admin_consent');
         url.searchParams.delete('signup_method');
         url.searchParams.delete('onboarding_client');
-        // Every branch above activates the inboxes section; reflect that in the
-        // URL (OAuth callbacks land on the bare /dashboard) so a refresh stays.
-        url.pathname = sectionToPath(connectedParam && returnedOnboardingClient ? 'overview' : 'inboxes');
+        // Preserve the original deep link for signup-only returns. Mailbox
+        // OAuth callbacks land on /dashboard, so reflect the selected section.
+        if (connectedParam || errorParam || adminConsentParam || readQuery(searchParams, 'connect') === 'second_inbox') {
+          url.pathname = sectionToPath(invoiceReturn ? 'invoices' : connectedParam && returnedOnboardingClient ? 'overview' : 'inboxes');
+          if (/^[A-Z]{2}$/.test(invoiceReturn?.region)) url.searchParams.set('region', invoiceReturn.region);
+        }
         window.history.replaceState({}, '', url.toString());
       } catch { /* ignore */ }
     }
@@ -1436,7 +1466,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       toast({ message: tr('app.inboxConnectedSuccess', { label }), variant: 'success' });
     }
     if (connectedElsewhere) connectedElsewhereToast();
-    if (!keepOpen && (firstrun || onboardingClient)) {
+    if (route !== 'invoices' && !keepOpen && (firstrun || onboardingClient)) {
       // Continue the chosen-client guide instead of dropping every provider
       // into a generic API-key screen.
       setGuideResumeKey(value => value + 1);
@@ -1798,6 +1828,13 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
         {route === "usage"    && <UsagePage usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} stripePrices={stripePrices} workspaceId={workspace?.id} onConnect={() => openConnect('other')} onGoToKeys={() => setRoute("keys")} />}
         {route === "workflows" && <WorkflowsPage mcpUrl={mcpUrl} userRole={userRole} />}
         {route === "approvals" && <ApprovalsPage userRole={userRole} ruleFilter={approvalsRule} onClearRuleFilter={() => setRoute('approvals')} />}
+        {route === "invoices" && <InvoicesPanel
+          key={wsId}
+          workspaceId={workspace?.id}
+          userRole={userRole}
+          inboxCount={inboxes.length}
+          onConnect={() => openConnect('other')}
+        />}
         {route === "automations" && <AutomationsPage userRole={userRole} inboxes={inboxes} keys={keys} pendingApprovals={pendingApprovals} onOpenApprovalsForRule={openApprovalsForRule} />}
         {route === "invite" && workspace?.referralEnabled === true && <InvitePage />}
         {route === "settings" && <SettingsPage user={user} workspace={workspace} workspaces={workspaces} userRole={userRole} inboxes={inboxes} proFeatures={workspace?.proFeatures ?? null} stripePrices={stripePrices} passState={passState} upgradeIntent={upgradeIntent} planLimits={planLimits} actionAllowance={actionAllowance} inboxCount={activeInboxCount} grandfathered={inboxesGrandfathered} businessShaped={businessShaped} onboarding={serverWorkspace?.onboarding ?? null} onWorkspaceUpdate={setWorkspace} onGoToInvite={() => setRoute("invite")} />}
@@ -1818,7 +1855,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
           reconnect={reconnectInbox}
           onClose={() => { setShowConnect(false); setReconnectInbox(null); setConnectPreselect(null); setConnectEntry(null); setConnectNotice(null); }}
           returnNotice={reconnectInbox == null ? connectNotice : null}
-          showNextStepAfterConnect={reconnectInbox == null && inboxes.length === 0 && !chatReturn}
+          showNextStepAfterConnect={route !== 'invoices' && reconnectInbox == null && inboxes.length === 0 && !chatReturn}
           onboardingClient={onboardingClient}
           onOpenClientGuide={(client) => {
             setShowConnect(false);

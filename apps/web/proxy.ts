@@ -72,6 +72,7 @@ const MARKETING_PATHS = new Set([
   '/email-mcp-servers-compared',
   '/for/founders',
   '/for/business',
+  '/invoice-collection',
   // Use-case pages per profession (src/lib/personas/verticals.mjs). English
   // only; the route redirects other locales.
   '/for/law-firms',

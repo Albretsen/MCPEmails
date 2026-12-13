@@ -111,6 +111,15 @@
           "approvals": "Godkjenning før sending"
         }
       },
+      "invoices": {
+        "label": "Bilagsinnsamling",
+        "rows": {
+          "documents": "Bilag per måned",
+          "scanDays": "Søk tilbake i tid (dager)",
+          "destinations": "Mottakere og mapper",
+          "teamReview": "Felles kontroll for administratorer"
+        }
+      },
       "providers": {
         "label": "E-postleverandører",
         "rows": {
@@ -174,6 +183,8 @@
       "burstPersonal": "120 / min",
       "burstSolo": "300 / min",
       "burstPro": "1 000 / min",
+      "invoicePreview": "Forhåndsvis opptil {count}",
+      "invoiceNoExport": "Ingen eksport",
       "history30": "30 dager",
       "history90": "90 dager",
       "history2y": "2 år"
@@ -189,7 +200,7 @@
       },
       {
         "q": "Hva gir Personal utover Free?",
-        "a": "To innbokser til, ubegrensede e-posthandlinger (rimelig bruk gjelder), dobbelt så høyt burst-tak (120 forespørsler per minutt i stedet for 60), 90 dager analysehistorikk i stedet for 30, og prioritert e-poststøtte, der Free har hjelpesenteret og vanlig e-poststøtte. Det er hele listen. Alt du bruker til vanlig ligger også i Free: lese, søke, organisere, skrive, sende og planlagte sendinger, godkjenning før sending per innboks, og dashbordet for bruksanalyse. Funksjonene som jobber videre når chatten er lukket, som oppfølgingspåminnelser, utsettelse og morgenoppsummeringen, ligger i Pro."
+        "a": "To innbokser til, ubegrensede e-posthandlinger (rimelig bruk gjelder), dobbelt så høyt burst-tak (120 forespørsler per minutt i stedet for 60), 90 dager analysehistorikk i stedet for 30, og prioritert e-poststøtte, der Free har hjelpesenteret og vanlig e-poststøtte. Med Personal kan du også samle inn bilag automatisk og sende dem til én mottaker eller mappe. Alt du bruker til vanlig ligger også i Free: lese, søke, organisere, skrive, sende og planlagte sendinger, godkjenning før sending per innboks, og dashbordet for bruksanalyse. Funksjonene som jobber videre når chatten er lukket, som oppfølgingspåminnelser, utsettelse og morgenoppsummeringen, ligger i Pro."
       },
       {
         "q": "Hva regnes som en e-posthandling?",

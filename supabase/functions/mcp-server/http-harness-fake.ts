@@ -42,6 +42,7 @@ export interface World {
   workspace: Row;
   allowance: Row;
   inboxes: Row[];
+  invoiceCounts?: Row | null;
   /** The client name `mcp_client_capabilities` holds for the key (an earlier initialize). */
   storedClientName: string | null;
   /** Cheap-method buckets (`min`, `hr`) whose rate_limit_check answers false. */
@@ -185,6 +186,7 @@ function answer(w: World, call: Call, wantsObject: boolean): Response {
       last_used_stamped: false,
     });
   }
+  if (target === "rpc/invoice_status") return json(w.invoiceCounts ?? null);
   if (target === "rpc/workspace_action_allowance") return one(w.allowance);
   if (target === "rpc/rate_limit_check") {
     const bucket = String(body.p_key ?? "").split(":")[2];

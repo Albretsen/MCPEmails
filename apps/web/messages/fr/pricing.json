@@ -111,6 +111,15 @@
           "approvals": "Validation avant envoi"
         }
       },
+      "invoices": {
+        "label": "Collecte de factures",
+        "rows": {
+          "documents": "Documents par mois",
+          "scanDays": "Historique de recherche (jours)",
+          "destinations": "Destinations d’export",
+          "teamReview": "Vérification par les administrateurs de l’équipe"
+        }
+      },
       "providers": {
         "label": "Fournisseurs d'e-mail",
         "rows": {
@@ -174,6 +183,8 @@
       "burstPersonal": "120 / min",
       "burstSolo": "300 / min",
       "burstPro": "1 000 / min",
+      "invoicePreview": "Aperçu de {count} documents maximum",
+      "invoiceNoExport": "Aucun export",
       "history30": "30 jours",
       "history90": "90 jours",
       "history2y": "2 ans"
@@ -189,7 +200,7 @@
       },
       {
         "q": "Qu'apporte Personal par rapport à Gratuit ?",
-        "a": "Deux boîtes connectées de plus, des actions e-mail illimitées (usage équitable), un plafond de pointe doublé (120 requêtes par minute au lieu de 60), 90 jours d'historique d'analytique au lieu de 30 et le support prioritaire par e-mail, là où Gratuit a le centre d'aide et le support par e-mail standard. C'est toute la liste. Tout ce que vous utilisez au quotidien est aussi dans Gratuit : lire, chercher, organiser, rédiger, envoyer et programmer des envois, la validation avant envoi réglable par boîte, et le tableau de bord d'analytique d'usage. Les fonctions qui continuent de travailler quand la conversation est fermée, comme les relances, la mise en attente et le récapitulatif du matin, sont dans Pro."
+        "a": "Deux boîtes connectées de plus, des actions e-mail illimitées (usage équitable), un plafond de pointe doublé (120 requêtes par minute au lieu de 60), 90 jours d'historique d'analytique au lieu de 30 et le support prioritaire par e-mail, là où Gratuit a le centre d'aide et le support par e-mail standard. Personal permet aussi de collecter automatiquement les factures et de les exporter vers une destination. Tout ce que vous utilisez au quotidien est aussi dans Gratuit : lire, chercher, organiser, rédiger, envoyer et programmer des envois, la validation avant envoi réglable par boîte, et le tableau de bord d'analytique d'usage. Les fonctions qui continuent de travailler quand la conversation est fermée, comme les relances, la mise en attente et le récapitulatif du matin, sont dans Pro."
       },
       {
         "q": "Qu'est-ce qui compte comme une action e-mail ?",

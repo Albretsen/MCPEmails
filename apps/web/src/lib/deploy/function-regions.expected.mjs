@@ -110,6 +110,8 @@ export const PATTERNS_ALLOWED_MAX_DURATION = [];
 
 /** Every `export const maxDuration` under app/, in seconds. */
 export const ROUTE_MAX_DURATIONS = {
+  'app/api/internal/invoices/dispatch/route.ts': 300,
+  'app/api/invoices/route.ts': 300,
   'app/api/automations/preview/route.ts': 90,
   'app/api/inboxes/[id]/connection/route.ts': 90, // same detection + relay retry as inboxes/imap, one half
   'app/api/inboxes/app-password/route.ts': 60,
@@ -182,6 +184,7 @@ export const ROUTES = [
   ['app/[locale]/for/business/page.js', 'arn1', '0', '-'],
   ['app/[locale]/for/founders/page.js', 'arn1', '0', '-'],
   ['app/[locale]/help/page.js', 'arn1', '1-4 (session, ticket context)', '-'],
+  ['app/[locale]/invoice-collection/page.js', 'arn1', '0', '-'],
   ['app/[locale]/native-connectors-vs-mcp/page.js', 'arn1', '0', '-'],
   ['app/[locale]/page.tsx', 'arn1', '2', 'Stripe prices (cached 1h)'],
   ['app/[locale]/home-lab/v01/page.tsx', 'arn1', '2', 'Same as the home page (staging-only Homepage Lab variant)'],
@@ -260,6 +263,9 @@ export const ROUTES = [
   ['app/api/automations/route.ts', 'arn1', '6', '-'],
   ['app/api/billing/pass-offer/route.ts', 'arn1', '~8', '-'],
   ['app/api/billing/annual-switch/route.ts', 'arn1', '3-4', '-'],
+  ['app/api/analytics/invoices/route.ts', 'arn1', '1', '-'],
+  ['app/api/invoices/route.ts', 'arn1', '5+', 'Resend verification and mailbox worker'],
+  ['app/api/internal/invoices/dispatch/route.ts', 'arn1', '3+', 'Invoice collection and delivery'],
   ['app/api/billing/invoice-recipients/route.ts', 'arn1', '2', '-'],
   // MCPE-33: Google Drive / OneDrive connections for email_save_to_cloud.
   ['app/api/cloud-storage/route.ts', 'arn1', '3 (auth, workspace, list)', '-'],

@@ -141,6 +141,8 @@ export default async function PrivacyPage({ params }) {
               <p>{t.rich('dataWeCollect.emailContentP', richTags)}</p>
               <p>{t.rich('dataWeCollect.emailContentAgentP', richTags)}</p>
 
+              <p id="invoice-collection"><strong>{t('dataWeCollect.invoiceTitle')}</strong> {t('dataWeCollect.invoiceP')}</p>
+
               <h4>{t('dataWeCollect.technicalTitle')}</h4>
               <p>{t('dataWeCollect.technicalP')}</p>
 

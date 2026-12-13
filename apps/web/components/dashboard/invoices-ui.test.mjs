@@ -1,0 +1,195 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createElement } from 'react';
+import { installDom, mount, flush, waitFor } from '../../scripts/test-dom.mjs';
+import { defaults } from '../../src/lib/invoices/policy.ts';
+import { invoiceCopy } from './invoice-copy.mjs';
+import { pathSegmentToSection, sectionToPath } from './routes.js';
+
+installDom();
+const { NextIntlClientProvider } = await import('next-intl');
+const { default: InvoicesPanel } = await import('./InvoicesPanel.jsx');
+const c = invoiceCopy('en');
+const box = { id: 'box', email: 'orders@example.org' };
+const email = { type: 'email', value: 'accounting@example.org' };
+const stamp = '2026-10-02T00:00:00Z';
+const item = {
+  id: 'doc', inboxId: box.id, sender: 'billing@example.org', hasFile: true, filename: 'test.pdf',
+  receivedAt: stamp, updatedAt: stamp, status: 'review', reason: 'company_mismatch',
+  kind: 'invoice', amount: '7.00', currency: 'EUR', delivered: [],
+};
+const scanned = { lastScan: stamp, items: [item] };
+
+async function render(t, overrides = {}, userRole = 'owner') {
+  const previous = globalThis.fetch;
+  const posted = [];
+  const data = {
+    plan: 'business', used: 1, limit: 500, historyDays: 730, canManage: true, canConfigure: true,
+    cloud: ['google_drive', 'onedrive'], inboxes: [box], settings: structuredClone(defaults),
+    verifiedEmails: [], recognizedDomains: ['ebilag.com'], lastScan: null, busy: false,
+    items: [], nextCursor: null, ...overrides,
+  };
+  globalThis.fetch = async (url, options) => {
+    assert.match(url, /^\/api\/invoices\?workspaceId=workspace/);
+    if (url.includes('&id=')) return new Response('synthetic', { headers: { 'Content-Type': 'application/pdf' } });
+    if (url.includes('&cursor=')) { data.nextCursor = null; return Response.json({ ...data, items: [{ ...item, id: 'second' }] }); }
+    if (!options.body) return Response.json(data);
+    const command = JSON.parse(options.body);
+    posted.push(command);
+    switch (command.action) {
+      case 'scan': Object.assign(data, scanned); break;
+      case 'verify': data.verifiedEmails.push(command.email); break;
+      case 'save': data.settings = command.settings; break;
+      case 'pause': data.settings.enabled = false; break;
+      case 'zip': return new Response('archive');
+      case 'send': data.items = [{ ...item, status: 'sent' }]; break;
+      case 'skip': data.items = [{ ...item, status: 'skipped' }]; break;
+    }
+    return Response.json({ ok: true });
+  };
+  const view = await mount(createElement(NextIntlClientProvider, { locale: 'en', timeZone: 'UTC', messages: {} },
+    createElement(InvoicesPanel, { workspaceId: 'workspace', userRole, inboxCount: data.inboxes.length,
+      onConnect: () => posted.push('connect') })));
+  t.after(async () => { await view.unmount(); globalThis.fetch = previous; });
+  const q = selector => view.container.querySelector(selector);
+  const button = label => [...view.container.querySelectorAll('button')].find(b => b.textContent.trim() === label);
+  const click = target => flush(() => {
+    const element = typeof target === 'string' ? button(target) : target;
+    assert.ok(element && !element.disabled, 'missing or disabled control ' + target);
+    element.click();
+  });
+  const fill = (selector, value) => flush(() => {
+    const el = q(selector);
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, value);
+    el.dispatchEvent(new window.Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+  });
+  await waitFor(() => !view.container.textContent.includes(c.loading));
+  return { q, posted, button, click, fill };
+}
+
+test('invoice dashboard deep link, labels and copy parity', () => {
+  assert.equal(pathSegmentToSection('invoices'), 'invoices');
+  assert.equal(sectionToPath('invoices'), '/dashboard/invoices');
+  for (const locale of ['nb', 'es', 'fr', 'de']) {
+    assert.deepEqual(Object.keys(invoiceCopy(locale)), Object.keys(c));
+    assert.notEqual(invoiceCopy(locale).title, c.title);
+  }
+});
+
+test('connect without a mailbox, but never as a viewer', async t => {
+  const empty = await render(t, { inboxes: [] });
+  await empty.click(c.connect);
+  assert.deepEqual(empty.posted, ['connect']);
+  const viewer = await render(t, {}, 'viewer');
+  assert.equal(viewer.q('.invoices').textContent, c.admin);
+});
+
+test('free preview scans only chosen inboxes and has no send, setup or ZIP action', async t => {
+  const { posted, button, click, q, fill } = await render(t, {
+    plan: 'free', historyDays: 30, inboxes: [box, { ...box, id: 'another' }],
+  });
+  assert.equal(button(c.scan).disabled, true);
+  await click(q('.inv-options input'));
+  await fill('input[type="text"]', 'Example');
+  await click(c.scan);
+  assert.equal(posted.length, 1);
+  assert.equal(posted[0].action, 'scan');
+  assert.equal(posted[0].company, 'Example');
+  assert.deepEqual(posted[0].inboxIds, [box.id]);
+  assert.equal((Date.parse(posted[0].to) - Date.parse(posted[0].from)) / 86400000, 29);
+  assert.ok(q('.inv-paywall a'));
+  await click(q('.inv-row button'));
+  assert.ok(q('a.inv-file[href^="blob:"]'));
+  for (const name of [c.send, c.setup, c.zip]) assert.equal(!!button(name), false);
+});
+
+test('automatic delivery requires confirmation of the exact regional address', async t => {
+  const { click, q, fill, posted } = await render(t, scanned);
+  await click(c.setup);
+  await fill('dialog input[type=text]', 'Example');
+  await fill('dialog select', 'automatic');
+  await click(c.email);
+  await fill('.inv-target select', 'NO');
+  assert.ok(['Fiken', 'Tripletex'].includes(q('.inv-target label:nth-child(2) select option:nth-child(2)').textContent));
+  await fill('.inv-target label:nth-child(2) select', 'tripletex');
+  await fill('.inv-target input[type=email]', 'office@ebilag.com');
+  await click(q('.inv-target input[type=checkbox]'));
+  await fill('.inv-target input[type=email]', 'new@ebilag.com');
+  assert.equal(q('.inv-target input[type=checkbox]').checked, false);
+  await click(q('.inv-target input[type=checkbox]'));
+  await click('Google Drive');
+  await click('OneDrive');
+  await click(c.enable);
+  assert.deepEqual(posted[0].confirmedEmails, ['new@ebilag.com']);
+  assert.deepEqual(posted[0].settings.destinations.map(d => d.type), ['email', 'google_drive', 'onedrive']);
+  assert.equal(posted[0].settings.mode, 'automatic');
+  await click(c.pause);
+  assert.equal(posted[1].action, 'pause');
+});
+
+test('personal plan, address OTP, and manually confirmed delivery with settings snapshot', async t => {
+  const { click, fill, q, posted, button } = await render(t, { ...scanned, plan: 'personal' });
+  await click(c.setup);
+  await click(c.email);
+  assert.equal(!!button('Google Drive'), false);
+  await fill('.inv-target input[type=email]', email.value);
+  await click(c.sendCode);
+  await fill('.inv-code', '123456');
+  await click(c.verify);
+  assert.ok(q('.inv-ok'));
+  await click(c.enable);
+  await click(q('.inv-row input'));
+  await click(c.send);
+  assert.equal(posted.length, 3);
+  assert.match(q('dialog').textContent, /accounting@example.org/);
+  await click(c.send + ' · 1');
+  assert.deepEqual(posted[3], { action: 'send', ids: ['doc'], destinations: [email] });
+  assert.equal(q('.inv-row .badge').textContent, c.sent);
+});
+
+test('ZIP and skip are bound to the selected rows, activity follows their status', async t => {
+  t.mock.method(window.HTMLAnchorElement.prototype, 'click', () => {});
+  const { click, q, posted } = await render(t, { ...scanned, nextCursor: 'cursor' });
+  await click(c.more);
+  assert.equal(q('.inv-list').querySelectorAll('.inv-row').length, 2);
+  await click(q('.inv-toolbar input'));
+  const originalTimeout = globalThis.setTimeout;
+  t.mock.method(globalThis, 'setTimeout', (fn, ms, ...args) => originalTimeout(fn, ms === 30000 ? 1 : ms, ...args));
+  await click(c.zip);
+  assert.deepEqual(posted[0], { action: 'zip', ids: ['doc', 'second'] });
+  await click(c.skip);
+  assert.deepEqual(posted[1], { action: 'skip', ids: ['doc', 'second'] });
+  await click(c.activity);
+  assert.equal(q('.inv-row .badge').textContent, c.skipped);
+  await click(c.attention);
+  assert.equal(q('.inv-empty').textContent, c.clear);
+});
+
+test('a second admin cannot configure or send to another person’s storage', async t => {
+  const { button, click, q } = await render(t, { ...scanned, canConfigure: false, settings: {
+    ...defaults, inboxIds: [box.id], destinations: [{ type: 'google_drive', value: 'Archive' }],
+  } });
+  await click(q('.inv-row input'));
+  for (const name of [c.setup, c.scan, c.settings, c.send]) assert.equal(!!button(name), false);
+  assert.ok(button(c.zip));
+});
+
+test('skipped receipts explain how to rescan and cannot bypass review via send', async t => {
+  const { q, click, button } = await render(t, {
+    ...scanned, items: [{ ...item, status: 'skipped', reason: 'disabled_kind', kind: 'receipt' }],
+    settings: { ...defaults, inboxIds: [box.id], destinations: [email] },
+  });
+  await click(q('.inv-row button'));
+  assert.equal(q('dialog .inv-warning').textContent, c.includeHint);
+  assert.equal(!!button(c.send), false);
+});
+
+test('previously scanned sources are preselected without suggesting collection is enabled', async t => {
+  const { click, q, button } = await render(t, { ...scanned, configured: false,
+    settings: { ...defaults, inboxIds: [box.id], company: 'Example' },
+  });
+  await click(c.setup);
+  assert.equal(q('dialog input[type=text]').value, 'Example');
+  assert.equal(q('dialog .inv-options input').checked, true);
+  assert.ok(button(c.enable));
+});

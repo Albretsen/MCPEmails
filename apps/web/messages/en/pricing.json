@@ -111,6 +111,15 @@
           "approvals": "Send review and approval hold"
         }
       },
+      "invoices": {
+        "label": "Invoice collection",
+        "rows": {
+          "documents": "Documents per month",
+          "scanDays": "Scan history (days)",
+          "destinations": "Export destinations",
+          "teamReview": "Team review by admins"
+        }
+      },
       "providers": {
         "label": "Email providers",
         "rows": {
@@ -174,6 +183,8 @@
       "burstPersonal": "120 / min",
       "burstSolo": "300 / min",
       "burstPro": "1,000 / min",
+      "invoicePreview": "Preview up to {count}",
+      "invoiceNoExport": "No export",
       "history30": "30 days",
       "history90": "90 days",
       "history2y": "2 years"
@@ -189,7 +200,7 @@
       },
       {
         "q": "What does Personal add over Free?",
-        "a": "Two more connected inboxes, unlimited email actions (fair use applies), double the burst ceiling (120 requests a minute instead of 60), 90 days of analytics history instead of 30, and priority email support, where Free has the help center and standard email support. That is the whole list. Everything else you use day to day is on Free too: reading, searching, organising, drafting, sending and scheduled sends, the per-inbox send review and approval hold, and the usage analytics dashboard. The features that keep working when the chat is closed, such as follow-up reminders, snooze and the morning brief, are on Pro."
+        "a": "Two more connected inboxes, unlimited email actions (fair use applies), double the burst ceiling (120 requests a minute instead of 60), 90 days of analytics history instead of 30, and priority email support, where Free has the help center and standard email support. Personal also includes automatic invoice collection and export to one destination. Everything else you use day to day is on Free too: reading, searching, organising, drafting, sending and scheduled sends, the per-inbox send review and approval hold, and the usage analytics dashboard. The features that keep working when the chat is closed, such as follow-up reminders, snooze and the morning brief, are on Pro."
       },
       {
         "q": "What counts as an email action?",
