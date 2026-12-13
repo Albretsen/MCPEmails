@@ -9932,7 +9932,7 @@ const TOOL_ANNOTATIONS: Record<
   inbox_review_discard: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
   inbox_shortcut_save: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
   inbox_shortcut_remove: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
-  inbox_shortcut_use: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  inbox_shortcut_use: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
   invoice_status: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   send_status: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   signature_get: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },

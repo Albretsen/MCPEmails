@@ -337,6 +337,7 @@ Deno.test("destructiveHint is false only on writes that purely add", () => {
   // action does not justify false. Stated literally so that a new write has to
   // be argued onto this list rather than defaulting onto it.
   const additive = [
+    "inbox_review_start", // Existing review windows are resumed unchanged.
     "email_copy",
     "email_copy_batch",
     "folder_create",
