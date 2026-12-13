@@ -1041,7 +1041,7 @@ export function parseBatchSections(
   if (!header.endsWith("\r\n\r\n") || !mime.endsWith("\r\n\r\n") || !body) return null;
   const headers = parseHeaders(header);
   const ct = parseContentType(getHeader(headers, "content-type"));
-  if (ct.mediaType !== "multipart/mixed" || !ct.params.boundary) return null;
+  if (!["multipart/mixed", "multipart/related"].includes(ct.mediaType) || !ct.params.boundary) return null;
   const out: JoinedWalk = { headers, text: null, html: null, attachments: [], embeddedAttachments: [] };
   const shown = joinedPart(parseHeaders(mime), body, out, htmlToText, 0);
   if (out.attachments.length || out.embeddedAttachments.length || (!shown.text && !shown.html)) return null;
@@ -1051,7 +1051,11 @@ export function parseBatchSections(
     const h = parseHeaders(file.mime);
     const type = parseContentType(getHeader(h, "content-type"));
     const disposition = getHeader(h, "content-disposition") ?? "";
-    if (!/^attachment\b/i.test(disposition) || /^(multipart|message|text)\//.test(type.mediaType) ||
+    // Same classification as joinedPart: unnamed inline content must
+    // remain on the full-read path, including text and CID resources.
+    const named = !!type.params["name"] || /filename=/i.test(disposition);
+    if ((!/^attachment\b/i.test(disposition) && !(/^inline\b/i.test(disposition) && named)) ||
+        /^(multipart|message)\//.test(type.mediaType) ||
         getHeader(h, "content-transfer-encoding")?.toLowerCase() !== "base64") return null;
     attachments.push({ filename: attachmentFilename(type, disposition), mimeType: type.mediaType, size: file.size });
   }

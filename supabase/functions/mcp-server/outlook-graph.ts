@@ -47,6 +47,7 @@
 // ---------------------------------------------------------------------------
 
 import { currentByteTicket } from "./byte-budget.ts";
+import { publishGraphCooldown, waitGraphCooldown } from "./graph-cooldown.ts";
 import { graphQueue } from "./graph-mailbox.ts";
 import { assertOutboundRecipientsAllowed, outboundAllowlist } from "./outbound-allowlist.ts";
 
@@ -136,6 +137,9 @@ export async function fetchWithGraphRetry(
   let waited = 0;
   for (let attempt = 0;; attempt++) {
     const batch = url.endsWith("/$batch");
+    if (mailbox && (batch || (init.method ?? "GET") === "GET")) {
+      await waitGraphCooldown(mailbox, sleepImpl);
+    }
     const resp = mailbox
       ? await graphQueue.run(mailbox, batch, () => fetch(url, init))
       : await fetch(url, init);
@@ -149,6 +153,7 @@ export async function fetchWithGraphRetry(
     if (!RETRYABLE_STATUS.has(resp.status)) return resp;
     const asked = parseRetryAfterMs(resp.headers.get("retry-after"));
     const wait = asked ?? 1000 * 2 ** attempt;
+    await publishGraphCooldown(mailbox, wait);
     const retry = attempt < policy.maxRetries && wait <= policy.maxSingleWaitMs && waited + wait <= policy.maxTotalWaitMs;
     console.info("[mcp-server] graph_backoff", {
       batch, status: resp.status, attempt: attempt + 1, wait_ms: retry ? wait : 0, retry,
@@ -598,6 +603,9 @@ export async function graphImmutableMessageIds(
       } else {
         out.set(hit.id, hit.id);
       }
+    }
+    if (retryAt) {
+      await publishGraphCooldown(graphAuthRecovery.get(accessToken)?.mailbox, retryAt - Date.now());
     }
     chunk.forEach((c, j) => {
       if (!seen.has(j)) retry.push(c);
