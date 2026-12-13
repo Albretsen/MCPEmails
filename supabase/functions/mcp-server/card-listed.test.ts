@@ -21,14 +21,30 @@ Deno.test("tools/list records the drafts gate as card_listed, only when it moved
   assert(body.includes('update({ card_listed: baseGates.drafts })'));
 });
 
-Deno.test("every draft write that can carry the editor passes keyListedDraftCard", () => {
+Deno.test("every draft write that can carry the editor passes keyListedDraftCard and requestMayShowDraftCard", () => {
+  // The second flag (blind test 2026-12-13): a 2026-07-28 request whose own
+  // capabilities declare no MCP Apps UI gets the body and a show-it note.
+  const both = "keyListedDraftCard(apiKey), await requestMayShowDraftCard(apiKey))";
   for (const call of [
-    "draftCardToolResult(outlookPayload, outlookCard, false, keyListedDraftCard(apiKey))",
-    "draftCardToolResult(replyPayload, replyCard, false, keyListedDraftCard(apiKey))",
-    "draftCardToolResult(createPayload, withDraftRevision(cardEnvelope, createRevision), false, keyListedDraftCard(apiKey))",
-    "draftCardToolResult(updatePayload, updateCard, false, keyListedDraftCard(apiKey))",
+    `draftCardToolResult(outlookPayload, outlookCard, false, ${both}`,
+    `draftCardToolResult(replyPayload, replyCard, false, ${both}`,
+    `draftCardToolResult(createPayload, withDraftRevision(cardEnvelope, createRevision), false, ${both}`,
+    `draftCardToolResult(updatePayload, updateCard, false, ${both}`,
   ]) assert(index.includes(call), call);
+  assertEquals(index.split("draftCardToolResult(").length - 1, 6, "four writes above, plus send and delete receipts");
   assert(index.includes("card_listed: apiKey.card_listed ?? null"), "the bodyless update gets it through the caller");
+  assert(
+    index.includes("{ ...draftEditorCallerFor(apiKey), card_host: await requestMayShowDraftCard(apiKey) }"),
+    "the bodyless update gets the UI flag through the caller",
+  );
+});
+
+Deno.test("requestMayShowDraftCard reads only this request's own _meta, and a legacy request is a card host", () => {
+  const start = index.indexOf("async function requestMayShowDraftCard(");
+  const body = index.slice(start, index.indexOf("\n}\n", start));
+  assert(body.includes("const modern = modernRequestStore.getStore();"));
+  assert(body.includes("if (!modern) return true;"));
+  assert(body.includes("draftCardHostDeclaredAbsent(modern.clientCapabilities, await isOpenAiClientKey(apiKey, modern))"));
 });
 
 Deno.test("unknown counts as listed", () => {

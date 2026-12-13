@@ -67,6 +67,7 @@
 
 import { CARD_SCHEMA_VERSION, type CardState } from "./mcp-app-approvals.ts";
 import { neutralizeText } from "./text-safety.ts";
+import { withoutSchemaDescriptions } from "./advertised-schema.ts";
 
 // ---------------------------------------------------------------------------
 // Contract §4 — the receipt
@@ -1533,15 +1534,15 @@ const BULK_CARD_OUTPUT_SCHEMA = {
   additionalProperties: true,
 } as const;
 
-export const BULK_TOOL_DEFINITIONS: BulkToolDefinition[] = [
+// App-only, like the approval tools: one-line descriptions, and the schemas
+// listed without their property prose. See the note above
+// mcp-app-approvals.ts#APPROVAL_TOOL_DEFINITIONS.
+export const BULK_TOOL_DEFINITIONS: BulkToolDefinition[] = ([
   {
     name: "bulk_execute",
     title: "Run a previewed bulk operation",
     description:
-      "Run a bulk delete or move that was previewed as a plan. Takes only the " +
-      "plan_id: which messages are affected was decided and frozen when the " +
-      "preview was created, and cannot be changed here. A plan runs at most " +
-      "once and expires 15 minutes after it is created.",
+      "Called by the in-chat bulk card, not by the model: runs a previewed bulk delete or move by its plan_id.",
     requiredScope: "delete:email",
     altScopes: ["manage:folders"],
     inputSchema: {
@@ -1575,10 +1576,7 @@ export const BULK_TOOL_DEFINITIONS: BulkToolDefinition[] = [
     name: "bulk_cancel",
     title: "Cancel a previewed bulk operation",
     description:
-      "Decline a previewed bulk delete or move, so it can never run. Takes only " +
-      "the plan_id. Nothing in the mailbox changes. A preview would also expire " +
-      "on its own after 15 minutes; cancelling records the decision instead of " +
-      "leaving it implicit.",
+      "Called by the in-chat bulk card, not by the model: cancels a previewed bulk delete or move. Nothing changes.",
     requiredScope: "delete:email",
     altScopes: ["manage:folders"],
     inputSchema: {
@@ -1605,7 +1603,11 @@ export const BULK_TOOL_DEFINITIONS: BulkToolDefinition[] = [
       openWorldHint: false,
     },
   },
-];
+] as BulkToolDefinition[]).map((definition) => ({
+  ...definition,
+  inputSchema: withoutSchemaDescriptions(definition.inputSchema),
+  outputSchema: withoutSchemaDescriptions(definition.outputSchema),
+}));
 
 /** Dispatch by name. Unknown names return null so the caller can 404 them. */
 export function runBulkTool(

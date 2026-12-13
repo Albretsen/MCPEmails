@@ -199,7 +199,8 @@ Deno.test("an OpenAI key is listed exactly one tool per operation", async () => 
       "bulk_execute",
       "bulk_cancel",
       "draft_read",
-      "draft_editor_save",
+      // No draft_editor_save: a read:email key has the drafts gate shut, and
+      // the save is listed only while the draft card is (2026-12-13).
       "draft_editor_hide",
     ],
   );
@@ -232,11 +233,13 @@ Deno.test("no other client is listed a per-operation tool", async () => {
     // fails closed here), exactly as for every customer before launch; and
     // minus the subscription tools: tools/list drops them for a workspace
     // without subscription_cleanup_enabled, which introspection mode is. And
-    // minus card_automation, listed only while the automation card is (its
-    // gate is closed in introspection mode).
+    // minus card_automation and draft_editor_save, each listed only while its
+    // card is (both gates are closed in introspection mode).
     hideProFeaturesFromListing(toolsForListing(claude(["read:email"])), decideProFeatureAccess(CLOSED_PRO_GATE))
       .map((tool) => tool.name)
-      .filter((name) => !name.startsWith("subscriptions_") && name !== "card_automation"),
+      .filter((name) =>
+        !name.startsWith("subscriptions_") && name !== "card_automation" && name !== "draft_editor_save"
+      ),
   );
   const names = (listed.result as { tools: Array<{ name: string }> }).tools.map((tool) => tool.name);
   for (const name of PER_OPERATION_ONLY_TOOLS.keys()) {
@@ -690,7 +693,7 @@ Deno.test("the draft tools point at tools this surface lists, and say a card may
   assert(list.includes("and no body: draft_read returns one draft's text."), list);
   assert(list.includes("what draft_read, draft_update, draft_send and draft_delete take"), list);
   const save = tools.get("draft_editor_save")!.description as string;
-  assert(save.includes("unlike draft_update when it is given a body"), save);
+  assert(save.startsWith("Called by the in-chat draft editor card, not by the model"), save);
 
   // No draft-related description names a tool only the consolidated listing
   // has. `email_compose` and `the draft tool` are what the same sentences say

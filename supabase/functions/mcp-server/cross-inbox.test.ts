@@ -392,6 +392,21 @@ Deno.test("legFromToolResult reads structuredContent, falls back to the text, an
   assertEquals(legFromToolResult(A, null).ok, false);
 });
 
+Deno.test("an IMAP leg's searched_folders reach that inbox's entry in inboxes", () => {
+  const imapLeg = legFromToolResult(A, {
+    result: {
+      content: [],
+      structuredContent: { messages: [], total: 0, has_more: false, next_offset: null, searched_folders: ["INBOX", "Archive"] },
+    },
+  });
+  assertEquals(imapLeg.ok && imapLeg.searchedFolders, ["INBOX", "Archive"]);
+  const page = mergeCrossInboxPages({ legs: [imapLeg, ok(B, [])], offset: 0, limit: 10 });
+  assertEquals(page.inboxes, [
+    { inbox_id: A.inbox_id, inbox_address: A.inbox_address, status: "ok", searched_folders: ["INBOX", "Archive"] },
+    { inbox_id: B.inbox_id, inbox_address: B.inbox_address, status: "ok" },
+  ]);
+});
+
 // ── Listing ─────────────────────────────────────────────────────────────────
 
 Deno.test("listing: not visible, the tools come back as the same objects", () => {

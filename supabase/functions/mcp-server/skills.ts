@@ -37,6 +37,38 @@ export function serverSkillsSettings(): Rec {
   return {};
 }
 
+/**
+ * A few words after a skill's name in the instructions pointer, only where the
+ * name alone does not say what the skill covers. Every key must be a bundled
+ * skill (skills.test.ts).
+ */
+export const SKILL_POINTER_HINTS: Readonly<Record<string, string>> = {
+  // Short on purpose: the paragraph shares SERVER_INSTRUCTIONS_MAX_BYTES.
+  "organizing-mail": "labels",
+  rules: "automations",
+};
+
+/**
+ * The SKILLS paragraph of the modern server/discover instructions, built from
+ * the bundled skill names so it cannot name a skill that does not exist.
+ *
+ * SEP-2640, "Pointer from Server Instructions": a server MAY direct the agent
+ * to skill URIs from its instructions. Without it, the 2026-12-13 blind test
+ * found the skills only by guessing skills/list: resources/list does not carry
+ * skill:// URIs (the spec does not ask it to), so nothing else names them.
+ * Modern requests with the extension on only; a legacy answer never changes.
+ */
+export function skillsInstructionsParagraph(files: Readonly<Record<string, string>> = SKILL_FILES): string {
+  const names = [...new Set(Object.keys(files).map((key) => key.slice(0, key.indexOf("/"))))].sort();
+  const listed = names.map((name) => Object.hasOwn(SKILL_POINTER_HINTS, name) ? `${name} (${SKILL_POINTER_HINTS[name]})` : name);
+  return `SKILLS: read skill://<name>/SKILL.md before a task: ${listed.join(", ")}.`;
+}
+
+/** Instructions with the SKILLS paragraph appended. */
+export function withSkillsPointer(instructions: string, files: Readonly<Record<string, string>> = SKILL_FILES): string {
+  return `${instructions}\n\n${skillsInstructionsParagraph(files)}`;
+}
+
 export interface SkillResource {
   uri: string;
   digest: string;
@@ -167,6 +199,23 @@ export async function skillsGetResult(params: unknown, catalog?: SkillEntry[]): 
   const skill = all.find((s) => s.uri === uri);
   if (!skill) return invalid(`Skill not found: ${uri}`, { uri });
   return { result: { skill } };
+}
+
+/**
+ * The skills' SKILL.md files as plain resources, for a modern `resources/list`.
+ * The extension does not require it (skills/list is the catalog) and does not
+ * forbid it; it helps a client that browses resources and never reads the
+ * instructions' pointer. Supporting files stay out: they are reached through
+ * the manifest.
+ */
+export async function skillResourceListEntries(catalog?: SkillEntry[]): Promise<Rec[]> {
+  const all = catalog ?? await bundledCatalog();
+  return all.map((s) => ({
+    uri: s.uri,
+    name: s.frontmatter.name,
+    description: s.frontmatter.description,
+    mimeType: "text/markdown",
+  }));
 }
 
 export function isSkillUri(uri: unknown): uri is string {

@@ -27,10 +27,12 @@ import {
   rebuildHtmlKeepingSignature,
   SIGNATURE_HTML_CLASS,
   SIGNATURE_TEXT_DELIMITER,
+  signatureHalvesToClear,
   type SignatureInbox,
   signatureOutcome,
   storedSignatureBlockOf,
   textCarriesOwnSignature,
+  withoutLeadingDelimiter,
 } from "./signature-compose.ts";
 
 const TEXT_SIG_INBOX: SignatureInbox = {
@@ -439,4 +441,54 @@ Deno.test("a held send keeps its Send As address, and omits it when there is non
   // missing `from` sent the approved message from the inbox's own address.
   assertEquals(heldSendSnapshot({ ...base, from: "alias@example.org" })["from"], "alias@example.org");
   assert(!("from" in heldSendSnapshot(base)));
+});
+
+// ---------------------------------------------------------------------------
+// signature_set with one half, and a signature that brings its own "-- "
+// (blind test, 2026-12-13)
+// ---------------------------------------------------------------------------
+
+Deno.test("signatureHalvesToClear: one half given alone clears the other", () => {
+  assertEquals(signatureHalvesToClear({ signature_text: "Ann" }), ["signature_html"]);
+  assertEquals(signatureHalvesToClear({ signature_html: "<p>Ann</p>" }), ["signature_text"]);
+  assertEquals(signatureHalvesToClear({ signature_text: "Ann", signature_html: "<p>Ann</p>" }), []);
+  assertEquals(signatureHalvesToClear({ signature_enabled: false }), []);
+  assertEquals(signatureHalvesToClear({ sender_name: "Ann" }), []);
+  // Clearing the text alone clears the html too: an empty pair is no signature.
+  assertEquals(signatureHalvesToClear({ signature_text: "" }), ["signature_html"]);
+});
+
+Deno.test("a text-only signature_set sends the new text in the HTML part too", () => {
+  // The stored row after signature_set {signature_text} over an old "<p></p>".
+  const inbox: SignatureInbox = { signature_enabled: true, signature_text: "Ann\nAcme", signature_html: null };
+  const params = applySignature<{ textBody: string; htmlBody?: string }>({ textBody: "Hello." }, inbox);
+  assert(params.htmlBody!.includes(`<div class="${SIGNATURE_HTML_CLASS}">Ann<br>\nAcme</div>`), params.htmlBody);
+  assertEquals(params.textBody, `Hello.${SIGNATURE_TEXT_DELIMITER}Ann\nAcme`);
+});
+
+Deno.test("withoutLeadingDelimiter drops a typed '-- ' first line only", () => {
+  assertEquals(withoutLeadingDelimiter("-- \nAnn"), "Ann");
+  assertEquals(withoutLeadingDelimiter("--\r\nAnn\nAcme"), "Ann\nAcme");
+  assertEquals(withoutLeadingDelimiter("-- "), "");
+  assertEquals(withoutLeadingDelimiter("Ann\n-- \nAcme"), "Ann\n-- \nAcme");
+  assertEquals(withoutLeadingDelimiter("--Ann"), "--Ann");
+  assertEquals(withoutLeadingDelimiter("--- \nAnn"), "--- \nAnn");
+});
+
+Deno.test("a signature typed with its own '-- ' gets the delimiter once", () => {
+  const inbox: SignatureInbox = {
+    signature_enabled: true,
+    signature_text: "-- \nT4 Tester\nAcme",
+    signature_html: null,
+  };
+  const sig = composeSignatureBlocks(inbox)!;
+  assertEquals(sig.text, "T4 Tester\nAcme");
+  assert(!sig.html.includes("--"), sig.html);
+  const params = applySignature({ textBody: "Body." }, inbox);
+  assertEquals(params.textBody, "Body.\n\n-- \nT4 Tester\nAcme");
+  assertEquals(params.textBody.split("-- \n").length, 2, "one delimiter");
+});
+
+Deno.test("a delimiter-only text signature is no signature", () => {
+  assertEquals(composeSignatureBlocks({ signature_enabled: true, signature_text: "-- \n", signature_html: null }), null);
 });

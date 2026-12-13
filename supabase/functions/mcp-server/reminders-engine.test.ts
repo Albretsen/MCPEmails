@@ -47,6 +47,10 @@ import {
   runRemindersDispatch,
   snoozeOutcomeUpdate,
   statusesForFilter,
+  newestCandidateUids,
+  SENT_COPY_CANDIDATE_LIMIT,
+  sentCopyCandidateCriteria,
+  sentCopyUid,
 } from "./reminders-engine.ts";
 
 const NOW = Date.parse("2026-10-24T12:00:00Z");
@@ -684,4 +688,26 @@ Deno.test("dispatcher: a reminder set from the web mail client is checked as the
   assertEquals(asked, [["key-web", "ws-1", "member-private", "member-1"]]);
   assert(rows[0].status !== "cancelled", "the member's own reminder keeps running");
   assertEquals(world.checks.includes("member-private"), true);
+});
+
+// ── The sent copy behind a bare Message-ID (blind test, 2026-12-13) ─────────
+
+Deno.test("sentCopyUid finds the Sent message by its Message-ID header", () => {
+  const rows = [
+    { uid: 90, headers: "Message-ID: <other@mcpemails.com>\r\n" },
+    { uid: 91, headers: "Message-Id:\r\n <be6feed2-1@mcpemails.com>\r\n" },
+  ];
+  assertEquals(sentCopyUid(rows, "<be6feed2-1@mcpemails.com>"), 91);
+  assertEquals(sentCopyUid(rows, "be6feed2-1@mcpemails.com"), 91);
+  assertEquals(sentCopyUid(rows, "<missing@mcpemails.com>"), null);
+  assertEquals(sentCopyUid(rows, "not an id"), null);
+  // A References header naming the id is not the message itself.
+  assertEquals(sentCopyUid([{ uid: 5, headers: "References: <be6feed2-1@mcpemails.com>\r\n" }], "<be6feed2-1@mcpemails.com>"), null);
+});
+
+Deno.test("sent-copy candidates: a 30-day SINCE search, newest first and bounded", () => {
+  const now = Date.parse("2026-12-13T12:00:00Z");
+  assertEquals(sentCopyCandidateCriteria(now), "SINCE 12-Nov-2026");
+  assertEquals(newestCandidateUids([3, 10, 7], 2), [10, 7]);
+  assertEquals(newestCandidateUids([], SENT_COPY_CANDIDATE_LIMIT), []);
 });

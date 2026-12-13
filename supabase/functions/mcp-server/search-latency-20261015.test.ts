@@ -70,7 +70,8 @@ Deno.test("include_folders: one LIST for every entry, handed to each resolve", (
 Deno.test("email_search resolves include_folders inside the timeout race", () => {
   const body = functionSource("executeSearchEmails");
   const thunkAt = body.indexOf("const startSearch = async ()");
-  const resolveAt = body.indexOf("resolveIncludeFolders(inbox, includeFolders, session)");
+  // resolveSearchFolders is resolveIncludeFolders plus "*" (include-folders-all.ts).
+  const resolveAt = body.indexOf("resolveSearchFolders(inbox, includeFolders, session)");
   const raceAt = body.indexOf("raceSearchWithTimeout(");
   assert(thunkAt > 0 && resolveAt > thunkAt, "resolution happens inside the thunk the race starts");
   assert(raceAt > resolveAt, "the race starts that thunk");

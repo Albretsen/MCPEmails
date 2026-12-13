@@ -996,7 +996,10 @@ export const UI_EXTENSION_KEY = "io.modelcontextprotocol/ui";
  * therefore have degraded us to a text-only tool surface against a conforming
  * host. The field is a reliable *positive* signal when present and carries no
  * information when absent, so we record it for observability and branch on
- * nothing.
+ * nothing in the listing. The one use beyond that is a draft write's note on a
+ * 2026-07-28 request, which carries its own capabilities and is not ChatGPT
+ * (mcp-app-drafts.ts#draftCardHostDeclaredAbsent): the result still carries
+ * the card, so a host that draws it anyway loses nothing.
  */
 export function clientSupportsUiExtension(
   capabilities: Record<string, unknown> | undefined,

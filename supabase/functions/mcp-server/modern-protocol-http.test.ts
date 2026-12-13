@@ -22,6 +22,7 @@ import {
   type World,
 } from "./http-harness-fake.ts";
 import { REVIEW_CARD_RESOURCE_URI } from "./mcp-app-resources.ts";
+import { withSkillsPointer } from "./skills.ts";
 import { SERVER_VERSION } from "./server-version.ts";
 import { issueSessionId } from "./client-session.ts";
 
@@ -81,7 +82,7 @@ Deno.test("server/discover: the full 2026-07-28 answer", async () => {
         resources: { subscribe: false, listChanged: false },
         extensions: { "io.modelcontextprotocol/ui": {}, "io.modelcontextprotocol/skills": {} },
       },
-      instructions: SERVER_INSTRUCTIONS,
+      instructions: withSkillsPointer(SERVER_INSTRUCTIONS),
       _meta: { "io.modelcontextprotocol/serverInfo": SERVER_INFO },
       ttlMs: 3_600_000,
       cacheScope: "private",
@@ -113,9 +114,9 @@ Deno.test("server/discover instructions: OpenAI from this request's clientInfo o
   const rows: Array<[string, World, string | null, string]> = [
     ["openai-mcp in _meta", world(), "openai-mcp", PER_OPERATION_SERVER_INSTRUCTIONS],
     ["OAuth: ChatGPT key", world({ key: dashboardKey({ name: "OAuth: ChatGPT", expires_at: "2099-01-01T00:00:00Z" }) }), null, PER_OPERATION_SERVER_INSTRUCTIONS],
-    ["claude-code", world(), "claude-code", SERVER_INSTRUCTIONS],
-    ["key last initialized by openai, this request is claude", world({ storedClientName: "openai-mcp" }), "claude-code", SERVER_INSTRUCTIONS],
-    ["no clientInfo", world({ storedClientName: "openai-mcp" }), null, SERVER_INSTRUCTIONS],
+    ["claude-code", world(), "claude-code", withSkillsPointer(SERVER_INSTRUCTIONS)],
+    ["key last initialized by openai, this request is claude", world({ storedClientName: "openai-mcp" }), "claude-code", withSkillsPointer(SERVER_INSTRUCTIONS)],
+    ["no clientInfo", world({ storedClientName: "openai-mcp" }), null, withSkillsPointer(SERVER_INSTRUCTIONS)],
   ];
   for (const [label, w, clientName, want] of rows) {
     const out = await run(w, modern("server/discover", {}, { clientName }), ALL);
@@ -221,6 +222,10 @@ Deno.test("resources and prompts in the 2026-07-28 shape", async () => {
     const legacy = await run(world(), rpc(method, params), {});
     const out = await run(world(), modern(method, params), ALL);
     assertEquals(out.status, 200, method);
+    // The skills' SKILL.md files follow the card on a modern list (skills-http.test.ts).
+    if (method === "resources/list") {
+      out.body.result.resources = out.body.result.resources.filter((r: { uri: string }) => !r.uri.startsWith("skill://"));
+    }
     assertEquals(out.body.result, {
       resultType: "complete",
       ...legacy.body.result,

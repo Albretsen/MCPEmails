@@ -44,7 +44,7 @@ Deno.test("it is stamped at the end of dispatch, by the name the host called, on
 });
 
 Deno.test("draft_send and draft_delete dispatch to the handlers draft{action} does, with the same scopes", () => {
-  assertStringIncludes(index, 'if (dispatchName === "draft_send") return await executeSendDraft(rawArgs, apiKey);');
+  assertStringIncludes(index, 'if (dispatchName === "draft_send") return rfcIdOutcome(await executeSendDraft(rawArgs, apiKey));');
   assertStringIncludes(index, 'if (dispatchName === "draft_delete") return await executeDeleteDraft(rawArgs, apiKey);');
   assertStringIncludes(index, 'legacy: "draft_send",\n        scope: "send:email",');
   assertStringIncludes(index, 'legacy: "draft_delete",\n        scope: "manage:drafts",');
