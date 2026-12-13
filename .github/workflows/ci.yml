@@ -26,9 +26,14 @@ on:
   # projects wait for "CI passed" on that merge commit.
   workflow_dispatch:
 
+# Batch pushes independently on main and staging, including staging sync.
+# If A is running when B and C arrive, finish A and run C next. GitHub
+# defaults to one pending slot, replacing B before its jobs start.
+# Each run checks its own SHA, so a pass on A never approves B or C.
+# PRs have their own refs and can discard obsolete work immediately.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # NOTE: The Lint and "Migration Dry-Run + RLS Tests" jobs were removed (2026-06-23)
 # because they could never pass in CI and only produced red noise on every PR:
