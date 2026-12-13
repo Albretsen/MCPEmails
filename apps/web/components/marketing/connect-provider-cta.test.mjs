@@ -59,6 +59,9 @@ mock.module(new URL('../../src/i18n/navigation.ts', import.meta.url).href, {
 // Installed before React loads: Sections.jsx is imported below (for the
 // identity of Nav and Footer) and its tree expects a document to exist.
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://mcpemails.com/' });
+// Parse a fresh document for every locale/provider without constructing
+// hundreds of complete jsdom windows. Only the static markup is inspected.
+const parser = new dom.window.DOMParser();
 globalThis.window ??= dom.window;
 globalThis.document ??= dom.window.document;
 globalThis.self ??= globalThis;
@@ -88,7 +91,7 @@ async function signupAnchors(locale, provider) {
     'expected Nav and Footer as direct children of the page',
   );
   const html = renderToStaticMarkup(cloneElement(page, {}, ...kept));
-  const { document } = new JSDOM(html).window;
+  const document = parser.parseFromString(html, 'text/html');
   const messages = messagesFor(locale);
   if (provider.category === 'blocked') {
     const links = [...document.querySelectorAll('.hero-cta .btn-primary')];

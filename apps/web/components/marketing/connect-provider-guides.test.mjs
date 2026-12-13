@@ -44,6 +44,9 @@ mock.module(new URL('../../src/i18n/navigation.ts', import.meta.url).href, {
 // Installed before React loads: Sections.jsx is imported below (for the
 // identity of Nav and Footer) and its tree expects a document to exist.
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://mcpemails.com/' });
+// Parse a fresh document for every locale/provider without constructing
+// hundreds of complete jsdom windows. Only the static markup is inspected.
+const parser = new dom.window.DOMParser();
 globalThis.window ??= dom.window;
 globalThis.document ??= dom.window.document;
 globalThis.self ??= globalThis;
@@ -65,7 +68,7 @@ async function renderPage(locale, provider, guides) {
   const page = await ConnectProviderView({ locale, provider, content, guides });
   const kept = Children.toArray(page.props.children).filter((c) => c?.type !== Nav && c?.type !== Footer);
   const html = renderToStaticMarkup(cloneElement(page, {}, ...kept));
-  return { content, document: new JSDOM(html).window.document };
+  return { content, document: parser.parseFromString(html, 'text/html') };
 }
 
 test('every released provider page renders its guide links as locale Links', async () => {
