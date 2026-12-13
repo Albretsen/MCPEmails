@@ -154,7 +154,7 @@
   "connect": {
     "subOutlook": "Outlook.com · Microsoft 365",
     "hintOutlook": "Outlook.com、Hotmail、Live 和 MSN 帐户可以直接登录。工作或学校的 Microsoft 365 帐户可能需要 IT 管理员先批准 MCPEmails 一次；管理员无需 MCPEmails 帐户即可完成批准。",
-    "subFastmail": "应用专用密码",
+    "subFastmail": "登录授权或应用专用密码",
     "subAppPassword": "应用专用密码",
     "subGeneric": "任意邮箱 · 推荐",
     "genericLabel": "IMAP / SMTP",

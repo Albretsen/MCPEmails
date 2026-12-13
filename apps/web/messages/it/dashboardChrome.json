@@ -176,7 +176,7 @@
   "connect": {
     "subOutlook": "Outlook.com · Microsoft 365",
     "hintOutlook": "Gli account Outlook.com, Hotmail, Live e MSN accedono subito. Per un account Microsoft 365 di lavoro o della scuola può servire che il tuo amministratore IT approvi MCPEmails una volta sola: per farlo non gli serve un account MCPEmails.",
-    "subFastmail": "Password per le app",
+    "subFastmail": "Accesso o password per le app",
     "subAppPassword": "Password per le app",
     "subGeneric": "Qualsiasi casella · consigliato",
     "genericLabel": "IMAP / SMTP",

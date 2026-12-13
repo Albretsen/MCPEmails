@@ -176,7 +176,7 @@
   "connect": {
     "subOutlook": "Outlook.com · Microsoft 365",
     "hintOutlook": "Konten von Outlook.com, Hotmail, Live und MSN melden sich sofort an. Bei einem Microsoft 365-Konto von Arbeit oder Hochschule muss Ihre IT-Abteilung MCPEmails eventuell einmal genehmigen. Dafür braucht sie kein eigenes MCPEmails Konto.",
-    "subFastmail": "App-Passwort",
+    "subFastmail": "Anmeldung oder App-Passwort",
     "subAppPassword": "App-Passwort",
     "subGeneric": "Jedes Postfach · empfohlen",
     "genericLabel": "IMAP / SMTP",

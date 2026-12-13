@@ -176,7 +176,7 @@
   "connect": {
     "subOutlook": "Outlook.com · Microsoft 365",
     "hintOutlook": "Contas Outlook.com, Hotmail, Live e MSN entram na hora. Uma conta Microsoft 365 corporativa ou de estudante pode precisar que o admin de TI aprove o MCPEmails uma vez; ele não precisa de uma conta MCPEmails para isso.",
-    "subFastmail": "Senha de app",
+    "subFastmail": "Login ou senha de app",
     "subAppPassword": "Senha de app",
     "subGeneric": "Qualquer caixa de correio · recomendado",
     "genericLabel": "IMAP / SMTP",

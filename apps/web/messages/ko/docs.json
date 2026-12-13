@@ -638,6 +638,7 @@
         "googleOauth": "Google OAuth",
         "microsoftOauth": "Microsoft OAuth",
         "appPassword": "앱 비밀번호",
+        "fastmailOauthOrAppPassword": "Fastmail OAuth 또는 앱 비밀번호",
         "mailboxPassword": "메일함 비밀번호"
       },
       "api": "서비스 API, IMAP 미사용",

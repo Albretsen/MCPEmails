@@ -176,7 +176,7 @@
   "connect": {
     "subOutlook": "Outlook.com · Microsoft 365",
     "hintOutlook": "Outlook.com、Hotmail、Live、MSNのアカウントはすぐにログインできます。職場または学校のMicrosoft 365アカウントでは、IT管理者による1回限りのMCPEmailsの承認が必要な場合があります。承認にMCPEmailsのアカウントは必要ありません。",
-    "subFastmail": "アプリ パスワード",
+    "subFastmail": "サインインまたはアプリ パスワード",
     "subAppPassword": "アプリ パスワード",
     "subGeneric": "あらゆるメールボックス · おすすめ",
     "genericLabel": "IMAP / SMTP",

@@ -176,7 +176,7 @@
   "connect": {
     "subOutlook": "Outlook.com · Microsoft 365",
     "hintOutlook": "Outlook.com, Hotmail, Live, MSN 계정은 바로 로그인할 수 있습니다. 회사나 학교의 Microsoft 365 계정은 IT 관리자가 MCPEmails를 한 번 승인해야 할 수 있습니다. 관리자는 MCPEmails 계정이 없어도 승인할 수 있습니다.",
-    "subFastmail": "앱 비밀번호",
+    "subFastmail": "로그인 또는 앱 비밀번호",
     "subAppPassword": "앱 비밀번호",
     "subGeneric": "모든 메일함 · 추천",
     "genericLabel": "IMAP / SMTP",
