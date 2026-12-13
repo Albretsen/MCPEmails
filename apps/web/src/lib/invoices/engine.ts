@@ -1,3 +1,4 @@
+import type { OcrLanguage } from './policy.ts';
 import { extractOcrFields } from './ocr.ts';
 import { createHash } from 'node:crypto';
 import type { InvoiceSource, InvoiceCandidate, InvoiceDestination, InvoiceScan, InvoiceContext } from '../../../../../supabase/functions/mcp-server/invoice-classifier.ts';
@@ -53,7 +54,7 @@ export async function deliverInvoice(ctx: InvoiceContext, source: InvoiceSource,
 // Called only after source and duplicate checks. OCR is optional and can
 // never promote a scanned document to automatic delivery.
 export async function enrichInvoice(
-  ctx: InvoiceContext, item: InvoiceCandidate, company: string, deadline = Date.now() + 10_000,
+  ctx: InvoiceContext, item: InvoiceCandidate, company: string, deadline = Date.now() + 15_000, languages?: OcrLanguage[],
 ): Promise<InvoiceCandidate | null> {
-  return extractOcrFields(item, company, ms => readInvoice(ctx, item, ms), Math.min(deadline, Date.now() + 10_000));
+  return extractOcrFields(item, company, ms => readInvoice(ctx, item, ms), Math.min(deadline, Date.now() + 15_000), languages);
 }

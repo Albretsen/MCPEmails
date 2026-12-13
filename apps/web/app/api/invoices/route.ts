@@ -14,6 +14,7 @@ import {
   email,
   ids,
   InputError,
+  invoiceLanguages,
   plans,
   previewDates,
   requireInput,
@@ -281,9 +282,11 @@ export async function POST(request: NextRequest) {
       const inboxIds = ids(body.inboxIds, 10);
       requireInput(allowed(c, inboxIds), 'Check your mailbox access.');
       requireInput(!(await checkRateLimit('invoice-scan:' + c.workspace, 12, 3600000)), 'Try again later.');
+      const ocrLanguages = invoiceLanguages(body.ocrLanguages === undefined ? cfg.settings.ocrLanguages : body.ocrLanguages);
       const company = body.company ?? cfg.settings.company;
       requireInput(typeof company === 'string' && company.length <= 160);
       if (!cfg.settings.inboxIds.length) {
+        cfg.settings.ocrLanguages = ocrLanguages;
         cfg.settings.company = company.trim();
         cfg.settings.inboxIds = inboxIds;
       }
@@ -291,6 +294,7 @@ export async function POST(request: NextRequest) {
         inboxIds,
         ...previewDates(body.from, body.to, c.plan),
         preview: true,
+        ocrLanguages,
         company: company.trim(),
       };
       await change(c, row, {

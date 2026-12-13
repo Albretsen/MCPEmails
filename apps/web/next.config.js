@@ -171,8 +171,10 @@ const invoiceOcrFiles = [
     '@hyzyla/pdfium/pdfium.wasm',
     'tesseract.js-core/package.json',
     'tesseract.js-core/tesseract-core-simd-lstm.wasm.js',
-    '@tesseract.js-data/eng/package.json',
-    '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz',
+    ...Object.values(require('./src/lib/invoices/ocr-models.json')).flatMap(code => [
+      `@tesseract.js-data/${code}/package.json`,
+      `@tesseract.js-data/${code}/4.0.0_best_int/${code}.traineddata.gz`,
+    ]),
   ].map(id => path.relative(__dirname, require.resolve(id))),
 ];
 

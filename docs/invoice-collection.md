@@ -21,8 +21,14 @@ worker reopens the attachment by source reference and compares its
 digest before preview or delivery. A changed or missing source cannot
 be delivered. PDFs are parsed locally. JPEG and PNG attachments, scanned
 PDFs, locked files and portal notices need review when recognized.
-The web worker runs an English OCR model locally on JPEG and PNG images
-and the first two pages of scanned PDFs. OCR accepts inputs up to 6 MiB,
+The web worker runs OCR locally on JPEG and PNG images and the first two
+pages of scanned PDFs. New scans default to the dashboard language.
+Users can choose multiple languages in the scan and collection dialogs.
+English is always included alongside selected Norwegian Bokmål, Spanish,
+French, Simplified Chinese, German, Portuguese, Japanese, Italian and
+Korean models. Saved languages apply to scheduled jobs. A manual override
+only affects that scan. Rescanning can update pending OCR results without
+counting the same file again. OCR accepts inputs up to 6 MiB,
 with a 13-megapixel image limit. When a
 message has no suitable attachment, a labelled number, date, currency and
 total can produce a review-only PDF summary. This is a reference copy.

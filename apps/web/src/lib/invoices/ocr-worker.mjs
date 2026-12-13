@@ -7,7 +7,7 @@ import { gunzipSync } from 'node:zlib';
 
 const load = createRequire(import.meta.url);
 globalThis.fetch = undefined;
-const { bytes, pdf } = workerData;
+const { bytes, pdf, codes } = workerData;
 
 // Decode only after the image header passes Leptonica's own size check.
 function readImage(core, api) {
@@ -71,10 +71,12 @@ async function recognize() {
   const core = await load('tesseract.js-core/tesseract-core-simd-lstm.wasm.js')({
     print() {}, printErr() {},
   });
-  const model = readFileSync(load.resolve('@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'));
-  core.FS.writeFile('/eng.traineddata', gunzipSync(model));
+  for (const code of codes) {
+    const model = readFileSync(load.resolve(`@tesseract.js-data/${code}/4.0.0_best_int/${code}.traineddata.gz`));
+    core.FS.writeFile('/' + code + '.traineddata', gunzipSync(model));
+  }
   const api = new core.TessBaseAPI();
-  if (api.Init('/', 'eng', core.OEM_LSTM_ONLY) !== 0) return '';
+  if (api.Init('/', codes.join('+'), core.OEM_LSTM_ONLY) !== 0) return '';
   try {
     return pdf ? await readScan(core, api) : readImage(core, api);
   } finally {

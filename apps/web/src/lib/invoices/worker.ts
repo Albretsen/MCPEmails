@@ -117,7 +117,19 @@ async function record(
       .eq('workspace_id', c.workspace);
   const original = checked(await docs().eq('fingerprint', hash).neq('status', 'duplicate').maybeSingle());
   const existing = original?.source_key === source ? original : null;
-  const retryImage = job.preview && existing?.status === 'review' && existing.reason === 'image';
+  const ocrLanguages = job.ocrLanguages ?? config(row).settings.ocrLanguages ?? ['en'];
+  const retryImage = job.preview && existing?.status === 'review' &&
+    ['image', 'ocr_review'].includes(existing.reason) && item.reason === 'image';
+  // Explicit rescans can improve older English-only results without adding
+  // a duplicate, billing again, or modifying a previously delivered document.
+  let prior: Payload | undefined;
+  if (retryImage && existing?.reason === 'ocr_review') {
+    const doc = checked(await c.db.from('invoice_documents').select('payload')
+      .eq('workspace_id', c.workspace).eq('id', existing.id).maybeSingle());
+    if (!doc) return 'known';
+    prior = open<Payload>(c.workspace, doc.payload);
+    if (prior.delivered.length || JSON.stringify(prior.ocrLanguages) === JSON.stringify(ocrLanguages)) return 'known';
+  }
   // Only a user-initiated scan can revive a previously disabled category.
   // Explicitly skipped files and previously sent files stay where they are.
   if (
@@ -135,26 +147,31 @@ async function record(
       item,
       job.company,
       deadline,
+      ocrLanguages,
     );
     if (!enriched) return 'ignored';
     item = enriched;
   }
+  const payload = seal(c.workspace, {
+    item, delivered: [], ...(item.reason === 'ocr_review' ? { ocrLanguages } : {}),
+  });
   const business = item.number ? key(item.sender.toLowerCase(), item.kind, item.number.toLowerCase()) : null;
   if (retryImage && existing) {
-    if (item.reason === 'ocr_review') {
+    const completeness = (i: InvoiceCandidate) => [i.number, i.issueDate, i.currency, i.amount].filter(Boolean).length;
+    if (item.reason === 'ocr_review' && (!prior || completeness(item) >= completeness(prior.item))) {
       checked(
         await c.db
           .from('invoice_documents')
           .update({
             reason: item.reason,
-            payload: seal(c.workspace, { item, delivered: [] }),
+            payload,
             business_key: business,
             updated_at: time(),
           })
           .eq('workspace_id', c.workspace)
           .eq('id', existing.id)
           .eq('status', 'review')
-          .eq('reason', 'image'),
+          .eq('reason', existing.reason),
       );
     }
     return 'known';
@@ -180,7 +197,7 @@ async function record(
           free_preview: c.plan === 'free',
           created_at: time(),
           updated_at: time(),
-          payload: seal(c.workspace, { item, delivered: [] }),
+          payload,
         })
         .eq('workspace_id', c.workspace)
         .eq('id', existing.id)
@@ -195,7 +212,7 @@ async function record(
     source_key: source,
     fingerprint: hash,
     business_key: business,
-    payload: seal(c.workspace, { item, delivered: [] }),
+    payload,
     ...decision,
     counted,
     free_preview: c.plan === 'free',
@@ -318,6 +335,7 @@ export async function runCollector(db: Db, workspace: string, budget = 165000) {
         since: row.checkpoint ?? time(-delay),
         until: time(),
         company: s.company,
+        ocrLanguages: s.ocrLanguages,
         preview: false,
       };
     const cap = plans[c.plan].limit || previewLimit;

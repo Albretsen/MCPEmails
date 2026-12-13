@@ -1,10 +1,24 @@
+import ocrModels from './ocr-models.json' with { type: 'json' };
 import type { InvoiceCandidate, InvoiceDestination } from './engine.ts';
 
 import { destinationLimit, plans } from './limits.ts';
 
 export { plans };
 export type Plan = keyof typeof plans;
+export type OcrLanguage = keyof typeof ocrModels;
+
+export function invoiceLanguages(input: unknown): OcrLanguage[] {
+  if (input === undefined) return ['en'];
+  requireInput(
+    Array.isArray(input) && input.length > 0 && input.length <= Object.keys(ocrModels).length &&
+    input.every(code => typeof code === 'string' && Object.hasOwn(ocrModels, code)),
+    'Choose supported invoice languages.',
+  );
+  return [...new Set(input)];
+}
+
 export type Settings = {
+  ocrLanguages?: OcrLanguage[];
   inboxIds: string[];
   mode: 'review' | 'automatic' | 'collect';
   frequency: 'weekly' | 'immediate';
@@ -106,6 +120,7 @@ export function validateSettings(s: Settings, plan: Plan, verified: string[], cl
   };
   return {
     inboxIds: ids(s.inboxIds, 10),
+    ocrLanguages: invoiceLanguages(s.ocrLanguages),
     mode: s.mode,
     frequency: s.frequency,
     company: s.company.trim(),
