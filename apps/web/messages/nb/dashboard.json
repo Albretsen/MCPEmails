@@ -985,6 +985,8 @@
     "custom": "Tilpasset",
     "perMonth": "/måned",
     "billedYearly": "Faktureres ${total}/år",
+    "indiaPriceMonthly": "I India: {price}/måned. Betal med UPI eller kort.",
+    "indiaPriceYearly": "I India: {price}/år. Betal med UPI eller kort.",
     "perPersonPerMonth": "/person/måned",
     "businessPerPersonNote": "${price} per person per måned, minst {min} personer. Du betaler for hver person som kobler til en innboks.",
     "talkToSales": "Snakk med salg",
