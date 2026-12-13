@@ -8,7 +8,7 @@ description: Load before writing, replying to, forwarding or scheduling email wi
 ## Draft first, send on the user's yes
 
 1. Save the message as a draft: `draft` with `action: "create"` for a new message, `action: "reply"` with the `message_id` for a reply. The body is plain text, not Markdown.
-2. Show the user what will go out: recipients, subject and the full body. If the draft card is shown in the chat (the result says so), the card is that view. Do not paste the text again, and do not say the card is missing or failed to render.
+2. Show the user what will go out: recipients, subject and the full body. If the draft card is shown in the chat (the result says so), the card is that view. Do not paste the text again, and do not say the card is missing or failed to render. Otherwise show them yourself: the result's `body_text` (or `draft_read`) has the full body.
 3. Send only after the user says yes in the chat: `draft` with `action: "send"` and the `draft_id`.
 4. To change a draft, use `action: "update"` with only the fields that change. On IMAP inboxes every update returns a new `draft_id`; use the newest one.
 

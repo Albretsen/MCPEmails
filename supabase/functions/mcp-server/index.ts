@@ -367,6 +367,7 @@ import {
   type DraftEditorProviderInbox,
   type DraftCardOutcome,
   draftCardToolResult,
+  draftCardHostDeclaredAbsent,
   draftProviderBlock,
   DRAFT_SENT_RECEIPT_DETAIL,
   draftReceiptEnvelope,
@@ -481,7 +482,7 @@ import {
   textCarriesOwnSignature,
 } from "./signature-compose.ts";
 import { parseThreadHeaderArgs, scheduledThreadParams } from "./thread-headers.ts";
-import { attributionSender, bodyKeepingQuote } from "./quoted-reply.ts";
+import { attributionSender, bodyKeepingQuote, quotedTextLine } from "./quoted-reply.ts";
 import {
   createSignatureImageFetcher,
   embedSignatureImages,
@@ -10333,7 +10334,8 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
       "draft_id changes on every update and only the most recent one is valid. " +
       "'update' replaces only the fields passed: omit body and the stored " +
       "body text is kept. A new body replaces only your text: a reply's " +
-      "quoted original stays below it (quote_kept). " +
+      "quoted original stays below it. quote_kept on a reply or update result " +
+      "says whether the quote is in the draft. " +
       "'create', 'reply' and 'update' take attachments as email_compose does; " +
       "'update' adds them and keeps the draft's existing files. " +
       // claude.ai 2026-10-25: Claude encoded an upload in its code sandbox and
@@ -30672,6 +30674,13 @@ interface DraftCreateResult {
 interface DraftReplyResult extends DraftCreateResult {
   in_reply_to: string;
   threading: "native" | "standards_based";
+  /**
+   * Whether the saved body has the original quoted below the new text
+   * (quoted-reply.ts#quotedTextLine). The tool description names this field,
+   * and a reply result used to leave it out although the quote was there
+   * (blind test 2026-12-13). Absent only when the stored body is unknown.
+   */
+  quote_kept?: boolean;
 }
 
 interface DraftUpdateResult {
@@ -30690,8 +30699,10 @@ interface DraftUpdateResult {
    */
   threaded?: boolean;
   /**
-   * True when the new body left out the reply's quoted original and the stored
-   * one was kept under it (quoted-reply.ts#bodyKeepingQuote). Absent otherwise.
+   * Whether the updated body still has the reply's quoted original below the
+   * new text: kept from the stored draft when the new body left it out
+   * (quoted-reply.ts#bodyKeepingQuote), or sent back by the caller. Set when
+   * the stored draft or the new body has a quote; absent on a draft with none.
    */
   quote_kept?: boolean;
 }
@@ -32782,6 +32793,18 @@ function keyListedDraftCard(apiKey: ApiKeyRow): boolean {
   return apiKey.card_listed !== false;
 }
 
+/**
+ * False only when this request's client said it draws no card: a 2026-07-28
+ * request without the MCP Apps extension in its own `_meta` that is not an
+ * OpenAI client (mcp-app-drafts.ts#draftCardHostDeclaredAbsent). A legacy
+ * request is always true, as before.
+ */
+async function requestMayShowDraftCard(apiKey: ApiKeyRow): Promise<boolean> {
+  const modern = modernRequestStore.getStore();
+  if (!modern) return true;
+  return !draftCardHostDeclaredAbsent(modern.clientCapabilities, await isOpenAiClientKey(apiKey, modern));
+}
+
 // Draft events (draft-events.ts): durable, content-free counts for the growth
 // board's draft card band. Never throws.
 const draftEventStoreImpl = postgrestDraftEventStore(supabase);
@@ -33598,7 +33621,7 @@ async function executeCreateReplyDraft(
       });
       const outlookCreatedAt = draft.createdDateTime ?? new Date().toISOString();
       const outlookRevision = await recordDraftLine(apiKey, inbox, null, draft.id, "agent", outlookCreatedAt);
-      const outlookOutput = { draft_id: draft.id, subject: draft.subject ?? "(no subject)", to: draft.toRecipients, created_at: outlookCreatedAt, in_reply_to: messageId, threading: "native", ...replyAttachmentEcho, signature: signatureOutcome(inbox, { include_signature: includeSignature }) };
+      const outlookOutput: Record<string, unknown> = { draft_id: draft.id, subject: draft.subject ?? "(no subject)", to: draft.toRecipients, created_at: outlookCreatedAt, in_reply_to: messageId, threading: "native", ...replyAttachmentEcho, signature: signatureOutcome(inbox, { include_signature: includeSignature }) };
       // The card (2026-10-26). This branch returned bare `jsonOk` since the
       // card shipped, so an Outlook reply mounted "Draft: no preview for this
       // result." while the tool description told the model it was in a card.
@@ -33613,6 +33636,8 @@ async function executeCreateReplyDraft(
         });
         return null;
       });
+      // Graph wrote the quote, so only the stored body says whether it is there.
+      if (typeof stored?.bodyText === "string") outlookOutput.quote_kept = quotedTextLine(stored.bodyText) >= 0;
       const outlookParams: DraftParams = {
         to: stored?.to ?? draft.toRecipients.map((r) => formatAddressEntry({ name: r.name, email: r.email })),
         cc: stored?.cc ?? [],
@@ -33638,7 +33663,7 @@ async function executeCreateReplyDraft(
         },
       });
       const outlookPayload = buildDraftMutationEnvelope(outlookOutput as unknown as DraftReplyResult) as unknown as Record<string, unknown>;
-      return { result: draftCardToolResult(outlookPayload, outlookCard, false, keyListedDraftCard(apiKey)), logStatus: "success", logErrorCode: null };
+      return { result: draftCardToolResult(outlookPayload, outlookCard, false, keyListedDraftCard(apiKey), await requestMayShowDraftCard(apiKey)), logStatus: "success", logErrorCode: null };
     }
 
     const source = await readReplySource(inbox, messageId, replyAll, { withBody: true });
@@ -33654,7 +33679,7 @@ async function executeCreateReplyDraft(
     const created = inbox.provider === "gmail" ? await gmailCreateDraft(inbox, params) : await imapCreateDraft(inbox, params);
     // Opens the draft's line (draft-lineage.ts). Fail-soft.
     const replyRevision = await recordDraftLine(apiKey, inbox, null, created.draft_id, "agent", created.created_at);
-    const output: DraftReplyResult = { ...created, in_reply_to: messageId, threading: inbox.provider === "gmail" ? "native" : "standards_based", ...replyAttachmentEcho, signature: signatureOutcome(inbox, { include_signature: includeSignature }) };
+    const output: DraftReplyResult = { ...created, in_reply_to: messageId, threading: inbox.provider === "gmail" ? "native" : "standards_based", ...replyAttachmentEcho, signature: signatureOutcome(inbox, { include_signature: includeSignature }), quote_kept: quotedTextLine(params.body) >= 0 };
     // MCP Apps (contract §8) — see the note in executeCreateDraft. This is the
     // one path that can populate `draft.in_reply_to`: `messageId` is a SERVER
     // message id the caller just used, so the card can offer to open it. A
@@ -33675,7 +33700,7 @@ async function executeCreateReplyDraft(
         from: originalFrom || null,
       },
     });
-    return { result: draftCardToolResult(replyPayload, replyCard, false, keyListedDraftCard(apiKey)), logStatus: "success", logErrorCode: null };
+    return { result: draftCardToolResult(replyPayload, replyCard, false, keyListedDraftCard(apiKey), await requestMayShowDraftCard(apiKey)), logStatus: "success", logErrorCode: null };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (message === "gmail_auth_failed" || message === "outlook_auth_failed" || message === "imap_auth_failed") return authFailedResult(inbox.provider, inbox.id, "access");
@@ -33844,7 +33869,7 @@ async function executeCreateDraft(
     recordDraftLine(apiKey, inbox, null, draftResult.draft_id, "agent", draftResult.created_at),
   ]);
   return {
-    result: draftCardToolResult(createPayload, withDraftRevision(cardEnvelope, createRevision), false, keyListedDraftCard(apiKey)),
+    result: draftCardToolResult(createPayload, withDraftRevision(cardEnvelope, createRevision), false, keyListedDraftCard(apiKey), await requestMayShowDraftCard(apiKey)),
     logStatus: "success", logErrorCode: null,
   };
 }
@@ -34202,7 +34227,10 @@ async function executeUpdateDraft(
   // stamped here rather than in the three provider functions: they are told the
   // headers and do not report them back.
   updateResult.threaded = Boolean(inReplyTo || threadId || nativeReply);
-  if (signed.quoteKept) updateResult.quote_kept = true;
+  // Whether the quote is there after this update, said whenever there was or
+  // is one, so the field means the same on a reply and an update.
+  const quotedAfterUpdate = signed.quoteKept || quotedTextLine(signed.textBody) >= 0;
+  if (quotedAfterUpdate || quotedTextLine(storedBody?.text) >= 0) updateResult.quote_kept = quotedAfterUpdate;
   // On IMAP and Gmail the full list the message now has; on Outlook only what
   // this call added, since the stored files were not read there.
   if (rebuilds ? storedAttachments.length > 0 : newFiles.attachments.length > 0) {
@@ -34234,7 +34262,7 @@ async function executeUpdateDraft(
     nativeReply,
   });
   return {
-    result: draftCardToolResult(updatePayload, updateCard, false, keyListedDraftCard(apiKey)),
+    result: draftCardToolResult(updatePayload, updateCard, false, keyListedDraftCard(apiKey), await requestMayShowDraftCard(apiKey)),
     logStatus: "success", logErrorCode: null,
   };
 }
@@ -34269,7 +34297,7 @@ async function executeBodylessDraftUpdate(
 }> {
   const outcome = await runBodylessDraftUpdate(
     draftEditorDepsFor(apiKey),
-    draftEditorCallerFor(apiKey),
+    { ...draftEditorCallerFor(apiKey), card_host: await requestMayShowDraftCard(apiKey) },
     inbox as unknown as DraftEditorProviderInbox,
     draftId,
     patch,
