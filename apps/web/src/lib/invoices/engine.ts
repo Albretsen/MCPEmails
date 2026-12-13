@@ -1,3 +1,4 @@
+import { extractOcrFields } from './ocr.ts';
 import { createHash } from 'node:crypto';
 import type { InvoiceSource, InvoiceCandidate, InvoiceDestination, InvoiceScan, InvoiceContext } from '../../../../../supabase/functions/mcp-server/invoice-classifier.ts';
 
@@ -6,7 +7,7 @@ export type { InvoiceSource, InvoiceCandidate, InvoiceDestination, InvoiceScan, 
 // Only the server can reach this private transport. Keep the workspace and acting
 // person attached to every request, including each export and download. Never
 // forward upstream error details or log a payload containing mailbox metadata.
-async function request(ctx: InvoiceContext, payload: Record<string, unknown>): Promise<Response> {
+async function request(ctx: InvoiceContext, payload: Record<string, unknown>, timeoutMs = 60_000): Promise<Response> {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) throw new Error('invoice_service_unavailable');
@@ -16,7 +17,7 @@ async function request(ctx: InvoiceContext, payload: Record<string, unknown>): P
     body: JSON.stringify({ ...payload, workspaceId: ctx.workspaceId, userId: ctx.userId, inboxId: ctx.inboxId }),
     cache: 'no-store',
     redirect: 'error',
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) {
     await response.body?.cancel().catch(() => {});
@@ -37,8 +38,8 @@ function reference(source: InvoiceSource) {
   return { messageId: source.messageId, attachmentId: source.attachmentId, hash: source.hash };
 }
 
-export async function readInvoice(ctx: InvoiceContext, source: InvoiceSource): Promise<Buffer> {
-  const response = await request(ctx, { operation: 'read', source: reference(source) });
+export async function readInvoice(ctx: InvoiceContext, source: InvoiceSource, timeoutMs = 60_000): Promise<Buffer> {
+  const response = await request(ctx, { operation: 'read', source: reference(source) }, timeoutMs);
   const bytes = Buffer.from(await response.arrayBuffer());
   if (createHash('sha256').update(bytes).digest('hex') !== source.hash) throw new Error('invoice_source_changed');
   return bytes;
@@ -47,4 +48,12 @@ export async function readInvoice(ctx: InvoiceContext, source: InvoiceSource): P
 export async function deliverInvoice(ctx: InvoiceContext, source: InvoiceSource, destination: InvoiceDestination, manual = false, expectedStorage?: string, revision?: string): Promise<void> {
   const response = await request(ctx, { operation: 'deliver', source: reference(source), destination, manual, expectedStorage, revision });
   if (response.status !== 204) throw new Error('invoice_delivery_unconfirmed');
+}
+
+// Called only after source and duplicate checks. OCR is optional and can
+// never promote a scanned document to automatic delivery.
+export async function enrichInvoice(
+  ctx: InvoiceContext, item: InvoiceCandidate, company: string, deadline = Date.now() + 10_000,
+): Promise<InvoiceCandidate | null> {
+  return extractOcrFields(item, company, ms => readInvoice(ctx, item, ms), Math.min(deadline, Date.now() + 10_000));
 }

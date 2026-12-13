@@ -87,6 +87,7 @@ function mailbox(overrides: Partial<InvoiceMailbox> = {}): InvoiceMailbox {
     approvalRequired: false,
     verified: () => Promise.resolve(true),
     search: () => Promise.resolve({ messages: [message], more: false }),
+    readBody: () => Promise.resolve({ sender: message.sender, subject: message.subject, text: null, reply: false }),
     attachments: () => Promise.resolve({ manifest: [entry], load: () => Promise.resolve(btoa(pdf)) }),
     extract: () => Promise.resolve({ text, truncated: false, outcome: "ok", warnings: [] }),
     decode: (s) => new TextEncoder().encode(atob(s)),
@@ -250,4 +251,106 @@ Deno.test("regional currency symbols require a matching code and payment terms d
   for (const value of ["$99.00", "$99.00 GBP", "¥99", "£99.00 USD", "kr 99,00"]) {
     assert(!classifyInvoice({ ...evidence, text: text.replace("NOK 1 203,50", value) })?.confident);
   }
+});
+
+Deno.test("body invoices produce deterministic review PDFs with typed fields only and never auto-deliver", async () => {
+  const { runLocal } = await import("./extract/service.ts");
+  const { sha256Hex } = await import("./cloud-save.ts");
+  const m = { ...message, hasAttachments: false, supplier: "Example   Billing" };
+  const mail = {
+    sender: m.sender,
+    subject: m.subject,
+    text: text + "\nPrivate note (unrelated)\nhttps://example.test",
+    reply: false,
+  };
+  const sent: string[] = [];
+  const box = mailbox({
+    search: () => Promise.resolve({ messages: [m], more: false }),
+    readBody: () => Promise.resolve(mail),
+    attachments: () => Promise.reject(new Error("must never read attachments")),
+    async deliver(file, dest) {
+      assertEquals(file.contentType, "application/pdf");
+      assertEquals(file.hash, await sha256Hex(file.bytes));
+      sent.push(dest.type);
+    },
+  });
+  const [source] = (await scanInvoicePage(box, scan)).items;
+  assertEquals(source.reason, "email_body");
+  assertEquals(source.supplier, "Example Billing");
+  assertEquals(source.confident, false);
+  assertEquals(source.attachmentId, "body");
+  const request = { operation: "read", source };
+  const file = await performInvoiceOperation(box, request);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  assertEquals(source.hash, await sha256Hex(bytes));
+  const parsed = await runLocal(
+    bytes,
+    source.filename,
+    source.contentType,
+    async () => (await import("npm:unpdf@2.2.2")) as unknown as import("./extract/types.ts").PdfLib,
+  );
+  assertEquals(parsed.outcome, "ok");
+  for (const value of ["Invoice summary", m.sender, "A-102", "2026-10-13", "1 203,50 NOK"]) {
+    assert(parsed.text.includes(value), value);
+  }
+  for (const hidden of ["Private note", "unrelated", "https://", "Demo Widgets AS"]) assert(!parsed.text.includes(hidden));
+  for (const type of ["email", "google_drive", "onedrive"]) {
+    const delivery = { operation: "deliver", source, destination: { type, value: "Invoices" } };
+    assertEquals((await performInvoiceOperation(box, delivery)).status, 403);
+    assertEquals((await performInvoiceOperation(box, { ...delivery, manual: true })).status, 204);
+  }
+  assertEquals(sent, ["email", "google_drive", "onedrive"]);
+  mail.text = text.replace("A-102", "A-103");
+  assertEquals((await performInvoiceOperation(box, request)).status, 409);
+  assertEquals((await performInvoiceOperation(box, { ...request, operation: "deliver", manual: true })).status, 409);
+});
+
+Deno.test("email summaries reject threads, mixed documents, incomplete mail and non-invoice text", async () => {
+  const { bodyInvoice } = await import("./invoice-body.ts");
+  const src = { sender: message.sender, subject: "Invoice A-102", text, reply: false };
+  for (
+    const change of [
+      { subject: "Re: Invoice A-102" },
+      { subject: "Fwd: Invoice" },
+      { subject: "Invoice reminder" },
+      { text: "See your invoice online" },
+      { text: "Please call about the issue" },
+      { reply: true },
+      { text: "> " + text },
+      { text: "---------- Forwarded message ---------\n" + text },
+      { text: text + "\nOn Friday, Sam wrote:\n> Something private" },
+      { text: text + "\nInvoice No. A-107" },
+      { text: text + "\nTotal USD 5.00" },
+      { html: "<blockquote>Prior conversation</blockquote>" },
+      { sender: "test@test() Tj ET\n" },
+    ]
+  ) assertEquals(await bodyInvoice({ ...src, ...change }), null);
+});
+
+Deno.test("generic scans with no filename hints are eligible for local OCR without enabling delivery", async () => {
+  const large = new Uint8Array(90_000);
+  large.set([255, 216, 255]);
+  const files = ["photo.jpg", "logo.png", "small.jpg"];
+  const box = mailbox({
+    search: () => Promise.resolve({ messages: [{ ...message, subject: "Documents" }], more: false }),
+    attachments: () =>
+      Promise.resolve({
+        manifest: files.map((filename, index) => ({
+          index,
+          filename,
+          mime_type: "image/jpeg",
+          size_bytes: index === 2 ? 1200 : large.length,
+        })),
+        load: (index) => {
+          assertEquals(index, 0);
+          return Promise.resolve("sample");
+        },
+      }),
+    decode: () => large,
+  });
+  const page = await scanInvoicePage(box, scan);
+  assertEquals(page.items.length, 1);
+  assertEquals(page.items[0].reason, "image");
+  assertEquals(page.items[0].kind, "unknown");
+  assertEquals(page.items[0].confident, false);
 });

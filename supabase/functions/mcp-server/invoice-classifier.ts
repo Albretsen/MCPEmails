@@ -12,6 +12,7 @@ export type InvoiceSource = {
 };
 export type InvoiceCandidate = InvoiceSource & {
   sender: string;
+  supplier?: string;
   date: string;
   kind: "invoice" | "receipt" | "credit" | "unknown";
   number: string | null;
@@ -124,6 +125,7 @@ export type Evidence = {
   // A non-null obstacle always disables automatic delivery.
   obstacle?: "locked" | "portal" | "image" | "too_large" | "unreadable" | "incomplete";
   approvalRequired?: boolean;
+  allowUnlabelledImage?: boolean;
 };
 
 export function classifyInvoice(input: Evidence) {
@@ -133,7 +135,10 @@ export function classifyInvoice(input: Evidence) {
   if (exclude.test(hints) || exclude.test(head) || sensitive.test(hints) || sensitive.test(text)) return null;
   const title = documentKind(head);
   const kind = title === "unknown" ? documentKind(hints) : title;
-  if (kind === "unknown" || (input.obstacle === "image" && /logo|signature|banner|avatar/i.test(input.filename))) {
+  if (
+    (kind === "unknown" && !(input.obstacle === "image" && input.allowUnlabelledImage)) ||
+    (input.obstacle === "image" && /logo|signature|banner|avatar/i.test(input.filename))
+  ) {
     return null;
   }
   const numbers = new Set(Array.from(text.matchAll(numberLabel), (match) => match[1]).filter((n) => /\d/.test(n)));

@@ -21,8 +21,24 @@ worker reopens the attachment by source reference and compares its
 digest before preview or delivery. A changed or missing source cannot
 be delivered. PDFs are parsed locally. JPEG and PNG attachments, scanned
 PDFs, locked files and portal notices need review when recognized.
-There is no OCR. Each source file is limited to 15 MiB. A ZIP contains
-at most 25 files and 50 MiB of source data.
+The web worker runs an English OCR model locally on JPEG and PNG images
+and the first two pages of scanned PDFs. OCR accepts inputs up to 6 MiB,
+with a 13-megapixel image limit. When a
+message has no suitable attachment, a labelled number, date, currency and
+total can produce a review-only PDF summary. This is a reference copy.
+Reopening it regenerates the PDF and checks its digest. The original
+email stays in the mailbox. Both OCR and email summaries require manual
+approval. Each source file is limited to 15 MiB. A ZIP contains at most
+25 source files (50 MiB total) and a UTF-8 invoices.csv manifest.
+
+The dashboard filters by UTC receipt month and searches the allowed
+inboxes by sender name or address, invoice number, amount and filename.
+Terms travel in a request header. Searches use decrypted fields in memory.
+When three consecutive months each have one invoice from the same sender
+within a five-day range, the unfiltered dashboard flags a possible gap
+after the latest usual day plus three days. It checks this month and the
+previous month, ignoring duplicate and skipped records. A gap only means
+that the invoice is absent from collected documents. It triggers no mail.
 
 An automatic match needs an unambiguous invoice identity, date, total,
 currency, matching customer name, authenticated sender and permission to

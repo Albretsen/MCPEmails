@@ -1,3 +1,4 @@
+import { invoiceCsv, invoiceFilter, recurring } from './bookkeeping.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -25,7 +26,7 @@ const settings: Settings = {
 };
 const file = {
   sender: 'shop@example.test',
-  kind: 'invoice',
+  kind: 'invoice' as const,
   attachmentId: '1',
   confident: true,
   reason: 'matched',
@@ -76,4 +77,76 @@ test('ciphertext and fingerprints are tenant scoped', () => {
   assert.deepEqual(open('a', payload), file);
   assert.throws(() => open('b', payload));
   assert.notEqual(fingerprint('a', file.sender), fingerprint('b', file.sender));
+});
+
+
+const entry = {
+  id: inbox,
+  inboxId: inbox,
+  supplier: 'Nord Café',
+  sender: 'accounts@shop.example',
+  kind: 'invoice' as const,
+  amount: '1.234,50',
+  currency: 'NOK',
+  status: 'review',
+  delivered: [],
+  sourceType: 'attachment',
+  issueDate: '2026-01-31',
+  filename: 'file.pdf',
+  number: 'AB-982',
+  receivedAt: '2026-02-01T01:00:00+01:00',
+  updatedAt: '',
+  reason: 'image',
+  hasFile: true,
+};
+test('search matches supplier, sender, number and local amounts within the UTC receipt month', () => {
+  for (const q of ['nord cafe', 'Café', 'shop.example', 'AB982', '1,234.50', '1234,50', '1 234,50']) {
+    assert.ok(invoiceFilter(encodeURIComponent(q), '2026-02')(entry), q);
+  }
+  assert.ok(!invoiceFilter('Nord', '2026-01')(entry));
+  assert.ok(!invoiceFilter('unknown', '')(entry));
+  assert.throws(() => invoiceFilter('%', ''));
+  assert.throws(() => invoiceFilter('', '2026-13'));
+  assert.throws(() => invoiceFilter('a'.repeat(81), ''));
+});
+test('export safely quotes values, neutralizes formulas and matches archive names', () => {
+  const bytes = invoiceCsv([
+    { item: { ...entry, supplier: '\t=SUM(1,2)', number: 'A"4\nB' }, filename: 'abc-file.pdf' },
+  ]);
+  assert.deepEqual([...bytes.slice(0, 3)], [239, 187, 191]);
+  const rows = new TextDecoder().decode(bytes).split('\r\n');
+  assert.equal(rows.length, 3);
+  assert.ok(rows[1].startsWith('"\'=SUM(1,2)"'));
+  assert.ok(rows[1].includes('"A""4 B"'));
+  assert.ok(rows[1].includes('"1234.50","NOK"'));
+  assert.ok(rows[1].endsWith('"abc-file.pdf"'));
+});
+test('recurring alerts need three consistent months and a grace period, clear when received', () => {
+  const seed = (now: string, excluded: string[] = []) => {
+    const h = recurring(new Date(now), excluded);
+    for (const receivedAt of ['2025-10-04', '2025-11-05', '2025-12-04']) h.add({ ...entry, receivedAt });
+    return h;
+  };
+  assert.deepEqual(seed('2026-01-08').missing(), []);
+  assert.deepEqual(seed('2026-01-09', [entry.sender]).missing(), []);
+  const h = seed('2026-01-09');
+  h.add({ ...entry, status: 'duplicate', receivedAt: '2025-11-05' });
+  h.add({ ...entry, kind: 'receipt', receivedAt: '2026-01-05' });
+  assert.deepEqual(h.missing(), [{ supplier: entry.sender, month: '2026-01', expectedDay: 4 }]);
+  h.add({ ...entry, receivedAt: '2026-01-05' });
+  assert.deepEqual(h.missing(), []);
+  const frequent = seed('2026-01-09');
+  frequent.add({ ...entry, receivedAt: '2025-11-07' });
+  assert.deepEqual(frequent.missing(), []);
+  const end = recurring(new Date('2028-03-05'), []);
+  for (const receivedAt of ['2027-11-30', '2027-12-31', '2028-01-31']) end.add({ ...entry, receivedAt });
+  assert.deepEqual(end.missing(), [{ supplier: entry.sender, month: '2028-02', expectedDay: 29 }]);
+});
+test('body summaries and OCR cannot be automated even if marked confident', () => {
+  for (const item of [
+    { ...file, attachmentId: 'body' },
+    { ...file, reason: 'ocr_review' },
+  ]) {
+    assert.equal(classify(item, settings, false, false).status, 'review');
+  }
 });
