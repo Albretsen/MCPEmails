@@ -212,7 +212,10 @@ const VENDORS: readonly Vendor[] = [
     label: 'Meta AI',
     substrings: [],
     words: [],
-    hosts: new Set(['agent.meta.ai']),
+    // Meta redirects the original agent.meta.ai callback to muse.ai.
+    // Verify only the OAuth endpoint, never other routes on either host.
+    hosts: new Set(['agent.meta.ai', 'muse.ai']),
+    paths: /^\/api\/hatch\/oauth\/callback$/,
     schemes: new Set(),
   },
   {
@@ -334,6 +337,7 @@ export function vendorForWebRedirect(redirectUri: string): VendorId | null {
   if (!id) return null;
   const paths = VENDOR_BY_ID.get(id)?.paths;
   if (!paths) return id;
+  if (id === 'meta' && (url.protocol !== 'https:' || url.port || url.username || url.password)) return null;
   // url.search/url.hash are '' for both "no ?" and a bare "?"; check the raw
   // string too so "...mcpemails_com?" or "#" is not accepted either.
   if (url.search !== '' || url.hash !== '' || /[?#]/.test(redirectUri)) return null;

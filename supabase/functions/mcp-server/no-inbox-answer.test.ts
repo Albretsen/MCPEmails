@@ -48,6 +48,8 @@ Deno.test("provider guess from the account email domain", () => {
 });
 
 Deno.test("client from user agent, then key name", () => {
+  assertEquals(chatClientFor("Muse/1.0", null), "muse");
+  assertEquals(chatClientFor(null, "OAuth: Muse"), "muse");
   assertEquals(chatClientFor("Claude-User", null), "claude");
   assertEquals(chatClientFor("claude-code/2.0.1", null), "claude_code");
   assertEquals(chatClientFor("openai-mcp/1.0", null), "chatgpt");

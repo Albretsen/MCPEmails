@@ -133,8 +133,8 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "0f8cae4dd83a1407318a7372f768fd9a16df0101c9191e13aa3ff2337dad51b4",
-      "length": 89712
+      "sha256": "a37ca4374329f892386a14ded62e48ab0671b2674f2e5a626434cbeda9c6cd0d",
+      "length": 95484
     },
     "dbCalls": [
       "GET api_keys",
@@ -165,8 +165,8 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "c62bc7bf5a5c7b418e0d2c6c1e9473d238e752bcda303d243a6576c02c587288",
-      "length": 116972
+      "sha256": "017b7549293b34fbb1f68031ae70a55a423dda90f0d9a25a4c6ff2e31a675b85",
+      "length": 122856
     },
     "dbCalls": [
       "GET api_keys",
@@ -218,7 +218,7 @@
       "access-control-max-age": "86400",
       "content-type": "application/json"
     },
-    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32602,\"message\":\"Unknown tool: no_such_tool\",\"data\":{\"available_tools\":[\"inbox_list\",\"email_read\",\"email_save_to_cloud\",\"email_organize\",\"email_search_and_move\",\"email_delete\",\"email_compose\",\"folder_list\",\"folder\",\"draft_list\",\"draft\",\"schedule_list\",\"schedule\",\"signature_get\",\"signature_set\",\"automation_read\",\"automation\",\"contact_search\",\"approval_review\",\"approval_decide\",\"approval_update\",\"approval_schedule\",\"bulk_execute\",\"bulk_cancel\",\"draft_read\",\"draft_editor_save\",\"draft_editor_hide\",\"card_automation\"]}}}",
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32602,\"message\":\"Unknown tool: no_such_tool\",\"data\":{\"available_tools\":[\"inbox_list\",\"email_read\",\"email_save_to_cloud\",\"email_organize\",\"email_search_and_move\",\"email_delete\",\"email_compose\",\"folder_list\",\"folder\",\"draft_list\",\"draft\",\"schedule_list\",\"schedule\",\"inbox_memory\",\"inbox_review_start\",\"inbox_review_finish\",\"inbox_review_discard\",\"inbox_shortcut_save\",\"inbox_shortcut_remove\",\"inbox_shortcut_use\",\"signature_get\",\"signature_set\",\"automation_read\",\"automation\",\"contact_search\",\"approval_review\",\"approval_decide\",\"approval_update\",\"approval_schedule\",\"bulk_execute\",\"bulk_cancel\",\"draft_read\",\"draft_editor_save\",\"draft_editor_hide\",\"card_automation\"]}}}",
     "dbCalls": [
       "GET mcp_client_capabilities",
       "GET workspaces",
@@ -485,8 +485,8 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "0f8cae4dd83a1407318a7372f768fd9a16df0101c9191e13aa3ff2337dad51b4",
-      "length": 89712
+      "sha256": "a37ca4374329f892386a14ded62e48ab0671b2674f2e5a626434cbeda9c6cd0d",
+      "length": 95484
     },
     "dbCalls": [
       "GET api_keys",
@@ -567,8 +567,8 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "0f8cae4dd83a1407318a7372f768fd9a16df0101c9191e13aa3ff2337dad51b4",
-      "length": 89712
+      "sha256": "a37ca4374329f892386a14ded62e48ab0671b2674f2e5a626434cbeda9c6cd0d",
+      "length": 95484
     },
     "dbCalls": [
       "GET api_keys",
@@ -599,8 +599,8 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "0f8cae4dd83a1407318a7372f768fd9a16df0101c9191e13aa3ff2337dad51b4",
-      "length": 89712
+      "sha256": "a37ca4374329f892386a14ded62e48ab0671b2674f2e5a626434cbeda9c6cd0d",
+      "length": 95484
     },
     "dbCalls": [
       "GET api_keys",
@@ -631,8 +631,8 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "0f8cae4dd83a1407318a7372f768fd9a16df0101c9191e13aa3ff2337dad51b4",
-      "length": 89712
+      "sha256": "a37ca4374329f892386a14ded62e48ab0671b2674f2e5a626434cbeda9c6cd0d",
+      "length": 95484
     },
     "dbCalls": [
       "GET api_keys",
@@ -663,8 +663,8 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "0f8cae4dd83a1407318a7372f768fd9a16df0101c9191e13aa3ff2337dad51b4",
-      "length": 89712
+      "sha256": "a37ca4374329f892386a14ded62e48ab0671b2674f2e5a626434cbeda9c6cd0d",
+      "length": 95484
     },
     "dbCalls": [
       "GET api_keys",
@@ -1072,8 +1072,8 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "0f8cae4dd83a1407318a7372f768fd9a16df0101c9191e13aa3ff2337dad51b4",
-      "length": 89712
+      "sha256": "a37ca4374329f892386a14ded62e48ab0671b2674f2e5a626434cbeda9c6cd0d",
+      "length": 95484
     },
     "dbCalls": [
       "GET api_keys",

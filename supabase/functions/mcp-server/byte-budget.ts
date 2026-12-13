@@ -162,6 +162,16 @@ export class ByteTicket {
   forced = false;
   /** Refused for CPU: a key's third parallel heavy call on a worker near its limit. */
   cpuRefused = false;
+  summaryBytes = 0;
+  chargedBytes = 0;
+  graphAttempts = 0;
+  graphPeakSlots = 0;
+  graphWaitMs = 0;
+  graphRetryMs = 0;
+  graphResponseBytes = 0;
+  graphUnknownSizes = 0;
+  selectiveReads = 0;
+  skippedAttachmentBytes = 0;
   /**
    * The worker's CPU estimate said this transfer could finish it off, so it
    * waited for the worker's other transfers to finish first (never refused).
@@ -521,8 +531,40 @@ export async function reserveForIncomingBytes(rawBytes: number): Promise<void> {
   // Below this a reservation is noise: an ordinary read's message is small
   // and should not pay for the bookkeeping (or start the memory sampler).
   if (!ticket || !Number.isFinite(rawBytes) || rawBytes < RESERVE_FLOOR_BYTES) return;
+  ticket.chargedBytes += rawBytes;
   await chargeWorkerCpu(ticket, rawBytes);
   await ticket.reserve(estimatePeakBytes(ticket.use, rawBytes));
+}
+
+// A summary FETCH can contain thousands of small literals. Charge the
+// command as a whole before tokenizing, including bytes drained on the
+// wire. Only retained data contributes to the memory reservation. A call
+// already holding bytes must not wait on another holder doing the same.
+export async function chargeSummaryFetch(bytes: number, retained: number): Promise<void> {
+  const t = currentByteTicket();
+  if (!t || t.released || bytes <= 0) return;
+  t.summaryBytes += bytes;
+  await chargeWorkerCpu(t, bytes, t.bytes === 0, t.summaryBytes);
+  if (retained >= RESERVE_FLOOR_BYTES) {
+    await t.reserve(estimatePeakBytes("read", retained));
+  }
+}
+
+/** Operation metrics, without addresses, IDs, URLs or message data. */
+export function operationMetrics(t = currentByteTicket()): Record<string, number> {
+  if (!t) return {};
+  return {
+    estimated_cpu_ms: Math.round(WORKER_CPU_MODEL.perCallMs +
+      (t.chargedBytes + t.summaryBytes) / MB * WORKER_CPU_MODEL.perRawMbMs),
+    ...(t.summaryBytes ? { summary_wire_bytes: t.summaryBytes, ms_summary_parse: Math.round(t.stages.summary_parse ?? 0) } : {}),
+    ...(t.chargedBytes ? { large_transfer_bytes: t.chargedBytes } : {}),
+    ...(t.selectiveReads ? { selective_reads: t.selectiveReads, skipped_attachment_bytes: t.skippedAttachmentBytes } : {}),
+    ...(t.graphAttempts ? {
+      graph_attempts: t.graphAttempts, graph_peak_slots: t.graphPeakSlots,
+      graph_queue_ms: t.graphWaitMs, graph_retry_ms: t.graphRetryMs,
+      graph_declared_bytes: t.graphResponseBytes, graph_unknown_sizes: t.graphUnknownSizes,
+    } : {}),
+  };
 }
 
 // ── The worker's CPU budget ─────────────────────────────────────────────────
@@ -580,10 +622,10 @@ export function workerCpuEstimate(): number {
   return workerCpuEstimateMs;
 }
 
-async function chargeWorkerCpu(ticket: ByteTicket, rawBytes: number): Promise<void> {
+async function chargeWorkerCpu(ticket: ByteTicket, rawBytes: number, canWait = true, cumulative = rawBytes): Promise<void> {
   const cost = (rawBytes / MB) * WORKER_CPU_MODEL.perRawMbMs;
   if (
-    cost > WORKER_CPU_MODEL.alwaysAllowMs &&
+    canWait && cumulative / MB * WORKER_CPU_MODEL.perRawMbMs > WORKER_CPU_MODEL.alwaysAllowMs &&
     workerCpuEstimateMs + cost > WORKER_CPU_MODEL.budgetMs &&
     ticket.budget.othersHoldBytes(ticket)
   ) {

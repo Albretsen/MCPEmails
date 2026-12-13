@@ -3,12 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { chipClientLabel, normalizeChipClient } from '@/lib/onboarding/clients.mjs';
-
-/** Where "Open <client>" goes. Only the two chat apps with a web page to land on. */
-const CLIENT_HOME = Object.freeze({
-  claude: 'https://claude.ai/new',
-  chatgpt: 'https://chatgpt.com/',
-});
+import { openClientHref } from '@/lib/onboarding/connect-steps.mjs';
 
 /**
  * "Connected. Go back to Claude and ask again." The end of a connect that
@@ -25,7 +20,7 @@ export function ChatReturnPanel({ client = null, dashboardHref = null, onClose =
   const t = useTranslations('onboarding.chatReturn');
   const id = normalizeChipClient(client);
   const label = id ? chipClientLabel(id) : t('yourApp');
-  const home = id ? CLIENT_HOME[id] ?? null : null;
+  const home = openClientHref(id);
   const prompt = t('prompt');
   const [copied, setCopied] = useState(false);
 

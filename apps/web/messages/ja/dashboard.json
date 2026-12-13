@@ -42,6 +42,11 @@
       "step2": "\"HTTP (HTTP or Server-Sent Events)\"を選び、上のURLを貼り付けて、サーバーIDにMCPEmailsと入力します。",
       "step3": "\"Global\"、続いて\"Copilot Global\"（~/.copilot/mcp-config.jsonに保存）を選び、MCPEmailsのログイン確認を承認します。"
     },
+    "muse": {
+      "step1": "muse.aiで、上記のURLとStreamable HTTP、OAuthを使ってMCPEmailsのカスタムコネクタを作成するようMuseに依頼します。",
+      "step2": "mcpemails.comでログインします。まずは受信トレイを1つ選択し、読み取り専用のアクセスを許可します。",
+      "step3": "接続した受信トレイの一覧を表示するようMuseに依頼します。"
+    },
     "cline": {
       "step1": "Clineパネルで「MCP Servers」アイコンをクリックし、「Remote Servers」タブを開きます。",
       "step2": "名前を入力し、上のURLを貼り付けます。",

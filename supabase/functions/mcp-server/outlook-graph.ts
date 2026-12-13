@@ -46,6 +46,8 @@
 //     https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow#refresh-the-access-token
 // ---------------------------------------------------------------------------
 
+import { currentByteTicket } from "./byte-budget.ts";
+import { graphQueue } from "./graph-mailbox.ts";
 import { assertOutboundRecipientsAllowed, outboundAllowlist } from "./outbound-allowlist.ts";
 
 export const GRAPH_BASE = "https://graph.microsoft.com/v1.0";
@@ -129,17 +131,33 @@ export async function fetchWithGraphRetry(
   url: string,
   init: RequestInit,
   policy: GraphRetryPolicy = DEFAULT_GRAPH_RETRY,
+  mailbox?: string,
 ): Promise<Response> {
   let waited = 0;
   for (let attempt = 0;; attempt++) {
-    const resp = await fetch(url, init);
-    if (!RETRYABLE_STATUS.has(resp.status) || attempt >= policy.maxRetries) return resp;
+    const batch = url.endsWith("/$batch");
+    const resp = mailbox
+      ? await graphQueue.run(mailbox, batch, () => fetch(url, init))
+      : await fetch(url, init);
+    const t = currentByteTicket();
+    if (t) {
+      t.graphAttempts++;
+      const size = resp.headers.get("content-length");
+      if (size && /^\d+$/.test(size)) t.graphResponseBytes += Number(size);
+      else t.graphUnknownSizes++;
+    }
+    if (!RETRYABLE_STATUS.has(resp.status)) return resp;
     const asked = parseRetryAfterMs(resp.headers.get("retry-after"));
     const wait = asked ?? 1000 * 2 ** attempt;
-    if (wait > policy.maxSingleWaitMs || waited + wait > policy.maxTotalWaitMs) return resp;
+    const retry = attempt < policy.maxRetries && wait <= policy.maxSingleWaitMs && waited + wait <= policy.maxTotalWaitMs;
+    console.info("[mcp-server] graph_backoff", {
+      batch, status: resp.status, attempt: attempt + 1, wait_ms: retry ? wait : 0, retry,
+    });
+    if (!retry) return resp;
     // The discarded response's body must be released, or Deno holds the
     // connection (and warns about a leaked resource in tests).
     await resp.body?.cancel().catch(() => {});
+    if (t) t.graphRetryMs += wait;
     waited += wait;
     await sleepImpl(wait);
   }
@@ -202,7 +220,7 @@ export async function graphFetch(
     const callerPrefer = headers["Prefer"];
     if (callerPrefer) prefer.push(callerPrefer);
     headers["Prefer"] = prefer.join(", ");
-    return fetchWithGraphRetry(url, { method: init.method ?? "GET", headers, body }, init.retry);
+    return fetchWithGraphRetry(url, { method: init.method ?? "GET", headers, body }, init.retry, graphAuthRecovery.get(token)?.mailbox);
   };
   // A token an earlier 401 in this isolate already replaced is not sent again:
   // the caller may still hold the old string for the rest of its request.
@@ -516,7 +534,27 @@ export async function graphImmutableMessageIds(
     else out.set(hit.id, hit.id);
   }
   const retry: { hit: GraphSearchHit; url: string }[] = [];
+  let retryAt = 0;
+  // A throttled batch must not be immediately replayed as twenty GETs.
+  // Honour the longest delay once for the group, even across batch chunks.
+  let remainingWait = DEFAULT_GRAPH_RETRY.maxTotalWaitMs;
+  const waitUntilReady = async () => {
+    const ms = Math.max(0, retryAt - Date.now());
+    if (ms > DEFAULT_GRAPH_RETRY.maxSingleWaitMs || ms > remainingWait) return false;
+    if (ms) {
+      const ticket = currentByteTicket();
+      if (ticket) ticket.graphRetryMs += ms;
+      remainingWait -= ms;
+      await sleepImpl(ms);
+    }
+    retryAt = 0;
+    return true;
+  };
   for (let i = 0; i < todo.length; i += GRAPH_BATCH_MAX) {
+    if (retryAt && !await waitUntilReady()) {
+      for (const { hit } of todo.slice(i)) out.set(hit.id, hit.id);
+      break;
+    }
     const chunk = todo.slice(i, i + GRAPH_BATCH_MAX);
     const resp = await graphJson(accessToken, "/$batch", "POST", {
       requests: chunk.map(({ url }, j) => ({
@@ -528,6 +566,9 @@ export async function graphImmutableMessageIds(
     });
     if (!resp.ok) {
       await resp.body?.cancel().catch(() => {});
+      if (RETRYABLE_STATUS.has(resp.status)) {
+        retryAt = Date.now() + (parseRetryAfterMs(resp.headers.get("retry-after")) ?? 1000);
+      }
       retry.push(...chunk);
       continue;
     }
@@ -535,6 +576,7 @@ export async function graphImmutableMessageIds(
       responses?: {
         id?: string;
         status?: number;
+        headers?: Record<string, string>;
         body?: { value?: { id?: string; receivedDateTime?: string }[] };
       }[];
     };
@@ -548,6 +590,10 @@ export async function graphImmutableMessageIds(
       if (r.status === 200) {
         out.set(hit.id, pickImmutableId(hit, r.body?.value ?? []) ?? hit.id);
       } else if (r.status === 429 || r.status === 503) {
+        const raw = Object.entries(r.headers ?? {}).find(([k]) => k.toLowerCase() === "retry-after")?.[1];
+        const delay = parseRetryAfterMs(raw == null ? null : String(raw)) ?? 1000;
+        retryAt = Math.max(retryAt, Date.now() + delay);
+        console.info("[mcp-server] graph_batch_throttle", { status: r.status, retry_after_ms: delay });
         retry.push(chunk[j]);
       } else {
         out.set(hit.id, hit.id);
@@ -559,6 +605,10 @@ export async function graphImmutableMessageIds(
   }
   // A throttled or failed batch leg: one plain GET each, which carries the
   // shared Retry-After handling. Sequential, since throttling is why we are here.
+  if (retryAt && !await waitUntilReady()) {
+    for (const { hit } of retry) out.set(hit.id, hit.id);
+    return out;
+  }
   for (const { hit, url } of retry) {
     try {
       const r = await graphFetch(accessToken, url);
@@ -845,6 +895,7 @@ export function classifyGraphMailboxResponse(
 }
 
 interface GraphAuthRecovery {
+  mailbox?: string;
   /** The token was minted by a refresh (or the code exchange) in this request. */
   fresh: boolean;
   /** Force one refresh; resolves to the new token. Throws outlook_auth_failed on invalid_grant. */
@@ -959,6 +1010,8 @@ export interface OutlookTokenRow {
 }
 
 export interface OutlookTokenDeps {
+  /** Stable across access-token rotations and different connections to this mailbox. */
+  mailbox?: string;
   clientId: string | undefined;
   clientSecret: string | undefined;
   /** `OUTLOOK_TENANT_ID`; see {@link outlookAuthority}. */
@@ -1078,6 +1131,7 @@ function registerOutlookRecovery(
   deps: OutlookTokenDeps,
 ): void {
   registerGraphAuthRecovery(token, {
+    mailbox: deps.mailbox,
     fresh,
     refresh: async () => {
       if (!row.oauth_refresh_token) {
@@ -1731,7 +1785,7 @@ export async function graphUploadLargeAttachment(
       },
       // Fetch only accepts non-shared views.
       body: chunk.buffer instanceof ArrayBuffer ? chunk as Uint8Array<ArrayBuffer> : chunk.slice(),
-    });
+    }, DEFAULT_GRAPH_RETRY, graphAuthRecovery.get(accessToken)?.mailbox);
     if (!put.ok) {
       // Abandon the session so the half-written attachment does not linger.
       await fetch(uploadUrl, { method: "DELETE" }).then((r) => r.body?.cancel()).catch(() => {});

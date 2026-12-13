@@ -42,6 +42,11 @@
       "step2": "Scegli \"HTTP (HTTP or Server-Sent Events)\", incolla l'URL qui sopra e inserisci MCPEmails come ID del server.",
       "step3": "Scegli \"Global\", poi \"Copilot Global\" (salvato in ~/.copilot/mcp-config.json) e approva la richiesta di accesso con MCPEmails."
     },
+    "muse": {
+      "step1": "Su muse.ai, chiedi a Muse di creare un connettore personalizzato MCPEmails con l’URL qui sopra, Streamable HTTP e OAuth.",
+      "step2": "Accedi su mcpemails.com. Per iniziare, scegli una casella e consenti solo la lettura.",
+      "step3": "Chiedi a Muse di elencare le caselle collegate."
+    },
     "cline": {
       "step1": "Nel pannello di Cline, fai clic sull'icona MCP Servers, poi apri la scheda \"Remote Servers\".",
       "step2": "Inserisci un nome e incolla l'URL qui sopra.",

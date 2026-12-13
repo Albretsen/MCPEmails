@@ -7,7 +7,7 @@
  * fetchInboxes, etc.).
  *
  * It renders the full dashboard shell with a shimmer sidebar and an
- * Overview page skeleton so the user sees a visually complete layout
+ * route-specific skeleton so the user sees a visually complete layout
  * with no layout shift when real data arrives.
  *
  * The CSS files are imported here because loading.js renders as a
@@ -15,10 +15,18 @@
  * imports are not automatically applied to the fallback.
  */
 
+'use client';
+
+import { usePathname } from 'next/navigation';
+import InvoiceLoading from '../../components/dashboard/InvoiceSkeleton';
 import { SkeletonDashboardShell } from '../../components/dashboard/Skeletons';
 import '../../styles/dashboard.css';
+import '../../styles/invoices.css';
 import '../../styles/theme.css';
 
 export default function DashboardLoading() {
-  return <SkeletonDashboardShell />;
+  const pathname = usePathname();
+  return <SkeletonDashboardShell>
+    {pathname?.replace(/\/$/, '') === '/dashboard/invoices' ? <InvoiceLoading /> : null}
+  </SkeletonDashboardShell>;
 }

@@ -372,6 +372,16 @@ export const MCP_CLIENTS = [
 }`,
   },
   {
+    k: 'muse',
+    name: 'Muse',
+    sub: 'Meta',
+    color: '#0866FF',
+    logo: 'muse',
+    oauth: true,
+    guide: 'https://www.meta.com/help/superintelligence/1687253048996149/',
+    stepKeys: ['clients.muse.step1', 'clients.muse.step2', 'clients.muse.step3'],
+  },
+  {
     k: 'cline',
     name: 'Cline',
     sub: 'Remote Servers',
