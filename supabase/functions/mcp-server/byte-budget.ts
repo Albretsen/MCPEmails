@@ -177,6 +177,8 @@ export class ByteTicket {
     return null;
   }
   chargedBytes = 0;
+  graphFolderPages = 0;
+  previewReused = 0;
   graphAttempts = 0;
   graphPeakSlots = 0;
   graphWaitMs = 0;
@@ -586,6 +588,8 @@ export function operationMetrics(t = currentByteTicket()): Record<string, number
     ...(t.summaryBytes ? { summary_wire_bytes: t.summaryBytes, ms_summary_parse: Math.round(t.stages.summary_parse ?? 0) } : {}),
     ...(t.summaryRows ? { summary_rows: t.summaryRows, preview_discarded_bytes: t.previewDiscarded,
       preview_extension_bytes: t.previewExtraBytes } : {}),
+    ...(t.graphFolderPages ? { graph_batched_folder_pages: t.graphFolderPages } : {}),
+    ...(t.previewReused ? { preview_reused: t.previewReused } : {}),
     ...(t.sharedListing ? { shared_listing: 1 } : {}),
     ...(t.sectionProbes ? { section_probes: t.sectionProbes, section_probe_ms: Math.round(t.sectionProbeMs) } : {}),
     ...t.sectionReasons,

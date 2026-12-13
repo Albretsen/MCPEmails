@@ -264,7 +264,7 @@ Deno.test("include_folders means the same thing in all three tools", () => {
     // fallbacks (archive on Gmail over IMAP is All Mail). See resolveFolderId.
     // `imapMailboxes` since 2026-10-15: one LIST for the whole list, not one
     // per entry. Strictness is unchanged.
-    "{ strict: true, session, forRead: true, imapMailboxes }",
+    "{ strict: true, session, forRead: true, imapMailboxes, outlookFolders }",
   );
   for (const name of SEARCH_HANDLERS) {
     assertStringIncludes(

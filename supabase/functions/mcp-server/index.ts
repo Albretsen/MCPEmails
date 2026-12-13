@@ -15571,6 +15571,7 @@ async function searchImapMessages(
    * a partial set is not one they may act on.
    */
   deadlineAtMs?: number,
+  envelopeOnly = false,
 ): Promise<SearchEmailsResult> {
   if (!imapConfigured(inbox)) {
     throw new Error("imap_auth_failed");
@@ -15638,7 +15639,7 @@ async function searchImapMessages(
     const singlePass = searchFolders.length === 1;
 
     let total = 0;
-    const candidates: Array<{ folder: string; summary: ImapMessageSummary }> = [];
+    const candidates: Array<{ folder: string; summary: ImapMessageSummary; time: number }> = [];
     const folderTimesMs: number[] = [];
     let skippedFolders: string[] = [];
     for (const [index, folder] of searchFolders.entries()) {
@@ -15662,23 +15663,21 @@ async function searchImapMessages(
       // is going to read it.
       const summaries = await client.fetchSummaries(candidateUids, {
         includePreview: singlePass && needPreview,
+        rank: !singlePass && needPreview,
+        envelopeOnly,
       });
-      for (const summary of summaries) candidates.push({ folder, summary });
+      for (const summary of summaries) {
+        const date = Date.parse(summary.envelope.date ?? "");
+        candidates.push({ folder, summary, time: Number.isFinite(date) ? date : -Infinity });
+      }
       folderTimesMs.push(imapClockMs() - folderStartedMs);
     }
     const searchedFolders = searchFolders.slice(0, searchFolders.length - skippedFolders.length);
 
     // Sort by envelope date descending; messages with an unparseable/absent date
     // sort last, tie-broken by UID descending (newest arrival first).
-    const sorted = candidates.slice().sort((a, b) => {
-      const da = Date.parse(a.summary.envelope.date ?? "");
-      const db = Date.parse(b.summary.envelope.date ?? "");
-      const va = Number.isFinite(da) ? da : -Infinity;
-      const vb = Number.isFinite(db) ? db : -Infinity;
-      if (vb !== va) return vb - va;
-      return b.summary.uid - a.summary.uid;
-    });
-    const rankedPage = sorted.slice(offset, offset + limit);
+    candidates.sort((a, b) => a.time === b.time ? b.summary.uid - a.summary.uid : b.time - a.time);
+    const rankedPage = candidates.slice(offset, offset + limit).map(({folder, summary}) => ({folder, summary}));
 
     // `preview` is a declared string field in the tool response, so a
     // multi-folder search fetches it for the final page only, once the global
@@ -15688,17 +15687,14 @@ async function searchImapMessages(
     //
     // Skipped entirely for the single-folder case, where the ranking pass above
     // already carried the preview, and for the callers that never read one.
-    // What is NOT done is narrowing this pass to the body prefix alone:
-    // fetchSummaries issues one fixed `UID FETCH (UID FLAGS ENVELOPE
-    // BODYSTRUCTURE BODY.PEEK[1]<0.2048>)`, so asking for less would mean a new
-    // command shape in imap-client.ts, and the single-folder skip already
-    // removes this pass from every call that was measurably hurting.
+    // The second pass asks only for current flags and the preview if the
+    // folder and UIDVALIDITY still match the ranking pass.
     let page = rankedPage;
     if (!singlePass && needPreview) {
-      const pageByFolder = new Map<string, number[]>();
+      const pageByFolder = new Map<string, Map<number, ImapMessageSummary>>();
       for (const { folder, summary } of rankedPage) {
-        const uids = pageByFolder.get(folder) ?? [];
-        uids.push(summary.uid);
+        const uids = pageByFolder.get(folder) ?? new Map<number, ImapMessageSummary>();
+        uids.set(summary.uid, summary);
         pageByFolder.set(folder, uids);
       }
       const previews = new Map<string, ImapMessageSummary>();
@@ -15706,7 +15702,7 @@ async function searchImapMessages(
       // the ranked page below remains the authority for the response order.
       for (const [folder, uids] of session.selectedFirst(pageByFolder)) {
         await session.select(folder);
-        const summaries = await client.fetchSummaries(uids);
+        const summaries = await client.fetchSummaries([...uids.keys()], { ranked: uids });
         for (const summary of summaries) previews.set(`${folder}\u0000${summary.uid}`, summary);
       }
       page = rankedPage.map(({ folder, summary }) => ({
@@ -25411,6 +25407,7 @@ async function resolveFolderId(
      * create a mailbox, so the listing cannot go stale between entries.
      */
     imapMailboxes?: ImapMailboxInfo[];
+    outlookFolders?: FolderReference[];
   } = {},
 ): Promise<string> {
   const trimmed = nameOrId.trim();
@@ -25451,7 +25448,7 @@ async function resolveFolderId(
     : null;
   const folders = imapMailboxes
     ? imapFolderReferences(imapMailboxes)
-    : await folderReferencesForProvider(inbox, opts.session);
+    : opts.outlookFolders ?? await folderReferencesForProvider(inbox, opts.session);
 
   // ── Exact id, then exact name: a real folder outranks a role ──────────────
   // `nameOrId`, not `trimmed` — a mailbox whose name really does carry leading
@@ -25667,6 +25664,7 @@ async function resolveIncludeFolders(
   // IMAP: ONE LIST for the whole list of entries, taken on the first entry that
   // needs it ("inbox" never does). See resolveFolderId's `imapMailboxes`.
   let imapMailboxes: ImapMailboxInfo[] | undefined = listed;
+  let outlookFolders: FolderReference[] | undefined;
   for (const [index, f] of includeFolders.entries()) {
     if (!f.trim()) continue;
     // `"*"` reaches here only from search_and_move / search_and_delete:
@@ -25686,7 +25684,10 @@ async function resolveIncludeFolders(
       imapMailboxes = await imapMailboxListing(inbox, session);
     }
     // `forRead`: include_folders only ever scopes a SEARCH, in all three tools.
-    const id = await resolveFolderId(inbox, f, { strict: true, session, forRead: true, imapMailboxes })
+    if (!outlookFolders && inbox.provider === "outlook" && lookupCanonicalAlias(f.trim())?.aliases[0] !== "inbox") {
+      outlookFolders = await folderReferencesForProvider(inbox, session);
+    }
+    const id = await resolveFolderId(inbox, f, { strict: true, session, forRead: true, imapMailboxes, outlookFolders })
       .catch((err) => {
         // Say WHERE in the list it failed. Position and length, never the entry.
         if (err instanceof FolderTargetError && err.details) {
@@ -30354,6 +30355,8 @@ async function executeSearchAndMove(
               resolvedIncludeFolders,
               false,
               session ?? undefined,
+              undefined,
+              true, // only message IDs and the plan's envelope sample are consumed
             );
           break;
         default:
@@ -30748,6 +30751,8 @@ async function executeSearchAndDelete(
               resolvedIncludeFolders,
               false,
               session ?? undefined,
+              undefined,
+              true, // only message IDs and the plan's envelope sample are consumed
             );
           break;
         default:
