@@ -51,6 +51,7 @@ function InboxPanel({ inbox, t, locale, manage }) {
         const res = await fetch(endpoint, { cache: 'no-store', signal });
         if (!res.ok) throw new Error();
         const value = await res.json();
+        if (!Array.isArray(value?.waiting)) throw new Error();
         if (!signal?.aborted) {
           setData(value);
           setError('');

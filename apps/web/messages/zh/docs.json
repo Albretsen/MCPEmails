@@ -377,7 +377,7 @@
         "kind": "document 或 workflow",
         "name": "名称",
         "query": "搜索词或指令",
-        "days": "文档搜索天数（1–365）"
+        "days": "文档搜索天数（1-365）"
       }
     },
     "inbox_shortcut_remove": {

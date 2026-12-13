@@ -419,7 +419,7 @@
         "kind": "document eller workflow",
         "name": "Navn på snarvei",
         "query": "Søkeord eller instruksjoner",
-        "days": "Antall dager tilbake for dokumentsøk (1–365)"
+        "days": "Antall dager tilbake for dokumentsøk (1-365)"
       }
     },
     "inbox_shortcut_remove": {

@@ -419,7 +419,7 @@
         "kind": "document o workflow",
         "name": "Nombre del acceso",
         "query": "Términos o instrucciones",
-        "days": "Periodo de búsqueda en días (1–365)"
+        "days": "Periodo de búsqueda en días (1-365)"
       }
     },
     "inbox_shortcut_remove": {

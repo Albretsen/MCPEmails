@@ -419,7 +419,7 @@
         "kind": "document oder workflow",
         "name": "Name des Kurzbefehls",
         "query": "Suchbegriffe oder Anweisungen",
-        "days": "Suchzeitraum in Tagen (1–365)"
+        "days": "Suchzeitraum in Tagen (1-365)"
       }
     },
     "inbox_shortcut_remove": {

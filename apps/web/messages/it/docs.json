@@ -419,7 +419,7 @@
         "kind": "document or workflow",
         "name": "Shortcut name",
         "query": "Search terms or instructions",
-        "days": "Document lookback in days (1–365)"
+        "days": "Document lookback in days (1-365)"
       }
     },
     "inbox_shortcut_remove": {

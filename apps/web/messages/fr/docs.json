@@ -419,7 +419,7 @@
         "kind": "document ou workflow",
         "name": "Nom du raccourci",
         "query": "Termes ou instructions",
-        "days": "Période de recherche en jours (1–365)"
+        "days": "Période de recherche en jours (1-365)"
       }
     },
     "inbox_shortcut_remove": {
