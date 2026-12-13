@@ -166,3 +166,13 @@ Deno.test("pinnedRelayFor ignores the breaker: a pinned mailbox has nothing to f
     assert(pinnedRelayFor("someone@example.it", "relay") !== null);
   });
 });
+
+Deno.test("only automatic unpinned BOL connections may start the guarded slow-dial fallback", async () => {
+  const source = await Deno.readTextFile(new URL("./imap-client.ts", import.meta.url));
+  const branch = source.slice(source.indexOf("// BOL accepts"), source.indexOf("const conn = await ImapClient.dialDirect(cfg);"));
+  assert(branch.includes('mode === "auto" && !directOnly && !relay && cfg.host.toLowerCase() === "imap.bol.com.br"'));
+  assert(branch.includes('relayForFallback() && !relayFallbackCoolingDown(cfg.host, "imap")'));
+  assert(branch.includes('ImapClient.openTransport(cfg, "fallback")'));
+  assert(!branch.includes("greetAndLogin"));
+  assert(source.includes("ImapClient.relayTried.has(err)"));
+});

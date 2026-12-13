@@ -1059,8 +1059,8 @@ export class ImapClient {
       }
       // A direct-only mailbox (MAIL_DIRECT_ONLY_LOGINS or relay_mode "direct")
       // never earns the relay retry, and a pinned one was relayed already.
-      if (directOnly || pinned || ImapClient.relayTried.has(err as object) ||
-          !shouldRetryImapThroughRelay(cfg.host, err)) throw err;
+      if (directOnly || pinned || !shouldRetryImapThroughRelay(cfg.host, err)) throw err;
+      if (err instanceof Error && ImapClient.relayTried.has(err)) throw err;
       try {
         const client = await ImapClient.connectOnce(cfg, timing, "fallback");
         learnRelayHost(cfg.host, "imap", relayReason(err));
