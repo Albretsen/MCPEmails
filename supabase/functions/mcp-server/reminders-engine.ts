@@ -244,7 +244,7 @@ export function followUpDueAt(
   const hasDays = args.days !== undefined && args.days !== null;
   const hasDueAt = args.due_at !== undefined && args.due_at !== null;
   if (hasDays === hasDueAt) {
-    return { ok: false, error: "pass exactly one of `days` (whole days from now) or `due_at` (ISO 8601 with timezone)." };
+    return { ok: false, error: "pass exactly one of `days` (whole days after the message was sent) or `due_at` (ISO 8601 with timezone)." };
   }
   if (hasDays) {
     const days = parseFollowUpDays(args.days, "days");
@@ -294,9 +294,15 @@ export function cleanRfcMessageId(value: string | null | undefined): string | nu
   return bare;
 }
 
-/** True for the `<local@host>` shape the IMAP send path returns as message_id. */
+/**
+ * True for the `<local@host>` shape the IMAP send path returns as message_id,
+ * and for the same id without brackets (a result's `rfc_message_id`). The bare
+ * form allows no ':' after the '@', so an IMAP id ("Folder@x:12") never
+ * qualifies; Gmail and Graph ids carry no '@' at all.
+ */
 export function looksLikeRfcMessageId(value: string): boolean {
-  return /^<[^<>\s"\\]+@[^<>\s"\\]+>$/.test(value.trim());
+  const v = value.trim();
+  return /^<[^<>\s"\\]+@[^<>\s"\\]+>$/.test(v) || /^[^<>\s"\\@]+@[^<>\s"\\@:]+$/.test(v);
 }
 
 // ── Scheduling (pure) ──────────────────────────────────────────────────────

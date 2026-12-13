@@ -38,7 +38,8 @@ export interface SentCardFacts {
   html?: string | null;
   cc?: readonly string[];
   bcc?: readonly string[];
-  attachments?: ReadonlyArray<{ filename: string; data: string }>;
+  /** Base64 `data` for a file sent from bytes; `size_bytes` when only the size is known (a forward). */
+  attachments?: ReadonlyArray<{ filename: string; data: string } | { filename: string; size_bytes: number }>;
 }
 
 export type SentCard =
@@ -71,7 +72,10 @@ export function sentCardForSuccess(facts: SentCardFacts, sentCopyMissing: boolea
     bcc: [...(facts.bcc ?? [])],
     body_text: text.slice(0, SENT_CARD_BODY_MAX),
     truncated: text.length > SENT_CARD_BODY_MAX,
-    attachments: (facts.attachments ?? []).map((a) => ({ filename: a.filename, size_bytes: base64Bytes(a.data) })),
+    attachments: (facts.attachments ?? []).map((a) => ({
+      filename: a.filename,
+      size_bytes: "size_bytes" in a ? a.size_bytes : base64Bytes(a.data),
+    })),
     sent_copy: !sentCopyMissing,
   };
 }

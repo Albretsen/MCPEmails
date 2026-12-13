@@ -24,19 +24,20 @@ Message ids are opaque. Reuse them exactly as a result gave them; never build or
 1. Start with `from` and a `since` a few days or weeks back. Add `subject` if you know a word in it.
 2. Use `body` or `text` only when the cheaper fields cannot find it. On plain IMAP servers they are much slower.
 3. Dates: `since` is on or after, `before` is strictly before. A day-first date like `01-08-2026` is refused. On IMAP, dates match whole days, so `since: "24 hours ago"` also returns mail from earlier that day; check each result's `date`.
-4. Read the matches with `action: "read"` (or `read_batch`) only after the search found the right ones.
+4. `has_attachment` is ignored on IMAP inboxes: search on the other fields, then keep the rows whose `has_attachments` is true.
+5. Read the matches with `action: "read"` (or `read_batch`) only after the search found the right ones.
 
 If a search times out, do not repeat it: list the folder, or search `from` or `subject` with a recent `since`.
 
 ## Which folders a search covers
 
-- Without `include_folders`: IMAP searches INBOX only. Gmail and Outlook search every folder except the trash (and Spam on Gmail).
-- `include_folders` replaces that default: only the folders named are searched. Add `inbox` to keep INBOX, for example `["inbox", "archive", "sent"]`. Under `inbox_id: "all"` the aliases resolve per inbox.
+- Without `include_folders`: IMAP searches INBOX only. Gmail and Outlook search every folder except the trash (and Spam on Gmail). An IMAP result names what it covered in `searched_folders`, so `total: 0` there means "not in these folders", not "does not exist".
+- `include_folders` replaces that default: only the folders named are searched. Add `inbox` to keep INBOX, for example `["inbox", "archive", "sent"]`. Under `inbox_id: "all"` the aliases resolve per inbox. There is no "every folder" value: to search all of an IMAP inbox, pass every name from `folder_list`.
 - On IMAP, mail the user sent is in the Sent folder, so include `sent` when it could be there.
 
 ## Folder names by provider
 
-- Aliases work where the inbox has that role: `inbox`, `sent`, `drafts`, `trash`, `archive`, `spam`.
+- Aliases work where the inbox has that role: `inbox`, `sent`, `drafts`, `trash`, `archive`, `spam`. On IMAP, `folder_list` marks the folder each alias names with `role`.
 - Gmail uses labels. There is no Archive label: archived Gmail mail is mail without the INBOX label, so find it with a search.
 - Outlook folder names are paths such as `Inbox/Receipts`. IMAP names are whatever the server uses, sometimes localized. Use the name or id from `folder_list`.
 

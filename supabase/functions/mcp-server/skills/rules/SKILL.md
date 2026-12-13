@@ -16,7 +16,7 @@ A rule is a stored search plus one action, run on a schedule with no model in th
 ## When it runs
 
 - The first run comes within about a minute of enabling. After that, every `interval_minutes` after the previous run ends. There is no run-now action.
-- It acts only on mail that arrives after it is first enabled, unless `include_past_mail` is true. To test a new rule, send a matching message after enabling it.
+- It acts only on mail that arrives after it is first enabled, unless `include_past_mail` is true. To test a new rule, send a matching message right after enabling it, so it arrives before that first run; mail that arrives after it waits a full interval (15 minutes at the least).
 
 ## Check it
 

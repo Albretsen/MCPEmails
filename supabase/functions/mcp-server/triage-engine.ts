@@ -3296,8 +3296,10 @@ export async function runAutomationTool(
           disabled_reason: null,
           consecutive_failures: 0,
           // Due immediately, so enabling has a visible effect within a minute
-          // rather than one cadence later.
-          next_run_at: nowIso,
+          // rather than one cadence later. Read the clock again here: the
+          // trigger stamps active_from at this update, and nowIso (taken
+          // before the loads above) put next_run_at about a second before it.
+          next_run_at: new Date(deps.now ? deps.now() : Date.now()).toISOString(),
         })
         .eq("id", ruleIdArg)
         .eq("workspace_id", deps.caller.workspace_id)

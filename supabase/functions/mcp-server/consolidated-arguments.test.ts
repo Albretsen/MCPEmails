@@ -394,7 +394,7 @@ Deno.test("a destructive action still refuses, with the owning action named", ()
 });
 
 Deno.test("the read-only allowlist covers the actions the errors actually came from", () => {
-  for (const action of ["list", "search", "read", "read_batch"]) {
+  for (const action of ["list", "search", "read", "read_batch", "send_status"]) {
     assert(allowsLenientArguments("email_read", action), `email_read '${action}' is lenient`);
   }
   assert(allowsLenientArguments("folder", "list"), "folder list is lenient");

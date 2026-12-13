@@ -222,6 +222,10 @@ Deno.test("resources and prompts in the 2026-07-28 shape", async () => {
     const legacy = await run(world(), rpc(method, params), {});
     const out = await run(world(), modern(method, params), ALL);
     assertEquals(out.status, 200, method);
+    // The skills' SKILL.md files follow the card on a modern list (skills-http.test.ts).
+    if (method === "resources/list") {
+      out.body.result.resources = out.body.result.resources.filter((r: { uri: string }) => !r.uri.startsWith("skill://"));
+    }
     assertEquals(out.body.result, {
       resultType: "complete",
       ...legacy.body.result,

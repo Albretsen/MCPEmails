@@ -670,7 +670,7 @@ function rfc2231Parameter(header: string, name: string): string | null {
  * are decoded. (Whether a part IS an attachment is decided by the caller and
  * does not look at `filename*`, so no attachment index moves.)
  */
-function attachmentFilename(ct: ContentType, disposition: string): string {
+export function attachmentFilename(ct: ContentType, disposition: string): string {
   const plain = ct.params["name"];
   if (plain !== undefined) return decodeEncodedWords(decodeRawHeaderOctets(plain));
   const extended = rfc2231Parameter(disposition, "filename");

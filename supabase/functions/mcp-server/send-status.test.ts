@@ -63,6 +63,7 @@ Deno.test("a scheduled send follows its scheduled_sends row", () => {
   assertEquals(resolveSendStatus(sched, null, { status: "pending", send_at: "2026-12-09T08:00:00Z" }).status, "scheduled");
   assertEquals(resolveSendStatus(sched, null, { status: "sending" }).status, "in_progress");
   assertEquals(resolveSendStatus(sched, null, { status: "cancelled" }).sent, false);
+  assertEquals(resolveSendStatus(sched, null, { status: "cancelled" }).status, "cancelled");
   assertEquals(resolveSendStatus(sched, null, { status: "error" }).status, "failed");
   assertEquals(resolveSendStatus(sched, null, { status: "sent", sent_at: "x" }).sent, true);
 });
