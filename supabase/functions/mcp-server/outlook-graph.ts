@@ -581,6 +581,46 @@ export async function graphImmutableMessageIds(
 // Folder labels for message rows
 // ─────────────────────────────────────────────────────────────────────────────
 
+type FolderPathNode = { name: string; parent: string | null };
+
+/** One mailbox, one list/search operation. Share successful lookups between
+ * fan-out planning and row labelling, never across requests or mailboxes. */
+export class GraphFolderLookup {
+  readonly wellKnownIds = new Map<string, string>();
+  readonly nodes = new Map<string, FolderPathNode>();
+
+  remember(segment: string, folder: Partial<RawGraphFolder>): void {
+    if (!folder.id) return;
+    const alias = segment.toLowerCase();
+    if (GRAPH_WELL_KNOWN_FOLDERS.has(alias)) this.wellKnownIds.set(alias, folder.id);
+    // Partial responses must still fall through to the ordinary path lookup.
+    if (typeof folder.displayName === "string" && typeof folder.parentFolderId === "string") {
+      this.nodes.set(folder.id, { name: folder.displayName, parent: folder.parentFolderId });
+    }
+  }
+
+  async resolveAlias(accessToken: string, name: string): Promise<string | null> {
+    const known = this.wellKnownIds.get(name);
+    if (known) return known;
+    try {
+      // The root terminates a path. Other aliases, including the localized
+      // Inbox when it is an ancestor, can contribute a visible segment.
+      const fields = name === "msgfolderroot" ? "id" : "id,displayName,parentFolderId";
+      const r = await graphFetch(accessToken, `/me/mailFolders/${encodeURIComponent(name)}?$select=${fields}`);
+      if (!r.ok) {
+        await r.body?.cancel().catch(() => {});
+        return null;
+      }
+      const folder = await r.json() as Partial<RawGraphFolder>;
+      this.remember(name, folder);
+      return folder.id ?? null;
+    } catch (e) {
+      if (e instanceof OutlookNoMailboxError) throw e;
+      return null;
+    }
+  }
+}
+
 /**
  * The `folder` label for each of `folderIds` (a message's parentFolderId): the
  * folder's path the way folder_list names it ("Arkiver", "Innboks/Kvitteringer"),
@@ -596,30 +636,22 @@ export async function graphImmutableMessageIds(
 export async function graphFolderLabels(
   accessToken: string,
   folderIds: readonly string[],
+  lookup = new GraphFolderLookup(),
 ): Promise<Map<string, string>> {
   const labels = new Map<string, string>();
   const wanted = [...new Set(folderIds.filter((f) => !!f))];
   if (wanted.length === 0) return labels;
 
-  const wellKnownId = async (name: string): Promise<string | null> => {
-    try {
-      const r = await graphFetch(accessToken, `/me/mailFolders/${name}?$select=id`);
-      if (!r.ok) {
-        await r.body?.cancel().catch(() => {});
-        return null;
-      }
-      return ((await r.json()) as { id?: string }).id ?? null;
-    } catch (e) {
-      if (e instanceof OutlookNoMailboxError) throw e;
-      return null;
-    }
-  };
-  const [inboxId, rootId] = await Promise.all([wellKnownId("inbox"), wellKnownId("msgfolderroot")]);
+  // A list by Inbox already returned the Inbox id alongside its counts.
+  if (wanted.length === 1 && wanted[0] === lookup.wellKnownIds.get("inbox")) {
+    return labels.set(wanted[0], "INBOX");
+  }
+  const [inboxId, rootId] = await Promise.all([
+    lookup.resolveAlias(accessToken, "inbox"),
+    lookup.resolveAlias(accessToken, "msgfolderroot"),
+  ]);
 
-  const nodes = new Map<string, { name: string; parent: string | null } | null>();
-  const readNode = async (id: string) => {
-    if (nodes.has(id)) return nodes.get(id)!;
-    let node: { name: string; parent: string | null } | null = null;
+  const fetchNode = async (id: string): Promise<FolderPathNode | null> => {
     try {
       const r = await graphFetch(
         accessToken,
@@ -627,15 +659,27 @@ export async function graphFolderLabels(
       );
       if (r.ok) {
         const d = (await r.json()) as { displayName?: string; parentFolderId?: string };
-        node = { name: d.displayName ?? id, parent: d.parentFolderId ?? null };
+        const node = { name: d.displayName ?? id, parent: d.parentFolderId ?? null };
+        lookup.nodes.set(id, node);
+        return node;
       } else {
         await r.body?.cancel().catch(() => {});
       }
     } catch (e) {
       if (e instanceof OutlookNoMailboxError) throw e;
     }
-    nodes.set(id, node);
-    return node;
+    return null;
+  };
+
+  // Siblings in the same parallel batch may reach their parent before its
+  // GET finishes. Share even an unsuccessful result for this walk only.
+  const reads = new Map<string, Promise<FolderPathNode | null>>();
+  const readNode = (id: string) => {
+    const known = lookup.nodes.get(id) ?? reads.get(id);
+    if (known) return known;
+    const read = fetchNode(id);
+    reads.set(id, read);
+    return read;
   };
 
   const pathOf = async (id: string): Promise<string> => {
@@ -688,37 +732,25 @@ const GRAPH_WELL_KNOWN_FOLDERS = new Set([
  * has more than one entry and contains one) so "trash" and "Slettede elementer"
  * collapse into ONE leg instead of taking two of the four fan-out slots and
  * returning every Deleted Items row twice. A name Graph will not resolve is
- * kept as it was; the search leg reports it. Labels are only fetched when the
+ * kept as it was; the search leg reports it. Paths are only walked when the
  * set is larger than `labelWhenOver`, i.e. when a note will actually name them.
  */
 export async function graphCanonicalFanoutFolders(
   accessToken: string,
   folders: readonly string[],
   labelWhenOver: number,
+  lookup = new GraphFolderLookup(),
 ): Promise<{ ids: string[]; labels: Map<string, string> }> {
   const labels = new Map<string, string>();
   if (folders.length <= 1) return { ids: [...folders], labels };
-  const wellKnown = [...new Set(folders.filter((f) => GRAPH_WELL_KNOWN_FOLDERS.has(f.toLowerCase())))];
-  const idOf = new Map<string, string>();
+  const wellKnown = [...new Set(folders.map((f) => f.toLowerCase()).filter((f) => GRAPH_WELL_KNOWN_FOLDERS.has(f)))];
   for (let i = 0; i < wellKnown.length; i += OUTLOOK_FOLDER_WALK_LIMITS.concurrency) {
     const batch = wellKnown.slice(i, i + OUTLOOK_FOLDER_WALK_LIMITS.concurrency);
-    await Promise.all(batch.map(async (name) => {
-      try {
-        const r = await graphFetch(accessToken, `/me/mailFolders/${encodeURIComponent(name)}?$select=id`);
-        if (!r.ok) {
-          await r.body?.cancel().catch(() => {});
-          return;
-        }
-        const id = ((await r.json()) as { id?: string }).id;
-        if (id) idOf.set(name, id);
-      } catch (e) {
-        if (e instanceof OutlookNoMailboxError) throw e;
-      }
-    }));
+    await Promise.all(batch.map((name) => lookup.resolveAlias(accessToken, name)));
   }
-  const ids = [...new Set(folders.map((f) => idOf.get(f) ?? f))];
+  const ids = [...new Set(folders.map((f) => lookup.wellKnownIds.get(f.toLowerCase()) ?? f))];
   if (ids.length > labelWhenOver) {
-    for (const [id, label] of await graphFolderLabels(accessToken, ids)) labels.set(id, label);
+    for (const [id, label] of await graphFolderLabels(accessToken, ids, lookup)) labels.set(id, label);
   }
   return { ids, labels };
 }
@@ -1685,7 +1717,9 @@ export async function graphUploadLargeAttachment(
 
   for (let start = 0; start < bytes.length; start += chunkBytes) {
     const end = Math.min(start + chunkBytes, bytes.length);
-    const chunk = bytes.slice(start, end);
+    // Send the view itself. Its backing buffer can contain other chunks or
+    // unrelated data when the supplied attachment already has a byte offset.
+    const chunk = bytes.subarray(start, end);
     // The uploadUrl is pre-authenticated. Sending the bearer token to it is
     // documented as a cause of 401s, so this PUT goes out WITHOUT graphFetch.
     const put = await fetchWithGraphRetry(uploadUrl, {
@@ -1695,7 +1729,8 @@ export async function graphUploadLargeAttachment(
         "Content-Length": String(chunk.length),
         "Content-Range": `bytes ${start}-${end - 1}/${bytes.length}`,
       },
-      body: chunk.buffer as ArrayBuffer,
+      // Fetch only accepts non-shared views.
+      body: chunk.buffer instanceof ArrayBuffer ? chunk as Uint8Array<ArrayBuffer> : chunk.slice(),
     });
     if (!put.ok) {
       // Abandon the session so the half-written attachment does not linger.

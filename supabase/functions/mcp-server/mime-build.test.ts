@@ -32,10 +32,19 @@ import {
   buildDraftMime,
   buildMimeMessage,
   encodeMimeDisplayName,
+  encodeTextAsBase64Lines,
   formatMailbox,
   mimeMessageToBase64url,
   stripBccHeader,
 } from "./mime-build.ts";
+
+Deno.test("MIME body and Gmail raw preserve UTF-8, padding and wrapping with the shared encoder", () => {
+  for (const text of ["", "a", "ab", "abc", "~~~???", "ø🫠?\r\n".repeat(1200)]) {
+    const expected = btoa(String.fromCharCode(...new TextEncoder().encode(text)));
+    assertEquals(encodeTextAsBase64Lines(text), expected.match(/.{1,76}/g)?.join("\r\n") ?? "");
+    assertEquals(mimeMessageToBase64url(text), expected.replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, ""));
+  }
+});
 
 /** The header block of a raw message: everything before the first blank line. */
 function headerBlock(mime: string): string {

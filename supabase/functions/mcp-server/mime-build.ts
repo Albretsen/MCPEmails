@@ -17,7 +17,7 @@
 // mime-build.test.ts for the assertions that hold it in place.
 // ---------------------------------------------------------------------------
 
-import { encodeBase64Url } from "./fast-base64.ts";
+import { encodeBase64, encodeBase64Url } from "./fast-base64.ts";
 import {
   headerSafeAddress,
   parseMailbox,
@@ -31,11 +31,7 @@ import {
  * Content-Transfer-Encoding: base64.
  */
 export function encodeTextAsBase64Lines(text: string): string {
-  const bytes = new TextEncoder().encode(text);
-  const binaryStr = Array.from(bytes)
-    .map((b) => String.fromCharCode(b))
-    .join("");
-  const b64 = btoa(binaryStr);
+  const b64 = encodeBase64(new TextEncoder().encode(text));
   return b64.match(/.{1,76}/g)?.join("\r\n") ?? b64;
 }
 
@@ -56,11 +52,7 @@ export function encodeMimeHeaderValue(value: string): string {
   if (/^[\x00-\x7F]*$/.test(sanitized)) {
     return sanitized;
   }
-  const bytes = new TextEncoder().encode(sanitized);
-  const binaryStr = Array.from(bytes)
-    .map((b) => String.fromCharCode(b))
-    .join("");
-  return `=?UTF-8?B?${btoa(binaryStr)}?=`;
+  return `=?UTF-8?B?${encodeBase64(new TextEncoder().encode(sanitized))}?=`;
 }
 
 /**
@@ -129,7 +121,7 @@ export function encodeMimeDisplayName(name: string): string {
 }
 
 function encodedWord(bytes: number[]): string {
-  return `=?UTF-8?B?${btoa(bytes.map((b) => String.fromCharCode(b)).join(""))}?=`;
+  return `=?UTF-8?B?${encodeBase64(Uint8Array.from(bytes))}?=`;
 }
 
 /**
