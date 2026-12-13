@@ -391,7 +391,7 @@ export function SkeletonSecurityPage() {
  * Used by app/dashboard/loading.js as the Next.js Suspense fallback while
  * the server fetches data.
  */
-export function SkeletonDashboardShell() {
+export function SkeletonDashboardShell({ children }) {
   const navItems = [120, 90, 80, 100, 80, 90];
 
   return (
@@ -465,7 +465,7 @@ export function SkeletonDashboardShell() {
         </div>
 
         {/* Overview page skeleton (default landing section) */}
-        <SkeletonOverviewPage />
+        {children ?? <SkeletonOverviewPage />}
       </div>
     </div>
   );

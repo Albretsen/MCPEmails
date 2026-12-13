@@ -20,7 +20,7 @@ const item = {
 };
 const scanned = { lastScan: stamp, items: [item] };
 
-async function render(t, overrides = {}, userRole = 'owner') {
+async function render(t, overrides = {}, userRole = 'owner', delays = {}) {
   const previous = globalThis.fetch;
   const posted = [];
   const data = {
@@ -31,6 +31,8 @@ async function render(t, overrides = {}, userRole = 'owner') {
   };
   globalThis.fetch = async (url, options) => {
     assert.match(url, /^\/api\/invoices\?workspaceId=workspace/);
+    if (url.includes('&id=') && delays.file) return delays.file;
+    if (delays.initial) await delays.initial;
     if (url.includes('&id=')) return new Response('synthetic', { headers: { 'Content-Type': 'application/pdf' } });
     if (url.includes('&cursor=')) { data.nextCursor = null; return Response.json({ ...data, items: [{ ...item, id: 'second' }] }); }
     if (!options.body) return Response.json(data);
@@ -63,7 +65,7 @@ async function render(t, overrides = {}, userRole = 'owner') {
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, value);
     el.dispatchEvent(new window.Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
   });
-  await waitFor(() => !view.container.textContent.includes(c.loading));
+  if (!delays.initial) await waitFor(() => q('.invoices') && !q('.invoices[aria-busy="true"]'));
   return { q, posted, button, click, fill };
 }
 
@@ -192,4 +194,37 @@ test('previously scanned sources are preselected without suggesting collection i
   assert.equal(q('dialog input[type=text]').value, 'Example');
   assert.equal(q('dialog .inv-options input').checked, true);
   assert.ok(button(c.enable));
+});
+
+test('a slow invoice list keeps the localized title and a non-interactive list placeholder', async t => {
+  const initial = Promise.withResolvers();
+  const { q } = await render(t, scanned, 'owner', { initial: initial.promise });
+  assert.equal(q('.invoices[aria-busy="true"] h1').textContent, c.title);
+  assert.ok(q('.inv-placeholder'));
+  assert.equal(q('button'), null);
+  await flush(() => initial.resolve());
+  await waitFor(() => q('.inv-row button'));
+  assert.equal(q('.inv-placeholder'), null);
+});
+
+test('attachment metadata is visible before the bytes arrive and keeps the same row on success or failure', async t => {
+  for (const filename of ['sample.pdf', 'sample.png']) {
+    const file = Promise.withResolvers();
+    const { q, click } = await render(t, { ...scanned, items: [{ ...item, filename }] }, 'owner', { file: file.promise });
+    await click(q('.inv-row button'));
+    const row = q('.inv-file');
+    assert.equal(row.querySelector('bdi').textContent, filename);
+    assert.equal(row.hasAttribute('href'), false);
+    assert.equal(row.getAttribute('aria-busy'), 'true');
+    const preview = q('.inv-preview');
+    assert.equal(!!preview, filename.endsWith('png'));
+    await flush(() => file.resolve(preview ? new Response(null, { status: 404 }) :
+      new Response('fixture', { headers: { 'content-type': 'application/pdf' } })));
+    await waitFor(() => row.getAttribute('aria-busy') === 'false');
+    assert.equal(q('.inv-file'), row);
+    if (preview) {
+      assert.equal(q('.inv-preview'), preview);
+      assert.ok(row.querySelector('[role="alert"]'));
+    } else assert.ok(row.href.startsWith('blob:'));
+  }
 });
