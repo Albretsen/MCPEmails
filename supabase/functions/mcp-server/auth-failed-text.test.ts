@@ -32,3 +32,18 @@ Deno.test("the password text, exactly", () => {
       "the user can email support@mcpemails.com.",
   );
 });
+
+Deno.test("an OAuth IMAP inbox (Sign in with Fastmail) is told to sign in again, not about a password", () => {
+  const text = authFailedText("imap", "access", URL, { oauth: true });
+  assert(text.startsWith("Unable to access the imap inbox: its sign-in with the mail provider has been revoked or expired"));
+  assert(text.includes("signing in with their provider again"));
+  assert(!/password/i.test(text));
+  assert(text.endsWith(URL));
+  assert(!text.includes("\u2014"), "no em dashes");
+});
+
+Deno.test("the oauth flag leaves gmail and outlook text unchanged", () => {
+  for (const p of ["gmail", "outlook"]) {
+    assertEquals(authFailedText(p, "access", URL, { oauth: true }), authFailedText(p, "access", URL));
+  }
+});
