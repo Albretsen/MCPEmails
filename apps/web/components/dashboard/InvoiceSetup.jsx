@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Btn, Icon } from '../Primitives';
+import { APP_LOCALES } from '@/i18n/reading-lang.mjs';
 import { invoiceCountries, invoiceCountry, invoiceProviders } from '@/lib/invoices/regions';
 import { destinationLimit } from '@/lib/invoices/limits';
 import { destinations, email } from '@/lib/invoices/policy';
@@ -35,7 +36,39 @@ function Sources({ c, data, selected, onChange }) {
   </fieldset>;
 }
 
-export function ScanForm({ c, data, run, pending, close, error }) {
+// English is bundled with every recognition pass. Keep the saved selection
+// distinct from that fallback and follow dashboard language changes until
+// the user makes a choice (locale catalogs can finish loading after mount).
+function useOcrLanguages(locale, saved) {
+  const [chosen, setChosen] = useState(null);
+  const codes = chosen ?? (saved?.length ? saved : [locale]);
+  const extras = APP_LOCALES.filter(code => code !== 'en' && codes.includes(code));
+  return [extras.length ? extras : ['en'], setChosen];
+}
+
+function OcrLanguages({ c, locale, value, onChange }) {
+  const names = new Intl.DisplayNames([locale], { type: 'language' });
+  const selected = value.includes('en') ? value : [...value, 'en'];
+  return <details className="inv-languages">
+    <summary>
+      {c.ocrLanguages}
+      <span className="inv-sub"> · {selected.slice(0, 2).map(code => names.of(code)).join(', ')}
+        {selected.length > 2 && ' +' + (selected.length - 2)}
+      </span>
+    </summary>
+    <div className="inv-sub">{c.ocrEnglish}</div>
+    <div className="inv-language-grid" role="group" aria-label={c.ocrLanguages}>
+      {APP_LOCALES.map(code => <label key={code} className="inv-check">
+        <input type="checkbox" value={code} checked={selected.includes(code)}
+          disabled={code === 'en'} onChange={() => onChange(toggle(value, code))} />
+        {names.of(code)}
+      </label>)}
+    </div>
+  </details>;
+}
+
+export function ScanForm({ c, locale, data, run, pending, close, error }) {
+  const [ocrLanguages, setOcrLanguages] = useOcrLanguages(locale, data.settings.ocrLanguages);
   const [ids, setIds] = useState(() => initialSelection(data));
   const [company, setCompany] = useState(data.settings.company);
   const [now] = useState(() => Date.now());
@@ -45,7 +78,7 @@ export function ScanForm({ c, data, run, pending, close, error }) {
 
   return <form onSubmit={event => {
     event.preventDefault();
-    run({ action: 'scan', inboxIds: ids, from, to, company });
+    run({ action: 'scan', inboxIds: ids, from, to, company, ocrLanguages });
   }}>
     <div className="modal-body">
       <Sources c={c} data={data} selected={ids} onChange={setIds} />
@@ -62,6 +95,7 @@ export function ScanForm({ c, data, run, pending, close, error }) {
             max={day(0)} value={to} onChange={e => setTo(e.target.value)} /></label>
         </div>
       </div>
+      <OcrLanguages c={c} locale={locale} value={ocrLanguages} onChange={setOcrLanguages} />
       <div className="inv-inline inv-sub"><Icon name="shield" /> {c.safe}</div>
     </div>
     <div className="modal-foot">
@@ -133,6 +167,7 @@ function EmailDestination({ c, locale, data, value, change, run, pending, automa
 }
 
 export function CollectionForm({ c, locale, data, pending, run, close, error }) {
+  const [ocrLanguages, setOcrLanguages] = useOcrLanguages(locale, data.settings.ocrLanguages);
   const [s, set] = useState(() => ({
     ...data.settings,
     enabled: data.settings.enabled || !(data.configured ?? data.settings.inboxIds.length),
@@ -167,7 +202,7 @@ export function CollectionForm({ c, locale, data, pending, run, close, error }) 
     try {
       destinations(targets);
     } catch { return setWarning(c.saveError); }
-    run({ action: 'save', settings: { ...s, destinations: targets,
+    run({ action: 'save', settings: { ...s, ocrLanguages, destinations: targets,
       trustedSenders: addressList(s.trustedSenders), excludedSenders: addressList(s.excludedSenders),
     }, confirmedEmails });
   };
@@ -229,6 +264,7 @@ export function CollectionForm({ c, locale, data, pending, run, close, error }) 
           }}>{name}</Btn>;
         })}
       </div>}
+      <OcrLanguages c={c} locale={locale} value={ocrLanguages} onChange={setOcrLanguages} />
       <details className="inv-advanced">
         <summary>{c.advanced}</summary>
         <div className="inv-stack">

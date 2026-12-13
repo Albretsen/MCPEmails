@@ -59,9 +59,10 @@ async function render(t, overrides = {}, userRole = 'owner', delays = {}) {
     }
     return Response.json({ ok: true });
   };
-  const view = await mount(createElement(NextIntlClientProvider, { locale: 'en', timeZone: 'UTC', messages: {} },
+  const panel = dashboardLocale => createElement(NextIntlClientProvider, { locale: 'en', timeZone: 'UTC', messages: {} },
     createElement(InvoicesPanel, { workspaceId: 'workspace', userRole, inboxCount: data.inboxes.length,
-      onConnect: () => posted.push('connect') })));
+      dashboardLocale, onConnect: () => posted.push('connect') }));
+  const view = await mount(panel());
   t.after(async () => { await view.unmount(); globalThis.fetch = previous; });
   const q = selector => view.container.querySelector(selector);
   const button = label => [...view.container.querySelectorAll('button')].find(b => b.textContent.trim() === label);
@@ -76,7 +77,7 @@ async function render(t, overrides = {}, userRole = 'owner', delays = {}) {
     el.dispatchEvent(new window.Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
   });
   if (!delays.initial) await waitFor(() => q('.invoices') && !q('.invoices[aria-busy="true"]'));
-  return { q, posted, reads, button, click, fill };
+  return { q, posted, reads, button, click, fill, chooseLocale: locale => view.update(panel(locale)) };
 }
 
 test('invoice dashboard deep link, labels and copy parity', () => {
@@ -309,4 +310,52 @@ test('a generated email summary is never presented as an original, OCR and CSV a
   assert.match(q('.modal-foot').textContent, /CSV/);
   await click(c.send);
   assert.ok(q('dialog').textContent.includes(c.bodyLabel));
+});
+
+test('OCR follows the selected dashboard locale during catalog loading until explicitly changed', async t => {
+  const { q, click, posted, chooseLocale } = await render(t, { settings: { ...defaults, ocrLanguages: undefined } });
+  assert.equal(q('.inv-languages').open, false);
+  await chooseLocale('nb');
+  await click(q('.inv-languages summary'));
+  const languages = q('.inv-language-grid').querySelectorAll('input');
+  assert.deepEqual([...languages].map(i => i.value), ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja', 'it', 'ko']);
+  assert.deepEqual([...languages].filter(i => i.checked).map(i => i.value), ['en', 'nb']);
+  assert.equal(languages[0].disabled, true);
+  await click(q('.inv-languages input[value=ja]'));
+  await chooseLocale('es');
+  await click(invoiceCopy('es').scan);
+  assert.deepEqual(posted[0].ocrLanguages, ['nb', 'ja']);
+});
+
+test('OCR language defaults are localized even with English fallback copy, and English alone is valid', async t => {
+  const { q, click, posted, chooseLocale } = await render(t, { settings: { ...defaults, ocrLanguages: [] } });
+  await chooseLocale('ko');
+  await click(c.scan);
+  assert.deepEqual(posted[0].ocrLanguages, ['ko']);
+  await click(c.setup);
+  await click(q('.inv-languages summary'));
+  await click(q('.inv-languages input[value=ko]'));
+  await click(c.enable);
+  assert.deepEqual(posted[1].settings.ocrLanguages, ['en']);
+});
+
+test('saved OCR choices populate both forms and a manual scan can override them without editing the schedule', async t => {
+  const { q, click, posted, chooseLocale } = await render(t, {
+    ...scanned, configured: true,
+    settings: { ...defaults, enabled: true, inboxIds: [box.id], ocrLanguages: ['de', 'fr'] },
+  });
+  await chooseLocale('es');
+  const es = invoiceCopy('es');
+  await click(es.scan);
+  await click(q('dialog .inv-languages summary'));
+  assert.equal(q('.inv-languages input[value=es]').checked, false);
+  await click(q('.inv-languages input[value=de]'));
+  await click(q('dialog button[type=submit]'));
+  assert.deepEqual(posted[0].ocrLanguages, ['fr']);
+  await click(es.settings);
+  await click(q('dialog .inv-languages summary'));
+  assert.equal(q('.inv-languages input[value=de]').checked, true);
+  await click(q('.inv-languages input[value=zh]'));
+  await click(es.save);
+  assert.deepEqual(posted[1].settings.ocrLanguages, ['fr', 'zh', 'de']);
 });

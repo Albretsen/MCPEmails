@@ -17,8 +17,9 @@ export type Config = {
   challenge?: { email: string; code: string; expires: number; attempts: number };
   storage: Record<string, string>;
 };
-export type Payload = { item: InvoiceCandidate; delivered: string[] };
+export type Payload = { ocrLanguages?: Settings['ocrLanguages']; item: InvoiceCandidate; delivered: string[] };
 export type Job = {
+  ocrLanguages?: Settings['ocrLanguages'];
   inboxIds: string[];
   since: string;
   until: string;

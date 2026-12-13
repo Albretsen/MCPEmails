@@ -286,8 +286,10 @@ function Documents({ locale, selected, select, tab, changeTab, loadMore, filtere
   </div>;
 }
 
-export default function InvoicesPanel({ workspaceId, userRole, inboxCount, onConnect }) {
-  const locale = useLocale();
+export default function InvoicesPanel({ workspaceId, userRole, inboxCount, onConnect, dashboardLocale }) {
+  // During catalog loading next-intl can still show the previous language.
+  const shownLocale = useLocale();
+  const locale = dashboardLocale ?? shownLocale;
   const c = invoiceCopy(locale);
   const endpoint = '/api/invoices?workspaceId=' + encodeURIComponent(workspaceId);
   const [data, setData] = useState(null);

@@ -1831,6 +1831,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
         {route === "approvals" && <ApprovalsPage userRole={userRole} ruleFilter={approvalsRule} onClearRuleFilter={() => setRoute('approvals')} />}
         {route === "invoices" && <InvoicesPanel
           key={wsId}
+          dashboardLocale={appLocale}
           workspaceId={workspace?.id}
           userRole={userRole}
           inboxCount={inboxes.length}

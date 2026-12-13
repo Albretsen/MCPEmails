@@ -189,3 +189,13 @@ html[data-theme="dark"] .inv-tabs button[aria-pressed="true"] { color: var(--cob
   .inv-missing time { margin-right: auto; }
   .inv-filters .sk { min-width: 0; }
 }
+
+.inv-languages { font-size: 13px; }
+.inv-languages summary { cursor: pointer; padding: 5px 0; font-weight: 500; }
+.inv-languages .inv-sub { font-weight: 400; }
+.inv-language-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; margin-top: 8px; }
+.inv-language-grid label { padding-block: 6px; }
+.inv-language-grid label:has(:disabled), .inv-language-grid input:disabled { cursor: default; color: var(--fg-3); }
+@media (max-width: 600px) {
+  .inv-language-grid label, .inv-languages summary { min-height: 42px; }
+}

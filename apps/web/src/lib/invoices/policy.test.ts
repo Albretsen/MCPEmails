@@ -6,6 +6,7 @@ import {
   defaults,
   destinations,
   email,
+  invoiceLanguages,
   nextMonday,
   previewDates,
   validateSettings,
@@ -18,6 +19,7 @@ const inbox = '11111111-1111-1111-1111-111111111111';
 const address = 'receipts@example.test';
 const settings: Settings = {
   ...defaults,
+  ocrLanguages: ['en'],
   enabled: true,
   inboxIds: [inbox],
   company: 'Acme Ltd',
@@ -148,5 +150,15 @@ test('body summaries and OCR cannot be automated even if marked confident', () =
     { ...file, reason: 'ocr_review' },
   ]) {
     assert.equal(classify(item, settings, false, false).status, 'review');
+  }
+});
+
+test('OCR language choices survive settings validation and reject unrecognized model names', () => {
+  const ocrLanguages = ['nb', 'ja', 'es'] as const;
+  assert.deepEqual(validateSettings({ ...settings, ocrLanguages: [...ocrLanguages] }, 'pro', [address], []).ocrLanguages, ocrLanguages);
+  assert.deepEqual(invoiceLanguages(undefined), ['en']);
+  assert.deepEqual(invoiceLanguages(['de', 'de', 'nb']), ['de', 'nb']);
+  for (const value of [[], null, 'eng', ['no'], ['zh', 4], ['__proto__'], ['../eng'], ['en+ita']]) {
+    assert.throws(() => invoiceLanguages(value));
   }
 });

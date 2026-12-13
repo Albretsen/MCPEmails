@@ -87,3 +87,12 @@ test('only OCR candidates consume work and failed scans preserve only labelled r
   assert.equal(await extractOcrFields(image, company, () => page(['Holiday schedule']).png().toBuffer(), deadline), null);
   assert.equal(await extractOcrFields(known, company, () => page(['Invoice template']).png().toBuffer(), deadline), null);
 });
+
+test('every dashboard language has an installed offline OCR model and can read a mixed-language scan', async () => {
+  const { default: models } = await import('./ocr-models.json', { with: { type: 'json' } });
+  const { APP_LOCALES } = await import('../../i18n/reading-lang.mjs');
+  assert.deepEqual(Object.keys(models).sort(), [...APP_LOCALES].sort());
+  const bytes = await page().png().toBuffer();
+  const text = await invoiceText(bytes, false, Date.now() + 15000, Object.keys(models) as (keyof typeof models)[]);
+  assert.match(text, /123456/);
+});
