@@ -9,7 +9,7 @@
 //
 // Every claim is traced to code. If one of these changes, change the page:
 //   providers              src/lib/email-providers/*, /docs/providers;
-//                          Fastmail is an app password only (no OAuth, no JMAP)
+//                          Fastmail is Sign in with Fastmail or an app password (IMAP/SMTP, no JMAP)
 //   one endpoint           supabase/functions/mcp-server/index.ts, /api/mcp
 //   flat price             src/lib/stripe/plans.ts: paid plans carry no
 //                          per-call price; the page names no limit
@@ -44,7 +44,7 @@ const en = {
     cards: [
       {
         h: 'Your real mailboxes',
-        p: 'Gmail, Outlook and Microsoft 365, iCloud, Yahoo, Zoho, Fastmail with an app password, and any IMAP server. Agents work on the addresses your customers already know, with their history and their sender reputation. Nothing to migrate.',
+        p: 'Gmail, Outlook and Microsoft 365, iCloud, Yahoo, Zoho, Fastmail by sign-in or app password, and any IMAP server. Agents work on the addresses your customers already know, with their history and their sender reputation. Nothing to migrate.',
       },
       {
         h: 'MCP and webhooks on one key',
@@ -132,7 +132,7 @@ const nb = {
     cards: [
       {
         h: 'Dine ekte postbokser',
-        p: 'Gmail, Outlook og Microsoft 365, iCloud, Yahoo, Zoho, Fastmail med app-passord, og enhver IMAP-server. Agentene jobber på adressene kundene dine allerede kjenner, med historikken og avsenderomdømmet. Ingenting å migrere.',
+        p: 'Gmail, Outlook og Microsoft 365, iCloud, Yahoo, Zoho, Fastmail med innlogging eller app-passord, og enhver IMAP-server. Agentene jobber på adressene kundene dine allerede kjenner, med historikken og avsenderomdømmet. Ingenting å migrere.',
       },
       {
         h: 'MCP og webhooks på én nøkkel',
@@ -220,7 +220,7 @@ const es = {
     cards: [
       {
         h: 'Tus buzones reales',
-        p: 'Gmail, Outlook y Microsoft 365, iCloud, Yahoo, Zoho, Fastmail con contraseña de aplicación y cualquier servidor IMAP. Los agentes trabajan en las direcciones que tus clientes ya conocen, con su historial y su reputación de remitente. Nada que migrar.',
+        p: 'Gmail, Outlook y Microsoft 365, iCloud, Yahoo, Zoho, Fastmail con inicio de sesión o contraseña de aplicación y cualquier servidor IMAP. Los agentes trabajan en las direcciones que tus clientes ya conocen, con su historial y su reputación de remitente. Nada que migrar.',
       },
       {
         h: 'MCP y webhooks en una clave',
@@ -308,7 +308,7 @@ const fr = {
     cards: [
       {
         h: 'Vos vraies boîtes mail',
-        p: 'Gmail, Outlook et Microsoft 365, iCloud, Yahoo, Zoho, Fastmail avec un mot de passe d\'application, et n\'importe quel serveur IMAP. Les agents travaillent sur les adresses que vos clients connaissent déjà, avec leur historique et leur réputation d\'expéditeur. Rien à migrer.',
+        p: 'Gmail, Outlook et Microsoft 365, iCloud, Yahoo, Zoho, Fastmail par connexion ou mot de passe d\'application, et n\'importe quel serveur IMAP. Les agents travaillent sur les adresses que vos clients connaissent déjà, avec leur historique et leur réputation d\'expéditeur. Rien à migrer.',
       },
       {
         h: 'MCP et webhooks sur une seule clé',
@@ -396,7 +396,7 @@ const de = {
     cards: [
       {
         h: 'Ihre echten Postfächer',
-        p: 'Gmail, Outlook und Microsoft 365, iCloud, Yahoo, Zoho, Fastmail mit App-Passwort und jeder IMAP-Server. Agenten arbeiten auf den Adressen, die Ihre Kunden schon kennen, mit deren Verlauf und Absenderreputation. Nichts zu migrieren.',
+        p: 'Gmail, Outlook und Microsoft 365, iCloud, Yahoo, Zoho, Fastmail per Anmeldung oder App-Passwort und jeder IMAP-Server. Agenten arbeiten auf den Adressen, die Ihre Kunden schon kennen, mit deren Verlauf und Absenderreputation. Nichts zu migrieren.',
       },
       {
         h: 'MCP und Webhooks auf einem Schlüssel',
@@ -484,7 +484,7 @@ const pt = {
     cards: [
       {
         h: 'Suas caixas de correio reais',
-        p: 'Gmail, Outlook e Microsoft 365, iCloud, Yahoo, Zoho, Fastmail com senha de app e qualquer servidor IMAP. Os agentes trabalham nos endereços que seus clientes já conhecem, com o histórico e a reputação de remetente deles. Nada para migrar.',
+        p: 'Gmail, Outlook e Microsoft 365, iCloud, Yahoo, Zoho, Fastmail com login ou senha de app e qualquer servidor IMAP. Os agentes trabalham nos endereços que seus clientes já conhecem, com o histórico e a reputação de remetente deles. Nada para migrar.',
       },
       {
         h: 'MCP e webhooks em uma só chave',
@@ -572,7 +572,7 @@ const ja = {
     cards: [
       {
         h: '実際のメールボックス',
-        p: 'Gmail、OutlookとMicrosoft 365、iCloud、Yahoo、Zoho、アプリ パスワードでのFastmail、そしてあらゆるIMAPサーバーに対応します。エージェントは、お客様がすでに知っているアドレスで、その履歴と送信者としての信頼性を保ったまま動作します。移行は不要です。',
+        p: 'Gmail、OutlookとMicrosoft 365、iCloud、Yahoo、Zoho、ログインまたはアプリ パスワードでのFastmail、そしてあらゆるIMAPサーバーに対応します。エージェントは、お客様がすでに知っているアドレスで、その履歴と送信者としての信頼性を保ったまま動作します。移行は不要です。',
       },
       {
         h: 'MCPとWebhookを1つのキーで',
@@ -660,7 +660,7 @@ const it = {
     cards: [
       {
         h: 'Le tue caselle reali',
-        p: 'Gmail, Outlook e Microsoft 365, iCloud, Yahoo, Zoho, Fastmail con una password per le app e qualsiasi server IMAP. Gli agenti lavorano sugli indirizzi che i tuoi clienti conoscono già, con la loro cronologia e la loro reputazione di mittente. Niente da migrare.',
+        p: 'Gmail, Outlook e Microsoft 365, iCloud, Yahoo, Zoho, Fastmail con accesso o password per le app e qualsiasi server IMAP. Gli agenti lavorano sugli indirizzi che i tuoi clienti conoscono già, con la loro cronologia e la loro reputazione di mittente. Niente da migrare.',
       },
       {
         h: 'MCP e webhook con una sola chiave',
@@ -748,7 +748,7 @@ const ko = {
     cards: [
       {
         h: '실제로 쓰는 메일함',
-        p: 'Gmail, Outlook과 Microsoft 365, iCloud, Yahoo, Zoho, 앱 비밀번호로 연결하는 Fastmail, 그리고 모든 IMAP 서버를 지원합니다. 에이전트는 고객이 이미 아는 주소에서, 기존 메일 기록과 발신자 평판을 그대로 가지고 일합니다. 옮길 것이 없습니다.',
+        p: 'Gmail, Outlook과 Microsoft 365, iCloud, Yahoo, Zoho, 로그인 또는 앱 비밀번호로 연결하는 Fastmail, 그리고 모든 IMAP 서버를 지원합니다. 에이전트는 고객이 이미 아는 주소에서, 기존 메일 기록과 발신자 평판을 그대로 가지고 일합니다. 옮길 것이 없습니다.',
       },
       {
         h: '키 하나로 MCP와 웹훅',
@@ -836,7 +836,7 @@ const zh = {
     cards: [
       {
         h: '你真实的邮箱',
-        p: 'Gmail、Outlook 和 Microsoft 365、iCloud、Yahoo、Zoho、使用应用专用密码的 Fastmail，以及任何 IMAP 服务器。代理在客户早已熟悉的地址上工作，带着原有的历史记录和发件人信誉。无需迁移。',
+        p: 'Gmail、Outlook 和 Microsoft 365、iCloud、Yahoo、Zoho、使用登录或应用专用密码的 Fastmail，以及任何 IMAP 服务器。代理在客户早已熟悉的地址上工作，带着原有的历史记录和发件人信誉。无需迁移。',
       },
       {
         h: '一个密钥同时用于 MCP 和 webhook',

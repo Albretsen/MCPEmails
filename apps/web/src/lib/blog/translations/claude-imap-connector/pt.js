@@ -33,7 +33,7 @@ Não tente adivinhar os nomes dos servidores a partir do domínio se o provedor 
 
 Use uma **senha de app** sempre que o provedor oferecer uma. Ela é separada da senha principal da conta e pode ser revogada sem mudar a senha que você usa para entrar. Os provedores geralmente exigem a verificação em duas etapas antes de deixar você criar uma. Alguns também exigem que você ative o acesso IMAP nas configurações de e-mail primeiro.
 
-O MCPEmails inclui predefinições para [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/connect/zoho) e [Yandex](/connect/yandex), além de um fluxo próprio de senha de app para o [Fastmail](/connect/fastmail). Essas opções preenchem os hosts e portas conhecidos para você. Escolha **Generic IMAP** (IMAP genérico) para outro provedor ou para o seu próprio servidor de e-mail e informe os valores você mesmo. Veja a [página de configuração de IMAP genérico](/connect/imap).
+O MCPEmails inclui predefinições para [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/connect/zoho) e [Yandex](/connect/yandex), além de um fluxo próprio para o [Fastmail](/connect/fastmail), com login ou senha de app. Essas opções preenchem os hosts e portas conhecidos para você. Escolha **Generic IMAP** (IMAP genérico) para outro provedor ou para o seu próprio servidor de e-mail e informe os valores você mesmo. Veja a [página de configuração de IMAP genérico](/connect/imap).
 
 ## Passo 1: conectar a caixa de e-mail IMAP/SMTP
 

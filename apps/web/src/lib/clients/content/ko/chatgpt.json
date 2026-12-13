@@ -29,7 +29,7 @@
   "setup": [
     {
       "h": "무료 계정을 만들고 메일함 연결",
-      "p": "mcpemails.com에서 카드 등록 없이 가입하고, 대시보드의 메일함에서 메일함을 연결하세요. Outlook과 Microsoft 365는 Microsoft로 로그인해 연결하고, Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex는 앱 비밀번호로 연결하며, 그 밖의 메일함은 IMAP과 SMTP로 연결합니다. 메일함 1개는 계속 무료입니다."
+      "p": "mcpemails.com에서 카드 등록 없이 가입하고, 대시보드의 메일함에서 메일함을 연결하세요. Outlook과 Microsoft 365는 Microsoft로 로그인해 연결하고, Gmail, iCloud, Fastmail(Fastmail 로그인도 가능), Yahoo, Zoho, Yandex는 앱 비밀번호로 연결하며, 그 밖의 메일함은 IMAP과 SMTP로 연결합니다. 메일함 1개는 계속 무료입니다."
     },
     {
       "h": "플러그인 디렉터리에서 Any Mailbox 설치",
@@ -110,7 +110,7 @@
     },
     {
       "q": "이 방식으로 ChatGPT가 접근할 수 있는 메일함은 무엇인가요?",
-      "a": "Outlook.com과 Microsoft 365는 Microsoft로 로그인해 연결하며, 회사 계정은 IT 관리자가 앱을 한 번 승인해야 할 수 있습니다. Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex는 앱 비밀번호로 연결합니다. 그 밖에 표준 포트에서 IMAP과 SMTP를 지원하는 메일함도 모두 연결할 수 있습니다. 클라이언트는 하나의 연결로 이 메일함을 모두 봅니다. 에이전트가 먼저 inbox_list를 호출해 연결된 메일함과 각 id를 알아내므로, UUID를 어디에도 붙여넣을 필요가 없습니다."
+      "a": "Outlook.com과 Microsoft 365는 Microsoft로 로그인해 연결하며, 회사 계정은 IT 관리자가 앱을 한 번 승인해야 할 수 있습니다. Gmail, iCloud, Fastmail(Fastmail 로그인도 가능), Yahoo, Zoho, Yandex는 앱 비밀번호로 연결합니다. 그 밖에 표준 포트에서 IMAP과 SMTP를 지원하는 메일함도 모두 연결할 수 있습니다. 클라이언트는 하나의 연결로 이 메일함을 모두 봅니다. 에이전트가 먼저 inbox_list를 호출해 연결된 메일함과 각 id를 알아내므로, UUID를 어디에도 붙여넣을 필요가 없습니다."
     },
     {
       "q": "ChatGPT가 나 모르게 이메일을 보낼 수 있나요?",

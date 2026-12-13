@@ -33,7 +33,7 @@ Claude가 메일 서버에 직접 로그인하거나 메일함 비밀번호를 �
 
 서비스가 지원한다면 항상 **앱 비밀번호**를 사용하세요. 기본 계정 비밀번호와 별개이며, 로그인에 쓰는 비밀번호를 바꾸지 않고도 폐기할 수 있습니다. 대부분의 서비스는 2단계 인증을 켜야 앱 비밀번호를 만들 수 있습니다. 메일 설정에서 IMAP 접근을 먼저 켜야 하는 서비스도 있습니다.
 
-MCPEmails에는 [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/connect/zoho), [Yandex](/connect/yandex)용 프리셋과 [Fastmail](/connect/fastmail) 전용 앱 비밀번호 흐름이 있습니다. 이 항목을 선택하면 알려진 호스트와 포트가 자동으로 채워집니다. 다른 서비스나 자체 메일 서버는 **일반 IMAP**을 선택하고 값을 직접 입력하세요. [일반 IMAP 설정 페이지](/connect/imap)를 참고하세요.
+MCPEmails에는 [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/connect/zoho), [Yandex](/connect/yandex)용 프리셋과 로그인 또는 앱 비밀번호로 연결하는 [Fastmail](/connect/fastmail) 전용 흐름이 있습니다. 이 항목을 선택하면 알려진 호스트와 포트가 자동으로 채워집니다. 다른 서비스나 자체 메일 서버는 **일반 IMAP**을 선택하고 값을 직접 입력하세요. [일반 IMAP 설정 페이지](/connect/imap)를 참고하세요.
 
 ## 1단계: IMAP/SMTP 메일함 연결
 

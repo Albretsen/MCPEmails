@@ -117,7 +117,7 @@
         "rows": {
           "gmail": "Gmail (Google app password)",
           "outlook": "Outlook / Microsoft 365 (Sign in with Microsoft)",
-          "fastmail": "Fastmail (app password)",
+          "fastmail": "Fastmail (sign-in or app password)",
           "appPassword": "iCloud, Yahoo, Zoho, Yandex (app password)",
           "imap": "Any IMAP / SMTP mailbox"
         }
@@ -226,7 +226,7 @@
       },
       {
         "q": "What email providers are supported?",
-        "a": "Gmail and Google Workspace connect with a Google app password over IMAP. Outlook and Microsoft 365 connect by signing in with Microsoft (OAuth): personal accounts connect directly, and a work or school account may need its IT admin to approve the app once. Fastmail connects with an app password. iCloud, Yahoo, Zoho, and Yandex connect with an app-specific password, and any other mailbox works through the generic IMAP / SMTP connector."
+        "a": "Gmail and Google Workspace connect with a Google app password over IMAP. Outlook and Microsoft 365 connect by signing in with Microsoft (OAuth): personal accounts connect directly, and a work or school account may need its IT admin to approve the app once. Fastmail connects with Sign in with Fastmail or an app password. iCloud, Yahoo, Zoho, and Yandex connect with an app-specific password, and any other mailbox works through the generic IMAP / SMTP connector."
       },
       {
         "q": "Is there a refund policy?",

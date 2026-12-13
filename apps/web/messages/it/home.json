@@ -86,7 +86,7 @@
       "3": {
         "tag": "Provider",
         "h": "Gmail, Outlook, iCloud, Fastmail e qualsiasi casella IMAP.",
-        "p": "Una password per le app di Google via IMAP per Gmail; accesso con Microsoft (OAuth 2.0) per Outlook / Microsoft 365 (per un account aziendale o scolastico può servire che l'amministratore IT approvi l'app una volta); password specifiche per le app per Fastmail, iCloud, Yahoo, Zoho e Yandex; un connettore IMAP / SMTP generico per tutto il resto. Ogni casella espone un profilo di compatibilità versionato, così un agente può usare azioni portabili e vedere dove un provider si comporta in modo diverso o non supporta un'operazione."
+        "p": "Una password per le app di Google via IMAP per Gmail; accesso con Microsoft (OAuth 2.0) per Outlook / Microsoft 365 (per un account aziendale o scolastico può servire che l'amministratore IT approvi l'app una volta); password specifiche per le app per Fastmail (o accedendo con Fastmail), iCloud, Yahoo, Zoho e Yandex; un connettore IMAP / SMTP generico per tutto il resto. Ogni casella espone un profilo di compatibilità versionato, così un agente può usare azioni portabili e vedere dove un provider si comporta in modo diverso o non supporta un'operazione."
       },
       "4": {
         "tag": "Accesso",
@@ -278,7 +278,7 @@
       },
       {
         "q": "Quali provider di posta posso collegare?",
-        "a": "Gmail e Google Workspace con una password per le app di Google via IMAP, Outlook e Microsoft 365 accedendo con Microsoft (per un account aziendale o scolastico può servire che l'amministratore IT approvi l'app una volta), Fastmail, iCloud, Yahoo, Zoho e Yandex con una password specifica per le app, e qualsiasi altra casella con un collegamento IMAP/SMTP generico. Collega tutte le caselle che vuoi e dai a ciascuna un'etichetta in base all'uso."
+        "a": "Gmail e Google Workspace con una password per le app di Google via IMAP, Outlook e Microsoft 365 accedendo con Microsoft (per un account aziendale o scolastico può servire che l'amministratore IT approvi l'app una volta), Fastmail (o accedendo con Fastmail), iCloud, Yahoo, Zoho e Yandex con una password specifica per le app, e qualsiasi altra casella con un collegamento IMAP/SMTP generico. Collega tutte le caselle che vuoi e dai a ciascuna un'etichetta in base all'uso."
       },
       {
         "q": "Le mie email vengono salvate da qualche parte?",

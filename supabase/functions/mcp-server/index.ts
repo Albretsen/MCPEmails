@@ -12391,14 +12391,14 @@ function hasImapCredential(inbox: InboxRow): boolean {
  */
 /**
  * IMAP inboxes this worker has seen sign in with a provider's OAuth (Zoho,
- * Fastmail, Yahoo/AOL), so authFailedResult can tell the agent to rerun the
+ * Fastmail), so authFailedResult can tell the agent to rerun the
  * provider sign-in instead of "check the password". Keyed by inbox id, and
  * an inbox never switches between the two without a reconnect.
  */
 const oauthImapInboxIds = new Set<string>();
 
 async function imapLoginSecret(inbox: InboxRow): Promise<string> {
-  if (isZohoOAuthInbox(inbox) || isFastmailOAuthInbox(inbox) || isYahooOAuthInbox(inbox)) {
+  if (isZohoOAuthInbox(inbox) || isFastmailOAuthInbox(inbox)) {
     oauthImapInboxIds.add(inbox.id);
   }
   if (isZohoOAuthInbox(inbox)) return xoauth2Credential(await withFreshZohoToken(inbox));

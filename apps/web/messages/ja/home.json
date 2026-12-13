@@ -86,7 +86,7 @@
       "3": {
         "tag": "プロバイダー",
         "h": "Gmail、Outlook、iCloud、Fastmail、あらゆるIMAP受信トレイ。",
-        "p": "GmailはIMAP経由のGoogleアプリ パスワード、Outlook / Microsoft 365はMicrosoftでのログイン（OAuth 2.0。職場または学校のアカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）、Fastmail、iCloud、Yahoo、Zoho、Yandexはアプリ パスワード、それ以外は汎用のIMAP / SMTPコネクタで接続します。各受信トレイはバージョン付きの互換性プロファイルを報告するため、エージェントは移植性の高い操作を使いながら、プロバイダーごとの挙動の違いや非対応の操作を把握できます。"
+        "p": "GmailはIMAP経由のGoogleアプリ パスワード、Outlook / Microsoft 365はMicrosoftでのログイン（OAuth 2.0。職場または学校のアカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）、Fastmail（Fastmailでのログインも可）、iCloud、Yahoo、Zoho、Yandexはアプリ パスワード、それ以外は汎用のIMAP / SMTPコネクタで接続します。各受信トレイはバージョン付きの互換性プロファイルを報告するため、エージェントは移植性の高い操作を使いながら、プロバイダーごとの挙動の違いや非対応の操作を把握できます。"
       },
       "4": {
         "tag": "アクセス",
@@ -278,7 +278,7 @@
       },
       {
         "q": "接続できるメールプロバイダーは？",
-        "a": "GmailとGoogle WorkspaceはIMAP経由のGoogleアプリ パスワード、OutlookとMicrosoft 365はMicrosoftでのログイン（職場または学校のアカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）、Fastmail、iCloud、Yahoo、Zoho、Yandexはアプリ パスワード、それ以外のメールボックスは汎用のIMAP/SMTP接続で接続します。受信トレイは好きなだけ接続でき、用途ごとにラベルを付けられます。"
+        "a": "GmailとGoogle WorkspaceはIMAP経由のGoogleアプリ パスワード、OutlookとMicrosoft 365はMicrosoftでのログイン（職場または学校のアカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）、Fastmail（Fastmailでのログインも可）、iCloud、Yahoo、Zoho、Yandexはアプリ パスワード、それ以外のメールボックスは汎用のIMAP/SMTP接続で接続します。受信トレイは好きなだけ接続でき、用途ごとにラベルを付けられます。"
       },
       {
         "q": "メールはどこかに保存されますか？",

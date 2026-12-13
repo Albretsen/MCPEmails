@@ -29,7 +29,7 @@
   "setup": [
     {
       "h": "無料アカウントを作成し、メールボックスを接続する",
-      "p": "mcpemails.comで新規登録し（カード不要）、ダッシュボードの「受信トレイ」でメールボックスを接続します。OutlookとMicrosoft 365はSign in with Microsoftで、Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandexはアプリ用パスワードで、その他のメールボックスはIMAPとSMTPで接続します。受信トレイ1つはずっと無料です。"
+      "p": "mcpemails.comで新規登録し（カード不要）、ダッシュボードの「受信トレイ」でメールボックスを接続します。OutlookとMicrosoft 365はSign in with Microsoftで、Gmail、iCloud、Fastmail（Fastmailでのログインも可）、Yahoo、Zoho、Yandexはアプリ用パスワードで、その他のメールボックスはIMAPとSMTPで接続します。受信トレイ1つはずっと無料です。"
     },
     {
       "h": "プラグインディレクトリからAny Mailboxをインストールする",
@@ -110,7 +110,7 @@
     },
     {
       "q": "この方法でChatGPTはどのメールボックスに届きますか？",
-      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で（職場アカウントではIT管理者がアプリを一度承認する必要がある場合があります）。Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandexはアプリ パスワードで。そして標準ポートでIMAPとSMTPを話す他のあらゆるメールボックス。クライアントはそれらすべてを同じ接続で見ます。エージェントはまずinbox_listを呼んで接続済みの全メールボックスとそのidを見つけるので、どこかにUUIDを貼り付ける必要はありません。"
+      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で（職場アカウントではIT管理者がアプリを一度承認する必要がある場合があります）。Gmail、iCloud、Fastmail（Fastmailでのログインも可）、Yahoo、Zoho、Yandexはアプリ パスワードで。そして標準ポートでIMAPとSMTPを話す他のあらゆるメールボックス。クライアントはそれらすべてを同じ接続で見ます。エージェントはまずinbox_listを呼んで接続済みの全メールボックスとそのidを見つけるので、どこかにUUIDを貼り付ける必要はありません。"
     },
     {
       "q": "ChatGPTは私に見えないところでメールを送れますか？",

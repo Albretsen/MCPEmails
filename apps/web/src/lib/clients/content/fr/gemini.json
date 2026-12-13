@@ -88,7 +88,7 @@
     },
     {
       "q": "Quels comptes e-mail Gemini peut-il utiliser de cette façon ?",
-      "a": "Outlook.com et Microsoft 365 via Sign in with Microsoft ; Gmail, iCloud, Fastmail, Yahoo, Zoho et Yandex avec un mot de passe d'application ; et toute autre boîte proposant IMAP et SMTP. Chaque boîte que vous connectez à MCPEmails est disponible pour Gemini via le même connecteur, limitée aux boîtes choisies à la connexion."
+      "a": "Outlook.com et Microsoft 365 via Sign in with Microsoft ; Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application ; et toute autre boîte proposant IMAP et SMTP. Chaque boîte que vous connectez à MCPEmails est disponible pour Gemini via le même connecteur, limitée aux boîtes choisies à la connexion."
     },
     {
       "q": "Faut-il une clé API ou un projet Google Cloud ?",

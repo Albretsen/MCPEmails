@@ -165,7 +165,7 @@
     "title": "7. Verificação do Google, da Microsoft e dos provedores",
     "p1": "O acesso ao Gmail usa os escopos restritos do Google, a categoria que o Google examina com mais rigor.",
     "p2": "O uso e a transferência, pelo MCPEmails, de informações recebidas das APIs do Google para qualquer outro app seguem a <link>Política de Dados do Usuário dos Serviços de API do Google</link>, incluindo os requisitos de Uso Limitado.",
-    "p3": "O acesso ao Outlook e ao Microsoft 365 passa pelo Microsoft Graph, a partir de um app cujo editor é verificado pela Microsoft, e solicita apenas um conjunto nomeado de permissões mostrado na tela de consentimento da Microsoft: Mail.ReadWrite, Mail.Send, offline_access, openid, profile e email. Para Fastmail, iCloud, Yahoo, Zoho, Yandex e outros provedores IMAP, você se conecta com uma senha de app emitida pelo provedor, que pode revogar a qualquer momento, sem escopos OAuth amplos que pudéssemos solicitar em excesso."
+    "p3": "O acesso ao Outlook e ao Microsoft 365 passa pelo Microsoft Graph, a partir de um app cujo editor é verificado pela Microsoft, e solicita apenas um conjunto nomeado de permissões mostrado na tela de consentimento da Microsoft: Mail.ReadWrite, Mail.Send, offline_access, openid, profile e email. Para Fastmail, iCloud, Yahoo, Zoho, Yandex e outros provedores IMAP, você se conecta com uma senha de app emitida pelo provedor, que pode revogar a qualquer momento, sem escopos OAuth amplos que pudéssemos solicitar em excesso. O Fastmail também conecta entrando com a conta Fastmail, que pede uma única permissão de e-mail."
   },
   "subprocessors": {
     "title": "8. Suboperadores",

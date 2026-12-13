@@ -63,9 +63,9 @@ iCloud ne propose pas d’OAuth aux tiers, vous générez donc un mot de passe d
 
 iCloud fonctionne sur IMAP/SMTP en coulisses, vous disposez donc du même jeu d’outils que tout le monde.
 
-### Fastmail (mot de passe d’application, pas OAuth)
+### Fastmail (connexion ou mot de passe d’application)
 
-Une rapide mise au point si vous avez lu d’anciennes docs : **Fastmail se connecte avec un mot de passe d’application, pas avec OAuth.** Ne cherchez pas de bouton « Se connecter avec Fastmail » : il n’y en a pas ici.
+Fastmail vous donne deux options. La plus rapide : sur la carte Fastmail dans MCPEmails, cliquez sur **Se connecter avec Fastmail** et approuvez l’accès sur la page de Fastmail. Ou utilisez un mot de passe d’application :
 
 1. Dans Fastmail, ouvrez **Settings → Privacy & Security → Integrations** (ou **App Passwords**).
 2. Créez un nouveau mot de passe d’application. Donnez-lui l’accès au courrier (IMAP/SMTP) et nommez-le « MCPEmails ».

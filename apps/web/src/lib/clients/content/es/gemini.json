@@ -88,7 +88,7 @@
     },
     {
       "q": "¿Qué cuentas de correo puede usar Gemini de este modo?",
-      "a": "Outlook.com y Microsoft 365 mediante Sign in with Microsoft; Gmail, iCloud, Fastmail, Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que ofrezca IMAP y SMTP. Cada bandeja que conectes a MCPEmails está disponible para Gemini a través del mismo conector, limitada a las bandejas que elegiste al iniciar sesión."
+      "a": "Outlook.com y Microsoft 365 mediante Sign in with Microsoft; Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que ofrezca IMAP y SMTP. Cada bandeja que conectes a MCPEmails está disponible para Gemini a través del mismo conector, limitada a las bandejas que elegiste al iniciar sesión."
     },
     {
       "q": "¿Necesito una clave de API o un proyecto de Google Cloud?",

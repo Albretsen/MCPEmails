@@ -17,7 +17,7 @@ const translation = {
 
 モデルをメールにつなぐのは、実際にやってみるまでは簡単に見えます。3つの点でつまずきます。
 
-1. **認証がプロバイダーごとに違う。** OutlookとMicrosoft 365は、Microsoftのサインインを通じたOAuthを求めます。GmailはGoogleのアプリ パスワードを求め、Googleは2 段階認証プロセスが有効なときにしかそれを作らせません。iCloudとFastmailはアプリ用のパスワードを求めます。それぞれに独自のトークン更新サイクルと、独自の失敗のしかたがあります。
+1. **認証がプロバイダーごとに違う。** OutlookとMicrosoft 365は、Microsoftのサインインを通じたOAuthを求めます。GmailはGoogleのアプリ パスワードを求め、Googleは2 段階認証プロセスが有効なときにしかそれを作らせません。iCloudはアプリ用のパスワードを求め、FastmailはFastmailでのログインかアプリ パスワードを使います。それぞれに独自のトークン更新サイクルと、独自の失敗のしかたがあります。
 2. **認証情報は危険物である。** チャットの記録やログの行に置かれたメールボックスのパスワードは、侵害が起きるのを待っているだけです。モデルにシークレットを持たせてはいけません。
 3. **メールはエージェントに向かない形をしている。** MIME、スレッドのヘッダー、HTMLとプレーンテキスト、添付ファイル、実はラベルであるフォルダー。モデルに必要なのは整った応答であって、RFC 5322ではありません。
 
@@ -80,7 +80,7 @@ const translation = {
 
 ### アプリ パスワードのプロバイダー
 
-Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandex、そして汎用のIMAPメールボックスは、OAuthではなくアプリ用のパスワードで接続します。プロバイダーのセキュリティ設定でパスワードを生成し、MCPEmailsに貼り付けます。Gmailのアプリ パスワードはGoogleアカウントで作成し、Googleはその前に2 段階認証プロセスを必須にしています。iCloudのパスワードはappleid.apple.comで作成します。Fastmailは**アプリ パスワードのみ**です（Fastmailの設定で作成します）。これらはすべて同じIMAP/SMTPの経路を通り、まったく同じ機能セットを共有します。詳しい手順は[iCloud、Fastmail、任意のIMAP受信トレイをClaudeに接続する](/blog/connect-icloud-fastmail-imap-to-claude)にあります。
+Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandex、そして汎用のIMAPメールボックスは、OAuthではなくアプリ用のパスワードで接続します。プロバイダーのセキュリティ設定でパスワードを生成し、MCPEmailsに貼り付けます。Gmailのアプリ パスワードはGoogleアカウントで作成し、Googleはその前に2 段階認証プロセスを必須にしています。iCloudのパスワードはappleid.apple.comで作成します。Fastmailもアプリ パスワードを使えます（Fastmailの設定で作成します）。パスワードなしの**Fastmail でサインイン**も選べます。これらはすべて同じIMAP/SMTPの経路を通り、まったく同じ機能セットを共有します。詳しい手順は[iCloud、Fastmail、任意のIMAP受信トレイをClaudeに接続する](/blog/connect-icloud-fastmail-imap-to-claude)にあります。
 
 ## AIクライアントを接続する
 

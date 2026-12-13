@@ -96,7 +96,7 @@
   "providers": {
     "eyebrow": "どのホストでも",
     "title": "会社が運用するすべてのメールボックスを、ホスト先を問わず接続",
-    "sub": "会社のメールの多くはウェブホストやドメインレジストラーにあり、それで問題ありません。標準ポートでIMAPとSMTPを話すメールボックスなら、アドレス、ホスト、パスワードで接続できます。IONOS、Hostinger、OVH、Namecheapなどの一般的なホストはアドレスから認識され、設定が自動入力されます。GmailとGoogle WorkspaceはGoogleのアプリ パスワードで接続します。Microsoft 365とOutlookはMicrosoftでのログインで接続します。会社のMicrosoft 365アカウントでは、IT管理者が組織全体に対して一度MCPEmailsを承認する必要がある場合があります。iCloud、Fastmail、Yahoo、Zoho、Yandexはアプリ パスワードで接続します。",
+    "sub": "会社のメールの多くはウェブホストやドメインレジストラーにあり、それで問題ありません。標準ポートでIMAPとSMTPを話すメールボックスなら、アドレス、ホスト、パスワードで接続できます。IONOS、Hostinger、OVH、Namecheapなどの一般的なホストはアドレスから認識され、設定が自動入力されます。GmailとGoogle WorkspaceはGoogleのアプリ パスワードで接続します。Microsoft 365とOutlookはMicrosoftでのログインで接続します。会社のMicrosoft 365アカウントでは、IT管理者が組織全体に対して一度MCPEmailsを承認する必要がある場合があります。iCloud、Fastmail（Fastmailでのログインも可）、Yahoo、Zoho、Yandexはアプリ パスワードで接続します。",
     "ctaImap": "任意のIMAPメールボックスを接続",
     "ctaGmail": "GmailまたはGoogle Workspaceを接続",
     "ctaMicrosoft": "Microsoft 365を接続",

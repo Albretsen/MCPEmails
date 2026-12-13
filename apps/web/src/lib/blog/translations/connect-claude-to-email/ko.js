@@ -14,7 +14,7 @@ const translation = {
 
 - 웹(claude.ai) 또는 Claude Desktop의 **Claude**. 모든 Claude 요금제에서 커스텀 커넥터를 추가할 수 있습니다. Free는 1개까지, Pro와 Max는 제한이 없습니다.
 - 무료 **MCPEmails** 계정: [여기에서 만드세요](/signup).
-- 이메일 메일함 하나. Outlook은 Microsoft로 로그인 방식으로 연결합니다. Gmail, iCloud, Fastmail, Yahoo, Zoho를 비롯한 대부분의 서비스는 앱 비밀번호를 사용합니다.
+- 이메일 메일함 하나. Outlook은 Microsoft로 로그인 방식으로 연결합니다. Gmail, iCloud, Fastmail(Fastmail 로그인도 가능), Yahoo, Zoho를 비롯한 대부분의 서비스는 앱 비밀번호를 사용합니다.
 
 ## 1단계: MCPEmails에 메일함 연결
 
@@ -34,7 +34,7 @@ Apple Mail은 메일 앱이므로, Claude는 앱이 아니라 그 뒤에 있는 
 
 ### Fastmail
 
-Fastmail에서 Mail 접근 권한이 있는 앱 비밀번호를 만들고 **Fastmail**을 선택한 다음 MCPEmails에 붙여 넣습니다. 연결 테스트가 성공할 때까지 생성한 비밀번호를 보관해 두세요. [Claude용 Fastmail 설정](/connect/fastmail)을 참고하세요.
+**Fastmail**을 선택하고 **Fastmail로 로그인**을 클릭하거나, Fastmail에서 Mail 접근 권한이 있는 앱 비밀번호를 만들어 MCPEmails에 붙여 넣습니다. 연결 테스트가 성공할 때까지 생성한 비밀번호를 보관해 두세요. [Claude용 Fastmail 설정](/connect/fastmail)을 참고하세요.
 
 ### Outlook과 Microsoft 365
 

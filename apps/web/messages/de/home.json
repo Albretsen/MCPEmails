@@ -86,7 +86,7 @@
       "3": {
         "tag": "Anbieter",
         "h": "Gmail, Outlook, iCloud, Fastmail und jedes IMAP-Postfach.",
-        "p": "Ein Google-App-Passwort über IMAP für Gmail; die Microsoft-Anmeldung (OAuth 2.0) für Outlook / Microsoft 365 (bei Arbeits- oder Schulkonten muss die IT-Administration die App eventuell einmal freigeben); app-spezifische Passwörter für Fastmail, iCloud, Yahoo, Zoho und Yandex; ein generischer IMAP- / SMTP-Konnektor für alles andere. Jedes Postfach meldet ein versioniertes Kompatibilitätsprofil, sodass ein Agent portable Aktionen nutzen kann und trotzdem sieht, wo sich ein Anbieter anders verhält oder eine Operation nicht unterstützt."
+        "p": "Ein Google-App-Passwort über IMAP für Gmail; die Microsoft-Anmeldung (OAuth 2.0) für Outlook / Microsoft 365 (bei Arbeits- oder Schulkonten muss die IT-Administration die App eventuell einmal freigeben); app-spezifische Passwörter für Fastmail (oder per Fastmail-Anmeldung), iCloud, Yahoo, Zoho und Yandex; ein generischer IMAP- / SMTP-Konnektor für alles andere. Jedes Postfach meldet ein versioniertes Kompatibilitätsprofil, sodass ein Agent portable Aktionen nutzen kann und trotzdem sieht, wo sich ein Anbieter anders verhält oder eine Operation nicht unterstützt."
       },
       "4": {
         "tag": "Zugriff",
@@ -278,7 +278,7 @@
       },
       {
         "q": "Welche E-Mail-Anbieter kann ich verbinden?",
-        "a": "Gmail und Google Workspace mit einem Google-App-Passwort über IMAP, Outlook und Microsoft 365 per Microsoft-Anmeldung (bei Arbeits- oder Schulkonten muss die IT-Administration die App eventuell einmal freigeben), Fastmail, iCloud, Yahoo, Zoho und Yandex mit app-spezifischem Passwort und jedes andere Postfach über eine generische IMAP/SMTP-Verbindung. Verbinden Sie so viele Postfächer, wie Sie möchten, und benennen Sie sie nach Einsatzzweck."
+        "a": "Gmail und Google Workspace mit einem Google-App-Passwort über IMAP, Outlook und Microsoft 365 per Microsoft-Anmeldung (bei Arbeits- oder Schulkonten muss die IT-Administration die App eventuell einmal freigeben), Fastmail (oder per Fastmail-Anmeldung), iCloud, Yahoo, Zoho und Yandex mit app-spezifischem Passwort und jedes andere Postfach über eine generische IMAP/SMTP-Verbindung. Verbinden Sie so viele Postfächer, wie Sie möchten, und benennen Sie sie nach Einsatzzweck."
       },
       {
         "q": "Werden meine E-Mails irgendwo gespeichert?",

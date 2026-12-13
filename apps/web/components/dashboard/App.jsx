@@ -1241,8 +1241,6 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
     const imapOAuthRoutes = {
       fastmail: '/auth/fastmail',
       zoho: '/auth/zoho',
-      yahoo: '/auth/mail-oauth?provider=yahoo',
-      aol: '/auth/mail-oauth?provider=aol',
     };
     const imapOAuthRoute = inbox.imapOAuth ? imapOAuthRoutes[inbox.service] : null;
     if (imapOAuthRoute) {

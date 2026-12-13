@@ -50,7 +50,7 @@
       "keywords": "connecter boîte fournisseur choisir option mot de passe d’application imap smtp outlook gmail icloud yahoo zoho yandex fastmail quelle méthode limite app password",
       "steps": [
         "Outlook.com ou Microsoft 365 : choisissez Outlook et connectez-vous avec Microsoft.",
-        "Gmail, iCloud, Yahoo, Zoho, Yandex ou Fastmail : choisissez sa carte et collez un mot de passe d’application.",
+        "Gmail, iCloud, Yahoo, Zoho, Yandex ou Fastmail : choisissez sa carte et collez un mot de passe d’application. Sur la carte Fastmail, vous pouvez aussi choisir Se connecter avec Fastmail.",
         "Toute autre boîte ou votre propre domaine : choisissez IMAP / SMTP."
       ],
       "body": [

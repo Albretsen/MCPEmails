@@ -117,7 +117,7 @@
         "rows": {
           "gmail": "Gmail (contraseña de aplicación de Google)",
           "outlook": "Outlook / Microsoft 365 (inicio de sesión con Microsoft)",
-          "fastmail": "Fastmail (contraseña de aplicación)",
+          "fastmail": "Fastmail (inicio de sesión o contraseña de aplicación)",
           "appPassword": "iCloud, Yahoo, Zoho, Yandex (contraseña de aplicación)",
           "imap": "Cualquier buzón IMAP / SMTP"
         }
@@ -226,7 +226,7 @@
       },
       {
         "q": "¿Qué proveedores de correo son compatibles?",
-        "a": "Gmail y Google Workspace se conectan con una contraseña de aplicación de Google por IMAP. Outlook y Microsoft 365 se conectan iniciando sesión con Microsoft (OAuth): las cuentas personales se conectan directamente, y una cuenta profesional o educativa puede necesitar que su administrador de TI apruebe la aplicación una vez. Fastmail se conecta con una contraseña de aplicación. iCloud, Yahoo, Zoho y Yandex se conectan con una contraseña específica de aplicación, y cualquier otro buzón funciona mediante el conector IMAP / SMTP genérico."
+        "a": "Gmail y Google Workspace se conectan con una contraseña de aplicación de Google por IMAP. Outlook y Microsoft 365 se conectan iniciando sesión con Microsoft (OAuth): las cuentas personales se conectan directamente, y una cuenta profesional o educativa puede necesitar que su administrador de TI apruebe la aplicación una vez. Fastmail se conecta iniciando sesión con Fastmail o con una contraseña de aplicación. iCloud, Yahoo, Zoho y Yandex se conectan con una contraseña específica de aplicación, y cualquier otro buzón funciona mediante el conector IMAP / SMTP genérico."
       },
       {
         "q": "¿Hay política de reembolso?",

@@ -52,7 +52,7 @@ Tu host depende de dos cosas que Zoho nunca muestra juntas: en cuál de sus seis
 
 ### Fastmail y Migadu
 
-Fastmail usa una **contraseña de aplicación** con acceso a Mail (IMAP/SMTP), desde Settings → Privacy & Security: \`imap.fastmail.com\` en el 993 y \`smtp.fastmail.com\` en el 465. Una guía que te diga que inicies sesión en Fastmail con OAuth está desactualizada.
+Fastmail se conecta con **Iniciar sesión con Fastmail**, o con una **contraseña de aplicación** con acceso a Mail (IMAP/SMTP), desde Settings → Privacy & Security: \`imap.fastmail.com\` en el 993 y \`smtp.fastmail.com\` en el 465.
 
 Migadu usa la **contraseña del buzón**, no la de tu cuenta de Migadu, que gestiona dominios y facturación y no autentica correo alguno. Un alias no tiene contraseña, así que si la dirección que quieres es un alias, añade una **identidad** en el buzón y dale la suya. Los hosts son \`imap.migadu.com\` y \`smtp.migadu.com\`. La [guía de iCloud e IMAP](/blog/connect-icloud-fastmail-imap-to-claude) detalla los pasos de la contraseña de aplicación.
 

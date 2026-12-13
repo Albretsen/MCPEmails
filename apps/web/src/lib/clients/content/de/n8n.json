@@ -88,7 +88,7 @@
     },
     {
       "q": "Welche Postfächer erreicht ein n8n-Workflow?",
-      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss; Gmail, iCloud, Fastmail, Yahoo, Zoho und Yandex mit einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. Sind mehrere Postfächer verbunden, ruft der Agent inbox_list auf und findet so die ID jedes Postfachs. Sie müssen also keine UUIDs fest in den Workflow schreiben."
+      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss; Gmail, iCloud, Fastmail (oder per Fastmail-Anmeldung), Yahoo, Zoho und Yandex mit einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. Sind mehrere Postfächer verbunden, ruft der Agent inbox_list auf und findet so die ID jedes Postfachs. Sie müssen also keine UUIDs fest in den Workflow schreiben."
     },
     {
       "q": "Werden meine E-Mails auf Ihren Servern gespeichert?",

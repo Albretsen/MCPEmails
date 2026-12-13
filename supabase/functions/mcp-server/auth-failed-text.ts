@@ -20,7 +20,7 @@ export function authFailedText(
   opts: { oauth?: boolean } = {},
 ): string {
   // An IMAP inbox connected with a provider sign-in (Fastmail, Zoho,
-  // Yahoo/AOL): its token was revoked or expired and the inbox is marked
+  // Zoho): its token was revoked or expired and the inbox is marked
   // 'error' (withFresh*Token in index.ts). Telling the agent it "signs in with
   // a password, not OAuth" would send the user hunting for a password they
   // never set.

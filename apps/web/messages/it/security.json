@@ -165,7 +165,7 @@
     "title": "7. Google, Microsoft e la verifica dei provider",
     "p1": "L'accesso a Gmail usa gli scope con restrizioni di Google, il livello che Google esamina con più attenzione.",
     "p2": "L'uso e il trasferimento a qualsiasi altra app delle informazioni che MCPEmails riceve dalle API di Google rispettano la <link>Google API Services User Data Policy</link>, compresi i requisiti di uso limitato (Limited Use).",
-    "p3": "L'accesso a Outlook e Microsoft 365 passa da Microsoft Graph, tramite un'app il cui editore è verificato da Microsoft, e chiede solo un insieme preciso di permessi, mostrati nella schermata di consenso di Microsoft: Mail.ReadWrite, Mail.Send, offline_access, openid, profile ed email. Per Fastmail, iCloud, Yahoo, Zoho, Yandex e altri provider IMAP ti colleghi con una password per le app emessa dal provider, che puoi revocare in qualsiasi momento: non ci sono scope OAuth ampi che potremmo chiedere in eccesso."
+    "p3": "L'accesso a Outlook e Microsoft 365 passa da Microsoft Graph, tramite un'app il cui editore è verificato da Microsoft, e chiede solo un insieme preciso di permessi, mostrati nella schermata di consenso di Microsoft: Mail.ReadWrite, Mail.Send, offline_access, openid, profile ed email. Per Fastmail, iCloud, Yahoo, Zoho, Yandex e altri provider IMAP ti colleghi con una password per le app emessa dal provider, che puoi revocare in qualsiasi momento: non ci sono scope OAuth ampi che potremmo chiedere in eccesso. Fastmail si collega anche accedendo con Fastmail, che richiede un solo permesso per la posta."
   },
   "subprocessors": {
     "title": "8. Sub-responsabili",

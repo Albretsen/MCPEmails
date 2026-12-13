@@ -117,7 +117,7 @@
         "rows": {
           "gmail": "Gmail (Google-app-passord)",
           "outlook": "Outlook / Microsoft 365 (logg inn med Microsoft)",
-          "fastmail": "Fastmail (app-passord)",
+          "fastmail": "Fastmail (innlogging eller app-passord)",
           "appPassword": "iCloud, Yahoo, Zoho, Yandex (app-passord)",
           "imap": "Enhver IMAP- / SMTP-postkasse"
         }
@@ -226,7 +226,7 @@
       },
       {
         "q": "Hvilke e-postleverandører støttes?",
-        "a": "Gmail og Google Workspace kobles til med et Google-app-passord over IMAP. Outlook og Microsoft 365 kobles til ved å logge inn med Microsoft (OAuth): personlige kontoer kobles til direkte, og en jobb- eller skolekonto kan trenge at IT-administratoren godkjenner appen én gang. Fastmail kobles til med et app-passord. iCloud, Yahoo, Zoho og Yandex kobles til med et app-spesifikt passord, og enhver annen postkasse fungerer gjennom den generiske IMAP- / SMTP-tilkoblingen."
+        "a": "Gmail og Google Workspace kobles til med et Google-app-passord over IMAP. Outlook og Microsoft 365 kobles til ved å logge inn med Microsoft (OAuth): personlige kontoer kobles til direkte, og en jobb- eller skolekonto kan trenge at IT-administratoren godkjenner appen én gang. Fastmail kobles til ved å logge inn med Fastmail eller med et app-passord. iCloud, Yahoo, Zoho og Yandex kobles til med et app-spesifikt passord, og enhver annen postkasse fungerer gjennom den generiske IMAP- / SMTP-tilkoblingen."
       },
       {
         "q": "Finnes det en refusjonsordning?",
