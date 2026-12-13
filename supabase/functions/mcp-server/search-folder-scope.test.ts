@@ -491,8 +491,9 @@ Deno.test("include_folders points at folder_list and does not promise that an al
     "the description promises again that every alias resolves",
   );
   // Tool descriptions are paid for on every tools/list. The sentence it
-  // replaced was 305 characters; this is a ceiling, not a target.
-  assert(description.length <= 325, `include_folders grew to ${description.length} characters`);
+  // replaced was 305 characters; this is a ceiling, not a target. Raised from
+  // 325 on 2026-12-13 for the one sentence on "*" (include-folders-all.ts).
+  assert(description.length <= 370, `include_folders grew to ${description.length} characters`);
 });
 
 Deno.test("email_list's folder description says the same thing", () => {

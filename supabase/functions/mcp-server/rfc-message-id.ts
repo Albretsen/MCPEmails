@@ -58,6 +58,21 @@ export function withRfcMessageIdFields(result: Record<string, unknown>): Record<
   return out;
 }
 
+/**
+ * The ids a `draft` reply result names. `in_reply_to` means a Message-ID in
+ * every other result, so the server id of the message answered travels as
+ * `replying_to` (blind test 2026-12-13: a reply draft said
+ * `in_reply_to: "INBOX:212"`). `in_reply_to` is the original's Message-ID,
+ * bare, when the path already read it, and absent otherwise.
+ */
+export function draftReplyIds(
+  serverMessageId: string,
+  originalMessageIdHeader: string | null | undefined,
+): { replying_to: string; in_reply_to?: string } {
+  const rfc = bareMessageId(originalMessageIdHeader);
+  return rfc ? { replying_to: serverMessageId, in_reply_to: rfc } : { replying_to: serverMessageId };
+}
+
 interface ToolOutcomeLike {
   result: {
     content?: { type: string; text?: string }[];

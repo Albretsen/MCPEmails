@@ -22,6 +22,7 @@ import {
   type AutomationDeps,
   automationVisibleToCaller,
   checkTriageAuthority,
+  ENABLE_FIRST_RUN_NOTE,
   runAutomationTool,
   type TriageApiKey,
 } from "./triage-engine.ts";
@@ -502,6 +503,7 @@ Deno.test("restricted key on its own inbox: get, update, enable, runs, disable, 
 
   const enabled = await runAutomationTool("enable", { automation_id: RULE_ON_X }, deps);
   assertEquals(payload(enabled).enabled, true, "enable");
+  assertEquals(payload(enabled).first_run, ENABLE_FIRST_RUN_NOTE, "enable says when the first run comes");
   assert(!("api_key_id" in writes[writes.length - 1].patch), "nor does its enable");
   assertEquals(rule(tables, RULE_ON_X).api_key_id, KEY_RESTRICTED, "still its own key");
 

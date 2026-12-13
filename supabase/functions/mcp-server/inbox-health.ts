@@ -133,6 +133,8 @@ export function buildInboxChoice(
   accessible: readonly ChoiceInbox[],
   reconnectUrlFor: (provider: string, inboxId: string) => string,
   noMailboxMessage?: string,
+  /** The call can take `inbox_id: "all"` (a list or search the key may run across inboxes). */
+  allInboxesOffered = false,
 ): InboxChoice {
   const usable: Array<Record<string, unknown>> = [];
   const broken: Array<Record<string, unknown>> = [];
@@ -169,7 +171,9 @@ export function buildInboxChoice(
       "with the links below rendered so they can click them:\n" + brokenLines;
   } else {
     text = "Multiple inboxes are accessible, so inbox_id (or inbox) is required. " +
-      "Retry this same tool with one of the inbox_id values below — you do " +
+      "Retry this same tool with one of the inbox_id values below" +
+      (allInboxesOffered ? ' (or inbox_id "all" to search every inbox)' : "") +
+      " — you do " +
       "not need to call any other tool first:\n" + usableLines;
     if (broken.length > 0) {
       text += "\n\nThese inboxes need attention and will fail, so do not offer them as a choice. " +

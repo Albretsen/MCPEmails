@@ -356,6 +356,18 @@ Deno.test("neither soft-delete path moves mail to the literal string Trash", () 
   }
 });
 
+Deno.test("delete_batch to Trash reports each message's Trash id to every caller", () => {
+  // Blind test 2026-12-13: an MCP delete_batch gave no way back to what it
+  // trashed. The COPYUID ids were already collected; they now reach the
+  // result rows (formatBulkResult -> succeededBulkRow -> new_message_id) for
+  // MCP traffic too, not only client-api. Never on a permanent delete.
+  const body = functionBody("imapBulkDelete");
+  assertStringIncludes(body, "const reportIds = !permanent;");
+  assert(!body.includes("wantsTrashIds()"), "Trash ids are no longer client-api only");
+  assertStringIncludes(body, "...(reportIds ? { newMessageIds } : {}),");
+  assertStringIncludes(functionBody("executeBulkDelete"), "bulkResult.newMessageIds,");
+});
+
 Deno.test("trash is resolved the same way archive already was", () => {
   // resolveImapTrashMailbox lists and consults the user's folder pick
   // (folder-overrides.ts); automatic detection is automaticImapTrashMailbox.
