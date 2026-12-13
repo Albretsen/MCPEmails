@@ -1155,7 +1155,7 @@ Deno.test("draft: the description, the update hint and draft_list say what is tr
   // Live claude.ai test 2026-10-19: the model read "replaces" as "drops the
   // quote" and pasted it (and the signature) back. Say it stays, and that body
   // is the model's own text only.
-  assert(/A new body replaces only your text: a reply's quoted original stays below it \(quote_kept\)\./.test(description));
+  assert(/A new body replaces only your text: a reply's quoted original stays below it\. quote_kept on a reply or update result says whether the quote is in the draft\./.test(description));
   assert(!/unless it includes one/.test(description), "no invitation to paste the quote back");
   assertEquals(
     draft.inputSchema.properties.body.description,

@@ -106,7 +106,9 @@ import { buildDraftMutationEnvelope } from "./untrusted-envelope.ts";
 import { decodedBase64ByteLength } from "./attachment-validation.ts";
 import { connectionLimitToolText } from "./imap-connection-lease.ts";
 import { attachResultNote } from "./result-notes.ts";
+import { clientSupportsUiExtension } from "./mcp-app-resources.ts";
 import { parseAttachmentInputs } from "./attachment-reference.ts";
+import { withoutSchemaDescriptions } from "./advertised-schema.ts";
 import {
   type CarriedAttachments,
   DRAFT_REBUILD_MAX_BYTES,
@@ -236,6 +238,48 @@ export const DRAFT_CARD_UNLISTED_NOTICE =
   "mailbox's Drafts folder. If the user sees no card, tell them that and that " +
   "a new chat shows the card (in ChatGPT, after reloading the app's tools). " +
   "draft_read returns its current text.";
+
+/**
+ * The note on a draft write for a client that said it draws no card: a
+ * 2026-07-28 request whose own `_meta` clientCapabilities leave out the MCP
+ * Apps extension (`draftCardHostDeclaredAbsent`). Blind test 2026-12-13: such
+ * a client was told "the user is shown this draft in an editable card" and not
+ * to paste the text, while the body was withheld (`deferred: true`), so the
+ * user saw nothing and the agent had to call draft_read to learn what it had
+ * just saved. Such a result carries the body inline instead (`body_text`).
+ *
+ * It says nothing about a card either way, on purpose: if a host draws one
+ * after all, "show the user the draft" costs a repeat of the text, while "no
+ * card is shown" over a visible card is the 2026-10-25 failure in reverse.
+ */
+export const DRAFT_NO_UI_NOTICE =
+  "The draft is saved in the mailbox's Drafts folder. Show the user its " +
+  "recipients, subject and full body (body_text in this result) so they can " +
+  "check it before it is sent. draft_read returns its current text.";
+
+/**
+ * Whether this request's client said it cannot draw the draft card: only a
+ * 2026-07-28 request can say so, in its own `_meta` clientCapabilities.
+ *
+ *   * `null` capabilities is a legacy request. Its capabilities came once, at
+ *     `initialize`, and are not known here, so it keeps the card note.
+ *   * A declared `io.modelcontextprotocol/ui` extension keeps the card note.
+ *   * An OpenAI client keeps it too: ChatGPT draws the card from the tool
+ *     list's `_meta.ui` but most of its 2026-07-28 requests declare no UI
+ *     extension (production, 2026-12-13: 137 ChatGPT keys whose latest
+ *     capabilities had none, 10 of them with draft card saves that week).
+ *
+ * Never used to decide whether `_meta.ui` is listed; see
+ * mcp-app-resources.ts#clientSupportsUiExtension for why it must not be.
+ */
+export function draftCardHostDeclaredAbsent(
+  modernCapabilities: Record<string, unknown> | null,
+  openAiClient: boolean,
+): boolean {
+  if (modernCapabilities === null) return false;
+  if (clientSupportsUiExtension(modernCapabilities)) return false;
+  return !openAiClient;
+}
 
 /**
  * The note on a draft write whose editor could not be built although the card
@@ -639,6 +683,11 @@ export interface DraftEditorCaller {
   user_id: string | null;
   /** `api_keys.card_listed`: false when this key's last tool list had no card. */
   card_listed?: boolean | null;
+  /**
+   * False when this request's client said it draws no card
+   * (`draftCardHostDeclaredAbsent`). Absent means it may, as before.
+   */
+  card_host?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -1141,6 +1190,13 @@ export function draftCardToolResult(
   pretty = false,
   /** False when this key's last tool list did not carry the card. */
   cardListed = true,
+  /**
+   * False when this request's client said it draws no card
+   * (`draftCardHostDeclaredAbsent`): the body stays inline and is also put in
+   * the payload, and the note says to show the draft rather than that a card
+   * shows it.
+   */
+  cardHost = true,
 ): {
   content: { type: string; text: string }[];
   structuredContent: Record<string, unknown>;
@@ -1168,6 +1224,7 @@ export function draftCardToolResult(
   const draftFields = draft as Record<string, unknown>;
   const body = (draftFields["body"] ?? {}) as Record<string, unknown>;
   const truncated = body["truncated"] === true;
+  if (!cardHost) return noCardHostResult(payload, envelope, draftFields, body, truncated, pretty);
   const result = {
     content,
     structuredContent: {
@@ -1193,6 +1250,53 @@ export function draftCardToolResult(
   // the payload JSON, is left byte for byte) and `structuredContent.notes`.
   // Only here, so only on a result that carries an editor envelope.
   attachResultNote({ result }, cardListed ? DRAFT_CARD_NOTICE : DRAFT_CARD_UNLISTED_NOTICE);
+  return result;
+}
+
+/**
+ * A draft write for a client that said it draws no card (`cardHost` false in
+ * `draftCardToolResult`).
+ *
+ *   * The payload gains `body_text` and `body_truncated` (the names draft_read
+ *     uses), and `cc` / `bcc` when the draft has them, so a client that reads
+ *     only `content` has the draft to show. `content[0]` is still exactly the
+ *     JSON of the payload it is given.
+ *   * The envelope is kept with its body INLINE under its own schema version
+ *     (`review-card-v1`), the shape `draft_read` returns, and nothing goes to
+ *     `_meta`: if a host draws the card after all, every bundle renders it.
+ *   * The note is DRAFT_NO_UI_NOTICE.
+ */
+function noCardHostResult(
+  payload: Record<string, unknown>,
+  envelope: Record<string, unknown>,
+  draftFields: Record<string, unknown>,
+  body: Record<string, unknown>,
+  truncated: boolean,
+  pretty: boolean,
+): {
+  content: { type: string; text: string }[];
+  structuredContent: Record<string, unknown>;
+} {
+  const recipients = (draftFields["recipients"] ?? {}) as Record<string, unknown>;
+  const listed = (key: "cc" | "bcc") =>
+    !(key in payload) && Array.isArray(recipients[key]) && (recipients[key] as unknown[]).length > 0
+      ? { [key]: recipients[key] }
+      : {};
+  const withBody: Record<string, unknown> = {
+    ...payload,
+    ...listed("cc"),
+    ...listed("bcc"),
+    body_text: typeof body["text"] === "string" ? body["text"] : null,
+    body_truncated: truncated,
+  };
+  const result = {
+    content: [{
+      type: "text",
+      text: pretty ? JSON.stringify(withBody, null, 2) : JSON.stringify(withBody),
+    }],
+    structuredContent: { ...withBody, ...envelope } as Record<string, unknown>,
+  };
+  attachResultNote({ result }, DRAFT_NO_UI_NOTICE);
   return result;
 }
 
@@ -2607,7 +2711,7 @@ export async function runBodylessDraftUpdate(
     DraftEditorDeps,
     "appUrl" | "workspaceGate" | "inboxHidden" | "getDraft" | "updateDraft" | "now" | "lineage"
   >,
-  caller: Pick<DraftEditorCaller, "workspace_id" | "scopes" | "card_listed">,
+  caller: Pick<DraftEditorCaller, "workspace_id" | "scopes" | "card_listed" | "card_host">,
   inbox: DraftEditorProviderInbox,
   draftId: string,
   patch: DraftPatch,
@@ -2698,7 +2802,7 @@ export async function runBodylessDraftUpdate(
       envelope = null;
     }
   }
-  return { ok: true, result: draftCardToolResult(payload, envelope, false, caller.card_listed !== false) };
+  return { ok: true, result: draftCardToolResult(payload, envelope, false, caller.card_listed !== false, caller.card_host !== false) };
 }
 
 // ---------------------------------------------------------------------------
@@ -3195,7 +3299,10 @@ export const DRAFT_EDITOR_TOOL_DEFINITIONS: DraftEditorToolDefinition[] = [
     description:
       "Get the current text of one unsent draft, for example before revising a " +
       "draft the user edited in the draft editor card. Returns recipients, " +
-      "subject, body_text and attachment names. Read-only: nothing is written " +
+      "subject, body_text, attachment names and threaded (whether it answers a " +
+      "message; the original's message id is not returned). Where the card is " +
+      "on, structuredContent is the card's copy, with the text at draft.body.text. " +
+      "Read-only: nothing is written " +
       "and nothing is sent. Needs the 'read:email' scope as well as " +
       "'manage:drafts'. The user can edit, save and send a draft in the draft editor card with no notice to this tool, so this read is its current subject, recipients and sent state: a sent draft answers that it was already sent. Where the card is on, the host shows a one-line summary " +
       "for this read rather than a second editor. " +
@@ -3224,20 +3331,20 @@ export const DRAFT_EDITOR_TOOL_DEFINITIONS: DraftEditorToolDefinition[] = [
   {
     name: "draft_editor_save",
     title: "Save an edited draft",
+    // App-only (2026-12-13): one line naming the card, and the schemas listed
+    // without their property prose, like approval_* and bulk_* (see the note
+    // above mcp-app-approvals.ts#APPROVAL_TOOL_DEFINITIONS). The card builds
+    // these arguments in code; types, limits and required lists are kept.
+    // What a save does, for maintainers: every field optional, an omitted one
+    // keeps its stored value; no signature is added (the text is what the
+    // person was shown); nothing is sent; on IMAP the save returns a NEW
+    // draft_id; on IMAP and Gmail a draft with attachments, inline images other
+    // than its signature's, or other extra parts is refused unchanged; a save
+    // against an older id or another base_revision is refused as draft_changed.
     description:
-      "Save the fields a person edited in the draft editor. Every field is " +
-      "optional and an omitted one keeps its stored value. No signature is " +
-      "applied, unlike the draft tool's 'update' when it is given a body: " +
-      "the text being saved is the text the person was shown, which already " +
-      "carries one if the inbox has one. Nothing is sent. On IMAP the save " +
-      "returns a NEW draft_id and the old one stops resolving. On IMAP and " +
-      "Gmail the save rebuilds the message from its text, so a draft with " +
-      "attachments, inline images other than its own signature images, or " +
-      "other extra parts is refused and left unchanged. A save against an " +
-      "older id of the draft, or against a revision other than base_revision, " +
-      "is refused as draft_changed and nothing is written.",
+      "Called by the in-chat draft editor card, not by the model: saves the fields a person edited. Nothing is sent.",
     requiredScope: "manage:drafts",
-    inputSchema: {
+    inputSchema: withoutSchemaDescriptions({
       type: "object",
       properties: {
         inbox_id: INBOX_ID_PROPERTY,
@@ -3304,8 +3411,8 @@ export const DRAFT_EDITOR_TOOL_DEFINITIONS: DraftEditorToolDefinition[] = [
       },
       required: ["draft_id"],
       additionalProperties: false,
-    },
-    outputSchema: DRAFT_CARD_OUTPUT_SCHEMA,
+    }),
+    outputSchema: withoutSchemaDescriptions(DRAFT_CARD_OUTPUT_SCHEMA),
     annotations: {
       title: "Save an edited draft",
       readOnlyHint: false,

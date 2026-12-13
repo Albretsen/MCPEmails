@@ -37,6 +37,37 @@ export function serverSkillsSettings(): Rec {
   return {};
 }
 
+/**
+ * A few words after a skill's name in the instructions pointer, only where the
+ * name alone does not say what the skill covers. Every key must be a bundled
+ * skill (skills.test.ts).
+ */
+export const SKILL_POINTER_HINTS: Readonly<Record<string, string>> = {
+  "organizing-mail": "move, label",
+  rules: "automations",
+};
+
+/**
+ * The SKILLS paragraph of the modern server/discover instructions, built from
+ * the bundled skill names so it cannot name a skill that does not exist.
+ *
+ * SEP-2640, "Pointer from Server Instructions": a server MAY direct the agent
+ * to skill URIs from its instructions. Without it, the 2026-12-13 blind test
+ * found the skills only by guessing skills/list: resources/list does not carry
+ * skill:// URIs (the spec does not ask it to), so nothing else names them.
+ * Modern requests with the extension on only; a legacy answer never changes.
+ */
+export function skillsInstructionsParagraph(files: Readonly<Record<string, string>> = SKILL_FILES): string {
+  const names = [...new Set(Object.keys(files).map((key) => key.slice(0, key.indexOf("/"))))].sort();
+  const listed = names.map((name) => Object.hasOwn(SKILL_POINTER_HINTS, name) ? `${name} (${SKILL_POINTER_HINTS[name]})` : name);
+  return `SKILLS: before a task, read its how-to at skill://<name>/SKILL.md: ${listed.join(", ")}.`;
+}
+
+/** Instructions with the SKILLS paragraph appended. */
+export function withSkillsPointer(instructions: string, files: Readonly<Record<string, string>> = SKILL_FILES): string {
+  return `${instructions}\n\n${skillsInstructionsParagraph(files)}`;
+}
+
 export interface SkillResource {
   uri: string;
   digest: string;
