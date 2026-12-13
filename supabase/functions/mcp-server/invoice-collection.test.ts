@@ -374,3 +374,22 @@ Deno.test("IMAP pagination resumes in UID order across reverse FETCH responses a
   assertEquals([...first.items, ...last.items].map((item) => item.messageId), uids.map(String));
   await assertRejects(async () => invoiceUidOrder([1, 2], [{ uid: 2 }]), Error, "incomplete_search");
 });
+
+Deno.test("oversize IMAP mail never loads into memory or blocks subsequent invoices", async () => {
+  const reads: string[] = [];
+  const rows = [83, 15, 12].map((mb) => ({ ...message, id: String(mb), wireBytes: mb * 1024 * 1024 }));
+  const box = mailbox({
+    search: (_since, _until, _limit, offset) => Promise.resolve({ messages: rows.slice(offset), more: false }),
+    attachments: (id) => {
+      reads.push(id);
+      return Promise.resolve({ manifest: [entry], load: () => Promise.resolve(btoa(pdf)) });
+    },
+  });
+  const page = await scanInvoicePage(box, scan);
+  assertEquals(page.items[0].reason, "too_large");
+  assertEquals(page.items[0].attachmentId, "");
+  assertEquals(page.cursor, "2:0");
+  const last = await scanInvoicePage(box, { ...scan, cursor: page.cursor! });
+  assertEquals(last.cursor, null);
+  assertEquals(reads, ["15", "12"]);
+});

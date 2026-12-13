@@ -41629,11 +41629,12 @@ async function handleInvoiceCollection(req: Request): Promise<Response> {
             const page = uids.sort((a, b) => b - a).slice(offset, offset + limit);
             if (!page.length) return { messages: [], more: false };
             const summaries = await client.fetchSummaries(page, { includePreview: false });
-            const headers = await client.fetchHeaderFields(page, ["Date"]);
-            const dates = new Map(headers.map((r) => [r.uid, r.internalDate]));
+            const headers = await client.fetchHeaderFields(page, ["Date"], { includeSize: true });
+            const metadata = new Map(headers.map((r) => [r.uid, r]));
             return {
               messages: invoiceUidOrder(page, summaries).map((m) => ({
-                id: encodeImapId("INBOX", m.uid), date: dates.get(m.uid) ?? "",
+                id: encodeImapId("INBOX", m.uid), date: metadata.get(m.uid)?.internalDate ?? "",
+                wireBytes: metadata.get(m.uid)?.sizeBytes,
                 sender: m.envelope.from[0]?.email ?? "", supplier: decodeEncodedWords(m.envelope.from[0]?.name ?? ""),
                 subject: decodeEnvelopeSubject(m.envelope.subject),
                 hasAttachments: m.hasAttachments,
