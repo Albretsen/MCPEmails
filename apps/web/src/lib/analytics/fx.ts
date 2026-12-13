@@ -13,10 +13,11 @@
  * latest month, and one earlier uses the first: a stale rate is a few percent
  * of FX noise, while a missing one would be a hole in the revenue.
  *
- * MINOR UNITS ARE ASSUMED TO HAVE TWO DECIMALS, which is true of USD and of
- * every currency in the table. A zero-decimal currency (JPY, KRW) must not be
- * added to the table without handling its exponent here, or it converts a
- * hundred times too small.
+ * MINOR UNITS. Stripe amounts are in minor units: cents for USD and most of
+ * the table, but whole yen for JPY (zero-decimal, added 2026-12-13 for Japan's
+ * yen prices). The table holds USD per one MAJOR unit, so toUsdMinor scales a
+ * zero-decimal amount by 100. A new zero-decimal currency goes in
+ * ZERO_DECIMAL before it goes in the table, or it converts 100x too small.
  *
  * AN UNKNOWN CURRENCY CONVERTS TO null, never to zero. Callers report it by
  * name (`otherCurrencies`), so a figure that leaves money out says so.
@@ -56,10 +57,17 @@ export function usdPerUnit(currency: string, month: string): number | null {
  * USD passes through untouched, so a USD-only account reads exactly as before.
  */
 export function toUsdMinor(amountMinor: number, currency: string, month: string): number | null {
-  if (currency.toLowerCase() === 'usd') return amountMinor;
-  const rate = usdPerUnit(currency, month);
-  return rate == null ? null : amountMinor * rate;
+  const code = currency.toLowerCase();
+  if (code === 'usd') return amountMinor;
+  const rate = usdPerUnit(code, month);
+  if (rate == null) return null;
+  // Majors per minor: 1 for a zero-decimal currency, 0.01 otherwise; USD
+  // minor units are cents.
+  return ZERO_DECIMAL.has(code) ? amountMinor * rate * 100 : amountMinor * rate;
 }
+
+/** Stripe's zero-decimal currencies that the table carries (see MINOR UNITS). */
+const ZERO_DECIMAL: ReadonlySet<string> = new Set(['jpy', 'krw']);
 
 /** A Stripe charge reduced to what the cash views read. */
 export type ChargeAmounts = {

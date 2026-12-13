@@ -86,3 +86,9 @@ test('the refresh script averages the daily USD cross rate per month', () => {
   assert.match(source, /'2026-01': \{ eur: 1\.15, nok: 0\.1, gbp: 1\.4375 \},/);
   assert.throws(() => monthlyAverages({ base: 'USD', rates: {} }));
 });
+
+test('JPY is zero-decimal: 1,480 yen converts to about $9, not 9 cents', () => {
+  const usdCents = toUsdMinor(1480, 'jpy', '2026-12') ?? 0;
+  assert.ok(usdCents > 850 && usdCents < 1000, String(usdCents));
+  assert.equal(toUsdMinor(1480, 'JPY', '2026-12'), usdCents);
+});

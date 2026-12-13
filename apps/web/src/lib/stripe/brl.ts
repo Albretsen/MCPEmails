@@ -35,7 +35,12 @@
  * session. STRIPE_FORCE_USD still wins over everything.
  */
 import type Stripe from 'stripe';
-import { switchOn } from '@/lib/stripe/tax-switch';
+import {
+  localCurrencyCandidate,
+  localPricesEnabled,
+  localUnitAmount,
+  type LocalCurrencySpec,
+} from '@/lib/stripe/local-currency';
 
 type Env = Record<string, string | undefined>;
 
@@ -52,22 +57,19 @@ export const BRL_AMOUNTS: Readonly<Record<string, number>> = {
 export const BRL_COUNTRIES: ReadonlySet<string> = new Set(['BR']);
 
 /**
- * STRIPE_BRL_TEST_COUNTRIES: comma-separated countries also shown BRL. For
- * staging only, where the tester is not in Brazil and Vercel sets the
- * country header itself. Never set in production.
+ * The shared local-currency spec (local-currency.ts). STRIPE_BRL_TEST_COUNTRIES:
+ * comma-separated countries also shown BRL, for staging only. Never in prod.
  */
-function extraBrlCountries(env: Env): Set<string> {
-  return new Set(
-    (env.STRIPE_BRL_TEST_COUNTRIES ?? '')
-      .split(',')
-      .map((c) => c.trim().toUpperCase())
-      .filter((c) => /^[A-Z]{2}$/.test(c)),
-  );
-}
+export const BRL: LocalCurrencySpec = {
+  currency: 'brl',
+  countries: BRL_COUNTRIES,
+  switchVar: 'STRIPE_BRL_PRICES',
+  testCountriesVar: 'STRIPE_BRL_TEST_COUNTRIES',
+};
 
 /** STRIPE_BRL_PRICES: offer BRL + Pix to Brazilian buyers. Default OFF. */
 export function brlPricesEnabled(env: Env = process.env): boolean {
-  return switchOn(env.STRIPE_BRL_PRICES);
+  return localPricesEnabled(BRL, env);
 }
 
 /**
@@ -79,9 +81,7 @@ export function brlCandidate(
   env: Env = process.env,
   forceUsd = false,
 ): boolean {
-  if (forceUsd || !brlPricesEnabled(env) || !country) return false;
-  const code = country.toUpperCase();
-  return BRL_COUNTRIES.has(code) || extraBrlCountries(env).has(code);
+  return localCurrencyCandidate(BRL, country, env, forceUsd);
 }
 
 /**
@@ -89,19 +89,8 @@ export function brlCandidate(
  * Read live so the session and its Pix mandate can never disagree with the
  * price. Any failure answers null: the caller then sells the USD session.
  */
-export async function brlUnitAmount(
-  stripe: Pick<Stripe, 'prices'>,
-  priceId: string,
-): Promise<number | null> {
-  try {
-    const price = await stripe.prices.retrieve(priceId, { expand: ['currency_options'] });
-    if (price.currency === 'brl') return price.unit_amount ?? null;
-    const amount = price.currency_options?.brl?.unit_amount;
-    return typeof amount === 'number' && amount > 0 ? amount : null;
-  } catch (err) {
-    console.error('[checkout] brl: price lookup failed, selling USD:', err instanceof Error ? err.message : String(err));
-    return null;
-  }
+export function brlUnitAmount(stripe: Pick<Stripe, 'prices'>, priceId: string): Promise<number | null> {
+  return localUnitAmount(stripe, priceId, BRL.currency);
 }
 
 /**
