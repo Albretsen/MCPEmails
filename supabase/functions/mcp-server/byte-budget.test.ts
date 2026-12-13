@@ -3,6 +3,7 @@ import {
   ByteBudget,
   ByteBudgetBusyError,
   byteTicketLogFields,
+  chargeSummaryFetch, operationMetrics,
   currentByteTicket,
   estimatePeakBytes,
   isByteBudgetBusy,
@@ -284,4 +285,16 @@ Deno.test("the CPU estimate makes a large transfer wait for the worker's other t
   } finally {
     resetWorkerCpuEstimate();
   }
+});
+
+Deno.test("summary CPU counts drained bytes while memory only counts retained bytes",async()=>{
+  resetWorkerCpuEstimate();
+  const t=budget().open("key","read");
+  const before=workerCpuEstimate();
+  await withByteTicket(t,()=>chargeSummaryFetch(10*MB,1024));
+  assertEquals(t.bytes,0);
+  assertEquals(workerCpuEstimate()-before,10*WORKER_CPU_MODEL.perRawMbMs);
+  assertEquals(operationMetrics(t).summary_wire_bytes,10*MB);
+  t.release();
+  resetWorkerCpuEstimate();
 });
