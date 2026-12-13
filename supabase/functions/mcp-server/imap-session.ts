@@ -118,6 +118,14 @@ export class ImapSession<C extends SessionCapableImapClient> {
     return this.#client;
   }
 
+  /** Reorder independent preview fetches without changing result order. */
+  selectedFirst<T>(byFolder: ReadonlyMap<string, T>): [string, T][] {
+    const groups = [...byFolder];
+    const current = groups.findIndex(([folder]) => folder === this.#selected);
+    if (current > 0) groups.unshift(...groups.splice(current, 1));
+    return groups;
+  }
+
   /**
    * SELECT `mailbox`, unless it is already the selected one.
    *

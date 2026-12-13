@@ -1778,7 +1778,7 @@ Deno.test("the tools/call log line carries pre_ms, total_ms and the round-trip c
   assertEquals(w.inserted.activity_log[0].duration_ms, line.duration_ms);
   // Value-free: ids, names, numbers. No argument, address or token.
   assertEquals(Object.keys(line).sort(), [
-    "call_seq", "db_calls", "dispatch_name", "duration_ms", "inbox_id", "key_id",
+    "call_seq", "db_calls", "dispatch_name", "duration_ms", "estimated_cpu_ms", "inbox_id", "key_id",
     "pre_db_calls", "pre_ms", "status", "tool_name", "total_ms",
   ]);
   // The start line (call-trace.ts) pairs with this one by call_seq, so a call

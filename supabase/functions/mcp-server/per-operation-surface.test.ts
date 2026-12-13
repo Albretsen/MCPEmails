@@ -180,6 +180,13 @@ Deno.test("an OpenAI key is listed exactly one tool per operation", async () => 
       "schedule_list",
       "schedule_create",
       "schedule_cancel",
+      "inbox_memory",
+      "inbox_review_start",
+      "inbox_review_finish",
+      "inbox_review_discard",
+      "inbox_shortcut_save",
+      "inbox_shortcut_remove",
+      "inbox_shortcut_use",
       "signature_get",
       "signature_set",
       "automation_list",
@@ -330,6 +337,7 @@ Deno.test("destructiveHint is false only on writes that purely add", () => {
   // action does not justify false. Stated literally so that a new write has to
   // be argued onto this list rather than defaulting onto it.
   const additive = [
+    "inbox_review_start", // Existing review windows are resumed unchanged.
     "email_copy",
     "email_copy_batch",
     "folder_create",

@@ -5,6 +5,7 @@ import { useLocale } from 'next-intl';
 import { startVisiblePoll } from '@/lib/polling/visible-poll';
 import { Badge, Btn, Icon } from '../Primitives';
 import { CollectionForm, ScanForm, destinationName } from './InvoiceSetup';
+import { InvoiceRowsSkeleton, InvoiceSkeleton } from './InvoiceSkeleton';
 import { invoiceCopy } from './invoice-copy.mjs';
 
 const needsReview = item => ['review', 'failed'].includes(item.status);
@@ -114,14 +115,24 @@ function FilePreview({ url, c, filename }) {
     }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => { controller.abort(); if (link) URL.revokeObjectURL(link); };
   }, [url]);
-  if (failed) return <div role="alert">{c.loadFileError}</div>;
-  if (!file) return <div role="status">{c.loading}</div>;
+  // The server assigns extensions from validated file signatures. Reserve the
+  // entire image area before either the attachment or its dimensions arrive.
+  const image = /\.(png|jpe?g)$/i.test(filename);
   return <>
-    <a className="inv-file inv-inline" href={file.link} target="_blank" rel="noopener noreferrer">
-      <Icon name="invoice" size={21} /><bdi className="inv-grow">{filename}</bdi>
-      {c.file}<Icon name="external" size={14} />
+    <a className="inv-file" href={file?.link} aria-busy={!file && !failed}
+      target="_blank" rel="noopener noreferrer">
+      <Icon name="invoice" size={21} />
+      <bdi title={filename}>{filename}</bdi>
+      {failed ? <span role="alert">{c.loadFileError}</span> :
+        <span className="inv-file-action">
+          {c.file}
+          {file ? <Icon name="external" size={14} /> : <span className="cm-check-spinner" role="status" aria-label={c.loading} />}
+        </span>}
     </a>
-    {file.type !== 'application/pdf' && <img alt={filename} className="inv-preview" src={file.link} />}
+    {image && <div className="inv-preview">
+      {file && file.type !== 'application/pdf' ? <img alt={filename} src={file.link} />
+        : !failed && <span className="sk" />}
+    </div>}
   </>;
 }
 
@@ -298,7 +309,8 @@ export default function InvoicesPanel({ workspaceId, userRole, inboxCount, onCon
   if (!canManage || data?.canManage === false) return <div className="page invoices">{c.admin}</div>;
   const retry = <div className="inv-inline" role="alert">{c.loadError}
     <Btn variant="secondary" onClick={() => refresh()}>{c.retry}</Btn></div>;
-  if (!data) return <div className="page invoices">{loadFailed ? retry : c.loading}</div>;
+  if (!data) return loadFailed ? <div className="page invoices"><div className="inv-main">{retry}</div></div>
+    : <InvoiceSkeleton title={c.title} label={c.loading} />;
   const { settings, plan, items, lastScan } = data;
   const canConfigure = data.canConfigure !== false;
   const first = canConfigure && !lastScan && !items.length && !settings.enabled && !data.busy && !settings.inboxIds.length;
@@ -359,7 +371,7 @@ export default function InvoicesPanel({ workspaceId, userRole, inboxCount, onCon
           <a className="btn btn-primary" href="/dashboard/settings#settings-billing">{c.upgrade}</a>
         </div>}
         {paid && canConfigure && items.some(disabledKind) && <div className="inv-warning">{c.includeHint}</div>}
-        {(!data.busy || items.length > 0) && <Documents {...actions} {...{ selected, select, tab, changeTab }}
+        {data.busy && !items.length ? <InvoiceRowsSkeleton /> : <Documents {...actions} {...{ selected, select, tab, changeTab }}
           loadMore={async () => { setPending('more'); await refresh(data.nextCursor); setPending(null); }} />}
       </>}
     </div>

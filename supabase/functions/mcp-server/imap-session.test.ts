@@ -295,3 +295,13 @@ Deno.test("a closed session refuses further work rather than silently reconnecti
   await session.close();
   await assertRejects(() => session.client(), Error, "imap_session_closed");
 });
+
+Deno.test("previews start on the selected folder without changing ranked groups", async () => {
+  const session = new ImapSession(() => Promise.resolve(new FakeImapClient()));
+  await session.select("B");
+  const groups = new Map([["A", [1]], ["B", [2]], ["C", [3]]]);
+  for (const [folder] of session.selectedFirst(groups)) await session.select(folder);
+  assertEquals(session.selectStats, { issued: 3, skipped: 1 });
+  assertEquals([...groups.keys()], ["A", "B", "C"]);
+  await session.close();
+});

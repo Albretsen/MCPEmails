@@ -1030,3 +1030,31 @@ export function decodeEncodedWords(input: string): string {
     return out;
   });
 }
+
+/** Metadata-only batch reads. Use the normal MIME walk and reject anything
+ * that does not yield one displayed part followed by the expected files. */
+export function parseBatchSections(
+  sections: { header: string; mime: string; body: string; files: { mime: string; size: number }[] },
+  htmlToText: (html: string) => string,
+) {
+  const { header, mime, body, files } = sections;
+  if (!header.endsWith("\r\n\r\n") || !mime.endsWith("\r\n\r\n") || !body) return null;
+  const headers = parseHeaders(header);
+  const ct = parseContentType(getHeader(headers, "content-type"));
+  if (ct.mediaType !== "multipart/mixed" || !ct.params.boundary) return null;
+  const out: JoinedWalk = { headers, text: null, html: null, attachments: [], embeddedAttachments: [] };
+  const shown = joinedPart(parseHeaders(mime), body, out, htmlToText, 0);
+  if (out.attachments.length || out.embeddedAttachments.length || (!shown.text && !shown.html)) return null;
+  const attachments = [];
+  for (const file of files) {
+    if (!file.mime.endsWith("\r\n\r\n")) return null;
+    const h = parseHeaders(file.mime);
+    const type = parseContentType(getHeader(h, "content-type"));
+    const disposition = getHeader(h, "content-disposition") ?? "";
+    if (!/^attachment\b/i.test(disposition) || /^(multipart|message|text)\//.test(type.mediaType) ||
+        getHeader(h, "content-transfer-encoding")?.toLowerCase() !== "base64") return null;
+    attachments.push({ filename: attachmentFilename(type, disposition), mimeType: type.mediaType, size: file.size });
+  }
+  decodeRawHeaderValues(headers);
+  return { headers, ...joinShownParts(ct.mediaType, [shown], htmlToText), attachments };
+}
