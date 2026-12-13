@@ -29,7 +29,7 @@
   "setup": [
     {
       "h": "Crea una cuenta gratis y conecta un buzón",
-      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Dashboard, Inboxes. Outlook y Microsoft 365 se conectan con Sign in with Microsoft; Gmail, iCloud, Fastmail, Yahoo, Zoho y Yandex usan una contraseña de aplicación; cualquier otro buzón se conecta por IMAP y SMTP. Una bandeja es gratis, para siempre."
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Dashboard, Inboxes. Outlook y Microsoft 365 se conectan con Sign in with Microsoft; Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex usan una contraseña de aplicación; cualquier otro buzón se conecta por IMAP y SMTP. Una bandeja es gratis, para siempre."
     },
     {
       "h": "Instala Any Mailbox desde el directorio de plugins",
@@ -110,7 +110,7 @@
     },
     {
       "q": "¿Qué buzones puede alcanzar ChatGPT de esta forma?",
-      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail, Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El cliente los ve todos a través de la misma conexión: tu agente llama primero a inbox_list para descubrir cada buzón conectado y su id, así que no hay UUID que pegar en ningún sitio."
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El cliente los ve todos a través de la misma conexión: tu agente llama primero a inbox_list para descubrir cada buzón conectado y su id, así que no hay UUID que pegar en ningún sitio."
     },
     {
       "q": "¿Puede ChatGPT enviar correo sin que yo lo vea?",

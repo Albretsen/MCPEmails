@@ -86,7 +86,7 @@
       "3": {
         "tag": "Provedores",
         "h": "Gmail, Outlook, iCloud, Fastmail e qualquer caixa de entrada IMAP.",
-        "p": "Uma senha de app do Google via IMAP para o Gmail; login da Microsoft (OAuth 2.0) para Outlook / Microsoft 365 (uma conta corporativa ou de estudante pode precisar que o administrador de TI aprove o app uma vez); senhas específicas de app para Fastmail, iCloud, Yahoo, Zoho e Yandex; um conector IMAP / SMTP genérico para todo o resto. Cada caixa de entrada informa um perfil de compatibilidade versionado, então o agente pode usar ações portáveis enquanto vê onde um provedor se comporta de forma diferente ou não suporta uma operação."
+        "p": "Uma senha de app do Google via IMAP para o Gmail; login da Microsoft (OAuth 2.0) para Outlook / Microsoft 365 (uma conta corporativa ou de estudante pode precisar que o administrador de TI aprove o app uma vez); senhas específicas de app para Fastmail (ou entrando com a conta Fastmail), iCloud, Yahoo, Zoho e Yandex; um conector IMAP / SMTP genérico para todo o resto. Cada caixa de entrada informa um perfil de compatibilidade versionado, então o agente pode usar ações portáveis enquanto vê onde um provedor se comporta de forma diferente ou não suporta uma operação."
       },
       "4": {
         "tag": "Acesso",
@@ -278,7 +278,7 @@
       },
       {
         "q": "Quais provedores de e-mail posso conectar?",
-        "a": "Gmail e Google Workspace com uma senha de app do Google via IMAP, Outlook e Microsoft 365 entrando com a conta Microsoft (uma conta corporativa ou de estudante pode precisar que o administrador de TI aprove o app uma vez), Fastmail, iCloud, Yahoo, Zoho e Yandex com uma senha específica de app, e qualquer outra caixa de correio por uma conexão IMAP/SMTP genérica. Conecte quantas caixas de entrada quiser e identifique cada uma pelo seu uso."
+        "a": "Gmail e Google Workspace com uma senha de app do Google via IMAP, Outlook e Microsoft 365 entrando com a conta Microsoft (uma conta corporativa ou de estudante pode precisar que o administrador de TI aprove o app uma vez), Fastmail (ou entrando com a conta Fastmail), iCloud, Yahoo, Zoho e Yandex com uma senha específica de app, e qualquer outra caixa de correio por uma conexão IMAP/SMTP genérica. Conecte quantas caixas de entrada quiser e identifique cada uma pelo seu uso."
       },
       {
         "q": "Meu e-mail fica armazenado em algum lugar?",

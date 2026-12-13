@@ -30,7 +30,7 @@ To deler: koble til postkassen, og deretter koble til agenten. De er atskilt med
 4. Logg inn med Microsoft-kontoen din og fullfør MFA hvis kontoen din bruker det.
 5. Se gjennom samtykkeskjermen og godkjenn. Microsoft viser at appen kommer fra en verifisert utgiver, og ber om tillatelse til å lese og skrive e-posten din, sende e-post som deg og beholde tilgangen til du kobler fra.
 
-MCPEmails lagrer OAuth-tokenet kryptert og ingenting annet om postkassen din. Du skriver aldri inn Microsoft-passordet ditt i MCPEmails, og det er ikke noe app-passord å generere. Det er hovedforskjellen fra IMAP-leverandørene: [iCloud, Fastmail og generiske IMAP-postkasser](/blog/connect-icloud-fastmail-imap-to-claude) bruker et appspesifikt passord i stedet.
+MCPEmails lagrer OAuth-tokenet kryptert og ingenting annet om postkassen din. Du skriver aldri inn Microsoft-passordet ditt i MCPEmails, og det er ikke noe app-passord å generere. Det er hovedforskjellen fra IMAP-leverandørene: [iCloud, Fastmail og generiske IMAP-postkasser](/blog/connect-icloud-fastmail-imap-to-claude) bruker et appspesifikt passord i stedet (Fastmail har også sin egen innlogging).
 
 ### Hvis organisasjonen må godkjenne appen først
 

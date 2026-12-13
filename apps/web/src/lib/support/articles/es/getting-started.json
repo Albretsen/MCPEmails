@@ -50,7 +50,7 @@
       "keywords": "conectar bandeja buzón proveedor elegir opción contraseña de aplicación imap smtp outlook gmail icloud yahoo zoho yandex fastmail qué método límite app password",
       "steps": [
         "Outlook.com o Microsoft 365: elige Outlook e inicia sesión con Microsoft.",
-        "Gmail, iCloud, Yahoo, Zoho, Yandex o Fastmail: elige su tarjeta y pega una contraseña de aplicación.",
+        "Gmail, iCloud, Yahoo, Zoho, Yandex o Fastmail: elige su tarjeta y pega una contraseña de aplicación. En la tarjeta de Fastmail también puedes elegir Iniciar sesión con Fastmail.",
         "Cualquier otro buzón o tu propio dominio: elige IMAP / SMTP."
       ],
       "body": [

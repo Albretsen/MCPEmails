@@ -117,7 +117,7 @@
         "rows": {
           "gmail": "Gmail (password per le app di Google)",
           "outlook": "Outlook / Microsoft 365 (Accedi con Microsoft)",
-          "fastmail": "Fastmail (password per le app)",
+          "fastmail": "Fastmail (accesso o password per le app)",
           "appPassword": "iCloud, Yahoo, Zoho, Yandex (password per le app)",
           "imap": "Qualsiasi casella IMAP / SMTP"
         }
@@ -226,7 +226,7 @@
       },
       {
         "q": "Quali provider di posta sono supportati?",
-        "a": "Gmail e Google Workspace si collegano con una password per le app di Google via IMAP. Outlook e Microsoft 365 si collegano accedendo con Microsoft (OAuth): gli account personali si collegano direttamente, mentre per un account aziendale o scolastico può servire che l'amministratore IT approvi l'app una volta. Fastmail si collega con una password per le app. iCloud, Yahoo, Zoho e Yandex si collegano con una password specifica per le app, e qualsiasi altra casella funziona con il connettore IMAP / SMTP generico."
+        "a": "Gmail e Google Workspace si collegano con una password per le app di Google via IMAP. Outlook e Microsoft 365 si collegano accedendo con Microsoft (OAuth): gli account personali si collegano direttamente, mentre per un account aziendale o scolastico può servire che l'amministratore IT approvi l'app una volta. Fastmail si collega accedendo con Fastmail o con una password per le app. iCloud, Yahoo, Zoho e Yandex si collegano con una password specifica per le app, e qualsiasi altra casella funziona con il connettore IMAP / SMTP generico."
       },
       {
         "q": "Sono previsti rimborsi?",

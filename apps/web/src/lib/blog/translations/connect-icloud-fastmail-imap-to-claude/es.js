@@ -9,9 +9,9 @@ Esta es la vía para cualquier proveedor que no sea Gmail o Microsoft. iCloud, F
 
 ## Por qué estos proveedores usan una contraseña de aplicación y no OAuth
 
-Outlook expone una API OAuth moderna, así que MCPEmails lo conecta con Iniciar sesión con Microsoft en lugar de una contraseña. (Una cuenta de trabajo o educativa de Microsoft 365 puede necesitar antes que un administrador de TI apruebe la aplicación una sola vez; la [guía de Outlook y Microsoft 365](/blog/connect-outlook-microsoft-365-ai-agent-mcp) lo explica.) Gmail funciona como los proveedores de esta guía: se conecta con una contraseña de aplicación de Google sobre IMAP, y Google solo te deja crearla con la verificación en dos pasos activada. iCloud y Fastmail no ofrecen esa vía a las herramientas de correo de terceros. En su lugar te entregan una **contraseña específica de aplicación**: una contraseña larga y generada al azar, acotada a una sola aplicación, separada de la contraseña real de tu cuenta y revocable de forma independiente.
+Outlook expone una API OAuth moderna, así que MCPEmails lo conecta con Iniciar sesión con Microsoft en lugar de una contraseña. (Una cuenta de trabajo o educativa de Microsoft 365 puede necesitar antes que un administrador de TI apruebe la aplicación una sola vez; la [guía de Outlook y Microsoft 365](/blog/connect-outlook-microsoft-365-ai-agent-mcp) lo explica.) Gmail funciona como los proveedores de esta guía: se conecta con una contraseña de aplicación de Google sobre IMAP, y Google solo te deja crearla con la verificación en dos pasos activada. iCloud no ofrece esa vía a las herramientas de correo de terceros, y Fastmail la ofrece junto a una contraseña. Para la vía de la contraseña te entregan una **contraseña específica de aplicación**: una contraseña larga y generada al azar, acotada a una sola aplicación, separada de la contraseña real de tu cuenta y revocable de forma independiente.
 
-Vale la pena hacer una corrección, porque artículos más antiguos lo cuentan mal: **Fastmail funciona solo con contraseña de aplicación.** Fastmail solía admitir un flujo OAuth para algunas integraciones, pero hoy, para conectarte a MCPEmails, generas una contraseña de aplicación en los ajustes de Fastmail. Igual que en iCloud. Si una guía te dice que "inicies sesión con Fastmail" mediante OAuth, está desactualizada.
+Fastmail te deja elegir: **Iniciar sesión con Fastmail**, donde apruebas el acceso en la propia página de Fastmail y no hay contraseña que copiar, o una contraseña de aplicación generada en los ajustes de Fastmail, igual que en iCloud. Las dos opciones usan el mismo transporte IMAP/SMTP.
 
 La contraseña de aplicación se convierte en la única credencial que MCPEmails guarda para esa bandeja, [cifrada con AES-256-GCM en reposo](/blog/why-email-never-stored-matters) y descifrada en nuestros servidores solo cuando una petición la necesita. Nunca se envía a Claude. Tu correo real nunca se almacena: cada llamada a una herramienta lo obtiene en vivo del proveedor y lo descarta.
 
@@ -25,6 +25,8 @@ La contraseña de aplicación se convierte en la única credencial que MCPEmails
 Necesitarás tener activada la autenticación de doble factor en tu Cuenta de Apple: las contraseñas específicas de aplicación no están disponibles sin ella. El host IMAP de iCloud es \`imap.mail.me.com\` y el SMTP es \`smtp.mail.me.com\`, pero MCPEmails los rellena por ti cuando eliges iCloud como proveedor, así que normalmente no tendrás que tocarlos. La [página de ajustes de iCloud Mail](/connect/icloud) recoge los mismos valores.
 
 ## Genera una contraseña de aplicación para Fastmail
+
+Sáltate esta sección si usas Iniciar sesión con Fastmail.
 
 1. Inicia sesión en Fastmail y abre **Settings → Privacy & Security → Connected apps & API tokens** (las cuentas más antiguas lo etiquetan como **App Passwords**).
 2. Pulsa **New app password**.

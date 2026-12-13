@@ -69,7 +69,7 @@
     },
     {
       "q": "Quelles boîtes peut-il atteindre ?",
-      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail, Yahoo, Zoho et Yandex avec un mot de passe d'application ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. L'assistant appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. L'assistant appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

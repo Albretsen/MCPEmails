@@ -88,7 +88,7 @@
     },
     {
       "q": "Quelles boîtes un workflow n8n peut-il atteindre ?",
-      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail, Yahoo, Zoho et Yandex avec un mot de passe d'application ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. Avec plusieurs boîtes connectées, l'agent appelle inbox_list pour trouver l'identifiant de chacune, vous n'avez donc aucun UUID à coder en dur dans le workflow."
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. Avec plusieurs boîtes connectées, l'agent appelle inbox_list pour trouver l'identifiant de chacune, vous n'avez donc aucun UUID à coder en dur dans le workflow."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

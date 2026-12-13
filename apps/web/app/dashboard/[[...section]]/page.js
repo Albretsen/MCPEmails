@@ -6,6 +6,7 @@ import { createServiceRoleClient } from '@/lib/supabase/service';
 import { decideProFeatureAccess, isProFeaturePlan, PRO_FEATURES_PUBLIC_SWITCH } from '@/lib/plans/pro-features';
 import { decideGmailOAuthAccess, loadGmailOAuthCapState } from '@/lib/oauth/gmail-oauth-gate';
 import { zohoOAuthConfigured } from '@/lib/email-providers/zoho-oauth';
+import { fastmailOAuthConfigured } from '@/lib/email-providers/fastmail-oauth';
 import { ACTIVE_WORKSPACE_COOKIE } from '@/lib/workspace/active';
 import { linkExperimentSubjectForRequest } from '@/lib/experiments/link-request';
 import { stampAcquisitionSegment } from '@/lib/segment/record-segment';
@@ -206,7 +207,8 @@ async function fetchInboxes(supabase, workspaceId, historyDays = USAGE_WINDOW_DA
         'imap_host', 'imap_port', 'imap_security', 'smtp_host', 'smtp_port', 'smtp_security',
         'imap_username', 'created_at', 'signature_text', 'signature_html', 'signature_enabled',
         'signature_reply_mode', 'signature_source', 'send_approval_required', 'send_review_mode',
-        'draft_editor_hidden', 'signature_embed_images', 'parked_at', 'owner_user_id', 'visibility', 'relay_mode'],
+        'draft_editor_hidden', 'signature_embed_images', 'parked_at', 'owner_user_id', 'visibility', 'relay_mode',
+        'oauth_token_expires_at'],
       // `parked_at` (20261024173000) degrades like the two preferences above:
       // without it every inbox reads as active, which is the pre-parking truth.
       // `owner_user_id` and `visibility` (20261111190000) degrade too: without
@@ -286,6 +288,12 @@ async function fetchInboxes(supabase, workspaceId, historyDays = USAGE_WINDOW_DA
     // A send-only inbox has no IMAP host but is still a password connection,
     // and must reopen the password form on reconnect, not an OAuth route.
     hasImap: !!row.imap_host || !!row.smtp_host,
+    // An IMAP inbox that signs in with OAuth instead of a password (Sign in
+    // with Fastmail, Zoho, Yahoo/AOL). It has IMAP hosts, so hasImap is true,
+    // but its "Authentication" is OAuth and Reconnect must restart the
+    // provider's sign-in, not open the password form. Only OAuth rows carry
+    // a token expiry; password rows never do (checked on prod 2026-12-13).
+    imapOAuth: row.provider === 'imap' && !!row.oauth_token_expires_at,
     // 'both' | 'imap' (receive only) | 'smtp' (send only); null for OAuth.
     connectionMode: row.imap_host && row.smtp_host ? 'both' : row.imap_host ? 'imap' : row.smtp_host ? 'smtp' : null,
     // IMAP service brand ('generic' for the plain IMAP connector, or
@@ -1375,6 +1383,9 @@ export default async function DashboardPage({ params, searchParams }) {
         // "Sign in with Zoho" on the Zoho card: only once ZOHO_CLIENT_ID and
         // ZOHO_CLIENT_SECRET are set (/auth/zoho 404s on the same check).
         zohoOAuthAllowed: zohoOAuthConfigured(),
+        // "Sign in with Fastmail" on the Fastmail card: only once
+        // FASTMAIL_CLIENT_ID is set (/auth/fastmail 404s on the same check).
+        fastmailOAuthAllowed: fastmailOAuthConfigured(),
         // Black Week 2026: the offer for the billing page's switch card, or
         // null (see src/lib/stripe/seasonal-switch.ts).
         seasonalSwitch,

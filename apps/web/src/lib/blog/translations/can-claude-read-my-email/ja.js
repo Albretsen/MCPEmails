@@ -63,7 +63,7 @@ MCPEmailsはホスト型のMCPサーバーです。各メールボックスを�
 https://mcpemails.com/api/mcp
 \`\`\`
 
-- **どのプロバイダーでも**：[Yahoo Mail](/connect/yahoo)、[iCloudメール](/connect/icloud)、[個人用のOutlook.com](/connect/outlook)と[職場のMicrosoft 365](/connect/office365)（どちらもMicrosoftでログイン）、Googleのアプリ パスワードを使う[Gmail](/connect/gmail)、アプリ パスワードを使う[Fastmail](/connect/fastmail)、[Zoho Mail](/connect/zoho)、そして[IMAPとSMTP](/connect/imap)に対応したあらゆるメールボックス。[プロバイダー一覧](/connect)には、ホストごとの設定ページがあります。
+- **どのプロバイダーでも**：[Yahoo Mail](/connect/yahoo)、[iCloudメール](/connect/icloud)、[個人用のOutlook.com](/connect/outlook)と[職場のMicrosoft 365](/connect/office365)（どちらもMicrosoftでログイン）、Googleのアプリ パスワードを使う[Gmail](/connect/gmail)、FastmailでのログインまたはFastmailでのログインまたはアプリ パスワードを使う[Fastmail](/connect/fastmail)、[Zoho Mail](/connect/zoho)、そして[IMAPとSMTP](/connect/imap)に対応したあらゆるメールボックス。[プロバイダー一覧](/connect)には、ホストごとの設定ページがあります。
 - **1つのチャットで複数のメールボックス**：Claudeは\`inbox_list\`を呼び出し、接続済みのアドレスをすべて名前で把握します。そのため「sales@と自分のGmailを検索して」が1つの会話で通じます。設定方法は[Claudeで複数のメールアカウントを使う](/blog/multiple-email-accounts-in-claude-and-chatgpt)で説明しています。
 - **正しいアドレスから送信**：各メールボックスはそれぞれのプロバイダー経由で、独自の差出人名と署名を付けて送信します。
 - **予約送信と整理**：フルアクセスを許可すれば、Claudeは接続済みのすべてのメールボックスで予約送信をしたり、メールの移動、フラグ付け、アーカイブ、削除をしたりできます。

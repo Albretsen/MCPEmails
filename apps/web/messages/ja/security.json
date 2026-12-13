@@ -165,7 +165,7 @@
     "title": "7. Google、Microsoft、プロバイダーによる検証",
     "p1": "Gmailへのアクセスには、Googleが最も厳しく審査する区分である、Googleの制限付きスコープを使用しています。",
     "p2": "MCPEmailsによる、Google APIから受け取った情報の使用および他のアプリへの転送は、限定的使用の要件を含む<link>Google API サービスのユーザーデータに関するポリシー</link>に従います。",
-    "p3": "OutlookとMicrosoft 365へのアクセスは、Microsoftによって発行元が確認済みのアプリからMicrosoft Graphを経由して行われ、Microsoftの同意画面に表示される名前の付いた権限セット（Mail.ReadWrite、Mail.Send、offline_access、openid、profile、email）のみを要求します。Fastmail、iCloud、Yahoo、Zoho、Yandex、その他のIMAPプロバイダーの場合は、プロバイダーが発行し、いつでも取り消せるアプリ パスワードで接続します。当社が過剰に要求できるような広範なOAuthスコープはありません。"
+    "p3": "OutlookとMicrosoft 365へのアクセスは、Microsoftによって発行元が確認済みのアプリからMicrosoft Graphを経由して行われ、Microsoftの同意画面に表示される名前の付いた権限セット（Mail.ReadWrite、Mail.Send、offline_access、openid、profile、email）のみを要求します。Fastmail、iCloud、Yahoo、Zoho、Yandex、その他のIMAPプロバイダーの場合は、プロバイダーが発行し、いつでも取り消せるアプリ パスワードで接続します。FastmailはFastmailでのログインでも接続でき、要求する権限はメール用の1つだけです。当社が過剰に要求できるような広範なOAuthスコープはありません。"
   },
   "subprocessors": {
     "title": "8. 再委託先",

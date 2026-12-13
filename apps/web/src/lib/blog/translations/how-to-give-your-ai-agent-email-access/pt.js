@@ -17,7 +17,7 @@ Essa é toda a ideia por trás do [MCPEmails](/). Um endpoint, um conjunto de fe
 
 Ligar um modelo ao e-mail parece trivial até você tentar de verdade. Três coisas mordem:
 
-1. **A autenticação é diferente em cada provedor.** Outlook e Microsoft 365 querem OAuth pela identidade da Microsoft. O Gmail quer uma senha de app do Google, que o Google só deixa criar com a verificação em duas etapas ativada. iCloud e Fastmail querem uma senha específica de app. Cada um tem o próprio ciclo de renovação de token e os próprios modos de falha.
+1. **A autenticação é diferente em cada provedor.** Outlook e Microsoft 365 querem OAuth pela identidade da Microsoft. O Gmail quer uma senha de app do Google, que o Google só deixa criar com a verificação em duas etapas ativada. O iCloud quer uma senha específica de app, e o Fastmail aceita o próprio login ou uma senha de app. Cada um tem o próprio ciclo de renovação de token e os próprios modos de falha.
 2. **Credenciais são radioativas.** Uma senha de caixa de correio parada em uma transcrição de chat ou em uma linha de log é um vazamento esperando para acontecer. Você não pode deixar o modelo guardar o segredo.
 3. **O e-mail tem um formato ruim para agentes.** MIME, cabeçalhos de encadeamento, HTML contra texto simples, anexos, pastas que na verdade são marcadores. O modelo precisa de uma resposta limpa, não da RFC 5322.
 
@@ -80,7 +80,7 @@ Você conecta uma caixa uma vez em **Painel → Caixas de entrada → Conectar c
 
 ### Provedores com senha de app
 
-Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex e qualquer caixa IMAP genérica (inclusive e-mail de empresa na UOL Host, Locaweb, KingHost ou Hostinger) conectam com uma senha específica de app em vez de OAuth. Você gera a senha nas configurações de segurança do provedor e cola no MCPEmails. As senhas de app do Gmail vêm da sua Conta do Google, e o Google exige a verificação em duas etapas antes de criar uma. As senhas do iCloud vêm de account.apple.com; o Fastmail é **somente senha de app** (crie uma nas configurações do Fastmail). Todos usam o mesmo transporte IMAP/SMTP e compartilham um conjunto idêntico de recursos. O passo a passo completo está em [conectar iCloud, Fastmail ou qualquer caixa IMAP ao Claude](/blog/connect-icloud-fastmail-imap-to-claude).
+Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex e qualquer caixa IMAP genérica (inclusive e-mail de empresa na UOL Host, Locaweb, KingHost ou Hostinger) conectam com uma senha específica de app em vez de OAuth. Você gera a senha nas configurações de segurança do provedor e cola no MCPEmails. As senhas de app do Gmail vêm da sua Conta do Google, e o Google exige a verificação em duas etapas antes de criar uma. As senhas do iCloud vêm de account.apple.com; o Fastmail também aceita uma senha de app (crie uma nas configurações do Fastmail), ou **Entrar com o Fastmail** sem senha nenhuma. Todos usam o mesmo transporte IMAP/SMTP e compartilham um conjunto idêntico de recursos. O passo a passo completo está em [conectar iCloud, Fastmail ou qualquer caixa IMAP ao Claude](/blog/connect-icloud-fastmail-imap-to-claude).
 
 ## Conectando seu cliente de IA
 

@@ -117,7 +117,7 @@
         "rows": {
           "gmail": "Gmail (senha de app do Google)",
           "outlook": "Outlook / Microsoft 365 (login com a conta Microsoft)",
-          "fastmail": "Fastmail (senha de app)",
+          "fastmail": "Fastmail (login ou senha de app)",
           "appPassword": "iCloud, Yahoo, Zoho, Yandex (senha de app)",
           "imap": "Qualquer caixa de correio IMAP / SMTP"
         }
@@ -226,7 +226,7 @@
       },
       {
         "q": "Quais provedores de e-mail são suportados?",
-        "a": "Gmail e Google Workspace conectam com uma senha de app do Google via IMAP. Outlook e Microsoft 365 conectam entrando com a conta Microsoft (OAuth): contas pessoais conectam direto, e uma conta corporativa ou de estudante pode precisar que o administrador de TI aprove o app uma vez. O Fastmail conecta com uma senha de app. iCloud, Yahoo, Zoho e Yandex conectam com uma senha específica de app, e qualquer outra caixa de correio funciona pelo conector IMAP / SMTP genérico."
+        "a": "Gmail e Google Workspace conectam com uma senha de app do Google via IMAP. Outlook e Microsoft 365 conectam entrando com a conta Microsoft (OAuth): contas pessoais conectam direto, e uma conta corporativa ou de estudante pode precisar que o administrador de TI aprove o app uma vez. O Fastmail conecta entrando com a conta Fastmail ou com uma senha de app. iCloud, Yahoo, Zoho e Yandex conectam com uma senha específica de app, e qualquer outra caixa de correio funciona pelo conector IMAP / SMTP genérico."
       },
       {
         "q": "Existe política de reembolso?",

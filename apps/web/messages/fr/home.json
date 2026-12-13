@@ -86,7 +86,7 @@
       "3": {
         "tag": "Fournisseurs",
         "h": "Gmail, Outlook, iCloud, Fastmail et toute boîte IMAP.",
-        "p": "Un mot de passe d'application Google via IMAP pour Gmail ; la connexion Microsoft (OAuth 2.0) pour Outlook / Microsoft 365 (un compte professionnel ou scolaire peut nécessiter que son administrateur informatique approuve l'application une fois) ; mots de passe d'application pour Fastmail, iCloud, Yahoo, Zoho et Yandex ; un connecteur IMAP / SMTP générique pour tout le reste. Connectez plusieurs boîtes, étiquetez-les par cas d'usage (work-gmail, ops-fastmail, support-imap) et limitez chaque clé API aux boîtes que vous souhaitez rendre accessibles à cet agent. Les équipes et les agences peuvent gérer toutes les boîtes de leurs clients dans un espace de travail partagé, avec rôles et journal d'audit."
+        "p": "Un mot de passe d'application Google via IMAP pour Gmail ; la connexion Microsoft (OAuth 2.0) pour Outlook / Microsoft 365 (un compte professionnel ou scolaire peut nécessiter que son administrateur informatique approuve l'application une fois) ; mots de passe d'application pour Fastmail (ou en se connectant avec Fastmail), iCloud, Yahoo, Zoho et Yandex ; un connecteur IMAP / SMTP générique pour tout le reste. Connectez plusieurs boîtes, étiquetez-les par cas d'usage (work-gmail, ops-fastmail, support-imap) et limitez chaque clé API aux boîtes que vous souhaitez rendre accessibles à cet agent. Les équipes et les agences peuvent gérer toutes les boîtes de leurs clients dans un espace de travail partagé, avec rôles et journal d'audit."
       },
       "4": {
         "tag": "Accès",
@@ -278,7 +278,7 @@
       },
       {
         "q": "Quels fournisseurs d'e-mail puis-je connecter ?",
-        "a": "Gmail et Google Workspace avec un mot de passe d'application Google via IMAP, Outlook et Microsoft 365 en se connectant avec Microsoft (un compte professionnel ou scolaire peut nécessiter que son administrateur informatique approuve l'application une fois), Fastmail, iCloud, Yahoo, Zoho et Yandex avec un mot de passe d'application, et toute autre boîte via une connexion IMAP / SMTP générique. Connectez autant de boîtes que vous le souhaitez et étiquetez-les par cas d'usage."
+        "a": "Gmail et Google Workspace avec un mot de passe d'application Google via IMAP, Outlook et Microsoft 365 en se connectant avec Microsoft (un compte professionnel ou scolaire peut nécessiter que son administrateur informatique approuve l'application une fois), Fastmail (ou en se connectant avec Fastmail), iCloud, Yahoo, Zoho et Yandex avec un mot de passe d'application, et toute autre boîte via une connexion IMAP / SMTP générique. Connectez autant de boîtes que vous le souhaitez et étiquetez-les par cas d'usage."
       },
       {
         "q": "Mes e-mails sont-ils stockés quelque part ?",

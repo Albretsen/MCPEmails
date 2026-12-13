@@ -86,7 +86,7 @@
       "3": {
         "tag": "이메일 서비스",
         "h": "Gmail, Outlook, iCloud, Fastmail, 그리고 모든 IMAP 메일함",
-        "p": "Gmail은 Google 앱 비밀번호와 IMAP으로, Outlook / Microsoft 365는 Microsoft 로그인(OAuth 2.0)으로 연결합니다(회사 또는 학교 계정은 IT 관리자가 앱을 한 번 승인해야 할 수 있습니다). Fastmail, iCloud, Yahoo, Zoho, Yandex는 앱 비밀번호로, 그 밖의 메일함은 범용 IMAP / SMTP 커넥터로 연결합니다. 모든 메일함은 버전이 표시된 호환성 프로필을 제공하므로, 에이전트는 어디서나 통하는 작업을 쓰면서 서비스마다 다르게 동작하거나 지원하지 않는 기능을 미리 알 수 있습니다."
+        "p": "Gmail은 Google 앱 비밀번호와 IMAP으로, Outlook / Microsoft 365는 Microsoft 로그인(OAuth 2.0)으로 연결합니다(회사 또는 학교 계정은 IT 관리자가 앱을 한 번 승인해야 할 수 있습니다). Fastmail(Fastmail 로그인도 가능), iCloud, Yahoo, Zoho, Yandex는 앱 비밀번호로, 그 밖의 메일함은 범용 IMAP / SMTP 커넥터로 연결합니다. 모든 메일함은 버전이 표시된 호환성 프로필을 제공하므로, 에이전트는 어디서나 통하는 작업을 쓰면서 서비스마다 다르게 동작하거나 지원하지 않는 기능을 미리 알 수 있습니다."
       },
       "4": {
         "tag": "접근 권한",
@@ -278,7 +278,7 @@
       },
       {
         "q": "어떤 이메일 서비스를 연결할 수 있나요?",
-        "a": "Gmail과 Google Workspace는 Google 앱 비밀번호와 IMAP으로, Outlook과 Microsoft 365는 Microsoft 로그인으로 연결합니다(회사 또는 학교 계정은 IT 관리자가 앱을 한 번 승인해야 할 수 있습니다). Fastmail, iCloud, Yahoo, Zoho, Yandex는 앱 비밀번호로, 그 밖의 메일함은 범용 IMAP/SMTP 연결로 연결합니다. 메일함은 원하는 만큼 연결하고 용도별로 이름을 붙일 수 있습니다."
+        "a": "Gmail과 Google Workspace는 Google 앱 비밀번호와 IMAP으로, Outlook과 Microsoft 365는 Microsoft 로그인으로 연결합니다(회사 또는 학교 계정은 IT 관리자가 앱을 한 번 승인해야 할 수 있습니다). Fastmail(Fastmail 로그인도 가능), iCloud, Yahoo, Zoho, Yandex는 앱 비밀번호로, 그 밖의 메일함은 범용 IMAP/SMTP 연결로 연결합니다. 메일함은 원하는 만큼 연결하고 용도별로 이름을 붙일 수 있습니다."
       },
       {
         "q": "제 이메일이 어딘가에 저장되나요?",

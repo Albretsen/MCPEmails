@@ -15,21 +15,21 @@
   },
   "meta": {
     "title": "FastmailをClaude、Cursor、MCPクライアントに接続",
-    "description": "Fastmailのアプリ パスワードでIMAP（imap.fastmail.com:993）接続し、Claude、Cursor、ChatGPTなどあらゆるMCPクライアントからFastmailを使えます。受信トレイ1つはずっと無料。"
+    "description": "Fastmailでのログインまたはアプリ パスワードでIMAP（imap.fastmail.com:993）接続し、Claude、Cursor、ChatGPTなどあらゆるMCPクライアントからFastmailを使えます。受信トレイ1つはずっと無料。"
   },
   "hero": {
     "eyebrow": "Fastmail + AI",
     "titleLine1": "FastmailをClaudeに接続",
     "titleLine2": "Cursor、ChatGPT、あらゆるMCPクライアントにも",
-    "lead": "AIエージェントに本物のFastmail受信トレイを数分で渡せます。アプリ パスワード1つでメールの閲覧、検索、送信、返信、予約送信、整理ができ、同じ受信トレイを1つのクライアントだけでなく、すべてのMCPクライアントで使えます。",
+    "lead": "AIエージェントに本物のFastmail受信トレイを数分で渡せます。Fastmailでのログイン1回、またはアプリ パスワード1つでメールの閲覧、検索、送信、返信、予約送信、整理ができ、同じ受信トレイを1つのクライアントだけでなく、すべてのMCPクライアントで使えます。",
     "meta0": "受信トレイ1つはずっと無料",
-    "meta1": "アプリ パスワードで接続、OAuth設定は不要",
+    "meta1": "Fastmailログインまたはアプリ パスワード",
     "meta2": "メールはその場で取得、保存はしません",
-    "answer": "ClaudeはそのままではFastmailにアクセスできません。MCPEmailsはホスト型のMCPサーバーで、imap.fastmail.comのポート993にIMAPで接続します。認証にはアカウントのパスワードではなくFastmailのアプリ パスワードを使うので、Claude、CursorなどのMCPクライアントからメールの閲覧、検索、送信、整理ができます。FastmailはFastmail専用の公式MCPサーバーを提供しています。それでもこちらを使う理由は、1つのURLでほかのメールボックスもまとめて扱えることです。受信トレイ1つはずっと無料です。"
+    "answer": "ClaudeはそのままではFastmailにアクセスできません。MCPEmailsはホスト型のMCPサーバーで、imap.fastmail.comのポート993にIMAPで接続します。認証にはアカウントのパスワードではなく、Fastmailでのログインまたはアプリ パスワードを使うので、Claude、CursorなどのMCPクライアントからメールの閲覧、検索、送信、整理ができます。FastmailはFastmail専用の公式MCPサーバーを提供しています。それでもこちらを使う理由は、1つのURLでほかのメールボックスもまとめて扱えることです。受信トレイ1つはずっと無料です。"
   },
   "method": {
-    "title": "Fastmailの接続方法：アプリ パスワード",
-    "body": "FastmailはIMAP/SMTPを通じて<b>Fastmailのアプリ パスワード</b>で接続します。FastmailのSettings → Privacy & Security → Connected apps & API tokens → Manage app passwords and access → New app password（設定、プライバシーとセキュリティ、連携アプリとAPIトークン、アプリ パスワードとアクセスの管理、新しいアプリ パスワード）で作成し、MCPEmailsに貼り付ければ接続完了です。OAuthの手順もブラウザーのポップアップもありません。"
+    "title": "Fastmailの接続方法：ログインまたはアプリ パスワード",
+    "body": "FastmailはIMAP/SMTPを通じて2つの方法で接続できます。<b>Fastmail でサインイン</b>を選び、Fastmailのページでアクセスを承認すれば、コピーするパスワードはありません。または<b>Fastmailのアプリ パスワード</b>を使います。FastmailのSettings → Privacy & Security → Connected apps & API tokens → Manage app passwords and access → New app password（設定、プライバシーとセキュリティ、連携アプリとAPIトークン、アプリ パスワードとアクセスの管理、新しいアプリ パスワード）で作成し、MCPEmailsに貼り付けます。"
   },
   "setup": [
     {
@@ -37,12 +37,12 @@
       "p": "MCPEmailsに新規登録します。カードは不要です。Freeプランで受信トレイ1つをずっと接続できます。"
     },
     {
-      "h": "Fastmailのアプリ パスワードを作成",
-      "p": "FastmailでSettings → Privacy & Security → Connected apps & API tokens → Manage app passwords and access → New app passwordを開き、メール（IMAP/SMTP）用のパスワードを作成します。"
+      "h": "Fastmailでログイン、またはアプリ パスワードを作成",
+      "p": "MCPEmailsでFastmailを選び、「Fastmail でサインイン」をクリックします。アプリ パスワードを使う場合は、FastmailでSettings → Privacy & Security → Connected apps & API tokens → Manage app passwords and access → New app passwordを開き、メール（IMAP/SMTP）用のパスワードを作成します。"
     },
     {
-      "h": "MCPEmailsに貼り付け",
-      "p": "Fastmailのアドレスとアプリ パスワードを入力し、受信トレイを安全に接続します。"
+      "h": "アクセスを承認、またはパスワードを貼り付け",
+      "p": "Fastmailのページでリクエストを承認するか、Fastmailのアドレスとアプリ パスワードを入力して、受信トレイを安全に接続します。"
     },
     {
       "h": "MCPのURLをAIに貼り付け",
@@ -52,7 +52,7 @@
   "gotchas": [
     {
       "h": "Fastmailにはすでに公式MCPサーバーがあります。なぜMCPEmailsを使うのですか？",
-      "p": "確かにあります。Fastmailは2026年4月に公式MCPサーバー<code>https://api.fastmail.com/mcp</code>を公開しました。OAuthでサインインし、メール、連絡先、カレンダーへの読み取り、書き込み、送信のアクセスを許可します。アシスタントに使わせたいのがFastmailだけなら、それが最も直接的な方法です。これははっきりお伝えします。Fastmail自身のヘルプページは2つの制限を挙げています。MCPサーバー経由では添付ファイルを読めないこと、そしてClaudeに追加できるFastmailアカウントは1つまでであることです。MCPEmailsはアプリ パスワードを使ってIMAPでFastmailに接続し、ほかのFastmailアカウントや、iCloud、Gmail、Yahoo、会社のIMAPメールボックスと一緒に<b>1つ</b>のMCP URLにまとめます。すべてに同じツールが使え、添付ファイルの読み取りにも対応しています。"
+      "p": "確かにあります。Fastmailは2026年4月に公式MCPサーバー<code>https://api.fastmail.com/mcp</code>を公開しました。OAuthでサインインし、メール、連絡先、カレンダーへの読み取り、書き込み、送信のアクセスを許可します。アシスタントに使わせたいのがFastmailだけなら、それが最も直接的な方法です。これははっきりお伝えします。Fastmail自身のヘルプページは2つの制限を挙げています。MCPサーバー経由では添付ファイルを読めないこと、そしてClaudeに追加できるFastmailアカウントは1つまでであることです。MCPEmailsはFastmailでのログインまたはアプリ パスワードを使ってIMAPでFastmailに接続し、ほかのFastmailアカウントや、iCloud、Gmail、Yahoo、会社のIMAPメールボックスと一緒に<b>1つ</b>のMCP URLにまとめます。すべてに同じツールが使え、添付ファイルの読み取りにも対応しています。"
     },
     {
       "h": "FastmailのBasicアカウントはIMAPをまったく使えません",
@@ -70,7 +70,7 @@
   "faq": [
     {
       "q": "ClaudeはFastmailで使えますか？",
-      "a": "はい、2通りの方法があります。Fastmailが運営する公式MCPサーバーに、ClaudeからOAuthで直接接続できます。もう1つはMCPEmailsで、同じメールボックスをアプリ パスワードでIMAP接続し、追加したほかのメールボックスと一緒に1つのMCP URLで公開します。このURLはCursorやChatGPTでも使えます。どちらの方法でも、Claudeはメールの閲覧、検索、送信、返信、整理ができます。"
+      "a": "はい、2通りの方法があります。Fastmailが運営する公式MCPサーバーに、ClaudeからOAuthで直接接続できます。もう1つはMCPEmailsで、同じメールボックスをFastmailでのログインまたはアプリ パスワードでIMAP接続し、追加したほかのメールボックスと一緒に1つのMCP URLで公開します。このURLはCursorやChatGPTでも使えます。どちらの方法でも、Claudeはメールの閲覧、検索、送信、返信、整理ができます。"
     },
     {
       "q": "Fastmail公式のMCPサーバーとこちら、どちらを使うべきですか？",
@@ -78,7 +78,7 @@
     },
     {
       "q": "FastmailのIMAPとSMTPの設定は？",
-      "a": "IMAPはimap.fastmail.com、ポート993、暗黙的TLSです。SMTPはsmtp.fastmail.com、ポート465で、こちらも暗黙的TLSです。ユーザー名はFastmailアドレス全体、パスワードはアプリ パスワードで、アカウントのパスワードは使えません。どちらのホストも、このページに記載の日付に実際のTLS接続で確認しています。"
+      "a": "IMAPはimap.fastmail.com、ポート993、暗黙的TLSです。SMTPはsmtp.fastmail.com、ポート465で、こちらも暗黙的TLSです。ユーザー名はFastmailアドレス全体、パスワードはアプリ パスワードで、アカウントのパスワードは使えません。Fastmailでのログインなら、どちらも入力不要です。どちらのホストも、このページに記載の日付に実際のTLS接続で確認しています。"
     },
     {
       "q": "Fastmailのパスワードが拒否されるのはなぜですか？",
@@ -90,7 +90,7 @@
     },
     {
       "q": "Fastmailのメールはそちらのサーバーに保存されますか？",
-      "a": "いいえ。メッセージはリクエストのたびにFastmailからIMAPでその場で取得され、AIクライアントに渡されます。認証情報は暗号化して保存し、メッセージ本文は保持しません。Fastmailでアプリ パスワードを削除すれば、Fastmail側で接続がすぐに切断されます。"
+      "a": "いいえ。メッセージはリクエストのたびにFastmailからIMAPでその場で取得され、AIクライアントに渡されます。認証情報は暗号化して保存し、メッセージ本文は保持しません。Fastmailでアプリ パスワードを削除するか、連携アプリからMCPEmailsを外せば、Fastmail側で接続がすぐに切断されます。"
     }
   ],
   "ctaBand": {

@@ -23,7 +23,7 @@ Go to **Dashboard → Inboxes → Connect Inbox** and pick a provider:
 - **Outlook / Microsoft 365** → OAuth with Sign in with Microsoft, no app password. Personal Outlook.com, Hotmail, Live and MSN accounts connect straight away. A work or school Microsoft 365 account may need an IT admin to approve the app once for the whole organisation first; the dashboard gives you a link to send them.
 - **iCloud, Fastmail, Yahoo, Zoho, or any generic IMAP host** → an app-specific password. Generate it in the provider's settings (for iCloud that's appleid.apple.com) and paste it in.
 
-Fastmail is app-password only, not OAuth, so don't go hunting for a Google-style consent screen there. If you're on iCloud or Fastmail, the [iCloud, Fastmail, and IMAP setup walkthrough](/blog/connect-icloud-fastmail-imap-to-claude) has the per-provider details. On Outlook, see [connecting Outlook and Microsoft 365](/blog/connect-outlook-microsoft-365-ai-agent-mcp).
+Fastmail also offers Sign in with Fastmail, so there you can skip the app password. If you're on iCloud or Fastmail, the [iCloud, Fastmail, and IMAP setup walkthrough](/blog/connect-icloud-fastmail-imap-to-claude) has the per-provider details. On Outlook, see [connecting Outlook and Microsoft 365](/blog/connect-outlook-microsoft-365-ai-agent-mcp).
 
 Once an inbox is connected, your agent reaches it through tools. You never paste a UUID or a password into your editor config.
 

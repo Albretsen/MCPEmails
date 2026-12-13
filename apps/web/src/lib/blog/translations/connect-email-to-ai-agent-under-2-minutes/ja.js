@@ -65,9 +65,9 @@ iCloudはサードパーティにOAuthを提供していないので、アプリ
 
 iCloudは内部的にIMAP/SMTPで動いているので、ほかと同じツールセットが使えます。
 
-### Fastmail（アプリ パスワード、OAuthではありません）
+### Fastmail（ログインまたはアプリ パスワード）
 
-古いドキュメントを読んだ方向けの訂正です。**Fastmailはアプリ パスワードで接続します。OAuthではありません。**「Fastmailでサインイン」ボタンを探さないでください。ここにはありません。
+Fastmailには2つの方法があります。いちばん速いのは、MCPEmailsのFastmailカードで**Fastmail でサインイン**をクリックし、Fastmailのページでアクセスを承認する方法です。アプリ パスワードを使う場合は次のとおりです。
 
 1. Fastmailで**Settings → Privacy & Security → Integrations**（または**App Passwords**）を開きます。
 2. 新しいアプリ パスワードを作成します。メール（IMAP/SMTP）のアクセスを与え、名前を「MCPEmails」にします。

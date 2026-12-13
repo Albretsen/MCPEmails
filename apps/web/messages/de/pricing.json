@@ -117,7 +117,7 @@
         "rows": {
           "gmail": "Gmail (Google-App-Passwort)",
           "outlook": "Outlook / Microsoft 365 (Microsoft-Anmeldung)",
-          "fastmail": "Fastmail (App-Passwort)",
+          "fastmail": "Fastmail (Anmeldung oder App-Passwort)",
           "appPassword": "iCloud, Yahoo, Zoho, Yandex (App-Passwort)",
           "imap": "Jedes IMAP- / SMTP-Postfach"
         }
@@ -226,7 +226,7 @@
       },
       {
         "q": "Welche E-Mail-Anbieter werden unterstützt?",
-        "a": "Gmail und Google Workspace verbinden sich mit einem Google-App-Passwort über IMAP. Outlook und Microsoft 365 verbinden sich per Microsoft-Anmeldung (OAuth): Private Konten direkt, bei Arbeits- oder Schulkonten muss die IT-Administration die App eventuell einmal freigeben. Fastmail verbindet sich mit einem App-Passwort. iCloud, Yahoo, Zoho und Yandex verbinden sich mit einem app-spezifischen Passwort, und jedes andere Postfach funktioniert über den generischen IMAP- / SMTP-Konnektor."
+        "a": "Gmail und Google Workspace verbinden sich mit einem Google-App-Passwort über IMAP. Outlook und Microsoft 365 verbinden sich per Microsoft-Anmeldung (OAuth): Private Konten direkt, bei Arbeits- oder Schulkonten muss die IT-Administration die App eventuell einmal freigeben. Fastmail verbindet sich per Fastmail-Anmeldung oder mit einem App-Passwort. iCloud, Yahoo, Zoho und Yandex verbinden sich mit einem app-spezifischen Passwort, und jedes andere Postfach funktioniert über den generischen IMAP- / SMTP-Konnektor."
       },
       {
         "q": "Gibt es eine Rückerstattung?",

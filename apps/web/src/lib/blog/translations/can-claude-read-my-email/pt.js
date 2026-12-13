@@ -63,7 +63,7 @@ O MCPEmails é um servidor MCP hospedado. Você conecta cada caixa a ele uma vez
 https://mcpemails.com/api/mcp
 \`\`\`
 
-- **Qualquer provedor.** [Yahoo Mail](/connect/yahoo), [iCloud Mail](/connect/icloud), [Outlook.com pessoal](/connect/outlook) e [Microsoft 365 corporativo](/connect/office365) (ambos com Entrar com a Microsoft), [Gmail](/connect/gmail) com uma senha de app do Google, [Fastmail](/connect/fastmail) com uma senha de app, [Zoho Mail](/connect/zoho) e qualquer caixa que use [IMAP e SMTP](/connect/imap). A [lista completa de provedores](/connect) tem uma página de configurações para cada servidor.
+- **Qualquer provedor.** [Yahoo Mail](/connect/yahoo), [iCloud Mail](/connect/icloud), [Outlook.com pessoal](/connect/outlook) e [Microsoft 365 corporativo](/connect/office365) (ambos com Entrar com a Microsoft), [Gmail](/connect/gmail) com uma senha de app do Google, [Fastmail](/connect/fastmail) entrando com a conta Fastmail ou com uma senha de app, [Zoho Mail](/connect/zoho) e qualquer caixa que use [IMAP e SMTP](/connect/imap). A [lista completa de provedores](/connect) tem uma página de configurações para cada servidor.
 - **Várias caixas no mesmo chat.** O Claude chama \`inbox_list\` e vê cada endereço conectado pelo nome, então "pesquise em vendas@ e no meu Gmail" funciona em uma só conversa. [Várias contas de e-mail no Claude](/blog/multiple-email-accounts-in-claude-and-chatgpt) explica essa configuração.
 - **Enviar do endereço certo.** Cada caixa envia pelo próprio provedor, com o próprio nome de remetente e a própria assinatura.
 - **Agendar e organizar.** O Claude pode agendar um envio e mover, sinalizar, arquivar ou excluir e-mails em todas as caixas conectadas, quando você dá a ele Acesso total.

@@ -17,7 +17,7 @@ Esa es toda la idea detrás de [MCPEmails](/). Un endpoint, un conjunto de herra
 
 Conectar un modelo al correo parece trivial hasta que lo intentas de verdad. Hay tres escollos:
 
-1. **La autenticación es distinta en cada proveedor.** Outlook y Microsoft 365 quieren OAuth con la identidad de Microsoft. Gmail quiere una contraseña de aplicación de Google, que Google solo te deja crear con la verificación en dos pasos activada. iCloud y Fastmail quieren una contraseña específica de aplicación. Cada uno tiene su propio ciclo de refresco de tokens y sus propios modos de fallo.
+1. **La autenticación es distinta en cada proveedor.** Outlook y Microsoft 365 quieren OAuth con la identidad de Microsoft. Gmail quiere una contraseña de aplicación de Google, que Google solo te deja crear con la verificación en dos pasos activada. iCloud quiere una contraseña específica de aplicación, y Fastmail su propio inicio de sesión o una contraseña de aplicación. Cada uno tiene su propio ciclo de refresco de tokens y sus propios modos de fallo.
 2. **Las credenciales son radiactivas.** Una contraseña de buzón en una transcripción de chat o en una línea de registro es una brecha a punto de ocurrir. No puedes dejar que el modelo guarde el secreto.
 3. **El correo tiene una forma pésima para los agentes.** MIME, cabeceras de hilo, HTML frente a texto plano, adjuntos, carpetas que en realidad son etiquetas. El modelo necesita una respuesta limpia, no RFC 5322.
 
@@ -80,7 +80,7 @@ Conectas una bandeja una sola vez en **Panel → Bandejas de entrada → Conecta
 
 ### Proveedores con contraseña de aplicación
 
-Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex y cualquier buzón IMAP genérico se conectan con una contraseña de aplicación en lugar de OAuth. Generas la contraseña en los ajustes de seguridad de tu proveedor y la pegas en MCPEmails. Las contraseñas de aplicación de Gmail se crean en tu cuenta de Google, y Google exige tener activada la verificación en dos pasos para crearlas. Las contraseñas de iCloud salen de appleid.apple.com; Fastmail es **solo contraseña de aplicación** (crea una en los ajustes de Fastmail). Todas viajan por el mismo transporte IMAP/SMTP y comparten un conjunto de funciones idéntico. El recorrido completo está en [conectar iCloud, Fastmail o cualquier bandeja IMAP a Claude](/blog/connect-icloud-fastmail-imap-to-claude).
+Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex y cualquier buzón IMAP genérico se conectan con una contraseña de aplicación en lugar de OAuth. Generas la contraseña en los ajustes de seguridad de tu proveedor y la pegas en MCPEmails. Las contraseñas de aplicación de Gmail se crean en tu cuenta de Google, y Google exige tener activada la verificación en dos pasos para crearlas. Las contraseñas de iCloud salen de appleid.apple.com; Fastmail también acepta una contraseña de aplicación (crea una en los ajustes de Fastmail), o **Iniciar sesión con Fastmail** sin ninguna contraseña. Todas viajan por el mismo transporte IMAP/SMTP y comparten un conjunto de funciones idéntico. El recorrido completo está en [conectar iCloud, Fastmail o cualquier bandeja IMAP a Claude](/blog/connect-icloud-fastmail-imap-to-claude).
 
 ## Conectar tu cliente de IA
 

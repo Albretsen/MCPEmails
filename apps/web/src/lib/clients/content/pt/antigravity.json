@@ -86,7 +86,7 @@
     },
     {
       "q": "O Antigravity consegue ler e-mails do Outlook, Gmail ou iCloud?",
-      "a": "Sim. O MCPEmails conecta Outlook.com e Microsoft 365 com Entrar com a Microsoft, Gmail, iCloud, Fastmail, Yahoo, Zoho e Yandex com uma senha de app, e qualquer outra caixa de correio por IMAP e SMTP. Uma conta de trabalho da Microsoft pode precisar que um administrador de TI aprove o app uma vez."
+      "a": "Sim. O MCPEmails conecta Outlook.com e Microsoft 365 com Entrar com a Microsoft, Gmail, iCloud, Fastmail (ou entrando com a conta Fastmail), Yahoo, Zoho e Yandex com uma senha de app, e qualquer outra caixa de correio por IMAP e SMTP. Uma conta de trabalho da Microsoft pode precisar que um administrador de TI aprove o app uma vez."
     },
     {
       "q": "Posso usar uma chave de API em vez de OAuth?",

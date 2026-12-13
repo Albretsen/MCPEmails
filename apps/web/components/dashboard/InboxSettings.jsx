@@ -80,7 +80,7 @@ function statusOf(inbox, t) {
  */
 function InboxHealthHeader({ inbox, checking, onCheck, onReconnect, canCheck, canManageInbox, manageNote, historyDays, t, headingId, closeButton = null }) {
   const status = statusOf(inbox, t);
-  const usesOauth = !inbox.hasImap;
+  const usesOauth = !inbox.hasImap || !!inbox.imapOAuth;
   const facts = [
     [t('inboxes.colProvider'), PROVIDER_LABELS[inbox.provider] ?? inbox.provider],
     [t('inboxes.detail.authMethod'), usesOauth ? t('inboxes.detail.authOauth') : t('inboxes.detail.authAppPassword')],

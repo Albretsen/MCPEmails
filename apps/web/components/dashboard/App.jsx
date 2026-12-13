@@ -94,8 +94,9 @@ function securityLabel(tr, security) {
  * called and says so directly.
  */
 function connectionMethodForCallback(provider) {
-  // ?connected=zoho only ever comes from the Zoho sign-in callback.
-  if (provider === 'gmail' || provider === 'outlook' || provider === 'zoho') return 'oauth';
+  // ?connected=zoho / fastmail only ever come from those sign-in callbacks
+  // (the Fastmail app-password form connects in-app, not by redirect).
+  if (provider === 'gmail' || provider === 'outlook' || provider === 'zoho' || provider === 'fastmail') return 'oauth';
   return provider === 'generic' || provider === 'imap' ? 'imap' : 'app_password';
 }
 
@@ -836,6 +837,11 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       // none, like Zoho Mail Free), so no inbox was created.
       toast({ message: tr('app.zohoImapDisabled'), variant: 'error', duration: 0, action: contactSupportAction(null, errorParam) });
       setRouteState('inboxes');
+    } else if (errorParam === 'fastmail_imap_refused') {
+      // Signed in with Fastmail, but the token could not open IMAP, so no
+      // inbox was created. The app-password form still works.
+      toast({ message: tr('app.fastmailImapRefused'), variant: 'error', duration: 0, action: contactSupportAction(null, errorParam) });
+      setRouteState('inboxes');
     } else if (errorParam === 'zoho_no_mailbox') {
       // Signed in with Zoho, but the Zoho account has no Zoho Mail mailbox
       // (Zoho answers the account lookup with HTTP 500 until Mail is set up),
@@ -1234,7 +1240,16 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       gmail: '/auth/gmail',
       outlook: '/auth/outlook',
     };
-    if (inbox.hasImap) {
+    // IMAP inboxes connected with a provider sign-in (no password) restart
+    // that sign-in; the callback upserts the same row by address.
+    const imapOAuthRoutes = {
+      fastmail: '/auth/fastmail',
+      zoho: '/auth/zoho',
+    };
+    const imapOAuthRoute = inbox.imapOAuth ? imapOAuthRoutes[inbox.service] : null;
+    if (imapOAuthRoute) {
+      window.location.href = imapOAuthRoute;
+    } else if (inbox.hasImap) {
       // Re-open the SAME connect form this inbox was created with, pre-filled and
       // identity-locked. Previously this navigated EVERY IMAP inbox to the
       // Fastmail app-password page regardless of its real provider/host, which
@@ -1817,6 +1832,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
           continueOnFree={serverWorkspace?.onboarding?.convert === 'on'}
           gmailOauthAllowed={workspace?.gmailOAuthAllowed === true}
           zohoOauthAllowed={workspace?.zohoOAuthAllowed === true}
+          fastmailOauthAllowed={workspace?.fastmailOAuthAllowed === true}
           onAdminConsentLink={() => setShowAdminLink(true)}
           onContactSupport={openHelpFromConnect}
         />

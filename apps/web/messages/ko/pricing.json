@@ -117,7 +117,7 @@
         "rows": {
           "gmail": "Gmail(Google 앱 비밀번호)",
           "outlook": "Outlook / Microsoft 365(Microsoft 로그인)",
-          "fastmail": "Fastmail(앱 비밀번호)",
+          "fastmail": "Fastmail(로그인 또는 앱 비밀번호)",
           "appPassword": "iCloud, Yahoo, Zoho, Yandex(앱 비밀번호)",
           "imap": "모든 IMAP / SMTP 메일함"
         }
@@ -226,7 +226,7 @@
       },
       {
         "q": "어떤 이메일 서비스를 지원하나요?",
-        "a": "Gmail과 Google Workspace는 Google 앱 비밀번호와 IMAP으로 연결합니다. Outlook과 Microsoft 365는 Microsoft 로그인(OAuth)으로 연결합니다. 개인 계정은 바로 연결되고, 회사 또는 학교 계정은 IT 관리자가 앱을 한 번 승인해야 할 수 있습니다. Fastmail은 앱 비밀번호로 연결합니다. iCloud, Yahoo, Zoho, Yandex는 앱 비밀번호로 연결하고, 그 밖의 메일함은 범용 IMAP / SMTP 커넥터로 연결합니다."
+        "a": "Gmail과 Google Workspace는 Google 앱 비밀번호와 IMAP으로 연결합니다. Outlook과 Microsoft 365는 Microsoft 로그인(OAuth)으로 연결합니다. 개인 계정은 바로 연결되고, 회사 또는 학교 계정은 IT 관리자가 앱을 한 번 승인해야 할 수 있습니다. Fastmail은 Fastmail 로그인 또는 앱 비밀번호로 연결합니다. iCloud, Yahoo, Zoho, Yandex는 앱 비밀번호로 연결하고, 그 밖의 메일함은 범용 IMAP / SMTP 커넥터로 연결합니다."
       },
       {
         "q": "환불 정책이 있나요?",

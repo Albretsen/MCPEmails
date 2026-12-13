@@ -33,7 +33,7 @@ Claudeがメールサーバーにログインしたり、メールボックス�
 
 プロバイダーが対応していれば、必ず**アプリ パスワード**を使ってください。アカウント本体のパスワードとは別のもので、ログインに使うパスワードを変えずに取り消せます。多くのプロバイダーは、作成の前に2要素認証を必須にしています。先にメール設定でIMAPアクセスを有効にする必要があるプロバイダーもあります。
 
-MCPEmailsには[iCloud](/connect/icloud)、[Yahoo](/connect/yahoo)、[Zoho](/connect/zoho)、[Yandex](/connect/yandex)のプリセットと、専用の[Fastmail](/connect/fastmail)アプリ パスワードフローがあります。これらを選ぶと既知のホストとポートが自動で入ります。ほかのプロバイダーや自前のメールサーバーでは**Generic IMAP**（汎用IMAP）を選び、値を自分で入力してください。[汎用IMAPの設定ページ](/connect/imap)をご覧ください。
+MCPEmailsには[iCloud](/connect/icloud)、[Yahoo](/connect/yahoo)、[Zoho](/connect/zoho)、[Yandex](/connect/yandex)のプリセットと、ログインまたはアプリ パスワードで接続する専用の[Fastmail](/connect/fastmail)フローがあります。これらを選ぶと既知のホストとポートが自動で入ります。ほかのプロバイダーや自前のメールサーバーでは**Generic IMAP**（汎用IMAP）を選び、値を自分で入力してください。[汎用IMAPの設定ページ](/connect/imap)をご覧ください。
 
 ## ステップ1：IMAP/SMTPメールボックスを接続する
 

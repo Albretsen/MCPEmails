@@ -16,7 +16,7 @@ Der MCP-Server besitzt Ihre E-Mails nicht. Er vermittelt eine Live-Verbindung zu
 - **Outlook / Microsoft 365** → OAuth über „Mit Microsoft anmelden“, kein App-Passwort. Private Konten bei Outlook.com, Hotmail, Live und MSN verbinden sich sofort. Bei einem Microsoft-365-Konto von Arbeit oder Schule muss eventuell zuerst ein IT-Administrator die App einmal für die ganze Organisation freigeben. Das Dashboard gibt Ihnen einen Link, den Sie weiterleiten können.
 - **iCloud, Fastmail, Yahoo, Zoho oder ein beliebiger IMAP-Host** → ein app-spezifisches Passwort. Erstellen Sie es in den Einstellungen des Anbieters (bei iCloud unter appleid.apple.com) und fügen Sie es ein.
 
-Fastmail funktioniert nur mit App-Passwort, nicht mit OAuth. Suchen Sie dort also keinen Zustimmungsbildschirm wie bei Google. Für iCloud oder Fastmail finden Sie die Details pro Anbieter in der [Anleitung für iCloud, Fastmail und IMAP](/blog/connect-icloud-fastmail-imap-to-claude). Für Outlook lesen Sie [Outlook und Microsoft 365 verbinden](/blog/connect-outlook-microsoft-365-ai-agent-mcp).
+Fastmail bietet außerdem die Fastmail-Anmeldung, dort können Sie das App-Passwort also überspringen. Für iCloud oder Fastmail finden Sie die Details pro Anbieter in der [Anleitung für iCloud, Fastmail und IMAP](/blog/connect-icloud-fastmail-imap-to-claude). Für Outlook lesen Sie [Outlook und Microsoft 365 verbinden](/blog/connect-outlook-microsoft-365-ai-agent-mcp).
 
 Sobald ein Postfach verbunden ist, erreicht Ihr Agent es über Tools. Sie fügen nie eine UUID oder ein Passwort in Ihre Editor-Konfiguration ein.
 

@@ -9,9 +9,9 @@ const translation = {
 
 ## 为什么这些服务商用应用专用密码，而不是 OAuth
 
-Outlook 提供现代化的 OAuth API，所以 MCPEmails 通过**使用 Microsoft 登录**而不是密码来连接它。（工作或学校的 Microsoft 365 账户可能需要 IT 管理员先一次性批准该应用；[Outlook 与 Microsoft 365 指南](/blog/connect-outlook-microsoft-365-ai-agent-mcp)有说明。）Gmail 和本文这些服务商一样：通过 IMAP 使用 Google 应用专用密码连接，而 Google 只有在开启两步验证后才允许你创建这种密码。iCloud 和 Fastmail 没有为第三方邮件工具提供这条路径。它们给你的是**应用专用密码**：一段随机生成的长密码，作用范围限定在单个应用，与你真正的账户密码相互独立，可以单独吊销。
+Outlook 提供现代化的 OAuth API，所以 MCPEmails 通过**使用 Microsoft 登录**而不是密码来连接它。（工作或学校的 Microsoft 365 账户可能需要 IT 管理员先一次性批准该应用；[Outlook 与 Microsoft 365 指南](/blog/connect-outlook-microsoft-365-ai-agent-mcp)有说明。）Gmail 和本文这些服务商一样：通过 IMAP 使用 Google 应用专用密码连接，而 Google 只有在开启两步验证后才允许你创建这种密码。iCloud 没有为第三方邮件工具提供这条路径，Fastmail 则两种方式都支持。走密码这条路时，它们给你的是**应用专用密码**：一段随机生成的长密码，作用范围限定在单个应用，与你真正的账户密码相互独立，可以单独吊销。
 
-有一点值得纠正，因为不少旧文章把它搞错了：**Fastmail 只支持应用专用密码。**Fastmail 过去对某些集成支持过 OAuth 流程，但如今要连接 MCPEmails，你得在 Fastmail 的设置里生成一个应用专用密码，跟 iCloud 一样。如果某篇指南让你通过 OAuth「用 Fastmail 登录」，那它已经过时了。
+Fastmail 让你二选一：**使用 Fastmail 登录**，在 Fastmail 自己的页面上批准访问，无需复制任何密码；或者在 Fastmail 的设置里生成一个应用专用密码，跟 iCloud 一样。两种方式走的都是同一套 IMAP/SMTP 传输。
 
 应用专用密码会成为 MCPEmails 为该邮箱存储的唯一凭据，[以 AES-256-GCM 加密保存于静态存储](/blog/why-email-never-stored-matters)，只有在请求需要时才在我们的服务器上解密，而且从不发送给 Claude。你真正的邮件内容从不被存储：每次工具调用都从服务商那里实时获取，用完即弃。
 
@@ -25,6 +25,8 @@ Outlook 提供现代化的 OAuth API，所以 MCPEmails 通过**使用 Microsoft
 你需要为 Apple Account 开启双重认证——没有它就用不了应用专用密码。iCloud 的 IMAP 主机是 \`imap.mail.me.com\`，SMTP 是 \`smtp.mail.me.com\`，但当你选择 iCloud 作为服务商时，MCPEmails 会帮你自动填好，所以通常你不用碰它们。[iCloud Mail 设置页面](/connect/icloud)列出了同样的参数。
 
 ## 为 Fastmail 生成应用密码
+
+如果你用“使用 Fastmail 登录”，可以跳过这一节。
 
 1. 登录 Fastmail，打开 **Settings → Privacy & Security → Connected apps & API tokens**（较早的账户里标为 **App Passwords**）。
 2. 点击 **New app password**。

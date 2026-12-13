@@ -29,7 +29,7 @@
   "setup": [
     {
       "h": "Crie uma conta grátis e conecte uma caixa de correio",
-      "p": "Crie sua conta em mcpemails.com, sem cartão, e conecte sua caixa de correio em Painel, Caixas de entrada. Outlook e Microsoft 365 conectam com Sign in with Microsoft; Gmail, iCloud, Fastmail, Yahoo, Zoho e Yandex usam uma senha de app; qualquer outra caixa conecta por IMAP e SMTP. Uma caixa de entrada é grátis, para sempre."
+      "p": "Crie sua conta em mcpemails.com, sem cartão, e conecte sua caixa de correio em Painel, Caixas de entrada. Outlook e Microsoft 365 conectam com Sign in with Microsoft; Gmail, iCloud, Fastmail (ou entrando com a conta Fastmail), Yahoo, Zoho e Yandex usam uma senha de app; qualquer outra caixa conecta por IMAP e SMTP. Uma caixa de entrada é grátis, para sempre."
     },
     {
       "h": "Instale o Any Mailbox pelo diretório de plugins",
@@ -110,7 +110,7 @@
     },
     {
       "q": "Quais caixas de correio o ChatGPT alcança desse jeito?",
-      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez; Gmail, iCloud, Fastmail, Yahoo, Zoho e Yandex com uma senha específica de app; e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. O cliente vê todas pela mesma conexão: seu agente chama inbox_list primeiro para descobrir cada caixa conectada e seu id, então não há UUIDs para colar em lugar nenhum."
+      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez; Gmail, iCloud, Fastmail (ou entrando com a conta Fastmail), Yahoo, Zoho e Yandex com uma senha específica de app; e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. O cliente vê todas pela mesma conexão: seu agente chama inbox_list primeiro para descobrir cada caixa conectada e seu id, então não há UUIDs para colar em lugar nenhum."
     },
     {
       "q": "O ChatGPT consegue enviar e-mails sem eu ver?",

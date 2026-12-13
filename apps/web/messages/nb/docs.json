@@ -592,7 +592,7 @@
       "supported": "Støttet",
       "notSupported": "Ikke støttet",
       "planned": "Planlagt (ikke lansert ennå)",
-      "imapNote": "<b>Gmail (IMAP), Fastmail, iCloud, Yahoo, Zoho, Yandex og Generic IMAP</b> kobler alle til over den samme IMAP/SMTP-transporten (Gmail, Fastmail og iCloud bruker et app-spesifikt passord) og deler et identisk funksjonssett, inkludert IMAP-søkesyntaks. Kolonnene vises hver for seg for tydelighetens skyld. <b>Gmail (API)</b> er den ene Gmail-kolonnen som ikke er IMAP: samme postkasse, nådd gjennom Google-innlogging og Gmail-API-et i stedet. <b>Outlook</b> er heller ikke IMAP: det kobles til ved å logge inn med Microsoft og går gjennom Microsoft Graph."
+      "imapNote": "<b>Gmail (IMAP), Fastmail, iCloud, Yahoo, Zoho, Yandex og Generic IMAP</b> kobler alle til over den samme IMAP/SMTP-transporten (Gmail og iCloud bruker et app-spesifikt passord; Fastmail bruker det eller innlogging med Fastmail) og deler et identisk funksjonssett, inkludert IMAP-søkesyntaks. Kolonnene vises hver for seg for tydelighetens skyld. <b>Gmail (API)</b> er den ene Gmail-kolonnen som ikke er IMAP: samme postkasse, nådd gjennom Google-innlogging og Gmail-API-et i stedet. <b>Outlook</b> er heller ikke IMAP: det kobles til ved å logge inn med Microsoft og går gjennom Microsoft Graph."
     },
     "profiles": {
       "title": "Kompatibilitetsprofiler",
@@ -646,7 +646,7 @@
       "breaks": {
         "gmailImap": "App-passord finnes ikke på Google-kontoen før tostegsbekreftelse er slått på, og de forsvinner igjen for alle i et Workspace der administratoren slår app-passord av for hele domenet. Google viser passordet i fire blokker; mellomrommene er bare visning og fjernes før innloggingen sendes.",
         "gmail": "Ingenting i transportlaget: denne raden snakker med gmail.googleapis.com, ikke IMAP. Det som ryker, er samtykket. Appen er ikke verifisert av Google, så innloggingsskjermen har en advarsel du må klikke deg forbi, og Google lar en uverifisert app få samtykke fra maks 100 kontoer i hele levetiden – en teller som ikke kan nullstilles. Det taket er grunnen til at app-passordet over er standardveien inn. Begrensningene etterpå er semantiske: etiketter i stedet for mapper, ingen innebygd kopiering og ingen permanent sletting.",
-        "fastmail": "Det vanlige kontopassordet blir avvist direkte. Fastmail utsteder et app-passord på 16 tegn, og å sende inn innloggingspassordet i stedet er den vanligste enkeltårsaken til en mislykket tilkobling.",
+        "fastmail": "Det vanlige kontopassordet blir avvist direkte. Fastmail utsteder et app-passord på 16 tegn, og å sende inn innloggingspassordet i stedet er den vanligste enkeltårsaken til en mislykket tilkobling. Logger du inn med Fastmail, trengs ikke noe passord.",
         "icloud": "Tofaktorautentisering må være på før Apple genererer et app-passord. Apple viser passordet som fire blokker med bindestrek mellom; bindestrekene er bare visning og fjernes før innloggingen sendes.",
         "yahoo": "Yahoo tillater høyst 5 samtidige tilkoblinger. Avvisningsteksten, «Incorrect username or password», nevner begge deler med vilje og sier ikke hvilken av dem som var feil.",
         "zoho": "IMAP-tilgang er slått av som standard og må aktiveres først. Zoho driver dessuten seks regionale datasentre, og betalte postkasser på eget domene ligger på imappro/smtppro i stedet for imap/smtp, så riktig vert avhenger både av region og kontotype.",

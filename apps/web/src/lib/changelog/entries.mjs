@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-13',
+    kind: 'added',
+    title: 'Sign in with Fastmail',
+    body:
+      "Fastmail inboxes can now connect with Sign in with Fastmail: you approve access on Fastmail's own page, and no app password is needed. Connecting with an app password still works.",
+  },
+  {
     date: '2026-12-07',
     kind: 'added',
     title: 'Setup guides for seven more AI clients',

@@ -50,7 +50,7 @@
       "keywords": "connect inbox mailbox provider choose option app password imap smtp outlook gmail icloud yahoo zoho yandex fastmail which method limit",
       "steps": [
         "Outlook.com or Microsoft 365: choose Outlook and sign in with Microsoft.",
-        "Gmail, iCloud, Yahoo, Zoho, Yandex or Fastmail: choose its card and paste an app password.",
+        "Gmail, iCloud, Yahoo, Zoho, Yandex or Fastmail: choose its card and paste an app password. On the Fastmail card you can also choose Sign in with Fastmail.",
         "Any other mailbox or your own domain: choose IMAP / SMTP."
       ],
       "body": [
