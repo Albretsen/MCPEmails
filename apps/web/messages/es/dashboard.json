@@ -985,6 +985,8 @@
     "custom": "A medida",
     "perMonth": "/mes",
     "billedYearly": "Facturado ${total}/año",
+    "indiaPriceMonthly": "En India: {price}/mes. Paga con UPI o tarjeta.",
+    "indiaPriceYearly": "En India: {price}/año. Paga con UPI o tarjeta.",
     "perPersonPerMonth": "/persona/mes",
     "businessPerPersonNote": "${price} por persona al mes, mínimo {min} personas. Pagas por cada persona que conecta un buzón.",
     "talkToSales": "Hablar con ventas",

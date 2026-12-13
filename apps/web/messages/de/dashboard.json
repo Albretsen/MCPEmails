@@ -985,6 +985,8 @@
     "custom": "Individuell",
     "perMonth": "/Monat",
     "billedYearly": "${total}/Jahr, jährlich abgerechnet",
+    "indiaPriceMonthly": "In Indien: {price}/Monat. Zahlung per UPI oder Karte.",
+    "indiaPriceYearly": "In Indien: {price}/Jahr. Zahlung per UPI oder Karte.",
     "perPersonPerMonth": "/Person/Monat",
     "businessPerPersonNote": "${price} pro Person und Monat, mindestens {min} Personen. Sie zahlen für jede Person, die ein Postfach verbindet.",
     "talkToSales": "Vertrieb kontaktieren",

@@ -192,6 +192,7 @@ const planChangeRows: Array<{
 
 /** Price ids the Stripe mock reports a BRL currency option for (Brazil tests). */
 const BRL_PRICED = new Set<string>();
+const INR_PRICED = new Set<string>();
 
 /** The Stripe calls a successful checkout makes, so a test can prove one happened. */
 const sessionsCreated: Array<Record<string, unknown>> = [];
@@ -387,6 +388,8 @@ nodeMock.module('@/lib/stripe/client', {
           unit_amount: id.startsWith('price_addon') ? 300 : 1500,
           // Brazil (brl.ts): a price in BRL_PRICED carries a BRL option.
           ...(BRL_PRICED.has(id) ? { currency: 'usd', currency_options: { brl: { unit_amount: 4900 } } } : {}),
+          // India (inr.ts): a price in INR_PRICED carries an INR option.
+          ...(INR_PRICED.has(id) ? { currency: 'usd', currency_options: { inr: { unit_amount: 49900 } } } : {}),
         }),
       },
     },
@@ -2142,6 +2145,7 @@ const EUR_SWITCHES = [
   'STRIPE_ADAPTIVE_PRICING',
   'STRIPE_PRICE_TWINS',
   'STRIPE_BRL_PRICES',
+  'STRIPE_INR_PRICES',
 ] as const;
 
 /**
@@ -3094,5 +3098,86 @@ test('Brazil: the pass is sold in BRL with card and Pix when its price has a BRL
     });
   } finally {
     BRL_PRICED.clear();
+  }
+});
+
+// ---------------------------------------------------------------------------
+// India: INR + UPI (inr.ts, 2026-12-13, default off)
+// ---------------------------------------------------------------------------
+
+test('India, INR switch off: the session is the one every other country gets', async () => {
+  INR_PRICED.clear();
+  INR_PRICED.add('price_personal_month');
+  try {
+    await withSwitches({}, async () => {
+      assert.deepEqual(await sessionFor('IN'), await sessionFor('US'));
+    });
+  } finally {
+    INR_PRICED.clear();
+  }
+});
+
+test('India, INR switch on: INR, card/Link/UPI, a UPI AutoPay mandate, no PMC', async () => {
+  INR_PRICED.clear();
+  INR_PRICED.add('price_personal_month');
+  try {
+    await withSwitches({ STRIPE_INR_PRICES: 'true', STRIPE_PMC_ID: 'pmc_test123' }, async () => {
+      const params = await sessionFor('IN');
+      assert.equal(params.currency, 'inr');
+      assert.deepEqual(params.allowed_payment_method_types, ['card', 'link', 'upi']);
+      assert.equal('payment_method_configuration' in params, false);
+      assert.deepEqual(params.payment_method_options, {
+        upi: { mandate_options: { amount: 49900, amount_type: 'maximum' } },
+      });
+      assert.match(String(params.success_url), /&currency=inr$/);
+      const us = await sessionFor('US');
+      assert.equal('currency' in us, false);
+      assert.equal(us.payment_method_configuration, 'pmc_test123');
+    });
+  } finally {
+    INR_PRICED.clear();
+  }
+});
+
+test('India, INR switch on, price without an INR option: the USD session', async () => {
+  INR_PRICED.clear();
+  await withSwitches({ STRIPE_INR_PRICES: 'true' }, async () => {
+    const params = await sessionFor('IN');
+    assert.equal('currency' in params, false);
+    assert.equal('payment_method_options' in params, false);
+  });
+});
+
+test('India, STRIPE_FORCE_USD wins over the INR switch', async () => {
+  INR_PRICED.clear();
+  INR_PRICED.add('price_personal_month');
+  try {
+    await withSwitches({ STRIPE_INR_PRICES: 'true', STRIPE_FORCE_USD: 'true' }, async () => {
+      const params = await sessionFor('IN');
+      assert.equal(params.currency, 'usd');
+      assert.equal('payment_method_options' in params, false);
+    });
+  } finally {
+    INR_PRICED.clear();
+  }
+});
+
+test('India: the pass is sold in INR with card and UPI when its price has an INR option', async () => {
+  INR_PRICED.clear();
+  INR_PRICED.add('price_pass_3m');
+  try {
+    await withSwitches({ STRIPE_INR_PRICES: 'true' }, async () => {
+      const ind = await passCheckout({ country: 'IN' });
+      assert.equal(ind.outcome.kind, 'checkout');
+      assert.equal(ind.sessionsCreated[0].currency, 'inr');
+      assert.deepEqual(ind.sessionsCreated[0].allowed_payment_method_types, ['card', 'upi']);
+    });
+    await withSwitches({}, async () => {
+      const off = await passCheckout({ country: 'IN' });
+      assert.deepEqual(off.sessionsCreated[0].allowed_payment_method_types, ['card']);
+      assert.equal('currency' in off.sessionsCreated[0], false);
+    });
+  } finally {
+    INR_PRICED.clear();
   }
 });

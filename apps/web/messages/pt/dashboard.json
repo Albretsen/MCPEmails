@@ -985,6 +985,8 @@
     "custom": "Personalizado",
     "perMonth": "/mês",
     "billedYearly": "Cobrado US$ {total}/ano",
+    "indiaPriceMonthly": "Na Índia: {price}/mês. Pague com UPI ou cartão.",
+    "indiaPriceYearly": "Na Índia: {price}/ano. Pague com UPI ou cartão.",
     "perPersonPerMonth": "/pessoa/mês",
     "businessPerPersonNote": "US$ {price} por pessoa por mês, mínimo de {min} pessoas. Você paga por cada pessoa que conecta uma caixa de entrada.",
     "talkToSales": "Fale com vendas",

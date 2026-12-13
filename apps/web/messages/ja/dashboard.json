@@ -985,6 +985,8 @@
     "custom": "カスタム",
     "perMonth": "/月",
     "billedYearly": "年${total}の請求",
+    "indiaPriceMonthly": "インドでは{price}/月。UPIまたはカードで支払えます。",
+    "indiaPriceYearly": "インドでは{price}/年。UPIまたはカードで支払えます。",
     "perPersonPerMonth": "/人/月",
     "businessPerPersonNote": "1人あたり月額${price}、最低{min}人から。メールボックスを接続した人ごとに課金されます。",
     "talkToSales": "営業担当に相談",
