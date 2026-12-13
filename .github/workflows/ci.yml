@@ -61,6 +61,9 @@ concurrency:
 # the week it starts. SAST lives in its own workflow (codeql.yml) because it
 # runs on a schedule as well as on pull requests.
 
+# setup-node restores npm's tarballs. Prefer those, fetch misses and keep
+# the registry audit in the dedicated blocking job instead of repeating it
+# during all four installs.
 # Six runners per ref. Keep the longest suites independent and share setup
 # among shorter checks so concurrent PRs leave room for main and staging.
 # After successful setup, independent checks still run on a sibling failure.
@@ -147,8 +150,13 @@ jobs:
           # `node --test --experimental-strip-types`, which does not exist on 20.
           node-version-file: .nvmrc
           cache: 'npm'
-      - run: npm ci
+      - run: npm ci --prefer-offline --no-audit --no-fund
       - name: Run unit tests
+        # Only generated code is shared. Each test still runs in its own
+        # process, and neither directory is restored from another job.
+        env:
+          NODE_COMPILE_CACHE: ${{ runner.temp }}/node-compile
+          WEB_TEST_JSX_CACHE: ${{ runner.temp }}/web-jsx
         run: cd apps/web && npm test
 
   # The draft editor card (apps/mcp-app) had NO job here at all — not a type
@@ -206,7 +214,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: 'npm'
-      - run: npm ci
+      - run: npm ci --prefer-offline --no-audit --no-fund
         id: install
       - name: Type check the card
         run: cd apps/mcp-app && npm run typecheck
@@ -362,7 +370,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: 'npm'
-      - run: npm ci
+      - run: npm ci --prefer-offline --no-audit --no-fund
         id: install
       # Check the clean sources before Next writes generated types. Only
       # the production build needs the placeholder service credentials.
@@ -439,7 +447,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: 'npm'
-      - run: npm ci
+      - run: npm ci --prefer-offline --no-audit --no-fund
       - name: Type-check the app against the migrated schema
         run: |
           supabase gen types typescript --local --schema public,graphql_public > apps/web/src/types/database.types.ts

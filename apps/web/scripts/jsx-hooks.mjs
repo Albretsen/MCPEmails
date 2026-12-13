@@ -28,11 +28,11 @@
 // `node --test` process. Nothing else is substituted: `next-intl`, React and
 // every dashboard component are the real modules, so a test failure here is a
 // failure of the real code.
-import { readFile } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { statSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
-import ts from 'typescript6';
 
 const STUBS = path.resolve(fileURLToPath(import.meta.url), '../test-stubs');
 
@@ -112,9 +112,37 @@ export async function load(url, context, nextLoad) {
     return { format: 'module', source: `export default ${JSON.stringify(classes)};`, shortCircuit: true };
   }
   if (!url.endsWith('.jsx') && !url.endsWith('.tsx')) return nextLoad(url, context);
-  const source = await readFile(fileURLToPath(url), 'utf8');
+  const fileName = fileURLToPath(url);
+  const source = await readFile(fileName, 'utf8');
+  const cache = process.env.WEB_TEST_JSX_CACHE;
+  if (!cache) return transpile(fileName, source);
+
+  // This directory lives for one CI job, so compiler and options are fixed.
+  // Cache only the transform of these two inputs. Node still resolves
+  // imports and evaluates the resulting module in each test process.
+  const key = createHash('sha256').update(fileName).update('\0').update(source).digest('hex');
+  const target = path.join(cache, key);
+  try {
+    return { format: 'module', source: await readFile(target, 'utf8'), shortCircuit: true };
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+
+  const result = await transpile(fileName, source);
+  await mkdir(cache, { recursive: true });
+  // Concurrent suites can miss on the same file. Publish complete output
+  // atomically so a reader can never load a partial module.
+  const temp = target + '.' + randomUUID();
+  await writeFile(temp, result.source);
+  await rename(temp, target);
+  return result;
+}
+
+async function transpile(fileName, source) {
+  // A worker with only cache hits need not load the TypeScript compiler.
+  const { default: ts } = await import('typescript6');
   const { outputText } = ts.transpileModule(source, {
-    fileName: fileURLToPath(url),
+    fileName,
     compilerOptions: {
       jsx: ts.JsxEmit.ReactJSX,
       target: ts.ScriptTarget.ES2022,
