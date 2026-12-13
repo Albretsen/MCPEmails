@@ -85,6 +85,7 @@ function file(bytes: Uint8Array, type: string, filename: string, inline = false)
   });
 }
 async function attachment(c: Context, doc: Document) {
+  requireInput(!['disabled_kind', 'excluded'].includes(doc.reason), 'This document is excluded.');
   const { item } = open<Payload>(c.workspace, doc.payload);
   requireInput(
     item.attachmentId && ['application/pdf', 'image/png', 'image/jpeg'].includes(item.contentType),

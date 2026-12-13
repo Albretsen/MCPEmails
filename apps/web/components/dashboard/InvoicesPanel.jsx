@@ -9,9 +9,17 @@ import { InvoiceRowsSkeleton, InvoiceSkeleton } from './InvoiceSkeleton';
 import { invoiceCopy } from './invoice-copy.mjs';
 
 const needsReview = item => ['review', 'failed'].includes(item.status);
-const canSkip = item => needsReview(item) || item.status === 'ready';
 const disabledKind = item => ['disabled_kind', 'skipped_kind'].includes(item.reason);
-const canSend = item => !disabledKind(item) && (canSkip(item) || item.status === 'skipped') && item.hasFile;
+// Exclusions apply to the entire file. Keep the explanation visible but never
+// fetch the attachment or include it in an otherwise valid batch of documents.
+const excluded = item => item.reason === 'excluded' || disabledKind(item);
+const canSkip = item => !excluded(item) && (needsReview(item) || item.status === 'ready');
+const canExport = item => !excluded(item) && item.hasFile;
+const canSend = item => canExport(item) && canSkip(item);
+// Keep duplicates, uncertain retries and skipped files out of select-all.
+// They can still be inspected individually. A sent file can join a ZIP only.
+const canBatchFile = item => canExport(item) && item.reason !== 'possible_duplicate'
+  && (item.status === 'sent' || (['review', 'ready'].includes(item.status) && !item.delivered.length));
 const tones = { ready: 'brand', sent: 'live', failed: 'red', review: 'amber' };
 
 function when(value, locale, time = false) {
@@ -66,7 +74,7 @@ function Decisions({ items, c, data, run, pending, open }) {
   return <>
     {items.every(canSkip) && <Btn variant="secondary" disabled={!!pending} busy={pending === 'skip'}
       onClick={() => run({ action: 'skip', ids })}>{c.skip}</Btn>}
-    {items.every(i => i.hasFile) && <Btn variant="secondary" icon="download" disabled={!!pending} busy={pending === 'zip'}
+    {items.every(canExport) && <Btn variant="secondary" icon="download" disabled={!!pending} busy={pending === 'zip'}
       onClick={() => run({ action: 'zip', ids })}>{c.zip}</Btn>}
     {allowed && items.every(canSend) && (data.settings.destinations.length
       ? <Btn disabled={!!pending} onClick={() => open({ type: 'confirm', items, targets: data.settings.destinations })}>{c.send}</Btn>
@@ -165,10 +173,10 @@ function Details({ item, locale, endpoint, error, ...actions }) {
       {!!item.delivered.length && <div className="inv-sub">{c.sentNote}</div>}
       {disabledKind(item) && data.plan !== 'free' && data.canConfigure !== false && <div className="inv-warning">{c.includeHint}</div>}
       {sourceLabel(item, c) && <div className="inv-sub">{sourceLabel(item, c)}</div>}
-      {item.hasFile && <FilePreview {...{ url, c }} filename={item.filename}
+      {canExport(item) && <FilePreview {...{ url, c }} filename={item.filename}
         summary={item.sourceType === 'email_body' || item.reason === 'email_body'} />}
     </div>
-    {data.plan !== 'free' && <div className="modal-foot">
+    {data.plan !== 'free' && (canExport(item) || canSkip(item)) && <div className="modal-foot">
       {error && <div role="alert">{error}</div>}
       <Decisions items={[item]} {...actions} />
     </div>}
@@ -234,9 +242,15 @@ function Documents({ locale, selected, select, tab, changeTab, loadMore, filtere
   const activity = tab === 'activity';
   const rows = activity ? [...data.items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     : tab === 'attention' ? review : data.items;
-  const picked = rows.filter(i => selected.includes(i.id));
+  // A batch always shares an action. Prefer files (ZIP). On a page with
+  // only missing attachments, allow a batch of notices to be skipped.
+  const files = rows.filter(canBatchFile);
+  const candidates = files.length ? files : rows.filter(i => !i.hasFile && canSkip(i));
+  const eligible = new Set(candidates.map(i => i.id));
+  const picked = candidates.filter(i => selected.includes(i.id));
+  const pickedIds = picked.map(i => i.id);
   const selectable = data.plan !== 'free' && !activity;
-  const choices = rows.filter(i => i.hasFile || canSkip(i)).slice(0, 25);
+  const choices = candidates.slice(0, 25);
   return <div className="card inv-list">
     <div className="inv-tabs">
       {['all', 'attention', 'activity'].map(t =>
@@ -258,11 +272,11 @@ function Documents({ locale, selected, select, tab, changeTab, loadMore, filtere
       {filtered ? c.noResults : tab === 'attention' ? c.clear : c.empty}
     </div>}
     {rows.map(item => {
-      const checked = selected.includes(item.id);
+      const checked = pickedIds.includes(item.id);
       return <div className="inv-row" key={item.id}>
         {selectable && <input type="checkbox" checked={checked} aria-label={item.filename || item.sender}
-          disabled={(!checked && selected.length >= 25) || (!item.hasFile && !canSkip(item))}
-          onChange={() => select(checked ? selected.filter(id => id !== item.id) : [...selected, item.id])} />}
+          disabled={(!checked && picked.length >= 25) || !eligible.has(item.id)}
+          onChange={() => select(checked ? pickedIds.filter(id => id !== item.id) : [...pickedIds, item.id])} />}
         <button type="button" onClick={() => open({ type: 'details', item })}>
           <span className="inv-symbol"><Icon name={activity ? 'activity' : 'invoice'} size={19} /></span>
           <span className="inv-grow">
@@ -270,7 +284,7 @@ function Documents({ locale, selected, select, tab, changeTab, loadMore, filtere
             <span className="inv-sub">
               {item.supplier && <><bdi>{item.supplier}</bdi> · </>}
               {item.number && <><bdi>{item.number}</bdi> · </>}
-              {sourceLabel(item, c) || (activity || needsReview(item) || disabledKind(item) ? why(item, c) : item.filename || c[item.kind])}
+              {excluded(item) ? why(item, c) : sourceLabel(item, c) || (activity || needsReview(item) ? why(item, c) : item.filename || c[item.kind])}
             </span>
           </span>
           <span className="inv-right">

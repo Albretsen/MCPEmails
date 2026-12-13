@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { gmailInvoiceIndexes, gmailInvoicePage, invoiceEmail, outlookInvoicePage } from "./invoice-providers.ts";
 import { invoiceUidOrder, performInvoiceOperation } from "./invoice-collection.ts";
 import { isServiceRoleBearer } from "./service-bearer.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -18542,32 +18543,41 @@ interface AttachmentSource {
   load(index: number): Promise<string | null>;
 }
 
-async function readAttachmentSource(inbox: InboxRow, messageId: string): Promise<AttachmentSource> {
+async function readAttachmentSource(inbox: InboxRow, messageId: string, invoiceOnly = false): Promise<AttachmentSource> {
   switch (inbox.provider) {
     case "gmail": {
       const token = await withFreshGmailToken(inbox);
       const msg = await fetchGmailFullMessage(token, messageId);
       const { attachments } = walkGmailPayloadJoined(msg.payload ?? {}, true);
+      const eligible = invoiceOnly ? gmailInvoiceIndexes(msg.payload ?? {}) : null;
       return {
         manifest: attachments.map((ref, index) => ({
           index,
           filename: neutralizeMaybe(ref.filename),
           mime_type: ref.mimeType,
           size_bytes: ref.sizeBytes,
-        })),
-        load: (index) => fetchGmailAttachment(token, messageId, attachments[index]),
+        })).filter((m) => !eligible || eligible.has(m.index)),
+        load: async (index) => {
+          const data = await fetchGmailAttachment(token, messageId, attachments[index]);
+          if (invoiceOnly && !data && attachments[index].sizeBytes) throw new Error("incomplete_attachment");
+          return data;
+        },
       };
     }
     case "outlook": {
       const token = await withFreshOutlookToken(inbox);
       // Preserve the read tool's treatment of inline-only messages and 404s.
       const msg = await fetchOutlookMessage<{ hasAttachments?: boolean }>(token, messageId, "hasAttachments");
-      const attachments = msg.hasAttachments ? await listOutlookAttachmentMeta(inbox, token, messageId) : [];
+      // Partial reads are fine for interactive viewing, but advancing an
+      // invoice checkpoint past a failed listing would silently miss files.
+      const attachments = !msg.hasAttachments ? [] : invoiceOnly
+        ? await graphListAttachmentMeta(token, messageId)
+        : await listOutlookAttachmentMeta(inbox, token, messageId);
       return {
         manifest: attachments.map((att, index) => {
           const fields = outlookAttachmentFields(att);
           return { index, ...fields, filename: neutralizeMaybe(fields.filename) };
-        }),
+        }).filter((m) => !invoiceOnly || attachments[m.index].kind === "file"),
         load: async (index) => {
           const att = attachments[index];
           if (att.kind === "reference") return null;
@@ -41853,7 +41863,7 @@ async function handleInvoiceCollection(req: Request): Promise<Response> {
     return await performInvoiceOperation({
       email: inbox.email_address,
       approvalRequired: inbox.send_approval_required || !automatic,
-      async search(since, until, limit, offset) {
+      async search(since, until, limit, offset, token) {
         if (isImapProvider(inbox)) {
           // IMAP SEARCH has day granularity. Bound the window generously and
           // filter by the server's INTERNALDATE, never a sender-supplied Date.
@@ -41885,18 +41895,17 @@ async function handleInvoiceCollection(req: Request): Promise<Response> {
             await session.close();
           }
         }
-        const gmail = inbox.provider === "gmail";
-        // Numeric Gmail operands originate exclusively from parsed timestamps.
-        const filter = gmail
-          ? { raw: `after:${Math.floor(since / 1000) - 1} before:${Math.floor(until / 1000) + 1}` }
-          : { since: new Date(since).toISOString(), before: new Date(until + 1).toISOString() };
-        const result = await searchMessagesForProvider(inbox, filter, limit, offset, [gmail ? "INBOX" : "inbox"]);
-        return {
-          messages: result.messages.map((m) => ({
-            id: m.id, date: m.date, subject: m.subject, sender: m.from.email, supplier: m.from.name, hasAttachments: m.has_attachments,
-          })),
-          more: result.has_more,
-        };
+        if (inbox.provider === "gmail") {
+          const access = await withFreshGmailToken(inbox);
+          return gmailInvoicePage(
+            (path) => fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages" + path, {
+              headers: { Authorization: "Bearer " + access }, redirect: "error",
+            }), parseEmailAddress, since, until, limit, offset, token,
+          );
+        }
+        if (inbox.provider !== "outlook") throw new Error("unsupported_provider");
+        const access = await withFreshOutlookToken(inbox);
+        return outlookInvoicePage((path) => graphFetch(access, path), since, until, limit, offset, token);
       },
       async readBody(id) {
         // Fetch only for likely standalone billing mail. HTML is read solely
@@ -41907,7 +41916,7 @@ async function handleInvoiceCollection(req: Request): Promise<Response> {
         return { sender: m.from.email, subject: m.subject, text: m.body_text, html: m.body_html,
           reply: Boolean(m.in_reply_to || m.references.length || m.body_truncated) };
       },
-      attachments: (id) => readAttachmentSource(inbox, id),
+      attachments: (id) => readAttachmentSource(inbox, id, true),
       async verified(message) {
         if (!isValidEmailAddress(message.sender)) return false;
         const headers = await readSenderHeaders(inbox, message.id, null);
@@ -41947,19 +41956,11 @@ async function handleInvoiceCollection(req: Request): Promise<Response> {
           return;
         }
         const address = destination.value.trim();
-        if (!isValidEmailAddress(address) || address.toLowerCase() === inbox.email_address.toLowerCase()) {
-          throw new Error("invalid_destination");
-        }
+        const params: SendEmailParams = invoiceEmail(file, address, inbox.email_address, isValidEmailAddress, bytesToBase64);
         const rule = await readAllowedRecipientDomains(workspaceId);
         if (!rule.ok || (rule.domains && recipientsOutsideDomains(rule.domains, [address]).length)) {
           throw new Error("invoice_recipient_denied");
         }
-        // Never relay the conversation, other attachments, or a signature.
-        const params: SendEmailParams = {
-          to: [address], cc: [], bcc: [], subject: "MCPEmails document " + file.hash.slice(0, 12),
-          textBody: "The requested document is attached.",
-          attachments: [{ filename: file.filename, mime_type: file.contentType, data: bytesToBase64(file.bytes) }],
-        };
         const deps = DEFAULT_SCHEDULED_DISPATCH_DEPS;
         const brake = await deps.outboundBrake!(workspaceId, inbox, params, manual, false);
         if (brake.kind !== "allow") throw new Error("invoice_outbound_blocked");

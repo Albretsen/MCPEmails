@@ -34,7 +34,13 @@ type Manifest = { index: number; filename: string; mime_type: string; size_bytes
 export type InvoiceMailbox = {
   approvalRequired: boolean;
   email: string;
-  search(since: number, until: number, limit: number, offset: number): Promise<{ messages: ScanMessage[]; more: boolean }>;
+  search(
+    since: number,
+    until: number,
+    limit: number,
+    offset: number,
+    token?: string,
+  ): Promise<{ messages: ScanMessage[]; more: boolean; nextToken?: string }>;
   readBody(id: string): Promise<BodySource>;
   attachments(id: string): Promise<{ manifest: Manifest[]; load(index: number): Promise<string | null> }>;
   verified(message: ScanMessage): Promise<boolean>;
@@ -102,14 +108,18 @@ type Page = { items: InvoiceCandidate[]; cursor: string | null };
 export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan): Promise<Page> {
   const since = Date.parse(scan.since);
   const until = Date.parse(scan.until);
-  const cursor = /^(\d{1,8}):(\d{1,6})$/.exec(scan.cursor || "0:0");
-  if (!cursor || !Number.isFinite(since) || !Number.isFinite(until) || until < since || typeof scan.company !== "string") {
+  const cursor = /^(\d{1,8}):(\d{1,6})(?::(.{1,8192}))?$/.exec(scan.cursor || "0:0");
+  if (
+    !cursor || !Number.isFinite(since) || !Number.isFinite(until) || until < since || typeof scan.company !== "string"
+  ) {
     throw new Error("invalid_scan");
   }
   const offset = Number(cursor[1]);
   const started = performance.now();
-  const { messages, more } = await mailbox.search(since, until, PAGE_SIZE, offset);
-  if (!messages.length && more) throw new Error("incomplete_search");
+  const token = cursor[3];
+  const resume = (index: number, position = 0) => (offset + index) + ":" + position + (token ? ":" + token : "");
+  const { messages, more, nextToken } = await mailbox.search(since, until, PAGE_SIZE, offset, token);
+  if (!messages.length && more && !nextToken) throw new Error("incomplete_search");
   const items: InvoiceCandidate[] = [];
   let bytesRead = 0;
   let files = 0;
@@ -118,13 +128,15 @@ export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan
   for (const [index, message] of messages.entries()) {
     const sender = message.sender.toLowerCase().trim();
     const timestamp = Date.parse(message.date);
-    if (!Number.isFinite(timestamp) || timestamp < since || timestamp > until || sender === mailbox.email.toLowerCase()) {
+    if (
+      !Number.isFinite(timestamp) || timestamp < since || timestamp > until || sender === mailbox.email.toLowerCase()
+    ) {
       continue;
     }
     // Always advance at least one message. Cut a page before another costly
     // provider request, including messages with only unsupported attachments.
     if (index && (sources >= MAX_SOURCE_MESSAGES || files >= MAX_FILES || performance.now() - started > 16_000)) {
-      return { items, cursor: (offset + index) + ":0" };
+      return { items, cursor: resume(index) };
     }
     const supplier = neutralizeText(message.supplier ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
     const common = {
@@ -142,13 +154,17 @@ export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan
         const fields = classifyInvoice({ ...evidence, filename: "", text: "", verified: false, obstacle: "too_large" });
         if (fields) {
           items.push({
-            ...common, ...fields, attachmentId: "", filename: "", contentType: "",
+            ...common,
+            ...fields,
+            attachmentId: "",
+            filename: "",
+            contentType: "",
             hash: await sha256Hex(new TextEncoder().encode("oversize:" + mailbox.email + ":" + message.id)),
           });
         }
         continue;
       }
-      if (wireBytes + size > MAX_WIRE_BYTES) return { items, cursor: (offset + index) + ":0" };
+      if (wireBytes + size > MAX_WIRE_BYTES) return { items, cursor: resume(index) };
       wireBytes += size;
       sources++;
     }
@@ -188,7 +204,7 @@ export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan
     for (const [position, entry] of eligible.entries()) {
       if (index === 0 && position < Number(cursor[2])) continue;
       if (files >= MAX_FILES || (files > 0 && performance.now() - started > 24_000)) {
-        return { items, cursor: (offset + index) + ":" + position };
+        return { items, cursor: resume(index, position) };
       }
       if (entry.size_bytes > SEND_MAX_BYTES) {
         const result = classifyInvoice({
@@ -205,13 +221,15 @@ export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan
             attachmentId: "",
             filename: invoiceFilename(entry.filename, "file"),
             contentType: "",
-            hash: await sha256Hex(new TextEncoder().encode("large:" + mailbox.email + ":" + message.id + ":" + entry.index)),
+            hash: await sha256Hex(
+              new TextEncoder().encode("large:" + mailbox.email + ":" + message.id + ":" + entry.index),
+            ),
           });
         }
         continue;
       }
       if (bytesRead > 0 && bytesRead + entry.size_bytes > SEND_MAX_BYTES) {
-        return { items, cursor: (offset + index) + ":" + position };
+        return { items, cursor: resume(index, position) };
       }
       files++;
       const data = await attachments.load(entry.index);
@@ -256,14 +274,16 @@ export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan
       });
     }
   }
-  return { items, cursor: more ? (offset + messages.length) + ":0" : null };
+  return { items, cursor: nextToken ? "0:0:" + nextToken : more ? resume(messages.length) : null };
 }
 
 // This path is deliberately separate from MCP tool dispatch. The bearer is
 // checked by the caller before reading JSON or resolving any mailbox.
 export async function performInvoiceOperation(mailbox: InvoiceMailbox, body: Record<string, unknown>) {
   const headers = { "Cache-Control": "no-store" };
-  if (body.operation === "scan") return Response.json(await scanInvoicePage(mailbox, body.scan as InvoiceScan), { headers });
+  if (body.operation === "scan") {
+    return Response.json(await scanInvoicePage(mailbox, body.scan as InvoiceScan), { headers });
+  }
   if (body.operation !== "read" && body.operation !== "deliver") return new Response(null, { status: 400 });
   if (
     body.operation === "deliver" && body.manual !== true &&
@@ -278,10 +298,13 @@ export async function performInvoiceOperation(mailbox: InvoiceMailbox, body: Rec
       headers: { ...headers, "Content-Type": file.contentType, "X-Content-Type-Options": "nosniff" },
     });
   }
+  // Standalone images always require review, even if an upstream caller
+  // incorrectly submits an automatic delivery for a known attachment hash.
+  if (body.manual !== true && file.contentType !== "application/pdf") return new Response(null, { status: 403 });
   const destination = body.destination as InvoiceDestination;
   if (
     !destination || !["email", "google_drive", "onedrive"].includes(destination.type) ||
-    typeof destination.value !== "string"
+    typeof destination.value !== "string" || !destination.value.trim() || destination.value !== destination.value.trim()
   ) {
     return new Response(null, { status: 400 });
   }

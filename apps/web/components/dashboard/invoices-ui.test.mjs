@@ -25,6 +25,7 @@ async function render(t, overrides = {}, userRole = 'owner', delays = {}) {
   const previous = globalThis.fetch;
   const posted = [];
   const reads = [];
+  const fileRequests = [];
   const data = {
     plan: 'business', used: 1, limit: 500, historyDays: 730, canManage: true, canConfigure: true,
     cloud: ['google_drive', 'onedrive'], inboxes: [box], settings: structuredClone(defaults),
@@ -33,6 +34,7 @@ async function render(t, overrides = {}, userRole = 'owner', delays = {}) {
   };
   globalThis.fetch = async (url, options) => {
     assert.match(url, /^\/api\/invoices\?workspaceId=workspace/);
+    if (url.includes('&id=')) fileRequests.push(url);
     if (url.includes('&id=') && delays.file) return delays.file;
     if (delays.initial) await delays.initial;
     if (url.includes('&id=')) return new Response('synthetic', { headers: { 'Content-Type': 'application/pdf' } });
@@ -77,7 +79,7 @@ async function render(t, overrides = {}, userRole = 'owner', delays = {}) {
     el.dispatchEvent(new window.Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
   });
   if (!delays.initial) await waitFor(() => q('.invoices') && !q('.invoices[aria-busy="true"]'));
-  return { q, posted, reads, button, click, fill, chooseLocale: locale => view.update(panel(locale)) };
+  return { q, posted, reads, fileRequests, button, click, fill, chooseLocale: locale => view.update(panel(locale)) };
 }
 
 test('invoice dashboard deep link, labels and copy parity', () => {
@@ -162,9 +164,16 @@ test('personal plan, address OTP, and manually confirmed delivery with settings 
 
 test('ZIP and skip are bound to the selected rows, activity follows their status', async t => {
   t.mock.method(window.HTMLAnchorElement.prototype, 'click', () => {});
-  const { click, q, posted } = await render(t, { ...scanned, nextCursor: 'cursor' });
+  const { click, q, posted } = await render(t, {
+    ...scanned, nextCursor: 'cursor',
+    items: [
+      item,
+      { ...item, id: 'ignored', reason: 'excluded', status: 'skipped' },
+      { ...item, id: 'receipt', reason: 'disabled_kind', status: 'skipped' },
+    ],
+  });
   await click(c.more);
-  assert.equal(q('.inv-list').querySelectorAll('.inv-row').length, 2);
+  assert.equal(q('.inv-list').querySelectorAll('.inv-row').length, 4);
   await click(q('.inv-toolbar input'));
   const originalTimeout = globalThis.setTimeout;
   t.mock.method(globalThis, 'setTimeout', (fn, ms, ...args) => originalTimeout(fn, ms === 30000 ? 1 : ms, ...args));
@@ -195,6 +204,9 @@ test('skipped receipts explain how to rescan and cannot bypass review via send',
   await click(q('.inv-row button'));
   assert.equal(q('dialog .inv-warning').textContent, c.includeHint);
   assert.equal(!!button(c.send), false);
+  assert.equal(!!button(c.zip), false);
+  assert.equal(!!q('.inv-toolbar'), false);
+  assert.equal(!!q('.inv-file'), false);
 });
 
 test('previously scanned sources are preselected without suggesting collection is enabled', async t => {
@@ -358,4 +370,70 @@ test('saved OCR choices populate both forms and a manual scan can override them 
   await click(q('.inv-languages input[value=zh]'));
   await click(es.save);
   assert.deepEqual(posted[1].settings.ocrLanguages, ['fr', 'zh', 'de']);
+});
+
+test('excluded senders and disabled types cannot enter a file preview, selection or bulk delivery', async t => {
+  const restricted = ['excluded', 'disabled_kind'].map(reason => ({
+    ...item, id: reason, status: 'skipped', reason, sourceType: 'ocr',
+  }));
+  const { q, posted, fileRequests, click } = await render(t, {
+    ...scanned, items: [...restricted, item], settings: { ...defaults, inboxIds: [box.id], destinations: [email] },
+  });
+  const rows = q('.inv-list').querySelectorAll('.inv-row');
+  for (const [index, doc] of restricted.entries()) {
+    const row = rows[index];
+    assert.equal(row.querySelector('input').disabled, true);
+    assert.ok(row.textContent.includes(c[doc.reason]));
+    await click(row.querySelector('button'));
+    assert.equal(!!q('dialog .inv-file'), false);
+    assert.equal(!!q('dialog .modal-foot'), false);
+    await click(q('dialog .modal-h button'));
+  }
+  assert.deepEqual(fileRequests, []);
+  await click(q('.inv-toolbar input'));
+  assert.deepEqual([...rows].map(row => row.querySelector('input').checked), [false, false, true]);
+  await click(c.send);
+  await click(c.send + ' · 1');
+  assert.deepEqual(posted, [{ action: 'send', ids: [item.id], destinations: [email] }]);
+});
+
+test('select-all on a mixed page picks only unique files, keeping notices and retries individual', async t => {
+  const { q, click, button, posted } = await render(t, {
+    ...scanned, settings: { ...defaults, destinations: [email] },
+    items: [
+      { ...item, id: 'copy', status: 'duplicate' },
+      { ...item, id: 'link', hasFile: false, reason: 'portal' },
+      { ...item, id: 'similar', reason: 'possible_duplicate' },
+      { ...item, id: 'uncertain', status: 'failed' },
+      { ...item, id: 'ignored', status: 'skipped' },
+      { ...item, id: 'in-flight', status: 'sending' },
+      item,
+    ],
+  });
+  await click(q('.inv-toolbar input'));
+  assert.ok(button(c.zip));
+  assert.ok(button(c.send));
+  const rows = q('.inv-list').querySelectorAll('.inv-row');
+  assert.deepEqual([...rows].map(r => r.querySelector('input').checked),
+    [false, false, false, false, false, false, true]);
+  await click(c.send);
+  await click(c.cancel);
+  await click(q('.inv-toolbar input'));
+  await click(rows[1].querySelector('button'));
+  assert.ok(button(c.skip));
+  await click(q('dialog .modal-h button'));
+  await click(rows[4].querySelector('button'));
+  assert.equal(!!button(c.send), false);
+  assert.deepEqual(posted, []);
+});
+
+test('metadata-only pages support bulk skip without offering ZIP or delivery', async t => {
+  const { q, click, button, posted } = await render(t, {
+    ...scanned, items: ['a', 'b'].map(id => ({ ...item, id, hasFile: false, reason: 'portal' })),
+  });
+  await click(q('.inv-toolbar input'));
+  assert.equal(!!button(c.zip), false);
+  assert.equal(!!button(c.send), false);
+  await click(c.skip);
+  assert.deepEqual(posted, [{ action: 'skip', ids: ['a', 'b'] }]);
 });

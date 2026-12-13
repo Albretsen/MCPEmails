@@ -1,6 +1,12 @@
-import { assert, assertEquals, assertRejects } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { assert, assertEquals, assertRejects, assertThrows } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { gmailInvoiceIndexes, gmailInvoicePage, invoiceEmail, outlookInvoicePage } from "./invoice-providers.ts";
 import { classifyInvoice, documentKind, invoiceFilename, invoiceMedia } from "./invoice-classifier.ts";
-import { type InvoiceMailbox, invoiceUidOrder, performInvoiceOperation, scanInvoicePage } from "./invoice-collection.ts";
+import {
+  type InvoiceMailbox,
+  invoiceUidOrder,
+  performInvoiceOperation,
+  scanInvoicePage,
+} from "./invoice-collection.ts";
 import { SEND_MAX_BYTES } from "./file-limits.ts";
 
 const text = "Invoice\nInvoice number: A-102\nBill to: Demo Widgets AS\nInvoice date: 2026-10-13\nTotal: NOK 1 203,50";
@@ -35,7 +41,14 @@ Deno.test("only a complete, verified, unambiguous company invoice is automatic",
     assertEquals(c?.confident, false);
   }
   for (
-    const subject of ["Payment reminder", "Pro forma invoice", "Order confirmation", "Purring", "Angebot", "Payroll payslip"]
+    const subject of [
+      "Payment reminder",
+      "Pro forma invoice",
+      "Order confirmation",
+      "Purring",
+      "Angebot",
+      "Payroll payslip",
+    ]
   ) {
     assertEquals(classifyInvoice({ ...evidence, subject }), null);
   }
@@ -43,12 +56,25 @@ Deno.test("only a complete, verified, unambiguous company invoice is automatic",
 
 Deno.test("regional document detection and decimal separators", () => {
   for (
-    const label of ["Invoice", "Faktura", "Rechnung", "Factura", "Facture", "Fattura", "Fatura", "請求書", "发票", "청구서"]
+    const label of [
+      "Invoice",
+      "Faktura",
+      "Rechnung",
+      "Factura",
+      "Facture",
+      "Fattura",
+      "Fatura",
+      "請求書",
+      "发票",
+      "청구서",
+    ]
   ) {
     assertEquals(documentKind(label), "invoice");
   }
   for (const label of ["Credit note", "Kreditnota", "Gutschrift", "Avoir"]) assertEquals(documentKind(label), "credit");
-  for (const label of ["Receipt", "Kvittering", "Quittung", "Recibo", "Reçu"]) assertEquals(documentKind(label), "receipt");
+  for (const label of ["Receipt", "Kvittering", "Quittung", "Recibo", "Reçu"]) {
+    assertEquals(documentKind(label), "receipt");
+  }
   const nordic = classifyInvoice({
     ...evidence,
     text: "Faktura\nFakturanr. 20301\nKunde: Demo Widgets AS\nFakturadato 20.11.2026\nÅ betale 1.209,60 NOK",
@@ -174,9 +200,15 @@ Deno.test("download and all delivery paths pin bytes, respect approval, and pass
   assertEquals(read.headers.get("cache-control"), "no-store");
   for (const type of ["email", "google_drive", "onedrive"]) {
     const args = { operation: "deliver", source, destination: { type, value: "demo" } };
-    assertEquals((await performInvoiceOperation(box, { ...args, source: { ...source, hash: "0".repeat(64) } })).status, 409);
+    assertEquals(
+      (await performInvoiceOperation(box, { ...args, source: { ...source, hash: "0".repeat(64) } })).status,
+      409,
+    );
     assertEquals((await performInvoiceOperation({ ...box, approvalRequired: true }, args)).status, 403);
-    assertEquals((await performInvoiceOperation({ ...box, approvalRequired: true }, { ...args, manual: true })).status, 204);
+    assertEquals(
+      (await performInvoiceOperation({ ...box, approvalRequired: true }, { ...args, manual: true })).status,
+      204,
+    );
   }
   assertEquals(sent, ["email", "google_drive", "onedrive"]);
 });
@@ -293,7 +325,9 @@ Deno.test("body invoices produce deterministic review PDFs with typed fields onl
   for (const value of ["Invoice summary", m.sender, "A-102", "2026-10-13", "1 203,50 NOK"]) {
     assert(parsed.text.includes(value), value);
   }
-  for (const hidden of ["Private note", "unrelated", "https://", "Demo Widgets AS"]) assert(!parsed.text.includes(hidden));
+  for (const hidden of ["Private note", "unrelated", "https://", "Demo Widgets AS"]) {
+    assert(!parsed.text.includes(hidden));
+  }
   for (const type of ["email", "google_drive", "onedrive"]) {
     const delivery = { operation: "deliver", source, destination: { type, value: "Invoices" } };
     assertEquals((await performInvoiceOperation(box, delivery)).status, 403);
@@ -353,6 +387,12 @@ Deno.test("generic scans with no filename hints are eligible for local OCR witho
   assertEquals(page.items[0].reason, "image");
   assertEquals(page.items[0].kind, "unknown");
   assertEquals(page.items[0].confident, false);
+  const attempt = await performInvoiceOperation(box, {
+    operation: "deliver",
+    source: page.items[0],
+    destination: { type: "email", value: "office@example.test" },
+  });
+  assertEquals(attempt.status, 403);
 });
 
 Deno.test("IMAP pagination resumes in UID order across reverse FETCH responses and body-only messages", async () => {
@@ -363,9 +403,13 @@ Deno.test("IMAP pagination resumes in UID order across reverse FETCH responses a
       const rows = [...page].reverse().map((uid) => ({ ...message, uid, id: String(uid), hasAttachments: false }));
       return Promise.resolve({ messages: invoiceUidOrder(page, rows), more: false });
     },
-    readBody: (id) => Promise.resolve({
-      sender: message.sender, subject: message.subject, text: text.replace("A-102", "A-10" + id), reply: false,
-    }),
+    readBody: (id) =>
+      Promise.resolve({
+        sender: message.sender,
+        subject: message.subject,
+        text: text.replace("A-102", "A-10" + id),
+        reply: false,
+      }),
   });
   const first = await scanInvoicePage(box, scan);
   assert(first.cursor);
@@ -392,4 +436,152 @@ Deno.test("oversize IMAP mail never loads into memory or blocks subsequent invoi
   const last = await scanInvoicePage(box, { ...scan, cursor: page.cursor! });
   assertEquals(last.cursor, null);
   assertEquals(reads, ["15", "12"]);
+});
+
+Deno.test("Outlook follows opaque nextLink past 1000 records and resumes a split message on the final page", async () => {
+  const calls: number[] = [];
+  const get = (path: string) => {
+    const url = new URL(path, "https://graph.microsoft.com");
+    const start = Number(url.searchParams.get("$skip") ?? 0);
+    calls.push(start);
+    if (!start) {
+      assertEquals(url.pathname, "/me/mailFolders/inbox/messages");
+      assertEquals(
+        url.searchParams.get("$filter"),
+        "receivedDateTime ge 2026-10-01T00:00:00.000Z and receivedDateTime lt 2026-10-31T23:59:59.001Z",
+      );
+      assertEquals(url.searchParams.get("$orderby"), "receivedDateTime desc");
+      assert(!url.searchParams.get("$select")?.includes("body"));
+    }
+    const size = start === 0 ? 8 : Math.min(50, 1010 - start);
+    const next = start + size;
+    return Promise.resolve(Response.json({
+      value: Array.from({ length: size }, (_, i) => ({
+        id: "message-" + (start + i),
+        subject: "order",
+        receivedDateTime: message.date,
+        from: { emailAddress: { address: message.sender } },
+        hasAttachments: start + i === 1009,
+      })),
+      "@odata.nextLink": next >= 1010
+        ? undefined
+        : "https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?$skip=" + next,
+    }));
+  };
+  const box = mailbox({
+    search: (...args) => outlookInvoicePage(get, ...args),
+    attachments: (id) => {
+      assertEquals(id, "message-1009");
+      return Promise.resolve({
+        manifest: Array.from({ length: 8 }, (_, index) => ({ ...entry, index })),
+        load: (n) => Promise.resolve(btoa(pdf + n)),
+      });
+    },
+  });
+  const ids = [];
+  let cursor: string | undefined;
+  do {
+    assert(calls.length < 25);
+    const result = await scanInvoicePage(box, { ...scan, cursor });
+    ids.push(...result.items.map((x) => x.attachmentId));
+    cursor = result.cursor ?? undefined;
+  } while (cursor);
+  assertEquals(calls.slice(-2), [1008, 1008]);
+  assertEquals(ids, ["0", "1", "2", "3", "4", "5", "6", "7"]);
+  await assertRejects(
+    () => scanInvoicePage(box, { ...scan, cursor: "0:0:https://wrong.test/foo" }),
+    Error,
+    "invalid_cursor",
+  );
+});
+
+Deno.test("Gmail pages use exact INBOX scope, bounded MIME structure, opaque tokens and fatal metadata failures", async () => {
+  const parse = (email: string) => ({ email, name: "Supplier" });
+  const token = "two:page+/=";
+  const get = (path: string) => {
+    const url = new URL("https://example.test/messages" + path);
+    if (path.startsWith("?")) {
+      assertEquals(url.searchParams.get("labelIds"), "INBOX");
+      assertEquals(
+        url.searchParams.get("q"),
+        "after:" + (Date.parse(scan.since) / 1000 - 1) + " before:" + (Date.parse(scan.until) / 1000 + 1),
+      );
+      const continuation = url.searchParams.get("pageToken");
+      if (continuation) assertEquals(continuation, token);
+      return Promise.resolve(Response.json({
+        messages: continuation ? Array.from({ length: 7 }, (_, i) => ({ id: String(i) })) : [{ id: "first" }],
+        nextPageToken: continuation ? undefined : token,
+      }));
+    }
+    assertEquals(url.searchParams.get("format"), "full");
+    assert(!url.searchParams.get("fields")?.includes("body"));
+    return Promise.resolve(Response.json({
+      id: url.pathname.split("/").pop(),
+      internalDate: String(Date.parse(message.date)),
+      payload: { headers: [{ name: "From", value: message.sender }], parts: [{ mimeType: "multipart/related" }] },
+    }));
+  };
+  const box = mailbox({ search: (...args) => gmailInvoicePage(get, parse, ...args) });
+  const one = await scanInvoicePage(box, scan);
+  assertEquals(one.items.length, 1);
+  const two = await scanInvoicePage(box, { ...scan, cursor: one.cursor! });
+  const three = await scanInvoicePage(box, { ...scan, cursor: two.cursor! });
+  assertEquals([...two.items, ...three.items].map((i) => i.messageId), ["0", "1", "2", "3", "4", "5", "6"]);
+  assertEquals(three.cursor, null);
+  await assertRejects(
+    () =>
+      gmailInvoicePage(
+        (path) => path.startsWith("?") ? get(path) : Promise.resolve(new Response(null, { status: 429 })),
+        parse,
+        Date.parse(scan.since),
+        Date.parse(scan.until),
+        50,
+        0,
+      ),
+    Error,
+    "incomplete_search",
+  );
+});
+
+Deno.test("delivery isolates one verified destination and file, refuses changed order and nested email", async () => {
+  assertEquals([
+    ...gmailInvoiceIndexes({
+      parts: [{ mimeType: "message/rfc822", filename: "a.eml", parts: [{ filename: "inner.pdf" }] }, {
+        filename: "original.pdf",
+      }],
+    }),
+  ], [2]);
+  const box = mailbox();
+  const source = (await scanInvoicePage(box, scan)).items[0];
+  const wrong = mailbox({
+    attachments: () => Promise.resolve({ manifest: [entry], load: () => Promise.resolve(btoa(pdf + "changed")) }),
+  });
+  const dest = { type: "email", value: "office@example.test" };
+  assertEquals(
+    (await performInvoiceOperation(wrong, { operation: "deliver", manual: true, source, destination: dest })).status,
+    409,
+  );
+  const file = { ...source, bytes: new TextEncoder().encode(pdf) };
+  const compose = (address: string) =>
+    invoiceEmail(file, address, box.email, (x) => x.includes("@"), (bytes) => btoa(new TextDecoder().decode(bytes)));
+  for (const address of ["bad", "ACCOUNT@example.test", "a@b.test,b@c.test", "a@b.test\r\nBcc:x@y.test"]) {
+    assertThrows(() => compose(address), Error, "invalid_destination");
+  }
+  assertEquals(compose(dest.value), {
+    to: [dest.value],
+    cc: [],
+    bcc: [],
+    subject: "MCPEmails document " + source.hash.slice(0, 12),
+    textBody: "The requested document is attached.",
+    attachments: [{ filename: "invoice.pdf", mime_type: "application/pdf", data: btoa(pdf) }],
+  });
+});
+
+Deno.test("empty Graph pages still advance and repeated provider tokens are rejected", async () => {
+  const link = "https://graph.microsoft.com/v1.0/me/mailFolders(%27inbox%27)/messages?$skip=1";
+  const get = () => Promise.resolve(Response.json({ value: [], "@odata.nextLink": link }));
+  const box = mailbox({ search: (...args) => outlookInvoicePage(get, ...args) });
+  const first = await scanInvoicePage(box, scan);
+  assertEquals(first.cursor, "0:0:" + link);
+  await assertRejects(() => scanInvoicePage(box, { ...scan, cursor: first.cursor! }), Error, "incomplete_search");
 });
