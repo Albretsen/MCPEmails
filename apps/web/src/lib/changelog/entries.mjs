@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-07',
+    kind: 'added',
+    title: 'Setup guides for seven more AI clients',
+    body:
+      'New setup guides walk you through adding MCPEmails in Kiro, Goose, Open WebUI, LM Studio, Hermes Agent, Microsoft Copilot Studio and Kakao PlayMCP. Each one is at mcpemails.com/docs with the steps for that client.',
+  },
+  {
     date: '2026-12-09',
     kind: 'fixed',
     title: 'Mailboxes on servers without PLAIN sign-in now connect',
