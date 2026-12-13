@@ -46,6 +46,8 @@ const { PER_OPERATION_SERVER_INSTRUCTIONS, SERVER_INSTRUCTIONS, SERVER_INSTRUCTI
   "./index.ts"
 );
 
+const { withSkillsPointer } = await import("./skills.ts");
+
 const byteLength = (text: string) => new TextEncoder().encode(text).length;
 
 /**
@@ -221,4 +223,13 @@ Deno.test("OpenAI clients get the DRAFTS paragraph as a statement, not an instru
     "DRAFTS: an email saved with `draft_create` or `draft_reply` is one the " +
       "user can see and edit; text written only in chat is not saved.",
   );
+});
+
+Deno.test("the modern instructions, with the SKILLS pointer, stay inside the same budget", () => {
+  // server/discover appends a SKILLS paragraph (skills.ts) while MCP_SKILLS is
+  // on. Claude Code truncates the whole string, so the pointer shares the budget.
+  const modern = withSkillsPointer(SERVER_INSTRUCTIONS);
+  const bytes = byteLength(modern);
+  console.log(`modern SERVER_INSTRUCTIONS + SKILLS: ${bytes} bytes of ${SERVER_INSTRUCTIONS_MAX_BYTES}`);
+  assert(bytes <= SERVER_INSTRUCTIONS_MAX_BYTES, `${bytes} bytes`);
 });

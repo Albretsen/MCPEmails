@@ -10,7 +10,9 @@ import {
   skillResourceReadResult,
   skillsEnabled,
   skillsGetResult,
+  skillsInstructionsParagraph,
   skillsListResult,
+  SKILL_POINTER_HINTS,
 } from "./skills.ts";
 
 const FIXTURE: Record<string, string> = {
@@ -118,7 +120,15 @@ Deno.test("bundle: skills-bundle.generated.ts matches skills/ (run node scripts/
 
 Deno.test("bundle: every skill is valid and within Claude Code's limits", async () => {
   const catalog = await buildSkillCatalog(SKILL_FILES);
-  assertEquals(catalog.map((s) => s.frontmatter.name), ["attachments", "finding-mail", "sending-mail"]);
+  assertEquals(catalog.map((s) => s.frontmatter.name), [
+    "attachments",
+    "finding-mail",
+    "held-sends",
+    "organizing-mail",
+    "rules",
+    "scheduling-mail",
+    "sending-mail",
+  ]);
   for (const skill of catalog) {
     const { name, description } = skill.frontmatter;
     // Agent Skills naming: lowercase letters, digits, hyphens, at most 64.
@@ -135,4 +145,16 @@ Deno.test("bundle: every skill is valid and within Claude Code's limits", async 
   }
   // The parser reads every bundled SKILL.md without throwing.
   for (const path of Object.keys(SKILL_FILES).filter((p) => p.endsWith("/SKILL.md"))) parseFrontmatter(SKILL_FILES[path]);
+});
+
+Deno.test("instructions pointer: every bundled skill by name, hints only for real skills", async () => {
+  assertEquals(
+    skillsInstructionsParagraph(FIXTURE),
+    "SKILLS: read skill://<name>/SKILL.md before a task: alpha, beta, gamma.",
+  );
+  const names = (await buildSkillCatalog(SKILL_FILES)).map((s) => s.frontmatter.name);
+  for (const hinted of Object.keys(SKILL_POINTER_HINTS)) assert(names.includes(hinted), hinted);
+  const paragraph = skillsInstructionsParagraph();
+  for (const name of names) assert(paragraph.includes(name), name);
+  assert(!paragraph.includes("\u2014"), "no em dash");
 });

@@ -197,7 +197,7 @@ Deno.test("move (imap without UIDPLUS): the move succeeds and new_message_id is 
   await pool.closeAll();
 });
 
-Deno.test("delete (imap): the MCP executor's rows gain no new_message_id", async () => {
+Deno.test("delete (imap): the MCP executor's rows carry the Trash new_message_id", async () => {
   const boxes = imapBoxes();
   const pool = new FakeDialPool(imapServer(boxes));
   const { firstPartyContext } = await import("../../mcp-server/first-party.ts");
@@ -207,7 +207,7 @@ Deno.test("delete (imap): the MCP executor's rows gain no new_message_id", async
       () => mcp.dispatchExecutor("email_delete_batch", { inbox_id: INBOX_ID, message_ids: ["INBOX:1"] }, { ...harness.API_KEY, scopes: ["delete:email", "read:email", "send:email"] }),
     ));
   assertEquals(value!.logStatus, "success", JSON.stringify(value));
-  assert(!JSON.stringify(value).includes("new_message_id"));
+  assert(JSON.stringify(value).includes("new_message_id"), JSON.stringify(value));
   assertEquals(boxes[2].messages.length, 1);
 });
 

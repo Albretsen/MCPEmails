@@ -30,7 +30,7 @@
 // byte identity that is the whole point.
 // ---------------------------------------------------------------------------
 
-import { decodeEncodedWords, decodeRawHeaderOctets, parseContentType, parseHeaders } from "./mime.ts";
+import { attachmentFilename, decodeEncodedWords, decodeRawHeaderOctets, parseContentType, parseHeaders } from "./mime.ts";
 import { chunkBase64, encodeMimeHeaderValue, encodeTextAsBase64Lines } from "./mime-build.ts";
 
 /**
@@ -349,6 +349,64 @@ export function stripAttachmentParts(
   return { body: concatBytes(chunks), dropped };
 }
 
+/** A file the forward carries, as the sent card and the result report it. */
+export interface ForwardedFile {
+  filename: string;
+  /** Decoded size for a base64 part; the encoded size for any other encoding. */
+  size_bytes: number;
+}
+
+/** Decoded size of base64 text or octets, counted without decoding them. */
+export function base64DecodedSize(src: Uint8Array | string): number {
+  let n = 0;
+  let pad = 0;
+  for (let i = 0; i < src.length; i++) {
+    const c = typeof src === "string" ? src.charCodeAt(i) : src[i];
+    if ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c === 43 || c === 47) n++;
+    else if (c === 61) pad++;
+  }
+  return Math.max(0, Math.floor(((n + pad) * 3) / 4) - Math.min(pad, 2));
+}
+
+/**
+ * The attachment parts of a body, by the same rule as include_attachments
+ * ({@link isAttachmentPart}), descending into every nested multipart. Reads
+ * only part headers and counts base64 characters: nothing is decoded, so the
+ * cost on a 25 MB original is one pass over its bytes.
+ */
+export function listAttachmentParts(
+  contentHeaders: readonly string[],
+  body: Uint8Array,
+  depth = 0,
+): ForwardedFile[] {
+  const headers = parseHeaders(contentHeaders.join(CRLF));
+  const ct = parseContentType(headers.get("content-type")?.[0] ?? null);
+  if (depth > 8 || !ct.mediaType.startsWith("multipart/") || !ct.params["boundary"]) return [];
+  const { delimiters, closing } = layoutMultipart(body, ct.params["boundary"]);
+  const out: ForwardedFile[] = [];
+  for (let i = 0; i < delimiters.length; i++) {
+    let end = i + 1 < delimiters.length ? delimiters[i + 1] : closing !== -1 ? closing : body.length;
+    // The CRLF before the next delimiter belongs to the delimiter.
+    if (end >= 2 && body[end - 2] === CR && body[end - 1] === LF) end -= 2;
+    else if (end >= 1 && body[end - 1] === LF) end -= 1;
+    const contentStart = partContentStart(body, delimiters[i]);
+    const part = body.subarray(contentStart, Math.max(contentStart, end));
+    const { headerBlock: partHeaders, body: partBody } = splitRawMessage(part);
+    if (isAttachmentPart(partHeaders)) {
+      const h = parseHeaders(partHeaders);
+      const partCt = parseContentType(h.get("content-type")?.[0] ?? null);
+      const cte = (h.get("content-transfer-encoding")?.[0] ?? "").trim().toLowerCase();
+      out.push({
+        filename: attachmentFilename(partCt, h.get("content-disposition")?.[0] ?? ""),
+        size_bytes: cte === "base64" ? base64DecodedSize(partBody) : partBody.length,
+      });
+    } else {
+      out.push(...listAttachmentParts(contentHeaderLines(partHeaders), partBody, depth + 1));
+    }
+  }
+  return out;
+}
+
 // ── the intro part ───────────────────────────────────────────────────────────
 
 const FORWARDED_RULE = "---------- Forwarded message ----------";
@@ -432,6 +490,13 @@ export interface RelayForwardResult {
   bytes: Uint8Array;
   /** Attachment parts left behind because include_attachments was false. */
   droppedAttachments: number;
+  /**
+   * The files that went out: the original's attachments as relayed (or the
+   * one .eml with as_attachment), then the caller's added files.
+   */
+  files: ForwardedFile[];
+  /** How many of `files` came from the original (the rest were added). */
+  originalFiles: number;
   eightBit: boolean;
 }
 
@@ -510,7 +575,9 @@ export function buildRelayForwardMime(input: RelayForwardInput): RelayForwardRes
   // ── part 2: the original ────────────────────────────────────────────────
   let payload: Uint8Array;
   let droppedAttachments = 0;
+  let files: ForwardedFile[];
   if (input.asAttachment) {
+    files = [{ filename: attachmentFilenameFor(input.subject), size_bytes: original.length }];
     const filename = encodeMimeHeaderValue(attachmentFilenameFor(input.subject));
     head.push(`Content-Type: message/rfc822; name="${filename}"`);
     head.push(`Content-Disposition: attachment; filename="${filename}"`);
@@ -526,6 +593,7 @@ export function buildRelayForwardMime(input: RelayForwardInput): RelayForwardRes
       payload = stripped.body;
       droppedAttachments = stripped.dropped;
     }
+    files = listAttachmentParts(contentHeaders, payload);
     for (const line of contentHeaders) head.push(line);
     head.push("");
   }
@@ -553,5 +621,9 @@ export function buildRelayForwardMime(input: RelayForwardInput): RelayForwardRes
         : `${CRLF}--${outer}--${CRLF}`,
     ),
   ]);
-  return { bytes, droppedAttachments, eightBit: hasEightBitBytes(bytes) };
+  const originalFiles = files.length;
+  for (const att of input.extraAttachments ?? []) {
+    files.push({ filename: att.filename, size_bytes: base64DecodedSize(att.data) });
+  }
+  return { bytes, droppedAttachments, files, originalFiles, eightBit: hasEightBitBytes(bytes) };
 }

@@ -2053,6 +2053,12 @@ export async function graphPrepareResponseDraft(
     attachments?: readonly GraphAttachmentInput[];
     /** Forward with include_attachments: false — drop the original's files. */
     removeFileAttachments?: boolean;
+    /**
+     * Report the non-inline attachments the draft keeps (a forward's result
+     * counts them). Best effort when nothing is removed: a failed listing
+     * gives `fileAttachments: null`, never a failed forward.
+     */
+    listFileAttachments?: boolean;
     /** See {@link graphCreateResponseDraft}. */
     customHeaders?: readonly { name: string; value: string }[];
   },
@@ -2062,14 +2068,18 @@ export async function graphPrepareResponseDraft(
   subject: string | null;
   toRecipients: { name: string; email: string }[];
   createdDateTime: string | null;
+  /** Only with `listFileAttachments`: see there. */
+  fileAttachments?: { name: string; size: number }[] | null;
 }> {
   const draft = await graphCreateResponseDraft(accessToken, opts.messageId, opts.kind, opts.customHeaders);
+  let fileAttachments: { name: string; size: number }[] | null | undefined;
   try {
     await graphPatchMessage(accessToken, draft.id, {
       ...opts.patch,
       body: mergeResponseBody(draft.body, { html: opts.html, text: opts.text }),
     }, `Outlook ${opts.kind} draft`);
     if (opts.removeFileAttachments) {
+      if (opts.listFileAttachments) fileAttachments = [];
       for (const att of await graphListAttachmentMeta(accessToken, draft.id)) {
         if (att.isInline) continue;
         const del = await graphFetch(
@@ -2079,6 +2089,14 @@ export async function graphPrepareResponseDraft(
         );
         if (!del.ok) throw await graphErrorFromResponse(del, "Outlook attachment removal");
         await del.body?.cancel().catch(() => {});
+      }
+    } else if (opts.listFileAttachments) {
+      try {
+        fileAttachments = (await graphListAttachmentMeta(accessToken, draft.id))
+          .filter((a) => !a.isInline)
+          .map((a) => ({ name: a.name, size: a.size }));
+      } catch {
+        fileAttachments = null;
       }
     }
     if (opts.attachments && opts.attachments.length > 0) {
@@ -2094,6 +2112,7 @@ export async function graphPrepareResponseDraft(
     subject: draft.subject,
     toRecipients: draft.toRecipients,
     createdDateTime: draft.createdDateTime,
+    ...(fileAttachments !== undefined ? { fileAttachments } : {}),
   };
 }
 

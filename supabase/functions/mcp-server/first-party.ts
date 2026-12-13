@@ -22,7 +22,9 @@
 //                    of becoming a `bulk_review_mode` plan: the person clicking
 //                    IS the reviewer that gate waits for.
 //   trashIds         an IMAP delete-to-trash reports the ids the messages have
-//                    in Trash (COPYUID), so the client can undo it.
+//                    in Trash (COPYUID), so the client can undo it. Since
+//                    2026-12-13 MCP callers get them too, so index.ts no
+//                    longer reads this flag.
 //   listPreviewBytes how much of part one an IMAP listing fetches for that
 //                    preview (0: none, the rows then carry `preview: ""`).
 //   threadHeaders    list/search rows carry `message_id_header`, `in_reply_to`
