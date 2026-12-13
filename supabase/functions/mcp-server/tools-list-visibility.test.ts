@@ -134,6 +134,7 @@ Deno.test("a dashboard key is still filtered to exactly the tools its scopes all
     "folder",
     // Pro (reminders): in the registry, but hidden by the Pro gate in
     // handleToolsList until the features are visible to the workspace.
+    "inbox_memory",
     "reminder_list",
     "reminder",
     "signature_get",
@@ -461,6 +462,13 @@ Deno.test("no tool other than contact_search changed which scopes authorize it",
     "schedule:cancel": ["schedule:email"],
     // Pro (reminders). Writes need manage:automations (standing unattended
     // work), a snooze manage:folders (it moves mail); the list is a read.
+    "inbox_memory": ["read:email"],
+    "inbox_review_start": ["manage:automations"],
+    "inbox_review_finish": ["manage:automations"],
+    "inbox_review_discard": ["manage:automations"],
+    "inbox_shortcut_save": ["manage:automations"],
+    "inbox_shortcut_remove": ["manage:automations"],
+    "inbox_shortcut_use": ["manage:automations"],
     "reminder_list": ["read:email"],
     "reminder:follow_up": ["manage:automations"],
     "reminder:snooze": ["manage:folders"],

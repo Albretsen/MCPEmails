@@ -21,6 +21,7 @@ This repo is public. Never commit customer email addresses, customer or company 
 IMPORTANT: a push to `main` is a production deploy of the web app. Vercel promotes only after the `CI passed` check in `.github/workflows/ci.yml` is green, and there are no preview deploys. When you add a CI job, add it to that job's `needs:` list, and never rename `CI passed`.
 
 - Other sessions work in this repo at the same time. Never switch branches or `git checkout -b` in the main checkout; work in a git worktree. Stage explicit paths only, and never commit or deploy files you did not change.
+- CI batches pushes on each of `main` and `staging`. The active run finishes and only the latest queued push runs next. If your pending run was superseded, follow the newer run and verify it includes your changes. Deploy only the exact commit with a green `CI passed` check. Don't rerun superseded commits to clear the queue.
 - Before redoing work, check git and open PRs: another session may already have done it.
 - `gh auth switch --user Albretsen` is always available. When a `gh` command (merging, auto-merge, workflow dispatch) is refused for permissions, switch to that account and retry rather than stopping.
 - Decide whether something shipped by grepping the content of `origin/main`, never by commit ancestry.

@@ -99,7 +99,7 @@ Copy‑paste instructions per client, including where each one keeps its config 
 
 ## Tools
 
-22 tools you call directly. Most are resource-oriented and take an `action` argument that selects the specific operation (and, for actions that need different privileges, the required scope):
+29 tools you call directly. Most are resource-oriented and take an `action` argument that selects the specific operation (and, for actions that need different privileges, the required scope):
 
 - `inbox_list` - Lists the inboxes the key can reach, with each one's provider capabilities.
 - `email_read` - Lists, reads and searches messages, in batches, plus attachments, extracted attachment text and the original `.eml`.
@@ -114,6 +114,13 @@ Copy‑paste instructions per client, including where each one keeps its config 
 - `draft` - Creates, updates, sends and deletes drafts, including provider-native replies.
 - `schedule_list` - Lists what is queued for future delivery. Read-only.
 - `schedule` - Queues a message for future delivery, and cancels one that is queued.
+- `inbox_memory` - Read your last review, open window and saved shortcuts.
+- `inbox_review_start` - Start or resume a review. Check all pages from since through started_at.
+- `inbox_review_finish` - Confirm full coverage and advance to the start of this review.
+- `inbox_review_discard` - Discard an open review without advancing.
+- `inbox_shortcut_save` - Save a document search or a manual workflow. Include id to replace it.
+- `inbox_shortcut_remove` - Remove the selected shortcut.
+- `inbox_shortcut_use` - Record when a shortcut was last prepared. Nothing runs automatically.
 - `reminder_list` - Lists the follow-ups and snoozes the server tracks: due, upcoming or all. Read-only. Pro and Business.
 - `reminder` - Follows up on sent mail nobody replied to, and snoozes a message out of the inbox until a time you choose. Runs server-side while the chat is closed. Pro and Business.
 - `signature_get` - Reads the signature and sender name configured for an inbox. Read-only.
@@ -139,6 +146,8 @@ Copy‑paste instructions per client, including where each one keeps its config 
 | `draft` | `create`, `reply`, `update`, `send`, `delete` | `manage:drafts` (create/reply/update/delete), `read:email` (reply also), `send:email` (send) |
 | `schedule_list` | *(single action)* | `schedule:email` |
 | `schedule` | `create`, `cancel` | `schedule:email` |
+| `inbox_memory` | *(single action)* | `read:email` |
+| `inbox_review_*`, `inbox_shortcut_*` | *(single action)* | `read:email`, `manage:automations` |
 | `reminder_list` | *(single action)* | `read:email` |
 | `reminder` | `follow_up`, `snooze`, `done`, `cancel` | `manage:automations` (`snooze`, and `cancel` of a snooze, also need `manage:folders`) |
 | `signature_get` | *(single action)* | `read:email` |
