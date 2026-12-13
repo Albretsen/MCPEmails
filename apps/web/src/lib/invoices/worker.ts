@@ -49,7 +49,7 @@ export async function sendDocument(c: Context, row: Collector, doc: Document, ma
   const payload = open<Payload>(c.workspace, doc.payload);
   requireInput(
     payload.item.attachmentId &&
-      (manual || (payload.item.attachmentId !== 'body' && payload.item.reason !== 'ocr_review')) &&
+      (manual || (doc.status === 'ready' && classify(payload.item, s, false, false).status === 'ready')) &&
       ['ready', 'review', 'failed'].includes(doc.status),
     'Document cannot be sent.',
   );
@@ -156,6 +156,15 @@ async function record(
     item, delivered: [], ...(item.reason === 'ocr_review' ? { ocrLanguages } : {}),
   });
   const business = item.number ? key(item.sender.toLowerCase(), item.kind, item.number.toLowerCase()) : null;
+  const similar =
+    !!business &&
+    !duplicate &&
+    !!checked(await docs().eq('business_key', business).neq('fingerprint', hash).limit(1).maybeSingle());
+  const settings = config(row).settings;
+  const decision = duplicate
+    ? { status: 'duplicate', reason: 'possible_duplicate' }
+    : classify(item, settings, job.preview, similar);
+  const counted = ['ready', 'review'].includes(decision.status) && !!item.attachmentId;
   if (retryImage && existing) {
     const completeness = (i: InvoiceCandidate) => [i.number, i.issueDate, i.currency, i.amount].filter(Boolean).length;
     if (item.reason === 'ocr_review' && (!prior || completeness(item) >= completeness(prior.item))) {
@@ -163,7 +172,8 @@ async function record(
         await c.db
           .from('invoice_documents')
           .update({
-            reason: item.reason,
+            ...decision,
+            counted,
             payload,
             business_key: business,
             updated_at: time(),
@@ -176,15 +186,6 @@ async function record(
     }
     return 'known';
   }
-  const similar =
-    !!business &&
-    !duplicate &&
-    !!checked(await docs().eq('business_key', business).neq('fingerprint', hash).limit(1).maybeSingle());
-  const settings = config(row).settings;
-  const decision = duplicate
-    ? { status: 'duplicate', reason: 'possible_duplicate' }
-    : classify(item, settings, job.preview, similar);
-  const counted = ['ready', 'review'].includes(decision.status) && !!item.attachmentId;
   if (counted && full) return 'full';
   if (existing) {
     if (!counted) return 'known';

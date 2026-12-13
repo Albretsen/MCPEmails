@@ -4,6 +4,7 @@ import type { InvoiceCandidate } from './engine.ts';
 // Keep the original classifier's exclusions. Add local terms before promoting
 // a generic scan, even when its filename looks like an invoice.
 const excluded = [
+  /payment advice|remittance advice|rappel (?:de )?facture impay[ée]e/iu,
   /betalingsvarsel|inkassovarsel|lønnsslipp|kontoauszug|lieferschein|zahlungserinnerung/iu,
   /recordatorio de pago|extracto bancario|confirmación de pedido|nómina|albarán/iu,
   /relance de paiement|rappel de paiement|relevé (?:bancaire|de compte)|bulletin de paie|bon de (?:livraison|commande)/iu,
@@ -110,6 +111,17 @@ function totals(text: string) {
     found.set(currency + amount, { amount, currency });
   }
   return found.size === 1 ? [...found.values()][0] : null;
+}
+
+// A first pass may contain a recognizable script but no legible title.
+// Check exclusions even when the classifier has no document kind yet.
+export function canRetryOcr(item: InvoiceCandidate, text: string) {
+  const page = normalize(text.slice(0, 60_000));
+  if (excluded.some(pattern => pattern.test(page) || pattern.test(normalize(item.filename)))) return false;
+  return !!classifyInvoice({
+    subject: item.kind, filename: item.filename, text: page, verified: false, company: '',
+    allowUnlabelledImage: true, obstacle: 'image',
+  });
 }
 
 export function parseOcr(item: InvoiceCandidate, company: string, text: string): InvoiceCandidate | null {

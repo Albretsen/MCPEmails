@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { InvoiceCandidate } from './engine.ts';
-import { parseOcr } from './ocr-fields.ts';
+import { canRetryOcr, parseOcr } from './ocr-fields.ts';
 
 const scan: InvoiceCandidate = {
   messageId: 'a', attachmentId: 'b', filename: 'page.png', contentType: 'image/png', hash: 'hash',
@@ -75,4 +75,16 @@ test('validates localized month names without reformatting issue dates', () => {
     assert.equal(parseOcr(scan, '', 'Invoice\nDate ' + date)?.issueDate, date);
   }
   assert.equal(parseOcr(scan, '', 'Factura\nFecha de factura 30 de febrero de 2026')?.issueDate, null);
+});
+
+test('allow script retry on an unreadable title while retaining privacy exclusions', () => {
+  assert.equal(canRetryOcr(scan, '공급받는자 Demo AS'), true);
+  assert.equal(canRetryOcr(scan, '급여명세서 공급받는자 Demo AS'), false);
+  assert.equal(canRetryOcr(scan, 'Confidential 급여'), false);
+});
+
+test('payment advice and reminders cannot be mistaken for a scanned invoice', () => {
+  for (const title of ['Rappel facture impayée', 'Invoice\nPayment advice', 'Remittance advice']) {
+    assert.equal(parseOcr({ ...scan, kind: 'invoice' }, '', title), null);
+  }
 });

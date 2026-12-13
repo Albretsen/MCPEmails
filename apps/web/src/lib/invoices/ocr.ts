@@ -1,7 +1,7 @@
 import models from './ocr-models.json' with { type: 'json' };
 import { invoiceLanguages, type OcrLanguage } from './policy.ts';
 import { join } from 'node:path';
-import { parseOcr } from './ocr-fields.ts';
+import { canRetryOcr, parseOcr } from './ocr-fields.ts';
 import { invoiceMedia } from '../../../../../supabase/functions/mcp-server/invoice-classifier.ts';
 import type { InvoiceCandidate } from './engine.ts';
 
@@ -74,7 +74,7 @@ export async function extractOcrFields(
     if (!text.trim()) return fallback;
     // Never persist text or infer that a billed party matches from OCR.
     const result = parseOcr(item, company, text);
-    if (!result || !languages || languages.length < 2 || (result.number && result.issueDate && result.amount)) {
+    if (!languages || languages.length < 2 || (result?.number && result.issueDate && result.amount)) {
       return result;
     }
     // Models for different scripts can compete on short labels. Retry with
@@ -84,12 +84,13 @@ export async function extractOcrFields(
       : /[\p{Script=Katakana}\p{Script=Hiragana}]/u.test(text) ? 'ja'
       : /\p{Script=Han}/u.test(text) ? 'zh' : null;
     if (!script || !languages.includes(script) || Date.now() >= deadline) return result;
+    if (!result && !canRetryOcr(item, text)) return null;
     const retry = await invoiceText(bytes, item.contentType === 'application/pdf', deadline, [script]);
     if (!retry.trim()) return result;
     const refined = parseOcr(item, company, retry);
     if (!refined) return null;
     const score = (i: InvoiceCandidate) => [i.number, i.issueDate, i.amount].filter(Boolean).length;
-    return score(refined) > score(result) ? refined : result;
+    return !result || score(refined) > score(result) ? refined : result;
   } catch {
     return fallback;
   }
