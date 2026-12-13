@@ -24,7 +24,7 @@ If a reply or forward is refused, do not rebuild it as a new message with `send`
 
 ## Checking that a reply threaded
 
-On IMAP inboxes `thread_id` is the message's own number in its folder, not a thread key. Read the sent copy instead (on IMAP, search with `include_folders: ["sent"]`): a threaded reply has `in_reply_to` set to the original's Message-ID, also the last entry of `references`. On Gmail and Outlook, `thread_id` is the real thread.
+Compare Message-IDs, not ids. `email_read` `action: "read"` gives a message's Message-ID as `rfc_message_id`; a threaded reply's `in_reply_to` equals the original's `rfc_message_id`, which is also the last entry of `references`. All three are written without angle brackets. On IMAP, a send result's `message_id` is the sent Message-ID itself (its `rfc_message_id` without brackets), not an id `email_read` takes; to read the sent copy, search with `include_folders: ["sent"]`. On IMAP `thread_id` is not a thread key; on Gmail and Outlook it is the real thread.
 
 ## Held, pending and confirmation results
 

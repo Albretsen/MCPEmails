@@ -31,13 +31,13 @@ If a search times out, do not repeat it: list the folder, or search `from` or `s
 
 ## Which folders a search covers
 
-- Without `include_folders`: IMAP searches INBOX only. Gmail and Outlook search every folder except the trash (and Spam on Gmail).
-- `include_folders` replaces that default: only the folders named are searched. Add `inbox` to keep INBOX, for example `["inbox", "archive", "sent"]`. Under `inbox_id: "all"` the aliases resolve per inbox.
+- Without `include_folders`: IMAP searches INBOX only. Gmail and Outlook search every folder except the trash (and Spam on Gmail). An IMAP result names what it covered in `searched_folders`, so `total: 0` there means "not in these folders", not "does not exist".
+- `include_folders` replaces that default: only the folders named are searched. Add `inbox` to keep INBOX, for example `["inbox", "archive", "sent"]`. Under `inbox_id: "all"` the aliases resolve per inbox. There is no "every folder" value: to search all of an IMAP inbox, pass every name from `folder_list`.
 - On IMAP, mail the user sent is in the Sent folder, so include `sent` when it could be there.
 
 ## Folder names by provider
 
-- Aliases work where the inbox has that role: `inbox`, `sent`, `drafts`, `trash`, `archive`, `spam`.
+- Aliases work where the inbox has that role: `inbox`, `sent`, `drafts`, `trash`, `archive`, `spam`. On IMAP, `folder_list` marks the folder each alias names with `role`.
 - Gmail uses labels. There is no Archive label: archived Gmail mail is mail without the INBOX label, so find it with a search.
 - Outlook folder names are paths such as `Inbox/Receipts`. IMAP names are whatever the server uses, sometimes localized. Use the name or id from `folder_list`.
 

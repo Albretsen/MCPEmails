@@ -6,8 +6,9 @@
 // opaque and its names are localised ("Gesendete Elemente"), an IMAP server
 // may call its trash anything, so the client could not tell which entry to put
 // the Sent icon on. This adds `role` to each entry of the client-api `folders`
-// result and nothing else; MCP `folder_list` output is untouched (the role is
-// computed here, after the executor has answered).
+// result, for every provider. MCP `folder_list` carries the same `role` on
+// IMAP entries since 2026-12-13 (one function, imapFolderRoles in
+// folder-overrides.ts); Gmail and Outlook entries there still have none.
 //
 //   role: "inbox" | "sent" | "drafts" | "trash" | "archive" | "spam" | null
 //
@@ -16,7 +17,9 @@
 // `list { folder: "trash" }` and the entry with `role: "trash"` are always the
 // same folder:
 //
-//   IMAP     the tool layer's own matcher (`resolveImapAlias`) over the LIST
+//   IMAP     a folder literally named like the alias first (an exact name
+//            wins in resolveFolderId too), then the tool layer's own matcher
+//            (`resolveImapAlias`) over the LIST
 //            reply: the SPECIAL-USE attribute when the server sends one
 //            (\Sent \Drafts \Trash \Junk \Archive), else the names it knows.
 //            `archive` on a mailbox with no archive of its own is the folder
@@ -34,13 +37,8 @@
 // Never fails the op: a role that cannot be determined is null.
 // ---------------------------------------------------------------------------
 
-import { CANONICAL_FOLDER_ALIASES, resolveImapAlias } from "../../mcp-server/imap-folder-target.ts";
-import {
-  type FolderOverrides,
-  isFolderOverrideRole,
-  parseFolderOverrides,
-  pickFolderOverride,
-} from "../../mcp-server/folder-overrides.ts";
+import { CANONICAL_FOLDER_ALIASES } from "../../mcp-server/imap-folder-target.ts";
+import { imapFolderRoles, parseFolderOverrides } from "../../mcp-server/folder-overrides.ts";
 import { graphFetch } from "../../mcp-server/outlook-graph.ts";
 import type { ApiKeyRow, InboxRow, McpSeam } from "../seam.ts";
 
@@ -61,37 +59,11 @@ const GMAIL_LABEL_ROLE: Record<string, FolderRole> = {
   SPAM: "spam",
 };
 
-/** Folder id -> role for an IMAP mailbox list (and the user's folder picks). Pure. */
-export function imapFolderRoles(
-  mailboxes: Array<{ name: string; flags: string[]; delimiter?: string }>,
-  overrides: FolderOverrides = {},
-): Map<string, FolderRole> {
-  const roles = new Map<string, FolderRole>();
-  // Picks first: a picked folder carries its role even when detection would
-  // have given that folder (or that role) to something else.
-  const picked = new Set<FolderRole>();
-  for (const alias of CANONICAL_FOLDER_ALIASES) {
-    const role = alias.aliases[0];
-    if (!isFolderOverrideRole(role)) continue;
-    const pick = pickFolderOverride(overrides, role, mailboxes);
-    if (pick.kind === "override" && !roles.has(pick.name)) {
-      roles.set(pick.name, role);
-      picked.add(role);
-    }
-  }
-  for (const alias of CANONICAL_FOLDER_ALIASES) {
-    const role = alias.aliases[0] as FolderRole;
-    if (picked.has(role)) continue;
-    const match = resolveImapAlias(mailboxes, alias, { forRead: true });
-    if (match.kind !== "matched") continue;
-    // "INBOX" is reserved and case-insensitive: answer with the listed spelling.
-    const listed = role === "inbox"
-      ? mailboxes.find((mb) => mb.name.toUpperCase() === "INBOX")?.name ?? match.name
-      : match.name;
-    if (!roles.has(listed)) roles.set(listed, role);
-  }
-  return roles;
-}
+/**
+ * Folder id -> role for an IMAP mailbox list (and the user's folder picks).
+ * Pure, and shared with MCP folder_list: see folder-overrides.ts.
+ */
+export { imapFolderRoles };
 
 /** Outlook well-known folder ids, per inbox. Ids are stable, so this is kept for the isolate's life (bounded). */
 const outlookRoleIds = new Map<string, { roles: Map<string, FolderRole>; complete: boolean; at: number }>();
