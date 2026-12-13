@@ -1410,7 +1410,9 @@ function authFailedResult(
     result: {
       content: [{
         type: "text",
-        text: authFailedText(provider, action, reconnectUrl(provider, inboxId)),
+        text: authFailedText(provider, action, reconnectUrl(provider, inboxId), {
+          oauth: oauthImapInboxIds.has(inboxId),
+        }),
       }],
       isError: true,
     },
@@ -12387,7 +12389,18 @@ function hasImapCredential(inbox: InboxRow): boolean {
  * expire. Throws the `imap_auth_failed` sentinel when there is neither, or when
  * Zoho no longer accepts the refresh token.
  */
+/**
+ * IMAP inboxes this worker has seen sign in with a provider's OAuth (Zoho,
+ * Fastmail, Yahoo/AOL), so authFailedResult can tell the agent to rerun the
+ * provider sign-in instead of "check the password". Keyed by inbox id, and
+ * an inbox never switches between the two without a reconnect.
+ */
+const oauthImapInboxIds = new Set<string>();
+
 async function imapLoginSecret(inbox: InboxRow): Promise<string> {
+  if (isZohoOAuthInbox(inbox) || isFastmailOAuthInbox(inbox) || isYahooOAuthInbox(inbox)) {
+    oauthImapInboxIds.add(inbox.id);
+  }
   if (isZohoOAuthInbox(inbox)) return xoauth2Credential(await withFreshZohoToken(inbox));
   if (isFastmailOAuthInbox(inbox)) return xoauth2Credential(await withFreshFastmailToken(inbox));
   if (!inbox.imap_password) throw new Error("imap_auth_failed");
