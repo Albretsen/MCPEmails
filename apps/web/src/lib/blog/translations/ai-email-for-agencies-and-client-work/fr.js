@@ -1,7 +1,7 @@
 const translation = {
-  title: 'E-mail et IA pour les agences : toutes vos boîtes clients',
+  title: 'Agences : gérer les boîtes clients dans ChatGPT et Claude',
   description:
-    "Donnez à un agent IA l'accès aux boîtes de vos clients sans les mélanger : un espace par client, des clés limitées et une validation avant envoi.",
+    'Gérez les boîtes de plusieurs clients dans ChatGPT ou Claude. Créez un espace par client, limitez les accès et validez les réponses avec MCPEmails Business.',
   coverAlt:
     'Un agent IA travaillant sur des boîtes clients séparées avec un accès limité, MCPEmails',
   content: `Si vous gérez le courrier de plusieurs clients, vous vivez avec une règle : rien du client A ne doit apparaître dans un fil du client B. Un agent IA ne change pas la règle, il rend simplement plus facile de l'enfreindre. Un seul agent avec un seul identifiant qui atteint toutes les boîtes que vous gérez est à une consigne maladroite de citer la mauvaise facture à la mauvaise personne.
@@ -13,6 +13,8 @@ Trois échecs méritent qu'on s'en protège dès la conception : la **fuite entr
 ## Un espace de travail par client
 
 L'espace de travail est l'unité de séparation. Les boîtes, les membres, les clés API et l'activité vivent à l'intérieur d'un seul, et la frontière est appliquée dans la base de données par la sécurité au niveau des lignes, pas par un filtrage soigneux dans le code applicatif. Une clé émise dans l'espace Acme ne peut pas lire une boîte de Bolt, quoi que dise la consigne.
+
+Acme et Bolt ont chacun une adresse support@. Avant la réunion avec Acme, ouvrez une nouvelle conversation avec la seule connexion Acme active et demandez la liste des boîtes accessibles. Si Bolt apparaît, vérifiez la connexion et l’espace de travail avant de demander un résumé. Réservez une autre conversation à Bolt pour éviter de reprendre les réponses précédentes dans le compte rendu suivant.
 
 Avoir plusieurs espaces de travail est une fonction **Business**. Business est facturé pour chaque personne qui connecte une boîte, et quelqu'un qui travaille dans plusieurs de vos espaces ne compte qu'une fois. Une personne sans boîte à elle ne coûte rien, et les boîtes partagées avec l'équipe viennent en lot inclus, avec un tarif par boîte au-delà. L'abonnement est rattaché à votre compte et non à un espace, donc un seul abonnement Business couvre tous les espaces clients que vous créez. Nommez chacun d'après le client, n'y connectez que les boîtes de ce client, et passez de l'un à l'autre depuis la barre latérale du tableau de bord.
 
@@ -60,7 +62,9 @@ L'écran de relecture affiche l'expéditeur, les destinataires en À et en Cc, u
 
 ## Les boîtes partagées comme support@ et billing@
 
-Ici, les adresses partagées sont des boîtes ordinaires. Connectez support@ ou billing@ avec un mot de passe d'application du fournisseur, dans l'espace du client à qui elles appartiennent. Le nom d'expéditeur affiché est un réglage par boîte, donc les réponses partent au nom d'"Acme Support" et non au vôtre.
+Si support@ ou billing@ dispose de ses propres identifiants IMAP, connectez la boîte dans l’espace du client avec le mot de passe ou le mot de passe d’application exigé par l’hébergeur. Pour un alias, vérifiez quelle boîte reçoit les messages avant tout partage. Le nom d'expéditeur affiché est un réglage par boîte, donc les réponses partent au nom d'"Acme Support" et non au vôtre.
+
+Si deux collègues répondent à la même adresse, [configurez une boîte partagée dans ChatGPT ou Claude](/blog/shared-inbox-chatgpt-claude).
 
 Votre agent trouve les boîtes avec \`inbox_list\` et s'y adresse par leur nom, vous ne collez donc jamais d'identifiant de boîte dans une consigne. Ensuite l'ensemble est réduit : \`email_read\` et \`email_compose\`, \`email_organize\` et \`email_search_and_move\` pour le tri, \`draft\` et \`schedule\` pour tout ce qui doit attendre une personne.
 

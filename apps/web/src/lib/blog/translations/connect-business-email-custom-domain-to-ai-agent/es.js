@@ -116,6 +116,8 @@ No. El contenido de los mensajes se obtiene en tiempo real de tu proveedor en ca
 **¿Basta una bandeja en el plan gratuito?**
 El plan Gratis conecta una bandeja. Personal añade unas cuantas más para una sola persona, y Pro más todavía para quien lleva un negocio. El número de bandejas y los precios actuales están en la [página de precios](/pricing).
 
+¿Gestionas el correo de varios clientes? [Crea un espacio de trabajo por cliente](/blog/ai-email-for-agencies-and-client-work).
+
 ## Siguiente paso
 
 [Crea una cuenta gratuita](/signup), conecta tu buzón de empresa, define el nombre del remitente y añade \`https://mcpemails.com/api/mcp\` a tu cliente. Luego pídele que llame a \`inbox_list\` y resuma el correo sin leer de ayer antes de concederle nada que envíe. ¿Gestionas más de un buzón de empresa? [Varias cuentas de correo en Claude y ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) muestra cómo comparten un mismo conector.`,

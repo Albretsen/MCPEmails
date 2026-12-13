@@ -123,6 +123,8 @@ No. Message content is fetched live from your provider on each request and disca
 **Is one inbox enough on the free plan?**
 Free connects one inbox. Personal adds a few more for one person, and Pro more again for someone running a business. Current inbox counts and prices are on the [pricing page](/pricing).
 
+Managing inboxes for different clients? [Set up a workspace per client](/blog/ai-email-for-agencies-and-client-work).
+
 ## Next step
 
 [Create a free account](/signup), connect your business mailbox, set the sender name, and add \`https://mcpemails.com/api/mcp\` to your client. Then have it call \`inbox_list\` and summarize yesterday's unread mail before you grant it anything that sends. Running more than one company mailbox? [Multiple email accounts in Claude and ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) shows how they share one connector.`,

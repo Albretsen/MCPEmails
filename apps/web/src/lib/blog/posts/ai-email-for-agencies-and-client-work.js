@@ -1,14 +1,14 @@
 const post = {
   slug: 'ai-email-for-agencies-and-client-work',
-  title: 'AI Email Access for Agencies: One Agent, Every Client',
+  title: 'Agency Guide to Client Inboxes in ChatGPT and Claude',
   description:
-    'Give an AI agent several client mailboxes without mixing clients up: a workspace per client, scoped keys, read-only first and an approval hold on sends.',
+    'Manage multiple client inboxes in ChatGPT or Claude. Separate clients by workspace, limit mailbox access and review outgoing replies with MCPEmails Business.',
   cover: '/blog/cover-best-ways-to-let-claude-manage-your-inbox.svg',
   coverAlt:
     'One AI agent working across separate client mailboxes with scoped access, MCPEmails',
   authorId: 'asgeir',
   publishedAt: '2026-09-15T09:00:00.000Z',
-  updatedAt: '2026-09-25T09:00:00.000Z',
+  updatedAt: '2026-12-13T00:00:00.000Z',
   tags: ['Agencies', 'Teams', 'Security', 'Email'],
   featured: false,
   content: `If you run email for more than one client, you live by one rule: nothing from client A may surface in a thread for client B. An AI agent does not change that rule, it makes it easier to break. One agent holding one credential that reaches every mailbox you manage is a careless prompt away from quoting the wrong invoice to the wrong person.
@@ -20,6 +20,8 @@ Three failures are worth designing against: **cross-client leakage**, where a to
 ## A workspace per client
 
 A workspace is the unit of separation. Inboxes, members, API keys, and activity live inside one, and the boundary is enforced in the database with row-level security rather than by careful filtering in application code. A key issued in the Acme workspace cannot read a Bolt mailbox, whatever the prompt says.
+
+Suppose Acme and Bolt both have a support@ inbox. Before a client call, open a fresh chat with only the Acme connection enabled and ask it to list the available inboxes. If Bolt appears, stop and check the connection and workspace before asking for a summary. Keep a separate conversation for Bolt so earlier replies stay out of the next briefing.
 
 More than one workspace is a **Business** feature. Business is billed per person who connects a mailbox, and someone who works in several of your workspaces counts once. Anyone without a mailbox of their own costs nothing, and mailboxes shared with the team come as a block included, with a per-mailbox price for each one after that. The subscription attaches to your account rather than to one workspace, so one Business subscription covers every client workspace you create. Name each after the client, connect only that client's inboxes inside it, and switch between them in the dashboard sidebar.
 
@@ -67,7 +69,9 @@ The review screen shows the sender, the To and Cc recipients, a count of any Bcc
 
 ## Shared mailboxes like support@ and billing@
 
-Shared addresses are ordinary inboxes here. Connect support@ or billing@ with a provider app password, inside the workspace for the client that owns them. The sender display name is a per-inbox setting, so replies go out as "Acme Support" rather than as you.
+If support@ or billing@ has its own IMAP login, connect it in the client’s workspace using the password or app password required by the host. For an alias, check which inbox receives its mail before sharing anything. The sender display name is a per-inbox setting, so replies go out as "Acme Support" rather than as you.
+
+For two teammates handling the same queue, [set up a shared inbox in ChatGPT or Claude](/blog/shared-inbox-chatgpt-claude).
 
 Your agent finds mailboxes with \`inbox_list\` and addresses them by name, so you never paste mailbox IDs into prompts. From there the set is small: \`email_read\` and \`email_compose\`, \`email_organize\` and \`email_search_and_move\` for triage, \`draft\` and \`schedule\` for anything that should wait for a person.
 
