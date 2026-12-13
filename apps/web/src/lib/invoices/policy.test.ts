@@ -148,6 +148,8 @@ test('body summaries and OCR cannot be automated even if marked confident', () =
   for (const item of [
     { ...file, attachmentId: 'body' },
     { ...file, reason: 'ocr_review' },
+    { ...file, reason: 'image' },
+    { ...file, reason: 'unverified_sender' },
   ]) {
     assert.equal(classify(item, settings, false, false).status, 'review');
   }

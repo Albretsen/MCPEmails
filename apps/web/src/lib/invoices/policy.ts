@@ -165,7 +165,7 @@ export function classify(item: InvoiceCandidate, s: Settings, preview: boolean, 
   if (similar) return { status: 'review', reason: 'possible_duplicate' };
   if (
     item.attachmentId === 'body' ||
-    item.reason === 'ocr_review' ||
+    item.reason !== 'matched' ||
     !item.confident ||
     !item.attachmentId ||
     item.kind === 'unknown'
