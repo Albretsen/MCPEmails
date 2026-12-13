@@ -20,12 +20,14 @@ const { spawn } = require('node:child_process');
 
 const BIN = path.join(__dirname, '..', 'bin', 'mcpemails.js');
 const FAKE_KEY = `mcpe_${'a'.repeat(64)}`;
+const VERSION = require('../package.json').version;
 
 const failures = [];
 
 /** Start a stub MCP endpoint. `handler(message)` returns the JSON-RPC reply, or
- *  null to answer with an empty 202 the way a notification is acknowledged. */
-function startStub(handler) {
+ *  null to answer with an empty 202 the way a notification is acknowledged.
+ *  `status` picks the HTTP status of a reply. */
+function startStub(handler, { status = 200 } = {}) {
   return new Promise((resolve) => {
     const seen = [];
     const server = http.createServer((req, res) => {
@@ -35,13 +37,13 @@ function startStub(handler) {
       });
       req.on('end', async () => {
         const message = JSON.parse(body);
-        seen.push({ message, authorization: req.headers.authorization });
+        seen.push({ message, headers: req.headers, authorization: req.headers.authorization });
         const reply = await handler(message);
         if (reply === null) {
           res.writeHead(202).end();
           return;
         }
-        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.writeHead(status, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(reply));
       });
     });
@@ -52,8 +54,10 @@ function startStub(handler) {
   });
 }
 
-/** Feed `lines` to the bridge on stdin and collect the messages it emits. */
-function runBridge(url, lines, { env = {}, args = [] } = {}) {
+/** Feed `lines` to the bridge on stdin and collect the messages it emits.
+ *  With `inOrder`, each line is written only after the previous one has been
+ *  answered, as a real client does after initialize. */
+function runBridge(url, lines, { env = {}, args = [], inOrder = false } = {}) {
   return new Promise((resolve) => {
     const child = spawn(
       process.execPath,
@@ -77,9 +81,73 @@ function runBridge(url, lines, { env = {}, args = [] } = {}) {
       resolve({ code, messages, stdout, stderr });
     });
 
-    for (const line of lines) child.stdin.write(`${line}\n`);
-    child.stdin.end();
+    if (!inOrder) {
+      for (const line of lines) child.stdin.write(`${line}\n`);
+      child.stdin.end();
+      return;
+    }
+    let sent = 0;
+    const sendNext = () => {
+      if (sent === lines.length) {
+        child.stdin.end();
+        return;
+      }
+      child.stdin.write(`${lines[sent]}\n`);
+      sent += 1;
+    };
+    child.stdout.on('data', () => {
+      if (stdout.split('\n').length - 1 === sent) sendNext();
+    });
+    sendNext();
   });
+}
+
+// Added by Node's fetch itself, not by the bridge.
+const FETCH_HEADERS = new Set([
+  'host',
+  'connection',
+  'content-length',
+  'accept-encoding',
+  'accept-language',
+  'sec-fetch-mode',
+]);
+
+/** Every header the bridge chose to send, as the server received them. */
+function bridgeHeaders(headers) {
+  return Object.fromEntries(Object.entries(headers).filter(([name]) => !FETCH_HEADERS.has(name)));
+}
+
+const BASE_HEADERS = {
+  'content-type': 'application/json',
+  accept: 'application/json, text/event-stream',
+  authorization: `Bearer ${FAKE_KEY}`,
+  'user-agent': `mcpemails-stdio-bridge/${VERSION} node/${process.versions.node}`,
+};
+
+const MODERN_VERSION = '2026-07-28';
+
+function modernRequest(id, method, params = {}) {
+  return {
+    jsonrpc: '2.0',
+    id,
+    method,
+    params: {
+      ...params,
+      _meta: {
+        'io.modelcontextprotocol/protocolVersion': MODERN_VERSION,
+        'io.modelcontextprotocol/clientCapabilities': {},
+      },
+    },
+  };
+}
+
+/** Send one message through the bridge and return what the stub received. */
+async function sendOne(message) {
+  const stub = await startStub((m) => ({ jsonrpc: '2.0', id: m.id, result: {} }));
+  await runBridge(stub.url, [JSON.stringify(message)]);
+  stub.server.close();
+  assert.strictEqual(stub.seen.length, 1);
+  return stub.seen[0];
 }
 
 async function test(name, fn) {
@@ -170,21 +238,120 @@ async function main() {
     assert.strictEqual(messages[0].error.code, -32603);
   });
 
-  await test('learns the negotiated protocol version and sends it onward', async () => {
+  await test('sends legacy messages with the same headers as before', async () => {
     const stub = await startStub((message) => ({
       jsonrpc: '2.0',
       id: message.id,
       result: message.method === 'initialize' ? { protocolVersion: '2025-06-18' } : {},
     }));
-    await runBridge(stub.url, [
-      '{"jsonrpc":"2.0","id":1,"method":"initialize"}',
-      // A crude wait: the second line is only written after the first reply in
-      // practice, but the stub is fast enough that ordering holds here.
-      '{"jsonrpc":"2.0","id":2,"method":"tools/list"}',
-    ]);
+    await runBridge(
+      stub.url,
+      [
+        '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}',
+        '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"email_read"}}',
+        '{"jsonrpc":"2.0","id":3,"method":"resources/read","params":{"uri":"ui://x","_meta":{"progressToken":1}}}',
+      ],
+      { inOrder: true }
+    );
     stub.server.close();
 
-    assert.strictEqual(stub.seen.length, 2);
+    const negotiated = { ...BASE_HEADERS, 'mcp-protocol-version': '2025-06-18' };
+    assert.deepStrictEqual(
+      stub.seen.map((request) => bridgeHeaders(request.headers)),
+      [BASE_HEADERS, negotiated, negotiated]
+    );
+  });
+
+  await test('reports a version of 1.1.0 or later in its User-Agent', async () => {
+    // The server never treats an older bridge as modern.
+    const [major, minor] = VERSION.split('.').map(Number);
+    assert.ok(major > 1 || (major === 1 && minor >= 1), VERSION);
+  });
+
+  await test('copies the three headers from a modern message', async () => {
+    for (const [method, params, name] of [
+      ['tools/call', { name: 'email_read', arguments: {} }, 'email_read'],
+      ['prompts/get', { name: 'triage' }, 'triage'],
+      ['resources/read', { uri: 'ui://mcpemails/card.html' }, 'ui://mcpemails/card.html'],
+    ]) {
+      const message = modernRequest(1, method, params);
+      const seen = await sendOne(message);
+      assert.deepStrictEqual(bridgeHeaders(seen.headers), {
+        ...BASE_HEADERS,
+        'mcp-protocol-version': MODERN_VERSION,
+        'mcp-method': method,
+        'mcp-name': name,
+      });
+      assert.deepStrictEqual(seen.message, message);
+    }
+  });
+
+  await test('sends no Mcp-Name for a modern method without a target', async () => {
+    for (const method of ['server/discover', 'tools/list']) {
+      const seen = await sendOne(modernRequest(1, method, { name: 'ignored' }));
+      assert.deepStrictEqual(bridgeHeaders(seen.headers), {
+        ...BASE_HEADERS,
+        'mcp-protocol-version': MODERN_VERSION,
+        'mcp-method': method,
+      });
+    }
+  });
+
+  await test('base64 encodes a name that is not header safe', async () => {
+    // The first four expected values are the specification's own examples.
+    for (const [name, header] of [
+      ['Hello, 世界', '=?base64?SGVsbG8sIOS4lueVjA==?='],
+      [' padded ', '=?base64?IHBhZGRlZCA=?='],
+      ['line1\nline2', '=?base64?bGluZTEKbGluZTI=?='],
+      ['=?base64?literal?=', '=?base64?PT9iYXNlNjQ/bGl0ZXJhbD89?='],
+      ['trailing\t', `=?base64?${Buffer.from('trailing\t').toString('base64')}?=`],
+      ['two words', 'two words'],
+    ]) {
+      const seen = await sendOne(modernRequest(1, 'tools/call', { name }));
+      assert.strictEqual(seen.headers['mcp-name'], header, JSON.stringify(name));
+    }
+  });
+
+  await test('base64 encodes a non-ASCII resource URI and leaves the body alone', async () => {
+    const uri = 'file:///vedlegg/blåbær-📎.pdf';
+    const message = modernRequest(1, 'resources/read', { uri });
+    const seen = await sendOne(message);
+    const match = /^=\?base64\?([A-Za-z0-9+/=]+)\?=$/.exec(seen.headers['mcp-name']);
+    assert.ok(match, seen.headers['mcp-name']);
+    assert.strictEqual(Buffer.from(match[1], 'base64').toString('utf8'), uri);
+    assert.deepStrictEqual(seen.message, message);
+  });
+
+  await test('does not carry modern headers over to the next message', async () => {
+    const stub = await startStub((message) => ({ jsonrpc: '2.0', id: message.id, result: {} }));
+    await runBridge(
+      stub.url,
+      [
+        JSON.stringify(modernRequest(1, 'tools/call', { name: 'email_read' })),
+        '{"jsonrpc":"2.0","id":2,"method":"ping"}',
+      ],
+      { inOrder: true }
+    );
+    stub.server.close();
+
+    assert.deepStrictEqual(bridgeHeaders(stub.seen[1].headers), BASE_HEADERS);
+  });
+
+  await test('passes a JSON-RPC error body on HTTP 400 and 404 through unchanged', async () => {
+    for (const [status, error] of [
+      [400, { code: -32022, message: 'Unsupported', data: { supported: ['2025-11-25'] } }],
+      [400, { code: -32020, message: 'Header mismatch' }],
+      [404, { code: -32601, message: 'Method not found: initialize' }],
+    ]) {
+      const body = { jsonrpc: '2.0', id: 9, error };
+      const stub = await startStub(() => body, { status });
+      const { messages } = await runBridge(stub.url, [
+        JSON.stringify(modernRequest(9, 'server/discover')),
+      ]);
+      stub.server.close();
+
+      assert.deepStrictEqual(messages, [body], `HTTP ${status}`);
+    }
   });
 
   await test('rejects a malformed key without contacting the server', async () => {

@@ -1028,6 +1028,10 @@ const SENTINEL_EXEMPT = new Set([
   // check was written against a stale file that did not yet know the column
   // existed, which is why no single branch could have caught it.
   "apps/web/src/types/database.types.ts",
+  // A test fixture: it puts a stale build on the FAKE key row to prove a
+  // 2026-07-28 tools/call gets no list_changed and claims none. It writes
+  // nothing to any database.
+  "supabase/functions/mcp-server/modern-protocol-http.test.ts",
 ]);
 
 /**
