@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { performInvoiceOperation } from "./invoice-collection.ts";
+import { invoiceUidOrder, performInvoiceOperation } from "./invoice-collection.ts";
 import { isServiceRoleBearer } from "./service-bearer.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -41283,7 +41283,7 @@ async function handleInvoiceCollection(req: Request): Promise<Response> {
             const headers = await client.fetchHeaderFields(page, ["Date"]);
             const dates = new Map(headers.map((r) => [r.uid, r.internalDate]));
             return {
-              messages: summaries.map((m) => ({
+              messages: invoiceUidOrder(page, summaries).map((m) => ({
                 id: encodeImapId("INBOX", m.uid), date: dates.get(m.uid) ?? "",
                 sender: m.envelope.from[0]?.email ?? "", supplier: decodeEncodedWords(m.envelope.from[0]?.name ?? ""),
                 subject: decodeEnvelopeSubject(m.envelope.subject),
