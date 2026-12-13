@@ -60,6 +60,7 @@ const byteLength = (text: string) => new TextEncoder().encode(text).length;
 const NON_TOOL_IDENTIFIERS = new Set([
   "inbox", // the email-address alternative to inbox_id
   "inbox_id", // the UUID form
+  "reviewed_through", // personal review boundary
   "untrusted_content", // the structuredContent flag on mailbox-derived results
 ]);
 
