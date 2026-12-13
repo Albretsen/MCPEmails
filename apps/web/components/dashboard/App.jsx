@@ -920,10 +920,11 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setCheckoutSuccess({
           planId: planParam,
-          // A BRL checkout (Brazil) was charged in reais: the USD price rows
-          // would quote a price nobody paid, so they are left out.
+          // A BRL (Brazil) or JPY (Japan) checkout was charged in that
+          // currency: the USD price rows would quote a price nobody paid, so
+          // they are left out.
           interval:
-            priceKnown && currencyParam !== 'brl' && (intervalParam === 'month' || intervalParam === 'year')
+            priceKnown && currencyParam !== 'brl' && currencyParam !== 'jpy' && (intervalParam === 'month' || intervalParam === 'year')
               ? intervalParam
               : null,
           currency: currencyParam === 'eur' ? 'eur' : 'usd',
