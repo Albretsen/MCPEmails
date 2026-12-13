@@ -24,6 +24,8 @@ import { fetchImapListPage } from "./imap-list-page.ts";
 import {
   type FolderOverrideRole,
   type FolderOverrides,
+  type FolderRole,
+  imapFolderRoles,
   isFolderOverrideRole,
   isRefusedCopy,
   parseFolderOverrides,
@@ -744,6 +746,7 @@ import {
   SNOOZE_MIN_LEAD_MS,
   statusesForFilter,
 } from "./reminders-engine.ts";
+import { bareMessageId, bareMessageIds, rfcIdOutcome } from "./rfc-message-id.ts";
 import {
   DELIVERY_UNCERTAIN_CODE,
   locateOriginal,
@@ -6667,7 +6670,8 @@ const LEGACY_TOOLS: ToolDefinition[] = [
       "List all folders (or labels, for Gmail) for an inbox. " +
       "Returns each folder's provider-native ID, display name, type " +
       "('folder' for hierarchical providers, 'label' for Gmail), and " +
-      "message counts (total and unread). " +
+      "message counts (total and unread). On IMAP, role says which alias " +
+      "(inbox, sent, drafts, trash, archive, spam) names that folder. " +
       // Cross-references updated 2026-09-09: email_list and email_move were
       // retired as tool NAMES by consolidation long ago, and this description
       // is now advertised in its own right, so it has to name tools a client
@@ -8853,6 +8857,7 @@ const SENT_MESSAGE_SCHEMA = {
     // marker clients learn to ignore.
     untrusted_content: UNTRUSTED_CONTENT_SCHEMA,
     message_id: { type: "string" },
+    rfc_message_id: { type: "string", description: "Message-ID header, no angle brackets." },
     thread_id: { type: "string" },
     sent_at: { type: "string", description: "ISO 8601 UTC timestamp." },
     to: { type: "array", items: ADDRESS_ENTRY_SCHEMA },
@@ -9115,6 +9120,7 @@ const TOOL_OUTPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
       attachments: { type: "array", items: { type: "object", additionalProperties: true } },
       is_read: { type: "boolean" },
       labels: { type: "array", items: { type: "string" } },
+      rfc_message_id: { type: ["string", "null"], description: "Message-ID header, no angle brackets." },
       in_reply_to: { type: ["string", "null"] },
       references: { type: "array", items: { type: "string" } },
     },
@@ -9150,6 +9156,7 @@ const TOOL_OUTPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
             },
             is_read: { type: "boolean" },
             labels: { type: "array", items: { type: "string" } },
+            rfc_message_id: { type: ["string", "null"] },
             in_reply_to: { type: ["string", "null"] },
             references: { type: "array", items: { type: "string" } },
           },
@@ -9295,6 +9302,7 @@ const TOOL_OUTPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
           "null when has_more is false: there is no next page.",
       },
       query_normalized: { type: "string" },
+      searched_folders: { type: "array", items: { type: "string" } },
     },
     required: ["messages", "has_more", "next_offset"],
     additionalProperties: false,
@@ -9314,6 +9322,7 @@ const TOOL_OUTPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
             type: { type: "string", enum: ["folder", "label"] },
             total_messages: { type: ["integer", "null"] },
             unread_messages: { type: ["integer", "null"] },
+            role: { type: "string" },
           },
           required: ["id", "name", "type"],
           additionalProperties: true,
@@ -10040,7 +10049,8 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
       "returned next_offset and otherwise identical arguments. Only " +
       "has_more: false means you have seen everything. Long bodies are " +
       "windowed the same way: body_truncated means read again with " +
-      "body_next_offset as body_offset.",
+      "body_next_offset as body_offset. A row's id is the message_id the " +
+      "other actions take. An IMAP search lists the folders it covered in searched_folders.",
     // Strictly read-only, and it has to stay that way to keep the hint true.
     // `mark_as_read` used to live on the read and read_batch actions and wrote
     // the \Seen flag at the provider, which is a state change under a
@@ -10065,7 +10075,7 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
       read: {
         legacy: "email_read",
         scope: "read:email",
-        hint: "full content of one message_id",
+        hint: "full content of one message_id, its Message-ID header as rfc_message_id",
       },
       read_batch: {
         legacy: "email_read_batch",
@@ -10282,7 +10292,9 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
       "suppress it. " +
       "A file already in this inbox is attached by reference, { source_message_id, attachment_index } in attachments, and the server moves the bytes itself. 'forward' also takes " +
       "message_ids for up to 50 messages in one call, reported one by one. " +
-      "reply and forward derive their subject and recipients from the original sender's headers, so their results carry untrusted_content: true. A plain send does not: everything in it is the caller's own text.",
+      "reply and forward derive their subject and recipients from the original sender's headers, so their results carry untrusted_content: true. A plain send does not: everything in it is the caller's own text. " +
+      "On IMAP a result's message_id is the sent Message-ID header, not an id email_read takes (so is a new message's thread_id); " +
+      "rfc_message_id is that id without angle brackets, as email_read gives rfc_message_id, in_reply_to and references.",
     propertyNotes: {
       to: "Send and forward only: a reply goes to the original's Reply-To, or its From when it has none, and reply_all adds its To and Cc.",
       subject: "Send only: reply and forward reuse the original subject.",
@@ -14897,10 +14909,6 @@ function decodeImapId(id: string): { folder: string; uid: number } {
   return { folder: id.slice(0, idx), uid: Number(id.slice(idx + 1)) };
 }
 
-/** Strip surrounding angle brackets from a Message-ID header value. */
-function stripAngleBrackets(s: string): string {
-  return s.replace(/^<|>$/g, "").trim();
-}
 
 /** Convert an RFC 5322 date header to ISO 8601; fall back to now on parse failure. */
 function imapDateToIso(raw: string | null): string {
@@ -15216,11 +15224,9 @@ async function readImapMessage(
       is_read: markAsRead ? true : msg.flags.includes("\\Seen"),
       // User keywords: what a rule's label action writes on IMAP.
       labels: imapUserKeywords(msg.flags),
-      in_reply_to: inReplyToHeader ? stripAngleBrackets(inReplyToHeader) : null,
-      references: referencesHeader
-        .split(/\s+/)
-        .map(stripAngleBrackets)
-        .filter(Boolean),
+      rfc_message_id: bareMessageId(getHeader(h, "message-id")),
+      in_reply_to: bareMessageId(inReplyToHeader),
+      references: bareMessageIds(referencesHeader),
       ...readExtraFields(() => ({ is_flagged: msg.flags.includes("\\Flagged"), folder })),
       ...threadMessageIdField(() => getHeader(h, "message-id")),
     };
@@ -15477,6 +15483,7 @@ async function searchImapMessages(
       has_more: offset + limit < total,
       next_offset: offset + limit,
       query_normalized: criteria,
+      searched_folders: searchedFolders,
       ...(skippedFolders.length > 0
         ? { notes: [imapSearchStoppedEarlyNote(searchedFolders, skippedFolders)] }
         : {}),
@@ -16217,9 +16224,11 @@ interface ReadEmailResult {
   is_read: boolean;
   /** Provider-native labels / categories (Gmail labels, Outlook categories). */
   labels: string[];
-  /** Message-ID of the parent message if this is a reply. */
+  /** This message's own Message-ID header, without angle brackets. */
+  rfc_message_id: string | null;
+  /** Message-ID of the parent message if this is a reply, without angle brackets. */
   in_reply_to: string | null;
-  /** Full References header chain. */
+  /** Full References header chain, each id without angle brackets. */
   references: string[];
 }
 
@@ -16517,11 +16526,8 @@ async function readGmailMessage(
     });
   }
 
-  // Parse References header: space/comma-separated list of Message-IDs.
-  const references = (hdrs["references"] ?? "")
-    .split(/[\s,]+/)
-    .map((r) => r.trim())
-    .filter((r) => r.length > 0);
+  // References: every Message-ID in the chain, brackets removed like IMAP's.
+  const references = bareMessageIds(hdrs["references"]);
 
   // The Gmail message was fetched before the optional mark-as-read mutation.
   // Reflect that requested mutation in both state fields so a response can
@@ -16552,7 +16558,8 @@ async function readGmailMessage(
     attachments,
     is_read: isRead,
     labels: labelIds,
-    in_reply_to: hdrs["in-reply-to"] ?? null,
+    rfc_message_id: bareMessageId(hdrs["message-id"]),
+    in_reply_to: bareMessageId(hdrs["in-reply-to"]),
     references,
     ...readExtraFields(() => ({
       is_flagged: labelIds.includes("STARRED"),
@@ -16770,10 +16777,7 @@ async function readOutlookMessage(
     }
   }
 
-  const references = (iHeaders["references"] ?? "")
-    .split(/[\s,]+/)
-    .map((r) => r.trim())
-    .filter((r) => r.length > 0);
+  const references = bareMessageIds(iHeaders["references"]);
 
   return {
     id: msg.id,
@@ -16805,7 +16809,8 @@ async function readOutlookMessage(
     attachments,
     is_read: markedRead ? true : (msg.isRead ?? true),
     labels: msg.categories ?? [],
-    in_reply_to: iHeaders["in-reply-to"] ?? null,
+    rfc_message_id: bareMessageId(msg.internetMessageId),
+    in_reply_to: bareMessageId(iHeaders["in-reply-to"]),
     references,
     ...readExtraFields(() => ({
       is_flagged: msg.flag?.flagStatus === "flagged",
@@ -23488,6 +23493,11 @@ interface SearchEmailsResult {
   /** The query as received (providers do not expose a normalized form). */
   query_normalized: string;
   /**
+   * IMAP only: the mailboxes this search actually covered, in order. An empty
+   * result then says where it looked (INBOX alone unless include_folders).
+   */
+  searched_folders?: string[];
+  /**
    * Server notes about how the search was run, published on the same `notes`
    * key every other tool result uses (see result-notes.ts) so a client that
    * already surfaces notes needs to learn nothing new.
@@ -24789,6 +24799,8 @@ interface FolderEntry {
   total_messages: number | null;
   /** Number of unread messages; null when not available. */
   unread_messages: number | null;
+  /** IMAP: the alias (inbox, sent, drafts, trash, archive, spam) that names this folder. */
+  role?: FolderRole;
 }
 
 /** The provider's actual mailbox-organization primitive. */
@@ -24841,6 +24853,8 @@ async function imapListFolders(inbox: InboxRow): Promise<FolderEntry[]> {
     throw new Error("imap_auth_failed");
   }
   const password = await imapLoginSecret(inbox);
+  // The user's folder picks, read beside the LIST: they decide `role` too.
+  const overridesRead = readInboxFolderOverrides(inbox.id);
   let client: ImapClient | null = null;
   try {
     client = await connectInboxImap(inbox, password);
@@ -24851,13 +24865,20 @@ async function imapListFolders(inbox: InboxRow): Promise<FolderEntry[]> {
       client,
       IMAP_FOLDER_COUNT_LIMIT,
     );
-    return mailboxes.map((mb, i) => ({
-      id: mb.name,
-      name: mb.name,
-      type: "folder" as const,
-      total_messages: counts[i]?.messages ?? null,
-      unread_messages: counts[i]?.unseen ?? null,
-    }));
+    // Which folder each alias names here, so an agent can see what `archive`
+    // or `spam` will search or move into before using it.
+    const roles = imapFolderRoles(mailboxes, await overridesRead);
+    return mailboxes.map((mb, i) => {
+      const role = roles.get(mb.name);
+      return {
+        id: mb.name,
+        name: mb.name,
+        type: "folder" as const,
+        total_messages: counts[i]?.messages ?? null,
+        unread_messages: counts[i]?.unseen ?? null,
+        ...(role ? { role } : {}),
+      };
+    });
   } catch (err) {
     if (err instanceof ImapAuthError) throw new Error("imap_auth_failed");
     throw err;
@@ -37567,8 +37588,9 @@ async function runExecutor(
   if (dispatchName === "send_status") return await executeSendStatus(rawArgs, apiKey);
   if (dispatchName === CLOUD_SAVE_TOOL_NAME) return await executeSaveToCloud(rawArgs, apiKey);
   if (dispatchName === "email_extract") return await executeExtractAttachment(rawArgs, apiKey);
-  if (dispatchName === "email_send") return await executeSendEmail(rawArgs, apiKey);
-  if (dispatchName === "email_reply") return await executeReplyToEmail(rawArgs, apiKey);
+  // Send results spell Message-IDs one way and name them rfc_message_id (rfc-message-id.ts).
+  if (dispatchName === "email_send") return rfcIdOutcome(await executeSendEmail(rawArgs, apiKey));
+  if (dispatchName === "email_reply") return rfcIdOutcome(await executeReplyToEmail(rawArgs, apiKey));
   if (dispatchName === "email_search") return await executeSearchEmails(rawArgs, apiKey);
   if (dispatchName === "email_archive") return await executeArchiveEmail(rawArgs, apiKey);
   if (dispatchName === "folder_list") return await executeListFolders(rawArgs, apiKey);
@@ -37584,12 +37606,12 @@ async function runExecutor(
   if (dispatchName === "email_flag") return await executeBulkFlag(rawArgs, apiKey);
   if (dispatchName === "email_search_and_move") return await executeSearchAndMove(rawArgs, apiKey);
   if (dispatchName === "email_search_and_delete") return await executeSearchAndDelete(rawArgs, apiKey);
-  if (dispatchName === "email_forward") return await executeForwardEmail(rawArgs, apiKey);
+  if (dispatchName === "email_forward") return rfcIdOutcome(await executeForwardEmail(rawArgs, apiKey));
   if (dispatchName === "draft_list") return await executeListDrafts(rawArgs, apiKey);
   if (dispatchName === "draft_create") return await executeCreateDraft(rawArgs, apiKey);
   if (dispatchName === "draft_reply") return await executeCreateReplyDraft(rawArgs, apiKey);
   if (dispatchName === "draft_update") return await executeUpdateDraft(rawArgs, apiKey);
-  if (dispatchName === "draft_send") return await executeSendDraft(rawArgs, apiKey);
+  if (dispatchName === "draft_send") return rfcIdOutcome(await executeSendDraft(rawArgs, apiKey));
   if (dispatchName === "draft_delete") return await executeDeleteDraft(rawArgs, apiKey);
   if (dispatchName === "draft_upload_link") return await executeDraftUploadLink(rawArgs, apiKey);
   if (dispatchName === "contact_search") return await executeSearchContacts(rawArgs, apiKey);
