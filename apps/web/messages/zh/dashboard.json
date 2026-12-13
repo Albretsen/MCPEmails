@@ -715,6 +715,8 @@
     "custom": "定制",
     "perMonth": "／月",
     "billedYearly": "按 ${total}／年 计费",
+    "indiaPriceMonthly": "印度价格：{price}／月，可用 UPI 或银行卡支付。",
+    "indiaPriceYearly": "印度价格：{price}／年，可用 UPI 或银行卡支付。",
     "talkToSales": "联系销售",
     "redirecting": "请稍候…",
     "currentPlan": "当前套餐",

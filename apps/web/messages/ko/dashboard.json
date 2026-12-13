@@ -985,6 +985,8 @@
     "custom": "맞춤",
     "perMonth": "/월",
     "billedYearly": "연 ${total} 결제",
+    "indiaPriceMonthly": "인도에서는 월 {price}. UPI나 카드로 결제할 수 있습니다.",
+    "indiaPriceYearly": "인도에서는 연 {price}. UPI나 카드로 결제할 수 있습니다.",
     "perPersonPerMonth": "/인/월",
     "businessPerPersonNote": "1인당 월 ${price}, 최소 {min}명입니다. 메일함을 연결한 사람 수만큼 결제합니다.",
     "talkToSales": "영업팀 문의",

@@ -17,6 +17,13 @@ import {
 } from '@/lib/stripe/brl';
 import { jpyCandidate, jpyUnitAmount } from '@/lib/stripe/jpy';
 import {
+  INR_PASS_METHODS,
+  INR_SUBSCRIPTION_METHODS,
+  inrCandidate,
+  inrUnitAmount,
+  upiMandateOptions,
+} from '@/lib/stripe/inr';
+import {
   checkoutCurrencyFor,
   checkoutPresentsEur,
   forceUsdEnabled,
@@ -1849,7 +1856,23 @@ async function checkoutFor(
     (planId === 'personal' || planId === 'solo')
       ? await jpyUnitAmount(stripe, lineItems[0].price)
       : null;
-  const currency = brlAmount ? 'brl' : jpyAmount ? 'jpy' : checkoutCurrencyFor(country, switchEnv);
+  // India (inr.ts): INR + UPI AutoPay, same shape as Brazil. Default off.
+  const inrAmount =
+    !brlAmount &&
+    !jpyAmount &&
+    inrCandidate(country, switchEnv, forceUsd) &&
+    lineItems.length === 1 &&
+    typeof lineItems[0].price === 'string' &&
+    (planId === 'personal' || planId === 'solo')
+      ? await inrUnitAmount(stripe, lineItems[0].price)
+      : null;
+  const currency = brlAmount
+    ? 'brl'
+    : jpyAmount
+      ? 'jpy'
+      : inrAmount
+        ? 'inr'
+        : checkoutCurrencyFor(country, switchEnv);
   const paymentMethodConfiguration = paymentMethodConfigurationId(switchEnv);
   // The confirmation panel (components/dashboard/App.jsx) reads
   // `currency=eur` to word the amount in EUR. Only added when the page will
@@ -1860,9 +1883,11 @@ async function checkoutFor(
     ? `${successUrl}&currency=brl`
     : jpyAmount
       ? `${successUrl}&currency=jpy`
-      : checkoutPresentsEur(country, switchEnv)
-      ? `${successUrl}&currency=eur`
-      : successUrl;
+      : inrAmount
+        ? `${successUrl}&currency=inr`
+        : checkoutPresentsEur(country, switchEnv)
+          ? `${successUrl}&currency=eur`
+          : successUrl;
   try {
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
@@ -1900,6 +1925,12 @@ async function checkoutFor(
             // Pix Automatico's mandate, matching the BRL price and the interval.
             payment_method_options: { pix: pixMandateOptions(brlAmount, interval) },
           }
+        : inrAmount
+          ? {
+              allowed_payment_method_types: [...INR_SUBSCRIPTION_METHODS],
+              // UPI AutoPay's mandate, at most the INR price per charge.
+              payment_method_options: { upi: upiMandateOptions(inrAmount) },
+            }
         : paymentMethodConfiguration
           ? { payment_method_configuration: paymentMethodConfiguration }
           : {}),
@@ -2346,6 +2377,12 @@ export async function runPassCheckout(input: {
     !passBrl &&
     jpyCandidate(sanitizedCountry(input.country), passEnv, forceUsdEnabled(passEnv)) &&
     (await jpyUnitAmount(stripe, priceId)) !== null;
+  // India: the pass in INR with UPI (inr.ts), when its price carries INR.
+  const passInr =
+    !passBrl &&
+    !passJpy &&
+    inrCandidate(sanitizedCountry(input.country), passEnv, forceUsdEnabled(passEnv)) &&
+    (await inrUnitAmount(stripe, priceId)) !== null;
 
   const metadata = {
     user_id: user.id,
@@ -2373,8 +2410,19 @@ export async function runPassCheckout(input: {
       // filter on the account's enabled methods.
       // Brazil adds Pix (brl.ts): it confirms within seconds of the scan, so
       // the session completes paid like a card does.
-      allowed_payment_method_types: passBrl ? [...BRL_PASS_METHODS] : ['card'],
-      ...(passBrl ? { currency: 'brl' } : passJpy ? { currency: 'jpy' } : {}),
+      // India adds UPI (inr.ts), which also confirms within seconds.
+      allowed_payment_method_types: passBrl
+        ? [...BRL_PASS_METHODS]
+        : passInr
+          ? [...INR_PASS_METHODS]
+          : ['card'],
+      ...(passBrl
+        ? { currency: 'brl' }
+        : passJpy
+          ? { currency: 'jpy' }
+          : passInr
+            ? { currency: 'inr' }
+            : {}),
       billing_address_collection: 'auto',
       adaptive_pricing: adaptivePricingParam(),
       locale: stripeCheckoutLocale(locale),

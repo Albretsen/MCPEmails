@@ -57,6 +57,15 @@ export interface StripePlanPrices {
   eurMonthlyConfigured?: boolean;
   eurYearlyConfigured?: boolean;
   /**
+   * The INR amounts (paise) the Stripe price really carries, or null when it
+   * has no INR option (src/lib/stripe/inr.ts). No fallback: an amount here is
+   * one checkout can charge.
+   */
+  inrMonthlyOption?: number | null;
+  inrYearlyOption?: number | null;
+  /** Set by the dashboard page only for a viewer who would be sold INR. */
+  inr?: { monthlyCents: number; yearlyCents: number };
+  /**
    * Business only, and only while the founder offer is open to the viewer:
    * the amounts above are then the founder pair, and this carries what the
    * founder line prints. Absent everywhere else. Set by `withFounderPrices`.
@@ -95,6 +104,7 @@ export type StripePricesMap = Record<string, StripePlanPrices>;
 interface RetrievedAmounts {
   usdCents: number | null;
   eurCents: number | null;
+  inrCents: number | null;
 }
 
 /**
@@ -105,9 +115,11 @@ interface RetrievedAmounts {
 async function retrieveAmounts(priceId: string): Promise<RetrievedAmounts> {
   const price = await stripe.prices.retrieve(priceId, { expand: ['currency_options'] });
   const eur = price.currency_options?.eur?.unit_amount;
+  const inr = price.currency_options?.inr?.unit_amount;
   return {
     usdCents: price.unit_amount ?? null,
     eurCents: typeof eur === 'number' ? eur : null,
+    inrCents: typeof inr === 'number' && inr > 0 ? inr : null,
   };
 }
 
@@ -120,6 +132,8 @@ async function _fetchStripePrices(): Promise<StripePricesMap> {
       let yearlyCents: number | null = plan.yearlyPriceCents;
       let eurMonthlyOption: number | null = null;
       let eurYearlyOption: number | null = null;
+      let inrMonthlyOption: number | null = null;
+      let inrYearlyOption: number | null = null;
 
       // Fetch monthly price from Stripe when a price ID is configured
       if (plan.stripePriceIdMonthly) {
@@ -127,6 +141,7 @@ async function _fetchStripePrices(): Promise<StripePricesMap> {
           const live = await retrieveAmounts(plan.stripePriceIdMonthly);
           monthlyCents = live.usdCents ?? plan.monthlyPriceCents;
           eurMonthlyOption = live.eurCents;
+          inrMonthlyOption = live.inrCents;
         } catch {
           // Fall back to static value; Stripe may be unreachable at build time
           monthlyCents = plan.monthlyPriceCents;
@@ -139,6 +154,7 @@ async function _fetchStripePrices(): Promise<StripePricesMap> {
           const live = await retrieveAmounts(plan.stripePriceIdYearly);
           yearlyCents = live.usdCents ?? plan.yearlyPriceCents;
           eurYearlyOption = live.eurCents;
+          inrYearlyOption = live.inrCents;
         } catch {
           // Fall back to static value
           yearlyCents = plan.yearlyPriceCents;
@@ -173,6 +189,8 @@ async function _fetchStripePrices(): Promise<StripePricesMap> {
         eurYearlyCents: eurCentsFor(eurYearlyOption, yearlyCents),
         eurMonthlyConfigured: eurMonthlyOption != null && eurMonthlyOption > 0,
         eurYearlyConfigured: eurYearlyOption != null && eurYearlyOption > 0,
+        inrMonthlyOption,
+        inrYearlyOption,
       };
     }),
   );
@@ -205,8 +223,8 @@ export const fetchStripePrices: () => Promise<StripePricesMap> = unstable_cache(
   // undefined flag reads as "not purchasable", so without bumping the key an
   // annual option could stay hidden for up to an hour after a deploy for no
   // reason a reader of this file could see. Bump it whenever a field is added.
-  // v3: the four eur* fields.
-  ['stripe-prices', 'v3', priceIdFingerprint],
+  // v3: the four eur* fields. v4: the two inr* options.
+  ['stripe-prices', 'v4', priceIdFingerprint],
   { revalidate: 3600 },
 );
 

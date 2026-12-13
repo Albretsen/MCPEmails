@@ -985,6 +985,8 @@
     "custom": "Custom",
     "perMonth": "/month",
     "billedYearly": "Billed ${total}/year",
+    "indiaPriceMonthly": "In India: {price}/month. Pay with UPI or card.",
+    "indiaPriceYearly": "In India: {price}/year. Pay with UPI or card.",
     "perPersonPerMonth": "/person/month",
     "businessPerPersonNote": "${price} per person per month, {min} people minimum. You pay for each person who connects a mailbox.",
     "talkToSales": "Talk to sales",
