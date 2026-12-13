@@ -26,6 +26,9 @@ export function guideMarkdown(locale, client, content, canonical) {
     title(ui.how),
     steps(content.setup),
   ];
+  if (content.prompt) {
+    parts.push(content.prompt.label, ['```', fill(content.prompt.text, { url: MCP_URL }), '```'].join('\n'));
+  }
   if (client.listingUrl && content.listingLink) {
     parts.push(`[${content.listingLink}](${client.listingUrl})`);
   }
@@ -36,6 +39,9 @@ export function guideMarkdown(locale, client, content, canonical) {
   const fallback = content.fallback;
   if (fallback?.steps?.length) {
     parts.push(`## ${fallback.title}`, inline(fallback.sub), steps(fallback.steps));
+    if (client.fallbackCommand) {
+      parts.push(ui.config.terminal, ['```', client.fallbackCommand(MCP_URL), '```'].join('\n'));
+    }
   }
   if (content.gotchas?.length) {
     parts.push(title(ui.gotchas), ...content.gotchas.map(({ h, p }) => `### ${h}\n\n${inline(p)}`));
