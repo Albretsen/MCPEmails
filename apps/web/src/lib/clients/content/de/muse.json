@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://www.meta.com/help/superintelligence/1687253048996149/",
+    "https://dev.meta.ai/docs/muse-code/extending",
+    "Muse Code 1.4.28 CLI (2026-12-13), https://dev.meta.ai/docs/muse-code/changelog",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/components/auth/AuthorizeApp.jsx"
+  ],
+  "meta": {
+    "title": "E-Mail per MCP mit Meta Muse und Muse Code verbinden",
+    "description": "Richte einen E-Mail-Konnektor für Meta Muse ein. Kopiere den Chattext oder den Muse Code-Befehl, melde dich mit OAuth an und teste den Lesezugriff."
+  },
+  "hero": {
+    "eyebrow": "Meta Muse",
+    "titleLine1": "Verbinde dein Postfach",
+    "titleLine2": "mit Meta Muse",
+    "lead": "Finde die letzte Rechnung im Firmenpostfach oder frage, welche E-Mails eine Antwort brauchen. MCPEmails verbindet Muse mit Outlook, Microsoft 365, Gmail, iCloud und anderen IMAP-Postfächern.",
+    "meta1": "Anmeldung mit OAuth",
+    "answer": "Bitte Muse, einen eigenen Konnektor für https://mcpemails.com/api/mcp zu erstellen. Melde dich bei MCPEmails an und wähle aus, welche Postfächer Muse nutzen darf."
+  },
+  "method": {
+    "title": "Was darf Muse tun?",
+    "body": "Starte mit Lesezugriff zum Lesen und Suchen. Zum Senden braucht Muse <code>send:email</code>. Du kannst zusätzlich jede Nachricht vor dem Versand von einem Menschen freigeben lassen."
+  },
+  "prompt": {
+    "intro": "Nutze den Text unten in einem Muse-Chat. Für das Terminal gehe direkt zu Muse Code.",
+    "label": "In Muse einfügen",
+    "text": "Erstelle einen eigenen Konnektor namens MCPEmails für den MCP-Remoteserver unter {url} mit Streamable HTTP und OAuth. Zeige mir den Anmeldelink. Liste nach der Verbindung meine Postfächer auf, ohne E-Mails zu öffnen oder zu ändern."
+  },
+  "setup": [
+    {
+      "h": "Postfach verbinden",
+      "p": "Melde dich bei MCPEmails an und füge unter Postfächer ein Konto hinzu."
+    },
+    {
+      "h": "Muse öffnen",
+      "p": "Kopiere den Text unten in einen neuen Chat auf <code>muse.ai</code>."
+    },
+    {
+      "h": "Zugriff prüfen",
+      "p": "Prüfe, ob die Anmeldeseite auf <code>mcpemails.com</code> liegt. Wähle ein Postfach und reinen Lesezugriff."
+    },
+    {
+      "h": "Ergebnis prüfen",
+      "p": "Prüfe, ob Muse das richtige Postfach anzeigt. Lass Muse dann im Betreff nach der letzten Rechnung suchen."
+    }
+  ],
+  "fallback": {
+    "eyebrow": "Muse Code",
+    "title": "E-Mail in Muse Code einrichten",
+    "sub": "Das Terminal nutzt eine eigene Verbindung.",
+    "steps": [
+      {
+        "h": "Terminal öffnen",
+        "p": "Prüfe die Version mit <code>muse --version</code>."
+      },
+      {
+        "h": "Server hinzufügen",
+        "p": "Führe den Befehl unten aus. Die Option <code>--user</code> speichert den Server in deinen Benutzereinstellungen."
+      },
+      {
+        "h": "Anmelden",
+        "p": "Führe <code>muse mcp login mcpemails --scope read:email</code> aus und genehmige den Zugriff im Browser."
+      },
+      {
+        "h": "Werkzeuge prüfen",
+        "p": "Gib in Muse Code <code>/mcp</code> ein und suche nach <code>inbox_list</code>."
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "Muse fragt nach einem Passwort oder Schlüssel",
+      "p": "Halte Zugangsdaten aus dem Chat heraus. Bitte um einen OAuth-Anmeldelink für den MCP-Remoteserver. Brich ab, wenn du die Domain nicht kennst."
+    },
+    {
+      "h": "Muse Code zeigt Fehler 401",
+      "p": "Führe <code>muse mcp login mcpemails --scope read:email</code> erneut aus. Falls die Registrierung scheitert, prüfe, ob <code>mcp_oauth_dynamic_client_registration</code> deaktiviert ist."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Muss der Konnektor im Verzeichnis stehen?",
+      "a": "Nein. Bitte Muse im Chat um einen eigenen Konnektor. Meta prüft solche Konnektoren nicht. Prüfe daher die angeforderten Rechte vor der Freigabe."
+    },
+    {
+      "q": "Wie trenne ich Muse?",
+      "a": "Widerrufe im MCPEmails-Dashboard unter API-Schlüssel den zugehörigen OAuth-Zugriff. Melde dich in Muse Code mit <code>muse mcp logout mcpemails</code> lokal ab."
+    }
+  ],
+  "ctaBand": {
+    "title": "Probiere Muse mit einem Postfach aus",
+    "sub": "Starte mit einer Suche im Lesemodus. Die Rechte kannst du später ändern."
+  }
+}

@@ -1,3 +1,4 @@
+import '../../components/dashboard/inbox-memory.css';
 import AppLocaleProvider from '../../components/i18n/AppLocaleProvider';
 
 /**

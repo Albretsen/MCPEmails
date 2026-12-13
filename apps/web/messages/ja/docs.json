@@ -375,6 +375,71 @@
         "id": "reminder_listで取得したリマインダーのid (アクション'done'と'cancel')。"
       }
     },
+    "inbox_memory": {
+      "title": "inbox_memory",
+      "desc": "Read your last review, open window and saved shortcuts.",
+      "params": {
+        "inbox_id": "Inbox UUID",
+        "inbox": "Inbox address"
+      }
+    },
+    "inbox_review_start": {
+      "title": "inbox_review_start",
+      "desc": "Start or resume a review. Check all pages from since through started_at.",
+      "params": {
+        "inbox_id": "Inbox UUID",
+        "inbox": "Inbox address"
+      }
+    },
+    "inbox_review_finish": {
+      "title": "inbox_review_finish",
+      "desc": "Confirm full coverage and advance to the start of this review.",
+      "params": {
+        "inbox_id": "Inbox UUID",
+        "inbox": "Inbox address",
+        "id": "Review or shortcut UUID"
+      }
+    },
+    "inbox_review_discard": {
+      "title": "inbox_review_discard",
+      "desc": "Discard an open review without advancing.",
+      "params": {
+        "inbox_id": "Inbox UUID",
+        "inbox": "Inbox address",
+        "id": "Review or shortcut UUID"
+      }
+    },
+    "inbox_shortcut_save": {
+      "title": "inbox_shortcut_save",
+      "desc": "Save a document search or a manual workflow. Include id to replace it.",
+      "params": {
+        "inbox_id": "Inbox UUID",
+        "inbox": "Inbox address",
+        "id": "Review or shortcut UUID",
+        "kind": "document or workflow",
+        "name": "Shortcut name",
+        "query": "Search terms or instructions",
+        "days": "Document lookback in days (1-365)"
+      }
+    },
+    "inbox_shortcut_remove": {
+      "title": "inbox_shortcut_remove",
+      "desc": "Remove the selected shortcut.",
+      "params": {
+        "inbox_id": "Inbox UUID",
+        "inbox": "Inbox address",
+        "id": "Review or shortcut UUID"
+      }
+    },
+    "inbox_shortcut_use": {
+      "title": "inbox_shortcut_use",
+      "desc": "Record when a shortcut was last prepared. Nothing runs automatically.",
+      "params": {
+        "inbox_id": "Inbox UUID",
+        "inbox": "Inbox address",
+        "id": "Review or shortcut UUID"
+      }
+    },
     "signature_get": {
       "title": "署名の取得",
       "desc": "1つの受信トレイに設定された署名を読み取ります。プレーンテキストとHTML、有効かどうか、返信/転送のモード、ソース ('manual'、'gmail_import'、未設定の場合はnull)、そしてsender_name (宛先がFromヘッダーで目にする表示名) が返ります。署名は、すべての送信、返信、転送、下書き、予約メッセージにサーバー側で追加されます。action引数のない読み取り専用ツールです。read:emailが必要です。",

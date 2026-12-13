@@ -199,6 +199,11 @@
       "claudeAfter": "Claude에서 Continue, Add, Connect를 차례로 클릭하세요.",
       "commandAfter": "그런 다음 {client} 앱을 실행하고, 요청이 나오면 MCPEmails에 로그인하세요.",
       "configLead": "{file}에 아래 내용을 추가한 다음 {client} 앱을 다시 불러오고, 요청이 나오면 MCPEmails에 로그인하세요.",
+      "muse": {
+        "label": "Muse 채팅에 붙여넣으세요",
+        "prompt": "{url}의 원격 MCP 서버에 Streamable HTTP와 OAuth로 연결하는 MCPEmails라는 사용자 지정 커넥터를 만들고 로그인 링크를 보여 주세요. 연결되면 메일을 열거나 변경하지 않고 받은편지함 목록을 보여 주세요.",
+        "after": "mcpemails.com에서 로그인하세요. 먼저 받은편지함 하나를 선택하고 읽기 전용 권한을 부여하세요."
+      },
       "genericOauth": "{client}에서 HTTP 유형의 MCP 서버를 추가하고 아래 URL을 붙여넣은 다음, 요청이 나오면 MCPEmails에 로그인하세요.",
       "manual": "직접 설정하기",
       "continue": "추가했습니다",
@@ -292,6 +297,7 @@
       "title": "{client} 연결이 아직 확인되지 않았습니다",
       "claude": "claude.ai를 새로 고치고 새 채팅을 시작하세요. Claude Desktop에서는 앱을 완전히 종료한 뒤 다시 여세요.",
       "chatgpt": "ChatGPT에서 새 채팅을 열고 @를 입력한 다음 Any Mailbox를 선택하세요(커스텀 MCP 서버로 추가했다면 MCPEmails).",
+      "muse": "Muse에 MCPEmails 로그인 링크를 다시 요청하고 mcpemails.com에서 로그인을 완료하세요.",
       "editor": "{client} 창을 다시 불러오고 MCP 목록에 MCPEmails가 연결된 상태로 표시되는지 확인하세요. 그렇지 않으면 URL을 다시 붙여넣으세요.",
       "cli": "{client} 앱을 종료하고 다시 시작한 다음 MCPEmails가 목록에 있고 연결되어 있는지 확인하세요.",
       "api": "요청을 다시 보내고 Authorization 헤더에 키가 들어 있는지 확인하세요."

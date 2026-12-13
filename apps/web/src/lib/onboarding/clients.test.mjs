@@ -42,6 +42,16 @@ test('inference order: param, stored, OAuth client, acquisition, referrer, Claud
   assert.deepEqual(inferOnboardingClient(), { client: 'claude', source: 'default' });
 });
 
+test('Muse signup intent, OAuth callback, and handshakes keep the same chip', () => {
+  assert.deepEqual(inferOnboardingClient({ param: 'muse' }), { client: 'muse', source: 'param' });
+  const callback = 'https://agent.meta.ai/api/hatch/oauth/callback';
+  assert.deepEqual(authorizeSignupContext('/authorize?redirect_uri=' + encodeURIComponent(callback)), { app: 'Muse' });
+  assert.equal(chipClientFromUrl('https://agent.meta.ai.example.org/'), null);
+  assert.equal(chipClientFromHandshakeName('tbh'), 'muse');
+  assert.equal(chipClientFromHandshakeName('Muse Code'), 'muse');
+  assert.equal(chipClientFromHandshakeName('museum'), null);
+});
+
 test('URL mapping covers web hosts and IDE schemes, and refuses lookalikes', () => {
   assert.equal(chipClientFromUrl('https://claude.ai/api/mcp/auth_callback'), 'claude');
   assert.equal(chipClientFromUrl('https://chatgpt.com/connector_platform_oauth_redirect'), 'chatgpt');

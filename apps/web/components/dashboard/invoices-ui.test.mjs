@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { installDom, mount, flush, waitFor } from '../../scripts/test-dom.mjs';
+import { invoiceFilter } from '../../src/lib/invoices/bookkeeping.ts';
 import { defaults } from '../../src/lib/invoices/policy.ts';
 import { invoiceCopy } from './invoice-copy.mjs';
 import { pathSegmentToSection, sectionToPath } from './routes.js';
@@ -23,6 +24,7 @@ const scanned = { lastScan: stamp, items: [item] };
 async function render(t, overrides = {}, userRole = 'owner', delays = {}) {
   const previous = globalThis.fetch;
   const posted = [];
+  const reads = [];
   const data = {
     plan: 'business', used: 1, limit: 500, historyDays: 730, canManage: true, canConfigure: true,
     cloud: ['google_drive', 'onedrive'], inboxes: [box], settings: structuredClone(defaults),
@@ -34,8 +36,16 @@ async function render(t, overrides = {}, userRole = 'owner', delays = {}) {
     if (url.includes('&id=') && delays.file) return delays.file;
     if (delays.initial) await delays.initial;
     if (url.includes('&id=')) return new Response('synthetic', { headers: { 'Content-Type': 'application/pdf' } });
-    if (url.includes('&cursor=')) { data.nextCursor = null; return Response.json({ ...data, items: [{ ...item, id: 'second' }] }); }
-    if (!options.body) return Response.json(data);
+    if (!options.body) {
+      const search = options.headers?.['X-Invoice-Search'] || '';
+      const month = new URL(url, 'https://example.org').searchParams.get('month') ?? '';
+      reads.push({ url, search, month });
+      if (url.includes('&cursor=')) {
+        data.nextCursor = null;
+        return Response.json({ ...data, items: [{ ...item, id: 'second' }], missing: [] });
+      }
+      return Response.json({ ...data, items: data.items?.filter(invoiceFilter(search, month)) });
+    }
     const command = JSON.parse(options.body);
     posted.push(command);
     switch (command.action) {
@@ -66,7 +76,7 @@ async function render(t, overrides = {}, userRole = 'owner', delays = {}) {
     el.dispatchEvent(new window.Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
   });
   if (!delays.initial) await waitFor(() => q('.invoices') && !q('.invoices[aria-busy="true"]'));
-  return { q, posted, button, click, fill };
+  return { q, posted, reads, button, click, fill };
 }
 
 test('invoice dashboard deep link, labels and copy parity', () => {
@@ -227,4 +237,76 @@ test('attachment metadata is visible before the bytes arrive and keeps the same 
       assert.ok(row.querySelector('[role="alert"]'));
     } else assert.ok(row.href.startsWith('blob:'));
   }
+});
+
+test('search uses a private header, carries received month and supplier across pages and clears selection', async t => {
+  const supplier = 'Kafé & Co';
+  const { q, reads, fill, click } = await render(t, {
+    ...scanned, items: [{ ...item, supplier }], nextCursor: 'first',
+    missing: [{ supplier: 'monthly@example.org', month: '2026-09', expectedDay: 10 }],
+  });
+  await click(q('.inv-row input'));
+  await fill('input[type=search]', supplier);
+  await fill('input[type=month]', '2026-10');
+  assert.equal(reads.length, 1);
+  await click(c.search);
+  assert.ok(q('.inv-row button').textContent.includes(supplier));
+  assert.equal(q('.inv-row input').checked, false);
+  assert.equal(q('.inv-missing'), null);
+  await click(c.more);
+  assert.match(reads.at(-1).url, /cursor=first/);
+  for (const request of reads.slice(1)) {
+    assert.equal(request.month, '2026-10');
+    assert.equal(request.search, encodeURIComponent(supplier));
+    assert.doesNotMatch(request.url, /Kaf|q=/);
+  }
+  await click(q('.inv-filters button[aria-label]'));
+  assert.equal(reads.at(-1).search, '');
+  assert.equal(reads.at(-1).month, '');
+  assert.equal(q('input[type=search]').value, '');
+  assert.ok(q('.inv-missing'));
+});
+
+test('month is UTC, no results are clear, and localized amounts and invoice numbers are searchable', async t => {
+  const { q, fill, click } = await render(t, {
+    ...scanned, items: [{ ...item, receivedAt: '2026-10-01T00:01:00+02:00', number: 'INV-019' }],
+  });
+  await fill('input[type=month]', '2026-10');
+  await click(c.search);
+  assert.equal(q('.inv-empty').textContent, c.noResults);
+  await fill('input[type=month]', '2026-09');
+  for (const value of ['7,00', 'inv019']) {
+    await fill('input[type=search]', value);
+    await click(c.search);
+    assert.match(q('.inv-row button').textContent, /INV-019/);
+  }
+});
+
+test('recurring gaps stay visible across paging, link to supplier history and stay hidden while scanning', async t => {
+  const missing = [{ supplier: item.sender, month: '2026-02', expectedDay: 31 }];
+  const { q, click, reads } = await render(t, { ...scanned, missing, nextCursor: 'first' });
+  await click(c.more);
+  assert.equal(q('.inv-missing time').dateTime, '2026-02-28');
+  await click(c.supplierHistory);
+  assert.equal(reads.at(-1).search, encodeURIComponent(item.sender));
+  assert.equal(reads.at(-1).month, '');
+  assert.equal(q('input[type=search]').value, item.sender);
+  assert.equal(q('.inv-missing'), null);
+  const busy = await render(t, { ...scanned, missing, busy: true });
+  assert.equal(busy.q('.inv-missing'), null);
+});
+
+test('a generated email summary is never presented as an original, OCR and CSV are disclosed', async t => {
+  const { q, click } = await render(t, { ...scanned, settings: { ...defaults, destinations: [email] }, items: [
+    { ...item, reason: 'email_body', sourceType: 'email_body' },
+    { ...item, id: 'photo', reason: 'ocr_review', sourceType: 'ocr' },
+  ] });
+  assert.ok(q('.inv-list').textContent.includes(c.ocrLabel));
+  await click(q('.inv-row button'));
+  assert.ok(q('.inv-file-action').textContent.includes(c.openSummary));
+  assert.equal(q('.inv-file-action').textContent.includes(c.file), false);
+  assert.ok(q('dialog').textContent.includes(c.email_body));
+  assert.match(q('.modal-foot').textContent, /CSV/);
+  await click(c.send);
+  assert.ok(q('dialog').textContent.includes(c.bodyLabel));
 });

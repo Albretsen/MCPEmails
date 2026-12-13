@@ -1,7 +1,7 @@
 /**
  * The visitor's AI assistant, for the client-first website (owner feedback F5).
  *
- * A visitor who arrives from Claude, ChatGPT, Cursor, Perplexity or Gemini sees
+ * A visitor who arrives from Claude, ChatGPT, Cursor, Perplexity, Gemini or Muse sees
  * that assistant first in a few places on the marketing site: the home page
  * client marquee and hero diagram, the setup-guide links, the /docs client
  * tabs and the /docs/clients hub. Nothing else changes. In particular no
@@ -25,10 +25,10 @@
  * all load it.
  */
 import { sourceFromHost, sourceFromRefParams, sourceFromUtm } from '../acquisition-context.mjs';
-import { normalizeChipClient } from '../onboarding/clients.mjs';
+import { chipClientFromUrl, normalizeChipClient } from '../onboarding/clients.mjs';
 
 /** The assistants this can put first. Each is a /docs/<slug> client page. */
-export const AI_CLIENTS = Object.freeze(['claude', 'chatgpt', 'cursor', 'perplexity', 'gemini']);
+export const AI_CLIENTS = Object.freeze(['claude', 'chatgpt', 'cursor', 'perplexity', 'gemini', 'muse']);
 
 /** Request header the proxy sets for the current render. */
 export const AI_CLIENT_HEADER = 'x-ai-client';
@@ -44,6 +44,7 @@ export const AI_CLIENT_NAMES = Object.freeze({
   chatgpt: 'ChatGPT',
   cursor: 'Cursor',
   perplexity: 'Perplexity',
+  muse: 'Muse',
   gemini: 'Gemini',
 });
 
@@ -90,14 +91,23 @@ export function aiClientFromSignal(category) {
  * @param {string | null | undefined} referer the Referer header
  */
 export function aiClientFromRequest(url, referer) {
-  const fromUtm = aiClientFromSignal(sourceFromUtm(url.searchParams.get('utm_source')));
+  // Muse is a display preference only. Persisted acquisition categories
+  // have a separate allowlist in the signup trigger.
+  const isMuse = (tag) => /^muse(?:\.ai)?$/i.test(tag ?? '');
+  const utm = url.searchParams.get('utm_source');
+  if (isMuse(utm)) return 'muse';
+  const fromUtm = aiClientFromSignal(sourceFromUtm(utm));
   if (fromUtm) return fromUtm;
+  if (isMuse(url.searchParams.get('ref')) || isMuse(url.searchParams.get('source'))) return 'muse';
   const fromRef = aiClientFromSignal(sourceFromRefParams(url.searchParams));
   if (fromRef) return fromRef;
   if (typeof referer === 'string' && referer !== '') {
     try {
       const ref = new URL(referer);
-      if (ref.origin !== url.origin) return aiClientFromSignal(sourceFromHost(ref.hostname));
+      if (ref.origin !== url.origin) {
+        if (chipClientFromUrl(ref.hostname) === 'muse') return 'muse';
+        return aiClientFromSignal(sourceFromHost(ref.hostname));
+      }
     } catch {
       return null;
     }

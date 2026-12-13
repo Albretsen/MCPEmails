@@ -51,7 +51,7 @@ export type ProviderGuess = "gmail" | "outlook" | "icloud" | "yahoo" | "fastmail
 /** The client chip ids the web app knows (apps/web/src/lib/onboarding/clients.mjs). */
 const CHIP_CLIENTS = new Set([
   "claude", "chatgpt", "claude_code", "cursor", "vscode", "cline", "windsurf",
-  "gemini", "zed", "jetbrains", "raycast", "warp", "curl",
+  "gemini", "zed", "jetbrains", "raycast", "warp", "muse", "curl",
 ]);
 
 /** How long a connect link stays in chat mode. Users who return, return within the hour. */
@@ -153,6 +153,7 @@ export function chatClientFor(userAgent: string | null | undefined, keyName: str
     if (text.includes("claude-code") || text.includes("claude code")) return "claude_code";
     if (text.includes("claude")) return "claude";
     if (text.includes("chatgpt") || text.includes("openai")) return "chatgpt";
+    if (/\bmuse\b/.test(text)) return "muse";
     if (text.includes("visual studio code") || text.includes("vscode") || text.includes("vs code")) return "vscode";
     for (const id of ["cursor", "cline", "windsurf", "gemini", "zed", "jetbrains", "raycast", "warp"]) {
       if (text.includes(id)) return id;

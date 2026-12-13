@@ -9,6 +9,7 @@ const CHIP_LOGOS = {
   claude: ['claude', '#D97757'],
   claude_code: ['claude', '#D97757'],
   chatgpt: ['chatgpt', '#000000'],
+  muse: ['muse', '#0866FF'],
   cursor: ['cursor', '#000000'],
   vscode: ['vscode', '#0078D4'],
   cline: ['cline', '#18181B'],

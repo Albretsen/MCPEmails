@@ -60,6 +60,8 @@ Permissions are scoped per key, so you can hand an agent `read:email` only, or g
 
 **ChatGPT:** install **Any Mailbox** (our ChatGPT listing) from the [ChatGPT plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e), or add `https://mcpemails.com/api/mcp` as a custom connector. Steps: [mcpemails.com/docs/chatgpt](https://mcpemails.com/docs/chatgpt).
 
+**Meta Muse:** Ask Muse to create a custom connector for `https://mcpemails.com/api/mcp` with Streamable HTTP and OAuth. Choose read-only access to try a search. [Copy the prompt or set up Muse Code](https://mcpemails.com/docs/muse).
+
 **Other OAuth clients:** add a remote MCP server pointing at `https://mcpemails.com/api/mcp` and approve the consent screen. Pick the scopes the agent should have.
 
 **API key (any MCP client):** create a key in the dashboard, choose its scopes and (optionally) restrict it to specific inboxes, then send it as a bearer token:
@@ -82,7 +84,7 @@ The protocol is JSON‑RPC 2.0 over HTTP (MCP `2025-06-18`, Streamable transport
 
 Copy‑paste instructions per client, including where each one keeps its config file: **[mcpemails.com/docs/clients](https://mcpemails.com/docs/clients)**.
 
-[Claude](https://mcpemails.com/docs/claude) · [Claude Code](https://mcpemails.com/docs/claude-code) · [ChatGPT](https://mcpemails.com/docs/chatgpt) · [Cursor](https://mcpemails.com/docs/cursor) · [VS Code](https://mcpemails.com/docs/vscode) · [Cline](https://mcpemails.com/docs/cline) · [Windsurf](https://mcpemails.com/docs/windsurf) · [Gemini CLI](https://mcpemails.com/docs/gemini-cli) · [Zed](https://mcpemails.com/docs/zed) · [JetBrains](https://mcpemails.com/docs/jetbrains) · [Raycast](https://mcpemails.com/docs/raycast) · [Warp](https://mcpemails.com/docs/warp) · [curl](https://mcpemails.com/docs/curl)
+[Claude](https://mcpemails.com/docs/claude) · [Claude Code](https://mcpemails.com/docs/claude-code) · [ChatGPT](https://mcpemails.com/docs/chatgpt) · [Meta Muse](https://mcpemails.com/docs/muse) · [Cursor](https://mcpemails.com/docs/cursor) · [VS Code](https://mcpemails.com/docs/vscode) · [Cline](https://mcpemails.com/docs/cline) · [Windsurf](https://mcpemails.com/docs/windsurf) · [Gemini CLI](https://mcpemails.com/docs/gemini-cli) · [Zed](https://mcpemails.com/docs/zed) · [JetBrains](https://mcpemails.com/docs/jetbrains) · [Raycast](https://mcpemails.com/docs/raycast) · [Warp](https://mcpemails.com/docs/warp) · [curl](https://mcpemails.com/docs/curl)
 
 ## Capabilities
 
@@ -97,7 +99,7 @@ Copy‑paste instructions per client, including where each one keeps its config 
 
 ## Tools
 
-22 tools you call directly. Most are resource-oriented and take an `action` argument that selects the specific operation (and, for actions that need different privileges, the required scope):
+29 tools you call directly. Most are resource-oriented and take an `action` argument that selects the specific operation (and, for actions that need different privileges, the required scope):
 
 - `inbox_list` - Lists the inboxes the key can reach, with each one's provider capabilities.
 - `email_read` - Lists, reads and searches messages, in batches, plus attachments, extracted attachment text and the original `.eml`.
@@ -112,6 +114,13 @@ Copy‑paste instructions per client, including where each one keeps its config 
 - `draft` - Creates, updates, sends and deletes drafts, including provider-native replies.
 - `schedule_list` - Lists what is queued for future delivery. Read-only.
 - `schedule` - Queues a message for future delivery, and cancels one that is queued.
+- `inbox_memory` - Read your last review, open window and saved shortcuts.
+- `inbox_review_start` - Start or resume a review. Check all pages from since through started_at.
+- `inbox_review_finish` - Confirm full coverage and advance to the start of this review.
+- `inbox_review_discard` - Discard an open review without advancing.
+- `inbox_shortcut_save` - Save a document search or a manual workflow. Include id to replace it.
+- `inbox_shortcut_remove` - Remove the selected shortcut.
+- `inbox_shortcut_use` - Record when a shortcut was last prepared. Nothing runs automatically.
 - `reminder_list` - Lists the follow-ups and snoozes the server tracks: due, upcoming or all. Read-only. Pro and Business.
 - `reminder` - Follows up on sent mail nobody replied to, and snoozes a message out of the inbox until a time you choose. Runs server-side while the chat is closed. Pro and Business.
 - `signature_get` - Reads the signature and sender name configured for an inbox. Read-only.
@@ -137,6 +146,8 @@ Copy‑paste instructions per client, including where each one keeps its config 
 | `draft` | `create`, `reply`, `update`, `send`, `delete` | `manage:drafts` (create/reply/update/delete), `read:email` (reply also), `send:email` (send) |
 | `schedule_list` | *(single action)* | `schedule:email` |
 | `schedule` | `create`, `cancel` | `schedule:email` |
+| `inbox_memory` | *(single action)* | `read:email` |
+| `inbox_review_*`, `inbox_shortcut_*` | *(single action)* | `read:email`, `manage:automations` |
 | `reminder_list` | *(single action)* | `read:email` |
 | `reminder` | `follow_up`, `snooze`, `done`, `cancel` | `manage:automations` (`snooze`, and `cancel` of a snooze, also need `manage:folders`) |
 | `signature_get` | *(single action)* | `read:email` |

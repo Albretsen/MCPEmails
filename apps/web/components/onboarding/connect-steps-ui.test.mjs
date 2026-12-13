@@ -99,6 +99,16 @@ test('the step moves on by itself only for a grant newer than the step', async (
   assert.equal(next, 1);
 });
 
+test('Muse gets a copyable connector prompt for the configured host and a web link, without creating a key', async (t) => {
+  const calls = stubFetch(t);
+  const mcpUrl = 'https://staging.example.org/api/mcp';
+  const { view } = await render(t, AddToAiStep, props({ client: 'muse', clientLabel: 'Muse', mcpUrl }));
+  const prompt = view.container.querySelector('[data-testid="onb-muse-prompt"] pre').textContent;
+  assert.ok(prompt.includes(mcpUrl) && prompt.includes('OAuth') && prompt.includes('Streamable HTTP'));
+  assert.ok(view.container.querySelector('a[href="https://muse.ai/"][target="_blank"]'));
+  assert.equal(calls.length, 0);
+});
+
 test('ChatGPT gets the plugin directory steps and the custom-server fallback; a command client gets the command', async (t) => {
   stubFetch(t);
   const { view, update } = await render(t, AddToAiStep, props({ client: 'chatgpt', clientLabel: 'ChatGPT' }));

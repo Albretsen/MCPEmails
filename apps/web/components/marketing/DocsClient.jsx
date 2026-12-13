@@ -819,6 +819,212 @@ const TOOLS = [
     },
   },
   {
+    name: 'inbox_memory',
+    scopes: ['read:email'],
+    params: [{"name": "inbox_id", "type": "string", "required": false}, {"name": "inbox", "type": "string", "required": false}],
+    example: {
+      request: `{
+  "jsonrpc": "2.0",
+  "id": 80,
+  "method": "tools/call",
+  "params": {
+    "name": "inbox_memory",
+    "arguments": {
+      "inbox_id": "3f7a8b2c-1d4e-5f6a-7b8c-9d0e1f2a3b4c"
+    }
+  }
+}`,
+      response: `{
+  "inbox_id": "3f7a8b2c-1d4e-5f6a-7b8c-9d0e1f2a3b4c",
+  "review_id": null,
+  "started_at": null,
+  "reviewed_through": null,
+  "shortcuts": [],
+  "untrusted_content": true
+}`,
+    },
+  },
+  {
+    name: 'inbox_review_start',
+    scopes: ['read:email', 'manage:automations'],
+    params: [{"name": "inbox_id", "type": "string", "required": false}, {"name": "inbox", "type": "string", "required": false}],
+    example: {
+      request: `{
+  "jsonrpc": "2.0",
+  "id": 81,
+  "method": "tools/call",
+  "params": {
+    "name": "inbox_review_start",
+    "arguments": {
+      "inbox_id": "3f7a8b2c-1d4e-5f6a-7b8c-9d0e1f2a3b4c"
+    }
+  }
+}`,
+      response: `{
+  "inbox_id": "3f7a8b2c-1d4e-5f6a-7b8c-9d0e1f2a3b4c",
+  "review_id": "7e67d2c3-68a1-43f1-8331-c6ca065c054b",
+  "started_at": "2026-12-01T08:00:00Z",
+  "reviewed_through": null,
+  "shortcuts": [],
+  "untrusted_content": true
+}`,
+    },
+  },
+  {
+    name: 'inbox_review_finish',
+    scopes: ['read:email', 'manage:automations'],
+    params: [{"name": "inbox_id", "type": "string", "required": false}, {"name": "inbox", "type": "string", "required": false}, {"name": "id", "type": "string", "required": true}],
+    example: {
+      request: `{
+  "jsonrpc": "2.0",
+  "id": 82,
+  "method": "tools/call",
+  "params": {
+    "name": "inbox_review_finish",
+    "arguments": {
+      "inbox_id": "3f7a8b2c-1d4e-5f6a-7b8c-9d0e1f2a3b4c",
+      "id": "7e67d2c3-68a1-43f1-8331-c6ca065c054b"
+    }
+  }
+}`,
+      response: `{
+  "inbox_id": "3f7a8b2c-1d4e-5f6a-7b8c-9d0e1f2a3b4c",
+  "review_id": null,
+  "started_at": null,
+  "reviewed_through": "2026-12-01T08:00:00Z",
+  "shortcuts": [],
+  "untrusted_content": true
+}`,
+    },
+  },
+  {
+    name: 'inbox_review_discard',
+    scopes: ['read:email', 'manage:automations'],
+    params: [{"name": "inbox_id", "type": "string", "required": false}, {"name": "inbox", "type": "string", "required": false}, {"name": "id", "type": "string", "required": true}],
+    example: {
+      request: `{
+  "jsonrpc": "2.0",
+  "id": 83,
+  "method": "tools/call",
+  "params": {
+    "name": "inbox_review_discard",
+    "arguments": {
+      "inbox_id": "3f7a8b2c-1d4e-5f6a-7b8c-9d0e1f2a3b4c",
+      "id": "7e67d2c3-68a1-43f1-8331-c6ca065c054b"
+    }
+  }
+}`,
+      response: `{
+  "inbox_id": "3f7a8b2c-1d4e-5f6a-7b8c-9d0e1f2a3b4c",
+  "review_id": null,
+  "started_at": null,
+  "reviewed_through": null,
+  "shortcuts": [],
+  "untrusted_content": true
+}`,
+    },
+  },
+  {
+    name: 'inbox_shortcut_save',
+    scopes: ['read:email', 'manage:automations'],
+    params: [{"name": "inbox_id", "type": "string", "required": false}, {"name": "inbox", "type": "string", "required": false}, {"name": "id", "type": "string", "required": false}, {"name": "kind", "type": "string", "required": true}, {"name": "name", "type": "string", "required": true}, {"name": "query", "type": "string", "required": true}, {"name": "days", "type": "integer", "required": false}],
+    example: {
+      request: `{
+  "jsonrpc": "2.0",
+  "id": 84,
+  "method": "tools/call",
+  "params": {
+    "name": "inbox_shortcut_save",
+    "arguments": {
+      "inbox_id": "3f7a8b2c-1d4e-5f6a-7b8c-9d0e1f2a3b4c",
+      "kind": "document",
+      "name": "PDF",
+      "query": "PDF",
+      "days": 30
+    }
+  }
+}`,
+      response: `{
+  "inbox_id": "3f7a8b2c-1d4e-5f6a-7b8c-9d0e1f2a3b4c",
+  "review_id": null,
+  "started_at": null,
+  "reviewed_through": null,
+  "shortcuts": [
+    {
+      "id": "7e67d2c3-68a1-43f1-8331-c6ca065c054b",
+      "kind": "document",
+      "name": "PDF",
+      "query": "PDF",
+      "days": 30
+    }
+  ],
+  "untrusted_content": true
+}`,
+    },
+  },
+  {
+    name: 'inbox_shortcut_remove',
+    scopes: ['read:email', 'manage:automations'],
+    params: [{"name": "inbox_id", "type": "string", "required": false}, {"name": "inbox", "type": "string", "required": false}, {"name": "id", "type": "string", "required": true}],
+    example: {
+      request: `{
+  "jsonrpc": "2.0",
+  "id": 85,
+  "method": "tools/call",
+  "params": {
+    "name": "inbox_shortcut_remove",
+    "arguments": {
+      "inbox_id": "3f7a8b2c-1d4e-5f6a-7b8c-9d0e1f2a3b4c",
+      "id": "7e67d2c3-68a1-43f1-8331-c6ca065c054b"
+    }
+  }
+}`,
+      response: `{
+  "inbox_id": "3f7a8b2c-1d4e-5f6a-7b8c-9d0e1f2a3b4c",
+  "review_id": null,
+  "started_at": null,
+  "reviewed_through": null,
+  "shortcuts": [],
+  "untrusted_content": true
+}`,
+    },
+  },
+  {
+    name: 'inbox_shortcut_use',
+    scopes: ['read:email', 'manage:automations'],
+    params: [{"name": "inbox_id", "type": "string", "required": false}, {"name": "inbox", "type": "string", "required": false}, {"name": "id", "type": "string", "required": true}],
+    example: {
+      request: `{
+  "jsonrpc": "2.0",
+  "id": 86,
+  "method": "tools/call",
+  "params": {
+    "name": "inbox_shortcut_use",
+    "arguments": {
+      "inbox_id": "3f7a8b2c-1d4e-5f6a-7b8c-9d0e1f2a3b4c",
+      "id": "7e67d2c3-68a1-43f1-8331-c6ca065c054b"
+    }
+  }
+}`,
+      response: `{
+  "inbox_id": "3f7a8b2c-1d4e-5f6a-7b8c-9d0e1f2a3b4c",
+  "review_id": null,
+  "started_at": null,
+  "reviewed_through": null,
+  "shortcuts": [
+    {
+      "id": "7e67d2c3-68a1-43f1-8331-c6ca065c054b",
+      "kind": "document",
+      "name": "PDF",
+      "query": "PDF",
+      "days": 30
+    }
+  ],
+  "untrusted_content": true
+}`,
+    },
+  },
+  {
     name: 'signature_get',
     scopes: ['read:email'],
     params: [

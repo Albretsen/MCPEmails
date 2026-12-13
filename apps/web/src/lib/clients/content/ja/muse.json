@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://www.meta.com/help/superintelligence/1687253048996149/",
+    "https://dev.meta.ai/docs/muse-code/extending",
+    "Muse Code 1.4.28 CLI (2026-12-13), https://dev.meta.ai/docs/muse-code/changelog",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/components/auth/AuthorizeApp.jsx"
+  ],
+  "meta": {
+    "title": "MCP でメールを Meta Muse と Muse Code に接続する",
+    "description": "Meta Muse でメール用のカスタムコネクタを作成します。チャット用の文面か Muse Code のコマンドをコピーし、OAuth でログインして読み取り専用で試せます。"
+  },
+  "hero": {
+    "eyebrow": "Meta Muse",
+    "titleLine1": "メールアカウントを",
+    "titleLine2": "Meta Muse に接続",
+    "lead": "仕事用の受信トレイで最新の請求書を探したり、返信が必要なメールを確認したりできます。MCPEmails では Outlook、Microsoft 365、Gmail、iCloud などの IMAP 対応メールを Muse に接続できます。",
+    "meta1": "OAuth でログイン",
+    "answer": "Muse に https://mcpemails.com/api/mcp 用のカスタムコネクタの作成を依頼します。MCPEmails にログインし、Muse が使える受信トレイを選びます。"
+  },
+  "method": {
+    "title": "Muse に許可できる操作",
+    "body": "まずは読み取り専用でメールの閲覧と検索を試しましょう。送信には <code>send:email</code> が必要です。送信前に毎回、人の承認を求めることもできます。"
+  },
+  "prompt": {
+    "intro": "下の文面を Muse のチャットに貼り付けます。ターミナルを使う場合は Muse Code の手順に進んでください。",
+    "label": "Muse に貼り付ける文面",
+    "text": "{url} のリモート MCP サーバー用に、Streamable HTTP と OAuth を使う MCPEmails というカスタムコネクタを作成してください。ログインリンクを表示してください。接続後、メールを開いたり変更したりせずに受信トレイの一覧を表示してください。"
+  },
+  "setup": [
+    {
+      "h": "メールを接続",
+      "p": "MCPEmails にログインし、受信トレイからアカウントを追加します。"
+    },
+    {
+      "h": "Muse を開く",
+      "p": "<code>muse.ai</code> の新しいチャットに下の文面を貼り付けます。"
+    },
+    {
+      "h": "アクセス権を確認",
+      "p": "ログインページのドメインが <code>mcpemails.com</code> であることを確認し、受信トレイを 1 つ選んで読み取り専用にします。"
+    },
+    {
+      "h": "結果を確認",
+      "p": "目的の受信トレイが表示されたら、最新の請求書を件名で検索するよう Muse に依頼します。"
+    }
+  ],
+  "fallback": {
+    "eyebrow": "Muse Code",
+    "title": "Muse Code でメールを設定する",
+    "sub": "ターミナルでは別に接続します。",
+    "steps": [
+      {
+        "h": "ターミナルを開く",
+        "p": "<code>muse --version</code> でバージョンを確認します。"
+      },
+      {
+        "h": "サーバーを追加",
+        "p": "下のコマンドを実行します。<code>--user</code> を指定すると、ユーザー設定にサーバーが保存されます。"
+      },
+      {
+        "h": "ログイン",
+        "p": "<code>muse mcp login mcpemails --scope read:email</code> を実行し、ブラウザでアクセスを許可します。"
+      },
+      {
+        "h": "ツールを確認",
+        "p": "Muse Code で <code>/mcp</code> を実行し、<code>inbox_list</code> を探します。"
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "Muse がパスワードやキーを求める場合",
+      "p": "認証情報はチャットに入力せず、リモート MCP サーバー用の OAuth ログインリンクを求めてください。見覚えのないドメインが表示されたら中止します。"
+    },
+    {
+      "h": "Muse Code で 401 エラーが出る場合",
+      "p": "<code>muse mcp login mcpemails --scope read:email</code> を再実行します。登録できない場合は <code>mcp_oauth_dynamic_client_registration</code> が無効になっていないか確認してください。"
+    }
+  ],
+  "faq": [
+    {
+      "q": "ディレクトリへの掲載は必要ですか？",
+      "a": "不要です。チャットで Muse にカスタムコネクタの作成を依頼できます。Meta はカスタムコネクタを審査しないため、許可する前に権限を確認してください。"
+    },
+    {
+      "q": "Muse の接続を解除するには？",
+      "a": "MCPEmails のダッシュボードの API キーから該当する OAuth アクセスを取り消します。Muse Code では <code>muse mcp logout mcpemails</code> でローカルからログアウトします。"
+    }
+  ],
+  "ctaBand": {
+    "title": "まずは受信トレイ 1 つで Muse を試す",
+    "sub": "読み取り専用の検索から始めましょう。権限は後から変更できます。"
+  }
+}
