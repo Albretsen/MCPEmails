@@ -1315,6 +1315,58 @@ interface RawGraphFolder {
   unreadItemCount?: number;
 }
 
+type FolderPage = { value: RawGraphFolder[]; "@odata.nextLink"?: string };
+
+/** First pages of independent sibling branches. Keep the same logical
+ * request budget and resume pagination on each branch independently. */
+async function childFolderPages(token: string, urls: string[]): Promise<Map<number, FolderPage>> {
+  const pages = new Map<number, FolderPage>();
+  if (urls.length < 3) return pages;
+  const response = await graphJson(token, "/$batch", "POST", {
+    requests: urls.map((url, index) => ({
+      method: "GET", id: String(index), url, headers: { Prefer: IMMUTABLE_ID_PREFER },
+    })),
+  });
+  if (!response.ok) {
+    // A tenant that rejects batching can still answer the original GETs.
+    if ([400, 403, 404, 405, 501].includes(response.status)) {
+      await response.body?.cancel().catch(() => {});
+      return pages;
+    }
+    throw await graphErrorFromResponse(response, "Outlook mailFolders");
+  }
+  const data = await response.json() as {responses?: {
+    id: string; status: number; body?: FolderPage; headers?: Record<string,string>;
+  }[]};
+  let delay = 0;
+  let status = 429;
+  for (const item of data.responses ?? []) {
+    const index = Number(item.id);
+    if (!Number.isInteger(index) || String(index) !== item.id || index < 0 || index >= urls.length) continue;
+    if (item.status === 200 && Array.isArray(item.body?.value)) {
+      pages.set(index, item.body);
+    } else if (item.status === 429 || item.status === 503) {
+      const raw = Object.entries(item.headers ?? {}).find(([k]) => k.toLowerCase() === "retry-after")?.[1];
+      const ms = parseRetryAfterMs(raw == null ? null : String(raw)) ?? 1000;
+      if (ms > delay) { delay = ms; status = item.status; }
+    }
+  }
+  const ticket = currentByteTicket();
+  if (ticket) ticket.graphFolderPages += pages.size;
+  if (delay) {
+    await publishGraphCooldown(graphAuthRecovery.get(token)?.mailbox, delay);
+    if (delay > DEFAULT_GRAPH_RETRY.maxSingleWaitMs) {
+      // Never present a throttled branch as an empty folder.
+      throw await graphErrorFromResponse(new Response(null, {
+        status, headers: { "retry-after": String(Math.ceil(delay / 1000)) },
+      }), "Outlook mailFolders");
+    }
+    if (ticket) ticket.graphRetryMs += delay;
+    await sleepImpl(delay);
+  }
+  return pages;
+}
+
 /**
  * Walk every mail folder, following `@odata.nextLink` on each page and
  * descending into `childFolders` wherever `childFolderCount > 0`.
@@ -1331,9 +1383,9 @@ export async function listOutlookFolderTree(
   let requests = 0;
   let truncated = false;
 
-  async function fetchAll(firstUrl: string): Promise<RawGraphFolder[]> {
-    const out: RawGraphFolder[] = [];
-    let url: string | undefined = firstUrl;
+  async function fetchAll(firstUrl: string, first?: FolderPage): Promise<RawGraphFolder[]> {
+    const out: RawGraphFolder[] = first?.value.slice() ?? [];
+    let url: string | undefined = first ? first["@odata.nextLink"] : firstUrl;
     while (url) {
       if (requests >= limits.maxRequests) {
         truncated = true;
@@ -1342,7 +1394,7 @@ export async function listOutlookFolderTree(
       requests++;
       const resp = await graphFetch(accessToken, url);
       if (!resp.ok) throw await graphErrorFromResponse(resp, "Outlook mailFolders");
-      const data = (await resp.json()) as { value?: RawGraphFolder[]; "@odata.nextLink"?: string };
+      const data = (await resp.json()) as FolderPage;
       out.push(...(data.value ?? []));
       url = data["@odata.nextLink"];
     }
@@ -1378,16 +1430,26 @@ export async function listOutlookFolderTree(
     if (folders.length >= limits.maxFolders) break;
 
     const next: { raw: RawGraphFolder; parentPath: string | null }[] = [];
-    for (let i = 0; i < expand.length; i += limits.concurrency) {
-      const batch = expand.slice(i, i + limits.concurrency);
-      const children = await Promise.all(
-        batch.map((parent) =>
-          fetchAll(`/me/mailFolders/${encodeURIComponent(parent.id)}/childFolders${params}`)
-        ),
+    for (let i = 0; i < expand.length;) {
+      const remaining = limits.maxRequests - requests;
+      if (remaining <= 0) { truncated = true; break; }
+      const width = limits.concurrency >= 4 ? GRAPH_BATCH_MAX : limits.concurrency;
+      const parents = expand.slice(i, i + Math.min(width, remaining));
+      const urls = parents.map(parent =>
+        `/me/mailFolders/${encodeURIComponent(parent.id)}/childFolders${params}`
       );
-      batch.forEach((parent, j) => {
-        for (const raw of children[j]) next.push({ raw, parentPath: parent.path });
-      });
+      const pages = await childFolderPages(accessToken, urls);
+      requests += pages.size;
+      // Missing legs, unsupported batches and next links use ordinary GETs
+      // under the original concurrency bound. Preserve parent order.
+      for (let j = 0; j < parents.length; j += limits.concurrency) {
+        const group = parents.slice(j, j + limits.concurrency);
+        const children = await Promise.all(group.map((_, k) => fetchAll(urls[j+k], pages.get(j+k))));
+        group.forEach((parent, k) => {
+          for (const raw of children[k]) next.push({ raw, parentPath: parent.path });
+        });
+      }
+      i += parents.length;
     }
     level = next;
   }

@@ -55,7 +55,7 @@ Deno.test("include_folders: one LIST for every entry, handed to each resolve", (
     body.indexOf("imapMailboxes === undefined") < body.indexOf("imapMailboxListing("),
     "the LIST is taken once, on the first entry that needs it",
   );
-  assertStringIncludes(body, "{ strict: true, session, forRead: true, imapMailboxes }");
+  assertStringIncludes(body, "{ strict: true, session, forRead: true, imapMailboxes, outlookFolders }");
   // resolveFolderId uses the listing it is handed instead of making its own.
   assertStringIncludes(
     functionSource("resolveFolderId"),

@@ -453,3 +453,45 @@ Deno.test("preview: index.ts cleans every provider's preview, and decodes entiti
     "preview: tidyPreview(s.preview),",
   ], "list and search, for Gmail, Graph and IMAP: a new preview site must be cleaned too");
 });
+
+Deno.test("an ignored partial range supplies the extended preview in the first FETCH", async () => {
+  for (const size of [4800, 52000]) {
+    const messages = [message(1, ["Content-Type: text/html; charset=utf-8"],
+      "<style>" + " ".repeat(3600) + "</style><p>The full preview</p>" + " ".repeat(size))];
+    const server = new FakeImapServer({mailboxes:[{name:"INBOX",messages}],ignorePartial:true});
+    const imap = server.client();
+    await imap.selectMailbox("INBOX");
+    const rows = await imap.fetchSummaries([1]);
+    assertEquals(rows[0].preview,"The full preview");
+    assertEquals(rows[0].preview,(await previews(messages)).byUid.get(1));
+    assertEquals(server.commands.length,2);
+  }
+});
+
+Deno.test("ranking reuses immutable data only within a mailbox and refreshes flags", async () => {
+  const m = fakeMessageWithAttachment(1);
+  const server = new FakeImapServer({mailboxes:[{name:"INBOX",messages:[m]},{name:"Other",messages:[fakeTextMessage(1)]}]});
+  const imap = server.client();
+  await imap.selectMailbox("INBOX");
+  const [row] = await imap.fetchSummaries([1],{includePreview:false,rank:true});
+  const ranked = new Map([[1,row]]);
+  await imap.markSeen(1);
+  const [short] = await imap.fetchSummaries([1],{ranked});
+  assert(!server.commands.at(-1)?.includes("ENVELOPE"));
+  assert(short.flags.includes("\\Seen"));
+  assertEquals(short,(await imap.fetchSummaries([1]))[0]);
+  await imap.selectMailbox("Other");
+  const [other] = await imap.fetchSummaries([1],{ranked});
+  assert(server.commands.at(-1)?.includes("BODYSTRUCTURE"));
+  assertEquals(other,(await imap.fetchSummaries([1]))[0]);
+});
+
+Deno.test("bulk search keeps UID and plan envelope while omitting bodies and MIME trees",async()=>{
+  const server=new FakeImapServer({mailboxes:[{name:"INBOX",messages:[fakeMessageWithAttachment(1),fakeTextMessage(2)]}]});
+  const imap=server.client();
+  await imap.selectMailbox("INBOX");
+  const rows=await imap.fetchSummaries([1,2],{includePreview:false,envelopeOnly:true});
+  assertEquals(server.commands.at(-1),"UID FETCH 1,2 (UID FLAGS ENVELOPE)");
+  const full=await imap.fetchSummaries([1,2]);
+  assertEquals(rows.map(r=>[r.uid,r.envelope]),full.map(r=>[r.uid,r.envelope]));
+});
