@@ -147,3 +147,22 @@ Deno.test("inboxHealthStatus matches the shared case table the web app also runs
     assertEquals(inboxHealthStatus(row, OUTLOOK_NO_MAILBOX_MESSAGE) ?? "ok", c.expected, c.name);
   }
 });
+
+Deno.test("a list or search that may take inbox_id \"all\" says so in one clause; other tools do not", async () => {
+  const healthy = repro.filter((ib) => ib.id !== "f2");
+  const offered = buildInboxChoice(healthy, reconnectUrl, undefined, true);
+  assertStringIncludes(
+    offered.text,
+    'Retry this same tool with one of the inbox_id values below (or inbox_id "all" to search every inbox)',
+  );
+  assert(!buildInboxChoice(healthy, reconnectUrl).text.includes('"all"'));
+  // Only email_list and email_search pass it, and only for the ambiguous answer.
+  const index = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+  for (const name of ["email_list", "email_search"]) {
+    assertStringIncludes(
+      index,
+      `return inboxResolutionError(resolved, "${name}", resolved.reason === "ambiguous" && await allInboxesOffered(apiKey));`,
+    );
+  }
+  assertEquals(index.split("await allInboxesOffered(apiKey)").length, 3);
+});

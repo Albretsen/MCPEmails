@@ -2,7 +2,8 @@
 // round 2, 2026-12-13). See rfc-message-id.ts.
 
 import { assert, assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
-import { bareMessageId, bareMessageIds, rfcIdOutcome, withRfcMessageIdFields } from "./rfc-message-id.ts";
+import { bareMessageId, bareMessageIds, draftReplyIds, rfcIdOutcome, withRfcMessageIdFields } from "./rfc-message-id.ts";
+import { draftCardToolResult, draftReceiptEnvelope } from "./mcp-app-drafts.ts";
 import { looksLikeRfcMessageId } from "./reminders-engine.ts";
 import { imapFolderRoles } from "./folder-overrides.ts";
 import type { MailboxListEntry } from "./imap-folder-target.ts";
@@ -122,4 +123,35 @@ Deno.test("imapFolderRoles: special-use flags, a literal name, then a user's pic
   // Two equal unflagged candidates: the resolver refuses, so no role.
   const ambiguous = imapFolderRoles([mb("INBOX"), mb("Sent Items"), mb("Sent Messages")], {});
   assertEquals([...ambiguous.values()].includes("sent"), false);
+});
+
+Deno.test("a draft send's receipt card keeps rfc_message_id (rfcIdOutcome skips a card merge)", async () => {
+  const receipt = draftReceiptEnvelope({
+    outcome: "sent",
+    headline: "Sent",
+    detail: "Sent.",
+    affected_count: 1,
+    dashboard_url: "https://mcpemails.com/dashboard",
+    error_code: null,
+  });
+  const payload = withRfcMessageIdFields({ draft_id: "Drafts:2", message_id: "<d-1@mcpemails.com>", sent_at: "t" });
+  const sent = draftCardToolResult(payload, receipt);
+  // The merge is why the dispatch wrapper cannot add it: text is no longer the JSON of structuredContent.
+  assertStrictEquals(rfcIdOutcome({ result: sent }).result, sent);
+  assertEquals((sent.structuredContent as Record<string, unknown>).rfc_message_id, "d-1@mcpemails.com");
+  assertEquals(JSON.parse(sent.content[0].text).rfc_message_id, "d-1@mcpemails.com");
+  const src = await Deno.readTextFile(SRC);
+  const fn = src.slice(src.indexOf("async function executeSendDraft("), src.indexOf("async function executeDeleteDraft("));
+  assert(fn.includes("const sentFields = withRfcMessageIdFields(sentPayload"), "draft send adds rfc_message_id before the card merge");
+  assert(fn.includes("result: draftCardToolResult(sentFields, sentCard),"));
+});
+
+Deno.test("a draft reply names the answered message as replying_to; in_reply_to is only ever a Message-ID", async () => {
+  assertEquals(draftReplyIds("INBOX:212", "<orig.1@mail.example>"), { replying_to: "INBOX:212", in_reply_to: "orig.1@mail.example" });
+  assertEquals(draftReplyIds("AAMkAGI2", null), { replying_to: "AAMkAGI2" });
+  assertEquals(draftReplyIds("INBOX:3", ""), { replying_to: "INBOX:3" });
+  const src = await Deno.readTextFile(SRC);
+  const fn = src.slice(src.indexOf("async function executeCreateReplyDraft("), src.indexOf("async function executeSendDraft("));
+  assert(!/in_reply_to: messageId/.test(fn), "no server id under in_reply_to");
+  assertEquals(fn.split("...draftReplyIds(messageId, ").length, 3, "both the Outlook and the Gmail/IMAP branch");
 });

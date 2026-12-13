@@ -751,7 +751,16 @@ import {
   SNOOZE_MIN_LEAD_MS,
   statusesForFilter,
 } from "./reminders-engine.ts";
-import { bareMessageId, bareMessageIds, rfcIdOutcome } from "./rfc-message-id.ts";
+import {
+  ALL_FOLDERS_TOKEN,
+  allFoldersCappedNote,
+  allFoldersExtrasDroppedNote,
+  allFoldersRefusedMessage,
+  hasAllFoldersToken,
+  imapAllFolders,
+  withoutAllFoldersToken,
+} from "./include-folders-all.ts";
+import { bareMessageId, bareMessageIds, draftReplyIds, rfcIdOutcome, withRfcMessageIdFields } from "./rfc-message-id.ts";
 import {
   DELIVERY_UNCERTAIN_CODE,
   locateOriginal,
@@ -3866,6 +3875,18 @@ async function proFeatureAccess(apiKey: ApiKeyRow): Promise<ProFeatureAccess> {
   return decideProFeatureAccess(await pending);
 }
 
+/**
+ * Whether an ambiguous-inbox answer on email_list / email_search may point at
+ * `inbox_id: "all"`: only when the key is shown that value (cross-inbox, Pro).
+ */
+async function allInboxesOffered(apiKey: ApiKeyRow): Promise<boolean> {
+  try {
+    return (await proFeatureAccess(apiKey)).visible;
+  } catch {
+    return false;
+  }
+}
+
 /** The standard Pro refusal, as an isError tool result, worded for this key's client. */
 async function proFeatureRefusalToolResult(
   apiKey: ApiKeyRow,
@@ -5963,7 +5984,8 @@ const INCLUDE_FOLDERS_DESCRIPTION =
   "Folders to search, each a name or id from folder_list or an alias (works where " +
   "the mailbox has that role). Omitted, IMAP covers INBOX only; Gmail and Outlook " +
   "cover every folder but the trash (and Gmail Spam). A list replaces that: name " +
-  "archive or sent folders, plus inbox to keep INBOX.";
+  "archive or sent folders, plus inbox to keep INBOX. A search takes \"*\" for every " +
+  "folder (IMAP leaves out trash and spam unless named).";
 
 /** Description for the legacy `query` raw escape-hatch field. */
 const RAW_QUERY_DESCRIPTION =
@@ -9662,10 +9684,11 @@ const TOOL_OUTPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
       subject: { type: "string" },
       to: { type: "array", items: ADDRESS_ENTRY_SCHEMA },
       created_at: { type: "string" },
+      replying_to: { type: "string" },
       in_reply_to: { type: "string" },
       threading: { type: "string", enum: ["native", "standards_based"] },
     },
-    required: ["draft_id", "subject", "to", "created_at", "in_reply_to", "threading"],
+    required: ["draft_id", "subject", "to", "created_at", "replying_to", "threading"],
     additionalProperties: false,
   },
   draft_update: {
@@ -13795,6 +13818,8 @@ function inboxResolutionError(
     wording?: PlanLimitWording;
   },
   _toolName: string,
+  /** True when this call could take `inbox_id: "all"` instead (allInboxesOffered). */
+  allInboxesOffered = false,
 ): ToolErrorResult {
   let text: string;
   let structuredContent: Record<string, unknown> | undefined;
@@ -13820,7 +13845,12 @@ function inboxResolutionError(
       // which otherwise dead-ends every inbox-bound call (the "catch-22").
       // Inboxes that need reconnecting are split out and marked, so the model
       // never offers one as a choice (inbox-health.ts, 2026-10-26).
-      const choice = buildInboxChoice(failure.inboxes ?? [], reconnectUrl, OUTLOOK_NO_MAILBOX_MESSAGE);
+      const choice = buildInboxChoice(
+        failure.inboxes ?? [],
+        reconnectUrl,
+        OUTLOOK_NO_MAILBOX_MESSAGE,
+        allInboxesOffered,
+      );
       text = choice.text;
       structuredContent = choice.structuredContent;
       errorCode = "inbox_ambiguous";
@@ -14369,6 +14399,12 @@ interface EmailSummary {
   folder: string;
   thread_id: string;
   /**
+   * Search rows only: the Message-ID without brackets, or null. The same value
+   * in two inboxes (a mail and its Sent copy) is one message, so a
+   * cross-inbox search can be deduped on it.
+   */
+  rfc_message_id?: string | null;
+  /**
    * Starred / \Flagged / flagStatus "flagged". Present ONLY on a client-api
    * call that asked for it (`flaggedField` in first-party.ts); an MCP result
    * never has this key, so the advertised output schema is unchanged.
@@ -14601,12 +14637,22 @@ function gmailPageMetadata(
   accessToken: string,
   refs: readonly { id: string }[],
   mode: "summary" | "contact",
+  /** Search rows carry rfc_message_id: ask for Message-ID in the same GET. */
+  withMessageId = false,
 ): Promise<GmailMessageMeta[]> {
   const fields = mode === "summary"
     ? "id,threadId,labelIds,internalDate,snippet,payload(headers,mimeType,parts(filename))"
     : "internalDate,payload(headers)";
+  const thread = threadMetadataHeaders();
   const headers = mode === "summary"
-    ? ["From", "To", "Subject", "Date", ...threadMetadataHeaders()]
+    ? [
+      "From",
+      "To",
+      "Subject",
+      "Date",
+      ...(withMessageId && !thread.includes("Message-ID") ? ["Message-ID"] : []),
+      ...thread,
+    ]
     : ["From", "To", "Cc"];
   const params = new URLSearchParams({ format: "metadata", fields });
   for (const header of headers) params.append("metadataHeaders", header);
@@ -15702,6 +15748,8 @@ async function searchImapMessages(
       has_attachments: s.hasAttachments,
       folder,
       thread_id: String(s.uid),
+      // The ENVELOPE this FETCH already carries holds the Message-ID: free.
+      rfc_message_id: bareMessageId(s.envelope.messageId),
       ...flaggedField(() => s.flags.includes("\\Flagged")),
       ...threadFields(() => ({ messageId: s.envelope.messageId, inReplyTo: s.envelope.inReplyTo, references: referencesOfHeaderBlock(s.referencesHeader) })),
       ...gmailThreadField(() => s.gmThreadId),
@@ -16165,7 +16213,9 @@ async function executeListInbox(
 
   // ── Inbox resolution + access control ─────────────────────────────────────
   const resolved = await resolveInboxArg(args, apiKey);
-  if (!resolved.ok) return inboxResolutionError(resolved, "email_list");
+  if (!resolved.ok) {
+    return inboxResolutionError(resolved, "email_list", resolved.reason === "ambiguous" && await allInboxesOffered(apiKey));
+  }
   const inbox = resolved.inbox;
   const inboxId = inbox.id;
 
@@ -23950,7 +24000,7 @@ async function searchGmailMessages(
   }
 
   // Fetch message metadata in parallel.
-  const metaResults = await gmailPageMetadata(accessToken, pageRefs, "summary");
+  const metaResults = await gmailPageMetadata(accessToken, pageRefs, "summary", true);
 
   const messages: SearchEmailSummary[] = metaResults.map((msg, i) => {
     const hdrs: Record<string, string> = {};
@@ -23986,6 +24036,8 @@ async function searchGmailMessages(
       has_attachments: gmailHasAttachments(msg),
       folder,
       thread_id: msg.threadId ?? pageRefs[i].threadId,
+      // Message-ID is one more name in the same metadata GET (withMessageId).
+      rfc_message_id: bareMessageId(hdrs["message-id"]),
       ...flaggedField(() => labelIds.includes("STARRED")),
       ...threadFields(() => ({ messageId: hdrs["message-id"], inReplyTo: hdrs["in-reply-to"], references: hdrs["references"] })),
     };
@@ -24202,6 +24254,8 @@ async function searchOutlookMessages(
     has_attachments: msg.hasAttachments ?? false,
     folder: (msg.parentFolderId && folderLabels.get(msg.parentFolderId)) || folder,
     thread_id: msg.conversationId ?? msg.id,
+    // Already in $select, for the immutable-id lookup: free.
+    rfc_message_id: bareMessageId(msg.internetMessageId),
     ...flaggedField(() => msg.flag?.flagStatus === "flagged"),
     ...threadMessageIdField(() => msg.internetMessageId),
   }));
@@ -24766,7 +24820,9 @@ async function executeSearchEmails(
 
   // ── Inbox resolution + access control ─────────────────────────────────────
   const resolved = await resolveInboxArg(args, apiKey);
-  if (!resolved.ok) return inboxResolutionError(resolved, "email_search");
+  if (!resolved.ok) {
+    return inboxResolutionError(resolved, "email_search", resolved.reason === "ambiguous" && await allInboxesOffered(apiKey));
+  }
   const inbox = resolved.inbox;
   const inboxId = inbox.id;
   // Read once, up here, because the provider switch further down narrows
@@ -24861,13 +24917,14 @@ async function executeSearchEmails(
     // resolution failure is wrapped so the catch below can answer it exactly as
     // it was answered before it moved.
     const startSearch = async (): Promise<SearchEmailsResult> => {
-      let resolvedFolders: string[];
+      let scope: { folders: string[]; notes: string[] };
       try {
-        resolvedFolders = await resolveIncludeFolders(inbox, includeFolders, session);
+        scope = await resolveSearchFolders(inbox, includeFolders, session);
       } catch (err) {
         throw new IncludeFoldersFailure(err);
       }
-      return await runSearch(resolvedFolders);
+      const found = await runSearch(scope.folders);
+      return scope.notes.length > 0 ? { ...found, notes: [...scope.notes, ...(found.notes ?? [])] } : found;
     };
 
     try {
@@ -25646,13 +25703,25 @@ async function resolveIncludeFolders(
   includeFolders: string[],
   /** IMAP only: resolve on the caller's connection. See resolveFolderId. */
   session: ImapSession<ImapClient> | null,
+  /** IMAP only: a LIST the caller already has, so none is taken here. */
+  listed?: ImapMailboxInfo[],
 ): Promise<string[]> {
   const resolved: string[] = [];
   // IMAP: ONE LIST for the whole list of entries, taken on the first entry that
   // needs it ("inbox" never does). See resolveFolderId's `imapMailboxes`.
-  let imapMailboxes: ImapMailboxInfo[] | undefined;
+  let imapMailboxes: ImapMailboxInfo[] | undefined = listed;
   for (const [index, f] of includeFolders.entries()) {
     if (!f.trim()) continue;
+    // `"*"` reaches here only from search_and_move / search_and_delete:
+    // email_search expands it first (resolveSearchFolders). Refused, permanent.
+    if (f.trim() === ALL_FOLDERS_TOKEN) {
+      throw new FolderTargetError({
+        error: "folder_not_found",
+        provider: inbox.provider,
+        folder: f,
+        message: allFoldersRefusedMessage(),
+      });
+    }
     if (
       imapMailboxes === undefined && isImapProvider(inbox) &&
       lookupCanonicalAlias(f.trim())?.aliases[0] !== "inbox"
@@ -25678,6 +25747,38 @@ async function resolveIncludeFolders(
     if (!resolved.includes(id)) resolved.push(id);
   }
   return resolved;
+}
+
+/**
+ * email_search's include_folders: {@link resolveIncludeFolders}, plus `"*"`
+ * for every folder (include-folders-all.ts). On IMAP `"*"` becomes the
+ * selectable mailboxes minus trash and spam (unless named), INBOX and named
+ * entries first, capped at ALL_FOLDERS_MAX with a note. On Gmail and Outlook
+ * it is the omitted default, every folder but the trash.
+ */
+async function resolveSearchFolders(
+  inbox: InboxRow,
+  includeFolders: string[],
+  session: ImapSession<ImapClient> | null,
+): Promise<{ folders: string[]; notes: string[] }> {
+  if (!hasAllFoldersToken(includeFolders)) {
+    return { folders: await resolveIncludeFolders(inbox, includeFolders, session), notes: [] };
+  }
+  const named = withoutAllFoldersToken(includeFolders);
+  if (inbox.provider === "gmail" || inbox.provider === "outlook") {
+    const extras = named.some((e) => e.trim().length > 0);
+    return { folders: [], notes: extras ? [allFoldersExtrasDroppedNote(inbox.provider)] : [] };
+  }
+  const [listing, overrides] = await Promise.all([
+    imapMailboxListing(inbox, session),
+    readInboxFolderOverrides(inbox.id),
+  ]);
+  const resolvedNamed = await resolveIncludeFolders(inbox, named, session, listing);
+  const all = imapAllFolders(listing, imapFolderRoles(listing, overrides), resolvedNamed);
+  return {
+    folders: all.folders,
+    notes: all.matched > all.folders.length ? [allFoldersCappedNote(all.matched, all.folders.length)] : [],
+  };
 }
 
 /**
@@ -30923,7 +31024,10 @@ interface DraftCreateResult {
 }
 
 interface DraftReplyResult extends DraftCreateResult {
-  in_reply_to: string;
+  /** The message_id the reply answers (a server id, as email_read takes). */
+  replying_to: string;
+  /** That message's Message-ID, bare; absent when it is not known (Outlook). */
+  in_reply_to?: string;
   threading: "native" | "standards_based";
   /**
    * Whether the saved body has the original quoted below the new text
@@ -33872,7 +33976,7 @@ async function executeCreateReplyDraft(
       });
       const outlookCreatedAt = draft.createdDateTime ?? new Date().toISOString();
       const outlookRevision = await recordDraftLine(apiKey, inbox, null, draft.id, "agent", outlookCreatedAt);
-      const outlookOutput: Record<string, unknown> = { draft_id: draft.id, subject: draft.subject ?? "(no subject)", to: draft.toRecipients, created_at: outlookCreatedAt, in_reply_to: messageId, threading: "native", ...replyAttachmentEcho, signature: signatureOutcome(inbox, { include_signature: includeSignature }) };
+      const outlookOutput: Record<string, unknown> = { draft_id: draft.id, subject: draft.subject ?? "(no subject)", to: draft.toRecipients, created_at: outlookCreatedAt, ...draftReplyIds(messageId, null), threading: "native", ...replyAttachmentEcho, signature: signatureOutcome(inbox, { include_signature: includeSignature }) };
       // The card (2026-10-26). This branch returned bare `jsonOk` since the
       // card shipped, so an Outlook reply mounted "Draft: no preview for this
       // result." while the tool description told the model it was in a card.
@@ -33930,7 +34034,7 @@ async function executeCreateReplyDraft(
     const created = inbox.provider === "gmail" ? await gmailCreateDraft(inbox, params) : await imapCreateDraft(inbox, params);
     // Opens the draft's line (draft-lineage.ts). Fail-soft.
     const replyRevision = await recordDraftLine(apiKey, inbox, null, created.draft_id, "agent", created.created_at);
-    const output: DraftReplyResult = { ...created, in_reply_to: messageId, threading: inbox.provider === "gmail" ? "native" : "standards_based", ...replyAttachmentEcho, signature: signatureOutcome(inbox, { include_signature: includeSignature }), quote_kept: quotedTextLine(params.body) >= 0 };
+    const output: DraftReplyResult = { ...created, ...draftReplyIds(messageId, inReplyTo), threading: inbox.provider === "gmail" ? "native" : "standards_based", ...replyAttachmentEcho, signature: signatureOutcome(inbox, { include_signature: includeSignature }), quote_kept: quotedTextLine(params.body) >= 0 };
     // MCP Apps (contract §8) — see the note in executeCreateDraft. This is the
     // one path that can populate `draft.in_reply_to`: `messageId` is a SERVER
     // message id the caller just used, so the card can offer to open it. A
@@ -35279,6 +35383,9 @@ async function executeSendDraft(
   // now says what is known and nothing else (DRAFT_SENT_RECEIPT_DETAIL).
   // `draft_removed` is bookkeeping for the lineage, never part of the result.
   const { draft_removed: draftRemoved, ...sentPayload } = sendResult;
+  // rfc_message_id here, not only in the dispatch's rfcIdOutcome: a receipt
+  // card merges into structuredContent, and rfcIdOutcome leaves that shape alone.
+  const sentFields = withRfcMessageIdFields(sentPayload as unknown as Record<string, unknown>);
   // A draft that outlived its send (draft-removal.ts) is said so, to the model
   // and on the card, rather than left for someone to find in Drafts.
   if (draftRemoved === false) noteForResult(DRAFT_KEPT_AFTER_SEND_NOTE);
@@ -35326,7 +35433,7 @@ async function executeSendDraft(
     recordCollisionPass(collision, apiKey),
   ]);
   return {
-    result: draftCardToolResult(sentPayload as unknown as Record<string, unknown>, sentCard),
+    result: draftCardToolResult(sentFields, sentCard),
     logStatus: "success", logErrorCode: null,
   };
 }

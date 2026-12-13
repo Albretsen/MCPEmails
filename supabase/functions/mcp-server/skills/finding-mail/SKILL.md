@@ -31,8 +31,10 @@ If a search times out, do not repeat it: list the folder, or search `from` or `s
 
 ## Which folders a search covers
 
-- Without `include_folders`: IMAP searches INBOX only. Gmail and Outlook search every folder except the trash (and Spam on Gmail). An IMAP result names what it covered in `searched_folders`, so `total: 0` there means "not in these folders", not "does not exist".
-- `include_folders` replaces that default: only the folders named are searched. Add `inbox` to keep INBOX, for example `["inbox", "archive", "sent"]`. Under `inbox_id: "all"` the aliases resolve per inbox. There is no "every folder" value: to search all of an IMAP inbox, pass every name from `folder_list`.
+- Without `include_folders`: IMAP searches INBOX only. Gmail and Outlook search every folder except the trash (and Spam on Gmail). An IMAP search lists the folders it covered in `searched_folders` (under `inbox_id: "all"`, per inbox in `inboxes[]`), so `total: 0` there means "not in these folders", not "does not exist".
+- `include_folders` replaces that default: only the folders named are searched. Add `inbox` to keep INBOX, for example `["inbox", "archive", "sent"]`. Under `inbox_id: "all"` the aliases resolve per inbox.
+- `include_folders: ["*"]` searches every folder. On IMAP that leaves out trash and spam unless you also name them, as in `["*", "trash"]`; on Gmail and Outlook it is the same as omitting `include_folders`. If the server runs out of time, a note names the folders not searched.
+- Each search row carries `rfc_message_id`. The same value in two rows is one message (for example a mail and its Sent copy in another inbox): count it once.
 - On IMAP, mail the user sent is in the Sent folder, so include `sent` when it could be there.
 
 ## Folder names by provider
