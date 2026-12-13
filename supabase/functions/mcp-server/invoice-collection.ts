@@ -19,6 +19,7 @@ export type ScanMessage = {
   subject: string;
   sender: string;
   supplier?: string;
+  wireBytes?: number;
   hasAttachments: boolean;
 };
 
@@ -47,6 +48,9 @@ const supported = (m: Manifest) =>
 const PAGE_SIZE = 50;
 const MAX_FILES = 6;
 const MAX_SOURCE_MESSAGES = 5;
+// IMAP reads the whole MIME envelope before decoding individual files.
+// Allow a 15 MiB base64 document with wrapping, headers and a text body.
+const MAX_WIRE_BYTES = 22 * 1024 * 1024;
 
 // FETCH responses can arrive in a different order from the UID SEARCH slice.
 // Resume offsets must always refer to the same newest-first sequence, even
@@ -110,6 +114,7 @@ export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan
   let bytesRead = 0;
   let files = 0;
   let sources = 0;
+  let wireBytes = 0;
   for (const [index, message] of messages.entries()) {
     const sender = message.sender.toLowerCase().trim();
     const timestamp = Date.parse(message.date);
@@ -131,7 +136,22 @@ export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan
     const evidence = { subject: message.subject, company: scan.company, approvalRequired: mailbox.approvalRequired };
     // Unsupported attachments and standalone billing messages can still
     // require an entire IMAP message fetch. Count them towards the budget.
-    if (message.hasAttachments || couldBeBodyInvoice(message.subject)) sources++;
+    if (message.hasAttachments || couldBeBodyInvoice(message.subject)) {
+      const size = message.wireBytes ?? 0;
+      if (size > MAX_WIRE_BYTES) {
+        const fields = classifyInvoice({ ...evidence, filename: "", text: "", verified: false, obstacle: "too_large" });
+        if (fields) {
+          items.push({
+            ...common, ...fields, attachmentId: "", filename: "", contentType: "",
+            hash: await sha256Hex(new TextEncoder().encode("oversize:" + mailbox.email + ":" + message.id)),
+          });
+        }
+        continue;
+      }
+      if (wireBytes + size > MAX_WIRE_BYTES) return { items, cursor: (offset + index) + ":0" };
+      wireBytes += size;
+      sources++;
+    }
     const attachments = message.hasAttachments ? await mailbox.attachments(message.id) : null;
     const eligible = attachments?.manifest.filter((entry) => {
       if (!supported(entry)) return false;

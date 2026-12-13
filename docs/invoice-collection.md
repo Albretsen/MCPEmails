@@ -28,7 +28,10 @@ message has no suitable attachment, a labelled number, date, currency and
 total can produce a review-only PDF summary. This is a reference copy.
 Reopening it regenerates the PDF and checks its digest. The original
 email stays in the mailbox. Both OCR and email summaries require manual
-approval. Each source file is limited to 15 MiB. A ZIP contains at most
+approval. Each source file is limited to 15 MiB. IMAP collection checks
+the total message size before download. Above 22 MiB including encoding
+and other attachments, a billing subject gets a review notice instead.
+A ZIP contains at most
 25 source files (50 MiB total) and a UTF-8 invoices.csv manifest.
 
 The dashboard filters by UTC receipt month and searches the allowed

@@ -400,6 +400,7 @@ export interface ImapMessageSummary {
 
 /** One row of {@link ImapClient.fetchHeaderFields}. */
 export interface ImapHeaderFieldsRow {
+  sizeBytes?: number;
   uid: number;
   flags: string[];
   /** INTERNALDATE as ISO 8601, or null when the server sent none we can read. */
@@ -2158,7 +2159,7 @@ export class ImapClient {
   fetchHeaderFields(
     uids: number[],
     fields: readonly string[],
-    options: { maxLiteralBytes?: number } = {},
+    options: { maxLiteralBytes?: number; includeSize?: boolean } = {},
   ): Promise<ImapHeaderFieldsRow[]> {
     if (uids.length === 0) return Promise.resolve([]);
     if (fields.length === 0 || fields.some((f) => !/^[A-Za-z0-9-]+$/.test(f))) {
@@ -2167,7 +2168,7 @@ export class ImapClient {
     return this.runExclusive(async () => {
       const tag = this.nextTag();
       await this.write(
-        `${tag} UID FETCH ${toUidSet(uids)} (UID FLAGS INTERNALDATE BODY.PEEK[HEADER.FIELDS (${
+        `${tag} UID FETCH ${toUidSet(uids)} (UID FLAGS INTERNALDATE${options.includeSize ? " RFC822.SIZE" : ""} BODY.PEEK[HEADER.FIELDS (${
           fields.map((f) => f.toUpperCase()).join(" ")
         })])${CRLF}`,
       );
@@ -3842,10 +3843,14 @@ export function parseHeaderFieldsFetchLine(line: string): ImapHeaderFieldsRow | 
   let flags: string[] = [];
   let internalDate: string | null = null;
   let headers = "";
+  let sizeBytes: number | undefined;
   for (let i = 0; i < attrs.length; i++) {
     const key = attrs[i];
     if (key === "UID" && typeof attrs[i + 1] === "string") {
       uid = Number(attrs[++i]);
+    } else if (key === "RFC822.SIZE" && typeof attrs[i + 1] === "string") {
+      const size = Number(attrs[++i]);
+      if (Number.isSafeInteger(size) && size >= 0) sizeBytes = size;
     } else if (key === "FLAGS" && Array.isArray(attrs[i + 1])) {
       flags = (attrs[++i] as Token[]).filter((t): t is string => typeof t === "string");
     } else if (key === "INTERNALDATE" && typeof attrs[i + 1] === "string") {
@@ -3861,7 +3866,7 @@ export function parseHeaderFieldsFetchLine(line: string): ImapHeaderFieldsRow | 
       i += 3;
     }
   }
-  return Number.isInteger(uid) && uid > 0 ? { uid, flags, internalDate, headers } : null;
+  return Number.isInteger(uid) && uid > 0 ? { uid, flags, internalDate, headers, ...(sizeBytes === undefined ? {} : { sizeBytes }) } : null;
 }
 
 /**

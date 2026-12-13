@@ -458,3 +458,8 @@ Deno.test("Outlook scan: a failing header get truncates, a list error throws", a
     fetchListHeaderRecords({ provider: "outlook", budget: budget(), now: () => NOW, fetch: broken }, { days: 90, limit: 10 })
   );
 });
+
+Deno.test("header field reads retain the optional wire size independently of the literal", () => {
+  assertEquals(parseHeaderFieldsFetchLine('* 1 FETCH (UID 41 RFC822.SIZE 91000000 FLAGS ())')?.sizeBytes, 91000000);
+  assertEquals(parseHeaderFieldsFetchLine('* 1 FETCH (UID 41 FLAGS ())')?.sizeBytes, undefined);
+});
