@@ -46,6 +46,19 @@ const supported = (m: Manifest) =>
   /\.(pdf|jpe?g|png)$/i.test(m.filename) || /^(application\/pdf|image\/(jpeg|png))$/i.test(m.mime_type);
 const PAGE_SIZE = 50;
 const MAX_FILES = 6;
+const MAX_SOURCE_MESSAGES = 5;
+
+// FETCH responses can arrive in a different order from the UID SEARCH slice.
+// Resume offsets must always refer to the same newest-first sequence, even
+// when a page ends mid-message. Reject a partial fetch instead of skipping it.
+export function invoiceUidOrder<T extends { uid: number }>(page: number[], rows: T[]): T[] {
+  const byUid = new Map(rows.map((row) => [row.uid, row]));
+  return page.map((uid) => {
+    const row = byUid.get(uid);
+    if (!row) throw new Error("incomplete_search");
+    return row;
+  });
+}
 
 async function loadFile(entry: Manifest, data: string, mailbox: InvoiceMailbox) {
   const bytes = mailbox.decode(data);
@@ -96,6 +109,7 @@ export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan
   const items: InvoiceCandidate[] = [];
   let bytesRead = 0;
   let files = 0;
+  let sources = 0;
   for (const [index, message] of messages.entries()) {
     const sender = message.sender.toLowerCase().trim();
     const timestamp = Date.parse(message.date);
@@ -104,7 +118,7 @@ export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan
     }
     // Always advance at least one message. Cut a page before another costly
     // provider request, including messages with only unsupported attachments.
-    if (index && (files >= MAX_FILES || performance.now() - started > 24_000)) {
+    if (index && (sources >= MAX_SOURCE_MESSAGES || files >= MAX_FILES || performance.now() - started > 16_000)) {
       return { items, cursor: (offset + index) + ":0" };
     }
     const supplier = neutralizeText(message.supplier ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
@@ -115,6 +129,9 @@ export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan
       messageId: message.id,
     };
     const evidence = { subject: message.subject, company: scan.company, approvalRequired: mailbox.approvalRequired };
+    // Unsupported attachments and standalone billing messages can still
+    // require an entire IMAP message fetch. Count them towards the budget.
+    if (message.hasAttachments || couldBeBodyInvoice(message.subject)) sources++;
     const attachments = message.hasAttachments ? await mailbox.attachments(message.id) : null;
     const eligible = attachments?.manifest.filter((entry) => {
       if (!supported(entry)) return false;
