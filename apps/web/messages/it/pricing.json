@@ -6,8 +6,8 @@
   "hero": {
     "eyebrow": "Prezzi",
     "titleLine1": "Una casella, gratis.",
-    "titleLine2": "Tre caselle, $9.",
-    "titleLine2Yearly": "Tre caselle, $86,40 all'anno.",
+    "titleLine2": "Azioni email illimitate, $9.",
+    "titleLine2Yearly": "Azioni email illimitate, $86,40 all'anno.",
     "lead": "Collega una casella una volta e il tuo agente può leggere, cercare, organizzare, scrivere bozze, programmare e inviare. Free copre una casella. Personal ne copre tre a $9 al mese. Pro ne copre fino a 10 per chi gestisce un'attività da solo, con un unico accesso. Business include 10 caselle di posta, costa $3 al mese per ogni casella in più e fa accedere tutto il tuo team senza costi aggiuntivi."
   },
   "billing": {
@@ -39,13 +39,13 @@
     },
     "personal": {
       "name": "Personal",
-      "desc": "Tre caselle di posta per una persona o una piccola attività: quella di lavoro, quella personale o i primi indirizzi della tua azienda.",
+      "desc": "Il tuo agente può continuare a lavorare oltre le 150 azioni al mese, anche se usi una sola casella.",
       "cta": "Passa a Personal",
       "ctaGrandfathered": "Hai già caselle illimitate",
       "features": [
-        "Tutto ciò che offre Free",
+        "Azioni email illimitate (uso corretto)",
         "3 caselle collegate",
-        "Azioni email illimitate",
+        "Tutto ciò che offre Free",
         "Limite di picco 2 volte più alto",
         "Assistenza prioritaria via email"
       ]

@@ -182,7 +182,7 @@
   "pricing": {
     "mostPopular": "Am beliebtesten",
     "eyebrow": "Preise",
-    "title": "Preis pro Postfach. Keine Abrechnung nach Verbrauch in bezahlten Tarifen.",
+    "title": "Unbegrenzte E-Mail-Aktionen in allen kostenpflichtigen Tarifen",
     "sub": "Free verbindet ein Postfach mit 150 E-Mail-Aktionen pro Monat. Personal verbindet drei. Pro verbindet bis zu 10 für eine Person, die ein Unternehmen führt. Business enthält 10 Postfächer, jedes weitere kostet $3 pro Monat, und Platz für Ihr ganzes Team ist auch dabei.",
     "perForever": "/dauerhaft",
     "perMonth": "/Monat",
@@ -204,10 +204,11 @@
       },
       "personal": {
         "name": "Personal",
-        "desc": "Drei Postfächer für eine Person oder ein kleines Unternehmen: beruflich, privat oder die ersten Firmenadressen.",
+        "desc": "Ihr Agent kann auch nach 150 Aktionen im Monat weiterarbeiten, selbst wenn Sie nur ein Postfach nutzen.",
         "features": [
-          "Alles aus Free",
+          "Unbegrenzte E-Mail-Aktionen (Fair Use)",
           "3 verbundene Postfächer",
+          "Alles aus Free",
           "2x höheres Burst-Ratenlimit",
           "Bevorzugter E-Mail-Support"
         ],

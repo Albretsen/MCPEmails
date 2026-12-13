@@ -182,7 +182,7 @@
   "pricing": {
     "mostPopular": "Mais popular",
     "eyebrow": "Preços",
-    "title": "Preço por caixa de entrada. Sem medição nos planos pagos.",
+    "title": "Ações de e-mail ilimitadas em todos os planos pagos",
     "sub": "O Free conecta uma caixa de entrada com 150 ações de e-mail por mês. O Personal conecta três. O Pro conecta até 10 para uma pessoa que toca um negócio. O Business inclui 10 caixas de correio, cobra US$ 3 por mês por cada extra e tem espaço para toda a sua equipe.",
     "perForever": "/para sempre",
     "perMonth": "/mês",
@@ -204,10 +204,11 @@
       },
       "personal": {
         "name": "Personal",
-        "desc": "Três caixas de correio para uma pessoa ou um pequeno negócio: trabalho, pessoal ou os primeiros endereços da sua empresa.",
+        "desc": "Seu agente pode continuar trabalhando após 150 ações por mês, mesmo que você use apenas uma caixa de entrada.",
         "features": [
-          "Tudo do Free",
+          "Ações de e-mail ilimitadas (uso justo)",
           "3 caixas de entrada conectadas",
+          "Tudo do Free",
           "Limite de pico 2x maior",
           "Suporte prioritário por e-mail"
         ],

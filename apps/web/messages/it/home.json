@@ -182,7 +182,7 @@
   "pricing": {
     "mostPopular": "Il più scelto",
     "eyebrow": "Prezzi",
-    "title": "Il prezzo dipende dalle caselle. Nessun limite a consumo nei piani a pagamento.",
+    "title": "Azioni email illimitate con tutti i piani a pagamento",
     "sub": "Free collega una casella con 150 azioni email al mese. Personal ne collega tre. Pro ne collega fino a 10, per chi gestisce un'attività da solo. Business include 10 caselle di posta, aggiunge $3 al mese per ogni casella in più e ha spazio per tutto il tuo team.",
     "perForever": "/per sempre",
     "perMonth": "/mese",
@@ -204,10 +204,11 @@
       },
       "personal": {
         "name": "Personal",
-        "desc": "Tre caselle di posta per una persona o una piccola attività: quella di lavoro, quella personale o i primi indirizzi della tua azienda.",
+        "desc": "Il tuo agente può continuare a lavorare oltre le 150 azioni al mese, anche se usi una sola casella.",
         "features": [
-          "Tutto ciò che offre Free",
+          "Azioni email illimitate (uso corretto)",
           "3 caselle collegate",
+          "Tutto ciò che offre Free",
           "Limite di picco 2 volte più alto",
           "Assistenza prioritaria via email"
         ],

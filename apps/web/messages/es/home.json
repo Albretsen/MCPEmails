@@ -182,7 +182,7 @@
   "pricing": {
     "mostPopular": "Más popular",
     "eyebrow": "Precios",
-    "title": "Precio por bandeja. Sin medición en los planes de pago.",
+    "title": "Acciones de correo ilimitadas en todos los planes de pago",
     "sub": "Gratis conecta una bandeja con 150 acciones de correo al mes. Personal conecta tres. Pro conecta hasta 10 para una persona que lleva un negocio. Business incluye 10 buzones, suma $3 al mes por cada uno extra y tiene sitio para todo tu equipo.",
     "perForever": "/para siempre",
     "perMonth": "/mes",
@@ -204,10 +204,11 @@
       },
       "personal": {
         "name": "Personal",
-        "desc": "Tres buzones para una persona o una empresa pequeña: el del trabajo, el personal o las primeras direcciones de tu empresa.",
+        "desc": "Tu agente puede seguir trabajando después de 150 acciones al mes, aunque solo uses una bandeja.",
         "features": [
-          "Todo lo del plan Gratis",
+          "Acciones de correo ilimitadas (uso justo)",
           "3 bandejas conectadas",
+          "Todo lo del plan Gratis",
           "Límite de ráfaga 2x más alto",
           "Soporte prioritario por correo"
         ],

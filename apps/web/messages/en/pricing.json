@@ -6,8 +6,8 @@
   "hero": {
     "eyebrow": "Pricing",
     "titleLine1": "One inbox, free.",
-    "titleLine2": "Three inboxes, $9.",
-    "titleLine2Yearly": "Three inboxes, $86.40 a year.",
+    "titleLine2": "Unlimited email actions, $9.",
+    "titleLine2Yearly": "Unlimited email actions, $86.40 a year.",
     "lead": "Connect a mailbox once and your agent can read, search, organise, draft, schedule and send. Free covers one inbox. Personal covers three for $9 a month. Pro covers up to 10 for one person running a business, on one login. Business includes 10 mailboxes, charges $3 a month for each one after that, and lets everyone on your team sign in at no extra cost."
   },
   "billing": {
@@ -39,13 +39,13 @@
     },
     "personal": {
       "name": "Personal",
-      "desc": "Three mailboxes for one person or one small business: work, personal, or your first company addresses.",
+      "desc": "Keep your agent working past 150 actions a month, even if you only use one inbox.",
       "cta": "Get Personal",
       "ctaGrandfathered": "You already have unlimited inboxes",
       "features": [
-        "Everything in Free",
+        "Unlimited email actions (fair use applies)",
         "3 connected inboxes",
-        "Unlimited email actions",
+        "Everything in Free",
         "2x higher burst rate limit",
         "Priority email support"
       ]

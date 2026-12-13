@@ -182,7 +182,7 @@
   "pricing": {
     "mostPopular": "Le plus populaire",
     "eyebrow": "Tarifs",
-    "title": "Un tarif par boîte. Aucun comptage sur les offres payantes.",
+    "title": "Actions e-mail illimitées avec toutes les offres payantes",
     "sub": "Gratuit connecte une boîte avec 150 actions e-mail par mois. Personal en connecte trois. Pro en connecte jusqu'à 10 pour une personne qui gère une entreprise. Business inclut 10 boîtes, ajoute 3 $ par mois par boîte en plus et accueille toute votre équipe.",
     "perForever": "/pour toujours",
     "perMonth": "/mois",
@@ -204,10 +204,11 @@
       },
       "personal": {
         "name": "Personal",
-        "desc": "Trois boîtes pour une personne ou une petite entreprise : le travail, le personnel ou les premières adresses de votre société.",
+        "desc": "Votre agent continue de travailler au-delà de 150 actions par mois, même si vous utilisez une seule boîte.",
         "features": [
-          "Tout ce que contient l'offre Gratuit",
+          "Actions e-mail illimitées (usage équitable)",
           "3 boîtes connectées",
+          "Tout ce que contient l'offre Gratuit",
           "Limite de pointe 2x plus élevée",
           "Support prioritaire par e-mail"
         ],

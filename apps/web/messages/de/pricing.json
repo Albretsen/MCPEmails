@@ -6,8 +6,8 @@
   "hero": {
     "eyebrow": "Preise",
     "titleLine1": "Ein Postfach, kostenlos.",
-    "titleLine2": "Drei Postfächer, $9.",
-    "titleLine2Yearly": "Drei Postfächer, $86,40 pro Jahr.",
+    "titleLine2": "Unbegrenzte E-Mail-Aktionen, $9.",
+    "titleLine2Yearly": "Unbegrenzte E-Mail-Aktionen, $86,40 pro Jahr.",
     "lead": "Verbinden Sie ein Postfach einmal, und Ihr Agent kann lesen, suchen, organisieren, entwerfen, planen und senden. Free umfasst ein Postfach. Personal umfasst drei für $9 pro Monat. Pro umfasst bis zu 10 für eine Person, die ein Unternehmen führt, mit einem Login. Business enthält 10 Postfächer, berechnet $3 pro Monat für jedes weitere, und Ihr ganzes Team kann sich ohne Aufpreis anmelden."
   },
   "billing": {
@@ -39,13 +39,13 @@
     },
     "personal": {
       "name": "Personal",
-      "desc": "Drei Postfächer für eine Person oder ein kleines Unternehmen: beruflich, privat oder die ersten Firmenadressen.",
+      "desc": "Ihr Agent kann auch nach 150 Aktionen im Monat weiterarbeiten, selbst wenn Sie nur ein Postfach nutzen.",
       "cta": "Personal wählen",
       "ctaGrandfathered": "Sie haben bereits unbegrenzt viele Postfächer",
       "features": [
-        "Alles aus Free",
+        "Unbegrenzte E-Mail-Aktionen (Fair Use)",
         "3 verbundene Postfächer",
-        "Unbegrenzte E-Mail-Aktionen",
+        "Alles aus Free",
         "2x höheres Burst-Ratenlimit",
         "Bevorzugter E-Mail-Support"
       ]

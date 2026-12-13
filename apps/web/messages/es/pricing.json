@@ -6,8 +6,8 @@
   "hero": {
     "eyebrow": "Precios",
     "titleLine1": "Una bandeja, gratis.",
-    "titleLine2": "Tres bandejas, $9.",
-    "titleLine2Yearly": "Tres bandejas, $86,40 al año.",
+    "titleLine2": "Acciones de correo ilimitadas, $9.",
+    "titleLine2Yearly": "Acciones de correo ilimitadas, $86,40 al año.",
     "lead": "Conecta un buzón una vez y tu agente podrá leer, buscar, organizar, redactar, programar y enviar. Gratis cubre una bandeja. Personal cubre tres por $9 al mes. Pro cubre hasta 10 para una persona que lleva un negocio, con un solo inicio de sesión. Business incluye 10 buzones, cobra $3 al mes por cada uno adicional y deja que todo tu equipo inicie sesión sin coste extra."
   },
   "billing": {
@@ -39,13 +39,13 @@
     },
     "personal": {
       "name": "Personal",
-      "desc": "Tres buzones para una persona o una empresa pequeña: el del trabajo, el personal o las primeras direcciones de tu empresa.",
+      "desc": "Tu agente puede seguir trabajando después de 150 acciones al mes, aunque solo uses una bandeja.",
       "cta": "Obtener Personal",
       "ctaGrandfathered": "Ya tienes bandejas ilimitadas",
       "features": [
-        "Todo lo del plan Gratis",
+        "Acciones de correo ilimitadas (uso justo)",
         "3 bandejas conectadas",
-        "Acciones de correo ilimitadas",
+        "Todo lo del plan Gratis",
         "Límite de ráfaga 2x más alto",
         "Soporte prioritario por correo"
       ]
