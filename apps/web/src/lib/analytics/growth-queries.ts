@@ -31,6 +31,7 @@
 
 import { revalidateTag, unstable_cache } from 'next/cache';
 import { createServiceRoleClient } from '@/lib/supabase/service';
+import { createGate } from '@/lib/analytics/rpc-gate';
 import type { Database } from '@/types/database.types';
 import type {
   GmailCapSummaryRow,
@@ -188,12 +189,21 @@ type RpcArgs = Record<string, number | string | string[] | Record<string, number
 /** Every RPC the generated schema knows about. A typo is a compile error. */
 type RpcName = keyof Database['public']['Functions'];
 
+/**
+ * How many growth RPCs may run at once per function instance. A cold board
+ * starts ~36 together; all at once they starved the database's 2 cores and hit
+ * the 8 s statement timeout (see rpc-gate.ts). Four keeps both cores busy
+ * without queueing inside Postgres.
+ */
+const GROWTH_RPC_CONCURRENCY = 4;
+const rpcGate = createGate(GROWTH_RPC_CONCURRENCY);
+
 async function callRpc<T>(fn: RpcName, args: RpcArgs): Promise<T[]> {
   const service = createServiceRoleClient();
   // The NAME is checked against the schema; the ARGUMENTS cannot be, because
   // this helper dispatches ~45 different functions through one signature and
   // PostgrestClient.rpc wants the arg type of one named function.
-  const { data, error } = await service.rpc(fn, args as never);
+  const { data, error } = await rpcGate(() => service.rpc(fn, args as never));
   if (error) throw new Error(error.message);
   // A `RETURNS TABLE` function comes back as an array. Tolerate a scalar/record
   // shape too, so a harmless change on the SQL side cannot blank a section.
