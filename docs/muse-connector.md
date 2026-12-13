@@ -62,3 +62,9 @@ Keep app-only tools out of model actions. Respect visibility metadata. The follo
 ## Data handling
 
 Mail is fetched from the provider and returned to the requesting client. MCPEmails does not retain the bodies of ordinary reads or immediate sends. Provider credentials are encrypted at rest. Scheduled and approval-held content is retained for delivery or review and cleared seven days after completion or expiry. Activity records, reminder data and automation logs have separate retention periods. Revoke the OAuth connection in the dashboard to terminate access. See the [privacy policy](https://mcpemails.com/privacy) for processors, retention and deletion, [terms](https://mcpemails.com/terms), [support](https://mcpemails.com/help) and [security](https://mcpemails.com/security).
+
+### What the data categories mean
+
+The connector handles email. A user can choose to read a message or open an attachment containing health or financial details, coordinates, biometric or genetic records, government identifiers, personal beliefs or information about children. These categories describe possible contents of unstructured mail. MCPEmails does not require those details to connect an inbox, maintain a separate database of those attributes or perform biometric identification. Correspondent lookup searches names and email addresses in the user's own mailbox headers. It does not search an external identity database.
+
+Our [data processing agreement](https://mcpemails.com/dpa) identifies the infrastructure providers that operate the connector. Supabase handles authentication, storage and mailbox requests. Vercel hosts the web endpoint. For some providers, a Hetzner relay passes the encrypted mail connection through without decrypting its contents.
