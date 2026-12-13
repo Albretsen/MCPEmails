@@ -588,6 +588,44 @@ Deno.test("a forward without attachments drops only the non-inline files from th
   assertEquals(calls.length, 4);
 });
 
+Deno.test("a forward with attachments lists the files it keeps; a failed listing never fails it", async () => {
+  let draft: Awaited<ReturnType<typeof graphPrepareResponseDraft>> | null = null;
+  await withFetch(
+    [
+      () => json(201, { id: "fw-2", body: { contentType: "html", content: "<body>fwd</body>" } }),
+      () => empty(200),
+      () =>
+        json(200, {
+          value: [
+            { id: "a1", name: "logo.png", size: 900, isInline: true, "@odata.type": "#microsoft.graph.fileAttachment" },
+            { id: "a2", name: "big.pdf", size: 1234, isInline: false, "@odata.type": "#microsoft.graph.fileAttachment" },
+          ],
+        }),
+    ],
+    async () => {
+      draft = await graphPrepareResponseDraft("tok", {
+        messageId: "m", kind: "createForward", patch: {}, text: "fyi", listFileAttachments: true,
+      });
+    },
+  );
+  assertEquals(draft!.fileAttachments, [{ name: "big.pdf", size: 1234 }]);
+
+  const calls = await withFetch(
+    [
+      () => json(201, { id: "fw-3", body: { contentType: "html", content: "<body>fwd</body>" } }),
+      () => empty(200),
+      () => json(500, { error: { code: "x" } }),
+    ],
+    async () => {
+      draft = await graphPrepareResponseDraft("tok", {
+        messageId: "m", kind: "createForward", patch: {}, text: "fyi", listFileAttachments: true,
+      });
+    },
+  );
+  assertEquals(draft!.fileAttachments, null);
+  assertEquals(calls.length, 3, "no draft delete after a failed listing");
+});
+
 Deno.test("mergeResponseBody puts HTML after <body> and prepends plain text to a text draft", () => {
   const merged = mergeResponseBody(
     { contentType: "html", content: '<html><body dir="ltr"><p>quote</p></body></html>' },

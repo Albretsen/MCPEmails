@@ -131,3 +131,36 @@ Deno.test("legacy clients see no change: no skills/* methods and no skill:// fil
   // And the files are really there for a modern client.
   assert(Object.keys(SKILL_FILES).includes("finding-mail/SKILL.md"));
 });
+
+Deno.test("resources/list: a modern client sees each SKILL.md beside the card; legacy, off and OpenAI do not", async () => {
+  const skillUris = (body: { result: { resources: { uri: string }[] } }) =>
+    body.result.resources.map((r) => r.uri).filter((u) => u.startsWith("skill://"));
+  const out = await run(world(), modern("resources/list"), ALL);
+  const listed = out.body.result.resources;
+  assert(listed.some((r: { uri: string }) => r.uri.startsWith("ui://")), "the card is still listed");
+  assertEquals(skillUris(out.body), [
+    "skill://attachments/SKILL.md",
+    "skill://finding-mail/SKILL.md",
+    "skill://organizing-mail/SKILL.md",
+    "skill://rules/SKILL.md",
+    "skill://sending-mail/SKILL.md",
+  ]);
+  const rules = listed.find((r: { uri: string }) => r.uri === "skill://rules/SKILL.md");
+  assertEquals(rules.name, "rules");
+  assertEquals(rules.mimeType, "text/markdown");
+  assert(rules.description.startsWith("Load before"), rules.description);
+
+  const off = await run(world(), modern("resources/list"), { ...ALL, MCP_SKILLS: "off" });
+  assertEquals(skillUris(off.body), []);
+  const legacy = await run(world(), rpc("resources/list", {}), ALL);
+  assertEquals(skillUris(legacy.body), []);
+  const openai = await run(world(), rpc("resources/list", {
+    _meta: {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientInfo": { name: "openai-mcp", version: "1.0.0" },
+      "io.modelcontextprotocol/clientCapabilities": {},
+    },
+  }, { headers: { "mcp-protocol-version": "2026-07-28", "mcp-method": "resources/list" } }), ALL);
+  assertEquals(openai.status, 200);
+  assertEquals(skillUris(openai.body), [], "the per-operation listing has no skills pointer either");
+});

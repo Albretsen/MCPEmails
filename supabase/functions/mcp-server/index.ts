@@ -92,6 +92,7 @@ import {
   isSkillUri,
   serverSkillsSettings,
   SKILLS_EXTENSION_ID,
+  skillResourceListEntries,
   skillResourceReadResult,
   skillsEnabled,
   skillsGetResult,
@@ -520,7 +521,9 @@ import { purgedRoleFromFlags } from "./triage-forbidden-destinations.ts";
 import { sendViaSmtp, SmtpAuthError, SmtpContentRefusedError, SmtpNotSentError, SmtpSenderRefusedError } from "./smtp-client.ts";
 import {
   attachmentFilenameFor,
+  base64DecodedSize,
   buildRelayForwardMime,
+  type ForwardedFile,
   bytesToSingleByteString,
   composeIntroHtml,
   composeIntroText,
@@ -5559,6 +5562,15 @@ async function routeModernMethod(
         }),
       }
       : (await routeSkillsMethod(req, id)) ?? await routeMethod(req, apiKey, ctx);
+    // The SKILL.md files join the card in resources/list, for the same clients
+    // whose instructions point at them (not the per-operation OpenAI listing).
+    if (
+      req.method === "resources/list" && skillsEnabled() && "result" in routed &&
+      !(isOpenAiClientName(modern.clientName) || isOpenAiOAuthKeyName(apiKey.name))
+    ) {
+      const listed = routed.result as { resources?: unknown[] };
+      if (Array.isArray(listed.resources)) listed.resources = [...listed.resources, ...await skillResourceListEntries()];
+    }
     if ((req.method === "server/discover" || req.method === "tools/list") && !INTROSPECTION_ONLY) {
       await settleAfterResponse(
         [[
@@ -6583,7 +6595,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
     description:
       "Check whether a send went out, by the idempotency_key it used or the send_id its result " +
       "returned. Read-only: it reads MCPEmails' own records, never the mailbox, and can never " +
-      "send. status is sent, in_progress, held, scheduled, rejected, failed, unknown or not_found; " +
+      "send. status is sent, in_progress, held, scheduled, cancelled, rejected, failed, unknown or not_found; " +
       "sent is true, false or null (not decided yet). Use it after a timeout instead of " +
       "resending. Covers your own sends for as long as the activity log keeps them.",
     requiredScope: "read:email",
@@ -8386,7 +8398,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
           type: "integer",
           minimum: 1,
           maximum: 365,
-          description: "Due this many whole days from now. Pass this or due_at.",
+          description: "Due this many whole days after the message was sent (from now if its date is unknown). Pass this or due_at.",
         },
         due_at: {
           type: "string",
@@ -9450,7 +9462,7 @@ const TOOL_OUTPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
   send_status: {
     type: "object",
     properties: {
-      status: { type: "string", description: "sent, in_progress, held, scheduled, rejected, failed, unknown or not_found." },
+      status: { type: "string", description: "sent, in_progress, held, scheduled, cancelled, rejected, failed, unknown or not_found." },
       sent: { type: ["boolean", "null"], description: "true: it went out. false: it did not and will not. null: not decided or not known." },
       safe_to_send_again: { type: "boolean" },
       send_id: { type: ["string", "null"] },
@@ -20200,6 +20212,14 @@ interface ForwardEmailResult {
   subject: string;
   /** Always "sent" on success. */
   status: "sent";
+  /**
+   * Files carried over from the original (1 with as_attachment: the .eml).
+   * Files the caller added are not counted. Absent when Outlook could not list
+   * them; the forward itself went out.
+   */
+  attachments_forwarded?: number;
+  /** Every file on the sent message, for the sent card. Never in the JSON result. */
+  sent_files?: ForwardedFile[];
 }
 
 // ---------------------------------------------------------------------------
@@ -20298,7 +20318,7 @@ async function forwardRelayMessage(
   });
 
   // STAGE "compose": still nothing on the wire.
-  const { fwdSubject, bytes, messageId } = preTransmissionSync("compose", () => {
+  const { fwdSubject, bytes, messageId, files, originalFiles } = preTransmissionSync("compose", () => {
     const { headerBlock } = splitRawMessage(original.bytes);
     const summary = summarizeOriginal(headerBlock);
     const fwdSubject = makeForwardSubject(summary.subject);
@@ -20325,7 +20345,7 @@ async function forwardRelayMessage(
       ...(params.ruleForward ? { extraHeaders: [`${RULE_FORWARD_HEADER}: 1`] } : {}),
       ...(params.extraAttachments?.length ? { extraAttachments: params.extraAttachments } : {}),
     });
-    return { fwdSubject, bytes: relay.bytes, messageId };
+    return { fwdSubject, bytes: relay.bytes, messageId, files: relay.files, originalFiles: relay.originalFiles };
   });
 
   const sent = await transmitRawMessage(inbox, bytes, messageId, params);
@@ -20338,6 +20358,8 @@ async function forwardRelayMessage(
     to: params.to.map((e) => parseEmailAddress(e)),
     subject: fwdSubject,
     status: "sent",
+    attachments_forwarded: originalFiles,
+    sent_files: files,
   };
 }
 
@@ -20396,6 +20418,15 @@ async function outlookForward(
     to: params.to.map((e) => parseEmailAddress(e)),
     subject: sent.subject,
     status: "sent",
+    ...(sent.originalFiles
+      ? {
+        attachments_forwarded: sent.originalFiles.length,
+        sent_files: [
+          ...sent.originalFiles,
+          ...(params.extraAttachments ?? []).map((a) => ({ filename: a.filename, size_bytes: base64DecodedSize(a.data) })),
+        ],
+      }
+      : {}),
   };
 }
 
@@ -20408,7 +20439,14 @@ async function outlookForwardViaDraft(
   fwdSubject: string | null,
   /** as_attachment only: the original's raw bytes. */
   originalBytes: Uint8Array | null,
-): Promise<{ message_id: string; thread_id: string; sent_at: string; subject: string }> {
+): Promise<{
+  message_id: string;
+  thread_id: string;
+  sent_at: string;
+  subject: string;
+  /** The original's files on the draft, or null when Graph could not list them. */
+  originalFiles: ForwardedFile[] | null;
+}> {
   const recipients = (list: string[]) =>
     list.map((e) => {
       const p = parseEmailAddress(e);
@@ -20420,7 +20458,7 @@ async function outlookForwardViaDraft(
     bccRecipients: recipients(params.bcc),
   };
 
-  const { accessToken, draft, subject } = await preTransmission("compose", async () => {
+  const { accessToken, draft, subject, originalFiles } = await preTransmission("compose", async () => {
     const accessToken = await withFreshOutlookToken(inbox);
     if (params.asAttachment && originalBytes) {
       const subject = fwdSubject ?? "Fwd:";
@@ -20438,7 +20476,12 @@ async function outlookForwardViaDraft(
         await graphDeleteDraftQuietly(accessToken, created.id);
         throw e;
       }
-      return { accessToken, draft: created, subject };
+      return {
+        accessToken,
+        draft: created,
+        subject,
+        originalFiles: [{ filename: attachmentFilenameFor(subject), size_bytes: originalBytes.length }] as ForwardedFile[] | null,
+      };
     }
 
     const created = await graphPrepareResponseDraft(accessToken, {
@@ -20448,9 +20491,15 @@ async function outlookForwardViaDraft(
       html: params.htmlBody,
       text: params.body,
       removeFileAttachments: !params.includeAttachments,
+      listFileAttachments: true,
       ...(params.ruleForward ? { customHeaders: [{ name: RULE_FORWARD_HEADER, value: "1" }] } : {}),
     });
-    return { accessToken, draft: created, subject: created.subject ?? "" };
+    return {
+      accessToken,
+      draft: created,
+      subject: created.subject ?? "",
+      originalFiles: created.fileAttachments?.map((a) => ({ filename: a.name, size_bytes: a.size })) ?? null,
+    };
   });
 
   // Files the caller added (MCPE-36), onto the forward draft before it goes.
@@ -20480,6 +20529,7 @@ async function outlookForwardViaDraft(
     thread_id: draft.conversationId ?? "",
     sent_at: new Date().toISOString(),
     subject,
+    originalFiles,
   };
 }
 
@@ -21214,9 +21264,10 @@ async function executeForwardEmail(
     });
   }
 
-  // The note only: the forwarded original is relayed byte for byte and its
-  // attachments are not known here.
-  noteSentCard({ from: senderInbox.email_address, text: body ?? "", html: htmlBody, cc, bcc });
+  // The note only for now: the original's files are known once it is read,
+  // and are added to the card after the forward below.
+  const forwardCard: SentCardFacts = { from: senderInbox.email_address, text: body ?? "", html: htmlBody, cc, bcc };
+  noteSentCard(forwardCard);
 
   let fwdResult: ForwardEmailResult;
   try {
@@ -21340,9 +21391,12 @@ async function executeForwardEmail(
     });
   }
 
+  const { sent_files: sentFiles, ...fwdJson } = fwdResult;
+  if (sentFiles) noteSentCard({ ...forwardCard, attachments: sentFiles });
+
   // Fwd: <the original sender's subject> — same derivation as email_reply.
   return {
-    result: jsonOk(buildSentMessageEnvelope(fwdResult) as unknown as Record<string, unknown>),
+    result: jsonOk(buildSentMessageEnvelope(fwdJson) as unknown as Record<string, unknown>),
     logStatus: "success",
     logErrorCode: null,
   };

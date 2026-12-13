@@ -244,7 +244,7 @@ export function followUpDueAt(
   const hasDays = args.days !== undefined && args.days !== null;
   const hasDueAt = args.due_at !== undefined && args.due_at !== null;
   if (hasDays === hasDueAt) {
-    return { ok: false, error: "pass exactly one of `days` (whole days from now) or `due_at` (ISO 8601 with timezone)." };
+    return { ok: false, error: "pass exactly one of `days` (whole days after the message was sent) or `due_at` (ISO 8601 with timezone)." };
   }
   if (hasDays) {
     const days = parseFollowUpDays(args.days, "days");

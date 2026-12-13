@@ -133,7 +133,9 @@ export interface ExtraArgumentReview {
  * to the caller before the call, not a judgement made about it afterwards.
  */
 export const LENIENT_ACTIONS: Readonly<Record<string, readonly string[]>> = {
-  email_read: ["list", "read", "read_batch", "search", "attachment", "extract", "original"],
+  // send_status reads only our own send records, never the mailbox; a caller
+  // that adds the inbox it sent from (inbox, inbox_id) loses nothing by it.
+  email_read: ["list", "read", "read_batch", "search", "attachment", "extract", "original", "send_status"],
   email_organize: [],
   email_delete: [],
   email_compose: [],
