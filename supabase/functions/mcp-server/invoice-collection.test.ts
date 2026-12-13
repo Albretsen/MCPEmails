@@ -1,6 +1,6 @@
 import { assert, assertEquals, assertRejects } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { classifyInvoice, documentKind, invoiceFilename, invoiceMedia } from "./invoice-classifier.ts";
-import { type InvoiceMailbox, performInvoiceOperation, scanInvoicePage } from "./invoice-collection.ts";
+import { type InvoiceMailbox, invoiceUidOrder, performInvoiceOperation, scanInvoicePage } from "./invoice-collection.ts";
 import { SEND_MAX_BYTES } from "./file-limits.ts";
 
 const text = "Invoice\nInvoice number: A-102\nBill to: Demo Widgets AS\nInvoice date: 2026-10-13\nTotal: NOK 1 203,50";
@@ -353,4 +353,24 @@ Deno.test("generic scans with no filename hints are eligible for local OCR witho
   assertEquals(page.items[0].reason, "image");
   assertEquals(page.items[0].kind, "unknown");
   assertEquals(page.items[0].confident, false);
+});
+
+Deno.test("IMAP pagination resumes in UID order across reverse FETCH responses and body-only messages", async () => {
+  const uids = [9, 8, 7, 6, 5, 4, 3, 2, 1];
+  const box = mailbox({
+    search: (_since, _until, limit, offset) => {
+      const page = uids.slice(offset, offset + limit);
+      const rows = [...page].reverse().map((uid) => ({ ...message, uid, id: String(uid), hasAttachments: false }));
+      return Promise.resolve({ messages: invoiceUidOrder(page, rows), more: false });
+    },
+    readBody: (id) => Promise.resolve({
+      sender: message.sender, subject: message.subject, text: text.replace("A-102", "A-10" + id), reply: false,
+    }),
+  });
+  const first = await scanInvoicePage(box, scan);
+  assert(first.cursor);
+  const last = await scanInvoicePage(box, { ...scan, cursor: first.cursor });
+  assertEquals(last.cursor, null);
+  assertEquals([...first.items, ...last.items].map((item) => item.messageId), uids.map(String));
+  await assertRejects(async () => invoiceUidOrder([1, 2], [{ uid: 2 }]), Error, "incomplete_search");
 });
