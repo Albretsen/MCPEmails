@@ -3798,3 +3798,6 @@ RETURNS SETOF jsonb LANGUAGE sql STABLE SET search_path='' AS $$
 $$;
 REVOKE ALL ON FUNCTION public.agent_inbox_context(uuid,uuid,uuid[],text,boolean,boolean) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.agent_inbox_context(uuid,uuid,uuid[],text,boolean,boolean) TO service_role;
+
+ALTER TABLE public.activity_log ADD COLUMN IF NOT EXISTS inbox_context_state text;
+ALTER TABLE public.activity_log ADD COLUMN IF NOT EXISTS inbox_context_ms integer;

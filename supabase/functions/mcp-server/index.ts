@@ -1317,6 +1317,7 @@ if (!INTROSPECTION_ONLY) {
  * error, try again" wrapper the individual handler put around the error.
  */
 interface ActivityContext {
+  lookup?: { state: "empty" | "found" | "failed" | "unreadable"; ms: number };
   inboxId: string | null;
   /**
    * Left by the four bulk move/delete handlers for the result card with Undo
@@ -4437,6 +4438,7 @@ function buildRateLimitResponse(
  * @see Documents/Architecture/database-schema.md — `activity_log` table
  */
 interface ActivityLogParams {
+  lookup?: ActivityContext["lookup"];
   workspaceId: string;
   apiKeyId: string;
   /**
@@ -4574,7 +4576,14 @@ async function writeActivityLog(params: ActivityLogParams): Promise<void> {
     }
     : {};
 
-  let { error } = await supabase.from("activity_log").insert({ ...row, ...sendColumns });
+  const metrics = params.lookup ? {
+    inbox_context_state: params.lookup.state,
+    inbox_context_ms: params.lookup.ms,
+  } : {};
+  let { error } = await supabase.from("activity_log").insert({ ...row, ...sendColumns, ...metrics });
+  if (error && params.lookup && (error.code === "PGRST204" || error.code === "42703")) {
+    ({ error } = await supabase.from("activity_log").insert({ ...row, ...sendColumns }));
+  }
   if (error && params.send) {
     // The send columns arrived in migration 20261208160000. Running ahead of
     // it must never cost the audit row itself: write it without them.
@@ -12978,9 +12987,11 @@ function imapSessionOpener(inbox: InboxRow): () => Promise<ImapClient> {
 // legacy key. The RPC checks membership, mailbox visibility and key scope.
 // Reads run alongside existing requests and may not break mailbox access.
 async function personalContext(
-  key: ApiKeyRow, selector: string | null, catalog: boolean,
+  key: ApiKeyRow, selector: string | null, catalog: boolean, trace = activityInboxStore.getStore(),
 ): Promise<Map<string, ContextRow>> {
   if (!key.created_by || !key.scopes.includes("read:email")) return new Map();
+  const started = Date.now();
+  let state: NonNullable<ActivityContext["lookup"]>["state"] = "failed";
   try {
     const access = await proFeatureAccess(key);
     const { data, error } = await supabase.rpc("agent_inbox_context", {
@@ -12992,9 +13003,12 @@ async function personalContext(
       p_reminders: access.allowed,
     }).abortSignal(AbortSignal.timeout(1200));
     if (error || !Array.isArray(data)) return new Map();
+    state = data.length ? "found" : "empty";
     return new Map((data as ContextRow[]).map((row) => [row.inbox_id, row]));
   } catch {
     return new Map();
+  } finally {
+    if (trace) trace.lookup = { state, ms: Math.max(0, Date.now() - started) };
   }
 }
 
@@ -13199,8 +13213,11 @@ async function executeListInboxes(
     const health = inboxHealthStatus(row);
     const healthUrl = health ? reconnectUrl(row.provider, row.id) : null;
     const personal = !health && access !== "send_only" ? contexts.get(row.id) : undefined;
+    const details = personal ? await rosterContext(personal, !!filter.inbox && matchedRows.length === 1, decryptStoredToken) : null;
+    const lookup = activityInboxStore.getStore()?.lookup;
+    if (lookup && details?.personal_context?.shortcuts_unavailable) lookup.state = "unreadable";
     return {
-      ...(personal ? await rosterContext(personal, !!filter.inbox && matchedRows.length === 1, decryptStoredToken) : {}),
+      ...details,
       inbox_id: row.id,
       email_address: row.email_address,
       display_name: row.display_name ?? row.email_address,
@@ -39017,7 +39034,7 @@ async function handleToolsCall(
   }
   const idempotencyClaim = await claimOutboundIdempotency(dispatchName, rawArgs, apiKey);
   const selector = contextSelector(dispatchName, rawArgs);
-  const readingContext = selector === undefined ? null : personalContext(apiKey, selector, false);
+  const readingContext = selector === undefined ? null : personalContext(apiKey, selector, false, logCtx);
 
   // The replay, processing and conflict branches below are shared by both
   // families, but their wording was written when only sends could reach them.
@@ -39402,6 +39419,7 @@ async function handleToolsCall(
     status: logStatus,
     errorCode: logErrorCode,
     durationMs,
+    lookup: logCtx.lookup,
     // Only on a failure that produced one, plus two counted successes
     // (subscription tools, email_extract outcomes: filter those by `phase`).
     // Writing an empty object would make the column's presence useless as a
