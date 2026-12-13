@@ -98,7 +98,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   const outcome =
     product === PERSONAL_PASS_3M.id
-      ? await runPassCheckout({ locale, experimentArm: arm, surface })
+      ? await runPassCheckout({ locale, experimentArm: arm, surface, ...(country ? { country } : {}) })
       : await runCheckout({
           planId,
           interval,

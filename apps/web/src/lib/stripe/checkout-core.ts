@@ -9,6 +9,13 @@ import { stripe } from '@/lib/stripe/client';
 import { discardNewStripeCustomer, getOrCreateStripeCustomer } from '@/lib/stripe/customer';
 import { adaptivePricingParam } from '@/lib/stripe/adaptive-pricing';
 import {
+  BRL_PASS_METHODS,
+  BRL_SUBSCRIPTION_METHODS,
+  brlCandidate,
+  brlUnitAmount,
+  pixMandateOptions,
+} from '@/lib/stripe/brl';
+import {
   checkoutCurrencyFor,
   checkoutPresentsEur,
   forceUsdEnabled,
@@ -1820,14 +1827,28 @@ async function checkoutFor(
       taxOn = false;
     }
   }
-  const currency = checkoutCurrencyFor(country, switchEnv);
+  // Brazil (brl.ts): BRL + Pix Automatico for a one-line Personal or Pro
+  // session whose sold price carries a BRL option. Anything else, including
+  // a failed lookup, keeps the session below exactly as before.
+  const brlAmount =
+    brlCandidate(country, switchEnv, forceUsd) &&
+    lineItems.length === 1 &&
+    typeof lineItems[0].price === 'string' &&
+    (planId === 'personal' || planId === 'solo')
+      ? await brlUnitAmount(stripe, lineItems[0].price)
+      : null;
+  const currency = brlAmount ? 'brl' : checkoutCurrencyFor(country, switchEnv);
   const paymentMethodConfiguration = paymentMethodConfigurationId(switchEnv);
   // The confirmation panel (components/dashboard/App.jsx) reads
   // `currency=eur` to word the amount in EUR. Only added when the page will
-  // really be in EUR, so with every switch off the URL is unchanged.
-  const checkoutSuccessUrl = checkoutPresentsEur(country, switchEnv)
-    ? `${successUrl}&currency=eur`
-    : successUrl;
+  // really be in EUR, so with every switch off the URL is unchanged. A BRL
+  // session says `currency=brl`, and the panel then leaves out the USD price
+  // rows rather than quote a price the buyer was not charged.
+  const checkoutSuccessUrl = brlAmount
+    ? `${successUrl}&currency=brl`
+    : checkoutPresentsEur(country, switchEnv)
+      ? `${successUrl}&currency=eur`
+      : successUrl;
   try {
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
@@ -1857,9 +1878,17 @@ async function checkoutFor(
       ...(currency ? { currency } : {}),
       // The payment methods on offer, pinned in code once STRIPE_PMC_ID is set.
       // Unset leaves the account's default configuration in charge.
-      ...(paymentMethodConfiguration
-        ? { payment_method_configuration: paymentMethodConfiguration }
-        : {}),
+      // A BRL session lists card, Link and Pix itself instead (brl.ts): Stripe
+      // refuses both parameters together.
+      ...(brlAmount
+        ? {
+            allowed_payment_method_types: [...BRL_SUBSCRIPTION_METHODS],
+            // Pix Automatico's mandate, matching the BRL price and the interval.
+            payment_method_options: { pix: pixMandateOptions(brlAmount, interval) },
+          }
+        : paymentMethodConfiguration
+          ? { payment_method_configuration: paymentMethodConfiguration }
+          : {}),
       // ── Presentation ────────────────────────────────────────────────────
       //
       // THE LANGUAGE IS OURS TO SET, never Stripe's guess. Left to itself
@@ -2163,6 +2192,8 @@ function metadataToken(value: unknown): string {
  */
 export async function runPassCheckout(input: {
   locale?: unknown;
+  /** The buyer's two-letter country (x-vercel-ip-country), for BRL + Pix. */
+  country?: unknown;
   experimentArm?: unknown;
   surface?: unknown;
 }): Promise<CheckoutOutcome> {
@@ -2291,6 +2322,12 @@ export async function runPassCheckout(input: {
   // from the moment the payment lands, so a slow buyer gets the later date.
   const endsAt = passEndsAt(active?.coveredUntil ?? new Date());
 
+  // Brazil: the pass in BRL with Pix, when its price carries a BRL option.
+  const passEnv = await effectiveStripeEnv();
+  const passBrl =
+    brlCandidate(sanitizedCountry(input.country), passEnv, forceUsdEnabled(passEnv)) &&
+    (await brlUnitAmount(stripe, priceId)) !== null;
+
   const metadata = {
     user_id: user.id,
     workspace_id: workspace.id,
@@ -2315,7 +2352,10 @@ export async function runPassCheckout(input: {
       // session 'unpaid' and pays days later; a one-off pass is paid when it
       // starts. stripe-node 23 dropped `payment_method_types`; this is its
       // filter on the account's enabled methods.
-      allowed_payment_method_types: ['card'],
+      // Brazil adds Pix (brl.ts): it confirms within seconds of the scan, so
+      // the session completes paid like a card does.
+      allowed_payment_method_types: passBrl ? [...BRL_PASS_METHODS] : ['card'],
+      ...(passBrl ? { currency: 'brl' } : {}),
       billing_address_collection: 'auto',
       adaptive_pricing: adaptivePricingParam(),
       locale: stripeCheckoutLocale(locale),

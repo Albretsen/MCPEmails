@@ -29,7 +29,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 /** Currencies the table carries. USD is implicit (always 1). */
-export const FX_CURRENCIES = ['EUR', 'GBP', 'NOK', 'CHF', 'SEK', 'DKK', 'PLN', 'CZK', 'AUD', 'CAD'];
+export const FX_CURRENCIES = ['EUR', 'GBP', 'NOK', 'CHF', 'SEK', 'DKK', 'PLN', 'CZK', 'AUD', 'CAD', 'BRL'];
 
 /**
  * Monthly average USD per one unit of each currency, from a frankfurter
