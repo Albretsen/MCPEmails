@@ -100,6 +100,17 @@ export async function resolve(specifier, context, nextResolve) {
 }
 
 export async function load(url, context, nextLoad) {
+  // jsdom needs the class map, not Next's stylesheet injection. Read the
+  // actual module so missing files still fail and absent classes stay absent.
+  if (url.endsWith('.module.css')) {
+    const file = fileURLToPath(url);
+    const css = await readFile(file, 'utf8');
+    const scope = path.basename(file, '.module.css');
+    const classes = Object.fromEntries(
+      Array.from(css.matchAll(/\.([a-zA-Z_][\w-]*)/g), ([, name]) => [name, `${scope}__${name}`]),
+    );
+    return { format: 'module', source: `export default ${JSON.stringify(classes)};`, shortCircuit: true };
+  }
   if (!url.endsWith('.jsx') && !url.endsWith('.tsx')) return nextLoad(url, context);
   const source = await readFile(fileURLToPath(url), 'utf8');
   const { outputText } = ts.transpileModule(source, {

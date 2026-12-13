@@ -1,3 +1,5 @@
+import { bodyInvoice, type BodySource, couldBeBodyInvoice } from "./invoice-body.ts";
+import { neutralizeText } from "./text-safety.ts";
 import {
   classifyInvoice,
   type InvoiceCandidate,
@@ -16,6 +18,7 @@ export type ScanMessage = {
   date: string;
   subject: string;
   sender: string;
+  supplier?: string;
   hasAttachments: boolean;
 };
 
@@ -31,6 +34,7 @@ export type InvoiceMailbox = {
   approvalRequired: boolean;
   email: string;
   search(since: number, until: number, limit: number, offset: number): Promise<{ messages: ScanMessage[]; more: boolean }>;
+  readBody(id: string): Promise<BodySource>;
   attachments(id: string): Promise<{ manifest: Manifest[]; load(index: number): Promise<string | null> }>;
   verified(message: ScanMessage): Promise<boolean>;
   decode(base64: string): Uint8Array;
@@ -62,7 +66,12 @@ export async function readInvoiceFile(
   mailbox: InvoiceMailbox,
   source: Pick<InvoiceSource, "messageId" | "attachmentId" | "hash">,
 ) {
-  if (!source?.messageId || !/^\d{1,6}$/.test(source.attachmentId) || !/^[0-9a-f]{64}$/.test(source.hash)) return null;
+  if (!source?.messageId || !/^[0-9a-f]{64}$/.test(source.hash)) return null;
+  if (source.attachmentId === "body") {
+    const result = await bodyInvoice(await mailbox.readBody(source.messageId));
+    return result?.file.hash === source.hash ? result.file : null;
+  }
+  if (!/^\d{1,6}$/.test(source.attachmentId)) return null;
   const attachments = await mailbox.attachments(source.messageId);
   const entry = attachments.manifest.find((m) => m.index === Number(source.attachmentId));
   if (!entry || !supported(entry) || entry.size_bytes > SEND_MAX_BYTES) return null;
@@ -98,13 +107,32 @@ export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan
     if (index && (files >= MAX_FILES || performance.now() - started > 24_000)) {
       return { items, cursor: (offset + index) + ":0" };
     }
-    const common = { sender, date: new Date(timestamp).toISOString(), messageId: message.id };
+    const supplier = neutralizeText(message.supplier ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+    const common = {
+      sender,
+      ...(supplier ? { supplier } : {}),
+      date: new Date(timestamp).toISOString(),
+      messageId: message.id,
+    };
     const evidence = { subject: message.subject, company: scan.company, approvalRequired: mailbox.approvalRequired };
     const attachments = message.hasAttachments ? await mailbox.attachments(message.id) : null;
-    const eligible = attachments?.manifest.filter(supported) ?? [];
+    const eligible = attachments?.manifest.filter((entry) => {
+      if (!supported(entry)) return false;
+      if (!entry.mime_type.startsWith("image/") && !/\.(?:png|jpe?g)$/i.test(entry.filename)) return true;
+      if (/logo|signature|banner|avatar|spacer|pixel|favicon|social[-_ ]?icon/i.test(entry.filename)) return false;
+      return likelyDocument(entry.filename) || entry.size_bytes >= (likelyDocument(message.subject) ? 16 : 80) * 1024;
+    }) ?? [];
     if (!attachments || !eligible.length) {
       // A link is never followed. No URL, subject or message body is retained.
-      if (likelyDocument(message.subject)) {
+      if (couldBeBodyInvoice(message.subject)) {
+        const body = await mailbox.readBody(message.id);
+        if (body.sender.trim().toLowerCase() !== sender || body.reply) continue;
+        const summary = await bodyInvoice(body);
+        if (summary) {
+          const { filename, contentType, hash } = summary.file;
+          items.push({ ...common, ...summary.fields, attachmentId: "body", filename, contentType, hash });
+          continue;
+        }
         const result = classifyInvoice({ ...evidence, text: "", filename: "", verified: false, obstacle: "portal" });
         if (result) {
           items.push({
@@ -125,7 +153,6 @@ export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan
       if (files >= MAX_FILES || (files > 0 && performance.now() - started > 24_000)) {
         return { items, cursor: (offset + index) + ":" + position };
       }
-      if (entry.mime_type.startsWith("image/") && !likelyDocument(entry.filename + " " + message.subject)) continue;
       if (entry.size_bytes > SEND_MAX_BYTES) {
         const result = classifyInvoice({
           ...evidence,
@@ -168,7 +195,14 @@ export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan
         : extraction.truncated || extraction.warnings.length || extraction.text.length > 60_000
         ? "incomplete"
         : undefined;
-      const analysis = { ...evidence, filename: file.filename, text: extraction?.text ?? "", obstacle } as const;
+      // The web OCR step discards unknown scans when it cannot recover invoice evidence.
+      const analysis = {
+        ...evidence,
+        filename: file.filename,
+        text: extraction?.text ?? "",
+        obstacle,
+        allowUnlabelledImage: pdf || file.bytes.length >= 80 * 1024,
+      } as const;
       let result = classifyInvoice({ ...analysis, verified: false });
       if (!result) continue;
       if (result.reason === "unverified_sender") {
@@ -194,7 +228,10 @@ export async function performInvoiceOperation(mailbox: InvoiceMailbox, body: Rec
   const headers = { "Cache-Control": "no-store" };
   if (body.operation === "scan") return Response.json(await scanInvoicePage(mailbox, body.scan as InvoiceScan), { headers });
   if (body.operation !== "read" && body.operation !== "deliver") return new Response(null, { status: 400 });
-  if (body.operation === "deliver" && body.manual !== true && mailbox.approvalRequired) {
+  if (
+    body.operation === "deliver" && body.manual !== true &&
+    (mailbox.approvalRequired || (body.source as InvoiceSource)?.attachmentId === "body")
+  ) {
     return new Response(null, { status: 403 });
   }
   const file = await readInvoiceFile(mailbox, body.source as InvoiceSource);

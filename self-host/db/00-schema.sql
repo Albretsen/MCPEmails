@@ -3780,3 +3780,12 @@ GRANT EXECUTE ON FUNCTION public.invoice_auto_allowed(uuid,uuid,uuid,uuid) TO se
 
 -- PostgREST caches the schema at startup; tell it to re-read after `make migrate`.
 NOTIFY pgrst, 'reload schema';
+
+-- Personal shortcuts require hosted, per-member mailbox visibility.
+CREATE OR REPLACE FUNCTION public.personal_inbox_memory(p_workspace uuid,p_user uuid,p_inbox uuid,
+  p_action text,p_id uuid default null,p_payload text default null)
+RETURNS jsonb LANGUAGE sql STABLE SET search_path='' AS $$
+  SELECT jsonb_build_object('error','unavailable')
+$$;
+REVOKE ALL ON FUNCTION public.personal_inbox_memory(uuid,uuid,uuid,text,uuid,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.personal_inbox_memory(uuid,uuid,uuid,text,uuid,text) TO service_role;

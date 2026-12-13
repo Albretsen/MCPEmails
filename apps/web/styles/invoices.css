@@ -157,3 +157,35 @@ html[data-theme="dark"] .inv-tabs button[aria-pressed="true"] { color: var(--cob
   .invoices .page-header > .inv-inline .btn .btn-ico { display: none; }
   .inv-meta { gap: 0; margin: 8px 0 15px; }
 }
+
+/* One toolbar at all widths. Keep long supplier names and translated labels
+   from forcing horizontal scrolling in the dashboard content pane. */
+.inv-filters {
+  display: grid; grid-template-columns: minmax(180px, 1fr) auto auto;
+  gap: 10px; margin: 14px 0; align-items: center;
+}
+.inv-search { display: flex; align-items: center; position: relative; min-width: 0; }
+.inv-search svg { position: absolute; left: 11px; pointer-events: none; color: var(--fg-3); }
+.inv-search input.input { padding-left: 34px; min-width: 0; }
+.inv-month { display: flex; gap: 10px; align-items: center; color: var(--fg-2); font-size: 13px; min-width: 0; }
+.inv-month .input { width: 181px; min-width: 0; }
+.inv-filters .btn { height: 36px; }
+.inv-filters .inv-inline { flex-wrap: nowrap; gap: 4px; }
+.inv-missing { background: var(--amber-100); border-radius: 10px; padding: 12px 16px; margin: 14px 0; }
+.inv-missing summary { cursor: pointer; font-weight: 550; color: var(--amber-700); }
+.inv-missing .inv-sub { margin: 7px 0; color: var(--fg-2); }
+.inv-missing .inv-inline { margin-top: 10px; font-size: 13px; }
+.inv-missing time { color: var(--fg-2); }
+@media (max-width: 1050px) {
+  .inv-filters { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .inv-filters > :first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .inv-month { display: grid; gap: 4px; }
+  .inv-month .input { width: 100%; padding-inline: 8px; }
+  .inv-filters { align-items: end; grid-template-columns: minmax(0, 1fr) minmax(0, auto); }
+  .inv-filters .btn { height: 44px; padding-inline: 10px; }
+  .inv-missing .inv-grow { flex-basis: 100%; }
+  .inv-missing time { margin-right: auto; }
+  .inv-filters .sk { min-width: 0; }
+}

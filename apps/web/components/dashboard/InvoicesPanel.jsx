@@ -27,6 +27,12 @@ function why(item, c) {
   return Object.hasOwn(c, item.reason) ? c[item.reason] : c[item.status];
 }
 
+function sourceLabel(item, c) {
+  if (item.sourceType === 'email_body' || item.reason === 'email_body') return c.bodyLabel;
+  if (item.sourceType === 'ocr' || item.reason === 'ocr_review') return c.ocrLabel;
+  return '';
+}
+
 function downloadZip(blob) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -83,6 +89,7 @@ function Confirm({ dialog, c, data, close, run, pending, error }) {
       </div>
       {items.map(i => <div key={i.id}>
         <strong><bdi>{i.filename || i.sender}</bdi></strong>
+        {sourceLabel(i, c) && <div>{sourceLabel(i, c)}</div>}
         <div className="inv-sub"><bdi>{i.sender}</bdi> · {why(i, c)}</div>
         {!!i.delivered.length && <div>{c.delivered} · {i.delivered.join(', ')}</div>}
       </div>)}
@@ -99,7 +106,7 @@ function Confirm({ dialog, c, data, close, run, pending, error }) {
 
 // Fetch only on explicit inspection. Keep the provider file in memory until
 // this sheet closes. Accept only the MIME types served by the invoice API.
-function FilePreview({ url, c, filename }) {
+function FilePreview({ url, c, filename, summary }) {
   const [file, setFile] = useState(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -125,7 +132,7 @@ function FilePreview({ url, c, filename }) {
       <bdi title={filename}>{filename}</bdi>
       {failed ? <span role="alert">{c.loadFileError}</span> :
         <span className="inv-file-action">
-          {c.file}
+          {summary ? c.openSummary : c.file}
           {file ? <Icon name="external" size={14} /> : <span className="cm-check-spinner" role="status" aria-label={c.loading} />}
         </span>}
     </a>
@@ -148,7 +155,7 @@ function Details({ item, locale, endpoint, error, ...actions }) {
         <strong>{item.amount} {item.currency}</strong>
       </div>
       <dl className="inv-facts">
-        <dt>{c.sender}</dt><dd><bdi>{item.sender}</bdi></dd>
+        <dt>{c.sender}</dt><dd>{item.supplier && <><bdi>{item.supplier}</bdi> · </>}<bdi>{item.sender}</bdi></dd>
         <dt>{c.source}</dt><dd>{box?.email}</dd>
         <dt>{c.received}</dt><dd>{when(item.receivedAt, locale, true)}</dd>
         {item.issueDate && <><dt>{c.issued}</dt><dd>{item.issueDate}</dd></>}
@@ -157,7 +164,9 @@ function Details({ item, locale, endpoint, error, ...actions }) {
       </dl>
       {!!item.delivered.length && <div className="inv-sub">{c.sentNote}</div>}
       {disabledKind(item) && data.plan !== 'free' && data.canConfigure !== false && <div className="inv-warning">{c.includeHint}</div>}
-      {item.hasFile && <FilePreview {...{ url, c }} filename={item.filename} />}
+      {sourceLabel(item, c) && <div className="inv-sub">{sourceLabel(item, c)}</div>}
+      {item.hasFile && <FilePreview {...{ url, c }} filename={item.filename}
+        summary={item.sourceType === 'email_body' || item.reason === 'email_body'} />}
     </div>
     {data.plan !== 'free' && <div className="modal-foot">
       {error && <div role="alert">{error}</div>}
@@ -166,7 +175,60 @@ function Details({ item, locale, endpoint, error, ...actions }) {
   </>;
 }
 
-function Documents({ locale, selected, select, tab, changeTab, loadMore, ...actions }) {
+const emptyFilters = { q: '', month: '' };
+const hasFilters = filters => !!(filters.q || filters.month);
+
+function InvoiceFilters({ c, pending, active, search }) {
+  const [draft, setDraft] = useState(active);
+  const reset = () => {
+    setDraft(emptyFilters);
+    if (hasFilters(active)) search(emptyFilters);
+  };
+  return <form className="inv-filters" role="search" autoComplete="off" onSubmit={event => {
+    event.preventDefault();
+    if (!pending) search({ ...draft, q: draft.q.trim() });
+  }}>
+    <label className="inv-search">
+      <Icon name="search" size={16} />
+      <input className="input" type="search" aria-label={c.searchHint} placeholder={c.searchHint}
+        value={draft.q} maxLength={80} disabled={!!pending}
+        onChange={e => setDraft({ ...draft, q: e.target.value })} />
+    </label>
+    <label className="inv-month">{c.receivedMonth}
+      <input className="input" type="month" value={draft.month} disabled={!!pending}
+        pattern="[0-9]{4}-(0[1-9]|1[0-2])" placeholder="YYYY-MM"
+        onChange={e => setDraft({ ...draft, month: e.target.value })} />
+    </label>
+    <div className="inv-inline">
+      <Btn variant="secondary" type="submit" busy={pending === 'search'} disabled={!!pending}>{c.search}</Btn>
+      {(hasFilters(active) || hasFilters(draft)) && <Btn variant="ghost" icon="x" title={c.clearSearch}
+        aria-label={c.clearSearch} disabled={!!pending} onClick={reset} />}
+    </div>
+  </form>;
+}
+
+function MissingInvoices({ missing, locale, c, pending, search }) {
+  // The expected day is an estimate. A bill due on the 31st in a short
+  // month belongs in that month, never the following one.
+  const formatter = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+  return <details className="inv-missing">
+    <summary>{c.missingTitle} · {missing.length}</summary>
+    <div className="inv-sub">{c.missingHint}</div>
+    {missing.map(({ supplier, month, expectedDay }) => {
+      const [year, index] = month.split('-').map(Number);
+      const date = new Date(Date.UTC(year, index, 0));
+      date.setUTCDate(Math.min(expectedDay, date.getUTCDate()));
+      return <div className="inv-inline" key={month + ':' + supplier}>
+        <strong className="inv-grow"><bdi>{supplier}</bdi></strong>
+        <time dateTime={date.toISOString().slice(0, 10)}>{formatter.format(date)}</time>
+        <Btn size="sm" variant="secondary" disabled={!!pending}
+          onClick={() => search({ q: supplier.slice(0, 80), month: '' }, true)}>{c.supplierHistory}</Btn>
+      </div>;
+    })}
+  </details>;
+}
+
+function Documents({ locale, selected, select, tab, changeTab, loadMore, filtered, ...actions }) {
   const { c, data, open, pending } = actions;
   const review = data.items.filter(needsReview);
   const activity = tab === 'activity';
@@ -192,8 +254,8 @@ function Documents({ locale, selected, select, tab, changeTab, loadMore, ...acti
       <Decisions items={picked} {...actions} />
     </div>}
     {!rows.length && !data.nextCursor && <div className="inv-empty">
-      <Icon name={tab === 'attention' ? 'check' : 'invoice'} size={24} />
-      {tab === 'attention' ? c.clear : c.empty}
+      <Icon name={filtered ? 'search' : tab === 'attention' ? 'check' : 'invoice'} size={24} />
+      {filtered ? c.noResults : tab === 'attention' ? c.clear : c.empty}
     </div>}
     {rows.map(item => {
       const checked = selected.includes(item.id);
@@ -205,7 +267,11 @@ function Documents({ locale, selected, select, tab, changeTab, loadMore, ...acti
           <span className="inv-symbol"><Icon name={activity ? 'activity' : 'invoice'} size={19} /></span>
           <span className="inv-grow">
             <strong><bdi>{item.sender}</bdi></strong>
-            <span className="inv-sub">{activity || needsReview(item) || disabledKind(item) ? why(item, c) : item.filename || c[item.kind]}</span>
+            <span className="inv-sub">
+              {item.supplier && <><bdi>{item.supplier}</bdi> · </>}
+              {item.number && <><bdi>{item.number}</bdi> · </>}
+              {sourceLabel(item, c) || (activity || needsReview(item) || disabledKind(item) ? why(item, c) : item.filename || c[item.kind])}
+            </span>
           </span>
           <span className="inv-right">
             {!activity && <strong>{item.amount} {item.currency}</strong>}
@@ -231,15 +297,26 @@ export default function InvoicesPanel({ workspaceId, userRole, inboxCount, onCon
   const [dialog, setDialog] = useState(null);
   const [selected, select] = useState([]);
   const [tab, changeTab] = useState('all');
+  const [active, setActive] = useState(emptyFilters);
+  const appliedFilters = useRef(emptyFilters);
   const generation = useRef(0);
   const moreLoaded = useRef(false);
   const polling = !!data?.busy || !!data?.items?.some(i => i.status === 'sending');
   const canManage = ['owner', 'admin'].includes(userRole);
 
   const refresh = useCallback(async (cursor = null) => {
+    const filters = appliedFilters.current;
     const request = ++generation.current;
     try {
-      const response = await fetch(endpoint + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''), { cache: 'no-store' });
+      // Keep supplier names, amounts and identifiers out of URL/access logs.
+      // Use the same filter snapshot for paging, polling and manual refreshes.
+      const query = new URLSearchParams();
+      if (filters.month) query.set('month', filters.month);
+      if (cursor) query.set('cursor', cursor);
+      const response = await fetch(endpoint + (query.size ? '&' + query : ''), {
+        cache: 'no-store',
+        headers: filters.q ? { 'X-Invoice-Search': encodeURIComponent(filters.q) } : {},
+      });
       if (!response.ok) throw new Error();
       const body = await response.json();
       if (request !== generation.current) return;
@@ -249,7 +326,7 @@ export default function InvoicesPanel({ workspaceId, userRole, inboxCount, onCon
       setData(prev => {
         if (!cursor || !prev?.items) return body;
         const merged = new Map([...prev.items, ...body.items].map(i => [i.id, i]));
-        return { ...body, items: [...merged.values()] };
+        return { ...body, missing: prev.missing, items: [...merged.values()] };
       });
     } catch {
       if (request === generation.current) setLoadFailed(true);
@@ -264,13 +341,25 @@ export default function InvoicesPanel({ workspaceId, userRole, inboxCount, onCon
   }, [refresh, canManage, inboxCount]);
 
   useEffect(() => {
-    if (!canManage) return;
+    if (!canManage || pending === 'search') return;
     const poll = startVisiblePoll({
       poll: () => !moreLoaded.current || polling || dialog?.type === 'settings' ? refresh() : undefined,
       intervalMs: () => polling ? 3000 : 60000,
     });
     return () => poll.stop();
-  }, [refresh, canManage, polling, dialog?.type]);
+  }, [refresh, canManage, polling, dialog?.type, pending]);
+
+  const search = async (filters, showAll = false) => {
+    if (pending) return;
+    select([]);
+    setPending('search');
+    setError('');
+    if (showAll) changeTab('all');
+    appliedFilters.current = filters;
+    setActive(filters);
+    await refresh();
+    setPending(null);
+  };
 
   const open = next => { setError(''); setDialog(next); };
   const close = () => open(null);
@@ -371,8 +460,12 @@ export default function InvoicesPanel({ workspaceId, userRole, inboxCount, onCon
           <a className="btn btn-primary" href="/dashboard/settings#settings-billing">{c.upgrade}</a>
         </div>}
         {paid && canConfigure && items.some(disabledKind) && <div className="inv-warning">{c.includeHint}</div>}
-        {data.busy && !items.length ? <InvoiceRowsSkeleton /> : <Documents {...actions} {...{ selected, select, tab, changeTab }}
-          loadMore={async () => { setPending('more'); await refresh(data.nextCursor); setPending(null); }} />}
+        {!loadFailed && !pending && !data.busy && !hasFilters(active) && !!data.missing?.length &&
+          <MissingInvoices {...{ c, locale, pending, search }} missing={data.missing} />}
+        <InvoiceFilters key={JSON.stringify(active)} {...{ c, pending, active, search }} />
+        {!loadFailed && ((data.busy && !items.length) || pending === 'search' ? <InvoiceRowsSkeleton /> : <Documents {...actions} {...{ selected, select, tab, changeTab }}
+          filtered={hasFilters(active)}
+          loadMore={async () => { setPending('more'); await refresh(data.nextCursor); setPending(null); }} />)}
       </>}
     </div>
     {dialog && <Sheet key={dialog.type} title={dialog.type === 'settings' ? c.settings : c[dialog.type]}

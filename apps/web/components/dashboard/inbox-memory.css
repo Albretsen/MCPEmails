@@ -1,0 +1,85 @@
+.mcpe-memory-box {
+  margin-bottom: 14px;
+  padding: 18px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.mcpe-memory-box p,
+.mcpe-memory-box small,
+.mcpe-memory-header span {
+  color: var(--fg-2);
+  margin: 5px 0 10px;
+  line-height: 1.5;
+}
+.mcpe-memory-header,
+.mcpe-memory-row,
+.mcpe-memory-tabs,
+.mcpe-memory-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mcpe-memory-header,
+.mcpe-memory-row {
+  justify-content: space-between;
+}
+.mcpe-memory-header strong {
+  font-size: 16px;
+}
+.mcpe-memory-header select {
+  width: auto;
+  max-width: 100%;
+}
+.mcpe-memory-row {
+  padding: 10px 0;
+}
+.mcpe-memory-row > div:first-child {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.mcpe-memory-row + .mcpe-memory-row,
+.mcpe-memory-schedule {
+  border-top: 1px solid var(--border-1);
+}
+.mcpe-memory-tabs {
+  margin: 14px 0 8px;
+  border-bottom: 1px solid var(--border-1);
+  gap: 0 16px;
+}
+.mcpe-memory-tabs button {
+  cursor: pointer;
+  font: inherit;
+  font-weight: 500;
+  color: var(--fg-2);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 8px 0;
+}
+.mcpe-memory-tabs button[aria-pressed='true'] {
+  border-color: var(--brand);
+  color: var(--fg-1);
+}
+.mcpe-memory-form,
+.mcpe-memory-prompt,
+.mcpe-memory-schedule {
+  padding-top: 14px;
+  margin-top: 8px;
+}
+.mcpe-memory-form label,
+.mcpe-memory-prompt label {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.mcpe-memory-box textarea {
+  height: auto;
+  resize: vertical;
+  line-height: 1.5;
+  width: 100%;
+}
+.mcpe-memory-box input {
+  width: 100%;
+  min-width: 0;
+}

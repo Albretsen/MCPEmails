@@ -137,7 +137,10 @@ export function previewDates(from: unknown, to: unknown, plan: Plan, now = new D
     start <= end && end <= today && start >= today - (plans[plan].historyDays - 1) * day,
     'Choose dates within your plan history.',
   );
-  return { since: new Date(start).toISOString(), until: new Date(Math.min(+now, end + day - 1)).toISOString() };
+  return {
+    since: new Date(start).toISOString(),
+    until: new Date(Math.min(+now, end + day - 1)).toISOString(),
+  };
 }
 export function classify(item: InvoiceCandidate, s: Settings, preview: boolean, similar: boolean) {
   const sender = item.sender.toLowerCase();
@@ -145,7 +148,13 @@ export function classify(item: InvoiceCandidate, s: Settings, preview: boolean, 
   if ((item.kind === 'receipt' && !s.receipts) || (item.kind === 'credit' && !s.creditNotes))
     return { status: 'skipped', reason: 'disabled_kind' };
   if (similar) return { status: 'review', reason: 'possible_duplicate' };
-  if (!item.confident || !item.attachmentId || item.kind === 'unknown')
+  if (
+    item.attachmentId === 'body' ||
+    item.reason === 'ocr_review' ||
+    !item.confident ||
+    !item.attachmentId ||
+    item.kind === 'unknown'
+  )
     return { status: 'review', reason: item.reason };
   if (s.trustedSenders.length && !s.trustedSenders.includes(sender))
     return { status: 'review', reason: 'unverified_sender' };

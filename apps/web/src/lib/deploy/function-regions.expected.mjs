@@ -275,6 +275,7 @@ export const ROUTES = [
   // switch includes the launch flag, one pricing_switches read cached 60 s
   // (src/lib/stripe/eur-launch.ts); before it, no database at all.
   ['app/api/geo/route.ts', 'arn1', '0-1', '-'],
+  ['app/api/inbox-memory/route.ts', 'arn1', '3-6', '-'],
   ['app/api/inboxes/[id]/check/route.ts', 'iad1', '5', 'IMAP login to the mail host, or Gmail API / Microsoft Graph'],
   ['app/api/inboxes/[id]/connection/route.ts', 'iad1', '4', 'IMAP or SMTP login probe to the mail host when a half is added'],
   ['app/api/inboxes/[id]/folders/route.ts', 'iad1', '5', 'IMAP login + LIST to the mail host'],

@@ -8,7 +8,7 @@
   ],
   "meta": {
     "title": "Conecta tu correo a Meta Muse y Muse Code con MCP",
-    "description": "Configura un conector de correo en Meta Muse. Copia el mensaje para el chat o el comando de Muse Code, inicia sesión con OAuth y prueba el acceso de solo lectura."
+    "description": "Configura un conector de correo en Meta Muse. Copia el mensaje de chat o el comando de Muse Code, inicia sesión con OAuth y prueba el acceso de solo lectura."
   },
   "hero": {
     "eyebrow": "Meta Muse",
