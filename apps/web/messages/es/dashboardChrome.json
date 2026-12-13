@@ -414,6 +414,7 @@
     "businessFeatureWorkspaces": "Varios espacios de trabajo con una sola suscripción",
     "fix": {
       "heading": "Cómo solucionarlo",
+      "differentInbox": "Conectar otro buzón",
       "testAgain": "Probar de nuevo",
       "useOutlook": "Usar el inicio de sesión de Microsoft",
       "receiveOnly": "Conectar solo para leer",

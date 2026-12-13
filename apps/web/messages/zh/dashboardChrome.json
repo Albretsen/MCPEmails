@@ -390,6 +390,7 @@
     "businessFeatureWorkspaces": "一个订阅即可使用多个工作区",
     "fix": {
       "heading": "解决方法",
+      "differentInbox": "连接其他邮箱",
       "testAgain": "重新测试",
       "useOutlook": "使用 Microsoft 登录",
       "receiveOnly": "仅以只读方式连接",

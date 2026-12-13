@@ -414,6 +414,7 @@
     "businessFeatureWorkspaces": "Vários espaços de trabalho em uma assinatura",
     "fix": {
       "heading": "Como resolver",
+      "differentInbox": "Conectar outra caixa de entrada",
       "testAgain": "Testar de novo",
       "useOutlook": "Usar o login da Microsoft",
       "receiveOnly": "Conectar só para leitura",

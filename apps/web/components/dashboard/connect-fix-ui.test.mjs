@@ -389,3 +389,72 @@ test('a domain behind a security gateway: one line saying to ask IT', async (t) 
   const line = await waitFor(() => q(view, '[data-testid="cm-mx-hint"]'), { message: 'the gateway line' });
   assert.equal(line.textContent, chrome.connect.mxHint.gateway.replace('{provider}', 'Proofpoint'));
 });
+
+test('Yahoo password rejection: choosing another mailbox starts clean without a retry', async (t) => {
+  const { requests, events } = stubFetch(t, () => ({
+    status: 422,
+    body: { error_code: 'auth_failed', auth_reason: 'account_password_used', phase: 'authentication' },
+  }));
+  const { view } = await render(t, { preselect: { card: 'yahoo' } });
+  await flush(async () => { buttonNamed(view, chrome.connect.enterCredentials).click(); });
+  await type(q(view, '#cm-email'), 'box@yahoo.com');
+  await type(q(view, '#cm-password'), 'abcdefghijklmnop');
+  await submit(view);
+  const change = await waitFor(() => buttonNamed(view, fixCopy.differentInbox));
+  await type(q(view, '#cm-password'), 'replacement');
+  await flush(async () => { change.click(); });
+  assert.ok(q(view, '[role="radiogroup"]'));
+  await openGenericForm(view);
+  for (const field of ['email', 'password', 'imap-host', 'smtp-host']) {
+    assert.equal(q(view, '#cm-' + field).value, '');
+  }
+  assert.equal(q(view, '.cm-fix'), null);
+  assert.equal(requests.length, 1);
+  assert.equal(events.some(e => e.stage === 'connect_fix_link_clicked'), false);
+});
+
+test('a rejected reconnect stays bound to its mailbox', async (t) => {
+  stubFetch(t, () => ({
+    status: 422,
+    body: { error_code: 'auth_failed', auth_reason: 'password_rejected', phase: 'authentication' },
+  }));
+  const { view } = await render(t, { reconnect: {
+    id: 'inbox-1', address: 'box@example.com', provider: 'imap', service: 'generic',
+    connectionMode: 'both', imapHost: 'imap.example.com', smtpHost: 'smtp.example.com',
+    imapPort: 993, smtpPort: 465,
+  } });
+  await type(q(view, '#cm-password'), 'mailbox-secret');
+  await flush(async () => { q(view, '#cm-password').form.requestSubmit(); });
+  await waitFor(() => q(view, '.cm-fix-test-again'));
+  assert.equal(buttonNamed(view, fixCopy.differentInbox), null);
+});
+
+test('switching after a custom server rejection discards the preset and connects only the new inbox', async (t) => {
+  const { requests } = stubFetch(t, body => body.email === 'me@old.example' ? {
+    status: 422,
+    body: { error_code: 'auth_failed', auth_reason: 'password_rejected', phase: 'authentication' },
+  } : { status: 200, body: { ok: true } });
+  const connected = [];
+  const { view } = await render(t, {
+    preselect: { card: 'generic', form: { imapHost: 'imap.old.example', smtpHost: 'smtp.old.example' } },
+    onConnect: row => connected.push(row),
+  });
+  await openGenericForm(view);
+  await type(q(view, '#cm-email'), 'me@old.example');
+  await type(q(view, '#cm-password'), 'old-secret');
+  await submit(view);
+  const change = await waitFor(() => buttonNamed(view, fixCopy.differentInbox));
+  await flush(async () => { change.click(); });
+  await openGenericForm(view);
+  assert.equal(q(view, '#cm-imap-host').value, '');
+  assert.equal(q(view, '#cm-smtp-host').value, '');
+  await fill(view, { email: 'me@new.example', imapHost: 'imap.new.example', smtpHost: 'smtp.new.example', password: 'new-secret' });
+  await submit(view);
+  await waitFor(() => connected.length === 1);
+  // The same fetch stub also sees domain-only autodiscovery requests.
+  const checks = requests.filter(body => 'appPassword' in body);
+  assert.equal(checks.length, 2);
+  assert.equal(checks[1].email, 'me@new.example');
+  assert.equal(checks[1].appPassword, 'new-secret');
+  assert.equal(JSON.stringify(checks[1]).includes('old.example'), false);
+});

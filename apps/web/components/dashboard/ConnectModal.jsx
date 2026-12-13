@@ -707,7 +707,23 @@ const OAUTH_ROUTES = {
  *   typed into it. At the Free cap it turns the Personal-only panel into
  *   Personal and Pro side by side; everywhere else it changes nothing.
  */
-export function ConnectModal({
+export function ConnectModal(props) {
+  // Back keeps the form for edits. Switching mailboxes must discard the
+  // entire attempt, including password refs, server overrides and routing.
+  const [attempt, setAttempt] = useState(0);
+  return (
+    <ConnectAttempt
+      key={attempt}
+      {...props}
+      preselect={attempt ? { card: 'generic' } : props.preselect}
+      returnNotice={attempt ? null : props.returnNotice}
+      onDifferentInbox={() => setAttempt(n => n + 1)}
+    />
+  );
+}
+
+function ConnectAttempt({
+  onDifferentInbox,
   onClose,
   onConnect,
   atInboxLimit = false,
@@ -4497,6 +4513,11 @@ export function ConnectModal({
                             className="cm-fix-test-again"
                           >
                             {tr('connect.fix.testAgain')}
+                          </Btn>
+                        )}
+                        {!isReconnect && fix.passwordProblem && (
+                          <Btn variant="ghost" size="sm" disabled={submitting} onClick={onDifferentInbox}>
+                            {tr('connect.fix.differentInbox')}
                           </Btn>
                         )}
                         {fix.suggestedHost && (

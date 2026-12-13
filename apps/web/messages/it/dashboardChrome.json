@@ -414,6 +414,7 @@
     "businessFeatureWorkspaces": "Più workspace con un solo abbonamento",
     "fix": {
       "heading": "Come risolvere",
+      "differentInbox": "Collega un'altra casella",
       "testAgain": "Verifica di nuovo",
       "useOutlook": "Usa l'accesso con Microsoft",
       "receiveOnly": "Collega in sola lettura",
