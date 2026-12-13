@@ -2,6 +2,7 @@
 
 import { DashboardDataProvider, useDashboardData, usePrefetchDashboardData } from './data/dashboardData';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import InvoiceLoading from './InvoiceSkeleton';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
@@ -158,7 +159,7 @@ export function DashboardApp(props) {
   );
 }
 
-const InvoicesPanel = dynamic(() => import('./InvoicesPanel'), { ssr: false });
+const InvoicesPanel = dynamic(() => import('./InvoicesPanel'), { loading: InvoiceLoading });
 
 // The setup flow (onboarding), a dialog over the dashboard. Loaded only when
 // the page came with `?setup=1` for a workspace in the new flow.
