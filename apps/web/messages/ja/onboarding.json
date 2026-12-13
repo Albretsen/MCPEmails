@@ -199,6 +199,11 @@
       "claudeAfter": "Claudeで、「続行」、「追加」、「接続」の順にクリックします。",
       "commandAfter": "次に{client}を起動し、求められたらMCPEmailsにログインします。",
       "configLead": "これを{file}に追加し、{client}を再読み込みして、求められたらMCPEmailsにログインします。",
+      "muse": {
+        "label": "Museのチャットに貼り付けてください",
+        "prompt": "{url} のリモートMCPサーバーにStreamable HTTPとOAuthで接続する「MCPEmails」というカスタムコネクタを作成し、ログインリンクを表示してください。接続後はメールを開いたり変更したりせずに、受信トレイの一覧を表示してください。",
+        "after": "mcpemails.comでログインします。まずは受信トレイを1つ選択し、読み取り専用のアクセスを許可します。"
+      },
       "genericOauth": "{client}でHTTPタイプのMCPサーバーを追加し、下のURLを貼り付けて、求められたらMCPEmailsにログインします。",
       "manual": "手動でセットアップ",
       "continue": "追加しました",
@@ -292,6 +297,7 @@
       "title": "{client}がまだ接続していません",
       "claude": "claude.aiを再読み込みして新しいチャットを始めてください。Claude Desktopでは、アプリを完全に終了してから開き直します。",
       "chatgpt": "ChatGPTで新しいチャットを開き、@ と入力してAny Mailbox（カスタムMCPサーバーとして追加した場合はMCPEmails）を選びます。",
+      "muse": "MuseにMCPEmailsのログインリンクをもう一度表示するよう頼み、mcpemails.comでログインを完了してください。",
       "editor": "{client}のウィンドウを再読み込みし、MCPの一覧でMCPEmailsが接続済みと表示されているか確認してください。表示されない場合は、URLをもう一度貼り付けます。",
       "cli": "{client}を終了して再起動し、MCPEmailsが一覧にあり接続済みになっているか確認してください。",
       "api": "リクエストをもう一度送り、AuthorizationヘッダーにAPIキーが含まれているか確認してください。"

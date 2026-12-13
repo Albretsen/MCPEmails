@@ -32,6 +32,7 @@ const CLIENT_NEEDLES: ReadonlyArray<readonly [string, string]> = [
 
 export function clientLabel(userAgent: string | null): string {
   const ua = (userAgent ?? "").toLowerCase();
+  if (/\bmuse\b/.test(ua)) return "muse";
   for (const [needle, client] of CLIENT_NEEDLES) if (ua.includes(needle)) return client;
   return "unknown";
 }

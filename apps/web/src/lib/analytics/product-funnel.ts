@@ -185,7 +185,7 @@ export type ProductFunnelEvent = {
     | 'gmail' | 'outlook' | 'fastmail' | 'icloud' | 'yahoo' | 'zoho' | 'yandex' | 'generic_imap'
     | 'aol' | 'gmx' | 'web_de'
     | 'api_key' | 'oauth' | 'claude' | 'chatgpt' | 'cursor' | 'vscode' | 'cline' | 'windsurf'
-    | 'gemini' | 'zed' | 'jetbrains' | 'raycast' | 'warp' | 'curl' | 'unknown'
+    | 'gemini' | 'zed' | 'jetbrains' | 'raycast' | 'warp' | 'muse' | 'curl' | 'unknown'
     | BillingTargetCategory | BillingPlanCategory | PricingSurfaceCategory | PassFunnelCategory
     | PlanChangeCategory | CancelReason | RetentionOptionCategory
     | 'claude_code' | OnboardingStepCategory | OnboardingAssistCategory

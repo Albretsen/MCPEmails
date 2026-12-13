@@ -199,6 +199,11 @@
       "claudeAfter": "No Claude, clique em Continue (continuar), depois em Add (adicionar) e em Connect (conectar).",
       "commandAfter": "Depois abra o {client} e entre no MCPEmails quando ele pedir.",
       "configLead": "Adicione isto a {file}, depois recarregue o {client} e entre no MCPEmails quando ele pedir.",
+      "muse": {
+        "label": "Cole isto em uma conversa com o Muse",
+        "prompt": "Crie um conector personalizado chamado MCPEmails para o servidor MCP em {url} com Streamable HTTP e OAuth. Mostre o link de acesso. Após a conexão, liste minhas caixas de entrada sem abrir nem alterar mensagens.",
+        "after": "Entre em mcpemails.com. Para começar, selecione uma caixa de entrada e acesso somente para leitura."
+      },
       "genericOauth": "No {client}, adicione um servidor MCP do tipo HTTP, cole a URL abaixo e entre no MCPEmails quando ele pedir.",
       "manual": "Configurar manualmente",
       "continue": "Já adicionei",
@@ -292,6 +297,7 @@
       "title": "O {client} ainda não se conectou",
       "claude": "Recarregue o claude.ai e comece um chat novo. No Claude Desktop, feche o app por completo e abra de novo.",
       "chatgpt": "Abra um chat novo no ChatGPT, digite @ e escolha Any Mailbox (ou MCPEmails, se você o adicionou como servidor MCP personalizado).",
+      "muse": "Peça ao Muse o link de acesso ao MCPEmails novamente e conclua o login em mcpemails.com.",
       "editor": "Recarregue a janela do {client} e confira se o MCPEmails aparece como conectado na lista de MCP. Se não aparecer, cole a URL de novo.",
       "cli": "Feche e reabra o {client}, depois confira se o MCPEmails está listado e conectado.",
       "api": "Envie a requisição de novo e confira se o cabeçalho Authorization leva sua chave."

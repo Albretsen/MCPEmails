@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://www.meta.com/help/superintelligence/1687253048996149/",
+    "https://dev.meta.ai/docs/muse-code/extending",
+    "Muse Code 1.4.28 CLI (2026-12-13), https://dev.meta.ai/docs/muse-code/changelog",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/components/auth/AuthorizeApp.jsx"
+  ],
+  "meta": {
+    "title": "Connect email to Meta Muse and Muse Code with MCP",
+    "description": "Set up a custom email connector for Meta Muse. Copy a chat prompt or a Muse Code command, sign in with OAuth and test read-only access to your inbox."
+  },
+  "hero": {
+    "eyebrow": "Meta Muse",
+    "titleLine1": "Connect your inbox",
+    "titleLine2": "to Meta Muse",
+    "lead": "Find the last invoice in your work inbox or ask which messages need a reply. MCPEmails connects Muse to Outlook, Microsoft 365, Gmail, iCloud and other IMAP mailboxes.",
+    "meta1": "OAuth sign-in",
+    "answer": "Ask Muse to create a custom connector for https://mcpemails.com/api/mcp. Sign in to MCPEmails and select the inboxes Muse can use."
+  },
+  "method": {
+    "title": "What can Muse do?",
+    "body": "Start with read-only access for reading and searching. Sending requires <code>send:email</code>. You can also require human approval before any message goes out."
+  },
+  "prompt": {
+    "intro": "Use the prompt below in a Muse chat. For the terminal, skip to Muse Code.",
+    "label": "Paste in Muse",
+    "text": "Create a custom connector called MCPEmails for the remote MCP server at {url} using Streamable HTTP and OAuth. Show me the sign-in link. Once connected, list my inboxes without opening or changing any mail."
+  },
+  "setup": [
+    {
+      "h": "Connect a mailbox",
+      "p": "Sign in to MCPEmails and add a mailbox under Inboxes."
+    },
+    {
+      "h": "Open Muse",
+      "p": "Copy the prompt below into a new chat at <code>muse.ai</code>."
+    },
+    {
+      "h": "Review access",
+      "p": "Check that the sign-in page is on <code>mcpemails.com</code>. Select one mailbox and read-only access."
+    },
+    {
+      "h": "Check the result",
+      "p": "Confirm that Muse lists the expected inbox. Then ask it to find the latest invoice by subject."
+    }
+  ],
+  "fallback": {
+    "eyebrow": "Muse Code",
+    "title": "Set up email in Muse Code",
+    "sub": "The terminal uses a separate connection.",
+    "steps": [
+      {
+        "h": "Open a terminal",
+        "p": "Check your installed version with <code>muse --version</code>."
+      },
+      {
+        "h": "Add the server",
+        "p": "Run the command below. The <code>--user</code> flag saves the server in your user settings."
+      },
+      {
+        "h": "Sign in",
+        "p": "Run <code>muse mcp login mcpemails --scope read:email</code> and approve access in the browser."
+      },
+      {
+        "h": "Check tools",
+        "p": "Run <code>/mcp</code> in Muse Code and look for <code>inbox_list</code>."
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "Muse asks for a password or key",
+      "p": "Keep credentials out of chat. Ask for an OAuth sign-in link for the remote MCP server. Stop if the sign-in domain is unfamiliar."
+    },
+    {
+      "h": "Muse Code reports a 401 error",
+      "p": "Run <code>muse mcp login mcpemails --scope read:email</code> again. If registration fails, check whether your settings disable <code>mcp_oauth_dynamic_client_registration</code>."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Do I need a directory listing?",
+      "a": "No. Ask Muse to create a custom connector in chat. Meta does not review custom connectors, so check the requested permissions before approving."
+    },
+    {
+      "q": "How do I disconnect Muse?",
+      "a": "Revoke the corresponding OAuth entry under API Keys in the MCPEmails dashboard. In Muse Code, run <code>muse mcp logout mcpemails</code> to sign out locally."
+    }
+  ],
+  "ctaBand": {
+    "title": "Try Muse with one inbox",
+    "sub": "Start with a read-only search. You can change permissions later."
+  }
+}

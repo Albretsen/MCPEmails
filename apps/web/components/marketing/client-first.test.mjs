@@ -56,6 +56,7 @@ function render(component, { locale = 'en', preferred = null } = {}) {
 const firstMarqueeName = (doc) => doc.querySelector('.marquee-item')?.textContent ?? '';
 
 test('marquee: ChatGPT first for a ChatGPT visitor, Claude first by default', () => {
+  assert.equal(firstMarqueeName(render(Trusted, { preferred: 'muse' })), 'Muse');
   assert.equal(firstMarqueeName(render(Trusted)), 'Claude');
   assert.equal(firstMarqueeName(render(Trusted, { preferred: 'chatgpt' })), 'ChatGPT');
   assert.equal(firstMarqueeName(render(Trusted, { preferred: 'cursor' })), 'Cursor');
@@ -96,6 +97,7 @@ test('guide links: ChatGPT guide first for a ChatGPT visitor', () => {
 
 test('signup link carries ?client= only when the visitor came from an assistant', () => {
   const signup = (doc) => [...doc.querySelectorAll('a')].map((a) => a.getAttribute('href')).find((h) => h.startsWith('/signup'));
+  assert.equal(signup(render(HeroTextBlock, { preferred: 'muse' })), '/signup?client=muse');
   assert.equal(signup(render(HeroTextBlock)), '/signup');
   assert.equal(signup(render(HeroTextBlock, { preferred: 'chatgpt' })), '/signup?client=chatgpt');
   assert.equal(signup(render(HeroTextBlock, { locale: 'fr', preferred: 'cursor' })), '/signup?lang=fr&client=cursor');

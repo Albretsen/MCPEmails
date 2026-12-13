@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://www.meta.com/help/superintelligence/1687253048996149/",
+    "https://dev.meta.ai/docs/muse-code/extending",
+    "Muse Code 1.4.28 CLI (2026-12-13), https://dev.meta.ai/docs/muse-code/changelog",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/components/auth/AuthorizeApp.jsx"
+  ],
+  "meta": {
+    "title": "Connecter sa messagerie à Meta Muse et Muse Code avec MCP",
+    "description": "Créez un connecteur de messagerie dans Meta Muse. Copiez le message ou la commande Muse Code, connectez-vous avec OAuth et testez la lecture seule."
+  },
+  "hero": {
+    "eyebrow": "Meta Muse",
+    "titleLine1": "Reliez votre messagerie",
+    "titleLine2": "à Meta Muse",
+    "lead": "Retrouvez la dernière facture dans votre boîte professionnelle ou demandez quels messages attendent une réponse. MCPEmails relie Muse à Outlook, Microsoft 365, Gmail, iCloud et aux autres boîtes IMAP.",
+    "meta1": "Connexion avec OAuth",
+    "answer": "Demandez à Muse de créer un connecteur personnalisé pour https://mcpemails.com/api/mcp. Connectez-vous à MCPEmails et choisissez les boîtes accessibles à Muse."
+  },
+  "method": {
+    "title": "Que peut faire Muse ?",
+    "body": "Commencez en lecture seule pour lire et rechercher des messages. L’envoi exige <code>send:email</code>. Vous pouvez aussi demander qu’une personne valide chaque envoi."
+  },
+  "prompt": {
+    "intro": "Utilisez le message ci-dessous dans une conversation avec Muse. Pour le terminal, passez à Muse Code.",
+    "label": "À coller dans Muse",
+    "text": "Crée un connecteur personnalisé nommé MCPEmails pour le serveur MCP distant à l’adresse {url} avec Streamable HTTP et OAuth. Affiche le lien de connexion. Une fois la connexion établie, liste mes boîtes sans ouvrir ni modifier de message."
+  },
+  "setup": [
+    {
+      "h": "Ajoutez une boîte",
+      "p": "Connectez-vous à MCPEmails et ajoutez un compte dans la rubrique Boîtes de réception."
+    },
+    {
+      "h": "Ouvrez Muse",
+      "p": "Copiez le message ci-dessous dans une nouvelle conversation sur <code>muse.ai</code>."
+    },
+    {
+      "h": "Vérifiez les accès",
+      "p": "Vérifiez que la page de connexion se trouve sur <code>mcpemails.com</code>. Sélectionnez une boîte et la lecture seule."
+    },
+    {
+      "h": "Vérifiez le résultat",
+      "p": "Vérifiez que Muse affiche la bonne boîte. Demandez ensuite la dernière facture en recherchant dans l’objet des messages."
+    }
+  ],
+  "fallback": {
+    "eyebrow": "Muse Code",
+    "title": "Configurer la messagerie dans Muse Code",
+    "sub": "Le terminal utilise une connexion distincte.",
+    "steps": [
+      {
+        "h": "Ouvrez un terminal",
+        "p": "Vérifiez la version avec <code>muse --version</code>."
+      },
+      {
+        "h": "Ajoutez le serveur",
+        "p": "Exécutez la commande ci-dessous. L’option <code>--user</code> enregistre le serveur dans vos réglages personnels."
+      },
+      {
+        "h": "Connectez-vous",
+        "p": "Exécutez <code>muse mcp login mcpemails --scope read:email</code> et autorisez l’accès dans le navigateur."
+      },
+      {
+        "h": "Vérifiez les outils",
+        "p": "Exécutez <code>/mcp</code> dans Muse Code et cherchez <code>inbox_list</code>."
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "Muse demande un mot de passe ou une clé",
+      "p": "Gardez vos identifiants hors de la conversation. Demandez un lien de connexion OAuth au serveur MCP distant. Arrêtez-vous si le domaine vous est inconnu."
+    },
+    {
+      "h": "Muse Code affiche une erreur 401",
+      "p": "Relancez <code>muse mcp login mcpemails --scope read:email</code>. Si l’enregistrement échoue, vérifiez si <code>mcp_oauth_dynamic_client_registration</code> est désactivé."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Le connecteur doit-il figurer dans l’annuaire ?",
+      "a": "Non. Demandez à Muse de créer un connecteur personnalisé dans la conversation. Meta ne vérifie pas ces connecteurs. Examinez les autorisations avant de les accepter."
+    },
+    {
+      "q": "Comment déconnecter Muse ?",
+      "a": "Révoquez l’accès OAuth correspondant dans la rubrique Clés API du tableau de bord MCPEmails. Dans Muse Code, exécutez <code>muse mcp logout mcpemails</code> pour vous déconnecter localement."
+    }
+  ],
+  "ctaBand": {
+    "title": "Essayez Muse avec une boîte",
+    "sub": "Lancez une recherche en lecture seule. Vous pourrez modifier les autorisations plus tard."
+  }
+}

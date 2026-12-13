@@ -49,6 +49,12 @@ Deno.test("firstUseClientLabel prefers the handshake for OpenAI, the User-Agent 
   assertEquals(firstUseClientLabel(null, "Visual Studio Code", null), "unknown");
 });
 
+Deno.test("Muse and Muse Code report the Muse chip", () => {
+  assertEquals(clientLabel("Muse/1.0"), "muse");
+  assertEquals(firstUseClientLabel(null, "Muse Code", null), "muse");
+  assertEquals(clientLabel("museum"), "unknown");
+});
+
 Deno.test("onboarding_client stays inside its CHECK list", () => {
   assertEquals(onboardingClientFor("codex"), "chatgpt");
   assertEquals(onboardingClientFor("chatgpt"), "chatgpt");

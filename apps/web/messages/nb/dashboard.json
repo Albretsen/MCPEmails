@@ -42,6 +42,11 @@
       "step2": "Velg «HTTP (HTTP or Server-Sent Events)», lim inn URL-en over og skriv MCPEmails som server-ID.",
       "step3": "Velg «Global» og deretter «Copilot Global» (lagres i ~/.copilot/mcp-config.json), og godkjenn innloggingen hos MCPEmails."
     },
+    "muse": {
+      "step1": "På muse.ai ber du Muse om å opprette en egendefinert MCPEmails-kobling med nettadressen ovenfor, Streamable HTTP og OAuth.",
+      "step2": "Logg inn på mcpemails.com. Velg én innboks og kun lesetilgang først.",
+      "step3": "Be Muse vise de tilkoblede innboksene dine."
+    },
     "cline": {
       "step1": "I Cline-panelet, klikk på MCP Servers-ikonet, og åpne deretter «Remote Servers»-fanen.",
       "step2": "Skriv inn et navn og lim inn URL-en over.",
