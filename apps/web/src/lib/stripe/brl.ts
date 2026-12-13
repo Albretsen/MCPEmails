@@ -51,6 +51,20 @@ export const BRL_AMOUNTS: Readonly<Record<string, number>> = {
 /** Countries shown BRL. */
 export const BRL_COUNTRIES: ReadonlySet<string> = new Set(['BR']);
 
+/**
+ * STRIPE_BRL_TEST_COUNTRIES: comma-separated countries also shown BRL. For
+ * staging only, where the tester is not in Brazil and Vercel sets the
+ * country header itself. Never set in production.
+ */
+function extraBrlCountries(env: Env): Set<string> {
+  return new Set(
+    (env.STRIPE_BRL_TEST_COUNTRIES ?? '')
+      .split(',')
+      .map((c) => c.trim().toUpperCase())
+      .filter((c) => /^[A-Z]{2}$/.test(c)),
+  );
+}
+
 /** STRIPE_BRL_PRICES: offer BRL + Pix to Brazilian buyers. Default OFF. */
 export function brlPricesEnabled(env: Env = process.env): boolean {
   return switchOn(env.STRIPE_BRL_PRICES);
@@ -66,7 +80,8 @@ export function brlCandidate(
   forceUsd = false,
 ): boolean {
   if (forceUsd || !brlPricesEnabled(env) || !country) return false;
-  return BRL_COUNTRIES.has(country.toUpperCase());
+  const code = country.toUpperCase();
+  return BRL_COUNTRIES.has(code) || extraBrlCountries(env).has(code);
 }
 
 /**
