@@ -7,6 +7,7 @@ const post = {
   coverAlt: 'An AI assistant sorting incoming email for review',
   authorId: 'asgeir',
   publishedAt: '2026-12-13T00:00:00.000Z',
+  updatedAt: '2026-12-13T00:00:00.000Z',
   tags: ['Teams', 'IMAP', 'ChatGPT', 'Claude'],
   featured: false,
   content: `Two people answer support@. The morning shift sorts refund requests and prepares replies. The afternoon lead checks the orders and sends the answers. With MCPEmails Business, each person can use ChatGPT or Claude with their own login. Only the lead needs permission to send from support@.
