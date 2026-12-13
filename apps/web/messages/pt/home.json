@@ -183,7 +183,7 @@
     "mostPopular": "Mais popular",
     "eyebrow": "Preços",
     "title": "Preço por caixa de entrada. Sem medição nos planos pagos.",
-    "sub": "O Free conecta uma caixa de entrada com 150 ações de e-mail por mês. O Personal conecta três. O Pro conecta até 10 para uma pessoa que toca um negócio. O Business inclui 10 caixas de correio, cobra $3 por mês por cada extra e tem espaço para toda a sua equipe.",
+    "sub": "O Free conecta uma caixa de entrada com 150 ações de e-mail por mês. O Personal conecta três. O Pro conecta até 10 para uma pessoa que toca um negócio. O Business inclui 10 caixas de correio, cobra US$ 3 por mês por cada extra e tem espaço para toda a sua equipe.",
     "perForever": "/para sempre",
     "perMonth": "/mês",
     "inclVat": "impostos inclusos",
@@ -236,7 +236,7 @@
         "desc": "Para uma empresa com muitas caixas de correio ou várias pessoas: 10 caixas incluídas, mais por um preço fixo cada.",
         "features": [
           "Tudo do Pro",
-          "10 caixas de correio incluídas, $3 por mês por cada extra",
+          "10 caixas de correio incluídas, US$ 3 por mês por cada extra",
           "Membros ilimitados sem custo extra, cada um com suas caixas privadas",
           "Administradores aprovam envios retidos para revisão",
           "Vários espaços de trabalho em uma assinatura, um por empresa ou cliente"
@@ -286,7 +286,7 @@
       },
       {
         "q": "É grátis mesmo?",
-        "a": "Sim. O plano gratuito conecta uma caixa de entrada, para sempre, sem precisar de cartão, e seu agente pode ler, pesquisar, enviar, responder, agendar e organizar nela. O Personal custa $9 por mês para uma segunda e uma terceira caixa de correio no mesmo agente, o Pro cobre até 10 por $19, e o Business é para mais caixas de correio ou para quando outras pessoas precisam entrar."
+        "a": "Sim. O plano gratuito conecta uma caixa de entrada, para sempre, sem precisar de cartão, e seu agente pode ler, pesquisar, enviar, responder, agendar e organizar nela. O Personal custa US$ 9 por mês para uma segunda e uma terceira caixa de correio no mesmo agente, o Pro cobre até 10 por US$ 19, e o Business é para mais caixas de correio ou para quando outras pessoas precisam entrar."
       },
       {
         "q": "O que a IA consegue fazer de fato com a minha caixa de entrada?",

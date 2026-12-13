@@ -113,15 +113,15 @@
         "p": "Comece pelo endereço mais movimentado. 150 ações de e-mail por mês, os 3 primeiros dias sem contar, sem cartão."
       },
       "personal": {
-        "h": "Personal, $9 por mês: até três",
+        "h": "Personal, US$ 9 por mês: até três",
         "p": "Para uma empresa com dois ou três endereços. Ações de e-mail ilimitadas, um limite de pico maior e suporte prioritário por e-mail."
       },
       "pro": {
-        "h": "Pro, $19 por mês: de quatro a dez",
+        "h": "Pro, US$ 19 por mês: de quatro a dez",
         "p": "Até 10 caixas de e-mail, ainda em um único login. O plano para uma pessoa que toca um negócio com um endereço por departamento."
       }
     },
-    "note": "O Business, a $39 por mês, inclui 10 caixas de e-mail e cobra $3 por mês por cada uma além disso. Membros com funções não custam nada a mais, e você pode manter um espaço de trabalho separado por empresa ou cliente.",
+    "note": "O Business, a US$ 39 por mês, inclui 10 caixas de e-mail e cobra US$ 3 por mês por cada uma além disso. Membros com funções não custam nada a mais, e você pode manter um espaço de trabalho separado por empresa ou cliente.",
     "cta": "Comparar todos os planos"
   },
   "faq": {
