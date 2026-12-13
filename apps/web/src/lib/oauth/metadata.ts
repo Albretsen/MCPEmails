@@ -81,6 +81,9 @@ export function authorizationServerMetadata(base = issuerBase()) {
     // may still send its credentials the way it does at the token endpoint.
     revocation_endpoint_auth_methods_supported: ['none', 'client_secret_basic', 'client_secret_post'],
     client_id_metadata_document_supported: true,
+    // RFC 9207. With this set, clients reject an authorization response that
+    // has no `iss`: see lib/oauth/authorization-response.ts.
+    authorization_response_iss_parameter_supported: true,
   };
 }
 

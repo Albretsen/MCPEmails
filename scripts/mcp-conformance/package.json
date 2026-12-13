@@ -1,0 +1,10 @@
+{
+  "name": "mcpemails-mcp-conformance",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end conformance and regression suite for the MCPEmails remote MCP server (staging). Standalone: not a root workspace.",
+  "dependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/sdk": "1.32.2"
+  }
+}

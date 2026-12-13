@@ -33,10 +33,12 @@ import {
 import {
   declaredFilesCapability,
   metaClientName,
+  FILES_EXTENSION_ID,
   requestRevision,
-  serverDiscoverResult,
+  serverFilesSettings,
   speaksFilesRevision,
 } from "./files-extension.ts";
+import { modernDiscoverResult } from "./modern-protocol.ts";
 
 const PDF = btoa("%PDF-1.4\n%\xff\xfe\n"); // not UTF-8
 const HELLO = "aGVsbG8="; // "hello"
@@ -207,7 +209,14 @@ Deno.test("2026-07-28 declarations count only on that revision", () => {
 });
 
 Deno.test("server/discover advertises the files extension and 2026-07-28", () => {
-  const r = serverDiscoverResult({ serverInfo: { name: "mcpemails", version: "1" }, capabilities: { tools: {} } });
+  // The discover result is built in modern-protocol.ts since the 2026-07-28
+  // work; the files extension contributes its settings only.
+  const r = modernDiscoverResult({
+    serverInfo: { name: "mcpemails", version: "1" },
+    instructions: "",
+    resources: {},
+    filesExtension: { id: FILES_EXTENSION_ID, settings: serverFilesSettings() },
+  });
   assertEquals((r.supportedVersions as string[])[0], "2026-07-28");
   const ext = (r.capabilities as { extensions: Record<string, Record<string, unknown>> }).extensions["io.modelcontextprotocol/files"];
   assertEquals(ext.upload, {});
