@@ -41,8 +41,13 @@ Deno.test("only explicit, bounded shortcuts are persisted and storage metadata s
   assert(params?.p_payload);
   assertEquals(JSON.parse(atob(params.p_payload)), item);
   const result = await unpackMemory({
-    shortcuts: [{ id: "test", payload: params.p_payload }],
+    shortcuts: [{
+      id: "test",
+      payload: params.p_payload,
+      last_used_at: "2026-03-29T09:00:00Z",
+    }],
   }, atob);
   assertEquals(result.shortcuts[0].query, item.query);
+  assertEquals(result.shortcuts[0].last_used_at, "2026-03-29T09:00:00Z");
   assert(!("payload" in result.shortcuts[0]));
 });
