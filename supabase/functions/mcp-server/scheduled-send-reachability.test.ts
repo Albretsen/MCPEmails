@@ -230,6 +230,9 @@ function inboxRow(overrides: Row = {}): Row {
     // unsupported-provider throw becomes the "the gate passed" witness and
     // nothing ever opens a socket. See the header.
     provider: "nonesuch",
+    // Keep this fixture on the recording client. Company signature lookup
+    // otherwise retries the offline PostgREST endpoint for seven seconds.
+    signature_enabled: false,
     email_address: "someone@example.com",
     ...overrides,
   };

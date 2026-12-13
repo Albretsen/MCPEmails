@@ -250,7 +250,9 @@ test('changing it PATCHes the visibility route; a refusal is one line and the va
   const select = visibilitySelect(view);
   select.value = 'company';
   select.dispatchEvent(new window.Event('change', { bubbles: true }));
-  await waitFor(() => text(view).includes(V.companyHint));
+  // The hint updates optimistically. The next change is ignored until
+  // the first PATCH finishes and the select is enabled again.
+  await waitFor(() => text(view).includes(V.companyHint) && visibilitySelect(view)?.disabled === false);
   const patch = calls.find(c => c.method === 'PATCH');
   assert.equal(patch.url, '/api/inboxes/ib-1/visibility');
   assert.deepEqual(JSON.parse(patch.body), { visibility: 'company' });

@@ -289,8 +289,17 @@ Deno.test("email_flag's flag_action is not mistaken for a redundant action", asy
 });
 
 Deno.test("read_batch accepts ids", async () => {
-  const text = await call("email_read_batch", { ids: ["m1"] });
-  assert(!text.includes("Invalid arguments"), text);
+  // Valid arguments reach inbox lookup. Model an empty database so the
+  // offline PostgREST client doesn't spend 14 seconds retrying reads.
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = () => Promise.resolve(Response.json([]));
+    const text = await call("email_read_batch", { ids: ["m1"] });
+    assertStringIncludes(text, "No mailbox is connected");
+    assert(!text.includes("Invalid arguments"), text);
+  } finally {
+    globalThis.fetch = original;
+  }
 });
 
 Deno.test("the empty-search refusal names what counts and where a plain listing lives", async () => {
