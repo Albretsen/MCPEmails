@@ -1,0 +1,24 @@
+version = 1
+name = "MCPEmails"
+
+[setup]
+script = '''
+set -eu
+cd "${CODEX_WORKTREE_PATH:-.}"
+cd "$(git rev-parse --show-toplevel)"
+if [ ! -f .git ]; then
+  printf '%s\n' 'MCPEmails setup must run in a linked Git worktree.' >&2
+  exit 1
+fi
+required_node="$(tr -d '[:space:]' < .nvmrc)"
+if ! actual_node="$(node -p 'process.versions.node.split(".")[0]')" || [ "$actual_node" != "$required_node" ]; then
+  printf 'MCPEmails needs Node %s. Select it (for example, nvm use) and retry setup.\n' "$required_node" >&2
+  exit 1
+fi
+npm ci --no-audit --no-fund
+'''
+
+[[actions]]
+name = "Test staging safeguards"
+icon = "test"
+command = "node --test scripts/staging-lib.test.mjs"
