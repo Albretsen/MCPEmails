@@ -249,6 +249,10 @@ Deno.test("smtp: a relayed 465 row is submitted on 587, everything else is untou
   const base = { host: "smtp.telstra.com", email: "a@b", password: "p" };
   assertEquals(relayedTransport({ ...base, port: 465, security: "tls" }), { ...base, port: 587, security: "starttls" });
   assertEquals(relayedTransport({ ...base, port: 587, security: "starttls" }), { ...base, port: 587, security: "starttls" });
+  const aruba = { ...base, host: "out.postassl.it", port: 465, security: "tls" as const };
+  assertEquals(relayedTransport(aruba, false), { ...aruba, port: 587, security: "starttls" }, "465 stays off until the box carries it");
+  assertEquals(relayedTransport(aruba, true), aruba, "Aruba Business keeps 465 once the box carries it");
+  assertEquals(relayedTransport({ ...base, port: 465, security: "tls" }, true), { ...base, port: 587, security: "starttls" }, "other hosts keep the 587 rule");
 });
 
 Deno.test("imap: what earns the relay retry", async () => {
