@@ -11,6 +11,7 @@ import {
   isLinkPreviewRequest,
 } from '@/lib/stripe/checkout-link';
 import { recordChatLinkOpened } from '@/lib/analytics/billing-funnel';
+import { countryFromHeaders } from '@/lib/acquisition-country.mjs';
 import { CHECKOUT_LINK_SUPERSEDED_KEY } from '@/lib/email/abandoned-checkout';
 
 /**
@@ -206,6 +207,10 @@ export async function GET(
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? request.nextUrl.origin;
     const sessionExpiresAt = Math.floor(Date.now() / 1000) + CHECKOUT_LINK_SESSION_TTL_SECONDS;
+    // The buyer opens the link in their own browser, so this is their
+    // country, as on the web checkout: local currency (BRL + Pix, JPY, EUR
+    // outside the euro area) and the VAT location evidence follow it.
+    const country = countryFromHeaders(request.headers);
 
     const outcome = await runCheckoutForIdentity(
       {
@@ -223,6 +228,7 @@ export async function GET(
           workspace.acquisition_locale,
           request.headers.get('accept-language'),
         ),
+        ...(country ? { country } : {}),
       },
       {
         // Stripe substitutes the real id for the literal placeholder.
