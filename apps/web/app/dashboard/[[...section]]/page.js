@@ -25,6 +25,8 @@ import { retentionDays } from '../../../src/lib/analytics/retention';
 import { calendarMonthWindow } from '../../../src/lib/usage/billing-window';
 import { fetchWorkspaceActionAllowance } from '../../../src/lib/usage/allowance';
 import { fetchStripePrices } from '../../../src/lib/stripe/getPrices';
+import { inrDisplayFor } from '@/lib/stripe/inr';
+import { forceUsdEnabled } from '@/lib/stripe/currency';
 import { getActiveSeasonalOffers } from '../../../src/lib/stripe/seasonal-offer-server';
 import { getSeasonalSwitchOffer, mayOfferSeasonalSwitch } from '../../../src/lib/stripe/seasonal-switch';
 import { withSeasonalOffers } from '../../../src/lib/billing/seasonal-offer-view.mjs';
@@ -1249,13 +1251,35 @@ export default async function DashboardPage({ params, searchParams }) {
   // Business billed per person (pricing_switches.business_seat_pricing): an
   // account not on Business yet sees $29 a person and picks how many people
   // to buy for. A Business subscriber keeps seeing the price they are on.
-  const stripePrices =
+  const pricesBeforeInr =
     workspace?.owner_id === user.id && plan === 'pro' && !compedScale &&
     (await ownerIsOnFounderPrice(user.id))
       ? await withFounderSubscriberPrices(offeredPrices)
       : plan !== 'pro' && !compedScale
         ? await withBusinessSeatPrices(offeredPrices)
         : offeredPrices;
+
+  // India (src/lib/stripe/inr.ts): with STRIPE_INR_PRICES on and the viewer
+  // in India, the Personal and Pro cards also print the INR price checkout
+  // will charge. Off (the default) or anywhere else: no `inr`, no line. Only
+  // for a Free workspace: a paid one changes plan in its own currency.
+  // A new map, never an edit of `pricesBeforeInr`: that can be the shared
+  // cached map, and an INR line must not leak to the next viewer.
+  const inr =
+    plan === 'free' && !compedScale
+      ? inrDisplayFor(countryFromHeaders(await headers()), process.env, forceUsdEnabled())
+      : null;
+  // The amounts are the ones the Stripe prices carry (getPrices.ts), so the
+  // line only appears once both intervals really sell in INR.
+  const stripePrices = inr
+    ? Object.fromEntries(
+        Object.entries(pricesBeforeInr).map(([id, p]) =>
+          (id === 'personal' || id === 'solo') && p?.inrMonthlyOption && p?.inrYearlyOption
+            ? [id, { ...p, inr: { monthlyCents: p.inrMonthlyOption, yearlyCents: p.inrYearlyOption } }]
+            : [id, p],
+        ),
+      )
+    : pricesBeforeInr;
 
   // Onboarding Flow B (src/lib/onboarding/flow-b-server.ts): the plan
   // summary, grace-end note and usage meter on the Overview. Null, with no

@@ -985,6 +985,8 @@
     "custom": "Sur mesure",
     "perMonth": "/mois",
     "billedYearly": "Facturé {total} $/an",
+    "indiaPriceMonthly": "En Inde : {price}/mois. Payez par UPI ou par carte.",
+    "indiaPriceYearly": "En Inde : {price}/an. Payez par UPI ou par carte.",
     "perPersonPerMonth": "/personne/mois",
     "businessPerPersonNote": "{price} $ par personne et par mois, {min} personnes minimum. Vous payez pour chaque personne qui connecte une boîte mail.",
     "talkToSales": "Parler aux ventes",

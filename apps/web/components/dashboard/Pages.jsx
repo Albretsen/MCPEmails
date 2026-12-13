@@ -6672,6 +6672,19 @@ const BILLING_PLANS = [
  * runtime rejects the currency code, because a confirmation dialog that cannot
  * render its own number is worse than an unstyled one.
  */
+/** Whole rupees from paise, with the rupee sign: "₹499", "₹4,799". */
+function formatInr(paise, locale) {
+  try {
+    return new Intl.NumberFormat(locale === 'en' ? 'en-IN' : locale, {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0,
+    }).format(Math.round(paise / 100));
+  } catch {
+    return `₹${Math.round(paise / 100)}`;
+  }
+}
+
 function formatMoney(cents, currency, locale) {
   const code = (currency || 'usd').toUpperCase();
   try {
@@ -7586,6 +7599,19 @@ function BillingSection({
                       {!isCustom && interval === 'year' && (
                         <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--fg-3)', marginTop: 2 }}>
                           {t('billing.billedYearly', { total: yearlyAnnualTotal })}
+                        </div>
+                      )}
+                      {/* India (inr.ts): the INR price checkout charges, when on. */}
+                      {!isCustom && stripePrices?.[plan.id]?.inr && (
+                        <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--fg-2)', marginTop: 4, lineHeight: 1.4 }}>
+                          {t(interval === 'year' ? 'billing.indiaPriceYearly' : 'billing.indiaPriceMonthly', {
+                            price: formatInr(
+                              interval === 'year'
+                                ? stripePrices[plan.id].inr.yearlyCents
+                                : stripePrices[plan.id].inr.monthlyCents,
+                              locale,
+                            ),
+                          })}
                         </div>
                       )}
                       {/* Black Week 2026: annual Personal and Pro only. */}
