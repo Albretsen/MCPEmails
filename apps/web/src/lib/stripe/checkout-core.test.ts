@@ -193,6 +193,8 @@ const planChangeRows: Array<{
 /** Price ids the Stripe mock reports a BRL currency option for (Brazil tests). */
 const BRL_PRICED = new Set<string>();
 const INR_PRICED = new Set<string>();
+/** Price ids the Stripe mock reports a JPY currency option for (Japan tests). */
+const JPY_PRICED = new Set<string>();
 
 /** The Stripe calls a successful checkout makes, so a test can prove one happened. */
 const sessionsCreated: Array<Record<string, unknown>> = [];
@@ -387,9 +389,18 @@ nodeMock.module('@/lib/stripe/client', {
         retrieve: async (id: string) => ({
           unit_amount: id.startsWith('price_addon') ? 300 : 1500,
           // Brazil (brl.ts): a price in BRL_PRICED carries a BRL option.
-          ...(BRL_PRICED.has(id) ? { currency: 'usd', currency_options: { brl: { unit_amount: 4900 } } } : {}),
-          // India (inr.ts): a price in INR_PRICED carries an INR option.
-          ...(INR_PRICED.has(id) ? { currency: 'usd', currency_options: { inr: { unit_amount: 49900 } } } : {}),
+          ...(BRL_PRICED.has(id) || JPY_PRICED.has(id) || INR_PRICED.has(id)
+            ? {
+                currency: 'usd',
+                currency_options: {
+                  ...(BRL_PRICED.has(id) ? { brl: { unit_amount: 4900 } } : {}),
+                  // Japan (jpy.ts): whole yen, zero-decimal.
+                  ...(JPY_PRICED.has(id) ? { jpy: { unit_amount: 1480 } } : {}),
+                  // India (inr.ts): paise.
+                  ...(INR_PRICED.has(id) ? { inr: { unit_amount: 49900 } } : {}),
+                },
+              }
+            : {}),
         }),
       },
     },
@@ -2146,6 +2157,8 @@ const EUR_SWITCHES = [
   'STRIPE_PRICE_TWINS',
   'STRIPE_BRL_PRICES',
   'STRIPE_INR_PRICES',
+  'STRIPE_JPY_PRICES',
+  'STRIPE_JPY_TEST_COUNTRIES',
 ] as const;
 
 /**
@@ -3098,6 +3111,98 @@ test('Brazil: the pass is sold in BRL with card and Pix when its price has a BRL
     });
   } finally {
     BRL_PRICED.clear();
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Japan: JPY (jpy.ts, 2026-12-13)
+// ---------------------------------------------------------------------------
+
+test('Japan, JPY switch off: the session is the one every other country gets', async () => {
+  JPY_PRICED.clear();
+  JPY_PRICED.add('price_personal_month');
+  try {
+    await withSwitches({}, async () => {
+      assert.deepEqual(await sessionFor('JP'), await sessionFor('US'));
+    });
+  } finally {
+    JPY_PRICED.clear();
+  }
+});
+
+test('Japan, JPY switch on: JPY, the account PMC kept, success URL marked', async () => {
+  JPY_PRICED.clear();
+  JPY_PRICED.add('price_personal_month');
+  try {
+    await withSwitches({ STRIPE_JPY_PRICES: 'true', STRIPE_PMC_ID: 'pmc_test123' }, async () => {
+      const params = await sessionFor('JP');
+      assert.equal(params.currency, 'jpy');
+      assert.equal(params.payment_method_configuration, 'pmc_test123');
+      assert.equal('allowed_payment_method_types' in params, false);
+      assert.equal('payment_method_options' in params, false);
+      assert.match(String(params.success_url), /&currency=jpy$/);
+      // Every other country is untouched, Brazil included.
+      const us = await sessionFor('US');
+      assert.equal('currency' in us, false);
+      const br = await sessionFor('BR');
+      assert.equal('currency' in br, false);
+    });
+  } finally {
+    JPY_PRICED.clear();
+  }
+});
+
+test('Japan, JPY switch on, price without a JPY option: the USD session, never an error', async () => {
+  JPY_PRICED.clear();
+  await withSwitches({ STRIPE_JPY_PRICES: 'true' }, async () => {
+    const params = await sessionFor('JP');
+    assert.equal('currency' in params, false);
+    assert.doesNotMatch(String(params.success_url), /currency=jpy/);
+  });
+});
+
+test('Japan, STRIPE_FORCE_USD wins over the JPY switch', async () => {
+  JPY_PRICED.clear();
+  JPY_PRICED.add('price_personal_month');
+  try {
+    await withSwitches({ STRIPE_JPY_PRICES: 'true', STRIPE_FORCE_USD: 'true' }, async () => {
+      assert.equal((await sessionFor('JP')).currency, 'usd');
+    });
+  } finally {
+    JPY_PRICED.clear();
+  }
+});
+
+test('Japan, staging test country: a Norwegian tester gets the JPY session', async () => {
+  JPY_PRICED.clear();
+  JPY_PRICED.add('price_personal_month');
+  try {
+    await withSwitches({ STRIPE_JPY_PRICES: 'true', STRIPE_JPY_TEST_COUNTRIES: 'NO' }, async () => {
+      assert.equal((await sessionFor('NO')).currency, 'jpy');
+    });
+  } finally {
+    JPY_PRICED.clear();
+  }
+});
+
+test('Japan: the pass is sold in JPY, cards only, when its price has a JPY option', async () => {
+  JPY_PRICED.clear();
+  JPY_PRICED.add('price_pass_3m');
+  try {
+    await withSwitches({ STRIPE_JPY_PRICES: 'true' }, async () => {
+      const jp = await passCheckout({ country: 'JP' });
+      assert.equal(jp.outcome.kind, 'checkout');
+      assert.equal(jp.sessionsCreated[0].currency, 'jpy');
+      assert.deepEqual(jp.sessionsCreated[0].allowed_payment_method_types, ['card']);
+      const us = await passCheckout({ country: 'US' });
+      assert.equal('currency' in us.sessionsCreated[0], false);
+    });
+    await withSwitches({}, async () => {
+      const off = await passCheckout({ country: 'JP' });
+      assert.equal('currency' in off.sessionsCreated[0], false);
+    });
+  } finally {
+    JPY_PRICED.clear();
   }
 });
 
