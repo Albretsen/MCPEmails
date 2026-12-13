@@ -7,8 +7,8 @@ import type { NextRequest } from 'next/server';
 import { FakeSupabase } from '@/lib/billing/fake-supabase';
 import { computeS256Challenge } from '@/lib/oauth/crypto';
 import { hashApiKey } from '@/lib/api-keys/generate';
-import { GET as protectedResource } from '../../.well-known/oauth-protected-resource/route.ts';
-import { GET as authorizationServer } from '../../.well-known/oauth-authorization-server/route.ts';
+import { GET as protectedResource } from '../../../.well-known/oauth-protected-resource/route.ts';
+import { GET as authorizationServer } from '../../../.well-known/oauth-authorization-server/route.ts';
 
 let db: FakeSupabase;
 const user = { id: 'user-1' };
@@ -35,9 +35,9 @@ nodeMock.module('@/lib/api-keys/unique-name', { namedExports: {
   disambiguateApiKeyName: (_names: string[], name: string) => name,
 } });
 
-const { POST: register } = await import('./register/route.ts');
-const { POST: authorize } = await import('./authorize/route.ts');
-const { POST: token } = await import('./token/route.ts');
+const { POST: register } = await import('./route.ts');
+const { POST: authorize } = await import('../authorize/route.ts');
+const { POST: token } = await import('../token/route.ts');
 
 function post(url: string, body: Record<string, unknown> | URLSearchParams) {
   return new Request(url, {
