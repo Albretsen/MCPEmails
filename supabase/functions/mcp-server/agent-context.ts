@@ -20,12 +20,6 @@ export function contextSelector(
   if (tool !== "email_list" && tool !== "email_search") return undefined;
   const args = (raw ?? {}) as Record<string, unknown>;
   if (args.offset || args.inbox_id === "all") return undefined;
-  // A targeted historical search should not be narrowed to the last review.
-  if (
-    tool === "email_search" && !args.has_attachment &&
-    (args.since || args.before || args.from || args.to || args.subject ||
-      args.body || args.text || args.query)
-  ) return undefined;
   const selector = args.inbox_id ?? args.inbox;
   return typeof selector === "string" ? selector.trim() : null;
 }
@@ -44,7 +38,7 @@ export function contextNote(row: ContextRow): string {
   if (row.shortcut_count) {
     parts.push(
       "Saved searches or manual workflows: " + row.shortcut_count +
-        ". Details via inbox_list with inbox set to this inbox_id.",
+        ". For usual routines or document searches, call inbox_list with inbox set to the same mailbox before choosing filters. Preserve explicit dates.",
     );
   }
   if (row.due || row.waiting) {

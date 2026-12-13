@@ -58,12 +58,31 @@ Deno.test("saved text requires explicit selection, stays untrusted, and decrypti
   assertEquals(broken.personal_context?.reviewed_through, row.reviewed_through);
 });
 
-Deno.test("context lookup excludes paging, fanout and historical searches", () => {
+Deno.test("context lookup includes filtered searches but excludes paging and fanout", () => {
   assertEquals(contextSelector("email_list", { offset: 10 }), undefined);
   assertEquals(contextSelector("email_search", { inbox_id: "all" }), undefined);
-  assertEquals(contextSelector("email_search", { from: "alice" }), undefined);
+  assertEquals(
+    contextSelector("email_search", {
+      subject: "Monday review",
+      since: "2026-01-01",
+    }),
+    null,
+  );
   assertEquals(
     contextSelector("email_search", { has_attachment: true, inbox_id: INBOX }),
     INBOX,
   );
+});
+
+Deno.test("the saved routine pointer is discoverable in both structured and serialized mail results", async () => {
+  const { attachResultNote } = await import("./result-notes.ts");
+  const payload: Record<string, unknown> = { messages: [] };
+  const result = {
+    structuredContent: payload,
+    content: [{ type: "text", text: JSON.stringify(payload) }],
+  };
+  const pointer = { count: 1, lookup: "inbox_list" };
+  attachResultNote({ result }, "Saved items", pointer);
+  assertEquals(payload.saved_workflows_and_searches, pointer);
+  assertEquals(JSON.parse(result.content[0].text), payload);
 });

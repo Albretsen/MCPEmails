@@ -9200,6 +9200,12 @@ const TOOL_OUTPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
     type: "object",
     properties: {
       untrusted_content: UNTRUSTED_CONTENT_SCHEMA,
+      saved_workflows_and_searches: {
+        type: "object",
+        properties: { count: { type: "integer" }, lookup: { type: "string" } },
+        required: ["count", "lookup"],
+        additionalProperties: false,
+      },
       messages: { type: "array", items: EMAIL_SUMMARY_SCHEMA },
       total: {
         type: ["integer", "null"],
@@ -9404,6 +9410,12 @@ const TOOL_OUTPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
     type: "object",
     properties: {
       untrusted_content: UNTRUSTED_CONTENT_SCHEMA,
+      saved_workflows_and_searches: {
+        type: "object",
+        properties: { count: { type: "integer" }, lookup: { type: "string" } },
+        required: ["count", "lookup"],
+        additionalProperties: false,
+      },
       messages: { type: "array", items: SEARCH_EMAIL_SUMMARY_SCHEMA },
       total: {
         type: ["integer", "null"],
@@ -39122,7 +39134,10 @@ async function handleToolsCall(
       const row = (await readingContext).get(logCtx.inboxId);
       if (row) {
         const note = contextNote(row);
-        if (note) appendResultNote(toolResult, note);
+        if (note) attachResultNote(toolResult, note, row.shortcut_count ? {
+          count: row.shortcut_count,
+          lookup: "Call inbox_list with inbox set to this mailbox for personal workflows and saved document searches.",
+        } : undefined);
       }
     }
     if (dispatchName === "automation_list" && apiKey.scopes.includes("read:email")) {
