@@ -160,7 +160,7 @@ export function InboxReport({ quality, context: c, adoption: a }: Metrics) {
   );
 }
 
-export async function InboxGrowth() {
+async function readMetrics() {
   try {
     const service = createServiceRoleClient();
     const call = service.rpc.bind(service) as unknown as (
@@ -168,10 +168,16 @@ export async function InboxGrowth() {
     ) => Promise<{ data: Metrics | null; error: unknown }>;
     const { data, error } = await call('inbox_growth');
     if (!error && data?.context && data.adoption && Array.isArray(data.quality))
-      return <InboxReport {...data} />;
+      return data;
   } catch {
     // Keep the rest of Growth available even during an RPC outage.
   }
+  return null;
+}
+
+export async function InboxGrowth() {
+  const data = await readMetrics();
+  if (data) return <InboxReport {...data} />;
   return (
     <div className="gb-cell gb-w12">
       <TileError label="Inbox health" message="Monitoring data unavailable" />
