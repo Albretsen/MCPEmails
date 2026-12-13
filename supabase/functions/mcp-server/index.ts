@@ -8965,7 +8965,7 @@ const SENT_MESSAGE_SCHEMA = {
     // marker clients learn to ignore.
     untrusted_content: UNTRUSTED_CONTENT_SCHEMA,
     message_id: { type: "string" },
-    rfc_message_id: { type: "string", description: "Message-ID header, no angle brackets." },
+    rfc_message_id: { type: "string" },
     thread_id: { type: "string" },
     sent_at: { type: "string", description: "ISO 8601 UTC timestamp." },
     to: { type: "array", items: ADDRESS_ENTRY_SCHEMA },
@@ -9228,7 +9228,7 @@ const TOOL_OUTPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
       attachments: { type: "array", items: { type: "object", additionalProperties: true } },
       is_read: { type: "boolean" },
       labels: { type: "array", items: { type: "string" } },
-      rfc_message_id: { type: ["string", "null"], description: "Message-ID header, no angle brackets." },
+      rfc_message_id: { type: ["string", "null"] },
       in_reply_to: { type: ["string", "null"] },
       references: { type: "array", items: { type: "string" } },
     },
