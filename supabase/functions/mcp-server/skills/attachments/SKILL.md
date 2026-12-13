@@ -32,7 +32,7 @@ Never mix `data`, `source_message_id` and `upload_id` in one entry. Updating a d
 - One outgoing message: 15 MB of attachments in total, whatever the source.
 - One upload: 15 MB. The draft card's Attach button: 5 MB.
 - Download or extract: 25 MB per attachment. The whole original (.eml): 30 MB.
-- Forward: the original travels whole, up to 40 MB from IMAP inboxes and 25 MB from Gmail or Outlook.
+- Forward: the original's attachments go along (byte for byte from IMAP and Gmail, copied by Outlook), up to 40 MB from IMAP inboxes and 25 MB from Gmail or Outlook.
 
 If a file is over the limit, say so and suggest sharing a link instead. Do not split or recompress it on your own.
 

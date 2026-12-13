@@ -3180,6 +3180,15 @@ export async function runAutomationTool(
         if (deps.caller.inbox_ids.length === 0) return toolOk({ automations: [], count: 0 });
         query = query.in("inbox_id", deps.caller.inbox_ids);
       }
+      // A named inbox narrows the list to its rules. Until 2026-12-13 list
+      // took no inbox and said so in a note, while the shared inbox_id
+      // description promised every action honours it; a caller asking for one
+      // inbox's rules got the whole workspace's.
+      if (hasInboxSelector(args)) {
+        const resolved = await deps.resolveInbox(args);
+        if (!resolved.ok) return toolErr(`automation list: ${resolved.message}`, "inbox_not_found");
+        query = query.eq("inbox_id", resolved.inbox.id);
+      }
       const { data, error } = await query
         .order("created_at", { ascending: false })
         .limit(100);

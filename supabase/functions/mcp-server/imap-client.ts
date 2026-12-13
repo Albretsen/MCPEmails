@@ -3204,6 +3204,49 @@ export function parsePermanentFlags(untagged: string[]): string[] | null {
 }
 
 /**
+ * Keywords that record client state rather than a label a person set: the
+ * IANA-registered ones (RFC 5788 registry) and Apple Mail's flag-colour bits.
+ * Compared case-insensitively, as IMAP compares keywords.
+ */
+const CLIENT_STATE_KEYWORDS = new Set([
+  "$forwarded",
+  "$mdnsent",
+  "$junk",
+  "$notjunk",
+  "$phishing",
+  "$submitpending",
+  "$submitted",
+  "$autosent",
+  "$unknown",
+  "$hasattachment",
+  "$hasnoattachment",
+  "junk",
+  "nonjunk",
+  "notjunk",
+]);
+
+/**
+ * The labels an IMAP message carries: its user keywords, which is what an
+ * automation's label action writes on IMAP. System flags (`\Seen`,
+ * `\Flagged`...) and client-state keywords are left out. Until 2026-12-13
+ * `email_read` returned `labels: []` on every IMAP message, so a rule's label
+ * could only be seen with a raw KEYWORD search.
+ */
+export function imapUserKeywords(flags: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const flag of flags) {
+    if (!flag || flag.startsWith("\\")) continue;
+    const lower = flag.toLowerCase();
+    if (CLIENT_STATE_KEYWORDS.has(lower) || /^\$mailflagbit\d$/.test(lower)) continue;
+    if (seen.has(lower)) continue;
+    seen.add(lower);
+    out.push(flag);
+  }
+  return out;
+}
+
+/**
  * Pull the message count out of a SELECT's untagged lines (`* 172 EXISTS`).
  *
  * The LAST such line wins: a server may report the count more than once while

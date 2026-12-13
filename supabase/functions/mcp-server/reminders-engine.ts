@@ -451,6 +451,39 @@ export function headersReferenceMessageId(headerBlock: string, rfcMessageId: str
   return headerBlock.includes(`<${id}>`);
 }
 
+/**
+ * How far back, and how many of the newest Sent messages, a follow-up set from
+ * a bare Message-ID looks through for the sent copy (its subject, recipients
+ * and date). The IMAP send result's message_id IS the Message-ID, so without
+ * this the reminder stored an empty subject and no recipients (blind test,
+ * 2026-12-13). Bounded like the reply check: a cheap SINCE search, then the
+ * Message-ID header of the newest candidates matched here, never a HEADER
+ * search key (Gmail scans the folder for those).
+ */
+export const SENT_COPY_LOOKBACK_MS = 30 * DAY;
+export const SENT_COPY_CANDIDATE_LIMIT = 200;
+
+/** The UID SEARCH criteria for sent-copy candidates. */
+export function sentCopyCandidateCriteria(nowMs: number): string {
+  return `SINCE ${imapSinceDate(nowMs - SENT_COPY_LOOKBACK_MS)}`;
+}
+
+/** The newest candidate UIDs to read headers for, newest first. */
+export function newestCandidateUids(uids: readonly number[], limit: number): number[] {
+  return [...uids].sort((a, b) => b - a).slice(0, limit);
+}
+
+/** The UID whose Message-ID header is `rfcMessageId`, or null. */
+export function sentCopyUid(
+  rows: readonly { uid: number; headers: string }[],
+  rfcMessageId: string | null,
+): number | null {
+  const id = cleanRfcMessageId(rfcMessageId);
+  if (!id) return null;
+  const hit = rows.find((row) => /^message-id\s*:/im.test(row.headers) && headersReferenceMessageId(row.headers, id));
+  return hit ? hit.uid : null;
+}
+
 /** Gmail threads.get (format=metadata) message, the fields this reads. */
 export interface GmailThreadMessage {
   id?: string;

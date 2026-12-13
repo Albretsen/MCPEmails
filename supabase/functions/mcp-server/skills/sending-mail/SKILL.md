@@ -17,7 +17,7 @@ description: Load before writing, replying to, forwarding or scheduling email wi
 ## Reply, forward or new message
 
 - Answering a message: reply (`draft` `action: "reply"` or `email_compose` `action: "reply"` with the `message_id`). Recipients come from the original's Reply-To or From, and the reply stays in the thread. Add `reply_all: true` only when the user wants everyone.
-- Passing a message on: `email_compose` `action: "forward"` with `message_id` (or `message_ids`) and `to`. The original goes out byte for byte.
+- Passing a message on: `email_compose` `action: "forward"` with `message_id` (or `message_ids`) and `to`. The recipient gets `Fwd: <subject>`: your optional `body` note, a `---------- Forwarded message ----------` block, then the original's body byte for byte, attachments included. `as_attachment: true` attaches the whole original as an .eml instead. Outlook inboxes send Outlook's own forward.
 - Only something unrelated to an existing message is a new message (`action: "create"` or `email_compose` `action: "send"`).
 
 If a reply or forward is refused, do not rebuild it as a new message with `send`: that drops the thread and can reach the wrong people. Tell the user what the result said. On `message_not_found`, search for the message again (see the finding-mail skill) and use the current id.

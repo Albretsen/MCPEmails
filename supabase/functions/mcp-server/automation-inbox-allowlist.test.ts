@@ -266,6 +266,36 @@ Deno.test("list returns only rules on the key's inboxes", async () => {
   assertEquals(writes.length, 0, "listing writes nothing");
 });
 
+Deno.test("list with an inbox lists only that inbox's rules (2026-12-13)", async () => {
+  const tables = seedRules();
+  const writes: Write[] = [];
+  const owner = depsFor(callerFor(KEY_OWNER, null), tables, writes);
+
+  const onY = await runAutomationTool("list", { inbox_id: INBOX_Y }, owner);
+  assertEquals(payload(onY).automations.map((r: any) => r.id), [RULE_ON_Y], "only the rule on Y");
+  assertEquals(payload(onY).count, 1, "and the count agrees");
+
+  const onX = await runAutomationTool("list", { inbox_id: INBOX_X }, owner);
+  assertEquals(
+    payload(onX).automations.map((r: any) => r.id).sort(),
+    [RULE_ON_X, RULE_ON_X_BY_OWNER].sort(),
+    "both rules on X",
+  );
+
+  const blank = await runAutomationTool("list", { inbox_id: "  " }, owner);
+  assertEquals(payload(blank).count, 3, "a blank inbox_id names nothing: the whole workspace");
+
+  // A key restricted to X cannot use the filter to learn about Y.
+  const restricted = await runAutomationTool(
+    "list",
+    { inbox_id: INBOX_Y },
+    depsFor(callerFor(KEY_RESTRICTED, [INBOX_X]), tables, writes),
+  );
+  assert((restricted.result as any).isError === true, "an inbox outside the allow-list is refused");
+  assertEquals(restricted.logErrorCode, "inbox_not_found", "as not found");
+  assertEquals(writes.length, 0, "listing writes nothing");
+});
+
 Deno.test("list output never carries the key a rule runs as", async () => {
   const tables = seedRules();
   const result = await runAutomationTool("list", {}, depsFor(callerFor(KEY_OWNER, null), tables, []));
