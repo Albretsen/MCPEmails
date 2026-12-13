@@ -151,6 +151,36 @@ export function signatureHtmlToText(html: string): string {
 }
 
 /**
+ * A stored text signature without a `-- ` delimiter line of its own at the top.
+ *
+ * `applySignature` writes the RFC 3676 delimiter itself, so a person who typed
+ * the conventional "-- " as the first line (a blind test did, 2026-12-13) got
+ * it twice: "-- \n-- \nName". The first line is dropped when it is only two
+ * dashes and optional trailing whitespace; any other line is the person's own.
+ */
+export function withoutLeadingDelimiter(text: string): string {
+  const match = /^--[ \t]*(?:\r?\n|$)/.exec(text);
+  return match ? text.slice(match[0].length).trim() : text;
+}
+
+/**
+ * Which stored signature half a `signature_set` call clears so the send path
+ * derives it from the half that was given. Passing only `signature_text`
+ * replaces the signature, so a stored `signature_html` would be the previous
+ * signature, not this one; the same holds the other way round. Both given, or
+ * neither: nothing is cleared.
+ */
+export function signatureHalvesToClear(
+  args: Record<string, unknown>,
+): ("signature_html" | "signature_text")[] {
+  const text = "signature_text" in args;
+  const html = "signature_html" in args;
+  if (text && !html) return ["signature_html"];
+  if (html && !text) return ["signature_text"];
+  return [];
+}
+
+/**
  * The signature columns of an inbox row. Structural on purpose: index.ts passes
  * its full `InboxRow`, the approval module passes the narrow projection it
  * selects, and neither has to know about the other.
@@ -177,11 +207,11 @@ export function composeSignatureBlocks(
 ): { text: string; html: string } | null {
   if (inbox.signature_enabled === false) return null;
 
-  const storedText = (inbox.signature_text ?? "").trim();
+  const storedText = withoutLeadingDelimiter((inbox.signature_text ?? "").trim());
   const storedHtml = (inbox.signature_html ?? "").trim();
   if (!storedText && !storedHtml) return null;
 
-  const text = storedText || signatureHtmlToText(storedHtml);
+  const text = storedText || withoutLeadingDelimiter(signatureHtmlToText(storedHtml));
   // Belt-and-suspenders: scrub the stored HTML at send-time injection (covers
   // rows written before the tool-side sanitizer, or via any other write path)
   // before it is wrapped in the mcpemails-signature div. Idempotent on

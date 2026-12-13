@@ -38,6 +38,8 @@ import {
   DRAFT_CARD_NOTICE,
   DRAFT_CARD_UNLISTED_NOTICE,
   DRAFT_NO_CARD_NOTICE,
+  DRAFT_NO_UI_NOTICE,
+  draftCardHostDeclaredAbsent,
   draftIsThreaded,
   buildDraftEditorEnvelope,
   buildPlainDraftRead,
@@ -2769,7 +2771,10 @@ Deno.test("draft_read's advertised surface reads as a plain read and keeps its c
     read.description,
     "Get the current text of one unsent draft, for example before revising a " +
       "draft the user edited in the draft editor card. Returns recipients, " +
-      "subject, body_text and attachment names. Read-only: nothing is written " +
+      "subject, body_text, attachment names and threaded (whether it answers a " +
+      "message; the original's message id is not returned). Where the card is " +
+      "on, structuredContent is the card's copy, with the text at draft.body.text. " +
+      "Read-only: nothing is written " +
       "and nothing is sent. Needs the 'read:email' scope as well as " +
       "'manage:drafts'. The user can edit, save and send a draft in the draft editor card " +
       "with no notice to this tool, so this read is its current subject, recipients " +
@@ -3142,23 +3147,38 @@ Deno.test("body-less update and draft_editor_save write the same bytes for the s
   assertEquals(direct.writes.length, 1);
 });
 
-Deno.test("the save description no longer says update requires the whole body", () => {
+Deno.test("the save is listed as the card's tool, in one line, with no schema prose", () => {
+  // 2026-12-13: app-only, so its listing names the card and makes no claims a
+  // model would act on. The claims it used to make (no signature added, the
+  // refusals) are behaviour, pinned by the save tests above, not by prose.
   const save = DRAFT_EDITOR_TOOL_DEFINITIONS.find((d) => d.name === "draft_editor_save")!;
-  assert(!/requires the whole body/.test(save.description), save.description);
-  assert(/an omitted one keeps its stored value/.test(save.description));
-  assert(!/exactly/.test(save.description), "no description promises an exact copy");
-  assert(
-    /a draft with attachments, inline images other than its own signature images, or other extra parts is refused and left unchanged/
-      .test(save.description),
+  assertEquals(
     save.description,
+    "Called by the in-chat draft editor card, not by the model: saves the fields a person edited. Nothing is sent.",
   );
-  assert(/No signature is applied, unlike the draft tool's 'update' when it is given a body/.test(save.description));
-  // And `state` is described with the value hide and discard actually emit.
-  const state = ((save.outputSchema as any).properties.state.description) as string;
+  assert(!/requires the whole body/.test(save.description), save.description);
+  assert(!/exactly/.test(save.description), "no description promises an exact copy");
+  assert(!JSON.stringify(save.inputSchema).includes('"description"'), "no input prose");
+  assert(!JSON.stringify(save.outputSchema).includes('"description"'), "no output prose");
+  // The shapes the card and the host validate against are unchanged.
+  const input = save.inputSchema as any;
+  assertEquals(input.required, ["draft_id"]);
+  assertEquals(input.additionalProperties, false);
+  assertEquals(
+    Object.keys(input.properties),
+    ["inbox_id", "inbox", "draft_id", "to", "cc", "bcc", "subject", "body_text", "base_revision", "add_attachments", "remove_attachments"],
+  );
+  assertEquals(input.properties.add_attachments.items.required, ["filename", "mime_type", "data"]);
+  assertEquals(input.properties.remove_attachments.items.properties.size_bytes, { type: ["integer", "null"], minimum: 0 });
+  // The model-visible tools sharing its output schema keep their prose, and
+  // `state` is described with the value hide and discard actually emit.
+  const read = DRAFT_EDITOR_TOOL_DEFINITIONS.find((d) => d.name === "draft_read")!;
+  const state = ((read.outputSchema as any).properties.state.description) as string;
   assert(/cancelled/.test(state), state);
+  assert((read.inputSchema as any).properties.draft_id.description, "draft_read keeps its argument prose");
   for (const definition of DRAFT_EDITOR_TOOL_DEFINITIONS) {
     for (const [path, text] of everyString(definition)) {
-      assert(!text.includes("—"), `${definition.name}.${path} has an em dash`);
+      assert(!text.includes("\u2014"), `${definition.name}.${path} has an em dash`);
     }
   }
 });
@@ -3265,6 +3285,92 @@ Deno.test("SCOPE: the same update WITH read:email gets the deferred envelope and
   assertEquals(out.result.content[1].text, DRAFT_CARD_NOTICE);
   // No send:email on this key, so the card may not offer Send.
   assertEquals(sc.draft.can_send, false);
+});
+
+// ── Clients that declare no MCP Apps UI (blind test 2026-12-13) ────────────
+
+const UI_CAPS = { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: ["text/html;profile=mcp-app"] } } };
+
+Deno.test("draftCardHostDeclaredAbsent: only a 2026-07-28 request without the UI extension, and not ChatGPT", () => {
+  // Legacy request: capabilities unknown here, so the card note stays.
+  assertEquals(draftCardHostDeclaredAbsent(null, false), false);
+  assertEquals(draftCardHostDeclaredAbsent(null, true), false);
+  // Modern request that declares the UI extension: unchanged.
+  assertEquals(draftCardHostDeclaredAbsent(UI_CAPS, false), false);
+  assertEquals(draftCardHostDeclaredAbsent(UI_CAPS, true), false);
+  // Modern request without it: no card host...
+  assertEquals(draftCardHostDeclaredAbsent({}, false), true);
+  assertEquals(draftCardHostDeclaredAbsent({ extensions: { "io.modelcontextprotocol/tasks": {} } }, false), true);
+  // ...unless it is an OpenAI client, which draws the card without declaring it.
+  assertEquals(draftCardHostDeclaredAbsent({ extensions: { "openai/elicitation": {} } }, true), false);
+});
+
+Deno.test("no card host: the write result carries the body inline, an inline v1 envelope, and the show-it note", () => {
+  for (const origin of ["create", "reply", "update"] as const) {
+    const envelope = editorEnvelope(
+      { body_text: "Hi Ann,\n\nThe numbers are attached.", body_html: "<p>Hi Ann,</p>", cc: ["Bo <bo@example.com>"] },
+      origin,
+    );
+    const out = draftCardToolResult(WRITE_PAYLOAD, envelope, false, true, false);
+    const payload = JSON.parse(out.content[0].text);
+    // A content-only client gets the body, under draft_read's names.
+    assertEquals(payload.body_text, "Hi Ann,\n\nThe numbers are attached.", origin);
+    assertEquals(payload.body_truncated, false, origin);
+    assertEquals(payload.cc, ["Bo <bo@example.com>"], origin);
+    assertEquals(payload.draft_id, "Drafts:2", origin);
+    // The note says to show it, and says nothing about a card.
+    assertEquals(out.content[1], { type: "text", text: DRAFT_NO_UI_NOTICE }, origin);
+    const sc = out.structuredContent as Record<string, any>;
+    assertEquals(sc.notes, [DRAFT_NO_UI_NOTICE], origin);
+    assertEquals(sc.body_text, payload.body_text, origin);
+    // Not deferred: a host that draws the card anyway renders it from here.
+    assertEquals(sc.card, "draft_editor", origin);
+    assertEquals(sc.schema_version, "review-card-v1", origin);
+    assertEquals(sc.draft.body.text, "Hi Ann,\n\nThe numbers are attached.", origin);
+    assert(!("deferred" in sc.draft.body), origin);
+    assertEquals((out as Record<string, unknown>)._meta, undefined, origin);
+    assert(!out.content.some((c) => c.text.includes(DRAFT_CARD_NOTICE)), origin);
+  }
+  assert(!/card/i.test(DRAFT_NO_UI_NOTICE), "never claims a card either way");
+  assert(!DRAFT_NO_UI_NOTICE.includes("\u2014"), "no em dash");
+  // No cc/bcc keys when the draft has none.
+  const plain = draftCardToolResult(WRITE_PAYLOAD, editorEnvelope({ body_text: "x" }), false, true, false);
+  const p = JSON.parse(plain.content[0].text);
+  assert(!("cc" in p) && !("bcc" in p));
+});
+
+Deno.test("no card host changes nothing when there is no editor envelope or the editor could not be built", () => {
+  assertEquals(
+    draftCardToolResult(WRITE_PAYLOAD, null, false, true, false),
+    draftCardToolResult(WRITE_PAYLOAD, null),
+  );
+  assertEquals(
+    draftCardToolResult(WRITE_PAYLOAD, "unavailable", false, true, false),
+    draftCardToolResult(WRITE_PAYLOAD, "unavailable"),
+  );
+});
+
+Deno.test("a card host keeps today's deferred result exactly", () => {
+  const envelope = editorEnvelope({ body_text: "SECRET-BODY-TEXT" }, "reply");
+  assertEquals(draftCardToolResult(WRITE_PAYLOAD, envelope, false, true, true), draftCardToolResult(WRITE_PAYLOAD, envelope));
+  const out = draftCardToolResult(WRITE_PAYLOAD, envelope);
+  assertEquals((out.structuredContent as any).draft.body.deferred, true);
+  assertEquals(out.content[1].text, DRAFT_CARD_NOTICE);
+  assert(!out.content[0].text.includes("SECRET-BODY-TEXT"));
+});
+
+Deno.test("a body-less update for a no-card client gets the stored body inline", async () => {
+  const { deps } = fakeDeps({ stored: SOMEONE_ELSES_MAIL });
+  const out = await runBodylessDraftUpdate(deps, { ...DRAFTS_AND_READ, card_host: false }, IMAP_INBOX, "Drafts:2", {
+    subject: "x",
+  });
+  assert(out.ok);
+  if (!out.ok) return;
+  const sc = out.result.structuredContent as Record<string, any>;
+  assertEquals(sc.schema_version, "review-card-v1");
+  assertEquals(sc.draft.body.text, "STORED-SECRET-BODY salaries attached");
+  assertEquals(sc.body_text, "STORED-SECRET-BODY salaries attached");
+  assertEquals(out.result.content[1].text, DRAFT_NO_UI_NOTICE);
 });
 
 Deno.test("a body-less update's envelope obeys the same gate as every other draft write", async () => {

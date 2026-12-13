@@ -138,7 +138,7 @@ Deno.test("read (gmail): the inline text parts of a multipart/mixed are joined, 
 
 // ── 2. folder roles ──────────────────────────────────────────────────────────
 
-Deno.test("folders (imap): role from SPECIAL-USE, else from the names the alias matcher knows; MCP folder_list has no role", async () => {
+Deno.test("folders (imap): role from SPECIAL-USE, else from the names the alias matcher knows; MCP folder_list carries the same role", async () => {
   const boxes: FakeMailbox[] = [
     { name: "INBOX", attrs: ["\\HasNoChildren"], messages: [fakeTextMessage(1)] },
     { name: "Gesendet-Ordner", attrs: ["\\Sent"], messages: [] },
@@ -173,11 +173,10 @@ Deno.test("folders (imap): role from SPECIAL-USE, else from the names the alias 
       { imapConnect: <C>() => plainPool.dial() as unknown as Promise<C> },
       () => mcp.dispatchExecutor("folder_list", { inbox_id: INBOX_ID }, harness.API_KEY),
     ));
-  assert(!JSON.stringify(plain.value).includes('"role"'));
   assertEquals(
     (plain.value!.result as { structuredContent: { folders: Record<string, unknown>[] } }).structuredContent.folders,
-    value.body.folders.map(({ role: _role, ...rest }: Record<string, unknown>) => rest),
-    "identical entries once role is removed",
+    value.body.folders.map(({ role, ...rest }: Record<string, unknown>) => role === null ? rest : { ...rest, role }),
+    "identical entries, a folder with no role has no role key",
   );
 });
 

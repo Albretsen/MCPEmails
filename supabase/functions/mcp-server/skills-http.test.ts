@@ -46,6 +46,17 @@ Deno.test("server/discover declares the skills extension beside resources", asyn
   assert(caps.resources !== undefined);
 });
 
+Deno.test("server/discover instructions point at every skill by its skill:// URI", async () => {
+  const out = await run(world(), modern("server/discover"), ALL);
+  const skills = out.body.result.instructions.split("\n\n").find((p: string) => p.startsWith("SKILLS:"));
+  assert(skills, "SKILLS paragraph");
+  assert(skills.includes("skill://<name>/SKILL.md"), skills);
+  const names = [...new Set(Object.keys(SKILL_FILES).map((k) => k.split("/")[0]))];
+  for (const name of names) assert(skills.includes(name), name);
+  // OpenAI clients get PER_OPERATION_SERVER_INSTRUCTIONS with no pointer
+  // (modern-protocol-http.test.ts): the skills name consolidated tools.
+});
+
 Deno.test("skills/list: every bundled skill, manifests matching the bytes resources/read serves", async () => {
   const out = await run(world(), modern("skills/list"), ALL);
   assertEquals(out.status, 200);
@@ -59,6 +70,10 @@ Deno.test("skills/list: every bundled skill, manifests matching the bytes resour
   assertEquals(skills.map((s: { uri: string }) => s.uri), [
     "skill://attachments/SKILL.md",
     "skill://finding-mail/SKILL.md",
+    "skill://held-sends/SKILL.md",
+    "skill://organizing-mail/SKILL.md",
+    "skill://rules/SKILL.md",
+    "skill://scheduling-mail/SKILL.md",
     "skill://sending-mail/SKILL.md",
   ]);
   for (const skill of skills) {
@@ -99,6 +114,7 @@ Deno.test("MCP_SKILLS=off: not declared, skills/* is -32601, skill:// reads are 
   const env = { ...ALL, MCP_SKILLS: "off" };
   const discover = await run(world(), modern("server/discover"), env);
   assertEquals(SKILLS in discover.body.result.capabilities.extensions, false);
+  assertEquals(discover.body.result.instructions.includes("SKILLS:"), false);
   const list = await run(world(), modern("skills/list"), env);
   assertEquals(list.body.error.code, -32601);
   const read = await run(world(), modern("resources/read", { uri: "skill://finding-mail/SKILL.md" }), env);
@@ -116,4 +132,39 @@ Deno.test("legacy clients see no change: no skills/* methods and no skill:// fil
   }
   // And the files are really there for a modern client.
   assert(Object.keys(SKILL_FILES).includes("finding-mail/SKILL.md"));
+});
+
+Deno.test("resources/list: a modern client sees each SKILL.md beside the card; legacy, off and OpenAI do not", async () => {
+  const skillUris = (body: { result: { resources: { uri: string }[] } }) =>
+    body.result.resources.map((r) => r.uri).filter((u) => u.startsWith("skill://"));
+  const out = await run(world(), modern("resources/list"), ALL);
+  const listed = out.body.result.resources;
+  assert(listed.some((r: { uri: string }) => r.uri.startsWith("ui://")), "the card is still listed");
+  assertEquals(skillUris(out.body), [
+    "skill://attachments/SKILL.md",
+    "skill://finding-mail/SKILL.md",
+    "skill://held-sends/SKILL.md",
+    "skill://organizing-mail/SKILL.md",
+    "skill://rules/SKILL.md",
+    "skill://scheduling-mail/SKILL.md",
+    "skill://sending-mail/SKILL.md",
+  ]);
+  const rules = listed.find((r: { uri: string }) => r.uri === "skill://rules/SKILL.md");
+  assertEquals(rules.name, "rules");
+  assertEquals(rules.mimeType, "text/markdown");
+  assert(rules.description.startsWith("Load before"), rules.description);
+
+  const off = await run(world(), modern("resources/list"), { ...ALL, MCP_SKILLS: "off" });
+  assertEquals(skillUris(off.body), []);
+  const legacy = await run(world(), rpc("resources/list", {}), ALL);
+  assertEquals(skillUris(legacy.body), []);
+  const openai = await run(world(), rpc("resources/list", {
+    _meta: {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientInfo": { name: "openai-mcp", version: "1.0.0" },
+      "io.modelcontextprotocol/clientCapabilities": {},
+    },
+  }, { headers: { "mcp-protocol-version": "2026-07-28", "mcp-method": "resources/list" } }), ALL);
+  assertEquals(openai.status, 200);
+  assertEquals(skillUris(openai.body), [], "the per-operation listing has no skills pointer either");
 });

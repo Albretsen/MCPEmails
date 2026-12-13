@@ -324,6 +324,7 @@ const PLAIN_ORIGINAL_RESULT = {
   attachments: [],
   is_read: false,
   labels: [],
+  rfc_message_id: "fixture1@example.com",
   in_reply_to: null,
   references: [],
 };

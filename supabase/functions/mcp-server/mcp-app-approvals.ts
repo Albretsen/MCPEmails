@@ -54,6 +54,7 @@ import { plainTextBodyToHtml } from "./signature-compose.ts";
 import { EMAIL_HTML_MAX_LENGTH } from "./signature-sanitizer.ts";
 import { approvedDraftSnapshotFrom } from "./draft-send-snapshot.ts";
 import { openApprovalSummary, sealApprovalSummary } from "./approval-summary.ts";
+import { withoutSchemaDescriptions } from "./advertised-schema.ts";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -1774,15 +1775,19 @@ const APPROVAL_CARD_OUTPUT_SCHEMA = {
   additionalProperties: true,
 } as const;
 
-export const APPROVAL_TOOL_DEFINITIONS: ApprovalToolDefinition[] = [
+// ── What the listing carries (2026-12-13) ─────────────────────────────────
+// These four are app-only: the review card calls them and a host that honours
+// `visibility: ["app"]` never shows them to the model. So each description is
+// one line naming the card, and the schemas are listed without their property
+// prose (`withoutSchemaDescriptions`): the card builds its arguments in code,
+// and hosts validate against types, enums and required lists, which are kept.
+// The prose below stays as documentation for whoever works on the card.
+export const APPROVAL_TOOL_DEFINITIONS: ApprovalToolDefinition[] = ([
   {
     name: "approval_review",
     title: "Review a pending send",
     description:
-      "Fetch the full contents of a send that is waiting for human approval, " +
-      "including its body, so it can be shown in the review card. Read-only. " +
-      "Approving is not possible from here: it requires the signed-in review " +
-      "page linked as review_url.",
+      "Called by the in-chat review card, not by the model: loads a send held for approval. Read-only.",
     requiredScope: "send:email",
     altScopes: APPROVAL_ALT_SCOPES,
     inputSchema: {
@@ -1804,10 +1809,8 @@ export const APPROVAL_TOOL_DEFINITIONS: ApprovalToolDefinition[] = [
     name: "approval_decide",
     title: "Reject a pending send",
     description:
-      "Reject a send that is waiting for human approval, so it is never " +
-      "delivered. `decision` accepts only \"reject\". Approving is deliberately " +
-      "not available over MCP — it requires a signed-in browser session with an " +
-      "owner or admin role, at the review_url of the approval.",
+      "Called by the in-chat review card, not by the model: rejects a send held for approval. " +
+      "Approving needs the signed-in review page.",
     requiredScope: "send:email",
     altScopes: APPROVAL_ALT_SCOPES,
     inputSchema: {
@@ -1845,10 +1848,7 @@ export const APPROVAL_TOOL_DEFINITIONS: ApprovalToolDefinition[] = [
     name: "approval_update",
     title: "Edit a pending send",
     description:
-      "Change the subject or body of a send that is waiting for human approval. " +
-      "The message still has to be approved afterwards, and the reviewer sees " +
-      "the edited version. Subject can only be set on operations that carry " +
-      "one (email_send, schedule_create).",
+      "Called by the in-chat review card, not by the model: edits a send held for approval, which still needs approving.",
     requiredScope: "send:email",
     altScopes: APPROVAL_ALT_SCOPES,
     inputSchema: {
@@ -1882,9 +1882,7 @@ export const APPROVAL_TOOL_DEFINITIONS: ApprovalToolDefinition[] = [
     name: "approval_schedule",
     title: "Schedule a pending send",
     description:
-      "Set the delivery time of a send that is waiting for human approval. " +
-      "Nothing is queued until it is approved; this only decides when an " +
-      "approved message goes out. send_at must be in the future.",
+      "Called by the in-chat review card, not by the model: sets when a held send goes out once approved.",
     requiredScope: "send:email",
     altScopes: APPROVAL_ALT_SCOPES,
     inputSchema: {
@@ -1909,7 +1907,11 @@ export const APPROVAL_TOOL_DEFINITIONS: ApprovalToolDefinition[] = [
       openWorldHint: false,
     },
   },
-];
+] as ApprovalToolDefinition[]).map((definition) => ({
+  ...definition,
+  inputSchema: withoutSchemaDescriptions(definition.inputSchema),
+  outputSchema: withoutSchemaDescriptions(definition.outputSchema),
+}));
 
 /** Dispatch by name. Unknown names return null so the caller can 404 them. */
 export function runApprovalTool(

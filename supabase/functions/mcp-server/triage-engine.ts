@@ -86,6 +86,10 @@ import { RULE_FORWARD_APPROVAL_TTL_MS } from "./mcp-app-approvals.ts";
  */
 export const MAX_RULES_PER_INVOCATION = 20;
 
+/** The enable result's `first_run`: next_run_at there is "due now", not a finished run. */
+export const ENABLE_FIRST_RUN_NOTE =
+  "Due now: the first run starts within about a minute. next_run_at is when it became due; automation_read runs shows each run once it happens.";
+
 /**
  * How many /triage-dispatch invocations pg_cron may fire in the same minute.
  * Keep in step with c_max_requests in public.dispatch_triage_rules().
@@ -3180,6 +3184,15 @@ export async function runAutomationTool(
         if (deps.caller.inbox_ids.length === 0) return toolOk({ automations: [], count: 0 });
         query = query.in("inbox_id", deps.caller.inbox_ids);
       }
+      // A named inbox narrows the list to its rules. Until 2026-12-13 list
+      // took no inbox and said so in a note, while the shared inbox_id
+      // description promised every action honours it; a caller asking for one
+      // inbox's rules got the whole workspace's.
+      if (hasInboxSelector(args)) {
+        const resolved = await deps.resolveInbox(args);
+        if (!resolved.ok) return toolErr(`automation list: ${resolved.message}`, "inbox_not_found");
+        query = query.eq("inbox_id", resolved.inbox.id);
+      }
       const { data, error } = await query
         .order("created_at", { ascending: false })
         .limit(100);
@@ -3287,8 +3300,10 @@ export async function runAutomationTool(
           disabled_reason: null,
           consecutive_failures: 0,
           // Due immediately, so enabling has a visible effect within a minute
-          // rather than one cadence later.
-          next_run_at: nowIso,
+          // rather than one cadence later. Read the clock again here: the
+          // trigger stamps active_from at this update, and nowIso (taken
+          // before the loads above) put next_run_at about a second before it.
+          next_run_at: new Date(deps.now ? deps.now() : Date.now()).toISOString(),
         })
         .eq("id", ruleIdArg)
         .eq("workspace_id", deps.caller.workspace_id)
@@ -3300,6 +3315,10 @@ export async function runAutomationTool(
       return toolOk({
         automation: withCoverage(publicAutomation(data), enableCovered),
         enabled: true,
+        // next_run_at is the moment it became due (now), not a run that has
+        // happened; without this an agent read it as already run (blind test,
+        // 2026-12-13). Scheduler behaviour is unchanged.
+        first_run: ENABLE_FIRST_RUN_NOTE,
         message: [
           pastMailNote(data),
           forwardApprovalNote(

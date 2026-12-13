@@ -38,6 +38,7 @@ export const SEND_STATUS_OPERATIONS: ReadonlySet<string> = new Set([
  * in_progress  the call is still running; ask again shortly.
  * held         waiting for a person to approve it.
  * scheduled    queued for a later time (or approved and about to go).
+ * cancelled    a scheduled send cancelled before its time.
  * rejected     refused before anything was sent (a rule, a limit, a person).
  * failed       the mail server refused it before taking the message.
  * unknown      it may have reached the mail server; check Sent.
@@ -48,6 +49,7 @@ export type SendStatus =
   | "in_progress"
   | "held"
   | "scheduled"
+  | "cancelled"
   | "rejected"
   | "failed"
   | "unknown"
@@ -148,7 +150,7 @@ function fromScheduled(
     case "sent":
       return { ...out, status: "sent", sent: true, safe_to_send_again: false, sent_at: scheduled.sent_at ?? null, message: sentMessage(scheduled.sent_at ?? null, out.message_id) };
     case "cancelled":
-      return { ...out, status: "rejected", sent: false, safe_to_send_again: true, message: "Cancelled before it was sent. Nothing was sent." };
+      return { ...out, status: "cancelled", sent: false, safe_to_send_again: true, message: "Cancelled before it was sent. Nothing was sent." };
     case "error":
       return { ...out, status: "failed", sent: false, safe_to_send_again: true, message: "The scheduled send failed and was not delivered. Nothing was sent." };
     case "sending":

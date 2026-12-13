@@ -200,3 +200,51 @@ export function sentCopyCandidatesWithOverride(
 export function isRefusedCopy(err: unknown): boolean {
   return err instanceof Error && err.message.startsWith("UID COPY failed");
 }
+
+/** A folder role: the five a user may pick, plus the reserved INBOX. */
+export type FolderRole = "inbox" | FolderOverrideRole;
+
+/**
+ * Folder name -> role for an IMAP mailbox list: the folder each alias
+ * (`inbox`, `sent`, `drafts`, `trash`, `archive`, `spam`) names when it is
+ * passed to a read (`list`, `search` include_folders). Shared by MCP
+ * folder_list and client-api's `folders`, so the role an agent or the web
+ * client sees is the folder the alias reaches.
+ *
+ * In the order a folder argument resolves (resolveFolderId): a mailbox
+ * literally named like the alias first, then the user's pick when the server
+ * still lists it, then automatic detection with read semantics (an account
+ * with no archive reads All Mail as `archive`). A role two folders could
+ * equally claim goes to neither, as the resolver refuses it. One role per
+ * folder, claimed in that order, so a pick is never taken by detection.
+ */
+export function imapFolderRoles(
+  mailboxes: readonly MailboxListEntry[],
+  overrides: FolderOverrides = {},
+): Map<string, FolderRole> {
+  const roles = new Map<string, FolderRole>();
+  const resolved = new Set<FolderRole>();
+  const claim = (name: string, role: FolderRole) => {
+    if (roles.has(name) || resolved.has(role)) return;
+    roles.set(name, role);
+    resolved.add(role);
+  };
+  // INBOX is reserved and case-insensitive: answer with the listed spelling.
+  const inbox = mailboxes.find((mb) => isInboxName(mb.name));
+  if (inbox) claim(inbox.name, "inbox");
+  for (const role of FOLDER_OVERRIDE_ROLES) {
+    const exact = mailboxes.find((mb) => mb.name.toLowerCase() === role);
+    if (exact) claim(exact.name, role);
+  }
+  for (const role of FOLDER_OVERRIDE_ROLES) {
+    if (resolved.has(role)) continue;
+    const pick = pickFolderOverride(overrides, role, mailboxes);
+    if (pick.kind === "override") claim(pick.name, role);
+  }
+  for (const role of FOLDER_OVERRIDE_ROLES) {
+    if (resolved.has(role)) continue;
+    const match = resolveImapAlias([...mailboxes], lookupCanonicalAlias(role)!, { forRead: true });
+    if (match.kind === "matched") claim(match.name, role);
+  }
+  return roles;
+}

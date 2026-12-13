@@ -312,6 +312,8 @@ export type CrossInboxLeg =
     hasMore: boolean;
     notes?: string[];
     queryNormalized?: string;
+    /** IMAP search legs: the mailboxes the search covered. */
+    searchedFolders?: string[];
   }
   | {
     ok: false;
@@ -334,7 +336,7 @@ export interface CrossInboxPage {
   has_more: boolean;
   next_offset: number | null;
   /** Every inbox the call covered, in the order they were enumerated. */
-  inboxes: { inbox_id: string; inbox_address: string; status: "ok" | "error" }[];
+  inboxes: { inbox_id: string; inbox_address: string; status: "ok" | "error"; searched_folders?: string[] }[];
   /** One entry per inbox that did not answer. Empty when all did. */
   inbox_errors: CrossInboxError[];
   /** True when more mail lies past the per-inbox window than paging reaches. */
@@ -461,6 +463,7 @@ export function mergeCrossInboxPages(input: {
     inbox_id: leg.target.inbox_id,
     inbox_address: leg.target.inbox_address,
     status: leg.ok ? "ok" as const : "error" as const,
+    ...(leg.ok && leg.searchedFolders ? { searched_folders: leg.searchedFolders } : {}),
   }));
 
   return {
@@ -516,6 +519,9 @@ export function legFromToolResult(
     hasMore: p.has_more === true,
     ...(Array.isArray(p.notes) ? { notes: (p.notes as unknown[]).filter((n): n is string => typeof n === "string") } : {}),
     ...(typeof p.query_normalized === "string" ? { queryNormalized: p.query_normalized } : {}),
+    ...(Array.isArray(p.searched_folders)
+      ? { searchedFolders: (p.searched_folders as unknown[]).filter((f): f is string => typeof f === "string") }
+      : {}),
   };
 }
 

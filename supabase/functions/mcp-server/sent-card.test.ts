@@ -1,5 +1,5 @@
 // Run: deno test supabase/functions/mcp-server/sent-card.test.ts
-import { assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1";
 import { SENT_CARD_BODY_MAX, sentCardForError, sentCardForSuccess } from "./sent-card.ts";
 
 Deno.test("sent card: success carries from, body, attachment sizes and the Sent copy", () => {
@@ -41,4 +41,14 @@ Deno.test("sent card: failures say not sent, unknown delivery says check Sent, u
   // Never a plan-limit sentence: customer copy does not mention action caps.
   assertEquals(sentCardForError("usage_limit_reached"), null);
   assertEquals(sentCardForError(null), null);
+});
+
+Deno.test("sent card: a forward's files arrive as names and sizes, without bytes", () => {
+  const card = sentCardForSuccess({
+    from: "a@example.com",
+    text: "FYI",
+    attachments: [{ filename: "terms.pdf", size_bytes: 19 }, { filename: "added.txt", data: btoa("hello") }],
+  }, false);
+  assert(card.outcome === "sent");
+  assertEquals(card.attachments, [{ filename: "terms.pdf", size_bytes: 19 }, { filename: "added.txt", size_bytes: 5 }]);
 });

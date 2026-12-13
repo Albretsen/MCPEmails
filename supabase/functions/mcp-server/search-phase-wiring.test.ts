@@ -240,7 +240,11 @@ Deno.test("the session is opened BEFORE any folder is resolved, not after", () =
 
   for (const name of SEARCH_HANDLERS) {
     const body = functionSource(name);
-    const includeAt = body.indexOf("resolveIncludeFolders(inbox, includeFolders, session)");
+    // email_search goes through resolveSearchFolders, which adds "*" to it.
+    const includeAt = Math.max(
+      body.indexOf("resolveIncludeFolders(inbox, includeFolders, session)"),
+      body.indexOf("resolveSearchFolders(inbox, includeFolders, session)"),
+    );
     assert(includeAt > 0, `${name} must resolve include_folders through the shared helper`);
     assert(
       body.indexOf("const session = imapSessionFor(inbox);") < includeAt,
