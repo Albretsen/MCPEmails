@@ -92,17 +92,17 @@ export function AttachmentList(props: {
             </span>
           ))}
           {canEdit && (props.wanted ?? []).map((w, i) => (
-            <button
-              type="button"
-              class="chip att att-wanted"
-              role="listitem"
-              key={`w-${i}-${w}`}
-              title={`Attach ${w} from your device`}
-              onClick={() => picker.current?.click()}
-            >
-              <span aria-hidden="true">+</span>
-              <span class="name">{w}</span>
-            </button>
+            <span role="listitem" key={`w-${i}-${w}`}>
+              <button
+                type="button"
+                class="chip att att-wanted"
+                title={`Attach ${w} from your device`}
+                onClick={() => picker.current?.click()}
+              >
+                <span aria-hidden="true">+</span>
+                <span class="name">{w}</span>
+              </button>
+            </span>
           ))}
           {canEdit && (
             <TextLink title="Attach a file to this draft" onClick={() => picker.current?.click()}>
