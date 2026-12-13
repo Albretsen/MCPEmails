@@ -176,7 +176,7 @@
   "connect": {
     "subOutlook": "Outlook.com · Microsoft 365",
     "hintOutlook": "Les comptes Outlook.com, Hotmail, Live et MSN se connectent directement. Un compte Microsoft 365 professionnel ou scolaire peut nécessiter que votre administrateur informatique approuve MCPEmails une fois ; il n'a pas besoin d'un compte MCPEmails pour le faire.",
-    "subFastmail": "Mot de passe d'application",
+    "subFastmail": "Connexion ou mot de passe d'application",
     "subAppPassword": "Mot de passe d'application",
     "subGeneric": "Toute boîte mail · recommandé",
     "genericLabel": "IMAP / SMTP",

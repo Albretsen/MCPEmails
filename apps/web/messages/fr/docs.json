@@ -638,6 +638,7 @@
         "googleOauth": "OAuth Google",
         "microsoftOauth": "OAuth Microsoft",
         "appPassword": "Mot de passe d’application",
+        "fastmailOauthOrAppPassword": "Fastmail OAuth ou mot de passe d’application",
         "mailboxPassword": "Mot de passe de la boîte"
       },
       "api": "API du fournisseur, sans IMAP",

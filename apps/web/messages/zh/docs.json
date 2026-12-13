@@ -596,6 +596,7 @@
         "googleOauth": "Google OAuth",
         "microsoftOauth": "Microsoft OAuth",
         "appPassword": "专用应用密码",
+        "fastmailOauthOrAppPassword": "Fastmail OAuth 或专用应用密码",
         "mailboxPassword": "邮箱密码"
       },
       "api": "服务商 API，不走 IMAP",

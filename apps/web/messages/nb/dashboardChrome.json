@@ -176,7 +176,7 @@
   "connect": {
     "subOutlook": "Outlook.com · Microsoft 365",
     "hintOutlook": "Outlook.com-, Hotmail-, Live- og MSN-kontoer logger på med en gang. En Microsoft 365-konto fra jobb eller skole kan trenge at IT-administratoren godkjenner MCPEmails én gang; de trenger ikke en MCPEmails-konto for å gjøre det.",
-    "subFastmail": "App-passord",
+    "subFastmail": "Pålogging eller app-passord",
     "subAppPassword": "App-passord",
     "subGeneric": "Alle postkasser · anbefalt",
     "genericLabel": "IMAP / SMTP",

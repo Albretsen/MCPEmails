@@ -638,6 +638,7 @@
         "googleOauth": "Google OAuth",
         "microsoftOauth": "Microsoft OAuth",
         "appPassword": "App-passord",
+        "fastmailOauthOrAppPassword": "Fastmail OAuth eller app-passord",
         "mailboxPassword": "Postkassepassord"
       },
       "api": "Leverandør-API, ikke IMAP",

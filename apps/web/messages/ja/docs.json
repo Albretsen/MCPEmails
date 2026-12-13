@@ -638,6 +638,7 @@
         "googleOauth": "Google OAuth",
         "microsoftOauth": "Microsoft OAuth",
         "appPassword": "アプリ専用パスワード",
+        "fastmailOauthOrAppPassword": "Fastmail OAuth またはアプリ専用パスワード",
         "mailboxPassword": "メールボックスのパスワード"
       },
       "api": "プロバイダーAPI、IMAPなし",
