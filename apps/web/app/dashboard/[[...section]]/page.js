@@ -1262,11 +1262,16 @@ export default async function DashboardPage({ params, searchParams }) {
   // India (src/lib/stripe/inr.ts): with STRIPE_INR_PRICES on and the viewer
   // in India, the Personal and Pro cards also print the INR price checkout
   // will charge. Off (the default) or anywhere else: no `inr`, no line. Only
-  // for a Free workspace: a paid one changes plan in its own currency.
+  // for an owner with no live subscription (Free, including the signup grace
+  // that reads as Personal): a subscriber changes plan in the currency they
+  // already pay in, so quoting INR to them would be wrong.
   // A new map, never an edit of `pricesBeforeInr`: that can be the shared
   // cached map, and an INR line must not leak to the next viewer.
+  const liveSubscription = ['active', 'trialing', 'past_due', 'unpaid', 'paused', 'incomplete'].includes(
+    ownBilling?.subscription_status ?? '',
+  );
   const inr =
-    plan === 'free' && !compedScale
+    workspace?.owner_id === user.id && !compedScale && !liveSubscription
       ? inrDisplayFor(countryFromHeaders(await headers()), process.env, forceUsdEnabled())
       : null;
   // The amounts are the ones the Stripe prices carry (getPrices.ts), so the
