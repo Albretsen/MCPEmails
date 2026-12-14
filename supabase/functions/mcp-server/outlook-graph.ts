@@ -1965,14 +1965,19 @@ export async function graphPatchMessage(
 
 /** The to, cc and bcc addresses on a Graph message (a draft about to be sent). */
 export async function graphDraftRecipients(accessToken: string, draftId: string): Promise<string[]> {
+  const target = outlookCredential(accessToken).delegation?.target;
   const resp = await graphFetch(
     accessToken,
-    `/me/messages/${encodeURIComponent(draftId)}?$select=toRecipients,ccRecipients,bccRecipients`,
+    `/me/messages/${encodeURIComponent(draftId)}?$select=toRecipients,ccRecipients,bccRecipients${target ? ",from" : ""}`,
   );
   if (!resp.ok) throw await graphErrorFromResponse(resp, "Outlook read draft recipients");
   type Recipient = { emailAddress?: { address?: string } };
-  const body = (await resp.json()) as Record<string, Recipient[] | undefined>;
-  return ["toRecipients", "ccRecipients", "bccRecipients"]
+  const body = (await resp.json()) as { from?: Recipient } & Partial<Record<"toRecipients" | "ccRecipients" | "bccRecipients", Recipient[]>>;
+  // Do not change an externally edited draft after the reviewer approved it.
+  if (target && body.from?.emailAddress?.address?.toLowerCase() !== target) {
+    throw new Error("Outlook draft From does not match the selected mailbox. Nothing was sent.");
+  }
+  return (["toRecipients", "ccRecipients", "bccRecipients"] as const)
     .flatMap((key) => body[key] ?? [])
     .map((r) => r.emailAddress?.address ?? "")
     .filter(Boolean);
@@ -1988,11 +1993,10 @@ export async function graphSendDraft(accessToken: string, draftId: string): Prom
   // this is where a test deploy's recipient allowlist is checked. Graph built
   // the recipients of a reply or forward itself, so they are read back first.
   const allowlist = outboundAllowlist();
-  if (allowlist) assertOutboundRecipientsAllowed(await graphDraftRecipients(accessToken, draftId), allowlist);
-  // Drafts may have been edited outside MCPEmails. Pin From again before
-  // submission and fail closed if Exchange rejects the edit.
-  const from = graphDraftFrom(accessToken);
-  if (from.from) await graphPatchMessage(accessToken, draftId, from);
+  if (allowlist || outlookCredential(accessToken).delegation) {
+    const recipients = await graphDraftRecipients(accessToken, draftId);
+    if (allowlist) assertOutboundRecipientsAllowed(recipients, allowlist);
+  }
   return graphFetch(accessToken, `/me/messages/${encodeURIComponent(draftId)}/send`, {
     method: "POST",
     headers: { "Content-Length": "0" },

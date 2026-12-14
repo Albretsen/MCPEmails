@@ -31,7 +31,7 @@ const root = GRAPH_BASE + "/users/team%40example.com";
 type Call = { url: string; method: string; body: string; auth: string | null };
 async function fixture(
   run: (calls: Call[]) => Promise<void>,
-  respond: (call: Call) => Response = () => Response.json({ id: "draft" }),
+  respond: (call: Call) => Response = () => Response.json({ id: "draft", from: { emailAddress: { address: delegation.target } } }),
 ) {
   const before = globalThis.fetch;
   const calls: Call[] = [];
@@ -163,7 +163,7 @@ Deno.test("create, native reply, reply all, forward and saved draft submission p
     const writes = calls.filter((c) =>
       c.method === "PATCH" || c.url === root + "/messages"
     );
-    assertEquals(writes.length, 5);
+    assertEquals(writes.length, 4);
     for (const c of writes) {
       const body = JSON.parse(c.body);
       assertEquals(body.from.emailAddress.address, delegation.target);
@@ -172,6 +172,12 @@ Deno.test("create, native reply, reply all, forward and saved draft submission p
     assert(calls.every((c) => c.url.startsWith(root + "/")));
     assertEquals(calls.at(-1)?.url, root + "/messages/draft/send");
   }));
+
+Deno.test("a personal From on a delegated draft is neither rewritten nor sent", () =>
+  fixture(async (calls) => {
+    await assertRejects(() => graphSendDraft(bound, "draft"), Error, "From does not match");
+    assertEquals(calls.map(c => c.method), ["GET"]);
+  }, () => Response.json({ from: { emailAddress: { address: delegation.principal } } })));
 
 Deno.test("Exchange denial cannot fall back to personal send", () =>
   fixture(

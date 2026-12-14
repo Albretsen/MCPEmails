@@ -487,3 +487,35 @@ Deno.test("IMAP: the approved send checks the digest on the exact bytes it is ab
   assert(caller.includes("await draftDigest(draftContentFromRaw(rawMime))"), "the same digest over the same bytes");
   assert(caller.includes('if (message === "approved_draft_changed" || message === "approved_draft_unverified")'));
 });
+
+Deno.test("delegated draft approval and dispatch stay in the target mailbox, including the final From check", async () => {
+  const { bindMailbox } = await import("./outlook-identity.ts");
+  const identity = { target: "team@example.com", principal: "owner@outlook-harness.example" };
+  const inbox = await harness.inboxRow("outlook", {
+    email_address: identity.target,
+    send_approval_required: true,
+    oauth_access_token: await harness.encryptToken(bindMailbox(harness.ACCESS_TOKEN, identity)),
+    oauth_refresh_token: await harness.encryptToken(bindMailbox(harness.REFRESH_TOKEN, identity)),
+  });
+  const { handler, sends } = graph({ attachments: TWO_FILES, failAttachmentLists: 0 });
+  const paths: string[] = [];
+  const delegated: harness.ProviderHandler = async (call) => {
+    const root = "/v1.0/users/team%40example.com/";
+    paths.push(new URL(call.url).pathname);
+    const result = await handler({ ...call, url: call.url.replace(root, "/v1.0/me/") });
+    if (call.method !== "GET" || !result.ok) return result;
+    const body = await result.json();
+    if (body.from) body.from.emailAddress.address = identity.target;
+    return harness.json(body);
+  };
+  const { world } = await harness.runTool(inbox, delegated, () =>
+    server.dispatchExecutor("draft_send", { inbox_id: harness.INBOX_ID, draft_id: OUTLOOK_ID }, harness.API_KEY));
+  const insert = world.db.find(c => c.method === "POST" && c.target === "send_approvals");
+  assert(insert);
+  assertEquals(sends.length, 0);
+  const { scheduled } = await dispatchWith(inbox, delegated, (insert.body as Row).payload as Row);
+  assertEquals(scheduled.status, "sent");
+  assertEquals(sends.length, 1);
+  assert(paths.every(path => path.startsWith("/v1.0/users/team%40example.com/")));
+  assert(paths.at(-1)?.endsWith("/send"));
+});
