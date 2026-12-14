@@ -99,6 +99,7 @@ import {
   skillResourceListEntries,
   skillResourceReadResult,
   skillsEnabled,
+  useLiveAttachmentSkill,
   skillsGetResult,
   skillsListResult,
   withSkillsPointer,
@@ -477,6 +478,7 @@ import { normalizeResponseContentMeta } from "./content-meta.ts";
 import {
   sanitizeEmailHtml,
   sanitizeSignatureHtml,
+  disableSignatureImages,
   sanitizeSignatureHtmlSafe,
 } from "./signature-sanitizer.ts";
 import {
@@ -1161,6 +1163,11 @@ import {
 // Production sets SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY, so the fallbacks
 // below never apply there. The non-introspection fallback stays empty on
 // purpose: a production deploy missing its env must still fail loudly.
+if (policy.restricted) {
+  disableSignatureImages();
+  useLiveAttachmentSkill();
+}
+
 const INTROSPECTION_ONLY = Deno.env.get("MCP_INTROSPECTION_ONLY") === "1";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ??
@@ -4559,7 +4566,7 @@ async function writeActivityLog(params: ActivityLogParams): Promise<void> {
     // for older rows; nothing reads them.
     ip_address: null,
     user_agent: params.serverAgent ?? null,
-    ...(params.errorDetails ? { error_details: params.errorDetails } : {}),
+    ...(!policy.restricted && params.errorDetails ? { error_details: params.errorDetails } : {}),
     // created_at defaults to now() — omitted to let the DB set it precisely.
   };
   const sendColumns: Record<string, unknown> = params.send
@@ -5376,7 +5383,7 @@ const modernRequestStore = new AsyncLocalStorage<ModernRequest>();
  * request, and only while its own flag is (files-extension.ts).
  */
 function filesExtensionActive(): boolean {
-  return filesExtensionEnabled() && modernRequestStore.getStore() !== undefined;
+  return !policy.restricted && filesExtensionEnabled() && modernRequestStore.getStore() !== undefined;
 }
 
 /**
@@ -5849,8 +5856,11 @@ function toolsForListing(apiKey: ApiKeyRow, perOperation = false): ToolDefinitio
   const advertised = perOperation
     ? PER_OPERATION_LISTING
     : TOOL_REGISTRY.filter((tool) => isAdvertisedTool(tool.name));
-  if (isOAuthIssuedKey(apiKey)) return advertised;
-  return advertised.filter((tool) => isToolAuthorized(tool, apiKey.scopes));
+  const available = policy.restricted
+    ? advertised.filter((tool) => tool.name !== CLOUD_SAVE_TOOL_NAME && tool.name !== "draft_upload_link")
+    : advertised;
+  if (isOAuthIssuedKey(apiKey)) return available;
+  return available.filter((tool) => isToolAuthorized(tool, apiKey.scopes));
 }
 
 /**
@@ -10683,6 +10693,7 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
         hint: "discard draft_id without sending",
       },
       upload_link: {
+        ...(policy.restricted ? { advertised: false } : {}),
         legacy: "draft_upload_link",
         scope: "manage:drafts",
         hint: `a link the user uploads one file to, for attachments: [{ upload_id }]; for when the card is not shown or the file is over ${formatMb(CARD_ATTACH_MAX_BYTES)}`,
@@ -17971,7 +17982,7 @@ async function deliveredDownloadResult(
   const tooLargeInline = fileBytes.length > inlineLimit;
   let target = null;
   let link: DownloadLink | null = null;
-  if (delivery.filesDownload) {
+  if (delivery.filesDownload && !policy.restricted) {
     // Files extension (staging only, MCP_FILES_EXTENSION): the spec needs a
     // fixed object behind the URL, so this path stores the file for ~2 h.
     try {
@@ -18773,6 +18784,8 @@ async function resolveAttachmentSpecs(
       continue;
     }
     if (spec.kind === "upload") {
+      // Also covers a held operation created before the policy changed.
+      if (policy.restricted) throw new MessageBuildError("Stored uploads are disabled. Use inline bytes or a mailbox reference.");
       // Same workspace as the inbox the file goes out from: a slot is the
       // workspace's, like the key that issued it.
       const uploaded = await preTransmission("source", () =>
@@ -19242,7 +19255,7 @@ function attachmentExtractDeps() {
   const override = Deno.env.get("ATTACHMENT_EXTRACT_URL") ?? "";
   // Never forward staging attachments or the service key to an override host.
   const ownReader = supabaseUrl ? `${supabaseUrl}/functions/v1/attachment-extract` : null;
-  const url = override === "local" ? null : policy.staging ? ownReader : override || ownReader;
+  const url = override === "local" || (policy.restricted && !policy.staging) ? null : policy.staging ? ownReader : override || ownReader;
   return {
     url,
     serviceKey: supabaseServiceKey,
@@ -32847,6 +32860,7 @@ const fetchSignatureImage = createSignatureImageFetcher();
  * signature-images.ts for why it lives at the transport.
  */
 function withSignatureImages(inbox: InboxRow, htmlBody: string | undefined): Promise<EmbeddedHtml> {
+  if (policy.restricted) return Promise.resolve({ html: htmlBody, inlineImages: [] });
   return embedSignatureImages(htmlBody, composeSignatureBlocks(inbox)?.html, {
     enabled: () => readSignatureEmbedImages(inbox.id),
     fetchImage: fetchSignatureImage,
@@ -37132,7 +37146,7 @@ async function executeGetSignature(
       inbox_id: inbox.id,
       email_address: inbox.email_address,
       sender_name: inbox.display_name,
-      signature_html: inbox.signature_html,
+      signature_html: policy.restricted && inbox.signature_html ? sanitizeSignatureHtmlSafe(inbox.signature_html) : inbox.signature_html,
       signature_text: inbox.signature_text,
       signature_enabled: inbox.signature_enabled,
       signature_reply_mode: inbox.signature_reply_mode,
@@ -37315,7 +37329,7 @@ async function executeSetSignature(
       inbox_id: inbox.id,
       email_address: inbox.email_address,
       sender_name: merged.display_name,
-      signature_html: merged.signature_html,
+      signature_html: policy.restricted && merged.signature_html ? sanitizeSignatureHtmlSafe(merged.signature_html) : merged.signature_html,
       signature_text: merged.signature_text,
       signature_enabled: merged.signature_enabled,
       signature_reply_mode: merged.signature_reply_mode,
@@ -37593,6 +37607,21 @@ async function handleToolsList(
   // a FileInput branch in `attachments` on the tools that take one.
   const declaresUpload = filesExtensionActive() &&
     declaredFilesCapability((_req.params as Record<string, unknown> | undefined)?.["_meta"], protocolHeader)?.upload === true;
+  if (policy.restricted) {
+    for (const tool of visibleTools) {
+      const schema = tool.inputSchema as { properties?: Record<string, unknown> };
+      const props = schema?.properties;
+      const item = (props?.attachments as { items?: { properties?: Record<string, unknown> } } | undefined)?.items;
+      if (!props?.attachments || !item?.properties?.upload_id) continue;
+      tool.inputSchema = { ...schema, properties: {
+        ...props,
+        attachments: {
+          ...(withoutUploadIdShape(props.attachments) as Record<string, unknown>),
+          description: "Attach by source_message_id and attachment_index, or pass inline filename, mime_type and base64 data.",
+        },
+      } };
+    }
+  }
   if (declaresUpload) {
     for (const tool of visibleTools as { name: string; inputSchema?: { properties?: Record<string, unknown> } }[]) {
       const attachments = tool.inputSchema?.properties?.["attachments"];
@@ -38005,6 +38034,20 @@ async function runExecutor(
   rawArgs: unknown,
   apiKeyIn: ApiKeyRow,
 ): Promise<ExecutorOutcome | null> {
+  // Enforce before credentials, provider reads or signed targets. This is
+  // also the client-api seam, so cached MCP and webmail tools cannot bypass it.
+  if (policy.restricted) {
+    const attachments = (rawArgs as { attachments?: unknown } | null)?.attachments;
+    const hasSlot = Array.isArray(attachments) && attachments.some((item) =>
+      item && typeof item === "object" && Object.hasOwn(item, "upload_id")
+    );
+    if (dispatchName === CLOUD_SAVE_TOOL_NAME || dispatchName === "draft_upload_link" || hasSlot) {
+      const text = dispatchName === CLOUD_SAVE_TOOL_NAME
+        ? "Cloud export is unavailable in this environment. Download the file directly instead."
+        : "Stored uploads are unavailable in this environment. Attach inline bytes or reference a message in this inbox.";
+      return { result: { content: [{ type: "text", text }], isError: true }, logStatus: "error", logErrorCode: "eu_core_unavailable" };
+    }
+  }
   const gate = await mailboxAccessGate(dispatchName, rawArgs, apiKeyIn);
   if ("refusal" in gate) return gate.refusal;
   const apiKey = gate.apiKey;
@@ -44694,7 +44737,7 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
     // so without this a file could outlive its row. Awaited (one indexed
     // select when nothing is due) so the isolate cannot drop it mid-delete.
     try {
-      await purgeExpiredUploads(uploadStore);
+      if (!policy.restricted) await purgeExpiredUploads(uploadStore);
     } catch (err) {
       console.error("[dispatch] upload purge failed:", err instanceof Error ? err.message : err);
     }

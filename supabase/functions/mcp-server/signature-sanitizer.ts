@@ -296,6 +296,13 @@ export const SIGNATURE_POLICY: SanitizerPolicy = {
   maxLength: SIGNATURE_HTML_MAX_LENGTH,
 };
 
+// A protected worker may only narrow its policy. Rebuild image-free
+// markup using the existing tokenizer, including pre-existing signatures.
+let signaturePolicy = SIGNATURE_POLICY;
+export function disableSignatureImages(): void {
+  signaturePolicy = { ...SIGNATURE_POLICY, isAllowedSrc: () => false };
+}
+
 export const EMAIL_POLICY: SanitizerPolicy = {
   label: "sanitizeEmailHtml",
   allowedTags: EMAIL_ALLOWED_TAGS,
@@ -866,7 +873,7 @@ export function sanitizeSignatureHtml(dirtyHtml: string): string {
   }
   if (dirtyHtml === "") return "";
 
-  const clean = rebuildFromAllowList(dirtyHtml, SIGNATURE_POLICY);
+  const clean = rebuildFromAllowList(dirtyHtml, signaturePolicy);
 
   if (clean.length > SIGNATURE_HTML_MAX_LENGTH) {
     throw new Error(

@@ -220,7 +220,7 @@ Deno.serve(async (request) => {
   if (failureClass && failedStep && fingerprint) {
     const { data: incident, error: incidentError } = await supabase.rpc("record_synthetic_monitor_failure", { p_run_id: created.id, p_failure_class: failureClass, p_failed_step: failedStep, p_fingerprint: fingerprint }).single<Incident>();
     if (incidentError || !incident) return json(500, { error: "incident_record_failed", run_id: created.id });
-    if (incident.should_alert && apiKey) {
+    if (!policy.restricted && incident.should_alert && apiKey) {
       try {
         await sendMonitorEmail(100, `MCPEmails synthetic monitor alert: ${incident.fingerprint}`, "A production synthetic monitor incident is open. The monitor will send one recovery notice after the first successful check.", `synthetic-incident-${incident.id}`);
         await supabase.rpc("mark_synthetic_monitor_incident_alerted", { p_incident_id: incident.id });
@@ -237,7 +237,7 @@ Deno.serve(async (request) => {
   const { data: recoveries, error: recoveryError } = await supabase.rpc("resolve_synthetic_monitor_incidents", { p_run_id: created.id }).returns<Incident[]>();
   if (recoveryError) return json(500, { error: "incident_resolution_failed", run_id: created.id });
   const recoveryRows: Incident[] = Array.isArray(recoveries) ? recoveries : [];
-  if (apiKey) for (const incident of recoveryRows) {
+  if (!policy.restricted && apiKey) for (const incident of recoveryRows) {
     if (!incident.should_recover) continue;
     try {
       await sendMonitorEmail(200, `MCPEmails synthetic monitor recovery: ${incident.fingerprint}`, "The production synthetic monitor completed successfully after the open incident.", `synthetic-recovery-${incident.id}`);

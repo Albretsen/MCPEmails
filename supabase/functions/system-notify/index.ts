@@ -631,11 +631,11 @@ Deno.serve(async (request) => {
 
   // Before the mute check: signup emails are muted, but the board still has
   // to count the signup.
-  if (GROWTH_EVENT_TYPES.has(eventType)) await expireGrowthCache(eventType);
+  if (!policy.restricted && GROWTH_EVENT_TYPES.has(eventType)) await expireGrowthCache(eventType);
 
   // Event types whose email is switched off. The system_events row is still
   // written (growth analytics read it); only the notification is skipped.
-  if (MUTED_EVENT_TYPES.has(eventType)) {
+  if (policy.restricted || MUTED_EVENT_TYPES.has(eventType)) {
     await markProcessed("failed", "muted");
     return json(200, { event_id: eventId, status: "muted" });
   }

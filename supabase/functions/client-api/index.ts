@@ -143,8 +143,10 @@ async function start(): Promise<Started> {
       // close (ws.ts) ends it when the tab stops talking.
       pool: new ImapPool<PoolableClient>({ idleTtlMs: 70_000 }),
       // No first-party external inference provider has been verified for EU staging.
-      assistant: policy.staging ? undefined : loadAssistant,
-      push: {
+      assistant: policy.restricted ? undefined : loadAssistant,
+      // This one capability also owns cron delivery and webhook retries.
+      // Omit it entirely, even with pre-existing subscriptions and keys.
+      push: policy.restricted ? undefined : {
         store: pushStore,
         sender: pushSender,
         // One pass of the new-mail watcher (push/dispatch.ts). It gets its own

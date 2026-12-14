@@ -471,7 +471,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (queryError) {
       console.error('[outlook-token-refresh] Query failed:', queryError.message);
       return new Response(
-        JSON.stringify({ error: 'Database query failed', detail: queryError.message }),
+        JSON.stringify({ error: 'Database query failed', detail: policy.restricted ? undefined : queryError.message }),
         { status: 500, headers: { 'Content-Type': 'application/json' } }
       );
     }
