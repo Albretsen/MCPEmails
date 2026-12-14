@@ -6,6 +6,10 @@
  *
  * Rules this module keeps (decided in PEL-949, mirrored in the privacy policy
  * sections 2.7, 2.8, 5.1 and 6):
+ *  - No cookies and no localStorage (decided 2026-12-14, so the site needs no
+ *    consent banner): persistence is memory only. An anonymous visitor gets a
+ *    new id on every full page load; a signed-in user is re-identified on
+ *    every load, so their events still join up.
  *  - EU host only. Events go to eu.i.posthog.com and nowhere else.
  *  - No session recording, no surveys, no scripts loaded from PostHog's CDN.
  *  - Element text is masked, so a click on an approval row or a draft never
@@ -34,6 +38,7 @@ export const POSTHOG_CONFIG: Partial<PostHogConfig> = {
   // bundles from the assets CDN), so the CSP needs only one connect-src entry.
   disable_external_dependency_loading: true,
   mask_all_text: true,
+  persistence: 'memory',
   // Anonymous visitors create no person profile until they sign in.
   person_profiles: 'identified_only',
 };

@@ -593,7 +593,7 @@
       "readDesc": "Lister, lire et rechercher des e-mails et rechercher des contacts",
       "searchDesc": "Rechercher dans le contenu des boîtes",
       "sendDesc": "Envoyer des e-mails et y répondre",
-      "foldersDesc": "Créer, renommer et supprimer des dossiers ; déplacer et copier des messages",
+      "foldersDesc": "Créer, renommer et supprimer des dossiers, déplacer et copier des messages et enregistrer des fichiers sur un compte Google Drive ou OneDrive connecté",
       "deleteDesc": "Supprimer des e-mails, y compris en masse",
       "draftsDesc": "Créer, modifier et supprimer des brouillons",
       "contactsDesc": "Rechercher des contacts dans les e-mails récents. Également inclus dans read:email.",

@@ -142,7 +142,7 @@ with an `Authorization: Bearer mcpe_...` header, or let it run the OAuth flow. C
 
 - `inbox_list` - Lists the inboxes the key can reach, with each one's provider capabilities.
 - `email_read` - Lists, reads and searches messages, plus attachments and the original `.eml` (`list`, `read`, `read_batch`, `search`, `attachment`, `extract`, `original`).
-- `email_save_to_cloud` - Saves one attachment, or the whole message as a `.eml`, into your own Google Drive or OneDrive, server side, and returns the file's link. Connect the drive once in the dashboard.
+- `email_save_to_cloud` - Saves one attachment, or the whole message as a `.eml`, into your own Google Drive or OneDrive, server side, and returns the file's link. Grant `manage:folders` and connect the drive separately in Settings. After setup, confirm the save in the original chat. Use a unique `idempotency_key` per save and reuse it with the same credential and arguments for retries within 24 hours.
 - `email_organize` - Moves, copies, flags and archives messages you name by id (`move`, `move_batch`, `copy`, `copy_batch`, `flag`, `archive`).
 - `email_search_and_move` - Moves every message matching a search into a folder. Its own tool, and the destructive one, because a wrong filter relocates a whole inbox.
 - `email_delete` - Trashes or permanently deletes messages (`delete`, `delete_batch`, `search_and_delete`).

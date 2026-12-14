@@ -26,13 +26,15 @@ export const CLOUD_STORAGE_COPY = {
     needsReconnect: 'Access expired. Reconnect to keep saving here.',
     loading: 'Loading...',
     loadFailed: 'Could not load your connections.',
-    connectedNow: '{provider} is connected. Ask your AI app to save an attachment there.',
+    connectedNow: "Connecting {provider} does not save a file. To continue, return to the original chat and confirm the save.",
+    resume: "Save the previously requested file to {provider} once, with the same name and folder. Skip it if already saved.",
+    unavailable: "Unavailable in this deployment",
     disconnected: '{provider} is disconnected.',
     disconnectFailed: 'Could not disconnect. Try again.',
     errorCancelled: 'The connection was cancelled.',
     errorScope: 'Allow access to files on the consent screen to connect.',
     errorGeneric: 'The connection did not finish. Try again.',
-    scopeNote: 'Google Drive access covers only the files MCPEmails saves.',
+    scopeNote: "Google Drive access covers files created by MCPEmails. OneDrive grants read and write access to your files.",
   },
   nb: {
     title: 'Skylagring',
@@ -46,13 +48,15 @@ export const CLOUD_STORAGE_COPY = {
     needsReconnect: 'Tilgangen er utløpt. Koble til på nytt for å lagre her igjen.',
     loading: 'Laster...',
     loadFailed: 'Kunne ikke laste tilkoblingene dine.',
-    connectedNow: '{provider} er tilkoblet. Be AI-appen lagre et vedlegg der.',
+    connectedNow: "Tilkobling til {provider} lagrer ingen fil. Gå tilbake til den opprinnelige chatten og bekreft lagringen.",
+    resume: "Lagre filen jeg ba om i {provider} én gang med samme navn og mappe. Hopp over hvis den allerede er lagret.",
+    unavailable: "Ikke tilgjengelig her",
     disconnected: '{provider} er koblet fra.',
     disconnectFailed: 'Kunne ikke koble fra. Prøv igjen.',
     errorCancelled: 'Tilkoblingen ble avbrutt.',
     errorScope: 'Gi tilgang til filer på samtykkesiden for å koble til.',
     errorGeneric: 'Tilkoblingen ble ikke fullført. Prøv igjen.',
-    scopeNote: 'Tilgangen til Google Drive gjelder bare filene MCPEmails lagrer.',
+    scopeNote: "Google Drive gir tilgang til filer opprettet av MCPEmails. OneDrive gir lese- og skrivetilgang til filene dine.",
   },
   es: {
     title: 'Almacenamiento en la nube',
@@ -66,13 +70,15 @@ export const CLOUD_STORAGE_COPY = {
     needsReconnect: 'El acceso ha caducado. Vuelve a conectar para seguir guardando aquí.',
     loading: 'Cargando...',
     loadFailed: 'No se pudieron cargar tus conexiones.',
-    connectedNow: '{provider} está conectado. Pide a tu app de IA que guarde un adjunto allí.',
+    connectedNow: "Conectar {provider} no guarda ningún archivo. Vuelve al chat original y confirma que quieres guardarlo.",
+    resume: "Guarda el archivo que pedí en {provider} una sola vez con el mismo nombre y carpeta. Si ya se guardó, omite este paso.",
+    unavailable: "No disponible aquí",
     disconnected: '{provider} se ha desconectado.',
     disconnectFailed: 'No se pudo desconectar. Inténtalo de nuevo.',
     errorCancelled: 'Se canceló la conexión.',
     errorScope: 'Permite el acceso a los archivos en la pantalla de consentimiento para conectar.',
     errorGeneric: 'La conexión no se completó. Inténtalo de nuevo.',
-    scopeNote: 'El acceso a Google Drive solo cubre los archivos que guarda MCPEmails.',
+    scopeNote: "Google Drive permite el acceso a archivos creados por MCPEmails. OneDrive permite leer y escribir tus archivos.",
   },
   fr: {
     title: 'Stockage en ligne',
@@ -86,13 +92,15 @@ export const CLOUD_STORAGE_COPY = {
     needsReconnect: "L'accès a expiré. Reconnectez-vous pour continuer à enregistrer ici.",
     loading: 'Chargement...',
     loadFailed: 'Impossible de charger vos connexions.',
-    connectedNow: "{provider} est connecté. Demandez à votre app d'IA d'y enregistrer une pièce jointe.",
+    connectedNow: "La connexion à {provider} ne sauvegarde aucun fichier. Revenez à la conversation initiale pour confirmer.",
+    resume: "Enregistre le fichier demandé une seule fois dans {provider}, avec le même nom et le même dossier. Ignore cette demande si le fichier est déjà enregistré.",
+    unavailable: "Indisponible ici",
     disconnected: '{provider} est déconnecté.',
     disconnectFailed: 'Impossible de déconnecter. Réessayez.',
     errorCancelled: 'La connexion a été annulée.',
     errorScope: "Autorisez l'accès aux fichiers sur l'écran de consentement pour connecter.",
     errorGeneric: "La connexion n'a pas abouti. Réessayez.",
-    scopeNote: "L'accès à Google Drive ne couvre que les fichiers enregistrés par MCPEmails.",
+    scopeNote: "Google Drive donne accès aux fichiers créés par MCPEmails. OneDrive donne accès à vos fichiers en lecture et en écriture.",
   },
   de: {
     title: 'Cloud-Speicher',
@@ -106,13 +114,15 @@ export const CLOUD_STORAGE_COPY = {
     needsReconnect: 'Der Zugriff ist abgelaufen. Verbinden Sie neu, um hier weiter zu speichern.',
     loading: 'Wird geladen...',
     loadFailed: 'Ihre Verbindungen konnten nicht geladen werden.',
-    connectedNow: '{provider} ist verbunden. Bitten Sie Ihre KI-App, einen Anhang dort zu speichern.',
+    connectedNow: "Das Verbinden mit {provider} speichert keine Datei. Kehren Sie zum ursprünglichen Chat zurück und bestätigen Sie den Speichervorgang.",
+    resume: "Speichere die angeforderte Datei einmal in {provider} mit demselben Namen und Ordner. Überspringe bereits gespeicherte Dateien.",
+    unavailable: "Hier nicht verfügbar",
     disconnected: '{provider} ist getrennt.',
     disconnectFailed: 'Trennen fehlgeschlagen. Bitte erneut versuchen.',
     errorCancelled: 'Die Verbindung wurde abgebrochen.',
     errorScope: 'Erlauben Sie auf der Zustimmungsseite den Zugriff auf Dateien, um zu verbinden.',
     errorGeneric: 'Die Verbindung wurde nicht abgeschlossen. Bitte erneut versuchen.',
-    scopeNote: 'Der Zugriff auf Google Drive gilt nur für Dateien, die MCPEmails speichert.',
+    scopeNote: "Google Drive erlaubt Zugriff auf von MCPEmails erstellte Dateien. OneDrive erlaubt Lese- und Schreibzugriff auf Ihre Dateien.",
   },
 };
 
@@ -134,7 +144,7 @@ export function cloudReturnStatus(search) {
   let params;
   try { params = new URLSearchParams(search ?? ''); } catch { return null; }
   const connected = params.get('cloud_connected');
-  if (connected && connected in CLOUD_PROVIDER_NAMES) return { kind: 'connected', provider: connected };
+  if (connected && Object.hasOwn(CLOUD_PROVIDER_NAMES, connected)) return { kind: 'connected', provider: connected };
   const error = params.get('cloud_error');
   if (!error) return null;
   if (error === 'cancelled') return { kind: 'error', key: 'errorCancelled' };

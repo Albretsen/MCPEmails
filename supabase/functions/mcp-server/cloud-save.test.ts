@@ -17,7 +17,7 @@ import {
   SourceReadError,
 } from "./cloud-save.ts";
 
-const SETTINGS = "https://app.test/dashboard/settings#cloud-storage";
+const SETTINGS = "https://app.test/dashboard/settings?cloud_setup=choose#cloud-storage";
 
 function conn(provider: "google_drive" | "onedrive", over: Partial<CloudConnectionRow> = {}): CloudConnectionRow {
   return {
@@ -269,7 +269,7 @@ Deno.test("a revoked grant marks the connection and says to reconnect", async ()
   const { d, errors } = deps([c], fetchFn, bytes(10));
   const out = await runCloudSave(args(), d);
   assertEquals(out.logErrorCode, "cloud_auth_failed");
-  assertStringIncludes(out.result.content[0].text, SETTINGS);
+  assertStringIncludes(out.result.content[0].text, SETTINGS.replace("choose", "google_drive"));
   assertEquals(errors.length, 1);
 });
 
@@ -316,9 +316,11 @@ Deno.test("a Microsoft account with no OneDrive (no SPO license) gets a plain an
     Promise.resolve(
       new Response(JSON.stringify({ error: { code: "BadRequest", message: "Tenant does not have a SPO license." } }), { status: 400 }),
     )) as typeof fetch;
-  const { d } = deps([conn("onedrive")], fetchFn, bytes(10));
+  const { d, errors } = deps([conn("onedrive")], fetchFn, bytes(10));
   const out = await runCloudSave(args(), d);
   assertEquals(out.logErrorCode, "cloud_storage_unavailable");
+  assertEquals(errors.length, 1);
+  assertEquals(out.result._meta?.connect_url, SETTINGS.replace("choose", "onedrive"));
   assertStringIncludes(out.result.content[0].text, "Nothing was saved.");
   assertStringIncludes(out.result.content[0].text, "includes no OneDrive");
   assert(!out.result.content[0].text.includes("SPO"));
@@ -335,4 +337,41 @@ Deno.test("the scope hint says what to do, in plain words", () => {
   assertStringIncludes(CLOUD_SAVE_SCOPE_HINT, "Full access");
   assertStringIncludes(CLOUD_SAVE_SCOPE_HINT, "Nothing was saved.");
   assert(!/[—<>]/.test(CLOUD_SAVE_SCOPE_HINT));
+});
+
+Deno.test("setup links target only the requested provider and keep the save in chat", async () => {
+  for (const destination of ["google_drive", "onedrive"] as const) {
+    const clouds = fakeClouds();
+    const other = destination === "google_drive" ? "onedrive" : "google_drive";
+    for (const rows of [[conn(other)], [conn(destination, { status: "error" })]]) {
+      const { d, reads } = deps(rows, clouds.fetchFn, bytes(10));
+      const out = await runCloudSave(args({ destination, save_as: "private.pdf", folder: "secret" }), d);
+      const url = SETTINGS.replace("choose", destination);
+      assertEquals(out.result._meta?.connect_url, url);
+      const text = out.result.content[0].text;
+      assertStringIncludes(text, url);
+      assertStringIncludes(text, "Wait for the user");
+      assertStringIncludes(text, String(out.result._meta?.idempotency_key));
+      assert(!text.includes("private.pdf") && !text.includes("secret"));
+      assertEquals(reads, []);
+      assertEquals(clouds.calls, []);
+    }
+  }
+});
+
+Deno.test("two drives need a choice, not another grant or a fresh retry key", async () => {
+  const { d, reads } = deps([conn("google_drive"), conn("onedrive")], fakeClouds().fetchFn, bytes(10));
+  const out = await runCloudSave(args({ idempotency_key: "original" }), d);
+  assertEquals(out.logErrorCode, "cloud_storage_choose_destination");
+  assertEquals(out.result._meta?.connect_url, undefined);
+  assertEquals(out.result._meta?.idempotency_key, "original");
+  assertEquals(reads, []);
+});
+
+Deno.test("lost upload response never recommends a blind retry", async () => {
+  const { d } = deps([conn("google_drive")], (() => Promise.reject(new Error("reset"))) as typeof fetch, bytes(10));
+  const out = await runCloudSave(args(), d);
+  assertEquals(out.logErrorCode, "cloud_upload_failed");
+  assertStringIncludes(out.result.content[0].text, "Do not retry automatically");
+  assertEquals(out.result._meta?.connect_url, undefined);
 });

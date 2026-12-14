@@ -593,7 +593,7 @@
       "readDesc": "List, read and search mail, and look up contacts",
       "searchDesc": "Search across inbox contents",
       "sendDesc": "Send and reply to emails",
-      "foldersDesc": "Create, rename and delete folders; move and copy messages",
+      "foldersDesc": "Create, rename and delete folders, move and copy messages, and save to a connected Google Drive or OneDrive",
       "deleteDesc": "Delete and bulk-delete email messages",
       "draftsDesc": "Create, update and delete drafts",
       "contactsDesc": "Look up contacts in recent mail. Also included in read:email.",

@@ -155,3 +155,14 @@ Deno.test("unknown and approval statuses keep their existing wording", () => {
   assertEquals(pending.approval_id, "ap_1");
   assertStringIncludes(pending.message as string, "awaiting dashboard approval");
 });
+
+Deno.test("cloud retry keeps file identity without its path, URL, or account", () => {
+  const result = idempotencyResultSnapshot({
+    saved: true, file_id: "f1", account_email: "private", web_url: "private", name: "private", folder: "private",
+  });
+  assertEquals(result, { saved: true, file_id: "f1" });
+  const input = { key: "k", isMutation: true, cloudSave: true };
+  const replay = buildReplayEnvelope({ ...input, status: "succeeded", result });
+  assertStringIncludes(String(replay.message), "no new copy");
+  assertStringIncludes(String(buildReplayEnvelope({ ...input, status: "unknown" }).message), "Check the drive");
+});

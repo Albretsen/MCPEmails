@@ -320,3 +320,11 @@ Deno.test("the OpenAI result for an automation missing both scopes names both, a
   assert(challenge.includes(`error="insufficient_scope"`));
   assert(challenge.includes(`error_description="This needs permission to`));
 });
+
+Deno.test("the OpenAI relink result retains cloud guidance and the scope challenge", () => {
+  const data = { ...insufficientScopeErrorData(["manage:folders"], ["read:email"]), cloud_save_hint: "Use Custom" };
+  const { result } = insufficientScopeToolResult({ error: { data } }, RESOURCE);
+  assertEquals(result.content[0].text, data.cloud_save_hint);
+  const challenge = String(result._meta[OPENAI_WWW_AUTHENTICATE_META_KEY]);
+  assert(challenge.includes("manage:folders") && challenge.includes("read:email"));
+});

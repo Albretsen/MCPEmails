@@ -89,6 +89,7 @@ test('provider slugs', () => {
   assert.equal(cloudProviderFromSlug('google_drive'), 'google_drive');
   assert.equal(cloudProviderFromSlug('onedrive'), 'onedrive');
   assert.equal(cloudProviderFromSlug('dropbox'), null);
+  assert.equal(cloudProviderFromSlug('constructor'), null);
 });
 
 test('every locale carries exactly the English keys, without em dashes or angle brackets', () => {
@@ -115,5 +116,10 @@ test('the return from the connect flow is read from the settings URL', () => {
   assert.deepEqual(cloudReturnStatus('?cloud_error=scope_missing'), { kind: 'error', key: 'errorScope' });
   assert.deepEqual(cloudReturnStatus('?cloud_error=whatever'), { kind: 'error', key: 'errorGeneric' });
   assert.equal(cloudReturnStatus('?cloud_connected=dropbox'), null);
+  assert.equal(cloudReturnStatus('?cloud_connected=constructor'), null);
+  assert.equal(
+    cloudSettingsUrl('https://s.test', { error: 'scope_missing', setup: 'google_drive' }),
+    'https://s.test/dashboard/settings?cloud_setup=google_drive&cloud_error=scope_missing#cloud-storage',
+  );
   assert.equal(cloudReturnStatus(''), null);
 });

@@ -1143,6 +1143,7 @@ import {
   CLOUD_SAVE_SCOPE_HINT,
   CLOUD_SAVE_TOOL_NAME,
   cloudMicrosoftTenant,
+  cloudSetupBlocked,
   type CloudConnectionRow,
   type CloudSaveDeps,
   emlFileName,
@@ -2537,6 +2538,7 @@ const IDEMPOTENT_OUTBOUND_OPERATIONS = new Set([
  * `idempotency_unavailable`.
  */
 const IDEMPOTENT_MUTATION_OPERATIONS = new Set([
+  CLOUD_SAVE_TOOL_NAME,
   "email_move", "email_copy", "email_move_batch", "email_copy_batch",
   "email_delete", "email_delete_batch", "email_flag", "email_archive",
   "email_search_and_move", "email_search_and_delete",
@@ -2792,6 +2794,7 @@ async function completeOutboundIdempotency(
   // must be able to go through under the same key once the limit lifts. And
   // so is a reply collision (reply-collision.ts): its repeat with send_anyway.
   if (
+    (operation === CLOUD_SAVE_TOOL_NAME && cloudSetupBlocked(logErrorCode)) ||
     logErrorCode === PROVIDER_NOT_SENT_ERROR_CODE || logErrorCode === CHAT_CONFIRM_ERROR_CODE ||
     logErrorCode === REPLY_COLLISION_ERROR_CODE ||
     (logErrorCode !== null && OUTBOUND_BRAKE_ERROR_CODES.has(logErrorCode))
@@ -2816,7 +2819,8 @@ async function completeOutboundIdempotency(
   // reason: some of the work landed, the rest did not, and "succeeded" would
   // make a retry a no-op that silently abandons the remainder.
   const status = approvalId ? "pending_approval"
-    : partial ? "unknown"
+    : partial || (operation === CLOUD_SAVE_TOOL_NAME && logStatus === "error" &&
+      (logErrorCode === "cloud_upload_failed" || logErrorCode === "cloud_upload_incomplete")) ? "unknown"
     : logStatus === "success" ? "succeeded"
     : (logErrorCode === "provider_error" || logErrorCode === "-32603") ? "unknown"
     : "failed";
@@ -18553,7 +18557,7 @@ async function executeSaveToCloud(
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error("[mcp-server] email_save_to_cloud: failed", { inbox_id: inbox.id, error: message });
-    return toolError("Nothing was saved: the save could not be completed. Try again in a moment.", "cloud_upload_failed");
+    return toolError("Could not verify the save. Check the drive before attempting another copy.", "cloud_upload_failed");
   }
 }
 
@@ -38896,7 +38900,7 @@ async function handleToolsCall(
       : scopeAuthorized
       ? " (The automation runs as this key, so the key must hold the scope its rule action needs.)"
       : dispatchName === CLOUD_SAVE_TOOL_NAME
-      ? ` ${CLOUD_SAVE_SCOPE_HINT}`
+      ? ` ${CLOUD_SAVE_SCOPE_HINT} ${APP_URL}/dashboard/keys`
       : "";
 
     // handleRequest turns this into HTTP 403 + WWW-Authenticate; the JSON
@@ -38909,6 +38913,7 @@ async function handleToolsCall(
       `Insufficient scope: ${scopeList} required to call ${toolName}.${ruleClause}`,
       {
         ...insufficientScopeErrorData(acceptedScopes, apiKey.scopes, additionalScopes),
+        ...(dispatchName === CLOUD_SAVE_TOOL_NAME ? { cloud_save_hint: ruleClause.trim() } : {}),
         required_scope: primaryScope,
         accepted_scopes: acceptedScopes,
         key_scopes: apiKey.scopes,
@@ -39186,7 +39191,7 @@ async function handleToolsCall(
   // Telling a caller that its retried MOVE sent no email is confusing at best,
   // so the noun is chosen from the operation rather than hardcoded.
   const isMutationOperation = IDEMPOTENT_MUTATION_OPERATIONS.has(dispatchName);
-  const noNewEffect = noNewEffectPhrase(isMutationOperation);
+  const noNewEffect = dispatchName === CLOUD_SAVE_TOOL_NAME ? "No new file was created by this retry." : noNewEffectPhrase(isMutationOperation);
 
   if (idempotencyClaim && idempotencyClaim.kind !== "proceed") {
     let payload: Record<string, unknown>;
@@ -39201,6 +39206,7 @@ async function handleToolsCall(
         approvalId: idempotencyClaim.approvalId,
         result: idempotencyClaim.result,
         isMutation: isMutationOperation,
+        cloudSave: dispatchName === CLOUD_SAVE_TOOL_NAME,
       });
       logStatus = "success";
       logErrorCode = null;
