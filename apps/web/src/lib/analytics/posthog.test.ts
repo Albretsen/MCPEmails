@@ -23,6 +23,12 @@ test('config: EU host, recording off, text masked', () => {
   assert.equal(POSTHOG_CONFIG.capture_pageview, 'history_change');
   assert.equal(POSTHOG_CONFIG.mask_all_text, true);
   assert.equal(POSTHOG_CONFIG.persistence, 'memory');
+  assert.equal(typeof POSTHOG_CONFIG.before_send, 'function');
+  assert.deepEqual(POSTHOG_CONFIG.capture_exceptions, {
+    capture_unhandled_errors: true,
+    capture_unhandled_rejections: true,
+    capture_console_errors: false,
+  });
   assert.equal(POSTHOG_CONFIG.disable_external_dependency_loading, true);
 });
 
@@ -33,16 +39,16 @@ test('posthogKey: unset or blank means off', () => {
   assert.equal(posthogKey(' phc_abc '), 'phc_abc');
 });
 
-test('sign-in identifies by user id with email', () => {
+test('sign-in identifies by user id only, never the email', () => {
   const ph = fakePostHog();
   syncPostHogIdentity(ph, 'SIGNED_IN', { id: 'u1', email: 'a@example.com' });
-  assert.deepEqual(ph.calls, ['identify:u1:a@example.com']);
+  assert.deepEqual(ph.calls, ['identify:u1:']);
 });
 
 test('page load with a session identifies', () => {
   const ph = fakePostHog();
   syncPostHogIdentity(ph, 'INITIAL_SESSION', { id: 'u1', email: 'a@example.com' });
-  assert.deepEqual(ph.calls, ['identify:u1:a@example.com']);
+  assert.deepEqual(ph.calls, ['identify:u1:']);
 });
 
 test('token refresh does nothing', () => {

@@ -37,3 +37,26 @@ tests, so the site needs no cookie consent banner.
 - A consent banner (option B): more friction on every first visit.
 - PostHog `cookieless_mode: 'always'`: needs a project setting on PostHog's
   side, and memory persistence already meets the goal.
+
+## Privacy audit, 2026-12-14 (same day)
+
+Measured in project 399519: autocapture had sent names and a few email
+addresses inside `aria-label` attributes, and page URLs carried OAuth state and
+email query parameters. Fixed in the browser before sending
+(`apps/web/src/lib/analytics/posthog-sanitize.ts`, `before_send`):
+
+- URL properties keep origin + path only; email addresses in a path become `[email]`.
+- Autocapture keeps only structural attributes (id, class, role, type,
+  data-testid and our own data-* markers) and hrefs without query strings.
+- Identify sends the internal user id only. Email was removed from the 101
+  existing PostHog persons.
+
+Already in place: session replay off (project and client), client IP discarded
+(`anonymize_ips`), EU host only. PostHog's DPA is generated and signed by the
+owner under Settings > Legal documents.
+
+Exception autocapture is on (uncaught errors and promise rejections, not
+console errors), set explicitly in the client so it does not depend on the
+project toggle. `before_send` keeps the error type, mechanism and stack frame
+locations, and scrubs messages: email addresses, quoted text, long tokens and
+URL queries are removed; frame source context and variables are dropped.
