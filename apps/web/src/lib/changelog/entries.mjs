@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-14',
+    kind: 'added',
+    title: 'Collect invoices and receipts across inboxes',
+    body:
+      'Choose which inboxes to scan and review matching documents in one place. Send them to your accounting inbox, Google Drive or OneDrive, with automatic delivery available for confident matches.',
+  },
+  {
     date: '2026-12-13',
     kind: 'added',
     title: 'Sign in with Fastmail',

@@ -113,3 +113,7 @@ and `supabase test db supabase/tests/invoice_collection.sql` against
 a local database with all migrations. The edge tests are in
 `supabase/functions/mcp-server/invoice-collection.test.ts` and
 `invoice-status.test.ts`.
+
+## Release checks
+
+OWED: 2026-12-15 — Review collection starts, documents found, duplicates, review queue, delivery failures and stalled scans in the private growth dashboard. Check for unconfirmed deliveries before retrying.
