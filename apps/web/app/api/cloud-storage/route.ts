@@ -1,3 +1,4 @@
+import { isStaging } from '@/lib/env/app-env';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
@@ -27,8 +28,8 @@ export async function GET(): Promise<NextResponse> {
     return json({
       connections,
       available: {
-        google_drive: cloudOAuthClient('google_drive') !== null,
-        onedrive: cloudOAuthClient('onedrive') !== null,
+        google_drive: !isStaging() && cloudOAuthClient('google_drive') !== null,
+        onedrive: !isStaging() && cloudOAuthClient('onedrive') !== null,
       },
     });
   } catch {
