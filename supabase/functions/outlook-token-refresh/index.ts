@@ -26,6 +26,7 @@
  *   https://learn.microsoft.com/en-us/azure/active-directory/develop/v2-oauth2-auth-code-flow#refresh-the-access-token
  */
 
+import { bindMailbox, outlookCredential, SHARED_SCOPES } from '../mcp-server/outlook-identity.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import {
   isZohoOAuthInbox,
@@ -195,7 +196,7 @@ type RefreshOutcome =
  * Throws on any other non-200 response.
  */
 async function callOutlookRefreshEndpoint(
-  refreshToken: string
+  refreshToken: string, shared: boolean
 ): Promise<RefreshOutcome> {
   const clientId = Deno.env.get('OUTLOOK_CLIENT_ID');
   const clientSecret = Deno.env.get('OUTLOOK_CLIENT_SECRET');
@@ -217,7 +218,7 @@ async function callOutlookRefreshEndpoint(
       // Request the same scope set originally granted (offline_access
       // included) so Microsoft issues a rotated refresh token in the response.
       // It is persisted below; that is what keeps the sliding window alive.
-      scope: OUTLOOK_SCOPE,
+      scope: shared ? SHARED_SCOPES.join(' ') : OUTLOOK_SCOPE,
     }),
   });
 
@@ -516,8 +517,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     try {
-      const refreshToken = await decryptToken(inbox.oauth_refresh_token, aesKey);
-      const outcome = await callOutlookRefreshEndpoint(refreshToken);
+      const { token: refreshToken, delegation } = outlookCredential(await decryptToken(inbox.oauth_refresh_token, aesKey));
+      const outcome = await callOutlookRefreshEndpoint(refreshToken, !!delegation);
 
       if (!outcome.ok) {
         // Determine a user-readable message based on the failure reason.
@@ -547,14 +548,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
       ).toISOString();
 
       const encryptedAccessToken = await encryptToken(
-        outcome.result.accessToken,
+        bindMailbox(outcome.result.accessToken, delegation),
         aesKey
       );
       // Microsoft rotates the refresh token. Keeping only the original one
       // means the inbox dies 90 days after connect no matter how often this
       // runs, so the new one is stored, encrypted the same way.
       const encryptedRefreshToken = outcome.result.refreshToken
-        ? await encryptToken(outcome.result.refreshToken, aesKey)
+        ? await encryptToken(bindMailbox(outcome.result.refreshToken, delegation), aesKey)
         : null;
 
       const { error: updateError } = await supabase
@@ -566,7 +567,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
           last_sync_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         })
-        .eq('id', inbox.id);
+        .eq('id', inbox.id)
+        .eq('oauth_refresh_token', inbox.oauth_refresh_token);
 
       if (updateError) {
         console.error(

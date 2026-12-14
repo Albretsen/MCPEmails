@@ -1,3 +1,5 @@
+import { decryptToken } from '@/lib/crypto';
+import { mailboxAddress, outlookCredential, outlookState, SHARED_SCOPES } from '@/lib/email-providers/outlook-shared';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
@@ -77,27 +79,36 @@ export async function GET(request: Request): Promise<NextResponse> {
   // address is known. That lets reconnecting an existing inbox proceed even
   // at the cap while still blocking brand-new connections.
 
-  // Optional reconnect hint: if ?inbox=<uuid> resolves to an inbox in this
-  // workspace, use its email address as Microsoft's login_hint so the account
-  // chooser pre-selects the right account. Best-effort — a missing or
-  // mismatched id simply falls back to the normal chooser.
-  const inboxId = new URL(request.url).searchParams.get('inbox');
+  const query = new URL(request.url).searchParams;
+  const inboxId = query.get('inbox');
   let loginHint: string | null = null;
-  if (inboxId) {
-    const { data: inbox } = await supabase
-      .from('inboxes')
-      .select('email_address')
-      .eq('id', inboxId)
-      .eq('workspace_id', workspaceId)
-      .eq('provider', 'outlook')
-      .maybeSingle();
-    loginHint = inbox?.email_address ?? null;
+  let shared: string | undefined;
+  try {
+    if (inboxId) {
+      const { data: inbox } = await supabase.from('inboxes')
+        .select('email_address')
+        .eq('id', inboxId).eq('workspace_id', workspaceId)
+        .eq('provider', 'outlook').maybeSingle();
+      if (!inbox || query.has('shared')) throw new Error('Invalid reconnect');
+      // First check visibility with RLS. Only the service role may read
+      // encrypted columns. Never disclose the delegate to another member.
+      const { data: stored } = await createServiceRoleClient().from('inboxes')
+        .select('oauth_refresh_token').eq('id', inboxId).eq('workspace_id', workspaceId)
+        .eq('provider', 'outlook').maybeSingle();
+      if (!stored?.oauth_refresh_token) throw new Error('Missing Outlook credentials');
+      shared = outlookCredential(decryptToken(stored.oauth_refresh_token), inbox.email_address).delegation?.target;
+      if (!shared) loginHint = inbox.email_address;
+    } else if (query.has('shared')) {
+      shared = mailboxAddress(query.get('shared') ?? '');
+    }
+  } catch {
+    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/dashboard?error=outlook_shared_access`);
   }
 
   // Generate a 32-byte cryptographically random state nonce.
   // This ties the callback to this specific authorization request and
   // prevents CSRF attacks on the OAuth callback route.
-  const state = randomBytes(32).toString('base64url');
+  const state = outlookState(randomBytes(32).toString('base64url'), shared);
   const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/auth/outlook/callback`;
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
@@ -117,14 +128,14 @@ export async function GET(request: Request): Promise<NextResponse> {
       `${process.env.NEXT_PUBLIC_APP_URL}/dashboard?error=state_store_failed`
     );
   }
-  await recordProductFunnelEvent(createServiceRoleClient(), { workspaceId, stage: 'inbox_connection', outcome: 'started', category: 'outlook', phase: 'authorization', connectionType: loginHint ? 'reconnect' : 'first_connect' });
+  await recordProductFunnelEvent(createServiceRoleClient(), { workspaceId, stage: 'inbox_connection', outcome: 'started', category: 'outlook', phase: 'authorization', connectionType: inboxId ? 'reconnect' : 'first_connect' });
 
   // Build the Microsoft authorization URL.
   const params = new URLSearchParams({
     client_id: process.env.OUTLOOK_CLIENT_ID!,
     redirect_uri: redirectUri,
     response_type: 'code',
-    scope: OUTLOOK_SCOPES.join(' '),
+    scope: (shared ? SHARED_SCOPES : OUTLOOK_SCOPES).join(' '),
     response_mode: 'query',
     state,
   });

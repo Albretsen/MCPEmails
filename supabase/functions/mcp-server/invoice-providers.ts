@@ -83,12 +83,15 @@ type GraphSummary = {
   hasAttachments: boolean;
   from?: { emailAddress?: { name?: string; address?: string } };
 };
-function graphInboxLink(link: string) {
+function graphInboxLink(link: string, target?: string) {
   // Never attach a bearer to a continuation for another host or resource.
   const url = new URL(link);
+  const path = decodeURIComponent(url.pathname);
+  const root = target ? "/v1.0/users/" + target : "/v1.0/me";
   if (
+    !path.toLowerCase().startsWith(root.toLowerCase() + "/") ||
     url.origin !== "https://graph.microsoft.com" || url.username || url.password ||
-    !/^\/v1\.0\/me\/mailFolders(?:\/inbox|\('inbox'\))\/messages$/i.test(decodeURIComponent(url.pathname))
+    !/^\/mailFolders(?:\/inbox|\('inbox'\))\/messages$/i.test(path.slice(root.length))
   ) throw new Error("invalid_cursor");
   return link;
 }
@@ -99,6 +102,7 @@ export async function outlookInvoicePage(
   limit: number,
   offset: number,
   token?: string,
+  target?: string,
 ): Promise<Page> {
   const query = new URLSearchParams({
     $select: "id,from,subject,receivedDateTime,hasAttachments",
@@ -108,7 +112,7 @@ export async function outlookInvoicePage(
     }`,
     $top: String(limit),
   });
-  const path = token ? graphInboxLink(token) : "/me/mailFolders/inbox/messages?" + query;
+  const path = token ? graphInboxLink(token, target) : "/me/mailFolders/inbox/messages?" + query;
   const data = await json<{ value: GraphSummary[]; "@odata.nextLink"?: string }>(await get(path));
   const next = data["@odata.nextLink"];
   const messages = data.value.map((m) => {
@@ -122,7 +126,7 @@ export async function outlookInvoicePage(
       hasAttachments: m.hasAttachments,
     };
   });
-  return page(messages, offset, token, next ? graphInboxLink(next) : undefined);
+  return page(messages, offset, token, next ? graphInboxLink(next, target) : undefined);
 }
 
 export function invoiceEmail(

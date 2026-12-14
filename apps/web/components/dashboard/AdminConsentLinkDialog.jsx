@@ -20,7 +20,7 @@ import { Icon, Btn } from '../Primitives';
  *
  * @param {{ onClose: () => void }} props
  */
-export function AdminConsentLinkDialog({ onClose }) {
+export function AdminConsentLinkDialog({ onClose, shared = false }) {
   const tr = useTranslations('dashboardChrome');
   const [url, setUrl] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -30,7 +30,7 @@ export function AdminConsentLinkDialog({ onClose }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/auth/outlook/admin-consent/link', { cache: 'no-store' })
+    fetch('/auth/outlook/admin-consent/link' + (shared ? '?shared=1' : ''), { cache: 'no-store' })
       .then(response => (response.ok ? response.json() : null))
       .then(data => {
         if (cancelled) return;
@@ -39,7 +39,7 @@ export function AdminConsentLinkDialog({ onClose }) {
       })
       .catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
-  }, []);
+  }, [shared]);
 
   useEffect(() => {
     closeRef.current?.focus();

@@ -46,6 +46,7 @@
 //     https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow#refresh-the-access-token
 // ---------------------------------------------------------------------------
 
+import { bindMailbox, mailboxPath, outlookCredential, SHARED_SCOPES } from "./outlook-identity.ts";
 import { currentByteTicket } from "./byte-budget.ts";
 import { publishGraphCooldown, waitGraphCooldown } from "./graph-cooldown.ts";
 import { graphQueue } from "./graph-mailbox.ts";
@@ -210,7 +211,9 @@ export async function graphFetch(
   pathOrUrl: string,
   init: GraphRequestInit = {},
 ): Promise<Response> {
-  const url = graphUrl(pathOrUrl);
+  const target = outlookCredential(accessToken).delegation?.target;
+  const batch = pathOrUrl === "/$batch";
+  const url = graphUrl(batch ? pathOrUrl : mailboxPath(pathOrUrl, target));
   let body: BodyInit | null | undefined;
   if (init.body instanceof Uint8Array) {
     // A plain ArrayBuffer view: Deno's fetch typings reject a Uint8Array over
@@ -219,14 +222,24 @@ export async function graphFetch(
   } else {
     body = init.body;
   }
+  if (batch) {
+    const payload = JSON.parse(String(body));
+    for (const request of payload.requests) {
+      if (request.method !== "GET") throw new Error("Only Graph reads may be batched");
+      request.url = mailboxPath(request.url, target);
+    }
+    body = JSON.stringify(payload);
+  }
   const send = (token: string): Promise<Response> => {
+    const credential = outlookCredential(token);
+    if (credential.delegation?.target !== target) throw new Error("Outlook mailbox changed");
     const headers: Record<string, string> = { ...(init.headers ?? {}) };
-    headers["Authorization"] = `Bearer ${token}`;
+    headers["Authorization"] = `Bearer ${credential.token}`;
     const prefer = [IMMUTABLE_ID_PREFER, ...(init.prefer ?? [])];
     const callerPrefer = headers["Prefer"];
     if (callerPrefer) prefer.push(callerPrefer);
     headers["Prefer"] = prefer.join(", ");
-    return fetchWithGraphRetry(url, { method: init.method ?? "GET", headers, body }, init.retry, graphAuthRecovery.get(token)?.mailbox);
+    return fetchWithGraphRetry(url, { method: init.method ?? "GET", headers, body, redirect: "error" }, init.retry, graphAuthRecovery.get(token)?.mailbox);
   };
   // A token an earlier 401 in this isolate already replaced is not sent again:
   // the caller may still hold the old string for the rest of its request.
@@ -1012,6 +1025,7 @@ export const OUTLOOK_REFRESH_SCOPE = "https://graph.microsoft.com/Mail.ReadWrite
 
 /** The four inbox columns a refresh reads and writes. */
 export interface OutlookTokenRow {
+  email_address?: string;
   id: string;
   oauth_access_token: string | null;
   oauth_refresh_token: string | null;
@@ -1129,6 +1143,7 @@ export async function outlookAccessTokenForGraph(
   deps: OutlookTokenDeps,
 ): Promise<string> {
   const { token, refreshed } = await acquireOutlookAccessToken(row, deps);
+  outlookCredential(token, row.email_address);
   registerOutlookRecovery(token, refreshed, row, deps);
   return token;
 }
@@ -1171,7 +1186,9 @@ async function refreshOnce(row: OutlookTokenRow, deps: OutlookTokenDeps): Promis
       "OUTLOOK_CLIENT_ID or OUTLOOK_CLIENT_SECRET is not configured in Edge Function secrets.",
     );
   }
-  const refreshToken = await deps.decrypt(row.oauth_refresh_token as string);
+  const { token: refreshToken, delegation } = outlookCredential(
+    await deps.decrypt(row.oauth_refresh_token as string), row.email_address,
+  );
   const resp = await fetch(outlookTokenUrl(deps.tenantId), {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -1180,7 +1197,7 @@ async function refreshOnce(row: OutlookTokenRow, deps: OutlookTokenDeps): Promis
       client_secret: deps.clientSecret,
       refresh_token: refreshToken,
       grant_type: "refresh_token",
-      scope: OUTLOOK_REFRESH_SCOPE,
+      scope: delegation ? SHARED_SCOPES.join(" ") : OUTLOOK_REFRESH_SCOPE,
     }).toString(),
   });
 
@@ -1209,12 +1226,13 @@ async function refreshOnce(row: OutlookTokenRow, deps: OutlookTokenDeps): Promis
     expires_in: number;
   };
   const nowMs = (deps.now ?? Date.now)();
+  const accessToken = bindMailbox(tokens.access_token, delegation);
   const patch: Partial<OutlookTokenRow> = {
-    oauth_access_token: await deps.encrypt(tokens.access_token),
+    oauth_access_token: await deps.encrypt(accessToken),
     oauth_token_expires_at: new Date(nowMs + tokens.expires_in * 1_000).toISOString(),
   };
   if (tokens.refresh_token) {
-    patch.oauth_refresh_token = await deps.encrypt(tokens.refresh_token);
+    patch.oauth_refresh_token = await deps.encrypt(bindMailbox(tokens.refresh_token, delegation));
   }
   try {
     await deps.persist(row.id, patch);
@@ -1227,7 +1245,7 @@ async function refreshOnce(row: OutlookTokenRow, deps: OutlookTokenDeps): Promis
       error: e instanceof Error ? e.message : String(e),
     });
   }
-  return { accessToken: tokens.access_token, patch };
+  return { accessToken, patch };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1795,6 +1813,12 @@ export function graphFileAttachment(att: GraphAttachmentInput): Record<string, u
   };
 }
 
+// Exchange chooses Send As or Send on Behalf. Never supply sender.
+export function graphDraftFrom(accessToken: string) {
+  const address = outlookCredential(accessToken).delegation?.target;
+  return address ? { from: { emailAddress: { address } } } : {};
+}
+
 /**
  * Create a draft (`POST /me/messages`) and return its immutable id. The
  * message goes to Drafts; `attachments` must NOT be in `message` when any of
@@ -1804,7 +1828,7 @@ export async function graphCreateDraft(
   accessToken: string,
   message: Record<string, unknown>,
 ): Promise<{ id: string; conversationId: string | null; createdDateTime: string | null }> {
-  const resp = await graphJson(accessToken, "/me/messages", "POST", message);
+  const resp = await graphJson(accessToken, "/me/messages", "POST", { ...message, ...graphDraftFrom(accessToken) });
   if (!resp.ok) throw await graphErrorFromResponse(resp, "Outlook create draft");
   const data = (await resp.json()) as { id: string; conversationId?: string; createdDateTime?: string };
   return { id: data.id, conversationId: data.conversationId ?? null, createdDateTime: data.createdDateTime ?? null };
@@ -1965,6 +1989,10 @@ export async function graphSendDraft(accessToken: string, draftId: string): Prom
   // the recipients of a reply or forward itself, so they are read back first.
   const allowlist = outboundAllowlist();
   if (allowlist) assertOutboundRecipientsAllowed(await graphDraftRecipients(accessToken, draftId), allowlist);
+  // Drafts may have been edited outside MCPEmails. Pin From again before
+  // submission and fail closed if Exchange rejects the edit.
+  const from = graphDraftFrom(accessToken);
+  if (from.from) await graphPatchMessage(accessToken, draftId, from);
   return graphFetch(accessToken, `/me/messages/${encodeURIComponent(draftId)}/send`, {
     method: "POST",
     headers: { "Content-Length": "0" },
@@ -2139,6 +2167,7 @@ export async function graphPrepareResponseDraft(
   try {
     await graphPatchMessage(accessToken, draft.id, {
       ...opts.patch,
+      ...graphDraftFrom(accessToken),
       body: mergeResponseBody(draft.body, { html: opts.html, text: opts.text }),
     }, `Outlook ${opts.kind} draft`);
     if (opts.removeFileAttachments) {

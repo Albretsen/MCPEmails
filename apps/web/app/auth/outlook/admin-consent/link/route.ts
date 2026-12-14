@@ -20,7 +20,8 @@ import {
  * starts Microsoft's own admin-consent flow, where a tenant administrator has
  * to sign in and approve. See lib/email-providers/outlook-admin-link.ts.
  */
-export async function GET(): Promise<NextResponse> {
+export async function GET(request: Request): Promise<NextResponse> {
+  const shared = new URL(request.url).searchParams.get('shared') === '1';
   const noStore = { 'Cache-Control': 'no-store' };
   const supabase = await createClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();
@@ -34,7 +35,7 @@ export async function GET(): Promise<NextResponse> {
 
   let key: Buffer;
   try {
-    key = adminConsentLinkKey();
+    key = adminConsentLinkKey(shared);
   } catch {
     console.error('[outlook/admin-consent/link] CSRF_SECRET is missing or invalid');
     return NextResponse.json({ error: 'Link signing is not configured.', error_code: 'unavailable' }, { status: 500, headers: noStore });
@@ -43,7 +44,7 @@ export async function GET(): Promise<NextResponse> {
   const minted = mintAdminConsentLinkToken(workspaceId, user.id, key);
   return NextResponse.json(
     {
-      url: adminConsentLinkUrl(process.env.NEXT_PUBLIC_APP_URL!, minted.token),
+      url: adminConsentLinkUrl(process.env.NEXT_PUBLIC_APP_URL!, minted.token) + (shared ? '&shared=1' : ''),
       expires_at: new Date(minted.expiresAt).toISOString(),
     },
     { headers: noStore },

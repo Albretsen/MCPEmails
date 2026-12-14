@@ -199,6 +199,7 @@ import {
   graphPrepareResponseDraft,
   graphSearchParam,
   graphSendDraft,
+  graphDraftFrom,
   listOutlookFolderTree,
   needsDraftUpload,
   outlookFolderReferences,
@@ -208,6 +209,7 @@ import {
   graphRecipientName,
   graphDraftAttachmentList,
 } from "./outlook-graph.ts";
+import { outlookCredential } from "./outlook-identity.ts";
 import {
   FolderOperationError,
   FolderTargetError,
@@ -32472,7 +32474,7 @@ async function outlookCreateDraft(
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ ...body, ...graphDraftFrom(token) }),
     },
   );
   if (!resp.ok) {
@@ -32557,16 +32559,7 @@ async function outlookSendDraft(
   // As in gmailSendDraft: Graph holds the draft, so the token refresh is the
   // only stage that runs before transmission, and a failure in it sent nothing.
   const token = await preTransmission("compose", () => withFreshOutlookToken(inbox));
-  const resp = await graphFetch(
-    token,
-    `/me/messages/${encodeURIComponent(draftId)}/send`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Length": "0",
-      },
-    },
-  );
+  const resp = await graphSendDraft(token, draftId);
   if (!resp.ok) {
     if (resp.status === 404) {
       await resp.body?.cancel().catch(() => {});
@@ -41917,7 +41910,7 @@ async function handleInvoiceCollection(req: Request): Promise<Response> {
         }
         if (inbox.provider !== "outlook") throw new Error("unsupported_provider");
         const access = await withFreshOutlookToken(inbox);
-        return outlookInvoicePage((path) => graphFetch(access, path), since, until, limit, offset, token);
+        return outlookInvoicePage((path) => graphFetch(access, path), since, until, limit, offset, token, outlookCredential(access).delegation?.target);
       },
       async readBody(id) {
         // Fetch only for likely standalone billing mail. HTML is read solely

@@ -817,6 +817,9 @@ function ConnectAttempt({
     : null;
   const seedForm = seed?.card === 'generic' ? (seed.form ?? null) : null;
   const restoredSnapshot = restored?.snapshot ?? null;
+  const [sharedMailbox, setSharedMailbox] = useState(false);
+  const [sharedAddress, setSharedAddress] = useState('');
+  const sharedInput = useRef(null);
   const [selectedCard, setSelectedCard] = useState(
     reconnectProvider ?? seed?.card ?? restoredSnapshot?.provider ?? (returnNotice === 'outlook_cancelled' ? 'outlook' : 'generic')
   );
@@ -1694,6 +1697,13 @@ function ConnectAttempt({
     }
     // OAuth paths (Outlook, Fastmail OAuth) navigate to the server-side
     // initiation route. The page reloads after the provider redirects back.
+    if (provider === 'outlook' && sharedMailbox) {
+      if (!sharedInput.current?.reportValidity()) return;
+      const destination = new URL(OAUTH_ROUTES.outlook, window.location.origin);
+      destination.searchParams.set('shared', sharedAddress.trim());
+      window.location.href = destination.href;
+      return;
+    }
     window.location.href = OAUTH_ROUTES[provider];
   };
 
@@ -3757,7 +3767,7 @@ function ConnectAttempt({
                     {' '}
                     <button
                       type="button"
-                      onClick={onAdminConsentLink}
+                      onClick={() => onAdminConsentLink(sharedMailbox)}
                       style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'var(--brand)', textDecoration: 'underline', cursor: 'pointer' }}
                     >
                       {tr('connect.outlookAdminLink')}
@@ -3765,6 +3775,22 @@ function ConnectAttempt({
                   </>
                 )}
               </p>
+              {provider === 'outlook' && (
+                <div style={{ display: 'grid', gap: 8, fontSize: 13 }}>
+                  <label>
+                    <input type="checkbox" checked={sharedMailbox} onChange={e => setSharedMailbox(e.target.checked)} />{' '}
+                    {tr('connect.sharedMailbox')}
+                  </label>
+                  {sharedMailbox && (
+                    <>
+                      <input ref={sharedInput} type="email" required autoComplete="off"
+                        aria-label={tr('connect.sharedMailbox')} placeholder="team@example.com"
+                        value={sharedAddress} onChange={e => setSharedAddress(e.target.value)} />
+                      <span style={{ color: 'var(--fg-2)' }}>{tr('connect.sharedHint')}</span>
+                    </>
+                  )}
+                </div>
+              )}
 
               {/* Gmail: Google sign-in, kept and demoted.
 
@@ -4007,7 +4033,7 @@ function ConnectAttempt({
                     <div data-testid="cm-outlook-admin-followup" style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 4, paddingTop: 8, borderTop: '1px solid var(--border-1)' }}>
                       <span style={{ fontSize: 12.5, lineHeight: 1.5, color: 'var(--fg-2)' }}>{tr('connect.fix.outlookCancelled.adminBody')}</span>
                       <div>
-                        <Btn variant="secondary" size="sm" onClick={onAdminConsentLink} className="cm-outlook-admin-link">
+                        <Btn variant="secondary" size="sm" onClick={() => onAdminConsentLink(sharedMailbox)} className="cm-outlook-admin-link">
                           {tr('connect.fix.outlookCancelled.adminAction')}
                         </Btn>
                       </div>

@@ -813,6 +813,9 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       // refused rather than overwrite their connection; nothing changed.
       toast({ message: tr('app.inboxOwnedByOther'), variant: 'warning', duration: 0 });
       setRouteState('inboxes');
+    } else if (errorParam === 'outlook_shared_access') {
+      toast({ message: tr('app.outlookSharedAccess'), variant: 'warning', duration: 0 });
+      setRouteState('inboxes');
     } else if (errorParam === 'outlook_no_mailbox') {
       // Microsoft signed the person in, but the account has no Exchange Online
       // mailbox, so no inbox was created. The same account gives the same
@@ -1294,7 +1297,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       // account and skips the gate that applies to NEW Gmail sign-in
       // connections (src/lib/oauth/gmail-oauth-gate.ts).
       const route = oauthRoutes[inbox.provider] ?? '/auth/gmail';
-      window.location.href = route === '/auth/gmail' && inbox.id
+      window.location.href = inbox.id
         ? `${route}?inbox=${encodeURIComponent(inbox.id)}`
         : route;
     }
@@ -1873,13 +1876,13 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
           gmailOauthAllowed={workspace?.gmailOAuthAllowed === true}
           zohoOauthAllowed={workspace?.zohoOAuthAllowed === true}
           fastmailOauthAllowed={workspace?.fastmailOAuthAllowed === true}
-          onAdminConsentLink={() => setShowAdminLink(true)}
+          onAdminConsentLink={shared => setShowAdminLink(shared ? 'shared' : true)}
           onContactSupport={openHelpFromConnect}
         />
       )}
 
       {showAdminLink && (
-        <AdminConsentLinkDialog onClose={() => setShowAdminLink(false)} />
+        <AdminConsentLinkDialog shared={showAdminLink === 'shared'} onClose={() => setShowAdminLink(false)} />
       )}
 
       {/* Purchase confirmation on return from Stripe. Rendered after the
