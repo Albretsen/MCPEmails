@@ -1,9 +1,7 @@
 import { DOMParser } from '@xmldom/xmldom';
+import { appleHost } from './providers.mjs';
 
-export const davHosts = ['cdav.migadu.com', 'caldav.fastmail.com', 'dav.mailbox.org'];
-
-async function providerResponse(url, options, status = 200) {
-  const response = await fetch(url, { ...options, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000) });
+async function responseBody(response, status = 200) {
   if (response.status !== status) throw new Error('Calendar discovery denied');
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -22,6 +20,13 @@ async function providerResponse(url, options, status = 200) {
   return body + decoder.decode();
 }
 
+async function authorizedList(url, token) {
+  const response = await fetch(url, {
+    headers: {Authorization: 'Bearer ' + token}, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000),
+  });
+  return JSON.parse(await responseBody(response));
+}
+
 export async function graphCalendars(token) {
   const root = 'https://graph.microsoft.com/v1.0/me/calendars';
   let path = root + '?$select=id,name,canEdit&$top=100';
@@ -31,31 +36,58 @@ export async function graphCalendars(token) {
     if (page >= 10 || url.origin + url.pathname !== root || url.username || url.password) {
       throw new Error('Invalid calendar continuation');
     }
-    const data = JSON.parse(await providerResponse(url, { headers: { Authorization: 'Bearer ' + token } }));
+    const data = await authorizedList(url, token);
     for (const c of data.value) calendars.push({ id: c.id, name: c.name, writable: c.canEdit === true });
     path = data['@odata.nextLink'];
   }
   return calendars;
 }
 
-export async function davCalendars({host, user, password}) {
-  if (!davHosts.includes(host)) throw new Error('Unknown CalDAV host');
-  const origin = 'https://' + host;
+export async function googleCalendars(token) {
+  const url = new URL('https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=reader&maxResults=250');
+  const calendars = [];
+  for (let page = 0; page < 10; page++) {
+    const data = await authorizedList(url, token);
+    for (const c of data.items ?? []) {
+      if (!['reader','writer','owner'].includes(c.accessRole) || c.deleted) continue;
+      calendars.push({
+        id: c.id, name: c.summaryOverride || c.summary || c.id,
+        primary: c.primary === true, writable: c.accessRole !== 'reader',
+      });
+    }
+    if (!data.nextPageToken) return calendars;
+    url.searchParams.set('pageToken', data.nextPageToken);
+  }
+  throw new Error('Too many Google calendar pages');
+}
+
+export async function davCalendars({host, user, password, path = '/'}, request) {
   const auth = 'Basic ' + Buffer.from(user + ':' + password).toString('base64');
-  function path(href, base = '/') {
+  function resolve(href, base) {
     if (!href) throw new Error('Missing CalDAV path');
-    const url = new URL(href, new URL(base, origin));
-    if (url.origin !== origin || url.username || url.password || url.search || url.hash ||
-        /%(2f|5c|25|00)/i.test(url.pathname)) throw new Error('Invalid CalDAV path');
-    return url.pathname;
+    const url = new URL(href, base);
+    const delegated = host === appleHost && /^p\d{1,4}-caldav\.icloud\.com$/.test(url.hostname);
+    if (url.protocol !== 'https:' || url.port || (url.hostname !== host && !delegated) ||
+        url.username || url.password || url.search || url.hash || /%(2f|5c|25|00|0a|0d)/i.test(url.pathname)) {
+      throw new Error('Invalid CalDAV path');
+    }
+    return url;
   }
   async function read(directory, properties, depth = '0') {
-    const text = await providerResponse(origin + directory, {
-      method: 'PROPFIND',
+    let url = directory;
+    const options = {
+      method: 'PROPFIND', redirect: 'manual', cache: 'no-store',
       headers: { Authorization: auth, Depth: depth, 'Content-Type': 'application/xml; charset=utf-8' },
       body: '<d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop>' +
         properties + '</d:prop></d:propfind>',
-    }, 207);
+    };
+    let response = await request(url, options);
+    for (let n = 0; n < 3 && [301,302,307,308].includes(response.status); n++) {
+      await response.body?.cancel();
+      url = resolve(response.headers.get('location'), url);
+      response = await request(url, options);
+    }
+    const text = await responseBody(response, 207);
     if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw new Error('Invalid CalDAV document');
     const root = new DOMParser({ onError: () => { throw new Error('Invalid CalDAV XML'); } })
       .parseFromString(text, 'application/xml');
@@ -63,16 +95,16 @@ export async function davCalendars({host, user, password}) {
     return Array.from(root.getElementsByTagNameNS('*', 'response'), row => {
       const tag = name => row.getElementsByTagNameNS('*', name).item(0);
       const get = name => tag(name)?.textContent?.trim();
-      return { tag, get };
+      return { tag, get, url };
     });
   }
-  const [root] = await read('/', '<d:current-user-principal/>');
-  const principal = path(root?.get('current-user-principal'));
+  const [root] = await read(resolve(path, 'https://' + host), '<d:current-user-principal/>');
+  const principal = resolve(root?.get('current-user-principal'), root?.url);
   const [account] = await read(principal, '<c:calendar-home-set/>');
-  const home = path(account?.get('calendar-home-set'), principal);
+  const home = resolve(account?.get('calendar-home-set'), account?.url);
   const rows = await read(home, '<d:displayname/><d:resourcetype/><d:current-user-privilege-set/>', '1');
   return rows.filter(row => row.tag('calendar')).map(row => {
-    const id = path(row.get('href'), home).replace(/\/?$/, '/');
+    const id = resolve(row.get('href'), row.url).pathname.replace(/\/?$/, '/');
     const privileges = row.tag('current-user-privilege-set');
     // Not all servers report privileges. The final write is always conditional.
     const writable = !privileges?.childNodes.length || ['all', 'write', 'write-content', 'bind'].some(name => row.tag(name));

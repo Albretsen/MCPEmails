@@ -16,3 +16,5 @@
 @media (min-width:620px) {
   .calendar-settings .calendar-grant {grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
 }
+.calendar-settings .calendar-credentials {display:grid; grid-template-columns:minmax(0,1fr); gap:14px}
+.calendar-settings button[value=google] {background:var(--text-primary,#20252d);color:var(--bg-surface,white)}

@@ -1,3 +1,4 @@
+import { davRoot, davUrl, pinnedDav, sendDav } from "./dav-transport.ts";
 import ICAL from "npm:ical.js@2.2.1";
 import { DOMParser } from "npm:@xmldom/xmldom@0.9.12";
 import { Temporal } from "npm:@js-temporal/polyfill@0.5.1";
@@ -16,13 +17,8 @@ const mail = (v: unknown) =>
 const stamp = (v: string) =>
   new Date(v).toISOString().slice(0, 19).replace(/[-:]/g, "") + "Z";
 export function davPath(value: string, origin: string, base = "/") {
-  const url = new URL(value, new URL(base, origin));
-  requireValid(
-    url.origin === origin && !url.username && !url.password && !url.search &&
-      !url.hash && !/%(2f|5c|25|00)/i.test(url.pathname),
-    "Invalid CalDAV path.",
-  );
-  return url.pathname;
+  const root = new URL(origin);
+  return davUrl(value, root, new URL(base, root)).pathname;
 }
 function parseDate(p: ICAL.Property, zone: string) {
   const value = p.getFirstValue() as ICAL.Time;
@@ -250,40 +246,58 @@ export function davBody(
   );
   return doc.toString() + "\r\n";
 }
-export function dav(host: string, user: string, password: string): Provider {
+export function dav(
+  host: string,
+  user: string,
+  password: string,
+  path?: string,
+  email = user,
+): Provider {
+  const { root, builtIn } = davRoot(host, path);
   requireValid(
-    [
-      "cdav.migadu.com",
-      "caldav.fastmail.com",
-      "caldav.mailbox.org",
-      "dav.mailbox.org",
-    ].includes(host),
-    "Unsupported CalDAV host.",
+    /^[^:@\s]+@[^:@\s]+$/.test(email),
+    "Supply the calendar's scheduling address.",
   );
-  const origin = "https://" + host;
+  // Calendar ids stay path-only for compatibility with existing grants.
+  // Resolve iCloud's shard at discovery on every call, never from MCP input.
+  const homes = new Map<string, URL>();
+  const resolve = (cal: string) => homes.get(cal) ?? davUrl(cal, root, root);
   const auth = "Basic " +
     btoa(
       String.fromCharCode(...new TextEncoder().encode(user + ":" + password)),
     );
-  const call = (
-    path: string,
+  const call = async (
+    url: URL,
     method: string,
     headers: Record<string, string> = {},
     body?: string,
-  ) =>
-    request(origin + davPath(path, origin), {
+  ) => {
+    let effective = url;
+    const result = await request(url.href, {
       method,
       headers: { Authorization: auth, ...headers },
       body,
+    }, async (_url, init) => {
+      const { response, dest } = await sendDav(
+        root,
+        url,
+        init,
+        builtIn ? fetch : pinnedDav,
+      );
+      effective = dest;
+      if (method === "PROPFIND" || method === "REPORT") {
+        if (response.ok && response.status !== 207) {
+          await response.body?.cancel();
+          requireValid(false, "Incomplete CalDAV response.");
+        }
+      }
+      return response;
     });
-  async function xml(
-    path: string,
-    depth: number,
-    body: string,
-    report = false,
-  ) {
-    const { text } = await call(
-      path,
+    return { ...result, effective };
+  };
+  async function xml(url: URL, depth: number, body: string, report = false) {
+    const { text, effective } = await call(
+      url,
       report ? "REPORT" : "PROPFIND",
       {
         Depth: String(depth),
@@ -294,12 +308,16 @@ export function dav(host: string, user: string, password: string): Provider {
         : "<d:propfind " + ns + "><d:prop>" + body + "</d:prop></d:propfind>",
     );
     requireValid(!/<!DOCTYPE|<!ENTITY/i.test(text), "Unsupported DAV XML.");
-    const root = new DOMParser().parseFromString(text, "application/xml");
+    const parsed = new DOMParser({
+      onError: () => {
+        requireValid(false, "Invalid CalDAV XML.");
+      },
+    }).parseFromString(text, "application/xml");
     requireValid(
-      root.documentElement?.localName === "multistatus",
+      parsed.documentElement?.localName === "multistatus",
       "Incomplete CalDAV response.",
     );
-    return Array.from(root.getElementsByTagNameNS("*", "response")).map(
+    return Array.from(parsed.getElementsByTagNameNS("*", "response")).map(
       (node) => {
         const tag = (name: string) =>
           node.getElementsByTagNameNS("*", name).item(0);
@@ -308,21 +326,27 @@ export function dav(host: string, user: string, password: string): Provider {
           get("href") && (!report || get("calendar-data")),
           "Incomplete CalDAV response.",
         );
-        return { path: davPath(get("href"), origin, path), tag, get };
+        const href = davUrl(get("href"), root, effective);
+        return {
+          url: href,
+          get,
+          tag,
+          reference: (name: string) => davUrl(get(name), root, effective),
+        };
       },
     );
   }
   async function load(cal: string, id: string) {
     requireValid(
-      id.startsWith(cal) && davPath(id, origin) === id &&
+      id.startsWith(cal) && davPath(id, resolve(cal).origin) === id &&
         !id.slice(cal.length).includes("/") && id !== cal,
       "Invalid event id.",
     );
-    const { text, headers } = await call(id, "GET");
+    const { text, headers } = await call(davUrl(id, root, resolve(cal)), "GET");
     const resource = parseDav(
       text,
       id,
-      user,
+      email,
       "UTC",
       headers.get("etag") ?? undefined,
     );
@@ -345,27 +369,41 @@ export function dav(host: string, user: string, password: string): Provider {
   }
   return {
     async list() {
-      const principal = (await xml("/", 0, "<d:current-user-principal/>"))[0]
-        ?.get("current-user-principal");
-      requireValid(principal, "Cannot discover CalDAV principal.");
-      const home =
-        (await xml(davPath(principal, origin), 0, "<c:calendar-home-set/>"))[0]
-          ?.get("calendar-home-set");
-      requireValid(home, "Cannot discover calendar home.");
-      return (await xml(
-        davPath(home, origin),
+      const [start] = await xml(root, 0, "<d:current-user-principal/>");
+      requireValid(
+        start?.get("current-user-principal"),
+        "Cannot discover CalDAV principal.",
+      );
+      const [account] = await xml(
+        start.reference("current-user-principal"),
+        0,
+        "<c:calendar-home-set/>",
+      );
+      requireValid(
+        account?.get("calendar-home-set"),
+        "Cannot discover calendar home.",
+      );
+      const rows = await xml(
+        account.reference("calendar-home-set"),
         1,
-        "<d:displayname/><d:resourcetype/>",
-      )).filter((x) => x.tag("calendar")).map((x) => ({
-        id: x.path.replace(/\/?$/, "/"),
-        name: x.get("displayname") || x.path,
-      }));
+        "<d:displayname/><d:resourcetype/><d:current-user-privilege-set/>",
+      );
+      homes.clear();
+      return rows.filter((x) => x.tag("calendar")).map((x) => {
+        const id = x.url.pathname.replace(/\/?$/, "/");
+        requireValid(!homes.has(id), "Duplicate CalDAV collection.");
+        homes.set(id, davUrl(id, root, x.url));
+        const privileges = x.tag("current-user-privilege-set");
+        const writable = !privileges?.childNodes.length ||
+          ["all", "write", "write-content", "bind"].some((name) => x.tag(name));
+        return { id, name: x.get("displayname") || id, writable };
+      });
     },
     async events(cal, a) {
       const window = 'start="' + stamp(a.start!) + '" end="' + stamp(a.end!) +
         '"';
       const rows = await xml(
-        cal,
+        resolve(cal),
         1,
         "<c:calendar-query " + ns +
           "><d:prop><d:getetag/><c:calendar-data><c:expand " + window +
@@ -377,8 +415,8 @@ export function dav(host: string, user: string, password: string): Provider {
       return rows.flatMap((row) => {
         const { entries, doc } = parseDav(
           row.get("calendar-data"),
-          row.path,
-          user,
+          row.url.pathname,
+          email,
           a.time_zone,
           row.get("getetag"),
         );
@@ -432,6 +470,7 @@ export function dav(host: string, user: string, password: string): Provider {
     async write(cal, action, a, prior) {
       const id = a.event_id ?? cal + crypto.randomUUID() + ".ics";
       const current = prior ? await load(cal, id) : undefined;
+      const resource = davUrl(id, root, resolve(cal));
       requireValid(
         !prior || current?.base.version === prior.version,
         "Event changed. Read again and request fresh approval.",
@@ -440,12 +479,12 @@ export function dav(host: string, user: string, password: string): Provider {
         ? { "If-Match": prior.version! }
         : { "If-None-Match": "*" };
       if (action === "cancel" && !a.occurrence_id) {
-        await call(id, "DELETE", condition);
+        await call(resource, "DELETE", condition);
       } else {
-        await call(id, "PUT", {
+        await call(resource, "PUT", {
           ...condition,
           "Content-Type": "text/calendar; charset=utf-8",
-        }, davBody(user, action, a, current?.doc, prior));
+        }, davBody(email, action, a, current?.doc, prior));
       }
       return { event_id: id, occurrence_id: a.occurrence_id };
     },

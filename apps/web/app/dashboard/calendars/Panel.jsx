@@ -4,6 +4,7 @@ import { useFormStatus } from 'react-dom';
 import { useAppLocale } from '../../../components/i18n/AppLocaleProvider';
 import { calendarCopy } from './copy.mjs';
 import { manage } from './actions';
+import { davHosts, zohoHosts } from './providers.mjs';
 
 function Submit({action, children}) {
   const {pending} = useFormStatus();
@@ -61,6 +62,12 @@ export default function Panel({keys, connections, review, status, operator, conf
   const t = calendarCopy(locale);
   const [key, setKey] = useState(keys[0]?.id);
   const [provider, setProvider] = useState('graph');
+  const providers = {
+    graph: 'Microsoft Outlook', google: 'Google Calendar', icloud: 'Apple iCloud',
+    caldav: 'Migadu, Fastmail, mailbox.org', nextcloud: 'Nextcloud', zoho: 'Zoho Calendar', custom: t.custom,
+  };
+  const custom = provider === 'nextcloud' || provider === 'custom';
+  const oauth = provider === 'graph' || provider === 'google';
   const selected = keys.find(k => k.id === key);
   const label = c => keys.find(k => k.id === c.api_key_id)?.label;
   const target = connections.find(c => c.id === review?.connection);
@@ -92,7 +99,7 @@ export default function Panel({keys, connections, review, status, operator, conf
         <span>{count ? t.shared + ' · ' + count : t.private}</span>
         <div className="calendar-actions">
           {editable && current?.id !== c.id && <a href={'/dashboard/calendars?configure=' + c.id}>{count ? t.permissions : t.choose}</a>}
-          {editable && c.provider === 'graph' && !c.can_write && <Submit action="upgrade">{t.upgrade}</Submit>}
+          {editable && ['graph', 'google'].includes(c.provider) && !c.can_write && <Submit action="upgrade">{t.upgrade}</Submit>}
           <Submit action="disconnect">{t.disconnect}</Submit>
         </div>
       </form>;
@@ -108,14 +115,26 @@ export default function Panel({keys, connections, review, status, operator, conf
       </select></label>
       <p>{t.setup}</p>
       <label>{t.provider}<select value={provider} onChange={e => setProvider(e.target.value)}>
-        <option value="graph">Microsoft Graph</option><option value="caldav">CalDAV</option>
+        {Object.entries(providers).map(([name, label]) => <option key={name} value={name}>{label}</option>)}
       </select></label>
-      {provider === 'caldav' && <>
-        <label>{t.server}<select name="host"><option>cdav.migadu.com</option><option>caldav.fastmail.com</option><option>dav.mailbox.org</option></select></label>
-        <label>{t.user}<input name="user" type="email" required autoComplete="off"/></label>
+      {!oauth && <div className="calendar-credentials" key={provider}>
+        <input type="hidden" name="dav_provider" value={provider}/>
+        {['caldav', 'zoho'].includes(provider) && <label>{t.server}<select name="host">
+          {(provider === 'zoho' ? zohoHosts : davHosts).map(host => <option key={host}>{host}</option>)}
+        </select></label>}
+        {custom && <>
+          <label>{provider === 'nextcloud' ? t.nextcloud : t.serverUrl}
+            <input name="server_url" type="url" required placeholder="https://calendar.example.com" autoComplete="off"/>
+          </label>
+          <p>{t.serverHint}</p>
+        </>}
+        {provider === 'icloud' && <a href="https://support.apple.com/102654" target="_blank" rel="noreferrer">{t.appleHelp} ↗</a>}
+        {provider === 'zoho' && <a href="https://www.zoho.com/calendar/help/setup-caldav-sync.html" target="_blank" rel="noreferrer">{t.zohoHelp} ↗</a>}
+        <label>{custom ? t.username : t.user}<input name="user" type={custom ? 'text' : 'email'} required autoComplete="off"/></label>
+        {custom && <label>{t.calendarEmail}<input name="email" type="email" autoComplete="off"/></label>}
         <label>{t.password}<input name="password" type="password" required autoComplete="new-password"/></label>
-      </>}
-      <Submit action={provider}>{t.connect} · {provider === 'graph' ? 'Microsoft' : 'CalDAV'}</Submit>
+      </div>}
+      <Submit action={oauth ? provider : 'caldav'}>{t.connect} · {oauth ? providers[provider] : 'CalDAV'}</Submit>
     </form> : <p>{t.empty}</p>}
   </main>;
 }

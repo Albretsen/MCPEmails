@@ -3858,3 +3858,7 @@ drop trigger if exists calendar_permissions_changed on public.calendar_connectio
 create trigger calendar_permissions_changed
   before update of calendar_grants, can_write on public.calendar_connections
   for each row execute function public.calendar_permissions_changed();
+
+alter table public.calendar_connections
+  drop constraint if exists calendar_connections_provider_check,
+  add constraint calendar_connections_provider_check check (provider in ('graph','caldav','google'));

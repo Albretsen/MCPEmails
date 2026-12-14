@@ -4,9 +4,11 @@ import { cookies } from 'next/headers';
 import { randomBytes, createHash } from 'node:crypto';
 import { decryptToken, encryptToken } from '@/lib/crypto';
 import { outlookAuthorizeEndpoint } from '@/lib/email-providers/outlook-oauth';
-import { context, connect, discover, configurePath, path, callback, scope, cookie } from './store';
+import { context, connect, discover, configurePath, path, callback, googleCallback, scope, cookie } from './store';
 import { mayReview, requestedGrants } from './permissions.mjs';
-import { davHosts, davCalendars } from './discovery.mjs';
+import { davCalendars } from './discovery.mjs';
+import { davAccount, googleScopes } from './providers.mjs';
+import { customDav } from './custom-dav';
 
 export async function manage(form) {
   const ctx = await context();
@@ -56,35 +58,38 @@ export async function manage(form) {
     redirect(path + '?status=' + (action === 'approve' ? 'approved' : 'rejected'));
   }
   const upgrade = action === 'upgrade';
-  if (upgrade && (connection.can_write || connection.provider !== 'graph')) return fail();
+  if (upgrade && (connection.can_write || !['graph', 'google'].includes(connection.provider))) return fail();
   const key = upgrade ? connection.api_key_id : form.get('key');
   const write = upgrade || form.get('access') === 'write';
   if (!keys.some(k => k.id === key && (!write || k.write))) return fail();
-  if (action === 'graph' || upgrade) {
-    const state = 'calendar.' + randomBytes(32).toString('base64url');
+  const provider = upgrade ? connection.provider : action;
+  if (provider === 'graph' || provider === 'google') {
+    const google = provider === 'google';
+    const clientId = google ? process.env.GMAIL_CLIENT_ID : process.env.OUTLOOK_CLIENT_ID;
+    if (!clientId) return fail();
+    const state = (google ? 'gcalendar.' : 'calendar.') + randomBytes(32).toString('base64url');
     const verifier = randomBytes(48).toString('base64url');
     const pending = {
-      state, verifier, key, write, user: owner.user_id, workspace: owner.workspace_id,
+      state, verifier, key, write, provider, user: owner.user_id, workspace: owner.workspace_id,
       upgradeId: upgrade ? id : null, expires: Date.now() + 600000,
     };
     (await cookies()).set(cookie, encryptToken(JSON.stringify(pending)), {
       httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 600,
     });
-    redirect(outlookAuthorizeEndpoint() + '?' + new URLSearchParams({
-      client_id: process.env.OUTLOOK_CLIENT_ID, redirect_uri: callback, response_type: 'code', prompt: 'consent',
-      state, scope: scope(write), code_challenge_method: 'S256',
+    const endpoint = google ? 'https://accounts.google.com/o/oauth2/v2/auth' : outlookAuthorizeEndpoint();
+    redirect(endpoint + '?' + new URLSearchParams({
+      client_id: clientId, redirect_uri: google ? googleCallback : callback, response_type: 'code', prompt: 'consent',
+      state, scope: google ? googleScopes(write).join(' ') : scope(write), code_challenge_method: 'S256',
+      ...(google ? { access_type: 'offline' } : {}),
       code_challenge: createHash('sha256').update(verifier).digest('base64url'),
       ...(upgrade ? {login_hint: connection.account} : {}),
     }));
   }
-  const host = form.get('host');
-  const password = form.get('password');
-  const user = String(form.get('user') ?? '').trim();
-  if (action !== 'caldav' || !davHosts.includes(host) || !/^[^:\s@]+@[^:\s@]+$/.test(user) ||
-      typeof password !== 'string' || !password || password.length > 1024) return fail();
-  const credentials = { host, user, password };
-  if (!(await davCalendars(credentials).catch(() => null))) return fail();
-  const connectionId = await connect(ctx, key, write, 'caldav', user + ' · ' + host, credentials);
+  const credentials = davAccount(form);
+  if (action !== 'caldav' || !credentials) return fail();
+  if (!(await davCalendars(credentials, customDav).catch(() => null))) return fail();
+  const account = credentials.user + ' · ' + credentials.host;
+  const connectionId = await connect(ctx, key, write, 'caldav', account, credentials);
   if (!connectionId) return fail();
   redirect(configurePath(connectionId) + '&status=connected');
 }
