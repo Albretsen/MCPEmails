@@ -11,7 +11,7 @@
     "test:invoices": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/invoices/worker.test.ts src/lib/invoices/engine.test.ts src/lib/invoices/ocr.test.ts src/lib/invoices/ocr-fields.test.ts src/lib/invoices/policy.test.ts src/lib/invoices/landing.test.mjs",
     "test:invoices-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/invoices-ui.test.mjs",
     "test:analytics": "node --test src/lib/analytics.test.mjs src/lib/analytics/inbox-paywall.test.mjs",
-    "test:posthog": "node --test --experimental-strip-types src/lib/analytics/posthog.test.ts",
+    "test:posthog": "node --test --experimental-strip-types src/lib/analytics/posthog.test.ts src/lib/analytics/posthog-sanitize.test.ts",
     "test:billing": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/billing/upgrade-intent.test.mjs src/lib/billing/inbox-cap-offer.test.mjs src/lib/billing/inbox-cap-offer-copy.test.mjs src/lib/billing/checkout-reassurance.test.mjs src/lib/segment/consumer-domains.test.mjs src/lib/analytics/billing-funnel.test.ts src/lib/analytics/checkout-feedback.test.ts src/lib/analytics/checkout-feedback-email.test.ts src/lib/stripe/annual-offer.test.ts src/lib/stripe/seasonal-offer.test.ts",
     "test:outage-watch": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/monitoring/outage-watch.test.ts",
     "test:site-feed": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/site-feed/figure.test.ts src/lib/site-feed/events.test.ts src/lib/site-feed/run.test.ts",
