@@ -49,9 +49,9 @@ async function probe(name, status) {
   await expectDenied(blocked.response);
 }
 
-async function call(key, name, args = {}) {
-  const params = { name, arguments: args };
-  assertReadOnlyCall(params);
+async function rpc(key, name, params) {
+  const method = params ? 'tools/call' : 'tools/list';
+  if (params) assertReadOnlyCall(params);
   const { response, region } = await request(name, DEFAULT_URL, {
     method: 'POST',
     headers: {
@@ -60,7 +60,7 @@ async function call(key, name, args = {}) {
       'user-agent': DEFAULT_USER_AGENT,
       authorization: 'Bearer ' + key,
     },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params }),
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
   });
   check(response.ok && region === eu, name + ' expected success in Frankfurt');
   const body = await response.text();
@@ -69,9 +69,31 @@ async function call(key, name, args = {}) {
       ? parseSse(body).find(event => event.id === 1)
       : JSON.parse(body);
     if (rpc.result.isError) throw new Error();
+    if (method === 'tools/list') return rpc.result.tools;
     return JSON.parse(rpc.result.content.find(block => block.type === 'text').text);
   } catch {
     throw new Error(name + ' invalid or failed tool result');
+  }
+}
+
+function call(key, name, args = {}) {
+  return rpc(key, name, { name, arguments: args });
+}
+
+async function checkRestrictions(key) {
+  for (const [method, path] of [['GET', 'test'], ['POST', 'dispatch']]) {
+    const url = `https://${STAGING_SUPABASE_REF}.supabase.co/functions/v1/client-api/push/${path}`;
+    const { response, region } = await request('Unavailable push ' + path, url, {
+      method, headers: { 'x-region': eu },
+    });
+    check(region === eu && response.status === 404, 'Push endpoint unexpectedly available');
+  }
+  const tools = await rpc(key, 'Restricted tools/list');
+  check(Array.isArray(tools) && tools.some(tool => tool.name === 'inbox_list'), 'Missing standard mailbox tools');
+  check(!tools.some(tool => ['email_save_to_cloud', 'draft_upload_link'].includes(tool.name)), 'Export tool advertised');
+  for (const tool of tools) {
+    const input = JSON.stringify(tool.inputSchema ?? {});
+    check(!input.includes('"upload_id"') && !input.includes('"upload_link"'), 'Upload input available');
   }
 }
 
@@ -90,6 +112,7 @@ async function verify() {
   }
   const env = readEnvFile(DEFAULT_STAGING_ENV);
   check(env.SUPABASE_PROJECT_REF === STAGING_SUPABASE_REF && env.STAGING_API_KEY_PRO, 'Missing staging seed configuration');
+  await checkRestrictions(env.STAGING_API_KEY_PRO);
   const { inboxes } = await call(env.STAGING_API_KEY_PRO, 'inbox_list');
   const inbox = inboxes?.find(item => item.email_address === 'staging-b@mcpemails.com');
   check(inbox?.inbox_id, 'Missing synthetic inbox');
