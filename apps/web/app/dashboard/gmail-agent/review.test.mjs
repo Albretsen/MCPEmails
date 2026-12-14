@@ -265,3 +265,108 @@ test('unknown, ambiguous and expired task hints do not select or run anything', 
     assert.equal(window.sessionStorage.length, 0);
   }
 });
+
+const requestId = '8df12876-f21d-4923-9c89-6ac063570127';
+const receipt = 'opaque-receipt_123';
+const count = { ok: true, code: 'labels', count: 12, receipt };
+
+test('assistant request survives consent and Google approval before a separate count-only share decision', async t => {
+  link(t, '?task=labels#request=' + requestId);
+  const disconnected = await dashboard(t, [], false);
+  assert.match(disconnected.container.textContent, /decide separately/);
+  assert.equal(window.location.hash, '');
+  assert.equal(window.location.search, '');
+  const hint = JSON.parse(window.sessionStorage.getItem('gmail-agent-task'));
+  assert.equal(hint.request, requestId);
+  assert.ok(hint.expiresAt <= Date.now() + 600_000);
+  assert.equal(disconnected.requests.length, 0);
+  const { click, requests, container } = await dashboard(t, [challenge(), count, { ok: true, code: 'shared' }]);
+  assert.equal(requests.length, 0);
+  await click('Count labels');
+  assert.equal(requests.length, 1);
+  assert.equal(window.sessionStorage.length, 0);
+  await click('Only this time');
+  assert.equal(requests.length, 2);
+  for (const request of requests) {
+    assert.equal(request.headers['x-gmail-agent-action'], 'labels');
+    assert.equal(request.headers['x-gmail-agent-request'], requestId);
+    assert.equal(request.headers['x-gmail-agent-receipt'], undefined);
+  }
+  assert.equal(requests[1].headers['x-gmail-agent-choice'], 'ALLOW_ONCE');
+  assert.deepEqual([...container.querySelectorAll('dd')].map(d => d.textContent), ['Count labels', '12', requestId]);
+  assert.ok(!container.innerHTML.includes(receipt));
+  assert.equal(window.sessionStorage.length, 0);
+  await click('Share count once');
+  assert.equal(requests.length, 3);
+  assert.deepEqual(requests[2], {
+    url: '/api/gmail-agent', method: 'POST', redirect: 'error', cache: 'no-store',
+    headers: { 'x-gmail-agent-action': 'share', 'x-gmail-agent-confirm': 'approve-share',
+      'x-gmail-agent-csrf': 'synthetic-csrf', 'x-gmail-agent-request': requestId, 'x-gmail-agent-receipt': receipt },
+  });
+  assert.match(container.textContent, /one collection/);
+  assert.doesNotMatch(container.textContent, /Share count once/);
+});
+
+test('declining never sends a receipt and distinguishes a local refusal from confirmation', async t => {
+  for (const ok of [true, false]) {
+    link(t, '?task=search#request=' + requestId);
+    const { click, requests, container } = await dashboard(t, [
+      { ...count, code: 'searched', count: 0 }, ok ? { ok, code: 'declined' } : { code: 'unavailable' },
+    ]);
+    await click('Check draft');
+    assert.equal(container.querySelectorAll('dd')[1].textContent, '0');
+    await click('Decline sharing');
+    assert.equal(requests.length, 2);
+    assert.equal(requests[1].body, undefined);
+    assert.deepEqual(requests[1].headers, {
+      'x-gmail-agent-action': 'decline', 'x-gmail-agent-confirm': 'approve-decline',
+      'x-gmail-agent-request': requestId, 'x-gmail-agent-csrf': 'synthetic-csrf',
+    });
+    assert.match(container.textContent, ok ? /Sharing declined/ : /declined locally/);
+    assert.doesNotMatch(container.textContent, /Share count once/);
+  }
+});
+
+test('only the matching read may offer a receipt, never a write or a malformed request', async t => {
+  for (const query of [
+    '?task=create#request=' + requestId, '?task=labels#request=' + requestId.toUpperCase(),
+    '?task=labels#request=' + requestId + '&request=' + requestId, '?task=labels&request=' + requestId,
+    '?task=labels#request=free-text', '?task=labels#request=' + requestId.replace('-4923', '-1923'),
+  ]) {
+    link(t, query);
+    const { container, requests } = await dashboard(t, []);
+    assert.equal(container.querySelector('aside'), null);
+    assert.equal(window.sessionStorage.length, 0);
+    assert.equal(window.location.hash, '');
+    assert.equal(requests.length, 0);
+  }
+  link(t, '?task=threads#request=' + requestId);
+  const { container, click, requests } = await dashboard(t, [count]);
+  await click('Count labels');
+  assert.equal(requests[0].headers['x-gmail-agent-request'], undefined);
+  assert.doesNotMatch(container.textContent, /Share count once/);
+});
+
+test('invalid receipts, expiry and disconnect stop sharing without any retries', async t => {
+  for (const invalid of [undefined, 'bad receipt', 'x'.repeat(1025)]) {
+    link(t, '?task=labels#request=' + requestId);
+    const { container, click, requests } = await dashboard(t, [{ ...count, receipt: invalid }]);
+    await click('Count labels');
+    assert.doesNotMatch(container.textContent, /Share count once/);
+    assert.equal(requests.length, 1);
+  }
+  link(t, '?task=threads#request=' + requestId);
+  const ended = await dashboard(t, [{ ...count, code: 'threads' }, { ok: true }]);
+  await ended.click('Check threads');
+  await ended.click('End session');
+  assert.doesNotMatch(ended.container.textContent, /Share count once/);
+  assert.equal(ended.requests[1].headers['x-gmail-agent-request'], undefined);
+  link(t, '?task=labels#request=' + requestId);
+  const { container, click, requests } = await dashboard(t, [count]);
+  await click('Count labels');
+  const later = Date.now() + 121_000;
+  t.mock.method(Date, 'now', () => later);
+  await click('Share count once');
+  assert.match(container.textContent, /Sharing expired/);
+  assert.equal(requests.length, 1);
+});

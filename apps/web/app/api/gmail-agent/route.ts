@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { getGmailAgentOperator, readGmailAgentSession, clearGmailAgentSession, validGmailAgentPost } from '@/lib/oauth/gmail-agent';
-import { issueTicket, readTicket } from './ticket.ts';
+import { pendingRequest, requestIdPattern, settleRequest } from './assistant.ts';
+import { issueReceipt, issueTicket, readTicket } from './ticket.ts';
 import { readPlanKey, runGmailAgentOperation } from '@/lib/gmail-agent';
 import { workloadForRequest } from './workload.ts';
 
@@ -43,13 +44,30 @@ export async function POST(request: NextRequest) {
     clearGmailAgentSession(response);
     return response;
   }
+  const requestId = request.headers.get('x-gmail-agent-request');
+  const receipt = request.headers.get('x-gmail-agent-receipt');
+  const invalid = () => json({ code: 'invalid' }, 400);
+  if (requestId !== null && !requestIdPattern.test(requestId)) return invalid();
+  if (action === 'share' || action === 'decline') {
+    if (!requestId || (action === 'share' ? !receipt : receipt !== null) ||
+        request.headers.has('x-gmail-agent-ticket') || request.headers.has('x-gmail-agent-choice') ||
+        request.headers.get('x-gmail-agent-confirm') !== 'approve-' + action || await hasPayload(request)) return invalid();
+    try {
+      const ok = await settleRequest({ operator, session, plan: requestId }, receipt);
+      return ok ? json({ ok: true, code: action === 'share' ? 'shared' : 'declined' }) : unavailable();
+    } catch {
+      return unavailable();
+    }
+  }
+  if (receipt !== null || (requestId && action === 'create')) return invalid();
   // No arbitrary message text, mailbox, tool arguments or approval tokens.
   if ((action !== 'search' && action !== 'create' && action !== 'threads' && action !== 'labels') || await hasPayload(request) ||
       request.headers.get('x-gmail-agent-confirm') !== 'approve-' + action) {
     return json({ code: 'invalid' }, 400);
   }
   try {
-    const binding = { operator, session, plan: readPlanKey(action) };
+    const plan = readPlanKey(action);
+    const binding = { operator, session, plan: requestId ? JSON.stringify([plan, requestId]) : plan };
     const ticket = request.headers.get('x-gmail-agent-ticket');
     const choice = request.headers.get('x-gmail-agent-choice');
     const decision = ticket && choice ? readTicket(binding, ticket, choice) : null;
@@ -66,6 +84,7 @@ export async function POST(request: NextRequest) {
       });
       if (error || data !== true) return json({ code: 'rate_limited' }, 429);
     }
+    if (requestId && !await pendingRequest(operator.userId, requestId, action)) return unavailable();
     if (decision) {
       // Consume before contacting Google, even on denial or network failure.
       const used = await createServiceRoleClient().rpc('rate_limit_check', {
@@ -98,6 +117,11 @@ export async function POST(request: NextRequest) {
       const sealed = issueTicket(binding, result.requestState, result.form.choices.map(c => c.value));
       if (!sealed) return json({ code: 'approval_required' }, 403);
       return json({ ok: false, code: result.code, form: result.form, ticket: sealed });
+    }
+    if (requestId && result.ok) {
+      if (result.code !== (action === 'search' ? 'searched' : action) || !await stillAuthorized()) return unavailable();
+      const sealed = issueReceipt({ operator, session, plan: requestId }, result.count);
+      return sealed ? json({ ...result, receipt: sealed }) : unavailable();
     }
     return json(result);
   } catch {
