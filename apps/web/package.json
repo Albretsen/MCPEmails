@@ -84,7 +84,7 @@
     "test:connect-intent": "node --test src/lib/connect/intent.test.mjs",
     "test:connect-guides": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/marketing/connect-provider-guides.test.mjs",
     "test:internal-links": "node --test src/lib/seo/internal-links.test.mjs",
-    "test:connect-preselect-ui": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/dashboard/connect-preselect-ui.test.mjs",
+    "test:connect-preselect-ui": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/dashboard/connect-preselect-ui.test.mjs components/dashboard/staging-processing-notice.test.mjs",
     "test:connect-fix-ui": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/dashboard/connect-fix-ui.test.mjs",
     "test:translate-guard-ui": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/dashboard/translate-guard-ui.test.mjs",
     "test:connect-mode-ui": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/dashboard/connect-mode-ui.test.mjs",

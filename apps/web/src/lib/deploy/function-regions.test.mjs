@@ -162,12 +162,12 @@ function resolveRegion(file, patterns) {
   return { region: regions[0], pinned: true, pattern };
 }
 
-const sources = listFunctionSources();
+const sources = [...listFunctionSources(), 'proxy.ts'];
 const config = readVercelConfig();
 const patterns = functionPatterns(config);
 const expected = new Map(ROUTES.map(([file, region]) => [file, region]));
 
-test('every function source under app/ has a region decision, and every decision has a file', () => {
+test('every app and proxy function source has a region decision, and every decision has a file', () => {
   const undecided = sources.filter((file) => !expected.has(file));
   const stale = [...expected.keys()].filter((file) => !sources.includes(file));
   assert.deepEqual(
@@ -239,7 +239,7 @@ test('vercel.json region config stays inside what this test can model', () => {
   // /api/mcp is an external rewrite to the mcp-server edge function
   // (2026-10-20), so no Vercel function runs per MCP call. It lived here until
   // 2026-10-26 and now lives in next.config.js rewrites(), built from
-  // MCP_EDGE_URL so a staging project can target its own Supabase. An
+  // the staging Supabase URL or the production MCP_EDGE_URL. An
   // external rewrite in next.config.js compiles to the same platform route.
   // The response contract it relies on is
   // supabase/functions/mcp-server/web-ingress.ts; the pinned default is
@@ -258,7 +258,7 @@ test('vercel.json region config stays inside what this test can model', () => {
   assert.ok(patterns.length <= MAX_FUNCTION_PATTERNS, `vercel.json allows at most ${MAX_FUNCTION_PATTERNS} function patterns`);
 
   patterns.forEach(([pattern, options], index) => {
-    assert.ok(pattern.startsWith('app/'), `"${pattern}" must name files under app/`);
+    assert.ok(pattern === 'proxy.ts' || pattern.startsWith('app/'), `"${pattern}" must name proxy.ts or files under app/`);
     assert.doesNotThrow(() => compilePattern(pattern), `"${pattern}"`);
     // Regions only. maxDuration lives next to the handler as a route segment
     // export (see app/api/stripe/webhook/route.ts); two places to set it is one too many.
@@ -276,11 +276,15 @@ test('vercel.json region config stays inside what this test can model', () => {
     const decides = sources.filter((file) => firstMatch(file, patterns) === index);
     assert.ok(decides.length > 0, `functions["${pattern}"] decides no function (dead, or shadowed by an earlier pattern)`);
   });
+});
 
-  // The proxy (proxy.ts, the former middleware) is not under app/ and must not
-  // be given a region: it runs before routing, at the edge location nearest
-  // the visitor.
-  assert.equal(firstMatch('proxy.ts', patterns), -1);
+test('the session middleware has its own Stockholm pin', () => {
+  // With only the top-level default, Vercel deployed _middleware to 19
+  // regions. Next 16 runs proxy.ts on Node and @vercel/next resolves its
+  // source path separately from app/**. Check the deployed regions too.
+  assert.deepEqual(resolveRegion('proxy.ts', patterns), {
+    region: 'arn1', pinned: true, pattern: 'proxy.ts',
+  });
 });
 
 test('no route uses the preferredRegion export', () => {
@@ -319,7 +323,7 @@ test('the function durations set next to the handlers are the pinned set', () =>
 });
 
 test('there is no second place a server function could come from', () => {
-  // This test walks app/ and nothing else. A pages/ directory (API routes,
+  // This test covers app/ and proxy.ts. A pages/ directory (API routes,
   // getServerSideProps pages) or a src/app tree would build functions it
   // cannot see, and they would run in the project default region unreviewed.
   for (const dir of ['pages', 'src/pages', 'src/app', 'api']) {
