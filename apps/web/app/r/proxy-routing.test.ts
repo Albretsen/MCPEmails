@@ -126,3 +126,26 @@ test('staging accepts session work only on EU middleware instances', async (t) =
   process.env.APP_ENV = process.env.NEXT_PUBLIC_APP_ENV = 'production';
   assert.equal(await route('/dashboard'), 'session');
 });
+
+test('direct TLS uses the shared session handler only on its configured host', async t => {
+  const previous = process.env;
+  const origin = 'https://localhost:18443';
+  process.env = { ...previous, APP_ENV: 'staging', NEXT_PUBLIC_APP_ENV: 'staging', EU_SELF_HOSTED: '1',
+    NEXT_PUBLIC_APP_URL: origin, NEXT_PUBLIC_SUPABASE_URL: origin };
+  delete process.env.VERCEL;
+  delete process.env.VERCEL_REGION;
+  t.after(() => { process.env = previous; });
+  routed.length = 0;
+  const invoke = (host: string, proto: string) => {
+    const req = request('/dashboard');
+    req.headers.set('host', host);
+    req.headers.set('x-forwarded-proto', proto);
+    return proxy(req as unknown as Parameters<typeof proxy>[0]);
+  };
+  assert.equal((await invoke('localhost:18443', 'https')).status, 200);
+  assert.equal((await invoke('other.test', 'https')).status, 503);
+  assert.equal((await invoke('localhost:18443', 'http')).status, 503);
+  process.env.VERCEL_REGION = 'arn1';
+  assert.equal((await invoke('localhost:18443', 'https')).status, 503);
+  assert.deepEqual(routed, ['session']);
+});

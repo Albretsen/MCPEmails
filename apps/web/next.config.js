@@ -131,7 +131,14 @@ const staging = process.env.APP_ENV === 'staging' ||
   process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, '') === 'https://staging.mcpemails.com' ||
   process.env.VERCEL_GIT_COMMIT_REF === 'staging';
 const project = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, '') || '';
-if (staging && (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(project) ||
+const selfHosted = process.env.EU_SELF_HOSTED === '1';
+if (selfHosted && (process.env.VERCEL || process.env.VERCEL_REGION ||
+    process.env.APP_ENV !== 'staging' || process.env.NEXT_PUBLIC_APP_ENV !== 'staging' ||
+    !['https://localhost:18443', 'https://eu-staging.mcpemails.com'].includes(project) ||
+    process.env.NEXT_PUBLIC_APP_URL !== project || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)) {
+  throw new Error('Isolated staging requires matching HTTPS app and Supabase origins');
+}
+if (staging && !selfHosted && (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(project) ||
     project === 'https://swvaxorwumispmjaaszb.supabase.co')) {
   throw new Error('Staging requires a non-production NEXT_PUBLIC_SUPABASE_URL');
 }
@@ -194,6 +201,7 @@ const invoiceOcrFiles = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  ...(selfHosted ? { output: /** @type {const} */ ('standalone'), experimental: { cpus: 2 } } : {}),
   // Worker threads resolve these files themselves, outside Next's module graph.
   // Trace only the offline runtime and model in the two collection functions.
   outputFileTracingRoot: path.resolve(__dirname, '../..'),
@@ -353,6 +361,9 @@ const nextConfig = {
   // because the redirect declaring it lived in the same dead repo-root
   // vercel.json as the HSTS value above.
   async rewrites() {
+    // Direct TLS sends /api/mcp to the private mail service before Next.js.
+    // A bypass of that front door must hit the existing unmatched API route.
+    if (selfHosted) return { beforeFiles: [], afterFiles: [], fallback: [] };
     return {
       // A caller-supplied routing control must miss the rewrite entirely.
       // The API catch-all returns 404 without forwarding the request.

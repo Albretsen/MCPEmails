@@ -1,0 +1,8 @@
+**
+!deno.lock
+!supabase/functions/mcp-server/**
+!self-host/cli/mcpe.ts
+!self-host/eu-stack/mail/*.ts
+!self-host/eu-stack/mail/import-map.json
+!self-host/eu-stack/mail/start.sh
+!supabase/functions/client-api/**
