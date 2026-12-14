@@ -164,3 +164,7 @@ currencies and OCR arithmetic on consented examples.
 OWED: 2027-01-11 — Check Search Console impressions, clicks and queries for the
 Norwegian Fiken and English Xero guides alongside aggregate invoice landing
 views and signup clicks before considering more providers.
+
+OWED: 2027-01-18 — Compare Search Console impressions, clicks and queries by
+guide and language for the 14 provider pages. Review aggregate signup clicks
+and check for overlap with the five invoice landing pages before adding more.

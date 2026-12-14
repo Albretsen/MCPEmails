@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { Link } from '@/i18n/navigation';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
@@ -61,15 +62,17 @@ function Providers({ providers, guide }) {
   ));
 }
 
-export default function InvoiceCollection({ c, locale, guide }) {
+export default function InvoiceCollection({ c, locale, guides }) {
+  const t = useTranslations('home.footer');
+  const hasLanding = LOCALES.includes(locale);
   const [country, setCountry] = useState(() => invoiceCountry(locale));
   const providers = invoiceProviders(locale, country);
   const isGuide = Boolean(c.provider);
   const featured = providers.filter(p => p.countries.includes(country));
   const others = providers.filter(p => !p.countries.includes(country));
-  const redirect = `/dashboard/invoices?region=${country}`;
+  const redirect = hasLanding ? `/dashboard/invoices?region=${country}` : '/dashboard/invoices';
   const signup = withReadingLang(`/signup?redirect=${encodeURIComponent(redirect)}`, locale);
-  const onStart = () => record('invoice_landing_cta', country);
+  const onStart = () => record('invoice_landing_cta', hasLanding ? country : null);
 
   useEffect(() => {
     // English is also the default route for browsers without a translated page.
@@ -79,10 +82,10 @@ export default function InvoiceCollection({ c, locale, guide }) {
       : invoiceCountry(locale);
     const timer = setTimeout(() => {
       setCountry(initial);
-      record('invoice_landing_view', initial);
+      record('invoice_landing_view', hasLanding ? initial : null);
     }, 0);
     return () => clearTimeout(timer);
-  }, [locale]);
+  }, [locale, hasLanding]);
 
   return (
     <>
@@ -100,7 +103,7 @@ export default function InvoiceCollection({ c, locale, guide }) {
               </div>
               <div className={styles.note}><MIcon name="lock" size={14} />{c.note}</div>
             </div>
-            <Envelope c={c} destination={isGuide ? providers.find(p => p.id === c.provider).name : featured[0].name} />
+            <Envelope c={c} destination={isGuide ? c.name : featured[0].name} />
           </section>
           {isGuide && <h2 className={styles.stepsTitle} id="steps">{c.stepsTitle}</h2>}
           <ol className={styles.steps}>
@@ -148,12 +151,12 @@ export default function InvoiceCollection({ c, locale, guide }) {
                   <Providers providers={others} guide={c.guide} />
                 </details>
                 <p>{c.fallback}</p>
-                {guide && (
-                  <Link className={styles.guideLink} href={guide.path}>
+                {guides.map(guide => (
+                  <Link key={guide.path} className={styles.guideLink} href={guide.path}>
                     <strong>{guide.title} <MIcon name="arrow" size={15} /></strong>
                     <span>{guide.text}</span>
                   </Link>
-                )}
+                ))}
               </div>
             </div>
           </section>
@@ -169,7 +172,7 @@ export default function InvoiceCollection({ c, locale, guide }) {
             ))}
             <div className={styles.actions}>
               <a className="btn btn-primary btn-lg" href={signup} onClick={onStart}>{c.cta} <MIcon name="arrow" /></a>
-              {isGuide ? <Link href={PATH}>{c.backLabel}</Link> : <Link href="/pricing">{c.pricing}</Link>}
+              {isGuide && hasLanding ? <Link href={PATH}>{c.backLabel}</Link> : <Link href="/pricing">{c.pricing || t('linkPricing')}</Link>}
             </div>
           </div>
         </section>

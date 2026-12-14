@@ -9,12 +9,12 @@ import InvoiceCollection from '../InvoiceCollection';
 import { guideFor } from './guides.mjs';
 
 // The marketing layout reads request headers and cookies for client preferences.
-// These two locale/provider pairs must not fall back to on-demand static generation.
+// Guide pages must not fall back to on-demand static generation.
 export const dynamic = 'force-dynamic';
 
 function getGuide(locale, provider) {
-  const guide = guideFor(locale);
-  if (!guide || guide.provider !== provider) notFound();
+  const guide = guideFor(locale, provider);
+  if (!guide) notFound();
   return guide;
 }
 
@@ -40,15 +40,15 @@ export default async function Page({ params }) {
   const c = getGuide(locale, provider);
   setRequestLocale(locale);
   const schema = pageJsonLd(locale, { path: c.path, ...c.meta });
-  schema['@graph'][1].itemListElement.splice(1, 1,
+  if (copy[locale]) schema['@graph'][1].itemListElement.splice(1, 1,
     { '@type': 'ListItem', position: 2, name: c.backLabel, item: localePath(locale, PATH) },
     { '@type': 'ListItem', position: 3, name: c.meta.title },
   );
-  const { document, status, source } = copy[locale];
+  const { document, status, source } = copy[locale] || c;
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
-      <InvoiceCollection locale={locale} c={{ ...c, document, status, source }} />
+      <InvoiceCollection locale={locale} c={{ document, status, source, ...c }} />
     </>
   );
 }

@@ -21,7 +21,7 @@ import { usePreferredClient } from './PreferredClient';
 import { languageSwitcherLinks } from '@/i18n/language-switcher.mjs';
 import { languageTag } from '@/i18n/locale-policy.mjs';
 import { CHATGPT_DIRECTORY_LISTING_URL, splitOnListingUrl } from '@/lib/connect/chatgpt.mjs';
-import { LOCALES as invoiceLocales, PATH as invoicePath } from '@/lib/invoices/landing.mjs';
+import { invoiceFooter } from '@/lib/invoices/landing.mjs';
 import { footerProviders, footerGuides } from '@/lib/connect/footer-providers.mjs';
 
 // Rich-text tag handlers shared across sections (inline code + bold).
@@ -1517,6 +1517,7 @@ export function Footer({ locales } = {}) {
   // /es, /fr and /zh page, which is worse than the link being absent there.
   // The per-client setup pages exist in every locale, so that link always shows.
   const locale = useLocale();
+  const invoice = invoiceFooter(locale);
   const isEnglish = locale === 'en';
   return (
     <footer className="footer">
@@ -1540,7 +1541,7 @@ export function Footer({ locales } = {}) {
             <Link href="/self-hosting">{t('footer.linkSelfHost')}</Link>
             <Link href="/for/founders">{t('footer.linkFounders')}</Link>
             <Link href="/for/business">{t('footer.linkBusiness')}</Link>
-            {invoiceLocales.includes(locale) && <Link href={invoicePath}>{t('footer.linkInvoices')}</Link>}
+            {invoice && <Link href={invoice.path}>{t('footer.linkInvoices')}{invoice.name && ` · ${invoice.name}`}</Link>}
             <Link href="/developers">{t('footer.linkDevelopers')}</Link>
           </div>
           <div>

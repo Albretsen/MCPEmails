@@ -1,4 +1,4 @@
-import { guideFor } from './[provider]/guides.mjs';
+import { guideLinks } from './[provider]/guides.mjs';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { requireLocale } from '@/i18n/require-locale';
@@ -35,8 +35,6 @@ export default async function Page({ params }) {
   if (!LOCALES.includes(locale)) notFound();
   setRequestLocale(locale);
   const c = copy[locale];
-  const guide = guideFor(locale);
-  const guideLink = guide && { path: guide.path, title: guide.linkTitle, text: guide.linkText };
   const base = pageJsonLd(locale, { path: PATH, ...c.meta });
   const [page, ...rest] = base['@graph'];
   const jsonLd = {
@@ -56,7 +54,7 @@ export default async function Page({ params }) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <InvoiceCollection c={c} locale={locale} guide={guideLink} />
+      <InvoiceCollection c={c} locale={locale} guides={guideLinks(locale)} />
     </>
   );
 }
