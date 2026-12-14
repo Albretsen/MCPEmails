@@ -5,9 +5,9 @@ export const steps = [
 ];
 
 export const guides = [
-  ['/blog/connect-claude-to-email', 'Connect Claude to email'],
-  ['/blog/connect-chatgpt-to-email', 'Connect ChatGPT to email'],
-  ['/blog/claude-imap-connector', 'Use Claude with IMAP'],
+  ['/blog/connect-claude-to-email', 'Claude'],
+  ['/blog/connect-chatgpt-to-email', 'ChatGPT'],
+  ['/blog/claude-imap-connector', 'Claude with IMAP'],
 ];
 
 export const plans = [

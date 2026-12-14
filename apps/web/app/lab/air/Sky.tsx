@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useEffect, useId, useRef, useState } from 'react';
+import { useDraft } from './useDraft';
 import sky from './sky.webp';
 import type { Motion } from '../air-final/options';
 import s from './air.module.css';
@@ -34,6 +35,7 @@ const wake = gusts.map(([x,y,,lag,loop]) =>
 
 function Glider({ stopped }: { stopped: boolean }) {
   const id = useId();
+  const { plane, trail } = useDraft(stopped);
   const svg = useRef<SVGSVGElement>(null);
   useEffect(() => {
     if (stopped) svg.current?.pauseAnimations();
@@ -64,18 +66,22 @@ function Glider({ stopped }: { stopped: boolean }) {
     {/* Fill only the old plane's footprint from the clear sky beside it.
         Everything else, including both cloud silhouettes, stays in place. */}
     <g mask={`url(#${id}-air)`}><use href={'#'+id} x="-550"/></g>
-    <g>
-      <animateTransform attributeName="transform" type="translate" {...timing}
-        values={gusts.map(([x,y]) => x+' '+y).join(';')}/>
+    <g ref={plane}>
       <g>
-        <animateTransform attributeName="transform" type="rotate" {...timing}
-          values={gusts.map(([,,angle]) => angle+' 250 411').join(';')}/>
-        <use href={'#'+id} clipPath={`url(#${id}-folds)`}/>
+        <animateTransform attributeName="transform" type="translate" {...timing}
+          values={gusts.map(([x,y]) => x+' '+y).join(';')}/>
+        <g>
+          <animateTransform attributeName="transform" type="rotate" {...timing}
+            values={gusts.map(([,,angle]) => angle+' 250 411').join(';')}/>
+          <use href={'#'+id} clipPath={`url(#${id}-folds)`}/>
+        </g>
       </g>
     </g>
-    <path d={wake[0]} stroke="white" strokeWidth="3.5" strokeLinecap="round" fill="none" opacity=".95">
-      <animate attributeName="d" {...timing} values={wake.join(';')}/>
-    </path>
+    <g ref={trail}>
+      <path d={wake[0]} stroke="white" strokeWidth="3.5" strokeLinecap="round" fill="none" opacity=".95">
+        <animate attributeName="d" {...timing} values={wake.join(';')}/>
+      </path>
+    </g>
   </svg>;
 }
 

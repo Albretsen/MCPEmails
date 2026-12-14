@@ -1,5 +1,6 @@
 import Image from 'next/image';
-import { publishedReviews } from '../../../components/marketing/reviews.mjs';
+import { copy } from './copy';
+import { ReviewCarousel } from './ReviewCarousel';
 import { routing } from '@/i18n/routing';
 import { guides, resources, steps } from './guide';
 import { Legal } from './Legal';
@@ -24,29 +25,20 @@ export function Guide() {
 }
 
 export function Letters() {
-  return publishedReviews().map(review => <figure key={review.id} className={s.quote}>
-    <p aria-label={review.rating+' out of 5 stars'}>{'★'.repeat(review.rating)}</p>
-    <blockquote>“{review.body}”</blockquote>
-    <figcaption><a href={review.url}>{review.author}</a> · {review.company}
-      {review.sourceUrl && <> · <a href={review.sourceUrl}>Read review ↗</a></>}
-    </figcaption>
-  </figure>);
+  return <ReviewCarousel/>;
 }
 
-export function Answers({ faq }: { faq: {q:string; a:string}[] }) {
+export function Answers() {
   return <section className={s.answers} id="faq">
-    <div>
-      <h2>Before you <em>connect.</em></h2>
-      <p>Start with a guide for your app.</p>
-      {guides.map(([url, label]) => <a key={url} href={url}>{label} →</a>)}
-    </div>
-    <div>
-      {faq.map(({q,a}) => <details key={q}>
-        <summary>{q}</summary>
-        <p>{a.split(/(https:\/\/[^\s]+\w)/g).map((text, i) =>
-          text.startsWith('https://') ? <a key={i} href={text}>{text}</a> : text)}</p>
-      </details>)}
-    </div>
+    <h2>Before you <em>connect.</em></h2>
+    {copy.questions.map(([question,answer,label,url]) => <details key={question}>
+      <summary>{question}</summary>
+      <p>{answer} <a href={url}>{label} →</a></p>
+    </details>)}
+    <nav aria-label="Setup guides" className={s.guides}>
+      <span>Setup guides</span>
+      {guides.map(([url, label]) => <a key={url} href={url}>{label}</a>)}
+    </nav>
   </section>;
 }
 

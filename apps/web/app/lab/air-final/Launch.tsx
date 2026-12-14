@@ -2,7 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { fetchStripePrices } from '@/lib/stripe/getPrices';
 import { eurDisplayEnabled } from '@/lib/stripe/eur-launch';
 import { homeJsonLd } from '@/i18n/seo';
-import { fillListingUrl } from '@/lib/connect/chatgpt.mjs';
+import { copy } from './copy';
 import { withBusinessSeatPrices } from '@/lib/stripe/business-seat-display';
 import { PLANS } from '@/lib/stripe/plans';
 import { eurCentsFor } from '@/lib/stripe/eur-prices';
@@ -20,13 +20,7 @@ export default async function Launch() {
     return { usd, eur: eurCentsFor(live?.eurMonthlyCents, usd) ?? usd, minimum: live?.perPerson?.minPeople };
   });
   const t = await getTranslations({ locale, namespace: 'home' });
-  const items: {q: string; a: string}[] = t.raw('faq.items');
-  const faq = items.map(({q, a}) => ({
-    q,
-    a: q === 'Which email providers can I connect?' && stripePrices.pro?.perPerson
-      ? 'Connect Gmail, Google Workspace, Outlook, Microsoft 365, Fastmail, iCloud, Yahoo, Zoho, Yandex or another provider that supports IMAP and SMTP. You can keep your existing domain.'
-      : fillListingUrl(a),
-  }));
+  const faq = copy.questions.map(([q, a]) => ({ q, a }));
   const graph = homeJsonLd(locale, {
     name: t('meta.title'), description: t('meta.description'), faq,
     businessPerPerson: stripePrices.pro?.perPerson && stripePrices.pro.monthlyCents
@@ -37,7 +31,7 @@ export default async function Launch() {
     <Guide/>
     <Letters/>
     <Fares prices={prices} eurEnabled={await eurDisplayEnabled()}/>
-    <Answers faq={faq}/>
+    <Answers/>
     <Landing/>
   </div>;
 }

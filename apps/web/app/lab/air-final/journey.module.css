@@ -13,7 +13,7 @@
 .guide,.answers,.fares,.directory,.locale {width:min(1050px,90%);margin-inline:auto}
 .guide {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5%;padding:66px 0 116px;border-top:1px solid var(--line)}
 .guide img {width:110%;margin-left:-7%;height:auto}
-.guide h2 em,.answers h2 em {display:block}
+.guide h2 em {display:block}
 .guide p,.answers p {font-size:17px;line-height:1.6;margin:22px 0}
 .steps {margin-top:32px}
 .journey details {border-top:1px solid var(--line)}
@@ -45,15 +45,21 @@
 .manifest a span,.landing a span {font:400 19px/1 Geist}
 .manifest article:first-child a,.landing a {background:linear-gradient(#315cf7,#2141dc);color:white;box-shadow:inset 0 2px 1px #ffffff36,0 4px 8px #16379729}
 .manifest a:hover,.landing a:hover {background:#1436bd;color:white;text-decoration:none}
-.answers {display:grid;grid-template-columns: .85fr 1.35fr;gap:7%;align-items:start;padding:50px 0 80px}
-.answers>div:first-child {position:sticky;top:64px}
-.answers>div:first-child>a {display:block;width:fit-content;padding:6px 0}
-.answers>div:first-child p {margin-bottom:8px}
+.answers {max-width:730px;padding:40px 0 20px}
+.answers h2 {text-align:center;margin-bottom:46px}
+.answers details a {white-space:normal;font-size:15px}
+.guides,.sources,.pager {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 20px;font-size:14px}
+.guides {margin-top:28px;color:var(--body)}
+.guides a,.sources a {padding:6px 0}
+.sources {margin-top:10px}
+.pager {margin-top:16px}
+.pager button {border:1px solid var(--line);border-radius:50%;background:white;color:var(--blue);font-size:20px;width:42px;height:42px;cursor:pointer}
+.pager button:hover {background:#edf3ff}
 .landing {text-align:center;position:relative;isolation:isolate;padding:135px 20px 155px;background-size:0}
-.landing:before {content:'';position:absolute;inset:auto 0 0;height:min(100%,18vw);z-index:-1;background-image:inherit;background-size:100% auto;background-position:center bottom;mask-image:linear-gradient(transparent 0%,#000 82%)}
+.landing:before {content:'';position:absolute;inset:auto 0 -64px;height:min(115%,22vw);z-index:-1;background-image:inherit;background-size:100% auto;background-position:center bottom;mask-image:linear-gradient(transparent,#000 42%,#000 55%,transparent 99%)}
 .landing h2 {max-width:850px;margin:auto}
 .landing a {font-size:17px;padding:17px 28px;margin-top:30px}
-.footer {padding-top:68px}
+.footer {padding-top:90px}
 .directory {display:grid;grid-template-columns:repeat(4,1fr);gap:25px;padding-bottom:42px}
 .directory h3 {font:600 16px Geist,sans-serif;margin-bottom:12px}
 .directory a,.locale nav a {font:400 14px/1.5 Geist,sans-serif;color:var(--body);padding:5px 0;display:block;width:fit-content}
@@ -70,8 +76,10 @@
   .guide,.answers {display:block;padding:40px 0 54px}
   .guide img {display:block;width:84%;max-width:360px;margin:-9% auto -5%}
   .journey h2 {font-size:clamp(46px,11vw,64px)}
-  .answers>div:first-child {position:static;margin:0 0 24px}
-  .answers h2 em {display:inline}
+  .answers h2 {margin-bottom:30px}
+  .guides {column-gap:16px}
+  .guides span {flex-basis:100%;text-align:center}
+  .sources {column-gap:14px;font-size:13px}
   .journey .quote {padding:64px 20px}
   .quote figcaption {max-width:35ch;margin:auto;text-wrap:balance}
   .fares {padding:54px 0}
@@ -84,8 +92,8 @@
   .journey summary {font-size:17px;gap:12px}
   .steps details p,.steps a {margin-left:28px}
   .landing {padding:74px 20px 125px}
-  .landing:before {height:min(25vw,160px);background-size:140% auto}
-  .footer {padding-top:44px}
+  .landing:before {bottom:-38px;height:220px;background-size:155% 225%}
+  .footer {padding-top:60px}
   .directory {grid-template-columns:1fr 1fr;gap:28px 16px}
   .locale nav {gap:8px 14px}
 }
