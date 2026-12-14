@@ -253,7 +253,9 @@ export function zoned(value: string, zone = "UTC") {
     );
   }
 }
-export function validate(action: string, a: Input) {
+export function validate(action: string, a: Input | undefined) {
+  // MCP permits clients to omit arguments entirely for parameterless tools.
+  if (action === "list" && a === undefined) return;
   const schema = calendarTools.find((t) => t.name === "calendar_" + action)
     ?.inputSchema;
   requireValid(

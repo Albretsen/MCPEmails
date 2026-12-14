@@ -37,6 +37,8 @@ Deno.test("calendar schemas separate reads from reviewed writes", () => {
     assert(t.annotations.destructiveHint);
     assertEquals(t.requiredScope, "write:calendar");
   }
+  validate("list", undefined);
+  assertThrows(() => validate("create", undefined));
   assertThrows(() => validate("confirm", { ...input, review_id: "x" }));
 });
 Deno.test("calendar input rejects ambiguous windows, unknown zones and malformed guests", () => {
