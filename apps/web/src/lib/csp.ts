@@ -45,7 +45,9 @@ import { THEME_BOOTSTRAP_SCRIPT } from '@/lib/theme-bootstrap';
  *                      hosted page), but the allowlist is harmless and Elements
  *                      has been on and off the roadmap.
  *  eu.i.posthog.com  — connect-src only: PostHog product analytics posts its
- *                      events there (src/lib/analytics/posthog.ts). The
+ *                      events there (src/lib/analytics/posthog.ts), and
+ *                      fetches its remote config JSON from eu-assets.i.posthog.com
+ *                      (also connect-src only). The
  *                      library is bundled and loads no script from PostHog
  *                      (disable_external_dependency_loading), so script-src
  *                      needs no PostHog host.
@@ -174,7 +176,7 @@ export async function buildContentSecurityPolicy(nonce: string, pathname?: strin
     `script-src ${scriptSrc.join(' ')}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "img-src 'self' data: blob: https://*.supabase.co https://lh3.googleusercontent.com https://avatars.githubusercontent.com",
-    ["connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://eu.i.posthog.com", ...extraConnectSrc(pathname)].join(' '),
+    ["connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://eu.i.posthog.com https://eu-assets.i.posthog.com", ...extraConnectSrc(pathname)].join(' '),
     "font-src 'self' https://fonts.gstatic.com",
     'frame-src https://js.stripe.com https://hooks.stripe.com',
     "frame-ancestors 'none'",
