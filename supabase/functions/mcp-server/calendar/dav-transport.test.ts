@@ -273,3 +273,81 @@ Deno.test("DAV separates login names from scheduling addresses on create", async
     globalThis.fetch = original;
   }
 });
+
+Deno.test("Zoho EU skips only an empty successful REPORT collection row", async () => {
+  const original = globalThis.fetch;
+  const cal = "/calendars/test/";
+  const args = {
+    calendar_id: cal,
+    start: "2027-04-07T08:00:00Z",
+    end: "2027-04-07T08:30:00Z",
+    time_zone: "Europe/Oslo",
+  };
+  const empty = "<d:response><d:href>" + cal +
+    "</d:href><d:propstat><d:prop/><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>";
+  const event = empty.replace(cal, cal + "one.ics").replace(
+    "<d:prop/>",
+    "<d:prop><c:calendar-data>" + [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "BEGIN:VEVENT",
+      "UID:fixture",
+      "DTSTART:20270407T080000Z",
+      "DTEND:20270407T083000Z",
+      "SUMMARY:Fixture",
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ].join("\r\n") + "</c:calendar-data></d:prop>",
+  );
+  const query = (rows: string, host = "calendar.zoho.eu") => {
+    globalThis.fetch = (_url, init) => {
+      assertEquals(init?.method, "REPORT");
+      return Promise.resolve(
+        new Response(
+          '<d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">' +
+            rows + "</d:multistatus>",
+          { status: 207 },
+        ),
+      );
+    };
+    return dav(host, "user@example.com", "test").events(cal, args);
+  };
+  try {
+    assertEquals(await query(empty), []);
+    assertEquals(
+      await query(empty.replace(cal, "https://calendar.zoho.eu" + cal)),
+      [],
+    );
+    assertEquals((await query(empty + event)).map((x) => x.title), ["Fixture"]);
+    for (
+      const bad of [
+        empty.replace(cal, cal + "one.ics"),
+        empty.replace(cal, "/other/"),
+        empty.replace("200 OK", "404 Not Found"),
+        empty.replace("200 OK", "2000"),
+        empty.replace("<d:prop/>", "<d:prop><d:getetag/></d:prop>"),
+        empty.replace("<d:prop/>", "<d:prop/><d:error/>"),
+        empty.replace("<d:prop/>", "<c:prop/>"),
+        empty.replace("<d:propstat>", "<d:error/><d:propstat>"),
+      ]
+    ) {
+      await assertRejects(
+        () => query(event + bad),
+        CalendarError,
+        "Incomplete CalDAV response",
+      );
+    }
+    await assertRejects(
+      () => query(empty, "calendar.zoho.com"),
+      CalendarError,
+      "Incomplete CalDAV response",
+    );
+    await assertRejects(
+      () => query(empty, "caldav.fastmail.com"),
+      CalendarError,
+      "Incomplete CalDAV response",
+    );
+  } finally {
+    globalThis.fetch = original;
+  }
+});

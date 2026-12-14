@@ -8,7 +8,10 @@ import {
 } from "./recurrence.ts";
 import { davRoot, davUrl, pinnedDav, sendDav } from "./dav-transport.ts";
 import ICAL from "npm:ical.js@2.2.1";
-import { DOMParser } from "npm:@xmldom/xmldom@0.9.12";
+import {
+  DOMParser,
+  type Element as DavElement,
+} from "npm:@xmldom/xmldom@0.9.12";
 import { Temporal } from "npm:@js-temporal/polyfill@0.5.1";
 import {
   type Entry,
@@ -24,6 +27,28 @@ const mail = (v: unknown) =>
   String(v ?? "").replace(/^mailto:/i, "").toLowerCase();
 const stamp = (v: string) =>
   new Date(v).toISOString().slice(0, 19).replace(/[-:]/g, "") + "Z";
+// Zoho EU REPORT can include the requested collection itself as an empty,
+// successful property response. A missing calendar-data on any resource must
+// still fail closed: otherwise we could falsely report the time as free.
+function zohoCollectionRow(node: DavElement, collection: URL) {
+  const child = (parent: DavElement, name: string) =>
+    Array.from(parent.children).find((el) =>
+      el.namespaceURI === "DAV:" && el.localName === name
+    );
+  const href = child(node, "href");
+  const stat = child(node, "propstat");
+  if (
+    node.namespaceURI !== "DAV:" || node.children.length !== 2 ||
+    !href || href.children.length || !stat || stat.children.length !== 2
+  ) return false;
+  const prop = child(stat, "prop");
+  const status = child(stat, "status");
+  const path = href.textContent?.trim();
+  return (path === collection.pathname || path === collection.href) &&
+    prop?.childNodes.length === 0 && status?.children.length === 0 &&
+    /^HTTP\/1\.[01] 200(?: OK)?$/i.test(status.textContent?.trim() ?? "");
+}
+
 export function davPath(value: string, origin: string, base = "/") {
   const root = new URL(origin);
   return davUrl(value, root, new URL(base, root)).pathname;
@@ -475,8 +500,14 @@ export function dav(
       parsed.documentElement?.localName === "multistatus",
       "Incomplete CalDAV response.",
     );
-    return Array.from(parsed.getElementsByTagNameNS("*", "response")).map(
+    return Array.from(parsed.getElementsByTagNameNS("*", "response")).flatMap(
       (node) => {
+        if (
+          report && host === "calendar.zoho.eu" &&
+          parsed.documentElement?.namespaceURI === "DAV:" &&
+          node.parentNode === parsed.documentElement &&
+          zohoCollectionRow(node, effective)
+        ) return [];
         const tag = (name: string) =>
           node.getElementsByTagNameNS("*", name).item(0);
         const get = (name: string) => tag(name)?.textContent?.trim() ?? "";
