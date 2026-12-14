@@ -188,3 +188,18 @@ test('Fastmail uses CalDAV discovery and follows the same-origin calendar redire
   assert.equal(urls[1], 'https://caldav.fastmail.com/dav/calendars');
   assert.equal(calendars[0].id, '/dav/calendars/user/fixture/main/');
 });
+
+test('Fastmail display spaces are removed without changing regular mailbox passwords', () => {
+  const form = new FormData();
+  form.set('user', 'fixture@example.com');
+  form.set('dav_provider', 'caldav');
+  form.set('host', 'caldav.fastmail.com');
+  const raw = 'abcd efgh ijkl mnop ';
+  form.set('password', raw);
+  assert.equal(davAccount(form).password, 'abcdefghijklmnop');
+  form.set('host', 'cdav.migadu.com');
+  assert.equal(davAccount(form).password, raw);
+  form.set('host', 'caldav.fastmail.com');
+  form.set('password', '   ');
+  assert.equal(davAccount(form), null);
+});

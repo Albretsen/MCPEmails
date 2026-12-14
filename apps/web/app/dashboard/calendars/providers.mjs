@@ -1,4 +1,5 @@
 // This file is imported by the dashboard too. Never read secrets here.
+import { normalizeAppPassword } from '../../../src/lib/email-providers/imap-presets.ts';
 export const davHosts = ['cdav.migadu.com', 'caldav.fastmail.com', 'dav.mailbox.org'];
 export const zohoHosts = ['com', 'eu', 'in', 'com.au', 'jp', 'ca', 'com.cn', 'sa'].map(tld => 'calendar.zoho.' + tld);
 export const appleHost = 'caldav.icloud.com';
@@ -6,13 +7,15 @@ export const appleHost = 'caldav.icloud.com';
 export function davAccount(form) {
   const provider = form.get('dav_provider');
   const user = String(form.get('user') ?? '').trim();
-  const password = form.get('password');
+  const raw = form.get('password');
   const host = form.get('host');
   const custom = provider === 'nextcloud' || provider === 'custom';
   const email = custom ? String(form.get('email') ?? '').trim() || user : user;
   if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email) || email.length > 254 ||
       !user || user.length > 254 || /[:\s\p{Cc}]/u.test(user) ||
-      typeof password !== 'string' || !password || password.length > 1024) return null;
+      typeof raw !== 'string' || !raw || raw.length > 1024) return null;
+  const password = provider === 'caldav' && host === 'caldav.fastmail.com' ? normalizeAppPassword(raw) : raw;
+  if (!password) return null;
   if (provider === 'icloud') return { host: appleHost, user, password, path: '/' };
   if (provider === 'zoho' && zohoHosts.includes(host)) return { host, user, password, path: '/.well-known/caldav' };
   if (provider === 'caldav' && davHosts.includes(host)) {
