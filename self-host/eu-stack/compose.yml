@@ -1,0 +1,96 @@
+include: [mail/compose.yml, web/compose.yml]
+x-private: &private
+  networks: [core]
+  security_opt: ["no-new-privileges:true"]
+  logging: {driver: none}
+services:
+  front:
+    <<: *private
+    image: nginx:1.28-alpine
+    networks: [core, ingress]
+    depends_on: {web: {condition: service_healthy}, mail: {condition: service_healthy}}
+    user: "${RUN_UID:?}:${RUN_GID:?}"
+    ports: ["127.0.0.1:18443:8443"]
+    entrypoint: ["nginx", "-g", "daemon off;"]
+    volumes:
+      - "${STATE_DIR:?}/certs/front:/tls:ro"
+      - "${STATE_DIR:?}/front.conf:/etc/nginx/nginx.conf:ro"
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+    cap_drop: [ALL]
+  db:
+    <<: *private
+    image: public.ecr.aws/supabase/postgres:17.11.0.004
+    command: ["postgres", "-D", "/etc/postgresql", "-c", "cron.launch_active_jobs=off", "-c", "log_statement=none"]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      REST_PASSWORD: ${REST_PASSWORD:?}
+      AUTH_PASSWORD: ${AUTH_PASSWORD:?}
+      STORAGE_PASSWORD: ${STORAGE_PASSWORD:?}
+      JWT_EXP: 3600
+    volumes:
+      - pg:/var/lib/postgresql/data
+      - ./roles.sql:/etc/postgresql.schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres -h 127.0.0.1"]
+      interval: 2s
+      retries: 35
+  auth:
+    <<: *private
+    depends_on: {db: {condition: service_healthy}}
+    image: public.ecr.aws/supabase/gotrue:v2.199.0
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${NEXT_PUBLIC_APP_URL:?}
+      GOTRUE_SITE_URL: ${NEXT_PUBLIC_APP_URL:?}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${AUTH_PASSWORD:?}@db:5432/postgres?sslmode=disable
+      GOTRUE_JWT_SECRET: ${JWT_SECRET:?}
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_DISABLE_SIGNUP: "true"
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+  storage-init:
+    <<: *private
+    image: public.ecr.aws/supabase/storage-api:v1.103.0
+    profiles: [migrate]
+    depends_on: {db: {condition: service_healthy}}
+    environment:
+      ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:?}
+      SERVICE_KEY: ${SERVICE_ROLE_JWT:?}
+      POSTGREST_URL: http://postgrest:3000
+      PGRST_JWT_SECRET: ${JWT_SECRET:?}
+      DATABASE_URL: postgres://supabase_storage_admin:${STORAGE_PASSWORD:?}@db:5432/postgres
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /tmp/objects
+      TENANT_ID: eu-local
+      REGION: local
+      GLOBAL_S3_BUCKET: local
+  postgrest:
+    <<: *private
+    image: public.ecr.aws/supabase/postgrest:v14.5
+    depends_on: {db: {condition: service_healthy}}
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${REST_PASSWORD:?}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_EXTRA_SEARCH_PATH: public,extensions
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET:?}
+  gateway:
+    <<: *private
+    image: nginx:1.28-alpine
+    depends_on: [postgrest, auth]
+    volumes: ["./gateway.conf:/etc/nginx/conf.d/default.conf:ro"]
+    healthcheck:
+      test: ["CMD-SHELL","wget -qO /dev/null http://127.0.0.1/auth/v1/health && wget -qO /dev/null http://127.0.0.1/rest/v1/"]
+      interval: 3s
+      retries: 30
+volumes:
+  pg: {}
+networks:
+  core: {internal: true}
+  ingress: {}
