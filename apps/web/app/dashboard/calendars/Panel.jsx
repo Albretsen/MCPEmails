@@ -90,7 +90,7 @@ export default function Panel({keys, connections, review, status, operator, conf
     </form>}
     <p>{t.intro}</p>
     {current && calendars && <AccessForm key={current.grant_revision} connection={current} calendars={calendars} t={t}/>}
-    {!operator ? <p>{t.roleRequired}</p> : keys.length ? <Setup keys={keys} t={t}/> : <p>{t.empty}</p>}
+    {!operator ? <p>{t.roleRequired}</p> : <Setup keys={keys} t={t}/>}
     {!!connections.length && <h2>{t.accounts} ({connections.length})</h2>}
     {connections.map(c => <Account key={c.id} c={c} label={label(c)} t={t}
       editable={operator && !!label(c)} current={current?.id === c.id}/>)}

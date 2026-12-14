@@ -34,14 +34,15 @@ function Credentials({row, remove, t}) {
 
 export default function Setup({keys, t}) {
   const router = useRouter();
-  const [key, setKey] = useState(keys[0].id);
+  const [chosen, setKey] = useState(keys[0]?.id ?? '');
+  const key = chosen && !keys.some(k => k.id === chosen) ? '' : chosen || keys[0]?.id || '';
   const [access, setAccess] = useState('read');
   const [rows, setRows] = useState([]);
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState('');
   const [message, setMessage] = useState('');
   const next = useRef(0);
-  const signedIn = useRef(false);
+  const refreshOnFocus = useRef(false);
   const providers = [
     ['icloud', 'Apple iCloud'], ['nextcloud', 'Nextcloud'], ['zoho', 'Zoho Calendar'],
     ['caldav', 'Migadu', davHosts[0]], ['caldav', 'Fastmail', davHosts[1]],
@@ -50,7 +51,7 @@ export default function Setup({keys, t}) {
 
   useEffect(() => {
     function refresh() {
-      if (signedIn.current) router.refresh();
+      if (refreshOnFocus.current) router.refresh();
     }
     window.addEventListener('focus', refresh);
     return () => window.removeEventListener('focus', refresh);
@@ -67,7 +68,7 @@ export default function Setup({keys, t}) {
     try {
       const url = await startSignIn(provider, key, access);
       if (!url || tab.closed) throw new Error();
-      signedIn.current = true;
+      refreshOnFocus.current = true;
       tab.location.replace(url);
     } catch {
       tab.close();
@@ -95,9 +96,12 @@ export default function Setup({keys, t}) {
 
   return <form className="calendar-setup" onSubmit={submit} method="post">
     <h2>{t.batch}</h2>
-    <fieldset disabled={busy || !!opening}>
+    {!keys.length && <p><a href="/dashboard/keys" target="_blank" rel="noreferrer"
+      onClick={() => { refreshOnFocus.current = true; }}>{t.empty} ↗</a></p>}
+    <fieldset disabled={busy || !!opening || !keys.length}>
       <div className="calendar-pair">
         <label>{t.key}<select name="key" value={key} onChange={e => {setKey(e.target.value); setAccess('read');}}>
+          {!key && <option value="" disabled>{t.keyUnavailable}</option>}
           {keys.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
         </select></label>
         <label>{t.providerAccess}<select name="access" value={access} onChange={e => setAccess(e.target.value)}>
@@ -109,7 +113,7 @@ export default function Setup({keys, t}) {
       <h3>{t.signIn}</h3>
       <div className="calendar-pair">
         {Object.entries({graph:'Microsoft Outlook',google:'Google Calendar'}).map(([id, label]) =>
-          <button key={id} type="button" value={id} onClick={() => signIn(id)}>{label} {opening === id ? '…' : '↗'}</button>)}
+          <button key={id} type="button" disabled={!key} value={id} onClick={() => signIn(id)}>{label} {opening === id ? '…' : '↗'}</button>)}
       </div>
       <h3>{t.queue}</h3>
       <div className="calendar-providers">
@@ -117,7 +121,7 @@ export default function Setup({keys, t}) {
           setRows([...rows, {id:next.current++, provider, label, host}])}>+ {label}</button>)}
       </div>
       {rows.map(row => <Credentials key={row.id} row={row} t={t} remove={() => setRows(rows.filter(r => r.id !== row.id))}/>)}
-      {!!rows.length && <button type="submit" value="caldav">{busy ? '…' : t.connect + ' (' + rows.length + ')'}</button>}
+      {!!rows.length && <button type="submit" disabled={!key} value="caldav">{busy ? '…' : t.connect + ' (' + rows.length + ')'}</button>}
     </fieldset>
     {message && <p role="status">{message}</p>}
   </form>;
