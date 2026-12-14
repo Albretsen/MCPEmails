@@ -29,6 +29,7 @@ export default function Fares({ prices, eurEnabled }: { prices: Fare[]; eurEnabl
         </article>;
       })}
     </div>
+    <p>Paid plans charge today. Cancel anytime. Email us within 14 days for a full refund of your first charge.</p>
     {currency === 'eur' && <p>Prices include VAT.</p>}
     <a href="/pricing">Compare all plans and billing options →</a>
   </section>;

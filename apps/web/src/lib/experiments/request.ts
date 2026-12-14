@@ -6,27 +6,18 @@
 import { cookies, headers } from 'next/headers';
 import { isValidSubjectId } from './bucketing.ts';
 import { parseOverrideCookie } from './cookies.ts';
-import { OVERRIDE_COOKIE, SUBJECT_COOKIE, SUBJECT_HEADER, type VariantDecision } from './constants.ts';
+import { OVERRIDE_COOKIE, SUBJECT_HEADER, type VariantDecision } from './constants.ts';
 import { getExperimentDecision, type ExperimentLookupOptions } from './index.ts';
 
 /**
  * The visitor's anonymous id for this request.
  *
- * The header comes first and the cookie second, and the order matters on
- * exactly one request per visitor: the first one. The proxy mints the id and
- * sets it on the request headers before the render, then attaches the cookie
- * to the response. Reading the cookie alone would mean the very first page
- * view, the one where a new visitor arrives on the homepage, has no subject
- * and is never bucketed.
+ * Set by the proxy as a request header (cookieless since 2026-12-14, see
+ * cookieless-subject.ts). Null when there is no subject.
  */
 export async function getExperimentSubjectId(): Promise<string | null> {
   const fromHeader = (await headers()).get(SUBJECT_HEADER);
-  if (isValidSubjectId(fromHeader)) return fromHeader;
-
-  const fromCookie = (await cookies()).get(SUBJECT_COOKIE)?.value;
-  if (isValidSubjectId(fromCookie)) return fromCookie;
-
-  return null;
+  return isValidSubjectId(fromHeader) ? fromHeader : null;
 }
 
 /** Variants the admin has pinned for themselves, from the override cookie. */

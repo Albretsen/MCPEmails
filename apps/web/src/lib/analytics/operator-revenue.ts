@@ -32,6 +32,7 @@ import { isInternalAccount } from '@/lib/analytics/internal-accounts';
 import { GROWTH_TAGS, cachedSection, type GrowthResult } from '@/lib/analytics/growth-queries';
 import {
   monthlyFromInterval,
+  pausedNow,
   netMonthlyMinor,
   scheduledToStop,
   taxInclusiveRatio,
@@ -60,6 +61,7 @@ const ENDED_STATUSES = new Set(['canceled', 'incomplete_expired', 'paused']);
 
 /** One subscription, named. */
 export type RevenueCustomerRow = {
+  paused?: boolean;
   subscriptionId: string;
   /** Null when Stripe holds no email, which happens on an API-created customer. */
   email: string | null;
@@ -127,7 +129,7 @@ export type RevenueDetail = {
  * never disagree about which subscription existed when.
  */
 export async function fetchRevenueDetail(): Promise<GrowthResult<RevenueDetail>> {
-  return cachedSection<RevenueDetail>(['revenue_detail'], GROWTH_TAGS.revenue, async () => {
+  return cachedSection<RevenueDetail>(['revenue_detail', 'pause-v1'], GROWTH_TAGS.revenue, async () => {
     const { stripe } = await import('@/lib/stripe/client');
     const since = Math.floor(Date.now() / 1000) - CASH_DAYS * 24 * 60 * 60;
 
@@ -241,6 +243,7 @@ export function toCustomerRow(
   const email = customerEmail(subscription.customer);
   return {
     subscriptionId: subscription.id,
+    paused: pausedNow(subscription, nowSeconds),
     email,
     planLabel: facts.planLabel,
     status: subscription.status,

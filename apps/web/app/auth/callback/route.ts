@@ -1,3 +1,4 @@
+import { linkExperimentSubjectForRequest } from '@/lib/experiments/link-request';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -282,6 +283,9 @@ export async function GET(request: Request) {
         .limit(1)
         .maybeSingle();
       if (ownWorkspace) {
+        if (process.env.AIR_HOME_PILOT === 'enabled') {
+          await linkExperimentSubjectForRequest({ workspaceId: ownWorkspace.id, userId: exchangedUser.id, userCreatedAt: exchangedUser.created_at });
+        }
         const variant = await assignOnboardingAtSignup(ownWorkspace.id, {
           ownerEmail: exchangedUser.email ?? null,
           workspaceCreatedAt: ownWorkspace.created_at,

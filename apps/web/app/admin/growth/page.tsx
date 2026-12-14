@@ -98,6 +98,7 @@
  */
 
 import { InboxGrowth } from '../../../components/admin/growth/board/inbox';
+import { HomepageGrowth } from '../../../components/admin/growth/board/homepage';
 import { InvoiceGrowth } from '../../../components/admin/growth/board/invoices';
 import { Suspense } from 'react';
 import { requireAdmin } from '@/lib/admin/require-admin';
@@ -260,6 +261,7 @@ export default async function GrowthBoardPage({
             <MoneySection days={days} />
           </Suspense>
 
+          <Suspense fallback={<Skeleton span={12} />}><HomepageGrowth days={days} /></Suspense>n
           <Band id="inbox-health" title="Inbox health" question="are saved routines affecting MCP quality" />
           <Suspense fallback={<Skeleton span={12} />}>
             <InboxGrowth />

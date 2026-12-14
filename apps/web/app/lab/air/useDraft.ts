@@ -38,11 +38,19 @@ export function useDraft(stopped: boolean) {
       }
     }
 
+    let pointerFrame = 0;
+    let clientX = 0, clientY = 0;
     function move(event: PointerEvent) {
       if (event.pointerType !== 'mouse') return;
+      clientX = event.clientX;
+      clientY = event.clientY;
+      if (!pointerFrame) pointerFrame = requestAnimationFrame(measure);
+    }
+    function measure() {
+      pointerFrame = 0;
       const box = sky!.getBoundingClientRect();
-      const dx = box.left + box.width * 325 / 540 - event.clientX;
-      const dy = box.top + box.height * 360 / 460 - event.clientY;
+      const dx = box.left + box.width * 325 / 540 - clientX;
+      const dy = box.top + box.height * 360 / 460 - clientY;
       const radius = Math.min(235, box.width * .52);
       const distance = Math.hypot(dx, dy);
       if (distance >= radius) return aim();
@@ -50,7 +58,11 @@ export function useDraft(stopped: boolean) {
       aim(14 * dx * force, 10 * dy * force);
     }
 
-    const reset = () => aim();
+    const reset = () => {
+      cancelAnimationFrame(pointerFrame);
+      pointerFrame = 0;
+      aim();
+    };
     reset();
     window.addEventListener('pointermove', move, { passive: true });
     document.documentElement.addEventListener('pointerleave', reset);
@@ -58,6 +70,7 @@ export function useDraft(stopped: boolean) {
     window.addEventListener('scroll', reset, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(pointerFrame);
       window.removeEventListener('pointermove', move);
       document.documentElement.removeEventListener('pointerleave', reset);
       window.removeEventListener('blur', reset);

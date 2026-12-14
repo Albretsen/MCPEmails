@@ -34,6 +34,7 @@ export const POSTHOG_CONFIG: Partial<PostHogConfig> = {
   // bundles from the assets CDN), so the CSP needs only one connect-src entry.
   disable_external_dependency_loading: true,
   mask_all_text: true,
+  persistence: 'memory',
   // Anonymous visitors create no person profile until they sign in.
   person_profiles: 'identified_only',
 };

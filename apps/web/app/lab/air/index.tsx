@@ -30,11 +30,11 @@ function Brand() {
 function Example({ copy: c, examples }: AirProps) {
   const [selected, select] = useState(0);
   const example = examples[selected];
-  return <section className={s.demo} aria-label={c.demo}>
+  return <section id="examples" className={s.demo} aria-label={c.demo}>
     <div className={s.tabs}>
       {examples.map(({label}, i) => <button key={label} aria-pressed={i === selected} onClick={() => select(i)}>{label}</button>)}
     </div>
-    <div className={s.chat} aria-live="polite">
+    <div id="preview" className={s.chat} aria-live="polite">
       <p className={s.prompt}>{example.prompt}</p>
       <div className={s.response}>
         <Image src="/logo-mark.svg" width={30} height={30} alt=""/>

@@ -19,7 +19,7 @@ import { ThemeBtn, Spinner, GoogleIcon, GitHubIcon, MicrosoftIcon, SocialButton,
 import { microsoftSignInEnabled } from '@/lib/auth/microsoft-flag.mjs';
 import { useDocumentTitle } from '../i18n/useDocumentTitle';
 
-export function SignupApp({ redirectTo = null, connectProvider = null, connectClient = null, authorizing = null }) {
+export function SignupApp({ pilot = false, redirectTo = null, connectProvider = null, connectClient = null, authorizing = null }) {
   const t = useTranslations('auth');
   useDocumentTitle(t('signup.title'));
   const SIGNUP_LOADING_MESSAGES = [
@@ -206,6 +206,10 @@ export function SignupApp({ redirectTo = null, connectProvider = null, connectCl
       // Skip the "check your email" wall and send the user straight into the
       // first-run connect flow — the moment of highest intent for activation.
       trackProductEvent('signup_completed', { method: 'password' });
+      if (pilot) {
+        // Keep the authenticated request alive across a direct checkout redirect.
+        void fetch('/api/home-pilot/signup', { method: 'POST', keepalive: true }).catch(() => {});
+      }
       window.location.href = getRedirectDestination();
     } else {
       // Confirmation is still required (e.g. the project setting was

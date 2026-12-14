@@ -47,5 +47,5 @@ export default async function SignupPage({ searchParams }) {
   // its OAuth redirect_uri or client_id, so the page is not a dead end.
   const authorizing = authorizeSignupContext(safeRedirect);
 
-  return <SignupApp redirectTo={safeRedirect} connectProvider={connectProvider} connectClient={connectClient} authorizing={authorizing} />;
+  return <SignupApp pilot={process.env.AIR_HOME_PILOT === 'enabled'} redirectTo={safeRedirect} connectProvider={connectProvider} connectClient={connectClient} authorizing={authorizing} />;
 }

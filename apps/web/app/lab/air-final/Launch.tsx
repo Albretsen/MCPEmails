@@ -1,3 +1,4 @@
+import { Mail, Permissions } from './Mail';
 import { getTranslations } from 'next-intl/server';
 import { fetchStripePrices } from '@/lib/stripe/getPrices';
 import { eurDisplayEnabled } from '@/lib/stripe/eur-launch';
@@ -13,7 +14,7 @@ import s from './journey.module.css';
 
 export default async function Launch() {
   const locale = 'en';
-  const stripePrices = await withBusinessSeatPrices(await fetchStripePrices());
+  const [stripePrices, eurEnabled] = await Promise.all([fetchStripePrices().then(prices => withBusinessSeatPrices(prices)), eurDisplayEnabled()]);
   const prices = plans.map(([key]) => {
     const live = stripePrices[key];
     const usd = live?.monthlyCents || PLANS[key].monthlyPriceCents;
@@ -29,8 +30,10 @@ export default async function Launch() {
   return <div className={s.journey}>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(graph).replace(/</g, '\\u003c') }}/>
     <Guide/>
+    <Mail/>
+    <Permissions/>
     <Letters/>
-    <Fares prices={prices} eurEnabled={await eurDisplayEnabled()}/>
+    <Fares prices={prices} eurEnabled={eurEnabled}/>
     <Answers/>
     <Landing/>
   </div>;

@@ -1,3 +1,5 @@
+import { homePilot } from '@/lib/experiments/home-pilot';
+import HomeExposure from '../../components/marketing/HomeExposure';
 import type { Metadata } from 'next';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { fetchStripePrices } from '@/lib/stripe/getPrices';
@@ -55,6 +57,14 @@ export default async function HomePage({
   const { locale } = await params;
   requireLocale(locale);
   setRequestLocale(locale);
+  // Keep the production route, alternates and indexability for both arms.
+  const pilot = locale === 'en' && process.env.AIR_HOME_PILOT === 'enabled'
+    ? await homePilot() : null;
+  const exposure = pilot && <HomeExposure arm={pilot.arm}/>;
+  if (pilot?.arm === 'air') {
+    const { default: AirHome } = await import('../lab/air-final/AirHome');
+    return <>{exposure}<AirHome/></>;
+  }
   // Business per person while `business_seat_pricing` is on; untouched when
   // it is off (src/lib/stripe/business-seat-display.ts).
   const stripePrices = await withBusinessSeatPrices(await fetchStripePrices());
@@ -87,6 +97,7 @@ export default async function HomePage({
       />
       {/* EUR on (env switch or the completed launch, eur-launch.ts) as read at
           render; off renders exactly as before. */}
+      {exposure}
       <HomeClient stripePrices={stripePrices} eurEnabled={await eurDisplayEnabled()} businessSeat={businessSeat} />
     </>
   );

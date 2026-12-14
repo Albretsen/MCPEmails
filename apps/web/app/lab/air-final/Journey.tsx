@@ -12,9 +12,9 @@ export function Guide() {
   return <section className={s.guide} id="how">
     <Image src={letter} alt="" unoptimized />
     <div>
-      <h2>What is an <em>email MCP server?</em></h2>
+      <h2 id="email-mcp-server">What is an <em>email MCP server?</em></h2>
       <p>It connects your AI assistant to your mailbox through the Model Context Protocol. With MCPEmails, you can search, draft and send from your own address in Claude, ChatGPT, Cursor or another MCP client.</p>
-      <div id="features" className={s.steps}>
+      <div className={s.steps}>
         {steps.map(([title, body, url, label], i) => <details key={title} open={i === 0} name="walkthrough">
           <summary><span>0{i+1}</span>{title}</summary>
           <p>{body}</p><a href={url}>{label} →</a>

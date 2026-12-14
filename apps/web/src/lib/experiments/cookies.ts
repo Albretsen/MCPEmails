@@ -2,8 +2,6 @@
  * Cookie helpers. Pure, no next imports, safe in the middleware runtime.
  */
 import {
-  SUBJECT_COOKIE,
-  SUBJECT_COOKIE_MAX_AGE_SECONDS,
   VARIANT_ID_PATTERN,
 } from './constants.ts';
 
@@ -64,40 +62,4 @@ export function serializeOverrideCookie(map: Record<string, string>): string {
     clean[key] = value;
   }
   return JSON.stringify(clean);
-}
-
-/**
- * Options for the subject cookie. httpOnly because no client script has any
- * business reading it, lax because it only ever needs to survive a top-level
- * navigation, secure everywhere except plain-http local development.
- */
-export function subjectCookieOptions(isSecure: boolean) {
-  return {
-    httpOnly: true,
-    sameSite: 'lax' as const,
-    path: '/',
-    maxAge: SUBJECT_COOKIE_MAX_AGE_SECONDS,
-    secure: isSecure,
-  };
-}
-
-/**
- * The subject cookie as a raw Set-Cookie header value. The proxy appends this
- * to the response headers directly instead of going through
- * `response.cookies.set`, because Next's response cookie jar parses whatever
- * Set-Cookie headers existed when the response was constructed and re-emits
- * all of them on the next set. On marketing routes that would resurrect the
- * NEXT_LOCALE cookie the proxy deliberately strips.
- */
-export function serializeSubjectCookie(subjectId: string, isSecure: boolean): string {
-  const opts = subjectCookieOptions(isSecure);
-  const parts = [
-    `${SUBJECT_COOKIE}=${subjectId}`,
-    `Path=${opts.path}`,
-    `Max-Age=${opts.maxAge}`,
-    'HttpOnly',
-    'SameSite=Lax',
-  ];
-  if (opts.secure) parts.push('Secure');
-  return parts.join('; ');
 }
