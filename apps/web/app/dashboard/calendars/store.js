@@ -1,6 +1,6 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
-import { CalendarConnectionError, healthFailure, msScope, sharing } from './health.mjs';
+import { CalendarConnectionError, failureDetails, healthFailure, msScope, sharing } from './health.mjs';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
@@ -128,7 +128,7 @@ export async function inspectConnection(ctx, connection) {
     if (connection.provider === 'google') return { calendars: await googleCalendars(token.access_token) };
     return { calendars: await graphCalendars(token.access_token, credentials), delegate: credentials.delegate };
   } catch (error) {
-    return { error: healthFailure(error) };
+    return { error: failureDetails(error) };
   }
 }
 

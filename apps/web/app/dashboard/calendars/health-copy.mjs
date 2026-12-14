@@ -1,4 +1,5 @@
 const keys = [
+  'davRoot','davPrincipal','davHome','davInput','davSave','davDenied','davResponse',
   'locked','contacts','check','checking','healthy','unshared','partial','expired','permissionDenied','rateLimited','stale',
   'delegateDenied','wrongAccount','reconnected','revoked','reconnect','repair','renew','recover','revoke','privacy',
   'sharedAccess','shareConsent','delegate','delegateHelp','delegated','sharingHelp','sharedHint','owner','noTeams',
@@ -7,6 +8,8 @@ const keys = [
 ];
 const rows = {
   en: [
+    'Account discovery','Calendar home lookup','Calendar listing',
+    'Check the server address, login, email and password.','Could not save this connection. Check whether it already exists.','Check the account region, login and app password.','The CalDAV server returned incomplete or unsupported calendar data.',
     'Remove access to the current delegated calendar before changing mailboxes.',
     'Contacts','Check connection','Checking calendars…','Connected','Connected. Select calendars to share.','Some calendar permissions have changed. Review your selections.',
     'Sign-in expired or the password was rejected. Reconnect this account.','Calendar access denied. Check provider permissions.','The provider is busy. Try again later.','Permissions changed. Refresh this page.',
@@ -25,6 +28,8 @@ const rows = {
     'Confirm disconnect','Confirm removal','Account options','Unchecked','Calendars accessible to this key','Sign in again','Provider permissions limit which calendars you can edit.'
   ],
   nb: [
+    'Kontosøk','Søk etter kalendermappe','Henting av kalenderliste',
+    'Kontroller serveradresse, brukernavn, e-post og passord.','Kunne ikke lagre tilkoblingen. Sjekk om den allerede finnes.','Kontroller region, brukernavn og app-passord.','CalDAV-serveren returnerte ufullstendige kalenderdata eller et format som ikke støttes.',
     'Fjern tilgangen til den delegerte kalenderen før du bytter postboks.',
     'Kontakter','Kontroller tilkoblingen','Kontrollerer kalendere…','Tilkoblet','Tilkoblet. Velg kalendere du vil dele.','Noen kalenderrettigheter er endret. Se gjennom valgene.',
     'Påloggingen er utløpt eller passordet ble avvist. Koble til på nytt.','Tilgang avvist. Sjekk rettighetene hos leverandøren.','Leverandøren er opptatt. Prøv igjen senere.','Rettighetene er endret. Last inn siden på nytt.',
@@ -43,6 +48,8 @@ const rows = {
     'Bekreft frakobling','Bekreft fjerning','Kontovalg','Ikke kontrollert','Kalendere nøkkelen har tilgang til','Logg inn igjen','Rettighetene hos leverandøren avgjør hvilke kalendere du kan endre.'
   ],
   de: [
+    'Kontosuche','Kalenderordner suchen','Kalenderliste laden',
+    'Prüfe Serveradresse, Benutzername, E-Mail und Passwort.','Verbindung konnte nicht gespeichert werden. Prüfe, ob sie schon besteht.','Prüfe die Kontoregion, den Benutzernamen und das App-Passwort.','Der CalDAV-Server lieferte unvollständige oder nicht unterstützte Kalenderdaten.',
     'Entferne den Zugriff auf den delegierten Kalender, bevor du das Postfach wechselst.',
     'Kontakte','Verbindung testen','Kalender werden geprüft…','Verbunden','Verbunden. Wähle die freizugebenden Kalender.','Einige Kalenderrechte haben sich geändert. Prüfe deine Auswahl.',
     'Anmeldung abgelaufen oder Passwort abgelehnt. Verbinde das Konto erneut.','Kalenderzugriff verweigert. Prüfe die Rechte beim Anbieter.','Der Anbieter ist ausgelastet. Versuche es später erneut.','Berechtigungen geändert. Lade die Seite neu.',
@@ -61,6 +68,8 @@ const rows = {
     'Trennung bestätigen','Entfernen bestätigen','Kontooptionen','Ungeprüft','Für diesen Schlüssel verfügbare Kalender','Erneut anmelden','Die Rechte beim Anbieter bestimmen, welche Kalender du bearbeiten kannst.'
   ],
   fr: [
+    'Recherche du compte','Recherche du dossier des calendriers','Liste des calendriers',
+    'Vérifiez le serveur, l’identifiant, l’adresse e-mail et le mot de passe.','Impossible d’enregistrer cette connexion. Vérifiez si elle existe déjà.','Vérifiez la région du compte, l’identifiant et le mot de passe d’application.','Le serveur CalDAV a renvoyé des données incomplètes ou non prises en charge.',
     'Retirez l’accès au calendrier délégué actuel avant de changer de boîte.',
     'Contacts','Tester la connexion','Vérification des calendriers…','Connecté','Connecté. Choisissez les calendriers à partager.','Certains droits ont changé. Vérifiez votre sélection.',
     'Session expirée ou mot de passe refusé. Reconnectez le compte.','Accès refusé. Vérifiez les droits chez le fournisseur.','Le fournisseur est occupé. Réessayez plus tard.','Les droits ont changé. Actualisez la page.',
@@ -79,6 +88,8 @@ const rows = {
     'Confirmer la déconnexion','Confirmer la suppression','Options du compte','Non vérifié','Calendriers accessibles à cette clé','Se reconnecter','Les droits chez le fournisseur déterminent quels calendriers sont modifiables.'
   ],
   es: [
+    'Búsqueda de cuenta','Búsqueda de la carpeta de calendarios','Lista de calendarios',
+    'Comprueba el servidor, el usuario, el correo y la contraseña.','No se pudo guardar la conexión. Comprueba si ya existe.','Comprueba la región de la cuenta, el usuario y la contraseña de aplicación.','El servidor CalDAV devolvió datos incompletos o incompatibles.',
     'Quita el acceso al calendario delegado actual antes de cambiar de buzón.',
     'Contactos','Comprobar conexión','Comprobando calendarios…','Conectado','Conectado. Elige los calendarios que quieres compartir.','Han cambiado algunos permisos. Revisa tu selección.',
     'La sesión ha caducado o se rechazó la contraseña. Vuelve a conectar la cuenta.','Acceso denegado. Comprueba los permisos en el proveedor.','Proveedor ocupado. Inténtalo más tarde.','Los permisos cambiaron. Actualiza la página.',
@@ -100,4 +111,13 @@ const rows = {
 export function healthCopy(locale) {
   const values = rows[locale] ?? rows.en;
   return Object.fromEntries(keys.map((key, index) => [key, values[index]]));
+}
+
+export function connectionMessage(t, result) {
+  const status = typeof result === 'string' ? result : result?.status;
+  const message = Object.hasOwn(t, status) && typeof t[status] === 'string' ? t[status] : t.error;
+  if (!['davRoot','davPrincipal','davHome'].includes(result?.stage)) return message;
+  const http = Number.isInteger(result.http) && result.http >= 100 && result.http <= 599 ? result.http : null;
+  const guidance = http === 401 ? t.davDenied : http === 207 ? t.davResponse : message;
+  return [t[result.stage], http && 'HTTP ' + http, guidance].filter(Boolean).join(' · ');
 }

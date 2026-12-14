@@ -4,7 +4,7 @@ import { useFormStatus } from 'react-dom';
 import { useAppLocale } from '../../../components/i18n/AppLocaleProvider';
 import { calendarCopy } from './copy.mjs';
 import { delegateLocked } from './health.mjs';
-import { healthCopy } from './health-copy.mjs';
+import { connectionMessage, healthCopy } from './health-copy.mjs';
 import { manage, loadCalendars, saveSelection, checkConnection, reconnectDav } from './actions';
 import { useRouter } from 'next/navigation';
 import Setup from './Setup';
@@ -73,7 +73,7 @@ function AccessForm({connection, calendars, t, close}) {
   </form>;
 }
 
-export default function Panel({keys, connections, review, status, operator, configure, calendars}) {
+export default function Panel({keys, connections, review, status, diagnostic, operator, configure, calendars}) {
   const locale = useAppLocale()?.locale ?? 'en';
   const t = { ...calendarCopy(locale), ...healthCopy(locale) };
   const label = c => keys.find(k => k.id === c.api_key_id)?.label;
@@ -83,7 +83,7 @@ export default function Panel({keys, connections, review, status, operator, conf
     <nav className="calendar-actions"><a href="/dashboard/settings">← {t.back}</a><a href="/dashboard/contacts">{t.contacts} →</a></nav>
     <h1>{t.title}</h1>
     {['permissionDenied','expired','rateLimited','wrongAccount','reconnected','revoked','saved','approved','rejected','connected','error','discoveryError',
-      'googleDisabled','googleDenied','googleConsent','googleList','googleSave','googleAuth'].includes(status) && <section role="status">{t[status]}</section>}
+      'googleDisabled','googleDenied','googleConsent','googleList','googleSave','googleAuth'].includes(status) && <section role="status">{connectionMessage(t, diagnostic ?? status)}</section>}
     {target && <Review target={target} review={review} t={t} locale={locale} keyLabel={label(target)}/>}
     <p>{t.intro}</p>
     <details className="calendar-help">
@@ -120,7 +120,8 @@ function Account({c, label, t, editable, current}) {
     setLoading(true);
     const result = await loadCalendars(c.id, c.grant_revision).catch(() => null);
     setLoading(false);
-    if (!result?.length) return setMessage(result ? t.noCalendars : t.discoveryError);
+    if (!Array.isArray(result)) return setMessage(result ? connectionMessage(t, result) : t.discoveryError);
+    if (!result.length) return setMessage(t.noCalendars);
     setSelection({revision:c.grant_revision, calendars:result});
   }
   function close(saved) {
@@ -138,7 +139,7 @@ function Account({c, label, t, editable, current}) {
       {editable && <div className="calendar-actions">
         <button type="button" value="check" onClick={check} disabled={loading || testing}>{testing ? t.checking : t.check}</button>
         <span role="status" className="calendar-status">
-          {health ? t[health.status] : t.unverified}
+          {health ? connectionMessage(t, health) : t.unverified}
           {health?.count != null && <> · {t.checked} {health.count}</>}
           {!!health?.unavailable && <> · {t.missing} {health.unavailable}</>}
           {health?.teams && <> · {t.fields.teams}</>}
@@ -191,7 +192,7 @@ function Recovery({ c, editable, t }) {
           </label>
           {!c.can_write && <label className="calendar-check"><input type="checkbox" name="access" value="write"/>{t.write}</label>}
           <Submit action="reconnect">{t.renew}</Submit>
-          {status && <span role="status">{t[status]}</span>}
+          {status && <span role="status">{connectionMessage(t, status)}</span>}
         </form> : <form action={manage}>
           {binding}
           <Submit action="reconnect">{t.reauthorize}</Submit>

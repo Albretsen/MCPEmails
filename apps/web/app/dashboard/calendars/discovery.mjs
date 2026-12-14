@@ -1,5 +1,5 @@
 import { DOMParser } from '@xmldom/xmldom';
-import { CalendarConnectionError, sharing } from './health.mjs';
+import { CalendarConnectionError, DavDiscoveryError, sharing } from './health.mjs';
 import { appleHost } from './providers.mjs';
 
 async function responseBody(response, status = 200) {
@@ -95,6 +95,8 @@ export async function googleCalendars(token) {
 }
 
 export async function davCalendars({host, user, password, path = '/'}, request) {
+  let stage = 'davRoot';
+  let http;
   const auth = 'Basic ' + Buffer.from(user + ':' + password).toString('base64');
   function resolve(href, base) {
     if (!href) throw new Error('Missing CalDAV path');
@@ -114,11 +116,15 @@ export async function davCalendars({host, user, password, path = '/'}, request) 
       body: '<d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop>' +
         properties + '</d:prop></d:propfind>',
     };
+    http = undefined;
     let response = await request(url, options);
+    http = response.status;
     for (let n = 0; n < 3 && [301,302,307,308].includes(response.status); n++) {
       await response.body?.cancel();
       url = resolve(response.headers.get('location'), url);
+      http = undefined;
       response = await request(url, options);
+      http = response.status;
     }
     const text = await responseBody(response, 207);
     if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw new Error('Invalid CalDAV document');
@@ -131,16 +137,22 @@ export async function davCalendars({host, user, password, path = '/'}, request) 
       return { tag, get, url };
     });
   }
-  const [root] = await read(resolve(path, 'https://' + host), '<d:current-user-principal/>');
-  const principal = resolve(root?.get('current-user-principal'), root?.url);
-  const [account] = await read(principal, '<c:calendar-home-set/>');
-  const home = resolve(account?.get('calendar-home-set'), account?.url);
-  const rows = await read(home, '<d:displayname/><d:resourcetype/><d:current-user-privilege-set/>', '1');
-  return rows.filter(row => row.tag('calendar')).map(row => {
-    const id = resolve(row.get('href'), row.url).pathname.replace(/\/?$/, '/');
-    const privileges = row.tag('current-user-privilege-set');
-    // Not all servers report privileges. The final write is always conditional.
-    const writable = !privileges?.childNodes.length || ['all', 'write', 'write-content', 'bind'].some(name => row.tag(name));
-    return { id, name: row.get('displayname') || id, writable };
-  });
+  try {
+    const [root] = await read(resolve(path, 'https://' + host), '<d:current-user-principal/>');
+    const principal = resolve(root?.get('current-user-principal'), root?.url);
+    stage = 'davPrincipal';
+    const [account] = await read(principal, '<c:calendar-home-set/>');
+    const home = resolve(account?.get('calendar-home-set'), account?.url);
+    stage = 'davHome';
+    const rows = await read(home, '<d:displayname/><d:resourcetype/><d:current-user-privilege-set/>', '1');
+    return rows.filter(row => row.tag('calendar')).map(row => {
+      const id = resolve(row.get('href'), row.url).pathname.replace(/\/?$/, '/');
+      const privileges = row.tag('current-user-privilege-set');
+      // Not all servers report privileges. The final write is always conditional.
+      const writable = !privileges?.childNodes.length || ['all', 'write', 'write-content', 'bind'].some(name => row.tag(name));
+      return { id, name: row.get('displayname') || id, writable };
+    });
+  } catch (error) {
+    throw new DavDiscoveryError(stage, http, error);
+  }
 }

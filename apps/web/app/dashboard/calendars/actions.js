@@ -5,7 +5,7 @@ import { randomBytes, createHash } from 'node:crypto';
 import { decryptToken, encryptToken } from '@/lib/crypto';
 import { outlookAuthorizeEndpoint } from '@/lib/email-providers/outlook-oauth';
 import { context, connect, discover, credentialsFor, inspectConnection, path, callback, googleCallback, scope, cookie } from './store';
-import { connectionHealth, delegateLocked, healthFailure, renewDav, sharing } from './health.mjs';
+import { connectionHealth, delegateLocked, failureDetails, renewDav, sharing } from './health.mjs';
 import { mayReview, requestedGrants } from './permissions.mjs';
 import { davCalendars } from './discovery.mjs';
 import { davAccount, googleScopes } from './providers.mjs';
@@ -111,11 +111,16 @@ export async function addDav(form) {
   const ctx = await context();
   const key = form.get('key');
   const write = form.get('access') === 'write';
-  if (!ctx?.operator || !ctx.keys.some(k => k.id === key && (!write || k.write))) return null;
+  if (!ctx?.operator || !ctx.keys.some(k => k.id === key && (!write || k.write))) return {status:'keyUnavailable'};
   const credentials = davAccount(form);
-  if (!credentials || !(await davCalendars(credentials, customDav).catch(() => null))) return null;
+  if (!credentials) return {status:'davInput'};
+  try {
+    await davCalendars(credentials, customDav);
+  } catch (error) {
+    return failureDetails(error);
+  }
   const account = credentials.user + ' · ' + credentials.host;
-  return await connect(ctx, key, write, 'caldav', account, credentials) || null;
+  return await connect(ctx, key, write, 'caldav', account, credentials).catch(() => null) || {status:'davSave'};
 }
 
 async function saveGrants(ctx, connection, form) {
@@ -144,7 +149,8 @@ export async function loadCalendars(id, revision) {
   const ctx = await context();
   const connection = await editable(ctx, id);
   if (!connection || connection.grant_revision !== revision) return null;
-  return discover(ctx, connection);
+  const probe = await inspectConnection(ctx, connection);
+  return probe.calendars ?? probe.error;
 }
 
 export async function saveSelection(form) {
@@ -159,7 +165,7 @@ export async function checkConnection(id, revision) {
   const connection = await editable(ctx, id);
   if (!connection || connection.grant_revision !== revision) return {status:'stale'};
   const probe = await inspectConnection(ctx, connection);
-  if (probe.error) return {status:probe.error};
+  if (probe.error) return probe.error;
   return connectionHealth(connection, probe.calendars, probe.delegate);
 }
 
@@ -177,6 +183,6 @@ export async function reconnectDav(form) {
       {id:connection.id, revision:connection.grant_revision});
     return saved ? 'reconnected' : 'stale';
   } catch (error) {
-    return healthFailure(error);
+    return failureDetails(error);
   }
 }

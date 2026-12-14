@@ -1,4 +1,4 @@
-import { normalizeAppPassword } from '../../../src/lib/email-providers/imap-presets.ts';
+import { davPassword } from './providers.mjs';
 
 export const msScope = (write, shared = false) =>
   'offline_access Calendars.' + (write ? 'ReadWrite' : 'Read') + (shared ? '.Shared' : '');
@@ -21,7 +21,7 @@ export function delegateLocked(connection) {
 // move the old account's grants or provider credentials to a new host.
 export function renewDav(previous, raw) {
   if (!previous?.host || !previous?.user || typeof raw !== 'string' || !raw || raw.length > 1024) return null;
-  const password = previous.host === 'caldav.fastmail.com' ? normalizeAppPassword(raw) : raw;
+  const password = davPassword(previous.host, raw);
   return password ? { ...previous, password } : null;
 }
 
@@ -49,4 +49,23 @@ export class CalendarConnectionError extends Error {
 export function healthFailure(error) {
   const known = new Set(['googleDisabled','googleDenied','googleConsent','googleAuth','permissionDenied','expired','rateLimited']);
   return error instanceof CalendarConnectionError && known.has(error.status) ? error.status : 'discoveryError';
+}
+
+// Construct a new public result rather than forwarding a transport exception.
+// Requests and DAV responses can contain credentials and private resource URLs.
+export class DavDiscoveryError extends CalendarConnectionError {
+  constructor(stage, http, error) {
+    super(healthFailure(error));
+    this.stage = stage;
+    this.http = http;
+  }
+}
+
+export function failureDetails(error) {
+  const result = {status:healthFailure(error)};
+  if (error instanceof DavDiscoveryError && ['davRoot','davPrincipal','davHome'].includes(error.stage)) {
+    result.stage = error.stage;
+    if (Number.isInteger(error.http) && error.http >= 100 && error.http <= 599) result.http = error.http;
+  }
+  return result;
 }

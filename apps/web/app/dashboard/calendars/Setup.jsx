@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { addDav, startSignIn } from './actions';
+import { connectionMessage } from './health-copy.mjs';
 import { sharing } from './health.mjs';
 import { davHosts, zohoHosts, submitAccounts } from './providers.mjs';
 
@@ -29,7 +30,7 @@ function Credentials({row, remove, t}) {
       <label>{host === 'cdav.migadu.com' ? t.mailboxPassword : t.password}<input name="password" type="password" required autoComplete="new-password"/></label>
       {custom && <label>{t.calendarEmail}<input name="email" type="email" autoComplete="off"/></label>}
     </div>
-    {failed && <p role="alert">{t.error}</p>}
+    {failed && <p role="alert">{connectionMessage(t, failed)}</p>}
     <button type="button" className="calendar-remove" onClick={remove}>{t.remove}</button>
   </fieldset>;
 }
@@ -89,9 +90,9 @@ export default function Setup({keys, t}) {
     const fields = Array.from(event.currentTarget.querySelectorAll('[data-account]'));
     setBusy(true);
     setMessage('');
-    const connected = await submitAccounts(fields, key, access, addDav, (id, success) => {
+    const connected = await submitAccounts(fields, key, access, addDav, (id, success, failure) => {
       setRows(current => success ? current.filter(r => r.id !== id)
-        : current.map(r => r.id === id ? {...r, failed:true} : r));
+        : current.map(r => r.id === id ? {...r, failed:failure || {status:'error'}} : r));
     });
     if (connected) {
       setMessage(t.connected + ' (' + connected + ')');

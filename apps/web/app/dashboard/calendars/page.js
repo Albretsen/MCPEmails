@@ -28,7 +28,7 @@ export default async function Calendars({searchParams}) {
   const selected = !params.review && connections?.find(c => c.id === params.configure);
   const probe = selected ? await inspectConnection(ctx, selected) : null;
   const status = error || (params.review && !review) || (params.configure && !selected)
-    ? 'error' : probe?.error ?? params.status;
-  return <Panel keys={keys} connections={connections ?? []} review={review} status={status}
+    ? 'error' : probe?.error?.status ?? params.status;
+  return <Panel keys={keys} connections={connections ?? []} review={review} status={status} diagnostic={probe?.error}
     operator={operator} configure={selected?.id} calendars={probe?.calendars ?? null}/>;
 }

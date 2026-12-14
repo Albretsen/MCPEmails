@@ -4,6 +4,12 @@ export const davHosts = ['cdav.migadu.com', 'caldav.fastmail.com', 'dav.mailbox.
 export const zohoHosts = ['com', 'eu', 'in', 'com.au', 'jp', 'ca', 'com.cn', 'sa'].map(tld => 'calendar.zoho.' + tld);
 export const appleHost = 'caldav.icloud.com';
 
+// Both providers display app passwords with separators that are not
+// part of the credential. Ordinary CalDAV passwords may contain spaces.
+export function davPassword(host, raw) {
+  return host === 'caldav.fastmail.com' || zohoHosts.includes(host) ? normalizeAppPassword(raw) : raw;
+}
+
 export function davAccount(form) {
   const provider = form.get('dav_provider');
   const user = String(form.get('user') ?? '').trim();
@@ -14,7 +20,7 @@ export function davAccount(form) {
   if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email) || email.length > 254 ||
       !user || user.length > 254 || /[:\s\p{Cc}]/u.test(user) ||
       typeof raw !== 'string' || !raw || raw.length > 1024) return null;
-  const password = provider === 'caldav' && host === 'caldav.fastmail.com' ? normalizeAppPassword(raw) : raw;
+  const password = provider === 'caldav' || provider === 'zoho' ? davPassword(host, raw) : raw;
   if (!password) return null;
   if (provider === 'icloud') return { host: appleHost, user, password, path: '/' };
   if (provider === 'zoho' && zohoHosts.includes(host)) return { host, user, password, path: '/.well-known/caldav' };
@@ -56,8 +62,9 @@ export async function submitAccounts(fields, key, access, add, report) {
     for (const input of field.elements) if (input.name) form.set(input.name, input.value);
     const result = await add(form).catch(() => null);
     field.querySelector('[name=password]').value = '';
-    if (result) connected++;
-    report(Number(field.dataset.account), !!result);
+    const success = typeof result === 'string' && result.length > 0;
+    if (success) connected++;
+    report(Number(field.dataset.account), success, success ? null : result);
   }
   return connected;
 }

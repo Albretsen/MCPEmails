@@ -217,3 +217,70 @@ test('Google Calendar distinguishes a disabled API from denied access without ex
     await assert.rejects(googleCalendars('fixture'), e => e.status === status && e.message === status);
   }
 });
+
+test('Zoho setup and recovery remove app password separators only on recognized hosts', async () => {
+  const { renewDav } = await import('./health.mjs');
+  const form = new FormData();
+  form.set('dav_provider','zoho');
+  form.set('host','calendar.zoho.eu');
+  form.set('user','demo@example.com');
+  const raw = ' abcd\u00a0efgh\u200b ijkl ';
+  form.set('password',raw);
+  const initial = davAccount(form);
+  assert.equal(initial.password,'abcdefghijkl');
+  assert.equal(initial.path,'/.well-known/caldav');
+  assert.equal(renewDav(initial,raw).password,initial.password);
+  assert.equal(renewDav({...initial,host:'calendar.zoho.eu.example.com'},raw).password,raw);
+  assert.equal(renewDav(initial,' \u200b '),null);
+  form.set('password',' \u200b ');
+  assert.equal(davAccount(form),null);
+});
+
+test('DAV reports only the failed discovery stage and sanitized status in every language', async () => {
+  const { failureDetails } = await import('./health.mjs');
+  const { connectionMessage, healthCopy } = await import('./health-copy.mjs');
+  const account = credentials('zoho','','calendar.zoho.eu');
+  const stages = ['davRoot','davPrincipal','davHome'];
+  const avoid = 'sensitive-content';
+  const cases = [[0,401,'expired'],[1,403,'permissionDenied'],[2,429,'rateLimited'],[1,207,'discoveryError'],
+    [2,503,'discoveryError'],[2,null,'discoveryError']];
+  for (const [index,http,status] of cases) {
+    let step = 0;
+    await assert.rejects(davCalendars(account, async () => {
+      if (step++ === index) {
+        if (!http) throw new Error(avoid);
+        return new Response(avoid,{status:http});
+      }
+      if (step === 1) return xml('<d:current-user-principal><d:href>/private/</d:href></d:current-user-principal>');
+      return xml('<c:calendar-home-set><d:href>/private/home/</d:href></c:calendar-home-set>');
+    }), error => {
+      const details = failureDetails(error);
+      assert.deepEqual(details,{status,stage:stages[index],...(http && {http})});
+      assert.ok(!JSON.stringify(error).includes(avoid));
+      for (const locale of ['en','nb','fr','de','es']) {
+        const t = {...calendarCopy(locale),...healthCopy(locale)};
+        const message = connectionMessage(t, details);
+        assert.ok(message.includes(t[stages[index]]));
+        if (http) assert.ok(message.includes('HTTP ' + http));
+        assert.ok(!message.includes(avoid));
+        if (http === 401) assert.ok(message.includes(t.davDenied));
+        if (http === 207) assert.ok(message.includes(t.davResponse));
+      }
+      return true;
+    });
+  }
+  const forged = {status:'expired',stage:'davRoot',http:401,message:avoid};
+  assert.deepEqual(failureDetails(forged),{status:'discoveryError'});
+});
+
+test('a DAV failure is never counted as a connection and clears the submitted password', async () => {
+  const {submitAccounts} = await import('./providers.mjs');
+  const password = {name:'password',value:'fixture'};
+  const row = {dataset:{account:'1'},elements:[password],querySelector:()=>password};
+  const result = {status:'expired',stage:'davRoot',http:401};
+  const count = await submitAccounts([row],'key','read',async()=>result,(id,ok,failure)=>{
+    assert.deepEqual([id,ok,failure],[1,false,result]);
+  });
+  assert.equal(count,0);
+  assert.equal(password.value,'');
+});
