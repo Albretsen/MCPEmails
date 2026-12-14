@@ -32,6 +32,9 @@ function when(value, locale, time = false) {
 function why(item, c) {
   if (item.status === 'duplicate') return c.duplicate;
   if (item.reason === 'preview') return c.previewReason;
+  // A conflicting document type or extraction warning can hold a file even
+  // when the parser found every field. Do not claim those fields are absent.
+  if (item.reason === 'incomplete' && item.number && item.issueDate && item.amount) return c.checkOriginal;
   return Object.hasOwn(c, item.reason) ? c[item.reason] : c[item.status];
 }
 
